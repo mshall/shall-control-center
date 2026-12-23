@@ -1023,7 +1023,7 @@ test('V10 H07/H08 runtime help HTTP benchmark — real loopback HTTP + loopback 
 
     evaluate('honesty', 'search meta: reviewed=false, pendingReview=18, coverage red, offlinePackaged=false, readOnly/noAction/writes=false/network=false',
       coldBody?.meta?.reviewed === false && coldBody?.meta?.pendingReview === 18
-        && coldBody?.meta?.pendingReviewArticles === 28 && coldBody?.meta?.coverageStatus === 'red'
+        && coldBody?.meta?.pendingReviewArticles === 29 && coldBody?.meta?.coverageStatus === 'red'
         && coldBody?.meta?.coverageOk === false && coldBody?.meta?.offlinePackaged === false
         && coldBody?.meta?.packaged === false && coldBody?.meta?.releaseReady === false
         && coldBody?.meta?.readOnly === true && coldBody?.meta?.noAction === true

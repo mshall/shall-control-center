@@ -353,7 +353,7 @@ test('V10 H07 independent help benchmark — real merged source, actual searchHe
   // evidence exists even when one fails.
   // -------------------------------------------------------------------------
   evaluate('source', 'schema is shall.help.source.v1', source.schema === HELP_SOURCE_SCHEMA, source.schema);
-  evaluate('source', '28 merged articles', source.articles.length === 28, source.articles.length);
+  evaluate('source', '29 merged articles', source.articles.length === 29, source.articles.length);
   evaluate('source', '262 benchmark queries', queries.length === 262, queries.length);
   evaluate('source', '>=50 queries for primary language en', byLocale.en.total >= 50, byLocale.en.total);
   evaluate('source', '>=50 queries for primary language ar', byLocale.ar.total >= 50, byLocale.ar.total);
@@ -389,7 +389,7 @@ test('V10 H07 independent help benchmark — real merged source, actual searchHe
   evaluate('review', '0 critical articles verified / 18 critical pending', criticalVerifiedCount === 0 && criticalPendingCount === 18 && criticalArticleRows.length === 18, { criticalVerifiedCount, criticalPendingCount, criticalArticleCount: criticalArticleRows.length });
 
   evaluate('coverage', 'coverage gate is honestly false', coverage.ok === false, coverage.ok);
-  evaluate('coverage', '28 articles, 18 critical, 28 fully localized', coverage.summary?.articles?.total === 28 && coverage.summary?.articles?.critical === 18 && coverage.summary?.articles?.fullyLocalized === 26, coverage.summary?.articles);
+  evaluate('coverage', '29 articles, 18 critical, 29 fully localized', coverage.summary?.articles?.total === 29 && coverage.summary?.articles?.critical === 18 && coverage.summary?.articles?.fullyLocalized === 29, coverage.summary?.articles);
   evaluate('coverage', '27/27 screens mapped', coverage.summary?.screens?.total === 27 && coverage.summary?.screens?.mapped === 27 && coverage.summary?.screens?.missing === 0, coverage.summary?.screens);
   evaluate('coverage', '80/80 actions mapped', coverage.summary?.actions?.total === 80 && coverage.summary?.actions?.mapped === 80 && coverage.summary?.actions?.missing === 0, coverage.summary?.actions);
   evaluate('coverage', '18 failures, all missing-critical-verification', coverage.summary?.failures === 18 && coverage.summary?.byCode?.['missing-critical-verification'] === 18 && Object.keys(coverage.summary?.byCode ?? {}).length === 1 && coverageOnlyCriticalVerification, { failures: coverage.summary?.failures, byCode: coverage.summary?.byCode });
@@ -397,8 +397,8 @@ test('V10 H07 independent help benchmark — real merged source, actual searchHe
   evaluate('coverage', 'no critical article has verifiedAt or verifiedBaseline set', criticalArticleRows.every((article) => article.verifiedAt === null && article.verifiedBaseline === null));
   evaluate('coverage', 'coverage now equals the source evaluatedAt timestamp', COVERAGE_NOW === source.evaluatedAt, { coverageNow: COVERAGE_NOW, evaluatedAt: source.evaluatedAt });
 
-  evaluate('contextualHelp', 'anchorExists is called for every content-set default and entry-specific article reference (30 content sets + entry overrides)', anchorValidatorCalls === expectedAnchorValidatorCalls && referencedContentCount === 30, { anchorValidatorCalls, referencedContentCount, overrideHelpIdCount, expectedAnchorValidatorCalls });
-  evaluate('contextualHelp', 'registry shape is 55 entries / 30 contents / 60 localized blocks', anchorReport.summary?.entries === 55 && anchorReport.summary?.contents === 30 && anchorReport.summary?.localizedBlocks === 60, anchorReport.summary);
+  evaluate('contextualHelp', 'anchorExists is called for every content-set default and entry-specific article reference (37 content sets + entry overrides)', anchorValidatorCalls === expectedAnchorValidatorCalls && referencedContentCount === 37, { anchorValidatorCalls, referencedContentCount, overrideHelpIdCount, expectedAnchorValidatorCalls });
+  evaluate('contextualHelp', 'registry shape is 62 entries / 37 contents / 74 localized blocks', anchorReport.summary?.entries === 62 && anchorReport.summary?.contents === 37 && anchorReport.summary?.localizedBlocks === 74, anchorReport.summary);
   evaluate('contextualHelp', 'all declared contextual articleIds exist in the merged help source', declaredArticleIdsMissing.length === 0, { declaredArticleIdsInSource, declaredArticleIdsMissing });
   evaluate('contextualHelp', 'every contextual anchor resolves through the helpCenter resolver', anchorReport.ok === true && missingAnchors.length === 0, { ok: anchorReport.ok, errors: anchorErrors.length, errorsByCode: anchorErrorCounts, missingAnchors: missingAnchors.length });
   evaluate('contextualHelp', 'no anchor_validator_error or other non-anchor failure', anchorErrors.every((error) => error.code === 'anchor_missing'), anchorErrorCounts);

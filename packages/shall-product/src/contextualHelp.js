@@ -2638,49 +2638,434 @@ const CONTENT_DEFINITIONS = {
     "locales": {
       "en": {
         "title": "Rich responses",
-        "plainAnswer": "The shared renderer turns every list into an accessible table by default, with a per-block Table / Original view, source-only columns, exact original markdown for copy/export, bidi isolation and no extra model call. The host UI wiring for the toolbar is still pending.",
+        "plainAnswer": "The shared renderer turns every list into an accessible table by default, with a per-block Table / Original view, source-only columns, exact original markdown for copy/export, bidi isolation and no extra model call. Host wiring is live: rich.css and the delegated rich controller load with the response, so Table / Original, copy and expand work and the chosen view is remembered.",
         "sections": {
           "what": "The shared renderer emits safe response HTML: lists render as tables by default (simple, steps, tasks, comparison), a block id is deterministic, and the original list stays in a hidden Original panel. Rendering is synchronous and adds no model call, request or cost.",
-          "when": "Use this help when a response shows a table for a list, when you want the original list view, or when checking why the Table / Original and copy buttons do not respond.",
-          "how": "In the rendered block choose Table or Original; the choice is stored per block under shall.rich.views.v1. In this build the renderer emits the markup, but the host must still load rich.css and create the delegated createRichController before the toolbar buttons and copy controls work.",
-          "prerequisites": "A response rendered by the shared renderer. Per-block preferences need a working Storage-like object (blocked or corrupt storage falls back to in-memory defaults). Copy needs clipboard access from the host controller.",
+          "when": "Use this help when a response shows a table for a list, or when you want the original list view or an exact copy.",
+          "how": "In the rendered block choose Table or Original; the choice is stored per block under shall.rich.views.v1 and the host restores it. When a rich response renders, the app loads rich.css and binds a delegated createRichController, so the Table / Original, copy table, copy cell, expand and message-level Copy Markdown / Export .md controls work.",
+          "prerequisites": "A response rendered by the shared renderer. Per-block preferences need a working Storage-like object (blocked or corrupt storage falls back to in-memory defaults). Copy uses the host clipboard adapter, with a legacy fallback when the async clipboard API is unavailable.",
           "scope": "One response block at a time. Raw HTML is never interpreted; links keep an http, https or mailto allow-list; task checkboxes stay disabled and read-only.",
           "dataDestination": "Everything happens locally in the renderer and the browser. No extra request is sent and no model call is made; the original markdown stays in the same response.",
           "cost": "No additional model, token or request cost. Rendering is deterministic and local.",
           "effect": "Lists show as accessible tables; comparison columns come only from literal source field labels, missing values are empty, nested items flatten with hierarchical numbers, and numeric columns right-align.",
           "success": "The table appears by default and the Original panel keeps the nested list. Copy reads exact plain text or TSV and the original markdown is byte-exact. Remembered views restore on the next render.",
           "undo": "Switch back to Table or Original at any time; remembered preferences use shall.rich.views.v1 and can be cleared. Copy and export never rewrite or reverse text.",
-          "recovery": "If the toolbar buttons are inert or unstyled, the host UI wiring is pending: the renderer core exists but rich.css and createRichController are not loaded yet. Check the emitted markup and the original markdown; nothing is lost.",
+          "recovery": "If a copy fails, check clipboard permission for the page and use the message-level Copy Markdown / Export .md fallback; the original markdown is always available. If the toolbar is missing, the response may not have been rendered by the rich renderer.",
           "irreversibility": "Reading or viewing changes nothing durable except the local per-block view preference. Raw HTML is never executed and task checkboxes cannot be changed from help."
         },
         "examples": [
           {
             "title": "Synthetic example",
-            "body": "A demo answer lists three priorities: the renderer emits a table with an Item column and a Table / Original toolbar. The host still has to wire rich.css and createRichController before the buttons work."
+            "body": "A demo answer lists three priorities: the renderer emits a table with an Item column and a Table / Original toolbar. The host loads rich.css and createRichController with the response, so the buttons, copy and expand controls work and the view choice is remembered."
           }
         ]
       },
       "ar": {
         "title": "الردود الغنية",
-        "plainAnswer": "الريندرر المشترك بيحوّل كل قائمة لجدول متاح افتراضياً، مع عرض Table / Original لكل بلوك، وأعمدة من المصدر بس، والماركداون الأصلي الدقيق للنسخ والتصدير، وعزل الاتجاه، ومن غير نداء موديل إضافي. توصيل الاستضافة لشريط الأدوات لسه مؤجل.",
+        "plainAnswer": "الريندرر المشترك بيحوّل كل قائمة لجدول متاح افتراضياً، مع عرض Table / Original لكل بلوك، وأعمدة من المصدر بس، والماركداون الأصلي الدقيق للنسخ والتصدير، وعزل الاتجاه، ومن غير نداء موديل إضافي. توصيل الاستضافة شغّال: rich.css وrich controller المفوض بيتحملوا مع الرد، فـ Table / Original والنسخ والتوسيع شغالة والعرض المختار محفوظ.",
         "sections": {
           "what": "الريندرر المشترك بي emit HTML آمن للردود: القوائم بتترسم كجداول افتراضياً (بسيطة، خطوات، مهام، مقارنة)، والـ block id حتمي، والقائمة الأصلية تفضل في لوحة Original مخفية. الريندرنج متزامن وما بيضيفش نداء موديل ولا طلب ولا تكلفة.",
-          "when": "استخدم المساعدة دي لما الرد يورّي جدول لقائمة، أو لما تحب تشوف القائمة الأصلية، أو لما تفحص ليه أزرار Table / Original والنسخ مش بتستجيب.",
-          "how": "في البلوك المرسوم اختار Table أو Original؛ الاختيار بيتخزن لكل بلوك تحت shall.rich.views.v1. في الإصدار ده الريندرر بي emit الماركب، لكن الاستضافة لسه لازم تحمّل rich.css وتعمل createRichController المفوض قبل ما أزرار الشريط وأدوات النسخ تشتغل.",
-          "prerequisites": "رد مرسوم بالريندرر المشترك. تفضيلات كل بلوك محتاجة Storage شغّال (لو التخزين متعطّل أو تالف بيرجع لـ in-memory افتراضية). والنسخ محتاج وصول clipboard من controller الاستضافة.",
+          "when": "استخدم المساعدة دي لما الرد يورّي جدول لقائمة، أو لما تحب تشوف القائمة الأصلية أو تنسخ نص دقيق.",
+          "how": "في البلوك المرسوم اختار Table أو Original؛ الاختيار بيتخزن لكل بلوك تحت shall.rich.views.v1 والاستضافة بترجّعه. أول ما الرد الغني يترسم التطبيق بتحمّل rich.css ويربط ⁦createRichController⁩ مفوض، فأزرار Table / Original ونسخ الجدول ونسخ الخلية والتوسيع وCopy Markdown / Export .md بتشتغل.",
+          "prerequisites": "رد مرسوم بالريندرر المشترك. تفضيلات كل بلوك محتاجة Storage شغّال (لو التخزين متعطّل أو تالف بيرجع لـ in-memory افتراضية). والنسخ بيستخدم clipboard adapter بتاع الاستضافة، مع fallback قديم لو async clipboard API مش متاحة.",
           "scope": "بلوك رد واحد في المرة. الـ HTML الخام عمره ما يتفسّر؛ واللينكات بتقبل http أو https أو mailto؛ وcheckboxes المهام تفضل disabled وread-only.",
           "dataDestination": "كل حاجة بتحصل محلياً في الريندرر والمتصفح. مفيش طلب زيادة بيتبعت ولا نداء موديل بيحصل؛ والماركداون الأصلي بيفضل في نفس الرد.",
           "cost": "مفيش تكلفة موديل أو توكنز أو طلب زيادة. الريندرنج حتمي ومحلي.",
           "effect": "القوائم تظهر كجداول متاحة؛ أعمدة المقارنة بتيجي بس من أسماء حقول المصدر الحرفية، والقيم الناقصة فاضية، والعناصر المتداخلة بتتسطّح بأرقام هرمية، والأعمدة الرقمية بتتحاذى لليمين.",
           "success": "الجدول يظهر افتراضياً ولوحة Original بتحتفظ بالقائمة المتداخلة. النسخ بيقرأ نص عادي أو TSV دقيق والماركداون الأصلي بايت ببايت. والـ views المحفوظة بترجع في الريندر الجاي.",
           "undo": "ارجع لـ Table أو Original في أي وقت؛ التفضيلات المحفوظة بتستخدم shall.rich.views.v1 وممكن تتمسح. والنسخ والتصدير عمرهم ما يعيدوا كتابة النص أو يعكسوه.",
-          "recovery": "لو أزرار الشريط مش شغالة أو مش متنسقة، توصيل واجهة الاستضافة لسه مؤجل: الريندرر موجود لكن rich.css وcreateRichController لسه مش محمّلين. شوف الماركب المولّد والماركداون الأصلي؛ مفيش حاجة ضايعة.",
+          "recovery": "لو النسخ فشل، راجع صلاحية clipboard للصفحة واستخدم Copy Markdown / Export .md على مستوى الرسالة؛ الماركداون الأصلي دايماً موجود. ولو الشريط مش ظاهر، ممكن الرد ما اتقراش بالريندرر الغني.",
           "irreversibility": "القراءة أو العرض مش بتغيّر حاجة دائمة غير تفضيل العرض المحلي لكل بلوك. الـ HTML الخام عمره ما يتنفذ وcheckboxes المهام مش ممكن تتغيّر من المساعدة."
         },
         "examples": [
           {
             "title": "مثال اصطناعي",
-            "body": "رد تجريبي فيه تلات أولويات: الريندرر بي emit جدول بعمود Item وشريط Table / Original. والاستضافة لسه لازم توصّل rich.css وcreateRichController قبل ما الأزرار تشتغل."
+            "body": "رد تجريبي فيه تلات أولويات: الريندرر بي emit جدول بعمود Item وشريط Table / Original. والاستضافة بتحمّل rich.css وcreateRichController مع الرد، فالأزرار والنسخ والتوسيع شغالين واختيار العرض محفوظ."
+          }
+        ]
+      }
+    }
+  },
+  'account-security': {
+    "articleId": "account-security",
+    "slug": "account-security",
+    "anchor": "what",
+    "locales": {
+      "en": {
+        "title": "Account security",
+        "plainAnswer": "Settings → Account security is the owner-only ledger view of account consent and lifecycle. It shows lifecycle, consent, consent epoch, revocation epoch and revision; every Grant consent, Withdraw consent, Revoke account or Delete account action opens an explicit confirm dialog and needs a recent sign-in.",
+        "sections": {
+          "what": "The owner-only Account security card reads GET /api/v1/v7/account-security/status and shows Lifecycle, Consent, Consent epoch, Revocation epoch, Revision, revocation subjects and recent audit entries. Status is read on demand; Refresh status is a button and there is no polling.",
+          "when": "Use it to review your account consent and lifecycle, before granting or withdrawing consent, and before terminal Revoke account or Delete account.",
+          "how": "Open Settings → Account security, press Refresh status, then choose an action. Each action opens a confirmation dialog; read it and press its Confirm button to send confirm:true, expectedRevision and a generated commandId. Nothing is sent on load or auto-submitted.",
+          "prerequisites": "An active instance-owner session; Grant consent, Withdraw consent, Revoke account and Delete account also need a session authenticated inside the recent-auth window (default 5 minutes).",
+          "scope": "The signed-in owner's own account ledger only. A non-owner sees Owner-only and no live state. Action bodies carry no account id, actor, epoch or reason field.",
+          "dataDestination": "Local runtime account-security routes only; status reads and action posts stay on the local host. No model provider or external service is called and nothing is exported.",
+          "cost": "No model, token or provider cost. Only local account-security state and its append-only audit ledger are read and written.",
+          "effect": "Grant consent advances the consent epoch; Withdraw consent advances both epochs and adds a revocation subject; Revoke account and Delete account are terminal, disable the account and end this session. Server-returned values are displayed verbatim.",
+          "success": "The status reloads with a new Revision, updated epochs and a new audit entry, and the dialog closes. A terminal action paints the signed-out terminal landing instead of the card.",
+          "undo": "Consent changes are recorded, not edited: grant again or withdraw again to move to the next state. Revoke and Delete are terminal and cannot be undone.",
+          "recovery": "403 account-security/recent-auth-required closes the dialog and shows Re-authenticate with Google; re-authenticate, refresh and confirm again. 409 account-security/stale-state re-reads the status and asks you to confirm on the new revision.",
+          "irreversibility": "Revoke and Delete are terminal: the account is disabled, the session ends, sign-in is refused and no later grant or withdraw is allowed. Delete leaves a security tombstone, not a data purge."
+        },
+        "examples": [
+          {
+            "title": "Synthetic example",
+            "body": "A demo owner refreshes Account security, chooses Grant consent, reads the confirmation and confirms; the consent epoch moves from 0 to 1 and a new audit row appears."
+          }
+        ]
+      },
+      "ar": {
+        "title": "أمان الحساب",
+        "plainAnswer": "إعدادات ← أمان الحساب هي عرض السجل للمالك فقط لموافقة الحساب ودورة حياته. بتعرض lifecycle والموافقة وconsent epoch وrevocation epoch والمراجعة؛ وكل إجراء Grant consent أو Withdraw consent أو Revoke account أو Delete account بيفتح حوار تأكيد صريح ومحتاج تسجيل دخول حديث.",
+        "sections": {
+          "what": "كارت أمان الحساب للمالك فقط بيقرا GET /api/v1/v7/account-security/status وبيعرض Lifecycle وConsent وConsent epoch وRevocation epoch وRevision وrevocation subjects ومدخلات التدقيق الأخيرة. الحالة بتتقرا عند الطلب؛ وRefresh status زرار ومفيش polling.",
+          "when": "استخدمه لمراجعة موافقة حسابك ودورة حياته، وقبل منح أو سحب الموافقة، وقبل Revoke account أو Delete account النهائيين.",
+          "how": "افتح إعدادات ← أمان الحساب، اضغط Refresh status، وبعدين اختار إجراء. كل إجراء بيفتح حوار تأكيد؛ اقراه واضغط زرار Confirm بتاعه عشان يبعت confirm:true وexpectedRevision وcommandId مولّد. مفيش حاجة بتتبعت عند التحميل أو تلقائياً.",
+          "prerequisites": "جلسة مالك نسخة نشطة؛ وGrant consent وWithdraw consent وRevoke account وDelete account كمان محتاجين جلسة اتوثقت جوه نافذة recent-auth (الافتراضي 5 دقايق).",
+          "scope": "سجل حساب المالك المسجّل بس. غير المالك بيشوف Owner-only ومفيش حالة حية. جسم الإجراء ما فيهوش account id ولا actor ولا epoch ولا reason.",
+          "dataDestination": "مسارات أمان الحساب في الـ runtime المحلي بس؛ قراءة الحالة وإرسال الإجراءات بيفضلوا على الجهاز المحلي. مفيش نداء لمزود أو خدمة خارجية ومفيش حاجة بتتصدّر.",
+          "cost": "مفيش تكلفة موديل أو توكنز أو مزود. اللي بيتقرا ويتكتب هو حالة أمان الحساب المحلية وسجل تدقيقها append-only بس.",
+          "effect": "Grant consent بيزيد consent epoch؛ وWithdraw consent بيزيد الاتنين epochs وبيضيف revocation subject؛ وRevoke account وDelete account نهائيين وبيعطّلوا الحساب وينهوا الجلسة دي. قيم السيرفر بتتعرض زي ما رجعت بالظبط.",
+          "success": "الحالة بتتعاد بمراجعة جديدة وepochs محدثة ومدخل تدقيق جديد، والحوار بيتقفل. الإجراء النهائي بيرسم شاشة تسجيل الخروج النهائية بدل الكارت.",
+          "undo": "تغييرات الموافقة بتتسجل ومش بتتعدّل: اعمل grant تاني أو withdraw تاني عشان تنتقل للحالة الجاية. Revoke وDelete نهائيين ومش ممكن يتراجعوا.",
+          "recovery": "403 account-security/recent-auth-required بيقفل الحوار وبيعرض Re-authenticate with Google؛ اعمل re-authentication وrefresh وأكّد تاني. و409 account-security/stale-state بيعيد قراءة الحالة ويطلب منك تأكيد على المراجعة الجديدة.",
+          "irreversibility": "Revoke وDelete نهائيين: الحساب بيتعطّل والجلسة بتنتهي وتسجيل الدخول بيترفض ومفيش grant أو withdraw بعده. الحذف بيسيب security tombstone مش مسح بيانات."
+        },
+        "examples": [
+          {
+            "title": "مثال اصطناعي",
+            "body": "مالك تجريبي بيعمل refresh لأمان الحساب، يختار Grant consent، يقرا التأكيد ويأكّد؛ consent epoch بينتقل من 0 لـ 1 ومدخل تدقيق جديد بيظهر."
+          }
+        ]
+      }
+    }
+  },
+  'account-security-grant-consent': {
+    "articleId": "account-security",
+    "slug": "account-security",
+    "anchor": "grant-consent",
+    "locales": {
+      "en": {
+        "title": "Grant consent",
+        "plainAnswer": "Grant consent records explicit consent for this account after a confirmation dialog. The consent epoch increases by one, an audit entry is written, and a recent sign-in is required.",
+        "sections": {
+          "what": "Grant consent posts POST /api/v1/v7/account-security/consent/grant with confirm:true, the shown expectedRevision and a generated commandId after the dialog Confirm button. It records your explicit consent for this account.",
+          "when": "Use it when you want to grant recorded account consent for the first time or after a withdrawal. A terminal account cannot be granted consent.",
+          "how": "Open Settings → Account security, press Refresh status, choose Grant consent, read the dialog and press Confirm grant consent. Nothing is sent before that confirm.",
+          "prerequisites": "Instance-owner session authenticated inside the recent-auth window (default 5 minutes) and the current status Revision. A non-owner cannot act.",
+          "scope": "Only this account's consent ledger row. The body carries no account id, actor, epoch or reason; the server derives the account from the session.",
+          "dataDestination": "Local account-security route only. The action is logged in the local append-only audit ledger and makes no external or model call.",
+          "cost": "Free; no model, token or provider cost.",
+          "effect": "Sets consent granted and increases the consent epoch by one; lifecycle is unchanged and a consent grant audit entry records session identity and server time.",
+          "success": "The card reloads the status with the incremented consent epoch and the new audit entry. Granting again is recorded as another explicit transition, not a silent no-op.",
+          "undo": "Consent can be withdrawn with Withdraw consent; that also increments the revocation epoch. The original grant audit entry is never rewritten.",
+          "recovery": "403 account-security/recent-auth-required needs Re-authenticate with Google and Refresh status before confirming again. 409 account-security/stale-state reloads the state and asks you to confirm on the new revision. A terminal account returns account-security/account-revoked or account-security/account-deleted.",
+          "irreversibility": "The audit entry is append-only and cannot be removed. On a revoked or deleted account Grant consent is refused forever; deletion is a security tombstone rather than a data purge."
+        },
+        "examples": [
+          {
+            "title": "Synthetic example",
+            "body": "A demo owner with consent not recorded confirms Grant consent; the consent epoch goes up by one and a consent-granted audit entry appears."
+          }
+        ]
+      },
+      "ar": {
+        "title": "Grant consent",
+        "plainAnswer": "Grant consent بيسجّل موافقة صريحة للحساب ده بعد حوار تأكيد. consent epoch بيزيد واحد ومدخل تدقيق بيتكتب، ومطلوب تسجيل دخول حديث.",
+        "sections": {
+          "what": "Grant consent بيبعت POST /api/v1/v7/account-security/consent/grant مع confirm:true وexpectedRevision المعروض وcommandId مولّد بعد زرار Confirm في الحوار. بيسجّل موافقتك الصريحة للحساب ده.",
+          "when": "استخدمه لما تحب تسجّل موافقة الحساب لأول مرة أو بعد السحب. الحساب النهائي مينفعش يتعمله grant consent.",
+          "how": "افتح إعدادات ← أمان الحساب، اضغط Refresh status، اختار Grant consent، اقرا الحوار واضغط Confirm grant consent. مفيش حاجة بتتبعت قبل التأكيد ده.",
+          "prerequisites": "جلسة مالك نسخة اتوثقت جوه نافذة recent-auth (الافتراضي 5 دقايق) والمراجعة الحالية للحالة. غير المالك ما يقدرش يتصرف.",
+          "scope": "صف موافقة الحساب ده بس. الجسم ما فيهوش account id ولا actor ولا epoch ولا reason؛ السيرفر بيستخرج الحساب من الجلسة.",
+          "dataDestination": "مسار أمان الحساب المحلي بس. الإجراء بيتسجل في سجل التدقيق المحلي append-only ومفيش نداء خارجي أو موديل.",
+          "cost": "مجاني؛ مفيش تكلفة موديل أو توكنز أو مزود.",
+          "effect": "بيخلي الموافقة granted ويزيد consent epoch واحد؛ دورة الحياة ما بتتغيرش ومدخل تدقيق consent-granted بيسجّل هوية الجلسة ووقت السيرفر.",
+          "success": "الكارت بيعيد تحميل الحالة مع consent epoch المزود ومدخل التدقيق الجديد. المنح تاني بيتسجل كانتقال صريح تاني، مش no-op صامت.",
+          "undo": "الموافقة ممكن تتسحب بـ Withdraw consent؛ وده كمان بيزيد revocation epoch. مدخل المنح الأصلي عمره ما بيتعاد كتابته.",
+          "recovery": "403 account-security/recent-auth-required محتاج Re-authenticate with Google وRefresh status قبل التأكيد تاني. و409 account-security/stale-state بيعيد تحميل الحالة ويطلب تأكيد على المراجعة الجديدة. الحساب النهائي بيرجع account-security/account-revoked أو account-security/account-deleted.",
+          "irreversibility": "مدخل التدقيق append-only ومش ممكن يتشال. على حساب revoked أو deleted، Grant consent بيترفض للأبد؛ والحذف security tombstone مش مسح بيانات."
+        },
+        "examples": [
+          {
+            "title": "مثال اصطناعي",
+            "body": "مالك تجريبي موافقته مش مسجلة بيأكّد Grant consent؛ consent epoch بيزيد واحد ومدخل تدقيق consent-granted بيظهر."
+          }
+        ]
+      }
+    }
+  },
+  'account-security-withdraw-consent': {
+    "articleId": "account-security",
+    "slug": "account-security",
+    "anchor": "withdraw-consent",
+    "locales": {
+      "en": {
+        "title": "Withdraw consent",
+        "plainAnswer": "Withdraw consent withdraws recorded account consent after a confirmation dialog. The consent epoch and revocation epoch each increase by one and a revocation subject is added to the ledger; a recent sign-in is required.",
+        "sections": {
+          "what": "Withdraw consent posts POST /api/v1/v7/account-security/consent/withdraw after the dialog's Confirm withdraw consent button, adding a consent revocation subject and recording the withdrawal.",
+          "when": "Use it to withdraw recorded consent for this account. A terminal account cannot withdraw because it is already revoked or deleted.",
+          "how": "Open Settings → Account security, press Refresh status, choose Withdraw consent, read the dialog and press Confirm withdraw consent. Nothing is sent before confirm.",
+          "prerequisites": "Owner session authenticated inside the recent-auth window (default 5 minutes), current status Revision and an active, non-terminal account.",
+          "scope": "This account's own consent ledger entry only; no account id, actor, epoch or reason is sent.",
+          "dataDestination": "Local account-security route only; the change is appended to the local audit ledger. No network provider or model call.",
+          "cost": "Free; no model or provider charge.",
+          "effect": "Withdraws consent, increments both the consent epoch and the revocation epoch by one and adds a consent revocation subject to the ledger. It does not revoke the account or change lifecycle to revoked.",
+          "success": "The card reloads with both epochs incremented, the new revocation subject and audit entry; the dialog closes.",
+          "undo": "Grant consent again to record a later grant; history stays append-only. Withdraw is not reversible as an edit of old entries.",
+          "recovery": "403 account-security/recent-auth-required shows Re-authenticate with Google and Refresh status; re-authenticate then confirm again. 409 account-security/stale-state reloads the new revision. A terminal account is refused with account-revoked or account-deleted.",
+          "irreversibility": "The new epoch and revocation subject stay recorded; past audit entries are never rewritten. Withdrawing consent alone is not terminal — Revoke account and Delete account are."
+        },
+        "examples": [
+          {
+            "title": "Synthetic example",
+            "body": "A demo owner confirms Withdraw consent: both epochs increase by one, a consent revocation subject appears and the lifecycle stays active."
+          }
+        ]
+      },
+      "ar": {
+        "title": "Withdraw consent",
+        "plainAnswer": "Withdraw consent بيسحب موافقة الحساب المسجلة بعد حوار تأكيد. consent epoch وrevocation epoch كل واحد بيزيد واحد وبيتضاف revocation subject للسجل؛ ومطلوب تسجيل دخول حديث.",
+        "sections": {
+          "what": "Withdraw consent بيبعت POST /api/v1/v7/account-security/consent/withdraw بعد زرار Confirm withdraw consent في الحوار، وبيضيف consent revocation subject وبيسجّل السحب.",
+          "when": "استخدمه لسحب الموافقة المسجلة للحساب ده. الحساب النهائي ما يقدرش يسحب لأنه بالفعل revoked أو deleted.",
+          "how": "افتح إعدادات ← أمان الحساب، اضغط Refresh status، اختار Withdraw consent، اقرا الحوار واضغط Confirm withdraw consent. مفيش حاجة بتتبعت قبل التأكيد.",
+          "prerequisites": "جلسة مالك اتوثقت جوه نافذة recent-auth (الافتراضي 5 دقايق)، والمراجعة الحالية للحالة، وحساب نشط وغير نهائي.",
+          "scope": "صف موافقة الحساب ده بس؛ مفيش account id ولا actor ولا epoch ولا reason بيتبعتوا.",
+          "dataDestination": "مسار أمان الحساب المحلي بس؛ التغيير بيتضاف لسجل التدقيق المحلي. مفيش نداء شبكة لمزود أو موديل.",
+          "cost": "مجاني؛ مفيش تكلفة موديل أو مزود.",
+          "effect": "بيسحب الموافقة، وييزيد consent epoch وrevocation epoch كل واحد واحد، ويضيف consent revocation subject للسجل. مش بيبطل الحساب ولا يغيّر دورة الحياة لـ revoked.",
+          "success": "الكارت بيعيد التحميل مع الاتنين epochs مزودين والـ revocation subject ومدخل التدقيق الجديد؛ والحوار بيتقفل.",
+          "undo": "اعمل Grant consent تاني عشان تسجّل منح لاحق؛ التاريخ يفضل append-only. السحب مش قابل للعكس كتعديل على مدخلات قديمة.",
+          "recovery": "403 account-security/recent-auth-required بيعرض Re-authenticate with Google وRefresh status؛ اعمل re-authentication وبعدين أكّد تاني. و409 account-security/stale-state بيعيد تحميل المراجعة الجديدة. الحساب النهائي بيترفض بـ account-revoked أو account-deleted.",
+          "irreversibility": "الـ epoch الجديد والـ revocation subject بيفضلوا مسجلين؛ ومدخلات التدقيق القديمة عمرها ما بتتعاد كتابتها. سحب الموافقة لوحده مش نهائي — Revoke account وDelete account هما النهائيين."
+        },
+        "examples": [
+          {
+            "title": "مثال اصطناعي",
+            "body": "مالك تجريبي بيأكّد Withdraw consent: الاتنين epochs بيزيدوا واحد، وconsent revocation subject بيظهر، ودورة الحياة تفضل active."
+          }
+        ]
+      }
+    }
+  },
+  'account-security-revoke': {
+    "articleId": "account-security",
+    "slug": "account-security",
+    "anchor": "revoke-delete",
+    "locales": {
+      "en": {
+        "title": "Revoke account",
+        "plainAnswer": "Revoke account is terminal. It sets lifecycle revoked, increments the revocation epoch, disables the account and ends this session; consent can no longer be granted or withdrawn. A recent sign-in is required.",
+        "sections": {
+          "what": "Revoke account posts POST /api/v1/v7/account-security/revoke after the Confirm revoke account dialog. It is a terminal lifecycle transition.",
+          "when": "Use it only when you intend to end this account's security lifecycle. It cannot be undone and the account can no longer sign in.",
+          "how": "Open Settings → Account security, press Refresh status, choose Revoke account, read that revocation is terminal, then press Confirm revoke account. Nothing is sent before that confirm.",
+          "prerequisites": "Owner session authenticated inside the recent-auth window (default 5 minutes), current status Revision and an account that is not already terminal.",
+          "scope": "This account's security lifecycle only. No account id, actor, epoch or reason is sent; the server derives the account from the session.",
+          "dataDestination": "Local account-security route only; a private audit entry is appended locally. No external service, provider or model is called.",
+          "cost": "Free; no model or provider charge.",
+          "effect": "Lifecycle becomes revoked, the revocation epoch increases by one, the account is disabled and this session ends. No further account-security action is available.",
+          "success": "The dialog closes and this browser returns to the terminal signed-out landing 'Account revoked' with a disabled Sign-in disabled button. Later requests with this session are refused.",
+          "undo": "There is no undo. Revoked is terminal, consent cannot be granted or withdrawn again, and the audit and revocation records stay permanent. Delete may still follow if the lifecycle allows it.",
+          "recovery": "403 account-security/recent-auth-required asks you to Re-authenticate with Google, Refresh status and confirm again. 409 account-security/stale-state reloads the new revision. A revoked session returns to the terminal signed-out screen, not Owner-only.",
+          "irreversibility": "Revoke is terminal and cannot be reversed. The account state row is permanent, the revocation stays recorded and the account can no longer sign in."
+        },
+        "examples": [
+          {
+            "title": "Synthetic example",
+            "body": "A demo owner confirms Revoke account; the lifecycle becomes revoked, the revocation epoch goes up by one and the browser shows the terminal Account revoked sign-in-disabled screen."
+          }
+        ]
+      },
+      "ar": {
+        "title": "Revoke account",
+        "plainAnswer": "Revoke account نهائي. بيخلي دورة الحياة revoked ويزيد revocation epoch ويعطّل الحساب وينهي الجلسة دي؛ والموافقة ما ينفعش تتgrant أو تتwithdraw بعد كده. ومطلوب تسجيل دخول حديث.",
+        "sections": {
+          "what": "Revoke account بيبعت POST /api/v1/v7/account-security/revoke بعد حوار Confirm revoke account. ده انتقال نهائي لدورة الحياة.",
+          "when": "استخدمه بس لما تكون قاصد تنهي دورة حياة أمان الحساب ده. ما ينفعش يتراجع والحساب ما يقدرش يسجل دخول تاني.",
+          "how": "افتح إعدادات ← أمان الحساب، اضغط Refresh status، اختار Revoke account، اقرا إن الإبطال نهائي، وبعدين اضغط Confirm revoke account. مفيش حاجة بتتبعت قبل التأكيد.",
+          "prerequisites": "جلسة مالك اتوثقت جوه نافذة recent-auth (الافتراضي 5 دقايق)، والمراجعة الحالية للحالة، وحساب مش نهائي بالفعل.",
+          "scope": "دورة حياة أمان الحساب ده بس. مفيش account id ولا actor ولا epoch ولا reason بيتبعتوا؛ السيرفر بيستخرج الحساب من الجلسة.",
+          "dataDestination": "مسار أمان الحساب المحلي بس؛ مدخل تدقيق خاص بيتضاف محلياً. مفيش نداء لخدمة خارجية أو مزود أو موديل.",
+          "cost": "مجاني؛ مفيش تكلفة موديل أو مزود.",
+          "effect": "دورة الحياة تبقى revoked، وrevocation epoch بيزيد واحد، والحساب بيتعطّل والجلسة دي بتنتهي. مفيش إجراء أمان حساب تاني متاح.",
+          "success": "الحوار بيتقفل والمتصفح ده بيرجع لشاشة تسجيل الخروج النهائية «Account revoked» مع زرار Sign-in disabled معطّل. الطلبات الجاية بالجلسة دي بتترفض.",
+          "undo": "مفيش تراجع. revoked نهائي، والموافقة ما ينفعش تتgrant أو تتwithdraw تاني، وسجلات التدقيق والإبطال بتفضل دائمة. Delete ممكن يتبع لو دورة الحياة بتسمح.",
+          "recovery": "403 account-security/recent-auth-required بيطلب Re-authenticate with Google وRefresh status وتأكيد تاني. و409 account-security/stale-state بيعيد تحميل المراجعة الجديدة. الجلسة المبُطلة بترجع لشاشة الخروج النهائية مش Owner-only.",
+          "irreversibility": "Revoke نهائي ومش ممكن يتعكس. صف حالة الحساب دائم والإبطال بيفضل مسجل والحساب ما يقدرش يسجل دخول تاني."
+        },
+        "examples": [
+          {
+            "title": "مثال اصطناعي",
+            "body": "مالك تجريبي بيأكّد Revoke account؛ دورة الحياة تبقى revoked وrevocation epoch يزيد واحد والمتصفح يورّي شاشة Account revoked النهائية اللي فيها تسجيل الدخول معطّل."
+          }
+        ]
+      }
+    }
+  },
+  'account-security-delete': {
+    "articleId": "account-security",
+    "slug": "account-security",
+    "anchor": "revoke-delete",
+    "locales": {
+      "en": {
+        "title": "Delete account",
+        "plainAnswer": "Delete account is terminal. It sets lifecycle deleted, increments the revocation epoch, disables the account and ends this session. It leaves a security tombstone, not a data purge; a recent sign-in is required.",
+        "sections": {
+          "what": "Delete account posts POST /api/v1/v7/account-security/delete after the Confirm delete account dialog. It is a terminal lifecycle transition.",
+          "when": "Use it only when you intend to end this account permanently. It cannot be undone and the account can no longer sign in.",
+          "how": "Open Settings → Account security, press Refresh status, choose Delete account, read that deletion is terminal and is not a data purge, then press Confirm delete account. Nothing is sent before that confirm.",
+          "prerequisites": "Owner session authenticated inside the recent-auth window (default 5 minutes), current status Revision and an account that is not already terminal.",
+          "scope": "This account's security lifecycle only. No account id, actor, epoch or reason is sent; the server derives the account from the session.",
+          "dataDestination": "Local account-security route only; a private audit entry is appended locally. No external service, provider or model is called.",
+          "cost": "Free; no model or provider charge.",
+          "effect": "Lifecycle becomes deleted, the revocation epoch increases by one, the account is disabled and this session ends. Ledger history, audit records and other records are kept.",
+          "success": "The dialog closes and this browser returns to the terminal signed-out landing 'Account deleted' with a disabled Sign-in disabled button and the tombstone explanation.",
+          "undo": "There is no undo and no self-service undelete. Deleting does not erase ledger history; it ends sign-in and rejects all later account-security actions.",
+          "recovery": "403 account-security/recent-auth-required asks you to Re-authenticate with Google, Refresh status and confirm again. 409 account-security/stale-state reloads the new revision. A deleted session returns to the terminal signed-out screen, not Owner-only.",
+          "irreversibility": "Delete is terminal and cannot be undone. It is a security tombstone, not a data purge: ledger history and audit records are kept, the account state row is permanent and the account can no longer sign in."
+        },
+        "examples": [
+          {
+            "title": "Synthetic example",
+            "body": "A demo owner confirms Delete account; the lifecycle becomes deleted, the revocation epoch goes up by one and the terminal Account deleted screen says audit records are kept."
+          }
+        ]
+      },
+      "ar": {
+        "title": "Delete account",
+        "plainAnswer": "Delete account نهائي. بيخلي دورة الحياة deleted ويزيد revocation epoch ويعطّل الحساب وينهي الجلسة دي. بيسيب security tombstone مش مسح بيانات؛ ومطلوب تسجيل دخول حديث.",
+        "sections": {
+          "what": "Delete account بيبعت POST /api/v1/v7/account-security/delete بعد حوار Confirm delete account. ده انتقال نهائي لدورة الحياة.",
+          "when": "استخدمه بس لما تكون قاصد تنهي الحساب ده نهائياً. ما ينفعش يتراجع والحساب ما يقدرش يسجل دخول تاني.",
+          "how": "افتح إعدادات ← أمان الحساب، اضغط Refresh status، اختار Delete account، اقرا إن الحذف نهائي ومش مسح بيانات، وبعدين اضغط Confirm delete account. مفيش حاجة بتتبعت قبل التأكيد.",
+          "prerequisites": "جلسة مالك اتوثقت جوه نافذة recent-auth (الافتراضي 5 دقايق)، والمراجعة الحالية للحالة، وحساب مش نهائي بالفعل.",
+          "scope": "دورة حياة أمان الحساب ده بس. مفيش account id ولا actor ولا epoch ولا reason بيتبعتوا؛ السيرفر بيستخرج الحساب من الجلسة.",
+          "dataDestination": "مسار أمان الحساب المحلي بس؛ مدخل تدقيق خاص بيتضاف محلياً. مفيش نداء لخدمة خارجية أو مزود أو موديل.",
+          "cost": "مجاني؛ مفيش تكلفة موديل أو مزود.",
+          "effect": "دورة الحياة تبقى deleted، وrevocation epoch بيزيد واحد، والحساب بيتعطّل والجلسة دي بتنتهي. سجل ledger والتدقيق والسجلات التانية بيفضلوا.",
+          "success": "الحوار بيتقفل والمتصفح ده بيرجع لشاشة تسجيل الخروج النهائية «Account deleted» مع زرار Sign-in disabled معطّل وشرح الـ tombstone.",
+          "undo": "مفيش تراجع ومفيش undelete ذاتي. الحذف ما بيمسحش سجل ledger؛ بينهي تسجيل الدخول ويرفض كل إجراءات أمان الحساب الجاية.",
+          "recovery": "403 account-security/recent-auth-required بيطلب Re-authenticate with Google وRefresh status وتأكيد تاني. و409 account-security/stale-state بيعيد تحميل المراجعة الجديدة. الجلسة المحذوفة بترجع لشاشة الخروج النهائية مش Owner-only.",
+          "irreversibility": "Delete نهائي ومش ممكن يتعكس. هو security tombstone مش مسح بيانات: سجل ledger والتدقيق بيفضلوا، وصف حالة الحساب دائم والحساب ما يقدرش يسجل دخول تاني."
+        },
+        "examples": [
+          {
+            "title": "مثال اصطناعي",
+            "body": "مالك تجريبي بيأكّد Delete account؛ دورة الحياة تبقى deleted وrevocation epoch يزيد واحد وشاشة Account deleted النهائية بتقول إن سجلات التدقيق بتبقى."
+          }
+        ]
+      }
+    }
+  },
+  'account-security-recent-auth': {
+    "articleId": "account-security",
+    "slug": "account-security",
+    "anchor": "status-and-recent-auth",
+    "locales": {
+      "en": {
+        "title": "Recent sign-in required",
+        "plainAnswer": "Account security actions need a browser session authenticated inside the recent-auth window (default 5 minutes). If the server answers 403 account-security/recent-auth-required, re-authenticate with Google, press Refresh status and confirm again; nothing changed.",
+        "sections": {
+          "what": "The action routes require the account session to have authenticated inside the recent-auth window; the default window is 5 minutes and the card shows it when satisfied. An older session gets 403 account-security/recent-auth-required.",
+          "when": "Use this when a Grant consent, Withdraw consent, Revoke account or Delete account dialog closes with Recent sign-in required, or you expect the session to be too old.",
+          "how": "Press Re-authenticate with Google, complete the sign-in, return and press Refresh status. Then choose the action again and press its Confirm button; nothing is sent automatically after refresh.",
+          "prerequisites": "The card is owner-only; re-authentication must complete in this browser for the same account. A terminal account cannot re-authenticate and shows the terminal signed-out landing.",
+          "scope": "Only the freshness of this browser session. The window applies to account-security actions; it is separate from local screen auto-lock, which hides the workspace but does not end the server session.",
+          "dataDestination": "The runtime checks the session on the local account-security route. Re-authentication uses the configured Google sign-in; no model provider is called.",
+          "cost": "Free; no model or provider charge.",
+          "effect": "Nothing changes until a fresh session confirms an action. The failed action wrote nothing and the dialog was closed.",
+          "success": "After re-authentication and Refresh status the card loads with the current Revision, and a new confirmation dialog can send that revision.",
+          "undo": "There is nothing to undo: the refused request wrote no state. The previous action can be chosen again after refreshing.",
+          "recovery": "If Refresh status still shows the re-auth guidance, re-authenticate again; a 409 account-security/stale-state means re-read and confirm the new revision. Do not retry the old dialog blindly.",
+          "irreversibility": "Re-authentication itself changes nothing; any later confirm carries the same terminal consequences as the chosen action."
+        },
+        "examples": [
+          {
+            "title": "Synthetic example",
+            "body": "A demo owner's old session presses Delete account; the dialog closes with Recent sign-in required. After Re-authenticate with Google and Refresh status, the confirm is shown again and nothing was deleted before that."
+          }
+        ]
+      },
+      "ar": {
+        "title": "تسجيل الدخول الحديث مطلوب",
+        "plainAnswer": "إجراءات أمان الحساب محتاجة جلسة متصفح اتوثقت جوه نافذة recent-auth (الافتراضي 5 دقايق). لو السيرفر رد 403 account-security/recent-auth-required، اعمل re-authentication بـ Google ثم اضغط Refresh status وأكّد تاني؛ مفيش حاجة اتغيرت.",
+        "sections": {
+          "what": "مسارات الإجراءات بتطلب إن جلسة الحساب تكون اتوثقت جوه نافذة recent-auth؛ النافذة الافتراضية 5 دقايق والكارت بيوريها لما تكون متحققة. الجلسة الأقدم بترجع 403 account-security/recent-auth-required.",
+          "when": "استخدم ده لما حوار Grant consent أو Withdraw consent أو Revoke account أو Delete account يتقفل برسالة Recent sign-in required، أو لما تتوقع إن الجلسة قديمة.",
+          "how": "اضغط Re-authenticate with Google، كمّل تسجيل الدخول، ارجع واضغط Refresh status. بعدين اختار الإجراء تاني واضغط زرار Confirm بتاعه؛ مفيش حاجة بتتبعت تلقائياً بعد الـ refresh.",
+          "prerequisites": "الكارت للمالك بس؛ الـ re-authentication لازم تكمل في المتصفح ده لنفس الحساب. الحساب النهائي ما يقدرش يعمل re-authentication وبيورّي شاشة تسجيل الخروج النهائية.",
+          "scope": "حداثة جلسة المتصفح دي بس. النافذة بتطبق على إجراءات أمان الحساب؛ وهي منفصلة عن القفل التلقائي المحلي للشاشة، اللي بيخفي مساحة العمل بس ومش بينهي جلسة السيرفر.",
+          "dataDestination": "الـ runtime بيتحقق من الجلسة على مسار أمان الحساب المحلي. الـ re-authentication بتستخدم Google sign-in المضبوط؛ مفيش نداء لمزود موديل.",
+          "cost": "مجاني؛ مفيش تكلفة موديل أو مزود.",
+          "effect": "مفيش حاجة بتتغير لحد ما جلسة حديثة تأكّد إجراء. الإجراء الفاشل ما كتبش حاجة والحوار اتقفل.",
+          "success": "بعد الـ re-authentication وRefresh status الكارت بيتحمّل بالمراجعة الحالية، وحوار تأكيد جديد يقدر يبعت المراجعة دي.",
+          "undo": "مفيش حاجة تتراجع: الطلب المرفوض ما كتبش حالة. الإجراء السابق ممكن يتختار تاني بعد الـ refresh.",
+          "recovery": "لو Refresh status لسه بيورّي إرشاد الـ re-auth، اعمل re-authentication تاني؛ و409 account-security/stale-state معناه اقرا الحالة تاني وأكّد المراجعة الجديدة. ما تعيدش الحوار القديم على العمياني.",
+          "irreversibility": "الـ re-authentication نفسها ما بتغيّرش حاجة؛ أي تأكيد بعد كده بياخد نفس نهاية الإجراء المختار النهائية."
+        },
+        "examples": [
+          {
+            "title": "مثال اصطناعي",
+            "body": "جلسة قديمة لمـالك تجريبي بتضغط Delete account؛ الحوار بيتقفل برسالة Recent sign-in required. بعد Re-authenticate with Google وRefresh status التأكيد بيظهر تاني ومفيش حاجة اتحذفت قبل كده."
+          }
+        ]
+      }
+    }
+  },
+  'account-security-terminal': {
+    "articleId": "account-security",
+    "slug": "account-security",
+    "anchor": "terminal-signed-out",
+    "locales": {
+      "en": {
+        "title": "Terminal signed-out state",
+        "plainAnswer": "After a terminal Revoke account or Delete account, this browser shows the signed-out terminal landing: sign-in is disabled for the account, workspace memory is cleared, polling stops and later requests with that session are refused. It is not an ordinary Sign out.",
+        "sections": {
+          "what": "The terminal signed-out landing shows 'Account revoked' or 'Account deleted', 'You have been signed out. Sign-in is disabled for this account.', a disabled Sign-in disabled button and, for deleted, that records are kept as a security tombstone. An inactive or suspended refusal shows 'Account not active' separately.",
+          "when": "Use this when a revoke or delete action ends the session, or a later request answers 403 principal/inactive with accountTerminal; an ordinary local Sign out does not lead here.",
+          "how": "There is no action to take on the terminal screen: sign-in is disabled. Use Connection diagnostics for the connection only. Another account can sign in only after this browser state is cleared; this browser cannot sign this account in again.",
+          "prerequisites": "A revoked or deleted lifecycle state, or an inactive account refused by the runtime; the terminal response included accountTerminal.",
+          "scope": "This browser's signed-in view only; the terminal state is the account's server-side lifecycle and cannot be reversed by reloading, clearing local storage or retrying.",
+          "dataDestination": "No workspace, project, conversation or queue count is loaded for a terminal session. The browser keeps no previous account workspace in memory and clears local account mirrors and drafts.",
+          "cost": "Free; no model or provider charge.",
+          "effect": "Workspace memory is cleared, polling stops, the route is replaced with /v3 and the sign-in button is disabled. The account is disabled and the same session is refused on the next request.",
+          "success": "The landing names the exact terminal state (Account revoked or Account deleted) with the bilingual copy, and no workspace data is painted.",
+          "undo": "No reload or retry reopens the account. There is no self-service reactivation or undelete; revoked and deleted are permanent security states.",
+          "recovery": "If the screen says Account not active instead, that is an inactive/suspended refusal and the instance owner should be contacted. For revoked or deleted, only a new account can sign in; Connection diagnostics does not restore access.",
+          "irreversibility": "The terminal state is permanent: sign-in is disabled, later requests are refused and consent can no longer be granted or withdrawn. Delete is a tombstone, not a data purge."
+        },
+        "examples": [
+          {
+            "title": "Synthetic example",
+            "body": "After a demo owner confirms Delete account, the browser shows Account deleted with a disabled Sign-in disabled button and clears the workspace; reloading the old session is refused, not shown as Owner-only."
+          }
+        ]
+      },
+      "ar": {
+        "title": "حالة تسجيل الخروج النهائية",
+        "plainAnswer": "بعد Revoke account أو Delete account النهائي، المتصفح ده بيورّي شاشة تسجيل الخروج النهائية: تسجيل الدخول معطّل للحساب، وذاكرة مساحة العمل بتتمسح، والـ polling بيوقف، والطلبات الجاية بالجلسة دي بتترفض. دي مش Sign out عادي.",
+        "sections": {
+          "what": "شاشة تسجيل الخروج النهائية بتورّي «Account revoked» أو «Account deleted»، و«You have been signed out. Sign-in is disabled for this account.»، وزرار Sign-in disabled معطّل، وفي حالة الحذف إن السجلات محفوظة كـ security tombstone. رفض inactive أو suspended بيعرض «Account not active» لوحده.",
+          "when": "استخدم ده لما إجراء revoke أو delete ينهي الجلسة، أو لما طلب لاحق بيرجع 403 principal/inactive مع accountTerminal؛ الـ Sign out المحلي العادي مش بيودّي هنا.",
+          "how": "مفيش إجراء تعمله على الشاشة النهائية: تسجيل الدخول معطّل. استخدم Connection diagnostics للاتصال بس. حساب تاني يقدر يسجل دخول بس بعد ما حالة المتصفح دي تتمسح؛ والمتصفح ده ما يقدرش يسجّل الحساب ده تاني.",
+          "prerequisites": "حالة دورة حياة revoked أو deleted، أو حساب inactive رفضه الـ runtime؛ والرد النهائي كان فيه accountTerminal.",
+          "scope": "عرض تسجيل الدخول في المتصفح ده بس؛ الحالة النهائية هي دورة حياة الحساب على السيرفر ومش ممكن تتغير بعمل reload أو مسح local storage أو إعادة المحاولة.",
+          "dataDestination": "مفيش مساحة عمل أو مشروع أو محادثة أو عدّ طابور بيتحمّل لجلسة نهائية. المتصفح ما بيحتفظش بمساحة عمل حساب سابق في الذاكرة وبيمسح account mirrors والمسودات المحلية.",
+          "cost": "مجاني؛ مفيش تكلفة موديل أو مزود.",
+          "effect": "ذاكرة مساحة العمل بتتمسح، والـ polling بيوقف، والمسار بيتغير لـ /v3 وزرار تسجيل الدخول بيتعطّل. الحساب بيتعطّل ونفس الجلسة بتترفض في الطلب الجاي.",
+          "success": "الشاشة بتسمّي الحالة النهائية بالظبط (Account revoked أو Account deleted) بالنص المترجم، ومفيش بيانات مساحة عمل بتترسم.",
+          "undo": "مفيش reload أو إعادة محاولة بيفتح الحساب تاني. مفيش reactivation أو undelete ذاتي؛ revoked وdeleted حالات أمان دائمة.",
+          "recovery": "لو الشاشة بتقول Account not active بدل كده، ده رفض inactive أو suspended والمفروض تتواصل مع مالك النسخة. لـ revoked أو deleted، حساب جديد بس هو اللي يقدر يسجل دخول؛ وConnection diagnostics مش بيسترجع الوصول.",
+          "irreversibility": "الحالة النهائية دائمة: تسجيل الدخول معطّل والطلبات الجاية بتترفض والموافقة ما ينفعش تتgrant أو تتwithdraw. الحذف tombstone مش مسح بيانات."
+        },
+        "examples": [
+          {
+            "title": "مثال اصطناعي",
+            "body": "بعد ما مالك تجريبي يأكّد Delete account، المتصفح بيورّي Account deleted مع زرار Sign-in disabled معطّل وبيمسح مساحة العمل؛ وإعادة تحميل الجلسة القديمة بتترفض مش بتتعرض كـ Owner-only."
           }
         ]
       }
@@ -2715,6 +3100,12 @@ export const CONTEXTUAL_HELP_ENTRY_ARTICLE_REFS = deepFreeze({
   'rich.response.copy': { articleId: 'rich-responses', slug: 'rich-responses', anchor: 'copy-export' },
   'rich.response.columns': { articleId: 'rich-responses', slug: 'rich-responses', anchor: 'columns' },
   'rich.response.bidi': { articleId: 'rich-responses', slug: 'rich-responses', anchor: 'bidi-accessibility' },
+  'settings.account-security.grant-consent': { articleId: 'account-security', slug: 'account-security', anchor: 'grant-consent' },
+  'settings.account-security.withdraw-consent': { articleId: 'account-security', slug: 'account-security', anchor: 'withdraw-consent' },
+  'settings.account-security.revoke': { articleId: 'account-security', slug: 'account-security', anchor: 'revoke-delete' },
+  'settings.account-security.delete': { articleId: 'account-security', slug: 'account-security', anchor: 'revoke-delete' },
+  'settings.account-security.recent-auth': { articleId: 'account-security', slug: 'account-security', anchor: 'status-and-recent-auth' },
+  'settings.account-security.terminal': { articleId: 'account-security', slug: 'account-security', anchor: 'terminal-signed-out' },
 });
 
 function articleRefForEntry(helpId, content) {
@@ -2806,6 +3197,14 @@ const ENTRY_DEFINITIONS = [
   { helpId: 'rich.response.copy', kind: 'control', surface: 'chat', control: 'rich-response', action: 'copy', tier: 'routine', contentId: 'rich-responses' },
   { helpId: 'rich.response.columns', kind: 'control', surface: 'chat', control: 'rich-response', action: 'columns', tier: 'routine', contentId: 'rich-responses' },
   { helpId: 'rich.response.bidi', kind: 'control', surface: 'chat', control: 'rich-response', action: 'bidi', tier: 'routine', contentId: 'rich-responses' },
+  // Account security — metadata-only contextual helpIds (Settings → Account security; DOM hooks in the next slice).
+  { helpId: 'settings.account-security', kind: 'control', surface: 'settings.account-security', control: 'account-security', tier: 'consequential', contentId: 'account-security' },
+  { helpId: 'settings.account-security.grant-consent', kind: 'control', surface: 'settings.account-security', control: 'account-security', action: 'grant-consent', tier: 'consequential', contentId: 'account-security-grant-consent' },
+  { helpId: 'settings.account-security.withdraw-consent', kind: 'control', surface: 'settings.account-security', control: 'account-security', action: 'withdraw-consent', tier: 'consequential', contentId: 'account-security-withdraw-consent' },
+  { helpId: 'settings.account-security.revoke', kind: 'control', surface: 'settings.account-security', control: 'account-security', action: 'revoke', tier: 'consequential', contentId: 'account-security-revoke' },
+  { helpId: 'settings.account-security.delete', kind: 'control', surface: 'settings.account-security', control: 'account-security', action: 'delete', tier: 'consequential', contentId: 'account-security-delete' },
+  { helpId: 'settings.account-security.recent-auth', kind: 'control', surface: 'settings.account-security', control: 'account-security', action: 'recent-auth', tier: 'consequential', contentId: 'account-security-recent-auth' },
+  { helpId: 'settings.account-security.terminal', kind: 'control', surface: 'settings.account-security', control: 'account-security', action: 'terminal', tier: 'consequential', contentId: 'account-security-terminal' },
 ];
 
 export const CONTEXTUAL_HELP_ENTRIES = deepFreeze(ENTRY_DEFINITIONS);

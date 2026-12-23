@@ -408,7 +408,7 @@ test('grouped table of contents covers every article exactly once with stable sl
     const toc = html.slice(tocStart, tocEnd);
     const groups = bundle.navigation.byLocale[locale];
     const articles = bundle.articles.byLocale[locale];
-    assert.equal(articles.length, 28);
+    assert.equal(articles.length, 29);
 
     for (const group of groups) {
       if (group.articles.length === 0) continue;
@@ -442,7 +442,7 @@ test('grouped table of contents covers every article exactly once with stable sl
 test('error-code index lists every code, localized summary and valid recovery deep link', () => {
   const site = baseSite();
   const bundle = baseBundle();
-  assert.equal(bundle.errorCodes.length, 60);
+  assert.equal(bundle.errorCodes.length, 72);
   for (const locale of ['en', 'ar']) {
     const html = htmlOf(site, locale);
     const index = errorIndexOf(html);
@@ -793,7 +793,7 @@ test('contextual (?) help entries are read-only links into real sections and nev
     const ids = idsOf(html);
     const links = [...html.matchAll(/<a\b[^>]*\bdata-help-id="([^"]*)"[^>]*>/g)];
     assert.equal(links.length, SOURCE.interactiveEntries.length);
-    assert.equal(links.length, 55);
+    assert.equal(links.length, 62);
     for (const match of links) {
       const tag = match[0];
       assert.ok(tag.includes('data-help-readonly="true"'));

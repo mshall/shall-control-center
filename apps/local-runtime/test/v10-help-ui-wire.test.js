@@ -137,7 +137,7 @@ test('V10 help UI static contract — read-only GET /api/v1/help only, dialog/AR
 
 test('V10 help UI registry — 38 embedded contextual helpIds + extras resolve to real source anchors and match the pure registry', () => {
   const entries = listContextualHelpEntries();
-  assert.equal(entries.length, 55, 'pure contextual registry has 55 helpIds');
+  assert.equal(entries.length, 62, 'pure contextual registry has 62 helpIds');
   // The client embed was generated at the pre-v1.4.2 registry: it still has
   // the 38 entries from w296/w311 (45 minus the 7 Steer-related entries kept
   // out by the old runtime-source guard). The 10 new metadata-only helpIds
@@ -148,6 +148,10 @@ test('V10 help UI registry — 38 embedded contextual helpIds + extras resolve t
     'workspace.tree.restore', 'workspace.tree.move', 'rich.response',
     'rich.response.tables', 'rich.response.copy', 'rich.response.columns',
     'rich.response.bidi',
+    'settings.account-security', 'settings.account-security.grant-consent',
+    'settings.account-security.withdraw-consent', 'settings.account-security.revoke',
+    'settings.account-security.delete', 'settings.account-security.recent-auth',
+    'settings.account-security.terminal',
   ];
   const steerExcluded = entries.filter((e) => {
     const en = answerContextualHelp({ helpId: e.helpId, locale: 'en' });
@@ -156,7 +160,7 @@ test('V10 help UI registry — 38 embedded contextual helpIds + extras resolve t
   }).map((e) => e.helpId).sort();
   assert.equal(steerExcluded.length, 7, `exactly the 7 Steer-related entries are not embedded: ${steerExcluded.join(',')}`);
   const excludedIds = [...steerExcluded, ...metadataOnlyIds].sort();
-  assert.equal(new Set(excludedIds).size, 17);
+  assert.equal(new Set(excludedIds).size, 24);
   const embedded = entries.filter((e) => !excludedIds.includes(e.helpId));
   assert.equal(embedded.length, 38);
   assert.deepEqual(Object.keys(HELP_CONTEXTUAL).sort(), embedded.map((e) => e.helpId).sort(), 'client registry is the generated w296/w311 registry minus the 7 excluded ids');

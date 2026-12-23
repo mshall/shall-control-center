@@ -510,17 +510,17 @@ test('SW-596 static hook table — 18 original / 307 expanded specs, 307 unique 
 test('SW-527 help review — reviewed:false, 18 critical articles pending / 0 independent, coverage RED and benchmark unreviewed', () => {
   assert.equal(HELP_SOURCE.reviewed, false);
   assert.equal(HELP_SOURCE.sourceStatus, 'baseline-authored-unreviewed');
-  assert.equal(HELP_SOURCE.version, '1.4.2');
+  assert.equal(HELP_SOURCE.version, '1.4.3');
   assert.equal(HELP_SOURCE.updatedAt, '2026-12-23');
   assert.equal(HELP_SOURCE.reviewQueue.reviewed, false);
   assert.equal(HELP_SOURCE.reviewQueue.status, 'pending-independent-review');
-  assert.equal(HELP_SOURCE.reviewQueue.pendingCounts.articles, 28);
+  assert.equal(HELP_SOURCE.reviewQueue.pendingCounts.articles, 29);
   assert.equal(HELP_SOURCE.reviewQueue.pendingCounts.criticalArticles, 18);
-  assert.equal(HELP_SOURCE.reviewQueue.pendingArticles.length, 28);
+  assert.equal(HELP_SOURCE.reviewQueue.pendingArticles.length, 29);
   assert.equal(HELP_SOURCE.reviewQueue.pendingCriticalArticles.length, 18);
   assert.equal(HELP_SOURCE.reviewQueue.pendingCriticalArticles.every((id) => HELP_SOURCE.reviewQueue.pendingArticles.includes(id)), true);
   const critical = HELP_SOURCE.articles.filter((article) => article.criticalSafety === true);
-  assert.equal(HELP_SOURCE.articles.length, 28);
+  assert.equal(HELP_SOURCE.articles.length, 29);
   assert.equal(critical.length, 18, '18 criticalSafety articles');
   assert.equal(critical.filter((article) => article.verifiedAt).length, 0, '0 critical articles have verifiedAt');
   assert.equal(HELP_SOURCE.articles.filter((article) => article.verifiedAt).length, 0, 'no article has verifiedAt at this base');
@@ -533,7 +533,7 @@ test('SW-527 help review — reviewed:false, 18 critical articles pending / 0 in
   assert.equal(coverage.ok, false, 'help coverage gate is RED');
   assert.equal(coverage.summary.failures, 18);
   assert.deepEqual(coverage.summary.byCode, { 'missing-critical-verification': 18 });
-  assert.deepEqual(coverage.summary.articles, { total: 28, critical: 18, fullyLocalized: 28 });
+  assert.deepEqual(coverage.summary.articles, { total: 29, critical: 18, fullyLocalized: 29 });
   assert.equal(coverage.summary.screens.total, 27);
   assert.equal(coverage.summary.screens.mapped, 27);
   assert.equal(coverage.summary.actions.total, 80);
@@ -543,7 +543,7 @@ test('SW-527 help review — reviewed:false, 18 critical articles pending / 0 in
 
   const quality = auditHelpQuality(HELP_SOURCE, { now: '2026-12-23T00:00:00Z' });
   assert.equal(quality.ok, false);
-  assert.equal(quality.summary.articles.total, 28);
+  assert.equal(quality.summary.articles.total, 29);
   assert.equal(quality.summary.articles.critical, 18);
   assert.equal(quality.summary.articles.criticalWithIndependentReview, 0, '0/18 independent review');
   assert.equal(quality.summary.findings, 37);
@@ -559,8 +559,8 @@ test('SW-527 help review — reviewed:false, 18 critical articles pending / 0 in
   const r = VALIDATION.helpReview;
   assert.equal(r.reviewed, false);
   assert.equal(r.sourceStatus, 'baseline-authored-unreviewed');
-  assert.equal(r.version, '1.4.2');
-  assert.equal(r.articles, 28);
+  assert.equal(r.version, '1.4.3');
+  assert.equal(r.articles, 29);
   assert.equal(r.criticalSafetyArticles, 18);
   assert.equal(r.criticalVerified, 0);
   assert.equal(r.criticalWithIndependentReview, 0);
@@ -795,8 +795,8 @@ test('SW-527 validation evidence — hashes recomputed, counts reproduced, stati
   }
   assert.equal(VALIDATION.pinnedInputs.v3ClientSha256, '8def27d6ce0132f3a389e6ee5bc3fa578b3e2442e438d78ded14e6578f0167b1');
   assert.equal(VALIDATION.pinnedInputs.h08InventorySha256, 'c02980a50a508f8c58d1f04ed0b669974a412aa2d1b8e5e5981089caa0c10129');
-  assert.equal(VALIDATION.pinnedInputs.helpSourceSha256, 'b47bf338495327b2511d7ce53aea2fd1395b65d01373feff92e03ab75fa5e1f4');
-  assert.equal(VALIDATION.pinnedInputs.helpSourceVersion, '1.4.2');
+  assert.equal(VALIDATION.pinnedInputs.helpSourceSha256, 'aab487ec5be0c074fad8f74c382d7cbe7cbb1c31f5fb7e2bc1cfe09013590ae7');
+  assert.equal(VALIDATION.pinnedInputs.helpSourceVersion, '1.4.3');
   assert.equal(VALIDATION.pinnedInputs.helpSourceReviewed, false);
   assert.equal(VALIDATION.pinnedInputs.helpSourceSourceStatus, 'baseline-authored-unreviewed');
 
@@ -930,6 +930,25 @@ test('SW-527 validation evidence — hashes recomputed, counts reproduced, stati
   assert.equal(w599.noSourceOrHelpContentEdit, true);
   assert.deepEqual(w599.newMissing, ['data-v7qe-refresh']);
   assert.equal(VALIDATION.verdict.pinsRefreshedByW599, 'w599-help-pins-batch');
+
+  // SW-611 v1.4.3: only the help source pins move; the v3-client pin and the
+  // H08 inventory are NOT re-pinned (w610 may still change v3-client.js).
+  const w611 = VALIDATION.pinRefreshW611;
+  assert.equal(w611.by, 'w611-help-v143');
+  assert.equal(w611.task, 'SW-611 / H01-H08 / P1');
+  assert.equal(w611.branch, 'swarm/v7-help-audit-findings-v143');
+  assert.equal(w611.worktree, '.worktrees/worker-611-help-v143');
+  assert.equal(w611.baseCommit, 'fc419ba8');
+  assert.deepEqual(w611.changedPins, ['helpSourceSha256', 'helpSourceVersion']);
+  assert.equal(w611.helpSource.beforeVersion, '1.4.2');
+  assert.equal(w611.helpSource.version, '1.4.3');
+  assert.equal(w611.helpSource.afterSha256, VALIDATION.pinnedInputs.helpSourceSha256);
+  assert.equal(w611.helpSource.beforeSha256, 'b47bf338495327b2511d7ce53aea2fd1395b65d01373feff92e03ab75fa5e1f4');
+  assert.equal(w611.reviewUnchanged.reviewed, false);
+  assert.equal(w611.reviewUnchanged.criticalSafetyArticles, 18);
+  assert.equal(w611.v3ClientRepinned, false);
+  assert.equal(w611.h08InventoryRepinned, false);
+  assert.equal(VALIDATION.verdict.pinsRefreshedByW611, 'w611-help-v143');
 
   // Historical w522 pins remain as recorded, not silently re-pinned.
   const final = VALIDATION.pinRefreshFinal;

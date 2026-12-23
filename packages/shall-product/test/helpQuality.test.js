@@ -900,10 +900,10 @@ test('remediation: shipped metadata closes non-review findings while critical re
   assert.equal(report.findings.length, 37);
   assert.equal(report.criticalFailures.length, 36);
   assert.deepEqual(report.summary.byDimension, { review: 36, benchmark: 1 });
-  assert.equal(report.summary.articles.total, 28);
+  assert.equal(report.summary.articles.total, 29);
   assert.equal(report.summary.articles.critical, 18);
-  assert.equal(report.summary.articles.fullyLocalized, 28);
-  assert.equal(report.summary.interactiveEntries.source, 55);
+  assert.equal(report.summary.articles.fullyLocalized, 29);
+  assert.equal(report.summary.interactiveEntries.source, 62);
 
   assert.deepEqual(HELP_SOURCE.localeDirections, { en: 'ltr', ar: 'rtl' });
   assert.equal(HELP_SOURCE.helpCapability.readOnly, true);
@@ -918,7 +918,7 @@ test('remediation: shipped metadata closes non-review findings while critical re
       );
     }
   }
-  assert.equal(HELP_SOURCE.interactiveEntries.length, 55);
+  assert.equal(HELP_SOURCE.interactiveEntries.length, 62);
   for (const entry of HELP_SOURCE.interactiveEntries) {
     assert.ok(entry.id && entry.helpId && entry.articleId, `${entry.id} identity`);
     assert.ok(entry.accessibleName.en.trim() && entry.accessibleName.ar.trim(), `${entry.id} localized name`);

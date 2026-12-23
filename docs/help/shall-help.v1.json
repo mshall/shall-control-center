@@ -1,11 +1,11 @@
 {
   "schema": "shall.help.source.v1",
-  "version": "1.4.2",
+  "version": "1.4.3",
   "updatedAt": "2026-12-23",
   "evaluatedAt": "2026-12-23T00:00:00Z",
   "sourceStatus": "baseline-authored-unreviewed",
   "reviewed": false,
-  "reviewNote": "Baseline help content plus the w300 coverage expansion, w309 accuracy remediation, SW-315 metadata remediation and w337 wired-Help-search copy accuracy update, authored from a static source read at behaviorBaseline f1324b8. Added localeDirections, read-only helpCapability (top-level, per article and per interactive entry), safe synthetic examples (en + ar), interactiveEntries accessibility metadata, and Arabic bidi isolation of technical identifiers. Accuracy: opt-in schedule executor (SHALL_SCHEDULE_EXECUTOR=1, default OFF, no UI toggle), staged live-profile file restore with the live SQLite database never overwritten, Help Center search documented as wired in-app behind the owner-only local GET /api/v1/help/search route (opened from the header/sidebar Help Center button, command palette or F1; no external search; not offline-packaged), seven missing error-code mappings added, and API-only inventory rows marked apiOnly. No independent review: verifiedAt/verifiedBaseline stay null for every criticalSafety article, reviewQueue is pending-independent-review and the benchmark is unreviewed. Metadata is source declaration only; rendered DOM/accessibility behaviour was not observed by this slice. w337 F-002 update: these Help search claims match the wired w324 runtime route and w330 Help Center UI; the 18 critical articles remain pending independent review and the benchmark remains unreviewed. v7.1 dedicated UI-content update (SW-516; source v1.4.0): added dedicated EN+AR articles for Release Provenance, Context Quality and Project Health that document read-only on-demand reports, source-checkout Unknown/verified:false, currentRequirements not observed, correction hints without auto-apply, project picker/unknown dimensions and no repairs; all three remain baseline-authored and unreviewed. v7.1 SW-525-F1 wording refresh (w538; source v1.4.1): corrected the Context Quality EN+AR current-requirements section and both synthetic examples to match the shipped KPI — label 'Current requirements observed', value 'not observed', with any reported count (for example 'reported 0') shown only in the sub-line; removed the stale 'stays at zero' wording. Counts and review state unchanged (26 articles / 18 critical / 127 EN + 127 AR sections / 52 examples; reviewed:false, every verifiedAt null). v7.1 SW-588 Help slice (source v1.4.2): Context Quality EN+AR now matches the persisted prompt-requirement observation (KPI label 'Current requirements observed' with the actual observed count, 'not observed' only when no observation is supplied); Steer is documented as shipped — owner-only POST /api/v1/prompts/:id/steer, queued/waiting only, explicit confirmation, expected revision / 409 reload, guidance stored and included in the next claim, Stop remains in force, a running prompt cannot be steered mid-turn. Added two unreviewed EN+AR articles (workspace-tree, rich-responses) with search aliases and metadata-only contextual helpIds; counts are now 28 articles / 18 critical / 141 EN + 141 AR sections / 56 examples / 55 interactive entries; reviewed:false, every verifiedAt null, coverage RED.",
+  "reviewNote": "Baseline help content plus the w300 coverage expansion, w309 accuracy remediation, SW-315 metadata remediation and w337 wired-Help-search copy accuracy update, authored from a static source read at behaviorBaseline f1324b8. Added localeDirections, read-only helpCapability (top-level, per article and per interactive entry), safe synthetic examples (en + ar), interactiveEntries accessibility metadata, and Arabic bidi isolation of technical identifiers. Accuracy: opt-in schedule executor (SHALL_SCHEDULE_EXECUTOR=1, default OFF, no UI toggle), staged live-profile file restore with the live SQLite database never overwritten, Help Center search documented as wired in-app behind the owner-only local GET /api/v1/help/search route (opened from the header/sidebar Help Center button, command palette or F1; no external search; not offline-packaged), seven missing error-code mappings added, and API-only inventory rows marked apiOnly. No independent review: verifiedAt/verifiedBaseline stay null for every criticalSafety article, reviewQueue is pending-independent-review and the benchmark is unreviewed. Metadata is source declaration only; rendered DOM/accessibility behaviour was not observed by this slice. w337 F-002 update: these Help search claims match the wired w324 runtime route and w330 Help Center UI; the 18 critical articles remain pending independent review and the benchmark remains unreviewed. v7.1 dedicated UI-content update (SW-516; source v1.4.0): added dedicated EN+AR articles for Release Provenance, Context Quality and Project Health that document read-only on-demand reports, source-checkout Unknown/verified:false, currentRequirements not observed, correction hints without auto-apply, project picker/unknown dimensions and no repairs; all three remain baseline-authored and unreviewed. v7.1 SW-525-F1 wording refresh (w538; source v1.4.1): corrected the Context Quality EN+AR current-requirements section and both synthetic examples to match the shipped KPI — label 'Current requirements observed', value 'not observed', with any reported count (for example 'reported 0') shown only in the sub-line; removed the stale 'stays at zero' wording. Counts and review state unchanged (26 articles / 18 critical / 127 EN + 127 AR sections / 52 examples; reviewed:false, every verifiedAt null). v7.1 SW-588 Help slice (source v1.4.2): Context Quality EN+AR now matches the persisted prompt-requirement observation (KPI label 'Current requirements observed' with the actual observed count, 'not observed' only when no observation is supplied); Steer is documented as shipped — owner-only POST /api/v1/prompts/:id/steer, queued/waiting only, explicit confirmation, expected revision / 409 reload, guidance stored and included in the next claim, Stop remains in force, a running prompt cannot be steered mid-turn. Added two unreviewed EN+AR articles (workspace-tree, rich-responses) with search aliases and metadata-only contextual helpIds; counts are now 28 articles / 18 critical / 141 EN + 141 AR sections / 56 examples / 55 interactive entries; reviewed:false, every verifiedAt null, coverage RED. v7.1 SW-611 findings fix (source v1.4.3): fixed the 7 independent-audit findings — rich responses now says host wiring is live; Steer uses 409 steer/claimed and adds shipped steer/* errorCodes; remote-device-loss documents V7 pairing TTL, manual lockout, rate limits and Settings UI and removes the stale no-rate-limiter claim; backup-restore adds isolated restore readiness/preview/apply and hardening; new Account security EN+AR article with 7 metadata-only contextual helpIds (no DOM hooks yet); workspace-tree uses shipped smart-view/status labels; removed the internal workstream token. No review or verification was fabricated: reviewed:false, 18 critical pending, 0/18 independent, coverage RED.",
   "defaultLocale": "en",
   "fallbackLocale": "en",
   "localeDirections": {
@@ -1037,7 +1037,17 @@
       "labels": [
         "available"
       ],
-      "errorCodes": [],
+      "errorCodes": [
+        "steer/claimed",
+        "steer/revision-conflict",
+        "steer/cancelled",
+        "steer/invalid-state",
+        "steer/deleted",
+        "steer/owner-only",
+        "steer/invalid-input",
+        "steer/not-found",
+        "steer/command-conflict"
+      ],
       "screens": [
         "queue"
       ],
@@ -1129,12 +1139,12 @@
             {
               "id": "steer-vs-queue",
               "heading": "Steer vs Queue",
-              "text": "Queue adds, reorders and edits work that has not started (queued or waiting). Send now can move a waiting prompt ahead or fork it. Steer is now shipped as a real owner-only action for a queued or waiting prompt: it records explicit guidance that is appended to that prompt and included in its next admitted claim. Steer is not a mid-turn injection — a prompt that is running (claimed, with a lease) cannot be steered, and the queue row offers Steer only for queued or waiting prompts. Unlike Send now, Steer changes the instruction of the same prompt rather than moving or forking it. Choosing Steer opens an explicit confirmation dialog with a labelled guidance textarea and a disabled Confirm until text is typed; nothing is submitted automatically. On success the prompt revision increments and the next claim consumes the new instruction; a 409 revision conflict reloads the row and asks you to confirm again. Stop remains in force: steering never clears Stop or changes status, lease, cancel_requested or scheduler state. To change a run that is already active, Stop or cancel it and submit a new prompt instead."
+              "text": "Queue adds, reorders and edits work that has not started (queued or waiting). Send now can move a waiting prompt ahead or fork it. Steer is now shipped as a real owner-only action for a queued or waiting prompt: it records explicit guidance that is appended to that prompt and included in its next admitted claim. Steer is not a mid-turn injection — a prompt that is running (claimed, with a lease) cannot be steered, and the queue row offers Steer only for queued or waiting prompts. Unlike Send now, Steer changes the instruction of the same prompt rather than moving or forking it. Choosing Steer opens an explicit confirmation dialog with a labelled guidance textarea and a disabled Confirm until text is typed; nothing is submitted automatically. On success the prompt revision increments and the next claim consumes the new instruction; a 409 steer/revision-conflict reloads the row and asks you to confirm again. Stop remains in force: steering never clears Stop or changes status, lease, cancel_requested or scheduler state. To change a run that is already active, Stop or cancel it and submit a new prompt instead."
             },
             {
               "id": "submission",
               "heading": "Submission",
-              "text": "Submission means the client request was accepted and stored as a prompt run (POST /api/v1/prompts). You get an id and a queue status; nothing has been executed. A prompt can be queued, waiting (held by a Goal, dependency, manual approval or policy) or rejected — check the response status and blockers. Submission is not delivery. Steer has its own explicit submission: owner-only POST /api/v1/prompts/:id/steer with the prompt's expectedRevision and a commandId (or Idempotency-Key). It is accepted only for a queued or waiting prompt at the current revision with no cancellation requested; a running or claimed prompt is refused (409 claimed-conflict). The reply returns the new revision, whether dispatch is currently blocked and the durable guidance record. It never claims or starts a run, and replaying the same commandId with the same payload returns the same response without adding a revision."
+              "text": "Submission means the client request was accepted and stored as a prompt run (POST /api/v1/prompts). You get an id and a queue status; nothing has been executed. A prompt can be queued, waiting (held by a Goal, dependency, manual approval or policy) or rejected — check the response status and blockers. Submission is not delivery. Steer has its own explicit submission: owner-only POST /api/v1/prompts/:id/steer with the prompt's expectedRevision and a commandId (or Idempotency-Key). It is accepted only for a queued or waiting prompt at the current revision with no cancellation requested; a running or claimed prompt is refused (409 steer/claimed). The reply returns the new revision, whether dispatch is currently blocked and the durable guidance record. It never claims or starts a run, and replaying the same commandId with the same payload returns the same response without adding a revision."
             },
             {
               "id": "delivery",
@@ -1149,7 +1159,7 @@
             {
               "id": "completion",
               "heading": "Completion",
-              "text": "Completion is a terminal run state after the worker returns. A completed run may still have verified nothing: check the diff, tests or checkpoints and the evidence, and remember that a zero exit is not proof of correctness. Goals additionally track verified progress from evidence, which is different from a prompt finishing. For a steered prompt, completion is a state of that same prompt after its next claim ran with the guidance. A revision conflict (409) means the prompt changed: reload the row, review the current revision and confirm the guidance again rather than assuming the steer was saved. When you see a status, ask which stage it describes: submitted, delivered, incorporated or completed."
+              "text": "Completion is a terminal run state after the worker returns. A completed run may still have verified nothing: check the diff, tests or checkpoints and the evidence, and remember that a zero exit is not proof of correctness. Goals additionally track verified progress from evidence, which is different from a prompt finishing. For a steered prompt, completion is a state of that same prompt after its next claim ran with the guidance. A revision conflict (409 steer/revision-conflict) means the prompt changed: reload the row, review the current revision and confirm the guidance again rather than assuming the steer was saved. When you see a status, ask which stage it describes: submitted, delivered, incorporated or completed."
             }
           ]
         },
@@ -1167,12 +1177,12 @@
             {
               "id": "steer-vs-queue",
               "heading": "ستير ولا كيو",
-              "text": "Queue بتضيف وتعيد ترتيب وتعدّل الشغل اللي لسه ما بدأش (queued أو waiting). Send now يقدر يقدّم طلب في الانتظار أو يعمل نسخة متوازية. Steer بقى متشحن فعلاً كإجراء للمالك بس على طلب queued أو waiting: بيسجّل إرشادات صريحة تتضاف على نص الطلب وتدخل في أقرب claim مقبول للطلب ده. Steer مش حقن وسط الدور — الطلب اللي بقى running (متجاب بlease) مينفعش يتوجّه، وصف الطابور بيعرض Steer للطلبات queued أو waiting بس. وبعكس Send now، Steer بيغيّر تعليمة نفس الطلب مش بينقله ولا بيفرّعه. الضغط على Steer بيفتح تأكيد صريح فيه textarea للإرشادات وزرار Confirm معطّل لحد ما تكتب نص؛ ومفيش إرسال تلقائي. لو نجح، مراجعة الطلب بتزيد والـ claim الجاي بياخد التعليمة الجديدة؛ ولو حصل تعارض 409 في المراجعة الصف بيتعمل له reload وتأكيد الإرشادات يتطلب منك تاني. Stop لسه ساري: التوجيه عمره ما يمسح Stop ولا يغيّر status أو lease أو ⁦cancel_requested⁩ أو حالة الـ scheduler. لتغيير تشغيل شغّال بالفعل، وقّفه أو ألغيه وابعت طلب جديد بدلاً منه."
+              "text": "Queue بتضيف وتعيد ترتيب وتعدّل الشغل اللي لسه ما بدأش (queued أو waiting). Send now يقدر يقدّم طلب في الانتظار أو يعمل نسخة متوازية. Steer بقى متشحن فعلاً كإجراء للمالك بس على طلب queued أو waiting: بيسجّل إرشادات صريحة تتضاف على نص الطلب وتدخل في أقرب claim مقبول للطلب ده. Steer مش حقن وسط الدور — الطلب اللي بقى running (متجاب بlease) مينفعش يتوجّه، وصف الطابور بيعرض Steer للطلبات queued أو waiting بس. وبعكس Send now، Steer بيغيّر تعليمة نفس الطلب مش بينقله ولا بيفرّعه. الضغط على Steer بيفتح تأكيد صريح فيه textarea للإرشادات وزرار Confirm معطّل لحد ما تكتب نص؛ ومفيش إرسال تلقائي. لو نجح، مراجعة الطلب بتزيد والـ claim الجاي بياخد التعليمة الجديدة؛ ولو حصل تعارض 409 ⁦steer/revision-conflict⁩ في المراجعة الصف بيتعمل له reload وتأكيد الإرشادات يتطلب منك تاني. Stop لسه ساري: التوجيه عمره ما يمسح Stop ولا يغيّر status أو lease أو ⁦cancel_requested⁩ أو حالة الـ scheduler. لتغيير تشغيل شغّال بالفعل، وقّفه أو ألغيه وابعت طلب جديد بدلاً منه."
             },
             {
               "id": "submission",
               "heading": "التسليم (Submission)",
-              "text": "التسليم (Submission) معناه إن طلب العميل اتقبل واتخزّن كـ prompt run (POST /api/v1/prompts). بتاخد id وحالة طابور؛ لكن مفيش حاجة اتنفذت. الطلب ممكن يكون queued أو waiting (معلّق بـ Goal أو تبعية أو موافقة يدوية أو سياسة) أو مرفوض — راجع status والموانع في الرد. التسليم مش توصيل. وSteer له تسليم صريح خاص بيه: POST /api/v1/prompts/:id/steer للمالك فقط، مع ⁦expectedRevision⁩ للطلب و ⁦commandId⁩ (أو Idempotency-Key). بيتقبل بس لطلب queued أو waiting على المراجعة الحالية ومن غير طلب إلغاء؛ الطلب اللي running أو claimed بيترفض (409 claimed-conflict). الرد بيرجّع المراجعة الجديدة وهل الإرسال متوقف حالياً وسجل الإرشادات الدائم. وعمره ما يحجز أو يبدأ تشغيل، وإعادة نفس ⁦commandId⁩ بنفس الـ payload بترجّع نفس الرد من غير ما تضيف مراجعة."
+              "text": "التسليم (Submission) معناه إن طلب العميل اتقبل واتخزّن كـ prompt run (POST /api/v1/prompts). بتاخد id وحالة طابور؛ لكن مفيش حاجة اتنفذت. الطلب ممكن يكون queued أو waiting (معلّق بـ Goal أو تبعية أو موافقة يدوية أو سياسة) أو مرفوض — راجع status والموانع في الرد. التسليم مش توصيل. وSteer له تسليم صريح خاص بيه: POST /api/v1/prompts/:id/steer للمالك فقط، مع ⁦expectedRevision⁩ للطلب و ⁦commandId⁩ (أو Idempotency-Key). بيتقبل بس لطلب queued أو waiting على المراجعة الحالية ومن غير طلب إلغاء؛ الطلب اللي running أو claimed بيترفض (409 ⁦steer/claimed⁩). الرد بيرجّع المراجعة الجديدة وهل الإرسال متوقف حالياً وسجل الإرشادات الدائم. وعمره ما يحجز أو يبدأ تشغيل، وإعادة نفس ⁦commandId⁩ بنفس الـ payload بترجّع نفس الرد من غير ما تضيف مراجعة."
             },
             {
               "id": "delivery",
@@ -1187,7 +1197,7 @@
             {
               "id": "completion",
               "heading": "الاكتمال (Completion)",
-              "text": "الاكتمال (Completion) حالة نهائية للتشغيل بعد ما الـ worker يرجع. التشغيل المكتمل ممكن يكون فشل في التحقق من أي حاجة: راجع الـ diff والاختبارات/نقاط التحقق والأدلة، وافتكر إن exit code صفر مش دليل صحة. الأهداف كمان بتتبع تقدّم متحقق من الأدلة، وده حاجة مختلفة عن إن الطلب خلص. للطلب اللي اتوجّه بـ Steer، الاكتمال حالة لنفس الطلب بعد ما الـ claim الجاي اشتغل بالإرشادات. تعارض المراجعة (409) معناه إن الطلب اتغيّر: اعمل reload للصف وراجع المراجعة الحالية وأكّد الإرشادات تاني بدل ما تفترض إن التوجيه اتحفظ. لما تشوف status، اسأل: هو بيوصف أنهي مرحلة — اتقدّم، اتسلم، اتطبق، ولا اكتمل؟"
+              "text": "الاكتمال (Completion) حالة نهائية للتشغيل بعد ما الـ worker يرجع. التشغيل المكتمل ممكن يكون فشل في التحقق من أي حاجة: راجع الـ diff والاختبارات/نقاط التحقق والأدلة، وافتكر إن exit code صفر مش دليل صحة. الأهداف كمان بتتبع تقدّم متحقق من الأدلة، وده حاجة مختلفة عن إن الطلب خلص. للطلب اللي اتوجّه بـ Steer، الاكتمال حالة لنفس الطلب بعد ما الـ claim الجاي اشتغل بالإرشادات. تعارض المراجعة (409 ⁦steer/revision-conflict⁩) معناه إن الطلب اتغيّر: اعمل reload للصف وراجع المراجعة الحالية وأكّد الإرشادات تاني بدل ما تفترض إن التوجيه اتحفظ. لما تشوف status، اسأل: هو بيوصف أنهي مرحلة — اتقدّم، اتسلم، اتطبق، ولا اكتمل؟"
             }
           ]
         }
@@ -1201,13 +1211,13 @@
           "id": "ex-steer-and-delivery-lifecycle-en",
           "locale": "en",
           "synthetic": true,
-          "text": "Example: a demo prompt in example-workspace is queued at revision 1. Choose Steer, type the guidance 'Use the existing migration; do not create a new table', and confirm the dialog. The revision becomes 2 and the response shows dispatchBlocked false. On the next claim the prompt text includes that guidance. If another edit had already moved the prompt to revision 2, the steer returns a 409 revision conflict, the row reloads, and you confirm the guidance again. A running demo prompt has no Steer control — Stop or cancel it instead."
+          "text": "Example: a demo prompt in example-workspace is queued at revision 1. Choose Steer, type the guidance 'Use the existing migration; do not create a new table', and confirm the dialog. The revision becomes 2 and the response shows dispatchBlocked false. On the next claim the prompt text includes that guidance. If another edit had already moved the prompt to revision 2, the steer returns a 409 steer/revision-conflict, the row reloads, and you confirm the guidance again. A running demo prompt has no Steer control — Stop or cancel it instead."
         },
         {
           "id": "ex-steer-and-delivery-lifecycle-ar",
           "locale": "ar",
           "synthetic": true,
-          "text": "مثال: طلب تجريبي في example-workspace موجود في الطابور على المراجعة 1. اختار Steer واكتب الإرشادات «استخدم الـ migration الموجود؛ ما تعملش جدول جديد» وأكّد الحوار. المراجعة تبقى 2 والرد بيقول ⁦dispatchBlocked⁩ false. في الـ claim الجاي نص الطلب يحتوي الإرشادات دي. لو تعديل تاني كان حرّك الطلب للمراجعة 2، التوجيه بيرجع 409 revision conflict والصف يتعمل له reload وتأكّد الإرشادات تاني. الطلب التجريبي اللي شغّال مالوش زرار Steer — وقّفه أو ألغيه بدلاً منه."
+          "text": "مثال: طلب تجريبي في example-workspace موجود في الطابور على المراجعة 1. اختار Steer واكتب الإرشادات «استخدم الـ migration الموجود؛ ما تعملش جدول جديد» وأكّد الحوار. المراجعة تبقى 2 والرد بيقول ⁦dispatchBlocked⁩ false. في الـ claim الجاي نص الطلب يحتوي الإرشادات دي. لو تعديل تاني كان حرّك الطلب للمراجعة 2، التوجيه بيرجع 409 ⁦steer/revision-conflict⁩ والصف يتعمل له reload وتأكّد الإرشادات تاني. الطلب التجريبي اللي شغّال مالوش زرار Steer — وقّفه أو ألغيه بدلاً منه."
         }
       ]
     },
@@ -2049,6 +2059,7 @@
       "anchors": [
         "create",
         "restore",
+        "isolated-restore",
         "limits",
         "recover"
       ],
@@ -2066,7 +2077,14 @@
           "rollback",
           "attachment",
           "restore in place",
-          "verify backup"
+          "verify backup",
+          "isolated restore",
+          "restore readiness",
+          "preview isolated restore",
+          "restore preview",
+          "previewDigest",
+          "restore to new directory",
+          "apply isolated restore"
         ],
         "ar": [
           "نسخة احتياطية",
@@ -2081,7 +2099,13 @@
           "restore backup",
           "recovery-check",
           "فقدان البيانات",
-          "rollback"
+          "rollback",
+          "استعادة معزولة",
+          "استعادة في مجلد جديد",
+          "جاهزية الاستعادة",
+          "معاينة الاستعادة المعزولة",
+          "تطبيق الاستعادة المعزولة",
+          "previewDigest"
         ]
       },
       "locales": {
@@ -2091,6 +2115,7 @@
           "headings": [
             "Create and verify a backup",
             "Restore: stages, live profile files and the database boundary",
+            "Isolated restore: readiness, preview and apply",
             "Honest limits",
             "Recover from a failed restore"
           ],
@@ -2104,6 +2129,11 @@
               "id": "restore",
               "heading": "Restore: stages, live profile files and the database boundary",
               "text": "Use make recovery-check to restore the newest backup into a scratch directory and verify it; restoreBackup checks the payload hash, per-file attachment hashes, integrity, foreign keys and manifest migration count before publishing. In the V7 Data & Memory settings, restore is staged: Preview restore, Stage restore, then commit to the restore directory or discard. A separate Apply to live profile… commit (two confirmations) writes allow-listed profile files live; it refuses virtual snapshot entries, and the runtime never overwrites the live SQLite database — offline database restore remains separate. For database restore and the strongest safety, restore into an empty, isolated profile. Compare rows and hashes and verify the audit history before switching to it."
+            },
+            {
+              "id": "isolated-restore",
+              "heading": "Isolated restore: readiness, preview and apply",
+              "text": "V7 Data & Memory also has a separate owner-only isolated restore flow: Check isolated restore readiness (GET /api/v1/v7/restore/readiness), Preview isolated restore (POST …/preview), then Apply isolated restore… (POST …/apply). Readiness only reports capability and blockers; preview authenticates the archive and preflights the target without creating it or writing anything, and returns a single-use previewDigest. Apply requires the explicit confirmation tick, confirm:true, the unexpired single-use previewDigest, the archive path, the passphrase and a brand-new target directory outside live data; the passphrase is sent only in that request body, is never stored, and is cleared after every attempt. The restored target is an isolated new directory: live data is never replaced, promoted or merged, no runtime, scheduler or server starts, and the restored copy is not activated. Before the result is returned, active schedules, queued or running schedule runs and occurrences, devices, pending approvals, permission grants, spending authorizations, worker credentials and offline-outbox dispatch state are neutralised inside the restored database. The verdict is pass only with zero blockers (a missing account ledger is reported as blocked). Nothing is sent or run on page load; each step is an explicit button."
             },
             {
               "id": "limits",
@@ -2123,6 +2153,7 @@
           "headings": [
             "اعمل نسخة وتأكد منها",
             "الاستعادة: مراحل وملفات البروفايل الحي وحد قاعدة البيانات",
+            "الاستعادة المعزولة: الجاهزية والمعاينة والتطبيق",
             "حدود صادقة",
             "التعافي من استعادة فاشلة"
           ],
@@ -2136,6 +2167,11 @@
               "id": "restore",
               "heading": "الاستعادة: مراحل وملفات البروفايل الحي وحد قاعدة البيانات",
               "text": "استخدم make recovery-check لاستعادة أحدث نسخة في مجلد scratch والتحقق منها؛ ⁦restoreBackup⁩ بيتحقق من hash الحمولة و hash المرفقات لكل ملف والسلامة والمفاتيح الأجنبية وعدد migrations في manifest قبل النشر. في إعدادات V7 Data & Memory الاستعادة مرحلية: Preview restore، ثم Stage restore، ثم commit لمجلد الاستعادة أو discard. وفيه مسار منفصل Apply to live profile… (بتأكيدين) بيكتب ملفات البروفايل المسموح بها فوق الحيّ؛ بيرفض مدخلات اللقطة الافتراضية، والـ runtime عمره ما بيكتب فوق قاعدة SQLite الحية — استعادة قاعدة البيانات offline تفضل مسار منفصل. لاستعادة قاعدة البيانات ولأقوى أمان، استعيد في بروفايل فاضي ومعزول. قارن الصفوف والـ hashes وتحقق من سجل التدقيق قبل ما تتحول له."
+            },
+            {
+              "id": "isolated-restore",
+              "heading": "الاستعادة المعزولة: الجاهزية والمعاينة والتطبيق",
+              "text": "V7 Data & Memory فيها كمان مسار استعادة معزولة منفصل للمالك بس: Check isolated restore readiness (GET /api/v1/v7/restore/readiness)، ثم Preview isolated restore (POST …/preview)، ثم Apply isolated restore… (POST …/apply). الـ readiness بتبلّغ بس عن الإمكانية والـ blockers؛ والـ preview بتتحقق من الأرشيف وتعمل preflight للهدف من غير ما تنشئه أو تكتب حاجة، وبترجّع ⁦previewDigest⁩ يُستخدم مرة واحدة. الـ apply محتاج تعليم التأكيد الصريح وconfirm:true والـ ⁦previewDigest⁩ الصالح لمرة واحدة ومسار الأرشيف وكلمة المرور ومجلد هدف جديد تماماً بره البيانات الحية؛ وكلمة المرور بتتبعت في جسم الطلب ده بس، ما بتتخزنش، وبتتمسح بعد كل محاولة. الهدف المستعاد مجلد معزول جديد: البيانات الحية عمرها ما بتتبدل أو تترقّى أو تتدمج، ومفيش runtime ولا scheduler ولا سيرفر بيبدأ، والنسخة المستعادة ما بتتفعّلش. وقبل ما النتيجة ترجع، الجداول النشطة وتشغيلات الجداول queued أو running والـ occurrences والأجهزة والموافقات pending وصلاحيات permission grants وتفويضات الصرف وworker credentials وحالة إرسال offline-outbox بتتعطّل جوه قاعدة البيانات المستعادة. الـ verdict يبقى pass بس لما الـ blockers تبقى صفر (account ledger ناقص بيترجع blocked). مفيش حاجة بتتبعت أو بتشتغل عند فتح الصفحة؛ وكل خطوة زرار صريح."
             },
             {
               "id": "limits",
@@ -2196,6 +2232,7 @@
       ],
       "anchors": [
         "pairing",
+        "pairing-challenges",
         "lost-device",
         "check",
         "limits"
@@ -2216,7 +2253,16 @@
           "remote session",
           "phone",
           "tablet",
-          "offline 502"
+          "offline 502",
+          "pairing challenge",
+          "pairing challenges",
+          "manual code",
+          "pairing ttl",
+          "pairing lockout",
+          "rate limit",
+          "bridged desktop claim",
+          "paired devices credentials",
+          "confirm pairing"
         ],
         "ar": [
           "الوصول البعيد",
@@ -2232,7 +2278,13 @@
           "revoke device",
           "الربط",
           "pairing code",
-          "الجلسة البعيدة"
+          "الجلسة البعيدة",
+          "تحدي الاقتران",
+          "تحديات الربط",
+          "كود يدوي",
+          "قفل الاقتران",
+          "حد المعدل",
+          "التحكم عن بعد V7"
         ]
       },
       "locales": {
@@ -2241,6 +2293,7 @@
           "title": "Lost phone or remote device: revoke access and reconnect",
           "headings": [
             "Pairing and permission profiles",
+            "V7 pairing challenges and rate limits",
             "Lost device: revoke first",
             "Check the device list",
             "Limits of remote access"
@@ -2250,6 +2303,11 @@
               "id": "pairing",
               "heading": "Pairing and permission profiles",
               "text": "Remote Control lets a phone or tablet use the same local runtime through the authenticated private relay. In Remote Control press New pairing code, then scan the QR (the /pair?code=... URL) or enter the 8-character code on the device. The code is single-use and expires after 15 minutes; the browser gets only an HttpOnly, SameSite=Strict session cookie (30-day session). Choose the narrowest permission profile: viewer, operator, reviewer or owner. No public ports are required; the Mac must be awake and connected to execute work."
+            },
+            {
+              "id": "pairing-challenges",
+              "heading": "V7 pairing challenges and rate limits",
+              "text": "Settings → Remote Control also exposes the V7 owner-only pairing surface: Create pairing challenge (POST /api/v1/remote-control/pairings), Bridged desktop claim, Pairing challenges (N) and Paired devices & credentials. A challenge is a short-lived single-use QR payload or 8-character manual code, shown once and never retrievable after you leave the page. The default lifetime is 5 minutes (configuration allows 30 seconds to 15 minutes). The phone claims the challenge with the QR payload or manual code (POST …/pairings/:pairingId/claim) and then the desktop confirms the claimed device explicitly (POST …/pairings/:pairingId/confirm); granted scopes may only shrink from the requested list, Full Admin is never grantable, and no device credential exists or is displayed before confirmation. Five failed manual-code attempts lock that challenge by default. Pairing claims are rate-limited to 20 per 10 minutes per client key, commands to 60 per minute per device and approvals to 10 per minute per device (emergency-stop commands bypass the ordinary command limit). A pending or claimed challenge can be cancelled; after revocation pair again with a new challenge. Changing the TTL or a rate window requires configuration; the Settings screen does not expose those defaults."
             },
             {
               "id": "lost-device",
@@ -2264,7 +2322,7 @@
             {
               "id": "limits",
               "heading": "Limits of remote access",
-              "text": "Pairing and revocation tests cover loopback and in-process proxy paths; no physical-phone or separate-network test is claimed. Relay binds are limited to loopback, RFC1918 LAN and Tailscale CGNAT ranges; public binds are refused. There is no passkey or biometric re-authentication, push notification or rate limiter yet, and the pairing page uses private HTTP (use TLS on your private path for stronger protection)."
+              "text": "Pairing and revocation tests cover loopback and in-process proxy paths; no physical-phone or separate-network test is claimed. Relay binds are limited to loopback, RFC1918 LAN and Tailscale CGNAT ranges; public binds are refused. There is no passkey or biometric re-authentication and no push notification yet, and the pairing page uses private HTTP (use TLS on your private path for stronger protection). Rate limits and lockout apply to the V7 pairing-challenge surface: 5 failed manual attempts lock a challenge, pairing claims 20 per 10 minutes per client key, commands 60 per minute per device and approvals 10 per minute per device (emergency-stop commands bypass the ordinary command limit)."
             }
           ]
         },
@@ -2273,6 +2331,7 @@
           "title": "الموبايل أو الجهاز البعيد ضاع: ألغي الوصول وأعد الربط",
           "headings": [
             "الربط وبروفايلات الصلاحية",
+            "تحديات اقتران V7 وحدود المعدل",
             "الجهاز الضايع: ألغِ الأول",
             "راجع قائمة الأجهزة",
             "حدود الوصول البعيد"
@@ -2282,6 +2341,11 @@
               "id": "pairing",
               "heading": "الربط وبروفايلات الصلاحية",
               "text": "التحكم عن بُعد بيخلي الموبايل أو التابلت يستخدموا نفس الـ runtime المحلي عبر relay خاص موثّق. في Remote Control اضغط New pairing code، وبعدين امسح كود QR (رابط /pair?code=...) أو اكتب كود الـ 8 حروف على الجهاز. الكود لمرة واحدة وبينتهي بعد 15 دقيقة؛ والمتصفح بياخد بس كوكي جلسة ⁦HttpOnly⁩ و ⁦SameSite⁩=Strict (جلسة 30 يوم). اختار أضيق بروفايل صلاحية: viewer أو operator أو reviewer أو owner. مفيش بورتات عامة مطلوبة؛ والـ Mac لازم يكون صاحي ومتصل لتنفيذ الشغل."
+            },
+            {
+              "id": "pairing-challenges",
+              "heading": "تحديات اقتران V7 وحدود المعدل",
+              "text": "إعدادات ← Remote Control فيها كمان واجهة اقتران V7 للمالك فقط: Create pairing challenge (POST /api/v1/remote-control/pairings) وBridged desktop claim وPairing challenges (N) وPaired devices & credentials. التحدي هو QR payload أو كود يدوي 8 حروف قصير الأجل ويُستخدم مرة واحدة، بيظهر مرة واحدة ومش بيرجع بعد ما تسيب الصفحة. عمره الافتراضي 5 دقايق (الإعدادات بتسمح من 30 ثانية لحد 15 دقيقة). الموبايل بيطالب بالتحدي بالـ QR payload أو الكود اليدوي (POST …/pairings/:pairingId/claim)، وبعدين الديسكتوب بيأكد الجهاز المطالَب بيه صراحة (POST …/pairings/:pairingId/confirm)؛ الصلاحيات الممنوحة ممكن تقل بس من قائمة المطلوب، وFull Admin عمره ما يُمنح، ومفيش device credential موجود أو معروض قبل التأكيد. خمس محاولات كود يدوي فاشلة بتقفل التحدي افتراضياً. طلبات الاقتران محدودة بـ 20 كل 10 دقايق لكل client key، والأوامر 60 في الدقيقة لكل جهاز، والموافقات 10 في الدقيقة لكل جهاز (أوامر ⁦emergency-stop⁩ بتتجاوز حد الأوامر العادي). التحدي pending أو claimed ممكن يتلغى؛ وبعد الإلغاء اعمل pairing تاني بتحدي جديد. تغيير المدة أو نافذة المعدل محتاج إعدادات؛ شاشة الإعدادات ما بتعرضش القيم الافتراضية دي."
             },
             {
               "id": "lost-device",
@@ -2296,7 +2360,7 @@
             {
               "id": "limits",
               "heading": "حدود الوصول البعيد",
-              "text": "اختبارات الربط والإلغاء بتغطي loopback والـ proxy داخل العملية؛ مفيش اختبار على موبايل حقيقي أو شبكة منفصلة فعلاً. ربط الـ relay مسموح بس loopback و RFC1918 LAN و Tailscale CGNAT؛ الربط العام مرفوض. مفيش إعادة تحقق بـ passkey أو biometric ولا إشعارات push ولا rate limiter لسه، وصفحة الربط بتستخدم HTTP خاص (استخدم TLS على مسارك الخاص لحماية أقوى)."
+              "text": "اختبارات الربط والإلغاء بتغطي loopback والـ proxy داخل العملية؛ مفيش اختبار على موبايل حقيقي أو شبكة منفصلة فعلاً. ربط الـ relay مسموح بس loopback و RFC1918 LAN و Tailscale CGNAT؛ الربط العام مرفوض. مفيش إعادة تحقق بـ passkey أو biometric ولا إشعارات push لسه، وصفحة الربط بتستخدم HTTP خاص (استخدم TLS على مسارك الخاص لحماية أقوى). حدود المعدل والقفل شغالة على سطح اقتران V7: خمس محاولات يدوية فاشلة بتقفل التحدي، وطلبات الاقتران 20 كل 10 دقايق لكل client key، والأوامر 60 في الدقيقة لكل جهاز، والموافقات 10 في الدقيقة لكل جهاز (أوامر ⁦emergency-stop⁩ بتتجاوز حد الأوامر العادي)."
             }
           ]
         }
@@ -3660,7 +3724,7 @@
             {
               "id": "schedules",
               "heading": "Settings → Schedules",
-              "text": "Settings → Schedules (owner-only) records recurring daily or weekly rules through /api/v1/schedules. Create schedule asks for workspace id, title (required, max 200), IANA timezone, daily or weekly recurrence, start, optional time of day, interval 1..10000, weekly days, quiet hours, optional expiry, action safety (safe or external_write), overlap policy (skip, queue or replace), failure policy (retry, pause or skip), max retries 0..10, missed-run policy (catch_up_once or skip) and optional instructions (max 8000). external_write with replace is refused as schedules/unsafe-policy. The API has no webhook field and the screen says so. A schedule executor exists (w232) but is opt-in and off by default: set SHALL_SCHEDULE_EXECUTOR=1 so the runtime ticks it from the existing schedule timer. It consumes only queued, safe (requires_approval=0) runs of an active, non-deleted, non-expired schedule and materializes them as ordinary prompt runs; external_write runs stay queued pending explicit owner approval, and there is no UI toggle. With the default off a queued run stays queued and the screen only records rules and shows next occurrences."
+              "text": "Settings → Schedules (owner-only) records recurring daily or weekly rules through /api/v1/schedules. Create schedule asks for workspace id, title (required, max 200), IANA timezone, daily or weekly recurrence, start, optional time of day, interval 1..10000, weekly days, quiet hours, optional expiry, action safety (safe or external_write), overlap policy (skip, queue or replace), failure policy (retry, pause or skip), max retries 0..10, missed-run policy (catch_up_once or skip) and optional instructions (max 8000). external_write with replace is refused as schedules/unsafe-policy. The API has no webhook field and the screen says so. A schedule executor exists but is opt-in and off by default: set SHALL_SCHEDULE_EXECUTOR=1 so the runtime ticks it from the existing schedule timer. It consumes only queued, safe (requires_approval=0) runs of an active, non-deleted, non-expired schedule and materializes them as ordinary prompt runs; external_write runs stay queued pending explicit owner approval, and there is no UI toggle. With the default off a queued run stays queued and the screen only records rules and shows next occurrences."
             },
             {
               "id": "preview",
@@ -3698,7 +3762,7 @@
             {
               "id": "schedules",
               "heading": "الإعدادات ← الجداول",
-              "text": "Settings → Schedules (للمالك فقط) بيسجّل قواعد متكررة daily/weekly عبر /api/v1/schedules. Create schedule بيطلب workspace id وعنوان (مطلوب ≤200) ومنطقة زمنية IANA وتكرار daily/weekly وبداية ووقت يومي اختياري وفاصل 1..10000 وأيام أسبوعية وساعات هادئة وانتهاء اختياري وسياسة أمان safe/external_write وسياسة تعارض skip/queue/replace وسياسة فشل retry/pause/skip وعدد محاولات 0..10 وسياسة تشغيل فائت catch_up_once/skip وتعليمات اختيارية ≤8000. ⁦external_write⁩ مع replace مرفوض بـ ⁦schedules/unsafe-policy⁩. الـ API ليس فيه webhook، والشاشة بتقول ده. فيه منفّذ للجداول (w232) لكنه opt-in ومعطّل افتراضيًا: اضبط ⁦SHALL_SCHEDULE_EXECUTOR⁩=1 عشان الـ runtime يدوّره من مؤقّت الجداول الموجود. بياكل بس التشغيلات queued الآمنة (⁦requires_approval⁩=0) لجدول نشط وغير محذوف وغير منتهي، وبيحوّلها لطلبات عادية في الطابور؛ وتشغيلات ⁦external_write⁩ تفضل queued لحد موافقة صريحة من المالك، ومفيش toggle في الواجهة. مع الافتراضي المعطّل، التشغيل queued يفضل queued والشاشة بتسجّل القواعد وتعرض next occurrences فقط."
+              "text": "Settings → Schedules (للمالك فقط) بيسجّل قواعد متكررة daily/weekly عبر /api/v1/schedules. Create schedule بيطلب workspace id وعنوان (مطلوب ≤200) ومنطقة زمنية IANA وتكرار daily/weekly وبداية ووقت يومي اختياري وفاصل 1..10000 وأيام أسبوعية وساعات هادئة وانتهاء اختياري وسياسة أمان safe/external_write وسياسة تعارض skip/queue/replace وسياسة فشل retry/pause/skip وعدد محاولات 0..10 وسياسة تشغيل فائت catch_up_once/skip وتعليمات اختيارية ≤8000. ⁦external_write⁩ مع replace مرفوض بـ ⁦schedules/unsafe-policy⁩. الـ API ليس فيه webhook، والشاشة بتقول ده. فيه منفّذ للجداول لكنه opt-in ومعطّل افتراضيًا: اضبط ⁦SHALL_SCHEDULE_EXECUTOR⁩=1 عشان الـ runtime يدوّره من مؤقّت الجداول الموجود. بياكل بس التشغيلات queued الآمنة (⁦requires_approval⁩=0) لجدول نشط وغير محذوف وغير منتهي، وبيحوّلها لطلبات عادية في الطابور؛ وتشغيلات ⁦external_write⁩ تفضل queued لحد موافقة صريحة من المالك، ومفيش toggle في الواجهة. مع الافتراضي المعطّل، التشغيل queued يفضل queued والشاشة بتسجّل القواعد وتعرض next occurrences فقط."
             },
             {
               "id": "preview",
@@ -4990,7 +5054,7 @@
             {
               "id": "smart-views",
               "heading": "Smart views and counts",
-              "text": "The smart views are exactly eight: All Workspaces, Recent, Running now, Needs attention, Blocked, Favorites, Scheduled and Archived. All Workspaces shows the hierarchical tree; the other seven show a flat list of matching items. Each view shows the count supplied by the server (model.smartViews) — never a client-recomputed number. A pinned item appears as a chip in the pinned strip that references the same node, which is still rendered once in the tree: pinning never duplicates an item and never changes a smart-view count. A view filters only; selection and expansion stay per-window state. Counts describe the tree snapshot at its revision — refresh to read the current numbers."
+              "text": "The smart views are exactly eight: All Workspaces, Recent, Running Now, Needs My Attention, Blocked, Favorites, Scheduled and Archived. All Workspaces shows the hierarchical tree; the other seven show a flat list of matching items. Each view shows the count supplied by the server (model.smartViews) — never a client-recomputed number. A pinned item appears as a chip in the pinned strip that references the same node, which is still rendered once in the tree: pinning never duplicates an item and never changes a smart-view count. A view filters only; selection and expansion stay per-window state. Counts describe the tree snapshot at its revision — refresh to read the current numbers."
             },
             {
               "id": "create-pin-reopen",
@@ -5005,7 +5069,7 @@
             {
               "id": "status",
               "heading": "Status colour, text and icon",
-              "text": "A tree node shows a status chip only when the model supplies a non-null status. The chip combines colour, visible text and a glyph mapped from the status icon, exposed as role=img with its aria-label (including the responsible party for action_needed). The shipped statuses are In Progress, Done, Blocked, Pending, Action Needed and Paused. Archived items show a separate grey Archived chip and aria-disabled on the open target; clicking them does not open or reopen them. When no status is supplied there is no chip — the page never invents a status. Selection is aria-selected and is independent of aria-expanded; the active route uses data-tree-current, not aria-current."
+              "text": "A tree node shows a status chip only when the model supplies a non-null status. The chip combines colour, visible text and a glyph mapped from the status icon, exposed as role=img with its aria-label (including the responsible party for action_needed). The shipped statuses are In Progress, Done, Blocked, Pending, Action needed and Paused. Archived items show a separate grey Archived chip and aria-disabled on the open target; clicking them does not open or reopen them. When no status is supplied there is no chip — the page never invents a status. Selection is aria-selected and is independent of aria-expanded; the active route uses data-tree-current, not aria-current."
             },
             {
               "id": "counts-isolation",
@@ -5046,7 +5110,7 @@
             {
               "id": "smart-views",
               "heading": "العروض الذكية والعدّ",
-              "text": "العروض الذكية ثمانية بالظبط: All Workspaces و Recent و Running now و Needs attention و Blocked و Favorites و Scheduled و Archived. عرض All Workspaces بيورّي الشجرة الهرمية؛ أما السبعة التانية فبيعرضوا قائمة مسطحة بالعناصر المطابقة. كل عرض بيورّي العدد اللي السيرفر رجّعه (model.smartViews) — عمره ما يعيد حسابه في الكلاينت. العنصر المثبت بيظهر كشريحة في شريط المثبتات بتشاور على نفس الـ node اللي لسه بتتعرض مرة واحدة في الشجرة: التثبيت عمره ما يكرر عنصر ولا يغيّر عدّ عرض ذكي. العرض بيفلتر بس؛ والاختيار والتوسيع حالة خاصة بكل نافذة. الأعداد بتوصف snapshot الشجرة على مراجعتها — اعمل refresh عشان تقرأ الأرقام الحالية."
+              "text": "العروض الذكية ثمانية بالظبط: All Workspaces و Recent و Running Now و Needs My Attention و Blocked و Favorites و Scheduled و Archived. عرض All Workspaces بيورّي الشجرة الهرمية؛ أما السبعة التانية فبيعرضوا قائمة مسطحة بالعناصر المطابقة. كل عرض بيورّي العدد اللي السيرفر رجّعه (model.smartViews) — عمره ما يعيد حسابه في الكلاينت. العنصر المثبت بيظهر كشريحة في شريط المثبتات بتشاور على نفس الـ node اللي لسه بتتعرض مرة واحدة في الشجرة: التثبيت عمره ما يكرر عنصر ولا يغيّر عدّ عرض ذكي. العرض بيفلتر بس؛ والاختيار والتوسيع حالة خاصة بكل نافذة. الأعداد بتوصف snapshot الشجرة على مراجعتها — اعمل refresh عشان تقرأ الأرقام الحالية."
             },
             {
               "id": "create-pin-reopen",
@@ -5061,7 +5125,7 @@
             {
               "id": "status",
               "heading": "لون الحالة ونصها وأيقونتها",
-              "text": "الـ node في الشجرة بيعرض شريحة حالة بس لما الـ model يوفّر status مش null. الشريحة بتجمع اللون والنص الظاهر والأيقونة اللي جاية من статуس الأيقونة، ومعروضة بـ role=img ومعاها aria-label (بما فيه المسؤول عن ⁦action_needed⁩). الحالات المتشحنة هي In Progress و Done و Blocked و Pending و Action Needed و Paused. العناصر المؤرشفة بتعرض شريحة Archived رمادية منفصلة وaria-disabled على هدف الفتح؛ والضغط عليها مش بيفتحها ولا بيعيد فتحها. ولما مفيش status متوفّر مفيش شريحة — الصفحة عمرها ما تخترع حالة. الاختيار بـ aria-selected ومستقل عن aria-expanded؛ والـ route النشط بيستخدم data-tree-current مش aria-current."
+              "text": "الـ node في الشجرة بيعرض شريحة حالة بس لما الـ model يوفّر status مش null. الشريحة بتجمع اللون والنص الظاهر والأيقونة اللي جاية من статуس الأيقونة، ومعروضة بـ role=img ومعاها aria-label (بما فيه المسؤول عن ⁦action_needed⁩). الحالات المتشحنة هي In Progress و Done و Blocked و Pending و Action needed و Paused. العناصر المؤرشفة بتعرض شريحة Archived رمادية منفصلة وaria-disabled على هدف الفتح؛ والضغط عليها مش بيفتحها ولا بيعيد فتحها. ولما مفيش status متوفّر مفيش شريحة — الصفحة عمرها ما تخترع حالة. الاختيار بـ aria-selected ومستقل عن aria-expanded؛ والـ route النشط بيستخدم data-tree-current مش aria-current."
             },
             {
               "id": "counts-isolation",
@@ -5206,7 +5270,7 @@
             {
               "id": "views",
               "heading": "Table / Original per block",
-              "text": "Each list block gets a deterministic block id derived from its content (for example rich-540e7671fe85fa95) and a toolbar with Table and Original buttons. Table is the default; Original shows the original nested-list markup. aria-pressed reflects the chosen view and aria-controls points at both panels. The preference is stored per block under shall.rich.views.v1 and restored by createViewPreferences (storage failures fall back to in-memory defaults). The renderer core emits this markup in this build. The host still has to load rich.css and create the delegated createRichController for the buttons and copy controls to work — until that wiring slice, the toolbar buttons in the emitted HTML are inert and the rich stylesheet is not loaded. Verify the real UI state, not just the markup."
+              "text": "Each list block gets a deterministic block id derived from its content (for example rich-540e7671fe85fa95) and a toolbar with Table and Original buttons. Table is the default; Original shows the original nested-list markup. aria-pressed reflects the chosen view and aria-controls points at both panels. The preference is stored per block under shall.rich.views.v1 and restored by createViewPreferences (storage failures fall back to in-memory defaults). The host wiring is live in this build: when a response renders, the app loads rich.css and binds a delegated createRichController to the rich-response container, so the Table / Original, copy and expand controls work. The chosen view persists across re-renders of the same message."
             },
             {
               "id": "columns",
@@ -5216,17 +5280,17 @@
             {
               "id": "copy-export",
               "heading": "Exact copy and export",
-              "text": "Copies and exports are exact: renderRichResponse returns the byte-exact original markdown next to the HTML, a cell copies its plain text, and a table copies as tab-delimited (TSV) text without rewriting or reversing any character. Per-cell copy buttons carry an accessible label, and a Copy table button sits in the block toolbar; tables with more than eight data rows also have an Expand / Show all rows control that is expanded by default so nothing is clipped. Export uses the original markdown. As with views, the renderer core and its DOM controller exist in this build, but the host does not load them yet: copy buttons in emitted markup do nothing until the wiring slice creates createRichController and supplies clipboard access."
+              "text": "Copies and exports are exact: renderRichResponse returns the byte-exact original markdown next to the HTML, a cell copies its plain text, and a table copies as tab-delimited (TSV) text without rewriting or reversing any character. Per-cell copy buttons carry an accessible label, and a Copy table button sits in the block toolbar; tables with more than eight data rows also have an Expand / Show all rows control that is expanded by default so nothing is clipped. Export uses the original markdown. The host loads rich.css and binds createRichController when a response renders, so Copy table (TSV), per-cell copy, Copy Markdown and Export .md work in the live chat; clipboard access is requested only when you press a copy control."
             },
             {
               "id": "bidi-accessibility",
               "heading": "Bidi and accessibility",
-              "text": "Each container gets dir=rtl or ltr and a best-effort lang from the dominant script. Opposite-direction literal runs and link labels are wrapped in bdi, while inline code and math keep dir=ltr and isolate through CSS — no text is reversed or rewritten. Tables carry role=region, tabindex=0, an aria-label, a visually hidden caption, scope attributes for columns and rows and data-label on every body cell; widths use percent colgroups, never fixed pixels. The rich stylesheet uses logical properties, Arabic/Latin line heights, theme tokens, visible focus outlines, sticky headers and labelled stacked rows at 680 px and below, targeting 200% and 400% zoom reflow. Honest status: these accessibility features are fixture-tested in the renderer; the host integration, a real screen-reader pass and end-to-end visual checks remain for the next slice."
+              "text": "Each container gets dir=rtl or ltr and a best-effort lang from the dominant script. Opposite-direction literal runs and link labels are wrapped in bdi, while inline code and math keep dir=ltr and isolate through CSS — no text is reversed or rewritten. Tables carry role=region, tabindex=0, an aria-label, a visually hidden caption, scope attributes for columns and rows and data-label on every body cell; widths use percent colgroups, never fixed pixels. The rich stylesheet uses logical properties, Arabic/Latin line heights, theme tokens, visible focus outlines, sticky headers and labelled stacked rows at 680 px and below, targeting 200% and 400% zoom reflow. Honest status: the host integration is live (rich.css loads when a rich response renders) and these features are fixture-tested in the renderer; a real screen-reader pass and a human end-to-end visual review have not been performed, so this is not an accessibility certification."
             },
             {
               "id": "limits",
               "heading": "Limits and honest status",
-              "text": "What this is not: no image rendering, no syntax highlighting, no sorting or filtering, no streaming DOM patching and no server call. Raw HTML is never interpreted, links keep only http, https and mailto, and task checkboxes stay disabled and read-only. Math and Mermaid remain deferred placeholders. The renderer core and its 77 fixture tests are in this build; host chrome (rich.css plus createRichController, which makes the Table / Original, copy, expand and remembered preferences live) is not loaded by the app yet. If you only see table markup without working buttons or styling, that is this pending wiring — not lost content, because the byte-exact original remains in the markup. There is no independent review and no release claim here."
+              "text": "What this is not: no image rendering, no syntax highlighting, no sorting or filtering, no streaming DOM patching and no server call. Raw HTML is never interpreted, links keep only http, https and mailto, and task checkboxes stay disabled and read-only. Math and Mermaid remain deferred placeholders. The renderer core and its 77 fixture tests are in this build, and the host wiring is live: rich.css is loaded when a rich response renders and createRichController binds the Table / Original, copy, expand and remembered preference controls. The message output is still exactly the model's original response. There is no independent review and no release claim here."
             }
           ]
         },
@@ -5250,7 +5314,7 @@
             {
               "id": "views",
               "heading": "Table / Original لكل بلوك",
-              "text": "كل بلوك قائمة بياخد block id حتمي مشتق من محتواه (مثلاً rich-540e7671fe85fa95) وشريط أدوات فيه زرارين Table و Original. الافتراضي Table؛ و Original بيورّي ماركب القائمة المتداخلة الأصلية. aria-pressed بيعكس العرض المختار وaria-controls بيشاور على اللوحتين. التفضيل بيتخزن لكل بلوك تحت shall.rich.views.v1 وبيترجع عن طريق ⁦createViewPreferences⁩ (ولو التخزين فشل بيرجع لـ in-memory افتراضية). الريندرر emits الماركب ده في الإصدار ده. لكن الاستضافة لسه لازم تحمّل rich.css وتعمل ⁦createRichController⁩ المفوض عشان الأزرار وأدوات النسخ تشتغل — لحد شريحة التوصيل دي، أزرار الشريط في الـ HTML المولّد مش شغالة والـ rich stylesheet مش محمّل. اتأكد من حالة الواجهة الحقيقية مش الماركب بس."
+              "text": "كل بلوك قائمة بياخد block id حتمي مشتق من محتواه (مثلاً rich-540e7671fe85fa95) وشريط أدوات فيه زرارين Table و Original. الافتراضي Table؛ و Original بيورّي ماركب القائمة المتداخلة الأصلية. aria-pressed بيعكس العرض المختار وaria-controls بيشاور على اللوحتين. التفضيل بيتخزن لكل بلوك تحت shall.rich.views.v1 وبيترجع عن طريق ⁦createViewPreferences⁩ (ولو التخزين فشل بيرجع لـ in-memory افتراضية). توصيل الاستضافة شغّال في الإصدار ده: أول ما الرد يترسم التطبيق بيحمّل rich.css ويربط ⁦createRichController⁩ مفوض بحاوية الـ rich-response، فأزرار Table / Original والنسخ والتوسيع بتشتغل. والعرض المختار بيفضل محفوظ عبر إعادة رسم نفس الرسالة."
             },
             {
               "id": "columns",
@@ -5260,17 +5324,17 @@
             {
               "id": "copy-export",
               "heading": "نسخ وتصدير دقيق",
-              "text": "النسخ والتصدير دقيقين: ⁦renderRichResponse⁩ بيرجّع الماركداون الأصلي بايت ببايت جنب الـ HTML، والخلية بتنسخ نصها العادي، والجدول بيتنسخ كنص مفصول بـ tabs (TSV) من غير إعادة كتابة أو عكس أي حرف. أزرار نسخ الخلية معاها accessible label، وزرار Copy table في شريط البلوك؛ والجداول اللي فيها أكتر من 8 صفوف بيانات معاها كمان Expand / Show all rows وبتكون مفتوحة افتراضياً فمفيش حاجة مقصوصة. التصدير بيستخدم الماركداون الأصلي. زي الـ views، الريندرر والـ DOM controller موجودين في الإصدار ده، لكن الاستضافة لسه ما بتحمّلهمش: أزرار النسخ في الماركب المولّد ما بتعملش حاجة لحد ما شريحة التوصيل تعمل ⁦createRichController⁩ وتوفّر وصول الـ clipboard."
+              "text": "النسخ والتصدير دقيقين: ⁦renderRichResponse⁩ بيرجّع الماركداون الأصلي بايت ببايت جنب الـ HTML، والخلية بتنسخ نصها العادي، والجدول بيتنسخ كنص مفصول بـ tabs (TSV) من غير إعادة كتابة أو عكس أي حرف. أزرار نسخ الخلية معاها accessible label، وزرار Copy table في شريط البلوك؛ والجداول اللي فيها أكتر من 8 صفوف بيانات معاها كمان Expand / Show all rows وبتكون مفتوحة افتراضياً فمفيش حاجة مقصوصة. التصدير بيستخدم الماركداون الأصلي. الاستضافة بتحمّل rich.css وتربط ⁦createRichController⁩ أول ما الرد يترسم، فـ Copy table (TSV) ونسخ الخلية وCopy Markdown وExport .md شغالين في الشات الحي؛ ووصول الـ clipboard بيُطلب بس لما تضغط زرار نسخ."
             },
             {
               "id": "bidi-accessibility",
               "heading": "اتجاه النص والوصول",
-              "text": "كل حاوية بتاخد dir=rtl أو ltr وlang بأفضل تقدير من السكريبت الغالب. المقاطع الحرفية بالاتجاه المعاكس وتسميات اللينكات بتتلف في bdi، أما الكود والرياضيات المضمنة فبتفضل dir=ltr وبتتعزل بالـ CSS — مفيش نص بيتعكس أو يتغيّر. الجداول فيها role=region وtabindex=0 وaria-label وcaption مخفي بصرياً وscope attributes for columns and rows وdata-label على كل خلية جسم؛ والعروض بنِسَب مئوية مش بكسل ثابت. الـ rich stylesheet بيستخدم خصائص منطقية وارتفاعات سطور عربية/لاتينية وtheme tokens وoutlines فوکس ظاهرة وheaders ثابتة وصفوف متكدسة معنونة عند 680 بكسل وأقل، ومستهدفة reflow عند 200% و400% زووم. الحالة الأمينة: مزايا الوصول دي متفحصة بـ fixtures في الريندرر؛ تكامل الاستضافة وفحص قارئ شاشة حقيقي وفحص بصري end-to-end لسه للشريحة الجاية."
+              "text": "كل حاوية بتاخد dir=rtl أو ltr وlang بأفضل تقدير من السكريبت الغالب. المقاطع الحرفية بالاتجاه المعاكس وتسميات اللينكات بتتلف في bdi، أما الكود والرياضيات المضمنة فبتفضل dir=ltr وبتتعزل بالـ CSS — مفيش نص بيتعكس أو يتغيّر. الجداول فيها role=region وtabindex=0 وaria-label وcaption مخفي بصرياً وscope attributes for columns and rows وdata-label على كل خلية جسم؛ والعروض بنِسَب مئوية مش بكسل ثابت. الـ rich stylesheet بيستخدم خصائص منطقية وارتفاعات سطور عربية/لاتينية وtheme tokens وoutlines فوکس ظاهرة وheaders ثابتة وصفوف متكدسة معنونة عند 680 بكسل وأقل، ومستهدفة reflow عند 200% و400% زووم. الحالة الأمينة: توصيل الاستضافة شغّال (rich.css بيتحمّل أول ما الرد الغني يترسم) والمزايا دي متفحصة بـ fixtures في الريندرر؛ لكن فحص قارئ شاشة حقيقي ومراجعة بصرية end-to-end بشرية ما اتعملوش، فدي مش شهادة وصول."
             },
             {
               "id": "limits",
               "heading": "الحدود والحالة الأمينة",
-              "text": "ده مش كذا: مفيش رسم صور، ولا syntax highlighting، ولا فرز أو فلترة، ولا DOM patching أثناء streaming، ولا نداء سيرفر. الـ HTML الخام عمره ما يتفسّر، واللينكات بتقبل http, https and mailto بس، وcheckboxes المهام تفضل disabled وread-only. الرياضيات و Mermaid يفضلوا placeholders مؤجلة. الريندرر و77 اختبار fixture بتاعته في الإصدار ده؛ وواجهة الاستضافة (rich.css مع ⁦createRichController⁩ اللي بتخلي Table / Original والنسخ والتوسيع والتفضيلات المحفوظة شغالة) لسه التطبيق ما حمّلهاش. لو شفت ماركب جدول من غير أزرار شغالة أو تنسيق، ده التوصيل المؤجل — مش محتوى ضايع لأن الأصل بايت ببايت موجود في الماركب. مفيش مراجعة مستقلة ولا ادّعاء جاهزية إصدار هنا."
+              "text": "ده مش كذا: مفيش رسم صور، ولا syntax highlighting، ولا فرز أو فلترة، ولا DOM patching أثناء streaming، ولا نداء سيرفر. الـ HTML الخام عمره ما يتفسّر، واللينكات بتقبل http, https and mailto بس، وcheckboxes المهام تفضل disabled وread-only. الرياضيات و Mermaid يفضلوا placeholders مؤجلة. الريندرر و77 اختبار fixture بتاعته في الإصدار ده، وتوصيل الاستضافة شغّال: rich.css بيتحمّل أول ما الرد الغني يترسم و⁦createRichController⁩ بيربط أزرار Table / Original والنسخ والتوسيع والتفضيلات المحفوظة. ناتج الرسالة لسه هو رد الموديل الأصلي بالظبط. مفيش مراجعة مستقلة ولا ادّعاء جاهزية إصدار هنا."
             }
           ]
         }
@@ -5280,13 +5344,207 @@
           "id": "ex-rich-responses-en",
           "locale": "en",
           "synthetic": true,
-          "text": "Symptom: an answer lists three priorities and the renderer emits a table with an Item column plus a Table / Original toolbar. Steps: confirm the code path (renderMarkdownSafe with listTables default) produced it, then check in the app whether rich.css and createRichController are loaded. Expected: the table markup is the default; Table / Original, copy and expand become active only after the host wiring slice. No extra model call is made."
+          "text": "Symptom: an answer lists three priorities and the renderer emits a table with an Item column plus a Table / Original toolbar. Steps: confirm the code path (renderMarkdownSafe with listTables default) produced it, then use Table / Original, copy or expand in the app. Expected: the table is the default and the controls work because rich.css and createRichController are loaded with the response; the chosen view persists under shall.rich.views.v1. No extra model call is made."
         },
         {
           "id": "ex-rich-responses-ar",
           "locale": "ar",
           "synthetic": true,
-          "text": "العرض: رد فيه قائمة بثلاث أولويات والريندرر بيطلّع جدول بعمود Item وشريط Table / Original. الخطوات: اتأكد إن مسار الكود (⁦renderMarkdownSafe⁩ مع ⁦listTables⁩ الافتراضي) هو اللي أنتجه، وبعدين شوف في التطبيق هل rich.css و⁦createRichController⁩ محمّلين. المتوقع: ماركب الجدول هو الافتراضي؛ وTable / Original والنسخ والتوسيع بيشتغلوا بس بعد شريحة توصيل الاستضافة. ومفيش نداء موديل إضافي."
+          "text": "العرض: رد فيه قائمة بتلات أولويات والريندرر بيطلّع جدول بعمود Item وشريط Table / Original. الخطوات: اتأكد إن مسار الكود (⁦renderMarkdownSafe⁩ مع ⁦listTables⁩ الافتراضي) هو اللي أنتجه، وبعدين استخدم Table / Original أو النسخ أو التوسيع في التطبيق. المتوقع: الجدول هو الافتراضي والأزرار شغالة لأن rich.css و⁦createRichController⁩ بيتحملوا مع الرد؛ والعرض المختار بيتحفظ تحت shall.rich.views.v1. ومفيش نداء موديل إضافي."
+        }
+      ]
+    },
+    {
+      "id": "account-security",
+      "slug": "account-security",
+      "category": "safety",
+      "criticalSafety": false,
+      "version": "1.0.0",
+      "updatedAt": "2026-12-23",
+      "sourceStatus": "baseline-authored-unreviewed",
+      "verifiedAt": null,
+      "verifiedBaseline": null,
+      "labels": [
+        "available"
+      ],
+      "errorCodes": [
+        "account-security/recent-auth-required",
+        "account-security/stale-state",
+        "principal/inactive"
+      ],
+      "screens": [
+        "settings"
+      ],
+      "actions": [],
+      "anchors": [
+        "what",
+        "status-and-recent-auth",
+        "grant-consent",
+        "withdraw-consent",
+        "revoke-delete",
+        "terminal-signed-out",
+        "limits"
+      ],
+      "aliases": {
+        "en": [
+          "account security",
+          "account consent",
+          "grant consent",
+          "withdraw consent",
+          "revoke account",
+          "delete account",
+          "consent epoch",
+          "revocation epoch",
+          "recent sign-in",
+          "recent auth",
+          "recent-auth",
+          "sign-in disabled",
+          "account revoked",
+          "account deleted",
+          "terminal account",
+          "account tombstone",
+          "revoke my account",
+          "delete my account",
+          "account lifecycle"
+        ],
+        "ar": [
+          "أمان الحساب",
+          "موافقة الحساب",
+          "منح الموافقة",
+          "سحب الموافقة",
+          "إبطال الحساب",
+          "إبطال حساب",
+          "حذف الحساب",
+          "حذف حساب",
+          "حقبة الموافقة",
+          "حقبة الإبطال",
+          "تسجيل دخول حديث",
+          "تسجيل الدخول معطّل",
+          "الحساب مبطل",
+          "الحساب محذوف",
+          "حساب مغلق",
+          "tombstone",
+          "إلغاء الحساب"
+        ]
+      },
+      "helpCapability": {
+        "readOnly": true,
+        "noAction": true
+      },
+      "locales": {
+        "en": {
+          "locale": "en",
+          "title": "Account security: consent, revoke and delete",
+          "headings": [
+            "What Account security shows",
+            "Status and recent sign-in",
+            "Grant consent",
+            "Withdraw consent",
+            "Revoke and delete the account",
+            "Terminal signed-out state",
+            "Limits and what it is not"
+          ],
+          "body": [
+            {
+              "id": "what",
+              "heading": "What Account security shows",
+              "text": "Settings → Account security is an owner-only card over the account-security ledger. It shows Lifecycle, Consent, Consent epoch, Revocation epoch and Revision from GET /api/v1/v7/account-security/status, plus revocation subjects and recent audit entries. Reading the status changes nothing: values are shown only after Refresh status or when Settings opens. The card and its dialogs are localized in English and Arabic."
+            },
+            {
+              "id": "status-and-recent-auth",
+              "heading": "Status and recent sign-in",
+              "text": "The card is read on demand and has Refresh status; there is no polling. Each action opens a confirmation dialog first and posts only after you press its Confirm button, sending confirm:true, the revision shown as expectedRevision and a generated commandId — never an account id, actor or reason. A recent sign-in is required: the browser session must have authenticated inside the recent-auth window (default 5 minutes). If the server answers 403 account-security/recent-auth-required, the dialog closes and the card shows Re-authenticate with Google and Refresh status; nothing changes until you re-authenticate, refresh and confirm again. A 409 account-security/stale-state re-reads the status and asks you to confirm again on the new revision; nothing is re-sent automatically."
+            },
+            {
+              "id": "grant-consent",
+              "heading": "Grant consent",
+              "text": "Grant consent (confirm: Confirm grant consent) records your explicit consent for this account. The consent epoch increases by one and an append-only audit entry records your verified session identity and server time. Consent is recorded once; a terminal account cannot be granted consent."
+            },
+            {
+              "id": "withdraw-consent",
+              "heading": "Withdraw consent",
+              "text": "Withdraw consent (confirm: Confirm withdraw consent) withdraws the recorded consent: the consent epoch and the revocation epoch each increase by one and a consent revocation subject is added to the ledger. It is refused for a terminal account. Withdrawing consent is not the same as revoking the account: the lifecycle does not become revoked."
+            },
+            {
+              "id": "revoke-delete",
+              "heading": "Revoke and delete the account",
+              "text": "Revoke account (confirm: Confirm revoke account) and Delete account (confirm: Confirm delete account) are terminal. Revoke sets the lifecycle to revoked; Delete sets it to deleted; each increases the revocation epoch by one, disables the account and ends this session. After either, no further account-security action is available and consent can no longer be granted or withdrawn. Delete is a security tombstone, not a data purge: ledger history, audit records and other records are kept. The account state row is permanent and revoked or deleted cannot be resurrected."
+            },
+            {
+              "id": "terminal-signed-out",
+              "heading": "Terminal signed-out state",
+              "text": "When a revoke or delete succeeds, or the runtime refuses the session because the account is terminal (403 principal/inactive with accountTerminal), this browser returns to a terminal signed-out landing: 'Account revoked' or 'Account deleted', 'You have been signed out. Sign-in is disabled for this account.', and a disabled Sign-in disabled button. It clears workspace memory, stops polling and does not load another account's workspace. The next request with the same session is refused with 403 principal/inactive, and signing in again is refused for a terminal account. An inactive or suspended refusal shows 'Account not active' separately. This is not an ordinary local Sign out — only revoke or delete reaches this state."
+            },
+            {
+              "id": "limits",
+              "heading": "Limits and what it is not",
+              "text": "Everything is local to the owner runtime; these actions make no provider or model call. The card reads only the owner ledger; a non-owner sees Owner-only and no live state. Consent and revocation epochs are authoritative server values — the page never computes or paints them optimistically. Every change is audited. This is not a data export or an account-recovery tool: deleting does not remove ledger history, and there is no self-service undelete."
+            }
+          ]
+        },
+        "ar": {
+          "locale": "ar",
+          "title": "أمان الحساب: الموافقة والإبطال والحذف",
+          "headings": [
+            "إيه اللي أمان الحساب بيورّيه",
+            "الحالة وتسجيل الدخول الحديث",
+            "Grant consent",
+            "Withdraw consent",
+            "إبطال الحساب وحذفه",
+            "حالة تسجيل الخروج النهائية",
+            "الحدود وإيه اللي ده مش هو"
+          ],
+          "body": [
+            {
+              "id": "what",
+              "heading": "إيه اللي أمان الحساب بيورّيه",
+              "text": "إعدادات ← أمان الحساب كارت للمالك فقط فوق سجل أمان الحساب. بيعرض Lifecycle وConsent وConsent epoch وRevocation epoch وRevision من GET /api/v1/v7/account-security/status، وكمان revocation subjects ومدخلات التدقيق الأخيرة. قراءة الحالة مش بتغيّر حاجة: القيم بتظهر بس بعد Refresh status أو لما الإعدادات تفتح. الكارت والحوارات بتاعته مترجمين للإنجليزي والعربي."
+            },
+            {
+              "id": "status-and-recent-auth",
+              "heading": "الحالة وتسجيل الدخول الحديث",
+              "text": "الكارت بيتقرا عند الطلب وفيه Refresh status؛ مفيش polling. كل إجراء بيفتح حوار تأكيد الأول وبيرسل بس بعد ما تضغط زرار Confirm بتاعه، وبيبعت confirm:true والمراجعة المعروضة كـ ⁦expectedRevision⁩ و⁦commandId⁩ مولّد — عمره ما يبعت account id أو actor أو reason. مطلوب تسجيل دخول حديث: جلسة المتصفح لازم تكون اتوثقت جوه نافذة recent-auth (الافتراضي 5 دقايق). لو السيرفر رد 403 ⁦account-security/recent-auth-required⁩ الحوار بيتقفل والكارت بيعرض Re-authenticate with Google وRefresh status؛ مفيش حاجة بتتغير لحد ما تعمل re-authentication وتعمل refresh وتأكد تاني. و409 ⁦account-security/stale-state⁩ بيعيد قراءة الحالة ويطلب منك تأكيد تاني على المراجعة الجديدة؛ ومفيش حاجة بتتبعت تلقائي."
+            },
+            {
+              "id": "grant-consent",
+              "heading": "Grant consent",
+              "text": "Grant consent (تأكيد: Confirm grant consent) بيسجّل موافقتك الصريحة للحساب ده. الـ consent epoch بيزيد واحد، ومدخل تدقيق append-only بيسجّل هوية جلستك المتحققة ووقت السيرفر. الموافقة بتتسجّل مرة واحدة؛ والحساب النهائي مينفعش يتعمله grant consent."
+            },
+            {
+              "id": "withdraw-consent",
+              "heading": "Withdraw consent",
+              "text": "Withdraw consent (تأكيد: Confirm withdraw consent) بيسحب الموافقة المسجلة: consent epoch وrevocation epoch كل واحد بيزيد واحد وبيتضاف consent revocation subject للسجل. مرفوض لحساب نهائي. سحب الموافقة مش نفس إبطال الحساب: دورة الحياة ما بتبقاش revoked."
+            },
+            {
+              "id": "revoke-delete",
+              "heading": "إبطال الحساب وحذفه",
+              "text": "Revoke account (تأكيد: Confirm revoke account) وDelete account (تأكيد: Confirm delete account) نهائيين. Revoke بيخلي دورة الحياة revoked؛ وDelete بيخليها deleted؛ وكل واحد بيزيد revocation epoch واحد ويعطّل الحساب وينهي الجلسة دي. بعد أي منهم مفيش إجراء أمان حساب متاح والموافقة ما ينفعش تتgrant أو تتwithdraw. الحذف security tombstone مش مسح بيانات: سجل ledger والتدقيق وغيرهم بيفضلوا. صف حالة الحساب دائم وrevoked أو deleted ما بيرجعوش."
+            },
+            {
+              "id": "terminal-signed-out",
+              "heading": "حالة تسجيل الخروج النهائية",
+              "text": "لما revoke أو delete ينجح، أو الـ runtime يرفض الجلسة لأن الحساب نهائي (403 ⁦principal/inactive⁩ مع ⁦accountTerminal⁩)، المتصفح ده بيرجع لصفحة تسجيل خروج نهائية: «Account revoked» أو «Account deleted»، و«You have been signed out. Sign-in is disabled for this account.»، وزرار Sign-in disabled معطّل. بتمسح ذاكرة مساحة العمل وتوقف polling ومش بتحمّل مساحة عمل حساب تاني. الطلب الجاي بنفس الجلسة بيترفض 403 ⁦principal/inactive⁩؛ وتسجيل الدخول تاني مرفوض لحساب نهائي. رفض inactive أو suspended بيعرض «Account not active» لوحده. دي مش Sign out محلي عادي — الحالة دي بتحصل بس من revoke أو delete."
+            },
+            {
+              "id": "limits",
+              "heading": "الحدود وإيه اللي ده مش هو",
+              "text": "كل حاجة محلية في runtime المالك؛ والإجراءات دي ما بتعملش نداء مزود أو موديل. الكارت بيقرا سجل المالك نفسه بس؛ غير المالك بيشوف Owner-only ومفيش حالة حية. الـ consent وrevocation epochs قيم سيرفر مرجعية — الصفحة عمرها ما تحسبها أو ترسمها optimistically. كل تغيير بيتسجل في التدقيق. دي مش أداة تصدير بيانات أو استعادة حساب: الحذف ما بيشيلش سجل ledger، ومفيش undelete ذاتي."
+            }
+          ]
+        }
+      },
+      "examples": [
+        {
+          "id": "ex-account-security-en",
+          "locale": "en",
+          "synthetic": true,
+          "text": "Symptomatic demo: a demo owner opens Settings → Account security, presses Refresh status, then Grant consent → Confirm and sees the consent epoch increase by one with a new audit entry. Withdraw consent → Confirm increases both epochs. Revoke account → Confirm asks for a recent sign-in if the session is old, then ends the session and shows the terminal Account revoked screen; Delete account behaves the same and leaves a tombstone, not a data purge."
+        },
+        {
+          "id": "ex-account-security-ar",
+          "locale": "ar",
+          "synthetic": true,
+          "text": "مثال اصطناعي: مالك تجريبي بيفتح إعدادات ← أمان الحساب، يضغط Refresh status، وبعدين Grant consent ← Confirm ويشوف consent epoch زاد واحد ومدخل تدقيق جديد ظهر. Withdraw consent ← Confirm بيزيد الاتنين epochs. Revoke account ← Confirm بيطلب تسجيل دخول حديث لو الجلسة قديمة، وبعدين ينهي الجلسة ويورّي شاشة Account revoked النهائية؛ Delete account بيعمل نفس الحاجة ويسيب tombstone مش مسح بيانات."
         }
       ]
     }
@@ -5830,6 +6088,114 @@
       "summary": {
         "en": "The workspace request is missing or has an invalid field (for example name or organizationId).",
         "ar": "طلب مساحة العمل ناقص أو فيه حقل غير صالح (مثل الاسم أو ⁦organizationId⁩)."
+      }
+    },
+    {
+      "code": "steer/claimed",
+      "articleId": "steer-and-delivery-lifecycle",
+      "anchor": "submission",
+      "summary": {
+        "en": "The prompt was already claimed or running; steering never mutates an active run. Stop or cancel it and submit a new prompt.",
+        "ar": "الطلب اتجاب (claimed) أو شغّال بالفعل؛ Steer عمره ما يعدّل تشغيل نشط. وقّفه أو ألغيه وابعت طلب جديد."
+      }
+    },
+    {
+      "code": "steer/revision-conflict",
+      "articleId": "steer-and-delivery-lifecycle",
+      "anchor": "submission",
+      "summary": {
+        "en": "The prompt changed since you opened Steer; reload the row, review the current revision and confirm the guidance again.",
+        "ar": "الطلب اتغير بعد ما فتحت Steer؛ اعمل reload للصف وراجع المراجعة الحالية وأكّد الإرشادات تاني."
+      }
+    },
+    {
+      "code": "steer/cancelled",
+      "articleId": "steer-and-delivery-lifecycle",
+      "anchor": "submission",
+      "summary": {
+        "en": "The prompt is flagged for cancellation and cannot be steered; no guidance was recorded.",
+        "ar": "الطلب معلّم للإلغاء ومينفعش يتوجّه؛ مفيش إرشادات اتسجلت."
+      }
+    },
+    {
+      "code": "steer/invalid-state",
+      "articleId": "steer-and-delivery-lifecycle",
+      "anchor": "submission",
+      "summary": {
+        "en": "The prompt is not queued or waiting, so it cannot be steered in its current state.",
+        "ar": "الطلب مش queued أو waiting، فمينفعش يتوجّه في حالته الحالية."
+      }
+    },
+    {
+      "code": "steer/deleted",
+      "articleId": "steer-and-delivery-lifecycle",
+      "anchor": "submission",
+      "summary": {
+        "en": "The prompt is a tombstone; restore it before steering.",
+        "ar": "الطلب tombstone؛ استعده قبل التوجيه."
+      }
+    },
+    {
+      "code": "steer/owner-only",
+      "articleId": "steer-and-delivery-lifecycle",
+      "anchor": "submission",
+      "summary": {
+        "en": "Only the instance owner can steer a prompt; the request was refused.",
+        "ar": "مالك النسخة بس هو اللي يقدر يوجّه الطلب؛ الطلب اترفض."
+      }
+    },
+    {
+      "code": "steer/invalid-input",
+      "articleId": "steer-and-delivery-lifecycle",
+      "anchor": "submission",
+      "summary": {
+        "en": "Steer needs a prompt id, project id, positive expectedRevision, non-empty guidance and a commandId (or Idempotency-Key).",
+        "ar": "Steer محتاج prompt id وproject id و⁦expectedRevision⁩ موجب وإرشادات غير فاضية و⁦commandId⁩ (أو Idempotency-Key)."
+      }
+    },
+    {
+      "code": "steer/not-found",
+      "articleId": "steer-and-delivery-lifecycle",
+      "anchor": "submission",
+      "summary": {
+        "en": "The prompt was not found in the explicit project.",
+        "ar": "الطلب مش موجود في المشروع المحدد."
+      }
+    },
+    {
+      "code": "steer/command-conflict",
+      "articleId": "steer-and-delivery-lifecycle",
+      "anchor": "submission",
+      "summary": {
+        "en": "That commandId was already used for a different steer request; nothing was added.",
+        "ar": "الـ ⁦commandId⁩ ده مستخدم قبل كده لطلب توجيه مختلف؛ مفيش حاجة اتضافت."
+      }
+    },
+    {
+      "code": "account-security/recent-auth-required",
+      "articleId": "account-security",
+      "anchor": "status-and-recent-auth",
+      "summary": {
+        "en": "Changing account consent or lifecycle needs a session authenticated in the recent-auth window. Re-authenticate with Google, press Refresh status and confirm again; nothing changed.",
+        "ar": "تغيير موافقة الحساب أو دورة حياته محتاج جلسة اتوثقت جوه نافذة recent-auth. اعمل Re-authenticate with Google واضغط Refresh status وأكّد تاني؛ مفيش حاجة اتغيرت."
+      }
+    },
+    {
+      "code": "account-security/stale-state",
+      "articleId": "account-security",
+      "anchor": "status-and-recent-auth",
+      "summary": {
+        "en": "The account-security revision changed: re-read the status, review the new expectedRevision and confirm again; nothing was sent automatically.",
+        "ar": "مراجعة أمان الحساب اتغيرت: اقرا الحالة تاني وراجع ⁦expectedRevision⁩ الجديد وأكّد تاني؛ مفيش حاجة اتبعتت تلقائياً."
+      }
+    },
+    {
+      "code": "principal/inactive",
+      "articleId": "account-security",
+      "anchor": "terminal-signed-out",
+      "summary": {
+        "en": "The session was refused because the account is not active (revoked, deleted, disabled or suspended). A terminal account sees the signed-out landing and sign-in disabled.",
+        "ar": "الجلسة اترفضت لأن الحساب مش نشط (revoked أو deleted أو disabled أو suspended). الحساب النهائي بيشوف شاشة تسجيل الخروج وتسجيل الدخول معطّل."
       }
     }
   ],
@@ -9215,7 +9581,7 @@
       "model-discovery",
       "goal-create-verify"
     ],
-    "note": "No article has an independent review. All 28 articles (18 criticalSafety) remain pending independent review: submittedArticles/submittedCriticalArticles record the w300 coverage batch, and pendingArticles/pendingCriticalArticles list the complete outstanding set. Every critical article keeps verifiedAt=null and verifiedBaseline=null, so the coverage and quality gates stay red for missing critical verification until a named independent review records evidence.",
+    "note": "No article has an independent review. All 29 articles (18 criticalSafety) remain pending independent review: submittedArticles/submittedCriticalArticles record the w300 coverage batch, and pendingArticles/pendingCriticalArticles list the complete outstanding set. Every critical article keeps verifiedAt=null and verifiedBaseline=null, so the coverage and quality gates stay red for missing critical verification until a named independent review records evidence.",
     "pendingCriticalArticles": [
       "emergency-stop",
       "queue-actions",
@@ -9264,10 +9630,11 @@
       "context-quality",
       "project-health",
       "workspace-tree",
-      "rich-responses"
+      "rich-responses",
+      "account-security"
     ],
     "pendingCounts": {
-      "articles": 28,
+      "articles": 29,
       "criticalArticles": 18
     }
   },
@@ -10470,6 +10837,160 @@
       "accessibleName": {
         "en": "Help: Bidi and accessibility",
         "ar": "مساعدة: اتجاه النص والوصول"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "settings.account-security",
+      "helpId": "settings.account-security",
+      "contentId": "account-security",
+      "kind": "control",
+      "articleId": "account-security",
+      "anchor": "what",
+      "accessibleName": {
+        "en": "Help: Account security",
+        "ar": "مساعدة: أمان الحساب"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "settings.account-security.grant-consent",
+      "helpId": "settings.account-security.grant-consent",
+      "contentId": "account-security-grant-consent",
+      "kind": "control",
+      "articleId": "account-security",
+      "anchor": "grant-consent",
+      "accessibleName": {
+        "en": "Help: Grant consent",
+        "ar": "مساعدة: Grant consent"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "settings.account-security.withdraw-consent",
+      "helpId": "settings.account-security.withdraw-consent",
+      "contentId": "account-security-withdraw-consent",
+      "kind": "control",
+      "articleId": "account-security",
+      "anchor": "withdraw-consent",
+      "accessibleName": {
+        "en": "Help: Withdraw consent",
+        "ar": "مساعدة: Withdraw consent"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "settings.account-security.revoke",
+      "helpId": "settings.account-security.revoke",
+      "contentId": "account-security-revoke",
+      "kind": "control",
+      "articleId": "account-security",
+      "anchor": "revoke-delete",
+      "accessibleName": {
+        "en": "Help: Revoke account",
+        "ar": "مساعدة: Revoke account"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "settings.account-security.delete",
+      "helpId": "settings.account-security.delete",
+      "contentId": "account-security-delete",
+      "kind": "control",
+      "articleId": "account-security",
+      "anchor": "revoke-delete",
+      "accessibleName": {
+        "en": "Help: Delete account",
+        "ar": "مساعدة: Delete account"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "settings.account-security.recent-auth",
+      "helpId": "settings.account-security.recent-auth",
+      "contentId": "account-security-recent-auth",
+      "kind": "control",
+      "articleId": "account-security",
+      "anchor": "status-and-recent-auth",
+      "accessibleName": {
+        "en": "Help: Recent sign-in requirement",
+        "ar": "مساعدة: شرط تسجيل الدخول الحديث"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "settings.account-security.terminal",
+      "helpId": "settings.account-security.terminal",
+      "contentId": "account-security-terminal",
+      "kind": "control",
+      "articleId": "account-security",
+      "anchor": "terminal-signed-out",
+      "accessibleName": {
+        "en": "Help: Terminal signed-out state",
+        "ar": "مساعدة: حالة تسجيل الخروج النهائية"
       },
       "keyboardTrigger": [
         "Enter",
