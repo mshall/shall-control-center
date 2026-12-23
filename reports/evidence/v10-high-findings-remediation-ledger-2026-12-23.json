@@ -2,11 +2,11 @@
   "schema": "shall.v10.highFindingsRemediationLedger.v1",
   "taskId": "SW-397 / R07 / R08",
   "generatedAt": "2026-12-23",
-  "asOf": "2026-12-23T10:20:00+04:00",
-  "baseCommit": "86f37fc5f5414f1643c9e3adbaa47ef05ddf7ca7",
-  "branch": "swarm/v7-high-findings-ledger-followup-2",
+  "asOf": "2026-12-23T10:30:00+04:00",
+  "baseCommit": "3dd1b201b4e85ed1c5ed2acfe805c7ecbdf0d126",
+  "branch": "swarm/v7-high-findings-ledger-followup-3",
   "ledgerDoc": "docs/implementation/HIGH_FINDINGS_REMEDIATION_LEDGER.md",
-  "scopeNote": "Consolidated HIGH/MEDIUM findings from w350, w353, w356, w357, w359/w366, w362, w370, w371 (revalidated by w392), w373, w374, w376, w378, w382, w384, w386, w387, w392, plus the post-snapshot independent validation findings w395, w396, w414, w417, w435, w436, w440, w447, w452 (two legacy named low rows kept: W359-F2, W370-F2). Refreshed at main 86f37fc5 by SW-483 (after SW-475 at a3a8a204), adding the merged follow-up validations w468, w469, w470, w472 and w473; no new matrix rows were raised (SW-395-F01 PARTIAL -> FIXED_VERIFIED). FIXED_VERIFIED = merged fix at baseCommit + merged test evidence (an independent re-audit is cited where one exists and its absence is stated). Low-only findings after the snapshot are listed in the Markdown doc, not counted in this matrix.",
+  "scopeNote": "Consolidated HIGH/MEDIUM findings from w350, w353, w356, w357, w359/w366, w362, w370, w371 (revalidated by w392), w373, w374, w376, w378, w382, w384, w386, w387, w392, plus the post-snapshot independent validation findings w395, w396, w414, w417, w435, w436, w440, w447, w452 (two legacy named low rows kept: W359-F2, W370-F2). Refreshed at main 3dd1b201 by SW-486 (after SW-483 at 86f37fc5), recording the merged evidence since 86f37fc5: w476 (W460-R1 independently confirmed fixed), w477 (W454-F1 independently confirmed fixed), w482 (second R05 fingerprint refresh, 27 green, facts/digests/mappings unchanged) and w479 CP-331 (docs snapshot, 4527/4450/4 full-suite baseline, help RED, no GO). The 69-row matrix is unchanged at 52 FIXED_VERIFIED / 10 PARTIAL / 7 OPEN; the two low-only flips are not matrix rows. Active at assignment (not merged at base, no claims): w478 Project Health UI, w480 R05 evidence audit, w481 plugin-action audit, w484 update signing, w485 full-suite baseline. FIXED_VERIFIED = merged fix at baseCommit + merged test evidence (an independent re-audit is cited where one exists and its absence is stated). Low-only findings after the snapshot are listed in the Markdown doc, not counted in this matrix.",
   "statusDefinitions": {
     "FIXED_VERIFIED": "A fix commit is an ancestor of baseCommit and merged test evidence exercises the fixed behavior (test/doc exists and, where available, an independent re-audit is cited). Not production-verified unless the row says so.",
     "PARTIAL": "Only a partial/additive (often unwired) remediation exists; the original finding is not fully fixed or lacks runtime wiring/evidence.",
@@ -122,7 +122,7 @@
         "apps/local-runtime/test/v10-r02-backup-restore-runtime.test.js",
         "commit:9d7c02d5db932610cf0e844acb472fbbfb4130b4"
       ],
-      "remainingLimitation": "Only the additive isolatedRestoreService (w358) + restoreEvidenceAdapter (w372) address a new path, and both are NOT runtime-wired. At 86f37fc5 restoreDrill reports blocked with exactly 2 account_manifest_missing blockers (runtime_manifest_missing resolved by w398); the V7 runtime route is unchanged. No R02 qualification."
+      "remainingLimitation": "Only the additive isolatedRestoreService (w358) + restoreEvidenceAdapter (w372) address a new path, and both are NOT runtime-wired. At 3dd1b201 restoreDrill reports blocked with exactly 2 account_manifest_missing blockers (runtime_manifest_missing resolved by w398); the V7 runtime route is unchanged. No R02 qualification."
     },
     {
       "aliases": [],
@@ -480,7 +480,7 @@
         "docs/implementation/workstreams/v10-r02-authoritative-restore-verifier.md",
         "docs/implementation/workstreams/v10-r02-account-manifest-proof.md"
       ],
-      "remainingLimitation": "No HTTP route, UI or app.js wiring for isolatedRestoreService/restoreEvidenceAdapter at 86f37fc5. The sealed runtime manifest (w398) resolved runtime_manifest_missing; the real restoreDrill verdict is blocked with exactly 2 blockers: account_manifest_missing x2 (w411 confirms the product has no consent/revocation epoch model). R02/C4 is NOT qualified."
+      "remainingLimitation": "No HTTP route, UI or app.js wiring for isolatedRestoreService/restoreEvidenceAdapter at 3dd1b201. The sealed runtime manifest (w398) resolved runtime_manifest_missing; the real restoreDrill verdict is blocked with exactly 2 blockers: account_manifest_missing x2 (w411 confirms the product has no consent/revocation epoch model). R02/C4 is NOT qualified."
     },
     {
       "aliases": [],
@@ -784,7 +784,7 @@
         "apps/local-runtime/test/v10-r05-synthetic-runtime-journey.test.js",
         "commit:21c9cfc2011cf400ba3f7dc0e5c848f7dd52917d"
       ],
-      "remainingLimitation": "Still unwired at 86f37fc5: app.js import scan has 0 references to evidenceGate, verificationDossier, permissionRehearsal, ownerReadinessReport and lifecycleEvidenceAdapter (faultLab still pure/unwired too). QA-01/R04/R05/R07 and release status stay Deferred/LIMITED; R05 strict report is still fail. No fix merged."
+      "remainingLimitation": "Still unwired at 3dd1b201: app.js import scan has 0 references to evidenceGate, verificationDossier, permissionRehearsal, ownerReadinessReport and lifecycleEvidenceAdapter (faultLab still pure/unwired too). QA-01/R04/R05/R07 and release status stay Deferred/LIMITED; R05 strict report is still fail. No fix merged."
     },
     {
       "aliases": [],
@@ -1091,7 +1091,7 @@
         "commit:1d851694b241b9509fdb288bf3b64d41f2d3cf39",
         "docs/implementation/workstreams/v10-r04-scenario-evidence-traceability.md"
       ],
-      "remainingLimitation": "Still open at 86f37fc5 (w390 GAP-12 recorded it; no fix commit since). No source change."
+      "remainingLimitation": "Still open at 3dd1b201 (w390 GAP-12 recorded it; no fix commit since). No source change."
     },
     {
       "aliases": [],
@@ -1120,7 +1120,7 @@
         "commit:1d851694b241b9509fdb288bf3b64d41f2d3cf39",
         "docs/implementation/workstreams/v10-r04-scenario-evidence-traceability.md"
       ],
-      "remainingLimitation": "Still open at 86f37fc5 (w390 GAP-12 recorded it; no fix commit since). No source change."
+      "remainingLimitation": "Still open at 3dd1b201 (w390 GAP-12 recorded it; no fix commit since). No source change."
     },
     {
       "aliases": [],
@@ -1297,7 +1297,8 @@
         "docs/implementation/workstreams/v7-p010-release-route-independent.md",
         "docs/implementation/workstreams/v7-p010-release-route-failclosed-independent.md",
         "docs/implementation/workstreams/v7-p010-release-provenance-ui-validation.md",
-        "docs/implementation/workstreams/v7-p010-release-ui-nested-forgery-fix.md"
+        "docs/implementation/workstreams/v7-p010-release-ui-nested-forgery-fix.md",
+        "docs/implementation/workstreams/v7-p010-release-ui-nested-forgery-validation.md"
       ],
       "verificationTests": [
         "apps/local-runtime/test/v7-p010-release-provenance-runtime.test.js",
@@ -1306,7 +1307,8 @@
         "apps/local-runtime/test/v7-p010-release-route-failclosed.test.js",
         "apps/local-runtime/test/v7-p010-release-route-failclosed-independent.test.js",
         "apps/local-runtime/test/v10-p010-release-provenance-ui-validation.test.js",
-        "apps/local-runtime/test/v10-p010-release-ui-nested-forgery.test.js"
+        "apps/local-runtime/test/v10-p010-release-ui-nested-forgery.test.js",
+        "apps/local-runtime/test/v10-p010-release-ui-nested-forgery-validation.test.js"
       ],
       "relatedCommits": [
         "21910e6afa6458f7668058891cd49a5547314162",
@@ -1341,10 +1343,15 @@
         "docs/implementation/workstreams/v7-p010-release-ui-nested-forgery-fix.md",
         "apps/local-runtime/test/v10-p010-release-ui-nested-forgery.test.js",
         "commit:b6d4f358b8800cb6d0e84a777940b63f817f2f0b",
-        "commit:b93e035b1aee61d46d9322d8727f34b4bb68caad"
+        "commit:b93e035b1aee61d46d9322d8727f34b4bb68caad",
+        "docs/implementation/workstreams/v7-p010-release-ui-nested-forgery-validation.md",
+        "reports/evidence/v7-p010-release-ui-nested-forgery-validation-2026-12-23.json",
+        "apps/local-runtime/test/v10-p010-release-ui-nested-forgery-validation.test.js",
+        "commit:963f25594a2d8cc30b55fb0f3ee6996cb7d24e42",
+        "commit:730455ea23e46d81d431312c1c7b1d53077fbb1b"
       ],
-      "remainingLimitation": "PARTIAL: route + UI are wired at 86f37fc5 and stay honest (source checkout Unknown, verified:false), but G1 is NOT fully closed: no installed/running/build/commit/channel/artifact/signing/test-receipt facts are observed (source checkout). Low W454-F1 (nested report forgery) was fixed by w468 (b6d4f358; merged b93e035b; 4 tests + live Chromium gate PASS; w477 independent re-audit pending). G2/G3/G4 remain OPEN.",
-      "verificationNote": "w428 wired the owner-only GET /api/v1/v7/release/provenance; w439 added the Settings -> V7 Controls About UI; w435 independent audit found SW-435-F1/F2 (fixed by w443, independently revalidated by w449); w454 independent Chromium validation passed with 1 LOW W454-F1 (nested report forgery). w468 (b6d4f358, merged b93e035b) fixed that low with 4 always-run tests + a live Chromium gate PASS (2/2); w477 independent re-audit pending."
+      "remainingLimitation": "PARTIAL: route + UI are wired at 3dd1b201 and stay honest (source checkout Unknown, verified:false), but G1 is NOT fully closed: no installed/running/build/commit/channel/artifact/signing/test-receipt facts are observed (source checkout). Low W454-F1 (nested report forgery) was fixed by w468 (b6d4f358; merged b93e035b; 4 tests + live Chromium gate PASS) and independently confirmed fixed by w477 (963f2559; merged 730455ea; 72-row matrix, 49/59 pre-fix accepted -> 0 after, real Chromium gate 8/8 PASS). Residual low notes W477-O1/O2 open (defense-in-depth only; no W468 regression). G2/G3/G4 remain OPEN; active w484 update-signing lane not merged at base.",
+      "verificationNote": "w428 wired the owner-only GET /api/v1/v7/release/provenance; w439 added the Settings -> V7 Controls About UI; w435 independent audit found SW-435-F1/F2 (fixed by w443, independently revalidated by w449); w454 independent Chromium validation passed with 1 LOW W454-F1 (nested report forgery). w468 (b6d4f358, merged b93e035b) fixed that low with 4 always-run tests + a live Chromium gate PASS (2/2). w477 (963f2559, merged 730455ea) independently confirmed W454-F1 fixed: 72 payload rows (13 accept / 59 reject, 0 failures; 49/59 expected-reject rows accepted pre-fix -> 0 after), 6 forged 200 classes rejected with 0 badges / 0 check rows / invalid alert, real source read restored Unknown/false, non-owner 0 requests; live Chromium gate 8/8 PASS. Residual low boundary notes W477-O1/O2 stay open; no release GO."
     },
     {
       "aliases": [],
@@ -1372,7 +1379,7 @@
         "apps/local-runtime/test/v7-p010-release-provenance-runtime.test.js",
         "commit:a5bafd41f58bf76c89468db26ad67a819a97fd97"
       ],
-      "remainingLimitation": "Still open at 86f37fc5: the w386 adapter is not an update gate; content updater unchanged (signed_app_bundle_updater required only); the w428/w439 provenance route/UI is read-only and does not gate updates. No signature/notarization/provenance gate merged."
+      "remainingLimitation": "Still open at 3dd1b201: the w386 adapter is not an update gate; content updater unchanged (signed_app_bundle_updater required only); the w428/w439 provenance route/UI is read-only and does not gate updates. No signature/notarization/provenance gate merged. An update-signing lane (w484) was active at assignment and is NOT merged at base; no claim is made from it."
     },
     {
       "aliases": [],
@@ -1399,7 +1406,7 @@
         "apps/local-runtime/test/v7-p010-release-provenance-runtime.test.js",
         "commit:a5bafd41f58bf76c89468db26ad67a819a97fd97"
       ],
-      "remainingLimitation": "Still open at 86f37fc5: the w386 adapter carries signing claims as metadata/attestation only (no team identity, no codesign/notarytool). No fix merged."
+      "remainingLimitation": "Still open at 3dd1b201: the w386 adapter carries signing claims as metadata/attestation only (no team identity, no codesign/notarytool). No fix merged."
     },
     {
       "aliases": [],
@@ -1427,7 +1434,7 @@
         "apps/local-runtime/test/v7-p010-release-provenance-runtime.test.js",
         "commit:a5bafd41f58bf76c89468db26ad67a819a97fd97"
       ],
-      "remainingLimitation": "Still open at 86f37fc5: the w428 route/w439 UI expose honest Unknown source-checkout facts; no runtime build/commit/channel/artifact observation exists yet and beta is still channel_unsupported in the pure evaluator. No fix merged."
+      "remainingLimitation": "Still open at 3dd1b201: the w428 route/w439 UI expose honest Unknown source-checkout facts; no runtime build/commit/channel/artifact observation exists yet and beta is still channel_unsupported in the pure evaluator. No fix merged."
     },
     {
       "aliases": [],
@@ -2044,7 +2051,7 @@
       "sourceWorkstream": "w395",
       "status": "FIXED_VERIFIED",
       "title": "Plugin action route is policy-gated but has no egress final decision; allowed local adapters can reach the network.",
-      "remainingLimitation": "FIXED_VERIFIED as a fail-closed closure, only when v7BoundaryFacadeOn === true (SHALL_V7_BOUNDARY_FACADE=1; default OFF leaves the legacy route unchanged). Unknown classification -> 403 egress_unknown before gate/invoke; remote -> 403 classification_remote_prohibited before egress/invoke (no real-runtime remote allow path and no egress approval allow enabled); local read_only/local_mutation -> one gate then one invoke after allow; gate requires_approval -> 403, exact approval -> 200 once, replay 403. No production plugin-action host-metadata map (createApp option defaults null): docker/kubernetes stay unknown -> 403; only the 7 local-adapter built-in profiles (11 actions) are classified; Playwright subresources/redirects beyond the requested origin remain the adapter's responsibility. Flag-ON remote plugin actions previously allowed by the local gate are now blocked. Fix-commit tests only (10); no independent post-fix audit. Not P0-11 completion."
+      "remainingLimitation": "FIXED_VERIFIED as a fail-closed closure, only when v7BoundaryFacadeOn === true (SHALL_V7_BOUNDARY_FACADE=1; default OFF leaves the legacy route unchanged). Unknown classification -> 403 egress_unknown before gate/invoke; remote -> 403 classification_remote_prohibited before egress/invoke (no real-runtime remote allow path and no egress approval allow enabled); local read_only/local_mutation -> one gate then one invoke after allow; gate requires_approval -> 403, exact approval -> 200 once, replay 403. No production plugin-action host-metadata map (createApp option defaults null): docker/kubernetes stay unknown -> 403; only the 7 local-adapter built-in profiles (11 actions) are classified; Playwright subresources/redirects beyond the requested origin remain the adapter's responsibility. Flag-ON remote plugin actions previously allowed by the local gate are now blocked. Fix-commit tests only (10); no independent post-fix audit merged at base (w481 active plugin-action audit lane is not evidence). Not P0-11 completion."
     },
     {
       "aliases": [],
@@ -2339,13 +2346,15 @@
         "docs/implementation/workstreams/v71-p108-project-graph-route-validation.md",
         "docs/implementation/workstreams/v71-p108-project-graph-route-fixes.md",
         "docs/implementation/workstreams/v71-p108-project-graph-route-fixes-validation.md",
-        "docs/implementation/workstreams/v71-p108-project-graph-route-root-names.md"
+        "docs/implementation/workstreams/v71-p108-project-graph-route-root-names.md",
+        "docs/implementation/workstreams/v71-p108-project-graph-route-root-names-validation.md"
       ],
       "verificationTests": [
         "apps/local-runtime/test/v7-p108-project-graph-route-validation.test.js",
         "apps/local-runtime/test/v7-p108-project-graph-route-fixes.test.js",
         "apps/local-runtime/test/v7-p108-project-graph-route-fixes-validation.test.js",
-        "apps/local-runtime/test/v7-p108-project-graph-route-root-names.test.js"
+        "apps/local-runtime/test/v7-p108-project-graph-route-root-names.test.js",
+        "apps/local-runtime/test/v7-p108-project-graph-route-root-names-validation.test.js"
       ],
       "relatedCommits": [
         "e2fc5c4cb09c7548e9ebde0966e8fc936dc37c30"
@@ -2364,9 +2373,14 @@
         "docs/implementation/workstreams/v71-p108-project-graph-route-root-names.md",
         "apps/local-runtime/test/v7-p108-project-graph-route-root-names.test.js",
         "commit:e2fc5c4cb09c7548e9ebde0966e8fc936dc37c30",
-        "commit:84a4d5d8c5f33813605493822fd4e486c8f0b5a8"
+        "commit:84a4d5d8c5f33813605493822fd4e486c8f0b5a8",
+        "docs/implementation/workstreams/v71-p108-project-graph-route-root-names-validation.md",
+        "reports/evidence/v71-p108-project-graph-route-root-names-validation-2026-12-23.json",
+        "apps/local-runtime/test/v7-p108-project-graph-route-root-names-validation.test.js",
+        "commit:2beb7e593f6fc3002e782c4d208030bfb366d006",
+        "commit:1a687fe5d64814b44e708b53384dd86883160602"
       ],
-      "verificationNote": "w460 independent validation (15 tests, 40 recorded evaluations): F1-F4 confirmed fixed by the w450 route/adapter; residual Low W460-R1 recorded. Route remains unwired. w470 (e2fc5c4c, merged 84a4d5d8) fixed residual Low W460-R1; w476 independent re-audit pending; route still UNWIRED.",
+      "verificationNote": "w460 independent validation (15 tests, 40 recorded evaluations): F1-F4 confirmed fixed by the w450 route/adapter; residual Low W460-R1 recorded. Route remains unwired. w470 (e2fc5c4c, merged 84a4d5d8) fixed residual Low W460-R1; w476 independent validation (2beb7e59, merged 1a687fe5) PASS: 10 tests, 185/185 recorded evaluations, 89/89 graph suite, 36 root-name + 108 metadata/testCommand cases withheld with 500 unsafe_response, persisted /workspace withheld and DB unchanged, 17 prior F4 forms still rejected, benign/valid preserved, no new findings. Route still UNWIRED.",
       "id": "SW-440-F1",
       "severity": "medium",
       "sourceWorkstream": "w440",
@@ -2387,13 +2401,15 @@
         "docs/implementation/workstreams/v71-p108-project-graph-route-validation.md",
         "docs/implementation/workstreams/v71-p108-project-graph-route-fixes.md",
         "docs/implementation/workstreams/v71-p108-project-graph-route-fixes-validation.md",
-        "docs/implementation/workstreams/v71-p108-project-graph-route-root-names.md"
+        "docs/implementation/workstreams/v71-p108-project-graph-route-root-names.md",
+        "docs/implementation/workstreams/v71-p108-project-graph-route-root-names-validation.md"
       ],
       "verificationTests": [
         "apps/local-runtime/test/v7-p108-project-graph-route-validation.test.js",
         "apps/local-runtime/test/v7-p108-project-graph-route-fixes.test.js",
         "apps/local-runtime/test/v7-p108-project-graph-route-fixes-validation.test.js",
-        "apps/local-runtime/test/v7-p108-project-graph-route-root-names.test.js"
+        "apps/local-runtime/test/v7-p108-project-graph-route-root-names.test.js",
+        "apps/local-runtime/test/v7-p108-project-graph-route-root-names-validation.test.js"
       ],
       "relatedCommits": [
         "e2fc5c4cb09c7548e9ebde0966e8fc936dc37c30"
@@ -2412,9 +2428,14 @@
         "docs/implementation/workstreams/v71-p108-project-graph-route-root-names.md",
         "apps/local-runtime/test/v7-p108-project-graph-route-root-names.test.js",
         "commit:e2fc5c4cb09c7548e9ebde0966e8fc936dc37c30",
-        "commit:84a4d5d8c5f33813605493822fd4e486c8f0b5a8"
+        "commit:84a4d5d8c5f33813605493822fd4e486c8f0b5a8",
+        "docs/implementation/workstreams/v71-p108-project-graph-route-root-names-validation.md",
+        "reports/evidence/v71-p108-project-graph-route-root-names-validation-2026-12-23.json",
+        "apps/local-runtime/test/v7-p108-project-graph-route-root-names-validation.test.js",
+        "commit:2beb7e593f6fc3002e782c4d208030bfb366d006",
+        "commit:1a687fe5d64814b44e708b53384dd86883160602"
       ],
-      "verificationNote": "w460 independent validation (15 tests, 40 recorded evaluations): F1-F4 confirmed fixed by the w450 route/adapter; residual Low W460-R1 recorded. Route remains unwired. w470 (e2fc5c4c, merged 84a4d5d8) fixed residual Low W460-R1; w476 independent re-audit pending; route still UNWIRED.",
+      "verificationNote": "w460 independent validation (15 tests, 40 recorded evaluations): F1-F4 confirmed fixed by the w450 route/adapter; residual Low W460-R1 recorded. Route remains unwired. w470 (e2fc5c4c, merged 84a4d5d8) fixed residual Low W460-R1; w476 independent validation (2beb7e59, merged 1a687fe5) PASS: 10 tests, 185/185 recorded evaluations, 89/89 graph suite, 36 root-name + 108 metadata/testCommand cases withheld with 500 unsafe_response, persisted /workspace withheld and DB unchanged, 17 prior F4 forms still rejected, benign/valid preserved, no new findings. Route still UNWIRED.",
       "id": "SW-440-F2",
       "severity": "medium",
       "sourceWorkstream": "w440",
@@ -2435,13 +2456,15 @@
         "docs/implementation/workstreams/v71-p108-project-graph-route-validation.md",
         "docs/implementation/workstreams/v71-p108-project-graph-route-fixes.md",
         "docs/implementation/workstreams/v71-p108-project-graph-route-fixes-validation.md",
-        "docs/implementation/workstreams/v71-p108-project-graph-route-root-names.md"
+        "docs/implementation/workstreams/v71-p108-project-graph-route-root-names.md",
+        "docs/implementation/workstreams/v71-p108-project-graph-route-root-names-validation.md"
       ],
       "verificationTests": [
         "apps/local-runtime/test/v7-p108-project-graph-route-validation.test.js",
         "apps/local-runtime/test/v7-p108-project-graph-route-fixes.test.js",
         "apps/local-runtime/test/v7-p108-project-graph-route-fixes-validation.test.js",
-        "apps/local-runtime/test/v7-p108-project-graph-route-root-names.test.js"
+        "apps/local-runtime/test/v7-p108-project-graph-route-root-names.test.js",
+        "apps/local-runtime/test/v7-p108-project-graph-route-root-names-validation.test.js"
       ],
       "relatedCommits": [
         "e2fc5c4cb09c7548e9ebde0966e8fc936dc37c30"
@@ -2460,15 +2483,20 @@
         "docs/implementation/workstreams/v71-p108-project-graph-route-root-names.md",
         "apps/local-runtime/test/v7-p108-project-graph-route-root-names.test.js",
         "commit:e2fc5c4cb09c7548e9ebde0966e8fc936dc37c30",
-        "commit:84a4d5d8c5f33813605493822fd4e486c8f0b5a8"
+        "commit:84a4d5d8c5f33813605493822fd4e486c8f0b5a8",
+        "docs/implementation/workstreams/v71-p108-project-graph-route-root-names-validation.md",
+        "reports/evidence/v71-p108-project-graph-route-root-names-validation-2026-12-23.json",
+        "apps/local-runtime/test/v7-p108-project-graph-route-root-names-validation.test.js",
+        "commit:2beb7e593f6fc3002e782c4d208030bfb366d006",
+        "commit:1a687fe5d64814b44e708b53384dd86883160602"
       ],
-      "verificationNote": "w460 independent validation (15 tests, 40 recorded evaluations): F1-F4 confirmed fixed by the w450 route/adapter; residual Low W460-R1 recorded. Route remains unwired. w470 (e2fc5c4c, merged 84a4d5d8) fixed residual Low W460-R1; w476 independent re-audit pending; route still UNWIRED.",
+      "verificationNote": "w460 independent validation (15 tests, 40 recorded evaluations): F1-F4 confirmed fixed by the w450 route/adapter; residual Low W460-R1 recorded. Route remains unwired. w470 (e2fc5c4c, merged 84a4d5d8) fixed residual Low W460-R1; w476 independent validation (2beb7e59, merged 1a687fe5) PASS: 10 tests, 185/185 recorded evaluations, 89/89 graph suite, 36 root-name + 108 metadata/testCommand cases withheld with 500 unsafe_response, persisted /workspace withheld and DB unchanged, 17 prior F4 forms still rejected, benign/valid preserved, no new findings. Route still UNWIRED.",
       "id": "SW-440-F3",
       "severity": "medium",
       "sourceWorkstream": "w440",
       "status": "FIXED_VERIFIED",
       "title": "Project-graph single-project scope trusted workspace/repository scope; foreign authorizedWorkspaceIds/workspaceId/repoId passed.",
-      "remainingLimitation": "FIXED_VERIFIED: fixed by w450 and independently confirmed by w460 (15 tests, 40 evaluations). Structural scope binding fixed; the trusted expectedProjectScope anchor is optional \u2014 wiring must inject a server-derived anchor; without it a self-consistent projects.workspace_id tamper is still accepted (w450 documented limit). Route remains UNWIRED (0 app.js imports)."
+      "remainingLimitation": "FIXED_VERIFIED: fixed by w450 and independently confirmed by w460 (15 tests, 40 evaluations). Structural scope binding fixed; the trusted expectedProjectScope anchor is optional — wiring must inject a server-derived anchor; without it a self-consistent projects.workspace_id tamper is still accepted (w450 documented limit). Route remains UNWIRED (0 app.js imports)."
     },
     {
       "aliases": [],
@@ -2483,13 +2511,15 @@
         "docs/implementation/workstreams/v71-p108-project-graph-route-validation.md",
         "docs/implementation/workstreams/v71-p108-project-graph-route-fixes.md",
         "docs/implementation/workstreams/v71-p108-project-graph-route-fixes-validation.md",
-        "docs/implementation/workstreams/v71-p108-project-graph-route-root-names.md"
+        "docs/implementation/workstreams/v71-p108-project-graph-route-root-names.md",
+        "docs/implementation/workstreams/v71-p108-project-graph-route-root-names-validation.md"
       ],
       "verificationTests": [
         "apps/local-runtime/test/v7-p108-project-graph-route-validation.test.js",
         "apps/local-runtime/test/v7-p108-project-graph-route-fixes.test.js",
         "apps/local-runtime/test/v7-p108-project-graph-route-fixes-validation.test.js",
-        "apps/local-runtime/test/v7-p108-project-graph-route-root-names.test.js"
+        "apps/local-runtime/test/v7-p108-project-graph-route-root-names.test.js",
+        "apps/local-runtime/test/v7-p108-project-graph-route-root-names-validation.test.js"
       ],
       "relatedCommits": [
         "e2fc5c4cb09c7548e9ebde0966e8fc936dc37c30"
@@ -2508,15 +2538,20 @@
         "docs/implementation/workstreams/v71-p108-project-graph-route-root-names.md",
         "apps/local-runtime/test/v7-p108-project-graph-route-root-names.test.js",
         "commit:e2fc5c4cb09c7548e9ebde0966e8fc936dc37c30",
-        "commit:84a4d5d8c5f33813605493822fd4e486c8f0b5a8"
+        "commit:84a4d5d8c5f33813605493822fd4e486c8f0b5a8",
+        "docs/implementation/workstreams/v71-p108-project-graph-route-root-names-validation.md",
+        "reports/evidence/v71-p108-project-graph-route-root-names-validation-2026-12-23.json",
+        "apps/local-runtime/test/v7-p108-project-graph-route-root-names-validation.test.js",
+        "commit:2beb7e593f6fc3002e782c4d208030bfb366d006",
+        "commit:1a687fe5d64814b44e708b53384dd86883160602"
       ],
-      "verificationNote": "w460 independent validation (15 tests, 40 recorded evaluations): F1-F4 confirmed fixed by the w450 route/adapter; residual Low W460-R1 recorded. Route remains unwired.",
+      "verificationNote": "w460 independent validation (15 tests, 40 recorded evaluations): F1-F4 confirmed fixed by the w450 route/adapter; residual Low W460-R1 recorded. Route remains unwired. w470 (e2fc5c4c, merged 84a4d5d8) fixed residual Low W460-R1; w476 independent validation (2beb7e59, merged 1a687fe5) PASS: 10 tests, 185/185 recorded evaluations, 89/89 graph suite, 36 root-name + 108 metadata/testCommand cases withheld with 500 unsafe_response, persisted /workspace withheld and DB unchanged, 17 prior F4 forms still rejected, benign/valid preserved, no new findings. Route still UNWIRED.",
       "id": "SW-440-F4",
       "severity": "medium",
       "sourceWorkstream": "w440",
       "status": "FIXED_VERIFIED",
       "title": "Project-graph content-free safety net missed /workspace, D:/, ~/ and file:/ path forms.",
-      "remainingLimitation": "FIXED_VERIFIED: fixed by w450 and independently confirmed by w460 (15 tests, 40 evaluations). Original path/URI/token forms are withheld. Residual Low W460-R1 (bare single-segment POSIX roots like /workspace echoed 200) was fixed by w470 (e2fc5c4c; merged 84a4d5d8; 9 tests; reject every response string/key beginning with '/'), w476 independent re-audit pending. Route remains UNWIRED (0 app.js imports)."
+      "remainingLimitation": "FIXED_VERIFIED: fixed by w450 and independently confirmed by w460 (15 tests, 40 evaluations). Original path/URI/token forms are withheld. Residual Low W460-R1 (bare single-segment POSIX roots like /workspace echoed 200) was fixed by w470 (e2fc5c4c; merged 84a4d5d8; 9 tests; reject every response string/key beginning with '/'), then independently confirmed fixed by w476 (2beb7e59; merged 1a687fe5; 10 tests, 185/185 evaluations, 89/89 graph suite; persisted /workspace withheld, benign/valid preserved, no new findings). Route remains UNWIRED (0 app.js imports)."
     },
     {
       "aliases": [],
@@ -2562,7 +2597,7 @@
       "sourceWorkstream": "w447",
       "status": "FIXED_VERIFIED",
       "title": "Project-health route digest was format-checked only, never recomputed (status could be changed and the old valid digest served 200).",
-      "remainingLimitation": "FIXED_VERIFIED: fixed by w455 and independently confirmed by w462 (5 tests, 92 related pass; handler-level), which shows the report digest is recomputed. w458 wired validation (16 tests) closed G1 (route wired, w445) and exercised the real createApp auth/read-only path, though its F1\u2013F4 were reproduced on the pre-w455 base and fixed after. Digest binding is not semantic re-evaluation. Route wired (w445), no UI."
+      "remainingLimitation": "FIXED_VERIFIED: fixed by w455 and independently confirmed by w462 (5 tests, 92 related pass; handler-level), which shows the report digest is recomputed. w458 wired validation (16 tests) closed G1 (route wired, w445) and exercised the real createApp auth/read-only path, though its F1–F4 were reproduced on the pre-w455 base and fixed after. Digest binding is not semantic re-evaluation. Route wired (w445), no UI at 3dd1b201. w478 Project Health UI lane was active at assignment and is NOT merged at base; no claim is made from it."
     },
     {
       "aliases": [],
@@ -2608,7 +2643,7 @@
       "sourceWorkstream": "w447",
       "status": "FIXED_VERIFIED",
       "title": "Project-health bundle was not bound to the path projectId: another project's valid bundle was served 200.",
-      "remainingLimitation": "FIXED_VERIFIED: fixed by w455 and independently confirmed by w462 (5 tests, 92 related pass; handler-level), which shows the bundle is bound to the authorized path projectId. w458 wired validation (16 tests) closed G1 (route wired, w445) and exercised the real createApp auth/read-only path, though its F1\u2013F4 were reproduced on the pre-w455 base and fixed after. Route wired (w445), no UI."
+      "remainingLimitation": "FIXED_VERIFIED: fixed by w455 and independently confirmed by w462 (5 tests, 92 related pass; handler-level), which shows the bundle is bound to the authorized path projectId. w458 wired validation (16 tests) closed G1 (route wired, w445) and exercised the real createApp auth/read-only path, though its F1–F4 were reproduced on the pre-w455 base and fixed after. Route wired (w445), no UI at 3dd1b201. w478 Project Health UI lane was active at assignment and is NOT merged at base; no claim is made from it."
     },
     {
       "aliases": [],
@@ -2654,7 +2689,7 @@
       "sourceWorkstream": "w447",
       "status": "FIXED_VERIFIED",
       "title": "Project-health final unsafe-content scan missed /workspace/..., D:/..., ~/..., file:/... path forms.",
-      "remainingLimitation": "FIXED_VERIFIED: fixed by w455 and independently confirmed by w462 (5 tests, 92 related pass; handler-level), which shows unsafe path forms are withheld (500 unsafe_response); pattern net is not exhaustive. w458 wired validation (16 tests) closed G1 (route wired, w445) and exercised the real createApp auth/read-only path, though its F1\u2013F4 were reproduced on the pre-w455 base and fixed after. Route wired (w445), no UI."
+      "remainingLimitation": "FIXED_VERIFIED: fixed by w455 and independently confirmed by w462 (5 tests, 92 related pass; handler-level), which shows unsafe path forms are withheld (500 unsafe_response); pattern net is not exhaustive. w458 wired validation (16 tests) closed G1 (route wired, w445) and exercised the real createApp auth/read-only path, though its F1–F4 were reproduced on the pre-w455 base and fixed after. Route wired (w445), no UI at 3dd1b201. w478 Project Health UI lane was active at assignment and is NOT merged at base; no claim is made from it."
     },
     {
       "aliases": [],
@@ -2703,9 +2738,36 @@
       "sourceWorkstream": "w452",
       "status": "FIXED_VERIFIED",
       "title": "HTTP POST /api/v1/outbox is still synchronous: under a real page-capped SQLITE_FULL it returns an unhandled 500, with no 507, retry facts or bounded wait.",
-      "remainingLimitation": "FIXED_VERIFIED at 86f37fc5: w461 wires POST /api/v1/outbox to OfflineOutboxService.enqueueWithDiskPressureRetry() and maps terminal outbox/storage-full to 507 storage/full with the exact six-key retry facts; independently confirmed by w467 (5/5, real page-capped temp SQLite, bounded real [1000,2000] ms waits). Limits: the 507 body uses code storage/full (prompt-create parity, not the internal outbox/* code); waits are in-request (~3 s to exhaustion) with no durable retry state; storage pressure is synthetic PRAGMA max_page_count only; other outbox routes unchanged; not an R05 pass or live qualification."
+      "remainingLimitation": "FIXED_VERIFIED at 3dd1b201: w461 wires POST /api/v1/outbox to OfflineOutboxService.enqueueWithDiskPressureRetry() and maps terminal outbox/storage-full to 507 storage/full with the exact six-key retry facts; independently confirmed by w467 (5/5, real page-capped temp SQLite, bounded real [1000,2000] ms waits). Limits: the 507 body uses code storage/full (prompt-create parity, not the internal outbox/* code); waits are in-request (~3 s to exhaustion) with no durable retry state; storage pressure is synthetic PRAGMA max_page_count only; other outbox routes unchanged; not an R05 pass or live qualification."
     }
   ],
-  "refreshTaskId": "SW-483 / P0-12",
-  "previousBaseCommit": "a3a8a204517bb6a3d42215905808841c8d7b4d6e"
+  "refreshTaskId": "SW-486 / P0-12",
+  "previousBaseCommit": "86f37fc5f5414f1643c9e3adbaa47ef05ddf7ca7",
+  "activeWorkstreams": [
+    {
+      "agent": "w478",
+      "area": "Project Health UI",
+      "state": "active at assignment; not merged at 3dd1b201; no claim"
+    },
+    {
+      "agent": "w480",
+      "area": "R05 evidence audit",
+      "state": "active at assignment; not merged at 3dd1b201; no claim"
+    },
+    {
+      "agent": "w481",
+      "area": "plugin-action boundary audit",
+      "state": "active at assignment; not merged at 3dd1b201; no claim"
+    },
+    {
+      "agent": "w484",
+      "area": "update signing gate",
+      "state": "active at assignment; not merged at 3dd1b201; no claim"
+    },
+    {
+      "agent": "w485",
+      "area": "full-suite baseline audit",
+      "state": "active at assignment; not merged at 3dd1b201; no claim"
+    }
+  ]
 }
