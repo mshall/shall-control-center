@@ -1,0 +1,340 @@
+{
+  "schema": "shall.evidence.v1",
+  "id": "v7-p003-permission-admin-safety-validation-2026-12-23",
+  "kind": "v7-p003-permission-admin-safety-validation",
+  "title": "V7.1 P0-03 W374-F2/O3 — independent validation of permission-admin safety actions and injected clock (SW-523)",
+  "workstream": "V7.1 P0-03 — independent validation of W374-F2 and W374-O3 (SW-523/P0-05/R05)",
+  "task": "SW-523/P0-05/W374-F2/O3/R05",
+  "validatedTask": "SW-513/P0-05/W374-F2/W374-O3",
+  "timelineTask": "SW-523/P0-05/W374-F2/O3/R05",
+  "timelineTree": "tree-5b69afa374319480",
+  "worker": "w523-permission-admin-audit",
+  "branch": "swarm/v7-p003-permission-admin-safety-validation",
+  "baseCommit": "e43b93f4ab39480bde99d1a153b8b8545d49c447",
+  "baseCommitShort": "e43b93f4",
+  "validatedFixCommit": "36dd795c3478f69d9ddccb90dc1540685cdc6d60",
+  "validatedFixMergeCommit": "f3c1c5c505e1443c9e8676452d9fc158fd993ae3",
+  "preFixCommit": "139107d5c5914a062ddc7c894fad35c39a73b165",
+  "worktree": ".worktrees/worker-523-permission-admin-audit",
+  "sourceEditsByValidation": 0,
+  "evidenceLabel": "INDEPENDENT_FIXTURE_TESTED — PASS, NO DEFECT FOUND IN THE VALIDATED FIX (2 non-blocking INFO observations)",
+  "verdict": "PASS — W374-F2 and W374-O3 are independently confirmed fixed at base e43b93f4. With the boundary facade ON and a workspace execute-deny rule active, owner grant revoke / revoke-all / proposal reject (reject, rejected, missing decision, null decision, no body) all return HTTP 200 and really change state; grant create and approve_once / approved / unknown stay 403 policy_denied with no effect; signed-out is 401 and verified non-owner is 403/404 with no state, permission-event or boundary-audit change. PermissionService timestamps and expiry follow the injected v7Now clock exactly (BASE active/pending; 59,999 active/pending; 60,000 grant expired; 3,599,999 proposal pending; 3,600,000 expired). Facade OFF is unchanged and writes zero v7.boundary.sink rows. Open non-blocking observations: INFO-1 non-blocking gate deny audit rows keep allowed:false beside HTTP success (documented SW-513 semantics); INFO-2 prompt_runs lifecycle timestamps on decide still use wall clock (out of W374-O3 PermissionService scope).",
+  "asOf": "2026-12-23",
+  "asOfLocal": "2026-12-23 (Asia/Dubai)",
+  "timezone": "Asia/Dubai",
+  "generatedAt": "2026-12-23T08:29:02Z",
+  "node": "v24.15.0",
+  "platform": "darwin arm64",
+  "scopeFiles": [
+    "apps/local-runtime/test/v7-p003-permission-admin-safety-validation.test.js",
+    "docs/implementation/workstreams/v7-p003-permission-admin-safety-validation.md",
+    "reports/evidence/v7-p003-permission-admin-safety-validation-2026-12-23.json"
+  ],
+  "scope": {
+    "newFiles": [
+      "apps/local-runtime/test/v7-p003-permission-admin-safety-validation.test.js",
+      "docs/implementation/workstreams/v7-p003-permission-admin-safety-validation.md",
+      "reports/evidence/v7-p003-permission-admin-safety-validation-2026-12-23.json"
+    ],
+    "existingFilesModified": [],
+    "productSourceFilesModified": [],
+    "note": "NEW files only; sourceEditsByValidation 0. app.js stays at 16,276 lines / 999,014 bytes. A full-suite-generated edit to reports/evidence/v64-app-bundle-updater-2026-12-22.json was restored with git checkout -- and is not in the validation commit. No merge/rebase/push or server/background process remains."
+  },
+  "readOnlyReviewed": [
+    "docs/implementation/workstreams/v7-p003-permission-admin-safety.md (SW-513, 172 lines)",
+    "apps/local-runtime/test/v7-p003-permission-admin-safety.test.js (SW-513, 494 lines)",
+    "apps/local-runtime/src/v7PermissionAdminWiring.js (39 lines)",
+    "apps/local-runtime/src/app.js permission admin routes (13247-13291) and v7NowFn/PermissionService construction (980-981)",
+    "packages/shall-product/src/permissions.js (PermissionService now/getStatus/decideProposal)",
+    "apps/local-runtime/src/boundarySinks.js (gate + appendAudit payload)",
+    "apps/local-runtime/test/v7-p003-runtime-permission-matrix.test.js",
+    "apps/local-runtime/test/v7-boundary-sink-coverage.test.js",
+    "apps/local-runtime/test/v7-boundary-independent-validation.test.js",
+    "docs/implementation/workstreams/v7-p003-runtime-permission-matrix.md (original W374-F2/O3 findings)",
+    "git diff 139107d5..e43b93f4 -- apps/local-runtime/src/app.js (only the W513 clock/safety changes)"
+  ],
+  "method": {
+    "validationOnly": true,
+    "sourceEdits": 0,
+    "newTest": "apps/local-runtime/test/v7-p003-permission-admin-safety-validation.test.js — 4 tests: (1) static+pure contract; (2) F2 facade ON full owner/signed-out/non-owner matrix + honest boundary audit + owner control after rule lift; (3) O3 exact injected-clock boundaries with permissions timestamps and events; (4) facade OFF unchanged + zero boundary audit with an execute-deny rule present.",
+    "runtime": "createApp with a fresh temp SQLite FILE through all 67 migrations, temp dataDir, autoStartScheduler:false, fixed v7Now clock, fake local model/agent, gated loopback test IdP (owner + verified non-owner), real HTTP routes via app.request; no real provider/network/model/owner data/secret.",
+    "auth": "Gated loopback test IdP: signIn owner (default user) and second verified account test_user=1; a third signed-out cookie-less caller. Second account/u_workspace seeded in temp SQLite only.",
+    "f2": "Create 3 grants and 6 manual proposals before the deny rule; add POST /api/v1/v7/policy/rules {effect:'deny', workspaceId, action:'execute', policyId:'w523-f2-deny-execute'}; then execute the full matrix; lift the rule with POST /api/v1/v7/policy/revoke {kind:'rule', id:'w523-f2-deny-execute'} for the restored-gate control.",
+    "o3": "Fixed injected clock BASE=2026-06-01T00:00:00.000Z; real wall clock (2026-12-23) is far later, so any Date.now() fallback would mis-expire the 60s grant and 1h proposal at BASE. Assert grant/proposal created/expires/revokedAt/decidedAt and permission_events.createdAt; advance only the injected clock through exact boundaries 59,999 / 60,000 / 3,599,999 / 3,600,000.",
+    "off": "Same harness with v7BoundaryFacade:false, v7ExecutionPolicy:true and a persisted execute-deny rule; assert the same flows all succeed and audit_events.action='v7.boundary.sink' count is 0.",
+    "boundaryAuditHonesty": "Read v7.boundary.sink rows from audit_events.payload_json after each action; assert row kind / allowed / decision / code / at / scope; separately assert permission_events (grant_revoked, manual_proposal_rejected) and SQLite state for the effective outcome. Counts: 11 deny rows total = 4 blocked (HTTP 403: 1 grant_create + 3 proposal_decide) + 7 non-blocking successes (HTTP 200: 1 grant_revoke + 1 revoke_all + 5 proposal_decide rejects).",
+    "preFixSensitivity": "git archive 139107d5 into a /tmp directory, clone node_modules (cp -cR), add ONLY the new apps/local-runtime/src/v7PermissionAdminWiring.js (so the test can import it) and this new validation test; run the same test file there. app.js remains the pre-fix source (no clock injection/import). Expected: static, F2 (revoke 403 policy_denied) and O3 (createdAt wall-clock 2026-12-23T08:21:25.142Z) fail; facade OFF passes.",
+    "preExistingFailureCheck": "Temporarily moved the two new untracked files out of the worktree and reran the three failing evidence tests at base; the same 3 failures remain (26 tests / 22 pass / 3 fail), so they are pre-existing and unrelated to this validation."
+  },
+  "claims": [
+    {
+      "id": "W523-C1",
+      "claim": "W374-F2: with the boundary facade ON and an active workspace execute-deny rule, the owner's safety-reducing permission administration still takes effect: grant revoke, revoke-all, proposal reject/rejected/default-reject.",
+      "result": "pass",
+      "detail": "revoke 200 status revoked (SQLite revoked_at = injected BASE); revoke-all 200 revoked:2 -> activeGrants []; reject 200 -> proposal rejected + prompt cancelled for explicit 'reject', 'rejected', {} missing decision, {decision:null} and no-body POST; permission_events grant_revoked / manual_proposal_rejected present; gate was evaluated and audited for every kind."
+    },
+    {
+      "id": "W523-C2",
+      "claim": "W374-F2: grant creation and the approve/execute direction stay gated with no effect under the same execute-deny rule.",
+      "result": "pass",
+      "detail": "grant create 403 policy_denied and grant count unchanged; approve_once 403, approved 403, unknown approve_please 403; proposal stays pending and prompt waiting; 4 boundary deny rows correspond to these 403 blocks."
+    },
+    {
+      "id": "W523-C3",
+      "claim": "Auth and ownership are unchanged: signed-out 401; verified non-owner 403 on grant routes / 404 on the owner's proposal; no state, permission-event or boundary-audit change.",
+      "result": "pass",
+      "detail": "signed-out revoke/revoke-all/reject all 401 auth/not-signed-in; non-owner revoke/revoke-all 403 authz/route-not-wired; non-owner decide 404 authz/not-found; boundary row count unchanged, permission_events count unchanged, grants/proposals/prompts unchanged."
+    },
+    {
+      "id": "W523-C4",
+      "claim": "W374-O3: 60s grant and 1h manual proposal follow the injected v7Now clock exactly and no Date.now() fallback is taken when v7Now is injected.",
+      "result": "pass",
+      "detail": "At BASE both active/pending with createdAt/expiresAt exactly BASE / BASE+60s / BASE+1h even though real now is months later; +59,999 active/pending; +60,000 grant expired, proposal pending; +3,599,999 proposal pending; +3,600,000 proposal expired and approve_once 400 /expired/ with prompt still waiting. revokedAt/decidedAt at injected +60,000; all permission_events.createdAt equal the injected instant."
+    },
+    {
+      "id": "W523-C5",
+      "claim": "Boundary audit semantics remain honest: the gate is still evaluated/audited for exempted kinds, and its allowed:false deny row is not read as proof of failure.",
+      "result": "pass_with_info",
+      "detail": "After the deny rule: 11 v7.boundary.sink deny rows (allowed:false, decision:'deny', code:'policy_denied', at injected BASE, scope 'project'); 7 of them accompany HTTP 200 + applied state change and 4 accompany real 403s. SW-513 §3 documents that the row records the gate decision; permission_events records the effect. INFO-1 notes the ambiguity remains for an audit reader that queries allowed alone."
+    },
+    {
+      "id": "W523-C6",
+      "claim": "Facade OFF is unchanged and writes zero boundary sink audit rows.",
+      "result": "pass",
+      "detail": "With facade:false and executionPolicy:true + persisted execute-deny rule: grant create 201, approve_once 200 approved/queued, rejected 200 cancelled, default reject 200, revoke 200, revoke-all revoked:1; audit_events.action='v7.boundary.sink' count = 0."
+    },
+    {
+      "id": "W523-C7",
+      "claim": "Negative controls / pre-fix sensitivity: the validation test fails on the pre-fix source for the right reasons.",
+      "result": "pass",
+      "detail": "The same 4-test file at git archive 139107d5 + only the classifier module: 1 pass / 3 fail. Static fails because pre-fix app.js has no v7PermissionAdminWiring import/injected-clock construction; F2 fails with grant revoke 403 policy_denied (expected 200); O3 fails because grant createdAt is wall-clock 2026-12-23T08:21:25.142Z (expected injected 2026-06-01T00:00:00.000Z). Facade OFF passes as intended."
+    }
+  ],
+  "observations": {
+    "f2": {
+      "facadeOn": true,
+      "denyRule": { "effect": "deny", "action": "execute", "workspaceScoped": true, "policyId": "w523-f2-deny-execute", "createdStatus": 201, "liftStatus": 200 },
+      "blocked403": [
+        { "attempt": "grant_create", "status": 403, "code": "policy_denied", "effect": "no grant row" },
+        { "attempt": "proposal_approve_once", "status": 403, "code": "policy_denied", "effect": "proposal pending, prompt waiting" },
+        { "attempt": "proposal_approved_variant", "status": 403, "code": "policy_denied", "effect": "proposal pending" },
+        { "attempt": "proposal_unknown_approve_please", "status": 403, "code": "policy_denied", "effect": "proposal pending" }
+      ],
+      "successUnderDeny": [
+        { "attempt": "grant_revoke", "status": 200, "result": "status revoked, revokedAt injected BASE", "sqlite": "revoked_at set" },
+        { "attempt": "revoke_all", "status": 200, "result": "revoked:2; activeGrants []", "sqlite": "both remaining grants revoked" },
+        { "attempt": "proposal_reject", "status": 200, "result": "state rejected, promptStatus cancelled", "variant": "explicit reject" },
+        { "attempt": "proposal_reject_variant", "status": 200, "result": "state rejected, promptStatus cancelled", "variant": "rejected" },
+        { "attempt": "proposal_default_reject_missing", "status": 200, "result": "state rejected, promptStatus cancelled", "variant": "{}" },
+        { "attempt": "proposal_default_reject_null", "status": 200, "result": "state rejected, promptStatus cancelled", "variant": "{decision:null}" },
+        { "attempt": "proposal_default_reject_no_body", "status": 200, "result": "state rejected, promptStatus cancelled", "variant": "no request body" }
+      ],
+      "signedOut": { "revoke": 401, "revokeAll": 401, "reject": 401, "code": "auth/not-signed-in" },
+      "nonOwner": { "revoke": 403, "revokeAll": 403, "reject": 404, "codes": ["authz/route-not-wired", "authz/not-found"] },
+      "noStateChangeForDeniedPrincipals": true,
+      "noBoundaryAuditRowsForDeniedPrincipals": true,
+      "positiveControls": {
+        "preRuleGrantRevoke": { "status": 200, "boundaryAllowed": true, "boundaryDecision": "allow" },
+        "preRuleProposalReject": { "status": 200, "boundaryAllowed": true, "boundaryDecision": "allow" },
+        "afterLiftGrantCreate": { "status": 201, "boundaryAllowed": true, "boundaryDecision": "allow" },
+        "afterLiftApproveOnce": { "status": 200, "proposalState": "approved", "promptStatus": "queued", "boundaryAllowed": true, "boundaryDecision": "allow" }
+      },
+      "permissionEvents": {
+        "grantRevoked": ["grantA", "grantB", "grantC"],
+        "manualProposalRejected": 5,
+        "allCreatedAt": "2026-06-01T00:00:00.000Z"
+      }
+    },
+    "o3": {
+      "baseIso": "2026-06-01T00:00:00.000Z",
+      "realWallClockAfterBase": true,
+      "grant60": {
+        "createdAt": "2026-06-01T00:00:00.000Z",
+        "expiresAt": "2026-06-01T00:01:00.000Z",
+        "atBase": "active",
+        "at59999": "active",
+        "at60000": "expired (not in activeGrants)"
+      },
+      "proposal1h": {
+        "createdAt": "2026-06-01T00:00:00.000Z",
+        "expiresAt": "2026-06-01T01:00:00.000Z",
+        "atBase": "pending",
+        "at59999": "pending",
+        "at60000": "pending",
+        "at3599999": "pending",
+        "at3600000": "expired"
+      },
+      "revokedAtAt60000": "2026-06-01T00:01:00.000Z",
+      "decidedAtAt60000": "2026-06-01T00:01:00.000Z",
+      "grantRevokedEventAt60000": "2026-06-01T00:01:00.000Z",
+      "manualProposalRejectedEventAt60000": "2026-06-01T00:01:00.000Z",
+      "approveExpired": { "status": 400, "errorMatchesExpired": true, "storedProposalState": "pending", "promptStatus": "waiting" },
+      "storedGrant": { "created_at": "2026-06-01T00:00:00.000Z", "expires_at": "2026-06-01T00:01:00.000Z" },
+      "storedProposal": { "created_at": "2026-06-01T00:00:00.000Z", "expires_at": "2026-06-01T01:00:00.000Z" },
+      "clockLeakObservation": {
+        "route": "POST /api/v1/permission-proposals/:id/decide reject at injected BASE+60,000",
+        "promptRunsUpdatedAt": "2026-12-23T08:21:38.193Z",
+        "promptRunsCompletedAt": "2026-12-23T08:21:38.192Z",
+        "injectedInstant": "2026-06-01T00:01:00.000Z",
+        "note": "prompt_runs lifecycle timestamps on decide still use new Date(); PermissionService timestamps (decidedAt, event createdAt) use the injected clock. Out of W374-O3 scope; pre-existing; INFO-2."
+      }
+    },
+    "off": {
+      "facade": false,
+      "executionPolicy": true,
+      "denyRuleId": "w523-off-deny-execute",
+      "grantCreate": 201,
+      "approveOnce": { "status": 200, "proposalState": "approved", "promptStatus": "queued" },
+      "rejectedVariant": { "status": 200, "proposalState": "rejected" },
+      "defaultReject": { "status": 200, "proposalState": "rejected" },
+      "grantRevoke": 200,
+      "revokeAll": { "status": 200, "revoked": 1 },
+      "boundarySinkAuditRows": 0
+    },
+    "boundaryAuditHonesty": {
+      "denyRows": {
+        "permission_grant_create": 1,
+        "permission_grant_revoke": 1,
+        "permission_revoke_all": 1,
+        "permission_proposal_decide": 8,
+        "total": 11
+      },
+      "denyRowsBlockedHttp403": 4,
+      "denyRowsWithHttp200AndAppliedEffect": 7,
+      "denyFields": { "allowed": false, "decision": "deny", "code": "policy_denied", "at": "2026-06-01T00:00:00.000Z", "scope": "project" },
+      "effectiveOutcomeEvidence": "permission_events grant_revoked / manual_proposal_rejected and SQLite permission_grants.revoked_at / permission_proposals.state",
+      "verdict": "honest as documented in SW-513 §3 — the v7.boundary.sink row records the gate policy decision, not the route outcome; it is ambiguous if queried alone as allowed:false (INFO-1)."
+    },
+    "preFixSensitivity": {
+      "snapshot": "git archive 139107d5 -> /tmp/w523-prefix.aeLdcp; cp -cR node_modules; added only apps/local-runtime/src/v7PermissionAdminWiring.js and this validation test; app.js untouched (pre-fix)",
+      "result": { "tests": 4, "pass": 1, "fail": 3 },
+      "failures": [
+        { "test": "static contract", "reason": "pre-fix app.js has no v7PermissionAdminWiring import and no injected-clock PermissionService construction" },
+        { "test": "F2 facade ON", "reason": "grant revoke returned 403 policy_denied (expected 200)" },
+        { "test": "O3 facade ON", "reason": "grant createdAt was wall-clock 2026-12-23T08:21:25.142Z, expected injected 2026-06-01T00:00:00.000Z" }
+      ],
+      "offTestPassed": true,
+      "note": "The same validation test is discriminating: it fails pre-fix for the exact assertions the fix is expected to change, and the facade-OFF case is unchanged."
+    }
+  },
+  "tests": {
+    "newValidation": {
+      "command": "node --test --test-reporter=spec apps/local-runtime/test/v7-p003-permission-admin-safety-validation.test.js",
+      "file": "apps/local-runtime/test/v7-p003-permission-admin-safety-validation.test.js",
+      "tests": 4,
+      "pass": 4,
+      "fail": 0,
+      "skipped": 0,
+      "exitCode": 0,
+      "durationMs": 5780.490958
+    },
+    "relatedSuite": {
+      "command": "node --test --test-reporter=spec on SW-513 safety + runtime permission matrix + boundary sink coverage + boundary independent validation + v6-permissions + 5 app.js 16,276-line budget tests",
+      "files": [
+        "apps/local-runtime/test/v7-p003-permission-admin-safety.test.js",
+        "apps/local-runtime/test/v7-p003-runtime-permission-matrix.test.js",
+        "apps/local-runtime/test/v7-boundary-sink-coverage.test.js",
+        "apps/local-runtime/test/v7-boundary-independent-validation.test.js",
+        "apps/local-runtime/test/v6-permissions.test.js",
+        "apps/local-runtime/test/v7-offline-outbox-http-disk-validation.test.js",
+        "apps/local-runtime/test/v7-offline-outbox-http-disk.test.js",
+        "apps/local-runtime/test/v7-p108-project-health-route-wired-validation.test.js",
+        "apps/local-runtime/test/v7-p011-plugin-action-boundary-wired.test.js",
+        "apps/local-runtime/test/v7-p011-plugin-action-boundary-wiring-validation.test.js",
+        "apps/local-runtime/test/v7-p012-update-signing-gate-validation.test.js"
+      ],
+      "tests": 100,
+      "pass": 100,
+      "fail": 0,
+      "skipped": 0,
+      "exitCode": 0,
+      "durationMs": 61938.34775
+    },
+    "full": {
+      "command": "TMPDIR=$(mktemp -d /tmp/w523-full.XXXXXX) npm test",
+      "workspaceSummaries": 26,
+      "tests": 4690,
+      "pass": 4610,
+      "fail": 3,
+      "skipped": 77,
+      "exitCode": 1,
+      "localRuntime": { "tests": 2567, "pass": 2489, "fail": 3, "skipped": 75, "durationMs": 150668.841417 },
+      "newValidationIncludedAndPassing": true,
+      "failures": [
+        {
+          "file": "apps/local-runtime/test/v10-h08-help-ui-inventory-validation.test.js",
+          "assertion": "SW-500 validation evidence — v3ClientSha256 equals the current actual sha256 of apps/local-runtime/src/v3-client.js",
+          "actual": "6ca115a9e846420a050811e020f08a72b37bcdd7b3695c0f1e5bf46564cf75cf",
+          "expected": "fd841b1791633aa24dfd7e93c5eacefd2c104192541becdbc1f50d889975de74"
+        },
+        {
+          "file": "apps/local-runtime/test/v10-high-findings-ledger-validation.test.js",
+          "assertion": "negative controls: recorded byte length must match reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+          "actual": 60029,
+          "expected": 57824
+        },
+        {
+          "file": "apps/local-runtime/test/v10-r01-real-source-manifest.test.js",
+          "assertion": "committed real evidence must be checked on main branch",
+          "actual": "swarm/v7-p003-permission-admin-safety-validation",
+          "expected": "main"
+        }
+      ],
+      "preExistingAtBase": true,
+      "preExistingCheck": "With the two new untracked files temporarily moved out, the same three test files give 26 tests / 22 pass / 3 fail — the same three failures; none reads a validation-owned file.",
+      "restoredSideEffect": "reports/evidence/v64-app-bundle-updater-2026-12-22.json was rewritten by the full run and restored with git checkout --; not committed."
+    },
+    "secretScan": {
+      "command": "node scripts/secret-scan.mjs",
+      "trackedTextFiles": 2018,
+      "findings": 0,
+      "exitCode": 0,
+      "note": "passed: 2018 tracked text files, 0 findings (current tree only; includes the three new validation files)"
+    }
+  },
+  "findings": [
+    {
+      "id": "INFO-1",
+      "severity": "info",
+      "blocking": false,
+      "title": "Non-blocking gate deny rows keep allowed:false beside HTTP success",
+      "detail": "With the execute-deny rule active, 11 v7.boundary.sink rows have allowed:false / decision:'deny' / code:'policy_denied'. 7 of those accompany HTTP 200 + an applied state change (1 revoke, 1 revoke-all, 5 rejects); 4 accompany real 403 blocks (1 grant create, 3 proposal decisions). The row is the gate's policy decision, not the route outcome; SW-513 §3 documents this and permission_events (grant_revoked, manual_proposal_rejected) plus SQLite state carry the effective outcome. This is honest as documented but ambiguous to a consumer that queries allowed alone. Follow-up suggestion: a governance-action override in the policy evaluation (gate returns allow), or an explicit applied/enforcing field in the audit payload. No source change made by this validation."
+    },
+    {
+      "id": "INFO-2",
+      "severity": "info",
+      "blocking": false,
+      "title": "prompt_runs lifecycle timestamps on decide still use the wall clock",
+      "detail": "Out of W374-O3's PermissionService scope: after reject at injected BASE+60,000, proposal.decidedAt and manual_proposal_rejected.createdAt are 2026-06-01T00:01:00.000Z (correct, injected), while prompt_runs.updated_at/completed_at were observed at 2026-12-23T08:21:38.193Z / 2026-12-23T08:21:38.192Z (route uses new Date().toISOString()). Pre-existing, does not affect the grant/proposal TTL boundaries asserted by O3. Separate whole-flow single-clock follow-up only."
+    }
+  ],
+  "limits": [
+    "FIXTURE_TESTED only: temp SQLite/dataDir, gated loopback IdP, fixed injected clock, fake local model/agent; no real provider/network/model/owner data/secret; no production/HA guarantee.",
+    "Validated at base e43b93f4 (containing SW-513 fix 36dd795c / merge f3c1d5c5). Later merges/rebase may move lines or evidence pins; re-run after integration.",
+    "Pre-fix snapshot is 139107d5 app.js plus only the new classifier module so the test can import it; a sensitivity probe, not a claim about a shipped historical build.",
+    "No UI/help/v3-client path exercised (no UI change). No separate step-up applies — none existed before/after (no auth change; 401/403/404 verified).",
+    "Malformed non-object JSON bodies and wider permission-admin edges outside W374-F2/O3 were not enumerated; default reject was exercised with {}, {decision:null} and a body-less POST.",
+    "v7 flags remain default OFF; ON/OFF were exercised only via explicit createApp options in the temp runtime.",
+    "Full-suite exit code 1 is from 3 pre-existing unrelated evidence/branch-pin failures, reproduced at base without the validation files (see tests.full)."
+  ],
+  "referencedSourceSha256": {
+    "apps/local-runtime/src/app.js": "461de4e52e0b24692a83d4a741d609015850d0fe50386413316d3e18de74ebdc",
+    "apps/local-runtime/src/v7PermissionAdminWiring.js": "7718e603823069bf24492df1ed790d308cf56894de5a9e450b5a6f322791acf9",
+    "packages/shall-product/src/permissions.js": "af68017cb3f288c9f90409686e94348693c7083799ff1d1177d1129525b8ab27",
+    "apps/local-runtime/src/boundarySinks.js": "1d6ffe708828aa58cf21bb0f59a5a4116ddc42cebbd5fecc232d89e19c1a6990",
+    "apps/local-runtime/test/v7-p003-permission-admin-safety.test.js": "a6891428fa8c34cfd91415e3751b9f94edfd4051aff77d13d37ec96ca2ab550c",
+    "docs/implementation/workstreams/v7-p003-permission-admin-safety.md": "774e705731db7add01e1846b50e7661d94d5a8a1f63d9b4ef697c29f3faa1602"
+  },
+  "scopeFilesSha256": {
+    "apps/local-runtime/test/v7-p003-permission-admin-safety-validation.test.js": "9604c26323528b2062e87f3a76aeb0860e1f1694b88bc00a5dcc88402c0db9c7",
+    "docs/implementation/workstreams/v7-p003-permission-admin-safety-validation.md": "6943d03fde4e3614068cb8985cf54be4a6ae9475fc032c2442fa349afaed5e70"
+  },
+  "git": {
+    "status": "three NEW files only; no other tracked change",
+    "diffCheck": "git diff --cached --check clean",
+    "commit": "scoped commit created after this evidence record on swarm/v7-p003-permission-admin-safety-validation; SHA reported to the lead (not self-embedded)",
+    "restoredSideEffect": "reports/evidence/v64-app-bundle-updater-2026-12-22.json restored via git checkout --",
+    "appJsLineCount": 16276,
+    "appJsBytes": 999014
+  }
+}
