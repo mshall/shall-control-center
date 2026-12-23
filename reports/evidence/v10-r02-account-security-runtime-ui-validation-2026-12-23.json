@@ -1,0 +1,210 @@
+{
+  "schema": "shall.v10-r02-account-security-runtime-ui-validation.evidence.v1",
+  "id": "v10-r02-account-security-runtime-ui-validation-2026-12-23",
+  "kind": "v10-r02-account-security-runtime-ui-independent-validation",
+  "task": "SW-598/R02/P0",
+  "worker": "w598-account-security-audit",
+  "branch": "swarm/v10-r02-account-security-runtime-ui-validation",
+  "baseCommit": "941e30e59de4997ddccdbae80998e704b16a8a6b",
+  "baseCommitShort": "941e30e5",
+  "worktree": ".worktrees/worker-598-account-security-audit",
+  "timeline": {
+    "treeId": "tree-5b69afa374319480",
+    "taskId": "SW-598/R02/P0",
+    "note": "assigned task id only; no child leaf task id was supplied to this worker"
+  },
+  "testedSubject": {
+    "w562Model": "packages/shall-product/src/accountSecurity.js + packages/shall-store/migrations/0069_v10_account_security.sql (merged before base)",
+    "w585Helper": "apps/local-runtime/src/v7AccountSecurityWiring.js (merged before base)",
+    "w592Merge": "560d50dcd827dc86feb061a5d26a2581ddf80546",
+    "w592Slice": "017ad73ac2470d8b2ddb84a5161f101cbe0e0b31",
+    "w592FirstParent": "e834ced54d95a8dcdc5295cdce7b95c445a5c432",
+    "subjectFiles": [
+      "apps/local-runtime/src/app.js",
+      "apps/local-runtime/src/v7AccountSecurityWiring.js",
+      "apps/local-runtime/src/v3-client.js",
+      "packages/shall-product/src/accountSecurity.js",
+      "packages/shall-product/src/accountMigration.js",
+      "packages/shall-store/migrations/0069_v10_account_security.sql"
+    ]
+  },
+  "asOfUtc": "2026-12-23T12:52:03Z",
+  "asOfLocal": "2026-12-23 16:52 +04 (Asia/Dubai)",
+  "environment": {
+    "node": "v24.15.0",
+    "platform": "darwin",
+    "arch": "arm64",
+    "osVersion": "27.0.1",
+    "browser": { "name": "Chromium", "version": "161.0.8219.4", "playwrightCore": "1.66.1", "headless": true }
+  },
+  "envGate": "SHALL_V10_R02_ACCOUNT_SECURITY_VALIDATION_E2E=1",
+  "evidenceLabel": "INDEPENDENT_VALIDATION · FIXTURE_TESTED · PASS",
+  "sourceEditsByValidation": 0,
+  "ok": true,
+  "verdict": "Independent validation PASS: 10/10 new tests incl. 4 real headless-Chromium cases; 22/22 subject account-security targeted tests; 3/3 w592 Chromium e2e; 26 pass + 1 skipped W590/settings regression tests; W590-F1 focus fix verified and pre-fix-sensitive. Two previously documented gaps remain OPEN and are confirmed with new Chromium/handler evidence: W598-F1 (Medium) terminal-session gate blocks revoked->deleted and shows a misleading Owner-only blocked state; W598-F2 (Low) English-only Account security copy under the RTL/Arabic locale. Evidence-level only; not a release GO.",
+  "newFiles": [
+    "apps/local-runtime/test/v10-r02-account-security-runtime-ui-validation.test.js",
+    "docs/implementation/workstreams/v10-r02-account-security-runtime-ui-validation.md",
+    "reports/evidence/v10-r02-account-security-runtime-ui-validation-2026-12-23.json"
+  ],
+  "method": {
+    "http": "real temp-file createApp() through full migration chain + real Hono app + real central session gate; real loopback synthetic IdP; owner + linked second account; public app.request() over all five routes",
+    "restart": "close old runtime db handle; construct a new createApp() on the same temp DB file (full DB reopen, new runtime instance, same session cookie); no in-memory state carried over",
+    "zeroWriteOracle": "before/after JSON snapshots of all rows in shall_account_security_state, shall_account_revocation, shall_account_security_audit, and workforce_settings rows with key prefix v7.accountSecurity.command.v1:",
+    "chromium": "real /v3 page, Settings Account security card, confirmation dialogs, pointer/keyboard events, real loopback Google OAuth start/callback flow; non-owner test uses test_user=1 appended to the loopback authorize URL; one deliberate rewrite of a grant 200 response proves the UI renders server epochs verbatim",
+    "keychainFree": true,
+    "fullNpmTestRun": false,
+    "importsAnyW592TestHelper": false,
+    "sourceEdits": 0,
+    "gitignoredWorkspaceSymlinks": "node_modules/@shall/* in this worktree point at this worktree's own packages/* and apps/*; not committed"
+  },
+  "checks": {
+    "signedOut401OnStatusAndAllFourPosts": true,
+    "signedInNonOwner403OnStatusAndAllFourPosts": true,
+    "ownerStatusReadOnlyNoWrites": true,
+    "noInferredConsentNotRecorded": true,
+    "literalConfirmTrueRequired": true,
+    "observedExpectedRevisionRequired": true,
+    "spoofBodyFieldsRejected400": true,
+    "spoofIdentityHeadersRejected400": true,
+    "querySpoofIgnoredScopedToSessionAccount": true,
+    "actorAndAccountFromVerifiedSessionOnly": true,
+    "staleRevision409ZeroWrites": true,
+    "recentAuthStale403ZeroWritesAllPosts": true,
+    "reauthGuidanceShapeVerified": true,
+    "realReauthFlowThenExplicitGrant": true,
+    "commandIdSameActionReplayIdempotentZeroWrites": true,
+    "commandIdReplaySurvivesRestart": true,
+    "commandIdDifferentAction409Conflict": true,
+    "commandIdReplayReturnsCurrentView": true,
+    "noCommandRetryStale409ZeroWrites": true,
+    "auditEpochsMonotonic": true,
+    "terminalNoPromoteDbTriggers": true,
+    "terminalServiceNoResurrection": true,
+    "handlerOnlyRevokedToDeletedAllowed": true,
+    "terminalSessionBlockedSameSession403": true,
+    "ownerUiGetOnlyOnOpenNoPostNoPoll": true,
+    "ownerUiDialogExplicitNoAutoSubmit": true,
+    "ownerUiPostBodyExactlyThreeKeys": true,
+    "uiRendersServerEpochsNotLocalArithmetic": true,
+    "uiStaleRefreshNoAutoRetrySameCommandId": true,
+    "uiReauthGuidanceAndRefresh": true,
+    "uiFocusRestoreAfterSuccess": true,
+    "uiFocusRestoreAfterStaleNotice": true,
+    "uiFocusReturnOnEscapeCancel": true,
+    "uiNoAccountIdActorTokenOrSessionLeak": true,
+    "uiNonOwnerSendsZeroRequestsBlockedNote": true,
+    "w590f1FocusLandsOnRerenderedSteerButton": true,
+    "w590f1FocusNotOldDetachedButtonOrBody": true,
+    "w590f1EscapeAndCancelUnchanged": true,
+    "w590f1PreFixSensitivityFailsAsExpected": true
+  },
+  "observations": {
+    "signedOutErrorCode": "auth/not-signed-in",
+    "nonOwnerErrorCode": "authz/route-not-wired",
+    "terminalSameSessionGetStatus": { "status": 403, "code": "principal/inactive", "error": "account is not active" },
+    "terminalSameSessionAllFourPosts": { "status": 403, "code": "principal/inactive", "writes": 0 },
+    "terminalAfterRevokeCapabilities": { "grantConsent": false, "withdrawConsent": false, "revoke": false, "delete": true },
+    "terminalAfterDeleteCapabilities": { "grantConsent": false, "withdrawConsent": false, "revoke": false, "delete": false },
+    "terminalHandlerOnlyAfterRevoke": {
+      "status": { "http": 200, "lifecycle": "revoked", "terminal": true },
+      "grantConsent": { "http": 409, "code": "account-security/account-revoked" },
+      "withdrawConsent": { "http": 409, "code": "account-security/account-revoked" },
+      "revoke": { "http": 409, "code": "account-security/conflict" },
+      "delete": { "http": 200, "lifecycle": "deleted", "revision": 3, "revocationEpoch": 2 }
+    },
+    "terminalHandlerOnlyAfterDelete": { "allFourTransitions": { "http": 409, "code": "account-security/account-deleted" } },
+    "terminalDbTriggerRefusals": ["lifecycle revocation->active: revoked/deleted account lifecycle state is terminal", "consent change without consent_epoch +1: refused", "DELETE state row: refused permanent"],
+    "ownerUiRequestSequence": [
+      "GET status",
+      "POST consent/grant expectedRevision=1",
+      "POST consent/withdraw expectedRevision=2",
+      "POST consent/grant expectedRevision=3",
+      "POST consent/withdraw expectedRevision=4 -> 409 stale-state",
+      "GET status (refresh -> revision 6)",
+      "POST consent/withdraw expectedRevision=6 (same commandId) -> revision 7",
+      "POST consent/grant expectedRevision=7 -> server revision 8 (response rewritten by test to revision 42/epochs 99,77)",
+      "GET status (real Refresh -> revision 8, consentEpoch 7, revocationEpoch 3)",
+      "POST consent/withdraw expectedRevision=8 -> 403 recent-auth-required",
+      "GET status (reauth refresh -> revision 8 unchanged)"
+    ],
+    "chromiumPostBodyKeySet": ["commandId", "confirm", "expectedRevision"],
+    "uiStaleFlow": { "displayedRevision": 4, "stalePost": { "expectedRevision": 4, "http": 409 }, "refreshedDialogRevision": 6, "autoRetry": false, "secondConfirm": { "expectedRevision": 6, "sameCommandId": true, "http": 200, "revision": 7, "consentState": "withdrawn", "consentEpoch": 6, "revocationEpoch": 3 } },
+    "uiSyntheticServerViewShown": { "revision": 42, "consentEpoch": 99, "revocationEpoch": 77 },
+    "uiRealServerAfterRefresh": { "revision": 8, "consentEpoch": 7, "revocationEpoch": 3 },
+    "uiRecentAuth403": { "dialogClosed": true, "guidanceHasReauthenticateWithGoogle": true, "guidanceHasRefreshStatus": true, "lastRequest": "GET status", "revisionAfter": 8, "consentEpochAfter": 7, "revocationEpochAfter": 3 },
+    "uiNonOwnerRequests": 0,
+    "uiNonOwnerMeIsInstanceOwner": false,
+    "uiNonOwnerBlockedText": "Only the instance owner can read or change account security … no request was sent",
+    "terminalUiAfterRevokeDeleteAttempt": { "deleteButtonEnabledAfterRevoke": true, "deletePost": { "http": 403, "code": "principal/inactive" }, "statusRefresh": { "http": 403, "code": "principal/inactive" }, "renderedBlockedText": "Owner-only. account is not active Retry", "terminalViewDropped": true, "ledgerWrites": 0 },
+    "rtlLocaleGap": { "htmlLangAfterSwitch": "ar", "htmlDirAfterSwitch": "rtl", "headingStillEnglish": "Account security", "sectionI18nHookCount": 0, "englishWordsPresent": ["Owner-only", "English only"] },
+    "w590f1FocusAfterSuccess": { "tag": "BUTTON", "steerAttrMatchesPrompt": true, "oldButtonConnected": false, "sameAsOldButton": false },
+    "w590f1FocusAfter1800msPollResidual": { "tag": "BODY", "steer": null, "note": "pre-existing queue poll re-render; documented by w592 §6.3, recorded as diagnostic not a failed assertion" },
+    "chromiumPageErrors": 0
+  },
+  "findings": [
+    {
+      "id": "W598-F1",
+      "severity": "Medium",
+      "status": "OPEN",
+      "origin": "previously documented by w592 §2/§6.2 as out of scope; independently confirmed with new HTTP + Chromium + handler-only evidence",
+      "title": "Terminal-session gate gap: same session 403 principal/inactive after revoke/delete makes advertised revoked->deleted unreachable; post-revoke UI offers Delete then shows misleading Owner-only blocked state",
+      "evidence": [
+        "HTTP: real revoke 200 returns terminal revoked rev 2 with capabilities.delete=true; the same owner session then gets GET status 403 principal/inactive and all four POSTs incl. delete(confirm:true, expectedRevision:2) 403 principal/inactive; ledger snapshot unchanged",
+        "handler-only (no app gate, fresh synthetic context): revoke state -> grant 409 account-revoked, withdraw 409 account-revoked, revoke 409 conflict, delete 200 deleted rev 3 revocationEpoch 2; after delete all four 409 account-deleted",
+        "principalForAccount/createSession deny terminal accounts (accountMigration.js), so no fresh session exists to reach revoked->deleted through the product",
+        "Chromium: after revoke, Delete button remains enabled; open dialog -> Confirm -> 3-key POST 403 principal/inactive -> follow-up status GET 403 -> card drops terminal view and renders 'Owner-only. account is not active Retry' (text includes Owner-only although the user is the instance owner)",
+        "DB triggers refuse revoked/deleted lifecycle promotion and state-row deletion; no resurrection/data-integrity issue"
+      ],
+      "impact": "The revoke dialog copy 'only delete remains afterwards' and delete capability cannot be fulfilled; an owner who revokes cannot then delete; post-terminal refresh replaces the terminal notice with a mislabeled blocked state. No data corruption/resurrection."
+    },
+    {
+      "id": "W598-F2",
+      "severity": "Low",
+      "status": "OPEN",
+      "origin": "previously documented by w592 §3/§6.1; independently confirmed",
+      "title": "Account security section is hard-coded English under the RTL/Arabic shell",
+      "evidence": [
+        "static: 0 uiText(...) calls and 0 data-i18n hooks in the 350-line account-security client block; heading and copy are literal English",
+        "Chromium: clicking العربية (RTL) sets html lang=ar dir=rtl; section heading remains 'Account security'; body remains 'Owner-only'/'English only'; data-i18n count 0",
+        "the section itself states 'Copy in this section is English only in this slice'; the shared shell locale switch still works"
+      ],
+      "impact": "Arabic/RTL users see an English section inside a right-to-left shell; the new slice is not localized."
+    }
+  ],
+  "residuals": [
+    {
+      "id": "W590-F1-residual",
+      "status": "MEASURED (pre-existing, documented by w592 §6.3)",
+      "detail": "Immediately after the successful Steer confirm + queue rerender focus is on the rerendered Steer BUTTON (fix verified). After waiting 2.3s across the 1.8s queue poll, document.activeElement is BODY again because renderQueueUi() replaces #v3-queue-ui. Recorded as diagnostic; not part of W590-F1's immediate fix scope and not asserted red."
+    }
+  ],
+  "tests": [
+    { "name": "new independent validation (default)", "command": "node --test apps/local-runtime/test/v10-r02-account-security-runtime-ui-validation.test.js", "tests": 10, "pass": 6, "fail": 0, "skipped": 4, "durationMs": 1493.27, "note": "Chromium opt-in tests skip by default" },
+    { "name": "new independent validation incl. real Chromium", "command": "SHALL_V10_R02_ACCOUNT_SECURITY_VALIDATION_E2E=1 node --test apps/local-runtime/test/v10-r02-account-security-runtime-ui-validation.test.js", "tests": 10, "pass": 10, "fail": 0, "skipped": 0, "durationMs": 11300.78, "note": "Chromium 161.0.8219.4 headless" },
+    { "name": "subject w562+w585+w592 targeted (keychain-free)", "command": "cd apps/local-runtime && node --test test/v10-r02-account-security-model.test.js test/v10-r02-account-security-owner-api.test.js test/v10-r02-account-security-runtime.test.js test/v10-r02-account-security-ui.test.js", "tests": 22, "pass": 22, "fail": 0, "skipped": 0, "durationMs": 4409.99, "note": "5 model + 8 owner-api + 3 runtime + 6 UI" },
+    { "name": "subject w592 Chromium e2e", "command": "cd apps/local-runtime && SHALL_V10_R02_ACCOUNT_SECURITY_E2E=1 node --test test/v10-r02-account-security-browser-e2e.test.js", "tests": 3, "pass": 3, "fail": 0, "skipped": 0, "durationMs": 6813.87, "note": "grant/stale/reauth, revoke/delete, W590-F1" },
+    { "name": "W590/settings regression targeted", "command": "cd apps/local-runtime && node --test test/v10-r05-steer-route-ui.test.js test/v10-r05-steer-route-ui-validation.test.js test/v65-settings-ux.test.js test/v7-controls-ui.test.js test/v7-a1-06-workspace-tree-ui.test.js", "tests": 27, "pass": 26, "fail": 0, "skipped": 1, "durationMs": 1264.97, "note": "W590 validation browser part opt-in skipped" },
+    { "name": "pre-fix sensitivity (W590-F1 focus only) at e834ced5", "command": "cd /tmp/w598-prefix/apps/local-runtime && SHALL_V10_R02_ACCOUNT_SECURITY_VALIDATION_E2E=1 node --test --test-name-pattern='W590-F1 Chromium' test/v10-r02-account-security-runtime-ui-validation.test.js", "tests": 1, "pass": 0, "fail": 1, "skipped": 0, "durationMs": 5698.84, "note": "expected failure: timeout waiting for focused rerendered Steer button; pre-fix focus dropped to BODY" }
+  ],
+  "preFixSensitivity": {
+    "commit": "e834ced54d95a8dcdc5295cdce7b95c445a5c432",
+    "method": "git archive e834ced5 into /tmp/w598-prefix; same new test file copied unchanged; snapshot-local packages and third-party deps resolvable; no workspace branch/worktree created",
+    "test": "W590-F1 Chromium focus",
+    "expected": "fail at focus assertion",
+    "observed": "1 test, 0 pass, 1 fail — waitForFunction timeout waiting for document.activeElement data-queue-steer after successful Steer confirm",
+    "sensitive": true
+  },
+  "secretScan": { "command": "node scripts/secret-scan.mjs", "result": "passed: 2211 tracked text files, 0 findings (current tree only)", "findings": 0, "note": "run after all three new files were staged (index, current tree only)" },
+  "limits": [
+    "Evidence-level synthetic temp-SQLite/loopback-IdP/headless-Chromium validation only; not a release GO or live qualification.",
+    "No full npm test; no Keychain/SecureStore/credentials test or module was imported or run.",
+    "Headless Chromium 161.0.8219.4 only; no Firefox/Safari, no mobile/narrow layout, no real screen-reader or contrast audit; RTL checked for direction + hard-coded English copy only.",
+    "'Restart' is an in-process full runtime restart: close old DB handle + construct new createApp on the same temp DB; no OS process SIGTERM/SIGKILL was exercised.",
+    "Pre-fix sensitivity ran only for W590-F1 (the slice's bug-fix claim) against an e834ced5 /tmp archive snapshot; the account-security slice did not exist at that commit.",
+    "Both findings remain open; no source was edited. W598-F1 is a previously documented auth-boundary gap confirmed here, not introduced by this validation.",
+    "Non-owner UI test used the non-owner's own seeded workspace (owner workspace inaccessible to it). All five routes' 401/403 matrix was proven over real HTTP.",
+    "Sequential request validation only: no concurrent-writer/rate-limit/stress test; no >20 audit-entry rollover test; no API-token mode; no CORS preflight/HEAD/OPTIONS sweep; one queue-poll residual measurement at 2.3s."
+  ],
+  "sourceDiff": "Only three new files added; no tracked source/test/doc edited; no merge/rebase/push."
+}
