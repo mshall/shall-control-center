@@ -1,0 +1,5092 @@
+{
+  "schema": "shall.evidence.v1",
+  "id": "v10-stop-control-ui-a11y-2026-12-23",
+  "kind": "v10-stop-control-ui-a11y",
+  "workstream": "V10 independent accessibility audit of the owner-only V7.1 P0-09 Stop Control UI (on demand) — read-only, no product source edits",
+  "task": "SW-384 / H05 / H04",
+  "worker": "w384-stop-ui-a11y",
+  "branch": "swarm/v7-p009-stop-ui-a11y-audit",
+  "baseCommit": "13b44d5",
+  "worktree": ".worktrees/worker-384-stop-ui-a11y",
+  "timeline": {
+    "treeId": "tree-5b69afa374319480",
+    "tasks": [
+      "SW-384",
+      "H05",
+      "H04"
+    ]
+  },
+  "auditOf": {
+    "name": "V7.1 P0-09 Stop Control UI",
+    "handoff": "docs/implementation/workstreams/v7-p009-stop-control-ui.md",
+    "liveE2E": "apps/local-runtime/test/v10-stop-control-ui-live-e2e.test.js",
+    "priorA11yGap": "w371 full a11y audit recorded the new Stop Control section as an informational LOW needing its own a11y audit"
+  },
+  "startedAt": "2026-12-23T02:04:15.010Z",
+  "finishedAt": "2026-12-23T02:04:57.425Z",
+  "ok": true,
+  "auditCompleted": true,
+  "optInEnv": "SHALL_V10_STOP_UI_A11Y=1",
+  "command": "SHALL_V10_STOP_UI_A11Y=1 SHALL_V10_STOP_UI_A11Y_EVIDENCE=reports/evidence/v10-stop-control-ui-a11y-2026-12-23.json SHALL_V10_STOP_UI_A11Y_SCREENSHOT_DIR=reports/screenshots node --test --test-reporter=spec apps/local-runtime/test/v10-stop-control-ui-a11y.test.js",
+  "environment": {
+    "node": "v24.15.0",
+    "platform": "darwin",
+    "arch": "arm64"
+  },
+  "browser": {
+    "engine": "chromium",
+    "headless": true,
+    "version": "161.0.8219.4",
+    "playwright": "1.66.1"
+  },
+  "runtime": {
+    "mode": "temp in-memory SQLite through all migrations + fresh temp data dir + dynamic loopback port; default wall clock",
+    "port": 64709
+  },
+  "fixtures": {
+    "prompt": "gated synthetic in-process promise — never a child process; a cooperative AbortSignal marks it abortable; the test resolves {status:cancelled} explicitly so the real \"stopping\" state is auditable before Stopped",
+    "idp": "loopback test IdP + gate-verified owner session cookie",
+    "dbTamper503": "real 503 produced by tampering the temp SQLite stop-control state row then restoring the exact saved value; the runtime itself fails closed on integrity mismatch",
+    "emulatedModal409": "one Playwright route.fulfill 409 with the runtime error envelope (code stop/reauthorization-stale) while the resume dialog stays open — labelled emulatedResponse:true",
+    "small": "all ids, names, reasons and effects are synthetic (w384)"
+  },
+  "surfaces": {
+    "beforeRead": {
+      "rootSelector": "[data-v7-section=\"stop-control\"]",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "doc": {
+        "lang": "en",
+        "dir": "ltr",
+        "theme": "light"
+      },
+      "root": {
+        "tag": "section",
+        "id": null,
+        "role": null,
+        "labelledby": "v3-v7-stop-control-title",
+        "labelledbyText": "Stop control — pause, drain, cancel, emergency",
+        "ariaLabel": null,
+        "direction": "ltr",
+        "textLength": 533
+      },
+      "headings": [
+        {
+          "level": 4,
+          "text": "Stop control — pause, drain, cancel, emergency",
+          "id": "v3-v7-stop-control-title",
+          "selector": "#v3-v7-stop-control-title"
+        }
+      ],
+      "previousHeadings": [
+        {
+          "level": 4,
+          "text": "Execution Readiness",
+          "id": "v3-v7-readiness-title"
+        },
+        {
+          "level": 4,
+          "text": "Autonomy Qualification",
+          "id": "v3-v7-qualification-title"
+        }
+      ],
+      "subheads": [],
+      "landmarks": [
+        {
+          "tag": "aside",
+          "role": null,
+          "id": "v3-sidebar",
+          "label": "Workspace navigation",
+          "labelledby": null
+        },
+        {
+          "tag": "nav",
+          "role": null,
+          "id": null,
+          "label": "Modes",
+          "labelledby": null
+        },
+        {
+          "tag": "section",
+          "role": "navigation",
+          "id": null,
+          "label": "",
+          "labelledby": "sidebar-heading-work"
+        },
+        {
+          "tag": "section",
+          "role": "navigation",
+          "id": null,
+          "label": "",
+          "labelledby": "sidebar-heading-projects"
+        },
+        {
+          "tag": "section",
+          "role": "navigation",
+          "id": null,
+          "label": "",
+          "labelledby": "sidebar-heading-recents"
+        },
+        {
+          "tag": "section",
+          "role": "navigation",
+          "id": null,
+          "label": "",
+          "labelledby": "sidebar-heading-tools"
+        },
+        {
+          "tag": "div",
+          "role": "contentinfo",
+          "id": "v3-sidebar-footer",
+          "label": "Account",
+          "labelledby": null
+        },
+        {
+          "tag": "main",
+          "role": null,
+          "id": "v3-main",
+          "label": "",
+          "labelledby": null
+        },
+        {
+          "tag": "header",
+          "role": null,
+          "id": "v3-header",
+          "label": "",
+          "labelledby": null
+        },
+        {
+          "tag": "aside",
+          "role": null,
+          "id": null,
+          "label": "Settings navigation",
+          "labelledby": null
+        },
+        {
+          "tag": "nav",
+          "role": null,
+          "id": "v3-settings-nav-groups",
+          "label": "Settings sections",
+          "labelledby": null
+        },
+        {
+          "tag": "header",
+          "role": null,
+          "id": null,
+          "label": "",
+          "labelledby": null
+        }
+      ],
+      "landmarkCounts": {
+        "aside": 2,
+        "nav": 2,
+        "navigation": 4,
+        "contentinfo": 1,
+        "main": 1,
+        "header": 2
+      },
+      "controls": [
+        {
+          "selector": "#v7stop-refresh-btn",
+          "tag": "button",
+          "id": "v7stop-refresh-btn",
+          "type": "button",
+          "name": "Check stop control status",
+          "nameSource": "text",
+          "width": 183.31,
+          "height": 35.38,
+          "disabled": false,
+          "tabIndex": 0,
+          "role": null
+        }
+      ],
+      "nameless": [],
+      "placeholderOnly": [],
+      "targets": {
+        "checked": 1,
+        "disabledSkipped": 0,
+        "under24": [],
+        "under44Count": 1,
+        "under44": [
+          {
+            "selector": "#v7stop-refresh-btn",
+            "tag": "button",
+            "id": "v7stop-refresh-btn",
+            "name": "Check stop control status",
+            "width": 183.31,
+            "height": 35.38
+          }
+        ],
+        "effectiveLabelTargets": 0
+      },
+      "contrast": {
+        "checked": 0,
+        "failureCount": 0,
+        "failures": []
+      },
+      "overflow": {
+        "innerWidth": 1440,
+        "innerHeight": 900,
+        "docScrollWidth": 1440,
+        "bodyScrollWidth": 1440,
+        "horizontalOverflow": false,
+        "offenders": []
+      },
+      "fields": [],
+      "liveRegions": [
+        {
+          "id": "v3-settings-v7-body",
+          "live": "polite",
+          "role": null,
+          "level": "ancestor",
+          "textLength": 7027
+        },
+        {
+          "id": "v3-view",
+          "live": "polite",
+          "role": null,
+          "level": "ancestor",
+          "textLength": 59315
+        }
+      ],
+      "details": [],
+      "roleCounts": {},
+      "helpTriggersInsideRoot": []
+    },
+    "light1440": {
+      "rootSelector": "[data-v7-section=\"stop-control\"]",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "doc": {
+        "lang": "en",
+        "dir": "ltr",
+        "theme": "light"
+      },
+      "root": {
+        "tag": "section",
+        "id": null,
+        "role": null,
+        "labelledby": "v3-v7-stop-control-title",
+        "labelledbyText": "Stop control — pause, drain, cancel, emergency",
+        "ariaLabel": null,
+        "direction": "ltr",
+        "textLength": 4731
+      },
+      "headings": [
+        {
+          "level": 4,
+          "text": "Stop control — pause, drain, cancel, emergency",
+          "id": "v3-v7-stop-control-title",
+          "selector": "#v3-v7-stop-control-title"
+        }
+      ],
+      "previousHeadings": [
+        {
+          "level": 4,
+          "text": "Execution Readiness",
+          "id": "v3-v7-readiness-title"
+        },
+        {
+          "level": 4,
+          "text": "Autonomy Qualification",
+          "id": "v3-v7-qualification-title"
+        }
+      ],
+      "subheads": [
+        {
+          "text": "Active barriers (0)",
+          "tag": "div",
+          "isHeading": false
+        },
+        {
+          "text": "Unresolved active task ids (1)",
+          "tag": "div",
+          "isHeading": false
+        },
+        {
+          "text": "Request a stop barrier",
+          "tag": "div",
+          "isHeading": false
+        },
+        {
+          "text": "Task acknowledgement & outcome",
+          "tag": "div",
+          "isHeading": false
+        },
+        {
+          "text": "Declared effects & reconciliation",
+          "tag": "div",
+          "isHeading": false
+        }
+      ],
+      "landmarks": [
+        {
+          "tag": "aside",
+          "role": null,
+          "id": "v3-sidebar",
+          "label": "Workspace navigation",
+          "labelledby": null
+        },
+        {
+          "tag": "nav",
+          "role": null,
+          "id": null,
+          "label": "Modes",
+          "labelledby": null
+        },
+        {
+          "tag": "section",
+          "role": "navigation",
+          "id": null,
+          "label": "",
+          "labelledby": "sidebar-heading-work"
+        },
+        {
+          "tag": "section",
+          "role": "navigation",
+          "id": null,
+          "label": "",
+          "labelledby": "sidebar-heading-projects"
+        },
+        {
+          "tag": "section",
+          "role": "navigation",
+          "id": null,
+          "label": "",
+          "labelledby": "sidebar-heading-recents"
+        },
+        {
+          "tag": "section",
+          "role": "navigation",
+          "id": null,
+          "label": "",
+          "labelledby": "sidebar-heading-tools"
+        },
+        {
+          "tag": "div",
+          "role": "contentinfo",
+          "id": "v3-sidebar-footer",
+          "label": "Account",
+          "labelledby": null
+        },
+        {
+          "tag": "main",
+          "role": null,
+          "id": "v3-main",
+          "label": "",
+          "labelledby": null
+        },
+        {
+          "tag": "header",
+          "role": null,
+          "id": "v3-header",
+          "label": "",
+          "labelledby": null
+        },
+        {
+          "tag": "aside",
+          "role": null,
+          "id": null,
+          "label": "Settings navigation",
+          "labelledby": null
+        },
+        {
+          "tag": "nav",
+          "role": null,
+          "id": "v3-settings-nav-groups",
+          "label": "Settings sections",
+          "labelledby": null
+        },
+        {
+          "tag": "header",
+          "role": null,
+          "id": null,
+          "label": "",
+          "labelledby": null
+        }
+      ],
+      "landmarkCounts": {
+        "aside": 2,
+        "nav": 2,
+        "navigation": 4,
+        "contentinfo": 1,
+        "main": 1,
+        "header": 2
+      },
+      "controls": [
+        {
+          "selector": "#v7stop-refresh-btn",
+          "tag": "button",
+          "id": "v7stop-refresh-btn",
+          "type": "button",
+          "name": "Refresh stop-control status",
+          "nameSource": "text",
+          "width": 194.81,
+          "height": 35.38,
+          "disabled": false,
+          "tabIndex": 0,
+          "role": null
+        },
+        {
+          "selector": "div.v7-metric > ul.v7-compact-list > li > button.btn.small",
+          "tag": "button",
+          "id": null,
+          "type": "button",
+          "name": "Use this task id",
+          "nameSource": "text",
+          "width": 105.41,
+          "height": 27.81,
+          "disabled": false,
+          "tabIndex": 0,
+          "role": null
+        },
+        {
+          "selector": "#v7stop-sweep-btn",
+          "tag": "button",
+          "id": "v7stop-sweep-btn",
+          "type": "button",
+          "name": "Sweep overdue signals",
+          "nameSource": "text",
+          "width": 166.09,
+          "height": 35.38,
+          "disabled": false,
+          "tabIndex": 0,
+          "role": null
+        },
+        {
+          "selector": "#v7stop-kind",
+          "tag": "select",
+          "id": "v7stop-kind",
+          "type": "select-one",
+          "name": "Kind PauseDrainCancelEmergency",
+          "nameSource": "label",
+          "width": 212.66,
+          "height": 36,
+          "disabled": false,
+          "tabIndex": 0,
+          "role": null
+        },
+        {
+          "selector": "#v7stop-scope-type",
+          "tag": "select",
+          "id": "v7stop-scope-type",
+          "type": "select-one",
+          "name": "Scope type globalaccountworkspaceprojectagenttask",
+          "nameSource": "label",
+          "width": 212.67,
+          "height": 36,
+          "disabled": false,
+          "tabIndex": 0,
+          "role": null
+        },
+        {
+          "selector": "#v7stop-scope-id",
+          "tag": "input",
+          "id": "v7stop-scope-id",
+          "type": "text",
+          "name": "Scope id",
+          "nameSource": "label",
+          "width": 212.67,
+          "height": 38.14,
+          "disabled": true,
+          "tabIndex": 0,
+          "role": null
+        },
+        {
+          "selector": "#v7stop-reason",
+          "tag": "input",
+          "id": "v7stop-reason",
+          "type": "text",
+          "name": "Reason (optional)",
+          "nameSource": "label",
+          "width": 212.66,
+          "height": 38.14,
+          "disabled": false,
+          "tabIndex": 0,
+          "role": null
+        },
+        {
+          "selector": "#v7stop-deadline",
+          "tag": "input",
+          "id": "v7stop-deadline",
+          "type": "number",
+          "name": "Ack deadline in ms (optional)",
+          "nameSource": "label",
+          "width": 212.67,
+          "height": 38.14,
+          "disabled": false,
+          "tabIndex": 0,
+          "role": null
+        },
+        {
+          "selector": "#v7stop-request-btn",
+          "tag": "button",
+          "id": "v7stop-request-btn",
+          "type": "button",
+          "name": "Request pause",
+          "nameSource": "text",
+          "width": 116.44,
+          "height": 35.38,
+          "disabled": false,
+          "tabIndex": 0,
+          "role": null
+        },
+        {
+          "selector": "#v7stop-task-id",
+          "tag": "input",
+          "id": "v7stop-task-id",
+          "type": "text",
+          "name": "Task id (use the buttons above or paste the exact id)",
+          "nameSource": "label",
+          "width": 672,
+          "height": 38.14,
+          "disabled": false,
+          "tabIndex": 0,
+          "role": null
+        },
+        {
+          "selector": "#v7stop-ack-state",
+          "tag": "select",
+          "id": "v7stop-ack-state",
+          "type": "select-one",
+          "name": "Acknowledgement state acknowledgedunsupportedstill_runningunknown",
+          "nameSource": "label",
+          "width": 212.66,
+          "height": 36,
+          "disabled": false,
+          "tabIndex": 0,
+          "role": null
+        },
+        {
+          "selector": "#v7stop-ack-note",
+          "tag": "input",
+          "id": "v7stop-ack-note",
+          "type": "text",
+          "name": "Note (optional)",
+          "nameSource": "label",
+          "width": 212.67,
+          "height": 38.14,
+          "disabled": false,
+          "tabIndex": 0,
+          "role": null
+        },
+        {
+          "selector": "#v7stop-ack-btn",
+          "tag": "button",
+          "id": "v7stop-ack-btn",
+          "type": "button",
+          "name": "Record acknowledgement",
+          "nameSource": "text",
+          "width": 184.7,
+          "height": 35.38,
+          "disabled": false,
+          "tabIndex": 0,
+          "role": null
+        },
+        {
+          "selector": "#v7stop-outcome",
+          "tag": "select",
+          "id": "v7stop-outcome",
+          "type": "select-one",
+          "name": "Terminal outcome completedfailedcancelled",
+          "nameSource": "label",
+          "width": 212.66,
+          "height": 36,
+          "disabled": false,
+          "tabIndex": 0,
+          "role": null
+        },
+        {
+          "selector": "#v7stop-outcome-btn",
+          "tag": "button",
+          "id": "v7stop-outcome-btn",
+          "type": "button",
+          "name": "Record outcome for the task id above",
+          "nameSource": "text",
+          "width": 254.11,
+          "height": 35.38,
+          "disabled": false,
+          "tabIndex": 0,
+          "role": null
+        },
+        {
+          "selector": "#v7stop-effect-id",
+          "tag": "input",
+          "id": "v7stop-effect-id",
+          "type": "text",
+          "name": "Effect id (use the buttons above or paste the exact id)",
+          "nameSource": "label",
+          "width": 672,
+          "height": 38.14,
+          "disabled": false,
+          "tabIndex": 0,
+          "role": null
+        },
+        {
+          "selector": "#v7stop-classification",
+          "tag": "select",
+          "id": "v7stop-classification",
+          "type": "select-one",
+          "name": "Classification nonecompletedpendingunknown",
+          "nameSource": "label",
+          "width": 212.66,
+          "height": 36,
+          "disabled": false,
+          "tabIndex": 0,
+          "role": null
+        },
+        {
+          "selector": "#v7stop-effect-label",
+          "tag": "input",
+          "id": "v7stop-effect-label",
+          "type": "text",
+          "name": "Label (optional)",
+          "nameSource": "label",
+          "width": 212.67,
+          "height": 38.14,
+          "disabled": false,
+          "tabIndex": 0,
+          "role": null
+        },
+        {
+          "selector": "#v7stop-effect-btn",
+          "tag": "button",
+          "id": "v7stop-effect-btn",
+          "type": "button",
+          "name": "Record declared effect for the task id above",
+          "nameSource": "text",
+          "width": 293.72,
+          "height": 35.38,
+          "disabled": false,
+          "tabIndex": 0,
+          "role": null
+        },
+        {
+          "selector": "#v7stop-reconcile-outcome",
+          "tag": "select",
+          "id": "v7stop-reconcile-outcome",
+          "type": "select-one",
+          "name": "Reconciliation outcome appliednot_appliedcompensated",
+          "nameSource": "label",
+          "width": 212.66,
+          "height": 36,
+          "disabled": false,
+          "tabIndex": 0,
+          "role": null
+        },
+        {
+          "selector": "#v7stop-evidence",
+          "tag": "textarea",
+          "id": "v7stop-evidence",
+          "type": "textarea",
+          "name": "Evidence (required — what you observed and where)",
+          "nameSource": "label",
+          "width": 654,
+          "height": 60,
+          "disabled": false,
+          "tabIndex": 0,
+          "role": null
+        },
+        {
+          "selector": "#v7stop-reconcile-btn",
+          "tag": "button",
+          "id": "v7stop-reconcile-btn",
+          "type": "button",
+          "name": "Reconcile this effect with the evidence",
+          "nameSource": "text",
+          "width": 262.41,
+          "height": 35.38,
+          "disabled": false,
+          "tabIndex": 0,
+          "role": null
+        },
+        {
+          "selector": "section.v7-section > div.v7stop-status > details.v7-details > summary",
+          "tag": "summary",
+          "id": null,
+          "type": null,
+          "name": "Runtime metadata, capabilities and totals",
+          "nameSource": "text",
+          "width": 694,
+          "height": 25.38,
+          "disabled": false,
+          "tabIndex": 0,
+          "role": null
+        }
+      ],
+      "nameless": [],
+      "placeholderOnly": [],
+      "targets": {
+        "checked": 22,
+        "disabledSkipped": 1,
+        "under24": [],
+        "under44Count": 21,
+        "under44": [
+          {
+            "selector": "#v7stop-refresh-btn",
+            "tag": "button",
+            "id": "v7stop-refresh-btn",
+            "name": "Refresh stop-control status",
+            "width": 194.81,
+            "height": 35.38
+          },
+          {
+            "selector": "div.v7-metric > ul.v7-compact-list > li > button.btn.small",
+            "tag": "button",
+            "id": null,
+            "name": "Use this task id",
+            "width": 105.41,
+            "height": 27.81
+          },
+          {
+            "selector": "#v7stop-sweep-btn",
+            "tag": "button",
+            "id": "v7stop-sweep-btn",
+            "name": "Sweep overdue signals",
+            "width": 166.09,
+            "height": 35.38
+          },
+          {
+            "selector": "#v7stop-kind",
+            "tag": "select",
+            "id": "v7stop-kind",
+            "name": "Kind PauseDrainCancelEmergency",
+            "width": 212.66,
+            "height": 36
+          },
+          {
+            "selector": "#v7stop-scope-type",
+            "tag": "select",
+            "id": "v7stop-scope-type",
+            "name": "Scope type globalaccountworkspaceprojectagenttas",
+            "width": 212.67,
+            "height": 36
+          },
+          {
+            "selector": "#v7stop-reason",
+            "tag": "input",
+            "id": "v7stop-reason",
+            "name": "Reason (optional)",
+            "width": 212.66,
+            "height": 38.14
+          },
+          {
+            "selector": "#v7stop-deadline",
+            "tag": "input",
+            "id": "v7stop-deadline",
+            "name": "Ack deadline in ms (optional)",
+            "width": 212.67,
+            "height": 38.14
+          },
+          {
+            "selector": "#v7stop-request-btn",
+            "tag": "button",
+            "id": "v7stop-request-btn",
+            "name": "Request pause",
+            "width": 116.44,
+            "height": 35.38
+          },
+          {
+            "selector": "#v7stop-task-id",
+            "tag": "input",
+            "id": "v7stop-task-id",
+            "name": "Task id (use the buttons above or paste the exac",
+            "width": 672,
+            "height": 38.14
+          },
+          {
+            "selector": "#v7stop-ack-state",
+            "tag": "select",
+            "id": "v7stop-ack-state",
+            "name": "Acknowledgement state acknowledgedunsupportedsti",
+            "width": 212.66,
+            "height": 36
+          },
+          {
+            "selector": "#v7stop-ack-note",
+            "tag": "input",
+            "id": "v7stop-ack-note",
+            "name": "Note (optional)",
+            "width": 212.67,
+            "height": 38.14
+          },
+          {
+            "selector": "#v7stop-ack-btn",
+            "tag": "button",
+            "id": "v7stop-ack-btn",
+            "name": "Record acknowledgement",
+            "width": 184.7,
+            "height": 35.38
+          },
+          {
+            "selector": "#v7stop-outcome",
+            "tag": "select",
+            "id": "v7stop-outcome",
+            "name": "Terminal outcome completedfailedcancelled",
+            "width": 212.66,
+            "height": 36
+          },
+          {
+            "selector": "#v7stop-outcome-btn",
+            "tag": "button",
+            "id": "v7stop-outcome-btn",
+            "name": "Record outcome for the task id above",
+            "width": 254.11,
+            "height": 35.38
+          },
+          {
+            "selector": "#v7stop-effect-id",
+            "tag": "input",
+            "id": "v7stop-effect-id",
+            "name": "Effect id (use the buttons above or paste the ex",
+            "width": 672,
+            "height": 38.14
+          },
+          {
+            "selector": "#v7stop-classification",
+            "tag": "select",
+            "id": "v7stop-classification",
+            "name": "Classification nonecompletedpendingunknown",
+            "width": 212.66,
+            "height": 36
+          },
+          {
+            "selector": "#v7stop-effect-label",
+            "tag": "input",
+            "id": "v7stop-effect-label",
+            "name": "Label (optional)",
+            "width": 212.67,
+            "height": 38.14
+          },
+          {
+            "selector": "#v7stop-effect-btn",
+            "tag": "button",
+            "id": "v7stop-effect-btn",
+            "name": "Record declared effect for the task id above",
+            "width": 293.72,
+            "height": 35.38
+          },
+          {
+            "selector": "#v7stop-reconcile-outcome",
+            "tag": "select",
+            "id": "v7stop-reconcile-outcome",
+            "name": "Reconciliation outcome appliednot_appliedcompens",
+            "width": 212.66,
+            "height": 36
+          },
+          {
+            "selector": "#v7stop-reconcile-btn",
+            "tag": "button",
+            "id": "v7stop-reconcile-btn",
+            "name": "Reconcile this effect with the evidence",
+            "width": 262.41,
+            "height": 35.38
+          },
+          {
+            "selector": "section.v7-section > div.v7stop-status > details.v7-details > summary",
+            "tag": "summary",
+            "id": null,
+            "name": "Runtime metadata, capabilities and totals",
+            "width": 694,
+            "height": 25.38
+          }
+        ],
+        "effectiveLabelTargets": 0
+      },
+      "contrast": {
+        "checked": 136,
+        "failureCount": 0,
+        "failures": []
+      },
+      "overflow": {
+        "innerWidth": 1440,
+        "innerHeight": 900,
+        "docScrollWidth": 1440,
+        "bodyScrollWidth": 1440,
+        "horizontalOverflow": false,
+        "offenders": []
+      },
+      "fields": [
+        {
+          "id": "v7stop-kind",
+          "tag": "select",
+          "type": "select-one",
+          "labelText": [
+            "Kind Pause Drain Cancel Emergency"
+          ],
+          "ariaLabel": null,
+          "hasLabel": true,
+          "requiredAttr": false,
+          "ariaRequired": null,
+          "ariaDescribedby": null,
+          "autocomplete": null,
+          "valueLength": 5
+        },
+        {
+          "id": "v7stop-scope-type",
+          "tag": "select",
+          "type": "select-one",
+          "labelText": [
+            "Scope type global account workspace project agent task"
+          ],
+          "ariaLabel": null,
+          "hasLabel": true,
+          "requiredAttr": false,
+          "ariaRequired": null,
+          "ariaDescribedby": null,
+          "autocomplete": null,
+          "valueLength": 6
+        },
+        {
+          "id": "v7stop-scope-id",
+          "tag": "input",
+          "type": "text",
+          "labelText": [
+            "Scope id"
+          ],
+          "ariaLabel": null,
+          "hasLabel": true,
+          "requiredAttr": false,
+          "ariaRequired": null,
+          "ariaDescribedby": null,
+          "autocomplete": "off",
+          "valueLength": 0
+        },
+        {
+          "id": "v7stop-reason",
+          "tag": "input",
+          "type": "text",
+          "labelText": [
+            "Reason (optional)"
+          ],
+          "ariaLabel": null,
+          "hasLabel": true,
+          "requiredAttr": false,
+          "ariaRequired": null,
+          "ariaDescribedby": null,
+          "autocomplete": "off",
+          "valueLength": 51
+        },
+        {
+          "id": "v7stop-deadline",
+          "tag": "input",
+          "type": "number",
+          "labelText": [
+            "Ack deadline in ms (optional)"
+          ],
+          "ariaLabel": null,
+          "hasLabel": true,
+          "requiredAttr": false,
+          "ariaRequired": null,
+          "ariaDescribedby": null,
+          "autocomplete": null,
+          "valueLength": 5
+        },
+        {
+          "id": "v7stop-task-id",
+          "tag": "input",
+          "type": "text",
+          "labelText": [
+            "Task id (use the buttons above or paste the exact id)"
+          ],
+          "ariaLabel": null,
+          "hasLabel": true,
+          "requiredAttr": false,
+          "ariaRequired": null,
+          "ariaDescribedby": null,
+          "autocomplete": "off",
+          "valueLength": 0
+        },
+        {
+          "id": "v7stop-ack-state",
+          "tag": "select",
+          "type": "select-one",
+          "labelText": [
+            "Acknowledgement state acknowledged unsupported still_running unknown"
+          ],
+          "ariaLabel": null,
+          "hasLabel": true,
+          "requiredAttr": false,
+          "ariaRequired": null,
+          "ariaDescribedby": null,
+          "autocomplete": null,
+          "valueLength": 12
+        },
+        {
+          "id": "v7stop-ack-note",
+          "tag": "input",
+          "type": "text",
+          "labelText": [
+            "Note (optional)"
+          ],
+          "ariaLabel": null,
+          "hasLabel": true,
+          "requiredAttr": false,
+          "ariaRequired": null,
+          "ariaDescribedby": null,
+          "autocomplete": "off",
+          "valueLength": 0
+        },
+        {
+          "id": "v7stop-outcome",
+          "tag": "select",
+          "type": "select-one",
+          "labelText": [
+            "Terminal outcome completed failed cancelled"
+          ],
+          "ariaLabel": null,
+          "hasLabel": true,
+          "requiredAttr": false,
+          "ariaRequired": null,
+          "ariaDescribedby": null,
+          "autocomplete": null,
+          "valueLength": 9
+        },
+        {
+          "id": "v7stop-effect-id",
+          "tag": "input",
+          "type": "text",
+          "labelText": [
+            "Effect id (use the buttons above or paste the exact id)"
+          ],
+          "ariaLabel": null,
+          "hasLabel": true,
+          "requiredAttr": false,
+          "ariaRequired": null,
+          "ariaDescribedby": null,
+          "autocomplete": "off",
+          "valueLength": 0
+        },
+        {
+          "id": "v7stop-classification",
+          "tag": "select",
+          "type": "select-one",
+          "labelText": [
+            "Classification none completed pending unknown"
+          ],
+          "ariaLabel": null,
+          "hasLabel": true,
+          "requiredAttr": false,
+          "ariaRequired": null,
+          "ariaDescribedby": null,
+          "autocomplete": null,
+          "valueLength": 7
+        },
+        {
+          "id": "v7stop-effect-label",
+          "tag": "input",
+          "type": "text",
+          "labelText": [
+            "Label (optional)"
+          ],
+          "ariaLabel": null,
+          "hasLabel": true,
+          "requiredAttr": false,
+          "ariaRequired": null,
+          "ariaDescribedby": null,
+          "autocomplete": "off",
+          "valueLength": 0
+        },
+        {
+          "id": "v7stop-reconcile-outcome",
+          "tag": "select",
+          "type": "select-one",
+          "labelText": [
+            "Reconciliation outcome applied not_applied compensated"
+          ],
+          "ariaLabel": null,
+          "hasLabel": true,
+          "requiredAttr": false,
+          "ariaRequired": null,
+          "ariaDescribedby": null,
+          "autocomplete": null,
+          "valueLength": 7
+        },
+        {
+          "id": "v7stop-evidence",
+          "tag": "textarea",
+          "type": "textarea",
+          "labelText": [
+            "Evidence (required — what you observed and where)"
+          ],
+          "ariaLabel": null,
+          "hasLabel": true,
+          "requiredAttr": false,
+          "ariaRequired": null,
+          "ariaDescribedby": null,
+          "autocomplete": "off",
+          "valueLength": 0
+        }
+      ],
+      "liveRegions": [
+        {
+          "id": "v3-settings-v7-body",
+          "live": "polite",
+          "role": null,
+          "level": "ancestor",
+          "textLength": 11228
+        },
+        {
+          "id": "v3-view",
+          "live": "polite",
+          "role": null,
+          "level": "ancestor",
+          "textLength": 63516
+        }
+      ],
+      "details": [
+        {
+          "summary": "Runtime metadata, capabilities and totals",
+          "open": false
+        }
+      ],
+      "roleCounts": {},
+      "helpTriggersInsideRoot": []
+    },
+    "dark1440": {
+      "contrast": {
+        "checked": 136,
+        "failureCount": 0,
+        "failures": []
+      },
+      "theme": "dark"
+    },
+    "light390": {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "targets": {
+        "checked": 22,
+        "disabledSkipped": 1,
+        "under24": [],
+        "under44Count": 20,
+        "under44": [
+          {
+            "selector": "#v7stop-refresh-btn",
+            "tag": "button",
+            "id": "v7stop-refresh-btn",
+            "name": "Refresh stop-control status",
+            "width": 194.81,
+            "height": 38
+          },
+          {
+            "selector": "div.v7-metric > ul.v7-compact-list > li > button.btn.small",
+            "tag": "button",
+            "id": null,
+            "name": "Use this task id",
+            "width": 105.41,
+            "height": 27.81
+          },
+          {
+            "selector": "#v7stop-sweep-btn",
+            "tag": "button",
+            "id": "v7stop-sweep-btn",
+            "name": "Sweep overdue signals",
+            "width": 332,
+            "height": 38
+          },
+          {
+            "selector": "#v7stop-kind",
+            "tag": "select",
+            "id": "v7stop-kind",
+            "name": "Kind PauseDrainCancelEmergency",
+            "width": 292,
+            "height": 36
+          },
+          {
+            "selector": "#v7stop-scope-type",
+            "tag": "select",
+            "id": "v7stop-scope-type",
+            "name": "Scope type globalaccountworkspaceprojectagenttas",
+            "width": 292,
+            "height": 36
+          },
+          {
+            "selector": "#v7stop-reason",
+            "tag": "input",
+            "id": "v7stop-reason",
+            "name": "Reason (optional)",
+            "width": 292,
+            "height": 38.14
+          },
+          {
+            "selector": "#v7stop-deadline",
+            "tag": "input",
+            "id": "v7stop-deadline",
+            "name": "Ack deadline in ms (optional)",
+            "width": 292,
+            "height": 38.14
+          },
+          {
+            "selector": "#v7stop-request-btn",
+            "tag": "button",
+            "id": "v7stop-request-btn",
+            "name": "Request pause",
+            "width": 310,
+            "height": 38
+          },
+          {
+            "selector": "#v7stop-task-id",
+            "tag": "input",
+            "id": "v7stop-task-id",
+            "name": "Task id (use the buttons above or paste the exac",
+            "width": 310,
+            "height": 38.14
+          },
+          {
+            "selector": "#v7stop-ack-state",
+            "tag": "select",
+            "id": "v7stop-ack-state",
+            "name": "Acknowledgement state acknowledgedunsupportedsti",
+            "width": 292,
+            "height": 36
+          },
+          {
+            "selector": "#v7stop-ack-note",
+            "tag": "input",
+            "id": "v7stop-ack-note",
+            "name": "Note (optional)",
+            "width": 292,
+            "height": 38.14
+          },
+          {
+            "selector": "#v7stop-ack-btn",
+            "tag": "button",
+            "id": "v7stop-ack-btn",
+            "name": "Record acknowledgement",
+            "width": 292,
+            "height": 38
+          },
+          {
+            "selector": "#v7stop-outcome",
+            "tag": "select",
+            "id": "v7stop-outcome",
+            "name": "Terminal outcome completedfailedcancelled",
+            "width": 292,
+            "height": 36
+          },
+          {
+            "selector": "#v7stop-outcome-btn",
+            "tag": "button",
+            "id": "v7stop-outcome-btn",
+            "name": "Record outcome for the task id above",
+            "width": 292,
+            "height": 38
+          },
+          {
+            "selector": "#v7stop-effect-id",
+            "tag": "input",
+            "id": "v7stop-effect-id",
+            "name": "Effect id (use the buttons above or paste the ex",
+            "width": 310,
+            "height": 38.14
+          },
+          {
+            "selector": "#v7stop-classification",
+            "tag": "select",
+            "id": "v7stop-classification",
+            "name": "Classification nonecompletedpendingunknown",
+            "width": 292,
+            "height": 36
+          },
+          {
+            "selector": "#v7stop-effect-label",
+            "tag": "input",
+            "id": "v7stop-effect-label",
+            "name": "Label (optional)",
+            "width": 292,
+            "height": 38.14
+          },
+          {
+            "selector": "#v7stop-reconcile-outcome",
+            "tag": "select",
+            "id": "v7stop-reconcile-outcome",
+            "name": "Reconciliation outcome appliednot_appliedcompens",
+            "width": 292,
+            "height": 36
+          },
+          {
+            "selector": "#v7stop-reconcile-btn",
+            "tag": "button",
+            "id": "v7stop-reconcile-btn",
+            "name": "Reconcile this effect with the evidence",
+            "width": 292,
+            "height": 38
+          },
+          {
+            "selector": "section.v7-section > div.v7stop-status > details.v7-details > summary",
+            "tag": "summary",
+            "id": null,
+            "name": "Runtime metadata, capabilities and totals",
+            "width": 332,
+            "height": 25.38
+          }
+        ],
+        "effectiveLabelTargets": 0
+      },
+      "overflow": {
+        "innerWidth": 390,
+        "innerHeight": 844,
+        "docScrollWidth": 390,
+        "bodyScrollWidth": 390,
+        "horizontalOverflow": false,
+        "offenders": []
+      },
+      "contrast": {
+        "checked": 136,
+        "failureCount": 0,
+        "failures": []
+      }
+    },
+    "blocked390": {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "targets": {
+        "checked": 23,
+        "disabledSkipped": 2,
+        "under24": [],
+        "under44Count": 21,
+        "under44": [
+          {
+            "selector": "#v7stop-refresh-btn",
+            "tag": "button",
+            "id": "v7stop-refresh-btn",
+            "name": "Refresh stop-control status",
+            "width": 194.81,
+            "height": 38
+          },
+          {
+            "selector": "div.v7stop-flow > div.v7-row.v7stop-barrier > div.v7-toolbar > button.btn.small",
+            "tag": "button",
+            "id": null,
+            "name": "Preview resume for this barrier…",
+            "width": 310,
+            "height": 38
+          },
+          {
+            "selector": "div.v7-metric > ul.v7-compact-list > li > button.btn.small",
+            "tag": "button",
+            "id": null,
+            "name": "Use this effect id",
+            "width": 114.94,
+            "height": 27.81
+          },
+          {
+            "selector": "#v7stop-preview-btn",
+            "tag": "button",
+            "id": "v7stop-preview-btn",
+            "name": "Preview safe resume for all active barriers…",
+            "width": 332,
+            "height": 38
+          },
+          {
+            "selector": "#v7stop-sweep-btn",
+            "tag": "button",
+            "id": "v7stop-sweep-btn",
+            "name": "Sweep overdue signals",
+            "width": 332,
+            "height": 38
+          },
+          {
+            "selector": "#v7stop-kind",
+            "tag": "select",
+            "id": "v7stop-kind",
+            "name": "Kind PauseDrainCancelEmergency",
+            "width": 292,
+            "height": 36
+          },
+          {
+            "selector": "#v7stop-reason",
+            "tag": "input",
+            "id": "v7stop-reason",
+            "name": "Reason (optional)",
+            "width": 292,
+            "height": 38.14
+          },
+          {
+            "selector": "#v7stop-deadline",
+            "tag": "input",
+            "id": "v7stop-deadline",
+            "name": "Ack deadline in ms (optional)",
+            "width": 292,
+            "height": 38.14
+          },
+          {
+            "selector": "#v7stop-request-btn",
+            "tag": "button",
+            "id": "v7stop-request-btn",
+            "name": "Review emergency request…",
+            "width": 310,
+            "height": 38
+          },
+          {
+            "selector": "#v7stop-task-id",
+            "tag": "input",
+            "id": "v7stop-task-id",
+            "name": "Task id (use the buttons above or paste the exac",
+            "width": 310,
+            "height": 38.14
+          },
+          {
+            "selector": "#v7stop-ack-state",
+            "tag": "select",
+            "id": "v7stop-ack-state",
+            "name": "Acknowledgement state acknowledgedunsupportedsti",
+            "width": 292,
+            "height": 36
+          },
+          {
+            "selector": "#v7stop-ack-note",
+            "tag": "input",
+            "id": "v7stop-ack-note",
+            "name": "Note (optional)",
+            "width": 292,
+            "height": 38.14
+          },
+          {
+            "selector": "#v7stop-ack-btn",
+            "tag": "button",
+            "id": "v7stop-ack-btn",
+            "name": "Record acknowledgement",
+            "width": 292,
+            "height": 38
+          },
+          {
+            "selector": "#v7stop-outcome",
+            "tag": "select",
+            "id": "v7stop-outcome",
+            "name": "Terminal outcome completedfailedcancelled",
+            "width": 292,
+            "height": 36
+          },
+          {
+            "selector": "#v7stop-outcome-btn",
+            "tag": "button",
+            "id": "v7stop-outcome-btn",
+            "name": "Record outcome for the task id above",
+            "width": 292,
+            "height": 38
+          },
+          {
+            "selector": "#v7stop-effect-id",
+            "tag": "input",
+            "id": "v7stop-effect-id",
+            "name": "Effect id (use the buttons above or paste the ex",
+            "width": 310,
+            "height": 38.14
+          },
+          {
+            "selector": "#v7stop-classification",
+            "tag": "select",
+            "id": "v7stop-classification",
+            "name": "Classification nonecompletedpendingunknown",
+            "width": 292,
+            "height": 36
+          },
+          {
+            "selector": "#v7stop-effect-label",
+            "tag": "input",
+            "id": "v7stop-effect-label",
+            "name": "Label (optional)",
+            "width": 292,
+            "height": 38.14
+          },
+          {
+            "selector": "#v7stop-reconcile-outcome",
+            "tag": "select",
+            "id": "v7stop-reconcile-outcome",
+            "name": "Reconciliation outcome appliednot_appliedcompens",
+            "width": 292,
+            "height": 36
+          },
+          {
+            "selector": "#v7stop-reconcile-btn",
+            "tag": "button",
+            "id": "v7stop-reconcile-btn",
+            "name": "Reconcile this effect with the evidence",
+            "width": 292,
+            "height": 38
+          },
+          {
+            "selector": "section.v7-section > div.v7stop-status > details.v7-details > summary",
+            "tag": "summary",
+            "id": null,
+            "name": "Runtime metadata, capabilities and totals",
+            "width": 332,
+            "height": 25.38
+          }
+        ],
+        "effectiveLabelTargets": 0
+      },
+      "overflow": {
+        "innerWidth": 390,
+        "innerHeight": 844,
+        "docScrollWidth": 390,
+        "bodyScrollWidth": 390,
+        "horizontalOverflow": false,
+        "offenders": []
+      },
+      "controls": 25
+    },
+    "resumeForm390": {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "targets": {
+        "checked": 29,
+        "disabledSkipped": 2,
+        "under24": [],
+        "under44Count": 27,
+        "under44": [
+          {
+            "selector": "#v7stop-refresh-btn",
+            "tag": "button",
+            "id": "v7stop-refresh-btn",
+            "name": "Refresh stop-control status",
+            "width": 194.81,
+            "height": 38
+          },
+          {
+            "selector": "div.v7stop-flow > div.v7-row.v7stop-barrier > div.v7-toolbar > button.btn.small",
+            "tag": "button",
+            "id": null,
+            "name": "Preview resume for this barrier…",
+            "width": 310,
+            "height": 38
+          },
+          {
+            "selector": "#v7stop-preview-btn",
+            "tag": "button",
+            "id": "v7stop-preview-btn",
+            "name": "Preview safe resume for all active barriers…",
+            "width": 332,
+            "height": 38
+          },
+          {
+            "selector": "#v7stop-sweep-btn",
+            "tag": "button",
+            "id": "v7stop-sweep-btn",
+            "name": "Sweep overdue signals",
+            "width": 332,
+            "height": 38
+          },
+          {
+            "selector": "#v7stop-reauth-id",
+            "tag": "input",
+            "id": "v7stop-reauth-id",
+            "name": "Reauthorization id (required)",
+            "width": 292,
+            "height": 38.14
+          },
+          {
+            "selector": "#v7stop-reauth-granted",
+            "tag": "input",
+            "id": "v7stop-reauth-granted",
+            "name": "Granted at — local time (required)",
+            "width": 292,
+            "height": 40.14
+          },
+          {
+            "selector": "#v7stop-reauth-expires",
+            "tag": "input",
+            "id": "v7stop-reauth-expires",
+            "name": "Expires at — local time (required)",
+            "width": 292,
+            "height": 40.14
+          },
+          {
+            "selector": "#v7stop-reauth-digest",
+            "tag": "input",
+            "id": "v7stop-reauth-digest",
+            "name": "Current preview digest (required)",
+            "width": 292,
+            "height": 38.14
+          },
+          {
+            "selector": "#v7stop-resume-reason",
+            "tag": "input",
+            "id": "v7stop-resume-reason",
+            "name": "Reason (optional)",
+            "width": 292,
+            "height": 38.14
+          },
+          {
+            "selector": "#v7stop-resume-confirm",
+            "tag": "input",
+            "id": "v7stop-resume-confirm",
+            "name": "I explicitly confirm this resume of the previewe",
+            "width": 292,
+            "height": 38.75
+          },
+          {
+            "selector": "#v7stop-resume-btn",
+            "tag": "button",
+            "id": "v7stop-resume-btn",
+            "name": "Review resume and confirm…",
+            "width": 292,
+            "height": 38
+          },
+          {
+            "selector": "#v7stop-kind",
+            "tag": "select",
+            "id": "v7stop-kind",
+            "name": "Kind PauseDrainCancelEmergency",
+            "width": 292,
+            "height": 36
+          },
+          {
+            "selector": "#v7stop-reason",
+            "tag": "input",
+            "id": "v7stop-reason",
+            "name": "Reason (optional)",
+            "width": 292,
+            "height": 38.14
+          },
+          {
+            "selector": "#v7stop-deadline",
+            "tag": "input",
+            "id": "v7stop-deadline",
+            "name": "Ack deadline in ms (optional)",
+            "width": 292,
+            "height": 38.14
+          },
+          {
+            "selector": "#v7stop-request-btn",
+            "tag": "button",
+            "id": "v7stop-request-btn",
+            "name": "Review emergency request…",
+            "width": 310,
+            "height": 38
+          },
+          {
+            "selector": "#v7stop-task-id",
+            "tag": "input",
+            "id": "v7stop-task-id",
+            "name": "Task id (use the buttons above or paste the exac",
+            "width": 310,
+            "height": 38.14
+          },
+          {
+            "selector": "#v7stop-ack-state",
+            "tag": "select",
+            "id": "v7stop-ack-state",
+            "name": "Acknowledgement state acknowledgedunsupportedsti",
+            "width": 292,
+            "height": 36
+          },
+          {
+            "selector": "#v7stop-ack-note",
+            "tag": "input",
+            "id": "v7stop-ack-note",
+            "name": "Note (optional)",
+            "width": 292,
+            "height": 38.14
+          },
+          {
+            "selector": "#v7stop-ack-btn",
+            "tag": "button",
+            "id": "v7stop-ack-btn",
+            "name": "Record acknowledgement",
+            "width": 292,
+            "height": 38
+          },
+          {
+            "selector": "#v7stop-outcome",
+            "tag": "select",
+            "id": "v7stop-outcome",
+            "name": "Terminal outcome completedfailedcancelled",
+            "width": 292,
+            "height": 36
+          },
+          {
+            "selector": "#v7stop-outcome-btn",
+            "tag": "button",
+            "id": "v7stop-outcome-btn",
+            "name": "Record outcome for the task id above",
+            "width": 292,
+            "height": 38
+          },
+          {
+            "selector": "#v7stop-effect-id",
+            "tag": "input",
+            "id": "v7stop-effect-id",
+            "name": "Effect id (use the buttons above or paste the ex",
+            "width": 310,
+            "height": 38.14
+          },
+          {
+            "selector": "#v7stop-classification",
+            "tag": "select",
+            "id": "v7stop-classification",
+            "name": "Classification nonecompletedpendingunknown",
+            "width": 292,
+            "height": 36
+          },
+          {
+            "selector": "#v7stop-effect-label",
+            "tag": "input",
+            "id": "v7stop-effect-label",
+            "name": "Label (optional)",
+            "width": 292,
+            "height": 38.14
+          },
+          {
+            "selector": "#v7stop-reconcile-outcome",
+            "tag": "select",
+            "id": "v7stop-reconcile-outcome",
+            "name": "Reconciliation outcome appliednot_appliedcompens",
+            "width": 292,
+            "height": 36
+          },
+          {
+            "selector": "#v7stop-reconcile-btn",
+            "tag": "button",
+            "id": "v7stop-reconcile-btn",
+            "name": "Reconcile this effect with the evidence",
+            "width": 292,
+            "height": 38
+          },
+          {
+            "selector": "section.v7-section > div.v7stop-status > details.v7-details > summary",
+            "tag": "summary",
+            "id": null,
+            "name": "Runtime metadata, capabilities and totals",
+            "width": 332,
+            "height": 25.38
+          }
+        ],
+        "effectiveLabelTargets": 1
+      },
+      "overflow": {
+        "innerWidth": 390,
+        "innerHeight": 844,
+        "docScrollWidth": 390,
+        "bodyScrollWidth": 390,
+        "horizontalOverflow": false,
+        "offenders": []
+      },
+      "fields": 20
+    },
+    "rtl390": {
+      "rootSelector": "[data-v7-section=\"stop-control\"]",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "doc": {
+        "lang": "ar",
+        "dir": "rtl",
+        "theme": "light"
+      },
+      "root": {
+        "tag": "section",
+        "id": null,
+        "role": null,
+        "labelledby": "v3-v7-stop-control-title",
+        "labelledbyText": "Stop control — pause, drain, cancel, emergency",
+        "ariaLabel": null,
+        "direction": "rtl",
+        "textLength": 5015
+      },
+      "headings": [
+        {
+          "level": 4,
+          "text": "Stop control — pause, drain, cancel, emergency",
+          "id": "v3-v7-stop-control-title",
+          "selector": "#v3-v7-stop-control-title"
+        }
+      ],
+      "previousHeadings": [
+        {
+          "level": 4,
+          "text": "Execution Readiness",
+          "id": "v3-v7-readiness-title"
+        },
+        {
+          "level": 4,
+          "text": "Autonomy Qualification",
+          "id": "v3-v7-qualification-title"
+        }
+      ],
+      "subheads": [
+        {
+          "text": "Active barriers (0)",
+          "tag": "div",
+          "isHeading": false
+        },
+        {
+          "text": "Request a stop barrier",
+          "tag": "div",
+          "isHeading": false
+        },
+        {
+          "text": "Task acknowledgement & outcome",
+          "tag": "div",
+          "isHeading": false
+        },
+        {
+          "text": "Declared effects & reconciliation",
+          "tag": "div",
+          "isHeading": false
+        }
+      ],
+      "landmarks": [
+        {
+          "tag": "aside",
+          "role": null,
+          "id": "v3-sidebar",
+          "label": "تنقّل مساحة العمل",
+          "labelledby": null
+        },
+        {
+          "tag": "nav",
+          "role": null,
+          "id": null,
+          "label": "الأوضاع",
+          "labelledby": null
+        },
+        {
+          "tag": "section",
+          "role": "navigation",
+          "id": null,
+          "label": "",
+          "labelledby": "sidebar-heading-work"
+        },
+        {
+          "tag": "section",
+          "role": "navigation",
+          "id": null,
+          "label": "",
+          "labelledby": "sidebar-heading-projects"
+        },
+        {
+          "tag": "section",
+          "role": "navigation",
+          "id": null,
+          "label": "",
+          "labelledby": "sidebar-heading-recents"
+        },
+        {
+          "tag": "section",
+          "role": "navigation",
+          "id": null,
+          "label": "",
+          "labelledby": "sidebar-heading-tools"
+        },
+        {
+          "tag": "div",
+          "role": "contentinfo",
+          "id": "v3-sidebar-footer",
+          "label": "Account",
+          "labelledby": null
+        },
+        {
+          "tag": "main",
+          "role": null,
+          "id": "v3-main",
+          "label": "",
+          "labelledby": null
+        },
+        {
+          "tag": "header",
+          "role": null,
+          "id": "v3-header",
+          "label": "",
+          "labelledby": null
+        },
+        {
+          "tag": "aside",
+          "role": null,
+          "id": null,
+          "label": "Settings navigation",
+          "labelledby": null
+        },
+        {
+          "tag": "nav",
+          "role": null,
+          "id": "v3-settings-nav-groups",
+          "label": "أقسام الإعدادات",
+          "labelledby": null
+        },
+        {
+          "tag": "header",
+          "role": null,
+          "id": null,
+          "label": "",
+          "labelledby": null
+        }
+      ],
+      "landmarkCounts": {
+        "aside": 2,
+        "nav": 2,
+        "navigation": 4,
+        "contentinfo": 1,
+        "main": 1,
+        "header": 2
+      },
+      "controls": [
+        {
+          "selector": "#v7stop-refresh-btn",
+          "tag": "button",
+          "id": "v7stop-refresh-btn",
+          "type": "button",
+          "name": "Refresh stop-control status",
+          "nameSource": "text",
+          "width": 194.81,
+          "height": 38,
+          "disabled": false,
+          "tabIndex": 0,
+          "role": null
+        },
+        {
+          "selector": "#v7stop-sweep-btn",
+          "tag": "button",
+          "id": "v7stop-sweep-btn",
+          "type": "button",
+          "name": "Sweep overdue signals",
+          "nameSource": "text",
+          "width": 332,
+          "height": 38,
+          "disabled": false,
+          "tabIndex": 0,
+          "role": null
+        },
+        {
+          "selector": "#v7stop-kind",
+          "tag": "select",
+          "id": "v7stop-kind",
+          "type": "select-one",
+          "name": "Kind PauseDrainCancelEmergency",
+          "nameSource": "label",
+          "width": 292,
+          "height": 36,
+          "disabled": false,
+          "tabIndex": 0,
+          "role": null
+        },
+        {
+          "selector": "#v7stop-scope-type",
+          "tag": "select",
+          "id": "v7stop-scope-type",
+          "type": "select-one",
+          "name": "Scope type globalaccountworkspaceprojectagenttask",
+          "nameSource": "label",
+          "width": 292,
+          "height": 36,
+          "disabled": true,
+          "tabIndex": 0,
+          "role": null
+        },
+        {
+          "selector": "#v7stop-scope-id",
+          "tag": "input",
+          "id": "v7stop-scope-id",
+          "type": "text",
+          "name": "Scope id",
+          "nameSource": "label",
+          "width": 292,
+          "height": 38.14,
+          "disabled": true,
+          "tabIndex": 0,
+          "role": null
+        },
+        {
+          "selector": "#v7stop-reason",
+          "tag": "input",
+          "id": "v7stop-reason",
+          "type": "text",
+          "name": "Reason (optional)",
+          "nameSource": "label",
+          "width": 292,
+          "height": 38.14,
+          "disabled": false,
+          "tabIndex": 0,
+          "role": null
+        },
+        {
+          "selector": "#v7stop-deadline",
+          "tag": "input",
+          "id": "v7stop-deadline",
+          "type": "number",
+          "name": "Ack deadline in ms (optional)",
+          "nameSource": "label",
+          "width": 292,
+          "height": 38.14,
+          "disabled": false,
+          "tabIndex": 0,
+          "role": null
+        },
+        {
+          "selector": "#v7stop-request-btn",
+          "tag": "button",
+          "id": "v7stop-request-btn",
+          "type": "button",
+          "name": "Review emergency request…",
+          "nameSource": "text",
+          "width": 310,
+          "height": 38,
+          "disabled": false,
+          "tabIndex": 0,
+          "role": null
+        },
+        {
+          "selector": "#v7stop-task-id",
+          "tag": "input",
+          "id": "v7stop-task-id",
+          "type": "text",
+          "name": "Task id (use the buttons above or paste the exact id)",
+          "nameSource": "label",
+          "width": 310,
+          "height": 38.14,
+          "disabled": false,
+          "tabIndex": 0,
+          "role": null
+        },
+        {
+          "selector": "#v7stop-ack-state",
+          "tag": "select",
+          "id": "v7stop-ack-state",
+          "type": "select-one",
+          "name": "Acknowledgement state acknowledgedunsupportedstill_runningunknown",
+          "nameSource": "label",
+          "width": 292,
+          "height": 36,
+          "disabled": false,
+          "tabIndex": 0,
+          "role": null
+        },
+        {
+          "selector": "#v7stop-ack-note",
+          "tag": "input",
+          "id": "v7stop-ack-note",
+          "type": "text",
+          "name": "Note (optional)",
+          "nameSource": "label",
+          "width": 292,
+          "height": 38.14,
+          "disabled": false,
+          "tabIndex": 0,
+          "role": null
+        },
+        {
+          "selector": "#v7stop-ack-btn",
+          "tag": "button",
+          "id": "v7stop-ack-btn",
+          "type": "button",
+          "name": "Record acknowledgement",
+          "nameSource": "text",
+          "width": 292,
+          "height": 38,
+          "disabled": false,
+          "tabIndex": 0,
+          "role": null
+        },
+        {
+          "selector": "#v7stop-outcome",
+          "tag": "select",
+          "id": "v7stop-outcome",
+          "type": "select-one",
+          "name": "Terminal outcome completedfailedcancelled",
+          "nameSource": "label",
+          "width": 292,
+          "height": 36,
+          "disabled": false,
+          "tabIndex": 0,
+          "role": null
+        },
+        {
+          "selector": "#v7stop-outcome-btn",
+          "tag": "button",
+          "id": "v7stop-outcome-btn",
+          "type": "button",
+          "name": "Record outcome for the task id above",
+          "nameSource": "text",
+          "width": 292,
+          "height": 38,
+          "disabled": false,
+          "tabIndex": 0,
+          "role": null
+        },
+        {
+          "selector": "#v7stop-effect-id",
+          "tag": "input",
+          "id": "v7stop-effect-id",
+          "type": "text",
+          "name": "Effect id (use the buttons above or paste the exact id)",
+          "nameSource": "label",
+          "width": 310,
+          "height": 38.14,
+          "disabled": false,
+          "tabIndex": 0,
+          "role": null
+        },
+        {
+          "selector": "#v7stop-classification",
+          "tag": "select",
+          "id": "v7stop-classification",
+          "type": "select-one",
+          "name": "Classification nonecompletedpendingunknown",
+          "nameSource": "label",
+          "width": 292,
+          "height": 36,
+          "disabled": false,
+          "tabIndex": 0,
+          "role": null
+        },
+        {
+          "selector": "#v7stop-effect-label",
+          "tag": "input",
+          "id": "v7stop-effect-label",
+          "type": "text",
+          "name": "Label (optional)",
+          "nameSource": "label",
+          "width": 292,
+          "height": 38.14,
+          "disabled": false,
+          "tabIndex": 0,
+          "role": null
+        },
+        {
+          "selector": "#v7stop-effect-btn",
+          "tag": "button",
+          "id": "v7stop-effect-btn",
+          "type": "button",
+          "name": "Record declared effect for the task id above",
+          "nameSource": "text",
+          "width": 292,
+          "height": 54.75,
+          "disabled": false,
+          "tabIndex": 0,
+          "role": null
+        },
+        {
+          "selector": "#v7stop-reconcile-outcome",
+          "tag": "select",
+          "id": "v7stop-reconcile-outcome",
+          "type": "select-one",
+          "name": "Reconciliation outcome appliednot_appliedcompensated",
+          "nameSource": "label",
+          "width": 292,
+          "height": 36,
+          "disabled": false,
+          "tabIndex": 0,
+          "role": null
+        },
+        {
+          "selector": "#v7stop-evidence",
+          "tag": "textarea",
+          "id": "v7stop-evidence",
+          "type": "textarea",
+          "name": "Evidence (required — what you observed and where) W384 repeated reconcile attempt — expect a refusal.",
+          "nameSource": "label",
+          "width": 292,
+          "height": 60,
+          "disabled": false,
+          "tabIndex": 0,
+          "role": null
+        },
+        {
+          "selector": "#v7stop-reconcile-btn",
+          "tag": "button",
+          "id": "v7stop-reconcile-btn",
+          "type": "button",
+          "name": "Reconcile this effect with the evidence",
+          "nameSource": "text",
+          "width": 292,
+          "height": 38,
+          "disabled": false,
+          "tabIndex": 0,
+          "role": null
+        },
+        {
+          "selector": "section.v7-section > div.v7stop-status > details.v7-details > summary",
+          "tag": "summary",
+          "id": null,
+          "type": null,
+          "name": "Runtime metadata, capabilities and totals",
+          "nameSource": "text",
+          "width": 332,
+          "height": 25.38,
+          "disabled": false,
+          "tabIndex": 0,
+          "role": null
+        }
+      ],
+      "nameless": [],
+      "placeholderOnly": [],
+      "targets": {
+        "checked": 20,
+        "disabledSkipped": 2,
+        "under24": [],
+        "under44Count": 18,
+        "under44": [
+          {
+            "selector": "#v7stop-refresh-btn",
+            "tag": "button",
+            "id": "v7stop-refresh-btn",
+            "name": "Refresh stop-control status",
+            "width": 194.81,
+            "height": 38
+          },
+          {
+            "selector": "#v7stop-sweep-btn",
+            "tag": "button",
+            "id": "v7stop-sweep-btn",
+            "name": "Sweep overdue signals",
+            "width": 332,
+            "height": 38
+          },
+          {
+            "selector": "#v7stop-kind",
+            "tag": "select",
+            "id": "v7stop-kind",
+            "name": "Kind PauseDrainCancelEmergency",
+            "width": 292,
+            "height": 36
+          },
+          {
+            "selector": "#v7stop-reason",
+            "tag": "input",
+            "id": "v7stop-reason",
+            "name": "Reason (optional)",
+            "width": 292,
+            "height": 38.14
+          },
+          {
+            "selector": "#v7stop-deadline",
+            "tag": "input",
+            "id": "v7stop-deadline",
+            "name": "Ack deadline in ms (optional)",
+            "width": 292,
+            "height": 38.14
+          },
+          {
+            "selector": "#v7stop-request-btn",
+            "tag": "button",
+            "id": "v7stop-request-btn",
+            "name": "Review emergency request…",
+            "width": 310,
+            "height": 38
+          },
+          {
+            "selector": "#v7stop-task-id",
+            "tag": "input",
+            "id": "v7stop-task-id",
+            "name": "Task id (use the buttons above or paste the exac",
+            "width": 310,
+            "height": 38.14
+          },
+          {
+            "selector": "#v7stop-ack-state",
+            "tag": "select",
+            "id": "v7stop-ack-state",
+            "name": "Acknowledgement state acknowledgedunsupportedsti",
+            "width": 292,
+            "height": 36
+          },
+          {
+            "selector": "#v7stop-ack-note",
+            "tag": "input",
+            "id": "v7stop-ack-note",
+            "name": "Note (optional)",
+            "width": 292,
+            "height": 38.14
+          },
+          {
+            "selector": "#v7stop-ack-btn",
+            "tag": "button",
+            "id": "v7stop-ack-btn",
+            "name": "Record acknowledgement",
+            "width": 292,
+            "height": 38
+          },
+          {
+            "selector": "#v7stop-outcome",
+            "tag": "select",
+            "id": "v7stop-outcome",
+            "name": "Terminal outcome completedfailedcancelled",
+            "width": 292,
+            "height": 36
+          },
+          {
+            "selector": "#v7stop-outcome-btn",
+            "tag": "button",
+            "id": "v7stop-outcome-btn",
+            "name": "Record outcome for the task id above",
+            "width": 292,
+            "height": 38
+          },
+          {
+            "selector": "#v7stop-effect-id",
+            "tag": "input",
+            "id": "v7stop-effect-id",
+            "name": "Effect id (use the buttons above or paste the ex",
+            "width": 310,
+            "height": 38.14
+          },
+          {
+            "selector": "#v7stop-classification",
+            "tag": "select",
+            "id": "v7stop-classification",
+            "name": "Classification nonecompletedpendingunknown",
+            "width": 292,
+            "height": 36
+          },
+          {
+            "selector": "#v7stop-effect-label",
+            "tag": "input",
+            "id": "v7stop-effect-label",
+            "name": "Label (optional)",
+            "width": 292,
+            "height": 38.14
+          },
+          {
+            "selector": "#v7stop-reconcile-outcome",
+            "tag": "select",
+            "id": "v7stop-reconcile-outcome",
+            "name": "Reconciliation outcome appliednot_appliedcompens",
+            "width": 292,
+            "height": 36
+          },
+          {
+            "selector": "#v7stop-reconcile-btn",
+            "tag": "button",
+            "id": "v7stop-reconcile-btn",
+            "name": "Reconcile this effect with the evidence",
+            "width": 292,
+            "height": 38
+          },
+          {
+            "selector": "section.v7-section > div.v7stop-status > details.v7-details > summary",
+            "tag": "summary",
+            "id": null,
+            "name": "Runtime metadata, capabilities and totals",
+            "width": 332,
+            "height": 25.38
+          }
+        ],
+        "effectiveLabelTargets": 0
+      },
+      "contrast": {
+        "checked": 0,
+        "failureCount": 0,
+        "failures": []
+      },
+      "overflow": {
+        "innerWidth": 390,
+        "innerHeight": 844,
+        "docScrollWidth": 390,
+        "bodyScrollWidth": 390,
+        "horizontalOverflow": false,
+        "offenders": []
+      },
+      "fields": [
+        {
+          "id": "v7stop-kind",
+          "tag": "select",
+          "type": "select-one",
+          "labelText": [
+            "Kind Pause Drain Cancel Emergency"
+          ],
+          "ariaLabel": null,
+          "hasLabel": true,
+          "requiredAttr": false,
+          "ariaRequired": null,
+          "ariaDescribedby": null,
+          "autocomplete": null,
+          "valueLength": 9
+        },
+        {
+          "id": "v7stop-scope-type",
+          "tag": "select",
+          "type": "select-one",
+          "labelText": [
+            "Scope type global account workspace project agent task"
+          ],
+          "ariaLabel": null,
+          "hasLabel": true,
+          "requiredAttr": false,
+          "ariaRequired": null,
+          "ariaDescribedby": null,
+          "autocomplete": null,
+          "valueLength": 6
+        },
+        {
+          "id": "v7stop-scope-id",
+          "tag": "input",
+          "type": "text",
+          "labelText": [
+            "Scope id"
+          ],
+          "ariaLabel": null,
+          "hasLabel": true,
+          "requiredAttr": false,
+          "ariaRequired": null,
+          "ariaDescribedby": null,
+          "autocomplete": "off",
+          "valueLength": 250
+        },
+        {
+          "id": "v7stop-reason",
+          "tag": "input",
+          "type": "text",
+          "labelText": [
+            "Reason (optional)"
+          ],
+          "ariaLabel": null,
+          "hasLabel": true,
+          "requiredAttr": false,
+          "ariaRequired": null,
+          "ariaDescribedby": null,
+          "autocomplete": "off",
+          "valueLength": 42
+        },
+        {
+          "id": "v7stop-deadline",
+          "tag": "input",
+          "type": "number",
+          "labelText": [
+            "Ack deadline in ms (optional)"
+          ],
+          "ariaLabel": null,
+          "hasLabel": true,
+          "requiredAttr": false,
+          "ariaRequired": null,
+          "ariaDescribedby": null,
+          "autocomplete": null,
+          "valueLength": 5
+        },
+        {
+          "id": "v7stop-task-id",
+          "tag": "input",
+          "type": "text",
+          "labelText": [
+            "Task id (use the buttons above or paste the exact id)"
+          ],
+          "ariaLabel": null,
+          "hasLabel": true,
+          "requiredAttr": false,
+          "ariaRequired": null,
+          "ariaDescribedby": null,
+          "autocomplete": "off",
+          "valueLength": 20
+        },
+        {
+          "id": "v7stop-ack-state",
+          "tag": "select",
+          "type": "select-one",
+          "labelText": [
+            "Acknowledgement state acknowledged unsupported still_running unknown"
+          ],
+          "ariaLabel": null,
+          "hasLabel": true,
+          "requiredAttr": false,
+          "ariaRequired": null,
+          "ariaDescribedby": null,
+          "autocomplete": null,
+          "valueLength": 12
+        },
+        {
+          "id": "v7stop-ack-note",
+          "tag": "input",
+          "type": "text",
+          "labelText": [
+            "Note (optional)"
+          ],
+          "ariaLabel": null,
+          "hasLabel": true,
+          "requiredAttr": false,
+          "ariaRequired": null,
+          "ariaDescribedby": null,
+          "autocomplete": "off",
+          "valueLength": 0
+        },
+        {
+          "id": "v7stop-outcome",
+          "tag": "select",
+          "type": "select-one",
+          "labelText": [
+            "Terminal outcome completed failed cancelled"
+          ],
+          "ariaLabel": null,
+          "hasLabel": true,
+          "requiredAttr": false,
+          "ariaRequired": null,
+          "ariaDescribedby": null,
+          "autocomplete": null,
+          "valueLength": 9
+        },
+        {
+          "id": "v7stop-effect-id",
+          "tag": "input",
+          "type": "text",
+          "labelText": [
+            "Effect id (use the buttons above or paste the exact id)"
+          ],
+          "ariaLabel": null,
+          "hasLabel": true,
+          "requiredAttr": false,
+          "ariaRequired": null,
+          "ariaDescribedby": null,
+          "autocomplete": "off",
+          "valueLength": 21
+        },
+        {
+          "id": "v7stop-classification",
+          "tag": "select",
+          "type": "select-one",
+          "labelText": [
+            "Classification none completed pending unknown"
+          ],
+          "ariaLabel": null,
+          "hasLabel": true,
+          "requiredAttr": false,
+          "ariaRequired": null,
+          "ariaDescribedby": null,
+          "autocomplete": null,
+          "valueLength": 7
+        },
+        {
+          "id": "v7stop-effect-label",
+          "tag": "input",
+          "type": "text",
+          "labelText": [
+            "Label (optional)"
+          ],
+          "ariaLabel": null,
+          "hasLabel": true,
+          "requiredAttr": false,
+          "ariaRequired": null,
+          "ariaDescribedby": null,
+          "autocomplete": "off",
+          "valueLength": 43
+        },
+        {
+          "id": "v7stop-reconcile-outcome",
+          "tag": "select",
+          "type": "select-one",
+          "labelText": [
+            "Reconciliation outcome applied not_applied compensated"
+          ],
+          "ariaLabel": null,
+          "hasLabel": true,
+          "requiredAttr": false,
+          "ariaRequired": null,
+          "ariaDescribedby": null,
+          "autocomplete": null,
+          "valueLength": 11
+        },
+        {
+          "id": "v7stop-evidence",
+          "tag": "textarea",
+          "type": "textarea",
+          "labelText": [
+            "Evidence (required — what you observed and where)"
+          ],
+          "ariaLabel": null,
+          "hasLabel": true,
+          "requiredAttr": false,
+          "ariaRequired": null,
+          "ariaDescribedby": null,
+          "autocomplete": "off",
+          "valueLength": 51
+        }
+      ],
+      "liveRegions": [
+        {
+          "id": "v3-settings-v7-body",
+          "live": "polite",
+          "role": null,
+          "level": "ancestor",
+          "textLength": 11462
+        },
+        {
+          "id": "v3-view",
+          "live": "polite",
+          "role": null,
+          "level": "ancestor",
+          "textLength": 63597
+        }
+      ],
+      "details": [
+        {
+          "summary": "Runtime metadata, capabilities and totals",
+          "open": false
+        }
+      ],
+      "roleCounts": {
+        "status": 1
+      },
+      "helpTriggersInsideRoot": []
+    }
+  },
+  "checks": [
+    {
+      "id": "owner-only.non-owner-status-403",
+      "pass": true,
+      "contract": false,
+      "detail": "non-owner GET /status -> 403",
+      "data": {
+        "status": 403
+      }
+    },
+    {
+      "id": "owner-only.signed-out-status-401",
+      "pass": true,
+      "contract": false,
+      "detail": "signed-out GET /status -> 401",
+      "data": {
+        "status": 401
+      }
+    },
+    {
+      "id": "owner-only.second-account-is-not-instance-owner",
+      "pass": true,
+      "contract": false,
+      "detail": "other /auth/me isInstanceOwner=false"
+    },
+    {
+      "id": "on-demand.zero-stop-requests-before-read",
+      "pass": true,
+      "contract": true,
+      "detail": "stop-control requests before the read: 0",
+      "data": []
+    },
+    {
+      "id": "beforeRead.names.nameless",
+      "pass": true,
+      "contract": false,
+      "detail": "1 visible controls, 0 nameless",
+      "data": {
+        "nameless": []
+      }
+    },
+    {
+      "id": "beforeRead.names.placeholder-only",
+      "pass": true,
+      "contract": false,
+      "detail": "0 control(s) named only by a placeholder",
+      "data": []
+    },
+    {
+      "id": "beforeRead.fields.labelled",
+      "pass": true,
+      "contract": false,
+      "detail": "0 fields, 0 unlabelled"
+    },
+    {
+      "id": "beforeRead.targets.aa24",
+      "pass": true,
+      "contract": false,
+      "detail": "1 enabled targets, 0 under 24px, 1 under the 44px advisory",
+      "data": {
+        "under24": [],
+        "under44Count": 1
+      }
+    },
+    {
+      "id": "beforeRead.overflow",
+      "pass": true,
+      "contract": false,
+      "detail": "docScrollWidth=1440 innerWidth=1440",
+      "data": {
+        "offenders": []
+      }
+    },
+    {
+      "id": "on-demand.pre-read-heading-is-stop-control",
+      "pass": true,
+      "contract": false,
+      "detail": "section aria-labelledby -> \"Stop control — pause, drain, cancel, emergency\""
+    },
+    {
+      "id": "on-demand.pre-read-controls-only-check",
+      "pass": true,
+      "contract": false,
+      "detail": "controls before read: [\"Check stop control status\"]"
+    },
+    {
+      "id": "on-demand.read-used-get-status-only",
+      "pass": true,
+      "contract": true,
+      "detail": "read requests: [\"GET /api/v1/v7/stop-control/status\"]"
+    },
+    {
+      "id": "status.initial-active-and-not-stopped",
+      "pass": true,
+      "contract": true,
+      "detail": "display=active stopped=false label=Active",
+      "data": {
+        "display": "active",
+        "stopped": "false",
+        "label": "Active",
+        "stoppedText": "false",
+        "stateNote": "Not Stopped. No active stop barrier is recorded. Work admission is not blocked by this stop-control ledger.",
+        "activeBarriers": 0,
+        "hasResumeForm": false,
+        "previewAllowed": null,
+        "previewCurrent": null,
+        "digest": "",
+        "errorKinds": [],
+        "actionError": null,
+        "actionNotice": null,
+        "modalHidden": true,
+        "loading": false,
+        "textIncludesNotStopped": true
+      }
+    },
+    {
+      "id": "focus.status-read-preserves-focus",
+      "pass": false,
+      "contract": false,
+      "detail": "after Check stop control status: active=<BODY> id=null isBody=true (the loading repaint disables #v7stop-refresh-btn)"
+    },
+    {
+      "id": "repaint.15s.draft-values-preserved",
+      "pass": true,
+      "contract": true,
+      "detail": "reason=\"W384 DRAFT preserved across the 15 s V7 status poll\" deadline=\"45000\" {\"draftReason\":\"W384 DRAFT preserved across the 15 s V7 status poll\",\"draftDeadline\":\"45000\",\"before\":{\"scrollTop\":11272,\"reason\":\"W384 DRAFT preserved across the 15 s V7 status poll\",\"deadline\":\"45000\",\"activeId\":\"v7stop-reason\",\"selectionStart\":51,\"stopRequestCount\":null},\"after\":{\"scrollTop\":11272,\"reason\":\"W384 DRAFT preserved across the 15 s V7 status poll\",\"deadline\":\"45000\",\"activeId\":\"v7stop-reason\",\"selectionStart\":0,\"viewDisplay\":\"active\"},\"stopRequestsDuringPoll\":0,\"waitedMs\":14281,\"scrollEventsDuringPoll\":[],\"caretResetByRepaint\":true}"
+    },
+    {
+      "id": "repaint.15s.focus-preserved",
+      "pass": true,
+      "contract": true,
+      "detail": "activeId before=v7stop-reason after=v7stop-reason"
+    },
+    {
+      "id": "repaint.15s.scroll-preserved",
+      "pass": true,
+      "contract": true,
+      "detail": "scrollTop before=11272 after=11272"
+    },
+    {
+      "id": "repaint.15s.no-stop-control-request",
+      "pass": true,
+      "contract": true,
+      "detail": "stop-control requests during the pinned V7 poll: 0"
+    },
+    {
+      "id": "repaint.15s.view-not-changed",
+      "pass": true,
+      "contract": false,
+      "detail": "display after poll=active"
+    },
+    {
+      "id": "light1440.names.nameless",
+      "pass": true,
+      "contract": false,
+      "detail": "23 visible controls, 0 nameless",
+      "data": {
+        "nameless": []
+      }
+    },
+    {
+      "id": "light1440.names.placeholder-only",
+      "pass": true,
+      "contract": false,
+      "detail": "0 control(s) named only by a placeholder",
+      "data": []
+    },
+    {
+      "id": "light1440.fields.labelled",
+      "pass": true,
+      "contract": false,
+      "detail": "14 fields, 0 unlabelled"
+    },
+    {
+      "id": "light1440.targets.aa24",
+      "pass": true,
+      "contract": false,
+      "detail": "22 enabled targets, 0 under 24px, 21 under the 44px advisory",
+      "data": {
+        "under24": [],
+        "under44Count": 21
+      }
+    },
+    {
+      "id": "light1440.overflow",
+      "pass": true,
+      "contract": false,
+      "detail": "docScrollWidth=1440 innerWidth=1440",
+      "data": {
+        "offenders": []
+      }
+    },
+    {
+      "id": "light1440.contrast",
+      "pass": true,
+      "contract": false,
+      "detail": "136 text nodes, 0 failures",
+      "data": {
+        "failures": []
+      }
+    },
+    {
+      "id": "headings.stop-control-is-labelled-h4-without-outline-jump",
+      "pass": true,
+      "contract": false,
+      "detail": "headings=[{\"level\":4,\"text\":\"Stop control — pause, drain, cancel, emergency\",\"id\":\"v3-v7-stop-control-title\",\"selector\":\"#v3-v7-stop-control-title\"}] previous=[{\"level\":4,\"text\":\"Execution Readiness\",\"id\":\"v3-v7-readiness-title\"},{\"level\":4,\"text\":\"Autonomy Qualification\",\"id\":\"v3-v7-qualification-title\"}] (h4 sibling headings at the same level are valid; the V7 Controls card title is the preceding h3)"
+    },
+    {
+      "id": "headings.stop-control-accessible-name-resolves",
+      "pass": true,
+      "contract": false,
+      "detail": "aria-labelledby=v3-v7-stop-control-title -> \"Stop control — pause, drain, cancel, emergency\""
+    },
+    {
+      "id": "landmarks.main-present",
+      "pass": true,
+      "contract": false,
+      "detail": "landmarkCounts={\"aside\":2,\"nav\":2,\"navigation\":4,\"contentinfo\":1,\"main\":1,\"header\":2}"
+    },
+    {
+      "id": "roles.section-labelled-region-not-unnamed",
+      "pass": true,
+      "contract": false,
+      "detail": "root <section> aria-labelledby=v3-v7-stop-control-title role=null"
+    },
+    {
+      "id": "keyboard.tab-order.matches-dom",
+      "pass": true,
+      "contract": true,
+      "detail": "tab stops (22) with DOM positions [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21]: v7stop-refresh-btn → button → v7stop-sweep-btn → v7stop-kind → v7stop-scope-type → v7stop-reason → v7stop-deadline → v7stop-request-btn → v7stop-task-id → v7stop-ack-state → v7stop-ack-note → v7stop-ack-btn → v7stop-outcome → v7stop-outcome-btn → v7stop-effect-id → v7stop-classification → v7stop-effect-label → v7stop-effect-btn → v7stop-reconcile-outcome → v7stop-evidence → v7stop-reconcile-btn → summary; expected DOM order: v7stop-refresh-btn → button:Use this task id → v7stop-sweep-btn → v7stop-kind → v7stop-scope-type → v7stop-reason → v7stop-deadline → v7stop-request-btn → v7stop-task-id → v7stop-ack-state → v7stop-ack-note → v7stop-ack-btn → v7stop-outcome → v7stop-outcome-btn → v7stop-effect-id → v7stop-classification → v7stop-effect-label → v7stop-effect-btn → v7stop-reconcile-outcome → v7stop-evidence → v7stop-reconcile-btn → summary:Runtime metadata, capabilities"
+    },
+    {
+      "id": "keyboard.focus-visible.all-stops",
+      "pass": true,
+      "contract": true,
+      "detail": "22 Tab stops, 0 without a computed focus indicator",
+      "data": []
+    },
+    {
+      "id": "dark1440.names.nameless",
+      "pass": true,
+      "contract": false,
+      "detail": "23 visible controls, 0 nameless",
+      "data": {
+        "nameless": []
+      }
+    },
+    {
+      "id": "dark1440.names.placeholder-only",
+      "pass": true,
+      "contract": false,
+      "detail": "0 control(s) named only by a placeholder",
+      "data": []
+    },
+    {
+      "id": "dark1440.fields.labelled",
+      "pass": true,
+      "contract": false,
+      "detail": "14 fields, 0 unlabelled"
+    },
+    {
+      "id": "dark1440.targets.aa24",
+      "pass": true,
+      "contract": false,
+      "detail": "22 enabled targets, 0 under 24px, 21 under the 44px advisory",
+      "data": {
+        "under24": [],
+        "under44Count": 21
+      }
+    },
+    {
+      "id": "dark1440.overflow",
+      "pass": true,
+      "contract": false,
+      "detail": "docScrollWidth=1440 innerWidth=1440",
+      "data": {
+        "offenders": []
+      }
+    },
+    {
+      "id": "dark1440.contrast",
+      "pass": true,
+      "contract": false,
+      "detail": "136 text nodes, 0 failures",
+      "data": {
+        "failures": []
+      }
+    },
+    {
+      "id": "light390.names.nameless",
+      "pass": true,
+      "contract": false,
+      "detail": "23 visible controls, 0 nameless",
+      "data": {
+        "nameless": []
+      }
+    },
+    {
+      "id": "light390.names.placeholder-only",
+      "pass": true,
+      "contract": false,
+      "detail": "0 control(s) named only by a placeholder",
+      "data": []
+    },
+    {
+      "id": "light390.fields.labelled",
+      "pass": true,
+      "contract": false,
+      "detail": "14 fields, 0 unlabelled"
+    },
+    {
+      "id": "light390.targets.aa24",
+      "pass": true,
+      "contract": false,
+      "detail": "22 enabled targets, 0 under 24px, 20 under the 44px advisory",
+      "data": {
+        "under24": [],
+        "under44Count": 20
+      }
+    },
+    {
+      "id": "light390.overflow",
+      "pass": true,
+      "contract": false,
+      "detail": "docScrollWidth=390 innerWidth=390",
+      "data": {
+        "offenders": []
+      }
+    },
+    {
+      "id": "light390.contrast",
+      "pass": true,
+      "contract": false,
+      "detail": "136 text nodes, 0 failures",
+      "data": {
+        "failures": []
+      }
+    },
+    {
+      "id": "server-400.real-status",
+      "pass": true,
+      "contract": false,
+      "detail": "POST request -> 400 stop/invalid-scope",
+      "data": {
+        "error": {
+          "kind": "invalid",
+          "status": "400",
+          "code": "stop/invalid-scope",
+          "role": "alert",
+          "text": "Stop-control input rejected. Pause stop request was rejected as invalid input (400 · stop/invalid-scope). scope.id must be at most 240 characters",
+          "inViewport": false,
+          "rect": {
+            "top": -649,
+            "bottom": -592,
+            "height": 57,
+            "width": 694
+          },
+          "activeId": null,
+          "activeTag": "BODY",
+          "activeInsideAlert": false,
+          "activeInsideStop": false,
+          "activeInViewport": true
+        }
+      }
+    },
+    {
+      "id": "server-400.role-alert",
+      "pass": true,
+      "contract": false,
+      "detail": "role=alert statusAttr=400 codeAttr=stop/invalid-scope"
+    },
+    {
+      "id": "server-400.no-optimistic-view-change",
+      "pass": true,
+      "contract": false,
+      "detail": "view remains active/stopped=false after a 400"
+    },
+    {
+      "id": "pause.view-paused-not-stopped",
+      "pass": true,
+      "contract": true,
+      "detail": "display=paused stopped=false label=Paused NotStoppedText=true",
+      "data": {
+        "display": "paused",
+        "stopped": "false",
+        "label": "Paused",
+        "stoppedText": "false",
+        "stateNote": "Not Stopped. Admission hold in the covered scope; active work keeps running untouched. Pause never shows Stopped.",
+        "activeBarriers": 1,
+        "hasResumeForm": false,
+        "previewAllowed": null,
+        "previewCurrent": null,
+        "digest": "",
+        "errorKinds": [],
+        "actionError": null,
+        "actionNotice": "Request accepted by the runtime: Pause barrier barrier-1 is active for global — every scope.",
+        "modalHidden": true,
+        "loading": false,
+        "textIncludesNotStopped": true
+      }
+    },
+    {
+      "id": "pause.barrier-rendered-from-server-view",
+      "pass": true,
+      "contract": false,
+      "detail": "activeBarriers=1"
+    },
+    {
+      "id": "pause.scope-reason-visible",
+      "pass": true,
+      "contract": false,
+      "detail": "barrier scope + reason from the server view visible"
+    },
+    {
+      "id": "dialog.emergency.semantics",
+      "pass": true,
+      "contract": true,
+      "detail": "role=dialog aria-modal=true labelledby=v3-modal-title label=\"Confirm emergency stop request\" h2=[\"Confirm emergency stop request\"]"
+    },
+    {
+      "id": "dialog.emergency.safe-default-focus-not-destructive",
+      "pass": true,
+      "contract": true,
+      "detail": "activeId=v7stop-dialog-cancel (confirm class=btn danger); autofocus attrs=0"
+    },
+    {
+      "id": "dialog.emergency.background-inert",
+      "pass": true,
+      "contract": true,
+      "detail": "#v3-app inert=true aria-hidden=true"
+    },
+    {
+      "id": "dialog.emergency.clear-consequences",
+      "pass": true,
+      "contract": false,
+      "detail": "dialog text: Confirm emergency stop request No request has been sent yet. Review the exact body that will be posted to POST /api/v1/v7/stop-control/request. Kind emergency — Emergency Scope global — every scope Reason W384 synthetic emergency — no real process Ack deadline 30000 ms This is an emergency barrier: it is global, supersedes every active barrier, blocks every scope, sends one cooperative cancel request to every active task and links one existing emergency stop. It never kills an OS process and never signals a pid. If the linked legacy stop fails, the ledger barrier still blocks. Cancel — send nothing Confirm emergency request"
+    },
+    {
+      "id": "dialog.emergency.no-request-before-confirm",
+      "pass": true,
+      "contract": false,
+      "detail": "POST /request before confirm: 0"
+    },
+    {
+      "id": "dialog.emergency.contrast-light",
+      "pass": true,
+      "contract": false,
+      "detail": "15 text nodes, 0 failures"
+    },
+    {
+      "id": "dialog.emergency.contrast-dark",
+      "pass": true,
+      "contract": false,
+      "detail": "15 text nodes, 0 failures"
+    },
+    {
+      "id": "dialog.emergency.focus-trap-cycles",
+      "pass": true,
+      "contract": true,
+      "detail": "focus sequence: [\"v7stop-dialog-cancel\",\"v7stop-dialog-confirm\",\"v7stop-dialog-cancel\",\"v7stop-dialog-confirm\",\"v7stop-dialog-cancel\",\"v7stop-dialog-confirm\",\"shift:v7stop-dialog-cancel\"]"
+    },
+    {
+      "id": "dialog.emergency.escape-returns-exact-opener",
+      "pass": true,
+      "contract": true,
+      "detail": "activeId=v7stop-request-btn modalHidden=true appInert=false"
+    },
+    {
+      "id": "dialog.emergency.escape-sent-nothing",
+      "pass": true,
+      "contract": false,
+      "detail": "POST /request after Escape: 0"
+    },
+    {
+      "id": "no-optimistic.emergency-response-view-stopping-false",
+      "pass": true,
+      "contract": true,
+      "detail": "response view display=stopping stopped=false"
+    },
+    {
+      "id": "no-optimistic.emergency-ui-stopping-not-stopped",
+      "pass": true,
+      "contract": true,
+      "detail": "UI display=stopping stopped=false label=Stopping"
+    },
+    {
+      "id": "no-optimistic.emergency-worker-still-active",
+      "pass": true,
+      "contract": false,
+      "detail": "tasks.active=1 gatedPending=true aborted=1"
+    },
+    {
+      "id": "no-optimistic.emergency-ack-is-not-stopped",
+      "pass": true,
+      "contract": false,
+      "detail": "signals=[{\"taskId\":\"prompt:pr_3ede3c76:1\",\"ackState\":\"acknowledged\"}]"
+    },
+    {
+      "id": "dialog.emergency.confirm-closes-dialog",
+      "pass": true,
+      "contract": false,
+      "detail": "dialogHidden=true"
+    },
+    {
+      "id": "dialog.emergency.confirm-success-focus-returns-to-opener",
+      "pass": false,
+      "contract": false,
+      "detail": "after a successful emergency confirm: dialogHidden=true activeId=null tag=BODY isBody=true (the busy repaint disabled the request button before closeModal tried to focus it; the success repaint then has no active id to restore)"
+    },
+    {
+      "id": "emergency.response-notice-honest",
+      "pass": true,
+      "contract": false,
+      "detail": "Request accepted by the runtime: Emergency barrier barrier-2 is active for global. 1 cooperative cancel signal(s) recorded; acknowledgement is separate from the task being stopped. 1 signal(s) auto-acknowledged by the live scheduler. One linked existing emergency stop emg_eec4b741ec49462c2b is requested."
+    },
+    {
+      "id": "no-optimistic.no-stopped-transition-while-worker-pending",
+      "pass": true,
+      "contract": false,
+      "detail": "stopped=true transitions before the worker resolution: 0",
+      "data": []
+    },
+    {
+      "id": "no-optimistic.ui-does-not-self-refresh-to-stopped",
+      "pass": true,
+      "contract": false,
+      "detail": "after 400ms pending: display=stopping stopped=false"
+    },
+    {
+      "id": "no-optimistic.after-release-ui-still-not-auto-stopped",
+      "pass": true,
+      "contract": false,
+      "detail": "after worker release, before explicit refresh: display=stopping stopped=false"
+    },
+    {
+      "id": "stopped.only-after-server-view-refresh",
+      "pass": true,
+      "contract": true,
+      "detail": "display=stopped stopped=true label=Stopped"
+    },
+    {
+      "id": "blocked-resume.effect-pending-reconciling-not-stopped",
+      "pass": true,
+      "contract": true,
+      "detail": "display=reconciling stopped=false"
+    },
+    {
+      "id": "blocked-resume.unresolved-effect-visible",
+      "pass": true,
+      "contract": false,
+      "detail": "unresolved effect id shown"
+    },
+    {
+      "id": "blocked-resume.preview-allowed-false",
+      "pass": true,
+      "contract": false,
+      "detail": "preview allowed=false"
+    },
+    {
+      "id": "blocked-resume.no-resume-form-or-button",
+      "pass": true,
+      "contract": false,
+      "detail": "hasResumeForm=false resumeBtnCount=0"
+    },
+    {
+      "id": "blocked-resume.explained",
+      "pass": true,
+      "contract": true,
+      "detail": "blocker codes/text and unavailable notice present (notice=\"Resume stays unavailable while the preview reports allowed=false. Finish or reconcile the blockers shown, then take a new preview.\")"
+    },
+    {
+      "id": "blocked390.names.nameless",
+      "pass": true,
+      "contract": false,
+      "detail": "25 visible controls, 0 nameless",
+      "data": {
+        "nameless": []
+      }
+    },
+    {
+      "id": "blocked390.names.placeholder-only",
+      "pass": true,
+      "contract": false,
+      "detail": "0 control(s) named only by a placeholder",
+      "data": []
+    },
+    {
+      "id": "blocked390.fields.labelled",
+      "pass": true,
+      "contract": false,
+      "detail": "14 fields, 0 unlabelled"
+    },
+    {
+      "id": "blocked390.targets.aa24",
+      "pass": true,
+      "contract": false,
+      "detail": "23 enabled targets, 0 under 24px, 21 under the 44px advisory",
+      "data": {
+        "under24": [],
+        "under44Count": 21
+      }
+    },
+    {
+      "id": "blocked390.overflow",
+      "pass": true,
+      "contract": false,
+      "detail": "docScrollWidth=390 innerWidth=390",
+      "data": {
+        "offenders": []
+      }
+    },
+    {
+      "id": "reconcile.view-stopped-after-evidence",
+      "pass": true,
+      "contract": false,
+      "detail": "after reconcile with evidence the server view is stopped=true"
+    },
+    {
+      "id": "server-409.real-status",
+      "pass": true,
+      "contract": false,
+      "detail": "repeat reconcile -> 409 stop/effect-already-reconciled"
+    },
+    {
+      "id": "server-409.role-alert",
+      "pass": true,
+      "contract": false,
+      "detail": "role=alert statusAttr=409 codeAttr=stop/effect-already-reconciled"
+    },
+    {
+      "id": "server-409.no-optimistic-view-change",
+      "pass": true,
+      "contract": false,
+      "detail": "view was not changed by the refused reconcile"
+    },
+    {
+      "id": "error.cleared-after-successful-preview",
+      "pass": false,
+      "contract": false,
+      "detail": "action error still present after an allowed preview: The runtime refused the change. Effect reconciliation was refused by the runtime (409 · stop/effect-already-reconciled). effect eff-w384-unresolved-1 is already"
+    },
+    {
+      "id": "preview.refresh-keeps-allowed-form-and-clears-stale-error",
+      "pass": true,
+      "contract": false,
+      "detail": "after refresh: previewAllowed=true hasResumeForm=true errors="
+    },
+    {
+      "id": "reauth.four-labelled-fields",
+      "pass": true,
+      "contract": true,
+      "detail": "[{\"sel\":\"#v7stop-reauth-id\",\"exists\":true,\"labels\":[\"Reauthorization id (required)\"]},{\"sel\":\"#v7stop-reauth-granted\",\"exists\":true,\"labels\":[\"Granted at — local time (required)\"]},{\"sel\":\"#v7stop-reauth-expires\",\"exists\":true,\"labels\":[\"Expires at — local time (required)\"]},{\"sel\":\"#v7stop-reauth-digest\",\"exists\":true,\"labels\":[\"Current preview digest (required)\"]}]"
+    },
+    {
+      "id": "reauth.no-prefill",
+      "pass": true,
+      "contract": true,
+      "detail": "values=[\"\",\"\",\"\",\"\"] checkbox.checked=false"
+    },
+    {
+      "id": "reauth.checkbox-labelled",
+      "pass": true,
+      "contract": false,
+      "detail": "label=\"I explicitly confirm this resume of the previewed barrier(s) at state revision 8.\""
+    },
+    {
+      "id": "reauth.digest-is-preview-digest",
+      "pass": true,
+      "contract": false,
+      "detail": "digest length=64"
+    },
+    {
+      "id": "resumeForm390.names.nameless",
+      "pass": true,
+      "contract": false,
+      "detail": "31 visible controls, 0 nameless",
+      "data": {
+        "nameless": []
+      }
+    },
+    {
+      "id": "resumeForm390.names.placeholder-only",
+      "pass": true,
+      "contract": false,
+      "detail": "0 control(s) named only by a placeholder",
+      "data": []
+    },
+    {
+      "id": "resumeForm390.fields.labelled",
+      "pass": true,
+      "contract": false,
+      "detail": "20 fields, 0 unlabelled"
+    },
+    {
+      "id": "resumeForm390.targets.aa24",
+      "pass": true,
+      "contract": false,
+      "detail": "29 enabled targets, 0 under 24px, 27 under the 44px advisory",
+      "data": {
+        "under24": [],
+        "under44Count": 27
+      }
+    },
+    {
+      "id": "resumeForm390.overflow",
+      "pass": true,
+      "contract": false,
+      "detail": "docScrollWidth=390 innerWidth=390",
+      "data": {
+        "offenders": []
+      }
+    },
+    {
+      "id": "resumeForm390.contrast",
+      "pass": true,
+      "contract": false,
+      "detail": "193 text nodes, 0 failures",
+      "data": {
+        "failures": []
+      }
+    },
+    {
+      "id": "dialog.resume.semantics",
+      "pass": true,
+      "contract": false,
+      "detail": "role=dialog aria-modal=true label=\"Confirm resume of the stop barrier\""
+    },
+    {
+      "id": "dialog.resume.safe-default-focus",
+      "pass": true,
+      "contract": true,
+      "detail": "activeId=v7stop-dialog-cancel confirmClass=btn danger"
+    },
+    {
+      "id": "dialog.resume.consequences-and-exact-digest",
+      "pass": true,
+      "contract": true,
+      "detail": "consequences=true digestShown=true reauthIdShown=true"
+    },
+    {
+      "id": "dialog.resume.background-inert",
+      "pass": true,
+      "contract": false,
+      "detail": "appInert=true ariaHidden=true"
+    },
+    {
+      "id": "dialog.resume.contrast-light",
+      "pass": true,
+      "contract": false,
+      "detail": "20 text nodes, 0 failures"
+    },
+    {
+      "id": "dialog.resume.escape-returns-exact-opener",
+      "pass": true,
+      "contract": true,
+      "detail": "activeId=v7stop-resume-btn"
+    },
+    {
+      "id": "server-error.modal-409.alert-in-role",
+      "pass": true,
+      "contract": false,
+      "detail": "role=alert status=409 code=stop/reauthorization-stale"
+    },
+    {
+      "id": "server-error.modal-409.dialog-still-open",
+      "pass": true,
+      "contract": false,
+      "detail": "modalOpen=true"
+    },
+    {
+      "id": "server-error.modal-409.alert-reachable-and-visible",
+      "pass": false,
+      "contract": false,
+      "detail": "dialogOpen=true alertClosestAriaHidden=true alertClosestInert=true dialogShowsRefusal=false alertRectInViewport=false hit=v3-modal"
+    },
+    {
+      "id": "server-error.modal-409.after-escape-alert-now-in-dom",
+      "pass": true,
+      "contract": false,
+      "detail": "after Escape: activeId=v7stop-resume-btn alertInViewport=false"
+    },
+    {
+      "id": "resume.view-active-not-stopped",
+      "pass": true,
+      "contract": true,
+      "detail": "display=active stopped=false resumed=true"
+    },
+    {
+      "id": "resume.reauth-draft-burned",
+      "pass": true,
+      "contract": false,
+      "detail": "formPresent=false reauthId=null"
+    },
+    {
+      "id": "resume.action-notice-announced",
+      "pass": true,
+      "contract": false,
+      "detail": "Resume accepted: released 1 barrier(s) (barrier-2). The runtime now reports “Active”. Resume does not restart cancelled work and never reverses completed effects. Linked existing emergency stop(s) released: emg_eec4b741ec49462c2b."
+    },
+    {
+      "id": "resume.success-focus-target",
+      "pass": false,
+      "contract": false,
+      "detail": "after successful resume: activeId=null tag=BODY isBody=true insideStop=false"
+    },
+    {
+      "id": "rtl.arabic-sets-html-lang-dir",
+      "pass": true,
+      "contract": true,
+      "detail": "lang=ar dir=rtl"
+    },
+    {
+      "id": "rtl.stop-section-direction-rtl",
+      "pass": true,
+      "contract": true,
+      "detail": "stopDir=rtl viewDir=rtl bodyDir=rtl"
+    },
+    {
+      "id": "rtl.no-horizontal-overflow",
+      "pass": true,
+      "contract": false,
+      "detail": "scrollWidth=1440 innerWidth=1440"
+    },
+    {
+      "id": "rtl.stop-view-survives-locale-switch",
+      "pass": true,
+      "contract": false,
+      "detail": "present=true display=active"
+    },
+    {
+      "id": "rtl390.names.nameless",
+      "pass": true,
+      "contract": false,
+      "detail": "22 visible controls, 0 nameless",
+      "data": {
+        "nameless": []
+      }
+    },
+    {
+      "id": "rtl390.names.placeholder-only",
+      "pass": true,
+      "contract": false,
+      "detail": "0 control(s) named only by a placeholder",
+      "data": []
+    },
+    {
+      "id": "rtl390.fields.labelled",
+      "pass": true,
+      "contract": false,
+      "detail": "14 fields, 0 unlabelled"
+    },
+    {
+      "id": "rtl390.targets.aa24",
+      "pass": true,
+      "contract": false,
+      "detail": "20 enabled targets, 0 under 24px, 18 under the 44px advisory",
+      "data": {
+        "under24": [],
+        "under44Count": 18
+      }
+    },
+    {
+      "id": "rtl390.overflow",
+      "pass": true,
+      "contract": false,
+      "detail": "docScrollWidth=390 innerWidth=390",
+      "data": {
+        "offenders": []
+      }
+    },
+    {
+      "id": "rtl.switch-back-en",
+      "pass": true,
+      "contract": false,
+      "detail": "{\"lang\":\"en\",\"dir\":\"ltr\",\"view\":\"active\"}"
+    },
+    {
+      "id": "help.no-contextual-hook-inside-stop-control",
+      "pass": true,
+      "contract": false,
+      "detail": "visible [data-help-trigger] inside Stop Control: 0 (w368 registered none; inline explanation only)"
+    },
+    {
+      "id": "help.trigger-opens-helper",
+      "pass": true,
+      "contract": false,
+      "detail": "help dialog visible; title=\"Help Center\""
+    },
+    {
+      "id": "help.does-not-trigger-stop-action",
+      "pass": true,
+      "contract": true,
+      "detail": "stop requests during Help: 0; view before=active/false after=active/false"
+    },
+    {
+      "id": "help.after-close-stop-state-unchanged",
+      "pass": true,
+      "contract": false,
+      "detail": "after help: active/false"
+    },
+    {
+      "id": "server-503.real-status-corrupt",
+      "pass": true,
+      "contract": false,
+      "detail": "GET status -> 503 stop_control/state_corrupt corrupt=true"
+    },
+    {
+      "id": "server-503.role-alert",
+      "pass": true,
+      "contract": false,
+      "detail": "role=alert statusAttr=503 codeAttr=stop_control/state_corrupt title=\"Stop-control state failed its integrity check.\""
+    },
+    {
+      "id": "server-503.stale-state-cleared",
+      "pass": true,
+      "contract": false,
+      "detail": "viewPresent=false formsVisible=0 viewState=null"
+    },
+    {
+      "id": "server-503.alert-text-explains-integrity",
+      "pass": true,
+      "contract": false,
+      "detail": "Stop-control state failed its integrity check. The stop-control ledger failed its integrity check (stop_control/state_corrupt) and every stop-control route is failing closed (503). No state is shown and no action was applied. Runtime: the persisted stop-control state failed integrity validation; stop-control routes and"
+    },
+    {
+      "id": "server-503.recovers-after-state-restored",
+      "pass": true,
+      "contract": false,
+      "detail": "before=active/false after restore=active/false errors=[]"
+    },
+    {
+      "id": "negative-control.nameless-detected",
+      "pass": true,
+      "contract": true,
+      "detail": "injected nameless button detected=true; nameless count 0 -> 1 -> 0"
+    },
+    {
+      "id": "negative-control.restored",
+      "pass": true,
+      "contract": true,
+      "detail": "nameless count after removal=0 (baseline 0)"
+    },
+    {
+      "id": "diagnostics.only-expected-http-errors",
+      "pass": true,
+      "contract": false,
+      "detail": "unexpected HTTP errors: []; expected/intentional=[\"503 GET http://127.0.0.1:64709/api/v1/updates/status\",\"400 POST http://127.0.0.1:64709/api/v1/v7/stop-control/request\",\"409 POST http://127.0.0.1:64709/api/v1/v7/stop-control/reconcile\",\"409 POST http://127.0.0.1:64709/api/v1/v7/stop-control/resume\",\"503 GET http://127.0.0.1:64709/api/v1/v7/stop-control/status\"]"
+    }
+  ],
+  "findings": [
+    {
+      "severity": "low",
+      "category": "draft-focus",
+      "selector": "#v7stop-reason",
+      "title": "The 15 s repaint keeps the draft and focus but resets the caret to the start of the field",
+      "detail": "Before the poll the focused #v7stop-reason had selectionStart=51 (end of the 51-char draft); after the repaint the value is preserved, activeElement is still #v7stop-reason, but selectionStart=0. Continuing to type would insert at the beginning of the draft. Cause: paintSettingsV7ControlsPanel restores the value and calls focus({preventScroll:true}) without restoring the selection range.",
+      "remedy": "Capture selectionStart/selectionEnd for the active input before innerHTML and restore with setSelectionRange after focus (guard with try/catch for non-text inputs).",
+      "evidence": null
+    },
+    {
+      "severity": "low",
+      "category": "headings",
+      "selector": ".v7-subhead",
+      "title": "Stop-control sub-sections are styled divs, not headings",
+      "detail": "5 of 5 labelled sub-sections (\"Active barriers (0)\", \"Unresolved active task ids (1)\", \"Request a stop barrier\", \"Task acknowledgement & outcome\", \"Declared effects & reconciliation\") use <div class=\"v7-subhead\"> instead of h5/h6, so screen-reader heading navigation skips Request / Task acknowledgment / Declared effects / Resume sub-structure. The top-level Stop control section itself is a correctly labelled h4 under the V7 Controls h3.",
+      "remedy": "Promote the existing sub-section labels (request form, task forms, effect forms, resume fieldset legend) to real h5 headings (keep the visual class) or give each form section aria-labelledby pointing at its existing label id.",
+      "evidence": null
+    },
+    {
+      "severity": "low",
+      "category": "aria-live",
+      "selector": "#v3-settings-v7-body[aria-live=\"polite\"]",
+      "title": "The whole V7 Controls body (not the Stop Control result) is one large aria-live=polite region",
+      "detail": "Every Stop Control preview/busy/poll repaint replaces innerHTML of the aria-live=polite #v3-settings-v7-body (11228 chars at audit time; Stop section 4731 chars) and #v3-view is also aria-live=polite (existing shell). A screen reader may announce a large amount after each action/poll, duplicating the targeted role=status / role=alert notices inside. This is a pre-existing container that the new section inherits.",
+      "remedy": "Do not put interactive forms in a live region. Limit announcements to dedicated small role=status/role=alert nodes (or add aria-live=off / remove the broad aria-live once the targeted regions exist).",
+      "evidence": null
+    },
+    {
+      "severity": "low",
+      "category": "target-size-advisory",
+      "selector": "[data-v7-section=\"stop-control\"]",
+      "title": "21 enabled Stop Control targets are below the 44px advisory at 1440px (none below the 24px WCAG 2.2 AA minimum)",
+      "detail": "At 1440×900 the 22 enabled targets measured: 0 below 24px, 21 below 44×44. Example: v7stop-refresh-btn 194.81×35.38; button 105.41×27.81; v7stop-sweep-btn 166.09×35.38; v7stop-kind 212.66×36; v7stop-scope-type 212.67×36; v7stop-reason 212.66×38.14; v7stop-deadline 212.67×38.14; v7stop-request-btn 116.44×35.38; v7stop-task-id 672×38.14; v7stop-ack-state 212.66×36. This is the same 44px advisory used by the w371 full audit; it is not a WCAG 2.2 AA target-size failure.",
+      "remedy": "If the project keeps the 44px advisory, raise small inline pick/preview/detail buttons to min-height 44px at mobile widths (the mobile media query currently gives buttons 38px).",
+      "evidence": null
+    },
+    {
+      "severity": "medium",
+      "category": "error-feedback",
+      "selector": "[data-v7stop-error=\"action\"]",
+      "title": "A non-modal 400/409 error is announced but neither focused nor scrolled into view",
+      "detail": "After a real 400 (stop/invalid-scope) from the request form: the error is a role=alert at the top of the Stop Control section; the active element is <BODY> (id=null, not the error; focus was lost when the busy repaint disabled the submit control) and the alert is outside the viewport (inViewport=false, rect top -649). Screen readers should hear the alert, but sighted keyboard users stay scrolled at the form and get no visible feedback. The real 409 (repeat reconcile) and real 503 corrupt-state responses have the same shape: role=alert is present, active element is <body>; the 503 alert was in view but focus was still <body>.",
+      "remedy": "Associate the error with the submitting control (aria-describedby) and/or move focus to the error summary (tabindex=-1) or scroll it into view on failure; keep role=alert for announcement.",
+      "evidence": null
+    },
+    {
+      "severity": "low",
+      "category": "error-feedback",
+      "selector": "[data-v7stop-error=\"action\"]",
+      "title": "A previous 409 error stays visible after a subsequent preview succeeds",
+      "detail": "After the real 409 (stop/effect-already-reconciled), a new allowed preview was obtained without a refresh. The old role=alert (\"The runtime refused the change … 409\") remained in the DOM (The runtime refused the change. Effect reconciliation was refused by the runtime (409 · stop/effect-already-reconciled). effect eff-w384-unresolved-1 is already reconciled) alongside the fresh allowed preview, because previewV7StopResume does not clear s.actionError. A manual refresh cleared it.",
+      "remedy": "Clear stale actionError at the start of a successful preview request (or dim it as history) so the current outcome is not mixed with an earlier refusal.",
+      "evidence": null
+    },
+    {
+      "severity": "low",
+      "category": "forms",
+      "selector": "[data-v7stop-resume-form=\"1\"]",
+      "title": "Reauthorization \"required\" inputs are only marked by label text, not HTML/ARIA required",
+      "detail": "All four reauth fields and the explicit checkbox rely on the visible label suffix \"(required)\" and custom JS validation; requiredAttr=false and aria-required is absent on every one (checkbox too). Accessible names do contain the word \"required\", so the instruction is announced, but programmatic validity (required/aria-required) is absent.",
+      "remedy": "Add aria-required=\"true\" (or required where native validation is acceptable) and aria-describedby for the consequence text where useful.",
+      "evidence": null
+    },
+    {
+      "severity": "high",
+      "category": "modal-error-feedback",
+      "selector": "#v3-modal-box / [data-v7stop-error=\"action\"]",
+      "title": "A refused confirmation (409) leaves the step-up dialog open with the role=alert error rendered behind the inert, aria-hidden background",
+      "detail": "After confirming the resume dialog, an emulated 409 stop/reauthorization-stale arrives. The dialog stays open (\"Confirm resume\" still visible, dialogShowsRefusal=false) and the new error is placed in #v3-app, which openModal made inert and aria-hidden=true (closest aria-hidden=true, inert=true); the overlay covers it (alert rect inViewport=false, element at point=v3-modal). Focus remains on #v7stop-dialog-confirm. The keyboard/screen-reader user cannot learn that the server refused the confirmation or why; the same confirm button is still the only action. The request/response status was a real error envelope; the 409 was injected by route.fulfill and labelled emulated. Escape (after the fact) reveals the alert. The 400 non-modal path and the 409 stop/reconciliation path render role=alert correctly. Modal request/emergency confirm errors have the same code path (confirmV7StopDialog -> v7StopPostAction -> paint behind modal).",
+      "remedy": "On a failed confirm, either render the role=alert error inside #v3-modal-box (with focus moved to it / aria-describedby) or close the dialog and focus the section-level alarm. Do not repaint an inert, aria-hidden background and leave the dialog unchanged.",
+      "evidence": {
+        "modalOpen": true,
+        "dialogStillShowsConfirm": true,
+        "alertExists": true,
+        "alertText": "The runtime refused the change. The resume digest is stale: the stop-control state changed after this preview. Take a new preview; nothing was resumed. Runtime: reauthorization digest does not match the current preview (W384 audit-emulated refusal) expected digest: w384 audit-emulated-digest",
+        "alertRole": "alert",
+        "alertStatus": "409",
+        "alertCode": "stop/reauthorization-stale",
+        "alertInsideAriaHidden": true,
+        "alertInsideInert": true,
+        "alertRect": {
+          "top": -1498,
+          "bottom": -1404,
+          "width": 694,
+          "height": 95
+        },
+        "alertRectInViewport": false,
+        "alertHitElement": "v3-modal",
+        "activeId": "v7stop-dialog-confirm",
+        "activeInsideDialog": true,
+        "dialogShowsRefusal": false,
+        "appInert": true,
+        "appAriaHidden": "true",
+        "viewStopped": "true"
+      }
+    },
+    {
+      "severity": "medium",
+      "category": "focus-management",
+      "selector": "#v7stop-refresh-btn / #v7stop-request-btn / #v7stop-resume-btn / #v7stop-dialog-confirm",
+      "title": "Stop Control repaints that disable or remove the active control drop keyboard focus to <body>",
+      "detail": "Measured document.activeElement after four completed interactions: (1) after the initial Check stop control status read -> <BODY> id=null isBody=true (the loading paint renders #v7stop-refresh-btn disabled, so the repaint's getElementById(activeId).focus() cannot take); (2) after the real emergency confirm returned 201 and the dialog closed -> <BODY> id=null isBody=true, not the opener #v7stop-request-btn; (3) after the real 200 resume response -> <BODY> id=null (isBody=true, insideStop=false) and the resume form/#v7stop-resume-btn is removed by that repaint; (4) after the real 400/409/503 responses -> BODY (see the error-focus finding). Mechanism (code read + DOM evidence): while busy the section repaints and the active button is disabled/removed; paintSettingsV7ControlsPanel only restores by activeId, closeModal() resolves an opener by id that is still disabled in the old DOM so focus() does not take, and the follow-up repaint sees activeId=null. The success notice is role=status at the top of the section but focus is not moved to it or the heading. Escape from either dialog DOES return focus to the exact opener (verified separately).",
+      "remedy": "After any repaint that turns the active control disabled or removes it, move focus deliberately to a stable target (e.g. [data-v7stop-action-notice]/the error summary tabindex=-1 or the section heading), or re-enable/repaint first and then focus the resolved opener. The removed resume opener must use a fallback status target.",
+      "evidence": null
+    },
+    {
+      "severity": "low",
+      "category": "help-coverage",
+      "selector": "[data-v7-section=\"stop-control\"]",
+      "title": "The new Stop Control section has no contextual Help (`?`) hook",
+      "detail": "At audit time 41 visible [data-help-trigger] controls existed on the settings page, none inside [data-v7-section=\"stop-control\"]. w368's handoff states no new contextual Help hook was registered for the stop-control ledger (the legacy emergency topics do not cover pause/drain/cancel/ack/effect/reconcile/resume). The section explains itself inline; this is a coverage gap, not a failed control.",
+      "remedy": "Register a read-only help topic for stop-control and its terms (cooperative only, ack vs outcome, unresolved effects, fresh reauth), then add the existing ? trigger to the section heading. Keep the Help path free of any stop POST (see the read-only check below).",
+      "evidence": null
+    }
+  ],
+  "states": [
+    {
+      "step": "initial",
+      "at": "2026-12-23T02:04:20.526Z",
+      "view": {
+        "display": "active",
+        "stopped": "false",
+        "label": "Active",
+        "stoppedText": "false",
+        "stateNote": "Not Stopped. No active stop barrier is recorded. Work admission is not blocked by this stop-control ledger.",
+        "activeBarriers": 0,
+        "hasResumeForm": false,
+        "previewAllowed": null,
+        "previewCurrent": null,
+        "digest": "",
+        "errorKinds": [],
+        "actionError": null,
+        "actionNotice": null,
+        "modalHidden": true,
+        "loading": false,
+        "textIncludesNotStopped": true
+      }
+    },
+    {
+      "step": "after-400",
+      "at": "2026-12-23T02:04:38.170Z",
+      "view": {
+        "display": "active",
+        "stopped": "false",
+        "label": "Active",
+        "stoppedText": "false",
+        "stateNote": "Not Stopped. No active stop barrier is recorded. Work admission is not blocked by this stop-control ledger.",
+        "activeBarriers": 0,
+        "hasResumeForm": false,
+        "previewAllowed": null,
+        "previewCurrent": null,
+        "digest": "",
+        "errorKinds": [
+          "invalid"
+        ],
+        "actionError": "Stop-control input rejected. Pause stop request was rejected as invalid input (400 · stop/invalid-scope). scope.id must be at most 240 characters",
+        "actionNotice": null,
+        "modalHidden": true,
+        "loading": false,
+        "textIncludesNotStopped": true
+      },
+      "error": {
+        "kind": "invalid",
+        "status": "400",
+        "code": "stop/invalid-scope",
+        "role": "alert",
+        "text": "Stop-control input rejected. Pause stop request was rejected as invalid input (400 · stop/invalid-scope). scope.id must be at most 240 characters",
+        "inViewport": false,
+        "rect": {
+          "top": -649,
+          "bottom": -592,
+          "height": 57,
+          "width": 694
+        },
+        "activeId": null,
+        "activeTag": "BODY",
+        "activeInsideAlert": false,
+        "activeInsideStop": false,
+        "activeInViewport": true
+      },
+      "response": {
+        "status": 400,
+        "code": "stop/invalid-scope"
+      }
+    },
+    {
+      "step": "paused",
+      "at": "2026-12-23T02:04:38.325Z",
+      "view": {
+        "display": "paused",
+        "stopped": "false",
+        "label": "Paused",
+        "stoppedText": "false",
+        "stateNote": "Not Stopped. Admission hold in the covered scope; active work keeps running untouched. Pause never shows Stopped.",
+        "activeBarriers": 1,
+        "hasResumeForm": false,
+        "previewAllowed": null,
+        "previewCurrent": null,
+        "digest": "",
+        "errorKinds": [],
+        "actionError": null,
+        "actionNotice": "Request accepted by the runtime: Pause barrier barrier-1 is active for global — every scope.",
+        "modalHidden": true,
+        "loading": false,
+        "textIncludesNotStopped": true
+      },
+      "server": {
+        "display": "paused",
+        "stopped": false,
+        "tasksActive": 1
+      }
+    },
+    {
+      "step": "emergency-stopping",
+      "at": "2026-12-23T02:04:40.536Z",
+      "view": {
+        "display": "stopping",
+        "stopped": "false",
+        "label": "Stopping",
+        "stoppedText": "false",
+        "stateNote": "Not Stopped. A cancel/emergency barrier is active and at least one task is still active (or its acknowledgement is pending/unknown). The runtime does not report Stopped.",
+        "activeBarriers": 1,
+        "hasResumeForm": false,
+        "previewAllowed": null,
+        "previewCurrent": null,
+        "digest": "",
+        "errorKinds": [],
+        "actionError": null,
+        "actionNotice": "Request accepted by the runtime: Emergency barrier barrier-2 is active for global. 1 cooperative cancel signal(s) recorded; acknowledgement is separate from the task being stopped. 1 signal(s) auto-acknowledged by the live scheduler. One linked existing emergency stop emg_eec4b741ec49462c2b is requested.",
+        "modalHidden": true,
+        "loading": false,
+        "textIncludesNotStopped": true
+      },
+      "responseView": {
+        "display": "stopping",
+        "stopped": false
+      }
+    },
+    {
+      "step": "emergency-after-confirm-modal",
+      "at": "2026-12-23T02:04:40.547Z",
+      "dialogHidden": true,
+      "active": {
+        "id": null,
+        "tag": "BODY",
+        "isBody": true,
+        "insideStop": false,
+        "insideModal": false,
+        "outlineStyle": "none",
+        "outlineWidth": "3px",
+        "boxShadow": "none"
+      },
+      "notice": "Request accepted by the runtime: Emergency barrier barrier-2 is active for global. 1 cooperative cancel signal(s) recorded; acknowledgement is separate from the task being stopped. 1 signal(s) auto-acknowledged by the live scheduler. One linked existing emergency stop emg_eec4b741ec49462c2b is requested."
+    },
+    {
+      "step": "stopped-after-worker-outcome",
+      "at": "2026-12-23T02:04:41.530Z",
+      "view": {
+        "display": "stopped",
+        "stopped": "true",
+        "label": "Stopped",
+        "stoppedText": "true",
+        "stateNote": "Stopped. The runtime reports zero active tasks and zero unresolved effects for the covered scope.",
+        "activeBarriers": 1,
+        "hasResumeForm": false,
+        "previewAllowed": null,
+        "previewCurrent": null,
+        "digest": "",
+        "errorKinds": [],
+        "actionError": null,
+        "actionNotice": null,
+        "modalHidden": true,
+        "loading": false,
+        "textIncludesNotStopped": false
+      }
+    },
+    {
+      "step": "resumed-active",
+      "at": "2026-12-23T02:04:51.527Z",
+      "view": {
+        "display": "active",
+        "stopped": "false",
+        "label": "Active",
+        "stoppedText": "false",
+        "stateNote": "Not Stopped. No active stop barrier is recorded. Work admission is not blocked by this stop-control ledger.",
+        "activeBarriers": 0,
+        "hasResumeForm": false,
+        "previewAllowed": null,
+        "previewCurrent": null,
+        "digest": "",
+        "errorKinds": [],
+        "actionError": null,
+        "actionNotice": "Resume accepted: released 1 barrier(s) (barrier-2). The runtime now reports “Active”. Resume does not restart cancelled work and never reverses completed effects. Linked existing emergency stop(s) released: emg_eec4b741ec49462c2b.",
+        "modalHidden": true,
+        "loading": false,
+        "textIncludesNotStopped": true
+      },
+      "response": {
+        "resumed": true,
+        "releasedBarrierIds": [
+          "barrier-2"
+        ]
+      }
+    }
+  ],
+  "diagnostics": {
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "Failed to load resource: the server responded with a status of 409 (Conflict)",
+      "Failed to load resource: the server responded with a status of 409 (Conflict)",
+      "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    ],
+    "pageErrors": [],
+    "stopRequests": [
+      {
+        "method": "GET",
+        "path": "/api/v1/v7/stop-control/status",
+        "at": 1797991460394
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/v7/stop-control/request",
+        "at": 1797991478139
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/v7/stop-control/request",
+        "at": 1797991478303
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/v7/stop-control/request",
+        "at": 1797991480354
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/v7/stop-control/status",
+        "at": 1797991481357
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/v7/stop-control/effect",
+        "at": 1797991482922
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/v7/stop-control/preview-resume",
+        "at": 1797991482997
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/v7/stop-control/reconcile",
+        "at": 1797991485301
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/v7/stop-control/reconcile",
+        "at": 1797991485537
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/v7/stop-control/preview-resume",
+        "at": 1797991485729
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/v7/stop-control/status",
+        "at": 1797991485855
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/v7/stop-control/resume",
+        "at": 1797991490375
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/v7/stop-control/resume",
+        "at": 1797991491275
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/v7/stop-control/status",
+        "at": 1797991495916
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/v7/stop-control/status",
+        "at": 1797991496243
+      }
+    ],
+    "v7Requests": [
+      {
+        "method": "GET",
+        "path": "/api/v1/v7/status",
+        "at": 1797991459710
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/v7/budget",
+        "at": 1797991459710
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/v7/hardware",
+        "at": 1797991459710
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/v7/watchdog",
+        "at": 1797991459710
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/v7/context/status",
+        "at": 1797991459710
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/v7/context/entries",
+        "at": 1797991459710
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/v7/context/policies",
+        "at": 1797991459710
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/v7/context/audit",
+        "at": 1797991459710
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/v7/backups/status",
+        "at": 1797991459710
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/v7/backups",
+        "at": 1797991459710
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/v7/backups/sources",
+        "at": 1797991459710
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/v7/backups/security",
+        "at": 1797991459710
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/v7/backups/staging",
+        "at": 1797991459710
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/v7/mission-control",
+        "at": 1797991459710
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/v7/morning-report",
+        "at": 1797991459710
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/v7/night-shift/status",
+        "at": 1797991459710
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/v7/routing/status",
+        "at": 1797991459710
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/v7/routing/inventory",
+        "at": 1797991459710
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/v7/team/status",
+        "at": 1797991459710
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/v7/team/workspaces",
+        "at": 1797991459710
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/v7/team/agents",
+        "at": 1797991459710
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/v7/team/plans",
+        "at": 1797991459710
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/v7/team/reviews",
+        "at": 1797991459710
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/v7/stop-control/status",
+        "at": 1797991460394
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/v7/status",
+        "at": 1797991474747
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/v7/budget",
+        "at": 1797991474747
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/v7/hardware",
+        "at": 1797991474747
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/v7/watchdog",
+        "at": 1797991474747
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/v7/stop-control/request",
+        "at": 1797991478139
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/v7/stop-control/request",
+        "at": 1797991478303
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/v7/stop-control/request",
+        "at": 1797991480354
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/v7/stop-control/status",
+        "at": 1797991481357
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/v7/stop-control/effect",
+        "at": 1797991482922
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/v7/stop-control/preview-resume",
+        "at": 1797991482997
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/v7/stop-control/reconcile",
+        "at": 1797991485301
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/v7/stop-control/reconcile",
+        "at": 1797991485537
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/v7/stop-control/preview-resume",
+        "at": 1797991485729
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/v7/stop-control/status",
+        "at": 1797991485855
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/v7/status",
+        "at": 1797991489792
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/v7/budget",
+        "at": 1797991489792
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/v7/hardware",
+        "at": 1797991489792
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/v7/watchdog",
+        "at": 1797991489792
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/v7/stop-control/resume",
+        "at": 1797991490375
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/v7/stop-control/resume",
+        "at": 1797991491275
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/v7/stop-control/status",
+        "at": 1797991495916
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/v7/stop-control/status",
+        "at": 1797991496243
+      }
+    ],
+    "httpErrors": [
+      "503 GET http://127.0.0.1:64709/api/v1/updates/status",
+      "400 POST http://127.0.0.1:64709/api/v1/v7/stop-control/request",
+      "409 POST http://127.0.0.1:64709/api/v1/v7/stop-control/reconcile",
+      "409 POST http://127.0.0.1:64709/api/v1/v7/stop-control/resume",
+      "503 GET http://127.0.0.1:64709/api/v1/v7/stop-control/status"
+    ]
+  },
+  "screenshots": [
+    "v10-stop-a11y-paused-mobile-390.png",
+    "v10-stop-a11y-paused-desktop-1440.png",
+    "v10-stop-a11y-emergency-confirm-desktop-1440.png",
+    "v10-stop-a11y-stopped-desktop-1440.png",
+    "v10-stop-a11y-reconciling-blocked-resume-desktop-1440.png",
+    "v10-stop-a11y-resume-form-mobile-390.png",
+    "v10-stop-a11y-resume-confirm-desktop-1440.png",
+    "v10-stop-a11y-resumed-active-desktop-1440.png",
+    "v10-stop-a11y-rtl-ar-390.png"
+  ],
+  "limits": [
+    "Headless Chromium viewport emulation only (1440×900 desktop, 390×844 mobile); no physical phone, native WebView, real screen reader (VoiceOver/NVDA) or WCAG conformance claim.",
+    "Automated DOM/computed-style/keyboard evidence with a synthetic owner, synthetic project/prompt and synthetic gated in-process prompt worker; no external network, provider call, OS process or pid/kill is used.",
+    "400 (250-char scope id -> stop/invalid-scope) and 409 (repeat reconcile -> stop/effect-already-reconciled) are real server responses. The 503 path was audited with a real runtime response after tampering the temp SQLite state row; the exact value was restored. One additional 409 reauthorization-stale was delivered by Playwright route.fulfill with the runtime envelope and is labelled emulatedResponse:true.",
+    "Reauthorization is owner-attested by the test typing the fresh record; the runtime enforces digest/freshness/expiry but this is not a password/passkey ceremony.",
+    "Dark theme is applied via data-theme (same mechanism the existing E2E uses). Contrast sampled only visible direct text inside the Stop Control section (light/dark) and the resume/emergency dialog text; it is not a full-page conformance audit.",
+    "The 15 s check waits for one real wall-clock V7 Controls status poll (GET /api/v1/v7/status, the pinned four-route poll); no clock is faked.",
+    "Source review beyond the rendered DOM was limited to reading the Stop Control client code to design the audit; NO product source was edited.",
+    "pre-existing unrelated 503 from /api/v1/updates/status is recorded in diagnostics.httpErrors and excluded only from the unexpected-error check (same known artefact as the w368 live E2E)."
+  ],
+  "negativeControl": {
+    "injected": "synthetic empty <button id=\"w384-negative-control-nameless\" type=\"button\"> (no text, no aria-label/labelledby/title) added via DOM mutation only (not product source)",
+    "detected": {
+      "namelessDetected": true,
+      "namelessCountBefore": 0,
+      "namelessCountWithInjected": 1,
+      "sample": [
+        {
+          "selector": "#w384-negative-control-nameless",
+          "tag": "button",
+          "id": "w384-negative-control-nameless",
+          "className": null
+        }
+      ]
+    },
+    "restored": {
+      "namelessCountAfterRemoval": 0,
+      "clean": true
+    },
+    "pureChecker": "always-on test also validates accessibleNameIssues([{name:\"\"}])"
+  },
+  "summary": {
+    "checks": 132,
+    "passed": 127,
+    "failed": 5,
+    "contractChecks": 31,
+    "contractFailed": 0,
+    "findings": 10,
+    "findingsBySeverity": {
+      "low": 7,
+      "medium": 2,
+      "high": 1
+    },
+    "stopRequestsTotal": 15,
+    "v7PollsObserved": 3,
+    "surfacesAudited": 7
+  },
+  "tests": {
+    "file": "apps/local-runtime/test/v10-stop-control-ui-a11y.test.js",
+    "defaultRun": "pure checker negative control runs; live Chromium audit is skipped unless SHALL_V10_STOP_UI_A11Y=1",
+    "thisRun": "live Chromium audit"
+  },
+  "focusAfterRead": {
+    "id": null,
+    "tag": "BODY",
+    "isBody": true,
+    "insideStop": false,
+    "insideModal": false,
+    "outlineStyle": "none",
+    "outlineWidth": "3px",
+    "boxShadow": "none"
+  },
+  "repaint": {
+    "draftReason": "W384 DRAFT preserved across the 15 s V7 status poll",
+    "draftDeadline": "45000",
+    "before": {
+      "scrollTop": 11272,
+      "reason": "W384 DRAFT preserved across the 15 s V7 status poll",
+      "deadline": "45000",
+      "activeId": "v7stop-reason",
+      "selectionStart": 51,
+      "stopRequestCount": null
+    },
+    "after": {
+      "scrollTop": 11272,
+      "reason": "W384 DRAFT preserved across the 15 s V7 status poll",
+      "deadline": "45000",
+      "activeId": "v7stop-reason",
+      "selectionStart": 0,
+      "viewDisplay": "active"
+    },
+    "stopRequestsDuringPoll": 0,
+    "waitedMs": 14281,
+    "scrollEventsDuringPoll": [],
+    "caretResetByRepaint": true
+  },
+  "subheadStructure": {
+    "count": 5,
+    "nonHeading": 5,
+    "items": [
+      {
+        "text": "Active barriers (0)",
+        "tag": "div",
+        "isHeading": false
+      },
+      {
+        "text": "Unresolved active task ids (1)",
+        "tag": "div",
+        "isHeading": false
+      },
+      {
+        "text": "Request a stop barrier",
+        "tag": "div",
+        "isHeading": false
+      },
+      {
+        "text": "Task acknowledgement & outcome",
+        "tag": "div",
+        "isHeading": false
+      },
+      {
+        "text": "Declared effects & reconciliation",
+        "tag": "div",
+        "isHeading": false
+      }
+    ]
+  },
+  "liveRegion": {
+    "regions": [
+      {
+        "id": "v3-settings-v7-body",
+        "live": "polite",
+        "role": null,
+        "level": "ancestor",
+        "textLength": 11228
+      },
+      {
+        "id": "v3-view",
+        "live": "polite",
+        "role": null,
+        "level": "ancestor",
+        "textLength": 63516
+      }
+    ]
+  },
+  "targets1440": {
+    "checked": 22,
+    "under24": 0,
+    "under44": 21
+  },
+  "tabTraversal": {
+    "expectedTabOrder": [
+      "v7stop-refresh-btn",
+      "button:Use this task id",
+      "v7stop-sweep-btn",
+      "v7stop-kind",
+      "v7stop-scope-type",
+      "v7stop-reason",
+      "v7stop-deadline",
+      "v7stop-request-btn",
+      "v7stop-task-id",
+      "v7stop-ack-state",
+      "v7stop-ack-note",
+      "v7stop-ack-btn",
+      "v7stop-outcome",
+      "v7stop-outcome-btn",
+      "v7stop-effect-id",
+      "v7stop-classification",
+      "v7stop-effect-label",
+      "v7stop-effect-btn",
+      "v7stop-reconcile-outcome",
+      "v7stop-evidence",
+      "v7stop-reconcile-btn",
+      "summary:Runtime metadata, capabilities"
+    ],
+    "stops": [
+      {
+        "id": "v7stop-refresh-btn",
+        "name": "Refresh stop-control status",
+        "outlineStyle": "none",
+        "outlineWidth": "3px",
+        "offset": "0px",
+        "boxShadow": "rgba(55, 38, 20, 0.06) 0px 1px 2px 0px, rgba(55, 38, 20, 0.04) 0px 1px 8px 0px",
+        "hasIndicator": true
+      },
+      {
+        "id": null,
+        "name": "Use this task id",
+        "outlineStyle": "solid",
+        "outlineWidth": "2px",
+        "offset": "2px",
+        "boxShadow": "none",
+        "hasIndicator": true
+      },
+      {
+        "id": "v7stop-sweep-btn",
+        "name": "Sweep overdue signals",
+        "outlineStyle": "solid",
+        "outlineWidth": "2px",
+        "offset": "2px",
+        "boxShadow": "rgba(55, 38, 20, 0.06) 0px 1px 2px 0px, rgba(55, 38, 20, 0.04) 0px 1px 8px 0px",
+        "hasIndicator": true
+      },
+      {
+        "id": "v7stop-kind",
+        "name": "Pause Drain Cancel Emergency",
+        "outlineStyle": "solid",
+        "outlineWidth": "2px",
+        "offset": "2px",
+        "boxShadow": "none",
+        "hasIndicator": true
+      },
+      {
+        "id": "v7stop-scope-type",
+        "name": "global account workspace project agent task",
+        "outlineStyle": "solid",
+        "outlineWidth": "2px",
+        "offset": "2px",
+        "boxShadow": "none",
+        "hasIndicator": true
+      },
+      {
+        "id": "v7stop-reason",
+        "name": "",
+        "outlineStyle": "solid",
+        "outlineWidth": "2px",
+        "offset": "2px",
+        "boxShadow": "none",
+        "hasIndicator": true
+      },
+      {
+        "id": "v7stop-deadline",
+        "name": "",
+        "outlineStyle": "solid",
+        "outlineWidth": "2px",
+        "offset": "2px",
+        "boxShadow": "none",
+        "hasIndicator": true
+      },
+      {
+        "id": "v7stop-request-btn",
+        "name": "Request pause",
+        "outlineStyle": "solid",
+        "outlineWidth": "2px",
+        "offset": "2px",
+        "boxShadow": "rgba(55, 38, 20, 0.06) 0px 1px 2px 0px, rgba(55, 38, 20, 0.04) 0px 1px 8px 0px",
+        "hasIndicator": true
+      },
+      {
+        "id": "v7stop-task-id",
+        "name": "",
+        "outlineStyle": "solid",
+        "outlineWidth": "2px",
+        "offset": "2px",
+        "boxShadow": "none",
+        "hasIndicator": true
+      },
+      {
+        "id": "v7stop-ack-state",
+        "name": "acknowledged unsupported still_running unknown",
+        "outlineStyle": "solid",
+        "outlineWidth": "2px",
+        "offset": "2px",
+        "boxShadow": "none",
+        "hasIndicator": true
+      },
+      {
+        "id": "v7stop-ack-note",
+        "name": "",
+        "outlineStyle": "solid",
+        "outlineWidth": "2px",
+        "offset": "2px",
+        "boxShadow": "none",
+        "hasIndicator": true
+      },
+      {
+        "id": "v7stop-ack-btn",
+        "name": "Record acknowledgement",
+        "outlineStyle": "solid",
+        "outlineWidth": "2px",
+        "offset": "2px",
+        "boxShadow": "rgba(55, 38, 20, 0.06) 0px 1px 2px 0px, rgba(55, 38, 20, 0.04) 0px 1px 8px 0px",
+        "hasIndicator": true
+      },
+      {
+        "id": "v7stop-outcome",
+        "name": "completed failed cancelled",
+        "outlineStyle": "solid",
+        "outlineWidth": "2px",
+        "offset": "2px",
+        "boxShadow": "none",
+        "hasIndicator": true
+      },
+      {
+        "id": "v7stop-outcome-btn",
+        "name": "Record outcome for the task id above",
+        "outlineStyle": "solid",
+        "outlineWidth": "2px",
+        "offset": "2px",
+        "boxShadow": "rgba(55, 38, 20, 0.06) 0px 1px 2px 0px, rgba(55, 38, 20, 0.04) 0px 1px 8px 0px",
+        "hasIndicator": true
+      },
+      {
+        "id": "v7stop-effect-id",
+        "name": "",
+        "outlineStyle": "solid",
+        "outlineWidth": "2px",
+        "offset": "2px",
+        "boxShadow": "none",
+        "hasIndicator": true
+      },
+      {
+        "id": "v7stop-classification",
+        "name": "none completed pending unknown",
+        "outlineStyle": "solid",
+        "outlineWidth": "2px",
+        "offset": "2px",
+        "boxShadow": "none",
+        "hasIndicator": true
+      },
+      {
+        "id": "v7stop-effect-label",
+        "name": "",
+        "outlineStyle": "solid",
+        "outlineWidth": "2px",
+        "offset": "2px",
+        "boxShadow": "none",
+        "hasIndicator": true
+      },
+      {
+        "id": "v7stop-effect-btn",
+        "name": "Record declared effect for the task id above",
+        "outlineStyle": "solid",
+        "outlineWidth": "2px",
+        "offset": "2px",
+        "boxShadow": "rgba(55, 38, 20, 0.06) 0px 1px 2px 0px, rgba(55, 38, 20, 0.04) 0px 1px 8px 0px",
+        "hasIndicator": true
+      },
+      {
+        "id": "v7stop-reconcile-outcome",
+        "name": "applied not_applied compensated",
+        "outlineStyle": "solid",
+        "outlineWidth": "2px",
+        "offset": "2px",
+        "boxShadow": "none",
+        "hasIndicator": true
+      },
+      {
+        "id": "v7stop-evidence",
+        "name": "",
+        "outlineStyle": "solid",
+        "outlineWidth": "2px",
+        "offset": "2px",
+        "boxShadow": "none",
+        "hasIndicator": true
+      },
+      {
+        "id": "v7stop-reconcile-btn",
+        "name": "Reconcile this effect with the evidence",
+        "outlineStyle": "solid",
+        "outlineWidth": "2px",
+        "offset": "2px",
+        "boxShadow": "rgba(55, 38, 20, 0.06) 0px 1px 2px 0px, rgba(55, 38, 20, 0.04) 0px 1px 8px 0px",
+        "hasIndicator": true
+      },
+      {
+        "id": null,
+        "name": "Runtime metadata, capabilities and totals",
+        "outlineStyle": "solid",
+        "outlineWidth": "2px",
+        "offset": "2px",
+        "boxShadow": "none",
+        "hasIndicator": true
+      }
+    ],
+    "after": {
+      "id": "v3-v7-limit-scope",
+      "tag": "SELECT",
+      "isBody": false,
+      "insideStop": false,
+      "insideModal": false,
+      "outlineStyle": "solid",
+      "outlineWidth": "2px",
+      "boxShadow": "none"
+    }
+  },
+  "serverErrors": {
+    "real400": {
+      "request": "POST request with 250-char scope id",
+      "status": 400,
+      "code": "stop/invalid-scope",
+      "alertRole": "alert",
+      "activeId": null,
+      "alertInViewport": false,
+      "alertText": "Stop-control input rejected. Pause stop request was rejected as invalid input (400 · stop/invalid-scope). scope.id must be at most 240 characters"
+    },
+    "real409": {
+      "request": "repeat reconcile for an already-reconciled effect",
+      "status": 409,
+      "code": "stop/effect-already-reconciled",
+      "alertRole": "alert",
+      "alertStatusAttr": "409",
+      "activeId": null,
+      "alertInViewport": false,
+      "alertText": "The runtime refused the change. Effect reconciliation was refused by the runtime (409 · stop/effect-already-reconciled). effect eff-w384-unresolved-1 is already reconciled"
+    },
+    "real503": {
+      "request": "GET status after tampering the temp SQLite v7.stopControl.state.v1 row",
+      "status": 503,
+      "code": "stop_control/state_corrupt",
+      "corrupt": true,
+      "alert": {
+        "kind": "corrupt",
+        "status": "503",
+        "code": "stop_control/state_corrupt",
+        "role": "alert",
+        "text": "Stop-control state failed its integrity check. The stop-control ledger failed its integrity check (stop_control/state_corrupt) and every stop-control route is failing closed (503). No state is shown and no action was applied. Runtime: the persisted stop-control state failed integrity validation; stop-control routes and admission fail closed",
+        "inViewport": true,
+        "rect": {
+          "top": 258,
+          "bottom": 353,
+          "height": 96,
+          "width": 694
+        },
+        "activeId": null,
+        "activeTag": "BODY",
+        "activeInsideAlert": false,
+        "activeInsideStop": false,
+        "activeInViewport": true
+      },
+      "dom": {
+        "viewPresent": false,
+        "formsVisible": 0,
+        "alertTitle": "Stop-control state failed its integrity check.",
+        "locked": false
+      },
+      "viewAfter": null,
+      "alertInViewport": true,
+      "activeId": null
+    }
+  },
+  "dialogs": {
+    "emergency": {
+      "visible": true,
+      "role": "dialog",
+      "ariaModal": "true",
+      "labelledby": "v3-modal-title",
+      "label": "Confirm emergency stop request",
+      "describedby": null,
+      "h2": [
+        "Confirm emergency stop request"
+      ],
+      "activeId": "v7stop-dialog-cancel",
+      "activeTag": "BUTTON",
+      "activeInside": true,
+      "focusables": [
+        "v7stop-dialog-cancel",
+        "v7stop-dialog-confirm"
+      ],
+      "appInert": true,
+      "appAriaHidden": "true",
+      "confirmClass": "btn danger",
+      "autofocusCount": 0,
+      "text": "Confirm emergency stop request No request has been sent yet. Review the exact body that will be posted to POST /api/v1/v7/stop-control/request. Kind emergency — Emergency Scope global — every scope Reason W384 synthetic emergency — no real process Ack deadline 30000 ms This is an emergency barrier: it is global, supersedes every active barrier, blocks every scope, sends one cooperative cancel request to every active task and links one existing emergency stop. It never kills an OS process and never signals a pid. If the linked legacy stop fails, the ledger barrier still blocks. Cancel — send nothing Confirm emergency request",
+      "boxWidth": 920,
+      "boxTop": 266,
+      "dialogHidden": false
+    },
+    "emergencyContrastLight": {
+      "checked": 15,
+      "failureCount": 0,
+      "failures": []
+    },
+    "emergencyContrastDark": {
+      "checked": 15,
+      "failureCount": 0,
+      "failures": []
+    },
+    "emergencyFocusSequence": [
+      "v7stop-dialog-cancel",
+      "v7stop-dialog-confirm",
+      "v7stop-dialog-cancel",
+      "v7stop-dialog-confirm",
+      "v7stop-dialog-cancel",
+      "v7stop-dialog-confirm",
+      "shift:v7stop-dialog-cancel"
+    ],
+    "emergencyAfterEscape": {
+      "active": {
+        "id": "v7stop-request-btn",
+        "tag": "BUTTON",
+        "isBody": false,
+        "insideStop": true,
+        "insideModal": false,
+        "outlineStyle": "solid",
+        "outlineWidth": "2px",
+        "boxShadow": "rgba(55, 38, 20, 0.06) 0px 1px 2px 0px, rgba(55, 38, 20, 0.04) 0px 1px 8px 0px"
+      },
+      "modalHidden": true,
+      "appInert": false,
+      "appAriaHidden": null,
+      "dialogNodes": 0
+    },
+    "resume": {
+      "visible": true,
+      "role": "dialog",
+      "ariaModal": "true",
+      "labelledby": "v3-modal-title",
+      "label": "Confirm resume of the stop barrier",
+      "describedby": null,
+      "h2": [
+        "Confirm resume of the stop barrier"
+      ],
+      "activeId": "v7stop-dialog-cancel",
+      "activeTag": "BUTTON",
+      "activeInside": true,
+      "focusables": [
+        "v7stop-dialog-cancel",
+        "v7stop-dialog-confirm"
+      ],
+      "appInert": true,
+      "appAriaHidden": "true",
+      "confirmClass": "btn danger",
+      "autofocusCount": 0,
+      "text": "Confirm resume of the stop barrier No resume has been sent yet. This posts exactly the reauthorization record you entered to POST /api/v1/v7/stop-control/resume. Barriers all active barriers in the preview Reauthorization id w384-reauth-1 Granted at (entered) Wed Dec 23 2026 06:04:47 GMT+0400 (Gulf Standard Time) · epoch ms 1797991487000 Expires at (entered) Wed Dec 23 2026 06:14:47 GMT+0400 (Gulf Standard Time) · epoch ms 1797992087000 Preview digest (entered) b772f433d749416d31f1a56d2838d74c7a4d0a4a9d34c5dc66b2d2245654220b Reason none supplied Resume only lifts the released barrier(s). It never restarts cancelled work and never reverses completed effects. The runtime refuses a stale digest, a non-fresh grant or an expired record. Continue only if you entered this record yourself for the current preview. Cancel — send nothing Confirm resume",
+      "boxWidth": 920,
+      "boxTop": 254,
+      "dialogHidden": false
+    },
+    "resumeContrastLight": {
+      "checked": 20,
+      "failureCount": 0,
+      "failures": []
+    },
+    "resumeAfterEscape": {
+      "id": "v7stop-resume-btn",
+      "tag": "BUTTON",
+      "isBody": false,
+      "insideStop": true,
+      "insideModal": false,
+      "outlineStyle": "solid",
+      "outlineWidth": "2px",
+      "boxShadow": "rgba(55, 38, 20, 0.06) 0px 1px 2px 0px, rgba(55, 38, 20, 0.04) 0px 1px 8px 0px"
+    }
+  },
+  "stoppedTransitions": {
+    "transitionsSeen": 16,
+    "stoppedTrueCount": 1,
+    "releasedAt": 1797991481014,
+    "sample": [
+      {
+        "display": "active",
+        "stopped": "false",
+        "at": 1797991460529
+      },
+      {
+        "display": "active",
+        "stopped": "false",
+        "at": 1797991474742
+      },
+      {
+        "display": "active",
+        "stopped": "false",
+        "at": 1797991474768
+      },
+      {
+        "display": "active",
+        "stopped": "false",
+        "at": 1797991477116
+      },
+      {
+        "display": "active",
+        "stopped": "false",
+        "at": 1797991477132
+      },
+      {
+        "display": "active",
+        "stopped": "false",
+        "at": 1797991478135
+      },
+      {
+        "display": "active",
+        "stopped": "false",
+        "at": 1797991478147
+      },
+      {
+        "display": "active",
+        "stopped": "false",
+        "at": 1797991478204
+      },
+      {
+        "display": "active",
+        "stopped": "false",
+        "at": 1797991478220
+      },
+      {
+        "display": "active",
+        "stopped": "false",
+        "at": 1797991478298
+      },
+      {
+        "display": "paused",
+        "stopped": "false",
+        "at": 1797991478315
+      },
+      {
+        "display": "paused",
+        "stopped": "false",
+        "at": 1797991478616
+      },
+      {
+        "display": "paused",
+        "stopped": "false",
+        "at": 1797991480299
+      },
+      {
+        "display": "stopping",
+        "stopped": "false",
+        "at": 1797991480389
+      },
+      {
+        "display": "stopping",
+        "stopped": "false",
+        "at": 1797991481353
+      },
+      {
+        "display": "stopped",
+        "stopped": "true",
+        "at": 1797991481365
+      }
+    ]
+  },
+  "blockedResume": {
+    "view": {
+      "display": "reconciling",
+      "stopped": "false",
+      "label": "Reconciling",
+      "stoppedText": "false",
+      "stateNote": "Not Stopped. No active tasks remain, but unresolved effects must be reconciled before the runtime can report Stopped.",
+      "activeBarriers": 1,
+      "hasResumeForm": false,
+      "previewAllowed": "false",
+      "previewCurrent": "true",
+      "digest": "239e25b140076924dfb4f01c3b78d399318ce21b1f87371a5e2a1597ec3697e1",
+      "errorKinds": [],
+      "actionError": null,
+      "actionNotice": "Effect eff-w384-unresolved-1 on prompt:pr_3ede3c76:1 recorded as pending. This unresolved effect blocks Stopped and resume until reconciled with evidence. The runtime view is Reconciling.",
+      "modalHidden": true,
+      "loading": false,
+      "textIncludesNotStopped": true
+    },
+    "previewText": "Resume preview\nblocked\nstate revision 7 · preview at 2026-12-23T02:04:42.996Z\nAllowed\nfalse\nBarriers\nbarrier-2\nKinds\nemergency\nResume digest\n239e25b140076924dfb4f01c3b78d399318ce21b1f87371a5e2a1597ec3697e1\nBlockers\nunresolved_effects — 1 side effect(s) still require reconciliation eff-w384-unresolved-1\nBlocking task ids\nnone\nBlocking effect ids\neff-w384-unresolved-1\nUnresolved task ids\nnone\nUnresolved effect ids\neff-w384-unresolved-1\nIrreversible effect ids\nnone\nReverses completed effects\nfalse\nRestarts cancelled work\nfalse\nRequirements\nexplicit_confirmation, fresh_reauthorization",
+    "unavailableNotice": "Resume stays unavailable while the preview reports allowed=false. Finish or reconcile the blockers shown, then take a new preview.",
+    "composeAfter": [
+      "unresolved_effects",
+      "eff-w384-unresolved-1"
+    ]
+  },
+  "staleErrorAfterSuccessfulPreview": {
+    "kind": "conflict",
+    "status": "409",
+    "code": "stop/effect-already-reconciled",
+    "role": "alert",
+    "text": "The runtime refused the change. Effect reconciliation was refused by the runtime (409 · stop/effect-already-reconciled). effect eff-w384-unresolved-1 is already reconciled",
+    "inViewport": false,
+    "rect": {
+      "top": -777,
+      "bottom": -720,
+      "height": 57,
+      "width": 694
+    },
+    "activeId": null,
+    "activeTag": "BODY",
+    "activeInsideAlert": false,
+    "activeInsideStop": false,
+    "activeInViewport": true
+  },
+  "reauth": {
+    "fields": [
+      {
+        "sel": "#v7stop-reauth-id",
+        "exists": true,
+        "value": "",
+        "type": "text",
+        "labelText": [
+          "Reauthorization id (required)"
+        ],
+        "requiredAttr": false,
+        "ariaRequired": null,
+        "autocomplete": "off",
+        "spellcheck": null
+      },
+      {
+        "sel": "#v7stop-reauth-granted",
+        "exists": true,
+        "value": "",
+        "type": "datetime-local",
+        "labelText": [
+          "Granted at — local time (required)"
+        ],
+        "requiredAttr": false,
+        "ariaRequired": null,
+        "autocomplete": null,
+        "spellcheck": null
+      },
+      {
+        "sel": "#v7stop-reauth-expires",
+        "exists": true,
+        "value": "",
+        "type": "datetime-local",
+        "labelText": [
+          "Expires at — local time (required)"
+        ],
+        "requiredAttr": false,
+        "ariaRequired": null,
+        "autocomplete": null,
+        "spellcheck": null
+      },
+      {
+        "sel": "#v7stop-reauth-digest",
+        "exists": true,
+        "value": "",
+        "type": "text",
+        "labelText": [
+          "Current preview digest (required)"
+        ],
+        "requiredAttr": false,
+        "ariaRequired": null,
+        "autocomplete": "off",
+        "spellcheck": "false"
+      }
+    ],
+    "checkbox": {
+      "exists": true,
+      "checked": false,
+      "labelText": [
+        "I explicitly confirm this resume of the previewed barrier(s) at state revision 8."
+      ],
+      "requiredAttr": false,
+      "ariaRequired": null
+    },
+    "legend": "Resume — confirm and fresh reauthorization",
+    "previewDigest": "b772f433d749416d31f1a56d2838d74c7a4d0a4a9d34c5dc66b2d2245654220b",
+    "requiredProgrammatic": false
+  },
+  "emulatedModal409": {
+    "request": "emulated 409 stop/reauthorization-stale while resume step-up dialog is open",
+    "emulatedResponse": true,
+    "realServer": false,
+    "snapshot": {
+      "modalOpen": true,
+      "dialogStillShowsConfirm": true,
+      "alertExists": true,
+      "alertText": "The runtime refused the change. The resume digest is stale: the stop-control state changed after this preview. Take a new preview; nothing was resumed. Runtime: reauthorization digest does not match the current preview (W384 audit-emulated refusal) expected digest: w384 audit-emulated-digest",
+      "alertRole": "alert",
+      "alertStatus": "409",
+      "alertCode": "stop/reauthorization-stale",
+      "alertInsideAriaHidden": true,
+      "alertInsideInert": true,
+      "alertRect": {
+        "top": -1498,
+        "bottom": -1404,
+        "width": 694,
+        "height": 95
+      },
+      "alertRectInViewport": false,
+      "alertHitElement": "v3-modal",
+      "activeId": "v7stop-dialog-confirm",
+      "activeInsideDialog": true,
+      "dialogShowsRefusal": false,
+      "appInert": true,
+      "appAriaHidden": "true",
+      "viewStopped": "true"
+    },
+    "afterEscape": {
+      "active": {
+        "id": "v7stop-resume-btn",
+        "tag": "BUTTON",
+        "isBody": false,
+        "insideStop": true,
+        "insideModal": false,
+        "outlineStyle": "solid",
+        "outlineWidth": "2px",
+        "boxShadow": "rgba(55, 38, 20, 0.06) 0px 1px 2px 0px, rgba(55, 38, 20, 0.04) 0px 1px 8px 0px"
+      },
+      "alert": {
+        "kind": "conflict",
+        "status": "409",
+        "code": "stop/reauthorization-stale",
+        "role": "alert",
+        "text": "The runtime refused the change. The resume digest is stale: the stop-control state changed after this preview. Take a new preview; nothing was resumed. Runtime: reauthorization digest does not match the current preview (W384 audit-emulated refusal) expected digest: w384 audit-emulated-digest",
+        "inViewport": false,
+        "rect": {
+          "top": -1498,
+          "bottom": -1404,
+          "height": 95,
+          "width": 694
+        },
+        "activeId": "v7stop-resume-btn",
+        "activeTag": "BUTTON",
+        "activeInsideAlert": false,
+        "activeInsideStop": true,
+        "activeInViewport": true
+      }
+    }
+  },
+  "afterResume": {
+    "active": {
+      "id": null,
+      "tag": "BODY",
+      "isBody": true,
+      "insideStop": false,
+      "insideModal": false,
+      "outlineStyle": "none",
+      "outlineWidth": "3px",
+      "boxShadow": "none"
+    },
+    "burned": {
+      "formPresent": false,
+      "idValue": null
+    },
+    "focusInsideStop": false
+  },
+  "rtl": {
+    "htmlLang": "ar",
+    "htmlDir": "rtl",
+    "bodyDir": "rtl",
+    "viewDir": "rtl",
+    "stopDir": "rtl",
+    "docScrollWidth": 1440,
+    "innerWidth": 1440,
+    "stopViewPresent": true,
+    "stopDisplay": "active",
+    "stopHeading": "Stop control — pause, drain, cancel, emergency",
+    "ltrIdentifiers": [
+      {
+        "tag": "input",
+        "id": "v7stop-task-id"
+      },
+      {
+        "tag": "input",
+        "id": "v7stop-effect-id"
+      }
+    ]
+  },
+  "help": {
+    "triggersOnPage": 41,
+    "triggersInsideStop": 0,
+    "triggerUsed": {
+      "id": null,
+      "text": "?",
+      "inStop": false
+    }
+  },
+  "ariaSnapshot": "- region \"Stop control — pause, drain, cancel, emergency\":\n  - heading \"Stop control — pause, drain, cancel, emergency\" [level=4]\n  - paragraph: Owner-only stop/pause/drain/cancel/emergency ledger. GET /api/v1/v7/stop-control/status + POST request, ack, outcome, effect, reconcile, sweep, preview-resume, resume. Cooperative only — no OS process is killed, no pid is signalled; Stopped is shown only when the runtime view says stopped=true.\n  - button \"Refresh stop-control status\"\n  - text: \"Last read by this page: Dec 23, 06:04 AM Runtime display (server-derived)\"\n  - strong: Active\n  - text: display\n  - code: active\n  - text: · stopped\n  - code: \"false\"\n  - text: Ledger revision\n  - strong: \"9\"\n  - text: at 2026-12-23T02:04:56.241Z Active barriers\n  - strong: \"0\"\n  - text: none Active tasks / unresolved effects\n  - strong: 0 / 0\n  - text: canResume false\n  - paragraph:\n    - strong: Not Stopped.\n    - text: No active stop barrier is recorded. Work admission is not blocked by this stop-control ledger.\n  - paragraph: \"The label above is the runtime view verbatim. This page never synthesises Stopped: pending or unknown acknowledgements, active tasks and unresolved (pending/unknown) effects keep the runtime label honest. Transport is cooperative only — no OS process is killed and no pid is signalled.\"\n  - text: Active barriers (0) No active stop barrier. The stop-control ledger is not blocking admission.\n  - strong: Tasks in scope\n  - text: Total\n  - strong: \"1\"\n  - text: Active\n  - strong: \"0\"\n  - text: Terminal\n  - strong: \"1\"\n  - text: Completed\n  - strong: \"0\"\n  - text: Failed\n  - strong: \"0\"\n  - text: Cancelled\n  - strong: \"1\"\n  - text: No active task is unresolved in the covered scope.\n  - strong: Acknowledgements\n  - text: Pending\n  - strong: \"0\"\n  - text: Acknowledged\n  - strong: \"1\"\n  - text: Unsupported\n  - strong: \"0\"\n  - text: Still running\n  - strong: \"0\"\n  - text: Unknown (incl. timed_out)\n  - strong: \"0\"\n  - text: Total signalled tasks\n  - strong: \"1\"\n  - paragraph: An acknowledgement never marks a task terminal on its own. timed_out is classified as unknown; pending, unsupported, still_running and unknown keep the task unresolved and are never shown as Stopped.\n  - strong: Effects\n  - text: Total\n  - strong: \"1\"\n  - text: Unresolved\n  - strong: \"0\"\n  - text: Pending\n  - strong: \"0\"\n  - text: Unknown\n  - strong: \"0\"\n  - text: Completed (irreversible)\n  - strong: \"0\"\n  - text: None\n  - strong: \"0\"\n  - text: Reconciled\n  - strong: \"1\"\n  - paragraph: Effects are caller-declared. none and completed are resolved; completed is irreversible and is never reversed. pending/unknown block Stopped and resume until reconciled with explicit evidence.\n  - text: No unresolved effect (pending or unknown without reconciliation) in the covered scope.\n  - button \"Sweep overdue signals\"\n  - text: Sweep promotes overdue pending signals to timed_out (view class unknown) and retries undelivered signals. It never marks a task terminal.\n  - region \"Request a stop barrier\":\n    - text: Request a stop barrier\n    - strong: Pause\n    - text: Admission hold only — new claims and retries in this scope are blocked. Active work keeps running untouched and no cancel signal is sent. Pause never displays Stopped.\n    - strong: Drain\n    - text: Admission hold and wait — no cancel signal is sent. Active tasks in scope keep running; the view becomes Stopped only when active tasks are 0 and no unresolved effects remain.\n    - strong: Cancel\n    - text: Admission blocked in this scope and one cooperative cancel request per active task in scope. Stopped only after task outcomes and unresolved effects are reconciled.\n    - strong: Emergency\n    - text: Always global — supersedes every active barrier, blocks every scope, sends cooperative cancel to every active task and links one existing emergency stop. Stopped only after tasks are 0 and unresolved effects are reconciled. Kind\n    - combobox \"Kind\":\n      - option \"Pause\"\n      - option \"Drain\"\n      - option \"Cancel\"\n      - option \"Emergency\" [selected]\n    - text: Scope type\n    - combobox \"Scope type\" [disabled]:\n      - option \"global\" [selected]\n      - option \"account\"\n      - option \"workspace\"\n      - option \"project\"\n      - option \"agent\"\n      - option \"task\"\n    - text: Scope id\n    - textbox \"Scope id\" [disabled]:\n      - /placeholder: exact workspace / project / agent / task id\n      - text: w384w384w384w384w384w384w384w384w384w384w384w384w384w384w384w384w384w384w384w384w384w384w384w384w384w384w384w384w384w384w384w384w384w384w384w384w384w384w384w384w384w384w384w384w384w384w384w384w384w384w384w384w384w384w384w384w384w384w384w384w384w384xx\n    - text: Reason (optional)\n    - textbox \"Reason (optional)\": W384 synthetic emergency — no real process\n    - text: Ack deadline in ms (optional)\n    - spinbutton \"Ack deadline in ms (optional)\": \"30000\"\n    - paragraph: \"Emergency is always global: the runtime ignores any other scope and supersedes every active barrier.\"\n    - button \"Review emergency request…\"\n    - text: Cancel and emergency always open a step-up confirmation before any request is sent. Pause and drain send the request directly. Nothing is sent by reading this page or opening help.\n  - region \"Task acknowledgement & outcome\":\n    - text: Task acknowledgement & outcome Task id (use the buttons above or paste the exact id)\n    - textbox \"Task id (use the buttons above or paste the exact id)\":\n      - /placeholder: prompt:<promptRunId>:<attempt>\n      - text: prompt:pr_3ede3c76:1\n    - text: Acknowledgement state\n    - combobox \"Acknowledgement state\":\n      - option \"acknowledged\" [selected]\n      - option \"unsupported\"\n      - option \"still_running\"\n      - option \"unknown\"\n    - text: Note (optional)\n    - textbox \"Note (optional)\"\n    - button \"Record acknowledgement\"\n    - paragraph: Acknowledged means the worker accepted the cooperative cancel request — it does not by itself mean the task stopped. Choose unsupported / still_running / unknown honestly; a pending or unknown acknowledgement never shows Stopped.\n    - text: Terminal outcome\n    - combobox \"Terminal outcome\":\n      - option \"completed\" [selected]\n      - option \"failed\"\n      - option \"cancelled\"\n    - button \"Record outcome for the task id above\"\n    - paragraph: An outcome is your explicit report of what actually happened to the task. It is not inferred from an acknowledgement, and the runtime stays honest until you report it.\n  - region \"Declared effects & reconciliation\":\n    - text: Declared effects & reconciliation Effect id (use the buttons above or paste the exact id)\n    - textbox \"Effect id (use the buttons above or paste the exact id)\": eff-w384-unresolved-1\n    - text: Classification\n    - combobox \"Classification\":\n      - option \"none\"\n      - option \"completed\"\n      - option \"pending\" [selected]\n      - option \"unknown\"\n    - text: Label (optional)\n    - textbox \"Label (optional)\": W384 synthetic remote write receipt unknown\n    - button \"Record declared effect for the task id above\"\n    - paragraph: Effects are caller-declared; the runtime never discovers a provider write. none and completed resolve (completed is irreversible and is never reversed); pending and unknown block Stopped and resume until reconciled.\n    - text: Reconciliation outcome\n    - combobox \"Reconciliation outcome\":\n      - option \"applied\"\n      - option \"not_applied\" [selected]\n      - option \"compensated\"\n    - text: Evidence (required — what you observed and where)\n    - textbox \"Evidence (required — what you observed and where)\": W384 repeated reconcile attempt — expect a refusal.\n    - button \"Reconcile this effect with the evidence\"\n    - paragraph: The runtime records the evidence you enter; it does not verify the provider write. Only pending or unknown effects can be reconciled. completed effects are irreversible.\n  - group: Runtime metadata, capabilities and totals",
+  "finalStates": {
+    "lastView": {
+      "display": "active",
+      "stopped": "false",
+      "label": "Active",
+      "stoppedText": "false",
+      "stateNote": "Not Stopped. No active stop barrier is recorded. Work admission is not blocked by this stop-control ledger.",
+      "activeBarriers": 0,
+      "hasResumeForm": false,
+      "previewAllowed": null,
+      "previewCurrent": null,
+      "digest": "",
+      "errorKinds": [],
+      "actionError": null,
+      "actionNotice": "Resume accepted: released 1 barrier(s) (barrier-2). The runtime now reports “Active”. Resume does not restart cancelled work and never reverses completed effects. Linked existing emergency stop(s) released: emg_eec4b741ec49462c2b.",
+      "modalHidden": true,
+      "loading": false,
+      "textIncludesNotStopped": true
+    },
+    "runtimeDisplay": "active",
+    "runtimeStopped": false,
+    "legacyEmergencyStatus": null
+  },
+  "pageErrors": []
+}
