@@ -1,0 +1,261 @@
+{
+  "schema": "shall.v7.watchdogLowObservationsValidation.v1",
+  "kind": "v7-watchdog-low-observations-validation",
+  "title": "V7 watchdog low-observations independent validation — SW-456/P1-04/R05",
+  "task": "SW-456/P1-04/R05",
+  "validatedTask": "SW-448/P1-04 (W434-O1/W434-O2)",
+  "validatedFixCommit": "c81f31af409701fc9bbd7596c19b76493762c90c",
+  "timeline": {
+    "treeId": "tree-5b69afa374319480",
+    "task": "SW-456/P1-04/R05"
+  },
+  "branch": "swarm/v7-watchdog-low-observations-validation",
+  "baseCommit": "611c45e78bb88308e11bd32efdb04ac0abc286dc",
+  "baseCommitShort": "611c45e7",
+  "worktree": ".worktrees/worker-456-watchdog-low-audit",
+  "generatedAt": "2026-12-23T05:23:42.522Z",
+  "asOfLocal": "2026-12-23 (Asia/Dubai)",
+  "node": "v24.15.0",
+  "platform": "darwin arm64",
+  "evidenceLabel": "INDEPENDENT_FIXTURE_TESTED — PASS, NO BLOCKING FINDINGS",
+  "sourceEditsByValidation": 0,
+  "verdict": "PASS — W434-O1 and W434-O2 independently confirmed fixed; no blocking/medium/high findings; one out-of-scope low residual state-hygiene observation recorded (W456-F1).",
+  "scope": {
+    "newFiles": [
+      "packages/shall-execute/test/runWatchdog.lowObservations.validation.test.js",
+      "docs/implementation/workstreams/v7-watchdog-low-observations-validation.md",
+      "reports/evidence/v7-watchdog-low-observations-validation-2026-12-23.json"
+    ],
+    "existingFilesModified": [],
+    "productSourceFilesModified": [],
+    "note": "NEW files only; sourceEditsByValidation 0; no merge/rebase/push/server/background process."
+  },
+  "inputsRead": [
+    "docs/implementation/workstreams/v7-watchdog-low-observations.md",
+    "docs/implementation/workstreams/v10-r05-watchdog-quota-validation.md",
+    "reports/evidence/v10-r05-watchdog-quota-validation-2026-12-23.json",
+    "packages/shall-execute/src/runWatchdog.js",
+    "packages/shall-execute/test/runWatchdog.test.js",
+    "packages/shall-execute/test/runWatchdog.quotaRetry.test.js",
+    "packages/shall-execute/test/runWatchdog.precedenceCleanup.test.js",
+    "apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js",
+    "packages/shall-router/src/failover.js",
+    "git diff c81f31af^..c81f31af"
+  ],
+  "claims": [
+    {
+      "id": "W456-C1",
+      "claim": "The real classifier gives quota_exhausted retryable:false/handoffRecommended:true and rate_limited retryable:true; precedence ranks token cap before non-retryable before lower conditions; safe states are none/reconciled.",
+      "result": "pass",
+      "test": "fixtures: the real classifier gives quota non-retryable handoff and rate-limit retryable flags; precedence is token cap then non-retryable then unsafe",
+      "detail": "Asserted directly against classifyProviderFailure and the exported SAFE_RECOVERY_SIDE_EFFECT_STATES / CONDITION_PRIORITY constants."
+    },
+    {
+      "id": "W456-C2",
+      "claim": "token_cap_exceeded precedence clears a pending state.runs[*].backoff while action, reason, reassign, retriesUsed, reassignmentsUsed, provider, ownershipEpoch and retryBudget are unchanged from the no-backoff baseline.",
+      "result": "pass",
+      "test": "W434-O1 token_cap_exceeded precedence clears pending state backoff while action, reason, reassign, retriesUsed and budget match the no-backoff baseline",
+      "detail": "Pending retry {attempt:1,delayMs:2000,scheduledAt:T0+200,nextRetryAt:T0+2200}, retriesUsed 1, budget {2,1,1}; quota+tokens at cap at T0+700: action escalate, reason token_cap_exceeded, conditions [token_cap_exceeded,non_retryable_failure], severity critical, decision/state backoff null, reassign null, events condition_detected+escalated only, safe token-cap guidance exactly [stop_further_provider_calls_for_this_run,preserve_checkpoint,escalate_to_owner]. recoveryView equals a fresh no-backoff state at the same at."
+    },
+    {
+      "id": "W456-C3",
+      "claim": "Unsafe sideEffectState precedence clears pending backoff for in_flight, uncertain and quarantined and leaves decision, retriesUsed, budget, provider, epoch and reassignment counters unchanged.",
+      "result": "pass",
+      "test": "W434-O1 unsafe sideEffectState precedence clears pending state backoff for in_flight, uncertain and quarantined with identical decision semantics",
+      "detail": "Loop over the three unsafe states after a pending retry: condition non_retryable_failure, action escalate, reason side_effect_<state>, decision/state backoff null, exact reassign {allowed:false, reason:side_effect_<state>, blockedReasons:[side_effect_<state>], fromProvider:primary, toProvider:secondary, checkpointId, invalidatePreviousWorker:false, ownershipEpoch:1}, retriesUsed 1, reassignmentsUsed 0, budget {2,1,1}, same two events. recoveryView equals a fresh no-backoff state."
+    },
+    {
+      "id": "W456-C4",
+      "claim": "Token cap plus an unsafe sideEffectState keeps token-cap precedence, clears the pending backoff and emits the side-effect hints plus the token-cap primary hints.",
+      "result": "pass",
+      "test": "W434-O1+O2 token cap with an unsafe sideEffectState clears pending backoff, keeps token-cap precedence and includes both hint families",
+      "detail": "quarantined + tokens at cap after a pending retry: condition/reason token_cap_exceeded, conditions [token_cap_exceeded,non_retryable_failure], reassign null, backoff null in decision and state, retriesUsed 1 and budget {2,1,1} preserved, guidance exactly [do_not_retry_or_reassign_until_side_effects_are_reconciled,inspect_remote_state,stop_further_provider_calls_for_this_run,preserve_checkpoint,escalate_to_owner], events condition_detected+escalated. recoveryView equals a fresh no-backoff state."
+    },
+    {
+      "id": "W456-C5",
+      "claim": "Unsafe quota guidance includes both side-effect hints plus do_not_retry_failure/handoff_recommended/preserve_checkpoint/escalate_to_owner as applicable; safe/normal guidance is not cluttered.",
+      "result": "pass",
+      "test": "W434-O2 safe/normal guidance is not cluttered with side-effect hints",
+      "detail": "Unsafe quota guidance is exactly [do_not_retry_or_reassign_until_side_effects_are_reconciled,inspect_remote_state,do_not_retry_failure,handoff_recommended,preserve_checkpoint,escalate_to_owner]. healthy/continue and safe retry guidance is []; safe quota escalation/reassign, reconciled reassign and safe token cap contain no side-effect hint."
+    },
+    {
+      "id": "W456-C6",
+      "claim": "Quota non-retryable/handoff policy still holds: first quota may safely reassign once, later quotas escalate without retry, blocked and handoff:false/omitted handoff paths escalate, and repeated quotas never retry.",
+      "result": "pass",
+      "test": "quota non-retryable/handoff policy still holds: first quota hands off or escalates, repeated quotas never retry, handoff:false and omitted handoff escalate non_retryable_failure",
+      "detail": "First quota with checkpoint+alternate reassigns to secondary (ownershipEpoch 2, retriesUsed 0, reassignmentsUsed 1, budget {2,1,1}, reassign_requested, no retry event). Second quota escalates handoff_recommended with blocked reasons [reassign_limit_reached,alternate_provider_required]. Blocked handoff escalates handoff_recommended with budget intact. handoffRecommended:false and omitted handoff escalate non_retryable_failure with reassign null. Four repeated no-handoff quotas stay non_retryable_failure with retriesUsed 0, budget {2,0,2}, zero retry events and no handoff_recommended hint."
+    },
+    {
+      "id": "W456-C7",
+      "claim": "Ordinary non-quota unsafe guidance still starts with the same two hints and keeps the existing hint order.",
+      "result": "pass",
+      "test": "ordinary non-quota unsafe side-effect guidance still starts with the reconciliation hints and unchanged order",
+      "detail": "Repeated failure + uncertain after a pending retry: condition repeated_failure, action escalate, reason side_effect_uncertain, state backoff null, guidance exactly [do_not_retry_or_reassign_until_side_effects_are_reconciled,inspect_remote_state,preserve_checkpoint,escalate_to_owner]."
+    },
+    {
+      "id": "W456-C8",
+      "claim": "Purity: deep-frozen state and observations are untouched, positive precedence cases are deterministic, and runWatchdog.js has no import/clock/random/IO surface.",
+      "result": "pass",
+      "test": "purity: deep-frozen state and observations are untouched, positive precedence cases are deterministic, and runWatchdog.js has no import/clock/random/IO surface",
+      "detail": "Deep-frozen pending state + deep-frozen observation for token cap, token cap+quarantined and each unsafe state: JSON snapshots before/after equal, two applications give identical serialized state/decision/events, returned state is a new object; static source token scan clean."
+    },
+    {
+      "id": "W456-C9",
+      "claim": "Negative control: a deliberately broken caller that re-applies prior backoff is detected, and the stale schedule has an observable next-decision consequence.",
+      "result": "pass",
+      "test": "negative control: a deliberately broken caller that re-applies the prior backoff is detected, and the stale schedule changes the next decision to wait/backoff_pending",
+      "detail": "Hygiene detector returns [] on fixed result and [run_backoff_not_cleared] on broken state for unsafe and token-cap paths. After reconciled + a later condition before old nextRetryAt: fixed retries attempt 2 (delayMs 4000, nextRetryAt T0+5000, budget {2,2,0}); broken returns wait/backoff_pending with stale attempt-1 schedule."
+    }
+  ],
+  "findings": [
+    {
+      "id": "W456-F1",
+      "severity": "Low",
+      "scopeStatus": "out-of-W434-O1/O2-scope; pre-existing residual; not fixed (validation only)",
+      "title": "Expired retry schedule can remain in state.runs[*].backoff on the retry-exhausted safe_reassignment-blocked escalation path",
+      "detail": "At runWatchdog.js:935 the final blocked safe_reassignment escalation branch does not clear run.backoff. Sequence: retry attempt 1 at T0+200 (nextRetryAt T0+2200), attempt 2 at T0+2200 (nextRetryAt T0+6200), then a rate_limited failure at T0+7000 with retry budget exhausted and reassignment blocked. Result: action escalate, reason checkpoint_missing, decision.backoff null, retriesUsed 2, budget {2,2,0}, but state.runs[RUN_ID].backoff still holds the attempt-2 object. It is expired (nextRetryAt <= lastAt <= at), so the at < nextRetryAt wait branch cannot fire and no retry is scheduled. W434-O1 is specifically about a prior pending schedule on token-cap/unsafe precedence, which passes. Optional follow-up: clear run.backoff in that final branch too.",
+      "safetyImpact": "none observed; expired schedule only; no wait/retry/side-effect duplication",
+      "blocking": false
+    }
+  ],
+  "limits": [
+    "Pure deterministic fixtures only: no live provider/quota response, worker, tool, network, database, scheduler, UI or timer was exercised.",
+    "The negative control is an in-test broken caller double; no product source was mutated. Its detector targets terminal precedence escalation invariants (action escalate, backoff cleared, counters/budget unchanged).",
+    "Only the pure reducer and real classifier were exercised. The v7Runtime caller path was not driven and no caller-side dispatch behavior is claimed.",
+    "The full workspace test suite was not re-run; only the full packages/shall-execute package suite, targeted watchdog suites, the supplementary SW-434 validation and the secret scan were run.",
+    "Branch base 611c45e7 already contains the merged SW-448 fix commit c81f31af. A file cannot contain its own validation commit hash; the worker reports it to the Lead and in the completion message.",
+    "SW-434 validation suite still has one pre-existing stale fingerprint failure for runWatchdog.js (documented by SW-448; evidence JSONs were not touched).",
+    "The evidence JSON is a snapshot of fingerprints at base 611c45e7; it is not a CI gate and becomes stale if later commits touch those files.",
+    "This is independent fixture validation of the low-observation fix; it is not a merge, not a full workspace qualification and not self-certification."
+  ],
+  "verification": {
+    "newTest": {
+      "command": "node --test packages/shall-execute/test/runWatchdog.lowObservations.validation.test.js",
+      "tests": 9,
+      "pass": 9,
+      "fail": 0,
+      "skipped": 0,
+      "exitCode": 0,
+      "testNames": [
+        "fixtures: the real classifier gives quota non-retryable handoff and rate-limit retryable flags; precedence is token cap then non-retryable then unsafe",
+        "W434-O1 token_cap_exceeded precedence clears pending state backoff while action, reason, reassign, retriesUsed and budget match the no-backoff baseline",
+        "W434-O1 unsafe sideEffectState precedence clears pending state backoff for in_flight, uncertain and quarantined with identical decision semantics",
+        "W434-O1+O2 token cap with an unsafe sideEffectState clears pending backoff, keeps token-cap precedence and includes both hint families",
+        "W434-O2 safe/normal guidance is not cluttered with side-effect hints",
+        "quota non-retryable/handoff policy still holds: first quota hands off or escalates, repeated quotas never retry, handoff:false and omitted handoff escalate non_retryable_failure",
+        "ordinary non-quota unsafe side-effect guidance still starts with the reconciliation hints and unchanged order",
+        "purity: deep-frozen state and observations are untouched, positive precedence cases are deterministic, and runWatchdog.js has no import/clock/random/IO surface",
+        "negative control: a deliberately broken caller that re-applies the prior backoff is detected, and the stale schedule changes the next decision to wait/backoff_pending"
+      ]
+    },
+    "targetedWatchdog": {
+      "command": "node --test packages/shall-execute/test/runWatchdog.test.js packages/shall-execute/test/runWatchdog.quotaRetry.test.js packages/shall-execute/test/runWatchdog.precedenceCleanup.test.js",
+      "tests": 28,
+      "pass": 28,
+      "fail": 0,
+      "skipped": 0,
+      "exitCode": 0
+    },
+    "fullShallExecutePackage": {
+      "command": "npm test --workspace @shall/shall-execute",
+      "tests": 126,
+      "pass": 125,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 1,
+      "todo": 0,
+      "exitCode": 0,
+      "skippedDetail": "existing vendor/cezar read-only test: submodule not initialized in this checkout",
+      "includesNewTest": true
+    },
+    "secretScan": {
+      "command": "npm run secret-scan",
+      "passed": true,
+      "trackedTextFiles": 1873,
+      "findings": 0,
+      "exitCode": 0,
+      "scope": "current tree only",
+      "includesNewScopeFiles": true,
+      "note": "Count measured after writing this evidence file; includes the three new files."
+    },
+    "mutationPreFix": {
+      "command": "new test copied to a temp tree with packages/shall-execute/src/runWatchdog.js from c81f31af^",
+      "tests": 9,
+      "pass": 3,
+      "fail": 6,
+      "exitCode": 1,
+      "note": "The same test is sensitive to the real fix; failing tests cover O1 backoff clearing, O2 hint placement and the negative control. Temp tree removed; worktree source untouched."
+    },
+    "supplementaryW434UpdatedValidation": {
+      "command": "node --test apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js",
+      "tests": 13,
+      "pass": 12,
+      "fail": 1,
+      "skipped": 0,
+      "exitCode": 1,
+      "passedTest": "fixed low observations (SW-448): precedence escalations clear a prior pending backoff; quota+unsafe guidance includes side-effect hints",
+      "failure": "evidence JSON: pre-existing stale fingerprint pin for packages/shall-execute/src/runWatchdog.js after SW-448; documented by SW-448, not caused by this validation"
+    },
+    "fullWorkspaceSuite": {
+      "run": false,
+      "note": "Not re-run for this task; the assignment requested full package tests and secret scan. The SW-448 report records the workspace suite as not green due to pre-existing failures and stale evidence pins; no green workspace claim is made."
+    }
+  },
+  "referencedFileFingerprints": [
+    {
+      "path": "packages/shall-execute/src/runWatchdog.js",
+      "bytes": 45018,
+      "sha256": "6c4780bcdf00917adb26b8c82fb57eda5479682ac1ae028cbdb8d0afe9f930db"
+    },
+    {
+      "path": "packages/shall-router/src/failover.js",
+      "bytes": 36311,
+      "sha256": "1a3da8bd9c4c4d3a6b788d872a3acacd0d6e2bbd60bf0a2a7ad13dc00022953a"
+    },
+    {
+      "path": "packages/shall-execute/test/runWatchdog.test.js",
+      "bytes": 42862,
+      "sha256": "1d01865f8732ecd608c1be906888087597173b057ea26633ed14854880fb525f"
+    },
+    {
+      "path": "packages/shall-execute/test/runWatchdog.quotaRetry.test.js",
+      "bytes": 14256,
+      "sha256": "301c669dea7be0d4deef556526c2dd37f0122806f2d057290ebb61d379070a58"
+    },
+    {
+      "path": "packages/shall-execute/test/runWatchdog.precedenceCleanup.test.js",
+      "bytes": 10966,
+      "sha256": "52cbfd27b03b8d1422e75a7f0aac5711bf54a2595b66cdeae2b4adef9d5034e2"
+    },
+    {
+      "path": "packages/shall-execute/test/runWatchdog.lowObservations.validation.test.js",
+      "bytes": 29445,
+      "sha256": "8f5529e826e25c4fc8739d73442867c700702cf882aa07b59eb47436d0e3ca25"
+    },
+    {
+      "path": "docs/implementation/workstreams/v7-watchdog-low-observations.md",
+      "bytes": 12314,
+      "sha256": "8939e06e2f92d87451b8bf6f68c23d4c12b36ea6cea0dad2410bfa9a78dd5f72"
+    },
+    {
+      "path": "docs/implementation/workstreams/v7-watchdog-low-observations-validation.md",
+      "bytes": 14956,
+      "sha256": "d9ea2a369425a2cefa39770f5d1bccf560f79939d0ef9d5a27e7eaa143f8f97c"
+    },
+    {
+      "path": "docs/implementation/workstreams/v10-r05-watchdog-quota-validation.md",
+      "bytes": 18624,
+      "sha256": "b5bbcbdef554c86e1dad96814f0fbb07eb23f0dfb48e7f7dcb2f75da02894fbb"
+    },
+    {
+      "path": "reports/evidence/v10-r05-watchdog-quota-validation-2026-12-23.json",
+      "bytes": 19299,
+      "sha256": "2e4e9a816c53939b68573f8569cb49a9a4a145ef794fed31a64bfb14337b8fc9"
+    },
+    {
+      "path": "apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js",
+      "bytes": 40650,
+      "sha256": "cdaa85c6a53176c5fc0c5dc0a09102b2d260f61ac5374b43e3ec34fc4a31ac29"
+    }
+  ]
+}
