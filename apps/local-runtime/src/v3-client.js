@@ -13247,7 +13247,7 @@ function renderSettings() {
       ${settingsRemoteHtml(settingsFilter)}
       ${settingsV7RoutingHtml(settingsFilter)}
       <div class="card setting-card" id="v3-pwa-install-card" data-settings-section="install"${settingsSearchHiddenAttr('install', settingsFilter)} ${pwaInstallPrompt ? '' : 'hidden'}><h3>Install Shall</h3><p>Install this workspace as a standalone app for a focused window and offline shell. Your browser provides the install prompt; nothing installs automatically and no store submission is implied.</p><button class="btn primary" id="v3-pwa-install">Install app</button></div>
-      <div class="card setting-card" data-settings-section="owner-report"${settingsSearchHiddenAttr('owner-report', settingsFilter)}><h3>Owner report</h3><p>Print-ready branded runtime snapshot using the approved 53B logo. Print or save it as PDF from the report page.</p><a class="btn" href="/reports/owner" target="_blank" rel="noopener">Open owner report</a></div><div class="card setting-card" data-settings-section="build"${settingsSearchHiddenAttr('build', settingsFilter)}><h3>This build</h3><p>V3.0 workspace shell · same authoritative runtime and scheduler as desktop. <span class="muted">Local-first, zero additional spend by default.</span></p><button class="btn" id="v3-reload">Reload workspace</button></div>
+      <div class="card setting-card" data-settings-section="owner-report"${settingsSearchHiddenAttr('owner-report', settingsFilter)}><h3>Owner report</h3><p>Print-ready branded runtime snapshot using the approved 53B logo. Print or save it as PDF from the report page.</p><a class="btn" href="/reports/owner" target="_blank" rel="noopener">Open owner report</a></div><div class="card setting-card" data-settings-section="build"${settingsSearchHiddenAttr('build', settingsFilter)}><h3>This build</h3><p>V3.0 workspace shell · same authoritative runtime and scheduler as desktop. <span class="muted">Local-first, zero additional spend by default.</span></p><button class="btn" id="v3-reload">Reload workspace</button> <button type="button" class="btn" data-v7release-open="1">Open Release Provenance (owner only)</button> <span class="muted small">Read-only release status, checks, remedies and missing evidence in V7 Controls.</span></div>
     </div>
     <div class="card" style="margin-top:10px;" data-settings-section="mode-guide"${settingsSearchHiddenAttr('mode-guide', settingsFilter)}><strong>Mode &amp; permission guide</strong><div class="setting-grid" style="margin-top:8px;">${Object.entries(MODE_HELP).map(([mode, text]) => `<div><strong>${esc(mode[0].toUpperCase() + mode.slice(1))}</strong><div class="muted small">${esc(text)}</div></div>`).join('')}</div></div>${settingsRegistryIndexHtml()}${settingsRegistryDirectoryHtml()}</div></div></div>`;
   initSettingsScrollSpy();
@@ -13289,6 +13289,10 @@ const V7_CONTROLS = Object.freeze({
   // pinned four-route load/poll contract above is unchanged.
   readinessPath: '/api/v1/v7/readiness',
   readinessRecheckPath: '/api/v1/v7/readiness/recheck',
+  // V7.1 P0-10 Release Provenance is read ON DEMAND (its own button), so the
+  // pinned four-route load/poll contract above is unchanged. No query string
+  // or body is ever sent: the route derives every observation server-side.
+  releaseProvenancePath: '/api/v1/v7/release/provenance',
   // V7.1 P0-12 Autonomy Qualification is read ON DEMAND (its own button), so
   // the pinned four-route load/poll contract above is unchanged.
   qualificationStatusPath: '/api/v1/v7/qualification/status',
@@ -13336,6 +13340,9 @@ const settingsV7Ui = {
   // V7.1 P0-07 on-demand Execution Readiness state (its own request, not part
   // of the pinned four-route load/poll contract).
   readiness: null, readinessLoading: false, readinessError: null, readinessLoadedAt: null, readinessSeq: 0,
+  // V7.1 P0-10 on-demand Release Provenance state (its own request, not part
+  // of the pinned four-route load/poll contract).
+  release: null, releaseLoading: false, releaseError: null, releaseLoadedAt: null, releaseSeq: 0,
   // V7.1 P0-12 on-demand Autonomy Qualification state (its own request, not
   // part of the pinned four-route load/poll contract).
   qualification: null, qualificationLoading: false, qualificationError: null, qualificationLoadedAt: null, qualificationSeq: 0,
@@ -14008,11 +14015,18 @@ function v7ReadinessSectionHtml() {
 
 function settingsV7ControlsBodyHtml() {
   const ui = settingsV7Ui;
-  if (ui.blocked) {
-    return `<div class="v7-alert" role="alert" data-v7-blocked="1" data-v7-owner-only-blocked="1"><strong>Owner-only.</strong> ${esc(ui.blockedMessage || 'This account cannot read or change V7 controls.')} <button type="button" class="btn small" data-v7-refresh${ui.loading ? ' disabled' : ''}>${ui.loading ? 'Checking…' : 'Retry'}</button></div>`;
+  if (ui.blocked || !ownerOnlyUiAllowed()) {
+    // A signed-in non-owner reaches Settings through the settingsOpen branch
+    // without loadSettingsV7() running; never paint the idle owner controls
+    // (or the Release Provenance request button) for that account.
+    const message = ui.blocked
+      ? (ui.blockedMessage || 'This account cannot read or change V7 controls.')
+      : 'This signed-in account is not the instance owner. V7 controls cannot be read or changed; no request was sent.';
+    return `<div class="v7-alert" role="alert" data-v7-blocked="1" data-v7-owner-only-blocked="1"><strong>Owner-only.</strong> ${esc(message)} <button type="button" class="btn small" data-v7-refresh${ui.loading ? ' disabled' : ''}>${ui.loading ? 'Checking…' : 'Retry'}</button></div>`;
   }
   const toolbar = `<div class="v7-toolbar"><button type="button" class="btn" data-v7-refresh${ui.loading ? ' disabled' : ''}>${ui.loading ? 'Refreshing…' : 'Refresh'}</button><span class="muted small" data-v7-loaded-at="1">Last read by this page: ${esc(ui.loadedAt ? v7FmtWhen(ui.loadedAt) : 'never')}${ui.loading && ui.loaded ? ' · updating…' : ''}</span></div>`;
   const action = `${ui.actionError ? `<div class="v7-alert" role="alert" data-v7-action-error="1"><strong>Action failed.</strong> ${esc(ui.actionError)}</div>` : ''}${ui.actionNotice ? `<div class="v7-notice" role="status" data-v7-action-notice="1">${esc(ui.actionNotice)}</div>` : ''}`;
+  const releaseSection = v7ReleaseSectionHtml();
   const readinessSection = v7ReadinessSectionHtml();
   const qualificationSection = v7QualificationSectionHtml();
   const stopControlSection = v7StopSectionHtml();
@@ -14022,7 +14036,7 @@ function settingsV7ControlsBodyHtml() {
   const watchdog = v7SectionShell('watchdog', 'Run watchdog', 'GET /api/v1/v7/watchdog?events=50 — tracked runs, retry budget and recent events. This route reports decisions; it is not a kill or reassignment control.', v7SectionContentHtml('watchdog', 'run watchdog', v7WatchdogHtml));
   const enforcement = v7EnforcementHtml();
   const enforcementSection = enforcement ? v7SectionShell('enforcement', 'Enforcement status', 'Only explicit runtime fields are shown; absent fields remain “not reported”.', enforcement) : '';
-  return `${toolbar}${action}${readinessSection}${qualificationSection}${stopControlSection}${overview}${budget}${hardware}${watchdog}${enforcementSection}`;
+  return `${toolbar}${action}${releaseSection}${readinessSection}${qualificationSection}${stopControlSection}${overview}${budget}${hardware}${watchdog}${enforcementSection}`;
 }
 function settingsV7ControlsHtml(filter = filterSettingsSections(settingsSearchQuery)) {
   return `<section class="card setting-card settings-v7-card" id="v3-settings-v7-controls" data-settings-card="v7-controls"${settingsPanelHiddenAttr('v7-controls', filter)} aria-labelledby="v3-settings-v7-title">
@@ -14184,6 +14198,252 @@ function refreshSettingsV7Readiness() {
 }
 function recheckSettingsV7Readiness() {
   return loadSettingsV7Readiness({ recheck: true, reason: 'manual-recheck' });
+}
+
+// ---- V7.1 P0-10 Release Provenance (owner-only, read-only, on-demand) -----
+// Readable presentation of the real owner-only GET /api/v1/v7/release/provenance
+// route. It is read ON DEMAND (its own button; never part of the pinned
+// four-route load/poll), sends no query string or body and supplies no runtime
+// path or evaluator option. The server verdict is shown verbatim: a source
+// checkout stays Unknown / verified:false and this page never paints Verified
+// unless the payload says so. Any 401/403/4xx/5xx or unexpected payload clears
+// the live view (fail closed, no optimistic state).
+const V7_RELEASE_RUNTIME_KINDS = Object.freeze(['source-checkout', 'unverified-package', 'packaged']);
+const V7_RELEASE_STATUSES = Object.freeze(['Verified', 'Limited', 'Unknown', 'Mismatched', 'Blocked']);
+function v7ReleaseClearState() {
+  const ui = settingsV7Ui;
+  ui.release = null; ui.releaseError = null; ui.releaseLoadedAt = null; ui.releaseLoading = false;
+  ui.releaseSeq += 1;
+}
+function v7CheckedReleasePayload(raw) {
+  const bad = () => ({ error: v7ShapeError('Release provenance') });
+  if (!v7IsRecord(raw)) return bad();
+  if (raw.schema !== 'shall.releaseProvenanceRoute.v1' || raw.readOnly !== true) return bad();
+  if (!V7_RELEASE_RUNTIME_KINDS.includes(raw.runtimeKind)) return bad();
+  if (!V7_RELEASE_STATUSES.includes(raw.status)) return bad();
+  if (typeof raw.verified !== 'boolean') return bad();
+  if (raw.verified === true && raw.status !== 'Verified') return bad();
+  // The server never verifies a source checkout; a payload claiming otherwise
+  // is dishonest and is refused rather than displayed.
+  if (raw.runtimeKind === 'source-checkout' && (raw.status !== 'Unknown' || raw.verified !== false)) return bad();
+  if (!v7IsRecord(raw.report)) return bad();
+  if (raw.report.schema !== 'shall.releaseProvenance.report.v1' || raw.report.version !== 1) return bad();
+  if (!V7_RELEASE_STATUSES.includes(raw.report.status) || typeof raw.report.verified !== 'boolean') return bad();
+  if (typeof raw.report.exactCandidateMatch !== 'boolean' || typeof raw.report.testReceiptVerified !== 'boolean') return bad();
+  if (!Array.isArray(raw.report.checks) || !Array.isArray(raw.report.remedies)) return bad();
+  for (const check of raw.report.checks) {
+    if (!v7IsRecord(check) || typeof check.id !== 'string' || !check.id
+      || !V7_RELEASE_STATUSES.includes(check.status) || typeof check.ok !== 'boolean') return bad();
+  }
+  if (!Array.isArray(raw.contradictions) || !Array.isArray(raw.limitations)) return bad();
+  if (!v7IsRecord(raw.missing) || !Array.isArray(raw.missing.records) || !v7IsRecord(raw.missing.fields)) return bad();
+  if (typeof raw.capturedAt !== 'string' || !Number.isFinite(Date.parse(raw.capturedAt))) return bad();
+  if (typeof raw.evaluatedAt !== 'string' || !Number.isFinite(Date.parse(raw.evaluatedAt))) return bad();
+  return { value: raw };
+}
+function v7ReleaseStatusBadge(status, confirmed) {
+  const value = String(status || 'Unknown');
+  const tone = value === 'Verified' && confirmed === true ? 'green'
+    : value === 'Limited' ? 'orange'
+      : value === 'Blocked' || value === 'Mismatched' ? 'red' : 'neutral';
+  return `<span class="badge ${tone}" data-v7release-status-badge="${esc(value)}">${esc(value)}</span>`;
+}
+function v7ReleaseHonestyText(kind) {
+  if (kind === 'source-checkout') return 'Source checkout. No installed packaged candidate exists, so the server reports Unknown and verified:false. A source checkout can never be Verified.';
+  if (kind === 'packaged') return "Packaged runtime reported. The status above is the server's authoritative verdict; this page never upgrades a status to Verified.";
+  if (kind === 'unverified-package') return 'Unverified package layout. Its packaged metadata did not verify, so no release evidence is assumed; the server verdict stays authoritative.';
+  return 'Runtime kind not reported; no assumption is made about how this runtime was installed.';
+}
+function v7ReleaseMissingHtml(missing) {
+  const records = Array.isArray(missing.records) ? missing.records.map((record) => String(record)) : [];
+  const recordHtml = records.length
+    ? `<ul class="v7-compact-list" data-v7release-missing-records="1">${records.map((record) => `<li><code>${esc(record)}</code></li>`).join('')}</ul>`
+    : '<div class="muted small" data-v7release-missing-records="1">No missing records were reported.</div>';
+  const groups = Object.entries(v7IsRecord(missing.fields) ? missing.fields : {}).map(([role, fields]) => ({
+    role, fields: Array.isArray(fields) ? fields.map((field) => String(field)) : [],
+  }));
+  const fieldHtml = groups.length
+    ? `<div data-v7release-missing-field-groups="1">${groups.map((group) => `<div data-v7release-missing-fields="${esc(group.role)}"><strong>${esc(group.role)}</strong>${group.fields.length ? `: ${group.fields.map((field) => `<code>${esc(field)}</code>`).join(', ')}` : ' <span class="muted small">no fields listed</span>'}</div>`).join('')}</div>`
+    : '<div class="muted small" data-v7release-missing-field-groups="1">No missing identity fields were reported.</div>';
+  return `<div class="v7-metric" data-v7release-missing-records-box="1"><div class="v7-metric-head"><strong>Missing records</strong></div>${recordHtml}</div>
+    <div class="v7-metric" data-v7release-missing-fields-box="1"><div class="v7-metric-head"><strong>Missing identity fields</strong></div>${fieldHtml}</div>`;
+}
+function v7ReleaseCheckHtml(check) {
+  const id = String(check.id || 'check');
+  const status = String(check.status || 'Unknown');
+  const ok = check.ok === true;
+  const label = String(check.label || id);
+  const findings = Array.isArray(check.findings) ? check.findings.filter(v7IsRecord) : [];
+  const parts = [];
+  parts.push(`<div class="v7-row-head"><strong>${esc(label)}</strong> ${v7ReleaseStatusBadge(status, ok)}</div>`);
+  const meta = [`<code>${esc(id)}</code>`, `<span class="muted small">ok: ${ok ? 'true' : 'false'}</span>`];
+  if (typeof check.reasonCode === 'string' && check.reasonCode) meta.push(`<code>${esc(check.reasonCode)}</code>`);
+  parts.push(`<div class="v7-summary-row">${meta.join(' ')}</div>`);
+  if (typeof check.reason === 'string' && check.reason) parts.push(`<div class="v7-release-reason">${esc(check.reason)}</div>`);
+  const remedy = v7IsRecord(check.remedy) ? check.remedy : null;
+  if (remedy && typeof remedy.message === 'string' && remedy.message) {
+    parts.push(`<div class="v7-release-remedy" data-v7release-check-remedy="${esc(id)}"><strong>Remedy:</strong> ${esc(remedy.message)}${typeof remedy.code === 'string' && remedy.code ? ` <code>${esc(remedy.code)}</code>` : ''}</div>`);
+  }
+  if (findings.length) {
+    const rows = findings.map((finding) => {
+      const bits = [];
+      if (typeof finding.code === 'string' && finding.code) bits.push(`<code>${esc(finding.code)}</code>`);
+      if (typeof finding.status === 'string' && finding.status) bits.push(esc(finding.status));
+      if (typeof finding.role === 'string' && finding.role) bits.push(`role ${esc(finding.role)}`);
+      const head = bits.length ? `<span class="muted small">${bits.join(' · ')}</span> ` : '';
+      const message = typeof finding.message === 'string' && finding.message ? esc(finding.message) : '';
+      const fields = Array.isArray(finding.fields) && finding.fields.length
+        ? ` <span class="muted small">fields: ${esc(finding.fields.map((field) => String(field)).join(', '))}</span>` : '';
+      return `<li>${head}${message}${fields}</li>`;
+    }).join('');
+    parts.push(`<details class="v7-details" data-v7release-findings="${esc(id)}"><summary>Findings (${findings.length})</summary><ul class="v7-compact-list">${rows}</ul></details>`);
+  }
+  return `<article class="v7-row v7-release-check" data-v7release-check="${esc(id)}" data-v7release-check-status="${esc(status)}" data-v7release-check-ok="${ok ? 'true' : 'false'}">${parts.join('')}</article>`;
+}
+function v7ReleaseViewHtml(provenance) {
+  const status = String(provenance.status || 'Unknown');
+  const verified = provenance.verified === true;
+  const runtimeKind = String(provenance.runtimeKind);
+  const report = provenance.report;
+  const checks = report.checks.filter(v7IsRecord);
+  const remedies = report.remedies.filter(v7IsRecord);
+  const verifiedChecks = checks.filter((check) => check.status === 'Verified' && check.ok === true).length;
+  const missing = v7IsRecord(provenance.missing) ? provenance.missing : { records: [], fields: {} };
+  const recordCount = Array.isArray(missing.records) ? missing.records.length : 0;
+  const groups = Object.entries(v7IsRecord(missing.fields) ? missing.fields : {});
+  const fieldCount = groups.reduce((total, [, fields]) => total + (Array.isArray(fields) ? fields.length : 0), 0);
+  const limitations = Array.isArray(provenance.limitations) ? provenance.limitations.filter((entry) => typeof entry === 'string') : [];
+  const contradictions = Array.isArray(provenance.contradictions) ? provenance.contradictions : [];
+  const contradictionHtml = contradictions.length
+    ? `<div class="v7-alert" role="status" data-v7release-contradictions="1"><strong>Contradictions reported (${contradictions.length}).</strong> The server capped the verdict because its evidence disagrees. <ul class="v7-compact-list">${contradictions.map((entry) => `<li><code>${esc(String(v7IsRecord(entry) && entry.code ? entry.code : (typeof entry === 'string' ? entry : 'contradiction')))}</code></li>`).join('')}</ul></div>`
+    : '<div class="muted small" data-v7release-contradictions="1">No contradictions reported by the server.</div>';
+  const remedyHtml = remedies.length
+    ? `<ol class="v7-compact-list" data-v7release-remedies="1">${remedies.map((remedy) => {
+      const checkId = typeof remedy.checkId === 'string' ? remedy.checkId : '';
+      const code = typeof remedy.code === 'string' ? remedy.code : '';
+      const message = typeof remedy.message === 'string' ? remedy.message : '';
+      return `<li data-v7release-remedy="${esc(checkId)}" data-v7release-remedy-code="${esc(code)}"><strong>${esc(checkId || 'remedy')}</strong>${code ? ` · <code>${esc(code)}</code>` : ''}<div>${esc(message)}</div></li>`;
+    }).join('')}</ol>`
+    : '<div class="muted small" data-v7release-remedies="1">No remedies were reported.</div>';
+  const limitationHtml = limitations.length
+    ? `<details class="v7-details" data-v7release-limitations="1"><summary>Runtime limitations (${limitations.length})</summary><ul class="v7-compact-list">${limitations.map((entry) => `<li data-v7release-limitation="1">${esc(entry)}</li>`).join('')}</ul></details>`
+    : '';
+  return `<div class="v7-release" data-v7release-view="1" data-v7release-status="${esc(status)}" data-v7release-verified="${verified ? 'true' : 'false'}" data-v7release-runtime-kind="${esc(runtimeKind)}">
+      <div class="v7-kpi-grid">
+        <div class="v7-kpi" data-v7release-kpi="status"><span class="muted small">Release provenance status</span><strong>${v7ReleaseStatusBadge(status, verified)}</strong><span class="muted small">Authoritative server verdict · verified: ${verified ? 'true' : 'false'}</span></div>
+        <div class="v7-kpi" data-v7release-kpi="runtime"><span class="muted small">Runtime kind</span><strong><code>${esc(runtimeKind)}</code></strong><span class="muted small">${esc(v7ReleaseHonestyText(runtimeKind))}</span></div>
+        <div class="v7-kpi" data-v7release-kpi="captured"><span class="muted small">Captured at (server clock)</span><strong><time datetime="${esc(provenance.capturedAt)}" data-v7release-captured="1">${esc(provenance.capturedAt)}</time></strong><span class="muted small">${esc(v7FmtWhen(provenance.capturedAt))} local</span></div>
+        <div class="v7-kpi" data-v7release-kpi="evaluated"><span class="muted small">Evaluated at (server clock)</span><strong><time datetime="${esc(provenance.evaluatedAt)}" data-v7release-evaluated="1">${esc(provenance.evaluatedAt)}</time></strong><span class="muted small">${esc(v7FmtWhen(provenance.evaluatedAt))} local</span></div>
+      </div>
+      <div class="v7-kpi-grid">
+        <div class="v7-kpi" data-v7release-kpi="checks"><span class="muted small">Checks Verified</span><strong>${verifiedChecks} of ${checks.length}</strong><span class="muted small">Each check keeps the server status; ok is true only for Verified.</span></div>
+        <div class="v7-kpi" data-v7release-kpi="missing"><span class="muted small">Missing evidence</span><strong>${recordCount} record${recordCount === 1 ? '' : 's'} · ${fieldCount} field${fieldCount === 1 ? '' : 's'}</strong><span class="muted small">${groups.length} role group${groups.length === 1 ? '' : 's'} missing identity fields</span></div>
+        <div class="v7-kpi" data-v7release-kpi="report"><span class="muted small">Evaluator report status</span><strong>${v7ReleaseStatusBadge(report.status, report.verified === true)}</strong><span class="muted small">Raw evaluator report · the top-level status above is authoritative · exactCandidateMatch: ${report.exactCandidateMatch === true ? 'true' : 'false'} · testReceiptVerified: ${report.testReceiptVerified === true ? 'true' : 'false'}</span></div>
+        <div class="v7-kpi" data-v7release-kpi="state"><span class="muted small">Release qualification</span><strong>${verified ? 'Verified by server' : 'Not verified'}</strong><span class="muted small">No release is approved, signed or installed from this page.</span></div>
+      </div>
+      <p class="v7-release-honesty muted small" data-v7release-honesty="1"><strong>Read-only.</strong> ${esc(v7ReleaseHonestyText(runtimeKind))} This page shows the server verdict and never upgrades it, marks it Verified, or performs a signing, install, update or release action.</p>
+      <section class="v7-release-block" aria-labelledby="v3-v7-release-checks-title">
+        <h5 class="v7-subhead" id="v3-v7-release-checks-title">Checks — ${checks.length}</h5>
+        <div class="v7-list" data-v7release-checks="1">${checks.map((check) => v7ReleaseCheckHtml(check)).join('')}</div>
+      </section>
+      <section class="v7-release-block" aria-labelledby="v3-v7-release-remedies-title">
+        <h5 class="v7-subhead" id="v3-v7-release-remedies-title">Remedies — ${remedies.length}</h5>
+        ${remedyHtml}
+      </section>
+      <section class="v7-release-block" aria-labelledby="v3-v7-release-missing-title">
+        <h5 class="v7-subhead" id="v3-v7-release-missing-title">Missing evidence and contradictions</h5>
+        <div class="v7-grid" data-v7release-missing="1">${v7ReleaseMissingHtml(missing)}</div>
+        ${contradictionHtml}
+      </section>
+      ${limitationHtml}
+      <p class="muted small" data-v7release-caveat="1"><strong>Honesty:</strong> Ad-hoc and unsigned builds are not verified releases. Unsupported, missing, stale or contradictory evidence never counts as a pass. A database check being Verified only means the applied migration count matches; it does not verify a release.</p>
+    </div>`;
+}
+function v7ReleaseSectionHtml() {
+  const ui = settingsV7Ui;
+  const has = ui.release !== null && ui.release !== undefined;
+  // aria-disabled (not the native disabled attribute) keeps the read control
+  // keyboard-focusable across the loading repaint; loadSettingsV7Release
+  // already ignores a second activation while a read is in flight.
+  const disabled = ui.releaseLoading ? ' aria-disabled="true"' : '';
+  const checkedText = ui.releaseLoadedAt
+    ? `Last checked by this page: ${esc(v7FmtWhen(ui.releaseLoadedAt))}`
+    : (ui.releaseError ? 'not loaded — last check failed' : 'not checked yet');
+  const toolbar = `<div class="v7-toolbar" data-v7release-toolbar="1">
+    <button type="button" class="btn" id="v3-v7-release-refresh" data-v7release-refresh aria-describedby="v3-v7-release-note"${disabled}>${ui.releaseLoading ? 'Checking…' : has ? 'Refresh release provenance' : 'Check release provenance'}</button>
+    <span class="muted small" data-v7release-checked="1">${checkedText}</span>
+  </div>`;
+  const errorHtml = ui.releaseError ? `<div data-v7release-error="1">${v7ErrorBoxHtml(ui.releaseError, 'release')}</div>` : '';
+  let content;
+  if (ui.release) content = v7ReleaseViewHtml(ui.release);
+  else if (ui.releaseLoading) content = '<div class="v7-loading" role="status" data-v7-loading="release" data-v7release-loading="1">Reading release provenance from the live runtime…</div>';
+  else if (ui.releaseError) content = '';
+  else content = '<div class="v7-idle muted small" data-v7-empty="release" data-v7release-empty="1">Not checked yet. Choose Check release provenance to read the live server verdict. Nothing is signed, updated or released by this check.</div>';
+  return v7SectionShell('release', 'Release Provenance', 'About this build — GET /api/v1/v7/release/provenance. Read-only verdict, checks, remedies and missing facts. Reading it never signs, updates or releases anything.', `${toolbar}${errorHtml}${content}<p class="muted small" id="v3-v7-release-note" data-v7release-note="1">Owner-only and read-only. The request carries no path, clock or evaluator option, and the page never sends a write request.</p>`);
+}
+// Release provenance is loaded ON DEMAND by an explicit owner action,
+// independent of the four-route load/poll so existing V7 Controls contracts
+// stay unchanged. Every read clears the previous snapshot first (no stale or
+// optimistic verdict is kept) and any error leaves only the alert visible.
+async function loadSettingsV7Release() {
+  const ui = settingsV7Ui;
+  if (!ownerOnlyUiAllowed()) {
+    v7ReleaseClearState();
+    paintSettingsV7ControlsPanel();
+    return false;
+  }
+  if (ui.releaseLoading) return false;
+  const seq = ++ui.releaseSeq;
+  ui.releaseLoading = true;
+  ui.releaseError = null;
+  ui.release = null;
+  ui.releaseLoadedAt = null;
+  paintSettingsV7ControlsPanel();
+  let raw = null;
+  let requestError = null;
+  try { raw = await api(V7_CONTROLS.releaseProvenancePath); }
+  catch (error) { requestError = v7UiError(error, 'Release provenance'); }
+  if (seq !== ui.releaseSeq) return false;
+  ui.releaseLoading = false;
+  if (requestError) {
+    ui.releaseError = requestError;
+    ui.release = null;
+    ui.releaseLoadedAt = null;
+    paintSettingsV7ControlsPanel();
+    return false;
+  }
+  const checked = v7CheckedReleasePayload(raw);
+  if (checked.error) {
+    ui.releaseError = checked.error;
+    ui.release = null;
+    ui.releaseLoadedAt = null;
+    paintSettingsV7ControlsPanel();
+    return false;
+  }
+  ui.release = checked.value;
+  ui.releaseError = null;
+  ui.releaseLoadedAt = Date.now();
+  paintSettingsV7ControlsPanel();
+  return true;
+}
+function refreshSettingsV7Release() {
+  return loadSettingsV7Release({ reason: 'manual-refresh' });
+}
+function openSettingsV7ReleaseFromAbout() {
+  if (!selectSettingsNav('v7-controls')) return false;
+  if (typeof document === 'undefined' || typeof document.getElementById !== 'function') return false;
+  const heading = document.getElementById('v3-v7-release-title');
+  if (!heading) return false;
+  // The long Settings scroller uses smooth scrolling; make this one jump
+  // instant so keyboard focus is not left waiting far above the heading.
+  const scroller = document.getElementById('v3-view');
+  let savedScrollBehavior = null;
+  try { if (scroller && scroller.style) { savedScrollBehavior = scroller.style.scrollBehavior; scroller.style.scrollBehavior = 'auto'; } } catch { savedScrollBehavior = null; }
+  try { if (typeof heading.setAttribute === 'function') heading.setAttribute('tabindex', '-1'); } catch { /* optional */ }
+  try { if (typeof heading.scrollIntoView === 'function') heading.scrollIntoView({ block: 'start' }); } catch { /* scroll optional */ }
+  try { if (typeof heading.focus === 'function') heading.focus({ preventScroll: true }); } catch { /* focus best effort */ }
+  try { if (scroller && scroller.style && savedScrollBehavior !== null) scroller.style.scrollBehavior = savedScrollBehavior; } catch { /* best effort */ }
+  return true;
 }
 
 // ---- V7.1 P0-12 Autonomy Qualification (owner-only, on-demand) -----------
@@ -15658,6 +15918,7 @@ function v7StopFailClosedOwner(message) {
   ui.blockedMessage = message || 'Owner-only: this account cannot read or change V7 controls.';
   ui.status = null; ui.budget = null; ui.hardware = null; ui.watchdog = null; ui.sectionErrors = {};
   ui.readiness = null; ui.readinessError = null; ui.readinessLoadedAt = null; ui.readinessLoading = false;
+  v7ReleaseClearState();
   v7QualificationClearState();
   paintSettingsV7ControlsPanel();
 }
@@ -16262,6 +16523,7 @@ async function loadSettingsV7(options = {}) {
     ui.blockedMessage = 'This account is signed in but is not the instance owner. V7 controls cannot be read or changed; no request was sent.';
     ui.status = null; ui.budget = null; ui.hardware = null; ui.watchdog = null; ui.sectionErrors = {};
     ui.readiness = null; ui.readinessError = null; ui.readinessLoadedAt = null; ui.readinessLoading = false;
+    v7ReleaseClearState();
     v7QualificationClearState();
     v7StopClearState();
     paintSettingsV7ControlsPanel();
@@ -16292,6 +16554,7 @@ async function loadSettingsV7(options = {}) {
     ui.blocked = true; ui.blockedKind = 'owner'; ui.blockedMessage = ownerError.error.message;
     ui.status = null; ui.budget = null; ui.hardware = null; ui.watchdog = null; ui.sectionErrors = {};
     ui.readiness = null; ui.readinessError = null; ui.readinessLoadedAt = null; ui.readinessLoading = false;
+    v7ReleaseClearState();
     v7QualificationClearState();
     v7StopClearState();
     paintSettingsV7ControlsPanel();
@@ -25506,6 +25769,8 @@ function handleViewClick(e) {
     if (t.dataset && t.dataset.v7Refresh !== undefined) { refreshSettingsV7().catch(() => {}); return; }
     if (t.dataset && t.dataset.v7ReadinessRefresh !== undefined) { refreshSettingsV7Readiness().catch(() => {}); return; }
     if (t.dataset && t.dataset.v7ReadinessRecheck !== undefined) { recheckSettingsV7Readiness().catch(() => {}); return; }
+    if (t.dataset && t.dataset.v7releaseRefresh !== undefined) { refreshSettingsV7Release().catch(() => {}); return; }
+    if (t.dataset && t.dataset.v7releaseOpen !== undefined) { openSettingsV7ReleaseFromAbout(); return; }
     if (t.dataset && t.dataset.v7LimitSave !== undefined) { saveSettingsV7Limit().catch(() => {}); return; }
     if (t.dataset && t.dataset.v7LimitRemove) { removeSettingsV7Limit(t.dataset.v7LimitRemove).catch(() => {}); return; }
     if (t.dataset && t.dataset.v7HardwareProfile) { setSettingsV7HardwareProfile(t.dataset.v7HardwareProfile).catch(() => {}); return; }
@@ -28031,7 +28296,7 @@ const HELP_HOOK_SPECS_EXPANDED = [
 
   // --- settings cards: V7 controls / routing / mission ---------------------
   { selector: '[data-v7-field], #v3-v7-limit-save, [data-v7-hardware-profile]', helpId: 'budget.view' },
-  { selector: '[data-v7-readiness-refresh], [data-v7-refresh], [data-v7q-refresh]', helpId: 'diagnostics.check' },
+  { selector: '[data-v7-readiness-refresh], [data-v7-refresh], [data-v7q-refresh], [data-v7release-refresh], [data-v7release-open]', helpId: 'diagnostics.check' },
   { selector: '[data-v7rt-field], [data-v7rt-action]', helpId: 'settings.models.routing' },
   { selector: '[data-v7m-field], [data-v7m-night-preview], [data-v7m-night-start], [data-v7m-night-reconcile], [data-v7m-night-resume], [data-v7m-night-tick]', helpId: 'mission.authorize' },
   { selector: '[data-v7m-filter], [data-v7m-filter-clear]', helpId: 'ui.mission.overview' },
