@@ -769,7 +769,7 @@ test('SW-598 HTTP commandId: same action replay is idempotent with zero writes a
 // ===========================================================================
 // 6. terminal transitions: terminal enforcement, gate gap, session refusal
 // ===========================================================================
-test('SW-598 HTTP terminal: revoke/delete are terminal and no-promote at the ledger/DB; the same session is then 403 principal/inactive (W598-F1 terminal-session gate gap confirmed); only an ungated handler can still revoked->deleted', async () => {
+test('SW-604 HTTP terminal (W598-F1 fixed): revoke/delete are terminal and no-promote; the terminal response offers no capability, the same session is then 403 principal/inactive with accountTerminal, auth/status says accountTerminal, and revoked->deleted is refused even at the handler', async () => {
   const { createV7AccountSecurityRouteHandler } = await import('../src/v7AccountSecurityWiring.js');
 
   // --- revoke path: real HTTP then handler-only/DB checks -------------------
@@ -796,10 +796,9 @@ test('SW-598 HTTP terminal: revoke/delete are terminal and no-promote at the led
     assert.equal(revoked.body.capabilities.grantConsent, false);
     assert.equal(revoked.body.capabilities.withdrawConsent, false);
     assert.equal(revoked.body.capabilities.revoke, false);
-    // The service capability promises revoked -> deleted; the real session gate
-    // below is what makes that advertised capability unreachable.
-    assert.equal(revoked.body.capabilities.delete, true,
-      'the status capability advertises delete after revoke — the gate gap below is the asymmetry');
+    // SW-604: the revoked terminal response advertises no further capability.
+    assert.equal(revoked.body.capabilities.delete, false,
+      'a terminal account must not advertise an unreachable follow-up delete');
     assert.equal(ctx.runtime.db.prepare('SELECT status FROM shall_accounts WHERE id = ?').get(ownerAccountId).status, 'disabled',
       'revoke mirrors the account row disabled for existing session code');
 
@@ -807,6 +806,13 @@ test('SW-598 HTTP terminal: revoke/delete are terminal and no-promote at the led
     const sameSessionGet = await owner.get(STATUS_PATH);
     assert.equal(sameSessionGet.status, 403, JSON.stringify(sameSessionGet.body));
     assert.equal(sameSessionGet.body.code, 'principal/inactive');
+    assert.equal(sameSessionGet.body.accountTerminal, true, 'the refusal names the server-derived terminal cause');
+    assert.equal(sameSessionGet.body.lifecycleState, 'revoked');
+    const authStatus = await owner.get('/api/v1/auth/status');
+    assert.equal(authStatus.status, 200);
+    assert.equal(authStatus.body.signedIn, false);
+    assert.equal(authStatus.body.accountTerminal, true);
+    assert.equal(authStatus.body.lifecycleState, 'revoked');
     for (const name of ACTION_NAMES) {
       const res = await owner.post(ACTION_PATHS[name], {
         confirm: true, expectedRevision: revoked.body.state.revision, commandId: `w598-after-revoke-${name}`,
@@ -826,9 +832,8 @@ test('SW-598 HTTP terminal: revoke/delete are terminal and no-promote at the led
       /permanent/i, 'the state row is a permanent tombstone');
     assert.equal(snapJson(ctx.runtime), afterRevoke, 'trigger-refused DB writes must leave the ledger unchanged');
 
-    // Handler-level state machine (no app gate): status is readable, all four
-    // transitions are refused except revoked -> deleted, which the service and
-    // SQLite allow. This isolates the gap to the real app session gate.
+    // Handler-level state machine (no app gate): status is readable and all
+    // four transitions are refused — revoked is fully terminal (SW-604).
     const handler = createV7AccountSecurityRouteHandler({
       db: ctx.runtime.db, isOwner: async () => true, now: () => Date.now(),
     });
@@ -844,7 +849,7 @@ test('SW-598 HTTP terminal: revoke/delete are terminal and no-promote at the led
     assert.equal(handlerStatus.status, 200);
     assert.equal(handlerStatus.body.state.lifecycleState, 'revoked');
     assert.equal(handlerStatus.body.terminal, true);
-    assert.equal(handlerStatus.body.capabilities.delete, true);
+    assert.equal(handlerStatus.body.capabilities.delete, false);
     const handlerRev = handlerStatus.body.state.revision;
 
     const hGrant = await invoke('grantConsent', 'POST', { confirm: true, expectedRevision: handlerRev, commandId: 'w598-handler-grant-after-revoke' });
@@ -859,29 +864,11 @@ test('SW-598 HTTP terminal: revoke/delete are terminal and no-promote at the led
     assert.equal(snapJson(ctx.runtime), afterRevoke, 'handler-level refused transitions write nothing');
 
     const hDelete = await invoke('delete', 'POST', { confirm: true, expectedRevision: handlerRev, commandId: 'w598-handler-delete-after-revoke' });
-    assert.equal(hDelete.status, 200, JSON.stringify(hDelete.body));
-    assert.equal(hDelete.body.state.lifecycleState, 'deleted');
-    assert.equal(hDelete.body.terminal, true);
-    assert.equal(hDelete.body.state.revision, 3);
-    assert.equal(hDelete.body.epochs.revocation, 2);
-    assert.ok(hDelete.body.revoked.includes(`account:deleted:${ownerAccountId}:2`));
-    assert.equal(hDelete.body.capabilities.delete, false);
-    assert.equal(hDelete.body.audit.entries[0].action, 'account_deleted');
-
-    const afterDelete = snapJson(ctx.runtime);
-    const deletedStatus = await invoke('status', 'GET', undefined);
-    assert.equal(deletedStatus.status, 200);
-    assert.equal(deletedStatus.body.state.lifecycleState, 'deleted');
-    assert.equal(deletedStatus.body.terminal, true);
-    for (const name of ACTION_NAMES) {
-      const res = await invoke(name, 'POST', { confirm: true, expectedRevision: 3, commandId: `w598-handler-after-delete-${name}` });
-      assert.equal(res.status, 409, `${name} after delete: ${JSON.stringify(res.body)}`);
-      assert.equal(res.body.code, 'account-security/account-deleted', `${name} after delete must fail closed`);
-    }
-    assert.equal(snapJson(ctx.runtime), afterDelete, 'refusals after delete write nothing');
-    assert.throws(() => ctx.runtime.db.prepare('UPDATE shall_account_security_state SET lifecycle_state = ? WHERE account_id = ?').run('active', ownerAccountId),
-      /terminal/i, 'deleted is final');
-    assert.equal(snapJson(ctx.runtime), afterDelete);
+    assert.equal(hDelete.status, 409, JSON.stringify(hDelete.body));
+    assert.equal(hDelete.body.code, 'account-security/account-revoked');
+    assert.equal(snapJson(ctx.runtime), afterRevoke, 'the refused revoked->deleted transition writes nothing');
+    assert.equal(stateRow(ctx.runtime, ownerAccountId).lifecycle_state, 'revoked');
+    assert.equal(stateRow(ctx.runtime, ownerAccountId).revision, 2);
   });
 
   // --- delete directly from active/not_recorded through real HTTP ----------
@@ -911,17 +898,39 @@ test('SW-598 HTTP terminal: revoke/delete are terminal and no-promote at the led
     const sameSessionGet = await owner.get(STATUS_PATH);
     assert.equal(sameSessionGet.status, 403, JSON.stringify(sameSessionGet.body));
     assert.equal(sameSessionGet.body.code, 'principal/inactive');
+    assert.equal(sameSessionGet.body.accountTerminal, true, 'the refusal names the server-derived terminal cause');
+    assert.equal(sameSessionGet.body.lifecycleState, 'deleted');
+    const authStatus = await owner.get('/api/v1/auth/status');
+    assert.equal(authStatus.status, 200);
+    assert.equal(authStatus.body.signedIn, false);
+    assert.equal(authStatus.body.accountTerminal, true);
+    assert.equal(authStatus.body.lifecycleState, 'deleted');
     for (const name of ACTION_NAMES) {
       const res = await owner.post(ACTION_PATHS[name], {
         confirm: true, expectedRevision: deleted.body.state.revision, commandId: `w598-after-delete-${name}`,
       });
       assert.equal(res.status, 403, `${name} after delete: ${JSON.stringify(res.body)}`);
       assert.equal(res.body.code, 'principal/inactive');
+      assert.equal(res.body.accountTerminal, true);
+      assert.equal(res.body.lifecycleState, 'deleted');
     }
     assert.equal(snapJson(ctx.runtime), afterDelete, 'the refused post-delete calls write nothing');
     assert.throws(() => ctx.runtime.db.prepare('UPDATE shall_account_security_state SET lifecycle_state = ? WHERE account_id = ?').run('active', ownerAccountId),
       /terminal/i, 'deleted is final at the persistence layer as well');
     assert.equal(snapJson(ctx.runtime), afterDelete);
+    // Deleted is final even for an ungated handler (all four transitions 409).
+    const deletedHandler = createV7AccountSecurityRouteHandler({ db: ctx.runtime.db, isOwner: async () => true, now: () => Date.now() });
+    const deletedAuth = {
+      kind: 'session', principal: { userId: ownerUserId, accountId: ownerAccountId, status: 'active' },
+      session: { id: 'w598-deleted-handler', accountId: ownerAccountId, createdAt: new Date().toISOString() },
+    };
+    for (const name of ACTION_NAMES) {
+      const result = await deletedHandler({ operation: name, method: name === 'status' ? 'GET' : 'POST', authContext: deletedAuth,
+        body: name === 'status' ? undefined : { confirm: true, expectedRevision: 2, commandId: `w598-deleted-handler-${name}` }, bodyValid: true });
+      assert.equal(result.status, 409, `${name} after deleted: ${JSON.stringify(result.body)}`);
+      assert.equal(result.body.code, 'account-security/account-deleted');
+    }
+    assert.equal(snapJson(ctx.runtime), afterDelete, 'refusals after deleted write nothing');
   });
 });
 
@@ -1044,7 +1053,7 @@ test('SW-598 Chromium owner Settings: owner GET only on open (no poll), explicit
         assert.equal(initialText.includes(needle), false, `the section must not expose ${needle}`);
       }
       assert.match(initialText, /Owner-only/);
-      assert.match(initialText, /English only/);
+      assert.equal(initialText.includes('English only'), false, 'SW-604: the English-only disclaimer is gone');
 
       // Escape: no POST, focus returns to the opener.
       await clickAction(page, 'grantConsent');
@@ -1199,20 +1208,30 @@ test('SW-598 Chromium owner Settings: owner GET only on open (no poll), explicit
       assert.equal(lastRequest.path, STATUS_PATH);
       assert.equal(await page.evaluate(() => document.activeElement?.id), 'v3-account-security-title');
 
-      // English-only/RTL gap: the shell locale switch sets html dir=rtl/lang=ar,
-      // but the new Account security section is hard-coded English (no uiText).
+      // SW-604 (W598-F2 fixed): the shell locale switch sets html dir=rtl/lang=ar
+      // and the Account security card + dialog are localized through uiText.
       await page.evaluate(() => document.querySelector('[data-locale-set="ar"]')?.click());
       await page.waitForFunction(() => document.documentElement.lang === 'ar' && document.documentElement.dir === 'rtl', null, { timeout: 5000 });
       await page.waitForSelector('#v3-settings-account-security', { state: 'visible', timeout: 15000 });
       const rtlSection = await page.evaluate(() => ({
+        lang: document.documentElement.lang, dir: document.documentElement.dir,
         heading: document.querySelector('#v3-settings-account-security h3')?.textContent?.trim() || '',
         text: document.getElementById('v3-settings-account-security')?.textContent || '',
-        uiTextCount: (document.getElementById('v3-settings-account-security')?.innerHTML?.match(/data-i18n/g) || []).length,
+        grant: document.getElementById('v3-account-security-grant')?.textContent?.trim() || '',
+        withdraw: document.getElementById('v3-account-security-withdraw')?.textContent?.trim() || '',
       }));
-      assert.equal(rtlSection.heading, 'Account security', 'the new Account security heading stays English under the RTL/Arabic locale');
-      assert.match(rtlSection.text, /Owner-only/);
-      assert.match(rtlSection.text, /English only/);
-      assert.equal(rtlSection.uiTextCount, 0, 'the section has no localized i18n hooks');
+      assert.equal(rtlSection.lang, 'ar');
+      assert.equal(rtlSection.dir, 'rtl');
+      assert.equal(rtlSection.heading, 'أمان الحساب', 'the Account security heading is localized under RTL');
+      assert.match(rtlSection.text, /للمالك فقط/);
+      assert.equal(rtlSection.text.includes('Owner-only'), false, 'no English owner-only copy remains in the Arabic card');
+      assert.equal(rtlSection.text.includes('English only'), false, 'the English-only disclaimer is gone');
+      assert.equal(rtlSection.grant, 'منح الموافقة');
+      assert.equal(rtlSection.withdraw, 'سحب الموافقة');
+      await clickAction(page, 'withdrawConsent');
+      assert.match(await page.locator('#v3-modal-title').innerText(), /سحب موافقة الحساب/);
+      await page.keyboard.press('Escape');
+      await page.waitForSelector('#v3-modal', { state: 'hidden', timeout: 5000 });
 
       assert.deepEqual(pageErrors, [], 'no page errors');
       t.diagnostic(`account security requests: ${requests.map((r) => `${r.method} ${r.path}`).join(', ')}`);
@@ -1269,10 +1288,11 @@ test('SW-598 Chromium non-owner Settings: the owner-only card renders a blocked 
 });
 
 // ===========================================================================
-// 9. terminal UI: post-revoke Delete is still offered but the real session
-//    gate refuses it; the blocked UI drops terminal state and says Owner-only
+// 9. terminal UI (SW-604, W598-F1 fixed): a real revoke ends the signed-in
+//    view in the localized terminal landing with sign-in disabled; no dead
+//    Delete, no misleading Owner-only, no post-terminal polling.
 // ===========================================================================
-test('SW-598 Chromium terminal gap: after revoke the server view still offers Delete, pressing it is refused 403 principal/inactive, and the UI falls to a misleading Owner-only blocked state (W598-F1)', { skip: BROWSER_SKIP }, async (t) => {
+test('SW-604 Chromium terminal (W598-F1 fixed): revoke shows the terminal signed-out landing with sign-in disabled, no dead Delete, no Owner-only error, and no further account-security polling', { skip: BROWSER_SKIP }, async (t) => {
   const { chromium } = playwright;
   let browser = null;
   try {
@@ -1291,46 +1311,66 @@ test('SW-598 Chromium terminal gap: after revoke the server view still offers De
       await clickAction(page, 'revoke');
       assert.match(await page.locator('#v3-modal-box').innerText(), /terminal/i);
       await confirmDialog(page);
-      await waitRevision(page, 2);
-      assert.equal(await page.locator('[data-account-security-lifecycle]').innerText(), 'revoked');
-      assert.equal(await page.locator('[data-account-security-revocation-epoch]').innerText(), '1');
-      assert.equal(await page.locator('#v3-account-security-grant').isDisabled(), true);
-      assert.equal(await page.locator('#v3-account-security-withdraw').isDisabled(), true);
-      assert.equal(await page.locator('#v3-account-security-revoke').isDisabled(), true);
-      // The server post-transition capability advertises Delete after revoke.
-      assert.equal(await page.locator('#v3-account-security-delete').isEnabled(), true,
-        'the post-transition server view still offers Delete after revoke');
-      assert.ok((await bodyText(page)).includes('account_revoked'));
-      const snapshotBeforeDelete = JSON.stringify(runtime.db.prepare('SELECT account_id, lifecycle_state, consent_state, consent_epoch, revocation_epoch, revision, updated_at FROM shall_account_security_state WHERE account_id = ?').get(ownerAccountId));
-      const auditBeforeDelete = runtime.db.prepare('SELECT COUNT(*) AS c FROM shall_account_security_audit WHERE account_id = ?').get(ownerAccountId).c;
-
-      await clickAction(page, 'delete');
-      await confirmDialog(page);
-      await page.waitForSelector('[data-account-security-blocked]', { state: 'visible', timeout: 15000 });
-      assert.equal(await page.locator('[data-account-security-status]').count(), 0, 'the live/terminal status view is dropped on the failed delete refresh');
-      const blockedText = await page.locator('[data-account-security-blocked]').innerText();
-      assert.match(blockedText, /Owner-only/);
-      assert.match(blockedText, /not active/i);
-      assert.equal(await page.evaluate(() => document.querySelector('[data-account-security-lifecycle]') === null), true);
+      await page.waitForSelector('[data-account-terminal-state="account-revoked"]', { state: 'visible', timeout: 15000 });
+      const landing = await page.locator('[data-account-terminal-state="account-revoked"]').innerText();
+      assert.match(landing, /Account revoked/);
+      assert.match(landing, /signed out/i);
+      assert.match(landing, /sign-in is disabled/i);
+      assert.equal(await page.locator('[data-account-terminal-signin="disabled"][disabled]').count(), 1, 'sign-in is disabled in the terminal landing');
+      assert.equal(await page.locator('[data-account-security-status], [data-account-security-actions], [data-account-security-action], [data-account-security-blocked]').count(), 0,
+        'no settings card, dead Delete or misleading Owner-only blocked state remains');
+      assert.equal((await page.locator('#v3-view').innerText()).includes('Owner-only'), false);
+      const afterTerminal = requests.length;
       const lastPost = requests.filter((r) => r.method === 'POST').at(-1);
-      assert.equal(lastPost.path, ACTION_PATHS.delete);
+      assert.equal(lastPost.path, ACTION_PATHS.revoke);
       assert.deepEqual(Object.keys(lastPost.body).sort(), ['commandId', 'confirm', 'expectedRevision']);
-      assert.equal(lastPost.body.expectedRevision, 2);
-      const lastRequest = requests.at(-1);
-      assert.equal(lastRequest.method, 'GET');
-      assert.equal(lastRequest.path, STATUS_PATH, 'the 403 triggers a status GET which is itself 403 for the terminated session');
-      assert.equal(JSON.stringify(runtime.db.prepare('SELECT account_id, lifecycle_state, consent_state, consent_epoch, revocation_epoch, revision, updated_at FROM shall_account_security_state WHERE account_id = ?').get(ownerAccountId)), snapshotBeforeDelete,
-        'the refused post-revoke Delete writes nothing');
-      assert.equal(runtime.db.prepare('SELECT COUNT(*) AS c FROM shall_account_security_audit WHERE account_id = ?').get(ownerAccountId).c, auditBeforeDelete);
+      assert.equal(lastPost.body.confirm, true);
+      assert.equal(lastPost.body.expectedRevision, 1);
+      // No follow-up status GET / delete POST / timer after the terminal response.
+      await sleep(2300);
+      assert.equal(requests.length, afterTerminal, 'the terminal response triggers no further account-security request or polling');
+      assert.equal(requests.some((r) => r.method === 'POST' && r.path === ACTION_PATHS.delete), false, 'no dead Delete was sent');
 
-      // A real same-session GET confirms the terminal gate refusal code directly.
+      const snapshot = JSON.stringify(runtime.db.prepare('SELECT account_id, lifecycle_state, consent_state, consent_epoch, revocation_epoch, revision, updated_at FROM shall_account_security_state WHERE account_id = ?').get(ownerAccountId));
+      const auditCount = runtime.db.prepare('SELECT COUNT(*) AS c FROM shall_account_security_audit WHERE account_id = ?').get(ownerAccountId).c;
+      assert.equal(JSON.parse(snapshot).lifecycle_state, 'revoked');
+      assert.equal(auditCount, 1);
+
+      // A real same-session GET confirms the honest terminal gate refusal --
+      // and /auth/status says the terminal cause without trusting the client.
       const cookieHeader = (await context.cookies()).filter((c) => c.name === 'shall_web_session').map((c) => `${c.name}=${c.value}`).join('; ');
       const direct = await fetch(`${base}${STATUS_PATH}`, { headers: { cookie: cookieHeader } });
       const directBody = await direct.json().catch(() => null);
       assert.equal(direct.status, 403);
       assert.equal(directBody?.code, 'principal/inactive');
+      assert.equal(directBody?.accountTerminal, true);
+      assert.equal(directBody?.lifecycleState, 'revoked');
+      const statusRes = await fetch(`${base}/api/v1/auth/status`, { headers: { cookie: cookieHeader } });
+      const statusBody = await statusRes.json();
+      assert.equal(statusBody.signedIn, false);
+      assert.equal(statusBody.accountTerminal, true);
+      assert.equal(statusBody.lifecycleState, 'revoked');
+      const directDelete = await fetch(`${base}${ACTION_PATHS.delete}`, { method: 'POST', headers: { cookie: cookieHeader, 'content-type': 'application/json' },
+        body: JSON.stringify({ confirm: true, expectedRevision: 2, commandId: 'sw604-terminal-direct-delete' }) });
+      assert.equal(directDelete.status, 403);
+      const directDeleteBody = await directDelete.json().catch(() => null);
+      assert.equal(directDeleteBody?.code, 'principal/inactive');
+      assert.equal(directDeleteBody?.accountTerminal, true);
+      assert.equal(JSON.stringify(runtime.db.prepare('SELECT account_id, lifecycle_state, consent_state, consent_epoch, revocation_epoch, revision, updated_at FROM shall_account_security_state WHERE account_id = ?').get(ownerAccountId)), snapshot, 'post-terminal delete writes nothing');
+      assert.equal(runtime.db.prepare('SELECT COUNT(*) AS c FROM shall_account_security_audit WHERE account_id = ?').get(ownerAccountId).c, auditCount);
+      // Reload: /api/v1/auth/status reports the server-derived terminal cause, so
+      // the browser still shows the signed-out/sign-in-disabled state, not the
+      // ordinary "Sign in with Google" landing.
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('[data-account-terminal-state="account-revoked"]', { state: 'visible', timeout: 15000 });
+      const reloaded = await page.locator('[data-account-terminal-state="account-revoked"]').innerText();
+      assert.match(reloaded, /Account revoked/);
+      assert.match(reloaded, /signed out/i);
+      assert.match(reloaded, /sign-in is disabled/i);
+      assert.equal(await page.locator('[data-account-terminal-signin="disabled"][disabled]').count(), 1);
+      assert.equal(await page.locator('[data-account-security-status], [data-account-security-blocked]').count(), 0);
       assert.deepEqual(pageErrors, [], 'no page errors');
-      t.diagnostic(`terminal gap: post-revoke Delete re-refused ${direct.status} ${directBody?.code}; refusal text=${JSON.stringify(blockedText.slice(0, 120))}`);
+      t.diagnostic(`terminal fixed: revoke → signed-out terminal landing; same-session status ${direct.status} ${directBody?.code} accountTerminal=${directBody?.accountTerminal}; requests=${requests.map((r) => r.method + ' ' + r.path).join(', ')}`);
     });
   } finally {
     try { if (browser) await browser.close(); } catch { /* best effort */ }

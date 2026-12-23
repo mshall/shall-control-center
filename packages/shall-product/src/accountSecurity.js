@@ -706,7 +706,12 @@ export function revokeAccount(db, { accountId, actor, at } = {}) {
   });
 }
 
-/** Explicit owner/server action: terminal deletion after any non-deleted state. */
+/**
+ * Explicit owner/server action: terminal deletion before the account is
+ * terminal. A revoked account is already terminal (its session is disabled by
+ * the first-party gate and the lifecycle cannot be promoted again), so
+ * revoked -> deleted is refused. Delete directly from a non-terminal state.
+ */
 export function deleteAccount(db, { accountId, actor, at } = {}) {
   requireDb(db);
   const id = requireText(accountId, 'accountId', 200);
@@ -716,6 +721,9 @@ export function deleteAccount(db, { accountId, actor, at } = {}) {
     const current = requireExistingState(db, id);
     if (current.lifecycleState === 'deleted') {
       fail(ACCOUNT_SECURITY_ERROR_CODES.ACCOUNT_DELETED, 'account is already deleted', { accountId: id });
+    }
+    if (current.lifecycleState === 'revoked') {
+      fail(ACCOUNT_SECURITY_ERROR_CODES.ACCOUNT_REVOKED, 'a revoked account is terminal; deletion is not available after revocation', { accountId: id });
     }
     const revocationAfter = current.revocationEpoch + 1;
     const revisionAfter = current.revision + 1;

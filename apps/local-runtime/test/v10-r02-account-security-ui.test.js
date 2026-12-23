@@ -190,6 +190,7 @@ function createHarness(options = {}) {
     'loadSettingsAccountSecurity', 'refreshSettingsAccountSecurity', 'openAccountSecurityConfirm',
     'confirmAccountSecurityAction', 'closeAccountSecurityDialog', 'renderAccountSecurityDialog',
     'accountSecurityDialogHtml', 'accountSecurityStatusView', 'focusAccountSecurityStatus',
+    'queueSteerModalHtml', 'queueSteerNoticeHtml',
   ];
   const script = `${SOURCE.slice(start, stop)}
 ;globalThis.__sidebar = { ${exportNames.join(', ')},
@@ -294,7 +295,7 @@ function makeServer(initial = statusPayload()) {
       revocations = [...revocations, { subjectRef: revoked[revoked.length - 1], reasonCode: 'consent_withdrawn', revokedAt: AT }];
     } else if (action === 'revoke') {
       epochs.revocation += 1; state.lifecycleState = 'revoked'; state.revocationEpoch = epochs.revocation;
-      capabilities.grantConsent = false; capabilities.withdrawConsent = false; capabilities.revoke = false;
+      capabilities.grantConsent = false; capabilities.withdrawConsent = false; capabilities.revoke = false; capabilities.delete = false;
       terminal = true; actionName = 'account_revoked';
       revoked = [...revoked, `account:revoked:acc_owner:${epochs.revocation}`];
     } else if (action === 'delete') {
@@ -338,7 +339,8 @@ test('SW-592 UI: Account security card renders accessible owner-only copy with N
   assert.ok(cardHtml.includes('aria-labelledby="v3-account-security-title"'));
   assert.ok(cardHtml.includes('id="v3-account-security-title"'));
   assert.ok(cardHtml.includes('Owner-only'));
-  assert.ok(cardHtml.includes('English only'));
+  assert.equal(cardHtml.includes('English only'), false, 'the English-only disclaimer is gone (SW-604 localization)');
+  assert.match(cardHtml, /<h3[^>]*>Account security<\/h3>/);
   assert.deepEqual(h.fetchCalls, [], 'rendering the card sends nothing');
 
   // The settings grid really includes the new section adjacent to Account & Login.
@@ -586,20 +588,24 @@ test('SW-592 UI: revoke and delete are terminal explicit actions from a fresh st
     assert.deepEqual(Object.keys(server.posts[0].parsed).sort(), ['commandId', 'confirm', 'expectedRevision']);
     assert.equal(server.posts[0].parsed.confirm, true);
     assert.equal(server.posts[0].parsed.expectedRevision, 1);
-    const status = h.api.settingsAccountSecurityUi.status;
-    assert.equal(status.state.lifecycleState, lifecycle);
-    assert.equal(status.terminal, true);
-    assert.equal(status.action, expectedAction);
-    assert.equal(status.epochs.revocation, server.view.epochs.revocation);
-    assert.equal(status.epochs.revocation, 1);
-    assert.equal(status.state.revision, 2);
-    const html = h.document.getElementById('v3-account-security-body').innerHTML;
-    assert.ok(html.includes('data-account-security-terminal="1"'));
-    assert.match(html, new RegExp(`data-account-security-lifecycle="1">${lifecycle}`));
-    assert.match(html, /id="v3-account-security-grant"[^>]*disabled/);
-    assert.match(html, /id="v3-account-security-withdraw"[^>]*disabled/);
-    assert.match(html, /id="v3-account-security-revoke"[^>]*disabled/);
-    if (lifecycle === 'deleted') assert.match(html, /id="v3-account-security-delete"[^>]*disabled/);
+    assert.equal(server.view.state.lifecycleState, lifecycle);
+    assert.equal(server.view.action, expectedAction);
+    assert.equal(server.view.epochs.revocation, 1);
+    assert.equal(server.view.state.revision, 2);
+    // SW-604 (W598-F1): the terminal response clears the live status/actions
+    // and signs this browser out into the terminal landing — no dead Delete.
+    assert.equal(h.api.settingsAccountSecurityUi.status, null, 'terminal response clears the live status and actions');
+    assert.equal(h.api.state.auth.phase, 'signed_out');
+    assert.equal(h.api.state.auth.reason, lifecycle === 'revoked' ? 'account-revoked' : 'account-deleted');
+    const html = h.document.getElementById('v3-view').innerHTML;
+    assert.ok(html.includes(`data-account-terminal-state="account-${lifecycle}"`));
+    assert.match(html, new RegExp(`Account ${lifecycle}`, 'i'));
+    assert.match(html, /signed out/i);
+    assert.match(html, /sign-in is disabled/i);
+    assert.match(html, /data-account-terminal-signin="disabled"/);
+    assert.equal(html.includes('data-account-security-blocked'), false, 'no misleading owner-only blocked state');
+    assert.equal(html.includes('data-account-security-action'), false, 'no dead action/Delete is rendered');
+    assert.equal(server.gets.length, 1, 'the terminal response causes no further status read');
   }
 });
 
@@ -622,4 +628,83 @@ test('SW-592 UI: Settings click delegation wires the explicit account security c
   click({ accountSecurityRefresh: '1' });
   await waitFor(() => server.gets.length === 2, 'refresh click sends a status GET');
   assert.equal(server.posts.length, 0, 'the explicit Refresh control never posts');
+});
+
+// ---------------------------------------------------------------------------
+// SW-604 (W598-F2) — Arabic/RTL localization of the Account security card and
+// the Steer button/dialog/notices, through the existing uiText/UI_TEXT_AR
+// contract. `dir="auto"` is kept for user-authored guidance.
+// ---------------------------------------------------------------------------
+test('SW-604 VM Arabic/RTL: account-security card, lifecycle labels, dialog and stale notice are localized through uiText; no English-only copy', async () => {
+  const server = makeServer();
+  const h = freshHarness(server);
+  h.documentElement.lang = 'ar'; h.documentElement.dir = 'rtl';
+  assert.equal(await h.api.loadSettingsAccountSecurity({ reason: 'settings-open' }), true);
+  const body = h.document.getElementById('v3-account-security-body').innerHTML;
+  for (const expected of ['دورة الحياة', 'الموافقة', 'حقبة الموافقة', 'حقبة الإبطال', 'المراجعة', 'منح الموافقة', 'سحب الموافقة', 'إبطال الحساب', 'حذف الحساب', 'نشط', 'غير مسجّلة']) {
+    assert.ok(body.includes(expected), `Arabic account-security body must include ${expected}`);
+  }
+  assert.equal(body.includes('>Grant consent<'), false, 'the English action label is not painted under ar');
+  assert.equal(body.includes('>Lifecycle<'), false, 'the English KPI label is not painted under ar');
+  const card = h.api.settingsAccountSecurityHtml();
+  assert.ok(card.includes('أمان الحساب'));
+  assert.equal(card.includes('Owner-only'), false);
+  assert.equal(card.includes('English only'), false);
+
+  assert.equal(h.api.openAccountSecurityConfirm('grantConsent'), true);
+  const dialogHtml = h.api.accountSecurityDialogHtml(h.api.settingsAccountSecurityUi.dialog);
+  assert.ok(dialogHtml.includes('منح موافقة الحساب؟'));
+  assert.ok(dialogHtml.includes('تأكيد منح الموافقة'));
+  assert.ok(dialogHtml.includes('المراجعة المتوقعة'));
+  assert.equal(dialogHtml.includes('Grant account consent?'), false);
+
+  // A real stale-state round trip shows the localized dialog notice.
+  server.bumpRevisionOnly();
+  assert.equal(await h.api.confirmAccountSecurityAction(), false);
+  const notice = h.api.settingsAccountSecurityUi.dialog?.notice?.text || '';
+  assert.match(notice, /تغيّرت حالة أمان الحساب/);
+  assert.match(notice, /المراجعة 2/);
+  h.api.closeAccountSecurityDialog();
+});
+
+test('SW-604 VM Arabic terminal landing: revoke renders the localized signed-out + sign-in-disabled state, hides actions and never says Owner-only', async () => {
+  const server = makeServer();
+  const h = freshHarness(server);
+  h.documentElement.lang = 'ar'; h.documentElement.dir = 'rtl';
+  assert.equal(await h.api.loadSettingsAccountSecurity({ reason: 'settings-open' }), true);
+  assert.equal(h.api.openAccountSecurityConfirm('revoke'), true);
+  assert.equal(await h.api.confirmAccountSecurityAction(), true);
+  const html = h.document.getElementById('v3-view').innerHTML;
+  assert.ok(html.includes('data-account-terminal-state="account-revoked"'));
+  assert.ok(html.includes('تم إبطال الحساب'));
+  assert.ok(html.includes('تم تسجيل خروجك'));
+  assert.ok(html.includes('تسجيل الدخول معطّل'));
+  assert.ok(html.includes('data-account-terminal-signin="disabled"'));
+  assert.equal(html.includes('Owner-only'), false);
+  assert.equal(html.includes('data-account-security-action'), false);
+  assert.equal(h.api.settingsAccountSecurityUi.status, null);
+});
+
+test('SW-604 VM Arabic/RTL: Steer dialog/notice copy is Arabic, guidance keeps dir="auto"; English locale keeps the English copy', () => {
+  const server = makeServer();
+  const h = freshHarness(server);
+  h.documentElement.lang = 'ar'; h.documentElement.dir = 'rtl';
+  const st = { busy: false, guidance: '', notice: null, reload: false, title: 'طلب اختباري', status: 'queued', revision: 3 };
+  const html = h.api.queueSteerModalHtml(st);
+  assert.ok(html.includes('هل تريد توجيه هذا الطلب المعلّق؟'));
+  assert.ok(html.includes('إرشاد للتشغيل التالي'));
+  assert.ok(html.includes('تأكيد التوجيه'));
+  assert.ok(html.includes('الاحتفاظ بدون توجيه'));
+  assert.match(html, /id="queue-steer-guidance"[^>]*dir="auto"/);
+  assert.match(html, /role="group" aria-label="توجيه طلب معلّق"/);
+  assert.equal(html.includes('Steer this pending prompt?'), false);
+  const notice = h.api.queueSteerNoticeHtml({ tone: 'warning', text: 'نص' }, { reload: true });
+  assert.match(notice, /إعادة تحميل الطابور/);
+  assert.equal(notice.includes('Reload queue'), false);
+
+  h.documentElement.lang = 'en'; h.documentElement.dir = 'ltr';
+  const en = h.api.queueSteerModalHtml(st);
+  assert.match(en, /Steer this pending prompt\?/);
+  assert.match(en, /Confirm steer/);
+  assert.match(en, /id="queue-steer-guidance"[^>]*dir="auto"/);
 });

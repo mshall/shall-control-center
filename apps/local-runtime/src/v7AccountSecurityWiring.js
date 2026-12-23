@@ -50,8 +50,14 @@
 //     state transition.
 //   * terminal states stay terminal: revoked/deleted are refused by the
 //     accountSecurity service and its SQLite triggers; this route maps those
-//     refusals to stable 409 codes. `delete` only marks the security lifecycle
-//     deleted (and disables the account row); it is not a data purge.
+//     refusals to stable 409 codes. `revoked` is fully terminal (no
+//     revoke->delete transition is offered); `delete` works only from a
+//     non-terminal state. `delete` only marks the security lifecycle deleted
+//     (and disables the account row); it is not a data purge.
+//   * capabilities describe what this HTTP surface can still do. In a
+//     terminal state every capability is false: the first-party session gate
+//     refuses a terminal principal on the next request (and createSession
+//     refuses a fresh one), so no follow-up delete capability is advertised.
 //   * sanitized responses: every response is built from allow-listed fields of
 //     the validated ledger (state, epochs, revoked subjects, bounded recent audit
 //     rows). Raw ledger rows/digests, SQL errors, filesystem paths, session
@@ -133,7 +139,7 @@ export const V7_ACCOUNT_SECURITY_LIMITATIONS = Object.freeze([
   'Every transition requires confirm:true, the observed state revision as expectedRevision, and a session authenticated inside the recent-auth window. A stale session must be re-authenticated (the repo reauth flow issues a fresh session).',
   'Recent auth is measured from session.createdAt; the first-party session store persists no separate step-up timestamp, so a freshly re-authenticated session is the signal.',
   'Optional commandId gives durable same-action idempotency in the existing workforce_settings KV; a replay returns the current state with idempotent:true and writes nothing. It is an API dedupe aid, not the authoritative audit.',
-  'revoked and deleted lifecycle states are terminal and cannot be resurrected. delete marks the security lifecycle deleted and disables the account row; it is not a data purge and keeps all ledger history.',
+  'revoked and deleted lifecycle states are terminal and cannot be resurrected. Revoked is fully terminal (no revoked->deleted transition); delete runs only from a non-terminal state, marks the security lifecycle deleted and disables the account row; it is not a data purge and keeps all ledger history.',
   'Audit rows are append-only and record the server-derived actor and server time. Responses carry a bounded, allow-listed audit summary only (no raw ledger rows, digests, tokens, SQL, paths or exception details).',
   'No restore, scheduler, executor, watchdog, server, timer or child process is started; this surface only reads and transitions the account security ledger.',
 ]);
@@ -466,7 +472,10 @@ function buildStatusView(ledger, auth, { nowValue, windowMs }) {
       grantConsent: !terminal && ledger.consentState !== 'granted',
       withdrawConsent: !terminal && ledger.consentState === 'granted',
       revoke: ledger.lifecycleState !== 'revoked' && ledger.lifecycleState !== 'deleted',
-      delete: ledger.lifecycleState !== 'deleted',
+      // Terminal states end the first-party session: the same session is
+      // refused by the central gate on the next request and createSession
+      // refuses a terminal account, so no follow-up delete is reachable.
+      delete: ledger.lifecycleState !== 'deleted' && ledger.lifecycleState !== 'revoked',
     },
     requirements: {
       confirm: true,
