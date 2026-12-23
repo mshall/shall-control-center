@@ -1,0 +1,339 @@
+{
+  "schema": "shall.v7.mobileRemoteNegativeValidation.v1",
+  "kind": "v7-mobile-remote-negative-validation",
+  "title": "V7 D3 mobile remote — independent negative validation (SW-340/R04/D3)",
+  "task": "SW-340/R04/D3",
+  "generatedAt": "2026-12-23T00:12:56Z",
+  "asOfLocal": "2026-12-23 (Asia/Dubai)",
+  "branch": "swarm/v7-mobile-remote-negative-validation",
+  "baseCommit": "4f1e975",
+  "baseCommitFull": "4f1e975345c8231f1437d1db011614be7c197a55",
+  "baseCommitSubject": "merge(v7.1): P1-07 lifecycle→scorecard read-only adapter — real evidence/cost/reviewer mapping, delivery separate, missing facts unrecordable from w333 (unwired)",
+  "worktree": ".worktrees/worker-340-mobile-negatives",
+  "timeline": "tree-5b69afa374319480",
+  "node": "v24.15.0",
+  "platform": "darwin",
+  "verdict": "PASS — independent negative validation complete: 4/4 new tests pass, 0 failed assigned criteria, 0 defects found in scope. No source edits. Full suite has one unrelated pre-existing failure (v10-h03-help-reaudit F-002).",
+  "evidenceLabel": "INDEPENDENT_FIXTURE_TESTED",
+  "sourceEditsByValidation": 0,
+  "notModified": "No source/product/package/migration/UI/existing-test/shared-evidence file edited; only the three NEW scope files are committed.",
+  "scopeFilesAdded": [
+    {
+      "path": "apps/local-runtime/test/v7-mobile-remote-negative-validation.test.js",
+      "lines": 1678,
+      "sha256": "8946c807fb13f9856823c41936d8edfc4190b8f964c7dec882b97f618f99956a"
+    },
+    {
+      "path": "docs/implementation/workstreams/v7-mobile-remote-negative-validation.md",
+      "lines": 111,
+      "sha256": "65f451513b67fffa09cfb15b60c053ec27087a3de826c7305f8e21cd5f77eef2"
+    },
+    {
+      "path": "reports/evidence/v7-mobile-remote-negative-validation-2026-12-23.json"
+    }
+  ],
+  "harness": {
+    "runtime": "real createApp factory; autoStartScheduler:false; fresh runtime per test",
+    "sqlite": "temp SQLite file through all migrations; T3 closes and reopens a second runtime on the same DB",
+    "dataDir": "temp directory per test; removed on close",
+    "repo": "temp <root>/repo/README.txt stand-in only; no git process and no real repository read/write",
+    "identity": "gated startLoopbackTestIdentityProvider on 127.0.0.1:0; verified owner via linkIdentity + real owner session cookie; verified second non-owner via createSecondAccount + linkIdentity",
+    "clock": "injected v7Now fake clock; base 2026-12-23T00:00:00Z; 5m challenge TTL, 15m claim-session TTL, 60s rate windows",
+    "network": "only in-process app.request() and the loopback IdP socket; IdP baseUrl asserted ^http://127\\.0\\.0\\.1:\\d+$; no app server/public port; existing opt-in Chromium E2E rerun only against a temp loopback server with outputs under /tmp",
+    "secrets": "app-generated synthetic pairing/device values held in memory only and never printed; scans of every SQLite row, every temp file, audits, owner history, status/snapshot, all non-delivery responses and console capture",
+    "configs": {
+      "T1": {
+        "pairingClaimsPerWindow": 100,
+        "pairingClaimWindowMs": 60000,
+        "eventBufferSize": 32
+      },
+      "T2": {
+        "pairingClaimsPerWindow": 100,
+        "pairingClaimWindowMs": 60000
+      },
+      "T3": {
+        "pairingClaimsPerWindow": 100,
+        "pairingClaimWindowMs": 60000,
+        "commandsPerWindow": 2,
+        "commandWindowMs": 60000,
+        "approvalsPerWindow": 2,
+        "approvalWindowMs": 60000,
+        "eventBufferSize": 2,
+        "manualMaxAttempts": 2
+      },
+      "T4": {
+        "pairingClaimsPerWindow": 1,
+        "pairingClaimWindowMs": 60000
+      }
+    }
+  },
+  "criteria": [
+    {
+      "id": "MV-01",
+      "criterion": "QR/manual pairing challenge is single-use; reuse/replay rejected",
+      "test": "T1",
+      "result": "PASS",
+      "details": "Manual claim then manual/QR replay and QR claim then QR/manual replay -> 409 pairing_already_claimed; confirm replay -> 409 pairing_already_confirmed; second collect -> 410 pairing_session_used."
+    },
+    {
+      "id": "MV-02",
+      "criterion": "Pairing challenge and claim-session expiry (fake clock)",
+      "test": "T3",
+      "result": "PASS",
+      "details": "v7Now base+5min+1ms: expired manual and QR claim -> 410 pairing_expired. After confirm, v7Now +15min+1ms: collect -> 410 pairing_session_expired and status expired. Unknown token 404; missing token 401."
+    },
+    {
+      "id": "MV-03",
+      "criterion": "Wrong mobile bearer / owner-cookie separation",
+      "test": "T1",
+      "result": "PASS",
+      "details": "Owner cookie alone -> 401 mobile_credential_required; owner cookie + invalid bearer -> 401 credential_invalid; wrong bearer -> 401; claim token as bearer -> 401; device credential as owner session cookie -> 401; device bearer on 5 owner routes -> 401 auth/not-signed-in; valid bearer works with owner cookie present."
+    },
+    {
+      "id": "MV-04",
+      "criterion": "Owner vs second non-owner on owner routes",
+      "test": "T1/T2",
+      "result": "PASS",
+      "details": "Signed-out -> 401 auth/not-signed-in; second verified account -> 403 authz/forbidden on owner status/devices/pairings/command-inbox/execute/reject/revoke; non-owner mutations leave records unchanged."
+    },
+    {
+      "id": "MV-05",
+      "criterion": "Exact scopes: view-only cannot submit; submit-only has no approve/view; approval out of scope denied",
+      "test": "T1",
+      "result": "PASS",
+      "details": "view-only submit/approve/stop -> 403 scope_denied with exact requiredScope; submit-only prompt accepted pending, approve -> 403 approve_scoped, snapshot/travel -> 403 view, sync viewAvailable:false/snapshot:null; approver in-scope low-risk accepted pending, wrong scope -> 403 approval_out_of_scope, missing approvalId -> 400 approval_invalid, high-impact -> 403 strong_confirmation_required, submit -> 403 submit_prompts."
+    },
+    {
+      "id": "MV-06",
+      "criterion": "Revoke while connected blocks next data request and reconnect",
+      "test": "T2",
+      "result": "PASS",
+      "details": "Revoke closes live connection; next commands/sync/snapshot/travel/submit/emergency-stop/POST session (with and without connectionId) -> 403 credential_revoked. Deliberate GET /session state read is 200 active:false,state:revoked. Non-owner revoke -> 403 and credential stays active."
+    },
+    {
+      "id": "MV-07",
+      "criterion": "Offline pending is never reported executed",
+      "test": "T2",
+      "result": "PASS",
+      "details": "Pending command after DELETE /session: displayStatus not_confirmed, executed:false, receipt:null; POST /sync reconnect: pending_host_receipt, still executed:false; same-id retry duplicate:true; after revoke owner list still pending/no receipt; executed only after owner prompt_created receipt."
+    },
+    {
+      "id": "MV-08",
+      "criterion": "Unknown device/connectionId -> 404",
+      "test": "T1/T3",
+      "result": "PASS",
+      "details": "Unknown connection on commands/sync/ack -> 404 connection_not_found; foreign device connection on snapshot/sync -> 404; missing connectionId -> 400 connection_id_required; unknown device read/revoke -> 404 device_not_found; unknown pairing -> 404 pairing_not_found; execute unknown device -> 404 command_not_found."
+    },
+    {
+      "id": "MV-09",
+      "criterion": "Command idempotency/replay/gap resync",
+      "test": "T1/T3",
+      "result": "PASS",
+      "details": "Same id+payload -> duplicate:true; changed payload -> 409 client_command_id_conflict; invalid id -> 400 command_id_invalid; dedupe survives restart; event buffer 2 + 3 events -> gap:true,resyncRequired:true,replayed:[], fresh snapshot; acks monotonic; next event replays once and is secret-redacted; acked events replay 0; out-of-range/negative sequence -> 400 sequence_invalid."
+    },
+    {
+      "id": "MV-10",
+      "criterion": "Emergency stop is scoped, revoked credential denied, and maps to a real stop",
+      "test": "T1/T2",
+      "result": "PASS",
+      "details": "view-only stop -> 403 scope_denied; emergency_stop kind on /commands -> 400 command_kind_invalid; workspace scope without id -> 400 emergency_scope_invalid no row; valid workspace id -> 200 executed, receipt source existing_emergency_control/control pause_workspace/persistedBeforeSignals:true/noProcessKill:true; matching emergency_stops row; revoked emergency credential -> 403 credential_revoked and row count unchanged."
+    },
+    {
+      "id": "MV-11",
+      "criterion": "Mobile inbox execute only by owner and only once",
+      "test": "T2",
+      "result": "PASS",
+      "details": "Signed-out 401 / second account 403 / device bearer 401; execute requires confirm:true and owned projectId; validation leaves zero prompts; concurrent double execute -> [200,409]; exactly one prompt_runs row with independently computed mobile:<sha256(deviceId NUL clientCommandId) prefix 48> metadata; receipt actor server-derived acct:<ownerAccountId> despite spoofed body; phone sees executed:true only with prompt_created receipt; later duplicate 409 command_already_settled, still one prompt."
+    },
+    {
+      "id": "MV-12",
+      "criterion": "No raw credential/token in DB/history/log state",
+      "test": "T1/T2",
+      "result": "PASS",
+      "details": "Raw manual codes, QR payloads/tokens, claim tokens and credentials absent from every SQLite row, every temp file (DB/WAL/SHM/seed/temp repo), owner audit, owner command/device/pairing history, mobile status/snapshot, all non-delivery responses, and captured console output. Non-vacuity: credential is present in its delivery response and the remote-control state key is in the DB dump."
+    },
+    {
+      "id": "MV-13",
+      "criterion": "Rate limits enforced and recover",
+      "test": "T3/T4",
+      "result": "PASS",
+      "details": "Commands 2/window: third 429 rate_limited bucket command limit 2 with retryAfterMs>0 and Retry-After; accepted-command duplicate 200 duplicate:true; changed-payload conflict 409; emergency stop exempt; pairing claims 1/window: second 429 bucket pairing with no claim token; same challenge claimable via QR after 60s window -> 200."
+    },
+    {
+      "id": "MV-14",
+      "criterion": "Deliberate broken variants are detected by the oracles",
+      "test": "T1",
+      "result": "PASS",
+      "details": "NC-1 fabricated 200 view-only submit, NC-2 optimistic pending command with executed:true/displayStatus executed/receipt:null, NC-3 fabricated 200 replayed pairing proof all make the oracle helpers throw."
+    },
+    {
+      "id": "MV-15",
+      "criterion": "Harness isolation: temp SQLite/dataDir/repo, loopback only, fake clock",
+      "test": "all",
+      "result": "PASS",
+      "details": "Per-test fresh createApp on temp DB/dataDir/repo; loopback IdP host asserted ^http://127.0.0.1:\\d+$; only in-process app.request() for app routes; T3 restarts on the same temp DB; no real network or public port."
+    }
+  ],
+  "negativeControls": [
+    {
+      "id": "NC-1",
+      "control": "Fabricated HTTP 200 for the real view-only submit attempt that returned 403 scope_denied",
+      "expected": "expectCode throws",
+      "result": "DETECTED",
+      "test": "T1"
+    },
+    {
+      "id": "NC-2",
+      "control": "Optimistic client mutates the real captured pending command to executed:true, displayStatus:'executed', receipt:null",
+      "expected": "expectPendingNotExecuted throws",
+      "result": "DETECTED",
+      "test": "T1"
+    },
+    {
+      "id": "NC-3",
+      "control": "Fabricated HTTP 200 for a replayed pairing proof that returned 409 pairing_already_claimed",
+      "expected": "expectCode throws",
+      "result": "DETECTED",
+      "test": "T1"
+    }
+  ],
+  "nonVacuitySanity": [
+    "The one-time device credential is really present in its pairing.collect response while the response-log scanner searches for it.",
+    "The scanned DB dump contains v7.remoteControl.state.v1.",
+    "The valid workspace emergency stop really persisted an emergency_stops row with the mapped control/scope.",
+    "The executed inbox command really created exactly one prompt_runs row found by the independent idempotency-key derivation."
+  ],
+  "defects": [],
+  "observations": [
+    {
+      "id": "OBS-1",
+      "note": "GET /api/v1/remote-control/audit accepts limit only up to 2000 (3000 -> 400 invalid_input); harness uses 2000. Not a defect."
+    },
+    {
+      "id": "OBS-2",
+      "note": "GET /api/v1/remote-mobile/session is a deliberate revoke-check state read: a known revoked credential returns 200 authenticated:true,active:false,state:'revoked'. Next data request and reconnect attempts are 403 credential_revoked."
+    },
+    {
+      "id": "OBS-3",
+      "note": "Reconnect after DELETE /session follows the documented phone flow via POST /sync (state becomes connected). POST /session with the existing disconnected connectionId returns its view but does not itself flip it back to connected; consistent with the page design, not counted as a defect."
+    },
+    {
+      "id": "OBS-4",
+      "note": "Auth-unconfigured legacy mode has no owner authentication by pre-existing design; owner vs second-account separation is asserted only in auth-configured mode. T3/T4 run in legacy mode to isolate expiry/rate/replay."
+    },
+    {
+      "id": "OBS-5",
+      "note": "Full-suite baseline failure (unrelated): apps/local-runtime/test/v10-h03-help-reaudit.test.js F-002 fails standalone with 'help UI wiring appeared; re-audit F-002 wording'. apps/local-runtime/src/app.js is unchanged vs base 4f1e975 and already contains a help-UI identifier; not caused by this validation."
+    }
+  ],
+  "fullSuiteBaselineFailure": {
+    "status": "pre-existing-unrelated-to-this-validation",
+    "testFile": "apps/local-runtime/test/v10-h03-help-reaudit.test.js",
+    "line": 440,
+    "test": "F-002 re-audit: help search is described as an unwired offline core, never as a usable UI in any section",
+    "error": "AssertionError [ERR_ASSERTION]: help UI wiring appeared; re-audit F-002 wording",
+    "standalone": {
+      "tests": 20,
+      "pass": 19,
+      "fail": 1,
+      "exitCode": 1
+    },
+    "isolation": "Only a NEW test file is added; source app.js is unchanged vs base 4f1e975 and already matches the audit's help-UI predicate. Node's test runner executes test files in separate processes.",
+    "fixedByValidation": false
+  },
+  "limits": [
+    "Fixture/harness only: real createApp + temp SQLite/dataDir/repo + loopback IdP + fake clock. No physical phone, real mobile IdP/passkey, real TLS, relay, Tailscale/WireGuard, push provider, off-LAN network or provider/model call.",
+    "The new file is black-box HTTP/runtime only and adds no browser/DOM test. The existing opt-in Chromium E2E was rerun separately (green, outputs under /tmp); no new screenshot/evidence was committed by this workstream.",
+    "Negative controls are in-memory mutations of real response copies, not source mutations; source edits are forbidden for this validation.",
+    "Single process/single runtime: no multi-process SQLite writer, distributed rate limiter or DB-lock tests. Rate-limit clientKey is the in-process ip:loopback bucket.",
+    "Auth separation is asserted only in auth-configured mode; legacy local mode has no owner auth by design.",
+    "Fake clock drives expiry and rate windows; no elapsed wall-clock boundary races are claimed. The T3 restart is close+reopen on the same temp DB, not a crash/power-loss test.",
+    "Temp repo is an inert stand-in (repo/README.txt); remote-control commands accept/execute prompts through the owner inbox but never run shell commands in a repository. No git process is spawned.",
+    "Results are tied to base 4f1e975 and become stale after any source change. The unrelated full-suite failure must be triaged separately before claiming the whole suite green."
+  ],
+  "tests": {
+    "new": {
+      "command": "node --test --test-reporter=spec apps/local-runtime/test/v7-mobile-remote-negative-validation.test.js",
+      "tests": 4,
+      "pass": 4,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0,
+      "todo": 0,
+      "exitCode": 0,
+      "durationMs": 1530.614958,
+      "log": "/tmp/w340-focused.log"
+    },
+    "related": {
+      "command": "node --test --test-reporter=spec apps/local-runtime/test/v7-mobile-transport.test.js apps/local-runtime/test/v7-mobile-commands.test.js apps/local-runtime/test/v7-remote-wiring.test.js apps/local-runtime/test/v7-remote-ui.test.js apps/local-runtime/test/v7-mobile-remote-negative-validation.test.js",
+      "files": [
+        "apps/local-runtime/test/v7-mobile-transport.test.js",
+        "apps/local-runtime/test/v7-mobile-commands.test.js",
+        "apps/local-runtime/test/v7-remote-wiring.test.js",
+        "apps/local-runtime/test/v7-remote-ui.test.js",
+        "apps/local-runtime/test/v7-mobile-remote-negative-validation.test.js"
+      ],
+      "tests": 29,
+      "pass": 29,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0,
+      "todo": 0,
+      "exitCode": 0,
+      "durationMs": 28579.666542,
+      "log": "/tmp/w340-related.log"
+    },
+    "full": {
+      "command": "npm test",
+      "workspaces": 26,
+      "tests": 3439,
+      "pass": 3388,
+      "fail": 1,
+      "skipped": 50,
+      "cancelled": 0,
+      "todo": 0,
+      "exitCode": 1,
+      "log": "/tmp/w340-full.log",
+      "singleFailure": "apps/local-runtime/test/v10-h03-help-reaudit.test.js — F-002 re-audit (unrelated pre-existing baseline failure; see fullSuiteBaselineFailure)",
+      "sideEffect": "The run rewrote the timestamp-only reports/evidence/v64-app-bundle-updater-2026-12-22.json; restored with git checkout -- so the commit contains only the three new files."
+    },
+    "liveE2E": {
+      "command": "SHALL_V7_MOBILE_E2E=1 SHALL_V7_MOBILE_E2E_SCREENSHOT_DIR=/tmp/w340-mobile-live-shots SHALL_V7_MOBILE_E2E_EVIDENCE=/tmp/w340-mobile-live-evidence.json node --test --test-reporter=spec apps/local-runtime/test/v7-mobile-transport-live-e2e.test.js",
+      "tests": 1,
+      "pass": 1,
+      "fail": 0,
+      "exitCode": 0,
+      "durationMs": 14717.306042,
+      "ok": true,
+      "log": "/tmp/w340-mobile-live.log",
+      "evidencePreview": {
+        "pendingStatus": "pending_offline",
+        "shownExecuted": false,
+        "statusAfterReconnect": "pending_host_receipt",
+        "statusAfterOwnerReceipt": "executed",
+        "duplicateMessages": 1
+      },
+      "outputs": "/tmp/w340-mobile-live-shots and /tmp/w340-mobile-live-evidence.json only; repo untouched"
+    },
+    "helpReauditStandalone": {
+      "command": "node --test --test-reporter=spec apps/local-runtime/test/v10-h03-help-reaudit.test.js",
+      "tests": 20,
+      "pass": 19,
+      "fail": 1,
+      "exitCode": 1,
+      "durationMs": 6055.980584,
+      "log": "/tmp/w340-help-reaudit.log"
+    }
+  },
+  "secretScan": {
+    "command": "node scripts/secret-scan.mjs",
+    "exitCode": 0,
+    "result": "passed: 1551 tracked text files, 0 findings (current tree only)",
+    "when": "after all three new files existed"
+  },
+  "artifactSha256": {
+    "apps/local-runtime/test/v7-mobile-remote-negative-validation.test.js": "8946c807fb13f9856823c41936d8edfc4190b8f964c7dec882b97f618f99956a",
+    "docs/implementation/workstreams/v7-mobile-remote-negative-validation.md": "65f451513b67fffa09cfb15b60c053ec27087a3de826c7305f8e21cd5f77eef2"
+  },
+  "evidenceSource": "actual node --test runs on base 4f1e975 in this worktree; full-suite counts aggregated from the 26 workspace summaries in /tmp/w340-full.log; live E2E ok/checks read from /tmp/w340-mobile-live-evidence.json"
+}
