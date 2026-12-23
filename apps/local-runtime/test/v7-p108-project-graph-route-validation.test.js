@@ -2,6 +2,11 @@
 // graph GET route handler (projectGraphRoute.js) against its documented
 // contract and its real read-only SQLite adapter (projectGraphAdapter.js).
 //
+// SW-450/P1-08 note: the four findings this validation recorded (F1..F4) were
+// fixed in a separate workstream. Only the defect probes for those findings
+// and their result bookkeeping were updated to assert the fixed behaviour;
+// all other validation evaluations are unchanged.
+//
 // VALIDATION ONLY. This file is NEW and edits no source. Every fixture is
 // synthetic, lives in a fresh temp SQLite file migrated with the real
 // shall-store schema (67 migrations), and is deleted afterwards. No owner
@@ -412,7 +417,7 @@ function makeHarness(overrides = {}) {
   const authorize = overrides.authorizeProject ?? defaultAuthorize;
   const reader = overrides.readProjectGraph ?? ((projectId, opts) => loadBundle(projectId, opts?.now));
   const clock = overrides.now ?? (() => NOW);
-  const handler = createProjectGraphRouteHandler({
+  const deps = {
     authorizeProject: async function (...args) {
       calls.order.push('authorize');
       calls.authorize.push(args);
@@ -429,7 +434,13 @@ function makeHarness(overrides = {}) {
       calls.nowArgs = args;
       return clock(...args);
     },
-  });
+  };
+  // SW-450 F3: optional trusted expected-project-scope anchor. Only tests that
+  // opt in pass it, so all pre-fix authorization/order assertions are intact.
+  if (typeof overrides.expectedProjectScope === 'function') {
+    deps.expectedProjectScope = async (...args) => overrides.expectedProjectScope(...args);
+  }
+  const handler = createProjectGraphRouteHandler(deps);
   return { handler, calls };
 }
 
@@ -1354,7 +1365,7 @@ test('reader bundles: extras, missing/typed fields, bad schemas, digest and scop
 // 9. Unsafe content safety net (and its documented pattern limits as F4)
 // ---------------------------------------------------------------------------
 
-test('unsafe content: a recomputed-digest bundle with a path/credential-shaped token is withheld; other path forms are probed as finding F4', async () => {
+test('unsafe content: reassembled-digest bundles with path forms or a credential-shaped token are withheld (F4 fixed)', async () => {
   const valid = loadBundle(PROJECT_MAIN);
   const withProjectName = (name) => {
     const bundle = cloneJson(valid);
@@ -1382,8 +1393,10 @@ test('unsafe content: a recomputed-digest bundle with a path/credential-shaped t
     return { withheld };
   });
 
-  await evaluate('unsafe', 'finding probe F4: path forms outside the fixed pattern list are accepted and echoed (current behavior recorded)', async () => {
-    const accepted = [];
+  // F4 FIXED (SW-450): the former gap forms are now withheld by the widened
+  // safety net (generic POSIX absolute paths, drive letters, tilde, file:).
+  await evaluate('unsafe', 'F4 fixed: /workspace, D:/, tilde and file:/ path forms are withheld as 500 unsafe_response', async () => {
+    const withheldFixed = [];
     for (const [label, name] of [
       ['unlisted POSIX root /workspace/...', '/workspace/w440/private/x'],
       ['Windows drive with forward slashes', 'D:/data/w440/private/x'],
@@ -1392,13 +1405,16 @@ test('unsafe content: a recomputed-digest bundle with a path/credential-shaped t
     ]) {
       const { handler } = makeHarness({ readProjectGraph: async () => withProjectName(name) });
       const response = await handler(getRequest());
-      assert.equal(response.status, 200, `${label}: observed status ${response.status}`);
-      const echoed = JSON.stringify(response.body).includes(name);
-      assert.equal(echoed, true, label);
-      accepted.push({ label, name, status: response.status });
+      assert.equal(response.status, 500, `${label}: observed status ${response.status}`);
+      assert.deepEqual(response.body, {
+        error: 'project graph response withheld: unsafe content detected',
+        code: PROJECT_GRAPH_ROUTE_ERROR_CODES.unsafeResponse,
+      }, label);
+      assert.equal(JSON.stringify(response.body).includes(name), false, label);
+      withheldFixed.push({ label, name, status: response.status, code: response.body.code });
     }
-    observed.unsafe.gapAccepted = accepted;
-    return { accepted, count: accepted.length };
+    observed.unsafe.fixedGaps = withheldFixed;
+    return { withheld: withheldFixed, count: withheldFixed.length };
   });
 });
 
@@ -1417,25 +1433,25 @@ test('503 corrupt/unavailable store through the real adapter; fixed failure-code
   writeFileSync(truncated, readFileSync(base.dbPath).subarray(0, 4096));
   mkdirSync(join(badDir, 'a-directory.db'));
   const cases = [
-    ['garbage bytes (not a database)', garbage],
-    ['truncated copy of the real fixture', truncated],
-    ['empty file (missing schema)', empty],
-    ['directory at the db path', join(badDir, 'a-directory.db')],
-    ['non-existent db path', join(badDir, 'missing.db')],
+    ['garbage bytes (not a database)', garbage, PROJECT_GRAPH_ROUTE_ERROR_CODES.stateCorrupt],
+    ['truncated copy of the real fixture', truncated, PROJECT_GRAPH_ROUTE_ERROR_CODES.stateCorrupt],
+    ['empty file (missing schema)', empty, PROJECT_GRAPH_ROUTE_ERROR_CODES.stateUnavailable],
+    ['directory at the db path', join(badDir, 'a-directory.db'), PROJECT_GRAPH_ROUTE_ERROR_CODES.stateUnavailable],
+    ['non-existent db path', join(badDir, 'missing.db'), PROJECT_GRAPH_ROUTE_ERROR_CODES.stateUnavailable],
   ];
 
-  await evaluate('errors', 'five corrupt/unavailable SQLite stores -> 503 fixed state_unavailable body, no raw SQLite text/path', async () => {
+  await evaluate('errors', 'F1 fixed: corrupt SQLite (errcode 26) -> 503 state_corrupt; other unavailable stores -> 503 state_unavailable; fixed bodies, no raw text', async () => {
     const details = [];
-    for (const [label, dbPath] of cases) {
+    for (const [label, dbPath, expectedCode] of cases) {
       const { handler, calls } = makeHarness({
         readProjectGraph: (projectId, opts) => buildProjectGraphFromSqlite(dbPath, { authorizedProjectIds: [projectId] }, OBSERVATIONS, opts),
       });
       const response = await handler(getRequest());
       assert.equal(response.status, 503, label);
-      assert.deepEqual(response.body, {
-        error: 'project graph is unavailable: persisted project graph evidence could not be read',
-        code: PROJECT_GRAPH_ROUTE_ERROR_CODES.stateUnavailable,
-      }, label);
+      const expectedBody = expectedCode === PROJECT_GRAPH_ROUTE_ERROR_CODES.stateCorrupt
+        ? { error: 'project graph is unavailable: persisted project graph evidence failed validation', code: expectedCode }
+        : { error: 'project graph is unavailable: persisted project graph evidence could not be read', code: expectedCode };
+      assert.deepEqual(response.body, expectedBody, label);
       assert.deepEqual(Object.keys(response.body).sort(), ['code', 'error'], label);
       assert.equal(response.headers['cache-control'], 'no-store', label);
       const text = JSON.stringify(response.body);
@@ -1499,14 +1515,24 @@ test('503 corrupt/unavailable store through the real adapter; fixed failure-code
     return { count: details.length, details };
   });
 
-  await evaluate('errors', 'finding F1: the real adapter wraps SQLite corruption as sqlite_read_failed, so the route reports state_unavailable, not state_corrupt', () => {
+  await evaluate('errors', 'F1 fixed: the real adapter preserves errcode/cause and corrupt SQLite maps to state_corrupt', () => {
     const codes = [...new Set(observed.errors.corruptStore.map((entry) => entry.code))];
-    assert.deepEqual(codes, [PROJECT_GRAPH_ROUTE_ERROR_CODES.stateUnavailable]);
+    assert.deepEqual(codes.sort(), [
+      PROJECT_GRAPH_ROUTE_ERROR_CODES.stateCorrupt,
+      PROJECT_GRAPH_ROUTE_ERROR_CODES.stateUnavailable,
+    ].sort());
+    const byLabel = Object.fromEntries(observed.errors.corruptStore.map((entry) => [entry.label, entry]));
+    assert.equal(byLabel['garbage bytes (not a database)'].code, PROJECT_GRAPH_ROUTE_ERROR_CODES.stateCorrupt);
+    assert.equal(byLabel['truncated copy of the real fixture'].code, PROJECT_GRAPH_ROUTE_ERROR_CODES.stateCorrupt);
+    assert.equal(byLabel['empty file (missing schema)'].code, PROJECT_GRAPH_ROUTE_ERROR_CODES.stateUnavailable);
+    assert.equal(byLabel['directory at the db path'].code, PROJECT_GRAPH_ROUTE_ERROR_CODES.stateUnavailable);
+    assert.equal(byLabel['non-existent db path'].code, PROJECT_GRAPH_ROUTE_ERROR_CODES.stateUnavailable);
     assert.equal(observed.errors.corruptStore.every((entry) => entry.status === 503), true);
-    // The raw errcode 26 branch above does map to state_corrupt, but only when
-    // an injected reader throws the raw node:sqlite error; the real adapter
-    // path wraps it in ProjectGraphAdapterError(code='project_graph/sqlite_read_failed').
-    return { corruptStoreCodes: codes, rawErrcodeBranchWorksOnUnwrappedErrorsOnly: true };
+    return {
+      corruptStoreCodes: codes,
+      corrupt: ['garbage bytes (not a database)', 'truncated copy of the real fixture'],
+      unavailable: ['empty file (missing schema)', 'directory at the db path', 'non-existent db path'],
+    };
   });
 });
 
@@ -1598,7 +1624,10 @@ test('read-only: handler and adapter leave DELETE-mode bytes/dir/rows unchanged;
 // ---------------------------------------------------------------------------
 
 test('negative controls on source rows: token redaction, digest change, deletion fail-closed, and recorded scope/path findings', async () => {
+  // Trusted, server-derived expected project scope (SW-450 F3 anchor). The
+  // route must reject a reader bundle whose workspace/repository scope differs.
   const harnessFor = (dbPath) => makeHarness({
+    expectedProjectScope: () => ({ authorizedWorkspaceIds: [WS_MAIN], authorizedRepositoryIds: [REPO_MAIN] }),
     readProjectGraph: (projectId, opts) => buildProjectGraphFromSqlite(dbPath, { authorizedProjectIds: [projectId] }, OBSERVATIONS, opts),
   });
 
@@ -1654,174 +1683,172 @@ test('negative controls on source rows: token redaction, digest change, deletion
     return observed.tamper.deletedProject;
   });
 
-  await evaluate('tamper', 'finding probe F3: changing a project row workspace_id to another workspace yields 200 with foreign workspace scope and name', async () => {
+  // F3 FIXED (SW-450): with the trusted expectedProjectScope anchor the
+  // self-consistent tampered project->workspace link is rejected.
+  await evaluate('tamper', 'F3 fixed: changing a project row workspace_id to another workspace is rejected with trusted expectedProjectScope (500 invalid_reader_result, foreign scope/name not echoed)', async () => {
     const { dbPath } = copyBaseDb('shall-w440-tamper-link-');
     withWritableDb(dbPath, (db) => db.prepare('UPDATE projects SET workspace_id = ? WHERE id = ?')
       .run(WS_OTHER, PROJECT_MAIN));
     const { handler } = harnessFor(dbPath);
     const response = await handler(getRequest());
-    assert.equal(response.status, 200);
-    assert.deepEqual(response.body.graph.scope.authorizedWorkspaceIds, [WS_OTHER]);
-    assert.equal(JSON.stringify(response.body).includes(OTHER_WORKSPACE_NAME), true);
+    assert.equal(response.status, 500);
+    assert.deepEqual(response.body, {
+      error: 'project graph reader returned an invalid result',
+      code: PROJECT_GRAPH_ROUTE_ERROR_CODES.invalidReaderResult,
+    });
+    const text = JSON.stringify(response.body);
+    assert.equal(text.includes(OTHER_WORKSPACE_NAME), false);
+    assert.equal(text.includes(WS_OTHER), false);
     observed.tamper.workspaceLink = {
-      status: 200, authorizedWorkspaceIds: response.body.graph.scope.authorizedWorkspaceIds,
-      foreignWorkspaceNameEchoed: true,
+      status: 500, code: response.body.code, foreignWorkspaceNameEchoed: false,
+      expectedScopeAnchored: true,
     };
     return observed.tamper.workspaceLink;
   });
 
-  await evaluate('tamper', 'finding probe F4: a persisted project name equal to /workspace/... is accepted and echoed in the 200 body', async () => {
+  // F4 FIXED (SW-450): a persisted /workspace/... name is withheld, not echoed.
+  await evaluate('tamper', 'F4 fixed: a persisted project name equal to /workspace/... is withheld as 500 unsafe_response and not echoed', async () => {
     const { dbPath } = copyBaseDb('shall-w440-tamper-path-');
     withWritableDb(dbPath, (db) => db.prepare('UPDATE projects SET name = ? WHERE id = ?')
       .run(PATH_NAME_TAMPER, PROJECT_MAIN));
     const { handler } = harnessFor(dbPath);
     const response = await handler(getRequest());
-    assert.equal(response.status, 200);
-    assert.equal(JSON.stringify(response.body).includes(PATH_NAME_TAMPER), true);
-    observed.tamper.pathName = { status: 200, pathNameEchoed: true, value: PATH_NAME_TAMPER };
+    assert.equal(response.status, 500);
+    assert.deepEqual(response.body, {
+      error: 'project graph response withheld: unsafe content detected',
+      code: PROJECT_GRAPH_ROUTE_ERROR_CODES.unsafeResponse,
+    });
+    assert.equal(JSON.stringify(response.body).includes(PATH_NAME_TAMPER), false);
+    observed.tamper.pathName = {
+      status: 500, code: response.body.code, pathNameEchoed: false, value: PATH_NAME_TAMPER,
+    };
     return observed.tamper.pathName;
   });
 });
 
 // ---------------------------------------------------------------------------
-// 13. Adversarial validator probes: recorded as findings F2/F3 (no source edit)
+// 13. Adversarial validator probes — F2/F3 FIXED (SW-450): every probed bundle
+// with wrong types/enums/counts/duplicates/refs/scope/provenance is rejected
+// 500 invalid_reader_result even with a recomputed graph digest.
 // ---------------------------------------------------------------------------
 
-test('validator boundary probes (findings): recomputed-digest bundles with wrong types/enums/counts/scope pass as 200', async () => {
+test('validator boundary probes (F2/F3 fixed): recomputed-digest bundles with wrong types/enums/counts/scope/provenance are rejected 500 invalid_reader_result', async () => {
   const valid = loadBundle(PROJECT_MAIN);
-  const accept = async (label, mutate, { reseal = true } = {}) => {
+  const rejects = async (label, mutate, { reseal = true } = {}) => {
     const bundle = cloneJson(valid);
     mutate(bundle);
     if (reseal) bundle.graph.digest = digestProjectDependencyGraph(bundle.graph);
     const { handler } = makeHarness({ readProjectGraph: async () => bundle });
     const response = await handler(getRequest());
-    assert.equal(response.status, 200, `${label}: observed ${response.status} ${JSON.stringify(response.body).slice(0, 120)}`);
+    assert.equal(response.status, 500, `${label}: observed ${response.status} ${JSON.stringify(response.body).slice(0, 120)}`);
+    assert.equal(response.body.code, PROJECT_GRAPH_ROUTE_ERROR_CODES.invalidReaderResult, label);
+    assert.deepEqual(Object.keys(response.body).sort(), ['code', 'error'], label);
     return response.body;
   };
 
-  await evaluate('boundary', 'F2 type/enum probes: wrong field types, invalid kind/confidence enums and an oversized name are accepted', async () => {
-    const accepted = [];
-    let body = await accept('node.stale is the string "yes"', (bundle) => {
+  await evaluate('boundary', 'F2 fixed: wrong field types, invalid kind/confidence enums and an oversized name are rejected', async () => {
+    const rejected = [];
+    await rejects('node.stale is the string "yes"', (bundle) => {
       bundle.graph.nodes.find((node) => node.id === projectGraphProjectNodeId(PROJECT_MAIN)).stale = 'yes';
     });
-    assert.equal(typeof body.graph.nodes.find((node) => node.id === projectGraphProjectNodeId(PROJECT_MAIN)).stale, 'string');
-    accepted.push('node.stale string');
+    rejected.push('node.stale string');
 
-    body = await accept('node.kind is bogus_kind', (bundle) => {
+    await rejects('node.kind is bogus_kind', (bundle) => {
       bundle.graph.nodes[0].kind = 'bogus_kind';
     });
-    assert.equal(body.graph.nodes[0].kind, 'bogus_kind');
-    accepted.push('node.kind invalid enum');
+    rejected.push('node.kind invalid enum');
 
-    body = await accept('node.visibility.authorized is the string "yes"', (bundle) => {
+    await rejects('node.visibility.authorized is the string "yes"', (bundle) => {
       bundle.graph.nodes[0].visibility.authorized = 'yes';
     });
-    assert.equal(body.graph.nodes[0].visibility.authorized, 'yes');
-    accepted.push('node.visibility.authorized string');
+    rejected.push('node.visibility.authorized string');
 
-    body = await accept('edge.kind/confidence are invalid enums', (bundle) => {
+    await rejects('edge.kind/confidence are invalid enums', (bundle) => {
       bundle.graph.edges[0].kind = 'bogus_kind';
       bundle.graph.edges[0].confidence = 'certain';
     });
-    assert.equal(body.graph.edges[0].kind, 'bogus_kind');
-    assert.equal(body.graph.edges[0].confidence, 'certain');
-    accepted.push('edge.kind/confidence invalid enums');
+    rejected.push('edge.kind/confidence invalid enums');
 
-    const longName = 'n'.repeat(5000);
-    body = await accept('node.name is 5000 characters', (bundle) => {
-      bundle.graph.nodes[0].name = longName;
+    await rejects('node.name is 5000 characters', (bundle) => {
+      bundle.graph.nodes[0].name = 'n'.repeat(5000);
     });
-    assert.equal(body.graph.nodes[0].name.length, 5000);
-    accepted.push(`node.name ${longName.length} chars`);
-    observed.boundary.types = accepted;
-    return { accepted, count: accepted.length };
+    rejected.push('node.name 5000 chars');
+    observed.boundary.types = rejected;
+    return { rejected, count: rejected.length };
   });
 
-  await evaluate('boundary', 'F2 count/invariant probes: duplicate edge ids and contradictory summary/staleness/visibility/ownership/cycle references are accepted', async () => {
-    const accepted = [];
-    let body = await accept('duplicate edge id', (bundle) => {
+  await evaluate('boundary', 'F2 fixed: duplicate edge ids and contradictory summary/staleness/visibility/ownership/cycle references are rejected', async () => {
+    const rejected = [];
+    await rejects('duplicate edge id', (bundle) => {
       bundle.graph.edges.push(cloneJson(bundle.graph.edges[0]));
     });
-    assert.equal(body.graph.edges.length, valid.graph.edges.length + 1);
-    accepted.push('duplicate edge id');
+    rejected.push('duplicate edge id');
 
-    body = await accept('summary.nodeCount += 1', (bundle) => { bundle.graph.summary.nodeCount += 1; });
-    assert.equal(body.graph.summary.nodeCount, body.graph.nodes.length + 1);
-    accepted.push('summary.nodeCount mismatch');
+    await rejects('summary.nodeCount += 1', (bundle) => { bundle.graph.summary.nodeCount += 1; });
+    rejected.push('summary.nodeCount mismatch');
 
-    body = await accept('visibility.visibleNodeCount += 1', (bundle) => { bundle.graph.visibility.visibleNodeCount += 1; });
-    assert.equal(body.graph.visibility.visibleNodeCount, body.graph.nodes.length + 1);
-    accepted.push('visibility.visibleNodeCount mismatch');
+    await rejects('visibility.visibleNodeCount += 1', (bundle) => { bundle.graph.visibility.visibleNodeCount += 1; });
+    rejected.push('visibility.visibleNodeCount mismatch');
 
-    body = await accept('staleNodeIds references a non-existent node', (bundle) => {
+    await rejects('staleNodeIds references a non-existent node', (bundle) => {
       bundle.graph.staleness.staleNodeIds.push('node-does-not-exist');
       bundle.graph.staleness.staleNodeCount += 1;
     });
-    assert.ok(body.graph.staleness.staleNodeIds.includes('node-does-not-exist'));
-    accepted.push('staleNodeIds non-existent node');
+    rejected.push('staleNodeIds non-existent node');
 
-    body = await accept('ownership.byOwner references a non-existent node', (bundle) => {
+    await rejects('ownership.byOwner references a non-existent node', (bundle) => {
       bundle.graph.ownership.byOwner.push({ owner: 'evil-owner', nodeIds: ['does-not-exist'] });
     });
-    assert.ok(body.graph.ownership.byOwner.some((entry) => entry.nodeIds.includes('does-not-exist')));
-    accepted.push('ownership.byOwner non-existent node');
+    rejected.push('ownership.byOwner non-existent node');
 
-    body = await accept('cycle references non-existent nodes/edges', (bundle) => {
+    await rejects('cycle references non-existent nodes/edges', (bundle) => {
       bundle.graph.cycles.push({ id: 'cycle:bogus', nodeIds: ['does-not-exist'], edgeIds: ['does-not-exist'], length: 1, selfLoop: false });
     });
-    assert.ok(body.graph.cycles.some((cycle) => cycle.id === 'cycle:bogus'));
-    accepted.push('cycle non-existent references');
-    observed.boundary.invariants = accepted;
-    return { accepted, count: accepted.length };
+    rejected.push('cycle non-existent references');
+    observed.boundary.invariants = rejected;
+    return { rejected, count: rejected.length };
   });
 
-  await evaluate('boundary', 'F3 scope probes: foreign workspace/repository scope ids and foreign workspaceId/repoId on MAIN/null-project nodes are accepted', async () => {
-    const accepted = [];
-    let body = await accept('scope.authorizedWorkspaceIds includes the foreign workspace', (bundle) => {
+  await evaluate('boundary', 'F3 fixed: foreign workspace/repository scope ids and foreign workspaceId/repoId on MAIN/null-project nodes are rejected', async () => {
+    const rejected = [];
+    await rejects('scope.authorizedWorkspaceIds includes the foreign workspace', (bundle) => {
       bundle.graph.scope.authorizedWorkspaceIds.push(WS_OTHER);
     });
-    assert.ok(body.graph.scope.authorizedWorkspaceIds.includes(WS_OTHER));
-    accepted.push('foreign authorizedWorkspaceIds entry');
+    rejected.push('foreign authorizedWorkspaceIds entry');
 
-    body = await accept('scope.authorizedRepositoryIds includes the foreign repository', (bundle) => {
+    await rejects('scope.authorizedRepositoryIds includes the foreign repository', (bundle) => {
       bundle.graph.scope.authorizedRepositoryIds.push(REPO_OTHER);
     });
-    assert.ok(body.graph.scope.authorizedRepositoryIds.includes(REPO_OTHER));
-    accepted.push('foreign authorizedRepositoryIds entry');
+    rejected.push('foreign authorizedRepositoryIds entry');
 
-    body = await accept('null-projectId workspace node carries the foreign workspaceId', (bundle) => {
+    await rejects('null-projectId workspace node carries the foreign workspaceId', (bundle) => {
       const node = bundle.graph.nodes.find((entry) => entry.kind === 'workspace');
       node.workspaceId = WS_OTHER;
     });
-    assert.equal(body.graph.nodes.find((entry) => entry.kind === 'workspace').workspaceId, WS_OTHER);
-    accepted.push('foreign workspaceId on null-projectId node');
+    rejected.push('foreign workspaceId on null-projectId node');
 
-    body = await accept('MAIN project node carries the foreign repoId', (bundle) => {
+    await rejects('MAIN project node carries the foreign repoId', (bundle) => {
       bundle.graph.nodes.find((node) => node.id === projectGraphProjectNodeId(PROJECT_MAIN)).repoId = REPO_OTHER;
     });
-    assert.equal(body.graph.nodes.find((node) => node.id === projectGraphProjectNodeId(PROJECT_MAIN)).repoId, REPO_OTHER);
-    accepted.push('foreign repoId on project node');
-    observed.boundary.scope = accepted;
-    return { accepted, count: accepted.length };
+    rejected.push('foreign repoId on project node');
+    observed.boundary.scope = rejected;
+    return { rejected, count: rejected.length };
   });
 
-  await evaluate('boundary', 'F2 provenance probes: negative/mismatched counters and an arbitrary appended note are accepted (provenance is not digest-covered)', async () => {
-    const accepted = [];
-    let response = await accept('provenance.scope.excludedProjects = -1', (bundle) => { bundle.provenance.scope.excludedProjects = -1; }, { reseal: false });
-    assert.equal(response.provenance.scope.excludedProjects, -1);
-    accepted.push('negative provenance counter');
+  await evaluate('boundary', 'F2 fixed: negative/mismatched provenance counters and an appended note are rejected (provenance is digest-covered and bounded)', async () => {
+    const rejected = [];
+    await rejects('provenance.scope.excludedProjects = -1', (bundle) => { bundle.provenance.scope.excludedProjects = -1; }, { reseal: false });
+    rejected.push('negative provenance counter');
 
-    response = await accept('provenance.mapped.nodes += 1', (bundle) => { bundle.provenance.mapped.nodes += 1; }, { reseal: false });
-    assert.equal(response.provenance.mapped.nodes, valid.graph.nodes.length + 1);
-    accepted.push('mismatched provenance mapped count');
+    await rejects('provenance.mapped.nodes += 1', (bundle) => { bundle.provenance.mapped.nodes += 1; }, { reseal: false });
+    rejected.push('mismatched provenance mapped count');
 
-    response = await accept('provenance.notes gets an arbitrary appended string', (bundle) => {
+    await rejects('provenance.notes gets an arbitrary appended string', (bundle) => {
       bundle.provenance.notes.push('W440_PROVENANCE_NOTE_SENTINEL');
     }, { reseal: false });
-    assert.ok(response.provenance.notes.includes('W440_PROVENANCE_NOTE_SENTINEL'));
-    accepted.push('arbitrary appended provenance note');
-    observed.boundary.provenance = accepted;
-    return { accepted, count: accepted.length };
+    rejected.push('arbitrary appended provenance note');
+    observed.boundary.provenance = rejected;
+    return { rejected, count: rejected.length };
   });
 });
 
@@ -1923,7 +1950,7 @@ test('final: every recorded evaluation passed; write opt-in evidence JSON and as
       id: 'F1',
       severity: 'medium',
       title: 'Corrupt SQLite store is reported as state_unavailable (503), not the documented state_corrupt',
-      status: 'open',
+      status: 'fixed_by_SW-450/P1-08',
       observation: 'A garbage/truncated/empty SQLite file through the real adapter yields 503 with code project_graph_route/state_unavailable. The adapter wraps node:sqlite ERR_SQLITE_ERROR (errcode 26) into ProjectGraphAdapterError(project_graph/sqlite_read_failed) and drops errcode; the route maps that to state_unavailable. The route\'s raw errcode===26 corrupt branch only fires for unwrapped errors (a unit-level fake).',
       evidence: observed.errors.corruptStore,
       impact: 'Fail-closed status is preserved (503, fixed message, no raw SQLite text), but an operator cannot distinguish corruption from unavailability and the documented state_corrupt contract is not met through the real adapter path.',
@@ -1933,7 +1960,7 @@ test('final: every recorded evaluation passed; write opt-in evidence JSON and as
       id: 'F2',
       severity: 'medium',
       title: 'Reader validator is exact-key but not full-type/enum/count/duplicate-invariant; provenance is not value-bounded or digest-covered',
-      status: 'open',
+      status: 'fixed_by_SW-450/P1-08',
       observation: 'With a recomputed digest, the handler accepts and echoes: node.stale/visibility.authorized as strings; invalid node/edge kind and confidence enums; duplicate edge ids; mismatched summary.nodeCount and visibility.visibleNodeCount; stale/ownership/cycle ids that do not exist; oversized node names. Negative/mismatched provenance counters and arbitrary appended provenance notes are accepted with no digest involvement.',
       evidence: { types: observed.boundary.types, invariants: observed.boundary.invariants, provenance: observed.boundary.provenance },
       impact: 'The documented "strict v1 DTO shape" guarantee is only exact-key/selected-type deep. A buggy or compromised injected reader can return semantically invalid or unbounded content that passes the route validator. Not request-reachable: the reader is server-owned and its normal path is the adapter/core, which builds valid DTOs.',
@@ -1943,7 +1970,7 @@ test('final: every recorded evaluation passed; write opt-in evidence JSON and as
       id: 'F3',
       severity: 'medium',
       title: 'Single-project scope is enforced only for authorizedProjectIds and non-null node.projectId; workspace/repository scope is trusted',
-      status: 'open',
+      status: 'fixed_by_SW-450/P1-08',
       observation: 'The route accepts scope.authorizedWorkspaceIds/authorizedRepositoryIds containing foreign ids, and nodes carrying a foreign workspaceId/repoId (a null-projectId workspace node or a MAIN project node). A real temp-SQLite source-row tamper that changes projects.workspace_id to the other workspace yields 200 with scope.authorizedWorkspaceIds=[ws-w440-other] and echoes the foreign workspace name.',
       evidence: { readerScopeProbes: observed.boundary.scope, sourceRowTamper: observed.tamper.workspaceLink },
       impact: 'The handler relies entirely on the adapter/core to derive workspace and repository scope from the one authorized project. A reader bug, compromised adapter, or inconsistent persisted project→workspace link can surface another workspace\'s metadata in this single-project endpoint.',
@@ -1953,9 +1980,9 @@ test('final: every recorded evaluation passed; write opt-in evidence JSON and as
       id: 'F4',
       severity: 'medium',
       title: 'Content-free safety net misses path forms outside its fixed root list; a persisted /workspace/... project name is echoed',
-      status: 'open',
+      status: 'fixed_by_SW-450/P1-08',
       observation: 'Structurally valid, recomputed-digest bundles naming a node "/workspace/...", "D:/data/...", "~/private-folder/x" or "file:/..." pass validation and are returned 200 with the value. The same reachable from a real temp-SQLite source row: setting projects.name = "/workspace/w440-secret-path" yields 200 and that path in the response. Only /Users, /home, /tmp, ... roots and backslash Windows drives are matched; adapter label redaction handles credential-shaped tokens, not arbitrary paths.',
-      evidence: { readerProbes: observed.unsafe.gapAccepted, sourceRowTamper: observed.tamper.pathName },
+      evidence: { readerProbes: observed.unsafe.fixedGaps, sourceRowTamper: observed.tamper.pathName },
       impact: 'The "no paths" claim is only as strong as a small prefix matcher. Persisted project/workspace names (or contract names) outside the matched roots are returned verbatim; the route does not reject them. No baseline sentinel path (project_path/repo_url/local_path) leaked, and /Users/... plus token probes were withheld.',
       recommendation: 'Enforce a positive content policy for names (e.g. reject any string containing "/" or "\\\\", drive/URI/`~` path prefixes, or path-like tokens) instead of a deny-list of roots; consider withholding on any slash-containing absolute-looking label.',
     },
@@ -2014,17 +2041,17 @@ test('final: every recorded evaluation passed; write opt-in evidence JSON and as
     result: {
       ok: failed.length === 0,
       failedEvaluations: failed.map((entry) => `${entry.group}: ${entry.name}`),
-      verdict: failed.length === 0 ? 'VALIDATED_WITH_OPEN_FINDINGS' : 'FAIL',
-      note: 'Independent validation evidence only; NOT a certification, release approval or routing-readiness claim. The route remains unwired, no source was edited, and the four findings are recorded without being fixed.',
+      verdict: failed.length === 0 ? 'FINDINGS_F1_F4_FIXED_BY_SW-450' : 'FAIL',
+      note: 'Historical w440 validation record. F1-F4 were fixed by SW-450/P1-08 and these defect probes were updated to assert the fixed behavior; see docs/implementation/workstreams/v71-p108-project-graph-route-fixes.md. NOT a certification, release approval or routing-readiness claim; the route remains unwired.',
     },
     limits: [
-      'Independent validation only: no source file, wiring, route registration, UI, scheduler, migration, package export or provider was changed. The route module is imported by no runtime source (asserted by the unwired evaluation).',
+      'The w440 validation slice originally edited no source file. SW-450/P1-08 later fixed F1-F4 in projectGraphRoute.js/projectGraphAdapter.js and updated only these defect probes; no wiring, route registration, UI, scheduler, migration, package export or provider was changed. The route module is imported by no runtime source (asserted by the unwired evaluation).',
       'Synthetic fixtures only: a fresh temp SQLite file with all 67 real shall-store migrations and synthetic tenant/org/workspace/project/repository rows plus synthetic server-side package/contract observations; no real owner DB, account, network, cookie, IdP or credential was used and all temp dirs were removed.',
       'Auth is a fake verified-session context plus a fake authorizeProject decision shaped like PrincipalAuthorizationService.check(); this does not prove central auth-gate wiring or real membership rows (route is unwired).',
       'Read-only proof: DELETE-mode main DB bytes, directory entries and every table row count are unchanged by a successful handler read. WAL-mode proof keeps a writer connection open: main DB and -wal bytes and the sidecar set are unchanged while the WAL-only row is visible; the -shm read-mark bytes do change (expected SQLite shared-memory read marks) and this is recorded, not hidden. A read is not a snapshot lock.',
       'The graph digest is an unkeyed SHA-256 integrity check recomputed independently here; it detects changed contents, not authorship.',
       'Adversarial validator probes submit a tampered bundle directly from the injected reader (or a source-row tamper on a temp DB copy). They are not request-reachable via unauthenticated input in the current unwired module; F2/F3/F4 are defense-in-depth contract gaps for a buggy/compromised reader or inconsistent persisted link, not demonstrated remote exploits.',
-      'F1 is a fail-closed classification mismatch (503 + state_unavailable vs documented state_corrupt) through the real adapter path; the raw errcode===26 branch was exercised with a unit-level fake and maps to state_corrupt.',
+      'F1 is fixed by SW-450: the adapter wrapper preserves errcode/cause and corrupt SQLite (errcode 26) maps to 503 state_corrupt; genuine unavailability stays 503 state_unavailable.',
       'The injected clock is a fake; the one-read count/arg order is observed via the harness, and Date.now() was additionally replaced with a throwing stub for one successful call (source scan also finds no ambient clock use).',
       'The full local-runtime and repo-wide suite results and the secret scan are recorded in the workstream doc, not asserted here. Pre-existing/environment failures in unrelated suites are reported as observed, not fixed or suppressed.',
       'Evidence JSON is written only when SHALL_W440_PROJECT_GRAPH_ROUTE_VALIDATION_EVIDENCE is set; the default focused run writes nothing into the repository and no self-certification or release-ready claim is made.',
@@ -2038,7 +2065,7 @@ test('final: every recorded evaluation passed; write opt-in evidence JSON and as
 
   assert.deepEqual(failed.map((entry) => `${entry.group}: ${entry.name} — ${entry.error}`), [], 'all recorded evaluations must pass');
   assert.equal(evidence.result.ok, true);
-  assert.equal(evidence.result.verdict, 'VALIDATED_WITH_OPEN_FINDINGS');
+  assert.equal(evidence.result.verdict, 'FINDINGS_F1_F4_FIXED_BY_SW-450');
   assert.ok(evaluations.length >= 40, `expected at least 40 recorded evaluations, got ${evaluations.length}`);
   for (const [group, value] of Object.entries(observed)) {
     assert.ok(value && Object.keys(value).length > 0, `observed.${group} must be populated`);
