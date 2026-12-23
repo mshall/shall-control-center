@@ -4008,7 +4008,7 @@ async function loadCurrentView() {
     else if (state.view === 'plugins') await loadPlugins();
     else if (state.view === 'artifacts') await loadArtifacts();
     else if (state.view === 'automations') await loadAutomations();
-    else if (state.view === 'remote') await loadRemote();
+    else if (state.view === 'remote') { await loadRemote(); loadPowerRecovery().catch(() => {}); }
     else if (state.view === 'settings') {
       renderSettings();
       await refreshUpdatesForSettings();
@@ -9715,8 +9715,270 @@ function renderRemote() {
     <div class="card" style="margin-top:10px;"><div class="row"><strong>Playable game review</strong><span class="growth"><a class="btn small" href="/game/" target="_blank" rel="noopener">Open Lantern Meadows</a></span></div><div class="muted small" style="margin-top:5px;">An authenticated remote session (viewer or higher) can open the same local three-level reference slice through the relay for review. No extra public port or unauthenticated game route is opened; this is game review, not remote engine control.</div></div>
     <div class="card" style="margin-top:10px;"><div class="row"><strong>Trusted devices</strong><span class="muted small">${state.devices.length} enrolled</span><span class="growth"><button class="btn small danger" id="v3-revoke-all-sessions">Revoke all remote sessions</button></span></div>
       <div style="margin-top:7px;">${state.devices.length ? state.devices.map((d) => `<div class="device-row"><span class="status ${d.state === 'revoked' ? 'st-cancelled' : 'st-done'}">${esc(d.state)}</span><strong>${esc(d.name)}</strong><span class="muted small">${esc(d.os || '')} ${esc(d.arch || '')} · last seen ${esc(fmtTime(d.last_heartbeat_at))}</span><span class="growth"><button class="btn small" data-revoke-device="${esc(d.id)}" ${d.state === 'revoked' ? 'disabled' : ''}>Revoke</button></span></div>`).join('') : '<div class="muted small">No trusted devices enrolled yet.</div>'}</div></div>
+    ${powerRecoveryPanelHtml()}
     <div class="muted small" style="margin:12px 2px;">Security: per-device binding, HttpOnly session cookies for browsers, optional Ed25519 request signatures for Node agents, profile enforcement, revocation, audit trail and emergency revoke-all. The Mac must be powered on and connected to execute local work; offline state is shown honestly.</div></div>`;
 }
+// ---------------------------------------------------------------------------
+// V10 PWR-01/03/05/09 — My Devices → Device Power & Recovery (owner-only,
+// read-only). Real owner route: GET /api/v1/v7/power-recovery/readiness.
+//
+// Contract kept by this panel:
+//   * GET only on view open (plus an explicit Refresh button); no timer and
+//     no polling. No request is sent when a signed-in account is positively
+//     known to be a non-owner.
+//   * Facts come only from the server's trusted createApp option. The browser
+//     never sends facts, a clock, an owner or any action request.
+//   * READ-ONLY: no wake / AC / lock / sleep / restart / shutdown control is
+//     rendered. A default response must stay "untested" and never fake ready.
+//   * A 401/403 or an invalid response clears the report and shows an honest
+//     owner/error note; the panel never paints stale data as current.
+// ---------------------------------------------------------------------------
+const POWER_RECOVERY_ROUTE = '/api/v1/v7/power-recovery/readiness';
+const POWER_RECOVERY_VIEW_SCHEMA = 'shall.powerRecoveryWiring.route.v1';
+const powerRecoveryUi = { loading: false, loaded: false, loadedAt: null, data: null, error: null, blocked: null };
+
+const POWER_RECOVERY_TEXT = Object.freeze({
+  en: Object.freeze({
+    title: 'Device Power & Recovery', intro: 'Read-only readiness and recovery evidence for this host. Facts are server-injected only; no OS, network, device or battery probe runs and no power action is available here.',
+    ownerOnlyStrong: 'Owner-only.', ownerNote: 'Only the instance owner can read this panel; a signed-in non-owner is blocked without a request.',
+    readOnly: 'Read-only', refresh: 'Refresh', refreshing: 'Refreshing…', loading: 'Loading power-recovery status…', notLoaded: 'Not loaded yet.',
+    lastRead: 'Last read', noPolling: 'on-open GET only · no polling timer',
+    blockedSignedOut: 'Owner-only. Sign in as the instance owner to read Device Power & Recovery.',
+    blockedOwner: 'Owner-only. This signed-in account is not the instance owner, so Device Power & Recovery was not requested.',
+    error: 'Could not read Device Power & Recovery.', invalid: 'The runtime returned an unexpected power-recovery response; nothing is shown as ready.', retry: 'Retry',
+    verdict: 'Verdict', checks: 'Readiness checks', capabilities: 'Capability availability',
+    capabilityNote: 'Availability only: no wake, power, AC, lock, sleep, restart or shutdown action is offered.',
+    powerState: 'Power state', relay: 'Relay status', models: 'Per-model recovery matrix', power: 'Power facts',
+    source: 'Input source', serverInjected: 'Server-injected facts', absentDefault: 'No facts injected — honest untested defaults',
+    noProbes: 'No probes performed · synthetic-only model · read-only',
+    acPower: 'AC power', battery: 'Battery', batteryLevel: 'Battery level', present: 'Present', absent: 'Absent',
+    connected: 'Connected', disconnected: 'Disconnected', notReported: 'Not reported', usableForWake: 'Usable for wake',
+    yes: 'Yes', no: 'No', reasons: 'Reasons', stateReason: 'Reason', confidence: 'Confidence',
+    untested: 'Untested', supported: 'Supported', unsupported: 'Unsupported', ready: 'Ready', limited: 'Limited',
+    unreachable: 'Unreachable', wakeRequested: 'Wake requested', booting: 'Booting',
+    loginOrFilevault: 'Login or FileVault required', confirmedOff: 'Confirmed off', sleep: 'Sleep',
+    model: 'Model', architecture: 'Architecture', modelIdentifier: 'Model identifier', stateCol: 'State', scenarios: 'Scenarios',
+    scenarioNote: '14 scenarios per model · missing timings and data-loss facts stay null.',
+    untestedCount: 'untested', limits: 'Limits',
+    noActions: 'No action buttons: wake, AC restore, lock, sleep, restart and shutdown are not available in this slice.',
+    hardEvidence: 'Hardware evidence pending — synthetic or missing evidence never promotes a model.',
+    checksSummary: 'Checks', capabilitiesSummary: 'Capabilities', hardwareEvidence: 'Hardware evidence',
+  }),
+  ar: Object.freeze({
+    title: 'طاقة الجهاز والاستعادة', intro: 'جاهزية واستعادة للقراءة فقط لهذا المضيف. الحقائق تُمرَّر من الخادم فقط؛ لا يُشغَّل أي فحص لنظام التشغيل أو الشبكة أو الأجهزة أو البطارية ولا يتوفر أي إجراء طاقة هنا.',
+    ownerOnlyStrong: 'للمالك فقط.', ownerNote: 'يمكن لمالك المثيل فقط قراءة هذه اللوحة؛ يُمنع الحساب غير المالك دون إرسال أي طلب.',
+    readOnly: 'للقراءة فقط', refresh: 'تحديث', refreshing: 'جارٍ التحديث…', loading: 'جارٍ تحميل حالة الطاقة والاستعادة…', notLoaded: 'لم يتم التحميل بعد.',
+    lastRead: 'آخر قراءة', noPolling: 'طلب GET عند الفتح فقط · بلا مؤقت استقصاء',
+    blockedSignedOut: 'للمالك فقط. سجّل الدخول بحساب مالك المثيل لقراءة طاقة الجهاز والاستعادة.',
+    blockedOwner: 'للمالك فقط. هذا الحساب المسجّل ليس مالك المثيل، لذلك لم تُطلب طاقة الجهاز والاستعادة.',
+    error: 'تعذّر قراءة طاقة الجهاز والاستعادة.', invalid: 'أعاد التشغيل استجابة طاقة واستعادة غير متوقعة؛ لا شيء يُعرض كجاهز.', retry: 'إعادة المحاولة',
+    verdict: 'الحكم', checks: 'فحوصات الجاهزية', capabilities: 'توفر القدرات',
+    capabilityNote: 'التوفر فقط: لا تُعرض أي إجراءات إيقاظ أو طاقة أو قفل أو سكون أو إعادة تشغيل أو إيقاف تشغيل.',
+    powerState: 'حالة الطاقة', relay: 'حالة المرحّل', models: 'مصفوفة الاستعادة لكل طراز', power: 'بيانات الطاقة',
+    source: 'مصدر المدخلات', serverInjected: 'بيانات مُدارة من الخادم', absentDefault: 'لا توجد بيانات مُمرّرة — افتراضات غير مُختبرة',
+    noProbes: 'لا فحوصات · نموذج اصطناعي فقط · للقراءة فقط',
+    acPower: 'التيار الكهربائي', battery: 'البطارية', batteryLevel: 'نسبة البطارية', present: 'موجود', absent: 'غير موجود',
+    connected: 'متصل', disconnected: 'غير متصل', notReported: 'غير مُبلَّغ', usableForWake: 'صالح للإيقاظ',
+    yes: 'نعم', no: 'لا', reasons: 'الأسباب', stateReason: 'السبب', confidence: 'الثقة',
+    untested: 'غير مُختبر', supported: 'مدعوم', unsupported: 'غير مدعوم', ready: 'جاهز', limited: 'محدود',
+    unreachable: 'غير قابل للوصول', wakeRequested: 'طُلب الإيقاظ', booting: 'قيد الإقلاع',
+    loginOrFilevault: 'يلزم تسجيل الدخول أو FileVault', confirmedOff: 'مؤكد إيقاف التشغيل', sleep: 'سكون',
+    model: 'الطراز', architecture: 'المعمارية', modelIdentifier: 'معرّف الطراز', stateCol: 'الحالة', scenarios: 'السيناريوهات',
+    scenarioNote: '14 سيناريو لكل طراز · الأوقات المفقودة وفقدان البيانات تبقى غير معروفة.',
+    untestedCount: 'غير مُختبر', limits: 'الحدود',
+    noActions: 'لا أزرار إجراء: الإيقاظ واستعادة التيار الكهربائي والقفل والسكون وإعادة التشغيل وإيقاف التشغيل غير متاحة في هذه الشريحة.',
+    hardEvidence: 'دليل العتاد معلّق — الدليل الاصطناعي أو المفقود لا يرقّي أي طراز.',
+    checksSummary: 'الفحوصات', capabilitiesSummary: 'القدرات', hardwareEvidence: 'دليل العتاد',
+  }),
+});
+function powerRecoveryText(key) {
+  const locale = currentLocale() === 'ar' ? 'ar' : 'en';
+  return POWER_RECOVERY_TEXT[locale][key] ?? POWER_RECOVERY_TEXT.en[key] ?? key;
+}
+function powerRecoveryLocalizedLabel(label) {
+  if (!label || typeof label !== 'object') return String(label ?? '');
+  return (currentLocale() === 'ar' ? label.ar : label.en) ?? label.en ?? '';
+}
+function powerRecoveryStatusLabel(status) {
+  const map = {
+    untested: 'untested', supported: 'supported', unsupported: 'unsupported', ready: 'ready', limited: 'limited', partial: 'limited',
+    unreachable: 'unreachable', sleep: 'sleep', wake_requested: 'wakeRequested', booting: 'booting',
+    login_or_filevault_required: 'loginOrFilevault', confirmed_off: 'confirmedOff',
+  };
+  const key = map[status];
+  return key ? powerRecoveryText(key) : String(status ?? 'untested');
+}
+function powerRecoveryBadgeClass(status) {
+  if (status === 'supported' || status === 'ready') return 'badge green';
+  if (status === 'unsupported') return 'badge red';
+  if (status === 'limited' || status === 'partial') return 'badge orange';
+  return 'badge neutral';
+}
+function powerRecoveryReasonCodes(reasons) {
+  return (Array.isArray(reasons) ? reasons : [])
+    .map((reason) => (reason && typeof reason.code === 'string' ? reason.code : ''))
+    .filter(Boolean).join(', ');
+}
+// Defensive acceptance of the real owner-route response. Anything unexpected
+// fails closed to the invalid-response error (never to a Ready verdict).
+function powerRecoveryView(data) {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return null;
+  if (data.schema !== POWER_RECOVERY_VIEW_SCHEMA || data.readOnly !== true || data.actionsAvailable !== false) return null;
+  if (data.syntheticOnly !== true || data.probesPerformed !== false) return null;
+  const readiness = data.readiness;
+  if (!readiness || typeof readiness !== 'object' || readiness.schema !== 'shall.powerRecovery.readiness.v1') return null;
+  if (!Array.isArray(readiness.checks) || !Array.isArray(readiness.capabilities)) return null;
+  const powerState = data.powerState;
+  if (!powerState || typeof powerState !== 'object' || typeof powerState.state !== 'string') return null;
+  const matrix = data.matrix;
+  if (!matrix || typeof matrix !== 'object' || !Array.isArray(matrix.rows) || !Array.isArray(matrix.models)) return null;
+  if (!Array.isArray(data.models)) return null;
+  return data;
+}
+function powerRecoverySectionState(d) {
+  const readiness = d.readiness || {};
+  const checks = Array.isArray(readiness.checks) ? readiness.checks : [];
+  const capabilities = Array.isArray(readiness.capabilities) ? readiness.capabilities : [];
+  const summary = readiness.summary || {};
+  const checkCounts = summary.checks || {};
+  const capCounts = summary.capabilities || {};
+  const matrixSummary = (d.matrix && d.matrix.summary) || {};
+  return { readiness, checks, capabilities, checkCounts, capCounts, matrixSummary };
+}
+function powerRecoveryChecksHtml(d) {
+  const { checks } = powerRecoverySectionState(d);
+  const rows = checks.length ? checks.map((check) => {
+    const label = powerRecoveryLocalizedLabel(check && check.label) || check.id || 'check';
+    return `<li data-power-recovery-check="${esc(String(check.id || ''))}" data-power-recovery-check-status="${esc(String(check.status || 'untested'))}"><span class="${powerRecoveryBadgeClass(check.status)}">${esc(powerRecoveryStatusLabel(check.status))}</span> <strong>${esc(label)}</strong> <span class="muted small"><code>${esc(String(check.reason || ''))}</code></span></li>`;
+  }).join('') : `<li class="muted small">${esc(powerRecoveryText('notReported'))}</li>`;
+  return `<div class="v7-section" data-power-recovery-section="checks"><div class="v7-section-head"><h4>${esc(powerRecoveryText('checks'))}</h4></div><ul class="v7-compact-list" data-power-recovery-check-list="1">${rows}</ul></div>`;
+}
+function powerRecoveryCapabilitiesHtml(d) {
+  const { capabilities } = powerRecoverySectionState(d);
+  const rows = capabilities.length ? capabilities.map((cap) => {
+    const label = powerRecoveryLocalizedLabel(cap && cap.label) || cap.id || 'capability';
+    const reasons = powerRecoveryReasonCodes(cap && cap.reasons);
+    return `<li data-power-recovery-capability="${esc(String(cap.id || ''))}" data-power-recovery-capability-status="${esc(String(cap.status || 'untested'))}"><span class="${powerRecoveryBadgeClass(cap.status)}">${esc(powerRecoveryStatusLabel(cap.status))}</span> <strong>${esc(label)}</strong>${reasons ? ` <span class="muted small"><code>${esc(reasons)}</code></span>` : ''}</li>`;
+  }).join('') : `<li class="muted small">${esc(powerRecoveryText('notReported'))}</li>`;
+  return `<div class="v7-section" data-power-recovery-section="capabilities"><div class="v7-section-head"><h4>${esc(powerRecoveryText('capabilities'))}</h4><p class="muted small">${esc(powerRecoveryText('capabilityNote'))}</p></div><ul class="v7-compact-list" data-power-recovery-capability-list="1">${rows}</ul></div>`;
+}
+function powerRecoveryStateHtml(d) {
+  const state = (d.powerState && typeof d.powerState === 'object') ? d.powerState : {};
+  const power = d.power || {};
+  const ac = power.acConnected === true ? powerRecoveryText('connected') : power.acConnected === false ? powerRecoveryText('disconnected') : powerRecoveryText('notReported');
+  const present = power.present === true ? powerRecoveryText('present') : power.present === false ? powerRecoveryText('absent') : powerRecoveryText('notReported');
+  const battery = typeof power.batteryPercent === 'number' && Number.isFinite(power.batteryPercent) ? `${power.batteryPercent}%` : powerRecoveryText('notReported');
+  const stateValue = String(state.state || 'unreachable');
+  const relay = d.relay || {};
+  const relayStatus = String(relay.status || 'untested');
+  const relayUsable = relay.usableForWake === true ? powerRecoveryText('yes') : powerRecoveryText('no');
+  const relayReasons = powerRecoveryReasonCodes(relay.reasons);
+  return `<div class="v7-section" data-power-recovery-section="state"><div class="v7-section-head"><h4>${esc(powerRecoveryText('powerState'))}</h4></div>
+      <dl class="v7-dl"><dt>${esc(powerRecoveryText('stateCol'))}</dt><dd><span class="${powerRecoveryBadgeClass(stateValue)}" data-power-recovery-state="${esc(stateValue)}">${esc(powerRecoveryStatusLabel(stateValue))}</span></dd>
+        <dt>${esc(powerRecoveryText('stateReason'))}</dt><dd><code>${esc(String(state.reason || powerRecoveryText('notReported')))}</code></dd>
+        <dt>${esc(powerRecoveryText('confidence'))}</dt><dd>${esc(String(state.confidence || powerRecoveryText('notReported')))}</dd></dl>
+      <div class="v7-section-head"><h4>${esc(powerRecoveryText('power'))}</h4></div>
+      <dl class="v7-dl" data-power-recovery-power="1"><dt>${esc(powerRecoveryText('acPower'))}</dt><dd>${esc(ac)}</dd><dt>${esc(powerRecoveryText('battery'))}</dt><dd>${esc(present)}</dd><dt>${esc(powerRecoveryText('batteryLevel'))}</dt><dd>${esc(battery)}</dd></dl></div>
+    <div class="v7-section" data-power-recovery-section="relay"><div class="v7-section-head"><h4>${esc(powerRecoveryText('relay'))}</h4></div>
+      <dl class="v7-dl"><dt>${esc(powerRecoveryText('stateCol'))}</dt><dd><span class="${powerRecoveryBadgeClass(relayStatus)}" data-power-recovery-relay-status="${esc(relayStatus)}">${esc(powerRecoveryStatusLabel(relayStatus))}</span></dd>
+        <dt>${esc(powerRecoveryText('usableForWake'))}</dt><dd>${esc(relayUsable)}</dd>
+        <dt>${esc(powerRecoveryText('reasons'))}</dt><dd><code>${esc(relayReasons || powerRecoveryText('notReported'))}</code></dd></dl></div>`;
+}
+function powerRecoveryModelsHtml(d) {
+  const models = Array.isArray(d.models) ? d.models : [];
+  const rows = models.length ? models.map((model) => {
+    const status = String(model.status || 'untested');
+    const untested = Number.isFinite(model.untested) ? model.untested : 0;
+    const total = Number.isFinite(model.total) ? model.total : 0;
+    const identifier = typeof model.modelIdentifier === 'string' && model.modelIdentifier
+      ? `<code dir="ltr">${esc(model.modelIdentifier)}</code>`
+      : `<span class="muted small">${esc(powerRecoveryText('notReported'))}</span>`;
+    return `<tr data-power-recovery-model="${esc(String(model.id || ''))}" data-power-recovery-model-status="${esc(status)}"><td><strong>${esc(String(model.label || model.id || ''))}</strong></td><td><code dir="ltr">${esc(String(model.architecture || ''))}</code></td><td>${identifier}</td><td><span class="${powerRecoveryBadgeClass(status)}">${esc(powerRecoveryStatusLabel(status))}</span></td><td><span dir="ltr">${esc(String(untested))} / ${esc(String(total))}</span> ${esc(powerRecoveryText('untestedCount'))}</td></tr>`;
+  }).join('') : `<tr><td colspan="5" class="muted small">${esc(powerRecoveryText('notReported'))}</td></tr>`;
+  return `<div class="v7-section" data-power-recovery-section="matrix"><div class="v7-section-head"><h4>${esc(powerRecoveryText('models'))}</h4><p class="muted small">${esc(powerRecoveryText('scenarioNote'))} ${esc(powerRecoveryText('hardEvidence'))}</p></div>
+      <div class="table-wrap" tabindex="0"><table class="message-table" data-power-recovery-matrix="1"><thead><tr><th>${esc(powerRecoveryText('model'))}</th><th>${esc(powerRecoveryText('architecture'))}</th><th>${esc(powerRecoveryText('modelIdentifier'))}</th><th>${esc(powerRecoveryText('stateCol'))}</th><th>${esc(powerRecoveryText('scenarios'))}</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+}
+function powerRecoveryBodyHtml() {
+  const ui = powerRecoveryUi;
+  if (ui.blocked) {
+    const message = ui.blocked === 'signed_out' ? powerRecoveryText('blockedSignedOut') : powerRecoveryText('blockedOwner');
+    return `<div class="v7-alert" role="alert" data-power-recovery-blocked="owner-only">${esc(message)}</div>`;
+  }
+  if (ui.error) {
+    const message = ui.error === 'invalid' ? powerRecoveryText('invalid') : powerRecoveryText('error');
+    return `<div class="v7-alert" role="alert" data-power-recovery-error="${esc(ui.error)}">${esc(message)} <button type="button" class="btn small" data-power-recovery-refresh="1"${ui.loading ? ' disabled' : ''}>${esc(ui.loading ? powerRecoveryText('refreshing') : powerRecoveryText('retry'))}</button></div>`;
+  }
+  const d = ui.data;
+  if (!d) {
+    if (ui.loading) return `<div class="v7-loading" role="status" data-power-recovery-loading="1">${esc(powerRecoveryText('loading'))}</div>`;
+    return `<div class="muted small" data-power-recovery-idle="1">${esc(powerRecoveryText('notLoaded'))}</div>`;
+  }
+  const { readiness, checks, capabilities, checkCounts, capCounts, matrixSummary } = powerRecoverySectionState(d);
+  const verdict = String(d.verdict || 'untested');
+  const source = d.provenance && d.provenance.source === 'server_injected' ? powerRecoveryText('serverInjected') : powerRecoveryText('absentDefault');
+  const lastRead = ui.loadedAt ? fmtTime(new Date(ui.loadedAt).toISOString()) : '';
+  const limitations = Array.isArray(d.limitations) ? d.limitations : [];
+  const checksTotal = checkCounts.total ?? checks.length;
+  const capsTotal = capCounts.total ?? capabilities.length;
+  return `<div class="v7-toolbar" data-power-recovery-toolbar="1"><button type="button" class="btn small" data-power-recovery-refresh="1"${ui.loading ? ' disabled' : ''}>${esc(ui.loading ? powerRecoveryText('refreshing') : powerRecoveryText('refresh'))}</button><span class="muted small" data-power-recovery-loaded-at="1">${esc(powerRecoveryText('lastRead'))}: ${esc(lastRead || powerRecoveryText('notReported'))} · ${esc(powerRecoveryText('noPolling'))}</span></div>
+    <div class="v7-kpi-grid" data-power-recovery-summary="1">
+      <div class="v7-kpi" data-power-recovery-kpi="verdict"><span class="muted small">${esc(powerRecoveryText('verdict'))}</span><strong><span class="${powerRecoveryBadgeClass(verdict)}" data-power-recovery-verdict="${esc(verdict)}">${esc(powerRecoveryStatusLabel(verdict))}</span></strong></div>
+      <div class="v7-kpi" data-power-recovery-kpi="checks"><span class="muted small">${esc(powerRecoveryText('checksSummary'))}</span><strong dir="ltr">${esc(String(checkCounts.supported ?? 0))} / ${esc(String(checksTotal))}</strong><span class="muted small">${esc(String(checkCounts.untested ?? 0))} ${esc(powerRecoveryText('untestedCount'))}</span></div>
+      <div class="v7-kpi" data-power-recovery-kpi="capabilities"><span class="muted small">${esc(powerRecoveryText('capabilitiesSummary'))}</span><strong dir="ltr">${esc(String(capCounts.supported ?? 0))} / ${esc(String(capsTotal))}</strong><span class="muted small">${esc(String(capCounts.untested ?? 0))} ${esc(powerRecoveryText('untestedCount'))}</span></div>
+      <div class="v7-kpi" data-power-recovery-kpi="state"><span class="muted small">${esc(powerRecoveryText('powerState'))}</span><strong>${esc(powerRecoveryStatusLabel(String((d.powerState || {}).state || 'unreachable')))}</strong></div>
+      <div class="v7-kpi" data-power-recovery-kpi="matrix"><span class="muted small">${esc(powerRecoveryText('models'))}</span><strong dir="ltr">${esc(String(matrixSummary.untested ?? 0))} / ${esc(String(matrixSummary.totalRows ?? 0))}</strong><span class="muted small">${esc(powerRecoveryText('untestedCount'))}</span></div>
+    </div>
+    <p class="muted small" data-power-recovery-provenance="${esc(String((d.provenance || {}).source || 'absent_default'))}">${esc(powerRecoveryText('source'))}: <strong>${esc(source)}</strong> · ${esc(powerRecoveryText('noProbes'))}</p>
+    ${powerRecoveryChecksHtml(d)}${powerRecoveryCapabilitiesHtml(d)}${powerRecoveryStateHtml(d)}${powerRecoveryModelsHtml(d)}
+    <div class="v7-notice" role="note" data-power-recovery-no-actions="1">${esc(powerRecoveryText('noActions'))}</div>
+    <details data-power-recovery-limits="1"><summary>${esc(powerRecoveryText('limits'))}</summary><ul class="v7-compact-list">${limitations.map((line) => `<li>${esc(String(line))}</li>`).join('')}</ul></details>`;
+}
+function powerRecoveryPanelHtml() {
+  return `<section class="card setting-card" style="margin-top:10px;" id="v3-power-recovery" data-power-recovery-panel="1" data-power-recovery-read-only="1" aria-labelledby="v3-power-recovery-title">
+      <div class="v7-head"><div><h3 id="v3-power-recovery-title">${esc(powerRecoveryText('title'))}</h3><p class="muted small">${esc(powerRecoveryText('intro'))}</p></div><span class="badge neutral" data-power-recovery-readonly-badge="1">${esc(powerRecoveryText('readOnly'))}</span></div>
+      <p class="muted small" data-power-recovery-owner-note="1"><strong>${esc(powerRecoveryText('ownerOnlyStrong'))}</strong> ${esc(powerRecoveryText('ownerNote'))}</p>
+      <div id="v3-power-recovery-body" data-power-recovery-body="1" aria-live="polite">${powerRecoveryBodyHtml()}</div>
+    </section>`;
+}
+function paintPowerRecoveryPanel() {
+  if (typeof document === 'undefined' || typeof document.getElementById !== 'function') return false;
+  const body = document.getElementById('v3-power-recovery-body');
+  if (!body) return false;
+  body.innerHTML = powerRecoveryBodyHtml();
+  return true;
+}
+async function loadPowerRecovery() {
+  const ui = powerRecoveryUi;
+  if (!ownerOnlyUiAllowed()) {
+    ui.loading = false; ui.loaded = true; ui.blocked = 'owner'; ui.error = null; ui.data = null;
+    paintPowerRecoveryPanel();
+    return false;
+  }
+  if (ui.loading) return false;
+  ui.loading = true; ui.error = null; ui.blocked = null;
+  paintPowerRecoveryPanel();
+  let data = null; let error = null;
+  try { data = await api(POWER_RECOVERY_ROUTE); } catch (caught) { error = caught; }
+  ui.loading = false; ui.loaded = true;
+  if (error) {
+    ui.data = null; ui.loadedAt = null;
+    if (error.status === 401) ui.blocked = 'signed_out';
+    else if (error.status === 403) ui.blocked = 'owner';
+    else ui.error = 'error';
+    paintPowerRecoveryPanel();
+    return false;
+  }
+  const view = powerRecoveryView(data);
+  if (!view) {
+    ui.data = null; ui.loadedAt = null; ui.error = 'invalid';
+    paintPowerRecoveryPanel();
+    return false;
+  }
+  ui.data = view; ui.loadedAt = Date.now(); ui.error = null; ui.blocked = null;
+  paintPowerRecoveryPanel();
+  return true;
+}
+function refreshPowerRecovery() { return loadPowerRecovery(); }
 async function createPairingCode() {
   const profile = $('#v3-pair-profile')?.value || 'operator';
   const relayBase = $('#v3-relay-base')?.value.trim(); if (relayBase) localStorage.setItem('shall.v3.relay', relayBase);
@@ -29762,6 +30024,7 @@ function handleViewClick(e) {
   }
   if (state.view === 'actions') { if (t.dataset.resolveAction) resolveAction(t.dataset.resolveAction, t.dataset.status); return; }
   if (state.view === 'remote') {
+    if (t.dataset.powerRecoveryRefresh !== undefined) { refreshPowerRecovery().catch(() => {}); return; }
     if (t.id === 'v3-new-pairing') { createPairingCode(); return; }
     if (t.id === 'v3-save-relay') { localStorage.setItem('shall.v3.relay', $('#v3-relay-base').value.trim()); toast('Relay address saved on this device.'); return; }
     if (t.id === 'v3-copy-pair') { const base = ($('#v3-relay-base')?.value || localStorage.getItem('shall.v3.relay') || '').replace(/\/$/, ''); const url = `${base}/pair?code=${encodeURIComponent(state.remotePair?.code || '')}`; navigator.clipboard?.writeText(url).then(() => toast('Pairing URL copied.')).catch(() => toast('Clipboard unavailable — select the URL manually.')); return; }
