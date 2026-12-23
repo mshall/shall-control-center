@@ -358,6 +358,11 @@ const DEVELOPMENT = Object.freeze({
   profileName: 'shall-control-center-dev', port: 3996,
   executablePath: '/Applications/Shall Control Center Dev.app/Contents/MacOS/Shall',
 });
+const BETA = Object.freeze({
+  channel: 'beta', bundleId: 'com.shall.controlcenter.beta',
+  profileName: 'shall-control-center-beta', port: 3999,
+  executablePath: '/Applications/Shall Control Center Beta.app/Contents/MacOS/Shall',
+});
 const SIGNED_NOTARIZED = Object.freeze({
   kind: 'developer-id', developerId: true, notarized: true, verified: true,
 });
@@ -1099,16 +1104,38 @@ test('C08b release-provenance channel plan refuses wrong-channel placement and a
   assert.ok(findingCodes(changeReport, 'update').includes('available_channel_mismatch'));
   assert.equal(changeReport.verified, false);
 
-  // Model boundary: the update engine/update center also accept a 'beta'
-  // channel, but releaseProvenance only models stable|development. A beta
-  // candidate is channel_unsupported, so it can never be provenance-Verified
-  // here (recorded as W378-G4 in the report).
+  // Beta is now a modelled channel alongside stable/development (the update
+  // center already accepted stable|beta|development). A complete beta
+  // attestation with beta placement is Verified; a beta channel claim with
+  // another channel's placement is Mismatched, never channel_unsupported.
+  // This remains a pure caller-attestation result: no runtime build/commit/
+  // channel observation exists yet (W378-G4 remains open).
   const beta = provenanceInput();
-  overrideAll(beta, (record) => { record.channel = 'beta'; });
+  overrideAll(beta, (record) => {
+    record.channel = BETA.channel;
+    record.bundleId = BETA.bundleId;
+    record.profileName = BETA.profileName;
+    record.port = BETA.port;
+    record.executablePath = BETA.executablePath;
+  });
   const betaReport = evaluateReleaseProvenance(beta);
-  assert.equal(betaReport.status, 'Mismatched');
-  assert.ok(findingCodes(betaReport, 'channelIsolation').includes('channel_unsupported'));
-  assert.equal(betaReport.verified, false);
+  assert.equal(betaReport.status, 'Verified');
+  assert.equal(betaReport.verified, true);
+  assert.equal(betaReport.roles.installed.channel, 'beta');
+  assert.equal(checkFor(betaReport, 'channelIsolation').status, 'Verified');
+  assert.equal(findingCodes(betaReport, 'channelIsolation').includes('channel_unsupported'), false);
+  assert.equal(betaReport.policy.channelPlan.beta.port, BETA.port);
+
+  const betaWrongPlacement = provenanceInput();
+  overrideAll(betaWrongPlacement, (record) => { record.channel = 'beta'; });
+  const betaWrongReport = evaluateReleaseProvenance(betaWrongPlacement);
+  assert.equal(betaWrongReport.status, 'Mismatched');
+  const betaWrongCodes = findingCodes(betaWrongReport, 'channelIsolation');
+  for (const code of ['bundle_id_channel_mismatch', 'profile_channel_mismatch', 'port_channel_mismatch']) {
+    assert.ok(betaWrongCodes.includes(code), `beta with stable placement must include ${code}`);
+  }
+  assert.equal(betaWrongCodes.includes('channel_unsupported'), false);
+  assert.equal(betaWrongReport.verified, false);
 });
 
 // ---------------------------------------------------------------------------

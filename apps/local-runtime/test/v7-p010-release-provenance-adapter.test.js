@@ -54,6 +54,13 @@ const CHANNEL_PLANS = {
     port: 3996,
     appName: 'Shall Control Center Dev',
   },
+  beta: {
+    channel: 'beta',
+    bundleId: 'com.shall.controlcenter.beta',
+    profileName: 'shall-control-center-beta',
+    port: 3999,
+    appName: 'Shall Control Center Beta',
+  },
 };
 
 function sha256(buffer) {
@@ -104,16 +111,15 @@ function packagedFixture(t, options = {}) {
   t.after(() => rmSync(baseDir, { recursive: true, force: true }));
 
   const channel = options.channel ?? 'stable';
-  const plan = channel === 'development'
-    ? CHANNEL_PLANS.development
-    : { ...CHANNEL_PLANS.stable, channel, appName: 'Shall Control Center' };
+  const plan = CHANNEL_PLANS[channel]
+    ?? { ...CHANNEL_PLANS.stable, channel, appName: 'Shall Control Center' };
   const placement = options.placement ?? {
     channel,
     bundleId: plan.bundleId,
     profileName: plan.profileName,
     port: plan.port,
   };
-  const appName = options.appName ?? (channel === 'development' ? CHANNEL_PLANS.development.appName : 'Shall Control Center');
+  const appName = options.appName ?? plan.appName;
   const appDir = path.join(baseDir, `${appName}.app`);
   const resourcesDir = path.join(appDir, 'Contents', 'Resources');
   const runtimeRoot = path.join(resourcesDir, 'runtime');
@@ -640,7 +646,7 @@ test('package.json/CLI version disagreement caps an otherwise Verified core repo
 // 10. channel placement and beta
 // ---------------------------------------------------------------------------
 
-test('wrong channel placement and a beta channel are Mismatched, never Verified', (t) => {
+test('wrong channel placement is Mismatched; a beta candidate with beta placement is a valid provenance path', (t) => {
   const stableFx = packagedFixture(t, { channel: 'stable', placement: CHANNEL_PLANS.stable });
   const wrongPlacement = completeEvaluation(stableFx, {
     channelSettings: { ...CHANNEL_PLANS.development },
@@ -656,6 +662,20 @@ test('wrong channel placement and a beta channel are Mismatched, never Verified'
 
   const betaFx = packagedFixture(t, {
     channel: 'beta',
+    placement: CHANNEL_PLANS.beta,
+  });
+  const beta = completeEvaluation(betaFx);
+  assert.equal(beta.ev.status, 'Verified');
+  assert.equal(beta.ev.verified, true);
+  assert.equal(beta.ev.report.roles.installed.channel, 'beta');
+  const betaChannel = checkById(beta.ev.report, 'channelIsolation');
+  assert.equal(betaChannel.status, 'Verified');
+  assert.equal(betaChannel.evidence.channelPlan.beta.port, CHANNEL_PLANS.beta.port);
+  assert.equal(findingCodes(betaChannel).includes('channel_unsupported'), false);
+
+  // A beta channel claim with stable placement is Mismatched, not unsupported.
+  const misplacedBetaFx = packagedFixture(t, {
+    channel: 'beta',
     placement: {
       channel: 'beta',
       bundleId: CHANNEL_PLANS.stable.bundleId,
@@ -663,11 +683,15 @@ test('wrong channel placement and a beta channel are Mismatched, never Verified'
       port: CHANNEL_PLANS.stable.port,
     },
   });
-  const beta = completeEvaluation(betaFx);
-  assert.equal(beta.ev.status, 'Mismatched');
-  assert.equal(beta.ev.verified, false);
-  assert.ok(findingCodes(checkById(beta.ev.report, 'channelIsolation')).includes('channel_unsupported'));
-  assert.equal(beta.ev.report.roles.installed.channel, null);
+  const misplacedBeta = completeEvaluation(misplacedBetaFx);
+  assert.equal(misplacedBeta.ev.status, 'Mismatched');
+  assert.equal(misplacedBeta.ev.verified, false);
+  const misplacedCodes = findingCodes(checkById(misplacedBeta.ev.report, 'channelIsolation'));
+  for (const code of ['bundle_id_channel_mismatch', 'profile_channel_mismatch', 'port_channel_mismatch']) {
+    assert.ok(misplacedCodes.includes(code), `beta with stable placement must include ${code}`);
+  }
+  assert.equal(misplacedCodes.includes('channel_unsupported'), false);
+  assert.equal(misplacedBeta.ev.report.roles.installed.channel, 'beta');
 });
 
 // ---------------------------------------------------------------------------

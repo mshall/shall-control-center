@@ -749,7 +749,7 @@ test('clock injection is explicit, called once, and invalid inputs fail closed w
   assert.equal(calls, 1);
 });
 
-test('policy receives only explicit fields; channel plan defaults match the real packaging plan', () => {
+test('policy receives only explicit fields; channel plan defaults preserve the packaging plan and add a distinct beta model', () => {
   assert.deepEqual(RELEASE_PROVENANCE_POLICY_DEFAULTS.requiredFlags, []);
   assert.equal(RELEASE_PROVENANCE_POLICY_DEFAULTS.maxObservationAgeMs, 5 * MINUTE);
   assert.equal(RELEASE_PROVENANCE_POLICY_DEFAULTS.maxTestReceiptAgeMs, 7 * DAY);
@@ -759,6 +759,14 @@ test('policy receives only explicit fields; channel plan defaults match the real
   assert.equal(RELEASE_CHANNEL_PLAN.development.bundleId, 'com.shall.controlcenter.dev');
   assert.equal(RELEASE_CHANNEL_PLAN.development.profileName, 'shall-control-center-dev');
   assert.equal(RELEASE_CHANNEL_PLAN.development.port, 3996);
+  assert.equal(RELEASE_CHANNEL_PLAN.beta.channel, 'beta');
+  assert.equal(RELEASE_CHANNEL_PLAN.beta.bundleId, 'com.shall.controlcenter.beta');
+  assert.equal(RELEASE_CHANNEL_PLAN.beta.profileName, 'shall-control-center-beta');
+  assert.equal(RELEASE_CHANNEL_PLAN.beta.port, 3999);
+  for (const field of ['bundleId', 'profileName', 'port']) {
+    const values = ['stable', 'beta', 'development'].map((channel) => RELEASE_CHANNEL_PLAN[channel][field]);
+    assert.equal(new Set(values).size, 3, `${field} must be distinct across channels`);
+  }
 
   const input = baseInput();
   input.policy = { maxObservationAgeMs: 2 * MINUTE };
@@ -773,21 +781,38 @@ test('policy receives only explicit fields; channel plan defaults match the real
   assert.equal(customReport.policy.channelPlan.stable.port, 4995);
 });
 
-test('a custom channel plan that collides ports across channels is flagged as a cross-channel collision', () => {
+test('a custom channel plan that collides ports across channels is rejected at policy validation', () => {
   const input = baseInput();
   input.policy = {
-    channelPlan: { stable: { port: 3995 }, development: { port: 3995 } },
+    channelPlan: { stable: { port: 3995 }, beta: { port: 3995 } },
   };
-  const stableReport = reportOf(input);
-  assert.equal(stableReport.status, 'Verified');
+  assert.throws(
+    () => reportOf(input),
+    (error) => error instanceof ReleaseProvenanceError
+      && error.code === 'release-provenance/invalid-policy'
+      && /port/.test(error.message)
+      && /stable/.test(error.message)
+      && /beta/.test(error.message),
+  );
+});
 
+test('a placement value shared by candidates on two channels is still a cross-channel collision', () => {
   const collided = baseInput();
-  collided.policy = { channelPlan: { stable: { port: 3995 }, development: { port: 3995 } } };
+  // Stable candidate carries the Development port; the available Development
+  // candidate legitimately uses that port. The evaluator sees the same value
+  // across two channels and refuses it in addition to the port mismatch.
+  collided.installed = { ...collided.installed, port: DEVELOPMENT.port };
+  collided.running = { ...collided.running, port: DEVELOPMENT.port };
+  collided.tested = { ...collided.tested, port: DEVELOPMENT.port };
+  collided.testReceipt = {
+    ...collided.testReceipt,
+    candidate: { ...collided.testReceipt.candidate, port: DEVELOPMENT.port },
+  };
   collided.available = candidate({
     channel: 'development',
     bundleId: DEVELOPMENT.bundleId,
     profileName: DEVELOPMENT.profileName,
-    port: 3995,
+    port: DEVELOPMENT.port,
     executablePath: DEVELOPMENT.executablePath,
     version: '3.2.0',
     build: '302',

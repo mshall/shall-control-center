@@ -51,13 +51,20 @@ export const RELEASE_PROVENANCE_CHECK_IDS = Object.freeze([
   'database', 'source', 'signing', 'update', 'dockPin',
 ]);
 
-export const RELEASE_CHANNELS = Object.freeze(['stable', 'development']);
+export const RELEASE_CHANNELS = Object.freeze(['stable', 'beta', 'development']);
 
 /**
- * Channel isolation is data, copied from the real V6.4 packaging plan
- * (scripts/v64-package-helpers.mjs CHANNELS):
+ * Channel isolation is data. Stable and development mirror the real V6.4
+ * packaging plan (scripts/v64-package-helpers.mjs CHANNELS):
  *   stable:      com.shall.controlcenter.personal / shall-control-center / 3995
  *   development: com.shall.controlcenter.dev      / shall-control-center-dev / 3996
+ *   beta:        com.shall.controlcenter.beta     / shall-control-center-beta / 3999
+ *
+ * The update center accepts stable|beta|development, so the evaluator models
+ * all three. Beta has its own bundle/profile/port and never shares another
+ * channel's placement. These values are the release-provenance channel model,
+ * not an observation: the V6.4 packaging helpers do not yet build a beta
+ * artifact and no runtime route reports its own channel/build/commit.
  */
 export const RELEASE_CHANNEL_PLAN = Object.freeze({
   stable: Object.freeze({
@@ -73,6 +80,13 @@ export const RELEASE_CHANNEL_PLAN = Object.freeze({
     bundleId: 'com.shall.controlcenter.dev',
     profileName: 'shall-control-center-dev',
     port: 3996,
+  }),
+  beta: Object.freeze({
+    channel: 'beta',
+    appName: 'Shall Control Center Beta',
+    bundleId: 'com.shall.controlcenter.beta',
+    profileName: 'shall-control-center-beta',
+    port: 3999,
   }),
 });
 
@@ -98,6 +112,7 @@ export const RELEASE_PROVENANCE_LIMITS = Object.freeze([
   'Signing models macOS Developer ID / ad-hoc / notarization plus caller-attested teamIdentifier/signerId identity; no certificate chain, revocation, timestamp, codesign, notarytool or Gatekeeper verification is performed and Windows Authenticode is not evaluated.',
   'Signer team/signer identifiers are caller-attested strings; policy.trustedTeamIdentifiers/trustedSignerIds is an optional caller-injected allowlist (not a certificate authority). A matching identifier proves only that the attestation matches that allowlist.',
   'The Dock recommendation is the exact installed executable path. Symlink targets and actual Dock contents are not observed; an optional dockPin attestation is compared verbatim.',
+  'The beta channel placement is a declared channel model only: the V6.4 packaging helpers do not yet build a beta artifact, and no runtime route observes its own build, commit, channel or artifact hash. Every channel/placement value remains a caller attestation (W378-G4 open).',
 ]);
 
 export class ReleaseProvenanceError extends Error {
@@ -193,7 +208,7 @@ function normalizeChannel(value) {
   if (typeof value !== 'string' || !value.trim()) return null;
   const key = value.trim().toLowerCase();
   if (key === 'dev') return 'development';
-  if (key === 'development' || key === 'stable') return key;
+  if (key === 'development' || key === 'stable' || key === 'beta') return key;
   return null;
 }
 
@@ -471,6 +486,23 @@ function buildChannelPlan(override) {
       plan[channel].port = values.port;
     }
   }
+  // Channels must never share a bundle id, profile directory or port. A
+  // colliding plan is rejected at policy time rather than silently relying on
+  // an attestation pair to surface the collision later.
+  for (const field of ['bundleId', 'profileName', 'port']) {
+    const owners = new Map();
+    for (const channel of RELEASE_CHANNELS) {
+      const value = plan[channel][field];
+      const key = String(value).trim().toLowerCase();
+      if (owners.has(key)) {
+        throw new ReleaseProvenanceError(
+          'release-provenance/invalid-policy',
+          `policy.channelPlan ${field} ${JSON.stringify(value)} is shared by ${owners.get(key)} and ${channel}; each channel needs a distinct ${field}`,
+        );
+      }
+      owners.set(key, channel);
+    }
+  }
   return plan;
 }
 
@@ -715,7 +747,7 @@ function describeCandidate(raw, role, policy) {
       'channel_unsupported',
       'Mismatched',
       `${role} declares unsupported channel "${candidate.channelRaw}".`,
-      'Use the Stable bundle/profile/port or the Development bundle/profile/port; do not mix channels.',
+      'Use the bundle, profile and port of the channel you run (Stable, Beta or Development); do not mix channels.',
       { role, field: 'channel' },
     ));
   }
@@ -1364,7 +1396,7 @@ export function evaluateReleaseProvenance(input) {
         'bundle_id_channel_mismatch',
         'Mismatched',
         `${role} bundleId ${candidate.bundleId} does not belong to the ${candidate.channel} channel (${plan.bundleId}).`,
-        `Launch the installed ${candidate.channel} bundle ${plan.bundleId}; never mix Stable and Development bundles, profiles or ports.`,
+        `Launch the installed ${candidate.channel} bundle ${plan.bundleId}; never mix Stable, Beta and Development bundles, profiles or ports.`,
         { role, field: 'bundleId' },
       ));
     }
@@ -1437,20 +1469,24 @@ export function evaluateReleaseProvenance(input) {
       'cross_channel_collision',
       'Mismatched',
       `${field} is shared across channels: ${sharedBy.map((entry) => `${entry.role}(${entry.channel})`).join(', ')}.`,
-      `Give Stable and Development distinct bundle IDs, profile directories and ports (${policy.channelPlan.stable.bundleId}/${policy.channelPlan.stable.profileName}/${policy.channelPlan.stable.port} vs ${policy.channelPlan.development.bundleId}/${policy.channelPlan.development.profileName}/${policy.channelPlan.development.port}).`,
+      `Give every channel distinct bundle IDs, profile directories and ports (${
+        RELEASE_CHANNELS.map((channel) => {
+          const plan = policy.channelPlan[channel];
+          return `${channel} ${plan.bundleId}/${plan.profileName}/${plan.port}`;
+        }).join('; ')
+      }).`,
       { role: 'multiple', field },
     ));
   }
 
   const channelCheck = buildCheck(
     'channelIsolation',
-    'Stable/Development bundle, profile, port and executable isolation',
+    'Channel bundle, profile, port and executable isolation (Stable, Beta, Development)',
     channelIssues,
     {
-      channelPlan: {
-        stable: { ...policy.channelPlan.stable },
-        development: { ...policy.channelPlan.development },
-      },
+      channelPlan: Object.fromEntries(RELEASE_CHANNELS.map((channel) => [
+        channel, { ...policy.channelPlan[channel] },
+      ])),
       placements: Object.fromEntries(RELEASE_PROVENANCE_ROLES.map((role) => {
         const c = candidates[role];
         return [role, {
@@ -1865,10 +1901,9 @@ export function evaluateReleaseProvenance(input) {
       requiredFlags: [...policy.requiredFlags],
       trustedTeamIdentifiers: policy.trustedTeamIdentifiers === null ? null : [...policy.trustedTeamIdentifiers],
       trustedSignerIds: policy.trustedSignerIds === null ? null : [...policy.trustedSignerIds],
-      channelPlan: {
-        stable: { ...policy.channelPlan.stable },
-        development: { ...policy.channelPlan.development },
-      },
+      channelPlan: Object.fromEntries(RELEASE_CHANNELS.map((channel) => [
+        channel, { ...policy.channelPlan[channel] },
+      ])),
     },
     limitations: [...RELEASE_PROVENANCE_LIMITS],
   };
