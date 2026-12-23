@@ -318,6 +318,7 @@ const UI_TEXT_AR = {
   accountTerminalSignInDisabled: 'تسجيل الدخول معطّل',
   accountTerminalHeader: 'الحساب مغلق',
   accountTerminalHeaderSub: 'هذا الحساب لم يعد قادراً على تسجيل الدخول',
+  authHelpDiagnostics: 'المساعدة وتشخيصات الاتصال',
   // SW-604 (W598-F2) — Steer queue button/dialog/notices.
   steerButton: 'توجيه…',
   steerButtonAriaPrefix: 'توجيه الطلب المعلّق',
@@ -15657,6 +15658,10 @@ function paintSettingsAccountSecurityPanel() {
   let restoreId = null;
   try { restoreId = active && active.id && typeof body.contains === 'function' && body.contains(active) ? active.id : null; } catch { restoreId = null; }
   body.innerHTML = settingsAccountSecurityBodyHtml();
+  // Re-insert the contextual help triggers synchronously after the status /
+  // dialog repaint (same pattern as the V7 Controls panel). The MutationObserver
+  // sweep is still the fallback for other renders.
+  try { syncHelpHooks(); } catch { /* best effort */ }
   if (restoreId) {
     const el = document.getElementById(restoreId);
     if (el && !el.disabled && typeof el.focus === 'function') { try { el.focus({ preventScroll: true }); } catch { /* best effort */ } }
@@ -15776,8 +15781,8 @@ function accountSecurityDialogHtml(dialog) {
     ${dialog.notice ? `<div class="v7-alert" role="status" tabindex="-1" data-account-security-dialog-notice="1">${esc(dialog.notice.text)}</div>` : ''}
     ${dialog.error ? `<div class="v7-alert" role="alert" data-account-security-dialog-error="1">${esc(dialog.error)}</div>` : ''}
     <div class="form-actions">
-      <button type="button" class="btn ${meta.danger ? 'danger' : 'primary'}" id="v3-account-security-confirm" data-account-security-confirm="1"${dialog.busy ? ' disabled' : ''}>${dialog.busy ? esc(uiText('accSecRecording', 'Recording…')) : esc(confirm)}</button>
-      <button type="button" class="btn" id="v3-account-security-cancel" data-account-security-cancel="1">${esc(uiText('accSecCancel', 'Cancel'))}</button>
+      <button type="button" class="btn ${meta.danger ? 'danger' : 'primary'}" id="v3-account-security-confirm" data-account-security-confirm="1" data-account-security-confirm-action="${esc(dialog.action)}"${dialog.busy ? ' disabled' : ''}>${dialog.busy ? esc(uiText('accSecRecording', 'Recording…')) : esc(confirm)}</button>
+      <button type="button" class="btn" id="v3-account-security-cancel" data-account-security-cancel="1" data-account-security-cancel-action="${esc(dialog.action)}">${esc(uiText('accSecCancel', 'Cancel'))}</button>
       <span class="muted small">${esc(uiTextFmt('accSecNothingSent', 'Nothing is sent until you press {confirm}. Escape cancels.', { confirm }))}</span>
     </div>`;
 }
@@ -15794,6 +15799,7 @@ function renderAccountSecurityDialog() {
   if (!box) return false;
   box.innerHTML = accountSecurityDialogHtml(dialog);
   bindAccountSecurityDialog();
+  try { syncHelpHooks(); } catch { /* best effort */ }
   let target = box;
   try { target = (dialog.notice && typeof box.querySelector === 'function' && box.querySelector('[data-account-security-dialog-notice]')) || box; } catch { target = box; }
   if (target && typeof target.focus === 'function') { try { target.focus({ preventScroll: true }); } catch { try { target.focus(); } catch { /* best effort */ } } }
@@ -27513,6 +27519,10 @@ async function resolveAccount() {
       a.probe.me = { path: AUTH_ME_PATH, http: me.status || 0, at: new Date().toISOString() };
       if (me.networkError) return setAccountError('Signed in, but your identity could not be verified because the account service could not be reached. Workspace data was not loaded.');
       if (authPayloadLocked(me.data)) return settleServerLocked(me.data, { source: 'me' });
+      // W613-F1: a terminal session answered by /auth/me (auth route, outside
+      // the central gate) keeps the same honest terminal landing as /status
+      // rather than falling back to the generic session-expired sign-in card.
+      if (me.data && me.data.accountTerminal === true) return settleAccountTerminal(me.data.lifecycleState);
       if (me.status === 401 || me.status === 403) return settleSignedOutAccount('session-expired', 'Your session could not be verified. Sign in again.');
       if (!me.ok) return setAccountError(`Signed in, but your identity could not be verified (HTTP ${me.status || 0}). Workspace data was not loaded.`);
       const user = extractAuthUser(me.data);
@@ -28825,15 +28835,17 @@ function renderAuthLandingHtml() {
     const hint = deleted ? uiText('accountTerminalDeletedHint', "The account's security lifecycle is deleted. Audit records are kept; deletion is a security tombstone, not a data purge.")
       : revoked ? uiText('accountTerminalRevokedHint', "This account's session ended because its security lifecycle is terminal. The revocation stays recorded and cannot be undone.")
         : uiText('accountTerminalInactiveHint', 'The runtime refused this session because the account is not active. Contact the instance owner if this is unexpected.');
-    return `<div class="view-inner auth-landing"><div class="auth-card" data-account-terminal-state="${esc(closed)}">
+    return `<div class="view-inner auth-landing"><div class="auth-card" data-account-terminal-state="${esc(closed)}" role="region" aria-labelledby="v3-account-terminal-title" aria-describedby="v3-account-terminal-copy">
       <div class="auth-mark" aria-hidden="true">${renderShallLogo({ variant: 'mark', height: 44, decorative: true })}</div>
       <div class="v6-kicker">${esc(uiText('accountTerminalKicker', 'ACCOUNT SECURITY'))}</div>
-      <h2>${esc(title)}</h2>
-      <p data-account-terminal-copy="1">${esc(uiText('accountTerminalBody', 'You have been signed out. Sign-in is disabled for this account.'))}</p>
-      <p class="muted small">${esc(hint)}</p>
+      <div role="alert" aria-live="assertive" aria-atomic="true" data-account-terminal-announce="1">
+        <h2 id="v3-account-terminal-title" tabindex="-1">${esc(title)}</h2>
+        <p id="v3-account-terminal-copy" data-account-terminal-copy="1">${esc(uiText('accountTerminalBody', 'You have been signed out. Sign-in is disabled for this account.'))}</p>
+        <p class="muted small">${esc(hint)}</p>
+      </div>
       <div class="auth-actions">
         <button type="button" class="google-signin-button" data-account-terminal-signin="disabled" disabled aria-disabled="true">${AUTH_GOOGLE_G}<span>${esc(uiText('accountTerminalSignInDisabled', 'Sign-in disabled'))}</span></button>
-        <button type="button" class="btn ghost" data-auth-action="help">Help &amp; connection diagnostics</button>
+        <button type="button" class="btn ghost" data-auth-action="help">${esc(uiText('authHelpDiagnostics', 'Help & connection diagnostics'))}</button>
       </div>
     </div></div>`;
   }
@@ -28848,7 +28860,7 @@ function renderAuthLandingHtml() {
         <button type="button" class="btn primary" data-auth-action="retry">Retry account check</button>
         ${googleSignInButtonHtml()}
         <button type="button" class="btn" data-auth-action="settings">Account &amp; Login settings</button>
-        <button type="button" class="btn ghost" data-auth-action="help">Help &amp; connection diagnostics</button>
+        <button type="button" class="btn ghost" data-auth-action="help">${esc(uiText('authHelpDiagnostics', 'Help & connection diagnostics'))}</button>
       </div>
       ${notice}
       <p class="muted small">Checked ${esc(fmtTime(a.lastCheckedAt) || 'just now')} · ${esc(a.probe?.path || AUTH_STATUS_PATH)} → HTTP ${esc(a.probe?.http || 0)}</p>
@@ -28866,7 +28878,7 @@ function renderAuthLandingHtml() {
     <div class="auth-actions">
       ${googleSignInButtonHtml()}
       <button type="button" class="btn" data-auth-action="settings">Account &amp; Login settings</button>
-      <button type="button" class="btn ghost" data-auth-action="help">Help &amp; connection diagnostics</button>
+      <button type="button" class="btn ghost" data-auth-action="help">${esc(uiText('authHelpDiagnostics', 'Help & connection diagnostics'))}</button>
     </div>
     ${notice}
     <ul class="auth-points muted small">
@@ -28879,6 +28891,21 @@ function renderAuthLandingHtml() {
 function setHeaderText(title, subtitle) {
   const titleEl = $('#v3-view-title'); if (titleEl) titleEl.textContent = title;
   const subEl = $('#v3-view-subtitle'); if (subEl) subEl.textContent = subtitle;
+}
+// W613-F3: after a terminal transition (or a terminal-cookie reload) the
+// heading receives programmatic focus and the role=alert wrapper announces the
+// lifecycle title/body/hint. Never steal focus from an active interaction that
+// is already inside the terminal view.
+function focusAccountTerminalLanding(viewEl) {
+  if (typeof document === 'undefined') return false;
+  try {
+    const heading = document.getElementById('v3-account-terminal-title');
+    if (!heading || typeof heading.focus !== 'function') return false;
+    const active = document.activeElement;
+    if (active && active !== document.body && viewEl && typeof viewEl.contains === 'function' && viewEl.contains(active)) return false;
+    heading.focus({ preventScroll: true });
+    return true;
+  } catch { return false; }
 }
 function renderAuthScreen() {
   const a = state.auth;
@@ -28913,6 +28940,7 @@ function renderAuthScreen() {
     else setHeaderText('Welcome', 'Sign in to open your private workspace');
     viewEl.className = 'view';
     viewEl.innerHTML = renderAuthLandingHtml();
+    if (closed) focusAccountTerminalLanding(viewEl);
   }
   closeSidebar();
 }
@@ -30988,10 +31016,11 @@ const HELP_UI_TEXT = {
   },
 };
 
-// Generated from the pure contextual-help registry (38 of 45 helpIds, en+ar).
-// The 7 unavailable instruction-control entries are omitted: this build has no
-// such control, and the runtime source scan (v10-h03 re-audit) forbids the word.
-// Do not hand-edit: regenerate from the pure registry; anchors stay locale-independent.
+// Generated from the pure contextual-help registry (all 62 v1.4.3 helpIds, en+ar).
+// SW-614 synced the embed from packages/shall-product/src/contextualHelp.js:
+// rich.response* live-wiring wording and the 7 account-security helpIds are now
+// included. Do not hand-edit: regenerate from the pure registry; anchors stay
+// locale-independent.
 const HELP_CONTEXTUAL = {
   "backup.restore": {
     "slug": "backup-restore",
@@ -31030,6 +31059,84 @@ const HELP_CONTEXTUAL = {
     "ar": {
       "title": "النموذج ووجهة البيانات",
       "answer": "يحدد النموذج والوجهة أي نموذج سيجيب وأين تُرسل الطلبات والسياق. المزوّد البعيد وجهة خارجية."
+    }
+  },
+  "chat.steer": {
+    "slug": "steer-and-delivery-lifecycle",
+    "anchor": "steer-vs-queue",
+    "tier": "consequential",
+    "en": {
+      "title": "Steer a queued or waiting prompt",
+      "answer": "Steer is a shipped owner-only action for a queued or waiting prompt. It records explicit guidance that is appended to that prompt and included in its next admitted claim; a running prompt cannot be steered mid-turn."
+    },
+    "ar": {
+      "title": "توجيه طلب في الطابور أو في الانتظار",
+      "answer": "Steer إجراء متشحن للمالك فقط على طلب queued أو waiting. بيسجّل إرشادات صريحة تتضاف على نص الطلب وتدخل في أقرب claim مقبول ليه؛ والطلب اللي شغّال مينفعش يتوجّه وسط الدور."
+    }
+  },
+  "chat.steer.disabled": {
+    "slug": "steer-and-delivery-lifecycle",
+    "anchor": "steer-vs-queue",
+    "tier": "consequential",
+    "en": {
+      "title": "Steer is unavailable for this prompt",
+      "answer": "Steer is shipped, but only a queued or waiting prompt can be steered. Steer is disabled for this prompt right now because it is running or claimed, already finished, flagged for cancellation or deleted, or its row is stale. Stop or cancel a running prompt and submit a new prompt instead."
+    },
+    "ar": {
+      "title": "Steer مش متاح للطلب ده",
+      "answer": "Steer متشحن، لكن الطلب اللي queued أو waiting بس هو اللي ممكن يتوجّه. Steer معطّل للطلب ده دلوقتي لأنه running أو claimed، أو خلص، أو معلم للإلغاء أو محذوف، أو الصف بتاعه قديم. اعمل Stop أو cancel للطلب الشغّال وابعت طلب جديد بدلاً منه."
+    }
+  },
+  "chat.steer.stage.completion": {
+    "slug": "steer-and-delivery-lifecycle",
+    "anchor": "completion",
+    "tier": "consequential",
+    "en": {
+      "title": "Steer stage 4 — Completion",
+      "answer": "Completion is the terminal run state after the worker returns. A steered prompt completes on the same prompt after its next claim ran with the guidance; submission, delivery and incorporation are not completion."
+    },
+    "ar": {
+      "title": "مرحلة Steer 4 — الإكمال",
+      "answer": "الإكمال حالة نهائية للتشغيل بعد ما العامل يرجع. الطلب المتوجّه بيكتمل على نفس الطلب بعد ما الـ claim الجاي اشتغل بالإرشادات؛ والإرسال والتسليم والتطبيق مش إكمال."
+    }
+  },
+  "chat.steer.stage.delivery": {
+    "slug": "steer-and-delivery-lifecycle",
+    "anchor": "delivery",
+    "tier": "consequential",
+    "en": {
+      "title": "Steer stage 2 — Delivery",
+      "answer": "Delivery means the scheduler next admits the steered prompt: the claim receives the appended guidance. Delivery does not happen mid-run, and Stop or another blocker still holds dispatch until it clears."
+    },
+    "ar": {
+      "title": "مرحلة Steer 2 — التسليم",
+      "answer": "التوصيل معناه إن الـ scheduler يقبل الطلب المتوجّه في المرة الجاية: الـ claim بيستلم الإرشادات المتضافة. التوصيل مش بيحصل وسط التشغيل، وStop أو أي مانع تاني لسه بيوقف الإرسال لحد ما يتشال."
+    }
+  },
+  "chat.steer.stage.incorporation": {
+    "slug": "steer-and-delivery-lifecycle",
+    "anchor": "incorporation",
+    "tier": "consequential",
+    "en": {
+      "title": "Steer stage 3 — Incorporation",
+      "answer": "Incorporation means the claimed run actually consumed the steered guidance and is acting on it. Delivery is not incorporation; a running turn is never injected mid-flight."
+    },
+    "ar": {
+      "title": "مرحلة Steer 3 — الدمج",
+      "answer": "التطبيق معناه إن التشغيل المحجوز فعلاً استهلك إرشادات Steer وبيتصرف على أساسها. التوصيل مش تطبيق؛ والدور الشغّال عمره ما يتفحن فيه وسط التشغيل."
+    }
+  },
+  "chat.steer.stage.submission": {
+    "slug": "steer-and-delivery-lifecycle",
+    "anchor": "submission",
+    "tier": "consequential",
+    "en": {
+      "title": "Steer stage 1 — Submission",
+      "answer": "Submission for Steer is the owner-only POST /api/v1/prompts/:id/steer request accepted for a queued or waiting prompt at the expected revision. It records guidance and returns the new revision; it does not claim or start the run."
+    },
+    "ar": {
+      "title": "مرحلة Steer 1 — الإرسال",
+      "answer": "الإرسال في Steer معناه إن طلب POST /api/v1/prompts/:id/steer للمالك بس اتقبل لطلب queued أو waiting على المراجعة المتوقعة. بيسجّل الإرشادات ويرجّع المراجعة الجديدة؛ وما بيحجزش ولا بيبدأ التشغيل."
     }
   },
   "confirm.destructive-recovery": {
@@ -31279,6 +31386,162 @@ const HELP_CONTEXTUAL = {
       "answer": "يتيح الوصول عن بُعد لهاتف أو جهاز مقترن عرض التقدم، وفقط ضمن نطاقاته الممنوحة إرسال الطلبات أو الموافقة على طلبات محددة أو طلب إيقاف طارئ. لا يُمنح الوصول الكامل Admin عن بُعد أبدًا."
     }
   },
+  "rich.response": {
+    "slug": "rich-responses",
+    "anchor": "what",
+    "tier": "routine",
+    "en": {
+      "title": "Rich responses",
+      "answer": "The shared renderer turns every list into an accessible table by default, with a per-block Table / Original view, source-only columns, exact original markdown for copy/export, bidi isolation and no extra model call. Host wiring is live: rich.css and the delegated rich controller load with the response, so Table / Original, copy and expand work and the chosen view is remembered."
+    },
+    "ar": {
+      "title": "الردود الغنية",
+      "answer": "الريندرر المشترك بيحوّل كل قائمة لجدول متاح افتراضياً، مع عرض Table / Original لكل بلوك، وأعمدة من المصدر بس، والماركداون الأصلي الدقيق للنسخ والتصدير، وعزل الاتجاه، ومن غير نداء موديل إضافي. توصيل الاستضافة شغّال: rich.css وrich controller المفوض بيتحملوا مع الرد، فـ Table / Original والنسخ والتوسيع شغالة والعرض المختار محفوظ."
+    }
+  },
+  "rich.response.bidi": {
+    "slug": "rich-responses",
+    "anchor": "bidi-accessibility",
+    "tier": "routine",
+    "en": {
+      "title": "Rich responses",
+      "answer": "The shared renderer turns every list into an accessible table by default, with a per-block Table / Original view, source-only columns, exact original markdown for copy/export, bidi isolation and no extra model call. Host wiring is live: rich.css and the delegated rich controller load with the response, so Table / Original, copy and expand work and the chosen view is remembered."
+    },
+    "ar": {
+      "title": "الردود الغنية",
+      "answer": "الريندرر المشترك بيحوّل كل قائمة لجدول متاح افتراضياً، مع عرض Table / Original لكل بلوك، وأعمدة من المصدر بس، والماركداون الأصلي الدقيق للنسخ والتصدير، وعزل الاتجاه، ومن غير نداء موديل إضافي. توصيل الاستضافة شغّال: rich.css وrich controller المفوض بيتحملوا مع الرد، فـ Table / Original والنسخ والتوسيع شغالة والعرض المختار محفوظ."
+    }
+  },
+  "rich.response.columns": {
+    "slug": "rich-responses",
+    "anchor": "columns",
+    "tier": "routine",
+    "en": {
+      "title": "Rich responses",
+      "answer": "The shared renderer turns every list into an accessible table by default, with a per-block Table / Original view, source-only columns, exact original markdown for copy/export, bidi isolation and no extra model call. Host wiring is live: rich.css and the delegated rich controller load with the response, so Table / Original, copy and expand work and the chosen view is remembered."
+    },
+    "ar": {
+      "title": "الردود الغنية",
+      "answer": "الريندرر المشترك بيحوّل كل قائمة لجدول متاح افتراضياً، مع عرض Table / Original لكل بلوك، وأعمدة من المصدر بس، والماركداون الأصلي الدقيق للنسخ والتصدير، وعزل الاتجاه، ومن غير نداء موديل إضافي. توصيل الاستضافة شغّال: rich.css وrich controller المفوض بيتحملوا مع الرد، فـ Table / Original والنسخ والتوسيع شغالة والعرض المختار محفوظ."
+    }
+  },
+  "rich.response.copy": {
+    "slug": "rich-responses",
+    "anchor": "copy-export",
+    "tier": "routine",
+    "en": {
+      "title": "Rich responses",
+      "answer": "The shared renderer turns every list into an accessible table by default, with a per-block Table / Original view, source-only columns, exact original markdown for copy/export, bidi isolation and no extra model call. Host wiring is live: rich.css and the delegated rich controller load with the response, so Table / Original, copy and expand work and the chosen view is remembered."
+    },
+    "ar": {
+      "title": "الردود الغنية",
+      "answer": "الريندرر المشترك بيحوّل كل قائمة لجدول متاح افتراضياً، مع عرض Table / Original لكل بلوك، وأعمدة من المصدر بس، والماركداون الأصلي الدقيق للنسخ والتصدير، وعزل الاتجاه، ومن غير نداء موديل إضافي. توصيل الاستضافة شغّال: rich.css وrich controller المفوض بيتحملوا مع الرد، فـ Table / Original والنسخ والتوسيع شغالة والعرض المختار محفوظ."
+    }
+  },
+  "rich.response.tables": {
+    "slug": "rich-responses",
+    "anchor": "views",
+    "tier": "routine",
+    "en": {
+      "title": "Rich responses",
+      "answer": "The shared renderer turns every list into an accessible table by default, with a per-block Table / Original view, source-only columns, exact original markdown for copy/export, bidi isolation and no extra model call. Host wiring is live: rich.css and the delegated rich controller load with the response, so Table / Original, copy and expand work and the chosen view is remembered."
+    },
+    "ar": {
+      "title": "الردود الغنية",
+      "answer": "الريندرر المشترك بيحوّل كل قائمة لجدول متاح افتراضياً، مع عرض Table / Original لكل بلوك، وأعمدة من المصدر بس، والماركداون الأصلي الدقيق للنسخ والتصدير، وعزل الاتجاه، ومن غير نداء موديل إضافي. توصيل الاستضافة شغّال: rich.css وrich controller المفوض بيتحملوا مع الرد، فـ Table / Original والنسخ والتوسيع شغالة والعرض المختار محفوظ."
+    }
+  },
+  "settings.account-security": {
+    "slug": "account-security",
+    "anchor": "what",
+    "tier": "consequential",
+    "en": {
+      "title": "Account security",
+      "answer": "Settings → Account security is the owner-only ledger view of account consent and lifecycle. It shows lifecycle, consent, consent epoch, revocation epoch and revision; every Grant consent, Withdraw consent, Revoke account or Delete account action opens an explicit confirm dialog and needs a recent sign-in."
+    },
+    "ar": {
+      "title": "أمان الحساب",
+      "answer": "إعدادات ← أمان الحساب هي عرض السجل للمالك فقط لموافقة الحساب ودورة حياته. بتعرض lifecycle والموافقة وconsent epoch وrevocation epoch والمراجعة؛ وكل إجراء Grant consent أو Withdraw consent أو Revoke account أو Delete account بيفتح حوار تأكيد صريح ومحتاج تسجيل دخول حديث."
+    }
+  },
+  "settings.account-security.delete": {
+    "slug": "account-security",
+    "anchor": "revoke-delete",
+    "tier": "consequential",
+    "en": {
+      "title": "Delete account",
+      "answer": "Delete account is terminal. It sets lifecycle deleted, increments the revocation epoch, disables the account and ends this session. It leaves a security tombstone, not a data purge; a recent sign-in is required."
+    },
+    "ar": {
+      "title": "Delete account",
+      "answer": "Delete account نهائي. بيخلي دورة الحياة deleted ويزيد revocation epoch ويعطّل الحساب وينهي الجلسة دي. بيسيب security tombstone مش مسح بيانات؛ ومطلوب تسجيل دخول حديث."
+    }
+  },
+  "settings.account-security.grant-consent": {
+    "slug": "account-security",
+    "anchor": "grant-consent",
+    "tier": "consequential",
+    "en": {
+      "title": "Grant consent",
+      "answer": "Grant consent records explicit consent for this account after a confirmation dialog. The consent epoch increases by one, an audit entry is written, and a recent sign-in is required."
+    },
+    "ar": {
+      "title": "Grant consent",
+      "answer": "Grant consent بيسجّل موافقة صريحة للحساب ده بعد حوار تأكيد. consent epoch بيزيد واحد ومدخل تدقيق بيتكتب، ومطلوب تسجيل دخول حديث."
+    }
+  },
+  "settings.account-security.recent-auth": {
+    "slug": "account-security",
+    "anchor": "status-and-recent-auth",
+    "tier": "consequential",
+    "en": {
+      "title": "Recent sign-in required",
+      "answer": "Account security actions need a browser session authenticated inside the recent-auth window (default 5 minutes). If the server answers 403 account-security/recent-auth-required, re-authenticate with Google, press Refresh status and confirm again; nothing changed."
+    },
+    "ar": {
+      "title": "تسجيل الدخول الحديث مطلوب",
+      "answer": "إجراءات أمان الحساب محتاجة جلسة متصفح اتوثقت جوه نافذة recent-auth (الافتراضي 5 دقايق). لو السيرفر رد 403 account-security/recent-auth-required، اعمل re-authentication بـ Google ثم اضغط Refresh status وأكّد تاني؛ مفيش حاجة اتغيرت."
+    }
+  },
+  "settings.account-security.revoke": {
+    "slug": "account-security",
+    "anchor": "revoke-delete",
+    "tier": "consequential",
+    "en": {
+      "title": "Revoke account",
+      "answer": "Revoke account is terminal. It sets lifecycle revoked, increments the revocation epoch, disables the account and ends this session; consent can no longer be granted or withdrawn. A recent sign-in is required."
+    },
+    "ar": {
+      "title": "Revoke account",
+      "answer": "Revoke account نهائي. بيخلي دورة الحياة revoked ويزيد revocation epoch ويعطّل الحساب وينهي الجلسة دي؛ والموافقة ما ينفعش تتgrant أو تتwithdraw بعد كده. ومطلوب تسجيل دخول حديث."
+    }
+  },
+  "settings.account-security.terminal": {
+    "slug": "account-security",
+    "anchor": "terminal-signed-out",
+    "tier": "consequential",
+    "en": {
+      "title": "Terminal signed-out state",
+      "answer": "After a terminal Revoke account or Delete account, this browser shows the signed-out terminal landing: sign-in is disabled for the account, workspace memory is cleared, polling stops and later requests with that session are refused. It is not an ordinary Sign out."
+    },
+    "ar": {
+      "title": "حالة تسجيل الخروج النهائية",
+      "answer": "بعد Revoke account أو Delete account النهائي، المتصفح ده بيورّي شاشة تسجيل الخروج النهائية: تسجيل الدخول معطّل للحساب، وذاكرة مساحة العمل بتتمسح، والـ polling بيوقف، والطلبات الجاية بالجلسة دي بتترفض. دي مش Sign out عادي."
+    }
+  },
+  "settings.account-security.withdraw-consent": {
+    "slug": "account-security",
+    "anchor": "withdraw-consent",
+    "tier": "consequential",
+    "en": {
+      "title": "Withdraw consent",
+      "answer": "Withdraw consent withdraws recorded account consent after a confirmation dialog. The consent epoch and revocation epoch each increase by one and a revocation subject is added to the ledger; a recent sign-in is required."
+    },
+    "ar": {
+      "title": "Withdraw consent",
+      "answer": "Withdraw consent بيسحب موافقة الحساب المسجلة بعد حوار تأكيد. consent epoch وrevocation epoch كل واحد بيزيد واحد وبيتضاف revocation subject للسجل؛ ومطلوب تسجيل دخول حديث."
+    }
+  },
   "settings.models.default-model": {
     "slug": "models-privacy-budget",
     "anchor": "model-selection",
@@ -31381,6 +31644,19 @@ const HELP_CONTEXTUAL = {
     "ar": {
       "title": "النسخ الاحتياطي والتعافي",
       "answer": "يتيح النسخ الاحتياطي والتعافي حفظ نسخة من بياناتك واستعادتها عند حدوث خطأ."
+    }
+  },
+  "surface.chat": {
+    "slug": "home-and-chat",
+    "anchor": "send",
+    "tier": "routine",
+    "en": {
+      "title": "Chat",
+      "answer": "Chat is the conversation workspace where you write prompts, see answers and stop active runs. Steer is shipped for queued or waiting prompts: choose Steer on that queue row to record explicit guidance for the next claim; a running prompt cannot be steered mid-turn."
+    },
+    "ar": {
+      "title": "المحادثة",
+      "answer": "المحادثة هي مساحة العمل الحوارية حيث تكتب الطلبات وترى الإجابات وتوقف التشغيلات النشطة. Steer متشحن للطلبات queued أو waiting: اختار Steer من صف الطابور ده عشان تسجّل إرشادات صريحة للـ claim الجاي؛ والطلب الشغّال مينفعش يتوجّه وسط الدور."
     }
   },
   "surface.queue": {
@@ -31486,8 +31762,73 @@ const HELP_CONTEXTUAL = {
       "title": "حدود مساحة العمل",
       "answer": "مساحة العمل هي حد البيانات والأذونات لمشاريعها ومحادثاتها وملفاتها وذاكرتها واتصالات إضافاتها. مساحات العمل والحسابات الأخرى خارج هذا الحد."
     }
+  },
+  "workspace.tree": {
+    "slug": "workspace-tree",
+    "anchor": "what",
+    "tier": "routine",
+    "en": {
+      "title": "Unified Workspace tree",
+      "answer": "One unified sidebar Workspace tree replaces duplicate Pinned, Projects and Recents navigators. It shows eight smart views, creates, pins and reopens items, previews archive and move impact with an explicit keep for active work, and restores without resuming work."
+    },
+    "ar": {
+      "title": "شجرة مساحة العمل الموحّدة",
+      "answer": "شجرة واحدة موحّدة في الشريط الجانبي بدل نوافيجيتورز Pinned و Projects و Recents المكررة. فيها ثمانية عروض ذكية، وإنشاء وتثبيت وإعادة فتح، ومعاينة أثر الأرشفة والنقل مع إبقاء العمل النشط صراحة، واستعادة من غير استئناف للشغل."
+    }
+  },
+  "workspace.tree.archive": {
+    "slug": "workspace-tree",
+    "anchor": "archive-restore-trash",
+    "tier": "consequential",
+    "en": {
+      "title": "Unified Workspace tree",
+      "answer": "One unified sidebar Workspace tree replaces duplicate Pinned, Projects and Recents navigators. It shows eight smart views, creates, pins and reopens items, previews archive and move impact with an explicit keep for active work, and restores without resuming work."
+    },
+    "ar": {
+      "title": "شجرة مساحة العمل الموحّدة",
+      "answer": "شجرة واحدة موحّدة في الشريط الجانبي بدل نوافيجيتورز Pinned و Projects و Recents المكررة. فيها ثمانية عروض ذكية، وإنشاء وتثبيت وإعادة فتح، ومعاينة أثر الأرشفة والنقل مع إبقاء العمل النشط صراحة، واستعادة من غير استئناف للشغل."
+    }
+  },
+  "workspace.tree.move": {
+    "slug": "workspace-tree",
+    "anchor": "archive-restore-trash",
+    "tier": "consequential",
+    "en": {
+      "title": "Unified Workspace tree",
+      "answer": "One unified sidebar Workspace tree replaces duplicate Pinned, Projects and Recents navigators. It shows eight smart views, creates, pins and reopens items, previews archive and move impact with an explicit keep for active work, and restores without resuming work."
+    },
+    "ar": {
+      "title": "شجرة مساحة العمل الموحّدة",
+      "answer": "شجرة واحدة موحّدة في الشريط الجانبي بدل نوافيجيتورز Pinned و Projects و Recents المكررة. فيها ثمانية عروض ذكية، وإنشاء وتثبيت وإعادة فتح، ومعاينة أثر الأرشفة والنقل مع إبقاء العمل النشط صراحة، واستعادة من غير استئناف للشغل."
+    }
+  },
+  "workspace.tree.restore": {
+    "slug": "workspace-tree",
+    "anchor": "archive-restore-trash",
+    "tier": "routine",
+    "en": {
+      "title": "Unified Workspace tree",
+      "answer": "One unified sidebar Workspace tree replaces duplicate Pinned, Projects and Recents navigators. It shows eight smart views, creates, pins and reopens items, previews archive and move impact with an explicit keep for active work, and restores without resuming work."
+    },
+    "ar": {
+      "title": "شجرة مساحة العمل الموحّدة",
+      "answer": "شجرة واحدة موحّدة في الشريط الجانبي بدل نوافيجيتورز Pinned و Projects و Recents المكررة. فيها ثمانية عروض ذكية، وإنشاء وتثبيت وإعادة فتح، ومعاينة أثر الأرشفة والنقل مع إبقاء العمل النشط صراحة، واستعادة من غير استئناف للشغل."
+    }
+  },
+  "workspace.tree.smart-views": {
+    "slug": "workspace-tree",
+    "anchor": "smart-views",
+    "tier": "routine",
+    "en": {
+      "title": "Unified Workspace tree",
+      "answer": "One unified sidebar Workspace tree replaces duplicate Pinned, Projects and Recents navigators. It shows eight smart views, creates, pins and reopens items, previews archive and move impact with an explicit keep for active work, and restores without resuming work."
+    },
+    "ar": {
+      "title": "شجرة مساحة العمل الموحّدة",
+      "answer": "شجرة واحدة موحّدة في الشريط الجانبي بدل نوافيجيتورز Pinned و Projects و Recents المكررة. فيها ثمانية عروض ذكية، وإنشاء وتثبيت وإعادة فتح، ومعاينة أثر الأرشفة والنقل مع إبقاء العمل النشط صراحة، واستعادة من غير استئناف للشغل."
+    }
   }
-};;
+};
 
 // ---------------------------------------------------------------------------
 // V10 H01/H04/H05 — in-app Help Center (owner-only GET /api/v1/help routes)
@@ -31498,16 +31839,9 @@ const HELP_CONTEXTUAL = {
 // help content.
 // ---------------------------------------------------------------------------
 const HELP_EXTRA_ENTRIES = {
-  'approvals.action-required': {
-    slug: 'backlog-progress-actions', anchor: 'actions', tier: 'consequential',
-    en: { title: 'Approvals — Action Required', answer: 'Approve / Resolve or Reject records your decision for one open owner request. An approval is single-use; nothing runs until the runtime accepts your decision.' },
-    ar: { title: 'الموافقات — الإجراء المطلوب', answer: 'الموافقة أو الرفض تسجّل قرارك لطلب مفتوح واحد. الموافقة تُستخدم مرة واحدة، ولا شيء يُنفَّذ قبل أن يقبلها التشغيل.' },
-  },
-  'schedules.executor': {
-    slug: 'automations-and-schedules', anchor: 'recovery', tier: 'consequential',
-    en: { title: 'Schedules and the opt-in executor', answer: 'The ScheduleExecutor is opt-in and OFF by default (SHALL_SCHEDULE_EXECUTOR=1, no UI toggle). Until the owner enables it, a rule is not reliable scheduled execution; external_write stays queued for approval.' },
-    ar: { title: 'الجداول والمنفّذ الاختياري', answer: 'منفّذ الجداول اختياري ومغلق افتراضياً (SHALL_SCHEDULE_EXECUTOR=1، ولا مفتاح في الواجهة). قبل تمكينه لا تُعتبر القاعدة تنفيذاً مجدولاً موثوقاً، وما يكتب خارجياً يبقى في الانتظار للموافقة.' },
-  },  "chat.send": {"slug":"home-and-chat","anchor":"send","tier":"consequential","en":{"title":"Send a prompt","answer":"Send submits the prompt to the selected project with the chosen mode, model, permission mode, optional Goal and attachments. A mode changes what the agent is asked to do; it does not by itself grant permission."},"ar":{"title":"إرسال طلب","answer":"الإرسال يرسل الطلب إلى المشروع المحدد بالنمط والنموذج ووضع الأذونات والهدف والمرفقات المختارة. النمط يغيّر ما يُطلب من الوكيل لكنّه لا يمنح إذناً من تلقاء نفسه."}},
+  "approvals.action-required": {"slug":"backlog-progress-actions","anchor":"actions","tier":"consequential","en":{"title":"Approvals — Action Required","answer":"Approve / Resolve or Reject records your decision for one open owner request. An approval is single-use; nothing runs until the runtime accepts your decision."},"ar":{"title":"الموافقات — الإجراء المطلوب","answer":"الموافقة أو الرفض تسجّل قرارك لطلب مفتوح واحد. الموافقة تُستخدم مرة واحدة، ولا شيء يُنفَّذ قبل أن يقبلها التشغيل."}},
+  "schedules.executor": {"slug":"automations-and-schedules","anchor":"recovery","tier":"consequential","en":{"title":"Schedules and the opt-in executor","answer":"The ScheduleExecutor is opt-in and OFF by default (SHALL_SCHEDULE_EXECUTOR=1, no UI toggle). Until the owner enables it, a rule is not reliable scheduled execution; external_write stays queued for approval."},"ar":{"title":"الجداول والمنفّذ الاختياري","answer":"منفّذ الجداول اختياري ومغلق افتراضياً (SHALL_SCHEDULE_EXECUTOR=1، ولا مفتاح في الواجهة). قبل تمكينه لا تُعتبر القاعدة تنفيذاً مجدولاً موثوقاً، وما يكتب خارجياً يبقى في الانتظار للموافقة."}},
+  "chat.send": {"slug":"home-and-chat","anchor":"send","tier":"consequential","en":{"title":"Send a prompt","answer":"Send submits the prompt to the selected project with the chosen mode, model, permission mode, optional Goal and attachments. A mode changes what the agent is asked to do; it does not by itself grant permission."},"ar":{"title":"إرسال طلب","answer":"الإرسال يرسل الطلب إلى المشروع المحدد بالنمط والنموذج ووضع الأذونات والهدف والمرفقات المختارة. النمط يغيّر ما يُطلب من الوكيل لكنّه لا يمنح إذناً من تلقاء نفسه."}},
   "chat.attach": {"slug":"home-and-chat","anchor":"attach","tier":"routine","en":{"title":"Attach files","answer":"Attach accepts multiple files for the current project; each uploads when you press Send, and a removed chip is not uploaded. Files are limited to 25 MiB and empty files are rejected."},"ar":{"title":"إرفاق ملفات","answer":"يتيح الإرفاق عدة ملفات للمشروع الحالي؛ يُرفع كل ملف عند الضغط على إرسال، والرقاقة المحذوفة لا تُرفع. الحد 25 ميغابايت والملفات الفارغة مرفوضة."}},
   "chat.cancel": {"slug":"home-and-chat","anchor":"cancel","tier":"consequential","en":{"title":"Stop a prompt","answer":"Stop asks the runtime to cancel a queued, waiting or running prompt. A running prompt stays unconfirmed until the runtime acknowledges cancellation, and an already-performed action may not be reversible."},"ar":{"title":"إيقاف طلب","answer":"الإيقاف يطلب من التشغيل إلغاء طلب في الانتظار أو قيد التشغيل. الطلب الجاري لا يُعتبر ملغياً قبل تأكيد التشغيل، وقد لا يكون الإجراء الذي نُفّذ قابلاً للتراجع."}},
   "goals.pause": {"slug":"goals-pause-resume-delete","anchor":"pause","tier":"consequential","en":{"title":"Pause a Goal","answer":"Pause sets the Goal to paused and freezes its dispatch at once; queued attached prompts wait with goal_paused. It does not cancel work that is already running."},"ar":{"title":"إيقاف هدف مؤقتاً","answer":"الإيقاف المؤقت يجعل حالة الهدف paused ويجمّد إرساله فوراً؛ الطلبات المرتبطة تنتظر بحالة goal_paused. لا يُلغي العمل الذي يجري بالفعل."}},
@@ -31618,21 +31952,7 @@ const HELP_EXTRA_ENTRIES = {
   "ui.v7.releaseProvenance.refresh": {"slug":"release-provenance","anchor":"read","tier":"routine","en":{"title":"Check or refresh Release Provenance","answer":"Sends exactly one bare GET /api/v1/v7/release/provenance for the owner on demand — no query, body, clock or evaluator option. The previous verdict is cleared before each read; it is not part of the V7 load or its 15-second poll. Reading never signs, updates or releases anything, and a source checkout can never be Verified."},"ar":{"title":"فحص أو تحديث Release Provenance","answer":"يرسل طلباً واحداً بالظبط GET /api/v1/v7/release/provenance للمالك عند الطلب — بلا query أو body أو ساعة أو evaluator option. يُمسح الحكم السابق قبل كل قراءة، وليس جزءاً من تحميل V7 ولا من polling كل 15 ثانية. القراءة لا توقّع ولا تحدّث ولا تصدر شيئاً، و source checkout عمره ما يبقى Verified."}},
   "ui.v7.contextQuality.refresh": {"slug":"context-quality","anchor":"read","tier":"routine","en":{"title":"Check or refresh Context Quality","answer":"Sends exactly one bare GET /api/v1/v7/context/quality for the owner on demand, with no query, body or input. It reads persisted ContextManager state only; the previous report is cleared before each read. Suggestions and correction route hints are text only — never link, button, form, fetch or auto-apply."},"ar":{"title":"فحص أو تحديث Context Quality","answer":"يرسل طلباً واحداً بالظبط GET /api/v1/v7/context/quality للمالك عند الطلب، بلا query أو body أو input. يقرأ حالة ContextManager المحفوظة فقط، ويُمسح التقرير السابق قبل كل قراءة. الاقتراحات وإشارات المسارات نص فقط — لا لينك ولا زرار ولا form ولا fetch ولا تطبيق تلقائي."}},
   "ui.v7.projectHealth.refresh": {"slug":"project-health","anchor":"read","tier":"routine","en":{"title":"Check or refresh Project Health","answer":"Sends exactly one bare GET /api/v1/v7/projects/…/health for the one listed project currently selected. Read-only: it never repairs, approves, schedules or executes anything, and next actions are descriptors only. A dimension the server did not observe stays Unknown — Unknown is not healthy."},"ar":{"title":"فحص أو تحديث Project Health","answer":"يرسل طلباً واحداً بالظبط GET /api/v1/v7/projects/…/health للمشروع الواحد المختار من القائمة. للقراءة فقط: لا يصلّح ولا يوافق ولا يجدول ولا ينفّذ شيئاً، والإجراءات الجاية وصف فقط. أي بُعد السيرفر ما شافوش يبقى Unknown — و Unknown مش healthy."}},
-  "ui.v7.projectHealth.project": {"slug":"project-health","anchor":"read","tier":"routine","en":{"title":"Project Health project picker","answer":"Choose a project from the owner project list already loaded on the page; there is no free-text project-id field. The current project is preselected when listed. Choosing does not send a request; changing the picker clears the previous report, and an id not in the loaded list never reaches the network."},"ar":{"title":"اختيار مشروع Project Health","answer":"اختر مشروعاً من قائمة مشاريع المالك المحمّلة في الصفحة؛ لا توجد خانة كتابة project-id. المشروع الحالي بيتحدد لوحده لو موجود في القائمة. الاختيار لا يرسل طلباً؛ تغيير المختار يمسح التقرير السابق، وأي id مش في القائمة المحمّلة عمره ما يوصل الشبكة."}},
-  // SW-596: contextual answers for the new v1.4.2 workspace-tree, rich-response and shipped Steer controls.
-  // Generated verbatim from the pure contextual-help registry (en+ar title+plainAnswer).
-  "workspace.tree": {"slug":"workspace-tree","anchor":"what","tier":"routine","en":{"title":"Unified Workspace tree","answer":"One unified sidebar Workspace tree replaces duplicate Pinned, Projects and Recents navigators. It shows eight smart views, creates, pins and reopens items, previews archive and move impact with an explicit keep for active work, and restores without resuming work."},"ar":{"title":"شجرة مساحة العمل الموحّدة","answer":"شجرة واحدة موحّدة في الشريط الجانبي بدل نوافيجيتورز Pinned و Projects و Recents المكررة. فيها ثمانية عروض ذكية، وإنشاء وتثبيت وإعادة فتح، ومعاينة أثر الأرشفة والنقل مع إبقاء العمل النشط صراحة، واستعادة من غير استئناف للشغل."}},
-  "workspace.tree.smart-views": {"slug":"workspace-tree","anchor":"smart-views","tier":"routine","en":{"title":"Unified Workspace tree","answer":"One unified sidebar Workspace tree replaces duplicate Pinned, Projects and Recents navigators. It shows eight smart views, creates, pins and reopens items, previews archive and move impact with an explicit keep for active work, and restores without resuming work."},"ar":{"title":"شجرة مساحة العمل الموحّدة","answer":"شجرة واحدة موحّدة في الشريط الجانبي بدل نوافيجيتورز Pinned و Projects و Recents المكررة. فيها ثمانية عروض ذكية، وإنشاء وتثبيت وإعادة فتح، ومعاينة أثر الأرشفة والنقل مع إبقاء العمل النشط صراحة، واستعادة من غير استئناف للشغل."}},
-  "workspace.tree.archive": {"slug":"workspace-tree","anchor":"archive-restore-trash","tier":"consequential","en":{"title":"Unified Workspace tree","answer":"One unified sidebar Workspace tree replaces duplicate Pinned, Projects and Recents navigators. It shows eight smart views, creates, pins and reopens items, previews archive and move impact with an explicit keep for active work, and restores without resuming work."},"ar":{"title":"شجرة مساحة العمل الموحّدة","answer":"شجرة واحدة موحّدة في الشريط الجانبي بدل نوافيجيتورز Pinned و Projects و Recents المكررة. فيها ثمانية عروض ذكية، وإنشاء وتثبيت وإعادة فتح، ومعاينة أثر الأرشفة والنقل مع إبقاء العمل النشط صراحة، واستعادة من غير استئناف للشغل."}},
-  "workspace.tree.restore": {"slug":"workspace-tree","anchor":"archive-restore-trash","tier":"routine","en":{"title":"Unified Workspace tree","answer":"One unified sidebar Workspace tree replaces duplicate Pinned, Projects and Recents navigators. It shows eight smart views, creates, pins and reopens items, previews archive and move impact with an explicit keep for active work, and restores without resuming work."},"ar":{"title":"شجرة مساحة العمل الموحّدة","answer":"شجرة واحدة موحّدة في الشريط الجانبي بدل نوافيجيتورز Pinned و Projects و Recents المكررة. فيها ثمانية عروض ذكية، وإنشاء وتثبيت وإعادة فتح، ومعاينة أثر الأرشفة والنقل مع إبقاء العمل النشط صراحة، واستعادة من غير استئناف للشغل."}},
-  "workspace.tree.move": {"slug":"workspace-tree","anchor":"archive-restore-trash","tier":"consequential","en":{"title":"Unified Workspace tree","answer":"One unified sidebar Workspace tree replaces duplicate Pinned, Projects and Recents navigators. It shows eight smart views, creates, pins and reopens items, previews archive and move impact with an explicit keep for active work, and restores without resuming work."},"ar":{"title":"شجرة مساحة العمل الموحّدة","answer":"شجرة واحدة موحّدة في الشريط الجانبي بدل نوافيجيتورز Pinned و Projects و Recents المكررة. فيها ثمانية عروض ذكية، وإنشاء وتثبيت وإعادة فتح، ومعاينة أثر الأرشفة والنقل مع إبقاء العمل النشط صراحة، واستعادة من غير استئناف للشغل."}},
-  "rich.response": {"slug":"rich-responses","anchor":"what","tier":"routine","en":{"title":"Rich responses","answer":"The shared renderer turns every list into an accessible table by default, with a per-block Table / Original view, source-only columns, exact original markdown for copy/export, bidi isolation and no extra model call. The host UI wiring for the toolbar is still pending."},"ar":{"title":"الردود الغنية","answer":"الريندرر المشترك بيحوّل كل قائمة لجدول متاح افتراضياً، مع عرض Table / Original لكل بلوك، وأعمدة من المصدر بس، والماركداون الأصلي الدقيق للنسخ والتصدير، وعزل الاتجاه، ومن غير نداء موديل إضافي. توصيل الاستضافة لشريط الأدوات لسه مؤجل."}},
-  "rich.response.tables": {"slug":"rich-responses","anchor":"views","tier":"routine","en":{"title":"Rich responses","answer":"The shared renderer turns every list into an accessible table by default, with a per-block Table / Original view, source-only columns, exact original markdown for copy/export, bidi isolation and no extra model call. The host UI wiring for the toolbar is still pending."},"ar":{"title":"الردود الغنية","answer":"الريندرر المشترك بيحوّل كل قائمة لجدول متاح افتراضياً، مع عرض Table / Original لكل بلوك، وأعمدة من المصدر بس، والماركداون الأصلي الدقيق للنسخ والتصدير، وعزل الاتجاه، ومن غير نداء موديل إضافي. توصيل الاستضافة لشريط الأدوات لسه مؤجل."}},
-  "rich.response.copy": {"slug":"rich-responses","anchor":"copy-export","tier":"routine","en":{"title":"Rich responses","answer":"The shared renderer turns every list into an accessible table by default, with a per-block Table / Original view, source-only columns, exact original markdown for copy/export, bidi isolation and no extra model call. The host UI wiring for the toolbar is still pending."},"ar":{"title":"الردود الغنية","answer":"الريندرر المشترك بيحوّل كل قائمة لجدول متاح افتراضياً، مع عرض Table / Original لكل بلوك، وأعمدة من المصدر بس، والماركداون الأصلي الدقيق للنسخ والتصدير، وعزل الاتجاه، ومن غير نداء موديل إضافي. توصيل الاستضافة لشريط الأدوات لسه مؤجل."}},
-  "rich.response.columns": {"slug":"rich-responses","anchor":"columns","tier":"routine","en":{"title":"Rich responses","answer":"The shared renderer turns every list into an accessible table by default, with a per-block Table / Original view, source-only columns, exact original markdown for copy/export, bidi isolation and no extra model call. The host UI wiring for the toolbar is still pending."},"ar":{"title":"الردود الغنية","answer":"الريندرر المشترك بيحوّل كل قائمة لجدول متاح افتراضياً، مع عرض Table / Original لكل بلوك، وأعمدة من المصدر بس، والماركداون الأصلي الدقيق للنسخ والتصدير، وعزل الاتجاه، ومن غير نداء موديل إضافي. توصيل الاستضافة لشريط الأدوات لسه مؤجل."}},
-  "rich.response.bidi": {"slug":"rich-responses","anchor":"bidi-accessibility","tier":"routine","en":{"title":"Rich responses","answer":"The shared renderer turns every list into an accessible table by default, with a per-block Table / Original view, source-only columns, exact original markdown for copy/export, bidi isolation and no extra model call. The host UI wiring for the toolbar is still pending."},"ar":{"title":"الردود الغنية","answer":"الريندرر المشترك بيحوّل كل قائمة لجدول متاح افتراضياً، مع عرض Table / Original لكل بلوك، وأعمدة من المصدر بس، والماركداون الأصلي الدقيق للنسخ والتصدير، وعزل الاتجاه، ومن غير نداء موديل إضافي. توصيل الاستضافة لشريط الأدوات لسه مؤجل."}},
-  "chat.steer": {"slug":"steer-and-delivery-lifecycle","anchor":"steer-vs-queue","tier":"consequential","en":{"title":"Steer a queued or waiting prompt","answer":"Steer is a shipped owner-only action for a queued or waiting prompt. It records explicit guidance that is appended to that prompt and included in its next admitted claim; a running prompt cannot be steered mid-turn."},"ar":{"title":"توجيه طلب في الطابور أو في الانتظار","answer":"Steer إجراء متشحن للمالك فقط على طلب queued أو waiting. بيسجّل إرشادات صريحة تتضاف على نص الطلب وتدخل في أقرب claim مقبول ليه؛ والطلب اللي شغّال مينفعش يتوجّه وسط الدور."}},
-  "chat.steer.disabled": {"slug":"steer-and-delivery-lifecycle","anchor":"steer-vs-queue","tier":"consequential","en":{"title":"Steer is unavailable for this prompt","answer":"Steer is shipped, but only a queued or waiting prompt can be steered. Steer is disabled for this prompt right now because it is running or claimed, already finished, flagged for cancellation or deleted, or its row is stale. Stop or cancel a running prompt and submit a new prompt instead."},"ar":{"title":"Steer مش متاح للطلب ده","answer":"Steer متشحن، لكن الطلب اللي queued أو waiting بس هو اللي ممكن يتوجّه. Steer معطّل للطلب ده دلوقتي لأنه running أو claimed، أو خلص، أو معلم للإلغاء أو محذوف، أو الصف بتاعه قديم. اعمل Stop أو cancel للطلب الشغّال وابعت طلب جديد بدلاً منه."}},
+  "ui.v7.projectHealth.project": {"slug":"project-health","anchor":"read","tier":"routine","en":{"title":"Project Health project picker","answer":"Choose a project from the owner project list already loaded on the page; there is no free-text project-id field. The current project is preselected when listed. Choosing does not send a request; changing the picker clears the previous report, and an id not in the loaded list never reaches the network."},"ar":{"title":"اختيار مشروع Project Health","answer":"اختر مشروعاً من قائمة مشاريع المالك المحمّلة في الصفحة؛ لا توجد خانة كتابة project-id. المشروع الحالي بيتحدد لوحده لو موجود في القائمة. الاختيار لا يرسل طلباً؛ تغيير المختار يمسح التقرير السابق، وأي id مش في القائمة المحمّلة عمره ما يوصل الشبكة."}}
 };
 
 
@@ -32905,6 +33225,29 @@ const HELP_HOOK_SPECS_EXPANDED = [
   { selector: '#v3-v7restore-passphrase, #v3-v7restore-confirm', helpId: 'backup.restore' },
   { selector: '[data-v7restore-readiness]', helpId: 'backup.restore', trigger: true },
   { selector: '[data-v7restore-preview], [data-v7restore-apply]', helpId: 'backup.restore', trigger: true },
+
+  // --- SW-614 / H04 / H08 — v1.4.3 Account security card + dialog actions ----
+  // One real control per match; the card/section itself is never marked (that
+  // would make every child "ancestor hooked" and hide inventory gaps). The
+  // existing aria-describedby notes on the action buttons are preserved; the
+  // `?` sibling is inserted next to the button, never inside an input/label.
+  { selector: '#v3-account-security-title', helpId: 'settings.account-security', trigger: true },
+  { selector: '[data-account-security-refresh]', helpId: 'settings.account-security' },
+  { selector: '[data-account-security-action="grantConsent"]', helpId: 'settings.account-security.grant-consent', trigger: true },
+  { selector: '[data-account-security-action="withdrawConsent"]', helpId: 'settings.account-security.withdraw-consent', trigger: true },
+  { selector: '[data-account-security-action="revoke"]', helpId: 'settings.account-security.revoke', trigger: true },
+  { selector: '[data-account-security-action="delete"]', helpId: 'settings.account-security.delete', trigger: true },
+  { selector: '[data-account-security-recent-auth]', helpId: 'settings.account-security.recent-auth', trigger: true },
+  { selector: '[data-account-security-reauth]', helpId: 'settings.account-security.recent-auth', trigger: true },
+  { selector: '[data-account-security-terminal]', helpId: 'settings.account-security.terminal' },
+  { selector: '[data-account-security-confirm-action="grantConsent"]', helpId: 'settings.account-security.grant-consent', trigger: true },
+  { selector: '[data-account-security-confirm-action="withdrawConsent"]', helpId: 'settings.account-security.withdraw-consent', trigger: true },
+  { selector: '[data-account-security-confirm-action="revoke"]', helpId: 'settings.account-security.revoke', trigger: true },
+  { selector: '[data-account-security-confirm-action="delete"]', helpId: 'settings.account-security.delete', trigger: true },
+  { selector: '[data-account-security-cancel-action="grantConsent"]', helpId: 'settings.account-security.grant-consent' },
+  { selector: '[data-account-security-cancel-action="withdrawConsent"]', helpId: 'settings.account-security.withdraw-consent' },
+  { selector: '[data-account-security-cancel-action="revoke"]', helpId: 'settings.account-security.revoke' },
+  { selector: '[data-account-security-cancel-action="delete"]', helpId: 'settings.account-security.delete' },
 ];
 
 function helpTriggerLabel(helpId) {

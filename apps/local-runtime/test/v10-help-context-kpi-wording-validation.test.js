@@ -282,28 +282,28 @@ test('benchmark stays 262/262 top-1 and 30/30 critical through the real search; 
   assert.equal(benchmark.reviewed, false);
 });
 
-test('H08 UI inventory current at the w596 snapshot (975 / 937 / 38 / 96.10% RED)', () => {
+test('H08 UI inventory current at the SW-614 snapshot (995 / 957 / 38 / 96.18% RED)', () => {
   assert.deepEqual(INVENTORY.counts, {
-    totalControls: 975,
-    withHelpHook: 937,
+    totalControls: 995,
+    withHelpHook: 957,
     missingHelpHooks: 38,
-    helpHookCoveragePercent: 96.1,
-    helpHookKinds: { dataHelpId: 937, ariaDescribedByToHelp: 0 },
-    surfacesWithControls: 73,
-    surfacesWithAnyHelpHook: 69,
+    helpHookCoveragePercent: 96.18,
+    helpHookKinds: { dataHelpId: 957, ariaDescribedByToHelp: 0 },
+    surfacesWithControls: 77,
+    surfacesWithAnyHelpHook: 73,
     surfacesAllMissing: ['settings:experience-mode', 'settings:appearance', 'settings:themes', 'settings:canonical-registry'],
     missingHelpHookSurfaceIds: ['sidebar', 'shell:header', 'settings:nav', 'settings:account', 'settings:experience-mode', 'settings:appearance', 'settings:themes', 'settings:v7-controls', 'settings:canonical-index', 'settings:canonical-registry', 'dialog:account-menu'],
-    consequential: 165,
-    disabled: 19,
+    consequential: 177,
+    disabled: 20,
     ok: false,
     status: 'RED',
   });
   // One new rendered control is honestly unhooked: Check QA evidence
   // (data-v7qe-refresh) on settings:v7-controls; the prior 37 remain unchanged.
-  assert.equal(INVENTORY.worker, 'w596-help-hooks-scroll');
+  assert.equal(INVENTORY.worker, 'w614-help-live-embeds');
   assert.equal(INVENTORY.inventory.items.filter((item) => !item.helpHookKind).length, 38);
   assert.equal(INVENTORY.inventory.items.some((item) => item.action === 'data-v7qe-refresh' && !item.helpHookKind), true);
-  assert.equal(INVENTORY.helpUi.questionMarkTriggerCount, 119);
+  assert.equal(INVENTORY.helpUi.questionMarkTriggerCount, 128);
   // The two new contextual helpIds are metadata-only; no DOM trigger was added
   // by this slice (the trigger wiring itself lives in v3-client.js, owned elsewhere).
   assert.equal(HELP.interactiveEntries.some((entry) => entry.helpId === 'workspace.tree'), true);

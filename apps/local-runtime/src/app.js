@@ -4163,6 +4163,14 @@ export function createApp({
       // cannot resolve. Ordinary invalid/expired sessions clear it as before.
       const row = authSessionRowByToken(token);
       if (authIsLockedSessionRow(row)) return c.json(authLockedSessionBody(row), 401);
+      // W613-F1: a terminal lifecycle keeps its (dead) session cookie so a
+      // later /auth/status or page reload still shows the honest revoked/deleted
+      // terminal landing. The terminal fields are server-derived from the
+      // failed session's account id + persisted ledger state (never request
+      // input), mirror /auth/status, and never return a principal/session or
+      // resurrect the account.
+      const terminal = accountSecurityTerminalForError(error);
+      if (terminal) return c.json({ error: 'not signed in', code: error.code, accountTerminal: true, lifecycleState: terminal }, 401);
       clearAuthCookie(c, AUTH_SESSION_COOKIE, '/', 'Strict');
       return c.json({ error: 'not signed in', code: error.code }, 401);
     }

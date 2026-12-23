@@ -150,9 +150,15 @@ test('W607-F01 fixed in v1.4.3: rich-responses article/example say host wiring i
     assert.equal(/pending|inert/i.test(a.plainAnswer), false, id + ' contextual answer has no pending/inert copy');
     assert.ok(/host wiring is live/i.test(a.plainAnswer), id + ' contextual answer says host wiring is live');
   }
-  // ...but the v3-client embedded contextual copy is still the pre-fix gap
-  // (v3-client.js is owned by w610 and NOT edited by SW-611).
-  assert.ok(client.includes('The host UI wiring for the toolbar is still pending.'));
+  // ...and SW-614 synced the v3-client embedded contextual copy from the pure
+  // v1.4.3 registry; the old pending-wiring sentence is gone.
+  assert.equal(client.includes('The host UI wiring for the toolbar is still pending.'), false);
+  const contextualStart = client.indexOf('const HELP_CONTEXTUAL = {');
+  const contextualEnd = client.indexOf('\n};', contextualStart);
+  const embeddedContextual = JSON.parse(client.slice(client.indexOf('{', contextualStart), contextualEnd + 2));
+  for (const id of ['rich.response', 'rich.response.tables', 'rich.response.copy', 'rich.response.columns', 'rich.response.bidi']) {
+    assert.equal(embeddedContextual[id].en.answer, answerContextualHelp({ helpId: id, locale: 'en' }).plainAnswer, `${id} embedded EN matches the pure registry`);
+  }
   const richLive = evidence.liveAudit.richWiringObserved;
   assert.equal(richLive.richCssLoaded, true);
   assert.ok(richLive.blockToolbar > 0 && richLive.viewButtons > 0 && richLive.tables > 0);
@@ -236,9 +242,14 @@ test('W607-F04/F05 fixed in v1.4.3: isolated restore documented; Account securit
       assert.equal(a.fallbackUsed, false);
     }
   }
-  // No DOM hook for account-security yet: v3-client.js is not edited in this slice.
+  // The historical SW-607 audit snapshot recorded no account-security DOM hook;
+  // SW-614 has since wired the v1.4.3 account-security helpIds into v3-client.
   assert.equal(evidence.liveAudit.accountSecurityObserved?.helpTriggers?.length ?? 0, 0);
-  assert.equal(client.includes('settings.account-security'), false);
+  assert.equal(client.includes('settings.account-security'), true);
+  const contextualStart = client.indexOf('const HELP_CONTEXTUAL = {');
+  const contextualEnd = client.indexOf('\n};', contextualStart);
+  const embeddedContextual = JSON.parse(client.slice(client.indexOf('{', contextualStart), contextualEnd + 2));
+  for (const id of ids) assert.ok(embeddedContextual[id], `${id} is embedded after SW-614`);
 });
 
 test('W607-F06/F07 fixed in v1.4.3: exact shipped smart-view/status labels; no internal w232 token', () => {
@@ -250,8 +261,10 @@ test('W607-F06/F07 fixed in v1.4.3: exact shipped smart-view/status labels; no i
   assert.equal(tree.includes('Action Needed'), false);
   assert.ok(treeAr.includes('Running Now') && treeAr.includes('Needs My Attention') && treeAr.includes('Action needed'));
   const ui = fileText('apps/local-runtime/src/workspaceTreeUi.js');
-  assert.ok(ui.includes("running_now: 'Running Now'"));
-  assert.ok(ui.includes("needs_attention: 'Needs My Attention'"));
+  // w610 moved these labels to the localized [uiText key, English fallback]
+  // pairs; the exact English fallback strings still ship verbatim.
+  assert.ok(ui.includes("running_now: ['wtViewRunning', 'Running Now']"));
+  assert.ok(ui.includes("needs_attention: ['wtViewAttention', 'Needs My Attention']"));
   assert.ok(fileText('apps/local-runtime/src/workspaceTree.js').includes("text: 'Action needed'"));
   assert.equal(helpText.includes('w232'), false);
   const sched = help.articles.find((a) => a.id === 'automations-and-schedules');

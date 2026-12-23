@@ -135,55 +135,47 @@ test('V10 help UI static contract — read-only GET /api/v1/help only, dialog/AR
   assert.ok(STYLE.includes('.help-q'), 'contextual ? trigger is styled');
 });
 
-test('V10 help UI registry — 38 embedded contextual helpIds + extras resolve to real source anchors and match the pure registry', () => {
+test('V10 help UI registry — 62 embedded contextual helpIds mirror the pure v1.4.3 registry; extras and hooks resolve to real anchors', () => {
   const entries = listContextualHelpEntries();
   assert.equal(entries.length, 62, 'pure contextual registry has 62 helpIds');
-  // The client embed was generated at the pre-v1.4.2 registry: it still has
-  // the 38 entries from w296/w311 (45 minus the 7 Steer-related entries kept
-  // out by the old runtime-source guard). The 10 new metadata-only helpIds
-  // (workspace.* and rich.*) are added to the pure registry by w588 and are
-  // not embedded in v3-client.js yet; DOM trigger wiring is the next slice.
-  const metadataOnlyIds = [
-    'workspace.tree', 'workspace.tree.smart-views', 'workspace.tree.archive',
-    'workspace.tree.restore', 'workspace.tree.move', 'rich.response',
-    'rich.response.tables', 'rich.response.copy', 'rich.response.columns',
-    'rich.response.bidi',
-    'settings.account-security', 'settings.account-security.grant-consent',
-    'settings.account-security.withdraw-consent', 'settings.account-security.revoke',
-    'settings.account-security.delete', 'settings.account-security.recent-auth',
-    'settings.account-security.terminal',
-  ];
-  const steerExcluded = entries.filter((e) => {
-    const en = answerContextualHelp({ helpId: e.helpId, locale: 'en' });
-    const ar = answerContextualHelp({ helpId: e.helpId, locale: 'ar' });
-    return /\bsteer\b/i.test(JSON.stringify({ en: en.title + ' ' + en.plainAnswer, ar: ar.title + ' ' + ar.plainAnswer }));
-  }).map((e) => e.helpId).sort();
-  assert.equal(steerExcluded.length, 7, `exactly the 7 Steer-related entries are not embedded: ${steerExcluded.join(',')}`);
-  const excludedIds = [...steerExcluded, ...metadataOnlyIds].sort();
-  assert.equal(new Set(excludedIds).size, 24);
-  const embedded = entries.filter((e) => !excludedIds.includes(e.helpId));
-  assert.equal(embedded.length, 38);
-  assert.deepEqual(Object.keys(HELP_CONTEXTUAL).sort(), embedded.map((e) => e.helpId).sort(), 'client registry is the generated w296/w311 registry minus the 7 excluded ids');
-  // SW-596: Steer shipped (v1.4.2 rewrote chat.steer / chat.steer.disabled and
-  // the queue-row Steer control now carries a contextual `?`). The client
-  // embeds those answers as extra entries; the old "unavailable" copy is gone.
-  assert.equal(/\bsteer\b/i.test(HELP_BLOCK), true, 'shipped Steer contextual answers are embedded');
-  assert.equal(/Steer unavailable in this build/i.test(HELP_BLOCK), false, 'the stale Steer-unavailable copy is gone');
-  for (const e of embedded) {
+  assert.deepEqual(Object.keys(HELP_CONTEXTUAL).sort(), entries.map((e) => e.helpId).sort(), 'HELP_CONTEXTUAL embeds all 62 pure-registry helpIds (SW-614 sync)');
+  for (const e of entries) {
     const local = HELP_CONTEXTUAL[e.helpId];
     assert.ok(local, `client entry for ${e.helpId}`);
-    const pure = answerContextualHelp({ helpId: e.helpId, locale: 'en' });
-    assert.equal(local.slug, pure.articleRef.slug, `${e.helpId} slug matches pure answer`);
-    assert.equal(local.anchor, pure.articleRef.anchor, `${e.helpId} anchor matches pure answer`);
-    assert.ok(local.en && local.en.title && local.en.answer, `${e.helpId} has English title+answer`);
-    assert.ok(local.ar && local.ar.title && local.ar.answer, `${e.helpId} has Arabic title+answer`);
+    const en = answerContextualHelp({ helpId: e.helpId, locale: 'en' });
+    const ar = answerContextualHelp({ helpId: e.helpId, locale: 'ar' });
+    assert.equal(local.slug, en.articleRef.slug, `${e.helpId} slug matches pure answer`);
+    assert.equal(local.anchor, en.articleRef.anchor, `${e.helpId} anchor matches pure answer`);
+    assert.equal(local.tier, en.tier, `${e.helpId} tier matches pure answer`);
+    assert.equal(local.en.title, en.title, `${e.helpId} EN title matches pure registry`);
+    assert.equal(local.en.answer, en.plainAnswer, `${e.helpId} EN answer matches pure registry`);
+    assert.equal(local.ar.title, ar.title, `${e.helpId} AR title matches pure registry`);
+    assert.equal(local.ar.answer, ar.plainAnswer, `${e.helpId} AR answer matches pure registry`);
     assertAnchorExists(local.slug, local.anchor, e.helpId);
-    // For embedded entries the client copy must be the same text as the pure registry.
-    assert.equal(local.en.title, pure.title);
-    assert.equal(local.en.answer, pure.plainAnswer);
   }
+  // SW-614: rich.response* carries the v1.4.3 live-wiring wording in both
+  // locales (no stale pending/inert/not-loaded text) and the account-security
+  // helpIds are embedded against the v1.4.3 account-security article.
+  for (const id of ['rich.response', 'rich.response.tables', 'rich.response.copy', 'rich.response.columns', 'rich.response.bidi']) {
+    const local = HELP_CONTEXTUAL[id];
+    assert.equal(local.slug, 'rich-responses', `${id} keeps the rich-responses article`);
+    assert.equal(/pending|inert|not loaded by the app yet/i.test(local.en.answer + ' ' + local.ar.answer), false, `${id} has no stale pending/inert copy`);
+    assert.match(local.en.answer, /Host wiring is live/, `${id} states the host wiring is live`);
+  }
+  for (const id of ['settings.account-security', 'settings.account-security.grant-consent',
+    'settings.account-security.withdraw-consent', 'settings.account-security.revoke',
+    'settings.account-security.delete', 'settings.account-security.recent-auth',
+    'settings.account-security.terminal']) {
+    assert.equal(HELP_CONTEXTUAL[id]?.slug, 'account-security', `${id} is embedded against the account-security article`);
+    assertAnchorExists(HELP_CONTEXTUAL[id].slug, HELP_CONTEXTUAL[id].anchor, id);
+  }
+  // SW-596: Steer shipped (v1.4.2 rewrote chat.steer / chat.steer.disabled and
+  // the queue-row Steer control now carries a contextual `?`). The client
+  // embeds those answers in the synced pure registry; the stale copy is gone.
+  assert.equal(/\bsteer\b/i.test(HELP_BLOCK), true, 'shipped Steer contextual answers are embedded');
+  assert.equal(/Steer unavailable in this build/i.test(HELP_BLOCK), false, 'the stale Steer-unavailable copy is gone');
   for (const id of EXTRA_IDS) {
-    assert.ok(HELP_BLOCK.includes(`'${id}':`), `extra client entry ${id} exists`);
+    assert.ok(HELP_BLOCK.includes(`'${id}':`) || HELP_BLOCK.includes(`"${id}":`), `extra client entry ${id} exists`);
     assertAnchorExists(EXTRA_ANCHORS[id].slug, EXTRA_ANCHORS[id].anchor, id);
   }
   const hooks = hookHelpIds();

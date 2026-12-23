@@ -130,15 +130,29 @@ test('W607 F01-F07 fixes are in the source: live rich wiring, steer/claimed + co
   assert.equal(HELP_TEXT.includes('w232'), false);
 });
 
-test('embedded v3-client contextual answers remain the recorded next-slice gap (v3-client.js not edited)', () => {
-  // The live Help UI reads HELP_CONTEXTUAL/HELP_EXTRA_ENTRIES in v3-client.js
-  // directly. This slice is forbidden to edit that file (w610 owns it), so the
-  // rich.response* embed is still stale and the account-security ids are absent.
-  assert.ok(CLIENT.includes('The host UI wiring for the toolbar is still pending.'));
-  assert.equal(CLIENT.includes('settings.account-security'), false);
+test('SW-614 resolved the recorded embedded-contextual gap — v3-client HELP_CONTEXTUAL mirrors pure v1.4.3 (62 ids) including rich.response* live wording and the 7 account-security ids', () => {
+  const start = CLIENT.indexOf('const HELP_CONTEXTUAL = {');
+  assert.ok(start > 0, 'HELP_CONTEXTUAL constant exists');
+  const end = CLIENT.indexOf('\n};', start);
+  const embedded = JSON.parse(CLIENT.slice(CLIENT.indexOf('{', start), end + 2));
+  assert.equal(Object.keys(embedded).length, 62, 'all 62 pure-registry helpIds are embedded');
+  for (const id of ['rich.response', 'rich.response.tables', 'rich.response.copy', 'rich.response.columns', 'rich.response.bidi']) {
+    const pure = answerContextualHelp({ helpId: id, locale: 'en' });
+    assert.equal(embedded[id].en.answer, pure.plainAnswer, `${id} EN answer matches pure v1.4.3 registry`);
+    assert.match(embedded[id].en.answer, /host wiring is live/i, `${id} says the host wiring is live`);
+    assert.equal(/still pending|inert|not loaded by the app yet/i.test(embedded[id].en.answer), false, `${id} has no stale pending/inert wording`);
+  }
+  for (const id of ['settings.account-security', 'settings.account-security.grant-consent',
+    'settings.account-security.withdraw-consent', 'settings.account-security.revoke',
+    'settings.account-security.delete', 'settings.account-security.recent-auth',
+    'settings.account-security.terminal']) {
+    assert.equal(embedded[id]?.slug, 'account-security', `${id} is embedded against the account-security article`);
+    assert.ok(embedded[id].en.title && embedded[id].en.answer && embedded[id].ar.title && embedded[id].ar.answer, `${id} is bilingual`);
+  }
+  assert.equal(CLIENT.includes('The host UI wiring for the toolbar is still pending.'), false, 'the stale embedded rich-response sentence is gone');
+  // The SW-611 evidence block stays the historical record of the earlier gap;
+  // SW-614 is the later resolution and does not rewrite that history.
   assert.equal(EVIDENCE.embeddedContextualGap.status, 'remaining-next-slice');
-  assert.equal(EVIDENCE.embeddedContextualGap.v3ClientRepinned, false);
-  assert.ok(Array.isArray(EVIDENCE.embeddedContextualGap.ids) && EVIDENCE.embeddedContextualGap.ids.length === 5);
   assert.equal(EVIDENCE.v3Client.repinned, false);
 });
 

@@ -771,17 +771,17 @@ test('SW-525 bundle parity — a temp help bundle/static rebuild reproduces w516
 });
 
 // ---------------------------------------------------------------------------
-// 8. H08 rendered controls after the SW-596 v1.4.2 trigger wiring: 975 / 937 / 38
+// 8. H08 rendered controls after the SW-614 account-security hook wiring: 995 / 957 / 38
 
-test('SW-596 H08 — the committed H08 inventory matches the refreshed w596 snapshot and recomputes 975 / 937 / 38 (96.10%, RED)', () => {
-  assert.equal(H08_INVENTORY_SHA256, 'c02980a50a508f8c58d1f04ed0b669974a412aa2d1b8e5e5981089caa0c10129');
+test('SW-614 H08 — the committed H08 inventory matches the refreshed SW-614 snapshot and recomputes 995 / 957 / 38 (96.18%, RED)', () => {
+  assert.equal(H08_INVENTORY_SHA256, '0b872b78ace860cbbbd0181549d03e5ce3fd01f44368cf4a4a7521497b2b2efc');
   assert.equal(W500_EVIDENCE.pinnedInputs.h08InventorySha256, H08_INVENTORY_SHA256);
   assert.equal(H08_INVENTORY.ok, true);
 
   const items = H08_INVENTORY.inventory.items;
-  assert.equal(H08_INVENTORY.inventory.controlCount, 975);
-  assert.equal(H08_INVENTORY.inventory.surfaceCount, 74);
-  assert.equal(items.length, 975);
+  assert.equal(H08_INVENTORY.inventory.controlCount, 995);
+  assert.equal(H08_INVENTORY.inventory.surfaceCount, 78);
+  assert.equal(items.length, 995);
 
   let withHelpHook = 0;
   let missing = 0;
@@ -792,22 +792,22 @@ test('SW-596 H08 — the committed H08 inventory matches the refreshed w596 snap
     if (derivedKind) withHelpHook += 1;
     else missing += 1;
   }
-  assert.equal(withHelpHook, 937);
+  assert.equal(withHelpHook, 957);
   assert.equal(missing, 38);
-  assert.equal(Number(((withHelpHook / items.length) * 100).toFixed(2)), 96.1);
+  assert.equal(Number(((withHelpHook / items.length) * 100).toFixed(2)), 96.18);
 
   const counts = H08_INVENTORY.counts;
-  assert.equal(counts.totalControls, 975);
-  assert.equal(counts.withHelpHook, 937);
+  assert.equal(counts.totalControls, 995);
+  assert.equal(counts.withHelpHook, 957);
   assert.equal(counts.missingHelpHooks, 38);
-  assert.equal(counts.helpHookCoveragePercent, 96.1);
+  assert.equal(counts.helpHookCoveragePercent, 96.18);
   assert.equal(counts.status, 'RED');
   assert.equal(counts.ok, false);
-  assert.equal(counts.helpHookKinds.dataHelpId, 937);
+  assert.equal(counts.helpHookKinds.dataHelpId, 957);
   assert.equal(counts.helpHookKinds.ariaDescribedByToHelp, 0);
-  assert.equal(H08_INVENTORY.helpUi.dataHelpIdControls, 937);
+  assert.equal(H08_INVENTORY.helpUi.dataHelpIdControls, 957);
   assert.equal(H08_INVENTORY.helpUi.ariaDescribedByHelpControls, 0);
-  assert.equal(H08_INVENTORY.checks.questionMarkHelpTriggerCount, 119);
+  assert.equal(H08_INVENTORY.checks.questionMarkHelpTriggerCount, 128);
 
   // w516's content-only snapshot is historical: it predates w527's hooks/triggers.
   const historical = W516_EVIDENCE.h08InventoryUnchanged;

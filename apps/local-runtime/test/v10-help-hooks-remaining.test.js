@@ -127,7 +127,9 @@ test('SW-351 H04/H08 static — remaining hook specs are valid, unique, anchored
     assert.ok(['consequential', 'routine'].includes(entry.tier), `${id} has a real tier`);
     assertAnchorExists(entry.slug, entry.anchor, id);
     const article = getHelpArticle(HELP_INDEX, entry.slug, 'en');
-    assert.ok((article.actions || []).length > 0 || id.startsWith('ui.'), `${entry.slug} has source actions or ${id} is explicitly client-only`);
+    const sourceInteractiveIds = new Set((HELP_SOURCE.interactiveEntries || []).map((entry) => entry.helpId));
+    assert.ok((article.actions || []).length > 0 || id.startsWith('ui.') || sourceInteractiveIds.has(id),
+      `${entry.slug} has source actions/interactive metadata or ${id} is explicitly client-only`);
   }
   // Every new client-only entry is bilingual, non-trivial and does not shadow a source action / pure contextual id.
   const pureContextualIds = new Set(listContextualHelpEntries().map((e) => e.helpId));
@@ -342,34 +344,32 @@ test('SW-351 H04/H08 — w343 Help Center a11y fixes are present (24px targets, 
   assert.ok(CLIENT.includes('helpSetBackgroundInert(true)') && CLIENT.includes('helpSetBackgroundInert(false)'), 'inert applied and released');
 });
 
-test('SW-596 H04/H08 inventory refresh — 937 hooked of 975 (96.10%), 38 documented remaining, five new-UI ? triggers, negative controls intact', () => {
+test('SW-614 H04/H08 inventory refresh — 957 hooked of 995 (96.18%), 38 documented remaining, five new-UI ? triggers, negative controls intact', () => {
   assert.ok(existsSync(INVENTORY_EVIDENCE_PATH), 'inventory evidence exists');
   const after = JSON.parse(readFileSync(INVENTORY_EVIDENCE_PATH, 'utf8'));
   const before = { totalControls: 915, withHelpHook: 689, missingHelpHooks: 226, helpHookCoveragePercent: 75.3, surfacesWithAnyHelpHook: 59, questionMarkTriggerCount: 88 };
-  assert.equal(after.worker, 'w596-help-hooks-scroll');
-  assert.equal(after.task, 'SW-596 / H04 / H08 (refresh after workspace-tree + rich-response + Steer + isolated-restore hooks)');
-  assert.equal(after.baseCommit, '941e30e5');
-  assert.equal(after.branch, 'swarm/v7-a1-06-workspace-rich-help-hooks-scroll');
-  assert.equal(after.worktree, '.worktrees/worker-596-help-hooks-scroll');
+  assert.equal(after.worker, 'w614-help-live-embeds');
+  assert.equal(after.task, 'SW-614 / H01-H08 / R02 / H04 / H08');
+  assert.equal(after.baseCommit, '3d6c355d');
+  assert.equal(after.branch, 'swarm/v7-help-v143-live-embeds-terminal-lows');
+  assert.equal(after.worktree, '.worktrees/worker-614-help-live-embeds');
   assert.equal(after.timeline.treeId, 'tree-5b69afa374319480');
   const c = after.counts;
   assert.equal(c.withHelpHook + c.missingHelpHooks, c.totalControls, 'withHelpHook + remaining = totalControls');
-  // SW-596: the v1.4.2 trigger wiring added Workspace tree, rich-response,
-  // Steer and isolated-restore hooks (+40 rendered controls / +39 hooked) and
-  // one new rendered control on settings:v7-controls is honestly unhooked:
-  // Check QA evidence (data-v7qe-refresh). missing = 38 (the prior 37 + 1).
-  // The fixture plugin health state can still vary by one row (Git blocked vs
-  // retry); missing stays 38 in both variants.
-  assert.ok(c.totalControls >= 974 && c.totalControls <= 975, `total controls after SW-596: ${c.totalControls}`);
+  // SW-614: the account-security card + three enabled dialogs add 20 rendered
+  // controls, all self-hooked to the v1.4.3 account-security helpIds. missing
+  // stays the documented 38; the fixture plugin health state can still vary
+  // by one row (Git blocked vs retry).
+  assert.equal(c.totalControls, 995, 'total controls after SW-614');
   assert.equal(c.withHelpHook, c.totalControls - 38, 'hooked = total - the 38 documented remaining');
-  assert.ok(c.withHelpHook >= 936 && c.withHelpHook <= 937, `hooked count: ${c.withHelpHook}`);
+  assert.equal(c.withHelpHook, 957, `hooked count: ${c.withHelpHook}`);
   assert.equal(c.missingHelpHooks, 38, 'exactly 38 documented low-risk controls remain');
   assert.ok(c.helpHookCoveragePercent >= 96, `coverage >= 96%: ${c.helpHookCoveragePercent}`);
   assert.ok(c.withHelpHook >= 850, 'SW-351 floor: >=850 hooked');
   assert.ok(c.surfacesWithAnyHelpHook >= 60, '>=60 surfaces with a hook');
   assert.equal(c.status, 'RED', 'overall gate is honestly still RED while 38 controls remain unhooked');
   assert.equal(c.ok, false);
-  assert.ok(after.helpUi.questionMarkTriggerCount === 118 || after.helpUi.questionMarkTriggerCount === 119, `102→118/119: +17 over the w527 snapshot plus the fixture ±1 plugin-health row`);
+  assert.equal(after.helpUi.questionMarkTriggerCount, 128, '102→128: +17 w596 triggers + 9 SW-614 account-security triggers');
   assert.ok(after.helpUi.questionMarkTriggerCount > before.questionMarkTriggerCount);
   // Every rendered helpId is a known contextual entry (no invented ids).
   const items = after.inventory.items;

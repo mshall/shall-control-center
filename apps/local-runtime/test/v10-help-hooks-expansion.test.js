@@ -122,7 +122,9 @@ test('V10 H04/H08 expansion — every expanded helpId resolves to a real context
     assert.ok(['consequential', 'routine'].includes(entry.tier), `${id} has a real tier`);
     assertAnchorExists(entry.slug, entry.anchor, id);
     const article = getHelpArticle(HELP_INDEX, entry.slug, 'en');
-    assert.ok((article.actions || []).length > 0 || id.startsWith('ui.'), `${entry.slug} has source actions or ${id} is explicitly client-only`);
+    const sourceInteractiveIds = new Set((HELP_SOURCE.interactiveEntries || []).map((entry) => entry.helpId));
+    assert.ok((article.actions || []).length > 0 || id.startsWith('ui.') || sourceInteractiveIds.has(id),
+      `${entry.slug} has source actions/interactive metadata or ${id} is explicitly client-only`);
   }
   // Source-action-named extras must really be in the article that owns them;
   // client-only ui.* ids must be new and anchored to a real source section.
@@ -138,7 +140,7 @@ test('V10 H04/H08 expansion — every expanded helpId resolves to a real context
       assertAnchorExists(entry.slug, entry.anchor, id);
     }
   }
-  // The 38 embedded contextual entries still mirror the pure runtime registry.
+  // All 62 embedded contextual entries mirror the pure v1.4.3 runtime registry.
   for (const e of listContextualHelpEntries()) {
     const local = HELP_CONTEXTUAL[e.helpId];
     if (!local) continue;
@@ -320,8 +322,8 @@ test('V10 H04/H08 expansion — re-run inventory evidence records the honest bef
   assert.equal(after.counts.ok, false);
   assert.ok(after.counts.totalControls > baseline.totalControls, 'new contextual ? triggers add rendered controls (total grows)');
   assert.ok(after.helpUi.questionMarkTriggerCount > baseline.questionMarkHelpTriggers, `contextual triggers grew from ${baseline.questionMarkHelpTriggers} to ${after.helpUi.questionMarkTriggerCount}`);
-  assert.equal(after.worker, 'w596-help-hooks-scroll');
-  assert.equal(after.task, 'SW-596 / H04 / H08 (refresh after workspace-tree + rich-response + Steer + isolated-restore hooks)');
+  assert.equal(after.worker, 'w614-help-live-embeds');
+  assert.equal(after.task, 'SW-614 / H01-H08 / R02 / H04 / H08');
   assert.equal(after.timeline.treeId, 'tree-5b69afa374319480');
   // No false/unknown helpId in the rendered inventory (including help.center openers).
   const items = after.inventory.items;
