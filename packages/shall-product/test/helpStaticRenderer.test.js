@@ -408,7 +408,7 @@ test('grouped table of contents covers every article exactly once with stable sl
     const toc = html.slice(tocStart, tocEnd);
     const groups = bundle.navigation.byLocale[locale];
     const articles = bundle.articles.byLocale[locale];
-    assert.equal(articles.length, 23);
+    assert.equal(articles.length, 26);
 
     for (const group of groups) {
       if (group.articles.length === 0) continue;

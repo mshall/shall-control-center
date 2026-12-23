@@ -1,11 +1,11 @@
 {
   "schema": "shall.help.source.v1",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "updatedAt": "2026-12-23",
   "evaluatedAt": "2026-12-23T00:00:00Z",
   "sourceStatus": "baseline-authored-unreviewed",
   "reviewed": false,
-  "reviewNote": "Baseline help content plus the w300 coverage expansion, w309 accuracy remediation, SW-315 metadata remediation and w337 wired-Help-search copy accuracy update, authored from a static source read at behaviorBaseline f1324b8. Added localeDirections, read-only helpCapability (top-level, per article and per interactive entry), safe synthetic examples (en + ar), interactiveEntries accessibility metadata, and Arabic bidi isolation of technical identifiers. Accuracy: opt-in schedule executor (SHALL_SCHEDULE_EXECUTOR=1, default OFF, no UI toggle), staged live-profile file restore with the live SQLite database never overwritten, Help Center search documented as wired in-app behind the owner-only local GET /api/v1/help/search route (opened from the header/sidebar Help Center button, command palette or F1; no external search; not offline-packaged), seven missing error-code mappings added, and API-only inventory rows marked apiOnly. No independent review: verifiedAt/verifiedBaseline stay null for every criticalSafety article, reviewQueue is pending-independent-review and the benchmark is unreviewed. Metadata is source declaration only; rendered DOM/accessibility behaviour was not observed by this slice. w337 F-002 update: these Help search claims match the wired w324 runtime route and w330 Help Center UI; the 18 critical articles remain pending independent review and the benchmark remains unreviewed.",
+  "reviewNote": "Baseline help content plus the w300 coverage expansion, w309 accuracy remediation, SW-315 metadata remediation and w337 wired-Help-search copy accuracy update, authored from a static source read at behaviorBaseline f1324b8. Added localeDirections, read-only helpCapability (top-level, per article and per interactive entry), safe synthetic examples (en + ar), interactiveEntries accessibility metadata, and Arabic bidi isolation of technical identifiers. Accuracy: opt-in schedule executor (SHALL_SCHEDULE_EXECUTOR=1, default OFF, no UI toggle), staged live-profile file restore with the live SQLite database never overwritten, Help Center search documented as wired in-app behind the owner-only local GET /api/v1/help/search route (opened from the header/sidebar Help Center button, command palette or F1; no external search; not offline-packaged), seven missing error-code mappings added, and API-only inventory rows marked apiOnly. No independent review: verifiedAt/verifiedBaseline stay null for every criticalSafety article, reviewQueue is pending-independent-review and the benchmark is unreviewed. Metadata is source declaration only; rendered DOM/accessibility behaviour was not observed by this slice. w337 F-002 update: these Help search claims match the wired w324 runtime route and w330 Help Center UI; the 18 critical articles remain pending independent review and the benchmark remains unreviewed. v7.1 dedicated UI-content update (SW-516; source v1.4.0): added dedicated EN+AR articles for Release Provenance, Context Quality and Project Health that document read-only on-demand reports, source-checkout Unknown/verified:false, currentRequirements not observed, correction hints without auto-apply, project picker/unknown dimensions and no repairs; all three remain baseline-authored and unreviewed.",
   "defaultLocale": "en",
   "fallbackLocale": "en",
   "localeDirections": {
@@ -4327,6 +4327,536 @@
           "text": "العرض: معيار هدف تجريبي يبقى غير موثّق بعد إضافة الدليل. الخطوات: سجّل الدليل بـ ⁦criterionId⁩ وتحقّق بـ ⁦evidenceId⁩ عبر واجهة الأهداف في التشغيل، ثم راجع أثر الإثبات. المتوقع: لا ينجح التحقق إلا بدليل ومراجعة حالية؛ وزر التحقق… في شاشة التقدّم يخصّ معايير الطلبات."
         }
       ]
+    },
+    {
+      "id": "release-provenance",
+      "slug": "release-provenance",
+      "category": "safety",
+      "criticalSafety": false,
+      "version": "1.0.0",
+      "updatedAt": "2026-12-23",
+      "sourceStatus": "baseline-authored-unreviewed",
+      "verifiedAt": null,
+      "verifiedBaseline": null,
+      "labels": [
+        "available"
+      ],
+      "errorCodes": [],
+      "screens": [
+        "settings",
+        "diagnostics"
+      ],
+      "actions": [
+        "diagnostics.check"
+      ],
+      "anchors": [
+        "what",
+        "read",
+        "statuses",
+        "checks",
+        "remedies",
+        "limits"
+      ],
+      "aliases": {
+        "en": [
+          "release provenance",
+          "provenance",
+          "release provenance report",
+          "release verification",
+          "release verdict",
+          "build provenance",
+          "source checkout",
+          "release status",
+          "release evidence",
+          "verified build",
+          "signed build",
+          "notarization",
+          "release check",
+          "release provenance limits",
+          "release remedy",
+          "missing release evidence"
+        ],
+        "ar": [
+          "إثبات مصدر الإصدار",
+          "مصدر الإصدار",
+          "تتبّع الإصدار",
+          "Release Provenance",
+          "provenance",
+          "التحقق من الإصدار",
+          "حالة الإصدار",
+          "دليل الإصدار",
+          "مصدر النسخة",
+          "source checkout",
+          "Unknown",
+          "Verified",
+          "العلاجات",
+          "remedy",
+          "مراجعة الإصدار",
+          "توقيع الإصدار"
+        ]
+      },
+      "locales": {
+        "en": {
+          "locale": "en",
+          "title": "Release Provenance: read the server verdict and never call a source checkout Verified",
+          "headings": [
+            "What Release Provenance answers",
+            "Read it on demand, owner only",
+            "What the status means",
+            "Checks, missing evidence and remedies",
+            "What to do with a remedy",
+            "Limits you must not overclaim"
+          ],
+          "body": [
+            {
+              "id": "what",
+              "heading": "What Release Provenance answers",
+              "text": "Release Provenance is the owner-only, read-only report in Settings → V7 Controls → Release Provenance, also reachable from the About & Advanced \"This build\" card with Open Release Provenance (owner only). It answers one question: does the evidence on this runtime prove that the installed, running, tested and available candidate and the test receipt all name the same exact candidate that may be called Verified? It never signs, installs, updates, approves, publishes or changes anything, and there is no action button inside the verdict."
+            },
+            {
+              "id": "read",
+              "heading": "Read it on demand, owner only",
+              "text": "Nothing is fetched until the owner activates Check release provenance. The page then sends exactly one bare GET /api/v1/v7/release/provenance — no query string, body, clock or evaluator option — and shows the server verdict. It is not part of the V7 Controls load or its 15-second poll, and the toolbar Refresh does not read it. A second activation while a read is in flight sends no extra request. The section is owner-only: a signed-in non-owner sees the owner-only block and the page sends zero release requests. A 401 or 403, 404, 500 or 503, a network failure or an unexpected payload clears the previous verdict and shows only the alert; loading shows Checking… and never guesses Unknown or source-checkout in advance."
+            },
+            {
+              "id": "statuses",
+              "heading": "What the status means",
+              "text": "The top-level status is authoritative and is one of Verified, Limited, Unknown, Mismatched or Blocked (worst wins). Verified requires the installed, running, tested and available candidate plus the test receipt to name the same candidate exactly, with a fresh passed receipt, clean source, a known required flag set, matching database migration, correct channel placement and a verified Developer ID with notarization. Limited is consistent but not release-qualified, for example ad-hoc signed, Developer ID without notarization, or an available forward upgrade that is not yet tested. Unknown means a fact is missing, malformed, stale or unobserved — absent evidence is never a pass. Mismatched means supplied evidence contradicts the candidate. Blocked is a definitive unsafe condition such as a failed test or an invalid signature. A source checkout has no installed packaged candidate: the server reports the runtimeKind source-checkout, status Unknown and verified:false, and it can never be Verified. An ad-hoc or unsigned build is not a verified release; a database check being Verified only means the applied migration count matches, not that a release is verified. The evaluator report has its own status, shown separately, and it never overrides the top-level verdict."
+            },
+            {
+              "id": "checks",
+              "heading": "Checks, missing evidence and remedies",
+              "text": "The report lists each server check with its status, ok, reasonCode, reason and per-check remedy, plus any findings. It also shows missing records, missing identity fields per role, contradictions, capturedAt and evaluatedAt, and a limitations list. A source checkout showing Unknown is not a bug in the report: it simply has no packaged identity evidence to verify. Missing, stale, unsupported or contradictory evidence must never be counted as a pass. If a response claims a verified source checkout or otherwise has a malformed shape, the page rejects it as unexpected and paints no verdict."
+            },
+            {
+              "id": "remedies",
+              "heading": "What to do with a remedy",
+              "text": "Every non-Verified check carries a remedy, and the Remedies list repeats the same checkId, code and message entries. Remedies are text only: there is no sign, verify, install, update, approve or apply control. Use the cited check id, reason code and missing fields as the record of what evidence is absent; obtaining that evidence, for example a real packaged candidate with a fresh passed receipt, is an owner step outside this panel. Reading again after the runtime changes re-evaluates from the server; the page never upgrades a verdict by itself and never remembers an older verdict."
+            },
+            {
+              "id": "limits",
+              "heading": "Limits you must not overclaim",
+              "text": "Release Provenance is a read-only evaluator, not a release gate or an approval. It reads a small fixed set of runtime files and caller-attested records; it performs no writes, network requests, process inspection, codesign, notarytool or Gatekeeper calls, migrations or updates. It does not hash an installed app tree or re-hash a DMG, and available or tested records and the test receipt must be explicitly supplied. Its observations use an injected clock, so stale observations stay stale. Output is content-free. A green unit or fixture test is not release qualification, and this Help article is unreviewed baseline documentation — reading it does not review, verify or release anything."
+            }
+          ]
+        },
+        "ar": {
+          "locale": "ar",
+          "title": "إثبات مصدر الإصدار (Release Provenance): اقرأ حكم السيرفر، وما تقولش Verified على نسخة source checkout",
+          "headings": [
+            "Release Provenance بيجاوب على إيه؟",
+            "اقرأه عند الطلب — للمالك فقط",
+            "معنى الحكم (status)",
+            "الفحوصات، الدليل الناقص، والعلاجات",
+            "تعمل إيه بالعلاج (remedy)؟",
+            "حدود ما ينفعش تتجاوزها"
+          ],
+          "body": [
+            {
+              "id": "what",
+              "heading": "Release Provenance بيجاوب على إيه؟",
+              "text": "Release Provenance هو تقرير للقراءة فقط وللمالك في Settings → V7 Controls → Release Provenance، وبيوصل له كمان من كارت About & Advanced \"This build\" بزر Open Release Provenance (owner only). بيجاوب على سؤال واحد: هل الدليل الموجود على التشغيل ده يثبت إن المرشّح المثبّت واللي شغّال واللي اتّختبر واللي متاح وإيصال الاختبار كلهم يسمّوا نفس المرشّح بالظبط، اللي ينفع نسمّيه Verified؟ التقرير ده عمره ما يوقّع أو يثبّت أو يحدّث أو يوافق أو ينشر أو يغيّر أي حاجة، ومفيش زرار إجراء جوه الحكم."
+            },
+            {
+              "id": "read",
+              "heading": "اقرأه عند الطلب — للمالك فقط",
+              "text": "مفيش أي طلب بيتبعت لحد ما المالك يضغط Check release provenance. ساعتها الصفحة تبعت طلب واحد بالظبط: GET /api/v1/v7/release/provenance — من غير query string ولا body ولا ساعة ولا أي evaluator option — وتورّي حكم السيرفر. ده مش جزء من تحميل V7 Controls ولا من الـ polling كل 15 ثانية، وزرار Refresh في شريط الأدوات ما بيقراهوش. لو ضغطت تاني والقراءة لسه شغّالة مش هيتبعت طلب زيادة. القسم للمالك فقط: أي مستخدم مسجّل مش مالك بيشوف بلوك owner-only والصفحة ما بتبعتش ولا طلب release. أي 401 أو 403 أو 404 أو 500 أو 503 أو فشل شبكة أو payload غير متوقع بيمسح الحكم القديم ويورّي التنبيه بس؛ أثناء التحميل بتظهر Checking… وما بيتخمّنش Unknown ولا source-checkout قبل الرد."
+            },
+            {
+              "id": "statuses",
+              "heading": "معنى الحكم (status)",
+              "text": "الحكم status اللي فوق هو المعتمد، وبيبقى واحد من Verified أو Limited أو Unknown أو Mismatched أو Blocked (الأسوأ بيفوز). Verified محتاج إن المرشّح المثبّت واللي شغّال واللي اتّختبر واللي متاح وإيصال الاختبار كلهم يسمّوا نفس المرشّح بالظبط، وكمان إيصال passed طازة، ومصدر نضيف، ومجموعة flags مطلوبة معروفة، و migration قاعدة بيانات مطابقة، ومكان channel صح، وDeveloper ID موثّق ومعاه notarization. Limited معناه متسق لكن مش مؤهّل للإصدار، مثلاً ad-hoc موقّع، أو Developer ID بدون notarization، أو ترقية forward متاحة ولسه ما اتّختبرتش. Unknown معناه إن حقيقة ناقصة أو بايظة أو قديمة أو ما اتشافتش — الدليل الغايب عمره ما يتحسب ناجح. Mismatched معناه إن الدليل المتوفّر ضد المرشّح. Blocked معناه حالة خطر مؤكدة زي اختبار فاشل أو توقيع غلط. نسخة source checkout مالهاش مرشّح packaged مثبّت: السيرفر بيرجّع ⁦runtimeKind⁩ اسمه source-checkout و status اسمه Unknown و verified:false، وعمرها ما تقدر تبقى Verified. build ad-hoc أو غير موقّع مش إصدار متحقّق؛ ولما check قاعدة البيانات يبقى Verified ده معناه بس إن عدد الـ migrations المطبّقة مطابق، مش إن الإصدار متحقّق. تقرير الـ evaluator حالته لوحدها وبتتعرض لوحدها وما بتتجاوزش الحكم اللي فوق."
+            },
+            {
+              "id": "checks",
+              "heading": "الفحوصات، الدليل الناقص، والعلاجات",
+              "text": "التقرير بيعرض كل check من السيرفر بحالتها و ok و ⁦reasonCode⁩ و reason وعلاجها، وأي findings. كمان بيعرض السجلات الناقصة، وحقول الهوية الناقصة لكل دور، والتناقضات، و ⁦capturedAt⁩ و ⁦evaluatedAt⁩، وقائمة limitations. إن نسخة source checkout تطلع Unknown ده مش عطل في التقرير: هي ببساطة مالها أدلة هوية packaged تتأكد. أي دليل ناقص أو قديم أو غير مدعوم أو متناقض ما ينفعش يتحسب ناجح. لو الرد ادّعى إن source checkout بقت Verified أو شكله غلط، الصفحة ترفضه كرد غير متوقع وما ترسمش أي حكم."
+            },
+            {
+              "id": "remedies",
+              "heading": "تعمل إيه بالعلاج (remedy)؟",
+              "text": "كل check مش Verified معاه remedy، وقائمة Remedies بتكرر نفس مدخلات checkId و code و message. العلاجات نص بس: مفيش أي زر توقيع أو تحقّق أو تثبيت أو تحديث أو موافقة أو تطبيق. استخدم checkId و ⁦reasonCode⁩ والحقول الناقصة كسجل بالدليل الغايب؛ إنك تجيب الدليل ده، مثلاً مرشّح packaged حقيقي مع إيصال اختبار passed طازة، خطوة بتعملها كمالك بره اللوحة دي. لو أعدت القراءة بعد ما التشغيل اتغيّر، السيرفر بيعيد التقييم؛ الصفحة عمرها ما ترفّع الحكم لوحدها ولا تحتفظ بحكم قديم."
+            },
+            {
+              "id": "limits",
+              "heading": "حدود ما ينفعش تتجاوزها",
+              "text": "Release Provenance هو evaluator للقراءة فقط، مش بوابة إصدار ولا موافقة. بيقرأ مجموعة صغيرة ثابتة من ملفات التشغيل وسجلات بتتقال من المستدعي؛ ما بيعملش كتابة ولا طلبات شبكة ولا فحص للعمليات ولا codesign ولا notarytool ولا Gatekeeper ولا migrations ولا تحديثات. ما بيعملش hash لشجرة التطبيق المثبّت ولا يعيد حساب DMG، وسجلات available و tested وإيصال الاختبار لازم يتوفّروا صريح. الملاحظات بتستخدم ساعة مدخّلة، فالملاحظات القديمة تفضل قديمة. المخرجات من غير محتوى. اختبار وحدة أو fixture أخضر مش تأهيل إصدار، ومقال المساعدة ده توثيق baseline غير مراجَع — قراءته ما بتراجعش ولا تتحققش ولا تطلق أي حاجة."
+            }
+          ]
+        }
+      },
+      "helpCapability": {
+        "readOnly": true,
+        "noAction": true
+      },
+      "examples": [
+        {
+          "id": "ex-release-provenance-en",
+          "locale": "en",
+          "synthetic": true,
+          "text": "Symptom: Settings → V7 Controls → Release Provenance shows status Unknown with verified:false on this source checkout. Steps: read Runtime kind and the Checks list, then open the reasonCode on a remedy. Expected: nothing is signed or installed; the page keeps Unknown and never claims Verified until a real packaged candidate supplies complete, fresh evidence."
+        },
+        {
+          "id": "ex-release-provenance-ar",
+          "locale": "ar",
+          "synthetic": true,
+          "text": "العرض: Settings → V7 Controls → Release Provenance بيورّي status Unknown و verified:false على نسخة source checkout. الخطوات: اقرأ Runtime kind وقائمة Checks، وبعدين افتح ⁦reasonCode⁩ على أي remedy. المتوقع: مفيش توقيع ولا تثبيت؛ الصفحة بتفضل Unknown وعمرها ما تدّعي Verified لحد ما مرشّح packaged حقيقي يوفّر دليل كامل وطازة."
+        }
+      ]
+    },
+    {
+      "id": "context-quality",
+      "slug": "context-quality",
+      "category": "data-and-recovery",
+      "criticalSafety": false,
+      "version": "1.0.0",
+      "updatedAt": "2026-12-23",
+      "sourceStatus": "baseline-authored-unreviewed",
+      "verifiedAt": null,
+      "verifiedBaseline": null,
+      "labels": [
+        "available"
+      ],
+      "errorCodes": [],
+      "screens": [
+        "settings",
+        "knowledge",
+        "memory"
+      ],
+      "actions": [
+        "diagnostics.check"
+      ],
+      "anchors": [
+        "what",
+        "read",
+        "report",
+        "current-requirements",
+        "corrections",
+        "limits"
+      ],
+      "aliases": {
+        "en": [
+          "context quality",
+          "context quality report",
+          "context report",
+          "context audit",
+          "context health",
+          "context state",
+          "ContextManager",
+          "persisted state",
+          "stale context",
+          "duplicate context",
+          "context digest",
+          "current requirements",
+          "currentRequirements",
+          "correction suggestions",
+          "correction hints",
+          "auto apply",
+          "autoapply",
+          "read-only context",
+          "context check"
+        ],
+        "ar": [
+          "جودة السياق",
+          "السياق",
+          "تقرير السياق",
+          "فحص السياق",
+          "ذاكرة السياق",
+          "Context Quality",
+          "context quality",
+          "context",
+          "سياق",
+          "المتطلبات الحالية",
+          "تصحيح السياق",
+          "اقتراحات التصحيح",
+          "إشارات التصحيح",
+          "التطبيق التلقائي",
+          "autoapply",
+          "auto apply",
+          "السياق المخزن",
+          "digest الحالة"
+        ]
+      },
+      "locales": {
+        "en": {
+          "locale": "en",
+          "title": "Context Quality: read persisted state, never auto-apply a correction",
+          "headings": [
+            "What Context Quality reports",
+            "Read it on demand, owner only",
+            "What the report contains",
+            "Current requirements are not observed",
+            "Correction hints are text only",
+            "Limits and safe next steps"
+          ],
+          "body": [
+            {
+              "id": "what",
+              "heading": "What Context Quality reports",
+              "text": "Context Quality is the owner-only, read-only report in Settings → V7 Controls → Context Quality. It assesses the ContextManager state already persisted for the workspace and shows what is outdated, expired, missing evidence, duplicated, low trust or otherwise worth the owner attention. It is an assessment, not an edit: the check never applies a correction, approves, edits, pins, revokes, expires, deletes or rebuilds context."
+            },
+            {
+              "id": "read",
+              "heading": "Read it on demand, owner only",
+              "text": "The section is idle until the owner activates Check Context Quality. That click sends exactly one bare GET /api/v1/v7/context/quality — no query string, body, workspace, path, requirement, coverage or clock input. It is not loaded by V7 Controls or its 15-second poll. While the request is in flight the button says Checking… and is aria-disabled, still focusable, and a second activation sends nothing. A signed-in non-owner sees the owner-only block and the page sends zero Context Quality requests. Before every read the previous snapshot is cleared: a 401 or 403, 404 or 405, 500 or 503, network error or unexpected or dishonest 200 leaves only the alert, never a stale report. The button ends as Refresh Context Quality and re-reads fresh state."
+            },
+            {
+              "id": "report",
+              "heading": "What the report contains",
+              "text": "A successful read renders the report: entries assessed and excluded counts; issue counts; owner correction suggestions; token impact; persisted state digest and whether it verified; assessedAt; provenance; and every server limitation. Dates come from the server clock. The report is built from persisted ContextManager metadata and adapter-derived SHA-256 content hashes — raw context title, content, excerpt and tag text is never copied. The state digest is an unkeyed SHA-256 integrity check: it detects accidental corruption or a state change relative to the stored digest, not a writer who can rewrite both state and digest. A read is one point-in-time load without a snapshot lock; a concurrent writer may change persisted state before the next request. Token estimates are approximations and never provider token counts; zero can mean unknown, not a measured saving."
+            },
+            {
+              "id": "current-requirements",
+              "heading": "Current requirements are not observed",
+              "text": "This route supplies no current prompt requirements, retrieval metadata or coverage. The KPI line labelled current prompt requirements observed stays at zero because none are observed — not because there are none. currentRequirements is not observed; request-supplied current requirements, retrieval metadata, coverage, workspace, owner, actor and path fields are ignored; and requirement-override contradictions are therefore not assessed. Do not read a zero there as proof that the current prompt has no requirements. The honesty note and route limitations state this, and the mapping provenance shows the requirements total and retrieval counts only as the server reported them."
+            },
+            {
+              "id": "corrections",
+              "heading": "Correction hints are text only",
+              "text": "Owner correction suggestions are data, not actions: each carries a correctionId, action, entry id, reason and proposed payload, with requiresOwnerAction true, autoApply false and applied false. Correction route hints describe a method and path as plain text along with preconditions and possible unmapped fields; the page renders them as text and never sends them. There is no link, button, form or fetch in the report block for a correction. To act on one, the owner must explicitly use the existing context API route themself after deciding; this Help page, the report and the check never auto-apply anything."
+            },
+            {
+              "id": "limits",
+              "heading": "Limits and safe next steps",
+              "text": "If the read fails or shows a digest mismatch, read again rather than trusting the old report: a failed read always clears the previous one. A verified digest proves only consistency with the stored unkeyed digest, not who wrote the state. The route lists its own limitations and the page shows them verbatim. Read-only means exactly that: no correction, approval, edit, pin, revoke, expiry, delete or rebuild happens here. This article is unreviewed baseline documentation, not a content review or a release-readiness claim."
+            }
+          ]
+        },
+        "ar": {
+          "locale": "ar",
+          "title": "جودة السياق (Context Quality): اقرأ الحالة المحفوظة، وما تطبّقش أي تصحيح تلقائي",
+          "headings": [
+            "Context Quality بيعرض إيه؟",
+            "اقرأه عند الطلب — للمالك فقط",
+            "التقرير فيه إيه؟",
+            "المتطلبات الحالية مش متشافّة",
+            "اقتراحات التصحيح نص بس",
+            "الحدود والخطوات الآمنة"
+          ],
+          "body": [
+            {
+              "id": "what",
+              "heading": "Context Quality بيعرض إيه؟",
+              "text": "Context Quality هو تقرير للقراءة فقط وللمالك في Settings → V7 Controls → Context Quality. بيقيّم حالة ⁦ContextManager⁩ المحفوظة بالفعل لمساحة العمل وبيورّي إيه اللي ممكن يكون قديم أو منتهي أو ناقص دليل أو مكرر أو ثقته قليلة أو محتاج انتباه المالك. ده تقييم مش تعديل: الفحص عمره ما يطبّق تصحيح ولا يوافق ولا يعدّل ولا يثبّت ولا يلغي ولا يخلّي حاجة تنتهي ولا يحذف ولا يعيد بناء السياق."
+            },
+            {
+              "id": "read",
+              "heading": "اقرأه عند الطلب — للمالك فقط",
+              "text": "القسم فاضي لحد ما المالك يضغط Check Context Quality. الضغطة دي بتبعت طلب واحد بالظبط: GET /api/v1/v7/context/quality — من غير query string ولا body ولا workspace ولا path ولا requirement ولا coverage ولا ساعة. مش جزء من تحميل V7 Controls ولا من الـ polling كل 15 ثانية. طول ما الطلب شغّال الزرار مكتوب عليه Checking… وعليه aria-disabled، ولسه قابل للتركيز، والضغطة التانية مش بتبعت حاجة. أي مستخدم مسجّل مش مالك بيشوف بلوك owner-only والصفحة ما بتبعتش ولا طلب Context Quality. قبل كل قراءة اللقطة القديمة بتتمسح: أي 401 أو 403 أو 404 أو 405 أو 500 أو 503 أو فشل شبكة أو رد 200 غير متوقع أو غير أمين ما يسيبش غير التنبيه، وعمره ما يسيب تقرير قديم. الزرار بيبقى Refresh Context Quality وبيعيد القراءة من الحالة الجديدة."
+            },
+            {
+              "id": "report",
+              "heading": "التقرير فيه إيه؟",
+              "text": "القراءة الناجحة بتورّي التقرير: عدد المدخلات اللي اتقيّمت واللي اتستبعدت؛ عدد المشكلات؛ اقتراحات تصحيح المالك؛ أثر التوكنز؛ digest الحالة المحفوظة وهل اتأكد ولا لأ؛ ⁦assessedAt⁩؛ الـ provenance؛ وكل limitations السيرفر. التواريخ بتيجي من ساعة السيرفر. التقرير مبني على metadata الـ ⁦ContextManager⁩ المحفوظة و content hashes من نوع SHA-256 اللي الـ adapter بيعملها — عنوان السياق أو محتواه أو المقتطف أو النص الخام عمرهم ما يتنسخوا. digest الحالة ده فحص سلامة SHA-256 من غير مفتاح: بيكتشف تلف بالغلط أو تغيّر في الحالة عن الـ digest المحفوظ، مش كاتب يقدر يكتب الاتنين مع بعض. القراءة تحميل لحظة واحدة من غير snapshot lock؛ كاتب متزامن ممكن يغيّر الحالة المحفوظة قبل الطلب اللي بعده. تقديرات التوكنز تقريبية وعمرها ما تكون عدد توكنز المزوّد؛ الصفر ممكن يعني مش معروف، مش توفير متقاس."
+            },
+            {
+              "id": "current-requirements",
+              "heading": "المتطلبات الحالية مش متشافّة",
+              "text": "الـ route ده ما بيوفّرش current prompt requirements ولا retrieval metadata ولا coverage. سطر KPI اللي مكتوب عليه current prompt requirements observed بيفضل صفر لأنها مش متشافّة — مش لأنها مش موجودة. ⁦currentRequirements⁩ مش متشاف، وأي requirements أو retrieval metadata أو coverage أو workspace أو owner أو actor أو path جاية في الطلب بتتجاهل، وعشان كده تعارضات requirement-override مش بتتقيّم. ما تقرأش الصفر ده كدليل إن الطلب الحالي مالهوش requirements. الملاحظة الأمينة و limitations الـ route بيقولوا كده؛ والـ mapping provenance بيورّي requirements total و retrieval counts زي ما السيرفر رجّعهم بالظبط."
+            },
+            {
+              "id": "corrections",
+              "heading": "اقتراحات التصحيح نص بس",
+              "text": "اقتراحات تصحيح المالك بيانات مش إجراءات: كل واحدة معاها ⁦correctionId⁩ و action و entry id و reason و payload مقترح، ومعاها ⁦requiresOwnerAction⁩ true و ⁦autoApply⁩ false و applied false. إشارات route التصحيح بتوصف method و path كنص عادي مع الشروط والمفاتيح اللي ممكن تكون غير مربوطة؛ الصفحة بترسمهم كنص وعمرها ما تبعتهم. مفيش لينك ولا زرار ولا form ولا fetch جوه بلوك التقرير لأي تصحيح. عشان تنفّذ واحد، المالك لازم يستخدم route الـ context API الموجود بنفسه وبعد ما يقرر؛ هذه الصفحة والتقرير والفحص عمرهم ما يطبّقوا أي حاجة تلقائي."
+            },
+            {
+              "id": "limits",
+              "heading": "الحدود والخطوات الآمنة",
+              "text": "لو القراءة فشلت أو ورّت عدم تطابق في الـ digest، أعد القراءة بدل ما تثق في التقرير القديم: أي قراءة فاشلة دايماً بتمسح اللي قبلها. digest متأكد بيثبت بس الاتساق مع الـ digest المحفوظ من غير مفتاح، مش مين اللي كتب الحالة. الـ route بيسرد limitations بتاعته والصفحة بتورّيها زي ما هي. للقراءة فقط معناها بالظبط كده: مفيش تصحيح ولا موافقة ولا تعديل ولا تثبيت ولا إلغاء ولا انتهاء ولا حذف ولا إعادة بناء هنا. المقال ده توثيق baseline غير مراجَع، مش مراجعة محتوى ولا ادّعاء جهوزية إصدار."
+            }
+          ]
+        }
+      },
+      "helpCapability": {
+        "readOnly": true,
+        "noAction": true
+      },
+      "examples": [
+        {
+          "id": "ex-context-quality-en",
+          "locale": "en",
+          "synthetic": true,
+          "text": "Symptom: the Context Quality report shows 0 current prompt requirements observed. Steps: read the honesty note — currentRequirements is not observed — then check the persisted state digest and any owner correction suggestion. Expected: the page stays read-only, correction hints remain text, and nothing is applied unless the owner explicitly calls the context API."
+        },
+        {
+          "id": "ex-context-quality-ar",
+          "locale": "ar",
+          "synthetic": true,
+          "text": "العرض: تقرير Context Quality بيورّي 0 current prompt requirements observed. الخطوات: اقرأ الملاحظة الأمينة — ⁦currentRequirements⁩ مش متشاف — وبعدين شوف digest الحالة المحفوظة وأي اقتراح تصحيح للمالك. المتوقع: الصفحة تفضل read-only، وإشارات التصحيح تفضل نص، ومفيش حاجة تتطبّق غير لو المالك نادى context API بنفسه."
+        }
+      ]
+    },
+    {
+      "id": "project-health",
+      "slug": "project-health",
+      "category": "queue-and-goals",
+      "criticalSafety": false,
+      "version": "1.0.0",
+      "updatedAt": "2026-12-23",
+      "sourceStatus": "baseline-authored-unreviewed",
+      "verifiedAt": null,
+      "verifiedBaseline": null,
+      "labels": [
+        "available"
+      ],
+      "errorCodes": [],
+      "screens": [
+        "settings",
+        "progress"
+      ],
+      "actions": [
+        "diagnostics.check"
+      ],
+      "anchors": [
+        "what",
+        "read",
+        "report",
+        "dimensions",
+        "actions",
+        "limits"
+      ],
+      "aliases": {
+        "en": [
+          "project health",
+          "project health report",
+          "project health check",
+          "health report",
+          "project status",
+          "project report",
+          "project picker",
+          "unknown dimensions",
+          "dimensions",
+          "unknown is not healthy",
+          "evidence freshness",
+          "next actions",
+          "project risks",
+          "no repairs"
+        ],
+        "ar": [
+          "صحة المشروع",
+          "المشروع",
+          "تقرير صحة المشروع",
+          "حالة المشروع",
+          "فحص صحة المشروع",
+          "Project Health",
+          "project health",
+          "الأبعاد",
+          "أبعاد غير معروفة",
+          "مخاطر المشروع",
+          "التغطية",
+          "الإصلاح",
+          "المشروع الصحي",
+          "health"
+        ]
+      },
+      "locales": {
+        "en": {
+          "locale": "en",
+          "title": "Project Health: read the server report for one project — Unknown is not healthy",
+          "headings": [
+            "What Project Health reports",
+            "Pick a listed project, then read on demand",
+            "What the report contains",
+            "Dimensions and unknowns",
+            "Next actions are descriptors, never repairs",
+            "Limits and what to do next"
+          ],
+          "body": [
+            {
+              "id": "what",
+              "heading": "What Project Health reports",
+              "text": "Project Health is the owner-only, read-only section in Settings → V7 Controls → Project Health. It shows the server point-in-time health report for one project that the page already has in its owner project list. It never repairs, approves, schedules, executes, grants or mutates anything, and the next actions it lists are descriptors only. The rule to remember is: Unknown is not healthy — a dimension the server did not observe is never shown as a pass."
+            },
+            {
+              "id": "read",
+              "heading": "Pick a listed project, then read on demand",
+              "text": "Choose a project in the Project picker — the current project is preselected when it is in the loaded list, otherwise choose one explicitly; there is no free-text project-id field. Then activate Check Project Health. The page sends exactly one bare GET /api/v1/v7/projects/…/health using the URL-encoded id of a listed project with no query string, body, clock or workspace input, and an id that is not in the loaded list never reaches the network. Changing the picker clears the previous report. It is not part of the V7 Controls load or its 15-second poll. Loading says Checking… and is aria-disabled; a second activation sends nothing. A non-owner sees the owner-only block and no picker or request. Before each read the previous report is cleared; a 401 or 403, 404, 500 or 503, network failure or an unexpected payload leaves only the alert. An owner read is a fresh re-read; no cached report is reused."
+            },
+            {
+              "id": "report",
+              "heading": "What the report contains",
+              "text": "The report carries the server overall status, severity, healthy flag and trend; the project name, id, repository and default branch; evaluatedAt; primary owner; reason counts; open risks; coverage status when supplied; evidence freshness; every reason; every next action descriptor; per-dimension details; provenance; unknowns and evidence gaps; and all limitations. Each of the eight dimensions — ci, checks, risks, delivery, dependencies, ownership, coverage, security — shows the server status badge, severity, blocker, unknown and warning counts, reason codes, provenance supplied reason and sources, and its numeric counts. A dimension is shown exactly as the server reports it."
+            },
+            {
+              "id": "dimensions",
+              "heading": "Dimensions and unknowns",
+              "text": "Unknowns are expected here because the local runtime does not persist everything a health check would ideally see. CI run and check data is not persisted, so ci is unknown and no CI result is inferred. Dependency inventory and vulnerability audits are not persisted, so dependencies is unknown. Coverage measurements are not persisted, so coverage is unknown. Security posture, security findings and secret-scan results are not persisted, so security is unknown. Prompt run outcomes feed mandatory execution checks, not CI results, and only the most recent runs are evaluated. Ownership is the active organization owner membership, not a per-project assignee. Risks come only from persisted findings. A report digest is an unkeyed SHA-256 integrity check, not a signature. Unknown is not healthy; missing evidence never becomes a pass."
+            },
+            {
+              "id": "actions",
+              "heading": "Next actions are descriptors, never repairs",
+              "text": "Every nextActions entry is text only. The report view has no button, link, form, input or select for an action and never sends one. There is no apply, approve, schedule, execute or repair control — the check is read-only and the page never repairs a project. Use the reason code, classification, severity, evidence ids and owner in each reason to understand what the server found; if you decide to act, use the relevant existing workflow separately and explicitly. This Help page and the Project Health check never do that for you."
+            },
+            {
+              "id": "limits",
+              "heading": "Limits and what to do next",
+              "text": "The report is a point-in-time evaluation without a database snapshot lock, so a concurrent writer may change persisted state before the next read. Trend is unknown unless a prior snapshot is supplied; the default reader supplies none. Only SELECT reads are used; raw rows, prompt content, check messages, repository local paths and URLs are not copied into the response, and absolute paths or credential-shaped values cause the response to be withheld. The server route authorizes the read from your verified session and project or organization membership; in this build the UI panel itself sits inside the owner-only V7 Controls card. The digest is not a signature. This article is unreviewed baseline documentation, not a review or release-readiness claim."
+            }
+          ]
+        },
+        "ar": {
+          "locale": "ar",
+          "title": "صحة المشروع (Project Health): اقرأ تقرير السيرفر لمشروع واحد — Unknown مش معناها healthy",
+          "headings": [
+            "Project Health بيعرض إيه؟",
+            "اختر مشروع من القائمة، وبعدين اقرأ عند الطلب",
+            "التقرير فيه إيه؟",
+            "الأبعاد والحاجات غير المعروفة",
+            "الإجراءات الجاية وصف بس، وعمرها ما تصلّح",
+            "الحدود وتعمل إيه بعد كده"
+          ],
+          "body": [
+            {
+              "id": "what",
+              "heading": "Project Health بيعرض إيه؟",
+              "text": "Project Health هو قسم للقراءة فقط وللمالك في Settings → V7 Controls → Project Health. بيورّي تقرير صحة من السيرفر للحظة واحدة لمشروع واحد موجود بالفعل في قائمة مشاريع المالك اللي الصفحة عندها. عمره ما يصلّح ولا يوافق ولا يجدول ولا ينفّذ ولا يمنح ولا يغيّر حاجة، والإجراءات الجاية اللي بيعرضها وصف بس. القاعدة اللي تفتكرها: Unknown مش معناها healthy — أي بُعد السيرفر ما شافوش عمره ما بيتعرض كناجح."
+            },
+            {
+              "id": "read",
+              "heading": "اختر مشروع من القائمة، وبعدين اقرأ عند الطلب",
+              "text": "اختار مشروع من Project picker — المشروع الحالي بيتحدد لوحده لو موجود في القائمة المحمّلة، وإلا اختار واحد بنفسك؛ مفيش خانة كتابة project-id. وبعدين اضغط Check Project Health. الصفحة بتبعت طلب واحد بالظبط: GET /api/v1/v7/projects/…/health باستخدام ⁦projectId⁩ المرمّز من القائمة من غير query string ولا body ولا ساعة ولا workspace، وأي id مش في القائمة المحمّلة عمره ما يوصل الشبكة. تغيير الاختيار بيمسح التقرير القديم. ده مش جزء من تحميل V7 Controls ولا الـ polling كل 15 ثانية. أثناء التحميل بتظهر Checking… وعليه aria-disabled؛ والضغطة التانية مش بتبعت حاجة. غير المالك بيشوف بلوك owner-only ومافيش picker ولا طلب. قبل كل قراءة التقرير القديم بيتمسح؛ أي 401 أو 403 أو 404 أو 500 أو 503 أو فشل شبكة أو payload غير متوقع ما يسيبش غير التنبيه. قراءة المالك بتبقى قراءة جديدة؛ مفيش تقرير cached بيتستخدم تاني."
+            },
+            {
+              "id": "report",
+              "heading": "التقرير فيه إيه؟",
+              "text": "التقرير فيه الحكم العام من السيرفر، والخطورة، وhealthy، والاتجاه؛ واسم المشروع والـ id والريبو والفرع الافتراضي؛ و ⁦evaluatedAt⁩؛ والمالك الأساسي؛ وأعداد الأسباب؛ والمخاطر المفتوحة؛ وحالة التغطية لو السيرفر وفّرها؛ وحداثة الدليل؛ وكل سبب؛ وكل وصف إجراء جاي؛ وتفاصيل كل بُعد؛ والـ provenance؛ والمجهولات وفجوات الدليل؛ وكل limitations. كل بُعد من التمانية — ci، و checks، و risks، و delivery، و dependencies، و ownership، و coverage، و security — بيورّي شارة حالة السيرفر، والخطورة، وعدد blocker و unknown و warning، وأكواد الأسباب، والـ provenance (متوفر/السبب/المصادر)، والأرقام. البُعد بيتعرض زي ما السيرفر رجّعه بالظبط."
+            },
+            {
+              "id": "dimensions",
+              "heading": "الأبعاد والحاجات غير المعروفة",
+              "text": "المجهول متوقع هنا لأن التشغيل المحلي ما بيحفظش كل حاجة فحص الصحة نفسه يحب يشوفها. بيانات CI run و check مش محفوظة، فـ ci تبقى unknown (ومفيش نتيجة CI بتتخمن). dependency inventory و vulnerability audits مش محفوظين، فـ dependencies تبقى unknown. قياسات coverage مش محفوظة، فـ coverage تبقى unknown. وضع الأمان والـ findings وsecret-scan مش محفوظين، فـ security تبقى unknown. نتايج prompt run بتغذّي execution checks إلزامية، مش نتايج CI، وبيتقيّم أحدث التشغيلات بس. ownership هو عضوية ⁦org_owner⁩ النشطة، مش مسؤول لكل مشروع. الـ risks بتيجي من findings محفوظة بس. digest التقرير فحص سلامة SHA-256 من غير مفتاح، مش توقيع. Unknown مش معناها healthy؛ الدليل الغايب عمره ما يبقى ناجح."
+            },
+            {
+              "id": "actions",
+              "heading": "الإجراءات الجاية وصف بس، وعمرها ما تصلّح",
+              "text": "كل مدخل في ⁦nextActions⁩ نص بس. عرض التقرير مافيهوش زرار ولا لينك ولا form ولا input ولا select لأي إجراء وعمره ما يبعت واحد. مفيش apply ولا approve ولا schedule ولا execute ولا repair — الفحص للقراءة فقط والصفحة عمرها ما تصلّح مشروع. استخدم reason code و classification و severity و evidence ids و المالك في كل سبب عشان تفهم السيرفر لقى إيه؛ لو قررت تتحرك، استخدم الـ workflow الموجود المناسب بنفسك صريح. صفحة المساعدة دي وفحص Project Health عمرهم ما يعملوا ده بدالك."
+            },
+            {
+              "id": "limits",
+              "heading": "الحدود وتعمل إيه بعد كده",
+              "text": "التقرير تقييم لحظة واحدة من غير snapshot lock لقاعدة البيانات، فكاتب متزامن ممكن يغيّر الحالة المحفوظة قبل القراءة اللي بعدها. الاتجاه unknown إلا لو فيه لقطة سابقة اتوفّرت؛ والـ reader الافتراضي ما بيوفّرش. القراءة SELECT بس؛ الصفوف الخام ومحتوى الـ prompt ورسايل الـ check ومسارات الريبو المحلية والـ URLs ما بتتنسخش في الرد، ولو فيه مسار مطلق أو قيمة شبه credential الرد بيتمنع. الـ route بيصرّح بالقراءة من جلستك المؤكدة وعضوية المشروع/المؤسسة؛ في الإصدار ده اللوحة نفسها جوه كارت V7 Controls الخاص بالمالك. الـ digest مش توقيع. المقال ده توثيق baseline غير مراجَع، مش مراجعة ولا ادّعاء جهوزية إصدار."
+            }
+          ]
+        }
+      },
+      "helpCapability": {
+        "readOnly": true,
+        "noAction": true
+      },
+      "examples": [
+        {
+          "id": "ex-project-health-en",
+          "locale": "en",
+          "synthetic": true,
+          "text": "Symptom: the Project Health report shows ci, dependencies, coverage and security each as Unknown. Steps: read the reason and provenance for each dimension and confirm the evidence is not persisted. Expected: the page stays read-only and does not call those dimensions healthy or repair anything."
+        },
+        {
+          "id": "ex-project-health-ar",
+          "locale": "ar",
+          "synthetic": true,
+          "text": "العرض: تقرير Project Health بيورّي ci و dependencies و coverage و security كلهم Unknown. الخطوات: اقرأ السبب والـ provenance لكل بُعد، وتأكد إن الدليل مش محفوظ. المتوقع: الصفحة تفضل read-only وما تدّعيش إن الأبعاد دي healthy ولا تعمل أي إصلاح."
+        }
+      ]
     }
   ],
   "errorCodes": [
@@ -8253,7 +8783,7 @@
       "model-discovery",
       "goal-create-verify"
     ],
-    "note": "No article has an independent review. All 23 articles (18 criticalSafety) remain pending independent review: submittedArticles/submittedCriticalArticles record the w300 coverage batch, and pendingArticles/pendingCriticalArticles list the complete outstanding set. Every critical article keeps verifiedAt=null and verifiedBaseline=null, so the coverage and quality gates stay red for missing critical verification until a named independent review records evidence.",
+    "note": "No article has an independent review. All 26 articles (18 criticalSafety) remain pending independent review: submittedArticles/submittedCriticalArticles record the w300 coverage batch, and pendingArticles/pendingCriticalArticles list the complete outstanding set. Every critical article keeps verifiedAt=null and verifiedBaseline=null, so the coverage and quality gates stay red for missing critical verification until a named independent review records evidence.",
     "pendingCriticalArticles": [
       "home-and-chat",
       "knowledge-and-memory",
@@ -8297,10 +8827,13 @@
       "plugin-update-rollback",
       "workspace-create",
       "model-discovery",
-      "goal-create-verify"
+      "goal-create-verify",
+      "release-provenance",
+      "context-quality",
+      "project-health"
     ],
     "pendingCounts": {
-      "articles": 23,
+      "articles": 26,
       "criticalArticles": 18
     }
   },

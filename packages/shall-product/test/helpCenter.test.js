@@ -61,6 +61,9 @@ const REQUIRED_ARTICLE_IDS = [
   'workspace-create',
   'model-discovery',
   'goal-create-verify',
+  'release-provenance',
+  'context-quality',
+  'project-health',
 ];
 
 function indexOfSource(source = SOURCE) {
@@ -112,7 +115,7 @@ test('source: versioned bilingual schema covers every required article field', (
   assert.deepEqual(SOURCE.requiredLocales, ['en', 'ar']);
   assert.equal(SOURCE.defaultLocale, 'en');
   assert.equal(SOURCE.fallbackLocale, 'en');
-  assert.equal(SOURCE.articles.length, 23);
+  assert.equal(SOURCE.articles.length, 26);
   assert.deepEqual(SOURCE.articles.map((article) => article.id).sort(), [...REQUIRED_ARTICLE_IDS].sort());
   for (const label of ['available', 'disabled', 'simulated', 'experimental', 'unavailable']) {
     assert.ok(label in SOURCE.statusLabels, `statusLabels must define ${label}`);
@@ -574,7 +577,7 @@ test('coverage: baseline report is honest, deterministic and CI-friendly', () =>
   assert.equal(report.schema, HELP_COVERAGE_SCHEMA);
   assert.equal(report.ok, false);
   assert.equal(report.asOf, NOW);
-  assert.deepEqual(report.summary.articles, { total: 23, critical: 18, fullyLocalized: 23 });
+  assert.deepEqual(report.summary.articles, { total: 26, critical: 18, fullyLocalized: 26 });
   assert.deepEqual(report.summary.screens, { total: 27, mapped: 27, missing: 0 });
   assert.deepEqual(report.summary.actions, { total: 80, mapped: 80, missing: 0 });
   assert.deepEqual(report.summary.byCode, { 'missing-critical-verification': 18 });
@@ -600,7 +603,7 @@ test('coverage: an all-mapped, freshly verified fixture passes', () => {
   assert.equal(report.failures.length, 0);
   assert.equal(report.summary.screens.missing, 0);
   assert.equal(report.summary.actions.missing, 0);
-  assert.equal(report.summary.articles.fullyLocalized, 23);
+  assert.equal(report.summary.articles.fullyLocalized, 26);
 });
 
 test('coverage: fails CI on missing mappings, broken anchors, missing locales, stale and unverified critical instructions', () => {

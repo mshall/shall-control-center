@@ -900,9 +900,9 @@ test('remediation: shipped metadata closes non-review findings while critical re
   assert.equal(report.findings.length, 37);
   assert.equal(report.criticalFailures.length, 36);
   assert.deepEqual(report.summary.byDimension, { review: 36, benchmark: 1 });
-  assert.equal(report.summary.articles.total, 23);
+  assert.equal(report.summary.articles.total, 26);
   assert.equal(report.summary.articles.critical, 18);
-  assert.equal(report.summary.articles.fullyLocalized, 23);
+  assert.equal(report.summary.articles.fullyLocalized, 26);
   assert.equal(report.summary.interactiveEntries.source, 45);
 
   assert.deepEqual(HELP_SOURCE.localeDirections, { en: 'ltr', ar: 'rtl' });
