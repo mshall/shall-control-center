@@ -31,10 +31,9 @@
 //      bundle (must stay 200) and a re-sealed provenance-note control (the
 //      documented unkeyed-digest limit)
 //
-// Residual observation R1 (Low, reported in evidence/doc): the widened safety
-// net still accepts single-segment well-known POSIX root names ("/workspace",
-// "/Users", "/tmp", "/etc", "/") as a node name, although the route source
-// comment says the known-root branch catches short single-segment forms.
+// SW-470/P1-08 note: residual observation R1 (single-segment well-known POSIX
+// root names "/workspace", "/Users", "/tmp", "/etc", "/") was fixed after this
+// report; the former defect probe below now asserts the fixed withholding.
 //
 // Evidence output is opt-in and is never written by a default focused run:
 //   SHALL_W460_PROJECT_GRAPH_ROUTE_FIXES_VALIDATION_EVIDENCE=<path> \
@@ -1544,26 +1543,26 @@ test('F4: /workspace, Windows drive, tilde, file:/URI/URI, UNC paths and credent
 });
 
 // ---------------------------------------------------------------------------
-// 12. Residual observation R1 + final controls
+// 12. R1 defect probe (fixed by SW-470) + final controls
 // ---------------------------------------------------------------------------
 
-test('residual R1: single-segment well-known POSIX root names are still echoed although the route comment says the known-root branch catches them', async () => {
+test('R1 fixed by SW-470: single-segment well-known POSIX root names are withheld 500 unsafe_response, not echoed', async () => {
   const valid = loadBundle(PROJECT_MAIN);
   const roots = ['/workspace', '/Users', '/tmp', '/etc', '/'];
-  const accepted = [];
+  const withheld = [];
   for (const name of roots) {
     const bundle = cloneJson(valid);
     findProjectNode(bundle).name = name;
     resealGraph(bundle);
     const response = await (makeHarness({ readProjectGraph: async () => bundle })).handler(getRequest());
-    assert.equal(response.status, 200, `${name} is currently accepted`);
-    assert.equal(findProjectNode({ graph: response.body.graph }).name, name);
-    accepted.push(name);
+    expectUnsafe(response, name);
+    withheld.push(name);
   }
   observed.residual.singleSegmentRoots = {
-    status: 200,
-    accepted,
-    note: 'Form with a trailing slash or any deeper segment (e.g. /workspace/x) is rejected 500 unsafe_response; the bare root name is not.',
+    status: 500,
+    code: PROJECT_GRAPH_ROUTE_ERROR_CODES.unsafeResponse,
+    withheld,
+    note: 'SW-470/P1-08 fixed R1: bare roots and any value beginning with "/" are withheld 500 unsafe_response.',
   };
   return observed.residual.singleSegmentRoots;
 });
@@ -1697,22 +1696,22 @@ test('final: every recorded evaluation passed; write opt-in evidence JSON (findi
       id: 'w440-F4',
       source: 'w440',
       severity: 'medium',
-      status: 'FIXED_CONFIRMED_INDEPENDENTLY_WITH_RESIDUAL_R1',
+      status: 'FIXED_CONFIRMED_INDEPENDENTLY',
       title: 'Widened content safety net for paths/URIs/tokens',
-      observation: 'Reader bundles and a persisted projects.name containing /workspace/..., /Users/..., /data/..., /usr/..., D:/, D:\\, ~/, ~\\, file:/, file://, an https URI, UNC, GitHub/npm/Slack/AWS/Stripe tokens all return the fixed 500 unsafe_response with the value absent. One-slash names @w460/main and acme/main remain 200. Residual R1: the bare single-segment well-known POSIX root names /workspace, /Users, /tmp, /etc and / are still accepted as a node name (see R1).',
+      observation: 'Reader bundles and a persisted projects.name containing /workspace/..., /Users/..., /data/..., /usr/..., D:/, D:\\, ~/, ~\\, file:/, file://, an https URI, UNC, GitHub/npm/Slack/AWS/Stripe tokens all return the fixed 500 unsafe_response with the value absent. One-slash names @w460/main and acme/main remain 200. R1 (bare single-segment well-known POSIX root names) was fixed by SW-470/P1-08 and is withheld 500 (see W460-R1).',
       evidence: { withheld: observed.f4.withheld, persistedPathName: observed.f4.persistedPathName },
-      impact: 'The original F4 path/URI/token forms are closed. One narrow single-segment root form remains (R1, Low).',
+      impact: 'The original F4 path/URI/token forms and the single-segment root form are closed.',
     },
     {
       id: 'W460-R1',
       source: 'w460',
       severity: 'low',
-      status: 'OPEN_RESIDUAL',
-      title: 'Single-segment well-known POSIX root names ("/workspace", "/Users", "/tmp", "/etc", "/") are still echoed as a node name',
-      observation: 'The known-root UNSAFE_PATTERNS branch requires a trailing slash after the root name and the generic POSIX branch requires at least two segments. Route source comment (line ~949) says the known-root branch "also catches short single-segment forms" and the w450 fix doc says "including an explicit /workspace root"; both are not true for a root name with no trailing slash. Reader probes with a re-sealed graph digest return 200 with the exact bare root string echoed; "/workspace/" and "/workspace/x" are rejected 500 unsafe_response.',
+      status: 'FIXED_BY_SW-470',
+      title: 'Single-segment well-known POSIX root names ("/workspace", "/Users", "/tmp", "/etc", "/") were echoed as a node name (fixed by SW-470/P1-08)',
+      observation: 'At the w460 base the known-root UNSAFE_PATTERNS branch required a trailing slash after the root name and the generic POSIX branch required at least two segments, so a re-sealed reader bundle with a bare root node name returned 200 with the exact root echoed. SW-470/P1-08 now rejects any response string/value/key that begins with "/" (plus an end boundary on the known-root pattern); the former defect probe above asserts 500 unsafe_response with the value absent. Regression coverage: v7-p108-project-graph-route-root-names.test.js.',
       evidence: observed.residual.singleSegmentRoots,
-      impact: 'A persisted project name set exactly to a root directory name (e.g. "/workspace") is returned 200 instead of being withheld. No deeper path, filename, secret or credential is exposed by this residual form.',
-      recommendation: 'Require an end-of-string (or non-name) boundary after the known root alternatives, or reject any node name that begins with "/" / equals "/", and add a regression probe for the bare-root form.',
+      impact: 'Fixed: a persisted project name set exactly to a root directory name (e.g. "/workspace") is withheld 500 unsafe_response and not echoed.',
+      recommendation: 'Fixed in SW-470/P1-08: reject leading "/" values and keep the bare-root probes.',
     },
   ];
 
@@ -1766,8 +1765,8 @@ test('final: every recorded evaluation passed; write opt-in evidence JSON (findi
     result: {
       ok: failed.length === 0,
       failedEvaluations: failed.map((entry) => `${entry.group}: ${entry.name} — ${entry.error}`),
-      verdict: failed.length === 0 ? 'FIXES_CONFIRMED_WITH_RESIDUAL_LOW_R1' : 'FAIL',
-      note: 'Independent validation evidence only; NOT a certification, release approval or routing-readiness claim. No source was edited; the route remains unwired and F3 production protection requires wiring a trusted expectedProjectScope resolver. All w440 F1-F4 fix probes passed; one Low residual safety-net observation R1 is recorded.',
+      verdict: failed.length === 0 ? 'FIXES_CONFIRMED_WITH_R1_FIXED_BY_SW470' : 'FAIL',
+      note: 'Independent validation evidence only; NOT a certification, release approval or routing-readiness claim. No source was edited; the route remains unwired and F3 production protection requires wiring a trusted expectedProjectScope resolver. All w440 F1-F4 fix probes passed; the former Low residual R1 was fixed by SW-470/P1-08 and its defect probe now asserts 500.',
     },
     limits: [
       'Validation only: no source/runtime/test/doc edited beyond the three NEW w460 files; branch swarm/v71-p108-project-graph-route-fixes-validation at base 64a4b69a (merge of the SW-450 fix commit 747d0227). The route module is still imported by no runtime source (asserted) and app.js/index.js do not mention it.',
@@ -1777,7 +1776,7 @@ test('final: every recorded evaluation passed; write opt-in evidence JSON (findi
       'F3 anchor is an optional injected dependency and is trusted: it is shape-validated and compared exactly to graph scope, but the route cannot prove its values. Without expectedProjectScope, a self-consistent projects.workspace_id tamper is accepted 200 with the foreign workspace name (asserted, matches the w450 documented limitation). Wiring must source expectedProjectScope from a trusted authorization snapshot. The anchor binds workspace/repository ids, not node names/content.',
       'Both graph.digest and provenanceDigest are unkeyed SHA-256: they detect changed content, not a reader that recomputes both. Asserted control: after recomputing both digests, a bounded provenance note append is accepted 200; the strict semantic validator is the primary guard. Not request-reachable.',
       'Validator limits are fixed generous bounds (10k nodes, 50k edges, etc.) and exact-key schemas; future adapter/core shape changes require an intentional validator update. Only the documented v1 adapter DTO shape is exercised.',
-      'R1 (Low, OPEN residual): bare single-segment well-known POSIX roots /workspace, /Users, /tmp, /etc and / are still accepted as a node name and echoed 200; the same roots with a trailing slash or a deeper segment are withheld 500 unsafe_response. This contradicts the route source comment about "short single-segment forms" and the w450 doc wording "including an explicit /workspace root".',
+      'R1 (Low) was fixed after this report by SW-470/P1-08: bare single-segment well-known POSIX roots /workspace, /Users, /tmp, /etc and / and any value beginning with "/" are withheld 500 unsafe_response (probe updated to assert the fix).',
       'Full local-runtime/repo-wide suite and secret-scan results are recorded in externalVerification (attached after the focused evidence run) and in the workstream doc; pre-existing/environment failures are reported, not fixed or suppressed. Evidence JSON is written only when SHALL_W460_PROJECT_GRAPH_ROUTE_FIXES_VALIDATION_EVIDENCE is set.',
     ],
     externalVerification: null,
@@ -1789,12 +1788,13 @@ test('final: every recorded evaluation passed; write opt-in evidence JSON (findi
     'all recorded evaluations must pass',
   );
   assert.equal(evidence.result.ok, true);
-  assert.equal(evidence.result.verdict, 'FIXES_CONFIRMED_WITH_RESIDUAL_LOW_R1');
+  assert.equal(evidence.result.verdict, 'FIXES_CONFIRMED_WITH_R1_FIXED_BY_SW470');
   assert.ok(evaluations.length >= 40, `expected at least 40 recorded evaluations, got ${evaluations.length}`);
   for (const [group, value] of Object.entries(observed)) {
     assert.ok(value && Object.keys(value).length > 0, `observed.${group} must be populated`);
   }
-  assert.equal(findings.filter((entry) => entry.status === 'OPEN_RESIDUAL').length, 1);
+  assert.equal(findings.filter((entry) => entry.status === 'OPEN_RESIDUAL').length, 0);
+  assert.equal(findings.filter((entry) => entry.status === 'FIXED_BY_SW-470').length, 1);
 
   if (EVIDENCE_PATH) {
     mkdirSync(dirname(EVIDENCE_PATH), { recursive: true });
