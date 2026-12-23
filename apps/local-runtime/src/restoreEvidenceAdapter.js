@@ -531,3 +531,252 @@ export function evaluateServiceRestoreEvidence({
   const evaluated = evaluateRestoreRehearsal(input, options);
   return { plan, input, report: evaluated };
 }
+
+// ---------------------------------------------------------------------------
+// Sealed account manifest — CALLER-SUPPLIED CONTRACT ONLY (product model absent)
+// ---------------------------------------------------------------------------
+//
+// The product has no account consent/revocation epoch model:
+//   - no consentEpoch / revocationEpoch column or table exists in any of the
+//     67 migrations; capture consent is an in-memory, per-preview state
+//     machine, never an account epoch;
+//   - the only durable security ledger is the V7 backup security metadata
+//     ({ epochs: { access, device, publication }, revoked[], published[] }
+//     persisted in workforce_settings key 'v7.backup.state.v1'), which is
+//     domain-scoped, has three domain epochs instead of one account
+//     revocationEpoch, and has no consent epoch at all;
+//   - shall_accounts and every account/session/identity row is deliberately
+//     excluded from an isolated full-database archive, and
+//     verifyArchiveInternal rejects an account-bound archive, so no accountId
+//     can be attested from the backup or the restored target.
+//
+// restoreEvidenceAdapter therefore never derives these four values. The
+// helpers below verify/seal an EXPLICITLY caller-supplied account manifest
+// whose provenance says exactly that (evidenceSource:'caller-supplied',
+// productModel:'absent'). They are a contract for a future real product
+// model, not product evidence today: createSealedAccountManifest is a pure
+// fixture/contract helper, applyVerifiedServiceAccountManifests is NOT called
+// by mapServiceRestoreToDrillInput / evaluateServiceRestoreEvidence, and the
+// real restore path stays blocked with account_manifest_missing x2.
+
+export const RESTORE_EVIDENCE_ACCOUNT_MANIFEST_SCHEMA = 'shall.isolated-full-restore.account-manifest.v1';
+export const RESTORE_EVIDENCE_ACCOUNT_MANIFEST_VERSION = 1;
+export const RESTORE_EVIDENCE_ACCOUNT_MANIFEST_PROVENANCE = Object.freeze({
+  evidenceSource: 'caller-supplied',
+  productModel: 'absent',
+});
+
+const ACCOUNT_MANIFEST_HEX64 = /^[0-9a-f]{64}$/;
+
+function isHex64(value) {
+  return typeof value === 'string' && ACCOUNT_MANIFEST_HEX64.test(value);
+}
+
+/**
+ * The actual evidence facts an account manifest is bound to: profileId,
+ * profile path, schema, data, files and audit of the collected restoreDrill
+ * manifest. `account`, `runtime`, `isolated` and adapter-added `excluded` /
+ * `excludedData` are deliberately not part of this binding.
+ */
+function accountBindingEvidence(manifest) {
+  if (!isPlainRecord(manifest)) return null;
+  const profile = isPlainRecord(manifest.profile) ? manifest.profile : {};
+  return {
+    profileId: typeof profile.profileId === 'string' ? profile.profileId : null,
+    profilePath: typeof profile.path === 'string' ? profile.path : null,
+    schema: manifest.schema ?? null,
+    data: manifest.data ?? null,
+    files: manifest.files ?? null,
+    audit: manifest.audit ?? null,
+  };
+}
+
+/** sha256(canonicalJson(accountBindingEvidence(manifest))). */
+export function accountEvidenceBindingDigest(manifest) {
+  return sha256Hex(canonicalJson(accountBindingEvidence(manifest)));
+}
+
+function normalizeCallerAccount(account) {
+  if (!isPlainRecord(account)) return { account: null, problems: ['account_manifest_account_invalid'] };
+  const problems = [];
+  const accountId = typeof account.accountId === 'string' && account.accountId.length > 0 ? account.accountId : null;
+  if (accountId === null) problems.push('account_manifest_account_id_invalid');
+  const { consentEpoch, revocationEpoch } = account;
+  if (!Number.isSafeInteger(consentEpoch) || consentEpoch < 0) problems.push('account_manifest_consent_epoch_invalid');
+  if (!Number.isSafeInteger(revocationEpoch) || revocationEpoch < 0) problems.push('account_manifest_revocation_epoch_invalid');
+  const revoked = [];
+  if (account.revoked !== undefined) {
+    if (!Array.isArray(account.revoked)) {
+      problems.push('account_manifest_revoked_invalid');
+    } else {
+      for (const item of account.revoked) {
+        let id = null;
+        if (typeof item === 'string' && item.length > 0) id = item;
+        else if (isPlainRecord(item)) {
+          if (typeof item.id === 'string' && item.id.length > 0) id = item.id;
+          else if (typeof item.subject === 'string' && item.subject.length > 0) id = item.subject;
+        }
+        if (id === null) {
+          problems.push('account_manifest_revoked_invalid');
+          continue;
+        }
+        if (!revoked.includes(id)) revoked.push(id);
+      }
+    }
+  }
+  if (problems.length > 0) return { account: null, problems: [...new Set(problems)] };
+  revoked.sort();
+  return { account: { accountId, consentEpoch, revocationEpoch, revoked }, problems: [] };
+}
+
+/**
+ * Build a sealed account manifest for an EXPLICITLY caller-supplied account
+ * snapshot (product model absent — contract fixture only). The manifest is
+ * bound to `actualManifest`, the collected restoreDrill manifest for the same
+ * side, through profileId + accountEvidenceBindingDigest(actualManifest).
+ * The SHA-256 seal is an integrity check over canonical JSON, not a signature.
+ */
+export function createSealedAccountManifest({ account, side, actualManifest } = {}) {
+  const normalized = normalizeCallerAccount(account);
+  if (normalized.problems.length > 0) {
+    throw new Error(`createSealedAccountManifest: invalid account (${normalized.problems.join(', ')})`);
+  }
+  if (side !== 'source' && side !== 'target') {
+    throw new Error('createSealedAccountManifest: side must be source or target');
+  }
+  const profileId = isPlainRecord(actualManifest?.profile) && typeof actualManifest.profile.profileId === 'string'
+    ? actualManifest.profile.profileId : null;
+  if (profileId === null || profileId.length === 0) {
+    throw new Error('createSealedAccountManifest: actualManifest.profile.profileId is required for binding');
+  }
+  const unsigned = {
+    schema: RESTORE_EVIDENCE_ACCOUNT_MANIFEST_SCHEMA,
+    version: RESTORE_EVIDENCE_ACCOUNT_MANIFEST_VERSION,
+    provenance: { ...RESTORE_EVIDENCE_ACCOUNT_MANIFEST_PROVENANCE },
+    side,
+    binding: {
+      profileId,
+      evidenceDigest: accountEvidenceBindingDigest(actualManifest),
+    },
+    account: normalized.account,
+  };
+  return {
+    ...unsigned,
+    seal: {
+      algorithm: 'sha256',
+      canonicalization: 'canonicalJson',
+      digest: sha256Hex(canonicalJson(unsigned)),
+    },
+  };
+}
+
+/**
+ * Verify a sealed caller-supplied account manifest against the actual
+ * collected manifest for its side. Requires: known schema/version, the exact
+ * caller-supplied + productModel:'absent' provenance, a valid SHA-256 seal
+ * over canonical JSON without `seal`, valid account fields, the expected
+ * side, and a binding whose profileId and evidenceDigest match the actual
+ * manifest. Any problem returns ok:false and account:null.
+ */
+export function verifyServiceAccountManifest(manifest, { side, actualManifest } = {}) {
+  if (!isPlainRecord(manifest)) {
+    return { ok: false, problems: ['account_manifest_missing'], account: null };
+  }
+  const problems = [];
+  if (manifest.schema !== RESTORE_EVIDENCE_ACCOUNT_MANIFEST_SCHEMA) problems.push('account_manifest_schema_unknown');
+  if (manifest.version !== RESTORE_EVIDENCE_ACCOUNT_MANIFEST_VERSION) problems.push('account_manifest_version_unknown');
+  const provenance = manifest.provenance;
+  if (!isPlainRecord(provenance)
+    || provenance.evidenceSource !== RESTORE_EVIDENCE_ACCOUNT_MANIFEST_PROVENANCE.evidenceSource
+    || provenance.productModel !== RESTORE_EVIDENCE_ACCOUNT_MANIFEST_PROVENANCE.productModel) {
+    problems.push('account_manifest_provenance_invalid');
+  }
+  const seal = manifest.seal;
+  if (!isPlainRecord(seal) || seal.algorithm !== 'sha256' || seal.canonicalization !== 'canonicalJson'
+    || !isHex64(seal.digest)) {
+    problems.push('account_manifest_seal_invalid');
+  } else {
+    const { seal: ignoredSeal, ...unsigned } = manifest;
+    void ignoredSeal;
+    if (sha256Hex(canonicalJson(unsigned)) !== seal.digest) problems.push('account_manifest_seal_mismatch');
+  }
+  if (manifest.side !== 'source' && manifest.side !== 'target') {
+    problems.push('account_manifest_side_invalid');
+  } else if (side !== undefined && manifest.side !== side) {
+    problems.push('account_manifest_side_mismatch');
+  }
+  const normalized = normalizeCallerAccount(manifest.account);
+  problems.push(...normalized.problems);
+
+  const binding = manifest.binding;
+  if (!isPlainRecord(binding)
+    || typeof binding.profileId !== 'string' || binding.profileId.length === 0
+    || !isHex64(binding.evidenceDigest)) {
+    problems.push('account_manifest_binding_invalid');
+  }
+  if (!isPlainRecord(actualManifest)) {
+    problems.push('account_manifest_actual_manifest_required');
+  } else if (isPlainRecord(binding)) {
+    const actualProfileId = isPlainRecord(actualManifest.profile)
+      && typeof actualManifest.profile.profileId === 'string' ? actualManifest.profile.profileId : null;
+    if (binding.profileId !== actualProfileId) problems.push('account_manifest_binding_mismatch');
+    if (binding.evidenceDigest !== accountEvidenceBindingDigest(actualManifest)) {
+      problems.push('account_manifest_binding_mismatch');
+    }
+  }
+  const unique = [...new Set(problems)];
+  return {
+    ok: unique.length === 0,
+    problems: unique,
+    account: unique.length === 0 ? normalized.account : null,
+  };
+}
+
+/**
+ * Opt-in contract helper: attach two verified caller-supplied account
+ * manifests to an already-mapped restoreDrill input. NEVER called by the
+ * default adapter flow. The caller must explicitly acknowledge that the
+ * product account model is absent; the values stay the caller's own.
+ *
+ * The source account is attached to both sourceBefore and sourceAfter so the
+ * evaluator's original-unchanged digest comparison stays intact, and the
+ * target account to targetAfter. restoreDrill itself still enforces
+ * accountId equality, non-decreasing consent/revocation epochs and revoked
+ * preservation. On any problem the original input is returned unchanged
+ * (fail closed: the evaluator keeps account_manifest_missing x2).
+ */
+export function applyVerifiedServiceAccountManifests(input, {
+  sourceManifest,
+  targetManifest,
+  acknowledgeProductModelAbsent = false,
+} = {}) {
+  if (!isPlainRecord(input) || !isPlainRecord(input.sourceBefore) || !isPlainRecord(input.targetAfter)) {
+    return { ok: false, problems: ['drill_input_required'], input };
+  }
+  if (acknowledgeProductModelAbsent !== true) {
+    return { ok: false, problems: ['account_manifest_product_model_absent_not_acknowledged'], input };
+  }
+  const sourceCheck = verifyServiceAccountManifest(sourceManifest, {
+    side: 'source',
+    actualManifest: input.sourceBefore,
+  });
+  const targetCheck = verifyServiceAccountManifest(targetManifest, {
+    side: 'target',
+    actualManifest: input.targetAfter,
+  });
+  const problems = [
+    ...sourceCheck.problems.map((problem) => `source:${problem}`),
+    ...targetCheck.problems.map((problem) => `target:${problem}`),
+  ];
+  const unique = [...new Set(problems)];
+  if (unique.length > 0) return { ok: false, problems: unique, input };
+  const attached = {
+    ...input,
+    sourceBefore: { ...input.sourceBefore, account: sourceCheck.account },
+    targetAfter: { ...input.targetAfter, account: targetCheck.account },
+  };
+  if (isPlainRecord(input.sourceAfter)) {
+    attached.sourceAfter = { ...input.sourceAfter, account: sourceCheck.account };
+  }
+  return { ok: true, problems: [], input: attached };
+}
