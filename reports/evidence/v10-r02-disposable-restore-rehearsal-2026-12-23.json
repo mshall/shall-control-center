@@ -3,39 +3,44 @@
   "task": "SW-563/R02/P0",
   "worker": "w563-r02-restore-rehearsal",
   "branch": "swarm/v10-r02-disposable-restore-rehearsal",
-  "baseCommit": "d1a4d5c3d9efb6e1134d1c856c86f0efb498931a",
+  "baseCommit": "7bf4938ede403b05b587304f4625edf012001c89",
+  "originalBaseCommit": "d1a4d5c3d9efb6e1134d1c856c86f0efb498931a",
+  "integratedRehearsalCommit": "1f529557553866ffb1947dfb96a914e91037698a",
+  "integratedW562Commit": "946850c8ba9f6cc940ec013288118ef9458f07b6",
+  "integratedW562Merge": "96b55eb7ba9b157948750583b34ca4f7a6982311",
   "authority": "independent rehearsal/validation only; synthetic temp state; no source edits; not runtime-wired; not R02 qualification",
   "syntheticOnly": true,
   "node": "v24.15.0",
   "platform": "darwin",
   "scenarios": {
-    "cleanBackupToIsolatedRestore": {
+    "legacyNoLedgerRestoreBlocked2": {
       "ok": true,
+      "mode": "post-0069 schema, zero account-security ledger rows (legacy/account-free evidence path)",
       "timingsMs": {
-        "createWall": 212.387,
-        "verifyWall": 53.303,
-        "restoreWall": 103.419,
-        "serviceRecovery": 93
+        "createWall": 162.953,
+        "verifyWall": 36.72,
+        "restoreWall": 92.861,
+        "serviceRecovery": 80
       },
       "archive": {
-        "bytes": 3381151,
-        "sha256": "a8b56ad85552144d29c68c64167d7c6c09b886fb2d8520c5d26a231799518b8d",
-        "backupId": "full_1798016400000_fda5fe54-1699-48e4-8b01-9baa6e07c04a",
-        "schemaVersion": 67
+        "bytes": 3436595,
+        "sha256": "6e32bf69e68094ba90892360f98245946c43f8ce85ddae210c58ca393bd72091",
+        "backupId": "full_1798016400000_d1de2348-2d0e-476c-a9be-e3a830662fe5",
+        "schemaVersion": 68
       },
       "data": {
         "source": {
-          "tableCount": 168,
+          "tableCount": 171,
           "rowCount": 41,
           "byteCount": 9649
         },
         "archivedAfterPolicy": {
-          "tableCount": 168,
+          "tableCount": 171,
           "rowCount": 23,
           "byteCount": 5418
         },
         "restored": {
-          "tableCount": 168,
+          "tableCount": 171,
           "rowCount": 23,
           "byteCount": 5418
         },
@@ -56,8 +61,8 @@
         "skippedProfileEntries": 1
       },
       "migration": {
-        "before": 67,
-        "after": 67,
+        "before": 68,
+        "after": 68,
         "applied": [],
         "status": "up_to_date"
       },
@@ -209,15 +214,32 @@
           "restoreDrill/account_manifest_missing"
         ]
       },
-      "accountModelAbsent": {
-        "migrationCount": 67,
-        "migrationHead": "0067_v66_schedules",
-        "proposedAccountSecurityTablesPresent": [],
-        "epochColumns": [],
-        "migrationTextMentionsAccountEpoch": false
+      "accountModelFacts": {
+        "migrationCount": 68,
+        "migrationHead": "0069_v10_account_security",
+        "accountSecurityTablesPresent": [
+          "shall_account_security_state",
+          "shall_account_revocation",
+          "shall_account_security_audit"
+        ],
+        "ledgerRowCounts": {
+          "shall_account_security_state": 0,
+          "shall_account_revocation": 0,
+          "shall_account_security_audit": 0
+        },
+        "epochColumns": [
+          "shall_account_security_audit.consent_epoch_before",
+          "shall_account_security_audit.consent_epoch_after",
+          "shall_account_security_audit.revocation_epoch_before",
+          "shall_account_security_audit.revocation_epoch_after",
+          "shall_account_security_state.consent_epoch",
+          "shall_account_security_state.revocation_epoch"
+        ],
+        "migrationTextMentionsAccountEpoch": true
       },
+      "accountEvidenceEmitted": false,
       "wiring": {
-        "sourceJsFilesScanned": 93,
+        "sourceJsFilesScanned": 96,
         "sourceFilesReferencingEitherModule": [],
         "serviceImportsChildProcessOrWorker": false,
         "adapterImportsChildProcessOrWorker": false,
@@ -226,6 +248,133 @@
       "liveDataDirUnchanged": true,
       "auditChainVerified": true,
       "runtimeManifestVerified": true
+    },
+    "genuineLedgerRestorePass": {
+      "ok": true,
+      "mode": "post-0069 schema with genuine granted account-security ledger (product-db/present)",
+      "timingsMs": {
+        "createWall": 124.385,
+        "verifyWall": 40.726,
+        "restoreWall": 107.993,
+        "serviceRecovery": 96
+      },
+      "archive": {
+        "bytes": 3436607,
+        "sha256": "9f89913bd39ab9a23d42c35c0bb3a001ef27aa2b51d535edba7ce5b6e5fbf867",
+        "backupId": "full_1798016400000_40bf44bc-2023-4d00-a84f-c9a3c1cb301a",
+        "schemaVersion": 68
+      },
+      "data": {
+        "source": {
+          "tableCount": 171,
+          "rowCount": 43,
+          "byteCount": 10192
+        },
+        "archivedAfterPolicy": {
+          "tableCount": 171,
+          "rowCount": 25,
+          "byteCount": 5961
+        },
+        "restored": {
+          "tableCount": 171,
+          "rowCount": 25,
+          "byteCount": 5961
+        },
+        "intentionalLoss": {
+          "rows": 18,
+          "bytes": 4231
+        },
+        "unintendedLoss": {
+          "rows": 0,
+          "bytes": 0
+        },
+        "excludedTablesEmptied": 14,
+        "profileFilesRestored": 8,
+        "profileFileBytes": 252
+      },
+      "migration": {
+        "before": 68,
+        "after": 68,
+        "applied": [],
+        "status": "up_to_date"
+      },
+      "accountEvidence": {
+        "schema": "shall.isolated-full-restore.account-evidence.v1",
+        "provenance": {
+          "evidenceSource": "product-db",
+          "productModel": "present"
+        },
+        "accountId": "acc_u1",
+        "sourceAccount": {
+          "accountId": "acc_u1",
+          "consentEpoch": 1,
+          "revocationEpoch": 0,
+          "revoked": []
+        },
+        "targetAccount": {
+          "accountId": "acc_u1",
+          "consentEpoch": 1,
+          "revocationEpoch": 0,
+          "revoked": []
+        },
+        "ledgerDigestMatches": true,
+        "sourceLedgerLifecycle": "active",
+        "sourceLedgerConsent": "granted",
+        "verifiedByVerifyRestoreAccountEvidence": true
+      },
+      "restoredLedgerCounts": {
+        "shall_account_security_state": 1,
+        "shall_account_revocation": 0,
+        "shall_account_security_audit": 1,
+        "shall_accounts": 0,
+        "shall_account_sessions": 0
+      },
+      "accountModelFacts": {
+        "migrationCount": 68,
+        "migrationHead": "0069_v10_account_security",
+        "accountSecurityTablesPresent": [
+          "shall_account_security_state",
+          "shall_account_revocation",
+          "shall_account_security_audit"
+        ],
+        "ledgerRowCounts": {
+          "shall_account_security_state": 1,
+          "shall_account_revocation": 0,
+          "shall_account_security_audit": 1
+        },
+        "epochColumns": [
+          "shall_account_security_audit.consent_epoch_before",
+          "shall_account_security_audit.consent_epoch_after",
+          "shall_account_security_audit.revocation_epoch_before",
+          "shall_account_security_audit.revocation_epoch_after",
+          "shall_account_security_state.consent_epoch",
+          "shall_account_security_state.revocation_epoch"
+        ],
+        "migrationTextMentionsAccountEpoch": true
+      },
+      "restoreDrill": {
+        "verdict": "pass",
+        "ok": true,
+        "blockerCount": 0,
+        "blockerCounts": {},
+        "checks": {
+          "isolation": true,
+          "backup": true,
+          "restore": true,
+          "space": true,
+          "schema": true,
+          "data": true,
+          "files": true,
+          "audit": true,
+          "security": true,
+          "runtime": true,
+          "exclusions": true,
+          "measured": true
+        }
+      },
+      "auditChainVerified": true,
+      "runtimeManifestVerified": true,
+      "liveDataDirUnchanged": true
     },
     "wrongKeyTamperTruncatedPartialCorrupt": {
       "ok": true,
@@ -293,7 +442,7 @@
       "cleanupRetry": {
         "wrongKeyBeforeRetryCode": "ERR_BACKUP_AUTH_FAILED",
         "retrySucceeded": true,
-        "retryServiceRecoveryMs": 83,
+        "retryServiceRecoveryMs": 131,
         "secondRestoreExistingTargetCode": "ERR_RESTORE_TARGET_EXISTS",
         "existingTargetUnchanged": true,
         "liveDataDirUnchanged": true,
@@ -326,7 +475,7 @@
       },
       "retryIntoRemovedTarget": {
         "succeeded": true,
-        "serviceRecoveryMs": 75,
+        "serviceRecoveryMs": 73,
         "schemaStatus": "up_to_date"
       },
       "cleanup": {
@@ -335,53 +484,43 @@
         "originalArchiveUnchanged": true
       }
     },
-    "wrongAccountIdentity": {
+    "genuineAccountGates": {
       "ok": true,
-      "baseline": {
-        "verdict": "blocked",
-        "blockerCount": 2,
-        "blockerCounts": {
-          "account_manifest_missing": 2
-        }
+      "wrongAccountScope": {
+        "code": "ERR_RESTORE_ACCOUNT_SECURITY_SCOPE_MISMATCH",
+        "targetAbsent": true
       },
-      "accountBoundArchive": {
+      "multiAccountScope": {
+        "ambiguousCode": "ERR_RESTORE_ACCOUNT_SECURITY_SCOPE_REQUIRED",
+        "ambiguousTargetAbsent": true,
+        "explicitAccountId": "acc_u2",
+        "explicitRestoreOk": true,
+        "explicitAccountEvidenceAccountId": "acc_u2",
+        "explicitAccount": {
+          "accountId": "acc_u2",
+          "consentEpoch": 1,
+          "revocationEpoch": 0,
+          "revoked": []
+        },
+        "explicitRestoreAccountEvidenceVerified": true
+      },
+      "consentAndLifecycleGates": {
+        "notRecordedCode": "ERR_RESTORE_ACCOUNT_SECURITY_CONSENT_REQUIRED",
+        "withdrawnCode": "ERR_RESTORE_ACCOUNT_SECURITY_CONSENT_REQUIRED",
+        "revokedCode": "ERR_RESTORE_ACCOUNT_SECURITY_REVOKED",
+        "allTargetsAbsent": true
+      },
+      "sourceAdvancedAfterBackup": {
+        "revokedCode": "ERR_RESTORE_ACCOUNT_SECURITY_REVOKED",
+        "epochRegressedCode": "ERR_RESTORE_ACCOUNT_SECURITY_EPOCH_REGRESSED",
+        "corruptLedgerCode": "ERR_RESTORE_ACCOUNT_SECURITY_LEDGER_INVALID",
+        "allTargetsAbsent": true
+      },
+      "accountBoundEnvelopeRejected": {
         "verifyCode": "ERR_RESTORE_ARCHIVE_META_MISMATCH",
         "restoreCode": "ERR_RESTORE_ARCHIVE_META_MISMATCH",
         "targetAbsent": true,
-        "meaning": "The isolated full-database archive must be account-free; verifyArchiveInternal rejects any non-null envelope accountId. There is no expectedAccountId input on this service."
-      },
-      "callerSuppliedAccountContractOnly": {
-        "note": "SYNTHETIC CONTRACT CONTROL ONLY — provenance is caller-supplied/productModel absent; NOT product evidence and NOT a restoreDrill/R02 pass. The default baseline above stays blocked with 2 account blockers.",
-        "matchedVerdict": "pass",
-        "wrongAccountBlockerCodes": [
-          "restoreDrill/account_mismatch"
-        ],
-        "revokedLostBlockerCodes": [
-          "restoreDrill/revocation_lost"
-        ],
-        "epochRegressedBlockerCodes": [
-          "restoreDrill/revocation_epoch_regressed"
-        ],
-        "wrongSideProblems": [
-          "account_manifest_side_mismatch",
-          "account_manifest_binding_mismatch"
-        ],
-        "swappedApplyProblems": [
-          "source:account_manifest_side_mismatch",
-          "source:account_manifest_binding_mismatch",
-          "target:account_manifest_side_mismatch",
-          "target:account_manifest_binding_mismatch"
-        ]
-      },
-      "productAccountModelAbsent": {
-        "migrationCount": 67,
-        "migrationHead": "0067_v66_schedules",
-        "proposedAccountSecurityTablesPresent": [],
-        "epochColumns": [],
-        "migrationTextMentionsAccountEpoch": false
-      },
-      "finalBaselineBlockerCounts": {
-        "account_manifest_missing": 2
+        "meaning": "The isolated full-database archive must be account-free (envelope accountId null); genuine identity is in the product-db account-security ledger, not in an account-bound envelope."
       }
     }
   },
@@ -393,8 +532,9 @@
     },
     {
       "id": "W563-G2",
-      "severity": "high",
-      "finding": "The product account consent/revocation epoch model is absent at this base (all 67 migrations). The real restore -> adapter -> restoreDrill verdict is blocked with exactly account_manifest_missing x2. The service refuses any account-bound archive and has no account identity parameter; account identity is only a caller-supplied adapter contract."
+      "severity": "info",
+      "status": "SUPERSEDED by w562",
+      "finding": "Originally: the account consent/revocation epoch model was absent at d1a4d5c3 (67 migrations), so the real restore -> adapter -> restoreDrill verdict was blocked with exactly account_manifest_missing x2. SUPERSEDED: main now carries w562 (946850c8, merged 96b55eb7), migration 0069 and three account-security tables; a genuine granted ledger fixture now produces product-db/present account evidence and restoreDrill pass with 0 blockers, while a no-ledger fixture still blocks 2. Not closed: account transition API/UI/runtime wiring and independent acceptance remain (see G3, G7)."
     },
     {
       "id": "W563-G3",
@@ -415,7 +555,12 @@
       "id": "W563-G6",
       "severity": "low",
       "finding": "The injected migrations callback seam is synchronous and trusted: a callback that adds a table but records no schema_migrations row is accepted (schema_migrations is unchanged and added tables are allowed). An integrator must pass the canonical shall-store migrate runner (or record every applied migration); otherwise an unregistered schema change can be accepted."
+    },
+    {
+      "id": "W563-G7",
+      "severity": "medium",
+      "finding": "Remaining w562 account-model limits: the genuine account ledger closes the 2 restoreDrill blockers only for a granted ledger; multi-account restore requires explicit accountId scope; grant/withdraw/revoke transitions are API-only with a caller-supplied actor and no owner UI/authenticated route wiring; consent semantics are minimal backup/restore processing (owner copy pending w567); suspension/reinstatement have no audit transitions; the evaluator is unchanged and the seals are unkeyed SHA-256 consistency checks."
     }
   ],
-  "generatedAt": "2026-12-23T11:10:37.612Z"
+  "generatedAt": "2026-12-23T11:26:23.445Z"
 }
