@@ -1,0 +1,258 @@
+{
+  "schema": "shall.evidence.v1",
+  "id": "v71-p108-project-health-wired-fixes-validation-2026-12-23",
+  "kind": "v7-p108-project-health-route-wired-revalidation-after-fixes",
+  "title": "V7.1 P1-08 — SW-474 independent wired-runtime revalidation of the w455 fixes for project-health F1–F4",
+  "workstream": "V7.1 P1-08 — wired project-health route fixes revalidation (SW-474/P1-08/R05)",
+  "task": "SW-474/P1-08/R05",
+  "timelineTask": "SW-474/P1-08/R05",
+  "timelineTree": "tree-5b69afa374319480",
+  "worker": "w474-health-wire-revalidation",
+  "branch": "swarm/v71-p108-project-health-wired-fixes-validation",
+  "baseCommit": "a3a8a204517bb6a3d42215905808841c8d7b4d6e",
+  "validatedSourceCommit": "a3a8a204517bb6a3d42215905808841c8d7b4d6e",
+  "fixCommit": "00c08480beaf47c229504194ac46b35a3ed0d3a9",
+  "fixMergeCommit": "61eb5410324d4972aae2ed6bb42491283b36b3cd",
+  "previousWiredValidation": {
+    "worker": "w458-project-health-wire-audit",
+    "testCommit": "0e917353008a647defe2e94457bb4a42e30754d6",
+    "mergeCommit": "128443fa7328203e3f3eb64e825658c4af7b32f9",
+    "note": "Historical validation at base 1bd74817 before w455; this record supersedes its F1-F4 status on base a3a8a204. Its 16-case runtime fixture is reused; only the F1-F4 defect probes were refreshed."
+  },
+  "worktree": ".worktrees/worker-474-health-wire-revalidation",
+  "sourceEditsByValidation": 0,
+  "evidenceLabel": "INDEPENDENT_FIXTURE_TESTED — PASS; F3/F4 revalidated through the real wired createApp runtime, F1/F2 fixed at the handler boundary, 13 unchanged cases pass; no new findings",
+  "asOf": "2026-12-23",
+  "timezone": "Asia/Dubai",
+  "generatedAt": "2026-12-23T06:28:30Z",
+  "node": "v24.15.0",
+  "platform": "darwin arm64",
+  "scopeFiles": [
+    "apps/local-runtime/test/v7-p108-project-health-route-wired-validation.test.js",
+    "docs/implementation/workstreams/v71-p108-project-health-wired-fixes-validation.md",
+    "reports/evidence/v71-p108-project-health-wired-fixes-validation-2026-12-23.json"
+  ],
+  "readOnlyReviewed": [
+    "apps/local-runtime/src/projectHealthRoute.js (w455 digest recomputation, project binding, clock range, widened UNSAFE_PATTERNS)",
+    "apps/local-runtime/src/v7ProjectHealthWiring.js",
+    "apps/local-runtime/src/app.js (central gate, v7NowFn, route registration)",
+    "apps/local-runtime/src/projectHealthAdapter.js (real read-only reader / in-memory loader)",
+    "packages/shall-product/src/principalAuthorization.js (authorize/check)",
+    "git fix 00c08480 / merge 61eb5410 (w455)",
+    "git validation 73a86e68 (w462 handler-level fix validation)",
+    "git 0e917353 / merge 128443fa (w458 wired validation test/doc/evidence)",
+    "docs/implementation/workstreams/v71-p108-project-health-route-fixes.md (w455)",
+    "docs/implementation/workstreams/v71-p108-project-health-route-fixes-validation.md (w462)"
+  ],
+  "method": {
+    "validationOnly": true,
+    "sourceEdits": 0,
+    "existingTestChanged": "apps/local-runtime/test/v7-p108-project-health-route-wired-validation.test.js — F1-F4 defect probes only plus test-scoped observation counters; 13 other cases unchanged",
+    "runtime": "same real createApp({dbPath, dataDir, autoStartScheduler:false, authTestIdp:provider, v7Now:()=>clock.now, v7HostResourceFacts:()=>({}), v7WatchdogTickMs:0}); temp dataDir shall-w458-p108-wired-* under os.tmpdir()",
+    "schema": "temp SQLite file through all real migrations; PRAGMA integrity_check ok; PRAGMA foreign_key_check empty; 67 schema_migrations rows; separate ':memory:' run also 67",
+    "auth": "real startLoopbackTestIdentityProvider + real /api/v1/auth/google/start -> loopback IdP authorize -> callback -> real shall_web_session cookie; AccountMigrationService.linkIdentity for owner, observer (normalized role observer), same-tenant other-org owner (non-member), foreign-tenant owner",
+    "http": "in-process app.request('http://localhost...') with the real first-party session cookie; no listener for the app; the only socket is the loopback test IdP authorize URL",
+    "reader": "real assessProjectHealthFromSqlite(dbPath, projectId, {now}) for files; real buildProjectHealthBundle(loadProjectHealthSources(db, projectId), {now}) for :memory:",
+    "f3Instrumentation": "test-scoped wrappers around runtime.principalAuthz.check (handler authorizeProject) and runtime.principalAuthz.authorize (central gate; check->authorize delegation excluded), plus a temporary DatabaseSync.prototype.prepare observer counting a second SQLite handle opened on the temp DB path (the wired adapter reader). All restored in finally; valid-clock control proves sensitivity (reader 1, handler authorize 1, gate authorize 1).",
+    "fixtureIsSyntheticOnly": true,
+    "independentOfOwnerTests": true
+  },
+  "observations": {
+    "f3RevalidatedWired": {
+      "status": "verified_fixed",
+      "controlValidClock200": {
+        "readerOpens": 1,
+        "handlerAuthorizeCalls": 1,
+        "gateAuthorizeCalls": 1
+      },
+      "outOfRangeValues": [
+        8640000000000001,
+        1e20
+      ],
+      "outOfRangeResult": "500 project_health_route/invalid_configuration; body keys exactly [code,error]; no RangeError text; no report; cache-control: no-store; reader 0; handler authorize 1; gate authorize 1",
+      "invalidClockString": "500 project_health_route/invalid_configuration; reader 0",
+      "restore": "clock.now=NOW -> 200 real report, evaluatedAt=NOW; whole-table snapshot (minus session heartbeat columns) unchanged",
+      "note": "reader 0 = no second read-only SQLite handle on the temp DB path reached prepare; authorize 1 = principalAuthz.check for the route authorizeProject, gate authorize 1 = direct principalAuthz.authorize"
+    },
+    "f4RevalidatedWired": {
+      "status": "verified_fixed",
+      "persistedLabels": [
+        "/workspace/w458-private/persisted-label",
+        "D:/data/w458-private/persisted-label",
+        "~/private-folder/w458-private",
+        "file:/w458-private/persisted-label"
+      ],
+      "persistedLabelsResult": "500 project_health_route/unsafe_response; body keys exactly [code,error]; no report/provenance; no 'w458-private' echo; cache-control: no-store",
+      "preservedControls": "normal 200 has no dataDir/dbPath/'/Users/'/'ghp_'; persisted /Users label 500 unsafe_response; ghp_ label redacted to project [REDACTED] (200) with no token echo; benign restore -> 200"
+    },
+    "f1RevalidatedHandler": {
+      "status": "verified_fixed",
+      "probe": "real adapter bundle with report.status flipped while keeping format-valid old 64-hex digest (recomputed digest differs)",
+      "result": "500 project_health_route/invalid_reader_result; body keys exactly [code,error]; cache-control: no-store; no report",
+      "where": "framework-free createProjectHealthRouteHandler with server-injected reader bundle; not request-reachable through the real createApp wiring"
+    },
+    "f2RevalidatedHandler": {
+      "status": "verified_fixed",
+      "probe": "real projectTwo bundle served for the authorized projectOne path",
+      "result": "500 project_health_route/invalid_reader_result; body contains neither projectOne nor projectTwo; no report/provenance; cache-control: no-store",
+      "where": "framework-free createProjectHealthRouteHandler with server-injected reader bundle; wired positive control still 200 with report.project.id and provenance.projectId equal to the path id"
+    },
+    "wiredPositiveControls": {
+      "valid200StillPasses": true,
+      "digestRecomputes": true,
+      "reportAndProvenanceBoundToPathProject": true,
+      "auth401_405_membership_403_404_share_spoof_encoded_memory_corrupt_readOnly_wiringGuard": "all 13 unchanged cases pass"
+    },
+    "preserved": {
+      "migrations": 67,
+      "sessions": 4,
+      "anonymousAndForgedRevoked401": true,
+      "membershipMatrix404Indistinguishable": true,
+      "roleArchived403": true,
+      "explicitReadShare200Revoke404": true,
+      "authorizedNonGet405AllowGet": true,
+      "spoofIgnoredIdentityHeaders400": true,
+      "encodedIdOneDecode": true,
+      "memoryRuntimeWorks": true,
+      "corrupt503NoRepair": true,
+      "readOnlyBytesProofPasses": true,
+      "wiringGuardPasses": "app.js 16276 lines < 16277; one registration after v7NowFn; one gate branch before owner fallthrough; helper read-only real adapter; no UI projectHealth"
+    }
+  },
+  "findingStatus": [
+    {
+      "id": "F1",
+      "w455Status": "fixed",
+      "validation": "verified_fixed",
+      "evidence": "wired-validation handler probe: tampered report.status with old valid digest -> 500 invalid_reader_result, no report; wired HTTP 200 positive digest+project binding still passes"
+    },
+    {
+      "id": "F2",
+      "w455Status": "fixed",
+      "validation": "verified_fixed",
+      "evidence": "wired-validation handler probe: real projectTwo bundle under projectOne path -> 500 invalid_reader_result; no id echo/report/provenance; wired positive 200 binds both ids"
+    },
+    {
+      "id": "F3",
+      "w455Status": "fixed",
+      "validation": "verified_fixed",
+      "evidence": "wired runtime: 8_640_000_000_000_001 and 1e20 -> 500 invalid_configuration, reader 0, handler authorize 1, gate authorize 1; valid-clock control reader 1/authorize 1; invalid string invalid_configuration; restore 200"
+    },
+    {
+      "id": "F4",
+      "w455Status": "fixed",
+      "validation": "verified_fixed",
+      "evidence": "wired runtime real-reader persisted /workspace, D:/, ~/, file: labels -> 500 unsafe_response, no echo; /Users still 500; ghp_ redacted; restore 200"
+    }
+  ],
+  "findings": [],
+  "limits": [
+    "Validation only: no source, wiring, migration, manifest or lockfile edit. The existing wired-validation test's F1-F4 defect probes were refreshed; 13 other cases unchanged. The w458 record remains historical at base 1bd74817; this record supersedes its F1-F4 status on base a3a8a204.",
+    "Real createApp runtime but in-process app.request HTTP with a loopback test IdP only: no listening app port, real network/provider, browser, CSRF/origin, rate limit, concurrency or load test.",
+    "F3 instrumentation is test-scoped observation via temporary wrappers restored in finally: reader 0 counts a second SQLite handle on the temp DB path reaching prepare; authorize 1 counts principalAuthz.check (handler authorizeProject) and gate authorize 1 counts direct principalAuthz.authorize. Not a kernel syscall audit.",
+    "F1/F2 remain defense-in-depth handler-boundary probes with server-injected reader bundles; not request-reachable through the wired createApp path (no reader-injection seam). No request-reachable F1/F2 exploit is claimed.",
+    "F4 is a fixed pattern safety net, not exhaustive path parsing: revalidated the existing four persisted label forms plus /Users and a credential-shaped label; D:\\\\, ~\\\\ and file:// variants were covered by w462 handler-level validation, not re-probed on the wired runtime. Other roots/UNC/relative/encoded forms were not fuzzed.",
+    "Synthetic only: temp SQLite with synthetic tenants/orgs/users/accounts/memberships/roles/projects and four loopback-IdP users under os.tmpdir(); no owner data, provider or secret; temp dirs removed in withRuntime finally.",
+    "Read-only proof unchanged from w458: canonical whole-table snapshot minus only shall_account_sessions.last_seen_at/idle_expires_at plus no dataDir additions plus the existing closed-DB/WAL byte proof; not a kernel syscall audit or concurrency/WAL snapshot consistency test.",
+    "Full/package suite failures are pre-existing/environmental in untouched files (branch-name guard; one ECONNRESET flake that passed 14/14 standalone); not fixed, skipped or suppressed."
+  ],
+  "verification": {
+    "newFile": {
+      "command": "node --test --test-reporter=spec apps/local-runtime/test/v7-p108-project-health-route-wired-validation.test.js",
+      "tests": 16,
+      "pass": 16,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0,
+      "todo": 0,
+      "exitCode": 0,
+      "durationMs": 2649.719
+    },
+    "focusedSuite": {
+      "command": "node --test --test-reporter=spec --test-concurrency=2 apps/local-runtime/test/v7-p108-project-health-adapter.test.js apps/local-runtime/test/v7-p108-project-health-route.test.js apps/local-runtime/test/v7-p108-project-health-route-validation.test.js apps/local-runtime/test/v7-p108-project-health-route-fixes.test.js apps/local-runtime/test/v7-p108-project-health-route-fixes-validation.test.js apps/local-runtime/test/v7-p108-project-health-route-wired.test.js apps/local-runtime/test/v7-p108-project-health-route-wired-validation.test.js packages/shall-product/test/projectHealth.test.js",
+      "files": 8,
+      "tests": 108,
+      "pass": 108,
+      "fail": 0,
+      "skipped": 0,
+      "exitCode": 0,
+      "durationMs": 16808.902625
+    },
+    "localRuntimePackage": {
+      "command": "cd apps/local-runtime && node --test --test-concurrency=2 test/*.test.js",
+      "tests": 2389,
+      "pass": 2318,
+      "fail": 1,
+      "skipped": 70,
+      "cancelled": 0,
+      "todo": 0,
+      "exitCode": 1,
+      "durationMs": 1090353.449833,
+      "newFileTestsAllPassed": true,
+      "newFileTestsLogLines": "2261-2276 (all 16 passed)",
+      "failures": [
+        "v10-r01-real-source-manifest.test.js:467 branch-name guard expects 'main', actual 'swarm/v71-p108-project-health-wired-fixes-validation' (deterministic on this swarm branch; unrelated)"
+      ],
+      "sideEffect": "reports/evidence/v64-app-bundle-updater-2026-12-22.json rewritten; restored with git checkout --"
+    },
+    "fullRepo": {
+      "command": "npm test (root, 26 workspaces)",
+      "workspaces": 26,
+      "tests": 4512,
+      "pass": 4438,
+      "fail": 2,
+      "skipped": 72,
+      "cancelled": 0,
+      "todo": 0,
+      "exitCode": 1,
+      "localRuntime": {
+        "tests": 2389,
+        "pass": 2317,
+        "fail": 2,
+        "skipped": 70
+      },
+      "otherWorkspaces": {
+        "count": 25,
+        "failures": 0
+      },
+      "newWiredTestsAllPassed": true,
+      "newWiredTestsLogLines": "4658-4673 (all 16 passed)",
+      "failures": [
+        "v10-r01-real-source-manifest.test.js:467 branch-name guard expects 'main' (swarm branch; unrelated)",
+        "v64-owner-migration.test.js:492 TypeError: fetch failed / ECONNRESET inside the full run; standalone rerun 14/14 pass (1.6 s) — concurrency flake"
+      ],
+      "standaloneFlakeRerun": {
+        "command": "node --test --test-reporter=spec apps/local-runtime/test/v64-owner-migration.test.js",
+        "tests": 14,
+        "pass": 14,
+        "fail": 0,
+        "exitCode": 0,
+        "durationMs": 1627.363584
+      },
+      "sideEffect": "reports/evidence/v64-app-bundle-updater-2026-12-22.json rewritten; restored with git checkout -- before staging"
+    },
+    "git": {
+      "status": "existing wired-validation test modified (F1-F4 probes + instrumentation only), NEW revalidation doc and NEW evidence JSON; no source change; test side-effect files restored",
+      "diffCheck": "git diff --check clean",
+      "commit": "scoped commit created after this evidence record on swarm/v71-p108-project-health-wired-fixes-validation; SHA reported to the lead (not self-embedded)"
+    },
+    "secretScan": {
+      "command": "node scripts/secret-scan.mjs",
+      "trackedTextFiles": 1922,
+      "findings": 0,
+      "exitCode": 0,
+      "note": "passed: 1922 tracked text files, 0 findings (current tree only); all three scoped files staged"
+    }
+  },
+  "validatedSourceSha256": {
+    "apps/local-runtime/src/app.js": "c47bc27295b2c5c299c00a32a427d8af4aecf26a20f1449ad1063b4e137e51c6",
+    "apps/local-runtime/src/v7ProjectHealthWiring.js": "93b1c1c526361fbe75cd17761bdd61ebc59e641ed20a3bb3feb0f119dfe9c083",
+    "apps/local-runtime/src/projectHealthRoute.js": "cc2c7ecf9233bd614fc2719216400d8a37c0b40ebae4907f32ce8967f5cfe1cf",
+    "apps/local-runtime/src/projectHealthAdapter.js": "a5f17cf990193c6a18127e1638562ba01a297142d7a1cc0bcc4b016657014ffe",
+    "packages/shall-product/src/principalAuthorization.js": "7df3e7d62f7a190e2c95037bab94fa3e9019f4a29ba3a061686f9b355089796b"
+  },
+  "scopeFilesSha256": {
+    "apps/local-runtime/test/v7-p108-project-health-route-wired-validation.test.js": "282949ea32755e2b62cf609dcbb0585b3f4822b7ab98322bce229c3f273a345c",
+    "docs/implementation/workstreams/v71-p108-project-health-wired-fixes-validation.md": "92d36f5585fd396cf51c3e553ef83ba19f97b529d5656d0448fee8196de9eca1"
+  }
+}
