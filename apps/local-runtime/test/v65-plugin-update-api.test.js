@@ -15,12 +15,15 @@ import {
 } from '../../../packages/shall-plugins/src/catalog.js';
 import { createCatalogAdapters } from '../../../packages/shall-plugins/src/adapters.js';
 import { initializeInstall } from '../../../scripts/shall-updates.mjs';
+import { createUpdateSigningTestKit } from './updateSigningTestKit.js';
 
 const LOCAL_IDS = ['git', 'playwright', 'sqlite', 'docker', 'kubernetes', 'blender', 'ollama'];
 const OWNER_DATA = 'owner data must survive every update action\n';
+// SW-484 / W378-G2: owner update routes need a verified detached signature.
+const UPDATE_SIGNING_KIT = createUpdateSigningTestKit();
 
 function runtime(options = {}) {
-  return createApp({ dbPath: ':memory:', autoStartScheduler: false, ...options });
+  return createApp({ dbPath: ':memory:', autoStartScheduler: false, updateSigningTrust: UPDATE_SIGNING_KIT.updateSigningTrust, ...options });
 }
 
 async function requestJson(app, path, { method = 'GET', body, headers = {} } = {}) {
@@ -89,6 +92,8 @@ function buildUpdateFixture(t) {
     }],
   };
   writeFileSync(join(source, 'manifest.json'), JSON.stringify(manifest));
+  // SW-484: sign the synthetic fixture; the route gate requires it.
+  UPDATE_SIGNING_KIT.signCandidate(source);
   return { base, root, source, feature, manifest };
 }
 

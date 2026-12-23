@@ -212,7 +212,7 @@ import {
   applyUpdate as applyUpdates, rollbackUpdate as rollbackUpdates, setChannel as setUpdateEngineChannel,
   appBundleSafetyForRoot as getUpdateAppBundleSafety,
 } from '../../../scripts/shall-updates.mjs';
-import { UPDATE_CHANNELS } from '../../../packages/shall-product/src/updatePolicy.js';
+import { UPDATE_CHANNELS } from '../../../packages/shall-product/src/updatePolicy.js'; import { createUpdateSigningGate } from './updateSigningGate.js';
 import { ArtifactService } from '@shall/shall-artifacts';
 import { importRepo, scanRepo } from '@shall/shall-onboard';
 import { doraMetrics, outcomesReport, NotificationCenter } from '@shall/shall-outcomes';
@@ -757,7 +757,7 @@ export function createApp({
   v7HostResourceFacts = null,
   v7HardwareJobs = null,
   v7HardwareLoadedModels = null,
-  v7HardwareProfile = process.env.SHALL_V7_HARDWARE_PROFILE ?? 'balanced',
+  v7HardwareProfile = process.env.SHALL_V7_HARDWARE_PROFILE ?? 'balanced', updateSigningTrust = null,
   v7HardwareThresholds = null,
   v7WatchdogPolicy = null,
   v7WatchdogTickMs = Number(process.env.SHALL_V7_WATCHDOG_TICK_MS ?? 5000),
@@ -12897,7 +12897,7 @@ export function createApp({
       return pluginJsonError(c, 500, 'connection_default_failed', 'the default plugin connection could not be changed');
     }
   });
-
+  const updateSigning = createUpdateSigningGate(updateSigningTrust); const updateSigningDenied = (c, r, kind, extra = {}) => { if (r.status && r.status !== 200) return updateNoStoreError(c, r.code, r.message, r.status); const integrity = kind === 'apply' && r.integrity === true; return pluginJson(c, { ok: false, code: integrity ? 'candidate_integrity_failed' : r.code, message: r.message, ...(integrity ? { cause: r.code } : {}), ...(kind === 'preview' ? { consent: null, autoInstall: false, blockers: [{ gate: 'candidate', code: r.code, message: r.message }] } : { autoInstall: false }), ...extra }); };
   // --- V6.4 §8 safe local updates API (wraps scripts/shall-updates.mjs) -------
   // The managed install root comes only from SHALL_UPDATE_ROOT. `check` accepts
   // a local candidate source only from SHALL_UPDATE_SOURCE_DIR (optionally a
@@ -12968,7 +12968,7 @@ export function createApp({
     const parsed = await readPluginJsonBody(c);
     if (!parsed.ok) return updateNoStoreError(c, 'invalid_body', 'request body must be a JSON object', 400);
     const selectedSource = updateSourceSelection(parsed.body.sourceDir);
-    if (!selectedSource.ok) return updateNoStoreError(c, selectedSource.code, selectedSource.error, selectedSource.status);
+    if (!selectedSource.ok) return updateNoStoreError(c, selectedSource.code, selectedSource.error, selectedSource.status); const updateSigningResult = updateSigning.verifySource({ root, source: selectedSource.source }); if (!updateSigningResult.ok) return updateSigningDenied(c, updateSigningResult, 'check', { available: false, activeTasks: activePromptTaskCount() });
     try {
       return pluginJson(c, { ...checkUpdatesNow({ root, source: selectedSource.source }), activeTasks: activePromptTaskCount() });
     } catch { return updateNoStoreError(c, 'update_failed', 'the local update check could not be completed'); }
@@ -12981,7 +12981,7 @@ export function createApp({
     if (!parsed.ok) return updateNoStoreError(c, 'invalid_body', 'request body must be a JSON object', 400);
     const candidateId = parsed.body.candidateId ?? undefined;
     if (candidateId !== undefined && typeof candidateId !== 'string') return updateNoStoreError(c, 'invalid_candidate', 'candidateId must be a string when supplied', 400);
-    const activeTasks = activePromptTaskCount(); // server-derived; any client activeTasks is ignored
+    const activeTasks = activePromptTaskCount(); const updateSigningResult = updateSigning.verifyPreview({ root, candidateId }); if (!updateSigningResult.ok) return updateSigningDenied(c, updateSigningResult, 'preview', { activeTasks, candidateId: candidateId ?? null });
     try {
       return pluginJson(c, { ...previewUpdates({ root, candidateId, activeTasks: activeTasks === null ? undefined : activeTasks }), activeTasks });
     } catch { return updateNoStoreError(c, 'update_failed', 'the local update preview could not be completed'); }
@@ -12997,7 +12997,7 @@ export function createApp({
     const candidateId = parsed.body.candidateId ?? undefined;
     if (candidateId !== undefined && typeof candidateId !== 'string') return updateNoStoreError(c, 'invalid_candidate', 'candidateId must be a string when supplied', 400);
     const activeTasks = activePromptTaskCount(); // server-derived; any client activeTasks is ignored
-    if (v7BoundaryFacadeOn) { const bodySha256 = v7SinkBodySha256(parsed.body ?? {}); const gate = await v7SinkGate(c, { kind: 'app_update_apply', operationKey: `app-update-apply:${candidateId ?? 'auto'}:${bodySha256.slice(0, 24)}`, classification: 'internal', destination: { id: 'local:runtime', locality: 'local' }, details: { version: 1, route: 'POST /api/v1/updates/apply', candidateId: candidateId ?? null, bodySha256 } }); if (!gate.allowed) return v7SinkBlocked(c, gate); }
+    if (v7BoundaryFacadeOn) { const bodySha256 = v7SinkBodySha256(parsed.body ?? {}); const gate = await v7SinkGate(c, { kind: 'app_update_apply', operationKey: `app-update-apply:${candidateId ?? 'auto'}:${bodySha256.slice(0, 24)}`, classification: 'internal', destination: { id: 'local:runtime', locality: 'local' }, details: { version: 1, route: 'POST /api/v1/updates/apply', candidateId: candidateId ?? null, bodySha256 } }); if (!gate.allowed) return v7SinkBlocked(c, gate); } const updateSigningResult = updateSigning.verifyApply({ root, candidateId }); if (!updateSigningResult.ok) return updateSigningDenied(c, updateSigningResult, 'apply', { candidateId: candidateId ?? null });
     try {
       // The consent token is only passed to the engine; it is never logged or
       // echoed in an error/response by this route.

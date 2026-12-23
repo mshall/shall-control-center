@@ -51,6 +51,7 @@ import {
   failureBudget, isSafeRelativePath, isSemver, makeCandidateId, summarizeAudit,
   validateInstallState, validateUpdateManifest,
 } from '../packages/shall-product/src/updatePolicy.js';
+import { UPDATE_SIGNATURE_FILENAME, UPDATE_SIGNATURE_MAX_BYTES } from '../packages/shall-product/src/updateSigning.js';
 
 const CANDIDATE_ID_RE = /^[A-Za-z0-9][A-Za-z0-9._+-]{0,100}$/;
 const BACKUP_ID_RE = /^backup-[0-9a-f]{12}$/;
@@ -667,6 +668,17 @@ function stageCandidate(l, sourceReal, manifestBytes, manifest, manifestDigest, 
   try {
     mkdirSync(tmp, { recursive: true, mode: 0o700 });
     writeFileBytes(join(tmp, 'manifest.json'), manifestBytes, 0o600);
+    // Carry the optional detached signature envelope with the staged manifest.
+    // The engine does not verify it (the runtime route gate does); it must
+    // simply stay byte-identical so preview/apply can re-verify the staged copy.
+    const sigPath = join(sourceReal, UPDATE_SIGNATURE_FILENAME);
+    if (existsSync(sigPath)) {
+      const sigStat = lstatSync(sigPath);
+      if (!sigStat.isFile() || sigStat.isSymbolicLink() || sigStat.size > UPDATE_SIGNATURE_MAX_BYTES) {
+        throw new UpdateFailure('update_signature_invalid', 'detached signature envelope is not a regular file');
+      }
+      writeFileBytes(join(tmp, UPDATE_SIGNATURE_FILENAME), readFileSync(sigPath), 0o600);
+    }
     for (const artifact of manifest.artifacts) {
       const from = safeJoin(sourceReal, artifact.path, 'unsafe_artifact_path');
       const to = safeJoin(tmp, artifact.path, 'unsafe_artifact_path');

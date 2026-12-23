@@ -22,6 +22,7 @@ import {
   appBundleSafetyForRoot, initializeInstall, previewUpdate,
 } from '../../../scripts/shall-updates.mjs';
 import { normalizeStatus } from '../src/updateCenter.js';
+import { createUpdateSigningTestKit } from './updateSigningTestKit.js';
 
 const THIS_DIR = dirname(fileURLToPath(import.meta.url));
 const APP_SOURCE = readFileSync(join(THIS_DIR, '..', 'src', 'app.js'), 'utf8');
@@ -38,6 +39,8 @@ const SAFETY = Object.freeze({
 });
 
 const sha = (value) => createHash('sha256').update(value).digest('hex');
+// SW-484 / W378-G2: route candidates now need a verified detached signature.
+const UPDATE_SIGNING_KIT = createUpdateSigningTestKit();
 
 function tempBox(t, prefix = 'shall-v64-bundle-status-') {
   const box = mkdtempSync(join(tmpdir(), prefix));
@@ -46,7 +49,7 @@ function tempBox(t, prefix = 'shall-v64-bundle-status-') {
 }
 
 function runtime() {
-  return createApp({ dbPath: ':memory:', autoStartScheduler: false });
+  return createApp({ dbPath: ':memory:', autoStartScheduler: false, updateSigningTrust: UPDATE_SIGNING_KIT.updateSigningTrust });
 }
 
 async function requestJson(app, path, { method = 'GET', body } = {}) {
@@ -119,6 +122,8 @@ function makeCandidate(dir, { version = '3.1.0', target = 'lib/feature.js' } = {
     }],
   };
   writeFileSync(join(dir, 'manifest.json'), JSON.stringify(manifest, null, 2));
+  // SW-484: sign the synthetic candidate so the route signature gate can pass it.
+  UPDATE_SIGNING_KIT.signCandidate(dir);
   return dir;
 }
 

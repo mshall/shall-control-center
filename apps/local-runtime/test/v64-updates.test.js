@@ -988,7 +988,9 @@ test('workflow source imports only local/Node stdlib modules and contains no net
   const policyCode = stripComments(policySource);
 
   const importsOf = (code) => [...code.matchAll(/\bfrom\s+['"]([^'"]+)['"]/g)].map((match) => match[1]).sort();
-  assert.deepEqual(importsOf(scriptCode), ['../packages/shall-product/src/updatePolicy.js', 'node:crypto', 'node:fs', 'node:path', 'node:url'].sort());
+  // SW-484: the staging code also carries the pure detached-signature module
+  // (no FS/network; the pure module's only import is node:crypto).
+  assert.deepEqual(importsOf(scriptCode), ['../packages/shall-product/src/updatePolicy.js', '../packages/shall-product/src/updateSigning.js', 'node:crypto', 'node:fs', 'node:path', 'node:url'].sort());
   assert.deepEqual(importsOf(policyCode), ['node:crypto', 'node:path'].sort());
 
   for (const [label, code] of [['script', scriptCode], ['policy', policyCode]]) {
