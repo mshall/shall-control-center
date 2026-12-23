@@ -1865,10 +1865,11 @@ test('V7.1 sink boundary validation (SW-353): flag ON allows permission, capture
 
 // ===========================================================================
 // S3. SHALL_V7_BOUNDARY_FACADE=1 + an owner deny rule on action execute:
-//     permission decide / revoke-all / grant create, capture opt-in,
-//     diagnostics repair apply, plugin install / enable / action and backup
-//     stage / live commit are blocked (403, structured) BEFORE the effect.
-//     Revoking the rule restores each effect.
+//     permission approve_once / grant create, capture opt-in, diagnostics
+//     repair apply, plugin install / enable / action and backup stage / live
+//     commit are blocked (403, structured) BEFORE the effect. W374-F2: the
+//     safety-reducing permission revoke-all is evaluated/audited but NOT
+//     blocked. Revoking the rule restores each effect.
 // ===========================================================================
 test('V7.1 sink boundary validation (SW-353): flag ON deny blocks permission, capture, repair, plugin and backup sinks with zero side effects, then revoke restores them', async () => {
   await withSinkValidationHarness({ facade: true }, async (h) => {
@@ -1895,12 +1896,15 @@ test('V7.1 sink boundary validation (SW-353): flag ON deny blocks permission, ca
     assertSinkBlocked(deniedGrant, { kind: 'permission_grant_create', code: 'policy_denied', classification: 'internal' });
     assert.equal(h.db.prepare('SELECT COUNT(*) AS c FROM permission_grants').get().c, 1, 'denied grant create wrote no new grant');
 
-    const deniedRevokeAll = await h.post('/api/v1/permissions/revoke-all', { projectId: project.id, reason: 'must not revoke' });
-    assertSinkBlocked(deniedRevokeAll, { kind: 'permission_revoke_all', code: 'policy_denied', classification: 'internal' });
+    // W374-F2: revoke-all is safety-reducing permission admin; the execute
+    // deny gate is still evaluated/audited but no longer blocks the effect.
+    const allowedRevokeAll = await h.post('/api/v1/permissions/revoke-all', { projectId: project.id, reason: 'w374-f2 safety revoke-all under execute-deny' });
+    assert.equal(allowedRevokeAll.status, 200, JSON.stringify(allowedRevokeAll.body));
+    assert.equal(allowedRevokeAll.body.revoked, 1);
     const grantsStatus = await h.get(`/api/v1/permissions/status?projectId=${project.id}`);
     assert.equal(grantsStatus.status, 200, JSON.stringify(grantsStatus.body));
-    assert.ok(grantsStatus.body.activeGrants.some((grant) => grant.id === grantId && grant.active === true),
-      'denied revoke-all leaves the seeded grant active');
+    assert.equal(grantsStatus.body.activeGrants.some((grant) => grant.id === grantId), false,
+      'W374-F2: the safety revoke-all is not blocked by execute-deny and leaves the seeded grant revoked');
 
     // ---- capture opt-in denied before the policy changes ------------------
     const optInBefore = (await h.get('/api/v1/capture/opt-in')).body.optIn;

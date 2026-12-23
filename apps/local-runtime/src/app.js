@@ -76,6 +76,7 @@ import {
   boundarySinkModelRegistryDestination as v7ModelRegistryDestination,
 } from './boundarySinks.js';
 import { runV7PluginActionWiring } from './v7PluginActionWiring.js';
+import { proposalDecisionRequiresSinkGate } from './v7PermissionAdminWiring.js';
 import {
   buildLifecycleResult, parseCommandText, copyWorkspaceForReview,
 } from './lifecycleEvidence.js';
@@ -976,7 +977,8 @@ export function createApp({
   const gameStudio = new GameStudioService(db, { dataDir: effectiveDataDir });
   const gameBuilds = new GameBuildService(db, { runner: buildRunner || null, godotExport: (gameId) => gameStudio.exportGodotWeb(gameId), godotVerify: (gameId) => { const g = gameStudio.getGame(gameId); if (!g?.engineExportRef) throw new Error('Godot web export ref missing after export'); return `verified Godot web export ${g.engineExportRef}`; } });
   gameBuilds.recoverInterrupted();
-  const permissions = new PermissionService(db);
+  const v7NowFn = typeof v7Now === 'function' ? v7Now : () => Date.now();
+  const permissions = new PermissionService(db, { now: () => new Date(v7NowFn()) });
   const activePermissionAborts = new Map();
   function abortPermissionRuns(grantId) { const set = activePermissionAborts.get(grantId); if (!set) return 0; let aborted = 0; for (const controller of [...set]) { try { controller.abort(); aborted++; } catch { /* already aborted */ } } activePermissionAborts.delete(grantId); return aborted; }
   const challenger = new ChallengerService(db);
@@ -6727,7 +6729,6 @@ export function createApp({
   // unconfigured legacy mode keeps the bootstrap-owner behaviour unchanged.
   // No route below dispatches, kills, reassigns, unloads or calls a provider.
   // =========================================================================
-  const v7NowFn = typeof v7Now === 'function' ? v7Now : () => Date.now();
   const v7HostFactsInjected = typeof v7HostResourceFacts === 'function';
   const v7BaseHostFacts = createHostResourceFacts({ ttlMs: 0, now: v7NowFn });
   // F1 (SW-401): the real host facts must be a live TTL cache read on EVERY
@@ -13258,8 +13259,7 @@ export function createApp({
     if (v7BoundaryFacadeOn) {
       const existing = permissions.getGrant(c.req.param('id'));
       if (existing) {
-        const gate = await v7SinkGate(c, { kind: 'permission_grant_revoke', operationKey: `grant-revoke:${existing.id}`, projectId: existing.projectId ?? null, classification: 'internal', details: { version: 1, route: 'POST /api/v1/permissions/grants/:id/revoke', grantId: existing.id, projectId: existing.projectId ?? null, reasonSha256: v7SinkBodySha256(body?.reason ?? '') }, });
-        if (!gate.allowed) return v7SinkBlocked(c, gate);
+        const gate = await v7SinkGate(c, { kind: 'permission_grant_revoke', operationKey: `grant-revoke:${existing.id}`, projectId: existing.projectId ?? null, classification: 'internal', details: { version: 1, route: 'POST /api/v1/permissions/grants/:id/revoke', grantId: existing.id, projectId: existing.projectId ?? null, reasonSha256: v7SinkBodySha256(body?.reason ?? '') }, }); // W374-F2: audited, never blocks this safety-reducing revoke
       }
     }
     try { const revoked = permissions.revokeGrant(c.req.param('id'), { reason: body.reason ?? 'owner revoked', userId: bootstrap.owner.id }); const abortedRuns = abortPermissionRuns(revoked.id); return c.json({ ...revoked, abortedRuns }); } catch (error) { return productError(c, error); }
@@ -13268,8 +13268,7 @@ export function createApp({
     const body = await c.req.json().catch(() => ({}));
     if (v7BoundaryFacadeOn) {
       const projectId = typeof body?.projectId === 'string' && body.projectId ? body.projectId : null;
-      const gate = await v7SinkGate(c, { kind: 'permission_revoke_all', operationKey: `revoke-all:${projectId ?? 'account'}`, projectId, classification: 'internal', details: { version: 1, route: 'POST /api/v1/permissions/revoke-all', projectId, reasonSha256: v7SinkBodySha256(body?.reason ?? '') }, });
-      if (!gate.allowed) return v7SinkBlocked(c, gate);
+      const gate = await v7SinkGate(c, { kind: 'permission_revoke_all', operationKey: `revoke-all:${projectId ?? 'account'}`, projectId, classification: 'internal', details: { version: 1, route: 'POST /api/v1/permissions/revoke-all', projectId, reasonSha256: v7SinkBodySha256(body?.reason ?? '') }, }); // W374-F2: audited, never blocks this safety-reducing revoke-all
     }
     try { const active = permissions.listGrants({ projectId: body.projectId ?? null, userId: bootstrap.owner.id }); const result = permissions.revokeAll({ projectId: body.projectId ?? null, userId: bootstrap.owner.id, reason: body.reason ?? 'owner emergency stop' }); let abortedRuns = 0; for (const grant of active) abortedRuns += abortPermissionRuns(grant.id); return c.json({ ...result, abortedRuns }); } catch (error) { return productError(c, error); }
   });
@@ -13285,7 +13284,8 @@ export function createApp({
         const requestedDecision = ['approve_once', 'approved'].includes(body.decision) ? 'approved'
           : (['reject', 'rejected'].includes(body.decision) ? 'rejected' : String(body.decision ?? 'reject'));
         const gate = await v7SinkGate(c, { kind: 'permission_proposal_decide', operationKey: `proposal:${existing.id}:${requestedDecision}`, projectId: existing.projectId ?? null, classification: 'internal', details: { version: 1, route: 'POST /api/v1/permission-proposals/:id/decide', proposalId: existing.id, projectId: existing.projectId ?? null, promptId: existing.promptId ?? null, decision: requestedDecision, noteSha256: v7SinkBodySha256(body.note ?? '') }, });
-        if (!gate.allowed) return v7SinkBlocked(c, gate);
+        // W374-F2: a gate denial blocks only the approve/execute direction; reject (including the default) is safety-reducing.
+        if (!gate.allowed && proposalDecisionRequiresSinkGate(body.decision)) return v7SinkBlocked(c, gate);
       }
     }
     try { const proposal = permissions.decideProposal(c.req.param('id'), { userId: c.get('authContext') ? ownerIdForRequest(c) : bootstrap.owner.id, decision: body.decision ?? 'reject', note: body.note ?? null }); const prompt = proposal.promptId ? db.prepare('SELECT * FROM prompt_runs WHERE id = ?').get(proposal.promptId) : null; let promptStatus = prompt?.status ?? null; if (prompt) { if (proposal.state === 'approved' && prompt.status === 'waiting') { db.prepare("UPDATE prompt_runs SET status='queued', updated_at=? WHERE id=?").run(new Date().toISOString(), prompt.id); promptStatus = 'queued'; pushStep(prompt.id, 'Manual proposal approved once', `proposal ${proposal.id} · one-shot owner approval; policy gates still apply`); scheduler.kick(); } else if (proposal.state === 'rejected' && ['waiting','queued'].includes(prompt.status)) { db.prepare("UPDATE prompt_runs SET status='cancelled', completed_at=?, updated_at=? WHERE id=?").run(new Date().toISOString(), new Date().toISOString(), prompt.id); promptStatus = 'cancelled'; pushStep(prompt.id, 'Manual proposal rejected', `proposal ${proposal.id} · ${body.note ?? 'owner rejected'}`); } } return c.json({ proposal, promptId: proposal.promptId ?? null, promptStatus }); } catch (error) { return productError(c, error); } });
