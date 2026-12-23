@@ -1,0 +1,250 @@
+{
+  "schema": "shall.evidence.v1",
+  "id": "v7-schedules-executor-independent-2026-12-23",
+  "kind": "v7-schedules-executor-independent-validation",
+  "workstream": "V7 schedules executor — independent runtime validation (SW-362 / R05 / P1-04)",
+  "task": "SW-362/R05/P1-04",
+  "worker": "w362-schedule-validation",
+  "branch": "swarm/v7-schedules-executor-runtime-validation",
+  "baseCommit": "93d9f83f1c14721f78b2d9a66e3ee51efeeef8b2",
+  "worktree": ".worktrees/worker-362-schedule-validation",
+  "timeline": {
+    "treeId": "tree-5b69afa374319480",
+    "tasks": ["SW-362", "R05", "P1-04"]
+  },
+  "generatedAt": "2026-12-23T00:56:52Z",
+  "asOfLocal": "2026-12-23 (Asia/Dubai)",
+  "node": "v24.15.0",
+  "platform": "darwin",
+  "arch": "arm64",
+  "osVersion": "27.0.1",
+  "sourceEditsByValidation": 0,
+  "evidenceLabel": "INDEPENDENT_FIXTURE_TESTED — PASS WITH OPEN FINDINGS",
+  "verdict": "22/22 new independent tests pass; 1 High + 1 Medium + 2 Low findings OPEN (no source edits). Temp runtime/SQLite/dataDir, real HTTP schedule and stop-control routes, loopback IdP owner/observer, injected fixed clock and deterministic worker only. NOT a release qualification.",
+  "scopeFiles": [
+    "apps/local-runtime/test/v7-schedules-executor-independent.test.js",
+    "docs/implementation/workstreams/v7-schedules-executor-independent.md",
+    "reports/evidence/v7-schedules-executor-independent-2026-12-23.json"
+  ],
+  "readOnlyReviewed": [
+    "apps/local-runtime/src/scheduleExecutor.js",
+    "apps/local-runtime/src/app.js",
+    "packages/shall-product/src/schedules.js",
+    "apps/local-runtime/src/stopControlRuntime.js",
+    "docs/implementation/workstreams/v7-schedule-executor.md",
+    "docs/implementation/workstreams/v66-schedules.md",
+    "docs/implementation/workstreams/v7-schedules-ui.md",
+    "apps/local-runtime/test/v7-schedule-executor.test.js",
+    "apps/local-runtime/test/v66-schedules.test.js",
+    "apps/local-runtime/test/v7-schedules-ui.test.js",
+    "apps/local-runtime/test/v7-schedules-ui-live-e2e.test.js"
+  ],
+  "method": {
+    "tempRuntime": true,
+    "tempDataDirPerTest": true,
+    "tempSqliteThroughAllMigrations": true,
+    "migrations": 67,
+    "injectedScheduleClock": true,
+    "injectedDeterministicWorker": true,
+    "providerOrModelCalls": 0,
+    "network": "loopback IdP on 127.0.0.1 only for the auth test; all other requests are in-process app.request()",
+    "realRoutesUsed": [
+      "POST /api/v1/projects",
+      "POST /api/v1/schedules",
+      "POST /api/v1/schedules/preview",
+      "GET /api/v1/schedules",
+      "GET /api/v1/schedules/:id",
+      "PATCH /api/v1/schedules/:id",
+      "POST /api/v1/schedules/:id/pause",
+      "POST /api/v1/schedules/:id/resume",
+      "POST /api/v1/schedules/:id/skip",
+      "DELETE /api/v1/schedules/:id",
+      "GET /api/v1/schedules/:id/history",
+      "POST /api/v1/v7/stop-control/request",
+      "POST /api/v1/v7/stop-control/preview-resume",
+      "POST /api/v1/v7/stop-control/resume"
+    ],
+    "tickSeams": [
+      "runtime.schedules.tick()",
+      "runtime.scheduleExecutor.tick()",
+      "real startup scheduleTickTimer with SHALL_SCHEDULE_EXECUTOR unset vs =1 on the same temp DB"
+    ],
+    "auth": "startLoopbackTestIdentityProvider + real Google start/callback and session cookie; owner linked through AccountMigrationService; same-org observer session."
+  },
+  "checks": {
+    "tempRuntimeTempSqliteTempDataDir": true,
+    "loopbackIdpOwnerSignedIn": true,
+    "nonOwnerWriteRoutes403AndStateUnchanged": true,
+    "nonOwnerCreate403": true,
+    "signedOut401": true,
+    "optInEnvOffLeavesRunQueuedNoPromptNoWorker": true,
+    "optInEnvOnStartupTickExecutesOnce": true,
+    "offHistoryHonestQueuedRunAndOccurrence": true,
+    "singleExistingScheduleTimerReused": true,
+    "createPauseResumeSkipDeleteViaRealRoutes": true,
+    "pauseBlocksQueuedRunClaim": true,
+    "resumeDoesNotReplayPausedBacklogMissed": true,
+    "dueOccurrenceQueuedThenExecutedOnce": true,
+    "promptOwnerAttributedModeAskPermissionAuto": true,
+    "repeatedTickNoDuplicatePromptRunConversationWorker": true,
+    "secondTickWhileRunRunningPromptQueuedNoDuplicate": true,
+    "externalWriteRequiresApprovalStaysQueued": true,
+    "safeScheduleWithApprovalFlagStaysQueued": true,
+    "externalWriteNeverCatchUp": true,
+    "externalWriteReplaceRefused400": true,
+    "quietHoursSameDayAndMidnightWrap": true,
+    "quietDeferredPastExpiryDropped": true,
+    "overlapSkipQueueReplace": true,
+    "overlapReplaceCancelsLinkedPrompt": true,
+    "expiryCancelsQueuedRunNoPrompt": true,
+    "boundedRetryThreeAttemptsExhausted": true,
+    "failurePolicyPauseFreezes": true,
+    "failurePolicySkipContinuesNextOccurrence": true,
+    "catchUpOnceLatestMissedOnly": true,
+    "missedRunPolicySkipQueuesNone": true,
+    "catchUpPrecedenceAtWakeObservationReproduced": true,
+    "dstSpringGapMovesForwardAndExecutesOnce": true,
+    "dstFallFoldEarlierInstantNoDoubleFire": true,
+    "stopBarrierBlocksMaterialization": true,
+    "stopBarrierOneBlockedTickRecoversViaRetryAfterResume": true,
+    "stopBarrierBlocksClaimOfMaterializedPrompt": true,
+    "stopBarrierRepeatedTicksBurnRetriesAndLoseOccurrence": true,
+    "updateCancelsOldPendingOccurrences": true,
+    "updateStaleRevision409": true,
+    "updateLeavesQueuedOldGridOccurrenceAndSkipsNewSlot": true,
+    "timezoneHalfHourOffset": true,
+    "numericOffsetAndInvalidZoneRejected400": true,
+    "previewIndependentOfMachineTzAndLang": true,
+    "timersServersAndLoopbackIdpClosedInFinally": true,
+    "evidenceContainsNoSecrets": true
+  },
+  "tests": {
+    "newIndependentSuite": {
+      "command": "node --test apps/local-runtime/test/v7-schedules-executor-independent.test.js",
+      "exitCode": 0,
+      "total": 22,
+      "pass": 22,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "topLevelTests": 19,
+      "subtests": 3,
+      "observedDurationNote": "runs varied from ~6 s to ~49 s depending on host load"
+    },
+    "existingScheduleRegression": {
+      "command": "node --test apps/local-runtime/test/v7-schedule-executor.test.js apps/local-runtime/test/v66-schedules.test.js",
+      "exitCode": 0,
+      "total": 28,
+      "pass": 28,
+      "fail": 0,
+      "skipped": 0
+    },
+    "fullSuite": {
+      "command": "TMPDIR=<fresh private temp dir> npm test",
+      "exitCode": 0,
+      "total": 3637,
+      "pass": 3580,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 57,
+      "todo": 0,
+      "workspaceBlocks": 26,
+      "localRuntimeBlock": {
+        "tests": 1615,
+        "pass": 1560,
+        "fail": 0,
+        "skipped": 55,
+        "includesNewSW362Results": 22
+      },
+      "note": "A first plain npm test run failed only two unrelated v10-r03-synthetic-portfolio-rehearsal assertions because /tmp already contained shall-v10-r03-sw352-* temp roots from other agents' concurrently running full suites (two other npm test processes observed). A rerun with a fresh private TMPDIR for this invocation passed all blocks. The suite's generated side effect reports/evidence/v64-app-bundle-updater-2026-12-22.json was restored with git checkout -- and is not in this commit."
+    },
+    "secretScan": {
+      "command": "npm run secret-scan",
+      "exitCode": 0,
+      "filesScanned": 1613,
+      "findings": 0,
+      "note": "script uses git ls-files --cached --others --exclude-standard, so the 3 new files were scanned; test CLIENT_SECRET/CLIENT_ID are invented loopback fixtures"
+    }
+  },
+  "findings": [
+    {
+      "id": "W362-F1",
+      "severity": "high",
+      "status": "open",
+      "category": "reliability",
+      "title": "Stop-control pause barrier turns blocked schedule materialization into a failed run; repeated ticks burn retries and permanently lose the occurrence",
+      "test": "SW-362 independent finding probe: repeated barrier-blocked ticks burn schedule retries and permanently lose the occurrence",
+      "observed": "Global stop-control pause barrier active: prompt_runs INSERT trigger aborts materialization. First blocked executor tick: run attempt 1 failed (stop control barrier active), attempt 2 queued, occurrence queued. Second blocked tick (timer default ~30s) with failureMaxRetries=1: attempt 2 failed, occurrence failed, retries_exhausted event, 0 prompts. After preview/confirm resume, tick claimed 0 and no prompt ever appears. With only one blocked tick before resume the retry attempt 2 executes once (separately verified).",
+      "impact": "A deliberate operator pause longer than the retry window silently destroys due scheduled work (availability/data loss of a scheduled intent); no external write or permission bypass.",
+      "remedy": "Treat an active stop-control/emergency barrier as a transient hold before claiming/materializing: leave the schedule run queued, do not call finishRun with failed; catch/rollback the claim on the barrier abort; or skip scheduleExecutor.tick while a relevant global barrier is active. Add regression test: N barrier ticks keep run/occurrence non-terminal; after resume exactly one prompt runs.",
+      "sourceRefs": [
+        "apps/local-runtime/src/scheduleExecutor.js#L246-L337",
+        "apps/local-runtime/src/stopControlRuntime.js#L137-L149",
+        "packages/shall-product/src/schedules.js#L1267-L1340"
+      ]
+    },
+    {
+      "id": "W362-F2",
+      "severity": "medium",
+      "status": "open",
+      "category": "correctness/data-loss",
+      "title": "Schedule rule edit cancels only pending occurrences; already-queued old-grid occurrence survives the edit, executes, and under default overlap=skip makes the new-rule occurrence skipped_overlap",
+      "test": "SW-362 independent: schedule update invalidates old pending occurrences; already-queued old-grid occurrence survives the edit (finding probe)",
+      "observed": "Daily 09:00 UTC queued at 09:00; PATCH recurrence to 10:00 before executor consumption leaves the queued 09:00 run queued (revision 2). At 10:00 tick the new 10:00 occurrence becomes skipped_overlap under default overlapPolicy=skip; executor still materializes and runs the old 09:00 occurrence after the edit; next day's 10:00 occurrence succeeds. Pending old-grid occurrences were correctly cancelled on the separate timezone-edit path (3 cancelled, reason rescheduled).",
+      "impact": "An owner's schedule edit may still execute at the old slot and, with the default overlap skip policy, lose the intended new occurrence for that day; with overlap=queue both old and new could run (source reasoning, not separately executed).",
+      "remedy": "On shapeChanged also cancel/supersede queued occurrences and queued runs whose occurrenceId is not in the new rule's upcoming grid (and cancel a still-queued linked prompt, or explicitly document running work as in-flight); or have the executor re-validate the occurrence against the current recurrence before claiming. If queued occurrences are intentionally committed, document that contract next to Edit. Add regression tests across skip/queue/replace.",
+      "sourceRefs": [
+        "packages/shall-product/src/schedules.js#L873-L945",
+        "packages/shall-product/src/schedules.js#L719-L729",
+        "apps/local-runtime/src/scheduleExecutor.js#L344-L388"
+      ]
+    },
+    {
+      "id": "W362-F3",
+      "severity": "low",
+      "status": "open",
+      "category": "semantics/documentation",
+      "title": "Catch-up precedence at wake skips the same-tick on-time occurrence under overlap skip",
+      "test": "SW-362 independent observation probe: catch-up precedence at wake skips the same-tick on-time occurrence under overlap skip",
+      "observed": "Daily 09:00 UTC, wake Jan 3 09:00:30Z (inside 60s late grace): Jan 1/2 missed, Jan 3 on time. tick queued the Jan 2 catch-up first; default overlap=skip then marked Jan 3 on-time skipped_overlap (catchUps 1, queued 1, skippedOverlap 1). Only the Jan 2 catch-up prompt ran.",
+      "impact": "May be intended single-open-run behavior; precedence is not documented and can surprise users waking after a missed run.",
+      "remedy": "Document the precedence or decide the intended ordering (e.g. prefer on-time occurrence) and lock it with a named test.",
+      "sourceRefs": [
+        "packages/shall-product/src/schedules.js#L1134-L1149",
+        "packages/shall-product/src/schedules.js#L1174-L1220"
+      ]
+    },
+    {
+      "id": "W362-F4",
+      "severity": "low",
+      "status": "open",
+      "category": "observability",
+      "title": "finishRun drops cancellation reason: expired run stored as error null",
+      "test": "SW-362 independent: schedule expiry cancels a queued run and never creates a prompt",
+      "observed": "Executor passes error 'schedule expired' to finishRun(cancelled), but the run row has status cancelled and error null; occurrence is cancelled, only a run_cancelled event (runId/attempt, no reason) remains.",
+      "impact": "Operators cannot tell from the run ledger why a queued run was cancelled (expired, overlap, delete, skip, worker cancel).",
+      "remedy": "Persist error/reason for cancelled runs (preserve errorText or add detail.reason to the run_cancelled event) and surface it in history/UI.",
+      "sourceRefs": [
+        "packages/shall-product/src/schedules.js#L1285-L1290",
+        "apps/local-runtime/src/scheduleExecutor.js#L168-L181"
+      ]
+    }
+  ],
+  "cleanup": {
+    "timerClearedInFinally": ["scheduleTickTimer", "v7WatchdogTimer"],
+    "scheduleExecutorStop": true,
+    "schedulerStop": true,
+    "proactiveSchedulerStop": true,
+    "dbClosed": true,
+    "loopbackIdpClosed": true,
+    "tempDirectoriesRemoved": true,
+    "leftoverServerOrPort": "none — only the loopback IdP in the auth test, closed in finally"
+  },
+  "limits": [
+    "Fixture-level independent validation only; not a release qualification.",
+    "No real model/provider/external adapter call; deterministic injected worker; no new browser run in this file (existing UI tests ran in the full suite).",
+    "Single-process local SQLite only; no multi-process stress/load race.",
+    "Stop-control only the global pause barrier was exercised for schedule materialization; other scopes and emergency barrier not separately exercised. The failurePolicy=pause variant of W362-F1 is source-inspected, not separately executed.",
+    "Findings are open and were not fixed (sourceEditsByValidation=0)."
+  ]
+}
