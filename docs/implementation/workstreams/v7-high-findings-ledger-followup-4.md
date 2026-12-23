@@ -41,6 +41,24 @@ Low `W480-F2` is recorded in §7.2 of the ledger (not a matrix row).
 | **Retained at 5085e4bf** | w480 chain validation reconfirms strict R05 **fail**: 3/9 scenarios pass, 11/31 criteria passed, 20 missing, 6/9 blocked, 40 blocking blockers; w482 `1c4145d3` (merged `c2a23416`) refreshed evidence fingerprints (w417 8/8, w434 13/13, w436 6/6 = 27/27 green); w476/w477 confirmations (W460-R1, W454-F1) unchanged; w479 CP-331 (`4527/4450/4/73` at 63834e99) kept as historical snapshot. |
 | **Active at assignment (not merged, no claim)** | w484 update signing gate · w488 R05 observedAt fix · w489 R02 account model design · w490 independent ledger audit · w491 Project Health UI independent audit · w493 CP-332/README checkpoint · w494 H08 help inventory refresh. |
 
+## 2b. Post-snapshot w490 independent ledger accuracy audit — findings addressed
+
+The w490 independent ledger accuracy audit merged at `3d82d077` **after** this ledger base
+`5085e4bf`. It is not a matrix row at this snapshot (`3d82d077` is not an ancestor of
+`baseCommit`), but its findings were about this ledger and are fixed in this refresh:
+
+| ID | Finding | Fix in this refresh |
+|---|---|---|
+| **W490-F1** (Medium) | §7.1 R05 progression wrongly said `w417 (2/9)` and listed `duplicate_events, model_exhaustion, disk_pressure` as w436/w442 passes | Corrected to `w400 (0/9) → w417 (1/9: duplicate_events) → w436 → w442 (3/9: process_loss_during_write, network_interruption, disk_pressure)`; pinned by test (no `w417 (2/9)` remains). |
+| **W490-F2** (Medium) | Ledger at its merge HEAD still listed w474/w480/w481/w485 as active/unmerged and omitted W480-F1/F2 | This refresh records w474 (16/16), w480 (9 tests; new Medium `W480-F1` OPEN + Low `W480-F2`), w481 (9 tests PASS, 0 findings — cites independent post-fix validation for `SW-395-F01`), w485 (4563/4485/4/74 baseline) and the refreshed active list (w484, w488, w489, w490, w491, w493, w494); matrix 52/10/8 with 70 rows. |
+| **W490-F3** (Low) | §6 `V10-R02-F01` Markdown date said `86f37fc5` while JSON said `3dd1b201` | Markdown date aligned with JSON at `5085e4bf`; test checks MD and JSON agree and the old label is gone. |
+| **W490-F4** (Low) | `W359-F1/F2/G1` lacked the no-separate-independent-post-fix-re-audit caveat (w366 `03832f5` modified the w359 validator's defect probes) | Caveat added to `remainingLimitation` and `verificationNote` in JSON and to the §6 Markdown register; pinned by test. |
+
+w490's audit facts themselves (counts, commits, paths, gate facts) were read but no w490 evidence
+file/commit is cited in a row or counted at this base (the audit commit postdates `5085e4bf`).
+The lead confirmed base stays `5085e4bf`; **w484 update signing and w488 R05 observedAt fix are
+not merged at base** and are recorded as pending active lanes.
+
 ## 3. Unchanged gates / caveats (verified current at 5085e4bf)
 
 - **R05 strict faultLab: FAIL** — **3/9 scenarios pass, 11/31 criteria passed, 20 missing,

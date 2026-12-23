@@ -326,6 +326,19 @@ test('named open/partial High findings, resolved rows and the w366 opt-in / w350
   assert.match(g1.remainingLimitation, /OPT-IN ONLY/);
   assert.match(g1.remainingLimitation, /DEFAULT OFF/);
   assert.match(g1.remainingLimitation, /SHALL_V7_INTEGRATION_REQUIRE_APPROVAL=1/);
+  // W490-F4: W359-F1/F2/G1 must carry the honest no-separate-independent-post-fix-re-audit caveat
+  // (w366 modified the w359 validator's defect probes in 03832f5).
+  for (const id of ['W359-F1', 'W359-F2', 'W359-G1']) {
+    const row = byId.get(id);
+    assert.match(row.remainingLimitation, /No separate independent post-fix re-audit/);
+    assert.match(row.remainingLimitation, /w366 fix \(03832f5\)/);
+    assert.match(row.verificationNote, /w366 modified the w359 validator's defect probes/);
+  }
+  // W490-F3: V10-R02-F01 Markdown and JSON snapshot date agree at 5085e4bf.
+  const mdEarly = readMarkdown();
+  assert.match(byId.get('V10-R02-F01').remainingLimitation, /At 5085e4bf restoreDrill reports blocked/);
+  assert.match(mdEarly, /At 5085e4bf restoreDrill reports blocked with exactly 2 account_manifest_missing blockers/);
+  assert.doesNotMatch(mdEarly, /At 86f37fc5 restoreDrill reports blocked/);
 
   // Post-snapshot flips: w388 + independent w405 close w384 and the goal-button containment defect.
   for (const id of ['W384-F1', 'W384-F2', 'W384-F3', 'W392-A11Y-003']) {
@@ -498,6 +511,15 @@ test('named open/partial High findings, resolved rows and the w366 opt-in / w350
   // Prerequisite caveats stay explicit in the Markdown.
   const md = readMarkdown();
   assert.match(md, /R05 strict faultLab verdict still FAIL \(3\/9 scenarios pass/);
+  // W490-F1: the R05 progression must not over-credit w417 or mix w436's passing scenarios.
+  assert.match(md, /w400 \(0\/9\) → w417 \(1\/9: duplicate_events\) → w436 → w442 \(3\/9: process_loss_during_write, network_interruption, disk_pressure\)/);
+  assert.doesNotMatch(md, /w417 \(2\/9\)/);
+  assert.doesNotMatch(md, /3\/9: duplicate_events, model_exhaustion, disk_pressure/);
+  // W490-F2: the post-snapshot w490 accuracy audit (merged after baseCommit) is acknowledged, not counted.
+  assert.match(md, /w490 independent ledger accuracy audit merged at `3d82d077`/);
+  assert.match(md, /not a matrix row/);
+  assert.match(md, /W490-F1/);
+  assert.match(md, /W490-F4/);
   assert.match(md, /11\/31 criteria passed/);
   assert.match(md, /6\/9 blocked/);
   assert.match(md, /40 blocking blockers/);

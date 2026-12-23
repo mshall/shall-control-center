@@ -888,8 +888,8 @@
         "commit:4d854c268f6de3c0c549035ae4ab05c1b30a3407"
       ],
       "title": "A shared-resource conflict was safely refused but left no persisted diagnostic/audit and no owner API to release the hold.",
-      "verificationNote": "w366: conflict is a durable blocked outcome (candidate_conflict + integration_blocked); owner-confirmed release-resources route; requeue retry tested.",
-      "remainingLimitation": "P0-05 local git integration slice only; no push/rollback; fixture-tested only."
+      "verificationNote": "w366: conflict is a durable blocked outcome (candidate_conflict + integration_blocked); owner-confirmed release-resources route; requeue retry tested. No separate independent post-fix re-audit: w366 modified the w359 validator's defect probes in 03832f5; the post-fix pass is fix-commit regression tests.",
+      "remainingLimitation": "P0-05 local git integration slice only; no push/rollback; fixture-tested only. No separate independent post-fix re-audit; the w359 validator's defect probes were flipped by the w366 fix (03832f5)."
     },
     {
       "aliases": [
@@ -924,8 +924,8 @@
         "commit:4d854c268f6de3c0c549035ae4ab05c1b30a3407"
       ],
       "title": "Integration status view always returned queueDigest: null.",
-      "verificationNote": "w366: real deterministic integrationQueueDigest; changes across enqueue/integrate and is stable on idempotent replay.",
-      "remainingLimitation": "Low severity (kept because SW-397 names w366 F2 as resolved); local git only; fixture-tested only."
+      "verificationNote": "w366: real deterministic integrationQueueDigest; changes across enqueue/integrate and is stable on idempotent replay. No separate independent post-fix re-audit: w366 modified the w359 validator's defect probes in 03832f5; the post-fix pass is fix-commit regression tests.",
+      "remainingLimitation": "Low severity (kept because SW-397 names w366 F2 as resolved); local git only; fixture-tested only. No separate independent post-fix re-audit; the w359 validator's defect probes were flipped by the w366 fix (03832f5)."
     },
     {
       "aliases": [
@@ -960,8 +960,8 @@
         "commit:4d854c268f6de3c0c549035ae4ab05c1b30a3407"
       ],
       "title": "No integration-specific approval/digest was bound before delivery.",
-      "verificationNote": "w366: owner-only single-use approval digest binds candidate/base/changed files/checks, consumed with the claim before any git operation.",
-      "remainingLimitation": "OPT-IN ONLY: enforced only with SHALL_V7_INTEGRATION_REQUIRE_APPROVAL=1 or createApp({v7RequireIntegrationApproval:true}); DEFAULT OFF. No UI/v3-client collects approvals; enabling it changes the caller contract."
+      "verificationNote": "w366: owner-only single-use approval digest binds candidate/base/changed files/checks, consumed with the claim before any git operation. No separate independent post-fix re-audit: w366 modified the w359 validator's defect probes in 03832f5; the post-fix pass is fix-commit regression tests.",
+      "remainingLimitation": "OPT-IN ONLY: enforced only with SHALL_V7_INTEGRATION_REQUIRE_APPROVAL=1 or createApp({v7RequireIntegrationApproval:true}); DEFAULT OFF. No UI/v3-client collects approvals; enabling it changes the caller contract. No separate independent post-fix re-audit; the w359 validator's defect probes were flipped by the w366 fix (03832f5)."
     },
     {
       "aliases": [],
