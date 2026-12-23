@@ -33,9 +33,9 @@ const CLIENT_PATH = join(REPO_ROOT, 'apps/local-runtime/src/v3-client.js');
 const INVENTORY_PATH = join(REPO_ROOT, 'reports/evidence/v10-h08-help-ui-inventory-2026-12-23.json');
 const NOW = '2026-12-23T00:00:00Z';
 
-const HELP_SOURCE_SHA = 'aab487ec5be0c074fad8f74c382d7cbe7cbb1c31f5fb7e2bc1cfe09013590ae7';
-const HELP_SOURCE_SEMANTIC_SHA = '5c014b491c0e130745c2ad57af697aa7d5dfe6f11965398e9605174eeb9e912e';
-const HELP_SOURCE_BYTES = 544947;
+const HELP_SOURCE_SHA = 'c4a50834d08819a8161b25aced3d0c2f43744c5eb8ff892a93e7dad8e9705181';
+const HELP_SOURCE_SEMANTIC_SHA = '12a655a39e68ce2a9b000ce8be3f135588d95cfb31133a399a93fae5e07f1c27';
+const HELP_SOURCE_BYTES = 601828;
 const PRE_V142_COMMIT = '8c7a0a47551bf31a948f2555a3784d2bae2ba319';
 
 const sha256 = (value) => createHash('sha256').update(value).digest('hex');
@@ -67,21 +67,21 @@ const allText = (source, id, locale) => {
 // 1. Current source identity + counts
 // ---------------------------------------------------------------------------
 
-test('v1.4.3 source identity — 544947 bytes / e223d369…, semantic eed46d9c…; 29 articles / 18 critical / 150+150 sections / 58 examples / 62 entries', () => {
+test('v1.4.4 source identity — 601828 bytes / c4a50834…, semantic 12a655a3…; 30 articles / 18 critical / 160+160 sections / 60 examples / 101 entries', () => {
   assert.equal(HELP.schema, 'shall.help.source.v1');
-  assert.equal(HELP.version, '1.4.3');
+  assert.equal(HELP.version, '1.4.4');
   assert.equal(HELP.updatedAt, '2026-12-23');
   assert.equal(HELP.reviewed, false);
   assert.equal(HELP.sourceStatus, 'baseline-authored-unreviewed');
   assert.equal(Buffer.byteLength(HELP_RAW), HELP_SOURCE_BYTES);
   assert.equal(sha256(HELP_RAW), HELP_SOURCE_SHA);
   assert.equal(helpSourceHash(HELP), HELP_SOURCE_SEMANTIC_SHA);
-  assert.equal(HELP.articles.length, 29);
+  assert.equal(HELP.articles.length, 30);
   assert.equal(HELP.articles.filter((a) => a.criticalSafety === true).length, 18);
-  assert.equal(HELP.articles.reduce((n, a) => n + a.locales.en.body.length, 0), 150);
-  assert.equal(HELP.articles.reduce((n, a) => n + a.locales.ar.body.length, 0), 150);
-  assert.equal(HELP.articles.reduce((n, a) => n + (a.examples?.length ?? 0), 0), 58);
-  assert.equal(HELP.interactiveEntries.length, 62);
+  assert.equal(HELP.articles.reduce((n, a) => n + a.locales.en.body.length, 0), 160);
+  assert.equal(HELP.articles.reduce((n, a) => n + a.locales.ar.body.length, 0), 160);
+  assert.equal(HELP.articles.reduce((n, a) => n + (a.examples?.length ?? 0), 0), 60);
+  assert.equal(HELP.interactiveEntries.length, 101);
   assert.equal(HELP.benchmark.queries.length, 262);
   assert.equal(HELP.errorCodes.length, 72);
   assert.equal(HELP.flags.find((flag) => flag.id === 'steer').status, 'available');
@@ -233,9 +233,9 @@ test('review state stays unreviewed — 18 critical pending / 0 independent, cov
   assert.equal(HELP.reviewed, false);
   assert.equal(HELP.reviewQueue.status, 'pending-independent-review');
   assert.equal(HELP.reviewQueue.reviewed, false);
-  assert.equal(HELP.reviewQueue.pendingCounts.articles, 29);
+  assert.equal(HELP.reviewQueue.pendingCounts.articles, 30);
   assert.equal(HELP.reviewQueue.pendingCounts.criticalArticles, 18);
-  assert.equal(HELP.reviewQueue.pendingArticles.length, 29);
+  assert.equal(HELP.reviewQueue.pendingArticles.length, 30);
   assert.equal(HELP.reviewQueue.pendingCriticalArticles.length, 18);
   for (const a of HELP.articles) {
     assert.equal(a.verifiedAt, null, `${a.id} verifiedAt stays null`);
@@ -245,7 +245,7 @@ test('review state stays unreviewed — 18 critical pending / 0 independent, cov
   assert.equal(coverage.ok, false);
   assert.equal(coverage.failures.length, 18);
   assert.deepEqual(coverage.summary.byCode, { 'missing-critical-verification': 18 });
-  assert.deepEqual(coverage.summary.articles, { total: 29, critical: 18, fullyLocalized: 29 });
+  assert.deepEqual(coverage.summary.articles, { total: 30, critical: 18, fullyLocalized: 30 });
   assert.equal(coverage.summary.screens.total, 27);
   assert.equal(coverage.summary.screens.mapped, 27);
   assert.equal(coverage.summary.actions.total, 80);
@@ -255,7 +255,7 @@ test('review state stays unreviewed — 18 critical pending / 0 independent, cov
   assert.equal(quality.findings.length, 37);
   assert.equal(quality.criticalFailures.length, 36);
   assert.deepEqual(quality.summary.byCode, { 'missing-critical-verification': 18, 'critical-review-missing': 18, 'benchmark-unreviewed': 1 });
-  assert.equal(quality.summary.articles.total, 29);
+  assert.equal(quality.summary.articles.total, 30);
   assert.equal(quality.summary.articles.critical, 18);
   assert.equal(quality.summary.articles.criticalWithIndependentReview, 0);
   assert.equal(quality.benchmark.reviewed, false);

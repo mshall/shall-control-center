@@ -37,17 +37,17 @@ const enText = (id) => {
   return a.locales.en.body.map((section) => section.text).join('\n');
 };
 
-test('v1.4.3 source identity — 29 articles / 18 critical / 150+150 sections / 58 examples / 62 interactive / 72 errorCodes', () => {
+test('v1.4.4 source identity — 30 articles / 18 critical / 160+160 sections / 60 examples / 101 interactive / 72 errorCodes', () => {
   assert.equal(HELP.schema, 'shall.help.source.v1');
-  assert.equal(HELP.version, '1.4.3');
+  assert.equal(HELP.version, '1.4.4');
   assert.equal(HELP.sourceStatus, 'baseline-authored-unreviewed');
   assert.equal(HELP.reviewed, false);
-  assert.equal(HELP.articles.length, 29);
+  assert.equal(HELP.articles.length, 30);
   assert.equal(HELP.articles.filter((a) => a.criticalSafety === true).length, 18);
-  assert.equal(HELP.articles.reduce((n, a) => n + a.locales.en.body.length, 0), 150);
-  assert.equal(HELP.articles.reduce((n, a) => n + a.locales.ar.body.length, 0), 150);
-  assert.equal(HELP.articles.reduce((n, a) => n + (a.examples?.length ?? 0), 0), 58);
-  assert.equal(HELP.interactiveEntries.length, 62);
+  assert.equal(HELP.articles.reduce((n, a) => n + a.locales.en.body.length, 0), 160);
+  assert.equal(HELP.articles.reduce((n, a) => n + a.locales.ar.body.length, 0), 160);
+  assert.equal(HELP.articles.reduce((n, a) => n + (a.examples?.length ?? 0), 0), 60);
+  assert.equal(HELP.interactiveEntries.length, 101);
   assert.equal(HELP.errorCodes.length, 72);
   assert.equal(HELP.flags.length, 20);
   assert.equal(HELP.benchmark.queries.length, 262);
@@ -60,8 +60,8 @@ test('gate stays honest: reviewed:false, 18 critical pending, 0/18 independent, 
   assert.equal(HELP.reviewQueue.status, 'pending-independent-review');
   assert.equal(HELP.reviewQueue.reviewed, false);
   assert.equal(HELP.reviewQueue.pendingCriticalArticles.length, 18);
-  assert.equal(HELP.reviewQueue.pendingArticles.length, 29);
-  assert.deepEqual(HELP.reviewQueue.pendingCounts, { articles: 29, criticalArticles: 18 });
+  assert.equal(HELP.reviewQueue.pendingArticles.length, 30);
+  assert.deepEqual(HELP.reviewQueue.pendingCounts, { articles: 30, criticalArticles: 18 });
   assert.equal(HELP.benchmark.reviewed, false);
   assert.equal(HELP.benchmark.reviewedBy, null);
   assert.equal(HELP.benchmark.reviewedAt, null);
@@ -70,7 +70,7 @@ test('gate stays honest: reviewed:false, 18 critical pending, 0/18 independent, 
   assert.equal(coverage.ok, false, 'release coverage gate stays RED');
   assert.equal(coverage.summary.failures, 18);
   assert.deepEqual(coverage.summary.byCode, { 'missing-critical-verification': 18 });
-  assert.deepEqual(coverage.summary.articles, { total: 29, critical: 18, fullyLocalized: 29 });
+  assert.deepEqual(coverage.summary.articles, { total: 30, critical: 18, fullyLocalized: 30 });
   assert.equal(coverage.summary.screens.total, 27);
   assert.equal(coverage.summary.actions.total, 80);
   const quality = auditHelpQuality(HELP, { now: NOW });
@@ -162,8 +162,9 @@ test('SW-611 evidence binds the v1.4.3 source identity, counts, fixes, gate and 
   assert.equal(EVIDENCE.worker, 'w611-help-v143');
   assert.equal(EVIDENCE.branch, 'swarm/v7-help-audit-findings-v143');
   assert.equal(EVIDENCE.source.version, '1.4.3');
-  assert.equal(EVIDENCE.source.sha256, SHA);
-  assert.equal(EVIDENCE.source.bytes, HELP_BYTES.length);
+  // The w611 evidence is the frozen v1.4.3 snapshot; it is not rewritten when the live source moves on.
+  assert.equal(EVIDENCE.source.sha256, 'aab487ec5be0c074fad8f74c382d7cbe7cbb1c31f5fb7e2bc1cfe09013590ae7');
+  assert.equal(EVIDENCE.source.bytes, 544947);
   assert.equal(EVIDENCE.source.articles, 29);
   assert.equal(EVIDENCE.source.criticalSafety, 18);
   assert.equal(EVIDENCE.source.sectionsEn, 150);

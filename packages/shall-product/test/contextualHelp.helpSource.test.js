@@ -4,7 +4,7 @@
 // dependency-free; this test is the integration seam. It loads the real merged
 // help source (docs/help/shall-help.v1.json), builds a real helpCenter index
 // and passes the actual getHelpArticle + resolveHelpDeepLink resolver as the
-// anchorExists callback. It then resolves all 37 content sets / 62 helpIds
+// anchorExists callback. It then resolves all 46 content sets / 101 helpIds
 // back through the same resolver, including per-entry anchor overrides.
 
 import { test } from 'node:test';
@@ -47,22 +47,22 @@ const anchorExists = ({ articleId, slug, anchor }) => {
   );
 };
 
-test('contextualHelp anchors resolve against the real merged help source (37 content sets, 62 helpIds)', () => {
+test('contextualHelp anchors resolve against the real merged help source (46 content sets, 101 helpIds)', () => {
   const before = anchorCalls.count;
   const report = checkContextualHelpRegistry({ anchorExists });
   assert.equal(report.ok, true, JSON.stringify(report.errors));
   assert.deepEqual(report.errors, []);
-  assert.equal(report.summary.entries, 62);
-  assert.equal(report.summary.helpIds, 62);
-  assert.equal(report.summary.contents, 37);
-  assert.equal(report.summary.localizedBlocks, 74);
-  assert.equal(report.summary.sectionsValidated, 37 * 2 * 12);
-  assert.equal(report.summary.examples, 74);
+  assert.equal(report.summary.entries, 101);
+  assert.equal(report.summary.helpIds, 101);
+  assert.equal(report.summary.contents, 46);
+  assert.equal(report.summary.localizedBlocks, 92);
+  assert.equal(report.summary.sectionsValidated, 46 * 2 * 12);
+  assert.equal(report.summary.examples, 92);
 
   // One validator call per content-set default plus every entry-specific
-  // override: 58 distinct references over 37 content sets and 62 helpIds.
-  const expectedRefs = 37 + Object.keys(CONTEXTUAL_HELP_ENTRY_ARTICLE_REFS).length;
-  assert.equal(expectedRefs, 58);
+  // override: 67 distinct references over 46 content sets and 101 helpIds.
+  const expectedRefs = 46 + Object.keys(CONTEXTUAL_HELP_ENTRY_ARTICLE_REFS).length;
+  assert.equal(expectedRefs, 67);
   assert.equal(anchorCalls.count - before, expectedRefs);
   assert.equal(report.summary.articleRefsValidated, expectedRefs);
 
@@ -76,9 +76,9 @@ test('contextualHelp anchors resolve against the real merged help source (37 con
   }
 });
 
-test('all 37 content-set defaults and every entry-specific override point at real source anchors', () => {
+test('all 46 content-set defaults and every entry-specific override point at real source anchors', () => {
   const contentIds = Object.keys(CONTEXTUAL_HELP_CONTENT);
-  assert.equal(contentIds.length, 37);
+  assert.equal(contentIds.length, 46);
   for (const [contentId, def] of Object.entries(CONTEXTUAL_HELP_CONTENT)) {
     assert.ok(SOURCE_ARTICLE_IDS.has(def.articleId), `${contentId} article ${def.articleId}`);
     assert.equal(anchorExists({ articleId: def.articleId, slug: def.slug, anchor: def.anchor }), true, contentId);
@@ -89,9 +89,9 @@ test('all 37 content-set defaults and every entry-specific override point at rea
   }
 });
 
-test('every one of the 62 helpIds answers ok=true with a resolvable deep link in en and ar', () => {
-  assert.equal(CONTEXTUAL_HELP_ENTRIES.length, 62);
-  assert.equal(new Set(CONTEXTUAL_HELP_ENTRIES.map((entry) => entry.helpId)).size, 62);
+test('every one of the 101 helpIds answers ok=true with a resolvable deep link in en and ar', () => {
+  assert.equal(CONTEXTUAL_HELP_ENTRIES.length, 101);
+  assert.equal(new Set(CONTEXTUAL_HELP_ENTRIES.map((entry) => entry.helpId)).size, 101);
 
   for (const entry of CONTEXTUAL_HELP_ENTRIES) {
     for (const locale of ['en', 'ar']) {
@@ -123,7 +123,7 @@ test('every one of the 62 helpIds answers ok=true with a resolvable deep link in
 
 test('listContextualHelpEntries exposes the same effective articleRef as each answer', () => {
   const listed = listContextualHelpEntries();
-  assert.equal(listed.length, 62);
+  assert.equal(listed.length, 101);
   for (const item of listed) {
     const answer = answerContextualHelp({ helpId: item.helpId });
     assert.equal(item.articleRef.source, answer.articleRef.source);

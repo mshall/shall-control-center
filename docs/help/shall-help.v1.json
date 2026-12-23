@@ -1,11 +1,11 @@
 {
   "schema": "shall.help.source.v1",
-  "version": "1.4.3",
+  "version": "1.4.4",
   "updatedAt": "2026-12-23",
   "evaluatedAt": "2026-12-23T00:00:00Z",
   "sourceStatus": "baseline-authored-unreviewed",
   "reviewed": false,
-  "reviewNote": "Baseline help content plus the w300 coverage expansion, w309 accuracy remediation, SW-315 metadata remediation and w337 wired-Help-search copy accuracy update, authored from a static source read at behaviorBaseline f1324b8. Added localeDirections, read-only helpCapability (top-level, per article and per interactive entry), safe synthetic examples (en + ar), interactiveEntries accessibility metadata, and Arabic bidi isolation of technical identifiers. Accuracy: opt-in schedule executor (SHALL_SCHEDULE_EXECUTOR=1, default OFF, no UI toggle), staged live-profile file restore with the live SQLite database never overwritten, Help Center search documented as wired in-app behind the owner-only local GET /api/v1/help/search route (opened from the header/sidebar Help Center button, command palette or F1; no external search; not offline-packaged), seven missing error-code mappings added, and API-only inventory rows marked apiOnly. No independent review: verifiedAt/verifiedBaseline stay null for every criticalSafety article, reviewQueue is pending-independent-review and the benchmark is unreviewed. Metadata is source declaration only; rendered DOM/accessibility behaviour was not observed by this slice. w337 F-002 update: these Help search claims match the wired w324 runtime route and w330 Help Center UI; the 18 critical articles remain pending independent review and the benchmark remains unreviewed. v7.1 dedicated UI-content update (SW-516; source v1.4.0): added dedicated EN+AR articles for Release Provenance, Context Quality and Project Health that document read-only on-demand reports, source-checkout Unknown/verified:false, currentRequirements not observed, correction hints without auto-apply, project picker/unknown dimensions and no repairs; all three remain baseline-authored and unreviewed. v7.1 SW-525-F1 wording refresh (w538; source v1.4.1): corrected the Context Quality EN+AR current-requirements section and both synthetic examples to match the shipped KPI — label 'Current requirements observed', value 'not observed', with any reported count (for example 'reported 0') shown only in the sub-line; removed the stale 'stays at zero' wording. Counts and review state unchanged (26 articles / 18 critical / 127 EN + 127 AR sections / 52 examples; reviewed:false, every verifiedAt null). v7.1 SW-588 Help slice (source v1.4.2): Context Quality EN+AR now matches the persisted prompt-requirement observation (KPI label 'Current requirements observed' with the actual observed count, 'not observed' only when no observation is supplied); Steer is documented as shipped — owner-only POST /api/v1/prompts/:id/steer, queued/waiting only, explicit confirmation, expected revision / 409 reload, guidance stored and included in the next claim, Stop remains in force, a running prompt cannot be steered mid-turn. Added two unreviewed EN+AR articles (workspace-tree, rich-responses) with search aliases and metadata-only contextual helpIds; counts are now 28 articles / 18 critical / 141 EN + 141 AR sections / 56 examples / 55 interactive entries; reviewed:false, every verifiedAt null, coverage RED. v7.1 SW-611 findings fix (source v1.4.3): fixed the 7 independent-audit findings — rich responses now says host wiring is live; Steer uses 409 steer/claimed and adds shipped steer/* errorCodes; remote-device-loss documents V7 pairing TTL, manual lockout, rate limits and Settings UI and removes the stale no-rate-limiter claim; backup-restore adds isolated restore readiness/preview/apply and hardening; new Account security EN+AR article with 7 metadata-only contextual helpIds (no DOM hooks yet); workspace-tree uses shipped smart-view/status labels; removed the internal workstream token. No review or verification was fabricated: reviewed:false, 18 critical pending, 0/18 independent, coverage RED.",
+  "reviewNote": "Baseline help content plus the w300 coverage expansion, w309 accuracy remediation, SW-315 metadata remediation and w337 wired-Help-search copy accuracy update, authored from a static source read at behaviorBaseline f1324b8. Added localeDirections, read-only helpCapability (top-level, per article and per interactive entry), safe synthetic examples (en + ar), interactiveEntries accessibility metadata, and Arabic bidi isolation of technical identifiers. Accuracy: opt-in schedule executor (SHALL_SCHEDULE_EXECUTOR=1, default OFF, no UI toggle), staged live-profile file restore with the live SQLite database never overwritten, Help Center search documented as wired in-app behind the owner-only local GET /api/v1/help/search route (opened from the header/sidebar Help Center button, command palette or F1; no external search; not offline-packaged), seven missing error-code mappings added, and API-only inventory rows marked apiOnly. No independent review: verifiedAt/verifiedBaseline stay null for every criticalSafety article, reviewQueue is pending-independent-review and the benchmark is unreviewed. Metadata is source declaration only; rendered DOM/accessibility behaviour was not observed by this slice. w337 F-002 update: these Help search claims match the wired w324 runtime route and w330 Help Center UI; the 18 critical articles remain pending independent review and the benchmark remains unreviewed. v7.1 dedicated UI-content update (SW-516; source v1.4.0): added dedicated EN+AR articles for Release Provenance, Context Quality and Project Health that document read-only on-demand reports, source-checkout Unknown/verified:false, currentRequirements not observed, correction hints without auto-apply, project picker/unknown dimensions and no repairs; all three remain baseline-authored and unreviewed. v7.1 SW-525-F1 wording refresh (w538; source v1.4.1): corrected the Context Quality EN+AR current-requirements section and both synthetic examples to match the shipped KPI — label 'Current requirements observed', value 'not observed', with any reported count (for example 'reported 0') shown only in the sub-line; removed the stale 'stays at zero' wording. Counts and review state unchanged (26 articles / 18 critical / 127 EN + 127 AR sections / 52 examples; reviewed:false, every verifiedAt null). v7.1 SW-588 Help slice (source v1.4.2): Context Quality EN+AR now matches the persisted prompt-requirement observation (KPI label 'Current requirements observed' with the actual observed count, 'not observed' only when no observation is supplied); Steer is documented as shipped — owner-only POST /api/v1/prompts/:id/steer, queued/waiting only, explicit confirmation, expected revision / 409 reload, guidance stored and included in the next claim, Stop remains in force, a running prompt cannot be steered mid-turn. Added two unreviewed EN+AR articles (workspace-tree, rich-responses) with search aliases and metadata-only contextual helpIds; counts are now 28 articles / 18 critical / 141 EN + 141 AR sections / 56 examples / 55 interactive entries; reviewed:false, every verifiedAt null, coverage RED. v7.1 SW-611 findings fix (source v1.4.3): fixed the 7 independent-audit findings — rich responses now says host wiring is live; Steer uses 409 steer/claimed and adds shipped steer/* errorCodes; remote-device-loss documents V7 pairing TTL, manual lockout, rate limits and Settings UI and removes the stale no-rate-limiter claim; backup-restore adds isolated restore readiness/preview/apply and hardening; new Account security EN+AR article with 7 metadata-only contextual helpIds (no DOM hooks yet); workspace-tree uses shipped smart-view/status labels; removed the internal workstream token. No review or verification was fabricated: reviewed:false, 18 critical pending, 0/18 independent, coverage RED. v7.1 SW-621 PWR-10 Help slice (source v1.4.4): added the Device Power & Recovery EN+AR article and metadata-only contextual helpIds/content sets for the power panel, read-only readiness (12 injected checks), capability gates, thresholds/checkpoint/bounded watchdog/reconnect/safe resume, portable transfer with fencing and reconciliation, issuer+subject account isolation/one-time pairing/offline unlink, the Intel MacBookPro16,1 x86_64 secondary candidate and untested per-model matrix, trusted LAN relay/no public ports, and the seven honest states (WoL is not cold boot; no boot promise without power). The current build is a pure synthetic model only, not wired, with no real device/power/network action. No DOM hooks in this slice; no review fabricated: reviewed:false, 18 critical pending, 0/18 independent, coverage RED.",
   "defaultLocale": "en",
   "fallbackLocale": "en",
   "localeDirections": {
@@ -5547,6 +5547,309 @@
           "text": "مثال اصطناعي: مالك تجريبي بيفتح إعدادات ← أمان الحساب، يضغط Refresh status، وبعدين Grant consent ← Confirm ويشوف consent epoch زاد واحد ومدخل تدقيق جديد ظهر. Withdraw consent ← Confirm بيزيد الاتنين epochs. Revoke account ← Confirm بيطلب تسجيل دخول حديث لو الجلسة قديمة، وبعدين ينهي الجلسة ويورّي شاشة Account revoked النهائية؛ Delete account بيعمل نفس الحاجة ويسيب tombstone مش مسح بيانات."
         }
       ]
+    },
+    {
+      "id": "power-recovery",
+      "slug": "power-recovery",
+      "category": "plugins-and-access",
+      "criticalSafety": false,
+      "version": "1.0.0",
+      "updatedAt": "2026-12-23",
+      "sourceStatus": "baseline-authored-unreviewed",
+      "verifiedAt": null,
+      "verifiedBaseline": null,
+      "labels": [
+        "simulated",
+        "unavailable"
+      ],
+      "errorCodes": [],
+      "screens": [
+        "remote"
+      ],
+      "actions": [],
+      "anchors": [
+        "what",
+        "readiness",
+        "states",
+        "relay",
+        "capabilities",
+        "thresholds",
+        "transfer",
+        "account-isolation",
+        "intel-matrix",
+        "limits"
+      ],
+      "aliases": {
+        "en": [
+          "device power and recovery",
+          "device power & recovery",
+          "power recovery",
+          "power and recovery",
+          "power-recovery",
+          "readiness",
+          "readiness wizard",
+          "readiness report",
+          "power readiness",
+          "keep awake",
+          "keep-awake",
+          "temporary keep-awake",
+          "wake",
+          "wake from sleep",
+          "wake on lan",
+          "wake-on-lan",
+          "wol",
+          "ac restore",
+          "restore power on ac return",
+          "lock screen",
+          "sleep",
+          "restart",
+          "shut down",
+          "shutdown",
+          "diagnostics",
+          "collect diagnostics",
+          "workload transfer",
+          "portable workload",
+          "battery threshold",
+          "thermal threshold",
+          "checkpoint",
+          "watchdog",
+          "reconnect",
+          "safe resume",
+          "lan relay",
+          "always-on relay",
+          "public ports",
+          "intel macbook pro 16",
+          "macbook pro 16-inch 2019",
+          "MacBookPro16,1",
+          "x86_64",
+          "per-model matrix",
+          "untested",
+          "synthetic",
+          "power states",
+          "unreachable",
+          "wake requested",
+          "booting",
+          "filevault required",
+          "confirmed off",
+          "authenticated health check",
+          "offline unlink",
+          "pairing",
+          "account isolation",
+          "issuer subject",
+          "no boot without power",
+          "wol is not cold boot"
+        ],
+        "ar": [
+          "تعافي الطاقة",
+          "الطاقة والتعافي",
+          "جهاز الطاقة",
+          "لوحة الطاقة",
+          "جاهزية الطاقة",
+          "الجاهزية",
+          "معالج الجاهزية",
+          "تقرير الجاهزية",
+          "إيقاظ",
+          "إيقاظ من السكون",
+          "wake on lan",
+          "wol",
+          "استرجاع الطاقة",
+          "استعادة الطاقة عند عودة التيار",
+          "قفل الشاشة",
+          "سكون",
+          "إعادة تشغيل",
+          "إيقاف التشغيل",
+          "تشخيصات",
+          "جمع التشخيصات",
+          "نقل عبء العمل",
+          "نقل العمل المحمول",
+          "حدود البطارية",
+          "حدود الحرارة",
+          "نقطة تحقق",
+          "checkpoint",
+          "watchdog",
+          "المراقب",
+          "إعادة اتصال",
+          "استئناف آمن",
+          "مرحّل LAN",
+          "مرحّل محلي",
+          "مرحّل دائم التشغيل",
+          "منافذ عامة",
+          "MacBookPro16,1",
+          "intel",
+          "x86_64",
+          "مصفوفة",
+          "غير مختبر",
+          "اصطناعي",
+          "حالات الطاقة",
+          "غير قابل للوصول",
+          "طلب إيقاظ",
+          "قيد الإقلاع",
+          "FileVault",
+          "متوقف مؤكد",
+          "فحص صحي موثق",
+          "فصل دون اتصال",
+          "إقران",
+          "عزل الحساب",
+          "issuer",
+          "subject"
+        ]
+      },
+      "locales": {
+        "en": {
+          "locale": "en",
+          "title": "Device Power & Recovery: read-only readiness, honest states and synthetic limits",
+          "headings": [
+            "What Device Power & Recovery is today",
+            "Read-only readiness checks",
+            "Honest states: what a device is really doing",
+            "LAN relay, Wake-on-LAN and boot limits",
+            "Capability-gated commands",
+            "Battery and thermal thresholds, checkpoint and watchdog",
+            "Portable workload transfer",
+            "Account isolation, pairing and offline unlink",
+            "Intel MacBook Pro 16-inch 2019 and the per-model matrix",
+            "Current limits: synthetic model only, nothing wired"
+          ],
+          "body": [
+            {
+              "id": "what",
+              "heading": "What Device Power & Recovery is today",
+              "text": "Device Power & Recovery is the planned My Devices panel for a read-only readiness report and, later, capability-gated power controls. In this build it is a pure synthetic model only: the pure powerRecovery.js module in the shall-product package has no route, no UI panel, no scheduler, no runtime wiring and no DOM help hooks. There are no live probes and no real device, power, battery, relay, network or account action. This article and its metadata-only contextual helpIds document the model's rules; nothing here submits a command or changes a device."
+            },
+            {
+              "id": "readiness",
+              "heading": "Read-only readiness checks",
+              "text": "The readiness report is read-only. It takes only injected host facts and injected evidence and returns a verdict of ready, limited, untested or unsupported with 12 checks and 9 capability rows. The checks cover architecture (platform, architecture, model identifier such as MacBookPro16,1); OS and security support; compatible agents; compatible tools; battery health; AC power; thermal and resource limits (thermal pressure and temperature, free memory and disk); network adapter (for example connected Wi-Fi); wake settings (WoL and AC restore support); lid and clamshell mode with an external display; login and FileVault requirements; and an independent always-on LAN relay. Omitted facts stay untested and never become ready or supported. The report also carries heartbeat, active work, power, last successful test and restrictions. It performs no probe and changes nothing."
+            },
+            {
+              "id": "states",
+              "heading": "Honest states: what a device is really doing",
+              "text": "The model derives exactly one of seven states from injected relay, host, heartbeat, health, wake-request and off facts: unreachable; sleep; wake_requested; booting; login_or_filevault_required; ready; confirmed_off. A wake request is only wake_requested; it is not proof of boot. ready requires a fresh authenticated:true, ok:true health check. confirmed_off requires fresh confirmation. The progression sleep → wake_requested → booting → login_or_filevault_required → ready is an observation sequence, never a promise. A stale heartbeat is unreachable. Wake-on-LAN is not a cold boot and never guarantees boot; a host with no power source cannot be promised to boot. Locked boot or a login or FileVault requirement is reported as such and is never bypassed."
+            },
+            {
+              "id": "relay",
+              "heading": "LAN relay, Wake-on-LAN and boot limits",
+              "text": "Wake-from-sleep support needs a trusted, independent, always-on LAN relay with a fresh heartbeat, reachable only over the private local network or the private mobile transport. The evaluator accepts a relay only when it is trusted, independent, always-on, available and has a fresh heartbeat, and reports supported, unsupported or untested honestly. A relay with public ports, that is untrusted, not independent, not always-on, unavailable or has a stale heartbeat is refused for wake. There are no public ports and no port forwarding. Relay status is not a boot promise: WoL wakes a sleeping host only, is not a cold boot, and never proves that a powered-off host will start. An unavailable or untested relay keeps wake closed."
+            },
+            {
+              "id": "capabilities",
+              "heading": "Capability-gated commands",
+              "text": "Nine capability definitions exist: wake, ac_restore, keep_awake, lock, sleep, restart, shutdown, diagnostics and workload_transfer. Each capability is a gate, not an exec: evaluatePowerCommand returns allowed or refused and an expiring, single-use, immediate grant object that nothing executes in this build. An allowed command needs explicit opt-in, a scoped authorization (device.power.read, device.power.wake, device.power.ac_restore, device.power.keep_awake, device.power.lock, device.power.sleep, device.power.restart, device.power.shutdown, device.power.diagnostics or workspace.power.transfer), the request's own account (issuer+subject) and device, a valid one-time pairing, a capability whose readiness is proven supported, an allowed state, a step-up confirmation where required (all except diagnostics), a completed drain for sleep, restart and shutdown, and an expiry within the capability's bound. Dedupe and replay protection, per-capability sliding-hour rate limits and an append-only audit trail in the returned ledger apply. Any delayed or non-immediate request (executeAt, notBefore, schedule, delay) and any force, forced power cut, login or FileVault bypass or lid ignore is refused. State matters: login_or_filevault_required, sleep or confirmed_off never allow a cold-boot command; WoL is refused as cold boot."
+            },
+            {
+              "id": "thresholds",
+              "heading": "Battery and thermal thresholds, checkpoint and watchdog",
+              "text": "evaluatePowerThresholds reads configurable battery percent and thermal temperature and pressure ladders: ok → notify → throttle → drain → checkpoint → exhausted; the strongest trigger wins, and AC or charging suspends battery thresholds while thermal still applies. Invalid ordering or unknown keys are rejected. At checkpoint the model requires a checkpoint before exhaustion and stops starting new work; exhausted also stops all work. With no facts the stage is untested and all actions are false — never ok. planWatchdogRecovery bounds reconnect (unreachable) and restart (stalled boot with a complete checkpoint and power) by a sliding 30-minute window with exponential 30s→5min backoff (6 reconnects, 3 restarts), then reports exhausted with nextEligibleAt. ready allows safe_resume only with a complete checkpoint and reconciled:true; otherwise it waits. login_or_filevault_required, sleep, confirmed_off and wake_requested wait and are never bypassed. stopped or revoked stops. Every plan requires re-evaluation, so no delayed destructive command is pre-authorized."
+            },
+            {
+              "id": "transfer",
+              "heading": "Portable workload transfer",
+              "text": "evaluateWorkloadTransfer authorizes portable work only. The work must be kind:'portable' (or portable:true), the target a different eligible, authorized host on the same issuer+subject account (email is never an identity), state ready with a proven workload_transfer capability and scope. It always allocates a strictly newer fencing epoch (max of supplied tokens and epochs + 1) so stale writers are fenced; callers must refuse stale tokens. Uncertain or unknown effects must be reconciled before retry; confirmed_applied effects and effects already applied on the target are skipped and never re-run. pending or not-applied push, deploy or migration requires an idempotency key. stop or revoke is respected and the function always returns executed:false. It is an authorization model, not an executor: it never duplicates a push, deployment or migration."
+            },
+            {
+              "id": "account-isolation",
+              "heading": "Account isolation, pairing and offline unlink",
+              "text": "Device Power & Recovery inherits the existing My Devices remote-control account boundary. A command, transfer or account identity is the issuer+subject pair — an email address is never an identity key; mismatched accounts are refused. Authorization must come from one-time QR or manual pairing that was redeemed, unexpired, not replayed, for this device and this account, plus explicit device and workspace scopes. Unlink or revocation (authorization.unlinkedAt or revokedAt, stop, revoked), including an offline unlink without any online acknowledgement, closes the gate immediately. The model only consumes these as injected inherited inputs; it does not implement or change pairing, auth or the device registry."
+            },
+            {
+              "id": "intel-matrix",
+              "heading": "Intel MacBook Pro 16-inch 2019 and the per-model matrix",
+              "text": "Per-model catalog: MacBook Pro 16-inch 2019 Intel (MacBookPro16,1, x86_64) is an explicit secondary-worker candidate; MacBook Pro M5 Pro (arm64) is a primary candidate; Mac mini, Linux and Windows are future profiles. Intel x86_64 needs its own compatible build (x86_64 or universal) and its own passing hardware evidence; it never inherits Apple Silicon startup behaviour. Evidence must match the model, architecture and build architecture; synthetic evidence is rejected and never promotes hardware. A failed matching hardware test makes the model unsupported; no evidence leaves it untested and every capability stays untested (closed). The per-model matrix is 5 models × 14 scenarios = 70 rows (AC and battery, lid open and closed, Wi-Fi or Ethernet, sleep and deep sleep, charger return, mobile off-LAN, relay down, both asleep, lost power or network, locked boot, stale reconnect): every row is untested with recoveryMs:null and dataLoss:null until its own matching hardware evidence exists; untested stays Pending."
+            },
+            {
+              "id": "limits",
+              "heading": "Current limits: synthetic model only, nothing wired",
+              "text": "Current build: synthetic pure model only — not wired. There is no route, panel, scheduler, runtime, persistence, app.js or v3-client change or DOM hook; the contextual helpIds are metadata only. No real device, power, relay, battery, network, account or credential action was performed or probed, and none of these commands execute. Synthetic fixture and model tests never prove real hardware behaviour or a successful power action; real hardware, power or relay actions need separate explicit permission and evidence. This article and its content are baseline-authored and unreviewed (reviewed:false, 0 independent reviews); the 18 critical help articles remain pending independent review, so Help stays RED. Thresholds, wake timings, relay availability and per-model behaviour all remain pending real evidence."
+            }
+          ]
+        },
+        "ar": {
+          "locale": "ar",
+          "title": "تعافي الطاقة والجهاز: جاهزية للقراءة فقط وحالات أمينة وحدود اصطناعية",
+          "headings": [
+            "إيه هو ⁨Device⁩ ⁨Power⁩ & ⁨Recovery⁩ النهارده",
+            "فحوص الجاهزية للقراءة فقط",
+            "حالات أمينة: الجهاز بيعمل إيه فعلًا",
+            "مرحّل ⁨LAN⁩ و⁨Wake-on-LAN⁩ وحدود الإقلاع",
+            "الأوامر المقيّدة بالقدرات",
+            "حدود البطارية والحرارة ونقطة التحقق والمراقب",
+            "نقل عبء العمل المحمول",
+            "عزل الحساب والإقران والفصل دون اتصال",
+            "⁨MacBook⁩ ⁨Pro⁩ 16 بوصة 2019 ⁨Intel⁩ والمصفوفة لكل موديل",
+            "الحدود الحالية: نموذج اصطناعي بس، ومفيش حاجة موصولة"
+          ],
+          "body": [
+            {
+              "id": "what",
+              "heading": "إيه هو ⁨Device⁩ ⁨Power⁩ & ⁨Recovery⁩ النهارده",
+              "text": "⁨Device⁩ ⁨Power⁩ & ⁨Recovery⁩ هي لوحة ⁨My⁩ ⁨Devices⁩ المخططة لتقرير جاهزية للقراءة فقط، وبعدين أوامر طاقة مقيّدة بالقدرات. في الإصدار ده هي نموذج اصطناعي نقي بس: ⁨powerRecovery.js⁩ من غير ⁨route⁩ ولا لوحة ⁨UI⁩ ولا ⁨scheduler⁩ ولا ربط ⁨runtime⁩ ولا ⁨DOM⁩ ⁨help⁩ ⁨hooks⁩. مفيش فحوص حية ولا أي فعل حقيقي على جهاز أو طاقة أو بطارية أو مرحّل أو شبكة أو حساب. المقال ده و⁨helpIds⁩ الوصفية بيوثّقوا قواعد النموذج؛ ومفيش حاجة هنا بتبعت أمر أو بتغيّر جهاز."
+            },
+            {
+              "id": "readiness",
+              "heading": "فحوص الجاهزية للقراءة فقط",
+              "text": "تقرير الجاهزية للقراءة فقط. بياخد ⁨facts⁩ جهاز محقونة وأدلة محقونة بس، وبيرجّع حكم ⁨ready⁩ أو ⁨limited⁩ أو ⁨untested⁩ أو ⁨unsupported⁩ مع 12 فحص و9 صفوف قدرات. الفحوص بتغطي المعمارية (⁨platform⁩ و⁨architecture⁩ ومعرّف الموديل زي ⁨MacBookPro16⁩,1)؛ دعم نظام التشغيل والأمان؛ الوكلاء المتوافقين؛ الأدوات المتوافقة؛ صحة البطارية؛ ⁨AC⁩؛ حدود الحرارة والموارد (الضغط/الحرارة، والذاكرة والقرص الفاضيين)؛ محوّل الشبكة (زي ⁨Wi-Fi⁩ متصل)؛ إعدادات الاستيقاظ (دعم ⁨WoL⁩ و⁨AC⁩ ⁨restore⁩)؛ الغطاء ووضع ⁨clamshell⁩ مع شاشة خارجية؛ تسجيل الدخول و⁨FileVault⁩؛ ومرحّل ⁨LAN⁩ مستقل دائم التشغيل. الـ ⁨facts⁩ الناقصة تفضل ⁨untested⁩ وعمرها ما تبقى ⁨ready⁩ أو ⁨supported⁩. التقرير كمان بيحمل ⁨heartbeat⁩ والشغل النشط والطاقة وآخر اختبار ناجح والقيود. ما بيعملش أي فحص وما بيغيّرش حاجة."
+            },
+            {
+              "id": "states",
+              "heading": "حالات أمينة: الجهاز بيعمل إيه فعلًا",
+              "text": "النموذج بيشتق واحدة من سبع حالات من ⁨facts⁩ مرحّل وجهاز و⁨heartbeat⁩ و⁨health⁩ وطلب إيقاظ وإطفاء محقونة: ⁨unreachable⁩؛ ⁨sleep⁩؛ ⁨wake_requested⁩؛ ⁨booting⁩؛ ⁨login_or_filevault_required⁩؛ ⁨ready⁩؛ ⁨confirmed_off⁩. طلب الإيقاظ هو ⁨wake_requested⁩ بس؛ مش دليل إقلاع. ⁨ready⁩ محتاجة فحص صحي طازج ⁨authenticated:true⁩, ⁨ok:true⁩. ⁨confirmed_off⁩ محتاجة تأكيد طازج. التدرّج ⁨sleep⁩ → ⁨wake_requested⁩ → ⁨booting⁩ → ⁨login_or_filevault_required⁩ → ⁨ready⁩ تسلسل ملاحظة، وعمره ما يكون وعد. ⁨heartbeat⁩ القديم يبقى ⁨unreachable⁩. ⁨Wake-on-LAN⁩ مش ⁨cold⁩ ⁨boot⁩ وعمره ما يضمن الإقلاع؛ والجهاز اللي من غير مصدر طاقة ما ينفعش يتوعد بالإقلاع. الإقلاع المقفول أو ⁨login/FileVault⁩ المطلوب بيتقال زي ما هو وعمره ما يتخطى."
+            },
+            {
+              "id": "relay",
+              "heading": "مرحّل ⁨LAN⁩ و⁨Wake-on-LAN⁩ وحدود الإقلاع",
+              "text": "دعم الإيقاظ من السكون محتاج مرحّل ⁨LAN⁩ موثوق ومستقل ودائم التشغيل مع ⁨heartbeat⁩ طازج، ومتاح على الشبكة المحلية الخاصة أو مسار الموبايل الخاص بس. المقيّم بيقبل المرحّل بس لما يكون موثوق ومستقل ودائم التشغيل ومتاح و⁨heartbeat⁩ طازج، وبيرجّع ⁨supported⁩ أو ⁨unsupported⁩ أو ⁨untested⁩ بأمانة. مرحّل فيه منافذ عامة، أو غير موثوق، أو مش مستقل، أو مش دائم التشغيل، أو مش متاح، أو ⁨heartbeat⁩ قديم بيترفض للإيقاظ. مفيش منافذ عامة ولا ⁨port⁩ ⁨forwarding⁩. حالة المرحّل مش وعد إقلاع: ⁨WoL⁩ بيوقّظ جهاز نايم بس، ومش ⁨cold⁩ ⁨boot⁩، وعمره ما يثبت إن جهاز مطفي هيقوم. مرحّل ⁨unavailable⁩ أو ⁨untested⁩ معناها الإيقاظ يفضل مقفول."
+            },
+            {
+              "id": "capabilities",
+              "heading": "الأوامر المقيّدة بالقدرات",
+              "text": "9 تعريفات قدرة موجودة: ⁨wake⁩ و⁨ac_restore⁩ و⁨keep_awake⁩ و⁨lock⁩ و⁨sleep⁩ و⁨restart⁩ و⁨shutdown⁩ و⁨diagnostics⁩ و⁨workload_transfer⁩. كل قدرة بوابة مش تنفيذ: ⁨evaluatePowerCommand⁩ بيرجّع ⁨allowed or refused⁩ وكائن ⁨grant⁩ فوري أحادي الاستخدام منتهي الصلاحية مفيش حاجة بتنفذه في الإصدار ده. الأمر المسموح محتاج ⁨opt-in⁩ صريح، وتصريح مقيّد بالنطاق (⁨device.power.read⁩ أو ⁨wake⁩ أو ⁨ac_restore⁩ أو ⁨keep_awake⁩ أو ⁨lock⁩ أو ⁨sleep⁩ أو ⁨restart⁩ أو ⁨shutdown⁩ أو ⁨diagnostics⁩، أو ⁨workspace.power.transfer⁩)، وحساب الطلب نفسه (⁨issuer⁩+⁨subject⁩) وجهازه، وإقران أحادي الاستخدام صالح، وقدرة جاهزيتها مثبتة ⁨supported⁩، وحالة مسموحة، وتأكيد ⁨step-up⁩ حيث مطلوب (الكل إلا ⁨diagnostics⁩)، و⁨drain⁩ مكتمل لـ ⁨sleep, restart and shutdown⁩، وانتهاء داخل حد القدرة. حماية الدبلوكيت/الـ ⁨replay⁩ وحدود المعدل المنزلقة لكل قدرة في الساعة وسجل تدقيق ⁨append-only⁩ في الـ ⁨ledger⁩ الراجع بتنطبق. أي طلب مؤجل/غير فوري (⁨executeAt⁩، ⁨notBefore⁩، ⁨schedule⁩، ⁨delay⁩) وأي ⁨force⁩ أو قطع قسري أو تخطي ⁨login or FileVault⁩ أو تجاهل الغطاء بيترفض. الحالات مهمة: ⁨login_or_filevault_required⁩ أو ⁨sleep⁩ أو ⁨confirmed_off⁩ عمرهم ما يسمحوا بأمر إقلاع؛ و⁨WoL⁩ بيترفض كـ ⁨cold⁩ ⁨boot⁩."
+            },
+            {
+              "id": "thresholds",
+              "heading": "حدود البطارية والحرارة ونقطة التحقق والمراقب",
+              "text": "⁨evaluatePowerThresholds⁩ بيقرا سلالم نسبة البطارية والحرارة/الضغط الحراري القابلة للضبط: ⁨ok⁩ → ⁨notify⁩ → ⁨throttle⁩ → ⁨drain⁩ → ⁨checkpoint⁩ → ⁨exhausted⁩؛ أقوى سبب بيفوز، و⁨AC⁩/الشحن بيعلّق حدود البطارية بينما الحرارة لسه بتنطبق. الترتيب الغلط أو المفاتيح المجهولة بتترفض. في ⁨checkpoint⁩ النموذج بيطلب نقطة تحقق قبل النفاد وبيوقف بدء شغل جديد؛ و⁨exhausted⁩ كمان بيوقف كل الشغل. من غير ⁨facts⁩ المرحلة ⁨untested⁩ وكل الأفعال ⁨false⁩ — مش ⁨ok⁩ أبدًا. ⁨planWatchdogRecovery⁩ بيحدّ إعادة الاتصال (⁨unreachable⁩) وإعادة التشغيل (إقلاع متعطل مع ⁨checkpoint⁩ مكتمل وطاقة) في نافذة منزلقة 30 دقيقة مع ⁨backoff⁩ أسّي 30s→5⁨min⁩ (6 إعادة اتصال، 3 إعادة تشغيل)، وبعدين بيقول ⁨exhausted⁩ مع ⁨nextEligibleAt⁩. ⁨ready⁩ بتسمح بـ ⁨safe_resume⁩ بس مع ⁨checkpoint⁩ مكتمل و⁨reconciled:true⁩؛ وإلا بتستنى. ⁨login_or_filevault_required⁩ و⁨sleep⁩ و⁨confirmed_off⁩ و⁨wake_requested⁩ بيستنوا وعمرهم ما يتخطّوا. ⁨stopped or revoked⁩ بيوقف. كل خطة بتطلب إعادة تقييم، فمفيش أمر تدميري مؤجل متفوض مقدمًا."
+            },
+            {
+              "id": "transfer",
+              "heading": "نقل عبء العمل المحمول",
+              "text": "⁨evaluateWorkloadTransfer⁩ بيصرّح بالشغل المحمول بس. الشغل لازم يكون ⁨kind⁩:'⁨portable⁩' (أو ⁨portable:true⁩)، والهدف جهاز تاني مؤهّل ومصرّح على نفس حساب ⁨issuer⁩+⁨subject⁩ (الإيميل عمره ما يكون هوية)، وحالته ⁨ready⁩ مع قدرة ونطاق ⁨workload_transfer⁩ مثبتين. دايمًا بيخصص ⁨fencing⁩ ⁨epoch⁩ أحدث بشكل صارم (أقصى التوكنات/⁨epochs⁩ المقدمة + 1) عشان الكُتّاب القدام يتفصلوا؛ والمتصل لازم يرفض التوكنات القديمة. الآثار غير المؤكدة أو المجهولة لازم تتصالح قبل الإعادة؛ والآثار ⁨confirmed_applied⁩ والمطبقة بالفعل على الهدف بتتخطى وعمرها ما تتعاد. ⁨push⁩ أو ⁨deploy⁩ أو ⁨migration⁩ من نوع ⁨pending or not-applied⁩ محتاج ⁨idempotency⁩ ⁨key⁩. ⁨stop or revoke⁩ بيتحترم والدالة دايمًا بترجع ⁨executed:false⁩. دي نماذج تصريح مش منفّذ: عمرها ما تكرر ⁨push⁩ أو ⁨deployment⁩ أو ⁨migration⁩."
+            },
+            {
+              "id": "account-isolation",
+              "heading": "عزل الحساب والإقران والفصل دون اتصال",
+              "text": "⁨Device⁩ ⁨Power⁩ & ⁨Recovery⁩ بيورث حدود حساب ⁨My⁩ ⁨Devices⁩ / ⁨remote-control⁩ الموجودة. هوية الأمر أو النقل أو الحساب هي زوج ⁨issuer⁩+⁨subject⁩ — عنوان الإيميل عمره ما يكون مفتاح هوية؛ والحسابات المختلفة بتترفض. التصريح لازم يجي من إقران ⁨QR⁩ أو يدوي أحادي الاستخدام اتسترجع وانتهاؤه ما جاش ومش معاد، لنفس الجهاز والحساب، مع نطاقات جهاز ومساحة عمل صريحة. الـ ⁨unlink⁩ أو الإبطال (⁨authorization.unlinkedAt⁩ أو ⁨revokedAt⁩، ⁨stop⁩، ⁨revoked⁩)، بما فيه فصل دون اتصال من غير أي إقرار أونلاين، بيقفل البوابة فورًا. النموذج بيستهلك دي كمدخلات موروثة محقونة بس؛ وما بينفذش ولا بيغيّر الإقران أو الـ ⁨auth⁩ أو ⁨device⁩ ⁨registry⁩."
+            },
+            {
+              "id": "intel-matrix",
+              "heading": "⁨MacBook⁩ ⁨Pro⁩ 16 بوصة 2019 ⁨Intel⁩ والمصفوفة لكل موديل",
+              "text": "كتالوج لكل موديل: ⁨MacBook⁩ ⁨Pro⁩ 16 بوصة 2019 ⁨Intel⁩ (⁨MacBookPro16⁩,1، ⁨x86_64⁩) مرشّح ثانوي صريح؛ ⁨MacBook⁩ ⁨Pro⁩ ⁨M5⁩ ⁨Pro⁩ (⁨arm64⁩) مرشّح أساسي؛ ⁨Mac⁩ ⁨mini⁩ و⁨Linux⁩ و⁨Windows⁩ بروفايلات مستقبلية. ⁨Intel⁩ ⁨x86_64⁩ محتاج ⁨build⁩ متوافق خاص بيه (⁨x86_64⁩ أو ⁨universal⁩) ودليل عتاد ناجح خاص بيه؛ وعمره ما يورث سلوك بدء ⁨Apple⁩ ⁨Silicon⁩. الدليل لازم يطابق الموديل والمعمارية ومعمارية الـ ⁨build⁩؛ الدليل الاصطناعي بيترفض وعمره ما بيرقّي العتاد. اختبار عتاد مطابق فاشل بيخلي الموديل ⁨unsupported⁩؛ وغياب الدليل بيسيبه ⁨untested⁩ وكل قدراته تفضل ⁨untested⁩ (مقفولة). المصفوفة لكل موديل هي 5 موديلات × 14 سيناريو = 70 صف (⁨AC⁩/بطارية، غطاء مفتوح/مقفول، ⁨Wi-Fi⁩ أو إيثرنت، ⁨sleep⁩ و⁨deep sleep⁩، رجوع الشاحن، موبايل برا ⁨LAN⁩، المرحّل واقع، الاتنين نايمين، ضياع الطاقة/الشبكة، إقلاع مقفول، إعادة اتصال قديمة): كل صف ⁨untested⁩ مع ⁨recoveryMs:null⁩ و⁨dataLoss:null⁩ لحد ما دليل عتاده المطابق يجي؛ وغير المختبر يفضل ⁨Pending⁩."
+            },
+            {
+              "id": "limits",
+              "heading": "الحدود الحالية: نموذج اصطناعي بس، ومفيش حاجة موصولة",
+              "text": "الإصدار الحالي: نموذج اصطناعي نقي بس — مش موصول. مفيش ⁨route⁩ ولا لوحة ولا ⁨scheduler⁩ ولا ⁨runtime⁩ ولا ⁨persistence⁩ ولا تغيير ⁨app.js⁩ و⁨v3-client⁩ ولا ⁨DOM⁩ ⁨hook⁩؛ و⁨helpIds⁩ الوصفية ⁨metadata⁩ بس. مفيش أي فعل أو فحص حقيقي على جهاز أو طاقة أو مرحّل أو بطارية أو شبكة أو حساب أو بيانات اعتماد، ومفيش أي أمر من دول بينفذ. اختبارات النموذج/⁨fixture⁩ الاصطناعية عمرها ما تثبت سلوك عتاد حقيقي أو فعل طاقة ناجح؛ وأفعال العتاد/الطاقة/المرحّل الحقيقية محتاجة إذن صريح منفصل ودليل. المقال ده ومحتواه مؤلف كأساس وغير مراجع (⁨reviewed:false⁩، 0 مراجعات مستقلة)؛ و18 مقال مساعدة حرج لسه مستنيين مراجعة مستقلة، فالمساعدة تفضل ⁨RED⁩. الحدود وتوقيتات الإيقاظ وتوفر المرحّل وسلوك كل موديل كلهم لسه مستنيين دليل حقيقي."
+            }
+          ]
+        }
+      },
+      "helpCapability": {
+        "readOnly": true,
+        "noAction": true
+      },
+      "examples": [
+        {
+          "id": "ex-power-recovery-en",
+          "locale": "en",
+          "synthetic": true,
+          "text": "Worked example (synthetic): the Intel model facts are x86_64 but the evidence is an Apple Silicon arm64 pass. Readiness keeps the Intel row untested and every capability untested — commands stay closed. The synthetic per-model matrix reports 70 untested rows with recoveryMs:null and dataLoss:null; no device was woken, powered on, restarted or changed."
+        },
+        {
+          "id": "ex-power-recovery-ar",
+          "locale": "ar",
+          "synthetic": true,
+          "text": "مثال (اصطناعي): ⁨facts⁩ موديل ⁨Intel⁩ بتقول ⁨x86_64⁩ بس الدليل نجاح ⁨Apple⁩ ⁨Silicon⁩ ⁨arm64⁩. الجاهزية بتسيب صف ⁨Intel⁩ ⁨untested⁩ وكل القدرات ⁨untested⁩ — والأوامر تفضل مقفولة. مصفوفة الموديلات الاصطناعية بتقول 70 صف ⁨untested⁩ مع ⁨recoveryMs:null⁩ و⁨dataLoss:null⁩؛ ومفيش جهاز اتصحّى أو اتشغّل أو اتعاد تشغيله أو اتغيّر."
+        }
+      ]
     }
   ],
   "errorCodes": [
@@ -9581,7 +9884,7 @@
       "model-discovery",
       "goal-create-verify"
     ],
-    "note": "No article has an independent review. All 29 articles (18 criticalSafety) remain pending independent review: submittedArticles/submittedCriticalArticles record the w300 coverage batch, and pendingArticles/pendingCriticalArticles list the complete outstanding set. Every critical article keeps verifiedAt=null and verifiedBaseline=null, so the coverage and quality gates stay red for missing critical verification until a named independent review records evidence.",
+    "note": "No article has an independent review. All 30 articles (18 criticalSafety) remain pending independent review: submittedArticles/submittedCriticalArticles record the w300 coverage batch, and pendingArticles/pendingCriticalArticles list the complete outstanding set. Every critical article keeps verifiedAt=null and verifiedBaseline=null, so the coverage and quality gates stay red for missing critical verification until a named independent review records evidence.",
     "pendingCriticalArticles": [
       "emergency-stop",
       "queue-actions",
@@ -9631,10 +9934,11 @@
       "project-health",
       "workspace-tree",
       "rich-responses",
-      "account-security"
+      "account-security",
+      "power-recovery"
     ],
     "pendingCounts": {
-      "articles": 29,
+      "articles": 30,
       "criticalArticles": 18
     }
   },
@@ -10991,6 +11295,864 @@
       "accessibleName": {
         "en": "Help: Terminal signed-out state",
         "ar": "مساعدة: حالة تسجيل الخروج النهائية"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "surface.power-recovery",
+      "helpId": "surface.power-recovery",
+      "contentId": "power-panel",
+      "kind": "surface",
+      "articleId": "power-recovery",
+      "anchor": "what",
+      "accessibleName": {
+        "en": "Help: Device Power & Recovery",
+        "ar": "مساعدة: تعافي الطاقة والجهاز"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "power-recovery.panel",
+      "helpId": "power-recovery.panel",
+      "contentId": "power-panel",
+      "kind": "control",
+      "articleId": "power-recovery",
+      "anchor": "what",
+      "accessibleName": {
+        "en": "Help: Device Power & Recovery panel",
+        "ar": "مساعدة: لوحة تعافي الطاقة والجهاز"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "power-recovery.readiness",
+      "helpId": "power-recovery.readiness",
+      "contentId": "power-readiness",
+      "kind": "control",
+      "articleId": "power-recovery",
+      "anchor": "readiness",
+      "accessibleName": {
+        "en": "Help: Power readiness",
+        "ar": "مساعدة: جاهزية الطاقة"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "power-recovery.readiness.architecture",
+      "helpId": "power-recovery.readiness.architecture",
+      "contentId": "power-readiness",
+      "kind": "control",
+      "articleId": "power-recovery",
+      "anchor": "readiness",
+      "accessibleName": {
+        "en": "Help: Architecture",
+        "ar": "مساعدة: المعمارية"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "power-recovery.readiness.os_security",
+      "helpId": "power-recovery.readiness.os_security",
+      "contentId": "power-readiness",
+      "kind": "control",
+      "articleId": "power-recovery",
+      "anchor": "readiness",
+      "accessibleName": {
+        "en": "Help: OS and security support",
+        "ar": "مساعدة: دعم نظام التشغيل والأمان"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "power-recovery.readiness.agents",
+      "helpId": "power-recovery.readiness.agents",
+      "contentId": "power-readiness",
+      "kind": "control",
+      "articleId": "power-recovery",
+      "anchor": "readiness",
+      "accessibleName": {
+        "en": "Help: Compatible agents",
+        "ar": "مساعدة: الوكلاء المتوافقون"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "power-recovery.readiness.tools",
+      "helpId": "power-recovery.readiness.tools",
+      "contentId": "power-readiness",
+      "kind": "control",
+      "articleId": "power-recovery",
+      "anchor": "readiness",
+      "accessibleName": {
+        "en": "Help: Compatible tools",
+        "ar": "مساعدة: الأدوات المتوافقة"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "power-recovery.readiness.battery_health",
+      "helpId": "power-recovery.readiness.battery_health",
+      "contentId": "power-readiness",
+      "kind": "control",
+      "articleId": "power-recovery",
+      "anchor": "readiness",
+      "accessibleName": {
+        "en": "Help: Battery health",
+        "ar": "مساعدة: صحة البطارية"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "power-recovery.readiness.ac_power",
+      "helpId": "power-recovery.readiness.ac_power",
+      "contentId": "power-readiness",
+      "kind": "control",
+      "articleId": "power-recovery",
+      "anchor": "readiness",
+      "accessibleName": {
+        "en": "Help: AC power",
+        "ar": "مساعدة: التيار الكهربائي"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "power-recovery.readiness.thermal_resource",
+      "helpId": "power-recovery.readiness.thermal_resource",
+      "contentId": "power-readiness",
+      "kind": "control",
+      "articleId": "power-recovery",
+      "anchor": "readiness",
+      "accessibleName": {
+        "en": "Help: Thermal and resource limits",
+        "ar": "مساعدة: الحرارة وحدود الموارد"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "power-recovery.readiness.network_adapter",
+      "helpId": "power-recovery.readiness.network_adapter",
+      "contentId": "power-readiness",
+      "kind": "control",
+      "articleId": "power-recovery",
+      "anchor": "readiness",
+      "accessibleName": {
+        "en": "Help: Network adapter",
+        "ar": "مساعدة: محوّل الشبكة"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "power-recovery.readiness.wake_settings",
+      "helpId": "power-recovery.readiness.wake_settings",
+      "contentId": "power-readiness",
+      "kind": "control",
+      "articleId": "power-recovery",
+      "anchor": "readiness",
+      "accessibleName": {
+        "en": "Help: Wake settings",
+        "ar": "مساعدة: إعدادات الاستيقاظ"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "power-recovery.readiness.lid",
+      "helpId": "power-recovery.readiness.lid",
+      "contentId": "power-readiness",
+      "kind": "control",
+      "articleId": "power-recovery",
+      "anchor": "readiness",
+      "accessibleName": {
+        "en": "Help: Lid and clamshell",
+        "ar": "مساعدة: الغطاء ووضع الإغلاق"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "power-recovery.readiness.login_filevault",
+      "helpId": "power-recovery.readiness.login_filevault",
+      "contentId": "power-readiness",
+      "kind": "control",
+      "articleId": "power-recovery",
+      "anchor": "readiness",
+      "accessibleName": {
+        "en": "Help: Login and FileVault",
+        "ar": "مساعدة: تسجيل الدخول و⁨FileVault⁩"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "power-recovery.readiness.independent_relay",
+      "helpId": "power-recovery.readiness.independent_relay",
+      "contentId": "power-readiness",
+      "kind": "control",
+      "articleId": "power-recovery",
+      "anchor": "readiness",
+      "accessibleName": {
+        "en": "Help: Independent always-on LAN relay",
+        "ar": "مساعدة: مرحّل شبكة محلية مستقل دائم التشغيل"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "power-recovery.capabilities",
+      "helpId": "power-recovery.capabilities",
+      "contentId": "power-capabilities",
+      "kind": "control",
+      "articleId": "power-recovery",
+      "anchor": "capabilities",
+      "accessibleName": {
+        "en": "Help: Capability-gated power commands",
+        "ar": "مساعدة: أوامر الطاقة المقيّدة بالقدرات"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "power-recovery.capability.wake",
+      "helpId": "power-recovery.capability.wake",
+      "contentId": "power-capabilities",
+      "kind": "control",
+      "articleId": "power-recovery",
+      "anchor": "capabilities",
+      "accessibleName": {
+        "en": "Help: wake from sleep",
+        "ar": "مساعدة: الإيقاظ من السكون"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "power-recovery.capability.ac_restore",
+      "helpId": "power-recovery.capability.ac_restore",
+      "contentId": "power-capabilities",
+      "kind": "control",
+      "articleId": "power-recovery",
+      "anchor": "capabilities",
+      "accessibleName": {
+        "en": "Help: restore power on AC return",
+        "ar": "مساعدة: استعادة الطاقة عند عودة التيار"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "power-recovery.capability.keep_awake",
+      "helpId": "power-recovery.capability.keep_awake",
+      "contentId": "power-capabilities",
+      "kind": "control",
+      "articleId": "power-recovery",
+      "anchor": "capabilities",
+      "accessibleName": {
+        "en": "Help: temporary keep-awake on AC",
+        "ar": "مساعدة: إبقاء مستيقظ مؤقتاً على التيار"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "power-recovery.capability.lock",
+      "helpId": "power-recovery.capability.lock",
+      "contentId": "power-capabilities",
+      "kind": "control",
+      "articleId": "power-recovery",
+      "anchor": "capabilities",
+      "accessibleName": {
+        "en": "Help: lock screen",
+        "ar": "مساعدة: قفل الشاشة"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "power-recovery.capability.sleep",
+      "helpId": "power-recovery.capability.sleep",
+      "contentId": "power-capabilities",
+      "kind": "control",
+      "articleId": "power-recovery",
+      "anchor": "capabilities",
+      "accessibleName": {
+        "en": "Help: sleep",
+        "ar": "مساعدة: السكون"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "power-recovery.capability.restart",
+      "helpId": "power-recovery.capability.restart",
+      "contentId": "power-capabilities",
+      "kind": "control",
+      "articleId": "power-recovery",
+      "anchor": "capabilities",
+      "accessibleName": {
+        "en": "Help: restart",
+        "ar": "مساعدة: إعادة التشغيل"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "power-recovery.capability.shutdown",
+      "helpId": "power-recovery.capability.shutdown",
+      "contentId": "power-capabilities",
+      "kind": "control",
+      "articleId": "power-recovery",
+      "anchor": "capabilities",
+      "accessibleName": {
+        "en": "Help: shut down",
+        "ar": "مساعدة: إيقاف التشغيل"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "power-recovery.capability.diagnostics",
+      "helpId": "power-recovery.capability.diagnostics",
+      "contentId": "power-capabilities",
+      "kind": "control",
+      "articleId": "power-recovery",
+      "anchor": "capabilities",
+      "accessibleName": {
+        "en": "Help: collect diagnostics",
+        "ar": "مساعدة: جمع التشخيصات"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "power-recovery.capability.workload_transfer",
+      "helpId": "power-recovery.capability.workload_transfer",
+      "contentId": "power-capabilities",
+      "kind": "control",
+      "articleId": "power-recovery",
+      "anchor": "capabilities",
+      "accessibleName": {
+        "en": "Help: transfer portable workload",
+        "ar": "مساعدة: نقل العمل المحمول"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "power-recovery.thresholds",
+      "helpId": "power-recovery.thresholds",
+      "contentId": "power-thresholds",
+      "kind": "control",
+      "articleId": "power-recovery",
+      "anchor": "thresholds",
+      "accessibleName": {
+        "en": "Help: Battery and thermal thresholds",
+        "ar": "مساعدة: حدود البطارية والحرارة"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "power-recovery.transfer",
+      "helpId": "power-recovery.transfer",
+      "contentId": "power-transfer",
+      "kind": "control",
+      "articleId": "power-recovery",
+      "anchor": "transfer",
+      "accessibleName": {
+        "en": "Help: Portable workload transfer",
+        "ar": "مساعدة: نقل عبء العمل المحمول"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "power-recovery.account-isolation",
+      "helpId": "power-recovery.account-isolation",
+      "contentId": "power-account-isolation",
+      "kind": "control",
+      "articleId": "power-recovery",
+      "anchor": "account-isolation",
+      "accessibleName": {
+        "en": "Help: Power recovery account isolation",
+        "ar": "مساعدة: عزل حساب تعافي الطاقة"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "power-recovery.matrix",
+      "helpId": "power-recovery.matrix",
+      "contentId": "power-intel-matrix",
+      "kind": "control",
+      "articleId": "power-recovery",
+      "anchor": "intel-matrix",
+      "accessibleName": {
+        "en": "Help: Per-model power recovery matrix",
+        "ar": "مساعدة: مصفوفة تعافي الطاقة لكل موديل"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "power-recovery.matrix.intel",
+      "helpId": "power-recovery.matrix.intel",
+      "contentId": "power-intel-matrix",
+      "kind": "control",
+      "articleId": "power-recovery",
+      "anchor": "intel-matrix",
+      "accessibleName": {
+        "en": "Help: Intel MacBook Pro 16-inch 2019 matrix",
+        "ar": "مساعدة: مصفوفة ⁨MacBook⁩ ⁨Pro⁩ 16 بوصة 2019 ⁨Intel⁩"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "power-recovery.relay",
+      "helpId": "power-recovery.relay",
+      "contentId": "power-relay",
+      "kind": "control",
+      "articleId": "power-recovery",
+      "anchor": "relay",
+      "accessibleName": {
+        "en": "Help: LAN relay and wake limits",
+        "ar": "مساعدة: مرحّل ⁨LAN⁩ وحدود الإيقاظ"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "power-recovery.states",
+      "helpId": "power-recovery.states",
+      "contentId": "power-states",
+      "kind": "control",
+      "articleId": "power-recovery",
+      "anchor": "states",
+      "accessibleName": {
+        "en": "Help: Power recovery states",
+        "ar": "مساعدة: حالات تعافي الطاقة"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "power-recovery.state.unreachable",
+      "helpId": "power-recovery.state.unreachable",
+      "contentId": "power-states",
+      "kind": "control",
+      "articleId": "power-recovery",
+      "anchor": "states",
+      "accessibleName": {
+        "en": "Help: Unreachable",
+        "ar": "مساعدة: غير قابل للوصول"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "power-recovery.state.sleep",
+      "helpId": "power-recovery.state.sleep",
+      "contentId": "power-states",
+      "kind": "control",
+      "articleId": "power-recovery",
+      "anchor": "states",
+      "accessibleName": {
+        "en": "Help: Sleep",
+        "ar": "مساعدة: السكون"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "power-recovery.state.wake_requested",
+      "helpId": "power-recovery.state.wake_requested",
+      "contentId": "power-states",
+      "kind": "control",
+      "articleId": "power-recovery",
+      "anchor": "states",
+      "accessibleName": {
+        "en": "Help: Wake requested",
+        "ar": "مساعدة: طلب إيقاظ"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "power-recovery.state.booting",
+      "helpId": "power-recovery.state.booting",
+      "contentId": "power-states",
+      "kind": "control",
+      "articleId": "power-recovery",
+      "anchor": "states",
+      "accessibleName": {
+        "en": "Help: Booting",
+        "ar": "مساعدة: قيد الإقلاع"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "power-recovery.state.login_or_filevault_required",
+      "helpId": "power-recovery.state.login_or_filevault_required",
+      "contentId": "power-states",
+      "kind": "control",
+      "articleId": "power-recovery",
+      "anchor": "states",
+      "accessibleName": {
+        "en": "Help: Login or FileVault required",
+        "ar": "مساعدة: تسجيل الدخول أو ⁨FileVault⁩ مطلوب"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "power-recovery.state.ready",
+      "helpId": "power-recovery.state.ready",
+      "contentId": "power-states",
+      "kind": "control",
+      "articleId": "power-recovery",
+      "anchor": "states",
+      "accessibleName": {
+        "en": "Help: Ready",
+        "ar": "مساعدة: جاهز"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "power-recovery.state.confirmed_off",
+      "helpId": "power-recovery.state.confirmed_off",
+      "contentId": "power-states",
+      "kind": "control",
+      "articleId": "power-recovery",
+      "anchor": "states",
+      "accessibleName": {
+        "en": "Help: Confirmed off",
+        "ar": "مساعدة: متوقف مؤكد"
       },
       "keyboardTrigger": [
         "Enter",
