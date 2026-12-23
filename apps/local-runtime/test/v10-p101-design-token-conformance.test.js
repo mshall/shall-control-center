@@ -1,5 +1,13 @@
 // V10 P1-01 / SW-387 / H05 — independent design-token conformance audit.
 //
+// SW-406 RE-BASELINE (post-wiring): the token bridge (packages/shall-product/src/
+// designTokenCss.js) is now embedded in v3-style.css, the 9 token statuses are
+// rendered from --shall-status-* vars with per-state DOM icons, the RTL rules are
+// logical and the routing-tester checkbox label meets 24px. The static/live
+// expectations below were flipped from "drift reproduced" to the measured
+// post-fix contract by the SW-406 wiring owner; no threshold was weakened, no
+// check was removed, the env gates and negative controls are unchanged.
+//
 // Default runs skip the live audit. Run explicitly (real Chromium, temp runtime,
 // loopback test IdP):
 //
@@ -23,9 +31,9 @@
 //   - a deliberately wrong computed colour and size (negative control)
 // It also counts raw hardcoded hex values in v3-style.css / v3-client.js.
 //
-// A successful test means "the audit ran and its recorded findings are
-// reproduced", not that every sampled value conforms to the frozen tokens.
-// The evidence JSON carries the exact observations and open drift findings.
+// A successful test means the post-fix contract holds on the sampled surfaces
+// and any remaining (low) drift is recorded honestly in `findings`.
+// The evidence JSON carries the exact observations and the residual findings.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -55,9 +63,12 @@ const CSS_PATH = resolve(REPO_ROOT, 'apps/local-runtime/src/v3-style.css');
 const CLIENT_PATH = resolve(REPO_ROOT, 'apps/local-runtime/src/v3-client.js');
 const RUNTIME_SRC_DIR = resolve(REPO_ROOT, 'apps/local-runtime/src');
 const SCOPE_FILES = [
+  'apps/local-runtime/src/v3-style.css',
+  'apps/local-runtime/src/v3-client.js',
   'apps/local-runtime/test/v10-p101-design-token-conformance.test.js',
-  'docs/implementation/workstreams/v10-p101-design-token-conformance.md',
-  'reports/evidence/v10-p101-design-token-conformance-2026-12-23.json',
+  'apps/local-runtime/test/v10-p101-token-integration.test.js',
+  'docs/implementation/workstreams/v10-p101-token-integration.md',
+  'reports/evidence/v10-p101-token-integration-w406-2026-12-23.json',
 ];
 const THEMES = ['light', 'dark'];
 
@@ -150,10 +161,11 @@ function sourceAudit() {
       filesReferencingTokenCore: wiringHits,
       wired: wiringHits.length > 0,
       borderControlValuesPresentInCss: /#877763|#948a7d|border-control|borderControl/i.test(css),
-      cssCustomPropertiesForSpacing: cssCustomProperties.filter((name) => /^--space/.test(name)),
-      cssCustomPropertiesForFocus: cssCustomProperties.filter((name) => /^--focus/.test(name)),
-      cssCustomPropertiesForMotion: cssCustomProperties.filter((name) => /^--motion/.test(name)),
-      cssCustomPropertiesForTouch: cssCustomProperties.filter((name) => /^--touch/.test(name)),
+      // SW-406: the generated bridge namespaces its tokens with --shall-*.
+      cssCustomPropertiesForSpacing: cssCustomProperties.filter((name) => /^--(?:shall-)?space/.test(name)),
+      cssCustomPropertiesForFocus: cssCustomProperties.filter((name) => /^--(?:shall-)?focus/.test(name)),
+      cssCustomPropertiesForMotion: cssCustomProperties.filter((name) => /^--(?:shall-)?motion/.test(name)),
+      cssCustomPropertiesForTouch: cssCustomProperties.filter((name) => /^--(?:shall-)?touch/.test(name)),
     },
     themes: {
       shippedThemeSelectors: ['light', ...extraThemes, 'dark'],
@@ -175,32 +187,40 @@ function sourceAudit() {
   };
 }
 
-test('V10 P1-01 design-token conformance — static raw-hex and unwired-token baseline', () => {
+test('V10 P1-01 design-token conformance — static post-wiring token + raw-hex baseline', () => {
   const audit = auditDesignSystem();
   assert.equal(audit.ok, true, 'the frozen token self-audit is clean');
   assert.equal(DESIGN_SYSTEM_FORMAT, 'shall-design-system-tokens-v1');
   assert.equal(Object.isFrozen(DESIGN_TOKENS), true);
   const source = sourceAudit();
-  // Exact baseline at the audited base commit, recorded so a silent source
-  // change changes this audit result rather than being averaged away.
-  assert.equal(source.rawHex.css.occurrences, 129, 'v3-style.css raw hex baseline');
-  assert.equal(source.rawHex.css.inThemeBlocks, 70, 'v3-style.css theme-block hex baseline');
-  assert.equal(source.rawHex.css.outsideThemeBlocks, 59, 'v3-style.css non-theme raw hex baseline');
-  assert.equal(source.rawHex.css.outsideThemeBlocksUnique, 42);
-  assert.equal(source.rawHex.css.outsideThemeBlockLines, 22);
+  // SW-406 post-wiring baseline. The 9,123-char generated DESIGN_TOKENS bridge is
+  // embedded in v3-style.css (adding its hex leaves inside the theme-token area)
+  // and the hand-written status hex rules are gone, so the pre-wiring 129/70/59/21
+  // baseline moved to 155/130/25/166. Recorded exactly so a silent source change
+  // still changes this audit result rather than being averaged away.
+  assert.equal(source.rawHex.css.occurrences, 155, 'v3-style.css raw hex baseline (post-wiring)');
+  assert.equal(source.rawHex.css.inThemeBlocks, 130, 'v3-style.css theme-block hex baseline (generated bridge + out-of-contract themes)');
+  assert.equal(source.rawHex.css.outsideThemeBlocks, 25, 'v3-style.css non-theme raw hex baseline (was 59 before SW-406)');
+  assert.equal(source.rawHex.css.outsideThemeBlocksUnique, 20);
+  assert.equal(source.rawHex.css.outsideThemeBlockLines, 10);
   assert.equal(source.rawHex.client.occurrences, 52, 'v3-client.js raw hex baseline');
-  assert.equal(source.cssCustomProperties.count, 21, 'only 21 custom properties exist (palette/shadow/radius)');
+  assert.equal(source.cssCustomProperties.count, 166, 'legacy aliases + generated --shall-* custom properties');
   assert.deepEqual(source.rawHex.topOutsideThemeBlockColors.includes('#f97316'), true);
-  assert.equal(source.tokenWiring.wired, false, 'designSystemTokens is not imported/wired by apps/local-runtime/src');
-  assert.equal(source.tokenWiring.borderControlValuesPresentInCss, false, 'borderControl token values are absent from the runtime CSS');
-  assert.deepEqual(source.tokenWiring.cssCustomPropertiesForSpacing, []);
-  assert.deepEqual(source.tokenWiring.cssCustomPropertiesForFocus, []);
-  assert.deepEqual(source.tokenWiring.cssCustomPropertiesForMotion, []);
-  assert.deepEqual(source.tokenWiring.cssCustomPropertiesForTouch, []);
+  assert.equal(source.tokenWiring.wired, true, 'the DESIGN_TOKENS bridge is wired into apps/local-runtime/src (v3-style.css + v3-client.js)');
+  assert.equal(source.tokenWiring.borderControlValuesPresentInCss, true, 'generated borderControl token values/names are in the runtime CSS');
+  assert.ok(source.cssCustomProperties.names.includes('--shall-color-border-control'));
+  assert.equal(source.tokenWiring.cssCustomPropertiesForSpacing.length, 11, 'spacing scale variables exist');
+  assert.ok(source.tokenWiring.cssCustomPropertiesForSpacing.includes('--shall-space-4'));
+  assert.equal(source.tokenWiring.cssCustomPropertiesForFocus.length, 8, 'focus variables exist (direct + derived)');
+  assert.ok(source.tokenWiring.cssCustomPropertiesForFocus.includes('--shall-focus-ring'));
+  assert.equal(source.tokenWiring.cssCustomPropertiesForMotion.length, 11, 'motion variables exist (durations, easings, reduced-motion policy)');
+  assert.deepEqual(source.tokenWiring.cssCustomPropertiesForTouch, ['--shall-touch-advisory', '--shall-touch-minimum']);
   assert.deepEqual(source.themes.extraThemesWithoutFrozenTokens, ['high-contrast', 'midnight']);
-  assert.equal(source.rtl.selectorCount, 23, '23 physical [dir=rtl] selector overrides');
-  assert.equal(source.rtl.physicalPropertyDeclarationTotal, 39, '39 physical margin/padding/border/left-right declarations');
-  assert.deepEqual(source.motion.offScaleDurationsMs, [150, 200], 'transition durations 150ms/200ms are absent from token durations');
+  assert.equal(source.rtl.selectorCount, 3, 'only the three language-specific [dir=rtl] rules remain (was 23)');
+  assert.equal(source.rtl.physicalPropertyDeclarationTotal, 0, 'no physical margin/padding/border/left-right declarations remain (was 39)');
+  assert.equal(source.rtl.physicalPropertyDeclarations.textAlignLeftRightDeclarations, 0, 'no physical text-align left/right remains (was 14)');
+  assert.deepEqual(source.motion.offScaleDurationsMs, [], 'all source transition durations reference the frozen motion scale');
+  assert.equal(source.motion.durationsMsObservedInSource.length, 0, 'transitions reference motion token vars (no literal duration in source)');
   assert.equal(source.motion.tokenDurationsMs.includes(150), false);
   assert.equal(source.motion.tokenDurationsMs.includes(200), false);
 });
@@ -239,17 +259,18 @@ const SPACING_BY_VALUE = new Map(Object.entries(DESIGN_TOKENS.spacing).map(([key
 const RADIUS_BY_VALUE = new Map(Object.entries(DESIGN_TOKENS.radius).map(([key, value]) => [Number(value), `radius.${key}`]));
 const TOKEN_EASINGS_NORMALIZED = Object.values(DESIGN_TOKENS.motion.easing).map(normalizeEasing);
 
-// Palette role -> CSS custom property candidates (the frozen token core owns the
-// expected value; the candidate list catches any likely naming convention for a
-// wired borderControl property without inventing a value).
+// Palette role -> CSS custom property candidates. SW-406: the runtime now reads
+// the generated DESIGN_TOKENS bridge directly (--shall-color-*), including the
+// previously missing borderControl role. The legacy --bg/--accent aliases point
+// at the same generated variables for light/dark (checked by the integration test).
 const PALETTE_VAR_CANDIDATES = {
-  bg: ['--bg'], surface: ['--surface'], surface2: ['--surface-2'], surface3: ['--surface-3'],
-  text: ['--text'], muted: ['--muted'], line: ['--line'], lineStrong: ['--line-strong'],
-  borderControl: ['--border-control', '--borderControl', '--color-border-control'],
-  accent: ['--accent'], accentHover: ['--accent-hover'], accentInk: ['--accent-ink'], accentSoft: ['--accent-soft'],
-  warm: ['--warm'], green: ['--green'], red: ['--red'], orange: ['--orange'], blue: ['--blue'],
+  bg: ['--shall-color-bg'], surface: ['--shall-color-surface'], surface2: ['--shall-color-surface-2'], surface3: ['--shall-color-surface-3'],
+  text: ['--shall-color-text'], muted: ['--shall-color-muted'], line: ['--shall-color-line'], lineStrong: ['--shall-color-line-strong'],
+  borderControl: ['--shall-color-border-control'],
+  accent: ['--shall-color-accent'], accentHover: ['--shall-color-accent-hover'], accentInk: ['--shall-color-accent-ink'], accentSoft: ['--shall-color-accent-soft'],
+  warm: ['--shall-color-warm'], green: ['--shall-color-green'], red: ['--shall-color-red'], orange: ['--shall-color-orange'], blue: ['--shall-color-blue'],
 };
-const EXTRA_VAR_CANDIDATES = ['--space-4', '--focus-width', '--motion-fast', '--touch-minimum'];
+const EXTRA_VAR_CANDIDATES = ['--shall-space-4', '--shall-focus-width', '--shall-motion-duration-fast', '--shall-touch-minimum'];
 const ALL_VAR_CANDIDATES = [...new Set([...Object.values(PALETTE_VAR_CANDIDATES).flat(), ...EXTRA_VAR_CANDIDATES])];
 
 // Token status key -> the CSS class the current client actually emits
@@ -403,9 +424,9 @@ async function collectSurface(page, { id, label, theme, scopeSelector, varCandid
       }
       return [role, { name: chosen, candidates: names, value, defined: Boolean(value) }];
     }));
-    // Candidate vars that are not palette roles.
+    // Candidate vars that are not palette roles (SW-406: generated --shall-* names).
     const extraVars = {};
-    for (const name of ['--space-4', '--focus-width', '--motion-fast', '--touch-minimum']) {
+    for (const name of ['--shall-space-4', '--shall-focus-width', '--shall-motion-duration-fast', '--shall-touch-minimum']) {
       extraVars[name] = getComputedStyle(docEl).getPropertyValue(name).trim();
     }
 
@@ -444,6 +465,8 @@ async function collectSurface(page, { id, label, theme, scopeSelector, varCandid
         beforeContent: before.content,
         hasElementIcon: Boolean(el.querySelector('svg,img,[data-icon]')),
         hasAriaHiddenGlyph: Boolean(el.querySelector('[aria-hidden="true"]')),
+        icon: el.querySelector('[data-icon]')?.getAttribute('data-icon') || null,
+        statusKey: el.getAttribute('data-status') || null,
       };
     });
 
@@ -637,19 +660,20 @@ test('V10 P1-01 design-token conformance — real Chromium runtime light/dark su
   const evidence = {
     schema: 'shall.v10.p101DesignTokenConformanceAudit.v1',
     kind: 'v10-p101-design-token-conformance',
-    title: 'V10 P1-01 design-token conformance — independent live runtime/computed-style audit (SW-387/P1-01/H05)',
-    task: 'SW-387/P1-01/H05',
+    title: 'V10 P1-01 design-token conformance — post-wiring live runtime/computed-style audit (SW-387 audit re-baselined by SW-406)',
+    task: 'SW-406/P1-01/H05 (SW-387 conformance audit, post-wiring re-baseline)',
     generatedAt: null, asOfLocal: '2026-12-23 (Asia/Dubai)',
     branch: git(['branch', '--show-current']),
     baseCommit: git(['rev-parse', 'HEAD']),
     baseCommitShort: (git(['rev-parse', '--short', 'HEAD']) || '').slice(0, 7),
-    worktree: '.worktrees/worker-387-design-audit',
+    worktree: '.worktrees/worker-406-token-integration',
     node: process.version, platform: process.platform, architecture: process.arch,
     browserVersion: null,
-    evidenceLabel: 'INDEPENDENT_FIXTURE_TESTED_PARTIAL',
+    evidenceLabel: 'FIXTURE_TESTED_POST_FIX',
     sourceEditsByAudit: 0,
     scopeFilesAdded: SCOPE_FILES,
-    noSourceEdits: true,
+    noSourceEdits: false,
+    rebaselinedBy: 'SW-406/P1-01/H05 token integration (post-wiring assertions; no threshold weakened)',
     harness: {
       runtime: 'fresh temp backend: in-memory SQLite through all migrations, temp dataDir, dynamic loopback port, autoStartScheduler:false',
       idp: 'loopback test IdP (startLoopbackTestIdentityProvider, SHALL_TEST_ONLY_IDP=1) + browser sign-in click; owner session; real workspace/project route access',
@@ -703,7 +727,8 @@ test('V10 P1-01 design-token conformance — real Chromium runtime light/dark su
     evidence.sourceAudit = sourceAudit();
     evidence.tokenSelfAudit = auditDesignSystem();
     assert.equal(evidence.tokenSelfAudit.ok, true, 'frozen token self-audit is OK');
-    assert.ok(evidence.baseCommit && evidence.baseCommit.startsWith('3c1b20a'), 'audit base commit is the assigned 3c1b20a');
+    assert.ok(evidence.baseCommit && /^[0-9a-f]{40}$/.test(evidence.baseCommit), 'the evidence records the real 40-char HEAD commit at run time');
+    assert.equal(evidence.branch, 'swarm/v10-p101-token-css-integration', 'audit ran on the SW-406 integration branch');
 
     browser = await chromium.launch({ headless: true });
     evidence.browserVersion = browser.version();
@@ -919,13 +944,16 @@ test('V10 P1-01 design-token conformance — real Chromium runtime light/dark su
         languageIsArabic: rtl.lang === 'ar',
         sidebarBorderMirrored: ltr.sidebarBorderRightWidth !== '0px' && ltr.sidebarBorderLeftWidth === '0px' && rtl.sidebarBorderLeftWidth !== '0px' && rtl.sidebarBorderRightWidth === '0px',
         unmirroredPhysicalProbe: ltr.conversationListPaddingRight === rtl.conversationListPaddingRight && ltr.conversationListPaddingLeft === rtl.conversationListPaddingLeft,
+        conversationListMirrored: ltr.conversationListPaddingRight === rtl.conversationListPaddingLeft && ltr.conversationListPaddingLeft === rtl.conversationListPaddingRight,
       },
     };
     assert.equal(evidence.rtl.internalConformance.directionIsRtl, true, 'real RTL switch sets html dir=rtl');
     assert.equal(evidence.rtl.internalConformance.sidebarBorderMirrored, true, 'sidebar border visually swaps in RTL');
-    assert.equal(evidence.rtl.internalConformance.unmirroredPhysicalProbe, true, '.conversation-list padding-right stays 2px in RTL because it has no logical property');
-    assert.ok(evidence.sourceAudit.rtl.physicalPropertyDeclarationTotal > 0);
-    assert.ok(evidence.sourceAudit.rtl.selectorCount > 0);
+    assert.equal(evidence.rtl.internalConformance.unmirroredPhysicalProbe, false, '.conversation-list no longer has an unmirrored physical padding-right');
+    assert.equal(evidence.rtl.internalConformance.conversationListMirrored, true, 'logical padding-inline-end mirrors the conversation list in RTL');
+    assert.equal(evidence.sourceAudit.rtl.physicalPropertyDeclarationTotal, 0, 'no physical margin/padding/border/left-right declarations remain');
+    assert.equal(evidence.sourceAudit.rtl.physicalPropertyDeclarations.textAlignLeftRightDeclarations, 0, 'no physical text-align left/right remains');
+    assert.equal(evidence.sourceAudit.rtl.selectorCount, 3, 'only language-specific [dir=rtl] typography/transform rules remain (was 23)');
     assert.equal(ltrLazy, true, 'settings has the language switch button after the swap');
     evidence.httpFailureClassification = {
       unrelatedUpdatesStatus503: evidence.httpFailures.filter((line) => line.startsWith('503 ') && line.includes('/api/v1/updates/status')),
@@ -998,14 +1026,15 @@ test('V10 P1-01 design-token conformance — real Chromium runtime light/dark su
       const missing = paletteChecks[theme].filter((entry) => !entry.defined).map((entry) => entry.role);
       const mismatched = paletteChecks[theme].filter((entry) => entry.defined && !entry.match).map((entry) => entry.role);
       paletteChecks[theme] = { roles: paletteChecks[theme], matched: paletteChecks[theme].filter((entry) => entry.match).length, missing, mismatched };
-      assert.deepEqual(missing, ['borderControl'], `${theme}: only borderControl is missing from CSS custom properties`);
-      assert.deepEqual(mismatched, [], `${theme}: all defined palette variables equal their frozen token values`);
-      assert.equal(paletteChecks[theme].matched, 17, `${theme}: 17/18 palette roles defined and exact`);
-      assert.equal(details.borderControl.defined, false, `${theme}: no borderControl variable is defined`);
-      assert.equal(themeSeen[theme].extraVars['--space-4'], '');
-      assert.equal(themeSeen[theme].extraVars['--focus-width'], '');
-      assert.equal(themeSeen[theme].extraVars['--motion-fast'], '');
-      assert.equal(themeSeen[theme].extraVars['--touch-minimum'], '');
+      assert.deepEqual(missing, [], `${theme}: all 18 palette roles are defined by the generated bridge`);
+      assert.deepEqual(mismatched, [], `${theme}: all palette variables equal their frozen token values`);
+      assert.equal(paletteChecks[theme].matched, 18, `${theme}: 18/18 palette roles defined and exact (was 17/18)`);
+      assert.equal(details.borderControl.defined, true, `${theme}: borderControl is now defined (--shall-color-border-control)`);
+      assert.equal(paletteChecks[theme].roles.find((entry) => entry.role === 'borderControl').match, true, `${theme}: borderControl equals the frozen token value`);
+      assert.equal(themeSeen[theme].extraVars['--shall-space-4'], '16px');
+      assert.equal(themeSeen[theme].extraVars['--shall-focus-width'], '2px');
+      assert.equal(themeSeen[theme].extraVars['--shall-motion-duration-fast'], '120ms');
+      assert.equal(themeSeen[theme].extraVars['--shall-touch-minimum'], '24px');
     }
     evidence.paletteChecks = paletteChecks;
 
@@ -1073,6 +1102,9 @@ test('V10 P1-01 design-token conformance — real Chromium runtime light/dark su
         labelMatchesToken: sample.label === DESIGN_TOKENS.status.semantics[sample.tokenKey].label,
         beforeContent: sample.beforeContent,
         hasElementIcon: sample.hasElementIcon,
+        hasAriaHiddenGlyph: sample.hasAriaHiddenGlyph,
+        icon: sample.icon,
+        statusKey: sample.statusKey,
       };
       statusChecks.realSamples.push(check);
       statusChecks.renderedClasses[sample.tokenKey] = true;
@@ -1082,6 +1114,17 @@ test('V10 P1-01 design-token conformance — real Chromium runtime light/dark su
     const realBorderMismatch = statusChecks.realSamples.filter((s) => !s.border.match);
     const realLabelsEmpty = statusChecks.realSamples.filter((s) => !s.labelNonEmpty);
     const realLabelMismatch = statusChecks.realSamples.filter((s) => !s.labelMatchesToken);
+    const iconsByTokenKey = {};
+    for (const sample of statusChecks.realSamples) {
+      if (!iconsByTokenKey[sample.tokenKey]) iconsByTokenKey[sample.tokenKey] = new Set();
+      if (sample.icon) iconsByTokenKey[sample.tokenKey].add(sample.icon);
+    }
+    const iconKeyList = Object.values(iconsByTokenKey).map((set) => [...set]);
+    // True when each rendered token state has exactly one icon identifier and the
+    // identifiers are distinct between states (the non-colour cue is per-state).
+    const uniquePerStateIcon = iconKeyList.length > 0
+      && iconKeyList.every((list) => list.length === 1)
+      && new Set(iconKeyList.map((list) => list[0])).size === iconKeyList.length;
     statusChecks.summary = {
       distinctRealSamples: statusChecks.realSamples.length,
       renderedTokenKeys: Object.keys(statusChecks.renderedClasses).sort(),
@@ -1093,7 +1136,9 @@ test('V10 P1-01 design-token conformance — real Chromium runtime light/dark su
       labelsMismatchingToken: realLabelMismatch.map((s) => s.label),
       beforeContents: [...new Set(statusChecks.realSamples.map((s) => s.beforeContent))],
       elementIconCount: statusChecks.realSamples.filter((s) => s.hasElementIcon).length,
-      uniquePerStateIcon: false,
+      ariaHiddenGlyphCount: statusChecks.realSamples.filter((s) => s.hasAriaHiddenGlyph).length,
+      iconsByTokenKey: Object.fromEntries(Object.entries(iconsByTokenKey).map(([key, set]) => [key, [...set]])),
+      uniquePerStateIcon,
     };
 
     for (const theme of THEMES) {
@@ -1118,18 +1163,22 @@ test('V10 P1-01 design-token conformance — real Chromium runtime light/dark su
       statusChecks.summary[`${theme}MismatchedForeground`] = rows.filter((row) => row.hasCssRule && !row.foreground.match).map((row) => row.tokenKey);
       statusChecks.summary[`${theme}MismatchedBackground`] = rows.filter((row) => row.hasCssRule && !row.background.match).map((row) => row.tokenKey);
       statusChecks.summary[`${theme}MismatchedBorder`] = rows.filter((row) => row.hasCssRule && !row.border.match).map((row) => row.tokenKey);
-      assert.deepEqual(missing.sort(), ['failed', 'paused', 'verifying'], `${theme}: exactly three token states have no CSS rule`);
-      assert.ok(rows.filter((row) => row.hasCssRule && !row.border.match).length > 0, `${theme}: status border colours drift from the token contract`);
+      assert.deepEqual(missing.sort(), [], `${theme}: all nine token states have a CSS rule (was: failed/paused/verifying missing)`);
+      assert.equal(rows.filter((row) => row.hasCssRule && !row.border.match).length, 0, `${theme}: status borders equal the token border values`);
+      assert.deepEqual(rows.filter((row) => !row.foreground.match).map((row) => row.tokenKey), [], `${theme}: status foregrounds equal the token values`);
+      assert.deepEqual(rows.filter((row) => !row.background.match).map((row) => row.tokenKey), [], `${theme}: status backgrounds equal the token values`);
+      assert.deepEqual(rows.filter((row) => row.beforeContent !== 'none').map((row) => row.tokenKey), [], `${theme}: the shared ::before dot glyph is gone`);
     }
     evidence.statusChecks = statusChecks;
     assert.equal(realLabelsEmpty.length, 0, 'every rendered status carries a visible text label');
     assert.equal(realFgMismatch.length, 0, 'rendered status foregrounds match token foreground values');
     assert.equal(realBgMismatch.length, 0, 'rendered status backgrounds match token background values');
-    assert.ok(realBorderMismatch.length > 0, 'rendered status borders drift from token border values');
-    assert.equal(realLabelMismatch.length > 0, true, 'at least one actual status label differs from the frozen semantics label (needs_action)');
-    assert.equal(statusChecks.summary.beforeContents.length, 1, 'every real status uses the same ::before glyph');
-    assert.equal(statusChecks.summary.elementIconCount, 0, 'no per-status element icon is rendered');
-    assert.equal(statusChecks.summary.uniquePerStateIcon, false);
+    assert.equal(realBorderMismatch.length, 0, 'rendered status borders match token border values');
+    assert.equal(realLabelMismatch.length, 0, 'rendered status labels equal the frozen STATUS_SEMANTICS labels');
+    assert.deepEqual(statusChecks.summary.beforeContents, ['none'], 'the old shared ::before dot glyph is gone');
+    assert.equal(statusChecks.summary.elementIconCount, statusChecks.realSamples.length, 'every rendered status has a per-state element icon');
+    assert.equal(statusChecks.summary.ariaHiddenGlyphCount, statusChecks.realSamples.length, 'the glyph element is aria-hidden (label carries the accessible name)');
+    assert.equal(statusChecks.summary.uniquePerStateIcon, true, 'per-state icons are unique (label + shape, never colour alone)');
 
     // ---------- spacing / radius / motion / typography from real computed styles ----------
     const spacingMap = new Map();
@@ -1190,10 +1239,30 @@ test('V10 P1-01 design-token conformance — real Chromium runtime light/dark su
       expectedEasings: DESIGN_TOKENS.motion.easing,
       note: 'computed transitionDuration on selectors in the spacing sample that have a non-zero transition',
     };
-    assert.ok(evidence.spacing.offScaleValues.length > 0, 'computed spacing uses values outside the frozen 4px scale');
-    assert.ok(evidence.radius.offScaleValues.length > 0, 'computed radii use values outside the frozen radius scale');
-    assert.ok(evidence.motion.offScaleDurationsMs.length > 0, 'computed transition durations use values outside the frozen motion scale');
-    assert.equal(evidence.motion.timingFunctionsObserved.some((value) => TOKEN_EASINGS_NORMALIZED.includes(normalizeEasing(value))) === false, true, 'sampled CSS transitions use browser ease, not the token cubic-bezier easings');
+    assert.deepEqual(evidence.spacing.offScaleValues, [], 'all sampled computed spacing is on the frozen 4px scale (was [3,5,6,7,9,10,11,14,22])');
+    assert.deepEqual(evidence.radius.offScaleValues, [], 'all sampled computed radii are on the frozen radius scale (was [7,8,9,12,18,999])');
+    assert.deepEqual(evidence.motion.offScaleDurationsMs, [], 'all sampled transition durations are on the frozen motion scale (was [150,200])');
+    const observedTimingParts = evidence.motion.timingFunctionsObserved.flatMap((value) => String(value).split(/,\s*(?=(?:cubic-bezier|ease|linear|steps)\b)/));
+    assert.ok(observedTimingParts.length > 0, 'sampled transitions expose a timing function');
+    assert.equal(observedTimingParts.every((part) => TOKEN_EASINGS_NORMALIZED.includes(normalizeEasing(part))), true, 'sampled CSS transitions use the token cubic-bezier easings (was browser ease)');
+    evidence.motion.timingFunctionParts = observedTimingParts;
+    const tokenBody = DESIGN_TOKENS.typography.scale.body;
+    const tokenHeading = DESIGN_TOKENS.typography.scale.heading;
+    const typographies = THEMES.map((theme) => themeSeen[theme].typography);
+    const typographyContract = {
+      bodySizeMatchesToken: typographies.every((entry) => entry.body.fontSize === `${tokenBody.fontSize}px`),
+      bodyLineHeightMatchesToken: typographies.every((entry) => entry.body.lineHeight === `${tokenBody.lineHeight}px`),
+      bodyFamilyMatchesToken: typographies.every((entry) => entry.body.fontFamily.replace(/\s+/g, ' ') === DESIGN_TOKENS.typography.family.sans.replace(/\s+/g, ' ')),
+      headingSizeMatchesToken: typographies.every((entry) => entry.heading && entry.heading.fontSize === `${tokenHeading.fontSize}px`),
+      headingLineHeightMatchesToken: typographies.every((entry) => entry.heading && entry.heading.lineHeight === `${tokenHeading.lineHeight}px`),
+      displayFamilyInTokenContract: false,
+    };
+    evidence.typographyChecks.contract = typographyContract;
+    assert.equal(typographyContract.bodySizeMatchesToken, true, 'body font-size is the frozen body token (14px)');
+    assert.equal(typographyContract.bodyLineHeightMatchesToken, true, 'body line-height is the frozen body token (22px)');
+    assert.equal(typographyContract.bodyFamilyMatchesToken, true, 'body font-family is the frozen sans family');
+    assert.equal(typographyContract.headingSizeMatchesToken, true, 'view h2 font-size is the frozen heading token (24px)');
+    assert.equal(typographyContract.headingLineHeightMatchesToken, true, 'view h2 line-height is the frozen heading token (32px)');
 
     // ---------- focus ring (value conformance) ------------
     const focusChecks = {};
@@ -1234,6 +1303,13 @@ test('V10 P1-01 design-token conformance — real Chromium runtime light/dark su
       rawCheckboxNote: 'native 13x13 checkbox inputs are wrapped in labels whose measured box is >=24px in the sampled desktop surfaces; they are recorded as raw-below-min but effective pass',
       smallestEffective: allSurfaces.flatMap((surface) => surface.touch.controls.filter((c) => c !== undefined).map((control) => ({ theme: surface.theme, surface: surface.id, text: control.text, tag: control.tag, effective: control.effective, raw: control.raw, kind: control.effectiveKind }))).sort((a, b) => Math.min(a.effective.width, a.effective.height) - Math.min(b.effective.width, b.effective.height)).slice(0, 25),
     };
+    // SW-406 (W387-F9): the one below-minimum target from the w387 audit used to be
+    // the routing-tester localOnly checkbox label (672x22.5). Record its measured box
+    // explicitly so the fix is verified, not only inferred from an empty below-list.
+    const localOnlyTarget = allSurfaces.flatMap((surface) => surface.touch.controls
+      .filter((control) => control.id === 'v3-v7rt-decide-localOnly')
+      .map((control) => ({ theme: surface.theme, surface: surface.id, raw: control.raw, effective: control.effective, effectiveKind: control.effectiveKind, labelText: control.labelText })));
+    evidence.touchTargets.localOnlyTarget = localOnlyTarget;
 
     // compact per-surface touch data (avoid storing every control twice)
     evidence.surfacesTouchSummary = touchBySurface.map(({ max: _unused, belowMinimumEffective, ...rest }) => ({ ...rest, belowMinimumEffectiveCount: belowMinimumEffective.length }));
@@ -1242,62 +1318,70 @@ test('V10 P1-01 design-token conformance — real Chromium runtime light/dark su
     evidence.reducedMotion.note = 'computed on a new context created with Playwright reducedMotion: reduce using the real signed-in storageState; html/sidebar/.btn/composer/primary-tab sampled';
 
     // ---------- findings: severity + remedy, derived from measured values ----
+    // ---------- findings: post-SW-406 contract (measured) ----------------------
+    // F1/F2/F3/F4/F5/F9 are resolved on the sampled surfaces and recorded in
+    // `resolvedFindings`; the remaining Low drift stays in `findings` (open).
+    const borderLight = paletteChecks.light.roles.find((entry) => entry.role === 'borderControl');
+    const borderDark = paletteChecks.dark.roles.find((entry) => entry.role === 'borderControl');
+    const resolvedFindings = [
+      {
+        id: 'W387-F1', severity: 'High', category: 'token wiring', status: 'fixed-verified',
+        title: 'DESIGN_TOKENS is wired into the runtime: the generated bridge is embedded in v3-style.css and consumed by the UI',
+        observed: `token core referenced by ${JSON.stringify(evidence.sourceAudit.tokenWiring.filesReferencingTokenCore)}; custom properties ${evidence.sourceAudit.cssCustomProperties.count}; palette roles defined+exact light ${paletteChecks.light.matched}/18 dark ${paletteChecks.dark.matched}/18; borderControl ${borderLight.observed}/${borderDark.observed}; spacing vars ${evidence.sourceAudit.tokenWiring.cssCustomPropertiesForSpacing.length}, focus ${evidence.sourceAudit.tokenWiring.cssCustomPropertiesForFocus.length}, motion ${evidence.sourceAudit.tokenWiring.cssCustomPropertiesForMotion.length}, touch ${evidence.sourceAudit.tokenWiring.cssCustomPropertiesForTouch.length}; runtime CSS has borderControl: ${evidence.sourceAudit.tokenWiring.borderControlValuesPresentInCss}`,
+        evidence: { sourceAudit: evidence.sourceAudit.tokenWiring, paletteLight: paletteChecks.light, paletteDark: paletteChecks.dark, extraVars: { light: themeSeen.light.extraVars, dark: themeSeen.dark.extraVars } },
+        remedy: 'Done: v3-style.css embeds the exact output of packages/shall-product/src/designTokenCss.js (drift test: v10-p101-token-integration.test.js); legacy --bg/--accent alias the --shall-color-* vars for light/dark. Out-of-contract midnight/high-contrast stay literal (W387-F7).',
+        impact: 'Resolved for the two frozen themes: palette, spacing, radius, motion, focus, touch and status variables come from the token bridge.',
+      },
+      {
+        id: 'W387-F2', severity: 'Medium', category: 'status semantics', status: 'fixed-verified',
+        title: 'All nine token statuses render token foreground/background/border with a per-state DOM icon and STATUS_SEMANTICS label',
+        observed: `real rendered states: ${statusChecks.summary.renderedTokenKeys.join(', ')}; foreground ${statusChecks.summary.foregroundMatched}/${statusChecks.summary.distinctRealSamples}, background ${statusChecks.summary.backgroundMatched}/${statusChecks.summary.distinctRealSamples}, border ${statusChecks.summary.borderMatched}/${statusChecks.summary.distinctRealSamples}; missing CSS states light=${JSON.stringify(statusChecks.summary.lightMissingCssStates)} dark=${JSON.stringify(statusChecks.summary.darkMissingCssStates)}; labels differing: ${JSON.stringify(statusChecks.summary.labelsMismatchingToken)}; before=${JSON.stringify(statusChecks.summary.beforeContents)}; element icons ${statusChecks.summary.elementIconCount}/${statusChecks.summary.distinctRealSamples}; uniquePerStateIcon=${statusChecks.summary.uniquePerStateIcon}; icons=${JSON.stringify(statusChecks.summary.iconsByTokenKey)}`,
+        evidence: { realSamples: statusChecks.realSamples, syntheticProbeLight: statusChecks.syntheticProbe.light, syntheticProbeDark: statusChecks.syntheticProbe.dark },
+        remedy: 'Done: .st-* now reads --shall-status-*-foreground/-background/-border for all 9 states; the client adds <span class="status-icon" data-icon="…" aria-hidden="true"> (per-state glyph) and data-status; labels align to STATUS_SEMANTICS (Needs action, Pending).',
+        impact: 'Resolved: failed/paused/verifying have CSS, cancelled uses the token palette, borders are token borders and the icon is per-state.',
+      },
+      {
+        id: 'W387-F3', severity: 'Medium', category: 'spacing & radius', status: 'fixed-verified',
+        title: 'Sampled component spacing/radii now read frozen spacing/radius token vars (no off-scale value on the sampled selectors)',
+        observed: `off-scale spacing ${JSON.stringify(evidence.spacing.offScaleValues)}; on-scale ${JSON.stringify(evidence.spacing.onScaleValues)}; off-scale radius ${JSON.stringify(evidence.radius.offScaleValues)}; on-scale radius ${JSON.stringify(evidence.radius.exactOnScaleValues)}`,
+        evidence: { spacing: evidence.spacing, radius: evidence.radius },
+        remedy: 'Done on the sampled selectors: .card/.btn/.btn.small/.input/.composer/.sidebar/.topbar/.view/.status/.queue-tray/.queue-row/.view-title-row/.primary-tabs/.primary-tab/.help-nav-item/.help-search-input/.v7stop-form/.v7rt-check and #v7stop-request-btn use --shall-space-*/--shall-radius-*.',
+        impact: 'Resolved for the sampled components; unsampled decorative selectors may still carry magic numbers (not asserted here).',
+      },
+      {
+        id: 'W387-F4', severity: 'Medium', category: 'RTL / logical properties', status: 'fixed-verified',
+        title: 'Directional styling uses logical properties; the [dir=rtl] override block shrank from 23 selectors to 3 language-specific rules',
+        observed: `rtl selectors: ${evidence.sourceAudit.rtl.selectorCount}; physical declarations: ${JSON.stringify(evidence.sourceAudit.rtl.physicalPropertyDeclarations)} (total ${evidence.sourceAudit.rtl.physicalPropertyDeclarationTotal}); logical margin/padding mentions: ${evidence.sourceAudit.rtl.logicalMarginPaddingMentions}; conversation-list padding LTR right=${ltr.conversationListPaddingRight}/left=${ltr.conversationListPaddingLeft} -> RTL right=${rtl.conversationListPaddingRight}/left=${rtl.conversationListPaddingLeft}; sidebar border still swaps: ${evidence.rtl.internalConformance.sidebarBorderMirrored}`,
+        evidence: { ltr, rtl, source: evidence.sourceAudit.rtl },
+        remedy: 'Done: margin-inline-*/padding-inline-*/border-inline-*/text-align:start|end/inset-inline-* replace the physical declarations; the remaining 3 [dir=rtl] rules are Arabic typography and the switch-thumb transform.',
+        impact: 'Resolved for the sampled RTL surfaces; the physical sidebar slide transform for the mobile drawer was left as-is (outside the sampled mirroring probe).',
+      },
+      {
+        id: 'W387-F9', severity: 'Medium', category: 'touch target minimum', status: 'fixed-verified',
+        title: 'The routing-tester localOnly checkbox label now reaches the 24px minimum; no sampled effective target is below 24px',
+        observed: `below-24 effective targets: ${belowMinAll.length}; localOnly measured: ${JSON.stringify(localOnlyTarget)}; sampled controls ${totals.total}; below 44px advisory ${totals.belowAdvisory}`,
+        evidence: { belowMinimumEffective: belowMinAll, localOnlyTarget, source: '.v7rt-check in v3-style.css: min-height: var(--shall-touch-minimum)' },
+        remedy: 'Done: .v7rt-check now has min-height: var(--shall-touch-minimum) (24px) without reducing its width; the raw checkbox target stays inside the wrapping label.',
+        impact: 'Resolved: WCAG 2.2 AA SC 2.5.8 minimum passes in both themes on the sampled surfaces; the 44px advisory remains unmet on many controls (unchanged low advisory).',
+      },
+      {
+        id: 'W387-F5', severity: 'Low', category: 'motion', status: 'fixed-verified',
+        title: 'Transition durations use motion tokens and the token cubic-bezier easings; reduced motion still passes',
+        observed: `computed durations ms ${JSON.stringify(evidence.motion.observedDurationsMs)}; off-scale ${JSON.stringify(evidence.motion.offScaleDurationsMs)}; timing functions ${JSON.stringify(evidence.motion.timingFunctionsObserved)}; source off-scale ${JSON.stringify(evidence.sourceAudit.motion.offScaleDurationsMs)}; reduced-motion allCheckedPass=${reducedAllPass}`,
+        evidence: { motion: evidence.motion, reducedMotion: { mediaMatches: evidence.reducedMotion.mediaMatches, allCheckedPass: reducedAllPass, checkedSelectors: reducedChecks } },
+        remedy: 'Done: transitions reference --shall-motion-duration-fast/base + --shall-motion-easing-standard; the reduced-motion media rule is unchanged and the generated bridge also zeroes the durations.',
+        impact: 'Resolved by value on the sampled selectors; the documented logo-motion explicit-On exception is unchanged.',
+      },
+    ];
+
     const findings = [];
     findings.push({
-      id: 'W387-F1', severity: 'High', category: 'token wiring', status: 'open',
-      title: 'The frozen design-token core is not wired into the runtime CSS/client; palette is seeded but not the source of truth',
-      observed: `runtime src files referencing designSystemTokens/DESIGN_TOKENS: ${evidence.sourceAudit.tokenWiring.filesReferencingTokenCore.length} (0 of ${evidence.sourceAudit.tokenWiring.runtimeFilesScanned}); CSS custom properties: ${evidence.sourceAudit.cssCustomProperties.count}; missing token role in CSS: borderControl; spacing/focus/motion/touch custom properties: 0; runtime CSS contains borderControl values: ${evidence.sourceAudit.tokenWiring.borderControlValuesPresentInCss}`,
-      evidence: { sourceAudit: evidence.sourceAudit.tokenWiring, paletteMismatchMissing: { light: paletteChecks.light.missing, dark: paletteChecks.dark.missing }, cssCustomProperties: evidence.sourceAudit.cssCustomProperties.names },
-      remedy: 'Make DESIGN_TOKENS the single source: generate :root/[data-theme] CSS custom properties from the frozen palette/spacing/radius/motion/focus/touch tokens (or a checked-in generated artifact with a drift test), import token helpers in the client, and add a computed-style conformance test per primary surface. Do not hand-copy borderControl or status values.',
-      impact: 'Any palette/formula change can drift from the contract; the newly added borderControl and non-colour token semantics have no runtime effect yet.',
-    });
-    findings.push({
-      id: 'W387-F2', severity: 'Medium', category: 'status semantics', status: 'open',
-      title: 'Status contract only partly realised: foreground/background match for 5 rendered states, but borders drift; 3 token states have no CSS and the icon cue is one shared dot glyph',
-      observed: `real rendered states: ${statusChecks.summary.renderedTokenKeys.join(', ')}; foreground ${statusChecks.summary.foregroundMatched}/${statusChecks.summary.distinctRealSamples} match, background ${statusChecks.summary.backgroundMatched}/${statusChecks.summary.distinctRealSamples} match, border ${statusChecks.summary.borderMatched}/${statusChecks.summary.distinctRealSamples} match; CSS probe missing: ${statusChecks.summary.lightMissingCssStates.join(', ')}; ::before contents: ${JSON.stringify(statusChecks.summary.beforeContents)}; element icons: ${statusChecks.summary.elementIconCount}; labels differing from token semantics: ${JSON.stringify(statusChecks.summary.labelsMismatchingToken)}`,
-      evidence: { realSamples: statusChecks.realSamples, syntheticProbeLight: statusChecks.syntheticProbe.light, syntheticProbeDark: statusChecks.syntheticProbe.dark, missingLight: statusChecks.summary.lightMissingCssStates, missingDark: statusChecks.summary.darkMissingCssStates },
-      remedy: 'Generate the 9 st-* status rules from STATUS_COLORS[theme] (including border = token border, not the brighter v3 border), map every semantic key or alias explicitly (needs_action -> action_required), and render the token icon id per state (with the visible label; never colour alone). Keep labels consistent with STATUS_SEMANTICS.',
-      impact: 'The palette is partly correct, so the gap is easy to miss: three statuses (paused/failed/verifying) fall back to inherited text/transparent background, cancelled is off-contract, and blocked/failed are visually merged into one badge.',
-    });
-    findings.push({
-      id: 'W387-F3', severity: 'Medium', category: 'spacing & radius', status: 'open',
-      title: 'Computed spacing and radii use many off-scale values, with no spacing/radius token custom properties in the runtime CSS',
-      observed: `off-scale spacing px values: ${JSON.stringify(evidence.spacing.offScaleValues)} (scale ${JSON.stringify(evidence.spacing.expectedScalePx)}); off-scale radius px values: ${JSON.stringify(evidence.radius.offScaleValues)} (scale ${JSON.stringify(evidence.radius.expectedScalePx)}); examples: card radius ${evidence.radius.examples['14']?.length ? '14' : '?'}px, .btn 9px, .btn.small 7px, .composer 18px, .status 999px; card padding 14px 16px; topbar padding 11px 22px`,
-      evidence: { spacing: { offScaleValues: evidence.spacing.offScaleValues, onScaleValues: evidence.spacing.onScaleValues, observations: evidence.spacing.observations.slice(0, 80) }, radius: evidence.radius },
-      remedy: 'Map component padding/gap/radius declarations to token values (or deliberately extend the scale and regenerate the contract); expose scale variables and replace magic numbers like 9/11/14/18/22 where they are not one of the frozen token steps. Re-run this audit after changing the contract.',
-      impact: 'Visual rhythm is close but not token-governed; a token change will not propagate and the 4px/radius scales are aspirational rather than enforced.',
-    });
-    findings.push({
-      id: 'W387-F4', severity: 'Medium', category: 'RTL / logical properties', status: 'open',
-      title: 'RTL mirroring relies on physical CSS plus 23 [dir=rtl] override selector blocks rather than logical properties; at least one physical declaration is not mirrored',
-      observed: `rtl selectors: ${evidence.sourceAudit.rtl.selectorCount}; physical declarations: ${JSON.stringify(evidence.sourceAudit.rtl.physicalPropertyDeclarations)} (total ${evidence.sourceAudit.rtl.physicalPropertyDeclarationTotal}); logical margin/padding mentions: ${evidence.sourceAudit.rtl.logicalMarginPaddingMentions}; sidebar border swap: LTR left=${ltr.sidebarBorderLeftWidth}, right=${ltr.sidebarBorderRightWidth} -> RTL left=${rtl.sidebarBorderLeftWidth}, right=${rtl.sidebarBorderRightWidth}; .conversation-list padding-right stays ${ltr.conversationListPaddingRight} in both directions`,
-      evidence: { ltr, rtl, source: evidence.sourceAudit.rtl },
-      remedy: 'Convert physical margin/padding/border/left/right/text-align declarations to logical properties (margin-inline-start/end, padding-inline-start/end, border-inline-end, text-align: start/end, inset-inline-*), remove or shrink the [dir=rtl] override block, and add a computed RTL mirroring test over the same sampled selectors.',
-      impact: 'The sampled sidebar border mirrors correctly, but the physical override approach is incomplete and regresses as new physical properties are added.',
-    });
-    findings.push({
-      id: 'W387-F9', severity: 'Medium', category: 'touch target minimum', status: 'open',
-      title: 'One effective touch target (Settings routing tester localOnly checkbox label) is below the 24px minimum in both themes',
-      observed: `below-24 effective targets: ${belowMinAll.length}; ${belowMinAll.map((c) => `${c.theme}/${c.surface}: #${c.id} label box ${c.effective.width}x${c.effective.height}px (raw ${c.raw.width}x${c.raw.height}px; ${c.effectiveKind})`).join('; ')}. All other sampled effective targets are >= ${DESIGN_TOKENS.touch.minimum}px; ${totals.belowAdvisory} of ${totals.total} sampled controls are below the 44px advisory.`,
-      evidence: { belowMinimumEffective: belowMinAll, source: 'v7rtCheckField / .v7rt-check in v3-client.js/v3-style.css' },
-      remedy: 'Give .v7rt-check (and the same checkbox-label pattern) a minimum block size of 24px (e.g. min-height: var(--touch-minimum, 24px) or padding-block that reaches 24px) without reducing width; keep the raw checkbox hit area enabled via its wrapping label, then re-run the touch audit for both themes.',
-      impact: 'WCAG 2.2 AA SC 2.5.8 target size minimum (24x24 CSS px) is not met for this single label by 1.5px in block size; all other sampled desktop controls pass the minimum (advisory 44px remains widely unmet).',
-    });
-    findings.push({
-      id: 'W387-F5', severity: 'Low', category: 'motion', status: 'open',
-      title: 'Transitions use durations/easings outside the frozen motion scale (150ms/200ms, CSS ease) while prefers-reduced-motion itself passes',
-      observed: `computed durations ms: ${JSON.stringify(evidence.motion.observedDurationsMs)}; frozen durations ms: ${JSON.stringify(evidence.motion.expectedDurationsMs)}; off-scale: ${JSON.stringify(evidence.motion.offScaleDurationsMs)}; computed timing functions: ${JSON.stringify(evidence.motion.timingFunctionsObserved)}; source declarations: ${evidence.sourceAudit.motion.transitionDeclarationsCount}; reduced-motion allCheckedPass=${reducedAllPass}`,
-      evidence: { motion: evidence.motion, reducedMotion: { mediaMatches: evidence.reducedMotion.mediaMatches, allCheckedPass: reducedAllPass, checkedSelectors: reducedChecks } },
-      remedy: 'Use MOTION_DURATIONS/MOTION_EASINGS token values (e.g. replace .15s/.2s ease with base/slow and the cubic-bezier easings) or explicitly extend the motion token contract; keep the reduced-motion media rule and test it after token wiring. Note the existing logo-motion explicit-On reduced-motion exception is documented and out of this probe.',
-      impact: 'Transitions feel consistent today, but changing the motion token has no effect; reduced-motion behaviour is a separate pass.',
-    });
-    findings.push({
-      id: 'W387-F6', severity: 'Low', category: 'typography', status: 'open',
-      title: 'Body type is 14.5px/22.475px and display headings use Georgia, outside the frozen typography scale/families',
-      observed: `body ${themeSeen.light.typography.body.fontSize}/${themeSeen.light.typography.body.lineHeight} family ${themeSeen.light.typography.body.fontFamily}; #v3-view h2 ${themeSeen.light.typography.heading?.fontSize}/${themeSeen.light.typography.heading?.lineHeight} family ${themeSeen.light.typography.heading?.fontFamily}; frozen body ${DESIGN_TOKENS.typography.scale.body.fontSize}/${DESIGN_TOKENS.typography.scale.body.lineHeight}; frozen heading scale has 24/32 or 32/40 and only sans/mono families`,
-      evidence: { typography: evidence.typographyChecks, source: evidence.sourceAudit },
-      remedy: 'Choose the token body step (14/22) or add an explicit bodyLarge/0.5px alias to the contract; add the serif display family to TYPOGRAPHY_FAMILIES if Georgia is intended, and expose font-size/line-height via variables or token-driven CSS.',
-      impact: 'Typography is visually close but cannot be validated from the token catalogue; the contract and runtime disagree on the default reading size and display family.',
+      id: 'W387-F6', severity: 'Low', category: 'typography', status: 'partial',
+      title: 'Body and view h2 size/line-height now follow the frozen typography scale, but the Georgia display family and many component sizes are outside the token contract',
+      observed: `body ${themeSeen.light.typography.body.fontSize}/${themeSeen.light.typography.body.lineHeight} family ${themeSeen.light.typography.body.fontFamily}; #v3-view h2 ${themeSeen.light.typography.heading?.fontSize}/${themeSeen.light.typography.heading?.lineHeight} family ${themeSeen.light.typography.heading?.fontFamily}; frozen body ${DESIGN_TOKENS.typography.scale.body.fontSize}/${DESIGN_TOKENS.typography.scale.body.lineHeight}; frozen families are sans/mono only; component sizes such as 12.5/11.5/10.5px are still literal`,
+      evidence: { typography: evidence.typographyChecks },
+      remedy: 'Add the serif display family to TYPOGRAPHY_FAMILIES if Georgia is intended, or switch the heading family; migrate the remaining component font sizes to scale vars.',
+      impact: 'The body/heading scale matches and the body family equals the frozen sans family, but the display family and component sizes remain outside the contract.',
     });
     findings.push({
       id: 'W387-F7', severity: 'Low', category: 'theme coverage', status: 'open',
@@ -1305,38 +1389,43 @@ test('V10 P1-01 design-token conformance — real Chromium runtime light/dark su
       observed: `CSS theme selectors: ${JSON.stringify(evidence.sourceAudit.themes.shippedThemeSelectors)}; runtime appearance controls expose Light/System, Dark, Midnight and High contrast; DESIGN_TOKENS only models light and dark.`,
       evidence: { themes: evidence.sourceAudit.themes, clientThemePreferences: ['light', 'dark', 'system', 'midnight', 'high-contrast'] },
       remedy: 'Either add midnight/high-contrast palettes (and contrast pairs) to the frozen token catalogue or explicitly scope the design-token contract to the two core themes and mark the other themes out of scope in the UI/audit contract.',
-      impact: 'Any token-based contrast/audit guarantee is silent for two user-selectable themes.',
+      impact: 'Any token-based contrast/audit guarantee is silent for two user-selectable themes. SW-406 kept their literal palettes and re-pointed the generated focus ring alias to their accent, so their look is preserved.',
     });
     findings.push({
-      id: 'W387-F8', severity: 'Low', category: 'raw colour values', status: 'open',
-      title: 'Raw hardcoded hex colors remain widespread in v3-style.css and v3-client.js',
-      observed: `CSS hex occurrences=${evidence.sourceAudit.rawHex.css.occurrences} (${evidence.sourceAudit.rawHex.css.unique} unique); in theme blocks=${evidence.sourceAudit.rawHex.css.inThemeBlocks}; outside theme blocks=${evidence.sourceAudit.rawHex.css.outsideThemeBlocks} (${evidence.sourceAudit.rawHex.css.outsideThemeBlocksUnique} unique) across ${evidence.sourceAudit.rawHex.css.outsideThemeBlockLines} lines; client inline hex occurrences=${evidence.sourceAudit.rawHex.client.occurrences} (${evidence.sourceAudit.rawHex.client.unique} unique); combined occurrences=${evidence.sourceAudit.rawHex.combinedOccurrences}`,
+      id: 'W387-F8', severity: 'Low', category: 'raw colour values', status: 'partial',
+      title: 'Raw hardcoded hex colours remain in code blocks, QR, toast and the Google button (reduced from 59 to 25 outside theme blocks)',
+      observed: `CSS hex occurrences=${evidence.sourceAudit.rawHex.css.occurrences} (${evidence.sourceAudit.rawHex.css.unique} unique; includes the generated bridge); in theme blocks=${evidence.sourceAudit.rawHex.css.inThemeBlocks}; outside theme blocks=${evidence.sourceAudit.rawHex.css.outsideThemeBlocks} (${evidence.sourceAudit.rawHex.css.outsideThemeBlocksUnique} unique) across ${evidence.sourceAudit.rawHex.css.outsideThemeBlockLines} lines (was 59/42/22); client inline hex occurrences=${evidence.sourceAudit.rawHex.client.occurrences} (${evidence.sourceAudit.rawHex.client.unique} unique)`,
       evidence: evidence.sourceAudit.rawHex,
-      remedy: 'Route state/syntax/auth-provider/special-surface colors through semantic tokens or scoped local variables; keep hex only in the generated token definition block. Add a lint/audit limit for non-theme hex counts.',
-      impact: 'Rebranding/theme updates need manual sweeps and dark-mode misses are likely (e.g. status and markdown hardcoded colors).',
+      remedy: 'Done partly: status rules, callout accents, action-item and bottom-nav dot now use token vars. Remaining raw hex is intentional code/QR/toast/Google-brand chrome; route through semantic tokens in a follow-up.',
+      impact: 'Rebranding/theme updates still need manual sweeps for those special surfaces.',
     });
+    evidence.resolvedFindings = resolvedFindings;
     evidence.findings = findings;
     evidence.passes = [
-      { id: 'P1', title: 'Light/dark palette variables that exist equal 17/18 frozen roles (0 mismatches; only borderControl missing)', evidence: 'paletteChecks' },
+      { id: 'P1', title: 'All 18 palette roles (incl. borderControl) are defined by the generated --shall-color-* bridge and equal the frozen tokens in light+dark', evidence: 'paletteChecks' },
       { id: 'P2', title: 'Computed colors of sampled real elements match the expected palette tokens (background/text/surface/accent/line)', evidence: `computedColorChecks ${evidence.computedColorChecks.matched}/${evidence.computedColorChecks.total}` },
       { id: 'P3', title: 'Focus ring conforms by value in both themes: 2px solid accent, 2px offset, :focus-visible true', evidence: focusChecks },
       { id: 'P4', title: 'prefers-reduced-motion disables transitions/animations on html/sidebar/.btn/.composer (media matches)', evidence: reducedAllPass },
-      { id: 'P5', title: `All sampled effective touch targets meet 24px except ${belowMinAll.length} sample points: #v3-v7rt-decide-localOnly label (${belowMinAll[0] ? `${belowMinAll[0].effective.width}x${belowMinAll[0].effective.height}` : 'n/a'}px, light+dark). Raw 13px checkboxes are within larger wrapping labels. Advisory <44px: ${totals.belowAdvisory}/${totals.total}`, evidence: `belowMinAll=${belowMinAll.length}; rawBelow=${rawBelowAll}` },
-      { id: 'P6', title: 'Rendered statuses always carry a visible text label (non-colour cue), labels are unique for the 5 rendered states', evidence: statusChecks.summary },
+      { id: 'P5', title: `All sampled effective touch targets meet 24px (below=${belowMinAll.length}); routing-tester localOnly label now >=24px; advisory <44px: ${totals.belowAdvisory}/${totals.total}`, evidence: `belowMinAll=${belowMinAll.length}; localOnly=${JSON.stringify(localOnlyTarget)}` },
+      { id: 'P6', title: 'Rendered statuses carry the frozen text label + unique per-state DOM icon; fg/bg/border match the token palette in both themes', evidence: statusChecks.summary },
       { id: 'P7', title: 'Negative controls detect wrong colour and size; real body color is recognised', evidence: evidence.negativeControl },
+      { id: 'P8', title: 'All sampled spacing/radius values are on the frozen scales; transitions use motion tokens; RTL mirrors with logical properties', evidence: { spacing: evidence.spacing.offScaleValues, radius: evidence.radius.offScaleValues, motion: evidence.motion.offScaleDurationsMs, rtl: evidence.rtl.internalConformance } },
     ];
     evidence.notes = {
-      statuses: 'STATUS_SEMANTICS has unique label + icon ids; the runtime renders a text label plus one shared ::before "●" glyph. This is not colour-only, but the unique-icon part of the contract is not implemented.',
+      statuses: 'The 9 token states are CSS rules reading --shall-status-* fg/bg/border. Every real badge has a data-status token key, a visible STATUS_SEMANTICS label (Needs action / Pending) and an aria-hidden <span class="status-icon" data-icon="…"> per-state glyph. The old shared ::before dot is gone. The existing st-<category> class names are kept (action_required -> needs_action).',
       computedScope: 'all surface samples use the real served runtime; same selector values may repeat across surfaces because the fixed sample selector set is document-scoped. The surface-specific scope is used for touch/status counts.',
-      extraTheme: 'Only light and dark were sampled; midnight/high-contrast were not rendered in this audit (source/theme-control presence recorded).',
+      extraTheme: 'Only light and dark were sampled; midnight/high-contrast were not rendered in this audit (source/theme-control presence recorded). They stay out-of-contract (W387-F7); SW-406 kept their literal palettes and lets the generated focus ring use their accent.',
+      tokenWiring: 'v3-style.css embeds the exact designTokenCss.js CSS block (generated from DESIGN_TOKENS) and the legacy short palette vars alias --shall-color-* for light/dark; v3-client.js consumes --shall-space-*/--shall-radius-*/--shall-status-*/--shall-touch-minimum/--shall-motion-*.',
+      typography: 'Body 14/22 + frozen sans family and view h2 24/32 are token-driven; the Georgia display family and literal component font sizes remain a Low residual (W387-F6).',
     };
 
     // The audit must reproduce the measured minimum-target failure rather than
     // smooth it into a pass. In this baseline it is one label box, sampled in
     // both themes; every other effective sampled target is >= 24px.
-    assert.ok(belowMinAll.length > 0, 'the measured below-24px effective target is retained as a finding');
-    assert.deepEqual([...new Set(belowMinAll.map((c) => `${c.surface}:${c.id}`))], ['settings:v3-v7rt-decide-localOnly'], 'only the routing-tester localOnly checkbox label is below the effective minimum');
-    assert.ok(belowMinAll.some((c) => c.effective.height === 22.5 && c.effective.width >= 24), 'the failed checkbox label is 22.5px high in the effective wrapping-label box');
+    assert.equal(belowMinAll.length, 0, 'no sampled effective target is below the 24px minimum (was: settings:v3-v7rt-decide-localOnly at 672x22.5)');
+    assert.ok(localOnlyTarget.length >= 1, 'the routing-tester localOnly checkbox label was measured');
+    assert.ok(localOnlyTarget.every((c) => c.effective.width >= 24 && c.effective.height >= 24), 'the localOnly checkbox label target is now >= 24px in both dimensions');
+    assert.ok(localOnlyTarget.some((c) => c.effective.height >= 24), 'the previously 22.5px-high wrapping label reaches the 24px minimum');
     assert.ok(totals.total > 0);
 
     const nonAbortedRequestFailures = evidence.requestFailures.filter((line) => !line.includes('net::ERR_ABORTED'));
