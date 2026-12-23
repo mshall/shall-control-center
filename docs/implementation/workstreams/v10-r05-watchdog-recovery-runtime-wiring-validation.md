@@ -5,6 +5,8 @@
 > **Branch:** `swarm/v10-r05-watchdog-recovery-runtime-wiring-validation` · **Worktree:** `.worktrees/worker-572-watchdog-wiring-audit`
 > **Timeline:** tree `tree-5b69afa374319480`, task `SW-572/R05/P0`
 > **As of:** 2026-12-23 (Asia/Dubai) · Node v24.15.0 · macOS arm64
+>
+> **Follow-up (SW-608, 2026-12-23):** W572-O1 and W572-O2 below are fixed on branch `swarm/v10-r05-watchdog-recovery-low-fixes`; see `v10-r05-watchdog-recovery-low-fixes.md`. Sections 3 and 5 remain the historical SW-572 validation record and are superseded on those two observations.
 
 **Verdict: PASS (fixture-level independent validation) with two LOW observations.** The production
 `createV7Runtime` + `createGoalPromptWorker` wiring records a digest-verified durable checkpoint

@@ -32,6 +32,40 @@
 // pre-dispatch policy -> innerWorker -> outcome settlement) is unchanged;
 // innerWorker receives the restored row and the original ctx so pause/stop
 // signals and context injection are exactly as before.
+//
+// V10 R05 / SW-608 — a GoalService dispatch-block writes a durable
+// `dispatch_blocked` goal/audit event and then throws GoalError. Executed
+// inside the fenced receipt transaction that throw would roll the audit back
+// (W572-O2), so the blocked result is returned to commitFencedEffect as a
+// serializable sentinel: the event + an idempotent receipt commit together,
+// while the worker re-throws the block after the transaction. Replaying the
+// same effect returns the stored sentinel without writing a second event or
+// re-claiming a round. Only `goals/dispatch-blocked` is treated this way;
+// every other GoalError/effect failure still rolls the receipt back.
+const GOAL_DISPATCH_BLOCKED_RECEIPT = 'shall.goalPromptWorker.goalDispatchBlocked.v1';
+
+function isGoalDispatchBlockedError(error, GoalErrorCtor) {
+  return Boolean(error) && error.code === 'goals/dispatch-blocked'
+    && (error.name === 'GoalError' || (typeof GoalErrorCtor === 'function' && error instanceof GoalErrorCtor));
+}
+
+function goalDispatchBlockedReceipt(error) {
+  return {
+    schema: GOAL_DISPATCH_BLOCKED_RECEIPT,
+    code: error.code,
+    message: typeof error.message === 'string' ? error.message : 'goal dispatch is blocked',
+    details: error.details && typeof error.details === 'object' ? error.details : {},
+  };
+}
+
+function goalDispatchBlockedError(receipt) {
+  const error = new Error(typeof receipt.message === 'string' ? receipt.message : 'goal dispatch is blocked');
+  error.name = 'GoalError';
+  error.code = typeof receipt.code === 'string' ? receipt.code : 'goals/dispatch-blocked';
+  error.details = receipt.details && typeof receipt.details === 'object' ? receipt.details : {};
+  return error;
+}
+
 export function createGoalPromptWorker(env) {
   const { readPromptRun, queue, goals, GoalError, pushStep, live, budget } = env;
   const {
@@ -56,11 +90,22 @@ export function createGoalPromptWorker(env) {
     const v7Lifecycle = live.lifecycle();
     const fresh = readPromptRun(run.id) ?? run;
     const restored = restoreGroomedPrompt(fresh, { restoreSchedule: false, clearNext: true }).row;
+    // Same identity the checkpoint fence records below. A stale/other-owner
+    // attempt must never abandon a checkpoint it cannot prove it owns.
+    const recoveryWorkerId = `${ctx?.ownerId ?? 'prompt-worker'}#${Number(restored.attempts ?? 0) || 0}`;
     // V10 R05 / SW-568: a terminal admission block must not leave an earlier
-    // attempt's open checkpoint silently unacknowledged. No-op when the
-    // runtime has no recovery wiring or no checkpoint is open.
+    // attempt's open checkpoint silently unacknowledged. W572-O1: the abandon
+    // is ownership-guarded (own attempt + owner); any other open checkpoint
+    // belongs to a possibly still-live worker and is left untouched. No-op
+    // when the runtime has no recovery wiring or no checkpoint is open.
     const abandonOpenRecovery = (reason) => {
-      try { v7Runtime?.watchdogRecovery?.abandonPromptRecovery?.(restored.id, { reason: String(reason ?? 'admission_blocked').slice(0, 200) }); } catch { /* recovery bookkeeping never changes a gate */ }
+      try {
+        v7Runtime?.watchdogRecovery?.abandonPromptRecovery?.(restored.id, {
+          reason: String(reason ?? 'admission_blocked').slice(0, 200),
+          expectedAttempt: Number(restored.attempts ?? 0) || 0,
+          expectedWorkerId: recoveryWorkerId,
+        });
+      } catch { /* recovery bookkeeping never changes a gate */ }
     };
     // V7 B4: observe the claim from the durable row (real heartbeat_at +
     // real-progress steps, never prompt text). Advisory only.
@@ -216,7 +261,7 @@ export function createGoalPromptWorker(env) {
     if (v7RecoveryApi && typeof v7RecoveryApi.beginPromptDispatch === 'function') {
       try {
         v7Recovery = v7RecoveryApi.beginPromptDispatch(restored, {
-          workerId: `${ctx?.ownerId ?? 'prompt-worker'}#${Number(restored.attempts ?? 0) || 0}`,
+          workerId: recoveryWorkerId,
         });
       } catch (error) {
         return failWatchdogRecovery(error, 'checkpoint failed before dispatch');
@@ -233,9 +278,27 @@ export function createGoalPromptWorker(env) {
           // consuming another Goal round.
           const committed = v7RecoveryApi.commitPromptEffect(restored.id, v7Recovery.fence, {
             effectId: `goal-dispatch:${restored.id}:${attachment.goal_id}:${Number(restored.attempts ?? 0) || 0}`,
-            apply: () => goals.claimDispatch(claimInput),
+            apply: () => {
+              try { return goals.claimDispatch(claimInput); }
+              catch (error) {
+                // W572-O2: GoalService wrote its durable dispatch_blocked
+                // event BEFORE throwing. Return a serializable blocked
+                // sentinel so commitFencedEffect commits the audit event and
+                // an idempotent receipt together instead of rolling the
+                // event back; the rethrow below maps it to the normal
+                // Goal-gate blocked outcome (no round was consumed).
+                if (isGoalDispatchBlockedError(error, GoalError)) return goalDispatchBlockedReceipt(error);
+                throw error;
+              }
+            },
           });
-          claim = committed?.receipt?.result ?? {};
+          const result = committed?.receipt?.result ?? {};
+          if (result && result.schema === GOAL_DISPATCH_BLOCKED_RECEIPT) {
+            // First run or receipt replay: record the block exactly once and
+            // take the existing Goal-gate path without re-running the claim.
+            throw goalDispatchBlockedError(result);
+          }
+          claim = result;
         } else {
           claim = goals.claimDispatch(claimInput);
         }

@@ -272,14 +272,29 @@ export function createWatchdogRecoveryRuntime(db, { now = () => Date.now() } = {
   }
 
   /**
-   * Explicitly report loss for an OPEN checkpoint left by an earlier attempt
-   * when this attempt is refused before it could acquire a fence of its own.
-   * No-op when no open checkpoint exists. The current persisted epoch is used
-   * (workerId is not asserted for this reaper path).
+   * Fenced abandon for an OPEN checkpoint. The caller must identify the
+   * checkpoint it expects to abandon; there is deliberately no unfenced form
+   * that closes whichever checkpoint happens to be open.
+   *
+   * Required ownership guard: `expectedAttempt` must equal the checkpoint
+   * state's attempt (falling back to its cursor) and `expectedWorkerId` must
+   * equal the persisted owner. Optional fence guard: `expectedCheckpointId`
+   * must equal the open checkpoint run id and `expectedEpoch` must equal its
+   * current epoch. Both ownership fields are required and every provided field
+   * must match, otherwise the call is a no-op (returns null).
+   * That prevents a stale/late or later admission-blocked attempt from closing
+   * a checkpoint owned by another attempt (W572-O1).
    */
-  function abandonPromptRecovery(runId, { reason = 'work_abandoned' } = {}) {
+  function abandonPromptRecovery(runId, {
+    reason = 'work_abandoned',
+    expectedAttempt,
+    expectedWorkerId,
+    expectedCheckpointId,
+    expectedEpoch,
+  } = {}) {
     try {
       getStore();
+      if (expectedAttempt === undefined || expectedWorkerId === undefined) return null;
       const rows = promptCheckpointRows(runId);
       const open = rows
         .filter((row) => row.status === 'open')
@@ -287,10 +302,22 @@ export function createWatchdogRecoveryRuntime(db, { now = () => Date.now() } = {
       if (!open) return null;
       const fence = getStore().currentFence(open.run_id);
       if (!fence || fence.status !== 'open') return null;
+      const current = getStore().getCheckpoint(open.run_id);
+      if (!current) return null;
+      const stateAttempt = Number.isInteger(Number(current.state?.attempt))
+        ? Number(current.state.attempt)
+        : current.cursor;
+      if (
+        (expectedAttempt !== undefined && Number(expectedAttempt) !== stateAttempt)
+        || (expectedWorkerId !== undefined && fence.workerId !== expectedWorkerId)
+        || (expectedCheckpointId !== undefined && current.runId !== expectedCheckpointId)
+        || (expectedEpoch !== undefined && Number(expectedEpoch) !== fence.epoch)
+      ) return null;
       const checkpoint = getStore().reportLost({
         runId: open.run_id,
         epoch: fence.epoch,
-        workerId: null,
+        // Re-check ownership inside reportLost's transaction as well.
+        workerId: expectedWorkerId,
         reason: String(reason).slice(0, 200),
       });
       lastError = null;
