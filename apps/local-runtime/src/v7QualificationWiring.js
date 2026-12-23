@@ -3,7 +3,7 @@
 // SW-357/F2 found that the pure qualification cores (evidenceGate,
 // verificationDossier, ownerReadinessReport, permissionRehearsal, faultLab)
 // and the lifecycleEvidenceAdapter were imported by tests only: no runtime
-// module or route ever evaluated them. This module wires two read-only cores
+// module or route ever evaluated them. This module wires three read-only cores
 // to real persisted inputs and exposes an owner-only, read-only status surface:
 //
 //   lifecycleEvidenceAdapter -> evidenceGate   (persisted lifecycle runs)
@@ -11,6 +11,9 @@
 //                                               qualification state: sealed
 //                                               plans, qualified-interval
 //                                               accounting, defect records)
+//   evaluateVerificationDossier                (verified persisted sealed
+//                                               dossier input bundle under
+//                                               v7.qualification.dossier.v1)
 //
 //   GET /api/v1/v7/qualification/evidence
 //
@@ -40,12 +43,19 @@
 //     called with zero arguments and query/header/body fields are never read.
 //   - never overclaims: a core is reported `wired: true` only when it was
 //     actually composed from real persisted server-side data in that response.
-//     verificationDossier, permissionRehearsal and faultLab remain not wired /
-//     not_run with their real sizes. `pass` requires EVERY evaluated wired core
-//     to pass AND both wired cores to be evaluated: the lifecycle evidenceGate
-//     (sealed predeclaration, independent review, exact binding, recorded
-//     negative controls, nothing omitted) and the ownerReadinessReport (GO).
-//     Anything else is blocked. This is not a release qualification.
+//     verificationDossier is wired only when its exact persisted input bundle
+//     exists, passes the strict schema + unkeyed canonical-JSON integrity
+//     digest + sealed-plan validation, and evaluates through the pure core.
+//     Absent/corrupt input stays not_run/blocked and report:null.
+//     permissionRehearsal and faultLab remain not wired / not_run with their
+//     real sizes. `pass` requires EVERY evaluated wired core to pass AND all
+//     three wired cores to be evaluated: the lifecycle evidenceGate (sealed
+//     predeclaration, independent review, exact binding, recorded negative
+//     controls, nothing omitted), the ownerReadinessReport (GO) and the
+//     verificationDossier (pure status verified + GO). Anything else is
+//     blocked. This is not a release qualification.
+
+import { createHash } from 'node:crypto';
 
 import {
   LIFECYCLE_EVIDENCE_LIFECYCLE_KEY_PREFIX,
@@ -60,6 +70,11 @@ import {
   EVIDENCE_GATE_VERSION,
 } from '../../../packages/shall-product/src/evidenceGate.js';
 import {
+  canonicalJson,
+  evaluateVerificationDossier,
+  validateVerificationDossierPlan,
+  verifyVerificationDossierReport,
+  VERIFICATION_DOSSIER_STATUSES,
   VERIFICATION_DOSSIER_AREAS,
   VERIFICATION_DOSSIER_REPORT_SCHEMA,
   VERIFICATION_DOSSIER_VERDICTS,
@@ -101,6 +116,29 @@ export const V7_QUALIFICATION_EVIDENCE_ROUTE_METHOD = 'GET';
 export const V7_QUALIFICATION_EVIDENCE_ROUTE_PATH = '/api/v1/v7/qualification/evidence';
 export const V7_QUALIFICATION_EVIDENCE_MAX_RUNS = 50;
 
+/**
+ * The only persisted input the verificationDossier core is evaluated from.
+ * It is a single workforce_settings row (SELECT only); no production code in
+ * this module writes or seeds it.
+ */
+export const V7_QUALIFICATION_DOSSIER_STATE_KEY = 'v7.qualification.dossier.v1';
+export const V7_QUALIFICATION_DOSSIER_INPUT_SCHEMA = 'shall.v7QualificationDossierInput.v1';
+export const V7_QUALIFICATION_DOSSIER_INPUT_VERSION = 1;
+
+/** Strict top-level key set of the persisted dossier input bundle. */
+export const V7_QUALIFICATION_DOSSIER_INPUT_KEYS = Object.freeze([
+  'schema',
+  'version',
+  'plan',
+  'candidate',
+  'evidence',
+  'attestations',
+  'defects',
+  'priorFindings',
+  'priorGates',
+  'digest',
+]);
+
 export const V7_QUALIFICATION_EVIDENCE_ERROR_CODES = Object.freeze({
   authRequired: 'auth/not-signed-in',
   authInvalid: 'auth/invalid-context',
@@ -116,17 +154,18 @@ export const V7_QUALIFICATION_EVIDENCE_STATUSES = Object.freeze(['not_run', 'blo
 
 /** Fixed, content-free limits that accompany every successful status report. */
 export const V7_QUALIFICATION_EVIDENCE_LIMITATIONS = Object.freeze([
-  'Read-only: evaluates persisted lifecycle records and the persisted v7.1 qualification state; it never writes, runs a test, dispatches work, seals a plan, approves a review, supplies missing facts or closes a finding.',
-  'Wired cores: lifecycleEvidenceAdapter -> evidenceGate over persisted lifecycle runs, and ownerReadinessReport over the verified persisted v7.1 qualification state (sealed plans, qualified-interval accounting and persisted qualification defects). verificationDossier, permissionRehearsal and faultLab are reported not wired / not_run; this is NOT a QA-01, R04, R05 or R07 pass and it is not a release qualification.',
+  'Read-only: evaluates persisted lifecycle records, the persisted v7.1 qualification state and the persisted sealed verification dossier input bundle; it never writes, runs a test, dispatches work, seals a plan, approves a review, supplies missing facts or closes a finding.',
+  'Wired cores: lifecycleEvidenceAdapter -> evidenceGate over persisted lifecycle runs, ownerReadinessReport over the verified persisted v7.1 qualification state (sealed plans, qualified-interval accounting and persisted qualification defects), and verificationDossier over the verified persisted sealed dossier input bundle (v7.qualification.dossier.v1: sealed plan, candidate binding, evidence, attestations, defects, prior findings, prior gates). permissionRehearsal and faultLab are reported not wired / not_run; this is NOT a QA-01, R04, R05 or R07 pass and it is not a release qualification.',
   'A lifecycle run reports pass only when the pure evidenceGate returns pass with zero adapter blockers for a sealed predeclaration, independently reviewed criterion evidence, the exact candidate binding and recorded negative controls. Missing facts stay missing: negative controls, dependencies/dataset binding facts and test versions are never invented.',
   'ownerReadinessReport is composed only from persisted qualification facts: elapsed qualification days (union of the qualified active intervals of completed runs) and recorded qualification defect severity/status. Build, provenance, test totals, help coverage/search, performance, scope verdicts, actions, rollback and evidence paths are not persisted by that runtime, stay missing (NO-GO) and are never invented; defect titles and details are never copied into this surface.',
-  'A pass status requires every evaluated wired core to pass AND both wired cores to be evaluated. A missing core evaluation, a NO-GO or LIMITED owner readiness report, or an unreadable source forces blocked. With verificationDossier, permissionRehearsal and faultLab unwired this is still a partial qualification surface, never a qualification-pass claim.',
+  'A pass status requires every evaluated wired core to pass AND all three wired cores to be evaluated. A missing core evaluation, a NO-GO or LIMITED owner readiness report, a LIMITED/pending/NO-GO verification dossier, or an unreadable source forces blocked. With permissionRehearsal and faultLab unwired this is still a partial qualification surface, never a qualification-pass claim.',
+  'verificationDossier is evaluated only from the exact persisted v7.qualification.dossier.v1 bundle after its strict schema, sealed plan and unkeyed SHA-256 canonical-JSON integrity digest are verified. There is no producer route or UI for that row yet; absent input is not_run and no request field can supply it. A LOCAL writer who can rewrite the row and recompute the digest is not detected.',
   'Negative controls, binding facts and test versions are not persisted by the lifecycle runtime, so a persisted run that lacks them stays blocked until server-side wiring supplies recorded facts; no HTTP request field can supply them.',
   'The route accepts no request-supplied inputs: query, header, body, path and actor fields are never read. Persisted state is evaluated with the injected runtime clock only.',
   'Owner-only requires a verified signed-in instance-owner session (the same contract as the other owner-only read routes): auth-unconfigured local mode receives 401 auth/not-signed-in.',
   'The lifecycle run listing is bounded to the newest 50 runs; any omitted run forces status blocked so an old pass cannot be shown as current evidence.',
   'The elapsed qualification days reported here are the persisted v7.1 qualification runtime accounting (qualified-interval union of completed runs); no other qualification time is reported and no real qualification day is claimed by this surface.',
-  'Lifecycle records and qualification state are user-writable rows in the local SQLite store; the unkeyed SHA-256 seals detect internal inconsistency and tampering, not a local writer who rewrites the rows and recomputes the digest.',
+  'Lifecycle records, qualification state and the verification dossier input bundle are user-writable rows in the local SQLite store; the unkeyed SHA-256 seals detect internal inconsistency and tampering, not a local writer who rewrites the rows and recomputes the digest.',
 ]);
 
 const isRecord = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -378,8 +417,244 @@ function evaluateOwnerReadiness(db, nowMs, evaluatedAt) {
   }
 }
 
-/** Overall status over the two wired cores. Pass only when both are evaluated and pass. */
-function aggregateQualificationStatus({ lifecycle, owner }) {
+const SHA256_DIGEST_RE = /^sha256:[0-9a-f]{64}$/;
+const SAFE_DOSSIER_ERROR_CODE_RE = /^verificationDossier\/[a-z0-9-]{1,60}$/;
+
+function safeDigest(value) {
+  return typeof value === 'string' && SHA256_DIGEST_RE.test(value) ? value : null;
+}
+
+function safeDossierErrorCode(error) {
+  const code = isRecord(error) || error instanceof Error ? error.code : undefined;
+  return typeof code === 'string' && SAFE_DOSSIER_ERROR_CODE_RE.test(code) ? code : null;
+}
+
+/**
+ * SHA-256 over the canonical JSON of the persisted dossier bundle without its
+ * `digest` field. The pure core's canonicalJson sorts object keys, so the
+ * digest is independent of the JSON text's key order. This is an unkeyed
+ * integrity digest: it detects internal inconsistency and accidental drift,
+ * not a local writer who can rewrite the row and recompute it.
+ */
+export function digestV7QualificationDossierInput(bundle) {
+  if (!isRecord(bundle)) throw new TypeError('verification dossier input bundle must be an object');
+  const payload = {};
+  for (const key of Object.keys(bundle)) {
+    if (key === 'digest') continue;
+    payload[key] = bundle[key];
+  }
+  return `sha256:${createHash('sha256').update(canonicalJson(payload), 'utf8').digest('hex')}`;
+}
+
+function countOrNull(value) {
+  return Number.isInteger(value) && value >= 0 ? value : null;
+}
+
+/** Compact, content-free view of a verified verificationDossier report. */
+function summarizeVerificationDossierReport(report, reportVerified) {
+  const counts = isRecord(report.counts) ? report.counts : {};
+  const scopesByStatus = isRecord(counts.scopesByStatus) ? counts.scopesByStatus : {};
+  const scopesByVerdict = isRecord(counts.scopesByVerdict) ? counts.scopesByVerdict : {};
+  return {
+    schema: typeof report.schema === 'string' ? report.schema : null,
+    version: Number.isInteger(report.version) ? report.version : null,
+    planDigest: safeDigest(report.planDigest),
+    digest: safeDigest(report.digest),
+    reportVerified: reportVerified === true,
+    evaluatedAt: isoOrNull(report.evaluatedAt),
+    status: VERIFICATION_DOSSIER_STATUSES.includes(report.status) ? report.status : null,
+    verdict: VERIFICATION_DOSSIER_VERDICTS.includes(report.verdict) ? report.verdict : null,
+    kiorlyAccessAuthorized: report.kiorlyAccessAuthorized === true,
+    blockerCount: Array.isArray(report.blockers) ? report.blockers.length : 0,
+    blockerCodes: safeReportCodes(Array.isArray(report.blockers) ? report.blockers.map((item) => item?.code) : []),
+    pendingCount: Array.isArray(report.pending) ? report.pending.length : 0,
+    pendingCodes: safeReportCodes(Array.isArray(report.pending) ? report.pending.map((item) => item?.code) : []),
+    counts: {
+      scopes: countOrNull(counts.scopes),
+      scopesByStatus: {
+        pending: countOrNull(scopesByStatus.pending),
+        blocked: countOrNull(scopesByStatus.blocked),
+        limited: countOrNull(scopesByStatus.limited),
+        verified: countOrNull(scopesByStatus.verified),
+      },
+      scopesByVerdict: {
+        'NO-GO': countOrNull(scopesByVerdict['NO-GO']),
+        LIMITED: countOrNull(scopesByVerdict.LIMITED),
+        GO: countOrNull(scopesByVerdict.GO),
+      },
+      areasRequired: countOrNull(counts.areasRequired),
+      areasVerified: countOrNull(counts.areasVerified),
+      areasPending: countOrNull(counts.areasPending),
+      areasBlocked: countOrNull(counts.areasBlocked),
+      evidenceRecords: countOrNull(counts.evidenceRecords),
+      acceptedEvidenceRecords: countOrNull(counts.acceptedEvidenceRecords),
+      attestations: countOrNull(counts.attestations),
+      acceptedAttestations: countOrNull(counts.acceptedAttestations),
+      rejectedAttestations: countOrNull(counts.rejectedAttestations),
+      blockers: countOrNull(counts.blockers),
+      pending: countOrNull(counts.pending),
+      defects: countOrNull(counts.defects),
+      openDefects: countOrNull(counts.openDefects),
+      blockingDefects: countOrNull(counts.blockingDefects),
+      priorFindings: countOrNull(counts.priorFindings),
+      requiredPriorFindings: countOrNull(counts.requiredPriorFindings),
+      satisfiedPriorFindings: countOrNull(counts.satisfiedPriorFindings),
+      blockingPriorFindings: countOrNull(counts.blockingPriorFindings),
+      priorGates: countOrNull(counts.priorGates),
+      appliedPriorGates: countOrNull(counts.appliedPriorGates),
+    },
+  };
+}
+
+/**
+ * Evaluate verificationDossier from the single persisted bundle at
+ * v7.qualification.dossier.v1 only. The request has no input path here:
+ * malformed/corrupt input is blocked with a fixed corruptionReason and
+ * report:null, and the row is never rewritten, repaired or reset.
+ */
+function evaluateVerificationDossierWired(db, nowMs) {
+  const base = {
+    wired: false,
+    status: 'not_run',
+    statusReasons: ['no_verification_dossier_input'],
+    reportStatus: null,
+    verdict: null,
+    report: null,
+    inputPresent: false,
+    inputDigest: null,
+    inputIntegrityVerified: false,
+    corruptionReason: null,
+    evaluationErrorCode: null,
+  };
+  const blocked = (present, corruptionReason, statusReason, fields = {}) => ({
+    ...present,
+    status: 'blocked',
+    statusReasons: [statusReason],
+    reportStatus: null,
+    verdict: null,
+    report: null,
+    corruptionReason,
+    ...fields,
+  });
+
+  let row;
+  try {
+    row = db.prepare('SELECT value_json FROM workforce_settings WHERE key = ?')
+      .get(V7_QUALIFICATION_DOSSIER_STATE_KEY);
+  } catch {
+    return blocked(base, 'state_unreadable', 'verification_dossier_unreadable');
+  }
+  if (row === undefined || row === null) return base;
+  const present = { ...base, inputPresent: true };
+
+  if (typeof row.value_json !== 'string') {
+    return blocked(present, 'input_parse', 'verification_dossier_unreadable');
+  }
+  let bundle;
+  try { bundle = JSON.parse(row.value_json); } catch {
+    return blocked(present, 'input_parse', 'verification_dossier_unreadable');
+  }
+  if (!isRecord(bundle)) {
+    return blocked(present, 'input_schema', 'verification_dossier_unreadable');
+  }
+  const keys = Object.keys(bundle);
+  if (keys.some((key) => !V7_QUALIFICATION_DOSSIER_INPUT_KEYS.includes(key))) {
+    return blocked(present, 'input_schema', 'verification_dossier_unreadable');
+  }
+  for (const key of V7_QUALIFICATION_DOSSIER_INPUT_KEYS) {
+    if (key === 'digest') continue;
+    if (!Object.prototype.hasOwnProperty.call(bundle, key)) {
+      return blocked(present, 'input_schema', 'verification_dossier_unreadable');
+    }
+  }
+  if (bundle.schema !== V7_QUALIFICATION_DOSSIER_INPUT_SCHEMA
+    || bundle.version !== V7_QUALIFICATION_DOSSIER_INPUT_VERSION
+    || !isRecord(bundle.plan)
+    || !isRecord(bundle.candidate)
+    || !Array.isArray(bundle.evidence)
+    || !Array.isArray(bundle.attestations)
+    || !Array.isArray(bundle.defects)
+    || !Array.isArray(bundle.priorFindings)
+    || !Array.isArray(bundle.priorGates)) {
+    return blocked(present, 'input_schema', 'verification_dossier_unreadable');
+  }
+
+  const statedDigest = safeDigest(bundle.digest);
+  if (statedDigest === null) {
+    return blocked(present, 'input_digest', 'verification_dossier_unreadable');
+  }
+  let expectedDigest;
+  try { expectedDigest = digestV7QualificationDossierInput(bundle); } catch {
+    return blocked(present, 'input_schema', 'verification_dossier_unreadable', { inputDigest: statedDigest });
+  }
+  if (expectedDigest !== statedDigest) {
+    return blocked(present, 'input_digest_mismatch', 'verification_dossier_unreadable', { inputDigest: statedDigest });
+  }
+
+  try {
+    validateVerificationDossierPlan(bundle.plan);
+  } catch (error) {
+    return blocked(present, 'plan_invalid', 'verification_dossier_unreadable', {
+      inputDigest: statedDigest,
+      inputIntegrityVerified: true,
+      evaluationErrorCode: safeDossierErrorCode(error),
+    });
+  }
+
+  let report;
+  try {
+    report = evaluateVerificationDossier({
+      plan: bundle.plan,
+      candidate: bundle.candidate,
+      evidence: bundle.evidence,
+      attestations: bundle.attestations,
+      defects: bundle.defects,
+      priorFindings: bundle.priorFindings,
+      priorGates: bundle.priorGates,
+    }, { now: nowMs });
+  } catch (error) {
+    return blocked(present, 'evaluate_failed', 'verification_dossier_evaluation_failed', {
+      inputDigest: statedDigest,
+      inputIntegrityVerified: true,
+      evaluationErrorCode: safeDossierErrorCode(error),
+    });
+  }
+
+  let verification = null;
+  try { verification = verifyVerificationDossierReport(report); } catch { verification = null; }
+  if (!isRecord(report) || !isRecord(verification) || verification.valid !== true) {
+    return blocked(present, 'report_unverified', 'verification_dossier_report_unverified', {
+      inputDigest: statedDigest,
+      inputIntegrityVerified: true,
+    });
+  }
+
+  const reportStatus = VERIFICATION_DOSSIER_STATUSES.includes(report.status) ? report.status : null;
+  const verdict = VERIFICATION_DOSSIER_VERDICTS.includes(report.verdict) ? report.verdict : null;
+  const passed = reportStatus === 'verified' && verdict === 'GO';
+  let statusReasons;
+  if (passed) statusReasons = [];
+  else if (reportStatus === 'limited') statusReasons = ['verification_dossier_limited'];
+  else if (reportStatus === 'pending') statusReasons = ['verification_dossier_pending'];
+  else statusReasons = ['verification_dossier_no_go'];
+
+  return {
+    wired: true,
+    status: passed ? 'pass' : 'blocked',
+    statusReasons,
+    reportStatus,
+    verdict,
+    report: summarizeVerificationDossierReport(report, true),
+    inputPresent: true,
+    inputDigest: statedDigest,
+    inputIntegrityVerified: true,
+    corruptionReason: null,
+    evaluationErrorCode: null,
+  };
+}
+
+/** Overall status over the three wired cores. Pass only when all three are evaluated and pass. */
+function aggregateQualificationStatus({ lifecycle, owner, dossier }) {
   const reasons = new Set();
   for (const reason of Array.isArray(lifecycle?.statusReasons) ? lifecycle.statusReasons : []) {
     if (isNonEmptyString(reason)) reasons.add(reason);
@@ -387,12 +662,18 @@ function aggregateQualificationStatus({ lifecycle, owner }) {
   for (const reason of Array.isArray(owner?.statusReasons) ? owner.statusReasons : []) {
     if (isNonEmptyString(reason)) reasons.add(reason);
   }
+  for (const reason of Array.isArray(dossier?.statusReasons) ? dossier.statusReasons : []) {
+    if (isNonEmptyString(reason)) reasons.add(reason);
+  }
   const lifecycleEvaluated = lifecycle?.totalRunCount > 0;
   const ownerEvaluated = owner?.status !== 'not_run';
-  if (!lifecycleEvaluated && !ownerEvaluated) {
+  const dossierEvaluated = dossier?.status !== 'not_run';
+  if (!lifecycleEvaluated && !ownerEvaluated && !dossierEvaluated) {
     return { status: 'not_run', statusReasons: [...reasons].sort(compareStrings) };
   }
-  if (lifecycleEvaluated && lifecycle.status === 'pass' && ownerEvaluated && owner.status === 'pass') {
+  if (lifecycleEvaluated && lifecycle.status === 'pass'
+    && ownerEvaluated && owner.status === 'pass'
+    && dossierEvaluated && dossier.status === 'pass') {
     return { status: 'pass', statusReasons: [] };
   }
   if (reasons.size === 0) reasons.add('wired_cores_incomplete');
@@ -403,7 +684,7 @@ function aggregateQualificationStatus({ lifecycle, owner }) {
  * Component sizes as declared by the pure cores themselves (no copy of the
  * numbers in this module). These are the promises the SW-357/F2 finding cites.
  */
-function coreDescriptors({ lifecycleStatus, evaluatedRunCount, passingRunCount, blockedRunCount, owner }) {
+function coreDescriptors({ lifecycleStatus, evaluatedRunCount, passingRunCount, blockedRunCount, owner, dossier }) {
   return [
     {
       id: 'evidenceGate',
@@ -426,15 +707,31 @@ function coreDescriptors({ lifecycleStatus, evaluatedRunCount, passingRunCount, 
     },
     {
       id: 'verificationDossier',
-      wired: false,
-      status: 'not_run',
+      wired: dossier.wired === true,
+      status: dossier.status,
+      via: 'evaluateVerificationDossier',
       schema: VERIFICATION_DOSSIER_REPORT_SCHEMA,
       version: VERIFICATION_DOSSIER_VERSION,
       sizes: {
         areas: VERIFICATION_DOSSIER_AREAS.length,
         verdicts: [...VERIFICATION_DOSSIER_VERDICTS],
       },
-      note: 'Pure core only. No persisted dossier plan, candidate binding, independent attestation or prior-finding recheck inputs are wired; no dossier report is composed.',
+      statusReasons: [...dossier.statusReasons],
+      reportStatus: dossier.reportStatus,
+      verdict: dossier.verdict,
+      inputDigest: dossier.inputDigest,
+      planDigest: dossier.report?.planDigest ?? null,
+      reportDigest: dossier.report?.digest ?? null,
+      blockerCount: dossier.report?.blockerCount ?? null,
+      pendingCount: dossier.report?.pendingCount ?? null,
+      counts: dossier.report?.counts ?? null,
+      corruptionReason: dossier.corruptionReason,
+      evaluationErrorCode: dossier.evaluationErrorCode,
+      note: dossier.wired === true
+        ? 'Evaluated from the verified persisted v7 qualification dossier input bundle (sealed plan, candidate binding, evidence, attestations, defects, prior findings, prior gates) through the pure evaluateVerificationDossier with the injected runtime clock. The pure core still caps LIMITED or blocked/NO-GO scopes and never authorizes Kiorly access.'
+        : dossier.status === 'blocked'
+          ? 'The persisted dossier input bundle failed schema, sealed-plan, integrity digest or evaluation validation, so no dossier report is composed (blocked, not wired).'
+          : 'No persisted dossier input bundle exists at v7.qualification.dossier.v1, so no dossier report is composed (not_run, not wired).',
     },
     {
       id: 'ownerReadinessReport',
@@ -488,7 +785,7 @@ function coreDescriptors({ lifecycleStatus, evaluatedRunCount, passingRunCount, 
 
 function gapsText() {
   return [
-    'verificationDossier: pure core only (not wired) — no persisted plan, candidate binding, independent attestation or prior-finding recheck inputs are read, so no dossier report is composed.',
+    'verificationDossier: wired only when the verified persisted dossier input bundle exists at v7.qualification.dossier.v1 — sealed plan, candidate binding, evidence, attestations, defects, prior findings and prior gates are read from that one row and evaluated through evaluateVerificationDossier with the injected clock. Absent input stays not_run and no request field can supply it; there is no producer route or UI for that row yet.',
     'ownerReadinessReport: wired only when a verified persisted v7.1 qualification state with at least one plan exists — elapsed qualification days (qualified-interval union accounting) and persisted qualification defect severity/status are composed. Build, provenance, test totals, help coverage/search, performance, scope verdicts, actions, rollback and evidence paths are not persisted and stay missing, so the report is NO-GO or LIMITED, never a release qualification.',
     `permissionRehearsal: pure core only (not wired) — its ${PERMISSION_REHEARSAL_SCENARIOS.length} scenarios need live, scoped authorization evidence and detected negative controls; none are recorded or evaluated here.`,
     `faultLab: pure core only (not wired) — its ${FAULT_LAB_SCENARIO_IDS.length} scenarios / ${FAULT_LAB_CRITICAL_CRITERIA ?? 'unknown'} critical criteria need injected fault runs; none are executed or recorded here.`,
@@ -675,9 +972,11 @@ export function createV7QualificationEvidenceReader(deps = {}) {
     const blockedRunCount = runs.length - passingRunCount;
     const lifecycle = aggregateStatus({ totalRunCount, runs, omittedRunCount });
     const owner = evaluateOwnerReadiness(db, nowMs, evaluatedAt);
+    const dossier = evaluateVerificationDossierWired(db, nowMs);
     const { status, statusReasons } = aggregateQualificationStatus({
       lifecycle: { totalRunCount, status: lifecycle.status, statusReasons: lifecycle.statusReasons },
       owner,
+      dossier,
     });
 
     return {
@@ -713,23 +1012,44 @@ export function createV7QualificationEvidenceReader(deps = {}) {
         defectRecordCount: owner.defectRecordCount,
         report: owner.report,
       },
+      verificationDossier: {
+        wired: dossier.wired,
+        status: dossier.status,
+        statusReasons: [...dossier.statusReasons],
+        source: {
+          key: V7_QUALIFICATION_DOSSIER_STATE_KEY,
+          schema: V7_QUALIFICATION_DOSSIER_INPUT_SCHEMA,
+          statePresent: dossier.inputPresent,
+          inputDigest: dossier.inputDigest,
+          inputIntegrityVerified: dossier.inputIntegrityVerified,
+        },
+        corruptionReason: dossier.corruptionReason,
+        evaluationErrorCode: dossier.evaluationErrorCode,
+        reportStatus: dossier.reportStatus,
+        verdict: dossier.verdict,
+        report: dossier.report,
+      },
       cores: coreDescriptors({
         lifecycleStatus: lifecycle.status,
         evaluatedRunCount: runs.length,
         passingRunCount,
         blockedRunCount,
         owner,
+        dossier,
       }),
       gaps: gapsText(),
       limitations: [...V7_QUALIFICATION_EVIDENCE_LIMITATIONS],
       provenance: {
         schema: 'shall.v7QualificationEvidence.provenance.v1',
-        source: 'persisted_v7_lifecycle_runs_and_qualification_state',
+        source: 'persisted_v7_lifecycle_runs_qualification_state_and_dossier_input',
         store: 'workforce_settings',
         keyPrefix: LIFECYCLE_EVIDENCE_LIFECYCLE_KEY_PREFIX,
         integrationStateKey: 'v7.lifecycle.integration.state',
         ownerReadinessStateKey: V7_QUALIFICATION_STATE_KEY,
         ownerReadinessStateSchema: V7_QUALIFICATION_STATE_SCHEMA,
+        verificationDossierStateKey: V7_QUALIFICATION_DOSSIER_STATE_KEY,
+        verificationDossierStateSchema: V7_QUALIFICATION_DOSSIER_INPUT_SCHEMA,
+        verificationDossierDigest: 'sha256_canonical_json_without_digest',
         clock: 'injected_runtime_clock',
         evaluatedAt,
         requestReads: [],
