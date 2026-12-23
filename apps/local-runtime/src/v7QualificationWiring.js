@@ -3,8 +3,9 @@
 // SW-357/F2 found that the pure qualification cores (evidenceGate,
 // verificationDossier, ownerReadinessReport, permissionRehearsal, faultLab)
 // and the lifecycleEvidenceAdapter were imported by tests only: no runtime
-// module or route ever evaluated them. This module wires four read-only cores
-// to real persisted inputs and exposes an owner-only, read-only status surface:
+// module or route ever evaluated them. This module wires all five read-only
+// cores to real persisted inputs and exposes an owner-only, read-only status
+// surface:
 //
 //   lifecycleEvidenceAdapter -> evidenceGate   (persisted lifecycle runs)
 //   composeOwnerReadinessReport                (verified persisted v7.1
@@ -17,16 +18,20 @@
 //   evaluatePermissionRehearsal                (verified persisted permission
 //                                               rehearsal input bundle under
 //                                               v7.qualification.permissionRehearsal.v1)
+//   evaluateFaultLabRun                        (verified persisted controlled-
+//                                               failure input bundle under
+//                                               v7.qualification.faultLab.v1)
 //
 //   GET /api/v1/v7/qualification/evidence
 //
 // Honest boundaries:
 //   - read-only: SELECTs workforce_settings (`v7.lifecycle.run.<runId>`,
 //     `v7.lifecycle.integration.state`, `v7.qualification.state.v1`,
-//     `v7.qualification.dossier.v1`, `v7.qualification.permissionRehearsal.v1`)
-//     through the already-open db handle and evaluates the pure cores. It
-//     never writes, dispatches, runs a test, seeds a plan, approves a review,
-//     supplies missing facts or closes findings.
+//     `v7.qualification.dossier.v1`, `v7.qualification.permissionRehearsal.v1`,
+//     `v7.qualification.faultLab.v1`) through the already-open db handle and
+//     evaluates the pure cores. It never writes, dispatches, runs a test,
+//     injects a fault, seeds a plan, approves a review, supplies missing facts
+//     or closes findings.
 //   - no invented facts: the adapter maps only what the persisted lifecycle
 //     run (and its persisted integration state) records. Facts that are not
 //     persisted (negative controls, dependencies/dataset binding facts, test
@@ -56,16 +61,20 @@
 //     permissionRehearsal is wired under the same strict rules from the
 //     persisted v7.qualification.permissionRehearsal.v1 bundle (optional
 //     sealed plan, observations, negative controls, live tests, live
-//     authorizations). Absent/corrupt input stays not_run/blocked and
-//     report:null. faultLab remains not wired / not_run with its real sizes.
-//     `pass` requires EVERY evaluated wired core to pass AND all four wired
-//     cores to be evaluated: the lifecycle evidenceGate (sealed
+//     authorizations). faultLab is wired under the same strict rules from the
+//     persisted v7.qualification.faultLab.v1 bundle (sealed plan, injected
+//     observations and negative controls). Absent/corrupt input stays
+//     not_run/blocked and report:null. `pass` requires EVERY evaluated wired
+//     core to pass AND all five wired cores to be evaluated: the lifecycle
+//     evidenceGate (sealed
 //     predeclaration, independent review, exact binding, recorded negative
 //     controls, nothing omitted), the ownerReadinessReport (GO), the
 //     verificationDossier (pure status verified + GO) and the
 //     permissionRehearsal (pure verdict pass over the full sealed catalog:
 //     all 68 catalog scenarios evaluated exactly once, no missing/extra/
-//     duplicate scenario ids). Anything else is blocked.
+//     duplicate scenario ids), and the faultLab (pure verdict pass over the
+//     full sealed catalog: all 9 scenarios, all 9 invariants and all 31
+//     critical criteria evaluated exactly once). Anything else is blocked.
 //     This is not a release qualification.
 
 import { createHash } from 'node:crypto';
@@ -113,11 +122,18 @@ import {
   validatePermissionRehearsalPlan,
 } from '../../../packages/shall-product/src/permissionRehearsal.js';
 import {
+  FAULT_LAB_CRITERION_STATUSES,
   FAULT_LAB_INVARIANT_IDS,
+  FAULT_LAB_NEGATIVE_CONTROL_STATUSES,
   FAULT_LAB_REPORT_SCHEMA,
   FAULT_LAB_SCENARIO_IDS,
+  FAULT_LAB_SCENARIO_STATUSES,
+  FAULT_LAB_VERDICTS,
   FAULT_LAB_VERSION,
+  evaluateFaultLabRun,
   getFaultLabCatalog,
+  validateFaultLabPlan,
+  verifyFaultLabReport,
 } from '../../../packages/shall-product/src/faultLab.js';
 import {
   V7_QUALIFICATION_STATE_KEY,
@@ -193,6 +209,35 @@ export const V7_QUALIFICATION_PERMISSION_REHEARSAL_REQUIRED_INPUT_KEYS = Object.
   'digest',
 ]);
 
+/**
+ * The only persisted input the faultLab core is evaluated from. It is a single
+ * workforce_settings row (SELECT only); no production code in this module
+ * writes or seeds it. The three pure-input keys are exactly the allowed input
+ * keys of evaluateFaultLabRun: plan, observations and negativeControls.
+ */
+export const V7_QUALIFICATION_FAULT_LAB_STATE_KEY = 'v7.qualification.faultLab.v1';
+export const V7_QUALIFICATION_FAULT_LAB_INPUT_SCHEMA = 'shall.v7QualificationFaultLabInput.v1';
+export const V7_QUALIFICATION_FAULT_LAB_INPUT_VERSION = 1;
+
+export const V7_QUALIFICATION_FAULT_LAB_INPUT_KEYS = Object.freeze([
+  'schema',
+  'version',
+  'plan',
+  'observations',
+  'negativeControls',
+  'digest',
+]);
+
+/** Every top-level key of a persisted fault lab bundle is required. */
+export const V7_QUALIFICATION_FAULT_LAB_REQUIRED_INPUT_KEYS = Object.freeze([
+  'schema',
+  'version',
+  'plan',
+  'observations',
+  'negativeControls',
+  'digest',
+]);
+
 export const V7_QUALIFICATION_EVIDENCE_ERROR_CODES = Object.freeze({
   authRequired: 'auth/not-signed-in',
   authInvalid: 'auth/invalid-context',
@@ -206,22 +251,45 @@ export const V7_QUALIFICATION_EVIDENCE_ERROR_CODES = Object.freeze({
 
 export const V7_QUALIFICATION_EVIDENCE_STATUSES = Object.freeze(['not_run', 'blocked', 'pass']);
 
+function countFaultLabCatalogCriteria() {
+  try {
+    const catalog = getFaultLabCatalog();
+    let criteria = 0;
+    let criticalCriteria = 0;
+    for (const scenario of catalog.scenarios) {
+      for (const criterion of scenario.criteria) {
+        criteria += 1;
+        if (criterion.critical === true) criticalCriteria += 1;
+      }
+    }
+    return { criteria, criticalCriteria };
+  } catch {
+    return { criteria: null, criticalCriteria: null };
+  }
+}
+
+const FAULT_LAB_CATALOG_COUNTS = countFaultLabCatalogCriteria();
+const FAULT_LAB_CRITERIA_COUNT = FAULT_LAB_CATALOG_COUNTS.criteria;
+const FAULT_LAB_CRITICAL_CRITERIA = FAULT_LAB_CATALOG_COUNTS.criticalCriteria;
+
 /** Fixed, content-free limits that accompany every successful status report. */
 export const V7_QUALIFICATION_EVIDENCE_LIMITATIONS = Object.freeze([
-  'Read-only: evaluates persisted lifecycle records, the persisted v7.1 qualification state, the persisted sealed verification dossier input bundle and the persisted permission rehearsal input bundle; it never writes, runs a test, dispatches work, seals a plan, approves a review, supplies missing facts or closes a finding.',
-  'Wired cores: lifecycleEvidenceAdapter -> evidenceGate over persisted lifecycle runs, ownerReadinessReport over the verified persisted v7.1 qualification state (sealed plans, qualified-interval accounting and persisted qualification defects), verificationDossier over the verified persisted sealed dossier input bundle (v7.qualification.dossier.v1: sealed plan, candidate binding, evidence, attestations, defects, prior findings, prior gates), and permissionRehearsal over the verified persisted permission rehearsal input bundle (v7.qualification.permissionRehearsal.v1: optional sealed plan, observations, negative controls, live tests, live authorizations). faultLab is reported not wired / not_run; this is NOT a QA-01, R04, R05 or R07 pass and it is not a release qualification.',
+  'Read-only: evaluates persisted lifecycle records, the persisted v7.1 qualification state, the persisted sealed verification dossier input bundle, the persisted permission rehearsal input bundle and the persisted fault lab input bundle; it never writes, runs a test, dispatches work, injects a fault, seals a plan, approves a review, supplies missing facts or closes a finding.',
+  'Wired cores: all five pure qualification cores are wired to persisted inputs and none is left unwired — lifecycleEvidenceAdapter -> evidenceGate over persisted lifecycle runs, ownerReadinessReport over the verified persisted v7.1 qualification state (sealed plans, qualified-interval accounting and persisted qualification defects), verificationDossier over the verified persisted sealed dossier input bundle (v7.qualification.dossier.v1: sealed plan, candidate binding, evidence, attestations, defects, prior findings, prior gates), permissionRehearsal over the verified persisted permission rehearsal input bundle (v7.qualification.permissionRehearsal.v1: optional sealed plan, observations, negative controls, live tests, live authorizations), and faultLab over the verified persisted fault lab input bundle (v7.qualification.faultLab.v1: sealed plan, injected observations and negative controls). This is NOT a QA-01, R04, R05 or R07 pass and it is not a release qualification.',
   'A lifecycle run reports pass only when the pure evidenceGate returns pass with zero adapter blockers for a sealed predeclaration, independently reviewed criterion evidence, the exact candidate binding and recorded negative controls. Missing facts stay missing: negative controls, dependencies/dataset binding facts and test versions are never invented.',
   'ownerReadinessReport is composed only from persisted qualification facts: elapsed qualification days (union of the qualified active intervals of completed runs) and recorded qualification defect severity/status. Build, provenance, test totals, help coverage/search, performance, scope verdicts, actions, rollback and evidence paths are not persisted by that runtime, stay missing (NO-GO) and are never invented; defect titles and details are never copied into this surface.',
-  'A pass status requires every evaluated wired core to pass AND all four wired cores to be evaluated. A missing core evaluation, a NO-GO or LIMITED owner readiness report, a LIMITED/pending/NO-GO verification dossier, a fail/pending/blocked permission rehearsal, a permission rehearsal pass that does not cover the full sealed catalog, or an unreadable source forces blocked. With faultLab unwired this is still a partial qualification surface, never a qualification-pass claim.',
+  'A pass status requires every evaluated wired core to pass AND all five wired cores to be evaluated. A missing core evaluation, a NO-GO or LIMITED owner readiness report, a LIMITED/pending/NO-GO verification dossier, a fail/pending/blocked permission rehearsal, a permission rehearsal pass that does not cover the full sealed catalog, a fault lab fail or a fault lab pass that does not cover the full sealed catalog, or an unreadable source forces blocked. This is still a read-only status surface, never a qualification-pass claim.',
   `permissionRehearsal full-catalog coverage: a pure verdict pass satisfies this core only when all ${PERMISSION_REHEARSAL_SCENARIOS.length} sealed catalog scenarios were evaluated exactly once, with no missing, extra or duplicate scenario id. A valid sealed subset plan is still evaluated and reported honestly (wired true, its own verdict and counts), but its core status is blocked with permission_rehearsal_incomplete_coverage and the overall status can never pass. In the compact report, scenarioCount is the evaluated scope, catalogScenarios is ${PERMISSION_REHEARSAL_SCENARIOS.length}, coverageComplete says whether the two match the catalog exactly, and sizes.scenarios is always the catalog size, not the evaluated scope.`,
+  `faultLab full-catalog coverage: a pure verdict pass satisfies this core only when all ${FAULT_LAB_SCENARIO_IDS.length} sealed catalog scenarios, all ${FAULT_LAB_INVARIANT_IDS.length} invariants and all ${FAULT_LAB_CRITICAL_CRITERIA} critical criteria were evaluated exactly once, with no missing, extra or duplicate scenario, criterion or invariant. A valid sealed subset plan is still evaluated and reported honestly (wired true, its own verdict and counts), but its core status is blocked with fault_lab_incomplete_coverage and the overall status can never pass. In the compact report, scenarioCount/criterionCount/invariantCount/criticalCriteriaCount are the evaluated scope, catalogScenarios/catalogCriteria/catalogInvariants/catalogCriticalCriteria are the sealed catalog sizes, coverageComplete says whether they match exactly, and sizes.scenarios is always the catalog size, not the evaluated scope.`,
   'verificationDossier is evaluated only from the exact persisted v7.qualification.dossier.v1 bundle after its strict schema, sealed plan and unkeyed SHA-256 canonical-JSON integrity digest are verified; raw duplicate JSON object member names at any nesting are rejected before evaluation (input_duplicate_member, never last-wins). There is no producer route or UI for that row yet; absent input is not_run and no request field can supply it. A LOCAL writer who can rewrite the row and recompute the digest is not detected.',
   'permissionRehearsal is evaluated only from the exact persisted v7.qualification.permissionRehearsal.v1 bundle after its strict schema, optional sealed plan and unkeyed SHA-256 canonical-JSON integrity digest are verified; raw duplicate JSON object member names at any nesting are rejected before evaluation (input_duplicate_member, never last-wins). A live observation is only a persisted claim, not a test performed by this route: no live test is executed and no authorization is granted. The pure core exports no report verifier or report digest, so the wiring checks report schema/verdict/count consistency and compares an unkeyed canonical-JSON sha256 of a deterministic replay at the same injected clock. There is no producer route or UI for that row yet; absent input is not_run and no request field can supply it. A LOCAL writer who can rewrite the row and recompute the digest is not detected.',
+  'faultLab is evaluated only from the exact persisted v7.qualification.faultLab.v1 bundle (sealed plan, injected observations, injected negative controls) after its strict schema, sealed-plan validation and unkeyed SHA-256 canonical-JSON integrity digest are verified; raw duplicate JSON object member names at any nesting are rejected before evaluation (input_duplicate_member, never last-wins). No fault is injected, no scenario is run, no observation is recorded and no negative control is executed by this route: the bundle is only evaluated by the pure core. The wiring verifies the pure report digest, replays the same pure evaluation at the same injected clock and requires a byte-identical canonical report plus internally consistent verdict/count/status invariants. There is no producer route or UI for that row yet; absent input is not_run and no request field can supply it. A LOCAL writer who can rewrite the row and recompute the unkeyed digest is not detected.',
   'Negative controls, binding facts and test versions are not persisted by the lifecycle runtime, so a persisted run that lacks them stays blocked until server-side wiring supplies recorded facts; no HTTP request field can supply them.',
   'The route accepts no request-supplied inputs: query, header, body, path and actor fields are never read. Persisted state is evaluated with the injected runtime clock only.',
   'Owner-only requires a verified signed-in instance-owner session (the same contract as the other owner-only read routes): auth-unconfigured local mode receives 401 auth/not-signed-in.',
   'The lifecycle run listing is bounded to the newest 50 runs; any omitted run forces status blocked so an old pass cannot be shown as current evidence.',
   'The elapsed qualification days reported here are the persisted v7.1 qualification runtime accounting (qualified-interval union of completed runs); no other qualification time is reported and no real qualification day is claimed by this surface.',
-  'Lifecycle records, qualification state, the verification dossier input bundle and the permission rehearsal input bundle are user-writable rows in the local SQLite store; the unkeyed SHA-256 seals detect internal inconsistency and tampering, not a local writer who rewrites the rows and recomputes the digest.',
+  'Lifecycle records, qualification state, the verification dossier input bundle, the permission rehearsal input bundle and the fault lab input bundle are user-writable rows in the local SQLite store; the unkeyed SHA-256 seals detect internal inconsistency and tampering, not a local writer who rewrites the rows and recomputes the digest.',
 ]);
 
 const isRecord = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -258,21 +326,6 @@ function isoOrNull(value) {
 function uniqueSorted(values) {
   return [...new Set(values.filter((value) => isNonEmptyString(value)))].sort(compareStrings);
 }
-
-function countFaultLabCriticalCriteria() {
-  try {
-    const catalog = getFaultLabCatalog();
-    let count = 0;
-    for (const scenario of catalog.scenarios) {
-      for (const criterion of scenario.criteria) if (criterion.critical === true) count += 1;
-    }
-    return count;
-  } catch {
-    return null;
-  }
-}
-
-const FAULT_LAB_CRITICAL_CRITERIA = countFaultLabCriticalCriteria();
 
 const OWNER_READINESS_REPORT_ID = 'v7-qualification-owner-readiness';
 const OWNER_READINESS_COMPOSITION_LIMITATION = 'Composed only from the persisted v7.1 qualification state: elapsed qualification days and recorded qualification defect severity/status. Build, provenance, test totals, help coverage/search, performance, scope verdicts, actions, rollback and evidence paths are not persisted inputs here.';
@@ -1274,6 +1327,456 @@ function evaluatePermissionRehearsalWired(db, nowMs) {
   };
 }
 
+const SAFE_FAULT_LAB_ERROR_CODE_RE = /^faultLab\/[a-z0-9-]{1,60}$/;
+
+function safeFaultLabErrorCode(error) {
+  const code = isRecord(error) || error instanceof Error ? error.code : undefined;
+  return typeof code === 'string' && SAFE_FAULT_LAB_ERROR_CODE_RE.test(code) ? code : null;
+}
+
+function safeFaultLabCodes(values) {
+  if (!Array.isArray(values)) return [];
+  return uniqueSorted(values.filter((value) => typeof value === 'string' && SAFE_FAULT_LAB_ERROR_CODE_RE.test(value)));
+}
+
+const FAULT_LAB_SUMMARY_COUNT_KEYS = Object.freeze([
+  'scenarios',
+  'scenariosPassed',
+  'scenariosFailed',
+  'scenariosBlocked',
+  'criteria',
+  'criteriaPassed',
+  'criteriaFailed',
+  'criteriaMissing',
+  'criteriaBlocked',
+  'criticalCriteria',
+  'observations',
+  'negativeControls',
+  'negativeControlsRequired',
+  'negativeControlsDetected',
+  'negativeControlsMissing',
+  'negativeControlsMissed',
+]);
+
+/**
+ * SHA-256 over the canonical JSON of the persisted fault lab input bundle
+ * without its `digest` field. This is an unkeyed integrity digest: it detects
+ * internal inconsistency and accidental drift, not a local writer who can
+ * rewrite the row and recompute it.
+ */
+export function digestV7QualificationFaultLabInput(bundle) {
+  if (!isRecord(bundle)) throw new TypeError('fault lab input bundle must be an object');
+  const payload = {};
+  for (const key of Object.keys(bundle)) {
+    if (key === 'digest') continue;
+    payload[key] = bundle[key];
+  }
+  return `sha256:${createHash('sha256').update(canonicalJson(payload), 'utf8').digest('hex')}`;
+}
+
+/**
+ * Full sealed-catalog coverage of a pure faultLab report. The pure core
+ * accepts a sealed subset plan, so `verdict: 'pass'` alone does not mean the
+ * sealed catalog was evaluated. Coverage is derived only from the criteria
+ * present on the verified report: every catalog scenario once, every
+ * (scenarioId, criterionId) pair exactly once, all catalog invariant ids and
+ * all critical criteria. The catalog, not the report, defines what is expected.
+ */
+function faultLabCoverage(report) {
+  const catalog = getFaultLabCatalog();
+  const catalogScenarioIds = new Set(FAULT_LAB_SCENARIO_IDS);
+  const catalogInvariantIds = new Set(FAULT_LAB_INVARIANT_IDS);
+  const expectedCriteriaByScenario = new Map(catalog.scenarios.map((scenario) => [
+    scenario.scenarioId,
+    new Set(scenario.criteria.map((criterion) => criterion.criterionId)),
+  ]));
+  const scenarios = Array.isArray(report?.scenarios) ? report.scenarios : [];
+  const seenScenarios = new Set();
+  const seenCriteria = new Set();
+  const seenInvariants = new Set();
+  let unexpectedScenarioCount = 0;
+  let duplicateScenarioCount = 0;
+  let unexpectedCriterionCount = 0;
+  let duplicateCriterionCount = 0;
+  let criterionCount = 0;
+  let criticalCriteriaCount = 0;
+  let catalogCriteria = 0;
+  let catalogCriticalCriteria = 0;
+  for (const scenario of catalog.scenarios) {
+    for (const criterion of scenario.criteria) {
+      catalogCriteria += 1;
+      if (criterion.critical === true) catalogCriticalCriteria += 1;
+    }
+  }
+  for (const scenario of scenarios) {
+    const scenarioId = isRecord(scenario) ? scenario.scenarioId : null;
+    const knownScenario = typeof scenarioId === 'string' && catalogScenarioIds.has(scenarioId);
+    if (!knownScenario) unexpectedScenarioCount += 1;
+    else if (seenScenarios.has(scenarioId)) duplicateScenarioCount += 1;
+    else seenScenarios.add(scenarioId);
+    const criteria = isRecord(scenario) && Array.isArray(scenario.criteria) ? scenario.criteria : [];
+    const expectedCriteria = knownScenario
+      ? expectedCriteriaByScenario.get(scenarioId)
+      : null;
+    for (const criterion of criteria) {
+      criterionCount += 1;
+      const criterionId = isRecord(criterion) ? criterion.criterionId : null;
+      const invariant = isRecord(criterion) ? criterion.invariant : null;
+      if (isRecord(criterion) && criterion.critical === true) criticalCriteriaCount += 1;
+      if (expectedCriteria !== null && typeof criterionId === 'string'
+        && expectedCriteria.has(criterionId)) {
+        const key = `${scenarioId}\u0000${criterionId}`;
+        if (seenCriteria.has(key)) duplicateCriterionCount += 1;
+        else seenCriteria.add(key);
+        if (typeof invariant === 'string' && catalogInvariantIds.has(invariant)) seenInvariants.add(invariant);
+      } else {
+        unexpectedCriterionCount += 1;
+      }
+    }
+  }
+  const missingCatalogScenarioCount = FAULT_LAB_SCENARIO_IDS.length - seenScenarios.size;
+  const missingCatalogCriterionCount = catalogCriteria - seenCriteria.size;
+  const missingCatalogInvariantCount = FAULT_LAB_INVARIANT_IDS.length - seenInvariants.size;
+  return {
+    catalogScenarios: FAULT_LAB_SCENARIO_IDS.length,
+    catalogInvariants: FAULT_LAB_INVARIANT_IDS.length,
+    catalogCriteria,
+    catalogCriticalCriteria,
+    scenarioCount: scenarios.length,
+    criterionCount,
+    invariantCount: seenInvariants.size,
+    criticalCriteriaCount,
+    coverageComplete: scenarios.length === FAULT_LAB_SCENARIO_IDS.length
+      && missingCatalogScenarioCount === 0
+      && unexpectedScenarioCount === 0
+      && duplicateScenarioCount === 0
+      && criterionCount === catalogCriteria
+      && missingCatalogCriterionCount === 0
+      && unexpectedCriterionCount === 0
+      && duplicateCriterionCount === 0
+      && criticalCriteriaCount === catalogCriticalCriteria
+      && seenInvariants.size === FAULT_LAB_INVARIANT_IDS.length,
+    missingCatalogScenarioCount,
+    missingCatalogCriterionCount,
+    missingCatalogInvariantCount,
+    unexpectedScenarioCount,
+    duplicateScenarioCount,
+    unexpectedCriterionCount,
+    duplicateCriterionCount,
+  };
+}
+
+/**
+ * Recheck the pure faultLab report's own digest, deterministic replay,
+ * verdict/count/status invariants and sealed-catalog criterion identity. The
+ * pure core has verifyFaultLabReport and an embedded digest; this wrapper adds
+ * a byte-identical replay at the same injected clock and a structural
+ * invariant check over the report the route is about to summarize.
+ */
+function verifyFaultLabReportIntegrity(report, replay, plan) {
+  try {
+    if (!isRecord(report) || !isRecord(replay) || !isRecord(plan)) return null;
+    if (report.schema !== FAULT_LAB_REPORT_SCHEMA || replay.schema !== FAULT_LAB_REPORT_SCHEMA) return null;
+    if (report.version !== FAULT_LAB_VERSION || replay.version !== FAULT_LAB_VERSION) return null;
+    if (report.planDigest !== plan.digest || replay.planDigest !== plan.digest) return null;
+    if (!FAULT_LAB_VERDICTS.includes(report.verdict)) return null;
+    const verified = verifyFaultLabReport(report);
+    if (!isRecord(verified) || verified.valid !== true) return null;
+    if (canonicalJson(report) !== canonicalJson(replay)) return null;
+    if (!Array.isArray(report.scenarios) || !isRecord(report.counts)
+      || !Array.isArray(report.blockers) || !Array.isArray(report.retestPaths)) return null;
+
+    const catalog = getFaultLabCatalog();
+    const catalogCriteriaByScenario = new Map(catalog.scenarios.map((scenario) => [
+      scenario.scenarioId,
+      new Map(scenario.criteria.map((criterion) => [criterion.criterionId, criterion])),
+    ]));
+    const tally = {
+      scenarios: 0,
+      scenariosPassed: 0,
+      scenariosFailed: 0,
+      scenariosBlocked: 0,
+      criteria: 0,
+      criteriaPassed: 0,
+      criteriaFailed: 0,
+      criteriaMissing: 0,
+      criteriaBlocked: 0,
+      criticalCriteria: 0,
+      observations: 0,
+      negativeControls: 0,
+      negativeControlsRequired: 0,
+      negativeControlsDetected: 0,
+      negativeControlsMissing: 0,
+      negativeControlsMissed: 0,
+    };
+
+    for (const scenario of report.scenarios) {
+      if (!isRecord(scenario) || !FAULT_LAB_SCENARIO_STATUSES.includes(scenario.status)) return null;
+      const expectedCriteria = catalogCriteriaByScenario.get(scenario.scenarioId);
+      if (expectedCriteria === undefined || !Array.isArray(scenario.criteria)) return null;
+      if (scenario.criteria.length !== expectedCriteria.size) return null;
+      let failed = 0;
+      let missing = 0;
+      let blocked = 0;
+      for (const criterion of scenario.criteria) {
+        if (!isRecord(criterion) || !FAULT_LAB_CRITERION_STATUSES.includes(criterion.status)) return null;
+        const expected = expectedCriteria.get(criterion.criterionId);
+        if (expected === undefined
+          || criterion.invariant !== expected.invariant
+          || criterion.critical !== expected.critical) return null;
+        tally.criteria += 1;
+        if (criterion.critical === true) tally.criticalCriteria += 1;
+        if (criterion.status === 'passed') tally.criteriaPassed += 1;
+        else if (criterion.status === 'failed') {
+          tally.criteriaFailed += 1;
+          failed += 1;
+        } else if (criterion.status === 'missing') {
+          tally.criteriaMissing += 1;
+          missing += 1;
+        } else {
+          tally.criteriaBlocked += 1;
+          blocked += 1;
+        }
+        if (isRecord(criterion.evidence) && criterion.evidence.present === true) tally.observations += 1;
+        const control = criterion.negativeControl;
+        if (!isRecord(control) || !FAULT_LAB_NEGATIVE_CONTROL_STATUSES.includes(control.status)) return null;
+        if (control.present === true) tally.negativeControls += 1;
+        if (criterion.critical === true) tally.negativeControlsRequired += 1;
+        if (control.status === 'detected') tally.negativeControlsDetected += 1;
+        else if (control.status === 'missed') tally.negativeControlsMissed += 1;
+        else if (control.status === 'missing') tally.negativeControlsMissing += 1;
+      }
+      const expectedStatus = failed > 0 ? 'fail' : (missing > 0 || blocked > 0) ? 'blocked' : 'pass';
+      if (scenario.status !== expectedStatus) return null;
+      tally.scenarios += 1;
+      if (scenario.status === 'pass') tally.scenariosPassed += 1;
+      else if (scenario.status === 'fail') tally.scenariosFailed += 1;
+      else tally.scenariosBlocked += 1;
+    }
+    for (const key of FAULT_LAB_SUMMARY_COUNT_KEYS) {
+      if (report.counts[key] !== tally[key]) return null;
+    }
+    const expectedVerdict = tally.criteriaPassed === tally.criteria && tally.criteria > 0 ? 'pass' : 'fail';
+    if (report.verdict !== expectedVerdict) return null;
+    return { valid: true, digest: verified.digest };
+  } catch {
+    return null;
+  }
+}
+
+/** Compact, content-free view of a verified faultLab report. */
+function summarizeFaultLabReport(report, coverage = faultLabCoverage(report)) {
+  const counts = isRecord(report.counts) ? report.counts : {};
+  const summaryCounts = {};
+  for (const key of FAULT_LAB_SUMMARY_COUNT_KEYS) summaryCounts[key] = countOrNull(counts[key]);
+  const blockers = Array.isArray(report.blockers) ? report.blockers : [];
+  const retestPaths = Array.isArray(report.retestPaths) ? report.retestPaths : [];
+  return {
+    schema: report.schema === FAULT_LAB_REPORT_SCHEMA ? report.schema : null,
+    version: report.version === FAULT_LAB_VERSION ? report.version : null,
+    planDigest: safeDigest(report.planDigest),
+    digest: safeDigest(report.digest),
+    reportVerified: true,
+    predeclaredAt: isoOrNull(report.predeclaredAt),
+    evaluatedAt: isoOrNull(report.evaluatedAt),
+    verdict: FAULT_LAB_VERDICTS.includes(report.verdict) ? report.verdict : null,
+    coverageComplete: coverage.coverageComplete,
+    catalogScenarios: coverage.catalogScenarios,
+    catalogInvariants: coverage.catalogInvariants,
+    catalogCriteria: coverage.catalogCriteria,
+    catalogCriticalCriteria: coverage.catalogCriticalCriteria,
+    scenarioCount: coverage.scenarioCount,
+    criterionCount: coverage.criterionCount,
+    invariantCount: coverage.invariantCount,
+    criticalCriteriaCount: coverage.criticalCriteriaCount,
+    missingCatalogScenarioCount: coverage.missingCatalogScenarioCount,
+    missingCatalogCriterionCount: coverage.missingCatalogCriterionCount,
+    missingCatalogInvariantCount: coverage.missingCatalogInvariantCount,
+    unexpectedScenarioCount: coverage.unexpectedScenarioCount,
+    duplicateScenarioCount: coverage.duplicateScenarioCount,
+    unexpectedCriterionCount: coverage.unexpectedCriterionCount,
+    duplicateCriterionCount: coverage.duplicateCriterionCount,
+    counts: summaryCounts,
+    blockerCount: blockers.length,
+    blockerCodes: safeFaultLabCodes(blockers.map((blocker) => blocker?.code)),
+    retestPathCount: retestPaths.length,
+    retestCodes: safeFaultLabCodes(retestPaths.map((path) => path?.code)),
+  };
+}
+
+/**
+ * Evaluate faultLab from the single persisted bundle at
+ * v7.qualification.faultLab.v1 only. There is no request input path:
+ * malformed/corrupt input is blocked with a fixed corruptionReason and
+ * report:null, and the row is never rewritten, repaired or reset. Observations
+ * and negative controls in the bundle are persisted claims; this route injects
+ * no fault, runs no scenario and records no evidence.
+ */
+function evaluateFaultLabWired(db, nowMs) {
+  const base = {
+    wired: false,
+    status: 'not_run',
+    statusReasons: ['no_fault_lab_input'],
+    reportStatus: null,
+    verdict: null,
+    report: null,
+    inputPresent: false,
+    inputDigest: null,
+    inputIntegrityVerified: false,
+    corruptionReason: null,
+    evaluationErrorCode: null,
+    coverageComplete: null,
+    catalogScenarios: FAULT_LAB_SCENARIO_IDS.length,
+    catalogInvariants: FAULT_LAB_INVARIANT_IDS.length,
+    catalogCriteria: FAULT_LAB_CRITERIA_COUNT,
+    catalogCriticalCriteria: FAULT_LAB_CRITICAL_CRITERIA,
+    scenarioCount: null,
+    criterionCount: null,
+    invariantCount: null,
+    criticalCriteriaCount: null,
+    missingCatalogScenarioCount: null,
+    missingCatalogCriterionCount: null,
+    missingCatalogInvariantCount: null,
+    unexpectedScenarioCount: null,
+    duplicateScenarioCount: null,
+    unexpectedCriterionCount: null,
+    duplicateCriterionCount: null,
+  };
+  const blocked = (present, corruptionReason, statusReason, fields = {}) => ({
+    ...present,
+    status: 'blocked',
+    statusReasons: [statusReason],
+    reportStatus: null,
+    verdict: null,
+    report: null,
+    corruptionReason,
+    ...fields,
+  });
+
+  let row;
+  try {
+    row = db.prepare('SELECT value_json FROM workforce_settings WHERE key = ?')
+      .get(V7_QUALIFICATION_FAULT_LAB_STATE_KEY);
+  } catch {
+    return blocked(base, 'state_unreadable', 'fault_lab_unreadable');
+  }
+  if (row === undefined || row === null) return base;
+  const present = { ...base, inputPresent: true };
+
+  if (typeof row.value_json !== 'string') {
+    return blocked(present, 'input_parse', 'fault_lab_unreadable');
+  }
+  let bundle;
+  // Reuse the bounded duplicate-member scanner before JSON.parse. JSON.parse
+  // keeps the last of repeated raw member names; fail closed on ambiguity.
+  if (scanV7QualificationDossierInputJson(row.value_json) === 'duplicate') {
+    return blocked(present, 'input_duplicate_member', 'fault_lab_unreadable');
+  }
+  try { bundle = JSON.parse(row.value_json); } catch {
+    return blocked(present, 'input_parse', 'fault_lab_unreadable');
+  }
+  if (!isRecord(bundle)) {
+    return blocked(present, 'input_schema', 'fault_lab_unreadable');
+  }
+  const keys = Object.keys(bundle);
+  if (keys.some((key) => !V7_QUALIFICATION_FAULT_LAB_INPUT_KEYS.includes(key))) {
+    return blocked(present, 'input_schema', 'fault_lab_unreadable');
+  }
+  for (const key of V7_QUALIFICATION_FAULT_LAB_REQUIRED_INPUT_KEYS) {
+    if (key === 'digest') continue;
+    if (!Object.prototype.hasOwnProperty.call(bundle, key)) {
+      return blocked(present, 'input_schema', 'fault_lab_unreadable');
+    }
+  }
+  if (bundle.schema !== V7_QUALIFICATION_FAULT_LAB_INPUT_SCHEMA
+    || bundle.version !== V7_QUALIFICATION_FAULT_LAB_INPUT_VERSION
+    || !isRecord(bundle.plan)
+    || !Array.isArray(bundle.observations)
+    || !Array.isArray(bundle.negativeControls)) {
+    return blocked(present, 'input_schema', 'fault_lab_unreadable');
+  }
+
+  const statedDigest = safeDigest(bundle.digest);
+  if (statedDigest === null) {
+    return blocked(present, 'input_digest', 'fault_lab_unreadable');
+  }
+  let expectedDigest;
+  try { expectedDigest = digestV7QualificationFaultLabInput(bundle); } catch {
+    return blocked(present, 'input_schema', 'fault_lab_unreadable', { inputDigest: statedDigest });
+  }
+  if (expectedDigest !== statedDigest) {
+    return blocked(present, 'input_digest_mismatch', 'fault_lab_unreadable', { inputDigest: statedDigest });
+  }
+
+  try {
+    validateFaultLabPlan(bundle.plan);
+  } catch (error) {
+    return blocked(present, 'plan_invalid', 'fault_lab_unreadable', {
+      inputDigest: statedDigest,
+      inputIntegrityVerified: true,
+      evaluationErrorCode: safeFaultLabErrorCode(error),
+    });
+  }
+
+  // Copy only the three fields evaluateFaultLabRun accepts from the bundle
+  // (never schema/version/digest).
+  const pureInput = {
+    plan: bundle.plan,
+    observations: bundle.observations,
+    negativeControls: bundle.negativeControls,
+  };
+
+  let report;
+  try {
+    report = evaluateFaultLabRun(pureInput, { now: nowMs });
+  } catch (error) {
+    return blocked(present, 'evaluate_failed', 'fault_lab_evaluation_failed', {
+      inputDigest: statedDigest,
+      inputIntegrityVerified: true,
+      evaluationErrorCode: safeFaultLabErrorCode(error),
+    });
+  }
+
+  let verification = null;
+  try {
+    const replay = evaluateFaultLabRun(pureInput, { now: nowMs });
+    verification = verifyFaultLabReportIntegrity(report, replay, bundle.plan);
+  } catch {
+    verification = null;
+  }
+  if (!isRecord(verification) || verification.valid !== true) {
+    return blocked(present, 'report_unverified', 'fault_lab_report_unverified', {
+      inputDigest: statedDigest,
+      inputIntegrityVerified: true,
+    });
+  }
+
+  const coverage = faultLabCoverage(report);
+  const verdict = FAULT_LAB_VERDICTS.includes(report.verdict) ? report.verdict : null;
+  const passed = verdict === 'pass' && coverage.coverageComplete;
+  const statusReasons = [];
+  if (!passed) {
+    if (verdict !== 'pass') statusReasons.push('fault_lab_failed');
+    if (!coverage.coverageComplete) statusReasons.push('fault_lab_incomplete_coverage');
+    if (statusReasons.length === 0) statusReasons.push('fault_lab_report_unverified');
+  }
+
+  return {
+    wired: true,
+    status: passed ? 'pass' : 'blocked',
+    statusReasons,
+    reportStatus: verdict,
+    verdict,
+    report: summarizeFaultLabReport(report, coverage),
+    inputPresent: true,
+    inputDigest: statedDigest,
+    inputIntegrityVerified: true,
+    corruptionReason: null,
+    evaluationErrorCode: null,
+    ...coverage,
+  };
+}
+
 /**
  * A passing permissionRehearsal only satisfies the overall gate when its
  * compact report proves full sealed-catalog coverage. The report (not the
@@ -1289,12 +1792,39 @@ function permissionRehearsalCoverageComplete(rehearsal) {
 }
 
 /**
- * Overall status over the four wired cores. Pass only when all four are
- * evaluated and pass, AND the permissionRehearsal pass covers the full sealed
- * catalog. Exported as a pure helper so tests can pin the gating without
- * inventing persisted qualification facts.
+ * A passing faultLab only satisfies the overall gate when its compact report
+ * proves full sealed-catalog coverage: all catalog scenarios, criteria and
+ * critical criteria, and all catalog invariants, with no missing/extra/dup.
+ * The report (not the caller's status word) is authoritative.
  */
-export function aggregateQualificationStatus({ lifecycle, owner, dossier, rehearsal }) {
+function faultLabCoverageComplete(faultLab) {
+  const report = isRecord(faultLab) && isRecord(faultLab.report) ? faultLab.report : null;
+  return report !== null
+    && report.coverageComplete === true
+    && report.catalogScenarios === FAULT_LAB_SCENARIO_IDS.length
+    && report.catalogInvariants === FAULT_LAB_INVARIANT_IDS.length
+    && report.catalogCriteria === FAULT_LAB_CRITERIA_COUNT
+    && report.catalogCriticalCriteria === FAULT_LAB_CRITICAL_CRITERIA
+    && report.scenarioCount === report.catalogScenarios
+    && report.invariantCount === report.catalogInvariants
+    && report.criterionCount === report.catalogCriteria
+    && report.criticalCriteriaCount === report.catalogCriticalCriteria
+    && report.missingCatalogScenarioCount === 0
+    && report.unexpectedScenarioCount === 0
+    && report.duplicateScenarioCount === 0
+    && report.missingCatalogCriterionCount === 0
+    && report.unexpectedCriterionCount === 0
+    && report.duplicateCriterionCount === 0
+    && report.missingCatalogInvariantCount === 0;
+}
+
+/**
+ * Overall status over the five wired cores. Pass only when all five are
+ * evaluated and pass, AND the permissionRehearsal and faultLab passes cover
+ * their full sealed catalogs. Exported as a pure helper so tests can pin the
+ * gating without inventing persisted qualification facts.
+ */
+export function aggregateQualificationStatus({ lifecycle, owner, dossier, rehearsal, faultLab }) {
   const reasons = new Set();
   for (const reason of Array.isArray(lifecycle?.statusReasons) ? lifecycle.statusReasons : []) {
     if (isNonEmptyString(reason)) reasons.add(reason);
@@ -1308,22 +1838,35 @@ export function aggregateQualificationStatus({ lifecycle, owner, dossier, rehear
   for (const reason of Array.isArray(rehearsal?.statusReasons) ? rehearsal.statusReasons : []) {
     if (isNonEmptyString(reason)) reasons.add(reason);
   }
+  for (const reason of Array.isArray(faultLab?.statusReasons) ? faultLab.statusReasons : []) {
+    if (isNonEmptyString(reason)) reasons.add(reason);
+  }
   const lifecycleEvaluated = lifecycle?.totalRunCount > 0;
-  const ownerEvaluated = owner?.status !== 'not_run';
-  const dossierEvaluated = dossier?.status !== 'not_run';
-  const rehearsalEvaluated = rehearsal?.status !== 'not_run';
+  const evaluated = (candidate) => isRecord(candidate)
+    && typeof candidate.status === 'string' && candidate.status !== 'not_run';
+  const ownerEvaluated = evaluated(owner);
+  const dossierEvaluated = evaluated(dossier);
+  const rehearsalEvaluated = evaluated(rehearsal);
+  const faultLabEvaluated = evaluated(faultLab);
   const rehearsalCoverageComplete = permissionRehearsalCoverageComplete(rehearsal);
-  if (!lifecycleEvaluated && !ownerEvaluated && !dossierEvaluated && !rehearsalEvaluated) {
+  const faultLabCoverage = faultLabCoverageComplete(faultLab);
+  if (!lifecycleEvaluated && !ownerEvaluated && !dossierEvaluated && !rehearsalEvaluated
+    && !faultLabEvaluated) {
     return { status: 'not_run', statusReasons: [...reasons].sort(compareStrings) };
   }
   if (rehearsalEvaluated && rehearsal?.status === 'pass' && !rehearsalCoverageComplete) {
     reasons.add('permission_rehearsal_incomplete_coverage');
   }
+  if (faultLabEvaluated && faultLab?.status === 'pass' && !faultLabCoverage) {
+    reasons.add('fault_lab_incomplete_coverage');
+  }
   if (lifecycleEvaluated && lifecycle.status === 'pass'
     && ownerEvaluated && owner.status === 'pass'
     && dossierEvaluated && dossier.status === 'pass'
     && rehearsalEvaluated && rehearsal.status === 'pass'
-    && rehearsalCoverageComplete) {
+    && rehearsalCoverageComplete
+    && faultLabEvaluated && faultLab.status === 'pass'
+    && faultLabCoverage) {
     return { status: 'pass', statusReasons: [] };
   }
   if (reasons.size === 0) reasons.add('wired_cores_incomplete');
@@ -1334,7 +1877,7 @@ export function aggregateQualificationStatus({ lifecycle, owner, dossier, rehear
  * Component sizes as declared by the pure cores themselves (no copy of the
  * numbers in this module). These are the promises the SW-357/F2 finding cites.
  */
-function coreDescriptors({ lifecycleStatus, evaluatedRunCount, passingRunCount, blockedRunCount, owner, dossier, rehearsal }) {
+function coreDescriptors({ lifecycleStatus, evaluatedRunCount, passingRunCount, blockedRunCount, owner, dossier, rehearsal, faultLab }) {
   return [
     {
       id: 'evidenceGate',
@@ -1446,8 +1989,9 @@ function coreDescriptors({ lifecycleStatus, evaluatedRunCount, passingRunCount, 
     },
     {
       id: 'faultLab',
-      wired: false,
-      status: 'not_run',
+      wired: faultLab.wired === true,
+      status: faultLab.status,
+      via: 'evaluateFaultLabRun',
       schema: FAULT_LAB_REPORT_SCHEMA,
       version: FAULT_LAB_VERSION,
       sizes: {
@@ -1455,7 +1999,38 @@ function coreDescriptors({ lifecycleStatus, evaluatedRunCount, passingRunCount, 
         invariants: FAULT_LAB_INVARIANT_IDS.length,
         criticalCriteria: FAULT_LAB_CRITICAL_CRITERIA,
       },
-      note: 'Pure core only. Its scenarios and critical criteria need injected fault runs and negative controls; none are executed or recorded here.',
+      statusReasons: [...faultLab.statusReasons],
+      reportStatus: faultLab.reportStatus,
+      verdict: faultLab.verdict,
+      inputDigest: faultLab.inputDigest,
+      planDigest: faultLab.report?.planDigest ?? null,
+      reportDigest: faultLab.report?.digest ?? null,
+      counts: faultLab.report?.counts ?? null,
+      blockerCount: faultLab.report?.blockerCount ?? null,
+      blockerCodes: faultLab.report?.blockerCodes ?? [],
+      catalogScenarios: faultLab.catalogScenarios,
+      catalogInvariants: faultLab.catalogInvariants,
+      catalogCriteria: faultLab.catalogCriteria,
+      catalogCriticalCriteria: faultLab.catalogCriticalCriteria,
+      scenarioCount: faultLab.report?.scenarioCount ?? null,
+      criterionCount: faultLab.report?.criterionCount ?? null,
+      invariantCount: faultLab.report?.invariantCount ?? null,
+      criticalCriteriaCount: faultLab.report?.criticalCriteriaCount ?? null,
+      coverageComplete: faultLab.report?.coverageComplete === true,
+      missingCatalogScenarioCount: faultLab.report?.missingCatalogScenarioCount ?? null,
+      missingCatalogCriterionCount: faultLab.report?.missingCatalogCriterionCount ?? null,
+      missingCatalogInvariantCount: faultLab.report?.missingCatalogInvariantCount ?? null,
+      unexpectedScenarioCount: faultLab.report?.unexpectedScenarioCount ?? null,
+      duplicateScenarioCount: faultLab.report?.duplicateScenarioCount ?? null,
+      unexpectedCriterionCount: faultLab.report?.unexpectedCriterionCount ?? null,
+      duplicateCriterionCount: faultLab.report?.duplicateCriterionCount ?? null,
+      corruptionReason: faultLab.corruptionReason,
+      evaluationErrorCode: faultLab.evaluationErrorCode,
+      note: faultLab.wired === true
+        ? `Evaluated from the verified persisted v7 qualification fault lab input bundle (sealed plan, injected observations, injected negative controls) through the pure evaluateFaultLabRun with the injected runtime clock. A pure pass satisfies this core only when coverageComplete is true: all ${FAULT_LAB_SCENARIO_IDS.length} sealed catalog scenarios, all ${FAULT_LAB_INVARIANT_IDS.length} invariants and all ${FAULT_LAB_CRITICAL_CRITERIA} critical criteria were evaluated exactly once with no missing, extra or duplicate. sizes.scenarios is the catalog size, not the evaluated scope. No fault is injected and no scenario is executed by this route: observations and negative controls are only persisted claims.`
+        : faultLab.status === 'blocked'
+          ? 'The persisted fault lab input bundle failed schema, sealed-plan, integrity digest, evaluation or report validation, so no fault lab report is composed (blocked, not wired).'
+          : 'No persisted fault lab input bundle exists at v7.qualification.faultLab.v1, so no fault lab report is composed (not_run, not wired).',
     },
   ];
 }
@@ -1465,7 +2040,7 @@ function gapsText() {
     'verificationDossier: wired only when the verified persisted dossier input bundle exists at v7.qualification.dossier.v1 — sealed plan, candidate binding, evidence, attestations, defects, prior findings and prior gates are read from that one row and evaluated through evaluateVerificationDossier with the injected clock. Absent input stays not_run and no request field can supply it; there is no producer route or UI for that row yet.',
     'ownerReadinessReport: wired only when a verified persisted v7.1 qualification state with at least one plan exists — elapsed qualification days (qualified-interval union accounting) and persisted qualification defect severity/status are composed. Build, provenance, test totals, help coverage/search, performance, scope verdicts, actions, rollback and evidence paths are not persisted and stay missing, so the report is NO-GO or LIMITED, never a release qualification.',
     `permissionRehearsal: wired only when the verified persisted permission rehearsal input bundle exists at v7.qualification.permissionRehearsal.v1 — observations, negative controls, live tests, live authorizations and an optional sealed plan are read from that one row and evaluated through evaluatePermissionRehearsal with the injected clock. sizes.scenarios is always the ${PERMISSION_REHEARSAL_SCENARIOS.length}-scenario sealed catalog size, not the evaluated scope; a pure verdict pass satisfies this core and the overall gate only when scenarioCount equals the catalog and coverageComplete is true (all ${PERMISSION_REHEARSAL_SCENARIOS.length} catalog scenarios evaluated exactly once, no missing/extra/duplicate). A valid sealed subset plan is evaluated and wired true but blocked with permission_rehearsal_incomplete_coverage. Absent input stays not_run and no request field can supply it; there is no producer route or UI for that row yet. A live observation is only a persisted claim, not a test executed by this route.`,
-    `faultLab: pure core only (not wired) — its ${FAULT_LAB_SCENARIO_IDS.length} scenarios / ${FAULT_LAB_CRITICAL_CRITERIA ?? 'unknown'} critical criteria need injected fault runs; none are executed or recorded here.`,
+    `faultLab: wired only when the verified persisted fault lab input bundle exists at v7.qualification.faultLab.v1 — a sealed plan, injected observations and injected negative controls are read from that one row and evaluated through evaluateFaultLabRun with the injected clock. sizes.scenarios is always the ${FAULT_LAB_SCENARIO_IDS.length}-scenario sealed catalog size, not the evaluated scope; a pure verdict pass satisfies this core and the overall gate only when coverageComplete is true (all ${FAULT_LAB_SCENARIO_IDS.length} catalog scenarios, all ${FAULT_LAB_INVARIANT_IDS.length} invariants and all ${FAULT_LAB_CRITICAL_CRITERIA} critical criteria evaluated exactly once, no missing/extra/duplicate). A valid sealed subset plan is evaluated and wired true but blocked with fault_lab_incomplete_coverage. Absent input stays not_run and no request field can supply it; there is no producer route or UI for that row yet. No fault is injected and no scenario is executed by this route: observations and negative controls are only persisted claims.`,
     'evidenceGate: wired through lifecycleEvidenceAdapter for persisted lifecycle runs only. Facts the lifecycle record does not persist (negative controls, dependencies/dataset binding facts, test versions) are never invented, so every run that lacks them stays blocked.',
   ];
 }
@@ -1651,11 +2226,13 @@ export function createV7QualificationEvidenceReader(deps = {}) {
     const owner = evaluateOwnerReadiness(db, nowMs, evaluatedAt);
     const dossier = evaluateVerificationDossierWired(db, nowMs);
     const rehearsal = evaluatePermissionRehearsalWired(db, nowMs);
+    const faultLab = evaluateFaultLabWired(db, nowMs);
     const { status, statusReasons } = aggregateQualificationStatus({
       lifecycle: { totalRunCount, status: lifecycle.status, statusReasons: lifecycle.statusReasons },
       owner,
       dossier,
       rehearsal,
+      faultLab,
     });
 
     return {
@@ -1725,6 +2302,39 @@ export function createV7QualificationEvidenceReader(deps = {}) {
         verdict: rehearsal.verdict,
         report: rehearsal.report,
       },
+      faultLab: {
+        wired: faultLab.wired,
+        status: faultLab.status,
+        statusReasons: [...faultLab.statusReasons],
+        source: {
+          key: V7_QUALIFICATION_FAULT_LAB_STATE_KEY,
+          schema: V7_QUALIFICATION_FAULT_LAB_INPUT_SCHEMA,
+          statePresent: faultLab.inputPresent,
+          inputDigest: faultLab.inputDigest,
+          inputIntegrityVerified: faultLab.inputIntegrityVerified,
+        },
+        corruptionReason: faultLab.corruptionReason,
+        evaluationErrorCode: faultLab.evaluationErrorCode,
+        reportStatus: faultLab.reportStatus,
+        verdict: faultLab.verdict,
+        report: faultLab.report,
+        coverageComplete: faultLab.coverageComplete,
+        catalogScenarios: faultLab.catalogScenarios,
+        catalogInvariants: faultLab.catalogInvariants,
+        catalogCriteria: faultLab.catalogCriteria,
+        catalogCriticalCriteria: faultLab.catalogCriticalCriteria,
+        scenarioCount: faultLab.scenarioCount,
+        criterionCount: faultLab.criterionCount,
+        invariantCount: faultLab.invariantCount,
+        criticalCriteriaCount: faultLab.criticalCriteriaCount,
+        missingCatalogScenarioCount: faultLab.missingCatalogScenarioCount,
+        missingCatalogCriterionCount: faultLab.missingCatalogCriterionCount,
+        missingCatalogInvariantCount: faultLab.missingCatalogInvariantCount,
+        unexpectedScenarioCount: faultLab.unexpectedScenarioCount,
+        duplicateScenarioCount: faultLab.duplicateScenarioCount,
+        unexpectedCriterionCount: faultLab.unexpectedCriterionCount,
+        duplicateCriterionCount: faultLab.duplicateCriterionCount,
+      },
       cores: coreDescriptors({
         lifecycleStatus: lifecycle.status,
         evaluatedRunCount: runs.length,
@@ -1733,12 +2343,13 @@ export function createV7QualificationEvidenceReader(deps = {}) {
         owner,
         dossier,
         rehearsal,
+        faultLab,
       }),
       gaps: gapsText(),
       limitations: [...V7_QUALIFICATION_EVIDENCE_LIMITATIONS],
       provenance: {
         schema: 'shall.v7QualificationEvidence.provenance.v1',
-        source: 'persisted_v7_lifecycle_runs_qualification_state_dossier_and_permission_rehearsal_input',
+        source: 'persisted_v7_lifecycle_runs_qualification_state_dossier_permission_rehearsal_and_fault_lab_input',
         store: 'workforce_settings',
         keyPrefix: LIFECYCLE_EVIDENCE_LIFECYCLE_KEY_PREFIX,
         integrationStateKey: 'v7.lifecycle.integration.state',
@@ -1753,6 +2364,15 @@ export function createV7QualificationEvidenceReader(deps = {}) {
         permissionRehearsalCoverage: 'full_catalog_required_for_pass',
         permissionRehearsalCatalogScenarios: PERMISSION_REHEARSAL_SCENARIO_IDS.length,
         permissionRehearsalSizeSemantics: 'sizes.scenarios_is_catalog_size_not_evaluated_scope',
+        faultLabStateKey: V7_QUALIFICATION_FAULT_LAB_STATE_KEY,
+        faultLabStateSchema: V7_QUALIFICATION_FAULT_LAB_INPUT_SCHEMA,
+        faultLabDigest: 'sha256_canonical_json_without_digest',
+        faultLabCoverage: 'full_catalog_required_for_pass',
+        faultLabCatalogScenarios: FAULT_LAB_SCENARIO_IDS.length,
+        faultLabCatalogInvariants: FAULT_LAB_INVARIANT_IDS.length,
+        faultLabCatalogCriteria: FAULT_LAB_CRITERIA_COUNT,
+        faultLabCatalogCriticalCriteria: FAULT_LAB_CRITICAL_CRITERIA,
+        faultLabSizeSemantics: 'sizes.scenarios_is_catalog_size_not_evaluated_scope',
         clock: 'injected_runtime_clock',
         evaluatedAt,
         requestReads: [],

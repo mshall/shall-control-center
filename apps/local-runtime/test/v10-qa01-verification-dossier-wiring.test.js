@@ -275,7 +275,7 @@ test('W630 reader (empty store): verificationDossier is not_run/unwired, report 
 
   assert.equal(bundle.status, 'not_run');
   assert.deepEqual(bundle.statusReasons, [
-    'no_lifecycle_runs', 'no_permission_rehearsal_input', 'no_qualification_plans', 'no_verification_dossier_input',
+    'no_fault_lab_input', 'no_lifecycle_runs', 'no_permission_rehearsal_input', 'no_qualification_plans', 'no_verification_dossier_input',
   ]);
   const vd = bundle.verificationDossier;
   assert.equal(vd.wired, false);
@@ -310,15 +310,16 @@ test('W630 reader (empty store): verificationDossier is not_run/unwired, report 
   assert.equal(bundle.provenance.verificationDossierStateSchema, V7_QUALIFICATION_DOSSIER_INPUT_SCHEMA);
   assert.equal(
     bundle.provenance.source,
-    'persisted_v7_lifecycle_runs_qualification_state_dossier_and_permission_rehearsal_input',
+    'persisted_v7_lifecycle_runs_qualification_state_dossier_permission_rehearsal_and_fault_lab_input',
   );
   assert.equal(bundle.provenance.permissionRehearsalStateKey, 'v7.qualification.permissionRehearsal.v1');
   assert.equal(bundle.provenance.permissionRehearsalStateSchema, 'shall.v7QualificationPermissionRehearsalInput.v1');
-  assert.ok(bundle.limitations.some((line) => /all four wired cores/.test(line)));
-  assert.ok(bundle.limitations.some((line) => /faultLab is reported not wired/.test(line)));
+  assert.ok(bundle.limitations.some((line) => /all five wired cores to be evaluated/.test(line)));
+  assert.ok(bundle.limitations.some((line) => /faultLab full-catalog coverage/.test(line)));
+  assert.equal(bundle.limitations.some((line) => /faultLab is reported not wired/.test(line)), false);
   assert.ok(bundle.gaps.some((line) => /verificationDossier: wired only when/.test(line)));
   assert.ok(bundle.gaps.some((line) => /permissionRehearsal: wired only when/.test(line)));
-  assert.ok(bundle.gaps.some((line) => /faultLab: pure core only \(not wired\)/.test(line)));
+  assert.ok(bundle.gaps.some((line) => /faultLab: wired only when/.test(line)));
 
   // Read-only + deterministic: no row appears and repeated reads are identical.
   assert.deepEqual(reader(), bundle);
@@ -347,7 +348,7 @@ test('W630 reader (valid sealed GO bundle, real temp-file DB): verificationDossi
     assert.equal(bundle.evaluatedAt, NOW_ISO);
     assert.equal(bundle.status, 'blocked', 'a GO dossier alone cannot be an overall pass: lifecycle + owner cores are not_run');
     assert.deepEqual(bundle.statusReasons, [
-      'no_lifecycle_runs', 'no_permission_rehearsal_input', 'no_qualification_plans',
+      'no_fault_lab_input', 'no_lifecycle_runs', 'no_permission_rehearsal_input', 'no_qualification_plans',
     ]);
     assert.equal(bundle.summary.lifecycleRunCount, 0);
     assert.equal(bundle.summary.evaluatedRunCount, 0);
@@ -501,7 +502,7 @@ test('W630 reader (valid sealed LIMITED bundle): verificationDossier is wired tr
   const { bundle } = readWithRow(JSON.stringify(input));
   assert.equal(bundle.status, 'blocked');
   assert.deepEqual(bundle.statusReasons, [
-    'no_lifecycle_runs', 'no_permission_rehearsal_input', 'no_qualification_plans', 'verification_dossier_limited',
+    'no_fault_lab_input', 'no_lifecycle_runs', 'no_permission_rehearsal_input', 'no_qualification_plans', 'verification_dossier_limited',
   ]);
   const vd = bundle.verificationDossier;
   assert.equal(vd.wired, true);
@@ -532,7 +533,7 @@ test('W630 reader (valid sealed pending NO-GO bundle): missing independent revie
   const { bundle } = readWithRow(JSON.stringify(input));
   assert.equal(bundle.status, 'blocked');
   assert.deepEqual(bundle.statusReasons, [
-    'no_lifecycle_runs', 'no_permission_rehearsal_input', 'no_qualification_plans', 'verification_dossier_pending',
+    'no_fault_lab_input', 'no_lifecycle_runs', 'no_permission_rehearsal_input', 'no_qualification_plans', 'verification_dossier_pending',
   ]);
   const vd = bundle.verificationDossier;
   assert.equal(vd.wired, true);
@@ -570,7 +571,7 @@ test('W630 reader (valid sealed blocked NO-GO bundle): an open critical defect b
   const { bundle } = readWithRow(JSON.stringify(input));
   assert.equal(bundle.status, 'blocked');
   assert.deepEqual(bundle.statusReasons, [
-    'no_lifecycle_runs', 'no_permission_rehearsal_input', 'no_qualification_plans', 'verification_dossier_no_go',
+    'no_fault_lab_input', 'no_lifecycle_runs', 'no_permission_rehearsal_input', 'no_qualification_plans', 'verification_dossier_no_go',
   ]);
   const vd = bundle.verificationDossier;
   assert.equal(vd.wired, true);

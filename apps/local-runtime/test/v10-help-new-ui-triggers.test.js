@@ -285,7 +285,7 @@ test('SW-527 pins — validation evidence re-pins the changed hashes; help revie
   assert.equal(VALIDATION.pinnedInputs.v3ClientSha256, sha('apps/local-runtime/src/v3-client.js'));
   assert.equal(VALIDATION.pinnedInputs.h08InventorySha256, sha('reports/evidence/v10-h08-help-ui-inventory-2026-12-23.json'));
   assert.equal(VALIDATION.pinnedInputs.helpSourceSha256, sha('docs/help/shall-help.v1.json'));
-  assert.equal(VALIDATION.pinnedInputs.v3ClientSha256, '0654995c52de51cb975fe2998fc9d6cc411dfbc5d72712e84aeb6e9a18dc2c16');
+  assert.equal(VALIDATION.pinnedInputs.v3ClientSha256, '742697b4f5897ef618667e7045fb6567943fd41ca67af296fc906fa674c04a20');
   assert.equal(VALIDATION.pinRefreshW617.v3Client.afterSha256, '42308fa9f8b646b7a68d9836e4db751e5db6c879e9e0a59fa8dd709e2f2b2718');
   assert.equal(VALIDATION.pinnedInputs.h08InventorySha256, '5b275cfa7b6b2caac83e712d1a330fe536998e922514fbd3936b64073de8a48c');
   assert.equal(VALIDATION.pinRefreshW627.v3Client.afterSha256, '915129a9c9001e6cf6c223ccf602f4ee1c46cb62b85d3c71a3f81cd6ba6b0a8f'); // historical; superseded by w633
@@ -321,7 +321,8 @@ test('SW-527 pins — validation evidence re-pins the changed hashes; help revie
   // re-pin only the current v3-client; Help content/counts/review do not move.
   const w649 = VALIDATION.pinRefreshW649;
   assert.equal(w649.v3Client.beforeSha256, 'df8708fc38d29bc5cf8b85d85aa9a837600cde0bd0251f40bfb54da6c8f8eac3');
-  assert.equal(w649.v3Client.afterSha256, VALIDATION.pinnedInputs.v3ClientSha256);
+  assert.notEqual(w649.v3Client.afterSha256, VALIDATION.pinnedInputs.v3ClientSha256,
+    'the historical w649 pin was superseded by the w652 pin refresh');
   assert.equal(w649.v3Client.afterSha256, '0654995c52de51cb975fe2998fc9d6cc411dfbc5d72712e84aeb6e9a18dc2c16');
   assert.equal(w649.v3Client.bytes, 2831267);
   assert.equal(w649.v3Client.lines, 33240);
@@ -330,6 +331,19 @@ test('SW-527 pins — validation evidence re-pins the changed hashes; help revie
   assert.equal(w649.h08InventoryUnchanged, true);
   assert.equal(w649.reviewUnchanged.reviewed, false);
   assert.equal(VALIDATION.verdict.pinsRefreshedByW649, 'w649-permission-rehearsal');
+  // W652: the fifth wired core (faultLab) wiring and its UI copy re-pin only
+  // the current v3-client; Help content/counts/review do not move.
+  const w652 = VALIDATION.pinRefreshW652;
+  assert.equal(w652.v3Client.beforeSha256, '0654995c52de51cb975fe2998fc9d6cc411dfbc5d72712e84aeb6e9a18dc2c16');
+  assert.equal(w652.v3Client.afterSha256, VALIDATION.pinnedInputs.v3ClientSha256);
+  assert.equal(w652.v3Client.afterSha256, '742697b4f5897ef618667e7045fb6567943fd41ca67af296fc906fa674c04a20');
+  assert.equal(w652.v3Client.bytes, 2831781);
+  assert.equal(w652.v3Client.lines, 33241);
+  assert.equal(w652.helpContentEdited, false);
+  assert.equal(w652.noUiHookChanges, true);
+  assert.equal(w652.h08InventoryUnchanged, true);
+  assert.equal(w652.reviewUnchanged.reviewed, false);
+  assert.equal(VALIDATION.verdict.pinsRefreshedByW652, 'w652-faultlab-wiring');
   // SW-534 re-pinned after w532; the earlier w527 pin stays historical.
   assert.equal(VALIDATION.pinRefreshW527.v3Client.afterSha256, 'fe9ccad808ed73734a9bf0aa0bed6566ef577d2a21882db575d7230e28983b70');
   assert.equal(VALIDATION.pinRefreshW534.v3Client.beforeSha256, 'fe9ccad808ed73734a9bf0aa0bed6566ef577d2a21882db575d7230e28983b70');

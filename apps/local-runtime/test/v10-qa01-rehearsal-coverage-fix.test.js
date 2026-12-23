@@ -151,6 +151,28 @@ function othersPass() {
     lifecycle: { totalRunCount: 1, status: 'pass', statusReasons: [] },
     owner: { status: 'pass', statusReasons: [] },
     dossier: { status: 'pass', statusReasons: [] },
+    faultLab: {
+      status: 'pass',
+      statusReasons: [],
+      report: {
+        coverageComplete: true,
+        catalogScenarios: 9,
+        catalogInvariants: 9,
+        catalogCriteria: 31,
+        catalogCriticalCriteria: 31,
+        scenarioCount: 9,
+        invariantCount: 9,
+        criterionCount: 31,
+        criticalCriteriaCount: 31,
+        missingCatalogScenarioCount: 0,
+        missingCatalogCriterionCount: 0,
+        missingCatalogInvariantCount: 0,
+        unexpectedScenarioCount: 0,
+        duplicateScenarioCount: 0,
+        unexpectedCriterionCount: 0,
+        duplicateCriterionCount: 0,
+      },
+    },
   };
 }
 

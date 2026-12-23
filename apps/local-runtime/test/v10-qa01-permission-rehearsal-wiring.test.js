@@ -256,7 +256,7 @@ test('W649 absent permissionRehearsal row: not_run/unwired, report null, fixed r
 
   assert.equal(bundle.status, 'not_run');
   assert.deepEqual(bundle.statusReasons, [
-    'no_lifecycle_runs', 'no_permission_rehearsal_input', 'no_qualification_plans', 'no_verification_dossier_input',
+    'no_fault_lab_input', 'no_lifecycle_runs', 'no_permission_rehearsal_input', 'no_qualification_plans', 'no_verification_dossier_input',
   ]);
   const pr = bundle.permissionRehearsal;
   assert.equal(pr.wired, false);
@@ -303,21 +303,22 @@ test('W649 absent permissionRehearsal row: not_run/unwired, report null, fixed r
   assert.equal(faultLab.wired, false);
   assert.equal(faultLab.status, 'not_run');
 
-  // Provenance names the new row; limitations name four wired cores and only
-  // faultLab as the remaining unwired core.
+  // Provenance names the new row; limitations name all five wired cores and
+  // no unwired pure core.
   assert.equal(
     bundle.provenance.source,
-    'persisted_v7_lifecycle_runs_qualification_state_dossier_and_permission_rehearsal_input',
+    'persisted_v7_lifecycle_runs_qualification_state_dossier_permission_rehearsal_and_fault_lab_input',
   );
   assert.equal(bundle.provenance.permissionRehearsalStateKey, KEY);
   assert.equal(bundle.provenance.permissionRehearsalStateSchema, V7_QUALIFICATION_PERMISSION_REHEARSAL_INPUT_SCHEMA);
   assert.equal(bundle.provenance.permissionRehearsalDigest, 'sha256_canonical_json_without_digest');
-  assert.ok(bundle.limitations.some((line) => /all four wired cores/.test(line)));
-  assert.ok(bundle.limitations.some((line) => /faultLab is reported not wired/.test(line)));
+  assert.ok(bundle.limitations.some((line) => /all five wired cores to be evaluated/.test(line)));
+  assert.equal(bundle.limitations.some((line) => /faultLab is reported not wired/.test(line)), false);
+  assert.ok(bundle.limitations.some((line) => /faultLab full-catalog coverage/.test(line)));
   assert.ok(bundle.limitations.some((line) => /permissionRehearsal is evaluated only from the exact persisted/.test(line)));
   assert.ok(bundle.limitations.some((line) => /no live test is executed and no authorization is granted/.test(line)));
   assert.ok(bundle.gaps.some((line) => /^permissionRehearsal: wired only when/.test(line)));
-  assert.ok(bundle.gaps.some((line) => /^faultLab: pure core only/.test(line)));
+  assert.ok(bundle.gaps.some((line) => /^faultLab: wired only when/.test(line)));
 
   const selects = statements.filter((sql) => typeof sql === 'string');
   assert.ok(selects.length > 0);
@@ -434,7 +435,7 @@ test('W649 valid sealed bundle: permissionRehearsal evaluates wired true/pass wi
   // and the passing permissionRehearsal adds no reason.
   assert.equal(bundle.status, 'blocked');
   assert.deepEqual(bundle.statusReasons, [
-    'no_lifecycle_runs', 'no_qualification_plans', 'no_verification_dossier_input',
+    'no_fault_lab_input', 'no_lifecycle_runs', 'no_qualification_plans', 'no_verification_dossier_input',
   ]);
 
   assertSanitized(bundle, 'pass response');
@@ -777,10 +778,31 @@ test('W649 report integrity: pure core exports no verifier/digest, so the wiring
 // ===========================================================================
 // T7 — overall pass gate: all FOUR wired cores must be evaluated and pass
 // ===========================================================================
-test('W649 overall pass gating: all four wired cores (evidenceGate, ownerReadinessReport, verificationDossier, permissionRehearsal) must be evaluated and pass', () => {
+test('W649/W652 overall pass gating: all five wired cores (evidenceGate, ownerReadinessReport, verificationDossier, permissionRehearsal, faultLab) must be evaluated and pass', () => {
   const passCore = (extra = {}) => ({ status: 'pass', statusReasons: [], ...extra });
   const passRehearsal = (extra = {}) => passCore({
     report: { coverageComplete: true, catalogScenarios: 68, scenarioCount: 68 },
+    ...extra,
+  });
+  const passFaultLab = (extra = {}) => passCore({
+    report: {
+      coverageComplete: true,
+      catalogScenarios: 9,
+      catalogInvariants: 9,
+      catalogCriteria: 31,
+      catalogCriticalCriteria: 31,
+      scenarioCount: 9,
+      invariantCount: 9,
+      criterionCount: 31,
+      criticalCriteriaCount: 31,
+      missingCatalogScenarioCount: 0,
+      missingCatalogCriterionCount: 0,
+      missingCatalogInvariantCount: 0,
+      unexpectedScenarioCount: 0,
+      duplicateScenarioCount: 0,
+      unexpectedCriterionCount: 0,
+      duplicateCriterionCount: 0,
+    },
     ...extra,
   });
   const pass = aggregateQualificationStatus({
@@ -788,15 +810,17 @@ test('W649 overall pass gating: all four wired cores (evidenceGate, ownerReadine
     owner: passCore(),
     dossier: passCore(),
     rehearsal: passRehearsal(),
+    faultLab: passFaultLab(),
   });
   assert.deepEqual(pass, { status: 'pass', statusReasons: [] });
 
-  for (const core of ['lifecycle', 'owner', 'dossier', 'rehearsal']) {
+  for (const core of ['lifecycle', 'owner', 'dossier', 'rehearsal', 'faultLab']) {
     const args = {
       lifecycle: { totalRunCount: 1, status: 'pass', statusReasons: [] },
       owner: passCore(),
       dossier: passCore(),
       rehearsal: passRehearsal(),
+      faultLab: passFaultLab(),
     };
     if (core === 'lifecycle') args.lifecycle = { totalRunCount: 1, status: 'blocked', statusReasons: ['lifecycle_evidence_blocked'] };
     else args[core] = { status: 'blocked', statusReasons: [`${core}_blocked`] };
@@ -811,15 +835,27 @@ test('W649 overall pass gating: all four wired cores (evidenceGate, ownerReadine
     owner: passCore(),
     dossier: passCore(),
     rehearsal: { status: 'not_run', statusReasons: ['no_permission_rehearsal_input'] },
+    faultLab: passFaultLab(),
   });
   assert.equal(noRehearsal.status, 'blocked');
   assert.ok(noRehearsal.statusReasons.includes('no_permission_rehearsal_input'));
+
+  const noFaultLab = aggregateQualificationStatus({
+    lifecycle: { totalRunCount: 1, status: 'pass', statusReasons: [] },
+    owner: passCore(),
+    dossier: passCore(),
+    rehearsal: passRehearsal(),
+    faultLab: { status: 'not_run', statusReasons: ['no_fault_lab_input'] },
+  });
+  assert.equal(noFaultLab.status, 'blocked');
+  assert.ok(noFaultLab.statusReasons.includes('no_fault_lab_input'));
 
   const rehearsalOnly = aggregateQualificationStatus({
     lifecycle: { totalRunCount: 0, status: 'not_run', statusReasons: ['no_lifecycle_runs'] },
     owner: { status: 'not_run', statusReasons: ['no_qualification_plans'] },
     dossier: { status: 'not_run', statusReasons: ['no_verification_dossier_input'] },
     rehearsal: passRehearsal(),
+    faultLab: { status: 'not_run', statusReasons: ['no_fault_lab_input'] },
   });
   assert.equal(rehearsalOnly.status, 'blocked');
 
@@ -830,6 +866,7 @@ test('W649 overall pass gating: all four wired cores (evidenceGate, ownerReadine
     owner: passCore(),
     dossier: passCore(),
     rehearsal: passCore(),
+    faultLab: passFaultLab(),
   });
   assert.equal(noCoverageEvidence.status, 'blocked');
   assert.deepEqual(noCoverageEvidence.statusReasons, ['permission_rehearsal_incomplete_coverage']);
@@ -847,15 +884,46 @@ test('W649 overall pass gating: all four wired cores (evidenceGate, ownerReadine
         coverageComplete: false,
       },
     }),
+    faultLab: passFaultLab(),
   });
   assert.equal(subsetPass.status, 'blocked');
   assert.deepEqual(subsetPass.statusReasons, ['permission_rehearsal_incomplete_coverage']);
+
+  const faultLabSubsetPass = aggregateQualificationStatus({
+    lifecycle: { totalRunCount: 1, status: 'pass', statusReasons: [] },
+    owner: passCore(),
+    dossier: passCore(),
+    rehearsal: passRehearsal(),
+    faultLab: passFaultLab({
+      report: {
+        coverageComplete: true,
+        catalogScenarios: 9,
+        catalogInvariants: 9,
+        catalogCriteria: 31,
+        catalogCriticalCriteria: 31,
+        scenarioCount: 8,
+        invariantCount: 9,
+        criterionCount: 27,
+        criticalCriteriaCount: 27,
+        missingCatalogScenarioCount: 1,
+        missingCatalogCriterionCount: 4,
+        missingCatalogInvariantCount: 0,
+        unexpectedScenarioCount: 0,
+        duplicateScenarioCount: 0,
+        unexpectedCriterionCount: 0,
+        duplicateCriterionCount: 0,
+      },
+    }),
+  });
+  assert.equal(faultLabSubsetPass.status, 'blocked');
+  assert.deepEqual(faultLabSubsetPass.statusReasons, ['fault_lab_incomplete_coverage']);
 
   const allNotRun = aggregateQualificationStatus({
     lifecycle: { totalRunCount: 0, status: 'not_run', statusReasons: [] },
     owner: { status: 'not_run', statusReasons: [] },
     dossier: { status: 'not_run', statusReasons: [] },
     rehearsal: { status: 'not_run', statusReasons: [] },
+    faultLab: { status: 'not_run', statusReasons: [] },
   });
   assert.deepEqual(allNotRun, { status: 'not_run', statusReasons: [] });
 });
@@ -1039,7 +1107,7 @@ test('W649 real app route: signed-out 401, non-owner 403, owner 200 with the pas
     const ev = res.body.evidence;
     assert.equal(ev.status, 'blocked', 'a passing rehearsal alone cannot pass while the other wired cores have no input');
     assert.deepEqual(ev.statusReasons, [
-      'no_lifecycle_runs', 'no_qualification_plans', 'no_verification_dossier_input',
+      'no_fault_lab_input', 'no_lifecycle_runs', 'no_qualification_plans', 'no_verification_dossier_input',
     ]);
     const pr = ev.permissionRehearsal;
     assert.equal(pr.wired, true);

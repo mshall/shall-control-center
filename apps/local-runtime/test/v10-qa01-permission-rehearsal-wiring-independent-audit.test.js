@@ -551,19 +551,43 @@ function expectedOverall(ev) {
     ...ev.ownerReadiness.statusReasons,
     ...ev.verificationDossier.statusReasons,
     ...ev.permissionRehearsal.statusReasons,
+    ...ev.faultLab.statusReasons,
   ]) if (typeof reason === 'string' && reason.length > 0) reasonSet.add(reason);
 
   const lifecycleEvaluated = ev.summary.lifecycleRunCount > 0;
   const ownerEvaluated = ev.ownerReadiness.status !== 'not_run';
   const dossierEvaluated = ev.verificationDossier.status !== 'not_run';
   const rehearsalEvaluated = ev.permissionRehearsal.status !== 'not_run';
-  if (!lifecycleEvaluated && !ownerEvaluated && !dossierEvaluated && !rehearsalEvaluated) {
+  const faultLabEvaluated = ev.faultLab.status !== 'not_run';
+  if (!lifecycleEvaluated && !ownerEvaluated && !dossierEvaluated && !rehearsalEvaluated
+    && !faultLabEvaluated) {
     return { status: 'not_run', statusReasons: [...reasonSet].sort(cmp) };
+  }
+  const rehearsalCoverageComplete = ev.permissionRehearsal.report !== null
+    && ev.permissionRehearsal.report.coverageComplete === true
+    && ev.permissionRehearsal.report.catalogScenarios === 68
+    && ev.permissionRehearsal.report.scenarioCount === 68;
+  const faultLabCoverageComplete = ev.faultLab.report !== null
+    && ev.faultLab.report.coverageComplete === true
+    && ev.faultLab.report.catalogScenarios === 9
+    && ev.faultLab.report.catalogInvariants === 9
+    && ev.faultLab.report.catalogCriteria === 31
+    && ev.faultLab.report.catalogCriticalCriteria === 31
+    && ev.faultLab.report.scenarioCount === 9
+    && ev.faultLab.report.invariantCount === 9
+    && ev.faultLab.report.criterionCount === 31
+    && ev.faultLab.report.criticalCriteriaCount === 31;
+  if (rehearsalEvaluated && ev.permissionRehearsal.status === 'pass' && !rehearsalCoverageComplete) {
+    reasonSet.add('permission_rehearsal_incomplete_coverage');
+  }
+  if (faultLabEvaluated && ev.faultLab.status === 'pass' && !faultLabCoverageComplete) {
+    reasonSet.add('fault_lab_incomplete_coverage');
   }
   const lifecyclePass = lifecycleEvaluated && lifecycleReasonsOf(ev).length === 0;
   if (lifecyclePass && ev.ownerReadiness.status === 'pass'
     && dossierEvaluated && ev.verificationDossier.status === 'pass'
-    && rehearsalEvaluated && ev.permissionRehearsal.status === 'pass') {
+    && rehearsalEvaluated && ev.permissionRehearsal.status === 'pass' && rehearsalCoverageComplete
+    && faultLabEvaluated && ev.faultLab.status === 'pass' && faultLabCoverageComplete) {
     return { status: 'pass', statusReasons: [] };
   }
   if (reasonSet.size === 0) reasonSet.add('wired_cores_incomplete');
@@ -585,8 +609,9 @@ function assertBundleInvariants(ev, label = 'evidence') {
   assert.equal(ev.cores.length, 5, `${label}: five cores`);
   assert.deepEqual(ev.cores.map((core) => core.id), CORE_IDS, `${label}: core ids exact`);
   const byId = Object.fromEntries(ev.cores.map((core) => [core.id, core]));
-  assert.equal(byId.faultLab.wired, false, `${label}: faultLab unwired`);
+  assert.equal(byId.faultLab.wired, false, `${label}: faultLab not_run without a persisted row`);
   assert.equal(byId.faultLab.status, 'not_run', `${label}: faultLab not_run`);
+  assert.deepEqual(byId.faultLab.statusReasons, ['no_fault_lab_input'], `${label}: faultLab absent reason`);
   assert.deepEqual(byId.faultLab.sizes, {
     scenarios: FAULT_LAB_SCENARIO_IDS.length,
     invariants: FAULT_LAB_INVARIANT_IDS.length,
@@ -606,7 +631,7 @@ function assertBundleInvariants(ev, label = 'evidence') {
   assert.ok(Array.isArray(ev.gaps), `${label}: gaps array`);
   assert.equal(ev.gaps.length, 5, `${label}: five gaps`);
   assert.ok(ev.gaps.some((line) => /^permissionRehearsal: wired only when/.test(line)), `${label}: rehearsal gap`);
-  assert.ok(ev.gaps.some((line) => /^faultLab: pure core only/.test(line)), `${label}: faultLab gap`);
+  assert.ok(ev.gaps.some((line) => /^faultLab: wired only when/.test(line)), `${label}: faultLab gap`);
   assert.equal(ev.provenance.permissionRehearsalStateKey, KEY, `${label}: provenance key`);
   assert.equal(ev.provenance.permissionRehearsalStateSchema, SCHEMA, `${label}: provenance schema`);
   assert.equal(ev.provenance.permissionRehearsalDigest, 'sha256_canonical_json_without_digest', `${label}: provenance digest marker`);
@@ -683,7 +708,7 @@ test('W650 absent exact row + lookalike keys: not_run/unwired report null, only 
   assertBundleInvariants(bundle, 'absent+lookalike');
   assert.equal(bundle.status, 'not_run');
   assert.deepEqual(bundle.statusReasons, [
-    'no_lifecycle_runs', 'no_permission_rehearsal_input', 'no_qualification_plans', 'no_verification_dossier_input',
+    'no_fault_lab_input', 'no_lifecycle_runs', 'no_permission_rehearsal_input', 'no_qualification_plans', 'no_verification_dossier_input',
   ]);
   assert.equal(JSON.stringify(snapshot(db)), before, 'no row seeded, repaired or dropped');
   assert.equal(totalChanges(db), changesBefore, 'the reader performs no SQLite write');
@@ -829,8 +854,9 @@ test('W650 valid sealed bundle → wired true/pass, sanitized compact report equ
 
   // Honest limits / gaps / provenance.
   const limitations = ev.limitations.join('\n');
-  assert.ok(limitations.includes('all four wired cores to be evaluated'));
-  assert.ok(limitations.includes('faultLab is reported not wired'));
+  assert.ok(limitations.includes('all five wired cores to be evaluated'));
+  assert.equal(limitations.includes('faultLab is reported not wired'), false);
+  assert.ok(limitations.includes('faultLab full-catalog coverage'));
   assert.ok(/optional sealed plan/.test(limitations));
   assert.ok(/unkeyed SHA-256 canonical-JSON integrity digest/.test(limitations));
   assert.ok(/no live test is executed and no authorization is granted/.test(limitations));
@@ -840,17 +866,17 @@ test('W650 valid sealed bundle → wired true/pass, sanitized compact report equ
   assert.ok(ev.gaps.some((line) => line.includes('no producer route or UI for that row yet')));
   assert.equal(
     ev.provenance.source,
-    'persisted_v7_lifecycle_runs_qualification_state_dossier_and_permission_rehearsal_input',
+    'persisted_v7_lifecycle_runs_qualification_state_dossier_permission_rehearsal_and_fault_lab_input',
   );
   assert.equal(ev.provenance.evaluatedAt, NOW_ISO);
   assert.equal(ev.provenance.verificationDossierStateKey, V7_QUALIFICATION_DOSSIER_STATE_KEY);
   assert.equal(ev.provenance.verificationDossierStateSchema, V7_QUALIFICATION_DOSSIER_INPUT_SCHEMA);
 
-  // Overall blocked: a passing fourth core alone cannot pass; no reasons are
+  // Overall blocked: a passing permissionRehearsal core alone cannot pass; no reasons are
   // contributed by the passing rehearsal core.
   assert.equal(ev.status, 'blocked');
   assert.deepEqual(ev.statusReasons, [
-    'no_lifecycle_runs', 'no_qualification_plans', 'no_verification_dossier_input',
+    'no_fault_lab_input', 'no_lifecycle_runs', 'no_qualification_plans', 'no_verification_dossier_input',
   ]);
 
   // Read-only + deterministic.
@@ -1355,7 +1381,7 @@ test('W650 invented-pass and verdict-priority patterns: fail/pending/blocked alw
 // T7 — FINDING F1 FIXED: a sealed subset plan is still evaluated honestly,
 //      but full sealed-catalog coverage is required for core/overall pass.
 // ===========================================================================
-test('W650 FINDING F1 FIXED: a sealed one-scenario subset plan stays wired/evaluated but blocks on incomplete coverage and can never satisfy the four-core gate', () => {
+test('W650 FINDING F1 FIXED: a sealed one-scenario subset plan stays wired/evaluated but blocks on incomplete coverage and can never satisfy the five-core gate', () => {
   const { bundle } = subsetBundle();
   const pure = evaluatePermissionRehearsal(pureInputOf(bundle), { now: NOW });
   assert.equal(pure.verdict, 'pass');
@@ -1392,7 +1418,7 @@ test('W650 FINDING F1 FIXED: a sealed one-scenario subset plan stays wired/evalu
   assert.equal(core.catalogScenarios, 68);
   assert.equal(core.coverageComplete, false);
 
-  // The exact rehearsal section returned by the reader blocks the four-core
+  // The exact rehearsal section returned by the reader blocks the five-core
   // overall gate even when the other three cores are (hypothetically) pass.
   const aggregate = aggregateQualificationStatus({
     lifecycle: { totalRunCount: 1, status: 'pass', statusReasons: [] },
@@ -1858,7 +1884,7 @@ test('W650 real createApp route: anonymous 401, verified non-owner 403, owner GE
 
     assert.equal(ev.status, 'blocked');
     assert.deepEqual(ev.statusReasons, [
-      'no_lifecycle_runs', 'no_qualification_plans', 'no_verification_dossier_input',
+      'no_fault_lab_input', 'no_lifecycle_runs', 'no_qualification_plans', 'no_verification_dossier_input',
     ]);
     assert.equal(ev.permissionRehearsal.wired, true);
     assert.equal(ev.permissionRehearsal.status, 'pass');
@@ -1907,7 +1933,7 @@ test('W650 real createApp route: anonymous 401, verified non-owner 403, owner GE
 
 // ===========================================================================
 // T10 — real app: ownerReadinessReport NO-GO keeps overall blocked with a
-//       passing permissionRehearsal; four-core pass gate is verified directly
+//       passing permissionRehearsal; five-core pass gate is verified directly
 // ===========================================================================
 const QUAL_FLAGS = Object.freeze({
   SHALL_V7_HARDWARE_ENFORCEMENT: true,
@@ -1932,23 +1958,45 @@ function qualificationReadySnapshot(atMs) {
   };
 }
 
-test('W650 real app + aggregate: a passing permissionRehearsal cannot reach overall pass while ownerReadinessReport is NO-GO; the four-core pass branch needs all four evaluated passes WITH full catalog coverage', async () => {
-  // Four-core gate directly: the pass branch is exactly four evaluated passes
-  // and a permissionRehearsal report proving full 68-scenario coverage.
+test('W650/W652 real app + aggregate: a passing permissionRehearsal cannot reach overall pass while ownerReadinessReport is NO-GO; the five-core pass branch needs all five evaluated passes WITH full catalog coverage', async () => {
+  // Five-core gate directly: the pass branch is exactly five evaluated passes
+  // plus full permissionRehearsal and faultLab catalog coverage.
   const passCore = (extra = {}) => ({ status: 'pass', statusReasons: [], ...extra });
   const passRehearsal = (extra = {}) => passCore({
     report: { coverageComplete: true, catalogScenarios: 68, scenarioCount: 68 },
     ...extra,
   });
+  const passFaultLab = (extra = {}) => passCore({
+    report: {
+      coverageComplete: true,
+      catalogScenarios: 9,
+      catalogInvariants: 9,
+      catalogCriteria: 31,
+      catalogCriticalCriteria: 31,
+      scenarioCount: 9,
+      invariantCount: 9,
+      criterionCount: 31,
+      criticalCriteriaCount: 31,
+      missingCatalogScenarioCount: 0,
+      missingCatalogCriterionCount: 0,
+      missingCatalogInvariantCount: 0,
+      unexpectedScenarioCount: 0,
+      duplicateScenarioCount: 0,
+      unexpectedCriterionCount: 0,
+      duplicateCriterionCount: 0,
+    },
+    ...extra,
+  });
   const allPass = aggregateQualificationStatus({
     lifecycle: { totalRunCount: 1, status: 'pass', statusReasons: [] },
-    owner: passCore(), dossier: passCore(), rehearsal: passRehearsal(),
+    owner: passCore(), dossier: passCore(), rehearsal: passRehearsal(), faultLab: passFaultLab(),
   });
   assert.deepEqual(allPass, { status: 'pass', statusReasons: [] });
-  for (const core of ['lifecycle', 'owner', 'dossier', 'rehearsal']) {
+  for (const core of ['lifecycle', 'owner', 'dossier', 'rehearsal', 'faultLab']) {
     const args = {
       lifecycle: { totalRunCount: 1, status: 'pass', statusReasons: [] },
       owner: passCore(), dossier: passCore(), rehearsal: passRehearsal(),
+      faultLab: passFaultLab(),
     };
     if (core === 'lifecycle') args.lifecycle = { totalRunCount: 1, status: 'blocked', statusReasons: ['lifecycle_evidence_blocked'] };
     else args[core] = { status: 'blocked', statusReasons: [`${core}_blocked`] };
@@ -1959,6 +2007,7 @@ test('W650 real app + aggregate: a passing permissionRehearsal cannot reach over
     lifecycle: { totalRunCount: 1, status: 'pass', statusReasons: [] },
     owner: passCore(), dossier: passCore(),
     rehearsal: { status: 'not_run', statusReasons: ['no_permission_rehearsal_input'] },
+    faultLab: passFaultLab(),
   });
   assert.equal(threePasses.status, 'blocked');
   assert.ok(threePasses.statusReasons.includes('no_permission_rehearsal_input'));
@@ -1966,9 +2015,17 @@ test('W650 real app + aggregate: a passing permissionRehearsal cannot reach over
     lifecycle: { totalRunCount: 1, status: 'pass', statusReasons: [] },
     owner: { status: 'blocked', statusReasons: ['owner_readiness_no_go'] },
     dossier: passCore(), rehearsal: passRehearsal(),
+    faultLab: passFaultLab(),
   });
   assert.equal(ownerNoGo.status, 'blocked');
   assert.ok(ownerNoGo.statusReasons.includes('owner_readiness_no_go'));
+  const faultLabOnlyMissing = aggregateQualificationStatus({
+    lifecycle: { totalRunCount: 1, status: 'pass', statusReasons: [] },
+    owner: passCore(), dossier: passCore(), rehearsal: passRehearsal(),
+    faultLab: { status: 'not_run', statusReasons: ['no_fault_lab_input'] },
+  });
+  assert.equal(faultLabOnlyMissing.status, 'blocked');
+  assert.ok(faultLabOnlyMissing.statusReasons.includes('no_fault_lab_input'));
 
   await withRuntime(async ({ runtime, db, bootstrap, ownerApi, clock }) => {
     seedRow(db, JSON.stringify(makeBundle()));
@@ -2006,6 +2063,7 @@ test('W650 real app + aggregate: a passing permissionRehearsal cannot reach over
       owner: ev.ownerReadiness,
       dossier: { status: 'pass', statusReasons: [] },
       rehearsal: ev.permissionRehearsal,
+      faultLab: ev.faultLab,
     });
     assert.equal(aggregate.status, 'blocked');
     assert.ok(aggregate.statusReasons.includes('owner_readiness_no_go'));
@@ -2013,7 +2071,7 @@ test('W650 real app + aggregate: a passing permissionRehearsal cannot reach over
 });
 
 // ===========================================================================
-// T11 — static contract + W649 v3-client pin 0654995c…
+// T11 — static contract + W652 v3-client pin 742697b4…
 // ===========================================================================
 function collectSourceFiles(dir) {
   const out = [];
@@ -2025,7 +2083,7 @@ function collectSourceFiles(dir) {
   return out;
 }
 
-test('W650 static contract + W649 pin: strict 8-key allowlist, scanner reuse, four-core gate, SELECT-only, no request fields, no producer; v3-client 33240/2831267/0654995c…', () => {
+test('W650/W652 static contract + W652 pin: strict 8-key allowlist, scanner reuse, five-core gate, SELECT-only, no request fields, no producer; v3-client 33241/2831781/742697b4…', () => {
   assert.deepEqual([...V7_QUALIFICATION_PERMISSION_REHEARSAL_INPUT_KEYS], [
     'schema', 'version', 'plan', 'observations', 'negativeControls', 'liveTests', 'liveAuthorizations', 'digest',
   ]);
@@ -2036,27 +2094,30 @@ test('W650 static contract + W649 pin: strict 8-key allowlist, scanner reuse, fo
   assert.equal(V7_QUALIFICATION_PERMISSION_REHEARSAL_INPUT_VERSION, 1);
   assert.equal(KEY, 'v7.qualification.permissionRehearsal.v1');
 
-  // The pass branch is the conjunction of four evaluated passes AND full
-  // sealed-catalog coverage of the permission rehearsal report.
-  assert.match(
-    WIRING_SOURCE,
-    /if \(lifecycleEvaluated && lifecycle\.status === 'pass'\s*&& ownerEvaluated && owner\.status === 'pass'\s*&& dossierEvaluated && dossier\.status === 'pass'\s*&& rehearsalEvaluated && rehearsal\.status === 'pass'\s*&& rehearsalCoverageComplete\) \{\s*return \{ status: 'pass', statusReasons: \[\] \};\s*\}/,
-    'overall pass requires all four evaluated cores to pass with full rehearsal coverage',
-  );
+  // The pass branch is the conjunction of five evaluated passes AND full
+  // sealed-catalog coverage of the permission rehearsal and faultLab reports.
+  assert.ok(WIRING_SOURCE.includes('export function aggregateQualificationStatus({ lifecycle, owner, dossier, rehearsal, faultLab })'));
+  assert.ok(WIRING_SOURCE.includes('&& rehearsalCoverageComplete\n    && faultLabEvaluated && faultLab.status === \'pass\'\n    && faultLabCoverage) {'),
+    'overall pass requires all five evaluated cores to pass with full rehearsal and faultLab coverage');
+  assert.ok(WIRING_SOURCE.includes('faultLabCoverage = faultLabCoverageComplete(faultLab)'));
   assert.match(WIRING_SOURCE, /function permissionRehearsalCoverageComplete\(rehearsal\)/);
   assert.match(WIRING_SOURCE, /report\.coverageComplete === true/);
   assert.match(WIRING_SOURCE, /report\.catalogScenarios === PERMISSION_REHEARSAL_SCENARIO_IDS\.length/);
   assert.match(WIRING_SOURCE, /report\.scenarioCount === report\.catalogScenarios/);
   assert.match(WIRING_SOURCE, /permission_rehearsal_incomplete_coverage/);
   assert.match(WIRING_SOURCE, /const lifecycleEvaluated = lifecycle\?\.totalRunCount > 0;/);
-  assert.match(WIRING_SOURCE, /const ownerEvaluated = owner\?\.status !== 'not_run';/);
-  assert.match(WIRING_SOURCE, /const dossierEvaluated = dossier\?\.status !== 'not_run';/);
-  assert.match(WIRING_SOURCE, /const rehearsalEvaluated = rehearsal\?\.status !== 'not_run';/);
+  assert.match(WIRING_SOURCE, /const evaluated = \(candidate\) => isRecord\(candidate\)/);
+  assert.match(WIRING_SOURCE, /const ownerEvaluated = evaluated\(owner\);/);
+  assert.match(WIRING_SOURCE, /const dossierEvaluated = evaluated\(dossier\);/);
+  assert.match(WIRING_SOURCE, /const rehearsalEvaluated = evaluated\(rehearsal\);/);
+  assert.match(WIRING_SOURCE, /const faultLabEvaluated = evaluated\(faultLab\);/);
+  assert.match(WIRING_SOURCE, /const faultLabCoverage = faultLabCoverageComplete\(faultLab\)/);
+  assert.match(WIRING_SOURCE, /fault_lab_incomplete_coverage/);
 
   // The bounded duplicate-member scanner is reused by BOTH the dossier and the
   // permissionRehearsal readers (one implementation, two call sites), before
   // JSON.parse in the permission path.
-  assert.equal((WIRING_SOURCE.match(/scanV7QualificationDossierInputJson\(row\.value_json\) === 'duplicate'/g) ?? []).length, 2);
+  assert.equal((WIRING_SOURCE.match(/scanV7QualificationDossierInputJson\(row\.value_json\) === 'duplicate'/g) ?? []).length, 3);
   assert.match(
     WIRING_SOURCE,
     /if \(scanV7QualificationDossierInputJson\(row\.value_json\) === 'duplicate'\) \{\s*return blocked\(present, 'input_duplicate_member', 'permission_rehearsal_unreadable'\);\s*\}\s*try \{ bundle = JSON\.parse\(row\.value_json\); \} catch \{\s*return blocked\(present, 'input_parse', 'permission_rehearsal_unreadable'\);/,
@@ -2065,7 +2126,11 @@ test('W650 static contract + W649 pin: strict 8-key allowlist, scanner reuse, fo
   assert.ok(WIRING_SOURCE.includes('digestV7QualificationPermissionRehearsalReport(report)'));
   assert.ok(WIRING_SOURCE.includes('validatePermissionRehearsalPlan(bundle.plan)'));
   assert.ok(WIRING_SOURCE.includes('evaluatePermissionRehearsal(pureInput, { now: nowMs })'));
-  assert.equal(WIRING_SOURCE.includes('evaluateFaultLabRun('), false, 'faultLab stays unwired');
+  assert.equal(WIRING_SOURCE.includes('evaluateFaultLabRun('), true, 'faultLab is wired');
+  assert.equal(WIRING_SOURCE.includes('validateFaultLabPlan('), true);
+  assert.equal(WIRING_SOURCE.includes('verifyFaultLabReport('), true);
+  assert.equal(WIRING_SOURCE.includes('digestV7QualificationFaultLabInput('), true);
+  assert.equal(WIRING_SOURCE.includes('v7.qualification.faultLab.v1'), true);
 
   // SELECT-only, no write helpers, no network/process/file APIs.
   for (const banned of ['INSERT ', 'UPDATE ', 'DELETE ', 'REPLACE ', 'CREATE ', 'ALTER ', 'DROP ']) {
@@ -2106,20 +2171,21 @@ test('W650 static contract + W649 pin: strict 8-key allowlist, scanner reuse, fo
   assert.deepEqual(mentioning, ['v3-client.js', 'v7QualificationWiring.js'],
     'only the read wiring and UI copy mention the state key; no producer exists');
 
-  // W649 v3-client identity/pin.
+  // W652 v3-client identity/pin (W649's pin remains historical).
   const v3Buffer = readFileSync(join(HERE, '../src/v3-client.js'));
   const v3Sha = createHash('sha256').update(v3Buffer).digest('hex');
   const v3 = v3Buffer.toString('utf8');
-  assert.equal(v3Sha, '0654995c52de51cb975fe2998fc9d6cc411dfbc5d72712e84aeb6e9a18dc2c16');
-  assert.equal(v3Buffer.length, 2831267);
-  assert.equal((v3.match(/\n/g) ?? []).length, 33240);
-  assert.ok(v3.includes("const V7_QE_WIRED_CORE_IDS = ['evidenceGate', 'ownerReadinessReport', 'verificationDossier', 'permissionRehearsal'];"));
+  assert.equal(v3Sha, '742697b4f5897ef618667e7045fb6567943fd41ca67af296fc906fa674c04a20');
+  assert.equal(v3Buffer.length, 2831781);
+  assert.equal((v3.match(/\n/g) ?? []).length, 33241);
+  assert.ok(v3.includes("const V7_QE_WIRED_CORE_IDS = ['evidenceGate', 'ownerReadinessReport', 'verificationDossier', 'permissionRehearsal', 'faultLab'];"));
   assert.ok(v3.includes('permissionRehearsal over the persisted v7.qualification.permissionRehearsal.v1 bundle'));
-  assert.ok(v3.includes('faultLab remains unwired'));
-  assert.ok(v3.includes('all four wired cores evaluated and passed'));
-  assert.ok(v3.includes('without all four wired cores evaluated/pass'));
+  assert.ok(v3.includes('faultLab over the persisted v7.qualification.faultLab.v1 bundle'));
+  assert.equal(v3.includes('faultLab remains unwired'), false);
+  assert.ok(v3.includes('all five wired cores evaluated and passed'));
+  assert.ok(v3.includes('without all five wired cores evaluated/pass'));
   assert.ok(v3.includes('there is no producer route or UI for that row yet'));
-  assert.ok(v3.includes('permissionRehearsal fail / pending / blocked are never a release qualification'));
+  assert.ok(v3.includes('permissionRehearsal fail / pending / blocked and faultLab fail / incomplete coverage are never a release qualification'));
 
   const pin = JSON.parse(readFileSync(
     join(HERE, '../../../reports/evidence/v7-help-h08-inventory-validation-2026-12-23.json'), 'utf8',
@@ -2127,9 +2193,16 @@ test('W650 static contract + W649 pin: strict 8-key allowlist, scanner reuse, fo
   assert.equal(pin.pinnedInputs.v3ClientSha256, v3Sha);
   assert.equal(pin.pinRefreshW649.by, 'w649-permission-rehearsal');
   assert.equal(pin.pinRefreshW649.task, 'QA01-PERMISSION-REHEARSAL-WIRING');
-  assert.equal(pin.pinRefreshW649.v3Client.afterSha256, v3Sha);
+  assert.equal(pin.pinRefreshW649.v3Client.afterSha256, '0654995c52de51cb975fe2998fc9d6cc411dfbc5d72712e84aeb6e9a18dc2c16');
   assert.equal(pin.pinRefreshW649.v3Client.beforeSha256, 'df8708fc38d29bc5cf8b85d85aa9a837600cde0bd0251f40bfb54da6c8f8eac3');
-  assert.equal(pin.pinRefreshW649.v3Client.bytes, v3Buffer.length);
+  assert.equal(pin.pinRefreshW649.v3Client.bytes, 2831267);
   assert.equal(pin.pinRefreshW649.v3Client.lines, 33240);
   assert.equal(pin.verdict.pinsRefreshedByW649, 'w649-permission-rehearsal');
+  assert.equal(pin.pinRefreshW652.by, 'w652-faultlab-wiring');
+  assert.equal(pin.pinRefreshW652.task, 'QA01-FAULTLAB-WIRING');
+  assert.equal(pin.pinRefreshW652.v3Client.beforeSha256, '0654995c52de51cb975fe2998fc9d6cc411dfbc5d72712e84aeb6e9a18dc2c16');
+  assert.equal(pin.pinRefreshW652.v3Client.afterSha256, v3Sha);
+  assert.equal(pin.pinRefreshW652.v3Client.bytes, v3Buffer.length);
+  assert.equal(pin.pinRefreshW652.v3Client.lines, 33241);
+  assert.equal(pin.verdict.pinsRefreshedByW652, 'w652-faultlab-wiring');
 });

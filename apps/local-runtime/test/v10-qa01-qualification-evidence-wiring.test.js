@@ -278,7 +278,7 @@ test('W564/W625 reader (empty store): status not_run with zero runs and zero qua
   assert.equal(bundle.evaluatedAt, iso(NOW));
   assert.equal(bundle.status, 'not_run');
   assert.deepEqual(bundle.statusReasons, [
-    'no_lifecycle_runs', 'no_permission_rehearsal_input', 'no_qualification_plans', 'no_verification_dossier_input',
+    'no_fault_lab_input', 'no_lifecycle_runs', 'no_permission_rehearsal_input', 'no_qualification_plans', 'no_verification_dossier_input',
   ]);
   assert.deepEqual(bundle.summary, {
     lifecycleRunCount: 0, evaluatedRunCount: 0, omittedRunCount: 0, passingRunCount: 0, blockedRunCount: 0,
@@ -313,7 +313,7 @@ test('W564/W625 reader (empty store): status not_run with zero runs and zero qua
 
   assert.deepEqual(bundle.provenance, {
     schema: 'shall.v7QualificationEvidence.provenance.v1',
-    source: 'persisted_v7_lifecycle_runs_qualification_state_dossier_and_permission_rehearsal_input',
+    source: 'persisted_v7_lifecycle_runs_qualification_state_dossier_permission_rehearsal_and_fault_lab_input',
     store: 'workforce_settings',
     keyPrefix: LIFECYCLE_EVIDENCE_LIFECYCLE_KEY_PREFIX,
     integrationStateKey: 'v7.lifecycle.integration.state',
@@ -328,6 +328,15 @@ test('W564/W625 reader (empty store): status not_run with zero runs and zero qua
     permissionRehearsalCoverage: 'full_catalog_required_for_pass',
     permissionRehearsalCatalogScenarios: 68,
     permissionRehearsalSizeSemantics: 'sizes.scenarios_is_catalog_size_not_evaluated_scope',
+    faultLabStateKey: 'v7.qualification.faultLab.v1',
+    faultLabStateSchema: 'shall.v7QualificationFaultLabInput.v1',
+    faultLabDigest: 'sha256_canonical_json_without_digest',
+    faultLabCoverage: 'full_catalog_required_for_pass',
+    faultLabCatalogScenarios: 9,
+    faultLabCatalogInvariants: 9,
+    faultLabCatalogCriteria: 31,
+    faultLabCatalogCriticalCriteria: 31,
+    faultLabSizeSemantics: 'sizes.scenarios_is_catalog_size_not_evaluated_scope',
     clock: 'injected_runtime_clock',
     evaluatedAt: iso(NOW),
     requestReads: [],
@@ -407,7 +416,7 @@ test('W564 reader (real persisted lifecycle run): adapter evaluates through the 
   const bundle = reader();
   assert.equal(bundle.status, 'blocked');
   assert.deepEqual(bundle.statusReasons, [
-    'lifecycle_evidence_blocked', 'no_permission_rehearsal_input', 'no_qualification_plans', 'no_verification_dossier_input',
+    'lifecycle_evidence_blocked', 'no_fault_lab_input', 'no_permission_rehearsal_input', 'no_qualification_plans', 'no_verification_dossier_input',
   ]);
   assert.equal(bundle.summary.lifecycleRunCount, 1);
   assert.equal(bundle.summary.evaluatedRunCount, 1);
@@ -526,7 +535,7 @@ test('W625 reader (real temp-file DB, real completed qualification window): owne
     assert.equal(bundle.evaluatedAt, evaluatedAt);
     assert.equal(bundle.status, 'blocked');
     assert.deepEqual(bundle.statusReasons, [
-      'no_lifecycle_runs', 'no_permission_rehearsal_input', 'no_verification_dossier_input', 'owner_readiness_no_go',
+      'no_fault_lab_input', 'no_lifecycle_runs', 'no_permission_rehearsal_input', 'no_verification_dossier_input', 'owner_readiness_no_go',
     ]);
     assert.equal(bundle.summary.lifecycleRunCount, 0);
     assert.deepEqual(bundle.lifecycleRuns, []);
@@ -629,7 +638,7 @@ test('W625 reader: ownerReadinessReport is not_run when the qualification state 
     const tampered = reader();
     assert.equal(tampered.status, 'blocked');
     assert.deepEqual(tampered.statusReasons, [
-      'no_lifecycle_runs', 'no_permission_rehearsal_input', 'no_verification_dossier_input', 'qualification_state_unreadable',
+      'no_fault_lab_input', 'no_lifecycle_runs', 'no_permission_rehearsal_input', 'no_verification_dossier_input', 'qualification_state_unreadable',
     ]);
     assert.equal(tampered.ownerReadiness.wired, false);
     assert.equal(tampered.ownerReadiness.status, 'blocked');
@@ -670,7 +679,7 @@ test('W625 reader (real temp-file DB with both persisted sources): both cores wi
     const bundle = reader();
     assert.equal(bundle.status, 'blocked');
     assert.deepEqual(bundle.statusReasons, [
-      'lifecycle_evidence_blocked', 'no_permission_rehearsal_input', 'no_verification_dossier_input', 'owner_readiness_no_go',
+      'lifecycle_evidence_blocked', 'no_fault_lab_input', 'no_permission_rehearsal_input', 'no_verification_dossier_input', 'owner_readiness_no_go',
     ]);
     assert.equal(bundle.summary.lifecycleRunCount, 1);
     assert.equal(bundle.lifecycleRuns.length, 1);
@@ -1052,7 +1061,7 @@ test('W564 real app: signed-out 401, signed-in non-owner 403, verified owner 200
     assert.equal(owner.body.actor.accountId, runtime.bootstrap.owner.account_id ?? runtime.bootstrap.owner.accountId ?? owner.body.actor.accountId);
     assert.equal(owner.body.evidence.status, 'not_run');
     assert.deepEqual(owner.body.evidence.statusReasons, [
-      'no_lifecycle_runs', 'no_permission_rehearsal_input', 'no_qualification_plans', 'no_verification_dossier_input',
+      'no_fault_lab_input', 'no_lifecycle_runs', 'no_permission_rehearsal_input', 'no_qualification_plans', 'no_verification_dossier_input',
     ]);
     assert.equal(owner.body.evidence.evaluatedAt, iso(clock.now));
     assert.equal(owner.body.evidence.summary.lifecycleRunCount, 0);
@@ -1121,7 +1130,7 @@ test('W564 real app: a real persisted lifecycle run turns the owner GET into blo
     assert.equal(res.status, 200, res.text.slice(0, 500));
     assert.equal(res.body.evidence.status, 'blocked');
     assert.deepEqual(res.body.evidence.statusReasons, [
-      'lifecycle_evidence_blocked', 'no_permission_rehearsal_input', 'no_qualification_plans', 'no_verification_dossier_input',
+      'lifecycle_evidence_blocked', 'no_fault_lab_input', 'no_permission_rehearsal_input', 'no_qualification_plans', 'no_verification_dossier_input',
     ]);
     assert.equal(res.body.evidence.summary.lifecycleRunCount, 1);
     assert.equal(res.body.evidence.summary.evaluatedRunCount, 1);
@@ -1155,7 +1164,7 @@ test('W625 real app: a persisted qualification plan makes the owner GET compose 
     assert.equal(res.status, 200, res.text.slice(0, 500));
     assert.equal(res.body.evidence.status, 'blocked');
     assert.deepEqual(res.body.evidence.statusReasons, [
-      'no_lifecycle_runs', 'no_permission_rehearsal_input', 'no_verification_dossier_input', 'owner_readiness_no_go',
+      'no_fault_lab_input', 'no_lifecycle_runs', 'no_permission_rehearsal_input', 'no_verification_dossier_input', 'owner_readiness_no_go',
     ]);
     assert.equal(res.body.evidence.ownerReadiness.wired, true);
     assert.equal(res.body.evidence.ownerReadiness.source.planCount, 1);
@@ -1223,7 +1232,7 @@ test('W630 real app: a seeded verified dossier bundle makes verificationDossier 
     assert.equal(res.headers.get('cache-control'), 'no-store');
     const ev = res.body.evidence;
     assert.equal(ev.status, 'blocked', 'a GO dossier alone cannot pass while the lifecycle/owner cores are not_run');
-    assert.deepEqual(ev.statusReasons, ['no_lifecycle_runs', 'no_permission_rehearsal_input', 'no_qualification_plans']);
+    assert.deepEqual(ev.statusReasons, ['no_fault_lab_input', 'no_lifecycle_runs', 'no_permission_rehearsal_input', 'no_qualification_plans']);
     const vd = ev.verificationDossier;
     assert.equal(vd.wired, true);
     assert.equal(vd.status, 'pass');
@@ -1329,7 +1338,11 @@ test('W564 static wiring: app.js imports the helper and registers it once at the
   assert.equal(WIRING_MODULE_SOURCE.includes('digestV7QualificationPermissionRehearsalInput('), true);
   assert.equal(WIRING_MODULE_SOURCE.includes('digestV7QualificationPermissionRehearsalReport('), true);
   assert.equal(WIRING_MODULE_SOURCE.includes('v7.qualification.permissionRehearsal.v1'), true);
-  assert.equal(WIRING_MODULE_SOURCE.includes('evaluateFaultLabRun('), false);
+  assert.equal(WIRING_MODULE_SOURCE.includes('evaluateFaultLabRun('), true);
+  assert.equal(WIRING_MODULE_SOURCE.includes('validateFaultLabPlan('), true);
+  assert.equal(WIRING_MODULE_SOURCE.includes('verifyFaultLabReport('), true);
+  assert.equal(WIRING_MODULE_SOURCE.includes('digestV7QualificationFaultLabInput('), true);
+  assert.equal(WIRING_MODULE_SOURCE.includes('v7.qualification.faultLab.v1'), true);
 });
 
 test('W564 record pin: the new module and test exist with their SHA-256 digests (no app.js pin claim in this doc-only line)', () => {
