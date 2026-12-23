@@ -65,7 +65,13 @@ export function buildReadinessEffectiveConfig({ observedAt, capturedAt = null, f
     if (seen.has(flag.id)) throw new Error(`duplicate readiness flag ${flag.id}`);
     seen.add(flag.id);
     if (typeof flag.value !== 'boolean' || typeof flag.source !== 'string' || !flag.source) continue;
-    values[flag.id] = { value: flag.value, source: flag.source, observedAt };
+    // Optional per-flag prerequisites/evidence (SW-401): a flag can be on but
+    // still not effective (e.g. budget gate with no configured limit). These
+    // are plain data the pure evaluator reports verbatim; no decisions here.
+    const valueEntry = { value: flag.value, source: flag.source, observedAt };
+    if (Array.isArray(flag.blockers) && flag.blockers.length > 0) valueEntry.blockers = flag.blockers;
+    if (isRecord(flag.evidence)) valueEntry.evidence = flag.evidence;
+    values[flag.id] = valueEntry;
     provenance.push({
       id: flag.id,
       effectiveValue: flag.value,
@@ -94,9 +100,10 @@ export function buildReadinessEffectiveConfig({ observedAt, capturedAt = null, f
  * ever served as current). `recheck` only controls whether the response
  * includes the pure evaluator's diff against the previous snapshot.
  */
-export function createExecutionReadinessRuntime({ now = Date.now, collect } = {}) {
+export function createExecutionReadinessRuntime({ now = Date.now, collect, policy = null } = {}) {
   if (typeof now !== 'function') throw new TypeError('createExecutionReadinessRuntime requires a now() clock');
   if (typeof collect !== 'function') throw new TypeError('createExecutionReadinessRuntime requires a collect() callback');
+  const policyInput = isRecord(policy) ? policy : null;
 
   let previous = null;
   let checkNumber = 0;
@@ -117,6 +124,7 @@ export function createExecutionReadinessRuntime({ now = Date.now, collect } = {}
       now: nowIso,
       effectiveConfig: safe.effectiveConfig ?? null,
       observations: isRecord(safe.observations) ? safe.observations : {},
+      ...(policyInput ? { policy: policyInput } : {}),
     };
 
     let snapshot;

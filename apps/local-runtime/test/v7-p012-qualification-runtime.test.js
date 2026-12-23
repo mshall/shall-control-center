@@ -481,7 +481,8 @@ test('V7.1 qualification runtime: explicit owner start on a ready snapshot; 30m 
     const t0 = ctx.clock.now;
     const readiness = await getReadiness(app, owner.cookie);
     assert.equal(readiness.supervisedReady, true);
-    assert.equal(readiness.unattendedAllowed, true);
+    assert.equal(readiness.unattendedAllowed, false,
+      'SW-401: supervised 30m is ready, but unattended stays false without egress enforcement + a budget limit');
 
     const created = await createReadyPlan(app, owner.cookie, readiness, { runId: 'qr_w276_30m', windowId: '30m', buildId: 'build-w276-a' });
     assert.equal(created.response.status, 201, JSON.stringify(created.response.body));
@@ -658,6 +659,11 @@ test('V7.1 qualification runtime: 14d window with all ten cases verified at day 
   await withReadyOwner(async ({ ctx, owner }) => {
     const app = ctx.runtime.app;
     const t0 = ctx.clock.now;
+    // SW-401: unattended readiness requires egress enforcement + a real budget
+    // limit (F2/F3 fixed); the 14d window is unattended.
+    const budgetLimit = await req(app, 'POST', '/api/v1/v7/budget/limits',
+      { scope: 'workspace', scopeId: ctx.runtime.bootstrap.workspaceId, dailyMinor: 100 }, owner.cookie);
+    assert.equal(budgetLimit.status, 201, JSON.stringify(budgetLimit.body));
     const readiness = await getReadiness(app, owner.cookie);
     assert.equal(readiness.supervisedReady, true);
     assert.equal(readiness.unattendedAllowed, true);
@@ -719,7 +725,7 @@ test('V7.1 qualification runtime: 14d window with all ten cases verified at day 
     const status = assertOk(await req(app, 'GET', '/api/v1/v7/qualification/status', undefined, owner.cookie), 'status');
     assert.equal(status.status.qualificationDays, 14);
     assert.equal(status.status.qualificationAccounting.completedRuns, 1);
-  }, { v7QualificationPolicy: { maxObservationGapMs: 2 * DAY } });
+  }, { v7QualificationPolicy: { maxObservationGapMs: 2 * DAY }, v7EgressEnforcement: true });
 });
 
 // ===========================================================================

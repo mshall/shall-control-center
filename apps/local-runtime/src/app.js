@@ -32,6 +32,7 @@ import { loadBranding } from './branding.js';
 import { loadGameReference } from './gameReference.js';
 import { createResourceSchedulerProfile } from './resourceSchedulerAdapter.js';
 import { createHostResourceFacts } from './hostResourceFacts.js';
+import { createLiveHostFactsCache, LIVE_HOST_FACTS_DEFAULT_TTL_MS } from './liveHostFactsCache.js';
 import { createV7Runtime, V7RuntimeError } from './v7Runtime.js';
 import { createPromptQueueUseCases } from './promptQueueUseCases.js';
 import { createPromptQueueRepository } from './promptQueueRepository.js';
@@ -123,6 +124,7 @@ import { NightShiftExecutor, buildNightShiftPromptText, nightShiftPromptTitle } 
 import { createSpendingRuntime, SpendingRuntimeError, V7_LEGACY_BUDGET_SCOPE_KEYS } from './spendingRuntime.js';
 // V7.1 P0-07 execution readiness runtime adapter (owner-only GET/recheck).
 import { createExecutionReadinessRuntime, buildReadinessEffectiveConfig } from './readinessRuntime.js';
+import { createV7ReadinessPolicy, v7HostReadinessObservation, v7AnnotateHardwareReport, v7BudgetReadinessFlag, readV7BudgetLimitState, v7ReadinessBackupObservation, readinessIso as v7ReadinessIso } from './v7ReadinessWiring.js';
 // V10 H01/H06/H08 read-only local help backend (SW-324): versioned source →
 // validateHelpBundle → cached in-memory helpCenter index → GET-only owner routes.
 import { createHelpRuntime, registerHelpRoutes } from './helpRuntime.js';
@@ -130,9 +132,7 @@ import { createHelpRuntime, registerHelpRoutes } from './helpRuntime.js';
 // core (owner-only /api/v1/v7/qualification/* routes; ONE workforce_settings
 // KV row v7.qualification.state.v1 — no migration).
 import { createV7QualificationRuntime, QualificationRuntimeError, createQualificationBackgroundReadinessProbe } from './qualificationRuntime.js';
-import {
-  hostObservationFromHardwareReport, identityObservationFromAuthStatus,
-} from '../../../packages/shall-product/src/executionReadiness.js';
+import { identityObservationFromAuthStatus } from '../../../packages/shall-product/src/executionReadiness.js';
 // V6.2 workspace lifecycle: direct source import (index.js is intentionally
 // untouched so this stays an additive wiring of the already-merged service).
 import { WorkspaceLifecycleService, WorkspaceLifecycleError } from '../../../packages/shall-product/src/workspaceLifecycle.js';
@@ -6712,26 +6712,29 @@ export function createApp({
   // No route below dispatches, kills, reassigns, unloads or calls a provider.
   // =========================================================================
   const v7NowFn = typeof v7Now === 'function' ? v7Now : () => Date.now();
-  const v7BaseHostFacts = createHostResourceFacts();
-  const v7LiveHostFacts = typeof v7HostResourceFacts === 'function'
-    ? v7HostResourceFacts
-    : (() => {
-      try {
-        const sample = sampleResources({ now: v7NowFn });
-        const probed = v7BaseHostFacts({ sample });
-        let cpuModel = null;
-        try { cpuModel = osCpus?.()?.[0]?.model ?? null; } catch { cpuModel = null; }
-        return {
-          ...sample,
-          ...probed,
-          host: {
-            ...(probed.host ?? sample.host ?? {}),
-            ...(cpuModel ? { cpuModel } : {}),
-            os: `${process.platform} ${process.arch}`,
-          },
-        };
-      } catch { return {}; }
-    })();
+  const v7HostFactsInjected = typeof v7HostResourceFacts === 'function';
+  const v7BaseHostFacts = createHostResourceFacts({ ttlMs: 0, now: v7NowFn });
+  // F1 (SW-401): the real host facts must be a live TTL cache read on EVERY
+  // evaluateHardware() call — the inner probe cache is disabled so the outer
+  // 5 s TTL owns refresh and failures never reuse old snapshots as fresh.
+  const v7HostFactsCache = v7HostFactsInjected ? null : createLiveHostFactsCache({
+    now: v7NowFn,
+    ttlMs: LIVE_HOST_FACTS_DEFAULT_TTL_MS,
+    probe: () => {
+      const sample = sampleResources({ now: v7NowFn });
+      const probed = v7BaseHostFacts({ sample });
+      let cpuModel = null;
+      try { cpuModel = osCpus?.()?.[0]?.model ?? null; } catch { cpuModel = null; }
+      return { ...sample, ...probed, host: { ...(probed.host ?? sample.host ?? {}), ...(cpuModel ? { cpuModel } : {}), os: `${process.platform} ${process.arch}` } };
+    },
+  });
+  let v7LastHostFactsSnapshot = null;
+  const v7CachedHostFacts = () => {
+    const snapshot = v7HostFactsCache.read();
+    v7LastHostFactsSnapshot = snapshot;
+    return snapshot.fresh === true ? snapshot.facts : {};
+  };
+  const v7LiveHostFacts = v7HostFactsInjected ? v7HostResourceFacts : v7CachedHostFacts;
   const v7HardwareLoadedModelsInjected = typeof v7HardwareLoadedModels === 'function' || Array.isArray(v7HardwareLoadedModels);
   const v7LoadedModelsSeam = v7HardwareLoadedModelsInjected
     ? v7HardwareLoadedModels
@@ -7382,15 +7385,11 @@ export function createApp({
       const src = unifiedOn
         ? v7ReadinessFlagSource('SHALL_V7_UNIFIED_SPENDING', 'v7UnifiedSpending')
         : v7ReadinessFlagSource('SHALL_V7_BUDGET_ENFORCEMENT', 'v7BudgetEnforcement');
-      const effective = unifiedOn || legacyOn;
-      const detail = unifiedOn
-        ? `unified SpendingAuthority gate active (${src.detail}); replaces the legacy SHALL_V7_BUDGET_ENFORCEMENT gate`
-        : legacyOn ? src.detail : `${src.detail}; unified SpendingAuthority ${unifiedOn ? 'on' : 'off'}`;
-      push({ id: 'SHALL_V7_BUDGET_ENFORCEMENT', value: effective, source: src.source, detail,
-        envVar: unifiedOn ? 'SHALL_V7_UNIFIED_SPENDING' : 'SHALL_V7_BUDGET_ENFORCEMENT',
-        option: unifiedOn ? 'v7UnifiedSpending' : 'v7BudgetEnforcement',
-        flagValue: v7BudgetEnforcement === true,
-        note: unifiedOn ? 'effective budget gate is the unified SpendingAuthority (SHALL_V7_UNIFIED_SPENDING)' : null });
+      // F2 (SW-401): the gate flag alone is not a budget; a real configured
+      // limit count from the ACTIVE authority is part of the effective value
+      // and is re-read on every readiness evaluation.
+      const limits = readV7BudgetLimitState({ unifiedOn, spending: v7Spending, runtime: v7Runtime });
+      push(v7BudgetReadinessFlag({ unifiedOn, legacyOn, src, legacyFlagValue: v7BudgetEnforcement === true, limits }));
     }
 
     // 3. watchdog admission block
@@ -7443,42 +7442,6 @@ export function createApp({
     return flags;
   };
 
-  const v7ReadinessBackupObservation = (nowIso) => {
-    let lastBackupAt = null;
-    let lastBackupStatus = null;
-    let lastVerifiedRestoreAt = null;
-    let verifiedRestoreOk = null;
-    // Freshness: the newest completed backup row (same source as health.diagnose).
-    const latest = db.prepare("SELECT ts, status FROM backups ORDER BY ts DESC, rowid DESC LIMIT 1").get() ?? null;
-    if (latest && typeof latest.status === 'string') lastBackupStatus = latest.status;
-    if (latest && latest.status === 'completed') lastBackupAt = latest.ts ?? null;
-    if (lastBackupAt === null) {
-      const completed = db.prepare("SELECT ts FROM backups WHERE status = 'completed' ORDER BY ts DESC, rowid DESC LIMIT 1").get() ?? null;
-      if (completed) lastBackupAt = completed.ts ?? null;
-    }
-    // Last verified restore: the newest completed recovery_tests row whose real
-    // result explicitly says ok. Synthetic fixture rows (result.synthetic:true)
-    // are NOT evidence and are ignored. No row => null => the pure evaluator's
-    // restore_never_verified (Degraded + remedy); nothing is invented.
-    const recovery = db.prepare("SELECT finished_at, result_json FROM recovery_tests WHERE finished_at IS NOT NULL ORDER BY finished_at DESC, rowid DESC LIMIT 1").get() ?? null;
-    if (recovery) {
-      let result = null;
-      try { result = JSON.parse(recovery.result_json ?? 'null'); } catch { result = null; }
-      if (result && typeof result === 'object' && result.synthetic !== true && typeof result.ok === 'boolean') {
-        lastVerifiedRestoreAt = recovery.finished_at ?? null;
-        verifiedRestoreOk = result.ok;
-      }
-    }
-    return { observedAt: nowIso, lastBackupAt, lastBackupStatus, lastVerifiedRestoreAt, verifiedRestoreOk };
-  };
-
-  const v7ReadinessIso = (value) => {
-    if (value === null || value === undefined || value === '') return null;
-    if (typeof value === 'number' && Number.isFinite(value)) return new Date(value).toISOString();
-    const ms = Date.parse(value);
-    return Number.isFinite(ms) ? new Date(ms).toISOString() : null;
-  };
-
   const v7ReadinessCollect = ({ nowMs, nowIso, target, request }) => {
     const collectionErrors = [];
     const sources = [];
@@ -7495,11 +7458,12 @@ export function createApp({
     // --- host: the same live hardware report GET /api/v1/v7/hardware returns ---
     try {
       const report = v7Runtime.evaluateHardware();
-      const host = hostObservationFromHardwareReport(report, { observedAt: nowIso });
-      if (host) {
-        observations.host = host;
-        sources.push({ id: 'host', basis: 'v7Runtime.evaluateHardware() hardware report', observedAt: nowIso });
-      } else fail('host', null);
+      const snapshot = v7HostFactsCache ? v7LastHostFactsSnapshot : null;
+      const hostResult = v7HostReadinessObservation({ report, snapshot, fallbackObservedAt: nowIso });
+      if (hostResult.host) {
+        observations.host = hostResult.host;
+        sources.push(hostResult.source);
+      } else fail('host', hostResult.error);
     } catch (error) { fail('host', error); }
 
     // --- identity: the gate-verified owner session (or honest unconfigured state) ---
@@ -7658,14 +7622,17 @@ export function createApp({
 
     // --- backup freshness + last verified restore (DB evidence only) ---
     try {
-      observations.backup = v7ReadinessBackupObservation(nowIso);
+      observations.backup = v7ReadinessBackupObservation(db, nowIso);
       sources.push({ id: 'backup', basis: 'backups (latest completed) + recovery_tests (newest completed, result.ok===true)', observedAt: nowIso });
     } catch (error) { fail('backup', error); }
 
     return { effectiveConfig, observations, provenance, sources, collectionErrors };
   };
 
-  const v7Readiness = createExecutionReadinessRuntime({ now: v7NowFn, collect: v7ReadinessCollect });
+  // F3 (SW-401): this runtime can egress, so egress enforcement is REQUIRED for
+  // unattended readiness (the pure default treats it as optional for callers
+  // that cannot egress). Supervised readiness is unaffected.
+  const v7Readiness = createExecutionReadinessRuntime({ now: v7NowFn, collect: v7ReadinessCollect, policy: createV7ReadinessPolicy() });
   const v7ReadinessErrorResponse = (c, error) => c.json({
     error: typeof error?.message === 'string' ? error.message : 'execution readiness is unavailable',
     code: typeof error?.code === 'string' ? error.code : 'v7/readiness-unavailable',
@@ -8322,11 +8289,12 @@ export function createApp({
   // change) additionally run the opt-in, default-OFF hardware idle-model
   // release executor when SHALL_V7_HARDWARE_UNLOAD=1: the response returns
   // immediately, the unload itself is bounded and its result/audit is stored.
+  const v7HardwarePayload = (report) => v7AnnotateHardwareReport(report, v7HostFactsCache ? v7LastHostFactsSnapshot : null);
   app.get('/api/v1/v7/hardware', (c) => {
-    try { return c.json({ hardware: v7Runtime.evaluateHardware() }); } catch (error) { return v7ErrorResponse(c, error); }
+    try { return c.json({ hardware: v7HardwarePayload(v7Runtime.evaluateHardware()) }); } catch (error) { return v7ErrorResponse(c, error); }
   });
   app.post('/api/v1/v7/hardware/evaluate', (c) => {
-    try { return c.json({ hardware: v7Runtime.evaluateHardware(undefined, { releaseIdle: true }) }); } catch (error) { return v7ErrorResponse(c, error); }
+    try { return c.json({ hardware: v7HardwarePayload(v7Runtime.evaluateHardware(undefined, { releaseIdle: true })) }); } catch (error) { return v7ErrorResponse(c, error); }
   });
   // ---- C3 Context Manager + C4 encrypted backup routes ---------------------
   // Owner-only through the existing central auth gate: signed-out -> 401
@@ -8855,7 +8823,7 @@ export function createApp({
   app.post('/api/v1/v7/hardware/profile', async (c) => {
     const parsed = await v7JsonBody(c);
     if (!parsed.ok) return v7BadBody(c);
-    try { return c.json({ hardware: v7Runtime.setHardwareProfile(parsed.body.profile) }); } catch (error) { return v7ErrorResponse(c, error); }
+    try { return c.json({ hardware: v7HardwarePayload(v7Runtime.setHardwareProfile(parsed.body.profile)) }); } catch (error) { return v7ErrorResponse(c, error); }
   });
 
   // ---- V7 C1 Night Shift ---------------------------------------------------
