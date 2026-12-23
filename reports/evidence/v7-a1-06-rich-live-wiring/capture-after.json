@@ -1,0 +1,2083 @@
+{
+  "label": "after",
+  "task": "SW-586 / V7-A1-06 / rich live wiring",
+  "generatedAt": "2026-12-23T12:22:34.139Z",
+  "environment": {
+    "node": "v24.15.0",
+    "platform": "darwin",
+    "arch": "arm64",
+    "browserVersion": "161.0.8219.4",
+    "playwright": "1.66.1"
+  },
+  "fixture": {
+    "projectId": "p_466add78",
+    "conversationId": "conv_9e1f3f2b-5ad",
+    "messageIds": [
+      "pr_0d660a84",
+      "pr_6806aac1"
+    ],
+    "syntheticOnly": true,
+    "modelCalls": 0
+  },
+  "screenshots": [
+    {
+      "file": "reports/evidence/v7-a1-06-rich-live-wiring/screenshots/after-desktop-light-1440-top.png",
+      "bytes": 181974,
+      "sha256": "b1db22ea7bbbb572885df31bacffa8bc58d357af901510cf139a5dff0e665687",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "note": "real /v3 chat, synthetic EN fixture, desktop light, top of transcript"
+    },
+    {
+      "file": "reports/evidence/v7-a1-06-rich-live-wiring/screenshots/after-desktop-light-1440-derived-list.png",
+      "bytes": 181974,
+      "sha256": "b1db22ea7bbbb572885df31bacffa8bc58d357af901510cf139a5dff0e665687",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "note": "derived list table (Table view by default) desktop light"
+    },
+    {
+      "file": "reports/evidence/v7-a1-06-rich-live-wiring/screenshots/after-desktop-light-1440-checks-table.png",
+      "bytes": 162676,
+      "sha256": "3288c44af5cd8c21bd4362579cc77159bf47311fc3a8b3c7f297043bd2fbad65",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "note": "authored checks table desktop light"
+    },
+    {
+      "file": "reports/evidence/v7-a1-06-rich-live-wiring/screenshots/after-desktop-light-1440-mixed-bidi.png",
+      "bytes": 166892,
+      "sha256": "c6da9ad3912694d49fa45521b2a8fac096fc9188f921a5b3b19aa5c6f95cc793",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "note": "mixed exact bidi strings + warning callout + code block"
+    },
+    {
+      "file": "reports/evidence/v7-a1-06-rich-live-wiring/screenshots/after-desktop-light-1440-long-table.png",
+      "bytes": 166863,
+      "sha256": "d75a13a868f9cc97e08914e2a6c009bc6625d6be570314f41a5646bcf7dd1541",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "note": "long 12-row table (default expanded)"
+    },
+    {
+      "file": "reports/evidence/v7-a1-06-rich-live-wiring/screenshots/after-desktop-light-1440-ar-message.png",
+      "bytes": 158160,
+      "sha256": "578044a2ed88b3292aa91119eff4939192e288c401af79b4167aab8fd98492cb",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "note": "Arabic message in the same transcript, desktop light"
+    },
+    {
+      "file": "reports/evidence/v7-a1-06-rich-live-wiring/screenshots/after-desktop-dark-1440-top.png",
+      "bytes": 181650,
+      "sha256": "9d0941cfe6bc5a86e0b28fbf9d0a5634c06ce3a72c1adb74ea1c30cf9e5fe057",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "note": "desktop dark, top of transcript"
+    },
+    {
+      "file": "reports/evidence/v7-a1-06-rich-live-wiring/screenshots/after-desktop-dark-1440-derived-list.png",
+      "bytes": 181650,
+      "sha256": "9d0941cfe6bc5a86e0b28fbf9d0a5634c06ce3a72c1adb74ea1c30cf9e5fe057",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "note": "desktop dark derived list table"
+    },
+    {
+      "file": "reports/evidence/v7-a1-06-rich-live-wiring/screenshots/after-desktop-dark-1440-checks-table.png",
+      "bytes": 162831,
+      "sha256": "e93ce54ec0e3d5689e4ad60a39c37ae9d2be51f75437e40b7d3c52d928b6fe65",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "note": "desktop dark authored table"
+    },
+    {
+      "file": "reports/evidence/v7-a1-06-rich-live-wiring/screenshots/after-desktop-dark-1440-long-table.png",
+      "bytes": 166675,
+      "sha256": "1e8ab5fe30287841006d88a8f54b9e44ff190b3bc33232b64d3245194ccaef87",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "note": "desktop dark long table"
+    },
+    {
+      "file": "reports/evidence/v7-a1-06-rich-live-wiring/screenshots/after-phone-390-light-top.png",
+      "bytes": 70681,
+      "sha256": "7493313cf115ce0392a980c7f3c9a29cc2019dc0a82991ff8aa08e65db343f20",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "note": "390px phone light top of transcript"
+    },
+    {
+      "file": "reports/evidence/v7-a1-06-rich-live-wiring/screenshots/after-phone-390-light-derived-list.png",
+      "bytes": 55242,
+      "sha256": "e94ad4ea8e13b0ddaf9c901c4007263931a137219a9e9bad1eb436ccc9bd9bba",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "note": "390px phone: list-table rows stack into labelled cards"
+    },
+    {
+      "file": "reports/evidence/v7-a1-06-rich-live-wiring/screenshots/after-phone-390-light-checks-table.png",
+      "bytes": 51047,
+      "sha256": "27f3991bb9a9a47be4d9ad7e9e67bc94d9165842701a11917bd43002b515260e",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "note": "390px phone authored table stacked rows"
+    },
+    {
+      "file": "reports/evidence/v7-a1-06-rich-live-wiring/screenshots/after-phone-360-dark-top.png",
+      "bytes": 69880,
+      "sha256": "4f243c35783903067051ce6598a83e18d010c51706592ec2b90d558a9c199178",
+      "viewport": {
+        "width": 360,
+        "height": 800
+      },
+      "note": "360px phone dark top"
+    },
+    {
+      "file": "reports/evidence/v7-a1-06-rich-live-wiring/screenshots/after-phone-360-dark-derived-list.png",
+      "bytes": 54541,
+      "sha256": "cc1bd12b8b7fc3fd63643d42a09cbf22779e2a7e1938ac004f83b464082c3921",
+      "viewport": {
+        "width": 360,
+        "height": 800
+      },
+      "note": "360px phone dark stacked list-table"
+    },
+    {
+      "file": "reports/evidence/v7-a1-06-rich-live-wiring/screenshots/after-phone-360-dark-long-table.png",
+      "bytes": 52989,
+      "sha256": "9fb38746baec0f098d33a35528bb88fd415cd391d05c934f35e7092e73592f24",
+      "viewport": {
+        "width": 360,
+        "height": 800
+      },
+      "note": "360px phone dark long table as cards"
+    },
+    {
+      "file": "reports/evidence/v7-a1-06-rich-live-wiring/screenshots/after-phone-390-ar-rtl-top.png",
+      "bytes": 72507,
+      "sha256": "41c6ca5e3ae0aa0ba38478156ebea20e8d8c8e4d5425571aec5f08232179be6b",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "note": "390px phone Arabic locale + RTL document"
+    },
+    {
+      "file": "reports/evidence/v7-a1-06-rich-live-wiring/screenshots/after-phone-390-ar-rtl-ar-message.png",
+      "bytes": 45518,
+      "sha256": "f79260cdfc32816dfd71bfffafba3f52f0e96d4008a7fdb18e8d582d8af37470",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "note": "390px phone Arabic message in RTL"
+    },
+    {
+      "file": "reports/evidence/v7-a1-06-rich-live-wiring/screenshots/after-desktop-ar-rtl-1440-top.png",
+      "bytes": 180973,
+      "sha256": "c6e6fd28a175356011d11a11900c49a95afc259da406f38ea5855e7fd5434acc",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "note": "desktop Arabic locale RTL document"
+    },
+    {
+      "file": "reports/evidence/v7-a1-06-rich-live-wiring/screenshots/after-desktop-ar-rtl-1440-ar-message.png",
+      "bytes": 157651,
+      "sha256": "cc5a539d1988a35e1f8b2697d4d11831c2f0ad9d008ac8405917a86d7a36ffec",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "note": "desktop Arabic message in RTL"
+    },
+    {
+      "file": "reports/evidence/v7-a1-06-rich-live-wiring/screenshots/after-zoom-200-equivalent-720x450-top.png",
+      "bytes": 46801,
+      "sha256": "decb6e6251efb06639fe447e4e680e845da81182018b9ec0c456b46628acd3ed",
+      "viewport": {
+        "width": 720,
+        "height": 450
+      },
+      "note": "200% browser zoom equivalent (720x450 CSS px)"
+    },
+    {
+      "file": "reports/evidence/v7-a1-06-rich-live-wiring/screenshots/after-zoom-200-equivalent-720x450-table.png",
+      "bytes": 50325,
+      "sha256": "59f95ff875a9600e11388619aedd5ffd9d06cb3faa80be51366c44672929bc58",
+      "viewport": {
+        "width": 720,
+        "height": 450
+      },
+      "note": "200% zoom equivalent, authored table"
+    },
+    {
+      "file": "reports/evidence/v7-a1-06-rich-live-wiring/screenshots/after-high-contrast-forced-colors-1440-table.png",
+      "bytes": 137442,
+      "sha256": "4b597d0a519d9b367a0745710c949ad74cbdac808e91256943377803de3a8223",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "note": "high-contrast theme + forced-colors emulation"
+    },
+    {
+      "file": "reports/evidence/v7-a1-06-rich-live-wiring/screenshots/after-reduced-motion-1440-table.png",
+      "bytes": 162669,
+      "sha256": "4a6cc4e494253cda67ad5b27c7d08ced65cb5413e842fa28f30d899326a17e39",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "note": "prefers-reduced-motion: reduce"
+    },
+    {
+      "file": "reports/evidence/v7-a1-06-rich-live-wiring/screenshots/after-keyboard-toggle-original-list.png",
+      "bytes": 30768,
+      "sha256": "e684e21deb1f33351a02a28a860883b368772312bc10b0d863864ec8a8d5ff31",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "note": "focus + Enter on Original: original nested list shown, aria-pressed flipped"
+    },
+    {
+      "file": "reports/evidence/v7-a1-06-rich-live-wiring/screenshots/after-after-reload-remembered-original.png",
+      "bytes": 29865,
+      "sha256": "d05ac04a51722bed67525f720b8ff815d06f891c3788af514836eefe523bfd6c",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "note": "after reload the Original view is restored from localStorage"
+    },
+    {
+      "file": "reports/evidence/v7-a1-06-rich-live-wiring/screenshots/after-keyboard-copy-table-toast-1440.png",
+      "bytes": 188817,
+      "sha256": "7def05c6aeecc140cbc28f43d3df9157091ff144713321d1a57ec1b896c87fa3",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "note": "keyboard Copy table -> clipboard TSV + toast feedback"
+    },
+    {
+      "file": "reports/evidence/v7-a1-06-rich-live-wiring/screenshots/after-keyboard-copy-markdown-toast-1440.png",
+      "bytes": 177962,
+      "sha256": "e2e3f4ac29445d65623507cb22899c7fa445728134e904e5a61506fa1eddb206",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "note": "keyboard Copy Markdown -> original markdown to clipboard"
+    }
+  ],
+  "measurements": {
+    "desktopLight": {
+      "contrast": [
+        {
+          "name": "body paragraph",
+          "ratio": 13.79,
+          "color": "rgb(41, 35, 28)",
+          "background": "245,241,233,1",
+          "fontSize": "16px"
+        },
+        {
+          "name": "heading",
+          "ratio": 13.79,
+          "color": "rgb(41, 35, 28)",
+          "background": "245,241,233,1",
+          "fontSize": "20.48px"
+        },
+        {
+          "name": "table cell",
+          "ratio": 15.29,
+          "color": "rgb(41, 35, 28)",
+          "background": "255,253,248,1",
+          "fontSize": "15.2px"
+        },
+        {
+          "name": "table header",
+          "ratio": 12.74,
+          "color": "rgb(41, 35, 28)",
+          "background": "238,232,221,1",
+          "fontSize": "12.464px"
+        },
+        {
+          "name": "toolbar button",
+          "ratio": 11.52,
+          "color": "rgb(41, 35, 28)",
+          "background": "229,221,207,1",
+          "fontSize": "12px"
+        },
+        {
+          "name": "warning callout",
+          "ratio": 8.03,
+          "color": "rgb(107, 68, 0)",
+          "background": "255,247,230,1",
+          "fontSize": "16px"
+        },
+        {
+          "name": "code block",
+          "ratio": 12.05,
+          "color": "rgb(41, 35, 28)",
+          "background": "231,226,219,1",
+          "fontSize": "12.5px"
+        },
+        {
+          "name": "code header",
+          "ratio": 4.75,
+          "color": "rgb(107, 96, 85)",
+          "background": "231,226,219,1",
+          "fontSize": "12.48px"
+        },
+        {
+          "name": "copy table button",
+          "ratio": 5.44,
+          "color": "rgb(107, 96, 85)",
+          "background": "245,241,233,1",
+          "fontSize": "12px"
+        },
+        {
+          "name": "details summary",
+          "ratio": 12.56,
+          "color": "rgb(41, 35, 28)",
+          "background": "234,231,222,1",
+          "fontSize": "16px"
+        },
+        {
+          "name": "message action",
+          "ratio": 5.44,
+          "color": "rgb(107, 96, 85)",
+          "background": "245,241,233,1",
+          "fontSize": "11.5px"
+        }
+      ],
+      "minContrast": 4.75,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "docScrollWidth": 1440,
+      "docClientWidth": 1440,
+      "pageOverflow": 0,
+      "viewScrollWidth": 1164,
+      "viewClientWidth": 1164,
+      "tableWraps": [
+        {
+          "over": 0,
+          "rect": {
+            "left": 487,
+            "right": 1268,
+            "top": 457,
+            "bottom": 672,
+            "width": 781,
+            "height": 215
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 487,
+            "right": 1268,
+            "top": 761,
+            "bottom": 933,
+            "width": 781,
+            "height": 171
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 487,
+            "right": 1268,
+            "top": 1022,
+            "bottom": 1237,
+            "width": 781,
+            "height": 215
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 487,
+            "right": 1268,
+            "top": 1752,
+            "bottom": 2400,
+            "width": 781,
+            "height": 648
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 487,
+            "right": 1268,
+            "top": 2698,
+            "bottom": 2883,
+            "width": 781,
+            "height": 186
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 487,
+            "right": 1268,
+            "top": 2929,
+            "bottom": 3144,
+            "width": 781,
+            "height": 215
+          }
+        }
+      ],
+      "clippedCells": 0,
+      "outOfViewport": 0,
+      "tableDisplay": "table",
+      "tableLayout": "fixed",
+      "theadDisplay": "table-header-group",
+      "richCssLoaded": true,
+      "richOutputNodes": 2,
+      "richControllersUnknown": true,
+      "messageCount": 2,
+      "tableCount": 6,
+      "toggles": 6,
+      "blockIds": [
+        "msg-pr_0d660a84-0mx6ysv-45ffcaea6590af46",
+        "msg-pr_0d660a84-0mx6ysv-0b280d3d3b85bc49",
+        "msg-pr_0d660a84-0mx6ysv-db04c860796e633c",
+        "msg-pr_0d660a84-0mx6ysv-81cfe9267abf095a",
+        "msg-pr_0d660a84-0mx6ysv-4c2f938c9eadda00",
+        "msg-pr_0d660a84-0mx6ysv-0f9d4b9cbeac6a50",
+        "msg-pr_0d660a84-0mx6ysv-0c749d84b8ace560",
+        "msg-pr_0d660a84-0mx6ysv-4b7aec4940d0f895",
+        "msg-pr_0d660a84-0mx6ysv-ee3a9ff59069c6c9",
+        "msg-pr_0d660a84-0mx6ysv-8af47fc1cac3d125",
+        "msg-pr_0d660a84-0mx6ysv-3bef2dc133d24285",
+        "msg-pr_0d660a84-0mx6ysv-c21fdcdb964c93c7"
+      ],
+      "directionSample": "ltr",
+      "reducedMotion": false,
+      "forcedColors": false,
+      "locale": "en",
+      "htmlDir": "ltr",
+      "theme": "light",
+      "hasOverflow": false
+    },
+    "desktopDark": {
+      "contrast": [
+        {
+          "name": "body paragraph",
+          "ratio": 15.12,
+          "color": "rgb(241, 233, 220)",
+          "background": "23,21,18,1",
+          "fontSize": "16px"
+        },
+        {
+          "name": "heading",
+          "ratio": 15.12,
+          "color": "rgb(241, 233, 220)",
+          "background": "23,21,18,1",
+          "fontSize": "20.48px"
+        },
+        {
+          "name": "table cell",
+          "ratio": 13.77,
+          "color": "rgb(241, 233, 220)",
+          "background": "33,30,26,1",
+          "fontSize": "15.2px"
+        },
+        {
+          "name": "table header",
+          "ratio": 12.48,
+          "color": "rgb(241, 233, 220)",
+          "background": "42,38,32,1",
+          "fontSize": "12.464px"
+        },
+        {
+          "name": "toolbar button",
+          "ratio": 10.86,
+          "color": "rgb(241, 233, 220)",
+          "background": "53,48,40,1",
+          "fontSize": "12px"
+        },
+        {
+          "name": "warning callout",
+          "ratio": 11.27,
+          "color": "rgb(253, 230, 168)",
+          "background": "58,42,5,1",
+          "fontSize": "16px"
+        },
+        {
+          "name": "code block",
+          "ratio": 12.16,
+          "color": "rgb(241, 233, 220)",
+          "background": "43,40,36,1",
+          "fontSize": "12.5px"
+        },
+        {
+          "name": "code header",
+          "ratio": 6.23,
+          "color": "rgb(181, 167, 150)",
+          "background": "43,40,36,1",
+          "fontSize": "12.48px"
+        },
+        {
+          "name": "copy table button",
+          "ratio": 7.75,
+          "color": "rgb(181, 167, 150)",
+          "background": "23,21,18,1",
+          "fontSize": "12px"
+        },
+        {
+          "name": "details summary",
+          "ratio": 12.89,
+          "color": "rgb(241, 233, 220)",
+          "background": "38,36,33,1",
+          "fontSize": "16px"
+        },
+        {
+          "name": "message action",
+          "ratio": 7.75,
+          "color": "rgb(181, 167, 150)",
+          "background": "23,21,18,1",
+          "fontSize": "11.5px"
+        }
+      ],
+      "minContrast": 6.23,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "docScrollWidth": 1440,
+      "docClientWidth": 1440,
+      "pageOverflow": 0,
+      "viewScrollWidth": 1164,
+      "viewClientWidth": 1164,
+      "tableWraps": [
+        {
+          "over": 0,
+          "rect": {
+            "left": 487,
+            "right": 1268,
+            "top": 459,
+            "bottom": 674,
+            "width": 781,
+            "height": 215
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 487,
+            "right": 1268,
+            "top": 763,
+            "bottom": 935,
+            "width": 781,
+            "height": 171
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 487,
+            "right": 1268,
+            "top": 1024,
+            "bottom": 1239,
+            "width": 781,
+            "height": 215
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 487,
+            "right": 1268,
+            "top": 1754,
+            "bottom": 2402,
+            "width": 781,
+            "height": 648
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 487,
+            "right": 1268,
+            "top": 2700,
+            "bottom": 2885,
+            "width": 781,
+            "height": 186
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 487,
+            "right": 1268,
+            "top": 2931,
+            "bottom": 3146,
+            "width": 781,
+            "height": 215
+          }
+        }
+      ],
+      "clippedCells": 0,
+      "outOfViewport": 0,
+      "tableDisplay": "table",
+      "tableLayout": "fixed",
+      "theadDisplay": "table-header-group",
+      "richCssLoaded": true,
+      "richOutputNodes": 2,
+      "richControllersUnknown": true,
+      "messageCount": 2,
+      "tableCount": 6,
+      "toggles": 6,
+      "blockIds": [
+        "msg-pr_0d660a84-0mx6ysv-45ffcaea6590af46",
+        "msg-pr_0d660a84-0mx6ysv-0b280d3d3b85bc49",
+        "msg-pr_0d660a84-0mx6ysv-db04c860796e633c",
+        "msg-pr_0d660a84-0mx6ysv-81cfe9267abf095a",
+        "msg-pr_0d660a84-0mx6ysv-4c2f938c9eadda00",
+        "msg-pr_0d660a84-0mx6ysv-0f9d4b9cbeac6a50",
+        "msg-pr_0d660a84-0mx6ysv-0c749d84b8ace560",
+        "msg-pr_0d660a84-0mx6ysv-4b7aec4940d0f895",
+        "msg-pr_0d660a84-0mx6ysv-ee3a9ff59069c6c9",
+        "msg-pr_0d660a84-0mx6ysv-8af47fc1cac3d125",
+        "msg-pr_0d660a84-0mx6ysv-3bef2dc133d24285",
+        "msg-pr_0d660a84-0mx6ysv-c21fdcdb964c93c7"
+      ],
+      "directionSample": "ltr",
+      "reducedMotion": false,
+      "forcedColors": false,
+      "locale": "en",
+      "htmlDir": "ltr",
+      "theme": "dark",
+      "hasOverflow": false
+    },
+    "phone390Light": {
+      "contrast": [
+        {
+          "name": "body paragraph",
+          "ratio": 13.79,
+          "color": "rgb(41, 35, 28)",
+          "background": "245,241,233,1",
+          "fontSize": "16px"
+        },
+        {
+          "name": "heading",
+          "ratio": 13.79,
+          "color": "rgb(41, 35, 28)",
+          "background": "245,241,233,1",
+          "fontSize": "20.48px"
+        },
+        {
+          "name": "table cell",
+          "ratio": 13.89,
+          "color": "rgb(41, 35, 28)",
+          "background": "244,242,236,1",
+          "fontSize": "15.2px"
+        },
+        {
+          "name": "table header",
+          "ratio": 12.74,
+          "color": "rgb(41, 35, 28)",
+          "background": "238,232,221,1",
+          "fontSize": "12.464px"
+        },
+        {
+          "name": "toolbar button",
+          "ratio": 11.52,
+          "color": "rgb(41, 35, 28)",
+          "background": "229,221,207,1",
+          "fontSize": "12px"
+        },
+        {
+          "name": "warning callout",
+          "ratio": 8.03,
+          "color": "rgb(107, 68, 0)",
+          "background": "255,247,230,1",
+          "fontSize": "16px"
+        },
+        {
+          "name": "code block",
+          "ratio": 12.05,
+          "color": "rgb(41, 35, 28)",
+          "background": "231,226,219,1",
+          "fontSize": "12.5px"
+        },
+        {
+          "name": "code header",
+          "ratio": 4.75,
+          "color": "rgb(107, 96, 85)",
+          "background": "231,226,219,1",
+          "fontSize": "12.48px"
+        },
+        {
+          "name": "copy table button",
+          "ratio": 5.44,
+          "color": "rgb(107, 96, 85)",
+          "background": "245,241,233,1",
+          "fontSize": "12px"
+        },
+        {
+          "name": "details summary",
+          "ratio": 12.56,
+          "color": "rgb(41, 35, 28)",
+          "background": "234,231,222,1",
+          "fontSize": "16px"
+        },
+        {
+          "name": "message action",
+          "ratio": 5.44,
+          "color": "rgb(107, 96, 85)",
+          "background": "245,241,233,1",
+          "fontSize": "11.5px"
+        }
+      ],
+      "minContrast": 4.75,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "docScrollWidth": 390,
+      "docClientWidth": 390,
+      "pageOverflow": 0,
+      "viewScrollWidth": 390,
+      "viewClientWidth": 390,
+      "tableWraps": [
+        {
+          "over": 0,
+          "rect": {
+            "left": 51,
+            "right": 378,
+            "top": 605,
+            "bottom": 1157,
+            "width": 327,
+            "height": 552
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 51,
+            "right": 378,
+            "top": 1247,
+            "bottom": 1772,
+            "width": 327,
+            "height": 526
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 51,
+            "right": 378,
+            "top": 1862,
+            "bottom": 2289,
+            "width": 327,
+            "height": 427
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 51,
+            "right": 378,
+            "top": 2918,
+            "bottom": 5196,
+            "width": 327,
+            "height": 2278
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 51,
+            "right": 378,
+            "top": 5610,
+            "bottom": 6009,
+            "width": 327,
+            "height": 398
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 51,
+            "right": 378,
+            "top": 6055,
+            "bottom": 6603,
+            "width": 327,
+            "height": 548
+          }
+        }
+      ],
+      "clippedCells": 0,
+      "outOfViewport": 0,
+      "tableDisplay": "block",
+      "tableLayout": "auto",
+      "theadDisplay": "none",
+      "richCssLoaded": true,
+      "richOutputNodes": 2,
+      "richControllersUnknown": true,
+      "messageCount": 2,
+      "tableCount": 6,
+      "toggles": 6,
+      "blockIds": [
+        "msg-pr_0d660a84-0mx6ysv-45ffcaea6590af46",
+        "msg-pr_0d660a84-0mx6ysv-0b280d3d3b85bc49",
+        "msg-pr_0d660a84-0mx6ysv-db04c860796e633c",
+        "msg-pr_0d660a84-0mx6ysv-81cfe9267abf095a",
+        "msg-pr_0d660a84-0mx6ysv-4c2f938c9eadda00",
+        "msg-pr_0d660a84-0mx6ysv-0f9d4b9cbeac6a50",
+        "msg-pr_0d660a84-0mx6ysv-0c749d84b8ace560",
+        "msg-pr_0d660a84-0mx6ysv-4b7aec4940d0f895",
+        "msg-pr_0d660a84-0mx6ysv-ee3a9ff59069c6c9",
+        "msg-pr_0d660a84-0mx6ysv-8af47fc1cac3d125",
+        "msg-pr_0d660a84-0mx6ysv-3bef2dc133d24285",
+        "msg-pr_0d660a84-0mx6ysv-c21fdcdb964c93c7"
+      ],
+      "directionSample": "ltr",
+      "reducedMotion": false,
+      "forcedColors": false,
+      "locale": "en",
+      "htmlDir": "ltr",
+      "theme": "light",
+      "hasOverflow": false
+    },
+    "phone360Dark": {
+      "contrast": [
+        {
+          "name": "body paragraph",
+          "ratio": 15.12,
+          "color": "rgb(241, 233, 220)",
+          "background": "23,21,18,1",
+          "fontSize": "16px"
+        },
+        {
+          "name": "heading",
+          "ratio": 15.12,
+          "color": "rgb(241, 233, 220)",
+          "background": "23,21,18,1",
+          "fontSize": "20.48px"
+        },
+        {
+          "name": "table cell",
+          "ratio": 11.51,
+          "color": "rgb(241, 233, 220)",
+          "background": "48,44,40,1",
+          "fontSize": "15.2px"
+        },
+        {
+          "name": "table header",
+          "ratio": 12.48,
+          "color": "rgb(241, 233, 220)",
+          "background": "42,38,32,1",
+          "fontSize": "12.464px"
+        },
+        {
+          "name": "toolbar button",
+          "ratio": 10.86,
+          "color": "rgb(241, 233, 220)",
+          "background": "53,48,40,1",
+          "fontSize": "12px"
+        },
+        {
+          "name": "warning callout",
+          "ratio": 11.27,
+          "color": "rgb(253, 230, 168)",
+          "background": "58,42,5,1",
+          "fontSize": "16px"
+        },
+        {
+          "name": "code block",
+          "ratio": 12.16,
+          "color": "rgb(241, 233, 220)",
+          "background": "43,40,36,1",
+          "fontSize": "12.5px"
+        },
+        {
+          "name": "code header",
+          "ratio": 6.23,
+          "color": "rgb(181, 167, 150)",
+          "background": "43,40,36,1",
+          "fontSize": "12.48px"
+        },
+        {
+          "name": "copy table button",
+          "ratio": 7.75,
+          "color": "rgb(181, 167, 150)",
+          "background": "23,21,18,1",
+          "fontSize": "12px"
+        },
+        {
+          "name": "details summary",
+          "ratio": 12.89,
+          "color": "rgb(241, 233, 220)",
+          "background": "38,36,33,1",
+          "fontSize": "16px"
+        },
+        {
+          "name": "message action",
+          "ratio": 7.75,
+          "color": "rgb(181, 167, 150)",
+          "background": "23,21,18,1",
+          "fontSize": "11.5px"
+        }
+      ],
+      "minContrast": 6.23,
+      "viewport": {
+        "width": 360,
+        "height": 800
+      },
+      "docScrollWidth": 360,
+      "docClientWidth": 360,
+      "pageOverflow": 0,
+      "viewScrollWidth": 360,
+      "viewClientWidth": 360,
+      "tableWraps": [
+        {
+          "over": 0,
+          "rect": {
+            "left": 51,
+            "right": 348,
+            "top": 605,
+            "bottom": 1157,
+            "width": 297,
+            "height": 552
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 51,
+            "right": 348,
+            "top": 1247,
+            "bottom": 1772,
+            "width": 297,
+            "height": 526
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 51,
+            "right": 348,
+            "top": 1862,
+            "bottom": 2314,
+            "width": 297,
+            "height": 452
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 51,
+            "right": 348,
+            "top": 2943,
+            "bottom": 5296,
+            "width": 297,
+            "height": 2353
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 51,
+            "right": 348,
+            "top": 5711,
+            "bottom": 6109,
+            "width": 297,
+            "height": 398
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 51,
+            "right": 348,
+            "top": 6155,
+            "bottom": 6703,
+            "width": 297,
+            "height": 548
+          }
+        }
+      ],
+      "clippedCells": 0,
+      "outOfViewport": 0,
+      "tableDisplay": "block",
+      "tableLayout": "auto",
+      "theadDisplay": "none",
+      "richCssLoaded": true,
+      "richOutputNodes": 2,
+      "richControllersUnknown": true,
+      "messageCount": 2,
+      "tableCount": 6,
+      "toggles": 6,
+      "blockIds": [
+        "msg-pr_0d660a84-0mx6ysv-45ffcaea6590af46",
+        "msg-pr_0d660a84-0mx6ysv-0b280d3d3b85bc49",
+        "msg-pr_0d660a84-0mx6ysv-db04c860796e633c",
+        "msg-pr_0d660a84-0mx6ysv-81cfe9267abf095a",
+        "msg-pr_0d660a84-0mx6ysv-4c2f938c9eadda00",
+        "msg-pr_0d660a84-0mx6ysv-0f9d4b9cbeac6a50",
+        "msg-pr_0d660a84-0mx6ysv-0c749d84b8ace560",
+        "msg-pr_0d660a84-0mx6ysv-4b7aec4940d0f895",
+        "msg-pr_0d660a84-0mx6ysv-ee3a9ff59069c6c9",
+        "msg-pr_0d660a84-0mx6ysv-8af47fc1cac3d125",
+        "msg-pr_0d660a84-0mx6ysv-3bef2dc133d24285",
+        "msg-pr_0d660a84-0mx6ysv-c21fdcdb964c93c7"
+      ],
+      "directionSample": "ltr",
+      "reducedMotion": false,
+      "forcedColors": false,
+      "locale": "en",
+      "htmlDir": "ltr",
+      "theme": "dark",
+      "hasOverflow": false
+    },
+    "phone390Arabic": {
+      "contrast": [
+        {
+          "name": "body paragraph",
+          "ratio": 13.79,
+          "color": "rgb(41, 35, 28)",
+          "background": "245,241,233,1",
+          "fontSize": "16px"
+        },
+        {
+          "name": "heading",
+          "ratio": 13.79,
+          "color": "rgb(41, 35, 28)",
+          "background": "245,241,233,1",
+          "fontSize": "20.48px"
+        },
+        {
+          "name": "table cell",
+          "ratio": 13.89,
+          "color": "rgb(41, 35, 28)",
+          "background": "244,242,236,1",
+          "fontSize": "15.2px"
+        },
+        {
+          "name": "table header",
+          "ratio": 12.74,
+          "color": "rgb(41, 35, 28)",
+          "background": "238,232,221,1",
+          "fontSize": "12.464px"
+        },
+        {
+          "name": "toolbar button",
+          "ratio": 11.52,
+          "color": "rgb(41, 35, 28)",
+          "background": "229,221,207,1",
+          "fontSize": "12px"
+        },
+        {
+          "name": "warning callout",
+          "ratio": 8.03,
+          "color": "rgb(107, 68, 0)",
+          "background": "255,247,230,1",
+          "fontSize": "16px"
+        },
+        {
+          "name": "code block",
+          "ratio": 12.05,
+          "color": "rgb(41, 35, 28)",
+          "background": "231,226,219,1",
+          "fontSize": "12.5px"
+        },
+        {
+          "name": "code header",
+          "ratio": 4.75,
+          "color": "rgb(107, 96, 85)",
+          "background": "231,226,219,1",
+          "fontSize": "12.48px"
+        },
+        {
+          "name": "copy table button",
+          "ratio": 5.44,
+          "color": "rgb(107, 96, 85)",
+          "background": "245,241,233,1",
+          "fontSize": "12px"
+        },
+        {
+          "name": "details summary",
+          "ratio": 12.56,
+          "color": "rgb(41, 35, 28)",
+          "background": "234,231,222,1",
+          "fontSize": "16px"
+        },
+        {
+          "name": "message action",
+          "ratio": 5.44,
+          "color": "rgb(107, 96, 85)",
+          "background": "245,241,233,1",
+          "fontSize": "11.5px"
+        }
+      ],
+      "minContrast": 4.75,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "docScrollWidth": 390,
+      "docClientWidth": 390,
+      "pageOverflow": 0,
+      "viewScrollWidth": 390,
+      "viewClientWidth": 390,
+      "tableWraps": [
+        {
+          "over": 0,
+          "rect": {
+            "left": 12,
+            "right": 339,
+            "top": 605,
+            "bottom": 1157,
+            "width": 327,
+            "height": 552
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 12,
+            "right": 339,
+            "top": 1247,
+            "bottom": 1784,
+            "width": 327,
+            "height": 537
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 12,
+            "right": 339,
+            "top": 1873,
+            "bottom": 2300,
+            "width": 327,
+            "height": 427
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 12,
+            "right": 339,
+            "top": 2936,
+            "bottom": 5260,
+            "width": 327,
+            "height": 2324
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 12,
+            "right": 339,
+            "top": 5674,
+            "bottom": 6073,
+            "width": 327,
+            "height": 398
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 12,
+            "right": 339,
+            "top": 6119,
+            "bottom": 6678,
+            "width": 327,
+            "height": 560
+          }
+        }
+      ],
+      "clippedCells": 0,
+      "outOfViewport": 0,
+      "tableDisplay": "block",
+      "tableLayout": "auto",
+      "theadDisplay": "none",
+      "richCssLoaded": true,
+      "richOutputNodes": 2,
+      "richControllersUnknown": true,
+      "messageCount": 2,
+      "tableCount": 6,
+      "toggles": 6,
+      "blockIds": [
+        "msg-pr_0d660a84-0mx6ysv-45ffcaea6590af46",
+        "msg-pr_0d660a84-0mx6ysv-0b280d3d3b85bc49",
+        "msg-pr_0d660a84-0mx6ysv-db04c860796e633c",
+        "msg-pr_0d660a84-0mx6ysv-81cfe9267abf095a",
+        "msg-pr_0d660a84-0mx6ysv-4c2f938c9eadda00",
+        "msg-pr_0d660a84-0mx6ysv-0f9d4b9cbeac6a50",
+        "msg-pr_0d660a84-0mx6ysv-0c749d84b8ace560",
+        "msg-pr_0d660a84-0mx6ysv-4b7aec4940d0f895",
+        "msg-pr_0d660a84-0mx6ysv-ee3a9ff59069c6c9",
+        "msg-pr_0d660a84-0mx6ysv-8af47fc1cac3d125",
+        "msg-pr_0d660a84-0mx6ysv-3bef2dc133d24285",
+        "msg-pr_0d660a84-0mx6ysv-c21fdcdb964c93c7"
+      ],
+      "directionSample": "ltr",
+      "reducedMotion": false,
+      "forcedColors": false,
+      "locale": "ar",
+      "htmlDir": "rtl",
+      "theme": "light",
+      "hasOverflow": false
+    },
+    "desktopArabic": {
+      "contrast": [
+        {
+          "name": "body paragraph",
+          "ratio": 13.79,
+          "color": "rgb(41, 35, 28)",
+          "background": "245,241,233,1",
+          "fontSize": "16px"
+        },
+        {
+          "name": "heading",
+          "ratio": 13.79,
+          "color": "rgb(41, 35, 28)",
+          "background": "245,241,233,1",
+          "fontSize": "20.48px"
+        },
+        {
+          "name": "table cell",
+          "ratio": 15.29,
+          "color": "rgb(41, 35, 28)",
+          "background": "255,253,248,1",
+          "fontSize": "15.2px"
+        },
+        {
+          "name": "table header",
+          "ratio": 12.74,
+          "color": "rgb(41, 35, 28)",
+          "background": "238,232,221,1",
+          "fontSize": "12.464px"
+        },
+        {
+          "name": "toolbar button",
+          "ratio": 11.52,
+          "color": "rgb(41, 35, 28)",
+          "background": "229,221,207,1",
+          "fontSize": "12px"
+        },
+        {
+          "name": "warning callout",
+          "ratio": 8.03,
+          "color": "rgb(107, 68, 0)",
+          "background": "255,247,230,1",
+          "fontSize": "16px"
+        },
+        {
+          "name": "code block",
+          "ratio": 12.05,
+          "color": "rgb(41, 35, 28)",
+          "background": "231,226,219,1",
+          "fontSize": "12.5px"
+        },
+        {
+          "name": "code header",
+          "ratio": 4.75,
+          "color": "rgb(107, 96, 85)",
+          "background": "231,226,219,1",
+          "fontSize": "12.48px"
+        },
+        {
+          "name": "copy table button",
+          "ratio": 5.44,
+          "color": "rgb(107, 96, 85)",
+          "background": "245,241,233,1",
+          "fontSize": "12px"
+        },
+        {
+          "name": "details summary",
+          "ratio": 12.56,
+          "color": "rgb(41, 35, 28)",
+          "background": "234,231,222,1",
+          "fontSize": "16px"
+        },
+        {
+          "name": "message action",
+          "ratio": 5.44,
+          "color": "rgb(107, 96, 85)",
+          "background": "245,241,233,1",
+          "fontSize": "11.5px"
+        }
+      ],
+      "minContrast": 4.75,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "docScrollWidth": 1440,
+      "docClientWidth": 1440,
+      "pageOverflow": 0,
+      "viewScrollWidth": 1164,
+      "viewClientWidth": 1164,
+      "tableWraps": [
+        {
+          "over": 0,
+          "rect": {
+            "left": 172,
+            "right": 953,
+            "top": 457,
+            "bottom": 672,
+            "width": 781,
+            "height": 215
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 172,
+            "right": 953,
+            "top": 761,
+            "bottom": 944,
+            "width": 781,
+            "height": 183
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 172,
+            "right": 953,
+            "top": 1034,
+            "bottom": 1248,
+            "width": 781,
+            "height": 215
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 172,
+            "right": 953,
+            "top": 1771,
+            "bottom": 2419,
+            "width": 781,
+            "height": 648
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 172,
+            "right": 953,
+            "top": 2716,
+            "bottom": 2902,
+            "width": 781,
+            "height": 186
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 172,
+            "right": 953,
+            "top": 2948,
+            "bottom": 3162,
+            "width": 781,
+            "height": 215
+          }
+        }
+      ],
+      "clippedCells": 0,
+      "outOfViewport": 0,
+      "tableDisplay": "table",
+      "tableLayout": "fixed",
+      "theadDisplay": "table-header-group",
+      "richCssLoaded": true,
+      "richOutputNodes": 2,
+      "richControllersUnknown": true,
+      "messageCount": 2,
+      "tableCount": 6,
+      "toggles": 6,
+      "blockIds": [
+        "msg-pr_0d660a84-0mx6ysv-45ffcaea6590af46",
+        "msg-pr_0d660a84-0mx6ysv-0b280d3d3b85bc49",
+        "msg-pr_0d660a84-0mx6ysv-db04c860796e633c",
+        "msg-pr_0d660a84-0mx6ysv-81cfe9267abf095a",
+        "msg-pr_0d660a84-0mx6ysv-4c2f938c9eadda00",
+        "msg-pr_0d660a84-0mx6ysv-0f9d4b9cbeac6a50",
+        "msg-pr_0d660a84-0mx6ysv-0c749d84b8ace560",
+        "msg-pr_0d660a84-0mx6ysv-4b7aec4940d0f895",
+        "msg-pr_0d660a84-0mx6ysv-ee3a9ff59069c6c9",
+        "msg-pr_0d660a84-0mx6ysv-8af47fc1cac3d125",
+        "msg-pr_0d660a84-0mx6ysv-3bef2dc133d24285",
+        "msg-pr_0d660a84-0mx6ysv-c21fdcdb964c93c7"
+      ],
+      "directionSample": "ltr",
+      "reducedMotion": false,
+      "forcedColors": false,
+      "locale": "ar",
+      "htmlDir": "rtl",
+      "theme": "light",
+      "hasOverflow": false
+    },
+    "zoom200": {
+      "contrast": [
+        {
+          "name": "body paragraph",
+          "ratio": 13.79,
+          "color": "rgb(41, 35, 28)",
+          "background": "245,241,233,1",
+          "fontSize": "16px"
+        },
+        {
+          "name": "heading",
+          "ratio": 13.79,
+          "color": "rgb(41, 35, 28)",
+          "background": "245,241,233,1",
+          "fontSize": "20.48px"
+        },
+        {
+          "name": "table cell",
+          "ratio": 15.29,
+          "color": "rgb(41, 35, 28)",
+          "background": "255,253,248,1",
+          "fontSize": "15.2px"
+        },
+        {
+          "name": "table header",
+          "ratio": 12.74,
+          "color": "rgb(41, 35, 28)",
+          "background": "238,232,221,1",
+          "fontSize": "12.464px"
+        },
+        {
+          "name": "toolbar button",
+          "ratio": 11.52,
+          "color": "rgb(41, 35, 28)",
+          "background": "229,221,207,1",
+          "fontSize": "12px"
+        },
+        {
+          "name": "warning callout",
+          "ratio": 8.03,
+          "color": "rgb(107, 68, 0)",
+          "background": "255,247,230,1",
+          "fontSize": "16px"
+        },
+        {
+          "name": "code block",
+          "ratio": 12.05,
+          "color": "rgb(41, 35, 28)",
+          "background": "231,226,219,1",
+          "fontSize": "12.5px"
+        },
+        {
+          "name": "code header",
+          "ratio": 4.75,
+          "color": "rgb(107, 96, 85)",
+          "background": "231,226,219,1",
+          "fontSize": "12.48px"
+        },
+        {
+          "name": "copy table button",
+          "ratio": 5.44,
+          "color": "rgb(107, 96, 85)",
+          "background": "245,241,233,1",
+          "fontSize": "12px"
+        },
+        {
+          "name": "details summary",
+          "ratio": 12.56,
+          "color": "rgb(41, 35, 28)",
+          "background": "234,231,222,1",
+          "fontSize": "16px"
+        },
+        {
+          "name": "message action",
+          "ratio": 5.44,
+          "color": "rgb(107, 96, 85)",
+          "background": "245,241,233,1",
+          "fontSize": "11.5px"
+        }
+      ],
+      "minContrast": 4.75,
+      "viewport": {
+        "width": 720,
+        "height": 450
+      },
+      "docScrollWidth": 720,
+      "docClientWidth": 720,
+      "pageOverflow": 0,
+      "viewScrollWidth": 720,
+      "viewClientWidth": 720,
+      "tableWraps": [
+        {
+          "over": 0,
+          "rect": {
+            "left": 51,
+            "right": 708,
+            "top": 441,
+            "bottom": 681,
+            "width": 657,
+            "height": 240
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 51,
+            "right": 708,
+            "top": 771,
+            "bottom": 992,
+            "width": 657,
+            "height": 221
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 51,
+            "right": 708,
+            "top": 1081,
+            "bottom": 1296,
+            "width": 657,
+            "height": 215
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 51,
+            "right": 708,
+            "top": 1812,
+            "bottom": 2136,
+            "width": 657,
+            "height": 324
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 51,
+            "right": 708,
+            "top": 2433,
+            "bottom": 2619,
+            "width": 657,
+            "height": 186
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 51,
+            "right": 708,
+            "top": 2665,
+            "bottom": 2879,
+            "width": 657,
+            "height": 215
+          }
+        }
+      ],
+      "clippedCells": 0,
+      "outOfViewport": 0,
+      "tableDisplay": "table",
+      "tableLayout": "fixed",
+      "theadDisplay": "table-header-group",
+      "richCssLoaded": true,
+      "richOutputNodes": 2,
+      "richControllersUnknown": true,
+      "messageCount": 2,
+      "tableCount": 6,
+      "toggles": 6,
+      "blockIds": [
+        "msg-pr_0d660a84-0mx6ysv-45ffcaea6590af46",
+        "msg-pr_0d660a84-0mx6ysv-0b280d3d3b85bc49",
+        "msg-pr_0d660a84-0mx6ysv-db04c860796e633c",
+        "msg-pr_0d660a84-0mx6ysv-81cfe9267abf095a",
+        "msg-pr_0d660a84-0mx6ysv-4c2f938c9eadda00",
+        "msg-pr_0d660a84-0mx6ysv-0f9d4b9cbeac6a50",
+        "msg-pr_0d660a84-0mx6ysv-0c749d84b8ace560",
+        "msg-pr_0d660a84-0mx6ysv-4b7aec4940d0f895",
+        "msg-pr_0d660a84-0mx6ysv-ee3a9ff59069c6c9",
+        "msg-pr_0d660a84-0mx6ysv-8af47fc1cac3d125",
+        "msg-pr_0d660a84-0mx6ysv-3bef2dc133d24285",
+        "msg-pr_0d660a84-0mx6ysv-c21fdcdb964c93c7"
+      ],
+      "directionSample": "ltr",
+      "reducedMotion": false,
+      "forcedColors": false,
+      "locale": "en",
+      "htmlDir": "ltr",
+      "theme": "light",
+      "hasOverflow": false
+    },
+    "highContrast": {
+      "contrast": [
+        {
+          "name": "body paragraph",
+          "ratio": 21,
+          "color": "rgb(0, 0, 0)",
+          "background": "255,255,255,1",
+          "fontSize": "16px"
+        },
+        {
+          "name": "heading",
+          "ratio": 21,
+          "color": "rgb(0, 0, 0)",
+          "background": "255,255,255,1",
+          "fontSize": "20.48px"
+        },
+        {
+          "name": "table cell",
+          "ratio": 21,
+          "color": "rgb(0, 0, 0)",
+          "background": "255,255,255,1",
+          "fontSize": "15.2px"
+        },
+        {
+          "name": "table header",
+          "ratio": 21,
+          "color": "rgb(0, 0, 0)",
+          "background": "255,255,255,1",
+          "fontSize": "12.464px"
+        },
+        {
+          "name": "toolbar button",
+          "ratio": 21,
+          "color": "rgb(0, 0, 0)",
+          "background": "255,255,255,1",
+          "fontSize": "12px"
+        },
+        {
+          "name": "warning callout",
+          "ratio": 21,
+          "color": "rgb(0, 0, 0)",
+          "background": "255,255,255,1",
+          "fontSize": "16px"
+        },
+        {
+          "name": "code block",
+          "ratio": 21,
+          "color": "rgb(0, 0, 0)",
+          "background": "255,255,255,1",
+          "fontSize": "12.5px"
+        },
+        {
+          "name": "code header",
+          "ratio": 21,
+          "color": "rgb(0, 0, 0)",
+          "background": "255,255,255,1",
+          "fontSize": "12.48px"
+        },
+        {
+          "name": "copy table button",
+          "ratio": 21,
+          "color": "rgb(0, 0, 0)",
+          "background": "255,255,255,1",
+          "fontSize": "12px"
+        },
+        {
+          "name": "details summary",
+          "ratio": 13.99,
+          "color": "rgb(0, 0, 159)",
+          "background": "255,255,255,1",
+          "fontSize": "16px"
+        },
+        {
+          "name": "message action",
+          "ratio": 21,
+          "color": "rgb(0, 0, 0)",
+          "background": "255,255,255,1",
+          "fontSize": "11.5px"
+        }
+      ],
+      "minContrast": 13.99,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "docScrollWidth": 1440,
+      "docClientWidth": 1440,
+      "pageOverflow": 0,
+      "viewScrollWidth": 1164,
+      "viewClientWidth": 1164,
+      "tableWraps": [
+        {
+          "over": 0,
+          "rect": {
+            "left": 487,
+            "right": 1268,
+            "top": 457,
+            "bottom": 672,
+            "width": 781,
+            "height": 215
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 487,
+            "right": 1268,
+            "top": 761,
+            "bottom": 933,
+            "width": 781,
+            "height": 171
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 487,
+            "right": 1268,
+            "top": 1022,
+            "bottom": 1237,
+            "width": 781,
+            "height": 215
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 487,
+            "right": 1268,
+            "top": 1752,
+            "bottom": 2400,
+            "width": 781,
+            "height": 648
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 487,
+            "right": 1268,
+            "top": 2698,
+            "bottom": 2883,
+            "width": 781,
+            "height": 186
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 487,
+            "right": 1268,
+            "top": 2929,
+            "bottom": 3144,
+            "width": 781,
+            "height": 215
+          }
+        }
+      ],
+      "clippedCells": 0,
+      "outOfViewport": 0,
+      "tableDisplay": "table",
+      "tableLayout": "fixed",
+      "theadDisplay": "table-header-group",
+      "richCssLoaded": true,
+      "richOutputNodes": 2,
+      "richControllersUnknown": true,
+      "messageCount": 2,
+      "tableCount": 6,
+      "toggles": 6,
+      "blockIds": [
+        "msg-pr_0d660a84-0mx6ysv-45ffcaea6590af46",
+        "msg-pr_0d660a84-0mx6ysv-0b280d3d3b85bc49",
+        "msg-pr_0d660a84-0mx6ysv-db04c860796e633c",
+        "msg-pr_0d660a84-0mx6ysv-81cfe9267abf095a",
+        "msg-pr_0d660a84-0mx6ysv-4c2f938c9eadda00",
+        "msg-pr_0d660a84-0mx6ysv-0f9d4b9cbeac6a50",
+        "msg-pr_0d660a84-0mx6ysv-0c749d84b8ace560",
+        "msg-pr_0d660a84-0mx6ysv-4b7aec4940d0f895",
+        "msg-pr_0d660a84-0mx6ysv-ee3a9ff59069c6c9",
+        "msg-pr_0d660a84-0mx6ysv-8af47fc1cac3d125",
+        "msg-pr_0d660a84-0mx6ysv-3bef2dc133d24285",
+        "msg-pr_0d660a84-0mx6ysv-c21fdcdb964c93c7"
+      ],
+      "directionSample": "ltr",
+      "reducedMotion": false,
+      "forcedColors": true,
+      "locale": "en",
+      "htmlDir": "ltr",
+      "theme": "high-contrast",
+      "hasOverflow": false
+    },
+    "reducedMotion": {
+      "contrast": [
+        {
+          "name": "body paragraph",
+          "ratio": 13.79,
+          "color": "rgb(41, 35, 28)",
+          "background": "245,241,233,1",
+          "fontSize": "16px"
+        },
+        {
+          "name": "heading",
+          "ratio": 13.79,
+          "color": "rgb(41, 35, 28)",
+          "background": "245,241,233,1",
+          "fontSize": "20.48px"
+        },
+        {
+          "name": "table cell",
+          "ratio": 15.29,
+          "color": "rgb(41, 35, 28)",
+          "background": "255,253,248,1",
+          "fontSize": "15.2px"
+        },
+        {
+          "name": "table header",
+          "ratio": 12.74,
+          "color": "rgb(41, 35, 28)",
+          "background": "238,232,221,1",
+          "fontSize": "12.464px"
+        },
+        {
+          "name": "toolbar button",
+          "ratio": 11.52,
+          "color": "rgb(41, 35, 28)",
+          "background": "229,221,207,1",
+          "fontSize": "12px"
+        },
+        {
+          "name": "warning callout",
+          "ratio": 8.03,
+          "color": "rgb(107, 68, 0)",
+          "background": "255,247,230,1",
+          "fontSize": "16px"
+        },
+        {
+          "name": "code block",
+          "ratio": 12.05,
+          "color": "rgb(41, 35, 28)",
+          "background": "231,226,219,1",
+          "fontSize": "12.5px"
+        },
+        {
+          "name": "code header",
+          "ratio": 4.75,
+          "color": "rgb(107, 96, 85)",
+          "background": "231,226,219,1",
+          "fontSize": "12.48px"
+        },
+        {
+          "name": "copy table button",
+          "ratio": 5.44,
+          "color": "rgb(107, 96, 85)",
+          "background": "245,241,233,1",
+          "fontSize": "12px"
+        },
+        {
+          "name": "details summary",
+          "ratio": 12.56,
+          "color": "rgb(41, 35, 28)",
+          "background": "234,231,222,1",
+          "fontSize": "16px"
+        },
+        {
+          "name": "message action",
+          "ratio": 5.44,
+          "color": "rgb(107, 96, 85)",
+          "background": "245,241,233,1",
+          "fontSize": "11.5px"
+        }
+      ],
+      "minContrast": 4.75,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "docScrollWidth": 1440,
+      "docClientWidth": 1440,
+      "pageOverflow": 0,
+      "viewScrollWidth": 1164,
+      "viewClientWidth": 1164,
+      "tableWraps": [
+        {
+          "over": 0,
+          "rect": {
+            "left": 487,
+            "right": 1268,
+            "top": -2132,
+            "bottom": -1917,
+            "width": 781,
+            "height": 215
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 487,
+            "right": 1268,
+            "top": -1828,
+            "bottom": -1656,
+            "width": 781,
+            "height": 171
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 487,
+            "right": 1268,
+            "top": -1567,
+            "bottom": -1352,
+            "width": 781,
+            "height": 215
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 487,
+            "right": 1268,
+            "top": -837,
+            "bottom": -189,
+            "width": 781,
+            "height": 648
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 487,
+            "right": 1268,
+            "top": 109,
+            "bottom": 294,
+            "width": 781,
+            "height": 186
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 487,
+            "right": 1268,
+            "top": 340,
+            "bottom": 555,
+            "width": 781,
+            "height": 215
+          }
+        }
+      ],
+      "clippedCells": 0,
+      "outOfViewport": 0,
+      "tableDisplay": "table",
+      "tableLayout": "fixed",
+      "theadDisplay": "table-header-group",
+      "richCssLoaded": true,
+      "richOutputNodes": 2,
+      "richControllersUnknown": true,
+      "messageCount": 2,
+      "tableCount": 6,
+      "toggles": 6,
+      "blockIds": [
+        "msg-pr_0d660a84-0mx6ysv-45ffcaea6590af46",
+        "msg-pr_0d660a84-0mx6ysv-0b280d3d3b85bc49",
+        "msg-pr_0d660a84-0mx6ysv-db04c860796e633c",
+        "msg-pr_0d660a84-0mx6ysv-81cfe9267abf095a",
+        "msg-pr_0d660a84-0mx6ysv-4c2f938c9eadda00",
+        "msg-pr_0d660a84-0mx6ysv-0f9d4b9cbeac6a50",
+        "msg-pr_0d660a84-0mx6ysv-0c749d84b8ace560",
+        "msg-pr_0d660a84-0mx6ysv-4b7aec4940d0f895",
+        "msg-pr_0d660a84-0mx6ysv-ee3a9ff59069c6c9",
+        "msg-pr_0d660a84-0mx6ysv-8af47fc1cac3d125",
+        "msg-pr_0d660a84-0mx6ysv-3bef2dc133d24285",
+        "msg-pr_0d660a84-0mx6ysv-c21fdcdb964c93c7"
+      ],
+      "directionSample": "ltr",
+      "reducedMotion": true,
+      "forcedColors": false,
+      "locale": "en",
+      "htmlDir": "ltr",
+      "theme": "light",
+      "hasOverflow": false
+    }
+  },
+  "interactions": {
+    "reducedMotion": {
+      "mediaMatches": true,
+      "copyTransition": "0s"
+    },
+    "wired": true,
+    "keyboardToggle": {
+      "blockId": "msg-pr_0d660a84-0mx6ysv-81cfe9267abf095a",
+      "activeTag": "BUTTON",
+      "originalPressed": "true",
+      "tablePressed": "false",
+      "originalHidden": false,
+      "tableHidden": true,
+      "storedView": "original"
+    },
+    "rememberedAfterReload": {
+      "blockId": "msg-pr_0d660a84-0mx6ysv-81cfe9267abf095a",
+      "storedView": "original",
+      "restored": true
+    },
+    "keyboardToggleBack": {
+      "view": "table",
+      "tablePressed": "true"
+    },
+    "copyTable": {
+      "expected": "#\tItem\n1\tRender: one deterministic parser and renderer for every provider.\n2\tPreserve: Table / Original toggle remembers your choice on this device.\n3\tVerify: desktop, phone, light, dark, Arabic and 200% zoom.\n4\tStream: partial fences are safe and unchanged polls never rebuild the transcript.",
+      "clipboard": "#\tItem\n1\tRender: one deterministic parser and renderer for every provider.\n2\tPreserve: Table / Original toggle remembers your choice on this device.\n3\tVerify: desktop, phone, light, dark, Arabic and 200% zoom.\n4\tStream: partial fences are safe and unchanged polls never rebuild the transcript.",
+      "equal": true,
+      "toast": "Copied to clipboard."
+    },
+    "copyMarkdown": {
+      "clone": "## Release readout — rich responses on by default\n\nEvery model response now renders through the **shared rich renderer**: streaming snapshots, resumed sessions, historical conversations and the 360 px phone layout. Copy and export keep the *original Markdown* byte for byte.\n\n### What shipped\n\n- Render: one deterministic parser and renderer for every provider.\n- Preserve: **Table / Original** toggle remembers your choice on this device.\n- Verify: desktop, phone, light, dark, Arabic and 200% zoom.\n- Stream: partial fences are safe and unchanged polls never rebuild the transcript.\n\n### Checks\n\n| Check | Result | Score |\n| --- | --- | ---: |\n| Desktop layout | No clipping, 0 px page overflow | 100 |\n| Arabic and English bidi | Exact strings preserved | 98.5 |\n| Long table scroll | Sticky header, wrapped cells | 99.25 |\n\n### Comparison\n\n- Latency: 120 ms\n- Reliability: 99.9%\n- Region: Dubai\n- Owner: release-captain@example.invalid\n\n### Mixed direction\n\nتم دمج PR #128 في release/v2.4 — نجح 47/50 اختبارًا (94%)، والمتبقي ٣.\n\nDeepSeek خلّص الخطوة ٢ من ٥ في src/app.ts، والتكلفة USD 12.50.\n\n> [!WARNING]\n> Treat every rendered response as untrusted content: raw HTML stays escaped and links stay on the http/https/mailto allow-list.\n\n```js\nconst { html } = renderRichResponse(markdown, { blockIdPrefix: 'msg-release-readout' });\ndocument.querySelector('.rich-response').innerHTML = html;\n```\n\n:::details[Open the verification ledger]\nThe ledger is a native `<details>` element. Raw HTML in Markdown is still escaped text.\n:::\n\n#### Long table (12 rows)\n\n| Step | Output | Notes |\n| --- | --- | --- |\n| 01 | Parser | Headings, lists, tables, code, callouts |\n| 02 | Derive | Lists become accessible tables without inventing columns |\n| 03 | Bidi | First-strong direction per block, `<bdi>` isolation |\n| 04 | Preferences | Table / Original is remembered in localStorage |\n| 05 | CSS | Logical properties only; no physical left/right |\n| 06 | Phone | Rows stack into labelled cards at 680 px |\n| 07 | Streaming | Partial chunks replace the previous snapshot |\n| 08 | Copy | TSV table copy excludes button chrome |\n| 09 | Export | Original Markdown stays byte-exact |\n| 10 | Theme | Light, dark, midnight and high contrast |\n| 11 | Focus | Toggle, copy and expand remain keyboard reachable |\n| 12 | Safety | No approval or submit control is emitted |\n",
+      "length": 2355,
+      "toast": "Original Markdown copied."
+    },
+    "exportMarkdown": {
+      "suggestedFilename": "EN-release-readout.md",
+      "bytes": 2412,
+      "sha256": "e7b68b02913344b171d9f03f5cf198d8e11117d5eb9fd809b802c6c6fb5d59bc",
+      "path": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-sw586-rich-capture-l4Vitz/exported.md"
+    },
+    "copyMarkdownExportEqual": true,
+    "selection": {
+      "supported": true,
+      "selected": "Every model "
+    },
+    "selectionAfterPoll": {
+      "selected": "Every model ",
+      "sameNode": true,
+      "scrollTop": 1729
+    }
+  },
+  "diagnostics": {
+    "pageErrors": [],
+    "consoleErrors": [],
+    "failedRequests": []
+  },
+  "limits": []
+}
