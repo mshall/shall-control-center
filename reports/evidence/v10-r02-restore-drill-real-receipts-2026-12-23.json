@@ -1,0 +1,1353 @@
+{
+  "schema": "shall.evidence.v1",
+  "id": "v10-r02-restore-drill-real-receipts-2026-12-23",
+  "kind": "v10-r02-restore-drill-real-receipts-validation",
+  "workstream": "V10 R02 / C4 — restoreDrill evaluator against real isolated restore service receipts",
+  "task": "SW-367/R02",
+  "worker": "w367-restore-drill-eval",
+  "branch": "swarm/v10-r02-restore-drill-real-receipts",
+  "worktree": ".worktrees/worker-367-restore-drill-eval",
+  "baseCommit": "bc526c8",
+  "timeline": {
+    "treeId": "tree-5b69afa374319480",
+    "task": "SW-367/R02"
+  },
+  "generatedAt": "2026-12-23T01:06:20.862Z",
+  "startedAt": "2026-12-23T01:05:57.173Z",
+  "finishedAt": "2026-12-23T01:06:20.862Z",
+  "ok": true,
+  "optInEnv": "SHALL_V10_R02_RESTORE_DRILL_RECEIPTS=1",
+  "command": "SHALL_V10_R02_RESTORE_DRILL_RECEIPTS=1 node --test --test-reporter=spec apps/local-runtime/test/v10-r02-restore-drill-real-receipts.test.js",
+  "scope": {
+    "newFiles": [
+      "apps/local-runtime/test/v10-r02-restore-drill-real-receipts.test.js",
+      "docs/implementation/workstreams/v10-r02-restore-drill-real-receipts.md",
+      "reports/evidence/v10-r02-restore-drill-real-receipts-2026-12-23.json"
+    ],
+    "existingFilesModified": false,
+    "sourceEdited": false,
+    "independentValidationOnly": true
+  },
+  "environment": {
+    "node": "v24.15.0",
+    "platform": "darwin",
+    "arch": "arm64",
+    "release": "node"
+  },
+  "fixture": {
+    "migrations": 67,
+    "expectedLastMigration": "0067_v66_schedules",
+    "sourceTables": 168,
+    "sourceRows": 28,
+    "sourceBytes": 5450,
+    "sourceProfileFiles": 8,
+    "excludedProfilePaths": [
+      ".env",
+      "attachments/.env",
+      "attachments/credentials.json",
+      "credentials.json"
+    ],
+    "excludedTables": 14,
+    "seededExcludedRows": 15,
+    "seededExcludedBytes": 3417,
+    "auditEvents": 2,
+    "securityEpochs": {
+      "access": 3,
+      "device": 4,
+      "publication": 5
+    },
+    "ownerSource": "statSync(uid/gid) of each actual source/restored profile file"
+  },
+  "backup": {
+    "backupId": "full_1797998400000_826f33b2-fbd8-4ed5-bde1-8de39c52b3b2",
+    "archiveSha256": "66803039165d1743777d2bd257bb77556eb11a72b63c38c92607a91c31cb82f7",
+    "archiveBytes": 3381054,
+    "createdAt": "2026-12-23T04:00:00.000Z",
+    "schemaVersionAtBackup": 67,
+    "securityEpochs": {
+      "access": 3,
+      "device": 4,
+      "publication": 5
+    },
+    "summary": {
+      "db": {
+        "bytes": 2498560,
+        "sha256": "88dc5c33a560680523bf7c66de197402b1db474350fe28e66b03e022a2aacc12",
+        "schemaVersion": 67,
+        "tableCount": 168,
+        "rowCount": 13,
+        "byteCount": 2033
+      },
+      "profileFileCount": 8,
+      "profileFileBytes": 232,
+      "excludedFileCount": 4,
+      "excludedTableRowCount": 15,
+      "excludedTableByteCount": 3417,
+      "excludedTableNames": [
+        "sessions",
+        "invites",
+        "pairing_tokens",
+        "remote_sessions",
+        "shall_accounts",
+        "shall_account_identities",
+        "shall_account_memberships",
+        "shall_account_membership_roles",
+        "shall_account_sessions",
+        "shall_account_owner_proofs",
+        "shall_account_migration_claims",
+        "shall_account_migration_audit",
+        "shall_resource_shares",
+        "shall_resource_share_audit"
+      ],
+      "securityEpochs": {
+        "access": 3,
+        "device": 4,
+        "publication": 5
+      }
+    },
+    "excludedProfilePaths": [
+      {
+        "path": ".env",
+        "reason": "default-secret-denylist",
+        "rule": "env-file"
+      },
+      {
+        "path": "attachments/.env",
+        "reason": "default-secret-denylist",
+        "rule": "env-file"
+      },
+      {
+        "path": "attachments/credentials.json",
+        "reason": "default-secret-denylist",
+        "rule": "secret-file"
+      },
+      {
+        "path": "credentials.json",
+        "reason": "default-secret-denylist",
+        "rule": "secret-file"
+      }
+    ],
+    "intentionallyExcludedTables": [
+      {
+        "name": "sessions",
+        "existed": true,
+        "rowsRemoved": 1,
+        "bytesRemoved": 143
+      },
+      {
+        "name": "invites",
+        "existed": true,
+        "rowsRemoved": 1,
+        "bytesRemoved": 226
+      },
+      {
+        "name": "pairing_tokens",
+        "existed": true,
+        "rowsRemoved": 1,
+        "bytesRemoved": 236
+      },
+      {
+        "name": "remote_sessions",
+        "existed": true,
+        "rowsRemoved": 1,
+        "bytesRemoved": 255
+      },
+      {
+        "name": "shall_accounts",
+        "existed": true,
+        "rowsRemoved": 2,
+        "bytesRemoved": 256
+      },
+      {
+        "name": "shall_account_identities",
+        "existed": true,
+        "rowsRemoved": 1,
+        "bytesRemoved": 202
+      },
+      {
+        "name": "shall_account_memberships",
+        "existed": true,
+        "rowsRemoved": 1,
+        "bytesRemoved": 182
+      },
+      {
+        "name": "shall_account_membership_roles",
+        "existed": true,
+        "rowsRemoved": 1,
+        "bytesRemoved": 91
+      },
+      {
+        "name": "shall_account_sessions",
+        "existed": true,
+        "rowsRemoved": 1,
+        "bytesRemoved": 345
+      },
+      {
+        "name": "shall_account_owner_proofs",
+        "existed": true,
+        "rowsRemoved": 1,
+        "bytesRemoved": 236
+      },
+      {
+        "name": "shall_account_migration_claims",
+        "existed": true,
+        "rowsRemoved": 1,
+        "bytesRemoved": 572
+      },
+      {
+        "name": "shall_account_migration_audit",
+        "existed": true,
+        "rowsRemoved": 1,
+        "bytesRemoved": 190
+      },
+      {
+        "name": "shall_resource_shares",
+        "existed": true,
+        "rowsRemoved": 1,
+        "bytesRemoved": 225
+      },
+      {
+        "name": "shall_resource_share_audit",
+        "existed": true,
+        "rowsRemoved": 1,
+        "bytesRemoved": 258
+      }
+    ],
+    "intentionalExclusions": {
+      "rows": 15,
+      "bytes": 3417
+    },
+    "verified": {
+      "ok": true,
+      "archiveSha256": "66803039165d1743777d2bd257bb77556eb11a72b63c38c92607a91c31cb82f7",
+      "backupId": "full_1797998400000_826f33b2-fbd8-4ed5-bde1-8de39c52b3b2"
+    }
+  },
+  "restore": {
+    "ok": true,
+    "complete": true,
+    "outcome": "restored_and_schema_verified",
+    "target": {
+      "isolated": true,
+      "canonicalPath": "/private/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-w367-r02-drill-GMjxRX/live-data-isolated-restore",
+      "liveDataDir": "/private/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-w367-r02-drill-GMjxRX/live-data",
+      "createdNew": true
+    },
+    "schema": {
+      "status": "up_to_date",
+      "verified": true,
+      "migrationsBefore": 67,
+      "migrationsAfter": 67,
+      "applied": [],
+      "pending": false
+    },
+    "dataComparison": {
+      "status": "measured",
+      "source": {
+        "tableCount": 168,
+        "rowCount": 28,
+        "byteCount": 5450
+      },
+      "archivedAfterPolicy": {
+        "tableCount": 168,
+        "rowCount": 13,
+        "byteCount": 2033
+      },
+      "restored": {
+        "tableCount": 168,
+        "rowCount": 13,
+        "byteCount": 2033
+      },
+      "intentionalExclusions": {
+        "rows": 15,
+        "bytes": 3417,
+        "tables": [
+          {
+            "name": "sessions",
+            "existed": true,
+            "rowsRemoved": 1,
+            "bytesRemoved": 143
+          },
+          {
+            "name": "invites",
+            "existed": true,
+            "rowsRemoved": 1,
+            "bytesRemoved": 226
+          },
+          {
+            "name": "pairing_tokens",
+            "existed": true,
+            "rowsRemoved": 1,
+            "bytesRemoved": 236
+          },
+          {
+            "name": "remote_sessions",
+            "existed": true,
+            "rowsRemoved": 1,
+            "bytesRemoved": 255
+          },
+          {
+            "name": "shall_accounts",
+            "existed": true,
+            "rowsRemoved": 2,
+            "bytesRemoved": 256
+          },
+          {
+            "name": "shall_account_identities",
+            "existed": true,
+            "rowsRemoved": 1,
+            "bytesRemoved": 202
+          },
+          {
+            "name": "shall_account_memberships",
+            "existed": true,
+            "rowsRemoved": 1,
+            "bytesRemoved": 182
+          },
+          {
+            "name": "shall_account_membership_roles",
+            "existed": true,
+            "rowsRemoved": 1,
+            "bytesRemoved": 91
+          },
+          {
+            "name": "shall_account_sessions",
+            "existed": true,
+            "rowsRemoved": 1,
+            "bytesRemoved": 345
+          },
+          {
+            "name": "shall_account_owner_proofs",
+            "existed": true,
+            "rowsRemoved": 1,
+            "bytesRemoved": 236
+          },
+          {
+            "name": "shall_account_migration_claims",
+            "existed": true,
+            "rowsRemoved": 1,
+            "bytesRemoved": 572
+          },
+          {
+            "name": "shall_account_migration_audit",
+            "existed": true,
+            "rowsRemoved": 1,
+            "bytesRemoved": 190
+          },
+          {
+            "name": "shall_resource_shares",
+            "existed": true,
+            "rowsRemoved": 1,
+            "bytesRemoved": 225
+          },
+          {
+            "name": "shall_resource_share_audit",
+            "existed": true,
+            "rowsRemoved": 1,
+            "bytesRemoved": 258
+          }
+        ]
+      },
+      "unintendedLoss": {
+        "rows": 0,
+        "bytes": 0,
+        "tablesMissing": [],
+        "digestMismatch": []
+      },
+      "dataLoss": {
+        "status": "measured",
+        "rows": 15,
+        "bytes": 3417,
+        "intentionalRows": 15,
+        "intentionalBytes": 3417,
+        "unintendedRows": 0,
+        "unintendedBytes": 0,
+        "includesIntentionalPolicyExclusions": true
+      },
+      "tablesAddedByMigration": [],
+      "commonTablesDigestMatched": true,
+      "schemaMigrationsCountedAsSchemaNotData": true
+    },
+    "dataLoss": {
+      "status": "measured",
+      "rows": 15,
+      "bytes": 3417,
+      "intentionalRows": 15,
+      "intentionalBytes": 3417,
+      "unintendedRows": 0,
+      "unintendedBytes": 0,
+      "includesIntentionalPolicyExclusions": true
+    },
+    "profileFiles": {
+      "restored": 8,
+      "bytes": 232,
+      "modesPreserved": true,
+      "modesVerifiedByPostRestoreStat": true,
+      "excluded": 4,
+      "skipped": [
+        {
+          "path": "attachments/link-out.txt",
+          "reason": "symlink-not-followed"
+        }
+      ]
+    },
+    "recoveryTime": {
+      "status": "measured",
+      "startedAt": "2026-12-23T05:00:00.000Z",
+      "finishedAt": "2026-12-23T05:00:01.627Z",
+      "elapsedMs": 1627,
+      "clock": "performance.now (monotonic)",
+      "scope": "archive authentication/verification, target preflight, profile restore, DB write/migration/verification; before audit file writes"
+    },
+    "receipts": {
+      "count": 2,
+      "tipEpoch": 2,
+      "tipHash": "e45f4734944b1c49dfb30b36c541e3a9cca002f8f4ff47ac77dd23e0da4158cf",
+      "path": "restore-audit/receipts.jsonl",
+      "reportPath": "restore-audit/recovery-report.json"
+    },
+    "reportShape": {
+      "reportVersion": 1,
+      "reportSchemaFieldType": "object",
+      "reportSchemaMarkerPresent": false,
+      "reportSchemaDeepEqualsSchemaEvidence": true,
+      "note": "The reportBase literal initializes schema to ISOLATED_RESTORE_REPORT_SCHEMA and then overwrites the same key with schemaEvidence; report.version is 1 and receipt.schema is present."
+    }
+  },
+  "timing": {
+    "clock": "performance.now() in this test process; single sample, not a guarantee",
+    "createMs": 2703.952,
+    "verifyMs": 298.614,
+    "restoreCallMs": 1689.072,
+    "serviceRecoveryElapsedMs": 1627,
+    "serviceRecoveryStartedAt": "2026-12-23T05:00:00.000Z",
+    "serviceRecoveryFinishedAt": "2026-12-23T05:00:01.627Z",
+    "serviceClock": "performance.now (monotonic)",
+    "serviceScope": "archive authentication/verification, target preflight, profile restore, DB write/migration/verification; before audit file writes"
+  },
+  "restoreAudit": {
+    "receipts": [
+      {
+        "schema": "shall.isolated-full-restore.receipt.v1",
+        "chainEpoch": 1,
+        "kind": "backup-verified",
+        "recordedAt": "2026-12-23T05:00:00.000Z",
+        "previousHash": null,
+        "archive": {
+          "backupId": "full_1797998400000_826f33b2-fbd8-4ed5-bde1-8de39c52b3b2",
+          "sha256": "66803039165d1743777d2bd257bb77556eb11a72b63c38c92607a91c31cb82f7",
+          "bytes": 3381054,
+          "createdAt": "2026-12-23T04:00:00.000Z"
+        },
+        "schemaVersion": 67,
+        "securityEpochs": {
+          "access": 3,
+          "device": 4,
+          "publication": 5
+        },
+        "manifestSummary": {
+          "fileCount": 10,
+          "excludedFileCount": 4,
+          "tableCount": 168,
+          "rowCount": 13,
+          "dbSha256": "88dc5c33a560680523bf7c66de197402b1db474350fe28e66b03e022a2aacc12"
+        }
+      },
+      {
+        "schema": "shall.isolated-full-restore.receipt.v1",
+        "chainEpoch": 2,
+        "kind": "isolated-restore",
+        "recordedAt": "2026-12-23T05:00:01.627Z",
+        "previousHash": "2f33317949a5ab43319a2819eca16425d794bb51759789d3ba653f6e8873610c",
+        "archive": {
+          "backupId": "full_1797998400000_826f33b2-fbd8-4ed5-bde1-8de39c52b3b2",
+          "sha256": "66803039165d1743777d2bd257bb77556eb11a72b63c38c92607a91c31cb82f7",
+          "bytes": 3381054,
+          "createdAt": "2026-12-23T04:00:00.000Z"
+        },
+        "schemaResult": {
+          "status": "up_to_date",
+          "verified": true,
+          "migrationsBefore": 67,
+          "migrationsAfter": 67,
+          "applied": [],
+          "pending": false
+        },
+        "securityEpochs": {
+          "backup": {
+            "access": 3,
+            "device": 4,
+            "publication": 5
+          },
+          "currentChecked": true,
+          "current": {
+            "access": 3,
+            "device": 4,
+            "publication": 5
+          }
+        },
+        "timing": {
+          "status": "measured",
+          "startedAt": "2026-12-23T05:00:00.000Z",
+          "finishedAt": "2026-12-23T05:00:01.627Z",
+          "elapsedMs": 1627
+        },
+        "dataLoss": {
+          "status": "measured",
+          "rows": 15,
+          "bytes": 3417,
+          "intentionalRows": 15,
+          "intentionalBytes": 3417,
+          "unintendedRows": 0,
+          "unintendedBytes": 0,
+          "includesIntentionalPolicyExclusions": true
+        },
+        "profileFiles": {
+          "restored": 8,
+          "bytes": 232,
+          "modesPreserved": true,
+          "excludedFiles": 4,
+          "skippedFiles": 1
+        },
+        "artifacts": {
+          "recoveryReport": {
+            "path": "restore-audit/recovery-report.json",
+            "sha256": "2ba069f4f5248de64474e8bfd1054fbe8be6bbc4ffb42967c534d2b50139bfaa",
+            "bytes": 6163
+          }
+        }
+      }
+    ],
+    "receiptHashes": [
+      "2f33317949a5ab43319a2819eca16425d794bb51759789d3ba653f6e8873610c",
+      "e45f4734944b1c49dfb30b36c541e3a9cca002f8f4ff47ac77dd23e0da4158cf"
+    ],
+    "chain": {
+      "ok": true,
+      "count": 2,
+      "tipEpoch": 2,
+      "tipHash": "e45f4734944b1c49dfb30b36c541e3a9cca002f8f4ff47ac77dd23e0da4158cf"
+    },
+    "reportOnDiskSha256": "2ba069f4f5248de64474e8bfd1054fbe8be6bbc4ffb42967c534d2b50139bfaa",
+    "reportArtifact": {
+      "path": "restore-audit/recovery-report.json",
+      "sha256": "2ba069f4f5248de64474e8bfd1054fbe8be6bbc4ffb42967c534d2b50139bfaa",
+      "bytes": 6163
+    },
+    "tamperChecks": {
+      "receiptContent": {
+        "threw": true,
+        "code": "ERR_RESTORE_AUDIT_TAMPERED",
+        "name": "IsolatedRestoreError",
+        "message": "restore audit receipt 2 hash does not match its content"
+      },
+      "reportArtifact": {
+        "threw": true,
+        "code": "ERR_RESTORE_AUDIT_TAMPERED",
+        "name": "IsolatedRestoreError",
+        "message": "restore audit report hash does not match the receipt"
+      },
+      "chainLink": {
+        "threw": true,
+        "code": "ERR_RESTORE_AUDIT_TAMPERED",
+        "name": "IsolatedRestoreError",
+        "message": "restore audit receipt 2 does not link to the previous epoch"
+      }
+    }
+  },
+  "negativeControls": {
+    "wrongPassVerify": {
+      "threw": true,
+      "code": "ERR_BACKUP_AUTH_FAILED",
+      "name": "EncryptedBackupError",
+      "message": "encrypted backup authentication failed (wrong key, corrupted, or tampered archive)"
+    },
+    "wrongPassRestore": {
+      "threw": true,
+      "code": "ERR_BACKUP_AUTH_FAILED",
+      "name": "EncryptedBackupError",
+      "message": "encrypted backup authentication failed (wrong key, corrupted, or tampered archive)"
+    },
+    "tamperedVerify": {
+      "threw": true,
+      "code": "ERR_BACKUP_AUTH_FAILED",
+      "name": "EncryptedBackupError",
+      "message": "encrypted backup authentication failed (wrong key, corrupted, or tampered archive)"
+    },
+    "tamperedRestore": {
+      "threw": true,
+      "code": "ERR_BACKUP_AUTH_FAILED",
+      "name": "EncryptedBackupError",
+      "message": "encrypted backup authentication failed (wrong key, corrupted, or tampered archive)"
+    },
+    "nonIsolatedInTree": {
+      "threw": true,
+      "code": "ERR_RESTORE_TARGET_NOT_ISOLATED",
+      "name": "IsolatedRestoreError",
+      "message": "targetDir must be outside the live dataDir (the live tree is never a restore target)"
+    },
+    "nonIsolatedAlias": {
+      "threw": true,
+      "code": "ERR_RESTORE_TARGET_NOT_ISOLATED",
+      "name": "IsolatedRestoreError",
+      "message": "targetDir must be outside the live dataDir (the live tree is never a restore target)"
+    },
+    "existingLiveTarget": {
+      "threw": true,
+      "code": "ERR_RESTORE_TARGET_EXISTS",
+      "name": "IsolatedRestoreError",
+      "message": "targetDir already exists; refusing to overwrite or merge into it"
+    },
+    "missingConfirm": {
+      "threw": true,
+      "code": "ERR_RESTORE_CONFIRM_REQUIRED",
+      "name": "IsolatedRestoreError",
+      "message": "restore requires explicit confirm: true"
+    },
+    "staleSecurityEpoch": {
+      "threw": true,
+      "code": "ERR_RESTORE_SECURITY_EPOCH_STALE",
+      "name": "IsolatedRestoreError",
+      "message": "backup security epochs/revocations are stale relative to currentSecurity; refusing isolated restore"
+    },
+    "allTargetsAbsent": true,
+    "liveDataDirFingerprintUnchanged": true,
+    "archiveBytesUnchanged": true
+  },
+  "migration": {
+    "archivedSchemaVersion": 66,
+    "applied": [
+      "0067_v66_schedules"
+    ],
+    "migrationsBefore": 66,
+    "migrationsAfter": 67,
+    "status": "migrated",
+    "verified": true,
+    "complete": true,
+    "outcome": "restored_and_schema_verified",
+    "tablesAddedByMigration": [
+      "schedule_events",
+      "schedule_occurrences",
+      "schedule_runs",
+      "schedules"
+    ],
+    "dataLoss": {
+      "status": "measured",
+      "rows": 15,
+      "bytes": 3417,
+      "intentionalRows": 15,
+      "intentionalBytes": 3417,
+      "unintendedRows": 0,
+      "unintendedBytes": 0,
+      "includesIntentionalPolicyExclusions": true
+    },
+    "dbChecks": {
+      "integrityCheck": [
+        "ok"
+      ],
+      "foreignKeyViolations": 0,
+      "schemaMigrations": 67,
+      "schedulesTablePresent": true,
+      "excludedTablesEmpty": true
+    },
+    "auditChainOk": true,
+    "pending": {
+      "complete": false,
+      "outcome": "restored_schema_pending",
+      "schema": {
+        "status": "pending",
+        "verified": false,
+        "migrationsBefore": 66,
+        "migrationsAfter": 66,
+        "applied": [],
+        "pending": true,
+        "reason": "migrateOnRestore=false; restored schema was compared with the archive but not advanced to latest"
+      },
+      "schedulesTablePresent": false,
+      "schemaMigrations": 66,
+      "dataLoss": {
+        "status": "measured",
+        "rows": 15,
+        "bytes": 3417,
+        "intentionalRows": 15,
+        "intentionalBytes": 3417,
+        "unintendedRows": 0,
+        "unintendedBytes": 0,
+        "includesIntentionalPolicyExclusions": true
+      },
+      "auditChainOk": true
+    }
+  },
+  "mapping": {
+    "approach": "Build manifests from actual DB rows and actual filesystem hashes/modes/owner; use report/receipt fields verbatim where their semantics match; omit evaluator inputs the service does not emit instead of synthesizing proof.",
+    "planId": "w367-v10-r02-restore-drill-real-receipts",
+    "planDigest": "c525bd5719ce48044360c2fa5f55afa831f0ca090113bf80aa797eeeb0f94cff",
+    "sourceProfileId": "w367-r02-isolated-source-live",
+    "targetProfileId": "w367-r02-isolated-target",
+    "sourceManifest": {
+      "dataTables": 168,
+      "dataRows": 28,
+      "dataBytes": 5450,
+      "schemaVersion": 67,
+      "migrations": 67,
+      "files": 8,
+      "auditEntries": 2,
+      "fileOwnerGroup": "actual stat.uid/gid of source files"
+    },
+    "restoredManifest": {
+      "dataTables": 168,
+      "dataRows": 13,
+      "dataBytes": 2033,
+      "schemaVersion": 67,
+      "migrations": 67,
+      "files": 8,
+      "auditEntries": 2
+    },
+    "mappedFromActualEvidence": {
+      "plan.backup": "created/verified backup id + archive sha256",
+      "sourceBefore/targetAfter data": "actual DB rows: id column or deterministic sorted-row key; sha256 + byte length of actual row JSON; schema_migrations excluded from data and carried in schema",
+      "schema": "actual schema_migrations rows (67 version names)",
+      "files": "actual source/restored profile files (service allowlist), sha256/bytes/mode and actual stat owner/group",
+      "audit": "sha256 of each actual audit_events row, sequence ordered by ts,id; prevHash omitted because the store has none — structural digest, NOT a product chain",
+      "restore.outcome": "restored_and_schema_verified + ok + complete mapped to completed",
+      "restore.attemptId": "restore-audit receipt chain tip hash (service emits no attempt id)",
+      "restore.target.path": "report.target.canonicalPath",
+      "receipts.recovery": "report.recoveryTime.startedAt/finishedAt (measured by service performance.now)",
+      "receipts.dataLoss": "report dataComparison.dataLoss.rows/bytes (total = intentional + unintended; unintended is 0)",
+      "backup.excluded/sourceBefore.excluded": "empty arrays; plan.requiredExclusionCategories=[] because the service reports path-level secret denylist entries, not the four evaluator categories; actual paths/absence asserted separately"
+    },
+    "omittedBecauseServiceDoesNotEmit": [
+      {
+        "field": "restore.steps",
+        "blockerConsequence": "restore_steps_missing x1 + restore_step_missing x7"
+      },
+      {
+        "field": "restore.space",
+        "blockerConsequence": "space_unknown x1"
+      },
+      {
+        "field": "sourceBefore.account / targetAfter.account",
+        "blockerConsequence": "account_manifest_missing x2 (no accountId / consentEpoch / revocationEpoch)"
+      },
+      {
+        "field": "targetAfter.runtime",
+        "blockerConsequence": "runtime_manifest_missing x1"
+      }
+    ],
+    "excludedTableRowMapping": "The evaluator has no sanctioned data-row exclusion category. Source manifests include the 14 policy-excluded tables (actual rows); restored manifests have them empty. Those actual removals appear as data_row_missing blockers; dataLoss receipt totals equal them and unintended loss is separately verified 0.",
+    "auditSummary": "restoreDrill audit check is a harness structural digest only (prevHash absent). The real restore-audit receipt chain is independently verified/tamper-checked in restoreAudit above; it is not the app audit history field."
+  },
+  "evaluation": {
+    "schema": "shall.restoreDrill.report.v1",
+    "version": 1,
+    "planId": "w367-v10-r02-restore-drill-real-receipts",
+    "planDigest": "c525bd5719ce48044360c2fa5f55afa831f0ca090113bf80aa797eeeb0f94cff",
+    "checkedAt": 1798005600000,
+    "checkedAtIso": "2026-12-23T06:00:00.000Z",
+    "verdict": "blocked",
+    "ok": false,
+    "blockerCount": 27,
+    "blockerCounts": {
+      "data_row_missing": 15,
+      "restore_step_missing": 7,
+      "account_manifest_missing": 2,
+      "restore_steps_missing": 1,
+      "runtime_manifest_missing": 1,
+      "space_unknown": 1
+    },
+    "checks": {
+      "isolation": true,
+      "backup": true,
+      "restore": false,
+      "space": false,
+      "schema": true,
+      "data": false,
+      "files": true,
+      "audit": true,
+      "security": false,
+      "runtime": false,
+      "exclusions": true,
+      "measured": true
+    },
+    "dataSummary": {
+      "tables": {
+        "source": 168,
+        "restored": 168
+      },
+      "rows": {
+        "source": 28,
+        "restored": 13,
+        "missing": 15,
+        "unexpected": 0,
+        "changed": 0
+      },
+      "bytes": {
+        "source": 5450,
+        "restored": 2033,
+        "missing": 3417,
+        "unexpected": 0
+      }
+    },
+    "dataDigests": {
+      "source": "2ea4161b7071265aa9db4b6f621be856b52bd99d5fa08208cb9ab447ccff7e7f",
+      "restored": "7781264ccde84129d06662eb004704fc9d46bf9878b060594c29fa9dd7058609"
+    },
+    "files": {
+      "ok": true,
+      "counts": {
+        "source": 8,
+        "restored": 8
+      },
+      "bytes": {
+        "source": 232,
+        "restored": 232
+      },
+      "digests": {
+        "source": "a6fc2b4c65b019c48985ffec55f1b3821681a744380fb7d4876c19f53cb6f372",
+        "restored": "a6fc2b4c65b019c48985ffec55f1b3821681a744380fb7d4876c19f53cb6f372"
+      },
+      "added": [],
+      "removed": [],
+      "changed": []
+    },
+    "schemaCheck": {
+      "ok": true,
+      "sourceVersion": 67,
+      "restoredVersion": 67,
+      "expectedVersion": 67,
+      "sourceMigrations": 67,
+      "restoredMigrations": 67,
+      "diff": {
+        "sourceVersion": 67,
+        "restoredVersion": 67,
+        "expectedVersion": 67,
+        "missingMigrations": [],
+        "unexpectedMigrations": [],
+        "orderMismatch": false
+      }
+    },
+    "auditCheck": {
+      "ok": true,
+      "counts": {
+        "source": 2,
+        "restored": 2
+      },
+      "digests": {
+        "source": "3133f35796f58ab87fbaee61ab7c017a7010942906644858254001137285a3e4",
+        "restored": "3133f35796f58ab87fbaee61ab7c017a7010942906644858254001137285a3e4"
+      },
+      "chainVerified": true,
+      "diff": {
+        "missing": [],
+        "unexpected": [],
+        "orderMismatch": false,
+        "sequenceChanges": [],
+        "hashChanges": []
+      }
+    },
+    "securityCheck": {
+      "ok": false,
+      "diff": {
+        "accountChanged": null,
+        "revokedLost": []
+      }
+    },
+    "runtimeCheck": {
+      "ok": false,
+      "allInactive": false,
+      "counts": {
+        "source": {
+          "schedules": null,
+          "devices": null,
+          "approvals": null,
+          "inFlightWrites": null
+        },
+        "restored": {
+          "schedules": null,
+          "devices": null,
+          "approvals": null,
+          "inFlightWrites": null
+        }
+      },
+      "violations": 0
+    },
+    "restoreCheck": {
+      "ok": false,
+      "attemptId": "e45f4734944b1c49dfb30b36c541e3a9cca002f8f4ff47ac77dd23e0da4158cf",
+      "outcome": "completed",
+      "missingSteps": [
+        "verify_archive",
+        "decrypt",
+        "check_schema",
+        "check_space",
+        "migrate",
+        "write",
+        "verify_restored"
+      ],
+      "allRequiredStepsOk": false
+    },
+    "backupCheck": {
+      "ok": true,
+      "verified": true,
+      "outcome": "ok",
+      "idMatches": true,
+      "archiveMatches": true
+    },
+    "exclusions": {
+      "ok": true,
+      "counts": {
+        "externalProjects": 0,
+        "binaries": 0,
+        "tokens": 0,
+        "deviceSecrets": 0
+      },
+      "backupCovered": true,
+      "restoredAny": false
+    },
+    "isolation": {
+      "ok": true,
+      "isolated": true,
+      "targetWasEmpty": true,
+      "originalUnchanged": true,
+      "promoted": false
+    },
+    "space": {
+      "ok": false,
+      "status": "unknown",
+      "availableBytes": null,
+      "requiredBytes": null,
+      "headroomBytes": null,
+      "sourceTotalBytes": 5682
+    },
+    "diffIdentical": false,
+    "recoveryTime": {
+      "status": "measured",
+      "elapsedMs": 1627,
+      "startedAt": 1798002000000,
+      "finishedAt": 1798002001627,
+      "startedAtIso": "2026-12-23T05:00:00.000Z",
+      "finishedAtIso": "2026-12-23T05:00:01.627Z",
+      "source": "caller_receipt",
+      "maxMs": null,
+      "withinLimit": null
+    },
+    "dataLoss": {
+      "status": "measured",
+      "rows": 15,
+      "bytes": 3417,
+      "source": "caller_receipt",
+      "maxRows": null,
+      "maxBytes": null,
+      "withinLimits": true
+    },
+    "recoveryEvidence": {
+      "planDigest": "c525bd5719ce48044360c2fa5f55afa831f0ca090113bf80aa797eeeb0f94cff",
+      "sourceBeforeDigest": "098ab1b328179e72b445203c40faaaa532aaafa39058b196a9cbebc302666ce5",
+      "sourceAfterDigest": "098ab1b328179e72b445203c40faaaa532aaafa39058b196a9cbebc302666ce5",
+      "targetAfterDigest": "fd75ba58cfc3747fbf045e856a7485be5cad379aaf02d43f1d2b31414cf861af",
+      "backupArchiveSha256": "66803039165d1743777d2bd257bb77556eb11a72b63c38c92607a91c31cb82f7",
+      "backupOutcome": "ok",
+      "backupVerified": true,
+      "restoreAttemptId": "e45f4734944b1c49dfb30b36c541e3a9cca002f8f4ff47ac77dd23e0da4158cf",
+      "restoreOutcome": "completed",
+      "restoreSteps": [],
+      "auditDigest": "3133f35796f58ab87fbaee61ab7c017a7010942906644858254001137285a3e4",
+      "dataDigests": {
+        "source": "2ea4161b7071265aa9db4b6f621be856b52bd99d5fa08208cb9ab447ccff7e7f",
+        "restored": "7781264ccde84129d06662eb004704fc9d46bf9878b060594c29fa9dd7058609"
+      },
+      "fileDigests": {
+        "source": "a6fc2b4c65b019c48985ffec55f1b3821681a744380fb7d4876c19f53cb6f372",
+        "restored": "a6fc2b4c65b019c48985ffec55f1b3821681a744380fb7d4876c19f53cb6f372"
+      },
+      "measuredEvidence": {
+        "recoveryTime": "measured",
+        "dataLoss": "measured"
+      }
+    },
+    "blockers": [
+      {
+        "code": "restoreDrill/restore_steps_missing",
+        "message": "restore receipt must include its ordered execution steps"
+      },
+      {
+        "code": "restoreDrill/restore_step_missing",
+        "message": "restore receipt is missing required step verify_archive",
+        "details": {
+          "step": "verify_archive"
+        }
+      },
+      {
+        "code": "restoreDrill/restore_step_missing",
+        "message": "restore receipt is missing required step decrypt",
+        "details": {
+          "step": "decrypt"
+        }
+      },
+      {
+        "code": "restoreDrill/restore_step_missing",
+        "message": "restore receipt is missing required step check_schema",
+        "details": {
+          "step": "check_schema"
+        }
+      },
+      {
+        "code": "restoreDrill/restore_step_missing",
+        "message": "restore receipt is missing required step check_space",
+        "details": {
+          "step": "check_space"
+        }
+      },
+      {
+        "code": "restoreDrill/restore_step_missing",
+        "message": "restore receipt is missing required step migrate",
+        "details": {
+          "step": "migrate"
+        }
+      },
+      {
+        "code": "restoreDrill/restore_step_missing",
+        "message": "restore receipt is missing required step write",
+        "details": {
+          "step": "write"
+        }
+      },
+      {
+        "code": "restoreDrill/restore_step_missing",
+        "message": "restore receipt is missing required step verify_restored",
+        "details": {
+          "step": "verify_restored"
+        }
+      },
+      {
+        "code": "restoreDrill/space_unknown",
+        "message": "restore receipt must include the space observation { availableBytes, requiredBytes }"
+      },
+      {
+        "code": "restoreDrill/data_row_missing",
+        "message": "restored data is missing row invites/i1",
+        "details": {
+          "table": "invites",
+          "rowId": "i1"
+        }
+      },
+      {
+        "code": "restoreDrill/data_row_missing",
+        "message": "restored data is missing row pairing_tokens/pt1",
+        "details": {
+          "table": "pairing_tokens",
+          "rowId": "pt1"
+        }
+      },
+      {
+        "code": "restoreDrill/data_row_missing",
+        "message": "restored data is missing row remote_sessions/rs1",
+        "details": {
+          "table": "remote_sessions",
+          "rowId": "rs1"
+        }
+      },
+      {
+        "code": "restoreDrill/data_row_missing",
+        "message": "restored data is missing row sessions/s1",
+        "details": {
+          "table": "sessions",
+          "rowId": "s1"
+        }
+      },
+      {
+        "code": "restoreDrill/data_row_missing",
+        "message": "restored data is missing row shall_account_identities/id1",
+        "details": {
+          "table": "shall_account_identities",
+          "rowId": "id1"
+        }
+      },
+      {
+        "code": "restoreDrill/data_row_missing",
+        "message": "restored data is missing row shall_account_membership_roles/row:0",
+        "details": {
+          "table": "shall_account_membership_roles",
+          "rowId": "row:0"
+        }
+      },
+      {
+        "code": "restoreDrill/data_row_missing",
+        "message": "restored data is missing row shall_account_memberships/accmem_o1_u1",
+        "details": {
+          "table": "shall_account_memberships",
+          "rowId": "accmem_o1_u1"
+        }
+      },
+      {
+        "code": "restoreDrill/data_row_missing",
+        "message": "restored data is missing row shall_account_migration_audit/ma1",
+        "details": {
+          "table": "shall_account_migration_audit",
+          "rowId": "ma1"
+        }
+      },
+      {
+        "code": "restoreDrill/data_row_missing",
+        "message": "restored data is missing row shall_account_migration_claims/claim1",
+        "details": {
+          "table": "shall_account_migration_claims",
+          "rowId": "claim1"
+        }
+      },
+      {
+        "code": "restoreDrill/data_row_missing",
+        "message": "restored data is missing row shall_account_owner_proofs/proof1",
+        "details": {
+          "table": "shall_account_owner_proofs",
+          "rowId": "proof1"
+        }
+      },
+      {
+        "code": "restoreDrill/data_row_missing",
+        "message": "restored data is missing row shall_account_sessions/as1",
+        "details": {
+          "table": "shall_account_sessions",
+          "rowId": "as1"
+        }
+      },
+      {
+        "code": "restoreDrill/data_row_missing",
+        "message": "restored data is missing row shall_accounts/acc_u1",
+        "details": {
+          "table": "shall_accounts",
+          "rowId": "acc_u1"
+        }
+      },
+      {
+        "code": "restoreDrill/data_row_missing",
+        "message": "restored data is missing row shall_accounts/acc_u2",
+        "details": {
+          "table": "shall_accounts",
+          "rowId": "acc_u2"
+        }
+      },
+      {
+        "code": "restoreDrill/data_row_missing",
+        "message": "restored data is missing row shall_resource_share_audit/sa1",
+        "details": {
+          "table": "shall_resource_share_audit",
+          "rowId": "sa1"
+        }
+      },
+      {
+        "code": "restoreDrill/data_row_missing",
+        "message": "restored data is missing row shall_resource_shares/share1",
+        "details": {
+          "table": "shall_resource_shares",
+          "rowId": "share1"
+        }
+      },
+      {
+        "code": "restoreDrill/account_manifest_missing",
+        "message": "sourceBefore account evidence is required",
+        "details": {
+          "side": "sourceBefore"
+        }
+      },
+      {
+        "code": "restoreDrill/account_manifest_missing",
+        "message": "targetAfter account evidence is required",
+        "details": {
+          "side": "targetAfter"
+        }
+      },
+      {
+        "code": "restoreDrill/runtime_manifest_missing",
+        "message": "targetAfter.runtime manifest is required"
+      }
+    ],
+    "evaluatorReportDigest": "77b3b62bfc83fcfe58d1d627b3cd329dc1bf19962f3d2ff7ef0159f99576df0a"
+  },
+  "corruptReceiptControls": {
+    "recoveryTimeInverted": {
+      "verdict": "blocked",
+      "blockersAdded": 2,
+      "hasRecoveryTimeInvalid": true,
+      "measuredOk": false,
+      "recoveryStatus": "unknown"
+    },
+    "dataLossUnderstated": {
+      "verdict": "blocked",
+      "blockersAdded": 1,
+      "hasDataLossUnderstated": true,
+      "measuredOk": false,
+      "dataLossStatus": "measured",
+      "dataLossRows": 0
+    }
+  },
+  "findings": [
+    {
+      "id": "W367-G1",
+      "kind": "evidence-contract-gap",
+      "title": "Service recovery report/receipts do not emit restoreDrill ordered restore steps or a disk-space observation",
+      "detail": "Outcome is ok/complete/restored_and_schema_verified, but no per-step outcomes or availableBytes are recorded. Direct mapping therefore adds restore_steps_missing + 7 restore_step_missing + space_unknown (9 blockers). Outcome was not used to back-fill step proof."
+    },
+    {
+      "id": "W367-G2",
+      "kind": "evidence-contract-gap",
+      "title": "No account consent/revocation-epoch evidence and no sealed runtime manifest",
+      "detail": "The service records shall-backup security epochs {access,device,publication} and a currentSecurity gate, but restoreDrill wants accountId/consentEpoch/revocationEpoch and four sealed runtime collections. Those fields were omitted (not aliased), adding 2 account_manifest_missing + 1 runtime_manifest_missing blockers."
+    },
+    {
+      "id": "W367-G3",
+      "kind": "evidence-contract-gap",
+      "title": "Intentional policy row removal is visible to restoreDrill only as missing source rows",
+      "detail": "The 14 explicitly excluded session/account/share tables held 15 rows / 3417 bytes in the source. The service removes them intentionally (unintendedRows=0); restoreDrill has no sanctioned data-row exclusion model and emits 15 data_row_missing blockers."
+    },
+    {
+      "id": "W367-G4",
+      "kind": "evidence-contract-gap",
+      "title": "restoreDrill exclusions and audit models are not the service models",
+      "detail": "Service exclusions are path-level default-secret-denylist entries (.env, credentials.json, attachments/.env, attachments/credentials.json); the four evaluator categories were not claimed (requiredExclusionCategories=[]). App audit_events has no hash/prevHash columns; the evaluator audit check uses a structural sha256 row digest, while the real restore-audit hash chain is separately verified with receipt/report/link tamper detection."
+    },
+    {
+      "id": "W367-G6",
+      "kind": "observed-report-shape-gap",
+      "severity": "low",
+      "title": "recovery-report.json has no report-schema id: the schema key is overwritten by the schema evidence object",
+      "detail": "reportBase sets schema: ISOLATED_RESTORE_REPORT_SCHEMA and later sets schema: schemaEvidence; the later property wins. reportOnDisk.schema is the schema evidence object, report.version is 1, and receipt.schema is still the receipt schema id. A consumer cannot identify the recovery report schema from report.schema; the report schema marker is absent."
+    },
+    {
+      "id": "W367-G5",
+      "kind": "limit",
+      "title": "A blocked evaluator verdict is not a failed restore or corrupt archive",
+      "detail": "The real service restored the full 67-migration DB into a brand-new isolated target with unintended loss 0, intentional exclusions accounted for, modes/hashes preserved, real migration and working tamper detection. The verdict reflects required evidence shape, not the correctness of restored bytes."
+    }
+  ],
+  "limits": [
+    "Synthetic temp-only run: temp SQLite DB (67 migrations), temp dataDir, synthetic rows/files/modes/security epochs; no real owner runtime, Kiorly data, real account, network or secret.",
+    "The isolatedRestoreService is an additive library module, not runtime-wired: exercised by direct import only (no HTTP route, UI, browser, packaged app or host restart).",
+    "One observed sample: recovery time is the service performance.now monotonic measurement; timings are not a performance guarantee.",
+    "restoreDrill is an evidence evaluator; it cannot authenticate receipts or prove the host honoured isolation. Its verdict is a contract signal, not a qualification claim.",
+    "The source-profile manifest uses the service allowlist (8 files). Secret-named paths (.env, credentials.json) and the symlink were checked separately through verified.manifest.excluded and restored-tree absence, not through restoreDrill four-category exclusions.",
+    "owner/group fields are harness-observed stat.uid/gid of actual files because the service manifest carries path/sha256/size/mode, not ownership.",
+    "audit entries are harness sha256 row digests because audit_events has no sequence/hash columns; this is not an append-only product audit chain. The actual restore-audit receipt chain (2 epochs) is a different artifact and was verified separately.",
+    "dataLoss receipt passed to restoreDrill is the service total including intentional policy exclusions; unintended rows/bytes are 0 and were independently recomputed.",
+    "The 66->67 migration fixture is separate from the evaluated 67-schema fixture; a migration-added table would otherwise appear as an extra data table to the evaluator.",
+    "R02/C4 qualification remains pending: wiring, accepted evidence adapter and independent acceptance are outside this test-only slice."
+  ],
+  "result": {
+    "ok": true,
+    "failedEvaluations": [],
+    "verdict": "PASS",
+    "restoreDrillVerdict": "blocked",
+    "restoreDrillBlockerCount": 27,
+    "restoreDrillBlockerCounts": {
+      "data_row_missing": 15,
+      "restore_step_missing": 7,
+      "account_manifest_missing": 2,
+      "restore_steps_missing": 1,
+      "runtime_manifest_missing": 1,
+      "space_unknown": 1
+    },
+    "honesty": "Service restore/integrity/tamper gates PASS; the actual service-to-restoreDrill evidence mapping is BLOCKED because emitted receipts lack ordered steps, space observation, account consent epochs and sealed runtime manifest, and its intentional row exclusions are not representable to the evaluator."
+  },
+  "evaluations": [
+    {
+      "group": "meta",
+      "name": "evidence does not contain passphrases or synthetic secret markers",
+      "ok": true,
+      "detail": {
+        "characters": 31276
+      }
+    },
+    {
+      "group": "drill",
+      "name": "real service restoreDrill evaluation is BLOCKED for the documented evidence-shape gaps",
+      "ok": true,
+      "detail": {
+        "verdict": "blocked",
+        "blockerCount": 27,
+        "blockerCounts": {
+          "data_row_missing": 15,
+          "restore_step_missing": 7,
+          "account_manifest_missing": 2,
+          "restore_steps_missing": 1,
+          "runtime_manifest_missing": 1,
+          "space_unknown": 1
+        }
+      }
+    },
+    {
+      "group": "service",
+      "name": "real restore reports unintended data loss 0, records intentional policy exclusions and preserves kept rows/files/modes",
+      "ok": true,
+      "detail": {
+        "unintendedRows": 0,
+        "intentionalRows": 15,
+        "restoredTables": 168
+      }
+    },
+    {
+      "group": "service",
+      "name": "real 66->67 migration and honest pending restore observed",
+      "ok": true,
+      "detail": {
+        "applied": [
+          "0067_v66_schedules"
+        ],
+        "after": 67
+      }
+    },
+    {
+      "group": "service",
+      "name": "restore-audit hash-chain and report-artifact tamper detection rejects all three tamper cases",
+      "ok": true,
+      "detail": {
+        "receiptContent": "ERR_RESTORE_AUDIT_TAMPERED",
+        "reportArtifact": "ERR_RESTORE_AUDIT_TAMPERED",
+        "chainLink": "ERR_RESTORE_AUDIT_TAMPERED"
+      }
+    },
+    {
+      "group": "service",
+      "name": "wrong passphrase, tampered archive, non-isolated target, missing confirm and stale security epoch all refuse with no target created",
+      "ok": true,
+      "detail": {
+        "codes": {
+          "wrongPassVerify": "ERR_BACKUP_AUTH_FAILED",
+          "wrongPassRestore": "ERR_BACKUP_AUTH_FAILED",
+          "tamperedVerify": "ERR_BACKUP_AUTH_FAILED",
+          "tamperedRestore": "ERR_BACKUP_AUTH_FAILED",
+          "nonIsolatedInTree": "ERR_RESTORE_TARGET_NOT_ISOLATED",
+          "nonIsolatedAlias": "ERR_RESTORE_TARGET_NOT_ISOLATED",
+          "existingLiveTarget": "ERR_RESTORE_TARGET_EXISTS",
+          "missingConfirm": "ERR_RESTORE_CONFIRM_REQUIRED",
+          "staleSecurityEpoch": "ERR_RESTORE_SECURITY_EPOCH_STALE"
+        }
+      }
+    },
+    {
+      "group": "evaluator",
+      "name": "corrupted evaluator receipts fail with recovery_time_invalid and data_loss_understated",
+      "ok": true,
+      "detail": {
+        "recoveryInvalid": true,
+        "dataLossUnderstated": true
+      }
+    },
+    {
+      "group": "service",
+      "name": "timings are measured, started/finished match elapsed, and the harness window covers the service window",
+      "ok": true,
+      "detail": {
+        "serviceElapsedMs": 1627,
+        "harnessRestoreCallMs": 1689.072
+      }
+    },
+    {
+      "group": "isolation",
+      "name": "live dataDir fingerprint is unchanged after create, verify, restore and all negative controls",
+      "ok": true,
+      "detail": {
+        "fileCount": 22
+      }
+    }
+  ]
+}
