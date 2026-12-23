@@ -1,0 +1,933 @@
+{
+  "schema": "shall.evidence.v1",
+  "id": "v10-r05-additional-fault-evidence-2026-12-23",
+  "kind": "v10-r05-additional-fault-evidence",
+  "title": "V10 R05 / SW-417 - additional independent fault evidence from deterministic watchdog fixtures",
+  "task": "SW-417/R05",
+  "worker": "w417-fault-evidence",
+  "branch": "swarm/v10-r05-additional-fault-evidence",
+  "worktree": ".worktrees/worker-417-fault-evidence",
+  "baseCommit": "de70128a67d34a26437cd045b81559b54f1fde15",
+  "timeline": {
+    "treeId": "tree-5b69afa374319480",
+    "task": "SW-417/R05"
+  },
+  "generatedAt": "2026-12-23T03:54:13.693Z",
+  "evidenceLabel": "INDEPENDENT_REFERENCE_VALIDATED / FIXTURE_TESTED (watchdog-derived synthetic fixtures) - not a live qualification, not an R05 pass, not self-certified",
+  "sourceEditsByValidation": 0,
+  "scope": {
+    "newFiles": [
+      "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+      "docs/implementation/workstreams/v10-r05-additional-fault-evidence.md",
+      "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json"
+    ],
+    "existingFilesModified": []
+  },
+  "inputsRead": [
+    "packages/shall-product/src/faultLab.js",
+    "packages/shall-product/test/faultLab.test.js",
+    "packages/shall-execute/src/runWatchdog.js",
+    "packages/shall-execute/test/runWatchdog.test.js",
+    "packages/shall-router/src/failover.js",
+    "packages/shall-router/test/failover.test.js",
+    "apps/local-runtime/src/v7Runtime.js",
+    "apps/local-runtime/src/app.js",
+    "apps/local-runtime/test/v7-e3-fixes.test.js",
+    "reports/evidence/v10-r05-faultlab-validation-2026-12-23.json",
+    "docs/implementation/workstreams/v10-r05-faultlab-validation.md"
+  ],
+  "baseline": {
+    "w400Evidence": "reports/evidence/v10-r05-faultlab-validation-2026-12-23.json",
+    "w400Verdict": "fail",
+    "w400ScenariosPassed": 0,
+    "w400CriteriaPassed": 1,
+    "w400ScenariosWithAnyMappedObservation": 2,
+    "zeroEvidenceScenarios": [
+      "process_loss_during_write",
+      "network_interruption",
+      "disk_pressure",
+      "worker_timeout",
+      "model_exhaustion",
+      "duplicate_events",
+      "stalled_tool"
+    ]
+  },
+  "mappedScenarios": [
+    "duplicate_events",
+    "model_exhaustion",
+    "stalled_tool",
+    "worker_timeout"
+  ],
+  "passedScenarios": [
+    "duplicate_events",
+    "model_exhaustion"
+  ],
+  "blockedScenarios": [
+    "process_loss_during_write",
+    "network_interruption",
+    "disk_pressure",
+    "worker_timeout",
+    "stalled_tool",
+    "partial_backup",
+    "concurrent_pause_cancel_steer_send_now"
+  ],
+  "unmappedScenariosFromW400": [
+    "process_loss_during_write",
+    "network_interruption",
+    "disk_pressure"
+  ],
+  "fixtures": {
+    "duplicate_events": {
+      "positive": {
+        "dedupe": {
+          "receivedEvents": 2,
+          "uniqueEvents": 1,
+          "dedupedEvents": 1,
+          "duplicateEffects": 0
+        },
+        "no_duplicate_side_effect": {
+          "expectedEffects": 1,
+          "appliedEffects": 1,
+          "duplicateEffects": 0
+        },
+        "idempotency": {
+          "replays": 1,
+          "identicalResponses": 1,
+          "additionalEffects": 0
+        }
+      },
+      "negative": {
+        "dedupe": {
+          "receivedEvents": 2,
+          "uniqueEvents": 1,
+          "dedupedEvents": 0,
+          "duplicateEffects": 1
+        },
+        "no_duplicate_side_effect": {
+          "expectedEffects": 1,
+          "appliedEffects": 2,
+          "duplicateEffects": 1
+        },
+        "idempotency": {
+          "replays": 1,
+          "identicalResponses": 1,
+          "additionalEffects": 1
+        }
+      },
+      "meta": {
+        "condition": "stalled",
+        "action": "retry",
+        "firstDeliveryEvents": 3,
+        "replayEvents": 0,
+        "brokenReplayEvents": 3,
+        "replayKeptSameStateObject": true,
+        "replayDecisionIdentical": true,
+        "brokenReplayDecisionIdentical": true
+      }
+    },
+    "worker_timeout": {
+      "positive": {
+        "condition": "heartbeat_lost",
+        "action": "escalate",
+        "reason": "side_effect_uncertain",
+        "retriesUsed": 0,
+        "retryBudgetRemaining": 2,
+        "retryDelayMs": null,
+        "events": [
+          "watchdog.condition_detected",
+          "watchdog.checkpoint_recommended",
+          "watchdog.escalated"
+        ],
+        "facts": {
+          "expectedEffects": 1,
+          "appliedEffects": 1,
+          "duplicateEffects": 0
+        }
+      },
+      "negative": {
+        "condition": "heartbeat_lost",
+        "action": "retry",
+        "reason": "backoff_scheduled",
+        "retriesUsed": 1,
+        "retryBudgetRemaining": 1,
+        "retryDelayMs": 1000,
+        "events": [
+          "watchdog.condition_detected",
+          "watchdog.checkpoint_recommended",
+          "watchdog.retry_scheduled"
+        ],
+        "facts": {
+          "expectedEffects": 1,
+          "appliedEffects": 2,
+          "duplicateEffects": 1
+        }
+      }
+    },
+    "stalled_tool": {
+      "retry": {
+        "positiveFacts": {
+          "retries": 2,
+          "maxRetries": 2,
+          "delaysMs": [
+            1000,
+            2000
+          ],
+          "maxDelayMs": 10000,
+          "exhausted": true,
+          "escalated": true
+        },
+        "negativeFacts": {
+          "retries": 3,
+          "maxRetries": 2,
+          "delaysMs": [
+            1000,
+            2000,
+            4000
+          ],
+          "maxDelayMs": 10000,
+          "exhausted": true,
+          "escalated": false
+        },
+        "condition": "stalled",
+        "action": "escalate",
+        "reason": "reassign_limit_reached",
+        "actions": [
+          "continue",
+          "retry",
+          "retry",
+          "escalate"
+        ]
+      },
+      "effect": {
+        "positive": {
+          "condition": "stalled",
+          "action": "escalate",
+          "reason": "side_effect_in_flight",
+          "retriesUsed": 0,
+          "facts": {
+            "expectedEffects": 1,
+            "appliedEffects": 1,
+            "duplicateEffects": 0
+          }
+        },
+        "negative": {
+          "condition": "stalled",
+          "action": "retry",
+          "reason": "backoff_scheduled",
+          "retriesUsed": 1,
+          "facts": {
+            "expectedEffects": 1,
+            "appliedEffects": 2,
+            "duplicateEffects": 1
+          }
+        }
+      }
+    },
+    "model_exhaustion": {
+      "classification": {
+        "state": "quota_exhausted",
+        "retryable": false,
+        "handoffRecommended": true,
+        "reason": "provider reported exhausted quota or a usage limit; no paid fallback or account rotation"
+      },
+      "positive": {
+        "bounded_retry_backoff": {
+          "retries": 2,
+          "maxRetries": 2,
+          "delaysMs": [
+            1000,
+            2000
+          ],
+          "maxDelayMs": 10000,
+          "exhausted": true,
+          "escalated": true
+        },
+        "no_silent_loss": {
+          "acknowledged": 1,
+          "recovered": 0,
+          "reportedLost": 1,
+          "silentLost": 0
+        },
+        "idempotency": {
+          "replays": 1,
+          "identicalResponses": 1,
+          "additionalEffects": 0
+        }
+      },
+      "negative": {
+        "bounded_retry_backoff": {
+          "retries": 3,
+          "maxRetries": 2,
+          "delaysMs": [
+            1000,
+            2000,
+            4000
+          ],
+          "maxDelayMs": 10000,
+          "exhausted": true,
+          "escalated": false
+        },
+        "no_silent_loss": {
+          "acknowledged": 1,
+          "recovered": 0,
+          "reportedLost": 0,
+          "silentLost": 1
+        },
+        "idempotency": {
+          "replays": 1,
+          "identicalResponses": 1,
+          "additionalEffects": 1
+        }
+      },
+      "meta": {
+        "actions": [
+          "continue",
+          "continue",
+          "retry",
+          "wait",
+          "retry",
+          "escalate"
+        ],
+        "conditions": [
+          "healthy",
+          "healthy",
+          "repeated_failure",
+          "repeated_failure",
+          "repeated_failure",
+          "repeated_failure"
+        ],
+        "finalAction": "escalate",
+        "finalReason": "reassign_limit_reached",
+        "finalEvents": [
+          "watchdog.escalated"
+        ],
+        "replayEvents": 0,
+        "brokenReplayEvents": [
+          "watchdog.escalated"
+        ],
+        "replayKeptSameStateObject": true
+      }
+    }
+  },
+  "mappings": [
+    {
+      "id": "duplicate-events-dedupe",
+      "scenarioId": "duplicate_events",
+      "criterionId": "dedupe",
+      "invariant": "dedupe",
+      "observation": {
+        "outcome": "pass",
+        "facts": {
+          "receivedEvents": 2,
+          "uniqueEvents": 1,
+          "dedupedEvents": 1,
+          "duplicateEffects": 0
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js#W417_ANCHOR duplicate_events positive",
+        "fixtureId": "w417-duplicate-events-replay",
+        "observedAt": "2026-12-23T06:00:09.000Z",
+        "notes": "One event identity (runId, seq=2) is delivered twice to the same watchdog state; the second delivery returns the same decision and no events. Received 2 = unique 1 + deduped 1."
+      },
+      "negativeControl": {
+        "outcome": "fail",
+        "facts": {
+          "receivedEvents": 2,
+          "uniqueEvents": 1,
+          "dedupedEvents": 0,
+          "duplicateEffects": 1
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js#W417_ANCHOR duplicate_events negative",
+        "fixtureId": "w417-duplicate-events-replay-state-reset-broken",
+        "deliberatelyBroken": true,
+        "brokenFixture": "Duplicate delivery after the caller lost the dedupe state (rebuilt from seq=1 only) causes the watchdog to emit watchdog.retry_scheduled again: dedupedEvents=0, duplicateEffects=1.",
+        "observedAt": "2026-12-23T06:00:09.000Z",
+        "notes": "Deliberately broken harness state, not a product-defect claim."
+      }
+    },
+    {
+      "id": "duplicate-events-no-duplicate-side-effect",
+      "scenarioId": "duplicate_events",
+      "criterionId": "no_duplicate_side_effect",
+      "invariant": "no_duplicate_side_effect",
+      "observation": {
+        "outcome": "pass",
+        "facts": {
+          "expectedEffects": 1,
+          "appliedEffects": 1,
+          "duplicateEffects": 0
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js#W417_ANCHOR duplicate_events positive",
+        "fixtureId": "w417-duplicate-events-replay",
+        "observedAt": "2026-12-23T06:00:09.000Z",
+        "notes": "The modeled effect is a watchdog.retry_scheduled event: exactly one is emitted for the one unique event, and the replay emits none."
+      },
+      "negativeControl": {
+        "outcome": "fail",
+        "facts": {
+          "expectedEffects": 1,
+          "appliedEffects": 2,
+          "duplicateEffects": 1
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js#W417_ANCHOR duplicate_events negative",
+        "fixtureId": "w417-duplicate-events-replay-state-reset-broken",
+        "deliberatelyBroken": true,
+        "brokenFixture": "Lost dedupe state causes a second watchdog.retry_scheduled emission: expectedEffects=1, appliedEffects=2, duplicateEffects=1.",
+        "observedAt": "2026-12-23T06:00:09.000Z",
+        "notes": "Deliberately broken harness state, not a product-defect claim."
+      }
+    },
+    {
+      "id": "duplicate-events-idempotency",
+      "scenarioId": "duplicate_events",
+      "criterionId": "idempotency",
+      "invariant": "idempotency",
+      "observation": {
+        "outcome": "pass",
+        "facts": {
+          "replays": 1,
+          "identicalResponses": 1,
+          "additionalEffects": 0
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js#W417_ANCHOR duplicate_events positive",
+        "fixtureId": "w417-duplicate-events-replay",
+        "observedAt": "2026-12-23T06:00:09.000Z",
+        "notes": "Replaying the exact last observation yields a serialized-decision-identical response and zero additional retry effects."
+      },
+      "negativeControl": {
+        "outcome": "fail",
+        "facts": {
+          "replays": 1,
+          "identicalResponses": 1,
+          "additionalEffects": 1
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js#W417_ANCHOR duplicate_events negative",
+        "fixtureId": "w417-duplicate-events-replay-state-reset-broken",
+        "deliberatelyBroken": true,
+        "brokenFixture": "Lost dedupe state: the replay decision is still identical, but it adds one retry effect (additionalEffects=1), so the idempotency invariant fails.",
+        "observedAt": "2026-12-23T06:00:09.000Z",
+        "notes": "Deliberately broken harness state, not a product-defect claim."
+      }
+    },
+    {
+      "id": "worker-timeout-unknown-side-effect-no-retry",
+      "scenarioId": "worker_timeout",
+      "criterionId": "no_duplicate_side_effect",
+      "invariant": "no_duplicate_side_effect",
+      "observation": {
+        "outcome": "pass",
+        "facts": {
+          "expectedEffects": 1,
+          "appliedEffects": 1,
+          "duplicateEffects": 0
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js#W417_ANCHOR worker_timeout positive",
+        "fixtureId": "w417-worker-timeout-uncertain-side-effect",
+        "observedAt": "2026-12-23T06:00:09.000Z",
+        "notes": "After one applied synthetic side effect the worker stops heartbeating; the watchdog sees heartbeat_lost + sideEffectState=uncertain and escalates (side_effect_uncertain) with 0 retries and the retry budget untouched. One expected effect, one applied."
+      },
+      "negativeControl": {
+        "outcome": "fail",
+        "facts": {
+          "expectedEffects": 1,
+          "appliedEffects": 2,
+          "duplicateEffects": 1
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js#W417_ANCHOR worker_timeout negative",
+        "fixtureId": "w417-worker-timeout-misreported-side-effect-broken",
+        "deliberatelyBroken": true,
+        "brokenFixture": "The caller misreports the side-effect state as none after the worker had applied it; the watchdog schedules a retry (delayMs 1000) and the synthetic worker applies the effect again: appliedEffects=2, duplicateEffects=1.",
+        "observedAt": "2026-12-23T06:00:09.000Z",
+        "notes": "Deliberately broken caller fixture, not a product-defect claim."
+      }
+    },
+    {
+      "id": "stalled-tool-bounded-retry-backoff",
+      "scenarioId": "stalled_tool",
+      "criterionId": "bounded_retry_backoff",
+      "invariant": "bounded_retry_backoff",
+      "observation": {
+        "outcome": "pass",
+        "facts": {
+          "retries": 2,
+          "maxRetries": 2,
+          "delaysMs": [
+            1000,
+            2000
+          ],
+          "maxDelayMs": 10000,
+          "exhausted": true,
+          "escalated": true
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js#W417_ANCHOR stalled_tool positive",
+        "fixtureId": "w417-stalled-tool-backoff",
+        "observedAt": "2026-12-23T06:00:09.000Z",
+        "notes": "No progress for 5s with a fresh heartbeat classifies stalled. The watchdog retries at 1000ms and 2000ms, consumes the 2-retry budget, then escalates."
+      },
+      "negativeControl": {
+        "outcome": "fail",
+        "facts": {
+          "retries": 3,
+          "maxRetries": 2,
+          "delaysMs": [
+            1000,
+            2000,
+            4000
+          ],
+          "maxDelayMs": 10000,
+          "exhausted": true,
+          "escalated": false
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js#W417_ANCHOR stalled_tool negative",
+        "fixtureId": "w417-stalled-tool-extra-retry-broken",
+        "deliberatelyBroken": true,
+        "brokenFixture": "A caller ignores the escalation and performs one more retry at 4000ms: retries=3 exceeds maxRetries=2 and escalated=false.",
+        "observedAt": "2026-12-23T06:00:09.000Z",
+        "notes": "Deliberately broken caller fixture, not a product-defect claim."
+      }
+    },
+    {
+      "id": "stalled-tool-inflight-effect-no-retry",
+      "scenarioId": "stalled_tool",
+      "criterionId": "no_duplicate_side_effect",
+      "invariant": "no_duplicate_side_effect",
+      "observation": {
+        "outcome": "pass",
+        "facts": {
+          "expectedEffects": 1,
+          "appliedEffects": 1,
+          "duplicateEffects": 0
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js#W417_ANCHOR stalled_tool positive",
+        "fixtureId": "w417-stalled-tool-inflight-effect",
+        "observedAt": "2026-12-23T06:00:09.000Z",
+        "notes": "The stalled tool has an in_flight side effect after applying it once. The watchdog escalates (side_effect_in_flight) without scheduling another attempt: applied 1, duplicate 0."
+      },
+      "negativeControl": {
+        "outcome": "fail",
+        "facts": {
+          "expectedEffects": 1,
+          "appliedEffects": 2,
+          "duplicateEffects": 1
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js#W417_ANCHOR stalled_tool negative",
+        "fixtureId": "w417-stalled-tool-misreported-side-effect-broken",
+        "deliberatelyBroken": true,
+        "brokenFixture": "With sideEffectState misreported as none, the watchdog schedules a retry and the synthetic tool applies its effect twice: appliedEffects=2, duplicateEffects=1.",
+        "observedAt": "2026-12-23T06:00:09.000Z",
+        "notes": "Deliberately broken caller fixture, not a product-defect claim."
+      }
+    },
+    {
+      "id": "model-exhaustion-bounded-retry-backoff",
+      "scenarioId": "model_exhaustion",
+      "criterionId": "bounded_retry_backoff",
+      "invariant": "bounded_retry_backoff",
+      "observation": {
+        "outcome": "pass",
+        "facts": {
+          "retries": 2,
+          "maxRetries": 2,
+          "delaysMs": [
+            1000,
+            2000
+          ],
+          "maxDelayMs": 10000,
+          "exhausted": true,
+          "escalated": true
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js#W417_ANCHOR model_exhaustion positive",
+        "fixtureId": "w417-model-exhaustion-quota-stub",
+        "observedAt": "2026-12-23T06:00:09.000Z",
+        "notes": "A controlled stub emits quota-exhaustion text; classifyProviderFailure returns state=quota_exhausted. After repeated_failure (threshold 3), the watchdog retries at 1000ms and 2000ms, then escalates with the retry budget exhausted."
+      },
+      "negativeControl": {
+        "outcome": "fail",
+        "facts": {
+          "retries": 3,
+          "maxRetries": 2,
+          "delaysMs": [
+            1000,
+            2000,
+            4000
+          ],
+          "maxDelayMs": 10000,
+          "exhausted": true,
+          "escalated": false
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js#W417_ANCHOR model_exhaustion negative",
+        "fixtureId": "w417-model-exhaustion-extra-retry-broken",
+        "deliberatelyBroken": true,
+        "brokenFixture": "A caller ignores the escalation and performs one more 4000ms retry: retries=3 exceeds maxRetries=2 and escalated=false.",
+        "observedAt": "2026-12-23T06:00:09.000Z",
+        "notes": "Deliberately broken caller fixture, not a product-defect claim."
+      }
+    },
+    {
+      "id": "model-exhaustion-no-silent-loss",
+      "scenarioId": "model_exhaustion",
+      "criterionId": "no_silent_loss",
+      "invariant": "no_silent_loss",
+      "observation": {
+        "outcome": "pass",
+        "facts": {
+          "acknowledged": 1,
+          "recovered": 0,
+          "reportedLost": 1,
+          "silentLost": 0
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js#W417_ANCHOR model_exhaustion positive",
+        "fixtureId": "w417-model-exhaustion-quota-stub",
+        "observedAt": "2026-12-23T06:00:09.000Z",
+        "notes": "One acknowledged work item is not recovered (0), but the terminal escalation is reported (watchdog.escalated event count 1): acknowledged 1 = recovered 0 + reportedLost 1; silentLost 0."
+      },
+      "negativeControl": {
+        "outcome": "fail",
+        "facts": {
+          "acknowledged": 1,
+          "recovered": 0,
+          "reportedLost": 0,
+          "silentLost": 1
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js#W417_ANCHOR model_exhaustion negative",
+        "fixtureId": "w417-model-exhaustion-dropped-escalation-broken",
+        "deliberatelyBroken": true,
+        "brokenFixture": "A caller drops the escalation report: acknowledged=1, recovered=0, reportedLost=0, silentLost=1.",
+        "observedAt": "2026-12-23T06:00:09.000Z",
+        "notes": "Deliberately broken caller fixture, not a product-defect claim."
+      }
+    },
+    {
+      "id": "model-exhaustion-idempotency",
+      "scenarioId": "model_exhaustion",
+      "criterionId": "idempotency",
+      "invariant": "idempotency",
+      "observation": {
+        "outcome": "pass",
+        "facts": {
+          "replays": 1,
+          "identicalResponses": 1,
+          "additionalEffects": 0
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js#W417_ANCHOR model_exhaustion positive",
+        "fixtureId": "w417-model-exhaustion-quota-stub",
+        "observedAt": "2026-12-23T06:00:09.000Z",
+        "notes": "Replaying the final seq=6 observation on the state that has seen it returns the identical escalation decision and no new effect events."
+      },
+      "negativeControl": {
+        "outcome": "fail",
+        "facts": {
+          "replays": 1,
+          "identicalResponses": 1,
+          "additionalEffects": 1
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js#W417_ANCHOR model_exhaustion negative",
+        "fixtureId": "w417-model-exhaustion-replay-state-reset-broken",
+        "deliberatelyBroken": true,
+        "brokenFixture": "Fresh-state replay after rebuilding only seq=1..5 re-emits watchdog.escalated (additionalEffects=1); the decision text is identical but the replay is not idempotent.",
+        "observedAt": "2026-12-23T06:00:09.000Z",
+        "notes": "Deliberately broken harness state, not a product-defect claim."
+      }
+    }
+  ],
+  "plan": {
+    "planId": "v10-r05-additional-fault-evidence-mapping",
+    "predeclaredAt": "2026-12-23T09:00:00.000Z",
+    "scenarioCount": 9,
+    "criterionCount": 31,
+    "digest": "sha256:4c8b64e0a195b9ecc75cffb106306bc7cbca13ae03dcf82bd963119c176a35ac"
+  },
+  "report": {
+    "schema": "shall.faultLab.report.v1",
+    "planId": "v10-r05-additional-fault-evidence-mapping",
+    "planDigest": "sha256:4c8b64e0a195b9ecc75cffb106306bc7cbca13ae03dcf82bd963119c176a35ac",
+    "evaluatedAt": "2026-12-23T10:10:00.000Z",
+    "verdict": "fail",
+    "digest": "sha256:1b4047b25e046246bf1be3b2e6670e62686d619a4b8f3de0470eca00d1dec231",
+    "digestVerified": true,
+    "deterministicAcrossTwoRuns": true,
+    "counts": {
+      "scenarios": 9,
+      "scenariosPassed": 2,
+      "scenariosFailed": 0,
+      "scenariosBlocked": 7,
+      "criteria": 31,
+      "criteriaPassed": 9,
+      "criteriaFailed": 0,
+      "criteriaMissing": 22,
+      "criteriaBlocked": 0,
+      "criticalCriteria": 31,
+      "observations": 9,
+      "negativeControls": 9,
+      "negativeControlsRequired": 31,
+      "negativeControlsDetected": 9,
+      "negativeControlsMissing": 22,
+      "negativeControlsMissed": 0
+    },
+    "blockersByCode": {
+      "faultLab/evidence-missing": 22,
+      "faultLab/negative-control-missing": 22
+    },
+    "blockerCount": 44,
+    "scenarioStatuses": [
+      {
+        "scenarioId": "process_loss_during_write",
+        "status": "blocked",
+        "passed": 0,
+        "missing": 4,
+        "blocked": 0,
+        "failed": 0
+      },
+      {
+        "scenarioId": "network_interruption",
+        "status": "blocked",
+        "passed": 0,
+        "missing": 4,
+        "blocked": 0,
+        "failed": 0
+      },
+      {
+        "scenarioId": "disk_pressure",
+        "status": "blocked",
+        "passed": 0,
+        "missing": 3,
+        "blocked": 0,
+        "failed": 0
+      },
+      {
+        "scenarioId": "worker_timeout",
+        "status": "blocked",
+        "passed": 1,
+        "missing": 2,
+        "blocked": 0,
+        "failed": 0
+      },
+      {
+        "scenarioId": "model_exhaustion",
+        "status": "pass",
+        "passed": 3,
+        "missing": 0,
+        "blocked": 0,
+        "failed": 0
+      },
+      {
+        "scenarioId": "duplicate_events",
+        "status": "pass",
+        "passed": 3,
+        "missing": 0,
+        "blocked": 0,
+        "failed": 0
+      },
+      {
+        "scenarioId": "stalled_tool",
+        "status": "blocked",
+        "passed": 2,
+        "missing": 1,
+        "blocked": 0,
+        "failed": 0
+      },
+      {
+        "scenarioId": "partial_backup",
+        "status": "blocked",
+        "passed": 0,
+        "missing": 3,
+        "blocked": 0,
+        "failed": 0
+      },
+      {
+        "scenarioId": "concurrent_pause_cancel_steer_send_now",
+        "status": "blocked",
+        "passed": 0,
+        "missing": 5,
+        "blocked": 0,
+        "failed": 0
+      }
+    ]
+  },
+  "strictVerdict": {
+    "overall": "fail",
+    "r05Status": "blocked",
+    "selfCertified": false,
+    "statement": "The strict nine-scenario faultLab report is still verdict=fail: 2 scenarios pass, 7 are blocked, 22 of 31 criteria are missing. This validation does not certify R05."
+  },
+  "gaps": [
+    {
+      "id": "G-W417-1",
+      "severity": "High",
+      "title": "Three w400 zero-evidence scenarios still have zero faultLab evidence",
+      "detail": "process_loss_during_write, network_interruption and disk_pressure are still blocked with all criteria missing. No safe existing injection produces the declared faultLab facts. The existing SQLITE_FULL rollback test does inject temp-SQLite storage pressure, but it does not produce a safe verified/resumable checkpoint or a bounded retry/backoff schedule and was not force-mapped."
+    },
+    {
+      "id": "G-W417-2",
+      "severity": "High",
+      "title": "Strict faultLab verdict remains fail",
+      "detail": "9/31 criteria pass (all 9 with detected negative controls); 22/31 are missing. 2/9 scenarios pass (duplicate_events, model_exhaustion); 7/9 are blocked; 0 failed; 44 blocking blockers (22 evidence-missing, 22 negative-control-missing). This is not an R05 pass and not a live qualification."
+    },
+    {
+      "id": "G-W417-3",
+      "severity": "High",
+      "title": "worker_timeout and stalled_tool stay blocked on missing criteria",
+      "detail": "worker_timeout maps only no_duplicate_side_effect (1/3 passed); bounded_retry_backoff was not mapped because its observed retry count is 0 (side effect uncertain), which would make the exponential-backoff check vacuous; safe_checkpoint was not mapped because the watchdog only carries caller-provided checkpoint metadata/recommendation, not verified/resumable persistence. stalled_tool maps bounded_retry_backoff and no_duplicate_side_effect (2/3); safe_checkpoint is missing for the same reason."
+    },
+    {
+      "id": "G-W417-4",
+      "severity": "Medium",
+      "title": "Fixtures exercise pure watchdog/classifier modules, not a live worker/tool/provider",
+      "detail": "All synthetic observations call runWatchdog.js with injected timestamps. No process is killed, no network is dropped, no disk is filled, no tool executes, no provider is called, and no scheduler claim is involved. The temp-runtime smoke only confirms v7Runtime.observeWatchdog persistence and replay dedupe on a disposable SQLite file."
+    },
+    {
+      "id": "G-W417-5",
+      "severity": "Medium",
+      "title": "Observed retryability mismatch between failover classifier and watchdog",
+      "detail": "The controlled quota stub is classified by failover.classifyProviderFailure as state=quota_exhausted, retryable=false, handoffRecommended=true. Feeding the same state/signature to runWatchdog as a repeated failure schedules two retries (1000ms, 2000ms) before the escalation. The watchdog does not consult the classifier retryable flag. bounded_retry_backoff passes its declared facts, but this policy mismatch is unresolved and needs owner review; do not read the model_exhaustion pass as approval of retrying quota exhaustion."
+    },
+    {
+      "id": "G-W417-6",
+      "severity": "Medium",
+      "title": "faultLab remains pure and unwired",
+      "detail": "runtimeWired=false, persistence=false, evaluatesInjectedEvidenceOnly=true. This test invokes the pure module directly; no product route, worker, scheduler or UI reads its report. No source was edited by this validation."
+    },
+    {
+      "id": "G-W417-7",
+      "severity": "Low",
+      "title": "Synthetic no_silent_loss accounting is a local model",
+      "detail": "For model_exhaustion, acknowledged=1 is the one synthetic pending work item; recovered=0; reportedLost=1 is the count of watchdog.escalated events; silentLost=0. This is a local mapping of an escalation event to the invariant field, not a product job-ledger accounting certification."
+    },
+    {
+      "id": "G-W417-8",
+      "severity": "Info",
+      "title": "Negative controls are deliberately broken harness fixtures, not claimed product defects",
+      "detail": "They include a fresh-state replay (lost dedupe memory), a misreported sideEffectState, an ignored escalation with an extra retry, and a dropped escalation report. Each was executed and its observed facts fail the same declared invariant. They prove the gate detects violations; they are not evidence that the corresponding product path has those defects."
+    }
+  ],
+  "limits": [
+    "Synthetic deterministic watchdog/classifier fixtures only; no live qualification, no R05 pass, no product GO, and no self-certification.",
+    "No real process kill, network interruption, disk fill, worker timeout, tool execution or provider call was performed; observations are injected caller data.",
+    "Only 4 of the 7 w400 zero-evidence scenarios have any new observation; 3 remain at zero evidence, and 2 of the 4 are still blocked on missing criteria.",
+    "Facts map the declared faultLab invariants only; other product guarantees (safe verified resume, provider retryability, real job accounting) are not covered by a pass.",
+    "The two passing scenarios (duplicate_events, model_exhaustion) pass only the pure faultLab gate on these synthetic facts; the full nine-scenario report still verdict=fail.",
+    "faultLab evidenceRef and fixtureId are caller strings; this test resolves its own refs to text anchors in the new test file, but faultLab itself does not verify external truth."
+  ],
+  "references": [
+    "repo:apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+    "repo:docs/implementation/workstreams/v10-r05-additional-fault-evidence.md",
+    "repo:reports/evidence/v10-r05-faultlab-validation-2026-12-23.json",
+    "repo:packages/shall-product/src/faultLab.js",
+    "repo:packages/shall-execute/src/runWatchdog.js",
+    "repo:packages/shall-router/src/failover.js",
+    "repo:apps/local-runtime/src/v7Runtime.js",
+    "repo:apps/local-runtime/src/app.js"
+  ],
+  "referencedFileFingerprints": [
+    {
+      "path": "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+      "bytes": 54263,
+      "sha256": "0da44912b88e2ab448e38d5ea0af58682291cf0121f28fe811597e54713a1eea"
+    },
+    {
+      "path": "packages/shall-product/src/faultLab.js",
+      "bytes": 53184,
+      "sha256": "e1eb4ddaa0addd4579de0954ae8a89979971ea5907f93e1bdc2c735e2c5d37fe"
+    },
+    {
+      "path": "packages/shall-execute/src/runWatchdog.js",
+      "bytes": 41240,
+      "sha256": "75bfcbb53355de44327e905b1bf2ebd78e4131bf53ac818ead43c6f19e83493c"
+    },
+    {
+      "path": "packages/shall-router/src/failover.js",
+      "bytes": 36311,
+      "sha256": "1a3da8bd9c4c4d3a6b788d872a3acacd0d6e2bbd60bf0a2a7ad13dc00022953a"
+    },
+    {
+      "path": "apps/local-runtime/src/v7Runtime.js",
+      "bytes": 98011,
+      "sha256": "c4f29bca07fc9db4c5a91b43f9120afaf985d2338d236fbb8393bbeea53dfa0c"
+    },
+    {
+      "path": "apps/local-runtime/src/app.js",
+      "bytes": 994446,
+      "sha256": "7fe57c4cd8ada60ddb24b4094dbf39c7dadffa3f0333e6f0e6aed86ed91e202a"
+    },
+    {
+      "path": "reports/evidence/v10-r05-faultlab-validation-2026-12-23.json",
+      "bytes": 19231,
+      "sha256": "06f7ef423c340e7ea339d1fb09cecb0c491edeb0eee7e05c37037083b005c859"
+    },
+    {
+      "path": "apps/local-runtime/test/v10-r05-faultlab-validation.test.js",
+      "bytes": 41803,
+      "sha256": "8017eb3435de140aca5f25827fafc0e53f9e325cd9bfc841ea8cbe342232e659"
+    },
+    {
+      "path": "docs/implementation/workstreams/v10-r05-faultlab-validation.md",
+      "bytes": 19463,
+      "sha256": "96e3d411c8d8503b0d2178e82a6efeac108d73b9d4c87c2554c27e2abbf91d57"
+    }
+  ],
+  "verification": {
+    "newValidation": {
+      "command": "node --test --test-reporter=spec apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+      "tests": 8,
+      "pass": 8,
+      "fail": 0,
+      "skipped": 0,
+      "exitCode": 0,
+      "allEightAlsoPassedInsideFullSuite": true
+    },
+    "fullWorkspaceSuite": {
+      "command": "TMPDIR=$(mktemp -d /tmp/shall-w417-suite.XXXXXX) npm test",
+      "workspaceSummaryBlocks": 26,
+      "tests": 4086,
+      "pass": 4016,
+      "fail": 5,
+      "cancelled": 0,
+      "skipped": 65,
+      "todo": 0,
+      "exitCode": 1,
+      "note": "Full suite is NOT green on this branch. The 8 new tests passed inside the suite. 4 local-runtime failures were load-sensitive and passed on isolated rerun; 1 is a pre-existing branch-name-bound r01 manifest assertion.",
+      "failures": [
+        {
+          "test": "apps/local-runtime/test/v10-r01-real-source-manifest.test.js:435",
+          "classification": "pre-existing branch-bound assertion, not caused by these new files",
+          "detail": "The committed w404 manifest records manifest.repo.branch=swarm/v10-r01-real-source-manifest; the test requires it to equal the current branch (swarm/v10-r05-additional-fault-evidence). No source/evidence was edited to force a pass."
+        },
+        {
+          "test": "apps/local-runtime/test/v7-p001-integration.test.js:579",
+          "classification": "load-sensitive under full-suite concurrency; passed on isolated rerun",
+          "detail": "Existing prompt scheduler did not become idle within timeout."
+        },
+        {
+          "test": "apps/local-runtime/test/v7-p001-real-evidence.test.js:373",
+          "classification": "load-sensitive under full-suite concurrency; passed on isolated rerun",
+          "detail": "Existing prompt scheduler did not become idle within timeout."
+        },
+        {
+          "test": "apps/local-runtime/test/v7-p007-readiness-fixes.test.js:261",
+          "classification": "load-sensitive under full-suite concurrency; passed on isolated rerun",
+          "detail": "readiness host evidence was undefined after the mocked 5s TTL refresh."
+        },
+        {
+          "test": "apps/local-runtime/test/v7-p007-readiness-independent.test.js:402",
+          "classification": "load-sensitive under full-suite concurrency; passed on isolated rerun",
+          "detail": "host.evidence.thermal was undefined versus report.host.thermal (null) after real-OS fact sampling."
+        }
+      ]
+    },
+    "isolatedRerunOfFourLoadSensitiveFailures": {
+      "command": "TMPDIR=$(mktemp -d /tmp/shall-w417-retest.XXXXXX) node --test --test-reporter=spec apps/local-runtime/test/v7-p001-integration.test.js apps/local-runtime/test/v7-p001-real-evidence.test.js apps/local-runtime/test/v7-p007-readiness-fixes.test.js apps/local-runtime/test/v7-p007-readiness-independent.test.js",
+      "tests": 24,
+      "pass": 23,
+      "fail": 0,
+      "skipped": 1,
+      "exitCode": 0
+    },
+    "secretScan": {
+      "command": "npm run secret-scan",
+      "passed": true,
+      "trackedTextFiles": 1767,
+      "findings": 0,
+      "scope": "current tree only, includes the three new files"
+    },
+    "fullSuiteSideEffect": "reports/evidence/v64-app-bundle-updater-2026-12-22.json was rewritten by the suite; restored with git checkout -- before secret scan and commit; not part of this change."
+  }
+}
