@@ -4,6 +4,12 @@
 > **Task:** `HELP-PWR-V145-INDEPENDENT-AUDIT` · **Branch:** `swarm/v10-help-pwr-v145-independent-audit` · **Base / HEAD:** `a7619b42d6ae94475c3d21ad976a02964a7f487f` · **Worktree:** `.worktrees/worker-634-help-v145-audit`
 > **As of:** 2026-12-23 (Asia/Dubai) · Node v24.15.0 · keychain-free targeted tests only · no real account, device, network, browser, deployment or spend action
 
+> **Addendum (w635, 2026-12-23 — Help v1.4.6):** the three Low findings below (W634-F1, W634-F2,
+> W634-F3) were **addressed by the docs-only w635 pass** in Help v1.4.6
+> (`swarm/v7-pwr-help-v146-fixes`, fix commit `f215a91a`). The v1.4.5 audit text below is kept
+> as the historical record and is not rewritten; see §8 for the fix status and new identities.
+> Help remains RED and this AI audit is still NOT human review.
+
 **Directive anchors read:** the assignment message; the product source at HEAD; Help v1.4.5 `docs/help/shall-help.v1.json`; `packages/shall-product/src/contextualHelp.js`; `packages/shall-product/src/powerRecovery.js`; `apps/local-runtime/src/v7PowerRecoveryWiring.js`; the PWR registration/default-deny gate in `apps/local-runtime/src/app.js`; the PWR panel/loader/hooks in `apps/local-runtime/src/v3-client.js`; `reports/evidence/v7-help-pwr-v145-2026-12-23.json`; the w627 H08 inventory + validation evidence; the frozen v1.4.4 PWR evidence.
 
 ---
@@ -143,3 +149,36 @@ The 7 skips are all default-skipped opt-in Chromium/live tests (no `SHALL_*` liv
 3. **No new PWR runtime capability is justified by this audit.** Keep the route/panel as read-only, owner-only, server-injected, all-untested-by-default; any real hardware/battery/relay/Intel evidence remains explicitly gated and unclaimed.
 
 **Evidence:** `reports/evidence/v10-help-pwr-v145-independent-audit-2026-12-23.json` · test file `apps/local-runtime/test/v10-help-pwr-v145-independent.test.js` (19 tests: 16 invariant/negative-control, 3 finding-pin).
+
+
+---
+
+## 8. Addendum — W634 findings addressed by w635 (Help v1.4.6, not silently rewritten)
+
+**Recorded:** 2026-12-23 (Asia/Dubai) · task `PWR-HELP-V146-FIXES` · branch
+`swarm/v7-pwr-help-v146-fixes` · fix commit `f215a91a17f106b8c5712919d0f3787edbe59b68` ·
+workstream `docs/implementation/workstreams/v10-help-pwr-v146-fixes.md`.
+
+This is a docs/content-only v1.4.6 pass. The v1.4.5 findings above remain true of v1.4.5 and the
+historical audit evidence JSON is unchanged. The three findings are now **FIXED** in v1.4.6:
+
+| Finding | v1.4.5 defect (historical) | v1.4.6 fix (w635) |
+|---|---|---|
+| W634-F1 | `power-panel` `effect` claimed the read-only panel/route return "deep-frozen JSON reports" | `effect` EN+AR now says read-only JSON reports and states the truth: pure evaluator sub-reports are frozen server-side, but the route HTTP JSON body is a plain cloned object and the browser `JSON.parse` data is not frozen. The pure `power-readiness` effect still correctly describes the pure evaluator's frozen return. |
+| W634-F2 | wayfinding said "My Devices → Device Power & Recovery" (no such rendered nav label) | wayfinding now says **"Remote Control → Device Power & Recovery"** in the EN+AR article and PWR contextual sets (plus regenerated embed); the rendered nav label/heading remains `Remote Control`, and the panel stays inside `renderRemote()`. PWR content no longer uses "My Devices" wayfinding. |
+| W634-F3 | "another only when you press Refresh" was not absolute | EN+AR now says GET on open, explicit Refresh, **and when the current view reloads** (project/workspace or route change, same-view re-entry); there is no timer or polling. Static code invariants are unchanged. |
+
+The independent suite `apps/local-runtime/test/v10-help-pwr-v145-independent.test.js` was updated
+(the file name is kept) so its three FINDING tests now verify F1/F2/F3 are fixed in v1.4.6 while
+keeping all corroborated invariants and negative controls: **19/19 pass**. Current source/client
+identity pins moved (Help v1.4.6: 607,089 B / raw `cda7202d…` / semantic `dd7342f6…`; v3-client
+33,229 lines / 2,829,343 B / `6c3bc6b6…`), with `pinRefreshW635` added to the current H08/new-UI
+validation evidence. The v1.4.4 and v1.4.5 PWR evidence files stay frozen. Counts are unchanged
+(30 articles / 18 critical / 160+160 sections / 60 examples / 101 entries / 72 error codes / 20
+flags / 262 queries) and Help remains **RED** (`reviewed:false`, 18 critical pending, 0/18
+independent). Targeted keychain-free run for this pass: **390 tests — 375 pass / 0 fail / 15
+opt-in skips**. No live Chromium/browser rerun. See the w635 workstream doc for the full file list
+and verification table.
+
+**Status of the three findings: FIXED in Help v1.4.6 (w635).** This addendum does not change the
+historical v1.4.5 verdict or fabricate a review.
