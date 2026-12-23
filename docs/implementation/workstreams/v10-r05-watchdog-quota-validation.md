@@ -54,6 +54,15 @@
 > facts, digests and verdicts are unchanged. See
 > `docs/implementation/workstreams/v7-appjs-pins-after-w549.md`.
 
+>
+> **SW-601/R05 — current-validation pin refresh at 3aa3f402.** Later legitimate
+> merges changed `app.js` (`999901`→`1001927`), `v7Runtime.js`
+> (`98011`→`99017`), the w417 JSON/test/doc and this test/doc after the W550
+> pins; the evidence JSON records current bytes/SHA-256 through
+> `fingerprintRefreshW601`. Counts, claims, facts, digests and verdicts are
+> unchanged. See
+> `docs/implementation/workstreams/v7-current-validation-pins-batch-3aa3f402.md`.
+
 **Verdict for the Lead:** the SW-425 core policy holds under independent
 purity-only fixtures. A first `quota_exhausted` observation with
 `retryable:false` immediately becomes `non_retryable_failure`: the reducer

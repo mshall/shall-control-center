@@ -20,6 +20,12 @@
 // package_manifest_disagreement was fixed in w556; the probe test below now
 // asserts that a matching realistic manifest is accepted and that a genuine
 // overlapping-claim conflict still becomes package_manifest_disagreement.
+//
+// SW-601/R05 current-validation pin refresh at base 3aa3f402: later legitimate
+// merges changed app.js to 1001927 bytes (still 16276 lines, SHA-256
+// b364e7870e70419e47bdcced0e05e4d54b342349a8bead37eaf83fee4faac185) after
+// the w549/w550 pins. The static-scope assertion now pins those current bytes;
+// the 14 tests, findings and verdict are unchanged.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -1058,7 +1064,11 @@ test('W554 static scope: helper is read-only (fs read + path only), route import
   const appSource = readFileSync(path.join(HERE, '../src/app.js'), 'utf8');
   const appLines = appSource.split('\n').length - (appSource.endsWith('\n') ? 1 : 0);
   assert.equal(appLines, 16276, 'app.js stays exactly at its 16276-line base');
-  assert.equal(Buffer.byteLength(appSource, 'utf8'), 999901, 'app.js bytes are the w549/w550 pinned 999901');
+  assert.equal(Buffer.byteLength(appSource, 'utf8'), 1001927,
+    'app.js bytes are the SW-601 current pin 1001927');
+  assert.equal(createHash('sha256').update(appSource).digest('hex'),
+    'b364e7870e70419e47bdcced0e05e4d54b342349a8bead37eaf83fee4faac185',
+    'app.js SHA-256 is the SW-601 current pin');
   assert.equal((appSource.match(/registerReleaseRoute\(app/g) ?? []).length, 1);
   assert.equal((appSource.match(/runtimeBuildInfo/g) ?? []).length, 2, 'one createApp option + one pass-through');
   assert.ok(appSource.includes('runtimeBuildInfo = null'));

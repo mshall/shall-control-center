@@ -75,6 +75,15 @@
 > mappings, digests and verdicts are unchanged. See
 > `docs/implementation/workstreams/v7-appjs-pins-after-w549.md`.
 
+>
+> **SW-601/R05 — current-validation pin refresh at 3aa3f402.** Later legitimate
+> merges changed the referenced w417 evidence JSON (pins refreshed), this
+> test/doc and `promptQueueOperations.js` (`64723`→`66598` bytes) after the
+> W550 pins; the evidence JSON records current bytes/SHA-256 through
+> `fingerprintRefreshW601`. The 6 scenarios (3 passed), 31 criteria, counts,
+> mappings, digests and the `fail` verdict are unchanged. See
+> `docs/implementation/workstreams/v7-current-validation-pins-batch-3aa3f402.md`.
+
 ## 1. Scope — three NEW files only, zero source edits
 
 | File | Change |

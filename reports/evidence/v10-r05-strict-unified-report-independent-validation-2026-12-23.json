@@ -31,22 +31,22 @@
   },
   "underTest": {
     "evidenceFile": "reports/evidence/v10-r05-strict-nine-scenario-validation-2026-12-23.json",
-    "evidenceFileSha256": "5e6ca9e79a8516a4b1ca125d402d9309184a9b6b44bcaafe2d58918e9356041f",
+    "evidenceFileSha256": "d4e15d9399602c68df93d0e663ca8c7d92d5c60aa7a6bb5545591b24dbf5ea52",
     "files": [
       {
         "path": "reports/evidence/v10-r05-strict-nine-scenario-validation-2026-12-23.json",
-        "bytes": 155739,
-        "sha256": "5e6ca9e79a8516a4b1ca125d402d9309184a9b6b44bcaafe2d58918e9356041f"
+        "bytes": 157598,
+        "sha256": "d4e15d9399602c68df93d0e663ca8c7d92d5c60aa7a6bb5545591b24dbf5ea52"
       },
       {
         "path": "apps/local-runtime/test/v10-r05-strict-nine-scenario-validation.test.js",
-        "bytes": 36542,
-        "sha256": "4478004d884d5ee1060b205f7acc57174eb3e2b4555d94b5c7c5bd45d8e8f69f"
+        "bytes": 39732,
+        "sha256": "cc746fe1b65fa179b8f11a44e4738e5d8d4efd21d6fadcc2405e537c1388efee"
       },
       {
         "path": "docs/implementation/workstreams/v10-r05-strict-nine-scenario-report.md",
-        "bytes": 17495,
-        "sha256": "7b84fd6a31ad7b3ece79cb1b1bc62fb47903d5a6f74dc0aff732cd75b1897047"
+        "bytes": 18496,
+        "sha256": "fd0f30d5a7df268cf60ba4eb2c305a189986f73655961cf35273130ca752161e"
       }
     ],
     "task": "SW-570/R05/P0",
@@ -224,8 +224,8 @@
       "key": "w417",
       "file": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
       "task": "SW-417/R05",
-      "bytes": 66617,
-      "sha256": "db0ad09fb734550cd6f703a4e08d093a79a573466e075a32e7a5430932152815",
+      "bytes": 69544,
+      "sha256": "4c5e9fd446c582af64ebd9473eb6c36e04f48c29b13f33d540c4bc5bbe577896",
       "planDigest": "sha256:4c8b64e0a195b9ecc75cffb106306bc7cbca13ae03dcf82bd963119c176a35ac",
       "reportDigest": "sha256:4c07f7c63bab4202991a38e6524bba4355b99ebe50e54e43d45b2cbbf6d6a67c",
       "counts": {
@@ -249,14 +249,15 @@
       "verdict": "fail",
       "planDigestRebuiltFromCatalogAndRecordedClock": true,
       "reportDigestRebuiltFromMappings": true,
-      "byteUnchangedFromW570Pin": true
+      "byteUnchangedFromW570Pin": false,
+      "pinsRefreshedBy": "SW-601/R05"
     },
     {
       "key": "w436",
       "file": "reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json",
       "task": "SW-436/R05",
-      "bytes": 61420,
-      "sha256": "389e841fd79670829431e2cb91a746d1dcfc3716282126d0544b7a4e604e4ad1",
+      "bytes": 64628,
+      "sha256": "36037ff7ca8df63798513e149415192a055f692f7662ccff57f1088e4384ce91",
       "planDigest": "sha256:4613ef25aefe13debc8d32cce644bc962bfd55fd319ba1b7d78edf721e082011",
       "reportDigest": "sha256:8f663e2b206df9caf6a899b8ab2341b6690ff2edf0852860e4499d0a37df8455",
       "counts": {
@@ -280,14 +281,15 @@
       "verdict": "fail",
       "planDigestRebuiltFromCatalogAndRecordedClock": true,
       "reportDigestRebuiltFromMappings": true,
-      "byteUnchangedFromW570Pin": true
+      "byteUnchangedFromW570Pin": false,
+      "pinsRefreshedBy": "SW-601/R05"
     },
     {
       "key": "w560",
       "file": "reports/evidence/v10-r05-watchdog-stall-exhaustion-evidence-2026-12-23.json",
       "task": "SW-560/R05/P0",
-      "bytes": 24951,
-      "sha256": "b1e739007e7a8a6d502e6cb1194fc1489a58f38b9ee5a6704a5b65ec4e999bff",
+      "bytes": 26887,
+      "sha256": "5481ce48aa5c93d5cc2551b4c204032145d1775a98efec817cbe82a660f49a49",
       "planDigest": "sha256:dfb103c4be8c6f433c718dbc2966c109bb1af3e3066e40a1437499debeadbd96",
       "reportDigest": "sha256:9bee87f256914a65baf3a3a6168dc28b4da80538f082b7fc3049c0d02c9e00c0",
       "counts": {
@@ -311,7 +313,8 @@
       "verdict": "fail",
       "planDigestRebuiltFromCatalogAndRecordedClock": true,
       "reportDigestRebuiltFromMappings": true,
-      "byteUnchangedFromW570Pin": true
+      "byteUnchangedFromW570Pin": false,
+      "pinsRefreshedBy": "SW-601/R05"
     },
     {
       "key": "w561",
@@ -349,7 +352,7 @@
     {
       "id": "W573-F1",
       "severity": "Medium",
-      "status": "open",
+      "status": "fixed",
       "title": "R05 historical provenance pins are stale at base 3de37c89 after SW-568 changed v7Runtime.js",
       "detail": "w570 verification says its 8 targeted files passed 68/68 at its base 55001ff5. At base 3de37c89, w417 evidence test is 7/8 pass and w434 quota validation test is 12/13 pass; each fails only its evidence-JSON fingerprint assertion for apps/local-runtime/src/v7Runtime.js: recorded bytes 98011 vs current 99017. SW-568 commit f40241ab added 15 lines to v7Runtime.js (98011→99017) and changed goalPromptWorker.js (18073→24404); merged at 3de37c89. w568 doc §4 disclosed the failing pins and asked for a dedicated refresh, but no evidence/doc pin refresh landed. w570 itself never pinned v7Runtime.js or goalPromptWorker.js, so its own 8 tests still pass. The sealed w570 plan/report/counts remain valid.",
       "observed": [
@@ -371,12 +374,14 @@
         }
       ],
       "impact": "w570 verification table (68 tests, 68 pass) and reproduction line are base-time snapshots only; at HEAD its 8 files yield 66 pass / 2 fail. Do not claim those pin tests pass at HEAD; a separate provenance pin refresh is needed. Historical files were not edited and w570 evidence is not invalidated.",
-      "recommendation": "Dedicated R05 provenance pin-refresh slice; do not fold it into this validation or edit frozen evidence."
+      "recommendation": "Dedicated R05 provenance pin-refresh slice; do not fold it into this validation or edit frozen evidence.",
+      "fixedBy": "SW-601/R05",
+      "resolution": "SW-601 refreshed the R05 evidence fingerprints through fingerprintRefreshW601 (w417/w434/w436/w480 + w570/w573 evidence/test/doc) at base 3aa3f402; w417/w434/w436/w480 and w570 tests pass again; the sealed plan/report digests and counts are unchanged."
     },
     {
       "id": "W573-F2",
       "severity": "Low",
-      "status": "open",
+      "status": "superseded",
       "title": "w570 wiring-limit sentence is superseded by the merged SW-568 wiring",
       "detail": "w570 limits[1] (doc W570-L2) says watchdogRecovery (SW-568) is in progress and not imported by v7Runtime.js, app.js or goalPromptWorker.js, and that no HTTP/worker path calls the durable methods. At base 3de37c89 SW-568 is merged (f40241ab; merge 3de37c89): v7Runtime.js imports createWatchdogRecoveryRuntime from watchdogRecoveryWiring.js (line 52), creates it per runtime (line 532), exposes watchdogRecovery (line 2079); goalPromptWorker.js references watchdogRecovery (lines 63,179); w568 wiring test is 5/5 pass. The sentence was true at w570 base 55001ff5 and is preserved unchanged as history.",
       "impact": "No effect on plan/report/counts/digests. w570 referenced fingerprints do not include v7Runtime.js/goalPromptWorker.js, so its own tests still pass. Do not cite the w570 limit sentence as current wiring truth; cite the w568 handoff.",
@@ -385,7 +390,9 @@
         "apps/local-runtime/src/watchdogRecoveryWiring.js",
         "apps/local-runtime/src/v7Runtime.js",
         "apps/local-runtime/src/goalPromptWorker.js"
-      ]
+      ],
+      "supersededBy": "SW-601/R05",
+      "resolution": "w570 limits stay retained verbatim as the base-time snapshot; at 3aa3f402 SW-568 watchdogRecovery wiring and SW-583 Steer route/queue UI are merged/shipped and the W573 test now asserts the current Steer UI markers. W570 sealed plan/report digests unchanged."
     }
   ],
   "verification": {
@@ -511,5 +518,39 @@
     "Current R05 provenance pins are not clean: see W573-F1. w570 remains internally valid; do not cite its 68/68 reproduction as current.",
     "Current wiring differs from the w570 snapshot: SW-568 is merged (see W573-F2); use its handoff for current wiring status. Its two-generals/at-least-once caveats remain.",
     "This audit did not run nested tests from inside the test file and did not regenerate evidence; run counts in the verification block are from the actual targeted commands at base 3de37c89."
-  ]
+  ],
+  "amendmentW601": {
+    "task": "SW-601/R05",
+    "worker": "w601-runtime-pins-batch",
+    "branch": "swarm/v7-r05-runtime-current-validation-reconcile",
+    "worktree": ".worktrees/worker-601-runtime-pins-batch",
+    "baseCommit": "3aa3f4028d135e5749968e0a8c08d04ffd51a4ae",
+    "refreshedAt": "2026-12-23T13:05:26Z",
+    "cause": "SW-601/R05 current-validation provenance refresh at base 3aa3f402: later legitimate merges changed promptQueueOperations.js (64723→66598 bytes), app.js (999901→1001927), v7Runtime.js (98011→99017), this test/doc and the w417/w434/w436/w570 evidence/test/doc after the W573 snapshot.",
+    "method": "Updated underTest and historicalEvidence file hashes to current bytes (same sealed plan/report digests, counts and fail verdicts); marked W573-F1 fixed and W573-F2 superseded; amended the W573 test W573-F2 wording to assert the current SW-583 Steer UI markers without changing w570 evidence limits. Re-ran the W573 test: 9/9 pass.",
+    "underTestFilesRefreshed": [
+      "reports/evidence/v10-r05-strict-nine-scenario-validation-2026-12-23.json",
+      "apps/local-runtime/test/v10-r05-strict-nine-scenario-validation.test.js",
+      "docs/implementation/workstreams/v10-r05-strict-nine-scenario-report.md"
+    ],
+    "historicalEvidenceHashRefreshed": [
+      "w417",
+      "w436",
+      "w560"
+    ],
+    "sealedPlanDigest": "sha256:488b5374281227de6ca79b07d7ed779b2db8b9002900dec83e53c3ecd4fadfaa",
+    "sealedReportDigest": "sha256:f765243ed9d19745439edb8910ea76db0defc83520d74ef578f151d6c0d40a86",
+    "planDigestUnchanged": true,
+    "reportDigestUnchanged": true,
+    "factsChanged": false,
+    "countsChanged": false,
+    "reverified": {
+      "tests": 9,
+      "pass": 9,
+      "fail": 0,
+      "skipped": 0
+    },
+    "sourceEdits": 0,
+    "doc": "docs/implementation/workstreams/v7-current-validation-pins-batch-3aa3f402.md"
+  }
 }

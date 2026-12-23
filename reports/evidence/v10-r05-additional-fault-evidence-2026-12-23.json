@@ -881,8 +881,8 @@
   "referencedFileFingerprints": [
     {
       "path": "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
-      "bytes": 95563,
-      "sha256": "b6a43fac7b54ad94397373f0e216041269c38fb55da08606264192d9d3d9b764"
+      "bytes": 101158,
+      "sha256": "9a438ce70c9d7671379839bdf1ba975f3de3b5d0b8d83f302fa37c61ad39d517"
     },
     {
       "path": "packages/shall-product/src/faultLab.js",
@@ -901,13 +901,13 @@
     },
     {
       "path": "apps/local-runtime/src/v7Runtime.js",
-      "bytes": 98011,
-      "sha256": "c4f29bca07fc9db4c5a91b43f9120afaf985d2338d236fbb8393bbeea53dfa0c"
+      "bytes": 99017,
+      "sha256": "aa87184fffaa5e569e4deaeb84e6bb27f49d6f4ad1d5dc8ac24a6ed860361b3f"
     },
     {
       "path": "apps/local-runtime/src/app.js",
-      "bytes": 999901,
-      "sha256": "f56818bfb9ce62cbe33628bd77b231706a1f978bdf2613e918cc083a7b749034"
+      "bytes": 1001927,
+      "sha256": "b364e7870e70419e47bdcced0e05e4d54b342349a8bead37eaf83fee4faac185"
     },
     {
       "path": "reports/evidence/v10-r05-faultlab-validation-2026-12-23.json",
@@ -1423,5 +1423,59 @@
     "planDigest": "sha256:4c8b64e0a195b9ecc75cffb106306bc7cbca13ae03dcf82bd963119c176a35ac",
     "reportDigest": "sha256:4c07f7c63bab4202991a38e6524bba4355b99ebe50e54e43d45b2cbbf6d6a67c",
     "doc": "docs/implementation/workstreams/v7-appjs-pins-after-w549.md"
+  },
+  "fingerprintRefreshW601": {
+    "task": "SW-601/R05",
+    "worker": "w601-runtime-pins-batch",
+    "branch": "swarm/v7-r05-runtime-current-validation-reconcile",
+    "worktree": ".worktrees/worker-601-runtime-pins-batch",
+    "baseCommit": "3aa3f4028d135e5749968e0a8c08d04ffd51a4ae",
+    "refreshedAt": "2026-12-23T13:05:26Z",
+    "factsChanged": false,
+    "countsChanged": false,
+    "sourceEdits": 0,
+    "planDigestUnchanged": true,
+    "reportDigestUnchanged": true,
+    "doc": "docs/implementation/workstreams/v7-current-validation-pins-batch-3aa3f402.md",
+    "cause": "SW-601/R05 current-validation provenance refresh at base 3aa3f402: later legitimate merges changed apps/local-runtime/src/app.js from 999901 bytes (f56818bfb9ce62cbe33628bd77b231706a1f978bdf2613e918cc083a7b749034) to 1001927 bytes (b364e7870e70419e47bdcced0e05e4d54b342349a8bead37eaf83fee4faac185) and apps/local-runtime/src/v7Runtime.js from 98011 bytes (c4f29bca07fc9db4c5a91b43f9120afaf985d2338d236fbb8393bbeea53dfa0c) to 99017 bytes (aa87184fffaa5e569e4deaeb84e6bb27f49d6f4ad1d5dc8ac24a6ed860361b3f) after the W550 pins; this test was edited for the W601 assertions. Historical W550 after values stay recorded; this block re-pins the three changed fingerprints to current bytes.",
+    "method": "Minimal re-pin of app.js, v7Runtime.js and this test to current bytes/SHA-256; added fingerprintRefreshW601. No fixture fact, mapping, observedAt, invariant, plan/report digest, count or verdict changed: w417 remains fail (1/9 scenarios, 8/31 criteria, 23 missing, 46 blockers).",
+    "unchangedFingerprintCount": 6,
+    "planDigest": "sha256:4c8b64e0a195b9ecc75cffb106306bc7cbca13ae03dcf82bd963119c176a35ac",
+    "reportDigest": "sha256:4c07f7c63bab4202991a38e6524bba4355b99ebe50e54e43d45b2cbbf6d6a67c",
+    "changedFingerprints": [
+      {
+        "path": "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+        "before": {
+          "bytes": 95563,
+          "sha256": "b6a43fac7b54ad94397373f0e216041269c38fb55da08606264192d9d3d9b764"
+        },
+        "after": {
+          "bytes": 101158,
+          "sha256": "9a438ce70c9d7671379839bdf1ba975f3de3b5d0b8d83f302fa37c61ad39d517"
+        }
+      },
+      {
+        "path": "apps/local-runtime/src/v7Runtime.js",
+        "before": {
+          "bytes": 98011,
+          "sha256": "c4f29bca07fc9db4c5a91b43f9120afaf985d2338d236fbb8393bbeea53dfa0c"
+        },
+        "after": {
+          "bytes": 99017,
+          "sha256": "aa87184fffaa5e569e4deaeb84e6bb27f49d6f4ad1d5dc8ac24a6ed860361b3f"
+        }
+      },
+      {
+        "path": "apps/local-runtime/src/app.js",
+        "before": {
+          "bytes": 999901,
+          "sha256": "f56818bfb9ce62cbe33628bd77b231706a1f978bdf2613e918cc083a7b749034"
+        },
+        "after": {
+          "bytes": 1001927,
+          "sha256": "b364e7870e70419e47bdcced0e05e4d54b342349a8bead37eaf83fee4faac185"
+        }
+      }
+    ]
   }
 }

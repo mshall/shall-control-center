@@ -8,6 +8,20 @@
 > **Evidence label:** INDEPENDENT_REFERENCE_VALIDATED · FIXTURE_TESTED. This is an
 > independent validation/report slice: no product source was edited, no historical
 > evidence file was modified, and no full `npm test` was run (critical Keychain stop).
+>
+> **SW-601/R05 — current-validation pin refresh at 3aa3f402 (snapshot amendment, no fact/digest change).**
+> Later legitimate merges changed `promptQueueOperations.js` (64723→66598 bytes)
+> and this test/doc after the W570 pins; the evidence JSON's 22 referenced and
+> 5 source-evidence fingerprints were recomputed, `historicalReportsUnchanged`
+> carries the refreshed w417/w436 SHA-256 (same plan/report digests, counts and
+> fail verdicts), and `provenanceRefreshW601` records the refresh. The sealed
+> plan/report digests (`sha256:488b5374...` / `sha256:f765243e...`) and the
+> 9/9 scenarios, 31/31 criteria, 0 blocked strict report are unchanged. The
+> W570 limits remain the W570 base-time snapshot: at 3aa3f402 SW-568 has wired
+> `watchdogRecovery` and SW-583 has shipped the Steer UI, so the
+> "in progress / not shipped / not wired" sentences are history, not current
+> (W573-F2, amended by SW-601). See
+> `docs/implementation/workstreams/v7-current-validation-pins-batch-3aa3f402.md`.
 
 ## 1. Scope — exactly three NEW files, zero source edits
 
