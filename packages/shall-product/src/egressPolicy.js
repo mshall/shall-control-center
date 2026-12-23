@@ -151,6 +151,7 @@ export const EGRESS_DECISION_CODES = Object.freeze({
   DENY_APPROVAL_REVOKED: 'deny_approval_revoked',
   DENY_APPROVAL_EXPIRED: 'deny_approval_expired',
   DENY_APPROVAL_NOT_YET_VALID: 'deny_approval_not_yet_valid',
+  DENY_APPROVAL_CONSUMED: 'deny_approval_consumed',
   DENY_OPERATION_DIGEST_MISMATCH: 'deny_operation_digest_mismatch',
 });
 
@@ -191,6 +192,8 @@ const REASONS = Object.freeze({
     'the approval for this operation has expired',
   [CODES.DENY_APPROVAL_NOT_YET_VALID]:
     'the approval for this operation is not valid yet at the injected clock',
+  [CODES.DENY_APPROVAL_CONSUMED]:
+    'the approval for this exact operation has already been consumed by an allowed dispatch',
   [CODES.DENY_OPERATION_DIGEST_MISMATCH]:
     'the supplied operation digest does not match the exact destination, classification and content',
 });
@@ -209,6 +212,7 @@ const OWNER_ACTIONS = Object.freeze({
   [CODES.DENY_APPROVAL_REVOKED]: 'grant_new_explicit_authorization',
   [CODES.DENY_APPROVAL_EXPIRED]: 'renew_explicit_authorization',
   [CODES.DENY_APPROVAL_NOT_YET_VALID]: 'wait_for_approval_validity',
+  [CODES.DENY_APPROVAL_CONSUMED]: 'grant_new_explicit_authorization',
   [CODES.DENY_OPERATION_DIGEST_MISMATCH]: 'recompute_operation_digest',
   [CODES.DENY_LOCAL_ONLY_POLICY]: 'review_destination_policy',
   [CODES.DENY_CLASSIFICATION_REMOTE_PROHIBITED]: 'keep_operation_local',
@@ -972,6 +976,10 @@ export function grantApproval(state, input) {
     revokedAt: null,
     revokedBy: null,
     revocationReason: null,
+    consumedAt: null,
+    consumedOperationId: null,
+    consumedOperationDigest: null,
+    consumedChannel: null,
   });
   const next = deepFreeze({
     ...st,
@@ -1018,6 +1026,51 @@ export function revokeApproval(state, input) {
   return { state: next, approval, changed: true };
 }
 
+/**
+ * Consume an approval once, bound to the exact operation that was allowed.
+ * The caller records the allowed outbound ledger entry in the same state
+ * transition (recordOutbound's explicit `consumeApproval: true` opt-in). A
+ * second consume is an idempotent no-op with changed:false; a mismatch of
+ * the bound digest/channel, an expired or a revoked approval fails closed.
+ */
+export function consumeApproval(state, input) {
+  const st = requireState(state);
+  if (!isPlainObject(input)) fail('invalid_approval', 'consumption input must be an object');
+  const allowed = new Set(['now', 'approvalId', 'operationDigest', 'operationId', 'channel']);
+  for (const key of Object.keys(input)) {
+    if (!allowed.has(key)) fail('invalid_approval', `unknown consumption field "${key}"`);
+  }
+  const now = parseTime(input.now, 'now');
+  const approvalId = safeId(input.approvalId, 'approvalId');
+  const index = st.approvals.findIndex((approval) => approval.id === approvalId);
+  if (index === -1) fail('approval_not_found', `approval "${approvalId}" does not exist`);
+  const current = st.approvals[index];
+  if (current.consumedAt !== null && current.consumedAt !== undefined) {
+    return { state: st, approval: current, changed: false };
+  }
+  if (input.operationDigest !== undefined
+    && normalizeOperationDigest(input.operationDigest) !== current.operationDigest) {
+    fail('approval_binding_mismatch', 'the approval is bound to a different operation digest');
+  }
+  if (input.channel !== undefined && !current.channels.includes(input.channel)) {
+    fail('approval_binding_mismatch', 'the approval does not cover this outbound channel');
+  }
+  if (current.revokedAt !== null) fail('approval_revoked', 'a revoked approval cannot be consumed');
+  if (now.ms < Date.parse(current.grantedAt)) fail('approval_not_yet_valid', 'the approval is not valid yet');
+  if (now.ms >= Date.parse(current.expiresAt)) fail('approval_expired', 'an expired approval cannot be consumed');
+  const approval = deepFreeze({
+    ...current,
+    consumedAt: now.iso,
+    consumedOperationId: typeof input.operationId === 'string' && input.operationId ? input.operationId.slice(0, 200) : null,
+    consumedOperationDigest: current.operationDigest,
+    consumedChannel: typeof input.channel === 'string' && input.channel ? input.channel : null,
+  });
+  const approvals = st.approvals.slice();
+  approvals[index] = approval;
+  const next = deepFreeze({ ...st, approvals });
+  return { state: next, approval, changed: true };
+}
+
 function evaluateApprovals(approvals, ctx) {
   if (approvals.length === 0) return { code: CODES.DENY_APPROVAL_REQUIRED };
   const sameDigest = approvals.filter((approval) => approval.operationDigest === ctx.operationDigest);
@@ -1034,7 +1087,9 @@ function evaluateApprovals(approvals, ctx) {
   if (started.length === 0) return { code: CODES.DENY_APPROVAL_NOT_YET_VALID };
   const unexpired = started.filter((approval) => ctx.nowMs < Date.parse(approval.expiresAt));
   if (unexpired.length === 0) return { code: CODES.DENY_APPROVAL_EXPIRED };
-  return { approval: unexpired[0] };
+  const unconsumed = unexpired.filter((approval) => approval.consumedAt === null || approval.consumedAt === undefined);
+  if (unconsumed.length === 0) return { code: CODES.DENY_APPROVAL_CONSUMED };
+  return { approval: unconsumed[0] };
 }
 
 function freezeDecision(base, decision, code, extra = {}) {
@@ -1210,10 +1265,24 @@ export function recordOutbound(state, request) {
     basis: decision.basis,
     quarantined: decision.quarantined,
   });
-  const next = deepFreeze({
+  let next = deepFreeze({
     ...st,
     ledgerSeq: seq,
     ledger: [...st.ledger, entry],
   });
+  // Runtime consume-once (W374-O1): the explicit opt-in consumes the exact
+  // approval that authorized this allowed entry, in the SAME state transition
+  // that appends the ledger entry. Callers that do not opt in retain the pure
+  // reusable decision semantics used by the egress policy unit tests.
+  if (request.consumeApproval === true && decision.allowed === true && decision.approvalId) {
+    const consumed = consumeApproval(next, {
+      now: request.now,
+      approvalId: decision.approvalId,
+      operationDigest: decision.operationDigest,
+      operationId: decision.operationId,
+      channel: decision.channel,
+    });
+    next = consumed.state;
+  }
   return { state: next, decision, entry };
 }

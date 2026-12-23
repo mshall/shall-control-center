@@ -879,6 +879,10 @@ test('V7.1 P0-03 independent permission matrix: external remote dispatch needs B
     assert.equal(entry.approvedBy, h.bootstrap.owner.id);
     assert.equal(entry.channel, 'retry');
     assert.equal(entry.classification, 'internal');
+    const usedProviderApproval = (await h.get('/api/v1/v7/egress/approvals')).body.approvals
+      .find((approval) => approval.id === egressApproval.body.approval.id);
+    assert.ok(usedProviderApproval.consumedAt, 'the real provider allow consumed the exact egress approval at allow time');
+    assert.equal(usedProviderApproval.consumedChannel, 'retry');
     // Runner exit 0 without a repository diff -> the prompt is honestly blocked
     // ("unverified"), never marked completed by an exit code alone.
     assert.ok(['blocked', 'completed'].includes(allowedRow.status));
@@ -1004,9 +1008,9 @@ test('V7.1 P0-03 independent permission matrix: external remote dispatch needs B
       assert.equal(restore.status, 200, JSON.stringify(restore.body));
     }
 
-    // ---- GAP OBSERVATION: egress approvals are NOT consume-once ------------
-    // Same exact operation + same approval can be allowed repeatedly (pure
-    // egress approval semantics unchanged; the policy approval is consume-once).
+    // ---- FIXED W374-O1: egress approvals are consume-once at allow time -----
+    // The same exact operation + approval allows the sink ONCE; an identical
+    // replay is denied `deny_approval_consumed` and never reaches the sink.
     {
       const op = await makeOp();
       const granted = await grant({ operationDigest: op.denied.entry.operationDigest, channels: ['dispatch'] });
@@ -1014,10 +1018,16 @@ test('V7.1 P0-03 independent permission matrix: external remote dispatch needs B
       const first = await op.attempt();
       assert.equal(first.allowed, true, JSON.stringify(first.decision ?? first));
       assert.equal(first.decision.approvalId, granted.body.approval.id);
+      const consumed = (await h.get('/api/v1/v7/egress/approvals')).body.approvals
+        .find((approval) => approval.id === granted.body.approval.id);
+      assert.ok(consumed.consumedAt, 'the egress approval is consumed at allow time');
+      assert.equal(consumed.consumedOperationDigest, op.denied.entry.operationDigest);
+      assert.equal(consumed.consumedOperationId, op.operationId);
+      assert.equal(consumed.consumedChannel, 'dispatch');
       const second = await op.attempt();
-      assert.equal(second.allowed, true, 'egress approval reuse is the known non-consume-once gap (observation, not a pass claim)');
-      assert.equal(second.decision.approvalId, granted.body.approval.id);
-      assert.equal(op.calls(), 2, 'the same egress approval authorized two sink calls');
+      assert.equal(second.allowed, false, 'a consumed egress approval can never authorize a second sink call');
+      assert.equal(second.code, 'deny_approval_consumed');
+      assert.equal(op.calls(), 1, 'the same egress approval authorized exactly one sink call');
     }
 
     // Every ledger entry that exists still has only the whitelisted keys.
@@ -1126,6 +1136,17 @@ test('V7.1 P0-03 independent permission matrix: direct /api/v1/execute boundary 
     assert.equal(readDenied.status, 403, JSON.stringify(readDenied.body));
     assert.equal(readDenied.body.code, 'policy_denied');
     assert.equal(readDenied.body.promptCreated, false);
+    // W374-O1 consume-once: the earlier exact egress approval was consumed by
+    // the first allowed run. A fresh exact approval is required for the next
+    // allowed direct execute; its absence must not be mistaken for a policy deny.
+    led = await h.ledger();
+    wEntry = led.entries.filter((e) => e.operationId === 'work-item:wi_w374_internal' && e.decision === 'allow').at(-1);
+    assert.ok(wEntry, 'the prior allowed direct-execute ledger entry exists');
+    const refreshedEgress = await h.post('/api/v1/v7/egress/approvals', {
+      operationDigest: wEntry.operationDigest, classification: 'internal', destination: wEntry.destination,
+      channels: ['dispatch'], basis: 'owner_explicit_authorization', expiresAt: iso(h.clock.now + 3600_000),
+    });
+    assert.equal(refreshedEgress.status, 201, JSON.stringify(refreshedEgress.body));
     const stillAllowed = await h.post('/api/v1/execute/wi_w374_internal', { projectId: project.id });
     assert.equal(stillAllowed.status, 200, JSON.stringify(stillAllowed.body).slice(0, 500));
     assert.equal(h.executionCalls.length, 2, 'a read-deny rule does not block an action=execute direct dispatch');
@@ -1166,6 +1187,14 @@ test('V7.1 P0-03 independent permission matrix DEFECT W374-D1: global pause bloc
     assert.equal(baseline.body.status, 'completed');
     assert.equal(h.executionCalls.length, 1, 'baseline direct execute reached the provider once');
     const callsBeforePause = h.executionCalls.length;
+    // W374-O1 consume-once: grant a fresh exact egress approval for the
+    // under-pause probe so the pause barrier (not a consumed approval) is what
+    // the direct sibling is tested against.
+    const pausedProbeApproval = await h.post('/api/v1/v7/egress/approvals', {
+      operationDigest: wEntry.operationDigest, classification: 'internal', destination: wEntry.destination,
+      channels: ['dispatch'], basis: 'owner_explicit_authorization', expiresAt: iso(h.clock.now + 3600_000),
+    });
+    assert.equal(pausedProbeApproval.status, 201, JSON.stringify(pausedProbeApproval.body));
 
     // A queued prompt that is blocked after the pause (created before it).
     const queued = await h.createPrompt(project.id, { promptText: 'W374 queued prompt held by a global pause.', mode: 'ask' });
@@ -1219,7 +1248,13 @@ test('V7.1 P0-03 independent permission matrix DEFECT W374-D1: global pause bloc
     assert.equal(afterResume.status, 'completed', afterResume.error ?? '');
     assert.equal(h.localCalls.length, 1, 'the paused prompt finally ran after the resume');
 
-    // After the resume the SAME direct route + SAME egress approval works.
+    // After the resume the SAME direct route works with a fresh exact egress
+    // approval (consume-once: each allowed dispatch needs its own approval).
+    const postResumeApproval = await h.post('/api/v1/v7/egress/approvals', {
+      operationDigest: wEntry.operationDigest, classification: 'internal', destination: wEntry.destination,
+      channels: ['dispatch'], basis: 'owner_explicit_authorization', expiresAt: iso(h.clock.now + 3600_000),
+    });
+    assert.equal(postResumeApproval.status, 201, JSON.stringify(postResumeApproval.body));
     const afterResumeDirect = await h.post('/api/v1/execute/wi_w374_pause', { projectId: project.id });
     assert.equal(afterResumeDirect.status, 200, JSON.stringify(afterResumeDirect.body).slice(0, 400));
     assert.equal(h.executionCalls.length, callsAfterPauseTry + 1, 'the direct route works again after the barrier is released');

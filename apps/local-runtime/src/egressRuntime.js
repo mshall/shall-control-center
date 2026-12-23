@@ -8,6 +8,15 @@
 // approvals and the content-free outbound ledger in the existing
 // `workforce_settings` KV table (no migration).
 //
+// W374-O1: an egress approval is CONSUME-ONCE at allow time. The exact
+// approval the pure decision selected is marked consumed (bound to its id,
+// operation digest, operation id and channel) inside the same persisted state
+// transition that appends the allowed outbound ledger entry. The read →
+// decide → ledger append → consume sequence runs under one write lock
+// (BEGIN IMMEDIATE, or a SAVEPOINT inside a caller transaction), so two
+// concurrent identical attempts cannot both be allowed. A replay is denied
+// `deny_approval_consumed` until expiry/revocation and never reaches a sink.
+//
 // Activation is deliberately explicit and fail-closed:
 //   - enforcement is OFF by default for legacy tests/deployments;
 //   - it turns ON when SHALL_V7_EGRESS_ENFORCEMENT=1 (or the explicit
@@ -173,6 +182,7 @@ export function createV7EgressRuntime({
   // and the final egress decision consumes that same value, never an
   // independently derived class. Inactive (null) without the facade.
   let boundaryClassificationResolver = null;
+  let attemptSavepointSeq = 0;
 
   const nowMs = () => nowToMs(now);
   const nowIso = () => new Date(nowMs()).toISOString();
@@ -613,12 +623,12 @@ export function createV7EgressRuntime({
   /* Final evaluation + redacted ledger persistence                     */
   /* ------------------------------------------------------------------ */
 
-  function evaluateAndRecord({ operationId, content, sources, destination, channel }) {
+  function evaluateAndRecordUnlocked({ operationId, content, sources, destination, channel }) {
     const read = readRaw();
     if (read.corrupt) {
       return { decision: syntheticDecision('egress_runtime/state_corrupt', operationId, channel, destination, 'the persisted egress state failed integrity validation; remote dispatch is blocked'), entry: null };
     }
-    let state = read.state;
+    const state = read.state;
     try {
       const normalizedDestination = normalizeDestination(destination);
       const safeChannel = EGRESS_OUTBOUND_CHANNELS.includes(channel) ? channel : 'dispatch';
@@ -635,19 +645,60 @@ export function createV7EgressRuntime({
         destination: normalizedDestination,
         channel: safeChannel,
         policy: state.policy,
+        // W374-O1: the runtime consumes the exact egress approval in the same
+        // state transition that records the allowed outbound ledger entry.
+        consumeApproval: true,
       });
       const nextState = { ...state, egress: nextEgress };
-      try { saveState(nextState); }
-      catch (error) {
-        return { decision: syntheticDecision('egress_runtime/ledger_write_failed', operationId, safeChannel, normalizedDestination, 'the outbound ledger could not be persisted; remote dispatch is blocked'), entry: null };
-      }
-      state = nextState;
+      // A ledger/claim write failure propagates to the transaction wrapper,
+      // which rolls back and returns a fail-closed synthetic denial.
+      saveState(nextState);
       return { decision, entry };
     } catch (error) {
       if (error instanceof EgressPolicyError) {
         return { decision: syntheticDecision(error.code ?? 'egress_policy/invalid_request', operationId, channel, destination, error.message), entry: null };
       }
-      return { decision: syntheticDecision('egress_runtime/evaluation_failed', operationId, channel, destination, 'the egress decision failed; remote dispatch is blocked'), entry: null };
+      throw error;
+    }
+  }
+
+  /**
+   * W374-O1 atomic allow/consume: the read of the egress state, the decision,
+   * the allowed ledger append and the approval consumption happen under ONE
+   * write lock. On a top-level call this is `BEGIN IMMEDIATE` (a second
+   * connection/process serializes behind it); inside an existing transaction a
+   * SAVEPOINT is used so composition never breaks the caller's transaction.
+   * A failure rolls back and returns a fail-closed denial (never an allow).
+   */
+  function evaluateAndRecord({ operationId, content, sources, destination, channel }) {
+    let mode = null;
+    let savepoint = null;
+    try {
+      if (typeof db.isTransaction === 'boolean' && db.isTransaction === true) {
+        savepoint = `egress_attempt_${++attemptSavepointSeq}`;
+        db.exec(`SAVEPOINT ${savepoint}`);
+        mode = 'savepoint';
+      } else {
+        db.exec('BEGIN IMMEDIATE');
+        mode = 'transaction';
+      }
+    } catch {
+      return { decision: syntheticDecision('egress_runtime/ledger_write_failed', operationId, channel, destination, 'the outbound ledger could not be locked; remote dispatch is blocked'), entry: null };
+    }
+    try {
+      const outcome = evaluateAndRecordUnlocked({ operationId, content, sources, destination, channel });
+      if (mode === 'transaction') db.exec('COMMIT');
+      else if (mode === 'savepoint') db.exec(`RELEASE ${savepoint}`);
+      return outcome;
+    } catch {
+      try {
+        if (mode === 'transaction') db.exec('ROLLBACK');
+        else if (mode === 'savepoint') {
+          db.exec(`ROLLBACK TO ${savepoint}`);
+          db.exec(`RELEASE ${savepoint}`);
+        }
+      } catch { /* the synthetic denial below stands even if rollback fails */ }
+      return { decision: syntheticDecision('egress_runtime/ledger_write_failed', operationId, channel, destination, 'the outbound ledger or approval consumption could not be persisted; remote dispatch is blocked'), entry: null };
     }
   }
 
@@ -931,6 +982,9 @@ export function createV7EgressRuntime({
    * Shared final gate for any other outbound channel (fallback, secondary
    * reviewer, telemetry, file preview, tool call, log). It records the same
    * whitelisted ledger entry and calls the supplied sink ONLY when allowed.
+   * W374-O1: an allowed decision consumes the exact egress approval in the
+   * same atomic state write as the allowed ledger entry, so the same approval
+   * can never authorize a second replay.
    * Runtime paths without such a remote boundary do not call it; tests use it
    * with an injected sink to prove every channel is denied for local-only
    * classifications.
