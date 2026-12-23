@@ -264,9 +264,9 @@ function createHarness(options = {}) {
     messages: options.messages ?? [],
     runs: options.runs ?? [],
     goals: options.goals ?? [],
-    postedPrompts: [], patchedPrompts: [], deletedPrompts: [], restoreCalls: [], sendNowCalls: [],
+    postedPrompts: [], patchedPrompts: [], deletedPrompts: [], restoreCalls: [], sendNowCalls: [], steerCalls: [],
     createdGoals: [], revisedGoals: [], attached: [], detached: [], goalActions: [],
-    queuePatchError: null, queueDeleteError: null, restoreError: null, sendNowErrors: {}, goalErrors: {},
+    queuePatchError: null, queueDeleteError: null, restoreError: null, sendNowErrors: {}, goalErrors: {}, steerError: null,
     nextPromptId: 1,
   };
   function jsonResponse(payload, status = 200) {
@@ -380,6 +380,22 @@ function createHarness(options = {}) {
           : onBusy === 'replace' ? { action: 'replaced_and_claimed', replacedPromptId: 'pr_old', sent: true, promptId: id, status: 'running', counts: counts(), remainingOrder: [] }
             : { action: 'claimed', sent: true, promptId: id, status: 'running', leaseOwner: 'test', queuePosition: null, counts: counts(), remainingOrder: [] };
       return jsonResponse(response, onBusy === 'next' ? 202 : 200);
+    }
+    m = pathname.match(/^\/api\/v1\/prompts\/([^/]+)\/steer$/);
+    if (m && method === 'POST') {
+      const id = decodeURIComponent(m[1]);
+      model.steerCalls.push({ id, body: parsedBody });
+      if (model.steerError) return respond(model.steerError);
+      const row = model.runs.find((r) => r.id === id);
+      if (!row) return jsonResponse({ error: 'prompt not found in the explicit project', code: 'steer/not-found' }, 404);
+      if (row.status === 'running' || row.lease_owner) return jsonResponse({ error: 'prompt was claimed/running; a running prompt is never mutated in place', code: 'steer/claimed', promptStatus: row.status }, 409);
+      if (!['queued', 'waiting'].includes(row.status)) return jsonResponse({ error: `prompt in status ${row.status} cannot be steered`, code: 'steer/invalid-state', promptStatus: row.status }, 409);
+      const currentRevision = Number(row.version ?? 1);
+      if (Number(parsedBody?.expectedRevision) !== currentRevision) return jsonResponse({ error: `prompt changed to revision ${currentRevision}`, code: 'steer/revision-conflict', currentRevision, expectedRevision: parsedBody?.expectedRevision, promptStatus: row.status }, 409);
+      const nextRevision = currentRevision + 1;
+      row.version = nextRevision;
+      row.prompt_text = `${row.prompt_text}\n\n[Owner steer guidance] rev ${nextRevision}\n${parsedBody.guidance}\n[/Owner steer guidance]`;
+      return jsonResponse({ steered: true, promptId: id, projectId: row.projectId || 'p1', version: nextRevision, expectedRevision: currentRevision, status: row.status, dispatchBlocked: false, blockedReasons: [], guidance: { id: `stg_test_${nextRevision}`, text: parsedBody.guidance, actor: 'owner', recordedAt: new Date().toISOString(), fromRevision: currentRevision, toRevision: nextRevision, commandId: parsedBody.commandId ?? null }, prompt: { id, projectId: row.projectId || 'p1', promptText: row.prompt_text, title: row.title ?? null, status: row.status, version: nextRevision, updatedAt: new Date().toISOString() } });
     }
     m = pathname.match(/^\/api\/v1\/prompts\/([^/]+)$/);
     if (m && method === 'GET') {
@@ -505,6 +521,7 @@ function createHarness(options = {}) {
     'resetWorkspaceMemory', 'handleViewClick', 'handleGoalActionClick', 'handleModalGoalClick', 'handleQueueUiClick',
     'beginQueueEdit', 'saveQueueEdit', 'submitQueueFallback', 'applyQueueMarkdown', 'deleteQueuePrompt', 'undoQueueDelete',
     'queueSendNow', 'openQueueSendNowBusyModal', 'openQueueReplaceConfirmModal', 'openGoalPickerModal', 'chooseGoalForNextPrompt',
+    'queueRowSteerable', 'queueSteerModalHtml', 'openQueueSteerModal', 'confirmQueueSteer', 'reloadQueueSteerAfterConflict', 'closeModal',
     'attachGoalToConversation', 'attachGoalToPrompt', 'detachGoal', 'goalAction', 'openGoalDetailModal', 'openGoalProgressModal',
     'openGoalEditModal', 'saveGoalEdit', 'openGoalCreateModal', 'createGoalFromModal', 'deleteGoal', 'sendPrompt', 'renderChat',
     'renderMessage', 'openConversationMenuForPrompt', 'conversationGoals', 'goalsForMessage', 'selectedGoal', 'applyRouteChange',
@@ -1001,4 +1018,161 @@ test('V6.5 VM: Goal pause refusal surfaces runtime blockers; no work = hidden tr
   h.api.state.queueNotice = null;
   h.api.renderQueueUi();
   assert.equal(h.getElement('#v3-queue-ui').hidden, true, 'once the notice is dismissed and there is no work the tray is hidden again');
+});
+
+// ---------------------------------------------------------------------------
+// V10 R05 (SW-583) — visible Steer action in the real queue UI.
+// ---------------------------------------------------------------------------
+test('V10 R05 Steer VM: queued/waiting rows offer a distinct Steer control; running rows hide it; explicit confirm records guidance without sending or stopping', async () => {
+  const running = queueRow('pr_run', 'running', { title: 'Running task', prompt_text: 'Running prompt body', queuePosition: 1 });
+  const queued = queueRow('pr_q1', 'queued', { title: 'Queued one', prompt_text: 'Queued prompt body', queuePosition: 2 });
+  const waiting = queueRow('pr_w1', 'waiting', { title: 'Waiting one', prompt_text: 'Waiting prompt body', queuePosition: 3 });
+  const h = createHarness({ runs: [queued, running, waiting] });
+  await bootChat(h);
+
+  const html = h.getElement('#v3-queue-ui').innerHTML;
+  assert.ok(html.includes('data-queue-steer="pr_q1"'), 'queued rows expose a direct Steer control');
+  assert.ok(html.includes('data-queue-steer="pr_w1"'), 'waiting rows expose a direct Steer control');
+  assert.equal(html.includes('data-queue-steer="pr_run"'), false, 'running rows never offer Steer');
+  assert.equal(count(html, 'data-queue-steer='), 2, 'only the two queued/waiting rows are steerable');
+  assert.ok(html.includes('aria-label="Steer pending prompt Queued one: add guidance for its next run"'), 'Steer has a distinct accessible name');
+  assert.ok(html.includes('>Steer…</button>'), 'visible Steer label is distinct from Edit/Send now/Delete');
+  assert.ok(html.includes('does not send, stop or resume work and does not clear Stop.'), 'Steer tooltip states its narrower semantics');
+  assert.ok(html.includes('data-queue-edit="pr_q1"') && html.includes('data-queue-send-now="pr_q1"') && html.includes('data-queue-delete="pr_q1"'), 'existing Edit/Send now/Delete controls stay');
+  assert.equal(h.api.queueRowSteerable({ status: 'queued' }), true);
+  assert.equal(h.api.queueRowSteerable({ status: 'waiting' }), true);
+  assert.equal(h.api.queueRowSteerable({ status: 'running' }), false);
+  assert.equal(h.api.queueRowSteerable({ status: 'cancelled' }), false);
+  assert.equal(h.api.queueRowSteerable({ status: 'completed' }), false);
+  assert.equal(h.api.queueRowSteerable({ status: 'queued', cancel_requested: 1 }), false, 'cancel-flagged prompts are hidden from Steer');
+  assert.equal(h.api.queueRowSteerable({ status: 'queued', tombstoned: true }), false, 'tombstoned prompts are hidden from Steer');
+
+  // Open Steer: an explicit confirmation dialog, not an inline auto-submitting form.
+  h.api.handleQueueUiClick({ target: { closest: () => ({ dataset: { queueSteer: 'pr_q1' } }) } });
+  assert.ok(h.api.state.queueSteer, 'Steer opens its own dialog state');
+  assert.equal(h.api.state.queueSteer.id, 'pr_q1');
+  assert.equal(h.api.state.queueSteer.revision, 2, 'the dialog captures expectedRevision');
+  let box = h.getElement('#v3-modal-box').innerHTML;
+  assert.ok(box.includes('Steer this pending prompt?'), 'dialog heading asks for explicit confirmation');
+  assert.ok(box.includes('it does not send the prompt now') && box.includes('clear a Stop'), 'dialog explains that Steer neither sends nor clears Stop');
+  assert.ok(box.includes('for="queue-steer-guidance"') && box.includes('id="queue-steer-guidance"'), 'guidance textarea is explicitly labelled');
+  assert.ok(box.includes('aria-describedby="queue-steer-help"') && box.includes('id="queue-steer-help"'), 'guidance is described by the narrow-semantics help');
+  assert.ok(box.includes('maxlength="20000"'), 'the dialog communicates the runtime guidance limit');
+  assert.ok(box.includes('id="queue-steer-confirm" disabled'), 'Confirm steer starts disabled before any guidance is typed');
+  assert.ok(box.includes('Confirm steer') && box.includes('Keep without steering'), 'confirm and dismiss labels are unambiguous');
+  assert.equal(h.model.steerCalls.length, 0, 'opening Steer never submits a request');
+  assert.ok(h.focusedIds.includes('queue-steer-guidance'), 'focus moves to the guidance field');
+
+  const ta = h.getElement('#queue-steer-guidance');
+  ta.value = 'Keep the unit tests targeted and keychain-free.';
+  ta.oninput();
+  assert.equal(h.api.state.queueSteer.guidance, ta.value, 'typing is held in dialog state');
+  assert.equal(h.getElement('#queue-steer-confirm').disabled, false, 'Confirm steer is enabled after typing');
+  assert.equal(h.model.steerCalls.length, 0, 'typing guidance never auto-submits');
+
+  await h.api.confirmQueueSteer();
+  await tick(20);
+  assert.equal(h.model.steerCalls.length, 1, 'the explicit Confirm steer click sends exactly one request');
+  const call = h.model.steerCalls[0];
+  assert.equal(call.id, 'pr_q1');
+  assert.equal(call.body.projectId, 'p1');
+  assert.equal(call.body.expectedRevision, 2);
+  assert.equal(call.body.guidance, 'Keep the unit tests targeted and keychain-free.');
+  assert.ok(typeof call.body.commandId === 'string' && call.body.commandId.length > 0, 'a commandId is sent for idempotent retry safety');
+  assert.equal(h.api.state.queueSteer, null, 'success closes the dialog state');
+  assert.equal(h.getElement('#v3-modal').hidden, true, 'success closes the modal');
+  assert.ok(h.api.state.queueNotice.text.includes('Steer guidance recorded at revision 3'), 'the notice reports the new revision');
+  assert.ok(h.api.state.queueNotice.text.includes('status and Stop are unchanged'), 'the notice says Stop was not touched');
+  assert.equal(h.model.sendNowCalls.length, 0, 'Steer never calls send-now');
+  const updated = h.model.runs.find((row) => row.id === 'pr_q1');
+  assert.equal(updated.status, 'queued', 'Steer never changes the prompt status');
+  assert.equal(updated.version, 3, 'the fixture applied the revision bump');
+  assert.ok(updated.prompt_text.includes('[Owner steer guidance] rev 3'), 'the guidance is appended to the prompt text');
+  assert.equal(h.api.state.queueItems.find((row) => row.id === 'pr_q1').version, 3, 'the queue re-reads the steered revision');
+
+  // Revision conflict: keep the typed guidance, adopt currentRevision, offer Reload.
+  h.api.handleQueueUiClick({ target: { closest: () => ({ dataset: { queueSteer: 'pr_w1' } }) } });
+  const ta2 = h.getElement('#queue-steer-guidance');
+  ta2.value = 'Conflict guidance must be preserved.';
+  ta2.oninput();
+  h.model.runs.find((row) => row.id === 'pr_w1').version = 9;
+  await h.api.confirmQueueSteer();
+  assert.ok(h.api.state.queueSteer, 'a conflict keeps the dialog open');
+  assert.equal(h.api.state.queueSteer.revision, 9, 'the conflict adopts the runtime currentRevision');
+  assert.equal(h.api.state.queueSteer.busy, false);
+  assert.equal(h.api.state.queueSteer.reload, true, 'the conflict offers a reload affordance');
+  assert.equal(h.api.state.queueSteer.notice.tone, 'warning');
+  assert.ok(h.api.state.queueSteer.notice.text.includes('revision 9'), 'the conflict names the runtime revision');
+  assert.ok(h.api.state.queueSteer.notice.text.includes('Nothing was overwritten'), 'the conflict is never a silent overwrite');
+  assert.equal(h.api.state.queueSteer.guidance, 'Conflict guidance must be preserved.', 'typed guidance survives the conflict');
+  box = h.getElement('#v3-modal-box').innerHTML;
+  assert.ok(box.includes('id="queue-steer-reload"') && box.includes('Reload queue'), 'the conflict exposes an explicit Reload queue button');
+  assert.ok(box.includes('Conflict guidance must be preserved.'), 'the guidance is still rendered after the conflict');
+
+  h.getElement('#queue-steer-reload').onclick();
+  await waitFor(() => h.api.state.queueSteer && h.api.state.queueSteer.reload === false);
+  assert.equal(h.api.state.queueSteer.revision, 9, 'Reload re-reads the queue revision');
+  assert.ok(h.api.state.queueSteer.notice.text.includes('Reloaded the queue: this prompt is now revision 9'));
+  assert.ok(h.api.state.queueSteer.notice.text.includes('Your guidance is kept'));
+  assert.equal(h.api.state.queueSteer.guidance, 'Conflict guidance must be preserved.');
+  await h.api.confirmQueueSteer();
+  assert.equal(h.model.steerCalls.at(-1).body.expectedRevision, 9, 'Confirm after Reload uses the current revision');
+  assert.equal(h.model.runs.find((row) => row.id === 'pr_w1').version, 10);
+  assert.equal(h.api.state.queueSteer, null);
+  assert.equal(h.model.steerCalls.length, 3);
+
+  // A 409 steer/claimed surfaces the refusal, keeps the guidance and offers Reload;
+  // Reload discovers the prompt is now running and removes its Steer control.
+  h.api.handleQueueUiClick({ target: { closest: () => ({ dataset: { queueSteer: 'pr_q1' } }) } });
+  const ta3 = h.getElement('#queue-steer-guidance');
+  ta3.value = 'This guidance must survive the claimed refusal.';
+  ta3.oninput();
+  h.model.steerError = { httpStatus: 409, body: { error: 'prompt was claimed/running; a running prompt is never mutated in place', code: 'steer/claimed', promptStatus: 'running' } };
+  await h.api.confirmQueueSteer();
+  assert.ok(h.api.state.queueSteer.notice.text.includes('steer/claimed'), 'the claimed refusal code is surfaced');
+  assert.ok(h.api.state.queueSteer.notice.text.includes('can no longer be steered'));
+  assert.equal(h.api.state.queueSteer.guidance, 'This guidance must survive the claimed refusal.');
+  h.model.steerError = null;
+  h.model.runs.find((row) => row.id === 'pr_q1').status = 'running';
+  await h.api.reloadQueueSteerAfterConflict();
+  assert.equal(h.api.state.queueSteer, null, 'Reload closes Steer when the prompt is no longer queued/waiting');
+  assert.equal(h.getElement('#v3-modal').hidden, true);
+  assert.ok(h.api.state.queueNotice.text.includes('no longer queued or waiting'));
+  assert.equal(h.getElement('#v3-queue-ui').innerHTML.includes('data-queue-steer="pr_q1"'), false, 'a running prompt has no Steer control');
+  assert.equal(h.model.steerCalls.length, 4, 'no further request happened after Reload');
+
+  // Dismissing the dialog sends nothing.
+  h.api.handleQueueUiClick({ target: { closest: () => ({ dataset: { queueSteer: 'pr_w1' } }) } });
+  assert.ok(h.api.state.queueSteer, 'another steerable prompt opens the dialog again');
+  h.getElement('#queue-steer-cancel').onclick();
+  assert.equal(h.api.state.queueSteer, null, 'Keep without steering closes the dialog');
+  assert.equal(h.getElement('#v3-modal').hidden, true);
+  assert.equal(h.model.steerCalls.length, 4, 'dismissing sends nothing');
+});
+
+test('V10 R05 Steer UI static: live client route, a11y/focus hooks, no auto-submit key binding, token-only CSS', () => {
+  assert.ok(source.includes('}/steer`, {'), 'v3-client POSTs to the live /api/v1/prompts/:id/steer route');
+  assert.ok(source.includes('Confirm steer') && source.includes('Keep without steering'), 'explicit confirm and dismiss copy');
+  assert.ok(source.includes('Steer this pending prompt?'));
+  assert.ok(source.includes('guidance for its next run'), 'accessible Steer label');
+  assert.ok(source.includes('or clear a Stop') && source.includes('does not clear Stop.'), 'copy says Steer never clears Stop');
+  assert.ok(source.includes('steer/revision-conflict') && source.includes("'steer/claimed', 'steer/invalid-state', 'steer/cancelled', 'steer/deleted'"), 'conflict/refusal codes surfaced');
+  assert.ok(source.includes('data-queue-steer-reload') && source.includes('id="queue-steer-reload"'), 'reload affordance on conflicts');
+  assert.ok(source.includes('queueRowSteerable') && source.includes("['queued', 'waiting'].includes(row.status)"), 'only queued/waiting rows are steerable');
+  assert.ok(source.includes("Number(row.cancel_requested ?? 0) === 0"), 'cancel-flagged prompts are not steerable');
+  assert.ok(source.includes("data-queue-steer=\"${esc(row.id)}\""), 'Steer is a visible per-row control');
+  assert.ok(source.includes("aria-describedby=\"queue-steer-help\""), 'guidance textarea has a described-by help element');
+  assert.ok(source.includes('dir="auto" aria-describedby="queue-steer-help"'), 'typed guidance uses dir=auto for RTL/LTR content');
+  assert.ok(source.includes("queueSteer: (el.getAttribute('data-queue-steer') || '') || null"), 'modal focus return captures the Steer opener');
+  assert.ok(source.includes('[data-queue-steer="${cssEsc(key.queueSteer)}"]'), 'modal focus return resolves the rerendered Steer control');
+  assert.ok(source.includes('ta.oninput = () =>') && !source.includes("confirmQueueSteer().catch(() => {}); return; }"), 'typing is not wired to auto-submit');
+  // No Enter-key handler may submit the Steer dialog; only the explicit button does.
+  const steerBlock = sliceBetween('// --- Steer: owner guidance for a queued/waiting prompt', '// --- Goal pickers, detail');
+  assert.equal(/key === 'Enter'|keydown|onkeydown/.test(steerBlock), false, 'no keyboard auto-submit in the Steer block');
+  assert.ok(steerBlock.includes('closeModal()') || source.includes('Esc cancels'), 'Escape/cancel return through the shared modal path');
+  assert.ok(css.includes('.queue-steer-modal') && css.includes('.queue-steer-label') && css.includes('.queue-steer-help'), 'Steer CSS exists with token variables only');
+  const cssStart = css.indexOf('.queue-steer-modal {');
+  assert.ok(cssStart > 0, 'Steer CSS block exists');
+  const steerCss = css.slice(cssStart, css.indexOf('.queue-send-options {', cssStart));
+  assert.equal(/#[0-9a-fA-F]{3,8}\b/.test(steerCss), false, 'Steer CSS adds no raw hex colors');
 });

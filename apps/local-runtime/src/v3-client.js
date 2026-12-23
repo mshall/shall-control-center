@@ -301,7 +301,7 @@ const state = {
   agents: [], plugins: [], artifacts: [], devices: [], remotePair: null,
   pendingFiles: [], draftTimer: null, progressDetailLoading: new Set(),
   projectRuns: [], queueItems: [], queueCounts: { running: 0, queued: 0, waiting: 0 }, queueOpen: true,
-  queueExpanded: new Set(), queueEdit: null, queueUndo: null, queueNotice: null, queueError: null,
+  queueExpanded: new Set(), queueEdit: null, queueUndo: null, queueNotice: null, queueError: null, queueSteer: null,
   queueLoaded: false, queueTimer: null, queueUiBound: false,
   goals: [], deletedGoals: [], goalsLoaded: false, goalSelectionId: null, goalPickerContext: null, goalCreateContext: null,
   permissionMode: 'auto', permissionGrant: null,
@@ -2543,7 +2543,7 @@ async function applyRouteChange(previous, next) {
   if (!previous || previous.projectId !== next.projectId) {
     clearTimeout(state.queueTimer); state.queueTimer = null;
     state.projectRuns = []; state.queueItems = []; state.queueCounts = { running: 0, queued: 0, waiting: 0 };
-    state.queueExpanded = new Set(); state.queueEdit = null; state.queueUndo = null; state.queueNotice = null; state.queueError = null;
+    state.queueExpanded = new Set(); state.queueEdit = null; state.queueUndo = null; state.queueNotice = null; state.queueError = null; state.queueSteer = null;
     state.goals = []; state.deletedGoals = []; state.goalsLoaded = false;
   }
   if (!previous || previous.projectId !== next.projectId || previous.workspaceId !== next.workspaceId) {
@@ -3698,6 +3698,7 @@ function handleQueueUiClick(e) {
   if (d.queueExpand) { const id = d.queueExpand; if (state.queueExpanded.has(id)) state.queueExpanded.delete(id); else state.queueExpanded.add(id); renderQueueUi(); return; }
   if (d.queueEdit) { beginQueueEdit(d.queueEdit); return; }
   if (d.queueEditCancel !== undefined) { state.queueEdit = null; renderQueueUi(); return; }
+  if (d.queueSteer) { openQueueSteerModal(d.queueSteer); return; }
   if (d.queueEditSave !== undefined) { saveQueueEdit().catch(() => {}); return; }
   if (d.queueMd) { applyQueueMarkdown(d.queueMd); return; }
   if (d.queueDelete) { openQueueDeleteModal(d.queueDelete); return; }
@@ -3785,6 +3786,7 @@ function queueRowHtml(row, index) {
   if (state.queueEdit && state.queueEdit.id === row.id) return `<li class="queue-row queue-row-editing" data-queue-row="${esc(row.id)}">${queueEditHtml()}</li>`;
   const expanded = state.queueExpanded.has(row.id);
   const canMutate = row.status !== 'running';
+  const canSteer = ['queued', 'waiting'].includes(row.status);
   return `<li class="queue-row" data-queue-row="${esc(row.id)}" data-queue-status="${esc(row.status)}">
     <div class="queue-row-head">
       <span class="queue-order" aria-label="Queue position ${index + 1}">#${index + 1}</span>
@@ -3796,6 +3798,7 @@ function queueRowHtml(row, index) {
     <div class="queue-row-preview" dir="auto">${esc(queuePreview(row))}</div>
     <div class="queue-row-actions">
       <button type="button" class="btn small" data-queue-edit="${esc(row.id)}"${canMutate ? '' : ' disabled'}>Edit</button>
+      ${canSteer ? `<button type="button" class="btn small" data-queue-steer="${esc(row.id)}" aria-label="Steer pending prompt ${esc(queueTitle(row))}: add guidance for its next run" title="Add owner guidance to the instructions for the next run of this pending prompt. It does not send, stop or resume work and does not clear Stop.">Steer…</button>` : ''}
       <button type="button" class="btn small" data-queue-send-now="${esc(row.id)}"${canMutate ? '' : ' disabled'}>Send now</button>
       <button type="button" class="btn small danger" data-queue-delete="${esc(row.id)}"${canMutate ? '' : ' disabled'}>Delete</button>
       ${row.status === 'running' ? '<span class="muted small">Running — never edited in place.</span>' : ''}
@@ -4187,6 +4190,124 @@ async function queueSendNow(id, onBusy = 'block') {
       openQueueReasonsModal('Send now was refused', error.message || 'The runtime did not send this prompt.', data.reasons || []);
     }
     renderQueueUi();
+  }
+}
+
+// --- Steer: owner guidance for a queued/waiting prompt -----------------------
+function queueRowSteerable(row) {
+  return Boolean(row) && ['queued', 'waiting'].includes(row.status) && !row.tombstoned
+    && Number(row.cancel_requested ?? 0) === 0;
+}
+function queueSteerNoticeHtml(notice, { reload = false } = {}) {
+  if (!notice) return '<div id="queue-steer-notice" class="queue-edit-notice" role="status" aria-live="polite"></div>';
+  const tone = notice.tone || 'info';
+  const action = reload ? ' <button type="button" class="btn small" id="queue-steer-reload" data-queue-steer-reload>Reload queue</button>' : '';
+  return `<div id="queue-steer-notice" class="queue-edit-notice ${esc(tone)}" role="${tone === 'error' ? 'alert' : 'status'}" aria-live="polite">${esc(notice.text)}${action}</div>`;
+}
+function queueSteerModalHtml(st) {
+  const busy = Boolean(st.busy);
+  const disabled = busy || !String(st.guidance || '').trim();
+  return `<div class="queue-steer-modal" role="group" aria-label="Steer pending prompt">
+    <h2 id="v3-modal-title">Steer this pending prompt?</h2>
+    <p class="muted small">Steer adds owner guidance to the prompt's instructions for its next run. It records a new revision; it does not send the prompt now, change its status, stop or resume anything, or clear a Stop.</p>
+    <p><strong>${esc(st.title || st.id)}</strong> <span class="muted small">· ${esc(st.status || 'queued')} · revision ${esc(String(st.revision))}</span></p>
+    <label class="queue-steer-label" for="queue-steer-guidance">Guidance for its next run</label>
+    <textarea id="queue-steer-guidance" class="queue-edit-text" rows="6" maxlength="20000" spellcheck="true" dir="auto" aria-describedby="queue-steer-help" placeholder="Add instructions for the next run of this prompt…">${esc(st.guidance || '')}</textarea>
+    <p class="muted small queue-steer-help" id="queue-steer-help">Recorded durably now and used when this prompt next runs. Running prompts cannot be steered; the queue status and Stop stay unchanged.</p>
+    ${queueSteerNoticeHtml(st.notice, { reload: Boolean(st.reload) })}
+    <div class="queue-edit-actions">
+      <button type="button" class="btn small primary" id="queue-steer-confirm"${disabled ? ' disabled' : ''}>${busy ? 'Recording guidance…' : 'Confirm steer'}</button>
+      <button type="button" class="btn small" id="queue-steer-cancel">Keep without steering</button>
+      <span class="muted small">Nothing is sent until you press Confirm steer. Esc cancels.</span>
+    </div>
+  </div>`;
+}
+function bindQueueSteerModal() {
+  const st = state.queueSteer; if (!st) return;
+  const ta = $('#queue-steer-guidance');
+  if (ta) {
+    ta.value = String(st.guidance || '');
+    ta.oninput = () => {
+      st.guidance = ta.value;
+      const confirm = $('#queue-steer-confirm');
+      if (confirm) confirm.disabled = Boolean(st.busy) || !String(st.guidance || '').trim();
+    };
+  }
+  const confirm = $('#queue-steer-confirm');
+  if (confirm) confirm.onclick = () => { confirmQueueSteer().catch(() => {}); };
+  const cancel = $('#queue-steer-cancel');
+  if (cancel) cancel.onclick = () => { state.queueSteer = null; closeModal(); };
+  const reload = $('#queue-steer-reload');
+  if (reload) reload.onclick = () => { reloadQueueSteerAfterConflict().catch(() => {}); };
+}
+function renderQueueSteerModal() {
+  const st = state.queueSteer; if (!st) return;
+  const box = $('#v3-modal-box'); if (!box) return;
+  box.innerHTML = queueSteerModalHtml(st);
+  bindQueueSteerModal();
+  const ta = $('#queue-steer-guidance');
+  if (ta && ta.focus) { try { ta.focus({ preventScroll: true }); } catch { ta.focus(); } }
+}
+function openQueueSteerModal(id) {
+  const row = queueRowById(id);
+  if (!row) { toast('This prompt is no longer in the active queue.'); return; }
+  if (!queueRowSteerable(row)) { toast('Steer is available only for queued or waiting prompts. Running or cancelled prompts are never edited in place.'); return; }
+  state.queueSteer = { id, title: queueTitle(row), status: row.status, revision: Number(row.version ?? 1), guidance: '', busy: false, notice: null, reload: false };
+  openModal(queueSteerModalHtml(state.queueSteer));
+  bindQueueSteerModal();
+  const ta = $('#queue-steer-guidance');
+  if (ta && ta.focus) { try { ta.focus({ preventScroll: true }); } catch { ta.focus(); } }
+}
+async function reloadQueueSteerAfterConflict() {
+  const st = state.queueSteer; if (!st) return;
+  await loadQueueTray({ silent: true });
+  const row = queueRowById(st.id);
+  if (!queueRowSteerable(row)) {
+    state.queueSteer = null; closeModal();
+    state.queueNotice = { tone: 'warning', text: 'Reloaded the queue — this prompt is no longer queued or waiting, so Steer is no longer available.' };
+    renderQueueUi(); toast('Reloaded — Steer is no longer available for this prompt.');
+    return;
+  }
+  st.title = queueTitle(row); st.status = row.status; st.revision = Number(row.version ?? st.revision);
+  st.busy = false; st.reload = false;
+  st.notice = { tone: 'warning', text: `Reloaded the queue: this prompt is now revision ${st.revision}. Your guidance is kept — review it, then Confirm steer again. Nothing was overwritten.` };
+  renderQueueSteerModal();
+}
+async function confirmQueueSteer() {
+  const st = state.queueSteer; if (!st || st.busy) return;
+  if (!String(st.guidance || '').trim()) {
+    st.notice = { tone: 'error', text: 'Guidance cannot be empty. Nothing was sent.' };
+    renderQueueSteerModal(); return;
+  }
+  st.busy = true; st.notice = null; st.reload = false;
+  renderQueueSteerModal();
+  try {
+    const res = await post(`/api/v1/prompts/${encodeURIComponent(st.id)}/steer`, {
+      projectId: state.projectId, expectedRevision: st.revision, guidance: st.guidance, commandId: queueCommandId(),
+    });
+    state.queueSteer = null;
+    closeModal();
+    const blocked = res?.dispatchBlocked === true;
+    state.queueNotice = { tone: 'ok', text: `Steer guidance recorded at revision ${res?.version ?? '?'}${blocked ? ' — dispatch is still blocked by Stop' : ''}. It applies when this prompt next runs; status and Stop are unchanged.` };
+    toast(blocked ? 'Steer guidance recorded — Stop still blocks dispatch.' : 'Steer guidance recorded — this prompt was not started, stopped or resumed.');
+    await reloadQueueAfterAction();
+  } catch (error) {
+    if (error?.code === 'auth/epoch-changed') return;
+    if (state.queueSteer !== st) return;
+    st.busy = false;
+    const data = error?.data || {}; const code = data.code;
+    if (error?.status === 409 && code === 'steer/revision-conflict') {
+      const current = Number(data.currentRevision ?? data.details?.currentRevision);
+      if (Number.isFinite(current) && current >= 1) st.revision = current;
+      st.reload = true;
+      st.notice = { tone: 'warning', text: `This prompt changed since you opened it — it is now revision ${Number.isFinite(current) ? current : 'new'}. Your guidance is kept; reload the queue, review it, then Confirm steer again. Nothing was overwritten.` };
+    } else if (error?.status === 409 && ['steer/claimed', 'steer/invalid-state', 'steer/cancelled', 'steer/deleted'].includes(code)) {
+      st.reload = true;
+      st.notice = { tone: 'warning', text: `This prompt can no longer be steered (${code}). Your guidance is kept and nothing was written. Reload the queue to see its current status.` };
+    } else {
+      st.notice = { tone: 'error', text: apiErrorText(error) };
+    }
+    renderQueueSteerModal();
   }
 }
 
@@ -25631,7 +25752,7 @@ function resetWorkspaceMemory() {
   }
   try { renderOutboxIndicator(); } catch { /* footer not mounted yet */ }
   state.projectRuns = []; state.queueItems = []; state.queueCounts = { running: 0, queued: 0, waiting: 0 };
-  state.queueExpanded = new Set(); state.queueEdit = null; state.queueUndo = null; state.queueNotice = null; state.queueError = null; state.queueLoaded = false;
+  state.queueExpanded = new Set(); state.queueEdit = null; state.queueUndo = null; state.queueNotice = null; state.queueError = null; state.queueSteer = null; state.queueLoaded = false;
   state.goals = []; state.deletedGoals = []; state.goalsLoaded = false; state.goalSelectionId = null; state.goalPickerContext = null; state.goalCreateContext = null;
   state.workspaces = []; state.workspacesError = null; state.projects = []; state.projectsWorkspaceId = null; state.projectsError = null;
   state.conversations = []; state.messages = []; state.actions = []; state.actionCounts = 0; state.roles = []; state.devices = []; state.remotePair = null;
@@ -27729,6 +27850,7 @@ function modalReturnFocusKeyOf(el) {
   return {
     id: (el.id || el.getAttribute('id') || '') || null,
     queueDelete: (el.getAttribute('data-queue-delete') || '') || null,
+    queueSteer: (el.getAttribute('data-queue-steer') || '') || null,
     queueRow: queueRow || null,
     help: helpKey,
   };
@@ -27741,6 +27863,16 @@ function modalReturnFocusResolve(key) {
     const selectors = [
       key.queueRow ? `[data-queue-row="${cssEsc(key.queueRow)}"] [data-queue-delete="${cssEsc(key.queueDelete)}"]` : null,
       `[data-queue-delete="${cssEsc(key.queueDelete)}"]`,
+    ].filter(Boolean);
+    for (const selector of selectors) {
+      try { const el = document.querySelector(selector); if (el) return el; } catch { /* try next */ }
+    }
+  }
+  if (key.queueSteer) {
+    const cssEsc = typeof helpCssAttr === 'function' ? helpCssAttr : (value) => String(value == null ? '' : value).replace(/"/g, '\\"');
+    const selectors = [
+      key.queueRow ? `[data-queue-row="${cssEsc(key.queueRow)}"] [data-queue-steer="${cssEsc(key.queueSteer)}"]` : null,
+      `[data-queue-steer="${cssEsc(key.queueSteer)}"]`,
     ].filter(Boolean);
     for (const selector of selectors) {
       try { const el = document.querySelector(selector); if (el) return el; } catch { /* try next */ }
@@ -27759,6 +27891,7 @@ function openModal(html, { wide = false } = {}) {
 }
 function openWideModal(html) { openModal(html, { wide: true }); }
 function closeModal() {
+  state.queueSteer = null;
   const cleanup = state.modalCleanup; state.modalCleanup = null;
   $('#v3-modal').hidden = true; $('#v3-modal-box').innerHTML = '';
   if (cleanup) { try { cleanup(); } catch { /* modal cleanup must not block closing */ } }
