@@ -89,6 +89,11 @@ function mkConnection(providerId, overrides = {}) {
     grantedScopes: ['read'],
     missingScopes: [],
     credentialExpiresAt: FUTURE,
+    // SW-427 F1: a persisted record is only accepted by the adapter when its
+    // record.scope matches the outer store scope entry. Without this the
+    // adapter (correctly) drops the record as connection_scope_mismatch and the
+    // provider falls back to the configured-but-no-account "available" state.
+    scope: { userKey: OWNER_ID, workspaceId: OWNER_WORKSPACE_ID },
     account: {
       displayName: `Synthetic ${providerId} account`,
       username: `synthetic_${providerId}`,
@@ -445,10 +450,18 @@ test('SW-432 owner GET returns 40 honest rows from real temp SQLite, persisted s
   // as wire-scrubbed copies; source counts prove the real loaders ran.
   assert.equal(body.canonical.schema, 'shall.pluginHealthAdapter.canonical.v1');
   assert.equal(body.canonical.providers.find((item) => item.providerId === 'github').state, 'verified');
+  assert.equal(body.canonical.providers.find((item) => item.providerId === 'google-drive').state, 'unknown');
+  assert.equal(body.canonical.providers.find((item) => item.providerId === 'google-drive').reason, 'credential_expiry_missing');
+  assert.equal(body.canonical.providers.find((item) => item.providerId === 'slack').state, 'revoked');
   assert.equal(body.provenance.readOnly, true);
   assert.equal(body.provenance.asOf, NOW_ISO);
   assert.equal(body.provenance.catalogCount, 40);
   assert.equal(body.provenance.sources.connections.status, 'ok');
+  // The scoped records were really selected (not silently dropped as
+  // connection_scope_mismatch and re-derived from provider configuration).
+  assert.equal(body.provenance.sources.connections.rawRecords, 3);
+  assert.equal(body.provenance.sources.connections.connections, 3);
+  assert.equal(body.provenance.observed.selectedConnections, 3);
   assert.equal(body.provenance.sources.installed.status, 'ok');
   assert.equal(body.provenance.sources.installed.plugins, 2);
   assert.equal(body.provenance.sources.liveEvidence.receipts, 1);
@@ -469,6 +482,82 @@ test('SW-432 owner GET returns 40 honest rows from real temp SQLite, persisted s
 
   // JSON round-trip: plain JSON only, no undefined/function/Date remnants.
   assert.deepEqual(JSON.parse(JSON.stringify(body)), body);
+});
+
+// ---------------------------------------------------------------------------
+// 2b. Canonical expiry honesty (SW-412 / SW-427 semantics through the route)
+// ---------------------------------------------------------------------------
+
+test('SW-441 expiry honesty: missing, invalid and unanchored expiry stay Unknown on the wire — never Verified', async (t) => {
+  const fixture = tempFixture(t, {
+    byProvider: {
+      // Positive control: explicit identity proof + a future, absolute expiry.
+      github: [mkConnection('github')],
+      // Active Connected record with identityVerified true but NO expiry field.
+      'google-drive': [mkConnection('google-drive', { credentialExpiresAt: undefined })],
+      // Active Connected record whose expiry cannot be parsed.
+      slack: [mkConnection('slack', { credentialExpiresAt: 'not-a-date' })],
+      // expiresIn is a DURATION: without an issue/verified anchor it is
+      // unanchored and must not be treated as a permanent credential.
+      linear: [mkConnection('linear', {
+        credentialExpiresAt: undefined,
+        expiresIn: 3600,
+        identityVerifiedAt: undefined,
+      })],
+    },
+  });
+  const { deps } = makeDeps(fixture);
+  const app = makeHealthApp(deps);
+
+  const res = await requestHealth(app);
+  expectNoStore(res);
+  assert.equal(res.status, 200);
+  const body = await res.json();
+
+  assert.equal(body.report.rows.length, 40);
+  assert.equal(body.asOf, NOW_ISO);
+
+  // Only the record with an explicit future expiry and identity proof is Verified.
+  assert.equal(rowOf(body, 'github').state, 'verified');
+  assert.equal(rowOf(body, 'github').reason, 'identity_verified');
+
+  const cases = [
+    ['google-drive', 'credential_expiry_missing', 'missing'],
+    ['slack', 'credential_expiry_invalid', 'invalid'],
+    ['linear', 'credential_expiry_unanchored', 'unanchored'],
+  ];
+  for (const [providerId, reason, expiryStatus] of cases) {
+    const row = rowOf(body, providerId);
+    assert.equal(row.state, 'unknown', `${providerId} must not be Verified`);
+    assert.equal(row.stateLabel, 'Unknown');
+    assert.equal(row.reason, reason);
+
+    // The row is backed by the real selected connection record, and the
+    // scrubbed canonical entry carries the same precise Unknown verdict.
+    const canonical = body.canonical.providers.find((item) => item.providerId === providerId);
+    assert.ok(canonical, `${providerId} canonical entry must exist`);
+    assert.equal(canonical.basis, 'connection');
+    assert.equal(canonical.connectionId, `conn_${providerId}_w432`);
+    assert.equal(canonical.state, 'unknown');
+    assert.equal(canonical.reason, reason);
+    assert.equal(canonical.expiryStatus, expiryStatus);
+    assert.equal(canonical.provisional, true);
+    assert.equal(canonical.expiresAt, null);
+    assert.equal(canonical.evaluatedAt, NOW_ISO);
+
+    // No independent live-verification claim is invented from identity/expiry.
+    assert.equal(row.liveVerification.verified, false);
+  }
+
+  // The summary can only count the positive control as Verified.
+  assert.equal(body.report.summary.stateCounts.verified, 1);
+  assert.equal(body.report.summary.stateCounts.unknown, 3);
+  assert.deepEqual(
+    body.report.rows.filter((row) => row.state === 'verified').map((row) => row.id),
+    ['github'],
+  );
+  assert.equal(body.provenance.sources.connections.connections, 4);
+  assert.equal(body.provenance.observed.selectedConnections, 4);
 });
 
 // ---------------------------------------------------------------------------
