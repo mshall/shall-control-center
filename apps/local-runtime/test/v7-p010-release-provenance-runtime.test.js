@@ -48,11 +48,15 @@ import {
 } from '../../../packages/shall-product/src/sourceToBuildManifest.js';
 import { validateUpdateManifest } from '../../../packages/shall-product/src/updatePolicy.js';
 import { initializeInstall } from '../../../scripts/shall-updates.mjs';
+import { createUpdateSigningTestKit } from './updateSigningTestKit.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, '../../..');
 const TESTS = 'apps/local-runtime/test/v7-p010-release-provenance-runtime.test.js';
 
+// SW-484 / W378-G2: the owner update routes now require a verified detached
+// signature. This synthetic in-memory key is test-only (never bundled).
+const UPDATE_SIGNING_KIT = createUpdateSigningTestKit();
 const CLIENT_ID = '1234567890-w378test.apps.googleusercontent.com';
 // Synthetic, non-live local test IdP secret; assembled from parts below.
 const CLIENT_SECRET = ['w378', 'test-only', 'client-secret'].join('-');
@@ -197,6 +201,7 @@ async function withRuntime(run, { nonowner = false } = {}) {
     runtime = createApp({
       dbPath: join(dir, 'runtime.sqlite'), dataDir: dir, autoStartScheduler: false,
       authTestIdp: provider, v7HostResourceFacts: () => ({}),
+      updateSigningTrust: UPDATE_SIGNING_KIT.updateSigningTrust,
     });
     const { app, db, bootstrap } = runtime;
     assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 67,
@@ -291,6 +296,8 @@ function writeCandidate(base, name, {
     ...(signing === undefined ? {} : { signing }),
   };
   writeFileSync(join(dir, 'manifest.json'), JSON.stringify(manifest, null, 2));
+  // SW-484: every route-reachable candidate now carries a detached signed envelope.
+  UPDATE_SIGNING_KIT.signCandidate(dir);
   return dir;
 }
 
@@ -838,7 +845,10 @@ test('C07 tampered synthetic artifacts are refused at check, preview and apply; 
       const status = await h.ownerApi.get('/api/v1/updates/status');
       assert.equal(status.body.version, '1.0.0');
       assert.equal(status.body.revision, 0);
-      assert.equal(status.body.pendingConsent, false);
+      // SW-484: the pre-engine route signature/integrity gate is read-only, so a
+      // tampered apply is refused BEFORE the engine consumes the pending consent
+      // (no audit/consent/backup/app write). The token still expires normally.
+      assert.equal(status.body.pendingConsent, true, 'read-only gate leaves the consent record untouched');
       assert.deepEqual(status.body.backups, []);
       assert.equal(snapshot(join(root, 'app')), appBefore);
     });
