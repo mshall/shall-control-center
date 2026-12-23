@@ -6,6 +6,10 @@
 // audit (SW-392 / H05, worker w392-a11y-refresh): evidence metadata, the
 // stop-control scope probe (UI now present; audited separately by w384) and
 // one additive #v3-goal-button containment check. No threshold was weakened.
+// Refreshed again after the w388 Stop Control Help + w384/w392 a11y fixes
+// (SW-405 / H05, worker w405-a11y-refresh): the refreshed inventory baseline
+// (925 total controls, 888 hooked) and the refreshed Stop Control audit
+// pointer only — no threshold was weakened and no source was edited.
 //
 // INDEPENDENT AUDIT ONLY — no product source is edited by this file. It is a
 // new opt-in real-Chromium audit of the rendered UI, written from the task
@@ -18,8 +22,8 @@
 // Opt-in live run (real headless Chromium, temp SQLite, temp dataDir,
 // loopback-only test IdP, synthetic owner + synthetic project/goal/prompt):
 //   SHALL_V10_H05_ACCESSIBILITY_AUDIT=1 \
-//   SHALL_V10_H05_ACCESSIBILITY_AUDIT_EVIDENCE=reports/evidence/v10-h05-full-a11y-reaudit-refresh-2026-12-23.json \
-//   SHALL_V10_H05_ACCESSIBILITY_AUDIT_SCREENSHOT_DIR=reports/screenshots \
+//   SHALL_V10_H05_ACCESSIBILITY_AUDIT_EVIDENCE=reports/evidence/v10-h05-stop-and-ui-a11y-refresh-2026-12-23.json \
+//   SHALL_V10_H05_ACCESSIBILITY_AUDIT_SCREENSHOT_DIR= \
 //   node --test --test-reporter=spec apps/local-runtime/test/v10-h05-accessibility-audit.test.js
 //
 // Optional env:
@@ -59,10 +63,22 @@ const ENV_PLAYWRIGHT_CORE_PATH = process.env.SHALL_PLAYWRIGHT_CORE_PATH || '';
 const ENV_EVIDENCE_PATH = process.env.SHALL_V10_H05_ACCESSIBILITY_AUDIT_EVIDENCE || '';
 const ENV_SCREENSHOT_DIR = process.env.SHALL_V10_H05_ACCESSIBILITY_AUDIT_SCREENSHOT_DIR;
 
-const DEFAULT_EVIDENCE_PATH = join(REPO_ROOT, 'reports/evidence/v10-h05-full-a11y-reaudit-refresh-2026-12-23.json');
+const DEFAULT_EVIDENCE_PATH = join(REPO_ROOT, 'reports/evidence/v10-h05-stop-and-ui-a11y-refresh-2026-12-23.json');
 const EVIDENCE_PATH = ENV_EVIDENCE_PATH ? resolve(process.cwd(), ENV_EVIDENCE_PATH) : DEFAULT_EVIDENCE_PATH;
 const SCREENSHOT_DIR = ENV_SCREENSHOT_DIR === undefined ? join(REPO_ROOT, 'reports/screenshots') : (ENV_SCREENSHOT_DIR ? resolve(process.cwd(), ENV_SCREENSHOT_DIR) : '');
-const SCREENSHOT_PREFIX = 'v10-h05-refresh-';
+const SCREENSHOT_PREFIX = 'v10-h05-refresh-w405-';
+const REFRESH_CONTAINER = {
+  schema: 'shall.evidence.v1',
+  id: 'v10-h05-stop-and-ui-a11y-refresh-2026-12-23',
+  kind: 'v10-h05-stop-and-ui-a11y-refresh',
+  workstream: 'V10 H05 independent Stop Control + full-page accessibility refresh after the w388 fixes (read-only, no product source edits)',
+  task: 'SW-405 / H05',
+  worker: 'w405-a11y-refresh',
+  branch: 'swarm/v10-h05-stop-and-ui-a11y-refresh',
+  baseCommit: 'c26b6182',
+  worktree: '.worktrees/worker-405-a11y-refresh',
+  timeline: { treeId: 'tree-5b69afa374319480', tasks: ['SW-405', 'H05'] },
+};
 
 function loadPlaywright() {
   const req = createRequire(import.meta.url);
@@ -97,7 +113,7 @@ const PROJECT_NAME = 'W326 Synthetic Accessibility Audit Project';
 const GOAL_TITLE = 'W326 synthetic accessibility audit goal';
 const PROMPT_TITLE = 'W326 synthetic queued accessibility prompt';
 const PROMPT_TEXT = 'Synthetic queued prompt for the V10 H05 accessibility audit';
-// Current H08 rendered-help-hook inventory (SW-351: 887 / 924 controls, 96%).
+// Current H08 rendered-help-hook inventory (SW-388: 888 / 925 controls, 96%).
 const W303_EVIDENCE_PATH = 'reports/evidence/v10-h08-help-ui-inventory-2026-12-23.json';
 const CLIENT_SOURCE_FILES = [
   'apps/local-runtime/src/v3-client.js',
@@ -881,15 +897,16 @@ test('V10 H05 live — accessibility/keyboard/RTL/theming audit in real Chromium
   const store = createStore();
   const evidence = {
     schema: 'shall.evidence.v1',
-    id: 'v10-h05-full-a11y-reaudit-refresh-2026-12-23',
-    kind: 'v10-h05-full-a11y-reaudit-refresh',
-    workstream: 'V10 H05 independent full accessibility refresh after the merged w368 residual fixes and the w384 Stop Control a11y audit (read-only, no source edits)',
-    task: 'SW-392 / H05',
-    worker: 'w392-a11y-refresh',
-    branch: 'swarm/v10-h05-a11y-refresh-after-w368',
-    baseCommit: '7546106',
-    worktree: '.worktrees/worker-392-a11y-refresh',
-    timeline: { treeId: 'tree-5b69afa374319480', tasks: ['SW-392', 'H05'] },
+    id: 'v10-h05-full-a11y-refresh-2026-12-23',
+    kind: 'v10-h05-full-a11y-refresh',
+    workstream: 'V10 H05 independent full accessibility refresh after the w388 Stop Control Help + w384/w392 a11y fixes (read-only, no source edits)',
+    task: 'SW-405 / H05',
+    worker: 'w405-a11y-refresh',
+    branch: 'swarm/v10-h05-stop-and-ui-a11y-refresh',
+    baseCommit: 'c26b6182',
+    worktree: '.worktrees/worker-405-a11y-refresh',
+    timeline: { treeId: 'tree-5b69afa374319480', tasks: ['SW-405', 'H05'] },
+    previousRefresh: { id: 'v10-h05-full-a11y-reaudit-refresh-2026-12-23', task: 'SW-392 / H05', worker: 'w392-a11y-refresh', baseCommit: '7546106', result: '233 checks — 226 pass, 7 fail; 7 findings (1 medium goal-button overflow, 6 low 44px advisories)', fixedBy: 'w388 (SW-388, commit ebe27d19) merged at c26b6182' },
     reauditOf: {
       id: 'v10-h05-full-a11y-reaudit-2026-12-23',
       task: 'SW-371 / H05 / R04',
@@ -913,7 +930,7 @@ test('V10 H05 live — accessibility/keyboard/RTL/theming audit in real Chromium
     finishedAt: null,
     ok: false,
     optInEnv: 'SHALL_V10_H05_ACCESSIBILITY_AUDIT=1',
-    command: 'SHALL_V10_H05_ACCESSIBILITY_AUDIT=1 SHALL_V10_H05_ACCESSIBILITY_AUDIT_EVIDENCE=reports/evidence/v10-h05-full-a11y-reaudit-refresh-2026-12-23.json SHALL_V10_H05_ACCESSIBILITY_AUDIT_SCREENSHOT_DIR= node --test --test-reporter=spec apps/local-runtime/test/v10-h05-accessibility-audit.test.js',
+    command: 'SHALL_V10_H05_ACCESSIBILITY_AUDIT=1 SHALL_V10_H05_ACCESSIBILITY_AUDIT_EVIDENCE=reports/evidence/v10-h05-stop-and-ui-a11y-refresh-2026-12-23.json SHALL_V10_H05_ACCESSIBILITY_AUDIT_SCREENSHOT_DIR= node --test --test-reporter=spec apps/local-runtime/test/v10-h05-accessibility-audit.test.js',
     environment: {},
     scope: {
       surfaces: ['signed-out landing', 'signed-in Chat', 'Settings (appearance + language + diagnostics)', 'Queue view', 'Chat composer queue tray', 'Emergency dialog', 'Queue delete dialog', 'Diagnostics & safe repairs dialog', 'Help Center modal (home / search results / article)', 'Help Center mobile 390×844'],
@@ -1632,7 +1649,7 @@ test('V10 H05 live — accessibility/keyboard/RTL/theming audit in real Chromium
 
     // =====================================================================
     // 10. Help hooks — live DOM + current H08 inventory cross-check
-    //     (SW-351: 887 / 924 controls, 96%; was 0 at w326 base).
+    //     (SW-388: 888 / 925 controls, 96%; was 887/924 at SW-351 and 0 at w326 base).
     // =====================================================================
     const finalHelp = await page.evaluate(() => ({
       dataHelpIdElements: document.querySelectorAll('[data-help-id]').length,
@@ -1676,16 +1693,16 @@ test('V10 H05 live — accessibility/keyboard/RTL/theming audit in real Chromium
       dataHelpIdSourceOccurrences,
       sourceFiles: CLIENT_SOURCE_FILES,
       w303CrossCheck: w303,
-      note: 'Live counts cover only the surfaces this audit visits (and count control elements with a hooked ancestor); the full-app H08 inventory is the 887/924 denominator. Hooks are injected at runtime from spec tables, so the literal data-help-id source occurrences (12) undercount rendered coverage.',
+      note: 'Live counts cover only the surfaces this audit visits (and count control elements with a hooked ancestor); the full-app H08 inventory is the 888/925 denominator (SW-388: +1 Stop Control pre-read trigger). Hooks are injected at runtime from spec tables, so the literal data-help-id source occurrences (12) undercount rendered coverage.',
     };
     recordCheck(store, 'help-hooks.dom-present', 'help-hooks',
       finalHelp.dataHelpIdElements > 0 && finalHelp.helpHookControls > 0 && appSurfacesAllHooked && appSurfaceTotals.surfacesWithAnyHelpHook === appSurfaceTotals.surfaces,
       `final DOM: ${finalHelp.dataHelpIdElements} data-help-id elements / ${finalHelp.helpHookControls} hooked controls; every audited app surface has ≥1 hook (${appSurfaceTotals.surfacesWithAnyHelpHook}/${appSurfaceTotals.surfaces}; ${appSurfaceTotals.withHelpHook}/${appSurfaceTotals.controls} surfaced control instances)`,
       { severity: 'medium', category: 'help-hooks', selector: 'body', title: 'Rendered UI exposes no help hooks', detail: `Final DOM data-help-id=${finalHelp.dataHelpIdElements}; hooked controls=${finalHelp.helpHookControls}; per-surface=${JSON.stringify(surfaceHookTotals)}`, remedy: 'Wire stable data-help-id attributes to the primary controls/settings/dialogs (H04/H08).' });
     recordCheck(store, 'help-hooks.cross-check-w303', 'help-hooks',
-      w303 !== null && w303.totalControls === 924 && w303.withHelpHook === 887 && w303.missingHelpHooks === 37 && w303.helpHookCoveragePercent === 96,
+      w303 !== null && w303.totalControls === 925 && w303.withHelpHook === 888 && w303.missingHelpHooks === 37 && w303.helpHookCoveragePercent === 96,
       `current H08 inventory: withHelpHook=${w303?.withHelpHook} of ${w303?.totalControls} rendered controls (${w303?.helpHookCoveragePercent}%), missing=${w303?.missingHelpHooks}, surfaces=${w303?.surfaces}; source data-help-id occurrences=${dataHelpIdSourceOccurrences}`,
-      { severity: 'low', category: 'help-hooks', selector: 'body', title: 'Help-hook count does not match the current 887/924 H08 inventory', detail: `inventory=${JSON.stringify(w303)}; own live totals=${JSON.stringify(appSurfaceTotals)}`, remedy: 'Re-run the H08 help-hook inventory and update the recorded baseline.' });
+      { severity: 'low', category: 'help-hooks', selector: 'body', title: 'Help-hook count does not match the current 888/925 H08 inventory', detail: `inventory=${JSON.stringify(w303)}; own live totals=${JSON.stringify(appSurfaceTotals)}`, remedy: 'Re-run the H08 help-hook inventory and update the recorded baseline.' });
 
     // Stop-control ledger UI presence (scope statement). At the w371 audit the
     // P0-09 ledger was API-only; since w368/w384 the owner Stop Control section
@@ -1695,7 +1712,7 @@ test('V10 H05 live — accessibility/keyboard/RTL/theming audit in real Chromium
     // does not claim Stop Control coverage.
     const stopClientText = readFileSync(join(REPO_ROOT, 'apps/local-runtime/src/v3-client.js'), 'utf8');
     const STOP_UI_AUDIT_TEST = 'apps/local-runtime/test/v10-stop-control-ui-a11y.test.js';
-    const STOP_UI_AUDIT_EVIDENCE = 'reports/evidence/v10-stop-control-ui-a11y-2026-12-23.json';
+    const STOP_UI_AUDIT_EVIDENCE = 'reports/evidence/v10-h05-stop-and-ui-a11y-refresh-2026-12-23.json';
     let stopUiSeparateAudit = {
       testFile: STOP_UI_AUDIT_TEST,
       testFileExists: existsSync(join(REPO_ROOT, STOP_UI_AUDIT_TEST)),
@@ -1705,7 +1722,9 @@ test('V10 H05 live — accessibility/keyboard/RTL/theming audit in real Chromium
     };
     if (stopUiSeparateAudit.evidenceExists) {
       try {
-        const stopAuditJson = JSON.parse(readFileSync(join(REPO_ROOT, STOP_UI_AUDIT_EVIDENCE), 'utf8'));
+        const stopAuditContainer = JSON.parse(readFileSync(join(REPO_ROOT, STOP_UI_AUDIT_EVIDENCE), 'utf8'));
+        // The refresh report is one container holding stopControlAudit + fullA11yAudit.
+        const stopAuditJson = stopAuditContainer.stopControlAudit || stopAuditContainer;
         stopUiSeparateAudit = {
           ...stopUiSeparateAudit,
           id: stopAuditJson.id ?? null,
@@ -1730,16 +1749,19 @@ test('V10 H05 live — accessibility/keyboard/RTL/theming audit in real Chromium
       domMarkers: await page.evaluate(() => document.querySelectorAll('[data-stop-control], [data-v7-stop-control], [data-stop-barrier], [data-stop-control-id]').length),
       runtimeRoutes: ['POST /api/v1/v7/stop-control/{request,ack,outcome,effect,reconcile,sweep,preview-resume,resume}', 'GET /api/v1/v7/stop-control/status'],
       separateAudit: stopUiSeparateAudit,
-      note: 'The V7.1 P0-09 Stop Control UI is present in v3-client.js (lazily rendered under Settings → V7 Controls). This file does NOT audit that section: its dedicated independent audit is apps/local-runtime/test/v10-stop-control-ui-a11y.test.js (SW-384, w384) with its own evidence (132 checks, 127 pass, 5 fail, 31/31 contract, 10 findings: 1 high, 2 medium, 7 low — open, not fixed). The existing emergency dialog and chat cancel affordance remain in the audited set here.',
+      note: 'The V7.1 P0-09 Stop Control UI is present in v3-client.js (lazily rendered under Settings → V7 Controls). This file does NOT audit that section: its dedicated independent audit is apps/local-runtime/test/v10-stop-control-ui-a11y.test.js, refreshed by w405 (SW-405 / H05) after the w388 fixes — 140 checks, 140 pass, 0 fail, 31/31 contract, 1 low finding (44px advisory), stored as stopControlAudit in this refresh report. The existing emergency dialog and chat cancel affordance remain in the audited set here.',
     };
     stopControlUi.uiPresent = stopControlUi.clientStopControlRouteReferences > 0 && stopControlUi.clientStopControlIdentifiers > 0;
     evidence.stopControl = stopControlUi;
     const stopUiSeparateAuditMatches = stopUiSeparateAudit.testFileExists === true && stopUiSeparateAudit.evidenceExists === true
-      && stopUiSeparateAudit.checks === 132 && stopUiSeparateAudit.passed === 127 && stopUiSeparateAudit.failed === 5
-      && stopUiSeparateAudit.contractChecks === 31 && stopUiSeparateAudit.contractFailed === 0 && stopUiSeparateAudit.findings === 10;
+      && stopUiSeparateAudit.id === 'v10-stop-control-ui-a11y-refresh-2026-12-23'
+      && stopUiSeparateAudit.worker === 'w405-a11y-refresh'
+      && stopUiSeparateAudit.checks === 140 && stopUiSeparateAudit.passed === 140 && stopUiSeparateAudit.failed === 0
+      && stopUiSeparateAudit.contractChecks === 31 && stopUiSeparateAudit.contractFailed === 0
+      && stopUiSeparateAudit.findings === 1 && stopUiSeparateAudit.findingsBySeverity?.low === 1;
     recordCheck(store, 'stop-control.ui-scope', 'stop-control', stopControlUi.uiPresent && stopUiSeparateAuditMatches,
-      `stop-control UI present in v3-client.js (${stopControlUi.clientStopControlRouteReferences} /api/v1/v7/stop-control references, ${stopControlUi.clientStopControlIdentifiers} identifiers, ${stopControlUi.domMarkers} lazy DOM markers at rest); NOT audited by this file — separate w384 audit: test=${STOP_UI_AUDIT_TEST} exists=${stopUiSeparateAudit.testFileExists}, evidence exists=${stopUiSeparateAudit.evidenceExists}, checks=${stopUiSeparateAudit.checks}, pass=${stopUiSeparateAudit.passed}, fail=${stopUiSeparateAudit.failed}, contract=${stopUiSeparateAudit.contractChecks}/${stopUiSeparateAudit.contractFailed}, findings=${stopUiSeparateAudit.findings} (${JSON.stringify(stopUiSeparateAudit.findingsBySeverity)}) — open, not fixed`,
-      { severity: 'medium', category: 'scope', selector: 'body', title: 'Stop-control ledger UI is present but its dedicated a11y audit evidence is missing or does not match the recorded w384 state', detail: JSON.stringify(stopControlUi), remedy: 'Keep the separate w384 Stop Control audit (apps/local-runtime/test/v10-stop-control-ui-a11y.test.js + its evidence) in sync with the UI and re-run it when the section changes; this file does not claim Stop Control coverage.' });
+      `stop-control UI present in v3-client.js (${stopControlUi.clientStopControlRouteReferences} /api/v1/v7/stop-control references, ${stopControlUi.clientStopControlIdentifiers} identifiers, ${stopControlUi.domMarkers} lazy DOM markers at rest); NOT audited by this file — separate w405 refresh of the w384 audit: test=${STOP_UI_AUDIT_TEST} exists=${stopUiSeparateAudit.testFileExists}, evidence exists=${stopUiSeparateAudit.evidenceExists}, checks=${stopUiSeparateAudit.checks}, pass=${stopUiSeparateAudit.passed}, fail=${stopUiSeparateAudit.failed}, contract=${stopUiSeparateAudit.contractChecks}/${stopUiSeparateAudit.contractFailed}, findings=${stopUiSeparateAudit.findings} (${JSON.stringify(stopUiSeparateAudit.findingsBySeverity)})`,
+      { severity: 'medium', category: 'scope', selector: 'body', title: 'Stop-control ledger UI is present but its dedicated a11y audit evidence is missing or does not match the recorded w405 refresh state', detail: JSON.stringify(stopControlUi), remedy: 'Keep the separate Stop Control audit (apps/local-runtime/test/v10-stop-control-ui-a11y.test.js + its stopControlAudit evidence in the refresh report) in sync with the UI and re-run it when the section changes; this file does not claim Stop Control coverage.' });
 
     // =====================================================================
     // 11. Negative control: mutate the live DOM with deliberately
@@ -1852,10 +1874,11 @@ test('V10 H05 live — accessibility/keyboard/RTL/theming audit in real Chromium
       'Reduced-motion checks use an emulated prefers-reduced-motion: reduce context and computed transition/animation durations; paused JS-driven animations are sampled only for the logo-motion elements.',
       'Only the key surfaces listed in scope were audited (signed-out landing, Chat, Settings, Queue view, composer queue tray, 3 modal dialogs, Help Center home/search/article). Other views (Goals, Backlog, Plugins, etc.), other dialogs and other seeds are NOT claimed covered.',
       'The seeded fixture is synthetic (one project, one active goal, one queued prompt via the signed-in owner session); the scheduler is off in the temp runtime, so the prompt stays queued. No real account, credential, project or model was used and no external service was contacted.',
-      'The help-hook cross-check reads the current H08 inventory evidence (887/924 rendered controls, 96%, 73 surfaces); that is the full-app denominator. Live counts here cover only the audited surfaces and count controls with a hooked ancestor; the 12 literal data-help-id source occurrences undercount the runtime-injected hooks.',
+      'The help-hook cross-check reads the current H08 inventory evidence (888/925 rendered controls, 96%, 74 surfaces; SW-388 re-run after the Stop Control Help hooks); that is the full-app denominator. Live counts here cover only the audited surfaces and count controls with a hooked ancestor; the 12 literal data-help-id source occurrences undercount the runtime-injected hooks.',
       'Help Center is audited in the theme active at that point of the run at 1440×900 and 390×844 (home/search/article); the Help Center dark and Arabic RTL states are covered by the w343 Help Center audit evidence, not re-sampled here.',
-      'The V7.1 P0-09 Stop Control UI exists (v3-client.js, lazily rendered under Settings → V7 Controls) but is NOT audited by this file; its dedicated independent 132-check audit (apps/local-runtime/test/v10-stop-control-ui-a11y.test.js, SW-384 evidence 2026-12-23) reports 127 pass / 5 fail, 31/31 contract, 10 open findings (1 high, 2 medium, 7 low). This audit only records presence/reference in stop-control.ui-scope. The existing emergency dialog and chat cancel affordance remain in the audit set.',
-      'Target-size checks measure the rendered box only (>=24px passes); they do not by themselves prove the control is inside its container/above covering controls. The additive chat-mobile.goal-button-within-composer check records the 390px overflow/overlap of #v3-goal-button (rect right 410.5 vs 390 viewport; 58.1px wide with the w371 min-width fix).',
+      'The V7.1 P0-09 Stop Control UI exists (v3-client.js, lazily rendered under Settings → V7 Controls) but is NOT audited by this file; its dedicated independent w405 refresh of the w384 audit (apps/local-runtime/test/v10-stop-control-ui-a11y.test.js, stopControlAudit in the same refresh report) reports 140 checks / 140 pass / 0 fail, 31/31 contract, 1 low finding (44px advisory). This audit only records presence/reference in stop-control.ui-scope. The existing emergency dialog and chat cancel affordance remain in the audit set.',
+      'Target-size checks measure the rendered box only (>=24px passes); they do not by themselves prove the control is inside its container/above covering controls. The additive chat-mobile.goal-button-within-composer check that recorded the w392 390px overflow/overlap of #v3-goal-button now passes after w388 wrapped the composer row and let the button shrink (>=24px) — the check is unchanged in threshold.',
+      'SW-405 refresh after w388 merged at c26b6182: no product source was edited. This full-page audit and the refreshed w384 Stop Control audit are stored as fullA11yAudit / stopControlAudit in reports/evidence/v10-h05-stop-and-ui-a11y-refresh-2026-12-23.json; the pin above detects drift in either audit summary.',
       'Touch-target pass/fail uses 24×24 CSS px (WCAG 2.2 AA minimum); the 44×44 mobile recommendation is advisory only and the WCAG 2.5.8 spacing exception is not evaluated.',
       'Arabic localization is partial by design at this commit; the RTL audit checks document/sidebar direction, layout overflow and heading levels, not translation completeness.',
       'A synthetic inaccessible fixture is injected via DOM mutation only for the checker negative control and is removed before the run ends.',
@@ -1902,7 +1925,16 @@ test('V10 H05 live — accessibility/keyboard/RTL/theming audit in real Chromium
       evidence.contrast = evidence.contrast || {};
       if (!evidence.contrast.landing) evidence.contrast.landing = { checked: store.surfaces.landing.contrast.checked, failures: store.surfaces.landing.contrast.failureCount };
     }
-    let serialized = JSON.stringify(evidence, null, 2);
+    // One refresh report holds both audits (stopControlAudit + fullA11yAudit).
+    // Preserve the Stop Control audit already written into the container.
+    let container = null;
+    try {
+      const existing = JSON.parse(readFileSync(EVIDENCE_PATH, 'utf8'));
+      if (existing && existing.kind === REFRESH_CONTAINER.kind) container = existing;
+    } catch { /* no container yet */ }
+    if (!container) container = { ...REFRESH_CONTAINER, writtenAt: new Date().toISOString(), stopControlAudit: null, fullA11yAudit: null };
+    container.fullA11yAudit = evidence;
+    let serialized = JSON.stringify(container, null, 2);
     for (const secret of secrets) {
       if (secret && serialized.includes(secret)) serialized = serialized.split(secret).join('[redacted-test-only-secret]');
     }

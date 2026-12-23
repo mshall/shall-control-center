@@ -13,14 +13,19 @@
 // gated in-process prompt worker; synthetic owner data only):
 //
 //   SHALL_V10_STOP_UI_A11Y=1 \
-//   SHALL_V10_STOP_UI_A11Y_EVIDENCE=reports/evidence/v10-stop-control-ui-a11y-2026-12-23.json \
-//   SHALL_V10_STOP_UI_A11Y_SCREENSHOT_DIR=reports/screenshots \
+//   SHALL_V10_STOP_UI_A11Y_EVIDENCE=reports/evidence/v10-h05-stop-and-ui-a11y-refresh-2026-12-23.json \
+//   SHALL_V10_STOP_UI_A11Y_SCREENSHOT_DIR=__NONE__ \
 //   node --test --test-reporter=spec apps/local-runtime/test/v10-stop-control-ui-a11y.test.js
 //
 // Optional env:
 //   SHALL_PLAYWRIGHT_CORE_PATH=/path/to/node_modules/playwright-core
 //   SHALL_V10_STOP_UI_A11Y_EVIDENCE=/tmp/out.json         (override output path)
-//   SHALL_V10_STOP_UI_A11Y_SCREENSHOT_DIR=                 (empty disables screenshots)
+//   SHALL_V10_STOP_UI_A11Y_SCREENSHOT_DIR=__NONE__         (disables screenshots)
+//
+// SW-405 refresh: after w388 the same audit is re-run read-only against the
+// fixed source. Its evidence is written into the shared refresh container
+// reports/evidence/v10-h05-stop-and-ui-a11y-refresh-2026-12-23.json under
+// `stopControlAudit` (the full-page audit lives under `fullA11yAudit`).
 //
 // Scope: Stop Control inside Settings -> V7 Controls (owner only, on demand):
 // on-demand zero-request read, accessible names/roles/labels/landmarks/headings,
@@ -53,7 +58,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { createServer as createNetServer } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -66,12 +71,24 @@ const RUN_LIVE = process.env.SHALL_V10_STOP_UI_A11Y === '1';
 const PLAYWRIGHT_CORE_PATH = process.env.SHALL_PLAYWRIGHT_CORE_PATH || '';
 const EVIDENCE_RAW = process.env.SHALL_V10_STOP_UI_A11Y_EVIDENCE || '';
 const SCREENSHOT_DIR_RAW = process.env.SHALL_V10_STOP_UI_A11Y_SCREENSHOT_DIR || '';
-const DEFAULT_EVIDENCE_PATH = join(REPO_ROOT, 'reports/evidence/v10-stop-control-ui-a11y-2026-12-23.json');
+const DEFAULT_EVIDENCE_PATH = join(REPO_ROOT, 'reports/evidence/v10-h05-stop-and-ui-a11y-refresh-2026-12-23.json');
 const EVIDENCE_PATH = EVIDENCE_RAW ? resolve(process.cwd(), EVIDENCE_RAW) : DEFAULT_EVIDENCE_PATH;
 const SCREENSHOT_DIR = SCREENSHOT_DIR_RAW === '__NONE__' ? '' : (SCREENSHOT_DIR_RAW ? resolve(process.cwd(), SCREENSHOT_DIR_RAW) : join(REPO_ROOT, 'reports/screenshots'));
 const STOP_SELECTOR = '[data-v7-section="stop-control"]';
-const SCREENSHOT_PREFIX = 'v10-stop-a11y-';
+const SCREENSHOT_PREFIX = 'v10-stop-a11y-refresh-';
 const OPT_IN = 'SHALL_V10_STOP_UI_A11Y=1';
+const REFRESH_CONTAINER = {
+  schema: 'shall.evidence.v1',
+  id: 'v10-h05-stop-and-ui-a11y-refresh-2026-12-23',
+  kind: 'v10-h05-stop-and-ui-a11y-refresh',
+  workstream: 'V10 H05 independent Stop Control + full-page accessibility refresh after the w388 fixes (read-only, no product source edits)',
+  task: 'SW-405 / H05',
+  worker: 'w405-a11y-refresh',
+  branch: 'swarm/v10-h05-stop-and-ui-a11y-refresh',
+  baseCommit: 'c26b6182',
+  worktree: '.worktrees/worker-405-a11y-refresh',
+  timeline: { treeId: 'tree-5b69afa374319480', tasks: ['SW-405', 'H05'] },
+};
 
 function loadPlaywright() {
   const req = createRequire(import.meta.url);
@@ -620,18 +637,19 @@ test('V10 Stop Control live — real Chromium + temp runtime + loopback IdP + sy
 
   const evidence = {
     schema: 'shall.evidence.v1',
-    id: 'v10-stop-control-ui-a11y-2026-12-23',
+    id: 'v10-stop-control-ui-a11y-refresh-2026-12-23',
     kind: 'v10-stop-control-ui-a11y',
-    workstream: 'V10 independent accessibility audit of the owner-only V7.1 P0-09 Stop Control UI (on demand) — read-only, no product source edits',
-    task: 'SW-384 / H05 / H04',
-    worker: 'w384-stop-ui-a11y',
-    branch: 'swarm/v7-p009-stop-ui-a11y-audit',
-    baseCommit: '13b44d5',
-    worktree: '.worktrees/worker-384-stop-ui-a11y',
-    timeline: { treeId: 'tree-5b69afa374319480', tasks: ['SW-384', 'H05', 'H04'] },
-    auditOf: { name: 'V7.1 P0-09 Stop Control UI', handoff: 'docs/implementation/workstreams/v7-p009-stop-control-ui.md', liveE2E: 'apps/local-runtime/test/v10-stop-control-ui-live-e2e.test.js', priorA11yGap: 'w371 full a11y audit recorded the new Stop Control section as an informational LOW needing its own a11y audit' },
+    workstream: 'V10 H05 independent Stop Control UI accessibility refresh after the w388 fixes — read-only, no product source edits',
+    task: 'SW-405 / H05',
+    worker: 'w405-a11y-refresh',
+    branch: 'swarm/v10-h05-stop-and-ui-a11y-refresh',
+    baseCommit: 'c26b6182',
+    worktree: '.worktrees/worker-405-a11y-refresh',
+    timeline: { treeId: 'tree-5b69afa374319480', tasks: ['SW-405', 'H05'] },
+    auditOf: { name: 'V7.1 P0-09 Stop Control UI', handoff: 'docs/implementation/workstreams/v7-p009-stop-control-ui.md', liveE2E: 'apps/local-runtime/test/v10-stop-control-ui-live-e2e.test.js', priorA11yGap: 'w371 full a11y audit recorded the new Stop Control section as an informational LOW needing its own a11y audit',
+      refreshOf: { id: 'v10-stop-control-ui-a11y-2026-12-23', task: 'SW-384 / H05 / H04', worker: 'w384-stop-ui-a11y', baseCommit: '13b44d5', result: '132 checks — 127 pass, 5 fail, 31/31 contract pass, 10 findings (1 high, 2 medium, 7 low)', fixedBy: 'w388 (SW-388, commit ebe27d19) merged at c26b6182' } },
     startedAt, finishedAt: null, ok: false, auditCompleted: false, optInEnv: OPT_IN,
-    command: 'SHALL_V10_STOP_UI_A11Y=1 SHALL_V10_STOP_UI_A11Y_EVIDENCE=reports/evidence/v10-stop-control-ui-a11y-2026-12-23.json SHALL_V10_STOP_UI_A11Y_SCREENSHOT_DIR=reports/screenshots node --test --test-reporter=spec apps/local-runtime/test/v10-stop-control-ui-a11y.test.js',
+    command: 'SHALL_V10_STOP_UI_A11Y=1 SHALL_V10_STOP_UI_A11Y_EVIDENCE=reports/evidence/v10-h05-stop-and-ui-a11y-refresh-2026-12-23.json SHALL_V10_STOP_UI_A11Y_SCREENSHOT_DIR=__NONE__ node --test --test-reporter=spec apps/local-runtime/test/v10-stop-control-ui-a11y.test.js',
     environment: { node: process.version, platform: process.platform, arch: process.arch },
     browser: { engine: 'chromium', headless: true, version: null, playwright: null },
     runtime: { mode: 'temp in-memory SQLite through all migrations + fresh temp data dir + dynamic loopback port; default wall clock', port: null },
@@ -848,7 +866,10 @@ test('V10 Stop Control live — real Chromium + temp runtime + loopback IdP + sy
     const beforeRead = await auditNow({ contrast: false });
     recordAudit('beforeRead', beforeRead);
     check('on-demand.pre-read-heading-is-stop-control', /Stop control/i.test(beforeRead.root.labelledbyText || ''), `section aria-labelledby -> "${beforeRead.root.labelledbyText}"`);
-    check('on-demand.pre-read-controls-only-check', beforeRead.controls.length === 1 && beforeRead.controls[0].name === 'Check stop control status', `controls before read: ${JSON.stringify(beforeRead.controls.map((c) => c.name))}`);
+    // w388 added the contextual `?` trigger for the pre-read Check button, so the
+    // pre-read surface is exactly those two controls (no forms/actions leak in).
+    const beforeReadNames = beforeRead.controls.map((c) => c.name);
+    check('on-demand.pre-read-controls-only-check', beforeRead.controls.length === 2 && beforeReadNames.includes('Check stop control status') && beforeReadNames.includes('Help: Check stop-control status'), `controls before read: ${JSON.stringify(beforeReadNames)} (expect Check + its contextual help trigger)`);
 
     // --- read status: GET only -------------------------------------------------
     const readStart = stopRequests.length;
@@ -927,6 +948,7 @@ test('V10 Stop Control live — real Chromium + temp runtime + loopback IdP + sy
     check('repaint.15s.scroll-preserved', Math.abs(repaintAfter.scrollTop - repaintBefore.scrollTop) <= 1, `scrollTop before=${repaintBefore.scrollTop} after=${repaintAfter.scrollTop}`, { contract: true });
     check('repaint.15s.no-stop-control-request', stopRequests.length === stopCountBeforePoll, `stop-control requests during the pinned V7 poll: ${stopRequests.length - stopCountBeforePoll}`, { contract: true });
     check('repaint.15s.view-not-changed', repaintAfter.viewDisplay === 'active', `display after poll=${repaintAfter.viewDisplay}`);
+    check('repaint.15s.caret-preserved', repaintAfter.selectionStart === repaintBefore.selectionStart && repaintBefore.selectionStart === draftReason.length, `selectionStart before=${repaintBefore.selectionStart} after=${repaintAfter.selectionStart} (draft length ${draftReason.length})`);
     if (repaintBefore.selectionStart !== repaintAfter.selectionStart) {
       finding({
         severity: 'low', category: 'draft-focus', selector: '#v7stop-reason', title: 'The 15 s repaint keeps the draft and focus but resets the caret to the start of the field',
@@ -941,12 +963,22 @@ test('V10 Stop Control live — real Chromium + temp runtime + loopback IdP + sy
     const lightAudit = await auditNow({ contrast: true });
     recordAudit('light1440', lightAudit);
     const prevHeadingLevel = lightAudit.previousHeadings[lightAudit.previousHeadings.length - 1]?.level ?? null;
-    check('headings.stop-control-is-labelled-h4-without-outline-jump', lightAudit.headings.length === 1 && lightAudit.headings[0].level === 4 && prevHeadingLevel !== null && lightAudit.headings[0].level <= prevHeadingLevel + 1, `headings=${JSON.stringify(lightAudit.headings)} previous=${JSON.stringify(lightAudit.previousHeadings)} (h4 sibling headings at the same level are valid; the V7 Controls card title is the preceding h3)`);
+    const subheads = lightAudit.subheads || [];
+    const subheadMissing = subheads.filter((s) => !s.isHeading);
+    // w388 promoted the sub-section labels to real h5 headings. The stop
+    // section h4 is still the first heading under the V7 Controls h3; require
+    // the full returned outline to be h4 → h5/h6 with no level jump and every
+    // recorded sub-section label to be a real heading.
+    const headingOutlineValid = lightAudit.headings.length >= 1
+      && lightAudit.headings[0].level === 4
+      && prevHeadingLevel !== null && lightAudit.headings[0].level <= prevHeadingLevel + 1
+      && lightAudit.headings.every((h, i) => i === 0 ? h.level === 4
+        : (h.level === 4 || h.level === 5 || h.level === 6) && h.level <= lightAudit.headings[i - 1].level + 1);
+    check('headings.stop-control-h4-with-h5-subheads-without-outline-jump', headingOutlineValid && subheads.length > 0 && subheadMissing.length === 0 && lightAudit.headings.some((h) => h.level === 5), `headings=${JSON.stringify(lightAudit.headings)} previous=${JSON.stringify(lightAudit.previousHeadings)} subheadMissing=${subheadMissing.length}/${subheads.length}`);
     check('headings.stop-control-accessible-name-resolves', lightAudit.root.labelledbyText && lightAudit.root.labelledbyText.includes('Stop control'), `aria-labelledby=${lightAudit.root.labelledby} -> "${lightAudit.root.labelledbyText}"`);
     check('landmarks.main-present', (lightAudit.landmarkCounts.main || 0) >= 1, `landmarkCounts=${JSON.stringify(lightAudit.landmarkCounts)}`);
     check('roles.section-labelled-region-not-unnamed', Boolean(lightAudit.root.labelledby || lightAudit.root.ariaLabel), `root <${lightAudit.root.tag}> aria-labelledby=${lightAudit.root.labelledby} role=${lightAudit.root.role}`);
-    const subheadMissing = lightAudit.subheads.filter((s) => !s.isHeading);
-    evidence.subheadStructure = { count: lightAudit.subheads.length, nonHeading: subheadMissing.length, items: lightAudit.subheads };
+    evidence.subheadStructure = { count: subheads.length, nonHeading: subheadMissing.length, items: subheads };
     if (subheadMissing.length > 0) {
       finding({
         severity: 'low', category: 'headings', selector: '.v7-subhead', title: 'Stop-control sub-sections are styled divs, not headings',
@@ -955,7 +987,8 @@ test('V10 Stop Control live — real Chromium + temp runtime + loopback IdP + sy
       });
     }
     const liveBody = lightAudit.liveRegions.find((l) => l.id === 'v3-settings-v7-body');
-    evidence.liveRegion = { regions: lightAudit.liveRegions };
+    evidence.liveRegion = { regions: lightAudit.liveRegions, broadV7BodyPresent: Boolean(liveBody), remainingAncestors: lightAudit.liveRegions.filter((l) => l.level === 'ancestor') };
+    check('aria-live.broad-v7-body-region-removed', !liveBody, `#v3-settings-v7-body aria-live ancestor present=${Boolean(liveBody)}; remaining live ancestor(s): ${JSON.stringify(lightAudit.liveRegions.filter((l) => l.level === 'ancestor').map((l) => `${l.id}:${l.live}`))}`);
     if (liveBody) {
       finding({
         severity: 'low', category: 'aria-live', selector: '#v3-settings-v7-body[aria-live="polite"]', title: 'The whole V7 Controls body (not the Stop Control result) is one large aria-live=polite region',
@@ -1063,6 +1096,7 @@ test('V10 Stop Control live — real Chromium + temp runtime + loopback IdP + sy
     evidence.states.push({ step: 'after-400', at: new Date().toISOString(), view: await viewState(), error: err400, response: { status: resp400.status(), code: body400.code } });
     check('server-400.real-status', resp400.status() === 400 && body400.code === 'stop/invalid-scope', `POST request -> ${resp400.status()} ${body400.code}`, { data: { error: err400 } });
     check('server-400.role-alert', err400?.role === 'alert', `role=${err400?.role} statusAttr=${err400?.status} codeAttr=${err400?.code}`);
+    check('server-400.alert-focused-and-visible', err400?.activeInsideAlert === true && err400?.activeInsideStop === true && err400?.inViewport === true, `focused=${err400?.activeInsideAlert} insideStop=${err400?.activeInsideStop} inViewport=${err400?.inViewport} activeId=${JSON.stringify(err400?.activeId)}`);
     check('server-400.no-optimistic-view-change', (await viewState()) !== null && (await viewState()).display === 'active' && (await viewState()).stopped === 'false', 'view remains active/stopped=false after a 400');
     evidence.serverErrors = evidence.serverErrors || {};
     evidence.serverErrors.real400 = { request: 'POST request with 250-char scope id', status: resp400.status(), code: body400.code, alertRole: err400?.role, activeId: err400?.activeId, alertInViewport: err400?.inViewport, alertText: err400?.text };
@@ -1258,6 +1292,7 @@ test('V10 Stop Control live — real Chromium + temp runtime + loopback IdP + sy
     evidence.serverErrors.real409 = { request: 'repeat reconcile for an already-reconciled effect', status: r409.status(), code: b409.code, alertRole: err409?.role, alertStatusAttr: err409?.status, activeId: err409?.activeId, alertInViewport: err409?.inViewport, alertText: err409?.text };
     check('server-409.real-status', r409.status() === 409 && b409.code === 'stop/effect-already-reconciled', `repeat reconcile -> ${r409.status()} ${b409.code}`);
     check('server-409.role-alert', err409?.role === 'alert' && err409?.status === '409' && err409?.code === 'stop/effect-already-reconciled', `role=${err409?.role} statusAttr=${err409?.status} codeAttr=${err409?.code}`);
+    check('server-409.alert-focused-and-visible', err409?.activeInsideAlert === true && err409?.activeInsideStop === true && err409?.inViewport === true, `focused=${err409?.activeInsideAlert} insideStop=${err409?.activeInsideStop} inViewport=${err409?.inViewport} activeId=${JSON.stringify(err409?.activeId)}`);
     check('server-409.no-optimistic-view-change', (await viewState()).stopped === 'true', 'view was not changed by the refused reconcile');
 
     // --- preview allowed -> resume form -----------------------------------------
@@ -1303,6 +1338,7 @@ test('V10 Stop Control live — real Chromium + temp runtime + loopback IdP + sy
     check('reauth.checkbox-labelled', confirmCheckbox.exists && confirmCheckbox.labelText.join(' ').includes('I explicitly confirm this resume'), `label="${(confirmCheckbox.labelText || []).join(' ').slice(0, 160)}"`);
     check('reauth.digest-is-preview-digest', /^[0-9a-f]{64}$/.test(previewDigest), `digest length=${previewDigest.length}`);
     evidence.reauth.requiredProgrammatic = reauth.every((f) => f.requiredAttr || f.ariaRequired) && (confirmCheckbox.requiredAttr || Boolean(confirmCheckbox.ariaRequired));
+    check('reauth.required-programmatic', evidence.reauth.requiredProgrammatic === true, `required or aria-required on all 4 reauth fields + checkbox: ${JSON.stringify({ fields: reauth.map((f) => ({ sel: f.sel, required: f.requiredAttr, ariaRequired: f.ariaRequired })), checkbox: { required: confirmCheckbox.requiredAttr, ariaRequired: confirmCheckbox.ariaRequired } })}`);
     if (!evidence.reauth.requiredProgrammatic) {
       finding({
         severity: 'low', category: 'forms', selector: '[data-v7stop-resume-form="1"]', title: 'Reauthorization "required" inputs are only marked by label text, not HTML/ARIA required',
@@ -1395,6 +1431,13 @@ test('V10 Stop Control live — real Chromium + temp runtime + loopback IdP + sy
         alertRect: ar ? { top: Math.round(ar.top), bottom: Math.round(ar.bottom), width: Math.round(ar.width), height: Math.round(ar.height) } : null,
         alertRectInViewport: ar ? (ar.bottom > 0 && ar.top < window.innerHeight) : null, alertHitElement: topEl,
         activeId: document.activeElement?.id || null, activeInsideDialog: Boolean(document.activeElement?.closest('#v3-modal-box')),
+        activeInsideAlert: Boolean(document.activeElement?.closest?.('[role="alert"]')),
+        alertInsideModal: Boolean(err?.closest('#v3-modal-box')),
+        alertInsideDialogError: Boolean(err?.closest('[data-v7stop-dialog-error="1"]')),
+        alertFocused: Boolean(err && (document.activeElement === err || err.contains(document.activeElement))),
+        backgroundActionErrors: document.querySelectorAll('#v3-app [data-v7stop-error="action"]').length,
+        boxDescribedby: box ? (box.getAttribute('aria-describedby') || null) : null,
+        describedbyLinkedToAlert: (() => { const id = box?.getAttribute('aria-describedby') || ''; const f = id ? document.getElementById(id) : null; return Boolean(f && err && f.contains(err)); })(),
         dialogShowsRefusal: /stop\/reauthorization-stale|runtime refused the change|W384 audit-emulated refusal/i.test(box?.innerText || ''),
         appInert: app?.inert, appAriaHidden: app?.getAttribute('aria-hidden'),
         viewStopped: document.querySelector('[data-v7stop-view="1"]')?.getAttribute('data-v7stop-stopped'),
@@ -1403,11 +1446,22 @@ test('V10 Stop Control live — real Chromium + temp runtime + loopback IdP + sy
     evidence.emulatedModal409 = { request: 'emulated 409 stop/reauthorization-stale while resume step-up dialog is open', emulatedResponse: true, realServer: false, snapshot: staleState };
     check('server-error.modal-409.alert-in-role', staleState.alertRole === 'alert' && staleState.alertExists && staleState.alertStatus === '409' && staleState.alertCode === 'stop/reauthorization-stale', `role=${staleState.alertRole} status=${staleState.alertStatus} code=${staleState.alertCode}`);
     check('server-error.modal-409.dialog-still-open', staleState.modalOpen === true, `modalOpen=${staleState.modalOpen}`);
-    check('server-error.modal-409.alert-reachable-and-visible', staleState.alertExists && !staleState.alertInsideAriaHidden && !staleState.alertInsideInert && staleState.modalOpen === false, `dialogOpen=${staleState.modalOpen} alertClosestAriaHidden=${staleState.alertInsideAriaHidden} alertClosestInert=${staleState.alertInsideInert} dialogShowsRefusal=${staleState.dialogShowsRefusal} alertRectInViewport=${staleState.alertRectInViewport} hit=${staleState.alertHitElement}`);
-    if (staleState.modalOpen && staleState.alertExists && staleState.alertInsideAriaHidden) {
+    // w388 renders the refusal INSIDE the still-open step-up dialog: the
+    // alert is not in the inert/aria-hidden background, it is visible, focused
+    // and referenced by the dialog's aria-describedby. The old predicate
+    // required modalOpen === false; that is now a valid inline alternative.
+    const modalAlertInlineOk = staleState.modalOpen === true && staleState.alertExists === true
+      && staleState.alertInsideModal === true && staleState.alertInsideDialogError === true
+      && staleState.alertInsideAriaHidden === false && staleState.alertInsideInert === false
+      && staleState.alertRectInViewport === true && staleState.dialogShowsRefusal === true
+      && staleState.alertFocused === true && staleState.describedbyLinkedToAlert === true;
+    check('server-error.modal-409.alert-reachable-and-visible', modalAlertInlineOk, `dialogOpen=${staleState.modalOpen} alertInModal=${staleState.alertInsideModal} alertInDialogError=${staleState.alertInsideDialogError} alertClosestAriaHidden=${staleState.alertInsideAriaHidden} alertClosestInert=${staleState.alertInsideInert} alertFocused=${staleState.alertFocused} describedby=${JSON.stringify(staleState.boxDescribedby)} describedbyLinkedToAlert=${staleState.describedbyLinkedToAlert} dialogShowsRefusal=${staleState.dialogShowsRefusal} alertRectInViewport=${staleState.alertRectInViewport} hit=${staleState.alertHitElement}`);
+    check('server-error.modal-409.alert-focused-inside-dialog', staleState.alertFocused === true && staleState.activeInsideDialog === true && staleState.activeInsideAlert === true && staleState.activeId === null, `activeId=${JSON.stringify(staleState.activeId)} activeInsideDialog=${staleState.activeInsideDialog} activeInsideAlert=${staleState.activeInsideAlert} alertFocused=${staleState.alertFocused}`);
+    check('server-error.modal-409.no-inert-background-duplicate', staleState.backgroundActionErrors === 0, `#v3-app [data-v7stop-error="action"] count while the dialog is open: ${staleState.backgroundActionErrors} (expect 0 — no inert/aria-hidden duplicate)`);
+    if (!modalAlertInlineOk) {
       finding({
-        severity: 'high', category: 'modal-error-feedback', selector: '#v3-modal-box / [data-v7stop-error="action"]', title: 'A refused confirmation (409) leaves the step-up dialog open with the role=alert error rendered behind the inert, aria-hidden background',
-        detail: `After confirming the resume dialog, an emulated 409 stop/reauthorization-stale arrives. The dialog stays open ("Confirm resume" still visible, dialogShowsRefusal=${staleState.dialogShowsRefusal}) and the new error is placed in #v3-app, which openModal made inert and aria-hidden=true (closest aria-hidden=${staleState.alertInsideAriaHidden}, inert=${staleState.alertInsideInert}); the overlay covers it (alert rect inViewport=${staleState.alertRectInViewport}, element at point=${staleState.alertHitElement}). Focus remains on #${staleState.activeId}. The keyboard/screen-reader user cannot learn that the server refused the confirmation or why; the same confirm button is still the only action. The request/response status was a real error envelope; the 409 was injected by route.fulfill and labelled emulated. Escape (after the fact) reveals the alert. The 400 non-modal path and the 409 stop/reconciliation path render role=alert correctly. Modal request/emergency confirm errors have the same code path (confirmV7StopDialog -> v7StopPostAction -> paint behind modal).`,
+        severity: 'high', category: 'modal-error-feedback', selector: '#v3-modal-box / [data-v7stop-error="action"]', title: 'A refused confirmation (409) leaves the step-up dialog open without a reachable, focused inline role=alert error',
+        detail: `After confirming the resume dialog, an emulated 409 stop/reauthorization-stale arrives. The dialog stays open (dialogOpen=${staleState.modalOpen}); expected the refusal inside #v3-modal-box as a focused role=alert referenced by aria-describedby, with no inert background duplicate. Measured: alertExists=${staleState.alertExists} alertInsideModal=${staleState.alertInsideModal} alertInsideDialogError=${staleState.alertInsideDialogError} alertClosestAriaHidden=${staleState.alertInsideAriaHidden} closestInert=${staleState.alertInsideInert} alertRectInViewport=${staleState.alertRectInViewport} hit=${staleState.alertHitElement} alertFocused=${staleState.alertFocused} activeInsideDialog=${staleState.activeInsideDialog} activeInsideAlert=${staleState.activeInsideAlert} activeId=${JSON.stringify(staleState.activeId)} describedby=${JSON.stringify(staleState.boxDescribedby)} describedbyLinkedToAlert=${staleState.describedbyLinkedToAlert} backgroundActionErrors=${staleState.backgroundActionErrors} dialogShowsRefusal=${staleState.dialogShowsRefusal}. The request/response status was a real error envelope; the 409 was injected by route.fulfill and labelled emulated.`,
         remedy: 'On a failed confirm, either render the role=alert error inside #v3-modal-box (with focus moved to it / aria-describedby) or close the dialog and focus the section-level alarm. Do not repaint an inert, aria-hidden background and leave the dialog unchanged.',
         evidence: staleState,
       });
@@ -1494,23 +1548,33 @@ test('V10 Stop Control live — real Chromium + temp runtime + loopback IdP + sy
       const r = el.getBoundingClientRect(); const cs = getComputedStyle(el);
       return r.width > 0 && r.height > 0 && cs.display !== 'none' && cs.visibility !== 'hidden';
     }).map((el) => ({ id: el.id || null, text: (el.innerText || '').trim().slice(0, 40), inStop: Boolean(el.closest('[data-v7-section="stop-control"]')) })));
-    evidence.help = { triggersOnPage: helpTriggers.length, triggersInsideStop: helpTriggers.filter((h) => h.inStop).length };
-    check('help.no-contextual-hook-inside-stop-control', evidence.help.triggersInsideStop === 0, `visible [data-help-trigger] inside Stop Control: ${evidence.help.triggersInsideStop} (w368 registered none; inline explanation only)`);
-    if (evidence.help.triggersInsideStop === 0) {
+    const insideHelpTriggers = helpTriggers.filter((h) => h.inStop);
+    evidence.help = { triggersOnPage: helpTriggers.length, triggersInsideStop: insideHelpTriggers.length, insideSample: insideHelpTriggers.slice(0, 10) };
+    // w388 registered contextual Stop Control Help hooks: the pre-read
+    // section has visible `?` triggers (14 at the active state in the fixed
+    // build). The old zero-hook assertion is the stale baseline.
+    check('help.contextual-hooks-inside-stop-control', insideHelpTriggers.length > 0, `visible [data-help-trigger] inside Stop Control: ${insideHelpTriggers.length} of ${helpTriggers.length} on page (w384 baseline: 0)`);
+    if (insideHelpTriggers.length === 0) {
       finding({
         severity: 'low', category: 'help-coverage', selector: STOP_SELECTOR, title: 'The new Stop Control section has no contextual Help (`?`) hook',
         detail: `At audit time ${helpTriggers.length} visible [data-help-trigger] controls existed on the settings page, none inside [data-v7-section="stop-control"]. w368's handoff states no new contextual Help hook was registered for the stop-control ledger (the legacy emergency topics do not cover pause/drain/cancel/ack/effect/reconcile/resume). The section explains itself inline; this is a coverage gap, not a failed control.`,
         remedy: 'Register a read-only help topic for stop-control and its terms (cooperative only, ack vs outcome, unresolved effects, fresh reauth), then add the existing ? trigger to the section heading. Keep the Help path free of any stop POST (see the read-only check below).',
       });
     }
-    const helpTrigger = helpTriggers.find((h) => !h.inStop);
+    // Prefer an in-section trigger for the read-only check: opening the new
+    // Stop Control `?` must not post anything or change the ledger view.
+    const helpTrigger = insideHelpTriggers[0] || helpTriggers.find((h) => !h.inStop);
     const stopBeforeHelp = stopRequests.length;
     const stateBeforeHelp = await viewState();
     if (helpTrigger) {
-      await page.evaluate(() => {
-        const el = [...document.querySelectorAll('[data-help-trigger]')].find((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && !e.closest('[data-v7-section="stop-control"]'); });
-        if (el) el.click();
-      });
+      const helpTriggerUsed = await page.evaluate((preferInside) => {
+        const visible = [...document.querySelectorAll('[data-help-trigger]')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; });
+        const el = preferInside ? visible.find((e) => e.closest('[data-v7-section="stop-control"]')) : visible.find((e) => !e.closest('[data-v7-section="stop-control"]'));
+        if (!el) return null;
+        const info = { text: (el.getAttribute('aria-label') || el.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 80), inStop: Boolean(el.closest('[data-v7-section="stop-control"]')) };
+        el.click();
+        return info;
+      }, Boolean(helpTrigger.inStop));
       await page.waitForSelector('#v3-help-center:not([hidden]) [data-help-dialog]', { state: 'visible', timeout: 10000 });
       await sleep(300);
       const helpOpen = await page.evaluate(() => ({ dialog: Boolean(document.querySelector('#v3-help-center:not([hidden]) [data-help-dialog]')), title: document.querySelector('#v3-help-title')?.innerText || null }));
@@ -1522,7 +1586,7 @@ test('V10 Stop Control live — real Chromium + temp runtime + loopback IdP + sy
       await sleep(200);
       const stateAfterHelp = await viewState();
       check('help.after-close-stop-state-unchanged', stateAfterHelp?.display === stateBeforeHelp?.display && stateAfterHelp?.stopped === stateBeforeHelp?.stopped, `after help: ${stateAfterHelp?.display}/${stateAfterHelp?.stopped}`);
-      evidence.help.triggerUsed = helpTrigger;
+      evidence.help.triggerUsed = helpTriggerUsed || helpTrigger;
     } else {
       check('help.trigger-opens-helper', false, 'no visible help trigger outside Stop Control to test');
     }
@@ -1553,6 +1617,7 @@ test('V10 Stop Control live — real Chromium + temp runtime + loopback IdP + sy
       evidence.serverErrors.real503 = { request: 'GET status after tampering the temp SQLite v7.stopControl.state.v1 row', status: r503.status(), code: b503.code, corrupt: b503.corrupt, alert: err503, dom: domAfter503, viewAfter: viewAfter503 };
       check('server-503.real-status-corrupt', r503.status() === 503 && b503.code === 'stop_control/state_corrupt' && b503.corrupt === true, `GET status -> ${r503.status()} ${b503.code} corrupt=${b503.corrupt}`);
       check('server-503.role-alert', err503?.role === 'alert' && err503?.status === '503' && err503?.code === 'stop_control/state_corrupt', `role=${err503?.role} statusAttr=${err503?.status} codeAttr=${err503?.code} title="${domAfter503.alertTitle}"`);
+      check('server-503.alert-focused-and-visible', err503?.activeInsideAlert === true && err503?.activeInsideStop === true && err503?.inViewport === true, `focused=${err503?.activeInsideAlert} insideStop=${err503?.activeInsideStop} inViewport=${err503?.inViewport} activeId=${JSON.stringify(err503?.activeId)}`);
       check('server-503.stale-state-cleared', domAfter503.viewPresent === false && domAfter503.formsVisible === 0, `viewPresent=${domAfter503.viewPresent} formsVisible=${domAfter503.formsVisible} viewState=${viewAfter503 ? 'present' : 'null'}`);
       check('server-503.alert-text-explains-integrity', /integrity check/i.test(err503?.text || '') && /No state is shown/i.test(err503?.text || ''), (err503?.text || '').slice(0, 320));
       evidence.serverErrors.real503.alertInViewport = err503?.inViewport;
@@ -1669,13 +1734,24 @@ test('V10 Stop Control live — real Chromium + temp runtime + loopback IdP + sy
       'The 15 s check waits for one real wall-clock V7 Controls status poll (GET /api/v1/v7/status, the pinned four-route poll); no clock is faked.',
       'Source review beyond the rendered DOM was limited to reading the Stop Control client code to design the audit; NO product source was edited.',
       'pre-existing unrelated 503 from /api/v1/updates/status is recorded in diagnostics.httpErrors and excluded only from the unexpected-error check (same known artefact as the w368 live E2E).',
+      'SW-405 refresh after the w388 fixes merged at c26b6182: this run re-measures the fixed Stop Control UI read-only; no product source was edited. The pre-existing shell ancestor #v3-view[aria-live="polite"] remains (liveRegion.remainingAncestors); w388 removed only the broad #v3-settings-v7-body region named by w384 F6.',
+      'This evidence is the stopControlAudit sub-object of the combined refresh report; the full-page audit is fullA11yAudit. If the other audit has not been re-run in this container its previous run remains — check its startedAt.',
     ];
     if (!evidence.ok) {
       evidence.summary = evidence.summary || { checks: evidence.checks.length, passed: evidence.checks.filter((c) => c.pass).length, failed: evidence.checks.filter((c) => !c.pass).length, findings: evidence.findings.length };
     }
     try {
       mkdirSync(dirname(EVIDENCE_PATH), { recursive: true });
-      let serialized = JSON.stringify(evidence, null, 2);
+      // One refresh report holds both audits (stopControlAudit + fullA11yAudit).
+      // Preserve any other audit already in the container; otherwise start one.
+      let container = null;
+      try {
+        const existing = JSON.parse(readFileSync(EVIDENCE_PATH, 'utf8'));
+        if (existing && existing.kind === REFRESH_CONTAINER.kind) container = existing;
+      } catch { /* no container yet */ }
+      if (!container) container = { ...REFRESH_CONTAINER, writtenAt: new Date().toISOString(), stopControlAudit: null, fullA11yAudit: null };
+      container.stopControlAudit = evidence;
+      let serialized = JSON.stringify(container, null, 2);
       for (const secret of [AUTH_CLIENT_SECRET]) if (secret && serialized.includes(secret)) serialized = serialized.split(secret).join('[redacted-test-only-secret]');
       if (ownerCookie && serialized.includes(ownerCookie)) serialized = serialized.split(ownerCookie).join('[redacted-session-cookie]');
       writeFileSync(EVIDENCE_PATH, `${serialized}\n`);
