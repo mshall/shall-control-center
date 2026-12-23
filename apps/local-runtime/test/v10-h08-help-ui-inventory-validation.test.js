@@ -870,7 +870,7 @@ test('SW-527 validation evidence — hashes recomputed, counts reproduced, stati
     const actual = sha256(readFileSync(join(REPO_ROOT, rel)));
     assert.equal(VALIDATION.pinnedInputs[key], actual, `${key} equals the current actual sha256 of ${rel}`);
   }
-  assert.equal(VALIDATION.pinnedInputs.v3ClientSha256, '6c3bc6b6732c7b780fd0ec83a10387a33f8029efbf98bb74f1a001255bf61c9e');
+  assert.equal(VALIDATION.pinnedInputs.v3ClientSha256, 'df8708fc38d29bc5cf8b85d85aa9a837600cde0bd0251f40bfb54da6c8f8eac3');
   assert.equal(VALIDATION.pinnedInputs.h08InventorySha256, '5b275cfa7b6b2caac83e712d1a330fe536998e922514fbd3936b64073de8a48c');
   assert.equal(VALIDATION.pinnedInputs.helpSourceSha256, 'cda7202db5071dd6d7a1d85980727404ea02d0018ccf98d7cf122b6096a144d2');
   assert.equal(VALIDATION.pinnedInputs.helpSourceVersion, '1.4.6');
@@ -1182,6 +1182,34 @@ test('SW-527 validation evidence — hashes recomputed, counts reproduced, stati
   assert.equal(w635.reviewUnchanged.coverageGate, 'RED');
   assert.equal(w635.noGoClaimed, true);
   assert.equal(VALIDATION.verdict.pinsRefreshedByW635, 'w635-help-v146-fixes');
+
+  // W646-O2: the qualification-evidence UI copy fix moves only the current
+  // v3-client pin. Help source/content, the hook table, H08 inventory counts
+  // and the review state stay exactly as the frozen w635 snapshot recorded them.
+  const w648 = VALIDATION.pinRefreshW648;
+  assert.equal(w648.by, 'w648-qualification-ui-copy');
+  assert.equal(w648.task, 'QA01-DOSSIER-O2-UI-COPY');
+  assert.equal(w648.branch, 'swarm/v10-qa01-dossier-ui-copy');
+  assert.equal(w648.worktree, '.worktrees/worker-648-qualification-ui-copy');
+  assert.equal(w648.baseCommit, 'b38f0102a38b993a8035d4eb03e61e14764f3d7b');
+  assert.deepEqual(w648.changedPins, ['v3ClientSha256']);
+  assert.equal(w648.v3Client.beforeSha256, '6c3bc6b6732c7b780fd0ec83a10387a33f8029efbf98bb74f1a001255bf61c9e');
+  assert.equal(w648.v3Client.afterSha256, 'df8708fc38d29bc5cf8b85d85aa9a837600cde0bd0251f40bfb54da6c8f8eac3');
+  assert.equal(w648.v3Client.afterSha256, VALIDATION.pinnedInputs.v3ClientSha256);
+  assert.equal(w648.v3Client.beforeBytes, 2829343);
+  assert.equal(w648.v3Client.bytes, 2830838);
+  assert.equal(w648.v3Client.beforeLines, 33229);
+  assert.equal(w648.v3Client.lines, 33239);
+  assert.equal(w648.v3Client.bytes, Buffer.byteLength(CLIENT));
+  assert.equal(w648.v3Client.lines, CLIENT.split('\n').length - 1);
+  assert.equal(w648.helpContentEdited, false);
+  assert.equal(w648.noUiHookChanges, true);
+  assert.equal(w648.h08InventoryUnchanged, true);
+  assert.equal(w648.reviewUnchanged.reviewed, false);
+  assert.equal(w648.reviewUnchanged.criticalSafetyArticles, 18);
+  assert.equal(w648.reviewUnchanged.coverageGate, 'RED');
+  assert.equal(w648.noGoClaimed, true);
+  assert.equal(VALIDATION.verdict.pinsRefreshedByW648, 'w648-qualification-ui-copy');
 
   // Historical w522 pins remain as recorded, not silently re-pinned.
   const final = VALIDATION.pinRefreshFinal;
