@@ -1,0 +1,364 @@
+{
+  "schema": "shall.evidence.v1",
+  "id": "v7-p106-plugin-health-ui-canonical-2026-12-23",
+  "kind": "v7-p106-plugin-health-ui-canonical-fix",
+  "workstream": "V7.1 P1-06 / SW-382-F2 \u2014 v3-client Health Center canonical credential state",
+  "task": "SW-424/P1-06/H05",
+  "worker": "w424-plugin-ui-f2",
+  "branch": "swarm/v7-p106-plugin-ui-canonical-state",
+  "baseCommit": "8425a32695170b8e9edfd6f296f8b5d559b52a8d",
+  "worktree": ".worktrees/worker-424-plugin-ui-f2",
+  "asOf": "2026-12-23",
+  "timezone": "Asia/Dubai",
+  "node": "v24.15.0",
+  "platform": "darwin/arm64",
+  "evidenceLabel": "BUILT \u00b7 FIXTURE_TESTED \u00b7 REAL_RUNTIME_ROUTES \u00b7 REAL_CLIENT_VM \u00b7 PARITY_CHECKED",
+  "fixes": [
+    "SW-382-F2"
+  ],
+  "status": "FIXED SW-382-F2 in the real v3-client Health Center; p106 suite green; full-suite 3 failures reproduce identically at base 8425a326 and are outside this scope.",
+  "files": {
+    "modified": [
+      "apps/local-runtime/src/v3-client.js",
+      "apps/local-runtime/test/v7-p106-plugin-health-runtime.test.js",
+      "apps/local-runtime/test/v7-p106-plugin-health.test.js",
+      "docs/implementation/workstreams/v7-p106-plugin-health-ui-canonical.md"
+    ],
+    "new": [
+      "apps/local-runtime/test/v10-p106-plugin-health-ui-canonical.test.js",
+      "reports/evidence/v7-p106-plugin-health-ui-canonical-2026-12-23.json"
+    ],
+    "untouched": [
+      "apps/local-runtime/src/app.js",
+      "packages/shall-product/src/pluginConnectionState.js",
+      "packages/shall-product/src/pluginHealth.js",
+      "packages/shall-plugins/src/connection-lifecycle.js"
+    ]
+  },
+  "rootCause": {
+    "finding": "SW-382-F2",
+    "before": "derivePluginHealthRow used pluginHealthConnectionExpired(), which checked only status Reconnect required, needsReconnect, credentialState expired/missing/removed and four error codes. It ignored credentialExpiresAt, revoked/revokedAt and the canonical reauth/expiry rules, so a runtime Connected record with a past credentialExpiresAt or a revoked marker reached the Verified branch.",
+    "fix": "The client now mirrors the dependency-free canonical connection-state derivation (marked region in v3-client.js) and derives the chosen connection once with an explicit derive-time clock (pluginHealthNowMs() -> Date.now()). The canonical result is mapped onto the existing nine pluginHealth row states exactly like the aligned evaluatePluginHealth mapping; row.connectionState carries the 13 whitelisted canonical fields. The old helper now only delegates."
+  },
+  "canonicalMapping": {
+    "verified": {
+      "rowState": "verified",
+      "rowLabel": "Verified"
+    },
+    "expired": {
+      "rowState": "expired",
+      "rowLabel": "Authentication Expired"
+    },
+    "revoked": {
+      "rowState": "expired",
+      "rowLabel": "Authentication Expired",
+      "canonicalLabel": "Access Revoked"
+    },
+    "reauth_required": {
+      "rowState": "expired",
+      "rowLabel": "Authentication Expired",
+      "canonicalLabel": "Reauthentication Required"
+    },
+    "limited": {
+      "rowState": "limited",
+      "rowLabel": "Limited Access"
+    },
+    "available/identity_not_verified": {
+      "rowState": "connected",
+      "rowLabel": "Connected"
+    },
+    "available/provider_configured_no_account": {
+      "rowState": "available",
+      "rowLabel": "Available"
+    },
+    "config_required": {
+      "rowState": "configuration-required",
+      "rowLabel": "Configuration Required"
+    },
+    "unavailable": {
+      "rowState": "unavailable",
+      "rowLabel": "Unavailable"
+    },
+    "unknown": {
+      "rowState": "unknown",
+      "rowLabel": "Unknown"
+    }
+  },
+  "observations": {
+    "mirrorParity": {
+      "test": "SW-424 canonical mirror parity",
+      "result": "pass",
+      "method": "The marked client mirror region is loaded in a Node VM and deep-equal JSON compared with derivePluginConnectionState over an enumerated marker/expiry/status/boundary matrix plus a seeded 1500-combination sweep.",
+      "asserted": [
+        "exactly the 13 whitelisted fields",
+        "invalid now throws TypeError on both sides",
+        "inclusive boundary: now == expiry expired; now = expiry-1 valid; now = expiry+1 expired",
+        "expiresIn anchoring, missing/invalid/unanchored/unclocked expiry -> unknown",
+        "revoked, reauth_required, expired marker families and precedence",
+        "providerConfigured handling for disconnected/missing records",
+        "frozen input not mutated; deterministic; token/account text absent from output"
+      ]
+    },
+    "realRuntimeRealClientVm": {
+      "test": "SW-424 real runtime + real v3-client VM",
+      "tempRuntime": "createApp with temp SQLite + temp dataDir; real /api/v1/plugins/catalog, /api/v1/plugins/adapters/status, /api/v1/plugins/connections?includeDisconnected=1, /api/v1/plugins; pluginHealthTimeoutMs 300; pluginHealthCacheTtlMs 0",
+      "connectionPath": "real POST /api/v1/plugins/connections/:provider/begin + real GET callback at the loopback redirect URI, injected verify hook + memory credential vault; no vendor network",
+      "beforeConnections": {
+        "total": 40,
+        "liveVerifiedCount": 5,
+        "githubState": "available",
+        "githubConnectionState": null
+      },
+      "afterConnections": {
+        "github": {
+          "runtimeStatus": "Connected",
+          "credentialExpiresAtInFuture": true,
+          "rowState": "verified",
+          "connectionState": "verified",
+          "reason": "identity_verified",
+          "verificationLive": false
+        },
+        "gitlab": {
+          "runtimeStatus": "Connected \u00b7 Limited",
+          "missingScopes": [
+            "read_api"
+          ],
+          "rowState": "limited",
+          "connectionState": "limited",
+          "reason": "missing_scopes"
+        },
+        "gmail": {
+          "runtimeStatus": "Connected",
+          "credentialExpiresAtInPast": true,
+          "rowState": "expired",
+          "stateLabel": "Authentication Expired",
+          "connectionState": "expired",
+          "reason": "credential_expired",
+          "verificationLive": false
+        }
+      },
+      "liveVerifiedCount": 5,
+      "liveVerifiedIds": [
+        "docker",
+        "git",
+        "ollama",
+        "playwright",
+        "sqlite"
+      ],
+      "verificationConfigRequiredCount": 35,
+      "evaluatorAgreement": "client row state, connectionState.state and reason equal evaluatePluginHealth on the same real payloads with an explicit now for github/gitlab/gmail; evaluator summary.liveVerifiedCount stays 5"
+    },
+    "variants": {
+      "test": "SW-424 real client VM variants",
+      "count": 24,
+      "revoked": {
+        "markers": [
+          "revoked:true",
+          "revokedAt",
+          "credentialState revoked",
+          "errorCode credential_revoked",
+          "status Access revoked"
+        ],
+        "rowState": "expired",
+        "connectionState": "revoked",
+        "label": "Access Revoked",
+        "reason": "credential_revoked"
+      },
+      "reauthRequired": {
+        "markers": [
+          "needsReconnect:true",
+          "status Reauthentication required",
+          "credentialState missing/removed",
+          "credentialPresent:false",
+          "errorCode invalid_grant",
+          "errorCode refresh_failed"
+        ],
+        "rowState": "expired",
+        "connectionState": "reauth_required",
+        "label": "Reauthentication Required"
+      },
+      "unknownFacts": {
+        "missing expiry": {
+          "rowState": "unknown",
+          "connectionState": "unknown",
+          "reason": "credential_expiry_missing"
+        },
+        "invalid expiry": {
+          "rowState": "unknown",
+          "connectionState": "unknown",
+          "reason": "credential_expiry_invalid"
+        },
+        "unrecognised status": {
+          "rowState": "unknown",
+          "connectionState": "unknown",
+          "reason": "connection_status_unrecognized"
+        },
+        "missing status": {
+          "rowState": "unknown",
+          "connectionState": "unknown",
+          "reason": "connection_status_missing"
+        }
+      },
+      "other": {
+        "identity unverified": {
+          "rowState": "connected",
+          "connectionState": "available",
+          "reason": "identity_not_verified"
+        },
+        "limited status": {
+          "rowState": "limited",
+          "connectionState": "limited",
+          "reason": "limited_grant"
+        },
+        "configuration required status": {
+          "rowState": "configuration-required",
+          "connectionState": "config_required",
+          "reason": "connection_status_configuration_required"
+        },
+        "unavailable status": {
+          "rowState": "unavailable",
+          "connectionState": "unavailable",
+          "reason": "connection_status_unavailable"
+        }
+      },
+      "assertions": "none is Verified or labelled Verified; each row.connectionState.state/reason equals the evaluator's connectionState on the same record + explicit now; model.liveVerifiedCount stays 5/40 for every variant"
+    },
+    "expiryBoundary": {
+      "test": "SW-424 real client VM expiry boundary",
+      "method": "injected VM Date clock, same real GitHub connection record",
+      "atBoundary": {
+        "state": "expired",
+        "reason": "credential_expired",
+        "expiryStatus": "expired"
+      },
+      "oneMsBefore": {
+        "state": "verified",
+        "expiryStatus": "valid"
+      },
+      "oneMsAfter": {
+        "state": "expired",
+        "expiryStatus": "expired"
+      },
+      "rederivedWithoutFetch": true,
+      "liveVerifiedCount": 5
+    },
+    "labelHonesty": {
+      "row": "state ids/labels keep the nine canonical pluginHealth values; row.connectionState carries the precise canonical state/label/reason",
+      "dom": "data-plugin-health-canonical-state and data-plugin-health-reason are always emitted; data-plugin-health-canonical-label renders Access Revoked / Reauthentication Required when they differ from the coarse row label",
+      "legend": "updated: Verified requires a credential with a valid future expiry at check time and a verified OAuth identity; expired/revoked/reauth/missing/unreadable expiry never show Verified",
+      "providerOnlyMissingConfigured": "now Unknown (matches provider_configuration_unknown), not guessed Configuration Required"
+    },
+    "receiptSeparation": {
+      "liveCountSource": "catalog verification.liveVerified === true across the 40 real catalog entries (dated snapshot), unchanged by connection state",
+      "liveVerifiedCount": 5,
+      "total": 40,
+      "liveVerifiedIds": [
+        "docker",
+        "git",
+        "ollama",
+        "playwright",
+        "sqlite"
+      ],
+      "asserted": "before connections, after real fixture connections, for all 24 variants and at the expiry boundary; no OAuth connected row is verification.live"
+    }
+  },
+  "verification": {
+    "newTest": {
+      "command": "node --test apps/local-runtime/test/v10-p106-plugin-health-ui-canonical.test.js",
+      "tests": 5,
+      "pass": 5,
+      "fail": 0,
+      "skipped": 0,
+      "exitCode": 0
+    },
+    "pluginHealthCluster": {
+      "command": "node --test apps/local-runtime/test/v7-p106-plugin-health*.test.js",
+      "tests": 53,
+      "pass": 52,
+      "fail": 0,
+      "skipped": 1,
+      "exitCode": 0,
+      "note": "1 skipped is the opt-in live Chromium e2e"
+    },
+    "runtimeTest": {
+      "command": "node --test apps/local-runtime/test/v7-p106-plugin-health-runtime.test.js",
+      "tests": 12,
+      "pass": 12,
+      "fail": 0,
+      "skipped": 0,
+      "exitCode": 0
+    },
+    "healthUiTest": {
+      "command": "node --test apps/local-runtime/test/v7-p106-plugin-health.test.js",
+      "tests": 6,
+      "pass": 6,
+      "fail": 0,
+      "skipped": 0,
+      "exitCode": 0
+    },
+    "fullSuite": {
+      "command": "npm test",
+      "workspaces": 26,
+      "tests": 4173,
+      "pass": 4101,
+      "fail": 5,
+      "skipped": 67,
+      "exitCode": 1,
+      "failures": [
+        "v10-r01-real-source-manifest: 'committed real evidence...' \u2014 committed manifest branch is swarm/v10-r01-... while the current branch is swarm/v7-p106-plugin-ui-canonical-state (branch-name comparison)",
+        "v10-r05-additional-fault-evidence: 'evidence JSON validates...' \u2014 fingerprint bytes mismatch for apps/local-runtime/src/app.js (994446 vs 995342); app.js is untouched by this task",
+        "v7-p007-readiness-fixes-independent: 'SW-410 independent F4...' \u2014 checkNumber resets 5 vs 1 after merge of w409 persisted readiness history; readiness code/paths untouched by this task"
+      ],
+      "baseCheck": {
+        "method": "detached temp worktree at base 8425a326 + symlinked root node_modules; ran the three failing files",
+        "tests": 21,
+        "pass": 18,
+        "fail": 3,
+        "result": "the same three tests fail at base; no failure involves v3-client.js or plugin health"
+      },
+      "note": "Final-tree run after the two-line canonical-label condition; a first full-suite run before it had 4173 tests / 4103 pass / 3 fail / 67 skipped, the same 3 base failures.",
+      "additionalTransientFlakes": [
+        "v10-r03-synthetic-portfolio-rehearsal.test.js: remainingSamePrefixEntries 1 vs 0 in committed-evidence comparison and absolute/temp path cleanup check; the file passes 20/20 standalone on the final tree (known load-dependent flake, also recorded in w382/w412 notes)."
+      ]
+    },
+    "secretScan": {
+      "command": "node scripts/secret-scan.mjs",
+      "result": "passed: 1803 tracked text files, 0 findings (current tree only, after staging scoped files)",
+      "exitCode": 0,
+      "note": "re-run after staging before commit"
+    },
+    "gitDiffCheck": "clean",
+    "rehearsalStandalone": {
+      "command": "node --test apps/local-runtime/test/v10-r03-synthetic-portfolio-rehearsal.test.js",
+      "tests": 20,
+      "pass": 20,
+      "fail": 0
+    },
+    "firstFullSuiteRun": {
+      "tests": 4173,
+      "pass": 4103,
+      "fail": 3,
+      "skipped": 67,
+      "exitCode": 1,
+      "note": "same 3 base failures only"
+    }
+  },
+  "scopeCheck": {
+    "appJsModified": false,
+    "newDependency": false,
+    "newRoute": false,
+    "newBrowserImport": false,
+    "existingTestEdits": {
+      "v7-p106-plugin-health-runtime.test.js": "F2 assertion block only (now expects Authentication Expired / revoked, never Verified) + title/comment/evidence status",
+      "v7-p106-plugin-health.test.js": "connection() fixture default credentialExpiresAt now future (explicit overrides still win); no assertion changed \u2014 required because canonical missing expiry is Unknown"
+    }
+  },
+  "limits": [
+    "The client contains a marked mirror of packages/shall-product/src/pluginConnectionState.js because app.js (out of scope) only serves the explicit /v3 assets. The differential parity test is the drift guard.",
+    "The clock is read at derive time (buildPluginHealthModel on render / Recheck); there is no timer or polling. A credential that expires while the page is idle is re-derived Unknown/expired on the next render, not instantly.",
+    "The client still computes its own 40-row model; no aggregate /api/v1/plugins/health route and no client import of evaluatePluginHealth (G2 unchanged). Its 5/40 is the dated catalog-snapshot flag count, not a fresh live measurement.",
+    "Revoked/reauth/missing-expiry/invalid-expiry variant records are cloned real-shape runtime records with fields mutated; the runtime lifecycle does not emit revoked markers. The real expiresIn:0 and reconnect-required paths are covered by real routes.",
+    "VM only (real v3-client.js source, DOM/fetch mocked); no real browser screenshot/layout/a11y claim. No vendor network, real credential or plugin action was exercised.",
+    "Three full-suite failures are pre-existing at base 8425a326 and unrelated (branch-name manifest assertion, stale app.js fingerprint evidence, stale SW-410 readiness-history expectation after w409); they reproduce without this task's edits."
+  ]
+}

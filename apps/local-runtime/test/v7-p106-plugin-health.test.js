@@ -106,7 +106,9 @@ function connection(overrides) {
     capabilities: [], usefulCapabilityCount: 1,
     createdAt: AT, updatedAt: AT, connectedAt: AT,
     credentialPresent: overrides.credentialPresent !== false,
-    credentialExpiresAt: overrides.credentialExpiresAt || null,
+    // Canonical SW-424: a real Connected record carries credentialExpiresAt;
+    // missing expiry is Unknown (never Verified), so fixtures default future.
+    credentialExpiresAt: overrides.credentialExpiresAt !== undefined ? overrides.credentialExpiresAt : new Date(Date.now() + 3600_000).toISOString(),
     credentialState: overrides.credentialState || 'valid',
     lastRefreshedAt: null,
     needsReconnect: overrides.needsReconnect === true,
