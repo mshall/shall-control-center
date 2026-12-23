@@ -277,8 +277,8 @@
     },
     {
       "path": "apps/local-runtime/src/app.js",
-      "bytes": 999858,
-      "sha256": "3028c997245d65f1d12295c55d11f5d68ce2bf3a989655c34adf7ffd8f2e067d"
+      "bytes": 999901,
+      "sha256": "f56818bfb9ce62cbe33628bd77b231706a1f978bdf2613e918cc083a7b749034"
     },
     {
       "path": "packages/shall-execute/test/runWatchdog.quotaRetry.test.js",
@@ -292,18 +292,18 @@
     },
     {
       "path": "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
-      "bytes": 90140,
-      "sha256": "123399e8848dd732c0e1edfee28406b76380cb8b38b66e0426864b74b8ce86da"
+      "bytes": 95563,
+      "sha256": "b6a43fac7b54ad94397373f0e216041269c38fb55da08606264192d9d3d9b764"
     },
     {
       "path": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
-      "bytes": 64441,
-      "sha256": "ca61669b667d77d016495ca559f6ecde89cb0f4b4710f49e827f3090f7d00a63"
+      "bytes": 66617,
+      "sha256": "db0ad09fb734550cd6f703a4e08d093a79a573466e075a32e7a5430932152815"
     },
     {
       "path": "docs/implementation/workstreams/v10-r05-additional-fault-evidence.md",
-      "bytes": 24057,
-      "sha256": "b24c5df7ca6b176d19c90540422d83460e50d76d55cbeaaf232e8df8d91dd38d"
+      "bytes": 24559,
+      "sha256": "a20dab0652ae8c45298faacb29f6571a7df38f557d8294ad0781a283a2b90eae"
     },
     {
       "path": "docs/implementation/workstreams/v10-r05-fault-evidence-refresh.md",
@@ -312,13 +312,13 @@
     },
     {
       "path": "apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js",
-      "bytes": 69353,
-      "sha256": "99d34fdc89db2f0547c32add31cc67b723c3d2ee747d182eb2db6d0da65abbc0"
+      "bytes": 75270,
+      "sha256": "9b8bf98f78b46a6ca0cf22d03526db3f38b9f078ac811cbaffe5cf113cb2b3e6"
     },
     {
       "path": "docs/implementation/workstreams/v10-r05-watchdog-quota-validation.md",
-      "bytes": 20986,
-      "sha256": "92d0115bfef39cbe8b817d78d9a5c7fceefa3b4d967330538297b4ce36257adf"
+      "bytes": 21463,
+      "sha256": "36289d31ba87b774bfa78e078e134bc348e58622223eea68e1e40c008c49eb13"
     }
   ],
   "fingerprintRefreshW471": {
@@ -889,5 +889,92 @@
     "planDigest": "sha256:4c8b64e0a195b9ecc75cffb106306bc7cbca13ae03dcf82bd963119c176a35ac",
     "reportDigest": "sha256:4c07f7c63bab4202991a38e6524bba4355b99ebe50e54e43d45b2cbbf6d6a67c",
     "doc": "docs/implementation/workstreams/v10-r05-evidence-pin-refresh-after-w531.md"
+  },
+  "fingerprintRefreshW550": {
+    "task": "SW-550/R05",
+    "worker": "w550-appjs-pins",
+    "branch": "swarm/v7-appjs-pins-after-w549",
+    "worktree": ".worktrees/worker-550-appjs-pins",
+    "baseCommit": "eaea455372fb968841f2cb67a18a3686c924c72b",
+    "refreshedAt": "2026-12-23T10:30:44Z",
+    "cause": "SW-550/R05 provenance refresh: SW-549's runtime build observation (merge eaea4553) changed apps/local-runtime/src/app.js from 999858 to 999901 bytes after the W533 pins. This w434 test/evidence/doc and the referenced w417 evidence JSON/test/doc were re-pinned for the cascaded W550 provenance assertions; the historical W533 after values stay recorded.",
+    "method": "Minimal re-pin of the six changed pins (app.js, w417 test/evidence/doc, own test/doc) to current bytes/SHA-256; added fingerprintRefreshW550. No claim, count, digest, fixture fact or verdict changed.",
+    "changedFingerprints": [
+      {
+        "path": "apps/local-runtime/src/app.js",
+        "before": {
+          "bytes": 999858,
+          "sha256": "3028c997245d65f1d12295c55d11f5d68ce2bf3a989655c34adf7ffd8f2e067d"
+        },
+        "after": {
+          "bytes": 999901,
+          "sha256": "f56818bfb9ce62cbe33628bd77b231706a1f978bdf2613e918cc083a7b749034"
+        }
+      },
+      {
+        "path": "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+        "before": {
+          "bytes": 90140,
+          "sha256": "123399e8848dd732c0e1edfee28406b76380cb8b38b66e0426864b74b8ce86da"
+        },
+        "after": {
+          "bytes": 95563,
+          "sha256": "b6a43fac7b54ad94397373f0e216041269c38fb55da08606264192d9d3d9b764"
+        }
+      },
+      {
+        "path": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+        "before": {
+          "bytes": 64441,
+          "sha256": "ca61669b667d77d016495ca559f6ecde89cb0f4b4710f49e827f3090f7d00a63"
+        },
+        "after": {
+          "bytes": 66617,
+          "sha256": "db0ad09fb734550cd6f703a4e08d093a79a573466e075a32e7a5430932152815"
+        }
+      },
+      {
+        "path": "docs/implementation/workstreams/v10-r05-additional-fault-evidence.md",
+        "before": {
+          "bytes": 24057,
+          "sha256": "b24c5df7ca6b176d19c90540422d83460e50d76d55cbeaaf232e8df8d91dd38d"
+        },
+        "after": {
+          "bytes": 24559,
+          "sha256": "a20dab0652ae8c45298faacb29f6571a7df38f557d8294ad0781a283a2b90eae"
+        }
+      },
+      {
+        "path": "apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js",
+        "before": {
+          "bytes": 69353,
+          "sha256": "99d34fdc89db2f0547c32add31cc67b723c3d2ee747d182eb2db6d0da65abbc0"
+        },
+        "after": {
+          "bytes": 75270,
+          "sha256": "9b8bf98f78b46a6ca0cf22d03526db3f38b9f078ac811cbaffe5cf113cb2b3e6"
+        }
+      },
+      {
+        "path": "docs/implementation/workstreams/v10-r05-watchdog-quota-validation.md",
+        "before": {
+          "bytes": 20986,
+          "sha256": "92d0115bfef39cbe8b817d78d9a5c7fceefa3b4d967330538297b4ce36257adf"
+        },
+        "after": {
+          "bytes": 21463,
+          "sha256": "36289d31ba87b774bfa78e078e134bc348e58622223eea68e1e40c008c49eb13"
+        }
+      }
+    ],
+    "unchangedFingerprintCount": 6,
+    "planDigestUnchanged": true,
+    "reportDigestUnchanged": true,
+    "factsChanged": false,
+    "countsChanged": false,
+    "sourceEdits": 0,
+    "planDigest": "sha256:4c8b64e0a195b9ecc75cffb106306bc7cbca13ae03dcf82bd963119c176a35ac",
+    "reportDigest": "sha256:4c07f7c63bab4202991a38e6524bba4355b99ebe50e54e43d45b2cbbf6d6a67c",
+    "doc": "docs/implementation/workstreams/v7-appjs-pins-after-w549.md"
   }
 }

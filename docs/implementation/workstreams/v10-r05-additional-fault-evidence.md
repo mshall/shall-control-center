@@ -77,6 +77,15 @@
 > digests, counts and the strict `fail` verdict are unchanged. See
 > `docs/implementation/workstreams/v10-r05-evidence-pin-refresh-after-w531.md`.
 
+>
+> **SW-550/R05 — evidence pin refresh after the SW-549 merge.** main's merge of
+> SW-549's runtime build observation grew `app.js` from `999858` to `999901`
+> bytes after the W533 pins; this evidence JSON's `app.js` pin and this
+> test/doc were re-bound to current bytes/SHA-256 through
+> `fingerprintRefreshW550`. Facts, mappings, `observedAt` values, plan/report
+> digests, counts and the strict `fail` verdict are unchanged. See
+> `docs/implementation/workstreams/v7-appjs-pins-after-w549.md`.
+
 > **Evidence label:** INDEPENDENT_REFERENCE_VALIDATED / FIXTURE_TESTED for
 > watchdog-derived synthetic observations. **Not live qualification, not an R05 pass,
 > not self-certification.** No source file was edited; the commit contains exactly
