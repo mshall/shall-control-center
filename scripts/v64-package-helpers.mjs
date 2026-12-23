@@ -163,9 +163,82 @@ function optional(options, key, fallback) {
   return options[key] === undefined ? fallback : options[key];
 }
 
-function checkVersionString(version) {
-  if (!/^[0-9]+\.[0-9]+\.[0-9]+([-.+][0-9A-Za-z.-]+)?$/.test(version)) {
-    fail(`--version must look like a dotted version (got "${version}")`);
+function checkVersionString(version, label = '--version') {
+  if (typeof version !== 'string' || !/^[0-9]+\.[0-9]+\.[0-9]+([-.+][0-9A-Za-z.-]+)?$/.test(version)) {
+    fail(`${label} must look like a dotted version (got "${String(version)}")`);
+  }
+  return version;
+}
+
+// Package metadata used to default to the historical 3.1.0 staging version,
+// while the runtime payload it wraps reported 0.1.0 (package.json,
+// scripts/shall.mjs VERSION and /api/v1/health). That made every default build
+// internally inconsistent (release provenance: version_disagreement +
+// installed_running_mismatch). The runtime source is now the only default
+// version, and every runtime source must agree before anything is packaged.
+const RUNTIME_VERSION_FILES = Object.freeze({
+  packageJson: 'package.json',
+  cli: 'scripts/shall.mjs',
+  runtimeApp: 'apps/local-runtime/src/app.js',
+});
+
+function readRuntimeVersionFile(root, relativePath) {
+  try {
+    return readFileSync(join(root, relativePath), 'utf8');
+  } catch (error) {
+    fail(`runtime source version could not be read from ${relativePath}: ${error?.code || error?.message || 'read failed'}`);
+  }
+}
+
+function parseRuntimeHealthVersion(appSource) {
+  const start = appSource.indexOf('const runtimeHealthIdentity');
+  if (start === -1) return null;
+  const end = appSource.indexOf('});', start);
+  if (end === -1) return null;
+  const match = /\bversion:\s*['"]([^'"]+)['"]/.exec(appSource.slice(start, end));
+  return match ? match[1].trim() : null;
+}
+
+/**
+ * The version a packaged build must report, derived from the runtime source
+ * that is actually copied into the package. All three places the runtime and
+ * its release provenance read must agree; a disagreement fails the build
+ * instead of silently writing 3.1.0 metadata around a 0.1.0 runtime.
+ */
+export function runtimeSourceVersion(repoRoot = REPO_ROOT) {
+  const root = resolve(repoRoot);
+  let packageVersion = null;
+  try {
+    packageVersion = JSON.parse(readRuntimeVersionFile(root, RUNTIME_VERSION_FILES.packageJson)).version;
+  } catch (error) {
+    if (error instanceof HelperError) throw error;
+    fail(`runtime source version: package.json is not valid JSON: ${error?.message || error}`);
+  }
+  const cliSource = readRuntimeVersionFile(root, RUNTIME_VERSION_FILES.cli);
+  const cliMatch = /^export\s+const\s+VERSION\s*=\s*['"]([^'"]+)['"]/m.exec(cliSource);
+  const healthVersion = parseRuntimeHealthVersion(readRuntimeVersionFile(root, RUNTIME_VERSION_FILES.runtimeApp));
+  const versions = {
+    packageJson: typeof packageVersion === 'string' ? packageVersion.trim() : null,
+    cli: cliMatch ? cliMatch[1].trim() : null,
+    runtimeHealth: healthVersion || null,
+  };
+  const missing = Object.entries(versions).filter(([, value]) => !value).map(([key]) => key);
+  if (missing.length > 0) {
+    fail(`runtime source version is missing from: ${missing.join(', ')} (expected package.json version, scripts/shall.mjs VERSION and apps/local-runtime/src/app.js runtimeHealthIdentity)`);
+  }
+  const distinct = [...new Set(Object.values(versions))];
+  if (distinct.length !== 1) {
+    fail(`runtime source versions disagree: package.json=${versions.packageJson}, scripts/shall.mjs VERSION=${versions.cli}, runtime health=${versions.runtimeHealth}; align the runtime version sources before packaging (refusing mismatched package metadata)`);
+  }
+  checkVersionString(distinct[0], 'runtime source version');
+  return distinct[0];
+}
+
+export function assertRuntimeVersionMatches(version, { repoRoot = REPO_ROOT } = {}) {
+  checkVersionString(version);
+  const runtimeVersion = runtimeSourceVersion(repoRoot);
+  if (version !== runtimeVersion) {
+    fail(`--version ${version} does not match the runtime source version ${runtimeVersion} (package.json, scripts/shall.mjs VERSION and runtime health); refusing to write mismatched package metadata`);
   }
   return version;
 }
@@ -182,23 +255,29 @@ function checkPort(port) {
   return Number(port);
 }
 
-export function channelPlan(channel, { version = '3.1.0', build = '301', port } = {}) {
+export function channelPlan(channel, { version, build = '301', port } = {}) {
   const definition = CHANNELS[channel];
   if (!definition) fail(`unknown channel "${channel}" (expected stable or development)`);
   const resolvedPort = port === undefined || port === null || port === '' ? definition.defaultPort : checkPort(String(port));
-  checkVersionString(version);
+  const resolvedVersion = version === undefined ? runtimeSourceVersion() : assertRuntimeVersionMatches(version);
   checkBuildString(build);
   return {
     ...definition,
-    version,
+    version: resolvedVersion,
     build: String(build),
     port: resolvedPort,
     appFileName: `${definition.appName}.app`,
     windowTitle: definition.appName,
     healthAppName: definition.appName,
-    dmgFileName: `${definition.dmgBaseName}-${version}.dmg`,
+    dmgFileName: `${definition.dmgBaseName}-${resolvedVersion}.dmg`,
     hostConfigKeys: HOST_PROFILE_KEYS,
   };
+}
+
+function channelPlanFromOptions(options) {
+  const config = { build: optional(options, 'build', '301'), port: options.port };
+  if (options.version !== undefined) config.version = options.version;
+  return channelPlan(required(options, 'channel'), config);
 }
 
 // ---------------------------------------------------------------------------
@@ -230,11 +309,7 @@ export function hostSourceTransform(source, plan) {
 
 function prepareHost(options) {
   if (process.platform !== 'darwin') fail('the native macOS host can only be built on macOS');
-  const plan = channelPlan(required(options, 'channel'), {
-    version: optional(options, 'version', '3.1.0'),
-    build: optional(options, 'build', '301'),
-    port: options.port,
-  });
+  const plan = channelPlanFromOptions(options);
   const work = resolve(required(options, 'work'));
   if (!isAbsolute(work)) fail('--work must be absolute');
   const builder = join(work, 'builder');
@@ -719,11 +794,7 @@ export function applyPackagedPathCliPatch(runtimeRoot) {
 
 function assembleApp(options) {
   if (process.platform !== 'darwin') fail('assembling a macOS app bundle requires macOS (codesign, plutil)');
-  const plan = channelPlan(required(options, 'channel'), {
-    version: optional(options, 'version', '3.1.0'),
-    build: optional(options, 'build', '301'),
-    port: options.port,
-  });
+  const plan = channelPlanFromOptions(options);
   const builtApp = resolve(required(options, 'built-app'));
   const appDir = resolve(required(options, 'app'));
   const nodeSource = required(options, 'node');
@@ -763,6 +834,10 @@ function assembleApp(options) {
 
   const runtimeRoot = join(appDir, 'Contents/Resources/runtime');
   copyRuntimePayload(REPO_ROOT, runtimeRoot);
+  const stagedRuntimePackage = JSON.parse(readFileSync(join(runtimeRoot, 'package.json'), 'utf8'));
+  if (stagedRuntimePackage.version !== plan.version) {
+    fail(`staged runtime package.json version "${stagedRuntimePackage.version}" does not match the packaging version "${plan.version}"`);
+  }
   applyPackagedPathCliPatch(runtimeRoot);
   let helpMetadata;
   try {
@@ -920,11 +995,7 @@ function assembleApp(options) {
 // ---------------------------------------------------------------------------
 
 function finalizePackage(options) {
-  const plan = channelPlan(required(options, 'channel'), {
-    version: optional(options, 'version', '3.1.0'),
-    build: optional(options, 'build', '301'),
-    port: options.port,
-  });
+  const plan = channelPlanFromOptions(options);
   const outputDir = resolve(required(options, 'output-dir'));
   const appDir = resolve(required(options, 'app'));
   const dmgPath = options.dmg && options.dmg !== 'none' ? resolve(options.dmg) : null;
@@ -937,6 +1008,13 @@ function finalizePackage(options) {
   const infoHash = files.find((entry) => entry.path === 'Contents/Resources/package-info.json');
   const nodeEntry = files.find((entry) => entry.path === 'Contents/Helpers/node');
   const runtimeRoot = join(appDir, 'Contents/Resources/runtime');
+  if (packageInfo.version !== plan.version) {
+    fail(`package-info.json version "${packageInfo.version}" does not match the packaging version "${plan.version}"`);
+  }
+  const runtimePackage = JSON.parse(readFileSync(join(runtimeRoot, 'package.json'), 'utf8'));
+  if (runtimePackage.version !== plan.version) {
+    fail(`bundled runtime package.json version "${runtimePackage.version}" does not match the packaging version "${plan.version}"`);
+  }
   const helpVerification = verifyHelpPayloadDirectory(runtimeRoot);
   if (!helpVerification.ok) fail(`help payload verification failed during finalize:\n- ${helpVerification.problems.slice(0, 30).join('\n- ')}`);
   const helpMetadata = helpVerification.metadata;
@@ -945,6 +1023,7 @@ function finalizePackage(options) {
     plistLint: run('/usr/bin/plutil', ['-lint', join(appDir, 'Contents/Info.plist')]).status === 0,
     codesignVerified: process.platform === 'darwin' ? codesignVerify(appDir).ok : null,
     bundleId: plistValueRaw(join(appDir, 'Contents/Info.plist'), 'CFBundleIdentifier'),
+    plistShortVersion: plistValueRaw(join(appDir, 'Contents/Info.plist'), 'CFBundleShortVersionString'),
     noPersonalData: assertNoPersonalData(appDir).problems.length === 0,
     structureMissing: verifyAppStructure(appDir, plan).missing,
     dmgHdiutilVerify: null,
@@ -952,6 +1031,7 @@ function finalizePackage(options) {
     helpBundle: helpVerification.ok,
   };
   if (verification.bundleId !== plan.bundleId) fail(`bundle id mismatch during finalize: ${verification.bundleId}`);
+  if (verification.plistShortVersion !== plan.version) fail(`Info.plist CFBundleShortVersionString "${verification.plistShortVersion}" does not match the packaging version "${plan.version}"`);
   if (!verification.plistLint) fail('plutil -lint failed during finalize');
   if (verification.codesignVerified === false) fail('codesign verification failed during finalize');
   if (!verification.noPersonalData) fail('personal-data guard failed during finalize');
@@ -1044,10 +1124,24 @@ function verifyManifest(options) {
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
   if (manifest.schema !== 1) fail(`unsupported manifest schema: ${manifest.schema}`);
   const appDir = join(baseDir, manifest.app.directory);
+  const problems = [];
+  try {
+    const packageInfo = JSON.parse(readFileSync(join(appDir, 'Contents/Resources/package-info.json'), 'utf8'));
+    if (packageInfo.version !== manifest.version) problems.push(`package-info.json version ${packageInfo.version} does not match manifest version ${manifest.version}`);
+  } catch (error) {
+    problems.push(`package-info.json version could not be read: ${error?.message || error}`);
+  }
+  try {
+    const runtimePackage = JSON.parse(readFileSync(join(appDir, 'Contents/Resources/runtime/package.json'), 'utf8'));
+    if (runtimePackage.version !== manifest.version) problems.push(`bundled runtime package.json version ${runtimePackage.version} does not match manifest version ${manifest.version}`);
+  } catch (error) {
+    problems.push(`bundled runtime package.json version could not be read: ${error?.message || error}`);
+  }
+  const manifestPlistVersion = plistValueRaw(join(appDir, 'Contents/Info.plist'), 'CFBundleShortVersionString');
+  if (manifestPlistVersion !== manifest.version) problems.push(`Info.plist CFBundleShortVersionString ${manifestPlistVersion} does not match manifest version ${manifest.version}`);
   const { files, symlinks } = walkPackage(appDir);
   const listedFiles = new Map(manifest.app.files.map((entry) => [entry.path, entry]));
   const listedLinks = new Map(manifest.app.symlinks.map((entry) => [entry.path, entry]));
-  const problems = [];
   if (files.length !== listedFiles.size) problems.push(`file count changed: manifest ${listedFiles.size}, disk ${files.length}`);
   for (const entry of files) {
     const listed = listedFiles.get(entry.path);
@@ -1115,11 +1209,7 @@ function main(argv) {
   }
   if (command === 'plan') {
     const options = parseOptions(rest);
-    const plan = channelPlan(required(options, 'channel'), {
-      version: optional(options, 'version', '3.1.0'),
-      build: optional(options, 'build', '301'),
-      port: options.port,
-    });
+    const plan = channelPlanFromOptions(options);
     const field = options.field;
     if (field) {
       if (!(field in plan)) fail(`unknown plan field: ${field}`);

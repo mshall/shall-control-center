@@ -19,9 +19,12 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  CHANNELS, buildLauncher, channelInfoPlist, channelPlan, hostSourceTransform, serialisePlist,
+  CHANNELS, buildLauncher, channelInfoPlist, channelPlan, hostSourceTransform, runtimeSourceVersion, serialisePlist,
 } from '../../../scripts/v64-package-helpers.mjs';
 import { verifyHelpPayloadDirectory } from '../../../scripts/build-help-bundle.mjs';
+import {
+  collectReleaseProvenanceObservations, mapReleaseProvenanceInput,
+} from '../src/releaseProvenanceAdapter.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, '../../..');
@@ -31,6 +34,7 @@ const SWIFT_SOURCE = join(REPO, 'packaging/macos/native/ShallHost.swift');
 const MAC_ONLY = process.platform === 'darwin' ? false : 'macOS-only packaging test';
 const SYSTEM_PATH = '/usr/bin:/bin:/usr/sbin:/sbin';
 const RESERVED_PORTS = new Set([3985, 3995, 3996, 64810]);
+const RUNTIME_VERSION = runtimeSourceVersion();
 
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const sha256File = (file) => sha256(readFileSync(file));
@@ -121,19 +125,26 @@ test('V6.4 channel plan separates Stable and Development identity, profile, port
   assert.equal(development.hostLogDirName, 'Shall Control Center Dev');
   assert.equal(stable.appFileName, 'Shall Control Center.app');
   assert.equal(development.appFileName, 'Shall Control Center Dev.app');
-  assert.equal(stable.dmgFileName, 'Shall-Control-Center-3.1.0.dmg');
-  assert.equal(development.dmgFileName, 'Shall-Control-Center-Dev-3.1.0.dmg');
+  assert.equal(stable.dmgFileName, `Shall-Control-Center-${RUNTIME_VERSION}.dmg`);
+  assert.equal(development.dmgFileName, `Shall-Control-Center-Dev-${RUNTIME_VERSION}.dmg`);
+  assert.equal(stable.version, RUNTIME_VERSION);
+  assert.equal(development.version, RUNTIME_VERSION);
   assert.notEqual(stable.volumeName, development.volumeName);
   assert.notEqual(stable.bundleId, development.bundleId);
   assert.notEqual(stable.profileName, development.profileName);
   assert.notEqual(stable.port, development.port);
   assert.equal(stable.dmgBaseName.includes('Dev'), false);
 
-  const custom = channelPlan('development', { version: '6.4.0', build: 640, port: '41234' });
-  assert.equal(custom.version, '6.4.0');
+  const custom = channelPlan('development', { version: RUNTIME_VERSION, build: 640, port: '41234' });
+  assert.equal(custom.version, RUNTIME_VERSION);
   assert.equal(custom.build, '640');
   assert.equal(custom.port, 41234);
-  assert.equal(custom.dmgFileName, 'Shall-Control-Center-Dev-6.4.0.dmg');
+  assert.equal(custom.dmgFileName, `Shall-Control-Center-Dev-${RUNTIME_VERSION}.dmg`);
+  const mismatchedVersion = RUNTIME_VERSION === '9.9.9' ? '8.8.8' : '9.9.9';
+  assert.throws(
+    () => channelPlan('development', { version: mismatchedVersion }),
+    new RegExp(`does not match the runtime source version ${RUNTIME_VERSION.replaceAll('.', '\\.')}`),
+  );
   assert.throws(() => channelPlan('nightly'), /unknown channel/);
   assert.throws(() => channelPlan('stable', { port: '0' }), /--port/);
   assert.throws(() => channelPlan('stable', { port: '70000' }), /--port/);
@@ -237,8 +248,8 @@ test('V6.4 channel plist and launcher metadata differ per channel without touchi
   assert.equal(devInfo.CFBundleName, 'Shall Control Center Dev');
   assert.equal(stableInfo.CFBundleExecutable, 'Shall');
   assert.equal(devInfo.CFBundleExecutable, 'Shall');
-  assert.equal(stableInfo.CFBundleShortVersionString, '3.1.0');
-  assert.equal(devInfo.CFBundleShortVersionString, '3.1.0');
+  assert.equal(stableInfo.CFBundleShortVersionString, RUNTIME_VERSION);
+  assert.equal(devInfo.CFBundleShortVersionString, RUNTIME_VERSION);
   assert.equal(stableInfo.CFBundleVersion, '301');
   assert.equal(devInfo.CFBundleVersion, '301');
   assert.equal(stableInfo.ShallChannel, 'stable');
@@ -339,12 +350,17 @@ test('V6.4 Development app + DMG builds in temp, starts via bundled Node on an i
   assert.match(build.stdout, /Staging artifact only/);
 
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+  const packageInfo = JSON.parse(readFileSync(join(app, 'Contents/Resources/package-info.json'), 'utf8'));
+  const packagedPackageJson = JSON.parse(readFileSync(join(app, 'Contents/Resources/runtime/package.json'), 'utf8'));
+  assert.equal(packageInfo.version, manifest.version, 'package-info.json version must equal package-manifest.json version');
+  assert.equal(packagedPackageJson.version, manifest.version, 'bundled runtime package.json version must equal package-manifest.json version');
+  assert.equal(manifest.version, RUNTIME_VERSION, 'default package metadata must equal the runtime source version');
   assert.equal(manifest.channel, 'development');
   assert.equal(manifest.appName, 'Shall Control Center Dev');
   assert.equal(manifest.bundleId, 'com.shall.controlcenter.dev');
   assert.equal(manifest.port, port);
   assert.equal(manifest.profileName, 'shall-control-center-dev');
-  assert.equal(manifest.version, '3.1.0');
+  assert.equal(manifest.version, RUNTIME_VERSION);
   assert.equal(manifest.build, '301');
   assert.equal(manifest.stagingOnly, true);
   assert.deepEqual(manifest.signing, { mode: 'ad-hoc', developerId: false, notarized: false });
@@ -438,7 +454,7 @@ test('V6.4 Development app + DMG builds in temp, starts via bundled Node on an i
   assert.equal(plistRaw(plistPath, 'CFBundleDisplayName'), 'Shall Control Center Dev');
   assert.equal(plistRaw(plistPath, 'CFBundleName'), 'Shall Control Center Dev');
   assert.equal(plistRaw(plistPath, 'CFBundleExecutable'), 'Shall');
-  assert.equal(plistRaw(plistPath, 'CFBundleShortVersionString'), '3.1.0');
+  assert.equal(plistRaw(plistPath, 'CFBundleShortVersionString'), manifest.version);
   assert.equal(plistRaw(plistPath, 'CFBundleVersion'), '301');
   assert.equal(plistRaw(plistPath, 'ShallChannel'), 'development');
   assert.equal(plistRaw(plistPath, 'ShallProfileName'), 'shall-control-center-dev');
@@ -547,7 +563,39 @@ test('V6.4 Development app + DMG builds in temp, starts via bundled Node on an i
     const health = await (await fetch(`http://127.0.0.1:${port}/api/v1/health`, { redirect: 'error' })).json();
     assert.equal(health.status, 'ok');
     assert.equal(health.app, 'Shall Control Center Dev');
+    assert.equal(health.version, manifest.version, 'packaged runtime health version must equal package metadata');
+    assert.equal(health.version, RUNTIME_VERSION);
     assert.equal(health.dataProfile.dataDir, join(stateDir, 'data'));
+
+    // The w386 release-provenance adapter must no longer see a packaged
+    // version_disagreement: runtime package.json, CLI VERSION, package-info,
+    // package-manifest and the live health version all name the same version.
+    const observations = collectReleaseProvenanceObservations({
+      now: new Date().toISOString(),
+      runtimeRoot: realRuntime,
+      packageInfoPath: join(app, 'Contents/Resources/package-info.json'),
+      packageManifestPath: manifestPath,
+      health,
+    });
+    assert.deepEqual(
+      [...new Set([
+        observations.runtime.packageJsonVersion,
+        observations.runtime.cliVersion,
+        observations.health?.version,
+        observations.packageInfo?.version,
+        observations.packageManifest?.version,
+      ])],
+      [manifest.version],
+      'all packaged runtime and release-provenance version facts must agree',
+    );
+    assert.equal(observations.runtimeKind, 'packaged');
+    assert.equal(observations.help.packaged, true);
+    const mapped = mapReleaseProvenanceInput(observations);
+    assert.equal(
+      mapped.contradictions.some((entry) => entry.code === 'version_disagreement'),
+      false,
+      `release provenance must not report version_disagreement: ${JSON.stringify(mapped.contradictions)}`,
+    );
 
     const brand = await (await fetch(`http://127.0.0.1:${port}/api/v1/brand`)).json();
     assert.equal(brand.appName, 'Shall Control Center Dev');
