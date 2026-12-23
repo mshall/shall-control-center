@@ -23,6 +23,17 @@
 // (394c5969...). SW-500-F1's doc wording was fixed and its evidence status set
 // to FIXED_BY_SW-507. See docs/implementation/workstreams/v7-help-h08-validation-pins.md.
 //
+// SW-522 final pin refresh: after w507, w515 (Project Health UI counter
+// reconciliation, W509-O1/O2) changed v3-client.js to fd841b17... and w516
+// added 3 dedicated EN+AR help articles, moving the help source to v1.4.0
+// b86a0bc1... (454,661 bytes, 26 articles). VALIDATION.pinnedInputs now equals
+// the current actual bytes for all seven recorded inputs; the w507 pinRefresh
+// block stays the historical w507 snapshot, and a w522 pinRefreshFinal block
+// records the final refresh plus the positive new-UI content state. Counts,
+// hook tables, reviewed:false / 18 critical / 0 independent / benchmark
+// unreviewed, the live variance rule and the negative controls are unchanged.
+// See docs/implementation/workstreams/v7-help-h08-validation-pins-final.md.
+//
 // Run:
 //   node --test --test-reporter=spec apps/local-runtime/test/v10-h08-help-ui-inventory-validation.test.js
 //
@@ -867,18 +878,29 @@ test('SW-500 validation evidence — hashes, reproduced counts, static pins, liv
   assert.equal(VALIDATION.helpReview.benchmarkReviewed, false);
   assert.equal(VALIDATION.helpReview.releaseReady, false);
   assert.equal(VALIDATION.helpReview.selfReviewedByThisValidation, false);
-  assert.equal(VALIDATION.newUiHelpContent.dedicatedEntriesForReleaseProvenanceOrContextQualityOrProjectHealth, 0);
-  assert.equal(VALIDATION.newUiHelpContent.helpSourceMentionsNewUi, false);
+  assert.equal(VALIDATION.helpReview.version, '1.4.0');
+  assert.equal(VALIDATION.helpReview.articles, 26);
+  assert.equal(VALIDATION.helpReview.pendingArticles, 26);
+  // SW-516 added 3 dedicated EN+AR articles after the w500 absence snapshot, so
+  // the evidence now records the positive v1.4.0 content state (w522 re-pin).
+  assert.equal(VALIDATION.newUiHelpContent.dedicatedEntriesForReleaseProvenanceOrContextQualityOrProjectHealth, 3);
+  assert.equal(VALIDATION.newUiHelpContent.helpSourceMentionsNewUi, true);
+  assert.deepEqual(VALIDATION.newUiHelpContent.dedicatedArticleIds, ['release-provenance', 'context-quality', 'project-health']);
+  assert.equal(VALIDATION.newUiHelpContent.articleSectionsDocumentingNewUi, 36);
+  assert.deepEqual(VALIDATION.newUiHelpContent.articleSectionsDocumentingNewUiPerLocale, { en: 18, ar: 18 });
+  assert.equal(VALIDATION.newUiHelpContent.searchProvenanceTotal, 3);
+  assert.equal(VALIDATION.newUiHelpContent.searchContextQualityTermMatchesOnly, 10);
+  assert.equal(VALIDATION.newUiHelpContent.searchProjectHealthTermMatchesOnly, 14);
+  assert.deepEqual(VALIDATION.newUiHelpContent.termsAbsentFromWholeHelpJson, ['review interval', 'v7cq', 'v7release', 'v7ph']);
+  assert.equal(VALIDATION.verdict.newUiHelpContentAbsent, false, 'the w500 absence flag is flipped to the positive w516 state');
   assert.equal(VALIDATION.stalePins.currentCountAssertionsRemainingStale, 0);
   assert.equal(VALIDATION.stalePins.priorHistoryRetained, true);
 
   // Pinned input hashes are recomputed here (not trusted from the JSON).
-  // SW-507 re-pinned all seven recorded byte pins to the current actual files.
-  // SW-516 later edited docs/help/shall-help.v1.json to v1.4.0 (3 new articles), so
-  // the w500 VALIDATION evidence is now a frozen historical snapshot for that one
-  // input: its helpSourceSha256 stays the v1.3.0 hash it validated (also equal to
-  // the archived w487 AUDIT pin). The other six pins still equal current files and
-  // the SW-516 evidence records the new current digest. Nothing is rewritten here.
+  // SW-522 re-pinned all seven recorded byte pins to the current actual files:
+  // v3-client.js after w515 (fd841b17...) and docs/help/shall-help.v1.json after
+  // w516 (v1.4.0, b86a0bc1...). The w507 pinRefresh block stays the historical
+  // w507 snapshot; pinRefreshFinal.inputs holds the current actual values.
   const pinnedInputsByPath = [
     ['apps/local-runtime/src/v3-client.js', 'v3ClientSha256'],
     ['docs/help/shall-help.v1.json', 'helpSourceSha256'],
@@ -889,37 +911,47 @@ test('SW-500 validation evidence — hashes, reproduced counts, static pins, liv
     ['docs/implementation/workstreams/v7-help-new-ui-anchors-audit.md', 'w487AuditDocSha256'],
   ];
   assert.deepEqual(VALIDATION.pinRefresh.inputs.map((input) => input.path), pinnedInputsByPath.map(([rel]) => rel));
+  assert.deepEqual(VALIDATION.pinRefreshFinal.inputs.map((input) => input.path), pinnedInputsByPath.map(([rel]) => rel));
   for (const [rel, key] of pinnedInputsByPath) {
     const actual = sha256(readFileSync(join(REPO_ROOT, rel)));
-    if (key === 'helpSourceSha256') {
-      // Historical w500 snapshot pin: the source it validated was v1.3.0 (18287b96...).
-      assert.equal(VALIDATION.pinnedInputs[key], '18287b969f140cf4aa426fcf9d1a90c29ecb5bc9306dc89612c4a7f48d2a3753', 'w500 helpSourceSha256 stays the historical v1.3.0 pin');
-      assert.equal(VALIDATION.pinRefresh.inputs.find((input) => input.path === rel).sha256, '18287b969f140cf4aa426fcf9d1a90c29ecb5bc9306dc89612c4a7f48d2a3753', 'w500 pinRefresh keeps the historical v1.3.0 pin');
-      assert.notEqual(actual, VALIDATION.pinnedInputs[key], 'SW-516 edited the help source to v1.4.0 after the w500 snapshot');
-      continue;
-    }
     assert.equal(VALIDATION.pinnedInputs[key], actual, `${key} equals the current actual sha256 of ${rel}`);
     assert.equal(
-      VALIDATION.pinRefresh.inputs.find((input) => input.path === rel).sha256,
+      VALIDATION.pinRefreshFinal.inputs.find((input) => input.path === rel).sha256,
       actual,
-      `pinRefresh.inputs sha256 equals the current actual of ${rel}`
+      `pinRefreshFinal.inputs sha256 equals the current actual of ${rel}`
     );
   }
+  // The w507 snapshot stays historical: v3-client 6ca115a9... and help source
+  // v1.3.0 18287b96... (the frozen w487 AUDIT pin) were its current values.
+  assert.equal(
+    VALIDATION.pinRefresh.inputs.find((input) => input.path === 'apps/local-runtime/src/v3-client.js').sha256,
+    '6ca115a9e846420a050811e020f08a72b37bcdd7b3695c0f1e5bf46564cf75cf',
+    'w507 pinRefresh keeps the historical 6ca115a9 v3-client pin'
+  );
+  assert.equal(
+    VALIDATION.pinRefresh.inputs.find((input) => input.path === 'docs/help/shall-help.v1.json').sha256,
+    '18287b969f140cf4aa426fcf9d1a90c29ecb5bc9306dc89612c4a7f48d2a3753',
+    'w507 pinRefresh keeps the historical v1.3.0 help source pin'
+  );
+  assert.equal(VALIDATION.pinnedInputs.helpSourceVersion, '1.4.0');
+  assert.equal(VALIDATION.pinnedInputs.helpSourceReviewed, false);
+  assert.equal(VALIDATION.pinnedInputs.helpSourceSourceStatus, 'baseline-authored-unreviewed');
 
   // Cross-pin: the w487 audit evidence keeps its historical v3-client pin;
   // w499 (low UI cleanup only) and then w504 (Project Health UI status/severity
   // honesty, W491-O1) changed v3-client after that snapshot, so SW-507
-  // re-pinned VALIDATION to the final current actual without rewriting AUDIT.
+  // re-pinned VALIDATION; w515 (W509-O1/O2 counters) then moved it again and
+  // SW-522 finally re-pinned VALIDATION without rewriting AUDIT.
   assert.equal(AUDIT.pinnedInputs.v3ClientSha256, '394c596939a1ae00c516dddc2cf356363eed21fb5d7d6dc6a325119c45787244');
   assert.notEqual(VALIDATION.pinnedInputs.v3ClientSha256, AUDIT.pinnedInputs.v3ClientSha256, 'w499 + w504 changed v3-client after the w487 audit snapshot');
   assert.equal(VALIDATION.pinRefresh.v3Client.beforeSha256, AUDIT.pinnedInputs.v3ClientSha256);
-  assert.equal(VALIDATION.pinRefresh.v3Client.afterSha256, VALIDATION.pinnedInputs.v3ClientSha256);
+  assert.equal(VALIDATION.pinRefresh.v3Client.afterSha256, '6ca115a9e846420a050811e020f08a72b37bcdd7b3695c0f1e5bf46564cf75cf');
   assert.equal(VALIDATION.pinRefresh.v3Client.changedBy, 'w499 low UI cleanup + w504 Project Health UI status/severity honesty');
   assert.deepEqual(VALIDATION.pinRefresh.v3Client.commits.map((entry) => entry.worker), ['w499', 'w504']);
   assert.equal(VALIDATION.pinRefresh.v3Client.commits[0].sha256, 'dc12b5ccfe1eab34590c42709b9c4ae73d634d965e31ea2d594eb7f4ebafa912');
   assert.equal(VALIDATION.pinRefresh.v3Client.commits[1].commit, '14cd727afd21c6913c241f3b404568e4f70b79ef');
   assert.equal(VALIDATION.pinRefresh.v3Client.commits[1].merge, '112b62b931a20c303958bdc567c01dac8eef2189');
-  assert.equal(VALIDATION.pinRefresh.v3Client.commits[1].sha256, VALIDATION.pinnedInputs.v3ClientSha256);
+  assert.equal(VALIDATION.pinRefresh.v3Client.commits[1].sha256, '6ca115a9e846420a050811e020f08a72b37bcdd7b3695c0f1e5bf46564cf75cf');
   assert.equal(VALIDATION.pinRefresh.v3Client.commit, '14cd727afd21c6913c241f3b404568e4f70b79ef');
   assert.equal(VALIDATION.pinRefresh.v3Client.merge, '112b62b931a20c303958bdc567c01dac8eef2189');
   assert.equal(VALIDATION.pinRefresh.v3Client.bytes, 2509193);
@@ -932,7 +964,50 @@ test('SW-500 validation evidence — hashes, reproduced counts, static pins, liv
   assert.deepEqual(VALIDATION.headDelta.fiveRenderedClientFilesChangedSinceInventoryBase, ['apps/local-runtime/src/v3-client.js']);
   assert.match(VALIDATION.headDelta.v3ClientChangedBy, /w499/);
   assert.match(VALIDATION.headDelta.v3ClientChangedBy, /w504/);
-  assert.equal(VALIDATION.pinnedInputs.helpSourceSha256, AUDIT.pinnedInputs.helpSourceSha256, 'help source hash unchanged since the w487 audit');
+
+  // SW-522 final pin refresh: w515 + w516 moved the two inputs, w522 re-pinned
+  // them to the current actual values and recorded the w516 content state.
+  const final = VALIDATION.pinRefreshFinal;
+  assert.equal(final.by, 'w522-h08-pins-final');
+  assert.equal(final.task, 'SW-522 / H08 / R05');
+  assert.equal(final.branch, 'swarm/v7-help-h08-validation-pins-final');
+  assert.equal(final.worktree, '.worktrees/worker-522-h08-pins');
+  assert.equal(final.baseCommit, '1577f60012a590d34d945a07d9b9296b9cf9a4f2');
+  assert.deepEqual(final.changedPins, ['v3ClientSha256', 'helpSourceSha256']);
+  assert.equal(final.countsUnchanged, true);
+  assert.equal(final.hookTableUnchanged, true);
+  assert.equal(final.helpReviewStateUnchanged, true);
+  assert.equal(final.noSourceOrHelpContentEdit, true);
+  assert.equal(final.v3Client.beforeSha256, VALIDATION.pinRefresh.v3Client.afterSha256);
+  assert.equal(final.v3Client.afterSha256, VALIDATION.pinnedInputs.v3ClientSha256);
+  assert.equal(final.v3Client.afterSha256, 'fd841b1791633aa24dfd7e93c5eacefd2c104192541becdbc1f50d889975de74');
+  assert.equal(final.v3Client.commit, 'bd70f7da62524a0aa84464d2e634592632faf067');
+  assert.equal(final.v3Client.merge, 'f2393abcf345fb5524aec1ea82128182fd6526ff');
+  assert.equal(final.v3Client.bytes, 2513670);
+  assert.match(final.v3Client.changedBy, /w515/);
+  assert.match(final.v3Client.summary, /counter|freshness/i);
+  assert.match(final.v3Client.note, /No DOM controls|no hook/i);
+  assert.equal(final.helpSource.beforeSha256, AUDIT.pinnedInputs.helpSourceSha256, 'w507 help source pin equals the w487 audit snapshot');
+  assert.equal(final.helpSource.afterSha256, VALIDATION.pinnedInputs.helpSourceSha256);
+  assert.equal(final.helpSource.afterSha256, 'b86a0bc150c4ccf867581450fda73dd3e1b2f757980bbc946ace5a5b8a2c725a');
+  assert.equal(final.helpSource.version, '1.4.0');
+  assert.equal(final.helpSource.beforeVersion, '1.3.0');
+  assert.equal(final.helpSource.bytes, 454661);
+  assert.equal(final.helpSource.articles, 26);
+  assert.equal(final.helpSource.articlesBefore, 23);
+  assert.deepEqual(final.helpSource.newArticles, ['release-provenance', 'context-quality', 'project-health']);
+  assert.equal(final.helpSource.commit, '872b8e9e743c470f96c28521930917cdf2a9f930');
+  assert.equal(final.helpSource.merge, '1577f60012a590d34d945a07d9b9296b9cf9a4f2');
+  assert.match(final.helpSource.changedBy, /w516/);
+  assert.equal(final.sw487F1AddressedByW516ContentOnly, true);
+  assert.equal(final.sw487F2StillOpen, true);
+  assert.equal(final.historicalPins.w500.helpSourceSha256, '18287b969f140cf4aa426fcf9d1a90c29ecb5bc9306dc89612c4a7f48d2a3753');
+  assert.equal(final.historicalPins.w500.helpSourceVersion, '1.3.0');
+  assert.equal(final.historicalPins.w507.v3ClientSha256, '6ca115a9e846420a050811e020f08a72b37bcdd7b3695c0f1e5bf46564cf75cf');
+  // The archived w487 AUDIT help-source pin is historical and now differs from
+  // the current v1.4.0 source; the w507 pinRefresh snapshot still equals AUDIT.
+  assert.equal(AUDIT.pinnedInputs.helpSourceSha256, '18287b969f140cf4aa426fcf9d1a90c29ecb5bc9306dc89612c4a7f48d2a3753');
+  assert.notEqual(VALIDATION.pinnedInputs.helpSourceSha256, AUDIT.pinnedInputs.helpSourceSha256, 'SW-516 changed the help source to v1.4.0 after the w487 audit snapshot');
   assert.equal(VALIDATION.pinnedInputs.h08InventorySha256, AUDIT.pinnedInputs.committedInventorySha256, 'inventory hash equals the refreshed w487 pin');
   assert.equal(AUDIT.pinnedInputs.helpSourceReviewed, false);
   assert.equal(AUDIT.pinnedInputs.helpSourceSourceStatus, 'baseline-authored-unreviewed');
