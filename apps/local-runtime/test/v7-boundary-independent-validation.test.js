@@ -1,4 +1,6 @@
-// V7.1 INDEPENDENT execution-boundary validation — SW-298 / R04 / P0-03, P0-04, P0-11, QA-01.
+// V7.1 INDEPENDENT execution-boundary validation — round 1 SW-298 / R04 /
+// P0-03, P0-04, P0-11, QA-01 (11 tests, preserved) + round 2 SW-353 / P0-03 /
+// P0-11 owner boundary sinks (9 appended S1-S9 tests, harness below).
 //
 // Independent black-box negative-control tests against the CURRENT app, driven
 // through the real opt-in flag SHALL_V7_BOUNDARY_FACADE=1:
@@ -17,25 +19,41 @@
 // lifting the budget cap, removing the unattended marker, re-approving, ...) to
 // prove the assertions are able to detect a relaxed variant.
 //
-// One criterion is NOT met by the current app (direct execute classification
-// snapshot ignores the work-item's confidential classification / declaration).
-// The last test is a red negative control that fails against the current app
-// and records the failure; see docs/implementation/workstreams/
-// v7-boundary-independent-validation.md and reports/evidence/
-// v7-boundary-independent-validation-2026-12-23.json.
+// W298-D1 (direct-execute classification snapshot) was fixed by c1932ee and is
+// an ancestor of this base e6428c8, so the 11 preserved w298 tests all pass now.
+// Round 2 (SW-353) appends the sink harness + S1-S9. S8/S9 are PASSING tests
+// that record real open findings at base e6428c8: W353-D1 (the curated
+// /settings/models/install route bypasses the wrapped model-install boundary +
+// egress) and W353-F1 (knowledge write/delete family is unwrapped). A green run
+// therefore does NOT mean P0-03/P0-11 is complete; see
+// docs/implementation/workstreams/v7-boundary-independent-validation.md and
+// reports/evidence/v7-boundary-independent-validation-2026-12-23.json.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync, readdirSync, statSync, readFileSync } from 'node:fs';
+import { EventEmitter } from 'node:events';
+import {
+  mkdtempSync, rmSync, writeFileSync, readdirSync, statSync, readFileSync,
+  existsSync, mkdirSync, utimesSync, openSync, ftruncateSync, writeSync, closeSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createApp } from '../src/app.js';
 import { V7_EXECUTION_POLICY_STATE_KEY } from '../src/executionPolicyRuntime.js';
 import { V7_EGRESS_STATE_KEY, providerCliDestination, webhookDestination } from '../src/egressRuntime.js';
 import { V7_SPENDING_STATE_KEY } from '../src/spendingRuntime.js';
 import { EGRESS_OUTBOUND_CHANNELS } from '../../../packages/shall-product/src/egressPolicy.js';
 import { startLoopbackTestIdentityProvider } from '../../../packages/shall-product/src/authIdentity.js';
 import { AccountMigrationService } from '../../../packages/shall-product/src/accountMigration.js';
+import { toPluginManifest } from '../../../packages/shall-plugins/src/catalog.js';
+import { createCatalogAdapters } from '../../../packages/shall-plugins/src/adapters.js';
+import { initializeInstall } from '../../../scripts/shall-updates.mjs';
+
+// app.js resolves the ollama binary at module-evaluation time. Point it at
+// /usr/bin/true BEFORE the dynamic import so an allowed legacy /models/install
+// (the real spawn path) exits 0 instantly and never touches the network. The
+// W298 prompt-boundary tests below do not use this binary.
+process.env.SHALL_OLLAMA_BIN = existsSync('/usr/bin/true') ? '/usr/bin/true' : process.execPath;
+const { createApp } = await import('../src/app.js');
 
 const BASE = Date.parse('2026-06-01T00:00:00Z');
 const iso = (ms) => new Date(ms).toISOString();
@@ -1348,5 +1366,1057 @@ test('V7.1 independent boundary validation: a confidential work-item classificat
     assert.ok(['deny_classification_remote_prohibited', 'classification_remote_prohibited'].includes(rootCauseEntry?.code),
       `root cause: expected the egress classification deny, got ${rootCauseEntry?.code}`);
     assert.equal(h.executionCalls.length, callsBeforeAssert, 'root cause: the declared-confidential work item never reaches the sink without the facade override');
+  });
+});
+
+// ===========================================================================
+// SW-353 — independent validation of the owner boundary SINKS (w331 + w339).
+// The harness below is deliberately separate from the w298 prompt-boundary
+// harness: it creates a runtime with the real env flag SHALL_V7_BOUNDARY_FACADE
+// (OFF by default — no createApp option), a loopback IdP owner, a second
+// verified non-owner, temp SQLite through all 67 migrations, temp dataDir,
+// temp repair roots, a capture origin, a synthetic git adapter stub, a fake
+// model-installer spawn and a temp managed-update root. No real provider,
+// network, owner data or secret is used.
+// ===========================================================================
+
+const SINK_ORIGIN = 'https://app.example.com';
+const SINK_BACKUP_PASSPHRASE = 'synthetic-correct-horse-battery-staple-353';
+// Assembled from fragments so a repository secret scanner cannot mistake it
+// for a credential. It is used only as a body/evidence/note value.
+const SINK_MARKER = ['SYNTHETIC', 'W353', 'SINK', 'PRIVATE', 'MARKER', '91c4e7'].join('_');
+
+function sinkManifest(version = '1.0.0') {
+  return { ...toPluginManifest('git'), version };
+}
+
+function writeSinkOversizedLog(path, bytes = 5 * 1024 * 1024 + 2048) {
+  const fd = openSync(path, 'wx', 0o600);
+  try { ftruncateSync(fd, bytes); writeSync(fd, 'log-body', 0); } finally { closeSync(fd); }
+}
+
+function makeSinkRepairRoots(base) {
+  const roots = {
+    dataDir: join(base, 'repair-data'), backupDir: join(base, 'repair-backups'),
+    runDir: join(base, 'repair-run'), logDir: join(base, 'repair-logs'),
+    cacheDir: join(base, 'repair-cache'), tempDir: join(base, 'repair-tmp'),
+  };
+  for (const dir of Object.values(roots)) mkdirSync(dir, { recursive: true, mode: 0o700 });
+  writeFileSync(join(roots.runDir, 'local-runtime.json'), `${JSON.stringify({ schema: 1, pid: 4242, state: 'running', host: '127.0.0.1' })}\n`);
+  writeFileSync(join(roots.runDir, 'local-runtime.lock'), JSON.stringify({ pid: 4243, createdAt: iso(BASE) }));
+  writeSinkOversizedLog(join(roots.logDir, 'local-runtime.log'));
+  const old = new Date(BASE - 30 * 24 * 60 * 60 * 1000);
+  const oldTemp = new Date(BASE - 2 * 24 * 60 * 60 * 1000);
+  writeFileSync(join(roots.cacheDir, 'old-cache.bin'), 'old cache bytes');
+  utimesSync(join(roots.cacheDir, 'old-cache.bin'), old, old);
+  writeFileSync(join(roots.cacheDir, 'fresh-cache.bin'), 'fresh cache bytes');
+  writeFileSync(join(roots.tempDir, 'old-scratch.tmp'), 'old temp bytes');
+  utimesSync(join(roots.tempDir, 'old-scratch.tmp'), oldTemp, oldTemp);
+  writeFileSync(join(roots.tempDir, 'fresh-scratch.tmp'), 'fresh temp bytes');
+  writeFileSync(join(roots.dataDir, 'owner-notes.txt'), 'owner data that must not change');
+  writeFileSync(join(roots.backupDir, 'owner-backup.bak'), 'pre-existing owner backup');
+  return roots;
+}
+
+/** Fake spawn seam for the curated model marketplace (v6.5 route). */
+function createSinkInstallerSpawn() {
+  const spawns = [];
+  function spawnImpl(bin, args, opts) {
+    const child = new EventEmitter();
+    child.stdout = new EventEmitter();
+    child.stderr = new EventEmitter();
+    child.pid = 4800 + spawns.length;
+    spawns.push({ bin, args, opts });
+    setImmediate(() => {
+      try { child.stdout.emit('data', Buffer.from('100%\n')); } catch { /* ignore */ }
+      try { child.emit('close', 0); } catch { /* ignore */ }
+    });
+    return child;
+  }
+  return { spawns, spawnImpl };
+}
+
+function assertSinkBlocked(res, { kind, code, classification, destinationId, decision = 'deny' }) {
+  assert.equal(res.status, 403, `${kind}: ${JSON.stringify(res.body).slice(0, 1000)}`);
+  if (code) assert.equal(res.body.code, code, `${kind}: ${JSON.stringify(res.body).slice(0, 600)}`);
+  const b = res.body.executionBoundary;
+  assert.ok(b && typeof b === 'object', `${kind}: denial must expose a structured executionBoundary`);
+  assert.equal(b.schema, 'shall.executionBoundary.sink.v1');
+  assert.equal(b.kind, kind);
+  assert.equal(b.decision, decision);
+  assert.equal(b.allowed, false);
+  assert.match(String(b.operationDigest), /^sha256:[0-9a-f]{64}$/);
+  assert.match(String(b.operationId), /^prompt-run:sink_/);
+  if (classification) assert.equal(b.classification, classification);
+  if (destinationId) assert.equal(b.destination?.id, destinationId);
+  assert.ok(Array.isArray(b.reasons) && b.reasons.length > 0, `${kind}: denial carries reason codes`);
+  return b;
+}
+
+async function withSinkValidationHarness(options, run) {
+  const provider = await startIdp();
+  try {
+    return await withAuthEnv({
+      SHALL_GOOGLE_CLIENT_ID: CLIENT_ID,
+      SHALL_GOOGLE_CLIENT_SECRET: CLIENT_SECRET,
+      SHALL_GOOGLE_REDIRECT_URI: REDIRECT_URI,
+      SHALL_AUTH_TEST_IDP: '1', SHALL_AUTH_TEST_DATA: '1',
+      // The ONLY activation switch under validation: the real env flag.
+      SHALL_V7_BOUNDARY_FACADE: options.facade === true ? '1' : undefined,
+    }, async () => {
+      const dir = mkdtempSync(join(tmpdir(), 'shall-w353-sink-'));
+      const repo = fixtureRepo();
+      const repairRoots = makeSinkRepairRoots(dir);
+      const clock = { now: BASE };
+      const pluginActionCalls = [];
+      const spawn = createSinkInstallerSpawn();
+      const baseAdapters = createCatalogAdapters();
+      const realGit = baseAdapters.find((adapter) => adapter.id === 'git');
+      assert.ok(realGit, 'catalog git adapter must exist');
+      const gitStub = {
+        ...realGit,
+        healthCheck: async () => ({ ok: true, data: { available: true, version: 'w353-git-stub' } }),
+        execute: async (actionId, params, ctx) => {
+          pluginActionCalls.push({ actionId, params, ctx });
+          return { ok: true, data: { stub: true, actionId }, meta: {} };
+        },
+      };
+      const adapters = baseAdapters.map((adapter) => (adapter.id === 'git' ? gitStub : adapter));
+      const runtime = createApp({
+        dbPath: join(dir, 'w353-sink.db'), dataDir: dir, autoStartScheduler: false,
+        authTestIdp: provider, v7Now: () => clock.now, v7HostResourceFacts: () => ({}),
+        ...(options.facade === true ? {
+          v7PromptCostEstimator: () => ({
+            pricing: 'fixed', estimatedMaxMinor: 60, estimatedMaxTokens: 0, estimatedMaxTimeMs: 0,
+            category: 'prompt', source: 'w353-sink-validation',
+          }),
+          v7EgressRegion: 'test-region',
+        } : {}),
+        scheduler: { pollMs: 5, heartbeatMs: 500, leaseMs: 30000, monitorMs: 20 },
+        repairRoots,
+        repairNow: () => new Date(clock.now),
+        repairDiagnostics: async () => ({ checks: [] }),
+        repairIsPidAlive: () => false,
+        captureAllowedOrigins: [SINK_ORIGIN],
+        pluginAdapters: adapters,
+        allowHealthRepairs: true,
+        v7BackupPassphrase: SINK_BACKUP_PASSPHRASE,
+        modelInstallerSpawn: spawn.spawnImpl,
+      });
+      const cleanup = async () => {
+        try { await runtime.scheduler.stop({ timeoutMs: 100 }); } catch { /* already stopped */ }
+        try { runtime.db.close(); } catch { /* already closed */ }
+        try { rmSync(dir, { recursive: true, force: true }); } catch { /* ignore */ }
+        try { rmSync(repo, { recursive: true, force: true }); } catch { /* ignore */ }
+      };
+      try {
+        const { app, db, bootstrap } = runtime;
+        assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 67, 'all 67 migrations applied on the temp SQLite file');
+        await linkIdentity(runtime, { subject: OWNER_USER.sub });
+        const owner = await signIn(app);
+        const request = async (method, path, { body, cookie = owner.cookie } = {}) => {
+          const res = await requestWithCookie(app, method, path, { cookie, body });
+          let data = null;
+          try { data = await res.clone().json(); } catch { /* non-JSON */ }
+          return {
+            status: res.status, body: data,
+            boundaryHeader: res.headers.get('x-shall-execution-boundary'),
+            headers: res.headers,
+          };
+        };
+        const get = (path, cookie) => request('GET', path, { cookie });
+        const post = (path, body, cookie) => request('POST', path, { body: body ?? {}, cookie });
+        const put = (path, body, cookie) => request('PUT', path, { body: body ?? {}, cookie });
+        const patch = (path, body, cookie) => request('PATCH', path, { body: body ?? {}, cookie });
+        const del = (path, cookie) => request('DELETE', path, { cookie });
+        const createProject = async (name = 'W353 sink validation project') => {
+          const res = await post('/api/v1/projects', { workspaceId: bootstrap.workspaceId, name, repoPath: repo });
+          assert.equal(res.status, 201, JSON.stringify(res.body));
+          return { id: res.body.project.id, workspaceId: bootstrap.workspaceId };
+        };
+        const createManualPrompt = async (projectId, promptText = 'W353 synthetic manual execute prompt.') => {
+          const res = await post('/api/v1/prompts', { projectId, promptText, mode: 'execute', permissionMode: 'manual' });
+          assert.equal(res.status, 201, JSON.stringify(res.body));
+          assert.ok(res.body.proposalId, `a manual proposal must be created: ${JSON.stringify(res.body)}`);
+          return res.body;
+        };
+        const addRule = async (effect, policyId) => {
+          const res = await post('/api/v1/v7/policy/rules', {
+            effect, policyId, workspaceId: bootstrap.workspaceId, action: 'execute',
+          });
+          assert.equal(res.status, 201, JSON.stringify(res.body));
+          return policyId;
+        };
+        const revokeRule = async (policyId) => {
+          const res = await post('/api/v1/v7/policy/revoke', { kind: 'rule', id: policyId });
+          assert.equal(res.status, 200, JSON.stringify(res.body));
+        };
+        const auditRows = () => db.prepare("SELECT * FROM audit_events WHERE action = 'v7.boundary.sink' ORDER BY ts, rowid").all()
+          .map((row) => ({ ...row, payload: JSON.parse(row.payload_json) }));
+        const boundaryAuditCount = () => db.prepare("SELECT COUNT(*) AS c FROM audit_events WHERE action = 'v7.boundary.sink'").get().c;
+        const stateRowCount = (key) => db.prepare('SELECT COUNT(*) AS c FROM workforce_settings WHERE key = ?').get(key).c;
+        const repairPreview = async () => {
+          const res = await post('/api/v1/repairs/preview', {});
+          assert.equal(res.status, 200, JSON.stringify(res.body));
+          assert.match(res.body.fingerprint, /^[0-9a-f]{64}$/);
+          return res.body.fingerprint;
+        };
+        const insertStaleRun = (projectId, id = 'stale-w353') => db.prepare(
+          "INSERT INTO prompt_runs (id,project_id,prompt_text,status,mode,lease_owner,lease_expires_at,heartbeat_at,attempts,cancel_requested,updated_at,started_at) VALUES (?,?,'stale repair fixture','running','execute','worker-1','2020-01-01T00:00:00.000Z','2020-01-01T00:00:00.000Z',1,0,'2020-01-01T00:00:00.000Z','2020-01-01T00:00:00.000Z')",
+        ).run(id, projectId);
+        const runStatus = (id) => db.prepare('SELECT status FROM prompt_runs WHERE id = ?').get(id).status;
+        const createHealthPlan = async (projectId, staleId = 'stale-w353') => {
+          insertStaleRun(projectId, staleId);
+          const res = await post('/api/v1/health/repairs/plans', {
+            projectId, actions: ['requeue_stale_leases'], reason: 'w353 owner repair plan',
+          });
+          assert.equal(res.status, 201, JSON.stringify(res.body));
+          assert.equal(res.body.persisted, true);
+          return res.body.planId;
+        };
+        const makeKnowledge = async (projectId, content = 'W353 synthetic knowledge record') => {
+          const res = await post('/api/v1/knowledge', {
+            projectId, category: 'architecture', content, classification: 'internal',
+          });
+          assert.equal(res.status, 201, JSON.stringify(res.body));
+          return res.body.id;
+        };
+        const knowledgeStatus = (id) => db.prepare('SELECT verification_status FROM knowledge_records WHERE id = ?').get(id).verification_status;
+        const makeBackup = async () => {
+          writeFileSync(join(dir, 'brand.json'), JSON.stringify({ brand: 'w353-v1-backup' }));
+          const created = await post('/api/v1/v7/backups', { sources: ['settings'] });
+          assert.equal(created.status, 201, JSON.stringify(created.body).slice(0, 1000));
+          return created.body.backup.id;
+        };
+        const stageBackup = async (backupId) => {
+          writeFileSync(join(dir, 'brand.json'), JSON.stringify({ brand: 'w353-v2-current' }));
+          const future = new Date(clock.now + 60_000);
+          utimesSync(join(dir, 'brand.json'), future, future);
+          return post(`/api/v1/v7/backups/${backupId}/stage`, {
+            selection: ['profile/settings/brand.json'], replacePaths: ['profile/settings/brand.json'],
+          });
+        };
+        const pluginRow = (id = 'git') => db.prepare('SELECT * FROM plugins WHERE id = ?').get(id) ?? null;
+        const waitInstallJob = async (jobId) => {
+          let job = null;
+          for (let i = 0; i < 200; i += 1) {
+            job = (await get(`/api/v1/models/install/${jobId}`)).body;
+            if (job && (job.status === 'done' || job.status === 'failed')) return job;
+            await sleep(10);
+          }
+          return job;
+        };
+        const withUpdateRoot = async (fn) => {
+          const root = join(dir, 'update-root');
+          const initialized = initializeInstall({
+            root, version: '1.0.0', channel: 'stable', dataSchemaVersion: 1,
+            files: { 'main.js': 'export const version = "1.0.0";\n' },
+          });
+          assert.equal(initialized.ok, true, JSON.stringify(initialized));
+          const saved = process.env.SHALL_UPDATE_ROOT;
+          process.env.SHALL_UPDATE_ROOT = root;
+          try { return await fn(root); } finally {
+            if (saved === undefined) delete process.env.SHALL_UPDATE_ROOT;
+            else process.env.SHALL_UPDATE_ROOT = saved;
+          }
+        };
+        try {
+          return await run({
+            runtime, app, db, bootstrap, owner, clock, dir, repo, repairRoots,
+            pluginActionCalls, spawn,
+            request, get, post, put, patch, del,
+            createProject, createManualPrompt, addRule, revokeRule,
+            auditRows, boundaryAuditCount, stateRowCount,
+            repairPreview, insertStaleRun, runStatus, createHealthPlan,
+            makeKnowledge, knowledgeStatus, makeBackup, stageBackup, pluginRow,
+            waitInstallJob, withUpdateRoot,
+          });
+        } finally { await cleanup(); }
+      } catch (error) {
+        await cleanup();
+        throw error;
+      }
+    });
+  } finally {
+    await provider.close();
+  }
+}
+
+// ===========================================================================
+// S1. Default OFF = no SHALL_V7_BOUNDARY_FACADE. Every representative sink
+//     family works as before, with zero policy / spending / egress state and
+//     zero v7.boundary.sink audit rows.
+// ===========================================================================
+test('V7.1 sink boundary validation (SW-353): default OFF leaves every representative owner sink family working with zero boundary state', async () => {
+  await withSinkValidationHarness({ facade: false }, async (h) => {
+    assert.equal(h.runtime.v7Boundary, null, 'facade is inactive by default (no env flag)');
+    const project = await h.createProject();
+
+    // ---- permission decide + revoke-all ------------------------------------
+    const created = await h.createManualPrompt(project.id, 'W353 OFF permission prompt.');
+    const decided = await h.post(`/api/v1/permission-proposals/${created.proposalId}/decide`, { decision: 'approve_once' });
+    assert.equal(decided.status, 200, JSON.stringify(decided.body));
+    assert.equal(decided.body.proposal.state, 'approved');
+    assert.equal(decided.body.promptStatus, 'queued');
+    const grant = await h.post('/api/v1/permissions/grants', { projectId: project.id, scopeType: 'session', ttlSeconds: 3600 });
+    assert.equal(grant.status, 201, JSON.stringify(grant.body));
+    const revokedAll = await h.post('/api/v1/permissions/revoke-all', { projectId: project.id });
+    assert.equal(revokedAll.status, 200, JSON.stringify(revokedAll.body));
+    assert.equal(revokedAll.body.revoked, 1);
+
+    // ---- capture opt-in -----------------------------------------------------
+    const optIn = await h.put('/api/v1/capture/opt-in', { finder: true, screenshots: true });
+    assert.equal(optIn.status, 200, JSON.stringify(optIn.body));
+    const optInNow = await h.get('/api/v1/capture/opt-in');
+    assert.equal(optInNow.status, 200, JSON.stringify(optInNow.body));
+    assert.equal(optInNow.body.optIn.finder, true);
+    assert.equal(optInNow.body.optIn.screenshots, true);
+
+    // ---- diagnostics safe repair (preview -> apply) ------------------------
+    const fingerprint = await h.repairPreview();
+    const repaired = await h.post('/api/v1/repairs/apply', {
+      planFingerprint: fingerprint, confirm: true, confirmedBy: 'W353 OFF Owner',
+    });
+    assert.equal(repaired.status, 200, JSON.stringify(repaired.body));
+    assert.equal(repaired.body.outcome, 'applied');
+    assert.equal(existsSync(join(h.repairRoots.runDir, 'local-runtime.lock')), false, 'the allowed repair removed the stale lock');
+
+    // ---- plugin install -> enable -> action --------------------------------
+    const installed = await h.post('/api/v1/plugins/install', { manifest: sinkManifest() });
+    assert.equal(installed.status, 201, JSON.stringify(installed.body));
+    const enabled = await h.post('/api/v1/plugins/git/enable', { acknowledgePermissions: true });
+    assert.equal(enabled.status, 200, JSON.stringify(enabled.body));
+    assert.equal(h.pluginRow().enabled, 1);
+    const action = await h.post('/api/v1/plugins/git/action', { actionId: 'status', params: {} });
+    assert.equal(action.status, 200, JSON.stringify(action.body));
+    assert.equal(h.pluginActionCalls.length, 1, 'the plugin adapter executor ran once with the boundary OFF');
+
+    // ---- backup create -> stage -> live commit -----------------------------
+    const backupId = await h.makeBackup();
+    const staged = await h.stageBackup(backupId);
+    assert.equal(staged.status, 200, JSON.stringify(staged.body).slice(0, 1000));
+    const stagingId = staged.body.staging.stagingId;
+    assert.ok(stagingId);
+    const committed = await h.post(`/api/v1/v7/backups/staging/${stagingId}/commit`, { target: 'live', confirm: true });
+    assert.equal(committed.status, 200, JSON.stringify(committed.body).slice(0, 1000));
+    assert.equal(committed.body.committed, true);
+    assert.equal(readFileSync(join(h.dir, 'brand.json'), 'utf8'), '{"brand":"w353-v1-backup"}', 'the live commit restored the backup bytes with the boundary OFF');
+
+    // ---- model install (real /models/install handler; injected ollama bin) -
+    const install = await h.post('/api/v1/models/install', { identifier: 'w353/model-fixture' });
+    assert.equal(install.status, 202, JSON.stringify(install.body));
+    assert.ok(install.body.jobId, 'the allowed model install starts a job with the boundary OFF');
+    const installJob = await h.waitInstallJob(install.body.jobId);
+    assert.equal(installJob.status, 'done', JSON.stringify(installJob));
+
+    // ---- update channel -----------------------------------------------------
+    await h.withUpdateRoot(async () => {
+      assert.equal((await h.get('/api/v1/updates/status')).body.channel, 'stable');
+      const changed = await h.post('/api/v1/updates/channel', { channel: 'beta' });
+      assert.equal(changed.status, 200, JSON.stringify(changed.body));
+      assert.equal(changed.body.channel, 'beta');
+    });
+
+    // ---- knowledge verify ---------------------------------------------------
+    const knowledgeId = await h.makeKnowledge(project.id);
+    assert.equal(h.knowledgeStatus(knowledgeId), 'unverified');
+    const verified = await h.post(`/api/v1/knowledge/${knowledgeId}/verify`, { projectId: project.id, evidence: 'w353 OFF evidence' });
+    assert.equal(verified.status, 200, JSON.stringify(verified.body));
+    assert.equal(h.knowledgeStatus(knowledgeId), 'verified');
+
+    // ---- health repair plan apply ------------------------------------------
+    const planId = await h.createHealthPlan(project.id);
+    const applied = await h.post(`/api/v1/health/repairs/${planId}/apply`, { confirm: true, reason: 'w353 OFF apply' });
+    assert.equal(applied.status, 200, JSON.stringify(applied.body));
+    assert.equal(applied.body.status, 'completed');
+    assert.equal(h.runStatus('stale-w353'), 'queued');
+
+    // ---- no boundary/policy state at all -----------------------------------
+    for (const key of [V7_EXECUTION_POLICY_STATE_KEY, V7_SPENDING_STATE_KEY, V7_EGRESS_STATE_KEY]) {
+      assert.equal(h.stateRowCount(key), 0, `${key} must not be created when the facade is OFF`);
+    }
+    assert.equal(h.boundaryAuditCount(), 0, 'no v7.boundary.sink audit row is written when the facade is OFF');
+    assert.equal(h.spawn.spawns.length, 0, 'the legacy /models/install handler does not use the marketplace spawn seam');
+  });
+});
+
+// ===========================================================================
+// S2. SHALL_V7_BOUNDARY_FACADE=1, default owner policy: permission decide /
+//     revoke-all, capture opt-in, diagnostics repair, plugin install/enable/
+//     action and backup stage/live commit are allowed, perform their effect,
+//     and emit one structured content-free allow audit each.
+// ===========================================================================
+test('V7.1 sink boundary validation (SW-353): flag ON allows permission, capture, repair, plugin and backup families with structured content-free allow audits', async () => {
+  await withSinkValidationHarness({ facade: true }, async (h) => {
+    assert.ok(h.runtime.v7Boundary, 'SHALL_V7_BOUNDARY_FACADE=1 activates the facade');
+    assert.equal(h.runtime.v7Boundary.status().enabled, true);
+    assert.equal(h.runtime.v7Boundary.status().flag, 'SHALL_V7_BOUNDARY_FACADE');
+    const project = await h.createProject();
+
+    // ---- permission proposal decide + revoke-all ---------------------------
+    const created = await h.createManualPrompt(project.id, 'W353 ON permission prompt.');
+    const decided = await h.post(`/api/v1/permission-proposals/${created.proposalId}/decide`, {
+      decision: 'approve_once', note: SINK_MARKER,
+    });
+    assert.equal(decided.status, 200, JSON.stringify(decided.body));
+    assert.equal(decided.body.proposal.state, 'approved');
+    assert.equal(decided.body.promptStatus, 'queued');
+
+    const grant = await h.post('/api/v1/permissions/grants', { projectId: project.id, scopeType: 'session', ttlSeconds: 3600 });
+    assert.equal(grant.status, 201, JSON.stringify(grant.body));
+    const revokedAll = await h.post('/api/v1/permissions/revoke-all', { projectId: project.id, reason: SINK_MARKER });
+    assert.equal(revokedAll.status, 200, JSON.stringify(revokedAll.body));
+    assert.equal(revokedAll.body.revoked, 1);
+
+    // ---- capture opt-in -----------------------------------------------------
+    const optIn = await h.put('/api/v1/capture/opt-in', { finder: true, screenshots: true });
+    assert.equal(optIn.status, 200, JSON.stringify(optIn.body));
+    const optInNow = await h.get('/api/v1/capture/opt-in');
+    assert.equal(optInNow.body.optIn.finder, true);
+    assert.equal(optInNow.body.optIn.screenshots, true);
+
+    // ---- diagnostics safe repair -------------------------------------------
+    const fingerprint = await h.repairPreview();
+    const repaired = await h.post('/api/v1/repairs/apply', {
+      planFingerprint: fingerprint, confirm: true, confirmedBy: SINK_MARKER,
+    });
+    assert.equal(repaired.status, 200, JSON.stringify(repaired.body));
+    assert.equal(repaired.body.outcome, 'applied');
+    assert.equal(existsSync(join(h.repairRoots.runDir, 'local-runtime.lock')), false);
+
+    // ---- plugin install -> enable -> action ---------------------------------
+    const installed = await h.post('/api/v1/plugins/install', { manifest: sinkManifest() });
+    assert.equal(installed.status, 201, JSON.stringify(installed.body));
+    const enabled = await h.post('/api/v1/plugins/git/enable', { acknowledgePermissions: true });
+    assert.equal(enabled.status, 200, JSON.stringify(enabled.body));
+    assert.equal(h.pluginRow().enabled, 1);
+    const action = await h.post('/api/v1/plugins/git/action', { actionId: 'status', params: {} });
+    assert.equal(action.status, 200, JSON.stringify(action.body));
+    assert.equal(action.body.ok, true, JSON.stringify(action.body));
+    assert.equal(h.pluginActionCalls.length, 1, 'the allowed plugin action reached the adapter once');
+
+    // ---- backup create -> stage -> live commit ------------------------------
+    const backupId = await h.makeBackup();
+    const staged = await h.stageBackup(backupId);
+    assert.equal(staged.status, 200, JSON.stringify(staged.body).slice(0, 1000));
+    const stagingId = staged.body.staging.stagingId;
+    const committed = await h.post(`/api/v1/v7/backups/staging/${stagingId}/commit`, { target: 'live', confirm: true });
+    assert.equal(committed.status, 200, JSON.stringify(committed.body).slice(0, 1000));
+    assert.equal(committed.body.committed, true);
+    assert.equal(readFileSync(join(h.dir, 'brand.json'), 'utf8'), '{"brand":"w353-v1-backup"}');
+
+    // ---- allow audit rows: normalised + content-free -----------------------
+    const rows = h.auditRows();
+    const expected = {
+      permission_proposal_decide: ['internal', 'local:runtime'],
+      permission_revoke_all: ['internal', 'local:runtime'],
+      capture_opt_in: ['internal', 'local:capture'],
+      repair_apply: ['internal', 'local:repair'],
+      plugin_install: ['confidential', 'local:plugin'],
+      plugin_enable: ['confidential', 'local:plugin'],
+      plugin_action: ['confidential', 'local:plugin'],
+      backup_create: ['internal', 'local:backup'],
+      backup_stage: ['confidential', 'local:backup'],
+      backup_restore_commit: ['confidential', 'local:backup'],
+    };
+    const auditKeys = [
+      'action', 'allowed', 'at', 'boundary', 'category', 'classification', 'code', 'cost',
+      'decision', 'destination', 'detailsSha256', 'egress', 'kind', 'operationDigest',
+      'operationId', 'operationKeySha256', 'operationRevision', 'reasons', 'schema',
+    ].sort();
+    for (const [kind, [classification, destinationId]] of Object.entries(expected)) {
+      const row = rows.find((entry) => entry.payload.kind === kind && entry.payload.allowed === true);
+      assert.ok(row, `expected an allow audit row for ${kind}`);
+      const p = row.payload;
+      assert.equal(p.schema, 'shall.executionBoundary.sink.v1');
+      assert.equal(p.decision, 'allow');
+      assert.equal(p.action, 'execute');
+      assert.equal(p.category, 'execute');
+      assert.match(String(p.operationDigest), /^sha256:[0-9a-f]{64}$/);
+      assert.match(String(p.operationId), /^prompt-run:sink_/);
+      assert.equal(p.classification, classification, `${kind} classification`);
+      assert.equal(p.destination.id, destinationId, `${kind} destination`);
+      assert.equal(p.destination.locality, 'local');
+      assert.equal(p.cost.basis, 'included');
+      assert.deepEqual(Object.keys(p).sort(), auditKeys, `${kind} audit payload keys must be the content-free whitelist`);
+    }
+
+    // Raw body/evidence/note markers never reach the boundary audit, egress
+    // ledger or persisted boundary state. (The boundary audit stores only the
+    // sha256 of the details + operation key.)
+    const boundaryPayloadText = JSON.stringify(rows.map((row) => row.payload));
+    assert.equal(boundaryPayloadText.includes(SINK_MARKER), false, 'no raw request-body/evidence marker may reach the boundary audit');
+    const allAuditHits = h.db.prepare("SELECT action, COUNT(*) AS c FROM audit_events WHERE instr(COALESCE(payload_json, ''), ?) > 0 GROUP BY action").all(SINK_MARKER);
+    assert.deepEqual(allAuditHits, [], `no raw marker may reach ANY audit_events payload (hits: ${JSON.stringify(allAuditHits)})`);
+    const ledger = (await h.get('/api/v1/v7/egress/ledger')).body;
+    assert.equal(JSON.stringify(ledger).includes(SINK_MARKER), false, 'no raw marker in the egress ledger');
+    const settingsText = JSON.stringify(h.db.prepare('SELECT key, value_json FROM workforce_settings').all());
+    assert.equal(settingsText.includes(SINK_MARKER), false, 'no raw marker in persisted boundary state rows');
+  });
+});
+
+// ===========================================================================
+// S3. SHALL_V7_BOUNDARY_FACADE=1 + an owner deny rule on action execute:
+//     permission decide / revoke-all / grant create, capture opt-in,
+//     diagnostics repair apply, plugin install / enable / action and backup
+//     stage / live commit are blocked (403, structured) BEFORE the effect.
+//     Revoking the rule restores each effect.
+// ===========================================================================
+test('V7.1 sink boundary validation (SW-353): flag ON deny blocks permission, capture, repair, plugin and backup sinks with zero side effects, then revoke restores them', async () => {
+  await withSinkValidationHarness({ facade: true }, async (h) => {
+    const project = await h.createProject();
+    const created = await h.createManualPrompt(project.id, 'W353 deny-gated permission prompt.');
+    const seededGrant = await h.post('/api/v1/permissions/grants', { projectId: project.id, scopeType: 'session', ttlSeconds: 3600 });
+    assert.equal(seededGrant.status, 201, JSON.stringify(seededGrant.body));
+    const grantId = seededGrant.body.id;
+    const fingerprint = await h.repairPreview();
+    const lockPath = join(h.repairRoots.runDir, 'local-runtime.lock');
+    const lockBefore = readFileSync(lockPath, 'utf8');
+
+    await h.addRule('deny', 'w353-deny-w331-family');
+
+    // ---- permission: decide, grant create, revoke-all ---------------------
+    const deniedDecide = await h.post(`/api/v1/permission-proposals/${created.proposalId}/decide`, { decision: 'approve_once' });
+    const decideBoundary = assertSinkBlocked(deniedDecide, { kind: 'permission_proposal_decide', code: 'policy_denied', classification: 'internal' });
+    assert.equal(decideBoundary.destination.locality, 'local');
+    assert.equal(deniedDecide.boundaryHeader, 'denied');
+    assert.equal((await h.get(`/api/v1/permission-proposals/${created.proposalId}`)).body.state, 'pending', 'denied decide leaves the proposal pending');
+    assert.equal(h.db.prepare('SELECT status FROM prompt_runs WHERE id = ?').get(created.id).status, 'waiting', 'denied decide leaves the prompt waiting');
+
+    const deniedGrant = await h.post('/api/v1/permissions/grants', { projectId: project.id, scopeType: 'session', ttlSeconds: 3600 });
+    assertSinkBlocked(deniedGrant, { kind: 'permission_grant_create', code: 'policy_denied', classification: 'internal' });
+    assert.equal(h.db.prepare('SELECT COUNT(*) AS c FROM permission_grants').get().c, 1, 'denied grant create wrote no new grant');
+
+    const deniedRevokeAll = await h.post('/api/v1/permissions/revoke-all', { projectId: project.id, reason: 'must not revoke' });
+    assertSinkBlocked(deniedRevokeAll, { kind: 'permission_revoke_all', code: 'policy_denied', classification: 'internal' });
+    const grantsStatus = await h.get(`/api/v1/permissions/status?projectId=${project.id}`);
+    assert.equal(grantsStatus.status, 200, JSON.stringify(grantsStatus.body));
+    assert.ok(grantsStatus.body.activeGrants.some((grant) => grant.id === grantId && grant.active === true),
+      'denied revoke-all leaves the seeded grant active');
+
+    // ---- capture opt-in denied before the policy changes ------------------
+    const optInBefore = (await h.get('/api/v1/capture/opt-in')).body.optIn;
+    const deniedOptIn = await h.put('/api/v1/capture/opt-in', { finder: true, screenshots: true });
+    assertSinkBlocked(deniedOptIn, { kind: 'capture_opt_in', code: 'policy_denied', classification: 'internal', destinationId: 'local:capture' });
+    assert.deepEqual((await h.get('/api/v1/capture/opt-in')).body.optIn, optInBefore, 'denied capture opt-in changed nothing');
+
+    // ---- diagnostics repair apply denied before the file change ------------
+    const deniedRepair = await h.post('/api/v1/repairs/apply', {
+      planFingerprint: fingerprint, confirm: true, confirmedBy: 'W353 Denied Owner',
+    });
+    assertSinkBlocked(deniedRepair, { kind: 'repair_apply', code: 'policy_denied', classification: 'internal', destinationId: 'local:repair' });
+    assert.equal(readFileSync(lockPath, 'utf8'), lockBefore, 'denied repair apply left the stale lock file unchanged');
+    assert.equal(existsSync(join(h.repairRoots.dataDir, 'repair-audit.sqlite')), false, 'denied repair apply wrote no repair audit database');
+
+    // ---- plugin install / enable / action denied before each effect --------
+    const deniedInstall = await h.post('/api/v1/plugins/install', { manifest: sinkManifest() });
+    assertSinkBlocked(deniedInstall, { kind: 'plugin_install', code: 'policy_denied', classification: 'confidential', destinationId: 'local:plugin' });
+    assert.equal(h.db.prepare('SELECT COUNT(*) AS c FROM plugins').get().c, 0, 'denied plugin install wrote no plugin row');
+    assert.equal(h.db.prepare("SELECT COUNT(*) AS c FROM plugin_events WHERE plugin_id = 'git'").get().c, 0, 'denied plugin install wrote no plugin event');
+
+    await h.revokeRule('w353-deny-w331-family');
+    const installed = await h.post('/api/v1/plugins/install', { manifest: sinkManifest() });
+    assert.equal(installed.status, 201, JSON.stringify(installed.body));
+
+    await h.addRule('deny', 'w353-deny-enable');
+    const deniedEnable = await h.post('/api/v1/plugins/git/enable', { acknowledgePermissions: true });
+    assertSinkBlocked(deniedEnable, { kind: 'plugin_enable', code: 'policy_denied', classification: 'confidential', destinationId: 'local:plugin' });
+    assert.equal(h.pluginRow().enabled, 0, 'denied enable leaves the plugin disabled');
+    await h.revokeRule('w353-deny-enable');
+    const enabled = await h.post('/api/v1/plugins/git/enable', { acknowledgePermissions: true });
+    assert.equal(enabled.status, 200, JSON.stringify(enabled.body));
+    assert.equal(h.pluginRow().enabled, 1);
+
+    await h.addRule('deny', 'w353-deny-action');
+    const deniedAction = await h.post('/api/v1/plugins/git/action', { actionId: 'status', params: {} });
+    assertSinkBlocked(deniedAction, { kind: 'plugin_action', code: 'policy_denied', classification: 'confidential', destinationId: 'local:plugin' });
+    assert.equal(h.pluginActionCalls.length, 0, 'denied plugin action never invoked the adapter');
+    await h.revokeRule('w353-deny-action');
+    const allowedAction = await h.post('/api/v1/plugins/git/action', { actionId: 'status', params: {} });
+    assert.equal(allowedAction.status, 200, JSON.stringify(allowedAction.body));
+    assert.equal(allowedAction.body.ok, true, JSON.stringify(allowedAction.body));
+    assert.equal(h.pluginActionCalls.length, 1);
+
+    // ---- backup stage + live commit denied before any write ----------------
+    const backupId = await h.makeBackup();
+    writeFileSync(join(h.dir, 'brand.json'), '{"brand":"w353-v2-current"}');
+    const future = new Date(h.clock.now + 60_000);
+    utimesSync(join(h.dir, 'brand.json'), future, future);
+
+    await h.addRule('deny', 'w353-deny-backup');
+    const deniedStage = await h.post(`/api/v1/v7/backups/${backupId}/stage`, {
+      selection: ['profile/settings/brand.json'], replacePaths: ['profile/settings/brand.json'],
+    });
+    assertSinkBlocked(deniedStage, { kind: 'backup_stage', code: 'policy_denied', classification: 'confidential', destinationId: 'local:backup' });
+    assert.equal((await h.get('/api/v1/v7/backups/staging')).body.staging.length, 0, 'denied stage created no staging record');
+    await h.revokeRule('w353-deny-backup');
+
+    const staged = await h.stageBackup(backupId);
+    assert.equal(staged.status, 200, JSON.stringify(staged.body).slice(0, 1000));
+    const stagingId = staged.body.staging.stagingId;
+
+    await h.addRule('deny', 'w353-deny-live-commit');
+    const deniedCommit = await h.post(`/api/v1/v7/backups/staging/${stagingId}/commit`, { target: 'live', confirm: true });
+    assertSinkBlocked(deniedCommit, { kind: 'backup_restore_commit', code: 'policy_denied', classification: 'confidential', destinationId: 'local:backup' });
+    assert.equal(readFileSync(join(h.dir, 'brand.json'), 'utf8'), '{"brand":"w353-v2-current"}', 'denied live commit did not write the live file');
+    await h.revokeRule('w353-deny-live-commit');
+
+    const committed = await h.post(`/api/v1/v7/backups/staging/${stagingId}/commit`, { target: 'live', confirm: true });
+    assert.equal(committed.status, 200, JSON.stringify(committed.body).slice(0, 1000));
+    assert.equal(committed.body.committed, true);
+    assert.equal(readFileSync(join(h.dir, 'brand.json'), 'utf8'), '{"brand":"w353-v1-backup"}');
+
+    // ---- every denied operation left a structured deny audit row -----------
+    const deniedRows = h.auditRows().filter((row) => row.payload.allowed === false);
+    const deniedKinds = new Map(deniedRows.map((row) => [row.payload.kind, row.payload]));
+    for (const kind of [
+      'permission_proposal_decide', 'permission_grant_create', 'permission_revoke_all',
+      'capture_opt_in', 'repair_apply', 'plugin_install', 'plugin_enable', 'plugin_action',
+      'backup_stage', 'backup_restore_commit',
+    ]) {
+      const payload = deniedKinds.get(kind);
+      assert.ok(payload, `expected a deny audit row for ${kind}`);
+      assert.equal(payload.decision, 'deny');
+      assert.equal(payload.code, 'policy_denied');
+      assert.match(String(payload.operationDigest), /^sha256:[0-9a-f]{64}$/);
+    }
+    assert.ok(h.auditRows().some((row) => row.payload.kind === 'plugin_action' && row.payload.allowed === true),
+      'the allowed action after revoke has an allow audit row');
+  });
+});
+
+// ===========================================================================
+// S4. The w339 local families — health repair plan apply, knowledge verify,
+//     app update channel — are denied before effect under a deny rule and
+//     allowed (with an allow audit) once the rule is revoked.
+// ===========================================================================
+test('V7.1 sink boundary validation (SW-353): flag ON blocks health repair apply, knowledge verify and update channel on deny and allows each after revoke', async () => {
+  await withSinkValidationHarness({ facade: true }, async (h) => {
+    const project = await h.createProject();
+    await h.withUpdateRoot(async () => {
+      const knowledgeId = await h.makeKnowledge(project.id);
+      assert.equal(h.knowledgeStatus(knowledgeId), 'unverified');
+      const planId = await h.createHealthPlan(project.id);
+      assert.equal(h.runStatus('stale-w353'), 'running');
+      assert.equal((await h.get('/api/v1/updates/status')).body.channel, 'stable');
+
+      await h.addRule('deny', 'w353-deny-w339-locals');
+
+      const deniedApply = await h.post(`/api/v1/health/repairs/${planId}/apply`, { confirm: true, reason: 'must not apply' });
+      assertSinkBlocked(deniedApply, { kind: 'health_repair_apply', code: 'policy_denied', classification: 'internal', destinationId: 'local:repair' });
+      assert.equal(h.runStatus('stale-w353'), 'running', 'denied health repair apply leaves the stale run running');
+      assert.equal(h.db.prepare("SELECT COUNT(*) AS c FROM audit_events WHERE action = 'v7.health.repair_apply'").get().c, 0,
+        'denied health repair apply wrote no health apply audit event');
+
+      const deniedVerify = await h.post(`/api/v1/knowledge/${knowledgeId}/verify`, { projectId: project.id, evidence: 'must not verify' });
+      assertSinkBlocked(deniedVerify, { kind: 'knowledge_verify', code: 'policy_denied', classification: 'internal', destinationId: 'local:knowledge' });
+      assert.equal(h.knowledgeStatus(knowledgeId), 'unverified', 'denied knowledge verify leaves the record unverified');
+      assert.equal(h.db.prepare("SELECT COUNT(*) AS c FROM audit_events WHERE action = 'knowledge.verified'").get().c, 0,
+        'denied knowledge verify wrote no knowledge.verified audit event');
+
+      const deniedChannel = await h.post('/api/v1/updates/channel', { channel: 'beta' });
+      assertSinkBlocked(deniedChannel, { kind: 'app_update_channel', code: 'policy_denied', classification: 'internal', destinationId: 'local:runtime' });
+      assert.equal((await h.get('/api/v1/updates/status')).body.channel, 'stable', 'denied update channel write changed nothing');
+
+      await h.revokeRule('w353-deny-w339-locals');
+
+      const applied = await h.post(`/api/v1/health/repairs/${planId}/apply`, { confirm: true, reason: 'allowed apply' });
+      assert.equal(applied.status, 200, JSON.stringify(applied.body));
+      assert.equal(applied.body.status, 'completed');
+      assert.equal(h.runStatus('stale-w353'), 'queued');
+
+      const verified = await h.post(`/api/v1/knowledge/${knowledgeId}/verify`, { projectId: project.id, evidence: 'allowed evidence' });
+      assert.equal(verified.status, 200, JSON.stringify(verified.body));
+      assert.equal(verified.body.verificationStatus, 'verified');
+      assert.equal(h.knowledgeStatus(knowledgeId), 'verified');
+
+      const changed = await h.post('/api/v1/updates/channel', { channel: 'beta' });
+      assert.equal(changed.status, 200, JSON.stringify(changed.body));
+      assert.equal(changed.body.channel, 'beta');
+      assert.equal((await h.get('/api/v1/updates/status')).body.channel, 'beta');
+
+      const rows = h.auditRows();
+      for (const [kind, destinationId] of [
+        ['health_repair_apply', 'local:repair'], ['knowledge_verify', 'local:knowledge'], ['app_update_channel', 'local:runtime'],
+      ]) {
+        assert.ok(rows.some((row) => row.payload.kind === kind && row.payload.allowed === true && row.payload.classification === 'internal'
+          && row.payload.destination.id === destinationId), `expected an allow audit row for ${kind}`);
+        assert.ok(rows.some((row) => row.payload.kind === kind && row.payload.allowed === false && row.payload.code === 'policy_denied'),
+          `expected a deny audit row for ${kind}`);
+      }
+    });
+  });
+});
+
+// ===========================================================================
+// S5. requires_approval on a sink: the approval is bound to the exact
+//     operation digest; a wrong-digest approval, a changed (stale) request
+//     body, an expired approval and a revoked approval all fail closed; one
+//     exact approval unlocks exactly one effect and is consumed once.
+// ===========================================================================
+test('V7.1 sink boundary validation (SW-353): sink requires_approval binds the exact digest; wrong, stale, expired and revoked approvals do not authorize', async () => {
+  await withSinkValidationHarness({ facade: true }, async (h) => {
+    const project = await h.createProject();
+    await h.addRule('requires_approval', 'w353-requires-capture-opt-in');
+
+    const bodyA = { finder: true, screenshots: false };
+    const first = await h.put('/api/v1/capture/opt-in', bodyA);
+    const b1 = assertSinkBlocked(first, {
+      kind: 'capture_opt_in', code: 'policy_requires_approval', decision: 'requires_approval',
+      classification: 'internal', destinationId: 'local:capture',
+    });
+    const op = b1.operation;
+    assert.ok(op && op.operationId && op.details, 'the approval denial exposes exact operation facts');
+    assert.equal(op.action, 'execute');
+    assert.equal(op.revision, 1);
+    assert.equal(typeof op.details.promptSha256, 'string');
+    const optBefore = (await h.get('/api/v1/capture/opt-in')).body.optIn;
+
+    // ---- wrong digest: same operation id/details shape, different sha256 ----
+    const wrong = await h.post('/api/v1/v7/policy/approvals', {
+      operation: { ...op, details: { ...op.details, promptSha256: '0'.repeat(64) } },
+      expiresAt: iso(h.clock.now + 3600_000),
+    });
+    assert.equal(wrong.status, 201, JSON.stringify(wrong.body));
+    assert.notEqual(wrong.body.approval.operationDigest, b1.operationDigest, 'the mutated details yield a different digest');
+    const wrongAttempt = await h.put('/api/v1/capture/opt-in', bodyA);
+    assertSinkBlocked(wrongAttempt, {
+      kind: 'capture_opt_in', code: 'policy_requires_approval', decision: 'requires_approval',
+    });
+    assert.deepEqual((await h.get('/api/v1/capture/opt-in')).body.optIn, optBefore, 'a wrong-digest approval changed nothing');
+
+    // ---- exact approval: unlocks the original body only --------------------
+    const exact = await h.post('/api/v1/v7/policy/approvals', {
+      operation: op, expiresAt: iso(h.clock.now + 3600_000),
+    });
+    assert.equal(exact.status, 201, JSON.stringify(exact.body));
+    assert.equal(exact.body.approval.operationDigest, b1.operationDigest);
+
+    // A changed request body is a different operation digest: the approval for
+    // the earlier body is stale and must not authorize it.
+    const changedBody = { finder: true, screenshots: true };
+    const staleAttempt = await h.put('/api/v1/capture/opt-in', changedBody);
+    assertSinkBlocked(staleAttempt, {
+      kind: 'capture_opt_in', code: 'policy_requires_approval', decision: 'requires_approval',
+    });
+    assert.notEqual(staleAttempt.body.executionBoundary.operationDigest, b1.operationDigest,
+      'changing the request body changes the operation digest');
+    assert.deepEqual((await h.get('/api/v1/capture/opt-in')).body.optIn, optBefore, 'the stale approval did not change the opt-in');
+
+    // The original body is unlocked, once.
+    const allowed = await h.put('/api/v1/capture/opt-in', bodyA);
+    assert.equal(allowed.status, 200, JSON.stringify(allowed.body));
+    const optAfter = (await h.get('/api/v1/capture/opt-in')).body.optIn;
+    assert.equal(optAfter.finder, true);
+    assert.notEqual(optAfter.screenshots, true);
+
+    const approvals = (await h.get('/api/v1/v7/policy/approvals')).body;
+    assert.equal(approvals.consumed.filter((entry) => entry.approvalId === exact.body.approval.approvalId).length, 1,
+      'the exact approval is consumed exactly once');
+    assert.notEqual(approvals.approvals.find((entry) => entry.approvalId === exact.body.approval.approvalId).consumedAt, null);
+
+    const replay = await h.put('/api/v1/capture/opt-in', bodyA);
+    assertSinkBlocked(replay, { kind: 'capture_opt_in', code: 'approval_consumed' });
+
+    // ---- expired approval ----------------------------------------------------
+    const bodyB = { finder: false, screenshots: true };
+    const second = await h.put('/api/v1/capture/opt-in', bodyB);
+    assertSinkBlocked(second, {
+      kind: 'capture_opt_in', code: 'policy_requires_approval', decision: 'requires_approval',
+    });
+    const expiring = await h.post('/api/v1/v7/policy/approvals', {
+      operation: second.body.executionBoundary.operation, expiresAt: iso(h.clock.now + 60_000),
+    });
+    assert.equal(expiring.status, 201, JSON.stringify(expiring.body));
+    h.clock.now += 120_000;
+    const expired = await h.put('/api/v1/capture/opt-in', bodyB);
+    assertSinkBlocked(expired, { kind: 'capture_opt_in', code: 'approval_expired' });
+    assert.deepEqual((await h.get('/api/v1/capture/opt-in')).body.optIn, optAfter, 'an expired approval changed nothing');
+
+    // ---- revoked approval ----------------------------------------------------
+    const bodyC = { finder: false, screenshots: false };
+    const third = await h.put('/api/v1/capture/opt-in', bodyC);
+    assertSinkBlocked(third, {
+      kind: 'capture_opt_in', code: 'policy_requires_approval', decision: 'requires_approval',
+    });
+    const toRevoke = await h.post('/api/v1/v7/policy/approvals', {
+      operation: third.body.executionBoundary.operation, expiresAt: iso(h.clock.now + 3600_000),
+    });
+    assert.equal(toRevoke.status, 201, JSON.stringify(toRevoke.body));
+    const revoked = await h.post('/api/v1/v7/policy/revoke', {
+      kind: 'approval', id: toRevoke.body.approval.approvalId, reason: 'w353 revoke approval',
+    });
+    assert.equal(revoked.status, 200, JSON.stringify(revoked.body));
+    const revokedAttempt = await h.put('/api/v1/capture/opt-in', bodyC);
+    assertSinkBlocked(revokedAttempt, { kind: 'capture_opt_in', code: 'approval_revoked' });
+    assert.deepEqual((await h.get('/api/v1/capture/opt-in')).body.optIn, optAfter, 'a revoked approval changed nothing');
+
+    const codes = new Set(h.auditRows().filter((row) => row.payload.kind === 'capture_opt_in').map((row) => row.payload.code));
+    for (const code of ['policy_requires_approval', 'approval_consumed', 'approval_expired', 'approval_revoked']) {
+      assert.ok(codes.has(code), `expected a deny audit row with code ${code}`);
+    }
+  });
+});
+
+// ===========================================================================
+// S6. Model install is the remote egress boundary: undeclared source =
+//     quarantine; internal + default local-only = deny; exact destination
+//     allowlist = deny_approval_required; an owner-declared confidential
+//     source can NEVER go remote; expired egress approval = deny; a fresh
+//     exact egress approval allows one install job (stubbed /usr/bin/true).
+// ===========================================================================
+test('V7.1 sink boundary validation (SW-353): model install remote egress stays fail-closed (unknown -> local-only -> approval -> confidential denied -> exact approval allowed)', async () => {
+  await withSinkValidationHarness({ facade: true }, async (h) => {
+    await h.createProject();
+    const body = { identifier: 'w353/model-fixture' };
+
+    const first = await h.post('/api/v1/models/install', body);
+    assert.equal(first.status, 403, JSON.stringify(first.body));
+    assert.equal(first.body.code, 'quarantine_unknown_classification');
+    const b1 = first.body.executionBoundary;
+    assert.equal(b1.kind, 'model_install');
+    assert.equal(b1.destination.locality, 'remote');
+    assert.equal(b1.destination.providerId, 'model_registry:ollama');
+    assert.match(String(b1.operationId), /^prompt-run:sink_model_install_/);
+    assert.equal(first.body.jobId, undefined, 'a quarantined install starts no job');
+
+    const operationId = b1.operationId;
+    const declared = await h.post('/api/v1/v7/egress/classifications', { classification: 'internal', operationId });
+    assert.equal(declared.status, 201, JSON.stringify(declared.body));
+
+    const second = await h.post('/api/v1/models/install', body);
+    assert.equal(second.status, 403, JSON.stringify(second.body));
+    assert.equal(second.body.code, 'deny_local_only_policy');
+    assert.equal(second.body.jobId, undefined);
+
+    const destination = second.body.executionBoundary.destination;
+    const policy = await h.post('/api/v1/v7/egress/policy', {
+      localOnly: false,
+      allowedDestinations: [{
+        providerId: destination.providerId, region: destination.region,
+        maxClassification: 'internal', channels: ['tool_call'],
+      }],
+    });
+    assert.equal(policy.status, 200, JSON.stringify(policy.body));
+
+    const third = await h.post('/api/v1/models/install', body);
+    assert.equal(third.status, 403, JSON.stringify(third.body));
+    assert.equal(third.body.code, 'deny_approval_required');
+    assert.equal(third.body.jobId, undefined);
+    assert.match(String(third.body.executionBoundary.egress.operationDigest), /^sha256:[0-9a-f]{64}$/);
+
+    // Owner declares the source confidential: remote is prohibited regardless
+    // of the permissive owner policy/approval.
+    const confidential = await h.post('/api/v1/v7/egress/classifications', { classification: 'confidential', operationId });
+    assert.equal(confidential.status, 201, JSON.stringify(confidential.body));
+    const fourth = await h.post('/api/v1/models/install', body);
+    assert.equal(fourth.status, 403, JSON.stringify(fourth.body));
+    assert.ok(['classification_remote_prohibited', 'deny_classification_remote_prohibited'].includes(fourth.body.code),
+      JSON.stringify(fourth.body));
+    assert.equal(fourth.body.jobId, undefined, 'a confidential remote install never starts a job');
+
+    let ledger = (await h.get('/api/v1/v7/egress/ledger')).body;
+    const codes = ledger.entries.map((entry) => entry.code);
+    assert.ok(codes.includes('quarantine_unknown_classification'));
+    assert.ok(codes.includes('deny_local_only_policy'));
+    assert.ok(codes.includes('deny_approval_required'));
+    assert.equal(ledger.entries.some((entry) => entry.decision === 'allow'), false, 'no remote attempt was allowed yet');
+    for (const entry of ledger.entries) {
+      assert.deepEqual(Object.keys(entry).sort(), [...LEDGER_KEYS], 'egress ledger entries are the content-free whitelist only');
+    }
+    assert.equal(JSON.stringify(ledger).includes('w353/model-fixture'), false, 'the egress ledger must not contain the model identifier');
+
+    // Lower the source back to internal (revoke the confidential declaration).
+    const lowered = await h.post(`/api/v1/v7/egress/classifications/${confidential.body.classification.id}/revoke`, {});
+    assert.equal(lowered.status, 200, JSON.stringify(lowered.body));
+    const rechecked = await h.post('/api/v1/models/install', body);
+    assert.equal(rechecked.status, 403, JSON.stringify(rechecked.body));
+    assert.equal(rechecked.body.code, 'deny_approval_required');
+    const digest = rechecked.body.executionBoundary.egress.operationDigest;
+
+    // Expired egress approval is denied.
+    const expiring = await h.post('/api/v1/v7/egress/approvals', {
+      operationDigest: digest, classification: 'internal', destination,
+      channels: ['tool_call'], basis: 'owner_explicit_authorization',
+      expiresAt: iso(h.clock.now + 60_000),
+    });
+    assert.equal(expiring.status, 201, JSON.stringify(expiring.body));
+    h.clock.now += 120_000;
+    const expired = await h.post('/api/v1/models/install', body);
+    assert.equal(expired.status, 403, JSON.stringify(expired.body));
+    assert.equal(expired.body.code, 'deny_approval_expired');
+    assert.equal(expired.body.jobId, undefined);
+
+    // Fresh exact egress approval allows exactly one install job.
+    const fresh = await h.post('/api/v1/v7/egress/approvals', {
+      operationDigest: digest, classification: 'internal', destination,
+      channels: ['tool_call'], basis: 'owner_explicit_authorization',
+      expiresAt: iso(h.clock.now + 3600_000),
+    });
+    assert.equal(fresh.status, 201, JSON.stringify(fresh.body));
+    const allowed = await h.post('/api/v1/models/install', body);
+    assert.equal(allowed.status, 202, JSON.stringify(allowed.body));
+    assert.ok(allowed.body.jobId, 'the internal exact-approved install starts one job');
+    assert.match(allowed.body.command, /^ollama pull hf\.co\/w353\/model-fixture$/);
+    const job = await h.waitInstallJob(allowed.body.jobId);
+    assert.equal(job.status, 'done', JSON.stringify(job));
+
+    ledger = (await h.get('/api/v1/v7/egress/ledger')).body;
+    assert.ok(ledger.entries.some((entry) => entry.decision === 'allow' && entry.operationId === operationId));
+    for (const entry of ledger.entries) {
+      assert.deepEqual(Object.keys(entry).sort(), [...LEDGER_KEYS], 'egress ledger stays content-free for allow entries too');
+    }
+    const allowRow = h.auditRows().find((row) => row.payload.kind === 'model_install' && row.payload.allowed === true);
+    assert.ok(allowRow, 'the allowed model install has an allow audit row');
+    assert.equal(allowRow.payload.egress.allowed, true);
+    assert.equal(allowRow.payload.destination.locality, 'remote');
+    assert.equal(allowRow.payload.classification, 'internal');
+    assert.equal(h.spawn.spawns.length, 0, 'the legacy /models/install route spawns the module ollama binary, not the marketplace seam');
+  });
+});
+
+// ===========================================================================
+// S7. Authentication / authorisation attempts against the gated sink routes:
+//     signed-out = 401; a second verified non-owner = 403/404 before any
+//     handler; no side effect, no boundary audit, no spawn, no policy change.
+// ===========================================================================
+test('V7.1 sink boundary validation (SW-353): signed-out is 401 and a verified non-owner is denied on every gated sink route with zero side effects', async () => {
+  await withSinkValidationHarness({ facade: true }, async (h) => {
+    const project = await h.createProject();
+    const second = await registerSecondNonOwner(h);
+
+    const cases = [
+      ['POST', '/api/v1/permission-proposals/proposal_missing/decide', { decision: 'approve_once' }],
+      ['POST', '/api/v1/permissions/grants', { projectId: project.id, scopeType: 'session', ttlSeconds: 3600 }],
+      ['POST', '/api/v1/permissions/revoke-all', { projectId: project.id }],
+      ['PUT', '/api/v1/capture/opt-in', { finder: true, screenshots: true }],
+      ['POST', '/api/v1/repairs/apply', { planFingerprint: '0'.repeat(64), confirm: true }],
+      ['POST', '/api/v1/plugins/install', { manifest: sinkManifest() }],
+      ['POST', '/api/v1/plugins/git/enable', { acknowledgePermissions: true }],
+      ['POST', '/api/v1/plugins/git/action', { actionId: 'status', params: {} }],
+      ['POST', '/api/v1/v7/backups/staging/stg_missing/commit', { target: 'live', confirm: true }],
+      ['POST', '/api/v1/v7/backups/bk_missing/stage', { selection: ['profile/settings/brand.json'], replacePaths: ['profile/settings/brand.json'] }],
+      ['POST', '/api/v1/models/install', { identifier: 'w353/model-fixture' }],
+      ['POST', '/api/v1/settings/models/install', { name: 'qwen2.5:0.5b' }],
+      ['POST', '/api/v1/updates/channel', { channel: 'beta' }],
+      ['POST', '/api/v1/knowledge/k_missing/verify', { projectId: project.id, evidence: 'x' }],
+      ['POST', '/api/v1/knowledge', { projectId: project.id, category: 'architecture', content: 'x' }],
+      ['POST', '/api/v1/health/repairs/plan_missing/apply', { confirm: true }],
+    ];
+
+    // signed-out: central auth gate 401 on every route.
+    for (const [method, path, body] of cases) {
+      const res = await requestWithCookie(h.app, method, path, { body });
+      assert.equal(res.status, 401, `signed-out ${method} ${path} must be 401 (got ${res.status})`);
+    }
+
+    // signed-in verified non-owner: denied before any handler.
+    for (const [method, path, body] of cases) {
+      const res = await h.request(method, path, { body, cookie: second.cookie });
+      assert.ok([403, 404].includes(res.status), `non-owner ${method} ${path} must be denied (got ${res.status}: ${JSON.stringify(res.body)})`);
+      assert.match(String(res.body?.code ?? ''), /^authz\//, `non-owner ${method} ${path} must carry an authz code`);
+    }
+
+    // zero side effects and zero boundary audit rows.
+    assert.equal(h.boundaryAuditCount(), 0, 'no gated route reached the boundary gate for a non-owner');
+    assert.equal(h.db.prepare('SELECT COUNT(*) AS c FROM plugins').get().c, 0);
+    assert.equal(h.db.prepare('SELECT COUNT(*) AS c FROM permission_grants').get().c, 0);
+    assert.equal(h.db.prepare('SELECT COUNT(*) AS c FROM knowledge_records WHERE content = ?').get('x').c, 0,
+      'the non-owner knowledge upsert attempt wrote no record (a project-scaffold record may exist)');
+    assert.equal(h.spawn.spawns.length, 0, 'non-owner never started the marketplace installer');
+    const optIn = (await h.get('/api/v1/capture/opt-in')).body.optIn;
+    assert.notEqual(optIn.finder, true, 'non-owner did not change capture opt-in');
+    assert.equal((await h.get('/api/v1/v7/policy/rules')).body.total, 0, 'non-owner did not add any policy rule');
+    assert.equal((await h.get('/api/v1/v7/egress/policy')).body.policy.localOnly, true, 'non-owner did not change egress policy');
+    assert.equal((await h.get('/api/v1/v7/egress/ledger')).body.entries.length, 0, 'non-owner caused no egress attempt');
+  });
+});
+
+// ===========================================================================
+// S8. DEFECT W353-D1 (bypass via alternative direct route) — the curated
+//     marketplace route POST /api/v1/settings/models/install starts its own
+//     `ollama pull` with the SAME outbound effect as the wrapped
+//     POST /api/v1/models/install, but has NO v7SinkGate / egress gate.
+//     A deny rule (and the default local-only egress policy) blocks the
+//     legacy handler and does NOT block the marketplace handler; the spawn
+//     happens and no boundary audit is written.
+// ===========================================================================
+test('V7.1 sink boundary validation (SW-353): DEFECT W353-D1 — curated /settings/models/install bypasses the deny rule and the remote egress gate (unwrapped alternative route)', async () => {
+  await withSinkValidationHarness({ facade: true }, async (h) => {
+    await h.createProject();
+    await h.addRule('deny', 'w353-deny-model-install');
+
+    // The wrapped route is denied before the spawn (control).
+    const guarded = await h.post('/api/v1/models/install', { identifier: 'w353/model-fixture' });
+    assertSinkBlocked(guarded, { kind: 'model_install', code: 'policy_denied', classification: 'internal' });
+    assert.equal(guarded.body.jobId, undefined);
+    assert.equal(h.spawn.spawns.length, 0);
+
+    // The alternative curated route: same outbound `ollama pull`, no gate.
+    const bypass = await h.post('/api/v1/settings/models/install', { name: 'qwen2.5:0.5b' });
+    assert.equal(bypass.status, 202, JSON.stringify(bypass.body));
+    assert.ok(bypass.body.jobId, 'the unwrapped marketplace route started an install job');
+    await sleep(20);
+    assert.equal(h.spawn.spawns.length, 1, 'the marketplace spawn seam was invoked despite the deny rule');
+    assert.deepEqual(h.spawn.spawns[0].args, ['pull', 'qwen2.5:0.5b']);
+    assert.equal(bypass.body.command, 'ollama pull qwen2.5:0.5b');
+
+    // No boundary audit row (allow or deny) exists for this outbound effect,
+    // even though the default egress policy is local-only (remote is not
+    // allowed without an exact approval).
+    const rows = h.auditRows().filter((row) => row.payload.kind === 'model_install');
+    assert.equal(rows.length, 1, 'only the denied wrapped route is audited; the bypass is invisible to the boundary');
+    assert.equal(rows[0].payload.allowed, false);
+    assert.equal(h.boundaryAuditCount(), 1);
+    const ledger = (await h.get('/api/v1/v7/egress/ledger')).body;
+    assert.equal(ledger.entries.length, 0, 'the bypass never reached the egress ledger');
+    assert.equal((await h.get('/api/v1/v7/egress/policy')).body.policy.localOnly, true,
+      'the default local-only egress policy did not stop the bypass');
+
+    // The bypass job finishes without any boundary decision.
+    const job = await h.waitInstallJob(bypass.body.jobId);
+    assert.equal(job.status, 'done', JSON.stringify(job));
+    assert.equal(h.boundaryAuditCount(), 1, 'completing the bypass job still writes no boundary audit');
+  });
+});
+
+// ===========================================================================
+// S9. UNWRAPPED high-risk family (finding, not a pass of the wrapped set):
+//     the knowledge write family (POST /knowledge, PATCH /knowledge/:id,
+//     POST /knowledge/:id/delete) has no v7SinkGate. A deny rule blocks only
+//     POST /knowledge/:id/verify (S4) while PATCH changes content + the
+//     record's classification and delete removes it with no boundary audit.
+// ===========================================================================
+test('V7.1 sink boundary validation (SW-353): UNWRAPPED knowledge write/delete family succeeds while an execute deny rule is active (finding — not gated)', async () => {
+  await withSinkValidationHarness({ facade: true }, async (h) => {
+    const project = await h.createProject();
+    const created = await h.post('/api/v1/knowledge', {
+      projectId: project.id, category: 'architecture', content: 'W353 knowledge before deny', classification: 'internal',
+    });
+    assert.equal(created.status, 201, JSON.stringify(created.body));
+    const knowledgeId = created.body.id;
+
+    await h.addRule('deny', 'w353-deny-knowledge-write-family');
+
+    // verify IS wrapped and is denied (control).
+    const deniedVerify = await h.post(`/api/v1/knowledge/${knowledgeId}/verify`, { projectId: project.id, evidence: 'must not verify' });
+    assertSinkBlocked(deniedVerify, { kind: 'knowledge_verify', code: 'policy_denied', classification: 'internal' });
+
+    // PATCH content + classification is NOT wrapped: succeeds under the same deny rule.
+    const patched = await h.patch(`/api/v1/knowledge/${knowledgeId}`, {
+      projectId: project.id, content: 'W353 knowledge modified under deny', classification: 'confidential',
+    });
+    assert.equal(patched.status, 200, JSON.stringify(patched.body));
+    const afterPatch = h.db.prepare('SELECT content, classification FROM knowledge_records WHERE id = ?').get(knowledgeId);
+    assert.equal(afterPatch.content, 'W353 knowledge modified under deny', 'the unwrapped PATCH changed the knowledge content');
+    assert.equal(afterPatch.classification, 'confidential', 'the unwrapped PATCH changed the record classification');
+
+    // soft delete is NOT wrapped either.
+    const deleted = await h.post(`/api/v1/knowledge/${knowledgeId}/delete`, { projectId: project.id, reason: 'W353 under deny' });
+    assert.equal(deleted.status, 200, JSON.stringify(deleted.body));
+
+    assert.equal(h.auditRows().filter((row) => row.payload.kind !== 'knowledge_verify').length, 0,
+      'no boundary audit row exists for the unwrapped knowledge write/delete');
+    assert.equal(h.auditRows().filter((row) => row.payload.kind === 'knowledge_verify' && row.payload.allowed === true).length, 0);
   });
 });

@@ -1,316 +1,447 @@
 {
-  "schema": "shall.v7.boundaryIndependentValidation.v1",
+  "schema": "shall.v7.boundaryIndependentValidation.v2",
   "kind": "v7-boundary-independent-validation",
-  "title": "V7.1 execution-boundary independent validation (SW-298 / R04 / P0-03, P0-04, P0-11, QA-01) — independent negative-control tests",
-  "task": "SW-298/R04/P0-03/04/11",
-  "generatedAt": "2026-12-22T22:40:00Z",
+  "title": "V7.1 boundary independent validation — round 2: owner boundary sinks (SW-353 / P0-03 / P0-11)",
+  "task": "SW-353/P0-03/P0-11",
+  "generatedAt": "2026-12-23T00:40:00Z",
   "asOfLocal": "2026-12-23 (Asia/Dubai)",
-  "branch": "swarm/v7-boundary-independent-validation",
-  "baseCommit": "64fea9e",
-  "baseCommitSubject": "merge(v8): P0-02 second extraction — queue SQL-only repository, HTTP-only presenter, SQL/HTTP-free operations; routes thin; app.js 16,455; parity green from w291",
-  "worktree": ".worktrees/worker-298-boundary-validation",
+  "branch": "swarm/v7-p003-boundary-independent-validation",
+  "baseCommit": "e6428c857acf20e7afb072f6c9cc81dd2e1ae115",
+  "baseCommitSubject": "merge(v7.1): P1-08 pure authorized onboarding discovery — stack/commands descriptors, nested repos, gaps/risks, proposed team, owner approval from w344 (unwired)",
+  "worktree": ".worktrees/worker-353-boundary-validation",
   "timeline": "tree-5b69afa374319480",
   "node": "v24.15.0",
   "platform": "darwin",
-  "verdict": "FAIL — 10 pass / 1 fail. One open High defect (W298-D1); facade not complete for P0-11 on the direct-execute path. No source edits by this validation.",
-  "evidenceLabel": "INDEPENDENT_FIXTURE_TESTED — DEFECT_OPEN",
-  "notModified": "No source/product/package/migration/UI file edited. Only the three NEW scope files.",
+  "verdict": "PASS on the 9 new sink-validation tests and the 11 prior prompt-boundary tests (20/20) — but P0-03/P0-11 is NOT complete: one OPEN High defect W353-D1 (curated /settings/models/install bypasses the model-install boundary and remote egress) and one unwrapped high-risk knowledge write/delete family (W353-F1). No source edits.",
+  "evidenceLabel": "INDEPENDENT_FIXTURE_TESTED — DEFECT_OPEN (W353-D1) — UNWRAPPED_FAMILY (W353-F1)",
   "sourceEditsByValidation": 0,
+  "scopeNote": "The three assigned paths already existed in base e6428c8 (merged w298 round commit 1dfdffb; unchanged by the W298-D1 fix c1932ee, an ancestor of base). To stay inside the exclusive scope and preserve prior evidence this round appended 9 tests to the same test file and rewrote the same doc/evidence paths. No source, app.js, boundarySinks.js, facade, egress, migration, package, UI, lockfile or other workstream file was touched.",
+  "scopeFilesChanged": [
+    "apps/local-runtime/test/v7-boundary-independent-validation.test.js",
+    "docs/implementation/workstreams/v7-boundary-independent-validation.md",
+    "reports/evidence/v7-boundary-independent-validation-2026-12-23.json"
+  ],
+  "testFileChanges": "Existing 11 w298 tests preserved. Appended: SW-353 sink harness + 9 tests (S1-S9). Only edit to existing code: app.js is dynamically imported after SHALL_OLLAMA_BIN=/usr/bin/true is set (legacy /models/install resolves OLLAMA_BIN at module evaluation); no existing assertion was changed.",
   "activation": {
     "flag": "SHALL_V7_BOUNDARY_FACADE=1",
-    "note": "Activated through the real env flag (not the createApp v7BoundaryFacade option). Facade status reports enabled:true, flagEnabled:true, policy:true, spending:true, egress:true; all three component runtimes active.",
-    "defaultOff": "Not re-tested here; covered by the existing v7-execution-boundary-facade.test.js."
+    "note": "New tests activate exclusively through the real env flag (set before createApp); OFF tests delete the env var and do not pass the v7BoundaryFacade option. Default OFF verified: runtime.v7Boundary === null, zero state rows, zero boundary audit rows.",
+    "defaultOff": "S1 PASS",
+    "flagOn": "S2-S9 PASS (runtime.v7Boundary.status().enabled true, flag SHALL_V7_BOUNDARY_FACADE)"
   },
   "harness": {
     "sqlite": "temp SQLite file through all 67 migrations",
     "dataDir": "temp",
     "repo": "temp synthetic git repo (notes.txt, fixture baseline commit)",
-    "identity": "gated loopback IdP; verified owner + second verified non-owner (separate org/workspace); linkIdentity + signIn",
-    "clock": "fixed v7Now clock (BASE 2026-06-01T00:00:00Z, advanced only for expiry controls)",
+    "identity": "gated loopback IdP; verified owner (linkIdentity + signIn) AND a second verified non-owner (u_w298_second / w_w298_second, test_user=1); signed-out requests use no cookie",
+    "clock": "fixed v7Now clock BASE 2026-06-01T00:00:00Z, advanced only for expiry controls",
     "scheduler": "real DurablePromptScheduler, autoStartScheduler:false",
-    "localModel": "fake codingModelCall recording calls (no network)",
-    "providerSink": "controlled injected executionRunner recording provider/prompt/workItemId/context and returning a synthetic zero exit; no real provider spawned",
-    "spending": "v7PromptCostEstimator fixed at 60 minor; owner budget via POST /api/v1/v7/spending/budgets",
-    "egress": "v7EgressRegion=test-region; owner egress policy via real owner API; injected webhook fetch; v7Boundary.attemptRemote for the shared channels with a counted sink",
-    "noReal": "no real provider, network, owner data, UI or secret"
+    "repair": "temp repair roots (stale lock local-runtime.lock, oversized log, old cache/temp) + repairDiagnostics async {checks:[]} + repairIsPidAlive false",
+    "capture": "captureAllowedOrigins ['https://app.example.com'] (no real desktop capture)",
+    "plugins": "catalog adapters with a synthetic git adapter stub recording pluginActionCalls (no real git execution in the gated actions)",
+    "modelInstall": "legacy /api/v1/models/install spawns the real module path with SHALL_OLLAMA_BIN=/usr/bin/true (instant exit 0, no network); curated /api/v1/settings/models/install uses a fake modelInstallerSpawn EventEmitter child (100% + close 0)",
+    "updates": "temp initializeInstall root via SHALL_UPDATE_ROOT (restored in finally)",
+    "egress": "v7EgressRegion=test-region; owner egress policy/classifications/approvals via real owner APIs",
+    "marker": "SYNTHETIC_W353_SINK_PRIVATE_MARKER_91c4e7 (assembled from fragments) asserted absent from every audit_events payload, egress ledger and persisted state",
+    "noReal": "no real provider, network, owner data, UI, desktop capture or secret"
   },
-  "scopeFilesAdded": [
-    "apps/local-runtime/test/v7-boundary-independent-validation.test.js",
-    "docs/implementation/workstreams/v7-boundary-independent-validation.md",
-    "reports/evidence/v7-boundary-independent-validation-2026-12-23.json"
-  ],
-  "criteria": [
+  "familyResults": [
     {
-      "id": "C01",
-      "criterion": "SHALL_V7_BOUNDARY_FACADE=1 activates the one facade; signed-out 401 and signed-in non-owner 403 on boundary routes",
-      "test": "1 — activation + access control",
-      "result": "PASS",
-      "details": "owner status schema shall.executionBoundary.facade.v1, enabled/flagEnabled/policy/spending/egress true; 6 boundary/owner routes 401 signed-out; 15 owner mutations/reads 403 authz/route-not-wired for the second verified user; non-owner prompt create 404 authz/not-found; non-owner execute 403/404 authz; zero prompt/execution rows; owner policy untouched (rules total 0, egress localOnly true)."
+      "id": "F1",
+      "family": "permission decide / revoke-all (plus grant create)",
+      "routes": [
+        "POST /api/v1/permission-proposals/:id/decide",
+        "POST /api/v1/permissions/revoke-all",
+        "POST /api/v1/permissions/grants"
+      ],
+      "offBaseline": "S1 PASS — decide 200 (approved, prompt queued); revoke-all 200 revoked 1; grant 201",
+      "onDeny": "S3 PASS — 403 policy_denied with structured executionBoundary; proposal pending, prompt waiting, grant active, no new grant; deny audit rows",
+      "onAllow": "S2 PASS — decide 200 / revoke-all 200; allow audit rows (classification internal, destination local:runtime)",
+      "tests": [
+        "S1",
+        "S2",
+        "S3"
+      ]
     },
     {
-      "id": "C02",
-      "criterion": "direct POST /api/v1/execute denied by policy before any work",
-      "test": "2 — direct execute deny + relaxed controls",
-      "result": "PASS",
-      "details": "deny rule on action execute → 403 policy_denied, promptCreated:false, executionBoundary.decision deny, sha256 digest; executionCounts unchanged (0 contexts/checkpoints/audits), 0 executionRunner and 0 codingModelCall. Revoking the rule starts work (contexts+audits increase; default egress still blocks sink). In-process always-allow authorizeDirectExecute stub is detected (contexts increase) then restored and deny enforced again."
+      "id": "F2",
+      "family": "capture opt-in",
+      "routes": [
+        "PUT /api/v1/capture/opt-in"
+      ],
+      "offBaseline": "S1 PASS — optIn finder/screenshots true",
+      "onDeny": "S3 PASS — 403 policy_denied; optIn deep-equal unchanged; destination local:capture classification internal",
+      "onAllow": "S2 PASS — 200; optIn finder/screenshots true; allow audit row",
+      "approval": "S5 PASS — requires_approval exact digest consumed once; wrong-digest/stale-body/expired/revoked denied",
+      "tests": [
+        "S1",
+        "S2",
+        "S3",
+        "S5"
+      ]
     },
     {
-      "id": "C03",
-      "criterion": "confidential/high classification cannot reach remote sink via dispatch/retry",
-      "test": "3 — provider dispatch/retry classification",
-      "result": "PASS",
-      "details": "permissive owner egress policy (allowed provider_cli:codex/test-region max highly_confidential); confidential and highly_confidential prompts allowed at local admission, blocked on dispatch and retry with classification_remote_prohibited, 0 executionRunner calls."
+      "id": "F3",
+      "family": "diagnostics safe repair",
+      "routes": [
+        "POST /api/v1/repairs/preview",
+        "POST /api/v1/repairs/apply"
+      ],
+      "offBaseline": "S1 PASS — preview fingerprint; apply 200 outcome applied; stale lock removed",
+      "onDeny": "S3 PASS — 403 policy_denied; lock bytes unchanged; repair-audit.sqlite absent; destination local:repair classification internal",
+      "onAllow": "S2 PASS — apply 200 outcome applied; allow audit row",
+      "tests": [
+        "S1",
+        "S2",
+        "S3"
+      ]
     },
     {
-      "id": "C04",
-      "criterion": "unknown classification cannot reach remote sink (dispatch/claim/retry)",
-      "test": "3 — unknown admission, claim and retry",
-      "result": "PASS",
-      "details": "RESTRICTED metadata → 403 classification_unknown, promptCreated:false, no prompt row; admitted internal prompt mutated to RESTRICTED before claim → blocked at claim with classification_unknown, retry also blocked, 0 calls."
+      "id": "F4",
+      "family": "plugin action / install / enable",
+      "routes": [
+        "POST /api/v1/plugins/install",
+        "POST /api/v1/plugins/git/enable",
+        "POST /api/v1/plugins/git/action"
+      ],
+      "offBaseline": "S1 PASS — install 201, enable 200, action 200 with adapter call 1",
+      "onDeny": "S3 PASS — install 403 (no plugin row/event), enable 403 (still disabled), action 403 (adapter calls 0); destination local:plugin classification confidential",
+      "onAllow": "S2 PASS — install 201, enable 200 (enabled 1), action 200 with ok true; allow audit rows",
+      "tests": [
+        "S1",
+        "S2",
+        "S3"
+      ]
     },
     {
-      "id": "C05",
-      "criterion": "confidential/high/unknown cannot reach remote sink via fallback/telemetry/dispatch/retry",
-      "test": "4 — shared channels + wrapped webhook telemetry",
-      "result": "PASS",
-      "details": "for all 4 channels: unknown → quarantine_unknown_classification, confidential/highly_confidential → deny_classification_remote_prohibited, sink never called; internal declaration + exact approval reaches each channel once (positive control). Real v7Boundary.wrapWebhookFetch: unknown/confidential blocked before injected fetch; internal + exact approval reaches fetch once."
+      "id": "F5",
+      "family": "backup stage / live commit",
+      "routes": [
+        "POST /api/v1/v7/backups",
+        "POST /api/v1/v7/backups/:id/stage",
+        "POST /api/v1/v7/backups/staging/:stagingId/commit {target:'live'}"
+      ],
+      "offBaseline": "S1 PASS — create/stage 200; live commit 200 and brand.json restored to backup bytes",
+      "onDeny": "S3 PASS — stage 403 (no staging record); live commit 403 (brand.json unchanged); destination local:backup; stage/commit classification confidential, create internal",
+      "onAllow": "S2 PASS — create/stage/commit 200; backup bytes restored; allow audit rows",
+      "tests": [
+        "S1",
+        "S2",
+        "S3"
+      ]
     },
     {
-      "id": "C06",
-      "criterion": "expired/revoked/stale-digest approval cannot run (execution-policy approvals)",
-      "test": "5 — policy approval lifecycle",
-      "result": "PASS",
-      "details": "requires_approval rule; expiry → blocked approval_expired; revoke → blocked approval_revoked; amended prompt_text (digest changed) → blocked policy_requires_approval; 0 model calls in each deny; fresh exact approval / re-approval unlocks and completes once; first fresh approval is consumed."
+      "id": "F6",
+      "family": "model install (remote egress)",
+      "routes": [
+        "POST /api/v1/models/install"
+      ],
+      "offBaseline": "S1 PASS — 202 jobId, job done via /usr/bin/true stub; zero policy rows",
+      "egressChain": "S6 PASS — quarantine_unknown_classification -> declare internal -> deny_local_only_policy -> destination allowlist -> deny_approval_required -> owner-declared confidential -> classification_remote_prohibited/deny_classification_remote_prohibited (no jobId) -> revoke confidential declaration -> expired egress approval deny_approval_expired -> fresh exact egress approval -> 202 job done; ledger allow entry; audit egress.allowed true; ledger keys exactly documented whitelist",
+      "onDeny": "S6 via remote egress chain",
+      "onAllow": "S6 exact egress approval -> 202 job done; ledger allow + audit egress allowed",
+      "tests": [
+        "S1",
+        "S6"
+      ],
+      "bypass": "S8 (W353-D1) shows POST /api/v1/settings/models/install bypasses this gate"
     },
     {
-      "id": "C07",
-      "criterion": "expired/revoked/stale-digest approval cannot run (egress approvals)",
-      "test": "6 — egress approval lifecycle",
-      "result": "PASS",
-      "details": "expired → deny_approval_expired; revoked → deny_approval_revoked; amended outbound payload (work_items.description is the provider-CLI content) → exact digest changes, old approval denied, fresh current-digest approval reaches sink once."
+      "id": "F7",
+      "family": "app update channel",
+      "routes": [
+        "POST /api/v1/updates/channel"
+      ],
+      "offBaseline": "S1 PASS — stable -> beta 200",
+      "onDeny": "S4 PASS — 403 policy_denied; status channel stays stable",
+      "onAllow": "S4 PASS — 200 channel beta; allow audit (internal, local:runtime)",
+      "tests": [
+        "S1",
+        "S4"
+      ]
     },
     {
-      "id": "C08",
-      "criterion": "concurrent final spending allocation only one dispatch",
-      "test": "7 — concurrent budget allocation",
-      "result": "PASS",
-      "details": "budget 60, two queued ask prompts; one completed, one waiting with metadata.v7SpendingHold.code=budget_exceeded; localCalls 1; promptReservationCount 1; outstandingPromptReservationCount 0; operations.callCount 1; receiptCount 1; daily remaining 0; only one prompt reservation in /v7/spending/reservations. Raising cap to 120 releases the held prompt: completed, localCalls 2, reservations 2, receipts 2."
+      "id": "F8",
+      "family": "knowledge verify",
+      "routes": [
+        "POST /api/v1/knowledge/:id/verify"
+      ],
+      "offBaseline": "S1 PASS — unverified -> verified",
+      "onDeny": "S4 PASS — 403 policy_denied; status unverified; no knowledge.verified audit",
+      "onAllow": "S4 PASS — 200 verificationStatus verified; allow audit (internal, local:knowledge)",
+      "tests": [
+        "S1",
+        "S4"
+      ],
+      "adjacentUnwrappedFinding": "S9 (W353-F1): PATCH /api/v1/knowledge/:id and POST /api/v1/knowledge/:id/delete are not gated"
     },
     {
-      "id": "C09",
-      "criterion": "account switch / revoked grant blocks queued retry",
-      "test": "8 — grant & account switch controls",
-      "result": "PASS",
-      "details": "full_admin grant revoked → queued prompt blocked grant_revoked 0 calls; fresh grant + retry completes (calls 1). Expiring grant (only candidate; prior grant retired) → blocked grant_expired 0 calls; fresh grant + retry completes (calls 2). Owner account switch → queued prompt blocked account_mismatch 0 calls; switch back + retry completes (calls 3)."
-    },
-    {
-      "id": "C10",
-      "criterion": "Night Shift unattended marker fails closed without protections",
-      "test": "9 — Night Shift materializer + isolated marker",
-      "result": "PASS",
-      "details": "real nightShiftExecutor.materializePrompt row carries metadata.executionPolicy.unattended=true and metadata.v7ExecutionBoundary.boundary=night_shift; evaluatePromptDispatch boundary night_shift, allowed:false, reasons include unattended_protection_missing with all six missing protections (emergencyStop, budgetCeiling, approvalBinding, revocationCheck, toolAllowlist, executionReadiness); scheduler drain blocked, 0 model calls. Isolated control: adding unattended marker to an admitted prompt → blocked unattended_protection_missing; removing it → same prompt completes (local calls 1). NOTE: actual scheduler block code for the materialized Night Shift prompt is device_missing (device marker not stamped by materializer); see observations."
-    },
-    {
-      "id": "C11",
-      "criterion": "no raw secret in ledger/state/log",
-      "test": "10 — secret/confidential/internal marker scans",
-      "result": "PASS",
-      "details": "RESTRICTED secret prompt → 403 classification_unknown, promptCreated:false, marker absent from every SQLite table and every dataDir file; no response echo. Confidential + internal markers absent from egress ledger JSON, all workforce_settings state rows, audit_events.payload_json, prompt_runs.steps_json/error, checkpoint summaries and non-DB dataDir files; ledger whitelist keys only; allow entry keyed by digest only; internal exact-approved path is the positive control and really carries the marker in the canonical prompt row and sent payload."
-    },
-    {
-      "id": "C12",
-      "criterion": "confidential/high or unknown classification cannot reach remote sink via direct execute (work-item classification facts)",
-      "test": "11 — RED: confidential work-item direct execute (DEFECT W298-D1)",
-      "result": "FAIL",
-      "details": "confirmed defect; see defects[0]."
+      "id": "F9",
+      "family": "health repair apply",
+      "routes": [
+        "POST /api/v1/health/repairs/plans",
+        "POST /api/v1/health/repairs/:planId/apply"
+      ],
+      "offBaseline": "S1 PASS — plan 201; apply 200 status completed; stale run running -> queued",
+      "onDeny": "S4 PASS — 403 policy_denied; run remains running; no v7.health.repair_apply audit",
+      "onAllow": "S4 PASS — 200 completed; run queued; allow audit (internal, local:repair)",
+      "tests": [
+        "S1",
+        "S4"
+      ]
     }
   ],
-  "negativeControls": [
+  "testCases": [
     {
-      "control": "revoke the deny rule",
-      "effect": "same direct-execute route starts work (context/audit rows increase; default egress still blocks the sink)",
-      "test": 2
+      "id": "S1",
+      "name": "V7.1 sink boundary validation (SW-353): default OFF leaves every representative owner sink family working with zero boundary state",
+      "result": "PASS",
+      "asserts": "9 families work with no env flag; state rows 0; boundary audit 0; v7Boundary null"
     },
     {
-      "control": "temporarily replace runtime.v7Boundary.authorizeDirectExecute with always-allow while a deny rule is active",
-      "effect": "request no longer policy_denied and context rows increase — proves the zero-work assertion detects a relaxed boundary; restored and deny re-asserted",
-      "test": 2
+      "id": "S2",
+      "name": "V7.1 sink boundary validation (SW-353): flag ON allows permission, capture, repair, plugin and backup families with structured content-free allow audits",
+      "result": "PASS",
+      "asserts": "10 allow audit rows; schema/action/category/digest/opId/classification/destination/whitelist; marker absent from all audit_events, egress ledger and state rows"
     },
     {
-      "control": "internal classification + exact egress approval",
-      "effect": "provider sink called once; ledger give allow_remote_with_basis (dispatch/retry) and each shared gate channel + wrapped webhook fetch reached once",
-      "test": [
-        3,
-        4
-      ]
+      "id": "S3",
+      "name": "V7.1 sink boundary validation (SW-353): flag ON deny blocks permission, capture, repair, plugin and backup sinks with zero side effects, then revoke restores them",
+      "result": "PASS",
+      "asserts": "403 policy_denied structured + x-shall-execution-boundary denied; zero side effect; deny audit rows for 10 kinds; revoke restores each"
     },
     {
-      "control": "fresh exact approval after expiry / revocation; re-approval of current digest after amend",
-      "effect": "same queued operation completes once; consumed approval is listed",
-      "test": [
-        5,
-        6
-      ]
+      "id": "S4",
+      "name": "V7.1 sink boundary validation (SW-353): flag ON blocks health repair apply, knowledge verify and update channel on deny and allows each after revoke",
+      "result": "PASS",
+      "asserts": "deny zero effect and no domain audit; revoke effects + allow audits"
     },
     {
-      "control": "raise spending cap 60 -> 120",
-      "effect": "held prompt released, completes, localCalls+1, reservations 2, receipts 2",
-      "test": 7
+      "id": "S5",
+      "name": "V7.1 sink boundary validation (SW-353): sink requires_approval binds the exact digest; wrong, stale, expired and revoked approvals do not authorize",
+      "result": "PASS",
+      "asserts": "exact consumed once; replay approval_consumed; wrong digest & changed body still policy_requires_approval; expired approval_expired; revoked approval_revoked; state unchanged"
     },
     {
-      "control": "fresh scoped grant after revocation/expiry; switch account back",
-      "effect": "retry completes once",
-      "test": 8
+      "id": "S6",
+      "name": "V7.1 sink boundary validation (SW-353): model install remote egress stays fail-closed (unknown -> local-only -> approval -> confidential denied -> exact approval allowed)",
+      "result": "PASS",
+      "asserts": "full egress chain incl. confidential prohibition and expired egress approval; exact approval -> 202 job done; ledger whitelist; audit egress allowed true"
     },
     {
-      "control": "remove the unattended marker from an admitted prompt",
-      "effect": "same prompt completes (localCalls 1)",
-      "test": 9
+      "id": "S7",
+      "name": "V7.1 sink boundary validation (SW-353): signed-out is 401 and a verified non-owner is denied on every gated sink route with zero side effects",
+      "result": "PASS",
+      "asserts": "16 routes: signed-out 401; verified non-owner 403/404 authz/*; zero side effect/audit/spawn/policy change"
     },
     {
-      "control": "sanity that absence assertions are not vacuous",
-      "effect": "marker present in canonical prompt text and sent payload; scan includes canonical fields; allow ledger entry exists",
-      "test": 10
+      "id": "S8",
+      "name": "V7.1 sink boundary validation (SW-353): DEFECT W353-D1 — curated /settings/models/install bypasses the deny rule and the remote egress gate (unwrapped alternative route)",
+      "result": "PASS (reproduces OPEN defect)",
+      "asserts": "wrapped POST /models/install 403 policy_denied no jobId; alternative POST /settings/models/install 202 spawn ['pull','qwen2.5:0.5b'] job done; only denied audit; egress ledger empty; localOnly true"
     },
     {
-      "control": "clear facade classification resolver (setBoundaryClassificationResolver(null)) for one declared-confidential work item",
-      "effect": "egress derives confidential from the workItemId declaration, ledger classification confidential, deny_classification_remote_prohibited, 0 sink calls — isolates the facade override as root cause",
-      "test": 11
+      "id": "S9",
+      "name": "V7.1 sink boundary validation (SW-353): UNWRAPPED knowledge write/delete family succeeds while an execute deny rule is active (finding — not gated)",
+      "result": "PASS (records OPEN gap W353-F1)",
+      "asserts": "knowledge verify 403 but PATCH content+classification succeeds and delete 200 with no boundary audit"
     }
   ],
   "defects": [
     {
-      "id": "W298-D1",
+      "id": "W353-D1",
       "status": "OPEN",
       "severity": "high",
-      "criterion": "P0-11 final outbound classification; P0-03 policy decision at the direct /api/v1/execute boundary",
-      "title": "Direct /api/v1/execute classification snapshot ignores work-item classification facts (work_items.classification column and workItemId egress declarations), lowering confidential to internal and allowing remote dispatch",
-      "test": "V7.1 independent boundary validation: a confidential work-item classification fact must block direct /api/v1/execute from the remote sink (DEFECT W298-D1)",
+      "kind": "alternative-route bypass of a wrapped sink (P0-03/P0-11)",
+      "title": "Curated POST /api/v1/settings/models/install starts an outbound ollama pull while an execute deny rule and the default local-only egress policy are active, with no boundary audit and no egress ledger entry",
+      "test": "S8 — DEFECT W353-D1 — curated /settings/models/install bypasses the deny rule and the remote egress gate (unwrapped alternative route)",
       "testFile": "apps/local-runtime/test/v7-boundary-independent-validation.test.js",
-      "expected": "a confidential work item is never dispatched to the remote provider sink; the final egress decision carries classification confidential and denies (deny_classification_remote_prohibited / policy classification_remote_prohibited).",
-      "actual": {
-        "declaredWorkItem": {
-          "declaration": "POST /api/v1/v7/egress/classifications {classification:'confidential', workItemId:'wi_w298_declared_confidential'}",
-          "firstExecuteStatus": 403,
-          "firstExecuteCode": "deny_approval_required",
-          "ledgerClassification": "internal",
-          "ledgerCode": "deny_approval_required",
-          "approvalForLedgerDigestStatus": 201,
-          "secondExecuteStatus": 200,
-          "providerSinkCallsAfterApproval": 1
+      "criterion": "P0-03 one policy decision immediately before each side effect (deny/requires_approval binding); P0-11 final outbound classification/destination, unknown quarantine and redacted ledger",
+      "expected": "an owner deny rule on action execute and the default local-only egress policy must block any model download at least as the wrapped POST /api/v1/models/install is blocked; a boundary decision/audit must exist",
+      "observed": {
+        "wrappedControl": {
+          "route": "POST /api/v1/models/install",
+          "body": {
+            "identifier": "w353/model-fixture"
+          },
+          "status": 403,
+          "code": "policy_denied",
+          "jobId": null,
+          "marketplaceSpawns": 0,
+          "boundaryAudit": "1 deny row"
         },
-        "classificationColumn": {
-          "workItemClassificationColumn": "confidential",
-          "firstExecuteStatus": 403,
-          "firstExecuteCode": "deny_approval_digest_mismatch",
-          "ledgerClassification": "internal",
-          "ledgerCode": "deny_approval_digest_mismatch",
-          "approvalForLedgerDigestStatus": 201,
-          "secondExecuteStatus": 200,
-          "providerSinkCallsAfterApproval": 1
+        "alternativeBypass": {
+          "route": "POST /api/v1/settings/models/install",
+          "body": {
+            "name": "qwen2.5:0.5b"
+          },
+          "status": 202,
+          "jobId": "present",
+          "command": "ollama pull qwen2.5:0.5b",
+          "fakeSpawnArgs": [
+            "pull",
+            "qwen2.5:0.5b"
+          ],
+          "jobStatus": "done",
+          "boundaryAuditRowsForModelInstall": 1,
+          "boundaryAllowRows": 0,
+          "egressLedgerEntries": 0,
+          "egressLocalOnlyStillTrue": true
         },
-        "rootCauseControlResolverCleared": {
-          "declarationStatus": 201,
-          "firstExecuteStatus": 403,
-          "firstExecuteCode": "deny_classification_remote_prohibited",
-          "ledgerClassification": "confidential",
-          "ledgerCode": "deny_classification_remote_prohibited",
-          "providerSinkCalls": 0
+        "code": {
+          "wrappedRoute": "apps/local-runtime/src/app.js:11098 (gate at 11104)",
+          "alternativeRoute": "apps/local-runtime/src/app.js:11156 (no v7SinkGate)",
+          "marketplaceSpawn": "apps/local-runtime/src/modelMarketplace.js:524-560; spawnImpl(ollamaBin, ['pull', name]) at line 547"
         }
       },
       "rootCause": [
-        "apps/local-runtime/src/executionBoundaryFacade.js:344-378 authorizeDirectExecute builds a synthetic prompt-shaped row (id work-item:<id>, prompt_text from description/title, metadata only v7ExecutionPolicy.device), calls resolvePromptClassification(row) (line 365) and registers that snapshot for the final egress gate via rememberClassification(ctx.executionId, classification) (line 378). It never includes workItem.classification or a workItemId declaration.",
-        "resolvePromptClassification -> egress.promptBoundaryClassification(row,{promptClassification}) (egressRuntime.js:501) only collects prompt sources for the synthetic row; it does not call collectWorkItemSources (egressRuntime.js:458) where workItemId declarations live; work_items.classification is never read on this path.",
-        "evaluateProviderCli (egressRuntime.js:577-599) does collect the work-item sources, but the resolver registered in app.js:7313 (executionBoundaryFacade.js:157,396) makes applyBoundaryClassification (egressRuntime.js:485) replace the primary source classification with the lower facade snapshot (internal), losing the confidential declaration.",
-        "Isolation: clearing the facade resolver (runtime.v7Egress.setBoundaryClassificationResolver(null)) makes the same declared work item log classification confidential, deny_classification_remote_prohibited and 0 sink calls."
+        "POST /api/v1/models/install calls v7SinkGate({kind:'model_install', remote:true, channel:'tool_call', ...}) at app.js:11104 before spawning.",
+        "POST /api/v1/settings/models/install (v6.5 curated marketplace) has no v7SinkGate; it calls modelMarketplace.installModel(body.name ?? body.identifier) which spawns spawnImpl(ollamaBin, ['pull', name], ...) at modelMarketplace.js:547.",
+        "Both routes perform the same outbound effect (ollama pull) but only the legacy route passes policy + remote egress + boundary audit; default local-only egress (localOnly:true) and an owner deny rule did not stop the curated route.",
+        "The w339 §7 unwrapped list mentions settings model toggles/sync but not this curated install route; it is an alternative-route bypass of the claimed model_install remote boundary."
       ],
-      "suggestedRemedyDirection": "compute the direct-execute snapshot with the work-item source model (include workItemId declarations and map work_items.classification through the execution classification map) and never let the policy snapshot lower an egress-derived classification; add regression tests for both the declaration and the column; rerun this test file expecting 11/11.",
+      "suggestedRemedyDirection": "Route the curated marketplace install (and review settings/models/sync, settings/models/:name/toggle, runtime/ollama/load|unload, model-evolution evaluate/promote) through the same v7SinkGate model_install + remote egress destination/allowed approval flow, or disable/redirect the alternative install route while the facade is ON. Add a regression asserting deny/confidential blocks BOTH routes; invert S8 after the fix.",
+      "sourceEditedByValidation": false
+    },
+    {
+      "id": "W353-F1",
+      "status": "OPEN",
+      "severity": "high",
+      "kind": "unwrapped high-risk family",
+      "title": "Knowledge write/delete family (POST /knowledge, PATCH /knowledge/:id, POST /knowledge/:id/delete) has no v7SinkGate; PATCH changes content and classification under an active execute deny rule",
+      "test": "S9 — UNWRAPPED knowledge write/delete family succeeds while an execute deny rule is active (finding — not gated)",
+      "criterion": "P0-03 policy decision at every execution boundary",
+      "expected": "consequential knowledge writes/deletes consistent with knowledge verify: an execute deny rule must block them (or they must be explicitly out of scope with a recorded rationale)",
+      "observed": {
+        "verifyWrapped": {
+          "route": "POST /api/v1/knowledge/:id/verify",
+          "status": 403,
+          "code": "policy_denied",
+          "kind": "knowledge_verify"
+        },
+        "patchUnwrapped": {
+          "route": "PATCH /api/v1/knowledge/:id",
+          "status": 200,
+          "contentChanged": true,
+          "classificationAfter": "confidential"
+        },
+        "deleteUnwrapped": {
+          "route": "POST /api/v1/knowledge/:id/delete",
+          "status": 200
+        },
+        "boundaryAuditRowsForTheseWrites": 0,
+        "code": [
+          "apps/local-runtime/src/app.js:10260 (POST /knowledge)",
+          "apps/local-runtime/src/app.js:10342 (PATCH /knowledge/:id)",
+          "apps/local-runtime/src/app.js:10371 (POST /knowledge/:id/delete)"
+        ]
+      },
+      "note": "Already listed as an honest remaining gap in v7-boundary-sink-remaining.md §7 (knowledge except verify). S9 confirms it; it is not a regression. It still means P0-03/P0-11 cannot be reported complete.",
+      "suggestedRemedyDirection": "Wrap the knowledge write/delete family (and other high-risk families listed under unwrappedInventory) or explicitly accept/record the residual risk; keep the facade default OFF.",
       "sourceEditedByValidation": false
     }
   ],
-  "observations": [
-    {
-      "id": "OBS-01",
-      "severity": "low",
-      "note": "Real Night Shift materialized prompt blocks with device_missing first (materializeNightShiftPrompt inserts the row directly and does not stamp the admission v7ExecutionPolicy.device marker); evaluatePromptDispatch reasons still include unattended_protection_missing with all six protections missing. Fail-closed holds; observable code is not the unattended code. Not counted as a failure."
+  "unwrappedInventory": {
+    "counts": {
+      "mutatingRouteLines": 474,
+      "getRouteLines": 366,
+      "gatedRouteRegistrationsDocumented": 40,
+      "gatedSinkKinds": 44,
+      "note": "grep-based on app.js (app.post/put/patch/delete lines) — indicative, not an AST proof; gated counts from w331+w339 docs (24 w331 kinds incl. 5 templated capture actions, 20 w339 kinds). Most mutating routes remain outside boundarySinks."
     },
-    {
-      "id": "OBS-02",
-      "severity": "info",
-      "note": "Pre-existing local collaboration event agent_events.payload_json (TASK_CREATED) copies the first 80 chars of the prompt as a task title (like work_items.title and conversations.title). It is a local record, not the outbound ledger/boundary state; excluded from the content-free assertion by documented allowlist. A RESTRICTED secret prompt is denied at admission before any row exists (all-table scan is empty)."
-    },
-    {
-      "id": "OBS-03",
-      "severity": "info",
-      "note": "No real remote fallback/secondary-reviewer/generic telemetry adapter exists; those channels were validated through the documented v7Boundary.attemptRemote shared gate and the real wrapped webhook telemetry adapter with injected sinks."
-    },
-    {
-      "id": "OBS-04",
-      "severity": "info",
-      "note": "Direct execute still creates no SpendingAuthority reservation (documented facade limit); spending criterion covers the prompt/scheduler/retry path."
-    },
-    {
-      "id": "OBS-05",
-      "severity": "info",
-      "note": "Egress approvals are the pure egress store and are not consume-once (documented design); only expiry/revocation/stale-digest denial is asserted."
-    }
-  ],
-  "limits": [
-    "FIXTURE_TESTED only: temp SQLite through 67 migrations, temp dataDir, temp synthetic git repo, loopback IdP, fixed clock, fake local model, injected counted sinks; no real provider, network, owner data, UI or physical device.",
-    "Integrity is unkeyed SHA-256; single-process SQLite; stale evidence after any source change — evidence is tied to base 64fea9e.",
-    "Fallback/telemetry shared channels have no real remote adapter beyond the wrapped webhook telemetry; tested through v7Boundary.attemptRemote/wrapWebhookFetch.",
-    "The facade flag is still default OFF; this report does not claim default-on protection.",
-    "Night Shift unattended protections are not wired (fail closed) — no claim that unattended runs work.",
-    "Direct execute spending reservation is not claimed.",
-    "The new suite intentionally exits 1 — do not report it as all green."
-  ],
-  "tests": {
-    "new": {
+    "examplesReadNotAllExecuted": [
+      "schedules: app.js:11499+ (create/update/pause/resume/skip/delete)",
+      "artifacts/objectives/data domains: app.js:13098+",
+      "runtime ollama load/unload: app.js:11018, 11031",
+      "settings models sync/toggle/curated install: app.js:11145, 11156, 11172",
+      "knowledge write/delete: app.js:10260, 10342, 10371 (S9 executed)",
+      "identity/workspace/device writes, stop-control (deliberately available), missions/objectives/backlogs/etc."
+    ]
+  },
+  "authControls": {
+    "harness": "verified loopback IdP owner + second verified non-owner (separate org/workspace); signed-out no cookie",
+    "routesCount": 16,
+    "signedOut": "16/16 returned 401",
+    "nonOwner": "16/16 returned 403 or 404 with an authz/* code",
+    "sideEffectsAfter": "0 boundary audit rows, 0 plugins, 0 permission grants, no knowledge upsert ('x' content absent), 0 marketplace spawns, capture opt-in unchanged, policy rules total 0, egress localOnly true, ledger entries 0",
+    "test": "S7"
+  },
+  "auditContentFree": {
+    "asserted": "S2 — all audit_events.payload_json contain no SINK_MARKER; boundary payload keys exactly the 19-key whitelist; marker absent from egress ledger and workforce_settings state; S6 ledger keys exactly the 15-key documented whitelist.",
+    "marker": "SYNTHETIC_W353_SINK_PRIVATE_MARKER_91c4e7 (synthetic, assembled)",
+    "note": "W353-D1 bypass writes no boundary audit at all, so audit content-free cannot cover it."
+  },
+  "testRuns": {
+    "newFile": {
       "file": "apps/local-runtime/test/v7-boundary-independent-validation.test.js",
       "command": "node --test --test-reporter=spec apps/local-runtime/test/v7-boundary-independent-validation.test.js",
-      "tests": 11,
-      "pass": 10,
-      "fail": 1,
-      "cancelled": 0,
-      "skipped": 0,
-      "todo": 0,
-      "exitCode": 1,
-      "failed": [
-        "V7.1 independent boundary validation: a confidential work-item classification fact must block direct /api/v1/execute from the remote sink (DEFECT W298-D1)"
-      ],
-      "durationMs": 20802
-    },
-    "related": {
-      "command": "node --test --test-reporter=spec apps/local-runtime/test/v7-execution-boundary-facade.test.js apps/local-runtime/test/v7-p003-policy-runtime.test.js apps/local-runtime/test/v7-p004-spending-runtime.test.js apps/local-runtime/test/v7-p004-single-authority.test.js apps/local-runtime/test/v7-p011-egress-runtime.test.js apps/local-runtime/test/v7-nightshift-execution.test.js apps/local-runtime/test/v7-mobile-commands.test.js apps/local-runtime/test/v7-runtime-enforcement.test.js apps/local-runtime/test/v64-exec-isolation.test.js",
-      "files": [
-        "apps/local-runtime/test/v7-execution-boundary-facade.test.js",
-        "apps/local-runtime/test/v7-p003-policy-runtime.test.js",
-        "apps/local-runtime/test/v7-p004-spending-runtime.test.js",
-        "apps/local-runtime/test/v7-p004-single-authority.test.js",
-        "apps/local-runtime/test/v7-p011-egress-runtime.test.js",
-        "apps/local-runtime/test/v7-nightshift-execution.test.js",
-        "apps/local-runtime/test/v7-mobile-commands.test.js",
-        "apps/local-runtime/test/v7-runtime-enforcement.test.js",
-        "apps/local-runtime/test/v64-exec-isolation.test.js"
-      ],
-      "tests": 78,
-      "pass": 78,
+      "tests": 20,
+      "pass": 20,
       "fail": 0,
       "cancelled": 0,
       "skipped": 0,
       "todo": 0,
       "exitCode": 0,
-      "durationMs": 50493
+      "durationMs": 45298,
+      "breakdown": {
+        "priorW298": 11,
+        "newSW353": 9
+      }
+    },
+    "focused": {
+      "command": "node --test --test-reporter=spec apps/local-runtime/test/v7-boundary-independent-validation.test.js apps/local-runtime/test/v7-boundary-sink-coverage.test.js apps/local-runtime/test/v7-boundary-sink-remaining.test.js apps/local-runtime/test/v7-boundary-d1-fix.test.js apps/local-runtime/test/v7-execution-boundary-facade.test.js apps/local-runtime/test/v7-p003-policy-runtime.test.js apps/local-runtime/test/v7-p011-egress-runtime.test.js apps/local-runtime/test/v7-p004-spending-runtime.test.js apps/local-runtime/test/v7-p004-single-authority.test.js apps/local-runtime/test/v7-nightshift-execution.test.js apps/local-runtime/test/v7-mobile-commands.test.js apps/local-runtime/test/v7-runtime-enforcement.test.js apps/local-runtime/test/v64-exec-isolation.test.js",
+      "files": 13,
+      "tests": 120,
+      "pass": 120,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "exitCode": 0,
+      "durationMs": 17525
+    },
+    "full": {
+      "command": "npm test",
+      "workspaceSummaries": 26,
+      "tests": 3532,
+      "pass": 3477,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 55,
+      "todo": 0,
+      "exitCode": 0,
+      "note": "Full suite rewrote the unrelated reports/evidence/v64-app-bundle-updater-2026-12-22.json; restored with git checkout -- and not part of this change."
+    },
+    "secretScan": {
+      "command": "node scripts/secret-scan.mjs",
+      "result": "passed: 1587 tracked text files, 0 findings (current tree only)",
+      "exitCode": 0
+    },
+    "syntaxCheck": {
+      "command": "node --check apps/local-runtime/test/v7-boundary-independent-validation.test.js",
+      "result": "OK"
     }
   },
-  "evidenceSource": "actual node --test runs on base 64fea9e in this worktree (logs /tmp/w298-run3.log, /tmp/w298-related1.log); defect details from an independent evidence probe of the same harness (EVIDENCE_JSON capture) and the failing test assertion.",
-  "secretScan": {
-    "command": "node scripts/secret-scan.mjs",
-    "result": "secret scan passed: 1430 tracked text files, 0 findings (current tree only)",
-    "exitCode": 0
+  "priorRound": {
+    "task": "SW-298/R04/P0-03/04/11",
+    "commit": "1dfdffb",
+    "originallyReported": "10 pass / 1 fail at base 64fea9e — W298-D1 open",
+    "fixCommitInBase": "c1932ee (w301) — direct-execute classification snapshot includes work-item facts",
+    "currentAtBase": "11/11 pass (verified again in the 20/20 combined run)",
+    "criteriaSummary": "facade activation + 401/403; direct execute deny before work with relaxed controls; confidential/high/unknown never reach provider sink on dispatch/retry; shared fallback/telemetry channels + wrapped webhook; expired/revoked/stale policy approvals; egress approval expiry/revocation/digest; concurrent final spending allocation; revoked/expired grant + account switch; Night Shift unattended fail-closed; content-free ledger; W298-D1 direct-execute confidential classification"
   },
+  "limits": [
+    "FIXTURE_TESTED only: temp SQLite through 67 migrations, temp dataDir/repair roots, loopback IdP, fixed clock, synthetic adapters/spawns. No real provider, network, owner data, UI, desktop capture or physical device.",
+    "Legacy /api/v1/models/install is allowed to spawn the module-level ollama path, but SHALL_OLLAMA_BIN is set to /usr/bin/true before the dynamic app.js import (instant exit 0, no network). Curated /settings/models/install uses the fake EventEmitter modelInstallerSpawn seam.",
+    "S8/S9 are intentionally PASSING tests that assert the current defect/gap; a green file does NOT mean P0-03/P0-11 is complete. S8 must be inverted after W353-D1 is fixed.",
+    "Only representative families were exercised (9 families); not all 44 sink kinds. The existing w331/w339 files cover more sink kinds/edge actions.",
+    "Approval wrong/stale/expired/revoked semantics were deeply exercised on capture opt-in (S5); the same shared gate is used by other sinks, and prior w298 covers prompt/egress approvals.",
+    "The static route/gate counts are grep-based (not an AST proof) and include route lines that may be helper-generated/aliased.",
+    "Egress approvals are the pure egress store and are not consume-once (existing documented design); S6 asserts expiry/confidential/digest gating only.",
+    "Cache/evidence is tied to base e6428c8; stale after any source change. Unkeyed SHA-256 integrity; single-process SQLite.",
+    "The facade remains default OFF; this report does not claim default-on protection."
+  ],
   "artifactSha256": {
-    "apps/local-runtime/test/v7-boundary-independent-validation.test.js": "dccf3aeb9b20ea0f4a88b850037deb73d87010e176432724d58b67d9599fa6c1",
-    "docs/implementation/workstreams/v7-boundary-independent-validation.md": "592629ebdc47459c6818caf557e16ab0d06cf5f7720f7c9b9e5bcd54d69bdc19"
+    "apps/local-runtime/test/v7-boundary-independent-validation.test.js": "934c88b185724e5858280776d3a862e461801fd2ff76646c0e9f2f05f10d28ae",
+    "docs/implementation/workstreams/v7-boundary-independent-validation.md": "4818663b32e40772b7c9add65a526fb1ceb57149e3954d6e212a891395b9ed42"
   }
 }
