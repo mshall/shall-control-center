@@ -190,10 +190,39 @@ function barrierAppliesToClaim(barrierScope, claimScope) {
   return claimScope[SCOPE_FIELD_BY_TYPE[barrierScope.type]] === barrierScope.id;
 }
 
+// A ledger taskId is `prompt:<runId>:<attempt>` (see the runtime
+// taskIdForRun). A task-scoped barrier may also carry the bare prompt-run id.
+// That id names every attempt of the prompt, not one specific attempt.
+function ledgerTaskPromptId(taskId) {
+  if (typeof taskId !== 'string' || !taskId.startsWith('prompt:')) return null;
+  const sep = taskId.lastIndexOf(':');
+  if (sep <= 'prompt:'.length) return null;
+  const attempt = Number(taskId.slice(sep + 1));
+  if (!Number.isSafeInteger(attempt) || attempt < 1) return null;
+  const promptId = taskId.slice('prompt:'.length, sep);
+  return promptId || null;
+}
+
 function barrierAppliesToTask(barrierScope, task) {
   if (barrierScope.type === 'global') return true;
-  if (barrierScope.type === 'task') return task.taskId === barrierScope.id;
+  if (barrierScope.type === 'task') {
+    if (task.taskId === barrierScope.id) return true;
+    // A prompt-run id in a task scope is a conservative alias: it affects the
+    // view / resume gate for every attempt of that prompt (a false "Stopped"
+    // or a resume while an attempt is still active is never allowed), but it
+    // is ambiguous across attempts and therefore must not emit a per-attempt
+    // signal (see barrierSignalsTask below).
+    return ledgerTaskPromptId(task.taskId) === barrierScope.id;
+  }
   return task.scope[SCOPE_FIELD_BY_TYPE[barrierScope.type]] === barrierScope.id;
+}
+
+// Only an exact ledger taskId can target one signal. A prompt-run-id alias
+// deliberately stays a view/resume hold without signalling an ambiguous
+// attempt; callers that need a cooperative cancel use the ledger taskId.
+function barrierSignalsTask(barrierScope, task) {
+  if (barrierScope.type === 'task') return task.taskId === barrierScope.id;
+  return barrierAppliesToTask(barrierScope, task);
 }
 
 const isEffectUnresolved = (effect) =>
@@ -495,7 +524,7 @@ export class StopControlController {
 
     if (kind === 'cancel' || kind === 'emergency') {
       const targets = next.tasks.filter((task) =>
-        task.status === 'active' && (kind === 'emergency' || barrierAppliesToTask(scope, task)));
+        task.status === 'active' && (kind === 'emergency' || barrierSignalsTask(scope, task)));
       for (const task of targets) {
         next.seq.signal += 1;
         const signal = {
