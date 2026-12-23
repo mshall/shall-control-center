@@ -1722,6 +1722,31 @@ html[dir="rtl"] .settings-switch.is-on .settings-switch-thumb { transform: trans
   .v7-cq-issues { grid-template-columns: minmax(0, 1fr); }
 }
 
+/* V7.1 P1-08 Project Health — additive, token-only, read-only report block
+   inside the existing V7 Controls card. Long evidence strings wrap and the
+   KPI grid stays two-up on phones and one-up below 380px. */
+.v7-ph { display: grid; gap: 8px; min-width: 0; overflow-wrap: anywhere; }
+.v7-ph-block { display: grid; gap: 5px; min-width: 0; }
+.v7-ph .v7-kpi strong { overflow-wrap: anywhere; }
+.v7-ph-honesty { line-height: 1.45; }
+.v7-ph-label { font-size: 12.5px; font-weight: 600; }
+.v7-ph-picker { min-width: 0; }
+.v7-ph-picker .soft-select { max-width: 100%; min-width: 0; }
+.v7-ph-code { white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; font-size: 12px; }
+.v7-ph-reason, .v7-ph-action, .v7-ph-dimension { gap: 4px; }
+.v7-ph .v7-dl dd code { overflow-wrap: anywhere; word-break: break-word; }
+.v7-section[data-v7-section="project-health"] .v7-toolbar .btn { min-height: 32px; }
+.v7-ph [data-v7ph-refresh][aria-disabled="true"] { opacity: .65; cursor: progress; }
+@media (max-width: 620px) {
+  .v7-section[data-v7-section="project-health"] .v7-toolbar .btn { min-height: 38px; flex: 1 1 auto; }
+  .v7-ph .v7-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .v7-ph-picker .soft-select { flex: 1 1 100%; }
+  .v7-ph .v7-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 380px) {
+  .v7-ph .v7-kpi-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
 /* V7 Data & Memory — additive Context Manager + encrypted backup Settings card.
    Token-only surfaces; the wide entries preview/review table scrolls inside its
    own wrapper so mobile view overflow stays zero. */
