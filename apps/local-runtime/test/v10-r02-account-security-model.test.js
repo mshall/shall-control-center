@@ -492,14 +492,22 @@ test('SW-562/R02 consent/revocation transitions are explicit, transactional, mon
   assert.equal(ledgerFromOpenDb(db, 'acc_u1').lifecycleState, 'revoked');
   assert.throws(() => service.createSession({ accountId: 'acc_u1' }), (error) => error.code === 'account/inactive');
 
-  const deleted = deleteAccount(db, { accountId: 'acc_u1', actor: 'owner:u1', at: T_DELETE });
-  assert.equal(deleted.lifecycleState, 'deleted');
-  assert.equal(deleted.revocationEpoch, 3);
-  assert.deepEqual(deleted.account.revoked, [
-    'account:deleted:acc_u1:3', 'account:revoked:acc_u1:2', 'consent:withdrawn:acc_u1:1',
-  ]);
-  assert.equal(deleted.auditRows.at(-1).action, 'account_deleted');
+  // SW-604 (W598-F1): revoked is fully terminal — no revoked -> deleted path.
   assert.throws(() => deleteAccount(db, { accountId: 'acc_u1', actor: 'owner:u1', at: T_DELETE }),
+    (error) => error.code === ACCOUNT_SECURITY_ERROR_CODES.ACCOUNT_REVOKED);
+  assert.equal(ledgerFromOpenDb(db, 'acc_u1').lifecycleState, 'revoked');
+  assert.equal(ledgerFromOpenDb(db, 'acc_u1').revocationEpoch, 2);
+
+  // Deletion remains available directly from a non-terminal state only.
+  db.prepare("INSERT INTO users(id,tenant_id,email,display_name,role,status,created_at) VALUES ('u_deleted','t1','deleted@example.invalid','Synthetic Deleted','engineer','active',?)").run(AT);
+  db.prepare("INSERT INTO shall_accounts(id,user_id,status,created_at,updated_at) VALUES ('acc_deleted','u_deleted','active',?,?)").run(AT, AT);
+  ensureAccountSecurityState(db, { accountId: 'acc_deleted', at: AT });
+  const deleted = deleteAccount(db, { accountId: 'acc_deleted', actor: 'owner:u1', at: T_DELETE });
+  assert.equal(deleted.lifecycleState, 'deleted');
+  assert.equal(deleted.revocationEpoch, 1);
+  assert.deepEqual(deleted.account.revoked, ['account:deleted:acc_deleted:1']);
+  assert.equal(deleted.auditRows.at(-1).action, 'account_deleted');
+  assert.throws(() => deleteAccount(db, { accountId: 'acc_deleted', actor: 'owner:u1', at: T_DELETE }),
     (error) => error.code === ACCOUNT_SECURITY_ERROR_CODES.ACCOUNT_DELETED);
 
   // An explicit grant for an account with no state row first creates the

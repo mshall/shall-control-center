@@ -361,7 +361,7 @@ test('SW-592 UI live Chromium: status → grant → withdraw → re-grant, stale
   }
 });
 
-test('SW-592 UI live Chromium: terminal Revoke account and Delete account each require the confirmation dialog and then show the server post-transition view', { skip: SKIP }, async (t) => {
+test('SW-604 UI live Chromium (W598-F1 fixed): terminal Revoke account and Delete account each require the confirmation dialog and land on the localized signed-out terminal screen with sign-in disabled and no dead Delete', { skip: SKIP }, async (t) => {
   const savedEnv = clearShallEnv();
   const { chromium } = playwright;
   let browser = null;
@@ -386,28 +386,158 @@ test('SW-592 UI live Chromium: terminal Revoke account and Delete account each r
         assert.match(dialogText, /terminal/i, `${action} dialog states the terminal consequence`);
         assert.match(await page.locator('[data-account-security-dialog-revision]').innerText(), /1/);
         await confirmDialog(page);
-        await page.waitForFunction((lc) => document.querySelector('[data-account-security-lifecycle]')?.textContent === lc, lifecycle, { timeout: 15000 });
-        await waitRevision(page, 2);
+        await page.waitForSelector(`[data-account-terminal-state="account-${lifecycle}"]`, { state: 'visible', timeout: 15000 });
         const lastPost = securityRequests.filter((r) => r.method === 'POST').at(-1);
         assert.equal(lastPost.path, `/api/v1/v7/account-security/${action}`);
         assert.deepEqual(Object.keys(lastPost.body).sort(), ['commandId', 'confirm', 'expectedRevision']);
         assert.equal(lastPost.body.confirm, true);
         assert.equal(lastPost.body.expectedRevision, 1);
-        const text = await bodyText(page);
-        assert.ok(text.includes('terminal'), 'the terminal notice is shown');
-        assert.equal(await page.locator('[data-account-security-consent-epoch]').innerText(), '0');
-        assert.equal(await page.locator('[data-account-security-revocation-epoch]').innerText(), '1');
-        assert.equal(await page.locator('#v3-account-security-grant').isDisabled(), true);
-        assert.equal(await page.locator('#v3-account-security-withdraw').isDisabled(), true);
-        assert.equal(await page.locator('#v3-account-security-revoke').isDisabled(), true);
-        if (lifecycle === 'deleted') assert.equal(await page.locator('#v3-account-security-delete').isDisabled(), true);
-        // The post-transition view is the server response — no extra GET was
-        // needed and the audit shows the action.
-        assert.ok(text.includes(actionName), 'the audit entry for the terminal action is shown');
+        const landing = await page.locator(`[data-account-terminal-state="account-${lifecycle}"]`).innerText();
+        assert.match(landing, new RegExp(`Account ${lifecycle}`, 'i'));
+        assert.match(landing, /signed out/i);
+        assert.match(landing, /sign-in is disabled/i);
+        assert.equal(await page.locator('[data-account-terminal-signin="disabled"][disabled]').count(), 1, `${action}: sign-in is disabled`);
+        assert.equal(await page.locator('#v3-settings-account-security').count(), 0, `${action}: the settings card is gone`);
+        assert.equal(await page.locator('[data-account-security-action], [data-account-security-blocked], [data-account-security-terminal]').count(), 0,
+          `${action}: no dead Delete/action and no misleading Owner-only blocked state`);
+        assert.equal((await page.locator('#v3-view').innerText()).includes('Owner-only'), false);
+        // The terminal response is the last account-security request: no
+        // follow-up status GET, no delete POST after a revoke, and no polling.
+        assert.equal(securityRequests.filter((r) => r.method === 'GET').length, 1, `${action}: no post-terminal status GET`);
+        const requestsAfterTerminal = securityRequests.length;
+        await sleep(2200);
+        assert.equal(securityRequests.length, requestsAfterTerminal, `${action}: no further account-security request or polling`);
+        assert.equal(securityRequests.some((r) => r.method === 'POST' && r.path.endsWith('/delete') && action === 'revoke'), false, 'revoke never follows with a dead Delete');
+        const accountId = runtime.db.prepare('SELECT id FROM shall_accounts WHERE user_id = ?').get(runtime.bootstrap.owner.id).id;
+        const state = runtime.db.prepare('SELECT lifecycle_state, revision, revocation_epoch FROM shall_account_security_state WHERE account_id = ?').get(accountId);
+        assert.equal(state.lifecycle_state, lifecycle);
+        assert.equal(state.revision, 2);
+        assert.equal(state.revocation_epoch, 1);
+        const audit = runtime.db.prepare('SELECT action FROM shall_account_security_audit WHERE account_id = ? ORDER BY at DESC, id DESC LIMIT 1').get(accountId);
+        assert.equal(audit.action, actionName);
         await browser.close(); browser = null;
-        t.diagnostic(`${action}: POST ${lastPost.path} body=${JSON.stringify(lastPost.body)} → ${lifecycle} rev 2`);
+        t.diagnostic(`${action}: POST ${lastPost.path} body=${JSON.stringify(lastPost.body)} → terminal landing account-${lifecycle}, sign-in disabled`);
       });
     }
+  } finally {
+    try { if (browser) await browser.close(); } catch { /* best effort */ }
+    restoreShallEnv(savedEnv);
+  }
+});
+
+test('SW-604 live Chromium Arabic/RTL: Account security card+dialog and Steer button/dialog/notice are Arabic under dir=rtl, guidance keeps dir=auto, and revoke ends in the localized terminal signed-out state', { skip: SKIP }, async (t) => {
+  const savedEnv = clearShallEnv();
+  const { chromium } = playwright;
+  let browser = null;
+  try {
+    await withAuthBrowserRuntime(async ({ runtime, base }) => {
+      browser = await chromium.launch({ headless: true });
+      const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'light' });
+      const page = await context.newPage();
+      const pageErrors = [];
+      page.on('pageerror', (error) => pageErrors.push(error.message));
+      const securityRequests = trackAccountSecurity(page);
+      await signInAndOpenSettings(page, base, runtime.bootstrap.workspaceId);
+      await waitRevision(page, 1);
+
+      // Switch the shell to Arabic/RTL while the Settings card is open.
+      await page.evaluate(() => document.querySelector('[data-locale-set="ar"]')?.click());
+      await page.waitForFunction(() => document.documentElement.lang === 'ar' && document.documentElement.dir === 'rtl', null, { timeout: 5000 });
+      await page.waitForFunction(() => document.querySelector('#v3-settings-account-security h3')?.textContent?.trim() === 'أمان الحساب', null, { timeout: 15000 });
+      const card = await page.evaluate(() => {
+        const section = document.getElementById('v3-settings-account-security');
+        const rect = section?.getBoundingClientRect();
+        const style = section ? getComputedStyle(section) : null;
+        return {
+          text: section?.textContent || '', dir: style?.direction || '',
+          fitsViewport: Boolean(rect && rect.left >= -1 && rect.right <= window.innerWidth + 1),
+          grant: document.getElementById('v3-account-security-grant')?.textContent?.trim() || '',
+          withdraw: document.getElementById('v3-account-security-withdraw')?.textContent?.trim() || '',
+          revoke: document.getElementById('v3-account-security-revoke')?.textContent?.trim() || '',
+          delete: document.getElementById('v3-account-security-delete')?.textContent?.trim() || '',
+        };
+      });
+      assert.equal(card.dir, 'rtl');
+      assert.equal(card.fitsViewport, true, 'the RTL security card fits the viewport (logical layout)');
+      assert.ok(card.text.includes('دورة الحياة') && card.text.includes('حقبة الموافقة'));
+      assert.equal(card.text.includes('Owner-only'), false);
+      assert.equal(card.text.includes('English only'), false);
+      assert.equal(card.grant, 'منح الموافقة');
+      assert.equal(card.withdraw, 'سحب الموافقة');
+      assert.equal(card.revoke, 'إبطال الحساب');
+      assert.equal(card.delete, 'حذف الحساب');
+
+      // Localized confirmation dialog (opened explicitly; Escape closes, no POST).
+      await page.click('#v3-account-security-grant');
+      await page.waitForSelector('#v3-account-security-confirm', { state: 'visible', timeout: 10000 });
+      assert.match(await page.locator('#v3-modal-title').innerText(), /منح موافقة الحساب/);
+      assert.match(await page.locator('#v3-account-security-dialog-desc').innerText(), /موافقتك الصريحة/);
+      assert.equal(await page.locator('#v3-account-security-confirm').innerText(), 'تأكيد منح الموافقة');
+      assert.equal(await page.locator('#v3-account-security-cancel').innerText(), 'إلغاء');
+      assert.equal(securityRequests.filter((r) => r.method === 'POST').length, 0, 'opening the Arabic dialog sends nothing');
+      await page.keyboard.press('Escape');
+      await page.waitForSelector('#v3-modal', { state: 'hidden', timeout: 5000 });
+
+      // Create a queued prompt through the real authenticated API, then open
+      // the Steer dialog from the Arabic queue row.
+      const cookieHeader = (await context.cookies()).filter((c) => c.name === 'shall_web_session').map((c) => `${c.name}=${c.value}`).join('; ');
+      const api = async (method, path, body) => {
+        const res = await fetch(base + path, { method, headers: { cookie: cookieHeader, ...(body === undefined ? {} : { 'content-type': 'application/json' }) }, body: body === undefined ? undefined : JSON.stringify(body) });
+        let json = null; try { json = await res.json(); } catch { /* non-JSON */ }
+        return { status: res.status, body: json };
+      };
+      const ws = runtime.bootstrap.workspaceId;
+      const projectRes = await api('POST', '/api/v1/projects', { workspaceId: ws, name: 'SW-604 Arabic Steer Project' });
+      assert.equal(projectRes.status, 201, JSON.stringify(projectRes.body));
+      const projectId = projectRes.body.project.id;
+      const created = await api('POST', '/api/v1/prompts', { projectId, promptText: 'SW-604 steered queued prompt', mode: 'ask' });
+      assert.equal(created.status, 201, JSON.stringify(created.body));
+      const queuedId = created.body.id;
+      assert.equal(created.body.status, 'queued');
+
+      await page.goto(`${base}/v3?workspaceId=${encodeURIComponent(ws)}&experience=chat&view=chat&projectId=${encodeURIComponent(projectId)}`, { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector(`[data-queue-row="${queuedId}"] [data-queue-steer="${queuedId}"]`, { state: 'visible', timeout: 30000 });
+      const steerButton = page.locator(`[data-queue-row="${queuedId}"] [data-queue-steer="${queuedId}"]`);
+      assert.equal((await steerButton.innerText()).trim(), 'توجيه…');
+      assert.match(await steerButton.getAttribute('aria-label'), /توجيه الطلب المعلّق/);
+      assert.equal(await page.evaluate(() => document.documentElement.dir), 'rtl');
+      await steerButton.click();
+      await page.waitForSelector('.queue-steer-modal', { state: 'visible', timeout: 5000 });
+      assert.match(await page.locator('#v3-modal-title').innerText(), /هل تريد توجيه هذا الطلب المعلّق/);
+      assert.equal(await page.locator('.queue-steer-label').innerText(), 'إرشاد للتشغيل التالي');
+      assert.equal(await page.locator('#queue-steer-guidance').getAttribute('dir'), 'auto', 'user guidance keeps dir=auto');
+      assert.equal(await page.locator('#queue-steer-confirm').innerText(), 'تأكيد التوجيه');
+      assert.equal(await page.locator('#queue-steer-cancel').innerText(), 'الاحتفاظ بدون توجيه');
+      assert.equal((await page.locator('.queue-steer-modal').innerText()).includes('Steer this pending prompt?'), false);
+      await page.fill('#queue-steer-guidance', 'إرشاد تجريبي للتشغيل التالي');
+      await page.locator('#queue-steer-confirm').click();
+      await page.waitForFunction(() => /سُجّل إرشاد التوجيه/.test(document.querySelector('#v3-queue-ui')?.textContent || ''), null, { timeout: 15000 });
+      const queueText = await page.locator('#v3-queue-ui').innerText();
+      assert.match(queueText, /سُجّل إرشاد التوجيه عند المراجعة 2/);
+      assert.match(await page.locator('#v3-toast').textContent(), /لم يبدأ هذا الطلب/);
+      assert.equal(queueText.includes('Steer guidance recorded'), false);
+
+      // Back to Settings: the localized revoke ends in the localized terminal
+      // landing with sign-in disabled and no dead Delete/Owner-only error.
+      await page.evaluate(() => document.getElementById('v3-account-gear')?.click());
+      await page.waitForSelector('#v3-settings-account-security', { state: 'visible', timeout: 30000 });
+      await page.waitForSelector('[data-account-security-revision]', { state: 'visible', timeout: 30000 });
+      await page.click('#v3-account-security-revoke');
+      await page.waitForSelector('#v3-account-security-confirm', { state: 'visible', timeout: 10000 });
+      assert.match(await page.locator('#v3-modal-title').innerText(), /إبطال هذا الحساب/);
+      await confirmDialog(page);
+      await page.waitForSelector('[data-account-terminal-state="account-revoked"]', { state: 'visible', timeout: 15000 });
+      const landing = await page.locator('[data-account-terminal-state="account-revoked"]').innerText();
+      assert.match(landing, /تم إبطال الحساب/);
+      assert.match(landing, /تم تسجيل خروجك/);
+      assert.match(landing, /تسجيل الدخول معطّل/);
+      assert.equal(landing.includes('Owner-only'), false);
+      assert.equal(await page.locator('[data-account-terminal-signin="disabled"][disabled]').count(), 1);
+      assert.equal(await page.locator('[data-account-security-action]').count(), 0);
+      assert.equal(await page.evaluate(() => document.documentElement.dir), 'rtl');
+      assert.deepEqual(pageErrors, [], 'no page errors');
+      t.diagnostic(`SW-604 Arabic: account-security + Steer dialog detected dir=rtl/${card.dir}; terminal landing account-revoked Arabic; security requests=${securityRequests.length}`);
+    });
   } finally {
     try { if (browser) await browser.close(); } catch { /* best effort */ }
     restoreShallEnv(savedEnv);

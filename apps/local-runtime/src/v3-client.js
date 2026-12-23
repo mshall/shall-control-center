@@ -228,6 +228,125 @@ const UI_TEXT_AR = {
   settingsRegistryKindControl: 'عنصر تحكم',
   settingsRegistryStatusCurrent: 'موصول',
   settingsRegistryStatusProposed: 'مقترح',
+  // SW-604 (W598-F1/F2) — Account security card/dialog/notices + terminal state.
+  accSecTitle: 'أمان الحساب',
+  accSecIntro: 'للمالك فقط: اقرأ سجل الموافقة والإبطال الخاص بحسابك وأجرِ تغييرات صريحة. تُقرأ الحالة فقط عند فتح الإعدادات أو عند الضغط على تحديث الحالة؛ ولا يتغيّر شيء تلقائياً.',
+  accSecOwnerOnly: 'للمالك فقط.',
+  accSecBlockedDefault: 'فقط مالك النسخة يمكنه قراءة أمان الحساب أو تغييره. لا تُعرض أي حالة مباشرة.',
+  accSecBlockedNotOwner: 'هذا الحساب مسجّل الدخول لكنه ليس مالك النسخة. لا يمكن قراءة أمان الحساب أو تغييره؛ ولم يُرسَل أي طلب.',
+  accSecChecking: 'جارٍ التحقق…',
+  accSecRetry: 'إعادة المحاولة',
+  accSecRefresh: 'تحديث الحالة',
+  accSecRefreshing: 'جارٍ التحديث…',
+  accSecLastRead: 'آخر قراءة:',
+  accSecNever: 'أبداً',
+  accSecUpdating: ' · جارٍ التحديث…',
+  accSecStatusUnavailable: 'الحالة غير متاحة.',
+  accSecActionFailed: 'فشل الإجراء.',
+  accSecReading: 'جارٍ قراءة حالة أمان حسابك…',
+  accSecEmpty: 'لم تُحمَّل حالة أمان الحساب. اضغط على تحديث الحالة لقراءتها.',
+  accSecLifecycle: 'دورة الحياة',
+  accSecConsent: 'الموافقة',
+  accSecConsentEpoch: 'حقبة الموافقة',
+  accSecRevocationEpoch: 'حقبة الإبطال',
+  accSecRevision: 'المراجعة',
+  accSecUpdated: 'آخر تحديث',
+  accSecRecentSatisfied: 'تسجيل الدخول الأخير مستوفى',
+  accSecRecentVerified: ' (تم التحقق في {when})',
+  accSecRecentWindow: 'نافذة المصادقة الأخيرة {n} دقيقة.',
+  accSecReauthTitle: 'مطلوب تسجيل دخول حديث.',
+  accSecReauthBody: 'تغيير موافقة الحساب أو دورة حياته يحتاج جلسة مصادقة خلال الدقائق الأخيرة. أعد المصادقة مع Google ثم اضغط على تحديث الحالة.',
+  accSecReauthButton: 'إعادة المصادقة مع Google',
+  accSecReauthNote: 'لن يتغيّر شيء حتى تؤكد إجراءً بعد التحديث.',
+  accSecGrant: 'منح الموافقة',
+  accSecWithdraw: 'سحب الموافقة',
+  accSecRevoke: 'إبطال الحساب',
+  accSecDelete: 'حذف الحساب',
+  accSecActionsHelp: 'كل إجراء يفتح مربع تأكيد أولاً ولا يُرسل إلا عند الضغط على زر التأكيد. تُرسَل فقط confirm: true والمراجعة الموضحة أعلاه كـ expectedRevision و commandId مُولَّد — ولا يُرسَل معرّف الحساب أو الفاعل أبداً. الإجراءات المعطّلة غير متاحة في الحالة الراهنة.',
+  accSecTerminalNotice: 'دورة حياة أمان هذا الحساب نهائية. لا يمكن منح الموافقة أو سحبها بعد الإبطال أو الحذف، وقد انتهت الجلسة.',
+  accSecRevocationsHead: 'الإبطالات ({n})',
+  accSecRevocationsEmpty: 'لا توجد موضوعات إبطال مسجّلة.',
+  accSecAuditHead: 'التدقيق ({count} مدخلاً؛ أحدث {shown} معروضة)',
+  accSecAuditEmpty: 'لا توجد مدخلات تدقيق مسجّلة.',
+  accSecReadonlyNote: 'الحالة للقراءة فقط حتى تؤكد إجراءً. الحذف شاهد أمني نهائي وليس محواً للبيانات.',
+  accSecRecording: 'جارٍ التسجيل…',
+  accSecCancel: 'إلغاء',
+  accSecDialogIntro: 'عند التأكيد تُرسَل confirm: true و expectedRevision: {revision} و commandId مُولَّد. يُؤخذ حسابك والفاعل من الجلسة المتحققة؛ لا ترسل هذه الصفحة معرّف حساب أو فاعل.',
+  accSecExpectedRevision: 'المراجعة المتوقعة',
+  accSecNothingSent: 'لن يُرسَل شيء حتى تضغط على {confirm}. Escape يلغي.',
+  accSecStaleNotice: 'تغيّرت حالة أمان الحساب منذ عرض المراجعة {previous}. حُدِّثت الحالة إلى المراجعة {next} — لم يُكتب شيء. راجع الحالة المحدّثة ثم أكّد مرة أخرى للمتابعة.',
+  accSecStaleRefreshFailed: 'تغيّرت الحالة منذ عرض هذه المراجعة وتعذّر قراءة الحالة المحدّثة. أغلق هذا المربع، واضغط تحديث الحالة، ثم أكّد مرة أخرى. لم يُكتب شيء.',
+  accSecRecentRequired: 'مطلوب تسجيل دخول حديث قبل هذا الإجراء. أعد المصادقة مع Google ثم اضغط تحديث الحالة وأكّد مرة أخرى. لم يتغيّر شيء.',
+  accSecActionRefused: 'رفض الخادم هذا الإجراء. لم يتغيّر شيء.',
+  accSecNothingChanged: 'لم يتغيّر شيء.',
+  accSecIdempotentNotice: '{action}: هذا الأمر مسجّل مسبقاً — الحالة الحالية معروضة ولم يُكتب شيء مرة أخرى.',
+  accSecRecordedNotice: '{action}: سُجّل. الحالة أدناه هي عرض الخادم بعد الانتقال (المراجعة {revision}).',
+  accSecActionGrantLabel: 'منح الموافقة',
+  accSecActionGrantTitle: 'منح موافقة الحساب؟',
+  accSecActionGrantConfirm: 'تأكيد منح الموافقة',
+  accSecActionGrantDesc: 'يسجّل موافقتك الصريحة لهذا الحساب. تزيد حقبة الموافقة بمقدار واحد ويُكتب التغيير في سجل التدقيق الملحق فقط بلا تعديل مع هوية جلستك المتحققة ووقت الخادم.',
+  accSecActionWithdrawLabel: 'سحب الموافقة',
+  accSecActionWithdrawTitle: 'سحب موافقة الحساب؟',
+  accSecActionWithdrawConfirm: 'تأكيد سحب الموافقة',
+  accSecActionWithdrawDesc: 'يسحب الموافقة المسجّلة لهذا الحساب. تزيد حقبة الموافقة وحقبة الإبطال كلٌّ بمقدار واحد ويُضاف موضوع إبطال للموافقة إلى السجل.',
+  accSecActionRevokeLabel: 'إبطال الحساب',
+  accSecActionRevokeTitle: 'إبطال هذا الحساب؟',
+  accSecActionRevokeConfirm: 'تأكيد إبطال الحساب',
+  accSecActionRevokeDesc: 'الإبطال نهائي. تصبح دورة الحياة «مبطل»، وتزيد حقبة الإبطال بمقدار واحد ويُعطَّل الحساب وتنتهي جلستك. لا يمكن منح الموافقة أو سحبها أو تنفيذ أي إجراء أمني آخر بعد الإبطال.',
+  accSecActionDeleteLabel: 'حذف الحساب',
+  accSecActionDeleteTitle: 'حذف هذا الحساب؟',
+  accSecActionDeleteConfirm: 'تأكيد حذف الحساب',
+  accSecActionDeleteDesc: 'الحذف نهائي. تصبح دورة الحياة «محذوف»، وتزيد حقبة الإبطال بمقدار واحد ويُعطّل الحساب وتنتهي جلستك. هذا شاهد أمني وليس محواً للبيانات: يبقى سجل التدقيق وبقية السجلات.',
+  accSecLifecycleActive: 'نشط',
+  accSecLifecycleSuspended: 'معلّق',
+  accSecLifecycleDisabled: 'معطّل',
+  accSecLifecycleRevoked: 'مبطل',
+  accSecLifecycleDeleted: 'محذوف',
+  accSecConsentNotRecorded: 'غير مسجّلة',
+  accSecConsentGranted: 'ممنوحة',
+  accSecConsentWithdrawn: 'مسحوبة',
+  // SW-604 (W598-F1) — terminal account signed-out state.
+  accountTerminalRevokedTitle: 'تم إبطال الحساب',
+  accountTerminalDeletedTitle: 'تم حذف الحساب',
+  accountTerminalInactiveTitle: 'الحساب غير نشط',
+  accountTerminalBody: 'تم تسجيل خروجك. تسجيل الدخول معطّل لهذا الحساب.',
+  accountTerminalRevokedHint: 'انتهت جلسة هذا الحساب لأن دورة حياة أمان الحساب نهائية. يبقى الإبطال مسجلاً ولا يمكن التراجع عنه.',
+  accountTerminalDeletedHint: 'دورة حياة أمان الحساب هي «محذوف». تبقى سجلات التدقيق؛ الحذف شاهد أمني وليس محواً للبيانات.',
+  accountTerminalInactiveHint: 'رفضت بيئة التشغيل هذه الجلسة لأن الحساب غير نشط. تواصل مع مالك النسخة إن كان هذا غير متوقع.',
+  accountTerminalKicker: 'أمان الحساب',
+  accountTerminalSignInDisabled: 'تسجيل الدخول معطّل',
+  accountTerminalHeader: 'الحساب مغلق',
+  accountTerminalHeaderSub: 'هذا الحساب لم يعد قادراً على تسجيل الدخول',
+  // SW-604 (W598-F2) — Steer queue button/dialog/notices.
+  steerButton: 'توجيه…',
+  steerButtonAriaPrefix: 'توجيه الطلب المعلّق',
+  steerButtonAriaSuffix: 'أضف إرشاداً لتشغيله التالي',
+  steerButtonTitle: 'أضف إرشاد المالك إلى تعليمات التشغيل التالي لهذا الطلب المعلّق. لا يرسل الطلب ولا يوقفه ولا يستأنفه ولا يزيل الإيقاف.',
+  steerModalAria: 'توجيه طلب معلّق',
+  steerModalTitle: 'هل تريد توجيه هذا الطلب المعلّق؟',
+  steerModalDesc: 'يضيف التوجيه إرشاد المالك إلى تعليمات الطلب لتشغيله التالي. يسجّل مراجعة جديدة؛ ولا يرسل الطلب الآن ولا يغيّر حالته ولا يوقف أو يستأنف أي شيء ولا يزيل الإيقاف.',
+  steerRevisionWord: 'المراجعة',
+  steerGuidanceLabel: 'إرشاد للتشغيل التالي',
+  steerGuidancePlaceholder: 'أضف تعليمات لتشغيل هذا الطلب التالي…',
+  steerHelp: 'يُسجَّل الآن بشكل دائم ويُستخدم عندما يعمل هذا الطلب لاحقاً. لا يمكن توجيه الطلبات قيد التشغيل؛ وتبقى حالة الطابور والإيقاف كما هي.',
+  steerConfirm: 'تأكيد التوجيه',
+  steerRecording: 'جارٍ تسجيل الإرشاد…',
+  steerCancel: 'الاحتفاظ بدون توجيه',
+  steerFooter: 'لن يُرسَل شيء حتى تضغط على تأكيد التوجيه. Escape يلغي.',
+  steerReloadQueue: 'إعادة تحميل الطابور',
+  steerEmptyError: 'لا يمكن أن يكون الإرشاد فارغاً. لم يُرسَل شيء.',
+  steerReloadedNotice: 'أُعيد تحميل الطابور: هذا الطلب الآن عند المراجعة {revision}. بقي إرشادك — راجعه، ثم اضغط تأكيد التوجيه مرة أخرى. لم يُستبدل شيء.',
+  steerConflictNotice: 'تغيّر هذا الطلب منذ فتحته — وهو الآن عند المراجعة {revision}. بقي إرشادك؛ أعد تحميل الطابور، راجعه، ثم اضغط تأكيد التوجيه مرة أخرى. لم يُستبدل شيء.',
+  steerUnavailableStateNotice: 'لم يعد بالإمكان توجيه هذا الطلب ({code}). بقي إرشادك ولم يُكتب شيء. أعد تحميل الطابور لرؤية حالته الحالية.',
+  steerNoLongerQueuedNotice: 'أُعيد تحميل الطابور — لم يعد هذا الطلب في قائمة الانتظار أو الانتظار، لذلك لم يعد التوجيه متاحاً.',
+  steerRefreshToast: 'أُعيد التحميل — لم يعد التوجيه متاحاً لهذا الطلب.',
+  steerUnavailableToast: 'التوجيه متاح فقط للطلبات في قائمة الانتظار أو الانتظار. لا تُعدَّل الطلبات قيد التشغيل أو الملغاة في مكانها.',
+  steerMissingToast: 'لم يعد هذا الطلب في الطابور النشط.',
+  steerSuccessNotice: 'سُجّل إرشاد التوجيه عند المراجعة {revision}{blocked}. يُطبَّق عند التشغيل التالي لهذا الطلب؛ وتبقى الحالة والإيقاف كما هما.',
+  steerBlockedSuffix: ' — ما زال الإيقاف يحجب الإرسال',
+  steerSuccessToast: 'سُجّل إرشاد التوجيه — لم يبدأ هذا الطلب ولم يتوقف ولم يُستأنف.',
+  steerBlockedToast: 'سُجّل إرشاد التوجيه — ما زال الإيقاف يحجب الإرسال.',
+  steerDismissQueueNotice: 'إخفاء تنبيه الطابور',
 };
 const NAV = [
   { id: 'home', label: 'Home', icon: '⌂' },
@@ -747,6 +866,7 @@ function themeSettingsCardHtml(filter = filterSettingsSections(settingsSearchQue
 }
 function currentLocale() { return document.documentElement.lang === 'ar' ? 'ar' : 'en'; }
 function uiText(key, fallback) { return currentLocale() === 'ar' ? (UI_TEXT_AR[key] ?? fallback) : fallback; }
+function uiTextFmt(key, fallback, vars) { let text = uiText(key, fallback); for (const [name, value] of Object.entries(vars || {})) text = text.split(`{${name}}`).join(String(value)); return text; }
 function viewMetaFor(view) { return currentLocale() === 'ar' ? (VIEW_META_AR[view] || VIEW_META[view] || VIEW_META.chat) : (VIEW_META[view] || VIEW_META.chat); }
 function modeMetaFor(mode) { return currentLocale() === 'ar' ? (MODE_META_AR[mode] || MODE_META[mode]) : MODE_META[mode]; }
 function translateStaticShell() {
@@ -4118,7 +4238,7 @@ function queueRowHtml(row, index) {
     <div class="queue-row-preview" dir="auto">${esc(queuePreview(row))}</div>
     <div class="queue-row-actions">
       <button type="button" class="btn small" data-queue-edit="${esc(row.id)}"${canMutate ? '' : ' disabled'}>Edit</button>
-      ${canSteer ? `<button type="button" class="btn small" data-queue-steer="${esc(row.id)}" aria-label="Steer pending prompt ${esc(queueTitle(row))}: add guidance for its next run" title="Add owner guidance to the instructions for the next run of this pending prompt. It does not send, stop or resume work and does not clear Stop.">Steer…</button>` : ''}
+      ${canSteer ? `<button type="button" class="btn small" data-queue-steer="${esc(row.id)}" aria-label="${esc(uiText('steerButtonAriaPrefix', 'Steer pending prompt'))} ${esc(queueTitle(row))}: ${esc(uiText('steerButtonAriaSuffix', 'add guidance for its next run'))}" title="${esc(uiText('steerButtonTitle', 'Add owner guidance to the instructions for the next run of this pending prompt. It does not send, stop or resume work and does not clear Stop.'))}">${esc(uiText('steerButton', 'Steer…'))}</button>` : ''}
       <button type="button" class="btn small" data-queue-send-now="${esc(row.id)}"${canMutate ? '' : ' disabled'}>Send now</button>
       <button type="button" class="btn small danger" data-queue-delete="${esc(row.id)}"${canMutate ? '' : ' disabled'}>Delete</button>
       ${row.status === 'running' ? '<span class="muted small">Running — never edited in place.</span>' : ''}
@@ -4132,7 +4252,7 @@ function queueUndoHtml() {
 }
 function queueNoticeHtml() {
   const n = state.queueNotice; if (!n) return '';
-  return `<div class="queue-notice ${esc(n.tone || 'info')}" role="status" aria-live="polite"><span>${esc(n.text)}</span><button type="button" class="btn small ghost" data-queue-notice-dismiss aria-label="Dismiss queue notice">✕</button></div>`;
+  return `<div class="queue-notice ${esc(n.tone || 'info')}" role="status" aria-live="polite"><span>${esc(n.text)}</span><button type="button" class="btn small ghost" data-queue-notice-dismiss aria-label="${esc(uiText('steerDismissQueueNotice', 'Dismiss queue notice'))}">✕</button></div>`;
 }
 function queueTrayHtml() {
   const items = queueOrderedItems();
@@ -4521,24 +4641,24 @@ function queueRowSteerable(row) {
 function queueSteerNoticeHtml(notice, { reload = false } = {}) {
   if (!notice) return '<div id="queue-steer-notice" class="queue-edit-notice" role="status" aria-live="polite"></div>';
   const tone = notice.tone || 'info';
-  const action = reload ? ' <button type="button" class="btn small" id="queue-steer-reload" data-queue-steer-reload>Reload queue</button>' : '';
+  const action = reload ? ` <button type="button" class="btn small" id="queue-steer-reload" data-queue-steer-reload>${esc(uiText('steerReloadQueue', 'Reload queue'))}</button>` : '';
   return `<div id="queue-steer-notice" class="queue-edit-notice ${esc(tone)}" role="${tone === 'error' ? 'alert' : 'status'}" aria-live="polite">${esc(notice.text)}${action}</div>`;
 }
 function queueSteerModalHtml(st) {
   const busy = Boolean(st.busy);
   const disabled = busy || !String(st.guidance || '').trim();
-  return `<div class="queue-steer-modal" role="group" aria-label="Steer pending prompt">
-    <h2 id="v3-modal-title">Steer this pending prompt?</h2>
-    <p class="muted small">Steer adds owner guidance to the prompt's instructions for its next run. It records a new revision; it does not send the prompt now, change its status, stop or resume anything, or clear a Stop.</p>
-    <p><strong>${esc(st.title || st.id)}</strong> <span class="muted small">· ${esc(st.status || 'queued')} · revision ${esc(String(st.revision))}</span></p>
-    <label class="queue-steer-label" for="queue-steer-guidance">Guidance for its next run</label>
-    <textarea id="queue-steer-guidance" class="queue-edit-text" rows="6" maxlength="20000" spellcheck="true" dir="auto" aria-describedby="queue-steer-help" placeholder="Add instructions for the next run of this prompt…">${esc(st.guidance || '')}</textarea>
-    <p class="muted small queue-steer-help" id="queue-steer-help">Recorded durably now and used when this prompt next runs. Running prompts cannot be steered; the queue status and Stop stay unchanged.</p>
+  return `<div class="queue-steer-modal" role="group" aria-label="${esc(uiText('steerModalAria', 'Steer pending prompt'))}">
+    <h2 id="v3-modal-title">${esc(uiText('steerModalTitle', 'Steer this pending prompt?'))}</h2>
+    <p class="muted small">${esc(uiText('steerModalDesc', "Steer adds owner guidance to the prompt's instructions for its next run. It records a new revision; it does not send the prompt now, change its status, stop or resume anything, or clear a Stop."))}</p>
+    <p><strong dir="auto">${esc(st.title || st.id)}</strong> <span class="muted small">· ${esc(st.status || 'queued')} · ${esc(uiText('steerRevisionWord', 'revision'))} ${esc(String(st.revision))}</span></p>
+    <label class="queue-steer-label" for="queue-steer-guidance">${esc(uiText('steerGuidanceLabel', 'Guidance for its next run'))}</label>
+    <textarea id="queue-steer-guidance" class="queue-edit-text" rows="6" maxlength="20000" spellcheck="true" dir="auto" aria-describedby="queue-steer-help" placeholder="${esc(uiText('steerGuidancePlaceholder', 'Add instructions for the next run of this prompt…'))}">${esc(st.guidance || '')}</textarea>
+    <p class="muted small queue-steer-help" id="queue-steer-help">${esc(uiText('steerHelp', 'Recorded durably now and used when this prompt next runs. Running prompts cannot be steered; the queue status and Stop stay unchanged.'))}</p>
     ${queueSteerNoticeHtml(st.notice, { reload: Boolean(st.reload) })}
     <div class="queue-edit-actions">
-      <button type="button" class="btn small primary" id="queue-steer-confirm"${disabled ? ' disabled' : ''}>${busy ? 'Recording guidance…' : 'Confirm steer'}</button>
-      <button type="button" class="btn small" id="queue-steer-cancel">Keep without steering</button>
-      <span class="muted small">Nothing is sent until you press Confirm steer. Esc cancels.</span>
+      <button type="button" class="btn small primary" id="queue-steer-confirm"${disabled ? ' disabled' : ''}>${busy ? esc(uiText('steerRecording', 'Recording guidance…')) : esc(uiText('steerConfirm', 'Confirm steer'))}</button>
+      <button type="button" class="btn small" id="queue-steer-cancel">${esc(uiText('steerCancel', 'Keep without steering'))}</button>
+      <span class="muted small">${esc(uiText('steerFooter', 'Nothing is sent until you press Confirm steer. Esc cancels.'))}</span>
     </div>
   </div>`;
 }
@@ -4570,8 +4690,8 @@ function renderQueueSteerModal() {
 }
 function openQueueSteerModal(id) {
   const row = queueRowById(id);
-  if (!row) { toast('This prompt is no longer in the active queue.'); return; }
-  if (!queueRowSteerable(row)) { toast('Steer is available only for queued or waiting prompts. Running or cancelled prompts are never edited in place.'); return; }
+  if (!row) { toast(uiText('steerMissingToast', 'This prompt is no longer in the active queue.')); return; }
+  if (!queueRowSteerable(row)) { toast(uiText('steerUnavailableToast', 'Steer is available only for queued or waiting prompts. Running or cancelled prompts are never edited in place.')); return; }
   state.queueSteer = { id, title: queueTitle(row), status: row.status, revision: Number(row.version ?? 1), guidance: '', busy: false, notice: null, reload: false };
   openModal(queueSteerModalHtml(state.queueSteer));
   bindQueueSteerModal();
@@ -4584,13 +4704,13 @@ async function reloadQueueSteerAfterConflict() {
   const row = queueRowById(st.id);
   if (!queueRowSteerable(row)) {
     state.queueSteer = null; closeModal();
-    state.queueNotice = { tone: 'warning', text: 'Reloaded the queue — this prompt is no longer queued or waiting, so Steer is no longer available.' };
-    renderQueueUi(); toast('Reloaded — Steer is no longer available for this prompt.');
+    state.queueNotice = { tone: 'warning', text: uiText('steerNoLongerQueuedNotice', 'Reloaded the queue — this prompt is no longer queued or waiting, so Steer is no longer available.') };
+    renderQueueUi(); toast(uiText('steerRefreshToast', 'Reloaded — Steer is no longer available for this prompt.'));
     return;
   }
   st.title = queueTitle(row); st.status = row.status; st.revision = Number(row.version ?? st.revision);
   st.busy = false; st.reload = false;
-  st.notice = { tone: 'warning', text: `Reloaded the queue: this prompt is now revision ${st.revision}. Your guidance is kept — review it, then Confirm steer again. Nothing was overwritten.` };
+  st.notice = { tone: 'warning', text: uiTextFmt('steerReloadedNotice', 'Reloaded the queue: this prompt is now revision {revision}. Your guidance is kept — review it, then Confirm steer again. Nothing was overwritten.', { revision: st.revision }) };
   renderQueueSteerModal();
 }
 // W590-F1: a successful Steer confirm closes the dialog and then reloads the
@@ -4614,7 +4734,7 @@ function restoreQueueSteerFocusAfterConfirm(id) {
 async function confirmQueueSteer() {
   const st = state.queueSteer; if (!st || st.busy) return;
   if (!String(st.guidance || '').trim()) {
-    st.notice = { tone: 'error', text: 'Guidance cannot be empty. Nothing was sent.' };
+    st.notice = { tone: 'error', text: uiText('steerEmptyError', 'Guidance cannot be empty. Nothing was sent.') };
     renderQueueSteerModal(); return;
   }
   st.busy = true; st.notice = null; st.reload = false;
@@ -4626,8 +4746,8 @@ async function confirmQueueSteer() {
     state.queueSteer = null;
     closeModal();
     const blocked = res?.dispatchBlocked === true;
-    state.queueNotice = { tone: 'ok', text: `Steer guidance recorded at revision ${res?.version ?? '?'}${blocked ? ' — dispatch is still blocked by Stop' : ''}. It applies when this prompt next runs; status and Stop are unchanged.` };
-    toast(blocked ? 'Steer guidance recorded — Stop still blocks dispatch.' : 'Steer guidance recorded — this prompt was not started, stopped or resumed.');
+    state.queueNotice = { tone: 'ok', text: uiTextFmt('steerSuccessNotice', 'Steer guidance recorded at revision {revision}{blocked}. It applies when this prompt next runs; status and Stop are unchanged.', { revision: res?.version ?? '?', blocked: blocked ? uiText('steerBlockedSuffix', ' — dispatch is still blocked by Stop') : '' }) };
+    toast(blocked ? uiText('steerBlockedToast', 'Steer guidance recorded — Stop still blocks dispatch.') : uiText('steerSuccessToast', 'Steer guidance recorded — this prompt was not started, stopped or resumed.'));
     await reloadQueueAfterAction();
     restoreQueueSteerFocusAfterConfirm(st.id);
   } catch (error) {
@@ -4639,10 +4759,10 @@ async function confirmQueueSteer() {
       const current = Number(data.currentRevision ?? data.details?.currentRevision);
       if (Number.isFinite(current) && current >= 1) st.revision = current;
       st.reload = true;
-      st.notice = { tone: 'warning', text: `This prompt changed since you opened it — it is now revision ${Number.isFinite(current) ? current : 'new'}. Your guidance is kept; reload the queue, review it, then Confirm steer again. Nothing was overwritten.` };
+      st.notice = { tone: 'warning', text: uiTextFmt('steerConflictNotice', 'This prompt changed since you opened it — it is now revision {revision}. Your guidance is kept; reload the queue, review it, then Confirm steer again. Nothing was overwritten.', { revision: Number.isFinite(current) ? current : 'new' }) };
     } else if (error?.status === 409 && ['steer/claimed', 'steer/invalid-state', 'steer/cancelled', 'steer/deleted'].includes(code)) {
       st.reload = true;
-      st.notice = { tone: 'warning', text: `This prompt can no longer be steered (${code}). Your guidance is kept and nothing was written. Reload the queue to see its current status.` };
+      st.notice = { tone: 'warning', text: uiTextFmt('steerUnavailableStateNotice', 'This prompt can no longer be steered ({code}). Your guidance is kept and nothing was written. Reload the queue to see its current status.', { code }) };
     } else {
       st.notice = { tone: 'error', text: apiErrorText(error) };
     }
@@ -14653,11 +14773,16 @@ function renderSettings() {
 //     re-authenticate guidance and refreshes the status;
 //   * 409 account-security/stale-state re-reads the status, updates the
 //     dialog's expectedRevision and asks the owner to confirm again (nothing
-//     is re-sent automatically).
+//     is re-sent automatically);
+//   * a terminal response (revoked/deleted) ends this browser's signed-in
+//     view: finishSignedOut paints the localized terminal landing ("signed
+//     out; sign-in disabled"), clears workspace memory and stops polling.
+//     The central session gate refuses the same session on the next request
+//     (403 principal/inactive + accountTerminal), and createSession refuses a
+//     terminal account; the UI never reports that refusal as "Owner-only".
 //
-// Copy is English only in this slice: the Arabic/RTL translated help for this
-// new section is still open (documented gap); the shared Settings shell keeps
-// its own locale behavior.
+// Copy is localized through uiText()/UI_TEXT_AR for both English and Arabic
+// (RTL). User-authored guidance stays dir="auto".
 // ---------------------------------------------------------------------------
 const V7_ACCOUNT_SECURITY = Object.freeze({
   schema: 'shall.v7AccountSecurity.v1',
@@ -14665,24 +14790,32 @@ const V7_ACCOUNT_SECURITY = Object.freeze({
 });
 const V7_ACCOUNT_SECURITY_ACTION_META = Object.freeze({
   grantConsent: Object.freeze({
-    key: 'grantConsent', label: 'Grant consent', title: 'Grant account consent?', confirm: 'Confirm grant consent',
+    key: 'grantConsent', label: 'Grant consent', labelKey: 'accSecActionGrantLabel',
+    title: 'Grant account consent?', titleKey: 'accSecActionGrantTitle',
+    confirm: 'Confirm grant consent', confirmKey: 'accSecActionGrantConfirm', descKey: 'accSecActionGrantDesc',
     path: '/api/v1/v7/account-security/consent/grant', danger: false,
     description: 'Records your explicit consent for this account. The consent epoch increases by one and the change is written to the append-only audit ledger with your verified session identity and server time.',
   }),
   withdrawConsent: Object.freeze({
-    key: 'withdrawConsent', label: 'Withdraw consent', title: 'Withdraw account consent?', confirm: 'Confirm withdraw consent',
+    key: 'withdrawConsent', label: 'Withdraw consent', labelKey: 'accSecActionWithdrawLabel',
+    title: 'Withdraw account consent?', titleKey: 'accSecActionWithdrawTitle',
+    confirm: 'Confirm withdraw consent', confirmKey: 'accSecActionWithdrawConfirm', descKey: 'accSecActionWithdrawDesc',
     path: '/api/v1/v7/account-security/consent/withdraw', danger: true,
     description: 'Withdraws the recorded consent for this account. The consent epoch and the revocation epoch each increase by one and a consent revocation subject is added to the ledger.',
   }),
   revoke: Object.freeze({
-    key: 'revoke', label: 'Revoke account', title: 'Revoke this account?', confirm: 'Confirm revoke account',
+    key: 'revoke', label: 'Revoke account', labelKey: 'accSecActionRevokeLabel',
+    title: 'Revoke this account?', titleKey: 'accSecActionRevokeTitle',
+    confirm: 'Confirm revoke account', confirmKey: 'accSecActionRevokeConfirm', descKey: 'accSecActionRevokeDesc',
     path: '/api/v1/v7/account-security/revoke', danger: true,
-    description: 'Revoking is terminal. The lifecycle state becomes revoked, the revocation epoch increases by one and the account is disabled. Consent can no longer be granted or withdrawn; only delete remains afterwards.',
+    description: 'Revoking is terminal. The lifecycle state becomes revoked, the revocation epoch increases by one, the account is disabled and this session ends. Consent can no longer be granted or withdrawn and no further account security action is available afterwards.',
   }),
   delete: Object.freeze({
-    key: 'delete', label: 'Delete account', title: 'Delete this account?', confirm: 'Confirm delete account',
+    key: 'delete', label: 'Delete account', labelKey: 'accSecActionDeleteLabel',
+    title: 'Delete this account?', titleKey: 'accSecActionDeleteTitle',
+    confirm: 'Confirm delete account', confirmKey: 'accSecActionDeleteConfirm', descKey: 'accSecActionDeleteDesc',
     path: '/api/v1/v7/account-security/delete', danger: true,
-    description: 'Deleting is terminal. The lifecycle state becomes deleted, the revocation epoch increases by one and the account is disabled. This is a security tombstone, not a data purge: ledger history and other records are kept.',
+    description: 'Deleting is terminal. The lifecycle state becomes deleted, the revocation epoch increases by one, the account is disabled and this session ends. This is a security tombstone, not a data purge: ledger history and other records are kept.',
   }),
 });
 const settingsAccountSecurityUi = {
@@ -14704,20 +14837,32 @@ function accountSecurityStatusView(value) {
     && value.capabilities && typeof value.capabilities === 'object'
     && value.requirements && typeof value.requirements === 'object');
 }
+function accountSecurityMetaText(meta, field) {
+  const key = field === 'description' ? meta.descKey : meta[`${field}Key`];
+  return key ? uiText(key, meta[field]) : meta[field];
+}
+function accountSecurityDisplayValue(value, kind) {
+  if (currentLocale() !== 'ar') return value;
+  const map = kind === 'consent'
+    ? { not_recorded: 'accSecConsentNotRecorded', granted: 'accSecConsentGranted', withdrawn: 'accSecConsentWithdrawn' }
+    : { active: 'accSecLifecycleActive', suspended: 'accSecLifecycleSuspended', disabled: 'accSecLifecycleDisabled', revoked: 'accSecLifecycleRevoked', deleted: 'accSecLifecycleDeleted' };
+  const key = map[value];
+  return key ? uiText(key, String(value)) : value;
+}
 function accountSecurityReauthGuidanceHtml() {
-  return `<div class="v7-alert" role="alert" data-account-security-reauth-guidance="1"><strong>Recent sign-in required.</strong> Changing account consent or lifecycle needs a session authenticated in the last few minutes. Re-authenticate with Google, then press Refresh status. <div class="row" style="margin-top:6px;"><button type="button" class="btn small" data-account-security-reauth="1">Re-authenticate with Google</button><button type="button" class="btn small" data-account-security-refresh="1">Refresh status</button></div><div class="muted small" style="margin-top:4px;">Nothing is changed until you confirm an action after the refresh.</div></div>`;
+  return `<div class="v7-alert" role="alert" data-account-security-reauth-guidance="1"><strong>${esc(uiText('accSecReauthTitle', 'Recent sign-in required.'))}</strong> ${esc(uiText('accSecReauthBody', 'Changing account consent or lifecycle needs a session authenticated in the last few minutes. Re-authenticate with Google, then press Refresh status.'))} <div class="row" style="margin-top:6px;"><button type="button" class="btn small" data-account-security-reauth="1">${esc(uiText('accSecReauthButton', 'Re-authenticate with Google'))}</button><button type="button" class="btn small" data-account-security-refresh="1">${esc(uiText('accSecRefresh', 'Refresh status'))}</button></div><div class="muted small" style="margin-top:4px;">${esc(uiText('accSecReauthNote', 'Nothing is changed until you confirm an action after the refresh.'))}</div></div>`;
 }
 function settingsAccountSecurityBodyHtml() {
   const ui = settingsAccountSecurityUi;
   if (ui.blocked) {
-    return `<div class="v7-alert" role="alert" data-account-security-blocked="1"><strong>Owner-only.</strong> ${esc(ui.blockedMessage || 'Only the instance owner can read or change account security. No live state is shown.')} <button type="button" class="btn small" data-account-security-refresh="1"${ui.loading ? ' disabled' : ''}>${ui.loading ? 'Checking…' : 'Retry'}</button></div>`;
+    return `<div class="v7-alert" role="alert" data-account-security-blocked="1"><strong>${esc(uiText('accSecOwnerOnly', 'Owner-only.'))}</strong> ${esc(ui.blockedMessage || uiText('accSecBlockedDefault', 'Only the instance owner can read or change account security. No live state is shown.'))} <button type="button" class="btn small" data-account-security-refresh="1"${ui.loading ? ' disabled' : ''}>${esc(ui.loading ? uiText('accSecChecking', 'Checking…') : uiText('accSecRetry', 'Retry'))}</button></div>`;
   }
-  const toolbar = `<div class="v7-toolbar"><button type="button" class="btn small" id="v3-account-security-refresh" data-account-security-refresh="1"${ui.loading ? ' disabled' : ''}>${ui.loading ? 'Refreshing…' : 'Refresh status'}</button><span class="muted small" data-account-security-loaded-at="1">Last read: ${esc(ui.loadedAt ? fmtTime(ui.loadedAt) : 'never')}${ui.loading && ui.loaded ? ' · updating…' : ''}</span></div>`;
-  const err = ui.error ? `<div class="v7-alert" role="alert" data-account-security-load-error="1"><strong>Status unavailable.</strong> ${esc(ui.error)}</div>` : '';
-  const action = `${ui.actionError ? `<div class="v7-alert" role="alert" data-account-security-action-error="1"><strong>Action failed.</strong> ${esc(ui.actionError)}</div>` : ''}${ui.actionNotice ? `<div class="v7-notice" role="status" data-account-security-action-notice="1">${esc(ui.actionNotice)}</div>` : ''}`;
+  const toolbar = `<div class="v7-toolbar"><button type="button" class="btn small" id="v3-account-security-refresh" data-account-security-refresh="1"${ui.loading ? ' disabled' : ''}>${esc(ui.loading ? uiText('accSecRefreshing', 'Refreshing…') : uiText('accSecRefresh', 'Refresh status'))}</button><span class="muted small" data-account-security-loaded-at="1">${esc(uiText('accSecLastRead', 'Last read:'))} ${esc(ui.loadedAt ? fmtTime(ui.loadedAt) : uiText('accSecNever', 'never'))}${ui.loading && ui.loaded ? esc(uiText('accSecUpdating', ' · updating…')) : ''}</span></div>`;
+  const err = ui.error ? `<div class="v7-alert" role="alert" data-account-security-load-error="1"><strong>${esc(uiText('accSecStatusUnavailable', 'Status unavailable.'))}</strong> ${esc(ui.error)}</div>` : '';
+  const action = `${ui.actionError ? `<div class="v7-alert" role="alert" data-account-security-action-error="1"><strong>${esc(uiText('accSecActionFailed', 'Action failed.'))}</strong> ${esc(ui.actionError)}</div>` : ''}${ui.actionNotice ? `<div class="v7-notice" role="status" data-account-security-action-notice="1">${esc(ui.actionNotice)}</div>` : ''}`;
   const s = ui.status;
   if (!s) {
-    return `<div aria-busy="${ui.loading ? 'true' : 'false'}" data-account-security-status="1">${toolbar}${err}${action}<p class="muted small" data-account-security-empty="1">${ui.loading ? 'Reading your account security status…' : 'No account security status is loaded. Press Refresh status to read it.'}</p></div>`;
+    return `<div aria-busy="${ui.loading ? 'true' : 'false'}" data-account-security-status="1">${toolbar}${err}${action}<p class="muted small" data-account-security-empty="1">${esc(ui.loading ? uiText('accSecReading', 'Reading your account security status…') : uiText('accSecEmpty', 'No account security status is loaded. Press Refresh status to read it.'))}</p></div>`;
   }
   const state = s.state || {};
   const epochs = s.epochs || {};
@@ -14726,43 +14871,44 @@ function settingsAccountSecurityBodyHtml() {
   const revoked = Array.isArray(s.revoked) ? s.revoked : [];
   const revocations = Array.isArray(s.revocations) ? s.revocations : [];
   const audit = s.audit && Array.isArray(s.audit.entries) ? s.audit : { count: 0, entries: [] };
+  const terminal = s.terminal === true;
   const fresh = requirements.recentAuthSatisfied === true && !s.reauth && !ui.reauthNeeded;
   const summary = `<div class="v7-kpi-grid" data-account-security-summary="1">
-      <div class="v7-kpi"><span class="muted small">Lifecycle</span><strong data-account-security-lifecycle="1">${esc(String(state.lifecycleState ?? '—'))}</strong></div>
-      <div class="v7-kpi"><span class="muted small">Consent</span><strong data-account-security-consent="1">${esc(String(state.consentState ?? '—'))}</strong></div>
-      <div class="v7-kpi"><span class="muted small">Consent epoch</span><strong data-account-security-consent-epoch="1">${esc(String(epochs.consent ?? '—'))}</strong></div>
-      <div class="v7-kpi"><span class="muted small">Revocation epoch</span><strong data-account-security-revocation-epoch="1">${esc(String(epochs.revocation ?? '—'))}</strong></div>
-      <div class="v7-kpi"><span class="muted small">Revision</span><strong data-account-security-revision="1">${esc(String(state.revision ?? '—'))}</strong></div>
-      <div class="v7-kpi"><span class="muted small">Updated</span><strong>${esc(state.updatedAt ? fmtTime(state.updatedAt) : '—')}</strong></div>
+      <div class="v7-kpi"><span class="muted small">${esc(uiText('accSecLifecycle', 'Lifecycle'))}</span><strong data-account-security-lifecycle="1">${esc(String(accountSecurityDisplayValue(state.lifecycleState, 'lifecycle') ?? '—'))}</strong></div>
+      <div class="v7-kpi"><span class="muted small">${esc(uiText('accSecConsent', 'Consent'))}</span><strong data-account-security-consent="1">${esc(String(accountSecurityDisplayValue(state.consentState, 'consent') ?? '—'))}</strong></div>
+      <div class="v7-kpi"><span class="muted small">${esc(uiText('accSecConsentEpoch', 'Consent epoch'))}</span><strong data-account-security-consent-epoch="1">${esc(String(epochs.consent ?? '—'))}</strong></div>
+      <div class="v7-kpi"><span class="muted small">${esc(uiText('accSecRevocationEpoch', 'Revocation epoch'))}</span><strong data-account-security-revocation-epoch="1">${esc(String(epochs.revocation ?? '—'))}</strong></div>
+      <div class="v7-kpi"><span class="muted small">${esc(uiText('accSecRevision', 'Revision'))}</span><strong data-account-security-revision="1">${esc(String(state.revision ?? '—'))}</strong></div>
+      <div class="v7-kpi"><span class="muted small">${esc(uiText('accSecUpdated', 'Updated'))}</span><strong>${esc(state.updatedAt ? fmtTime(state.updatedAt) : '—')}</strong></div>
     </div>`;
-  const authLine = fresh
-    ? `<p class="muted small" data-account-security-recent-auth="1">Recent sign-in satisfied${requirements.recentAuthenticatedAt ? ` (verified ${esc(fmtTime(requirements.recentAuthenticatedAt))})` : ''}. The recent-auth window is ${esc(String(Math.round(Number(requirements.recentAuthWindowMs || 0) / 60000)))} minutes.</p>`
-    : accountSecurityReauthGuidanceHtml();
-  const actionBtn = (key, id, label) => `<button type="button" class="btn small" id="${id}" data-account-security-action="${key}" aria-haspopup="dialog" aria-describedby="v3-account-security-actions-help"${(ui.loading || caps[key] !== true) ? ' disabled' : ''}>${esc(label)}</button>`;
-  const actions = `<div class="row" data-account-security-actions="1">
-      ${actionBtn('grantConsent', 'v3-account-security-grant', 'Grant consent')}
-      ${actionBtn('withdrawConsent', 'v3-account-security-withdraw', 'Withdraw consent')}
-      ${actionBtn('revoke', 'v3-account-security-revoke', 'Revoke account')}
-      ${actionBtn('delete', 'v3-account-security-delete', 'Delete account')}
+  const authLine = terminal ? '' : (fresh
+    ? `<p class="muted small" data-account-security-recent-auth="1">${esc(uiText('accSecRecentSatisfied', 'Recent sign-in satisfied'))}${requirements.recentAuthenticatedAt ? esc(uiTextFmt('accSecRecentVerified', ' (verified {when})', { when: fmtTime(requirements.recentAuthenticatedAt) })) : ''}. ${esc(uiTextFmt('accSecRecentWindow', 'The recent-auth window is {n} minutes.', { n: Math.round(Number(requirements.recentAuthWindowMs || 0) / 60000) }))}</p>`
+    : accountSecurityReauthGuidanceHtml());
+  const actionBtn = (key, id, labelKey, fallback) => `<button type="button" class="btn small" id="${id}" data-account-security-action="${key}" aria-haspopup="dialog" aria-describedby="v3-account-security-actions-help"${(ui.loading || caps[key] !== true) ? ' disabled' : ''}>${esc(uiText(labelKey, fallback))}</button>`;
+  const actions = terminal ? '' : `<div class="row" data-account-security-actions="1">
+      ${actionBtn('grantConsent', 'v3-account-security-grant', 'accSecGrant', 'Grant consent')}
+      ${actionBtn('withdrawConsent', 'v3-account-security-withdraw', 'accSecWithdraw', 'Withdraw consent')}
+      ${actionBtn('revoke', 'v3-account-security-revoke', 'accSecRevoke', 'Revoke account')}
+      ${actionBtn('delete', 'v3-account-security-delete', 'accSecDelete', 'Delete account')}
     </div>
-    <p class="muted small" id="v3-account-security-actions-help">Each action opens a confirmation dialog first and is sent only when you press its confirm button. Only <code>confirm: true</code>, the revision shown above as <code>expectedRevision</code> and a generated <code>commandId</code> are sent — never an account id or actor. Disabled actions are not available in the current state.</p>`;
-  const terminal = s.terminal === true ? `<div class="v7-notice" role="status" data-account-security-terminal="1">This account's security lifecycle is terminal. Revoked and deleted states cannot be granted or withdrawn again.</div>` : '';
+    <p class="muted small" id="v3-account-security-actions-help">${esc(uiText('accSecActionsHelp', 'Each action opens a confirmation dialog first and is sent only when you press its confirm button. Only confirm: true, the revision shown above as expectedRevision and a generated commandId are sent — never an account id or actor. Disabled actions are not available in the current state.'))}</p>`;
+  const terminalNotice = terminal ? `<div class="v7-notice" role="alert" data-account-security-terminal="1">${esc(uiText('accSecTerminalNotice', "This account's security lifecycle is terminal. Revoked and deleted states cannot be granted or withdrawn again, the session has ended and no further account security action is available."))}</div>` : '';
   const revocationsHtml = revocations.length
     ? `<ul class="v7-compact-list" data-account-security-revocations="1">${revocations.map((r) => `<li><code>${esc(String(r.subjectRef || '—'))}</code>${r.reasonCode ? ` · ${esc(String(r.reasonCode))}` : ''}${r.revokedAt ? ` · ${esc(fmtTime(r.revokedAt))}` : ''}</li>`).join('')}</ul>`
-    : '<p class="muted small" data-account-security-revocations-empty="1">No revocation subjects are recorded.</p>';
+    : `<p class="muted small" data-account-security-revocations-empty="1">${esc(uiText('accSecRevocationsEmpty', 'No revocation subjects are recorded.'))}</p>`;
   const auditHtml = audit.entries.length
-    ? `<ol class="v7-compact-list" data-account-security-audit="1">${audit.entries.slice(0, 20).map((e) => `<li>${esc(String(e.action || '—'))}${e.at ? ` · ${esc(fmtTime(e.at))}` : ''}${Number.isInteger(e.revisionBefore) && Number.isInteger(e.revisionAfter) ? ` · revision ${esc(String(e.revisionBefore))} → ${esc(String(e.revisionAfter))}` : ''}</li>`).join('')}</ol>`
-    : '<p class="muted small" data-account-security-audit-empty="1">No audit entries are recorded.</p>';
-  return `<div aria-busy="${ui.loading ? 'true' : 'false'}" data-account-security-status="1">${toolbar}${err}${action}${summary}${authLine}${actions}${terminal}
-    <div class="v7-subhead">Revocations (${esc(String(revoked.length))} revoked subject${revoked.length === 1 ? '' : 's'})</div>${revocationsHtml}
-    <div class="v7-subhead">Audit (${esc(String(audit.count ?? 0))} entries; latest ${esc(String(audit.entries.length))} shown)</div>${auditHtml}
-    <p class="muted small" data-account-security-readonly="1">Status is read-only until you confirm an action. Deleting is a terminal security tombstone and not a data purge.</p>
+    ? `<ol class="v7-compact-list" data-account-security-audit="1">${audit.entries.slice(0, 20).map((e) => `<li>${esc(String(e.action || '—'))}${e.at ? ` · ${esc(fmtTime(e.at))}` : ''}${Number.isInteger(e.revisionBefore) && Number.isInteger(e.revisionAfter) ? ` · ${esc(uiText('accSecRevision', 'revision'))} ${esc(String(e.revisionBefore))} → ${esc(String(e.revisionAfter))}` : ''}</li>`).join('')}</ol>`
+    : `<p class="muted small" data-account-security-audit-empty="1">${esc(uiText('accSecAuditEmpty', 'No audit entries are recorded.'))}</p>`;
+  return `<div aria-busy="${ui.loading ? 'true' : 'false'}" data-account-security-status="1">${toolbar}${err}${action}${summary}${authLine}${actions}${terminalNotice}
+    <div class="v7-subhead">${esc(uiTextFmt('accSecRevocationsHead', 'Revocations ({n}) revoked subjects', { n: revoked.length }))}</div>${revocationsHtml}
+    <div class="v7-subhead">${esc(uiTextFmt('accSecAuditHead', 'Audit ({count} entries; latest {shown} shown)', { count: audit.count ?? 0, shown: audit.entries.length }))}</div>${auditHtml}
+    <p class="muted small" data-account-security-readonly="1">${esc(uiText('accSecReadonlyNote', 'Status is read-only until you confirm an action. Deleting is a terminal security tombstone and not a data purge.'))}</p>
   </div>`;
 }
 function settingsAccountSecurityHtml(filter = filterSettingsSections(settingsSearchQuery)) {
   return `<section class="card setting-card" id="v3-settings-account-security" data-settings-card="account-security"${settingsSearchHiddenAttr('account-security', filter)} aria-labelledby="v3-account-security-title">
-      <h3 id="v3-account-security-title" tabindex="-1">Account security</h3>
-      <p class="muted small">Owner-only: read your own account's consent and revocation ledger and make explicit changes. Status is read only when Settings opens or when you press Refresh; nothing is changed automatically. Copy in this section is English only in this slice.</p>
+      <h3 id="v3-account-security-title" tabindex="-1">${esc(uiText('accSecTitle', 'Account security'))}</h3>
+      <p class="muted small">${esc(uiText('accSecIntro', "Owner-only: read your own account's consent and revocation ledger and make explicit changes. Status is read only when Settings opens or when you press Refresh; nothing is changed automatically."))}</p>
       <div id="v3-account-security-body" aria-live="polite">${settingsAccountSecurityBodyHtml()}</div>
     </section>`;
 }
@@ -14786,6 +14932,32 @@ function focusAccountSecurityStatus() {
   if (el && typeof el.focus === 'function') { try { el.focus({ preventScroll: true }); return true; } catch { try { el.focus(); return true; } catch { return false; } } }
   return false;
 }
+function resetAccountSecurityUiForSignOut() {
+  const ui = settingsAccountSecurityUi;
+  ui.loaded = false; ui.loading = false; ui.loadedAt = null;
+  ui.status = null; ui.error = null; ui.blocked = false; ui.blockedMessage = null;
+  ui.actionError = null; ui.actionNotice = null; ui.reauthNeeded = false;
+  ui.dialog = null; ui.requestSeq += 1;
+}
+// A terminal lifecycle ends the browser's signed-in view. finishSignedOut
+// clears the workspace (and the queue poll), paints the localized terminal
+// landing and disables sign-in there. No further account-security request is
+// made by this client after a terminal response.
+function settleAccountTerminal(lifecycleState) {
+  const deleted = lifecycleState === 'deleted';
+  resetAccountSecurityUiForSignOut();
+  finishSignedOut({ reason: deleted ? 'account-deleted' : 'account-revoked', notice: null });
+  return true;
+}
+// 403 principal/inactive without the additive accountTerminal flag (older
+// runtime or a non-terminal inactive account): sign out honestly, never show
+// the non-owner "Owner-only" refusal. Sign-in is offered only for the generic
+// inactive case; the server still refuses it while the account is not active.
+function settleAccountInactive() {
+  resetAccountSecurityUiForSignOut();
+  finishSignedOut({ reason: 'account-inactive', notice: null });
+  return true;
+}
 async function loadSettingsAccountSecurity({ reason = 'manual' } = {}) {
   const ui = settingsAccountSecurityUi;
   // A positively identified non-owner signed-in session skips the owner-only
@@ -14795,7 +14967,7 @@ async function loadSettingsAccountSecurity({ reason = 'manual' } = {}) {
   // enforces the gate: 401 signed-out / 403 non-owner).
   if (!ownerOnlyUiAllowed()) {
     ui.loading = false; ui.loaded = true; ui.blocked = true;
-    ui.blockedMessage = 'This account is signed in but is not the instance owner. Account security cannot be read or changed; no request was sent.';
+    ui.blockedMessage = uiText('accSecBlockedNotOwner', 'This account is signed in but is not the instance owner. Account security cannot be read or changed; no request was sent.');
     ui.status = null; ui.error = null; ui.loadedAt = null;
     paintSettingsAccountSecurityPanel();
     return false;
@@ -14827,9 +14999,14 @@ async function loadSettingsAccountSecurity({ reason = 'manual' } = {}) {
     if (error?.code === 'auth/epoch-changed') { ui.loading = false; return false; }
     if (seq !== ui.requestSeq) return false;
     ui.loading = false;
-    if (error?.status === 403 || error?.status === 401) {
+    const status = Number(error?.status || 0);
+    const data = error?.data && typeof error.data === 'object' ? error.data : {};
+    if (status === 403 && data.accountTerminal === true) { settleAccountTerminal(data.lifecycleState); return false; }
+    if (status === 403 && (data.code === 'principal/inactive' || data.code === 'account/inactive')) { settleAccountInactive(); return false; }
+    if (status === 403 || status === 401) {
+      if (status === 401 && !authIsSignedIn()) return false;
       ui.blocked = true;
-      ui.blockedMessage = (error?.data && error.data.error) || 'Only the signed-in instance owner can read or change account security. No live state is shown.';
+      ui.blockedMessage = (data && data.error) || uiText('accSecBlockedDefault', 'Only the signed-in instance owner can read or change account security. No live state is shown.');
       ui.status = null; ui.loaded = false; ui.loadedAt = null;
     } else {
       ui.error = error?.message || 'The account security status could not be read.';
@@ -14846,22 +15023,25 @@ function accountSecurityDialogHtml(dialog) {
   const s = settingsAccountSecurityUi.status || {};
   const state = s.state || {};
   const epochs = s.epochs || {};
-  return `<h2 id="v3-modal-title">${esc(meta.title)}</h2>
-    <p id="v3-account-security-dialog-desc" class="muted small">${esc(meta.description)}</p>
+  const title = accountSecurityMetaText(meta, 'title');
+  const description = accountSecurityMetaText(meta, 'description');
+  const confirm = accountSecurityMetaText(meta, 'confirm');
+  return `<h2 id="v3-modal-title">${esc(title)}</h2>
+    <p id="v3-account-security-dialog-desc" class="muted small">${esc(description)}</p>
     <dl class="queue-facts" data-account-security-dialog-facts="1">
-      <div><dt>Lifecycle</dt><dd data-account-security-dialog-lifecycle="1">${esc(String(state.lifecycleState ?? '—'))}</dd></div>
-      <div><dt>Consent</dt><dd data-account-security-dialog-consent="1">${esc(String(state.consentState ?? '—'))}</dd></div>
-      <div><dt>Consent epoch</dt><dd>${esc(String(epochs.consent ?? '—'))}</dd></div>
-      <div><dt>Revocation epoch</dt><dd>${esc(String(epochs.revocation ?? '—'))}</dd></div>
-      <div><dt>Expected revision</dt><dd data-account-security-dialog-revision="1">${esc(String(dialog.revision))}</dd></div>
+      <div><dt>${esc(uiText('accSecLifecycle', 'Lifecycle'))}</dt><dd data-account-security-dialog-lifecycle="1">${esc(String(accountSecurityDisplayValue(state.lifecycleState, 'lifecycle') ?? '—'))}</dd></div>
+      <div><dt>${esc(uiText('accSecConsent', 'Consent'))}</dt><dd data-account-security-dialog-consent="1">${esc(String(accountSecurityDisplayValue(state.consentState, 'consent') ?? '—'))}</dd></div>
+      <div><dt>${esc(uiText('accSecConsentEpoch', 'Consent epoch'))}</dt><dd>${esc(String(epochs.consent ?? '—'))}</dd></div>
+      <div><dt>${esc(uiText('accSecRevocationEpoch', 'Revocation epoch'))}</dt><dd>${esc(String(epochs.revocation ?? '—'))}</dd></div>
+      <div><dt>${esc(uiText('accSecExpectedRevision', 'Expected revision'))}</dt><dd data-account-security-dialog-revision="1">${esc(String(dialog.revision))}</dd></div>
     </dl>
-    <p class="muted small">Confirming sends <code>confirm: true</code>, <code>expectedRevision: ${esc(String(dialog.revision))}</code> and a generated <code>commandId</code>. Your account and actor are taken from the verified session; this page never sends an account id or actor.</p>
+    <p class="muted small">${esc(uiTextFmt('accSecDialogIntro', 'Confirming sends confirm: true, expectedRevision: {revision} and a generated commandId. Your account and actor are taken from the verified session; this page never sends an account id or actor.', { revision: dialog.revision }))}</p>
     ${dialog.notice ? `<div class="v7-alert" role="status" tabindex="-1" data-account-security-dialog-notice="1">${esc(dialog.notice.text)}</div>` : ''}
     ${dialog.error ? `<div class="v7-alert" role="alert" data-account-security-dialog-error="1">${esc(dialog.error)}</div>` : ''}
     <div class="form-actions">
-      <button type="button" class="btn ${meta.danger ? 'danger' : 'primary'}" id="v3-account-security-confirm" data-account-security-confirm="1"${dialog.busy ? ' disabled' : ''}>${dialog.busy ? 'Recording…' : esc(meta.confirm)}</button>
-      <button type="button" class="btn" id="v3-account-security-cancel" data-account-security-cancel="1">Cancel</button>
-      <span class="muted small">Nothing is sent until you press ${esc(meta.confirm)}. Escape cancels.</span>
+      <button type="button" class="btn ${meta.danger ? 'danger' : 'primary'}" id="v3-account-security-confirm" data-account-security-confirm="1"${dialog.busy ? ' disabled' : ''}>${dialog.busy ? esc(uiText('accSecRecording', 'Recording…')) : esc(confirm)}</button>
+      <button type="button" class="btn" id="v3-account-security-cancel" data-account-security-cancel="1">${esc(uiText('accSecCancel', 'Cancel'))}</button>
+      <span class="muted small">${esc(uiTextFmt('accSecNothingSent', 'Nothing is sent until you press {confirm}. Escape cancels.', { confirm }))}</span>
     </div>`;
 }
 function bindAccountSecurityDialog() {
@@ -14919,13 +15099,23 @@ async function confirmAccountSecurityAction() {
     const data = await post(meta.path, { confirm: true, expectedRevision: dialog.revision, commandId: dialog.commandId });
     if (ui.dialog !== dialog) return false;
     if (!accountSecurityStatusView(data)) throw new Error('The account security response could not be verified.');
+    if (data.terminal === true) {
+      // Revoked/deleted is terminal: the server ended this session's access.
+      // Do not paint a live settings card or a dead Delete; sign out locally
+      // into the localized terminal landing and stop polling.
+      ui.dialog = null;
+      closeModal();
+      settleAccountTerminal(data.state && data.state.lifecycleState);
+      return true;
+    }
     ui.status = data;
     ui.loaded = true; ui.loadedAt = new Date().toISOString();
     ui.error = null; ui.blocked = false; ui.blockedMessage = null; ui.actionError = null;
     ui.reauthNeeded = Boolean(data.reauth) || data.requirements.recentAuthSatisfied === false;
+    const label = accountSecurityMetaText(meta, 'label');
     ui.actionNotice = data.idempotent === true
-      ? `${meta.label}: this command was already recorded — the current state is shown and nothing was written again.`
-      : `${meta.label} recorded. The state below is the server's post-transition view (revision ${data.state.revision}).`;
+      ? uiTextFmt('accSecIdempotentNotice', '{action}: this command was already recorded — the current state is shown and nothing was written again.', { action: label })
+      : uiTextFmt('accSecRecordedNotice', "{action}: recorded. The state below is the server's post-transition view (revision {revision}).", { action: label, revision: data.state.revision });
     ui.dialog = null;
     paintSettingsAccountSecurityPanel();
     closeModal();
@@ -14936,11 +15126,12 @@ async function confirmAccountSecurityAction() {
     if (settingsAccountSecurityUi.dialog !== dialog) return false;
     dialog.busy = false;
     const status = Number(error?.status || 0);
-    const code = error?.data && typeof error.data.code === 'string' ? error.data.code : '';
+    const data = error?.data && typeof error.data === 'object' ? error.data : {};
+    const code = typeof data.code === 'string' ? data.code : '';
     if (status === 403 && code === 'account-security/recent-auth-required') {
       ui.dialog = null;
       ui.reauthNeeded = true;
-      ui.actionError = 'Recent sign-in required before this action. Re-authenticate with Google, then press Refresh status and confirm again. Nothing was changed.';
+      ui.actionError = uiText('accSecRecentRequired', 'Recent sign-in required before this action. Re-authenticate with Google, then press Refresh status and confirm again. Nothing was changed.');
       closeModal();
       paintSettingsAccountSecurityPanel();
       try { await loadSettingsAccountSecurity({ reason: 'recent-auth-required' }); } catch { /* status refresh is best effort */ }
@@ -14953,29 +15144,35 @@ async function confirmAccountSecurityAction() {
         const fresh = await api(V7_ACCOUNT_SECURITY.statusPath);
         if (settingsAccountSecurityUi.dialog !== dialog) return false;
         if (!accountSecurityStatusView(fresh)) throw new Error('The refreshed account security status could not be verified.');
+        if (fresh.terminal === true) {
+          settingsAccountSecurityUi.dialog = null; closeModal(); settleAccountTerminal(fresh.state && fresh.state.lifecycleState); return false;
+        }
         ui.status = fresh;
         ui.loaded = true; ui.loadedAt = new Date().toISOString(); ui.error = null; ui.blocked = false;
         ui.reauthNeeded = Boolean(fresh.reauth) || fresh.requirements.recentAuthSatisfied === false;
         dialog.revision = fresh.state.revision;
-        dialog.notice = { text: `The account security state changed since revision ${previous} was displayed. The status was refreshed to revision ${fresh.state.revision} — nothing was written. Review the refreshed state, then confirm again to continue.` };
+        dialog.notice = { text: uiTextFmt('accSecStaleNotice', 'The account security state changed since revision {previous} was displayed. The status was refreshed to revision {next} — nothing was written. Review the refreshed state, then confirm again to continue.', { previous, next: fresh.state.revision }) };
         paintSettingsAccountSecurityPanel();
         renderAccountSecurityDialog();
         return false;
       } catch (refreshError) {
-        dialog.error = 'The state changed since this revision was displayed and the refreshed status could not be read. Close this dialog, press Refresh status, then confirm again. Nothing was written.';
+        if (refreshError?.data && refreshError.data.accountTerminal === true) { settingsAccountSecurityUi.dialog = null; closeModal(); settleAccountTerminal(refreshError.data.lifecycleState); return false; }
+        dialog.error = uiText('accSecStaleRefreshFailed', 'The state changed since this revision was displayed and the refreshed status could not be read. Close this dialog, press Refresh status, then confirm again. Nothing was written.');
         renderAccountSecurityDialog();
         return false;
       }
     }
     if (status === 403 || status === 401) {
       ui.dialog = null;
-      ui.actionError = `${error?.message || 'This action was refused.'} Nothing was changed.`;
+      if (status === 403 && data.accountTerminal === true) { closeModal(); settleAccountTerminal(data.lifecycleState); return false; }
+      if (status === 403 && (code === 'principal/inactive' || code === 'account/inactive')) { closeModal(); settleAccountInactive(); return false; }
+      ui.actionError = `${error?.message || 'This action was refused.'} ${uiText('accSecActionRefused', 'The server refused this action. Nothing was changed.')}`;
       closeModal();
       paintSettingsAccountSecurityPanel();
       try { await loadSettingsAccountSecurity({ reason: 'action-refused' }); } catch { /* best effort */ }
       return false;
     }
-    dialog.error = `${error?.message || 'The action failed.'} Nothing was changed.`;
+    dialog.error = `${error?.message || 'The action failed.'} ${uiText('accSecNothingChanged', 'Nothing was changed.')}`;
     renderAccountSecurityDialog();
     return false;
   }
@@ -26570,6 +26767,7 @@ async function resolveAccount() {
     if (res.status === 404 || res.status === 405 || res.status === 501) return settleLocalAccount(res.status === 404 ? 'unconfigured' : 'unavailable');
     if (!res.ok) return setAccountError(`The account service answered HTTP ${res.status}. Workspace data was not loaded.`);
     const norm = normalizeAuthStatus(res.data);
+    if (res.data && res.data.accountTerminal === true) return settleAccountTerminal(res.data.lifecycleState);
     if (norm.kind === 'local') return settleLocalAccount(norm.reason || 'unconfigured');
     if (norm.kind === 'locked') return settleServerLocked(res.data, { source: 'status' });
     if (norm.kind === 'signed_out') return settleSignedOutAccount('signed-out');
@@ -27829,6 +28027,17 @@ function accountSettingsHtml() {
       ${accountMigrationPanelHtml()}`;
   }
   if (a.phase === 'signed_out') {
+    const closed = a.reason === 'account-revoked' || a.reason === 'account-deleted' || a.reason === 'account-inactive' ? a.reason : null;
+    if (closed) {
+      const title = closed === 'account-deleted' ? uiText('accountTerminalDeletedTitle', 'Account deleted')
+        : closed === 'account-revoked' ? uiText('accountTerminalRevokedTitle', 'Account revoked')
+          : uiText('accountTerminalInactiveTitle', 'Account not active');
+      return `<h3 id="v3-account-settings-title">Account &amp; Login</h3>
+      <div class="account-identity"><span class="account-identity-icon" aria-hidden="true">${AUTH_USER_ICON}</span><div class="account-identity-copy"><strong>${esc(title)}</strong><div class="muted small">${esc(uiText('accountTerminalBody', 'You have been signed out. Sign-in is disabled for this account.'))}</div></div></div>
+      <div class="row"><button type="button" class="google-signin-button" data-account-terminal-signin="disabled" disabled aria-disabled="true">${AUTH_GOOGLE_G}<span>${esc(uiText('accountTerminalSignInDisabled', 'Sign-in disabled'))}</span></button><button type="button" class="btn" data-auth-action="help">Connection diagnostics</button></div>
+      ${notice}
+      ${accountMigrationPanelHtml()}`;
+    }
     return `<h3 id="v3-account-settings-title">Account &amp; Login</h3>
       <div class="account-identity"><span class="account-identity-icon" aria-hidden="true">${AUTH_USER_ICON}</span><div class="account-identity-copy"><strong>Not signed in</strong><div class="muted small">No Google account is connected in this browser.</div></div></div>
       <p>Sign in with your verified Google account to open your own projects, conversations and results. Shall shows no previous account's workspace until the runtime verifies your identity.</p>
@@ -27869,6 +28078,28 @@ function renderBlockedSettingsHtml() {
 function renderAuthLandingHtml() {
   const a = state.auth;
   const notice = accountNoticeHtml();
+  const closed = a.reason === 'account-revoked' || a.reason === 'account-deleted' || a.reason === 'account-inactive' ? a.reason : null;
+  if (closed) {
+    const revoked = closed === 'account-revoked';
+    const deleted = closed === 'account-deleted';
+    const title = deleted ? uiText('accountTerminalDeletedTitle', 'Account deleted')
+      : revoked ? uiText('accountTerminalRevokedTitle', 'Account revoked')
+        : uiText('accountTerminalInactiveTitle', 'Account not active');
+    const hint = deleted ? uiText('accountTerminalDeletedHint', "The account's security lifecycle is deleted. Audit records are kept; deletion is a security tombstone, not a data purge.")
+      : revoked ? uiText('accountTerminalRevokedHint', "This account's session ended because its security lifecycle is terminal. The revocation stays recorded and cannot be undone.")
+        : uiText('accountTerminalInactiveHint', 'The runtime refused this session because the account is not active. Contact the instance owner if this is unexpected.');
+    return `<div class="view-inner auth-landing"><div class="auth-card" data-account-terminal-state="${esc(closed)}">
+      <div class="auth-mark" aria-hidden="true">${renderShallLogo({ variant: 'mark', height: 44, decorative: true })}</div>
+      <div class="v6-kicker">${esc(uiText('accountTerminalKicker', 'ACCOUNT SECURITY'))}</div>
+      <h2>${esc(title)}</h2>
+      <p data-account-terminal-copy="1">${esc(uiText('accountTerminalBody', 'You have been signed out. Sign-in is disabled for this account.'))}</p>
+      <p class="muted small">${esc(hint)}</p>
+      <div class="auth-actions">
+        <button type="button" class="google-signin-button" data-account-terminal-signin="disabled" disabled aria-disabled="true">${AUTH_GOOGLE_G}<span>${esc(uiText('accountTerminalSignInDisabled', 'Sign-in disabled'))}</span></button>
+        <button type="button" class="btn ghost" data-auth-action="help">Help &amp; connection diagnostics</button>
+      </div>
+    </div></div>`;
+  }
   if (a.phase === 'error') {
     return `<div class="view-inner auth-landing"><div class="auth-card">
       <div class="auth-mark" aria-hidden="true">${renderShallLogo({ variant: 'mark', height: 44, decorative: true })}</div>
@@ -27940,7 +28171,9 @@ function renderAuthScreen() {
     viewEl.innerHTML = renderBlockedSettingsHtml();
     maybeLoadAccountMigration();
   } else {
-    setHeaderText('Welcome', 'Sign in to open your private workspace');
+    const closed = a.reason === 'account-revoked' || a.reason === 'account-deleted' || a.reason === 'account-inactive';
+    if (closed) setHeaderText(uiText('accountTerminalHeader', 'Account closed'), uiText('accountTerminalHeaderSub', 'This account can no longer sign in'));
+    else setHeaderText('Welcome', 'Sign in to open your private workspace');
     viewEl.className = 'view';
     viewEl.innerHTML = renderAuthLandingHtml();
   }

@@ -3694,9 +3694,9 @@ export function createApp({
             const status = Number.isInteger(error?.status) ? error.status : 401;
             if (status === 401) clearAuthCookie(c, AUTH_SESSION_COOKIE, '/', 'Strict');
             sessionFailure = {
-              status,
-              code: error?.code ?? 'session/invalid',
+              status, code: error?.code ?? 'session/invalid',
               message: status === 401 ? 'not signed in' : (error?.message ?? 'authentication failed'),
+              ...(status === 403 ? (() => { const terminal = accountSecurityTerminalForError(error); return terminal ? { accountTerminal: true, lifecycleState: terminal } : {}; })() : {}),
             };
           }
           if (!context && !sessionFailure) {
@@ -3723,7 +3723,7 @@ export function createApp({
             ? pluginConnectionCallbackBindingAdmission(c)
             : null;
           if (!boundAttempt) {
-            return authGateDeny(c, sessionFailure.status, sessionFailure.code, sessionFailure.message);
+            return authGateDeny(c, sessionFailure.status, sessionFailure.code, sessionFailure.message, sessionFailure.accountTerminal ? { accountTerminal: true, lifecycleState: sessionFailure.lifecycleState } : {});
           }
           c.set('pluginConnectionBindingAttempt', boundAttempt);
         }
@@ -3769,7 +3769,7 @@ export function createApp({
   app.get('/api/v1/readiness', (c) => {
     return c.json(readDatabaseReadiness());
   });
-
+  const accountSecurityTerminalForError = (error) => { try { const accountId = error?.details?.accountId; if (typeof accountId !== 'string' || !accountId) return null; const row = db.prepare('SELECT lifecycle_state FROM shall_account_security_state WHERE account_id = ?').get(accountId); return row && (row.lifecycle_state === 'revoked' || row.lifecycle_state === 'deleted') ? row.lifecycle_state : null; } catch { return null; } };
   // --- V6.4 §4/§5 auth routes (Google OIDC → first-party revocable session) ----
   // Every identity fact is derived from a verified ID token plus DB rows; no
   // request-supplied owner/role header is consulted (global rejection above).
@@ -3778,12 +3778,12 @@ export function createApp({
   app.get('/api/v1/auth/status', (c) => {
     authNoStore(c);
     let signedIn = false;
-    let locked = false;
+    let locked = false; let terminalInfo = null;
     const token = getCookie(c, AUTH_SESSION_COOKIE);
     if (token) {
       try { accountMigration.resolveSession(token); signedIn = true; }
-      catch {
-        signedIn = false;
+      catch (error) {
+        signedIn = false; { const terminal = accountSecurityTerminalForError(error); if (terminal) terminalInfo = { accountTerminal: true, lifecycleState: terminal }; }
         // A server-confirmed lock (revocation reason 'locked') is reported so a
         // client can tell "locked, re-auth required" from an ordinary sign-out.
         locked = authIsLockedSessionRow(authSessionRowByToken(token));
@@ -3791,7 +3791,7 @@ export function createApp({
     }
     return locked
       ? c.json({ configured: authConfigured, testMode: authTestMode, signedIn, locked: true, reauthRequired: true })
-      : c.json({ configured: authConfigured, testMode: authTestMode, signedIn });
+      : c.json({ configured: authConfigured, testMode: authTestMode, signedIn, ...(terminalInfo || {}) });
   });
 
   app.post('/api/v1/auth/google/start', async (c) => {

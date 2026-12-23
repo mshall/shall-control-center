@@ -579,7 +579,9 @@ test('W585 revoke then delete advance revocation epochs, append subjects and ref
   assert.deepEqual(revoked.body.revocations, [{
     subjectRef: `account:revoked:${OWNER_ACCOUNT}:1`, reasonCode: 'account_revoked', revokedAt: NOW_ISO,
   }]);
-  assert.deepEqual(revoked.body.capabilities, { grantConsent: false, withdrawConsent: false, revoke: false, delete: true });
+  // SW-604 (W598-F1): the terminal revoked view advertises no follow-up
+  // capability and no revoked -> deleted path exists (revoked is final).
+  assert.deepEqual(revoked.body.capabilities, { grantConsent: false, withdrawConsent: false, revoke: false, delete: false });
   assert.equal(revoked.body.audit.count, 2);
   assert.equal(revoked.body.audit.entries[0].action, 'account_revoked');
   assert.equal(fixture.db.prepare('SELECT status FROM shall_accounts WHERE id = ?').get(OWNER_ACCOUNT).status, 'disabled');
@@ -594,42 +596,17 @@ test('W585 revoke then delete advance revocation epochs, append subjects and ref
   const revokeAgain = await mutate(handler, 'revoke', { confirm: true, expectedRevision: 3 });
   assert.equal(revokeAgain.status, 409);
   assert.equal(revokeAgain.body.code, R.conflict);
+  const deleteAfterRevoke = await mutate(handler, 'delete', { confirm: true, expectedRevision: 3 });
+  assert.equal(deleteAfterRevoke.status, 409);
+  assert.equal(deleteAfterRevoke.body.code, R.accountRevoked);
   assert.equal(ledgerRows(fixture).state.revision, 3);
+  assert.equal(ledgerRows(fixture).state.lifecycle_state, 'revoked');
   assert.equal(ledgerRows(fixture).audit, 2);
-
-  // Revoked -> deleted is allowed; it appends the deleted subject and epoch.
-  const deleted = await mutate(handler, 'delete', { confirm: true, expectedRevision: 3 });
-  assert.equal(deleted.status, 200);
-  assert.equal(deleted.body.action, 'account_deleted');
-  assert.equal(deleted.body.state.lifecycleState, 'deleted');
-  assert.equal(deleted.body.state.revocationEpoch, 2);
-  assert.equal(deleted.body.state.revision, 4);
-  assert.deepEqual(deleted.body.revoked, [
-    `account:revoked:${OWNER_ACCOUNT}:1`,
-    `account:deleted:${OWNER_ACCOUNT}:2`,
-  ].sort());
-  assert.deepEqual(deleted.body.capabilities, { grantConsent: false, withdrawConsent: false, revoke: false, delete: false });
-  assert.equal(deleted.body.terminal, true);
-  assert.equal(deleted.body.audit.count, 3);
-  assert.equal(deleted.body.audit.entries[0].action, 'account_deleted');
-
-  // Deleted is final: every transition is refused and the state row is retained.
-  for (const [operation, code] of [
-    ['grantConsent', R.accountDeleted], ['withdrawConsent', R.accountDeleted],
-    ['revoke', R.accountDeleted], ['delete', R.accountDeleted],
-  ]) {
-    const res = await mutate(handler, operation, { confirm: true, expectedRevision: 4 });
-    assert.equal(res.status, 409, operation);
-    assert.equal(res.body.code, code, operation);
-  }
-  assert.equal(ledgerRows(fixture).state.revision, 4);
-  assert.equal(ledgerRows(fixture).state.lifecycle_state, 'deleted');
-  assert.equal(ledgerRows(fixture).audit, 3);
-  assert.equal(ledgerRows(fixture).revocations, 2);
-  assert.equal(fixture.db.prepare(`SELECT COUNT(*) AS c FROM ${ACCOUNT_SECURITY_TABLES.state} WHERE account_id = ?`).get(OWNER_ACCOUNT).c, 1);
+  assert.equal(ledgerRows(fixture).revocations, 1);
   assert.equal(readAccountSecurityLedger(fixture.db, OWNER_ACCOUNT).ok, true);
 
-  // delete is allowed directly from the non-terminal not_recorded state too.
+  // Delete remains a direct terminal transition from a non-terminal state.
+  // Deleted is final: every transition is refused and the state row is retained.
   const direct = makeFixture(t);
   const deletedDirect = await mutate(handlerFor(direct), 'delete', { confirm: true, expectedRevision: 1 });
   assert.equal(deletedDirect.status, 200);
@@ -638,6 +615,21 @@ test('W585 revoke then delete advance revocation epochs, append subjects and ref
   assert.equal(deletedDirect.body.state.consentEpoch, 0);
   assert.equal(deletedDirect.body.state.revocationEpoch, 1);
   assert.deepEqual(deletedDirect.body.revoked, [`account:deleted:${OWNER_ACCOUNT}:1`]);
+  assert.deepEqual(deletedDirect.body.capabilities, { grantConsent: false, withdrawConsent: false, revoke: false, delete: false });
+  assert.equal(deletedDirect.body.terminal, true);
+  for (const [operation, code] of [
+    ['grantConsent', R.accountDeleted], ['withdrawConsent', R.accountDeleted],
+    ['revoke', R.accountDeleted], ['delete', R.accountDeleted],
+  ]) {
+    const res = await mutate(handlerFor(direct), operation, { confirm: true, expectedRevision: 2 });
+    assert.equal(res.status, 409, operation);
+    assert.equal(res.body.code, code, operation);
+  }
+  assert.equal(ledgerRows(direct).state.revision, 2);
+  assert.equal(ledgerRows(direct).state.lifecycle_state, 'deleted');
+  assert.equal(ledgerRows(direct).audit, 1);
+  assert.equal(ledgerRows(direct).revocations, 1);
+  assert.equal(direct.db.prepare(`SELECT COUNT(*) AS c FROM ${ACCOUNT_SECURITY_TABLES.state} WHERE account_id = ?`).get(OWNER_ACCOUNT).c, 1);
   assert.equal(readAccountSecurityLedger(direct.db, OWNER_ACCOUNT).ok, true);
 });
 
