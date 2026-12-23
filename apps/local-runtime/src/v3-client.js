@@ -18803,7 +18803,7 @@ function settingsV7DataBodyHtml() {
   const staging = v7DataSectionShell('staging', 'Restore staging', 'GET /api/v1/v7/backups/staging — staged restores; commit (restore-dir or confirmed live) or discard.', v7DataSectionContentHtml('staging', v7DataStagingHtml));
   const retention = v7DataSectionShell('retention', 'Retention', 'POST /api/v1/v7/backups/retention/plan then /apply — apply requires explicit confirmation and deletes archives.', v7DataSectionContentHtml('retention', v7DataRetentionHtml));
   const security = v7DataSectionShell('security', 'Security epochs & revocations', 'GET /api/v1/v7/backups/security — current epochs and revoked subjects; shown read-only.', v7DataSectionContentHtml('security', v7DataSecurityHtml));
-  return `${toolbar}${action}${context}${entries}${query}${policies}${audit}${backups}${sources}${staging}${retention}${security}`;
+  return `${toolbar}${action}${context}${entries}${query}${policies}${audit}${backups}${v7RestoreSectionHtml()}${sources}${staging}${retention}${security}`;
 }
 function settingsV7DataHtml(filter = filterSettingsSections(settingsSearchQuery)) {
   return `<section class="card setting-card settings-v7-card" id="v3-settings-v7-data" data-settings-card="v7-data"${settingsPanelHiddenAttr('v7-data', filter)} aria-labelledby="v3-settings-v7-data-title">
@@ -18826,13 +18826,257 @@ function paintSettingsV7DataPanel() {
     if (el) {
       // Never restore the password field value after a repaint: it is cleared so
       // the passphrase is held only for the in-flight submit.
-      if (activeValue !== null && el !== active && 'value' in el && activeId !== V7_DATA_PASSPHRASE_ID) {
+      if (activeValue !== null && el !== active && 'value' in el && activeId !== V7_DATA_PASSPHRASE_ID && activeId !== V7_RESTORE_UI_IDS.passphrase) {
         try { el.value = activeValue; } catch { /* best effort */ }
       }
       try { if (typeof el.focus === 'function') el.focus({ preventScroll: true }); } catch { /* best effort */ }
     }
   }
   return true;
+}
+
+// ---------------------------------------------------------------------------
+// V10 R02 / SW-575 — Settings → V7 Data & Memory → Isolated restore.
+//
+// Owner-only readiness / preview / apply for the existing isolated restore
+// service. No request is sent on load or render: readiness is an explicit
+// button, preview is an explicit button, and apply needs a successful preview
+// plus the explicit confirmation checkbox (the server also requires
+// confirm:true + the single-use previewDigest). The passphrase is a password
+// input read only at submit; it is never stored in state, rendered, logged or
+// persisted, and every attempt clears the input and the client's preview.
+// ---------------------------------------------------------------------------
+const V7_RESTORE = Object.freeze({
+  readiness: '/api/v1/v7/restore/readiness',
+  preview: '/api/v1/v7/restore/preview',
+  apply: '/api/v1/v7/restore/apply',
+});
+const V7_RESTORE_UI_IDS = Object.freeze({
+  form: 'v3-v7restore-form',
+  archive: 'v3-v7restore-archive',
+  target: 'v3-v7restore-target',
+  account: 'v3-v7restore-account',
+  passphrase: 'v3-v7restore-passphrase',
+  confirm: 'v3-v7restore-confirm',
+});
+const settingsV7RestoreUi = {
+  readiness: null, readinessError: null, readinessAt: null,
+  form: { archivePath: '', targetDir: '', accountId: '' },
+  busy: null, preview: null, previewError: null,
+  result: null, actionError: null, actionNotice: null,
+};
+function v7RestoreBusy() { return Boolean(settingsV7RestoreUi.busy); }
+function v7RestoreReadPassphrase() {
+  if (typeof document === 'undefined' || typeof document.getElementById !== 'function') return '';
+  let el = null;
+  try { el = document.getElementById(V7_RESTORE_UI_IDS.passphrase); } catch { el = null; }
+  return el && typeof el.value === 'string' ? el.value : '';
+}
+function v7RestoreClearPassphrase() {
+  if (typeof document === 'undefined' || typeof document.getElementById !== 'function') return;
+  let el = null;
+  try { el = document.getElementById(V7_RESTORE_UI_IDS.passphrase); } catch { el = null; }
+  if (el) { try { el.value = ''; } catch { /* best effort */ } }
+}
+function v7RestoreConfirmChecked() {
+  if (typeof document === 'undefined' || typeof document.getElementById !== 'function') return false;
+  let el = null;
+  try { el = document.getElementById(V7_RESTORE_UI_IDS.confirm); } catch { el = null; }
+  return Boolean(el && el.checked === true);
+}
+function v7RestoreErrorMessage(error, label) {
+  const base = v7DataUiError(error, label);
+  const data = error && v7IsRecord(error.data) ? error.data : null;
+  const blockers = data && Array.isArray(data.blockers) ? data.blockers : [];
+  if (!blockers.length) return base.message;
+  const text = blockers.slice(0, 12).map((item) => `${String(item && item.code ? item.code : 'blocker')}: ${String(item && item.message ? item.message : '')}`).join(' · ');
+  return `${base.message} ${text}`;
+}
+function v7RestoreBlockersHtml(blockers) {
+  const list = Array.isArray(blockers) ? blockers : [];
+  if (!list.length) return '';
+  return `<div class="v7-alert" role="status" data-v7restore-blockers="${esc(list.length)}"><strong>Blockers (${esc(v7FmtInt(list.length))})</strong><ul class="v7-compact-list">${list.map((item) => `<li data-v7restore-blocker="${esc(String(item && item.code ? item.code : 'blocker'))}"><code>${esc(String(item && item.code ? item.code : 'blocker'))}</code> — ${esc(String(item && item.message ? item.message : ''))}</li>`).join('')}</ul></div>`;
+}
+function v7RestoreReadinessHtml() {
+  const ui = settingsV7RestoreUi;
+  if (ui.readinessError) return `<div class="v7-alert" role="alert" data-v7restore-readiness-error="1"><strong>Readiness check failed.</strong> ${esc(ui.readinessError)}</div>`;
+  if (!ui.readiness) return '<p class="muted small" data-v7restore-readiness-empty="1">Not checked. Choose Check readiness; nothing is sent or run on page load.</p>';
+  const r = ui.readiness;
+  const ready = r.ready === true;
+  const blockers = Array.isArray(r.blockers) ? r.blockers : [];
+  const last = v7IsRecord(r.lastOutcome) ? r.lastOutcome : null;
+  return `<div class="v7d-result" data-v7restore-readiness-result="1" data-v7restore-ready="${ready ? 'true' : 'false'}">
+      <div class="v7-row-head"><strong>Isolated restore readiness</strong> <span class="badge ${ready ? 'green' : 'red'}">${ready ? 'ready' : 'blocked'}</span> <span class="muted small">checked ${esc(v7FmtWhen(ui.readinessAt))}</span></div>
+      <p class="muted small" data-v7restore-readiness-policy="1">Target policy: new directory only, outside live data. Explicit confirmation + a single-use previewDigest are required. autoRun ${esc(r.autoRun === true ? 'true' : 'false')} · ownerOnly ${esc(r.ownerOnly === true ? 'true' : 'false')} · restoredRuntimeStarted ${esc(r.restoredRuntimeStarted === true ? 'true' : 'false')}.</p>
+      ${blockers.length ? v7RestoreBlockersHtml(blockers) : '<p class="muted small" data-v7restore-no-blockers="1">No readiness blockers reported.</p>'}
+      ${last ? `<p class="muted small" data-v7restore-last-outcome="1">Last apply in this runtime process: <strong>${esc(String(last.verdict || 'unknown'))}</strong> · ${esc(v7DataFmtOptionalWhen(last.at))} · recovery ${esc(last.recoveryTime && last.recoveryTime.elapsedMs !== null && last.recoveryTime.elapsedMs !== undefined ? `${v7FmtInt(last.recoveryTime.elapsedMs)} ms` : '—')} · blockers ${esc(v7FmtInt(Array.isArray(last.blockers) ? last.blockers.length : null))}.</p>` : ''}
+    </div>`;
+}
+function v7RestorePreviewHtml() {
+  const ui = settingsV7RestoreUi;
+  const out = [];
+  if (ui.previewError) out.push(`<div class="v7-alert" role="alert" data-v7restore-preview-error="1"><strong>Preview refused.</strong> ${esc(ui.previewError)}</div>`);
+  const p = ui.preview;
+  if (v7IsRecord(p)) {
+    const archive = v7IsRecord(p.archive) ? p.archive : {};
+    const summary = v7IsRecord(p.archiveSummary) ? p.archiveSummary : {};
+    const loss = v7IsRecord(p.dataLoss) ? p.dataLoss : {};
+    const rt = v7IsRecord(p.recoveryTime) ? p.recoveryTime : {};
+    const account = v7IsRecord(p.accountEvidence) ? p.accountEvidence : {};
+    const warnings = Array.isArray(p.warnings) ? p.warnings : [];
+    out.push(`<div class="v7d-result" data-v7restore-preview-result="1" data-v7restore-preview-ok="${p.ok === true ? 'true' : 'false'}">
+        <div class="v7-row-head"><strong>Isolated restore preview</strong> <span class="badge ${p.ok === true ? 'green' : 'red'}">${p.ok === true ? 'preview ok' : 'preview blocked'}</span> <span class="muted small">nothing was written · preview ${esc(v7DataFmtOptionalWhen(p.previewExpiresAt))} expires</span></div>
+        <p class="muted small" data-v7restore-preview-archive="1">Archive <code>${esc(archive.backupId || '—')}</code> · sha256 <code title="${esc(archive.archiveSha256 || '')}">${esc(String(archive.archiveSha256 || '').slice(0, 16) || '—')}…</code> · ${esc(v7FmtBytes(archive.bytes))} · created ${esc(v7DataFmtOptionalWhen(archive.createdAt))} · schema v${esc(v7FmtInt(summary.schemaVersion))}.</p>
+        <p class="muted small" data-v7restore-preview-summary="1">Tables ${esc(v7FmtInt(summary.tableCount))} · rows ${esc(v7FmtInt(summary.rowCount))} · DB ${esc(v7FmtBytes(summary.byteCount))} · profile files ${esc(v7FmtInt(summary.profileFileCount))} (${esc(v7FmtBytes(summary.profileFileBytes))}) · excluded secret paths ${esc(v7FmtInt(summary.excludedFileCount))}.</p>
+        <p class="muted small" data-v7restore-preview-loss="1">Expected policy exclusions only: ${esc(v7FmtInt(loss.intentionalRows))} row(s) / ${esc(v7FmtBytes(loss.intentionalBytes))}. Unintended loss: ${esc(String(loss.unintended || 'measured only by apply'))}.</p>
+        <p class="muted small" data-v7restore-preview-recovery="1">Recovery time: ${esc(String(rt.status || 'not_measured'))} — apply measures it.</p>
+        <p class="muted small" data-v7restore-preview-account="1">Account evidence: ${esc(String(account.status || 'not_evaluated'))} — apply verifies it against the source and restored target.</p>
+        <p class="muted small" data-v7restore-preview-confirm="1">Preview DID NOT create the target or change live data. Applying needs confirm:true and this previewDigest: <code title="${esc(p.previewDigest || '')}">${esc(String(p.previewDigest || '').slice(0, 16) || '—')}…</code></p>
+        ${warnings.length ? `<div class="v7-notice" role="status" data-v7restore-preview-warnings="1">${esc(warnings.map((item) => `${String(item && item.code ? item.code : 'warning')}: ${String(item && item.message ? item.message : '')}`).join(' · '))}</div>` : ''}
+      </div>`);
+  }
+  return out.join('');
+}
+function v7RestoreApplyHtml() {
+  const ui = settingsV7RestoreUi;
+  const r = ui.result;
+  if (!v7IsRecord(r)) return '';
+  const pass = r.verdict === 'pass';
+  const blockers = Array.isArray(r.blockers) ? r.blockers : [];
+  const rt = v7IsRecord(r.recoveryTime) ? r.recoveryTime : {};
+  const loss = v7IsRecord(r.dataLoss) ? r.dataLoss : {};
+  const account = v7IsRecord(r.accountEvidence) ? r.accountEvidence : {};
+  const receipts = v7IsRecord(r.receipts) ? r.receipts : {};
+  const verification = v7IsRecord(r.verification) ? r.verification : {};
+  return `<div class="v7d-result" data-v7restore-apply-result="1" data-v7restore-verdict="${esc(String(r.verdict || 'blocked'))}">
+      <div class="v7-row-head"><strong>Isolated restore result</strong> <span class="badge ${pass ? 'green' : 'red'}">${pass ? 'pass' : 'blocked'}</span> <span class="muted small">restored ${esc(r.restored === true ? 'yes' : 'no')} · restored runtime started ${esc(r.restoredRuntimeStarted === true ? 'yes' : 'no')}</span></div>
+      <p class="muted small" data-v7restore-recovery-time="1">Recovery time: <strong>${esc(rt.elapsedMs !== null && rt.elapsedMs !== undefined ? `${v7FmtInt(rt.elapsedMs)} ms` : 'not reported')}</strong> (${esc(String(rt.status || 'unknown'))})${rt.startedAt ? ` · started ${esc(v7DataFmtOptionalWhen(rt.startedAt))}` : ''}${rt.finishedAt ? ` · finished ${esc(v7DataFmtOptionalWhen(rt.finishedAt))}` : ''}.</p>
+      <p class="muted small" data-v7restore-data-loss="1">Data loss: intentional ${esc(v7FmtInt(loss.intentionalRows))} row(s) / ${esc(v7FmtBytes(loss.intentionalBytes))} · unintended <strong>${esc(v7FmtInt(loss.unintendedRows))} row(s) / ${esc(v7FmtBytes(loss.unintendedBytes))}</strong> · ${esc(String(loss.status || 'unknown'))}.</p>
+      <p class="muted small" data-v7restore-account-evidence="1">Account evidence: <strong>${esc(String(account.status || 'unknown'))}</strong> · verified ${esc(account.verified === true ? 'yes' : 'no')}${account.accountId ? ` · account ${esc(String(account.accountId))}` : ''}.</p>
+      <p class="muted small" data-v7restore-receipts="1">Receipts: ${receipts.ok === true ? 'verified' : 'not verified'} · ${esc(v7FmtInt(receipts.count))} epoch(s)${receipts.tipHash ? ` · tip <code title="${esc(String(receipts.tipHash))}">${esc(String(receipts.tipHash).slice(0, 16))}…</code>` : ''} · restoreDrill checks ${esc(Object.entries(v7IsRecord(verification.checks) ? verification.checks : {}).map(([key, value]) => `${key} ${value === true ? 'ok' : 'blocked'}`).join(' · ') || 'not reported')}.</p>
+      ${blockers.length ? v7RestoreBlockersHtml(blockers) : '<p class="muted small" data-v7restore-no-blockers="1">restoreDrill reported no blockers.</p>'}
+      <p class="muted small">The restored copy is isolated and inactive. No live data was replaced, promoted or merged, and no runtime, scheduler, executor or server was started after the restore.</p>
+    </div>`;
+}
+function v7RestoreFormHtml() {
+  const ui = settingsV7RestoreUi;
+  const f = ui.form;
+  const busy = v7RestoreBusy();
+  const dis = busy ? ' disabled' : '';
+  return `<form class="v7-limit-form v7d-form" id="${V7_RESTORE_UI_IDS.form}" novalidate autocomplete="off" aria-label="Isolated restore from an encrypted full-database archive">
+      <div class="v7-form-title"><strong>Isolated restore (new directory only)</strong><span class="muted small">Owner-only. Check readiness, then preview (archive authentication + target preflight), review, tick the explicit confirmation and apply. Nothing is sent on load, and apply never touches live data or starts the restored copy.</span></div>
+      <div class="v7-field v7d-field-wide"><label for="${V7_RESTORE_UI_IDS.archive}">Encrypted archive path (server-side)</label><input class="input" id="${V7_RESTORE_UI_IDS.archive}" data-v7data-field="restore.archivePath" type="text" value="${esc(f.archivePath || '')}" placeholder="path to an encrypted full-database archive" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="v3-v7restore-archive-help"${dis} /><span id="v3-v7restore-archive-help" class="muted small">Sent only in the explicit request body (never in a URL or header). The server verifies the archive with your passphrase before anything is written.</span></div>
+      <div class="v7-field v7d-field-wide"><label for="${V7_RESTORE_UI_IDS.target}">New isolated target directory (must not exist)</label><input class="input" id="${V7_RESTORE_UI_IDS.target}" data-v7data-field="restore.targetDir" type="text" value="${esc(f.targetDir || '')}" placeholder="a brand-new directory outside live data" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="v3-v7restore-target-help"${dis} /><span id="v3-v7restore-target-help" class="muted small">The service preflights this target: it must not exist, its parent must exist, and it must be outside the live data directory. Live data is never a restore target.</span></div>
+      <div class="v7-field"><label for="${V7_RESTORE_UI_IDS.account}">Account id (optional)</label><input class="input" id="${V7_RESTORE_UI_IDS.account}" data-v7data-field="restore.accountId" type="text" value="${esc(f.accountId || '')}" placeholder="required only when the archive holds more than one account" maxlength="256" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="v3-v7restore-account-help"${dis} /><span id="v3-v7restore-account-help" class="muted small">Used only for the account-security preflight. Empty lets the server choose the single ledger account; it never selects an owner.</span></div>
+      <div class="v7-field v7d-field-wide"><label for="${V7_RESTORE_UI_IDS.passphrase}">Archive passphrase</label><input class="input" id="${V7_RESTORE_UI_IDS.passphrase}" type="password" name="v7-isolated-restore-passphrase" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="v3-v7restore-passphrase-help"${dis} /><span id="v3-v7restore-passphrase-help" class="muted small">At least 12 characters. Read from this input only at submit time; never stored in page state, logged, rendered or persisted, and cleared after every attempt.</span></div>
+      <div class="v7-field v7d-field-wide"><label for="${V7_RESTORE_UI_IDS.confirm}"><input type="checkbox" id="${V7_RESTORE_UI_IDS.confirm}"${dis} /> I understand this writes only to the new isolated target directory, does not replace live data, and does not start the restored runtime.</label><span class="muted small">Explicit confirmation is required in addition to the preview. Unticked means apply sends nothing.</span></div>
+      <div class="v7-form-actions"><button type="button" class="btn" data-v7restore-readiness="1"${dis}>${ui.busy === 'readiness' ? 'Checking readiness…' : 'Check isolated restore readiness'}</button><button type="button" class="btn" data-v7restore-preview="1"${dis}>${ui.busy === 'preview' ? 'Verifying archive…' : 'Preview isolated restore'}</button><button type="button" class="btn primary" data-v7restore-apply="1"${dis}>${ui.busy === 'apply' ? 'Restoring to isolated target…' : 'Apply isolated restore…'}</button><span class="muted small">The passphrase is sent only in this request body. Apply requires a successful preview and the ticked confirmation.</span></div>
+    </form>`;
+}
+function v7RestoreSectionHtml() {
+  const ui = settingsV7RestoreUi;
+  return `<section class="v7-section" data-v7data-section="isolated-restore" aria-labelledby="v3-v7restore-title">
+      <div class="v7-section-head"><h4 id="v3-v7restore-title">Isolated restore (owner action)</h4><p class="muted small">GET /api/v1/v7/restore/readiness · POST /api/v1/v7/restore/preview · POST /api/v1/v7/restore/apply — a new isolated directory only; the live SQLite store is never replaced and no runtime starts after the restore.</p></div>
+      ${ui.actionError ? `<div class="v7-alert" role="alert" data-v7restore-action-error="1"><strong>Isolated restore action failed.</strong> ${esc(ui.actionError)}</div>` : ''}
+      ${ui.actionNotice ? `<div class="v7-notice" role="status" data-v7restore-action-notice="1">${esc(ui.actionNotice)}</div>` : ''}
+      <div aria-live="polite" data-v7restore-readiness-region="1">${v7RestoreReadinessHtml()}</div>
+      ${v7RestoreFormHtml()}
+      <div aria-live="polite" data-v7restore-preview-region="1">${v7RestorePreviewHtml()}</div>
+      <div aria-live="polite" data-v7restore-result-region="1">${v7RestoreApplyHtml()}</div>
+    </section>`;
+}
+function v7RestoreFormError(message) {
+  const ui = settingsV7RestoreUi;
+  ui.actionError = message; ui.actionNotice = null;
+  paintSettingsV7DataPanel();
+  return false;
+}
+function v7RestoreRequestFields() {
+  const f = settingsV7RestoreUi.form;
+  const archivePath = String(f.archivePath || '').trim();
+  const targetDir = String(f.targetDir || '').trim();
+  const accountId = String(f.accountId || '').trim();
+  const passphrase = v7RestoreReadPassphrase();
+  if (!archivePath) return { error: 'Enter the encrypted archive path before continuing. Nothing was sent.' };
+  if (!targetDir) return { error: 'Enter a brand-new isolated target directory before continuing. Nothing was sent.' };
+  if (!passphrase) return { error: 'Enter the archive passphrase. It is read only at submit and is never stored. Nothing was sent.' };
+  if (passphrase.length < 12) return { error: 'The archive passphrase must be at least 12 characters. Nothing was sent.' };
+  const body = { archivePath, targetDir, passphrase };
+  if (accountId) body.accountId = accountId;
+  return { body };
+}
+async function checkV7RestoreReadiness() {
+  const ui = settingsV7RestoreUi;
+  if (ui.busy) return false;
+  if (typeof ownerOnlyUiAllowed === 'function' && !ownerOnlyUiAllowed()) return v7RestoreFormError('Owner-only: sign in with the instance owner account. No readiness request was sent.');
+  ui.busy = 'readiness'; ui.readinessError = null; ui.actionError = null; ui.actionNotice = null;
+  paintSettingsV7DataPanel();
+  try {
+    const value = await api(V7_RESTORE.readiness);
+    if (!v7IsRecord(value) || value.operation !== 'readiness' || typeof value.ready !== 'boolean' || !Array.isArray(value.blockers)) {
+      throw v7DataUnexpected('The runtime returned an unexpected isolated-restore readiness payload.');
+    }
+    ui.readiness = value; ui.readinessAt = Date.now(); ui.readinessError = null;
+    ui.actionNotice = value.ready === true
+      ? 'Readiness check completed: the isolated restore surface reports ready. No restore was attempted.'
+      : 'Readiness check completed with blockers. No restore was attempted.';
+  } catch (error) {
+    ui.readiness = null; ui.readinessError = v7DataUiError(error, 'Isolated restore readiness').message;
+  } finally { ui.busy = null; paintSettingsV7DataPanel(); }
+  return Boolean(ui.readiness);
+}
+async function previewV7Restore() {
+  const ui = settingsV7RestoreUi;
+  if (ui.busy) return false;
+  if (typeof ownerOnlyUiAllowed === 'function' && !ownerOnlyUiAllowed()) return v7RestoreFormError('Owner-only: sign in with the instance owner account. No preview request was sent.');
+  const fields = v7RestoreRequestFields();
+  if (fields.error) { v7RestoreClearPassphrase(); return v7RestoreFormError(fields.error); }
+  const body = { ...fields.body };
+  ui.busy = 'preview'; ui.previewError = null; ui.result = null; ui.actionError = null; ui.actionNotice = null;
+  paintSettingsV7DataPanel();
+  try {
+    const value = await post(V7_RESTORE.preview, body);
+    if (!v7IsRecord(value) || value.ok !== true || value.operation !== 'preview' || typeof value.previewDigest !== 'string' || value.previewDigest.length !== 64) {
+      throw v7DataUnexpected('The runtime returned an unexpected isolated-restore preview payload.');
+    }
+    ui.preview = value; ui.previewError = null;
+    ui.actionNotice = 'Archive authenticated and the candidate target preflighted. Nothing was written. Review the preview, tick the explicit confirmation, then apply.';
+  } catch (error) {
+    ui.preview = null; ui.previewError = v7RestoreErrorMessage(error, 'Isolated restore preview');
+  } finally { delete body.passphrase; ui.busy = null; v7RestoreClearPassphrase(); paintSettingsV7DataPanel(); }
+  return Boolean(ui.preview);
+}
+async function applyV7Restore() {
+  const ui = settingsV7RestoreUi;
+  if (ui.busy) return false;
+  if (typeof ownerOnlyUiAllowed === 'function' && !ownerOnlyUiAllowed()) return v7RestoreFormError('Owner-only: sign in with the instance owner account. No apply request was sent.');
+  if (!v7IsRecord(ui.preview) || typeof ui.preview.previewDigest !== 'string') {
+    v7RestoreClearPassphrase();
+    return v7RestoreFormError('Preview the archive before applying. No apply request was sent.');
+  }
+  if (!v7RestoreConfirmChecked()) {
+    v7RestoreClearPassphrase();
+    return v7RestoreFormError('Tick the explicit confirmation that this writes only to the new isolated target directory. No apply request was sent.');
+  }
+  const fields = v7RestoreRequestFields();
+  if (fields.error) { v7RestoreClearPassphrase(); return v7RestoreFormError(fields.error); }
+  const body = { ...fields.body, confirm: true, previewDigest: ui.preview.previewDigest };
+  ui.busy = 'apply'; ui.actionError = null; ui.actionNotice = null;
+  paintSettingsV7DataPanel();
+  try {
+    const value = await post(V7_RESTORE.apply, body);
+    if (!v7IsRecord(value) || value.operation !== 'apply' || typeof value.verdict !== 'string' || !Array.isArray(value.blockers)) {
+      throw v7DataUnexpected('The runtime returned an unexpected isolated-restore apply payload.');
+    }
+    ui.result = value; ui.preview = null; ui.previewError = null;
+    ui.actionNotice = value.verdict === 'pass'
+      ? 'Isolated restore finished and restoreDrill reported pass with zero blockers. The restored copy was NOT activated and no runtime was started.'
+      : 'Isolated restore finished, but restoreDrill reports blocked. Review the blockers below; no pass is claimed. The restored copy was NOT activated and no runtime was started.';
+  } catch (error) {
+    ui.preview = null; ui.previewError = null;
+    ui.actionError = v7RestoreErrorMessage(error, 'Isolated restore apply');
+  } finally { delete body.passphrase; ui.busy = null; v7RestoreClearPassphrase(); paintSettingsV7DataPanel(); }
+  return v7IsRecord(ui.result);
 }
 
 function v7DataUnexpected(message) {
@@ -18885,11 +19129,14 @@ function handleSettingsV7DataFieldInput(target) {
     filters: settingsV7DataUi.filters, entry: settingsV7DataUi.entryForm,
     policy: settingsV7DataUi.policyForm, retrieve: settingsV7DataUi.retrieveForm,
     summarize: settingsV7DataUi.summarizeForm, backup: settingsV7DataUi.backupForm,
-    retention: settingsV7DataUi.retentionForm,
+    retention: settingsV7DataUi.retentionForm, restore: settingsV7RestoreUi.form,
   };
   const form = maps[scope];
   if (!form || !Object.prototype.hasOwnProperty.call(form, key)) return false;
   form[key] = String(target.value ?? '');
+  // Editing an archive/target/account field invalidates the preview: apply
+  // must never send a digest bound to fields the owner has since changed.
+  if (scope === 'restore') { settingsV7RestoreUi.preview = null; settingsV7RestoreUi.previewError = null; }
   if (scope === 'filters') paintSettingsV7DataPanel();
   return true;
 }
@@ -27165,6 +27412,9 @@ function handleViewClick(e) {
     if (t.dataset && t.dataset.v7dataStagingCommit) { commitV7DataStaging(t.dataset.v7dataStagingCommit, t.dataset.v7dataCommitTarget).catch(() => {}); return; }
     if (t.dataset && t.dataset.v7dataStagingDiscard) { discardV7DataStaging(t.dataset.v7dataStagingDiscard).catch(() => {}); return; }
     if (t.dataset && t.dataset.v7dataRetentionApply !== undefined) { applyV7DataRetention().catch(() => {}); return; }
+    if (t.dataset && t.dataset.v7restoreReadiness !== undefined) { checkV7RestoreReadiness().catch(() => {}); return; }
+    if (t.dataset && t.dataset.v7restorePreview !== undefined) { previewV7Restore().catch(() => {}); return; }
+    if (t.dataset && t.dataset.v7restoreApply !== undefined) { applyV7Restore().catch(() => {}); return; }
     if (t.dataset && t.dataset.settingsGoto) { selectSettingsNav(t.dataset.settingsGoto); return; }
     if (t.id === 'v3-sync-local-models' || (t.dataset && t.dataset.modelsRefresh !== undefined)) { syncSettingsModels(); return; }
     if (t.dataset && t.dataset.modelToggle) { toggleSettingsModel(t.dataset.modelToggle); return; }

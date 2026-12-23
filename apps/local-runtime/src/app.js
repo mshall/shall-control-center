@@ -139,6 +139,7 @@ import { authorizeProjectHealthGate, registerV7ProjectHealthRoute } from './v7Pr
 import { authorizeProjectGraphGate, registerV7ProjectGraphRoute } from './v7ProjectGraphWiring.js'; // V7.1 P1-08 SW-531 graph read
 import { registerV7PluginHealthRoute } from './v7PluginHealthWiring.js'; // V7.1 P1-06 SW-521 plugin health
 import { registerV7QualificationEvidenceRoute } from './v7QualificationWiring.js'; // V10 QA-01 SW-357-F2 read-only evidence status
+import { registerV7RestoreRoutes } from './v7RestoreWiring.js'; // V10 R02 SW-575 owner-only isolated restore readiness/preview/apply
 // V7.1 P0-12 durable qualification runtime around the pure qualificationRunner
 // core (owner-only /api/v1/v7/qualification/* routes; ONE workforce_settings
 // KV row v7.qualification.state.v1 — no migration).
@@ -295,7 +296,6 @@ function normaliseKeychainChannel(value) {
     : raw;
   return KEYCHAIN_CHANNEL_PATTERN.test(candidate) ? candidate : null;
 }
-
 function readPackagedKeychainChannel(sourceRoot) {
   try {
     // The packaged runtime is Contents/Resources/runtime; only accept the
@@ -318,7 +318,6 @@ function readPackagedKeychainChannel(sourceRoot) {
     return null;
   }
 }
-
 /**
  * Resolve the profile id appended to the macOS Keychain item service. Exported
  * for unit tests and operational diagnostics; createApp uses it directly.
@@ -6905,6 +6904,7 @@ export function createApp({
     security: v7BackupSecurity,
     safeSnapshot: v7BackupSafeSnapshot,
   });
+  registerV7RestoreRoutes(app, { db, liveDataDir: runtimeDataDir, databasePath: databasePath === ':memory:' ? null : databasePath, now: v7NowFn, isOwner: authIsInstanceOwner });
 
   // V7 D1 Mission Control + morning report and V7 C1 Night Shift controller
   // over the canonical store. Read-mostly owner-scoped service; Night Shift
