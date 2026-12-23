@@ -60,6 +60,23 @@ const RESTORE_ISO_2 = '2026-12-23T10:30:00.000Z';
 const BACKUP_ISO_2 = '2026-12-23T11:00:00.000Z';
 const EVAL_NOW = Date.parse('2026-12-23T12:00:00.000Z');
 const HARDENING_REASON = 'isolated restore: pending owner reconciliation';
+const EMPTY_DURABLE_JOB_COUNTS = Object.freeze({
+  prompt_runs: 0,
+  goals: 0,
+  compute_leases: 0,
+  task_leases: 0,
+  game_build_jobs: 0,
+  autopilot_runs: 0,
+  agent_assignments: 0,
+  handoff_packages: 0,
+  worktrees: 0,
+  watchdog_recovery_checkpoints: 0,
+});
+const DURABLE_JOB_COUNTS = Object.freeze({
+  schedule_runs: 3,
+  schedule_occurrences: 4,
+  ...EMPTY_DURABLE_JOB_COUNTS,
+});
 
 const SECURITY = Object.freeze({
   epochs: Object.freeze({ access: 0, device: 0, publication: 0 }),
@@ -281,7 +298,9 @@ test('SW-574/R02 G1/G4/G5: restore transactionally neutralises runtime/credentia
     report.hardening.transformations.map((entry) => [entry.table, entry.changedCount]),
     [['schedules', 1], ['schedule_runs', 2], ['schedule_occurrences', 2], ['devices', 3],
       ['approvals', 2], ['permission_grants', 1], ['spending_authorizations', 1], ['compute_nodes', 2],
-      ['shall_offline_outbox', 0]],
+      ['shall_offline_outbox', 0], ['prompt_runs', 0], ['goals', 0], ['compute_leases', 0],
+      ['task_leases', 0], ['game_build_jobs', 0], ['autopilot_runs', 0], ['agent_assignments', 0],
+      ['handoff_packages', 0], ['worktrees', 0], ['watchdog_recovery_checkpoints', 0]],
   );
   assert.deepEqual(
     report.hardening.transformations.find((entry) => entry.table === 'devices').changedRows,
@@ -297,7 +316,7 @@ test('SW-574/R02 G1/G4/G5: restore transactionally neutralises runtime/credentia
   assert.equal(receipts[1].hardening.applied, true);
   assert.equal(receipts[1].hardening.transactional, true);
   assert.equal(receipts[1].hardening.totals.rowsChanged, 14);
-  assert.deepEqual(receipts[1].runtime.durableJobCounts, { schedule_runs: 3, schedule_occurrences: 4 });
+  assert.deepEqual(receipts[1].runtime.durableJobCounts, DURABLE_JOB_COUNTS);
   assert.equal(receipts[1].runtime.manifestSealDigest, report.runtimeManifest.seal.digest);
   assert.equal(verifyRestoreAuditChain({ targetDir }).ok, true);
   assert.equal(verifyRestoreRuntimeManifest({ targetDir }).ok, true);
@@ -397,7 +416,7 @@ test('SW-574/R02 G1/G4/G5: restore transactionally neutralises runtime/credentia
   const manifest = report.runtimeManifest;
   assert.equal(manifest.runtime.sealed, true);
   assert.deepEqual(manifest.runtime.counts, { schedules: 2, devices: 4, approvals: 4, inFlightWrites: 0 });
-  assert.deepEqual(manifest.runtime.durableJobs.counts, { schedule_runs: 3, schedule_occurrences: 4 });
+  assert.deepEqual(manifest.runtime.durableJobs.counts, DURABLE_JOB_COUNTS);
   assert.equal(manifest.runtime.outbox.present, false);
   assert.deepEqual(manifest.runtime.outbox.counts, {
     entries: 0, pending: 0, inflight: 0, acked: 0, failed: 0, conflict: 0,
@@ -418,9 +437,9 @@ test('SW-574/R02 G1/G4/G5: restore transactionally neutralises runtime/credentia
     assert.equal(record.replayable, false);
     assert.equal(record.status === 'queued' || record.status === 'running', false);
   }
-  assert.deepEqual(report.runtimeSnapshot.durableJobCounts, { schedule_runs: 3, schedule_occurrences: 4 });
+  assert.deepEqual(report.runtimeSnapshot.durableJobCounts, DURABLE_JOB_COUNTS);
   const verifiedManifest = verifyRestoreRuntimeManifest({ targetDir });
-  assert.deepEqual(verifiedManifest.durableJobCounts, { schedule_runs: 3, schedule_occurrences: 4 });
+  assert.deepEqual(verifiedManifest.durableJobCounts, DURABLE_JOB_COUNTS);
 
   // Full adapter -> restoreDrill evidence path: the sanctioned hardening is
   // digest-bound and accepted; the genuine account ledger closes the remaining
@@ -456,10 +475,10 @@ test('SW-574/R02 G1/G4/G5: restore transactionally neutralises runtime/credentia
   assert.equal(drill.checks.data.hardening.rowsChanged, 14);
   assert.equal(drill.checks.runtime.ok, true);
   assert.equal(drill.checks.runtime.allInactive, true);
-  assert.deepEqual(drill.checks.runtime.durableJobCounts, { schedule_runs: 3, schedule_occurrences: 4 });
+  assert.deepEqual(drill.checks.runtime.durableJobCounts, DURABLE_JOB_COUNTS);
   assert.equal(drill.diff.identical, true);
   assert.equal(evaluation.input.hardening.transformations.length, 8);
-  assert.deepEqual(evaluation.input.targetAfter.durableJobs.counts, { schedule_runs: 3, schedule_occurrences: 4 });
+  assert.deepEqual(evaluation.input.targetAfter.durableJobs.counts, DURABLE_JOB_COUNTS);
 
   // No silent restart: the real ScheduleService tick (the executor's due-work
   // path) sees zero active schedules and queues nothing at a later time.

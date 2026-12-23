@@ -62,10 +62,53 @@ export const RESTORE_DRILL_HARDENING_TABLES = Object.freeze([
   'spending_authorizations',
   'compute_nodes',
   'shall_offline_outbox',
+  'prompt_runs',
+  'goals',
+  'compute_leases',
+  'task_leases',
+  'game_build_jobs',
+  'autopilot_runs',
+  'agent_assignments',
+  'handoff_packages',
+  'worktrees',
+  'watchdog_recovery_checkpoints',
 ]);
 export const RESTORE_DRILL_DURABLE_JOB_COLLECTIONS = Object.freeze([
   'schedule_runs',
   'schedule_occurrences',
+  'prompt_runs',
+  'goals',
+  'compute_leases',
+  'task_leases',
+  'game_build_jobs',
+  'autopilot_runs',
+  'agent_assignments',
+  'handoff_packages',
+  'worktrees',
+  'watchdog_recovery_checkpoints',
+]);
+// Physical status values that still mean executable/claimed work. Every
+// collection in the sealed durableJobs manifest must be free of these.
+export const RESTORE_DRILL_ACTIVE_JOB_STATUSES = Object.freeze({
+  schedule_runs: Object.freeze(['queued', 'running']),
+  schedule_occurrences: Object.freeze(['queued', 'running']),
+  prompt_runs: Object.freeze(['queued', 'running', 'waiting']),
+  goals: Object.freeze(['active', 'pausing', 'waiting', 'blocked', 'needs_action', 'verifying']),
+  compute_leases: Object.freeze(['active']),
+  task_leases: Object.freeze(['held']),
+  game_build_jobs: Object.freeze(['queued', 'running']),
+  autopilot_runs: Object.freeze(['open', 'drafted', 'correcting', 'verifying']),
+  agent_assignments: Object.freeze(['assigned']),
+  handoff_packages: Object.freeze(['ready', 'claimed']),
+  worktrees: Object.freeze(['active']),
+  watchdog_recovery_checkpoints: Object.freeze(['open']),
+});
+export const RESTORE_DRILL_INERT_GOAL_STATES = Object.freeze([
+  'draft',
+  'completed',
+  'cancelled',
+  'archived',
+  'deleted',
 ]);
 export const RESTORE_DRILL_EXCLUSION_CATEGORIES = Object.freeze([
   'externalProjects',
@@ -1997,8 +2040,16 @@ function checkRuntime(input, add) {
           }
           if (record.inFlight !== false) violation(I.INFLIGHT_ACTIVE, 'inFlight', false, record.inFlight ?? null);
           if (record.replayable !== false) violation(I.INFLIGHT_REPLAYABLE, 'replayable', false, record.replayable ?? null);
-          if (record.status === 'queued' || record.status === 'running') {
+          const activeStatuses = RESTORE_DRILL_ACTIVE_JOB_STATUSES[collection] ?? ['queued', 'running'];
+          if (activeStatuses.includes(record.status)) {
             violation(I.RUNTIME_ACTIVE, 'status', 'terminal/sealed', record.status);
+          }
+          if (collection === 'prompt_runs' && record.hasLease !== false) {
+            violation(I.INFLIGHT_ACTIVE, 'hasLease', false, record.hasLease ?? null);
+          }
+          if (collection === 'goals' && record.dispatchFrozen !== true
+            && !RESTORE_DRILL_INERT_GOAL_STATES.includes(record.status)) {
+            violation(I.RUNTIME_ACTIVE, 'dispatchFrozen', true, record.dispatchFrozen ?? null);
           }
         });
       }
@@ -2038,11 +2089,40 @@ function checkRuntime(input, add) {
     }
   }
 
+  // Preserved fail-closed blocking controls: emergency stops / freeze scopes /
+  // stop targets / stop events and stop-control gates must be sealed as
+  // preserved. Their counts come from the restored tables; the internal
+  // consistency check makes the active/resumed split add up.
+  const blockingControls = isPlainObject(input.targetAfter?.blockingControls)
+    ? input.targetAfter.blockingControls
+    : null;
+  let blockingControlCounts = null;
+  if (blockingControls) {
+    if (!isPlainObject(blockingControls.counts)) {
+      add(I.RUNTIME_MANIFEST_MISSING, 'targetAfter.blockingControls counts must be an object');
+      structural = false;
+    } else {
+      blockingControlCounts = blockingControls.counts;
+      if (blockingControls.sealed !== true || blockingControls.preserved !== true) {
+        add(I.RUNTIME_MANIFEST_MISSING, 'targetAfter.blockingControls must be sealed and preserved');
+        structural = false;
+      }
+      const c = blockingControls.counts;
+      if (c.emergencyStopsActive !== c.emergencyStopsRequested + c.emergencyStopsConfirmed
+        || c.emergencyStopsActive > c.emergencyStops
+        || c.emergencyStopsActive + c.emergencyStopsResumed > c.emergencyStops) {
+        add(I.RUNTIME_MANIFEST_MISSING, 'targetAfter.blockingControls active/resumed counts are inconsistent');
+        structural = false;
+      }
+    }
+  }
+
   return {
     allInactive: structural && violations.length === 0,
     counts,
     durableJobCounts,
     outboxCounts,
+    blockingControlCounts,
     violations,
   };
 }
