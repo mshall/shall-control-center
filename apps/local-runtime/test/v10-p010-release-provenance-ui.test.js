@@ -707,6 +707,44 @@ test('Release provenance is on demand: pinned V7 load/poll never calls it; expli
   // A source checkout claiming Verified is refused outright.
   const dishonest = { ...sourceCheckoutRelease(), status: 'Verified', verified: true };
   assert.ok(h.api.v7CheckedReleasePayload(dishonest).error, 'source checkout can never become Verified');
+  // W499 low cleanup: the packaged positive control above stays accepted, but
+  // an unverified package cannot claim an all-Verified result without the
+  // packaging contradiction the real adapter always records.
+  const unverified = { ...verified, runtimeKind: 'unverified-package' };
+  assert.ok(h.api.v7CheckedReleasePayload(unverified).error, 'unverified-package Verified/true without help_packaging_unverified is refused');
+  const unverifiedOther = {
+    ...unverified,
+    contradictions: [{ code: 'signing_claim_conflict' }],
+    status: 'Mismatched',
+    verified: false,
+  };
+  assert.ok(h.api.v7CheckedReleasePayload(unverifiedOther).error,
+    'an unrelated contradiction does not substitute for help_packaging_unverified');
+  const unverifiedCapped = {
+    ...unverified,
+    contradictions: [{ code: 'help_packaging_unverified', reason: null }],
+    status: 'Mismatched',
+    verified: false,
+  };
+  assert.equal(h.api.v7CheckedReleasePayload(unverifiedCapped).error, undefined,
+    'the real adapter-shaped capped unverified package stays accepted');
+  // W499 low cleanup: a verified report needs at least one check and unique ids.
+  assert.ok(h.api.v7CheckedReleasePayload({
+    ...verified, report: { ...verified.report, checks: [], remedies: [] },
+  }).error, 'zero checks cannot be accepted as a Verified report');
+  const duplicateCheckIds = {
+    ...verified,
+    report: {
+      ...verified.report,
+      checks: verified.report.checks.map((check, index) => (index === 1
+        ? { ...check, id: verified.report.checks[0].id }
+        : check)),
+    },
+  };
+  assert.ok(h.api.v7CheckedReleasePayload(duplicateCheckIds).error, 'duplicate check ids are refused');
+  assert.equal(h.api.v7CheckedReleasePayload({
+    ...verified, report: { ...verified.report, checks: [verified.report.checks[0]], remedies: [] },
+  }).error, undefined, 'one unique check is the accepted lower bound');
 });
 
 test('Release provenance loading is not optimistic: a held response shows loading + disabled control and no verdict; a second click sends nothing; failure clears any previous view', async () => {

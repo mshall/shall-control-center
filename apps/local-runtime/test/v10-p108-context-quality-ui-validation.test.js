@@ -743,6 +743,7 @@ test('LIVE AUDIT — owner Context Quality UI: zero CQ calls before click (incl.
         provenanceNotes: Boolean(root.querySelector('[data-v7cq-provenance-notes="1"]')),
         honestyText: root.querySelector('[data-v7cq-honesty="1"]')?.innerText || '',
         kpiRequirements: root.querySelector('[data-v7cq-kpi="requirements"]')?.innerText || '',
+        kpiRequirementsValue: textOf(root.querySelector('[data-v7cq-kpi="requirements"] strong')),
         kpiEntries: root.querySelector('[data-v7cq-kpi="entries"]')?.innerText || '',
         kpiTokens: root.querySelector('[data-v7cq-kpi="tokens"]')?.innerText || '',
         kpiRetrieval: root.querySelector('[data-v7cq-kpi="retrieval"]')?.innerText || '',
@@ -820,10 +821,12 @@ test('LIVE AUDIT — owner Context Quality UI: zero CQ calls before click (incl.
     assert.match(rendered.honestyText, /Read-only · persisted-state only/);
     assert.match(rendered.honestyText, /currentRequirements is not observed/);
     assert.match(rendered.honestyText, /Requirement-override contradictions are therefore not assessed/);
-    assert.match(rendered.kpiRequirements, /Current prompt requirements observed/);
-    assert.match(rendered.kpiRequirements, /currentRequirements is not observed by this route/);
+    assert.match(rendered.kpiRequirements, /Current requirements observed/);
+    assert.equal(rendered.kpiRequirementsValue, 'not observed', 'W469-O1: the KPI value is not observed, never a verified zero');
+    assert.match(rendered.kpiRequirements, /Route does not observe currentRequirements \(reported 0\)/);
     assert.match(rendered.kpiRequirements, /provenance\.requirements\.total 0/);
     assert.match(rendered.kpiRequirements, /not observed/);
+    assert.doesNotMatch(rendered.kpiRequirements, /Current prompt requirements observed/);
     assert.match(rendered.kpiTokens, /not a provider token count/);
     assert.match(rendered.kpiRetrieval, /no retrieval metadata|reader supplies no retrieval metadata/);
     assert.match(rendered.kpiCorrections, /none applied|autoApply false/i);
@@ -881,6 +884,7 @@ test('LIVE AUDIT — owner Context Quality UI: zero CQ calls before click (incl.
       provenanceEntries: rendered.provenanceEntries,
       honesty: rendered.honestyText,
       kpiRequirements: rendered.kpiRequirements,
+      kpiRequirementsValue: rendered.kpiRequirementsValue,
       kpiEntries: rendered.kpiEntries,
       kpiTokens: rendered.kpiTokens,
       kpiRetrieval: rendered.kpiRetrieval,
@@ -1416,16 +1420,16 @@ test('LIVE AUDIT — owner Context Quality UI: zero CQ calls before click (incl.
     };
 
     // --- findings / limits ---------------------------------------------------
-    evidence.verdict = 'PASS_WITH_TWO_LOW_INFORMATIONAL_OBSERVATIONS — no functional, auth, read-only or fail-closed defect found';
+    evidence.verdict = 'PASS_WITH_ONE_OPEN_INFO_OBSERVATION_AND_W469_O1_FIXED_IN_W499 — no functional, auth, read-only or fail-closed defect found';
     evidence.findings = [{
       id: 'W469-O1',
       severity: 'Low',
-      status: 'OPEN_OBSERVATION',
+      status: 'FIXED_IN_W499',
       kind: 'wording / at-a-glance honesty',
       area: 'apps/local-runtime/src/v3-client.js v7CqViewHtml requirements KPI',
-      title: 'The requirements KPI label reads "Current prompt requirements observed" above a bold 0 although the route does not observe current requirements',
-      detail: 'With a real prompt requirement persisted (promptCurrentRequirements returns 1 for R1), the route reports currentRequirements: [] and provenance.requirements.total: 0. The same KPI\'s muted subtext and the honesty paragraph say "currentRequirements is not observed by this route" and "Requirement-override contradictions are therefore not assessed", so the honesty contract holds, but the prominent label/value pair can still be read as a verified zero. A label such as "Current prompt requirements observed by this route" with value "not observed" would remove the ambiguity. No functional, auth, read-only or fail-closed defect; no source was changed by this audit.',
-      recommendation: 'Rename the KPI label/value in a future source slice; keep the existing honesty sentence.',
+      title: 'W499 rewrote the requirements KPI to show "Current requirements observed" with the value "not observed" instead of a bold zero',
+      detail: 'With a real prompt requirement persisted (promptCurrentRequirements returns 1 for R1), the route reports currentRequirements: [] and provenance.requirements.total: 0. W499 now makes the prominent value "not observed", labels it "Current requirements observed", keeps the reported count in the subtext ("Route does not observe currentRequirements (reported 0)") and preserves the existing honesty paragraph. The earlier verified-zero reading no longer holds; no functional, auth, read-only or fail-closed behavior changed.',
+      recommendation: 'Resolved in W499; keep the honesty sentence and strengthen this assertion if the copy changes again.',
       evidence: 'checks.realRoute.currentRequirements=0; checks.realRoute.requirementProvenanceTotal=0; checks.seed.promptRequirementObservedByServerReader=1; checks.ownerUi.kpiRequirements; checks.ownerUi.honesty',
     }, {
       id: 'W469-O2',

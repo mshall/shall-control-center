@@ -1026,6 +1026,16 @@ test('Context Quality is on demand: pinned V7 load/poll never calls it; an expli
   assert.ok(section.includes('data-v7cq-kpi="corrections"'));
   assert.ok(section.includes('data-v7cq-kpi="requirements"'));
   assert.ok(section.includes('currentRequirements is not observed'));
+  const requirementsKpi = section.slice(
+    section.indexOf('data-v7cq-kpi="requirements"'),
+    section.indexOf('data-v7cq-kpi="digest"'),
+  );
+  assert.ok(requirementsKpi.includes('<span class="muted small">Current requirements observed</span><strong>not observed</strong>'),
+    'W469-O1: the requirements KPI value is not observed, never a numeric zero');
+  assert.equal(requirementsKpi.includes('<strong>0</strong>'), false, 'no bold zero can be read as a verified requirement count');
+  assert.ok(requirementsKpi.includes('Route does not observe currentRequirements (reported 0)'),
+    'the raw reported zero stays clearly labelled as not observed');
+  assert.ok(requirementsKpi.includes('provenance.requirements.total 0'), 'requirement provenance total stays visible');
   assert.ok(section.includes('persisted-state only'));
   assert.ok(section.includes('data-v7cq-kpi="digest"'));
   assert.ok(section.includes('digest verified'));
@@ -1729,6 +1739,7 @@ test('Context Quality live E2E — real temp runtime + loopback IdP + Chromium: 
         text: root.innerText,
         kpiEntries: document.querySelector('[data-v7cq-kpi="entries"]')?.innerText || '',
         kpiRequirements: document.querySelector('[data-v7cq-kpi="requirements"]')?.innerText || '',
+        kpiRequirementsValue: document.querySelector('[data-v7cq-kpi="requirements"] strong')?.textContent || '',
         issueCounts,
         correctionCount: document.querySelectorAll('[data-v7cq-correction]').length,
         correctionIds: [...document.querySelectorAll('[data-v7cq-correction]')].map((el) => el.getAttribute('data-v7cq-correction')),
@@ -1755,6 +1766,9 @@ test('Context Quality live E2E — real temp runtime + loopback IdP + Chromium: 
     assert.equal(rendered.digestVerified, 'true');
     assert.equal(rendered.kpiEntries.includes(`${uiPayload.report.summary.assessedEntries} of ${uiPayload.report.summary.entries}`), true);
     assert.match(rendered.kpiRequirements, /not observed/);
+    assert.equal(rendered.kpiRequirementsValue, 'not observed', 'W469-O1: the prominent KPI value is not observed, not a verified zero');
+    assert.match(rendered.kpiRequirements, /Current requirements observed/);
+    assert.match(rendered.kpiRequirements, /Route does not observe currentRequirements \(reported 0\)/);
     const outdatedCount = uiPayload.report.summary.issueCounts.outdated;
     const outdatedRow = rendered.issueCounts.find((entry) => entry.key === 'outdated');
     assert.ok(outdatedRow, 'outdated issue count row rendered');

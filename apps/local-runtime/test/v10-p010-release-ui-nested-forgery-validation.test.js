@@ -404,6 +404,21 @@ function buildMatrix() {
     p.status = 'Mismatched'; p.verified = true; return p;
   })(), 'capped top-level verified:true with a non-Verified report');
 
+  // ---- W499 low cleanup: runtimeKind-implied contradiction / check identity ----
+  add('runtime-kind-and-check-identity', 'unverified-package-Verified-no-contradiction', 'reject', (() => {
+    const p = packagedPayload('Verified'); p.runtimeKind = 'unverified-package'; return p;
+  })(), 'W477-O1: an unverified package cannot claim all-Verified without help_packaging_unverified');
+  add('runtime-kind-and-check-identity', 'unverified-package-Verified-capped-by-unrelated-contradiction', 'reject', (() => {
+    const p = packagedPayload('Verified'); p.runtimeKind = 'unverified-package';
+    p.contradictions = [{ code: 'signing_claim_conflict' }]; p.status = 'Mismatched'; p.verified = false; return p;
+  })(), 'W477-O1: the contradiction must be the packaging contradiction the real adapter records');
+  add('runtime-kind-and-check-identity', 'packaged-Verified-zero-checks', 'reject', (() => {
+    const p = packagedPayload('Verified'); p.report.checks = []; p.report.remedies = []; return p;
+  })(), 'W477-O2: zero checks cannot be a consistent all-Verified report');
+  add('runtime-kind-and-check-identity', 'packaged-Verified-duplicate-check-ids', 'reject', (() => {
+    const p = packagedPayload('Verified'); p.report.checks[1].id = p.report.checks[0].id; return p;
+  })(), 'W477-O2: check ids must be unique even when every status agrees');
+
   // ---- top-level status / verified inconsistencies ----------------------
   add('top-level-verdict', 'packaged-top-Verified-true-report-Blocked-false', 'reject', (() => {
     const p = packagedPayload('Blocked'); p.status = 'Verified'; p.verified = true; return p;
@@ -589,6 +604,10 @@ test('W477 static contract anchors: the W468 cross-field invariants and the seve
     'if (raw.status !== derivedStatus || raw.verified !== derivedVerified) return bad();',
     "if (raw.runtimeKind === 'source-checkout' && (raw.report.status !== 'Unknown' || raw.report.verified !== false)) return bad();",
     "if (raw.runtimeKind === 'source-checkout' && (raw.status !== 'Unknown' || raw.verified !== false)) return bad();",
+    "const V7_RELEASE_PACKAGING_CONTRADICTION = 'help_packaging_unverified';",
+    'if (!Array.isArray(raw.report.checks) || raw.report.checks.length === 0 || !Array.isArray(raw.report.remedies)) return bad();',
+    'if (checkIds.has(check.id)) return bad();',
+    '&& !raw.contradictions.some((entry) => v7IsRecord(entry) && entry.code === V7_RELEASE_PACKAGING_CONTRADICTION)) return bad();',
   ];
   for (const anchor of anchors) assert.ok(CLIENT_SOURCE.includes(anchor), `validator anchor present: ${anchor}`);
   assert.ok(CLIENT_SOURCE.includes("const V7_RELEASE_STATUS_RANK = Object.freeze({ Verified: 0, Limited: 1, Unknown: 2, Mismatched: 3, Blocked: 4 });"),
@@ -719,6 +738,13 @@ test('W477 payload matrix — forged nested report, ok/status mismatch, non-wors
     assert.deepEqual(rows.filter((row) => checkPayload(h.api, row.payload).error === undefined).map((row) => row.id), [],
       `${group} rows are all refused`);
   }
+  for (const group of ['runtime-kind-and-check-identity']) {
+    const rows = MATRIX.filter((entry) => entry.group === group);
+    assert.equal(rows.length, 4, `${group} covers both W477 lows`);
+    assert.ok(rows.every((row) => row.expect === 'reject'), `${group} rows are all expected-reject`);
+    assert.deepEqual(rows.filter((row) => checkPayload(h.api, row.payload).error === undefined).map((row) => row.id), [],
+      `${group} rows are all refused`);
+  }
   for (const sentinel of [
     'W454-F1-source-top-Unknown-false-report-Verified-true-all-checks-Verified',
     'source-Unknown-check-ok-true',
@@ -732,6 +758,9 @@ test('W477 payload matrix — forged nested report, ok/status mismatch, non-wors
     'source-contradiction-top-Mismatched-false',
     'packaged-top-Verified-true-report-Blocked-false',
     'source-top-Verified-true-report-Unknown-false',
+    'unverified-package-Verified-no-contradiction',
+    'packaged-Verified-zero-checks',
+    'packaged-Verified-duplicate-check-ids',
   ]) {
     assert.ok(EXPECTED_REJECT.some((entry) => entry.id === sentinel), `sentinel row present: ${sentinel}`);
   }
@@ -867,30 +896,48 @@ test('W477 pre-fix sensitivity — the same rejected matrix is accepted by the b
   t.diagnostic(`W477 pre-fix-accepted ids: ${preAcceptedRejected.map((row) => row.id).join(', ')}`);
 });
 
-test('W477 residual boundary observations (documented, not W468 regressions): impossible-but-self-consistent shapes the validator still accepts', (t) => {
+test('W499 low cleanup — former W477 residual shapes are refused; a capped unverified package and unique check sets stay accepted', (t) => {
   const h = createHarness();
 
-  // A. An unverified-package claiming Verified/true with no contradictions.
-  //    The real adapter always records help_packaging_unverified for that
-  //    runtimeKind, so the real route cannot produce this payload; the client
-  //    validator has no runtimeKind-implied-contradiction rule.
+  // A. W477-O1: an unverified-package claiming Verified/true with no
+  //    contradictions is refused. The real adapter always records
+  //    help_packaging_unverified for this runtimeKind, which caps the
+  //    effective verdict at Mismatched/false.
   const unverified = packagedPayload('Verified');
   unverified.runtimeKind = 'unverified-package';
   const unverifiedResult = checkPayload(h.api, unverified);
-  assert.equal(unverifiedResult.error, undefined, 'documented: unverified-package Verified/true is still accepted');
+  assert.equal(unverifiedResult.error?.kind, 'invalid', 'unverified-package Verified/true without the packaging contradiction is refused');
+  assert.equal(unverifiedResult.error?.code, 'ui/unexpected-shape');
+  const unrelated = clone(unverified);
+  unrelated.contradictions = [{ code: 'signing_claim_conflict' }];
+  unrelated.status = 'Mismatched'; unrelated.verified = false;
+  assert.equal(checkPayload(h.api, unrelated).error?.kind, 'invalid', 'an unrelated contradiction does not substitute for help_packaging_unverified');
+  const capped = clone(unverified);
+  capped.contradictions = [{ code: 'help_packaging_unverified', reason: null }];
+  capped.status = 'Mismatched'; capped.verified = false;
+  const cappedResult = checkPayload(h.api, capped);
+  assert.equal(cappedResult.error, undefined, 'the real adapter-shaped capped unverified package is still accepted');
+  assert.equal(cappedResult.value.status, 'Mismatched');
+  assert.equal(cappedResult.value.verified, false);
+  const cappedHtml = h.api.v7ReleaseViewHtml(capped);
+  assert.ok(cappedHtml.includes('Contradictions reported (1).'));
+  assert.equal(cappedHtml.includes('Verified by server'), false, 'a capped unverified package never paints a release qualification');
 
-  // B. Check count/identity is not fixed: the pure evaluator emits 8 (or 9 with
-  //    a dockPin check) unique checks, but the validator only requires an
-  //    array. These self-consistent shapes pass.
+  // B. W477-O2: zero checks and duplicate check ids are refused even when the
+  //    rest of the report would agree on Verified/true.
   const zeroChecks = packagedPayload('Verified');
   zeroChecks.report.checks = [];
   zeroChecks.report.remedies = [];
-  assert.equal(checkPayload(h.api, zeroChecks).error, undefined, 'documented: packaged Verified with zero checks is still accepted');
+  assert.equal(checkPayload(h.api, zeroChecks).error?.kind, 'invalid', 'packaged Verified with zero checks is refused');
   const duplicateChecks = packagedPayload('Verified');
   duplicateChecks.report.checks[1].id = duplicateChecks.report.checks[0].id;
-  assert.equal(checkPayload(h.api, duplicateChecks).error, undefined, 'documented: duplicate check ids are still accepted');
+  assert.equal(checkPayload(h.api, duplicateChecks).error?.kind, 'invalid', 'duplicate check ids are refused');
+  const oneCheck = packagedPayload('Verified');
+  oneCheck.report.checks = [oneCheck.report.checks[0]];
+  oneCheck.report.remedies = [];
+  assert.equal(checkPayload(h.api, oneCheck).error, undefined, 'one unique check is the accepted lower bound (>=1, not exactly 8/9)');
 
-  t.diagnostic('W477 residual boundary observations: unverified-package+Verified (adapter always adds a contradiction), zero-check and duplicate-check-id packaged Verified payloads are accepted by the client shape validator. Same class as a fully self-consistent forged payload; requires a dishonest same-origin response; no source change made here.');
+  t.diagnostic('W499 low cleanup: W477-O1 unverified-package+Verified without help_packaging_unverified, W477-O2 zero checks and duplicate check ids are refused; a capped unverified package with the real contradiction and >=1 unique check are accepted.');
 });
 
 // ---------------------------------------------------------------------------
@@ -1277,19 +1324,19 @@ test('V7.1 P0-10 independent nested-forgery validation — real Chromium + temp 
     } : { available: false, note: 'pre-fix v3-client.js not available from local git history' },
     residualObservations: [
       {
-        id: 'W477-O1', severity: 'low', status: 'open-note', area: 'client payload validation (defense in depth)',
-        title: 'unverified-package with a self-consistent all-Verified report/top-level is accepted by the client shape validator',
-        detail: 'The real adapter always records help_packaging_unverified (a contradiction) for runtimeKind unverified-package, so the real route cannot emit this payload; the validator has no runtimeKind-implied contradiction rule. Requires a dishonest same-origin response. No source change in this validation slice.',
+        id: 'W477-O1', severity: 'low', status: 'fixed-in-w499', area: 'client payload validation (defense in depth)',
+        title: 'unverified-package with a self-consistent all-Verified report/top-level is now refused without help_packaging_unverified',
+        detail: 'The real adapter always records help_packaging_unverified (a contradiction) for runtimeKind unverified-package. W499 requires that contradiction, so the all-Verified form is refused while the real Mismatched/false capped form remains accepted.',
       },
       {
-        id: 'W477-O2', severity: 'low', status: 'open-note', area: 'client payload validation (defense in depth)',
-        title: 'check count / check id uniqueness are not validated: a packaged Verified/true payload with zero, duplicated, 7 or 9 checks passes',
-        detail: 'The pure evaluator emits 8 checks (9 with a dockPin check); the validator requires only an array. A fully self-consistent fabricated payload is not distinguishable from an honest one by the client; this is the same residual class as any consistent forgery, and is recorded, not fixed.',
+        id: 'W477-O2', severity: 'low', status: 'fixed-in-w499', area: 'client payload validation (defense in depth)',
+        title: 'zero checks and duplicate check ids are now refused',
+        detail: 'W499 requires at least one check and unique check ids. Actual honest payloads with 8 unique checks (9 with a dockPin check) stay accepted, as does any >=1 unique-check set with a consistent verdict.',
       },
     ],
     emulatedResponses: [
       { kind: 'emulated-forged-nested-report', how: 'Playwright context.route fulfill: real source payload with the nested report flipped to Verified/true + all checks Verified', why: 'W454-F1 fix gate' },
-      { kind: 'emulated-forged-matrix-classes', how: 'Playwright context.route fulfill: check.ok mismatch, report-not-worst, verified-without-exact-match, top-level inconsistency, contradiction-cap violation, top-level source Verified', why: 'validate the whole matrix through the real browser state machine' },
+      { kind: 'emulated-forged-matrix-classes', how: 'Playwright context.route fulfill: check.ok mismatch, report-not-worst, verified-without-exact-match, top-level inconsistency, contradiction-cap violation, top-level source Verified, unverified-package without help_packaging_unverified, zero checks, duplicate check ids', why: 'validate the whole matrix and W499 low cleanup through the real browser state machine' },
       { kind: 'emulated-valid-packaged-verified', how: 'Playwright context.route fulfill: a self-consistent packaged Verified/true payload', why: 'control: no over-rejection; not a real packaged candidate' },
     ],
     checks: {},
@@ -1302,9 +1349,9 @@ test('V7.1 P0-10 independent nested-forgery validation — real Chromium + temp 
       'Headless Chromium viewport emulation only (1440x900 desktop, 390x844 mobile); no physical phone, native WKWebView, screen-reader certification or Arabic translation audit is claimed. RTL is a layout-direction check.',
       'Contrast is computed for visible direct text inside the Release Provenance section over alpha-composited solid ancestor backgrounds; text inside closed <details> is not measured. No screenshot pixel audit is claimed.',
       'No external network, real credential, real installer, codesign/notarytool, owner data or secret is used. The only origins contacted are 127.0.0.1 loopback.',
-      'No source file is changed by this validation; only the new validation test, evidence JSON, handoff doc and optional /tmp screenshots are added.',
+      'W499 changes v3-client.js validation for W477-O1/O2; it does not alter the prior W454-F1 fix or Release UI behavior. The original W477 validation slice made no source change.',
       'The pre-fix sensitivity row reads b6d4f358^:v3-client.js from local git history; skipped gracefully if the history is unavailable.',
-      'The residual boundary observations (W477-O1/O2) are defense-in-depth shape notes requiring a dishonest same-origin response; the authoritative source-checkout verdict stays Unknown/false and no release qualification is implied.',
+      'The former residual boundary observations (W477-O1/O2) are now refused in v3-client.js; the authoritative source-checkout verdict stays Unknown/false and no release qualification is implied.',
     ],
   };
   const writeEvidence = () => {
@@ -1818,6 +1865,14 @@ test('V7.1 P0-10 independent nested-forgery validation — real Chromium + temp 
     purePackagedVerified.runtimeKind = 'packaged';
     const cappedViolation = clone(purePackagedVerified);
     cappedViolation.contradictions = [{ code: 'signing_claim_conflict' }];
+    // W499 low cleanup: these three were accepted before the validator fix.
+    const forgedUnverifiedPackage = clone(forgedTop);
+    forgedUnverifiedPackage.runtimeKind = 'unverified-package';
+    const forgedZeroChecks = clone(purePackagedVerified);
+    forgedZeroChecks.report.checks = [];
+    forgedZeroChecks.report.remedies = [];
+    const forgedDuplicateCheckIds = clone(purePackagedVerified);
+    forgedDuplicateCheckIds.report.checks[1].id = forgedDuplicateCheckIds.report.checks[0].id;
 
     const forgedCases = [
       { id: 'W454-F1-forged-nested-report-source-top-Unknown-false', payload: forgedNested },
@@ -1826,6 +1881,9 @@ test('V7.1 P0-10 independent nested-forgery validation — real Chromium + temp 
       { id: 'verified-true-without-exactCandidateMatch', payload: forgedEvidence },
       { id: 'source-top-level-Verified-true', payload: forgedTop },
       { id: 'contradiction-cap-violation-top-stays-Verified-true', payload: cappedViolation },
+      { id: 'W477-O1-unverified-package-Verified-without-packaging-contradiction', payload: forgedUnverifiedPackage },
+      { id: 'W477-O2-packaged-Verified-zero-checks', payload: forgedZeroChecks },
+      { id: 'W477-O2-packaged-Verified-duplicate-check-ids', payload: forgedDuplicateCheckIds },
     ];
 
     evidence.checks.forgedFulfilled = [];
@@ -2099,19 +2157,19 @@ test('V7.1 P0-10 independent nested-forgery validation — real Chromium + temp 
         detail: JSON.stringify(evidence.checks.forgedFulfilled[0]),
       },
       {
-        id: 'W477-O1', status: 'open-low-note', severity: 'low',
-        title: 'Residual boundary: unverified-package + self-consistent Verified/true accepted by the shape validator (real adapter always adds a contradiction)',
-        detail: 'Documented in residualObservations; requires a dishonest same-origin response; no source change.',
+        id: 'W477-O1', status: 'fixed-in-w499', severity: 'low',
+        title: 'unverified-package + self-consistent Verified/true without help_packaging_unverified is now refused',
+        detail: 'W499 requires the real adapter contradiction for runtimeKind unverified-package; the capped Mismatched/false fixture remains accepted.',
       },
       {
-        id: 'W477-O2', status: 'open-low-note', severity: 'low',
-        title: 'Residual boundary: check count/id uniqueness not validated (zero/duplicate check ids with packaged Verified/true accepted)',
-        detail: 'Documented in residualObservations; same class as any fully self-consistent fabricated payload; no source change.',
+        id: 'W477-O2', status: 'fixed-in-w499', severity: 'low',
+        title: 'zero checks and duplicate check ids are now refused',
+        detail: 'W499 requires >=1 check with unique ids while preserving prior consistent packaged Verified payloads with 8 unique checks.',
       },
     ];
 
     evidence.ok = true;
-    evidence.status = 'INDEPENDENT_FIXTURE_TESTED — PASS (W468 W454-F1 nested-report forgery fix independently confirmed by payload matrix + real Chromium gate); W477-O1/O2 residual low boundary notes; not a release qualification';
+    evidence.status = 'INDEPENDENT_FIXTURE_TESTED — PASS (W468 W454-F1 nested-report forgery fix independently confirmed by payload matrix + real Chromium gate; W499 adds refusal for W477-O1/O2 low boundary shapes); not a release qualification';
     writeEvidence();
     assert.equal(evidence.ok, true);
   } catch (error) {
