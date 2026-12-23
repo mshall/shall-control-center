@@ -120,6 +120,8 @@ bash scripts/package-macos-dmg.sh --channel development --output <tmp>/out --no-
 
 The manual adapter report's overall status was `Mismatched` only because the worktree had uncommitted changes (`sourceTrackedDirty: true` → `source_dirty`); the version facts and version contradictions are clean. The other unverified checks are the expected missing attestations/effective flags/database facts. This is not a release qualification.
 
+**Post-commit clean-source rebuild (`e3e85d2`):** the same real temp `--channel development --no-dmg` build + bundled-runtime start gave `sourceTrackedDirty: false`, all metadata/plist/health versions `0.1.0`, `manifest.help` deep-equal to on-disk help metadata, `runtimeKind: "packaged"`, `help.packaged: true`, `contradictions: []`; adapter status **Unknown** (expected `observation_missing` / `candidate_incomplete` / `test_receipt_missing` / `database_migration_missing` / `available_missing`; signing check `Limited` / `signing_ad_hoc`). No version contradiction; not a Verified/release claim.
+
 ### 4.2 Explicit mismatch is rejected before output
 
 | Entry point | Command (illustrative) | Result |
