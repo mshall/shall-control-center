@@ -70,13 +70,13 @@
   },
   "pinnedInputs": {
     "v3ClientSha256": "1d14cca5faadf84bbc0f9bae033d48420c8c1d966b2c50e2102c7f1babac1ed3",
-    "helpSourceSha256": "fbe11368d12ed703bb32badf544cd072ea2d0e05bb38dd8a4d9825ee3a4802ad",
+    "helpSourceSha256": "b47bf338495327b2511d7ce53aea2fd1395b65d01373feff92e03ab75fa5e1f4",
     "h08InventorySha256": "47fe2b220813368bde25669c4e68fc98c8f17da1e75baf77169b4f22903d7a78",
     "w487AuditEvidenceSha256": "45fb5aaecf73bffbf4fad36cb29c4fa41d6d94c9178947654d3513a9839a1d09",
     "h08RefreshDocSha256": "ea030c91d907b7f402dd9309a7ccf0fa33bdd25ea2bb4bc3816a4dc58f36bdab",
     "h08InventoryDocSha256": "e3c25ebeb4b62bc30464137c7c070d75be9d43fabe37a29f0d577b028891777d",
     "w487AuditDocSha256": "c9e5da5971727df65d841020f2f5f419e00d4f97e5f24249e04fd00570eb5f5d",
-    "helpSourceVersion": "1.4.1",
+    "helpSourceVersion": "1.4.2",
     "helpSourceUpdatedAt": "2026-12-23",
     "helpSourceReviewed": false,
     "helpSourceSourceStatus": "baseline-authored-unreviewed"
@@ -648,14 +648,14 @@
   "helpReview": {
     "reviewed": false,
     "sourceStatus": "baseline-authored-unreviewed",
-    "version": "1.4.1",
+    "version": "1.4.2",
     "updatedAt": "2026-12-23",
-    "articles": 26,
+    "articles": 28,
     "criticalSafetyArticles": 18,
     "criticalVerified": 0,
     "articlesWithVerifiedAt": 0,
     "criticalWithIndependentReview": 0,
-    "pendingArticles": 26,
+    "pendingArticles": 28,
     "pendingCriticalArticles": 18,
     "reviewQueueStatus": "pending-independent-review",
     "coverageOk": false,
@@ -1439,5 +1439,27 @@
     "newDoc": "docs/implementation/workstreams/v7-help-pins-after-w548.md",
     "noSourceOrHelpContentEdit": true,
     "noGoClaimed": true
+  },
+  "pinRefreshW588": {
+    "by": "w588-help-v142",
+    "task": "SW-588 / H01-H08 / P1 Help",
+    "branch": "swarm/v7-help-workspace-rich-v142",
+    "baseCommit": "bab8b14c",
+    "reason": "Help source v1.4.1 -> v1.4.2: Context Quality persisted-requirement KPI wording, shipped Steer lifecycle, unified Workspace tree and Rich responses EN+AR articles plus metadata-only contextual helpIds. H08 UI counts and v3-client unchanged by this slice.",
+    "helpSource": {
+      "version": "1.4.2",
+      "sha256": "b47bf338495327b2511d7ce53aea2fd1395b65d01373feff92e03ab75fa5e1f4",
+      "bytes": 510770,
+      "articles": 28,
+      "critical": 18,
+      "sectionsEn": 141,
+      "sectionsAr": 141,
+      "examples": 56,
+      "interactiveEntries": 55
+    },
+    "reviewed": false,
+    "independentReview": "0/18",
+    "coverageGate": "RED",
+    "benchmarkReviewed": false
   }
 }

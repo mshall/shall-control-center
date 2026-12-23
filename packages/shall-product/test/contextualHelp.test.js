@@ -43,7 +43,7 @@ import {
 } from '../src/executionPolicy.js';
 
 const SOURCE = readFileSync(new URL('../src/contextualHelp.js', import.meta.url), 'utf8');
-const EXPECTED_ANCHOR_CHECKS = 28 + Object.keys(CONTEXTUAL_HELP_ENTRY_ARTICLE_REFS).length;
+const EXPECTED_ANCHOR_CHECKS = 30 + Object.keys(CONTEXTUAL_HELP_ENTRY_ARTICLE_REFS).length;
 
 const cloneEntries = () => JSON.parse(JSON.stringify(CONTEXTUAL_HELP_ENTRIES));
 const cloneContent = () => JSON.parse(JSON.stringify(CONTEXTUAL_HELP_CONTENT));
@@ -64,12 +64,12 @@ test('default registry passes structural validation and covers every H04 topic, 
   const report = checkContextualHelpRegistry();
   assert.equal(report.ok, true);
   assert.deepEqual(report.errors, []);
-  assert.equal(report.summary.entries, 45);
-  assert.equal(report.summary.helpIds, 45);
-  assert.equal(report.summary.contents, 28);
-  assert.equal(report.summary.localizedBlocks, 56);
-  assert.equal(report.summary.examples, 56);
-  assert.equal(report.summary.sectionsValidated, 28 * 2 * 12);
+  assert.equal(report.summary.entries, 55);
+  assert.equal(report.summary.helpIds, 55);
+  assert.equal(report.summary.contents, 30);
+  assert.equal(report.summary.localizedBlocks, 60);
+  assert.equal(report.summary.examples, 60);
+  assert.equal(report.summary.sectionsValidated, 30 * 2 * 12);
   assert.equal(report.summary.stateVariants, 2);
   assert.deepEqual(report.coverage.missingConfirmationTopics, []);
   assert.deepEqual(report.coverage.missingRequiredSurfaces, []);
@@ -82,7 +82,7 @@ test('default registry passes structural validation and covers every H04 topic, 
   assert.equal(report.summary.requiredLocales.includes('ar'), true);
   assert.equal(CONTEXTUAL_HELP_REGISTRY.schema, CONTEXTUAL_HELP_REGISTRY_SCHEMA);
   assert.equal(CONTEXTUAL_HELP_REGISTRY.version, CONTEXTUAL_HELP_VERSION);
-  assert.equal(CONTEXTUAL_HELP_REGISTRY.entries.length, 45);
+  assert.equal(CONTEXTUAL_HELP_REGISTRY.entries.length, 55);
   assert.ok(CONTEXTUAL_HELP_REGISTRY.entries.every((entry) => Object.isFrozen(entry)));
   assert.ok(Object.isFrozen(CONTEXTUAL_HELP_REGISTRY.content));
   assert.equal(CONTEXTUAL_HELP_LOCALES.length, 2);
@@ -122,7 +122,7 @@ test('every entry resolves by helpId and carries all twelve required sections in
       }
     }
   }
-  assert.equal(helpIds.size, 45);
+  assert.equal(helpIds.size, 55);
 });
 
 test('a missing required section is reported precisely and blocks registry creation', () => {
@@ -331,7 +331,7 @@ test('entry-specific article references override the content default and are val
   assert.equal(report.errors.filter((error) => error.code === 'anchor_missing').length, 1);
   assert.deepEqual(
     Object.keys(CONTEXTUAL_HELP_ENTRY_ARTICLE_REFS).sort(),
-    ['chat.model', 'queue.resume', 'remote.revoke-device', 'settings.models.default-model', 'settings.models.routing', 'settings.plugins.revoke', 'workspace.delete'],
+    ['chat.model', 'queue.resume', 'remote.revoke-device', 'rich.response.bidi', 'rich.response.columns', 'rich.response.copy', 'rich.response.tables', 'settings.models.default-model', 'settings.models.routing', 'settings.plugins.revoke', 'workspace.delete', 'workspace.tree.archive', 'workspace.tree.move', 'workspace.tree.restore', 'workspace.tree.smart-views'],
   );
 
   const model = answerContextualHelp({ surface: 'chat', control: 'model' });
@@ -619,14 +619,14 @@ test('Steer explains four distinct stages and never conflates submission, delive
   assert.ok(answers.every((answer) => answer.ok === true && answer.capabilities.readOnly === true && answer.capabilities.noAction === true));
 
   const [submission, delivery, incorporation, completion] = answers;
-  assert.match(submission.plainAnswer, /does not mean the running agent has seen it/i);
-  assert.match(submission.sections.effect, /pending instruction/i);
-  assert.match(delivery.plainAnswer, /does not mean the plan has changed/i);
-  assert.match(delivery.sections.effect, /may or may not follow it/i);
+  assert.match(submission.plainAnswer, /records guidance and returns the new revision/i);
+  assert.match(submission.sections.what, /queued or waiting/i);
+  assert.match(delivery.plainAnswer, /next admits the steered prompt/i);
+  assert.match(delivery.sections.effect, /dispatchBlocked/);
   assert.match(incorporation.plainAnswer, /Delivery is not incorporation/i);
-  assert.match(incorporation.sections.success, /Silence after delivery is not incorporation/i);
-  assert.match(completion.plainAnswer, /Submission, delivery and incorporation are not completion/i);
-  assert.match(completion.sections.effect, /failed or partial/i);
+  assert.match(incorporation.sections.what, /next claim/i);
+  assert.match(completion.plainAnswer, /Completion is the terminal run state/i);
+  assert.match(completion.sections.effect, /terminal state/i);
 
   assert.notEqual(submission.plainAnswer, delivery.plainAnswer);
   assert.notEqual(delivery.plainAnswer, incorporation.plainAnswer);
@@ -634,10 +634,12 @@ test('Steer explains four distinct stages and never conflates submission, delive
   assert.notEqual(submission.helpId, completion.helpId);
 
   const generic = answerContextualHelp({ surface: 'chat', control: 'steer' });
-  assert.match(generic.sections.success, /submitted/);
-  assert.match(generic.sections.success, /delivered/);
-  assert.match(generic.sections.success, /incorporated/);
-  assert.match(generic.sections.success, /completed/);
+  assert.match(generic.plainAnswer, /owner-only action for a queued or waiting prompt/i);
+  assert.match(generic.plainAnswer, /next admitted claim/i);
+  assert.match(generic.plainAnswer, /running prompt cannot be steered mid-turn/i);
+  assert.match(generic.sections.how, /Confirm stays disabled until you type/i);
+  assert.match(generic.sections.effect, /never clears Stop/i);
+  assert.match(generic.sections.recovery, /409 revision conflict/i);
   assert.equal(generic.helpId, 'chat.steer');
   assert.equal(generic.stage, null);
 
@@ -651,12 +653,12 @@ test('Steer explains four distinct stages and never conflates submission, delive
 
   const disabled = answerContextualHelp({ surface: 'chat', control: 'steer', state: 'disabled' });
   assert.equal(disabled.helpId, 'chat.steer.disabled');
-  assert.match(disabled.plainAnswer, /Disabled does not mean your text was sent/i);
-  assert.match(disabled.sections.cost, /Nothing is charged/i);
+  assert.match(disabled.plainAnswer, /disabled/i);
+  assert.match(disabled.plainAnswer, /running or claimed/i);
+  assert.match(disabled.sections.recovery, /reload it/i);
   assert.equal(disabled.actionTaken, 'none');
 
-  // Wording reconciliation: product semantics are taught, but the current
-  // build's lack of a shipped Steer control is stated, never implied active.
+  // Shipped semantics: Steer is a real queued/waiting action, never a mid-run injection.
   for (const answer of [...answers, generic, disabled]) {
     const text = [
       answer.title,
@@ -664,18 +666,12 @@ test('Steer explains four distinct stages and never conflates submission, delive
       ...Object.values(answer.sections),
       ...answer.examples.map((example) => example.body),
     ].join(' ');
-    assert.match(text, /unavailable|not shipped|no Steer button/i, answer.helpId);
-    assert.doesNotMatch(text, /choose Steer/i, answer.helpId);
+    assert.doesNotMatch(text, /Steer is unavailable in this build|no Steer button|not shipped/i, answer.helpId);
   }
-  assert.match(generic.plainAnswer, /no Steer button, route, command or hidden keyword/i);
-  assert.match(generic.sections.recovery, /cancel the run and submit a new prompt/i);
-  assert.match(disabled.plainAnswer, /unavailable in this build/i);
-  assert.match(disabled.sections.what, /typing steer followed by text in chat is just a new prompt/i);
 
   const chat = answerContextualHelp({ surface: 'chat' });
-  assert.match(chat.plainAnswer, /Steer is unavailable/i);
-  assert.match(chat.plainAnswer, /no Steer button, route, command or hidden keyword/i);
-  assert.doesNotMatch(chat.plainAnswer, /steer or stop active runs/i);
+  assert.match(chat.plainAnswer, /Steer is shipped for queued or waiting prompts/i);
+  assert.doesNotMatch(chat.plainAnswer, /Steer is unavailable/i);
 });
 
 test('Full Admin explanation carries all required sections plus localized hard boundaries mirrored from the policy core', () => {
@@ -836,9 +832,9 @@ test('every default answer is deterministic, deeply frozen and leaves inputs unt
 
   // listContextualHelpEntries is sorted, unique, frozen and exposes the UI hook id.
   const listed = listContextualHelpEntries();
-  assert.equal(listed.length, 45);
+  assert.equal(listed.length, 55);
   assert.deepEqual(listed.map((entry) => entry.helpId), [...listed.map((entry) => entry.helpId)].sort());
-  assert.equal(new Set(listed.map((entry) => entry.helpId)).size, 45);
+  assert.equal(new Set(listed.map((entry) => entry.helpId)).size, 55);
   assert.ok(listed.every((entry) => entry.articleRef.source === CONTEXTUAL_HELP_SOURCE_ID && entry.articleRef.anchor));
   assert.ok(Object.isFrozen(listed));
   assert.ok(listed.every((entry) => Object.isFrozen(entry)));

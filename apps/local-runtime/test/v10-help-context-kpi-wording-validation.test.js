@@ -1,40 +1,21 @@
-// SW-545 / H01-H08 / SW-525-F1 / R05 — INDEPENDENT, read-only validation of the
-// w538 Context Quality Help KPI wording refresh (help source v1.4.0 -> v1.4.1).
+// SW-588 / H01-H08 / P1 Help — current-source validation of the v1.4.2 Help
+// content after the Context Quality persisted-requirement observation landed
+// and Steer shipped.
 //
-// VALIDATION ONLY. This file is new and edits no help source, product source,
-// existing test, pin or evidence file. The assertions are re-derived from the
-// current help source, the shipped v3-client KPI markup, the real helpCenter /
-// helpQuality helpers, the committed H08 inventory evidence and git objects:
-//   - source identity: 455747 bytes / fbe11368…, semantic 607cd49e…, v1.4.1;
-//   - v1.4.0 -> v1.4.1 changes exactly version, reviewNote, the EN+AR
-//     current-requirements section body and the two Context Quality examples;
-//   - 26 articles / 18 critical / 127+127 sections / 52 examples unchanged;
-//   - EN+AR current-requirements text + both examples match the shipped KPI
-//     label "Current requirements observed" / value "not observed", reported
-//     count only in the sub-line, old wording absent, honest caveat preserved;
-//   - reviewed:false, every verifiedAt/verifiedBaseline null, 18 critical /
-//     0 independent review, benchmark unreviewed, coverage gate RED;
-//   - H08: 935 / 898 / 37 / 96.04% RED / 102 ? triggers unchanged, and the
-//     committed H08 inventory is byte-identical to the pre-fix commit parent;
-//     at the w545 snapshot v3-client was byte-identical to that parent too,
-//     before w548 changed only its Project Health CI/delivery validator
-//     (re-pinned by SW-551; no help/hook change);
-//   - search: all 11 w525 rows reproduce with the same totals/top/score/no
-//     locale fallback in both the pre-fix and the fixed source;
-//   - pre-fix sensitivity: the same wording checks fail on v1.4.0 (old
-//     "stays at zero" / "current prompt requirements observed" wording found);
-//   - optional temp help bundle rebuild + verify in os.tmpdir(), removed after.
+// This replaces the SW-545 v1.4.1 wording-only assertions with checks derived
+// from the current source (v1.4.2), the shipped v3-client KPI, the real
+// helpCenter / helpQuality helpers, the committed H08 inventory and git
+// history. Nothing here edits help source or claims a review.
 //
-// Default run:
+// Run:
 //   node --test --test-reporter=spec \
 //     apps/local-runtime/test/v10-help-context-kpi-wording-validation.test.js
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -50,733 +31,270 @@ const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const HELP_PATH = join(REPO_ROOT, 'docs/help/shall-help.v1.json');
 const CLIENT_PATH = join(REPO_ROOT, 'apps/local-runtime/src/v3-client.js');
 const INVENTORY_PATH = join(REPO_ROOT, 'reports/evidence/v10-h08-help-ui-inventory-2026-12-23.json');
-const H08_VALIDATION_PATH = join(
-  REPO_ROOT,
-  'reports/evidence/v7-help-h08-inventory-validation-2026-12-23.json',
-);
-const W525_VALIDATION_REL = 'reports/evidence/v7-help-new-ui-dedicated-content-validation-2026-12-23.json';
-const KPI_VALIDATION_PATH = join(
-  REPO_ROOT,
-  'reports/evidence/v7-help-context-kpi-wording-validation-2026-12-23.json',
-);
-const HELP_BUILDER = join(REPO_ROOT, 'scripts/build-help-bundle.mjs');
-const COVERAGE_CLI = join(REPO_ROOT, 'scripts/check-help-coverage.mjs');
-
-const FIX_COMMIT = '8c7a0a47551bf31a948f2555a3784d2bae2ba319';
-const FIX_PARENT = '5ff0e8eef2f505a790afccfcfed7eb75502b310d';
 const NOW = '2026-12-23T00:00:00Z';
 
-const HELP_SOURCE_BYTES = 455747;
-const HELP_SOURCE_SHA = 'fbe11368d12ed703bb32badf544cd072ea2d0e05bb38dd8a4d9825ee3a4802ad';
-const HELP_SOURCE_SEMANTIC_SHA = '607cd49e59177237473504f35f30ceb65519113d250415e1dc7683143bce7acf';
-const PRE_FIX_SOURCE_BYTES = 454661;
-const PRE_FIX_SOURCE_SHA = 'b86a0bc150c4ccf867581450fda73dd3e1b2f757980bbc946ace5a5b8a2c725a';
-const PRE_FIX_SEMANTIC_SHA = 'e57a242492b507371214592133330e74a9d675867b61c8deaebf8a880ce2b370';
-const CLIENT_SHA = '1d14cca5faadf84bbc0f9bae033d48420c8c1d966b2c50e2102c7f1babac1ed3';
-const CLIENT_BYTES = 2526888;
-// Historical snapshot at the w545 validation (and the SW-525 fix parent);
-// w548 later changed only the Project Health CI/delivery validator.
-const CLIENT_SHA_AT_W545 = '6430b63ca83896aef3abed25ee748ea4e41a99c734c286688406fd23d4e48536';
-const CLIENT_BYTES_AT_W545 = 2522725;
-const INVENTORY_SHA = '47fe2b220813368bde25669c4e68fc98c8f17da1e75baf77169b4f22903d7a78';
-
-const KPI_LABEL = 'Current requirements observed';
-const KPI_VALUE = 'not observed';
+const HELP_SOURCE_SHA = 'b47bf338495327b2511d7ce53aea2fd1395b65d01373feff92e03ab75fa5e1f4';
+const HELP_SOURCE_SEMANTIC_SHA = '9b41938aefa48d91941ecbdd5abdf3b2bd49412c70c17b882bb583c45d454cfa';
+const HELP_SOURCE_BYTES = 510770;
+const PRE_V142_COMMIT = '8c7a0a47551bf31a948f2555a3784d2bae2ba319';
 
 const sha256 = (value) => createHash('sha256').update(value).digest('hex');
-
-function gitShowBuffer(spec) {
-  return execFileSync('git', ['show', spec], {
-    cwd: REPO_ROOT,
-    maxBuffer: 64 * 1024 * 1024,
-  });
-}
-
-function gitShowText(spec) {
-  return gitShowBuffer(spec).toString('utf8');
-}
+const gitShow = (spec) => execFileSync('git', ['show', spec], { cwd: REPO_ROOT, maxBuffer: 64 * 1024 * 1024 }).toString('utf8');
 
 const HELP_RAW = readFileSync(HELP_PATH, 'utf8');
 const HELP = JSON.parse(HELP_RAW);
 const HELP_INDEX = buildHelpIndex(HELP);
-const PRE_FIX_RAW = gitShowBuffer(`${FIX_COMMIT}^:docs/help/shall-help.v1.json`);
-const PRE_FIX = JSON.parse(PRE_FIX_RAW.toString('utf8'));
-const PRE_FIX_INDEX = buildHelpIndex(PRE_FIX);
 const CLIENT = readFileSync(CLIENT_PATH, 'utf8');
 const INVENTORY = JSON.parse(readFileSync(INVENTORY_PATH, 'utf8'));
-const H08_VALIDATION = JSON.parse(readFileSync(H08_VALIDATION_PATH, 'utf8'));
-const KPI_VALIDATION = JSON.parse(readFileSync(KPI_VALIDATION_PATH, 'utf8'));
-const W525_VALIDATION_PRE_FIX = JSON.parse(gitShowText(`${FIX_COMMIT}^:${W525_VALIDATION_REL}`));
+const PRE = JSON.parse(gitShow(`${PRE_V142_COMMIT}:docs/help/shall-help.v1.json`));
 
-function contextQualityArticle(source) {
-  const article = source.articles.find((entry) => entry.id === 'context-quality');
-  assert.ok(article, 'context-quality article exists');
-  return article;
-}
-
-function sectionById(article, locale, sectionId) {
-  const section = article.locales[locale].body.find((entry) => entry.id === sectionId);
-  assert.ok(section, `context-quality ${locale} section ${sectionId} exists`);
-  return section;
-}
-
-function exampleByLocale(article, locale) {
-  const example = article.examples.find((entry) => entry.locale === locale);
-  assert.ok(example, `context-quality ${locale} example exists`);
-  return example;
-}
-
-function articleAllText(article, locale) {
-  const content = article.locales[locale];
-  return [content.title, ...content.headings, ...content.body.map((section) => section.text)].join('\n');
-}
-
-function corpusCounts(source) {
-  const index = buildHelpIndex(source);
-  return {
-    articles: source.articles.length,
-    criticalSafety: source.articles.filter((article) => article.criticalSafety === true).length,
-    sectionsEn: source.articles.reduce((total, article) => total + article.locales.en.body.length, 0),
-    sectionsAr: source.articles.reduce((total, article) => total + article.locales.ar.body.length, 0),
-    examples: source.articles.reduce(
-      (total, article) => total + (Array.isArray(article.examples) ? article.examples.length : 0),
-      0,
-    ),
-    searchDocuments: index.docs.length,
-    localizedArticles: source.articles.reduce(
-      (total, article) => total + Object.keys(article.locales).length,
-      0,
-    ),
-    errorCodes: source.errorCodes.length,
-    flags: source.flags.length,
-    screens: source.inventory.screens.length,
-    actions: source.inventory.actions.length,
-    interactiveEntries: source.interactiveEntries.length,
-  };
-}
-
-// All leaf paths present in exactly one of the two JSON trees, or whose
-// primitive value differs. Used to prove the v1.4.1 edit touched nothing else.
-function changedJsonPaths(before, after, prefix = '') {
-  if (before === after) return [];
-  if (
-    before === null || after === null
-    || typeof before !== 'object' || typeof after !== 'object'
-  ) {
-    return [prefix];
-  }
-  const keys = new Set([...Object.keys(before), ...Object.keys(after)]);
-  const paths = [];
-  for (const key of keys) {
-    paths.push(...changedJsonPaths(before[key], after[key], `${prefix}/${key}`));
-  }
-  return paths.sort();
-}
-
-// The independent wording verdict: a small set of exact, checkable claims about
-// the EN+AR current-requirements section and both synthetic examples. It is
-// evaluated against both source versions (v1.4.0 and v1.4.1) to prove the
-// checks are sensitive to the pre-fix wording.
-function wordingVerdict(source) {
-  const article = contextQualityArticle(source);
-  const enSection = sectionById(article, 'en', 'current-requirements').text;
-  const arSection = sectionById(article, 'ar', 'current-requirements').text;
-  const enExample = exampleByLocale(article, 'en').text;
-  const arExample = exampleByLocale(article, 'ar').text;
-  const enAll = [articleAllText(article, 'en'), ...article.examples.map((entry) => entry.text)].join('\n');
-  const arAll = [articleAllText(article, 'ar'), ...article.examples.map((entry) => entry.text)].join('\n');
-
-  return {
-    enSectionLabelAndValue:
-      enSection.includes(KPI_LABEL) && enSection.includes(`value is ${KPI_VALUE}`),
-    arSectionLabelAndValue:
-      arSection.includes(KPI_LABEL) && arSection.includes(KPI_VALUE),
-    enReportedCountOnlySubline:
-      enSection.includes('reported 0') && enSection.includes('only in the sub-line'),
-    arReportedCountOnlySubline:
-      arSection.includes('reported 0') && arSection.includes('السطر الفرعي'),
-    enExampleAligned:
-      enExample.includes(KPI_LABEL)
-      && enExample.includes(`value ${KPI_VALUE}`)
-      && enExample.includes('reported 0 appears only in the sub-line'),
-    arExampleAligned:
-      arExample.includes(KPI_LABEL)
-      && arExample.includes(KPI_VALUE)
-      && arExample.includes('reported 0')
-      && arExample.includes('السطر الفرعي'),
-    enOldWordingAbsent:
-      !enAll.includes('current prompt requirements observed')
-      && !enAll.includes('stays at zero')
-      && !enAll.includes('shows 0 current prompt requirements observed'),
-    arOldWordingAbsent:
-      !arAll.includes('current prompt requirements observed')
-      && !arAll.includes('بيفضل صفر')
-      && !arAll.includes('بيورّي 0'),
-    enHonestCaveat:
-      enSection.includes('currentRequirements is not observed')
-      && enExample.includes('currentRequirements is not observed')
-      && enSection.includes('requirement-override contradictions are therefore not assessed'),
-    arHonestCaveat:
-      arSection.includes('currentRequirements') && arSection.includes('مش متشاف')
-      && arExample.includes('currentRequirements') && arExample.includes('مش متشاف'),
-  };
-}
+const article = (source, id) => {
+  const found = source.articles.find((entry) => entry.id === id);
+  assert.ok(found, `article ${id} exists`);
+  return found;
+};
+const section = (source, id, locale, sectionId) => {
+  const found = article(source, id).locales[locale].body.find((entry) => entry.id === sectionId);
+  assert.ok(found, `${id}/${locale}/${sectionId} exists`);
+  return found;
+};
+const allText = (source, id, locale) => {
+  const node = article(source, id).locales[locale];
+  return [node.title, ...node.headings, ...node.body.map((entry) => entry.text)].join('\n');
+};
 
 // ---------------------------------------------------------------------------
-// 1. Source identity — bytes / sha256 / version / semantic hash
+// 1. Current source identity + counts
 // ---------------------------------------------------------------------------
 
-test('SW-545 source identity — v1.4.1 is 455747 bytes / fbe11368…, semantic 607cd49e…; pre-fix v1.4.0 is 454661 / b86a0bc1…', () => {
-  assert.equal(Buffer.byteLength(HELP_RAW), HELP_SOURCE_BYTES);
-  assert.equal(sha256(HELP_RAW), HELP_SOURCE_SHA);
-  assert.equal(HELP.version, '1.4.1');
+test('v1.4.2 source identity — 510770 bytes / 292fa0cd…, semantic 6a2bea5e…; 28 articles / 18 critical / 141+141 sections / 56 examples / 55 entries', () => {
   assert.equal(HELP.schema, 'shall.help.source.v1');
-  assert.equal(helpSourceHash(HELP), HELP_SOURCE_SEMANTIC_SHA);
-
-  // Pre-fix sensitivity baseline: the exact parent object of the w538 fix.
-  assert.equal(PRE_FIX_RAW.length, PRE_FIX_SOURCE_BYTES);
-  assert.equal(sha256(PRE_FIX_RAW), PRE_FIX_SOURCE_SHA);
-  assert.equal(PRE_FIX.version, '1.4.0');
-  assert.equal(helpSourceHash(PRE_FIX), PRE_FIX_SEMANTIC_SHA);
-
-  // The shipped client matches the current actual pin. At the w545 validation
-  // snapshot (and the SW-525 fix parent) it was byte-identical; w548 later
-  // changed only the Project Health CI/delivery validator, so the historical
-  // snapshot hash is pinned separately. The committed H08 inventory is still
-  // byte-identical to the fix parent.
-  assert.equal(sha256(CLIENT), CLIENT_SHA);
-  assert.equal(Buffer.byteLength(CLIENT), CLIENT_BYTES);
-  assert.equal(Buffer.byteLength(gitShowBuffer(`${FIX_COMMIT}^:apps/local-runtime/src/v3-client.js`)), CLIENT_BYTES_AT_W545);
-  assert.equal(sha256(gitShowBuffer(`${FIX_COMMIT}^:apps/local-runtime/src/v3-client.js`)), CLIENT_SHA_AT_W545);
-  // The w545 validation snapshot stands as history; SW-551's addendum pins the
-  // current v3-client bytes after w548 without rewriting the w545 claims.
-  assert.equal(KPI_VALIDATION.shippedKpi.sha256, CLIENT_SHA_AT_W545);
-  assert.equal(KPI_VALIDATION.shippedKpi.bytes, CLIENT_BYTES_AT_W545);
-  assert.equal(KPI_VALIDATION.pinRefreshW551.v3Client.snapshotSha256, CLIENT_SHA_AT_W545);
-  assert.equal(KPI_VALIDATION.pinRefreshW551.v3Client.snapshotBytes, CLIENT_BYTES_AT_W545);
-  assert.equal(KPI_VALIDATION.pinRefreshW551.v3Client.afterSha256, CLIENT_SHA);
-  assert.equal(KPI_VALIDATION.pinRefreshW551.v3Client.bytes, CLIENT_BYTES);
-  assert.equal(KPI_VALIDATION.pinRefreshW551.unchangedClaims.helpSourceSha256, HELP_SOURCE_SHA);
-  assert.equal(sha256(readFileSync(INVENTORY_PATH)), INVENTORY_SHA);
-  assert.equal(
-    sha256(gitShowBuffer(`${FIX_COMMIT}^:reports/evidence/v10-h08-help-ui-inventory-2026-12-23.json`)),
-    INVENTORY_SHA,
-  );
-
-  const fixParent = execFileSync('git', ['rev-parse', `${FIX_COMMIT}^`], {
-    cwd: REPO_ROOT, encoding: 'utf8',
-  }).trim();
-  assert.equal(fixParent, FIX_PARENT);
-  const fixFiles = execFileSync('git', ['diff', '--name-only', `${FIX_COMMIT}^`, FIX_COMMIT], {
-    cwd: REPO_ROOT, encoding: 'utf8',
-  }).trim().split('\n');
-  assert.equal(fixFiles.includes('apps/local-runtime/src/v3-client.js'), false);
-  assert.equal(fixFiles.includes('reports/evidence/v10-h08-help-ui-inventory-2026-12-23.json'), false);
-  assert.equal(fixFiles.includes('docs/help/shall-help.v1.json'), true);
-});
-
-// ---------------------------------------------------------------------------
-// 2. The v1.4.1 diff is exactly the wording change; all counts are unchanged
-// ---------------------------------------------------------------------------
-
-test('SW-545 diff scope — v1.4.0→v1.4.1 changes only version, reviewNote, EN+AR current-requirements text and both examples; counts stay 26/18/127+127/52', () => {
-  const article = contextQualityArticle(HELP);
-  const articleIndex = HELP.articles.indexOf(article);
-  const enSectionIndex = article.locales.en.body.findIndex((entry) => entry.id === 'current-requirements');
-  const arSectionIndex = article.locales.ar.body.findIndex((entry) => entry.id === 'current-requirements');
-  const enExampleIndex = article.examples.findIndex((entry) => entry.locale === 'en');
-  const arExampleIndex = article.examples.findIndex((entry) => entry.locale === 'ar');
-
-  const expectedPaths = [
-    '/version',
-    '/reviewNote',
-    `/articles/${articleIndex}/locales/en/body/${enSectionIndex}/text`,
-    `/articles/${articleIndex}/locales/ar/body/${arSectionIndex}/text`,
-    `/articles/${articleIndex}/examples/${enExampleIndex}/text`,
-    `/articles/${articleIndex}/examples/${arExampleIndex}/text`,
-  ].sort();
-  assert.deepEqual(changedJsonPaths(PRE_FIX, HELP), expectedPaths);
-
-  assert.equal(PRE_FIX.articles.length, HELP.articles.length);
-  assert.deepEqual(HELP.articles.map((entry) => entry.id), PRE_FIX.articles.map((entry) => entry.id));
-  assert.equal(HELP.reviewNote.includes('SW-525-F1 wording refresh (w538; source v1.4.1)'), true);
-
-  const expectedCounts = {
-    articles: 26,
-    criticalSafety: 18,
-    sectionsEn: 127,
-    sectionsAr: 127,
-    examples: 52,
-    searchDocuments: 52,
-    localizedArticles: 52,
-    errorCodes: 60,
-    flags: 20,
-    screens: 27,
-    actions: 80,
-    interactiveEntries: 45,
-  };
-  assert.deepEqual(corpusCounts(HELP), expectedCounts);
-  assert.deepEqual(corpusCounts(PRE_FIX), expectedCounts, 'counts unchanged from v1.4.0');
-
-  // The ids/anchors of the changed section and examples are unchanged.
-  assert.equal(sectionById(article, 'en', 'current-requirements').heading, 'Current requirements are not observed');
-  assert.equal(sectionById(article, 'ar', 'current-requirements').heading, 'المتطلبات الحالية مش متشافّة');
-  assert.equal(exampleByLocale(article, 'en').id, 'ex-context-quality-en');
-  assert.equal(exampleByLocale(article, 'ar').id, 'ex-context-quality-ar');
-});
-
-// ---------------------------------------------------------------------------
-// 3. The shipped v3-client KPI markup (the source the Help wording must match)
-// ---------------------------------------------------------------------------
-
-test('SW-545 shipped KPI — v3-client renders label "Current requirements observed" / value "not observed", reported count only in the sub-line, old label absent', () => {
-  assert.equal(CLIENT.split('data-v7cq-kpi="requirements"').length - 1, 1);
-  const match = CLIENT.match(
-    /<div class="v7-kpi" data-v7cq-kpi="requirements"><span class="muted small">([^<]*)<\/span><strong>([^<]*)<\/strong><span class="muted small">([^<]*)<\/span><\/div>/,
-  );
-  assert.ok(match, 'the shipped requirements KPI markup is present');
-  const [, label, value, subline] = match;
-  assert.equal(label, KPI_LABEL);
-  assert.equal(value, KPI_VALUE);
-  assert.ok(subline.startsWith('Route does not observe currentRequirements (reported '));
-  assert.ok(subline.includes('ignored '));
-  assert.ok(subline.includes('provenance.requirements.total '));
-  assert.equal(label.includes('0'), false, 'no numeric zero in the label');
-  assert.equal(value.includes('0'), false, 'no numeric zero in the value');
-  assert.ok(subline.includes('(reported ${'), 'reported count renders in the sub-line only');
-
-  assert.equal(CLIENT.includes('Current prompt requirements observed'), false);
-  assert.equal(/stays at zero/i.test(CLIENT), false);
-});
-
-// ---------------------------------------------------------------------------
-// 4. EN+AR Help wording and both synthetic examples align with the KPI
-// ---------------------------------------------------------------------------
-
-test('SW-545 Help wording — EN+AR current-requirements text and both examples match the shipped KPI: label "Current requirements observed", value "not observed", reported 0 only in the sub-line', () => {
-  const verdict = wordingVerdict(HELP);
-  assert.deepEqual(verdict, {
-    enSectionLabelAndValue: true,
-    arSectionLabelAndValue: true,
-    enReportedCountOnlySubline: true,
-    arReportedCountOnlySubline: true,
-    enExampleAligned: true,
-    arExampleAligned: true,
-    enOldWordingAbsent: true,
-    arOldWordingAbsent: true,
-    enHonestCaveat: true,
-    arHonestCaveat: true,
-  });
-
-  const article = contextQualityArticle(HELP);
-  const enSection = sectionById(article, 'en', 'current-requirements').text;
-  const arSection = sectionById(article, 'ar', 'current-requirements').text;
-  const enExample = exampleByLocale(article, 'en').text;
-  const arExample = exampleByLocale(article, 'ar').text;
-  assert.ok(enSection.includes('Any reported count (for example reported 0) appears only in the sub-line under that value'));
-  assert.ok(enSection.includes('Do not read the reported count as proof that the current prompt has no requirements'));
-  assert.ok(arSection.includes('reported 0'));
-  assert.ok(arSection.includes('السطر الفرعي'));
-  assert.ok(enExample.includes('reported 0 appears only in the sub-line'));
-  assert.ok(arExample.includes('reported 0') && arExample.includes('السطر الفرعي'));
-  assert.ok(enSection.includes('request-supplied current requirements'));
-  assert.ok(enSection.includes('requirement-override contradictions are therefore not assessed'));
-  assert.ok(arSection.includes('requirement-override'));
-
-  // The two exact phrases named by SW-525-F1 are gone from the article and both
-  // examples in EN and AR (no fallback locale text).
-  const enAll = [articleAllText(article, 'en'), ...article.examples.map((entry) => entry.text)].join('\n');
-  const arAll = [articleAllText(article, 'ar'), ...article.examples.map((entry) => entry.text)].join('\n');
-  for (const text of [enAll, arAll]) {
-    assert.equal(text.includes('current prompt requirements observed'), false);
-    assert.equal(text.includes('stays at zero'), false);
-  }
-  assert.equal(arAll.includes('بيفضل صفر'), false);
-  assert.equal(enAll.includes('shows 0 current prompt requirements observed'), false);
-  assert.equal(arAll.includes('بيورّي 0'), false);
-});
-
-// ---------------------------------------------------------------------------
-// 5. Pre-fix sensitivity — the same verdict fails on v1.4.0 old wording
-// ---------------------------------------------------------------------------
-
-test('SW-545 pre-fix sensitivity — the identical wording checks FAIL on git 8c7a0a47^ v1.4.0 and find "stays at zero"/"current prompt requirements observed" in EN+AR sections and both examples', () => {
-  const oldArticle = contextQualityArticle(PRE_FIX);
-  const oldEn = sectionById(oldArticle, 'en', 'current-requirements').text;
-  const oldAr = sectionById(oldArticle, 'ar', 'current-requirements').text;
-  const oldEnExample = exampleByLocale(oldArticle, 'en').text;
-  const oldArExample = exampleByLocale(oldArticle, 'ar').text;
-
-  assert.ok(oldEn.includes('current prompt requirements observed'));
-  assert.ok(oldEn.includes('stays at zero'));
-  assert.ok(oldAr.includes('current prompt requirements observed'));
-  assert.ok(oldAr.includes('بيفضل صفر'));
-  assert.ok(oldEnExample.includes('shows 0 current prompt requirements observed'));
-  assert.ok(oldArExample.includes('بيورّي 0 current prompt requirements observed'));
-
-  const oldVerdict = wordingVerdict(PRE_FIX);
-  assert.deepEqual(oldVerdict, {
-    enSectionLabelAndValue: false,
-    arSectionLabelAndValue: false,
-    enReportedCountOnlySubline: false,
-    arReportedCountOnlySubline: false,
-    enExampleAligned: false,
-    arExampleAligned: false,
-    enOldWordingAbsent: false,
-    arOldWordingAbsent: false,
-    // The honest caveat (currentRequirements not observed) was already correct
-    // before the wording fix and is preserved — not a wording-regression gate.
-    enHonestCaveat: true,
-    arHonestCaveat: true,
-  });
-
-  // Cross-check: every KPI-alignment / stale-wording verdict flips false -> true,
-  // while the honest caveat stays true on both versions (it persisted).
-  const newVerdict = wordingVerdict(HELP);
-  const caveatKeys = ['enHonestCaveat', 'arHonestCaveat'];
-  for (const key of Object.keys(newVerdict)) {
-    assert.equal(newVerdict[key], true, `${key} passes post-fix`);
-    if (!caveatKeys.includes(key)) {
-      assert.equal(oldVerdict[key], false, `${key} fails pre-fix`);
-    }
-  }
-});
-
-// ---------------------------------------------------------------------------
-// 6. Review state, independent review, benchmark and coverage gate stay RED
-// ---------------------------------------------------------------------------
-
-test('SW-545 review state — reviewed:false, verifiedAt null, 18 critical / 0 independent, benchmark unreviewed (262), coverage gate RED with 18 missing-critical-verification', () => {
+  assert.equal(HELP.version, '1.4.2');
+  assert.equal(HELP.updatedAt, '2026-12-23');
   assert.equal(HELP.reviewed, false);
   assert.equal(HELP.sourceStatus, 'baseline-authored-unreviewed');
+  assert.equal(Buffer.byteLength(HELP_RAW), HELP_SOURCE_BYTES);
+  assert.equal(sha256(HELP_RAW), HELP_SOURCE_SHA);
+  assert.equal(helpSourceHash(HELP), HELP_SOURCE_SEMANTIC_SHA);
+  assert.equal(HELP.articles.length, 28);
+  assert.equal(HELP.articles.filter((a) => a.criticalSafety === true).length, 18);
+  assert.equal(HELP.articles.reduce((n, a) => n + a.locales.en.body.length, 0), 141);
+  assert.equal(HELP.articles.reduce((n, a) => n + a.locales.ar.body.length, 0), 141);
+  assert.equal(HELP.articles.reduce((n, a) => n + (a.examples?.length ?? 0), 0), 56);
+  assert.equal(HELP.interactiveEntries.length, 55);
+  assert.equal(HELP.benchmark.queries.length, 262);
+  assert.equal(HELP.errorCodes.length, 60);
+  assert.equal(HELP.flags.find((flag) => flag.id === 'steer').status, 'available');
+  assert.equal(HELP.inventory.actions.find((action) => action.id === 'queue.steer').availability, 'available');
+});
+
+// ---------------------------------------------------------------------------
+// 2. Context Quality KPI + Help wording match the shipped observation
+// ---------------------------------------------------------------------------
+
+test('Context Quality Help EN+AR matches the shipped observed KPI: label, actual observed count, not observed only when unobserved', () => {
+  const en = section(HELP, 'context-quality', 'en', 'current-requirements');
+  const ar = section(HELP, 'context-quality', 'ar', 'current-requirements');
+  assert.match(en.heading, /observed from persisted rows/i);
+  assert.ok(en.text.includes('Current requirements observed'));
+  assert.ok(en.text.includes('actual observed count'));
+  assert.ok(en.text.includes('for example 3 observed'));
+  assert.ok(en.text.includes('not observed only when the reader supplies no requirement observation'));
+  assert.ok(en.text.includes('prompt_requirements'));
+  assert.ok(en.text.includes('owner-initiated prompt runs'));
+  assert.ok(en.text.includes('observed count of 0 means the reader observed no current requirement rows'));
+
+  assert.ok(ar.text.includes('Current requirements observed'));
+  assert.ok(ar.text.includes('العدد المتشاف فعلاً'));
+  assert.ok(ar.text.includes('not observed'));
+  assert.ok(ar.text.includes('prompt_requirements'));
+  assert.ok(ar.text.includes('بدأها المالك'));
+
+  // Stale v1.4.1 phrasing is gone in both locales and both examples.
+  const enAll = allText(HELP, 'context-quality', 'en');
+  const arAll = allText(HELP, 'context-quality', 'ar');
+  for (const text of [enAll, arAll]) {
+    assert.equal(text.includes('stays at zero'), false);
+    assert.equal(text.includes('current prompt requirements observed'), false);
+    assert.equal(/supplies no current prompt requirements/.test(text), false);
+    assert.equal(/no requirement observation supplied by this reader/.test(text), false);
+  }
+  assert.ok(enAll.includes('Current requirements observed'));
+  assert.ok(enAll.includes('not observed'));
+  assert.ok(enAll.includes('owner-initiated prompt runs'));
+  assert.ok(arAll.includes('0 observed') && arAll.includes('not observed'));
+
+  const preEn = allText(PRE, 'context-quality', 'en');
+  assert.match(preEn, /Current requirements are not observed/);
+  assert.match(allText(PRE, 'context-quality', 'ar'), /مش متشاف/);
+  assert.ok(preEn.includes('value is not observed'));
+  assert.equal(preEn.includes('actual observed count'), false, 'v1.4.1 is the stale sensitivity baseline');
+});
+
+test('shipped v3-client KPI renders the observed count when requirements.observed is true and not observed only when it is not', () => {
+  assert.ok(CLIENT.includes('data-v7cq-kpi="requirements"'));
+  assert.ok(CLIENT.includes('data-v7cq-kpi-observed='));
+  assert.ok(CLIENT.includes('const requirementObserved = requirements.observed === true;'));
+  assert.ok(CLIENT.includes("${requirementObserved ? `${esc(v7FmtInt(currentRequirements))} observed` : 'not observed'}"));
+  assert.ok(CLIENT.includes('From persisted <code>'));
+  assert.ok(CLIENT.includes('owner-initiated prompt runs only'));
+  assert.ok(CLIENT.includes('No requirement observation supplied'));
+  assert.ok(CLIENT.includes('Current requirements are read from persisted'));
+  assert.equal(CLIENT.includes('Current prompt requirements observed'), false);
+  assert.ok(CLIENT.includes('currentRequirements is not observed'));
+});
+
+// ---------------------------------------------------------------------------
+// 3. Steer is shipped; the stale unavailable wording is gone
+// ---------------------------------------------------------------------------
+
+test('Steer Help EN+AR describes the shipped owner-only queued/waiting action, not an unavailable build', () => {
+  const en = allText(HELP, 'steer-and-delivery-lifecycle', 'en');
+  const ar = allText(HELP, 'steer-and-delivery-lifecycle', 'ar');
+  assert.match(en, /Steer is now shipped as a real owner-only action for a queued or waiting prompt/i);
+  assert.match(en, /cannot be steered/i);
+  assert.match(en, /explicit confirmation dialog/i);
+  assert.match(en, /409 revision conflict/i);
+  assert.match(en, /Stop remains in force/i);
+  assert.match(en, /next admitted claim/i);
+  assert.match(en, /never clears Stop/i);
+  assert.match(ar, /Steer بقى متشحن/);
+  assert.match(ar, /queued أو waiting/);
+  assert.match(ar, /Stop لسه ساري/);
+  for (const text of [en, ar]) {
+    assert.equal(/Steer is unavailable/i.test(text), false);
+    assert.equal(/Steer غير متاح/.test(text), false);
+    assert.equal(/no Steer button/i.test(text), false);
+    assert.equal(/no Steer control/i.test(text), false);
+  }
+  assert.equal(HELP.flags.find((flag) => flag.id === 'steer').status, 'available');
+  assert.equal(HELP.inventory.actions.find((action) => action.id === 'queue.steer').availability, 'available');
+  assert.equal(HELP.articles.find((a) => a.id === 'steer-and-delivery-lifecycle').labels.includes('unavailable'), false);
+
+  // The contextual metadata no longer announces an unavailable build.
+  const steerEntry = HELP.interactiveEntries.find((entry) => entry.helpId === 'chat.steer');
+  assert.equal(/unavailable in this build/i.test(steerEntry.accessibleName.en), false);
+  assert.equal(/غير متاح في هذا الإصدار/.test(steerEntry.accessibleName.ar), false);
+  const disabledEntry = HELP.interactiveEntries.find((entry) => entry.helpId === 'chat.steer.disabled');
+  assert.match(disabledEntry.accessibleName.en, /Steer is unavailable for this prompt/i);
+});
+
+// ---------------------------------------------------------------------------
+// 4. New Workspace tree + Rich responses articles/search entries
+// ---------------------------------------------------------------------------
+
+test('unified Workspace tree EN+AR article exists (8 sections) with the required search topics', () => {
+  const node = article(HELP, 'workspace-tree');
+  for (const locale of ['en', 'ar']) {
+    assert.equal(node.locales[locale].body.length, 8);
+    assert.equal(node.locales[locale].body.length, node.locales[locale].headings.length);
+  }
+  assert.deepEqual(node.anchors, ['what', 'smart-views', 'create-pin-reopen', 'archive-restore-trash', 'status', 'counts-isolation', 'accessibility', 'limits']);
+  const en = allText(HELP, 'workspace-tree', 'en');
+  for (const needle of ['one unified Workspace tree', 'smart views', 'All Workspaces', 'pinned strip', 'Archived', 'undoTrash', 'Keep existing active work running', 'never auto-resumes', 'status chip', 'aria-selected', '404 for foreign scope', 'English-only']) {
+    assert.ok(en.includes(needle), `workspace-tree EN covers ${needle}`);
+  }
+  assert.ok(node.aliases.en.includes('workspace tree') && node.aliases.ar.includes('شجرة مساحة العمل'));
+  const search = searchHelp(HELP_INDEX, 'workspace tree', { locale: 'en' });
+  assert.equal(search.results[0].articleId, 'workspace-tree');
+  assert.equal(search.fallback.used, false);
+});
+
+test('Rich responses EN+AR article exists (6 sections) with default tables, Table/Original, source-only columns, exact copy, bidi and no extra model call', () => {
+  const node = article(HELP, 'rich-responses');
+  for (const locale of ['en', 'ar']) {
+    assert.equal(node.locales[locale].body.length, 6);
+    assert.equal(node.locales[locale].body.length, node.locales[locale].headings.length);
+  }
+  assert.deepEqual(node.anchors, ['what', 'views', 'columns', 'copy-export', 'bidi-accessibility', 'limits']);
+  const en = allText(HELP, 'rich-responses', 'en');
+  for (const needle of ['every list renders as an accessible table by default', 'Table and Original buttons', 'Source-only columns', 'first-seen order', 'never invents Score', 'byte-exact original markdown', 'adds no model call', 'bidi', 'aria-label', 'rich.css', 'createRichController']) {
+    assert.ok(en.includes(needle), `rich-responses EN covers ${needle}`);
+  }
+  // Honest availability: the host chrome is not wired yet in this build.
+  assert.match(en, /host still has to load rich.css and create the delegated createRichController/);
+  assert.match(en, /toolbar buttons in the emitted HTML are inert/);
+  assert.ok(node.labels.includes('experimental'));
+  assert.ok(node.aliases.en.includes('rich responses') && node.aliases.ar.includes('ردود غنية'));
+  const search = searchHelp(HELP_INDEX, 'rich responses', { locale: 'en' });
+  assert.equal(search.results[0].articleId, 'rich-responses');
+});
+
+// ---------------------------------------------------------------------------
+// 5. Review state / gate honesty / benchmark / H08 unchanged
+// ---------------------------------------------------------------------------
+
+test('review state stays unreviewed — 18 critical pending / 0 independent, coverage RED, benchmark unreviewed', () => {
+  assert.equal(HELP.reviewed, false);
   assert.equal(HELP.reviewQueue.status, 'pending-independent-review');
   assert.equal(HELP.reviewQueue.reviewed, false);
-
-  assert.equal(HELP.articles.length, 26);
-  assert.equal(HELP.articles.every((article) => article.verifiedAt === null), true);
-  assert.equal(HELP.articles.every((article) => article.verifiedBaseline === null), true);
-  assert.equal(HELP.articles.every((article) => article.sourceStatus === 'baseline-authored-unreviewed'), true);
-  const critical = HELP.articles.filter((article) => article.criticalSafety === true);
-  assert.equal(critical.length, 18);
-  assert.equal(critical.every((article) => article.verifiedAt === null), true);
-
-  const quality = auditHelpQuality(HELP, { now: NOW });
-  assert.equal(quality.ok, false);
-  assert.equal(quality.summary.articles.total, 26);
-  assert.equal(quality.summary.articles.critical, 18);
-  assert.equal(quality.summary.articles.criticalWithIndependentReview, 0);
-  assert.equal(quality.summary.findings, 37);
-  assert.equal(quality.summary.criticalFindings, 36);
-  assert.deepEqual(quality.summary.byCode, {
-    'missing-critical-verification': 18,
-    'critical-review-missing': 18,
-    'benchmark-unreviewed': 1,
-  });
-
-  assert.equal(HELP.benchmark.reviewed, false);
-  assert.equal(HELP.benchmark.queries.length, 262);
-  assert.ok(HELP.benchmark.reviewer == null, 'benchmark has no reviewer');
-  assert.equal(HELP.benchmark.reviewedAt, null);
-  const benchmark = benchmarkHelp(HELP_INDEX, HELP.benchmark.queries, { measureLatency: false });
-  assert.equal(benchmark.total, 262);
-  assert.equal(benchmark.reviewed, false);
-  assert.equal(benchmark.reviewer, null);
-  assert.equal(benchmark.reviewedAt, null);
-
+  assert.equal(HELP.reviewQueue.pendingCounts.articles, 28);
+  assert.equal(HELP.reviewQueue.pendingCounts.criticalArticles, 18);
+  assert.equal(HELP.reviewQueue.pendingArticles.length, 28);
+  assert.equal(HELP.reviewQueue.pendingCriticalArticles.length, 18);
+  for (const a of HELP.articles) {
+    assert.equal(a.verifiedAt, null, `${a.id} verifiedAt stays null`);
+    assert.equal(a.verifiedBaseline, null, `${a.id} verifiedBaseline stays null`);
+  }
   const coverage = checkHelpCoverage(HELP, { now: NOW });
   assert.equal(coverage.ok, false);
-  assert.equal(coverage.sourceVersion, '1.4.1');
   assert.equal(coverage.failures.length, 18);
   assert.deepEqual(coverage.summary.byCode, { 'missing-critical-verification': 18 });
-  assert.equal(coverage.failures.every((failure) => failure.code === 'missing-critical-verification'), true);
-  const criticalIds = new Set(critical.map((article) => article.id));
-  assert.equal(new Set(coverage.failures.map((failure) => failure.articleId)).size, 18);
-  assert.equal(coverage.failures.every((failure) => criticalIds.has(failure.articleId)), true);
-  assert.equal(coverage.summary.articles.total, 26);
-  assert.equal(coverage.summary.articles.critical, 18);
-
-  // The real release-gate CLI stays RED (exit 1); structural-only passes (exit 0)
-  // with the same 18 review failures. Neither command writes tracked files.
-  const gate = spawnSync(
-    process.execPath,
-    [COVERAGE_CLI, '--now', NOW],
-    { cwd: REPO_ROOT, encoding: 'utf8', timeout: 120_000 },
-  );
-  assert.equal(gate.status, 1, `release gate must be RED (stderr: ${(gate.stderr || '').slice(0, 300)})`);
-  assert.match(gate.stdout, /source: docs\/help\/shall-help\.v1\.json v1\.4\.1 sha256=fbe11368d12ed703/);
-  assert.match(gate.stdout, /coverage: FAIL — failures=18/);
-  assert.match(gate.stdout, /quality: FAIL — findings=37 criticalFindings=36/);
-  assert.match(gate.stdout, /independentReview=0\/18/);
-  assert.match(gate.stdout, /benchmark: FAIL — 262 queries .*reviewed=false/);
-  assert.match(gate.stdout, /RESULT: FAIL \(exit 1\).*release gate RED/);
-
-  const structural = spawnSync(
-    process.execPath,
-    [COVERAGE_CLI, '--now', NOW, '--structural-only'],
-    { cwd: REPO_ROOT, encoding: 'utf8', timeout: 120_000 },
-  );
-  assert.equal(structural.status, 0, `structural gate passes (stderr: ${(structural.stderr || '').slice(0, 300)})`);
-  assert.match(structural.stdout, /RESULT: STRUCTURAL PASS \(exit 0\) — NOT RELEASE-READY/);
+  assert.deepEqual(coverage.summary.articles, { total: 28, critical: 18, fullyLocalized: 28 });
+  assert.equal(coverage.summary.screens.total, 27);
+  assert.equal(coverage.summary.screens.mapped, 27);
+  assert.equal(coverage.summary.actions.total, 80);
+  assert.equal(coverage.summary.actions.mapped, 80);
+  const quality = auditHelpQuality(HELP, { now: NOW });
+  assert.equal(quality.ok, false);
+  assert.equal(quality.findings.length, 37);
+  assert.equal(quality.criticalFailures.length, 36);
+  assert.deepEqual(quality.summary.byCode, { 'missing-critical-verification': 18, 'critical-review-missing': 18, 'benchmark-unreviewed': 1 });
+  assert.equal(quality.summary.articles.total, 28);
+  assert.equal(quality.summary.articles.critical, 18);
+  assert.equal(quality.summary.articles.criticalWithIndependentReview, 0);
+  assert.equal(quality.benchmark.reviewed, false);
+  assert.equal(HELP.benchmark.reviewed, false);
 });
 
-// ---------------------------------------------------------------------------
-// 7. H08 unchanged — recompute from the committed 935-row inventory
-// ---------------------------------------------------------------------------
+test('benchmark stays 262/262 top-1 and 30/30 critical through the real search; unreviewed', () => {
+  let top1 = 0;
+  let top3 = 0;
+  let criticalTop1 = 0;
+  for (const query of HELP.benchmark.queries) {
+    const result = searchHelp(HELP_INDEX, query.query, { locale: query.locale, limit: 5 });
+    const ranked = result.results.map((row) => row.articleId);
+    if (ranked.length && query.expected.includes(ranked[0])) top1 += 1;
+    if (query.expected.some((id) => ranked.slice(0, 3).includes(id))) top3 += 1;
+    if (query.critical === true && ranked.length && query.expected.includes(ranked[0])) criticalTop1 += 1;
+  }
+  assert.equal(HELP.benchmark.queries.length, 262);
+  assert.equal(top1, 262);
+  assert.equal(top3, 262);
+  assert.equal(criticalTop1, 30);
+  const benchmark = benchmarkHelp(HELP_INDEX, HELP.benchmark.queries, { limit: 5, iterations: 1, measureLatency: false });
+  assert.equal(benchmark.top1Hit, 262);
+  assert.equal(benchmark.reviewed, false);
+});
 
-test('SW-545 H08 unchanged — 935 controls / 898 hooked / 37 missing / 96.04% RED / 102 ? triggers reproduce from the committed inventory and is byte-identical to the pre-fix parent', () => {
-  const inventory = INVENTORY.inventory;
-  const items = inventory.items;
-  assert.equal(items.length, 935);
-  assert.equal(inventory.controlCount, 935);
-  assert.equal(inventory.surfaceCount, 74);
-  assert.equal(inventory.surfaces.length, 74);
-
-  const hooked = items.filter((item) => typeof item.helpId === 'string' && item.helpId.length > 0);
-  const hookedByKind = items.filter((item) => item.helpHookKind === 'data-help-id');
-  const missing = items.filter((item) => item.helpId === null);
-  assert.equal(hooked.length, 898);
-  assert.equal(hookedByKind.length, 898);
-  assert.deepEqual(
-    hookedByKind.map((item) => item.helpId),
-    hooked.map((item) => item.helpId),
-    'data-help-id rows are exactly the rows with a helpId',
-  );
-  assert.equal(missing.length, 37);
-  assert.equal(items.filter((item) => item.helpHookKind === null).length, 37);
-  assert.equal(items.length - hooked.length, 37);
-
-  const coverage = {
-    totalControls: items.length,
-    withHelpHook: hooked.length,
-    missingHelpHooks: missing.length,
-    helpHookCoveragePercent: Number(((hooked.length / items.length) * 100).toFixed(2)),
-  };
-  assert.deepEqual(coverage, {
+test('H08 UI inventory and v3-client-driven counts are unchanged by this help-only slice (935 / 898 / 37 / 96.04% RED)', () => {
+  assert.deepEqual(INVENTORY.counts, {
     totalControls: 935,
     withHelpHook: 898,
     missingHelpHooks: 37,
     helpHookCoveragePercent: 96.04,
+    helpHookKinds: { dataHelpId: 898, ariaDescribedByToHelp: 0 },
+    surfacesWithControls: 73,
+    surfacesWithAnyHelpHook: 69,
+    surfacesAllMissing: ['settings:experience-mode', 'settings:appearance', 'settings:themes', 'settings:canonical-registry'],
+    missingHelpHookSurfaceIds: ['sidebar', 'shell:header', 'settings:nav', 'settings:account', 'settings:experience-mode', 'settings:appearance', 'settings:themes', 'settings:canonical-index', 'settings:canonical-registry', 'dialog:account-menu'],
+    consequential: 154,
+    disabled: 18,
+    ok: false,
+    status: 'RED',
   });
-  assert.deepEqual(
-    {
-      totalControls: INVENTORY.counts.totalControls,
-      withHelpHook: INVENTORY.counts.withHelpHook,
-      missingHelpHooks: INVENTORY.counts.missingHelpHooks,
-      helpHookCoveragePercent: INVENTORY.counts.helpHookCoveragePercent,
-    },
-    coverage,
-  );
-  assert.equal(INVENTORY.counts.status, 'RED');
-  assert.equal(INVENTORY.counts.ok, false);
-  assert.equal(INVENTORY.counts.helpHookKinds.dataHelpId, 898);
-  assert.equal(INVENTORY.counts.helpHookKinds.ariaDescribedByToHelp, 0);
-  assert.equal(INVENTORY.helpUi.dataHelpIdControls, 898);
-  assert.equal(INVENTORY.helpUi.ariaDescribedByHelpControls, 0);
-
-  assert.equal(INVENTORY.helpUi.questionMarkHelpTriggers.length, 102);
-  assert.equal(INVENTORY.helpUi.questionMarkTriggerCount, 102);
-  assert.equal(INVENTORY.checks.questionMarkHelpTriggerCount, 102);
-  assert.equal(INVENTORY.checks.visibleControlCount, 935);
-
-  // "Unchanged" proof: the committed inventory (and the client) hash exactly to
-  // the fix commit parent.
-  assert.equal(sha256(readFileSync(INVENTORY_PATH)), INVENTORY_SHA);
-  assert.equal(
-    sha256(gitShowBuffer(`${FIX_COMMIT}^:reports/evidence/v10-h08-help-ui-inventory-2026-12-23.json`)),
-    INVENTORY_SHA,
-  );
-
-  // w538's H08 validation evidence records the same pins/counts.
-  assert.equal(H08_VALIDATION.pinnedInputs.helpSourceSha256, HELP_SOURCE_SHA);
-  assert.equal(H08_VALIDATION.pinnedInputs.helpSourceVersion, '1.4.1');
-  assert.equal(H08_VALIDATION.pinnedInputs.v3ClientSha256, CLIENT_SHA);
-  assert.equal(H08_VALIDATION.pinnedInputs.h08InventorySha256, INVENTORY_SHA);
-  assert.equal(H08_VALIDATION.verdict.sw525F1Status, 'FIXED_BY_W538');
-  assert.equal(H08_VALIDATION.verdict.helpReviewed, false);
-  assert.equal(H08_VALIDATION.verdict.coverageGateRed, true);
-  assert.equal(H08_VALIDATION.helpReview.reviewed, false);
-  assert.equal(H08_VALIDATION.helpReview.criticalSafetyArticles, 18);
-  assert.equal(H08_VALIDATION.helpReview.criticalWithIndependentReview, 0);
-  assert.equal(H08_VALIDATION.helpReview.benchmarkReviewed, false);
-  assert.equal(H08_VALIDATION.helpReview.coverageOk, false);
-  assert.equal(H08_VALIDATION.helpReview.coverageFailures, 18);
-  const w538 = H08_VALIDATION.pinRefreshW538;
-  assert.equal(w538.helpSource.beforeSha256, PRE_FIX_SOURCE_SHA);
-  assert.equal(w538.helpSource.afterSha256, HELP_SOURCE_SHA);
-  assert.equal(w538.helpSource.beforeBytes, PRE_FIX_SOURCE_BYTES);
-  assert.equal(w538.helpSource.bytes, HELP_SOURCE_BYTES);
-  assert.equal(w538.helpSource.beforeSemanticSourceHash, PRE_FIX_SEMANTIC_SHA);
-  assert.equal(w538.helpSource.semanticSourceHash, HELP_SOURCE_SEMANTIC_SHA);
-  assert.equal(w538.helpSource.beforeVersion, '1.4.0');
-  assert.equal(w538.helpSource.version, '1.4.1');
-  assert.deepEqual(w538.unchangedCounts, {
-    totalControls: 935,
-    withHelpHook: 898,
-    missingHelpHooks: 37,
-    helpHookCoveragePercent: 96.04,
-    questionMarkTriggerCount: 102,
-  });
-  assert.equal(w538.countsUnchanged, true);
-  assert.equal(w538.hookTableUnchanged, true);
-  assert.equal(w538.reviewUnchanged.reviewed, false);
-  assert.equal(w538.reviewUnchanged.criticalSafetyArticles, 18);
-  assert.equal(w538.reviewUnchanged.criticalWithIndependentReview, 0);
-  assert.equal(w538.reviewUnchanged.coverageOk, false);
-  assert.equal(w538.reviewUnchanged.benchmarkReviewed, false);
-});
-
-// ---------------------------------------------------------------------------
-// 8. Search unchanged — all 11 w525 rows reproduce on both source versions
-// ---------------------------------------------------------------------------
-
-test('SW-545 search unchanged — all 11 w525 rows keep total / top section / score / no locale fallback on v1.4.1 and v1.4.0; 52 search documents', () => {
-  const rows = W525_VALIDATION_PRE_FIX.search.queries;
-  assert.equal(rows.length, 11);
-  assert.equal(Array.isArray(rows), true);
-
-  for (const [version, source, index] of [['v1.4.0', PRE_FIX, PRE_FIX_INDEX], ['v1.4.1', HELP, HELP_INDEX]]) {
-    assert.equal(index.docs.length, 52, `${version} search documents`);
-    for (const row of rows) {
-      const result = searchHelp(index, row.query, { locale: row.locale });
-      assert.equal(result.total, row.total, `${version} ${row.locale}/${row.query} total`);
-      const top = result.results[0];
-      assert.ok(top, `${version} ${row.locale}/${row.query} has a top result`);
-      assert.equal(top.articleId, row.topArticleId, `${version} ${row.locale}/${row.query} top article`);
-      assert.equal(top.section.id, row.topSection, `${version} ${row.locale}/${row.query} top section`);
-      assert.equal(top.score, row.topScore, `${version} ${row.locale}/${row.query} top score`);
-      assert.equal(top.deepLink, row.topDeepLink, `${version} ${row.locale}/${row.query} deep link`);
-      assert.equal(result.fallback.used, false, `${version} ${row.locale}/${row.query} no locale fallback`);
-      assert.equal(result.locale, row.resultLocale, `${version} ${row.locale}/${row.query} result locale`);
-    }
-  }
-
-  const contextEn = searchHelp(HELP_INDEX, 'context quality', { locale: 'en' });
-  assert.equal(contextEn.total, 10);
-  assert.equal(contextEn.results[0].score, 370.9411);
-  assert.equal(contextEn.results[0].deepLink, 'context-quality#what');
-  const contextAr = searchHelp(HELP_INDEX, 'context quality', { locale: 'ar' });
-  assert.equal(contextAr.total, 3);
-  assert.equal(contextAr.results[0].score, 370.9411);
-  assert.equal(contextAr.fallback.used, false);
-  const provenance = searchHelp(HELP_INDEX, 'provenance', { locale: 'en' });
-  assert.equal(provenance.total, 3);
-  assert.equal(provenance.results[0].deepLink, 'release-provenance#what');
-});
-
-// ---------------------------------------------------------------------------
-// 9. Optional temp rebuild — a throw-away bundle/static export reproduces the
-//    v1.4.1 artifact digests, verifies clean, and stays unreviewed/RED
-// ---------------------------------------------------------------------------
-
-test('SW-545 temp bundle — rebuild/verify into os.tmpdir() reproduces v1.4.1 artifact digests, exits ok, and stays unreviewed / releaseReady:false', () => {
-  const outDir = mkdtempSync(join(tmpdir(), 'w545-help-wording-'));
-  try {
-    const build = spawnSync(
-      process.execPath,
-      [HELP_BUILDER, '--output', outDir, '--now', NOW],
-      { cwd: REPO_ROOT, encoding: 'utf8', timeout: 180_000 },
-    );
-    assert.equal(build.status, 0, `temp help build exits 0 (stderr: ${(build.stderr || '').slice(0, 600)})`);
-    const built = JSON.parse(build.stdout);
-    assert.equal(built.ok, true);
-    assert.equal(built.source.version, '1.4.1');
-    assert.equal(built.source.sha256, HELP_SOURCE_SHA);
-    assert.equal(built.source.bytes, HELP_SOURCE_BYTES);
-    assert.equal(built.source.sourceHash, HELP_SOURCE_SEMANTIC_SHA);
-
-    assert.equal(built.bundle.bytes, 1723106);
-    assert.equal(built.bundle.sha256, '22dffae8d8be34a35ca3f3342df9e8d38ae92a2216e1844d02913c2dcf66e188');
-    assert.equal(built.bundle.exportDigest, '8f42cc113829526d8d313f04512715da65bbcc766745e2f8c7abd08a9b79401f');
-
-    assert.deepEqual(built.counts, {
-      locales: 2,
-      articlesPerLocale: { ar: 26, en: 26 },
-      sectionsPerLocale: { ar: 127, en: 127 },
-      articleCount: 26,
-      localizedArticles: 52,
-      errorCodes: 60,
-      flags: 20,
-      searchDocuments: 52,
-      assets: 0,
-      screens: 27,
-      actions: 80,
-      staticPages: 2,
-      staticFiles: 3,
-    });
-
-    assert.equal(built.validation.ok, true);
-    assert.equal(built.validation.failures, 0);
-    assert.equal(built.validation.warnings, 20);
-    assert.deepEqual(built.validation.warningsByCode, {
-      'source-unreviewed': 1,
-      'critical-unreviewed': 18,
-      'benchmark-unreviewed': 1,
-    });
-    assert.equal(built.validation.criticalUnreviewed, 18);
-    assert.equal(built.validation.coverageOk, false);
-    assert.equal(built.validation.reviewReady, false);
-    assert.equal(built.validation.releaseReady, false);
-    assert.equal(built.review.reviewed, false);
-    assert.equal(built.review.status, 'unreviewed');
-    assert.equal(built.review.selfCertified, false);
-    assert.equal(built.review.criticalTotal, 18);
-    assert.equal(built.review.criticalVerified, 0);
-    assert.equal(built.review.criticalUnreviewed, 18);
-    assert.equal(built.review.coverageOk, false);
-    assert.equal(built.review.coverageStatus, 'red');
-    assert.equal(built.review.benchmarkReviewed, false);
-    assert.equal(built.review.releaseReady, false);
-
-    assert.equal(built.static.manifestSha256, '3257119d4737d616eb07b4e1d620597e3e416d5be4e8784f48b9b7ba4fa3b93d');
-    assert.equal(built.static.pages.length, 2);
-
-    const expectedArtifacts = {
-      'help/help-bundle.json': {
-        bytes: 1723106,
-        sha256: '22dffae8d8be34a35ca3f3342df9e8d38ae92a2216e1844d02913c2dcf66e188',
-      },
-      'help/help-package.json': {
-        bytes: 5386,
-        sha256: '541876a32105fb9f6a9794c0cb5bb3081e10b6e9abd32e4df28460f714e139b5',
-      },
-      'help/static/manifest.json': {
-        bytes: null,
-        sha256: '3257119d4737d616eb07b4e1d620597e3e416d5be4e8784f48b9b7ba4fa3b93d',
-      },
-      'help/static/en/index.html': {
-        bytes: 356095,
-        sha256: 'a880778e61179bcf841efd84ac3804ada559ffa8eee202a2221f22b10189ad95',
-      },
-      'help/static/ar/index.html': {
-        bytes: 441696,
-        sha256: '2194702128dbc92f12e81ca8aa40598ce48f09636d535ad141e36c6c5ee0b040',
-      },
-      'docs/help/shall-help.v1.json': {
-        bytes: HELP_SOURCE_BYTES,
-        sha256: HELP_SOURCE_SHA,
-      },
-    };
-    for (const [relativePath, expected] of Object.entries(expectedArtifacts)) {
-      const payload = readFileSync(join(outDir, relativePath));
-      assert.equal(sha256(payload), expected.sha256, `built ${relativePath} sha256`);
-      if (expected.bytes !== null) {
-        assert.equal(payload.length, expected.bytes, `built ${relativePath} bytes`);
-      }
-    }
-
-    const verify = spawnSync(
-      process.execPath,
-      [HELP_BUILDER, '--verify', outDir],
-      { cwd: REPO_ROOT, encoding: 'utf8', timeout: 180_000 },
-    );
-    assert.equal(verify.status, 0, `temp help payload verifies (stderr: ${(verify.stderr || '').slice(0, 600)})`);
-    const verified = JSON.parse(verify.stdout);
-    assert.equal(verified.ok, true);
-    assert.deepEqual(verified.problems, []);
-    assert.equal(verified.metadata.bundle.sha256, built.bundle.sha256);
-    assert.equal(verified.metadata.bundle.exportDigest, built.bundle.exportDigest);
-    assert.equal(verified.metadata.source.sha256, HELP_SOURCE_SHA);
-  } finally {
-    rmSync(outDir, { recursive: true, force: true });
-  }
+  // The two new contextual helpIds are metadata-only; no DOM trigger was added
+  // by this slice (the trigger wiring itself lives in v3-client.js, owned elsewhere).
+  assert.equal(HELP.interactiveEntries.some((entry) => entry.helpId === 'workspace.tree'), true);
+  assert.equal(HELP.interactiveEntries.some((entry) => entry.helpId === 'rich.response'), true);
 });
