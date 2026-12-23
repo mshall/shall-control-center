@@ -12,7 +12,7 @@
     "treeId": "tree-5b69afa374319480",
     "taskId": "SW-581/R02/P0"
   },
-  "generatedAt": "2026-12-23T11:58:40.000Z",
+  "generatedAt": "2026-12-23T12:05:43.000Z",
   "asOfLocal": "2026-12-23 (Asia/Dubai)",
   "node": "v24.15.0",
   "platform": "darwin arm64",
@@ -26,7 +26,8 @@
       "docs/implementation/workstreams/v10-r02-isolated-restore-hardening-wiring-validation.md",
       "reports/evidence/v10-r02-isolated-restore-hardening-wiring-validation-2026-12-23.json"
     ],
-    "existingFilesModified": []
+    "existingFilesModified": [],
+    "followUpModifiedValidationFilesOnly": true
   },
   "inputsRead": [
     "docs/implementation/workstreams/v10-r02-account-security-model.md",
@@ -43,12 +44,14 @@
     "apps/local-runtime/src/app.js",
     "packages/shall-product/src/accountSecurity.js",
     "packages/shall-product/src/restoreDrill.js",
-    "packages/shall-backup/src/encryptedBackup.js"
+    "packages/shall-backup/src/encryptedBackup.js",
+    "docs/implementation/workstreams/v10-r02-restore-durable-jobs-hardening.md",
+    "apps/local-runtime/test/v10-r02-restore-durable-jobs-hardening.test.js"
   ],
   "testFile": {
     "path": "apps/local-runtime/test/v10-r02-isolated-restore-hardening-wiring-validation.test.js",
-    "lines": 1403,
-    "sha256": "0ce10c03b57998c9ffac4fac8fc65cf0f85166113023b0921752c189951b2fe8",
+    "lines": 1445,
+    "sha256": "bcf699ae7651b16bc1757ea4424e17fd46ee3b2b24ff2b354900248cc281ef05",
     "tests": 6,
     "fixturesIndependent": true,
     "importsExistingTestHelpers": false
@@ -59,21 +62,22 @@
       "pass": 6,
       "fail": 0,
       "skipped": 0,
-      "durationMsObserved": 5260
+      "durationMsObserved": 5208
     },
     "targetedKeychainFreeMatrix": {
-      "files": 14,
-      "existingFiles": 13,
+      "files": 15,
+      "existingFiles": 14,
       "newFiles": 1,
-      "tests": 92,
-      "pass": 92,
+      "tests": 95,
+      "pass": 95,
       "fail": 0,
       "skipped": 0,
-      "durationMsObserved": 7583,
+      "durationMsObserved": 8972,
       "optInEnv": [
         "SHALL_V10_R02_RUNTIME_MANIFEST_VALIDATION=1",
         "SHALL_V10_R02_RESTORE_DRILL_RECEIPTS=1"
-      ]
+      ],
+      "includesW582DurableJobsTest": true
     },
     "fullNpmTestRun": false,
     "keychainSecureStoreCredentialsTestsRun": false
@@ -86,13 +90,13 @@
     },
     {
       "name": "targeted keychain-free R02 matrix",
-      "command": "SHALL_V10_R02_RUNTIME_MANIFEST_VALIDATION=1 SHALL_V10_R02_RESTORE_DRILL_RECEIPTS=1 node --test --test-reporter=spec <13 existing w574/w575/w562 list files> apps/local-runtime/test/v10-r02-isolated-restore-hardening-wiring-validation.test.js packages/shall-product/test/restoreDrill.test.js",
-      "result": "92 tests, 92 pass, 0 fail, 0 skipped"
+      "command": "SHALL_V10_R02_RUNTIME_MANIFEST_VALIDATION=1 SHALL_V10_R02_RESTORE_DRILL_RECEIPTS=1 node --test --test-reporter=spec <14 existing w574/w575/w562/w582 list files> apps/local-runtime/test/v10-r02-isolated-restore-hardening-wiring-validation.test.js packages/shall-product/test/restoreDrill.test.js",
+      "result": "95 tests, 95 pass, 0 fail, 0 skipped"
     },
     {
       "name": "secret scan",
       "command": "node scripts/secret-scan.mjs",
-      "result": "secret scan passed: 2163 tracked text files, 0 findings (current tree only)"
+      "result": "secret scan passed: 2171 tracked text files, 0 findings (current tree only)"
     }
   ],
   "e2e": {
@@ -148,10 +152,10 @@
     "hardening": {
       "applied": true,
       "transactional": true,
-      "tablesInPolicy": 9,
-      "tablesChanged": 9,
-      "rowsChanged": 16,
-      "invariantsChecked": 9,
+      "tablesInPolicy": 19,
+      "tablesChanged": 13,
+      "rowsChanged": 20,
+      "invariantsChecked": 18,
       "credentialColumnsScrubbed": 3,
       "scrubbedColumnsIncludeOutboxLeaseToken": true,
       "changedRowsByTable": {
@@ -163,8 +167,15 @@
         "permission_grants": 1,
         "spending_authorizations": 1,
         "compute_nodes": 2,
-        "shall_offline_outbox": 2
-      }
+        "shall_offline_outbox": 2,
+        "compute_leases": 1,
+        "task_leases": 1,
+        "game_build_jobs": 1,
+        "autopilot_runs": 1
+      },
+      "transformationEntries": 19,
+      "watchdogRecoveryCheckpointsTableAbsentInFixture": true,
+      "w582Expansion": "hardening policy 9\u219219 tables; 12 sealed durable-job collections; sealed blockingControls section (sealed:true, preserved:true; this fixture has 0 stop/gate rows)"
     },
     "restoredTargetActualRowsVerified": {
       "schedules": "active schedule state=paused, paused_at set, paused_by NULL, revision 2, reason 'isolated restore: pending owner reconciliation'; prior pause reason preserved; 0 active",
@@ -177,7 +188,11 @@
       "compute_nodes": "worker_token_hash and worker_token_issued_at NULL on all nodes; token markers absent from target DB bytes",
       "shall_offline_outbox": "both rows state=pending, needs_reconcile=1, next_attempt_at NULL, lease_token NULL, lease_expires_at NULL; 0 inflight/leased",
       "accountSecurityLedger": "shall_account_security_state granted/consent_epoch 1/revocation_epoch 0/active; audit rows 1; ledger rows retained",
-      "pendingOccurrencesRemainPending": true
+      "pendingOccurrencesRemainPending": true,
+      "compute_leases": "was active \u2192 now released; 0 active (w582)",
+      "task_leases": "was held \u2192 now fenced; fencing_token preserved (1); 0 held (w582)",
+      "game_build_jobs": "was queued \u2192 now cancelled with error + completed_at; 0 queued/running (w582)",
+      "autopilot_runs": "was open \u2192 now stopped with stopped_reason; 0 active statuses (w582)"
     },
     "outbox": {
       "manifestCounts": {
@@ -192,11 +207,22 @@
       },
       "durableJobsCounts": {
         "schedule_runs": 3,
-        "schedule_occurrences": 4
+        "schedule_occurrences": 4,
+        "prompt_runs": 0,
+        "goals": 0,
+        "compute_leases": 1,
+        "task_leases": 1,
+        "game_build_jobs": 1,
+        "autopilot_runs": 1,
+        "agent_assignments": 0,
+        "handoff_packages": 0,
+        "worktrees": 0,
+        "watchdog_recovery_checkpoints": 0
       },
       "dispatchNextDispatched": false,
       "executorCalls": 0,
-      "leaseMarkerAbsentFromTargetDbBytes": true
+      "leaseMarkerAbsentFromTargetDbBytes": true,
+      "durableJobsCollectionCount": 12
     },
     "liveSource": {
       "logicalDbFingerprintEqualBeforeAfter": true,
@@ -215,7 +241,7 @@
     "measured": {
       "recoveryTime": {
         "status": "measured",
-        "elapsedMs": 111,
+        "elapsedMs": 80,
         "singleLocalSample": true
       },
       "dataLoss": {
@@ -227,6 +253,11 @@
         "unintendedRows": 0,
         "unintendedBytes": 0
       }
+    },
+    "blockingControls": {
+      "sealed": true,
+      "preserved": true,
+      "countsAllZeroInThisFixture": true
     }
   },
   "httpGatesObserved": {
@@ -502,21 +533,26 @@
       "permission_grants",
       "spending_authorizations",
       "compute_nodes",
-      "shall_offline_outbox"
+      "shall_offline_outbox",
+      "prompt_runs",
+      "goals",
+      "compute_leases",
+      "task_leases",
+      "game_build_jobs",
+      "autopilot_runs",
+      "agent_assignments",
+      "handoff_packages",
+      "worktrees",
+      "watchdog_recovery_checkpoints"
     ],
-    "remainingJobTablesNotHardened": {
-      "compute_leases": "status stayed active",
-      "task_leases": "state stayed held",
-      "game_build_jobs": "status stayed queued",
-      "autopilot_runs": "status stayed open"
-    },
     "nonPolicyStatefulRowsCopiedVerbatim": {
       "preview_sessions": "status stayed active",
       "othersByPolicyListOnlyNotExercised": [
         "device_policies",
         "project_devices",
         "goal_approvals"
-      ]
+      ],
+      "w582DocReference": "w582 \u00a75/\u00a77 explicitly leaves active preview sessions / mission execution state as workflow metadata"
     },
     "credentialScanIsColumnNameOnly": {
       "probeColumn": "workforce_settings.value_json",
@@ -529,16 +565,49 @@
       "consistentFullRewriteDetectionClaimed": false
     },
     "pendingOccurrencesRemainPendingByDesign": true,
-    "previewDoesNotPreflightAccountLedger": true
+    "previewDoesNotPreflightAccountLedger": true,
+    "formerResidualJobTablesNowNeutralizedByW582": {
+      "compute_leases": "released (was active)",
+      "task_leases": "fenced (was held)",
+      "game_build_jobs": "cancelled (was queued)",
+      "autopilot_runs": "stopped (was open)"
+    },
+    "w582PolicyExpansion": {
+      "newTables": [
+        "prompt_runs",
+        "goals",
+        "compute_leases",
+        "task_leases",
+        "game_build_jobs",
+        "autopilot_runs",
+        "agent_assignments",
+        "handoff_packages",
+        "worktrees",
+        "watchdog_recovery_checkpoints"
+      ],
+      "totalTables": 19,
+      "durableJobCollections": 12,
+      "blockingControlsSealed": true,
+      "newTablesNotIndividuallySeededByThisValidation": [
+        "prompt_runs",
+        "goals",
+        "agent_assignments",
+        "handoff_packages",
+        "worktrees",
+        "watchdog_recovery_checkpoints"
+      ]
+    }
   },
   "findings": [
     {
       "id": "W581-F1",
-      "severity": "Medium if a restored runtime is activated; documented residual",
-      "status": "open",
-      "title": "Remaining durable job tables are outside the hardening policy/manifest and survive the restore unchanged",
-      "detail": "Independently observed after restore: compute_leases.status='active', task_leases.state='held', game_build_jobs.status='queued', autopilot_runs.status='open'. Only schedule_runs and schedule_occurrences are sealed durable-job evidence.",
-      "recommendation": "Extend hardening/sealed manifest coverage or require explicit owner reconciliation before activating any runtime on a restored DB (the runtime is never started in this slice)."
+      "severity": "resolved-by-w582",
+      "status": "superseded_by_w582",
+      "title": "Former residual \u2014 remaining durable job tables outside hardening policy: SUPERSEDED by w582 (9\u219219 tables, 12 sealed collections)",
+      "detail": "w582 (main b0644ca5, commit eec147a1) expanded the hardening policy to 19 tables and the sealed durable-job manifest to 12 collections. This validation re-observed the four previously-residual tables now neutralised: compute_leases released, task_leases fenced, game_build_jobs cancelled, autopilot_runs stopped; transformations.length=19 and durableJobs counts has all 12 keys. The four were the exact tables this validation previously found unchanged.",
+      "recommendation": "No further W581 action. The other six new tables are covered by the w582 dedicated test in the 95-test matrix; this validation independently checks the 19-table registry, 12-collection manifest and the four former residual tables.",
+      "supersededBy": "w582 (main b0644ca58dd28fb1559114afacb4e43935a888ce)",
+      "supersededAt": "2026-12-23"
     },
     {
       "id": "W581-F2",
@@ -560,12 +629,14 @@
       "id": "W581-F4",
       "severity": "Low (non-activation slice)",
       "status": "open",
-      "title": "Hardening covers exactly 9 tables; other stateful/session-like rows are copied verbatim (observed preview_sessions.status='active')",
-      "detail": "A pre-existing active preview_sessions row (not excluded, not in the hardening list) is present and active in the restored target. device_policies, project_devices, goal_approvals etc. are likewise outside the policy by the exact 9-table list (not individually exercised).",
+      "title": "Hardening covers exactly 19 tables; other stateful/session-like rows are copied verbatim (observed preview_sessions.status='active')",
+      "detail": "A pre-existing active preview_sessions row (not excluded, not in the 19-table list) is present and active in the restored target \u2014 w582 \u00a75/\u00a77 explicitly classifies active preview sessions / mission execution state as workflow metadata. device_policies, project_devices, goal_approvals etc. are likewise outside the policy by the exact 19-table list (not individually exercised).",
       "recommendation": "Decide an explicit policy for these tables before any restored-runtime activation/reconciliation; no claim is made today because the restored runtime is never started."
     }
   ],
   "observations": [
+    "w582 merged to main b0644ca5 expanded hardening from 9 to 19 tables and from 2 to 12 sealed durable-job collections; the four previously-residual job tables are now neutralized: compute_leases released, task_leases fenced, game_build_jobs cancelled, autopilot_runs stopped.",
+    "The loopback test IdP now receives clock: () => NOW (the same frozen clock as runtime authNow) so its iat/exp/code expiry are deterministic. Without it, wall time past NOW made the callback fail closed with id_token_issued_in_future \u2014 test-clock coupling, not an auth weakening.",
     "corruptDatabasePayload (truncated archived DB inside a valid envelope) reported ERR_RESTORE_ARCHIVE_META_MISMATCH; emptyFile reported ERR_BACKUP_MALFORMED rather than a dedicated code \u2014 both still fail closed with no target.",
     "Preview honestly does not evaluate the account ledger: a preview can return 200 and a later apply still fail closed with an account 409 code.",
     "With two ledger accounts in the real runtime (owner + linked non-owner), an explicit accountId is required; omitting it gives ERR_RESTORE_ACCOUNT_SECURITY_SCOPE_REQUIRED at apply with no target.",
@@ -574,18 +645,22 @@
   "verdict": {
     "status": "PASS_INDEPENDENT_VALIDATION",
     "blockingFindings": 0,
-    "claimScope": "independently reproduced w562 account ledger + w574 hardening/outbox + w575 owner-only runtime/API wiring on synthetic temp fixtures",
+    "claimScope": "independently reproduced w562 account ledger + w574 hardening/outbox + w575 owner-only runtime/API wiring + w582 19-table/12-collection hardening on synthetic temp fixtures",
     "qualificationClaimed": false,
     "r05PassClaimed": false,
     "r02QualificationClaimed": false,
-    "releaseGoClaimed": false
+    "releaseGoClaimed": false,
+    "supersededFindings": [
+      "W581-F1"
+    ]
   },
   "limits": [
     "Synthetic temp fixtures only; no live owner dataDir, no real credentials, no Keychain/SecureStore/credentials test, no full npm test suite.",
     "Not R02/R05 qualification, not independent acceptance of W350-R02-RESIDUAL, not release evidence.",
     "No restored runtime/scheduler/executor/server/job/timer is started or qualified; restored target is inactive evidence.",
-    "Recovery-time 111 ms and data-loss 20 rows / 8252 bytes are a single local sample, not an SLO.",
-    "W581-F1..F4 remain open; this validation does not fix any of them.",
+    "Recovery-time 80 ms and data-loss 20 rows / 8252 bytes are a single local sample, not an SLO.",
+    "W581-F2..F4 remain open; W581-F1 is superseded/fixed by w582 and verified here.",
+    "This validation individually seeded/asserted only the 4 new w582 tables that were its former residual observations plus the 19-table registry and 12-collection sealed manifest. The other 6 new tables (prompt_runs, goals, agent_assignments, handoff_packages, worktrees, watchdog_recovery_checkpoints) and populated emergency-stop/blocking-control hardening are covered by the w582 test in the 95-test matrix, not individually here (fixture has zero stop/gate rows; lazy watchdog table absent).",
     "UI was only exercised through the existing keychain-free UI test in the targeted matrix; the new independent validation drives the real HTTP API, not a browser."
   ],
   "references": {
@@ -600,11 +675,29 @@
   "verification": {
     "secretScan": {
       "command": "node scripts/secret-scan.mjs",
-      "result": "secret scan passed: 2163 tracked text files, 0 findings (current tree only)",
+      "result": "secret scan passed: 2171 tracked text files, 0 findings (current tree only)",
       "exitCode": 0
     },
     "gitDiffCheck": "clean",
-    "stagedFilesAreNewOnly": true,
-    "existingFilesModifiedByThisCommit": 0
+    "modifiedValidationOwnedFiles": [
+      "apps/local-runtime/test/v10-r02-isolated-restore-hardening-wiring-validation.test.js",
+      "docs/implementation/workstreams/v10-r02-isolated-restore-hardening-wiring-validation.md",
+      "reports/evidence/v10-r02-isolated-restore-hardening-wiring-validation-2026-12-23.json"
+    ],
+    "productOrExistingTestFilesModifiedByThisCommit": 0
+  },
+  "validatedMainCommit": "b0644ca58dd28fb1559114afacb4e43935a888ce",
+  "followUp": {
+    "date": "2026-12-23",
+    "reason": "integration follow-up after w582 merged to main b0644ca5 \u2014 update 9\u219219 matching-table expectations, mark W581-F1 superseded by w582, keep preview/session residual, make the loopback IdP clock deterministic",
+    "mainMergedIntoBranch": "b0644ca58dd28fb1559114afacb4e43935a888ce",
+    "previousValidationCommit": "bba42305ecd7cef3cdd5bbfad8e903c6ac5a7204",
+    "productOrExistingTestSourceEdits": 0,
+    "modifiedFilesAreValidationOwned": [
+      "apps/local-runtime/test/v10-r02-isolated-restore-hardening-wiring-validation.test.js",
+      "docs/implementation/workstreams/v10-r02-isolated-restore-hardening-wiring-validation.md",
+      "reports/evidence/v10-r02-isolated-restore-hardening-wiring-validation-2026-12-23.json"
+    ],
+    "idpClockFix": "startLoopbackTestIdentityProvider now receives clock: () => NOW (the same frozen clock as runtime authNow) so authorization-code expiry and ID-token iat/exp are deterministic; this fixes wall-clock id_token_issued_in_future without relaxing any auth claim check."
   }
 }
