@@ -458,13 +458,13 @@ test('V10 H08 live — rendered help-hook inventory with real Chromium, temp SQL
     schema: 'shall.evidence.v1',
     id: 'v10-h08-help-ui-inventory-2026-12-23',
     kind: 'v10-h08-help-ui-inventory',
-    workstream: 'V10 H08 rendered-UI help-hook inventory — SW-614 refresh at 3d6c355d after the v1.4.3 account-security helpIds were wired for the Settings Account security card and its explicit confirmation dialogs (supersedes the SW-596 snapshot; the account-security controls were rendered after the last snapshot and are not a Settings nav destination)',
-    task: 'SW-614 / H01-H08 / R02 / H04 / H08',
-    worker: 'w614-help-live-embeds',
-    branch: 'swarm/v7-help-v143-live-embeds-terminal-lows',
-    baseCommit: '3d6c355d',
-    worktree: '.worktrees/worker-614-help-live-embeds',
-    timeline: { treeId: 'tree-5b69afa374319480', tasks: ['SW-614', 'H04', 'H08', 'R02'] },
+    workstream: 'V10 H08 rendered-UI help-hook inventory — SW-627 refresh at 5f847405 after the Help v1.4.4 PWR-10 embed sync and Device Power & Recovery contextual hooks (supersedes the SW-614 snapshot; adds the owner-only routed remote view surface incl. the read-only Device Power & Recovery panel)',
+    task: 'SW-627 / PWR-10 / H08 / H04 / current-validation',
+    worker: 'w627-pwr-live-help-pins',
+    branch: 'swarm/v10-pwr-help-live-hooks-final-pins',
+    baseCommit: '5f847405',
+    worktree: '.worktrees/worker-627-pwr-live-help-pins',
+    timeline: { treeId: 'tree-5b69afa374319480', tasks: ['SW-627', 'PWR-10', 'H08', 'H04'] },
     startedAt,
     finishedAt: null,
     ok: false,
@@ -785,6 +785,16 @@ test('V10 H08 live — rendered help-hook inventory with real Chromium, temp SQL
       if (entry.view === 'plugins') await collectPluginTabs();
       else await collectViewSurface(entry.view, entry.label);
     }
+    // --- SW-627: the owner-only Device Power & Recovery panel is rendered in
+    // the routed `remote` view. The default simple sidebar hides that entry,
+    // so open the same routed URL directly (read-only; the panel's on-open GET
+    // is the only request made). No PWR action button exists or is clicked.
+    await page.goto(`${base}/v3?workspaceId=${encodeURIComponent(runtime.bootstrap.workspaceId)}&projectId=${encodeURIComponent(PROJECT_ID)}&experience=chat&view=remote`, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#v3-power-recovery-body', { state: 'visible', timeout: 30000 });
+    await page.waitForSelector('#v3-power-recovery-body [data-power-recovery-summary], #v3-power-recovery-body [data-power-recovery-error], #v3-power-recovery-body [data-power-recovery-blocked]', { state: 'visible', timeout: 30000 });
+    await sleep(500);
+    await collectViewSurface('remote', 'Remote Control · Device Power & Recovery');
+    evidence.checks.powerRecoverySurfaceVisited = true;
     evidence.checks.discoveredModeViewSurfaces = allDiscoveredModeViewIds.map((entry) => `view:${entry.view}`);
     evidence.checks.mainViewSurfaceIds = surfaceIds.filter((id) => id.startsWith('view:'));
     evidence.checks.shellSurfaceIds = surfaceIds.filter((id) => id === 'sidebar' || id.startsWith('shell:'));
@@ -1192,9 +1202,29 @@ test('V10 H08 live — rendered help-hook inventory with real Chromium, temp SQL
       'ui.home.briefing', 'ui.account.sessions', 'ui.chat.outbox', 'ui.surface.game',
       'ui.settings.language', 'ui.updates.unavailable', 'model.discover', 'settings.permissions.mode',
       'ui.stopControl.refresh',
+      'power-recovery.panel', 'power-recovery.readiness', 'power-recovery.capability.wake',
+      'power-recovery.state.unreachable', 'power-recovery.relay', 'power-recovery.matrix.intel',
     ]) {
       assert.ok(dataHelpIdMatches.some((item) => item.helpId === requiredHelpId), `SW-351 remaining-hooks: rendered hook for ${requiredHelpId}`);
     }
+    // SW-627: the owner-only Device Power & Recovery panel is rendered in the
+    // routed remote view. Its 12 readiness + 9 capability + 7 state rows get
+    // contextual ? triggers; the panel, refresh, relay, matrix/Intel and the
+    // Limits disclosure are hooked too. The four legacy remote-view controls
+    // without a hook are pre-existing and remain honest H08 gaps.
+    assert.ok(surfaceIds.includes('view:remote'), 'SW-627 PWR remote view surface enumerated');
+    const pwrPanelItems = inventoryItems.filter((item) => item.surfaceId === 'view:remote'
+      && (String(item.helpId || '').startsWith('power-recovery') || item.helpId === 'surface.power-recovery'));
+    const pwrTriggered = pwrPanelItems.filter((item) => String(item.action || '').startsWith('data-help-trigger=power-recovery'));
+    assert.ok(pwrTriggered.length >= 18, `SW-627 PWR contextual ? triggers rendered (got ${pwrTriggered.length})`);
+    for (const id of ['power-recovery.panel', 'power-recovery.readiness', 'power-recovery.capabilities',
+      'power-recovery.states', 'power-recovery.relay', 'power-recovery.matrix', 'power-recovery.matrix.intel',
+      'power-recovery.capability.wake', 'power-recovery.capability.workload_transfer',
+      'power-recovery.readiness.independent_relay', 'power-recovery.state.unreachable']) {
+      assert.ok(pwrTriggered.some((item) => item.action === `data-help-trigger=${id}`), `SW-627 PWR ? trigger for ${id}`);
+    }
+    const pwrRefresh = inventoryItems.find((item) => item.surfaceId === 'view:remote' && item.action === 'data-power-recovery-refresh=1');
+    assert.ok(pwrRefresh && pwrRefresh.helpId === 'power-recovery.readiness' && pwrRefresh.helpHookKind === 'data-help-id', 'SW-627 PWR refresh hooked to power-recovery.readiness');
     // Per-action, not container-level: every rendered per-row plugin action that
     // is not a filter carries its own data-help-id on the button itself.
     const healthRowActions = inventoryItems.filter((item) => item.surfaceId === 'view:plugins:health'
@@ -1288,6 +1318,7 @@ test('V10 H08 live — rendered help-hook inventory with real Chromium, temp SQL
       'SW-596 refresh: re-run at base 941e30e5 with v1.4.2 helpIds wired for the unified Workspace tree (workspace.tree, .smart-views, .archive, .restore, .move), rich responses (rich.response, .tables, .copy, .columns, .bidi; emitted by @shall/shall-render only when a response has output), shipped Steer (chat.steer/chat.steer.disabled) and isolated restore (existing backup.restore metadata). Rich-response controls are not in this inventory (the synthetic fixture has no completed assistant output in the chat surface); they are covered by the opt-in scroll/rich tests and the new v10-help-hooks-scroll test. Account security has no dedicated helpId/article in v1.4.2 and is deliberately not wired. No screenshots were regenerated in this refresh.',
       'SW-614 refresh: re-run at base 3d6c355d with the Help source v1.4.3 / pure contextual registry sync. The owner Settings → Account security card (not a settings-nav destination, so missed by the earlier nav-keyed loop) and its enabled confirmation dialogs (grant consent, revoke, delete) are now scraped; each keeps its data-help-id and sibling ? trigger. `withdrawConsent` starts honestly disabled until consent is granted, so its dialog is NOT opened in this fresh read-only fixture (the disabled control itself is counted and hooked). No dialog was confirmed; no account-security state changed. Screenshots were not regenerated for the committed evidence (the run set no screenshot dir).',
       'The signed-out/local "Help & connection diagnostics" dialog (diagnostics, not a Help Center) is outside this signed-in owner inventory.',
+      'SW-627 refresh: re-run after the Help v1.4.4 pure-registry sync (all 101 embedded helpIds incl. the 39 PWR-10 ids) and the Device Power & Recovery contextual hook specs. The routed owner-only remote view (direct URL; the simple-mode sidebar hides it) is now enumerated as view:remote. It adds 43 rendered controls incl. the PWR panel: panel/refresh, 12 readiness rows, 9 capability rows, 7 state badge triggers (only the current state is rendered), relay, matrix + Intel row and the Limits disclosure; 37 rendered remote-view records carry a PWR helpId and 35 PWR ? triggers render (triggers are counted as controls too). The four pre-existing legacy remote-view controls (relay address, permission profile, Save relay address, New pairing code) remain unhooked; no PWR action exists or was clicked, and the panel made its single on-open GET. The plugin discovery fixture (Git/Ollama health) varies by 2 controls across runs; committed counts are from this run. No screenshots were regenerated.',
       'Evidence contains synthetic fixture names/emails only; no real owner data, credentials, screenshots of real content, or external calls.',
     ];
 

@@ -714,8 +714,8 @@
     },
     {
       "path": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
-      "bytes": 71904,
-      "sha256": "083c80266f85051b65642889d8eea935c8da757cecc01d0a49fb38302fc5cad7"
+      "bytes": 73249,
+      "sha256": "e8d5a42b632abe282c8430e734c88aba8d154fc73c7d33b3968faf41ac08515f"
     },
     {
       "path": "apps/local-runtime/test/v7-e3-fixes.test.js",
@@ -1353,10 +1353,37 @@
           "sha256": "4c5e9fd446c582af64ebd9473eb6c36e04f48c29b13f33d540c4bc5bbe577896"
         },
         "after": {
-          "bytes": 71904,
-          "sha256": "083c80266f85051b65642889d8eea935c8da757cecc01d0a49fb38302fc5cad7"
+          "bytes": 73249,
+          "sha256": "e8d5a42b632abe282c8430e734c88aba8d154fc73c7d33b3968faf41ac08515f"
         }
       }
-    ]
+    ],
+    "reconciledByW627": {
+      "by": "w627-pwr-live-help-pins",
+      "task": "SW-627 / PWR-10 / H08 / H04 / current-validation",
+      "branch": "swarm/v10-pwr-help-live-hooks-final-pins",
+      "worktree": ".worktrees/worker-627-pwr-live-help-pins",
+      "baseCommit": "5f847405",
+      "reason": "w627 current-validation pin reconciliation after w620/w621/w625/w626: app.js grew 1003465→1003917 bytes (same 16284 lines); tests/evidence changed for the current pins. The existing current (W617) refresh block was re-pinned in place; W601 and earlier blocks, sealed plan/report digests, counts and fail verdicts are unchanged.",
+      "preservedHistoricalAfterAtW617": [
+        {
+          "path": "apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js",
+          "priorAfterAtW617": {
+            "bytes": 113104,
+            "sha256": "8b7a73ed8e6d36b3dce659c297c178b00b5f9bba09320e28fe945282e84662dc"
+          }
+        },
+        {
+          "path": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+          "priorAfterAtW617": {
+            "bytes": 71904,
+            "sha256": "083c80266f85051b65642889d8eea935c8da757cecc01d0a49fb38302fc5cad7"
+          }
+        }
+      ],
+      "changedPaths": [
+        "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json"
+      ]
+    }
   }
 }

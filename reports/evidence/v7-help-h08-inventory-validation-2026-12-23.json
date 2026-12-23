@@ -69,9 +69,9 @@
     "h08InventoryDoc": "docs/implementation/workstreams/v10-h08-help-ui-inventory.md"
   },
   "pinnedInputs": {
-    "v3ClientSha256": "42308fa9f8b646b7a68d9836e4db751e5db6c879e9e0a59fa8dd709e2f2b2718",
+    "v3ClientSha256": "915129a9c9001e6cf6c223ccf602f4ee1c46cb62b85d3c71a3f81cd6ba6b0a8f",
     "helpSourceSha256": "c4a50834d08819a8161b25aced3d0c2f43744c5eb8ff892a93e7dad8e9705181",
-    "h08InventorySha256": "0b872b78ace860cbbbd0181549d03e5ce3fd01f44368cf4a4a7521497b2b2efc",
+    "h08InventorySha256": "5b275cfa7b6b2caac83e712d1a330fe536998e922514fbd3936b64073de8a48c",
     "w487AuditEvidenceSha256": "45fb5aaecf73bffbf4fad36cb29c4fa41d6d94c9178947654d3513a9839a1d09",
     "h08RefreshDocSha256": "ea030c91d907b7f402dd9309a7ccf0fa33bdd25ea2bb4bc3816a4dc58f36bdab",
     "h08InventoryDocSha256": "f46aeb12540aae65424760c5d7e7a93d4cdaa50c3ec44be4b893cb5d926a09a9",
@@ -262,19 +262,20 @@
     "pinsRefreshedByW611": "w611-help-v143",
     "pinsRefreshedByW614": "w614-help-live-embeds",
     "pinsRefreshedByW617": "w617-final-pins",
-    "pinsRefreshedByW621": "w621-pwr-help"
+    "pinsRefreshedByW621": "w621-pwr-help",
+    "pinsRefreshedByW627": "w627-pwr-live-help-pins"
   },
   "recomputedCounts": {
-    "totalControls": 995,
-    "withHelpHook": 957,
-    "missingHelpHooks": 38,
-    "helpHookCoveragePercent": 96.18,
+    "totalControls": 1039,
+    "withHelpHook": 997,
+    "missingHelpHooks": 42,
+    "helpHookCoveragePercent": 95.96,
     "helpHookKinds": {
-      "dataHelpId": 957,
+      "dataHelpId": 997,
       "ariaDescribedByToHelp": 0
     },
-    "surfacesWithControls": 77,
-    "surfacesWithAnyHelpHook": 73,
+    "surfacesWithControls": 78,
+    "surfacesWithAnyHelpHook": 74,
     "surfacesAllMissing": [
       "settings:experience-mode",
       "settings:appearance",
@@ -284,6 +285,7 @@
     "missingHelpHookSurfaceIds": [
       "sidebar",
       "shell:header",
+      "view:remote",
       "settings:nav",
       "settings:account",
       "settings:experience-mode",
@@ -294,16 +296,16 @@
       "settings:canonical-registry",
       "dialog:account-menu"
     ],
-    "consequential": 177,
+    "consequential": 179,
     "disabled": 20,
     "ok": false,
     "status": "RED"
   },
   "countsBasis": {
-    "totalControlItems": 995,
-    "enumeratedSurfaces": 78,
-    "surfacesWithAtLeastOneControl": 77,
-    "surfacesWithAnyHelpHook": 73,
+    "totalControlItems": 1039,
+    "enumeratedSurfaces": 79,
+    "surfacesWithAtLeastOneControl": 78,
+    "surfacesWithAnyHelpHook": 74,
     "surfaceFamilies": {
       "shell": {
         "surfaces": 4,
@@ -314,11 +316,11 @@
         "disabled": 0
       },
       "view": {
-        "surfaces": 25,
-        "controls": 413,
-        "withHelpHook": 413,
-        "missingHelpHooks": 0,
-        "consequential": 50,
+        "surfaces": 26,
+        "controls": 457,
+        "withHelpHook": 453,
+        "missingHelpHooks": 4,
+        "consequential": 52,
         "disabled": 3
       },
       "settings": {
@@ -346,10 +348,10 @@
         "disabled": 0
       }
     },
-    "questionMarkHelpTriggers": 128,
-    "questionMarkTriggersByLabelRegex": 128,
-    "questionMarkTriggersByDataHelpTriggerAction": 128,
-    "questionMarkTriggerDistinctHelpIds": 41,
+    "questionMarkHelpTriggers": 164,
+    "questionMarkTriggersByLabelRegex": 164,
+    "questionMarkTriggersByDataHelpTriggerAction": 164,
+    "questionMarkTriggerDistinctHelpIds": 71,
     "ariaDescribedByControls": 18,
     "ariaDescribedByHelpControls": 0,
     "dataHelpIdElementsInFinalDom": 443,
@@ -359,32 +361,33 @@
     "negativeControl": {
       "description": "live negative control: clone one real currently-unhooked record and add a synthetic data-help-id (count must rise by exactly one); then hook all",
       "baseline": {
-        "total": 995,
-        "withHelpHook": 957,
-        "missingHelpHooks": 38,
+        "total": 1039,
+        "withHelpHook": 997,
+        "missingHelpHooks": 42,
         "status": "RED"
       },
       "oneSyntheticHook": {
-        "total": 995,
-        "withHelpHook": 958,
-        "missingHelpHooks": 37,
+        "total": 1039,
+        "withHelpHook": 998,
+        "missingHelpHooks": 41,
         "status": "RED"
       },
       "allSyntheticHooks": {
-        "total": 995,
-        "withHelpHook": 995,
+        "total": 1039,
+        "withHelpHook": 1039,
         "missingHelpHooks": 0,
         "status": "GREEN"
       },
       "baselineRedToGreenOnAuthorityChange": true
     },
-    "updatedBy": "w614-help-live-embeds re-read the SW-614 live H08 snapshot"
+    "updatedBy": "w627-pwr-live-help-pins re-read the SW-627 live H08 snapshot"
   },
   "missing": {
-    "total": 38,
+    "total": 42,
     "bySurface": {
       "sidebar": 2,
       "shell:header": 3,
+      "view:remote": 4,
       "settings:nav": 4,
       "settings:account": 1,
       "settings:experience-mode": 3,
@@ -419,11 +422,11 @@
       "questionMarkTriggerCount": 102
     },
     "deltaFromPrior": {
-      "totalControls": 40,
-      "withHelpHook": 39,
-      "missingHelpHooks": 1,
-      "questionMarkTriggers": 17,
-      "note": "w596 refresh at 941e30e5: +40 controls / +39 hooked from the new Workspace tree, rich-response, Steer and isolated-restore help hooks; one new unhooked rendered control (Check QA evidence, data-v7qe-refresh) on settings:v7-controls raises the documented missing set 37 -> 38. ±1 fixture variance may move total/hooked/triggers by 1."
+      "totalControls": 44,
+      "withHelpHook": 40,
+      "missingHelpHooks": 4,
+      "questionMarkTriggers": 36,
+      "note": "SW-627 adds the routed owner-only remote view surface (43 controls, incl. 35 PWR ? triggers + PWR refresh and Limits hooks) and the 39 synced PWR helpIds; H08 stays RED."
     },
     "missingConsequential": 9,
     "missingDisabled": 0,
@@ -465,8 +468,12 @@
       "id=v3-collapse",
       "id=v3-font-scale",
       "id=v3-mode-select",
+      "id=v3-new-pairing",
+      "id=v3-pair-profile",
       "id=v3-palette-open",
       "id=v3-panel-toggle",
+      "id=v3-relay-base",
+      "id=v3-save-relay",
       "id=v3-settings-search",
       "role=disclosure-summary|label=Canonical settings registry — 15 sections · 59 definitions"
     ],
@@ -507,8 +514,12 @@
       "id=v3-collapse",
       "id=v3-font-scale",
       "id=v3-mode-select",
+      "id=v3-new-pairing",
+      "id=v3-pair-profile",
       "id=v3-palette-open",
       "id=v3-panel-toggle",
+      "id=v3-relay-base",
+      "id=v3-save-relay",
       "id=v3-settings-search",
       "role=disclosure-summary|label=Canonical settings registry — 15 sections · 59 definitions"
     ]
@@ -554,26 +565,28 @@
     "updatedBy": "w527-help-triggers added dedicated helpIds; w599-help-pins-batch re-read the w596 snapshot"
   },
   "triggers": {
-    "questionMarkHelpTriggers": 128,
-    "byLabelRegex": 128,
-    "byDataHelpTriggerAction": 128,
+    "questionMarkHelpTriggers": 164,
+    "byLabelRegex": 164,
+    "byDataHelpTriggerAction": 164,
     "sameRecordSetForBothMethods": true,
-    "distinctDataHelpTriggerActions": 41,
+    "distinctDataHelpTriggerActions": 71,
     "helpCenterNavigationCandidates": 3,
     "helpCenterNavigation": true,
     "newUiQuestionMarkTriggers": 5,
     "newUiHookSpecsWithTrigger": 5,
     "newAccountSecurityQuestionMarkTriggers": 9,
     "newAccountSecurityDistinctHelpIdsWithTrigger": 6,
-    "updatedBy": "w614-help-live-embeds"
+    "updatedBy": "w627-pwr-live-help-pins",
+    "pwrQuestionMarkTriggers": 35,
+    "pwrDistinctHelpIdsWithTrigger": 29
   },
   "staticHookTable": {
     "originalHookSpecs": 18,
     "originalDistinctHelpIds": 15,
-    "expandedHookSpecs": 324,
-    "uniqueExpandedSelectors": 324,
-    "expandedTriggerSpecs": 95,
-    "expandedDistinctHelpIds": 140,
+    "expandedHookSpecs": 384,
+    "uniqueExpandedSelectors": 384,
+    "expandedTriggerSpecs": 132,
+    "expandedDistinctHelpIds": 176,
     "projectHealthSpec": {
       "selector": "[data-v7ph-refresh]",
       "helpId": "ui.v7.projectHealth.refresh",
@@ -612,10 +625,14 @@
       }
     ],
     "allExpandedHelpIdsAnchored": true,
-    "updatedBy": "w614-help-live-embeds re-read the SW-614 v3-client table (+17 account-security card/dialog specs / +11 triggers over the 307/84 table)",
+    "updatedBy": "w627-pwr-live-help-pins re-read the SW-627 v3-client table (+60 PWR specs / +37 triggers / +36 PWR helpIds over the 324/95/140 table; embed 62→101)",
     "accountSecuritySpecs": 17,
     "accountSecurityTriggerSpecs": 11,
-    "accountSecurityHelpIds": 7
+    "accountSecurityHelpIds": 7,
+    "pwrSpecs": 60,
+    "pwrTriggerSpecs": 37,
+    "pwrDistinctHelpIds": 36,
+    "embeddedHelpIds": 101
   },
   "variance": {
     "documentedOtherObservedRun": {
@@ -766,8 +783,8 @@
     "evidenceFreshness": {
       "committedIsStale": false,
       "stalePinsUpdated": true,
-      "refreshedBy": "w614-help-live-embeds",
-      "baseCommit": "3d6c355d"
+      "refreshedBy": "w627-pwr-live-help-pins",
+      "baseCommit": "5f847405"
     }
   },
   "liveRerun": {
@@ -1883,5 +1900,90 @@
     "noAppOrV3ClientEdit": true,
     "noGoClaimed": true,
     "note": "Contextual contents 46 (was 37), helpIds 101 (was 62), localized contextual blocks 92 (was 74); pure contextual registry only — v3-client HELP_CONTEXTUAL stays at the v1.4.3 62 embedded ids until w620."
+  },
+  "pinRefreshW627": {
+    "by": "w627-pwr-live-help-pins",
+    "task": "SW-627 / PWR-10 / H08 / H04 / current-validation",
+    "branch": "swarm/v10-pwr-help-live-hooks-final-pins",
+    "worktree": ".worktrees/worker-627-pwr-live-help-pins",
+    "baseCommit": "5f847405",
+    "asOf": "2026-12-23",
+    "reason": "Sync the live v3-client HELP_CONTEXTUAL embed from the pure v1.4.4 registry (62→101 ids incl. the 39 PWR-10 ids), wire PWR Device Power & Recovery contextual hooks, enumerate the routed owner-only remote view in the H08 Chromium inventory, and fix the w625 stale qualification UI copy. Re-run evidence, review state unchanged (RED).",
+    "changedPins": [
+      "v3ClientSha256",
+      "h08InventorySha256"
+    ],
+    "v3Client": {
+      "beforeSha256": "9000b25a5fbefc779bbd442e8bbddf1851174e4dda1ec7c38ae781b2c0876a95",
+      "afterSha256": "915129a9c9001e6cf6c223ccf602f4ee1c46cb62b85d3c71a3f81cd6ba6b0a8f",
+      "beforeBytes": 2780047,
+      "bytes": 2823579,
+      "previousEvidencePin": "42308fa9f8b646b7a68d9836e4db751e5db6c879e9e0a59fa8dd709e2f2b2718",
+      "note": "The previous validation evidence pin was still the w617 42308fa9… hash; w620 moved the actual file to 9000b25a… without repinning it. The 4-state beforeBytes 2780047 is the actual w620 file size."
+    },
+    "h08Inventory": {
+      "beforeSha256": "0b872b78ace860cbbbd0181549d03e5ce3fd01f44368cf4a4a7521497b2b2efc",
+      "afterSha256": "5b275cfa7b6b2caac83e712d1a330fe536998e922514fbd3936b64073de8a48c",
+      "countsBefore": {
+        "totalControls": 995,
+        "withHelpHook": 957,
+        "missingHelpHooks": 38,
+        "helpHookCoveragePercent": 96.18,
+        "questionMarkTriggerCount": 128
+      },
+      "countsAfter": {
+        "totalControls": 1039,
+        "withHelpHook": 997,
+        "missingHelpHooks": 42,
+        "helpHookCoveragePercent": 95.96,
+        "questionMarkTriggerCount": 164
+      },
+      "surfacesBefore": 78,
+      "surfacesAfter": 79,
+      "newSurface": "view:remote"
+    },
+    "hookTable": {
+      "before": {
+        "originalHookSpecs": 18,
+        "originalDistinctHelpIds": 15,
+        "expandedHookSpecs": 324,
+        "expandedUniqueSelectors": 324,
+        "expandedTriggerSpecs": 95,
+        "expandedDistinctHelpIds": 140
+      },
+      "after": {
+        "originalHookSpecs": 18,
+        "originalDistinctHelpIds": 15,
+        "expandedHookSpecs": 384,
+        "expandedUniqueSelectors": 384,
+        "expandedTriggerSpecs": 132,
+        "expandedDistinctHelpIds": 176
+      }
+    },
+    "embeddedHelpIds": {
+      "before": 62,
+      "after": 101,
+      "pwrHelpIds": 39,
+      "helpSourceVersion": "1.4.4",
+      "helpSourceSha256": "c4a50834d08819a8161b25aced3d0c2f43744c5eb8ff892a93e7dad8e9705181"
+    },
+    "unchangedInputs": [
+      "helpSourceSha256",
+      "w487AuditEvidenceSha256",
+      "h08RefreshDocSha256",
+      "h08InventoryDocSha256",
+      "w487AuditDocSha256"
+    ],
+    "reviewUnchanged": {
+      "reviewed": false,
+      "criticalSafetyArticles": 18,
+      "independentReview": "0/18",
+      "coverageGate": "RED",
+      "benchmarkReviewed": false
+    },
+    "noHelpContentEdit": true,
+    "noReviewStateChange": true,
+    "noGoClaimed": true,
+    "note": "H08 gate stays RED: 1039/997/42, 95.96%, 164 ? triggers, 79 surfaces; view:remote adds 43 controls (40 hooked, 4 legacy remote-view controls remain unhooked). Embedded HELP_CONTEXTUAL now mirrors all 101 pure v1.4.4 ids; HELP_EXTRA_ENTRIES legacy 114 entries are unchanged."
   }
 }

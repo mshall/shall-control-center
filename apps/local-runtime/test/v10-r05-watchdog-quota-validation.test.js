@@ -1044,10 +1044,9 @@ test('evidence JSON: fingerprints, scope, claims, and the w417 app.js provenance
   assert.equal(appRefreshW601.after.bytes, 1001927);
   assert.equal(appRefreshW601.after.sha256,
     'b364e7870e70419e47bdcced0e05e4d54b342349a8bead37eaf83fee4faac185');
-  // SW-617 refresh on the w417 evidence: SW-614's Help v1.4.3 sync changed
-  // app.js to 1003465 bytes / 16284 lines after the W601 pins; this test was
-  // edited for the W617 assertions. Facts, counts, digests and verdict are
-  // unchanged.
+  // SW-617 refresh block (current-pin block, re-pinned in place by SW-627 after
+  // w620 grew app.js to 1003917 bytes at the same 16284 lines; this test was
+  // edited again). Facts, counts, digests and verdict are unchanged.
   assert.equal(w417RefreshW617.task, 'SW-617/R05');
   assert.equal(w417RefreshW617.worker, 'w617-final-pins');
   assert.equal(w417RefreshW617.branch, 'swarm/v7-final-current-validation-pins-0c113267');
@@ -1070,9 +1069,9 @@ test('evidence JSON: fingerprints, scope, claims, and the w417 app.js provenance
   assert.equal(appRefreshW617.before.bytes, 1001927);
   assert.equal(appRefreshW617.before.sha256,
     'b364e7870e70419e47bdcced0e05e4d54b342349a8bead37eaf83fee4faac185');
-  assert.equal(appRefreshW617.after.bytes, 1003465);
+  assert.equal(appRefreshW617.after.bytes, 1003917);
   assert.equal(appRefreshW617.after.sha256,
-    '4aa56885b82d037a95a74b84209a944c89b5ec6cee5e81a9c6929dd230142d52');
+    'bcfa21697721e42b9d0e3e816f2d14371d85460c646019494ed539d1f1b56d51');
   const testRefreshW482 = refreshW482.changedFingerprints.find((entry) => entry.path === W417_TEST_FILE);
   assert.equal(testRefreshW482.before.bytes, testRefreshW471.after.bytes);
   assert.equal(testRefreshW482.before.sha256, testRefreshW471.after.sha256);
@@ -1305,10 +1304,11 @@ test('evidence JSON: fingerprints, scope, claims, and the w417 app.js provenance
     OWN_TEST_FILE,
     OWN_DOC_FILE,
   ]);
-  // SW-617 refresh on this w434 evidence: SW-614's Help v1.4.3 sync changed
-  // app.js to 1003465 bytes / 16284 lines and cascaded through the w417
-  // test/evidence JSON and this test after the W601 pins. Historical W601
-  // after values stay recorded; W617 carries the chain to current bytes.
+  // SW-617 refresh block (current-pin block, re-pinned in place by SW-627 after
+  // w620 grew app.js to 1003917 bytes at the same 16284 lines and cascaded
+  // through the w417 test/evidence JSON and this test). Historical W601 after
+  // values stay recorded; W617.before is unchanged and its after fields now
+  // carry the SW-627 current pins.
   assert.equal(ownRefreshW617.task, 'SW-617/R05');
   assert.equal(ownRefreshW617.worker, 'w617-final-pins');
   assert.equal(ownRefreshW617.branch, 'swarm/v7-final-current-validation-pins-0c113267');

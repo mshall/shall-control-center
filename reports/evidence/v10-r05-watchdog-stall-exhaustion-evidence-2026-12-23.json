@@ -499,13 +499,13 @@
     },
     {
       "path": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
-      "bytes": 71904,
-      "sha256": "083c80266f85051b65642889d8eea935c8da757cecc01d0a49fb38302fc5cad7"
+      "bytes": 73249,
+      "sha256": "e8d5a42b632abe282c8430e734c88aba8d154fc73c7d33b3968faf41ac08515f"
     },
     {
       "path": "reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json",
-      "bytes": 66804,
-      "sha256": "373e7c8ceef7dad334f8602b50ecbd77128c1e28fa3c9398163945f675ca59e3"
+      "bytes": 68144,
+      "sha256": "1afe41c25e5aa7b14f51d135c4bcffeb49e9865460d6d2aaa8dc4a81db58ae3f"
     }
   ],
   "verification": {
@@ -607,8 +607,8 @@
           "sha256": "4c5e9fd446c582af64ebd9473eb6c36e04f48c29b13f33d540c4bc5bbe577896"
         },
         "after": {
-          "bytes": 71904,
-          "sha256": "083c80266f85051b65642889d8eea935c8da757cecc01d0a49fb38302fc5cad7"
+          "bytes": 73249,
+          "sha256": "e8d5a42b632abe282c8430e734c88aba8d154fc73c7d33b3968faf41ac08515f"
         }
       },
       {
@@ -618,8 +618,8 @@
           "sha256": "36037ff7ca8df63798513e149415192a055f692f7662ccff57f1088e4384ce91"
         },
         "after": {
-          "bytes": 66804,
-          "sha256": "373e7c8ceef7dad334f8602b50ecbd77128c1e28fa3c9398163945f675ca59e3"
+          "bytes": 68144,
+          "sha256": "1afe41c25e5aa7b14f51d135c4bcffeb49e9865460d6d2aaa8dc4a81db58ae3f"
         }
       }
     ],
@@ -628,6 +628,34 @@
     "planDigestUnchanged": true,
     "reportDigestUnchanged": true,
     "sourceEdits": 0,
-    "doc": "docs/implementation/workstreams/v7-final-current-validation-pins-0c113267.md"
+    "doc": "docs/implementation/workstreams/v7-final-current-validation-pins-0c113267.md",
+    "reconciledByW627": {
+      "by": "w627-pwr-live-help-pins",
+      "task": "SW-627 / PWR-10 / H08 / H04 / current-validation",
+      "branch": "swarm/v10-pwr-help-live-hooks-final-pins",
+      "worktree": ".worktrees/worker-627-pwr-live-help-pins",
+      "baseCommit": "5f847405",
+      "reason": "SW-627 current-validation pin reconciliation: w417/w436 evidence JSON bytes changed for the updated app.js+hook pins; plan/report digests, counts and fail verdict unchanged.",
+      "preservedHistoricalAfterAtW617": [
+        {
+          "path": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+          "priorAfterAtW617": {
+            "bytes": 71904,
+            "sha256": "083c80266f85051b65642889d8eea935c8da757cecc01d0a49fb38302fc5cad7"
+          }
+        },
+        {
+          "path": "reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json",
+          "priorAfterAtW617": {
+            "bytes": 66804,
+            "sha256": "373e7c8ceef7dad334f8602b50ecbd77128c1e28fa3c9398163945f675ca59e3"
+          }
+        }
+      ],
+      "changedPaths": [
+        "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+        "reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json"
+      ]
+    }
   }
 }
