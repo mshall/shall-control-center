@@ -25,6 +25,7 @@ import {
   ISOLATED_RESTORE_RECEIPTS_PATH,
   ISOLATED_RESTORE_RECEIPT_SCHEMA,
   ISOLATED_RESTORE_REPORT_PATH,
+  ISOLATED_RESTORE_REPORT_SCHEMA,
   createFullDatabaseBackup,
   preflightIsolatedRestoreTarget,
   restoreFullDatabaseBackup,
@@ -630,8 +631,9 @@ test('SW-358/R02/C4: an older archived schema is really migrated; migration-disa
   assert.equal(receipts[1].schemaResult.verified, false);
   const report = JSON.parse(reportOriginal.toString('utf8'));
   assert.equal(report.outcome, 'restored_schema_pending');
-  assert.equal(report.schema.pending, true);
-  assert.equal(report.schema.verified, false);
+  assert.equal(report.schema, ISOLATED_RESTORE_REPORT_SCHEMA);
+  assert.equal(report.schemaResult.pending, true);
+  assert.equal(report.schemaResult.verified, false);
 
   receipts[1].dataLoss.rows += 1;
   writeFileSync(receiptsPath, `${receipts.map((receipt) => JSON.stringify(receipt)).join('\n')}\n`);

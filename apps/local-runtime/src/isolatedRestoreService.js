@@ -29,7 +29,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import {
   chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync,
-  readdirSync, realpathSync, renameSync, rmSync, statSync, utimesSync, writeFileSync,
+  readdirSync, realpathSync, renameSync, rmSync, statfsSync, statSync, utimesSync, writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
@@ -47,6 +47,7 @@ import {
   evaluateRestoreSecurityGate,
   isDefaultSecretPath,
   normalizeSecurityMetadata,
+  REVOCATION_EPOCH_DOMAINS,
 } from '../../../packages/shall-backup/src/encryptedBackup.js';
 import { migrate as runStoreMigrations } from '../../../packages/shall-store/src/migrate.js';
 
@@ -139,6 +140,7 @@ export const ISOLATED_RESTORE_ERROR_CODES = Object.freeze({
   MIGRATION_FAILED: 'ERR_RESTORE_MIGRATION_FAILED',
   DATA_MISMATCH: 'ERR_RESTORE_DATA_MISMATCH',
   SECURITY_EPOCH_STALE: 'ERR_RESTORE_SECURITY_EPOCH_STALE',
+  INSUFFICIENT_SPACE: 'ERR_RESTORE_INSUFFICIENT_SPACE',
   PROFILE_MISMATCH: 'ERR_RESTORE_PROFILE_MISMATCH',
   AUDIT_TAMPERED: 'ERR_RESTORE_AUDIT_TAMPERED',
 });
@@ -455,6 +457,39 @@ function prepareArchiveOutputDirectory(outDir, liveReal) {
   if (!existing) mkdirSync(outReal, { mode: 0o700 });
   chmodSync(outReal, 0o700);
   return outReal;
+}
+
+/**
+ * Read actual free space on the filesystem that will hold the new target. The
+ * observation is taken after archive verification and before the target is
+ * created; nothing here is derived from the restore outcome. If the OS cannot
+ * report a usable value the observation stays `unknown` and the caller records
+ * that honestly (the evaluator blocks an unknown space observation).
+ */
+function observeRestoreSpace({ parentDir, requiredBytes, observedAt }) {
+  const observation = {
+    status: 'unknown',
+    availableBytes: null,
+    requiredBytes,
+    headroomBytes: null,
+    path: parentDir,
+    method: 'fs.statfsSync(parentDir): bavail * bsize',
+    observedAt,
+    observedBeforeTargetCreation: true,
+  };
+  try {
+    const stats = statfsSync(parentDir);
+    const availableBytes = Number(stats.bavail) * Number(stats.bsize);
+    if (!Number.isSafeInteger(availableBytes) || availableBytes < 0) {
+      throw new Error('statfsSync returned an invalid available byte count');
+    }
+    observation.availableBytes = availableBytes;
+    observation.headroomBytes = availableBytes - requiredBytes;
+    observation.status = availableBytes >= requiredBytes ? 'sufficient' : 'insufficient';
+  } catch (error) {
+    observation.error = String(error?.message ?? error);
+  }
+  return observation;
 }
 
 // ---------------------------------------------------------------------------
@@ -1170,9 +1205,22 @@ export function restoreFullDatabaseBackup({
   if (typeof migrations !== 'function') throw new IsolatedRestoreError(E.INVALID_INPUT, 'migrations must be a function');
   const startedDate = toDate(now);
   const startHr = performance.now();
+  // Ordered execution evidence. Every entry is recorded at the moment the real
+  // sub-operation this module performed completed (or was intentionally
+  // skipped); nothing is filled in from the eventual outcome or a code path.
+  const steps = [];
+  const recordStep = (name, outcome, detail) => {
+    const step = { name, outcome };
+    if (detail !== undefined) step.detail = detail;
+    steps.push(step);
+    return step;
+  };
   const internal = verifyArchiveInternal({ archivePath, passphrase });
+  recordStep('decrypt', 'ok', 'authenticated decrypt inside verifyArchiveInternal');
+  recordStep('verify_archive', 'ok', 'archive/meta/manifest checks and archived DB integrity inside verifyArchiveInternal');
 
   let currentEpochs = null;
+  let currentSecuritySnapshot = null;
   if (currentSecurity !== undefined) {
     const gate = evaluateRestoreSecurityGate({ backupSecurity: internal.security, currentSecurity });
     if (!gate.ok) {
@@ -1183,6 +1231,7 @@ export function restoreFullDatabaseBackup({
       );
     }
     currentEpochs = gate.currentEpochs;
+    currentSecuritySnapshot = normalizeSecurityMetadata(currentSecurity);
   }
 
   const preflight = preflightIsolatedRestoreTarget({ targetDir, liveDataDir });
@@ -1190,7 +1239,31 @@ export function restoreFullDatabaseBackup({
   let created = false;
   let db = null;
   let tempDbPath = null;
+  let spaceObservation = null;
   try {
+    // Space observation happens before the target exists: the parent is a real
+    // directory validated by preflight. requiredBytes is the actual byte size
+    // of the DB file and profile files that will be written, not an estimate
+    // reconstructed from the final report.
+    const bytesToWrite = internal.dbBytes.length + internal.summary.profileFileBytes;
+    spaceObservation = observeRestoreSpace({
+      parentDir: dirname(target),
+      requiredBytes: bytesToWrite,
+      observedAt: new Date(startedDate.getTime() + Math.round(performance.now() - startHr)).toISOString(),
+    });
+    if (spaceObservation.status === 'insufficient') {
+      recordStep('check_space', 'blocked', `${spaceObservation.availableBytes} available bytes < ${bytesToWrite} required bytes`);
+      throw new IsolatedRestoreError(
+        E.INSUFFICIENT_SPACE,
+        `not enough free space for the isolated restore: need ${bytesToWrite} bytes, have ${spaceObservation.availableBytes}`,
+        { requiredBytes: bytesToWrite, availableBytes: spaceObservation.availableBytes, parentDir: dirname(target) },
+      );
+    }
+    recordStep('check_space', spaceObservation.status === 'sufficient' ? 'ok' : 'unknown',
+      spaceObservation.status === 'sufficient'
+        ? `${spaceObservation.availableBytes} available bytes >= ${bytesToWrite} required bytes`
+        : 'statfsSync did not yield a usable available-space observation');
+
     // Re-check immediately before creation to keep the brand-new guarantee.
     try { lstatSync(target); throw new IsolatedRestoreError(E.TARGET_EXISTS, 'targetDir appeared before restore creation'); }
 
@@ -1213,6 +1286,7 @@ export function restoreFullDatabaseBackup({
     if (canonicalJson(schemaBefore) !== canonicalJson(internal.meta.db.schema)) {
       throw new IsolatedRestoreError(E.SCHEMA_MISMATCH, 'restored DB schema does not match the archived schema');
     }
+    recordStep('check_schema', 'ok', 'restored schema before migration equals the archived schema_migrations chain');
 
     let applied = [];
     if (migrateOnRestore) {
@@ -1227,6 +1301,9 @@ export function restoreFullDatabaseBackup({
       // accounts from users). Apply the exclusion policy again, then VACUUM,
       // so the restored DB still has no excluded rows and no residue.
       applyExcludedTablePolicy(db);
+      recordStep('migrate', 'ok', applied.length > 0 ? `applied ${applied.join(', ')}` : 'migrations ran; schema already up to date');
+    } else {
+      recordStep('migrate', 'skipped', 'migrateOnRestore=false: schema left pending and not claimed as migrated');
     }
     vacuumAndClose(db);
     db = null;
@@ -1240,6 +1317,7 @@ export function restoreFullDatabaseBackup({
       const stamp = new Date(internal.meta.db.mtimeMs);
       utimesSync(finalDbPath, stamp, stamp);
     }
+    recordStep('write', 'ok', 'profile files and final DB written into the brand-new isolated target');
 
     db = new DatabaseSync(finalDbPath, { readOnly: true });
     assertDatabaseHealthy(db);
@@ -1268,6 +1346,7 @@ export function restoreFullDatabaseBackup({
       throw new IsolatedRestoreError(E.SCHEMA_MISMATCH, 'schema changed even though migrations were disabled');
     }
     assertRestoredProfileFiles(target, internal.meta.profile.files);
+    recordStep('verify_restored', 'ok', 'post-restore DB integrity/schema/data comparison and profile file hash/mode checks passed');
 
     // Everything below is measurement/reporting after the restored state has
     // been verified. Timing stops just before audit files are written.
@@ -1341,6 +1420,49 @@ export function restoreFullDatabaseBackup({
       commonTablesDigestMatched: true,
       schemaMigrationsCountedAsSchemaNotData: true,
     };
+    const dataExclusions = {
+      policy: 'shall.isolated-full-restore.excluded-table-policy.v1',
+      categories: {
+        identityAndSession: EXCLUDED_IDENTITY_AND_SESSION_TABLES.slice(),
+        accountDependent: EXCLUDED_ACCOUNT_DEPENDENT_TABLES.slice(),
+      },
+      tables: excludedTables.map((table) => ({
+        ...table,
+        category: EXCLUDED_IDENTITY_AND_SESSION_TABLES.includes(table.name) ? 'identityAndSession' : 'accountDependent',
+      })),
+      rows: intentionalRows,
+      bytes: intentionalBytes,
+    };
+    const restoredTableRows = (name) => {
+      const table = restoredSummary.tables.find((entry) => entry.name === name);
+      return table ? table.rows : null;
+    };
+    const securitySnapshot = {
+      source: 'caller-supplied shall-backup security metadata, normalized by normalizeSecurityMetadata',
+      backup: internal.security,
+      current: currentSecuritySnapshot,
+      currentChecked: currentSecurity !== undefined,
+      revocationDomains: [...REVOCATION_EPOCH_DOMAINS],
+      revokedIds: internal.security.revoked.map((entry) => entry.id),
+      accountId: null,
+      consentEpoch: null,
+      revocationEpoch: null,
+      unavailableFields: {
+        accountId: 'isolated full-database archives are deliberately not account-bound (verifyArchiveInternal rejects accountId)',
+        consentEpoch: 'the product security model has no consent epoch; this snapshot is not a substitute',
+        revocationEpoch: 'the product security model has three domain epochs (access/device/publication), not one revocationEpoch',
+      },
+    };
+    const runtimeSnapshot = {
+      sealed: false,
+      reason: 'isolatedRestoreService restores SQLite data faithfully and does not implement restoreDrill runtime sealing (schedules/devices/approvals/inFlightWrites); no sealed runtime manifest is claimed',
+      restoredTableRows: {
+        schedules: restoredTableRows('schedules'),
+        devices: restoredTableRows('devices'),
+        approvals: restoredTableRows('approvals'),
+        inFlightWrites: null,
+      },
+    };
     const reportBase = {
       schema: ISOLATED_RESTORE_REPORT_SCHEMA,
       version: 1,
@@ -1370,8 +1492,15 @@ export function restoreFullDatabaseBackup({
         clock: 'performance.now (monotonic)',
         scope: 'archive authentication/verification, target preflight, profile restore, DB write/migration/verification; before audit file writes',
       },
-      schema: schemaEvidence,
+      // `schema` is the report-schema id; the schema verification evidence is
+      // `schemaResult` (matching the receipt's field name). Do not overwrite it.
+      schemaResult: schemaEvidence,
       dataComparison,
+      dataExclusions,
+      steps,
+      space: spaceObservation,
+      securitySnapshot,
+      runtimeSnapshot,
       profileFiles: {
         restored: internal.meta.profile.files.length,
         bytes: profileBytes,
@@ -1468,6 +1597,11 @@ export function restoreFullDatabaseBackup({
       recoveryTime: reportBase.recoveryTime,
       dataLoss,
       dataComparison,
+      dataExclusions,
+      steps,
+      space: spaceObservation,
+      securitySnapshot,
+      runtimeSnapshot,
       profileFiles: reportBase.profileFiles,
       report: reportBase,
       manifest: internal.manifest,
