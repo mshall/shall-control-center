@@ -846,7 +846,7 @@ test('SW-527 validation evidence — hashes recomputed, counts reproduced, stati
     const actual = sha256(readFileSync(join(REPO_ROOT, rel)));
     assert.equal(VALIDATION.pinnedInputs[key], actual, `${key} equals the current actual sha256 of ${rel}`);
   }
-  assert.equal(VALIDATION.pinnedInputs.v3ClientSha256, '1d7632fd2ae442b314ad513f5bc905cda553b84746f90964cc16ecb229fe6d53');
+  assert.equal(VALIDATION.pinnedInputs.v3ClientSha256, '42308fa9f8b646b7a68d9836e4db751e5db6c879e9e0a59fa8dd709e2f2b2718');
   assert.equal(VALIDATION.pinnedInputs.h08InventorySha256, '0b872b78ace860cbbbd0181549d03e5ce3fd01f44368cf4a4a7521497b2b2efc');
   assert.equal(VALIDATION.pinnedInputs.helpSourceSha256, 'aab487ec5be0c074fad8f74c382d7cbe7cbb1c31f5fb7e2bc1cfe09013590ae7');
   assert.equal(VALIDATION.pinnedInputs.helpSourceVersion, '1.4.3');
@@ -1014,7 +1014,7 @@ test('SW-527 validation evidence — hashes recomputed, counts reproduced, stati
   assert.deepEqual(w614.changedPins, ['v3ClientSha256', 'h08InventorySha256', 'h08InventoryDocSha256']);
   assert.deepEqual(w614.unchangedInputs, ['helpSourceSha256', 'w487AuditEvidenceSha256', 'h08RefreshDocSha256', 'w487AuditDocSha256']);
   assert.equal(w614.v3Client.beforeSha256, '8def27d6ce0132f3a389e6ee5bc3fa578b3e2442e438d78ded14e6578f0167b1');
-  assert.equal(w614.v3Client.afterSha256, VALIDATION.pinnedInputs.v3ClientSha256);
+  assert.equal(w614.v3Client.afterSha256, '1d7632fd2ae442b314ad513f5bc905cda553b84746f90964cc16ecb229fe6d53');
   assert.equal(w614.v3Client.beforeBytes, 2738418);
   assert.equal(w614.h08Inventory.beforeSha256, 'c02980a50a508f8c58d1f04ed0b669974a412aa2d1b8e5e5981089caa0c10129');
   assert.equal(w614.h08Inventory.afterSha256, VALIDATION.pinnedInputs.h08InventorySha256);
@@ -1036,6 +1036,24 @@ test('SW-527 validation evidence — hashes recomputed, counts reproduced, stati
   assert.equal(w614.reviewUnchanged.criticalSafetyArticles, 18);
   assert.equal(w614.noReviewStateChange, true);
   assert.equal(VALIDATION.verdict.pinsRefreshedByW614, 'w614-help-live-embeds');
+
+  // SW-617: SW-616's workspace-tree DnD fixes moved only the v3-client current
+  // pin (help source, H08 inventory, counts, hook table and review unchanged).
+  const w617 = VALIDATION.pinRefreshW617;
+  assert.equal(w617.by, 'w617-final-pins');
+  assert.equal(w617.branch, 'swarm/v7-final-current-validation-pins-0c113267');
+  assert.equal(w617.worktree, '.worktrees/worker-617-final-pins');
+  assert.equal(w617.baseCommit, '0c113267');
+  assert.deepEqual(w617.changedPins, ['v3ClientSha256']);
+  assert.equal(w617.v3Client.beforeSha256, '1d7632fd2ae442b314ad513f5bc905cda553b84746f90964cc16ecb229fe6d53');
+  assert.equal(w617.v3Client.afterSha256, VALIDATION.pinnedInputs.v3ClientSha256);
+  assert.equal(w617.v3Client.beforeBytes, 2754921);
+  assert.equal(w617.v3Client.bytes, 2755499);
+  assert.equal(w617.countsUnchanged, true);
+  assert.equal(w617.hookTableUnchanged, true);
+  assert.equal(w617.helpReviewStateUnchanged, true);
+  assert.equal(w617.noSourceOrHelpContentEdit, true);
+  assert.equal(VALIDATION.verdict.pinsRefreshedByW617, 'w617-final-pins');
 
   // Historical w522 pins remain as recorded, not silently re-pinned.
   const final = VALIDATION.pinRefreshFinal;

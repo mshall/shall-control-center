@@ -77,15 +77,18 @@ const NEW_FILES = [
 // SW-601/R05 re-pinned it again at base 3aa3f402 to the current 1001927 bytes
 // (b364e7870e70419e47bdcced0e05e4d54b342349a8bead37eaf83fee4faac185), still
 // 16276 lines. The other four base-source digests are unchanged from 5ff0e8ee.
+// SW-617/R05 re-pinned it at base 0c113267 to the current 1003465 bytes
+// (4aa56885b82d037a95a74b84209a944c89b5ec6cee5e81a9c6929dd230142d52), 16284
+// lines. The other four base-source digests are still unchanged from 5ff0e8ee.
 // runtimeBuildInfo.js is not part of the validated graph-route source set and
 // is intentionally not added. Findings, 64 evaluations and test logic are
-// unchanged. See docs/implementation/workstreams/v7-current-validation-pins-batch-3aa3f402.md.
+// unchanged. See docs/implementation/workstreams/v7-final-current-validation-pins-0c113267.md.
 const BASE_SOURCE_DIGESTS = Object.freeze({
   'apps/local-runtime/src/v7ProjectGraphWiring.js': '41fcf16326d08bfe2cd0e464ee2dffeb45cb95b8b326cf4586fe48737110205e',
   'apps/local-runtime/src/projectGraphRoute.js': 'bef78cf9de2ef1b4878b3ceb1992cf5b7090389aab9438bdec88375a712d7698',
   'apps/local-runtime/src/projectGraphAdapter.js': 'b72369ce64ffa4ff8a40be16bc575474d9e1728e83cf6dbe14eaef44bcf5761a',
   'packages/shall-product/src/projectDependencyGraph.js': '7940bd6f52c0c6052bcc389a959a8657a5bc5a3e2d67150d196a89036181ab9b',
-  'apps/local-runtime/src/app.js': 'b364e7870e70419e47bdcced0e05e4d54b342349a8bead37eaf83fee4faac185',
+  'apps/local-runtime/src/app.js': '4aa56885b82d037a95a74b84209a944c89b5ec6cee5e81a9c6929dd230142d52',
 });
 const SOURCE_PATHS = Object.fromEntries(
   Object.keys(BASE_SOURCE_DIGESTS).map((relative) => [relative, join(HERE, '../../..', relative)]),
@@ -1784,11 +1787,11 @@ test('W543 spoof ignored: query/body/header values never select owner/project/pa
 // ===========================================================================
 // T15 — static wiring guard + base source digests
 // ===========================================================================
-test('W543 wiring guard: app.js stays at 16,276 lines with one graph gate branch and one registration after v7NowFn/project health and before the owner fallthrough; helper is read-only/single-project/null-observations; base source digests unchanged', () => {
+test('W543 wiring guard: app.js stays at 16,284 lines with one graph gate branch and one registration after v7NowFn/project health and before the owner fallthrough; helper is read-only/single-project/null-observations; base source digests unchanged', () => {
   const appSource = readFileSync(SOURCE_PATHS['apps/local-runtime/src/app.js'], 'utf8');
   const lines = appSource.split('\n').length - (appSource.endsWith('\n') ? 1 : 0);
-  assert.ok(lines < 16277, `app.js line budget: ${lines} < 16,277`);
-  assert.equal(lines, 16276, 'app.js stays at the validated 16,276-line base count');
+  assert.ok(lines < 16285, `app.js line budget: ${lines} < 16,285`);
+  assert.equal(lines, 16284, 'app.js stays at the validated 16,284-line base count');
 
   assert.equal((appSource.match(/registerV7ProjectGraphRoute\(app/g) ?? []).length, 1,
     'the project graph route is registered exactly once');
@@ -2022,6 +2025,30 @@ test('final: all recorded evaluations passed, base source digests unchanged afte
       verdictChanged: false,
       sourceEdits: 0,
       doc: 'docs/implementation/workstreams/v7-current-validation-pins-batch-3aa3f402.md',
+    },
+    provenanceRefreshW617: {
+      task: 'SW-617/R05',
+      worker: 'w617-final-pins',
+      branch: 'swarm/v7-final-current-validation-pins-0c113267',
+      worktree: '.worktrees/worker-617-final-pins',
+      baseCommit: '0c1132672cf3bb7d52c791faf2522634a043c44a',
+      refreshedAt: '2026-12-23T14:24:00Z',
+      cause: 'SW-617/R05 current-validation provenance refresh at base 0c113267: later legitimate merges (SW-614 Help v1.4.3 sync) changed apps/local-runtime/src/app.js from 1001927 bytes (b364e7870e70419e47bdcced0e05e4d54b342349a8bead37eaf83fee4faac185), 16276 lines, to 1003465 bytes (4aa56885b82d037a95a74b84209a944c89b5ec6cee5e81a9c6929dd230142d52), 16284 lines, after the W601 pins. The graph wiring is unchanged; only the base source digest was re-pinned.',
+      method: 'Minimal re-pin of only the apps/local-runtime/src/app.js entry in BASE_SOURCE_DIGESTS and observed.source.baseSourceDigests plus observed.source.appLines; the other four graph-route source digests are unchanged. runtimeBuildInfo.js is intentionally not added: it is unrelated to the validated graph route and the guard remains the validated five-file set. Findings, 64 evaluations, counts, assertions and verdict are unchanged; baseCommit/validatedSourceCommit remain 5ff0e8ee as the original validation commit.',
+      changedDigests: [
+        {
+          path: 'apps/local-runtime/src/app.js',
+          before: 'b364e7870e70419e47bdcced0e05e4d54b342349a8bead37eaf83fee4faac185',
+          after: '4aa56885b82d037a95a74b84209a944c89b5ec6cee5e81a9c6929dd230142d52',
+        },
+      ],
+      unchangedSourceDigestCount: 4,
+      findingsChanged: false,
+      evaluationsChanged: false,
+      countsChanged: false,
+      verdictChanged: false,
+      sourceEdits: 0,
+      doc: 'docs/implementation/workstreams/v7-final-current-validation-pins-0c113267.md',
     },
     findings,
     result: {

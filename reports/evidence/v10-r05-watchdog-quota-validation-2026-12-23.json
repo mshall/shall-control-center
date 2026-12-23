@@ -277,8 +277,8 @@
     },
     {
       "path": "apps/local-runtime/src/app.js",
-      "bytes": 1001927,
-      "sha256": "b364e7870e70419e47bdcced0e05e4d54b342349a8bead37eaf83fee4faac185"
+      "bytes": 1003465,
+      "sha256": "4aa56885b82d037a95a74b84209a944c89b5ec6cee5e81a9c6929dd230142d52"
     },
     {
       "path": "packages/shall-execute/test/runWatchdog.quotaRetry.test.js",
@@ -292,13 +292,13 @@
     },
     {
       "path": "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
-      "bytes": 101158,
-      "sha256": "9a438ce70c9d7671379839bdf1ba975f3de3b5d0b8d83f302fa37c61ad39d517"
+      "bytes": 106179,
+      "sha256": "4ccdefa36c955c81cd05af18d5306cdb610b01b206fb317c60c4d16130a7d408"
     },
     {
       "path": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
-      "bytes": 69544,
-      "sha256": "4c5e9fd446c582af64ebd9473eb6c36e04f48c29b13f33d540c4bc5bbe577896"
+      "bytes": 71904,
+      "sha256": "083c80266f85051b65642889d8eea935c8da757cecc01d0a49fb38302fc5cad7"
     },
     {
       "path": "docs/implementation/workstreams/v10-r05-additional-fault-evidence.md",
@@ -312,8 +312,8 @@
     },
     {
       "path": "apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js",
-      "bytes": 82172,
-      "sha256": "a670f78247e79dfd216f2c28cba9bf6b0b0e6f5f3bb99daa5bb8d84ffb8b7c03"
+      "bytes": 88612,
+      "sha256": "d6d80bd3a8c0b7355f712796a3e5c25cac46cbd6af74e9fd20a30e8842a5b9cb"
     },
     {
       "path": "docs/implementation/workstreams/v10-r05-watchdog-quota-validation.md",
@@ -1071,6 +1071,71 @@
         "after": {
           "bytes": 21931,
           "sha256": "3feba72ead99756e1526e61b48ee5b11b6874b5d565d32eb377b174d3c8e5254"
+        }
+      }
+    ]
+  },
+  "fingerprintRefreshW617": {
+    "task": "SW-617/R05",
+    "worker": "w617-final-pins",
+    "branch": "swarm/v7-final-current-validation-pins-0c113267",
+    "worktree": ".worktrees/worker-617-final-pins",
+    "baseCommit": "0c1132672cf3bb7d52c791faf2522634a043c44a",
+    "refreshedAt": "2026-12-23T14:24:00Z",
+    "factsChanged": false,
+    "countsChanged": false,
+    "sourceEdits": 0,
+    "planDigestUnchanged": true,
+    "reportDigestUnchanged": true,
+    "doc": "docs/implementation/workstreams/v7-final-current-validation-pins-0c113267.md",
+    "cause": "SW-617/R05 current-validation provenance refresh at base 0c113267: SW-614's Help v1.4.3 sync changed apps/local-runtime/src/app.js from 1001927 bytes to 1003465 bytes (16284 lines) after the W601 pins; it cascaded through the w417 test/evidence JSON and this w434 test. Historical W601 after values stay recorded; this block re-pins the four changed fingerprints to current bytes.",
+    "method": "Minimal re-pin of the four changed pins (app.js, w417 test/evidence JSON, own test) to current bytes/SHA-256; added fingerprintRefreshW617. No claim, count, digest, fixture fact or verdict changed (13/13 tests pass).",
+    "unchangedFingerprintCount": 8,
+    "planDigest": "sha256:4c8b64e0a195b9ecc75cffb106306bc7cbca13ae03dcf82bd963119c176a35ac",
+    "reportDigest": "sha256:4c07f7c63bab4202991a38e6524bba4355b99ebe50e54e43d45b2cbbf6d6a67c",
+    "changedFingerprints": [
+      {
+        "path": "apps/local-runtime/src/app.js",
+        "before": {
+          "bytes": 1001927,
+          "sha256": "b364e7870e70419e47bdcced0e05e4d54b342349a8bead37eaf83fee4faac185"
+        },
+        "after": {
+          "bytes": 1003465,
+          "sha256": "4aa56885b82d037a95a74b84209a944c89b5ec6cee5e81a9c6929dd230142d52"
+        }
+      },
+      {
+        "path": "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+        "before": {
+          "bytes": 101158,
+          "sha256": "9a438ce70c9d7671379839bdf1ba975f3de3b5d0b8d83f302fa37c61ad39d517"
+        },
+        "after": {
+          "bytes": 106179,
+          "sha256": "4ccdefa36c955c81cd05af18d5306cdb610b01b206fb317c60c4d16130a7d408"
+        }
+      },
+      {
+        "path": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+        "before": {
+          "bytes": 69544,
+          "sha256": "4c5e9fd446c582af64ebd9473eb6c36e04f48c29b13f33d540c4bc5bbe577896"
+        },
+        "after": {
+          "bytes": 71904,
+          "sha256": "083c80266f85051b65642889d8eea935c8da757cecc01d0a49fb38302fc5cad7"
+        }
+      },
+      {
+        "path": "apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js",
+        "before": {
+          "bytes": 82172,
+          "sha256": "a670f78247e79dfd216f2c28cba9bf6b0b0e6f5f3bb99daa5bb8d84ffb8b7c03"
+        },
+        "after": {
+          "bytes": 88612,
+          "sha256": "d6d80bd3a8c0b7355f712796a3e5c25cac46cbd6af74e9fd20a30e8842a5b9cb"
         }
       }
     ]

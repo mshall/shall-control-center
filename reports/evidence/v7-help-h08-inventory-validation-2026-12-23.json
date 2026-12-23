@@ -69,7 +69,7 @@
     "h08InventoryDoc": "docs/implementation/workstreams/v10-h08-help-ui-inventory.md"
   },
   "pinnedInputs": {
-    "v3ClientSha256": "1d7632fd2ae442b314ad513f5bc905cda553b84746f90964cc16ecb229fe6d53",
+    "v3ClientSha256": "42308fa9f8b646b7a68d9836e4db751e5db6c879e9e0a59fa8dd709e2f2b2718",
     "helpSourceSha256": "aab487ec5be0c074fad8f74c382d7cbe7cbb1c31f5fb7e2bc1cfe09013590ae7",
     "h08InventorySha256": "0b872b78ace860cbbbd0181549d03e5ce3fd01f44368cf4a4a7521497b2b2efc",
     "w487AuditEvidenceSha256": "45fb5aaecf73bffbf4fad36cb29c4fa41d6d94c9178947654d3513a9839a1d09",
@@ -260,7 +260,8 @@
     "missing38FromW596": true,
     "pinsRefreshedByW599": "w599-help-pins-batch",
     "pinsRefreshedByW611": "w611-help-v143",
-    "pinsRefreshedByW614": "w614-help-live-embeds"
+    "pinsRefreshedByW614": "w614-help-live-embeds",
+    "pinsRefreshedByW617": "w617-final-pins"
   },
   "recomputedCounts": {
     "totalControls": 995,
@@ -1787,5 +1788,40 @@
     },
     "noReviewStateChange": true,
     "noGoClaimed": true
+  },
+  "pinRefreshW617": {
+    "by": "w617-final-pins",
+    "task": "SW-617/R05 current-validation pins",
+    "branch": "swarm/v7-final-current-validation-pins-0c113267",
+    "worktree": ".worktrees/worker-617-final-pins",
+    "baseCommit": "0c113267",
+    "asOf": "2026-12-23",
+    "repinnedAt": "2026-12-23T14:24:00.000Z",
+    "reason": "SW-616 (merged at 0c113267) changed apps/local-runtime/src/v3-client.js for workspace-tree DnD fixes (shared ordering tie-break, canonical repo project target, stale menu cleanup) after the w614 pin at 3d6c355d; only the current v3-client hash moves. Help source, the H08 inventory, hook table, counts and review state are unchanged.",
+    "changedPins": [
+      "v3ClientSha256"
+    ],
+    "unchangedInputs": [
+      "helpSourceSha256",
+      "h08InventorySha256",
+      "w487AuditEvidenceSha256",
+      "h08RefreshDocSha256",
+      "h08InventoryDocSha256",
+      "w487AuditDocSha256"
+    ],
+    "v3Client": {
+      "beforeSha256": "1d7632fd2ae442b314ad513f5bc905cda553b84746f90964cc16ecb229fe6d53",
+      "afterSha256": "42308fa9f8b646b7a68d9836e4db751e5db6c879e9e0a59fa8dd709e2f2b2718",
+      "beforeBytes": 2754921,
+      "bytes": 2755499,
+      "summary": "SW-616 workspace-tree DnD fixes (shared ordering tie-break, canonical repo project target, stale menu cleanup); no help-content edit."
+    },
+    "countsUnchanged": true,
+    "hookTableUnchanged": true,
+    "helpReviewStateUnchanged": true,
+    "noSourceOrHelpContentEdit": true,
+    "noReviewStateChange": true,
+    "noGoClaimed": true,
+    "note": "No help source content, inventory count, hook table, review state or gate verdict changed; only the current v3-client input fingerprint is re-pinned."
   }
 }
