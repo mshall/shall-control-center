@@ -1459,6 +1459,69 @@ export function verifyRestoreRuntimeManifest({ targetDir } = {}) {
       tampered(`sealed runtime manifest profile file does not match the restored file: ${file.path}`);
     }
   }
+  // A sealed manifest is a full target inventory, not only a list of files it
+  // happens to mention. Reject any extra file/symlink/special entry added
+  // after emission, while allowing the restore's own audit files and normal
+  // SQLite sidecars for the restored database (and for restored SQLite
+  // profile files such as repair-audit.sqlite).
+  const expectedTargetFiles = new Set(restoredState.profileFiles.map((file) => file.path));
+  expectedTargetFiles.add(ISOLATED_RESTORE_RECEIPTS_PATH);
+  expectedTargetFiles.add(ISOLATED_RESTORE_REPORT_PATH);
+  expectedTargetFiles.add(restoredState.databaseFile);
+  const sqliteDatabases = [
+    restoredState.databaseFile,
+    ...restoredState.profileFiles
+      .map((file) => file.path)
+      .filter((path) => /\.(?:sqlite|sqlite3|db)$/i.test(path)),
+  ];
+  for (const databaseFile of sqliteDatabases) {
+    for (const suffix of ['-wal', '-shm', '-journal']) {
+      expectedTargetFiles.add(`${databaseFile}${suffix}`);
+    }
+  }
+  const expectedTargetDirectories = new Set();
+  for (const expectedFile of expectedTargetFiles) {
+    const segments = expectedFile.split('/');
+    for (let index = 1; index < segments.length; index += 1) {
+      expectedTargetDirectories.add(segments.slice(0, index).join('/'));
+    }
+  }
+  const unexpectedTargetEntries = [];
+  const walkTarget = (directory, prefix) => {
+    let entries;
+    try {
+      entries = readdirSync(directory, { withFileTypes: true });
+    } catch {
+      tampered(`sealed runtime manifest target directory is unreadable: ${prefix || '.'}`);
+    }
+    entries.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+    for (const entry of entries) {
+      const absoluteEntry = join(directory, entry.name);
+      const relativeEntry = prefix ? `${prefix}/${entry.name}` : entry.name;
+      let stat;
+      try {
+        stat = lstatSync(absoluteEntry);
+      } catch {
+        tampered(`sealed runtime manifest target entry disappeared during verification: ${relativeEntry}`);
+      }
+      if (stat.isSymbolicLink() || (!stat.isDirectory() && !stat.isFile())) {
+        unexpectedTargetEntries.push(relativeEntry);
+        continue;
+      }
+      if (stat.isDirectory()) {
+        if (!expectedTargetDirectories.has(relativeEntry)) unexpectedTargetEntries.push(relativeEntry);
+        walkTarget(absoluteEntry, relativeEntry);
+        continue;
+      }
+      if (!expectedTargetFiles.has(relativeEntry)) unexpectedTargetEntries.push(relativeEntry);
+    }
+  };
+  walkTarget(root, '');
+  if (unexpectedTargetEntries.length > 0) {
+    const unexpected = [...new Set(unexpectedTargetEntries)].sort();
+    const shown = unexpected.slice(0, 12).join(', ');
+    tampered(`restored target contains ${unexpected.length} unexpected entry/entries outside the sealed manifest inventory: ${shown}${unexpected.length > 12 ? ', ...' : ''}`);
+  }
   const runtime = manifest.runtime;
   if (!isPlainObject(runtime) || runtime.sealed !== true || !isPlainObject(runtime.collections)) {
     tampered('sealed runtime manifest runtime collections are missing or not sealed');
@@ -1475,9 +1538,16 @@ export function verifyRestoreRuntimeManifest({ targetDir } = {}) {
     manifest,
     schemaVersion: actualSchema.version,
     migrationHead: head,
+    migrationCount: actualSchema.migrations.length,
+    migrationsSha256: sha256Hex(canonicalJson(actualSchema.migrations)),
     tableCount: actualSummary.tableCount,
     rowCount: actualSummary.rowCount,
     byteCount: actualSummary.byteCount,
+    tablesDigest: actualSummary.digest,
+    tables: actualSummary.tables,
+    profileFilesDigest: restoredState.profileFilesDigest,
+    profileFiles: restoredState.profileFiles,
+    databaseFile: restoredState.databaseFile,
     runtimeCounts: actualCounts,
   };
 }

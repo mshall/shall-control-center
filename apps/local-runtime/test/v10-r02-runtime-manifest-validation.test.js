@@ -1028,8 +1028,8 @@ test('SW-414/R02/R05 independent validation: sealed restored-runtime manifest bi
       postEmission.profileModeChanged = { serviceVerifierCode: caughtMode.code, adapterProblems: adapterMode.problems };
     }
 
-    // 8e. Gap probe: an extra file added after emission is outside the manifest's
-    // listed profile inventory and is not detected by the service verifier.
+    // 8e. Extra file added after emission: outside the manifest's listed
+    // profile inventory, now rejected by the SW-420 directory inventory.
     {
       const extraPath = join(restored.targetDir, 'attachments', 'credentials.json');
       writeFileSync(extraPath, '{"added":"post-emission-extra"}');
@@ -1039,9 +1039,10 @@ test('SW-414/R02/R05 independent validation: sealed restored-runtime manifest bi
       postEmission.extraUnlistedFile = {
         serviceVerifierThrew: afterExtra.threw,
         serviceVerifierCode: afterExtra.code,
-        note: 'verifyRestoreRuntimeManifest checks the manifest-listed files, not an exact directory inventory',
+        note: 'FIXED by SW-420: verifyRestoreRuntimeManifest now rejects unlisted target entries (audit files and DB sidecars allowed)',
       };
-      assert.equal(afterExtra.threw, false, 'GAP: extra unlisted file added after emission is not detected');
+      assert.equal(afterExtra.threw, true, 'SW-420 fix: extra unlisted file added after emission is rejected');
+      assert.equal(afterExtra.code, E.RUNTIME_MANIFEST_TAMPERED);
     }
 
     // -----------------------------------------------------------------------
@@ -1273,21 +1274,21 @@ test('SW-414/R02/R05 independent validation: sealed restored-runtime manifest bi
         m.restoredState.profileFilesDigest = 'f'.repeat(64);
       });
       assert.equal(p.service.code, E.RUNTIME_MANIFEST_TAMPERED);
-      assert.equal(p.adapter.ok, true, 'GAP: adapter does not verify restoredState.profileFilesDigest');
+      assert.equal(p.adapter.ok, false, 'FIXED by SW-420: adapter verifies restoredState.profileFilesDigest against the actual target');
     }
     {
       const p = probeResealedManifest('migrationCountWrong', (m) => {
         m.restoredState.migrationCount += 1;
       });
       assert.equal(p.service.code, E.RUNTIME_MANIFEST_TAMPERED);
-      assert.equal(p.adapter.ok, true, 'GAP: adapter does not verify restoredState.migrationCount');
+      assert.equal(p.adapter.ok, false, 'FIXED by SW-420: adapter verifies restoredState.migrationCount against the actual target');
     }
     {
       const p = probeResealedManifest('migrationsSha256Wrong', (m) => {
         m.restoredState.migrationsSha256 = 'e'.repeat(64);
       });
       assert.equal(p.service.code, E.RUNTIME_MANIFEST_TAMPERED);
-      assert.equal(p.adapter.ok, true, 'GAP: adapter does not verify restoredState.migrationsSha256');
+      assert.equal(p.adapter.ok, false, 'FIXED by SW-420: adapter verifies restoredState.migrationsSha256 against the actual target');
     }
     {
       const p = probeResealedManifest('perTableSha256Wrong', (m) => {
@@ -1296,7 +1297,7 @@ test('SW-414/R02/R05 independent validation: sealed restored-runtime manifest bi
         m.restoredState.tablesDigest = sha256Text(canonicalJson(m.restoredState.tables));
       });
       assert.equal(p.service.code, E.RUNTIME_MANIFEST_TAMPERED);
-      assert.equal(p.adapter.ok, true, 'GAP: adapter does not verify per-table sha256 (only internal tablesDigest)');
+      assert.equal(p.adapter.ok, false, 'FIXED by SW-420: adapter verifies per-table sha256 against the actual target');
     }
     {
       const zeroRow = manifest.restoredState.tables.filter((entry) => entry.rows === 0);
@@ -1308,14 +1309,14 @@ test('SW-414/R02/R05 independent validation: sealed restored-runtime manifest bi
         m.restoredState.tablesDigest = sha256Text(canonicalJson(m.restoredState.tables));
       });
       assert.equal(p.service.code, E.RUNTIME_MANIFEST_TAMPERED);
-      assert.equal(p.adapter.ok, true, 'GAP: adapter checks list length + per-entry lookup, not exact table-name set equality');
+      assert.equal(p.adapter.ok, false, 'FIXED by SW-420: adapter compares the exact table-name set against the actual target');
     }
     {
       const p = probeResealedManifest('databaseFilePointsOutside', (m) => {
         m.restoredState.databaseFile = '../outside.db';
       });
       assert.equal(p.service.code, E.RUNTIME_MANIFEST_TAMPERED);
-      assert.equal(p.adapter.ok, true, 'GAP: adapter ignores restoredState.databaseFile');
+      assert.equal(p.adapter.ok, false, 'FIXED by SW-420: adapter verifies restoredState.databaseFile against the actual target');
     }
     {
       // Metadata only (generatedAt): neither verifier treats it as a contract field.
@@ -1327,9 +1328,10 @@ test('SW-414/R02/R05 independent validation: sealed restored-runtime manifest bi
       gapProbes.generatedAtChanged.note = 'generatedAt/versions are informational metadata; not cross-checked against report timing';
     }
 
-    // Do the gap-probe relabeling with the actual adapter results.
+    // Do the gap-probe relabeling with the actual adapter results. The six
+    // W414-F1 probes are fixed by SW-420; generatedAt is metadata only.
     const adapterGapNames = Object.entries(gapProbes).filter(([, v]) => v.adapterOk === true).map(([k]) => k);
-    assert.ok(adapterGapNames.includes('profileFilesDigestWrong'));
+    assert.deepEqual(adapterGapNames, ['generatedAtChanged']);
 
     // -----------------------------------------------------------------------
     // 12. Evidence assembly + summary gates.
