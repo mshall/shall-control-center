@@ -398,3 +398,71 @@ apps/local-runtime/test/v10-high-findings-ledger-validation.test.js` → **10/10
 scripts/secret-scan.mjs` → 0 findings; `git diff --check` clean. Pins are exact only for this
 snapshot; any later ledger or evidence edit needs another re-pin. Handoff:
 `docs/implementation/workstreams/v7-high-findings-ledger-followup-10.md`.
+
+---
+
+## 19. Post-audit refresh — SW-618 ledger follow-up 11 at 6292561c (w618)
+
+> **Status:** VALIDATION_ONLY / PIN REFRESH — ledger validation **10/10**, ledger consistency **7/7**;
+> ledger refreshed to **70 rows · 66 FIXED_VERIFIED / 4 PARTIAL / 0 OPEN** at base `6292561c`
+> (High 23/2/0, Medium 41/2/0, Low 2/0/0); **no matrix flip** since the previous snapshot at
+> `3aa3f402`; 6 of the 11 recorded input pins re-pinned (ledger MD/JSON/consistency test + w417/w436/w480
+> R05 evidence JSONs), 5 unchanged; **no product source edit by SW-618**.
+
+After the SW-600 pin refresh, SW-618 re-evaluated every row at merged main `6292561c` using the
+post-delivery-review wave w599–w617 (CP-341 w603): Help v1.4.3 (w611 + w614) with the w607 findings
+fixed; W598-F1/F2 fixed by w604 with independent w613 PASS and the W613 lows fixed by w614; R05
+W573-F1/F2 closed by w601 with w617 final pins; migration-0069 provenance identity w602; W572-O1/O2
+w608; workspace-tree pointer DnD/Arabic-RTL w610 + independent w615 (2 Medium) fixed by w616; pure
+synthetic PWR model w606 (not wired).
+
+**Flips: none.** Counts stay 66/4/0. **Still PARTIAL:** W378-G1, W378-G2 (High); W378-G4, SW-357-F2
+(Medium). **R02/C4 is NOT qualified or accepted** (W581-F2 unkeyed seals / W581-F3 column-name-only
+scan / W581-F4 other metadata rows; legacy blocked exactly 2 `account_manifest_missing`; W598-F1/F2
+fixed by w604 + independent w613; W613-F1/F2/F3 fixed w614; no production release). **R05 strict pass
+is evidence-level only** (W573 closed by w601; w617 final pins; faultLab pure/unwired). **Help RED**
+(v1.4.3 544,947 B / `aab487ec…`; 29 articles / 18 critical / 150+150 sections / 58 examples; H08
+995/957/38 96.18% RED / 128 triggers / 324 specs / 140 helpIds; w607 independent audit 7 findings
+fixed w611+w614; reviewed:false, 0/18 independent, no independent re-audit of v1.4.3). **0 real
+qualification days; no GO.** **No active lane at 6292561c** — all w599–w617 merged. Full suite not
+rerun (CP-339 4873/4795/1/77; Keychain stop); R01 manifest f7863895 on the CP-341 tree `658f9ad2` is
+stale again after w604–w617.
+
+**Input pins — six of the 11 `inputs` changed after the SW-600 refresh (all re-pinned to the current files):**
+
+| Input | Before bytes | After bytes | After SHA-256 |
+|---|---:|---:|---|
+| `docs/implementation/HIGH_FINDINGS_REMEDIATION_LEDGER.md` | 206689 | 225329 | `e2e879c1d031b5922e4b922bbfdda13e0db0ac7ceab981bd1696c7e0a1985d72` |
+| `reports/evidence/v10-high-findings-remediation-ledger-2026-12-23.json` | 259553 | 261700 | `81c8b000f75c194e93c90f03d41ce39da8b4429c04ae4ba1dfcdfcd440980c06` |
+| `apps/local-runtime/test/v10-high-findings-ledger.test.js` | 25390 | 25749 | `f3512ed346a9b5355512288a251169bff174cda3b5036a4ef3cbaff3924d3238` |
+| `reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json` | 66617 | 71904 | `083c80266f85051b65642889d8eea935c8da757cecc01d0a49fb38302fc5cad7` |
+| `reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json` | 61420 | 66804 | `373e7c8ceef7dad334f8602b50ecbd77128c1e28fa3c9398163945f675ca59e3` |
+| `reports/evidence/v10-r05-evidence-chain-validation-2026-12-23.json` | 63835 | 73927 | `9e6029d44d7a6dafcbd0c9a1d086fca0d73993227b2545a7ffb78ec9494bb49f` |
+
+- The other **5** inputs (r02 runtime-manifest, help coverage, w481 plugin-action, w474
+  project-health, w485 full-suite baseline) are byte-identical to their recorded pins. `w434` still
+  has no pin in this audit.
+- `inputPinRefreshW618` in the audit JSON records the six before/after pins, `unchangedInputCount:
+  5`, the ledger snapshot facts (base `6292561c`, previous base `3aa3f402`, 70 rows, 66/4/0, 0 flips,
+  no active lane) and the snapshot audit: **179 JSON 40-hex tokens / 363 Markdown commit tokens →
+  346 distinct commits; 1,261 path references / 291 distinct paths; 100 verification test files;
+  9 caveated rows; 17 digest prefixes**. `newFilesSha256` was refreshed for the edited validation
+  test and this audit doc and records the new follow-up-11 handoff. The SW-490 audit's historical
+  snapshot fields (`counts` 69 rows, `ledgerBaseCommit` `3dd1b201`, `baseCommit` `15c40a36`, its four
+  findings) and all earlier `inputPinRefreshW*` blocks are preserved.
+- Negative controls extended: NC-1 flips `W378-G2` PARTIAL → FIXED_VERIFIED; NC-1b reverts
+  `W350-R02-RESIDUAL` to OPEN; NC-1c reverts `SW-357-F2` to OPEN; NC-1d checks the **0-flip**
+  `3aa3f402` delta and the exact 11-flip `939638b0` delta from git (one mutation makes it 10); NC-2
+  verifies the current base is not an ancestor of the earlier 9bc5ccd1 snapshot; NC-3 fake hash;
+  NC-4 missing fix commit/doc/test; NC-5 missing path; NC-6 w570 9/9 vs w417 1/9 count contradiction;
+  NC-7 recomputes all 11 input pins; NC-7a checks the SW-618 before/after pins,
+  `unchangedInputCount: 5`, the snapshot facts and snapshot audit, and that the historical SW-600
+  and SW-552 blocks are preserved; NC-7c mutated pin digest; NC-7d recomputes every
+  `newFilesSha256` entry.
+
+Verification (w618 worktree, base main `6292561c`): `node --test
+apps/local-runtime/test/v10-high-findings-ledger.test.js` → **7/7**; `node --test
+apps/local-runtime/test/v10-high-findings-ledger-validation.test.js` → **10/10**; `node
+scripts/secret-scan.mjs` → 0 findings; `git diff --check` clean. Pins are exact only for this
+snapshot; any later ledger or evidence edit needs another re-pin. Handoff:
+`docs/implementation/workstreams/v7-high-findings-ledger-followup-11.md`.
