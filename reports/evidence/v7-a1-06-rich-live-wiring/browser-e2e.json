@@ -1,0 +1,341 @@
+{
+  "task": "SW-586 / V7-A1-06 / rich responses live wiring",
+  "generatedAt": "2026-12-23T12:23:01.122Z",
+  "fixture": "synthetic only",
+  "modelCalls": 0,
+  "checks": {
+    "boot": {
+      "stylesheets": [
+        "/v3/style.css",
+        "/v3/rich.css"
+      ],
+      "styleHref": "/v3/rich.css",
+      "outputPrefixes": [
+        "msg-pr_07e8d4ce-0kwd124",
+        "msg-pr_9fc20a9b-0q0e3r6"
+      ],
+      "outputIds": [
+        "pr_07e8d4ce",
+        "pr_9fc20a9b"
+      ],
+      "blockIds": [
+        "msg-pr_07e8d4ce-0kwd124-45ffcaea6590af46",
+        "msg-pr_07e8d4ce-0kwd124-0b280d3d3b85bc49",
+        "msg-pr_07e8d4ce-0kwd124-db04c860796e633c",
+        "msg-pr_07e8d4ce-0kwd124-81cfe9267abf095a",
+        "msg-pr_07e8d4ce-0kwd124-4c2f938c9eadda00",
+        "msg-pr_07e8d4ce-0kwd124-0f9d4b9cbeac6a50",
+        "msg-pr_07e8d4ce-0kwd124-0c749d84b8ace560",
+        "msg-pr_07e8d4ce-0kwd124-4b7aec4940d0f895",
+        "msg-pr_07e8d4ce-0kwd124-ee3a9ff59069c6c9",
+        "msg-pr_07e8d4ce-0kwd124-8af47fc1cac3d125",
+        "msg-pr_07e8d4ce-0kwd124-3bef2dc133d24285",
+        "msg-pr_07e8d4ce-0kwd124-c21fdcdb964c93c7",
+        "msg-pr_07e8d4ce-0kwd124-fbf34d48f3bdc804",
+        "msg-pr_07e8d4ce-0kwd124-f1398c0cf32903e0",
+        "msg-pr_07e8d4ce-0kwd124-7447ff0ff87bd583",
+        "msg-pr_07e8d4ce-0kwd124-f8536007f685bc73",
+        "msg-pr_07e8d4ce-0kwd124-ab0c106543a768c1",
+        "msg-pr_07e8d4ce-0kwd124-ce078e6b6bc31d57",
+        "msg-pr_9fc20a9b-0q0e3r6-16c05bd249c58cf6",
+        "msg-pr_9fc20a9b-0q0e3r6-8af47fc1cac3d125",
+        "msg-pr_9fc20a9b-0q0e3r6-8f8cee09667a8f75",
+        "msg-pr_9fc20a9b-0q0e3r6-7aeedccdfe4f71b1",
+        "msg-pr_9fc20a9b-0q0e3r6-60cd1ee4aa9b2a50",
+        "msg-pr_9fc20a9b-0q0e3r6-e0846b5d8685fb31"
+      ],
+      "tableLayout": "fixed",
+      "richFont": "1rem",
+      "toolbarButtonRadius": "999px",
+      "hasControllerToolbar": 6,
+      "tableCount": 6,
+      "docOverflow": 0
+    },
+    "toggle": {
+      "view": "original",
+      "tablePressed": "false",
+      "originalPressed": "true",
+      "tableHidden": true,
+      "originalHidden": false,
+      "stored": "original"
+    },
+    "keyboardToggle": true,
+    "copyTable": {
+      "equal": true,
+      "rows": 5
+    },
+    "copyExport": {
+      "markdownSha256": "e7b68b02913344b171d9f03f5cf198d8e11117d5eb9fd809b802c6c6fb5d59bc",
+      "exportedSha256": "e7b68b02913344b171d9f03f5cf198d8e11117d5eb9fd809b802c6c6fb5d59bc",
+      "bytes": 2412,
+      "filename": "EN-release-readout.md"
+    },
+    "longTable": {
+      "blockId": "msg-pr_07e8d4ce-0kwd124-ce078e6b6bc31d57",
+      "expanded": "true",
+      "rowCount": 12,
+      "buttonLabel": "Show fewer rows",
+      "buttonExpanded": "true"
+    },
+    "bidi": {
+      "arFirstText": "تم دمج PR #128 في release/v2.4 — نجح 47/50 اختبارًا (94%)، والمتبقي ٣.",
+      "arFirstDir": "rtl",
+      "arFirstLang": "ar",
+      "enFirstText": "DeepSeek خلّص الخطوة ٢ من ٥ في src/app.ts، والتكلفة USD 12.50.",
+      "enFirstDir": "ltr",
+      "bdiCount": 4,
+      "bidiControls": false,
+      "inlineCodeDir": "ltr",
+      "arHeadingDir": "rtl",
+      "arParaDir": "rtl",
+      "arParaLang": "ar",
+      "arCodeDir": "ltr",
+      "arCodeUnicodeBidi": "isolate",
+      "expectedArabic": "تم دمج PR #128 في release/v2.4 — نجح 47/50 اختبارًا (94%)، والمتبقي ٣.",
+      "expectedEnglish": "DeepSeek خلّص الخطوة ٢ من ٥ في src/app.ts، والتكلفة USD 12.50."
+    },
+    "layout": {
+      "desktop": {
+        "pageOverflow": 0,
+        "viewOverflow": 0,
+        "outOfViewport": 0,
+        "clippedCells": 0,
+        "tableDisplay": "table",
+        "tableLayout": "fixed",
+        "theadDisplay": "table-header-group",
+        "stickyHeader": "sticky",
+        "dataLabelBefore": "none"
+      },
+      "mid": {
+        "pageOverflow": 0,
+        "viewOverflow": 0,
+        "outOfViewport": 0,
+        "clippedCells": 0,
+        "tableDisplay": "table",
+        "tableLayout": "fixed",
+        "theadDisplay": "table-header-group",
+        "stickyHeader": "sticky",
+        "dataLabelBefore": "none"
+      },
+      "zoom200": {
+        "pageOverflow": 0,
+        "viewOverflow": 0,
+        "outOfViewport": 0,
+        "clippedCells": 0,
+        "tableDisplay": "table",
+        "tableLayout": "fixed",
+        "theadDisplay": "table-header-group",
+        "stickyHeader": "sticky",
+        "dataLabelBefore": "none"
+      },
+      "phone390": {
+        "pageOverflow": 0,
+        "viewOverflow": 0,
+        "outOfViewport": 0,
+        "clippedCells": 0,
+        "tableDisplay": "block",
+        "tableLayout": "auto",
+        "theadDisplay": "none",
+        "stickyHeader": "sticky",
+        "dataLabelBefore": "\"Item\""
+      },
+      "phone360": {
+        "pageOverflow": 0,
+        "viewOverflow": 0,
+        "outOfViewport": 0,
+        "clippedCells": 0,
+        "tableDisplay": "block",
+        "tableLayout": "auto",
+        "theadDisplay": "none",
+        "stickyHeader": "sticky",
+        "dataLabelBefore": "\"Item\""
+      }
+    },
+    "themes": {
+      "light": {
+        "theme": "light",
+        "min": 4.75,
+        "samples": [
+          {
+            "name": "paragraph",
+            "ratio": 13.79
+          },
+          {
+            "name": "table cell",
+            "ratio": 15.29
+          },
+          {
+            "name": "toolbar button",
+            "ratio": 11.52
+          },
+          {
+            "name": "warning callout",
+            "ratio": 8.03
+          },
+          {
+            "name": "code",
+            "ratio": 12.05
+          },
+          {
+            "name": "code header",
+            "ratio": 4.75
+          },
+          {
+            "name": "details summary",
+            "ratio": 12.56
+          }
+        ]
+      },
+      "dark": {
+        "theme": "dark",
+        "min": 6.23,
+        "samples": [
+          {
+            "name": "paragraph",
+            "ratio": 15.12
+          },
+          {
+            "name": "table cell",
+            "ratio": 13.77
+          },
+          {
+            "name": "toolbar button",
+            "ratio": 10.86
+          },
+          {
+            "name": "warning callout",
+            "ratio": 11.27
+          },
+          {
+            "name": "code",
+            "ratio": 12.16
+          },
+          {
+            "name": "code header",
+            "ratio": 6.23
+          },
+          {
+            "name": "details summary",
+            "ratio": 12.89
+          }
+        ]
+      },
+      "high-contrast": {
+        "theme": "high-contrast",
+        "min": 11.27,
+        "samples": [
+          {
+            "name": "paragraph",
+            "ratio": 21
+          },
+          {
+            "name": "table cell",
+            "ratio": 19.44
+          },
+          {
+            "name": "toolbar button",
+            "ratio": 14.16
+          },
+          {
+            "name": "warning callout",
+            "ratio": 11.27
+          },
+          {
+            "name": "code",
+            "ratio": 17.93
+          },
+          {
+            "name": "code header",
+            "ratio": 13.84
+          },
+          {
+            "name": "details summary",
+            "ratio": 18.73
+          }
+        ]
+      }
+    },
+    "reducedMotion": {
+      "matches": true,
+      "transition": "0s"
+    },
+    "streaming": {
+      "chunk0": 3,
+      "chunk1": {
+        "sameNode": true,
+        "incomplete": 1,
+        "msgCount": 3,
+        "firstOccurrences": 1
+      },
+      "chunk2": {
+        "sameNode": true,
+        "incomplete": 0,
+        "rows": 2,
+        "msgCount": 3
+      }
+    },
+    "selection": {
+      "before": "Every model ",
+      "after": "Every model ",
+      "sameFirstNode": true
+    },
+    "selectionDeferred": {
+      "preserved": true,
+      "deferred": true
+    },
+    "scroll": {
+      "top": 0,
+      "max": 3838
+    },
+    "replayAfterRestart": {
+      "messages": 3,
+      "outputCount": 3,
+      "rememberedView": "original",
+      "stored": "original",
+      "firstText": "Release readout — rich responses on by default\nEvery model response now renders through the shared rich renderer: streaming snapshots, resumed sessions, historical conversations and the 360 px phone layout. Copy and export keep the original Markdown byte for byte.\nWhat shipped\nTableOriginalCopy tableList as table#Item\n1Render: one deterministic parser and renderer for every provider.\n2Preserve: Table / Original toggle remembers your choice on this device.\n3Verify: desktop, phone, light, dark, Arabic and 200% zoom.\n4Stream: partial fences are safe and unchanged polls never rebuild the transcript.\n\nRender: one deterministic parser and renderer for every provider.\nPreserve: Table / Original toggle remembers your choice on this device.\nVerify: desktop, phone, light, dark, Arabic and 200% zoom.\nStream: partial fences are safe and unchanged polls never rebuild the transcript.\n\nChecks\nCopy tableCheckResultScore\nDesktop layoutNo clipping, 0 px page overflow100\nArabic and English bidiExact strings preserved98.5\nLong table scrollSticky header, wrapped cells99.25\n\nComparison\nTableOriginalCopy tableList as table#Item\n1Latency: 120 ms\n2Reliability: 99.9%\n3Region: Dubai\n4Owner: release-captain@example.invalid\n\nLatency: 120 ms\nReliability: 99.9%\nRegion: Dubai\nOwner: release-captain@example.invalid\n\nMixed direction\nتم دمج PR #128 في release/v2.4 — نجح 47/50 اختبارًا (94%)، والمتبقي ٣.\nDeepSeek خلّص الخطوة ٢ من ٥ في src/app.ts، والتكلفة USD 12.50.\nWarningTreat every rendered response as untrusted content: raw HTML stays escaped and links stay on the http/https/mailto allow-list.\njsconst { html } = renderRichResponse(markdown, { blockIdPrefix: 'msg-release-readout' });\ndocument.querySelector('.rich-response').innerHTML = html;\n\nOpen the verification ledgerThe ledger is a native <details> element. Raw HTML in Markdown is still escaped text.\nLong table (12 rows)\nCopy tableShow fewer rowsStepOutputNotes\n01ParserHeadings, lists, tables, code, callouts\n02DeriveLists become accessible tables without inventing columns\n03BidiFirst-strong direction per block, <bdi> isolation\n04PreferencesTable / Original is remembered in localStorage\n05CSSLogical properties only; no physical left/right\n06PhoneRows stack into labelled cards at 680 px\n07StreamingPartial chunks replace the previous snapshot\n08CopyTSV table copy excludes button chrome\n09ExportOriginal Markdown stays byte-exact\n10ThemeLight, dark, midnight and high contrast\n11FocusToggle, copy and expand remain keyboard reachable\n12SafetyNo approval or submit control is emitted\n",
+      "streamingRendered": true,
+      "tableCount": 7,
+      "richCss": true
+    }
+  },
+  "diagnostics": {
+    "pageErrors": [],
+    "consoleErrors": [],
+    "httpErrors": []
+  },
+  "shots": [
+    {
+      "file": "reports/evidence/v7-a1-06-rich-live-wiring/screenshots/after-toggle-original-list.png",
+      "sha256": "48856fda2d587c0c4b164dd909ad5d4f1625c1739b62ad0e89b8caaff1e8e17d"
+    },
+    {
+      "file": "reports/evidence/v7-a1-06-rich-live-wiring/screenshots/after-layout-desktop.png",
+      "sha256": "ce07e265a1b23d24b8623a735ae40e5599e4d8ed91bb9321806b5cc96fa0ee3e"
+    },
+    {
+      "file": "reports/evidence/v7-a1-06-rich-live-wiring/screenshots/after-layout-mid.png",
+      "sha256": "fae0af58ef28354a9ceee9c5f0ae130f00692200000ce360a11cb69969c86f7c"
+    },
+    {
+      "file": "reports/evidence/v7-a1-06-rich-live-wiring/screenshots/after-layout-zoom200.png",
+      "sha256": "6c086ea24ad1632b02d7409652238cb24701d950dd64660ad1a3b1830ab48391"
+    },
+    {
+      "file": "reports/evidence/v7-a1-06-rich-live-wiring/screenshots/after-layout-phone390.png",
+      "sha256": "69317b22a21de75fec8fbc284d4bf0a8035f600407de3460c43c08ce347808ca"
+    },
+    {
+      "file": "reports/evidence/v7-a1-06-rich-live-wiring/screenshots/after-layout-phone360.png",
+      "sha256": "faf3d757ad81caf2c690a56cad95f844c90515eb44b5101506266adedf7cabab"
+    },
+    {
+      "file": "reports/evidence/v7-a1-06-rich-live-wiring/screenshots/after-streaming-unclosed-fence.png",
+      "sha256": "7ce25f8fcfc68c1243a1d3afb0527e18add325d3c65653401b5f37e2b3dea7ab"
+    },
+    {
+      "file": "reports/evidence/v7-a1-06-rich-live-wiring/screenshots/after-streaming-complete.png",
+      "sha256": "4506255e0ef2f69e1b82a52cb82526f88e603fd3ebcfcbae12464b90886ef5a4"
+    }
+  ],
+  "browserVersion": "161.0.8219.4"
+}

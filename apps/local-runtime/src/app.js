@@ -102,7 +102,7 @@ import {
   listAgentInventory, syncAgentInventory, setAgentEnabled, removeAgentRegistration, HandoffService,
 } from '@shall/shall-providers/discovery';
 import { loadCustomAdapters, mergeCustomAdapters } from '@shall/shall-providers/custom-adapters';
-import { renderMarkdownSafe } from '@shall/shall-render';
+import { renderMarkdownSafe } from '@shall/shall-render'; import { registerRichResponseRoutes, RICH_RESPONSE_STATIC_PATHS, renderPromptOutputHtml } from './richResponseRoutes.js'; // V7-A1-06 SW-586 rich responses live wiring
 import {
   ConversationService, BacklogService, ProgressService, ActionCenterService, PromptRevisionService,
   BriefingService, InboxService, TraceabilityService, ObjectiveService, VerificationService,
@@ -1360,7 +1360,7 @@ export function createApp({
   const authPublicPaths = new Set([
     '/', '/classic', '/v3', '/app', '/game', '/manifest.webmanifest', '/sw.js',
     '/v3/style.css', '/v3/client.js', '/v3/experienceRoute.js', '/v3/sidebarModel.js', '/v3/workspaceTree.js', '/v3/workspaceTreeUi.js', '/v3/settingsRegistry.js',
-    '/v3/shortcuts.js', '/v3/pluginDiscover.js', '/v3/updateCenter.js', '/v3/logoMotion.js',
+    '/v3/shortcuts.js', '/v3/pluginDiscover.js', '/v3/updateCenter.js', '/v3/logoMotion.js', ...RICH_RESPONSE_STATIC_PATHS,
     '/game/icon.svg', '/game/icon-192.png', '/game/icon-512.png',
     ...branding.assets.keys(), ...gameReference.files.keys(),
   ]);
@@ -6904,7 +6904,7 @@ export function createApp({
     security: v7BackupSecurity,
     safeSnapshot: v7BackupSafeSnapshot,
   });
-  registerV7RestoreRoutes(app, { db, liveDataDir: runtimeDataDir, databasePath: databasePath === ':memory:' ? null : databasePath, now: v7NowFn, isOwner: authIsInstanceOwner }); registerV7WorkspaceTreeRoutes(app, { db, ownerUserId: bootstrap.owner.id, now: v7NowFn });
+  registerV7RestoreRoutes(app, { db, liveDataDir: runtimeDataDir, databasePath: databasePath === ':memory:' ? null : databasePath, now: v7NowFn, isOwner: authIsInstanceOwner }); registerV7WorkspaceTreeRoutes(app, { db, ownerUserId: bootstrap.owner.id, now: v7NowFn }); registerRichResponseRoutes(app);
 
   // V7 D1 Mission Control + morning report and V7 C1 Night Shift controller
   // over the canonical store. Read-mostly owner-scoped service; Night Shift
@@ -11359,7 +11359,7 @@ export function createApp({
         messages: rows.map((r) => ({
           ...r,
           steps: parseJsonLoose(r.steps_json || '[]', []),
-          output_html: r.output_text ? (() => { try { return renderMarkdownSafe(r.output_text); } catch { return null; } })() : null,
+          output_html: renderPromptOutputHtml(r) ?? (r.output_text ? (() => { try { return renderMarkdownSafe(r.output_text); } catch { return null; } })() : null),
           attachments: db.prepare('SELECT id, filename, mime, size_bytes, sha256 FROM attachments WHERE prompt_run_id = ? AND project_id = ? ORDER BY created_at').all(r.id, scope.projectId),
           toolSelection: promptToolSelectionView(r),
         })),

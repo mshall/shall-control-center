@@ -28,6 +28,13 @@ import {
   renderWorkspaceTreeMoveDialogHtml, renderWorkspaceTreeTextDialogHtml, renderWorkspaceTreeAppearanceDialogHtml,
   treeMenuItems, treeMoveTargets, treeVisibleKeys, treeRovingKey, workspaceTreeActiveKey,
 } from './workspaceTreeUi.js';
+// V7-A1-06 (SW-586): real rich renderer modules served at /v3/render/*.js plus
+// browser-safe wiring helpers served at /v3/richResponses.js.
+import { renderRichResponse, createViewPreferences, createRichController } from '/v3/render/index.js';
+import {
+  richMessagePrefix, renderRichMessageOutput, richMarkdownFilename, richChatKey,
+  selectionIntersects, captureRichFocus, restoreRichFocus,
+} from './richResponses.js';
 // Shall Control Center V3.0 browser shell.
 // No external dependencies or CDN imports. All data comes from the same
 // authenticated runtime APIs as the desktop and mobile remote clients.
@@ -3238,7 +3245,271 @@ function welcomeHtml() {
     <p>Talk to your engineering workspace. Shall chooses the right agent and model, keeps the work durable, and shows evidence instead of unsupported progress claims.</p>
     <div class="suggestions">${suggestions.map((s) => `<button class="suggestion" data-suggestion="${esc(s)}">${esc(s)}</button>`).join('')}</div></div>`;
 }
-function renderMessage(m) {
+// ---------------------------------------------------------------------------
+// V7-A1-06 (SW-586) — rich responses live wiring.
+// Every model response (streamed snapshots, resumed sessions, history) uses the
+// shared @shall/shall-render renderer with a per-message block-id prefix and a
+// delegated createRichController. No model/provider call is made here: the
+// renderer is synchronous and local. Copy/export read the original output_text.
+// The VM test harnesses strip imports (typeof === 'undefined'), so every entry
+// point is feature-detected and falls back to the legacy safe HTML string.
+// ---------------------------------------------------------------------------
+function richResponsesAvailable() {
+  return typeof renderRichResponse === 'function'
+    && typeof createViewPreferences === 'function'
+    && typeof createRichController === 'function'
+    && typeof renderRichMessageOutput === 'function'
+    && typeof richMessagePrefix === 'function';
+}
+
+let richPreferencesStore = null;
+function richPreferences() {
+  if (!richPreferencesStore) {
+    let storage = null;
+    try { storage = window.localStorage; } catch { /* private mode / blocked */ }
+    richPreferencesStore = createViewPreferences(storage);
+  }
+  return richPreferencesStore;
+}
+
+// messageId -> one delegated controller bound to the persistent output container.
+const richControllers = new Map();
+// Per-message reconciliation memo: unchanged polls do zero DOM writes.
+const richChatMemo = new Map();
+let richChatShellEl = null;
+let richChatGoalHtml = null;
+let richChatPendingRefresh = false;
+
+function ensureRichStylesheet() {
+  try {
+    if (typeof document === 'undefined' || !document.head) return;
+    if (document.getElementById && document.getElementById('v3-rich-styles')) return;
+    const link = document.createElement('link');
+    link.id = 'v3-rich-styles';
+    link.rel = 'stylesheet';
+    link.href = '/v3/rich.css';
+    link.setAttribute('data-shall-rich', '1');
+    // Appended last on purpose: rich.css outranks legacy chat/table host rules.
+    document.head.appendChild(link);
+  } catch { /* stylesheet is progressive enhancement */ }
+}
+
+function legacyClipboardCopy(text) {
+  try {
+    if (typeof document.execCommand !== 'function') return false;
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed'; area.style.opacity = '0'; area.style.insetInlineStart = '-9999px';
+    document.body.appendChild(area);
+    area.select();
+    const ok = document.execCommand('copy');
+    area.remove();
+    return Boolean(ok);
+  } catch { return false; }
+}
+
+// Controller clipboard adapter: one toast for table TSV and cell copies, with a
+// legacy execCommand fallback when the async clipboard API is unavailable.
+function richClipboardAdapter() {
+  return {
+    async writeText(text) {
+      let ok = false;
+      try {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          await navigator.clipboard.writeText(text); ok = true;
+        }
+      } catch { ok = false; }
+      if (!ok) ok = legacyClipboardCopy(text);
+      if (!ok) throw new Error('Clipboard unavailable');
+      toast('Copied to clipboard.');
+    },
+  };
+}
+
+function richMessageHasOutput(m) {
+  return Boolean(m && typeof m.output_text === 'string' && m.output_text.length > 0);
+}
+
+// Exact source that determines the rich HTML. Server output_html is a fallback
+// only: the client always re-renders output_text with this message's prefix.
+function richOutputKey(m) {
+  return richMessageHasOutput(m) ? 'md:' + m.output_text : 'html:' + (m && m.output_html ? m.output_html : '');
+}
+
+function richMessageOutputHtml(m) {
+  try {
+    const html = renderRichMessageOutput(m, {
+      renderRichResponse,
+      viewPreferences: richPreferences().snapshot(),
+    });
+    if (typeof html === 'string' && html.length) return html;
+  } catch { /* fall through to escaped source */ }
+  return esc(m.output_text || '');
+}
+
+function richOutputContainerHtml(m, innerHtml) {
+  const prefix = typeof richMessagePrefix === 'function' ? richMessagePrefix(m.id) : 'rich';
+  return `<div dir="auto" class="rich-response" data-rich-output="${esc(m.id)}" data-rich-prefix="${esc(prefix)}">${innerHtml}</div>`;
+}
+
+function richOutputSkeleton(m) {
+  return richOutputContainerHtml(m, '');
+}
+
+function richMessageSkeleton(m) {
+  if (richMessageHasOutput(m)) return renderMessage(m, richOutputSkeleton(m));
+  return renderMessage(m);
+}
+
+function richDestroyChatControllers() {
+  for (const controller of richControllers.values()) {
+    try { controller.destroy(); } catch { /* already detached */ }
+  }
+  richControllers.clear();
+  richChatMemo.clear();
+  richChatShellEl = null;
+  richChatGoalHtml = null;
+  richChatPendingRefresh = false;
+}
+
+function richBindChatOutputs(root) {
+  if (!richResponsesAvailable() || !root || typeof root.querySelectorAll !== 'function') return;
+  for (const node of root.querySelectorAll('.rich-response[data-rich-output]')) {
+    const id = node.getAttribute('data-rich-output');
+    if (!id || richControllers.has(id)) continue;
+    try {
+      const controller = createRichController(node, {
+        preferences: richPreferences(),
+        clipboard: richClipboardAdapter(),
+        onError: () => {},
+      });
+      controller.applyPreferences();
+      richControllers.set(id, controller);
+    } catch { /* leave the server-rendered HTML usable without the controller */ }
+  }
+}
+
+function richFindAssistantNode(shell, id) {
+  if (!shell || typeof shell.querySelectorAll !== 'function') return null;
+  for (const node of shell.querySelectorAll('.message.assistant[data-rich-message]')) {
+    if (node.getAttribute('data-rich-message') === String(id)) return node;
+  }
+  return null;
+}
+
+function richRememberChatShell(el, chatKey) {
+  const shell = typeof el.querySelector === 'function' ? el.querySelector(':scope > .chat-shell') : null;
+  richChatShellEl = shell;
+  richChatGoalHtml = conversationGoalHeaderHtml();
+  richChatMemo.clear();
+  if (!shell || typeof shell.querySelectorAll !== 'function') return;
+  const nodes = [...shell.querySelectorAll('.message.assistant[data-rich-message]')];
+  for (let i = 0; i < nodes.length && i < state.messages.length; i += 1) {
+    const m = state.messages[i];
+    if (nodes[i].getAttribute('data-rich-message') !== String(m.id)) continue;
+    richChatMemo.set(String(m.id), {
+      node: nodes[i], skeleton: richMessageSkeleton(m), outputKey: richOutputKey(m),
+    });
+  }
+}
+
+// Keyed, memoised transcript patch. Returns false when the shell must be
+// rebuilt wholesale (route change, different message list, changed goal strip).
+function richPatchChat(shell) {
+  if (!richResponsesAvailable() || !shell || typeof shell.querySelectorAll !== 'function') return false;
+  const nodes = [...shell.querySelectorAll('.message.assistant[data-rich-message]')];
+  if (nodes.length !== state.messages.length) return false;
+  for (let i = 0; i < nodes.length; i += 1) {
+    if (nodes[i].getAttribute('data-rich-message') !== String(state.messages[i].id)) return false;
+  }
+  let changed = false;
+  for (let i = 0; i < state.messages.length; i += 1) {
+    const m = state.messages[i];
+    const node = nodes[i];
+    const key = String(m.id);
+    const skeleton = richMessageSkeleton(m);
+    const outputKey = richOutputKey(m);
+    const memo = richChatMemo.get(key);
+    if (!memo || memo.node !== node || memo.skeleton !== skeleton) {
+      // Metadata changed, or the message is new. Never destroy a live text
+      // selection to repaint — defer until the selection collapses.
+      if (selectionIntersects(node)) { richChatPendingRefresh = true; return true; }
+      const old = richControllers.get(key);
+      if (old) { try { old.destroy(); } catch { /* detached */ } richControllers.delete(key); }
+      try { node.outerHTML = renderMessage(m); } catch { return false; }
+      const fresh = richFindAssistantNode(shell, key);
+      if (!fresh) return false;
+      richChatMemo.set(key, { node: fresh, skeleton, outputKey });
+      changed = true;
+      continue;
+    }
+    if (memo.outputKey !== outputKey && richMessageHasOutput(m)) {
+      const out = typeof node.querySelector === 'function' ? node.querySelector('.rich-response[data-rich-output]') : null;
+      if (!out) return false;
+      if (selectionIntersects(out)) { richChatPendingRefresh = true; continue; }
+      const focusKey = typeof captureRichFocus === 'function' ? captureRichFocus(out) : null;
+      try { out.innerHTML = richMessageOutputHtml(m); } catch { return false; }
+      const controller = richControllers.get(key);
+      if (controller && typeof controller.applyPreferences === 'function') {
+        try { controller.applyPreferences(); } catch { /* keep the new DOM usable */ }
+      }
+      if (focusKey && typeof restoreRichFocus === 'function') restoreRichFocus(out, focusKey);
+      memo.outputKey = outputKey;
+      changed = true;
+    }
+  }
+  if (changed) richBindChatOutputs(shell);
+  return true;
+}
+
+function bindRichSelectionRefresh() {
+  try {
+    if (typeof document === 'undefined' || typeof document.addEventListener !== 'function') return;
+    if (document.__shallRichSelectionBound) return;
+    document.__shallRichSelectionBound = true;
+    // A deferred streaming snapshot is applied as soon as the selection clears.
+    document.addEventListener('selectionchange', () => {
+      if (!richChatPendingRefresh) return;
+      let selected = null;
+      try { selected = typeof window !== 'undefined' && typeof window.getSelection === 'function' ? window.getSelection() : null; } catch { selected = null; }
+      if (selected && !selected.isCollapsed) return;
+      richChatPendingRefresh = false;
+      if (state.view === 'chat') renderChat();
+    });
+  } catch { /* best effort */ }
+}
+
+async function richCopyMessageMarkdown(id) {
+  const m = state.messages.find((x) => String(x.id) === String(id));
+  if (!m) return;
+  const markdown = typeof m.output_text === 'string' ? m.output_text : '';
+  if (!markdown) { toast('No original Markdown available for this response.'); return; }
+  let ok = false;
+  try {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      await navigator.clipboard.writeText(markdown); ok = true;
+    }
+  } catch { ok = false; }
+  if (!ok) ok = legacyClipboardCopy(markdown);
+  toast(ok ? 'Original Markdown copied.' : 'Clipboard unavailable — select the response text manually.');
+}
+
+function richExportMessageMarkdown(id) {
+  const m = state.messages.find((x) => String(x.id) === String(id));
+  if (!m) return;
+  const markdown = typeof m.output_text === 'string' ? m.output_text : '';
+  if (!markdown) { toast('No original Markdown available to export.'); return; }
+  downloadBlobText(markdown, 'text/markdown;charset=utf-8', richMarkdownFilename(m.title, m.id));
+  toast('Original Markdown export prepared.');
+}
+
+if (richResponsesAvailable()) {
+  ensureRichStylesheet();
+  bindRichSelectionRefresh();
+}
+
+function renderMessage(m, outputOverride) {
   const isUser = true; // every prompt_run row stores an owner prompt; assistant output is rendered beneath it
   const acts = m.openActions ?? 0;
   const badge = statusBadge(categoryOf(m.status, acts), m.status);
@@ -3247,8 +3518,11 @@ function renderMessage(m) {
   const atts = (m.attachments || []).map((a) => `<span class="badge neutral">${esc(a.filename)}</span>`).join('');
   const goalChips = messageGoalChipsHtml(m);
   let output = '';
-  if (m.output_text) {
-    output = `<div dir="auto" class="rich-response">${m.output_html || esc(m.output_text)}</div>`;
+  if (outputOverride !== undefined) {
+    output = outputOverride;
+  } else if (m.output_text) {
+    if (richResponsesAvailable()) output = richOutputContainerHtml(m, richMessageOutputHtml(m));
+    else output = `<div dir="auto" class="rich-response">${m.output_html || esc(m.output_text)}</div>`;
   } else if (m.error) {
     output = `<div class="muted" dir="auto" style="color:var(--red);">${esc(m.error)}</div>`;
   } else if (['running','queued','waiting'].includes(m.status)) {
@@ -3263,10 +3537,11 @@ function renderMessage(m) {
     ${['running','queued','waiting'].includes(m.status) ? `<button class="btn small ghost" data-cancel-prompt="${esc(m.id)}">Stop</button>` : ''}
     <button class="btn small ghost" data-open-progress="${esc(m.id)}">Progress &amp; evidence</button>
     ${m.status === 'waiting' && m.permission_mode === 'manual' && ['execute','autonomous'].includes(m.mode) ? '<button class="btn small primary" data-view="actions">Review proposal</button>' : ''}
+    ${richResponsesAvailable() && m.output_text ? `<button type="button" class="btn small ghost" data-copy-markdown="${esc(m.id)}" aria-label="Copy original Markdown">Copy Markdown</button><button type="button" class="btn small ghost" data-export-markdown="${esc(m.id)}" aria-label="Export original Markdown as .md">Export .md</button>` : ''}
     <button class="btn small ghost" data-message-actions="${esc(m.id)}">More</button></div>`;
   return `<div class="message user" data-message-id="${esc(m.id)}">
     <div class="bubble-user" dir="auto">${esc(m.prompt_text)}</div></div>
-    <div class="message assistant"><div class="message-avatar" aria-hidden="true">◌</div><div class="assistant-body">
+    <div class="message assistant" data-rich-message="${esc(m.id)}"><div class="message-avatar" aria-hidden="true">◌</div><div class="assistant-body">
       <div class="message-meta">${badge}<span>${esc(time)}</span>${m.mode ? `<span class="muted">${esc(m.mode)}</span>` : ''}${m.model ? `<span class="muted">${esc(m.model)}</span>` : ''}${title}${atts}${goalChips}</div>
       ${output}${controls}</div></div>`;
 }
@@ -3274,15 +3549,33 @@ function renderChat({ forceBottom = false } = {}) {
   if (!authContentAllowed()) return;
   const el = $('#v3-view'); el.className = 'view chat-view';
   const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 140;
+  const scrollBefore = el.scrollTop;
   let body;
   if (!state.projectId) {
     body = '<div class="empty"><h3>Choose a project to start</h3><p>Use the project selector in the header or the sidebar. Your prompts are always bound to an explicit project.</p></div>';
   } else if (!state.messages.length) {
     body = welcomeHtml();
   } else {
-    body = state.messages.map(renderMessage).join('');
+    body = state.messages.map((m) => renderMessage(m)).join('');
   }
-  el.innerHTML = `<div class="chat-shell">${conversationGoalHeaderHtml()}${body}</div>`;
+  const chatKey = typeof richChatKey === 'function' ? richChatKey(state.projectId, state.conversationId) : `${state.projectId ?? ''}|${state.conversationId ?? ''}`;
+  if (richResponsesAvailable() && state.projectId && state.messages.length) {
+    const liveShell = typeof el.querySelector === 'function' ? el.querySelector(':scope > .chat-shell') : null;
+    if (liveShell && liveShell.getAttribute('data-rich-chat') === '1'
+        && liveShell.getAttribute('data-chat-key') === chatKey && richChatShellEl === liveShell
+        && richChatGoalHtml === conversationGoalHeaderHtml()) {
+      // Incremental: unchanged polls do zero DOM writes (selection, focus and
+      // scroll survive); only changed messages / output snapshots are patched.
+      if (richPatchChat(liveShell)) {
+        if (forceBottom || nearBottom) el.scrollTop = el.scrollHeight;
+        else el.scrollTop = scrollBefore;
+        return;
+      }
+    }
+  }
+  richDestroyChatControllers();
+  el.innerHTML = `<div class="chat-shell" data-rich-chat="${richResponsesAvailable() ? '1' : '0'}" data-chat-key="${esc(chatKey)}">${conversationGoalHeaderHtml()}${body}</div>`;
+  if (richResponsesAvailable()) { richRememberChatShell(el, chatKey); richBindChatOutputs(el); }
   if (forceBottom || nearBottom) el.scrollTop = el.scrollHeight;
 }
 async function loadChat({ silent = false } = {}) {
@@ -27987,6 +28280,8 @@ function handleViewClick(e) {
     dispatchAuthAction(t.dataset.authAction); return;
   }
   if (state.auth.blocked) return;
+  if (t.dataset.copyMarkdown !== undefined) { richCopyMessageMarkdown(t.dataset.copyMarkdown).catch(() => {}); return; }
+  if (t.dataset.exportMarkdown !== undefined) { richExportMessageMarkdown(t.dataset.exportMarkdown); return; }
   if (handleGoalActionClick(t)) return;
   if (t.dataset && t.dataset.goalNew !== undefined) { state.goalCreateContext = { mode: 'next' }; openGoalCreateModal(); return; }
   // Discover's internal view tabs/empty-state buttons carry both data-pd-action="set-view"

@@ -1,0 +1,1278 @@
+{
+  "label": "before",
+  "task": "SW-586 / V7-A1-06 / rich live wiring",
+  "generatedAt": "2026-12-23T12:14:42.929Z",
+  "environment": {
+    "node": "v24.15.0",
+    "platform": "darwin",
+    "arch": "arm64",
+    "browserVersion": "161.0.8219.4",
+    "playwright": "1.66.1"
+  },
+  "fixture": {
+    "projectId": "p_7cd3dc96",
+    "conversationId": "conv_fa8eb9ca-9d1",
+    "messageIds": [
+      "pr_c0b8031a",
+      "pr_e7cacac3"
+    ],
+    "syntheticOnly": true,
+    "modelCalls": 0
+  },
+  "screenshots": [
+    {
+      "file": "reports/evidence/v7-a1-06-rich-live-wiring/screenshots/before-desktop-light-1440-top.png",
+      "bytes": 171939,
+      "sha256": "18851aae0cdc30a579fcc21de526df265a3319205040155c55026180bc3c209e",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "note": "real /v3 chat, synthetic EN fixture, desktop light, top of transcript"
+    },
+    {
+      "file": "reports/evidence/v7-a1-06-rich-live-wiring/screenshots/before-desktop-light-1440-derived-list.png",
+      "bytes": 171039,
+      "sha256": "377f167ed7d3fa8a62bb901ad540ebbb59fb6f922a4315745dd316408c98f797",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "note": "derived list table (Table view by default) desktop light"
+    },
+    {
+      "file": "reports/evidence/v7-a1-06-rich-live-wiring/screenshots/before-desktop-light-1440-checks-table.png",
+      "bytes": 142299,
+      "sha256": "85eb9cab4ec790def45566e81cb03265ad79b445332babb66adb083fa8a4564d",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "note": "authored checks table desktop light"
+    },
+    {
+      "file": "reports/evidence/v7-a1-06-rich-live-wiring/screenshots/before-desktop-light-1440-mixed-bidi.png",
+      "bytes": 155518,
+      "sha256": "f259e343a7a3f66ab0bf63d7bb3f69d9e2324a50c3ccda20307d59d2ea5096a4",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "note": "mixed exact bidi strings + warning callout + code block"
+    },
+    {
+      "file": "reports/evidence/v7-a1-06-rich-live-wiring/screenshots/before-desktop-light-1440-long-table.png",
+      "bytes": 161323,
+      "sha256": "b042b4316a85966b14782621a7cd0945068c0621a48934162a1aa98f3ca489d8",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "note": "long 12-row table (default expanded)"
+    },
+    {
+      "file": "reports/evidence/v7-a1-06-rich-live-wiring/screenshots/before-desktop-light-1440-ar-message.png",
+      "bytes": 147116,
+      "sha256": "0ad4aa3aef811bbf72ac93172b7ee8a40e862675e4b2db18b08d35146e2083ea",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "note": "Arabic message in the same transcript, desktop light"
+    },
+    {
+      "file": "reports/evidence/v7-a1-06-rich-live-wiring/screenshots/before-desktop-dark-1440-top.png",
+      "bytes": 171270,
+      "sha256": "6817c312ec8be4277c10ec4313725d72a5c223983a9342606d0487e2e52f8eaa",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "note": "desktop dark, top of transcript"
+    },
+    {
+      "file": "reports/evidence/v7-a1-06-rich-live-wiring/screenshots/before-desktop-dark-1440-derived-list.png",
+      "bytes": 170410,
+      "sha256": "3e123ba461e313cac20fed9f3aba17f8827a86322cbbe1e1edeb5c737f293983",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "note": "desktop dark derived list table"
+    },
+    {
+      "file": "reports/evidence/v7-a1-06-rich-live-wiring/screenshots/before-desktop-dark-1440-checks-table.png",
+      "bytes": 141241,
+      "sha256": "485f04c82afb1ba3b86f1c97bd063683548b3737307c3c152195d84cb103db9c",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "note": "desktop dark authored table"
+    },
+    {
+      "file": "reports/evidence/v7-a1-06-rich-live-wiring/screenshots/before-desktop-dark-1440-long-table.png",
+      "bytes": 160580,
+      "sha256": "b8b8acc9bf46e7b567cab5bb94adee9ba959daf0eca878442af37121cdb8adcc",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "note": "desktop dark long table"
+    },
+    {
+      "file": "reports/evidence/v7-a1-06-rich-live-wiring/screenshots/before-phone-390-light-top.png",
+      "bytes": 69179,
+      "sha256": "24d8da14e72a8b89867c36686f75f0ae3100728985e3389f294e325a3cc8f824",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "note": "390px phone light top of transcript"
+    },
+    {
+      "file": "reports/evidence/v7-a1-06-rich-live-wiring/screenshots/before-phone-390-light-derived-list.png",
+      "bytes": 55272,
+      "sha256": "d42c5da65f0bc8a1a4519daa15e2960244a261ae2ad8aae08a6f6fd545479b1e",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "note": "390px phone: list-table rows stack into labelled cards"
+    },
+    {
+      "file": "reports/evidence/v7-a1-06-rich-live-wiring/screenshots/before-phone-390-light-checks-table.png",
+      "bytes": 50960,
+      "sha256": "c8d3f96ea9f59a0c5291f7237f7ab0c8eb8a1e20a5fbedb6d916b02790241a32",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "note": "390px phone authored table stacked rows"
+    },
+    {
+      "file": "reports/evidence/v7-a1-06-rich-live-wiring/screenshots/before-phone-360-dark-top.png",
+      "bytes": 69299,
+      "sha256": "b84eccf17c006be3c7ab8e0610b22f4f424dda8d83921807c8458186498e4e88",
+      "viewport": {
+        "width": 360,
+        "height": 800
+      },
+      "note": "360px phone dark top"
+    },
+    {
+      "file": "reports/evidence/v7-a1-06-rich-live-wiring/screenshots/before-phone-360-dark-derived-list.png",
+      "bytes": 54586,
+      "sha256": "6a367ad7506dd1b0a5c89788d30ecdc55e03ba0097778de9394ba8d9e7ff7b73",
+      "viewport": {
+        "width": 360,
+        "height": 800
+      },
+      "note": "360px phone dark stacked list-table"
+    },
+    {
+      "file": "reports/evidence/v7-a1-06-rich-live-wiring/screenshots/before-phone-360-dark-long-table.png",
+      "bytes": 54485,
+      "sha256": "c7c433e626acd8247b415b9d0f9fa6f146a93e204756325bbb1dbe8bd95a9f0a",
+      "viewport": {
+        "width": 360,
+        "height": 800
+      },
+      "note": "360px phone dark long table as cards"
+    },
+    {
+      "file": "reports/evidence/v7-a1-06-rich-live-wiring/screenshots/before-phone-390-ar-rtl-top.png",
+      "bytes": 68300,
+      "sha256": "44671abac83bebf5444d6a1f58f3f3debbbe89c82bf367ef1261751c99dd700e",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "note": "390px phone Arabic locale + RTL document"
+    },
+    {
+      "file": "reports/evidence/v7-a1-06-rich-live-wiring/screenshots/before-phone-390-ar-rtl-ar-message.png",
+      "bytes": 48417,
+      "sha256": "ef5e9c6c3434082ea0dfe77d6dfb5a52ad5715949f624bedd87a588d095baa64",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "note": "390px phone Arabic message in RTL"
+    },
+    {
+      "file": "reports/evidence/v7-a1-06-rich-live-wiring/screenshots/before-desktop-ar-rtl-1440-top.png",
+      "bytes": 171423,
+      "sha256": "5d87b87850e84e44a4efa2263acd587e2a5c120982bc19520d41d72f1233c73c",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "note": "desktop Arabic locale RTL document"
+    },
+    {
+      "file": "reports/evidence/v7-a1-06-rich-live-wiring/screenshots/before-desktop-ar-rtl-1440-ar-message.png",
+      "bytes": 146435,
+      "sha256": "159606d9c93775bf1af91dab4c67149a417cbc7c5e1f5f9478d2fbda71cfd6f2",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "note": "desktop Arabic message in RTL"
+    },
+    {
+      "file": "reports/evidence/v7-a1-06-rich-live-wiring/screenshots/before-zoom-200-equivalent-720x450-top.png",
+      "bytes": 64555,
+      "sha256": "44853b1e9d08a58245a706875045b59d58993c439a6e8f5b56002bf9093b325b",
+      "viewport": {
+        "width": 720,
+        "height": 450
+      },
+      "note": "200% browser zoom equivalent (720x450 CSS px)"
+    },
+    {
+      "file": "reports/evidence/v7-a1-06-rich-live-wiring/screenshots/before-zoom-200-equivalent-720x450-table.png",
+      "bytes": 46353,
+      "sha256": "e827799b2b1c758e61bfc8a6fb9401475beaf71bc021dc21cea2b49685b9addf",
+      "viewport": {
+        "width": 720,
+        "height": 450
+      },
+      "note": "200% zoom equivalent, authored table"
+    },
+    {
+      "file": "reports/evidence/v7-a1-06-rich-live-wiring/screenshots/before-high-contrast-forced-colors-1440-table.png",
+      "bytes": 122735,
+      "sha256": "6e93fae66a392b747871885c06b1679ba10a60c8674f7703c63d4c6bfaeefbf0",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "note": "high-contrast theme + forced-colors emulation"
+    },
+    {
+      "file": "reports/evidence/v7-a1-06-rich-live-wiring/screenshots/before-reduced-motion-1440-table.png",
+      "bytes": 142244,
+      "sha256": "22b1cdbbc3a15fd53ffb8d478d6f0777355b09dd9a9b9579f2e4d0f0119730aa",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "note": "prefers-reduced-motion: reduce"
+    }
+  ],
+  "measurements": {
+    "desktopLight": {
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "docScrollWidth": 1440,
+      "docClientWidth": 1440,
+      "pageOverflow": 0,
+      "viewScrollWidth": 1164,
+      "viewClientWidth": 1164,
+      "tableWraps": [
+        {
+          "over": 0,
+          "rect": {
+            "left": 487,
+            "right": 1268,
+            "top": -1633,
+            "bottom": -1329,
+            "width": 781,
+            "height": 305
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 487,
+            "right": 1268,
+            "top": -1247,
+            "bottom": -1025,
+            "width": 781,
+            "height": 222
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 487,
+            "right": 1268,
+            "top": -944,
+            "bottom": -639,
+            "width": 781,
+            "height": 305
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 487,
+            "right": 1268,
+            "top": -197,
+            "bottom": 767,
+            "width": 781,
+            "height": 964
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 487,
+            "right": 1268,
+            "top": 1048,
+            "bottom": 1292,
+            "width": 781,
+            "height": 244
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 487,
+            "right": 1268,
+            "top": 1343,
+            "bottom": 1565,
+            "width": 781,
+            "height": 222
+          }
+        }
+      ],
+      "clippedCells": 0,
+      "outOfViewport": 0,
+      "tableDisplay": "table",
+      "tableLayout": "auto",
+      "theadDisplay": "table-header-group",
+      "richCssLoaded": false,
+      "richOutputNodes": 0,
+      "richControllersUnknown": true,
+      "messageCount": 2,
+      "tableCount": 6,
+      "toggles": 6,
+      "blockIds": [
+        "rich-45ffcaea6590af46",
+        "rich-0b280d3d3b85bc49",
+        "rich-db04c860796e633c",
+        "rich-81cfe9267abf095a",
+        "rich-4c2f938c9eadda00",
+        "rich-0f9d4b9cbeac6a50",
+        "rich-0c749d84b8ace560",
+        "rich-4b7aec4940d0f895",
+        "rich-ee3a9ff59069c6c9",
+        "rich-8af47fc1cac3d125",
+        "rich-3bef2dc133d24285",
+        "rich-c21fdcdb964c93c7"
+      ],
+      "directionSample": "ltr",
+      "reducedMotion": false,
+      "forcedColors": false,
+      "locale": "en",
+      "htmlDir": "ltr",
+      "theme": "light",
+      "hasOverflow": false
+    },
+    "desktopDark": {
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "docScrollWidth": 1440,
+      "docClientWidth": 1440,
+      "pageOverflow": 0,
+      "viewScrollWidth": 1164,
+      "viewClientWidth": 1164,
+      "tableWraps": [
+        {
+          "over": 0,
+          "rect": {
+            "left": 487,
+            "right": 1268,
+            "top": -1524,
+            "bottom": -1220,
+            "width": 781,
+            "height": 305
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 487,
+            "right": 1268,
+            "top": -1138,
+            "bottom": -916,
+            "width": 781,
+            "height": 222
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 487,
+            "right": 1268,
+            "top": -835,
+            "bottom": -530,
+            "width": 781,
+            "height": 305
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 487,
+            "right": 1268,
+            "top": -88,
+            "bottom": 876,
+            "width": 781,
+            "height": 964
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 487,
+            "right": 1268,
+            "top": 1157,
+            "bottom": 1401,
+            "width": 781,
+            "height": 244
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 487,
+            "right": 1268,
+            "top": 1452,
+            "bottom": 1674,
+            "width": 781,
+            "height": 222
+          }
+        }
+      ],
+      "clippedCells": 0,
+      "outOfViewport": 0,
+      "tableDisplay": "table",
+      "tableLayout": "auto",
+      "theadDisplay": "table-header-group",
+      "richCssLoaded": false,
+      "richOutputNodes": 0,
+      "richControllersUnknown": true,
+      "messageCount": 2,
+      "tableCount": 6,
+      "toggles": 6,
+      "blockIds": [
+        "rich-45ffcaea6590af46",
+        "rich-0b280d3d3b85bc49",
+        "rich-db04c860796e633c",
+        "rich-81cfe9267abf095a",
+        "rich-4c2f938c9eadda00",
+        "rich-0f9d4b9cbeac6a50",
+        "rich-0c749d84b8ace560",
+        "rich-4b7aec4940d0f895",
+        "rich-ee3a9ff59069c6c9",
+        "rich-8af47fc1cac3d125",
+        "rich-3bef2dc133d24285",
+        "rich-c21fdcdb964c93c7"
+      ],
+      "directionSample": "ltr",
+      "reducedMotion": false,
+      "forcedColors": false,
+      "locale": "en",
+      "htmlDir": "ltr",
+      "theme": "dark",
+      "hasOverflow": false
+    },
+    "phone390Light": {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "docScrollWidth": 390,
+      "docClientWidth": 390,
+      "pageOverflow": 0,
+      "viewScrollWidth": 390,
+      "viewClientWidth": 390,
+      "tableWraps": [
+        {
+          "over": 0,
+          "rect": {
+            "left": 51,
+            "right": 378,
+            "top": -1359,
+            "bottom": -945,
+            "width": 327,
+            "height": 414
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 51,
+            "right": 378,
+            "top": -864,
+            "bottom": -555,
+            "width": 327,
+            "height": 309
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 51,
+            "right": 378,
+            "top": -473,
+            "bottom": -168,
+            "width": 327,
+            "height": 305
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 51,
+            "right": 378,
+            "top": 347,
+            "bottom": 1966,
+            "width": 327,
+            "height": 1619
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 51,
+            "right": 378,
+            "top": 2322,
+            "bottom": 2610,
+            "width": 327,
+            "height": 288
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 51,
+            "right": 378,
+            "top": 2660,
+            "bottom": 2970,
+            "width": 327,
+            "height": 309
+          }
+        }
+      ],
+      "clippedCells": 0,
+      "outOfViewport": 1,
+      "tableDisplay": "table",
+      "tableLayout": "auto",
+      "theadDisplay": "table-header-group",
+      "richCssLoaded": false,
+      "richOutputNodes": 0,
+      "richControllersUnknown": true,
+      "messageCount": 2,
+      "tableCount": 6,
+      "toggles": 6,
+      "blockIds": [
+        "rich-45ffcaea6590af46",
+        "rich-0b280d3d3b85bc49",
+        "rich-db04c860796e633c",
+        "rich-81cfe9267abf095a",
+        "rich-4c2f938c9eadda00",
+        "rich-0f9d4b9cbeac6a50",
+        "rich-0c749d84b8ace560",
+        "rich-4b7aec4940d0f895",
+        "rich-ee3a9ff59069c6c9",
+        "rich-8af47fc1cac3d125",
+        "rich-3bef2dc133d24285",
+        "rich-c21fdcdb964c93c7"
+      ],
+      "directionSample": "ltr",
+      "reducedMotion": false,
+      "forcedColors": false,
+      "locale": "en",
+      "htmlDir": "ltr",
+      "theme": "light",
+      "hasOverflow": false
+    },
+    "phone360Dark": {
+      "viewport": {
+        "width": 360,
+        "height": 800
+      },
+      "docScrollWidth": 360,
+      "docClientWidth": 360,
+      "pageOverflow": 0,
+      "viewScrollWidth": 360,
+      "viewClientWidth": 360,
+      "tableWraps": [
+        {
+          "over": 0,
+          "rect": {
+            "left": 51,
+            "right": 348,
+            "top": -1009,
+            "bottom": -595,
+            "width": 297,
+            "height": 414
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 51,
+            "right": 348,
+            "top": -513,
+            "bottom": -139,
+            "width": 297,
+            "height": 375
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 51,
+            "right": 348,
+            "top": -57,
+            "bottom": 269,
+            "width": 297,
+            "height": 327
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 51,
+            "right": 348,
+            "top": 809,
+            "bottom": 2559,
+            "width": 297,
+            "height": 1750
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 51,
+            "right": 348,
+            "top": 2915,
+            "bottom": 3203,
+            "width": 297,
+            "height": 288
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 51,
+            "right": 348,
+            "top": 3253,
+            "bottom": 3585,
+            "width": 297,
+            "height": 331
+          }
+        }
+      ],
+      "clippedCells": 0,
+      "outOfViewport": 1,
+      "tableDisplay": "table",
+      "tableLayout": "auto",
+      "theadDisplay": "table-header-group",
+      "richCssLoaded": false,
+      "richOutputNodes": 0,
+      "richControllersUnknown": true,
+      "messageCount": 2,
+      "tableCount": 6,
+      "toggles": 6,
+      "blockIds": [
+        "rich-45ffcaea6590af46",
+        "rich-0b280d3d3b85bc49",
+        "rich-db04c860796e633c",
+        "rich-81cfe9267abf095a",
+        "rich-4c2f938c9eadda00",
+        "rich-0f9d4b9cbeac6a50",
+        "rich-0c749d84b8ace560",
+        "rich-4b7aec4940d0f895",
+        "rich-ee3a9ff59069c6c9",
+        "rich-8af47fc1cac3d125",
+        "rich-3bef2dc133d24285",
+        "rich-c21fdcdb964c93c7"
+      ],
+      "directionSample": "ltr",
+      "reducedMotion": false,
+      "forcedColors": false,
+      "locale": "en",
+      "htmlDir": "ltr",
+      "theme": "dark",
+      "hasOverflow": false
+    },
+    "phone390Arabic": {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "docScrollWidth": 390,
+      "docClientWidth": 390,
+      "pageOverflow": 0,
+      "viewScrollWidth": 390,
+      "viewClientWidth": 390,
+      "tableWraps": [
+        {
+          "over": 0,
+          "rect": {
+            "left": 12,
+            "right": 339,
+            "top": -1605,
+            "bottom": -1191,
+            "width": 327,
+            "height": 414
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 12,
+            "right": 339,
+            "top": -1110,
+            "bottom": -801,
+            "width": 327,
+            "height": 309
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 12,
+            "right": 339,
+            "top": -719,
+            "bottom": -414,
+            "width": 327,
+            "height": 305
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 12,
+            "right": 339,
+            "top": 101,
+            "bottom": 1720,
+            "width": 327,
+            "height": 1619
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 12,
+            "right": 339,
+            "top": 2076,
+            "bottom": 2364,
+            "width": 327,
+            "height": 288
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 12,
+            "right": 339,
+            "top": 2414,
+            "bottom": 2724,
+            "width": 327,
+            "height": 309
+          }
+        }
+      ],
+      "clippedCells": 0,
+      "outOfViewport": 1,
+      "tableDisplay": "table",
+      "tableLayout": "auto",
+      "theadDisplay": "table-header-group",
+      "richCssLoaded": false,
+      "richOutputNodes": 0,
+      "richControllersUnknown": true,
+      "messageCount": 2,
+      "tableCount": 6,
+      "toggles": 6,
+      "blockIds": [
+        "rich-45ffcaea6590af46",
+        "rich-0b280d3d3b85bc49",
+        "rich-db04c860796e633c",
+        "rich-81cfe9267abf095a",
+        "rich-4c2f938c9eadda00",
+        "rich-0f9d4b9cbeac6a50",
+        "rich-0c749d84b8ace560",
+        "rich-4b7aec4940d0f895",
+        "rich-ee3a9ff59069c6c9",
+        "rich-8af47fc1cac3d125",
+        "rich-3bef2dc133d24285",
+        "rich-c21fdcdb964c93c7"
+      ],
+      "directionSample": "ltr",
+      "reducedMotion": false,
+      "forcedColors": false,
+      "locale": "ar",
+      "htmlDir": "rtl",
+      "theme": "light",
+      "hasOverflow": false
+    },
+    "desktopArabic": {
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "docScrollWidth": 1440,
+      "docClientWidth": 1440,
+      "pageOverflow": 0,
+      "viewScrollWidth": 1164,
+      "viewClientWidth": 1164,
+      "tableWraps": [
+        {
+          "over": 0,
+          "rect": {
+            "left": 172,
+            "right": 953,
+            "top": -1524,
+            "bottom": -1220,
+            "width": 781,
+            "height": 305
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 172,
+            "right": 953,
+            "top": -1138,
+            "bottom": -916,
+            "width": 781,
+            "height": 222
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 172,
+            "right": 953,
+            "top": -835,
+            "bottom": -530,
+            "width": 781,
+            "height": 305
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 172,
+            "right": 953,
+            "top": -88,
+            "bottom": 876,
+            "width": 781,
+            "height": 964
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 172,
+            "right": 953,
+            "top": 1157,
+            "bottom": 1401,
+            "width": 781,
+            "height": 244
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 172,
+            "right": 953,
+            "top": 1452,
+            "bottom": 1674,
+            "width": 781,
+            "height": 222
+          }
+        }
+      ],
+      "clippedCells": 0,
+      "outOfViewport": 0,
+      "tableDisplay": "table",
+      "tableLayout": "auto",
+      "theadDisplay": "table-header-group",
+      "richCssLoaded": false,
+      "richOutputNodes": 0,
+      "richControllersUnknown": true,
+      "messageCount": 2,
+      "tableCount": 6,
+      "toggles": 6,
+      "blockIds": [
+        "rich-45ffcaea6590af46",
+        "rich-0b280d3d3b85bc49",
+        "rich-db04c860796e633c",
+        "rich-81cfe9267abf095a",
+        "rich-4c2f938c9eadda00",
+        "rich-0f9d4b9cbeac6a50",
+        "rich-0c749d84b8ace560",
+        "rich-4b7aec4940d0f895",
+        "rich-ee3a9ff59069c6c9",
+        "rich-8af47fc1cac3d125",
+        "rich-3bef2dc133d24285",
+        "rich-c21fdcdb964c93c7"
+      ],
+      "directionSample": "ltr",
+      "reducedMotion": false,
+      "forcedColors": false,
+      "locale": "ar",
+      "htmlDir": "rtl",
+      "theme": "light",
+      "hasOverflow": false
+    },
+    "zoom200": {
+      "viewport": {
+        "width": 720,
+        "height": 450
+      },
+      "docScrollWidth": 720,
+      "docClientWidth": 720,
+      "pageOverflow": 0,
+      "viewScrollWidth": 720,
+      "viewClientWidth": 720,
+      "tableWraps": [
+        {
+          "over": 0,
+          "rect": {
+            "left": 51,
+            "right": 708,
+            "top": -1478,
+            "bottom": -1173,
+            "width": 657,
+            "height": 305
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 51,
+            "right": 708,
+            "top": -1092,
+            "bottom": -870,
+            "width": 657,
+            "height": 222
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 51,
+            "right": 708,
+            "top": -789,
+            "bottom": -484,
+            "width": 657,
+            "height": 305
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 51,
+            "right": 708,
+            "top": -42,
+            "bottom": 988,
+            "width": 657,
+            "height": 1030
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 51,
+            "right": 708,
+            "top": 1269,
+            "bottom": 1513,
+            "width": 657,
+            "height": 244
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 51,
+            "right": 708,
+            "top": 1563,
+            "bottom": 1807,
+            "width": 657,
+            "height": 244
+          }
+        }
+      ],
+      "clippedCells": 0,
+      "outOfViewport": 1,
+      "tableDisplay": "table",
+      "tableLayout": "auto",
+      "theadDisplay": "table-header-group",
+      "richCssLoaded": false,
+      "richOutputNodes": 0,
+      "richControllersUnknown": true,
+      "messageCount": 2,
+      "tableCount": 6,
+      "toggles": 6,
+      "blockIds": [
+        "rich-45ffcaea6590af46",
+        "rich-0b280d3d3b85bc49",
+        "rich-db04c860796e633c",
+        "rich-81cfe9267abf095a",
+        "rich-4c2f938c9eadda00",
+        "rich-0f9d4b9cbeac6a50",
+        "rich-0c749d84b8ace560",
+        "rich-4b7aec4940d0f895",
+        "rich-ee3a9ff59069c6c9",
+        "rich-8af47fc1cac3d125",
+        "rich-3bef2dc133d24285",
+        "rich-c21fdcdb964c93c7"
+      ],
+      "directionSample": "ltr",
+      "reducedMotion": false,
+      "forcedColors": false,
+      "locale": "en",
+      "htmlDir": "ltr",
+      "theme": "light",
+      "hasOverflow": false
+    },
+    "highContrast": {
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "docScrollWidth": 1440,
+      "docClientWidth": 1440,
+      "pageOverflow": 0,
+      "viewScrollWidth": 1164,
+      "viewClientWidth": 1164,
+      "tableWraps": [
+        {
+          "over": 0,
+          "rect": {
+            "left": 487,
+            "right": 1268,
+            "top": -1524,
+            "bottom": -1220,
+            "width": 781,
+            "height": 305
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 487,
+            "right": 1268,
+            "top": -1138,
+            "bottom": -916,
+            "width": 781,
+            "height": 222
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 487,
+            "right": 1268,
+            "top": -835,
+            "bottom": -530,
+            "width": 781,
+            "height": 305
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 487,
+            "right": 1268,
+            "top": -88,
+            "bottom": 876,
+            "width": 781,
+            "height": 964
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 487,
+            "right": 1268,
+            "top": 1157,
+            "bottom": 1401,
+            "width": 781,
+            "height": 244
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 487,
+            "right": 1268,
+            "top": 1452,
+            "bottom": 1674,
+            "width": 781,
+            "height": 222
+          }
+        }
+      ],
+      "clippedCells": 0,
+      "outOfViewport": 0,
+      "tableDisplay": "table",
+      "tableLayout": "auto",
+      "theadDisplay": "table-header-group",
+      "richCssLoaded": false,
+      "richOutputNodes": 0,
+      "richControllersUnknown": true,
+      "messageCount": 2,
+      "tableCount": 6,
+      "toggles": 6,
+      "blockIds": [
+        "rich-45ffcaea6590af46",
+        "rich-0b280d3d3b85bc49",
+        "rich-db04c860796e633c",
+        "rich-81cfe9267abf095a",
+        "rich-4c2f938c9eadda00",
+        "rich-0f9d4b9cbeac6a50",
+        "rich-0c749d84b8ace560",
+        "rich-4b7aec4940d0f895",
+        "rich-ee3a9ff59069c6c9",
+        "rich-8af47fc1cac3d125",
+        "rich-3bef2dc133d24285",
+        "rich-c21fdcdb964c93c7"
+      ],
+      "directionSample": "ltr",
+      "reducedMotion": false,
+      "forcedColors": true,
+      "locale": "en",
+      "htmlDir": "ltr",
+      "theme": "high-contrast",
+      "hasOverflow": false
+    },
+    "reducedMotion": {
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "docScrollWidth": 1440,
+      "docClientWidth": 1440,
+      "pageOverflow": 0,
+      "viewScrollWidth": 1164,
+      "viewClientWidth": 1164,
+      "tableWraps": [
+        {
+          "over": 0,
+          "rect": {
+            "left": 487,
+            "right": 1268,
+            "top": -2636,
+            "bottom": -2332,
+            "width": 781,
+            "height": 305
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 487,
+            "right": 1268,
+            "top": -2250,
+            "bottom": -2028,
+            "width": 781,
+            "height": 222
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 487,
+            "right": 1268,
+            "top": -1947,
+            "bottom": -1642,
+            "width": 781,
+            "height": 305
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 487,
+            "right": 1268,
+            "top": -1200,
+            "bottom": -236,
+            "width": 781,
+            "height": 964
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 487,
+            "right": 1268,
+            "top": 45,
+            "bottom": 289,
+            "width": 781,
+            "height": 244
+          }
+        },
+        {
+          "over": 0,
+          "rect": {
+            "left": 487,
+            "right": 1268,
+            "top": 340,
+            "bottom": 562,
+            "width": 781,
+            "height": 222
+          }
+        }
+      ],
+      "clippedCells": 0,
+      "outOfViewport": 0,
+      "tableDisplay": "table",
+      "tableLayout": "auto",
+      "theadDisplay": "table-header-group",
+      "richCssLoaded": false,
+      "richOutputNodes": 0,
+      "richControllersUnknown": true,
+      "messageCount": 2,
+      "tableCount": 6,
+      "toggles": 6,
+      "blockIds": [
+        "rich-45ffcaea6590af46",
+        "rich-0b280d3d3b85bc49",
+        "rich-db04c860796e633c",
+        "rich-81cfe9267abf095a",
+        "rich-4c2f938c9eadda00",
+        "rich-0f9d4b9cbeac6a50",
+        "rich-0c749d84b8ace560",
+        "rich-4b7aec4940d0f895",
+        "rich-ee3a9ff59069c6c9",
+        "rich-8af47fc1cac3d125",
+        "rich-3bef2dc133d24285",
+        "rich-c21fdcdb964c93c7"
+      ],
+      "directionSample": "ltr",
+      "reducedMotion": true,
+      "forcedColors": false,
+      "locale": "en",
+      "htmlDir": "ltr",
+      "theme": "light",
+      "hasOverflow": false
+    }
+  },
+  "interactions": {
+    "reducedMotion": {
+      "mediaMatches": true,
+      "copyTransition": "0s"
+    },
+    "wired": false
+  },
+  "diagnostics": {
+    "pageErrors": [],
+    "consoleErrors": [],
+    "failedRequests": []
+  },
+  "limits": []
+}
