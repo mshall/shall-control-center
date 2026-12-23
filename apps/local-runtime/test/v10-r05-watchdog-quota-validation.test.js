@@ -14,8 +14,8 @@
 // cap precedence; retryable:true transient still bounded [1000, 2000]; flag
 // validation, omitted-flag persistence, latest-explicit override and reset on
 // different signature/progress/success/failure:null; omitted-flags legacy
-// behavior; purity. Low observations W434-O1/O2 are recorded in the evidence
-// and the report without source edits.
+// behavior; purity. Low observations W434-O1/O2 were recorded in the evidence;
+// SW-448 fixed both (see packages/shall-execute/test/runWatchdog.precedenceCleanup.test.js).
 //
 // Evidence: reports/evidence/v10-r05-watchdog-quota-validation-2026-12-23.json
 // Report: docs/implementation/workstreams/v10-r05-watchdog-quota-validation.md
@@ -645,7 +645,7 @@ test('purity: frozen inputs are not mutated, output is deterministic, and the re
   }
 });
 
-test('residual low observations (documented, no source edit): precedence branches leave a prior pending backoff in state; quota+unsafe guidance omits side-effect hints', () => {
+test('fixed low observations (SW-448): precedence escalations clear a prior pending backoff; quota+unsafe guidance includes side-effect hints', () => {
   const transient = { signature: 'transient', kind: 'transient', retryable: true, handoffRecommended: true };
   let state = createWatchdogState(POLICY);
   for (let seq = 1; seq <= 3; seq += 1) {
@@ -665,12 +665,11 @@ test('residual low observations (documented, no source edit): precedence branche
   assert.equal(unsafe.decision.reason, 'side_effect_uncertain');
   assert.equal(unsafe.decision.backoff, null);
   assert.equal(unsafe.events.some((event) => event.type === 'watchdog.retry_scheduled'), false);
-  assert.deepEqual(unsafe.state.runs[RUN_ID].backoff, state.runs[RUN_ID].backoff);
-  assert.equal(unsafe.state.runs[RUN_ID].backoff.nextRetryAt, T0 + 1_200);
+  assert.equal(unsafe.state.runs[RUN_ID].backoff, null);
 
   const sideGuided = unsafe.decision.diagnostics.guidance;
-  assert.equal(sideGuided.includes('do_not_retry_or_reassign_until_side_effects_are_reconciled'), false);
-  assert.equal(sideGuided.includes('inspect_remote_state'), false);
+  assert.equal(sideGuided.includes('do_not_retry_or_reassign_until_side_effects_are_reconciled'), true);
+  assert.equal(sideGuided.includes('inspect_remote_state'), true);
   assert.equal(sideGuided.includes('do_not_retry_failure'), true);
   assert.equal(sideGuided.includes('escalate_to_owner'), true);
 
@@ -683,7 +682,7 @@ test('residual low observations (documented, no source edit): precedence branche
   assert.equal(cap.decision.action, 'escalate');
   assert.equal(cap.decision.reason, 'token_cap_exceeded');
   assert.equal(cap.decision.backoff, null);
-  assert.deepEqual(cap.state.runs[RUN_ID].backoff, state.runs[RUN_ID].backoff);
+  assert.equal(cap.state.runs[RUN_ID].backoff, null);
   assert.equal(cap.events.some((event) => event.type === 'watchdog.retry_scheduled'), false);
 });
 

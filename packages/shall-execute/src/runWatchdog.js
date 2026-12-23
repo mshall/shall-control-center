@@ -529,6 +529,11 @@ function evaluateReassign({ run, policy, budget, at, alternateView }) {
 
 function guidanceFor({ primary, sideEffectState, reassign, checkpoint, handoffRecommended }) {
   const guidance = [];
+  const sideEffectUnsafe = !SAFE_RECOVERY_SIDE_EFFECT_STATES.includes(sideEffectState);
+  if (sideEffectUnsafe) {
+    guidance.push('do_not_retry_or_reassign_until_side_effects_are_reconciled');
+    guidance.push('inspect_remote_state');
+  }
   if (primary === 'token_cap_exceeded') {
     guidance.push('stop_further_provider_calls_for_this_run');
     guidance.push('preserve_checkpoint');
@@ -542,9 +547,7 @@ function guidanceFor({ primary, sideEffectState, reassign, checkpoint, handoffRe
     if (!reassign || !reassign.allowed) guidance.push('escalate_to_owner');
     return guidance;
   }
-  if (!SAFE_RECOVERY_SIDE_EFFECT_STATES.includes(sideEffectState)) {
-    guidance.push('do_not_retry_or_reassign_until_side_effects_are_reconciled');
-    guidance.push('inspect_remote_state');
+  if (sideEffectUnsafe) {
     guidance.push('preserve_checkpoint');
     guidance.push('escalate_to_owner');
     return guidance;
@@ -880,10 +883,14 @@ export function applyWatchdogObservation(state, observation) {
     reason = tokenWarning ? 'token_warning_checkpoint' : (longBuild ? 'long_build_with_progress' : 'progressing');
   } else if (primary === 'token_cap_exceeded') {
     // Token caps are terminal for automatic recovery: retrying would keep spending.
+    // A prior retry schedule must not survive this terminal precedence decision.
+    run.backoff = null;
     action = 'escalate';
     reason = 'token_cap_exceeded';
   } else if (!sideEffectSafe) {
     // Never duplicate an external side effect that is in flight, uncertain or quarantined.
+    // This precedence escalation also clears any prior retry schedule.
+    run.backoff = null;
     action = 'escalate';
     reason = `side_effect_${run.sideEffectState}`;
     reassign = evaluateReassign({ run, policy, budget: next.retryBudget, at, alternateView });
