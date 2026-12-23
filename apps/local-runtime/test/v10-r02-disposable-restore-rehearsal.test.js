@@ -13,8 +13,10 @@
 //   grant rows; restored runtime rows are compared with the sealed manifest
 //   (evidence only) and no process is started by the service;
 //   measured recovery time, row/byte counts and unintended data loss;
-//   wrong-account / caller-supplied account manifest controls;
-//   exact unwired runtime/API/UI and absent account-model facts at this base.
+//   post-0069 genuine product-db account ledger (clean restore passes 0
+//   blockers) and no-ledger legacy path (still blocked 2) separately;
+//   wrong account scope, withdrawn/revoked/not-recorded consent gates;
+//   exact unwired runtime/API/UI facts at this base.
 //
 // Evidence JSON is written only when the caller sets
 //   SHALL_V10_R02_DISPOSABLE_REHEARSAL_EVIDENCE=<path>
@@ -41,21 +43,26 @@ import {
   createFullDatabaseBackup,
   restoreFullDatabaseBackup,
   verifyFullDatabaseBackup,
+  verifyRestoreAccountEvidence,
   verifyRestoreAuditChain,
   verifyRestoreRuntimeManifest,
 } from '../src/isolatedRestoreService.js';
 import {
-  applyVerifiedServiceAccountManifests,
   collectRestoreDrillManifest,
-  createSealedAccountManifest,
   evaluateServiceRestoreEvidence,
-  verifyServiceAccountManifest,
+  verifyServiceAccountEvidence,
 } from '../src/restoreEvidenceAdapter.js';
-import { evaluateRestoreRehearsal } from '../../../packages/shall-product/src/restoreDrill.js';
 import {
   createEncryptedBackup,
   decryptEncryptedBackup,
 } from '../../../packages/shall-backup/src/encryptedBackup.js';
+import {
+  ACCOUNT_SECURITY_TABLES,
+  ensureAccountSecurityState,
+  grantAccountConsent,
+  revokeAccount,
+  withdrawAccountConsent,
+} from '../../../packages/shall-product/src/accountSecurity.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = join(HERE, '..', '..', '..');
@@ -69,6 +76,10 @@ const ADAPTER_PATH = join(HERE, '..', 'src', 'restoreEvidenceAdapter.js');
 const PASSPHRASE = 'synthetic-w563-disposable-restore-rehearsal-passphrase';
 const WRONG_PASSPHRASE = 'synthetic-w563-wrong-rehearsal-passphrase';
 const AT = '2026-12-23T00:00:00.000Z';
+const T_GRANT = '2026-12-23T00:10:00.000Z';
+const T_WITHDRAW = '2026-12-23T00:20:00.000Z';
+const T_REGANT = '2026-12-23T00:25:00.000Z';
+const T_REVOKE = '2026-12-23T00:30:00.000Z';
 const BACKUP_ISO = '2026-12-23T09:00:00.000Z';
 const RESTORE_ISO = '2026-12-23T10:00:00.000Z';
 const EVAL_NOW = Date.parse('2026-12-23T11:00:00.000Z');
@@ -113,6 +124,19 @@ const ABSENT_MARKERS = Object.freeze([
   'W563_SYMLINK_MARKER',
 ]);
 const WORKER_TOKEN_MARKER = 'W563_WORKER_TOKEN_MARKER_000000000000000000000000000000000000000000';
+const EXPECTED_ACCOUNT_SECURITY_TABLES = Object.freeze([
+  'shall_account_security_state',
+  'shall_account_revocation',
+  'shall_account_security_audit',
+]);
+const EXPECTED_ACCOUNT_EPOCH_COLUMNS = Object.freeze([
+  'shall_account_security_audit.consent_epoch_before',
+  'shall_account_security_audit.consent_epoch_after',
+  'shall_account_security_audit.revocation_epoch_before',
+  'shall_account_security_audit.revocation_epoch_after',
+  'shall_account_security_state.consent_epoch',
+  'shall_account_security_state.revocation_epoch',
+]);
 
 const EVIDENCE_RAW = process.env.SHALL_V10_R02_DISPOSABLE_REHEARSAL_EVIDENCE || '';
 const DEFAULT_EVIDENCE_PATH = join(REPO_ROOT, 'reports', 'evidence', 'v10-r02-disposable-restore-rehearsal-2026-12-23.json');
@@ -125,7 +149,11 @@ const evidence = {
   task: 'SW-563/R02/P0',
   worker: 'w563-r02-restore-rehearsal',
   branch: 'swarm/v10-r02-disposable-restore-rehearsal',
-  baseCommit: 'd1a4d5c3d9efb6e1134d1c856c86f0efb498931a',
+  baseCommit: '7bf4938ede403b05b587304f4625edf012001c89',
+  originalBaseCommit: 'd1a4d5c3d9efb6e1134d1c856c86f0efb498931a',
+  integratedRehearsalCommit: '1f529557553866ffb1947dfb96a914e91037698a',
+  integratedW562Commit: '946850c8ba9f6cc940ec013288118ef9458f07b6',
+  integratedW562Merge: '96b55eb7ba9b157948750583b34ca4f7a6982311',
   authority: 'independent rehearsal/validation only; synthetic temp state; no source edits; not runtime-wired; not R02 qualification',
   syntheticOnly: true,
   node: process.version,
@@ -139,8 +167,9 @@ const evidence = {
     },
     {
       id: 'W563-G2',
-      severity: 'high',
-      finding: 'The product account consent/revocation epoch model is absent at this base (all 67 migrations). The real restore -> adapter -> restoreDrill verdict is blocked with exactly account_manifest_missing x2. The service refuses any account-bound archive and has no account identity parameter; account identity is only a caller-supplied adapter contract.',
+      severity: 'info',
+      status: 'SUPERSEDED by w562',
+      finding: 'Originally: the account consent/revocation epoch model was absent at d1a4d5c3 (67 migrations), so the real restore -> adapter -> restoreDrill verdict was blocked with exactly account_manifest_missing x2. SUPERSEDED: main now carries w562 (946850c8, merged 96b55eb7), migration 0069 and three account-security tables; a genuine granted ledger fixture now produces product-db/present account evidence and restoreDrill pass with 0 blockers, while a no-ledger fixture still blocks 2. Not closed: account transition API/UI/runtime wiring and independent acceptance remain (see G3, G7).',
     },
     {
       id: 'W563-G3',
@@ -161,6 +190,11 @@ const evidence = {
       id: 'W563-G6',
       severity: 'low',
       finding: 'The injected migrations callback seam is synchronous and trusted: a callback that adds a table but records no schema_migrations row is accepted (schema_migrations is unchanged and added tables are allowed). An integrator must pass the canonical shall-store migrate runner (or record every applied migration); otherwise an unregistered schema change can be accepted.',
+    },
+    {
+      id: 'W563-G7',
+      severity: 'medium',
+      finding: 'Remaining w562 account-model limits: the genuine account ledger closes the 2 restoreDrill blockers only for a granted ledger; multi-account restore requires explicit accountId scope; grant/withdraw/revoke transitions are API-only with a caller-supplied actor and no owner UI/authenticated route wiring; consent semantics are minimal backup/restore processing (owner copy pending w567); suspension/reinstatement have no audit transitions; the evaluator is unchanged and the seals are unkeyed SHA-256 consistency checks.',
     },
   ],
 };
@@ -347,7 +381,29 @@ function seedDatabase(db) {
   }
 }
 
-function createFixture(t) {
+function applyAccountSecurityFixture(db, mode) {
+  if (mode === 'none') return;
+  ensureAccountSecurityState(db, { accountId: 'acc_u1', at: AT });
+  if (mode === 'not_recorded') return;
+  grantAccountConsent(db, { accountId: 'acc_u1', actor: 'owner:u1', at: T_GRANT });
+  if (mode === 'granted') return;
+  if (mode === 'withdrawn') {
+    withdrawAccountConsent(db, { accountId: 'acc_u1', actor: 'owner:u1', at: T_WITHDRAW });
+    return;
+  }
+  if (mode === 'revoked') {
+    revokeAccount(db, { accountId: 'acc_u1', actor: 'owner:u1', at: T_REVOKE });
+    return;
+  }
+  if (mode === 'multi') {
+    ensureAccountSecurityState(db, { accountId: 'acc_u2', at: AT });
+    grantAccountConsent(db, { accountId: 'acc_u2', actor: 'owner:u2', at: T_GRANT });
+    return;
+  }
+  throw new Error(`unknown account security fixture mode: ${mode}`);
+}
+
+function createFixture(t, { accountSecurity = 'none' } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'shall-w563-disposable-restore-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const live = join(root, 'live-data');
@@ -357,11 +413,23 @@ function createFixture(t) {
   const ran = migrate(db);
   assert.equal(ran.length, EXPECTED_SCHEMA_VERSION, 'fixture applied all canonical migrations');
   seedDatabase(db);
+  applyAccountSecurityFixture(db, accountSecurity);
   db.exec('PRAGMA wal_checkpoint(TRUNCATE);');
   db.close();
   chmodSync(dbPath, 0o640);
   seedProfile(live, root);
   return { root, live, dbPath, outDir: join(root, 'archives') };
+}
+
+function mutateLiveDb(fixture, fn) {
+  const db = new DatabaseSync(fixture.dbPath);
+  try {
+    db.exec('PRAGMA foreign_keys = ON;');
+    return fn(db);
+  } finally {
+    try { db.exec('PRAGMA wal_checkpoint(TRUNCATE);'); } catch { /* already checkpointed/read only */ }
+    db.close();
+  }
 }
 
 function backupFixture(fixture) {
@@ -462,7 +530,11 @@ function schemaAccountModelFacts(db) {
   const names = db.prepare(
     "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name",
   ).all().map((row) => row.name);
-  const proposed = ['shall_account_security_state', 'shall_account_revocation', 'shall_account_security_audit'];
+  const ledgerTables = [
+    ACCOUNT_SECURITY_TABLES.state,
+    ACCOUNT_SECURITY_TABLES.revocation,
+    ACCOUNT_SECURITY_TABLES.audit,
+  ];
   const epochColumns = [];
   for (const name of names) {
     const columns = db.prepare(`PRAGMA table_info("${String(name).replaceAll('"', '""')}")`).all();
@@ -470,11 +542,18 @@ function schemaAccountModelFacts(db) {
       if (/consent.*epoch|revocation.*epoch/i.test(column.name)) epochColumns.push(`${name}.${column.name}`);
     }
   }
+  const ledgerRowCounts = {};
+  for (const name of ledgerTables) {
+    ledgerRowCounts[name] = names.includes(name)
+      ? db.prepare(`SELECT COUNT(*) AS c FROM "${name}"`).get().c
+      : null;
+  }
   const migrationText = MIGRATION_FILES.map((file) => readFileSync(join(MIGRATIONS_DIR, file), 'utf8')).join('\n');
   return {
     migrationCount: db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c,
     migrationHead: db.prepare('SELECT version FROM schema_migrations ORDER BY rowid DESC LIMIT 1').get()?.version ?? null,
-    proposedAccountSecurityTablesPresent: proposed.filter((name) => names.includes(name)),
+    accountSecurityTablesPresent: ledgerTables.filter((name) => names.includes(name)),
+    ledgerRowCounts,
     epochColumns,
     migrationTextMentionsAccountEpoch: /consent_?epoch|revocation_?epoch|consentEpoch|revocationEpoch/i.test(migrationText),
   };
@@ -527,7 +606,7 @@ after(() => {
 // 1. Clean backup -> isolated restore; exclusions, runtime evidence and the
 //    baseline restoreDrill verdict (blocked with exactly 2 account blockers).
 // ---------------------------------------------------------------------------
-test('SW-563/R02 clean disposable restore: backup -> verify -> isolated restore, exclusions, measured loss, sealed runtime evidence and 2-blocker baseline', {
+test('SW-563/R02 legacy no-ledger clean restore at post-0069: backup -> verify -> isolated restore, exclusions, measured loss, sealed runtime evidence; baseline still blocked exactly 2', {
   timeout: 300_000,
 }, (t) => {
   const fixture = createFixture(t);
@@ -548,7 +627,7 @@ test('SW-563/R02 clean disposable restore: backup -> verify -> isolated restore,
   assert.equal(verified.ok, true);
   assert.equal(verified.schema.version, EXPECTED_SCHEMA_VERSION);
   assert.equal(verified.summary.db.schemaVersion, EXPECTED_SCHEMA_VERSION);
-  assert.equal(verified.summary.db.tableCount, 168);
+  assert.equal(verified.summary.db.tableCount, 171);
   assert.equal(verified.summary.profileFileCount, PROFILE.length);
   assert.equal(verified.summary.excludedFileCount, 4);
   assert.deepEqual(verified.manifest.excluded.map((entry) => entry.path).sort(),
@@ -661,9 +740,14 @@ test('SW-563/R02 clean disposable restore: backup -> verify -> isolated restore,
     const accountFacts = schemaAccountModelFacts(db);
     assert.equal(accountFacts.migrationCount, EXPECTED_SCHEMA_VERSION);
     assert.equal(accountFacts.migrationHead, EXPECTED_MIGRATIONS[EXPECTED_MIGRATIONS.length - 1]);
-    assert.deepEqual(accountFacts.proposedAccountSecurityTablesPresent, []);
-    assert.deepEqual(accountFacts.epochColumns, []);
-    assert.equal(accountFacts.migrationTextMentionsAccountEpoch, false);
+    assert.deepEqual(accountFacts.accountSecurityTablesPresent, EXPECTED_ACCOUNT_SECURITY_TABLES);
+    assert.deepEqual(accountFacts.ledgerRowCounts, {
+      shall_account_security_state: 0,
+      shall_account_revocation: 0,
+      shall_account_security_audit: 0,
+    });
+    assert.deepEqual(accountFacts.epochColumns, EXPECTED_ACCOUNT_EPOCH_COLUMNS);
+    assert.equal(accountFacts.migrationTextMentionsAccountEpoch, true);
 
     const manifest = report.runtimeManifest;
     assert.equal(manifest.runtime.sealed, true);
@@ -735,8 +819,9 @@ test('SW-563/R02 clean disposable restore: backup -> verify -> isolated restore,
     assert.equal(resourcesAfter.includes('ChildProcess'), false);
     assert.equal(resourcesBefore.includes('ChildProcess'), false);
 
-    evidence.scenarios.cleanBackupToIsolatedRestore = {
+    evidence.scenarios.legacyNoLedgerRestoreBlocked2 = {
       ok: true,
+      mode: 'post-0069 schema, zero account-security ledger rows (legacy/account-free evidence path)',
       timingsMs: {
         createWall: round3(createWallMs),
         verifyWall: round3(verifyWallMs),
@@ -797,7 +882,8 @@ test('SW-563/R02 clean disposable restore: backup -> verify -> isolated restore,
         checks: Object.fromEntries(Object.entries(drill.checks).map(([name, value]) => [name, value.ok])),
         blockers: drill.blockers.map((blocker) => blocker.code),
       },
-      accountModelAbsent: accountFacts,
+      accountModelFacts: accountFacts,
+      accountEvidenceEmitted: false,
       wiring,
       liveDataDirUnchanged: true,
       auditChainVerified: true,
@@ -806,7 +892,256 @@ test('SW-563/R02 clean disposable restore: backup -> verify -> isolated restore,
   } finally {
     db?.close();
   }
-  t.diagnostic(`clean: ${restored.recoveryTime.elapsedMs}ms service recovery; intentionalLoss=${loss.intentionalRows} rows/${loss.intentionalBytes} B; unintendedLoss=0; restoreDrill blocked ${JSON.stringify(blockers)}`);
+  t.diagnostic(`legacy no-ledger: ${restored.recoveryTime.elapsedMs}ms service recovery; intentionalLoss=${loss.intentionalRows} rows/${loss.intentionalBytes} B; unintendedLoss=0; restoreDrill blocked ${JSON.stringify(blockers)}`);
+});
+
+// ---------------------------------------------------------------------------
+// 1b. Post-0069 genuine account-security ledger: clean restore passes
+//     restoreDrill with 0 blockers only because real product-db ledger rows
+//     were retained and re-derived (not inferred, not caller-supplied).
+// ---------------------------------------------------------------------------
+test('SW-563/R02 genuine account ledger clean restore: product-db account evidence resolves both blockers (restoreDrill pass, 0 blockers)', {
+  timeout: 300_000,
+}, (t) => {
+  const fixture = createFixture(t, { accountSecurity: 'granted' });
+  const liveBefore = treeFingerprint(fixture.live);
+  const createStart = performance.now();
+  const created = backupFixture(fixture);
+  const createWallMs = performance.now() - createStart;
+  assert.equal(created.ok, true);
+  const verifyStart = performance.now();
+  const verified = verifyFullDatabaseBackup({ archivePath: created.archivePath, passphrase: PASSPHRASE });
+  const verifyWallMs = performance.now() - verifyStart;
+  assert.equal(verified.ok, true);
+  assert.equal(verified.schema.version, EXPECTED_SCHEMA_VERSION);
+  assert.equal(verified.summary.db.tableCount, 171);
+  const snapshotRows = (name) => verified.meta.db.snapshot.tables.find((row) => row.name === name)?.rows ?? null;
+  assert.equal(snapshotRows('shall_account_security_state'), 1, 'archive carries the account security state row');
+  assert.equal(snapshotRows('shall_account_security_audit'), 1, 'archive carries the consent audit row');
+  assert.equal(snapshotRows('shall_account_revocation'), 0);
+  assert.equal(snapshotRows('shall_accounts'), 0, 'account identity table remains excluded');
+  assert.equal(snapshotRows('shall_account_sessions'), 0, 'account credentials/sessions remain excluded');
+  const excludedTableNames = new Set(verified.meta.db.excludedTables.map((entry) => entry.name));
+  for (const name of EXPECTED_ACCOUNT_SECURITY_TABLES) {
+    assert.equal(excludedTableNames.has(name), false, `${name} is not an excluded table`);
+  }
+
+  const profilePaths = verified.meta.profile.files.map((file) => file.path).sort();
+  const sourceBefore = manifestFor({ fixture, profilePaths, profileId: 'w563-ledger-source' });
+  const restoreStart = performance.now();
+  const restored = restoreFullDatabaseBackup({
+    archivePath: created.archivePath,
+    passphrase: PASSPHRASE,
+    targetDir: join(fixture.root, 'ledger-target'),
+    liveDataDir: fixture.live,
+    confirm: true,
+    currentSecurity: SECURITY,
+    accountId: 'acc_u1',
+    now: new Date(RESTORE_ISO),
+  });
+  const restoreWallMs = performance.now() - restoreStart;
+  assert.equal(restored.ok, true);
+  assert.equal(restored.complete, true);
+  assert.equal(restored.outcome, 'restored_and_schema_verified');
+  assert.equal(restored.schema.migrationsBefore, EXPECTED_SCHEMA_VERSION);
+  assert.equal(restored.schema.migrationsAfter, EXPECTED_SCHEMA_VERSION);
+  assert.deepEqual(restored.schema.applied, []);
+  assert.equal(restored.recoveryTime.status, 'measured');
+
+  const targetDir = restored.targetDir;
+  const targetDbPath = join(targetDir, 'shall-control-center.db');
+  const report = readReport(targetDir);
+  const expectedAccount = { accountId: 'acc_u1', consentEpoch: 1, revocationEpoch: 0, revoked: [] };
+
+  assert.equal(report.accountEvidence.schema, 'shall.isolated-full-restore.account-evidence.v1');
+  assert.deepEqual(report.accountEvidence.provenance, { evidenceSource: 'product-db', productModel: 'present' });
+  assert.equal(report.accountEvidence.accountId, 'acc_u1');
+  assert.equal(report.accountEvidence.databaseFile, 'shall-control-center.db');
+  for (const side of ['source', 'target']) {
+    const manifest = report.accountEvidence[side];
+    assert.equal(manifest.schema, 'shall.isolated-full-restore.account-manifest.v2');
+    assert.equal(manifest.version, 2);
+    assert.deepEqual(manifest.provenance, { evidenceSource: 'product-db', productModel: 'present' });
+    assert.equal(manifest.side, side);
+    assert.equal(manifest.binding.archiveSha256, report.archive.archiveSha256);
+    assert.equal(manifest.binding.backupId, report.archive.backupId);
+    assert.deepEqual(manifest.account, expectedAccount);
+  }
+  assert.equal(report.accountEvidence.source.ledger.consentState, 'granted');
+  assert.equal(report.accountEvidence.source.ledger.lifecycleState, 'active');
+  assert.equal(report.accountEvidence.source.ledger.ledgerDigest, report.accountEvidence.target.ledger.ledgerDigest);
+  assert.equal(report.securitySnapshot.accountId, 'acc_u1');
+  assert.equal(report.securitySnapshot.consentEpoch, 1);
+  assert.equal(report.securitySnapshot.revocationEpoch, 0);
+  assert.equal(restored.accountEvidence?.accountId, 'acc_u1');
+
+  const authoritativeAccount = verifyRestoreAccountEvidence({ targetDir });
+  assert.equal(authoritativeAccount.ok, true);
+  assert.equal(authoritativeAccount.accountId, 'acc_u1');
+  assert.deepEqual(authoritativeAccount.sourceAccount, expectedAccount);
+  assert.deepEqual(authoritativeAccount.targetAccount, expectedAccount);
+  assert.equal(verifyRestoreAuditChain({ targetDir }).ok, true);
+  assert.equal(verifyRestoreRuntimeManifest({ targetDir }).ok, true);
+  assert.deepEqual(treeFingerprint(fixture.live), liveBefore);
+  assert.equal(sha256Hex(readFileSync(created.archivePath)), created.archiveSha256);
+  assertNoMarkersInTree(targetDir);
+
+  // Measured data loss / row+byte counts for the genuine-ledger fixture.
+  const loss = restored.dataLoss;
+  assert.equal(loss.status, 'measured');
+  assert.equal(loss.unintendedRows, 0);
+  assert.equal(loss.unintendedBytes, 0);
+  assert.ok(loss.intentionalRows > 0);
+  assert.ok(loss.intentionalBytes > 0);
+  assert.equal(loss.rows, loss.intentionalRows + loss.unintendedRows);
+  assert.equal(loss.bytes, loss.intentionalBytes + loss.unintendedBytes);
+  assert.equal(restored.dataComparison.commonTablesDigestMatched, true);
+  assert.equal(
+    restored.dataComparison.source.rowCount - restored.dataComparison.restored.rowCount,
+    loss.intentionalRows,
+  );
+  assert.equal(restored.dataComparison.unintendedLoss.rows, 0);
+  assert.equal(restored.dataComparison.unintendedLoss.bytes, 0);
+
+  const db = new DatabaseSync(targetDbPath, { readOnly: true });
+  let restoredLedgerCounts;
+  let accountFacts;
+  try {
+    for (const name of EXCLUDED_TABLE_ROWS) {
+      assert.equal(db.prepare(`SELECT COUNT(*) AS c FROM "${name}"`).get().c, 0, `${name} remains empty`);
+    }
+    restoredLedgerCounts = {
+      shall_account_security_state: db.prepare('SELECT COUNT(*) AS c FROM shall_account_security_state').get().c,
+      shall_account_revocation: db.prepare('SELECT COUNT(*) AS c FROM shall_account_revocation').get().c,
+      shall_account_security_audit: db.prepare('SELECT COUNT(*) AS c FROM shall_account_security_audit').get().c,
+      shall_accounts: db.prepare('SELECT COUNT(*) AS c FROM shall_accounts').get().c,
+      shall_account_sessions: db.prepare('SELECT COUNT(*) AS c FROM shall_account_sessions').get().c,
+    };
+    assert.deepEqual(restoredLedgerCounts, {
+      shall_account_security_state: 1,
+      shall_account_revocation: 0,
+      shall_account_security_audit: 1,
+      shall_accounts: 0,
+      shall_account_sessions: 0,
+    });
+    accountFacts = schemaAccountModelFacts(db);
+    assert.deepEqual(accountFacts.accountSecurityTablesPresent, EXPECTED_ACCOUNT_SECURITY_TABLES);
+    assert.deepEqual(accountFacts.ledgerRowCounts, {
+      shall_account_security_state: restoredLedgerCounts.shall_account_security_state,
+      shall_account_revocation: restoredLedgerCounts.shall_account_revocation,
+      shall_account_security_audit: restoredLedgerCounts.shall_account_security_audit,
+    });
+    assert.equal(accountFacts.migrationCount, EXPECTED_SCHEMA_VERSION);
+    assert.equal(accountFacts.migrationHead, EXPECTED_MIGRATIONS[EXPECTED_MIGRATIONS.length - 1]);
+  } finally {
+    db.close();
+  }
+
+  const sourceAfter = manifestFor({ fixture, profilePaths, profileId: 'w563-ledger-source' });
+  const targetAfter = manifestFor({
+    fixture, profilePaths, profileId: 'w563-ledger-target', targetDir, dbPath: targetDbPath, isolated: true,
+  });
+  const targetBefore = {
+    profile: { profileId: 'w563-ledger-target', path: targetDir },
+    isolated: true,
+    files: [],
+    data: { tables: [] },
+  };
+  const receipts = readReceipts(targetDir);
+  assert.equal(receipts.length, 2);
+  const evaluation = evaluateServiceRestoreEvidence({
+    report,
+    receipts,
+    verifiedBackup: verified,
+    sourceBefore,
+    sourceAfter,
+    targetBefore,
+    targetAfter,
+    sourceProfileId: 'w563-ledger-source',
+    targetProfileId: 'w563-ledger-target',
+    planId: 'w563-v10-r02-genuine-account-ledger-rehearsal',
+    expectedSchema: expectedSchema(),
+    targetDir,
+  }, { now: EVAL_NOW });
+  const drill = evaluation.report;
+  assert.equal(drill.verdict, 'pass');
+  assert.equal(drill.ok, true);
+  assert.deepEqual(drill.blockers, []);
+  assert.equal(drill.checks.security.ok, true);
+  assert.equal(drill.checks.security.accountId, 'acc_u1');
+  assert.equal(drill.checks.security.consentEpochDelta, 0);
+  assert.equal(drill.checks.security.revocationEpochDelta, 0);
+  assert.equal(drill.checks.runtime.ok, true);
+  assert.equal(drill.diff.identical, true);
+  assert.deepEqual(evaluation.input.sourceBefore.account, expectedAccount);
+  assert.deepEqual(evaluation.input.sourceAfter.account, expectedAccount);
+  assert.deepEqual(evaluation.input.targetAfter.account, expectedAccount);
+  const verifiedAccountInput = verifyServiceAccountEvidence(report, {
+    sourceBefore,
+    sourceAfter,
+    targetAfter,
+    targetDir,
+  });
+  assert.equal(verifiedAccountInput.ok, true);
+  assert.equal(verifiedAccountInput.accountId, 'acc_u1');
+
+  evidence.scenarios.genuineLedgerRestorePass = {
+    ok: true,
+    mode: 'post-0069 schema with genuine granted account-security ledger (product-db/present)',
+    timingsMs: {
+      createWall: round3(createWallMs),
+      verifyWall: round3(verifyWallMs),
+      restoreWall: round3(restoreWallMs),
+      serviceRecovery: restored.recoveryTime.elapsedMs,
+    },
+    archive: {
+      bytes: created.bytes,
+      sha256: created.archiveSha256,
+      backupId: created.backupId,
+      schemaVersion: verified.schema.version,
+    },
+    data: {
+      source: restored.dataComparison.source,
+      archivedAfterPolicy: restored.dataComparison.archivedAfterPolicy,
+      restored: restored.dataComparison.restored,
+      intentionalLoss: { rows: loss.intentionalRows, bytes: loss.intentionalBytes },
+      unintendedLoss: { rows: loss.unintendedRows, bytes: loss.unintendedBytes },
+      excludedTablesEmptied: EXCLUDED_TABLE_ROWS.length,
+      profileFilesRestored: restored.profileFiles.restored,
+      profileFileBytes: restored.profileFiles.bytes,
+    },
+    migration: {
+      before: restored.schema.migrationsBefore,
+      after: restored.schema.migrationsAfter,
+      applied: restored.schema.applied,
+      status: restored.schema.status,
+    },
+    accountEvidence: {
+      schema: report.accountEvidence.schema,
+      provenance: report.accountEvidence.provenance,
+      accountId: report.accountEvidence.accountId,
+      sourceAccount: report.accountEvidence.source.account,
+      targetAccount: report.accountEvidence.target.account,
+      ledgerDigestMatches: report.accountEvidence.source.ledger.ledgerDigest
+        === report.accountEvidence.target.ledger.ledgerDigest,
+      sourceLedgerLifecycle: report.accountEvidence.source.ledger.lifecycleState,
+      sourceLedgerConsent: report.accountEvidence.source.ledger.consentState,
+      verifiedByVerifyRestoreAccountEvidence: true,
+    },
+    restoredLedgerCounts,
+    accountModelFacts: accountFacts,
+    restoreDrill: {
+      verdict: drill.verdict,
+      ok: drill.ok,
+      blockerCount: drill.blockers.length,
+      blockerCounts: countBlockers(drill),
+      checks: Object.fromEntries(Object.entries(drill.checks).map(([name, value]) => [name, value.ok])),
+    },
+    auditChainVerified: true,
+    runtimeManifestVerified: true,
+    liveDataDirUnchanged: true,
+  };
+  t.diagnostic(`genuine ledger: ${restored.recoveryTime.elapsedMs}ms service recovery; intentionalLoss=${loss.intentionalRows} rows/${loss.intentionalBytes} B; unintendedLoss=0; restoreDrill verdict=${drill.verdict}, blockers=${drill.blockers.length}, provenance=product-db/present`);
 });
 
 // ---------------------------------------------------------------------------
@@ -1186,217 +1521,184 @@ test('SW-563/R02 interrupted/partial migration seam removes the isolated target 
 });
 
 // ---------------------------------------------------------------------------
-// 4. Wrong account identity: no product account model at this base; an
-//    account-bound archive is refused; caller-supplied account manifests can
-//    only exercise the evaluator contract and mismatches still block.
+// 4. Post-0069 genuine account ledger identity / consent / revocation gates:
+//    wrong account scope, multi-account ambiguity, not-recorded/withdrawn
+//    consent, revoked lifecycle and post-backup epoch/revocation changes all
+//    fail closed. The account-bound envelope tag is still refused.
 // ---------------------------------------------------------------------------
-test('SW-563/R02 wrong account identity: account-bound archive refused; caller-supplied manifest mismatch/revocation loss blocks; product model absent at base', {
+test('SW-563/R02 post-0069 account identity/ledger gates: wrong account scope, multi-account scope, consent/lifecycle and post-backup revocation fail closed', {
   timeout: 300_000,
 }, (t) => {
-  const fixture = createFixture(t);
-  const liveBefore = treeFingerprint(fixture.live);
-  const created = backupFixture(fixture);
-  assert.equal(created.ok, true);
-  const verified = verifyFullDatabaseBackup({ archivePath: created.archivePath, passphrase: PASSPHRASE });
-  assert.equal(verified.ok, true);
-  const profilePaths = verified.meta.profile.files.map((file) => file.path).sort();
-  const sourceBefore = manifestFor({ fixture, profilePaths, profileId: 'w563-acct-source' });
-  const restored = restoreFullDatabaseBackup({
-    archivePath: created.archivePath,
+  const failed = (label, code, extra = {}) => {
+    assert.equal(code, extra.expectedCode, `${label}: ${code}`);
+    assert.equal(extra.targetAbsent, true, `${label}: target must be absent after refusal`);
+    return { code, targetAbsent: true };
+  };
+  const attempt = (fixture, created, label, extra = {}) => {
+    const targetDir = join(fixture.root, `gate-${label}`);
+    const result = captureThrow(() => restoreFullDatabaseBackup({
+      archivePath: created.archivePath,
+      passphrase: PASSPHRASE,
+      targetDir,
+      liveDataDir: fixture.live,
+      confirm: true,
+      currentSecurity: SECURITY,
+      now: new Date(RESTORE_ISO),
+      ...extra,
+    }));
+    return { ...result, targetDir, targetAbsent: existsSync(targetDir) === false };
+  };
+
+  // Wrong account scope: the single-account ledger carries only acc_u1.
+  const singleFixture = createFixture(t, { accountSecurity: 'granted' });
+  const singleCreated = backupFixture(singleFixture);
+  const wrongScope = attempt(singleFixture, singleCreated, 'wrong-account-scope', { accountId: 'acc_u2' });
+  assert.equal(wrongScope.threw, true);
+  const wrongScopeResult = failed('wrong-account-scope', wrongScope.code, {
+    expectedCode: E.ACCOUNT_SECURITY_SCOPE_MISMATCH,
+    targetAbsent: wrongScope.targetAbsent,
+  });
+
+  // Multi-account ledger: no explicit accountId is ambiguous; the explicit
+  // accountId selects the genuine ledger for acc_u2 and yields product-db
+  // evidence for that account only.
+  const multiFixture = createFixture(t, { accountSecurity: 'multi' });
+  const multiCreated = backupFixture(multiFixture);
+  const ambiguous = attempt(multiFixture, multiCreated, 'multi-account-ambiguous');
+  assert.equal(ambiguous.threw, true);
+  const ambiguousResult = failed('multi-account-ambiguous', ambiguous.code, {
+    expectedCode: E.ACCOUNT_SECURITY_SCOPE_REQUIRED,
+    targetAbsent: ambiguous.targetAbsent,
+  });
+  const scopedTarget = join(multiFixture.root, 'multi-account-acc-u2-target');
+  const scoped = restoreFullDatabaseBackup({
+    archivePath: multiCreated.archivePath,
     passphrase: PASSPHRASE,
-    targetDir: join(fixture.root, 'account-baseline-target'),
-    liveDataDir: fixture.live,
+    targetDir: scopedTarget,
+    liveDataDir: multiFixture.live,
     confirm: true,
     currentSecurity: SECURITY,
+    accountId: 'acc_u2',
     now: new Date(RESTORE_ISO),
   });
-  assert.equal(restored.ok, true);
-  const targetDir = restored.targetDir;
-  const targetDbPath = join(targetDir, 'shall-control-center.db');
-  const report = readReport(targetDir);
-  const receipts = readReceipts(targetDir);
-  const sourceAfter = manifestFor({ fixture, profilePaths, profileId: 'w563-acct-source' });
-  const targetAfter = manifestFor({
-    fixture, profilePaths, profileId: 'w563-acct-target', targetDir, dbPath: targetDbPath, isolated: true,
+  assert.equal(scoped.ok, true);
+  assert.equal(scoped.complete, true);
+  assert.equal(scoped.report.accountEvidence.accountId, 'acc_u2');
+  assert.deepEqual(scoped.report.accountEvidence.source.account, {
+    accountId: 'acc_u2', consentEpoch: 1, revocationEpoch: 0, revoked: [],
   });
-  const targetBefore = {
-    profile: { profileId: 'w563-acct-target', path: targetDir },
-    isolated: true,
-    files: [],
-    data: { tables: [] },
-  };
-  const baseline = evaluateServiceRestoreEvidence({
-    report,
-    receipts,
-    verifiedBackup: verified,
-    sourceBefore,
-    sourceAfter,
-    targetBefore,
-    targetAfter,
-    sourceProfileId: 'w563-acct-source',
-    targetProfileId: 'w563-acct-target',
-    planId: 'w563-v10-r02-account-rehearsal',
-    expectedSchema: expectedSchema(),
-    targetDir,
-  }, { now: EVAL_NOW });
-  assert.equal(baseline.report.verdict, 'blocked');
-  assert.deepEqual(countBlockers(baseline.report), { account_manifest_missing: 2 });
-  assert.equal(baseline.report.blockers.length, 2);
+  assert.equal(verifyRestoreAccountEvidence({ targetDir: scoped.targetDir }).ok, true);
 
-  // An archive carrying an account ownership tag is refused: the service's
-  // full-database archive is deliberately account-free and has no account
-  // identity input to compare against. The re-encrypted archive below differs
-  // from the valid one only by accountId.
-  const decrypted = decryptEncryptedBackup(readFileSync(created.archivePath), PASSPHRASE);
-  const accountBoundBytes = rebuildServiceArchive({
-    decrypted, verified, accountId: 'acc_w563_wrong_account',
+  // Consent/state gates on genuine ledger rows.
+  const notRecordedFixture = createFixture(t, { accountSecurity: 'not_recorded' });
+  const notRecorded = attempt(notRecordedFixture, backupFixture(notRecordedFixture), 'not-recorded-consent');
+  assert.equal(notRecorded.code, E.ACCOUNT_SECURITY_CONSENT_REQUIRED);
+  assert.equal(notRecorded.targetAbsent, true);
+
+  const withdrawnFixture = createFixture(t, { accountSecurity: 'withdrawn' });
+  const withdrawn = attempt(withdrawnFixture, backupFixture(withdrawnFixture), 'withdrawn-consent');
+  assert.equal(withdrawn.code, E.ACCOUNT_SECURITY_CONSENT_REQUIRED);
+  assert.equal(withdrawn.targetAbsent, true);
+
+  const revokedFixture = createFixture(t, { accountSecurity: 'revoked' });
+  const revoked = attempt(revokedFixture, backupFixture(revokedFixture), 'revoked-lifecycle');
+  assert.equal(revoked.code, E.ACCOUNT_SECURITY_REVOKED);
+  assert.equal(revoked.targetAbsent, true);
+
+  // Source advances after the backup: a revocation and a consent epoch
+  // regression must both fail closed (the archive is stale for that account).
+  const revokedAfterFixture = createFixture(t, { accountSecurity: 'granted' });
+  const revokedAfterCreated = backupFixture(revokedAfterFixture);
+  mutateLiveDb(revokedAfterFixture, (db) => {
+    revokeAccount(db, { accountId: 'acc_u1', actor: 'owner:u1', at: T_REVOKE });
   });
-  const accountBoundPath = join(fixture.root, 'account-bound.shallenc');
+  const revokedAfter = attempt(revokedAfterFixture, revokedAfterCreated, 'revoked-after-backup');
+  assert.equal(revokedAfter.code, E.ACCOUNT_SECURITY_REVOKED);
+  assert.equal(revokedAfter.targetAbsent, true);
+
+  const regressedAfterFixture = createFixture(t, { accountSecurity: 'granted' });
+  const regressedAfterCreated = backupFixture(regressedAfterFixture);
+  mutateLiveDb(regressedAfterFixture, (db) => {
+    withdrawAccountConsent(db, { accountId: 'acc_u1', actor: 'owner:u1', at: T_WITHDRAW });
+    grantAccountConsent(db, { accountId: 'acc_u1', actor: 'owner:u1', at: T_REGANT });
+  });
+  const regressedAfter = attempt(regressedAfterFixture, regressedAfterCreated, 'epoch-regressed-after-backup');
+  assert.equal(regressedAfter.code, E.ACCOUNT_SECURITY_EPOCH_REGRESSED);
+  assert.equal(regressedAfter.targetAbsent, true);
+
+  const corruptAfterFixture = createFixture(t, { accountSecurity: 'granted' });
+  const corruptAfterCreated = backupFixture(corruptAfterFixture);
+  mutateLiveDb(corruptAfterFixture, (db) => {
+    db.exec('DROP TRIGGER trg_shall_account_security_audit_no_delete');
+    db.prepare('DELETE FROM shall_account_security_audit WHERE account_id = ?').run('acc_u1');
+  });
+  const corruptAfter = attempt(corruptAfterFixture, corruptAfterCreated, 'corrupt-ledger-after-backup');
+  assert.equal(corruptAfter.code, E.ACCOUNT_SECURITY_LEDGER_INVALID);
+  assert.equal(corruptAfter.targetAbsent, true);
+
+  // Envelope accountId remains forbidden: genuine account identity lives in
+  // the product-db ledger, not in an account-bound envelope. Re-encrypting a
+  // valid ledger archive with only accountId added is refused.
+  const boundFixture = createFixture(t, { accountSecurity: 'granted' });
+  const boundCreated = backupFixture(boundFixture);
+  const boundVerified = verifyFullDatabaseBackup({
+    archivePath: boundCreated.archivePath, passphrase: PASSPHRASE,
+  });
+  assert.equal(boundVerified.ok, true);
+  const decrypted = decryptEncryptedBackup(readFileSync(boundCreated.archivePath), PASSPHRASE);
+  const accountBoundBytes = rebuildServiceArchive({
+    decrypted, verified: boundVerified, accountId: 'acc_w563_wrong_account',
+  });
+  const accountBoundPath = join(boundFixture.root, 'account-bound.shallenc');
   writeFileSync(accountBoundPath, accountBoundBytes, { mode: 0o600 });
   const boundVerify = captureThrow(() => verifyFullDatabaseBackup({
     archivePath: accountBoundPath, passphrase: PASSPHRASE,
   }));
   assert.equal(boundVerify.code, E.ARCHIVE_META_MISMATCH);
-  const boundTarget = join(fixture.root, 'account-bound-target');
+  const boundTarget = join(boundFixture.root, 'account-bound-target');
   const boundRestore = captureThrow(() => restoreFullDatabaseBackup({
     archivePath: accountBoundPath,
     passphrase: PASSPHRASE,
     targetDir: boundTarget,
-    liveDataDir: fixture.live,
+    liveDataDir: boundFixture.live,
     confirm: true,
     currentSecurity: SECURITY,
+    accountId: 'acc_u1',
     now: new Date(RESTORE_ISO),
   }));
   assert.equal(boundRestore.code, E.ARCHIVE_META_MISMATCH);
   assert.equal(existsSync(boundTarget), false);
-  assert.match(String(boundVerify.message), /account-bound|accountId/i);
 
-  // Caller-supplied account manifests (explicitly synthetic contract helper,
-  // productModel:'absent', acknowledgement required and never used by default).
-  const sourceAccount = Object.freeze({
-    accountId: 'acc_w563_owner', consentEpoch: 4, revocationEpoch: 7, revoked: ['device:d1'],
-  });
-  const targetAccount = Object.freeze({ ...sourceAccount });
-  const sourceManifest = createSealedAccountManifest({
-    account: sourceAccount, side: 'source', actualManifest: baseline.input.sourceBefore,
-  });
-  const targetManifest = createSealedAccountManifest({
-    account: targetAccount, side: 'target', actualManifest: baseline.input.targetAfter,
-  });
-  assert.equal(verifyServiceAccountManifest(sourceManifest, {
-    side: 'source', actualManifest: baseline.input.sourceBefore,
-  }).ok, true);
-  assert.equal(verifyServiceAccountManifest(targetManifest, {
-    side: 'target', actualManifest: baseline.input.targetAfter,
-  }).ok, true);
-  const unacknowledged = applyVerifiedServiceAccountManifests(baseline.input, { sourceManifest, targetManifest });
-  assert.equal(unacknowledged.ok, false);
-  assert.deepEqual(unacknowledged.problems, ['account_manifest_product_model_absent_not_acknowledged']);
-  assert.equal(evaluateRestoreRehearsal(unacknowledged.input, { now: EVAL_NOW }).verdict, 'blocked');
-
-  const applied = applyVerifiedServiceAccountManifests(baseline.input, {
-    sourceManifest, targetManifest, acknowledgeProductModelAbsent: true,
-  });
-  assert.equal(applied.ok, true);
-  const contractDrill = evaluateRestoreRehearsal(applied.input, { now: EVAL_NOW });
-  assert.equal(contractDrill.verdict, 'pass', 'caller-supplied contract-only control passes: only the 2 account fields were missing');
-  assert.deepEqual(contractDrill.blockers, []);
-
-  const variant = (overrides) => {
-    const manifest = createSealedAccountManifest({
-      account: { ...targetAccount, ...overrides },
-      side: 'target',
-      actualManifest: baseline.input.targetAfter,
-    });
-    const appliedVariant = applyVerifiedServiceAccountManifests(baseline.input, {
-      sourceManifest, targetManifest: manifest, acknowledgeProductModelAbsent: true,
-    });
-    assert.equal(appliedVariant.ok, true, 'sealed caller-supplied manifest attaches; the evaluator must block');
-    return evaluateRestoreRehearsal(appliedVariant.input, { now: EVAL_NOW });
-  };
-  const wrongAccountDrill = variant({ accountId: 'acc_w563_wrong_account' });
-  assert.equal(wrongAccountDrill.verdict, 'blocked');
-  assert.ok(wrongAccountDrill.blockers.some((blocker) => blocker.code === 'restoreDrill/account_mismatch'));
-  assert.equal(wrongAccountDrill.checks.security.diff.accountChanged, true);
-
-  const revokedLostDrill = variant({ revoked: [] });
-  assert.equal(revokedLostDrill.verdict, 'blocked');
-  assert.ok(revokedLostDrill.blockers.some((blocker) => blocker.code === 'restoreDrill/revocation_lost'));
-
-  const epochRegressedDrill = variant({ revocationEpoch: targetAccount.revocationEpoch - 1 });
-  assert.equal(epochRegressedDrill.verdict, 'blocked');
-  assert.ok(epochRegressedDrill.blockers.some((blocker) => blocker.code === 'restoreDrill/revocation_epoch_regressed'));
-
-  const swappedCheck = verifyServiceAccountManifest(sourceManifest, {
-    side: 'target', actualManifest: baseline.input.targetAfter,
-  });
-  assert.equal(swappedCheck.ok, false);
-  assert.ok(swappedCheck.problems.includes('account_manifest_side_mismatch'));
-  assert.ok(swappedCheck.problems.includes('account_manifest_binding_mismatch'));
-  const swappedApply = applyVerifiedServiceAccountManifests(baseline.input, {
-    sourceManifest: targetManifest, targetManifest: sourceManifest, acknowledgeProductModelAbsent: true,
-  });
-  assert.equal(swappedApply.ok, false);
-  assert.equal(swappedApply.input, baseline.input);
-  assert.deepEqual(countBlockers(evaluateRestoreRehearsal(swappedApply.input, { now: EVAL_NOW })), { account_manifest_missing: 2 });
-
-  const db = new DatabaseSync(targetDbPath, { readOnly: true });
-  let accountFacts;
-  try {
-    accountFacts = schemaAccountModelFacts(db);
-  } finally {
-    db.close();
-  }
-  assert.equal(accountFacts.migrationCount, EXPECTED_SCHEMA_VERSION);
-  assert.deepEqual(accountFacts.proposedAccountSecurityTablesPresent, []);
-  assert.deepEqual(accountFacts.epochColumns, []);
-  assert.equal(accountFacts.migrationTextMentionsAccountEpoch, false);
-
-  // No wrong-account restore can be "correct" here: the archive is account-free
-  // and the service rejects an account-bound archive; product account state is
-  // absent. The default baseline remains untouched by the synthetic contract.
-  const finalBaseline = evaluateServiceRestoreEvidence({
-    report,
-    receipts,
-    verifiedBackup: verified,
-    sourceBefore,
-    sourceAfter,
-    targetBefore,
-    targetAfter,
-    sourceProfileId: 'w563-acct-source',
-    targetProfileId: 'w563-acct-target',
-    planId: 'w563-v10-r02-account-rehearsal',
-    expectedSchema: expectedSchema(),
-    targetDir,
-  }, { now: EVAL_NOW });
-  assert.equal(finalBaseline.report.verdict, 'blocked');
-  assert.deepEqual(countBlockers(finalBaseline.report), { account_manifest_missing: 2 });
-  assert.deepEqual(treeFingerprint(fixture.live), liveBefore);
-
-  evidence.scenarios.wrongAccountIdentity = {
+  evidence.scenarios.genuineAccountGates = {
     ok: true,
-    baseline: {
-      verdict: baseline.report.verdict,
-      blockerCount: baseline.report.blockers.length,
-      blockerCounts: countBlockers(baseline.report),
+    wrongAccountScope: wrongScopeResult,
+    multiAccountScope: {
+      ambiguousCode: ambiguousResult.code,
+      ambiguousTargetAbsent: true,
+      explicitAccountId: 'acc_u2',
+      explicitRestoreOk: scoped.ok === true,
+      explicitAccountEvidenceAccountId: scoped.report.accountEvidence.accountId,
+      explicitAccount: scoped.report.accountEvidence.source.account,
+      explicitRestoreAccountEvidenceVerified: true,
     },
-    accountBoundArchive: {
+    consentAndLifecycleGates: {
+      notRecordedCode: notRecorded.code,
+      withdrawnCode: withdrawn.code,
+      revokedCode: revoked.code,
+      allTargetsAbsent: [notRecorded, withdrawn, revoked].every((entry) => entry.targetAbsent === true),
+    },
+    sourceAdvancedAfterBackup: {
+      revokedCode: revokedAfter.code,
+      epochRegressedCode: regressedAfter.code,
+      corruptLedgerCode: corruptAfter.code,
+      allTargetsAbsent: [revokedAfter, regressedAfter, corruptAfter].every((entry) => entry.targetAbsent === true),
+    },
+    accountBoundEnvelopeRejected: {
       verifyCode: boundVerify.code,
       restoreCode: boundRestore.code,
       targetAbsent: true,
-      meaning: 'The isolated full-database archive must be account-free; verifyArchiveInternal rejects any non-null envelope accountId. There is no expectedAccountId input on this service.',
+      meaning: 'The isolated full-database archive must be account-free (envelope accountId null); genuine identity is in the product-db account-security ledger, not in an account-bound envelope.',
     },
-    callerSuppliedAccountContractOnly: {
-      note: 'SYNTHETIC CONTRACT CONTROL ONLY — provenance is caller-supplied/productModel absent; NOT product evidence and NOT a restoreDrill/R02 pass. The default baseline above stays blocked with 2 account blockers.',
-      matchedVerdict: contractDrill.verdict,
-      wrongAccountBlockerCodes: [...new Set(wrongAccountDrill.blockers.map((blocker) => blocker.code))],
-      revokedLostBlockerCodes: [...new Set(revokedLostDrill.blockers.map((blocker) => blocker.code))],
-      epochRegressedBlockerCodes: [...new Set(epochRegressedDrill.blockers.map((blocker) => blocker.code))],
-      wrongSideProblems: swappedCheck.problems,
-      swappedApplyProblems: swappedApply.problems,
-    },
-    productAccountModelAbsent: accountFacts,
-    finalBaselineBlockerCounts: countBlockers(finalBaseline.report),
   };
-  t.diagnostic(`account: baseline blocked ${JSON.stringify(countBlockers(finalBaseline.report))}; account-bound archive ${boundVerify.code}; contract-only matched=${contractDrill.verdict}, wrong-account blocked=${wrongAccountDrill.verdict}`);
+  t.diagnostic(`post-0069 account gates: wrong-scope=${wrongScope.code}, ambiguous=${ambiguous.code}, consent=${withdrawn.code}, revoked=${revoked.code}, epoch-regressed=${regressedAfter.code}; multi-account explicit acc_u2 ok; account-bound envelope ${boundVerify.code}`);
 });
