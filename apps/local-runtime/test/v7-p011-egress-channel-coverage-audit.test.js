@@ -54,7 +54,7 @@ function fixtureRepo() {
   const dir = mkdtempSync(join(tmpdir(), 'shall-w395-repo-'));
   writeFileSync(join(dir, 'notes.txt'), 'synthetic egress audit fixture repository\n');
   const git = (args) => execFileSync('git', ['-C', dir, ...args], { encoding: 'utf8' }).trim();
-  git(['init', '-q']);
+  git(['init', '-q', '-b', 'main']);
   git(['config', 'user.email', 'audit@shall.local']);
   git(['config', 'user.name', 'W395 Audit']);
   git(['add', '.']);

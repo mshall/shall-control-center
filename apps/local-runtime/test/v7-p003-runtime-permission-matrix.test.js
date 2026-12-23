@@ -153,7 +153,7 @@ function fixtureRepo() {
   const dir = mkdtempSync(join(tmpdir(), 'shall-w374-repo-'));
   writeFileSync(join(dir, 'notes.txt'), 'synthetic w374 fixture repository\n');
   const git = (args) => execFileSync('git', ['-C', dir, ...args], { encoding: 'utf8' }).trim();
-  git(['init', '-q']);
+  git(['init', '-q', '-b', 'main']);
   git(['config', 'user.email', 'test@shall.local']);
   git(['config', 'user.name', 'W374 Test']);
   git(['add', '.']);

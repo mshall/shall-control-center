@@ -319,7 +319,7 @@ test('V6.4 capture live E2E — real headless Chromium, temp runtime/SQLite thro
     writeFileSync(join(repo, 'swap-me.txt'), 'W136 symlink-swap-after-preview target\n');
     writeFileSync(join(outside, 'outside.txt'), 'outside the approved workspace root\n');
     symlinkSync('notes.txt', join(repo, 'alias-notes.txt'));
-    git(repo, ['init', '-q']);
+    git(repo, ['init', '-q', '-b', 'main']);
     git(repo, ['config', 'user.email', 'w136-capture@shall.local']);
     git(repo, ['config', 'user.name', 'W136 Capture E2E']);
     git(repo, ['add', '.']);

@@ -9,7 +9,7 @@ import { ensureShallWorkspace } from '../src/index.js';
 
 function repo() {
   const dir = realpathSync(mkdtempSync(join(tmpdir(), 'shall-onboard-ws-')));
-  execFileSync('git', ['init', '-q'], { cwd: dir });
+  execFileSync('git', ['init', '-q', '-b', 'main'], { cwd: dir });
   return dir;
 }
 

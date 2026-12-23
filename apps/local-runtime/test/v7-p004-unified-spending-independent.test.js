@@ -1318,7 +1318,7 @@ test('W370 FIXED (SW-377): with a 1-minor unified cap a normal prompt is held bu
     assert.equal(initiative.status, 201, JSON.stringify(initiative.body));
     const workItemId = initiative.body.id;
     repoDir = realpathSync(mkdtempSync(join(tmpdir(), 'shall-w370-repo-')));
-    execFileSync('git', ['init', '-q'], { cwd: repoDir });
+    execFileSync('git', ['init', '-q', '-b', 'main'], { cwd: repoDir });
     execFileSync('git', ['config', 'user.email', 'w370@example.invalid'], { cwd: repoDir });
     execFileSync('git', ['config', 'user.name', 'W370 Test'], { cwd: repoDir });
     writeFileSync(join(repoDir, 'README.md'), '# w370 fixture\n');
