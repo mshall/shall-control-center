@@ -125,6 +125,7 @@ import { createSpendingRuntime, SpendingRuntimeError, V7_LEGACY_BUDGET_SCOPE_KEY
 // V7.1 P0-07 execution readiness runtime adapter (owner-only GET/recheck).
 import { createExecutionReadinessRuntime, buildReadinessEffectiveConfig } from './readinessRuntime.js';
 import { createV7ReadinessPolicy, v7HostReadinessObservation, v7AnnotateHardwareReport, v7BudgetReadinessFlag, readV7BudgetLimitState, v7ReadinessBackupObservation, readinessIso as v7ReadinessIso } from './v7ReadinessWiring.js';
+import { createV7ReadinessHistory, createV7ReadinessHistoryRuntime } from './v7ReadinessHistory.js';
 // V10 H01/H06/H08 read-only local help backend (SW-324): versioned source →
 // validateHelpBundle → cached in-memory helpCenter index → GET-only owner routes.
 import { createHelpRuntime, registerHelpRoutes } from './helpRuntime.js';
@@ -7632,7 +7633,14 @@ export function createApp({
   // F3 (SW-401): this runtime can egress, so egress enforcement is REQUIRED for
   // unattended readiness (the pure default treats it as optional for callers
   // that cannot egress). Supervised readiness is unaffected.
-  const v7Readiness = createExecutionReadinessRuntime({ now: v7NowFn, collect: v7ReadinessCollect, policy: createV7ReadinessPolicy() });
+  // SW-409/F4: durable, bounded, content-free check/recheck history lives in
+  // one workforce_settings row (no migration); a corrupt row fails closed
+  // (503) before a snapshot is returned and is never reset.
+  const v7ReadinessHistoryStore = createV7ReadinessHistory({ db });
+  const v7Readiness = createV7ReadinessHistoryRuntime({
+    runtime: createExecutionReadinessRuntime({ now: v7NowFn, collect: v7ReadinessCollect, policy: createV7ReadinessPolicy() }),
+    history: v7ReadinessHistoryStore,
+  });
   const v7ReadinessErrorResponse = (c, error) => c.json({
     error: typeof error?.message === 'string' ? error.message : 'execution readiness is unavailable',
     code: typeof error?.code === 'string' ? error.code : 'v7/readiness-unavailable',
@@ -7657,6 +7665,13 @@ export function createApp({
     try {
       const readiness = v7Readiness.check({ recheck: true, target: v7ReadinessTarget(c), request: v7ReadinessRequestContext(c) });
       return c.json({ readiness });
+    } catch (error) { return v7ReadinessErrorResponse(c, error); }
+  });
+  app.get('/api/v1/v7/readiness/history', (c) => {
+    try {
+      const history = v7ReadinessHistoryStore.view();
+      if (history.corrupt) return c.json({ error: 'the persisted readiness history failed integrity validation; refusing to serve or modify it', code: 'v7/readiness-history-corrupt', history }, 503);
+      return c.json({ history });
     } catch (error) { return v7ReadinessErrorResponse(c, error); }
   });
 
