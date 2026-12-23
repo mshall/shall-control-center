@@ -1,0 +1,2474 @@
+{
+  "schema": "shall.v10.p106.plugin-health-canonical-browser.evidence.v1",
+  "id": "v10-p106-plugin-health-canonical-browser-2026-12-23",
+  "kind": "v10-p106-plugin-health-canonical-browser-audit",
+  "task": "SW-437/P1-06/H05",
+  "worker": "w437-plugin-ui-browser",
+  "branch": "swarm/v10-p106-plugin-health-canonical-browser-audit",
+  "baseCommit": "a6a21a987098b3baf429b830e72440805b19f80a",
+  "testedCommit": "a6a21a987098b3baf429b830e72440805b19f80a",
+  "asOf": "2026-12-23",
+  "timezone": "Asia/Dubai",
+  "node": "v24.15.0",
+  "platform": "darwin/arm64",
+  "envGate": "SHALL_V10_P106_PLUGIN_HEALTH_CANONICAL_BROWSER=1",
+  "startedAt": "2026-12-23T04:47:49.616Z",
+  "finishedAt": "2026-12-23T04:48:02.088Z",
+  "ok": true,
+  "browser": {
+    "name": "Chromium",
+    "version": "161.0.8219.4",
+    "headless": true,
+    "via": "playwright-core"
+  },
+  "screenshots": [
+    "v10-p106-plugin-health-canonical-desktop-light.png",
+    "v10-p106-plugin-health-canonical-desktop-expired-filter.png",
+    "v10-p106-plugin-health-canonical-desktop-expired-filter-bottom.png",
+    "v10-p106-plugin-health-canonical-desktop-dark.png",
+    "v10-p106-plugin-health-canonical-mobile-390.png",
+    "v10-p106-plugin-health-canonical-mobile-rtl-390.png"
+  ],
+  "fixtures": {
+    "catalog": "REAL merged 40-entry catalog served by GET /api/v1/plugins/catalog",
+    "runtime": "temp createApp (temp SQLite + temp dataDir + dynamic loopback port); real auth gate + loopback test IdP (authTestIdp); no owner data",
+    "flows": [
+      "github",
+      "gitlab",
+      "gmail",
+      "slack",
+      "dropbox",
+      "linear"
+    ],
+    "verifyHook": "injected pluginConnectionVerify fixtures with synthetic identities and memory-vault tokens (never vendor tokens)",
+    "syntheticConnections": {
+      "github": "real POST begin + GET callback; verify hook requested scopes + expiresIn 3600s -> expected Verified (account identity, not live capability)",
+      "gitlab": "real POST begin + GET callback; verify hook granted only flow.scopes.required -> expected Limited Access",
+      "gmail": "real POST begin + GET callback; verify hook expiresIn: 0 -> runtime-produced credentialExpiresAt past -> expected Authentication Expired / credential_expired",
+      "slack": "real POST begin + GET callback; memory-vault credential deleted, same temp runtime rebooted; real reconcileWithVault marks Reconnect required -> expected Authentication Expired + Reauthentication Required (reauth_required / reconnect_required)",
+      "dropbox": "real POST begin + GET callback; persisted 0600 plugin-connections.json record has credentialExpiresAt=null then same temp runtime rebooted through the real hydrate path; real GET /api/v1/plugins/connections returns it -> expected Unknown / credential_expiry_missing",
+      "linear": "real POST begin + GET callback; persisted 0600 plugin-connections.json record has status=Reconnect required, needsReconnect=true, credentialState=expired, errorCode=credential_revoked, then same temp runtime rebooted through the real hydrate path -> expected Authentication Expired + Access Revoked (revoked / credential_revoked)"
+    },
+    "note": "Revoked and missing-expiry states are seeded through the runtime-owned persisted connection metadata file + real hydrate path because the shipped lifecycle never emits a revocation marker and always writes a credential expiry on connect. No route response is mocked; the browser only talks to real routes. The loopback IdP + injected verify hook + memory vault are local test-only."
+  },
+  "connectionStoreSeed": {
+    "file": "plugin-connections.json (runtime-owned metadata file, 0600, no credentials)",
+    "beforeSeed": {
+      "github": {
+        "id": "conn_312933c6-2a78-4139-9247-671b4fd278c4",
+        "providerId": "github",
+        "providerName": "GitHub",
+        "status": "Connected",
+        "identityVerified": true,
+        "credentialPresent": true,
+        "credentialState": "valid",
+        "credentialExpiresAt": "2026-12-23T05:47:51.379Z",
+        "needsReconnect": false,
+        "errorCode": null,
+        "grantedScopes": [
+          "read:user",
+          "repo:status",
+          "checks:read",
+          "pull_requests:read"
+        ],
+        "missingScopes": []
+      },
+      "gitlab": {
+        "id": "conn_b3dc2854-3cc2-4643-b91c-fcab9e6a3e9d",
+        "providerId": "gitlab",
+        "providerName": "GitLab",
+        "status": "Connected · Limited",
+        "identityVerified": true,
+        "credentialPresent": true,
+        "credentialState": "valid",
+        "credentialExpiresAt": "2026-12-23T05:47:51.422Z",
+        "needsReconnect": false,
+        "errorCode": null,
+        "grantedScopes": [
+          "read_user"
+        ],
+        "missingScopes": [
+          "read_api"
+        ]
+      },
+      "gmail": {
+        "id": "conn_d11ce93d-7a11-43ee-9f85-f18ab1a2e72e",
+        "providerId": "gmail",
+        "providerName": "Gmail",
+        "status": "Connected",
+        "identityVerified": true,
+        "credentialPresent": true,
+        "credentialState": "valid",
+        "credentialExpiresAt": "2026-12-23T04:47:51.456Z",
+        "needsReconnect": false,
+        "errorCode": null,
+        "grantedScopes": [
+          "openid",
+          "email",
+          "https://www.googleapis.com/auth/gmail.metadata"
+        ],
+        "missingScopes": []
+      },
+      "slack": {
+        "id": "conn_e32a13e3-96b1-44bc-95e7-0f65ab75b6c5",
+        "providerId": "slack",
+        "providerName": "Slack",
+        "status": "Connected",
+        "identityVerified": true,
+        "credentialPresent": true,
+        "credentialState": "valid",
+        "credentialExpiresAt": "2026-12-23T05:47:51.509Z",
+        "needsReconnect": false,
+        "errorCode": null,
+        "grantedScopes": [
+          "channels:read",
+          "groups:read",
+          "channels:history",
+          "search:read"
+        ],
+        "missingScopes": []
+      },
+      "dropbox": {
+        "id": "conn_5b5f9655-efac-4bbd-8e68-fcee43774672",
+        "providerId": "dropbox",
+        "providerName": "Dropbox",
+        "status": "Connected",
+        "identityVerified": true,
+        "credentialPresent": true,
+        "credentialState": "valid",
+        "credentialExpiresAt": "2026-12-23T05:47:51.550Z",
+        "needsReconnect": false,
+        "errorCode": null,
+        "grantedScopes": [
+          "account_info.read",
+          "files.metadata.read"
+        ],
+        "missingScopes": []
+      },
+      "linear": {
+        "id": "conn_ca80798a-96e2-4994-8b92-dd16ac4cb532",
+        "providerId": "linear",
+        "providerName": "Linear",
+        "status": "Connected",
+        "identityVerified": true,
+        "credentialPresent": true,
+        "credentialState": "valid",
+        "credentialExpiresAt": "2026-12-23T05:47:51.583Z",
+        "needsReconnect": false,
+        "errorCode": null,
+        "grantedScopes": [
+          "read"
+        ],
+        "missingScopes": []
+      }
+    },
+    "note": "after the real begin/callback connections, the same temp runtime is closed and its own persisted metadata file is edited; the runtime is then rebooted and hydrates through the real path, and the real GET /api/v1/plugins/connections serves the records to Chromium",
+    "seeded": {
+      "dropbox": {
+        "change": "credentialExpiresAt=null",
+        "record": {
+          "id": "conn_5b5f9655-efac-4bbd-8e68-fcee43774672",
+          "providerId": "dropbox",
+          "providerName": "Dropbox",
+          "status": "Connected",
+          "identityVerified": true,
+          "credentialPresent": true,
+          "credentialState": "valid",
+          "credentialExpiresAt": null,
+          "needsReconnect": false,
+          "errorCode": null,
+          "grantedScopes": [
+            "account_info.read",
+            "files.metadata.read"
+          ],
+          "missingScopes": []
+        }
+      },
+      "linear": {
+        "change": "status=Reconnect required, needsReconnect=true, credentialState=expired, errorCode=credential_revoked",
+        "record": {
+          "id": "conn_ca80798a-96e2-4994-8b92-dd16ac4cb532",
+          "providerId": "linear",
+          "providerName": "Linear",
+          "status": "Reconnect required",
+          "identityVerified": true,
+          "credentialPresent": true,
+          "credentialState": "expired",
+          "credentialExpiresAt": "2026-12-23T05:47:51.583Z",
+          "needsReconnect": true,
+          "errorCode": "credential_revoked",
+          "grantedScopes": [
+            "read"
+          ],
+          "missingScopes": []
+        }
+      },
+      "slack": {
+        "change": "memory-vault credential removed before reboot; real reconcileWithVault marks Reconnect required",
+        "connectionId": "conn_e32a13e3-96b1-44bc-95e7-0f65ab75b6c5"
+      }
+    }
+  },
+  "routeFacts": {
+    "workspaceId": "w_d1a5e714e0783a7b",
+    "catalog": {
+      "count": 40,
+      "asOf": "2026-12-21",
+      "version": "6.5.0",
+      "liveVerified": 5,
+      "configRequired": 35
+    },
+    "connections": {
+      "github": {
+        "id": "conn_312933c6-2a78-4139-9247-671b4fd278c4",
+        "providerId": "github",
+        "providerName": "GitHub",
+        "status": "Connected",
+        "identityVerified": true,
+        "credentialPresent": true,
+        "credentialState": "valid",
+        "credentialExpiresAt": "2026-12-23T05:47:51.379Z",
+        "needsReconnect": false,
+        "errorCode": null,
+        "grantedScopes": [
+          "read:user",
+          "repo:status",
+          "checks:read",
+          "pull_requests:read"
+        ],
+        "missingScopes": []
+      },
+      "gitlab": {
+        "id": "conn_b3dc2854-3cc2-4643-b91c-fcab9e6a3e9d",
+        "providerId": "gitlab",
+        "providerName": "GitLab",
+        "status": "Connected · Limited",
+        "identityVerified": true,
+        "credentialPresent": true,
+        "credentialState": "valid",
+        "credentialExpiresAt": "2026-12-23T05:47:51.422Z",
+        "needsReconnect": false,
+        "errorCode": null,
+        "grantedScopes": [
+          "read_user"
+        ],
+        "missingScopes": [
+          "read_api"
+        ]
+      },
+      "gmail": {
+        "id": "conn_d11ce93d-7a11-43ee-9f85-f18ab1a2e72e",
+        "providerId": "gmail",
+        "providerName": "Gmail",
+        "status": "Connected",
+        "identityVerified": true,
+        "credentialPresent": true,
+        "credentialState": "valid",
+        "credentialExpiresAt": "2026-12-23T04:47:51.456Z",
+        "needsReconnect": false,
+        "errorCode": null,
+        "grantedScopes": [
+          "openid",
+          "email",
+          "https://www.googleapis.com/auth/gmail.metadata"
+        ],
+        "missingScopes": []
+      },
+      "slack": {
+        "id": "conn_e32a13e3-96b1-44bc-95e7-0f65ab75b6c5",
+        "providerId": "slack",
+        "providerName": "Slack",
+        "status": "Reconnect required",
+        "identityVerified": true,
+        "credentialPresent": false,
+        "credentialState": "expired",
+        "credentialExpiresAt": "2026-12-23T05:47:51.509Z",
+        "needsReconnect": true,
+        "errorCode": "credential_missing",
+        "grantedScopes": [
+          "channels:read",
+          "groups:read",
+          "channels:history",
+          "search:read"
+        ],
+        "missingScopes": []
+      },
+      "dropbox": {
+        "id": "conn_5b5f9655-efac-4bbd-8e68-fcee43774672",
+        "providerId": "dropbox",
+        "providerName": "Dropbox",
+        "status": "Connected",
+        "identityVerified": true,
+        "credentialPresent": true,
+        "credentialState": "valid",
+        "credentialExpiresAt": null,
+        "needsReconnect": false,
+        "errorCode": null,
+        "grantedScopes": [
+          "account_info.read",
+          "files.metadata.read"
+        ],
+        "missingScopes": []
+      },
+      "linear": {
+        "id": "conn_ca80798a-96e2-4994-8b92-dd16ac4cb532",
+        "providerId": "linear",
+        "providerName": "Linear",
+        "status": "Reconnect required",
+        "identityVerified": true,
+        "credentialPresent": true,
+        "credentialState": "expired",
+        "credentialExpiresAt": "2026-12-23T05:47:51.583Z",
+        "needsReconnect": true,
+        "errorCode": "credential_revoked",
+        "grantedScopes": [
+          "read"
+        ],
+        "missingScopes": []
+      }
+    },
+    "adaptersStatus": 200,
+    "installed": 200
+  },
+  "canonicalExpectations": {
+    "oracleNow": "2026-12-23T04:47:53.635Z",
+    "expectedById": {
+      "github": {
+        "rowState": "verified",
+        "canonical": "verified",
+        "reason": "identity_verified",
+        "stateLabel": "Verified",
+        "canonicalLabel": "",
+        "mustNotBeVerified": false
+      },
+      "gitlab": {
+        "rowState": "limited",
+        "canonical": "limited",
+        "reason": "missing_scopes",
+        "stateLabel": "Limited Access",
+        "canonicalLabel": "",
+        "mustNotBeVerified": false
+      },
+      "gmail": {
+        "rowState": "expired",
+        "canonical": "expired",
+        "reason": "credential_expired",
+        "stateLabel": "Authentication Expired",
+        "canonicalLabel": "",
+        "mustNotBeVerified": true
+      },
+      "slack": {
+        "rowState": "expired",
+        "canonical": "reauth_required",
+        "reason": "reconnect_required",
+        "stateLabel": "Authentication Expired",
+        "canonicalLabel": "Reauthentication Required",
+        "mustNotBeVerified": true
+      },
+      "dropbox": {
+        "rowState": "unknown",
+        "canonical": "unknown",
+        "reason": "credential_expiry_missing",
+        "stateLabel": "Unknown",
+        "canonicalLabel": "",
+        "mustNotBeVerified": true
+      },
+      "linear": {
+        "rowState": "expired",
+        "canonical": "revoked",
+        "reason": "credential_revoked",
+        "stateLabel": "Authentication Expired",
+        "canonicalLabel": "Access Revoked",
+        "mustNotBeVerified": true
+      }
+    },
+    "canonicalModule": "packages/shall-product/src/pluginConnectionState.js derivePluginConnectionState"
+  },
+  "dom": {
+    "rowCount": 40,
+    "stateCounts": {
+      "configuration-required": 28,
+      "verified": 1,
+      "available": 5,
+      "limited": 1,
+      "expired": 3,
+      "unknown": 1,
+      "unavailable": 1
+    },
+    "syntheticRows": {
+      "github": {
+        "state": "verified",
+        "canonicalState": "verified",
+        "reason": "identity_verified",
+        "stateChip": "Verified",
+        "canonicalLabel": "",
+        "live": "false",
+        "liveText": "Configuration required — not live verified",
+        "wave": 1
+      },
+      "gitlab": {
+        "state": "limited",
+        "canonicalState": "limited",
+        "reason": "missing_scopes",
+        "stateChip": "Limited Access",
+        "canonicalLabel": "",
+        "live": "false",
+        "liveText": "Configuration required — not live verified",
+        "wave": 2
+      },
+      "gmail": {
+        "state": "expired",
+        "canonicalState": "expired",
+        "reason": "credential_expired",
+        "stateChip": "Authentication Expired",
+        "canonicalLabel": "",
+        "live": "false",
+        "liveText": "Configuration required — not live verified",
+        "wave": 2
+      },
+      "slack": {
+        "state": "expired",
+        "canonicalState": "reauth_required",
+        "reason": "reconnect_required",
+        "stateChip": "Authentication Expired",
+        "canonicalLabel": "Reauthentication Required",
+        "live": "false",
+        "liveText": "Configuration required — not live verified",
+        "wave": 3
+      },
+      "dropbox": {
+        "state": "unknown",
+        "canonicalState": "unknown",
+        "reason": "credential_expiry_missing",
+        "stateChip": "Unknown",
+        "canonicalLabel": "",
+        "live": "false",
+        "liveText": "Configuration required — not live verified",
+        "wave": 4
+      },
+      "linear": {
+        "state": "expired",
+        "canonicalState": "revoked",
+        "reason": "credential_revoked",
+        "stateChip": "Authentication Expired",
+        "canonicalLabel": "Access Revoked",
+        "live": "false",
+        "liveText": "Configuration required — not live verified",
+        "wave": 4
+      }
+    },
+    "canonicalMarkerRows": [
+      "dropbox",
+      "github",
+      "gitlab",
+      "gmail",
+      "linear",
+      "slack"
+    ],
+    "checkedAtText": "Checked Dec 23, 08:47 AM"
+  },
+  "coreParity": {
+    "comparedRows": 33,
+    "mismatches": [],
+    "excludedLocalProbeRows": [
+      "blender",
+      "docker",
+      "git",
+      "kubernetes",
+      "ollama",
+      "playwright",
+      "sqlite"
+    ],
+    "exclusionNote": "local-adapter health rows depend on a separate live probe; a bounded probe timeout can differ between the Node oracle call and the browser load (docker 2000 ms observed). Connection-state rows are compared with the same route records."
+  },
+  "liveBadges": {
+    "catalogAsOf": "2026-12-21",
+    "liveIds": [
+      "docker",
+      "git",
+      "ollama",
+      "playwright",
+      "sqlite"
+    ],
+    "liveCount": 5,
+    "notLiveCount": 35,
+    "liveTextSample": "Live verified · 2026-12-21",
+    "countsText": "Independent checks: 5/40 live verified · 35/40 configuration required from the catalog snapshot (2026-12-21). A connected account or fixture never increases that count.",
+    "kpis": [
+      {
+        "num": "40",
+        "label": "catalog integrations (all listed; priority waves never hide any)"
+      },
+      {
+        "num": "5/40",
+        "label": "live verified by the catalog snapshot"
+      },
+      {
+        "num": "35/40",
+        "label": "configuration required by the catalog snapshot"
+      },
+      {
+        "num": "4",
+        "label": "active accounts needing review (expired or limited)"
+      }
+    ],
+    "connectionRowsAllNotLive": true,
+    "otherRowsCanonicalEmpty": true
+  },
+  "accessibility": {
+    "labelsIcons": {
+      "rows": 40,
+      "stateChips": 40,
+      "emptyStateChips": [],
+      "stateChipIcons": 0,
+      "canonicalLabels": [
+        {
+          "id": "slack",
+          "label": "Reauthentication Required"
+        },
+        {
+          "id": "linear",
+          "label": "Access Revoked"
+        }
+      ],
+      "nonColorChannels": [
+        "text state chip",
+        "precise canonical text label (revoked / reauth)",
+        "data-plugin-health-canonical-state",
+        "data-plugin-health-reason",
+        "row summary sentence"
+      ],
+      "note": "No state icon glyph is rendered; the state chip text and precise canonical label carry the meaning, so color is not the only carrier."
+    },
+    "desktopLight": {
+      "missing": false,
+      "theme": "light",
+      "lang": "en",
+      "dir": "ltr",
+      "contrast": {
+        "checked": 1278,
+        "failureCount": 0,
+        "failures": []
+      },
+      "nameless": [],
+      "targets": {
+        "checked": 134,
+        "disabledSkipped": 0,
+        "under24": [],
+        "under44Count": 134,
+        "under44": [
+          {
+            "selector": "#v3-plugin-health-host > section.plugin-health > div.ph-head:nth-of-type(1) > div.ph-head-actions:nth-of-type(2) > button.btn.small",
+            "tag": "button",
+            "name": "Recheck all",
+            "width": 82.8,
+            "height": 32
+          },
+          {
+            "selector": "#shall-ph-search",
+            "tag": "input",
+            "name": "Search plugin health",
+            "width": 608.3,
+            "height": 40
+          },
+          {
+            "selector": "#shall-ph-category",
+            "tag": "select",
+            "name": "Filter by category",
+            "width": 212,
+            "height": 36
+          },
+          {
+            "selector": "#shall-ph-sort",
+            "tag": "select",
+            "name": "Sort integrations",
+            "width": 166,
+            "height": 36
+          },
+          {
+            "selector": "#v3-plugin-health-host > section.plugin-health > div.ph-controls:nth-of-type(3) > div.ph-chiprow:nth-of-type(2) > button.btn.small.ph-filter:nth-of-type(1)",
+            "tag": "button",
+            "name": "All states 40",
+            "width": 94.4,
+            "height": 32
+          },
+          {
+            "selector": "#v3-plugin-health-host > section.plugin-health > div.ph-controls:nth-of-type(3) > div.ph-chiprow:nth-of-type(2) > button.btn.small.ph-filter:nth-of-type(2)",
+            "tag": "button",
+            "name": "Available 5",
+            "width": 84.7,
+            "height": 32
+          },
+          {
+            "selector": "#v3-plugin-health-host > section.plugin-health > div.ph-controls:nth-of-type(3) > div.ph-chiprow:nth-of-type(2) > button.btn.small.ph-filter:nth-of-type(3)",
+            "tag": "button",
+            "name": "Enabled 0",
+            "width": 79.3,
+            "height": 32
+          },
+          {
+            "selector": "#v3-plugin-health-host > section.plugin-health > div.ph-controls:nth-of-type(3) > div.ph-chiprow:nth-of-type(2) > button.btn.small.ph-filter:nth-of-type(4)",
+            "tag": "button",
+            "name": "Connected 0",
+            "width": 95.6,
+            "height": 32
+          },
+          {
+            "selector": "#v3-plugin-health-host > section.plugin-health > div.ph-controls:nth-of-type(3) > div.ph-chiprow:nth-of-type(2) > button.btn.small.ph-filter:nth-of-type(5)",
+            "tag": "button",
+            "name": "Verified 1",
+            "width": 77.9,
+            "height": 32
+          },
+          {
+            "selector": "#v3-plugin-health-host > section.plugin-health > div.ph-controls:nth-of-type(3) > div.ph-chiprow:nth-of-type(2) > button.btn.small.ph-filter:nth-of-type(6)",
+            "tag": "button",
+            "name": "Limited Access 1",
+            "width": 119.8,
+            "height": 32
+          },
+          {
+            "selector": "#v3-plugin-health-host > section.plugin-health > div.ph-controls:nth-of-type(3) > div.ph-chiprow:nth-of-type(2) > button.btn.small.ph-filter:nth-of-type(7)",
+            "tag": "button",
+            "name": "Authentication Expired 3",
+            "width": 163.3,
+            "height": 32
+          },
+          {
+            "selector": "#v3-plugin-health-host > section.plugin-health > div.ph-controls:nth-of-type(3) > div.ph-chiprow:nth-of-type(2) > button.btn.small.ph-filter:nth-of-type(8)",
+            "tag": "button",
+            "name": "Configuration Required 28",
+            "width": 173.3,
+            "height": 32
+          },
+          {
+            "selector": "#v3-plugin-health-host > section.plugin-health > div.ph-controls:nth-of-type(3) > div.ph-chiprow:nth-of-type(2) > button.btn.small.ph-filter:nth-of-type(9)",
+            "tag": "button",
+            "name": "Unavailable 1",
+            "width": 99.5,
+            "height": 32
+          },
+          {
+            "selector": "#v3-plugin-health-host > section.plugin-health > div.ph-controls:nth-of-type(3) > div.ph-chiprow:nth-of-type(2) > button.btn.small.ph-filter:nth-of-type(10)",
+            "tag": "button",
+            "name": "Unknown 1",
+            "width": 86.6,
+            "height": 32
+          },
+          {
+            "selector": "div.ph-list:nth-of-type(4) > article.ph-row.ph-row--warn:nth-of-type(1) > div.ph-foot:nth-of-type(2) > div.ph-actions > button.btn.small.primary:nth-of-type(1)",
+            "tag": "button",
+            "name": "Show setup & repair steps",
+            "width": 167.1,
+            "height": 32
+          },
+          {
+            "selector": "div.ph-list:nth-of-type(4) > article.ph-row.ph-row--warn:nth-of-type(1) > div.ph-foot:nth-of-type(2) > div.ph-actions > button.btn.small:nth-of-type(2)",
+            "tag": "button",
+            "name": "Setup & repair steps",
+            "width": 134.2,
+            "height": 32
+          },
+          {
+            "selector": "div.ph-list:nth-of-type(4) > article.ph-row.ph-row--warn:nth-of-type(1) > div.ph-foot:nth-of-type(2) > div.ph-actions > button.btn.small.ghost:nth-of-type(3)",
+            "tag": "button",
+            "name": "Recheck",
+            "width": 66.6,
+            "height": 32
+          },
+          {
+            "selector": "div.ph-list:nth-of-type(4) > article.ph-row.ph-row--warn:nth-of-type(2) > div.ph-foot:nth-of-type(2) > div.ph-actions > button.btn.small.primary:nth-of-type(1)",
+            "tag": "button",
+            "name": "Show setup & repair steps",
+            "width": 167.1,
+            "height": 32
+          },
+          {
+            "selector": "div.ph-list:nth-of-type(4) > article.ph-row.ph-row--warn:nth-of-type(2) > div.ph-foot:nth-of-type(2) > div.ph-actions > button.btn.small:nth-of-type(2)",
+            "tag": "button",
+            "name": "Setup & repair steps",
+            "width": 134.2,
+            "height": 32
+          },
+          {
+            "selector": "div.ph-list:nth-of-type(4) > article.ph-row.ph-row--warn:nth-of-type(2) > div.ph-foot:nth-of-type(2) > div.ph-actions > button.btn.small.ghost:nth-of-type(3)",
+            "tag": "button",
+            "name": "Recheck",
+            "width": 66.6,
+            "height": 32
+          }
+        ],
+        "minWidth": 66.6,
+        "minHeight": 32,
+        "maxWidth": 608.3,
+        "maxHeight": 40
+      },
+      "overflow": {
+        "innerWidth": 1440,
+        "innerHeight": 900,
+        "docScrollWidth": 1440,
+        "bodyScrollWidth": 1440,
+        "rootRect": {
+          "left": 300,
+          "right": 1416,
+          "width": 1116
+        },
+        "horizontalOverflow": false,
+        "offenders": []
+      },
+      "headings": [
+        {
+          "level": 2,
+          "text": "Plugin Health Center",
+          "id": "v3-plugin-health-title"
+        },
+        {
+          "level": 3,
+          "text": "Amazon Web Services (AWS)",
+          "id": "ph-name-aws"
+        },
+        {
+          "level": 3,
+          "text": "Huawei Cloud",
+          "id": "ph-name-huawei-cloud"
+        },
+        {
+          "level": 3,
+          "text": "GitHub",
+          "id": "ph-name-github"
+        },
+        {
+          "level": 3,
+          "text": "Docker",
+          "id": "ph-name-docker"
+        },
+        {
+          "level": 3,
+          "text": "Git",
+          "id": "ph-name-git"
+        },
+        {
+          "level": 3,
+          "text": "Playwright",
+          "id": "ph-name-playwright"
+        },
+        {
+          "level": 3,
+          "text": "SQLite",
+          "id": "ph-name-sqlite"
+        },
+        {
+          "level": 3,
+          "text": "Ollama",
+          "id": "ph-name-ollama"
+        },
+        {
+          "level": 3,
+          "text": "GitLab",
+          "id": "ph-name-gitlab"
+        },
+        {
+          "level": 3,
+          "text": "Kubernetes",
+          "id": "ph-name-kubernetes"
+        },
+        {
+          "level": 3,
+          "text": "Jira",
+          "id": "ph-name-jira"
+        },
+        {
+          "level": 3,
+          "text": "Figma",
+          "id": "ph-name-figma"
+        },
+        {
+          "level": 3,
+          "text": "Gmail",
+          "id": "ph-name-gmail"
+        },
+        {
+          "level": 3,
+          "text": "Google Calendar",
+          "id": "ph-name-google-calendar"
+        },
+        {
+          "level": 3,
+          "text": "Google Drive",
+          "id": "ph-name-google-drive"
+        },
+        {
+          "level": 3,
+          "text": "Sentry",
+          "id": "ph-name-sentry"
+        },
+        {
+          "level": 3,
+          "text": "Grafana",
+          "id": "ph-name-grafana"
+        },
+        {
+          "level": 3,
+          "text": "Google Cloud (GCP)",
+          "id": "ph-name-google-cloud"
+        },
+        {
+          "level": 3,
+          "text": "Microsoft Azure",
+          "id": "ph-name-microsoft-azure"
+        },
+        {
+          "level": 3,
+          "text": "Slack",
+          "id": "ph-name-slack"
+        },
+        {
+          "level": 3,
+          "text": "Notion",
+          "id": "ph-name-notion"
+        },
+        {
+          "level": 3,
+          "text": "Cloudflare",
+          "id": "ph-name-cloudflare"
+        },
+        {
+          "level": 3,
+          "text": "DigitalOcean",
+          "id": "ph-name-digitalocean"
+        },
+        {
+          "level": 3,
+          "text": "Bitbucket",
+          "id": "ph-name-bitbucket"
+        },
+        {
+          "level": 3,
+          "text": "Azure DevOps",
+          "id": "ph-name-azure-devops"
+        },
+        {
+          "level": 3,
+          "text": "CircleCI",
+          "id": "ph-name-circleci"
+        },
+        {
+          "level": 3,
+          "text": "Vercel",
+          "id": "ph-name-vercel"
+        },
+        {
+          "level": 3,
+          "text": "Netlify",
+          "id": "ph-name-netlify"
+        },
+        {
+          "level": 3,
+          "text": "HCP Terraform",
+          "id": "ph-name-hcp-terraform"
+        },
+        {
+          "level": 3,
+          "text": "Linear",
+          "id": "ph-name-linear"
+        },
+        {
+          "level": 3,
+          "text": "Asana",
+          "id": "ph-name-asana"
+        },
+        {
+          "level": 3,
+          "text": "Trello",
+          "id": "ph-name-trello"
+        },
+        {
+          "level": 3,
+          "text": "Microsoft Teams",
+          "id": "ph-name-microsoft-teams"
+        },
+        {
+          "level": 3,
+          "text": "Discord",
+          "id": "ph-name-discord"
+        },
+        {
+          "level": 3,
+          "text": "OneDrive",
+          "id": "ph-name-onedrive"
+        },
+        {
+          "level": 3,
+          "text": "Dropbox",
+          "id": "ph-name-dropbox"
+        },
+        {
+          "level": 3,
+          "text": "Confluence",
+          "id": "ph-name-confluence"
+        },
+        {
+          "level": 3,
+          "text": "Datadog",
+          "id": "ph-name-datadog"
+        },
+        {
+          "level": 3,
+          "text": "Dynatrace",
+          "id": "ph-name-dynatrace"
+        },
+        {
+          "level": 3,
+          "text": "Blender",
+          "id": "ph-name-blender"
+        }
+      ]
+    },
+    "desktopDark": {
+      "missing": false,
+      "theme": "dark",
+      "lang": "en",
+      "dir": "ltr",
+      "contrast": {
+        "checked": 1278,
+        "failureCount": 0,
+        "failures": []
+      },
+      "nameless": [],
+      "targets": {
+        "checked": 134,
+        "disabledSkipped": 0,
+        "under24": [],
+        "under44Count": 134,
+        "under44": [
+          {
+            "selector": "#v3-plugin-health-host > section.plugin-health > div.ph-head:nth-of-type(1) > div.ph-head-actions:nth-of-type(2) > button.btn.small",
+            "tag": "button",
+            "name": "Recheck all",
+            "width": 82.8,
+            "height": 32
+          },
+          {
+            "selector": "#shall-ph-search",
+            "tag": "input",
+            "name": "Search plugin health",
+            "width": 608.3,
+            "height": 40
+          },
+          {
+            "selector": "#shall-ph-category",
+            "tag": "select",
+            "name": "Filter by category",
+            "width": 212,
+            "height": 36
+          },
+          {
+            "selector": "#shall-ph-sort",
+            "tag": "select",
+            "name": "Sort integrations",
+            "width": 166,
+            "height": 36
+          },
+          {
+            "selector": "#v3-plugin-health-host > section.plugin-health > div.ph-controls:nth-of-type(3) > div.ph-chiprow:nth-of-type(2) > button.btn.small.ph-filter:nth-of-type(1)",
+            "tag": "button",
+            "name": "All states 40",
+            "width": 94.4,
+            "height": 32
+          },
+          {
+            "selector": "#v3-plugin-health-host > section.plugin-health > div.ph-controls:nth-of-type(3) > div.ph-chiprow:nth-of-type(2) > button.btn.small.ph-filter:nth-of-type(2)",
+            "tag": "button",
+            "name": "Available 5",
+            "width": 84.7,
+            "height": 32
+          },
+          {
+            "selector": "#v3-plugin-health-host > section.plugin-health > div.ph-controls:nth-of-type(3) > div.ph-chiprow:nth-of-type(2) > button.btn.small.ph-filter:nth-of-type(3)",
+            "tag": "button",
+            "name": "Enabled 0",
+            "width": 79.3,
+            "height": 32
+          },
+          {
+            "selector": "#v3-plugin-health-host > section.plugin-health > div.ph-controls:nth-of-type(3) > div.ph-chiprow:nth-of-type(2) > button.btn.small.ph-filter:nth-of-type(4)",
+            "tag": "button",
+            "name": "Connected 0",
+            "width": 95.6,
+            "height": 32
+          },
+          {
+            "selector": "#v3-plugin-health-host > section.plugin-health > div.ph-controls:nth-of-type(3) > div.ph-chiprow:nth-of-type(2) > button.btn.small.ph-filter:nth-of-type(5)",
+            "tag": "button",
+            "name": "Verified 1",
+            "width": 77.9,
+            "height": 32
+          },
+          {
+            "selector": "#v3-plugin-health-host > section.plugin-health > div.ph-controls:nth-of-type(3) > div.ph-chiprow:nth-of-type(2) > button.btn.small.ph-filter:nth-of-type(6)",
+            "tag": "button",
+            "name": "Limited Access 1",
+            "width": 119.8,
+            "height": 32
+          },
+          {
+            "selector": "#v3-plugin-health-host > section.plugin-health > div.ph-controls:nth-of-type(3) > div.ph-chiprow:nth-of-type(2) > button.btn.small.ph-filter:nth-of-type(7)",
+            "tag": "button",
+            "name": "Authentication Expired 3",
+            "width": 163.3,
+            "height": 32
+          },
+          {
+            "selector": "#v3-plugin-health-host > section.plugin-health > div.ph-controls:nth-of-type(3) > div.ph-chiprow:nth-of-type(2) > button.btn.small.ph-filter:nth-of-type(8)",
+            "tag": "button",
+            "name": "Configuration Required 28",
+            "width": 173.3,
+            "height": 32
+          },
+          {
+            "selector": "#v3-plugin-health-host > section.plugin-health > div.ph-controls:nth-of-type(3) > div.ph-chiprow:nth-of-type(2) > button.btn.small.ph-filter:nth-of-type(9)",
+            "tag": "button",
+            "name": "Unavailable 1",
+            "width": 99.5,
+            "height": 32
+          },
+          {
+            "selector": "#v3-plugin-health-host > section.plugin-health > div.ph-controls:nth-of-type(3) > div.ph-chiprow:nth-of-type(2) > button.btn.small.ph-filter:nth-of-type(10)",
+            "tag": "button",
+            "name": "Unknown 1",
+            "width": 86.6,
+            "height": 32
+          },
+          {
+            "selector": "div.ph-list:nth-of-type(4) > article.ph-row.ph-row--warn:nth-of-type(1) > div.ph-foot:nth-of-type(2) > div.ph-actions > button.btn.small.primary:nth-of-type(1)",
+            "tag": "button",
+            "name": "Show setup & repair steps",
+            "width": 167.1,
+            "height": 32
+          },
+          {
+            "selector": "div.ph-list:nth-of-type(4) > article.ph-row.ph-row--warn:nth-of-type(1) > div.ph-foot:nth-of-type(2) > div.ph-actions > button.btn.small:nth-of-type(2)",
+            "tag": "button",
+            "name": "Setup & repair steps",
+            "width": 134.2,
+            "height": 32
+          },
+          {
+            "selector": "div.ph-list:nth-of-type(4) > article.ph-row.ph-row--warn:nth-of-type(1) > div.ph-foot:nth-of-type(2) > div.ph-actions > button.btn.small.ghost:nth-of-type(3)",
+            "tag": "button",
+            "name": "Recheck",
+            "width": 66.6,
+            "height": 32
+          },
+          {
+            "selector": "div.ph-list:nth-of-type(4) > article.ph-row.ph-row--warn:nth-of-type(2) > div.ph-foot:nth-of-type(2) > div.ph-actions > button.btn.small.primary:nth-of-type(1)",
+            "tag": "button",
+            "name": "Show setup & repair steps",
+            "width": 167.1,
+            "height": 32
+          },
+          {
+            "selector": "div.ph-list:nth-of-type(4) > article.ph-row.ph-row--warn:nth-of-type(2) > div.ph-foot:nth-of-type(2) > div.ph-actions > button.btn.small:nth-of-type(2)",
+            "tag": "button",
+            "name": "Setup & repair steps",
+            "width": 134.2,
+            "height": 32
+          },
+          {
+            "selector": "div.ph-list:nth-of-type(4) > article.ph-row.ph-row--warn:nth-of-type(2) > div.ph-foot:nth-of-type(2) > div.ph-actions > button.btn.small.ghost:nth-of-type(3)",
+            "tag": "button",
+            "name": "Recheck",
+            "width": 66.6,
+            "height": 32
+          }
+        ],
+        "minWidth": 66.6,
+        "minHeight": 32,
+        "maxWidth": 608.3,
+        "maxHeight": 40
+      },
+      "overflow": {
+        "innerWidth": 1440,
+        "innerHeight": 900,
+        "docScrollWidth": 1440,
+        "bodyScrollWidth": 1440,
+        "rootRect": {
+          "left": 300,
+          "right": 1416,
+          "width": 1116
+        },
+        "horizontalOverflow": false,
+        "offenders": []
+      },
+      "headings": [
+        {
+          "level": 2,
+          "text": "Plugin Health Center",
+          "id": "v3-plugin-health-title"
+        },
+        {
+          "level": 3,
+          "text": "Amazon Web Services (AWS)",
+          "id": "ph-name-aws"
+        },
+        {
+          "level": 3,
+          "text": "Huawei Cloud",
+          "id": "ph-name-huawei-cloud"
+        },
+        {
+          "level": 3,
+          "text": "GitHub",
+          "id": "ph-name-github"
+        },
+        {
+          "level": 3,
+          "text": "Docker",
+          "id": "ph-name-docker"
+        },
+        {
+          "level": 3,
+          "text": "Git",
+          "id": "ph-name-git"
+        },
+        {
+          "level": 3,
+          "text": "Playwright",
+          "id": "ph-name-playwright"
+        },
+        {
+          "level": 3,
+          "text": "SQLite",
+          "id": "ph-name-sqlite"
+        },
+        {
+          "level": 3,
+          "text": "Ollama",
+          "id": "ph-name-ollama"
+        },
+        {
+          "level": 3,
+          "text": "GitLab",
+          "id": "ph-name-gitlab"
+        },
+        {
+          "level": 3,
+          "text": "Kubernetes",
+          "id": "ph-name-kubernetes"
+        },
+        {
+          "level": 3,
+          "text": "Jira",
+          "id": "ph-name-jira"
+        },
+        {
+          "level": 3,
+          "text": "Figma",
+          "id": "ph-name-figma"
+        },
+        {
+          "level": 3,
+          "text": "Gmail",
+          "id": "ph-name-gmail"
+        },
+        {
+          "level": 3,
+          "text": "Google Calendar",
+          "id": "ph-name-google-calendar"
+        },
+        {
+          "level": 3,
+          "text": "Google Drive",
+          "id": "ph-name-google-drive"
+        },
+        {
+          "level": 3,
+          "text": "Sentry",
+          "id": "ph-name-sentry"
+        },
+        {
+          "level": 3,
+          "text": "Grafana",
+          "id": "ph-name-grafana"
+        },
+        {
+          "level": 3,
+          "text": "Google Cloud (GCP)",
+          "id": "ph-name-google-cloud"
+        },
+        {
+          "level": 3,
+          "text": "Microsoft Azure",
+          "id": "ph-name-microsoft-azure"
+        },
+        {
+          "level": 3,
+          "text": "Slack",
+          "id": "ph-name-slack"
+        },
+        {
+          "level": 3,
+          "text": "Notion",
+          "id": "ph-name-notion"
+        },
+        {
+          "level": 3,
+          "text": "Cloudflare",
+          "id": "ph-name-cloudflare"
+        },
+        {
+          "level": 3,
+          "text": "DigitalOcean",
+          "id": "ph-name-digitalocean"
+        },
+        {
+          "level": 3,
+          "text": "Bitbucket",
+          "id": "ph-name-bitbucket"
+        },
+        {
+          "level": 3,
+          "text": "Azure DevOps",
+          "id": "ph-name-azure-devops"
+        },
+        {
+          "level": 3,
+          "text": "CircleCI",
+          "id": "ph-name-circleci"
+        },
+        {
+          "level": 3,
+          "text": "Vercel",
+          "id": "ph-name-vercel"
+        },
+        {
+          "level": 3,
+          "text": "Netlify",
+          "id": "ph-name-netlify"
+        },
+        {
+          "level": 3,
+          "text": "HCP Terraform",
+          "id": "ph-name-hcp-terraform"
+        },
+        {
+          "level": 3,
+          "text": "Linear",
+          "id": "ph-name-linear"
+        },
+        {
+          "level": 3,
+          "text": "Asana",
+          "id": "ph-name-asana"
+        },
+        {
+          "level": 3,
+          "text": "Trello",
+          "id": "ph-name-trello"
+        },
+        {
+          "level": 3,
+          "text": "Microsoft Teams",
+          "id": "ph-name-microsoft-teams"
+        },
+        {
+          "level": 3,
+          "text": "Discord",
+          "id": "ph-name-discord"
+        },
+        {
+          "level": 3,
+          "text": "OneDrive",
+          "id": "ph-name-onedrive"
+        },
+        {
+          "level": 3,
+          "text": "Dropbox",
+          "id": "ph-name-dropbox"
+        },
+        {
+          "level": 3,
+          "text": "Confluence",
+          "id": "ph-name-confluence"
+        },
+        {
+          "level": 3,
+          "text": "Datadog",
+          "id": "ph-name-datadog"
+        },
+        {
+          "level": 3,
+          "text": "Dynatrace",
+          "id": "ph-name-dynatrace"
+        },
+        {
+          "level": 3,
+          "text": "Blender",
+          "id": "ph-name-blender"
+        }
+      ]
+    },
+    "mobile": {
+      "missing": false,
+      "theme": "light",
+      "lang": "en",
+      "dir": "ltr",
+      "contrast": {
+        "checked": 1276,
+        "failureCount": 0,
+        "failures": []
+      },
+      "nameless": [],
+      "targets": {
+        "checked": 134,
+        "disabledSkipped": 0,
+        "under24": [],
+        "under44Count": 134,
+        "under44": [
+          {
+            "selector": "#v3-plugin-health-host > section.plugin-health > div.ph-head:nth-of-type(1) > div.ph-head-actions:nth-of-type(2) > button.btn.small",
+            "tag": "button",
+            "name": "Recheck all",
+            "width": 82.8,
+            "height": 38
+          },
+          {
+            "selector": "#shall-ph-search",
+            "tag": "input",
+            "name": "Search plugin health",
+            "width": 344,
+            "height": 40
+          },
+          {
+            "selector": "#shall-ph-category",
+            "tag": "select",
+            "name": "Filter by category",
+            "width": 168,
+            "height": 36
+          },
+          {
+            "selector": "#shall-ph-sort",
+            "tag": "select",
+            "name": "Sort integrations",
+            "width": 168,
+            "height": 36
+          },
+          {
+            "selector": "#v3-plugin-health-host > section.plugin-health > div.ph-controls:nth-of-type(3) > div.ph-chiprow:nth-of-type(2) > button.btn.small.ph-filter:nth-of-type(1)",
+            "tag": "button",
+            "name": "All states 40",
+            "width": 94.4,
+            "height": 38
+          },
+          {
+            "selector": "#v3-plugin-health-host > section.plugin-health > div.ph-controls:nth-of-type(3) > div.ph-chiprow:nth-of-type(2) > button.btn.small.ph-filter:nth-of-type(2)",
+            "tag": "button",
+            "name": "Available 5",
+            "width": 84.7,
+            "height": 38
+          },
+          {
+            "selector": "#v3-plugin-health-host > section.plugin-health > div.ph-controls:nth-of-type(3) > div.ph-chiprow:nth-of-type(2) > button.btn.small.ph-filter:nth-of-type(3)",
+            "tag": "button",
+            "name": "Enabled 0",
+            "width": 79.3,
+            "height": 38
+          },
+          {
+            "selector": "#v3-plugin-health-host > section.plugin-health > div.ph-controls:nth-of-type(3) > div.ph-chiprow:nth-of-type(2) > button.btn.small.ph-filter:nth-of-type(4)",
+            "tag": "button",
+            "name": "Connected 0",
+            "width": 95.6,
+            "height": 38
+          },
+          {
+            "selector": "#v3-plugin-health-host > section.plugin-health > div.ph-controls:nth-of-type(3) > div.ph-chiprow:nth-of-type(2) > button.btn.small.ph-filter:nth-of-type(5)",
+            "tag": "button",
+            "name": "Verified 1",
+            "width": 77.9,
+            "height": 38
+          },
+          {
+            "selector": "#v3-plugin-health-host > section.plugin-health > div.ph-controls:nth-of-type(3) > div.ph-chiprow:nth-of-type(2) > button.btn.small.ph-filter:nth-of-type(6)",
+            "tag": "button",
+            "name": "Limited Access 1",
+            "width": 119.8,
+            "height": 38
+          },
+          {
+            "selector": "#v3-plugin-health-host > section.plugin-health > div.ph-controls:nth-of-type(3) > div.ph-chiprow:nth-of-type(2) > button.btn.small.ph-filter:nth-of-type(7)",
+            "tag": "button",
+            "name": "Authentication Expired 3",
+            "width": 163.3,
+            "height": 38
+          },
+          {
+            "selector": "#v3-plugin-health-host > section.plugin-health > div.ph-controls:nth-of-type(3) > div.ph-chiprow:nth-of-type(2) > button.btn.small.ph-filter:nth-of-type(8)",
+            "tag": "button",
+            "name": "Configuration Required 28",
+            "width": 173.3,
+            "height": 38
+          },
+          {
+            "selector": "#v3-plugin-health-host > section.plugin-health > div.ph-controls:nth-of-type(3) > div.ph-chiprow:nth-of-type(2) > button.btn.small.ph-filter:nth-of-type(9)",
+            "tag": "button",
+            "name": "Unavailable 1",
+            "width": 99.5,
+            "height": 38
+          },
+          {
+            "selector": "#v3-plugin-health-host > section.plugin-health > div.ph-controls:nth-of-type(3) > div.ph-chiprow:nth-of-type(2) > button.btn.small.ph-filter:nth-of-type(10)",
+            "tag": "button",
+            "name": "Unknown 1",
+            "width": 86.6,
+            "height": 38
+          },
+          {
+            "selector": "div.ph-list:nth-of-type(4) > article.ph-row.ph-row--warn:nth-of-type(1) > div.ph-foot:nth-of-type(2) > div.ph-actions > button.btn.small.primary:nth-of-type(1)",
+            "tag": "button",
+            "name": "Show setup & repair steps",
+            "width": 185.5,
+            "height": 38
+          },
+          {
+            "selector": "div.ph-list:nth-of-type(4) > article.ph-row.ph-row--warn:nth-of-type(1) > div.ph-foot:nth-of-type(2) > div.ph-actions > button.btn.small:nth-of-type(2)",
+            "tag": "button",
+            "name": "Setup & repair steps",
+            "width": 152.5,
+            "height": 38
+          },
+          {
+            "selector": "div.ph-list:nth-of-type(4) > article.ph-row.ph-row--warn:nth-of-type(1) > div.ph-foot:nth-of-type(2) > div.ph-actions > button.btn.small.ghost:nth-of-type(3)",
+            "tag": "button",
+            "name": "Recheck",
+            "width": 344,
+            "height": 38
+          },
+          {
+            "selector": "div.ph-list:nth-of-type(4) > article.ph-row.ph-row--warn:nth-of-type(2) > div.ph-foot:nth-of-type(2) > div.ph-actions > button.btn.small.primary:nth-of-type(1)",
+            "tag": "button",
+            "name": "Show setup & repair steps",
+            "width": 185.5,
+            "height": 38
+          },
+          {
+            "selector": "div.ph-list:nth-of-type(4) > article.ph-row.ph-row--warn:nth-of-type(2) > div.ph-foot:nth-of-type(2) > div.ph-actions > button.btn.small:nth-of-type(2)",
+            "tag": "button",
+            "name": "Setup & repair steps",
+            "width": 152.5,
+            "height": 38
+          },
+          {
+            "selector": "div.ph-list:nth-of-type(4) > article.ph-row.ph-row--warn:nth-of-type(2) > div.ph-foot:nth-of-type(2) > div.ph-actions > button.btn.small.ghost:nth-of-type(3)",
+            "tag": "button",
+            "name": "Recheck",
+            "width": 344,
+            "height": 38
+          }
+        ],
+        "minWidth": 69.4,
+        "minHeight": 36,
+        "maxWidth": 344,
+        "maxHeight": 40
+      },
+      "overflow": {
+        "innerWidth": 390,
+        "innerHeight": 844,
+        "docScrollWidth": 390,
+        "bodyScrollWidth": 390,
+        "rootRect": {
+          "left": 12,
+          "right": 378,
+          "width": 366
+        },
+        "horizontalOverflow": false,
+        "offenders": []
+      },
+      "headings": [
+        {
+          "level": 2,
+          "text": "Plugin Health Center",
+          "id": "v3-plugin-health-title"
+        },
+        {
+          "level": 3,
+          "text": "Amazon Web Services (AWS)",
+          "id": "ph-name-aws"
+        },
+        {
+          "level": 3,
+          "text": "Huawei Cloud",
+          "id": "ph-name-huawei-cloud"
+        },
+        {
+          "level": 3,
+          "text": "GitHub",
+          "id": "ph-name-github"
+        },
+        {
+          "level": 3,
+          "text": "Docker",
+          "id": "ph-name-docker"
+        },
+        {
+          "level": 3,
+          "text": "Git",
+          "id": "ph-name-git"
+        },
+        {
+          "level": 3,
+          "text": "Playwright",
+          "id": "ph-name-playwright"
+        },
+        {
+          "level": 3,
+          "text": "SQLite",
+          "id": "ph-name-sqlite"
+        },
+        {
+          "level": 3,
+          "text": "Ollama",
+          "id": "ph-name-ollama"
+        },
+        {
+          "level": 3,
+          "text": "GitLab",
+          "id": "ph-name-gitlab"
+        },
+        {
+          "level": 3,
+          "text": "Kubernetes",
+          "id": "ph-name-kubernetes"
+        },
+        {
+          "level": 3,
+          "text": "Jira",
+          "id": "ph-name-jira"
+        },
+        {
+          "level": 3,
+          "text": "Figma",
+          "id": "ph-name-figma"
+        },
+        {
+          "level": 3,
+          "text": "Gmail",
+          "id": "ph-name-gmail"
+        },
+        {
+          "level": 3,
+          "text": "Google Calendar",
+          "id": "ph-name-google-calendar"
+        },
+        {
+          "level": 3,
+          "text": "Google Drive",
+          "id": "ph-name-google-drive"
+        },
+        {
+          "level": 3,
+          "text": "Sentry",
+          "id": "ph-name-sentry"
+        },
+        {
+          "level": 3,
+          "text": "Grafana",
+          "id": "ph-name-grafana"
+        },
+        {
+          "level": 3,
+          "text": "Google Cloud (GCP)",
+          "id": "ph-name-google-cloud"
+        },
+        {
+          "level": 3,
+          "text": "Microsoft Azure",
+          "id": "ph-name-microsoft-azure"
+        },
+        {
+          "level": 3,
+          "text": "Slack",
+          "id": "ph-name-slack"
+        },
+        {
+          "level": 3,
+          "text": "Notion",
+          "id": "ph-name-notion"
+        },
+        {
+          "level": 3,
+          "text": "Cloudflare",
+          "id": "ph-name-cloudflare"
+        },
+        {
+          "level": 3,
+          "text": "DigitalOcean",
+          "id": "ph-name-digitalocean"
+        },
+        {
+          "level": 3,
+          "text": "Bitbucket",
+          "id": "ph-name-bitbucket"
+        },
+        {
+          "level": 3,
+          "text": "Azure DevOps",
+          "id": "ph-name-azure-devops"
+        },
+        {
+          "level": 3,
+          "text": "CircleCI",
+          "id": "ph-name-circleci"
+        },
+        {
+          "level": 3,
+          "text": "Vercel",
+          "id": "ph-name-vercel"
+        },
+        {
+          "level": 3,
+          "text": "Netlify",
+          "id": "ph-name-netlify"
+        },
+        {
+          "level": 3,
+          "text": "HCP Terraform",
+          "id": "ph-name-hcp-terraform"
+        },
+        {
+          "level": 3,
+          "text": "Linear",
+          "id": "ph-name-linear"
+        },
+        {
+          "level": 3,
+          "text": "Asana",
+          "id": "ph-name-asana"
+        },
+        {
+          "level": 3,
+          "text": "Trello",
+          "id": "ph-name-trello"
+        },
+        {
+          "level": 3,
+          "text": "Microsoft Teams",
+          "id": "ph-name-microsoft-teams"
+        },
+        {
+          "level": 3,
+          "text": "Discord",
+          "id": "ph-name-discord"
+        },
+        {
+          "level": 3,
+          "text": "OneDrive",
+          "id": "ph-name-onedrive"
+        },
+        {
+          "level": 3,
+          "text": "Dropbox",
+          "id": "ph-name-dropbox"
+        },
+        {
+          "level": 3,
+          "text": "Confluence",
+          "id": "ph-name-confluence"
+        },
+        {
+          "level": 3,
+          "text": "Datadog",
+          "id": "ph-name-datadog"
+        },
+        {
+          "level": 3,
+          "text": "Dynatrace",
+          "id": "ph-name-dynatrace"
+        },
+        {
+          "level": 3,
+          "text": "Blender",
+          "id": "ph-name-blender"
+        }
+      ],
+      "viewport": {
+        "width": 390,
+        "height": 844
+      }
+    },
+    "rtl": {
+      "missing": false,
+      "theme": "light",
+      "lang": "ar",
+      "dir": "rtl",
+      "contrast": {
+        "checked": 1276,
+        "failureCount": 0,
+        "failures": []
+      },
+      "nameless": [],
+      "targets": {
+        "checked": 134,
+        "disabledSkipped": 0,
+        "under24": [],
+        "under44Count": 134,
+        "under44": [
+          {
+            "selector": "#v3-plugin-health-host > section.plugin-health > div.ph-head:nth-of-type(1) > div.ph-head-actions:nth-of-type(2) > button.btn.small",
+            "tag": "button",
+            "name": "Recheck all",
+            "width": 82.8,
+            "height": 38
+          },
+          {
+            "selector": "#shall-ph-search",
+            "tag": "input",
+            "name": "Search plugin health",
+            "width": 344,
+            "height": 40
+          },
+          {
+            "selector": "#shall-ph-category",
+            "tag": "select",
+            "name": "Filter by category",
+            "width": 168,
+            "height": 36
+          },
+          {
+            "selector": "#shall-ph-sort",
+            "tag": "select",
+            "name": "Sort integrations",
+            "width": 168,
+            "height": 36
+          },
+          {
+            "selector": "#v3-plugin-health-host > section.plugin-health > div.ph-controls:nth-of-type(3) > div.ph-chiprow:nth-of-type(2) > button.btn.small.ph-filter:nth-of-type(1)",
+            "tag": "button",
+            "name": "All states 40",
+            "width": 94.4,
+            "height": 38
+          },
+          {
+            "selector": "#v3-plugin-health-host > section.plugin-health > div.ph-controls:nth-of-type(3) > div.ph-chiprow:nth-of-type(2) > button.btn.small.ph-filter:nth-of-type(2)",
+            "tag": "button",
+            "name": "Available 5",
+            "width": 84.7,
+            "height": 38
+          },
+          {
+            "selector": "#v3-plugin-health-host > section.plugin-health > div.ph-controls:nth-of-type(3) > div.ph-chiprow:nth-of-type(2) > button.btn.small.ph-filter:nth-of-type(3)",
+            "tag": "button",
+            "name": "Enabled 0",
+            "width": 79.3,
+            "height": 38
+          },
+          {
+            "selector": "#v3-plugin-health-host > section.plugin-health > div.ph-controls:nth-of-type(3) > div.ph-chiprow:nth-of-type(2) > button.btn.small.ph-filter:nth-of-type(4)",
+            "tag": "button",
+            "name": "Connected 0",
+            "width": 95.6,
+            "height": 38
+          },
+          {
+            "selector": "#v3-plugin-health-host > section.plugin-health > div.ph-controls:nth-of-type(3) > div.ph-chiprow:nth-of-type(2) > button.btn.small.ph-filter:nth-of-type(5)",
+            "tag": "button",
+            "name": "Verified 1",
+            "width": 77.9,
+            "height": 38
+          },
+          {
+            "selector": "#v3-plugin-health-host > section.plugin-health > div.ph-controls:nth-of-type(3) > div.ph-chiprow:nth-of-type(2) > button.btn.small.ph-filter:nth-of-type(6)",
+            "tag": "button",
+            "name": "Limited Access 1",
+            "width": 119.8,
+            "height": 38
+          },
+          {
+            "selector": "#v3-plugin-health-host > section.plugin-health > div.ph-controls:nth-of-type(3) > div.ph-chiprow:nth-of-type(2) > button.btn.small.ph-filter:nth-of-type(7)",
+            "tag": "button",
+            "name": "Authentication Expired 3",
+            "width": 163.3,
+            "height": 38
+          },
+          {
+            "selector": "#v3-plugin-health-host > section.plugin-health > div.ph-controls:nth-of-type(3) > div.ph-chiprow:nth-of-type(2) > button.btn.small.ph-filter:nth-of-type(8)",
+            "tag": "button",
+            "name": "Configuration Required 28",
+            "width": 173.3,
+            "height": 38
+          },
+          {
+            "selector": "#v3-plugin-health-host > section.plugin-health > div.ph-controls:nth-of-type(3) > div.ph-chiprow:nth-of-type(2) > button.btn.small.ph-filter:nth-of-type(9)",
+            "tag": "button",
+            "name": "Unavailable 1",
+            "width": 99.5,
+            "height": 38
+          },
+          {
+            "selector": "#v3-plugin-health-host > section.plugin-health > div.ph-controls:nth-of-type(3) > div.ph-chiprow:nth-of-type(2) > button.btn.small.ph-filter:nth-of-type(10)",
+            "tag": "button",
+            "name": "Unknown 1",
+            "width": 86.6,
+            "height": 38
+          },
+          {
+            "selector": "div.ph-list:nth-of-type(4) > article.ph-row.ph-row--warn:nth-of-type(1) > div.ph-foot:nth-of-type(2) > div.ph-actions > button.btn.small.primary:nth-of-type(1)",
+            "tag": "button",
+            "name": "Show setup & repair steps",
+            "width": 185.5,
+            "height": 38
+          },
+          {
+            "selector": "div.ph-list:nth-of-type(4) > article.ph-row.ph-row--warn:nth-of-type(1) > div.ph-foot:nth-of-type(2) > div.ph-actions > button.btn.small:nth-of-type(2)",
+            "tag": "button",
+            "name": "Setup & repair steps",
+            "width": 152.5,
+            "height": 38
+          },
+          {
+            "selector": "div.ph-list:nth-of-type(4) > article.ph-row.ph-row--warn:nth-of-type(1) > div.ph-foot:nth-of-type(2) > div.ph-actions > button.btn.small.ghost:nth-of-type(3)",
+            "tag": "button",
+            "name": "Recheck",
+            "width": 344,
+            "height": 38
+          },
+          {
+            "selector": "div.ph-list:nth-of-type(4) > article.ph-row.ph-row--warn:nth-of-type(2) > div.ph-foot:nth-of-type(2) > div.ph-actions > button.btn.small.primary:nth-of-type(1)",
+            "tag": "button",
+            "name": "Show setup & repair steps",
+            "width": 185.5,
+            "height": 38
+          },
+          {
+            "selector": "div.ph-list:nth-of-type(4) > article.ph-row.ph-row--warn:nth-of-type(2) > div.ph-foot:nth-of-type(2) > div.ph-actions > button.btn.small:nth-of-type(2)",
+            "tag": "button",
+            "name": "Setup & repair steps",
+            "width": 152.5,
+            "height": 38
+          },
+          {
+            "selector": "div.ph-list:nth-of-type(4) > article.ph-row.ph-row--warn:nth-of-type(2) > div.ph-foot:nth-of-type(2) > div.ph-actions > button.btn.small.ghost:nth-of-type(3)",
+            "tag": "button",
+            "name": "Recheck",
+            "width": 344,
+            "height": 38
+          }
+        ],
+        "minWidth": 69.4,
+        "minHeight": 36,
+        "maxWidth": 344,
+        "maxHeight": 40
+      },
+      "overflow": {
+        "innerWidth": 390,
+        "innerHeight": 844,
+        "docScrollWidth": 390,
+        "bodyScrollWidth": 390,
+        "rootRect": {
+          "left": 12,
+          "right": 378,
+          "width": 366
+        },
+        "horizontalOverflow": false,
+        "offenders": []
+      },
+      "headings": [
+        {
+          "level": 2,
+          "text": "Plugin Health Center",
+          "id": "v3-plugin-health-title"
+        },
+        {
+          "level": 3,
+          "text": "Amazon Web Services (AWS)",
+          "id": "ph-name-aws"
+        },
+        {
+          "level": 3,
+          "text": "Huawei Cloud",
+          "id": "ph-name-huawei-cloud"
+        },
+        {
+          "level": 3,
+          "text": "GitHub",
+          "id": "ph-name-github"
+        },
+        {
+          "level": 3,
+          "text": "Docker",
+          "id": "ph-name-docker"
+        },
+        {
+          "level": 3,
+          "text": "Git",
+          "id": "ph-name-git"
+        },
+        {
+          "level": 3,
+          "text": "Playwright",
+          "id": "ph-name-playwright"
+        },
+        {
+          "level": 3,
+          "text": "SQLite",
+          "id": "ph-name-sqlite"
+        },
+        {
+          "level": 3,
+          "text": "Ollama",
+          "id": "ph-name-ollama"
+        },
+        {
+          "level": 3,
+          "text": "GitLab",
+          "id": "ph-name-gitlab"
+        },
+        {
+          "level": 3,
+          "text": "Kubernetes",
+          "id": "ph-name-kubernetes"
+        },
+        {
+          "level": 3,
+          "text": "Jira",
+          "id": "ph-name-jira"
+        },
+        {
+          "level": 3,
+          "text": "Figma",
+          "id": "ph-name-figma"
+        },
+        {
+          "level": 3,
+          "text": "Gmail",
+          "id": "ph-name-gmail"
+        },
+        {
+          "level": 3,
+          "text": "Google Calendar",
+          "id": "ph-name-google-calendar"
+        },
+        {
+          "level": 3,
+          "text": "Google Drive",
+          "id": "ph-name-google-drive"
+        },
+        {
+          "level": 3,
+          "text": "Sentry",
+          "id": "ph-name-sentry"
+        },
+        {
+          "level": 3,
+          "text": "Grafana",
+          "id": "ph-name-grafana"
+        },
+        {
+          "level": 3,
+          "text": "Google Cloud (GCP)",
+          "id": "ph-name-google-cloud"
+        },
+        {
+          "level": 3,
+          "text": "Microsoft Azure",
+          "id": "ph-name-microsoft-azure"
+        },
+        {
+          "level": 3,
+          "text": "Slack",
+          "id": "ph-name-slack"
+        },
+        {
+          "level": 3,
+          "text": "Notion",
+          "id": "ph-name-notion"
+        },
+        {
+          "level": 3,
+          "text": "Cloudflare",
+          "id": "ph-name-cloudflare"
+        },
+        {
+          "level": 3,
+          "text": "DigitalOcean",
+          "id": "ph-name-digitalocean"
+        },
+        {
+          "level": 3,
+          "text": "Bitbucket",
+          "id": "ph-name-bitbucket"
+        },
+        {
+          "level": 3,
+          "text": "Azure DevOps",
+          "id": "ph-name-azure-devops"
+        },
+        {
+          "level": 3,
+          "text": "CircleCI",
+          "id": "ph-name-circleci"
+        },
+        {
+          "level": 3,
+          "text": "Vercel",
+          "id": "ph-name-vercel"
+        },
+        {
+          "level": 3,
+          "text": "Netlify",
+          "id": "ph-name-netlify"
+        },
+        {
+          "level": 3,
+          "text": "HCP Terraform",
+          "id": "ph-name-hcp-terraform"
+        },
+        {
+          "level": 3,
+          "text": "Linear",
+          "id": "ph-name-linear"
+        },
+        {
+          "level": 3,
+          "text": "Asana",
+          "id": "ph-name-asana"
+        },
+        {
+          "level": 3,
+          "text": "Trello",
+          "id": "ph-name-trello"
+        },
+        {
+          "level": 3,
+          "text": "Microsoft Teams",
+          "id": "ph-name-microsoft-teams"
+        },
+        {
+          "level": 3,
+          "text": "Discord",
+          "id": "ph-name-discord"
+        },
+        {
+          "level": 3,
+          "text": "OneDrive",
+          "id": "ph-name-onedrive"
+        },
+        {
+          "level": 3,
+          "text": "Dropbox",
+          "id": "ph-name-dropbox"
+        },
+        {
+          "level": 3,
+          "text": "Confluence",
+          "id": "ph-name-confluence"
+        },
+        {
+          "level": 3,
+          "text": "Datadog",
+          "id": "ph-name-datadog"
+        },
+        {
+          "level": 3,
+          "text": "Dynatrace",
+          "id": "ph-name-dynatrace"
+        },
+        {
+          "level": 3,
+          "text": "Blender",
+          "id": "ph-name-blender"
+        }
+      ],
+      "viewport": {
+        "width": 390,
+        "height": 844
+      }
+    }
+  },
+  "negativeControl": {
+    "domMutation": {
+      "row": "gmail",
+      "beforeViolations": 0,
+      "afterMutationViolations": [
+        "state_mismatch:gmail:verified!=expired",
+        "canonical_state_mismatch:gmail:verified!=expired",
+        "reason_mismatch:gmail:identity_verified!=credential_expired",
+        "state_label_mismatch:gmail:Verified!=Authentication Expired",
+        "false_verified_claim:gmail:verified/verified/Verified"
+      ],
+      "detected": true,
+      "restored": true,
+      "afterRestoreViolations": 0
+    },
+    "invalidStatus": {
+      "became": "unknown",
+      "reason": "connection_status_unrecognized"
+    }
+  },
+  "errors": {
+    "consoleErrors": [],
+    "pageErrors": [],
+    "serverErrors": [],
+    "requestFailures": [],
+    "externalRequests": [],
+    "origins": [
+      "http://127.0.0.1:59862",
+      "http://127.0.0.1:59865"
+    ],
+    "apiResponses": [
+      {
+        "label": "desktop",
+        "path": "/api/v1/plugins/catalog",
+        "status": 200
+      },
+      {
+        "label": "desktop",
+        "path": "/api/v1/plugins/adapters/status",
+        "status": 200
+      },
+      {
+        "label": "desktop",
+        "path": "/api/v1/plugins",
+        "status": 200
+      },
+      {
+        "label": "desktop",
+        "path": "/api/v1/plugins/catalog",
+        "status": 200
+      },
+      {
+        "label": "desktop",
+        "path": "/api/v1/plugins/connections",
+        "status": 200
+      },
+      {
+        "label": "desktop",
+        "path": "/api/v1/plugins/catalog",
+        "status": 200
+      },
+      {
+        "label": "desktop",
+        "path": "/api/v1/plugins/connections",
+        "status": 200
+      },
+      {
+        "label": "desktop",
+        "path": "/api/v1/plugins",
+        "status": 200
+      },
+      {
+        "label": "desktop",
+        "path": "/api/v1/plugins/adapters/status",
+        "status": 200
+      },
+      {
+        "label": "desktop",
+        "path": "/api/v1/plugins/adapters/status",
+        "status": 200
+      },
+      {
+        "label": "desktop",
+        "path": "/api/v1/plugins",
+        "status": 200
+      },
+      {
+        "label": "desktop",
+        "path": "/api/v1/plugins/catalog",
+        "status": 200
+      },
+      {
+        "label": "desktop",
+        "path": "/api/v1/plugins/connections",
+        "status": 200
+      },
+      {
+        "label": "desktop",
+        "path": "/api/v1/plugins/catalog",
+        "status": 200
+      },
+      {
+        "label": "desktop",
+        "path": "/api/v1/plugins/connections",
+        "status": 200
+      },
+      {
+        "label": "desktop",
+        "path": "/api/v1/plugins",
+        "status": 200
+      },
+      {
+        "label": "desktop",
+        "path": "/api/v1/plugins/adapters/status",
+        "status": 200
+      },
+      {
+        "label": "desktop",
+        "path": "/api/v1/plugins/adapters/status",
+        "status": 200
+      },
+      {
+        "label": "mobile",
+        "path": "/api/v1/plugins/catalog",
+        "status": 200
+      },
+      {
+        "label": "mobile",
+        "path": "/api/v1/plugins/adapters/status",
+        "status": 200
+      },
+      {
+        "label": "mobile",
+        "path": "/api/v1/plugins",
+        "status": 200
+      },
+      {
+        "label": "mobile",
+        "path": "/api/v1/plugins/catalog",
+        "status": 200
+      },
+      {
+        "label": "mobile",
+        "path": "/api/v1/plugins/connections",
+        "status": 200
+      },
+      {
+        "label": "mobile",
+        "path": "/api/v1/plugins/catalog",
+        "status": 200
+      },
+      {
+        "label": "mobile",
+        "path": "/api/v1/plugins/connections",
+        "status": 200
+      },
+      {
+        "label": "mobile",
+        "path": "/api/v1/plugins",
+        "status": 200
+      },
+      {
+        "label": "mobile",
+        "path": "/api/v1/plugins/adapters/status",
+        "status": 200
+      },
+      {
+        "label": "mobile",
+        "path": "/api/v1/plugins/adapters/status",
+        "status": 200
+      },
+      {
+        "label": "mobile",
+        "path": "/api/v1/plugins",
+        "status": 200
+      },
+      {
+        "label": "mobile",
+        "path": "/api/v1/plugins/catalog",
+        "status": 200
+      },
+      {
+        "label": "mobile",
+        "path": "/api/v1/plugins/connections",
+        "status": 200
+      },
+      {
+        "label": "mobile",
+        "path": "/api/v1/plugins/catalog",
+        "status": 200
+      },
+      {
+        "label": "mobile",
+        "path": "/api/v1/plugins/connections",
+        "status": 200
+      },
+      {
+        "label": "mobile",
+        "path": "/api/v1/plugins",
+        "status": 200
+      },
+      {
+        "label": "mobile",
+        "path": "/api/v1/plugins/adapters/status",
+        "status": 200
+      },
+      {
+        "label": "mobile",
+        "path": "/api/v1/plugins/adapters/status",
+        "status": 200
+      }
+    ]
+  },
+  "checks": {
+    "rows40": true,
+    "expiredNeverVerified": true,
+    "revokedExactLabel": true,
+    "reauthExactLabel": true,
+    "missingExpiryUnknown": true,
+    "canonicalReasonAttrsMatch": true,
+    "expiredFilterThreeHonestRows": true,
+    "preciseTextLabelsNotColorOnly": true,
+    "live5of40SeparatedAndDated": true,
+    "lightContrastAA": true,
+    "darkContrastAA": true,
+    "mobileNoOverflow": true,
+    "mobileTargets24": true,
+    "rtl390NoOverflow": true,
+    "noPageConsoleErrors": true,
+    "noServerOrRequestFailures": true,
+    "noExternalNetwork": true,
+    "negativeControlDetected": true,
+    "invalidStatusUnknown": true,
+    "coreEvaluatorParityNonLocalRows": true
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "status": "pass",
+      "severity": "none",
+      "title": "Expired / revoked / reauth-required / missing-expiry rows never render Verified",
+      "detail": "Real Chromium DOM: gmail=Authentication Expired (expired/credential_expired), slack=Authentication Expired + Reauthentication Required (reauth_required/reconnect_required), linear=Authentication Expired + Access Revoked (revoked/credential_revoked), dropbox=Unknown (unknown/credential_expiry_missing)."
+    },
+    {
+      "id": "F2",
+      "status": "pass",
+      "severity": "none",
+      "title": "Canonical state + reason attributes present and match the canonical module",
+      "detail": "data-plugin-health-canonical-state and data-plugin-health-reason match derivePluginConnectionState for all six chosen connections; the other 34 rows carry empty markers; all 40 DOM rows match evaluatePluginHealth."
+    },
+    {
+      "id": "F3",
+      "status": "pass",
+      "severity": "none",
+      "title": "Labels not color only",
+      "detail": "All 40 rows carry a text state chip; revoked and reauth add precise text labels; no state glyph is rendered, so text carries the meaning."
+    },
+    {
+      "id": "F4",
+      "status": "pass",
+      "severity": "none",
+      "title": "5/40 live-verified catalog snapshot remains separate and dated",
+      "detail": "5 live rows exactly docker, git, ollama, playwright, sqlite; 5/40 KPI, 35/40 config required, asOf 2026-12-21; no connection row is live verified."
+    },
+    {
+      "id": "F5",
+      "status": "pass",
+      "severity": "none",
+      "title": "Accessibility checks pass",
+      "detail": "Light contrast checked 1278 nodes 0 failures; dark checked 1278 0 failures; mobile 390 no overflow, 134 targets (0 <24px, 134 <44px advisory); RTL 390 no overflow."
+    },
+    {
+      "id": "F6",
+      "status": "pass",
+      "severity": "none",
+      "title": "No page errors, no failed server responses, no external requests",
+      "detail": "console=0, page=0, server>=400=0, failed=0, external=0; origins=http://127.0.0.1:59862, http://127.0.0.1:59865."
+    },
+    {
+      "id": "F7",
+      "status": "pass",
+      "severity": "none",
+      "title": "Negative controls detect a false Verified claim and invalid status",
+      "detail": "A DOM-mutation-only false Verified on the expired Gmail row was detected and the DOM restored; invalid status derives unknown/connection_status_unrecognized."
+    }
+  ],
+  "limits": [
+    "Headless Chromium viewport emulation only (1440x900 desktop, 390x844 mobile); no physical phone, screen reader or physical keyboard pass is claimed.",
+    "Synthetic identities, injected verify fixtures and memory-vault tokens only; no real vendor credential, vendor network, paid API or owner data is used. Connections are NOT live vendor integrations.",
+    "Revoked and missing-expiry records are produced through the runtime real persistence hydrate path (plugin-connections.json + reboot), not by a lifecycle event that does not exist in this build.",
+    "The 5/40 live-verified count is the dated catalog snapshot (CATALOG_AS_OF); it is not a fresh live measurement and connections never change it.",
+    "Negative control is a DOM-mutation-only calibration of the checker (restored immediately); it proves the checker flags a false Verified claim, not that production code is mutable.",
+    "Client-side canonical derivation is the w424 v3-client mirror; parity is checked against the canonical module, not re-proven for every possible record by this browser run.",
+    "Core-evaluator DOM parity excludes the 7 local-adapter health rows because the Node oracle probe and the browser probe are separate bounded live probes (docker timed out at 2000 ms in the Node probe in one observed run). The six connection rows are compared using the same route records.",
+    "Mobile target sizes meet the WCAG 2.2 AA 24px minimum; all measured controls are below the 44px advisory size (see accessibility.mobile.targets). Recorded as advisory, not a failure."
+  ],
+  "expiredFilter": {
+    "ids": [
+      "gmail",
+      "linear",
+      "slack"
+    ],
+    "rows": {
+      "gmail": {
+        "state": "expired",
+        "canonicalState": "expired",
+        "reason": "credential_expired",
+        "stateChip": "Authentication Expired",
+        "canonicalLabel": ""
+      },
+      "slack": {
+        "state": "expired",
+        "canonicalState": "reauth_required",
+        "reason": "reconnect_required",
+        "stateChip": "Authentication Expired",
+        "canonicalLabel": "Reauthentication Required"
+      },
+      "linear": {
+        "state": "expired",
+        "canonicalState": "revoked",
+        "reason": "credential_revoked",
+        "stateChip": "Authentication Expired",
+        "canonicalLabel": "Access Revoked"
+      }
+    }
+  },
+  "apiRoutes200": [
+    "/api/v1/plugins",
+    "/api/v1/plugins/adapters/status",
+    "/api/v1/plugins/catalog",
+    "/api/v1/plugins/connections"
+  ],
+  "verification": {
+    "defaultRun": {
+      "command": "node --test apps/local-runtime/test/v10-p106-plugin-health-canonical-browser.test.js",
+      "gate": "unset",
+      "tests": 1,
+      "pass": 0,
+      "fail": 0,
+      "skipped": 1,
+      "exitCode": 0,
+      "note": "default opt-in skip confirmed"
+    },
+    "gatedRun": {
+      "command": "SHALL_V10_P106_PLUGIN_HEALTH_CANONICAL_BROWSER=1 node --test --test-reporter=spec apps/local-runtime/test/v10-p106-plugin-health-canonical-browser.test.js",
+      "tests": 1,
+      "pass": 1,
+      "fail": 0,
+      "skipped": 0,
+      "exitCode": 0,
+      "durationMs": 12548,
+      "note": "final evidence run; writes this JSON and the six screenshots"
+    },
+    "pluginHealthCluster": {
+      "command": "node --test apps/local-runtime/test/v10-p106-plugin-health-ui-canonical.test.js apps/local-runtime/test/v7-p106-plugin-health*.test.js",
+      "tests": 66,
+      "pass": 65,
+      "fail": 0,
+      "skipped": 1,
+      "exitCode": 0,
+      "note": "1 skipped is the w382 opt-in live e2e (SHALL_V7_P106_PLUGIN_HEALTH_E2E not set); w424 canonical fix tests remain green",
+      "durationMs": 58496
+    },
+    "fullSuite": {
+      "command": "npm test",
+      "workspaces": 26,
+      "tests": 4218,
+      "pass": 4147,
+      "fail": 2,
+      "skipped": 69,
+      "exitCode": 1,
+      "failures": [
+        "apps/local-runtime/test/v10-r01-real-source-manifest.test.js — main-generated evidence must be checked on that main branch (actual branch swarm/v10-p106-plugin-health-canonical-browser-audit vs main)",
+        "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js — fingerprint bytes mismatch for apps/local-runtime/src/app.js (evidence 995342 vs actual 996449)"
+      ],
+      "note": "both failures are pre-existing at base a6a21a98 and unrelated to this audit: app.js is untouched (git diff a6a21a98 -- apps/local-runtime/src/app.js is empty); the first is the committed manifest branch guard expecting main; the second is stale evidence bytes after earlier app.js merges. No plugin-health, connection or this new test failed. The suite side effect on reports/evidence/v64-app-bundle-updater-2026-12-22.json was restored.",
+      "durationMs": 281571
+    },
+    "secretScan": {
+      "command": "node scripts/secret-scan.mjs",
+      "trackedTextFiles": 1825,
+      "findings": 0,
+      "note": "run after staging the scoped new files; count recorded in the handoff doc section 4.1"
+    },
+    "gitDiffCheck": "clean after staging scoped new files"
+  }
+}
