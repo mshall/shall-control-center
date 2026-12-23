@@ -1,0 +1,2235 @@
+{
+  "schema": "shall.v10.help-static-browser.evidence.v1",
+  "id": "v10-h01-help-static-browser-2026-12-23",
+  "task": "SW-334/H01/H05",
+  "workstream": "V10 H01/H05 — offline help static export real-browser validation",
+  "startedAt": "2026-12-22T23:59:53.766Z",
+  "finishedAt": "2026-12-23T00:00:03.168Z",
+  "branch": "swarm/v10-h01-h05-help-static-browser-validation",
+  "baseCommit": "af6ecc7e3130ea4f5ed47f3e6ba0fe1462c81c76",
+  "testedCommit": "72e36b0865fc30b0e329a8a339479a4980e25682",
+  "optInEnv": "SHALL_V10_HELP_STATIC_BROWSER=1",
+  "command": "SHALL_V10_HELP_STATIC_BROWSER=1 node --test --test-reporter=spec apps/local-runtime/test/v10-h01-help-static-browser.test.js",
+  "result": "pass",
+  "ok": true,
+  "source": {
+    "path": "docs/help/shall-help.v1.json",
+    "schema": "shall.help.source.v1",
+    "version": "1.2.0",
+    "updatedAt": "2026-12-23",
+    "sha256": "9445b0b4f1947d8321d7e1945afa9c69970f8fcb840393a6e45cdac613b0a27a",
+    "bytes": 404507,
+    "articles": 23,
+    "locales": [
+      "en",
+      "ar"
+    ],
+    "errorCodes": 60,
+    "flags": 20,
+    "interactiveEntries": 45,
+    "benchmarkQueries": 262
+  },
+  "renderer": {
+    "path": "packages/shall-product/src/helpStaticRenderer.js",
+    "sha256": "79bc34373886e7e507fba5b6a5099cde6bf2056a4e8b50449a209c15ebc6282e",
+    "bytes": 79965
+  },
+  "testFile": {
+    "path": "apps/local-runtime/test/v10-h01-help-static-browser.test.js",
+    "sha256": "9e38caef04a9c76368560b0554bd11b414b0d64a9c99990adf95bef533606f17",
+    "bytes": 104788
+  },
+  "toolchain": {
+    "node": "v24.15.0",
+    "platform": "darwin",
+    "arch": "arm64",
+    "playwrightCore": "1.66.1",
+    "chromium": "161.0.8219.4",
+    "headless": true,
+    "chromiumUserAgent": "161.0.8219.4"
+  },
+  "export": {
+    "schema": "shall.help.static.export.v1",
+    "version": "1.0.0",
+    "locales": [
+      "ar",
+      "en"
+    ],
+    "defaultLocale": "en",
+    "generatedAt": null,
+    "files": [
+      {
+        "name": "ar/index.html",
+        "mediaType": "text/html; charset=utf-8",
+        "bytes": 382909,
+        "sha256": "892801308d82068fb47674943f6379be51157558894552d3727354f8eb4100e4",
+        "locale": "ar",
+        "direction": "rtl"
+      },
+      {
+        "name": "en/index.html",
+        "mediaType": "text/html; charset=utf-8",
+        "bytes": 310883,
+        "sha256": "70ece868a69c1cf0a38d37cdbe432b3e687b7c073201a16aec3520d7d203404a",
+        "locale": "en",
+        "direction": "ltr"
+      },
+      {
+        "name": "manifest.json",
+        "mediaType": "application/json; charset=utf-8",
+        "bytes": 2942,
+        "sha256": "c7d66e6f14b96ce439e322edb8593ba4260aa10658f5f15689656907c46fff03",
+        "locale": null,
+        "direction": null
+      }
+    ],
+    "manifest": {
+      "schema": "shall.help.static.manifest.v1",
+      "version": "1.0.0",
+      "algorithm": "sha256",
+      "locales": [
+        "ar",
+        "en"
+      ],
+      "defaultLocale": "en",
+      "fallbackLocale": "en",
+      "source": {
+        "schema": "shall.help.source.v1",
+        "version": "1.2.0",
+        "sourceHash": "1ad1c73c25cf625ae7d6f6f861017cbd89c447e03077d97caa3df1c118ed75d6",
+        "sourceStatus": "baseline-authored-unreviewed",
+        "updatedAt": "2026-12-23",
+        "behaviorBaseline": "f1324b8"
+      },
+      "bundleExportDigest": "4264c14c4acd8edb72af01bc7a179b884a644dbb5b407144d17c610d5dc608c0",
+      "counts": {
+        "files": 2,
+        "pages": 2,
+        "locales": 2,
+        "articlesPerLocale": {
+          "ar": 23,
+          "en": 23
+        },
+        "searchDocuments": 46,
+        "errorCodes": 60,
+        "flags": 20
+      },
+      "helpCapability": {
+        "readOnly": true,
+        "noAction": true,
+        "invokesDescribedAction": false,
+        "submitsPrompts": false,
+        "writes": false,
+        "mutates": false,
+        "network": false,
+        "dispatches": false,
+        "changesPermissions": false,
+        "externalRequests": false,
+        "externalUrls": false,
+        "inlineEventHandlers": false,
+        "actionButtons": false,
+        "actionTaken": "none",
+        "sideEffects": "none"
+      },
+      "validationOk": true,
+      "validationFailureCount": 0,
+      "validationWarningCount": 20,
+      "validationCheckGroups": [
+        "structure",
+        "manifest",
+        "hash",
+        "locale",
+        "csp",
+        "external",
+        "handlers",
+        "actions",
+        "links",
+        "semantics",
+        "search",
+        "script",
+        "secrets"
+      ],
+      "filesListed": [
+        "ar/index.html",
+        "en/index.html"
+      ]
+    }
+  },
+  "integrity": {
+    "schema": "shall.help.static.validation.v1",
+    "ok": true,
+    "valid": true,
+    "failures": [],
+    "failedGroups": [],
+    "groups": {
+      "structure": true,
+      "manifest": true,
+      "hash": true,
+      "locale": true,
+      "csp": true,
+      "external": true,
+      "handlers": true,
+      "actions": true,
+      "links": true,
+      "semantics": true,
+      "search": true,
+      "script": true,
+      "secrets": true
+    },
+    "summary": {
+      "failures": 0,
+      "warnings": 20,
+      "byCode": {},
+      "files": 3,
+      "htmlFiles": 2
+    },
+    "repeatedVerificationOk": true,
+    "manifestClaimOk": true,
+    "exportValidationOk": true,
+    "helpCapabilityMatches": true,
+    "sourceHashMatches": true
+  },
+  "negativeControls": [
+    {
+      "id": "html-content-changed-descriptor-unchanged",
+      "changed": true,
+      "ok": false,
+      "failureCodes": [
+        "file-hash-mismatch",
+        "file-size-mismatch",
+        "manifest-entry-mismatch"
+      ],
+      "failedGroups": [
+        "hash"
+      ],
+      "failureCount": 4
+    },
+    {
+      "id": "html-content-changed-own-descriptor-recomputed-manifest-stale",
+      "changed": true,
+      "ok": false,
+      "failureCodes": [
+        "manifest-entry-mismatch"
+      ],
+      "failedGroups": [
+        "hash"
+      ],
+      "failureCount": 2
+    }
+  ],
+  "server": {
+    "bindHost": "127.0.0.1",
+    "port": 64413,
+    "origin": "http://127.0.0.1:64413",
+    "allowlist": [
+      "ar/index.html",
+      "en/index.html",
+      "manifest.json"
+    ],
+    "probe": {
+      "manifestStatus": 200,
+      "manifestBodyHashMatches": true,
+      "unknownPathStatus": 404,
+      "unknownPathBody": "Not found"
+    },
+    "browserRequestCount": 9,
+    "browserRequestPaths": [
+      "en/index.html",
+      "ar/index.html"
+    ],
+    "browserStatusCounts": {
+      "200": 9
+    },
+    "allRequests": [
+      {
+        "phase": "probe",
+        "method": "GET",
+        "url": "/manifest.json",
+        "status": 200,
+        "bytes": 2942
+      },
+      {
+        "phase": "probe",
+        "method": "GET",
+        "url": "/not-an-exported-file.txt",
+        "status": 404,
+        "bytes": null
+      },
+      {
+        "phase": "browser",
+        "method": "GET",
+        "url": "/en/index.html",
+        "status": 200,
+        "bytes": 310883
+      },
+      {
+        "phase": "browser",
+        "method": "GET",
+        "url": "/en/index.html",
+        "status": 200,
+        "bytes": 310883
+      },
+      {
+        "phase": "browser",
+        "method": "GET",
+        "url": "/en/index.html",
+        "status": 200,
+        "bytes": 310883
+      },
+      {
+        "phase": "browser",
+        "method": "GET",
+        "url": "/en/index.html",
+        "status": 200,
+        "bytes": 310883
+      },
+      {
+        "phase": "browser",
+        "method": "GET",
+        "url": "/ar/index.html",
+        "status": 200,
+        "bytes": 382909
+      },
+      {
+        "phase": "browser",
+        "method": "GET",
+        "url": "/ar/index.html",
+        "status": 200,
+        "bytes": 382909
+      },
+      {
+        "phase": "browser",
+        "method": "GET",
+        "url": "/ar/index.html",
+        "status": 200,
+        "bytes": 382909
+      },
+      {
+        "phase": "browser",
+        "method": "GET",
+        "url": "/en/index.html",
+        "status": 200,
+        "bytes": 310883
+      },
+      {
+        "phase": "browser",
+        "method": "GET",
+        "url": "/ar/index.html",
+        "status": 200,
+        "bytes": 382909
+      }
+    ]
+  },
+  "browser": {
+    "version": "161.0.8219.4",
+    "headless": true,
+    "launch": "playwright chromium.launch({ headless: true })"
+  },
+  "network": {
+    "origin": "http://127.0.0.1:64413",
+    "localRequests": [
+      {
+        "path": "en/index.html",
+        "search": "",
+        "method": "GET",
+        "resourceType": "document"
+      },
+      {
+        "path": "en/index.html",
+        "search": "",
+        "method": "GET",
+        "resourceType": "document"
+      },
+      {
+        "path": "en/index.html",
+        "search": "",
+        "method": "GET",
+        "resourceType": "document"
+      },
+      {
+        "path": "en/index.html",
+        "search": "",
+        "method": "GET",
+        "resourceType": "document"
+      },
+      {
+        "path": "ar/index.html",
+        "search": "",
+        "method": "GET",
+        "resourceType": "document"
+      },
+      {
+        "path": "ar/index.html",
+        "search": "",
+        "method": "GET",
+        "resourceType": "document"
+      },
+      {
+        "path": "ar/index.html",
+        "search": "",
+        "method": "GET",
+        "resourceType": "document"
+      },
+      {
+        "path": "en/index.html",
+        "search": "",
+        "method": "GET",
+        "resourceType": "document"
+      },
+      {
+        "path": "ar/index.html",
+        "search": "",
+        "method": "GET",
+        "resourceType": "document"
+      }
+    ],
+    "externalAttempts": [],
+    "disallowedLocalRequests": [],
+    "blockedNonLocalCount": 0,
+    "routeErrors": [],
+    "localRequestCount": 9,
+    "localRequestPaths": [
+      "en/index.html",
+      "ar/index.html"
+    ],
+    "onlyAllowedPaths": true,
+    "hasNoSearchQueryStrings": true,
+    "blockerControl": {
+      "attemptedUrl": "https://example.invalid/shall-v10-nonlocal-blocker-probe",
+      "recorded": [
+        "https://example.invalid/shall-v10-nonlocal-blocker-probe"
+      ],
+      "gotoError": "page.goto: net::ERR_BLOCKED_BY_CLIENT at https://example.invalid/shall-v10-nonlocal-blocker-probe",
+      "blocked": true
+    }
+  },
+  "offline": {
+    "contextOffline": true,
+    "transport": "file://",
+    "navigatorOnlineObserved": true,
+    "fileRequests": [
+      {
+        "path": "en/index.html",
+        "resourceType": "document"
+      },
+      {
+        "path": "ar/index.html",
+        "resourceType": "document"
+      }
+    ],
+    "externalAttempts": [],
+    "disallowedRequests": [],
+    "localeResults": [
+      {
+        "locale": "en",
+        "query": "restore backup",
+        "expectedSlug": "backup-restore",
+        "loaded": true,
+        "onLine": false,
+        "resultCount": 2,
+        "firstHref": "#backup-restore#create",
+        "firstTitle": "Backup, verify and restore safely",
+        "status": "2 matching topics",
+        "scrollX": 0,
+        "innerWidth": 1200,
+        "scrollWidth": 1200,
+        "matched": true
+      },
+      {
+        "locale": "ar",
+        "query": "ازاي أوقف الوكيل؟",
+        "expectedSlug": "emergency-stop",
+        "loaded": true,
+        "onLine": false,
+        "resultCount": 1,
+        "firstHref": "#emergency-stop#what",
+        "firstTitle": "إيقاف الطوارئ: يجمّد الشغل الجديد الأول، وبعدين يراجع اللي كان شغّال",
+        "status": "موضوع واحد مطابق",
+        "scrollX": 0,
+        "innerWidth": 1200,
+        "scrollWidth": 1200,
+        "matched": true
+      }
+    ]
+  },
+  "diagnostics": {
+    "consoleErrors": [],
+    "consoleWarnings": [],
+    "pageErrors": [],
+    "probeConsoleErrors": [
+      {
+        "scope": "desktop",
+        "phase": "probe",
+        "text": "Executing inline script violates the following Content Security Policy directive 'script-src 'sha256-yttpsqwE1AB+hSZglpSKTV1NXzl2cx9LVOv4xpQhkN0=''. Either the 'unsafe-inline' keyword, a hash ('sha256-52ZBMb+NIGofsmqs3t3g/fg1hYiVrliQwEmy7R5s9fc='), or a nonce ('nonce-...') is required to enable inline execution. The action has been blocked."
+      }
+    ],
+    "probePageErrors": [],
+    "dialogs": []
+  },
+  "csp": {
+    "normalViolations": [],
+    "probe": {
+      "description": "appended an un-hashed inline <script> after all normal checks; must be blocked and raise securitypolicyviolation",
+      "ran": false,
+      "violations": [
+        {
+          "violatedDirective": "script-src-elem",
+          "effectiveDirective": "script-src-elem",
+          "blockedURI": "inline",
+          "disposition": "enforce"
+        }
+      ]
+    },
+    "normalViolationCount": 0
+  },
+  "namedQueryResults": [
+    {
+      "locale": "en",
+      "caseId": "en-backup-restore",
+      "query": "restore backup",
+      "expectedArticle": "backup-restore",
+      "firstHref": "#backup-restore#create",
+      "firstTitle": "Backup, verify and restore safely",
+      "resultCount": 2,
+      "status": "2 matching topics",
+      "matchedFirstResult": true,
+      "typingProducedResults": true,
+      "typingNavigated": false,
+      "enterNavigated": false,
+      "resultTargetsResolve": true
+    },
+    {
+      "locale": "en",
+      "caseId": "en-revoke-device",
+      "query": "revoke device",
+      "expectedArticle": "remote-device-loss",
+      "firstHref": "#remote-device-loss#pairing",
+      "firstTitle": "Lost phone or remote device: revoke access and reconnect",
+      "resultCount": 4,
+      "status": "4 matching topics",
+      "matchedFirstResult": true,
+      "typingProducedResults": true,
+      "typingNavigated": false,
+      "enterNavigated": false,
+      "resultTargetsResolve": true
+    },
+    {
+      "locale": "ar",
+      "caseId": "ar-stop-agent",
+      "query": "ازاي أوقف الوكيل؟",
+      "expectedArticle": "emergency-stop",
+      "firstHref": "#emergency-stop#what",
+      "firstTitle": "إيقاف الطوارئ: يجمّد الشغل الجديد الأول، وبعدين يراجع اللي كان شغّال",
+      "resultCount": 1,
+      "status": "موضوع واحد مطابق",
+      "matchedFirstResult": true,
+      "typingProducedResults": true,
+      "typingNavigated": false,
+      "enterNavigated": false,
+      "resultTargetsResolve": true
+    },
+    {
+      "locale": "ar",
+      "caseId": "ar-backup-en",
+      "query": "restore backup",
+      "expectedArticle": "backup-restore",
+      "firstHref": "#backup-restore#create",
+      "firstTitle": "النسخ الاحتياطي: اعمل، تحقق، واستعيد بأمان",
+      "resultCount": 1,
+      "status": "موضوع واحد مطابق",
+      "matchedFirstResult": true,
+      "typingProducedResults": true,
+      "typingNavigated": false,
+      "enterNavigated": false,
+      "resultTargetsResolve": true
+    },
+    {
+      "locale": "ar",
+      "caseId": "ar-revoke-device-en",
+      "query": "revoke device",
+      "expectedArticle": "remote-device-loss",
+      "firstHref": "#remote-device-loss#lost-device",
+      "firstTitle": "الموبايل أو الجهاز البعيد ضاع: ألغي الوصول وأعد الربط",
+      "resultCount": 1,
+      "status": "موضوع واحد مطابق",
+      "matchedFirstResult": true,
+      "typingProducedResults": true,
+      "typingNavigated": false,
+      "enterNavigated": false,
+      "resultTargetsResolve": true
+    }
+  ],
+  "checkDetails": {
+    "playwrightCoreResolvable": {
+      "candidates": [
+        "playwright-core"
+      ]
+    },
+    "sourceSchemaAndVersionV120": {
+      "schema": "shall.help.source.v1",
+      "version": "1.2.0"
+    },
+    "exportSchemaAndVersion": {
+      "schema": "shall.help.static.export.v1",
+      "version": "1.0.0"
+    },
+    "exportLocalesAreEnglishAndArabic": {
+      "locales": [
+        "ar",
+        "en"
+      ],
+      "defaultLocale": "en"
+    },
+    "exportFileSetIsTwoHtmlPagesAndManifest": {
+      "names": [
+        "ar/index.html",
+        "en/index.html",
+        "manifest.json"
+      ]
+    },
+    "exportHtmlLanguageAndDirectionDescriptors": {
+      "en": {
+        "locale": "en",
+        "direction": "ltr"
+      },
+      "ar": {
+        "locale": "ar",
+        "direction": "rtl"
+      }
+    },
+    "exportIsDeterministicAcrossTwoRenders": {
+      "files": 3
+    },
+    "exportDescriptorHashesBytesAndManifestEntriesMatch": {
+      "failures": []
+    },
+    "manifestFileContentEqualsManifestObject": {
+      "manifestFileSha256": "c7d66e6f14b96ce439e322edb8593ba4260aa10658f5f15689656907c46fff03"
+    },
+    "verifyHelpStaticExportIntegrityPasses": {
+      "ok": true,
+      "summary": {
+        "failures": 0,
+        "warnings": 20,
+        "byCode": {},
+        "files": 3,
+        "htmlFiles": 2
+      },
+      "failedGroups": []
+    },
+    "verifyHelpStaticExportAllGroupsTrue": {
+      "failedGroups": [],
+      "groups": {
+        "structure": true,
+        "manifest": true,
+        "hash": true,
+        "locale": true,
+        "csp": true,
+        "external": true,
+        "handlers": true,
+        "actions": true,
+        "links": true,
+        "semantics": true,
+        "search": true,
+        "script": true,
+        "secrets": true
+      }
+    },
+    "manifestAndExportValidationClaimsAgree": {
+      "manifestClaim": true,
+      "exportValidation": true,
+      "warnings": 20
+    },
+    "manifestCountsMatchSourceAndExport": {
+      "counts": {
+        "files": 2,
+        "pages": 2,
+        "locales": 2,
+        "articlesPerLocale": {
+          "ar": 23,
+          "en": 23
+        },
+        "searchDocuments": 46,
+        "errorCodes": 60,
+        "flags": 20
+      },
+      "source": {
+        "path": "docs/help/shall-help.v1.json",
+        "schema": "shall.help.source.v1",
+        "version": "1.2.0",
+        "updatedAt": "2026-12-23",
+        "sha256": "9445b0b4f1947d8321d7e1945afa9c69970f8fcb840393a6e45cdac613b0a27a",
+        "bytes": 404507,
+        "articles": 23,
+        "locales": [
+          "en",
+          "ar"
+        ],
+        "errorCodes": 60,
+        "flags": 20,
+        "interactiveEntries": 45,
+        "benchmarkQueries": 262
+      }
+    },
+    "manifestPinsMergedSourceV120AndHash": {
+      "source": {
+        "schema": "shall.help.source.v1",
+        "version": "1.2.0",
+        "sourceHash": "1ad1c73c25cf625ae7d6f6f861017cbd89c447e03077d97caa3df1c118ed75d6",
+        "sourceStatus": "baseline-authored-unreviewed",
+        "updatedAt": "2026-12-23",
+        "behaviorBaseline": "f1324b8"
+      }
+    },
+    "helpCapabilityStatementIsReadOnlyNoNetworkNoAction": {
+      "readOnly": true,
+      "noAction": true,
+      "invokesDescribedAction": false,
+      "submitsPrompts": false,
+      "writes": false,
+      "mutates": false,
+      "network": false,
+      "dispatches": false,
+      "changesPermissions": false,
+      "externalRequests": false,
+      "externalUrls": false,
+      "inlineEventHandlers": false,
+      "actionButtons": false,
+      "actionTaken": "none",
+      "sideEffects": "none"
+    },
+    "exportHtmlHasNoExternalSchemesOrInlineHandlersInManifestValidation": {
+      "external": true,
+      "handlers": true,
+      "actions": true,
+      "csp": true,
+      "script": true,
+      "secrets": true
+    },
+    "negativeControlHtmlTamperWithoutDescriptorFails": {
+      "failureCodes": [
+        "file-hash-mismatch",
+        "file-size-mismatch",
+        "manifest-entry-mismatch"
+      ]
+    },
+    "negativeControlRecomputedDescriptorStaleManifestFails": {
+      "failureCodes": [
+        "manifest-entry-mismatch"
+      ]
+    },
+    "tempExportContainsExactlyTheThreeExportedFiles": {
+      "filesOnDisk": [
+        "ar/index.html",
+        "en/index.html",
+        "manifest.json"
+      ]
+    },
+    "tempExportFileBytesAndHashesMatchDescriptors": {
+      "checks": [
+        {
+          "name": "ar/index.html",
+          "bytesMatch": true,
+          "sha256Match": true,
+          "isFile": true
+        },
+        {
+          "name": "en/index.html",
+          "bytesMatch": true,
+          "sha256Match": true,
+          "isFile": true
+        },
+        {
+          "name": "manifest.json",
+          "bytesMatch": true,
+          "sha256Match": true,
+          "isFile": true
+        }
+      ]
+    },
+    "tempHttpServerBindsOnlyLoopbackOnEphemeralPort": {
+      "origin": "http://127.0.0.1:64413"
+    },
+    "tempHttpServerServesExportedManifestAndRefusesUnknownPaths": {
+      "manifestStatus": 200,
+      "manifestBodyHashMatches": true,
+      "unknownPathStatus": 404,
+      "unknownPathBody": "Not found"
+    },
+    "namedBenchmarkQueriesCoverBothLocales": {
+      "namedQueries": [
+        "ازاي أوقف الوكيل؟",
+        "restore backup",
+        "revoke device"
+      ],
+      "cases": [
+        {
+          "id": "en-backup-restore",
+          "locale": "en",
+          "query": "restore backup",
+          "expected": "backup-restore"
+        },
+        {
+          "id": "en-revoke-device",
+          "locale": "en",
+          "query": "revoke device",
+          "expected": "remote-device-loss"
+        },
+        {
+          "id": "ar-stop-agent",
+          "locale": "ar",
+          "query": "ازاي أوقف الوكيل؟",
+          "expected": "emergency-stop"
+        },
+        {
+          "id": "ar-backup-en",
+          "locale": "ar",
+          "query": "restore backup",
+          "expected": "backup-restore"
+        },
+        {
+          "id": "ar-revoke-device-en",
+          "locale": "ar",
+          "query": "revoke device",
+          "expected": "remote-device-loss"
+        }
+      ],
+      "coverage": {
+        "en": [
+          "restore backup",
+          "revoke device"
+        ],
+        "ar": [
+          "ازاي أوقف الوكيل؟",
+          "restore backup",
+          "revoke device"
+        ]
+      }
+    },
+    "desktopEnHttpLoadStatus200": {
+      "status": 200,
+      "urlPath": "/en/index.html"
+    },
+    "desktop-en-langDirBodyDirection": {
+      "lang": "en",
+      "dir": "ltr",
+      "bodyDir": "ltr",
+      "tocDirection": "ltr"
+    },
+    "desktop-en-titleH1OneHeading": {
+      "title": "Help Center",
+      "h1": "Help Center",
+      "h1Count": 1
+    },
+    "desktop-en-landmarksSemanticsAndSkipLink": {
+      "skipLinkHref": "#main",
+      "mainTabindex": "-1",
+      "mainAriaLabel": "Help topics",
+      "navLabelCount": 2,
+      "bodySemantics": "read-only",
+      "bodyNoAction": "true",
+      "readOnlyRegionCount": 3
+    },
+    "desktop-en-tocCompletenessAndResolvedAnchors": {
+      "articles": 23,
+      "tocLinks": 23,
+      "tocUniqueHrefs": 23,
+      "tocGroups": 7,
+      "brokenAnchors": [],
+      "anchorCount": 259
+    },
+    "desktop-en-noExternalOrActiveEmbeddedResources": {
+      "unexpectedHrefs": [],
+      "linksWithTarget": 0,
+      "linkElements": 0,
+      "scriptWithSrc": 0,
+      "styleTags": 1,
+      "inlineHandlerCount": 0,
+      "styleAttributeCount": 0,
+      "unsafeSchemeHrefs": []
+    },
+    "desktop-en-searchFormIsOnlyActionSurface": {
+      "buttons": [
+        {
+          "type": "submit",
+          "formId": "help-search-form",
+          "text": "Search"
+        },
+        {
+          "type": "button",
+          "formId": "help-search-form",
+          "text": "Clear search"
+        }
+      ],
+      "forms": [
+        {
+          "id": "help-search-form",
+          "role": "search",
+          "hasActionAttribute": false,
+          "hasAriaLabel": true
+        }
+      ],
+      "roleButtonCount": 0,
+      "productActionAttributeCount": 0,
+      "inputs": [
+        {
+          "id": "help-search",
+          "type": "search",
+          "name": "q",
+          "ariaDescribedBy": "help-search-status"
+        }
+      ]
+    },
+    "desktop-en-searchHasLabelLiveStatusAndInitialState": {
+      "inputPresent": true,
+      "inputType": "search",
+      "labelText": "Search help",
+      "describedByResolves": true,
+      "statusRole": "status",
+      "statusLive": "polite",
+      "initialStatus": "Search local help. No network request is made.",
+      "clearHidden": true,
+      "resultCount": 0
+    },
+    "desktop-en-styleAppliedAndReducedMotionRulesPresent": {
+      "stylesheetCount": 1,
+      "styleRuleCount": 71,
+      "searchPanelRadius": "10px",
+      "scrollBehavior": "smooth"
+    },
+    "desktop-en-cspMetaIsStrictAndHashesMatchRealDomText": {
+      "csp": "default-src 'none'; script-src 'sha256-yttpsqwE1AB+hSZglpSKTV1NXzl2cx9LVOv4xpQhkN0='; style-src 'sha256-NddmZFZGA8uHE90OjdVEB5wk6lj8xFJ8+A2/ZcF7SXw='; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'",
+      "styleHashMatches": true,
+      "scriptHashMatches": true,
+      "hasUnsafeSource": false
+    },
+    "desktop-en-scriptInventoryHasOneJsonIndexAndOneHashedInlineScript": [
+      {
+        "type": "application/json",
+        "id": "help-search-index",
+        "hasSrc": false,
+        "chars": 89092
+      },
+      {
+        "type": "",
+        "id": "",
+        "hasSrc": false,
+        "chars": 5823
+      }
+    ],
+    "desktop-en-articlesErrorFlagsExamplesAndContextCounts": {
+      "articles": 23,
+      "errorRows": 60,
+      "flagRows": 20,
+      "exampleCount": 23,
+      "contextualCount": 45,
+      "expectedContextual": 45
+    },
+    "desktop-en-contextualHelpIsReadOnlyPointers": {
+      "contextualAllReadOnly": true,
+      "contextualAllNoAction": true,
+      "contextualAllFragment": true,
+      "contextualAllResolve": true,
+      "contextualButtonsInside": 0,
+      "contextualSectionSemantics": "read-only",
+      "contextualNoteLength": 117,
+      "contextualSampleIds": [
+        "backup.restore",
+        "chat.emergency-stop",
+        "chat.model"
+      ]
+    },
+    "desktop-en-pageStorageAndCookiesAreEmpty": {
+      "cookie": "",
+      "localStorage": 0,
+      "sessionStorage": 0
+    },
+    "desktopEnH1IsEnglishChrome": {
+      "h1": "Help Center",
+      "title": "Help Center"
+    },
+    "desktopEnLocaleSwitchLinkCarriesArabicLangAndRtl": {
+      "localeLinks": [
+        {
+          "hreflang": "ar",
+          "lang": "ar",
+          "dir": "rtl",
+          "current": null,
+          "href": "../ar/index.html"
+        },
+        {
+          "hreflang": "en",
+          "lang": "en",
+          "dir": "ltr",
+          "current": "page",
+          "href": "../en/index.html"
+        }
+      ]
+    },
+    "desktopEnTocClickNavigatesToArticleAnchorAndScrolls": {
+      "hash": "#backup-restore",
+      "targetId": "backup-restore",
+      "top": 34,
+      "scrollY": 4905,
+      "visible": true
+    },
+    "desktopEnDeepLinkOpensExactSlugSectionAnchor": {
+      "hash": "#backup-restore#restore",
+      "targetId": "backup-restore#restore",
+      "dataDeepLink": "backup-restore#restore",
+      "dataAnchor": "restore",
+      "top": 36,
+      "scrollY": 5129,
+      "visible": true,
+      "heading": "Restore: stages, live profile files and the database boundary"
+    },
+    "desktopEnContextualQuestionLinkIsReadOnlyHashOnly": {
+      "expectedHash": "#backup-restore#restore",
+      "hash": "#backup-restore#restore",
+      "marker": "readonly-marker",
+      "submits": 0,
+      "targetId": "backup-restore#restore",
+      "sameDocument": true,
+      "urlPath": "/en/index.html"
+    },
+    "search-en-case-1-firstResultMatchesExpectedArticle": {
+      "caseId": "en-backup-restore",
+      "query": "restore backup",
+      "expectedSlug": "backup-restore",
+      "firstHref": "#backup-restore#create",
+      "firstTitle": "Backup, verify and restore safely",
+      "topResults": [
+        {
+          "href": "#backup-restore#create",
+          "title": "Backup, verify and restore safely"
+        },
+        {
+          "href": "#workspace-deletion#what",
+          "title": "Deleting a Workspace and what it keeps"
+        }
+      ],
+      "itemCount": 2
+    },
+    "search-en-case-1-typingReturnedResultsWithoutNavigation": {
+      "inputValue": "restore backup",
+      "status": "2 matching topics",
+      "itemCount": 2,
+      "localPath": "/en/index.html",
+      "initialPath": "/en/index.html",
+      "markerIntact": true,
+      "navigationEntries": 1,
+      "brokenResultTargets": 0,
+      "clearHidden": false,
+      "requestsBefore": 2,
+      "requestsAfterFill": 2
+    },
+    "search-en-case-1-enterSubmitPreventedNoNavigation": {
+      "localPath": "/en/index.html",
+      "initialPath": "/en/index.html",
+      "markerIntact": true,
+      "inputValue": "restore backup",
+      "itemCount": 2,
+      "requestsBefore": 2,
+      "requestsAfter": 2
+    },
+    "search-en-case-2-firstResultMatchesExpectedArticle": {
+      "caseId": "en-revoke-device",
+      "query": "revoke device",
+      "expectedSlug": "remote-device-loss",
+      "firstHref": "#remote-device-loss#pairing",
+      "firstTitle": "Lost phone or remote device: revoke access and reconnect",
+      "topResults": [
+        {
+          "href": "#remote-device-loss#pairing",
+          "title": "Lost phone or remote device: revoke access and reconnect"
+        },
+        {
+          "href": "#emergency-stop#controls",
+          "title": "Emergency stop: freeze new work first, then reconcile what was in flight"
+        },
+        {
+          "href": "#plugin-permissions-oauth#sign-out",
+          "title": "Plugins and connected accounts: permissions, OAuth return, sign-out and revocation"
+        }
+      ],
+      "itemCount": 4
+    },
+    "search-en-case-2-typingReturnedResultsWithoutNavigation": {
+      "inputValue": "revoke device",
+      "status": "4 matching topics",
+      "itemCount": 4,
+      "localPath": "/en/index.html",
+      "initialPath": "/en/index.html",
+      "markerIntact": true,
+      "navigationEntries": 1,
+      "brokenResultTargets": 0,
+      "clearHidden": false,
+      "requestsBefore": 2,
+      "requestsAfterFill": 2
+    },
+    "search-en-case-2-enterSubmitPreventedNoNavigation": {
+      "localPath": "/en/index.html",
+      "initialPath": "/en/index.html",
+      "markerIntact": true,
+      "inputValue": "revoke device",
+      "itemCount": 4,
+      "requestsBefore": 2,
+      "requestsAfter": 2
+    },
+    "search-en-allSubmitEventsWerePrevented": {
+      "submitProbe": [
+        {
+          "defaultPrevented": true,
+          "formId": "help-search-form"
+        },
+        {
+          "defaultPrevented": true,
+          "formId": "help-search-form"
+        }
+      ],
+      "expectedSubmitCount": 2
+    },
+    "search-en-clearButtonResetsAndReturnsFocus": {
+      "value": "",
+      "itemCount": 0,
+      "status": "Search local help. No network request is made.",
+      "activeId": "help-search",
+      "clearHidden": true
+    },
+    "search-en-escapeClearsInputAndResultsKeepsFocus": {
+      "value": "",
+      "itemCount": 0,
+      "status": "Search local help. No network request is made.",
+      "activeId": "help-search"
+    },
+    "search-en-neverNavigatedAndLeftNoStorageState": {
+      "marker": "en-search-marker",
+      "navigationEntries": 1,
+      "localPath": "/en/index.html",
+      "storage": {
+        "cookie": "",
+        "localStorage": 0,
+        "sessionStorage": 0
+      },
+      "buttonsOutsideSearchForm": 0,
+      "navigationEntriesAfter": 1,
+      "initialPath": "/en/index.html"
+    },
+    "keyboardFirstTabFocusesSkipLinkWithFocusVisibleOutline": {
+      "tag": "A",
+      "className": "skip-link",
+      "href": "#main",
+      "focusVisible": true,
+      "outlineStyle": "solid",
+      "outlineWidth": "3px",
+      "text": "Skip to main content"
+    },
+    "keyboardSkipLinkEnterNavigatesToAndFocusesMain": {
+      "hash": "#main",
+      "activeTag": "MAIN",
+      "activeId": "main"
+    },
+    "reducedMotionCssDisablesSmoothScrolling": {
+      "before": {
+        "mediaMatches": false,
+        "scrollBehavior": "smooth"
+      },
+      "after": {
+        "mediaMatches": true,
+        "scrollBehavior": "auto",
+        "cssRulePresent": true
+      }
+    },
+    "desktopEnNoCspViolationsDuringNormalInteractions": {
+      "violations": []
+    },
+    "screenshotEnDesktopIsRealViewportPng": {
+      "file": "reports/evidence/v10-h01-help-static-browser-en-desktop.png",
+      "locale": "en",
+      "formFactor": "desktop",
+      "cssViewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "deviceScaleFactor": 1,
+      "width": 1440,
+      "height": 900,
+      "bytes": 148796,
+      "sha256": "14e21fdeaf3b3b56a8c9387d67709b6e104a7c33228012fa11f143fbdacb1158",
+      "pngSignature": "89504e470d0a1a0a",
+      "scrollYAtCapture": 0
+    },
+    "desktopLocaleSwitchLinkNavigatesToArabicPage": {
+      "path": "/ar/index.html"
+    },
+    "desktop-ar-langDirBodyDirection": {
+      "lang": "ar",
+      "dir": "rtl",
+      "bodyDir": "rtl",
+      "tocDirection": "rtl"
+    },
+    "desktop-ar-titleH1OneHeading": {
+      "title": "مركز المساعدة",
+      "h1": "مركز المساعدة",
+      "h1Count": 1
+    },
+    "desktop-ar-landmarksSemanticsAndSkipLink": {
+      "skipLinkHref": "#main",
+      "mainTabindex": "-1",
+      "mainAriaLabel": "مواضيع المساعدة",
+      "navLabelCount": 2,
+      "bodySemantics": "read-only",
+      "bodyNoAction": "true",
+      "readOnlyRegionCount": 3
+    },
+    "desktop-ar-tocCompletenessAndResolvedAnchors": {
+      "articles": 23,
+      "tocLinks": 23,
+      "tocUniqueHrefs": 23,
+      "tocGroups": 7,
+      "brokenAnchors": [],
+      "anchorCount": 259
+    },
+    "desktop-ar-noExternalOrActiveEmbeddedResources": {
+      "unexpectedHrefs": [],
+      "linksWithTarget": 0,
+      "linkElements": 0,
+      "scriptWithSrc": 0,
+      "styleTags": 1,
+      "inlineHandlerCount": 0,
+      "styleAttributeCount": 0,
+      "unsafeSchemeHrefs": []
+    },
+    "desktop-ar-searchFormIsOnlyActionSurface": {
+      "buttons": [
+        {
+          "type": "submit",
+          "formId": "help-search-form",
+          "text": "ابحث"
+        },
+        {
+          "type": "button",
+          "formId": "help-search-form",
+          "text": "مسح البحث"
+        }
+      ],
+      "forms": [
+        {
+          "id": "help-search-form",
+          "role": "search",
+          "hasActionAttribute": false,
+          "hasAriaLabel": true
+        }
+      ],
+      "roleButtonCount": 0,
+      "productActionAttributeCount": 0,
+      "inputs": [
+        {
+          "id": "help-search",
+          "type": "search",
+          "name": "q",
+          "ariaDescribedBy": "help-search-status"
+        }
+      ]
+    },
+    "desktop-ar-searchHasLabelLiveStatusAndInitialState": {
+      "inputPresent": true,
+      "inputType": "search",
+      "labelText": "ابحث في المساعدة",
+      "describedByResolves": true,
+      "statusRole": "status",
+      "statusLive": "polite",
+      "initialStatus": "ابحث في المساعدة المحلية. لا تُرسل أي طلبات عبر الشبكة.",
+      "clearHidden": true,
+      "resultCount": 0
+    },
+    "desktop-ar-styleAppliedAndReducedMotionRulesPresent": {
+      "stylesheetCount": 1,
+      "styleRuleCount": 71,
+      "searchPanelRadius": "10px",
+      "scrollBehavior": "smooth"
+    },
+    "desktop-ar-cspMetaIsStrictAndHashesMatchRealDomText": {
+      "csp": "default-src 'none'; script-src 'sha256-yttpsqwE1AB+hSZglpSKTV1NXzl2cx9LVOv4xpQhkN0='; style-src 'sha256-NddmZFZGA8uHE90OjdVEB5wk6lj8xFJ8+A2/ZcF7SXw='; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'",
+      "styleHashMatches": true,
+      "scriptHashMatches": true,
+      "hasUnsafeSource": false
+    },
+    "desktop-ar-scriptInventoryHasOneJsonIndexAndOneHashedInlineScript": [
+      {
+        "type": "application/json",
+        "id": "help-search-index",
+        "hasSrc": false,
+        "chars": 77257
+      },
+      {
+        "type": "",
+        "id": "",
+        "hasSrc": false,
+        "chars": 5823
+      }
+    ],
+    "desktop-ar-articlesErrorFlagsExamplesAndContextCounts": {
+      "articles": 23,
+      "errorRows": 60,
+      "flagRows": 20,
+      "exampleCount": 23,
+      "contextualCount": 45,
+      "expectedContextual": 45
+    },
+    "desktop-ar-contextualHelpIsReadOnlyPointers": {
+      "contextualAllReadOnly": true,
+      "contextualAllNoAction": true,
+      "contextualAllFragment": true,
+      "contextualAllResolve": true,
+      "contextualButtonsInside": 0,
+      "contextualSectionSemantics": "read-only",
+      "contextualNoteLength": 105,
+      "contextualSampleIds": [
+        "backup.restore",
+        "chat.emergency-stop",
+        "chat.model"
+      ]
+    },
+    "desktop-ar-pageStorageAndCookiesAreEmpty": {
+      "cookie": "",
+      "localStorage": 0,
+      "sessionStorage": 0
+    },
+    "desktopArH1AndTitleAreArabicAndDifferFromEnglish": {
+      "h1": "مركز المساعدة",
+      "title": "مركز المساعدة"
+    },
+    "desktopArLocaleSwitchLinkCarriesEnglishLangAndLtr": {
+      "localeLinks": [
+        {
+          "hreflang": "ar",
+          "lang": "ar",
+          "dir": "rtl",
+          "current": "page",
+          "href": "../ar/index.html"
+        },
+        {
+          "hreflang": "en",
+          "lang": "en",
+          "dir": "ltr",
+          "current": null,
+          "href": "../en/index.html"
+        }
+      ]
+    },
+    "desktopArTocClickNavigatesToArticleAnchorAndScrolls": {
+      "hash": "#emergency-stop",
+      "targetId": "emergency-stop",
+      "top": 36,
+      "scrollY": 6373,
+      "visible": true
+    },
+    "desktopArDeepLinkOpensExactSlugSectionAnchor": {
+      "hash": "#emergency-stop#what",
+      "targetId": "emergency-stop#what",
+      "dataDeepLink": "emergency-stop#what",
+      "dataAnchor": "what",
+      "top": 32,
+      "scrollY": 6468,
+      "visible": true
+    },
+    "search-ar-case-1-firstResultMatchesExpectedArticle": {
+      "caseId": "ar-stop-agent",
+      "query": "ازاي أوقف الوكيل؟",
+      "expectedSlug": "emergency-stop",
+      "firstHref": "#emergency-stop#what",
+      "firstTitle": "إيقاف الطوارئ: يجمّد الشغل الجديد الأول، وبعدين يراجع اللي كان شغّال",
+      "topResults": [
+        {
+          "href": "#emergency-stop#what",
+          "title": "إيقاف الطوارئ: يجمّد الشغل الجديد الأول، وبعدين يراجع اللي كان شغّال"
+        }
+      ],
+      "itemCount": 1
+    },
+    "search-ar-case-1-typingReturnedResultsWithoutNavigation": {
+      "inputValue": "ازاي أوقف الوكيل؟",
+      "status": "موضوع واحد مطابق",
+      "itemCount": 1,
+      "localPath": "/ar/index.html",
+      "initialPath": "/ar/index.html",
+      "markerIntact": true,
+      "navigationEntries": 1,
+      "brokenResultTargets": 0,
+      "clearHidden": false,
+      "requestsBefore": 6,
+      "requestsAfterFill": 6
+    },
+    "search-ar-case-1-enterSubmitPreventedNoNavigation": {
+      "localPath": "/ar/index.html",
+      "initialPath": "/ar/index.html",
+      "markerIntact": true,
+      "inputValue": "ازاي أوقف الوكيل؟",
+      "itemCount": 1,
+      "requestsBefore": 6,
+      "requestsAfter": 6
+    },
+    "search-ar-case-2-firstResultMatchesExpectedArticle": {
+      "caseId": "ar-backup-en",
+      "query": "restore backup",
+      "expectedSlug": "backup-restore",
+      "firstHref": "#backup-restore#create",
+      "firstTitle": "النسخ الاحتياطي: اعمل، تحقق، واستعيد بأمان",
+      "topResults": [
+        {
+          "href": "#backup-restore#create",
+          "title": "النسخ الاحتياطي: اعمل، تحقق، واستعيد بأمان"
+        }
+      ],
+      "itemCount": 1
+    },
+    "search-ar-case-2-typingReturnedResultsWithoutNavigation": {
+      "inputValue": "restore backup",
+      "status": "موضوع واحد مطابق",
+      "itemCount": 1,
+      "localPath": "/ar/index.html",
+      "initialPath": "/ar/index.html",
+      "markerIntact": true,
+      "navigationEntries": 1,
+      "brokenResultTargets": 0,
+      "clearHidden": false,
+      "requestsBefore": 6,
+      "requestsAfterFill": 6
+    },
+    "search-ar-case-2-enterSubmitPreventedNoNavigation": {
+      "localPath": "/ar/index.html",
+      "initialPath": "/ar/index.html",
+      "markerIntact": true,
+      "inputValue": "restore backup",
+      "itemCount": 1,
+      "requestsBefore": 6,
+      "requestsAfter": 6
+    },
+    "search-ar-case-3-firstResultMatchesExpectedArticle": {
+      "caseId": "ar-revoke-device-en",
+      "query": "revoke device",
+      "expectedSlug": "remote-device-loss",
+      "firstHref": "#remote-device-loss#lost-device",
+      "firstTitle": "الموبايل أو الجهاز البعيد ضاع: ألغي الوصول وأعد الربط",
+      "topResults": [
+        {
+          "href": "#remote-device-loss#lost-device",
+          "title": "الموبايل أو الجهاز البعيد ضاع: ألغي الوصول وأعد الربط"
+        }
+      ],
+      "itemCount": 1
+    },
+    "search-ar-case-3-typingReturnedResultsWithoutNavigation": {
+      "inputValue": "revoke device",
+      "status": "موضوع واحد مطابق",
+      "itemCount": 1,
+      "localPath": "/ar/index.html",
+      "initialPath": "/ar/index.html",
+      "markerIntact": true,
+      "navigationEntries": 1,
+      "brokenResultTargets": 0,
+      "clearHidden": false,
+      "requestsBefore": 6,
+      "requestsAfterFill": 6
+    },
+    "search-ar-case-3-enterSubmitPreventedNoNavigation": {
+      "localPath": "/ar/index.html",
+      "initialPath": "/ar/index.html",
+      "markerIntact": true,
+      "inputValue": "revoke device",
+      "itemCount": 1,
+      "requestsBefore": 6,
+      "requestsAfter": 6
+    },
+    "search-ar-allSubmitEventsWerePrevented": {
+      "submitProbe": [
+        {
+          "defaultPrevented": true,
+          "formId": "help-search-form"
+        },
+        {
+          "defaultPrevented": true,
+          "formId": "help-search-form"
+        },
+        {
+          "defaultPrevented": true,
+          "formId": "help-search-form"
+        }
+      ],
+      "expectedSubmitCount": 3
+    },
+    "search-ar-clearButtonResetsAndReturnsFocus": {
+      "value": "",
+      "itemCount": 0,
+      "status": "ابحث في المساعدة المحلية. لا تُرسل أي طلبات عبر الشبكة.",
+      "activeId": "help-search",
+      "clearHidden": true
+    },
+    "search-ar-escapeClearsInputAndResultsKeepsFocus": {
+      "value": "",
+      "itemCount": 0,
+      "status": "ابحث في المساعدة المحلية. لا تُرسل أي طلبات عبر الشبكة.",
+      "activeId": "help-search"
+    },
+    "search-ar-neverNavigatedAndLeftNoStorageState": {
+      "marker": "ar-search-marker",
+      "navigationEntries": 1,
+      "localPath": "/ar/index.html",
+      "storage": {
+        "cookie": "",
+        "localStorage": 0,
+        "sessionStorage": 0
+      },
+      "buttonsOutsideSearchForm": 0,
+      "navigationEntriesAfter": 1,
+      "initialPath": "/ar/index.html"
+    },
+    "desktopArNoCspViolationsDuringNormalInteractions": {
+      "violations": []
+    },
+    "screenshotArDesktopIsRealViewportPng": {
+      "file": "reports/evidence/v10-h01-help-static-browser-ar-desktop.png",
+      "locale": "ar",
+      "formFactor": "desktop",
+      "cssViewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "deviceScaleFactor": 1,
+      "width": 1440,
+      "height": 900,
+      "bytes": 136653,
+      "sha256": "c9c6a00064ac7c4674cf158aefc93797d195d8424f6b5af1d9da217b6cc99636",
+      "pngSignature": "89504e470d0a1a0a",
+      "scrollYAtCapture": 0
+    },
+    "cspBlocksUnhashedInlineScriptProbeWithoutExecution": {
+      "ran": false,
+      "violations": [
+        {
+          "violatedDirective": "script-src-elem",
+          "effectiveDirective": "script-src-elem",
+          "blockedURI": "inline",
+          "disposition": "enforce"
+        }
+      ]
+    },
+    "cspProbeWasRecordedSeparatelyAsExpectedConsoleError": {
+      "probeConsoleErrorCount": 1,
+      "probeConsoleErrors": [
+        {
+          "scope": "desktop",
+          "phase": "probe",
+          "text": "Executing inline script violates the following Content Security Policy directive 'script-src 'sha256-yttpsqwE1AB+hSZglpSKTV1NXzl2cx9LVOv4xpQhkN0=''. Either the 'unsafe-inline' keyword, a hash ('sha256-52ZBMb+NIGofsmqs3t3g/fg1hYiVrliQwEmy7R5s9fc='), or a nonce ('nonce-...') is required to enable inline execution. The action has been blocked."
+        }
+      ]
+    },
+    "xssEscapeHtmlEscapesTagsQuotesAndScriptClose": {
+      "inputSample": "<img src=x onerror=\"window.__xssExecuted=1\"> & \"quoted\" 'single' </script>",
+      "escapedSample": "&lt;img src=x onerror=&quot;window.__xssExecuted=1&quot;&gt; &amp; &quot;quoted&quot; &#39;single&#39; &lt;/script&gt;"
+    },
+    "xssEscapedStringsRenderAsTextNotElementsOrExecutedScript": {
+      "hostText": "<img src=x onerror=\"window.__xssExecuted=1\"> & \"quoted\" 'single' </script>",
+      "hostChildren": 0,
+      "imgCount": 0,
+      "scriptCount": 0,
+      "xssFlag": null
+    },
+    "xssHostileSyntheticSourceRendersAndPassesValidation": {
+      "ok": true,
+      "rendererValid": true,
+      "htmlHasRawImgTag": false,
+      "htmlHasEscapedImg": true,
+      "htmlHasEscapedScriptClose": true
+    },
+    "xssHostileRenderedDocumentKeepsPayloadAsTextAndExecutesNothing": {
+      "articleId": "launch-close-quit",
+      "firstArticleHeading": "<img src=x onerror=\"window.__xssExecuted=1\"> & \"quoted\" 'single' </script><script>window.__xssExecuted=2</script>",
+      "firstSectionText": "<img src=x onerror=\"window.__xssExecuted=1\"> & \"quoted\" 'single' </script><script>window.__xssExecuted=2</script>",
+      "articleImgOrEmbedCount": 0,
+      "articleScriptCount": 0,
+      "scriptCount": 2,
+      "jsonIndexCount": 1,
+      "executableScriptCount": 1,
+      "xssExecuted": null,
+      "styleSheets": 1,
+      "cspViolations": []
+    },
+    "mobile-en-httpLoadStatus200": {
+      "status": 200,
+      "path": "/en/index.html"
+    },
+    "mobile-en-390pxNoHorizontalOverflow": {
+      "innerWidth": 390,
+      "htmlClientWidth": 390,
+      "htmlScrollWidth": 390,
+      "bodyScrollWidth": 390,
+      "offenders": []
+    },
+    "mobile-en-responsiveTableSwitchToCardsApplies": {
+      "mediaNarrowMatches": true,
+      "tableDisplay": "block",
+      "theadPosition": "absolute",
+      "rowBorderRadius": "10px",
+      "rowCount": 60
+    },
+    "mobile-en-langDirAndArticlesStillRender": {
+      "lang": "en",
+      "dir": "ltr",
+      "articles": 23,
+      "styleRuleCount": 71,
+      "viewportMeta": "width=device-width, initial-scale=1"
+    },
+    "mobile-en-noCspViolations": {
+      "violations": []
+    },
+    "screenshotEnMobileIsRealViewportPng": {
+      "file": "reports/evidence/v10-h01-help-static-browser-en-mobile.png",
+      "locale": "en",
+      "formFactor": "mobile",
+      "cssViewport": {
+        "width": 390,
+        "height": 844
+      },
+      "deviceScaleFactor": 2,
+      "width": 780,
+      "height": 1688,
+      "bytes": 156002,
+      "sha256": "cbe8465b8a62c4012f93c79315193e412d18664824a8f34944d83b5fc0f2a99f",
+      "pngSignature": "89504e470d0a1a0a",
+      "scrollYAtCapture": 0
+    },
+    "mobile-ar-httpLoadStatus200": {
+      "status": 200,
+      "path": "/ar/index.html"
+    },
+    "mobile-ar-390pxNoHorizontalOverflow": {
+      "innerWidth": 390,
+      "htmlClientWidth": 390,
+      "htmlScrollWidth": 390,
+      "bodyScrollWidth": 390,
+      "offenders": []
+    },
+    "mobile-ar-responsiveTableSwitchToCardsApplies": {
+      "mediaNarrowMatches": true,
+      "tableDisplay": "block",
+      "theadPosition": "absolute",
+      "rowBorderRadius": "10px",
+      "rowCount": 60
+    },
+    "mobile-ar-langDirAndArticlesStillRender": {
+      "lang": "ar",
+      "dir": "rtl",
+      "articles": 23,
+      "styleRuleCount": 71,
+      "viewportMeta": "width=device-width, initial-scale=1"
+    },
+    "mobile-ar-noCspViolations": {
+      "violations": []
+    },
+    "screenshotArMobileIsRealViewportPng": {
+      "file": "reports/evidence/v10-h01-help-static-browser-ar-mobile.png",
+      "locale": "ar",
+      "formFactor": "mobile",
+      "cssViewport": {
+        "width": 390,
+        "height": 844
+      },
+      "deviceScaleFactor": 2,
+      "width": 780,
+      "height": 1688,
+      "bytes": 151389,
+      "sha256": "dca2abbe17d316310853244f36a3599f4bdfe5e9bfadff806ccea1c00ab0ec57",
+      "pngSignature": "89504e470d0a1a0a",
+      "scrollYAtCapture": 0
+    },
+    "offline-en-fileLoadSucceedsWithOfflineTrue": {
+      "ok": true,
+      "status": 200
+    },
+    "offline-en-reportsOfflineAndRendersLocale": {
+      "onLine": false,
+      "lang": "en",
+      "dir": "ltr",
+      "title": "Help Center",
+      "articles": 23,
+      "styleRuleCount": 71,
+      "csp": "default-src 'none'; script-src 'sha256-yttpsqwE1AB+hSZglpSKTV1NXzl2cx9LVOv4xpQhkN0='; style-src 'sha256-NddmZFZGA8uHE90OjdVEB5wk6lj8xFJ8+A2/ZcF7SXw='; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'",
+      "cspViolations": []
+    },
+    "offline-en-noCspViolations": {
+      "violations": []
+    },
+    "offline-en-localSearchWorksWithoutNetwork": {
+      "query": "restore backup",
+      "expectedSlug": "backup-restore",
+      "offlineResults": true,
+      "resultCount": 2,
+      "firstHref": "#backup-restore#create",
+      "firstTitle": "Backup, verify and restore safely",
+      "status": "2 matching topics",
+      "scrollX": 0,
+      "innerWidth": 1200,
+      "scrollWidth": 1200
+    },
+    "offline-ar-fileLoadSucceedsWithOfflineTrue": {
+      "ok": true,
+      "status": 200
+    },
+    "offline-ar-reportsOfflineAndRendersLocale": {
+      "onLine": false,
+      "lang": "ar",
+      "dir": "rtl",
+      "title": "مركز المساعدة",
+      "articles": 23,
+      "styleRuleCount": 71,
+      "csp": "default-src 'none'; script-src 'sha256-yttpsqwE1AB+hSZglpSKTV1NXzl2cx9LVOv4xpQhkN0='; style-src 'sha256-NddmZFZGA8uHE90OjdVEB5wk6lj8xFJ8+A2/ZcF7SXw='; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'",
+      "cspViolations": []
+    },
+    "offline-ar-noCspViolations": {
+      "violations": []
+    },
+    "offline-ar-localSearchWorksWithoutNetwork": {
+      "query": "ازاي أوقف الوكيل؟",
+      "expectedSlug": "emergency-stop",
+      "offlineResults": true,
+      "resultCount": 1,
+      "firstHref": "#emergency-stop#what",
+      "firstTitle": "إيقاف الطوارئ: يجمّد الشغل الجديد الأول، وبعدين يراجع اللي كان شغّال",
+      "status": "موضوع واحد مطابق",
+      "scrollX": 0,
+      "innerWidth": 1200,
+      "scrollWidth": 1200
+    },
+    "offlineContextOnlyRequestedExportedFileUrlsAndNoExternal": {
+      "fileRequests": [
+        {
+          "path": "en/index.html",
+          "resourceType": "document"
+        },
+        {
+          "path": "ar/index.html",
+          "resourceType": "document"
+        }
+      ],
+      "externalAttempts": [],
+      "disallowedRequests": []
+    },
+    "nonLocalBlockerControlAbortsAndRecordsAnExternalAttempt": {
+      "attemptedUrl": "https://example.invalid/shall-v10-nonlocal-blocker-probe",
+      "recorded": [
+        "https://example.invalid/shall-v10-nonlocal-blocker-probe"
+      ],
+      "gotoError": "page.goto: net::ERR_BLOCKED_BY_CLIENT at https://example.invalid/shall-v10-nonlocal-blocker-probe",
+      "blocked": true
+    },
+    "browserMadeZeroNonLocalRequestsAllBlockedAndRecorded": {
+      "externalAttempts": [],
+      "blockedNonLocalCount": 0,
+      "disallowedLocalRequests": [],
+      "routeErrors": []
+    },
+    "browserOnlyRequestedAllowListedExportedFiles": {
+      "localRequestPaths": [
+        "en/index.html",
+        "ar/index.html"
+      ],
+      "count": 9
+    },
+    "loopbackServerServedOnlyBrowserRequestsWith200": {
+      "browserServerRequestCount": 9,
+      "routeRequestCount": 9,
+      "browserRequestPaths": [
+        "en/index.html",
+        "ar/index.html"
+      ],
+      "statusCounts": {
+        "200": 9
+      }
+    },
+    "normalBrowserConsoleHasZeroErrorsAndZeroPageErrors": {
+      "consoleErrors": [],
+      "pageErrors": [],
+      "warnings": [],
+      "dialogs": []
+    },
+    "allNormalPageCspViolationsAreZero": {
+      "violations": []
+    },
+    "screenshotsCoverEnglishArabicDesktopMobileAsPng": {
+      "screenshots": [
+        {
+          "file": "reports/evidence/v10-h01-help-static-browser-en-desktop.png",
+          "locale": "en",
+          "formFactor": "desktop",
+          "width": 1440,
+          "height": 900,
+          "bytes": 148796,
+          "sha256": "14e21fdeaf3b3b56a8c9387d67709b6e104a7c33228012fa11f143fbdacb1158"
+        },
+        {
+          "file": "reports/evidence/v10-h01-help-static-browser-ar-desktop.png",
+          "locale": "ar",
+          "formFactor": "desktop",
+          "width": 1440,
+          "height": 900,
+          "bytes": 136653,
+          "sha256": "c9c6a00064ac7c4674cf158aefc93797d195d8424f6b5af1d9da217b6cc99636"
+        },
+        {
+          "file": "reports/evidence/v10-h01-help-static-browser-en-mobile.png",
+          "locale": "en",
+          "formFactor": "mobile",
+          "width": 780,
+          "height": 1688,
+          "bytes": 156002,
+          "sha256": "cbe8465b8a62c4012f93c79315193e412d18664824a8f34944d83b5fc0f2a99f"
+        },
+        {
+          "file": "reports/evidence/v10-h01-help-static-browser-ar-mobile.png",
+          "locale": "ar",
+          "formFactor": "mobile",
+          "width": 780,
+          "height": 1688,
+          "bytes": 151389,
+          "sha256": "dca2abbe17d316310853244f36a3599f4bdfe5e9bfadff806ccea1c00ab0ec57"
+        }
+      ]
+    }
+  },
+  "navigation": {
+    "tocClick": {
+      "locale": "en",
+      "slug": "backup-restore",
+      "waited": true,
+      "hash": "#backup-restore",
+      "targetId": "backup-restore",
+      "top": 34,
+      "scrollY": 4905,
+      "visible": true
+    },
+    "deepLinkEn": {
+      "slug": "backup-restore#restore",
+      "waited": true,
+      "hash": "#backup-restore#restore",
+      "targetId": "backup-restore#restore",
+      "dataDeepLink": "backup-restore#restore",
+      "dataAnchor": "restore",
+      "top": 36,
+      "scrollY": 5129,
+      "visible": true,
+      "heading": "Restore: stages, live profile files and the database boundary"
+    },
+    "contextualClickEn": {
+      "waitedForHash": true,
+      "expectedHash": "#backup-restore#restore",
+      "hash": "#backup-restore#restore",
+      "marker": "readonly-marker",
+      "submits": 0,
+      "targetId": "backup-restore#restore",
+      "sameDocument": true,
+      "urlPath": "/en/index.html"
+    },
+    "tocClickAr": {
+      "locale": "ar",
+      "slug": "emergency-stop",
+      "waited": true,
+      "hash": "#emergency-stop",
+      "targetId": "emergency-stop",
+      "top": 36,
+      "scrollY": 6373,
+      "visible": true
+    },
+    "deepLinkAr": {
+      "slug": "emergency-stop#what",
+      "waited": true,
+      "hash": "#emergency-stop#what",
+      "targetId": "emergency-stop#what",
+      "dataDeepLink": "emergency-stop#what",
+      "dataAnchor": "what",
+      "top": 32,
+      "scrollY": 6468,
+      "visible": true
+    }
+  },
+  "a11y": {
+    "keyboard": {
+      "firstTab": {
+        "tag": "A",
+        "className": "skip-link",
+        "href": "#main",
+        "focusVisible": true,
+        "outlineStyle": "solid",
+        "outlineWidth": "3px",
+        "text": "Skip to main content"
+      },
+      "skipLinkEnter": {
+        "hash": "#main",
+        "activeTag": "MAIN",
+        "activeId": "main"
+      }
+    },
+    "reducedMotion": {
+      "before": {
+        "mediaMatches": false,
+        "scrollBehavior": "smooth"
+      },
+      "after": {
+        "mediaMatches": true,
+        "scrollBehavior": "auto",
+        "cssRulePresent": true
+      }
+    }
+  },
+  "responsive": {
+    "viewport": {
+      "width": 390,
+      "height": 844,
+      "deviceScaleFactor": 2
+    },
+    "locales": {
+      "en": {
+        "innerWidth": 390,
+        "htmlClientWidth": 390,
+        "htmlScrollWidth": 390,
+        "bodyScrollWidth": 390,
+        "scrollingElementTag": "HTML",
+        "offenders": [],
+        "mediaNarrowMatches": true,
+        "tableDisplay": "block",
+        "theadPosition": "absolute",
+        "rowBorderRadius": "10px",
+        "rowCount": 60,
+        "lang": "en",
+        "dir": "ltr",
+        "articles": 23,
+        "styleRuleCount": 71,
+        "viewportMeta": "width=device-width, initial-scale=1",
+        "cspViolations": []
+      },
+      "ar": {
+        "innerWidth": 390,
+        "htmlClientWidth": 390,
+        "htmlScrollWidth": 390,
+        "bodyScrollWidth": 390,
+        "scrollingElementTag": "HTML",
+        "offenders": [],
+        "mediaNarrowMatches": true,
+        "tableDisplay": "block",
+        "theadPosition": "absolute",
+        "rowBorderRadius": "10px",
+        "rowCount": 60,
+        "lang": "ar",
+        "dir": "rtl",
+        "articles": 23,
+        "styleRuleCount": 71,
+        "viewportMeta": "width=device-width, initial-scale=1",
+        "cspViolations": []
+      }
+    }
+  },
+  "screenshots": [
+    {
+      "file": "reports/evidence/v10-h01-help-static-browser-en-desktop.png",
+      "locale": "en",
+      "formFactor": "desktop",
+      "cssViewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "deviceScaleFactor": 1,
+      "width": 1440,
+      "height": 900,
+      "bytes": 148796,
+      "sha256": "14e21fdeaf3b3b56a8c9387d67709b6e104a7c33228012fa11f143fbdacb1158",
+      "pngSignature": "89504e470d0a1a0a",
+      "scrollYAtCapture": 0
+    },
+    {
+      "file": "reports/evidence/v10-h01-help-static-browser-ar-desktop.png",
+      "locale": "ar",
+      "formFactor": "desktop",
+      "cssViewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "deviceScaleFactor": 1,
+      "width": 1440,
+      "height": 900,
+      "bytes": 136653,
+      "sha256": "c9c6a00064ac7c4674cf158aefc93797d195d8424f6b5af1d9da217b6cc99636",
+      "pngSignature": "89504e470d0a1a0a",
+      "scrollYAtCapture": 0
+    },
+    {
+      "file": "reports/evidence/v10-h01-help-static-browser-en-mobile.png",
+      "locale": "en",
+      "formFactor": "mobile",
+      "cssViewport": {
+        "width": 390,
+        "height": 844
+      },
+      "deviceScaleFactor": 2,
+      "width": 780,
+      "height": 1688,
+      "bytes": 156002,
+      "sha256": "cbe8465b8a62c4012f93c79315193e412d18664824a8f34944d83b5fc0f2a99f",
+      "pngSignature": "89504e470d0a1a0a",
+      "scrollYAtCapture": 0
+    },
+    {
+      "file": "reports/evidence/v10-h01-help-static-browser-ar-mobile.png",
+      "locale": "ar",
+      "formFactor": "mobile",
+      "cssViewport": {
+        "width": 390,
+        "height": 844
+      },
+      "deviceScaleFactor": 2,
+      "width": 780,
+      "height": 1688,
+      "bytes": 151389,
+      "sha256": "dca2abbe17d316310853244f36a3599f4bdfe5e9bfadff806ccea1c00ab0ec57",
+      "pngSignature": "89504e470d0a1a0a",
+      "scrollYAtCapture": 0
+    }
+  ],
+  "limits": [
+    "Headless Chromium only (Playwright 1.66.1 / Chrome for Testing on this macOS host); no Firefox/WebKit/Safari, no screen reader, no voice control, no 200% zoom matrix.",
+    "Standalone static export only. No packaged app/offline installer proof and no product UI wiring; the export is written to a temp directory and served by a test-owned loopback HTTP server.",
+    "Offline proof uses the same temp exported file:// pages in a Playwright context with offline:true (navigator.onLine false). It is an emulated offline context, not a physical network disconnect; all non-local requests were blocked/recorded.",
+    "Viewports exercised: 1440x900 desktop plus 390x844 (DPR 2, mobile emulation). Screenshots are viewport (top-of-page) PNGs, not full-page captures. Dark scheme and print CSS were not screenshot-audited.",
+    "CSP is the renderer meta policy (not an HTTP response header); enforcement was probed by appending an un-hashed inline script and observing securitypolicyviolation + non-execution after normal checks.",
+    "The in-page read-only proof observes URL/document identity, no network requests, no dialogs, no storage changes, no product action controls and prevented submits. It cannot prove the absence of every conceivable side effect in some other host.",
+    "Search quality is checked only for the three named benchmark query strings per the source benchmark locale coverage (restore backup and revoke device in both en and ar; the Arabic stop-agent query in ar). No latency benchmark or full 154-query benchmark is claimed here.",
+    "Manifest hashes prove accidental/naive tamper detection, not authenticity/signature provenance.",
+    "XSS assertions are browser-DOM assertions on the renderer escaping boundary (escaped hostile strings) plus the source bundle validation; the merged help source itself does not contain those hostile strings. No source file was edited by this test."
+  ],
+  "namedQuerySelection": {
+    "namedQueries": [
+      "ازاي أوقف الوكيل؟",
+      "restore backup",
+      "revoke device"
+    ],
+    "cases": [
+      {
+        "id": "en-backup-restore",
+        "locale": "en",
+        "query": "restore backup",
+        "expected": "backup-restore"
+      },
+      {
+        "id": "en-revoke-device",
+        "locale": "en",
+        "query": "revoke device",
+        "expected": "remote-device-loss"
+      },
+      {
+        "id": "ar-stop-agent",
+        "locale": "ar",
+        "query": "ازاي أوقف الوكيل؟",
+        "expected": "emergency-stop"
+      },
+      {
+        "id": "ar-backup-en",
+        "locale": "ar",
+        "query": "restore backup",
+        "expected": "backup-restore"
+      },
+      {
+        "id": "ar-revoke-device-en",
+        "locale": "ar",
+        "query": "revoke device",
+        "expected": "remote-device-loss"
+      }
+    ],
+    "coverage": {
+      "en": [
+        "restore backup",
+        "revoke device"
+      ],
+      "ar": [
+        "ازاي أوقف الوكيل؟",
+        "restore backup",
+        "revoke device"
+      ]
+    }
+  },
+  "xss": {
+    "payload": "<img src=x onerror=\"window.__xssExecuted=1\"> & \"quoted\" 'single' </script><script>window.__xssExecuted=2</script>",
+    "escapedHtmlSample": "&lt;img src=x onerror=&quot;window.__xssExecuted=1&quot;&gt; &amp; &quot;quoted&quot; &#39;single&#39; &lt;/script&gt;",
+    "renderedSource": {
+      "ok": true,
+      "rendererValid": true,
+      "htmlHasRawImgTag": false,
+      "htmlHasEscapedImg": true,
+      "htmlHasEscapedScriptClose": true
+    },
+    "dom": {
+      "articleId": "launch-close-quit",
+      "firstArticleHeading": "<img src=x onerror=\"window.__xssExecuted=1\"> & \"quoted\" 'single' </script><script>window.__xssExecuted=2</script>",
+      "firstSectionText": "<img src=x onerror=\"window.__xssExecuted=1\"> & \"quoted\" 'single' </script><script>window.__xssExecuted=2</script>",
+      "articleImgOrEmbedCount": 0,
+      "articleScriptCount": 0,
+      "scriptCount": 2,
+      "jsonIndexCount": 1,
+      "executableScriptCount": 1,
+      "xssExecuted": null,
+      "styleSheets": 1,
+      "cspViolations": []
+    }
+  },
+  "checks": {
+    "playwrightCoreResolvable": true,
+    "sourceSchemaAndVersionV120": true,
+    "exportSchemaAndVersion": true,
+    "exportLocalesAreEnglishAndArabic": true,
+    "exportFileSetIsTwoHtmlPagesAndManifest": true,
+    "exportHtmlLanguageAndDirectionDescriptors": true,
+    "exportIsDeterministicAcrossTwoRenders": true,
+    "exportDescriptorHashesBytesAndManifestEntriesMatch": true,
+    "manifestFileContentEqualsManifestObject": true,
+    "verifyHelpStaticExportIntegrityPasses": true,
+    "verifyHelpStaticExportAllGroupsTrue": true,
+    "verifyHelpStaticExportRepeatable": true,
+    "manifestAndExportValidationClaimsAgree": true,
+    "manifestCountsMatchSourceAndExport": true,
+    "manifestPinsMergedSourceV120AndHash": true,
+    "helpCapabilityStatementIsReadOnlyNoNetworkNoAction": true,
+    "exportHtmlHasNoExternalSchemesOrInlineHandlersInManifestValidation": true,
+    "negativeControlHtmlTamperWithoutDescriptorFails": true,
+    "negativeControlRecomputedDescriptorStaleManifestFails": true,
+    "negativeControlsDidNotMutateLiveExport": true,
+    "tempExportContainsExactlyTheThreeExportedFiles": true,
+    "tempExportFileBytesAndHashesMatchDescriptors": true,
+    "tempHttpServerBindsOnlyLoopbackOnEphemeralPort": true,
+    "tempHttpServerServesExportedManifestAndRefusesUnknownPaths": true,
+    "namedBenchmarkQueriesCoverBothLocales": true,
+    "desktopEnHttpLoadStatus200": true,
+    "desktop-en-langDirBodyDirection": true,
+    "desktop-en-titleH1OneHeading": true,
+    "desktop-en-landmarksSemanticsAndSkipLink": true,
+    "desktop-en-tocCompletenessAndResolvedAnchors": true,
+    "desktop-en-noExternalOrActiveEmbeddedResources": true,
+    "desktop-en-searchFormIsOnlyActionSurface": true,
+    "desktop-en-searchHasLabelLiveStatusAndInitialState": true,
+    "desktop-en-styleAppliedAndReducedMotionRulesPresent": true,
+    "desktop-en-cspMetaIsStrictAndHashesMatchRealDomText": true,
+    "desktop-en-scriptInventoryHasOneJsonIndexAndOneHashedInlineScript": true,
+    "desktop-en-articlesErrorFlagsExamplesAndContextCounts": true,
+    "desktop-en-contextualHelpIsReadOnlyPointers": true,
+    "desktop-en-pageStorageAndCookiesAreEmpty": true,
+    "desktopEnH1IsEnglishChrome": true,
+    "desktopEnLocaleSwitchLinkCarriesArabicLangAndRtl": true,
+    "desktopEnTocClickNavigatesToArticleAnchorAndScrolls": true,
+    "desktopEnDeepLinkOpensExactSlugSectionAnchor": true,
+    "desktopEnContextualQuestionLinkIsReadOnlyHashOnly": true,
+    "search-en-case-1-firstResultMatchesExpectedArticle": true,
+    "search-en-case-1-typingReturnedResultsWithoutNavigation": true,
+    "search-en-case-1-enterSubmitPreventedNoNavigation": true,
+    "search-en-case-2-firstResultMatchesExpectedArticle": true,
+    "search-en-case-2-typingReturnedResultsWithoutNavigation": true,
+    "search-en-case-2-enterSubmitPreventedNoNavigation": true,
+    "search-en-allSubmitEventsWerePrevented": true,
+    "search-en-clearButtonResetsAndReturnsFocus": true,
+    "search-en-escapeClearsInputAndResultsKeepsFocus": true,
+    "search-en-neverNavigatedAndLeftNoStorageState": true,
+    "keyboardFirstTabFocusesSkipLinkWithFocusVisibleOutline": true,
+    "keyboardSkipLinkEnterNavigatesToAndFocusesMain": true,
+    "reducedMotionCssDisablesSmoothScrolling": true,
+    "desktopEnNoCspViolationsDuringNormalInteractions": true,
+    "screenshotEnDesktopIsRealViewportPng": true,
+    "desktopLocaleSwitchLinkNavigatesToArabicPage": true,
+    "desktop-ar-langDirBodyDirection": true,
+    "desktop-ar-titleH1OneHeading": true,
+    "desktop-ar-landmarksSemanticsAndSkipLink": true,
+    "desktop-ar-tocCompletenessAndResolvedAnchors": true,
+    "desktop-ar-noExternalOrActiveEmbeddedResources": true,
+    "desktop-ar-searchFormIsOnlyActionSurface": true,
+    "desktop-ar-searchHasLabelLiveStatusAndInitialState": true,
+    "desktop-ar-styleAppliedAndReducedMotionRulesPresent": true,
+    "desktop-ar-cspMetaIsStrictAndHashesMatchRealDomText": true,
+    "desktop-ar-scriptInventoryHasOneJsonIndexAndOneHashedInlineScript": true,
+    "desktop-ar-articlesErrorFlagsExamplesAndContextCounts": true,
+    "desktop-ar-contextualHelpIsReadOnlyPointers": true,
+    "desktop-ar-pageStorageAndCookiesAreEmpty": true,
+    "desktopArH1AndTitleAreArabicAndDifferFromEnglish": true,
+    "desktopArLocaleSwitchLinkCarriesEnglishLangAndLtr": true,
+    "desktopArTocClickNavigatesToArticleAnchorAndScrolls": true,
+    "desktopArDeepLinkOpensExactSlugSectionAnchor": true,
+    "search-ar-case-1-firstResultMatchesExpectedArticle": true,
+    "search-ar-case-1-typingReturnedResultsWithoutNavigation": true,
+    "search-ar-case-1-enterSubmitPreventedNoNavigation": true,
+    "search-ar-case-2-firstResultMatchesExpectedArticle": true,
+    "search-ar-case-2-typingReturnedResultsWithoutNavigation": true,
+    "search-ar-case-2-enterSubmitPreventedNoNavigation": true,
+    "search-ar-case-3-firstResultMatchesExpectedArticle": true,
+    "search-ar-case-3-typingReturnedResultsWithoutNavigation": true,
+    "search-ar-case-3-enterSubmitPreventedNoNavigation": true,
+    "search-ar-allSubmitEventsWerePrevented": true,
+    "search-ar-clearButtonResetsAndReturnsFocus": true,
+    "search-ar-escapeClearsInputAndResultsKeepsFocus": true,
+    "search-ar-neverNavigatedAndLeftNoStorageState": true,
+    "desktopArNoCspViolationsDuringNormalInteractions": true,
+    "screenshotArDesktopIsRealViewportPng": true,
+    "cspBlocksUnhashedInlineScriptProbeWithoutExecution": true,
+    "cspProbeWasRecordedSeparatelyAsExpectedConsoleError": true,
+    "xssEscapeHtmlEscapesTagsQuotesAndScriptClose": true,
+    "xssEscapedStringsRenderAsTextNotElementsOrExecutedScript": true,
+    "xssHostileSyntheticSourceRendersAndPassesValidation": true,
+    "xssHostileRenderedDocumentKeepsPayloadAsTextAndExecutesNothing": true,
+    "mobile-en-httpLoadStatus200": true,
+    "mobile-en-390pxNoHorizontalOverflow": true,
+    "mobile-en-responsiveTableSwitchToCardsApplies": true,
+    "mobile-en-langDirAndArticlesStillRender": true,
+    "mobile-en-noCspViolations": true,
+    "screenshotEnMobileIsRealViewportPng": true,
+    "mobile-ar-httpLoadStatus200": true,
+    "mobile-ar-390pxNoHorizontalOverflow": true,
+    "mobile-ar-responsiveTableSwitchToCardsApplies": true,
+    "mobile-ar-langDirAndArticlesStillRender": true,
+    "mobile-ar-noCspViolations": true,
+    "screenshotArMobileIsRealViewportPng": true,
+    "offline-en-fileLoadSucceedsWithOfflineTrue": true,
+    "offline-en-reportsOfflineAndRendersLocale": true,
+    "offline-en-noCspViolations": true,
+    "offline-en-localSearchWorksWithoutNetwork": true,
+    "offline-ar-fileLoadSucceedsWithOfflineTrue": true,
+    "offline-ar-reportsOfflineAndRendersLocale": true,
+    "offline-ar-noCspViolations": true,
+    "offline-ar-localSearchWorksWithoutNetwork": true,
+    "offlineContextOnlyRequestedExportedFileUrlsAndNoExternal": true,
+    "nonLocalBlockerControlAbortsAndRecordsAnExternalAttempt": true,
+    "browserMadeZeroNonLocalRequestsAllBlockedAndRecorded": true,
+    "browserOnlyRequestedAllowListedExportedFiles": true,
+    "loopbackServerServedOnlyBrowserRequestsWith200": true,
+    "normalBrowserConsoleHasZeroErrorsAndZeroPageErrors": true,
+    "allNormalPageCspViolationsAreZero": true,
+    "screenshotsCoverEnglishArabicDesktopMobileAsPng": true
+  },
+  "checksTotal": 126,
+  "checksPassed": 126,
+  "failedCheckNames": [],
+  "summary": {
+    "result": "pass",
+    "checksTotal": 126,
+    "checksPassed": 126,
+    "checksFailed": 0,
+    "failedCheckNames": [],
+    "sourceVersion": "1.2.0",
+    "browserVersion": "161.0.8219.4",
+    "locales": [
+      "ar",
+      "en"
+    ],
+    "exportedFiles": 3,
+    "namedQueryCases": 5,
+    "namedQueryMatches": 5,
+    "nonLocalRequestAttempts": 0,
+    "blockerControlBlocked": true,
+    "normalConsoleErrors": 0,
+    "normalCspViolations": 0,
+    "screenshots": 4
+  }
+}
