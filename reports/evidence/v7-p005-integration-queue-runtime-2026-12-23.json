@@ -1,0 +1,205 @@
+{
+  "schema": "shall.v7.integrationQueueRuntimeValidation.v1",
+  "kind": "v7-p005-integration-queue-runtime-independent-validation",
+  "title": "SW-359 — independent validation of the V7.1 P0-05 integration queue runtime/local git adapter",
+  "task": "SW-359/P0-05/R05",
+  "generatedAt": "2026-12-23T00:54:30Z",
+  "asOfLocal": "2026-12-23 (Asia/Dubai)",
+  "branch": "swarm/v7-p005-integration-queue-runtime-validation",
+  "baseCommit": "942cf566cbf3d0d713c3301ca18d522dbad8b7d5",
+  "baseCommitSubject": "merge(v7.1): P1-02 pure universal search — pre-index ACL, bilingual/typo ranking, groups/highlights, redaction and digest; 17 tests from w354",
+  "worktree": ".worktrees/worker-359-integration-queue",
+  "timeline": "tree-5b69afa374319480",
+  "node": "v24.15.0",
+  "platform": "darwin",
+  "verdict": "3/3 new independent runtime validation tests PASS; focused regression 21/21 PASS. Core local-git queue behavior works on temp bare/work repos, real disposable worktrees, real combined node --test checks, exact CAS delivery, preserved owner edits, idempotent replay, and lifecycle/queue audit events. Findings: W359-F1 Medium (resource-conflict refusal is not durably diagnosed/audited and integrated resource holds have no owner release API), W359-F2 Low (queueDigest always null), W359-G1 scope gap (no integration-specific approval digest gate). Rollback/reverse is explicitly unsupported and refused. No source edits.",
+  "evidenceLabel": "INDEPENDENT_FIXTURE_TESTED — DEFECTS OPEN (W359-F1 Medium, W359-F2 Low) — SCOPE GAP (W359-G1)",
+  "sourceEditsByValidation": 0,
+  "scopeFilesChanged": [
+    "apps/local-runtime/test/v7-p005-integration-queue-runtime.test.js",
+    "docs/implementation/workstreams/v7-p005-integration-queue-runtime.md",
+    "reports/evidence/v7-p005-integration-queue-runtime-2026-12-23.json"
+  ],
+  "scopeNote": "All three files are new. No source, app.js, lifecycleIntegration.js, lifecycleRuntime.js, integrationQueue.js, migration, package, lockfile, UI or existing workstream file was modified. No push, PR, merge or network call.",
+  "harness": {
+    "runtime": "fresh createApp per test; autoStartScheduler:false; temp data dir; temp SQLite through all 67 migrations (asserted count 67); runtime closed in finally",
+    "identity": "gated startLoopbackTestIdentityProvider with verified owner and verified non-owner (second account/org/workspace); Google start -> test IdP authorize -> callback -> shall_web_session; signed-out requests carry no cookie",
+    "git": "real git binary only on temp fixtures: temp bare origin, temp working target repository checked out on a separate safeguard branch so main is not checked out (forces git update-ref CAS path), separate temp workspace clones; cleanups remove temp roots and linked worktrees in finally",
+    "combinedChecks": "default real command runner (no injected run seam): actual node --test child processes started by the adapter in a disposable detached git worktree at the exact integrated commit",
+    "candidateSource": "deterministic scripted local model through real LocalCodingAgent tool loop and deterministic local acceptance review to ready_for_integration; not a provider/LLM",
+    "secrets": "synthetic marker assembled from fragments; .env and memo.txt fixture files are untracked in the temp workspace and asserted excluded from the candidate/delivery while preserved unchanged",
+    "clock": "v7Now Date.now(); 10 minute integration lease",
+    "network": "none; no push/PR; bare origin stays at base"
+  },
+  "testCases": [
+    {
+      "id": "T1",
+      "name": "SW-359 independent validation: owner-only enqueue/integrate CAS-delivers the exact verified commit from a disposable worktree, preserves dirty changes and audit, replays idempotently, and cannot roll back",
+      "result": "pass",
+      "covers": [
+        "signed-out 401 and verified non-owner 403 on integration routes",
+        "workspace artifact digest mismatch and out-of-scope workspace drift rejected before candidate/worktree/ref change",
+        "real candidate commit parented on exact base; reviewed files only; secret-like files excluded; workspace dirty state preserved",
+        "tampered persisted bundle digest rejected integration/candidate-artifact-mismatch before workspace creation",
+        "real dirty tracked+untracked target changes refused integration/target-repo-dirty, byte-for-byte preserved, exact status unchanged, no worktree",
+        "monotonic writer token 1 -> 2; old writer/token integration_queue/stale_writer; no workspace/ref change",
+        "real delivery with main not checked out: update-ref CAS, exact outcome/verified/actual/ref SHA, correct parent, safeguard branch/HEAD untouched, clean target, no worktree left",
+        "real combined node --test check name/passed in delivery; lifecycle delivered; prDraft local_branch_ref_updated; integration_enqueued/integrating/delivered events with correlation ID; persisted queue binding/targetChecks/candidate_integrated/target_base_advanced",
+        "idempotent replay: same SHA, same commit count/revision/queue seq, one delivered event, no new worktree",
+        "rollback unsupported: delivered requeue/reject/lease acquire 409 integration/already-delivered; no rollback route; ref never rewound; bare origin unchanged"
+      ],
+      "findingEvidence": [
+        "W359-F2: status body queueDigest === null at delivered"
+      ]
+    },
+    {
+      "id": "T2",
+      "name": "SW-359 independent validation: a rebased individually green candidate is blocked by accumulated real combined checks (semantic conflict), target and owner edits stay unchanged, and owner decisions are audited non-destructively",
+      "result": "pass",
+      "covers": [
+        "two independent lifecycle runs/workspaces; A delivered, B enqueued needsRebase on original base",
+        "B really rebased in disposable workspace; both accumulated real node --test checks run on exact integrated commit",
+        "B passes and A's previously-green check fails -> combined_check_failed with semantic:true/combined:true/reportedPass:false/failedChecks and safe owner choices only",
+        "target main remains A commit/count unchanged; safeguard branch/HEAD/worktree clean; origin unchanged; B workspace dirty evidence preserved",
+        "B stays ready_for_integration with delivery null; candidate conflict persisted; candidate_conflict and lifecycle integration_blocked events correlated; A stays delivered",
+        "blocked candidate integrate 409 integration/candidate-blocked; owner reject and requeue 200, recorded audit, ref unchanged"
+      ],
+      "findingEvidence": []
+    },
+    {
+      "id": "T3",
+      "name": "SW-359 independent validation: an equivalent shared-resource claim blocks an incompatible consumer without moving the ref, and an outdated candidate is requeued on owner base drift then blocked with a real rebase conflict preserving owner edits",
+      "result": "pass",
+      "covers": [
+        "C delivered with resourceKeys port:47359; integrated hold retained",
+        "D claims equivalent structured resources [{kind:'port',value:47359}], canonical keys equal; overlap 409 integration_queue/resource_conflict with conflict key/holder candidate/status; target/ref/cleanliness unchanged; no workspace created",
+        "E outdated candidate enqueued before owner commit advances main in separate temp worktree; first integrate 200 requeued base_drift, attempts:0, base advanced to owner commit, owner edit unchanged, lifecycle integration_requeued audit",
+        "second integrate real cherry-pick hits same-line conflict -> 200 blocked rebase_conflict with feature.mjs/stage rebase; no integrated SHA; safe choices; target stays owner commit with parent C; workspace/owner edits preserved; no delivered event; candidate_conflict + integration_blocked audit; persisted base/candidates/holds"
+      ],
+      "findingEvidence": [
+        "W359-F1: overlap 409 leaves candidate queued/conflict null/attempts 0; queue seq and lifecycle revision unchanged; no candidate_conflict/candidate_claimed for D/no integration_blocked; lease still held; no release-resources route (404); integrated holder retains port"
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "id": "W359-F1",
+      "severity": "Medium",
+      "status": "OPEN",
+      "title": "Shared-resource conflict is safe but not durably diagnosed/audited and has no owner API to release an integrated candidate's hold",
+      "evidence": "T3: after integration_queue/resource_conflict 409, candidate D status queued/conflict null, queue seq and lifecycle revision unchanged, no candidate_conflict or candidate_claimed event for D, no lifecycle integration_blocked, lease still held; POST .../integration/release-resources -> 404; persisted queue resource holder remains C (integrated) for port:47359",
+      "sourceReferences": [
+        "apps/local-runtime/src/lifecycleIntegration.js:952-962",
+        "apps/local-runtime/src/lifecycleIntegration.js:1088-1089",
+        "apps/local-runtime/src/lifecycleIntegration.js:1191-1196",
+        "packages/shall-product/src/integrationQueue.js:1234-1240",
+        "apps/local-runtime/src/app.js:10054-10058"
+      ],
+      "impact": "No wrong integration or ref move, but owner gets only a transient 409; no persisted conflict diagnostic/choices/correlation audit and overlapping consumer can remain permanently blocked behind an integrated hold.",
+      "remedy": "Persist a blocked conflict diagnostic + correlation-linked audit event (or let integrateCandidate return its existing shared_resource_conflict blocked outcome), expose an owner-only release-resources operation or deliberate post-delivery release, and add a regression covering durable diagnosis and a path out of the blocked state."
+    },
+    {
+      "id": "W359-F2",
+      "severity": "Low",
+      "status": "OPEN",
+      "title": "Integration status queueDigest is always null",
+      "evidence": "T1 owner status 200 with real queue key/seq/candidate_integrated has queueDigest === null; source unconditionally sets null in both branches of buildStatus",
+      "sourceReferences": [
+        "apps/local-runtime/src/lifecycleIntegration.js:687",
+        "apps/local-runtime/src/lifecycleIntegration.js:704"
+      ],
+      "impact": "Advertised digest cannot be used for exact queue state verification; audit must rely on raw events/bindings.",
+      "remedy": "Import/call integrationQueueDigest(doc.queue) (or a per-target digest) in buildStatus and test that it changes after enqueue/integrate and is stable on idempotent replay."
+    },
+    {
+      "id": "W359-G1",
+      "severity": "Medium if a separate approval gate is required; not counted as a P0-05 queue state defect",
+      "status": "SCOPE_GAP",
+      "title": "No integration-specific approval digest consumed once before delivery",
+      "evidence": "Docs and code: earlier lifecycle owner Run authorization grant binds plan/goal digests and owner-authenticated POST /integration/integrate is the effective approval; there is no approval artifact bound to candidateSha/baseSha/changedFiles/requiredChecks digest consumed once and no P0-03 execution-policy approval invocation in this adapter",
+      "sourceReferences": [
+        "apps/local-runtime/src/lifecycleRuntime.js:777-818",
+        "apps/local-runtime/src/lifecycleRuntime.js:1426-1433",
+        "apps/local-runtime/src/lifecycleIntegration.js:841-847",
+        "apps/local-runtime/src/lifecycleIntegration.js:890-891"
+      ],
+      "impact": "If 'approve + integrate' means a separate approval gate, the runtime does not prove exact-candidate/base approval or one-time consumption; it only proves owner-authenticated integration under the earlier plan/goal authorization.",
+      "remedy": "Bind and consume an owner/policy approval over candidate SHA, base SHA, target branch, changed files and required checks immediately before claim/ref update and record it in delivery audit; or explicitly keep this out of the P0-05 claim."
+    }
+  ],
+  "rollbackReverse": {
+    "supported": false,
+    "behavior": "No rollback/reverse route or reverse commit. Delivered requeue/reject/lease acquire -> 409 integration/already-delivered; POST /integration/rollback -> 404; target ref never rewound. Pre-delivery owner requeue/reject is forward-only recovery; after delivery the commit is ordinary git history.",
+    "test": "T1; T2/T3 forward choices"
+  },
+  "testRuns": [
+    {
+      "name": "new independent validation (focused)",
+      "command": "node --test --test-reporter=spec test/v7-p005-integration-queue-runtime.test.js",
+      "cwd": "apps/local-runtime",
+      "tests": 3,
+      "pass": 3,
+      "fail": 0,
+      "skipped": 0,
+      "durationMs": 17823.3405,
+      "exitCode": 0,
+      "note": "standalone focused run; exit 0",
+      "generatedAt": "2026-12-23T00:48:08Z"
+    },
+    {
+      "name": "focused regression: new + prior runtime integration + pure integration queue",
+      "command": "node --test --test-reporter=spec test/v7-p005-integration-queue-runtime.test.js test/v7-p001-integration.test.js ../../packages/shall-product/test/integrationQueue.test.js",
+      "cwd": "apps/local-runtime",
+      "tests": 21,
+      "pass": 21,
+      "fail": 0,
+      "skipped": 0,
+      "durationMs": 45378.468125,
+      "exitCode": 0,
+      "note": "new 3 + prior v7-p001-integration 4 + pure integrationQueue 14; exit 0"
+    },
+    {
+      "name": "root full suite",
+      "command": "npm test",
+      "cwd": "repo root",
+      "tests": 3597,
+      "pass": 3541,
+      "fail": 0,
+      "skipped": 56,
+      "durationMs": 254789,
+      "exitCode": 0,
+      "status": "complete",
+      "cancelled": 0,
+      "workspaceSummaries": 26,
+      "note": "sum of 26 workspace durations; exit 0; unrelated snapshot reports/evidence/v64-app-bundle-updater-2026-12-22.json restored to HEAD"
+    },
+    {
+      "name": "secret scan",
+      "command": "npm run secret-scan",
+      "cwd": "repo root",
+      "tests": null,
+      "pass": null,
+      "fail": null,
+      "skipped": null,
+      "durationMs": null,
+      "exitCode": 0,
+      "status": "complete",
+      "trackedTextFiles": 1607,
+      "findings": 0,
+      "note": "run after staging the three new files; tracked-tree current-tree scan only"
+    }
+  ],
+  "limits": [
+    "FIXTURE_TESTED only: temp SQLite/bare+work repos/loopback IdP/deterministic local scripted model and review; not packaged app, real provider/LLM/independent reviewer, external git host, PR/remote CI or signed attestation",
+    "Local-only, no push/fetch/PR; main not checked out in this round's target repo so CAS update-ref path is exercised; clean-checkout ff path is covered only by prior w268 tests",
+    "No mid-check heartbeat; adapter git and check execution are synchronous; single SQLite connection/no cross-process CAS beyond prior documented design",
+    "Resource claims are explicit inputs; no automatic changed-file resource detection; integrated holds persist and W359-F1 records missing durable conflict/audit/release path",
+    "Audit is lifecycle events plus pure queue events persisted in SQLite; local, not signed/tamper-evident, no P0-03 policy ledger or UI",
+    "No automatic conflict repair/rollback; blocked candidates need explicit owner requeue/reject; delivered reversal unsupported",
+    "Independent validation of this slice only; does not close P0-05/P0-01 and makes no product source change, merge, push or PR"
+  ],
+  "artifactSha256": {
+    "testFile": "2c222d2f3a3e32efddc4ed17a1bc872f85501ffdf81a11a74dec2f6504fdf97c",
+    "docFile": "e16098f1374e9afbddc6ffb21778aaf07df0bcad8aa2f934f69de210c2d0769e"
+  }
+}
