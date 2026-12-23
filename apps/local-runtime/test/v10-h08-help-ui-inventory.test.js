@@ -44,6 +44,12 @@
 // landed AFTER SW-527, so the denominator grew from 935 to 975 (live fixture
 // key strings vary per run); 27 new per-control hooks were added and the
 // overall gate stays RED (38 missing + routine controls intentionally unmapped).
+// SW-614 refresh: re-runs at the v1.4.3/v3-client state and additionally
+// enumerates the owner Settings → Account security card and its four explicit
+// confirmation dialogs (they were rendered after the last snapshot and are not
+// a Settings nav destination, so the nav-keyed loop alone never saw them).
+// The dialogs are opened for inventory only and are always cancelled via
+// Escape; no account-security action is ever confirmed.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -452,13 +458,13 @@ test('V10 H08 live — rendered help-hook inventory with real Chromium, temp SQL
     schema: 'shall.evidence.v1',
     id: 'v10-h08-help-ui-inventory-2026-12-23',
     kind: 'v10-h08-help-ui-inventory',
-    workstream: 'V10 H08 rendered-UI help-hook inventory — SW-596 refresh at 941e30e5 after v1.4.2 helpIds wired for the Workspace tree, rich responses, Steer and isolated restore (supersedes the SW-527 snapshot; counts changed because the tree/restore/Steer UI landed after it)',
-    task: 'SW-596 / H04 / H08 (refresh after workspace-tree + rich-response + Steer + isolated-restore hooks)',
-    worker: 'w596-help-hooks-scroll',
-    branch: 'swarm/v7-a1-06-workspace-rich-help-hooks-scroll',
-    baseCommit: '941e30e5',
-    worktree: '.worktrees/worker-596-help-hooks-scroll',
-    timeline: { treeId: 'tree-5b69afa374319480', tasks: ['SW-596', 'H04', 'H08'] },
+    workstream: 'V10 H08 rendered-UI help-hook inventory — SW-614 refresh at 3d6c355d after the v1.4.3 account-security helpIds were wired for the Settings Account security card and its explicit confirmation dialogs (supersedes the SW-596 snapshot; the account-security controls were rendered after the last snapshot and are not a Settings nav destination)',
+    task: 'SW-614 / H01-H08 / R02 / H04 / H08',
+    worker: 'w614-help-live-embeds',
+    branch: 'swarm/v7-help-v143-live-embeds-terminal-lows',
+    baseCommit: '3d6c355d',
+    worktree: '.worktrees/worker-614-help-live-embeds',
+    timeline: { treeId: 'tree-5b69afa374319480', tasks: ['SW-614', 'H04', 'H08', 'R02'] },
     startedAt,
     finishedAt: null,
     ok: false,
@@ -874,6 +880,39 @@ test('V10 H08 live — rendered help-hook inventory with real Chromium, temp SQL
     evidence.checks.settingsSurfaceIds = surfaceIds.filter((id) => id.startsWith('settings:'));
     evidence.checks.settingsSurfaceCount = settingsNavEntries.length;
 
+    // --- SW-614: Account security card + its 4 confirmation dialogs ---------
+    // The card is rendered in Settings but is not a settings-nav destination
+    // (the nav loop above therefore never scraped it). It carries the v1.4.3
+    // account-security helpIds. Dialog inventory only: never confirm.
+    const accountSecuritySelector = '#v3-settings-account-security';
+    if ((await page.locator(accountSecuritySelector).count()) && await page.locator(accountSecuritySelector).first().isVisible()) {
+      await page.waitForSelector('[data-account-security-revision]', { state: 'visible', timeout: 15000 });
+      addSurface('settings:account-security', 'settings', {
+        label: 'Account security', title: 'Account security', key: 'account-security',
+      }, await scrape([accountSecuritySelector]));
+      await shot('settings:account-security');
+      for (const [action, slug, expectedTitle] of [
+        ['grantConsent', 'grant-consent', 'Grant account consent?'],
+        ['withdrawConsent', 'withdraw-consent', 'Withdraw account consent?'],
+        ['revoke', 'revoke', 'Revoke this account?'],
+        ['delete', 'delete', 'Delete this account?'],
+      ]) {
+        const actionButton = page.locator(`[data-account-security-action="${action}"]`).first();
+        assert.ok(await actionButton.count(), `account security ${action} control is rendered`);
+        // Withdraw consent is honestly disabled until consent is granted; the
+        // inventory never mutates the account just to open that dialog.
+        if (!(await actionButton.isEnabled())) continue;
+        await actionButton.click();
+        await page.waitForSelector('#v3-modal:not([hidden])', { state: 'visible', timeout: 10000 });
+        await page.waitForSelector(`#v3-modal [data-account-security-confirm-action="${action}"]`, { state: 'visible', timeout: 5000 });
+        await sleep(150);
+        assert.equal((await modalTitle()).trim(), expectedTitle);
+        addSurface(`dialog:account-security-${slug}`, 'dialog', { label: `Account security · ${expectedTitle}` }, await scrape(['#v3-modal-box']));
+        await shot(`dialog:account-security-${slug}`);
+        await closeOverlays();
+      }
+    }
+
     // --- 6. Dialogs: opened for inventory only; never confirm a consequential action.
     await openAccountMenu();
     addSurface('dialog:account-menu', 'dialog', { label: 'Account menu', title: 'Account menu' }, await scrape(['#v3-account-menu']));
@@ -1247,6 +1286,7 @@ test('V10 H08 live — rendered help-hook inventory with real Chromium, temp SQL
       'SW-388 re-run: this inventory deliberately does NOT click "Check stop control status". Only the on-demand Stop Control pre-read control (Check stop control status) and its contextual ? were visible at snapshot time and are counted in settings:v7-controls; the loaded Stop Control status/forms/dialogs/reauth/step-up controls are covered separately by the opt-in v10-stop-control-help-hooks live test, not counted here. The 20 baseline v10-help-ui-inventory screenshots were not regenerated in this evidence run (none are referenced as new evidence).',
       'SW-527 refresh: re-run at base 1f0153e8 after v3-client added dedicated contextual help hooks for Release Provenance (open + refresh), Context Quality (refresh) and Project Health (refresh + project select). Each now has a dedicated helpId anchored to the new v1.4.0 articles and a sibling ? trigger; the Project Health select is no longer one of the missing hooks. Loaded-state report disclosures only render after an explicit owner click and are NOT in this denominator. No screenshots were regenerated in this refresh.',
       'SW-596 refresh: re-run at base 941e30e5 with v1.4.2 helpIds wired for the unified Workspace tree (workspace.tree, .smart-views, .archive, .restore, .move), rich responses (rich.response, .tables, .copy, .columns, .bidi; emitted by @shall/shall-render only when a response has output), shipped Steer (chat.steer/chat.steer.disabled) and isolated restore (existing backup.restore metadata). Rich-response controls are not in this inventory (the synthetic fixture has no completed assistant output in the chat surface); they are covered by the opt-in scroll/rich tests and the new v10-help-hooks-scroll test. Account security has no dedicated helpId/article in v1.4.2 and is deliberately not wired. No screenshots were regenerated in this refresh.',
+      'SW-614 refresh: re-run at base 3d6c355d with the Help source v1.4.3 / pure contextual registry sync. The owner Settings → Account security card (not a settings-nav destination, so missed by the earlier nav-keyed loop) and its enabled confirmation dialogs (grant consent, revoke, delete) are now scraped; each keeps its data-help-id and sibling ? trigger. `withdrawConsent` starts honestly disabled until consent is granted, so its dialog is NOT opened in this fresh read-only fixture (the disabled control itself is counted and hooked). No dialog was confirmed; no account-security state changed. Screenshots were not regenerated for the committed evidence (the run set no screenshot dir).',
       'The signed-out/local "Help & connection diagnostics" dialog (diagnostics, not a Help Center) is outside this signed-in owner inventory.',
       'Evidence contains synthetic fixture names/emails only; no real owner data, credentials, screenshots of real content, or external calls.',
     ];

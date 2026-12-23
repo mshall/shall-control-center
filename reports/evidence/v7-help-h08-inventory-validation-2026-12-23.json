@@ -21,7 +21,7 @@
   "generatedAt": "2026-12-23T07:00:15Z",
   "node": "v24.15.0",
   "platform": "darwin arm64",
-  "evidenceLabel": "INDEPENDENT_READ_ONLY_VALIDATION — counts reproduced statically and by a fresh live Chromium rerun at HEAD; 1 Low documentation finding (SW-500-F1, fixed by SW-507); NO_SOURCE_EDIT; NO_GO; no self-review; SW-507 pin refresh; SW-522 final pin refresh (v3-client fd841b17..., help source v1.4.0 b86a0bc1...); SW-534 pin refresh after w532 (v3-client 6430b63c..., 2,522,725 bytes; Project Health freshness payload checker only, no DOM/hook change) SW-538 pin refresh (help source v1.4.1 fbe11368..., SW-525-F1 wording fixed; counts/review unchanged).; SW-551 pin refresh after w548 (v3-client 1d14cca5..., 2,526,888 bytes; Project Health CI current/latest + delivery freshness validator only, no DOM/hook change)",
+  "evidenceLabel": "INDEPENDENT_READ_ONLY_VALIDATION — counts reproduced statically and by a fresh live Chromium rerun at HEAD; 1 Low documentation finding (SW-500-F1, fixed by SW-507); NO_SOURCE_EDIT; NO_GO; no self-review; SW-507 pin refresh; SW-522 final pin refresh (v3-client fd841b17..., help source v1.4.0 b86a0bc1...); SW-534 pin refresh after w532 (v3-client 6430b63c..., 2,522,725 bytes; Project Health freshness payload checker only, no DOM/hook change) SW-538 pin refresh (help source v1.4.1 fbe11368..., SW-525-F1 wording fixed; counts/review unchanged).; SW-551 pin refresh after w548 (v3-client 1d14cca5..., 2,526,888 bytes; Project Health CI current/latest + delivery freshness validator only, no DOM/hook change); SW-614 pin refresh after the v1.4.3 account-security hooks + embedded pure-registry sync (v3-client fee3609d..., H08 995/957/38 96.18% RED / 128 triggers / 324-95-140 static table; account-security card 11/11 + 3 dialogs 3/3; 38 missing unchanged; reviewed:false / 18 critical / 0 independent / RED retained).",
   "ok": true,
   "qualificationClaimed": false,
   "releaseGoClaimed": false,
@@ -61,20 +61,20 @@
   },
   "subject": {
     "h08Inventory": "reports/evidence/v10-h08-help-ui-inventory-2026-12-23.json",
-    "h08InventoryWorker": "w596-help-hooks-scroll",
-    "h08InventoryBaseCommit": "941e30e5",
+    "h08InventoryWorker": "w614-help-live-embeds",
+    "h08InventoryBaseCommit": "3d6c355d",
     "w487AuditEvidence": "reports/evidence/v7-help-new-ui-anchors-audit-2026-12-23.json",
     "w487AuditRefreshedBy": "SW-494 / H08",
     "w494RefreshDoc": "docs/implementation/workstreams/v7-help-h08-inventory-refresh.md",
     "h08InventoryDoc": "docs/implementation/workstreams/v10-h08-help-ui-inventory.md"
   },
   "pinnedInputs": {
-    "v3ClientSha256": "8def27d6ce0132f3a389e6ee5bc3fa578b3e2442e438d78ded14e6578f0167b1",
+    "v3ClientSha256": "1d7632fd2ae442b314ad513f5bc905cda553b84746f90964cc16ecb229fe6d53",
     "helpSourceSha256": "aab487ec5be0c074fad8f74c382d7cbe7cbb1c31f5fb7e2bc1cfe09013590ae7",
-    "h08InventorySha256": "c02980a50a508f8c58d1f04ed0b669974a412aa2d1b8e5e5981089caa0c10129",
+    "h08InventorySha256": "0b872b78ace860cbbbd0181549d03e5ce3fd01f44368cf4a4a7521497b2b2efc",
     "w487AuditEvidenceSha256": "45fb5aaecf73bffbf4fad36cb29c4fa41d6d94c9178947654d3513a9839a1d09",
     "h08RefreshDocSha256": "ea030c91d907b7f402dd9309a7ccf0fa33bdd25ea2bb4bc3816a4dc58f36bdab",
-    "h08InventoryDocSha256": "e3c25ebeb4b62bc30464137c7c070d75be9d43fabe37a29f0d577b028891777d",
+    "h08InventoryDocSha256": "f46aeb12540aae65424760c5d7e7a93d4cdaa50c3ec44be4b893cb5d926a09a9",
     "w487AuditDocSha256": "c9e5da5971727df65d841020f2f5f419e00d4f97e5f24249e04fd00570eb5f5d",
     "helpSourceVersion": "1.4.3",
     "helpSourceUpdatedAt": "2026-12-23",
@@ -248,7 +248,7 @@
     "pinRefreshComplete": true,
     "selfReviewed": false,
     "releaseGoClaimed": false,
-    "headline": "w599 batch-reconciled the current Help validation to the w596 snapshot: 975 controls / 937 hooked / 38 missing / 96.10% RED, 119 ? triggers, 307 expanded hook specs / 307 unique selectors, 84 trigger specs, 133 distinct helpIds, 18 original specs / 15 original ids. The one new missing control is Check QA evidence (data-v7qe-refresh) on settings:v7-controls; the prior 37 missing controls are unchanged. Help stays reviewed:false, 18 critical / 0 independent, coverage RED, benchmark unreviewed. No source or help content edit; no release claim.",
+    "headline": "SW-614 re-ran the live H08 inventory at 3d6c355d after the v1.4.3 pure-registry sync and the Account security card/dialog hook wiring: 995 controls / 957 hooked / 38 missing / 96.18% RED, 128 ? triggers, 324 expanded hook specs / 324 unique selectors, 95 trigger specs, 140 distinct helpIds, 18 original specs / 15 original ids. The new settings:account-security surface (11/11 hooked) and three enabled confirmation dialogs (3/3 hooked each) add 20 controls; the 38 previously missing controls are unchanged. Help stays reviewed:false, 18 critical / 0 independent, coverage RED, benchmark unreviewed. No release claim.",
     "newUiHelpContentPresent": true,
     "dedicatedNewUiArticles": 3,
     "pinsRefreshedByFinal": "w522-h08-pins-final",
@@ -259,19 +259,20 @@
     "pinsRefreshedByW551": "w551-help-pins",
     "missing38FromW596": true,
     "pinsRefreshedByW599": "w599-help-pins-batch",
-    "pinsRefreshedByW611": "w611-help-v143"
+    "pinsRefreshedByW611": "w611-help-v143",
+    "pinsRefreshedByW614": "w614-help-live-embeds"
   },
   "recomputedCounts": {
-    "totalControls": 975,
-    "withHelpHook": 937,
+    "totalControls": 995,
+    "withHelpHook": 957,
     "missingHelpHooks": 38,
-    "helpHookCoveragePercent": 96.1,
+    "helpHookCoveragePercent": 96.18,
     "helpHookKinds": {
-      "dataHelpId": 937,
+      "dataHelpId": 957,
       "ariaDescribedByToHelp": 0
     },
-    "surfacesWithControls": 73,
-    "surfacesWithAnyHelpHook": 69,
+    "surfacesWithControls": 77,
+    "surfacesWithAnyHelpHook": 73,
     "surfacesAllMissing": [
       "settings:experience-mode",
       "settings:appearance",
@@ -291,16 +292,16 @@
       "settings:canonical-registry",
       "dialog:account-menu"
     ],
-    "consequential": 165,
-    "disabled": 19,
+    "consequential": 177,
+    "disabled": 20,
     "ok": false,
     "status": "RED"
   },
   "countsBasis": {
-    "totalControlItems": 975,
-    "enumeratedSurfaces": 74,
-    "surfacesWithAtLeastOneControl": 73,
-    "surfacesWithAnyHelpHook": 69,
+    "totalControlItems": 995,
+    "enumeratedSurfaces": 78,
+    "surfacesWithAtLeastOneControl": 77,
+    "surfacesWithAnyHelpHook": 73,
     "surfaceFamilies": {
       "shell": {
         "surfaces": 4,
@@ -319,19 +320,19 @@
         "disabled": 3
       },
       "settings": {
-        "surfaces": 28,
-        "controls": 364,
-        "withHelpHook": 332,
+        "surfaces": 29,
+        "controls": 375,
+        "withHelpHook": 343,
         "missingHelpHooks": 32,
-        "consequential": 68,
-        "disabled": 14
+        "consequential": 74,
+        "disabled": 15
       },
       "dialog": {
-        "surfaces": 16,
-        "controls": 99,
-        "withHelpHook": 98,
+        "surfaces": 19,
+        "controls": 108,
+        "withHelpHook": 107,
         "missingHelpHooks": 1,
-        "consequential": 38,
+        "consequential": 44,
         "disabled": 2
       },
       "inline": {
@@ -343,38 +344,39 @@
         "disabled": 0
       }
     },
-    "questionMarkHelpTriggers": 119,
-    "questionMarkTriggersByLabelRegex": 119,
-    "questionMarkTriggersByDataHelpTriggerAction": 119,
-    "questionMarkTriggerDistinctHelpIds": 35,
-    "ariaDescribedByControls": 14,
+    "questionMarkHelpTriggers": 128,
+    "questionMarkTriggersByLabelRegex": 128,
+    "questionMarkTriggersByDataHelpTriggerAction": 128,
+    "questionMarkTriggerDistinctHelpIds": 41,
+    "ariaDescribedByControls": 18,
     "ariaDescribedByHelpControls": 0,
-    "dataHelpIdElementsInFinalDom": 430,
+    "dataHelpIdElementsInFinalDom": 443,
     "dataHelpIdSourceOccurrences": 12,
     "helpCenterNameSourceOccurrences": 42,
     "sourceScanFiles": 5,
     "negativeControl": {
       "description": "live negative control: clone one real currently-unhooked record and add a synthetic data-help-id (count must rise by exactly one); then hook all",
       "baseline": {
-        "total": 975,
-        "withHelpHook": 937,
+        "total": 995,
+        "withHelpHook": 957,
         "missingHelpHooks": 38,
         "status": "RED"
       },
       "oneSyntheticHook": {
-        "total": 975,
-        "withHelpHook": 938,
+        "total": 995,
+        "withHelpHook": 958,
         "missingHelpHooks": 37,
         "status": "RED"
       },
       "allSyntheticHooks": {
-        "total": 975,
-        "withHelpHook": 975,
+        "total": 995,
+        "withHelpHook": 995,
         "missingHelpHooks": 0,
         "status": "GREEN"
       },
       "baselineRedToGreenOnAuthorityChange": true
-    }
+    },
+    "updatedBy": "w614-help-live-embeds re-read the SW-614 live H08 snapshot"
   },
   "missing": {
     "total": 38,
@@ -550,23 +552,26 @@
     "updatedBy": "w527-help-triggers added dedicated helpIds; w599-help-pins-batch re-read the w596 snapshot"
   },
   "triggers": {
-    "questionMarkHelpTriggers": 119,
-    "byLabelRegex": 119,
-    "byDataHelpTriggerAction": 119,
+    "questionMarkHelpTriggers": 128,
+    "byLabelRegex": 128,
+    "byDataHelpTriggerAction": 128,
     "sameRecordSetForBothMethods": true,
-    "distinctDataHelpTriggerActions": 35,
+    "distinctDataHelpTriggerActions": 41,
     "helpCenterNavigationCandidates": 3,
     "helpCenterNavigation": true,
     "newUiQuestionMarkTriggers": 5,
-    "newUiHookSpecsWithTrigger": 5
+    "newUiHookSpecsWithTrigger": 5,
+    "newAccountSecurityQuestionMarkTriggers": 9,
+    "newAccountSecurityDistinctHelpIdsWithTrigger": 6,
+    "updatedBy": "w614-help-live-embeds"
   },
   "staticHookTable": {
     "originalHookSpecs": 18,
     "originalDistinctHelpIds": 15,
-    "expandedHookSpecs": 307,
-    "uniqueExpandedSelectors": 307,
-    "expandedTriggerSpecs": 84,
-    "expandedDistinctHelpIds": 133,
+    "expandedHookSpecs": 324,
+    "uniqueExpandedSelectors": 324,
+    "expandedTriggerSpecs": 95,
+    "expandedDistinctHelpIds": 140,
     "projectHealthSpec": {
       "selector": "[data-v7ph-refresh]",
       "helpId": "ui.v7.projectHealth.refresh",
@@ -605,7 +610,10 @@
       }
     ],
     "allExpandedHelpIdsAnchored": true,
-    "updatedBy": "w599-help-pins-batch re-read the w596 v3-client table (+43 specs / +21 triggers over the w527 264/63 table)"
+    "updatedBy": "w614-help-live-embeds re-read the SW-614 v3-client table (+17 account-security card/dialog specs / +11 triggers over the 307/84 table)",
+    "accountSecuritySpecs": 17,
+    "accountSecurityTriggerSpecs": 11,
+    "accountSecurityHelpIds": 7
   },
   "variance": {
     "documentedOtherObservedRun": {
@@ -756,8 +764,8 @@
     "evidenceFreshness": {
       "committedIsStale": false,
       "stalePinsUpdated": true,
-      "refreshedBy": "w599-help-pins-batch",
-      "baseCommit": "3aa3f402"
+      "refreshedBy": "w614-help-live-embeds",
+      "baseCommit": "3d6c355d"
     }
   },
   "liveRerun": {
@@ -1058,7 +1066,8 @@
     "SW-534 pin refresh after w532: w532 (45bd57b0, merged d06b9077) changed only v3-client.js Project Health freshness validation/rendering helpers (v7PhCheckedPayload/v7PhFreshnessIssueHtml), moving the file from fe9ccad8... (2,518,540 bytes) to 6430b63c... (2,522,725 bytes: +77/-5, 82 changed lines). The parsed HELP_HOOK_SPECS (18/15), HELP_HOOK_SPECS_EXPANDED (264/264 selectors, 63 triggers, 122 helpIds), HELP_CONTEXTUAL and HELP_EXTRA_ENTRIES are deep-equal before/after, so H08 counts stay 935/898/37 (96.04% RED), 102 ? triggers. Only the v3ClientSha256 pin was re-read and refreshed; the w527 pin block stays historical and the other six recorded inputs are unchanged.",
     "SW-538 pin refresh: only the help source changed (v1.4.0 -> v1.4.1, SW-525-F1 Context Quality KPI wording fix). H08 counts 935/898/37 (96.04% RED), 102 ? triggers, v3-client 6430b63c... and the review gate are unchanged; H08 was not re-run.",
     "SW-551 pin refresh after w548: w548 (3181aa43, merged b38e336c) changed only v3-client.js Project Health freshness validation (v7PhCheckedPayload), moving the file from 6430b63c... (2,522,725 bytes) to 1d14cca5... (2,526,888 bytes: +80/-4, 84 changed lines). It ties CI current to latest-per-workflow and tallies undelivered/undated delivery rows. The parsed HELP_HOOK_SPECS (18/15), HELP_HOOK_SPECS_EXPANDED (264/264 selectors, 63 triggers, 122 helpIds), HELP_CONTEXTUAL and HELP_EXTRA_ENTRIES are deep-equal before/after, so H08 counts stay 935/898/37 (96.04% RED), 102 ? triggers. Only the v3ClientSha256 pin was re-read and refreshed; the w527/w534/w538 pin blocks stay historical and the other six recorded inputs are unchanged.",
-    "w599 batch reconciliation (static, keychain-free): current validation expectations/pins were re-read from the w596 inventory and v3-client snapshot at base 3aa3f402. No source, help content, inventory or historical evidence block was edited; historical w527/w534/w538/w551/w588 pin blocks remain frozen. No live Chromium rerun was performed by w599."
+    "w599 batch reconciliation (static, keychain-free): current validation expectations/pins were re-read from the w596 inventory and v3-client snapshot at base 3aa3f402. No source, help content, inventory or historical evidence block was edited; historical w527/w534/w538/w551/w588 pin blocks remain frozen. No live Chromium rerun was performed by w599.",
+    "SW-614 refresh (static + fresh live Chromium, keychain-free): SW-614 edited v3-client.js (pure-registry HELP_CONTEXTUAL sync to 62 helpIds incl. rich.response* live wording + 7 account-security ids; +17 account-security card/dialog hook specs) and app.js (/auth/me terminal cookie); the H08 inventory was re-run at 3d6c355d and now includes the owner Settings Account security card (11/11 hooked) and its three enabled confirmation dialogs (grant consent, revoke, delete; 3/3 hooked each). Withdraw consent is honestly disabled in the fresh state, so its dialog was not opened. New counts: 995 controls / 957 hooked / 38 missing / 96.18% RED, 128 ? triggers, 78 surfaces, 443 data-help-id elements. pinRefreshW614 records the re-pinned v3-client + H08 inventory inputs; all earlier pin blocks stay frozen history. No help review state changed."
   ],
   "pinRefreshFinal": {
     "by": "w522-h08-pins-final",
@@ -1666,6 +1675,117 @@
     "noReviewStateChange": true,
     "noV3ClientEdit": true,
     "noAppOrV3ClientEdit": true,
+    "noGoClaimed": true
+  },
+  "pinRefreshW614": {
+    "by": "w614-help-live-embeds",
+    "task": "SW-614 / H01-H08 / R02 P1/P0",
+    "branch": "swarm/v7-help-v143-live-embeds-terminal-lows",
+    "worktree": ".worktrees/worker-614-help-live-embeds",
+    "baseCommit": "3d6c355d",
+    "asOf": "2026-12-23",
+    "repinnedAt": "2026-12-23T14:04:43.644Z",
+    "reason": "SW-614 synced v3-client HELP_CONTEXTUAL to the pure v1.4.3 registry (62 helpIds; rich.response* live wording; 7 account-security ids), wired the Account security card + dialog actions, fixed W613-F1/F2/F3 and re-ran the live H08 Chromium inventory at 3d6c355d. v3Client and H08 inventory pins move; help source pins stay at 1.4.3.",
+    "changedPins": [
+      "v3ClientSha256",
+      "h08InventorySha256",
+      "h08InventoryDocSha256"
+    ],
+    "unchangedInputs": [
+      "helpSourceSha256",
+      "w487AuditEvidenceSha256",
+      "h08RefreshDocSha256",
+      "w487AuditDocSha256"
+    ],
+    "v3Client": {
+      "beforeSha256": "8def27d6ce0132f3a389e6ee5bc3fa578b3e2442e438d78ded14e6578f0167b1",
+      "afterSha256": "1d7632fd2ae442b314ad513f5bc905cda553b84746f90964cc16ecb229fe6d53",
+      "beforeBytes": 2738418,
+      "bytes": 2754921,
+      "summary": "SW-614 HELP_CONTEXTUAL sync to all 62 pure v1.4.3 ids (rich.response* live wording + 7 account-security ids; extras pruned to 114 non-pure ids), account-security hook specs (+17 specs/+11 triggers) and W613-F2/F3 localization/focus fixes."
+    },
+    "h08Inventory": {
+      "beforeSha256": "c02980a50a508f8c58d1f04ed0b669974a412aa2d1b8e5e5981089caa0c10129",
+      "afterSha256": "0b872b78ace860cbbbd0181549d03e5ce3fd01f44368cf4a4a7521497b2b2efc",
+      "beforeBytes": 882376,
+      "bytes": 908484,
+      "countsBefore": {
+        "totalControls": 975,
+        "withHelpHook": 937,
+        "missingHelpHooks": 38,
+        "helpHookCoveragePercent": 96.1,
+        "questionMarkTriggerCount": 119
+      },
+      "countsAfter": {
+        "totalControls": 995,
+        "withHelpHook": 957,
+        "missingHelpHooks": 38,
+        "helpHookCoveragePercent": 96.18,
+        "questionMarkTriggerCount": 128
+      },
+      "surfacesBefore": 74,
+      "surfacesAfter": 78,
+      "newSurfaces": [
+        "settings:account-security",
+        "dialog:account-security-grant-consent",
+        "dialog:account-security-revoke",
+        "dialog:account-security-delete"
+      ],
+      "newAccountSecurityControls": 20,
+      "newAccountSecurityHooks": 20,
+      "missingUnchanged": true
+    },
+    "hookTable": {
+      "before": {
+        "originalHookSpecs": 18,
+        "originalDistinctHelpIds": 15,
+        "expandedHookSpecs": 307,
+        "expandedUniqueSelectors": 307,
+        "expandedTriggerSpecs": 84,
+        "expandedDistinctHelpIds": 133
+      },
+      "after": {
+        "originalHookSpecs": 18,
+        "originalDistinctHelpIds": 15,
+        "expandedHookSpecs": 324,
+        "expandedUniqueSelectors": 324,
+        "expandedTriggerSpecs": 95,
+        "expandedDistinctHelpIds": 140
+      }
+    },
+    "accountSecuritySurfaces": {
+      "card": {
+        "surfaceId": "settings:account-security",
+        "controls": 11,
+        "withHelpHook": 11,
+        "missingHelpHooks": 0
+      },
+      "dialogs": {
+        "dialog:account-security-grant-consent": {
+          "controls": 3,
+          "withHelpHook": 3
+        },
+        "dialog:account-security-revoke": {
+          "controls": 3,
+          "withHelpHook": 3
+        },
+        "dialog:account-security-delete": {
+          "controls": 3,
+          "withHelpHook": 3
+        }
+      },
+      "withdrawDialogNotOpenedBecauseActionDisabled": true
+    },
+    "v3ClientRepinned": true,
+    "h08InventoryRepinned": true,
+    "reviewUnchanged": {
+      "reviewed": false,
+      "criticalSafetyArticles": 18,
+      "independentReview": "0/18",
+      "coverageGate": "RED",
+      "benchmarkReviewed": false
+    },
+    "noReviewStateChange": true,
     "noGoClaimed": true
   }
 }

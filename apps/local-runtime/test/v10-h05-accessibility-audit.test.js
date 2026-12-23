@@ -10,10 +10,9 @@
 // (SW-405 / H05, worker w405-a11y-refresh): the refreshed inventory baseline
 // (925 total controls, 888 hooked) and the refreshed Stop Control audit
 // pointer only — no threshold was weakened and no source was edited.
-// Refreshed for the SW-596 H08 inventory re-run after the v1.4.2 help hooks
-// (Workspace tree, rich responses, Steer, isolated restore) landed: the
-// cross-check baseline is now 975 total controls / 937 hooked (96.10%,
-// 38 missing, 74 surfaces; one new unhooked Check QA evidence button).
+// Refreshed for the SW-614 H08 inventory re-run after the v1.4.3
+// account-security card + dialog hooks landed: the cross-check baseline is now
+// 995 total controls / 957 hooked (96.18%, 38 missing, 78 surfaces).
 // No threshold was weakened.
 //
 // INDEPENDENT AUDIT ONLY — no product source is edited by this file. It is a
@@ -118,7 +117,7 @@ const PROJECT_NAME = 'W326 Synthetic Accessibility Audit Project';
 const GOAL_TITLE = 'W326 synthetic accessibility audit goal';
 const PROMPT_TITLE = 'W326 synthetic queued accessibility prompt';
 const PROMPT_TEXT = 'Synthetic queued prompt for the V10 H05 accessibility audit';
-// Current H08 rendered-help-hook inventory (SW-596: 937 / 975 controls, 96.10%).
+// Current H08 rendered-help-hook inventory (SW-614: 957 / 995 controls, 96.18%).
 const W303_EVIDENCE_PATH = 'reports/evidence/v10-h08-help-ui-inventory-2026-12-23.json';
 const CLIENT_SOURCE_FILES = [
   'apps/local-runtime/src/v3-client.js',
@@ -1654,7 +1653,7 @@ test('V10 H05 live — accessibility/keyboard/RTL/theming audit in real Chromium
 
     // =====================================================================
     // 10. Help hooks — live DOM + current H08 inventory cross-check
-    //     (SW-596: 937 / 975 controls, 96.10%; was 898/935 at SW-527, 893/931 at SW-494, 888/925 at SW-388 and 0 at w326 base).
+    //     (SW-614: 957 / 995 controls, 96.18%; was 937/975 at SW-596, 898/935 at SW-527, 893/931 at SW-494, 888/925 at SW-388 and 0 at w326 base).
     // =====================================================================
     const finalHelp = await page.evaluate(() => ({
       dataHelpIdElements: document.querySelectorAll('[data-help-id]').length,
@@ -1698,16 +1697,16 @@ test('V10 H05 live — accessibility/keyboard/RTL/theming audit in real Chromium
       dataHelpIdSourceOccurrences,
       sourceFiles: CLIENT_SOURCE_FILES,
       w303CrossCheck: w303,
-      note: 'Live counts cover only the surfaces this audit visits (and count control elements with a hooked ancestor); the full-app H08 inventory is the 937/975 denominator (SW-596 refresh: v1.4.2 Workspace-tree, rich-response, Steer and isolated-restore hooks, plus the documented ±1 fixture plugin-health variance). Hooks are injected at runtime from spec tables, so the literal data-help-id source occurrences (12) undercount rendered coverage.',
+      note: 'Live counts cover only the surfaces this audit visits (and count control elements with a hooked ancestor); the full-app H08 inventory is the 957/995 denominator (SW-614 refresh: v1.4.3 account-security card and dialog hooks, plus the documented ±1 fixture plugin-health variance). Hooks are injected at runtime from spec tables, so the literal data-help-id source occurrences (12) undercount rendered coverage.',
     };
     recordCheck(store, 'help-hooks.dom-present', 'help-hooks',
       finalHelp.dataHelpIdElements > 0 && finalHelp.helpHookControls > 0 && appSurfacesAllHooked && appSurfaceTotals.surfacesWithAnyHelpHook === appSurfaceTotals.surfaces,
       `final DOM: ${finalHelp.dataHelpIdElements} data-help-id elements / ${finalHelp.helpHookControls} hooked controls; every audited app surface has ≥1 hook (${appSurfaceTotals.surfacesWithAnyHelpHook}/${appSurfaceTotals.surfaces}; ${appSurfaceTotals.withHelpHook}/${appSurfaceTotals.controls} surfaced control instances)`,
       { severity: 'medium', category: 'help-hooks', selector: 'body', title: 'Rendered UI exposes no help hooks', detail: `Final DOM data-help-id=${finalHelp.dataHelpIdElements}; hooked controls=${finalHelp.helpHookControls}; per-surface=${JSON.stringify(surfaceHookTotals)}`, remedy: 'Wire stable data-help-id attributes to the primary controls/settings/dialogs (H04/H08).' });
     recordCheck(store, 'help-hooks.cross-check-w303', 'help-hooks',
-      w303 !== null && w303.totalControls === 975 && w303.withHelpHook === 937 && w303.missingHelpHooks === 38 && w303.helpHookCoveragePercent === 96.1,
+      w303 !== null && w303.totalControls === 995 && w303.withHelpHook === 957 && w303.missingHelpHooks === 38 && w303.helpHookCoveragePercent === 96.18,
       `current H08 inventory: withHelpHook=${w303?.withHelpHook} of ${w303?.totalControls} rendered controls (${w303?.helpHookCoveragePercent}%), missing=${w303?.missingHelpHooks}, surfaces=${w303?.surfaces}; source data-help-id occurrences=${dataHelpIdSourceOccurrences}`,
-      { severity: 'low', category: 'help-hooks', selector: 'body', title: 'Help-hook count does not match the current 937/975 H08 inventory', detail: `inventory=${JSON.stringify(w303)}; own live totals=${JSON.stringify(appSurfaceTotals)}`, remedy: 'Re-run the H08 help-hook inventory and update the recorded baseline.' });
+      { severity: 'low', category: 'help-hooks', selector: 'body', title: 'Help-hook count does not match the current 957/995 H08 inventory', detail: `inventory=${JSON.stringify(w303)}; own live totals=${JSON.stringify(appSurfaceTotals)}`, remedy: 'Re-run the H08 help-hook inventory and update the recorded baseline.' });
 
     // Stop-control ledger UI presence (scope statement). At the w371 audit the
     // P0-09 ledger was API-only; since w368/w384 the owner Stop Control section
@@ -1879,7 +1878,7 @@ test('V10 H05 live — accessibility/keyboard/RTL/theming audit in real Chromium
       'Reduced-motion checks use an emulated prefers-reduced-motion: reduce context and computed transition/animation durations; paused JS-driven animations are sampled only for the logo-motion elements.',
       'Only the key surfaces listed in scope were audited (signed-out landing, Chat, Settings, Queue view, composer queue tray, 3 modal dialogs, Help Center home/search/article). Other views (Goals, Backlog, Plugins, etc.), other dialogs and other seeds are NOT claimed covered.',
       'The seeded fixture is synthetic (one project, one active goal, one queued prompt via the signed-in owner session); the scheduler is off in the temp runtime, so the prompt stays queued. No real account, credential, project or model was used and no external service was contacted.',
-      'The help-hook cross-check reads the current H08 inventory evidence (937/975 rendered controls, 96.10%, 74 surfaces; SW-596 refresh after the v1.4.2 Workspace-tree/rich-response/Steer/isolated-restore hooks); that is the full-app denominator. Live counts here cover only the audited surfaces and count controls with a hooked ancestor; the 12 literal data-help-id source occurrences undercount the runtime-injected hooks.',
+      'The help-hook cross-check reads the current H08 inventory evidence (957/995 rendered controls, 96.18%, 78 surfaces; SW-614 refresh after the v1.4.3 account-security card/dialog hooks); that is the full-app denominator. Live counts here cover only the audited surfaces and count controls with a hooked ancestor; the 12 literal data-help-id source occurrences undercount the runtime-injected hooks.',
       'Help Center is audited in the theme active at that point of the run at 1440×900 and 390×844 (home/search/article); the Help Center dark and Arabic RTL states are covered by the w343 Help Center audit evidence, not re-sampled here.',
       'The V7.1 P0-09 Stop Control UI exists (v3-client.js, lazily rendered under Settings → V7 Controls) but is NOT audited by this file; its dedicated independent w405 refresh of the w384 audit (apps/local-runtime/test/v10-stop-control-ui-a11y.test.js, stopControlAudit in the same refresh report) reports 140 checks / 140 pass / 0 fail, 31/31 contract, 1 low finding (44px advisory). This audit only records presence/reference in stop-control.ui-scope. The existing emergency dialog and chat cancel affordance remain in the audit set.',
       'Target-size checks measure the rendered box only (>=24px passes); they do not by themselves prove the control is inside its container/above covering controls. The additive chat-mobile.goal-button-within-composer check that recorded the w392 390px overflow/overlap of #v3-goal-button now passes after w388 wrapped the composer row and let the button shrink (>=24px) — the check is unchanged in threshold.',

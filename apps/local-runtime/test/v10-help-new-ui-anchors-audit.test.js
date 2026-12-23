@@ -217,14 +217,14 @@ test('SW-527 static — the 5 new-UI controls resolve through live selectors to 
   }
   assert.match(CLIENT, /<select[^>]*data-v7ph-project/, 'data-v7ph-project is rendered on the real <select>');
 
-  // The runtime selector table at the SW-596 base: the w527 264/63/122 table
-  // plus +43 expanded specs / +21 triggers / +11 ids for workspace-tree, rich
-  // responses, Steer and isolated-restore hooks.
+  // The runtime selector table at the SW-614 base: the w596 307/84/133 table
+  // plus +17 expanded specs / +11 triggers / +7 ids for the v1.4.3
+  // account-security card + dialog hooks.
   assert.equal(HOOK_SPECS.length, 18, 'original hook specs unchanged');
-  assert.equal(HOOK_SPECS_EXPANDED.length, 307, 'expanded hook specs at this base (264 w527 selectors + 43 w596 specs)');
-  assert.equal(new Set(HOOK_SPECS_EXPANDED.map((spec) => spec.selector)).size, 307, 'every expanded selector is unique');
-  assert.equal(HOOK_SPECS_EXPANDED.filter((spec) => spec.trigger).length, 84, 'expanded trigger specs');
-  assert.equal(new Set(HOOK_SPECS_EXPANDED.map((spec) => spec.helpId)).size, 133, 'distinct expanded helpIds');
+  assert.equal(HOOK_SPECS_EXPANDED.length, 324, 'expanded hook specs at this base (307 w596 selectors + 17 SW-614 specs)');
+  assert.equal(new Set(HOOK_SPECS_EXPANDED.map((spec) => spec.selector)).size, 324, 'every expanded selector is unique');
+  assert.equal(HOOK_SPECS_EXPANDED.filter((spec) => spec.trigger).length, 95, 'expanded trigger specs');
+  assert.equal(new Set(HOOK_SPECS_EXPANDED.map((spec) => spec.helpId)).size, 140, 'distinct expanded helpIds');
 });
 
 // ---------------------------------------------------------------------------
@@ -256,9 +256,9 @@ test('SW-487 anchor — diagnostics.check resolves to a real errors-troubleshoot
   const enSection = enArticle.body.find((body) => body.id === 'recovery');
   assert.match(enSection.heading, /read-only diagnostics/i, 'the anchor is the real "Run read-only diagnostics" section');
   assert.match(enSection.text, /read-only checks/i);
-  // No dead anchor anywhere in the expanded selector map (133 distinct ids).
+  // No dead anchor anywhere in the expanded selector map (140 distinct ids).
   const ids = [...new Set(HOOK_SPECS_EXPANDED.map((spec) => spec.helpId))];
-  assert.equal(ids.length, 133);
+  assert.equal(ids.length, 140);
   for (const id of ids) {
     assert.ok(KNOWN_HELP_IDS.has(id), `expanded hook helpId ${id} has a contextual entry`);
     const e = HELP_EXTRA_ENTRIES[id] || HELP_CONTEXTUAL[id];
@@ -334,23 +334,23 @@ test('SW-487 offline — diagnostics.check contextual help resolves from embedde
 // 4. Inventory counts current
 // ---------------------------------------------------------------------------
 
-test('SW-596 inventory refresh — committed 975/937/38 (96.10%, RED) at 941e30e5 includes the five new-UI controls with dedicated ? triggers; the archived w487 snapshot stays historical', () => {
+test('SW-614 inventory refresh — committed 995/957/38 (96.18%, RED) at 3d6c355d includes the five new-UI controls and account-security card/dialog hooks; the archived w487 snapshot stays historical', () => {
   const c = COMMITTED_INVENTORY.counts;
-  assert.equal(COMMITTED_INVENTORY.worker, 'w596-help-hooks-scroll');
-  assert.equal(COMMITTED_INVENTORY.task, 'SW-596 / H04 / H08 (refresh after workspace-tree + rich-response + Steer + isolated-restore hooks)');
-  assert.equal(COMMITTED_INVENTORY.branch, 'swarm/v7-a1-06-workspace-rich-help-hooks-scroll');
-  assert.equal(COMMITTED_INVENTORY.baseCommit, '941e30e5');
-  assert.equal(COMMITTED_INVENTORY.worktree, '.worktrees/worker-596-help-hooks-scroll');
+  assert.equal(COMMITTED_INVENTORY.worker, 'w614-help-live-embeds');
+  assert.equal(COMMITTED_INVENTORY.task, 'SW-614 / H01-H08 / R02 / H04 / H08');
+  assert.equal(COMMITTED_INVENTORY.branch, 'swarm/v7-help-v143-live-embeds-terminal-lows');
+  assert.equal(COMMITTED_INVENTORY.baseCommit, '3d6c355d');
+  assert.equal(COMMITTED_INVENTORY.worktree, '.worktrees/worker-614-help-live-embeds');
   assert.equal(COMMITTED_INVENTORY.timeline.treeId, 'tree-5b69afa374319480');
-  assert.deepEqual([c.totalControls, c.withHelpHook, c.missingHelpHooks], [975, 937, 38]);
+  assert.deepEqual([c.totalControls, c.withHelpHook, c.missingHelpHooks], [995, 957, 38]);
   assert.equal(c.status, 'RED');
   assert.equal(c.ok, false);
-  assert.equal(c.helpHookCoveragePercent, 96.1);
-  assert.equal(COMMITTED_INVENTORY.inventory.items.length, 975);
-  assert.equal(COMMITTED_INVENTORY.inventory.surfaces.length, 74);
-  assert.equal(COMMITTED_INVENTORY.helpUi.questionMarkTriggerCount, 119);
-  assert.equal(COMMITTED_INVENTORY.helpUi.dataHelpIdElementsInFinalDom, 430);
-  assert.equal(COMMITTED_INVENTORY.helpUi.ariaDescribedByControls, 14);
+  assert.equal(c.helpHookCoveragePercent, 96.18);
+  assert.equal(COMMITTED_INVENTORY.inventory.items.length, 995);
+  assert.equal(COMMITTED_INVENTORY.inventory.surfaces.length, 78);
+  assert.equal(COMMITTED_INVENTORY.helpUi.questionMarkTriggerCount, 128);
+  assert.equal(COMMITTED_INVENTORY.helpUi.dataHelpIdElementsInFinalDom, 443);
+  assert.equal(COMMITTED_INVENTORY.helpUi.ariaDescribedByControls, 18);
   assert.equal(COMMITTED_INVENTORY.helpUi.ariaDescribedByHelpControls, 0);
 
   // The 5 new-UI controls: self-hooked to dedicated helpIds, each with a ? trigger.
@@ -383,15 +383,23 @@ test('SW-596 inventory refresh — committed 975/937/38 (96.10%, RED) at 941e30e
   assert.equal(AUDIT_EVIDENCE.inventory.freshness.committedIsStale, false, 'freshness flag describes the archived w494 snapshot only');
   assert.equal(AUDIT_EVIDENCE.findings.find((f) => f.id === 'SW-487-F2').status, 'OPEN', 'archived F2 stays OPEN at its snapshot');
 
-  // Delta from the archived w487 rerun (928/891/37, 97 ?): +22 triggers (the
-  // w527 five new-UI ? plus the w596 workspace/rich/Steer/restore ? triggers
-  // and the documented ±1 plugin-health fixture); missing +1 (data-v7qe-refresh).
+  // Delta from the archived w487 rerun (928/891/37, 97 ?): +31 triggers (the
+  // w527 five new-UI ? + the w596 workspace/rich/Steer/restore ? triggers +
+  // the 9 SW-614 account-security ? triggers and the documented ±1 fixture);
+  // missing +1 (data-v7qe-refresh).
   const prior = AUDIT_EVIDENCE.inventory.priorLiveRerunAt487Base;
   assert.deepEqual([prior.totalControls, prior.withHelpHook, prior.missingHelpHooks], [928, 891, 37]);
-  assert.equal(c.totalControls - prior.totalControls, 47, '+40 w596 controls +5 w527 triggers + the documented ±1 fixture row + the new QA-evidence button');
-  assert.equal(c.withHelpHook - prior.withHelpHook, 46);
+  assert.equal(c.totalControls - prior.totalControls, 67, '+40 w596 +20 SW-614 account-security controls +5 w527 triggers + the documented ±1 fixture row + the new QA-evidence button');
+  assert.equal(c.withHelpHook - prior.withHelpHook, 66);
   assert.equal(c.missingHelpHooks - prior.missingHelpHooks, 1, 'the new QA-evidence button is the only extra missing hook');
-  assert.equal(COMMITTED_INVENTORY.helpUi.questionMarkTriggerCount - prior.questionMarkTriggerCount, 22, '97→119 at this fixture variant');
+  assert.equal(COMMITTED_INVENTORY.helpUi.questionMarkTriggerCount - prior.questionMarkTriggerCount, 31, '97→128 at this fixture variant');
+
+  // SW-614 account-security card + three enabled confirmation dialogs: 20
+  // controls, all self-hooked to the v1.4.3 account-security helpIds.
+  const accountItems = COMMITTED_INVENTORY.inventory.items.filter((item) => item.surfaceId === 'settings:account-security' || item.surfaceId.startsWith('dialog:account-security-'));
+  assert.equal(accountItems.length, 20);
+  assert.equal(accountItems.every((item) => item.helpHookKind === 'data-help-id' && item.helpId.startsWith('settings.account-security')), true);
+  assert.equal(COMMITTED_INVENTORY.inventory.surfaces.find((surface) => surface.surfaceId === 'settings:account-security').withHelpHook, 11);
 });
 
 // ---------------------------------------------------------------------------
