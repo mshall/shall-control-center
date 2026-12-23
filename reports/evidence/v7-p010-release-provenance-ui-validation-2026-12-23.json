@@ -1,0 +1,2518 @@
+{
+  "schema": "shall.v10.p010.release-provenance-ui-validation.evidence.v1",
+  "id": "v7-p010-release-provenance-ui-validation-2026-12-23",
+  "kind": "v10-p010-release-provenance-ui-independent-validation",
+  "task": "SW-454/P0-10/H05",
+  "worker": "w454-release-ui-audit",
+  "branch": "swarm/v7-p010-release-provenance-ui-validation",
+  "baseCommit": "dd407526ec275e8cecc23a20dd720de0a8b63634",
+  "testedCommit": "dd407526ec275e8cecc23a20dd720de0a8b63634",
+  "asOf": "2026-12-23T05:28:25.766Z",
+  "timezone": "Asia/Dubai",
+  "node": "v24.15.0",
+  "platform": "darwin/arm64",
+  "envGate": "SHALL_V10_P010_RELEASE_UI_VALIDATION=1",
+  "evidenceLabel": "INDEPENDENT_FIXTURE_TESTED — temp runtime + loopback IdP + real headless Chromium; source checkout Unknown/verified:false; not a release qualification",
+  "startedAt": "2026-12-23T05:27:55.181Z",
+  "finishedAt": "2026-12-23T05:28:25.766Z",
+  "ok": true,
+  "browser": {
+    "name": "Chromium",
+    "version": "161.0.8219.4",
+    "headless": true,
+    "via": "playwright-core"
+  },
+  "screenshots": [
+    "v7-p010-release-provenance-ui-validation-idle-desktop.png",
+    "v7-p010-release-provenance-ui-validation-desktop-light.png",
+    "v7-p010-release-provenance-ui-validation-desktop-dark.png",
+    "v7-p010-release-provenance-ui-validation-desktop-rtl.png",
+    "v7-p010-release-provenance-ui-validation-mobile-390.png",
+    "v7-p010-release-provenance-ui-validation-mobile-390-rtl.png",
+    "v7-p010-release-provenance-ui-validation-forged-rejected.png",
+    "v7-p010-release-provenance-ui-validation-503-cleared.png"
+  ],
+  "runtime": {
+    "mode": "createApp temp in-memory SQLite through all migrations + fresh temp dataDir + dynamic loopback port + gated loopback test IdP",
+    "port": 54400
+  },
+  "route": {
+    "path": "/api/v1/v7/release/provenance",
+    "method": "GET"
+  },
+  "emulatedResponses": [
+    {
+      "kind": "emulated-hold",
+      "how": "Playwright context.route handler: route.fetch() then hold before fulfill with the real response",
+      "why": "observe the loading state, aria-disabled and no-duplicate click handling"
+    },
+    {
+      "kind": "emulated-forged-verified",
+      "how": "Playwright context.route fulfile with a top-level Verified source-checkout payload derived from the real payload",
+      "why": "negative control: the UI must reject a forged Verified claim"
+    },
+    {
+      "kind": "emulated-nested-report-forgery",
+      "how": "Playwright context.route fulfill: top-level stays source-checkout Unknown/false but the nested evaluator report is flipped to Verified",
+      "why": "residual defense-in-depth probe, reported as an open finding if accepted"
+    },
+    {
+      "kind": "emulated-503",
+      "how": "Playwright context.route fulfill with the route content-free 503 envelope",
+      "why": "prove fail-closed stale clearing without corrupting the real runtime"
+    }
+  ],
+  "checks": {
+    "realRoute": {
+      "ownerGet": 200,
+      "nonOwnerGet": 403,
+      "schema": "shall.releaseProvenanceRoute.v1",
+      "runtimeKind": "source-checkout",
+      "status": "Unknown",
+      "verified": false,
+      "reportStatus": "Unknown",
+      "reportVerified": false,
+      "checks": [
+        {
+          "id": "observations",
+          "status": "Unknown",
+          "ok": false
+        },
+        {
+          "id": "identity",
+          "status": "Unknown",
+          "ok": false
+        },
+        {
+          "id": "testReceipt",
+          "status": "Unknown",
+          "ok": false
+        },
+        {
+          "id": "channelIsolation",
+          "status": "Unknown",
+          "ok": false
+        },
+        {
+          "id": "database",
+          "status": "Verified",
+          "ok": true
+        },
+        {
+          "id": "source",
+          "status": "Unknown",
+          "ok": false
+        },
+        {
+          "id": "signing",
+          "status": "Unknown",
+          "ok": false
+        },
+        {
+          "id": "update",
+          "status": "Unknown",
+          "ok": false
+        }
+      ],
+      "remedyCount": 7,
+      "remedyKeys": [
+        "observations:observation_missing",
+        "identity:candidate_incomplete",
+        "testReceipt:test_receipt_missing",
+        "channelIsolation:placement_incomplete",
+        "source:source_state_unknown",
+        "signing:signing_state_unknown",
+        "update:available_missing"
+      ],
+      "missingRecords": [
+        "installed",
+        "available",
+        "tested",
+        "testReceipt"
+      ],
+      "missingRunningFields": [
+        "build",
+        "commit",
+        "channel",
+        "artifactSha256",
+        "packageManifestSha256",
+        "effectiveFlags",
+        "signing"
+      ],
+      "limitationsCount": 10
+    },
+    "poll": {
+      "observed": true,
+      "statusRequests": 3,
+      "releaseRequestsAfterPoll": 0
+    },
+    "idle": {
+      "view": false,
+      "empty": true,
+      "button": true,
+      "buttonLabel": "Check release provenance",
+      "text": "Release Provenance\n\nAbout this build — GET /api/v1/v7/release/provenance. Read-only verdict, checks, remedies and missing facts. Reading it never signs, updates or releases anything.\n\nCheck release provenance\nnot checked yet\nNot checked yet. Choose Check release provenance to read the live server verdict. Nothing is signed, updated or released by this check.\n\nOwner-only and read-only. The request carries no path, clock or evaluator option, and the page never sends a write request.",
+      "releaseRequests": 0
+    },
+    "zeroRequestsBeforeOwnerClick": {
+      "afterBootSignIn": 0,
+      "afterSettingsOpenV7Load": 0,
+      "afterSearchAndNav": 0,
+      "afterPinnedRefresh": 0,
+      "afterPoll": 0,
+      "afterAboutLink": 0
+    },
+    "aboutLink": {
+      "activeId": "v3-v7-release-title",
+      "inViewport": true,
+      "activeNav": "true",
+      "rectTop": 0,
+      "innerHeight": 900,
+      "scrollTop": 10373,
+      "releaseRequests": 0
+    },
+    "firstReadRequest": {
+      "url": "http://127.0.0.1:54400/api/v1/v7/release/provenance",
+      "pathname": "/api/v1/v7/release/provenance",
+      "search": "",
+      "method": "GET",
+      "postData": null,
+      "responseStatus": 200,
+      "delta": 1,
+      "activation": "keyboard-Enter on focused #v3-v7-release-refresh"
+    },
+    "rendered": {
+      "status": "Unknown",
+      "verified": "false",
+      "runtimeKind": "source-checkout",
+      "checkCount": 8,
+      "checkStatuses": {
+        "observations": "Unknown",
+        "identity": "Unknown",
+        "testReceipt": "Unknown",
+        "channelIsolation": "Unknown",
+        "database": "Verified",
+        "source": "Unknown",
+        "signing": "Unknown",
+        "update": "Unknown"
+      },
+      "remedyCount": 7,
+      "checkRemedyCount": 7,
+      "missingRecords": [
+        "installed",
+        "available",
+        "tested",
+        "testReceipt"
+      ],
+      "missingRoles": [
+        "running"
+      ],
+      "captureEvaluatedMatch": true,
+      "limitationCount": 10,
+      "viewButtons": 0,
+      "sectionButtons": [
+        {
+          "id": "v3-v7-release-refresh",
+          "text": "Refresh release provenance",
+          "ariaLabel": null,
+          "helpTrigger": null,
+          "type": "button",
+          "ariaDisabled": null
+        }
+      ],
+      "activeIdAfterLoad": "v3-v7-release-refresh",
+      "verifiedBadgeCount": 1
+    },
+    "accessibility": {
+      "lightContrastPass": true,
+      "darkContrastPass": true,
+      "lightContrastChecked": 195,
+      "darkContrastChecked": 195,
+      "targetsChecked": 9,
+      "targetsUnder24": 0,
+      "targetsUnder44Advisory": 9,
+      "mobileTargetsUnder24": 0,
+      "mobileOverflow": false,
+      "rtlOverflow": false,
+      "mobileRtlOverflow": false,
+      "unresolvedAriaRefs": 0,
+      "namelessControls": 0,
+      "headingLevels": [
+        4,
+        5,
+        5,
+        5
+      ],
+      "sectionButtons": [
+        {
+          "id": "v3-v7-release-refresh",
+          "tag": "button",
+          "type": "button",
+          "text": "Refresh release provenance",
+          "ariaLabel": null,
+          "helpTrigger": null,
+          "ariaDisabled": null,
+          "width": 195.9,
+          "height": 40
+        }
+      ]
+    },
+    "loadingHold": {
+      "emulated": true,
+      "loading": {
+        "loading": true,
+        "loadingRole": "status",
+        "loadingText": "Reading release provenance from the live runtime…",
+        "view": false,
+        "empty": false,
+        "buttonLabel": "Checking…",
+        "ariaDisabled": "true",
+        "staleCheckText": false,
+        "activeId": "v3-v7-release-refresh"
+      },
+      "releaseRequestsDuringHold": 1,
+      "duplicateActivationSentNoRequest": true,
+      "afterHold": {
+        "activeId": "v3-v7-release-refresh",
+        "status": "Unknown"
+      }
+    },
+    "forgedVerifiedRejected": {
+      "view": false,
+      "errorVisible": true,
+      "errorKind": "invalid",
+      "errorText": "Unexpected runtime response. Release provenance returned an unexpected payload; it is treated as unavailable.",
+      "hasAlert": true,
+      "staleVerifiedClaim": false,
+      "staleCheckText": false,
+      "badgeCount": 0,
+      "buttonLabel": "Check release provenance",
+      "activeId": "v3-v7-release-refresh",
+      "fulfilled": 1
+    },
+    "failClosed503": {
+      "emulated": true,
+      "view": false,
+      "errorText": "V7 runtime unavailable. Release provenance is unavailable (503 · release_provenance_route/unavailable). release provenance is unavailable",
+      "hasAlert": true,
+      "errorKind": "unavailable",
+      "staleCheckText": false,
+      "staleCapturedText": false,
+      "staleRemedyText": false,
+      "buttonLabel": "Check release provenance",
+      "activeId": "v3-v7-release-refresh",
+      "badgeCount": 0,
+      "recovered": {
+        "view": true,
+        "error": false,
+        "status": "Unknown"
+      }
+    },
+    "nestedReportForgeryProbe": {
+      "emulated": true,
+      "forgedPayload": {
+        "runtimeKind": "source-checkout",
+        "status": "Unknown",
+        "verified": false,
+        "reportStatus": "Verified",
+        "reportVerified": true,
+        "reportChecksAllVerified": true
+      },
+      "observed": {
+        "accepted": true,
+        "rejected": false,
+        "status": "Unknown",
+        "verified": "false",
+        "reportKpiText": "Evaluator report status\nVerified\nRaw evaluator report · the top-level status above is authoritative · exactCandidateMatch: true · testReceiptVerified: true",
+        "checksKpiText": "Checks Verified\n8 of 8\nEach check keeps the server status; ok is true only for Verified.",
+        "stateKpiText": "Release qualification\nNot verified\nNo release is approved, signed or installed from this page.",
+        "statusKpiText": "Release provenance status\nUnknown\nAuthoritative server verdict · verified: false",
+        "verifiedBadges": 9,
+        "checkStatuses": [
+          {
+            "id": "observations",
+            "status": "Verified",
+            "ok": "true"
+          },
+          {
+            "id": "identity",
+            "status": "Verified",
+            "ok": "true"
+          },
+          {
+            "id": "testReceipt",
+            "status": "Verified",
+            "ok": "true"
+          },
+          {
+            "id": "channelIsolation",
+            "status": "Verified",
+            "ok": "true"
+          },
+          {
+            "id": "database",
+            "status": "Verified",
+            "ok": "true"
+          },
+          {
+            "id": "source",
+            "status": "Verified",
+            "ok": "true"
+          },
+          {
+            "id": "signing",
+            "status": "Verified",
+            "ok": "true"
+          },
+          {
+            "id": "update",
+            "status": "Verified",
+            "ok": "true"
+          }
+        ]
+      }
+    },
+    "releaseRequests": [
+      {
+        "url": "http://127.0.0.1:54400/api/v1/v7/release/provenance",
+        "pathname": "/api/v1/v7/release/provenance",
+        "search": "",
+        "method": "GET",
+        "postData": null
+      },
+      {
+        "url": "http://127.0.0.1:54400/api/v1/v7/release/provenance",
+        "pathname": "/api/v1/v7/release/provenance",
+        "search": "",
+        "method": "GET",
+        "postData": null
+      },
+      {
+        "url": "http://127.0.0.1:54400/api/v1/v7/release/provenance",
+        "pathname": "/api/v1/v7/release/provenance",
+        "search": "",
+        "method": "GET",
+        "postData": null
+      },
+      {
+        "url": "http://127.0.0.1:54400/api/v1/v7/release/provenance",
+        "pathname": "/api/v1/v7/release/provenance",
+        "search": "",
+        "method": "GET",
+        "postData": null
+      },
+      {
+        "url": "http://127.0.0.1:54400/api/v1/v7/release/provenance",
+        "pathname": "/api/v1/v7/release/provenance",
+        "search": "",
+        "method": "GET",
+        "postData": null
+      },
+      {
+        "url": "http://127.0.0.1:54400/api/v1/v7/release/provenance",
+        "pathname": "/api/v1/v7/release/provenance",
+        "search": "",
+        "method": "GET",
+        "postData": null
+      },
+      {
+        "url": "http://127.0.0.1:54400/api/v1/v7/release/provenance",
+        "pathname": "/api/v1/v7/release/provenance",
+        "search": "",
+        "method": "GET",
+        "postData": null
+      },
+      {
+        "url": "http://127.0.0.1:54400/api/v1/v7/release/provenance",
+        "pathname": "/api/v1/v7/release/provenance",
+        "search": "",
+        "method": "GET",
+        "postData": null
+      }
+    ],
+    "releaseRequestCount": 8,
+    "allReleaseRequestsExactGetNoQueryNoBody": true,
+    "noV7Writes": true,
+    "nonOwner": {
+      "blocked": true,
+      "blockedText": "Owner-only. This signed-in account is not the instance owner. V7 controls cannot be read or changed; no request was sent. Retry",
+      "releaseSection": false,
+      "releaseButton": false,
+      "openAboutLink": true,
+      "aboutEntryLinkClick": {
+        "blocked": true,
+        "releaseSection": false,
+        "releaseButton": false,
+        "heading": false
+      },
+      "releaseRequests": 0,
+      "v7Requests": 0,
+      "v7RequestPaths": []
+    },
+    "noExternalNetwork": true,
+    "noPageErrors": true,
+    "noRequestFailures": true,
+    "noUnexpectedServerOrConsoleErrors": true
+  },
+  "accessibility": {
+    "light": {
+      "missing": false,
+      "theme": "light",
+      "lang": "en",
+      "dir": "ltr",
+      "rootDirection": "ltr",
+      "rootTextColor": "rgb(41, 35, 28)",
+      "rootLabelId": "v3-v7-release-title",
+      "rootLabelText": "Release Provenance",
+      "sectionRole": "section",
+      "contrast": {
+        "checked": 195,
+        "failureCount": 0,
+        "failures": []
+      },
+      "nameless": [],
+      "targets": {
+        "checked": 9,
+        "disabledSkipped": 0,
+        "under24": [],
+        "under44Count": 9,
+        "under44": [
+          {
+            "selector": "#v3-v7-release-refresh",
+            "tag": "button",
+            "name": "Refresh release provenance",
+            "width": 195.9,
+            "height": 40,
+            "id": "v3-v7-release-refresh",
+            "helpTrigger": null,
+            "className": "btn",
+            "text": "Refresh release provenance"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(1) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (3)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (3)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(2) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(3) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(4) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(6) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(7) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(8) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "#v3-settings-v7-body > section.v7-section:nth-of-type(1) > div.v7-release:nth-of-type(3) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Runtime limitations (10)",
+            "width": 694,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Runtime limitations (10)"
+          }
+        ],
+        "items": [
+          {
+            "selector": "#v3-v7-release-refresh",
+            "tag": "button",
+            "name": "Refresh release provenance",
+            "width": 195.9,
+            "height": 40,
+            "id": "v3-v7-release-refresh",
+            "helpTrigger": null,
+            "className": "btn",
+            "text": "Refresh release provenance"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(1) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (3)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (3)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(2) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(3) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(4) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(6) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(7) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(8) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "#v3-settings-v7-body > section.v7-section:nth-of-type(1) > div.v7-release:nth-of-type(3) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Runtime limitations (10)",
+            "width": 694,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Runtime limitations (10)"
+          }
+        ],
+        "minWidth": 195.9,
+        "minHeight": 28
+      },
+      "overflow": {
+        "innerWidth": 1440,
+        "innerHeight": 900,
+        "docScrollWidth": 1440,
+        "bodyScrollWidth": 1440,
+        "viewScrollWidth": 1164,
+        "viewClientWidth": 1164,
+        "horizontalOverflow": false,
+        "offenders": []
+      },
+      "unresolvedRefs": [],
+      "duplicateIds": [],
+      "headings": [
+        {
+          "level": 4,
+          "text": "Release Provenance",
+          "id": "v3-v7-release-title"
+        },
+        {
+          "level": 5,
+          "text": "Checks — 8",
+          "id": "v3-v7-release-checks-title"
+        },
+        {
+          "level": 5,
+          "text": "Remedies — 7",
+          "id": "v3-v7-release-remedies-title"
+        },
+        {
+          "level": 5,
+          "text": "Missing evidence and contradictions",
+          "id": "v3-v7-release-missing-title"
+        }
+      ],
+      "buttons": [
+        {
+          "id": "v3-v7-release-refresh",
+          "tag": "button",
+          "type": "button",
+          "text": "Refresh release provenance",
+          "ariaLabel": null,
+          "helpTrigger": null,
+          "ariaDisabled": null,
+          "width": 195.9,
+          "height": 40
+        }
+      ],
+      "detailsCount": 8,
+      "detailsOpenCount": 0,
+      "detailsSummaries": [
+        "Findings (3)",
+        "Findings (1)",
+        "Findings (1)",
+        "Findings (1)",
+        "Findings (1)",
+        "Findings (1)",
+        "Findings (1)",
+        "Runtime limitations (10)"
+      ],
+      "statusBadges": [
+        "Unknown",
+        "Unknown",
+        "Unknown",
+        "Unknown",
+        "Unknown",
+        "Unknown",
+        "Verified",
+        "Unknown",
+        "Unknown",
+        "Unknown"
+      ],
+      "viewButtons": 0,
+      "liveRegions": []
+    },
+    "detailsOpen": {
+      "missing": false,
+      "theme": "light",
+      "lang": "en",
+      "dir": "ltr",
+      "rootDirection": "ltr",
+      "rootTextColor": "rgb(41, 35, 28)",
+      "rootLabelId": "v3-v7-release-title",
+      "rootLabelText": "Release Provenance",
+      "sectionRole": "section",
+      "contrast": {
+        "checked": 195,
+        "failureCount": 0,
+        "failures": []
+      },
+      "nameless": [],
+      "targets": {
+        "checked": 9,
+        "disabledSkipped": 0,
+        "under24": [],
+        "under44Count": 9,
+        "under44": [
+          {
+            "selector": "#v3-v7-release-refresh",
+            "tag": "button",
+            "name": "Refresh release provenance",
+            "width": 195.9,
+            "height": 40,
+            "id": "v3-v7-release-refresh",
+            "helpTrigger": null,
+            "className": "btn",
+            "text": "Refresh release provenance"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(1) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (3)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (3)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(2) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(3) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(4) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(6) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(7) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(8) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "#v3-settings-v7-body > section.v7-section:nth-of-type(1) > div.v7-release:nth-of-type(3) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Runtime limitations (10)",
+            "width": 694,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Runtime limitations (10)"
+          }
+        ],
+        "items": [
+          {
+            "selector": "#v3-v7-release-refresh",
+            "tag": "button",
+            "name": "Refresh release provenance",
+            "width": 195.9,
+            "height": 40,
+            "id": "v3-v7-release-refresh",
+            "helpTrigger": null,
+            "className": "btn",
+            "text": "Refresh release provenance"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(1) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (3)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (3)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(2) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(3) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(4) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(6) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(7) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(8) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "#v3-settings-v7-body > section.v7-section:nth-of-type(1) > div.v7-release:nth-of-type(3) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Runtime limitations (10)",
+            "width": 694,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Runtime limitations (10)"
+          }
+        ],
+        "minWidth": 195.9,
+        "minHeight": 28
+      },
+      "overflow": {
+        "innerWidth": 1440,
+        "innerHeight": 900,
+        "docScrollWidth": 1440,
+        "bodyScrollWidth": 1440,
+        "viewScrollWidth": 1164,
+        "viewClientWidth": 1164,
+        "horizontalOverflow": false,
+        "offenders": []
+      },
+      "unresolvedRefs": [],
+      "duplicateIds": [],
+      "headings": [
+        {
+          "level": 4,
+          "text": "Release Provenance",
+          "id": "v3-v7-release-title"
+        },
+        {
+          "level": 5,
+          "text": "Checks — 8",
+          "id": "v3-v7-release-checks-title"
+        },
+        {
+          "level": 5,
+          "text": "Remedies — 7",
+          "id": "v3-v7-release-remedies-title"
+        },
+        {
+          "level": 5,
+          "text": "Missing evidence and contradictions",
+          "id": "v3-v7-release-missing-title"
+        }
+      ],
+      "buttons": [
+        {
+          "id": "v3-v7-release-refresh",
+          "tag": "button",
+          "type": "button",
+          "text": "Refresh release provenance",
+          "ariaLabel": null,
+          "helpTrigger": null,
+          "ariaDisabled": null,
+          "width": 195.9,
+          "height": 40
+        }
+      ],
+      "detailsCount": 8,
+      "detailsOpenCount": 8,
+      "detailsSummaries": [
+        "Findings (3)",
+        "Findings (1)",
+        "Findings (1)",
+        "Findings (1)",
+        "Findings (1)",
+        "Findings (1)",
+        "Findings (1)",
+        "Runtime limitations (10)"
+      ],
+      "statusBadges": [
+        "Unknown",
+        "Unknown",
+        "Unknown",
+        "Unknown",
+        "Unknown",
+        "Unknown",
+        "Verified",
+        "Unknown",
+        "Unknown",
+        "Unknown"
+      ],
+      "viewButtons": 0,
+      "liveRegions": []
+    },
+    "dark": {
+      "missing": false,
+      "theme": "dark",
+      "lang": "en",
+      "dir": "ltr",
+      "rootDirection": "ltr",
+      "rootTextColor": "rgb(241, 233, 220)",
+      "rootLabelId": "v3-v7-release-title",
+      "rootLabelText": "Release Provenance",
+      "sectionRole": "section",
+      "contrast": {
+        "checked": 195,
+        "failureCount": 0,
+        "failures": []
+      },
+      "nameless": [],
+      "targets": {
+        "checked": 9,
+        "disabledSkipped": 0,
+        "under24": [],
+        "under44Count": 9,
+        "under44": [
+          {
+            "selector": "#v3-v7-release-refresh",
+            "tag": "button",
+            "name": "Refresh release provenance",
+            "width": 195.9,
+            "height": 40,
+            "id": "v3-v7-release-refresh",
+            "helpTrigger": null,
+            "className": "btn",
+            "text": "Refresh release provenance"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(1) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (3)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (3)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(2) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(3) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(4) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(6) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(7) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(8) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "#v3-settings-v7-body > section.v7-section:nth-of-type(1) > div.v7-release:nth-of-type(3) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Runtime limitations (10)",
+            "width": 694,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Runtime limitations (10)"
+          }
+        ],
+        "items": [
+          {
+            "selector": "#v3-v7-release-refresh",
+            "tag": "button",
+            "name": "Refresh release provenance",
+            "width": 195.9,
+            "height": 40,
+            "id": "v3-v7-release-refresh",
+            "helpTrigger": null,
+            "className": "btn",
+            "text": "Refresh release provenance"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(1) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (3)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (3)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(2) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(3) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(4) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(6) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(7) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(8) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "#v3-settings-v7-body > section.v7-section:nth-of-type(1) > div.v7-release:nth-of-type(3) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Runtime limitations (10)",
+            "width": 694,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Runtime limitations (10)"
+          }
+        ],
+        "minWidth": 195.9,
+        "minHeight": 28
+      },
+      "overflow": {
+        "innerWidth": 1440,
+        "innerHeight": 900,
+        "docScrollWidth": 1440,
+        "bodyScrollWidth": 1440,
+        "viewScrollWidth": 1164,
+        "viewClientWidth": 1164,
+        "horizontalOverflow": false,
+        "offenders": []
+      },
+      "unresolvedRefs": [],
+      "duplicateIds": [],
+      "headings": [
+        {
+          "level": 4,
+          "text": "Release Provenance",
+          "id": "v3-v7-release-title"
+        },
+        {
+          "level": 5,
+          "text": "Checks — 8",
+          "id": "v3-v7-release-checks-title"
+        },
+        {
+          "level": 5,
+          "text": "Remedies — 7",
+          "id": "v3-v7-release-remedies-title"
+        },
+        {
+          "level": 5,
+          "text": "Missing evidence and contradictions",
+          "id": "v3-v7-release-missing-title"
+        }
+      ],
+      "buttons": [
+        {
+          "id": "v3-v7-release-refresh",
+          "tag": "button",
+          "type": "button",
+          "text": "Refresh release provenance",
+          "ariaLabel": null,
+          "helpTrigger": null,
+          "ariaDisabled": null,
+          "width": 195.9,
+          "height": 40
+        }
+      ],
+      "detailsCount": 8,
+      "detailsOpenCount": 0,
+      "detailsSummaries": [
+        "Findings (3)",
+        "Findings (1)",
+        "Findings (1)",
+        "Findings (1)",
+        "Findings (1)",
+        "Findings (1)",
+        "Findings (1)",
+        "Runtime limitations (10)"
+      ],
+      "statusBadges": [
+        "Unknown",
+        "Unknown",
+        "Unknown",
+        "Unknown",
+        "Unknown",
+        "Unknown",
+        "Verified",
+        "Unknown",
+        "Unknown",
+        "Unknown"
+      ],
+      "viewButtons": 0,
+      "liveRegions": []
+    },
+    "rtlDesktop": {
+      "missing": false,
+      "theme": "light",
+      "lang": "ar",
+      "dir": "rtl",
+      "rootDirection": "rtl",
+      "rootTextColor": "rgb(41, 35, 28)",
+      "rootLabelId": "v3-v7-release-title",
+      "rootLabelText": "Release Provenance",
+      "sectionRole": "section",
+      "contrast": {
+        "checked": 195,
+        "failureCount": 0,
+        "failures": []
+      },
+      "nameless": [],
+      "targets": {
+        "checked": 9,
+        "disabledSkipped": 0,
+        "under24": [],
+        "under44Count": 9,
+        "under44": [
+          {
+            "selector": "#v3-v7-release-refresh",
+            "tag": "button",
+            "name": "Refresh release provenance",
+            "width": 195.9,
+            "height": 40,
+            "id": "v3-v7-release-refresh",
+            "helpTrigger": null,
+            "className": "btn",
+            "text": "Refresh release provenance"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(1) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (3)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (3)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(2) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(3) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(4) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(6) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(7) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(8) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "#v3-settings-v7-body > section.v7-section:nth-of-type(1) > div.v7-release:nth-of-type(3) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Runtime limitations (10)",
+            "width": 694,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Runtime limitations (10)"
+          }
+        ],
+        "items": [
+          {
+            "selector": "#v3-v7-release-refresh",
+            "tag": "button",
+            "name": "Refresh release provenance",
+            "width": 195.9,
+            "height": 40,
+            "id": "v3-v7-release-refresh",
+            "helpTrigger": null,
+            "className": "btn",
+            "text": "Refresh release provenance"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(1) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (3)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (3)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(2) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(3) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(4) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(6) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(7) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(8) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 672,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "#v3-settings-v7-body > section.v7-section:nth-of-type(1) > div.v7-release:nth-of-type(3) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Runtime limitations (10)",
+            "width": 694,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Runtime limitations (10)"
+          }
+        ],
+        "minWidth": 195.9,
+        "minHeight": 28
+      },
+      "overflow": {
+        "innerWidth": 1440,
+        "innerHeight": 900,
+        "docScrollWidth": 1440,
+        "bodyScrollWidth": 1440,
+        "viewScrollWidth": 1164,
+        "viewClientWidth": 1164,
+        "horizontalOverflow": false,
+        "offenders": []
+      },
+      "unresolvedRefs": [],
+      "duplicateIds": [],
+      "headings": [
+        {
+          "level": 4,
+          "text": "Release Provenance",
+          "id": "v3-v7-release-title"
+        },
+        {
+          "level": 5,
+          "text": "Checks — 8",
+          "id": "v3-v7-release-checks-title"
+        },
+        {
+          "level": 5,
+          "text": "Remedies — 7",
+          "id": "v3-v7-release-remedies-title"
+        },
+        {
+          "level": 5,
+          "text": "Missing evidence and contradictions",
+          "id": "v3-v7-release-missing-title"
+        }
+      ],
+      "buttons": [
+        {
+          "id": "v3-v7-release-refresh",
+          "tag": "button",
+          "type": "button",
+          "text": "Refresh release provenance",
+          "ariaLabel": null,
+          "helpTrigger": null,
+          "ariaDisabled": null,
+          "width": 195.9,
+          "height": 40
+        }
+      ],
+      "detailsCount": 8,
+      "detailsOpenCount": 0,
+      "detailsSummaries": [
+        "Findings (3)",
+        "Findings (1)",
+        "Findings (1)",
+        "Findings (1)",
+        "Findings (1)",
+        "Findings (1)",
+        "Findings (1)",
+        "Runtime limitations (10)"
+      ],
+      "statusBadges": [
+        "Unknown",
+        "Unknown",
+        "Unknown",
+        "Unknown",
+        "Unknown",
+        "Unknown",
+        "Verified",
+        "Unknown",
+        "Unknown",
+        "Unknown"
+      ],
+      "viewButtons": 0,
+      "liveRegions": []
+    },
+    "mobile390": {
+      "missing": false,
+      "theme": "light",
+      "lang": "en",
+      "dir": "ltr",
+      "rootDirection": "ltr",
+      "rootTextColor": "rgb(41, 35, 28)",
+      "rootLabelId": "v3-v7-release-title",
+      "rootLabelText": "Release Provenance",
+      "sectionRole": "section",
+      "contrast": {
+        "checked": 195,
+        "failureCount": 0,
+        "failures": []
+      },
+      "nameless": [],
+      "targets": {
+        "checked": 9,
+        "disabledSkipped": 0,
+        "under24": [],
+        "under44Count": 9,
+        "under44": [
+          {
+            "selector": "#v3-v7-release-refresh",
+            "tag": "button",
+            "name": "Refresh release provenance",
+            "width": 195.9,
+            "height": 40,
+            "id": "v3-v7-release-refresh",
+            "helpTrigger": null,
+            "className": "btn",
+            "text": "Refresh release provenance"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(1) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (3)",
+            "width": 310,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (3)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(2) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 310,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(3) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 310,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(4) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 310,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(6) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 310,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(7) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 310,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(8) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 310,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "#v3-settings-v7-body > section.v7-section:nth-of-type(1) > div.v7-release:nth-of-type(3) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Runtime limitations (10)",
+            "width": 332,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Runtime limitations (10)"
+          }
+        ],
+        "items": [
+          {
+            "selector": "#v3-v7-release-refresh",
+            "tag": "button",
+            "name": "Refresh release provenance",
+            "width": 195.9,
+            "height": 40,
+            "id": "v3-v7-release-refresh",
+            "helpTrigger": null,
+            "className": "btn",
+            "text": "Refresh release provenance"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(1) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (3)",
+            "width": 310,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (3)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(2) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 310,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(3) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 310,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(4) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 310,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(6) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 310,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(7) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 310,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(8) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 310,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "#v3-settings-v7-body > section.v7-section:nth-of-type(1) > div.v7-release:nth-of-type(3) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Runtime limitations (10)",
+            "width": 332,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Runtime limitations (10)"
+          }
+        ],
+        "minWidth": 195.9,
+        "minHeight": 28
+      },
+      "overflow": {
+        "innerWidth": 390,
+        "innerHeight": 844,
+        "docScrollWidth": 390,
+        "bodyScrollWidth": 390,
+        "viewScrollWidth": 390,
+        "viewClientWidth": 390,
+        "horizontalOverflow": false,
+        "offenders": []
+      },
+      "unresolvedRefs": [],
+      "duplicateIds": [],
+      "headings": [
+        {
+          "level": 4,
+          "text": "Release Provenance",
+          "id": "v3-v7-release-title"
+        },
+        {
+          "level": 5,
+          "text": "Checks — 8",
+          "id": "v3-v7-release-checks-title"
+        },
+        {
+          "level": 5,
+          "text": "Remedies — 7",
+          "id": "v3-v7-release-remedies-title"
+        },
+        {
+          "level": 5,
+          "text": "Missing evidence and contradictions",
+          "id": "v3-v7-release-missing-title"
+        }
+      ],
+      "buttons": [
+        {
+          "id": "v3-v7-release-refresh",
+          "tag": "button",
+          "type": "button",
+          "text": "Refresh release provenance",
+          "ariaLabel": null,
+          "helpTrigger": null,
+          "ariaDisabled": null,
+          "width": 195.9,
+          "height": 40
+        }
+      ],
+      "detailsCount": 8,
+      "detailsOpenCount": 0,
+      "detailsSummaries": [
+        "Findings (3)",
+        "Findings (1)",
+        "Findings (1)",
+        "Findings (1)",
+        "Findings (1)",
+        "Findings (1)",
+        "Findings (1)",
+        "Runtime limitations (10)"
+      ],
+      "statusBadges": [
+        "Unknown",
+        "Unknown",
+        "Unknown",
+        "Unknown",
+        "Unknown",
+        "Unknown",
+        "Verified",
+        "Unknown",
+        "Unknown",
+        "Unknown"
+      ],
+      "viewButtons": 0,
+      "liveRegions": []
+    },
+    "mobile390Rtl": {
+      "missing": false,
+      "theme": "light",
+      "lang": "ar",
+      "dir": "rtl",
+      "rootDirection": "rtl",
+      "rootTextColor": "rgb(41, 35, 28)",
+      "rootLabelId": "v3-v7-release-title",
+      "rootLabelText": "Release Provenance",
+      "sectionRole": "section",
+      "contrast": {
+        "checked": 195,
+        "failureCount": 0,
+        "failures": []
+      },
+      "nameless": [],
+      "targets": {
+        "checked": 9,
+        "disabledSkipped": 0,
+        "under24": [],
+        "under44Count": 9,
+        "under44": [
+          {
+            "selector": "#v3-v7-release-refresh",
+            "tag": "button",
+            "name": "Refresh release provenance",
+            "width": 195.9,
+            "height": 40,
+            "id": "v3-v7-release-refresh",
+            "helpTrigger": null,
+            "className": "btn",
+            "text": "Refresh release provenance"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(1) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (3)",
+            "width": 310,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (3)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(2) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 310,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(3) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 310,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(4) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 310,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(6) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 310,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(7) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 310,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(8) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 310,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "#v3-settings-v7-body > section.v7-section:nth-of-type(1) > div.v7-release:nth-of-type(3) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Runtime limitations (10)",
+            "width": 332,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Runtime limitations (10)"
+          }
+        ],
+        "items": [
+          {
+            "selector": "#v3-v7-release-refresh",
+            "tag": "button",
+            "name": "Refresh release provenance",
+            "width": 195.9,
+            "height": 40,
+            "id": "v3-v7-release-refresh",
+            "helpTrigger": null,
+            "className": "btn",
+            "text": "Refresh release provenance"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(1) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (3)",
+            "width": 310,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (3)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(2) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 310,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(3) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 310,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(4) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 310,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(6) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 310,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(7) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 310,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "section.v7-release-block:nth-of-type(1) > div.v7-list > article.v7-row.v7-release-check:nth-of-type(8) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Findings (1)",
+            "width": 310,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Findings (1)"
+          },
+          {
+            "selector": "#v3-settings-v7-body > section.v7-section:nth-of-type(1) > div.v7-release:nth-of-type(3) > details.v7-details > summary",
+            "tag": "summary",
+            "name": "Runtime limitations (10)",
+            "width": 332,
+            "height": 28,
+            "id": null,
+            "helpTrigger": null,
+            "className": "",
+            "text": "Runtime limitations (10)"
+          }
+        ],
+        "minWidth": 195.9,
+        "minHeight": 28
+      },
+      "overflow": {
+        "innerWidth": 390,
+        "innerHeight": 844,
+        "docScrollWidth": 390,
+        "bodyScrollWidth": 390,
+        "viewScrollWidth": 390,
+        "viewClientWidth": 390,
+        "horizontalOverflow": false,
+        "offenders": []
+      },
+      "unresolvedRefs": [],
+      "duplicateIds": [],
+      "headings": [
+        {
+          "level": 4,
+          "text": "Release Provenance",
+          "id": "v3-v7-release-title"
+        },
+        {
+          "level": 5,
+          "text": "Checks — 8",
+          "id": "v3-v7-release-checks-title"
+        },
+        {
+          "level": 5,
+          "text": "Remedies — 7",
+          "id": "v3-v7-release-remedies-title"
+        },
+        {
+          "level": 5,
+          "text": "Missing evidence and contradictions",
+          "id": "v3-v7-release-missing-title"
+        }
+      ],
+      "buttons": [
+        {
+          "id": "v3-v7-release-refresh",
+          "tag": "button",
+          "type": "button",
+          "text": "Refresh release provenance",
+          "ariaLabel": null,
+          "helpTrigger": null,
+          "ariaDisabled": null,
+          "width": 195.9,
+          "height": 40
+        }
+      ],
+      "detailsCount": 8,
+      "detailsOpenCount": 0,
+      "detailsSummaries": [
+        "Findings (3)",
+        "Findings (1)",
+        "Findings (1)",
+        "Findings (1)",
+        "Findings (1)",
+        "Findings (1)",
+        "Findings (1)",
+        "Runtime limitations (10)"
+      ],
+      "statusBadges": [
+        "Unknown",
+        "Unknown",
+        "Unknown",
+        "Unknown",
+        "Unknown",
+        "Unknown",
+        "Verified",
+        "Unknown",
+        "Unknown",
+        "Unknown"
+      ],
+      "viewButtons": 0,
+      "liveRegions": []
+    },
+    "methods": {
+      "contrast": "WCAG AA relative luminance over alpha-composited ancestor solid backgrounds; visible direct text nodes in the release section only; large text 3:1 else 4.5:1",
+      "targets": "rendered interactive controls in the release section (button, summary, a[href], inputs, role buttons) measured; 24px WCAG 2.2 AA minimum, 44px recorded as advisory",
+      "dark": "document.documentElement.dataset.theme=\"dark\" block (computed colour change + screenshot)",
+      "rtl": "document.documentElement.dir=\"rtl\" (layout direction proof only; no Arabic translation audit)",
+      "mobile": "viewport 390x844 emulation (no physical device claim)"
+    }
+  },
+  "negativeControl": {
+    "forgedVerified": {
+      "forgedFixture": {
+        "runtimeKind": "source-checkout",
+        "status": "Verified",
+        "verified": true,
+        "reportStatus": "Verified",
+        "reportVerified": true
+      },
+      "rejected": {
+        "view": false,
+        "errorVisible": true,
+        "errorKind": "invalid",
+        "errorText": "Unexpected runtime response. Release provenance returned an unexpected payload; it is treated as unavailable.",
+        "hasAlert": true,
+        "staleVerifiedClaim": false,
+        "staleCheckText": false,
+        "badgeCount": 0,
+        "buttonLabel": "Check release provenance",
+        "activeId": "v3-v7-release-refresh"
+      },
+      "recovered": {
+        "view": true,
+        "status": "Unknown"
+      }
+    }
+  },
+  "errors": {
+    "consoleErrors": [
+      {
+        "label": "owner",
+        "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "url": "http://127.0.0.1:54400/api/v1/updates/status"
+      },
+      {
+        "label": "owner",
+        "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "url": "http://127.0.0.1:54400/api/v1/v7/release/provenance"
+      },
+      {
+        "label": "nonowner",
+        "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "url": "http://127.0.0.1:54400/api/v1/auth/migration/status"
+      }
+    ],
+    "pageErrors": [],
+    "serverErrors": [
+      {
+        "label": "owner",
+        "status": 503,
+        "url": "http://127.0.0.1:54400/api/v1/updates/status"
+      },
+      {
+        "label": "owner",
+        "status": 503,
+        "url": "http://127.0.0.1:54400/api/v1/v7/release/provenance"
+      },
+      {
+        "label": "nonowner",
+        "status": 403,
+        "url": "http://127.0.0.1:54400/api/v1/auth/migration/status"
+      }
+    ],
+    "requestFailures": [],
+    "externalRequests": [],
+    "origins": [
+      "http://127.0.0.1:54400",
+      "http://127.0.0.1:54405"
+    ],
+    "releaseResponses": [
+      {
+        "status": 200
+      },
+      {
+        "status": 200
+      },
+      {
+        "status": 200
+      },
+      {
+        "status": 200
+      },
+      {
+        "status": 503
+      },
+      {
+        "status": 200
+      },
+      {
+        "status": 200
+      },
+      {
+        "status": 200
+      }
+    ],
+    "summary": {
+      "consoleErrorCount": 3,
+      "pageErrorCount": 0,
+      "serverErrorCount": 3,
+      "requestFailureCount": 0,
+      "externalRequestCount": 0,
+      "origins": [
+        "http://127.0.0.1:54400",
+        "http://127.0.0.1:54405"
+      ],
+      "baselineUpdates503": 1,
+      "emulatedRelease503": 1,
+      "baselineNonOwnerMigrationStatus403": 1,
+      "toleratedBaselineNote": "owner /api/v1/updates/status 503 is a pre-existing temp-runtime baseline; non-owner GET /api/v1/auth/migration/status 403 migration/owner-required is the documented auth gate (v64-security-matrix expects it); the release 503 is deliberately emulated. None is a Release Provenance request.",
+      "toleratedConsole": [
+        {
+          "label": "owner",
+          "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+          "url": "http://127.0.0.1:54400/api/v1/updates/status"
+        },
+        {
+          "label": "owner",
+          "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+          "url": "http://127.0.0.1:54400/api/v1/v7/release/provenance"
+        },
+        {
+          "label": "nonowner",
+          "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+          "url": "http://127.0.0.1:54400/api/v1/auth/migration/status"
+        }
+      ]
+    }
+  },
+  "findings": [
+    {
+      "id": "W454-F1",
+      "status": "open",
+      "severity": "low",
+      "area": "client payload validation (defense in depth)",
+      "title": "Nested evaluator-report forgery on a source checkout is accepted and painted as a green Verified report badge + 8 of 8 checks",
+      "observed": {
+        "topLevel": {
+          "status": "Unknown",
+          "verified": "false"
+        },
+        "reportKpiText": "Evaluator report status\nVerified\nRaw evaluator report · the top-level status above is authoritative · exactCandidateMatch: true · testReceiptVerified: true",
+        "checksKpiText": "Checks Verified\n8 of 8\nEach check keeps the server status; ok is true only for Verified.",
+        "stateKpiText": "Release qualification\nNot verified\nNo release is approved, signed or installed from this page.",
+        "statusKpiText": "Release provenance status\nUnknown\nAuthoritative server verdict · verified: false",
+        "verifiedBadgeCount": 9,
+        "checkStatuses": [
+          {
+            "id": "observations",
+            "status": "Verified",
+            "ok": "true"
+          },
+          {
+            "id": "identity",
+            "status": "Verified",
+            "ok": "true"
+          },
+          {
+            "id": "testReceipt",
+            "status": "Verified",
+            "ok": "true"
+          },
+          {
+            "id": "channelIsolation",
+            "status": "Verified",
+            "ok": "true"
+          },
+          {
+            "id": "database",
+            "status": "Verified",
+            "ok": "true"
+          },
+          {
+            "id": "source",
+            "status": "Verified",
+            "ok": "true"
+          },
+          {
+            "id": "signing",
+            "status": "Verified",
+            "ok": "true"
+          },
+          {
+            "id": "update",
+            "status": "Verified",
+            "ok": "true"
+          }
+        ]
+      },
+      "detail": "v7CheckedReleasePayload rejects a source-checkout payload whose TOP-LEVEL status/verified is not Unknown/false (the required negative control, PASS). It does not cross-check the nested report: keeping runtimeKind source-checkout and top-level Unknown/verified:false, flipping report.status/report.verified to Verified and all 8 report.checks to status Verified/ok true is accepted, and the UI paints a green \"Verified\" badge in the Evaluator report KPI and \"Checks Verified 8 of 8\". The authoritative top-level status stays Unknown and Release qualification stays Not verified, so the release verdict itself is not upgraded; but the page contradicts its own honesty line \"A source checkout can never be Verified\".",
+      "impact": "No top-level release qualification is granted; a malicious/incorrect same-origin response is needed. The page raises a misleading nested Verified badge instead of failing closed.",
+      "fixDirection": "In v7CheckedReleasePayload also refuse report.status === \"Verified\" / report.verified === true when runtimeKind is source-checkout (and require check.ok === (check.status === \"Verified\")), mirroring the real route contract (source checkout report = Unknown/false)."
+    },
+    {
+      "id": "W454-P1",
+      "status": "pass",
+      "severity": "none",
+      "title": "Required negative control: a forged top-level Verified source-checkout payload is rejected and clears stale content",
+      "detail": "{\"view\":false,\"errorVisible\":true,\"errorKind\":\"invalid\",\"errorText\":\"Unexpected runtime response. Release provenance returned an unexpected payload; it is treated as unavailable.\",\"hasAlert\":true,\"staleVerifiedClaim\":false,\"staleCheckText\":false,\"badgeCount\":0,\"buttonLabel\":\"Check release provenance\",\"activeId\":\"v3-v7-release-refresh\"}"
+    },
+    {
+      "id": "W454-P2",
+      "status": "pass",
+      "severity": "none",
+      "title": "Zero release requests until the owner click; then exactly one exact GET with no query/body",
+      "detail": "{\"zero\":{\"afterBootSignIn\":0,\"afterSettingsOpenV7Load\":0,\"afterSearchAndNav\":0,\"afterPinnedRefresh\":0,\"afterPoll\":0,\"afterAboutLink\":0},\"firstRead\":{\"url\":\"http://127.0.0.1:54400/api/v1/v7/release/provenance\",\"pathname\":\"/api/v1/v7/release/provenance\",\"search\":\"\",\"method\":\"GET\",\"postData\":null,\"responseStatus\":200,\"delta\":1,\"activation\":\"keyboard-Enter on focused #v3-v7-release-refresh\"},\"releaseRequests\":8}"
+    },
+    {
+      "id": "W454-P3",
+      "status": "pass",
+      "severity": "none",
+      "title": "Real source-checkout Unknown/verified:false with 8 checks, 7 remedies, missing records/fields and zero action controls",
+      "detail": "{\"status\":\"Unknown\",\"verified\":\"false\",\"runtimeKind\":\"source-checkout\",\"checkCount\":8,\"checkStatuses\":{\"observations\":\"Unknown\",\"identity\":\"Unknown\",\"testReceipt\":\"Unknown\",\"channelIsolation\":\"Unknown\",\"database\":\"Verified\",\"source\":\"Unknown\",\"signing\":\"Unknown\",\"update\":\"Unknown\"},\"remedyCount\":7,\"checkRemedyCount\":7,\"missingRecords\":[\"installed\",\"available\",\"tested\",\"testReceipt\"],\"missingRoles\":[\"running\"],\"captureEvaluatedMatch\":true,\"limitationCount\":10,\"viewButtons\":0,\"sectionButtons\":[{\"id\":\"v3-v7-release-refresh\",\"text\":\"Refresh release provenance\",\"ariaLabel\":null,\"helpTrigger\":null,\"type\":\"button\",\"ariaDisabled\":null}],\"activeIdAfterLoad\":\"v3-v7-release-refresh\",\"verifiedBadgeCount\":1}"
+    },
+    {
+      "id": "W454-P4",
+      "status": "pass",
+      "severity": "none",
+      "title": "503 fail closed clears the stale verdict; loading is role=status/aria-disabled with no duplicate GET; focus returns",
+      "detail": "{\"failClosed503\":{\"emulated\":true,\"view\":false,\"errorText\":\"V7 runtime unavailable. Release provenance is unavailable (503 · release_provenance_route/unavailable). release provenance is unavailable\",\"hasAlert\":true,\"errorKind\":\"unavailable\",\"staleCheckText\":false,\"staleCapturedText\":false,\"staleRemedyText\":false,\"buttonLabel\":\"Check release provenance\",\"activeId\":\"v3-v7-release-refresh\",\"badgeCount\":0,\"recovered\":{\"view\":true,\"error\":false,\"status\":\"Unknown\"}},\"loading\":{\"emulated\":true,\"loading\":{\"loading\":true,\"loadingRole\":\"status\",\"loadingText\":\"Reading release provenance from the live runtime…\",\"view\":false,\"empty\":false,\"buttonLabel\":\"Checking…\",\"ariaDisabled\":\"true\",\"staleCheckText\":false,\"activeId\":\"v3-v7-release-refresh\"},\"releaseRequestsDuringHold\":1,\"duplicateActivationSentNoRequest\":true,\"afterHold\":{\"activeId\":\"v3-v7-release-refresh\",\"status\":\"Unknown\"}}}"
+    },
+    {
+      "id": "W454-P5",
+      "status": "pass",
+      "severity": "none",
+      "title": "Real signed-in non-owner: no release section/read control and zero release/V7 requests",
+      "detail": "{\"blocked\":true,\"blockedText\":\"Owner-only. This signed-in account is not the instance owner. V7 controls cannot be read or changed; no request was sent. Retry\",\"releaseSection\":false,\"releaseButton\":false,\"openAboutLink\":true,\"aboutEntryLinkClick\":{\"blocked\":true,\"releaseSection\":false,\"releaseButton\":false,\"heading\":false},\"releaseRequests\":0,\"v7Requests\":0,\"v7RequestPaths\":[]}"
+    },
+    {
+      "id": "W454-P6",
+      "status": "pass",
+      "severity": "none",
+      "title": "Contrast, target size, accessible names, aria references, headings, text badges; dark/RTL/mobile no overflow",
+      "detail": "{\"lightContrastPass\":true,\"darkContrastPass\":true,\"lightContrastChecked\":195,\"darkContrastChecked\":195,\"targetsChecked\":9,\"targetsUnder24\":0,\"targetsUnder44Advisory\":9,\"mobileTargetsUnder24\":0,\"mobileOverflow\":false,\"rtlOverflow\":false,\"mobileRtlOverflow\":false,\"unresolvedAriaRefs\":0,\"namelessControls\":0,\"headingLevels\":[4,5,5,5],\"sectionButtons\":[{\"id\":\"v3-v7-release-refresh\",\"tag\":\"button\",\"type\":\"button\",\"text\":\"Refresh release provenance\",\"ariaLabel\":null,\"helpTrigger\":null,\"ariaDisabled\":null,\"width\":195.9,\"height\":40}]}"
+    },
+    {
+      "id": "W454-P7",
+      "status": "pass",
+      "severity": "none",
+      "title": "No external network, no page errors, no request failures; only the baseline updates 503 and deliberate release 503 tolerated",
+      "detail": "{\"consoleErrorCount\":3,\"pageErrorCount\":0,\"serverErrorCount\":3,\"requestFailureCount\":0,\"externalRequestCount\":0,\"origins\":[\"http://127.0.0.1:54400\",\"http://127.0.0.1:54405\"],\"baselineUpdates503\":1,\"emulatedRelease503\":1,\"baselineNonOwnerMigrationStatus403\":1,\"toleratedBaselineNote\":\"owner /api/v1/updates/status 503 is a pre-existing temp-runtime baseline; non-owner GET /api/v1/auth/migration/status 403 migration/owner-required is the documented auth gate (v64-security-matrix expects it); the release 503 is deliberately emulated. None is a Release Provenance request.\",\"toleratedConsole\":[{\"label\":\"owner\",\"text\":\"Failed to load resource: the server responded with a status of 503 (Service Unavailable)\",\"url\":\"http://127.0.0.1:54400/api/v1/updates/status\"},{\"label\":\"owner\",\"text\":\"Failed to load resource: the server responded with a status of 503 (Service Unavailable)\",\"url\":\"http://127.0.0.1:54400/api/v1/v7/release/provenance\"},{\"label\":\"nonowner\",\"text\":\"Failed to load resource: the server responded with a status of 403 (Forbidden)\",\"url\":\"http://127.0.0.1:54400/api/v1/auth/migration/status\"}]}"
+    }
+  ],
+  "limits": [
+    "Headless Chromium viewport emulation only (1440x900 desktop, 390x844 mobile); no physical phone, native WKWebView, screen-reader certification or Arabic translation audit is claimed. RTL is a layout-direction check.",
+    "The UI is a read-only consumer of the real owner route. The real temp runtime is a source checkout: status Unknown, verified:false. No packaged candidate, signature, notarization, installer or release GO exists in this audit.",
+    "The loading hold, forged Verified payload, nested-report-only forgery and 503 are explicitly labelled Playwright-fulfilled emulated responses. The 401/403 route answers and the signed-in non-owner are real runtime identities.",
+    "The baseline Settings GET /api/v1/updates/status 503 is a pre-existing observation unrelated to Release Provenance; it is listed separately, not hidden.",
+    "Contrast is computed for visible direct text inside the Release Provenance section over alpha-composited solid ancestor backgrounds; text inside closed <details> is not measured. No screenshot pixel audit is claimed.",
+    "No external network, real credential, real installer, codesign/notarytool, owner data or secret is used. The only origins contacted are 127.0.0.1 loopback.",
+    "No source file is changed by this validation; only the new validation test, evidence, handoff doc and optional screenshots are added."
+  ],
+  "status": "INDEPENDENT_FIXTURE_TESTED — PASS WITH 1 OPEN LOW FINDING (nested-report forgery accepted); required top-level forged Verified negative control rejected"
+}
