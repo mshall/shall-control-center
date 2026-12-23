@@ -1,0 +1,549 @@
+{
+  "schema": "shall.v10R05.watchdogStallExhaustionEvidence.v1",
+  "id": "v10-r05-watchdog-stall-exhaustion-evidence-2026-12-23",
+  "kind": "controlled-failure-evidence",
+  "title": "V10 R05 — durable watchdog checkpoint/fence and bounded retry evidence for worker_timeout, model_exhaustion and stalled_tool",
+  "task": "SW-560/R05/P0",
+  "worker": "w560-r05-watchdog-gaps",
+  "branch": "swarm/v10-r05-watchdog-stall-exhaustion-evidence",
+  "worktree": ".worktrees/worker-560-r05-watchdog-gaps",
+  "baseCommit": "d1a4d5c3d9efb6e1134d1c856c86f0efb498931a",
+  "timeline": {
+    "treeId": "tree-5b69afa374319480",
+    "taskId": "SW-560/R05/P0"
+  },
+  "generatedAt": "2026-12-23T10:50:00.000Z",
+  "evidenceLabel": "FIXTURE_TESTED / SYNTHETIC_FAULT_EVIDENCE",
+  "qualificationClaimed": false,
+  "r05PassClaimed": false,
+  "sourceChanges": {
+    "added": [
+      "apps/local-runtime/src/watchdogRecovery.js",
+      "apps/local-runtime/test/v10-r05-watchdog-stall-exhaustion-evidence.test.js",
+      "docs/implementation/workstreams/v10-r05-watchdog-stall-exhaustion-evidence.md",
+      "reports/evidence/v10-r05-watchdog-stall-exhaustion-evidence-2026-12-23.json"
+    ],
+    "modified": [],
+    "note": "Existing pinned R05 evidence files, runWatchdog.js, v7Runtime.js and app.js are untouched, so prior provenance chains remain byte-identical."
+  },
+  "scope": {
+    "newProductionSeam": "apps/local-runtime/src/watchdogRecovery.js — additive SQLite tables watchdog_recovery_checkpoints and watchdog_recovery_receipts on the caller-owned DB.",
+    "criteriaClosedByNewMappings": [
+      "worker_timeout/bounded_retry_backoff",
+      "worker_timeout/safe_checkpoint",
+      "stalled_tool/bounded_retry_backoff",
+      "stalled_tool/safe_checkpoint",
+      "model_exhaustion/bounded_retry_backoff",
+      "model_exhaustion/no_silent_loss",
+      "model_exhaustion/idempotency",
+      "worker_timeout/no_duplicate_side_effect",
+      "stalled_tool/no_duplicate_side_effect"
+    ],
+    "reusedValidatedMappings": {
+      "sources": [
+        "reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json",
+        "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json"
+      ],
+      "w436Mappings": 11,
+      "w417DuplicateEventsMappings": 3,
+      "note": "Facts and evidence references are re-recorded in a fresh predeclared plan; the source files and their own reports are not modified."
+    }
+  },
+  "plan": {
+    "planId": "v10-r05-watchdog-stall-exhaustion-recovery-mapping",
+    "predeclaredAt": "2026-12-23T10:20:00.000Z",
+    "scenarioCount": 9,
+    "criterionCount": 31,
+    "digest": "sha256:dfb103c4be8c6f433c718dbc2966c109bb1af3e3066e40a1437499debeadbd96"
+  },
+  "report": {
+    "verdict": "fail",
+    "digest": "sha256:9bee87f256914a65baf3a3a6168dc28b4da80538f082b7fc3049c0d02c9e00c0",
+    "counts": {
+      "scenarios": 9,
+      "scenariosPassed": 7,
+      "scenariosFailed": 0,
+      "scenariosBlocked": 2,
+      "criteria": 31,
+      "criteriaPassed": 23,
+      "criteriaFailed": 0,
+      "criteriaMissing": 8,
+      "criteriaBlocked": 0,
+      "criticalCriteria": 31,
+      "observations": 23,
+      "negativeControls": 23,
+      "negativeControlsRequired": 31,
+      "negativeControlsDetected": 23,
+      "negativeControlsMissing": 8,
+      "negativeControlsMissed": 0
+    },
+    "blockerCount": 16,
+    "scenarioStatuses": {
+      "process_loss_during_write": "pass",
+      "network_interruption": "pass",
+      "disk_pressure": "pass",
+      "worker_timeout": "pass",
+      "model_exhaustion": "pass",
+      "duplicate_events": "pass",
+      "stalled_tool": "pass",
+      "partial_backup": "blocked",
+      "concurrent_pause_cancel_steer_send_now": "blocked"
+    }
+  },
+  "strictVerdict": "fail",
+  "composite": {
+    "planId": "v10-r05-watchdog-stall-exhaustion-recovery-mapping",
+    "evaluatedAt": "2026-12-23T10:50:00.000Z",
+    "mappingCount": 23,
+    "targetMappingCount": 9,
+    "reusedMappingCount": 14,
+    "reusedSources": [
+      "reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json",
+      "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json"
+    ],
+    "scenariosPassed": 7,
+    "criteriaPassed": 23,
+    "criteriaMissing": 8,
+    "scenariosBlocked": 2,
+    "note": "This is a NEW composite plan/report over re-validated facts; it does not rewrite the historical w436 (3/9, 11/31) or w417 (1/9, 8/31) reports."
+  },
+  "mappings": [
+    {
+      "id": "w560-worker-timeout-bounded-retry",
+      "scenarioId": "worker_timeout",
+      "criterionId": "bounded_retry_backoff",
+      "invariant": "bounded_retry_backoff",
+      "observation": {
+        "outcome": "pass",
+        "facts": {
+          "retries": 2,
+          "maxRetries": 2,
+          "delaysMs": [
+            1000,
+            2000
+          ],
+          "maxDelayMs": 10000,
+          "exhausted": true,
+          "escalated": true
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-watchdog-stall-exhaustion-evidence.test.js#W560_ANCHOR worker_timeout positive",
+        "fixtureId": "w560-worker-timeout-readonly-heartbeat-lost-retry",
+        "observedAt": "2026-12-23T10:45:09.000Z",
+        "notes": "A side-effect-free worker loses its heartbeat. The real runWatchdog reducer schedules two retries with 1000ms and 2000ms delays (one full wait observation between them), consumes its 2/2 retry budget and escalates at T0+4000."
+      },
+      "negativeControl": {
+        "outcome": "fail",
+        "facts": {
+          "retries": 3,
+          "maxRetries": 2,
+          "delaysMs": [
+            1000,
+            2000,
+            4000
+          ],
+          "maxDelayMs": 10000,
+          "exhausted": true,
+          "escalated": false
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-watchdog-stall-exhaustion-evidence.test.js#W560_ANCHOR worker_timeout negative",
+        "fixtureId": "w560-worker-timeout-caller-ignores-escalation-extra-retry-broken",
+        "deliberatelyBroken": true,
+        "brokenFixture": "A broken caller ignores the terminal escalation and takes one extra retry, making retries 3 > maxRetries 2 with escalated:false.",
+        "observedAt": "2026-12-23T10:45:09.000Z",
+        "notes": "Deliberately broken harness/caller fixture, not a product-defect claim."
+      }
+    },
+    {
+      "id": "w560-worker-timeout-safe-checkpoint",
+      "scenarioId": "worker_timeout",
+      "criterionId": "safe_checkpoint",
+      "invariant": "safe_checkpoint",
+      "observation": {
+        "outcome": "pass",
+        "facts": {
+          "checkpointWritten": true,
+          "checkpointVerified": true,
+          "resumable": true
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-watchdog-stall-exhaustion-evidence.test.js#W560_ANCHOR worker_timeout positive",
+        "fixtureId": "w560-worker-timeout-durable-sqlite-checkpoint-reopen-resume",
+        "observedAt": "2026-12-23T10:45:09.000Z",
+        "notes": "watchdogRecovery.recordCheckpoint stores canonical state + SHA-256 before the effect. After closing/reopening the temp SQLite DB, verifyCheckpoint recomputes the digest (verified true, resumable true) and a new worker resumes at cursor 1 under fence epoch 2."
+      },
+      "negativeControl": {
+        "outcome": "fail",
+        "facts": {
+          "checkpointWritten": true,
+          "checkpointVerified": false,
+          "resumable": false
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-watchdog-stall-exhaustion-evidence.test.js#W560_ANCHOR worker_timeout negative",
+        "fixtureId": "w560-worker-timeout-tampered-checkpoint-broken",
+        "deliberatelyBroken": true,
+        "brokenFixture": "A broken fixture mutates persisted state_json without updating the checkpoint digest; verifyCheckpoint reports verified:false and resumeCheckpoint refuses it.",
+        "observedAt": "2026-12-23T10:45:09.000Z",
+        "notes": "Deliberately broken harness/caller fixture, not a product-defect claim."
+      }
+    },
+    {
+      "id": "w560-worker-timeout-no-duplicate-effect",
+      "scenarioId": "worker_timeout",
+      "criterionId": "no_duplicate_side_effect",
+      "invariant": "no_duplicate_side_effect",
+      "observation": {
+        "outcome": "pass",
+        "facts": {
+          "expectedEffects": 1,
+          "appliedEffects": 1,
+          "duplicateEffects": 0
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-watchdog-stall-exhaustion-evidence.test.js#W560_ANCHOR worker_timeout positive",
+        "fixtureId": "w560-worker-timeout-fenced-receipt-single-effect",
+        "observedAt": "2026-12-23T10:45:09.000Z",
+        "notes": "One effect id is applied once under epoch 1. After the timeout an unsafe side-effect state escalates with no retry; epoch 2 replays the stored receipt without calling apply and the old epoch-1 worker is rejected as stale-fence."
+      },
+      "negativeControl": {
+        "outcome": "fail",
+        "facts": {
+          "expectedEffects": 1,
+          "appliedEffects": 2,
+          "duplicateEffects": 1
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-watchdog-stall-exhaustion-evidence.test.js#W560_ANCHOR worker_timeout negative",
+        "fixtureId": "w560-worker-timeout-unfenced-replay-broken",
+        "deliberatelyBroken": true,
+        "brokenFixture": "A broken caller ignores the receipt/fence after timeout and executes the effect a second time: appliedEffects 2, duplicateEffects 1.",
+        "observedAt": "2026-12-23T10:45:09.000Z",
+        "notes": "Deliberately broken harness/caller fixture, not a product-defect claim."
+      }
+    },
+    {
+      "id": "w560-stalled-tool-bounded-retry",
+      "scenarioId": "stalled_tool",
+      "criterionId": "bounded_retry_backoff",
+      "invariant": "bounded_retry_backoff",
+      "observation": {
+        "outcome": "pass",
+        "facts": {
+          "retries": 2,
+          "maxRetries": 2,
+          "delaysMs": [
+            1000,
+            2000
+          ],
+          "maxDelayMs": 10000,
+          "exhausted": true,
+          "escalated": true
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-watchdog-stall-exhaustion-evidence.test.js#W560_ANCHOR stalled_tool positive",
+        "fixtureId": "w560-stalled-tool-no-progress-retry",
+        "observedAt": "2026-12-23T10:45:09.000Z",
+        "notes": "A tool call produces no progress for 5000ms while heartbeating. The runWatchdog reducer detects stalled, retries at 1000ms then 2000ms, exhausts its 2/2 retry budget and escalates at T0+8000."
+      },
+      "negativeControl": {
+        "outcome": "fail",
+        "facts": {
+          "retries": 3,
+          "maxRetries": 2,
+          "delaysMs": [
+            1000,
+            2000,
+            4000
+          ],
+          "maxDelayMs": 10000,
+          "exhausted": true,
+          "escalated": false
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-watchdog-stall-exhaustion-evidence.test.js#W560_ANCHOR stalled_tool negative",
+        "fixtureId": "w560-stalled-tool-caller-ignores-escalation-extra-retry-broken",
+        "deliberatelyBroken": true,
+        "brokenFixture": "A broken caller ignores escalation and takes one more retry using boundedBackoffMs(3)=4000: retries 3 > maxRetries 2 and escalated:false.",
+        "observedAt": "2026-12-23T10:45:09.000Z",
+        "notes": "Deliberately broken harness/caller fixture, not a product-defect claim."
+      }
+    },
+    {
+      "id": "w560-stalled-tool-safe-checkpoint",
+      "scenarioId": "stalled_tool",
+      "criterionId": "safe_checkpoint",
+      "invariant": "safe_checkpoint",
+      "observation": {
+        "outcome": "pass",
+        "facts": {
+          "checkpointWritten": true,
+          "checkpointVerified": true,
+          "resumable": true
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-watchdog-stall-exhaustion-evidence.test.js#W560_ANCHOR stalled_tool positive",
+        "fixtureId": "w560-stalled-tool-durable-sqlite-checkpoint-reopen-resume",
+        "observedAt": "2026-12-23T10:45:09.000Z",
+        "notes": "A durable checkpoint is committed before the tool effect and verified after SQLite reopen (digest recomputed, state identical, cursor 1). The stalled in-flight tool escalates without retry; a new worker resumes the verified checkpoint under fence epoch 2."
+      },
+      "negativeControl": {
+        "outcome": "fail",
+        "facts": {
+          "checkpointWritten": true,
+          "checkpointVerified": false,
+          "resumable": false
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-watchdog-stall-exhaustion-evidence.test.js#W560_ANCHOR stalled_tool negative",
+        "fixtureId": "w560-stalled-tool-tampered-checkpoint-broken",
+        "deliberatelyBroken": true,
+        "brokenFixture": "A broken fixture alters the checkpoint state after digesting it: verification fails and resume refuses.",
+        "observedAt": "2026-12-23T10:45:09.000Z",
+        "notes": "Deliberately broken harness/caller fixture, not a product-defect claim."
+      }
+    },
+    {
+      "id": "w560-stalled-tool-no-duplicate-effect",
+      "scenarioId": "stalled_tool",
+      "criterionId": "no_duplicate_side_effect",
+      "invariant": "no_duplicate_side_effect",
+      "observation": {
+        "outcome": "pass",
+        "facts": {
+          "expectedEffects": 1,
+          "appliedEffects": 1,
+          "duplicateEffects": 0
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-watchdog-stall-exhaustion-evidence.test.js#W560_ANCHOR stalled_tool positive",
+        "fixtureId": "w560-stalled-tool-fenced-receipt-single-effect",
+        "observedAt": "2026-12-23T10:45:09.000Z",
+        "notes": "A stalled in-flight tool call escalates with zero retries; receipt reuse under fence epoch 2 and stale-fence rejection of epoch 1 keep the actual effect count at exactly one with duplicateEffects 0."
+      },
+      "negativeControl": {
+        "outcome": "fail",
+        "facts": {
+          "expectedEffects": 1,
+          "appliedEffects": 2,
+          "duplicateEffects": 1
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-watchdog-stall-exhaustion-evidence.test.js#W560_ANCHOR stalled_tool negative",
+        "fixtureId": "w560-stalled-tool-unfenced-replay-broken",
+        "deliberatelyBroken": true,
+        "brokenFixture": "A broken caller ignores the fence/receipt and applies the effect again after the stall: appliedEffects 2, duplicateEffects 1.",
+        "observedAt": "2026-12-23T10:45:09.000Z",
+        "notes": "Deliberately broken harness/caller fixture, not a product-defect claim."
+      }
+    },
+    {
+      "id": "w560-model-exhaustion-bounded-retry",
+      "scenarioId": "model_exhaustion",
+      "criterionId": "bounded_retry_backoff",
+      "invariant": "bounded_retry_backoff",
+      "observation": {
+        "outcome": "pass",
+        "facts": {
+          "retries": 2,
+          "maxRetries": 2,
+          "delaysMs": [
+            1000,
+            2000
+          ],
+          "maxDelayMs": 10000,
+          "exhausted": true,
+          "escalated": true
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-watchdog-stall-exhaustion-evidence.test.js#W560_ANCHOR model_exhaustion positive",
+        "fixtureId": "w560-model-exhaustion-capacity-429-retry",
+        "observedAt": "2026-12-23T10:45:09.000Z",
+        "notes": "Real classifyProviderFailure on a 429/capacity-exhausted provider text classifies rate_limited retryable:true. Three consecutive failures trigger the watchdog repeated_failure condition; it retries at 1000ms and 2000ms, exhausts 2/2 and escalates at T0+3300. Permanent quota_exhausted (retryable:false) is a separate, immediate-escalation branch and is not used for this retry claim."
+      },
+      "negativeControl": {
+        "outcome": "fail",
+        "facts": {
+          "retries": 3,
+          "maxRetries": 2,
+          "delaysMs": [
+            1000,
+            2000,
+            4000
+          ],
+          "maxDelayMs": 10000,
+          "exhausted": true,
+          "escalated": false
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-watchdog-stall-exhaustion-evidence.test.js#W560_ANCHOR model_exhaustion negative",
+        "fixtureId": "w560-model-exhaustion-caller-ignores-escalation-extra-retry-broken",
+        "deliberatelyBroken": true,
+        "brokenFixture": "A broken caller ignores escalation and retries again after exhaustion: retries 3 with delay 4000 > maxRetries 2, escalated:false.",
+        "observedAt": "2026-12-23T10:45:09.000Z",
+        "notes": "Deliberately broken harness/caller fixture, not a product-defect claim."
+      }
+    },
+    {
+      "id": "w560-model-exhaustion-no-silent-loss",
+      "scenarioId": "model_exhaustion",
+      "criterionId": "no_silent_loss",
+      "invariant": "no_silent_loss",
+      "observation": {
+        "outcome": "pass",
+        "facts": {
+          "acknowledged": 1,
+          "recovered": 1,
+          "reportedLost": 0,
+          "silentLost": 0
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-watchdog-stall-exhaustion-evidence.test.js#W560_ANCHOR model_exhaustion positive",
+        "fixtureId": "w560-model-exhaustion-checkpoint-recovered-after-capacity-return",
+        "observedAt": "2026-12-23T10:45:09.000Z",
+        "notes": "One acknowledged checkpointed model turn outlives the exhaustion, is reopened from SQLite and completed after capacity returns, so acknowledged=1, recovered=1, reportedLost=0, silentLost=0. Explicit reportLost is exercised as a terminal alternative."
+      },
+      "negativeControl": {
+        "outcome": "fail",
+        "facts": {
+          "acknowledged": 1,
+          "recovered": 0,
+          "reportedLost": 0,
+          "silentLost": 1
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-watchdog-stall-exhaustion-evidence.test.js#W560_ANCHOR model_exhaustion negative",
+        "fixtureId": "w560-model-exhaustion-dropped-open-checkpoint-broken",
+        "deliberatelyBroken": true,
+        "brokenFixture": "A broken caller acknowledges the same work but drops it without completing or reportLost; the checkpoint remains open after restart: recovered 0, reportedLost 0, silentLost 1.",
+        "observedAt": "2026-12-23T10:45:09.000Z",
+        "notes": "Deliberately broken harness/caller fixture, not a product-defect claim."
+      }
+    },
+    {
+      "id": "w560-model-exhaustion-idempotency",
+      "scenarioId": "model_exhaustion",
+      "criterionId": "idempotency",
+      "invariant": "idempotency",
+      "observation": {
+        "outcome": "pass",
+        "facts": {
+          "replays": 1,
+          "identicalResponses": 1,
+          "additionalEffects": 0
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-watchdog-stall-exhaustion-evidence.test.js#W560_ANCHOR model_exhaustion positive",
+        "fixtureId": "w560-model-exhaustion-durable-receipt-replay",
+        "observedAt": "2026-12-23T10:45:09.000Z",
+        "notes": "After applying one effect and reopening SQLite, replaying the same (runId, effectId) returns the stored receipt byte-identically without calling apply; replays 1, identicalResponses 1, additionalEffects 0."
+      },
+      "negativeControl": {
+        "outcome": "fail",
+        "facts": {
+          "replays": 1,
+          "identicalResponses": 0,
+          "additionalEffects": 1
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-watchdog-stall-exhaustion-evidence.test.js#W560_ANCHOR model_exhaustion negative",
+        "fixtureId": "w560-model-exhaustion-caller-bypasses-receipt-broken",
+        "deliberatelyBroken": true,
+        "brokenFixture": "A broken caller bypasses the receipt and re-executes apply on replay: additionalEffects 1 and the response is not identical.",
+        "observedAt": "2026-12-23T10:45:09.000Z",
+        "notes": "Deliberately broken harness/caller fixture, not a product-defect claim."
+      }
+    }
+  ],
+  "gaps": [
+    "partial_backup (3 criteria) and concurrent_pause_cancel_steer_send_now (5 criteria) remain unmapped (8/31 missing).",
+    "The historical w436 report still records 3/9 scenarios and 11/31 criteria; this new composite report is separate until an integrator chooses to reference it.",
+    "watchdogRecovery.js is an additive production seam but is not imported by apps/local-runtime/src/v7Runtime.js, app.js or goalPromptWorker.js; the existing watchdog stays advisory and no HTTP/worker path calls these durable methods yet.",
+    "No live provider/worker/network/host-disk fault was injected: all facts come from temp SQLite + pure watchdog/classifier fixtures.",
+    "SIGKILL/crash between a successful apply() and the receipt COMMIT is outside this evidence; external effects must be idempotent by (runId, effectId) or use the same durable transaction.",
+    "No independent post-fix review; this is worker-produced evidence and needs separate validation/integration."
+  ],
+  "limits": [
+    "Node built-in SQLite DatabaseSync only; synchronous BEGIN IMMEDIATE; not a cross-process distributed lock for arbitrary external side effects.",
+    "No wall-clock reads inside the module; tests inject fixed epoch ms.",
+    "Existing w417 quota-exhausted (retryable:false) behavior is unchanged; the model_exhaustion bounded retry uses transient 429/capacity exhaustion (rate_limited, retryable:true).",
+    "faultLab.js remains pure and unwired."
+  ],
+  "references": [
+    "repo:apps/local-runtime/src/watchdogRecovery.js#createWatchdogRecoveryStore",
+    "repo:apps/local-runtime/test/v10-r05-watchdog-stall-exhaustion-evidence.test.js#W560_ANCHOR worker_timeout positive",
+    "repo:apps/local-runtime/test/v10-r05-watchdog-stall-exhaustion-evidence.test.js#W560_ANCHOR worker_timeout negative",
+    "repo:apps/local-runtime/test/v10-r05-watchdog-stall-exhaustion-evidence.test.js#W560_ANCHOR stalled_tool positive",
+    "repo:apps/local-runtime/test/v10-r05-watchdog-stall-exhaustion-evidence.test.js#W560_ANCHOR stalled_tool negative",
+    "repo:apps/local-runtime/test/v10-r05-watchdog-stall-exhaustion-evidence.test.js#W560_ANCHOR model_exhaustion positive",
+    "repo:apps/local-runtime/test/v10-r05-watchdog-stall-exhaustion-evidence.test.js#W560_ANCHOR model_exhaustion negative"
+  ],
+  "referencedFileFingerprints": [
+    {
+      "path": "apps/local-runtime/src/watchdogRecovery.js",
+      "bytes": 17339,
+      "sha256": "91f3e3e00a977b5e2f1006159db7a4f4794e27f6d23ced75cb74f393334897a2"
+    },
+    {
+      "path": "apps/local-runtime/test/v10-r05-watchdog-stall-exhaustion-evidence.test.js",
+      "bytes": 57983,
+      "sha256": "8765c7c7fb43a311eb37e2f8fc0631e6e5f235c1a8784001b17f2c3401c40ef6"
+    },
+    {
+      "path": "docs/implementation/workstreams/v10-r05-watchdog-stall-exhaustion-evidence.md",
+      "bytes": 13246,
+      "sha256": "b61a56efc5f3b62366789a81c766e1e9daada5eeec5e4397fe840c0d51eafcad"
+    },
+    {
+      "path": "packages/shall-product/src/faultLab.js",
+      "bytes": 53184,
+      "sha256": "e1eb4ddaa0addd4579de0954ae8a89979971ea5907f93e1bdc2c735e2c5d37fe"
+    },
+    {
+      "path": "packages/shall-execute/src/runWatchdog.js",
+      "bytes": 45352,
+      "sha256": "61daf23a3feda2a81d4a697ed696edd6ae8d6a91fed864cebcd0b06dc2a6e44b"
+    },
+    {
+      "path": "packages/shall-router/src/failover.js",
+      "bytes": 36311,
+      "sha256": "1a3da8bd9c4c4d3a6b788d872a3acacd0d6e2bbd60bf0a2a7ad13dc00022953a"
+    },
+    {
+      "path": "packages/shall-store/src/migrate.js",
+      "bytes": 1903,
+      "sha256": "109885dd74e989ee73e4980aeda0e2de83713654e7f086ed939568689151fa9e"
+    },
+    {
+      "path": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+      "bytes": 66617,
+      "sha256": "db0ad09fb734550cd6f703a4e08d093a79a573466e075a32e7a5430932152815"
+    },
+    {
+      "path": "reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json",
+      "bytes": 61420,
+      "sha256": "389e841fd79670829431e2cb91a746d1dcfc3716282126d0544b7a4e604e4ad1"
+    }
+  ],
+  "verification": {
+    "targetedTest": "node --test apps/local-runtime/test/v10-r05-watchdog-stall-exhaustion-evidence.test.js",
+    "expectedTests": 5,
+    "actual": {
+      "newEvidenceTests": {
+        "tests": 5,
+        "pass": 5,
+        "fail": 0
+      },
+      "historicalR05PinSet": {
+        "tests": 36,
+        "pass": 36,
+        "fail": 0
+      },
+      "watchdogAndFailoverRelated": {
+        "tests": 94,
+        "pass": 94,
+        "fail": 0
+      },
+      "v7RuntimeWiringAndE3Fixes": {
+        "tests": 12,
+        "pass": 12,
+        "fail": 0
+      },
+      "faultLabUnit": {
+        "tests": 17,
+        "pass": 17,
+        "fail": 0
+      },
+      "secretScan": {
+        "trackedTextFiles": 2094,
+        "findings": 0
+      }
+    },
+    "fullNpmTestRun": false,
+    "keychainTestsRun": false,
+    "liveQualification": false
+  }
+}
