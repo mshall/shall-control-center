@@ -1019,9 +1019,10 @@ test('pre-fix sensitivity: 46310499 accepts every W524-O1/O2 forgery the fixed s
 });
 
 // ---------------------------------------------------------------------------
-// Recorded residuals / limits (not fixed, no source edits in this slice).
+// Residuals / limits. SW-548 fixed the first two residuals (the probes below
+// now assert the fixed behavior); the documented limits remain.
 // ---------------------------------------------------------------------------
-test('residual (pre-existing): evaluator delivery undated/future rows are shape-valid but the browser tally still rejects them', (t) => {
+test('FIXED (SW-548): evaluator delivery undated/future rows are shape-valid and the browser tally accepts them', (t) => {
   const old = loadPreFixChecker();
   const undatedDelivery = realEnvelope((input) => { delete input.delivery.deliveries[0].deployedAt; });
   const futureDelivery = realEnvelope((input) => {
@@ -1041,17 +1042,16 @@ test('residual (pre-existing): evaluator delivery undated/future rows are shape-
       `delivery ${label}: evaluator entry has exactly the five fields`);
     assert.equal(ph.v7PhFreshnessEvidenceOk(entry, bucket), true,
       `delivery ${label}: the new entry shape validator accepts the evaluator's delivery entry`);
-    assert.equal(ph.v7PhCheckedPayload(clone(item.envelope), 'p1').error?.code, 'ui/unexpected-shape',
-      `delivery ${label}: the full report is still rejected by the browser checker`);
+    accepted(clone(item.envelope), `delivery ${label}: the full report is accepted by the fixed browser checker`);
     assert.equal(old.v7PhCheckedPayload(clone(item.envelope), 'p1')?.error?.code, 'ui/unexpected-shape',
       `delivery ${label}: 46310499 also rejects it — pre-existing, not introduced by SW-532`);
     assert.match(ph.v7PhViewHtml(clone(item.envelope)), /<li>delivery delivery-1<\/li>/,
       `delivery ${label}: the view itself still renders the entry safely`);
   }
-  t.diagnostic('delivery-category undated/future tally residual: evaluator entries shape-valid, full report rejected by current and 46310499; pre-existing, out of SW-532 scope');
+  t.diagnostic('delivery-category undated/future tally residual FIXED by SW-548: evaluator entries shape-valid and accepted (tallied) by the fixed checker; 46310499 still rejects them');
 });
 
-test('residual observation W541-O1: CI current is boolean but not tied to latest-per-workflow, so current:false can hide a stale run', (t) => {
+test('FIXED (SW-548): W541-O1 CI current is tied to the latest current run per workflow', (t) => {
   const staleCi = realEnvelope((input) => { input.ci.runs[0].completedAt = OLD; });
   assert.equal(staleCi.report.freshness.state, 'stale');
   assert.equal(staleCi.report.freshness.staleCount, 1);
@@ -1067,15 +1067,15 @@ test('residual observation W541-O1: CI current is boolean but not tied to latest
     report.summary.staleEvidenceCount = 0;
     report.freshness.state = 'fresh';
   });
-  accepted(hidden, 'stale CI run relabelled current:false with stale row/counter/state rebalanced');
+  rejected(hidden, 'stale CI run relabelled current:false with stale row/counter/state rebalanced');
 
   const emptied = forged('healthy', (report) => {
     report.dimensions.ci.runs = [];
     report.freshness.freshEvidenceCount = 4;
   });
-  accepted(emptied, 'healthy CI runs emptied with fresh count lowered to 4');
+  rejected(emptied, 'healthy CI runs emptied with fresh count lowered to 4');
 
-  t.diagnostic('W541-O1 residual: CI current type is strict boolean, but latest-per-workflow/current-run consistency is not enforced; a stale CI run can be hidden by current:false with a rebalanced tally (defense-in-depth, not fixed)');
+  t.diagnostic('W541-O1 FIXED by SW-548: CI current is tied to latest-per-workflow, exactly one current per workflow, the CI counts and ci_evidence_missing');
 });
 
 test('limit (documented): evidence entries are shape-validated only, not cross-matched to dimension detail rows', (t) => {
