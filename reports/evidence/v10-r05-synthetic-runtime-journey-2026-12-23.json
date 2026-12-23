@@ -1,0 +1,888 @@
+{
+  "schema": "shall.evidence.v1",
+  "id": "v10-r05-synthetic-runtime-journey-2026-12-23",
+  "kind": "v10-r05-synthetic-runtime-journey",
+  "workstream": "V10 R05 / P0-12 \u2014 synthetic runtime journey (independent validation)",
+  "task": "SW-357/R05/P0-12",
+  "worker": "w357-runtime-journey",
+  "branch": "swarm/v10-r05-synthetic-runtime-journey",
+  "baseCommit": "3a7e7bd0c4bf519877eb960c6becfb89f75548b4",
+  "worktree": ".worktrees/worker-357-runtime-journey",
+  "timeline": {
+    "treeId": "tree-5b69afa374319480",
+    "tasks": [
+      "SW-357",
+      "R05",
+      "P0-12"
+    ]
+  },
+  "startedAt": "2026-12-23T00:45:43.452Z",
+  "finishedAt": "2026-12-23T00:45:45.104Z",
+  "ok": true,
+  "optInEnv": "SHALL_V10_RUNTIME_JOURNEY=1",
+  "evidenceEnv": "SHALL_V10_RUNTIME_JOURNEY_EVIDENCE",
+  "node": "v24.15.0",
+  "platform": "darwin",
+  "sourceEditsByValidation": 0,
+  "evidenceLabel": "INDEPENDENT_FIXTURE_TESTED \u2014 SYNTHETIC ONLY",
+  "verdict": "PASS WITH OPEN FINDINGS \u2014 synthetic-only journey executed over real loopback HTTP; NOT a release qualification",
+  "checks": {
+    "tempPathsOnly": true,
+    "ownerSignedInViaLoopbackIdP": true,
+    "facadeOffByDefault": true,
+    "offWorkspaceAndProjectCreated": true,
+    "goalAndQueuedPromptCreated": true,
+    "pausePreservesQueueAndBlocksClaims": true,
+    "resumeLiftsBarrier": true,
+    "permissionProposalApprovedOnce": true,
+    "budgetReadOnlyObservation": true,
+    "ownerHelpSearchRead": true,
+    "healthAndReadinessChecked": true,
+    "nonOwnerDeniedOwnerMutations": true,
+    "signedOut401": true,
+    "noRawTokensOrClientSecretInDb": true,
+    "syntheticOnly": true,
+    "pureQualificationModulesNotImportedByRuntime": true,
+    "facadeOnReopenedActivatedAndDataPersisted": true,
+    "facadeOnReopenedGapReproduced": true,
+    "facadeOnFreshWorkspaceActive": true,
+    "facadeOnFreshGapReproduced": true,
+    "evidenceContainsNoSecrets": true
+  },
+  "journey": [
+    {
+      "id": "owner-sign-in",
+      "title": "Owner links verified loopback IdP identity and signs in through real OAuth start/callback; profile + sessions read.",
+      "status": "passed",
+      "observed": {
+        "signedIn": true,
+        "isInstanceOwner": true,
+        "principalUserId": "u_60a985fd1c459212",
+        "sessionCount": 1
+      }
+    },
+    {
+      "id": "workspace-project-off",
+      "title": "With facade OFF, POST workspace (201) and POST project from a temp synthetic git repo (201); explicit reads confirm both.",
+      "status": "passed",
+      "observed": {
+        "workspaceId": "w_916f578f21eb48b6",
+        "projectId": "p_c58962b1",
+        "repoImported": true
+      }
+    },
+    {
+      "id": "goal-queued-prompt",
+      "title": "Create goal + queued prompt (same project), read queue and prompt steps; criterion progress event is recorded.",
+      "status": "passed",
+      "observed": {
+        "goalId": "goal_e00c0392a124cd3beb",
+        "queuedId": "pr_7307c14d",
+        "queueStatus": "queued",
+        "promptStepLabels": [
+          "Queued"
+        ],
+        "eventsAfterCriteria": [
+          "scope_baseline"
+        ]
+      }
+    },
+    {
+      "id": "pause-resume",
+      "title": "Legacy pause_workspace (201, confirmed) preserves the queued prompt and reports dispatch_frozen; SQLite claim trigger blocks; resume (200) lifts barrier without dispatch.",
+      "status": "passed",
+      "observed": {
+        "stopId": "emg_31578dd5ff2e504d68",
+        "queuedPreserved": true,
+        "blockedReasons": [
+          "dispatch_frozen"
+        ],
+        "claimBlocked": true,
+        "claimAllowedAfterResume": true
+      }
+    },
+    {
+      "id": "permission-proposal",
+      "title": "Manual execute prompt created with approvalRequired=true/waiting; owner sees pending proposal, approves once, prompt moves to queued; audit records created+approved; budget ledger is zero-entry and complete.",
+      "status": "passed",
+      "observed": {
+        "proposalId": "pp_f6b99ad4-0b7",
+        "promptStatusAfter": "queued",
+        "permissionAuditEventTypes": [
+          "manual_proposal_approved",
+          "manual_proposal_created"
+        ],
+        "budgetEntryCount": 0
+      }
+    },
+    {
+      "id": "help-owner",
+      "title": "Owner reads help status, searches \"restore backup\" (results > 0) and reads the top article.",
+      "status": "passed",
+      "observed": {
+        "total": 14,
+        "returned": 3,
+        "topSlug": "backup-restore",
+        "coverageStatus": "red",
+        "releaseReady": false
+      }
+    },
+    {
+      "id": "health-readiness",
+      "title": "Public health (200 ok) + DB readiness (ready, all migrations) + owner v7 readiness (supervisedReady=true, unattendedAllowed=false).",
+      "status": "passed",
+      "observed": {
+        "healthStatus": "ok",
+        "migrations": 67,
+        "unattendedAllowed": false,
+        "unattendedReasonCode": "required_controls_disabled"
+      }
+    },
+    {
+      "id": "nonowner-denied",
+      "title": "A verified non-instance-owner account (own org/workspace) is denied every owner mutation/read on the owner resources; no table counts changed; signed-out calls are 401.",
+      "status": "passed",
+      "observed": {
+        "denialCount": 10,
+        "statuses": [
+          404,
+          403
+        ],
+        "tableCountsUnchanged": true
+      }
+    },
+    {
+      "id": "no-secrets",
+      "title": "Every text column of every table was scanned: no owner/non-owner session token, no binding value, no client secret; session rows store a 64-hex hash only. All paths/emails/repos are invented temp fixtures.",
+      "status": "passed",
+      "observed": {
+        "tablesScanned": 178,
+        "clientSecretHits": 0,
+        "sessionTokenHits": 0
+      }
+    },
+    {
+      "id": "facade-on-reopened",
+      "title": "Reopened the same temp DB with SHALL_V7_BOUNDARY_FACADE=1: facade enabled (policy/spending/egress true), prior workspace/projects persisted, bootstrap.created=false; workspace_create still 403 project_missing because bootstrap.workspaceId is absent on reopen (facet of SW-357/F1).",
+      "status": "passed",
+      "observed": {
+        "enabled": true,
+        "priorDataPersisted": true,
+        "workspaceCreateStatus": 403,
+        "workspaceCreateCode": "project_missing",
+        "bootstrapCreated": false,
+        "bootstrapWorkspaceIdPresent": false,
+        "gapReproduced": true
+      }
+    },
+    {
+      "id": "facade-on-fresh",
+      "title": "Fresh temp DB with SHALL_V7_BOUNDARY_FACADE=1 + loopback IdP sign-in: boundary enabled; default workspace exists; first workspace_create 403 project_missing (gap); ungated default-workspace project create 201; then workspace create 201 and project create 201.",
+      "status": "passed",
+      "observed": {
+        "firstWorkspaceCreate": 403,
+        "firstWorkspaceCreateCode": "project_missing",
+        "defaultWorkspaceProjectCreate": 201,
+        "workspaceCreateAfterProject": 201,
+        "gapReproduced": true
+      }
+    }
+  ],
+  "runtime": {
+    "port": 63123,
+    "db": "temp SQLite file through all migrations",
+    "dbIsTemp": true,
+    "dataDirIsTemp": true,
+    "dataDirUnderTmpdir": true,
+    "syntheticRepoIsTemp": true,
+    "schedulerStarted": false,
+    "auth": "gated loopback test IdP on 127.0.0.1 only; real Google never contacted",
+    "authority": "real createApp + @hono/node-server loopback listener; fetch()/cookies/redirects/JSON",
+    "repoFixture": {
+      "readme": true,
+      "packageJson": true,
+      "gitCommit": true
+    }
+  },
+  "auth": {
+    "owner": {
+      "signInViaLoopbackIdP": true,
+      "isInstanceOwner": true,
+      "userId": "u_60a985fd1c459212",
+      "platformRole": "org_owner",
+      "roles": [
+        "org_owner"
+      ],
+      "identityProvider": "google",
+      "identitySubject": "google-sub-w357-owner",
+      "sessionCookieSeenByClient": true,
+      "sessionCookieHttpOnlyStrict": true,
+      "sessionsListed": 1,
+      "sessionIdIsTailOnly": true,
+      "rawSessionTokenInResponses": false
+    },
+    "nonOwner": {
+      "signInViaLoopbackIdP": true,
+      "isInstanceOwner": false,
+      "userId": "u_w357_nonowner",
+      "roles": [
+        "org_owner"
+      ],
+      "ownOrgId": "o_w357_nonowner",
+      "ownWorkspaceId": "w_w357_nonowner",
+      "seesOwnerWorkspace": false,
+      "summaryProjects": 0
+    }
+  },
+  "bootstrap": {
+    "offFresh": {
+      "bootstrapCreated": true,
+      "bootstrapWorkspaceIdPresent": true,
+      "bootstrapOrgIdPresent": true,
+      "summaryBootstrapped": true
+    },
+    "offBaseline": {
+      "workspaceCreateStatus": 201,
+      "projectCreateStatus": 201,
+      "workspaceId": "w_916f578f21eb48b6",
+      "projectId": "p_c58962b1",
+      "defaultWorkspaceId": "w_b20edef8a7a52840",
+      "defaultProjectId": "p_5592abfa",
+      "repositoryRecorded": true,
+      "repositoryScanFiles": 3
+    }
+  },
+  "facade": {
+    "off": {
+      "signedOutStatus": 401,
+      "enabled": false,
+      "flagEnabled": false,
+      "flag": "SHALL_V7_BOUNDARY_FACADE",
+      "policy": null,
+      "spending": null,
+      "egress": null
+    },
+    "onReopened": {
+      "enabled": true,
+      "flagEnabled": true,
+      "policy": true,
+      "spending": true,
+      "egress": true,
+      "bootstrapCreated": false,
+      "bootstrapWorkspaceIdPresent": false,
+      "bootstrapWorkspaceIdOnReopen": null,
+      "priorWorkspaceReadable": true,
+      "priorProjectReadable": true,
+      "priorProjectsInDefaultWorkspaceReadable": true,
+      "workspaceCreateStatus": 403,
+      "workspaceCreateCode": "project_missing",
+      "projectCreateStatus": null,
+      "gapReproduced": true,
+      "gapFacet": "bootstrap.created=false on reopen => bootstrap.workspaceId absent => sink defaultWorkspaceId undefined => workspace_create 403 project_missing even though projects exist"
+    },
+    "onFresh": {
+      "enabled": true,
+      "flagEnabled": true,
+      "policy": true,
+      "spending": true,
+      "egress": true,
+      "signedInOwner": true,
+      "defaultWorkspacePresent": true,
+      "bootstrapCreated": true,
+      "workspaceCreateWithZeroProjects": {
+        "status": 403,
+        "code": "project_missing",
+        "boundaryKind": "workspace_create",
+        "boundaryDecision": "deny",
+        "gapReproduced": true
+      },
+      "projectCreateUngatedInDefaultWorkspace": {
+        "status": 201,
+        "projectId": "p_2088071e"
+      },
+      "workspaceCreateAfterDefaultProject": {
+        "status": 201,
+        "workspaceId": "w_92670c642a003f2e"
+      },
+      "projectCreateAfterWorkspace": {
+        "status": 201,
+        "projectId": "p_c849e268"
+      }
+    }
+  },
+  "receipts": {
+    "queue": {
+      "promptSteps": [
+        "Queued"
+      ],
+      "eventsBeforeCriteria": 0,
+      "eventsAfterCriteria": [
+        "scope_baseline"
+      ],
+      "goalHistoryEvents": [
+        "created"
+      ],
+      "goalHistoryRevisions": 1,
+      "goalIntegrityOk": true,
+      "queueCounts": {
+        "queued": 1,
+        "waiting": 0,
+        "running": 0,
+        "total": 1
+      }
+    },
+    "pauseResume": {
+      "stopId": "emg_31578dd5ff2e504d68",
+      "control": "pause_workspace",
+      "pauseStatus": "confirmed",
+      "resumeStatus": "resumed",
+      "queuedPreservedDuringPause": true,
+      "queuedAfterResume": true,
+      "pausedBlockedReasons": [
+        {
+          "code": "dispatch_frozen",
+          "control": "pause_workspace",
+          "message": "dispatch is frozen by emergency stop emg_31578dd5ff2e504d68 (pause_workspace)"
+        }
+      ],
+      "sqliteClaimBlocked": true,
+      "sqliteClaimErrorMessage": "emergency dispatch frozen",
+      "goalActivateWhilePausedStatus": 400,
+      "goalActivateWhilePausedError": "emergency goal dispatch frozen",
+      "claimAllowedAfterResumeWithRollback": true,
+      "goalStateAfterResume": "active",
+      "stopAuditEvents": [
+        "requested",
+        "dispatch_frozen",
+        "confirmed"
+      ],
+      "stopAuditEventsAfterResume": [
+        "requested",
+        "dispatch_frozen",
+        "confirmed",
+        "resumed"
+      ]
+    },
+    "permission": {
+      "proposalId": "pp_f6b99ad4-0b7",
+      "manualPromptId": "pr_a40937e3",
+      "proposalStatusBefore": "pending",
+      "decision": "approve_once",
+      "proposalStatusAfter": "approved",
+      "promptStatusAfter": "queued",
+      "manualPromptStepLabels": [
+        "Manual approval required",
+        "Saved to backlog",
+        "Manual proposal approved once"
+      ],
+      "permissionAuditEventTypes": [
+        "manual_proposal_approved",
+        "manual_proposal_created"
+      ]
+    },
+    "budget": {
+      "revision": 0,
+      "complete": true,
+      "totals": {
+        "entryCount": 0,
+        "amountMinor": 0,
+        "measuredMinor": 0,
+        "estimatedMinor": 0,
+        "includedMinor": 0,
+        "tokens": 0,
+        "timeMs": 0,
+        "unknownCount": 0,
+        "unknownResolvedCount": 0,
+        "unknownAmountMinor": null,
+        "complete": true,
+        "byKind": {
+          "measured": {
+            "count": 0,
+            "amountMinor": 0
+          },
+          "estimated": {
+            "count": 0,
+            "amountMinor": 0
+          },
+          "included": {
+            "count": 0,
+            "amountMinor": 0
+          },
+          "unknown": {
+            "count": 0,
+            "amountMinor": null
+          }
+        },
+        "byCategory": {
+          "prompt": {
+            "count": 0,
+            "amountMinor": 0,
+            "tokens": 0,
+            "timeMs": 0
+          },
+          "output": {
+            "count": 0,
+            "amountMinor": 0,
+            "tokens": 0,
+            "timeMs": 0
+          },
+          "retry": {
+            "count": 0,
+            "amountMinor": 0,
+            "tokens": 0,
+            "timeMs": 0
+          },
+          "review": {
+            "count": 0,
+            "amountMinor": 0,
+            "tokens": 0,
+            "timeMs": 0
+          },
+          "media_generation": {
+            "count": 0,
+            "amountMinor": 0,
+            "tokens": 0,
+            "timeMs": 0
+          },
+          "tool_fee": {
+            "count": 0,
+            "amountMinor": 0,
+            "tokens": 0,
+            "timeMs": 0
+          },
+          "cloud_job": {
+            "count": 0,
+            "amountMinor": 0,
+            "tokens": 0,
+            "timeMs": 0
+          },
+          "other": {
+            "count": 0,
+            "amountMinor": 0,
+            "tokens": 0,
+            "timeMs": 0
+          }
+        }
+      }
+    },
+    "help": {
+      "status": {
+        "readOnly": true,
+        "noAction": true,
+        "writes": false,
+        "network": false,
+        "reviewed": false,
+        "coverageStatus": "red",
+        "releaseReady": false,
+        "pendingReview": 18
+      },
+      "search": {
+        "query": "restore backup",
+        "total": 14,
+        "returned": 3,
+        "topSlug": "backup-restore"
+      },
+      "articleStatus": 200
+    },
+    "healthReadiness": {
+      "health": {
+        "status": "ok",
+        "app": "Shall Control Center",
+        "version": "0.1.0",
+        "dataDirUnderTmpdir": true
+      },
+      "schemaReadiness": {
+        "ready": true,
+        "migrationCount": 67,
+        "lastMigration": "0067_v66_schedules"
+      },
+      "v7": {
+        "unattendedAllowed": false,
+        "unattendedReasonCode": "required_controls_disabled",
+        "supervisedReady": true,
+        "requiredForUnattended": [
+          "SHALL_V7_HARDWARE_ENFORCEMENT",
+          "SHALL_V7_BUDGET_ENFORCEMENT",
+          "SHALL_V7_WATCHDOG_ADMISSION_BLOCK",
+          "hostPressure",
+          "backup",
+          "identity",
+          "leases",
+          "permissions",
+          "stopPath"
+        ],
+        "statusByFlag": {
+          "SHALL_V7_HARDWARE_ENFORCEMENT": "Disabled",
+          "SHALL_V7_BUDGET_ENFORCEMENT": "Disabled",
+          "SHALL_V7_WATCHDOG_ADMISSION_BLOCK": "Disabled",
+          "SHALL_NIGHT_SHIFT_EXECUTOR": "Disabled",
+          "SHALL_V7_HARDWARE_UNLOAD": "Disabled",
+          "SHALL_V7_EGRESS_ENFORCEMENT": "Disabled"
+        }
+      }
+    },
+    "nonOwner": {
+      "denials": [
+        {
+          "label": "create prompt in owner project",
+          "method": "POST",
+          "path": "/api/v1/prompts",
+          "status": 404,
+          "code": "authz/not-found"
+        },
+        {
+          "label": "create goal in owner project",
+          "method": "POST",
+          "path": "/api/v1/goals",
+          "status": 404,
+          "code": "authz/not-found"
+        },
+        {
+          "label": "create project in owner workspace",
+          "method": "POST",
+          "path": "/api/v1/projects",
+          "status": 404,
+          "code": "authz/not-found"
+        },
+        {
+          "label": "create workspace in owner org",
+          "method": "POST",
+          "path": "/api/v1/workspaces",
+          "status": 404,
+          "code": "authz/not-found"
+        },
+        {
+          "label": "read owner prompts",
+          "method": "GET",
+          "path": "/api/v1/prompts?projectId=p_c58962b1",
+          "status": 404,
+          "code": "authz/not-found"
+        },
+        {
+          "label": "pause owner workspace",
+          "method": "POST",
+          "path": "/api/v1/emergency/stops",
+          "status": 404,
+          "code": "emergency/forbidden"
+        },
+        {
+          "label": "decide owner proposal",
+          "method": "POST",
+          "path": "/api/v1/permission-proposals/pp_f6b99ad4-0b7/decide",
+          "status": 404,
+          "code": "authz/not-found"
+        },
+        {
+          "label": "help search (owner-only help)",
+          "method": "GET",
+          "path": "/api/v1/help/search?q=restore%20backup&locale=en",
+          "status": 403,
+          "code": "authz/forbidden"
+        },
+        {
+          "label": "help status (owner-only help)",
+          "method": "GET",
+          "path": "/api/v1/help/status",
+          "status": 403,
+          "code": "authz/forbidden"
+        },
+        {
+          "label": "read v7 owner readiness/boundary route",
+          "method": "GET",
+          "path": "/api/v1/v7/boundary/status",
+          "status": 403,
+          "code": "authz/route-not-wired"
+        }
+      ],
+      "tableCountsBefore": {
+        "prompt_runs": 2,
+        "goals": 1,
+        "projects": 2,
+        "workspaces": 3,
+        "emergency_stops": 1,
+        "permission_proposals": 1
+      },
+      "tableCountsAfter": {
+        "prompt_runs": 2,
+        "goals": 1,
+        "projects": 2,
+        "workspaces": 3,
+        "emergency_stops": 1,
+        "permission_proposals": 1
+      },
+      "tableCountsUnchanged": true,
+      "signedOut": {
+        "prompts": 401,
+        "goals": 401,
+        "help": 401,
+        "state": 401
+      }
+    }
+  },
+  "actualVsPromised": [
+    {
+      "area": "Owner + non-owner identities via loopback IdP over real HTTP",
+      "promisedBy": "V6.4 auth runtime (existing)",
+      "promised": "OAuth start -> loopback IdP -> callback -> HttpOnly/SameSite session; signed-in role checks; owner-only help; non-owner fail closed.",
+      "actual": "Verified: owner is isInstanceOwner=true via OAuth callback; second account isInstanceOwner=false in own org; 10 owner-resource mutations/reads were 403/404 with state counts unchanged; signed-out=401; help search owner 200/non-owner 403.",
+      "verdict": "MATCHES (synthetic loopback only)"
+    },
+    {
+      "area": "Workspace/project bootstrap with facade OFF",
+      "promisedBy": "V7.1 P0-02 boundary facade default-off",
+      "promised": "Default OFF path unchanged; ownership-scoped workspace + project creation.",
+      "actual": "Verified: boundary.status enabled=false; POST /workspaces 201; POST /projects 201 from a temp synthetic git repo; repository recorded.",
+      "verdict": "MATCHES"
+    },
+    {
+      "area": "Facade ON on a fresh DB \u2014 workspace_create bootstrap",
+      "promisedBy": "Boundary facade workspace_create sink + w346 documented gap",
+      "promised": "When SHALL_V7_BOUNDARY_FACADE=1, sink gates workspace_create.",
+      "actual": "REPRODUCED: fresh DB, after signed-in default workspace/org, POST /api/v1/workspaces -> 403 project_missing (no project exists yet). POST /api/v1/projects is intentionally not gated and succeeds in the bootstrap default workspace (201); a second POST /workspaces then succeeds (201).",
+      "verdict": "GAP (SW-357/F1, high)"
+    },
+    {
+      "area": "Facade ON after reopening the same DB (project exists)",
+      "promisedBy": "Boundary facade",
+      "promised": "Facade status active; workspace/project creation gated through policy/spending/egress.",
+      "actual": "Verified: boundary.status enabled=true flagEnabled=true policy/spending/egress=true; prior workspace/project persisted; POST /workspaces 201 after project exists (bootstrap.created=false on reopen).",
+      "verdict": "MATCHES after a project exists"
+    },
+    {
+      "area": "Queued prompt preservation under emergency pause",
+      "promisedBy": "EmergencyControlService pause_workspace + SQLite dispatch triggers",
+      "promised": "Queued work preserved; new claims blocked until explicit resume; effects/receipts.",
+      "actual": "Verified: prompt remains queued, prompt.blockedReasons shows dispatch_frozen (pause_workspace), SQLite UPDATE queued->running throws \"emergency dispatch frozen\", goal activate is 400 \"emergency goal dispatch frozen\"; resume returns status=resumed; rolled-back claim then succeeds.",
+      "verdict": "MATCHES (one pause path only)"
+    },
+    {
+      "area": "Manual approval proposal",
+      "promisedBy": "V6 manual permission engine",
+      "promised": "Approve once permits one state-changing run; no automatic approval/paid fallback.",
+      "actual": "Verified: create execute prompt permissionMode=manual -> waiting + approvalRequired + proposalId; pending proposal read; owner approve_once -> approved and promptStatus=queued; audit created+approved; one approval event; no run executed (scheduler off).",
+      "verdict": "MATCHES (synthetic, no dispatch)"
+    },
+    {
+      "area": "R05 controlled-failure catalog (faultLab)",
+      "promisedBy": "packages/shall-product/src/faultLab.js (pure)",
+      "promised": "9 scenarios \u00d7 31 critical invariants (process loss, network, disk, timeout, exhaustion, duplicates, stalled tool, partial backup, concurrent pause), each with a negative control.",
+      "actual": "Only the pause_workspace barrier path was exercised. No process kill, network partition, disk pressure, worker timeout, model exhaustion, duplicate event, stalled tool or partial-backup fault was injected; no faultLab plan/negative-control/report exists; runtime does not import faultLab.",
+      "verdict": "GAP \u2014 not auto-run; R05 NOT COMPLETE"
+    },
+    {
+      "area": "QA-01 / P0-08 evidence gate",
+      "promisedBy": "packages/shall-product/src/evidenceGate.js + lifecycleEvidenceAdapter.js (pure)",
+      "promised": "Sealed predeclaration, exact candidate binding across 7 fields, independent review, mandatory negative controls, pass only with zero blockers; verdicts pass|blocked.",
+      "actual": "No evidenceGate plan/evidence/review/report was produced or evaluated by the runtime. The adapter imports evidenceGate but nothing imports the adapter; app.js/server.js/v3-client.js do not import either.",
+      "verdict": "GAP \u2014 not wired; no QA-01 pass claim"
+    },
+    {
+      "area": "R07 independent verification dossier",
+      "promisedBy": "packages/shall-product/src/verificationDossier.js (pure)",
+      "promised": "10 areas, candidate build/hash binding, independent attestations, prior-finding rechecks; NO-GO|LIMITED|GO for a scope.",
+      "actual": "No dossier plan,evaluation,attestation or candidate hash binding exists; runtime does not import verificationDossier. No independent review occurred in this workstream (independent validation by one worker only).",
+      "verdict": "GAP \u2014 not wired; R07 remains Deferred"
+    },
+    {
+      "area": "R04 permission rehearsal",
+      "promisedBy": "packages/shall-product/src/permissionRehearsal.js (pure)",
+      "promised": "68-scenario matrix, live evidence + scoped timed authorization + receipts + detected negative controls; pending/blocked never pass.",
+      "actual": "One synthetic owner approve_once proposal was exercised. No permissionRehearsal plan/authorization/report or negative-control matrix exists; runtime does not import permissionRehearsal.",
+      "verdict": "GAP \u2014 not a live rehearsal"
+    },
+    {
+      "area": "Owner readiness report / unattended readiness",
+      "promisedBy": "ownerReadinessReport.js (pure) + /api/v1/v7/readiness",
+      "promised": "Readiness only from verified facts; unknown stays pending; unattended needs required controls.",
+      "actual": "v7 readiness reports supervisedReady=true, unattendedAllowed=false, reasonCode=required_controls_disabled with all enforcement flags disabled. No ownerReadinessReport composed; runtime does not import it.",
+      "verdict": "LIMITED \u2014 supervised synthetic only"
+    },
+    {
+      "area": "Help Center search/content",
+      "promisedBy": "V10 help runtime (owner-only, read-only)",
+      "promised": "Offline read-only help search/index; unreviewed coverage stays red.",
+      "actual": "Owner search \"restore backup\" returns results and an article renders; status says readOnly/noAction/writes=false/network=false but reviewed=false, coverageStatus=red, releaseReady=false. Non-owner 403, signed-out 401.",
+      "verdict": "MATCHES for access/function; content NOT review-ready"
+    }
+  ],
+  "findings": [
+    {
+      "id": "SW-357/F1",
+      "severity": "high",
+      "status": "OPEN (reproduced on base 3a7e7bd)",
+      "title": "SHALL_V7_BOUNDARY_FACADE=1: workspace_create fails closed 403 project_missing on a fresh DB (no project yet) and after reopening the same DB (bootstrap.workspaceId is absent on reopen); the ungated POST /api/v1/projects is the bootstrap escape",
+      "actual": "Facet (a) fresh DB: signed-in owner, bootstrap default workspace/org present, zero projects: POST /api/v1/workspaces {organizationId,name} -> 403 {code:project_missing, executionBoundary.kind:workspace_create, allowed:false}. The sink (boundarySinks.gate) resolves projectId from an existing project in defaultWorkspaceId=bootstrap.workspaceId; with zero projects evaluationProjectId=null and executionPolicy adds project_missing for this non-govern category. POST /api/v1/projects is intentionally not gated: creating a project in the bootstrap default workspace -> 201; retrying POST /api/v1/workspaces then -> 201 (workaround works). Facet (b) reopening the same DB with the facade ON: bootstrap.created=false on reopen, so bootstrap.workspaceId is absent, the sink gets defaultWorkspaceId=undefined, and POST /api/v1/workspaces still -> 403 project_missing even though projects exist in both the bootstrap default workspace and a named workspace.",
+      "expected": "Facade ON must permit the bootstrap owner to create a workspace on a fresh instance and after restart (or classify workspace_create as govern) without depending on a project that cannot exist yet or on in-memory bootstrap ids that vanish on reopen.",
+      "remedy": "w355/owning worker: give workspace_create a valid project/govern scope (e.g. pass a resolved project or the persisted default workspace, or classify workspace bootstrap as govern) and persist/resolve the default workspace across restart; add fresh-DB and reopen facade-ON regression tests. Interim documented workaround: while facade is ON, first POST /api/v1/projects into the bootstrap default workspace (ungated), then create workspaces; on reopen this workaround still fails, so restart with the flag OFF to bootstrap or wait for the fix. Keep the flag default OFF until fixed. Do not wait for w355 in this validation.",
+      "evidence": "facade.onFresh + facade.onReopened",
+      "observed": {
+        "fresh": {
+          "status": 403,
+          "code": "project_missing",
+          "boundaryKind": "workspace_create",
+          "boundaryDecision": "deny",
+          "gapReproduced": true
+        },
+        "reopened": {
+          "bootstrapCreated": false,
+          "bootstrapWorkspaceIdPresent": false,
+          "factoryBootstrapWorkspaceId": null,
+          "priorProjectsInDefaultWorkspace": true,
+          "priorProjectsInNonDefaultWorkspace": true,
+          "workspaceCreateStatus": 403,
+          "workspaceCreateCode": "project_missing",
+          "boundaryKind": "workspace_create",
+          "gapReproduced": true
+        }
+      }
+    },
+    {
+      "id": "SW-357/F3",
+      "severity": "low",
+      "status": "OPEN",
+      "title": "GET /api/v1/prompts/:id/events is not a queue event trail; it is empty for a freshly queued prompt",
+      "actual": "After prompt creation the prompt read has steps=[{label:Queued}] and events is []. After POST /prompts/:id/criteria the events endpoint returns one scope_baseline event.",
+      "expected": "Callers wanting the queue/audit trail must read prompt.steps (from steps_json); /events only contains acceptance-criteria progress_scope_events.",
+      "remedy": "Document the endpoint scope (or expose a unified prompt event trail) and have the journey/report use prompt.steps for queue receipts. No blocking behavior from this gap.",
+      "evidence": "queuePrompt.steps vs empty /events before criteria"
+    },
+    {
+      "id": "SW-357/F2",
+      "severity": "medium",
+      "status": "OPEN",
+      "title": "Pure qualification cores (evidenceGate/verificationDossier/faultLab/permissionRehearsal/ownerReadinessReport) are not auto-run by the runtime; this journey cannot produce a qualification verdict",
+      "actual": "A source scan of app.js/server.js/v3-client.js finds no import of these pure modules. lifecycleEvidenceAdapter.js imports evidenceGate but no runtime module imports the adapter (only tests do). The journey produced HTTP receipts only: no sealed plan, bound evidence, independent review/attestation, negative control or dossier report.",
+      "expected": "evidenceGate: stated gate is pass only with sealed predeclaration, exact candidate binding, independent review and mandatory negative controls; verificationDossier: GO/LIMITED/NO-GO needs candidate hash-bound evidence + independent attestations across 10 areas.",
+      "remedy": "Separate scoped wiring of the adapters/cores into lifecycle/runtime receipts and independent validation on the exact candidate; keep QA-01/R04/R05/R07 and release status Deferred/LIMITED until then. Do not call this journey a qualification pass.",
+      "evidence": "source scan + pureModules.promiseSizes"
+    }
+  ],
+  "limits": [
+    "Synthetic-only, independent validation on base 3a7e7bd: one temp SQLite DB, temp dataDir, temp synthetic git repo, loopback test IdP; no real Google, provider/model call, paid call, network or real owner data.",
+    "autoStartScheduler=false and no model/provider worker: queued prompts never dispatch. The \"claim allowed after resume\" proof is a rolled-back SQLite transaction, not a real execution.",
+    "No browser/Playwright/UI run (the opt-in journey is HTTP/API-only); UI wiring is covered by other suites.",
+    "R05 controlled-failure catalogue (faultLab: 9 scenarios \u00d7 31 invariants/negative controls) is only exercised for pause_workspace + queue preserved + barrier + resume; process loss, network, disk, timeout, model exhaustion, duplicate events, stalled tool, partial backup, concurrent pause/cancel/steer are NOT injected here.",
+    "R04 permission rehearsal: only one owner approve_once manual proposal; not the 68-scenario live matrix and no negative controls.",
+    "QA-01 evidenceGate, R07 verificationDossier, R08 ownerReadinessReport and R04 permissionRehearsal are pure/unwired and not auto-run; no qualification verdict, sealed plan, bound evidence, independent attestation or dossier is produced.",
+    "The audit receipt \"/api/v1/prompts/:id/events\" is progress-scope events only (empty until a criterion is added); queue step trail was read from prompt.steps (steps_json).",
+    "v7 readiness reports unattendedAllowed=false / required_controls_disabled with default-off enforcement flags. supervisedReady=true is not an unattended or release qualification.",
+    "Help content status is unreviewed: reviewed=false, coverageStatus=red, releaseReady=false; search/read function only.",
+    "The fresh-DB facade-ON workspace_create gap (SW-357/F1) is recorded, not fixed; w355 fix is not in this base. POST /api/v1/projects is intentionally ungated and was used as the workaround.",
+    "Loopback IdP redirect URIs match the dynamic test ports on 127.0.0.1 only; no TLS, LAN, remote phone or production path is tested."
+  ],
+  "secretChecks": {
+    "tablesScannedForText": 178,
+    "clientSecretInDb": false,
+    "ownerSessionTokenInDb": false,
+    "nonOwnerSessionTokenInDb": false,
+    "authBindingInDb": false,
+    "sessionTokensStoredHashOnly": true,
+    "syntheticOwnerEmailUsed": true,
+    "syntheticRepoOnly": true,
+    "externalNetwork": "loopback 127.0.0.1 only (loopback IdP + local runtime listener)",
+    "realGoogleContacted": false,
+    "realOwnerDataUsed": false,
+    "sessionTokensInEvidence": 0,
+    "clientSecretInEvidence": false
+  },
+  "cleanup": {
+    "serversStopped": 3,
+    "idpsClosed": 2,
+    "databasesClosed": 3,
+    "tempDirsRemoved": 2
+  },
+  "pureModules": {
+    "runtimeSourceScan": {
+      "filesScanned": [
+        "apps/local-runtime/src/app.js",
+        "apps/local-runtime/src/server.js",
+        "apps/local-runtime/src/v3-client.js"
+      ],
+      "imports": {
+        "evidenceGate": false,
+        "verificationDossier": false,
+        "faultLab": false,
+        "permissionRehearsal": false,
+        "ownerReadinessReport": false
+      },
+      "lifecycleEvidenceAdapterImportedByRuntime": false,
+      "adapterImportsEvidenceGate": true
+    },
+    "promiseSizes": {
+      "evidenceGateDomains": 10,
+      "evidenceGateBindingFields": 7,
+      "evidenceGateVerdicts": [
+        "pass",
+        "blocked"
+      ],
+      "verificationDossierAreas": 10,
+      "verificationDossierVerdicts": [
+        "NO-GO",
+        "LIMITED",
+        "GO"
+      ],
+      "faultLabScenarios": 9,
+      "faultLabInvariants": 9,
+      "faultLabCriticalCriteria": 31,
+      "permissionRehearsalScenarios": 68,
+      "ownerReadinessVerdicts": [
+        "NO-GO",
+        "LIMITED",
+        "GO"
+      ]
+    }
+  },
+  "verification": {
+    "focused": {
+      "command": "SHALL_V10_RUNTIME_JOURNEY=1 SHALL_V10_RUNTIME_JOURNEY_EVIDENCE=reports/evidence/v10-r05-synthetic-runtime-journey-2026-12-23.json node --test --test-reporter=spec apps/local-runtime/test/v10-r05-synthetic-runtime-journey.test.js",
+      "tests": 1,
+      "pass": 1,
+      "fail": 0,
+      "skipped": 0,
+      "exitCode": 0,
+      "durationMs": 2013.4
+    },
+    "defaultGateOff": {
+      "command": "node --test apps/local-runtime/test/v10-r05-synthetic-runtime-journey.test.js",
+      "tests": 1,
+      "pass": 0,
+      "fail": 0,
+      "skipped": 1,
+      "exitCode": 0,
+      "note": "default skip; no evidence written"
+    },
+    "fullSuite": {
+      "command": "npm test",
+      "exitCode": 0,
+      "workspaces": 26,
+      "tests": 3568,
+      "pass": 3512,
+      "fail": 0,
+      "skipped": 56,
+      "cancelled": 0,
+      "todo": 0,
+      "newTestResultInFullSuite": "skipped (opt-in gate off)",
+      "note": "One tracked generated evidence file (v64-app-bundle-updater) was modified by its own suite test; it was restored to HEAD and is not part of this scope. The test file changes after that run were comment-only; focused run re-passed."
+    },
+    "secretScan": {
+      "command": "npm run secret-scan",
+      "exitCode": 0,
+      "textFilesScanned": 1601,
+      "findings": 0,
+      "note": "current tree includes tracked + untracked new files (git ls-files --cached --others). Re-run after final evidence edit to confirm."
+    },
+    "scopedFiles": [
+      {
+        "path": "apps/local-runtime/test/v10-r05-synthetic-runtime-journey.test.js",
+        "sha256": "9460e430a21ccebe74a351df27caadcdafb13dba1b35f5e979fd789a986c73f2",
+        "lines": 1456
+      },
+      {
+        "path": "docs/implementation/workstreams/v10-r05-synthetic-runtime-journey.md",
+        "sha256": "3ccd2507b6e54fabd9b34130edfab03d0ecbfed3961dd8198aa040280e79dad2",
+        "lines": 236
+      }
+    ],
+    "evidencePostRunFieldsAdded": "verification (focused/default-skip/full-suite/secret-scan/sha256) added after the test run; the evidence body is the test-generated output. The evidence file hash is not self-referential."
+  }
+}
