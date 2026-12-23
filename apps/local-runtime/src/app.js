@@ -129,7 +129,7 @@ import { createHelpRuntime, registerHelpRoutes } from './helpRuntime.js';
 // V7.1 P0-12 durable qualification runtime around the pure qualificationRunner
 // core (owner-only /api/v1/v7/qualification/* routes; ONE workforce_settings
 // KV row v7.qualification.state.v1 — no migration).
-import { createV7QualificationRuntime, QualificationRuntimeError } from './qualificationRuntime.js';
+import { createV7QualificationRuntime, QualificationRuntimeError, createQualificationBackgroundReadinessProbe } from './qualificationRuntime.js';
 import {
   hostObservationFromHardwareReport, identityObservationFromAuthStatus,
 } from '../../../packages/shall-product/src/executionReadiness.js';
@@ -7727,9 +7727,9 @@ export function createApp({
     if (Array.isArray(error?.details?.blockers)) payload.blockers = error.details.blockers;
     return c.json(payload, status);
   };
-  const v7QualificationReadinessSnapshot = (c) => v7Readiness.check({
-    recheck: false, target: v7ReadinessTarget(c), request: v7ReadinessRequestContext(c),
-  });
+  const v7QualificationReadinessSnapshot = (c) => v7Readiness.check({ recheck: false, target: v7ReadinessTarget(c), request: v7ReadinessRequestContext(c) });
+  const v7QualificationReadinessSnapshotOrNull = (c) => { try { return v7QualificationReadinessSnapshot(c); } catch { return null; } };
+  const v7QualificationBackgroundReadiness = createQualificationBackgroundReadinessProbe({ readiness: v7Readiness, accountMigration, principalAuthz, ownerId: bootstrap.owner.id, authRouteGateEnabled });
   const v7QualificationReadinessUnavailable = () => new QualificationRuntimeError(
     'qualification_runtime/readiness_unavailable',
     'execution readiness is unavailable; no qualification state was changed',
@@ -7827,7 +7827,7 @@ export function createApp({
         runId: body.runId,
         note: body.note,
         effectiveFlags,
-        buildId: statedBuildId,
+        buildId: statedBuildId, readiness: v7QualificationReadinessSnapshotOrNull(c),
       });
       return c.json(view);
     } catch (error) { return v7QualificationErrorResponse(c, error); }
@@ -7839,7 +7839,7 @@ export function createApp({
     const body = parsed.body;
     try {
       return c.json(v7Qualification.pause({
-        runId: body.runId, reason: body.reason, note: body.note, actor: ownerIdForRequest(c),
+        runId: body.runId, reason: body.reason, note: body.note, actor: ownerIdForRequest(c), readiness: v7QualificationReadinessSnapshotOrNull(c),
       }));
     } catch (error) { return v7QualificationErrorResponse(c, error); }
   });
@@ -7850,7 +7850,7 @@ export function createApp({
     const body = parsed.body;
     try {
       return c.json(v7Qualification.resume({
-        runId: body.runId, note: body.note, actor: ownerIdForRequest(c),
+        runId: body.runId, note: body.note, actor: ownerIdForRequest(c), readiness: v7QualificationReadinessSnapshotOrNull(c),
       }));
     } catch (error) { return v7QualificationErrorResponse(c, error); }
   });
@@ -7862,7 +7862,7 @@ export function createApp({
     try {
       return c.json(v7Qualification.observe({
         runId: body.runId, checkpointId: body.checkpointId, note: body.note,
-        evidence: body.evidence, actor: ownerIdForRequest(c),
+        evidence: body.evidence, actor: ownerIdForRequest(c), readiness: v7QualificationReadinessSnapshotOrNull(c),
       }));
     } catch (error) { return v7QualificationErrorResponse(c, error); }
   });
@@ -7874,7 +7874,7 @@ export function createApp({
     try {
       return c.json(v7Qualification.recordOutcome({
         runId: body.runId, caseId: body.caseId, outcome: body.outcome,
-        evidence: body.evidence, note: body.note,
+        evidence: body.evidence, note: body.note, readiness: v7QualificationReadinessSnapshotOrNull(c),
       }));
     } catch (error) { return v7QualificationErrorResponse(c, error); }
   });
@@ -7886,7 +7886,7 @@ export function createApp({
     try {
       return c.json(v7Qualification.recordIncident({
         runId: body.runId, type: body.type, severity: body.severity,
-        detail: body.detail, caseId: body.caseId, id: body.id,
+        detail: body.detail, caseId: body.caseId, id: body.id, readiness: v7QualificationReadinessSnapshotOrNull(c),
       }));
     } catch (error) { return v7QualificationErrorResponse(c, error); }
   });
@@ -7897,7 +7897,7 @@ export function createApp({
     const body = parsed.body;
     try {
       return c.json(v7Qualification.resolveIncident({
-        runId: body.runId, id: body.id, resolution: body.resolution,
+        runId: body.runId, id: body.id, resolution: body.resolution, readiness: v7QualificationReadinessSnapshotOrNull(c),
       }));
     } catch (error) { return v7QualificationErrorResponse(c, error); }
   });
@@ -7909,7 +7909,7 @@ export function createApp({
     try {
       return c.json(v7Qualification.recordDefect({
         runId: body.runId, title: body.title, severity: body.severity,
-        caseId: body.caseId, detail: body.detail, id: body.id,
+        caseId: body.caseId, detail: body.detail, id: body.id, readiness: v7QualificationReadinessSnapshotOrNull(c),
       }));
     } catch (error) { return v7QualificationErrorResponse(c, error); }
   });
@@ -7920,7 +7920,7 @@ export function createApp({
     const body = parsed.body;
     try {
       return c.json(v7Qualification.resolveDefect({
-        runId: body.runId, id: body.id, resolution: body.resolution,
+        runId: body.runId, id: body.id, resolution: body.resolution, readiness: v7QualificationReadinessSnapshotOrNull(c),
       }));
     } catch (error) { return v7QualificationErrorResponse(c, error); }
   });
@@ -7931,7 +7931,7 @@ export function createApp({
     const body = parsed.body;
     try {
       return c.json(v7Qualification.dailyLog({
-        runId: body.runId, note: body.note, actor: ownerIdForRequest(c),
+        runId: body.runId, note: body.note, actor: ownerIdForRequest(c), readiness: v7QualificationReadinessSnapshotOrNull(c),
       }));
     } catch (error) { return v7QualificationErrorResponse(c, error); }
   });
@@ -16212,7 +16212,7 @@ self.addEventListener('fetch', (e) => {
             const effectiveFlags = v7QualificationEffectiveFlags();
             if (effectiveFlags) {
               v7Qualification.tickActive({
-                effectiveFlags,
+                effectiveFlags, readiness: v7QualificationBackgroundReadiness(),
                 buildId: typeof v7QualificationBuildId === 'string' && v7QualificationBuildId.trim()
                   ? v7QualificationBuildId.trim() : undefined,
               });

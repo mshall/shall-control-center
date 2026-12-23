@@ -181,6 +181,42 @@ export function normalizeQualificationFlags(flags) {
   return Object.keys(out).length > 0 ? out : null;
 }
 
+/**
+ * Build the readiness probe used by the OPT-IN schedule auto-tick, which has
+ * no HTTP request. When auth is configured the readiness identity check needs
+ * a gate-verified owner context, so a short-lived server-side bootstrap-owner
+ * session is minted for this one evaluation and revoked immediately (the token
+ * is never exposed). Returns the fresh readiness snapshot, or null when the
+ * evaluation is unavailable (the pure gate then fails closed).
+ */
+export function createQualificationBackgroundReadinessProbe({
+  readiness, accountMigration, principalAuthz, ownerId, authRouteGateEnabled,
+} = {}) {
+  return () => {
+    let mintedSessionId = null;
+    try {
+      let authContext = null;
+      if (authRouteGateEnabled === true) {
+        const minted = accountMigration.createSessionForUser({
+          userId: ownerId, idleTtlMs: 60_000, absoluteTtlMs: 60_000,
+        });
+        mintedSessionId = minted.sessionId;
+        authContext = principalAuthz.resolveSession(minted.token);
+      }
+      return readiness.check({
+        recheck: false, target: null,
+        request: { authContext, authSession: null, ownerId },
+      });
+    } catch {
+      return null;
+    } finally {
+      if (mintedSessionId) {
+        try { accountMigration.revokeSession({ sessionId: mintedSessionId, reason: 'v7-qualification-tick-readiness' }); } catch { /* best effort */ }
+      }
+    }
+  };
+}
+
 // ---------------------------------------------------------------------------
 // Runtime envelope seal (outer SHA-256 over the whole persisted state)
 // ---------------------------------------------------------------------------
@@ -349,6 +385,7 @@ export function createV7QualificationRuntime({
       windowTitle: s.window.title,
       status: s.status,
       statusReason: s.statusReason,
+      interruptionReason: s.interruptionReason ?? null,
       owner: s.owner,
       buildId: s.buildId,
       flags: s.flags,
@@ -375,18 +412,88 @@ export function createV7QualificationRuntime({
     };
   }
 
+  /**
+   * The qualified (active) wall-clock segments credited by ONE completed run.
+   * A completed window never credits more than its required duration; a legacy
+   * snapshot without `qualifiedIntervals` credits its duration once, starting
+   * at its recorded start (old accounting behaviour, kept only for old rows).
+   */
+  function completedQualifiedIntervals(snapshot) {
+    const durationMs = Number.isFinite(snapshot.window?.durationMs)
+      ? snapshot.window.durationMs
+      : (Number.isFinite(snapshot.durationMs) ? snapshot.durationMs : 0);
+    const raw = [];
+    if (Array.isArray(snapshot.qualifiedIntervals)) {
+      for (const segment of snapshot.qualifiedIntervals) {
+        if (isRecord(segment) && Number.isFinite(segment.startedAtMs) && Number.isFinite(segment.endedAtMs)
+            && segment.endedAtMs > segment.startedAtMs) {
+          raw.push([segment.startedAtMs, segment.endedAtMs]);
+        }
+      }
+    }
+    if (raw.length === 0) {
+      if (!Number.isFinite(snapshot.startedAtMs)) return [];
+      raw.push([snapshot.startedAtMs, snapshot.startedAtMs + durationMs]);
+    }
+    raw.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    let budgetMs = Math.max(0, durationMs);
+    const capped = [];
+    for (const [startMs, endMs] of raw) {
+      if (budgetMs <= 0) break;
+      const spanMs = endMs - startMs;
+      if (spanMs <= budgetMs) {
+        capped.push([startMs, endMs]);
+        budgetMs -= spanMs;
+      } else {
+        capped.push([startMs, startMs + budgetMs]);
+        budgetMs = 0;
+      }
+    }
+    return capped;
+  }
+
+  /** Total wall-clock length covered by a set of [startMs, endMs] intervals, counted once. */
+  function unionLengthMs(intervals) {
+    if (!Array.isArray(intervals) || intervals.length === 0) return 0;
+    const sorted = [...intervals].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    let total = 0;
+    let currentStart = sorted[0][0];
+    let currentEnd = sorted[0][1];
+    for (let index = 1; index < sorted.length; index += 1) {
+      const [startMs, endMs] = sorted[index];
+      if (startMs <= currentEnd) {
+        currentEnd = Math.max(currentEnd, endMs);
+      } else {
+        total += currentEnd - currentStart;
+        currentStart = startMs;
+        currentEnd = endMs;
+      }
+    }
+    return total + (currentEnd - currentStart);
+  }
+
   function qualificationAccounting(state) {
     const completed = state.plans.filter((entry) => entry.snapshot.status === 'completed');
-    const completedWindowMs = completed.reduce((total, entry) => total + entry.snapshot.window.durationMs, 0);
+    const completedDurationMs = completed.reduce((total, entry) => total + entry.snapshot.window.durationMs, 0);
+    // F2 fix: qualification days are the UNION of the qualified (active)
+    // wall-clock intervals of completed runs. Two overlapping completed windows
+    // therefore count the same wall-clock instant once, never twice. Each run
+    // is capped at its required window duration and legacy snapshots without
+    // interval telemetry are credited that duration once from their start.
+    const intervals = completed.flatMap((entry) => completedQualifiedIntervals(entry.snapshot));
+    const completedWindowMs = unionLengthMs(intervals);
     const qualificationDays = completedWindowMs / V7_QUALIFICATION_MS_PER_DAY;
     return {
+      method: 'qualified_interval_union',
       completedRuns: completed.length,
       completedRunIds: completed.map((entry) => entry.runId),
       completedWindowMs,
+      completedDurationMs,
+      overlapDedupedMs: Math.max(0, completedDurationMs - completedWindowMs),
       qualificationDays,
       note: completed.length === 0
         ? 'No qualification window has completed: 0 real qualification days.'
-        : 'Only completed windows contribute qualification days; unfinished, invalidated or failed runs contribute none.',
+        : 'Only completed windows contribute qualification days, counted once per wall-clock instant (union of their qualified active intervals); overlapping completed windows are de-duplicated; unfinished, invalidated or failed runs contribute none.',
     };
   }
 
@@ -551,14 +658,19 @@ export function createV7QualificationRuntime({
   }
 
   const noteOf = (value) => (typeof value === 'string' && value.trim() ? value : null);
+  // Every runtime observation passes a snapshot: the freshly re-evaluated
+  // readiness object, or null when it could not be evaluated (fails closed).
+  const readinessOf = (input) => (input.readiness === undefined ? null : input.readiness);
 
   function tick(input = {}) {
     const flags = normalizeQualificationFlags(input.effectiveFlags);
     const buildId = typeof input.buildId === 'string' && input.buildId.trim() ? input.buildId.trim() : undefined;
+    const readiness = readinessOf(input);
     return mutate(input, (snapshot, atMs) => tickQualification(snapshot, {
       at: atMs,
       ...(flags ? { flags } : {}),
       ...(buildId !== undefined ? { buildId } : {}),
+      readiness,
       note: noteOf(input.note),
     }));
   }
@@ -575,6 +687,7 @@ export function createV7QualificationRuntime({
     const state = cloneJson(loaded.state);
     const flags = normalizeQualificationFlags(input.effectiveFlags);
     const buildId = typeof input.buildId === 'string' && input.buildId.trim() ? input.buildId.trim() : undefined;
+    const readiness = readinessOf(input);
     const targets = state.plans.filter((entry) => entry.snapshot.status === 'running' || entry.snapshot.status === 'checkpoint_due');
     const results = [];
     let changed = 0;
@@ -585,6 +698,7 @@ export function createV7QualificationRuntime({
           at: atMs,
           ...(flags ? { flags } : {}),
           ...(buildId !== undefined ? { buildId } : {}),
+          readiness,
           note: 'scheduled tick',
         });
         entry.snapshot = next;
@@ -611,24 +725,29 @@ export function createV7QualificationRuntime({
       actor: typeof input.actor === 'string' ? input.actor : null,
       reason: noteOf(input.reason),
       note: noteOf(input.note),
+      readiness: readinessOf(input),
     }));
   }
 
   function resume(input = {}) {
+    const readiness = readinessOf(input);
     return mutate(input, (snapshot, atMs) => resumeQualification(snapshot, {
       at: atMs,
       actor: typeof input.actor === 'string' ? input.actor : null,
       note: noteOf(input.note),
+      readiness,
     }));
   }
 
   function observe(input = {}) {
+    const readiness = readinessOf(input);
     return mutate(input, (snapshot, atMs) => observeQualificationCheckpoint(snapshot, {
       at: atMs,
       checkpointId: input.checkpointId,
       note: noteOf(input.note),
       evidence: input.evidence === undefined ? null : input.evidence,
       actor: typeof input.actor === 'string' ? input.actor : null,
+      readiness,
     }));
   }
 
@@ -639,6 +758,7 @@ export function createV7QualificationRuntime({
       outcome: input.outcome,
       evidence: input.evidence === undefined ? null : input.evidence,
       note: noteOf(input.note),
+      readiness: readinessOf(input),
     }));
   }
 
@@ -650,12 +770,13 @@ export function createV7QualificationRuntime({
       detail: input.detail === undefined ? null : input.detail,
       caseId: input.caseId === undefined ? null : input.caseId,
       id: input.id === undefined ? null : input.id,
+      readiness: readinessOf(input),
     }));
   }
 
   function resolveIncident(input = {}) {
     return mutate(input, (snapshot, atMs) => resolveQualificationIncident(snapshot, {
-      at: atMs, id: input.id, resolution: input.resolution === undefined ? null : input.resolution,
+      at: atMs, id: input.id, resolution: input.resolution === undefined ? null : input.resolution, readiness: readinessOf(input),
     }));
   }
 
@@ -667,12 +788,13 @@ export function createV7QualificationRuntime({
       caseId: input.caseId === undefined ? null : input.caseId,
       detail: input.detail === undefined ? null : input.detail,
       id: input.id === undefined ? null : input.id,
+      readiness: readinessOf(input),
     }));
   }
 
   function resolveDefect(input = {}) {
     return mutate(input, (snapshot, atMs) => resolveQualificationDefect(snapshot, {
-      at: atMs, id: input.id, resolution: input.resolution === undefined ? null : input.resolution,
+      at: atMs, id: input.id, resolution: input.resolution === undefined ? null : input.resolution, readiness: readinessOf(input),
     }));
   }
 
@@ -681,6 +803,7 @@ export function createV7QualificationRuntime({
       at: atMs,
       note: input.note,
       operator: typeof input.actor === 'string' ? input.actor : null,
+      readiness: readinessOf(input),
     }));
   }
 
