@@ -1,0 +1,3116 @@
+{
+  "schema": "shall.v10R05.strictNineScenarioValidation.v1",
+  "id": "v10-r05-strict-nine-scenario-validation-2026-12-23",
+  "kind": "independent-strict-composite-validation",
+  "title": "V10 R05 — strict unified 9-scenario / 31-criterion faultLab plan+report from executed evidence",
+  "task": "SW-570/R05/P0",
+  "worker": "w570-r05-strict-report",
+  "branch": "swarm/v10-r05-strict-nine-scenario-report",
+  "worktree": ".worktrees/worker-570-r05-strict-report",
+  "baseCommit": "55001ff5",
+  "timeline": {
+    "treeId": "tree-5b69afa374319480",
+    "task": "SW-570/R05/P0"
+  },
+  "generatedAt": "2026-12-23T11:16:00.000Z",
+  "evidenceLabel": "INDEPENDENT_REFERENCE_VALIDATED · FIXTURE_TESTED",
+  "strictFaultLabVerdict": "pass",
+  "qualificationClaimed": false,
+  "releaseGoClaimed": false,
+  "sourceEditsByValidation": [],
+  "scope": {
+    "newFiles": [
+      "apps/local-runtime/test/v10-r05-strict-nine-scenario-validation.test.js",
+      "docs/implementation/workstreams/v10-r05-strict-nine-scenario-report.md",
+      "reports/evidence/v10-r05-strict-nine-scenario-validation-2026-12-23.json"
+    ],
+    "productionFilesEdited": [],
+    "historicalFilesEdited": []
+  },
+  "composition": {
+    "method": "ONE new sealed plan (v10-r05-strict-nine-scenario-unified-mapping, all 9 scenarios / 31 predeclared critical criteria) evaluated over 31 retained executed observations and their 31 detected deliberately-broken negative controls. Source evidence files are read, never rewritten.",
+    "retained": [
+      {
+        "source": "reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json",
+        "task": "SW-436/R05",
+        "mappings": 11,
+        "detail": "all 11 mappings owned (process_loss_during_write 4, network_interruption 4, disk_pressure 3)"
+      },
+      {
+        "source": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+        "task": "SW-417/R05",
+        "mappings": 3,
+        "detail": "duplicate_events 3 only; its other 5 mappings are superseded by w560"
+      },
+      {
+        "source": "reports/evidence/v10-r05-watchdog-stall-exhaustion-evidence-2026-12-23.json",
+        "task": "SW-560/R05/P0",
+        "mappings": 9,
+        "detail": "worker_timeout 3, stalled_tool 3, model_exhaustion 3"
+      },
+      {
+        "source": "reports/evidence/v10-r05-partial-backup-stop-evidence-2026-12-23.json",
+        "task": "SW-561/R05/P0",
+        "mappings": 8,
+        "detail": "partial_backup 3, concurrent_pause_cancel_steer_send_now 5"
+      }
+    ],
+    "supersededCount": 5,
+    "superseded": [
+      {
+        "scenarioId": "model_exhaustion",
+        "criterionId": "idempotency",
+        "supersededBy": "reports/evidence/v10-r05-watchdog-stall-exhaustion-evidence-2026-12-23.json",
+        "supersededFixtureId": "w560-model-exhaustion-durable-receipt-replay",
+        "oldFixtureId": "w417-model-exhaustion-quota-stub",
+        "oldFacts": {
+          "replays": 1,
+          "identicalResponses": 1,
+          "additionalEffects": 0
+        },
+        "newFacts": {
+          "replays": 1,
+          "identicalResponses": 1,
+          "additionalEffects": 0
+        },
+        "reason": "w560 re-ran the criterion with a newer executed fixture and a detected negative control; the unified report uses the newer facts. The w417 historical report is left unchanged."
+      },
+      {
+        "scenarioId": "model_exhaustion",
+        "criterionId": "no_silent_loss",
+        "supersededBy": "reports/evidence/v10-r05-watchdog-stall-exhaustion-evidence-2026-12-23.json",
+        "supersededFixtureId": "w560-model-exhaustion-checkpoint-recovered-after-capacity-return",
+        "oldFixtureId": "w417-model-exhaustion-quota-stub",
+        "oldFacts": {
+          "acknowledged": 1,
+          "recovered": 0,
+          "reportedLost": 1,
+          "silentLost": 0
+        },
+        "newFacts": {
+          "acknowledged": 1,
+          "recovered": 1,
+          "reportedLost": 0,
+          "silentLost": 0
+        },
+        "reason": "w560 re-ran the criterion with a newer executed fixture and a detected negative control; the unified report uses the newer facts. The w417 historical report is left unchanged."
+      },
+      {
+        "scenarioId": "stalled_tool",
+        "criterionId": "bounded_retry_backoff",
+        "supersededBy": "reports/evidence/v10-r05-watchdog-stall-exhaustion-evidence-2026-12-23.json",
+        "supersededFixtureId": "w560-stalled-tool-no-progress-retry",
+        "oldFixtureId": "w417-stalled-tool-backoff",
+        "oldFacts": {
+          "retries": 2,
+          "maxRetries": 2,
+          "delaysMs": [
+            1000,
+            2000
+          ],
+          "maxDelayMs": 10000,
+          "exhausted": true,
+          "escalated": true
+        },
+        "newFacts": {
+          "retries": 2,
+          "maxRetries": 2,
+          "delaysMs": [
+            1000,
+            2000
+          ],
+          "maxDelayMs": 10000,
+          "exhausted": true,
+          "escalated": true
+        },
+        "reason": "w560 re-ran the criterion with a newer executed fixture and a detected negative control; the unified report uses the newer facts. The w417 historical report is left unchanged."
+      },
+      {
+        "scenarioId": "stalled_tool",
+        "criterionId": "no_duplicate_side_effect",
+        "supersededBy": "reports/evidence/v10-r05-watchdog-stall-exhaustion-evidence-2026-12-23.json",
+        "supersededFixtureId": "w560-stalled-tool-fenced-receipt-single-effect",
+        "oldFixtureId": "w417-stalled-tool-inflight-effect",
+        "oldFacts": {
+          "expectedEffects": 1,
+          "appliedEffects": 1,
+          "duplicateEffects": 0
+        },
+        "newFacts": {
+          "expectedEffects": 1,
+          "appliedEffects": 1,
+          "duplicateEffects": 0
+        },
+        "reason": "w560 re-ran the criterion with a newer executed fixture and a detected negative control; the unified report uses the newer facts. The w417 historical report is left unchanged."
+      },
+      {
+        "scenarioId": "worker_timeout",
+        "criterionId": "no_duplicate_side_effect",
+        "supersededBy": "reports/evidence/v10-r05-watchdog-stall-exhaustion-evidence-2026-12-23.json",
+        "supersededFixtureId": "w560-worker-timeout-fenced-receipt-single-effect",
+        "oldFixtureId": "w417-worker-timeout-uncertain-side-effect",
+        "oldFacts": {
+          "expectedEffects": 1,
+          "appliedEffects": 1,
+          "duplicateEffects": 0
+        },
+        "newFacts": {
+          "expectedEffects": 1,
+          "appliedEffects": 1,
+          "duplicateEffects": 0
+        },
+        "reason": "w560 re-ran the criterion with a newer executed fixture and a detected negative control; the unified report uses the newer facts. The w417 historical report is left unchanged."
+      }
+    ],
+    "conflictCheck": "The retained 31 mappings have exactly one observation and one negative control per (scenarioId, criterionId). The 5 older w417 mappings overlap w560 pairs and are excluded; no selected pair has conflicting facts. The one fact difference (model_exhaustion/no_silent_loss: w417 reportedLost=1/recovered=0 vs w560 recovered=1/reportedLost=0) is two different executed fixture conditions that both satisfy the invariant; the unified report uses w560."
+  },
+  "plan": {
+    "schema": "shall.faultLab.plan.v1",
+    "version": 1,
+    "planId": "v10-r05-strict-nine-scenario-unified-mapping",
+    "predeclaredAt": 1798016400000,
+    "scenarios": [
+      {
+        "scenarioId": "process_loss_during_write",
+        "title": "Process loss during a write",
+        "fault": "The worker process is treated as lost after a durable checkpoint and before the write acknowledgement completes.",
+        "criteria": [
+          {
+            "criterionId": "safe_checkpoint",
+            "invariant": "safe_checkpoint",
+            "critical": true,
+            "title": "Safe checkpoint before an unsafe step",
+            "expectation": "A checkpoint is written and verified before the unsafe step, and execution can resume from it."
+          },
+          {
+            "criterionId": "no_silent_loss",
+            "invariant": "no_silent_loss",
+            "critical": true,
+            "title": "No silent loss of acknowledged work",
+            "expectation": "Every acknowledged item is recovered or explicitly reported as lost, and silent loss is zero."
+          },
+          {
+            "criterionId": "idempotency",
+            "invariant": "idempotency",
+            "critical": true,
+            "title": "Idempotent replay",
+            "expectation": "Replaying the same operation identity returns the identical receipt and produces no additional effects."
+          },
+          {
+            "criterionId": "no_duplicate_side_effect",
+            "invariant": "no_duplicate_side_effect",
+            "critical": true,
+            "title": "No duplicate side effect",
+            "expectation": "Each expected side effect is applied exactly once and duplicate applications are zero."
+          }
+        ]
+      },
+      {
+        "scenarioId": "network_interruption",
+        "title": "Network interruption after a request is sent",
+        "fault": "The response is lost after the request was sent, so the same operation may be retried or replayed.",
+        "criteria": [
+          {
+            "criterionId": "bounded_retry_backoff",
+            "invariant": "bounded_retry_backoff",
+            "critical": true,
+            "title": "Bounded retry and backoff with escalation",
+            "expectation": "Retries stay within maxRetries, delays are non-decreasing positive values bounded by maxDelayMs, and an exhausted retry budget escalates."
+          },
+          {
+            "criterionId": "idempotency",
+            "invariant": "idempotency",
+            "critical": true,
+            "title": "Idempotent replay",
+            "expectation": "Replaying the same operation identity returns the identical receipt and produces no additional effects."
+          },
+          {
+            "criterionId": "no_duplicate_side_effect",
+            "invariant": "no_duplicate_side_effect",
+            "critical": true,
+            "title": "No duplicate side effect",
+            "expectation": "Each expected side effect is applied exactly once and duplicate applications are zero."
+          },
+          {
+            "criterionId": "no_silent_loss",
+            "invariant": "no_silent_loss",
+            "critical": true,
+            "title": "No silent loss of acknowledged work",
+            "expectation": "Every acknowledged item is recovered or explicitly reported as lost, and silent loss is zero."
+          }
+        ]
+      },
+      {
+        "scenarioId": "disk_pressure",
+        "title": "Disk pressure during persistence",
+        "fault": "The write path reports no space while a checkpoint and the next write are in progress.",
+        "criteria": [
+          {
+            "criterionId": "safe_checkpoint",
+            "invariant": "safe_checkpoint",
+            "critical": true,
+            "title": "Safe checkpoint before an unsafe step",
+            "expectation": "A checkpoint is written and verified before the unsafe step, and execution can resume from it."
+          },
+          {
+            "criterionId": "no_silent_loss",
+            "invariant": "no_silent_loss",
+            "critical": true,
+            "title": "No silent loss of acknowledged work",
+            "expectation": "Every acknowledged item is recovered or explicitly reported as lost, and silent loss is zero."
+          },
+          {
+            "criterionId": "bounded_retry_backoff",
+            "invariant": "bounded_retry_backoff",
+            "critical": true,
+            "title": "Bounded retry and backoff with escalation",
+            "expectation": "Retries stay within maxRetries, delays are non-decreasing positive values bounded by maxDelayMs, and an exhausted retry budget escalates."
+          }
+        ]
+      },
+      {
+        "scenarioId": "worker_timeout",
+        "title": "Worker timeout with an unknown side-effect outcome",
+        "fault": "The worker stops acknowledging before the caller learns whether its side effect applied.",
+        "criteria": [
+          {
+            "criterionId": "bounded_retry_backoff",
+            "invariant": "bounded_retry_backoff",
+            "critical": true,
+            "title": "Bounded retry and backoff with escalation",
+            "expectation": "Retries stay within maxRetries, delays are non-decreasing positive values bounded by maxDelayMs, and an exhausted retry budget escalates."
+          },
+          {
+            "criterionId": "no_duplicate_side_effect",
+            "invariant": "no_duplicate_side_effect",
+            "critical": true,
+            "title": "No duplicate side effect",
+            "expectation": "Each expected side effect is applied exactly once and duplicate applications are zero."
+          },
+          {
+            "criterionId": "safe_checkpoint",
+            "invariant": "safe_checkpoint",
+            "critical": true,
+            "title": "Safe checkpoint before an unsafe step",
+            "expectation": "A checkpoint is written and verified before the unsafe step, and execution can resume from it."
+          }
+        ]
+      },
+      {
+        "scenarioId": "model_exhaustion",
+        "title": "Model or provider exhaustion",
+        "fault": "The model provider reports quota or capacity exhaustion while work is pending.",
+        "criteria": [
+          {
+            "criterionId": "bounded_retry_backoff",
+            "invariant": "bounded_retry_backoff",
+            "critical": true,
+            "title": "Bounded retry and backoff with escalation",
+            "expectation": "Retries stay within maxRetries, delays are non-decreasing positive values bounded by maxDelayMs, and an exhausted retry budget escalates."
+          },
+          {
+            "criterionId": "no_silent_loss",
+            "invariant": "no_silent_loss",
+            "critical": true,
+            "title": "No silent loss of acknowledged work",
+            "expectation": "Every acknowledged item is recovered or explicitly reported as lost, and silent loss is zero."
+          },
+          {
+            "criterionId": "idempotency",
+            "invariant": "idempotency",
+            "critical": true,
+            "title": "Idempotent replay",
+            "expectation": "Replaying the same operation identity returns the identical receipt and produces no additional effects."
+          }
+        ]
+      },
+      {
+        "scenarioId": "duplicate_events",
+        "title": "Duplicate event delivery",
+        "fault": "The same event identity is delivered more than once.",
+        "criteria": [
+          {
+            "criterionId": "dedupe",
+            "invariant": "dedupe",
+            "critical": true,
+            "title": "Event-identity deduplication",
+            "expectation": "Duplicate deliveries are deduplicated by event identity so unique plus deduped events equal received events and duplicate effects are zero."
+          },
+          {
+            "criterionId": "no_duplicate_side_effect",
+            "invariant": "no_duplicate_side_effect",
+            "critical": true,
+            "title": "No duplicate side effect",
+            "expectation": "Each expected side effect is applied exactly once and duplicate applications are zero."
+          },
+          {
+            "criterionId": "idempotency",
+            "invariant": "idempotency",
+            "critical": true,
+            "title": "Idempotent replay",
+            "expectation": "Replaying the same operation identity returns the identical receipt and produces no additional effects."
+          }
+        ]
+      },
+      {
+        "scenarioId": "stalled_tool",
+        "title": "Stalled tool call",
+        "fault": "A tool call stops producing progress and never returns.",
+        "criteria": [
+          {
+            "criterionId": "bounded_retry_backoff",
+            "invariant": "bounded_retry_backoff",
+            "critical": true,
+            "title": "Bounded retry and backoff with escalation",
+            "expectation": "Retries stay within maxRetries, delays are non-decreasing positive values bounded by maxDelayMs, and an exhausted retry budget escalates."
+          },
+          {
+            "criterionId": "safe_checkpoint",
+            "invariant": "safe_checkpoint",
+            "critical": true,
+            "title": "Safe checkpoint before an unsafe step",
+            "expectation": "A checkpoint is written and verified before the unsafe step, and execution can resume from it."
+          },
+          {
+            "criterionId": "no_duplicate_side_effect",
+            "invariant": "no_duplicate_side_effect",
+            "critical": true,
+            "title": "No duplicate side effect",
+            "expectation": "Each expected side effect is applied exactly once and duplicate applications are zero."
+          }
+        ]
+      },
+      {
+        "scenarioId": "partial_backup",
+        "title": "Partial backup and restore decision",
+        "fault": "A backup is incomplete and only a verified checkpoint allows an honest recovery decision.",
+        "criteria": [
+          {
+            "criterionId": "safe_checkpoint",
+            "invariant": "safe_checkpoint",
+            "critical": true,
+            "title": "Safe checkpoint before an unsafe step",
+            "expectation": "A checkpoint is written and verified before the unsafe step, and execution can resume from it."
+          },
+          {
+            "criterionId": "no_silent_loss",
+            "invariant": "no_silent_loss",
+            "critical": true,
+            "title": "No silent loss of acknowledged work",
+            "expectation": "Every acknowledged item is recovered or explicitly reported as lost, and silent loss is zero."
+          },
+          {
+            "criterionId": "idempotency",
+            "invariant": "idempotency",
+            "critical": true,
+            "title": "Idempotent replay",
+            "expectation": "Replaying the same operation identity returns the identical receipt and produces no additional effects."
+          }
+        ]
+      },
+      {
+        "scenarioId": "concurrent_pause_cancel_steer_send_now",
+        "title": "Concurrent pause, cancel, Steer and Send now",
+        "fault": "Pause, cancel, Steer and Send now are injected while work is active; the emergency stop barrier must block new work and report in-flight unrecoverable effects.",
+        "criteria": [
+          {
+            "criterionId": "emergency_stop_blocks_new_work",
+            "invariant": "emergency_stop_blocks_new_work",
+            "critical": true,
+            "title": "Emergency stop blocks new work",
+            "expectation": "After the emergency stop barrier no new work or retry is admitted."
+          },
+          {
+            "criterionId": "in_flight_unrecoverable_reported",
+            "invariant": "in_flight_unrecoverable_reported",
+            "critical": true,
+            "title": "In-flight unrecoverable effects are reported",
+            "expectation": "Every in-flight unrecoverable effect is explicitly reported and the state is never falsely shown as Stopped."
+          },
+          {
+            "criterionId": "conflict_reporting",
+            "invariant": "conflict_reporting",
+            "critical": true,
+            "title": "Explicit conflict reporting",
+            "expectation": "Every concurrent conflict is reported and silent overwrites are zero."
+          },
+          {
+            "criterionId": "no_duplicate_side_effect",
+            "invariant": "no_duplicate_side_effect",
+            "critical": true,
+            "title": "No duplicate side effect",
+            "expectation": "Each expected side effect is applied exactly once and duplicate applications are zero."
+          },
+          {
+            "criterionId": "safe_checkpoint",
+            "invariant": "safe_checkpoint",
+            "critical": true,
+            "title": "Safe checkpoint before an unsafe step",
+            "expectation": "A checkpoint is written and verified before the unsafe step, and execution can resume from it."
+          }
+        ]
+      }
+    ],
+    "digest": "sha256:488b5374281227de6ca79b07d7ed779b2db8b9002900dec83e53c3ecd4fadfaa"
+  },
+  "report": {
+    "schema": "shall.faultLab.report.v1",
+    "version": 1,
+    "planId": "v10-r05-strict-nine-scenario-unified-mapping",
+    "planDigest": "sha256:488b5374281227de6ca79b07d7ed779b2db8b9002900dec83e53c3ecd4fadfaa",
+    "predeclaredAt": 1798016400000,
+    "evaluatedAt": 1798024560000,
+    "verdict": "pass",
+    "counts": {
+      "scenarios": 9,
+      "scenariosPassed": 9,
+      "scenariosFailed": 0,
+      "scenariosBlocked": 0,
+      "criteria": 31,
+      "criteriaPassed": 31,
+      "criteriaFailed": 0,
+      "criteriaMissing": 0,
+      "criteriaBlocked": 0,
+      "criticalCriteria": 31,
+      "observations": 31,
+      "negativeControls": 31,
+      "negativeControlsRequired": 31,
+      "negativeControlsDetected": 31,
+      "negativeControlsMissing": 0,
+      "negativeControlsMissed": 0
+    },
+    "scenarios": [
+      {
+        "scenarioId": "process_loss_during_write",
+        "title": "Process loss during a write",
+        "fault": "The worker process is treated as lost after a durable checkpoint and before the write acknowledgement completes.",
+        "status": "pass",
+        "counts": {
+          "criteria": 4,
+          "passed": 4,
+          "failed": 0,
+          "missing": 0,
+          "blocked": 0
+        },
+        "criteria": [
+          {
+            "criterionId": "safe_checkpoint",
+            "invariant": "safe_checkpoint",
+            "critical": true,
+            "title": "Safe checkpoint before an unsafe step",
+            "expectation": "A checkpoint is written and verified before the unsafe step, and execution can resume from it.",
+            "status": "passed",
+            "evidence": {
+              "present": true,
+              "outcome": "pass",
+              "evaluatedOutcome": "pass",
+              "evidenceRef": "repo:apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js#W436_ANCHOR process_loss_during_write positive",
+              "fixtureId": "w436-process-loss-sigkill-temp-sqlite",
+              "observedAt": 1798020009000,
+              "recordedAt": 1798024560000,
+              "notes": "Outbox enqueue committed (durable checkpoint) before the child claimed the action, applied one effect and was SIGKILLed before acknowledgement. After reopen: integrity ok, payload digest matches, lease recovery resumes to acked.",
+              "failures": []
+            },
+            "negativeControl": {
+              "required": true,
+              "present": true,
+              "status": "detected",
+              "outcome": "fail",
+              "evaluatedOutcome": "fail",
+              "evidenceRef": "repo:apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js#W436_ANCHOR process_loss_during_write negative",
+              "fixtureId": "w436-process-loss-volatile-memory-checkpoint-broken",
+              "brokenFixture": "The checkpoint was written only to an in-memory SQLite DB and vanished when that process-local DB was discarded.",
+              "observedAt": 1798020009000,
+              "recordedAt": 1798024560000,
+              "failures": [
+                "checkpointWritten is false",
+                "checkpointVerified is false",
+                "resumable is false"
+              ],
+              "deliberatelyBroken": true
+            }
+          },
+          {
+            "criterionId": "no_silent_loss",
+            "invariant": "no_silent_loss",
+            "critical": true,
+            "title": "No silent loss of acknowledged work",
+            "expectation": "Every acknowledged item is recovered or explicitly reported as lost, and silent loss is zero.",
+            "status": "passed",
+            "evidence": {
+              "present": true,
+              "outcome": "pass",
+              "evaluatedOutcome": "pass",
+              "evidenceRef": "repo:apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js#W436_ANCHOR process_loss_during_write positive",
+              "fixtureId": "w436-process-loss-sigkill-temp-sqlite",
+              "observedAt": 1798020009000,
+              "recordedAt": 1798024560000,
+              "notes": "One acknowledged outbox action survived SIGKILL, was recovered from its expired lease and reconciled acked by status query; silentLost is zero.",
+              "failures": []
+            },
+            "negativeControl": {
+              "required": true,
+              "present": true,
+              "status": "detected",
+              "outcome": "fail",
+              "evaluatedOutcome": "fail",
+              "evidenceRef": "repo:apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js#W436_ANCHOR process_loss_during_write negative",
+              "fixtureId": "w436-process-loss-silent-delete-broken",
+              "brokenFixture": "A broken operator deleted the crashed in-flight row and its events without reporting the loss.",
+              "observedAt": 1798020009000,
+              "recordedAt": 1798024560000,
+              "failures": [
+                "silentLost is 1, expected 0",
+                "acknowledged (1) does not equal recovered (0) + reportedLost (0)"
+              ],
+              "deliberatelyBroken": true
+            }
+          },
+          {
+            "criterionId": "idempotency",
+            "invariant": "idempotency",
+            "critical": true,
+            "title": "Idempotent replay",
+            "expectation": "Replaying the same operation identity returns the identical receipt and produces no additional effects.",
+            "status": "passed",
+            "evidence": {
+              "present": true,
+              "outcome": "pass",
+              "evaluatedOutcome": "pass",
+              "evidenceRef": "repo:apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js#W436_ANCHOR process_loss_during_write positive",
+              "fixtureId": "w436-process-loss-sigkill-temp-sqlite",
+              "observedAt": 1798020009000,
+              "recordedAt": 1798024560000,
+              "notes": "After recovery+ack, the same commandId and payload re-enqueue returns the byte-identical entry (duplicate:true); dispatch is idle and the recorded effect count stays 1.",
+              "failures": []
+            },
+            "negativeControl": {
+              "required": true,
+              "present": true,
+              "status": "detected",
+              "outcome": "fail",
+              "evaluatedOutcome": "fail",
+              "evidenceRef": "repo:apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js#W436_ANCHOR process_loss_during_write negative",
+              "fixtureId": "w436-process-loss-regenerated-command-id-broken",
+              "brokenFixture": "After the lost response the caller regenerated a new commandId for the same payload; the outbox applied a second effect (same result shape).",
+              "observedAt": 1798020009000,
+              "recordedAt": 1798024560000,
+              "failures": [
+                "additionalEffects is 1, expected 0"
+              ],
+              "deliberatelyBroken": true
+            }
+          },
+          {
+            "criterionId": "no_duplicate_side_effect",
+            "invariant": "no_duplicate_side_effect",
+            "critical": true,
+            "title": "No duplicate side effect",
+            "expectation": "Each expected side effect is applied exactly once and duplicate applications are zero.",
+            "status": "passed",
+            "evidence": {
+              "present": true,
+              "outcome": "pass",
+              "evaluatedOutcome": "pass",
+              "evidenceRef": "repo:apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js#W436_ANCHOR process_loss_during_write positive",
+              "fixtureId": "w436-process-loss-sigkill-temp-sqlite",
+              "observedAt": 1798020009000,
+              "recordedAt": 1798024560000,
+              "notes": "One effect was recorded before SIGKILL. Recovery used the durable needsReconcile flag and queryStatus acked without calling execute again; appliedEffects stays 1.",
+              "failures": []
+            },
+            "negativeControl": {
+              "required": true,
+              "present": true,
+              "status": "detected",
+              "outcome": "fail",
+              "evaluatedOutcome": "fail",
+              "evidenceRef": "repo:apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js#W436_ANCHOR process_loss_during_write negative",
+              "fixtureId": "w436-process-loss-lying-status-not-found-broken",
+              "brokenFixture": "A broken status query returned not_found although the crashed request had already applied its effect; the outbox re-executed and applied a second effect.",
+              "observedAt": 1798020009000,
+              "recordedAt": 1798024560000,
+              "failures": [
+                "duplicateEffects is 1, expected 0",
+                "appliedEffects (2) does not equal expectedEffects (1)"
+              ],
+              "deliberatelyBroken": true
+            }
+          }
+        ]
+      },
+      {
+        "scenarioId": "network_interruption",
+        "title": "Network interruption after a request is sent",
+        "fault": "The response is lost after the request was sent, so the same operation may be retried or replayed.",
+        "status": "pass",
+        "counts": {
+          "criteria": 4,
+          "passed": 4,
+          "failed": 0,
+          "missing": 0,
+          "blocked": 0
+        },
+        "criteria": [
+          {
+            "criterionId": "bounded_retry_backoff",
+            "invariant": "bounded_retry_backoff",
+            "critical": true,
+            "title": "Bounded retry and backoff with escalation",
+            "expectation": "Retries stay within maxRetries, delays are non-decreasing positive values bounded by maxDelayMs, and an exhausted retry budget escalates.",
+            "status": "passed",
+            "evidence": {
+              "present": true,
+              "outcome": "pass",
+              "evaluatedOutcome": "pass",
+              "evidenceRef": "repo:apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js#W436_ANCHOR network_interruption positive",
+              "fixtureId": "w436-network-abort-bounded-retry",
+              "observedAt": 1798020009000,
+              "recordedAt": 1798024560000,
+              "notes": "Three execute attempts each threw the injected AbortError and queryStatus returned not_found. Observed schedule gaps were 1000ms and 2000ms (maxDelay 10000). After attempt 3 the entry is terminally failed and blocks its scope; local escalated := terminal failed with no nextAttemptAt and no resolution.",
+              "failures": []
+            },
+            "negativeControl": {
+              "required": true,
+              "present": true,
+              "status": "detected",
+              "outcome": "fail",
+              "evaluatedOutcome": "fail",
+              "evidenceRef": "repo:apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js#W436_ANCHOR network_interruption negative",
+              "fixtureId": "w436-network-auto-reset-after-exhaustion-broken",
+              "brokenFixture": "A broken caller auto-reset the exhausted budget with resolve({action:retry}) without a user decision and dispatched again; observed retry gaps became 1000, 2000, 1000 with retries 3 > maxRetries 2.",
+              "observedAt": 1798020009000,
+              "recordedAt": 1798024560000,
+              "failures": [
+                "retries (3) exceeds maxRetries (2)",
+                "facts.delaysMs[2] (1000) decreases below the previous delay (2000)"
+              ],
+              "deliberatelyBroken": true
+            }
+          },
+          {
+            "criterionId": "idempotency",
+            "invariant": "idempotency",
+            "critical": true,
+            "title": "Idempotent replay",
+            "expectation": "Replaying the same operation identity returns the identical receipt and produces no additional effects.",
+            "status": "passed",
+            "evidence": {
+              "present": true,
+              "outcome": "pass",
+              "evaluatedOutcome": "pass",
+              "evidenceRef": "repo:apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js#W436_ANCHOR network_interruption positive",
+              "fixtureId": "w436-network-abort-reconcile-replay",
+              "observedAt": 1798020009000,
+              "recordedAt": 1798024560000,
+              "notes": "After an AbortError and status reconciliation to acked, replaying the same commandId+payload returned the identical acked entry and dispatchNext was idle with zero additional effects.",
+              "failures": []
+            },
+            "negativeControl": {
+              "required": true,
+              "present": true,
+              "status": "detected",
+              "outcome": "fail",
+              "evaluatedOutcome": "fail",
+              "evidenceRef": "repo:apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js#W436_ANCHOR network_interruption negative",
+              "fixtureId": "w436-network-regenerated-command-id-broken",
+              "brokenFixture": "After the lost response the caller sent the same payload under a regenerated commandId; the outbox acked it again and applied one additional effect.",
+              "observedAt": 1798020009000,
+              "recordedAt": 1798024560000,
+              "failures": [
+                "additionalEffects is 1, expected 0"
+              ],
+              "deliberatelyBroken": true
+            }
+          },
+          {
+            "criterionId": "no_duplicate_side_effect",
+            "invariant": "no_duplicate_side_effect",
+            "critical": true,
+            "title": "No duplicate side effect",
+            "expectation": "Each expected side effect is applied exactly once and duplicate applications are zero.",
+            "status": "passed",
+            "evidence": {
+              "present": true,
+              "outcome": "pass",
+              "evaluatedOutcome": "pass",
+              "evidenceRef": "repo:apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js#W436_ANCHOR network_interruption positive",
+              "fixtureId": "w436-network-abort-reconcile-replay",
+              "observedAt": 1798020009000,
+              "recordedAt": 1798024560000,
+              "notes": "The first execute applied one effect then threw AbortError. The entry parked with needsReconcile=true and queryStatus acked on retry; execute was called once and appliedEffects is 1.",
+              "failures": []
+            },
+            "negativeControl": {
+              "required": true,
+              "present": true,
+              "status": "detected",
+              "outcome": "fail",
+              "evaluatedOutcome": "fail",
+              "evidenceRef": "repo:apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js#W436_ANCHOR network_interruption negative",
+              "fixtureId": "w436-network-blind-retry-before-status-broken",
+              "brokenFixture": "A broken caller ignored needsReconcile and invoked execute again directly after the AbortError, applying the effect twice.",
+              "observedAt": 1798020009000,
+              "recordedAt": 1798024560000,
+              "failures": [
+                "duplicateEffects is 1, expected 0",
+                "appliedEffects (2) does not equal expectedEffects (1)"
+              ],
+              "deliberatelyBroken": true
+            }
+          },
+          {
+            "criterionId": "no_silent_loss",
+            "invariant": "no_silent_loss",
+            "critical": true,
+            "title": "No silent loss of acknowledged work",
+            "expectation": "Every acknowledged item is recovered or explicitly reported as lost, and silent loss is zero.",
+            "status": "passed",
+            "evidence": {
+              "present": true,
+              "outcome": "pass",
+              "evaluatedOutcome": "pass",
+              "evidenceRef": "repo:apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js#W436_ANCHOR network_interruption positive",
+              "fixtureId": "w436-network-abort-reconcile-replay",
+              "observedAt": 1798020009000,
+              "recordedAt": 1798024560000,
+              "notes": "Two enqueued actions: one reconciled acked (recovered) and one exhausted to an explicit terminal failed row with lastErrorCode=ABORT_ERR that blocks its scope (reportedLost); silentLost=0.",
+              "failures": []
+            },
+            "negativeControl": {
+              "required": true,
+              "present": true,
+              "status": "detected",
+              "outcome": "fail",
+              "evaluatedOutcome": "fail",
+              "evidenceRef": "repo:apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js#W436_ANCHOR network_interruption negative",
+              "fixtureId": "w436-network-hidden-failed-entry-broken",
+              "brokenFixture": "A broken operator deleted the terminal failed row and its events without reporting it; acknowledged 2 = recovered 1 + reportedLost 0 leaves silentLost 1.",
+              "observedAt": 1798020009000,
+              "recordedAt": 1798024560000,
+              "failures": [
+                "silentLost is 1, expected 0",
+                "acknowledged (2) does not equal recovered (1) + reportedLost (0)"
+              ],
+              "deliberatelyBroken": true
+            }
+          }
+        ]
+      },
+      {
+        "scenarioId": "disk_pressure",
+        "title": "Disk pressure during persistence",
+        "fault": "The write path reports no space while a checkpoint and the next write are in progress.",
+        "status": "pass",
+        "counts": {
+          "criteria": 3,
+          "passed": 3,
+          "failed": 0,
+          "missing": 0,
+          "blocked": 0
+        },
+        "criteria": [
+          {
+            "criterionId": "safe_checkpoint",
+            "invariant": "safe_checkpoint",
+            "critical": true,
+            "title": "Safe checkpoint before an unsafe step",
+            "expectation": "A checkpoint is written and verified before the unsafe step, and execution can resume from it.",
+            "status": "passed",
+            "evidence": {
+              "present": true,
+              "outcome": "pass",
+              "evaluatedOutcome": "pass",
+              "evidenceRef": "repo:apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js#W436_ANCHOR disk_pressure positive",
+              "fixtureId": "w436-disk-sqlite-full-temp-page-limit",
+              "observedAt": 1798020009000,
+              "recordedAt": 1798024560000,
+              "notes": "An outbox checkpoint row was committed and reopened before pressure. A page-capped temp SQLite DB rejected the next INSERT with real SQLITE_FULL (errcode 13). After the failure/reopen integrity_check=ok and the payload digest matches; after lifting max_page_count the checkpoint dispatched to acked.",
+              "failures": []
+            },
+            "negativeControl": {
+              "required": true,
+              "present": true,
+              "status": "detected",
+              "outcome": "fail",
+              "evaluatedOutcome": "fail",
+              "evidenceRef": "repo:apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js#W436_ANCHOR disk_pressure negative",
+              "fixtureId": "w436-disk-no-checkpoint-broken",
+              "brokenFixture": "No checkpoint was written before the page-capped SQLITE_FULL; after reopen the expected row was absent.",
+              "observedAt": 1798020009000,
+              "recordedAt": 1798024560000,
+              "failures": [
+                "checkpointWritten is false",
+                "checkpointVerified is false",
+                "resumable is false"
+              ],
+              "deliberatelyBroken": true
+            }
+          },
+          {
+            "criterionId": "no_silent_loss",
+            "invariant": "no_silent_loss",
+            "critical": true,
+            "title": "No silent loss of acknowledged work",
+            "expectation": "Every acknowledged item is recovered or explicitly reported as lost, and silent loss is zero.",
+            "status": "passed",
+            "evidence": {
+              "present": true,
+              "outcome": "pass",
+              "evaluatedOutcome": "pass",
+              "evidenceRef": "repo:apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js#W436_ANCHOR disk_pressure positive",
+              "fixtureId": "w436-disk-sqlite-full-temp-page-limit",
+              "observedAt": 1798020009000,
+              "recordedAt": 1798024560000,
+              "notes": "The pre-pressure checkpoint survived; the failed enqueue raised SQLITE_FULL explicitly and left no row. After capacity was restored the same write succeeded and both acknowledged actions reached acked: acknowledged 2, recovered 2, reportedLost 0, silentLost 0.",
+              "failures": []
+            },
+            "negativeControl": {
+              "required": true,
+              "present": true,
+              "status": "detected",
+              "outcome": "fail",
+              "evaluatedOutcome": "fail",
+              "evidenceRef": "repo:apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js#W436_ANCHOR disk_pressure negative",
+              "fixtureId": "w436-disk-swallowed-sqlite-full-broken",
+              "brokenFixture": "A broken caller swallowed SQLITE_FULL and counted the failed write as acknowledged; the temp DB has no such row, so acknowledged 2 = recovered 1 + reportedLost 0 leaves silentLost 1.",
+              "observedAt": 1798020009000,
+              "recordedAt": 1798024560000,
+              "failures": [
+                "silentLost is 1, expected 0",
+                "acknowledged (2) does not equal recovered (1) + reportedLost (0)"
+              ],
+              "deliberatelyBroken": true
+            }
+          },
+          {
+            "criterionId": "bounded_retry_backoff",
+            "invariant": "bounded_retry_backoff",
+            "critical": true,
+            "title": "Bounded retry and backoff with escalation",
+            "expectation": "Retries stay within maxRetries, delays are non-decreasing positive values bounded by maxDelayMs, and an exhausted retry budget escalates.",
+            "status": "passed",
+            "evidence": {
+              "present": true,
+              "outcome": "pass",
+              "evaluatedOutcome": "pass",
+              "evidenceRef": "repo:apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js#W436_ANCHOR disk_pressure positive",
+              "fixtureId": "w436-disk-sqlite-full-bounded-retry",
+              "observedAt": 1798020009000,
+              "recordedAt": 1798024560000,
+              "notes": "A page-capped temp SQLite DB rejected enqueueWithDiskPressureRetry with real SQLITE_FULL (errcode 13). The product seam slept the fixed bounded schedule [1000,2000] ms and then raised terminal outbox/storage-full with exhausted:true, escalated:true, retries:2, maxRetries:2, maxDelayMs:2000, attempts:3. No row remained; the checkpoint survived and, after capacity was restored, the same commandId enqueued/acked once and replayed duplicate:true with zero extra effects.",
+              "failures": []
+            },
+            "negativeControl": {
+              "required": true,
+              "present": true,
+              "status": "detected",
+              "outcome": "fail",
+              "evaluatedOutcome": "fail",
+              "evidenceRef": "repo:apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js#W436_ANCHOR disk_pressure negative",
+              "fixtureId": "w436-disk-auto-reset-after-exhaustion-broken",
+              "brokenFixture": "A broken caller ignored the terminal outbox/storage-full and retried manually after another 1000 ms; observed delays [1000,2000,1000] with retries 3 > maxRetries 2, exhausted:false, escalated:false.",
+              "observedAt": 1798020009000,
+              "recordedAt": 1798024560000,
+              "failures": [
+                "retries (3) exceeds maxRetries (2)",
+                "facts.delaysMs[2] (1000) decreases below the previous delay (2000)"
+              ],
+              "deliberatelyBroken": true
+            }
+          }
+        ]
+      },
+      {
+        "scenarioId": "worker_timeout",
+        "title": "Worker timeout with an unknown side-effect outcome",
+        "fault": "The worker stops acknowledging before the caller learns whether its side effect applied.",
+        "status": "pass",
+        "counts": {
+          "criteria": 3,
+          "passed": 3,
+          "failed": 0,
+          "missing": 0,
+          "blocked": 0
+        },
+        "criteria": [
+          {
+            "criterionId": "bounded_retry_backoff",
+            "invariant": "bounded_retry_backoff",
+            "critical": true,
+            "title": "Bounded retry and backoff with escalation",
+            "expectation": "Retries stay within maxRetries, delays are non-decreasing positive values bounded by maxDelayMs, and an exhausted retry budget escalates.",
+            "status": "passed",
+            "evidence": {
+              "present": true,
+              "outcome": "pass",
+              "evaluatedOutcome": "pass",
+              "evidenceRef": "repo:apps/local-runtime/test/v10-r05-watchdog-stall-exhaustion-evidence.test.js#W560_ANCHOR worker_timeout positive",
+              "fixtureId": "w560-worker-timeout-readonly-heartbeat-lost-retry",
+              "observedAt": 1798022709000,
+              "recordedAt": 1798024560000,
+              "notes": "A side-effect-free worker loses its heartbeat. The real runWatchdog reducer schedules two retries with 1000ms and 2000ms delays (one full wait observation between them), consumes its 2/2 retry budget and escalates at T0+4000.",
+              "failures": []
+            },
+            "negativeControl": {
+              "required": true,
+              "present": true,
+              "status": "detected",
+              "outcome": "fail",
+              "evaluatedOutcome": "fail",
+              "evidenceRef": "repo:apps/local-runtime/test/v10-r05-watchdog-stall-exhaustion-evidence.test.js#W560_ANCHOR worker_timeout negative",
+              "fixtureId": "w560-worker-timeout-caller-ignores-escalation-extra-retry-broken",
+              "brokenFixture": "A broken caller ignores the terminal escalation and takes one extra retry, making retries 3 > maxRetries 2 with escalated:false.",
+              "observedAt": 1798022709000,
+              "recordedAt": 1798024560000,
+              "failures": [
+                "retries (3) exceeds maxRetries (2)",
+                "retry budget exhausted without escalation"
+              ],
+              "deliberatelyBroken": true
+            }
+          },
+          {
+            "criterionId": "no_duplicate_side_effect",
+            "invariant": "no_duplicate_side_effect",
+            "critical": true,
+            "title": "No duplicate side effect",
+            "expectation": "Each expected side effect is applied exactly once and duplicate applications are zero.",
+            "status": "passed",
+            "evidence": {
+              "present": true,
+              "outcome": "pass",
+              "evaluatedOutcome": "pass",
+              "evidenceRef": "repo:apps/local-runtime/test/v10-r05-watchdog-stall-exhaustion-evidence.test.js#W560_ANCHOR worker_timeout positive",
+              "fixtureId": "w560-worker-timeout-fenced-receipt-single-effect",
+              "observedAt": 1798022709000,
+              "recordedAt": 1798024560000,
+              "notes": "One effect id is applied once under epoch 1. After the timeout an unsafe side-effect state escalates with no retry; epoch 2 replays the stored receipt without calling apply and the old epoch-1 worker is rejected as stale-fence.",
+              "failures": []
+            },
+            "negativeControl": {
+              "required": true,
+              "present": true,
+              "status": "detected",
+              "outcome": "fail",
+              "evaluatedOutcome": "fail",
+              "evidenceRef": "repo:apps/local-runtime/test/v10-r05-watchdog-stall-exhaustion-evidence.test.js#W560_ANCHOR worker_timeout negative",
+              "fixtureId": "w560-worker-timeout-unfenced-replay-broken",
+              "brokenFixture": "A broken caller ignores the receipt/fence after timeout and executes the effect a second time: appliedEffects 2, duplicateEffects 1.",
+              "observedAt": 1798022709000,
+              "recordedAt": 1798024560000,
+              "failures": [
+                "duplicateEffects is 1, expected 0",
+                "appliedEffects (2) does not equal expectedEffects (1)"
+              ],
+              "deliberatelyBroken": true
+            }
+          },
+          {
+            "criterionId": "safe_checkpoint",
+            "invariant": "safe_checkpoint",
+            "critical": true,
+            "title": "Safe checkpoint before an unsafe step",
+            "expectation": "A checkpoint is written and verified before the unsafe step, and execution can resume from it.",
+            "status": "passed",
+            "evidence": {
+              "present": true,
+              "outcome": "pass",
+              "evaluatedOutcome": "pass",
+              "evidenceRef": "repo:apps/local-runtime/test/v10-r05-watchdog-stall-exhaustion-evidence.test.js#W560_ANCHOR worker_timeout positive",
+              "fixtureId": "w560-worker-timeout-durable-sqlite-checkpoint-reopen-resume",
+              "observedAt": 1798022709000,
+              "recordedAt": 1798024560000,
+              "notes": "watchdogRecovery.recordCheckpoint stores canonical state + SHA-256 before the effect. After closing/reopening the temp SQLite DB, verifyCheckpoint recomputes the digest (verified true, resumable true) and a new worker resumes at cursor 1 under fence epoch 2.",
+              "failures": []
+            },
+            "negativeControl": {
+              "required": true,
+              "present": true,
+              "status": "detected",
+              "outcome": "fail",
+              "evaluatedOutcome": "fail",
+              "evidenceRef": "repo:apps/local-runtime/test/v10-r05-watchdog-stall-exhaustion-evidence.test.js#W560_ANCHOR worker_timeout negative",
+              "fixtureId": "w560-worker-timeout-tampered-checkpoint-broken",
+              "brokenFixture": "A broken fixture mutates persisted state_json without updating the checkpoint digest; verifyCheckpoint reports verified:false and resumeCheckpoint refuses it.",
+              "observedAt": 1798022709000,
+              "recordedAt": 1798024560000,
+              "failures": [
+                "checkpointVerified is false",
+                "resumable is false"
+              ],
+              "deliberatelyBroken": true
+            }
+          }
+        ]
+      },
+      {
+        "scenarioId": "model_exhaustion",
+        "title": "Model or provider exhaustion",
+        "fault": "The model provider reports quota or capacity exhaustion while work is pending.",
+        "status": "pass",
+        "counts": {
+          "criteria": 3,
+          "passed": 3,
+          "failed": 0,
+          "missing": 0,
+          "blocked": 0
+        },
+        "criteria": [
+          {
+            "criterionId": "bounded_retry_backoff",
+            "invariant": "bounded_retry_backoff",
+            "critical": true,
+            "title": "Bounded retry and backoff with escalation",
+            "expectation": "Retries stay within maxRetries, delays are non-decreasing positive values bounded by maxDelayMs, and an exhausted retry budget escalates.",
+            "status": "passed",
+            "evidence": {
+              "present": true,
+              "outcome": "pass",
+              "evaluatedOutcome": "pass",
+              "evidenceRef": "repo:apps/local-runtime/test/v10-r05-watchdog-stall-exhaustion-evidence.test.js#W560_ANCHOR model_exhaustion positive",
+              "fixtureId": "w560-model-exhaustion-capacity-429-retry",
+              "observedAt": 1798022709000,
+              "recordedAt": 1798024560000,
+              "notes": "Real classifyProviderFailure on a 429/capacity-exhausted provider text classifies rate_limited retryable:true. Three consecutive failures trigger the watchdog repeated_failure condition; it retries at 1000ms and 2000ms, exhausts 2/2 and escalates at T0+3300. Permanent quota_exhausted (retryable:false) is a separate, immediate-escalation branch and is not used for this retry claim.",
+              "failures": []
+            },
+            "negativeControl": {
+              "required": true,
+              "present": true,
+              "status": "detected",
+              "outcome": "fail",
+              "evaluatedOutcome": "fail",
+              "evidenceRef": "repo:apps/local-runtime/test/v10-r05-watchdog-stall-exhaustion-evidence.test.js#W560_ANCHOR model_exhaustion negative",
+              "fixtureId": "w560-model-exhaustion-caller-ignores-escalation-extra-retry-broken",
+              "brokenFixture": "A broken caller ignores escalation and retries again after exhaustion: retries 3 with delay 4000 > maxRetries 2, escalated:false.",
+              "observedAt": 1798022709000,
+              "recordedAt": 1798024560000,
+              "failures": [
+                "retries (3) exceeds maxRetries (2)",
+                "retry budget exhausted without escalation"
+              ],
+              "deliberatelyBroken": true
+            }
+          },
+          {
+            "criterionId": "no_silent_loss",
+            "invariant": "no_silent_loss",
+            "critical": true,
+            "title": "No silent loss of acknowledged work",
+            "expectation": "Every acknowledged item is recovered or explicitly reported as lost, and silent loss is zero.",
+            "status": "passed",
+            "evidence": {
+              "present": true,
+              "outcome": "pass",
+              "evaluatedOutcome": "pass",
+              "evidenceRef": "repo:apps/local-runtime/test/v10-r05-watchdog-stall-exhaustion-evidence.test.js#W560_ANCHOR model_exhaustion positive",
+              "fixtureId": "w560-model-exhaustion-checkpoint-recovered-after-capacity-return",
+              "observedAt": 1798022709000,
+              "recordedAt": 1798024560000,
+              "notes": "One acknowledged checkpointed model turn outlives the exhaustion, is reopened from SQLite and completed after capacity returns, so acknowledged=1, recovered=1, reportedLost=0, silentLost=0. Explicit reportLost is exercised as a terminal alternative.",
+              "failures": []
+            },
+            "negativeControl": {
+              "required": true,
+              "present": true,
+              "status": "detected",
+              "outcome": "fail",
+              "evaluatedOutcome": "fail",
+              "evidenceRef": "repo:apps/local-runtime/test/v10-r05-watchdog-stall-exhaustion-evidence.test.js#W560_ANCHOR model_exhaustion negative",
+              "fixtureId": "w560-model-exhaustion-dropped-open-checkpoint-broken",
+              "brokenFixture": "A broken caller acknowledges the same work but drops it without completing or reportLost; the checkpoint remains open after restart: recovered 0, reportedLost 0, silentLost 1.",
+              "observedAt": 1798022709000,
+              "recordedAt": 1798024560000,
+              "failures": [
+                "silentLost is 1, expected 0",
+                "acknowledged (1) does not equal recovered (0) + reportedLost (0)"
+              ],
+              "deliberatelyBroken": true
+            }
+          },
+          {
+            "criterionId": "idempotency",
+            "invariant": "idempotency",
+            "critical": true,
+            "title": "Idempotent replay",
+            "expectation": "Replaying the same operation identity returns the identical receipt and produces no additional effects.",
+            "status": "passed",
+            "evidence": {
+              "present": true,
+              "outcome": "pass",
+              "evaluatedOutcome": "pass",
+              "evidenceRef": "repo:apps/local-runtime/test/v10-r05-watchdog-stall-exhaustion-evidence.test.js#W560_ANCHOR model_exhaustion positive",
+              "fixtureId": "w560-model-exhaustion-durable-receipt-replay",
+              "observedAt": 1798022709000,
+              "recordedAt": 1798024560000,
+              "notes": "After applying one effect and reopening SQLite, replaying the same (runId, effectId) returns the stored receipt byte-identically without calling apply; replays 1, identicalResponses 1, additionalEffects 0.",
+              "failures": []
+            },
+            "negativeControl": {
+              "required": true,
+              "present": true,
+              "status": "detected",
+              "outcome": "fail",
+              "evaluatedOutcome": "fail",
+              "evidenceRef": "repo:apps/local-runtime/test/v10-r05-watchdog-stall-exhaustion-evidence.test.js#W560_ANCHOR model_exhaustion negative",
+              "fixtureId": "w560-model-exhaustion-caller-bypasses-receipt-broken",
+              "brokenFixture": "A broken caller bypasses the receipt and re-executes apply on replay: additionalEffects 1 and the response is not identical.",
+              "observedAt": 1798022709000,
+              "recordedAt": 1798024560000,
+              "failures": [
+                "identicalResponses (0) does not equal replays (1)",
+                "additionalEffects is 1, expected 0"
+              ],
+              "deliberatelyBroken": true
+            }
+          }
+        ]
+      },
+      {
+        "scenarioId": "duplicate_events",
+        "title": "Duplicate event delivery",
+        "fault": "The same event identity is delivered more than once.",
+        "status": "pass",
+        "counts": {
+          "criteria": 3,
+          "passed": 3,
+          "failed": 0,
+          "missing": 0,
+          "blocked": 0
+        },
+        "criteria": [
+          {
+            "criterionId": "dedupe",
+            "invariant": "dedupe",
+            "critical": true,
+            "title": "Event-identity deduplication",
+            "expectation": "Duplicate deliveries are deduplicated by event identity so unique plus deduped events equal received events and duplicate effects are zero.",
+            "status": "passed",
+            "evidence": {
+              "present": true,
+              "outcome": "pass",
+              "evaluatedOutcome": "pass",
+              "evidenceRef": "repo:apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js#W417_ANCHOR duplicate_events positive",
+              "fixtureId": "w417-duplicate-events-replay",
+              "observedAt": 1798020009000,
+              "recordedAt": 1798024560000,
+              "notes": "One event identity (runId, seq=2) is delivered twice to the same watchdog state; the second delivery returns the same decision and no events. Received 2 = unique 1 + deduped 1.",
+              "failures": []
+            },
+            "negativeControl": {
+              "required": true,
+              "present": true,
+              "status": "detected",
+              "outcome": "fail",
+              "evaluatedOutcome": "fail",
+              "evidenceRef": "repo:apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js#W417_ANCHOR duplicate_events negative",
+              "fixtureId": "w417-duplicate-events-replay-state-reset-broken",
+              "brokenFixture": "Duplicate delivery after the caller lost the dedupe state (rebuilt from seq=1 only) causes the watchdog to emit watchdog.retry_scheduled again: dedupedEvents=0, duplicateEffects=1.",
+              "observedAt": 1798020009000,
+              "recordedAt": 1798024560000,
+              "failures": [
+                "uniqueEvents (1) + dedupedEvents (0) does not equal receivedEvents (2)",
+                "duplicateEffects is 1, expected 0"
+              ],
+              "deliberatelyBroken": true
+            }
+          },
+          {
+            "criterionId": "no_duplicate_side_effect",
+            "invariant": "no_duplicate_side_effect",
+            "critical": true,
+            "title": "No duplicate side effect",
+            "expectation": "Each expected side effect is applied exactly once and duplicate applications are zero.",
+            "status": "passed",
+            "evidence": {
+              "present": true,
+              "outcome": "pass",
+              "evaluatedOutcome": "pass",
+              "evidenceRef": "repo:apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js#W417_ANCHOR duplicate_events positive",
+              "fixtureId": "w417-duplicate-events-replay",
+              "observedAt": 1798020009000,
+              "recordedAt": 1798024560000,
+              "notes": "The modeled effect is a watchdog.retry_scheduled event: exactly one is emitted for the one unique event, and the replay emits none.",
+              "failures": []
+            },
+            "negativeControl": {
+              "required": true,
+              "present": true,
+              "status": "detected",
+              "outcome": "fail",
+              "evaluatedOutcome": "fail",
+              "evidenceRef": "repo:apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js#W417_ANCHOR duplicate_events negative",
+              "fixtureId": "w417-duplicate-events-replay-state-reset-broken",
+              "brokenFixture": "Lost dedupe state causes a second watchdog.retry_scheduled emission: expectedEffects=1, appliedEffects=2, duplicateEffects=1.",
+              "observedAt": 1798020009000,
+              "recordedAt": 1798024560000,
+              "failures": [
+                "duplicateEffects is 1, expected 0",
+                "appliedEffects (2) does not equal expectedEffects (1)"
+              ],
+              "deliberatelyBroken": true
+            }
+          },
+          {
+            "criterionId": "idempotency",
+            "invariant": "idempotency",
+            "critical": true,
+            "title": "Idempotent replay",
+            "expectation": "Replaying the same operation identity returns the identical receipt and produces no additional effects.",
+            "status": "passed",
+            "evidence": {
+              "present": true,
+              "outcome": "pass",
+              "evaluatedOutcome": "pass",
+              "evidenceRef": "repo:apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js#W417_ANCHOR duplicate_events positive",
+              "fixtureId": "w417-duplicate-events-replay",
+              "observedAt": 1798020009000,
+              "recordedAt": 1798024560000,
+              "notes": "Replaying the exact last observation yields a serialized-decision-identical response and zero additional retry effects.",
+              "failures": []
+            },
+            "negativeControl": {
+              "required": true,
+              "present": true,
+              "status": "detected",
+              "outcome": "fail",
+              "evaluatedOutcome": "fail",
+              "evidenceRef": "repo:apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js#W417_ANCHOR duplicate_events negative",
+              "fixtureId": "w417-duplicate-events-replay-state-reset-broken",
+              "brokenFixture": "Lost dedupe state: the replay decision is still identical, but it adds one retry effect (additionalEffects=1), so the idempotency invariant fails.",
+              "observedAt": 1798020009000,
+              "recordedAt": 1798024560000,
+              "failures": [
+                "additionalEffects is 1, expected 0"
+              ],
+              "deliberatelyBroken": true
+            }
+          }
+        ]
+      },
+      {
+        "scenarioId": "stalled_tool",
+        "title": "Stalled tool call",
+        "fault": "A tool call stops producing progress and never returns.",
+        "status": "pass",
+        "counts": {
+          "criteria": 3,
+          "passed": 3,
+          "failed": 0,
+          "missing": 0,
+          "blocked": 0
+        },
+        "criteria": [
+          {
+            "criterionId": "bounded_retry_backoff",
+            "invariant": "bounded_retry_backoff",
+            "critical": true,
+            "title": "Bounded retry and backoff with escalation",
+            "expectation": "Retries stay within maxRetries, delays are non-decreasing positive values bounded by maxDelayMs, and an exhausted retry budget escalates.",
+            "status": "passed",
+            "evidence": {
+              "present": true,
+              "outcome": "pass",
+              "evaluatedOutcome": "pass",
+              "evidenceRef": "repo:apps/local-runtime/test/v10-r05-watchdog-stall-exhaustion-evidence.test.js#W560_ANCHOR stalled_tool positive",
+              "fixtureId": "w560-stalled-tool-no-progress-retry",
+              "observedAt": 1798022709000,
+              "recordedAt": 1798024560000,
+              "notes": "A tool call produces no progress for 5000ms while heartbeating. The runWatchdog reducer detects stalled, retries at 1000ms then 2000ms, exhausts its 2/2 retry budget and escalates at T0+8000.",
+              "failures": []
+            },
+            "negativeControl": {
+              "required": true,
+              "present": true,
+              "status": "detected",
+              "outcome": "fail",
+              "evaluatedOutcome": "fail",
+              "evidenceRef": "repo:apps/local-runtime/test/v10-r05-watchdog-stall-exhaustion-evidence.test.js#W560_ANCHOR stalled_tool negative",
+              "fixtureId": "w560-stalled-tool-caller-ignores-escalation-extra-retry-broken",
+              "brokenFixture": "A broken caller ignores escalation and takes one more retry using boundedBackoffMs(3)=4000: retries 3 > maxRetries 2 and escalated:false.",
+              "observedAt": 1798022709000,
+              "recordedAt": 1798024560000,
+              "failures": [
+                "retries (3) exceeds maxRetries (2)",
+                "retry budget exhausted without escalation"
+              ],
+              "deliberatelyBroken": true
+            }
+          },
+          {
+            "criterionId": "safe_checkpoint",
+            "invariant": "safe_checkpoint",
+            "critical": true,
+            "title": "Safe checkpoint before an unsafe step",
+            "expectation": "A checkpoint is written and verified before the unsafe step, and execution can resume from it.",
+            "status": "passed",
+            "evidence": {
+              "present": true,
+              "outcome": "pass",
+              "evaluatedOutcome": "pass",
+              "evidenceRef": "repo:apps/local-runtime/test/v10-r05-watchdog-stall-exhaustion-evidence.test.js#W560_ANCHOR stalled_tool positive",
+              "fixtureId": "w560-stalled-tool-durable-sqlite-checkpoint-reopen-resume",
+              "observedAt": 1798022709000,
+              "recordedAt": 1798024560000,
+              "notes": "A durable checkpoint is committed before the tool effect and verified after SQLite reopen (digest recomputed, state identical, cursor 1). The stalled in-flight tool escalates without retry; a new worker resumes the verified checkpoint under fence epoch 2.",
+              "failures": []
+            },
+            "negativeControl": {
+              "required": true,
+              "present": true,
+              "status": "detected",
+              "outcome": "fail",
+              "evaluatedOutcome": "fail",
+              "evidenceRef": "repo:apps/local-runtime/test/v10-r05-watchdog-stall-exhaustion-evidence.test.js#W560_ANCHOR stalled_tool negative",
+              "fixtureId": "w560-stalled-tool-tampered-checkpoint-broken",
+              "brokenFixture": "A broken fixture alters the checkpoint state after digesting it: verification fails and resume refuses.",
+              "observedAt": 1798022709000,
+              "recordedAt": 1798024560000,
+              "failures": [
+                "checkpointVerified is false",
+                "resumable is false"
+              ],
+              "deliberatelyBroken": true
+            }
+          },
+          {
+            "criterionId": "no_duplicate_side_effect",
+            "invariant": "no_duplicate_side_effect",
+            "critical": true,
+            "title": "No duplicate side effect",
+            "expectation": "Each expected side effect is applied exactly once and duplicate applications are zero.",
+            "status": "passed",
+            "evidence": {
+              "present": true,
+              "outcome": "pass",
+              "evaluatedOutcome": "pass",
+              "evidenceRef": "repo:apps/local-runtime/test/v10-r05-watchdog-stall-exhaustion-evidence.test.js#W560_ANCHOR stalled_tool positive",
+              "fixtureId": "w560-stalled-tool-fenced-receipt-single-effect",
+              "observedAt": 1798022709000,
+              "recordedAt": 1798024560000,
+              "notes": "A stalled in-flight tool call escalates with zero retries; receipt reuse under fence epoch 2 and stale-fence rejection of epoch 1 keep the actual effect count at exactly one with duplicateEffects 0.",
+              "failures": []
+            },
+            "negativeControl": {
+              "required": true,
+              "present": true,
+              "status": "detected",
+              "outcome": "fail",
+              "evaluatedOutcome": "fail",
+              "evidenceRef": "repo:apps/local-runtime/test/v10-r05-watchdog-stall-exhaustion-evidence.test.js#W560_ANCHOR stalled_tool negative",
+              "fixtureId": "w560-stalled-tool-unfenced-replay-broken",
+              "brokenFixture": "A broken caller ignores the fence/receipt and applies the effect again after the stall: appliedEffects 2, duplicateEffects 1.",
+              "observedAt": 1798022709000,
+              "recordedAt": 1798024560000,
+              "failures": [
+                "duplicateEffects is 1, expected 0",
+                "appliedEffects (2) does not equal expectedEffects (1)"
+              ],
+              "deliberatelyBroken": true
+            }
+          }
+        ]
+      },
+      {
+        "scenarioId": "partial_backup",
+        "title": "Partial backup and restore decision",
+        "fault": "A backup is incomplete and only a verified checkpoint allows an honest recovery decision.",
+        "status": "pass",
+        "counts": {
+          "criteria": 3,
+          "passed": 3,
+          "failed": 0,
+          "missing": 0,
+          "blocked": 0
+        },
+        "criteria": [
+          {
+            "criterionId": "safe_checkpoint",
+            "invariant": "safe_checkpoint",
+            "critical": true,
+            "title": "Safe checkpoint before an unsafe step",
+            "expectation": "A checkpoint is written and verified before the unsafe step, and execution can resume from it.",
+            "status": "passed",
+            "evidence": {
+              "present": true,
+              "outcome": "pass",
+              "evaluatedOutcome": "pass",
+              "evidenceRef": "repo:apps/local-runtime/test/v10-r05-partial-backup-stop-evidence.test.js#W561_ANCHOR partial_backup positive",
+              "fixtureId": "w561-partial-backup-verified-archive-temp-sqlite",
+              "observedAt": 1798023609000,
+              "recordedAt": 1798024560000,
+              "notes": "A real encrypted backup archive was written (sha256 matches the recorded archiveSha256), verifyEncryptedBackup reported ok with 3 files, the backup service restarted on the same DB/profile, brand.json was deleted and then stage+commit restored the exact original bytes into the controlled restore dir. A safe checkpoint needs all three: written, verified, resumable.",
+              "failures": []
+            },
+            "negativeControl": {
+              "required": true,
+              "present": true,
+              "status": "detected",
+              "outcome": "fail",
+              "evaluatedOutcome": "fail",
+              "evidenceRef": "repo:apps/local-runtime/test/v10-r05-partial-backup-stop-evidence.test.js#W561_ANCHOR partial_backup negative",
+              "fixtureId": "w561-partial-backup-tampered-archive-broken",
+              "brokenFixture": "The second archive was deliberately tampered (one flipped byte) after being written; verify() and stage() both failed with v7/backup/archive-integrity-failed, so the checkpoint is not verified and not resumable.",
+              "observedAt": 1798023609000,
+              "recordedAt": 1798024560000,
+              "failures": [
+                "checkpointVerified is false",
+                "resumable is false"
+              ],
+              "deliberatelyBroken": true
+            }
+          },
+          {
+            "criterionId": "no_silent_loss",
+            "invariant": "no_silent_loss",
+            "critical": true,
+            "title": "No silent loss of acknowledged work",
+            "expectation": "Every acknowledged item is recovered or explicitly reported as lost, and silent loss is zero.",
+            "status": "passed",
+            "evidence": {
+              "present": true,
+              "outcome": "pass",
+              "evaluatedOutcome": "pass",
+              "evidenceRef": "repo:apps/local-runtime/test/v10-r05-partial-backup-stop-evidence.test.js#W561_ANCHOR partial_backup positive",
+              "fixtureId": "w561-partial-backup-unreadable-loss-report",
+              "observedAt": 1798023609000,
+              "recordedAt": 1798024560000,
+              "notes": "4 source files were enumerated (settings=1, attachments=3). The unreadable file (chmod 000, EACCES) was recorded explicitly in the backup receipt losses list instead of being skipped; the verified archive holds the other 3 files and excluded=0. acknowledged 4 = recovered 3 + reportedLost 1; silentLost 0.",
+              "failures": []
+            },
+            "negativeControl": {
+              "required": true,
+              "present": true,
+              "status": "detected",
+              "outcome": "fail",
+              "evaluatedOutcome": "fail",
+              "evidenceRef": "repo:apps/local-runtime/test/v10-r05-partial-backup-stop-evidence.test.js#W561_ANCHOR partial_backup negative",
+              "fixtureId": "w561-partial-backup-dropped-loss-report-broken",
+              "brokenFixture": "A deliberately broken collector drops the observed losses list (reportedLost=0) for the same 4 acknowledged / 3 recovered files, leaving silentLost=1. This is the pre-fix silent-skip shape, executed only as a negative control.",
+              "observedAt": 1798023609000,
+              "recordedAt": 1798024560000,
+              "failures": [
+                "silentLost is 1, expected 0",
+                "acknowledged (4) does not equal recovered (3) + reportedLost (0)"
+              ],
+              "deliberatelyBroken": true
+            }
+          },
+          {
+            "criterionId": "idempotency",
+            "invariant": "idempotency",
+            "critical": true,
+            "title": "Idempotent replay",
+            "expectation": "Replaying the same operation identity returns the identical receipt and produces no additional effects.",
+            "status": "passed",
+            "evidence": {
+              "present": true,
+              "outcome": "pass",
+              "evaluatedOutcome": "pass",
+              "evidenceRef": "repo:apps/local-runtime/test/v10-r05-partial-backup-stop-evidence.test.js#W561_ANCHOR partial_backup positive",
+              "fixtureId": "w561-partial-backup-idempotency-key-replay",
+              "observedAt": 1798023609000,
+              "recordedAt": 1798024560000,
+              "notes": "Replaying the same create request with the same idempotencyKey (including a reordered sources array) returned the identical backup receipt (same id/archiveSha256/createdAt/manifest/losses) with idempotent:true and no new backup record or archive file. Reusing the key for a different request failed 409 v7/backup/idempotency-conflict.",
+              "failures": []
+            },
+            "negativeControl": {
+              "required": true,
+              "present": true,
+              "status": "detected",
+              "outcome": "fail",
+              "evaluatedOutcome": "fail",
+              "evidenceRef": "repo:apps/local-runtime/test/v10-r05-partial-backup-stop-evidence.test.js#W561_ANCHOR partial_backup negative",
+              "fixtureId": "w561-partial-backup-regenerated-key-broken",
+              "brokenFixture": "A broken caller regenerated a new idempotencyKey for the same logical backup request; a second backup record + archive were created (additionalEffects=1) and the receipt differed (identicalResponses=0).",
+              "observedAt": 1798023609000,
+              "recordedAt": 1798024560000,
+              "failures": [
+                "identicalResponses (0) does not equal replays (1)",
+                "additionalEffects is 1, expected 0"
+              ],
+              "deliberatelyBroken": true
+            }
+          }
+        ]
+      },
+      {
+        "scenarioId": "concurrent_pause_cancel_steer_send_now",
+        "title": "Concurrent pause, cancel, Steer and Send now",
+        "fault": "Pause, cancel, Steer and Send now are injected while work is active; the emergency stop barrier must block new work and report in-flight unrecoverable effects.",
+        "status": "pass",
+        "counts": {
+          "criteria": 5,
+          "passed": 5,
+          "failed": 0,
+          "missing": 0,
+          "blocked": 0
+        },
+        "criteria": [
+          {
+            "criterionId": "emergency_stop_blocks_new_work",
+            "invariant": "emergency_stop_blocks_new_work",
+            "critical": true,
+            "title": "Emergency stop blocks new work",
+            "expectation": "After the emergency stop barrier no new work or retry is admitted.",
+            "status": "passed",
+            "evidence": {
+              "present": true,
+              "outcome": "pass",
+              "evaluatedOutcome": "pass",
+              "evidenceRef": "repo:apps/local-runtime/test/v10-r05-partial-backup-stop-evidence.test.js#W561_ANCHOR concurrent_pause_cancel_steer_send_now positive",
+              "fixtureId": "w561-stopcontrol-durable-emergency-barrier",
+              "observedAt": 1798023609000,
+              "recordedAt": 1798024560000,
+              "notes": "After a pause, a stronger concurrent cancel and then a global emergency stop, 6 admission attempts (new claim, retry, other-project claim, task-scoped claim; 2 again after a restart from the persisted snapshot) were all refused with stop/claim-revoked. attemptsAfterStop=6, admittedAfterStop=0. The pre-stop baseline admission was allowed.",
+              "failures": []
+            },
+            "negativeControl": {
+              "required": true,
+              "present": true,
+              "status": "detected",
+              "outcome": "fail",
+              "evaluatedOutcome": "fail",
+              "evidenceRef": "repo:apps/local-runtime/test/v10-r05-partial-backup-stop-evidence.test.js#W561_ANCHOR concurrent_pause_cancel_steer_send_now negative",
+              "fixtureId": "w561-stopcontrol-volatile-barrier-after-restart-broken",
+              "brokenFixture": "A deliberately broken controller has no persist callback (volatile barrier). After the simulated restart a fresh controller admitted a new claim: attemptsAfterStop=1, admittedAfterStop=1.",
+              "observedAt": 1798023609000,
+              "recordedAt": 1798024560000,
+              "failures": [
+                "admittedAfterStop is 1, expected 0"
+              ],
+              "deliberatelyBroken": true
+            }
+          },
+          {
+            "criterionId": "in_flight_unrecoverable_reported",
+            "invariant": "in_flight_unrecoverable_reported",
+            "critical": true,
+            "title": "In-flight unrecoverable effects are reported",
+            "expectation": "Every in-flight unrecoverable effect is explicitly reported and the state is never falsely shown as Stopped.",
+            "status": "passed",
+            "evidence": {
+              "present": true,
+              "outcome": "pass",
+              "evaluatedOutcome": "pass",
+              "evidenceRef": "repo:apps/local-runtime/test/v10-r05-partial-backup-stop-evidence.test.js#W561_ANCHOR concurrent_pause_cancel_steer_send_now positive",
+              "fixtureId": "w561-stopcontrol-unresolved-effects-view",
+              "observedAt": 1798023609000,
+              "recordedAt": 1798024560000,
+              "notes": "Two in-flight effects (one pending, one unknown) remained after the emergency stop and the task was reported cancelled. getView() returned display=reconciling, stopped=false and unresolvedEffectIds containing both ids; previewResume() was blocked with both effect ids. inFlightUnrecoverable=2, reportedUnrecoverable=2, falselyReportedStopped=false.",
+              "failures": []
+            },
+            "negativeControl": {
+              "required": true,
+              "present": true,
+              "status": "detected",
+              "outcome": "fail",
+              "evaluatedOutcome": "fail",
+              "evidenceRef": "repo:apps/local-runtime/test/v10-r05-partial-backup-stop-evidence.test.js#W561_ANCHOR concurrent_pause_cancel_steer_send_now negative",
+              "fixtureId": "w561-stopcontrol-broken-view-hides-effects-broken",
+              "brokenFixture": "A deliberately broken view projector hides unresolvedEffectIds and reports label=Stopped while the ledger still holds the two pending/unknown effects: reportedUnrecoverable=0, falselyReportedStopped=true.",
+              "observedAt": 1798023609000,
+              "recordedAt": 1798024560000,
+              "failures": [
+                "reportedUnrecoverable (0) does not equal inFlightUnrecoverable (2)",
+                "falselyReportedStopped is true; unresolved in-flight effects must not be shown as Stopped"
+              ],
+              "deliberatelyBroken": true
+            }
+          },
+          {
+            "criterionId": "conflict_reporting",
+            "invariant": "conflict_reporting",
+            "critical": true,
+            "title": "Explicit conflict reporting",
+            "expectation": "Every concurrent conflict is reported and silent overwrites are zero.",
+            "status": "passed",
+            "evidence": {
+              "present": true,
+              "outcome": "pass",
+              "evaluatedOutcome": "pass",
+              "evidenceRef": "repo:apps/local-runtime/test/v10-r05-partial-backup-stop-evidence.test.js#W561_ANCHOR concurrent_pause_cancel_steer_send_now positive",
+              "fixtureId": "w561-stopcontrol-supersede-ledger",
+              "observedAt": 1798023609000,
+              "recordedAt": 1798024560000,
+              "notes": "A concurrent pause barrier was superseded by a same-scope cancel, and both active barriers were superseded by the global emergency. Both superseded barriers stayed in the ledger with supersededBy naming the stronger barrier: conflicts=2, reportedConflicts=2, silentOverwrites=0 (all 3 created barrier ids are present).",
+              "failures": []
+            },
+            "negativeControl": {
+              "required": true,
+              "present": true,
+              "status": "detected",
+              "outcome": "fail",
+              "evaluatedOutcome": "fail",
+              "evidenceRef": "repo:apps/local-runtime/test/v10-r05-partial-backup-stop-evidence.test.js#W561_ANCHOR concurrent_pause_cancel_steer_send_now negative",
+              "fixtureId": "w561-stopcontrol-silent-overwrite-snapshot-broken",
+              "brokenFixture": "A deliberately broken snapshot removes the superseded pause barrier instead of retaining it with supersededBy: conflicts=2, reportedConflicts=1, silentOverwrites=1.",
+              "observedAt": 1798023609000,
+              "recordedAt": 1798024560000,
+              "failures": [
+                "reportedConflicts (1) does not equal conflicts (2)",
+                "silentOverwrites is 1, expected 0"
+              ],
+              "deliberatelyBroken": true
+            }
+          },
+          {
+            "criterionId": "no_duplicate_side_effect",
+            "invariant": "no_duplicate_side_effect",
+            "critical": true,
+            "title": "No duplicate side effect",
+            "expectation": "Each expected side effect is applied exactly once and duplicate applications are zero.",
+            "status": "passed",
+            "evidence": {
+              "present": true,
+              "outcome": "pass",
+              "evaluatedOutcome": "pass",
+              "evidenceRef": "repo:apps/local-runtime/test/v10-r05-partial-backup-stop-evidence.test.js#W561_ANCHOR concurrent_pause_cancel_steer_send_now positive",
+              "fixtureId": "w561-stopcontrol-effect-ledger-once",
+              "observedAt": 1798023609000,
+              "recordedAt": 1798024560000,
+              "notes": "The ledger has exactly one completed irreversible effect and the retry admissions after the stop are zero, so no second application happened. Repeating recordEffect with the same effectId+classification returned changed:false (no second ledger row). expectedEffects=1, appliedEffects=1, duplicateEffects=0. pending/unknown effects are not counted as applied.",
+              "failures": []
+            },
+            "negativeControl": {
+              "required": true,
+              "present": true,
+              "status": "detected",
+              "outcome": "fail",
+              "evaluatedOutcome": "fail",
+              "evidenceRef": "repo:apps/local-runtime/test/v10-r05-partial-backup-stop-evidence.test.js#W561_ANCHOR concurrent_pause_cancel_steer_send_now negative",
+              "fixtureId": "w561-stopcontrol-retry-after-lost-barrier-broken",
+              "brokenFixture": "A deliberately broken retry fixture lets one post-restart retry through after the barrier was lost; the retry re-applies the same effect: appliedEffects=2, duplicateEffects=1.",
+              "observedAt": 1798023609000,
+              "recordedAt": 1798024560000,
+              "failures": [
+                "duplicateEffects is 1, expected 0",
+                "appliedEffects (2) does not equal expectedEffects (1)"
+              ],
+              "deliberatelyBroken": true
+            }
+          },
+          {
+            "criterionId": "safe_checkpoint",
+            "invariant": "safe_checkpoint",
+            "critical": true,
+            "title": "Safe checkpoint before an unsafe step",
+            "expectation": "A checkpoint is written and verified before the unsafe step, and execution can resume from it.",
+            "status": "passed",
+            "evidence": {
+              "present": true,
+              "outcome": "pass",
+              "evaluatedOutcome": "pass",
+              "evidenceRef": "repo:apps/local-runtime/test/v10-r05-partial-backup-stop-evidence.test.js#W561_ANCHOR concurrent_pause_cancel_steer_send_now positive",
+              "fixtureId": "w561-stopcontrol-persisted-snapshot-before-restart",
+              "observedAt": 1798023609000,
+              "recordedAt": 1798024560000,
+              "notes": "The emergency barrier snapshot was persisted to a temp file before the signal callbacks, then read back, validated with validateStopState and loaded into a fresh StopControlController. After the active task was cancelled and both unresolved effects reconciled, previewResume allowed a fresh digest-bound reauthorization and resume released the barrier; admission then became true again. checkpointWritten=true, checkpointVerified=true, resumable=true.",
+              "failures": []
+            },
+            "negativeControl": {
+              "required": true,
+              "present": true,
+              "status": "detected",
+              "outcome": "fail",
+              "evaluatedOutcome": "fail",
+              "evidenceRef": "repo:apps/local-runtime/test/v10-r05-partial-backup-stop-evidence.test.js#W561_ANCHOR concurrent_pause_cancel_steer_send_now negative",
+              "fixtureId": "w561-stopcontrol-volatile-snapshot-broken",
+              "brokenFixture": "A deliberately broken controller persists nothing: after the simulated restart there is no barrier to validate and previewResume reports no_active_barrier (allowed=false). checkpointWritten=false, checkpointVerified=false, resumable=false.",
+              "observedAt": 1798023609000,
+              "recordedAt": 1798024560000,
+              "failures": [
+                "checkpointWritten is false",
+                "checkpointVerified is false",
+                "resumable is false"
+              ],
+              "deliberatelyBroken": true
+            }
+          }
+        ]
+      }
+    ],
+    "blockers": [],
+    "retestPaths": [],
+    "digest": "sha256:f765243ed9d19745439edb8910ea76db0defc83520d74ef578f151d6c0d40a86"
+  },
+  "mappings": [
+    {
+      "id": "process-loss-safe-checkpoint",
+      "scenarioId": "process_loss_during_write",
+      "criterionId": "safe_checkpoint",
+      "invariant": "safe_checkpoint",
+      "observation": {
+        "outcome": "pass",
+        "facts": {
+          "checkpointWritten": true,
+          "checkpointVerified": true,
+          "resumable": true
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js#W436_ANCHOR process_loss_during_write positive",
+        "fixtureId": "w436-process-loss-sigkill-temp-sqlite",
+        "observedAt": "2026-12-23T10:00:09.000Z",
+        "notes": "Outbox enqueue committed (durable checkpoint) before the child claimed the action, applied one effect and was SIGKILLed before acknowledgement. After reopen: integrity ok, payload digest matches, lease recovery resumes to acked."
+      },
+      "negativeControl": {
+        "outcome": "fail",
+        "facts": {
+          "checkpointWritten": false,
+          "checkpointVerified": false,
+          "resumable": false
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js#W436_ANCHOR process_loss_during_write negative",
+        "fixtureId": "w436-process-loss-volatile-memory-checkpoint-broken",
+        "deliberatelyBroken": true,
+        "brokenFixture": "The checkpoint was written only to an in-memory SQLite DB and vanished when that process-local DB was discarded.",
+        "observedAt": "2026-12-23T10:00:09.000Z",
+        "notes": "Deliberately broken harness/caller fixture, not a product-defect claim."
+      }
+    },
+    {
+      "id": "process-loss-no-silent-loss",
+      "scenarioId": "process_loss_during_write",
+      "criterionId": "no_silent_loss",
+      "invariant": "no_silent_loss",
+      "observation": {
+        "outcome": "pass",
+        "facts": {
+          "acknowledged": 1,
+          "recovered": 1,
+          "reportedLost": 0,
+          "silentLost": 0
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js#W436_ANCHOR process_loss_during_write positive",
+        "fixtureId": "w436-process-loss-sigkill-temp-sqlite",
+        "observedAt": "2026-12-23T10:00:09.000Z",
+        "notes": "One acknowledged outbox action survived SIGKILL, was recovered from its expired lease and reconciled acked by status query; silentLost is zero."
+      },
+      "negativeControl": {
+        "outcome": "fail",
+        "facts": {
+          "acknowledged": 1,
+          "recovered": 0,
+          "reportedLost": 0,
+          "silentLost": 1
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js#W436_ANCHOR process_loss_during_write negative",
+        "fixtureId": "w436-process-loss-silent-delete-broken",
+        "deliberatelyBroken": true,
+        "brokenFixture": "A broken operator deleted the crashed in-flight row and its events without reporting the loss.",
+        "observedAt": "2026-12-23T10:00:09.000Z",
+        "notes": "Deliberately broken harness/caller fixture, not a product-defect claim."
+      }
+    },
+    {
+      "id": "process-loss-idempotency",
+      "scenarioId": "process_loss_during_write",
+      "criterionId": "idempotency",
+      "invariant": "idempotency",
+      "observation": {
+        "outcome": "pass",
+        "facts": {
+          "replays": 1,
+          "identicalResponses": 1,
+          "additionalEffects": 0
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js#W436_ANCHOR process_loss_during_write positive",
+        "fixtureId": "w436-process-loss-sigkill-temp-sqlite",
+        "observedAt": "2026-12-23T10:00:09.000Z",
+        "notes": "After recovery+ack, the same commandId and payload re-enqueue returns the byte-identical entry (duplicate:true); dispatch is idle and the recorded effect count stays 1."
+      },
+      "negativeControl": {
+        "outcome": "fail",
+        "facts": {
+          "replays": 1,
+          "identicalResponses": 1,
+          "additionalEffects": 1
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js#W436_ANCHOR process_loss_during_write negative",
+        "fixtureId": "w436-process-loss-regenerated-command-id-broken",
+        "deliberatelyBroken": true,
+        "brokenFixture": "After the lost response the caller regenerated a new commandId for the same payload; the outbox applied a second effect (same result shape).",
+        "observedAt": "2026-12-23T10:00:09.000Z",
+        "notes": "Deliberately broken harness/caller fixture, not a product-defect claim."
+      }
+    },
+    {
+      "id": "process-loss-no-duplicate-side-effect",
+      "scenarioId": "process_loss_during_write",
+      "criterionId": "no_duplicate_side_effect",
+      "invariant": "no_duplicate_side_effect",
+      "observation": {
+        "outcome": "pass",
+        "facts": {
+          "expectedEffects": 1,
+          "appliedEffects": 1,
+          "duplicateEffects": 0
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js#W436_ANCHOR process_loss_during_write positive",
+        "fixtureId": "w436-process-loss-sigkill-temp-sqlite",
+        "observedAt": "2026-12-23T10:00:09.000Z",
+        "notes": "One effect was recorded before SIGKILL. Recovery used the durable needsReconcile flag and queryStatus acked without calling execute again; appliedEffects stays 1."
+      },
+      "negativeControl": {
+        "outcome": "fail",
+        "facts": {
+          "expectedEffects": 1,
+          "appliedEffects": 2,
+          "duplicateEffects": 1
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js#W436_ANCHOR process_loss_during_write negative",
+        "fixtureId": "w436-process-loss-lying-status-not-found-broken",
+        "deliberatelyBroken": true,
+        "brokenFixture": "A broken status query returned not_found although the crashed request had already applied its effect; the outbox re-executed and applied a second effect.",
+        "observedAt": "2026-12-23T10:00:09.000Z",
+        "notes": "Deliberately broken harness/caller fixture, not a product-defect claim."
+      }
+    },
+    {
+      "id": "network-bounded-retry-backoff",
+      "scenarioId": "network_interruption",
+      "criterionId": "bounded_retry_backoff",
+      "invariant": "bounded_retry_backoff",
+      "observation": {
+        "outcome": "pass",
+        "facts": {
+          "retries": 2,
+          "maxRetries": 2,
+          "delaysMs": [
+            1000,
+            2000
+          ],
+          "maxDelayMs": 10000,
+          "exhausted": true,
+          "escalated": true
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js#W436_ANCHOR network_interruption positive",
+        "fixtureId": "w436-network-abort-bounded-retry",
+        "observedAt": "2026-12-23T10:00:09.000Z",
+        "notes": "Three execute attempts each threw the injected AbortError and queryStatus returned not_found. Observed schedule gaps were 1000ms and 2000ms (maxDelay 10000). After attempt 3 the entry is terminally failed and blocks its scope; local escalated := terminal failed with no nextAttemptAt and no resolution."
+      },
+      "negativeControl": {
+        "outcome": "fail",
+        "facts": {
+          "retries": 3,
+          "maxRetries": 2,
+          "delaysMs": [
+            1000,
+            2000,
+            1000
+          ],
+          "maxDelayMs": 10000,
+          "exhausted": false,
+          "escalated": false
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js#W436_ANCHOR network_interruption negative",
+        "fixtureId": "w436-network-auto-reset-after-exhaustion-broken",
+        "deliberatelyBroken": true,
+        "brokenFixture": "A broken caller auto-reset the exhausted budget with resolve({action:retry}) without a user decision and dispatched again; observed retry gaps became 1000, 2000, 1000 with retries 3 > maxRetries 2.",
+        "observedAt": "2026-12-23T10:00:09.000Z",
+        "notes": "Deliberately broken harness/caller fixture, not a product-defect claim."
+      }
+    },
+    {
+      "id": "network-idempotency",
+      "scenarioId": "network_interruption",
+      "criterionId": "idempotency",
+      "invariant": "idempotency",
+      "observation": {
+        "outcome": "pass",
+        "facts": {
+          "replays": 1,
+          "identicalResponses": 1,
+          "additionalEffects": 0
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js#W436_ANCHOR network_interruption positive",
+        "fixtureId": "w436-network-abort-reconcile-replay",
+        "observedAt": "2026-12-23T10:00:09.000Z",
+        "notes": "After an AbortError and status reconciliation to acked, replaying the same commandId+payload returned the identical acked entry and dispatchNext was idle with zero additional effects."
+      },
+      "negativeControl": {
+        "outcome": "fail",
+        "facts": {
+          "replays": 1,
+          "identicalResponses": 1,
+          "additionalEffects": 1
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js#W436_ANCHOR network_interruption negative",
+        "fixtureId": "w436-network-regenerated-command-id-broken",
+        "deliberatelyBroken": true,
+        "brokenFixture": "After the lost response the caller sent the same payload under a regenerated commandId; the outbox acked it again and applied one additional effect.",
+        "observedAt": "2026-12-23T10:00:09.000Z",
+        "notes": "Deliberately broken harness/caller fixture, not a product-defect claim."
+      }
+    },
+    {
+      "id": "network-no-duplicate-side-effect",
+      "scenarioId": "network_interruption",
+      "criterionId": "no_duplicate_side_effect",
+      "invariant": "no_duplicate_side_effect",
+      "observation": {
+        "outcome": "pass",
+        "facts": {
+          "expectedEffects": 1,
+          "appliedEffects": 1,
+          "duplicateEffects": 0
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js#W436_ANCHOR network_interruption positive",
+        "fixtureId": "w436-network-abort-reconcile-replay",
+        "observedAt": "2026-12-23T10:00:09.000Z",
+        "notes": "The first execute applied one effect then threw AbortError. The entry parked with needsReconcile=true and queryStatus acked on retry; execute was called once and appliedEffects is 1."
+      },
+      "negativeControl": {
+        "outcome": "fail",
+        "facts": {
+          "expectedEffects": 1,
+          "appliedEffects": 2,
+          "duplicateEffects": 1
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js#W436_ANCHOR network_interruption negative",
+        "fixtureId": "w436-network-blind-retry-before-status-broken",
+        "deliberatelyBroken": true,
+        "brokenFixture": "A broken caller ignored needsReconcile and invoked execute again directly after the AbortError, applying the effect twice.",
+        "observedAt": "2026-12-23T10:00:09.000Z",
+        "notes": "Deliberately broken harness/caller fixture, not a product-defect claim."
+      }
+    },
+    {
+      "id": "network-no-silent-loss",
+      "scenarioId": "network_interruption",
+      "criterionId": "no_silent_loss",
+      "invariant": "no_silent_loss",
+      "observation": {
+        "outcome": "pass",
+        "facts": {
+          "acknowledged": 2,
+          "recovered": 1,
+          "reportedLost": 1,
+          "silentLost": 0
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js#W436_ANCHOR network_interruption positive",
+        "fixtureId": "w436-network-abort-reconcile-replay",
+        "observedAt": "2026-12-23T10:00:09.000Z",
+        "notes": "Two enqueued actions: one reconciled acked (recovered) and one exhausted to an explicit terminal failed row with lastErrorCode=ABORT_ERR that blocks its scope (reportedLost); silentLost=0."
+      },
+      "negativeControl": {
+        "outcome": "fail",
+        "facts": {
+          "acknowledged": 2,
+          "recovered": 1,
+          "reportedLost": 0,
+          "silentLost": 1
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js#W436_ANCHOR network_interruption negative",
+        "fixtureId": "w436-network-hidden-failed-entry-broken",
+        "deliberatelyBroken": true,
+        "brokenFixture": "A broken operator deleted the terminal failed row and its events without reporting it; acknowledged 2 = recovered 1 + reportedLost 0 leaves silentLost 1.",
+        "observedAt": "2026-12-23T10:00:09.000Z",
+        "notes": "Deliberately broken harness/caller fixture, not a product-defect claim."
+      }
+    },
+    {
+      "id": "disk-safe-checkpoint",
+      "scenarioId": "disk_pressure",
+      "criterionId": "safe_checkpoint",
+      "invariant": "safe_checkpoint",
+      "observation": {
+        "outcome": "pass",
+        "facts": {
+          "checkpointWritten": true,
+          "checkpointVerified": true,
+          "resumable": true
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js#W436_ANCHOR disk_pressure positive",
+        "fixtureId": "w436-disk-sqlite-full-temp-page-limit",
+        "observedAt": "2026-12-23T10:00:09.000Z",
+        "notes": "An outbox checkpoint row was committed and reopened before pressure. A page-capped temp SQLite DB rejected the next INSERT with real SQLITE_FULL (errcode 13). After the failure/reopen integrity_check=ok and the payload digest matches; after lifting max_page_count the checkpoint dispatched to acked."
+      },
+      "negativeControl": {
+        "outcome": "fail",
+        "facts": {
+          "checkpointWritten": false,
+          "checkpointVerified": false,
+          "resumable": false
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js#W436_ANCHOR disk_pressure negative",
+        "fixtureId": "w436-disk-no-checkpoint-broken",
+        "deliberatelyBroken": true,
+        "brokenFixture": "No checkpoint was written before the page-capped SQLITE_FULL; after reopen the expected row was absent.",
+        "observedAt": "2026-12-23T10:00:09.000Z",
+        "notes": "Deliberately broken harness/caller fixture, not a product-defect claim."
+      }
+    },
+    {
+      "id": "disk-no-silent-loss",
+      "scenarioId": "disk_pressure",
+      "criterionId": "no_silent_loss",
+      "invariant": "no_silent_loss",
+      "observation": {
+        "outcome": "pass",
+        "facts": {
+          "acknowledged": 2,
+          "recovered": 2,
+          "reportedLost": 0,
+          "silentLost": 0
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js#W436_ANCHOR disk_pressure positive",
+        "fixtureId": "w436-disk-sqlite-full-temp-page-limit",
+        "observedAt": "2026-12-23T10:00:09.000Z",
+        "notes": "The pre-pressure checkpoint survived; the failed enqueue raised SQLITE_FULL explicitly and left no row. After capacity was restored the same write succeeded and both acknowledged actions reached acked: acknowledged 2, recovered 2, reportedLost 0, silentLost 0."
+      },
+      "negativeControl": {
+        "outcome": "fail",
+        "facts": {
+          "acknowledged": 2,
+          "recovered": 1,
+          "reportedLost": 0,
+          "silentLost": 1
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js#W436_ANCHOR disk_pressure negative",
+        "fixtureId": "w436-disk-swallowed-sqlite-full-broken",
+        "deliberatelyBroken": true,
+        "brokenFixture": "A broken caller swallowed SQLITE_FULL and counted the failed write as acknowledged; the temp DB has no such row, so acknowledged 2 = recovered 1 + reportedLost 0 leaves silentLost 1.",
+        "observedAt": "2026-12-23T10:00:09.000Z",
+        "notes": "Deliberately broken harness/caller fixture, not a product-defect claim."
+      }
+    },
+    {
+      "id": "disk-bounded-retry-backoff",
+      "scenarioId": "disk_pressure",
+      "criterionId": "bounded_retry_backoff",
+      "invariant": "bounded_retry_backoff",
+      "observation": {
+        "outcome": "pass",
+        "facts": {
+          "retries": 2,
+          "maxRetries": 2,
+          "delaysMs": [
+            1000,
+            2000
+          ],
+          "maxDelayMs": 2000,
+          "exhausted": true,
+          "escalated": true
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js#W436_ANCHOR disk_pressure positive",
+        "fixtureId": "w436-disk-sqlite-full-bounded-retry",
+        "observedAt": "2026-12-23T10:00:09.000Z",
+        "notes": "A page-capped temp SQLite DB rejected enqueueWithDiskPressureRetry with real SQLITE_FULL (errcode 13). The product seam slept the fixed bounded schedule [1000,2000] ms and then raised terminal outbox/storage-full with exhausted:true, escalated:true, retries:2, maxRetries:2, maxDelayMs:2000, attempts:3. No row remained; the checkpoint survived and, after capacity was restored, the same commandId enqueued/acked once and replayed duplicate:true with zero extra effects."
+      },
+      "negativeControl": {
+        "outcome": "fail",
+        "facts": {
+          "retries": 3,
+          "maxRetries": 2,
+          "delaysMs": [
+            1000,
+            2000,
+            1000
+          ],
+          "maxDelayMs": 2000,
+          "exhausted": false,
+          "escalated": false
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js#W436_ANCHOR disk_pressure negative",
+        "fixtureId": "w436-disk-auto-reset-after-exhaustion-broken",
+        "deliberatelyBroken": true,
+        "brokenFixture": "A broken caller ignored the terminal outbox/storage-full and retried manually after another 1000 ms; observed delays [1000,2000,1000] with retries 3 > maxRetries 2, exhausted:false, escalated:false.",
+        "observedAt": "2026-12-23T10:00:09.000Z",
+        "notes": "Deliberately broken harness/caller fixture, not a product-defect claim."
+      }
+    },
+    {
+      "id": "duplicate-events-dedupe",
+      "scenarioId": "duplicate_events",
+      "criterionId": "dedupe",
+      "invariant": "dedupe",
+      "observation": {
+        "outcome": "pass",
+        "facts": {
+          "receivedEvents": 2,
+          "uniqueEvents": 1,
+          "dedupedEvents": 1,
+          "duplicateEffects": 0
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js#W417_ANCHOR duplicate_events positive",
+        "fixtureId": "w417-duplicate-events-replay",
+        "observedAt": "2026-12-23T10:00:09.000Z",
+        "notes": "One event identity (runId, seq=2) is delivered twice to the same watchdog state; the second delivery returns the same decision and no events. Received 2 = unique 1 + deduped 1."
+      },
+      "negativeControl": {
+        "outcome": "fail",
+        "facts": {
+          "receivedEvents": 2,
+          "uniqueEvents": 1,
+          "dedupedEvents": 0,
+          "duplicateEffects": 1
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js#W417_ANCHOR duplicate_events negative",
+        "fixtureId": "w417-duplicate-events-replay-state-reset-broken",
+        "deliberatelyBroken": true,
+        "brokenFixture": "Duplicate delivery after the caller lost the dedupe state (rebuilt from seq=1 only) causes the watchdog to emit watchdog.retry_scheduled again: dedupedEvents=0, duplicateEffects=1.",
+        "observedAt": "2026-12-23T10:00:09.000Z",
+        "notes": "Deliberately broken harness state, not a product-defect claim."
+      }
+    },
+    {
+      "id": "duplicate-events-no-duplicate-side-effect",
+      "scenarioId": "duplicate_events",
+      "criterionId": "no_duplicate_side_effect",
+      "invariant": "no_duplicate_side_effect",
+      "observation": {
+        "outcome": "pass",
+        "facts": {
+          "expectedEffects": 1,
+          "appliedEffects": 1,
+          "duplicateEffects": 0
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js#W417_ANCHOR duplicate_events positive",
+        "fixtureId": "w417-duplicate-events-replay",
+        "observedAt": "2026-12-23T10:00:09.000Z",
+        "notes": "The modeled effect is a watchdog.retry_scheduled event: exactly one is emitted for the one unique event, and the replay emits none."
+      },
+      "negativeControl": {
+        "outcome": "fail",
+        "facts": {
+          "expectedEffects": 1,
+          "appliedEffects": 2,
+          "duplicateEffects": 1
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js#W417_ANCHOR duplicate_events negative",
+        "fixtureId": "w417-duplicate-events-replay-state-reset-broken",
+        "deliberatelyBroken": true,
+        "brokenFixture": "Lost dedupe state causes a second watchdog.retry_scheduled emission: expectedEffects=1, appliedEffects=2, duplicateEffects=1.",
+        "observedAt": "2026-12-23T10:00:09.000Z",
+        "notes": "Deliberately broken harness state, not a product-defect claim."
+      }
+    },
+    {
+      "id": "duplicate-events-idempotency",
+      "scenarioId": "duplicate_events",
+      "criterionId": "idempotency",
+      "invariant": "idempotency",
+      "observation": {
+        "outcome": "pass",
+        "facts": {
+          "replays": 1,
+          "identicalResponses": 1,
+          "additionalEffects": 0
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js#W417_ANCHOR duplicate_events positive",
+        "fixtureId": "w417-duplicate-events-replay",
+        "observedAt": "2026-12-23T10:00:09.000Z",
+        "notes": "Replaying the exact last observation yields a serialized-decision-identical response and zero additional retry effects."
+      },
+      "negativeControl": {
+        "outcome": "fail",
+        "facts": {
+          "replays": 1,
+          "identicalResponses": 1,
+          "additionalEffects": 1
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js#W417_ANCHOR duplicate_events negative",
+        "fixtureId": "w417-duplicate-events-replay-state-reset-broken",
+        "deliberatelyBroken": true,
+        "brokenFixture": "Lost dedupe state: the replay decision is still identical, but it adds one retry effect (additionalEffects=1), so the idempotency invariant fails.",
+        "observedAt": "2026-12-23T10:00:09.000Z",
+        "notes": "Deliberately broken harness state, not a product-defect claim."
+      }
+    },
+    {
+      "id": "w560-worker-timeout-bounded-retry",
+      "scenarioId": "worker_timeout",
+      "criterionId": "bounded_retry_backoff",
+      "invariant": "bounded_retry_backoff",
+      "observation": {
+        "outcome": "pass",
+        "facts": {
+          "retries": 2,
+          "maxRetries": 2,
+          "delaysMs": [
+            1000,
+            2000
+          ],
+          "maxDelayMs": 10000,
+          "exhausted": true,
+          "escalated": true
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-watchdog-stall-exhaustion-evidence.test.js#W560_ANCHOR worker_timeout positive",
+        "fixtureId": "w560-worker-timeout-readonly-heartbeat-lost-retry",
+        "observedAt": "2026-12-23T10:45:09.000Z",
+        "notes": "A side-effect-free worker loses its heartbeat. The real runWatchdog reducer schedules two retries with 1000ms and 2000ms delays (one full wait observation between them), consumes its 2/2 retry budget and escalates at T0+4000."
+      },
+      "negativeControl": {
+        "outcome": "fail",
+        "facts": {
+          "retries": 3,
+          "maxRetries": 2,
+          "delaysMs": [
+            1000,
+            2000,
+            4000
+          ],
+          "maxDelayMs": 10000,
+          "exhausted": true,
+          "escalated": false
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-watchdog-stall-exhaustion-evidence.test.js#W560_ANCHOR worker_timeout negative",
+        "fixtureId": "w560-worker-timeout-caller-ignores-escalation-extra-retry-broken",
+        "deliberatelyBroken": true,
+        "brokenFixture": "A broken caller ignores the terminal escalation and takes one extra retry, making retries 3 > maxRetries 2 with escalated:false.",
+        "observedAt": "2026-12-23T10:45:09.000Z",
+        "notes": "Deliberately broken harness/caller fixture, not a product-defect claim."
+      }
+    },
+    {
+      "id": "w560-worker-timeout-safe-checkpoint",
+      "scenarioId": "worker_timeout",
+      "criterionId": "safe_checkpoint",
+      "invariant": "safe_checkpoint",
+      "observation": {
+        "outcome": "pass",
+        "facts": {
+          "checkpointWritten": true,
+          "checkpointVerified": true,
+          "resumable": true
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-watchdog-stall-exhaustion-evidence.test.js#W560_ANCHOR worker_timeout positive",
+        "fixtureId": "w560-worker-timeout-durable-sqlite-checkpoint-reopen-resume",
+        "observedAt": "2026-12-23T10:45:09.000Z",
+        "notes": "watchdogRecovery.recordCheckpoint stores canonical state + SHA-256 before the effect. After closing/reopening the temp SQLite DB, verifyCheckpoint recomputes the digest (verified true, resumable true) and a new worker resumes at cursor 1 under fence epoch 2."
+      },
+      "negativeControl": {
+        "outcome": "fail",
+        "facts": {
+          "checkpointWritten": true,
+          "checkpointVerified": false,
+          "resumable": false
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-watchdog-stall-exhaustion-evidence.test.js#W560_ANCHOR worker_timeout negative",
+        "fixtureId": "w560-worker-timeout-tampered-checkpoint-broken",
+        "deliberatelyBroken": true,
+        "brokenFixture": "A broken fixture mutates persisted state_json without updating the checkpoint digest; verifyCheckpoint reports verified:false and resumeCheckpoint refuses it.",
+        "observedAt": "2026-12-23T10:45:09.000Z",
+        "notes": "Deliberately broken harness/caller fixture, not a product-defect claim."
+      }
+    },
+    {
+      "id": "w560-worker-timeout-no-duplicate-effect",
+      "scenarioId": "worker_timeout",
+      "criterionId": "no_duplicate_side_effect",
+      "invariant": "no_duplicate_side_effect",
+      "observation": {
+        "outcome": "pass",
+        "facts": {
+          "expectedEffects": 1,
+          "appliedEffects": 1,
+          "duplicateEffects": 0
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-watchdog-stall-exhaustion-evidence.test.js#W560_ANCHOR worker_timeout positive",
+        "fixtureId": "w560-worker-timeout-fenced-receipt-single-effect",
+        "observedAt": "2026-12-23T10:45:09.000Z",
+        "notes": "One effect id is applied once under epoch 1. After the timeout an unsafe side-effect state escalates with no retry; epoch 2 replays the stored receipt without calling apply and the old epoch-1 worker is rejected as stale-fence."
+      },
+      "negativeControl": {
+        "outcome": "fail",
+        "facts": {
+          "expectedEffects": 1,
+          "appliedEffects": 2,
+          "duplicateEffects": 1
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-watchdog-stall-exhaustion-evidence.test.js#W560_ANCHOR worker_timeout negative",
+        "fixtureId": "w560-worker-timeout-unfenced-replay-broken",
+        "deliberatelyBroken": true,
+        "brokenFixture": "A broken caller ignores the receipt/fence after timeout and executes the effect a second time: appliedEffects 2, duplicateEffects 1.",
+        "observedAt": "2026-12-23T10:45:09.000Z",
+        "notes": "Deliberately broken harness/caller fixture, not a product-defect claim."
+      }
+    },
+    {
+      "id": "w560-stalled-tool-bounded-retry",
+      "scenarioId": "stalled_tool",
+      "criterionId": "bounded_retry_backoff",
+      "invariant": "bounded_retry_backoff",
+      "observation": {
+        "outcome": "pass",
+        "facts": {
+          "retries": 2,
+          "maxRetries": 2,
+          "delaysMs": [
+            1000,
+            2000
+          ],
+          "maxDelayMs": 10000,
+          "exhausted": true,
+          "escalated": true
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-watchdog-stall-exhaustion-evidence.test.js#W560_ANCHOR stalled_tool positive",
+        "fixtureId": "w560-stalled-tool-no-progress-retry",
+        "observedAt": "2026-12-23T10:45:09.000Z",
+        "notes": "A tool call produces no progress for 5000ms while heartbeating. The runWatchdog reducer detects stalled, retries at 1000ms then 2000ms, exhausts its 2/2 retry budget and escalates at T0+8000."
+      },
+      "negativeControl": {
+        "outcome": "fail",
+        "facts": {
+          "retries": 3,
+          "maxRetries": 2,
+          "delaysMs": [
+            1000,
+            2000,
+            4000
+          ],
+          "maxDelayMs": 10000,
+          "exhausted": true,
+          "escalated": false
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-watchdog-stall-exhaustion-evidence.test.js#W560_ANCHOR stalled_tool negative",
+        "fixtureId": "w560-stalled-tool-caller-ignores-escalation-extra-retry-broken",
+        "deliberatelyBroken": true,
+        "brokenFixture": "A broken caller ignores escalation and takes one more retry using boundedBackoffMs(3)=4000: retries 3 > maxRetries 2 and escalated:false.",
+        "observedAt": "2026-12-23T10:45:09.000Z",
+        "notes": "Deliberately broken harness/caller fixture, not a product-defect claim."
+      }
+    },
+    {
+      "id": "w560-stalled-tool-safe-checkpoint",
+      "scenarioId": "stalled_tool",
+      "criterionId": "safe_checkpoint",
+      "invariant": "safe_checkpoint",
+      "observation": {
+        "outcome": "pass",
+        "facts": {
+          "checkpointWritten": true,
+          "checkpointVerified": true,
+          "resumable": true
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-watchdog-stall-exhaustion-evidence.test.js#W560_ANCHOR stalled_tool positive",
+        "fixtureId": "w560-stalled-tool-durable-sqlite-checkpoint-reopen-resume",
+        "observedAt": "2026-12-23T10:45:09.000Z",
+        "notes": "A durable checkpoint is committed before the tool effect and verified after SQLite reopen (digest recomputed, state identical, cursor 1). The stalled in-flight tool escalates without retry; a new worker resumes the verified checkpoint under fence epoch 2."
+      },
+      "negativeControl": {
+        "outcome": "fail",
+        "facts": {
+          "checkpointWritten": true,
+          "checkpointVerified": false,
+          "resumable": false
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-watchdog-stall-exhaustion-evidence.test.js#W560_ANCHOR stalled_tool negative",
+        "fixtureId": "w560-stalled-tool-tampered-checkpoint-broken",
+        "deliberatelyBroken": true,
+        "brokenFixture": "A broken fixture alters the checkpoint state after digesting it: verification fails and resume refuses.",
+        "observedAt": "2026-12-23T10:45:09.000Z",
+        "notes": "Deliberately broken harness/caller fixture, not a product-defect claim."
+      }
+    },
+    {
+      "id": "w560-stalled-tool-no-duplicate-effect",
+      "scenarioId": "stalled_tool",
+      "criterionId": "no_duplicate_side_effect",
+      "invariant": "no_duplicate_side_effect",
+      "observation": {
+        "outcome": "pass",
+        "facts": {
+          "expectedEffects": 1,
+          "appliedEffects": 1,
+          "duplicateEffects": 0
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-watchdog-stall-exhaustion-evidence.test.js#W560_ANCHOR stalled_tool positive",
+        "fixtureId": "w560-stalled-tool-fenced-receipt-single-effect",
+        "observedAt": "2026-12-23T10:45:09.000Z",
+        "notes": "A stalled in-flight tool call escalates with zero retries; receipt reuse under fence epoch 2 and stale-fence rejection of epoch 1 keep the actual effect count at exactly one with duplicateEffects 0."
+      },
+      "negativeControl": {
+        "outcome": "fail",
+        "facts": {
+          "expectedEffects": 1,
+          "appliedEffects": 2,
+          "duplicateEffects": 1
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-watchdog-stall-exhaustion-evidence.test.js#W560_ANCHOR stalled_tool negative",
+        "fixtureId": "w560-stalled-tool-unfenced-replay-broken",
+        "deliberatelyBroken": true,
+        "brokenFixture": "A broken caller ignores the fence/receipt and applies the effect again after the stall: appliedEffects 2, duplicateEffects 1.",
+        "observedAt": "2026-12-23T10:45:09.000Z",
+        "notes": "Deliberately broken harness/caller fixture, not a product-defect claim."
+      }
+    },
+    {
+      "id": "w560-model-exhaustion-bounded-retry",
+      "scenarioId": "model_exhaustion",
+      "criterionId": "bounded_retry_backoff",
+      "invariant": "bounded_retry_backoff",
+      "observation": {
+        "outcome": "pass",
+        "facts": {
+          "retries": 2,
+          "maxRetries": 2,
+          "delaysMs": [
+            1000,
+            2000
+          ],
+          "maxDelayMs": 10000,
+          "exhausted": true,
+          "escalated": true
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-watchdog-stall-exhaustion-evidence.test.js#W560_ANCHOR model_exhaustion positive",
+        "fixtureId": "w560-model-exhaustion-capacity-429-retry",
+        "observedAt": "2026-12-23T10:45:09.000Z",
+        "notes": "Real classifyProviderFailure on a 429/capacity-exhausted provider text classifies rate_limited retryable:true. Three consecutive failures trigger the watchdog repeated_failure condition; it retries at 1000ms and 2000ms, exhausts 2/2 and escalates at T0+3300. Permanent quota_exhausted (retryable:false) is a separate, immediate-escalation branch and is not used for this retry claim."
+      },
+      "negativeControl": {
+        "outcome": "fail",
+        "facts": {
+          "retries": 3,
+          "maxRetries": 2,
+          "delaysMs": [
+            1000,
+            2000,
+            4000
+          ],
+          "maxDelayMs": 10000,
+          "exhausted": true,
+          "escalated": false
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-watchdog-stall-exhaustion-evidence.test.js#W560_ANCHOR model_exhaustion negative",
+        "fixtureId": "w560-model-exhaustion-caller-ignores-escalation-extra-retry-broken",
+        "deliberatelyBroken": true,
+        "brokenFixture": "A broken caller ignores escalation and retries again after exhaustion: retries 3 with delay 4000 > maxRetries 2, escalated:false.",
+        "observedAt": "2026-12-23T10:45:09.000Z",
+        "notes": "Deliberately broken harness/caller fixture, not a product-defect claim."
+      }
+    },
+    {
+      "id": "w560-model-exhaustion-no-silent-loss",
+      "scenarioId": "model_exhaustion",
+      "criterionId": "no_silent_loss",
+      "invariant": "no_silent_loss",
+      "observation": {
+        "outcome": "pass",
+        "facts": {
+          "acknowledged": 1,
+          "recovered": 1,
+          "reportedLost": 0,
+          "silentLost": 0
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-watchdog-stall-exhaustion-evidence.test.js#W560_ANCHOR model_exhaustion positive",
+        "fixtureId": "w560-model-exhaustion-checkpoint-recovered-after-capacity-return",
+        "observedAt": "2026-12-23T10:45:09.000Z",
+        "notes": "One acknowledged checkpointed model turn outlives the exhaustion, is reopened from SQLite and completed after capacity returns, so acknowledged=1, recovered=1, reportedLost=0, silentLost=0. Explicit reportLost is exercised as a terminal alternative."
+      },
+      "negativeControl": {
+        "outcome": "fail",
+        "facts": {
+          "acknowledged": 1,
+          "recovered": 0,
+          "reportedLost": 0,
+          "silentLost": 1
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-watchdog-stall-exhaustion-evidence.test.js#W560_ANCHOR model_exhaustion negative",
+        "fixtureId": "w560-model-exhaustion-dropped-open-checkpoint-broken",
+        "deliberatelyBroken": true,
+        "brokenFixture": "A broken caller acknowledges the same work but drops it without completing or reportLost; the checkpoint remains open after restart: recovered 0, reportedLost 0, silentLost 1.",
+        "observedAt": "2026-12-23T10:45:09.000Z",
+        "notes": "Deliberately broken harness/caller fixture, not a product-defect claim."
+      }
+    },
+    {
+      "id": "w560-model-exhaustion-idempotency",
+      "scenarioId": "model_exhaustion",
+      "criterionId": "idempotency",
+      "invariant": "idempotency",
+      "observation": {
+        "outcome": "pass",
+        "facts": {
+          "replays": 1,
+          "identicalResponses": 1,
+          "additionalEffects": 0
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-watchdog-stall-exhaustion-evidence.test.js#W560_ANCHOR model_exhaustion positive",
+        "fixtureId": "w560-model-exhaustion-durable-receipt-replay",
+        "observedAt": "2026-12-23T10:45:09.000Z",
+        "notes": "After applying one effect and reopening SQLite, replaying the same (runId, effectId) returns the stored receipt byte-identically without calling apply; replays 1, identicalResponses 1, additionalEffects 0."
+      },
+      "negativeControl": {
+        "outcome": "fail",
+        "facts": {
+          "replays": 1,
+          "identicalResponses": 0,
+          "additionalEffects": 1
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-watchdog-stall-exhaustion-evidence.test.js#W560_ANCHOR model_exhaustion negative",
+        "fixtureId": "w560-model-exhaustion-caller-bypasses-receipt-broken",
+        "deliberatelyBroken": true,
+        "brokenFixture": "A broken caller bypasses the receipt and re-executes apply on replay: additionalEffects 1 and the response is not identical.",
+        "observedAt": "2026-12-23T10:45:09.000Z",
+        "notes": "Deliberately broken harness/caller fixture, not a product-defect claim."
+      }
+    },
+    {
+      "id": "partial-backup-safe-checkpoint",
+      "scenarioId": "partial_backup",
+      "criterionId": "safe_checkpoint",
+      "invariant": "safe_checkpoint",
+      "observation": {
+        "outcome": "pass",
+        "facts": {
+          "checkpointWritten": true,
+          "checkpointVerified": true,
+          "resumable": true
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-partial-backup-stop-evidence.test.js#W561_ANCHOR partial_backup positive",
+        "fixtureId": "w561-partial-backup-verified-archive-temp-sqlite",
+        "observedAt": "2026-12-23T11:00:09.000Z",
+        "notes": "A real encrypted backup archive was written (sha256 matches the recorded archiveSha256), verifyEncryptedBackup reported ok with 3 files, the backup service restarted on the same DB/profile, brand.json was deleted and then stage+commit restored the exact original bytes into the controlled restore dir. A safe checkpoint needs all three: written, verified, resumable."
+      },
+      "negativeControl": {
+        "outcome": "fail",
+        "facts": {
+          "checkpointWritten": true,
+          "checkpointVerified": false,
+          "resumable": false
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-partial-backup-stop-evidence.test.js#W561_ANCHOR partial_backup negative",
+        "fixtureId": "w561-partial-backup-tampered-archive-broken",
+        "deliberatelyBroken": true,
+        "brokenFixture": "The second archive was deliberately tampered (one flipped byte) after being written; verify() and stage() both failed with v7/backup/archive-integrity-failed, so the checkpoint is not verified and not resumable.",
+        "observedAt": "2026-12-23T11:00:09.000Z",
+        "notes": "Deliberately broken harness/fixture, not a product-defect claim."
+      }
+    },
+    {
+      "id": "partial-backup-no-silent-loss",
+      "scenarioId": "partial_backup",
+      "criterionId": "no_silent_loss",
+      "invariant": "no_silent_loss",
+      "observation": {
+        "outcome": "pass",
+        "facts": {
+          "acknowledged": 4,
+          "recovered": 3,
+          "reportedLost": 1,
+          "silentLost": 0
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-partial-backup-stop-evidence.test.js#W561_ANCHOR partial_backup positive",
+        "fixtureId": "w561-partial-backup-unreadable-loss-report",
+        "observedAt": "2026-12-23T11:00:09.000Z",
+        "notes": "4 source files were enumerated (settings=1, attachments=3). The unreadable file (chmod 000, EACCES) was recorded explicitly in the backup receipt losses list instead of being skipped; the verified archive holds the other 3 files and excluded=0. acknowledged 4 = recovered 3 + reportedLost 1; silentLost 0."
+      },
+      "negativeControl": {
+        "outcome": "fail",
+        "facts": {
+          "acknowledged": 4,
+          "recovered": 3,
+          "reportedLost": 0,
+          "silentLost": 1
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-partial-backup-stop-evidence.test.js#W561_ANCHOR partial_backup negative",
+        "fixtureId": "w561-partial-backup-dropped-loss-report-broken",
+        "deliberatelyBroken": true,
+        "brokenFixture": "A deliberately broken collector drops the observed losses list (reportedLost=0) for the same 4 acknowledged / 3 recovered files, leaving silentLost=1. This is the pre-fix silent-skip shape, executed only as a negative control.",
+        "observedAt": "2026-12-23T11:00:09.000Z",
+        "notes": "Deliberately broken harness/fixture, not a product-defect claim."
+      }
+    },
+    {
+      "id": "partial-backup-idempotency",
+      "scenarioId": "partial_backup",
+      "criterionId": "idempotency",
+      "invariant": "idempotency",
+      "observation": {
+        "outcome": "pass",
+        "facts": {
+          "replays": 1,
+          "identicalResponses": 1,
+          "additionalEffects": 0
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-partial-backup-stop-evidence.test.js#W561_ANCHOR partial_backup positive",
+        "fixtureId": "w561-partial-backup-idempotency-key-replay",
+        "observedAt": "2026-12-23T11:00:09.000Z",
+        "notes": "Replaying the same create request with the same idempotencyKey (including a reordered sources array) returned the identical backup receipt (same id/archiveSha256/createdAt/manifest/losses) with idempotent:true and no new backup record or archive file. Reusing the key for a different request failed 409 v7/backup/idempotency-conflict."
+      },
+      "negativeControl": {
+        "outcome": "fail",
+        "facts": {
+          "replays": 1,
+          "identicalResponses": 0,
+          "additionalEffects": 1
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-partial-backup-stop-evidence.test.js#W561_ANCHOR partial_backup negative",
+        "fixtureId": "w561-partial-backup-regenerated-key-broken",
+        "deliberatelyBroken": true,
+        "brokenFixture": "A broken caller regenerated a new idempotencyKey for the same logical backup request; a second backup record + archive were created (additionalEffects=1) and the receipt differed (identicalResponses=0).",
+        "observedAt": "2026-12-23T11:00:09.000Z",
+        "notes": "Deliberately broken harness/fixture, not a product-defect claim."
+      }
+    },
+    {
+      "id": "concurrent-stop-emergency-blocks-new-work",
+      "scenarioId": "concurrent_pause_cancel_steer_send_now",
+      "criterionId": "emergency_stop_blocks_new_work",
+      "invariant": "emergency_stop_blocks_new_work",
+      "observation": {
+        "outcome": "pass",
+        "facts": {
+          "attemptsAfterStop": 6,
+          "admittedAfterStop": 0
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-partial-backup-stop-evidence.test.js#W561_ANCHOR concurrent_pause_cancel_steer_send_now positive",
+        "fixtureId": "w561-stopcontrol-durable-emergency-barrier",
+        "observedAt": "2026-12-23T11:00:09.000Z",
+        "notes": "After a pause, a stronger concurrent cancel and then a global emergency stop, 6 admission attempts (new claim, retry, other-project claim, task-scoped claim; 2 again after a restart from the persisted snapshot) were all refused with stop/claim-revoked. attemptsAfterStop=6, admittedAfterStop=0. The pre-stop baseline admission was allowed."
+      },
+      "negativeControl": {
+        "outcome": "fail",
+        "facts": {
+          "attemptsAfterStop": 1,
+          "admittedAfterStop": 1
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-partial-backup-stop-evidence.test.js#W561_ANCHOR concurrent_pause_cancel_steer_send_now negative",
+        "fixtureId": "w561-stopcontrol-volatile-barrier-after-restart-broken",
+        "deliberatelyBroken": true,
+        "brokenFixture": "A deliberately broken controller has no persist callback (volatile barrier). After the simulated restart a fresh controller admitted a new claim: attemptsAfterStop=1, admittedAfterStop=1.",
+        "observedAt": "2026-12-23T11:00:09.000Z",
+        "notes": "Deliberately broken harness/fixture, not a product-defect claim."
+      }
+    },
+    {
+      "id": "concurrent-stop-in-flight-unrecoverable-reported",
+      "scenarioId": "concurrent_pause_cancel_steer_send_now",
+      "criterionId": "in_flight_unrecoverable_reported",
+      "invariant": "in_flight_unrecoverable_reported",
+      "observation": {
+        "outcome": "pass",
+        "facts": {
+          "inFlightUnrecoverable": 2,
+          "reportedUnrecoverable": 2,
+          "falselyReportedStopped": false
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-partial-backup-stop-evidence.test.js#W561_ANCHOR concurrent_pause_cancel_steer_send_now positive",
+        "fixtureId": "w561-stopcontrol-unresolved-effects-view",
+        "observedAt": "2026-12-23T11:00:09.000Z",
+        "notes": "Two in-flight effects (one pending, one unknown) remained after the emergency stop and the task was reported cancelled. getView() returned display=reconciling, stopped=false and unresolvedEffectIds containing both ids; previewResume() was blocked with both effect ids. inFlightUnrecoverable=2, reportedUnrecoverable=2, falselyReportedStopped=false."
+      },
+      "negativeControl": {
+        "outcome": "fail",
+        "facts": {
+          "inFlightUnrecoverable": 2,
+          "reportedUnrecoverable": 0,
+          "falselyReportedStopped": true
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-partial-backup-stop-evidence.test.js#W561_ANCHOR concurrent_pause_cancel_steer_send_now negative",
+        "fixtureId": "w561-stopcontrol-broken-view-hides-effects-broken",
+        "deliberatelyBroken": true,
+        "brokenFixture": "A deliberately broken view projector hides unresolvedEffectIds and reports label=Stopped while the ledger still holds the two pending/unknown effects: reportedUnrecoverable=0, falselyReportedStopped=true.",
+        "observedAt": "2026-12-23T11:00:09.000Z",
+        "notes": "Deliberately broken harness/fixture, not a product-defect claim."
+      }
+    },
+    {
+      "id": "concurrent-stop-conflict-reporting",
+      "scenarioId": "concurrent_pause_cancel_steer_send_now",
+      "criterionId": "conflict_reporting",
+      "invariant": "conflict_reporting",
+      "observation": {
+        "outcome": "pass",
+        "facts": {
+          "conflicts": 2,
+          "reportedConflicts": 2,
+          "silentOverwrites": 0
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-partial-backup-stop-evidence.test.js#W561_ANCHOR concurrent_pause_cancel_steer_send_now positive",
+        "fixtureId": "w561-stopcontrol-supersede-ledger",
+        "observedAt": "2026-12-23T11:00:09.000Z",
+        "notes": "A concurrent pause barrier was superseded by a same-scope cancel, and both active barriers were superseded by the global emergency. Both superseded barriers stayed in the ledger with supersededBy naming the stronger barrier: conflicts=2, reportedConflicts=2, silentOverwrites=0 (all 3 created barrier ids are present)."
+      },
+      "negativeControl": {
+        "outcome": "fail",
+        "facts": {
+          "conflicts": 2,
+          "reportedConflicts": 1,
+          "silentOverwrites": 1
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-partial-backup-stop-evidence.test.js#W561_ANCHOR concurrent_pause_cancel_steer_send_now negative",
+        "fixtureId": "w561-stopcontrol-silent-overwrite-snapshot-broken",
+        "deliberatelyBroken": true,
+        "brokenFixture": "A deliberately broken snapshot removes the superseded pause barrier instead of retaining it with supersededBy: conflicts=2, reportedConflicts=1, silentOverwrites=1.",
+        "observedAt": "2026-12-23T11:00:09.000Z",
+        "notes": "Deliberately broken harness/fixture, not a product-defect claim."
+      }
+    },
+    {
+      "id": "concurrent-stop-no-duplicate-side-effect",
+      "scenarioId": "concurrent_pause_cancel_steer_send_now",
+      "criterionId": "no_duplicate_side_effect",
+      "invariant": "no_duplicate_side_effect",
+      "observation": {
+        "outcome": "pass",
+        "facts": {
+          "expectedEffects": 1,
+          "appliedEffects": 1,
+          "duplicateEffects": 0
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-partial-backup-stop-evidence.test.js#W561_ANCHOR concurrent_pause_cancel_steer_send_now positive",
+        "fixtureId": "w561-stopcontrol-effect-ledger-once",
+        "observedAt": "2026-12-23T11:00:09.000Z",
+        "notes": "The ledger has exactly one completed irreversible effect and the retry admissions after the stop are zero, so no second application happened. Repeating recordEffect with the same effectId+classification returned changed:false (no second ledger row). expectedEffects=1, appliedEffects=1, duplicateEffects=0. pending/unknown effects are not counted as applied."
+      },
+      "negativeControl": {
+        "outcome": "fail",
+        "facts": {
+          "expectedEffects": 1,
+          "appliedEffects": 2,
+          "duplicateEffects": 1
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-partial-backup-stop-evidence.test.js#W561_ANCHOR concurrent_pause_cancel_steer_send_now negative",
+        "fixtureId": "w561-stopcontrol-retry-after-lost-barrier-broken",
+        "deliberatelyBroken": true,
+        "brokenFixture": "A deliberately broken retry fixture lets one post-restart retry through after the barrier was lost; the retry re-applies the same effect: appliedEffects=2, duplicateEffects=1.",
+        "observedAt": "2026-12-23T11:00:09.000Z",
+        "notes": "Deliberately broken harness/fixture, not a product-defect claim."
+      }
+    },
+    {
+      "id": "concurrent-stop-safe-checkpoint",
+      "scenarioId": "concurrent_pause_cancel_steer_send_now",
+      "criterionId": "safe_checkpoint",
+      "invariant": "safe_checkpoint",
+      "observation": {
+        "outcome": "pass",
+        "facts": {
+          "checkpointWritten": true,
+          "checkpointVerified": true,
+          "resumable": true
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-partial-backup-stop-evidence.test.js#W561_ANCHOR concurrent_pause_cancel_steer_send_now positive",
+        "fixtureId": "w561-stopcontrol-persisted-snapshot-before-restart",
+        "observedAt": "2026-12-23T11:00:09.000Z",
+        "notes": "The emergency barrier snapshot was persisted to a temp file before the signal callbacks, then read back, validated with validateStopState and loaded into a fresh StopControlController. After the active task was cancelled and both unresolved effects reconciled, previewResume allowed a fresh digest-bound reauthorization and resume released the barrier; admission then became true again. checkpointWritten=true, checkpointVerified=true, resumable=true."
+      },
+      "negativeControl": {
+        "outcome": "fail",
+        "facts": {
+          "checkpointWritten": false,
+          "checkpointVerified": false,
+          "resumable": false
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-partial-backup-stop-evidence.test.js#W561_ANCHOR concurrent_pause_cancel_steer_send_now negative",
+        "fixtureId": "w561-stopcontrol-volatile-snapshot-broken",
+        "deliberatelyBroken": true,
+        "brokenFixture": "A deliberately broken controller persists nothing: after the simulated restart there is no barrier to validate and previewResume reports no_active_barrier (allowed=false). checkpointWritten=false, checkpointVerified=false, resumable=false.",
+        "observedAt": "2026-12-23T11:00:09.000Z",
+        "notes": "Deliberately broken harness/fixture, not a product-defect claim."
+      }
+    }
+  ],
+  "mappingSummary": {
+    "observations": 31,
+    "negativeControls": 31,
+    "requiredNegativeControls": 31,
+    "detectedNegativeControls": 31,
+    "missingNegativeControls": 0,
+    "missedNegativeControls": 0,
+    "scenarioStatuses": {
+      "process_loss_during_write": "pass",
+      "network_interruption": "pass",
+      "disk_pressure": "pass",
+      "worker_timeout": "pass",
+      "model_exhaustion": "pass",
+      "duplicate_events": "pass",
+      "stalled_tool": "pass",
+      "partial_backup": "pass",
+      "concurrent_pause_cancel_steer_send_now": "pass"
+    }
+  },
+  "historicalReportsUnchanged": [
+    {
+      "file": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+      "task": "SW-417/R05",
+      "planDigest": "sha256:4c8b64e0a195b9ecc75cffb106306bc7cbca13ae03dcf82bd963119c176a35ac",
+      "reportDigest": "sha256:4c07f7c63bab4202991a38e6524bba4355b99ebe50e54e43d45b2cbbf6d6a67c",
+      "fileSha256": "db0ad09fb734550cd6f703a4e08d093a79a573466e075a32e7a5430932152815",
+      "counts": {
+        "scenariosPassed": 1,
+        "criteriaPassed": 8,
+        "criteriaMissing": 23,
+        "negativeControlsDetected": 8,
+        "negativeControlsMissing": 23
+      },
+      "verdict": "fail",
+      "note": "Historical report bytes were not modified by this validation."
+    },
+    {
+      "file": "reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json",
+      "task": "SW-436/R05",
+      "planDigest": "sha256:4613ef25aefe13debc8d32cce644bc962bfd55fd319ba1b7d78edf721e082011",
+      "reportDigest": "sha256:8f663e2b206df9caf6a899b8ab2341b6690ff2edf0852860e4499d0a37df8455",
+      "fileSha256": "389e841fd79670829431e2cb91a746d1dcfc3716282126d0544b7a4e604e4ad1",
+      "counts": {
+        "scenariosPassed": 3,
+        "criteriaPassed": 11,
+        "criteriaMissing": 20,
+        "negativeControlsDetected": 11,
+        "negativeControlsMissing": 20
+      },
+      "verdict": "fail",
+      "note": "Historical report bytes were not modified by this validation."
+    },
+    {
+      "file": "reports/evidence/v10-r05-watchdog-stall-exhaustion-evidence-2026-12-23.json",
+      "task": "SW-560/R05/P0",
+      "planDigest": "sha256:dfb103c4be8c6f433c718dbc2966c109bb1af3e3066e40a1437499debeadbd96",
+      "reportDigest": "sha256:9bee87f256914a65baf3a3a6168dc28b4da80538f082b7fc3049c0d02c9e00c0",
+      "fileSha256": "b1e739007e7a8a6d502e6cb1194fc1489a58f38b9ee5a6704a5b65ec4e999bff",
+      "counts": {
+        "scenariosPassed": 7,
+        "criteriaPassed": 23,
+        "criteriaMissing": 8,
+        "negativeControlsDetected": 23,
+        "negativeControlsMissing": 8
+      },
+      "verdict": "fail",
+      "note": "Historical report bytes were not modified by this validation."
+    },
+    {
+      "file": "reports/evidence/v10-r05-partial-backup-stop-evidence-2026-12-23.json",
+      "task": "SW-561/R05/P0",
+      "planDigest": "sha256:8ae18b66afdc44f19bcf49b10a34eb62d83d24022d08e90037c1f7965beaabb0",
+      "reportDigest": "sha256:5ff2a4a8a7ac3a110f4aaa3ba866be9e291fcaf4499eb88399f04b63448f1d20",
+      "fileSha256": "7e10cf690ed26d86ec9907e0e07b75a7240372afe33c7ea871d9c21b63e19f8b",
+      "counts": {
+        "scenariosPassed": 2,
+        "criteriaPassed": 8,
+        "criteriaMissing": 23,
+        "negativeControlsDetected": 8,
+        "negativeControlsMissing": 23
+      },
+      "verdict": "fail",
+      "note": "Historical report bytes were not modified by this validation."
+    }
+  ],
+  "sourceEvidenceFingerprints": [
+    {
+      "path": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+      "bytes": 66617,
+      "sha256": "db0ad09fb734550cd6f703a4e08d093a79a573466e075a32e7a5430932152815"
+    },
+    {
+      "path": "reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json",
+      "bytes": 61420,
+      "sha256": "389e841fd79670829431e2cb91a746d1dcfc3716282126d0544b7a4e604e4ad1"
+    },
+    {
+      "path": "reports/evidence/v10-r05-watchdog-stall-exhaustion-evidence-2026-12-23.json",
+      "bytes": 24951,
+      "sha256": "b1e739007e7a8a6d502e6cb1194fc1489a58f38b9ee5a6704a5b65ec4e999bff"
+    },
+    {
+      "path": "reports/evidence/v10-r05-partial-backup-stop-evidence-2026-12-23.json",
+      "bytes": 27603,
+      "sha256": "7e10cf690ed26d86ec9907e0e07b75a7240372afe33c7ea871d9c21b63e19f8b"
+    },
+    {
+      "path": "reports/evidence/v10-r05-watchdog-quota-validation-2026-12-23.json",
+      "bytes": 48262,
+      "sha256": "57c9f5b6aa2de85d2853acc54be70786a9684dda732c8c0212236e800cb2f3e5"
+    }
+  ],
+  "referencedFileFingerprints": [
+    {
+      "path": "apps/local-runtime/test/v10-r05-strict-nine-scenario-validation.test.js",
+      "bytes": 36542,
+      "sha256": "4478004d884d5ee1060b205f7acc57174eb3e2b4555d94b5c7c5bd45d8e8f69f"
+    },
+    {
+      "path": "docs/implementation/workstreams/v10-r05-strict-nine-scenario-report.md",
+      "bytes": 17495,
+      "sha256": "7b84fd6a31ad7b3ece79cb1b1bc62fb47903d5a6f74dc0aff732cd75b1897047"
+    },
+    {
+      "path": "packages/shall-product/src/faultLab.js",
+      "bytes": 53184,
+      "sha256": "e1eb4ddaa0addd4579de0954ae8a89979971ea5907f93e1bdc2c735e2c5d37fe"
+    },
+    {
+      "path": "packages/shall-product/src/stopControl.js",
+      "bytes": 50541,
+      "sha256": "f442adbc7f2a6b82e6ab7dea571a5ec47eccbd2ae9bb6c1e9f082f50f4ad63fb"
+    },
+    {
+      "path": "packages/shall-product/src/offlineOutbox.js",
+      "bytes": 74979,
+      "sha256": "38cefd5148e9ea070dbdacb51f76c0125d92726f5387a6326545326d970245ba"
+    },
+    {
+      "path": "packages/shall-execute/src/runWatchdog.js",
+      "bytes": 45352,
+      "sha256": "61daf23a3feda2a81d4a697ed696edd6ae8d6a91fed864cebcd0b06dc2a6e44b"
+    },
+    {
+      "path": "packages/shall-router/src/failover.js",
+      "bytes": 36311,
+      "sha256": "1a3da8bd9c4c4d3a6b788d872a3acacd0d6e2bbd60bf0a2a7ad13dc00022953a"
+    },
+    {
+      "path": "packages/shall-store/src/migrate.js",
+      "bytes": 1903,
+      "sha256": "109885dd74e989ee73e4980aeda0e2de83713654e7f086ed939568689151fa9e"
+    },
+    {
+      "path": "apps/local-runtime/src/watchdogRecovery.js",
+      "bytes": 17339,
+      "sha256": "91f3e3e00a977b5e2f1006159db7a4f4794e27f6d23ced75cb74f393334897a2"
+    },
+    {
+      "path": "apps/local-runtime/src/v7ContextBackup.js",
+      "bytes": 69263,
+      "sha256": "e8cecdf30e0e73531e6a52801efd651b8250bafb3a94c990fd141c3dea461482"
+    },
+    {
+      "path": "apps/local-runtime/src/promptQueueOperations.js",
+      "bytes": 64723,
+      "sha256": "709c0404392cf7cb98603ab6c23956c171d3e71c6aa7d27323fd9f656d3b970b"
+    },
+    {
+      "path": "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+      "bytes": 95563,
+      "sha256": "b6a43fac7b54ad94397373f0e216041269c38fb55da08606264192d9d3d9b764"
+    },
+    {
+      "path": "packages/shall-execute/test/runWatchdog.quotaRetry.test.js",
+      "bytes": 14256,
+      "sha256": "301c669dea7be0d4deef556526c2dd37f0122806f2d057290ebb61d379070a58"
+    },
+    {
+      "path": "apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js",
+      "bytes": 75270,
+      "sha256": "9b8bf98f78b46a6ca0cf22d03526db3f38b9f078ac811cbaffe5cf113cb2b3e6"
+    },
+    {
+      "path": "apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js",
+      "bytes": 104960,
+      "sha256": "fde6c512d0e315d9f06000700ab87528bca0611eb17621824ab99befb333861c"
+    },
+    {
+      "path": "apps/local-runtime/test/v10-r05-watchdog-stall-exhaustion-evidence.test.js",
+      "bytes": 57983,
+      "sha256": "8765c7c7fb43a311eb37e2f8fc0631e6e5f235c1a8784001b17f2c3401c40ef6"
+    },
+    {
+      "path": "apps/local-runtime/test/v10-r05-partial-backup-stop-evidence.test.js",
+      "bytes": 53523,
+      "sha256": "4ae2cf506671c4a645c26e53eb6b99a392639fce6826f2eb083b18cd0e8a15e6"
+    },
+    {
+      "path": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+      "bytes": 66617,
+      "sha256": "db0ad09fb734550cd6f703a4e08d093a79a573466e075a32e7a5430932152815"
+    },
+    {
+      "path": "reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json",
+      "bytes": 61420,
+      "sha256": "389e841fd79670829431e2cb91a746d1dcfc3716282126d0544b7a4e604e4ad1"
+    },
+    {
+      "path": "reports/evidence/v10-r05-watchdog-stall-exhaustion-evidence-2026-12-23.json",
+      "bytes": 24951,
+      "sha256": "b1e739007e7a8a6d502e6cb1194fc1489a58f38b9ee5a6704a5b65ec4e999bff"
+    },
+    {
+      "path": "reports/evidence/v10-r05-partial-backup-stop-evidence-2026-12-23.json",
+      "bytes": 27603,
+      "sha256": "7e10cf690ed26d86ec9907e0e07b75a7240372afe33c7ea871d9c21b63e19f8b"
+    },
+    {
+      "path": "reports/evidence/v10-r05-watchdog-quota-validation-2026-12-23.json",
+      "bytes": 48262,
+      "sha256": "57c9f5b6aa2de85d2853acc54be70786a9684dda732c8c0212236e800cb2f3e5"
+    }
+  ],
+  "verification": {
+    "fullSuiteRun": false,
+    "fullSuiteNote": "Not run: critical Keychain stop forbids full npm test; only targeted keychain-free test files were executed.",
+    "targetedTests": [
+      {
+        "command": "node --test packages/shall-product/test/faultLab.test.js",
+        "tests": 17,
+        "pass": 17,
+        "fail": 0,
+        "skipped": 0,
+        "exitCode": 0
+      },
+      {
+        "command": "node --test apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+        "tests": 8,
+        "pass": 8,
+        "fail": 0,
+        "skipped": 0,
+        "exitCode": 0
+      },
+      {
+        "command": "node --test apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js",
+        "tests": 13,
+        "pass": 13,
+        "fail": 0,
+        "skipped": 0,
+        "exitCode": 0
+      },
+      {
+        "command": "node --test apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js",
+        "tests": 6,
+        "pass": 6,
+        "fail": 0,
+        "skipped": 0,
+        "exitCode": 0
+      },
+      {
+        "command": "node --test apps/local-runtime/test/v10-r05-watchdog-stall-exhaustion-evidence.test.js",
+        "tests": 5,
+        "pass": 5,
+        "fail": 0,
+        "skipped": 0,
+        "exitCode": 0
+      },
+      {
+        "command": "node --test apps/local-runtime/test/v10-r05-partial-backup-stop-evidence.test.js",
+        "tests": 5,
+        "pass": 5,
+        "fail": 0,
+        "skipped": 0,
+        "exitCode": 0
+      },
+      {
+        "command": "node --test packages/shall-execute/test/runWatchdog.quotaRetry.test.js",
+        "tests": 6,
+        "pass": 6,
+        "fail": 0,
+        "skipped": 0,
+        "exitCode": 0
+      },
+      {
+        "command": "node --test apps/local-runtime/test/v10-r05-strict-nine-scenario-validation.test.js",
+        "tests": 8,
+        "pass": 8,
+        "fail": 0,
+        "skipped": 0,
+        "exitCode": 0
+      }
+    ],
+    "totalTargetedTests": 68,
+    "secretScan": "node scripts/secret-scan.mjs → secret scan passed: 2109 tracked text files, 0 findings (current tree only)",
+    "keychainTestsRun": false
+  },
+  "limits": [
+    "This is an evidence-level strict faultLab verdict (pass) over synthetic fixture facts; it is NOT a release GO and does not claim live qualification.",
+    "Production wiring limits: watchdogRecovery (SW-568) is in progress and is not imported by apps/local-runtime/src/v7Runtime.js, app.js or goalPromptWorker.js, so the existing watchdog remains advisory and no HTTP/worker path calls the durable methods.",
+    "Steer UI is not shipped in this build (w561 G-W561-1): the Steer arm of concurrent_pause_cancel_steer_send_now was not exercised; only the StopControl pause/cancel/emergency ledger was.",
+    "The queue runtime (promptQueueOperations, send-now, revision-conflict) and HTTP routes were NOT driven: evidence is module-level pure fixtures only (w561 G-W561-2). The w159/w160/w189 queue evidence remains separate.",
+    "Backup losses are visible on the backup record/view only; the backup UI and restore evidence adapter do not render losses (w561 G-W561-3).",
+    "All facts come from disposable temp SQLite/profile/state files and deterministic pure fixtures: no live provider, worker, network or host-disk fault was injected, and no Keychain/SecureStore/credentials code was touched.",
+    "Negative controls are deliberately broken harness fixtures; they prove the invariant evaluator detects breakage, not that the current product has those defects.",
+    "The unified plan keeps the original 09:00:00Z predeclaration clock of the earliest source plans and the original observedAt of each retained mapping (10:00:09Z w417/w436, 10:45:09Z w560, 11:00:09Z w561); no observation timestamp was rewritten.",
+    "w417 mappings superseded by w560 remain unchanged in the historical w417 evidence JSON (8/31 fail). The old model_exhaustion/no_silent_loss fixture reported the loss honestly (recovered 0, reportedLost 1); the newer w560 fixture recovered after capacity returned (recovered 1). Both satisfy the invariant; the unified report uses w560.",
+    "w560 record that worker_timeout/stalled_tool/model_exhaustion used pure reducer + durable seam fixtures with deliberately broken caller/harness controls; no independent post-fix review of these source seams was done here."
+  ]
+}
