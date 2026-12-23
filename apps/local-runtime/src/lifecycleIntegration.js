@@ -35,7 +35,7 @@
 //     pre-existing non-secret dirty file reported by git is part of the
 //     candidate (the lifecycle worker hashed the same changed-file list).
 
-import { createHash } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import {
   copyFileSync, existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, statSync,
 } from 'node:fs';
@@ -47,7 +47,8 @@ import {
   createIntegrationQueueState, openIntegrationQueue, acquireWriterLease, heartbeatWriterLease,
   releaseWriterLease, expireWriterLease, enqueueCandidate, observeTargetBase, claimCandidate,
   integrateCandidate, requeueCandidate, rejectCandidate, getIntegrationQueue, getIntegrationCandidate,
-  snapshotIntegrationQueue, integrationTargetKey, normalizeRepository, normalizeTargetBranch,
+  releaseCandidateResources, snapshotIntegrationQueue, integrationQueueDigest, integrationTargetKey,
+  normalizeRepository, normalizeTargetBranch,
 } from '../../../packages/shall-product/src/integrationQueue.js';
 import { validateAllowedArgv } from '../../../packages/shall-execute/src/codingAgent.js';
 import { observeArtifact, parseCommandText } from './lifecycleEvidence.js';
@@ -57,6 +58,7 @@ export const V7_INTEGRATION_STATE_VERSION = 1;
 export const V7_INTEGRATION_SETTINGS_KEY = 'v7.lifecycle.integration.state';
 export const V7_INTEGRATION_BINDING_SCHEMA = 'shall.v7Lifecycle.integration.binding.v1';
 export const V7_INTEGRATION_CHECK_PREFIX = 'criterion:';
+export const V7_INTEGRATION_APPROVAL_SCHEMA = 'shall.v7Lifecycle.integration.approval.v1';
 
 const SHA_RE = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
 const GIT_TIMEOUT_MS = 120_000;
@@ -66,6 +68,13 @@ const GIT_IDENTITY = ['-c', 'user.name=Shall Lifecycle Integration', '-c', 'user
 
 const isRecord = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 const sha256Hex = (value) => createHash('sha256').update(value).digest('hex');
+const canonicalJson = (value) => {
+  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`;
+  if (isRecord(value)) {
+    return `{${Object.keys(value).sort().map((key) => `${JSON.stringify(key)}:${canonicalJson(value[key])}`).join(',')}}`;
+  }
+  return JSON.stringify(value ?? null);
+};
 
 export class LifecycleIntegrationError extends Error {
   constructor(code, message, status = 400, details = {}) {
@@ -126,6 +135,7 @@ export function createV7LifecycleIntegration({
   resolveWorkspace = null,
   runCommand = null,
   gitBinary = 'git',
+  requireApproval = false,
 } = {}) {
   if (!db || typeof db.prepare !== 'function') {
     throw new LifecycleIntegrationError('integration/invalid-db', 'createV7LifecycleIntegration requires the canonical SQLite store', 500);
@@ -133,6 +143,7 @@ export function createV7LifecycleIntegration({
   if (!lifecycle) throw new LifecycleIntegrationError('integration/invalid-lifecycle', 'createV7LifecycleIntegration requires the lifecycle runtime', 500);
   const effectiveLeaseMs = Number.isInteger(leaseMs) && leaseMs > 0 ? leaseMs : 10 * 60 * 1000;
   const runCommandImpl = typeof runCommand === 'function' ? runCommand : defaultRunCommand;
+  const approvalRequired = requireApproval === true;
   const selectSetting = db.prepare('SELECT value_json FROM workforce_settings WHERE key = ?');
   const upsertSetting = db.prepare(`INSERT INTO workforce_settings (key, value_json, updated_at) VALUES (?, ?, ?)
     ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = excluded.updated_at`);
@@ -680,15 +691,68 @@ export function createV7LifecycleIntegration({
     };
   };
 
+  // ---- approval / audit helpers --------------------------------------------
+  // The integration doc is additive JSON in the existing workforce_settings
+  // row. `approvals` holds single-use owner approvals bound to one immutable
+  // integration digest; `audit` is the correlation-carrying record of the
+  // approval and release decisions that are not queue state transitions.
+  const appendIntegrationAudit = (doc, entry) => {
+    if (!Array.isArray(doc.audit)) doc.audit = [];
+    const record = { seq: doc.audit.length + 1, at: nowIso(), ...entry };
+    doc.audit.push(record);
+    if (doc.audit.length > 2000) doc.audit.splice(0, doc.audit.length - 2000);
+    return record;
+  };
+  const approvalChecksFor = (doc, binding, target) => mergeChecks(
+    doc.targetChecks?.[integrationTargetKey(target)] ?? [], binding.checks ?? [],
+  );
+  const approvalDigestInput = ({ runId, binding, candidate, queue, checks }) => ({
+    schema: V7_INTEGRATION_APPROVAL_SCHEMA,
+    runId,
+    candidateId: candidate.id,
+    candidateSha: candidate.candidateSha,
+    candidateBaseSha: candidate.baseSha,
+    targetBaseSha: queue.baseSha,
+    repository: binding.repository,
+    targetBranch: binding.targetBranch,
+    changedFiles: [...(candidate.changedFiles ?? [])].sort(),
+    requiredChecks: [...(checks ?? [])].map((check) => ({
+      name: check.name,
+      argv: [...check.argv].map(String),
+      expectExitCode: Number.isInteger(check.expectExitCode) ? check.expectExitCode : 0,
+    })).sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0)),
+    bundle: (binding.bundle ?? []).map((artifact) => ({ name: artifact.name, sha256: artifact.sha256 }))
+      .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0)),
+  });
+  const computeApprovalDigest = (input) => `sha256:${sha256Hex(canonicalJson(approvalDigestInput(input)))}`;
+  const latestApprovalFor = (doc, runId) => {
+    if (!isRecord(doc.approvals)) return null;
+    const rows = Object.values(doc.approvals).filter((entry) => isRecord(entry) && entry.runId === runId);
+    if (rows.length === 0) return null;
+    rows.sort((a, b) => (a.issuedAt < b.issuedAt ? -1 : a.issuedAt > b.issuedAt ? 1 : 0));
+    return rows[rows.length - 1];
+  };
+
   // ---- views ---------------------------------------------------------------
   const buildStatus = (runId, run, doc) => {
     const binding = doc.bindings[runId] ?? null;
+    const queueDigest = integrationQueueDigest(doc.queue);
+    const audit = (Array.isArray(doc.audit) ? doc.audit : []).filter((entry) => entry?.runId === runId).slice(-100);
     if (!binding) {
-      return { schema: V7_INTEGRATION_STATE_SCHEMA, runId, status: run.status, revision: run.revision, integration: run.integration ?? null, binding: null, candidate: null, queue: null, lease: null, events: [], delivery: run.delivery ?? null, queueDigest: null };
+      return {
+        schema: V7_INTEGRATION_STATE_SCHEMA, runId, status: run.status, revision: run.revision,
+        integration: run.integration ?? null, binding: null, candidate: null, queue: null, lease: null,
+        events: [], delivery: run.delivery ?? null,
+        queueDigest,
+        approvalDigest: null, approval: null, approvalRequired: approvalRequired, audit,
+      };
     }
     const target = { repository: binding.repository, targetBranch: binding.targetBranch };
     const queue = getIntegrationQueue(doc.queue, target);
     const candidate = queue ? getIntegrationCandidate(doc.queue, { ...target, candidateId: binding.candidateId }) : null;
+    const currentChecks = approvalChecksFor(doc, binding, target);
+    const approvalDigest = queue && candidate
+      ? computeApprovalDigest({ runId, binding, candidate, queue, checks: currentChecks }) : null;
     return {
       schema: V7_INTEGRATION_STATE_SCHEMA, runId, status: run.status, revision: run.revision,
       integration: run.integration ?? null, delivery: run.delivery ?? null,
@@ -701,7 +765,11 @@ export function createV7LifecycleIntegration({
       } : null,
       lease: queue?.writerLease ?? null,
       events: queue ? queue.events.slice(-200) : [],
-      queueDigest: null,
+      queueDigest,
+      approvalDigest,
+      approval: latestApprovalFor(doc, runId),
+      approvalRequired: approvalRequired,
+      audit,
       checks: Array.isArray(binding.checks) ? binding.checks.map((c) => ({ name: c.name, argv: c.argv, expectExitCode: c.expectExitCode })) : [],
     };
   };
@@ -840,12 +908,16 @@ export function createV7LifecycleIntegration({
   const integrate = (runId, body, { actor } = {}) => {
     requireOwner(actor);
     if (!isRecord(body)) fail('integration/invalid-body', 'a JSON object body is required', 400);
-    const allowed = ['writerId', 'token'];
+    const allowed = ['writerId', 'token', 'approvalId'];
     for (const key of Object.keys(body)) if (!allowed.includes(key)) fail('integration/invalid-body-field', `unsupported field: ${key}`, 400);
     if (typeof body.writerId !== 'string' || !body.writerId.trim()) fail('integration/writer-required', 'writerId is required', 400);
     if (!Number.isSafeInteger(body.token) || body.token < 1) fail('integration/token-required', 'a positive integer ownership token is required', 400);
+    if (body.approvalId !== undefined && (typeof body.approvalId !== 'string' || !body.approvalId.trim() || body.approvalId.length > 200)) {
+      fail('integration/invalid-approval-id', 'approvalId must be a non-empty string of at most 200 characters', 400);
+    }
     const writerId = body.writerId.trim();
     const token = body.token;
+    const approvalId = typeof body.approvalId === 'string' ? body.approvalId.trim() : null;
     const run = lifecycle.getRun(runId);
     const doc = loadDoc();
     const binding = doc.bindings[runId] ?? null;
@@ -947,30 +1019,113 @@ export function createV7LifecycleIntegration({
     }
     verifyCandidateBundleInRepo(repoRoot, candidate.candidateSha, binding, candidate.changedFiles, candidate.baseSha);
 
-    // Single-writer claim is persisted BEFORE any real git side effect, so a
-    // crash leaves an integrating candidate with the same token to resume.
-    if (candidate.status === 'queued') {
-      const claimed = queueCall(() => claimCandidate(state, {
-        repository: binding.repository, targetBranch: binding.targetBranch, writerId, token, candidateId: binding.candidateId, now: at,
-      }));
-      state = claimed.state;
-      doc.queue = state;
-      saveDoc(doc);
-      persistOutcomeEvent(runId, run, actor, 'integration_integrating', {
-        candidateId: binding.candidateId, attempt: claimed.claim.attempt, baseSha: queue.baseSha, candidateSha: candidate.candidateSha,
-        writerId, token,
-      });
-    } else if (!candidate.activeAttempt || candidate.activeAttempt.token !== token || candidate.activeAttempt.writerId !== writerId
-      || queue.writerLease?.candidateId !== binding.candidateId) {
-      fail('integration/candidate-already-claimed', 'the candidate is integrating under a different writer/token', 409);
-    }
-    candidate = getIntegrationCandidate(state, { ...target, candidateId: binding.candidateId });
-
     const combinedChecks = mergeChecks(doc.targetChecks?.[integrationTargetKey(target)] ?? [], binding.checks ?? []);
     if (combinedChecks.length === 0) fail('integration/no-runnable-check', 'no combined check is available for this target', 409);
     const requiredChecks = combinedChecks.map((c) => c.name);
     const workspaces = new Map();
     const operations = createGitOperations({ repoRoot, checks: combinedChecks, workspaces });
+
+    // Integration-specific owner approval: validated against the EXACT
+    // candidate/base/changed-files/checks digest immediately before claim/ref
+    // update, and consumed in the same persisted write as the candidate claim
+    // (before any real git operation). `requireApproval` is opt-in.
+    const approvalDigest = computeApprovalDigest({ runId, binding, candidate, queue, checks: combinedChecks });
+    const approvals = isRecord(doc.approvals) ? doc.approvals : {};
+    const storedApproval = approvalId ? (approvals[approvalId] ?? null) : null;
+    const resumeBinding = isRecord(binding.approval) ? binding.approval : null;
+    const resumingApprovedClaim = candidate.status === 'integrating'
+      && isRecord(resumeBinding) && isRecord(storedApproval)
+      && resumeBinding.approvalId === approvalId
+      && storedApproval.consumedAt
+      && candidate.activeAttempt?.token === token && candidate.activeAttempt?.writerId === writerId
+      && queue.writerLease?.candidateId === binding.candidateId
+      && storedApproval.digest === approvalDigest;
+    let approvalToConsume = null;
+    if (approvalId) {
+      if (!isRecord(storedApproval)) fail('integration/approval-not-found', 'no integration approval with this id exists', 409, { approvalId });
+      if (storedApproval.runId !== runId || storedApproval.candidateId !== binding.candidateId) {
+        fail('integration/approval-wrong-scope', 'the integration approval is bound to a different run or candidate', 409, { approvalId });
+      }
+      if (storedApproval.consumedAt) {
+        if (!resumingApprovedClaim) {
+          fail('integration/approval-consumed', 'this owner approval was already consumed; a new approval is required', 409, {
+            approvalId, consumedAt: storedApproval.consumedAt,
+          });
+        }
+      } else if (storedApproval.supersededAt) {
+        fail('integration/approval-superseded', 'this owner approval was superseded by a newer approval', 409, {
+          approvalId, supersededAt: storedApproval.supersededAt,
+        });
+      } else {
+        if (at >= Date.parse(storedApproval.expiresAt)) {
+          fail('integration/approval-expired', 'this owner approval has expired', 409, { approvalId, expiresAt: storedApproval.expiresAt });
+        }
+        if (storedApproval.digest !== approvalDigest) {
+          fail('integration/approval-stale', 'the approval digest no longer matches the candidate, base, changed files and required checks', 409, {
+            approvalId, approvedDigest: storedApproval.digest, digest: approvalDigest,
+          });
+        }
+        approvalToConsume = storedApproval;
+      }
+    } else if (approvalRequired) {
+      if (!resumingApprovedClaim) {
+        fail('integration/approval-required', 'an unexpired owner approval bound to the exact integration digest is required', 409, {
+          digest: approvalDigest,
+        });
+      }
+    }
+
+    // Single-writer claim is persisted BEFORE any real git side effect, so a
+    // crash leaves an integrating candidate with the same token to resume.
+    // A shared-resource conflict is not an error: the pure queue turns it into
+    // a durable blocked diagnostic (candidate_conflict) with owner choices.
+    let resourceConflict = false;
+    if (candidate.status === 'queued') {
+      let claimed = null;
+      try {
+        claimed = queueCall(() => claimCandidate(state, {
+          repository: binding.repository, targetBranch: binding.targetBranch, writerId, token, candidateId: binding.candidateId, now: at,
+        }));
+      } catch (error) {
+        if (error instanceof LifecycleIntegrationError && error.code === 'integration_queue/resource_conflict') resourceConflict = true;
+        else throw error;
+      }
+      if (!resourceConflict) {
+        state = claimed.state;
+        doc.queue = state;
+        let approvalAudit = null;
+        if (approvalToConsume) {
+          const consumedAt = nowIso();
+          approvalToConsume.consumedAt = consumedAt;
+          approvalToConsume.consumedBy = actor.userId;
+          if (!isRecord(doc.approvals)) doc.approvals = {};
+          doc.approvals[approvalToConsume.approvalId] = approvalToConsume;
+          doc.bindings[runId] = {
+            ...binding,
+            approval: {
+              approvalId: approvalToConsume.approvalId, digest: approvalToConsume.digest,
+              issuedAt: approvalToConsume.issuedAt, expiresAt: approvalToConsume.expiresAt, consumedAt,
+            },
+          };
+          approvalAudit = appendIntegrationAudit(doc, {
+            type: 'integration_approval_consumed', runId,
+            correlationId: approvalToConsume.correlationId ?? run.correlationId ?? null,
+            candidateId: binding.candidateId, approvalId: approvalToConsume.approvalId,
+            digest: approvalToConsume.digest, consumedAt, actorUserId: actor.userId,
+          });
+        }
+        saveDoc(doc);
+        persistOutcomeEvent(runId, run, actor, 'integration_integrating', {
+          candidateId: binding.candidateId, attempt: claimed.claim.attempt, baseSha: queue.baseSha, candidateSha: candidate.candidateSha,
+          writerId, token,
+          ...(approvalAudit ? { approval: { approvalId: approvalAudit.approvalId, digest: approvalAudit.digest } } : {}),
+        });
+      }
+    } else if (!candidate.activeAttempt || candidate.activeAttempt.token !== token || candidate.activeAttempt.writerId !== writerId
+      || queue.writerLease?.candidateId !== binding.candidateId) {
+      fail('integration/candidate-already-claimed', 'the candidate is integrating under a different writer/token', 409);
+    }
+    candidate = getIntegrationCandidate(state, { ...target, candidateId: binding.candidateId });
 
     let result;
     try {
@@ -1050,7 +1205,11 @@ export function createV7LifecycleIntegration({
       doc.targetChecks = isRecord(doc.targetChecks) ? doc.targetChecks : {};
       const targetKey = integrationTargetKey(target);
       doc.targetChecks[targetKey] = mergeChecks(doc.targetChecks[targetKey] ?? [], binding.checks ?? []);
-      doc.bindings[runId] = { ...binding, candidateSha: candidateAfter?.candidateSha ?? binding.candidateSha, integratedSha, integratedAt: nowIso(), verifiedRefSha: verified };
+      doc.bindings[runId] = {
+        ...(doc.bindings[runId] ?? binding),
+        candidateSha: candidateAfter?.candidateSha ?? binding.candidateSha,
+        integratedSha, integratedAt: nowIso(), verifiedRefSha: verified,
+      };
       saveDoc(doc);
       const delivered = lifecycle.recordIntegrationDelivered(runId, {
         actor,
@@ -1083,6 +1242,9 @@ export function createV7LifecycleIntegration({
       message: diagnostic?.message ?? outcome?.message ?? null,
       failedChecks: (diagnostic?.failedChecks ?? []).map((c) => c.name).filter(Boolean),
       conflicts: (diagnostic?.conflicts ?? []).map((c) => c.path).filter(Boolean).slice(0, 100),
+      resources: Array.isArray(diagnostic?.resources) ? diagnostic.resources : [],
+      resourceKeys: Array.isArray(diagnostic?.resources) ? diagnostic.resources.map((r) => r.resourceKey).filter(Boolean) : [],
+      resolution: diagnostic?.resolution ?? null,
       diagnostic: diagnostic ?? null,
     };
     const type = outcome?.status === 'blocked' ? 'integration_blocked' : 'integration_requeued';
@@ -1092,6 +1254,136 @@ export function createV7LifecycleIntegration({
       ...buildStatus(runId, freshRun, freshDoc), integrationStatus: outcome?.status ?? 'blocked', idempotent: false,
       outcome: outcome ?? null, candidate: candidateAfter ?? undefined,
       workspaceDisposed: result.workspaceDisposed === true, cleanupError: result.cleanupError ?? null,
+    };
+  };
+
+  // ---- integration-specific owner approval ---------------------------------
+  // An approval is a deliberate owner decision bound to the EXACT candidate
+  // commit, candidate/target base, changed files, required checks and
+  // reviewed bundle hashes. It is single-use, expires, and is consumed in the
+  // same persisted write as the candidate claim, before any git operation.
+  const approve = (runId, body, { actor } = {}) => {
+    requireOwner(actor);
+    if (body === undefined || body === null) body = {};
+    if (!isRecord(body)) fail('integration/invalid-body', 'a JSON object body is required', 400);
+    const allowed = ['confirm', 'ttlMs', 'reason', 'expectedDigest'];
+    for (const key of Object.keys(body)) if (!allowed.includes(key)) fail('integration/invalid-body-field', `unsupported field: ${key}`, 400);
+    if (body.confirm !== true) fail('integration/confirmation-required', 'issuing an integration approval requires confirm:true', 400);
+    if (body.ttlMs !== undefined && (!Number.isInteger(body.ttlMs) || body.ttlMs <= 0 || body.ttlMs > 24 * 60 * 60 * 1000)) {
+      fail('integration/invalid-approval-ttl', 'ttlMs must be a positive integer no larger than 24h', 400);
+    }
+    if (body.reason !== undefined && (typeof body.reason !== 'string' || !body.reason.trim() || body.reason.length > 500)) {
+      fail('integration/invalid-approval-reason', 'reason must be a non-empty string of at most 500 characters', 400);
+    }
+    if (body.expectedDigest !== undefined && (typeof body.expectedDigest !== 'string' || !/^sha256:[a-f0-9]{64}$/.test(body.expectedDigest))) {
+      fail('integration/invalid-approval-digest', 'expectedDigest must be a sha256:<64 hex> digest', 400);
+    }
+    const run = lifecycle.getRun(runId);
+    if (run.status === 'delivered') fail('integration/already-delivered', 'a delivered lifecycle run cannot be approved again', 409);
+    if (run.stop) fail('integration/run-stopped', 'a stopped lifecycle run cannot be approved for integration', 409);
+    if (run.status !== 'ready_for_integration') fail('integration/run-not-ready', `the lifecycle run must be ready_for_integration (current: ${run.status})`, 409, { status: run.status });
+    const doc = loadDoc();
+    const binding = doc.bindings[runId] ?? null;
+    if (!binding) fail('integration/not-enqueued', 'this lifecycle run has no enqueued integration candidate', 409);
+    const target = { repository: binding.repository, targetBranch: binding.targetBranch };
+    const queue = getIntegrationQueue(doc.queue, target);
+    if (!queue) fail('integration/queue-missing', 'the persisted target queue is missing', 503);
+    const candidate = getIntegrationCandidate(doc.queue, { ...target, candidateId: binding.candidateId });
+    if (!candidate) fail('integration/candidate-missing', 'the enqueued candidate is missing from the persisted queue', 409);
+    if (candidate.status !== 'queued') {
+      fail('integration/candidate-not-approvable', `candidate ${candidate.id} is ${candidate.status}; only a queued candidate can be approved`, 409, { status: candidate.status });
+    }
+    const checks = approvalChecksFor(doc, binding, target);
+    if (checks.length === 0) fail('integration/no-runnable-check', 'no combined check is available for this target', 409);
+    const input = { runId, binding, candidate, queue, checks };
+    const digest = computeApprovalDigest(input);
+    if (body.expectedDigest !== undefined && body.expectedDigest !== digest) {
+      fail('integration/approval-digest-mismatch', 'expectedDigest does not match the current candidate/base/changed-files/checks digest', 409, {
+        expectedDigest: body.expectedDigest, digest,
+      });
+    }
+    const at = clockMs();
+    const issuedAt = new Date(at).toISOString();
+    const ttlMs = Number.isInteger(body.ttlMs) ? body.ttlMs : 15 * 60 * 1000;
+    const expiresAt = new Date(at + ttlMs).toISOString();
+    if (!isRecord(doc.approvals)) doc.approvals = {};
+    const supersededApprovalIds = [];
+    for (const existing of Object.values(doc.approvals)) {
+      if (!isRecord(existing) || existing.runId !== runId) continue;
+      if (!existing.consumedAt && !existing.supersededAt) {
+        existing.supersededAt = issuedAt;
+        supersededApprovalIds.push(existing.approvalId);
+      }
+    }
+    const approvalId = `iapv_${randomBytes(9).toString('hex')}`;
+    const approval = {
+      schema: V7_INTEGRATION_APPROVAL_SCHEMA, approvalId, runId,
+      correlationId: run.correlationId ?? binding.correlationId ?? null,
+      digest,
+      candidateId: candidate.id, candidateSha: candidate.candidateSha,
+      candidateBaseSha: candidate.baseSha, targetBaseSha: queue.baseSha,
+      repository: binding.repository, targetBranch: binding.targetBranch,
+      changedFiles: [...(candidate.changedFiles ?? [])].sort(),
+      requiredChecks: checks.map((check) => check.name),
+      issuedBy: actor.userId, issuedAt, expiresAt,
+      consumedAt: null, consumedBy: null, supersededAt: null,
+      ...(typeof body.reason === 'string' ? { reason: body.reason.trim() } : {}),
+    };
+    doc.approvals[approvalId] = approval;
+    appendIntegrationAudit(doc, {
+      type: 'integration_approval_issued', runId, correlationId: approval.correlationId,
+      candidateId: candidate.id, candidateSha: candidate.candidateSha, approvalId, digest,
+      expiresAt, supersededApprovalIds, actorUserId: actor.userId,
+    });
+    saveDoc(doc);
+    const freshRun = lifecycle.getRun(runId);
+    return {
+      ...buildStatus(runId, freshRun, loadDoc()),
+      approval, approvalId, digest, issuedAt, expiresAt,
+    };
+  };
+
+  // ---- owner release of a candidate's shared-resource holds ----------------
+  // Scoped to this run's bound candidate only. Used after delivery (an
+  // integrated change holds its declared resources until the owner explicitly
+  // frees them) or for any non-integrating candidate. Confirmation required.
+  const releaseResources = (runId, body, { actor } = {}) => {
+    requireOwner(actor);
+    if (body === undefined || body === null) body = {};
+    if (!isRecord(body)) fail('integration/invalid-body', 'a JSON object body is required', 400);
+    const allowed = ['confirm', 'reason'];
+    for (const key of Object.keys(body)) if (!allowed.includes(key)) fail('integration/invalid-body-field', `unsupported field: ${key}`, 400);
+    if (body.confirm !== true) {
+      fail('integration/confirmation-required', 'releasing shared-resource holds requires confirm:true scoped to this run\'s candidate', 400);
+    }
+    if (body.reason !== undefined && (typeof body.reason !== 'string' || !body.reason.trim() || body.reason.length > 500)) {
+      fail('integration/invalid-release-reason', 'reason must be a non-empty string of at most 500 characters', 400);
+    }
+    const run = lifecycle.getRun(runId);
+    if (run.stop) fail('integration/run-stopped', 'a stopped lifecycle run cannot release resources', 409);
+    const doc = loadDoc();
+    const binding = doc.bindings[runId] ?? null;
+    if (!binding) fail('integration/not-enqueued', 'this lifecycle run has no enqueued integration candidate', 409);
+    const target = { repository: binding.repository, targetBranch: binding.targetBranch };
+    const reason = typeof body.reason === 'string' ? body.reason.trim().slice(0, 500) : 'owner-release-resources';
+    const result = queueCall(() => releaseCandidateResources(doc.queue, {
+      ...target, candidateId: binding.candidateId, now: clockMs(), reason,
+    }));
+    let freshDoc = doc;
+    if (result.released.length > 0) {
+      doc.queue = result.state;
+      appendIntegrationAudit(doc, {
+        type: 'integration_resources_released', runId,
+        correlationId: binding.correlationId ?? run.correlationId ?? null,
+        candidateId: binding.candidateId, resourceKeys: [...result.released],
+        reason, actorUserId: actor.userId,
+      });
+      saveDoc(doc);
+      freshDoc = loadDoc();
+    }
+    return {
+      ...buildStatus(runId, lifecycle.getRun(runId), freshDoc),
+      action: 'release-resources', released: result.released, releasedResourceKeys: [...result.released],
     };
   };
 
@@ -1192,7 +1484,8 @@ export function createV7LifecycleIntegration({
     schema: V7_INTEGRATION_STATE_SCHEMA,
     settingsKey: V7_INTEGRATION_SETTINGS_KEY,
     leaseMs: effectiveLeaseMs,
-    status, enqueue, integrate, lease, requeue, reject, snapshot,
+    approvalRequired, approvalDigestFor: (input) => computeApprovalDigest(input),
+    status, enqueue, integrate, approve, lease, releaseResources, requeue, reject, snapshot,
     _loadDoc: loadDoc,
   };
 }

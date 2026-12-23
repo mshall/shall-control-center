@@ -780,6 +780,8 @@ export function createApp({
   // synchronous real command runner seam (tests simulate a failing runner).
   v7IntegrationLeaseMs = Number(process.env.SHALL_V7_INTEGRATION_LEASE_MS ?? 600000),
   v7IntegrationRunCommand = null,
+  // V7.1 P0-05 opt-in owner approval gate (default OFF); see v7-p005-integration-fixes.md.
+  v7RequireIntegrationApproval = process.env.SHALL_V7_INTEGRATION_REQUIRE_APPROVAL === '1',
   v7HardwareUnload = process.env.SHALL_V7_HARDWARE_UNLOAD === '1',
   v7HardwareUnloadTimeoutMs = Number(process.env.SHALL_V7_HARDWARE_UNLOAD_TIMEOUT_MS ?? 5000),
   v7HardwareUnloadCooldownMs = Number(process.env.SHALL_V7_HARDWARE_UNLOAD_COOLDOWN_MS ?? 30000),
@@ -7124,6 +7126,7 @@ export function createApp({
     now: v7NowFn,
     leaseMs: Number.isFinite(v7IntegrationLeaseMs) && v7IntegrationLeaseMs > 0 ? Math.floor(v7IntegrationLeaseMs) : 600000,
     resolveWorkspace: v7LcResolveIntegrationWorkspace,
+    requireApproval: v7RequireIntegrationApproval === true,
     ...(typeof v7IntegrationRunCommand === 'function' ? { runCommand: v7IntegrationRunCommand } : {}),
   });
 
@@ -10054,8 +10057,8 @@ export function createApp({
     try { return c.json(handler(c.req.param('runId'), parsed.body, actor)); } catch (error) { return v7IntError(c, error); }
   };
   app.post('/api/v1/v7/lifecycle/runs/:runId/integration/enqueue', v7IntPost((runId, body, actor) => v7Integration.enqueue(runId, body, { actor })));
-  app.post('/api/v1/v7/lifecycle/runs/:runId/integration/integrate', v7IntPost((runId, body, actor) => v7Integration.integrate(runId, body, { actor })));
-  app.post('/api/v1/v7/lifecycle/runs/:runId/integration/lease', v7IntPost((runId, body, actor) => v7Integration.lease(runId, body, { actor })));
+  app.post('/api/v1/v7/lifecycle/runs/:runId/integration/integrate', v7IntPost((runId, body, actor) => v7Integration.integrate(runId, body, { actor }))); app.post('/api/v1/v7/lifecycle/runs/:runId/integration/approve', v7IntPost((runId, body, actor) => v7Integration.approve(runId, body, { actor })));
+  app.post('/api/v1/v7/lifecycle/runs/:runId/integration/lease', v7IntPost((runId, body, actor) => v7Integration.lease(runId, body, { actor }))); app.post('/api/v1/v7/lifecycle/runs/:runId/integration/release-resources', v7IntPost((runId, body, actor) => v7Integration.releaseResources(runId, body, { actor })));
   app.post('/api/v1/v7/lifecycle/runs/:runId/integration/requeue', v7IntPost((runId, body, actor) => v7Integration.requeue(runId, body, { actor })));
   app.post('/api/v1/v7/lifecycle/runs/:runId/integration/reject', v7IntPost((runId, body, actor) => v7Integration.reject(runId, body, { actor })));
 

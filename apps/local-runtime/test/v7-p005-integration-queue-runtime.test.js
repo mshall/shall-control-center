@@ -21,6 +21,7 @@ import { createHash } from 'node:crypto';
 import { createApp } from '../src/app.js';
 import { startLoopbackTestIdentityProvider } from '../../../packages/shall-product/src/authIdentity.js';
 import { AccountMigrationService } from '../../../packages/shall-product/src/accountMigration.js';
+import { integrationQueueDigest } from '../../../packages/shall-product/src/integrationQueue.js';
 
 const sha256 = (text) => createHash('sha256').update(text, 'utf8').digest('hex');
 const SETTINGS_KEY = 'v7.lifecycle.integration.state';
@@ -446,6 +447,8 @@ test('SW-359 independent validation: owner-only enqueue/integrate CAS-delivers t
         assert.equal(enqueued.body.binding.bundle.find((a) => a.name === 'feature.mjs').sha256, sha256(CORRECT));
         assert.equal(enqueued.body.candidate.status, 'queued');
         assert.equal(enqueued.body.candidate.baseSha, baseSha);
+        const digestAfterEnqueue = enqueued.body.queueDigest;
+        assert.match(digestAfterEnqueue, /^sha256:[a-f0-9]{64}$/, 'queueDigest must be the real deterministic queue digest');
         assert.equal(git(target, ['rev-parse', 'refs/heads/main']), baseSha, 'enqueue never moves the target ref');
         assert.equal(git(target, ['rev-parse', 'HEAD']), baseSha, 'checked-out safeguard branch is untouched');
         assert.equal(git(target, ['rev-parse', `refs/shall-lifecycle/candidates/${runId}`]), candidateSha);
@@ -594,8 +597,11 @@ test('SW-359 independent validation: owner-only enqueue/integrate CAS-delivers t
         }
         assert.equal(statusView.body.events.find((event) => event.type === 'candidate_integrated').integratedSha, integratedSha);
         assert.ok(statusView.body.events.filter((event) => event.type === 'target_base_advanced').some((event) => event.baseSha === integratedSha && event.previousBaseSha === baseSha));
-        // LOW finding (reported): the API exposes queueDigest but never computes it.
-        assert.equal(statusView.body.queueDigest, null);
+        // F2 fixed: queueDigest is the real deterministic digest of the persisted
+        // queue state and changes across enqueue/integrate.
+        assert.match(statusView.body.queueDigest, /^sha256:[a-f0-9]{64}$/);
+        assert.notEqual(statusView.body.queueDigest, digestAfterEnqueue, 'queueDigest must change after integration');
+        assert.equal(statusView.body.queueDigest, integrationQueueDigest(JSON.parse(db.prepare('SELECT value_json FROM workforce_settings WHERE key = ?').get(SETTINGS_KEY).value_json).queue));
 
         const persisted = JSON.parse(db.prepare('SELECT value_json FROM workforce_settings WHERE key = ?').get(SETTINGS_KEY).value_json);
         const persistedQueue = persisted.queue.queues[statusView.body.queue.key];
@@ -625,6 +631,7 @@ test('SW-359 independent validation: owner-only enqueue/integrate CAS-delivers t
         assert.equal(afterReplay.events.filter((event) => event.type === 'integration_delivered').length, 1);
         const statusAfterReplay = await request(app, 'GET', `/api/v1/v7/lifecycle/runs/${runId}/integration/status`, undefined, headers);
         assert.equal(statusAfterReplay.body.queue.seq, seqBeforeReplay, 'idempotent replay appended no queue event');
+        assert.equal(statusAfterReplay.body.queueDigest, statusView.body.queueDigest, 'queueDigest is stable across idempotent replay');
 
         // Reverse/rollback is unsupported by design, not silently simulated.
         for (const action of ['requeue', 'reject']) {
@@ -962,32 +969,80 @@ test('SW-359 independent validation: an equivalent shared-resource claim blocks 
         const dLifecycleRevisionAfterEnqueue = dEnqueued.body.revision;
 
         const overlap = await integrate(runtime, headers, dReady.runId, { writerId: 'writer-d', token: 2 });
-        assert.equal(overlap.status, 409, JSON.stringify(overlap.body));
-        assert.equal(overlap.body.code, 'integration_queue/resource_conflict');
-        assert.equal(overlap.body.details.conflicts.length, 1);
-        assert.equal(overlap.body.details.conflicts[0].resourceKey, 'port:47359');
-        assert.equal(overlap.body.details.conflicts[0].holderCandidateId, cEnqueued.body.binding.candidateId);
-        assert.equal(overlap.body.details.conflicts[0].holderStatus, 'integrated');
+        assert.equal(overlap.status, 200, JSON.stringify(overlap.body));
+        assert.equal(overlap.body.integrationStatus, 'blocked');
+        assert.equal(overlap.body.outcome.status, 'blocked');
+        assert.equal(overlap.body.outcome.kind, 'shared_resource_conflict');
+        const overlapDiagnostic = overlap.body.outcome.diagnostic;
+        assert.equal(overlapDiagnostic.code, 'shared_resource_conflict');
+        assert.equal(overlapDiagnostic.resources.length, 1);
+        assert.equal(overlapDiagnostic.resources[0].resourceKey, 'port:47359');
+        assert.equal(overlapDiagnostic.resources[0].holderCandidateId, cEnqueued.body.binding.candidateId);
+        assert.equal(overlapDiagnostic.resources[0].holderStatus, 'integrated');
+        assert.equal(overlapDiagnostic.targetBranchUnchanged, true);
+        assert.equal(overlapDiagnostic.ownerEditsPreserved, true);
+        assert.ok(overlapDiagnostic.resolution.choices.some((choice) => choice.id === 'owner_repair_and_requeue'));
+        assert.equal(overlapDiagnostic.resolution.choices.some((choice) => /force|override|skip|rollback/i.test(`${choice.id} ${choice.label ?? ''}`)), false);
+        assert.equal(overlap.body.candidate.status, 'conflict');
+        assert.equal(overlap.body.candidate.conflict.code, 'shared_resource_conflict');
+        assert.equal(overlap.body.candidate.attempts, 0, 'resource conflict blocks before any claim');
+        assert.equal(overlap.body.workspaceDisposed, true);
         assert.equal(git(target, ['rev-parse', 'refs/heads/main']), integratedC, 'overlap never moved the target');
         assert.equal(git(target, ['rev-parse', 'refs/heads/safeguard']), baseSha);
         assert.equal(worktreeCount(target), 1, 'overlap refused before creating a workspace');
         assert.equal(gitStatus(target), '');
-        // Observed MEDIUM finding: this conflict is not recorded as a blocked/audited outcome.
+        // F1 fixed: the shared-resource conflict is a durable blocked outcome with audit.
         const dAfterOverlap = await getRun(runtime, headers, dReady.runId);
         assert.equal(dAfterOverlap.status, 'ready_for_integration');
-        assert.equal(dAfterOverlap.integration.lastOutcome, null, 'resource conflict threw before any integration event was recorded');
-        assert.equal(dAfterOverlap.revision, dLifecycleRevisionAfterEnqueue, 'resource conflict wrote no lifecycle audit row');
+        assert.equal(dAfterOverlap.delivery, null);
+        assert.equal(dAfterOverlap.integration.lastOutcome.type, 'integration_blocked');
+        assert.equal(dAfterOverlap.integration.lastOutcome.code, 'shared_resource_conflict');
+        assert.equal(dAfterOverlap.integration.lastOutcome.resources[0].resourceKey, 'port:47359');
+        assert.ok(dAfterOverlap.revision > dLifecycleRevisionAfterEnqueue, 'resource conflict wrote a lifecycle audit row');
+        assert.equal(dAfterOverlap.events.find((event) => event.type === 'integration_blocked').correlationId, 'corr-sw359-overlap-d');
         const dStatusAfterOverlap = await request(app, 'GET', `/api/v1/v7/lifecycle/runs/${dReady.runId}/integration/status`, undefined, headers);
         assert.equal(dStatusAfterOverlap.status, 200);
-        assert.equal(dStatusAfterOverlap.body.candidate.status, 'queued', 'candidate was not marked conflict');
-        assert.equal(dStatusAfterOverlap.body.candidate.conflict, null);
-        assert.equal(dStatusAfterOverlap.body.events.some((event) => event.type === 'candidate_conflict'), false);
-        assert.equal(dStatusAfterOverlap.body.queue.seq, dQueueSeqAfterEnqueue, 'resource conflict appended no queue audit event');
+        assert.equal(dStatusAfterOverlap.body.candidate.status, 'conflict', 'candidate was marked conflict');
+        assert.equal(dStatusAfterOverlap.body.candidate.conflict.code, 'shared_resource_conflict');
+        assert.equal(dStatusAfterOverlap.body.candidate.conflict.resources[0].resourceKey, 'port:47359');
+        const dConflictEvent = dStatusAfterOverlap.body.events.find((event) => event.type === 'candidate_conflict' && event.candidateId === dCandidateId);
+        assert.ok(dConflictEvent, 'resource conflict appended a candidate_conflict queue audit event');
+        assert.equal(dConflictEvent.code, 'shared_resource_conflict');
+        assert.ok(dConflictEvent.requiredChoices.includes('owner_repair_and_requeue'));
+        assert.ok(dConflictEvent.requiredChoices.includes('reject_candidate'));
+        assert.ok(dConflictEvent.requiredChoices.includes('leave_blocked'));
+        assert.ok(dStatusAfterOverlap.body.queue.seq > dQueueSeqAfterEnqueue, 'resource conflict appended a queue audit event');
         assert.equal(dStatusAfterOverlap.body.events.some((event) => event.type === 'candidate_claimed' && event.candidateId === dCandidateId), false);
         assert.ok(dStatusAfterOverlap.body.candidate.resourceKeys.includes('port:47359'));
-        // No lifecycle route exists to release an integrated candidate's resource hold; reject is safe but cannot resolve it.
-        const noReleaseRoute = await request(app, 'POST', `/api/v1/v7/lifecycle/runs/${dReady.runId}/integration/release-resources`, {}, headers);
-        assert.equal(noReleaseRoute.status, 404, 'no owner release-resources route exists');
+        // Owner-only release-resources: confirmation is required and the scope is
+        // this run's bound candidate. The integrated holder is the one holding the port.
+        const unconfirmed = await request(app, 'POST', `/api/v1/v7/lifecycle/runs/${cReady.runId}/integration/release-resources`, {}, headers);
+        assert.equal(unconfirmed.status, 400, JSON.stringify(unconfirmed.body));
+        assert.equal(unconfirmed.body.code, 'integration/confirmation-required');
+        const dRelease = await request(app, 'POST', `/api/v1/v7/lifecycle/runs/${dReady.runId}/integration/release-resources`, { confirm: true, reason: 'blocked consumer holds nothing' }, headers);
+        assert.equal(dRelease.status, 200, JSON.stringify(dRelease.body));
+        assert.deepEqual(dRelease.body.released, []);
+        const releaseC = await request(app, 'POST', `/api/v1/v7/lifecycle/runs/${cReady.runId}/integration/release-resources`, { confirm: true, reason: 'post-delivery port release' }, headers);
+        assert.equal(releaseC.status, 200, JSON.stringify(releaseC.body));
+        assert.deepEqual(releaseC.body.released, ['port:47359']);
+        assert.equal(releaseC.body.candidate.status, 'integrated');
+        assert.equal(git(target, ['rev-parse', 'refs/heads/main']), integratedC, 'resource release never moves the target');
+        const releasedDoc = JSON.parse(db.prepare('SELECT value_json FROM workforce_settings WHERE key = ?').get(SETTINGS_KEY).value_json);
+        const releasedQueue = releasedDoc.queue.queues[dStatusAfterOverlap.body.queue.key];
+        assert.equal(releasedQueue.resourceHolders['port:47359'], undefined);
+        assert.ok(releasedQueue.events.some((event) => event.type === 'candidate_resources_released'
+          && event.candidateId === cEnqueued.body.binding.candidateId && event.resourceKeys.includes('port:47359') && event.reason === 'post-delivery port release'));
+        const releaseAudit = releasedDoc.audit.find((event) => event.type === 'integration_resources_released' && event.runId === cReady.runId);
+        assert.ok(releaseAudit);
+        assert.equal(releaseAudit.correlationId, 'corr-sw359-overlap-c');
+        assert.deepEqual(releaseAudit.resourceKeys, ['port:47359']);
+        // Path out of the blocked state: the owner explicitly requeues the blocked
+        // consumer; its target ref is still unchanged and it is retryable later.
+        const dRequeued = await decision(runtime, headers, dReady.runId, 'requeue', { reason: 'port released; retry candidate' });
+        assert.equal(dRequeued.status, 200, JSON.stringify(dRequeued.body));
+        assert.equal(dRequeued.body.candidate.status, 'queued');
+        assert.equal(dRequeued.body.candidate.conflict, null);
+        assert.equal(git(target, ['rev-parse', 'refs/heads/main']), integratedC);
         assert.equal((await lease(runtime, headers, dReady.runId, { action: 'release', writerId: 'writer-d', token: 2 })).status, 200);
 
         // E is an outdated candidate (base = original base) enqueued before an owner commit advances main.
@@ -1100,14 +1155,17 @@ test('SW-359 independent validation: an equivalent shared-resource claim blocks 
         assert.equal(persistedQueue.baseSha, ownerSha);
         assert.equal(persistedQueue.candidates[eCandidateId].status, 'conflict');
         assert.equal(persistedQueue.candidates[dCandidateId].status, 'queued');
-        assert.equal(persistedQueue.resourceHolders['port:47359'].candidateId, cEnqueued.body.binding.candidateId);
-        assert.equal(persistedQueue.resourceHolders['port:47359'].ownershipToken, 1);
+        assert.equal(persistedQueue.resourceHolders['port:47359'], undefined, 'the owner release removed the integrated holder resource');
         assert.ok(persistedQueue.events.some((event) => event.type === 'target_base_advanced' && event.baseSha === ownerSha && event.source === 'integrate-observed-tip'));
-        // The only recorded audit of D's resource rejection is the HTTP response: no persisted conflict event exists.
+        // F1 fixed: the shared-resource conflict diagnostic/event is durable; the
+        // explicit owner requeue cleared the candidate conflict but kept the audit.
         assert.equal(persistedQueue.candidates[dCandidateId].conflict, null);
-        assert.equal(persistedQueue.events.some((event) => event.type === 'candidate_conflict' && event.candidateId === dCandidateId), false);
+        assert.ok(persistedQueue.events.some((event) => event.type === 'candidate_conflict'
+          && event.candidateId === dCandidateId && event.code === 'shared_resource_conflict'));
+        assert.ok(persistedQueue.events.some((event) => event.type === 'candidate_resources_released'
+          && event.candidateId === cEnqueued.body.binding.candidateId));
 
-        // C remains delivered, D/E are unresolved and the target is still the owner's forward commit.
+        // C remains delivered, D is requeued for retry, E stays in conflict and the target is still the owner's forward commit.
         const cAfter = await getRun(runtime, headers, cReady.runId);
         assert.equal(cAfter.status, 'delivered');
         assert.equal(cAfter.delivery.integratedSha, integratedC);
