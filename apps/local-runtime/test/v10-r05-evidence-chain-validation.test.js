@@ -11,21 +11,25 @@
 // functions). Every recorded file fingerprint is recomputed from current
 // bytes. The chain blocks are read directly from the three evidence JSONs.
 //
-// FINDINGS recorded by this audit (full detail in
-// docs/implementation/workstreams/v10-r05-evidence-chain-validation.md):
-//   W480-F1 (Medium) w417 mappings store observedAt 2026-12-23T06:00:09.000Z,
-//                     which precedes the plan predeclaredAt
-//                     2026-12-23T09:00:00.000Z. Replaying the stored mappings
-//                     exactly raises faultLab/observation-before-plan. The
-//                     recorded report digest is reproducible when the fixed
-//                     observation clock documented in the w417 doc/test
-//                     (2026-12-23T10:00:09.000Z) is applied; counts and fail
-//                     verdict are unchanged.
-//   W480-F2 (Low)    The original w417 handoff doc still quotes pre-SW-425
+// FINDINGS recorded by the original audit, both FIXED by SW-488/R05 (full
+// detail in docs/implementation/workstreams/v10-r05-evidence-chain-validation.md
+// and .../v10-r05-evidence-timestamp-chain-fix.md):
+//   W480-F1 (Medium, FIXED) w417 mappings used to store observedAt
+//                     2026-12-23T06:00:09.000Z, before the plan predeclaredAt
+//                     2026-12-23T09:00:00.000Z, so exact replay raised
+//                     faultLab/observation-before-plan. SW-488 corrected all
+//                     16 values to the fixed 2026-12-23T10:00:09.000Z clock.
+//                     This test now requires exact stored-mapping replay to be
+//                     accepted and to reproduce the recorded report.
+//   W480-F2 (Low, FIXED) The original w417 handoff doc used to quote pre-SW-425
 //                     counts (9/22/0, 44 blockers) and the superseded report
-//                     digest 1b4047...; the evidence JSON amendments, the
-//                     current test and the w471 refresh doc carry the updated
-//                     1/9, 8/31, 23 missing, 46 blockers and 4c07... digest.
+//                     digest 1b4047... with no note. SW-488 added a top
+//                     supersession note carrying the current 1/9, 8/31,
+//                     23 missing, 46 blockers, 4c07... digest while keeping
+//                     the historical snapshot.
+//
+// SW-488/R05 also refreshed every cascading fingerprint pin through the
+// W482 and W488 refresh blocks; assertions verify the current bytes.
 //
 // Harness: node --test apps/local-runtime/test/v10-r05-evidence-chain-validation.test.js
 
@@ -50,6 +54,7 @@ const REPO_ROOT = resolve(fileURLToPath(new URL('../../..', import.meta.url)));
 const W417_JSON = 'reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json';
 const W434_JSON = 'reports/evidence/v10-r05-watchdog-quota-validation-2026-12-23.json';
 const W436_JSON = 'reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json';
+const W480_JSON = 'reports/evidence/v10-r05-evidence-chain-validation-2026-12-23.json';
 const W417_TEST = 'apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js';
 const W434_TEST = 'apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js';
 const W436_TEST = 'apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js';
@@ -58,9 +63,8 @@ const W434_DOC = 'docs/implementation/workstreams/v10-r05-watchdog-quota-validat
 const W436_DOC = 'docs/implementation/workstreams/v10-r05-remaining-fault-scenarios.md';
 const W471_DOC = 'docs/implementation/workstreams/v10-r05-fault-evidence-fingerprints-refresh.md';
 
-// Fixed comparison clock for the w417 failure (the JSON stores 06:00:09Z, four
-// hours before its plan; the w417 doc/test say the observations are
-// 2026-12-23T10:00:09.000Z, and that value re-derives the recorded digest).
+// Fixed observation clock required by the w417 mappings after SW-488 fixed
+// W480-F1 (the JSON used to store 06:00:09Z, four hours before its plan).
 const W417_FIXED_OBSERVED_AT = Date.parse('2026-12-23T10:00:09.000Z');
 // The w436 report has no evaluatedAt field. Its test fixes EVALUATED_AT to
 // 2026-12-23T10:10:00.000Z; that clock re-derives the recorded report digest.
@@ -313,10 +317,11 @@ test('evidence JSONs parse: w417 1/9 scenarios, 8/31 criteria, 23 missing, 46 bl
 /* 2. References and current file fingerprints                         */
 /* ------------------------------------------------------------------ */
 
-test('every referenced file exists and all 33 current fingerprints match file bytes and SHA-256 (w417 9, w434 12, w436 12)', () => {
+test('every referenced file exists and all 48 current fingerprints match file bytes and SHA-256 (w417 9, w434 12, w436 12, w480 15)', () => {
   const w417 = readJson(W417_JSON);
   const w434 = readJson(W434_JSON);
   const w436 = readJson(W436_JSON);
+  const w480 = readJson(W480_JSON);
 
   let checked = 0;
   for (const [name, evidence, expected] of [
@@ -331,6 +336,40 @@ test('every referenced file exists and all 33 current fingerprints match file by
     assert.deepEqual(fingerprintMismatches(evidence), [], `${name}: stale fingerprint`);
   }
   assert.equal(checked, 33);
+  assert.equal(w480.referencedFileFingerprints.length, 15);
+  for (const entry of w480.referencedFileFingerprints) {
+    assertEqFingerprint(entry, 'w480');
+    checked += 1;
+  }
+  assert.deepEqual(fingerprintMismatches(w480), [], 'w480: stale fingerprint');
+  assert.equal(checked, 48);
+
+  // The w480 chain-pin refresh rides the W482 and W488 states: every pin in
+  // its own evidence JSON is chained from the previously recorded value to
+  // the current bytes without claiming a fact/count/report change.
+  const w480Refresh = w480.fingerprintRefreshW488;
+  assert.equal(w480Refresh.task, 'SW-488/R05');
+  assert.equal(w480Refresh.planDigestUnchanged, true);
+  assert.equal(w480Refresh.reportDigestUnchanged, true);
+  assert.equal(w480Refresh.factsChanged, false);
+  assert.equal(w480Refresh.countsChanged, false);
+  assert.equal(w480Refresh.sourceEdits, 0);
+  assert.equal(
+    w480Refresh.unchangedFingerprintCount,
+    15 - w480Refresh.changedFingerprints.length,
+    'w480 W488: unchangedFingerprintCount must reconcile to 15 pins',
+  );
+  for (const change of w480Refresh.changedFingerprints) {
+    const current = currentFingerprint(change.path);
+    assert.deepEqual(change.after, current, `w480 W488: after != current for ${change.path}`);
+    assert.notEqual(change.before.sha256, change.after.sha256,
+      `w480 W488: ${change.path} must change`);
+  }
+  const w480PinnedPaths = new Set(w480.referencedFileFingerprints.map((entry) => entry.path));
+  for (const change of w480Refresh.changedFingerprints) {
+    assert.equal(w480PinnedPaths.has(change.path), true,
+      `w480 W488: ${change.path} must be one of its 15 recorded pins`);
+  }
 
   // Every repo: reference (list and mapping observation/control) must resolve
   // to an existing file; an optional #anchor must occur in that file.
@@ -358,7 +397,7 @@ test('every referenced file exists and all 33 current fingerprints match file by
 /* 3. w417 digest re-derivation and the observedAt finding (W480-F1)   */
 /* ------------------------------------------------------------------ */
 
-test('w417 plan/report digests re-derive from the stored mappings with the documented 10:00:09Z clock; the stored 06:00:09Z observedAt cannot replay (W480-F1)', () => {
+test('w417 plan/report digests re-derive exactly from the stored mappings; every stored observedAt is the fixed 10:00:09Z clock and faultLab accepts the replay (W480-F1 fixed)', () => {
   const w417 = readJson(W417_JSON);
   const plan = predeclareFaultLabPlan(
     { planId: w417.plan.planId },
@@ -370,40 +409,38 @@ test('w417 plan/report digests re-derive from the stored mappings with the docum
   assert.equal(w417.report.planDigest, w417.plan.digest);
   assert.equal(w417.report.scenarioStatuses.length, 9);
 
-  // Every stored mapping timestamp is exactly the same value, and it is
-  // before the plan's predeclaredAt.
+  // Every stored observation and negative-control timestamp is exactly the
+  // fixed 10:00:09Z clock already used by the w417 test/doc, and it is at or
+  // after the plan's predeclaredAt (09:00:00Z). The old 06:00:09Z value is gone.
   const storedTimes = new Set();
   for (const mapping of w417.mappings) {
     storedTimes.add(mapping.observation.observedAt);
     storedTimes.add(mapping.negativeControl.observedAt);
   }
-  assert.deepEqual([...storedTimes], ['2026-12-23T06:00:09.000Z']);
-  assert.equal(Date.parse([...storedTimes][0]) < Date.parse(w417.plan.predeclaredAt), true,
-    'w417 stored observedAt must precede the plan (this is the finding)');
+  assert.deepEqual([...storedTimes], ['2026-12-23T10:00:09.000Z']);
+  assert.equal([...storedTimes][0], new Date(W417_FIXED_OBSERVED_AT).toISOString());
+  assert.equal(Date.parse([...storedTimes][0]) >= Date.parse(w417.plan.predeclaredAt), true,
+    'w417 stored observedAt must not precede the plan');
+  assert.equal(w417.mappings.length * 2, 16, '16 stored mapping timestamps (8 observations + 8 controls)');
+  assert.equal(JSON.stringify(w417.mappings).includes('T06:00:09.000Z'), false,
+    'the pre-plan 06:00:09Z timestamp must be gone from every w417 mapping');
   assert.equal(Date.parse(w417.plan.predeclaredAt), Date.parse('2026-12-23T09:00:00.000Z'));
 
-  // Exact replay of the JSON as stored is rejected before a report exists.
-  assert.throws(
-    () => buildReportFromStoredMappings(w417, { now: w417.report.evaluatedAt }),
-    (error) => error?.code === 'faultLab/observation-before-plan',
-    'stored w417 mappings must fail with faultLab/observation-before-plan',
-  );
-
-  // The w417 handoff doc fixes observations at 10:00:09Z and its test builds
-  // OBSERVED_AT = 10:00:00Z + 9s. Using that documented clock re-derives the
-  // recorded report digest, counts, blockers and per-scenario statuses.
+  // The w417 handoff doc records observations at 10:00:09Z and its test builds
+  // OBSERVED_AT = 10:00:00Z + 9s. Those constants must match the stored data.
   const w417Doc = readText(W417_DOC);
   const w417Test = readText(W417_TEST);
   assert.ok(w417Doc.includes('2026-12-23T10:00:09.000Z'), 'w417 doc must document the fixed observation clock');
   assert.ok(w417Test.includes("const T0 = Date.parse('2026-12-23T10:00:00.000Z')"));
   assert.ok(w417Test.includes('const OBSERVED_AT = T0 + 9_000;'));
 
-  const { report } = buildReportFromStoredMappings(w417, {
-    now: w417.report.evaluatedAt,
-    observedAt: W417_FIXED_OBSERVED_AT,
-  });
-  assert.equal(report.digest, w417.report.digest, 'w417 report digest must recompute with the documented clock');
+  // Exact replay of the JSON AS STORED (no observedAt override) must be
+  // accepted by faultLab — no faultLab/observation-before-plan — and re-derive
+  // the recorded report digest, counts, blockers and per-scenario statuses.
+  const { report } = buildReportFromStoredMappings(w417, { now: w417.report.evaluatedAt });
+  assert.equal(report.digest, w417.report.digest, 'w417 report digest must recompute from the stored mappings');
   assert.equal(report.verdict, 'fail');
+  assert.equal(report.planDigest, w417.plan.digest);
   assert.deepEqual(report.counts, w417.report.counts);
   assert.equal(report.blockers.length, 46);
   const blockersByCode = {};
@@ -422,6 +459,9 @@ test('w417 plan/report digests re-derive from the stored mappings with the docum
     w417.report.scenarioStatuses,
   );
   assert.equal(verifyFaultLabReport(report).valid, true);
+  assert.equal(report.counts.scenariosPassed, 1);
+  assert.equal(report.counts.criteriaPassed, 8);
+  assert.equal(report.counts.criteriaMissing, 23);
 
   // Every mapping is a passing observation paired with a detected deliberately
   // broken negative control (the gate's adversarial direction).
@@ -521,16 +561,21 @@ test('w436 plan/report digests and 40 blocking blockers re-derive exactly from t
 /* 5. Chain provenance continuity across the three evidence files      */
 /* ------------------------------------------------------------------ */
 
-test('chain provenance blocks are continuous (w417 W426→W434→W471; w434 W471; w436 w442→W471), with unchanged counts reconciling to current fingerprints', () => {
+test('chain provenance blocks are continuous (w417 W426→W434→W471→W482→W488; w434 W471→W482→W488; w436 w442→W471→W482→W488), with unchanged counts reconciling to current fingerprints', () => {
   const w417 = readJson(W417_JSON);
   const w434 = readJson(W434_JSON);
   const w436 = readJson(W436_JSON);
+  // W482 recorded its before snapshots with an extra historical `path` key;
+  // compare only the fingerprint fields so byte/sha continuity is still exact.
+  const bytesAndSha = ({ bytes, sha256 }) => ({ bytes, sha256 });
 
   const current417 = fingerprintMap(w417);
   const blocks417 = [
     ['W426', w417.fingerprintRefresh],
     ['W434', w417.fingerprintRefreshW434],
     ['W471', w417.fingerprintRefreshW471],
+    ['W482', w417.fingerprintRefreshW482],
+    ['W488', w417.fingerprintRefreshW488],
   ];
   const changedPaths417 = new Set(blocks417.flatMap(([, block]) => block.changedFingerprints.map((entry) => entry.path)));
   for (const path of changedPaths417) {
@@ -540,11 +585,11 @@ test('chain provenance blocks are continuous (w417 W426→W434→W471; w434 W471
       const change = block.changedFingerprints.find((entry) => entry.path === path);
       if (!change) continue;
       if (previousAfter !== null) {
-        assert.deepEqual(change.before, previousAfter,
+        assert.deepEqual(bytesAndSha(change.before), previousAfter,
           `${path}: ${blockName}.before must equal the previous refresh after`);
       }
       assert.notEqual(change.before.sha256, change.after.sha256, `${path}: ${blockName} must change the sha256`);
-      previousAfter = change.after;
+      previousAfter = bytesAndSha(change.after);
       name = blockName;
     }
     assert.ok(previousAfter, `${path} must be in at least one block`);
@@ -563,25 +608,59 @@ test('chain provenance blocks are continuous (w417 W426→W434→W471; w434 W471
     if ('countsChanged' in block) assert.equal(block.countsChanged, false);
     if ('sourceEdits' in block) assert.equal(block.sourceEdits, 0);
   }
-  for (const block of [w417.fingerprintRefreshW434, w417.fingerprintRefreshW471]) {
+  for (const block of [
+    w417.fingerprintRefreshW434,
+    w417.fingerprintRefreshW471,
+    w417.fingerprintRefreshW482,
+    w417.fingerprintRefreshW488,
+  ]) {
     assert.equal(block.planDigest, w417.plan.digest);
     assert.equal(block.reportDigest, w417.report.digest);
   }
   assert.equal(w417.fingerprintRefreshW434.worker, 'w434-watchdog-validation');
   assert.equal(w417.fingerprintRefreshW471.worker, 'w471-fault-evidence-refresh');
+  assert.equal(w417.fingerprintRefreshW482.worker, 'w482-fault-evidence-refresh');
+  assert.equal(w417.fingerprintRefreshW488.worker, 'w488-r05-timestamp-fix');
 
-  // w434: the W471 block must end at the current fingerprints and reconcile
-  // its unchanged count (12 - 5 = 7). Its w417Refresh.appAfter must be the
-  // W471 before value for app.js (the SW-428 app.js refresh line).
+  // w434: W471 → W482 → W488 must chain to the current fingerprints and each
+  // block's unchanged count must reconcile (12 - changed). Its
+  // w417Refresh.appAfter must be the W471 before value for app.js (the
+  // SW-428 app.js refresh line).
   const current434 = fingerprintMap(w434);
   const block434 = w434.fingerprintRefreshW471;
-  for (const change of block434.changedFingerprints) {
-    assert.deepEqual(change.after, current434[change.path], `w434 W471 after != current for ${change.path}`);
-    assert.notEqual(change.before.sha256, change.after.sha256);
+  const blocks434 = [
+    ['W471', w434.fingerprintRefreshW471],
+    ['W482', w434.fingerprintRefreshW482],
+    ['W488', w434.fingerprintRefreshW488],
+  ];
+  const changedPaths434 = new Set(blocks434.flatMap(([, block]) => block.changedFingerprints.map((entry) => entry.path)));
+  for (const path of changedPaths434) {
+    let previousAfter = null;
+    for (const [blockName, block] of blocks434) {
+      const change = block.changedFingerprints.find((entry) => entry.path === path);
+      if (!change) continue;
+      if (previousAfter !== null) {
+        assert.deepEqual(bytesAndSha(change.before), previousAfter,
+          `w434 ${path}: ${blockName}.before must equal the previous refresh after`);
+      }
+      assert.notEqual(change.before.sha256, change.after.sha256, `w434 ${path}: ${blockName} must change the sha256`);
+      previousAfter = bytesAndSha(change.after);
+    }
+    assert.ok(previousAfter, `w434 ${path} must be in at least one block`);
+    assert.deepEqual(previousAfter, current434[path],
+      `w434 ${path}: the last block's after value must equal the current referenced fingerprint`);
   }
-  assert.equal(block434.unchangedFingerprintCount, 12 - block434.changedFingerprints.length);
-  assert.equal(block434.planDigest, w417.plan.digest);
-  assert.equal(block434.reportDigest, w417.report.digest);
+  for (const [, block] of blocks434) {
+    assert.equal(block.unchangedFingerprintCount, 12 - block.changedFingerprints.length,
+      'w434: unchangedFingerprintCount must reconcile');
+    assert.equal(block.planDigest, w417.plan.digest);
+    assert.equal(block.reportDigest, w417.report.digest);
+    assert.equal(block.factsChanged, false);
+    assert.equal(block.countsChanged, false);
+    assert.equal(block.planDigestUnchanged, true);
+    assert.equal(block.reportDigestUnchanged, true);
+    assert.equal(block.sourceEdits, 0);
+  }
   const appChangeW434 = block434.changedFingerprints.find((entry) => entry.path === 'apps/local-runtime/src/app.js');
   assert.ok(appChangeW434, 'w434 W471 must carry the app.js change');
   assert.deepEqual(appChangeW434.before, w434.w417Refresh.appAfter);
@@ -635,13 +714,39 @@ test('chain provenance blocks are continuous (w417 W426→W434→W471; w434 W471
   assert.equal(w442.countsBefore.blockers, 42);
 
   const block436 = w436.fingerprintRefreshW471;
-  for (const change of block436.changedFingerprints) {
-    assert.deepEqual(change.after, current436[change.path], `w436 W471 after != current for ${change.path}`);
-    assert.notEqual(change.before.sha256, change.after.sha256);
+  const blocks436 = [
+    ['W471', w436.fingerprintRefreshW471],
+    ['W482', w436.fingerprintRefreshW482],
+    ['W488', w436.fingerprintRefreshW488],
+  ];
+  const changedPaths436 = new Set(blocks436.flatMap(([, block]) => block.changedFingerprints.map((entry) => entry.path)));
+  for (const path of changedPaths436) {
+    let previousAfter = null;
+    for (const [blockName, block] of blocks436) {
+      const change = block.changedFingerprints.find((entry) => entry.path === path);
+      if (!change) continue;
+      if (previousAfter !== null) {
+        assert.deepEqual(bytesAndSha(change.before), previousAfter,
+          `w436 ${path}: ${blockName}.before must equal the previous refresh after`);
+      }
+      assert.notEqual(change.before.sha256, change.after.sha256, `w436 ${path}: ${blockName} must change the sha256`);
+      previousAfter = bytesAndSha(change.after);
+    }
+    assert.ok(previousAfter, `w436 ${path} must be in at least one block`);
+    assert.deepEqual(previousAfter, current436[path],
+      `w436 ${path}: the last block's after value must equal the current referenced fingerprint`);
   }
-  assert.equal(block436.unchangedFingerprintCount, 12 - block436.changedFingerprints.length);
-  assert.equal(block436.planDigest, w436.plan.digest);
-  assert.equal(block436.reportDigest, w436.report.digest);
+  for (const [, block] of blocks436) {
+    assert.equal(block.unchangedFingerprintCount, 12 - block.changedFingerprints.length,
+      'w436: unchangedFingerprintCount must reconcile');
+    assert.equal(block.planDigest, w436.plan.digest);
+    assert.equal(block.reportDigest, w436.report.digest);
+    assert.equal(block.factsChanged, false);
+    assert.equal(block.countsChanged, false);
+    assert.equal(block.planDigestUnchanged, true);
+    assert.equal(block.reportDigestUnchanged, true);
+    assert.equal(block.sourceEdits, 0);
+  }
   const w417JsonChangeW436 = block436.changedFingerprints
     .find((entry) => entry.path === W417_JSON);
   assert.ok(w417JsonChangeW436);
@@ -650,7 +755,13 @@ test('chain provenance blocks are continuous (w417 W426→W434→W471; w434 W471
     .find((entry) => entry.path === W417_JSON).before);
   assert.deepEqual(w417JsonChangeW436.after, w434.fingerprintRefreshW471.changedFingerprints
     .find((entry) => entry.path === W417_JSON).after);
-  assert.deepEqual(w417JsonChangeW436.after, current436[W417_JSON]);
+  const w417JsonW482 = w436.fingerprintRefreshW482.changedFingerprints
+    .find((entry) => entry.path === W417_JSON);
+  const w417JsonW488 = w436.fingerprintRefreshW488.changedFingerprints
+    .find((entry) => entry.path === W417_JSON);
+  assert.deepEqual(w417JsonChangeW436.after, bytesAndSha(w417JsonW482.before));
+  assert.deepEqual(w417JsonW482.after, w417JsonW488.before);
+  assert.deepEqual(w417JsonW488.after, current436[W417_JSON]);
 
 });
 
@@ -658,25 +769,50 @@ test('chain provenance blocks are continuous (w417 W426→W434→W471; w434 W471
 /* 6. W471 before values are the previous committed bytes               */
 /* ------------------------------------------------------------------ */
 
-test('W471 before values equal the real previous committed file bytes/SHA-256, and after values equal the current files', () => {
+test('W471 before values equal the real previous committed file bytes/SHA-256, and after values chain to the current files through W482/W488', () => {
+  const evidenceByPath = new Map([
+    [W417_JSON, readJson(W417_JSON)],
+    [W434_JSON, readJson(W434_JSON)],
+    [W436_JSON, readJson(W436_JSON)],
+  ]);
   for (const evidencePath of [W417_JSON, W434_JSON, W436_JSON]) {
-    const evidence = readJson(evidencePath);
-    const previousRevision = execFileSync(
-      'git', ['log', '-2', '--format=%H', '--', evidencePath],
+    const evidence = evidenceByPath.get(evidencePath);
+    // Locate the commit that introduced the W471 refresh block for THIS
+    // evidence file (not simply the second-most-recent commit: later W482 and
+    // W488 refreshes also touched the file). The last commit touching the
+    // evidence file before that refresh holds the actual committed bytes the
+    // W471 `before` snapshot claims.
+    const w471Commits = execFileSync(
+      'git', ['log', '--format=%H', '-S', '"fingerprintRefreshW471"', '--', evidencePath],
       { cwd: REPO_ROOT, encoding: 'utf8' },
-    ).trim().split('\n')[1];
-    assert.match(previousRevision, /^[0-9a-f]{40}$/, `${evidencePath}: previous revision must exist`);
+    ).trim().split('\n').filter(Boolean);
+    const w471Commit = w471Commits[w471Commits.length - 1];
+    assert.match(w471Commit, /^[0-9a-f]{40}$/, `${evidencePath}: W471 introducing commit must exist`);
+    const beforeCommit = execFileSync(
+      'git', ['log', '-1', '--format=%H', `${w471Commit}^`, '--', evidencePath],
+      { cwd: REPO_ROOT, encoding: 'utf8' },
+    ).trim();
+    assert.match(beforeCommit, /^[0-9a-f]{40}$/, `${evidencePath}: previous evidence commit must exist`);
+    const laterBlocks = [evidence.fingerprintRefreshW482, evidence.fingerprintRefreshW488];
     for (const change of evidence.fingerprintRefreshW471.changedFingerprints) {
       const previousBytes = execFileSync(
-        'git', ['show', `${previousRevision}:${change.path}`],
+        'git', ['show', `${beforeCommit}:${change.path}`],
         { cwd: REPO_ROOT, maxBuffer: 64 * 1024 * 1024 },
       );
       assert.equal(change.before.bytes, previousBytes.length,
         `${evidencePath}: W471 before bytes != previous committed bytes for ${change.path}`);
       assert.equal(change.before.sha256, sha256Hex(previousBytes),
         `${evidencePath}: W471 before sha256 != previous committed bytes for ${change.path}`);
-      assert.deepEqual(change.after, currentFingerprint(change.path),
-        `${evidencePath}: W471 after != current bytes for ${change.path}`);
+      const nextChange = laterBlocks
+        .map((block) => block.changedFingerprints.find((entry) => entry.path === change.path))
+        .find(Boolean);
+      const expectedAfter = nextChange
+        ? { bytes: nextChange.before.bytes, sha256: nextChange.before.sha256 }
+        : currentFingerprint(change.path);
+      assert.deepEqual(change.after, expectedAfter,
+        `${evidencePath}: W471 after must equal the next refresh before or current bytes for ${change.path}`);
+      assert.notEqual(change.before.sha256, change.after.sha256,
+        `${evidencePath}: W471 must change the sha256 for ${change.path}`);
     }
   }
 });
@@ -793,20 +929,44 @@ test('negative controls: altering a report digest, a recorded fingerprint, or a 
 });
 
 /* ------------------------------------------------------------------ */
-/* 9. W480-F2: stale original w417 handoff doc                          */
+/* 9. W480-F2: w417 doc top supersession note; history retained          */
 /* ------------------------------------------------------------------ */
 
-test('finding W480-F2: the original w417 handoff doc still quotes pre-SW-425 counts (9/22/0, 44 blockers) and a superseded report digest; the JSON amendments supersede them', () => {
+test('W480-F2 fixed: the w417 handoff doc top carries the SW-425 supersession note with current counts/digest while the original pre-SW-425 snapshot is retained as history', () => {
   const w417 = readJson(W417_JSON);
   const w417Doc = readText(W417_DOC);
   const w471Doc = readText(W471_DOC);
+  const topEnd = w417Doc.indexOf('## 1.');
+  const top = w417Doc.slice(0, topEnd);
+  const history = w417Doc.slice(topEnd);
+  assert.ok(topEnd > 0, 'w417 doc must have its §1 heading');
 
-  assert.equal(w417Doc.includes('**9 / 22 / 0**'), true, 'w417 doc still shows the pre-SW-425 9/22/0 criteria row');
-  assert.equal(w417Doc.includes('**44** — 22 evidence-missing + 22 negative-control-missing'), true);
-  assert.equal(w417Doc.includes('1b4047b25e046246bf1be3b2e6670e62686d619a4b8f3de0470eca00d1dec231'), true,
-    'w417 doc still shows the superseded report digest');
-  assert.equal(w417Doc.includes(w417.report.digest), false,
-    'w417 doc does not contain the current report digest — this is the finding');
+  // The top note (before §1) now states the current amended counts/digest and
+  // marks the original snapshot below as superseded history.
+  assert.match(top, /SW-425 amendment supersedes the counts below/i);
+  assert.match(top, /W480-F2 fixed by SW-488\/R05/i);
+  for (const fragment of [
+    '1/9 scenarios passed',
+    '8/31 criteria passed',
+    '23 missing',
+    '46 blocking blockers',
+    '23 `faultLab/evidence-missing`',
+    '23 `faultLab/negative-control-missing`',
+  ]) {
+    assert.ok(top.includes(fragment), `w417 doc top must state the current count fragment "${fragment}"`);
+  }
+  assert.ok(top.includes(w417.report.digest), 'w417 doc top must carry the current report digest');
+  assert.ok(top.includes(w417.plan.digest), 'w417 doc top must carry the current plan digest');
+  assert.ok(top.includes('W480-F1 fixed'), 'w417 doc top must record the W480-F1 timestamp fix');
+  assert.ok(top.includes('2026-12-23T10:00:09.000Z'), 'w417 doc top must record the fixed observation clock');
+
+  // The original pre-SW-425 snapshot is deliberately retained (history is not
+  // rewritten): old counts row, old blockers row and old digest stay present.
+  assert.equal(history.includes('**9 / 22 / 0**'), true, 'w417 doc history still shows the pre-SW-425 9/22/0 criteria row');
+  assert.equal(history.includes('**44** — 22 evidence-missing + 22 negative-control-missing'), true,
+    'w417 doc history still shows the pre-SW-425 44 blockers row');
+  assert.equal(history.includes('1b4047b25e046246bf1be3b2e6670e62686d619a4b8f3de0470eca00d1dec231'), true,
+    'w417 doc history still shows the superseded report digest');
 
   assert.ok(Array.isArray(w417.amendments) && w417.amendments.length >= 1);
   const amendment = w417.amendments.find((entry) => entry.task === 'SW-425/P1-04/R05');
@@ -817,6 +977,21 @@ test('finding W480-F2: the original w417 handoff doc still quotes pre-SW-425 cou
   assert.match(amendment.summary, /46 blockers/);
   assert.match(amendment.summary, /still fail/i);
   assert.match(amendment.summary, /no R05 pass/i);
+  const timestampAmendment = w417.amendments.find((entry) => entry.task === 'SW-488/R05');
+  assert.ok(timestampAmendment, 'SW-488 timestamp amendment must be recorded in the JSON');
+  assert.deepEqual(timestampAmendment.findings, ['W480-F1', 'W480-F2']);
+  assert.match(timestampAmendment.summary, /2026-12-23T10:00:09\.000Z/);
+  assert.match(timestampAmendment.summary, /report digest/i);
   assert.match(w471Doc, /Historical prose\/docs out of scope still quote earlier hashes/);
   assert.ok(w471Doc.includes(W417_DOC), 'w471 doc must name the stale w417 doc among the historical snapshots');
+
+  // The W480 findings in the w480 evidence JSON are closed and tied to SW-488.
+  const w480 = readJson(W480_JSON);
+  for (const id of ['W480-F1', 'W480-F2']) {
+    const finding = w480.findings.find((entry) => entry.id === id);
+    assert.ok(finding, `w480 finding ${id} must exist`);
+    assert.equal(finding.status, 'fixed', `w480 finding ${id} must be fixed`);
+    assert.equal(finding.fixedBy, 'SW-488/R05');
+    assert.ok(typeof finding.resolution === 'string' && finding.resolution.length > 0);
+  }
 });

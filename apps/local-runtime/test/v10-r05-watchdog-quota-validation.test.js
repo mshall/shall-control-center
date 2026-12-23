@@ -34,6 +34,13 @@
 // values stay; fingerprintRefreshW482 records the chain to current bytes.
 // Counts, digests, fixture facts and verdicts are unchanged.
 // See docs/implementation/workstreams/v10-r05-fault-evidence-fingerprints-refresh-2.md.
+//
+// SW-488/R05 (branch swarm/v10-r05-evidence-timestamp-chain-fix, base
+// 0a5d36fa): W480-F1/F2 remediation cascaded through the referenced w417
+// evidence JSON, its test and its doc. Historical refresh values stay;
+// fingerprintRefreshW488 (w417 and w434 evidence) carries the chain to current
+// bytes. Counts, digests, fixture facts and verdicts are unchanged.
+// See docs/implementation/workstreams/v10-r05-evidence-timestamp-chain-fix.md.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -56,7 +63,10 @@ const NEW_EVIDENCE_FILE = 'reports/evidence/v10-r05-watchdog-quota-validation-20
 const W417_EVIDENCE_FILE = 'reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json';
 const RUN_WATCHDOG_FILE = 'packages/shall-execute/src/runWatchdog.js';
 const W417_TEST_FILE = 'apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js';
+const W417_DOC_FILE = 'docs/implementation/workstreams/v10-r05-additional-fault-evidence.md';
 const APP_FILE = 'apps/local-runtime/src/app.js';
+const OWN_TEST_FILE = 'apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js';
+const OWN_DOC_FILE = 'docs/implementation/workstreams/v10-r05-watchdog-quota-validation.md';
 
 const T0 = 1_000_000;
 const RUN_ID = 'w434-watchdog-validation-run';
@@ -864,9 +874,66 @@ test('evidence JSON: fingerprints, scope, claims, and the w417 app.js provenance
   const testRefreshW482 = refreshW482.changedFingerprints.find((entry) => entry.path === W417_TEST_FILE);
   assert.equal(testRefreshW482.before.bytes, testRefreshW471.after.bytes);
   assert.equal(testRefreshW482.before.sha256, testRefreshW471.after.sha256);
-  assert.equal(testRefreshW482.after.bytes, testPin.bytes);
-  assert.equal(testRefreshW482.after.sha256, testPin.sha256);
   assert.notEqual(testRefreshW482.before.sha256, testRefreshW482.after.sha256);
+  // SW-488 refresh: the W480-F1 timestamp correction and the W480-F2 doc
+  // supersession changed the w417 JSON, test and doc; this test file and its
+  // evidence doc were also edited. The W482 after values stay recorded and the
+  // W488 block carries the chain to the current fingerprints.
+  const refreshW488 = w417.fingerprintRefreshW488;
+  assert.equal(refreshW488.task, 'SW-488/R05');
+  assert.equal(refreshW488.worker, 'w488-r05-timestamp-fix');
+  assert.equal(refreshW488.branch, 'swarm/v10-r05-evidence-timestamp-chain-fix');
+  assert.equal(refreshW488.baseCommit, '0a5d36fa0fc64fccfcb2c5cf3c7a999f4a76bb10');
+  assert.equal(refreshW488.factsChanged, false);
+  assert.equal(refreshW488.countsChanged, false);
+  assert.equal(refreshW488.planDigestUnchanged, true);
+  assert.equal(refreshW488.reportDigestUnchanged, true);
+  assert.equal(refreshW488.sourceEdits, 0);
+  assert.equal(refreshW488.unchangedFingerprintCount, 8);
+  assert.equal(refreshW488.planDigest,
+    'sha256:4c8b64e0a195b9ecc75cffb106306bc7cbca13ae03dcf82bd963119c176a35ac');
+  assert.equal(refreshW488.reportDigest,
+    'sha256:4c07f7c63bab4202991a38e6524bba4355b99ebe50e54e43d45b2cbbf6d6a67c');
+  assert.deepEqual(refreshW488.changedFingerprints.map((entry) => entry.path), [
+    W417_TEST_FILE,
+  ]);
+  const testRefreshW488 = refreshW488.changedFingerprints.find((entry) => entry.path === W417_TEST_FILE);
+  assert.equal(testRefreshW488.before.bytes, testRefreshW482.after.bytes);
+  assert.equal(testRefreshW488.before.sha256, testRefreshW482.after.sha256);
+  assert.equal(testRefreshW488.after.bytes, testPin.bytes);
+  assert.equal(testRefreshW488.after.sha256, testPin.sha256);
+  assert.notEqual(testRefreshW488.before.sha256, testRefreshW488.after.sha256);
+
+  // The w434 evidence JSON itself gained the same SW-488 provenance block for
+  // the cascaded w417 files and its own test/doc edit.
+  const ownRefreshW488 = evidence.fingerprintRefreshW488;
+  assert.equal(ownRefreshW488.task, 'SW-488/R05');
+  assert.equal(ownRefreshW488.worker, 'w488-r05-timestamp-fix');
+  assert.equal(ownRefreshW488.branch, 'swarm/v10-r05-evidence-timestamp-chain-fix');
+  assert.equal(ownRefreshW488.baseCommit, '0a5d36fa0fc64fccfcb2c5cf3c7a999f4a76bb10');
+  assert.equal(ownRefreshW488.factsChanged, false);
+  assert.equal(ownRefreshW488.countsChanged, false);
+  assert.equal(ownRefreshW488.planDigestUnchanged, true);
+  assert.equal(ownRefreshW488.reportDigestUnchanged, true);
+  assert.equal(ownRefreshW488.sourceEdits, 0);
+  assert.equal(ownRefreshW488.unchangedFingerprintCount, 7);
+  assert.deepEqual(ownRefreshW488.changedFingerprints.map((entry) => entry.path), [
+    W417_EVIDENCE_FILE,
+    W417_TEST_FILE,
+    W417_DOC_FILE,
+    OWN_TEST_FILE,
+    OWN_DOC_FILE,
+  ]);
+  for (const changed of ownRefreshW488.changedFingerprints) {
+    const current = evidence.referencedFileFingerprints.find((entry) => entry.path === changed.path);
+    const bytes = readFileSync(join(REPO_ROOT, changed.path));
+    assert.ok(current, `SW-488 own refresh entry ${changed.path} must have a recorded fingerprint`);
+    assert.equal(changed.after.bytes, current.bytes);
+    assert.equal(changed.after.sha256, current.sha256);
+    assert.equal(changed.after.bytes, bytes.length);
+    assert.equal(changed.after.sha256, sha256(bytes));
+    assert.notEqual(changed.before.sha256, changed.after.sha256);
+  }
   const sw426AppAfter = w417.fingerprintRefresh.changedFingerprints
     .find((entry) => entry.path === APP_FILE).after;
   assert.deepEqual(appRefresh.before, sw426AppAfter);

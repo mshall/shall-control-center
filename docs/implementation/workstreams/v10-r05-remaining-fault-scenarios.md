@@ -27,6 +27,13 @@
 > The original w436 narrative below is kept as the historical validation
 > snapshot; counts in §4/§5 are updated to the SW-442 state.
 
+> **SW-488/R05 provenance refresh — W480-F1/F2 remediation cascade.** The
+> referenced w417 evidence JSON changed for the timestamp correction and doc
+> supersession; this test, its evidence JSON and this doc were re-pinned.
+> `fingerprintRefreshW488` carries the chain to current bytes. Counts, mappings,
+> digests and verdicts are unchanged. See
+> `docs/implementation/workstreams/v10-r05-evidence-timestamp-chain-fix.md`.
+
 ## 1. Scope — three NEW files only, zero source edits
 
 | File | Change |

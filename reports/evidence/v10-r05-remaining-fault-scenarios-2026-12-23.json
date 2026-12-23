@@ -699,13 +699,13 @@
     },
     {
       "path": "apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js",
-      "bytes": 84828,
-      "sha256": "ba68deb0d5a6809b05b4e124621fe81cb7a881b9aa503ee1d12d732c1e7eba0b"
+      "bytes": 87511,
+      "sha256": "7181fe6c308940544d95ce7edd3331f1e43d8dc9e780e04d1bcbcfabfd88bf87"
     },
     {
       "path": "docs/implementation/workstreams/v10-r05-remaining-fault-scenarios.md",
-      "bytes": 27053,
-      "sha256": "62ba5682b286fdec96da960fb055939482780c6bc676efdfd520bea0bfce4c31"
+      "bytes": 27481,
+      "sha256": "3cb56b75096eecd97ea26970d82a3fd231fe6672117ecf7b0ea7e0a084fa088f"
     },
     {
       "path": "reports/evidence/v10-r05-faultlab-validation-2026-12-23.json",
@@ -714,8 +714,8 @@
     },
     {
       "path": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
-      "bytes": 50906,
-      "sha256": "e37c4290bde7158f62bb2129f118de2519c083579f4caa9795fe63f61ce72c81"
+      "bytes": 54661,
+      "sha256": "95400164e567902a08b0342ab9394f4bcc2ba968307eb3a1c37d62982c73a1e4"
     },
     {
       "path": "apps/local-runtime/test/v7-e3-fixes.test.js",
@@ -926,5 +926,59 @@
     "planDigest": "sha256:4613ef25aefe13debc8d32cce644bc962bfd55fd319ba1b7d78edf721e082011",
     "reportDigest": "sha256:8f663e2b206df9caf6a899b8ab2341b6690ff2edf0852860e4499d0a37df8455",
     "doc": "docs/implementation/workstreams/v10-r05-fault-evidence-fingerprints-refresh-2.md"
+  },
+  "fingerprintRefreshW488": {
+    "task": "SW-488/R05",
+    "worker": "w488-r05-timestamp-fix",
+    "branch": "swarm/v10-r05-evidence-timestamp-chain-fix",
+    "worktree": ".worktrees/worker-488-r05-timestamp-fix",
+    "baseCommit": "0a5d36fa0fc64fccfcb2c5cf3c7a999f4a76bb10",
+    "refreshedAt": "2026-12-23T06:35:18Z",
+    "cause": "SW-488/R05 W480-F1/F2 remediation changed the referenced w417 evidence JSON (16 observedAt values fixed + amendment). This w436 test and doc were edited for the cascaded provenance assertions, so their recorded fingerprints changed too. The historical w442, W471 and W482 after values stay recorded.",
+    "method": "Minimal re-pin of the referenced w417 evidence JSON, this test and this doc to current bytes/SHA-256 plus fingerprintRefreshW488. No fixture fact, mapping, count, plan/report digest or fail verdict changed: 3/9 scenarios passed, 11/31 criteria, 20 missing, 40 blockers remain.",
+    "changedFingerprints": [
+      {
+        "path": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+        "before": {
+          "bytes": 50906,
+          "sha256": "e37c4290bde7158f62bb2129f118de2519c083579f4caa9795fe63f61ce72c81"
+        },
+        "after": {
+          "bytes": 54661,
+          "sha256": "95400164e567902a08b0342ab9394f4bcc2ba968307eb3a1c37d62982c73a1e4"
+        }
+      },
+      {
+        "path": "apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js",
+        "before": {
+          "bytes": 84828,
+          "sha256": "ba68deb0d5a6809b05b4e124621fe81cb7a881b9aa503ee1d12d732c1e7eba0b"
+        },
+        "after": {
+          "bytes": 87511,
+          "sha256": "7181fe6c308940544d95ce7edd3331f1e43d8dc9e780e04d1bcbcfabfd88bf87"
+        }
+      },
+      {
+        "path": "docs/implementation/workstreams/v10-r05-remaining-fault-scenarios.md",
+        "before": {
+          "bytes": 27053,
+          "sha256": "62ba5682b286fdec96da960fb055939482780c6bc676efdfd520bea0bfce4c31"
+        },
+        "after": {
+          "bytes": 27481,
+          "sha256": "3cb56b75096eecd97ea26970d82a3fd231fe6672117ecf7b0ea7e0a084fa088f"
+        }
+      }
+    ],
+    "unchangedFingerprintCount": 9,
+    "planDigestUnchanged": true,
+    "reportDigestUnchanged": true,
+    "factsChanged": false,
+    "countsChanged": false,
+    "sourceEdits": 0,
+    "planDigest": "sha256:4613ef25aefe13debc8d32cce644bc962bfd55fd319ba1b7d78edf721e082011",
+    "reportDigest": "sha256:8f663e2b206df9caf6a899b8ab2341b6690ff2edf0852860e4499d0a37df8455",
+    "doc": "docs/implementation/workstreams/v10-r05-evidence-timestamp-chain-fix.md"
   }
 }
