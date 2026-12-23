@@ -1,0 +1,679 @@
+{
+  "schema": "shall.evidence.v1",
+  "id": "v10-r05-remaining-fault-scenarios-2026-12-23",
+  "kind": "independent-fault-evidence-validation",
+  "title": "SW-436/R05 — safe synthetic runtime failures for the three remaining zero-evidence fault scenarios",
+  "task": "SW-436/R05",
+  "worker": "w436-fault-remaining",
+  "branch": "swarm/v10-r05-remaining-fault-scenarios",
+  "worktree": ".worktrees/worker-436-fault-remaining",
+  "baseCommit": "9f84ebd676110f3de811588ae4ce7dbbd7aab207",
+  "timeline": {
+    "treeId": "tree-5b69afa374319480",
+    "taskId": "SW-436/R05"
+  },
+  "generatedAt": "2026-12-23T04:45:48.277Z",
+  "evidenceLabel": "INDEPENDENT_REFERENCE_VALIDATED / FIXTURE_TESTED",
+  "qualificationClaimed": false,
+  "r05PassClaimed": false,
+  "sourceEditsByValidation": 0,
+  "scope": {
+    "newFiles": [
+      "apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js",
+      "docs/implementation/workstreams/v10-r05-remaining-fault-scenarios.md",
+      "reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json"
+    ],
+    "existingFilesModified": []
+  },
+  "inputsRead": [
+    "packages/shall-product/src/faultLab.js",
+    "packages/shall-product/src/offlineOutbox.js",
+    "packages/shall-store/src/migrate.js",
+    "apps/local-runtime/test/v7-e3-fixes.test.js",
+    "apps/local-runtime/test/v7-stress-exercise.test.js",
+    "apps/local-runtime/src/promptQueueOperations.js",
+    "reports/evidence/v10-r05-faultlab-validation-2026-12-23.json",
+    "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json"
+  ],
+  "baseline": {
+    "w400": {
+      "task": "SW-400/R05/P0-12",
+      "reportDigest": "sha256:230b97c0d57f9db331bebfd0c1f9b969a977a4359d510a37bfc81d3593672e41",
+      "reportVerdict": "fail",
+      "counts": {
+        "scenarios": 9,
+        "scenariosPassed": 0,
+        "scenariosFailed": 0,
+        "scenariosBlocked": 9,
+        "criteria": 31,
+        "criteriaPassed": 1,
+        "criteriaFailed": 0,
+        "criteriaMissing": 27,
+        "criteriaBlocked": 3,
+        "criticalCriteria": 31,
+        "observations": 4,
+        "negativeControls": 1,
+        "negativeControlsRequired": 31,
+        "negativeControlsDetected": 1,
+        "negativeControlsMissing": 30,
+        "negativeControlsMissed": 0
+      },
+      "unmappedScenarios": [
+        "process_loss_during_write",
+        "network_interruption",
+        "disk_pressure",
+        "worker_timeout",
+        "model_exhaustion",
+        "duplicate_events",
+        "stalled_tool"
+      ],
+      "targetsWithZeroEvidence": [
+        "process_loss_during_write",
+        "network_interruption",
+        "disk_pressure"
+      ]
+    },
+    "w417": {
+      "task": "SW-417/R05",
+      "reportDigest": "sha256:4c07f7c63bab4202991a38e6524bba4355b99ebe50e54e43d45b2cbbf6d6a67c",
+      "reportVerdict": "fail",
+      "counts": {
+        "scenarios": 9,
+        "scenariosPassed": 1,
+        "scenariosFailed": 0,
+        "scenariosBlocked": 8,
+        "criteria": 31,
+        "criteriaPassed": 8,
+        "criteriaFailed": 0,
+        "criteriaMissing": 23,
+        "criteriaBlocked": 0,
+        "criticalCriteria": 31,
+        "observations": 8,
+        "negativeControls": 8,
+        "negativeControlsRequired": 31,
+        "negativeControlsDetected": 8,
+        "negativeControlsMissing": 23,
+        "negativeControlsMissed": 0
+      },
+      "unmappedScenariosFromW400": [
+        "process_loss_during_write",
+        "network_interruption",
+        "disk_pressure"
+      ]
+    },
+    "w425Amendment": {
+      "task": "SW-425/P1-04/R05",
+      "finding": "G-W417-5",
+      "branch": "swarm/v7-p00b-watchdog-quota-retry",
+      "summary": "Fixed the quota_exhausted retryability mismatch in the pure run watchdog. Updated the w417 quota fixture to forward classifier retryable/handoffRecommended flags, escalate immediately with reason handoff_recommended and 0 retries, and unmapped the now-vacuous model_exhaustion bounded_retry_backoff criterion. Report counts: 1 scenario passed, 8 blocked, 8/31 criteria passed, 23 missing, 46 blockers. The report is still fail; no R05 pass or live qualification is claimed.",
+      "source": "repo:reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json#amendments[0]"
+    }
+  },
+  "fixtures": {
+    "network_interruption": {
+      "mechanism": "Injected AbortError (name=AbortError, code=ABORT_ERR) on the OfflineOutboxService executor seam; queryStatus seam reports not_found then acked. No real socket or network.",
+      "realSocket": false,
+      "hostNetworkUsed": false,
+      "tempSqlite": true,
+      "observed": {
+        "retryDelaysMs": [
+          1000,
+          2000
+        ],
+        "retryAttempts": 3,
+        "maxAttempts": 3,
+        "exhaustedState": "failed",
+        "ambiguousFirstOutcome": "retry",
+        "reconcileOutcome": "reconciled_acked",
+        "executeCallsForAmbiguousEffect": 1,
+        "effectCount": 1,
+        "replayDuplicate": true
+      }
+    },
+    "disk_pressure": {
+      "mechanism": "Disposable temp SQLite DB capped with PRAGMA max_page_count = page_count; large enqueue rejected with real SQLITE_FULL. No host disk or partition filled.",
+      "hostDiskFilled": false,
+      "realPartitionTouched": false,
+      "tempSqlite": true,
+      "observed": {
+        "sqliteErrorCode": "ERR_SQLITE_ERROR",
+        "sqliteErrcode": 13,
+        "sqliteMessage": "database or disk is full",
+        "integrityAfterFailure": "ok",
+        "failedWriteLeftRow": false,
+        "checkpointDigestPreservedAfterReopen": true,
+        "resumedAfterCapacityRestored": true
+      }
+    },
+    "process_loss_during_write": {
+      "mechanism": "One disposable Node child (--input-type=module -e) writes a temp SQLite outbox DB, appends one effect to a temp log, signals the parent, then waits. Parent sends SIGKILL to that child only; parent reopens the temp DB.",
+      "unrelatedProcessKilled": false,
+      "tempSqlite": true,
+      "observed": {
+        "killedSignal": "SIGKILL",
+        "journalMode": "wal",
+        "integrityCheckAfterCrash": "ok",
+        "stateAfterCrash": "inflight",
+        "attemptsAfterCrash": 1,
+        "leaseExpiresAt": "2026-12-23T10:00:30.000Z",
+        "recoverBeforeExpiry": 0,
+        "recoverAtExpiry": 1,
+        "reconcileOutcome": "reconciled_acked",
+        "executeCallsAfterRecovery": 0,
+        "effectCountAfterRecovery": 1,
+        "replayDuplicate": true
+      }
+    }
+  },
+  "mappings": [
+    {
+      "id": "process-loss-safe-checkpoint",
+      "scenarioId": "process_loss_during_write",
+      "criterionId": "safe_checkpoint",
+      "invariant": "safe_checkpoint",
+      "observation": {
+        "outcome": "pass",
+        "facts": {
+          "checkpointWritten": true,
+          "checkpointVerified": true,
+          "resumable": true
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js#W436_ANCHOR process_loss_during_write positive",
+        "fixtureId": "w436-process-loss-sigkill-temp-sqlite",
+        "observedAt": "2026-12-23T10:00:09.000Z",
+        "notes": "Outbox enqueue committed (durable checkpoint) before the child claimed the action, applied one effect and was SIGKILLed before acknowledgement. After reopen: integrity ok, payload digest matches, lease recovery resumes to acked."
+      },
+      "negativeControl": {
+        "outcome": "fail",
+        "facts": {
+          "checkpointWritten": false,
+          "checkpointVerified": false,
+          "resumable": false
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js#W436_ANCHOR process_loss_during_write negative",
+        "fixtureId": "w436-process-loss-volatile-memory-checkpoint-broken",
+        "deliberatelyBroken": true,
+        "brokenFixture": "The checkpoint was written only to an in-memory SQLite DB and vanished when that process-local DB was discarded.",
+        "observedAt": "2026-12-23T10:00:09.000Z",
+        "notes": "Deliberately broken harness/caller fixture, not a product-defect claim."
+      }
+    },
+    {
+      "id": "process-loss-no-silent-loss",
+      "scenarioId": "process_loss_during_write",
+      "criterionId": "no_silent_loss",
+      "invariant": "no_silent_loss",
+      "observation": {
+        "outcome": "pass",
+        "facts": {
+          "acknowledged": 1,
+          "recovered": 1,
+          "reportedLost": 0,
+          "silentLost": 0
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js#W436_ANCHOR process_loss_during_write positive",
+        "fixtureId": "w436-process-loss-sigkill-temp-sqlite",
+        "observedAt": "2026-12-23T10:00:09.000Z",
+        "notes": "One acknowledged outbox action survived SIGKILL, was recovered from its expired lease and reconciled acked by status query; silentLost is zero."
+      },
+      "negativeControl": {
+        "outcome": "fail",
+        "facts": {
+          "acknowledged": 1,
+          "recovered": 0,
+          "reportedLost": 0,
+          "silentLost": 1
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js#W436_ANCHOR process_loss_during_write negative",
+        "fixtureId": "w436-process-loss-silent-delete-broken",
+        "deliberatelyBroken": true,
+        "brokenFixture": "A broken operator deleted the crashed in-flight row and its events without reporting the loss.",
+        "observedAt": "2026-12-23T10:00:09.000Z",
+        "notes": "Deliberately broken harness/caller fixture, not a product-defect claim."
+      }
+    },
+    {
+      "id": "process-loss-idempotency",
+      "scenarioId": "process_loss_during_write",
+      "criterionId": "idempotency",
+      "invariant": "idempotency",
+      "observation": {
+        "outcome": "pass",
+        "facts": {
+          "replays": 1,
+          "identicalResponses": 1,
+          "additionalEffects": 0
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js#W436_ANCHOR process_loss_during_write positive",
+        "fixtureId": "w436-process-loss-sigkill-temp-sqlite",
+        "observedAt": "2026-12-23T10:00:09.000Z",
+        "notes": "After recovery+ack, the same commandId and payload re-enqueue returns the byte-identical entry (duplicate:true); dispatch is idle and the recorded effect count stays 1."
+      },
+      "negativeControl": {
+        "outcome": "fail",
+        "facts": {
+          "replays": 1,
+          "identicalResponses": 1,
+          "additionalEffects": 1
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js#W436_ANCHOR process_loss_during_write negative",
+        "fixtureId": "w436-process-loss-regenerated-command-id-broken",
+        "deliberatelyBroken": true,
+        "brokenFixture": "After the lost response the caller regenerated a new commandId for the same payload; the outbox applied a second effect (same result shape).",
+        "observedAt": "2026-12-23T10:00:09.000Z",
+        "notes": "Deliberately broken harness/caller fixture, not a product-defect claim."
+      }
+    },
+    {
+      "id": "process-loss-no-duplicate-side-effect",
+      "scenarioId": "process_loss_during_write",
+      "criterionId": "no_duplicate_side_effect",
+      "invariant": "no_duplicate_side_effect",
+      "observation": {
+        "outcome": "pass",
+        "facts": {
+          "expectedEffects": 1,
+          "appliedEffects": 1,
+          "duplicateEffects": 0
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js#W436_ANCHOR process_loss_during_write positive",
+        "fixtureId": "w436-process-loss-sigkill-temp-sqlite",
+        "observedAt": "2026-12-23T10:00:09.000Z",
+        "notes": "One effect was recorded before SIGKILL. Recovery used the durable needsReconcile flag and queryStatus acked without calling execute again; appliedEffects stays 1."
+      },
+      "negativeControl": {
+        "outcome": "fail",
+        "facts": {
+          "expectedEffects": 1,
+          "appliedEffects": 2,
+          "duplicateEffects": 1
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js#W436_ANCHOR process_loss_during_write negative",
+        "fixtureId": "w436-process-loss-lying-status-not-found-broken",
+        "deliberatelyBroken": true,
+        "brokenFixture": "A broken status query returned not_found although the crashed request had already applied its effect; the outbox re-executed and applied a second effect.",
+        "observedAt": "2026-12-23T10:00:09.000Z",
+        "notes": "Deliberately broken harness/caller fixture, not a product-defect claim."
+      }
+    },
+    {
+      "id": "network-bounded-retry-backoff",
+      "scenarioId": "network_interruption",
+      "criterionId": "bounded_retry_backoff",
+      "invariant": "bounded_retry_backoff",
+      "observation": {
+        "outcome": "pass",
+        "facts": {
+          "retries": 2,
+          "maxRetries": 2,
+          "delaysMs": [
+            1000,
+            2000
+          ],
+          "maxDelayMs": 10000,
+          "exhausted": true,
+          "escalated": true
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js#W436_ANCHOR network_interruption positive",
+        "fixtureId": "w436-network-abort-bounded-retry",
+        "observedAt": "2026-12-23T10:00:09.000Z",
+        "notes": "Three execute attempts each threw the injected AbortError and queryStatus returned not_found. Observed schedule gaps were 1000ms and 2000ms (maxDelay 10000). After attempt 3 the entry is terminally failed and blocks its scope; local escalated := terminal failed with no nextAttemptAt and no resolution."
+      },
+      "negativeControl": {
+        "outcome": "fail",
+        "facts": {
+          "retries": 3,
+          "maxRetries": 2,
+          "delaysMs": [
+            1000,
+            2000,
+            1000
+          ],
+          "maxDelayMs": 10000,
+          "exhausted": false,
+          "escalated": false
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js#W436_ANCHOR network_interruption negative",
+        "fixtureId": "w436-network-auto-reset-after-exhaustion-broken",
+        "deliberatelyBroken": true,
+        "brokenFixture": "A broken caller auto-reset the exhausted budget with resolve({action:retry}) without a user decision and dispatched again; observed retry gaps became 1000, 2000, 1000 with retries 3 > maxRetries 2.",
+        "observedAt": "2026-12-23T10:00:09.000Z",
+        "notes": "Deliberately broken harness/caller fixture, not a product-defect claim."
+      }
+    },
+    {
+      "id": "network-idempotency",
+      "scenarioId": "network_interruption",
+      "criterionId": "idempotency",
+      "invariant": "idempotency",
+      "observation": {
+        "outcome": "pass",
+        "facts": {
+          "replays": 1,
+          "identicalResponses": 1,
+          "additionalEffects": 0
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js#W436_ANCHOR network_interruption positive",
+        "fixtureId": "w436-network-abort-reconcile-replay",
+        "observedAt": "2026-12-23T10:00:09.000Z",
+        "notes": "After an AbortError and status reconciliation to acked, replaying the same commandId+payload returned the identical acked entry and dispatchNext was idle with zero additional effects."
+      },
+      "negativeControl": {
+        "outcome": "fail",
+        "facts": {
+          "replays": 1,
+          "identicalResponses": 1,
+          "additionalEffects": 1
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js#W436_ANCHOR network_interruption negative",
+        "fixtureId": "w436-network-regenerated-command-id-broken",
+        "deliberatelyBroken": true,
+        "brokenFixture": "After the lost response the caller sent the same payload under a regenerated commandId; the outbox acked it again and applied one additional effect.",
+        "observedAt": "2026-12-23T10:00:09.000Z",
+        "notes": "Deliberately broken harness/caller fixture, not a product-defect claim."
+      }
+    },
+    {
+      "id": "network-no-duplicate-side-effect",
+      "scenarioId": "network_interruption",
+      "criterionId": "no_duplicate_side_effect",
+      "invariant": "no_duplicate_side_effect",
+      "observation": {
+        "outcome": "pass",
+        "facts": {
+          "expectedEffects": 1,
+          "appliedEffects": 1,
+          "duplicateEffects": 0
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js#W436_ANCHOR network_interruption positive",
+        "fixtureId": "w436-network-abort-reconcile-replay",
+        "observedAt": "2026-12-23T10:00:09.000Z",
+        "notes": "The first execute applied one effect then threw AbortError. The entry parked with needsReconcile=true and queryStatus acked on retry; execute was called once and appliedEffects is 1."
+      },
+      "negativeControl": {
+        "outcome": "fail",
+        "facts": {
+          "expectedEffects": 1,
+          "appliedEffects": 2,
+          "duplicateEffects": 1
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js#W436_ANCHOR network_interruption negative",
+        "fixtureId": "w436-network-blind-retry-before-status-broken",
+        "deliberatelyBroken": true,
+        "brokenFixture": "A broken caller ignored needsReconcile and invoked execute again directly after the AbortError, applying the effect twice.",
+        "observedAt": "2026-12-23T10:00:09.000Z",
+        "notes": "Deliberately broken harness/caller fixture, not a product-defect claim."
+      }
+    },
+    {
+      "id": "network-no-silent-loss",
+      "scenarioId": "network_interruption",
+      "criterionId": "no_silent_loss",
+      "invariant": "no_silent_loss",
+      "observation": {
+        "outcome": "pass",
+        "facts": {
+          "acknowledged": 2,
+          "recovered": 1,
+          "reportedLost": 1,
+          "silentLost": 0
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js#W436_ANCHOR network_interruption positive",
+        "fixtureId": "w436-network-abort-reconcile-replay",
+        "observedAt": "2026-12-23T10:00:09.000Z",
+        "notes": "Two enqueued actions: one reconciled acked (recovered) and one exhausted to an explicit terminal failed row with lastErrorCode=ABORT_ERR that blocks its scope (reportedLost); silentLost=0."
+      },
+      "negativeControl": {
+        "outcome": "fail",
+        "facts": {
+          "acknowledged": 2,
+          "recovered": 1,
+          "reportedLost": 0,
+          "silentLost": 1
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js#W436_ANCHOR network_interruption negative",
+        "fixtureId": "w436-network-hidden-failed-entry-broken",
+        "deliberatelyBroken": true,
+        "brokenFixture": "A broken operator deleted the terminal failed row and its events without reporting it; acknowledged 2 = recovered 1 + reportedLost 0 leaves silentLost 1.",
+        "observedAt": "2026-12-23T10:00:09.000Z",
+        "notes": "Deliberately broken harness/caller fixture, not a product-defect claim."
+      }
+    },
+    {
+      "id": "disk-safe-checkpoint",
+      "scenarioId": "disk_pressure",
+      "criterionId": "safe_checkpoint",
+      "invariant": "safe_checkpoint",
+      "observation": {
+        "outcome": "pass",
+        "facts": {
+          "checkpointWritten": true,
+          "checkpointVerified": true,
+          "resumable": true
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js#W436_ANCHOR disk_pressure positive",
+        "fixtureId": "w436-disk-sqlite-full-temp-page-limit",
+        "observedAt": "2026-12-23T10:00:09.000Z",
+        "notes": "An outbox checkpoint row was committed and reopened before pressure. A page-capped temp SQLite DB rejected the next INSERT with real SQLITE_FULL (errcode 13). After the failure/reopen integrity_check=ok and the payload digest matches; after lifting max_page_count the checkpoint dispatched to acked."
+      },
+      "negativeControl": {
+        "outcome": "fail",
+        "facts": {
+          "checkpointWritten": false,
+          "checkpointVerified": false,
+          "resumable": false
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js#W436_ANCHOR disk_pressure negative",
+        "fixtureId": "w436-disk-no-checkpoint-broken",
+        "deliberatelyBroken": true,
+        "brokenFixture": "No checkpoint was written before the page-capped SQLITE_FULL; after reopen the expected row was absent.",
+        "observedAt": "2026-12-23T10:00:09.000Z",
+        "notes": "Deliberately broken harness/caller fixture, not a product-defect claim."
+      }
+    },
+    {
+      "id": "disk-no-silent-loss",
+      "scenarioId": "disk_pressure",
+      "criterionId": "no_silent_loss",
+      "invariant": "no_silent_loss",
+      "observation": {
+        "outcome": "pass",
+        "facts": {
+          "acknowledged": 2,
+          "recovered": 2,
+          "reportedLost": 0,
+          "silentLost": 0
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js#W436_ANCHOR disk_pressure positive",
+        "fixtureId": "w436-disk-sqlite-full-temp-page-limit",
+        "observedAt": "2026-12-23T10:00:09.000Z",
+        "notes": "The pre-pressure checkpoint survived; the failed enqueue raised SQLITE_FULL explicitly and left no row. After capacity was restored the same write succeeded and both acknowledged actions reached acked: acknowledged 2, recovered 2, reportedLost 0, silentLost 0."
+      },
+      "negativeControl": {
+        "outcome": "fail",
+        "facts": {
+          "acknowledged": 2,
+          "recovered": 1,
+          "reportedLost": 0,
+          "silentLost": 1
+        },
+        "evidenceRef": "repo:apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js#W436_ANCHOR disk_pressure negative",
+        "fixtureId": "w436-disk-swallowed-sqlite-full-broken",
+        "deliberatelyBroken": true,
+        "brokenFixture": "A broken caller swallowed SQLITE_FULL and counted the failed write as acknowledged; the temp DB has no such row, so acknowledged 2 = recovered 1 + reportedLost 0 leaves silentLost 1.",
+        "observedAt": "2026-12-23T10:00:09.000Z",
+        "notes": "Deliberately broken harness/caller fixture, not a product-defect claim."
+      }
+    }
+  ],
+  "plan": {
+    "planId": "v10-r05-remaining-fault-scenarios-mapping",
+    "predeclaredAt": "2026-12-23T09:00:00.000Z",
+    "scenarioCount": 9,
+    "criterionCount": 31,
+    "digest": "sha256:4613ef25aefe13debc8d32cce644bc962bfd55fd319ba1b7d78edf721e082011"
+  },
+  "report": {
+    "verdict": "fail",
+    "digest": "sha256:3163f1420eaf313e2a22741ce14c1120e996ffc8f7ae8db224312a3bbab6b4b5",
+    "counts": {
+      "scenarios": 9,
+      "scenariosPassed": 2,
+      "scenariosFailed": 0,
+      "scenariosBlocked": 7,
+      "criteria": 31,
+      "criteriaPassed": 10,
+      "criteriaFailed": 0,
+      "criteriaMissing": 21,
+      "criteriaBlocked": 0,
+      "criticalCriteria": 31,
+      "observations": 10,
+      "negativeControls": 10,
+      "negativeControlsRequired": 31,
+      "negativeControlsDetected": 10,
+      "negativeControlsMissing": 21,
+      "negativeControlsMissed": 0
+    }
+  },
+  "passedScenarios": [
+    "process_loss_during_write",
+    "network_interruption"
+  ],
+  "blockedScenarios": [
+    "disk_pressure",
+    "worker_timeout",
+    "model_exhaustion",
+    "duplicate_events",
+    "stalled_tool",
+    "partial_backup",
+    "concurrent_pause_cancel_steer_send_now"
+  ],
+  "missingCriteria": [
+    "disk_pressure/bounded_retry_backoff"
+  ],
+  "strictVerdict": "fail",
+  "gaps": [
+    {
+      "id": "G-W436-1",
+      "severity": "High",
+      "status": "OPEN",
+      "scenarioId": "disk_pressure",
+      "criterionId": "bounded_retry_backoff",
+      "finding": "OfflineOutboxService surfaces SQLITE_FULL to the caller and provides no automatic bounded retry/backoff schedule for storage-full errors; promptQueueOperations only returns a storage/full response telling the user to free disk and retry. No delay/retry/exhaustion/escalation facts were observed for this criterion and none were force-mapped. disk_pressure stays blocked at 2/3."
+    },
+    {
+      "id": "G-W436-2",
+      "severity": "High",
+      "status": "OPEN",
+      "finding": "Strict verdict remains fail: 21/31 criteria missing, 7/9 scenarios blocked, 42 blocking blockers. Only two scenarios pass the pure faultLab gate on synthetic fixture facts. Not an R05 pass, not live qualification, not a GO."
+    },
+    {
+      "id": "G-W436-3",
+      "severity": "Medium",
+      "status": "OPEN",
+      "finding": "Synthetic seams only: AbortError at the outbox executor seam (no real socket/fetch), PRAGMA max_page_count on a temp SQLite DB (no host disk/partition), and SIGKILL of a disposable Node child on temp DB (no real worker/scheduler). No app route, scheduler, worker, tool or provider was exercised for these facts."
+    },
+    {
+      "id": "G-W436-4",
+      "severity": "Medium",
+      "status": "OPEN",
+      "finding": "Local fact mappings: escalated := terminal failed outbox state with null nextAttemptAt and no resolution; acknowledged/recovered/reportedLost are outbox row accounting, not a product job-ledger audit; the checkpoint is a durable outbox row."
+    },
+    {
+      "id": "G-W436-5",
+      "severity": "Medium",
+      "status": "OPEN",
+      "finding": "faultLab remains pure/unwired: runtimeWired=false, persistence=false, evaluatesInjectedEvidenceOnly=true. No product route, scheduler, worker or UI reads this report."
+    },
+    {
+      "id": "G-W436-6",
+      "severity": "Info",
+      "status": "OPEN",
+      "finding": "All 10 negative controls are deliberately broken harness/caller fixtures, not product-defect claims."
+    }
+  ],
+  "limits": [
+    "Validation only: zero source edits, zero fixes to any gap. Does not resolve R05, R01/R02/R06/R07 or any candidate qualification. No GO.",
+    "Synthetic temp-only faults only: no real socket/network, host disk fill, partition, worker, scheduler, tool or provider was exercised.",
+    "disk_pressure is still blocked (missing bounded_retry_backoff); six other non-target scenarios remain unmapped.",
+    "faultLab facts are a declared contract; passing them is not proof of external truth. evidenceRef/fixtureId are caller strings.",
+    "One host (macOS arm64) and Node v24.15.0. No elapsed qualification days.",
+    "The two scenario pass rows are local gate results over synthetic fixtures; the strict nine-scenario verdict is fail. Do not quote a subset as an R05 pass."
+  ],
+  "references": [
+    "repo:apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js",
+    "repo:docs/implementation/workstreams/v10-r05-remaining-fault-scenarios.md",
+    "repo:reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json",
+    "repo:reports/evidence/v10-r05-faultlab-validation-2026-12-23.json",
+    "repo:reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+    "repo:packages/shall-product/src/faultLab.js",
+    "repo:packages/shall-product/src/offlineOutbox.js",
+    "repo:packages/shall-store/src/migrate.js",
+    "repo:apps/local-runtime/test/v7-e3-fixes.test.js",
+    "repo:apps/local-runtime/test/v7-stress-exercise.test.js",
+    "repo:apps/local-runtime/src/promptQueueOperations.js"
+  ],
+  "referencedFileFingerprints": [
+    {
+      "path": "packages/shall-product/src/faultLab.js",
+      "bytes": 53184,
+      "sha256": "e1eb4ddaa0addd4579de0954ae8a89979971ea5907f93e1bdc2c735e2c5d37fe"
+    },
+    {
+      "path": "packages/shall-product/src/offlineOutbox.js",
+      "bytes": 70326,
+      "sha256": "7c6d781b493135f564eabb7734d0e014423bd57b231a70d0ad8add1bc20afdac"
+    },
+    {
+      "path": "packages/shall-store/src/migrate.js",
+      "bytes": 1903,
+      "sha256": "109885dd74e989ee73e4980aeda0e2de83713654e7f086ed939568689151fa9e"
+    },
+    {
+      "path": "apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js",
+      "bytes": 74300,
+      "sha256": "de9914b0b9264b9cfc275c56b49bddd078f57907632a9a84f9c86e670ff1a40a"
+    },
+    {
+      "path": "docs/implementation/workstreams/v10-r05-remaining-fault-scenarios.md",
+      "bytes": 21456,
+      "sha256": "46b4fdd9c938161424777eac31e7ac77e622adf0f68083fe49b8f8dd072e9483"
+    },
+    {
+      "path": "reports/evidence/v10-r05-faultlab-validation-2026-12-23.json",
+      "bytes": 19231,
+      "sha256": "06f7ef423c340e7ea339d1fb09cecb0c491edeb0eee7e05c37037083b005c859"
+    },
+    {
+      "path": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+      "bytes": 43388,
+      "sha256": "c626fd7a939595c371c5dadc08ce55331d78b84f7207b87293467108cd45600b"
+    },
+    {
+      "path": "apps/local-runtime/test/v7-e3-fixes.test.js",
+      "bytes": 23729,
+      "sha256": "788942cda7448933a5625fff6bf6c5c5370a2375e4aa52b07e945c5a8e61ed27"
+    },
+    {
+      "path": "apps/local-runtime/test/v7-stress-exercise.test.js",
+      "bytes": 99704,
+      "sha256": "6ff0a3a80fe2fbf6c534622a91ccb1836ededfc9be44bf69844a7941e8b809e9"
+    }
+  ],
+  "verification": {
+    "newTestCommand": "node --test --test-reporter=spec apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js",
+    "newTestResult": "tests 6 · pass 6 · fail 0 · cancelled 0 · skipped 0 · todo 0 · exit 0; all 6 also passed inside the full suite",
+    "fullSuiteCommand": "TMPDIR=$(mktemp -d /tmp/shall-w436-suite.XXXXXX) npm test",
+    "fullSuiteResult": "exit 1 · 26 workspace summary blocks · tests 4210 · pass 4140 · fail 2 · cancelled 0 · skipped 68 · todo 0; both failures are pre-existing deterministic baseline pins",
+    "fullSuiteFailure1": "apps/local-runtime/test/v10-r01-real-source-manifest.test.js:467 expects branch main but the worktree is swarm/v10-r05-remaining-fault-scenarios",
+    "fullSuiteFailure2": "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js:1051 w417 evidence app.js fingerprint stale at base: recorded bytes 996449, current bytes 995342",
+    "isolatedRerunCommand": "node --test --test-name-pattern='committed real evidence|evidence JSON validates' apps/local-runtime/test/v10-r01-real-source-manifest.test.js apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+    "isolatedRerunResult": "tests 2 · pass 0 · fail 2 · exit 1 (same deterministic failures)",
+    "secretScanCommand": "npm run secret-scan",
+    "secretScanResult": "passed — 1819 tracked text files (includes untracked new files via git ls-files --cached --others --exclude-standard), 0 findings",
+    "suiteSideEffect": "reports/evidence/v64-app-bundle-updater-2026-12-22.json was rewritten by the suite and restored with git checkout --; not part of this change",
+    "noFailuresWaived": true,
+    "evidenceOnlyTouchedAfterValidation": true
+  },
+  "reportScope": "Fresh SW-436 plan/report only; w400 mappings and w417 mappings are not merged. Non-target scenarios show 0 here and are not claimed to have zero evidence globally."
+}
