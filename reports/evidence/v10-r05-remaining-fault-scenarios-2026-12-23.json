@@ -699,13 +699,13 @@
     },
     {
       "path": "apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js",
-      "bytes": 87511,
-      "sha256": "7181fe6c308940544d95ce7edd3331f1e43d8dc9e780e04d1bcbcfabfd88bf87"
+      "bytes": 90160,
+      "sha256": "78a1d572b45baa3787b6880fda294870cf0f0f229fe3dd89d38551af6e6e644a"
     },
     {
       "path": "docs/implementation/workstreams/v10-r05-remaining-fault-scenarios.md",
-      "bytes": 27481,
-      "sha256": "3cb56b75096eecd97ea26970d82a3fd231fe6672117ecf7b0ea7e0a084fa088f"
+      "bytes": 27955,
+      "sha256": "71284475e675f8ae0969a644597f0c3bfbcc8d7a7a8e166f15251bd108ea8ab6"
     },
     {
       "path": "reports/evidence/v10-r05-faultlab-validation-2026-12-23.json",
@@ -714,8 +714,8 @@
     },
     {
       "path": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
-      "bytes": 54661,
-      "sha256": "95400164e567902a08b0342ab9394f4bcc2ba968307eb3a1c37d62982c73a1e4"
+      "bytes": 57824,
+      "sha256": "e587a5437246296519fd3fe11d5217d37b227be04b86ad6275facf6441aecc0b"
     },
     {
       "path": "apps/local-runtime/test/v7-e3-fixes.test.js",
@@ -980,5 +980,59 @@
     "planDigest": "sha256:4613ef25aefe13debc8d32cce644bc962bfd55fd319ba1b7d78edf721e082011",
     "reportDigest": "sha256:8f663e2b206df9caf6a899b8ab2341b6690ff2edf0852860e4499d0a37df8455",
     "doc": "docs/implementation/workstreams/v10-r05-evidence-timestamp-chain-fix.md"
+  },
+  "fingerprintRefreshW496": {
+    "task": "SW-496/R05",
+    "worker": "w496-r05-final-refresh",
+    "branch": "swarm/v10-r05-evidence-final-pin-refresh",
+    "worktree": ".worktrees/worker-496-r05-final-refresh",
+    "baseCommit": "bec434088ab18a8481fb934be6f5e296596f0cee",
+    "refreshedAt": "2026-12-23T06:43:41Z",
+    "cause": "SW-496/R05 final provenance refresh after SW-484's signing gate changed app.js; the referenced w417 evidence JSON changed again and this test/doc were edited for the cascaded W496 provenance assertions. The historical w442/W471/W482/W488 after values stay recorded.",
+    "method": "Minimal re-pin of the referenced w417 evidence JSON, this test and this doc to current bytes/SHA-256 plus fingerprintRefreshW496. No fixture fact, mapping, count, plan/report digest or fail verdict changed: 3/9 scenarios passed, 11/31 criteria, 20 missing, 40 blockers remain.",
+    "changedFingerprints": [
+      {
+        "path": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+        "before": {
+          "bytes": 54661,
+          "sha256": "95400164e567902a08b0342ab9394f4bcc2ba968307eb3a1c37d62982c73a1e4"
+        },
+        "after": {
+          "bytes": 57824,
+          "sha256": "e587a5437246296519fd3fe11d5217d37b227be04b86ad6275facf6441aecc0b"
+        }
+      },
+      {
+        "path": "apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js",
+        "before": {
+          "bytes": 87511,
+          "sha256": "7181fe6c308940544d95ce7edd3331f1e43d8dc9e780e04d1bcbcfabfd88bf87"
+        },
+        "after": {
+          "bytes": 90160,
+          "sha256": "78a1d572b45baa3787b6880fda294870cf0f0f229fe3dd89d38551af6e6e644a"
+        }
+      },
+      {
+        "path": "docs/implementation/workstreams/v10-r05-remaining-fault-scenarios.md",
+        "before": {
+          "bytes": 27481,
+          "sha256": "3cb56b75096eecd97ea26970d82a3fd231fe6672117ecf7b0ea7e0a084fa088f"
+        },
+        "after": {
+          "bytes": 27955,
+          "sha256": "71284475e675f8ae0969a644597f0c3bfbcc8d7a7a8e166f15251bd108ea8ab6"
+        }
+      }
+    ],
+    "unchangedFingerprintCount": 9,
+    "planDigestUnchanged": true,
+    "reportDigestUnchanged": true,
+    "factsChanged": false,
+    "countsChanged": false,
+    "sourceEdits": 0,
+    "planDigest": "sha256:4613ef25aefe13debc8d32cce644bc962bfd55fd319ba1b7d78edf721e082011",
+    "reportDigest": "sha256:8f663e2b206df9caf6a899b8ab2341b6690ff2edf0852860e4499d0a37df8455",
+    "doc": "docs/implementation/workstreams/v10-r05-evidence-final-pin-refresh.md"
   }
 }

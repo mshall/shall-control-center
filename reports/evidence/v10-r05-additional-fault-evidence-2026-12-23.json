@@ -881,8 +881,8 @@
   "referencedFileFingerprints": [
     {
       "path": "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
-      "bytes": 71932,
-      "sha256": "caa2d825e3ec3515c4756a841f6cde98d90a9253262ce3369a51066668c67482"
+      "bytes": 76030,
+      "sha256": "dbed2bbbcd90b0d986bbe8d294e4cc7fc1c49b440104fe2b206a57f54f436a70"
     },
     {
       "path": "packages/shall-product/src/faultLab.js",
@@ -906,8 +906,8 @@
     },
     {
       "path": "apps/local-runtime/src/app.js",
-      "bytes": 997382,
-      "sha256": "79d7231859396f9f841fa08ed39458b9afa27e0ff840694ad5e0cfa70a827877"
+      "bytes": 998704,
+      "sha256": "4db57e9e54b7a41aaf1a487768948444521bd8bffff940843f06167af8f23eb6"
     },
     {
       "path": "reports/evidence/v10-r05-faultlab-validation-2026-12-23.json",
@@ -1015,6 +1015,14 @@
       "summary": "Fixed W480-F1: corrected all 16 mapping observedAt fields from 2026-12-23T06:00:09.000Z to the fixed 2026-12-23T10:00:09.000Z observation clock already used by the test and doc (>= plan predeclaredAt 2026-12-23T09:00:00.000Z). The test now strictly replays the stored mappings through evaluateFaultLabRun with no clock override: faultLab accepts them (no faultLab/observation-before-plan) and re-derives the recorded report digest sha256:4c07f7c63bab4202991a38e6524bba4355b99ebe50e54e43d45b2cbbf6d6a67c and counts. W480-F2: the w417 doc top now carries a supersession note with the current 1/9 scenarios passed, 8/31 criteria passed, 23 missing, 46 blocking blockers and current report digest, while the original pre-SW-425 snapshot is retained as history. Counts, plan/report digests, truth and the strict fail verdict are unchanged; no R05 pass or live qualification is claimed.",
       "doc": "docs/implementation/workstreams/v10-r05-evidence-timestamp-chain-fix.md",
       "verificationNote": "SW-488/R05 reran w417 8/8, w434 13/13, w436 6/6, chain 9/9 and the 109-test related set; see the SW-488 doc and this evidence JSON fingerprintRefreshW488."
+    },
+    {
+      "task": "SW-496/R05",
+      "branch": "swarm/v10-r05-evidence-final-pin-refresh",
+      "baseCommit": "bec434088ab18a8481fb934be6f5e296596f0cee",
+      "summary": "Fingerprint-only refresh after SW-484's signing gate changed app.js from 997382 to 998704 bytes. Re-pinned the app.js pin and the w417 test/doc fingerprints and added fingerprintRefreshW496. No fixture fact, mapping, observedAt, plan/report digest, count or verdict changed; w417 remains fail (1/9 scenarios, 8/31 criteria, 23 missing, 46 blockers). No R05 pass or live qualification is claimed.",
+      "doc": "docs/implementation/workstreams/v10-r05-evidence-final-pin-refresh.md",
+      "verificationNote": "SW-496/R05 reran w417 8/8, w434 13/13, w436 6/6, chain 9/9 and the 109-test related set; see the SW-496 doc and this evidence JSON fingerprintRefreshW496."
     }
   ],
   "fingerprintRefreshW434": {
@@ -1200,5 +1208,48 @@
       "W480-F1",
       "W480-F2"
     ]
+  },
+  "fingerprintRefreshW496": {
+    "task": "SW-496/R05",
+    "worker": "w496-r05-final-refresh",
+    "branch": "swarm/v10-r05-evidence-final-pin-refresh",
+    "worktree": ".worktrees/worker-496-r05-final-refresh",
+    "baseCommit": "bec434088ab18a8481fb934be6f5e296596f0cee",
+    "refreshedAt": "2026-12-23T06:43:41Z",
+    "cause": "SW-496/R05 final provenance refresh: SW-484's signing gate changed apps/local-runtime/src/app.js from 997382 to 998704 bytes after the SW-488 pins. The w417 evidence JSON's app.js pin was stale; this test/doc also gained the SW-496 provenance assertions/note, so their recorded fingerprints changed.",
+    "method": "Minimal re-pin of app.js (before = recorded W482 after 997382) and this test to current bytes/SHA-256; the w417 doc is not in this file's referencedFileFingerprints list and is pinned by w434/w480. Added an SW-496 amendment and fingerprintRefreshW496 block. No fixture fact, mapping, observedAt, invariant, plan/report digest, count or verdict changed: w417 remains fail (1/9 scenarios, 8/31 criteria, 23 missing, 46 blockers).",
+    "changedFingerprints": [
+      {
+        "path": "apps/local-runtime/src/app.js",
+        "before": {
+          "bytes": 997382,
+          "sha256": "79d7231859396f9f841fa08ed39458b9afa27e0ff840694ad5e0cfa70a827877"
+        },
+        "after": {
+          "bytes": 998704,
+          "sha256": "4db57e9e54b7a41aaf1a487768948444521bd8bffff940843f06167af8f23eb6"
+        }
+      },
+      {
+        "path": "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+        "before": {
+          "bytes": 71932,
+          "sha256": "caa2d825e3ec3515c4756a841f6cde98d90a9253262ce3369a51066668c67482"
+        },
+        "after": {
+          "bytes": 76030,
+          "sha256": "dbed2bbbcd90b0d986bbe8d294e4cc7fc1c49b440104fe2b206a57f54f436a70"
+        }
+      }
+    ],
+    "unchangedFingerprintCount": 7,
+    "planDigestUnchanged": true,
+    "reportDigestUnchanged": true,
+    "factsChanged": false,
+    "countsChanged": false,
+    "sourceEdits": 0,
+    "planDigest": "sha256:4c8b64e0a195b9ecc75cffb106306bc7cbca13ae03dcf82bd963119c176a35ac",
+    "reportDigest": "sha256:4c07f7c63bab4202991a38e6524bba4355b99ebe50e54e43d45b2cbbf6d6a67c",
+    "doc": "docs/implementation/workstreams/v10-r05-evidence-final-pin-refresh.md"
   }
 }
