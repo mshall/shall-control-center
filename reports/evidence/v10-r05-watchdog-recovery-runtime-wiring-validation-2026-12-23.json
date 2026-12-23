@@ -1,0 +1,297 @@
+{
+  "schema": "shall.evidence.v1",
+  "kind": "v10-r05-watchdog-recovery-runtime-wiring-validation",
+  "id": "SW-572/R05/P0",
+  "title": "V10 R05 / SW-572 — independent validation of SW-568 watchdog recovery runtime/worker wiring",
+  "workstream": "V10 R05 — watchdog recovery",
+  "task": "SW-572/R05/P0",
+  "validatedTask": "SW-568/R05/P0",
+  "baseCommit": "3de37c8983c6dbfed9a6a9979834bb75e97f4fbc",
+  "validatedSourceMerge": "3de37c8983c6dbfed9a6a9979834bb75e97f4fbc",
+  "validatedSourceCommit": "f40241ab29c10c3a214b70336e7eb1c6e8814bc3",
+  "preFixParentCommit": "58f1f4f1337485095a918634c7c6bc7412a747b8",
+  "timeline": {
+    "treeId": "tree-5b69afa374319480",
+    "task": "SW-572/R05/P0"
+  },
+  "branch": "swarm/v10-r05-watchdog-recovery-runtime-wiring-validation",
+  "worktree": ".worktrees/worker-572-watchdog-wiring-audit",
+  "generatedAt": "2026-12-23T11:29:16Z",
+  "asOf": "2026-12-23 (Asia/Dubai)",
+  "node": "v24.15.0",
+  "platform": "darwin arm64",
+  "evidenceLabel": "VALIDATION_ONLY · INDEPENDENT_FIXTURE_TESTED · PASS WITH 2 LOW OBSERVATIONS",
+  "verdict": "PASS_WITH_LOW_OBSERVATIONS",
+  "verdictDetail": "All 12 required wiring invariants independently verified on real temp SQLite + real createV7Runtime + real createGoalPromptWorker. Verified checkpoint before Goal claim/innerWorker, reopen at epoch 2, stale fence rejection, byte-identical idempotent receipt replay, fail-closed corrupt checkpoint/receipt and real receipt-write failure, settlement, lost-generation retry, late-old-worker fencing, real GoalService claim/receipt atomicity, negative controls/pre-fix sensitivity, and the honest at-least-once receipt boundary. Two LOW observations (W572-O1 unfenced abandon reaper; W572-O2 dispatch_blocked audit event rollback) are recorded and asserted, not fixed. Fixture-level, not live qualification; full npm test not run per keychain stop.",
+  "sourceEditsByValidation": 0,
+  "scopeFiles": [
+    "apps/local-runtime/test/v10-r05-watchdog-recovery-runtime-wiring-validation.test.js",
+    "docs/implementation/workstreams/v10-r05-watchdog-recovery-runtime-wiring-validation.md",
+    "reports/evidence/v10-r05-watchdog-recovery-runtime-wiring-validation-2026-12-23.json"
+  ],
+  "readOnlyReviewed": [
+    "apps/local-runtime/src/watchdogRecovery.js",
+    "apps/local-runtime/src/watchdogRecoveryWiring.js",
+    "apps/local-runtime/src/goalPromptWorker.js",
+    "apps/local-runtime/src/v7Runtime.js",
+    "apps/local-runtime/src/app.js",
+    "packages/shall-product/src/goals.js",
+    "packages/shall-execute/src/runWatchdog.js",
+    "packages/shall-store/src/migrate.js",
+    "apps/local-runtime/test/v10-r05-watchdog-recovery-wiring.test.js",
+    "docs/implementation/workstreams/v10-r05-watchdog-recovery-wiring.md"
+  ],
+  "validatedSourceSha256": {
+    "apps/local-runtime/src/watchdogRecovery.js": "91f3e3e00a977b5e2f1006159db7a4f4794e27f6d23ced75cb74f393334897a2",
+    "apps/local-runtime/src/watchdogRecoveryWiring.js": "5dfc22df3d34020879f2e708cf60e92bb06c0aba8627095fde2e1f7aaa484343",
+    "apps/local-runtime/src/goalPromptWorker.js": "6687c8d3b89d1bc8b709df209233ba3cdb326164bab2ce4c7f41075e9b055db1",
+    "apps/local-runtime/src/v7Runtime.js": "aa87184fffaa5e569e4deaeb84e6bb27f49d6f4ad1d5dc8ac24a6ed860361b3f",
+    "apps/local-runtime/src/app.js": "29c4287ba3369a66b0f0321571b029fefdd4662086de1261d3aece30a4379e3c",
+    "packages/shall-product/src/goals.js": "648160cfcac4247945354f8fe66e27638c585a92050c56fc82d3a920073bef1b",
+    "packages/shall-execute/src/runWatchdog.js": "61daf23a3feda2a81d4a697ed696edd6ae8d6a91fed864cebcd0b06dc2a6e44b",
+    "apps/local-runtime/test/v10-r05-watchdog-recovery-wiring.test.js": "6e6239747a3589c61937725e0761fcfd5888b591498cd680f9af5bbe9945a508",
+    "docs/implementation/workstreams/v10-r05-watchdog-recovery-wiring.md": "198ace7a6d9798660d938a2715da13c8903554e483781d73a7537c5c3c5dc27d"
+  },
+  "newFilesSha256": {
+    "apps/local-runtime/test/v10-r05-watchdog-recovery-runtime-wiring-validation.test.js": "738463233066c8e33bad231f6a50923130f7aa6276db54be0caf4c75a8c3ce66",
+    "docs/implementation/workstreams/v10-r05-watchdog-recovery-runtime-wiring-validation.md": "1e17c5e465582822d7adad30e55ca7af5cce3ae20fe8a59690afcb9b5df5c6b4"
+  },
+  "hashScopeNote": "newFilesSha256 covers the validation test and report; the evidence JSON itself is excluded from its own hash map.",
+  "method": {
+    "validationOnly": true,
+    "sourceEdits": 0,
+    "runtime": "real temp SQLite FILE (node:sqlite DatabaseSync) + real createV7Runtime + real createGoalPromptWorker with production dependency injection + deterministic injected clock",
+    "workerTestDoubles": "light doubles for GoalService (except C12/O2), queue/lifecycle/policy/budget admissions and the step writer; boundary facade double only in C3/C4 to observe the reservation-release call; all watchdogRecovery store/wiring code is real and unmodified",
+    "realGoalService": "C12 and O2 build a temp store through real migrations to 0061, the goals.test legacy seed, migrate(), and a real GoalService; no mocks for GoalService/rounds/events",
+    "sqliteFailureInjection": "real SQLite BEFORE INSERT triggers with RAISE(ABORT) for dispatch-admission and goal-dispatch receipts; no source monkeypatching",
+    "keychain": "not touched — no Keychain/SecureStore/credential test or full npm test was run",
+    "fullNpmTest": "deliberately NOT run (critical keychain stop)",
+    "independentDigest": "checkpoint and receipt digests recomputed in the test with its own canonical sorted-key serializer and node:crypto sha256; checkpoint state_json canonicalisation asserted from row bytes"
+  },
+  "requirements": [
+    {
+      "id": "W572-C1",
+      "claim": "Real production worker records a digest-verified, open, owned checkpoint before the first Goal round claim and before innerWorker; injected clock and cursor/attempt are the real values.",
+      "result": "PASS",
+      "test": "W572 C1",
+      "detail": "At goals.claimDispatch: row open epoch 1 cursor 1 createdAt BASE owner owner_w572_order#1, db.isTransaction true. Inside innerWorker: open epoch 1, exactly one Watchdog recovery admission step and one Goal claim. Independent SHA-256 over canonical state matches; final checkpoint completed at BASE; receipts are goal-dispatch:...:1 and prompt-dispatch:...:1."
+    },
+    {
+      "id": "W572-C2",
+      "claim": "Reopen resumes the same durable checkpoint at incremented fence epoch; pre-reopen fence rejected and cannot overwrite/advance/duplicate; idempotent receipt replay byte-identical with no second apply/Goal round/step.",
+      "result": "PASS",
+      "test": "W572 C2",
+      "detail": "After db.close()+reopen, attempts=2: same checkpointId, cursor 2, state.attempt 2, epoch 2, owner changed to owner_w572_b#2, createdAt preserved BASE, updatedAt BASE+5000. Both epoch-1 receipts replay under epoch-2 fence: applied=false replayed=true identical=true epoch=1 same digest/object; stored receipt_json unchanged. No extra Goal claim (counts 1 for B), exactly 4 steps (2 Goal + 2 recovery) and 4 receipts. Pre-reopen fence commit throws stale-fence with apply never called; settle lost throws stale-fence; checkpoint row byte-identical after refusals."
+    },
+    {
+      "id": "W572-C3",
+      "claim": "Checkpoint failure fails closed: no Goal claim, no innerWorker, boundary reservation released, durable refusal step, corrupt row not overwritten.",
+      "result": "PASS",
+      "test": "W572 C3",
+      "detail": "Seed verified checkpoint, tamper state_json dispatching->tampered. Worker returns {status:'blocked', code:'watchdog-recovery/checkpoint-corrupt'}; innerCalls 0, Goal claims 0, boundary releasePromptClaim called once with the checkpoint-failure reason, corrupt row deep-equal before/after, one generation, Watchdog recovery step contains checkpoint failed before dispatch + checkpoint-corrupt."
+    },
+    {
+      "id": "W572-C4",
+      "claim": "Receipt write failure at dispatch admission fails closed: rollback, no innerWorker, reportLost, reservation release, durable step; retry after removing the failure completes.",
+      "result": "PASS",
+      "test": "W572 C4",
+      "detail": "SQLite trigger aborts INSERT of prompt-dispatch receipt. Worker blocked with code ERR_SQLITE_ERROR, innerCalls 0, authorize called 1, release 1, checkpoint lost epoch 1 reason worker_outcome:blocked:ERR_SQLITE_ERROR; only goal-dispatch receipt exists; steps ['Goal dispatch claimed','Watchdog recovery'] with refusal text and no dispatch admitted (rolled back). After DROP TRIGGER and attempts=2, retry completes, innerCalls 1, g1 lost + g2 completed at fresh epoch 1 cursor 2."
+    },
+    {
+      "id": "W572-C5",
+      "claim": "Corrupt stored admission receipt fails closed before innerWorker; checkpoint reported lost; corrupt receipt bytes untouched.",
+      "result": "PASS",
+      "test": "W572 C5",
+      "detail": "Insert corrupt receipt_json '{not-json' for prompt-dispatch:<runId>:1. Worker blocked with code watchdog-recovery/receipt-corrupt at epoch 2 -> checkpoint lost reason worker_outcome:blocked:watchdog-recovery/receipt-corrupt; innerCalls 0; corrupt receipt row deep-equal before/after; Goal claim receipt committed (1 claim); last step dispatch admission refused + receipt-corrupt."
+    },
+    {
+      "id": "W572-C6",
+      "claim": "Settlement mapping is complete: completed -> completed with bounded result+digest; failed/blocked/cancelled/thrown -> lost with real outcome reason; deferred stays open; aborted maps paused/cancelled.",
+      "result": "PASS",
+      "test": "W572 C6",
+      "detail": "completed: status completed completedAt BASE result {status:'completed', code length 200, error length 500} no output key, result_digest equals independent sha256. failed/blocked/cancelled each -> lost with reason worker_outcome:<status>:synthetic/<status> and matching result_digest at its injected clock time. Thrown innerWorker: same Error object rethrown, lost reason worker_outcome:failed:synthetic/throw. paused/queued/waiting/running: open, result_json null, epoch 1; direct resume epoch 2 -> completed. shutdown-abort returns raw completed outcome but leaves checkpoint open; user-stop abort returns raw completed but checkpoint lost reason worker_outcome:cancelled."
+    },
+    {
+      "id": "W572-C7",
+      "claim": "Abandon settlement: terminal admission block after an earlier open checkpoint reports it lost; no-op without open checkpoint; completed untouched; no Goal claim/innerWorker on blocked admission.",
+      "result": "PASS",
+      "test": "W572 C7",
+      "detail": "Earlier open checkpoint (epoch 1) + lifecycle admitPromptClaim denied: blocked status/code lifecycle/lease-stale, innerCalls 0, claims 0, one checkpoint lost at epoch 1 with reason lifecycle admission blocked: lifecycle/lease-stale, Lifecycle admission step present. No checkpoint case: zero rows, promptRecoveryStatus found false, direct abandon returns null. Completed checkpoint: later blocked attempt leaves the checkpoint row deep-equal completed and creates no new generation."
+    },
+    {
+      "id": "W572-C8",
+      "claim": "Retry after a lost generation opens a new generation at fresh epoch 1 and completes; old generation fence rejected/isolated.",
+      "result": "PASS",
+      "test": "W572 C8",
+      "detail": "Attempt 1 fails -> g1 lost epoch 1 cursor 1 with 2 receipts. attempts=2 completes -> g2 completed epoch 1 cursor 2, independent digest verified, g2 receipt ids use attempt 2, g1 receipt bytes unchanged. Old g1 fence commit and settle complete/lost all throw checkpoint-closed (apply never called); both rows deep-equal afterwards; g2 receipt count stays 2."
+    },
+    {
+      "id": "W572-C9",
+      "claim": "Late old worker cannot overwrite or advance a newer completed epoch-2 checkpoint; outcome semantics preserved and refusal logged.",
+      "result": "PASS",
+      "test": "W572 C9",
+      "detail": "Two live SQLite connections/runtimes. Attempt 1 is held inside innerWorker while connection B resumes attempts=2 and completes epoch 2/cursor 2. Releasing A: raw outcome {status:'completed', output:'late old worker outcome'} still returned; checkpoint row deep-equal to B's completed row; epoch 2/cursor 2 unchanged; no new generation; 4 receipt bytes unchanged; durable Watchdog recovery step contains terminal outcome not recorded + stale-fence; A fence commit effect throws stale-fence with apply 0."
+    },
+    {
+      "id": "W572-C10",
+      "claim": "Receipt boundary: async innerWorker runs outside the receipt transaction and is not receipt-protected; a crash/retry re-invokes it (at-least-once limit confirmed honestly).",
+      "result": "PASS",
+      "test": "W572 C10",
+      "detail": "Inside innerWorker both attempts: db.isTransaction false; only receipts are goal-dispatch:...:1 and prompt-dispatch:...:1 (no inner/external receipt). After simulated process loss inside attempt 1, reopened attempts=2 runs innerWorker again: sideEffects ['external-effect-attempt-1','external-effect-attempt-2']; during retry checkpoint is open epoch 2; final completed epoch 2; claims 1 per attempt."
+    },
+    {
+      "id": "W572-C11",
+      "claim": "Negative controls/pre-fix sensitivity: unwired runtime has no checkpoint/table/step before innerWorker; pre-fix source lacks wiring; current call order and GoalService transaction join exist.",
+      "result": "PASS",
+      "test": "W572 C11",
+      "detail": "Legacy runtime double (no watchdogRecovery): worker completes, claims 1, innerCalls 1, 0 recovery tables inside/after innerWorker, 0 recovery steps. git blob 58f1f4f1 goalPromptWorker has no watchdogRecovery/beginPromptDispatch but has innerWorker/goals.claimDispatch; preRuntime has none. Current source asserts begin index < Goal loop < prompt-dispatch admission < await innerWorker < settle; apply: () => goals.claimDispatch(claimInput); v7Runtime builds adapter over db+clock and exposes watchdogRecovery; app.js compose worker + runtime getter; goalService contains db.isTransaction work() join."
+    },
+    {
+      "id": "W572-C12",
+      "claim": "Real GoalService claim is atomic with its fenced receipt: receipt insert failure rolls back rounds/events; replay consumes no second Goal round.",
+      "result": "PASS",
+      "test": "W572 C12",
+      "detail": "Real GoalService over real migrations. Trigger aborts goal-dispatch receipt insert: commitPromptEffect throws ERR_SQLITE_ERROR; roundsUsed stays 0; dispatch_claimed events 0; receipts 0; checkpoint open. Drop trigger, repeat: applied true, round 1, roundsUsed 1, dispatch_claimed 1, verified receipt. Replay with throwing apply: applied false replayed true identical true round 1; roundsUsed still 1, dispatch_claimed still 1, receipt_json unchanged."
+    }
+  ],
+  "negativeControls": [
+    "C11: runtime double without watchdogRecovery runs the production worker with zero watchdog_recovery_* tables and zero recovery steps before innerWorker (the C1 invariant would fail without the wiring; pre-SW-568 shape).",
+    "Pre-fix sensitivity: new test run against a clean temp git archive of 58f1f4f1 gave 14 tests / 0 pass / 14 fail (exit 1); same file on 3de37c89 gives 14/14 pass. Pre-fix goalPromptWorker/v7Runtime blobs have no watchdogRecovery/beginPromptDispatch symbols.",
+    "C2: pre-reopen epoch-1 fence commit/settle rejected as stale-fence, apply callback never invoked, zero checkpoint field/byte changes.",
+    "C2/C12: replay under a throwing apply callback never invokes it; no extra Goal round/step/receipt and receipt_json byte-identical.",
+    "C8/C9: stale generation or stale epoch fences rejected (checkpoint-closed/stale-fence), apply 0; completed rows deep-equal after all refusals.",
+    "C3/C5: corrupted checkpoint and corrupted receipt fail closed with innerWorker 0; C3 also has Goal claims 0; no corrupt bytes overwritten.",
+    "C4/C12: real SQLite trigger ABORT rolls back an in-transaction step/Goal round + event; innerWorker 0."
+  ],
+  "observations": [
+    {
+      "id": "W572-O1",
+      "severity": "Low",
+      "title": "The unfenced abandon reaper can close a still-live attempt's open checkpoint",
+      "detail": "abandonPromptRecovery(runId,{reason}) has no fence/owner/attempt guard: it selects the open checkpoint and calls reportLost with the current persisted epoch and workerId:null. In the worker, a later attempt refused at lifecycle admission (before it acquired a fence) calls it without comparing the open checkpoint's state.attempt with the blocked attempt. In the reproduction attempt 2 is live inside innerWorker (open epoch 1, owner owner_live_b#2); after attempts becomes 3, an admission-blocked attempt 3 closes attempt 2's checkpoint to lost (reason lifecycle admission blocked: lifecycle/lease-stale, epoch/owner unchanged). The live worker's later completed outcome is refused with checkpoint-closed and logged as terminal outcome not recorded. Fenced effect/terminal paths are correct; this is a concurrency/ownership gap only in the abandon path. Not fixed (validation only).",
+      "test": "W572 O1 (LOW) — passing test asserting current behavior",
+      "reproducible": true,
+      "fixed": false
+    },
+    {
+      "id": "W572-O2",
+      "severity": "Low",
+      "title": "Fenced receipt rollback drops GoalService dispatch_blocked audit events",
+      "detail": "GoalService.claimDispatch writes a dispatch_blocked goal_events+audit_events event before throwing GoalError. Now called inside commitPromptEffect's BEGIN IMMEDIATE, the throw rolls the transaction back and the dispatch_blocked event disappears (worker's own Goal gate step still records the block; checkpoint stays open). With the real GoalService + real migrations: paused goal, blocked claim inside commitPromptEffect throws goals/dispatch-blocked and history().events dispatch_blocked count is 0; the same direct claim immediately afterwards leaves count 1. C12 shows the correct atomic rollback of rounds_used/dispatch_claimed on a failed receipt. Not fixed (validation only).",
+      "test": "W572 O2 (LOW) — passing test asserting current behavior with real GoalService",
+      "reproducible": true,
+      "fixed": false
+    }
+  ],
+  "findings": {
+    "newDefectsAgainstRequiredClaims": [],
+    "lowObservations": [
+      "W572-O1",
+      "W572-O2"
+    ],
+    "severityRaised": false,
+    "summary": "All 12 required SW-568 wiring invariants PASS independently. Two LOW observations outside the fenced claim paths remain (unfenced abandon reaper; GoalService dispatch_blocked audit event rolled back with the receipt transaction). Neither edits source. Full npm test was not run per the keychain stop; targeted set has 4 pre-existing migration-count (68 vs 67) failures unrelated to SW-568."
+  },
+  "verification": {
+    "syntaxCheck": "node --check apps/local-runtime/test/v10-r05-watchdog-recovery-runtime-wiring-validation.test.js -> pass",
+    "newSuite": {
+      "command": "node --test --test-reporter=spec apps/local-runtime/test/v10-r05-watchdog-recovery-runtime-wiring-validation.test.js",
+      "tests": 14,
+      "pass": 14,
+      "fail": 0,
+      "skipped": 0,
+      "exitCode": 0,
+      "durationMs": 435.811416
+    },
+    "w568Baseline": {
+      "command": "node --test apps/local-runtime/test/v10-r05-watchdog-recovery-wiring.test.js",
+      "tests": 5,
+      "pass": 5,
+      "fail": 0,
+      "exitCode": 0,
+      "note": "re-run at base 3de37c89 before the new validation file; also included and passing in the targeted set below"
+    },
+    "targetedKeychainFreeSet": {
+      "files": [
+        "apps/local-runtime/test/v10-r05-watchdog-recovery-runtime-wiring-validation.test.js",
+        "apps/local-runtime/test/v10-r05-watchdog-recovery-wiring.test.js",
+        "apps/local-runtime/test/v7-p002-goal-worker-extraction.test.js",
+        "apps/local-runtime/test/v7-runtime-wiring.test.js",
+        "apps/local-runtime/test/v7-e3-fixes.test.js",
+        "apps/local-runtime/test/v7-runtime-enforcement.test.js",
+        "apps/local-runtime/test/v10-r05-watchdog-stall-exhaustion-evidence.test.js",
+        "apps/local-runtime/test/v7-p002-queue-goals-characterization.test.js",
+        "apps/local-runtime/test/v7-p002-queue-goals-extraction.test.js",
+        "apps/local-runtime/test/v65-goals-lifecycle.test.js",
+        "apps/local-runtime/test/v65-goals-lifecycle-e2e.test.js"
+      ],
+      "tests": 77,
+      "pass": 72,
+      "fail": 4,
+      "skipped": 1,
+      "exitCode": 1,
+      "durationMs": 8234.565167,
+      "keychainFree": "only these targeted files were run; grep for keychain/SecureStore/credential in them showed only comments/no access or an env-isolation comment; no keychain/credential test or API was invoked; full npm test was NOT run",
+      "failures": [
+        {
+          "file": "apps/local-runtime/test/v7-p002-queue-goals-characterization.test.js",
+          "line": 391,
+          "test": "V7.1 P0-01 Queue/Goals characterization: 43 authenticated route registrations, schema head 0067, cross-account denial",
+          "assertion": "68 !== 67 (all 67 migrations are applied to the temp SQLite file)"
+        },
+        {
+          "file": "apps/local-runtime/test/v7-p002-queue-goals-characterization.test.js",
+          "line": 1239,
+          "test": "V7.1 P0-01 Draft/queue restart persistence: edited queue revision, command ledger, tombstone Undo, Draft goal and Paused goal survive reopening the same SQLite file",
+          "assertion": "68 !== 67"
+        },
+        {
+          "file": "apps/local-runtime/test/v7-runtime-enforcement.test.js",
+          "line": 129,
+          "test": "V7 enforcement: hardware effective cap limits concurrent real scheduler claims and restores configured concurrency",
+          "assertion": "68 !== 67 (temp SQLite runs all 67 migrations)"
+        },
+        {
+          "file": "apps/local-runtime/test/v7-runtime-wiring.test.js",
+          "line": 220,
+          "test": "V7 C1 budget wiring: temp SQLite/67 migrations, limits, preflight, no double-spend, reconcile and restart persistence",
+          "assertion": "68 !== 67"
+        }
+      ],
+      "failureAssessment": "All 4 are the same pre-existing migration-count pin (schema_migrations has 68 rows while these older tests pin 67), failing before any recovery behavior is exercised. The SW-568 merge diff changes only goalPromptWorker.js, v7Runtime.js, new watchdogRecoveryWiring.js, its test and doc; no migration. v7-runtime-wiring fails the same 68 !== 67 when run alone. A fresh migrate(openStore(temp)) yields 67 rows, so the extra row appears via the app-boot path; that is outside this validation and recorded honestly, not hidden. Not caused by the new validation test."
+    },
+    "preFixArchiveRun": {
+      "source": "git archive 58f1f4f1337485095a918634c7c6bc7412a747b8 into a temp dir + copy of the new validation test",
+      "tests": 14,
+      "pass": 0,
+      "fail": 14,
+      "exitCode": 1,
+      "note": "same test file on 3de37c89 is 14/14 pass — demonstrates pre-fix sensitivity of the validation assertions"
+    },
+    "secretScan": {
+      "command": "npm run secret-scan",
+      "exitCode": 0,
+      "status": "passed",
+      "findings": 0,
+      "trackedTextFiles": 2120,
+      "note": "current tree only"
+    },
+    "gitDiffCheck": "clean",
+    "gitStatus": "only the three new files (test, doc, evidence) — committed together on this branch",
+    "fullNpmTest": {
+      "run": false,
+      "reason": "CRITICAL KEYCHAIN STOP from the lead: do not run full npm test; never run Keychain/SecureStore/credentials tests. Only targeted keychain-free tests were run."
+    }
+  },
+  "limits": [
+    "Fixture-level independent validation only; not a live qualification, not a GO, not merged, not self-certification.",
+    "No full npm test per the critical keychain stop; no network, provider/model call, real process kill, browser, Keychain, SecureStore or credential test.",
+    "Worker tests use the real createV7Runtime + createGoalPromptWorker but light doubles for GoalService (except C12/O2 real GoalService+migrations), queue/lifecycle/policy, budget and step writer; no real scheduler loop, HTTP route, or multi-process OS race was exercised. C9 uses two SQLite connections in one process.",
+    "At-least-once remains: async innerWorker is outside the receipt transaction and has no receipt (C10 proves re-invocation after crash). A crash after an external side effect before receipt COMMIT is the two-generals edge; external effects must be idempotent by (runId,effectId) or share this store. No exactly-once claim for arbitrary external systems.",
+    "B4 watchdog decisions stay advisory (reassignAllowed:false); only the dispatch boundary is enforcing. No kill/cancel/reassign or automatic retry was added by SW-568 or this validation.",
+    "W572-O1 and W572-O2 are LOW observations, not fixed; they do not invalidate the 12 required fenced wiring claims but are real remaining gaps/reporting behaviors.",
+    "The 4 targeted failures are pre-existing migration-count pins (68 vs 67) and are recorded, not waived. Full-suite health is NOT claimed.",
+    "Fingerprints are a snapshot of this base; later source edits invalidate the SHA pins in this JSON until refreshed.",
+    "No provenance refresh of the R05 evidence chain was performed by this validation (that was an integrator follow-up noted by w568)."
+  ]
+}
