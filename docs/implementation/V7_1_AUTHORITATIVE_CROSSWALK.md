@@ -769,3 +769,33 @@ These checks validate the crosswalk's bookkeeping, not the product. Product evid
 | MYDEV-HELP | Arabic/English My Devices help and `?` | Searchable articles/anchors + read-only contextual help; no action triggered |
 
 **Status:** **Incorporated — Deferred to dependency gate** (after existing V6.4 identity + CP-01–CP-03/V9.4 prerequisites; not implemented now). **Evidence of incorporation:** goal revision 20, this §18, `reports/evidence/v10-my-devices-incorporation-2026-12-23.json`, Timeline `v94-cp01/v94-cp02` notes + `v94-mydev-*` test leaves. Synthetic tests only when eligible; no live account/device change performed.
+
+## 19. POWER-RECOVERY STEER — Device Power & Recovery (PWR-01…PWR-10; extends My Devices, CP-01–03, B4/C2/D2/D3, release gates)
+
+**Source:** owner POWER-RECOVERY STEER (received 2026-12-23). **Goal revision:** 21. Incorporated into the same active goal, crosswalk, acceptance tasks and release gates; **this is receipt/tracking incorporation only — no physical action, power command, network change, battery drain or device-account action performed**. Preserve prior gates, dependency order, FR-01 freeze, zero spend and synthetic-only constraint. Implementation in dependency order after P0/G1 + V9.4 eligibility, with existing scheduler and controls.
+
+| Tracking ID | Requirement (acceptance contract) | Links / gate |
+|---|---|---|
+| **PWR-01** | Desktop/mobile **My Devices → Device Power & Recovery**; inherit Google account isolation (issuer+subject), one-time QR/manual pairing, device/workspace scopes, offline unlink/revocation | My Devices §18, CP-01, D3 |
+| **PWR-02** | Explicit **Intel MacBook Pro 16-inch 2019** secondary worker candidate alongside **M5 Pro MacBook Pro**, future Mac mini, Linux and Windows; Intel **x86_64 needs its own compatible build and test evidence**; never infer Apple Silicon startup behavior on Intel | CP-01, P0-10, H/R gates |
+| **PWR-03** | Read-only readiness wizard + reversible setup guide; detect architecture, OS/security support, compatible agents/tools, battery health, AC, thermal/resource limits, network adapter, wake settings, lid, login requirements, relay availability; show heartbeat, active work, power, last successful test, restrictions, bilingual `?` help | C2, P1-01, P0-07, H04/H05 |
+| **PWR-04** | Capability-gated **wake, supported power-on/AC restore, temporary keep-awake on AC during work, lock, sleep, restart, shutdown, diagnostics, workload transfer**; explicit opt-in, scoped auth, step-up confirmation for impactful commands, drain jobs first, expiry, dedup, replay protection, audit, rate limits; **no delayed destructive commands** | P0-03/09, B4, CP-01–03 |
+| **PWR-05** | Use free private mobile transport + a trusted independent always-on LAN relay for supported wake; **no public ports**; distinguish **unreachable, sleep, wake requested, booting, login/FileVault required, ready by authenticated health check, confirmed off**; never promise boot without power or equate WoL with cold boot; no forced power cuts/bypass security | CP-01–03, D3, P0-11 |
+| **PWR-06** | Configurable battery/thermal thresholds: notify, throttle, drain, checkpoint before exhaustion, bounded watchdog restart, reconnect and safe resume | C2, B4, E3, P0-12 |
+| **PWR-07** | Transfer portable work only to eligible authorized hosts; fence stale writers and reconcile uncertain effects before retry; respect stop/revoke; **no duplicate pushes/deployments/migrations** | CP-02, P0-05/09, AS-07 |
+| **PWR-08** | Test failures: relay down, both asleep, lost power/network, locked boot, stale reconnect; per-model matrix for AC/battery, lid open/closed, Wi-Fi/Ethernet, sleep/deep sleep, charger return, mobile off-LAN and recovery timings; **untested hardware stays Pending** | R01/R02/R05/R06/R07 |
+| **PWR-09** | Tracking/evidence separation: synthetic fixture/capability model tests only now; real hardware/power/relay actions require separate explicit permission and evidence; never claim successful power action from simulator | R08, §0 constraints |
+| **PWR-10** | Bilingual Arabic/English searchable help + contextual `?` for readiness, keep-awake, wake/sleep/restart/shutdown, thresholds/checkpoint/recovery, relay/WoL boundaries, offline/revocation and transfer | H01/H04/H06/H07/H08 |
+
+### Predeclared acceptance hooks (future gate; synthetic only, no real power/network actions now)
+
+| Test ID | Scenario | Pass condition |
+|---|---|---|
+| PWR-READY | Intel MacBook Pro 2019 x86_64, M5 Pro Apple Silicon, Mac mini, Linux, Windows detection | Per-architecture capability/build/security profile explicit; Intel has own build/test evidence; untested hardware pending; never assumes Apple Silicon startup behavior on Intel |
+| PWR-STATE | Relay down/both asleep/lost power-network/locked boot | States remain honest (unreachable/sleep/wake requested/booting/login/FileVault required/ready authenticated/confirmed off); no promise of boot without power or cold boot via WoL |
+| PWR-CMD | wake/keep-awake/power-on/AC restore/lock/sleep/restart/shutdown/transfer | Opt-in, scope, step-up confirm, drain, expiry, dedupe/replay/audit/rate limit; no delayed destructive command; no forced power cut/bypass |
+| PWR-RELAY | private mobile + always-on LAN relay | no public ports; relay unavailable/offline/pending shown honestly; authenticated health check before ready |
+| PWR-RECOVERY | battery/thermal threshold, checkpoint, watchdog restart, reconnect, stale writer | throttle/drain/checkpoint before exhaustion; bounded restart; reconcile uncertain effect before retry; no duplicate push/deploy/migration |
+| PWR-MATRIX | per-model AC/battery, lid open/closed, Wi-Fi/Ethernet, sleep/deep sleep, charger return, mobile off-LAN | Separate matrix rows by model; actual recovery timing/data loss only; untested hardware pending; synthetic now |
+
+**Status:** **Incorporated — Deferred/Not implemented** to the agreed dependency gate; tracked separately from delivery. **Evidence paths:** goal revision 21, this §19, `reports/evidence/v10-power-recovery-incorporation-2026-12-23.json`, Timeline `v94-pwr-*` tasks. No live device/account/network changes, battery drain, real power actions, spend or Kiorly access performed.

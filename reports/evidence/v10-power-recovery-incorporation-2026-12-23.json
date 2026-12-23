@@ -1,0 +1,43 @@
+{
+  "schema": "shall.v10.powerRecoveryIncorporation.v1",
+  "recordedAt": "2026-12-23",
+  "type": "owner_directive_incorporation_not_delivery",
+  "source": "POWER-RECOVERY STEER — Mohamed / Shall Control Center (received in active run)",
+  "goal": {
+    "id": "goal-598fc364-edae-4346-adb4-4cc2e2ba2281",
+    "revision": 21,
+    "previousRevision": 20,
+    "phase": "active",
+    "maxGoalRounds": 10000
+  },
+  "status": "INCORPORATED_NOT_DELIVERED",
+  "trackingIds": ["PWR-01", "PWR-02", "PWR-03", "PWR-04", "PWR-05", "PWR-06", "PWR-07", "PWR-08", "PWR-09", "PWR-10"],
+  "acceptanceHooks": ["PWR-READY", "PWR-STATE", "PWR-CMD", "PWR-RELAY", "PWR-RECOVERY", "PWR-MATRIX"],
+  "extends": ["My Devices", "CP-01", "CP-02", "CP-03", "B4", "C2", "D2", "D3", "release gates"],
+  "requirements": {
+    "PWR-01": "Desktop/mobile My Devices → Device Power & Recovery inherits Google issuer+subject isolation, one-time QR/manual pairing, device/workspace scopes, offline unlink/revocation",
+    "PWR-02": "Explicit Intel MacBook Pro 16-inch 2019 secondary worker alongside M5 Pro MacBook Pro/future Mac mini/Linux/Windows; Intel x86_64 own compatible build and test evidence; never infer Apple Silicon startup behavior on Intel",
+    "PWR-03": "Read-only readiness wizard/reversible setup detects architecture/OS-security/agents/tools/battery health/AC/thermal-resource limits/network adapter/wake settings/lid/login requirements/relay availability; show heartbeat, active work, power, last successful test, restrictions, bilingual ? help",
+    "PWR-04": "Capability-gated wake/power-on/AC restore/temporary keep-awake on AC/lock/sleep/restart/shutdown/diagnostics/workload transfer; explicit opt-in, scoped auth, step-up confirmation, drain first, expiry, dedup, replay protection, audit, rate limits; no delayed destructive commands",
+    "PWR-05": "Free private mobile transport + trusted independent always-on LAN relay for supported wake; no public ports; distinguish unreachable/sleep/wake requested/booting/login or FileVault required/ready via authenticated health check/confirmed off; never promise boot without power or equate WoL with cold boot; no forced power cuts/bypass security",
+    "PWR-06": "Configurable battery/thermal thresholds notify/throttle/drain/checkpoint before exhaustion; bounded watchdog restart; reconnect; safe resume",
+    "PWR-07": "Portable work only to eligible authorized hosts; fence stale writers; reconcile uncertain effects before retry; respect stop/revoke; no duplicate pushes/deployments/migrations",
+    "PWR-08": "Test relay down/both asleep/lost power-network/locked boot/stale reconnect; separate per-model matrix AC/battery/lid open-closed/Wi-Fi-Ethernet/sleep-deep sleep/charger return/mobile off-LAN/recovery timings; untested hardware Pending",
+    "PWR-09": "Synthetic tests now; no live device/account/network changes, battery drain, real power actions, spend or Kiorly access; real actions require separate explicit permission/evidence",
+    "PWR-10": "Bilingual Arabic/English searchable help + contextual ? for readiness/keep-awake/wake-sleep-restart-shutdown/threshold-checkpoint/recovery/relay-WoL boundaries/offline-revocation/transfer"
+  },
+  "gate": {
+    "implementation": "deferred_dependency_order",
+    "existingSchedulerAndControls": true,
+    "noLiveDeviceAccountNetworkChanges": true,
+    "noRealPowerActions": true,
+    "noBatteryDrain": true,
+    "noSpend": true
+  },
+  "evidencePaths": [
+    "docs/implementation/V7_1_AUTHORITATIVE_CROSSWALK.md#19-power-recovery-steer--device-power--recovery-pwr-01pwr-10-extends-my-devices-cp-0103-b4c2d2d3-release-gates",
+    "reports/evidence/v10-power-recovery-incorporation-2026-12-23.json",
+    "docs/implementation/CURRENT_CHECKPOINT.md"
+  ],
+  "validation": {"goalRevisionUpdated": true, "crosswalkAppendedInPlace": true, "notDelivery": true, "syntheticOnly": true}
+}

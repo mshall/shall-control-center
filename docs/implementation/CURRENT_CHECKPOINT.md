@@ -1,5 +1,11 @@
 # Current Checkpoint
 
+## CP-2026-12-23-329 — POWER-RECOVERY STEER incorporated at goal rev 21; PWR-01…PWR-10 tracked separately from delivery
+
+**Status: active; Goal rev 21; 8/8 active.**
+
+- POWER-RECOVERY STEER received/incorporated: crosswalk §19, evidence reports/evidence/v10-power-recovery-incorporation-2026-12-23.json, Timeline v94-pwr + v94-pwr-ready/state/cmd/recovery/matrix. PWR-01 My Devices → Device Power & Recovery; PWR-02 explicit Intel MacBook Pro 16 2019 x86_64 build/test evidence besides M5 Pro/future Mac mini/Linux/Windows; PWR-03 read-only readiness/reversible setup; PWR-04 capability-gated commands opt-in/scope/step-up/drain/expiry/dedupe/audit/rate limit; PWR-05 private mobile+LAN relay no public ports honest states/no boot without power/WoL≠cold boot; PWR-06 thresholds/checkpoint/watchdog; PWR-07 eligible hosts/fencing/no duplicate; PWR-08 per-model matrix/untested pending; PWR-09 synthetic only no live power/network/battery/spend; PWR-10 bilingual help+?. Deferred dependency gate; no real actions performed.
+
 ## CP-2026-12-23-328 — Integrated main 3454 green; help UI/static/bundle/HTTP benchmark + QA/release/permission cores merged; My Devices incorporated
 
 **Status: active; Goal rev 20; integrated core 3454/3402/0/52; secret scan 1565 0; 8/8 active.**
