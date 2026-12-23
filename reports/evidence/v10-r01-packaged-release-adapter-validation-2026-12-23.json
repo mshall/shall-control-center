@@ -16,10 +16,10 @@
       "R01"
     ]
   },
-  "generatedAt": "2026-12-23T03:48:56.945Z",
-  "startedAt": "2026-12-23T03:48:15.312Z",
-  "finishedAt": "2026-12-23T03:48:56.945Z",
-  "ok": false,
+  "generatedAt": "2026-12-23T03:49:57.644Z",
+  "startedAt": "2026-12-23T03:49:13.389Z",
+  "finishedAt": "2026-12-23T03:49:57.644Z",
+  "ok": true,
   "optInEnv": "SHALL_V10_PACKAGED_RELEASE_ADAPTER=1",
   "command": "SHALL_V10_PACKAGED_RELEASE_ADAPTER=1 node --test --test-reporter=spec apps/local-runtime/test/v10-r01-packaged-release-adapter-validation.test.js",
   "scope": {
@@ -45,14 +45,14 @@
     "availableParallelism": 18,
     "totalMemoryGiB": 64,
     "loadAvgAtStart": [
-      96.9995,
-      75.3813,
-      71.6738
+      96.5732,
+      79.5923,
+      73.5127
     ],
     "loadAvgAtEnd": [
-      103.4922,
-      79.9541,
-      73.5293
+      107.4912,
+      84.21,
+      75.4858
     ]
   },
   "tests": {
@@ -63,10 +63,11 @@
   },
   "repository": {
     "worktreeVerified": true,
-    "headAtStart": "998faff227894484be6ea6d1d8ef5284cc797554",
+    "headAtStart": "bf2979bfbbc4555680f31e6598ecbe31dcb8f605",
     "branchAtStart": "swarm/v10-r01-packaged-release-adapter-validation",
     "baseCommit": "d064e956cfc678736efa69cd7dfbd54c528d9721",
-    "trackedDirtyAtStart": true
+    "baseIsAncestor": true,
+    "trackedDirtyAtStart": false
   },
   "packageBuild": {
     "tool": "scripts/package-macos-dmg.sh",
@@ -74,12 +75,12 @@
     "exitCode": 0,
     "signal": null,
     "timedOut": false,
-    "durationMs": 33320,
+    "durationMs": 39382,
     "outputWasExplicitTempDirectory": true,
     "portWasExplicitFreeLoopbackPort": true,
     "dmgRequested": false,
-    "stdoutTail": "Channel: development\nApp: <temp>/out/Shall Control Center Dev.app\nDMG: not created (--no-dmg)\nApp files: 1566 (279387171 bytes), symlinks: 30\nHelp bundle: v1.0.0 from help source 1.3.0 · export digest 9132ea53cb2871ee48c82f5d9ebe759476437f7b83093eb6cadac1afe0a06aaa\nHelp review: reviewed=false, pendingReview=18, static pages=2\nManifest: <temp>/out/package-manifest.json\nBundle ID: com.shall.controlcenter.dev\nPort: 54073 (profile: shall-control-center-dev)\nSigning: ad-hoc only — not Developer ID signed and not notarized\nStaging artifact only — nothing was installed into /Applications\n",
-    "stderrTail": "==> Channel development: Shall Control Center Dev (com.shall.controlcenter.dev), port 54073\n==> Output: <temp>/out\n==> Building verified native host (ad-hoc signed) ...\nBuilt: <temp>/shall-v64-dmg-work-development.WPoe0k/host-build/Shall Control Center.app\nExecutable: <temp>/shall-v64-dmg-work-development.WPoe0k/host-build/Shall Control Center.app/Contents/MacOS/ShallHost\nBundle ID: com.shall.controlcenter.personal\nSigning: ad-hoc only (no paid signing)\nExecutable SHA-256: 9ed27afc8c753efe9b8164a3538ba4ce71c1f69c3acdf50424ba173313b6ee3b\nProfile config: not staged (pass --config <runtime-config> to include one)\n<temp>/shall-v64-dmg-work-development.WPoe0k/host-build/Shall Control Center.app: replacing existing signature\n<temp>/shall-v64-dmg-work-development.WPoe0k/host-build/Shall Control Center.app: valid on disk\n<temp>/shall-v64-dmg-work-development.WPoe0k/host-build/Shall Control Center.app: satisfies its Designated Requirement\n==> Assembling staging app: <temp>/out/Shall Control Center Dev.app\n==> Skipping DMG creation (--no-dmg)\n==> Writing manifest + validation ...\n"
+    "stdoutTail": "Channel: development\nApp: <temp>/out/Shall Control Center Dev.app\nDMG: not created (--no-dmg)\nApp files: 1566 (279387172 bytes), symlinks: 30\nHelp bundle: v1.0.0 from help source 1.3.0 · export digest 9132ea53cb2871ee48c82f5d9ebe759476437f7b83093eb6cadac1afe0a06aaa\nHelp review: reviewed=false, pendingReview=18, static pages=2\nManifest: <temp>/out/package-manifest.json\nBundle ID: com.shall.controlcenter.dev\nPort: 55398 (profile: shall-control-center-dev)\nSigning: ad-hoc only — not Developer ID signed and not notarized\nStaging artifact only — nothing was installed into /Applications\n",
+    "stderrTail": "==> Channel development: Shall Control Center Dev (com.shall.controlcenter.dev), port 55398\n==> Output: <temp>/out\n==> Building verified native host (ad-hoc signed) ...\nBuilt: <temp>/shall-v64-dmg-work-development.cPx0ku/host-build/Shall Control Center.app\nExecutable: <temp>/shall-v64-dmg-work-development.cPx0ku/host-build/Shall Control Center.app/Contents/MacOS/ShallHost\nBundle ID: com.shall.controlcenter.personal\nSigning: ad-hoc only (no paid signing)\nExecutable SHA-256: 9ed27afc8c753efe9b8164a3538ba4ce71c1f69c3acdf50424ba173313b6ee3b\nProfile config: not staged (pass --config <runtime-config> to include one)\n<temp>/shall-v64-dmg-work-development.cPx0ku/host-build/Shall Control Center.app: replacing existing signature\n<temp>/shall-v64-dmg-work-development.cPx0ku/host-build/Shall Control Center.app: valid on disk\n<temp>/shall-v64-dmg-work-development.cPx0ku/host-build/Shall Control Center.app: satisfies its Designated Requirement\n==> Assembling staging app: <temp>/out/Shall Control Center Dev.app\n==> Skipping DMG creation (--no-dmg)\n==> Writing manifest + validation ...\n"
   },
   "package": {
     "channel": "development",
@@ -87,7 +88,7 @@
     "bundleId": "com.shall.controlcenter.dev",
     "version": "0.1.0",
     "build": "301",
-    "port": 54073,
+    "port": 55398,
     "profileName": "shall-control-center-dev",
     "manifestVersion": "0.1.0",
     "packageInfoVersion": "0.1.0",
@@ -111,15 +112,15 @@
     "manifestDmg": null,
     "dmgFilesInOutput": [],
     "source": {
-      "commit": "998faff227894484be6ea6d1d8ef5284cc797554",
+      "commit": "bf2979bfbbc4555680f31e6598ecbe31dcb8f605",
       "branch": "swarm/v10-r01-packaged-release-adapter-validation",
-      "trackedDirty": true
+      "trackedDirty": false
     },
     "nodeVersion": "v24.15.0",
     "fileCount": 1566,
-    "totalBytes": 279387171,
-    "manifestSha256": "a6dedd590bd9beaae820b1fd05c89075cd5c9eb65909e433b1a22cc0b24234e6",
-    "packageInfoSha256": "b091dfed6bc2c3cdffd3d270a76f8e3cc17d939190b33b114768956d65191f52",
+    "totalBytes": 279387172,
+    "manifestSha256": "03941eca70719474f6998d8ab098383a666a6547f2b13dfd1e1423f9e64d534f",
+    "packageInfoSha256": "e898d71ca6aed2046f77b8b5a2d0cb3db0503073ebf3d87976462a7cb7473cc8",
     "helpMetadataSha256": "52a4f8c40f479c2be8205d0e3213c9ac9d0665e57859b7f92bbf4450f6c70212",
     "helpMetadata": {
       "schema": "shall.help.package.v1",
@@ -135,8 +136,8 @@
   },
   "packagedRuntime": {
     "started": true,
-    "pid": 56197,
-    "port": 54073,
+    "pid": 98485,
+    "port": 55398,
     "bundledNodeIsBundledPath": true,
     "runtimeRootIsPackagedRuntime": true,
     "health": {
@@ -144,14 +145,14 @@
       "status": "ok",
       "app": "Shall Control Center Dev",
       "version": "0.1.0",
-      "time": "2026-12-23T03:48:54.349Z"
+      "time": "2026-12-23T03:49:55.374Z"
     }
   },
   "driver": {
     "executedBy": "Contents/Helpers/node (packaged bundled Node)",
     "exitCode": 0,
     "signal": null,
-    "durationMs": 850,
+    "durationMs": 656,
     "stdoutTail": "",
     "stderrTail": "",
     "moduleImportedFromPackagedRuntime": true,
@@ -163,7 +164,7 @@
     "observations": {
       "schema": "shall.releaseProvenanceAdapter.observations.v1",
       "version": 1,
-      "capturedAt": "2026-12-23T03:48:54.509Z",
+      "capturedAt": "2026-12-23T03:49:55.410Z",
       "runtimeKind": "packaged",
       "runtime": {
         "root": "<temp>/out/Shall Control Center Dev.app/Contents/Resources/runtime",
@@ -191,10 +192,10 @@
         "version": "0.1.0",
         "build": "301",
         "profileName": "shall-control-center-dev",
-        "port": 54073,
-        "sourceCommit": "998faff227894484be6ea6d1d8ef5284cc797554",
+        "port": 55398,
+        "sourceCommit": "bf2979bfbbc4555680f31e6598ecbe31dcb8f605",
         "sourceBranch": "swarm/v10-r01-packaged-release-adapter-validation",
-        "sourceTrackedDirty": true,
+        "sourceTrackedDirty": false,
         "staging": true,
         "signing": "ad-hoc",
         "developerId": false,
@@ -204,13 +205,13 @@
       "packageManifest": {
         "schema": 1,
         "generator": "scripts/package-macos-dmg.sh",
-        "generatedAt": "2026-12-23T03:48:47.027Z",
+        "generatedAt": "2026-12-23T03:49:52.484Z",
         "channel": "development",
         "appName": "Shall Control Center Dev",
         "bundleId": "com.shall.controlcenter.dev",
         "version": "0.1.0",
         "build": "301",
-        "port": 54073,
+        "port": 55398,
         "profileName": "shall-control-center-dev",
         "signing": {
           "kind": "ad-hoc",
@@ -219,9 +220,9 @@
         },
         "stagingOnly": true,
         "source": {
-          "commit": "998faff227894484be6ea6d1d8ef5284cc797554",
+          "commit": "bf2979bfbbc4555680f31e6598ecbe31dcb8f605",
           "branch": "swarm/v10-r01-packaged-release-adapter-validation",
-          "trackedDirty": true
+          "trackedDirty": false
         },
         "verification": {
           "codesignVerified": true
@@ -229,15 +230,15 @@
         "dmg": null,
         "app": {
           "fileCount": 1566,
-          "totalBytes": 279387171
+          "totalBytes": 279387172
         },
         "help": {
           "bundleVersion": null,
           "exportDigest": null
         },
-        "sha256": "a6dedd590bd9beaae820b1fd05c89075cd5c9eb65909e433b1a22cc0b24234e6"
+        "sha256": "03941eca70719474f6998d8ab098383a666a6547f2b13dfd1e1423f9e64d534f"
       },
-      "packageManifestSha256": "a6dedd590bd9beaae820b1fd05c89075cd5c9eb65909e433b1a22cc0b24234e6",
+      "packageManifestSha256": "03941eca70719474f6998d8ab098383a666a6547f2b13dfd1e1423f9e64d534f",
       "artifact": {
         "sha256": null,
         "manifestDmgSha256": null
@@ -246,7 +247,7 @@
         "status": "ok",
         "app": "Shall Control Center Dev",
         "version": "0.1.0",
-        "time": "2026-12-23T03:48:54.349Z"
+        "time": "2026-12-23T03:49:55.374Z"
       },
       "diagnostics": null,
       "readiness": null,
@@ -270,18 +271,18 @@
       "version": 1,
       "readOnly": true,
       "runtimeKind": "packaged",
-      "capturedAt": "2026-12-23T03:48:54.509Z",
-      "evaluatedAt": "2026-12-23T03:48:54.509Z",
+      "capturedAt": "2026-12-23T03:49:55.410Z",
+      "evaluatedAt": "2026-12-23T03:49:55.410Z",
       "input": {
-        "now": "2026-12-23T03:48:54.509Z",
+        "now": "2026-12-23T03:49:55.410Z",
         "installed": {
           "build": "301",
-          "commit": "998faff227894484be6ea6d1d8ef5284cc797554",
+          "commit": "bf2979bfbbc4555680f31e6598ecbe31dcb8f605",
           "channel": "development",
           "bundleId": "com.shall.controlcenter.dev",
           "profileName": "shall-control-center-dev",
-          "port": 54073,
-          "packageManifestSha256": "a6dedd590bd9beaae820b1fd05c89075cd5c9eb65909e433b1a22cc0b24234e6",
+          "port": 55398,
+          "packageManifestSha256": "03941eca70719474f6998d8ab098383a666a6547f2b13dfd1e1423f9e64d534f",
           "packageManifest": {
             "schema": 1,
             "version": "0.1.0",
@@ -289,15 +290,15 @@
             "channel": "development",
             "bundleId": "com.shall.controlcenter.dev",
             "profileName": "shall-control-center-dev",
-            "port": 54073,
+            "port": 55398,
             "signing": {
               "kind": "ad-hoc",
               "developerId": false,
               "notarized": false
             },
             "source": {
-              "commit": "998faff227894484be6ea6d1d8ef5284cc797554",
-              "trackedDirty": true
+              "commit": "bf2979bfbbc4555680f31e6598ecbe31dcb8f605",
+              "trackedDirty": false
             }
           },
           "signing": {
@@ -307,21 +308,21 @@
             "verified": true
           },
           "source": {
-            "dirty": true
+            "dirty": false
           },
-          "builtAt": "2026-12-23T03:48:47.027Z",
+          "builtAt": "2026-12-23T03:49:52.484Z",
           "executablePath": "<temp>/out/Shall Control Center Dev.app/Contents/MacOS/Shall",
           "version": "0.1.0",
-          "observedAt": "2026-12-23T03:48:54.509Z"
+          "observedAt": "2026-12-23T03:49:55.410Z"
         },
         "running": {
           "build": "301",
-          "commit": "998faff227894484be6ea6d1d8ef5284cc797554",
+          "commit": "bf2979bfbbc4555680f31e6598ecbe31dcb8f605",
           "channel": "development",
           "bundleId": "com.shall.controlcenter.dev",
           "profileName": "shall-control-center-dev",
-          "port": 54073,
-          "packageManifestSha256": "a6dedd590bd9beaae820b1fd05c89075cd5c9eb65909e433b1a22cc0b24234e6",
+          "port": 55398,
+          "packageManifestSha256": "03941eca70719474f6998d8ab098383a666a6547f2b13dfd1e1423f9e64d534f",
           "packageManifest": {
             "schema": 1,
             "version": "0.1.0",
@@ -329,15 +330,15 @@
             "channel": "development",
             "bundleId": "com.shall.controlcenter.dev",
             "profileName": "shall-control-center-dev",
-            "port": 54073,
+            "port": 55398,
             "signing": {
               "kind": "ad-hoc",
               "developerId": false,
               "notarized": false
             },
             "source": {
-              "commit": "998faff227894484be6ea6d1d8ef5284cc797554",
-              "trackedDirty": true
+              "commit": "bf2979bfbbc4555680f31e6598ecbe31dcb8f605",
+              "trackedDirty": false
             }
           },
           "signing": {
@@ -347,12 +348,12 @@
             "verified": true
           },
           "source": {
-            "dirty": true
+            "dirty": false
           },
-          "builtAt": "2026-12-23T03:48:47.027Z",
+          "builtAt": "2026-12-23T03:49:52.484Z",
           "executablePath": "<temp>/out/Shall Control Center Dev.app/Contents/MacOS/Shall",
           "version": "0.1.0",
-          "observedAt": "2026-12-23T03:48:54.349Z"
+          "observedAt": "2026-12-23T03:49:55.374Z"
         }
       },
       "contradictions": [],
@@ -377,9 +378,9 @@
       },
       "limitationCount": 10
     },
-    "status": "Mismatched",
+    "status": "Unknown",
     "verified": false,
-    "reportStatus": "Mismatched",
+    "reportStatus": "Unknown",
     "reportVerified": false,
     "exactCandidateMatch": false,
     "checks": [
@@ -426,12 +427,9 @@
       },
       {
         "id": "source",
-        "status": "Mismatched",
-        "reasonCode": "source_dirty",
-        "findingCodes": [
-          "source_dirty",
-          "source_dirty"
-        ]
+        "status": "Verified",
+        "reasonCode": null,
+        "findingCodes": []
       },
       {
         "id": "signing",
@@ -468,10 +466,6 @@
         "code": "database_migration_missing"
       },
       {
-        "checkId": "source",
-        "code": "source_dirty"
-      },
-      {
         "checkId": "signing",
         "code": "signing_ad_hoc"
       },
@@ -489,7 +483,7 @@
         "observations": {
           "schema": "shall.releaseProvenanceAdapter.observations.v1",
           "version": 1,
-          "capturedAt": "2026-12-23T03:48:54.509Z",
+          "capturedAt": "2026-12-23T03:49:55.410Z",
           "runtimeKind": "unverified-package",
           "runtime": {
             "root": "<temp>/tamper/help-tamper/runtime",
@@ -519,10 +513,10 @@
             "version": "0.1.0",
             "build": "301",
             "profileName": "shall-control-center-dev",
-            "port": 54073,
-            "sourceCommit": "998faff227894484be6ea6d1d8ef5284cc797554",
+            "port": 55398,
+            "sourceCommit": "bf2979bfbbc4555680f31e6598ecbe31dcb8f605",
             "sourceBranch": "swarm/v10-r01-packaged-release-adapter-validation",
-            "sourceTrackedDirty": true,
+            "sourceTrackedDirty": false,
             "staging": true,
             "signing": "ad-hoc",
             "developerId": false,
@@ -532,13 +526,13 @@
           "packageManifest": {
             "schema": 1,
             "generator": "scripts/package-macos-dmg.sh",
-            "generatedAt": "2026-12-23T03:48:47.027Z",
+            "generatedAt": "2026-12-23T03:49:52.484Z",
             "channel": "development",
             "appName": "Shall Control Center Dev",
             "bundleId": "com.shall.controlcenter.dev",
             "version": "0.1.0",
             "build": "301",
-            "port": 54073,
+            "port": 55398,
             "profileName": "shall-control-center-dev",
             "signing": {
               "kind": "ad-hoc",
@@ -547,9 +541,9 @@
             },
             "stagingOnly": true,
             "source": {
-              "commit": "998faff227894484be6ea6d1d8ef5284cc797554",
+              "commit": "bf2979bfbbc4555680f31e6598ecbe31dcb8f605",
               "branch": "swarm/v10-r01-packaged-release-adapter-validation",
-              "trackedDirty": true
+              "trackedDirty": false
             },
             "verification": {
               "codesignVerified": true
@@ -557,15 +551,15 @@
             "dmg": null,
             "app": {
               "fileCount": 1566,
-              "totalBytes": 279387171
+              "totalBytes": 279387172
             },
             "help": {
               "bundleVersion": null,
               "exportDigest": null
             },
-            "sha256": "a6dedd590bd9beaae820b1fd05c89075cd5c9eb65909e433b1a22cc0b24234e6"
+            "sha256": "03941eca70719474f6998d8ab098383a666a6547f2b13dfd1e1423f9e64d534f"
           },
-          "packageManifestSha256": "a6dedd590bd9beaae820b1fd05c89075cd5c9eb65909e433b1a22cc0b24234e6",
+          "packageManifestSha256": "03941eca70719474f6998d8ab098383a666a6547f2b13dfd1e1423f9e64d534f",
           "artifact": {
             "sha256": null,
             "manifestDmgSha256": null
@@ -574,7 +568,7 @@
             "status": "ok",
             "app": "Shall Control Center Dev",
             "version": "0.1.0",
-            "time": "2026-12-23T03:48:54.349Z"
+            "time": "2026-12-23T03:49:55.374Z"
           },
           "diagnostics": null,
           "readiness": null,
@@ -598,18 +592,18 @@
           "version": 1,
           "readOnly": true,
           "runtimeKind": "unverified-package",
-          "capturedAt": "2026-12-23T03:48:54.509Z",
-          "evaluatedAt": "2026-12-23T03:48:54.509Z",
+          "capturedAt": "2026-12-23T03:49:55.410Z",
+          "evaluatedAt": "2026-12-23T03:49:55.410Z",
           "input": {
-            "now": "2026-12-23T03:48:54.509Z",
+            "now": "2026-12-23T03:49:55.410Z",
             "installed": {
               "build": "301",
-              "commit": "998faff227894484be6ea6d1d8ef5284cc797554",
+              "commit": "bf2979bfbbc4555680f31e6598ecbe31dcb8f605",
               "channel": "development",
               "bundleId": "com.shall.controlcenter.dev",
               "profileName": "shall-control-center-dev",
-              "port": 54073,
-              "packageManifestSha256": "a6dedd590bd9beaae820b1fd05c89075cd5c9eb65909e433b1a22cc0b24234e6",
+              "port": 55398,
+              "packageManifestSha256": "03941eca70719474f6998d8ab098383a666a6547f2b13dfd1e1423f9e64d534f",
               "packageManifest": {
                 "schema": 1,
                 "version": "0.1.0",
@@ -617,15 +611,15 @@
                 "channel": "development",
                 "bundleId": "com.shall.controlcenter.dev",
                 "profileName": "shall-control-center-dev",
-                "port": 54073,
+                "port": 55398,
                 "signing": {
                   "kind": "ad-hoc",
                   "developerId": false,
                   "notarized": false
                 },
                 "source": {
-                  "commit": "998faff227894484be6ea6d1d8ef5284cc797554",
-                  "trackedDirty": true
+                  "commit": "bf2979bfbbc4555680f31e6598ecbe31dcb8f605",
+                  "trackedDirty": false
                 }
               },
               "signing": {
@@ -635,21 +629,21 @@
                 "verified": true
               },
               "source": {
-                "dirty": true
+                "dirty": false
               },
-              "builtAt": "2026-12-23T03:48:47.027Z",
+              "builtAt": "2026-12-23T03:49:52.484Z",
               "executablePath": "<temp>/out/Shall Control Center Dev.app/Contents/MacOS/Shall",
               "version": "0.1.0",
-              "observedAt": "2026-12-23T03:48:54.509Z"
+              "observedAt": "2026-12-23T03:49:55.410Z"
             },
             "running": {
               "build": "301",
-              "commit": "998faff227894484be6ea6d1d8ef5284cc797554",
+              "commit": "bf2979bfbbc4555680f31e6598ecbe31dcb8f605",
               "channel": "development",
               "bundleId": "com.shall.controlcenter.dev",
               "profileName": "shall-control-center-dev",
-              "port": 54073,
-              "packageManifestSha256": "a6dedd590bd9beaae820b1fd05c89075cd5c9eb65909e433b1a22cc0b24234e6",
+              "port": 55398,
+              "packageManifestSha256": "03941eca70719474f6998d8ab098383a666a6547f2b13dfd1e1423f9e64d534f",
               "packageManifest": {
                 "schema": 1,
                 "version": "0.1.0",
@@ -657,15 +651,15 @@
                 "channel": "development",
                 "bundleId": "com.shall.controlcenter.dev",
                 "profileName": "shall-control-center-dev",
-                "port": 54073,
+                "port": 55398,
                 "signing": {
                   "kind": "ad-hoc",
                   "developerId": false,
                   "notarized": false
                 },
                 "source": {
-                  "commit": "998faff227894484be6ea6d1d8ef5284cc797554",
-                  "trackedDirty": true
+                  "commit": "bf2979bfbbc4555680f31e6598ecbe31dcb8f605",
+                  "trackedDirty": false
                 }
               },
               "signing": {
@@ -675,12 +669,12 @@
                 "verified": true
               },
               "source": {
-                "dirty": true
+                "dirty": false
               },
-              "builtAt": "2026-12-23T03:48:47.027Z",
+              "builtAt": "2026-12-23T03:49:52.484Z",
               "executablePath": "<temp>/out/Shall Control Center Dev.app/Contents/MacOS/Shall",
               "version": "0.1.0",
-              "observedAt": "2026-12-23T03:48:54.349Z"
+              "observedAt": "2026-12-23T03:49:55.374Z"
             }
           },
           "contradictions": [
@@ -712,7 +706,7 @@
         },
         "status": "Mismatched",
         "verified": false,
-        "reportStatus": "Mismatched",
+        "reportStatus": "Unknown",
         "reportVerified": false,
         "exactCandidateMatch": false,
         "checks": [
@@ -759,12 +753,9 @@
           },
           {
             "id": "source",
-            "status": "Mismatched",
-            "reasonCode": "source_dirty",
-            "findingCodes": [
-              "source_dirty",
-              "source_dirty"
-            ]
+            "status": "Verified",
+            "reasonCode": null,
+            "findingCodes": []
           },
           {
             "id": "signing",
@@ -801,10 +792,6 @@
             "code": "database_migration_missing"
           },
           {
-            "checkId": "source",
-            "code": "source_dirty"
-          },
-          {
             "checkId": "signing",
             "code": "signing_ad_hoc"
           },
@@ -821,7 +808,7 @@
         "observations": {
           "schema": "shall.releaseProvenanceAdapter.observations.v1",
           "version": 1,
-          "capturedAt": "2026-12-23T03:48:54.509Z",
+          "capturedAt": "2026-12-23T03:49:55.410Z",
           "runtimeKind": "packaged",
           "runtime": {
             "root": "<temp>/tamper/version-tamper/runtime",
@@ -849,10 +836,10 @@
             "version": "0.1.0",
             "build": "301",
             "profileName": "shall-control-center-dev",
-            "port": 54073,
-            "sourceCommit": "998faff227894484be6ea6d1d8ef5284cc797554",
+            "port": 55398,
+            "sourceCommit": "bf2979bfbbc4555680f31e6598ecbe31dcb8f605",
             "sourceBranch": "swarm/v10-r01-packaged-release-adapter-validation",
-            "sourceTrackedDirty": true,
+            "sourceTrackedDirty": false,
             "staging": true,
             "signing": "ad-hoc",
             "developerId": false,
@@ -862,13 +849,13 @@
           "packageManifest": {
             "schema": 1,
             "generator": "scripts/package-macos-dmg.sh",
-            "generatedAt": "2026-12-23T03:48:47.027Z",
+            "generatedAt": "2026-12-23T03:49:52.484Z",
             "channel": "development",
             "appName": "Shall Control Center Dev",
             "bundleId": "com.shall.controlcenter.dev",
             "version": "0.1.0",
             "build": "301",
-            "port": 54073,
+            "port": 55398,
             "profileName": "shall-control-center-dev",
             "signing": {
               "kind": "ad-hoc",
@@ -877,9 +864,9 @@
             },
             "stagingOnly": true,
             "source": {
-              "commit": "998faff227894484be6ea6d1d8ef5284cc797554",
+              "commit": "bf2979bfbbc4555680f31e6598ecbe31dcb8f605",
               "branch": "swarm/v10-r01-packaged-release-adapter-validation",
-              "trackedDirty": true
+              "trackedDirty": false
             },
             "verification": {
               "codesignVerified": true
@@ -887,15 +874,15 @@
             "dmg": null,
             "app": {
               "fileCount": 1566,
-              "totalBytes": 279387171
+              "totalBytes": 279387172
             },
             "help": {
               "bundleVersion": null,
               "exportDigest": null
             },
-            "sha256": "a6dedd590bd9beaae820b1fd05c89075cd5c9eb65909e433b1a22cc0b24234e6"
+            "sha256": "03941eca70719474f6998d8ab098383a666a6547f2b13dfd1e1423f9e64d534f"
           },
-          "packageManifestSha256": "a6dedd590bd9beaae820b1fd05c89075cd5c9eb65909e433b1a22cc0b24234e6",
+          "packageManifestSha256": "03941eca70719474f6998d8ab098383a666a6547f2b13dfd1e1423f9e64d534f",
           "artifact": {
             "sha256": null,
             "manifestDmgSha256": null
@@ -904,7 +891,7 @@
             "status": "ok",
             "app": "Shall Control Center Dev",
             "version": "0.1.0",
-            "time": "2026-12-23T03:48:54.349Z"
+            "time": "2026-12-23T03:49:55.374Z"
           },
           "diagnostics": null,
           "readiness": null,
@@ -928,18 +915,18 @@
           "version": 1,
           "readOnly": true,
           "runtimeKind": "packaged",
-          "capturedAt": "2026-12-23T03:48:54.509Z",
-          "evaluatedAt": "2026-12-23T03:48:54.509Z",
+          "capturedAt": "2026-12-23T03:49:55.410Z",
+          "evaluatedAt": "2026-12-23T03:49:55.410Z",
           "input": {
-            "now": "2026-12-23T03:48:54.509Z",
+            "now": "2026-12-23T03:49:55.410Z",
             "installed": {
               "build": "301",
-              "commit": "998faff227894484be6ea6d1d8ef5284cc797554",
+              "commit": "bf2979bfbbc4555680f31e6598ecbe31dcb8f605",
               "channel": "development",
               "bundleId": "com.shall.controlcenter.dev",
               "profileName": "shall-control-center-dev",
-              "port": 54073,
-              "packageManifestSha256": "a6dedd590bd9beaae820b1fd05c89075cd5c9eb65909e433b1a22cc0b24234e6",
+              "port": 55398,
+              "packageManifestSha256": "03941eca70719474f6998d8ab098383a666a6547f2b13dfd1e1423f9e64d534f",
               "packageManifest": {
                 "schema": 1,
                 "version": "0.1.0",
@@ -947,15 +934,15 @@
                 "channel": "development",
                 "bundleId": "com.shall.controlcenter.dev",
                 "profileName": "shall-control-center-dev",
-                "port": 54073,
+                "port": 55398,
                 "signing": {
                   "kind": "ad-hoc",
                   "developerId": false,
                   "notarized": false
                 },
                 "source": {
-                  "commit": "998faff227894484be6ea6d1d8ef5284cc797554",
-                  "trackedDirty": true
+                  "commit": "bf2979bfbbc4555680f31e6598ecbe31dcb8f605",
+                  "trackedDirty": false
                 }
               },
               "signing": {
@@ -965,21 +952,21 @@
                 "verified": true
               },
               "source": {
-                "dirty": true
+                "dirty": false
               },
-              "builtAt": "2026-12-23T03:48:47.027Z",
+              "builtAt": "2026-12-23T03:49:52.484Z",
               "executablePath": "<temp>/out/Shall Control Center Dev.app/Contents/MacOS/Shall",
               "version": "0.1.0",
-              "observedAt": "2026-12-23T03:48:54.509Z"
+              "observedAt": "2026-12-23T03:49:55.410Z"
             },
             "running": {
               "build": "301",
-              "commit": "998faff227894484be6ea6d1d8ef5284cc797554",
+              "commit": "bf2979bfbbc4555680f31e6598ecbe31dcb8f605",
               "channel": "development",
               "bundleId": "com.shall.controlcenter.dev",
               "profileName": "shall-control-center-dev",
-              "port": 54073,
-              "packageManifestSha256": "a6dedd590bd9beaae820b1fd05c89075cd5c9eb65909e433b1a22cc0b24234e6",
+              "port": 55398,
+              "packageManifestSha256": "03941eca70719474f6998d8ab098383a666a6547f2b13dfd1e1423f9e64d534f",
               "packageManifest": {
                 "schema": 1,
                 "version": "0.1.0",
@@ -987,15 +974,15 @@
                 "channel": "development",
                 "bundleId": "com.shall.controlcenter.dev",
                 "profileName": "shall-control-center-dev",
-                "port": 54073,
+                "port": 55398,
                 "signing": {
                   "kind": "ad-hoc",
                   "developerId": false,
                   "notarized": false
                 },
                 "source": {
-                  "commit": "998faff227894484be6ea6d1d8ef5284cc797554",
-                  "trackedDirty": true
+                  "commit": "bf2979bfbbc4555680f31e6598ecbe31dcb8f605",
+                  "trackedDirty": false
                 }
               },
               "signing": {
@@ -1005,12 +992,12 @@
                 "verified": true
               },
               "source": {
-                "dirty": true
+                "dirty": false
               },
-              "builtAt": "2026-12-23T03:48:47.027Z",
+              "builtAt": "2026-12-23T03:49:52.484Z",
               "executablePath": "<temp>/out/Shall Control Center Dev.app/Contents/MacOS/Shall",
               "version": "0.1.0",
-              "observedAt": "2026-12-23T03:48:54.349Z"
+              "observedAt": "2026-12-23T03:49:55.374Z"
             }
           },
           "contradictions": [
@@ -1050,7 +1037,7 @@
         },
         "status": "Mismatched",
         "verified": false,
-        "reportStatus": "Mismatched",
+        "reportStatus": "Unknown",
         "reportVerified": false,
         "exactCandidateMatch": false,
         "checks": [
@@ -1097,12 +1084,9 @@
           },
           {
             "id": "source",
-            "status": "Mismatched",
-            "reasonCode": "source_dirty",
-            "findingCodes": [
-              "source_dirty",
-              "source_dirty"
-            ]
+            "status": "Verified",
+            "reasonCode": null,
+            "findingCodes": []
           },
           {
             "id": "signing",
@@ -1139,10 +1123,6 @@
             "code": "database_migration_missing"
           },
           {
-            "checkId": "source",
-            "code": "source_dirty"
-          },
-          {
             "checkId": "signing",
             "code": "signing_ad_hoc"
           },
@@ -1159,7 +1139,7 @@
         "observations": {
           "schema": "shall.releaseProvenanceAdapter.observations.v1",
           "version": 1,
-          "capturedAt": "2026-12-23T03:48:54.509Z",
+          "capturedAt": "2026-12-23T03:49:55.410Z",
           "runtimeKind": "packaged",
           "runtime": {
             "root": "<temp>/out/Shall Control Center Dev.app/Contents/Resources/runtime",
@@ -1187,10 +1167,10 @@
             "version": "9.9.9",
             "build": "301",
             "profileName": "shall-control-center-dev",
-            "port": 54073,
-            "sourceCommit": "998faff227894484be6ea6d1d8ef5284cc797554",
+            "port": 55398,
+            "sourceCommit": "bf2979bfbbc4555680f31e6598ecbe31dcb8f605",
             "sourceBranch": "swarm/v10-r01-packaged-release-adapter-validation",
-            "sourceTrackedDirty": true,
+            "sourceTrackedDirty": false,
             "staging": true,
             "signing": "ad-hoc",
             "developerId": false,
@@ -1200,13 +1180,13 @@
           "packageManifest": {
             "schema": 1,
             "generator": "scripts/package-macos-dmg.sh",
-            "generatedAt": "2026-12-23T03:48:47.027Z",
+            "generatedAt": "2026-12-23T03:49:52.484Z",
             "channel": "development",
             "appName": "Shall Control Center Dev",
             "bundleId": "com.shall.controlcenter.dev",
             "version": "0.1.0",
             "build": "301",
-            "port": 54073,
+            "port": 55398,
             "profileName": "shall-control-center-dev",
             "signing": {
               "kind": "ad-hoc",
@@ -1215,9 +1195,9 @@
             },
             "stagingOnly": true,
             "source": {
-              "commit": "998faff227894484be6ea6d1d8ef5284cc797554",
+              "commit": "bf2979bfbbc4555680f31e6598ecbe31dcb8f605",
               "branch": "swarm/v10-r01-packaged-release-adapter-validation",
-              "trackedDirty": true
+              "trackedDirty": false
             },
             "verification": {
               "codesignVerified": true
@@ -1225,15 +1205,15 @@
             "dmg": null,
             "app": {
               "fileCount": 1566,
-              "totalBytes": 279387171
+              "totalBytes": 279387172
             },
             "help": {
               "bundleVersion": null,
               "exportDigest": null
             },
-            "sha256": "a6dedd590bd9beaae820b1fd05c89075cd5c9eb65909e433b1a22cc0b24234e6"
+            "sha256": "03941eca70719474f6998d8ab098383a666a6547f2b13dfd1e1423f9e64d534f"
           },
-          "packageManifestSha256": "a6dedd590bd9beaae820b1fd05c89075cd5c9eb65909e433b1a22cc0b24234e6",
+          "packageManifestSha256": "03941eca70719474f6998d8ab098383a666a6547f2b13dfd1e1423f9e64d534f",
           "artifact": {
             "sha256": null,
             "manifestDmgSha256": null
@@ -1242,7 +1222,7 @@
             "status": "ok",
             "app": "Shall Control Center Dev",
             "version": "0.1.0",
-            "time": "2026-12-23T03:48:54.349Z"
+            "time": "2026-12-23T03:49:55.374Z"
           },
           "diagnostics": null,
           "readiness": null,
@@ -1266,18 +1246,18 @@
           "version": 1,
           "readOnly": true,
           "runtimeKind": "packaged",
-          "capturedAt": "2026-12-23T03:48:54.509Z",
-          "evaluatedAt": "2026-12-23T03:48:54.509Z",
+          "capturedAt": "2026-12-23T03:49:55.410Z",
+          "evaluatedAt": "2026-12-23T03:49:55.410Z",
           "input": {
-            "now": "2026-12-23T03:48:54.509Z",
+            "now": "2026-12-23T03:49:55.410Z",
             "installed": {
               "build": "301",
-              "commit": "998faff227894484be6ea6d1d8ef5284cc797554",
+              "commit": "bf2979bfbbc4555680f31e6598ecbe31dcb8f605",
               "channel": "development",
               "bundleId": "com.shall.controlcenter.dev",
               "profileName": "shall-control-center-dev",
-              "port": 54073,
-              "packageManifestSha256": "a6dedd590bd9beaae820b1fd05c89075cd5c9eb65909e433b1a22cc0b24234e6",
+              "port": 55398,
+              "packageManifestSha256": "03941eca70719474f6998d8ab098383a666a6547f2b13dfd1e1423f9e64d534f",
               "packageManifest": {
                 "schema": 1,
                 "version": "0.1.0",
@@ -1285,15 +1265,15 @@
                 "channel": "development",
                 "bundleId": "com.shall.controlcenter.dev",
                 "profileName": "shall-control-center-dev",
-                "port": 54073,
+                "port": 55398,
                 "signing": {
                   "kind": "ad-hoc",
                   "developerId": false,
                   "notarized": false
                 },
                 "source": {
-                  "commit": "998faff227894484be6ea6d1d8ef5284cc797554",
-                  "trackedDirty": true
+                  "commit": "bf2979bfbbc4555680f31e6598ecbe31dcb8f605",
+                  "trackedDirty": false
                 }
               },
               "signing": {
@@ -1303,21 +1283,21 @@
                 "verified": true
               },
               "source": {
-                "dirty": true
+                "dirty": false
               },
-              "builtAt": "2026-12-23T03:48:47.027Z",
+              "builtAt": "2026-12-23T03:49:52.484Z",
               "executablePath": "<temp>/out/Shall Control Center Dev.app/Contents/MacOS/Shall",
               "version": "9.9.9",
-              "observedAt": "2026-12-23T03:48:54.509Z"
+              "observedAt": "2026-12-23T03:49:55.410Z"
             },
             "running": {
               "build": "301",
-              "commit": "998faff227894484be6ea6d1d8ef5284cc797554",
+              "commit": "bf2979bfbbc4555680f31e6598ecbe31dcb8f605",
               "channel": "development",
               "bundleId": "com.shall.controlcenter.dev",
               "profileName": "shall-control-center-dev",
-              "port": 54073,
-              "packageManifestSha256": "a6dedd590bd9beaae820b1fd05c89075cd5c9eb65909e433b1a22cc0b24234e6",
+              "port": 55398,
+              "packageManifestSha256": "03941eca70719474f6998d8ab098383a666a6547f2b13dfd1e1423f9e64d534f",
               "packageManifest": {
                 "schema": 1,
                 "version": "0.1.0",
@@ -1325,15 +1305,15 @@
                 "channel": "development",
                 "bundleId": "com.shall.controlcenter.dev",
                 "profileName": "shall-control-center-dev",
-                "port": 54073,
+                "port": 55398,
                 "signing": {
                   "kind": "ad-hoc",
                   "developerId": false,
                   "notarized": false
                 },
                 "source": {
-                  "commit": "998faff227894484be6ea6d1d8ef5284cc797554",
-                  "trackedDirty": true
+                  "commit": "bf2979bfbbc4555680f31e6598ecbe31dcb8f605",
+                  "trackedDirty": false
                 }
               },
               "signing": {
@@ -1343,12 +1323,12 @@
                 "verified": true
               },
               "source": {
-                "dirty": true
+                "dirty": false
               },
-              "builtAt": "2026-12-23T03:48:47.027Z",
+              "builtAt": "2026-12-23T03:49:52.484Z",
               "executablePath": "<temp>/out/Shall Control Center Dev.app/Contents/MacOS/Shall",
               "version": "0.1.0",
-              "observedAt": "2026-12-23T03:48:54.349Z"
+              "observedAt": "2026-12-23T03:49:55.374Z"
             }
           },
           "contradictions": [
@@ -1437,12 +1417,9 @@
           },
           {
             "id": "source",
-            "status": "Mismatched",
-            "reasonCode": "source_dirty",
-            "findingCodes": [
-              "source_dirty",
-              "source_dirty"
-            ]
+            "status": "Verified",
+            "reasonCode": null,
+            "findingCodes": []
           },
           {
             "id": "signing",
@@ -1479,10 +1456,6 @@
             "code": "database_migration_missing"
           },
           {
-            "checkId": "source",
-            "code": "source_dirty"
-          },
-          {
             "checkId": "signing",
             "code": "signing_ad_hoc"
           },
@@ -1498,7 +1471,7 @@
     "observations": {
       "schema": "shall.releaseProvenanceAdapter.observations.v1",
       "version": 1,
-      "capturedAt": "2026-12-23T03:48:54.509Z",
+      "capturedAt": "2026-12-23T03:49:55.410Z",
       "runtimeKind": "packaged",
       "runtime": {
         "root": "<temp>/out/Shall Control Center Dev.app/Contents/Resources/runtime",
@@ -1528,7 +1501,7 @@
         "status": "ok",
         "app": "Shall Control Center Dev",
         "version": "0.1.0",
-        "time": "2026-12-23T03:48:54.349Z"
+        "time": "2026-12-23T03:49:55.374Z"
       },
       "diagnostics": null,
       "readiness": null,
@@ -1552,14 +1525,14 @@
       "version": 1,
       "readOnly": true,
       "runtimeKind": "packaged",
-      "capturedAt": "2026-12-23T03:48:54.509Z",
-      "evaluatedAt": "2026-12-23T03:48:54.509Z",
+      "capturedAt": "2026-12-23T03:49:55.410Z",
+      "evaluatedAt": "2026-12-23T03:49:55.410Z",
       "input": {
-        "now": "2026-12-23T03:48:54.509Z",
+        "now": "2026-12-23T03:49:55.410Z",
         "running": {
           "executablePath": "<temp>/out/Shall Control Center Dev.app/Contents/MacOS/Shall",
           "version": "0.1.0",
-          "observedAt": "2026-12-23T03:48:54.349Z"
+          "observedAt": "2026-12-23T03:49:55.374Z"
         }
       },
       "contradictions": [],
@@ -1832,17 +1805,17 @@
       "entryCount": 2009,
       "fileCount": 1566,
       "symlinkCount": 30,
-      "digest": "3e74e299c2392a3d2e4c44f97a2ef012ce96f9a4f6179833bd601346783c9388"
+      "digest": "175410d53215271a6d5cf698ef1a4e5f7320679560d1b6607b21f22ef5bb00d7"
     },
     "appSnapshotAfter": {
       "entryCount": 2009,
       "fileCount": 1566,
       "symlinkCount": 30,
-      "digest": "3e74e299c2392a3d2e4c44f97a2ef012ce96f9a4f6179833bd601346783c9388"
+      "digest": "175410d53215271a6d5cf698ef1a4e5f7320679560d1b6607b21f22ef5bb00d7"
     },
     "appSnapshotUnchanged": true,
-    "repoStatusDigestBeforeDriver": "84713870e30484b090cef9c2eda4c8ead4a93c1ceb2a10cf7c6cbe43e012d844",
-    "repoStatusDigestAfterDriver": "84713870e30484b090cef9c2eda4c8ead4a93c1ceb2a10cf7c6cbe43e012d844",
+    "repoStatusDigestBeforeDriver": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "repoStatusDigestAfterDriver": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "repoStatusUnchangedDuringDriver": true,
     "adapterSourceScan": {
       "packagedAdapterHasNoWriteNetworkChildProcessOrAmbientClockCall": true,
@@ -1861,7 +1834,7 @@
       "exitCode": 0,
       "ok": true,
       "stopped": true,
-      "pid": 56197
+      "pid": 98485
     },
     "runtimePidAliveAfterStop": false,
     "tempBaseRemoved": true,
@@ -1875,14 +1848,15 @@
   "evaluations": [
     {
       "group": "repository",
-      "name": "worktree is the assigned branch at base d064e956 with no tracked modifications",
-      "ok": false,
+      "name": "worktree is the assigned branch (base d064e956 is an ancestor) with no tracked modifications",
+      "ok": true,
       "detail": {
         "worktreeVerified": true,
-        "headAtStart": "998faff227894484be6ea6d1d8ef5284cc797554",
+        "headAtStart": "bf2979bfbbc4555680f31e6598ecbe31dcb8f605",
         "branchAtStart": "swarm/v10-r01-packaged-release-adapter-validation",
         "baseCommit": "d064e956cfc678736efa69cd7dfbd54c528d9721",
-        "trackedDirtyAtStart": true
+        "baseIsAncestor": true,
+        "trackedDirtyAtStart": false
       }
     },
     {
@@ -1910,7 +1884,7 @@
       "name": "build printed only --no-dmg / staging summary (no DMG, no install)",
       "ok": true,
       "detail": {
-        "stdoutTail": "Channel: development\nApp: <temp>/out/Shall Control Center Dev.app\nDMG: not created (--no-dmg)\nApp files: 1566 (279387171 bytes), symlinks: 30\nHelp bundle: v1.0.0 from help source 1.3.0 · export digest 9132ea53cb2871ee48c82f5d9ebe759476437f7b83093eb6cadac1afe0a06aaa\nHelp review: reviewed=false, pendingReview=18, static pages=2\nManifest: <temp>/out/package-manifest.json\nBundle ID: com.shall.controlcenter.dev\nPort: 54073 (profile: shall-control-center-dev)\nSigning: ad-hoc only — not Developer ID signed and not notarized\nStaging artifact only — nothing was installed into /Applications\n"
+        "stdoutTail": "Channel: development\nApp: <temp>/out/Shall Control Center Dev.app\nDMG: not created (--no-dmg)\nApp files: 1566 (279387172 bytes), symlinks: 30\nHelp bundle: v1.0.0 from help source 1.3.0 · export digest 9132ea53cb2871ee48c82f5d9ebe759476437f7b83093eb6cadac1afe0a06aaa\nHelp review: reviewed=false, pendingReview=18, static pages=2\nManifest: <temp>/out/package-manifest.json\nBundle ID: com.shall.controlcenter.dev\nPort: 55398 (profile: shall-control-center-dev)\nSigning: ad-hoc only — not Developer ID signed and not notarized\nStaging artifact only — nothing was installed into /Applications\n"
       }
     },
     {
@@ -1928,15 +1902,15 @@
     {
       "group": "package",
       "name": "Development identity: channel development, app dev, bundle id dev, build 301, stagingOnly true, clean source",
-      "ok": false,
+      "ok": true,
       "detail": {
         "channel": "development",
         "appName": "Shall Control Center Dev",
         "build": "301",
         "source": {
-          "commit": "998faff227894484be6ea6d1d8ef5284cc797554",
+          "commit": "bf2979bfbbc4555680f31e6598ecbe31dcb8f605",
           "branch": "swarm/v10-r01-packaged-release-adapter-validation",
-          "trackedDirty": true
+          "trackedDirty": false
         }
       }
     },
@@ -1993,7 +1967,7 @@
         "exitCode": 0,
         "ok": true,
         "state": "running",
-        "port": 54073
+        "port": 55398
       }
     },
     {
@@ -2134,13 +2108,13 @@
       "detail": {
         "installed": {
           "build": "301",
-          "commit": "998faff227894484be6ea6d1d8ef5284cc797554",
+          "commit": "bf2979bfbbc4555680f31e6598ecbe31dcb8f605",
           "channel": "development"
         },
         "manifestSource": {
-          "commit": "998faff227894484be6ea6d1d8ef5284cc797554",
+          "commit": "bf2979bfbbc4555680f31e6598ecbe31dcb8f605",
           "branch": "swarm/v10-r01-packaged-release-adapter-validation",
-          "trackedDirty": true
+          "trackedDirty": false
         }
       }
     },
@@ -2173,11 +2147,11 @@
     {
       "group": "clean-package",
       "name": "overall release status remains Unknown/Limited/Blocked and verified=false (never Verified)",
-      "ok": false,
+      "ok": true,
       "detail": {
-        "status": "Mismatched",
+        "status": "Unknown",
         "verified": false,
-        "reportStatus": "Mismatched",
+        "reportStatus": "Unknown",
         "reportVerified": false
       }
     },
@@ -2252,19 +2226,16 @@
     {
       "group": "clean-package",
       "name": "source check is Verified on the clean worktree and has no source_dirty finding",
-      "ok": false,
+      "ok": true,
       "detail": {
         "source": {
-          "dirty": true
+          "dirty": false
         },
         "check": {
           "id": "source",
-          "status": "Mismatched",
-          "reasonCode": "source_dirty",
-          "findingCodes": [
-            "source_dirty",
-            "source_dirty"
-          ]
+          "status": "Verified",
+          "reasonCode": null,
+          "findingCodes": []
         }
       }
     },
@@ -2508,13 +2479,13 @@
           "entryCount": 2009,
           "fileCount": 1566,
           "symlinkCount": 30,
-          "digest": "3e74e299c2392a3d2e4c44f97a2ef012ce96f9a4f6179833bd601346783c9388"
+          "digest": "175410d53215271a6d5cf698ef1a4e5f7320679560d1b6607b21f22ef5bb00d7"
         },
         "after": {
           "entryCount": 2009,
           "fileCount": 1566,
           "symlinkCount": 30,
-          "digest": "3e74e299c2392a3d2e4c44f97a2ef012ce96f9a4f6179833bd601346783c9388"
+          "digest": "175410d53215271a6d5cf698ef1a4e5f7320679560d1b6607b21f22ef5bb00d7"
         }
       }
     },
@@ -2523,8 +2494,8 @@
       "name": "repo git status is unchanged across the driver run",
       "ok": true,
       "detail": {
-        "before": "84713870e30484b090cef9c2eda4c8ead4a93c1ceb2a10cf7c6cbe43e012d844",
-        "after": "84713870e30484b090cef9c2eda4c8ead4a93c1ceb2a10cf7c6cbe43e012d844"
+        "before": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "after": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
       }
     },
     {
@@ -2553,7 +2524,7 @@
           "exitCode": 0,
           "ok": true,
           "stopped": true,
-          "pid": 56197
+          "pid": 98485
         },
         "pidAlive": false,
         "portBindable": true
@@ -2578,16 +2549,11 @@
     }
   ],
   "result": {
-    "ok": false,
-    "failedEvaluations": [
-      "repository: worktree is the assigned branch at base d064e956 with no tracked modifications",
-      "package: Development identity: channel development, app dev, bundle id dev, build 301, stagingOnly true, clean source",
-      "clean-package: overall release status remains Unknown/Limited/Blocked and verified=false (never Verified)",
-      "clean-package: source check is Verified on the clean worktree and has no source_dirty finding"
-    ],
-    "verdict": "FAIL: repository: worktree is the assigned branch at base d064e956 with no tracked modifications; package: Development identity: channel development, app dev, bundle id dev, build 301, stagingOnly true, clean source; clean-package: overall release status remains Unknown/Limited/Blocked and verified=false (never Verified); clean-package: source check is Verified on the clean worktree and has no source_dirty finding",
+    "ok": true,
+    "failedEvaluations": [],
+    "verdict": "PASS",
     "totalEvaluations": 48,
-    "failedEvaluationCount": 4,
+    "failedEvaluationCount": 0,
     "driverResultCount": 5,
     "honesty": "Independent read-only adapter validation only; not a release qualification, signature, notarization or install claim."
   },
