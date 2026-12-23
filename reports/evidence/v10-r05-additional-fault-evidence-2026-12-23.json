@@ -881,8 +881,8 @@
   "referencedFileFingerprints": [
     {
       "path": "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
-      "bytes": 85033,
-      "sha256": "7cd96c5d20458809cbd23898fcb4cedcc5cd740f033d4c6338037f80636b8e26"
+      "bytes": 90140,
+      "sha256": "123399e8848dd732c0e1edfee28406b76380cb8b38b66e0426864b74b8ce86da"
     },
     {
       "path": "packages/shall-product/src/faultLab.js",
@@ -906,8 +906,8 @@
     },
     {
       "path": "apps/local-runtime/src/app.js",
-      "bytes": 999517,
-      "sha256": "1ad35bbd3a84348d8bfaf5853d60653752971438d0baa8a64ec1b30ac1a9f197"
+      "bytes": 999858,
+      "sha256": "3028c997245d65f1d12295c55d11f5d68ce2bf3a989655c34adf7ffd8f2e067d"
     },
     {
       "path": "reports/evidence/v10-r05-faultlab-validation-2026-12-23.json",
@@ -1337,5 +1337,48 @@
     "planDigest": "sha256:4c8b64e0a195b9ecc75cffb106306bc7cbca13ae03dcf82bd963119c176a35ac",
     "reportDigest": "sha256:4c07f7c63bab4202991a38e6524bba4355b99ebe50e54e43d45b2cbbf6d6a67c",
     "doc": "docs/implementation/workstreams/v10-r05-evidence-pin-refresh-after-w521.md"
+  },
+  "fingerprintRefreshW533": {
+    "task": "SW-533/R05",
+    "worker": "w533-r05-refresh",
+    "branch": "swarm/v10-r05-evidence-pin-refresh-after-w531",
+    "worktree": ".worktrees/worker-533-r05-refresh",
+    "baseCommit": "8f6fa92bbed1b0f0f2fd71e5b47525793720fafe",
+    "refreshedAt": "2026-12-23T08:57:42Z",
+    "cause": "SW-533/R05 provenance refresh: main's merge of SW-531's project graph owner GET route changed apps/local-runtime/src/app.js from 999517 to 999858 bytes after the W529 pins. The w417 evidence JSON's app.js pin was stale; this test/doc also gained the SW-533 provenance assertions/note, so their recorded fingerprints changed.",
+    "method": "Minimal re-pin of app.js (before = recorded W529 after 999517) and this test to current bytes/SHA-256; added fingerprintRefreshW533. No fixture fact, mapping, observedAt, invariant, plan/report digest, count or verdict changed: w417 remains fail (1/9 scenarios, 8/31 criteria, 23 missing, 46 blockers).",
+    "changedFingerprints": [
+      {
+        "path": "apps/local-runtime/src/app.js",
+        "before": {
+          "bytes": 999517,
+          "sha256": "1ad35bbd3a84348d8bfaf5853d60653752971438d0baa8a64ec1b30ac1a9f197"
+        },
+        "after": {
+          "bytes": 999858,
+          "sha256": "3028c997245d65f1d12295c55d11f5d68ce2bf3a989655c34adf7ffd8f2e067d"
+        }
+      },
+      {
+        "path": "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+        "before": {
+          "bytes": 85033,
+          "sha256": "7cd96c5d20458809cbd23898fcb4cedcc5cd740f033d4c6338037f80636b8e26"
+        },
+        "after": {
+          "bytes": 90140,
+          "sha256": "123399e8848dd732c0e1edfee28406b76380cb8b38b66e0426864b74b8ce86da"
+        }
+      }
+    ],
+    "unchangedFingerprintCount": 7,
+    "planDigestUnchanged": true,
+    "reportDigestUnchanged": true,
+    "factsChanged": false,
+    "countsChanged": false,
+    "sourceEdits": 0,
+    "planDigest": "sha256:4c8b64e0a195b9ecc75cffb106306bc7cbca13ae03dcf82bd963119c176a35ac",
+    "reportDigest": "sha256:4c07f7c63bab4202991a38e6524bba4355b99ebe50e54e43d45b2cbbf6d6a67c",
+    "doc": "docs/implementation/workstreams/v10-r05-evidence-pin-refresh-after-w531.md"
   }
 }

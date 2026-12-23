@@ -699,13 +699,13 @@
     },
     {
       "path": "apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js",
-      "bytes": 96799,
-      "sha256": "5dadc964de2978d77a14859aded15a1fa6827c5ec54a7d576c48bd25d3d49a6a"
+      "bytes": 100806,
+      "sha256": "5f86ac62e1359d4c6a5d7452b83208900f0b25eef0ba0421d4dc71c7b67a3d9e"
     },
     {
       "path": "docs/implementation/workstreams/v10-r05-remaining-fault-scenarios.md",
-      "bytes": 28979,
-      "sha256": "af23975864b328aa321a4fc018f86a4d0612a937047715867f9c94fa1921e50a"
+      "bytes": 29499,
+      "sha256": "d693e2ff579372730cbd85b296a1dbc1538d7de41ba9ca157a1547f18cb37f80"
     },
     {
       "path": "reports/evidence/v10-r05-faultlab-validation-2026-12-23.json",
@@ -714,8 +714,8 @@
     },
     {
       "path": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
-      "bytes": 62230,
-      "sha256": "079db5542a030831a063546d963941c404b237e227a9a9a29b9e21e472447a1a"
+      "bytes": 64441,
+      "sha256": "ca61669b667d77d016495ca559f6ecde89cb0f4b4710f49e827f3090f7d00a63"
     },
     {
       "path": "apps/local-runtime/test/v7-e3-fixes.test.js",
@@ -1142,5 +1142,59 @@
     "planDigest": "sha256:4613ef25aefe13debc8d32cce644bc962bfd55fd319ba1b7d78edf721e082011",
     "reportDigest": "sha256:8f663e2b206df9caf6a899b8ab2341b6690ff2edf0852860e4499d0a37df8455",
     "doc": "docs/implementation/workstreams/v10-r05-evidence-pin-refresh-after-w521.md"
+  },
+  "fingerprintRefreshW533": {
+    "task": "SW-533/R05",
+    "worker": "w533-r05-refresh",
+    "branch": "swarm/v10-r05-evidence-pin-refresh-after-w531",
+    "worktree": ".worktrees/worker-533-r05-refresh",
+    "baseCommit": "8f6fa92bbed1b0f0f2fd71e5b47525793720fafe",
+    "refreshedAt": "2026-12-23T08:57:42Z",
+    "cause": "SW-533/R05 provenance refresh: main's merge of SW-531's project graph owner GET route changed apps/local-runtime/src/app.js from 999517 to 999858 bytes after the W529 pins; the referenced w417 evidence JSON changed again and this test/doc were edited for the cascaded W533 provenance assertions. The historical w442/W471/W482/W488/W496/W520/W529 after values stay recorded.",
+    "method": "Minimal re-pin of the referenced w417 evidence JSON, this test and this doc to current bytes/SHA-256 plus fingerprintRefreshW533. No fixture fact, mapping, count, plan/report digest or fail verdict changed: 3/9 scenarios passed, 11/31 criteria, 20 missing, 40 blockers remain.",
+    "changedFingerprints": [
+      {
+        "path": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+        "before": {
+          "bytes": 62230,
+          "sha256": "079db5542a030831a063546d963941c404b237e227a9a9a29b9e21e472447a1a"
+        },
+        "after": {
+          "bytes": 64441,
+          "sha256": "ca61669b667d77d016495ca559f6ecde89cb0f4b4710f49e827f3090f7d00a63"
+        }
+      },
+      {
+        "path": "apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js",
+        "before": {
+          "bytes": 96799,
+          "sha256": "5dadc964de2978d77a14859aded15a1fa6827c5ec54a7d576c48bd25d3d49a6a"
+        },
+        "after": {
+          "bytes": 100806,
+          "sha256": "5f86ac62e1359d4c6a5d7452b83208900f0b25eef0ba0421d4dc71c7b67a3d9e"
+        }
+      },
+      {
+        "path": "docs/implementation/workstreams/v10-r05-remaining-fault-scenarios.md",
+        "before": {
+          "bytes": 28979,
+          "sha256": "af23975864b328aa321a4fc018f86a4d0612a937047715867f9c94fa1921e50a"
+        },
+        "after": {
+          "bytes": 29499,
+          "sha256": "d693e2ff579372730cbd85b296a1dbc1538d7de41ba9ca157a1547f18cb37f80"
+        }
+      }
+    ],
+    "unchangedFingerprintCount": 9,
+    "planDigestUnchanged": true,
+    "reportDigestUnchanged": true,
+    "factsChanged": false,
+    "countsChanged": false,
+    "sourceEdits": 0,
+    "planDigest": "sha256:4613ef25aefe13debc8d32cce644bc962bfd55fd319ba1b7d78edf721e082011",
+    "reportDigest": "sha256:8f663e2b206df9caf6a899b8ab2341b6690ff2edf0852860e4499d0a37df8455",
+    "doc": "docs/implementation/workstreams/v10-r05-evidence-pin-refresh-after-w531.md"
   }
 }
