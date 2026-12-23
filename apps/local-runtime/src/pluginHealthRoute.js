@@ -168,8 +168,14 @@ export function buildPluginHealthWireResponse(bundle, scope) {
     schema: PLUGIN_HEALTH_ROUTE_SCHEMA,
     version: PLUGIN_HEALTH_ROUTE_VERSION,
     readOnly: bundle.readOnly === true,
-    asOf: report.asOf,
-    scope: { workspaceId: scope.workspaceId },
+    // Trusted server-side echoes cross the same wire scrubbing boundary as
+    // every other string. A poisoned resolver scope or injected bundle must
+    // not put a token/path on the reply through a field copied before the
+    // recursive scrub below. Valid ISO instants and workspace ids are
+    // unchanged by scrubWireText; a non-ISO asOf from an injected bundle is
+    // scrubbed rather than rewritten or promoted to a validated timestamp.
+    asOf: scrubWireText(report.asOf),
+    scope: { workspaceId: scrubWireText(scope.workspaceId) },
     adapter: adapterIdentityOf(bundle),
     report: scrubWireValue(report),
     provenance: scrubWireValue(bundle.provenance ?? null),
