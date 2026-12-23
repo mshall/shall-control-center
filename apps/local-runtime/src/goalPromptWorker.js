@@ -56,6 +56,12 @@ export function createGoalPromptWorker(env) {
     const v7Lifecycle = live.lifecycle();
     const fresh = readPromptRun(run.id) ?? run;
     const restored = restoreGroomedPrompt(fresh, { restoreSchedule: false, clearNext: true }).row;
+    // V10 R05 / SW-568: a terminal admission block must not leave an earlier
+    // attempt's open checkpoint silently unacknowledged. No-op when the
+    // runtime has no recovery wiring or no checkpoint is open.
+    const abandonOpenRecovery = (reason) => {
+      try { v7Runtime?.watchdogRecovery?.abandonPromptRecovery?.(restored.id, { reason: String(reason ?? 'admission_blocked').slice(0, 200) }); } catch { /* recovery bookkeeping never changes a gate */ }
+    };
     // V7 B4: observe the claim from the durable row (real heartbeat_at +
     // real-progress steps, never prompt text). Advisory only.
     try { v7Runtime?.observePromptRun?.(run.id); } catch { /* observation must never block a claim */ }
@@ -77,6 +83,7 @@ export function createGoalPromptWorker(env) {
     }
     if (v7LifecycleAdmission && v7LifecycleAdmission.allowed === false) {
       pushStep(run.id, 'Lifecycle admission', `blocked: ${v7LifecycleAdmission.code} · ${v7LifecycleAdmission.reason ?? ''}`.slice(0, 1000));
+      abandonOpenRecovery(`lifecycle admission blocked: ${v7LifecycleAdmission.code}`);
       return { status: 'blocked', error: `lifecycle admission blocked: ${v7LifecycleAdmission.reason ?? v7LifecycleAdmission.code}`, code: v7LifecycleAdmission.code };
     }
     // V7 B4 (opt-in): a watchdog escalation blocks ONLY admission — never a
@@ -85,6 +92,7 @@ export function createGoalPromptWorker(env) {
     try { v7WatchdogGate = v7Runtime?.watchdogAdmissionDecision?.(restored.id) ?? null; } catch { v7WatchdogGate = null; }
     if (v7WatchdogGate && v7WatchdogGate.blocked === true) {
       pushStep(run.id, 'Watchdog admission', `blocked: ${v7WatchdogGate.code} · ${v7WatchdogGate.reason ?? 'escalated'}`.slice(0, 1000));
+      abandonOpenRecovery(`watchdog admission blocked: ${v7WatchdogGate.code}`);
       return { status: 'blocked', error: `watchdog admission blocked: ${v7WatchdogGate.reason ?? v7WatchdogGate.code}`, code: 'v7/watchdog-escalation' };
     }
     // V7.1 P0-03 execution policy — claim admission with fresh DB facts. The
@@ -108,6 +116,7 @@ export function createGoalPromptWorker(env) {
         const code = v7PolicyClaim?.code ?? 'execution_policy/denied';
         const message = v7PolicyClaim?.reasons?.[0]?.message ?? 'blocked by execution policy';
         pushStep(run.id, 'Execution policy', `blocked at claim: ${code} · ${message}`.slice(0, 1000));
+        abandonOpenRecovery(`execution policy blocked at claim: ${code}`);
         return { status: 'blocked', error: `execution policy blocked dispatch (${code}): ${message}`.slice(0, 1000), code };
       }
       v7BudgetGate = v7PolicyClaim.spending ?? null;
@@ -124,6 +133,7 @@ export function createGoalPromptWorker(env) {
         const code = v7PolicyClaim?.code ?? 'execution_policy/denied';
         const message = v7PolicyClaim?.reasons?.[0]?.message ?? 'blocked by execution policy';
         pushStep(run.id, 'Execution policy', `blocked at claim: ${code} · ${message}`.slice(0, 1000));
+        abandonOpenRecovery(`execution policy blocked at claim: ${code}`);
         return { status: 'blocked', error: `execution policy blocked dispatch (${code}): ${message}`.slice(0, 1000), code };
       }
     }
@@ -162,13 +172,79 @@ export function createGoalPromptWorker(env) {
         return { status: 'waiting', error: `budget hold: ${v7BudgetGate.code ?? 'budget_blocked'} — ${v7BudgetGate.reason ?? ''}`.slice(0, 1000) };
       }
     }
+    // V10 R05 / SW-568 — durable watchdog-recovery boundary. Acquire a
+    // verified checkpoint + monotonic fence epoch BEFORE the first durable
+    // dispatch effect (Goal round claim) and the unsafe innerWorker call.
+    // Optional: runtime doubles without the wiring are untouched.
+    const v7RecoveryApi = v7Runtime?.watchdogRecovery ?? null;
+    let v7Recovery = null;
+    const v7RecoveryOutcome = (rawOutcome) => {
+      const aborted = Boolean(ctx?.signal?.aborted);
+      if (aborted) {
+        const reason = String(ctx?.signal?.reason ?? '');
+        return reason === 'shutdown'
+          ? { ...(rawOutcome ?? {}), status: 'paused' }
+          : { ...(rawOutcome ?? {}), status: 'cancelled' };
+      }
+      return rawOutcome ?? { status: 'failed' };
+    };
+    const settleWatchdogRecovery = (rawOutcome) => {
+      if (!v7Recovery || typeof v7RecoveryApi?.settlePromptDispatch !== 'function') return null;
+      try {
+        return v7RecoveryApi.settlePromptDispatch(restored.id, v7Recovery.fence, v7RecoveryOutcome(rawOutcome));
+      } catch (error) {
+        try { pushStep(run.id, 'Watchdog recovery', `terminal outcome not recorded: ${error?.code ?? 'watchdog-recovery/error'} · ${String(error?.message ?? error)}`.slice(0, 1000)); } catch { /* never mask the outcome */ }
+        return null;
+      }
+    };
+    const failWatchdogRecovery = (error, phase) => {
+      const code = error?.code ?? 'watchdog-recovery/checkpoint-failed';
+      const message = error?.message ?? String(error);
+      // Fail closed: never take the unsafe step without a verified checkpoint.
+      // Release the reservation made above exactly as a pre-dispatch denial.
+      if (v7BoundaryFacadeOn && v7Boundary) {
+        try { v7Boundary.releasePromptClaim(restored.id, { reason: 'watchdog recovery checkpoint failed before dispatch' }); spendingMutated(); } catch { /* best effort */ }
+      } else if (v7UnifiedSpendingOn && v7Spending) {
+        try { v7Spending.releasePromptDispatch(restored.id, { reason: 'watchdog recovery checkpoint failed before dispatch' }); spendingMutated(); } catch { /* best effort */ }
+      } else {
+        try { v7Runtime?.releasePromptBudget?.(restored.id, { reason: 'watchdog recovery checkpoint failed before dispatch' }); } catch { /* best effort */ }
+      }
+      settleWatchdogRecovery({ status: 'blocked', error: message, code });
+      pushStep(run.id, 'Watchdog recovery', `${phase}: ${code} · ${message}`.slice(0, 1000));
+      return { status: 'blocked', error: `watchdog recovery ${phase} (${code}): ${message}`.slice(0, 1000), code };
+    };
+    if (v7RecoveryApi && typeof v7RecoveryApi.beginPromptDispatch === 'function') {
+      try {
+        v7Recovery = v7RecoveryApi.beginPromptDispatch(restored, {
+          workerId: `${ctx?.ownerId ?? 'prompt-worker'}#${Number(restored.attempts ?? 0) || 0}`,
+        });
+      } catch (error) {
+        return failWatchdogRecovery(error, 'checkpoint failed before dispatch');
+      }
+    }
     for (const attachment of goalAttachmentRowsForPrompt(restored)) {
       try {
         const kind = Number(restored.attempts ?? 0) > 1 ? 'retry' : (restored.scheduled_for ? 'scheduled' : 'dispatch');
-        const claim = goals.claimDispatch({ goalId: attachment.goal_id, actorId: runActorId(restored), kind, promptRunId: restored.id });
+        const claimInput = { goalId: attachment.goal_id, actorId: runActorId(restored), kind, promptRunId: restored.id };
+        let claim;
+        if (v7Recovery && typeof v7RecoveryApi.commitPromptEffect === 'function') {
+          // Fence-checked, idempotent durable write: replaying this same
+          // (run, attempt, goal) receipt returns the stored claim instead of
+          // consuming another Goal round.
+          const committed = v7RecoveryApi.commitPromptEffect(restored.id, v7Recovery.fence, {
+            effectId: `goal-dispatch:${restored.id}:${attachment.goal_id}:${Number(restored.attempts ?? 0) || 0}`,
+            apply: () => goals.claimDispatch(claimInput),
+          });
+          claim = committed?.receipt?.result ?? {};
+        } else {
+          claim = goals.claimDispatch(claimInput);
+        }
         pushStep(run.id, 'Goal dispatch claimed', `goal ${attachment.goal_id} · round ${claim.round}/${claim.maxRounds}`);
       } catch (error) {
-        if (!(error instanceof GoalError) && error?.name !== 'GoalError') throw error;
+        if (!(error instanceof GoalError) && error?.name !== 'GoalError') {
+          settleWatchdogRecovery({ status: 'failed', error: error?.message ?? String(error), code: error?.code });
+          throw error;
+        }
         const reasons = (Array.isArray(error.details?.reasons) ? error.details.reasons : [{ code: error.code, message: error.message }])
           .map((reason) => ({ ...reason, goalId: attachment.goal_id }));
         try { v7Runtime?.releasePromptBudget?.(restored.id, { reason: 'goal dispatch gate blocked after the budget reservation' }); } catch { /* the outcome path also settles */ }
@@ -200,6 +276,7 @@ export function createGoalPromptWorker(env) {
         const code = v7PolicyPreDispatch?.code ?? 'execution_policy/denied';
         const message = v7PolicyPreDispatch?.reasons?.[0]?.message ?? 'blocked by execution policy';
         try { v7Boundary.releasePromptClaim(restored.id, { reason: 'facade denied dispatch' }); spendingMutated(); } catch { /* best effort */ }
+        settleWatchdogRecovery({ status: 'blocked', code, error: message });
         pushStep(run.id, 'Execution policy', `blocked before dispatch: ${code} · ${message}`.slice(0, 1000));
         return { status: 'blocked', error: `execution policy blocked dispatch (${code}): ${message}`.slice(0, 1000), code };
       }
@@ -217,9 +294,27 @@ export function createGoalPromptWorker(env) {
         if (v7UnifiedSpendingOn && v7Spending) {
           try { v7Spending.releasePromptDispatch(restored.id, { reason: 'execution policy blocked before dispatch' }); spendingMutated(); } catch { /* best effort */ }
         }
+        settleWatchdogRecovery({ status: 'blocked', code, error: message });
         pushStep(run.id, 'Execution policy', `blocked before dispatch: ${code} · ${message}`.slice(0, 1000));
         return { status: 'blocked', error: `execution policy blocked dispatch (${code}): ${message}`.slice(0, 1000), code };
       }
+    }
+    // V10 R05 / SW-568 — fence-checked, idempotent dispatch-admission receipt.
+    // The durable effect is the step write; replaying the same (run, attempt)
+    // effect returns the stored receipt without writing twice, and a stale
+    // fence can never admit a dispatch.
+    if (v7Recovery && typeof v7RecoveryApi.commitPromptEffect === 'function') {
+      let admissionFailure = null;
+      try {
+        v7RecoveryApi.commitPromptEffect(restored.id, v7Recovery.fence, {
+          effectId: `prompt-dispatch:${restored.id}:${Number(restored.attempts ?? 0) || 0}`,
+          apply: () => {
+            pushStep(run.id, 'Watchdog recovery', `checkpoint cursor ${v7Recovery.cursor} · fence epoch ${v7Recovery.fence.epoch} · dispatch admitted`);
+            return { admitted: true, cursor: v7Recovery.cursor, epoch: v7Recovery.fence.epoch };
+          },
+        });
+      } catch (error) { admissionFailure = error; }
+      if (admissionFailure) return failWatchdogRecovery(admissionFailure, 'dispatch admission refused');
     }
     let outcome;
     try {
@@ -243,6 +338,9 @@ export function createGoalPromptWorker(env) {
       // V7.1 P0-01: record the failed real worker outcome for a lifecycle task
       // (only from the actual worker result path; never invents artifacts).
       try { v7Lifecycle?.recordPromptOutcome?.(restored, ctx, { status: 'failed', error: error?.message ?? String(error), code: error?.code }); } catch { /* bookkeeping must not mask the worker error */ }
+      // V10 R05 / SW-568: close the durable checkpoint from the real failure
+      // (reportLost on a terminal outcome; deferred while paused/shutdown).
+      settleWatchdogRecovery({ status: 'failed', error: error?.message ?? String(error), code: error?.code });
       throw error;
     }
     // V7 C1: settle the reservation (reconcile or release) from the real outcome.
@@ -267,6 +365,10 @@ export function createGoalPromptWorker(env) {
       try { v7Lifecycle.recordPromptOutcome(restored, ctx, outcome); }
       catch (error) { pushStep(run.id, 'Lifecycle outcome', `bookkeeping error: ${error?.message ?? error}`.slice(0, 1000)); }
     }
+    // V10 R05 / SW-568: fence-checked terminal record from the real outcome
+    // (completeCheckpoint on success, reportLost on failure/blocked/cancelled,
+    // left open for a later claim while paused/queued/waiting).
+    settleWatchdogRecovery(outcome);
     return outcome;
 
   };

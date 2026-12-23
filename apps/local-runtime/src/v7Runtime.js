@@ -27,6 +27,13 @@
 //   - Persistence is a single KV row written synchronously through one SQLite
 //     connection. That serialises concurrent callers in one process (no await
 //     between ledger check and commit). Cross-process writers are not locked.
+//
+// V10 R05 / SW-568 additive wiring: `watchdogRecovery`
+// (watchdogRecoveryWiring.js) exposes the SW-560 durable checkpoint/fence/
+// idempotent-receipt seam over the same SQLite handle + injected clock.
+// goalPromptWorker acquires a fenced checkpoint before dispatch and settles it
+// from the real worker outcome. The existing B4 watchdog DECISIONS remain
+// advisory (reassignAllowed:false); only this dispatch boundary is enforcing.
 
 import { randomUUID } from 'node:crypto';
 import {
@@ -40,6 +47,9 @@ import {
   evaluateHardwareIntelligence, runHardwareIntelligenceCycle, HardwareIntelligenceError,
   HARDWARE_PROFILE_IDS,
 } from '../../../packages/shall-product/src/hardwareIntelligence.js';
+// V10 R05 / SW-568 — production wiring for the durable watchdog recovery seam
+// (SW-560). Lazy: no table is created until a prompt actually dispatches.
+import { createWatchdogRecoveryRuntime } from './watchdogRecoveryWiring.js';
 
 export const V7_RUNTIME_STATE_KEY = 'v7.runtime.state.v1';
 export const V7_RUNTIME_STATE_SCHEMA = 'shall.v7Runtime.state.v1';
@@ -516,6 +526,10 @@ export function createV7Runtime({
     throw new V7RuntimeError('v7/invalid-db', 'createV7Runtime requires the canonical SQLite store', 500);
   }
   const clock = () => toClockMs(now);
+  // V10 R05 / SW-568 — durable checkpoint/fence/receipt wiring over the SAME
+  // caller-owned SQLite handle and the SAME injected clock as the runtime.
+  // Construction is table-free; tables are created on the first dispatch.
+  const watchdogRecovery = createWatchdogRecoveryRuntime(db, { now: clock });
   const ownerTenantId = ownerUserId
     ? (db.prepare('SELECT tenant_id FROM users WHERE id = ?').get(ownerUserId)?.tenant_id ?? null)
     : null;
@@ -2062,6 +2076,7 @@ export function createV7Runtime({
     observeWatchdog,
     observePromptRun,
     observePromptOutcome,
+    watchdogRecovery,
     notePromptStep,
     observeActivePromptRuns,
     watchdogStatus,
