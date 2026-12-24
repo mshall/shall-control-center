@@ -92,6 +92,7 @@ function ensureStatusBadges() {
 }
 const VIEW_META = {
   home: ['Home', 'What changed, what is running and what needs you'],
+  marketplace: ['Marketplace', 'Discover and reuse approved assets, templates and skills'],
   chat: ['Chat', 'Think, delegate and verify in one calm workspace'],
   code: ['Code', 'Engineering workspace with projects, execution and evidence'],
   game: ['Game Studio', 'Original games from concept to playable builds'],
@@ -141,6 +142,7 @@ const VIEW_META = {
 };
 const VIEW_META_AR = {
   home: ['الرئيسية', 'ما الذي تغيّر، وما الذي يعمل الآن، وما يحتاج إليك'],
+  marketplace: ['المتجر', 'اكتشف وأعد استخدام الأصول والقوالب والمهارات المعتمدة'],
   chat: ['المحادثة', 'فكّر ووكّل وتحقق في مساحة عمل واحدة هادئة'],
   code: ['الكود', 'مساحة هندسية فيها المشاريع والتنفيذ والأدلة'],
   game: ['استوديو الألعاب', 'ألعاب أصلية من الفكرة إلى نسخ قابلة للعب'],
@@ -3835,6 +3837,20 @@ function sidebarProjectRequiredHtml(title, body) {
   return sidebarViewEmptyHtml(title, body, '<button class="btn small" data-view="chat">Open chat</button>');
 }
 
+async function loadMarketplaceView() {
+  const el = $('#v3-view'); if (!el) return;
+  try {
+    const data = await api('/api/v1/marketplace/assets?scope=global&limit=200');
+    if (!authContentAllowed()) return;
+    const items = Array.isArray(data?.items) ? data.items : [];
+    const cards = items.length
+      ? items.map((it) => `<article class="card" data-marketplace-asset="${esc(it.id)}"><h3>${esc(it.name)}</h3><p>${esc(it.description || '')}</p><p><small>${esc(it.category)} · ${esc(it.source_provider)} · v${esc(it.version)}</small></p></article>`).join('')
+      : '<div class="empty"><h3>No assets yet</h3><p>Register an asset through the marketplace API to see it here.</p></div>';
+    el.innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>${esc(viewMetaFor('marketplace')[0])}</h2><p>${esc(viewMetaFor('marketplace')[1])}</p></div></div>${cards}</div>`;
+  } catch (error) {
+    el.innerHTML = sidebarViewEmptyHtml('Marketplace', 'The marketplace API is not enabled in this build (set SHALL_MARKETPLACE=1) or could not be reached.');
+  }
+}
 async function loadGoalsView() {
   if (!state.projectId) { $('#v3-view').innerHTML = sidebarProjectRequiredHtml('Choose a project to see Goals', 'Goals are project-scoped outcomes. Pick an explicit project to see its goals.'); return; }
   await loadGoals({ silent: true });
@@ -4000,6 +4016,7 @@ async function loadCurrentView() {
     else if (state.view === 'code-files') await loadCodeFilesView();
     else if (state.view === 'code-changes') await loadCodeChangesView();
     else if (state.view === 'code-tests') await loadCodeTestsView();
+    else if (state.view === 'marketplace') await loadMarketplaceView();
     else if (state.view === 'game-overview' || state.view === 'game-gdd' || state.view === 'game-assets'
       || state.view === 'game-builds' || state.view === 'game-play' || state.view === 'game-workforce') await loadGameSubView(state.view);
     else if (state.view === 'backlog') await loadBacklog();
