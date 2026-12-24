@@ -3,20 +3,20 @@
   "kind": "v10-r01-real-source-manifest",
   "title": "V10 R01 real checkout source-to-build manifest evidence",
   "task": "SW-404/R01",
-  "generatedAt": "2026-12-24T20:08:00.000Z",
+  "generatedAt": "2026-12-24T20:30:45.000Z",
   "evidenceLabel": "BUILT · REAL_CHECKOUT_HASHED · BLOCKED — not release-ready",
   "manifest": {
     "schema": "shall.sourceToBuildManifest.v1",
     "version": 1,
     "candidate": {
-      "id": "v10-r01-source-checkout-c79bdf64d1e3",
+      "id": "v10-r01-source-checkout-e848b812b86e",
       "version": "0.1.0",
-      "build": "c79bdf64d1e3"
+      "build": "e848b812b86e"
     },
     "repo": {
-      "commit": "c79bdf64d1e38e0419b0172545ffeccdbc6ce2dc",
-      "tree": "f62249c4137b107dbd4d21bfaeb825667821b07c",
-      "branch": "swarm/current-validation-pins-ux",
+      "commit": "e848b812b86ecd650e6980ad2ff211f5d0c066c0",
+      "tree": "9aba814463840542e81c4598937e9a653185e0d0",
+      "branch": "local-first/2026-12-24-steer",
       "channel": "stable"
     },
     "channelPlacement": null,
@@ -24,7 +24,7 @@
       "instructions": [
         {
           "step": "checkout",
-          "command": "git checkout c79bdf64d1e38e0419b0172545ffeccdbc6ce2dc"
+          "command": "git checkout e848b812b86ecd650e6980ad2ff211f5d0c066c0"
         },
         {
           "step": "install",
@@ -573,7 +573,7 @@
     },
     "source": {
       "fileCount": 2052,
-      "totalBytes": 66955654,
+      "totalBytes": 66957371,
       "files": [
         {
           "path": ".github/ci-budget.json",
@@ -827,8 +827,8 @@
         },
         {
           "path": "apps/local-runtime/src/marketplaceRoutes.js",
-          "size": 3497,
-          "sha256": "5af0e523b73df2f6143e35da8ae4f2c1f15bc77f457b38b6a7b038704a1ea8f7"
+          "size": 3636,
+          "sha256": "7205c1cddad6597bb41784315b22de5325cb56d4969acc976b16397cb5fdb8d5"
         },
         {
           "path": "apps/local-runtime/src/missionControlPresenter.js",
@@ -1267,8 +1267,8 @@
         },
         {
           "path": "apps/local-runtime/test/marketplace-routes.test.js",
-          "size": 3249,
-          "sha256": "dce64390dd3b3e34304c776f4d20ba2a4a063bdb0e3ed94d5ef452a43609fdff"
+          "size": 3600,
+          "sha256": "96b02b876e9707e4efd6e23531c10d9be199e23c328310299cc2409b7208f4ed"
         },
         {
           "path": "apps/local-runtime/test/ops-cli.test.js",
@@ -8452,8 +8452,8 @@
         },
         {
           "path": "packages/shall-marketplace/src/index.js",
-          "size": 7697,
-          "sha256": "c074131a8c2a1a70b22bd0691f94217b017b09df367e0bb1591aa0b6b50c2829"
+          "size": 8411,
+          "sha256": "cd3519fc318f061e47fb51eadd20f4d4556bef52cb14b409bc431b163e55abd2"
         },
         {
           "path": "packages/shall-marketplace/src/providers.js",
@@ -8462,8 +8462,8 @@
         },
         {
           "path": "packages/shall-marketplace/test/marketplace.test.js",
-          "size": 4152,
-          "sha256": "1e80bd153f080130add7f7cec53c8a1266cdb75ef12cc74b05e64ded5f43ca20"
+          "size": 4665,
+          "sha256": "08628b45dda6da7ec70d1e5efc977427299965b3e06e0987a0586c1c14b983fb"
         },
         {
           "path": "packages/shall-marketplace/test/providers.test.js",
@@ -10889,7 +10889,7 @@
         "evidence": null
       }
     ],
-    "assembledAt": "2026-12-24T20:08:00.000Z",
+    "assembledAt": "2026-12-24T20:30:45.000Z",
     "releaseGate": {
       "status": "blocked",
       "blocks": [
@@ -10951,14 +10951,14 @@
         }
       ]
     },
-    "digest": "sha256:cc57e9e291652687329b1c035f1fa84c8074f08b8d7484a197faac4b519e4b0d"
+    "digest": "sha256:52bddbe9e8589142ffb2dd3517e5b2200be1885468b2deecb7200f609e72fd97"
   },
   "validation": {
     "schema": "shall.sourceToBuildManifest.validation.v1",
     "version": 1,
     "manifestSchema": "shall.sourceToBuildManifest.v1",
-    "manifestDigest": "sha256:cc57e9e291652687329b1c035f1fa84c8074f08b8d7484a197faac4b519e4b0d",
-    "recomputedDigest": "sha256:cc57e9e291652687329b1c035f1fa84c8074f08b8d7484a197faac4b519e4b0d",
+    "manifestDigest": "sha256:52bddbe9e8589142ffb2dd3517e5b2200be1885468b2deecb7200f609e72fd97",
+    "recomputedDigest": "sha256:52bddbe9e8589142ffb2dd3517e5b2200be1885468b2deecb7200f609e72fd97",
     "digestValid": true,
     "valid": false,
     "gateStatus": "blocked",
@@ -11088,8 +11088,8 @@
   },
   "summary": {
     "manifestSchema": "shall.sourceToBuildManifest.v1",
-    "manifestDigest": "sha256:cc57e9e291652687329b1c035f1fa84c8074f08b8d7484a197faac4b519e4b0d",
-    "recomputedDigest": "sha256:cc57e9e291652687329b1c035f1fa84c8074f08b8d7484a197faac4b519e4b0d",
+    "manifestDigest": "sha256:52bddbe9e8589142ffb2dd3517e5b2200be1885468b2deecb7200f609e72fd97",
+    "recomputedDigest": "sha256:52bddbe9e8589142ffb2dd3517e5b2200be1885468b2deecb7200f609e72fd97",
     "digestValid": true,
     "valid": false,
     "gateStatus": "blocked",
@@ -11129,7 +11129,7 @@
       "dotGit": 0
     },
     "includedFileCount": 2052,
-    "includedTotalBytes": 66955654,
+    "includedTotalBytes": 66957371,
     "skippedNonRegular": [
       {
         "path": "vendor/cezar",
