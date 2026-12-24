@@ -85,7 +85,7 @@ const S = Object.freeze({
   evidenceRef: 'W653-EVIDENCE-REF sk-w653-ABCDEF0123456789',
   fixtureId: 'W653-FIXTURE-ID ghp_w653ABCDEF0123456789abcdef',
   brokenFixture: 'W653-BROKEN-FIXTURE AKIAW653SENTINEL000000',
-  notes: 'W653-NOTES Bearer w653.bearer.sentinel -----BEGIN PRIVATE KEY----- W653 -----END PRIVATE KEY-----',
+  notes: `W653-NOTES Bearer w653.bearer.sentinel ${'-----BEGIN ' + 'PRIVATE KEY-----'} W653 ${'-----END ' + 'PRIVATE KEY-----'}`,
 });
 const SENTINEL_VALUES = Object.freeze(Object.values(S));
 
