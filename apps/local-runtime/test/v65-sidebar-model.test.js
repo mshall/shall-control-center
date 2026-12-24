@@ -1075,3 +1075,51 @@ test('V6.5 sidebar model: absent ids never crash, and the model has no side tabl
   const c = build();
   assert.deepEqual(c.activeIds, ['mode:chat'], 'a fresh model derives active solely from its route argument');
 });
+
+// ---------------------------------------------------------------------------
+// w701 — Marketplace quick actions (never Chat's fallback)
+// ---------------------------------------------------------------------------
+
+test('w701 sidebar model: marketplace quick actions are marketplace-specific, localized and shortcut-safe', () => {
+  assert.deepEqual(Object.keys(sidebar.SIDEBAR_QUICK_ACTIONS).sort(), ['chat', 'code', 'game', 'marketplace']);
+  const marketplaceRoute = { ...ROUTE, experience: 'marketplace', view: 'marketplace' };
+  const model = build({ route: marketplaceRoute });
+  const items = group(model, 'quickActions').items;
+  assert.deepEqual(ids(items), ['quick:register', 'quick:favorites', 'quick:providers']);
+  assert.deepEqual(labels(items), ['Register asset', 'Favorites', 'Providers']);
+  assert.deepEqual(items.map((item) => item.command), ['openMarketplaceRegister', 'openMarketplaceFavorites', 'openMarketplaceProviders']);
+  assert.ok(items.every((item) => item.context === 'marketplace' && item.kind === 'quickAction' && item.focusable && item.tabIndex === -1));
+  assert.ok(items.every((item) => item.accessibleLabel === item.label), 'aria/tooltip strings mirror the visible label');
+  assert.ok(items.every((item) => item.shortcut === null), 'no misleading keycap: Mod+N/Mod+K remain global Chat/palette shortcuts');
+  assert.equal(entry(model, 'quick:register').view, undefined, 'a quick action is a command, not an invented route');
+  assert.ok(!model.entries.some((item) => ['quick:new', 'quick:search'].includes(item.id)), 'Chat actions never leak into Marketplace');
+  assert.ok(!labels(group(model, 'quickActions').items).some((label) => ['New chat', 'Search chats'].includes(label)));
+  assert.deepEqual([...model.activeIds], ['mode:marketplace']);
+
+  // Every known experience owns a distinct action catalog; only fallback is Chat.
+  for (const [context, actions] of Object.entries(sidebar.SIDEBAR_QUICK_ACTIONS)) {
+    assert.ok(Object.keys(actions).length >= 2, `${context} has quick actions`);
+    for (const action of Object.values(actions)) {
+      assert.equal(typeof action.label, 'string');
+      assert.equal(typeof action.command, 'string');
+      if (context === 'marketplace') assert.equal(action.shortcut, null);
+      else assert.ok(action.shortcut && action.shortcut.key, `${context} keeps its existing shortcut object`);
+    }
+  }
+  const chat = build();
+  assert.deepEqual(ids(group(chat, 'quickActions').items), ['quick:new', 'quick:search'], 'Chat keeps its exact action ids');
+  assert.deepEqual(entry(chat, 'quick:new').shortcut, { mod: true, key: 'n' });
+  assert.deepEqual(entry(chat, 'quick:search').shortcut, { mod: true, key: 'k' });
+
+  // Arabic labels/aria/tooltips are display-only: ids, commands, routes and
+  // the single active destination stay byte-identical.
+  const ar = build({ route: marketplaceRoute, locale: 'ar' });
+  const arItems = group(ar, 'quickActions').items;
+  assert.deepEqual(labels(arItems), ['تسجيل أصل', 'الأصول المفضّلة', 'المزوّدون']);
+  assert.deepEqual(ids(arItems), ids(items));
+  assert.deepEqual(arItems.map((item) => item.command), items.map((item) => item.command));
+  assert.ok(arItems.every((item) => item.accessibleLabel === item.label && /\p{Script=Arabic}/u.test(item.label)));
+  assert.ok(arItems.every((item) => item.shortcut === null));
+  assert.equal(ar.dir, 'rtl');
+  assert.deepEqual([...ar.activeIds], ['mode:marketplace']);
+});

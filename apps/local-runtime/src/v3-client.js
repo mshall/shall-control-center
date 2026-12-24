@@ -2771,6 +2771,7 @@ function sidebarAccountInput() {
 const SIDEBAR_ICONS = {
   'mode:chat': '◌', 'mode:code': '⌘', 'mode:game': '✦',
   'quick:new': '＋', 'quick:search': '⌕',
+  'quick:register': '＋', 'quick:favorites': '★', 'quick:providers': '▦',
   'work:goals': '◎', 'work:queue': '↥', 'work:backlog': '☰', 'work:progress': '◔', 'work:needsAction': '◉',
   'tool:agents': '◇', 'tool:plugins': '⬡', 'tool:automations': '◷', 'tool:knowledge': '▤', 'tool:artifacts': '▣',
   'modeView:code-files': '▢', 'modeView:code-changes': '⇄', 'modeView:code-tests': '✓',
@@ -2811,7 +2812,7 @@ function renderSidebarEntryHtml(entry) {
     : '';
   const shortcut = entry.shortcut ? `<kbd class="sidebar-shortcut" aria-hidden="true">${esc(sidebarShortcutText(entry.shortcut))}</kbd>` : '';
   const label = `<span class="sidebar-entry-icon" aria-hidden="true">${icon}</span><span class="sidebar-label">${esc(entry.label)}</span>`;
-  const button = `<button type="button" class="sidebar-entry${entry.kind === 'mode' ? ' sidebar-mode' : ''}${entry.active ? ' active' : ''}" data-sidebar-id="${esc(entry.id)}"${kind}${view}${command}${primary} aria-label="${esc(entry.accessibleLabel || entry.label)}" title="${esc(entry.accessibleLabel || entry.label)}" tabindex="${entry.tabIndex}"${current}${entry.disabled ? ' disabled' : ''}>${label}${badge}${shortcut}</button>`;
+  const button = `<button type="button" class="sidebar-entry${entry.kind === 'mode' ? ' sidebar-mode' : ''}${entry.active ? ' active' : ''}" data-sidebar-id="${esc(entry.id)}"${kind}${view}${command}${primary} data-sidebar-roving="1" aria-label="${esc(entry.accessibleLabel || entry.label)}" title="${esc(entry.accessibleLabel || entry.label)}" tabindex="${entry.tabIndex}"${current}${entry.disabled ? ' disabled' : ''}>${label}${badge}${shortcut}</button>`;
   if (entry.kind === 'conversation') {
     return `<div class="sidebar-conversation-row${entry.active ? ' active' : ''}">${button}<button type="button" class="conv-more sidebar-conversation-more" data-sidebar-conversation-menu="${esc(entry.conversationId || '')}" aria-label="${esc(uiText('conversationActions', 'Conversation actions'))}">···</button></div>`;
   }
@@ -2826,7 +2827,7 @@ function renderSidebarContextHtml(group) {
   const fields = (group.items || []).map((entry) => {
     const selectId = entry.kind === 'workspaceSelect' ? 'v3-sidebar-workspace' : 'v3-sidebar-project';
     const options = (entry.options || []).map((option) => `<option value="${esc(option.value)}"${option.current ? ' selected' : ''}${option.disabled ? ' disabled' : ''}>${esc(option.label)}</option>`).join('');
-    return `<div class="sidebar-context-field"><label class="sr-only" for="${selectId}">${esc(entry.accessibleLabel || entry.label)}</label><select id="${selectId}" class="soft-select sidebar-select" data-sidebar-select="${esc(entry.id)}" aria-label="${esc(entry.accessibleLabel || entry.label)}" tabindex="${entry.tabIndex}"${entry.disabled ? ' disabled' : ''}>${options}</select></div>`;
+    return `<div class="sidebar-context-field"><label class="sr-only" for="${selectId}">${esc(entry.accessibleLabel || entry.label)}</label><select id="${selectId}" class="soft-select sidebar-select" data-sidebar-select="${esc(entry.id)}" data-sidebar-roving="1" aria-label="${esc(entry.accessibleLabel || entry.label)}" tabindex="${entry.tabIndex}"${entry.disabled ? ' disabled' : ''}>${options}</select></div>`;
   }).join('');
   return `<section class="sidebar-group sidebar-context" data-sidebar-group="context" role="region" aria-labelledby="sidebar-heading-context"><div class="sr-only" id="sidebar-heading-context">${esc(group.label)}</div>${fields}</section>`;
 }
@@ -2845,7 +2846,7 @@ function renderSidebarSectionHtml(group) {
   const headingId = group.headingId || `sidebar-heading-${group.id}`;
   const toggle = group.toggle;
   const toggleHtml = toggle
-    ? `<button type="button" class="sidebar-group-toggle" data-sidebar-toggle="${esc(group.id)}" aria-expanded="${esc(toggle.ariaExpanded)}" aria-controls="${esc(toggle.ariaControls)}" aria-label="${esc(toggle.accessibleLabel)}" tabindex="${toggle.tabIndex}"><span class="sidebar-group-title">${esc(group.label)}</span><span class="sidebar-chevron" aria-hidden="true">▾</span></button>`
+    ? `<button type="button" class="sidebar-group-toggle" data-sidebar-toggle="${esc(group.id)}" data-sidebar-roving="1" aria-expanded="${esc(toggle.ariaExpanded)}" aria-controls="${esc(toggle.ariaControls)}" aria-label="${esc(toggle.accessibleLabel)}" tabindex="${toggle.tabIndex}"><span class="sidebar-group-title">${esc(group.label)}</span><span class="sidebar-chevron" aria-hidden="true">▾</span></button>`
     : `<span class="sidebar-group-title">${esc(group.label)}</span>`;
   const items = (group.items || []).map((entry) => renderSidebarEntryHtml(entry)).join('');
   const empty = group.empty && group.emptyMessage ? `<div class="sidebar-empty muted small">${esc(group.emptyMessage)}</div>` : '';
@@ -2937,6 +2938,7 @@ function syncSidebarChrome(model) {
       anchor.setAttribute('href', brand.href || '/v3');
       anchor.setAttribute('aria-label', brand.label || brand.accessibleLabel || 'Shall Control Center');
       anchor.setAttribute('data-sidebar-id', 'brand');
+      anchor.setAttribute('data-sidebar-roving', '1');
       anchor.setAttribute('tabindex', String(brand.tabIndex));
     }
   }
@@ -2944,6 +2946,7 @@ function syncSidebarChrome(model) {
   const accountButton = $('#v3-account-button');
   if (account && accountButton) {
     accountButton.setAttribute('data-sidebar-id', 'account');
+    accountButton.setAttribute('data-sidebar-roving', '1');
     accountButton.setAttribute('tabindex', String(account.tabIndex));
   }
 }
@@ -3062,7 +3065,10 @@ function focusSidebarTarget(id) {
 
 function applySidebarRoving(focusId) {
   if (typeof document.querySelectorAll !== 'function') return;
-  for (const el of $$('#v3-sidebar [data-sidebar-id], #v3-sidebar [data-sidebar-toggle], #v3-sidebar [data-sidebar-select]')) {
+  // Only the sidebar navigation model's controls carry data-sidebar-roving.
+  // The workspace tree is a separate nested role=tree/list composite with its
+  // own roving tab stop (data-tree-row-target); never tabindex=-1 its rows.
+  for (const el of $$('#v3-sidebar [data-sidebar-roving]')) {
     const id = sidebarIdForElement(el);
     if (!id) continue;
     el.setAttribute('tabindex', id === focusId ? '0' : '-1');
@@ -3106,10 +3112,41 @@ function handleSidebarFocusIn(e) {
   if (id) sidebarFocusId = id;
 }
 
+async function openMarketplaceQuickView(command) {
+  if (!['openMarketplaceRegister', 'openMarketplaceFavorites', 'openMarketplaceProviders'].includes(command)) return false;
+  // Use the existing Marketplace in-view states only: the register form, the
+  // favorites list (state.marketplaceFavOnly) and the providers view
+  // (state.marketplaceProvidersView). Clear deeper collection state so the
+  // quick action lands on a deterministic existing view.
+  state.marketplaceProvidersView = command === 'openMarketplaceProviders';
+  state.marketplaceFavOnly = command === 'openMarketplaceFavorites';
+  state.marketplaceCollectionsView = false;
+  state.marketplaceCollectionId = null;
+  if (state.view === 'marketplace' && state.primaryTab === 'marketplace') {
+    // Same-route quick actions bypass navigateAction, so close an open mobile
+    // drawer explicitly before painting the in-view destination (main was
+    // inert and the register field could not receive focus while it stayed open).
+    closeSidebar('navigate');
+    await loadMarketplaceView();
+  } else if (!await navigateAction({ type: 'navigate', experience: 'marketplace', view: 'marketplace', source: 'sidebar-quick' })) {
+    return false;
+  }
+  if (state.view !== 'marketplace' || state.primaryTab !== 'marketplace') return false;
+  if (command === 'openMarketplaceRegister') {
+    const input = $('#v3-marketplace-register-name');
+    if (input && typeof input.focus === 'function') { try { input.focus(); } catch { /* focus is best-effort */ } }
+  }
+  return true;
+}
+
 async function runSidebarQuickAction(entry) {
   const command = entry && entry.command;
   if (command === 'newChat') { await newChat(); return; }
   if (command === 'openSearch') { openPalette(); return; }
+  if (command === 'openMarketplaceRegister' || command === 'openMarketplaceFavorites' || command === 'openMarketplaceProviders') {
+    await openMarketplaceQuickView(command);
+    return;
+  }
   if (command === 'newCodeTask') {
     if (state.view !== 'code') await navigateAction({ type: 'navigate', experience: 'code', view: 'code', source: 'sidebar-quick' });
     const input = $('#v3-input'); if (input && typeof input.focus === 'function') input.focus();
@@ -4013,7 +4050,7 @@ async function loadMarketplaceView() {
     const cards = items.length
       ? items.map((it) => `<button type="button" class="card" data-marketplace-detail="${esc(it.id)}"><h3>${esc(it.name)}</h3><p>${esc(it.description || '')}</p><p><small>${esc(it.category)} · ${esc(it.source_provider)} · v${esc(it.version)}</small></p></button>`).join('')
       : '<div class="empty"><h3>No assets yet</h3><p>Register an asset through the marketplace API to see it here.</p></div>';
-    el.innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>${esc(viewMetaFor('marketplace')[0])}</h2><p>${esc(viewMetaFor('marketplace')[1])}</p></div></div><button type="button" class="btn small" data-marketplace-fav-view="${favOnly ? 'all' : 'fav'}">${favOnly ? 'All assets' : 'Favorites'}</button><button type="button" class="btn small" data-marketplace-collections-view="1">Collections</button><button type="button" class="btn small" data-marketplace-providers-view="1">Providers</button><form id="v3-marketplace-search-form" class="row"><input id="v3-marketplace-search" name="q" value="${esc(q)}" placeholder="Search assets" aria-label="Search assets"><select id="v3-marketplace-category" name="category" aria-label="Filter by category"><option value="">All categories</option>${['ui_component','website_template','mobile_template','3d_asset','motion_vfx','game_asset','design_system','code_library','project_starter','ai_skill','workflow','plugin_integration','ai_development'].map((c) => `<option value="${c}"${cat===c?' selected':''}>${c}</option>`).join('')}</select><button class="btn small" type="submit">Search</button></form><form id="v3-marketplace-register-form" class="row"><input name="name" placeholder="Asset name" required aria-label="Asset name"><select name="category" aria-label="Asset category">${['ui_component','website_template','mobile_template','3d_asset','motion_vfx','game_asset','design_system','code_library','project_starter','ai_skill','workflow','plugin_integration','ai_development'].map((c) => `<option value="${c}">${c}</option>`).join('')}</select><input name="description" placeholder="Description" aria-label="Description"><select name="visibility" aria-label="Visibility"><option value="private">private</option><option value="project">project</option><option value="workspace">workspace</option><option value="shared">shared</option><option value="global">global</option></select><button class="btn small" type="submit">Register</button></form>${cards}</div>`;
+    el.innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>${esc(viewMetaFor('marketplace')[0])}</h2><p>${esc(viewMetaFor('marketplace')[1])}</p></div></div><button type="button" class="btn small" data-marketplace-fav-view="${favOnly ? 'all' : 'fav'}">${favOnly ? 'All assets' : 'Favorites'}</button><button type="button" class="btn small" data-marketplace-collections-view="1">Collections</button><button type="button" class="btn small" data-marketplace-providers-view="1">Providers</button><form id="v3-marketplace-search-form" class="row"><input id="v3-marketplace-search" name="q" value="${esc(q)}" placeholder="Search assets" aria-label="Search assets"><select id="v3-marketplace-category" name="category" aria-label="Filter by category"><option value="">All categories</option>${['ui_component','website_template','mobile_template','3d_asset','motion_vfx','game_asset','design_system','code_library','project_starter','ai_skill','workflow','plugin_integration','ai_development'].map((c) => `<option value="${c}"${cat===c?' selected':''}>${c}</option>`).join('')}</select><button class="btn small" type="submit">Search</button></form><form id="v3-marketplace-register-form" class="row"><input id="v3-marketplace-register-name" name="name" placeholder="Asset name" required aria-label="Asset name"><select name="category" aria-label="Asset category">${['ui_component','website_template','mobile_template','3d_asset','motion_vfx','game_asset','design_system','code_library','project_starter','ai_skill','workflow','plugin_integration','ai_development'].map((c) => `<option value="${c}">${c}</option>`).join('')}</select><input name="description" placeholder="Description" aria-label="Description"><select name="visibility" aria-label="Visibility"><option value="private">private</option><option value="project">project</option><option value="workspace">workspace</option><option value="shared">shared</option><option value="global">global</option></select><button class="btn small" type="submit">Register</button></form>${cards}</div>`;
   } catch (error) {
     el.innerHTML = sidebarViewEmptyHtml('Marketplace', 'The marketplace API is not enabled in this build (set SHALL_MARKETPLACE=1) or could not be reached.');
   }
