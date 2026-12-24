@@ -10,7 +10,7 @@ This directory contains the **interim personal-install macOS app wrapper**, not 
 
 The **V6.3 native Swift/WKWebView host** is a separate implementation and is not built or installed by this script. This wrapper is the browser-hosted interim option; starting this app does not launch or embed the native host.
 
-> **Compatibility path:** the bundle directory, executable and icon filename keep their original technical names (`Shall Control Center.app`, `Contents/MacOS/Shall`, `Shall.icns`) so existing install, update and launcher scripts keep working. Finder, the Dock, menus, windows and alerts show **Vanthor** through `CFBundleDisplayName`/`CFBundleName` and the native host strings. Renaming those technical paths needs a coordinated installer/updater migration.
+> **Compatibility path:** the bundle directory, executable and icon filename keep their original technical names (the bundle path below, `Contents/MacOS/Shall`, `Shall.icns`) so existing install, update and launcher scripts keep working. Finder, the Dock, menus, windows and alerts show **Vanthor** through `CFBundleDisplayName`/`CFBundleName` and the native host strings. Renaming those technical paths needs a coordinated installer/updater migration.
 
 ## Install locally
 
@@ -21,7 +21,7 @@ open "$HOME/Applications/Shall Control Center.app"
 
 The installer creates `~/Applications/Shall Control Center.app` and records the local repository path, the absolute Node executable path and the preferred port in the bundle's `Contents/Resources/runtime-config` (mode `0644`, shell-compatible quoted values). The launcher reads that bundle config as data — it never sources or evaluates it. `SHALL_PORT=4123 bash scripts/install-macos-app.sh` sets a different preferred port.
 
-`--target <Applications directory>` installs into another directory (used by tests and supported for space/Unicode paths). The installer stages inside that directory, validates the Info.plist (`plutil -lint`), launcher syntax (`bash -n`) and bundle identity before replacing anything. An existing wrapper is moved to a timestamped `.Shall Control Center.app.backup-...` entry in the same directory; it is restored automatically if the new bundle fails post-install validation, and is kept afterwards for manual rollback. An unrelated target or a bundle with another identity is refused and left untouched. The installer does not modify system security settings, launch-at-login or network configuration. It writes no fixed shared `/tmp` log.
+`--target <Applications directory>` installs into another directory (used by tests and supported for space/Unicode paths). The installer stages inside that directory, validates the Info.plist (`plutil -lint`), launcher syntax (`bash -n`) and bundle identity before replacing anything. An existing wrapper is moved to a hidden timestamped backup entry in the same directory; it is restored automatically if the new bundle fails post-install validation, and is kept afterwards for manual rollback. An unrelated target or a bundle with another identity is refused and left untouched. The installer does not modify system security settings, launch-at-login or network configuration. It writes no fixed shared `/tmp` log.
 
 Launcher output and errors go to `~/Library/Application Support/Shall Control Center/Logs/launcher.log` (or `Contents/Resources/Logs` inside the bundle if `HOME` is unavailable). Runtime logs remain under the operations CLI (`node scripts/shall.mjs logs`).
 
