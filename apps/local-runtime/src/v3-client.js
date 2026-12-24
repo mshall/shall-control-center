@@ -31577,6 +31577,21 @@ const HELP_UI_TEXT = {
     openedAnnounce: 'Help Center opened', homeAnnounce: 'Help Center home',
     articleLoaded: 'Article opened', sectionLoaded: 'Section focused',
     availableSections: 'Available sections',
+    scopeSearching: 'Search is limited to this context', scopeLabel: 'Scope', clearScope: 'Search all help',
+    scopeCleared: 'Scope cleared — searching all help',
+    scopeInvalidTitle: 'This help scope is not valid',
+    scopeInvalidBody: 'The requested help scope was rejected. Nothing was searched outside that scope.',
+    invalidScopeKeys: 'Invalid scope keys',
+    noScopedResultsTitle: 'No help in this scope',
+    noScopedResultsBody: 'This context has no matching help. The search was not widened to all help — clear the scope to search everything.',
+    contextLoading: 'Loading the localized help section…',
+    contextErrorTitle: 'The contextual help lookup failed',
+    contextResolvedKicker: 'Localized section from the help runtime',
+    deepLink: 'Deep link', quickAnswer: 'Quick answer',
+    contextLocalOnly: 'The runtime context lookup returned no registry match for this topic; the locally embedded answer is shown. It did not widen to all help.',
+    contextEmptyNote: 'No help topic is mapped to this control yet. The scope was not widened to all help.',
+    contextInvalidNote: 'The runtime rejected the help scope; nothing was widened to all help.',
+    contextLoaded: 'Contextual help loaded',
   },
   ar: {
     title: 'مركز المساعدة', subtitle: 'دليل محلي للقراءة فقط لهذا التشغيل — لا ينفّذ أي إجراء.',
@@ -31610,6 +31625,21 @@ const HELP_UI_TEXT = {
     openedAnnounce: 'تم فتح مركز المساعدة', homeAnnounce: 'الصفحة الرئيسية لمركز المساعدة',
     articleLoaded: 'تم فتح المقال', sectionLoaded: 'تم التركيز على القسم',
     availableSections: 'الأقسام المتاحة',
+    scopeSearching: 'البحث محصور في هذا السياق', scopeLabel: 'النطاق', clearScope: 'ابحث في كل المساعدة',
+    scopeCleared: 'تم مسح النطاق — البحث الآن في كل المساعدة',
+    scopeInvalidTitle: 'نطاق المساعدة هذا غير صالح',
+    scopeInvalidBody: 'رُفض نطاق المساعدة المطلوب. لم يُبحث خارج ذلك النطاق.',
+    invalidScopeKeys: 'مفاتيح النطاق غير الصالحة',
+    noScopedResultsTitle: 'لا توجد مساعدة في هذا النطاق',
+    noScopedResultsBody: 'لا توجد مساعدة مطابقة في هذا السياق. لم يتّسع البحث إلى كل المساعدة — امسح النطاق للبحث في الكل.',
+    contextLoading: 'جارٍ تحميل قسم المساعدة المترجم…',
+    contextErrorTitle: 'فشل البحث عن المساعدة السياقية',
+    contextResolvedKicker: 'قسم مترجم من تشغيل المساعدة',
+    deepLink: 'رابط مباشر', quickAnswer: 'إجابة سريعة',
+    contextLocalOnly: 'لم يُرجع البحث السياقي في التشغيل أي تطابق مسجّل لهذا الموضوع؛ تُعرض الإجابة المضمّنة محلياً. لم يتّسع النطاق إلى كل المساعدة.',
+    contextEmptyNote: 'لا يوجد موضوع مساعدة مرتبط بهذا العنصر بعد. لم يتّسع النطاق إلى كل المساعدة.',
+    contextInvalidNote: 'رفض التشغيل نطاق المساعدة؛ لم يتّسع شيء إلى كل المساعدة.',
+    contextLoaded: 'تم تحميل المساعدة السياقية',
   },
 };
 
@@ -31868,8 +31898,9 @@ const HELP_UI_STATE = {
   search: null, searchLoading: false, searchError: null,
   article: null, anchor: null, activeAnchor: null, articleLoading: false,
   contextual: null, error: null,
+  scope: null, contextData: null, contextError: null, contextLoading: false,
   stack: [], opener: null, openerKey: null, snapshot: null,
-  dataSeq: 0, searchSeq: 0, articleSeq: 0,
+  dataSeq: 0, searchSeq: 0, articleSeq: 0, contextSeq: 0,
 };
 
 let helpUiBound = false;
@@ -31877,6 +31908,59 @@ let HELP_SEARCH_TIMER = null;
 let helpHookObserver = null;
 let helpHookSweepTimer = null;
 let helpFocusAfterRender = null;
+
+// V10 UX-HELP-UI-SCOPE — the Help Center's current search scope.
+// A contextual `?` open pins search to its helpId (and, only when the
+// contextual article is tagged for it, the current route's screen). The
+// scope is ANDed by the runtime; an unknown/invalid scope returns zero rows
+// and never widens to all help. Clearing it restores the normal unscoped UI.
+function helpScopeForHelpId(helpId, articleId) {
+  const id = String(helpId || '').trim();
+  if (!id) return null;
+  let candidate = '';
+  try { candidate = (typeof state !== 'undefined' && state && typeof state.view === 'string') ? state.view : ''; } catch { candidate = ''; }
+  if (candidate === 'code-files') candidate = 'files';
+  let screen = '';
+  const articles = (HELP_UI_STATE.bundle && Array.isArray(HELP_UI_STATE.bundle.articles)) ? HELP_UI_STATE.bundle.articles : [];
+  if (candidate && articles.length) {
+    const entry = helpContextualEntry(id);
+    const wanted = String(articleId || (entry && entry.slug) || '');
+    const article = wanted ? articles.find((a) => a && (a.id === wanted || a.slug === wanted)) : null;
+    // Only send a screen the contextual article is actually tagged for; a
+    // guessed/unknown screen would legitimately fail closed to zero rows.
+    if (article && Array.isArray(article.screens) && article.screens.includes(candidate)) screen = candidate;
+  }
+  return { helpId: id, screen };
+}
+
+function helpScopeText(scope) {
+  if (!scope) return '';
+  const bits = [];
+  if (scope.helpId) bits.push(`helpId=${scope.helpId}`);
+  if (scope.screen) bits.push(`screen=${scope.screen}`);
+  return bits.join(' · ');
+}
+
+function helpScopeParams(params, scope) {
+  if (scope) {
+    if (scope.helpId) params.set('helpId', scope.helpId);
+    if (scope.screen) params.set('screen', scope.screen);
+  }
+  return params;
+}
+
+function helpScopeBarHtml() {
+  const scope = HELP_UI_STATE.scope;
+  if (!scope || (!scope.helpId && !scope.screen)) return '';
+  const bits = [];
+  if (scope.helpId) bits.push(`<span data-help-scope-key="helpId">helpId <code dir="ltr">${esc(scope.helpId)}</code></span>`);
+  if (scope.screen) bits.push(`<span data-help-scope-key="screen">screen <code dir="ltr">${esc(scope.screen)}</code></span>`);
+  return `<div class="help-search-filters help-scope-bar" data-help-scope="1" data-help-scope-help-id="${esc(scope.helpId || '')}" data-help-scope-screen="${esc(scope.screen || '')}" role="group" aria-label="${esc(helpT('scopeLabel'))}">
+    <span class="muted small">${esc(helpT('scopeSearching'))} · ${esc(helpT('scopeLabel'))}:</span>
+    ${bits.join(' ')}
+    <button type="button" class="btn small" data-help-scope-clear>${esc(helpT('clearScope'))}</button>
+  </div>`;
+}
 
 function helpUiLocale() {
   return (typeof document !== 'undefined' && document.documentElement && document.documentElement.lang === 'ar') ? 'ar' : 'en';
@@ -31992,6 +32076,7 @@ function helpSearchbarHtml() {
       <select id="v3-help-category" class="select help-category">${helpCategoryOptionsHtml()}</select>
       <span class="muted small help-locale-note" data-help-locale="${esc(HELP_UI_STATE.locale)}">${HELP_UI_STATE.locale === 'ar' ? 'العربية' : 'English'}</span>
     </div>
+    <div id="v3-help-scope" data-help-scope-host="1">${helpScopeBarHtml()}</div>
   </div>`;
 }
 
@@ -32073,31 +32158,99 @@ function helpArticleHtml() {
   </article>`;
 }
 
+function helpContextErrorHtml(e) {
+  const remedy = helpRemedy(e) || helpT('remedyGeneric');
+  return `<div class="help-state help-error" role="alert" tabindex="-1" data-help-context-error="1" data-help-error-status="${esc(String(e.status || 0))}" data-help-error-code="${esc(e.code || '')}" data-help-error-reason="${esc(e.reason || '')}">
+    <h3>${esc(helpT('contextErrorTitle'))}</h3>
+    <p>${esc(e.message || '')}</p>
+    <dl class="help-error-detail">
+      ${e.status ? `<dt>HTTP</dt><dd><code dir="ltr">${esc(String(e.status))}</code></dd>` : ''}
+      ${e.code ? `<dt>Code</dt><dd><code dir="ltr">${esc(e.code)}</code></dd>` : ''}
+      ${e.reason ? `<dt>Reason</dt><dd><code dir="ltr">${esc(e.reason)}</code></dd>` : ''}
+    </dl>
+    <p class="help-remedy"><strong>${esc(helpT('remedyLabel'))}</strong> ${esc(remedy)}</p>
+    <div class="help-state-actions">
+      <button type="button" class="btn primary" data-help-retry-context>${esc(helpT('retry'))}</button>
+      <button type="button" class="btn" data-help-scope-clear>${esc(helpT('clearScope'))}</button>
+    </div>
+  </div>`;
+}
+
+// Contextual `?` Help: the runtime /api/v1/help/context answer (localized
+// article/section text + deep link) is primary; the embedded registry answer
+// stays as a labelled local summary. A zero/invalid lookup fails closed with a
+// visible explanation — it never silently shows the unscoped corpus.
 function helpContextualHtml() {
   const s = HELP_UI_STATE;
   const c = s.contextual;
   if (!c) return '';
   const loc = s.locale === 'ar' ? 'ar' : 'en';
-  const entry = c.entry;
-  if (!entry) {
-    return `<div class="help-context" data-help-context-id="${esc(c.helpId)}">
-      <p class="help-context-kicker muted small">${esc(helpT('contextualKicker'))}</p>
-      <h2 id="help-context-title" tabindex="-1">${esc(helpT('noHelpMapped'))}</h2>
-      <div class="help-context-actions"><button type="button" class="btn" data-help-home>${esc(helpT('allHelp'))}</button><button type="button" class="btn" data-help-close>${esc(helpT('closeShort'))}</button></div>
-    </div>`;
+  const entry = c.entry || null;
+  const text = entry ? ((entry[loc] && entry[loc].title) ? entry[loc] : entry.en) : null;
+  const data = s.contextData;
+  const match = (data && Array.isArray(data.matches)) ? data.matches[0] : null;
+  const invalid = Boolean(data && data.scopeInvalid === true);
+  const stateName = s.contextError ? 'error' : invalid ? 'invalid' : match ? 'ready' : data ? 'empty' : 'loading';
+  const legacyRef = entry ? `${entry.slug}#${entry.anchor}` : '';
+  const matchDeepLink = match && typeof match.deepLink === 'string' && match.deepLink ? match.deepLink : '';
+  const ref = matchDeepLink || legacyRef;
+  const entryTitle = text && text.title ? text.title : '';
+  const heading = entryTitle || (stateName === 'error' ? helpT('contextErrorTitle')
+    : stateName === 'invalid' ? helpT('scopeInvalidTitle')
+    : stateName === 'empty' ? helpT('noHelpMapped')
+    : stateName === 'loading' ? helpT('loading')
+    : (match && (match.title || match.articleTitle)) || c.helpId);
+  const embedded = () => {
+    if (!text) return '';
+    const bits = [`<p class="help-context-answer" dir="auto">${esc(text.answer || '')}</p>`];
+    if (legacyRef) bits.push(`<p class="muted small help-context-ref"><code dir="ltr">${esc(entry.slug)}#${esc(entry.anchor)}</code></p>`);
+    return bits.join('');
+  };
+  const actions = () => {
+    const bits = [];
+    if (ref) bits.push(`<button type="button" class="btn primary" data-help-context-article="${esc(ref)}">${esc(helpT('readSection'))} →</button>`);
+    bits.push(`<button type="button" class="btn" data-help-close>${esc(helpT('closeShort'))}</button>`);
+    return `<div class="help-context-actions">${bits.join('')}</div>`;
+  };
+  const parts = [`<div class="help-context" data-help-context-id="${esc(c.helpId)}" data-help-context-state="${stateName}">`,
+    `<p class="help-context-kicker muted small">${esc(helpT('contextualKicker'))}</p>`,
+    `<h2 id="help-context-title" tabindex="-1" dir="auto">${esc(heading)}</h2>`];
+  if (stateName === 'ready') {
+    const section = match.section && typeof match.section === 'object' ? match.section : null;
+    parts.push(`<section class="help-context-resolved" data-help-context-match="1" data-help-context-deeplink="${esc(matchDeepLink)}" data-help-context-article-id="${esc(match.articleId || '')}">
+      <p class="muted small">${esc(helpT('contextResolvedKicker'))}</p>
+      ${match.articleTitle ? `<p class="help-context-article-title" dir="auto"><strong>${esc(match.articleTitle)}</strong></p>` : ''}
+      ${section ? `<h3 class="help-context-section-heading" dir="auto">${esc(section.heading || section.id || '')}</h3><p class="help-context-section-text" dir="auto">${esc(section.text || '')}</p>` : ''}
+      <p class="muted small">${esc(helpT('deepLink'))}: <code dir="ltr">${esc(matchDeepLink)}</code></p>
+    </section>`);
+    parts.push(embedded());
+  } else if (stateName === 'loading') {
+    parts.push(embedded());
+    parts.push(`<p class="muted small" role="status" data-help-context-loading="1">${esc(helpT('contextLoading'))}</p>`);
+  } else if (stateName === 'empty') {
+    if (entry) {
+      parts.push(`<p class="help-remedy" data-help-context-empty="1">${esc(helpT('contextLocalOnly'))}</p>`);
+      parts.push(embedded());
+    } else {
+      parts.push(`<p data-help-context-empty="1">${esc(helpT('contextEmptyNote'))}</p>`);
+    }
+    parts.push(`<div class="help-state-actions"><button type="button" class="btn primary" data-help-scope-clear>${esc(helpT('clearScope'))}</button></div>`);
+  } else if (stateName === 'invalid') {
+    const keys = Array.isArray(data.invalidScopeKeys) ? data.invalidScopeKeys : [];
+    parts.push(`<div class="help-state help-error" role="alert" data-help-scope-invalid="1">
+      <p>${esc(helpT('contextInvalidNote'))}</p>
+      ${keys.length ? `<p class="muted small">${esc(helpT('invalidScopeKeys'))}: <code dir="ltr">${esc(keys.join(', '))}</code></p>` : ''}
+      <div class="help-state-actions"><button type="button" class="btn primary" data-help-scope-clear>${esc(helpT('clearScope'))}</button></div>
+    </div>`);
+    parts.push(embedded());
+  } else if (stateName === 'error') {
+    parts.push(helpContextErrorHtml(s.contextError));
+    parts.push(embedded());
   }
-  const text = (entry[loc] && entry[loc].title) ? entry[loc] : entry.en;
-  return `<div class="help-context" data-help-context-id="${esc(c.helpId)}">
-    <p class="help-context-kicker muted small">${esc(helpT('contextualKicker'))}</p>
-    <h2 id="help-context-title" tabindex="-1" dir="auto">${esc(text.title || '')}</h2>
-    <p class="help-context-answer" dir="auto">${esc(text.answer || '')}</p>
-    <p class="help-context-boundary">${esc(helpT('contextualOnly'))}</p>
-    <div class="help-context-actions">
-      <button type="button" class="btn primary" data-help-context-article="${esc(entry.slug + '#' + entry.anchor)}">${esc(helpT('readSection'))} →</button>
-      <button type="button" class="btn" data-help-close>${esc(helpT('closeShort'))}</button>
-    </div>
-    <p class="muted small help-context-ref"><code dir="ltr">${esc(entry.slug)}#${esc(entry.anchor)}</code></p>
-  </div>`;
+  parts.push(actions());
+  parts.push(`<p class="help-context-boundary">${esc(helpT('contextualOnly'))}</p>`);
+  parts.push('</div>');
+  return parts.join('');
 }
 
 function helpSearchResultsHtml() {
@@ -32112,10 +32265,28 @@ function helpSearchResultsHtml() {
     </div>`;
   }
   const r = s.search; if (!r) return '';
+  const echo = r.scope && typeof r.scope === 'object' ? r.scope : null;
+  if (echo && echo.invalid === true) {
+    const keys = Array.isArray(echo.invalidKeys) ? echo.invalidKeys : [];
+    return `<div class="help-state help-error" role="alert" data-help-scope-invalid="1">
+      <h2>${esc(helpT('scopeInvalidTitle'))}</h2>
+      <p>${esc(helpT('scopeInvalidBody'))}</p>
+      ${keys.length ? `<p class="muted small">${esc(helpT('invalidScopeKeys'))}: <code dir="ltr">${esc(keys.join(', '))}</code></p>` : ''}
+      <div class="help-state-actions"><button type="button" class="btn primary" data-help-scope-clear>${esc(helpT('clearScope'))}</button></div>
+    </div>`;
+  }
   const results = Array.isArray(r.results) ? r.results : [];
   const total = Number.isFinite(r.total) ? r.total : results.length;
   const fallbackNote = r.fallback && r.fallback.used ? `<p class="help-fallback-note" role="status">${esc(helpT('fallbackSearch'))}</p>` : '';
   if (!results.length) {
+    if (echo) {
+      return `<div class="help-state help-empty" data-help-empty="1" data-help-empty-scope="1">
+        <h2>${esc(helpT('noScopedResultsTitle'))}</h2>
+        <p>${esc(helpT('noScopedResultsBody'))} <strong dir="auto">${esc(s.query)}</strong></p>
+        <p class="muted small">${esc(helpT('scopeLabel'))}: <code dir="ltr">${esc(helpScopeText({ helpId: echo.helpId || '', screen: echo.screen || '' }))}</code></p>
+        <div class="help-state-actions"><button type="button" class="btn primary" data-help-scope-clear>${esc(helpT('clearScope'))}</button></div>
+      </div>`;
+    }
     const suggestions = (r.recovery && Array.isArray(r.recovery.suggestions)) ? r.recovery.suggestions : [];
     const related = (r.recovery && Array.isArray(r.recovery.relatedTopics)) ? r.recovery.relatedTopics : [];
     return `<div class="help-state help-empty" data-help-empty="1">
@@ -32154,6 +32325,8 @@ function helpRefresh() {
   renderHelpContent();
   const clearBtn = document.getElementById('v3-help-search-clear');
   if (clearBtn) clearBtn.hidden = !HELP_UI_STATE.query;
+  const scopeHost = document.getElementById('v3-help-scope');
+  if (scopeHost) scopeHost.innerHTML = helpScopeBarHtml();
   const backTop = document.getElementById('v3-help-back-top');
   if (backTop) backTop.hidden = HELP_UI_STATE.stack.length === 0;
   const cat = document.getElementById('v3-help-category');
@@ -32248,6 +32421,8 @@ function helpPushView() {
   s.stack.push({
     view: s.view, query: s.query, category: s.category, search: s.search, searchError: s.searchError,
     article: s.article, anchor: s.anchor, activeAnchor: s.activeAnchor, contextual: s.contextual, error: s.error,
+    scope: s.scope ? { helpId: s.scope.helpId || '', screen: s.scope.screen || '' } : null,
+    contextData: s.contextData, contextError: s.contextError,
   });
 }
 
@@ -32272,6 +32447,7 @@ function helpGoHome() {
   const s = HELP_UI_STATE;
   s.stack = []; s.view = 'home'; s.query = ''; s.category = ''; s.search = null; s.searchError = null;
   s.article = null; s.anchor = null; s.activeAnchor = null; s.contextual = null; s.error = null;
+  s.scope = null; s.contextData = null; s.contextError = null; s.contextLoading = false; s.contextSeq += 1;
   s.searchLoading = false; s.articleLoading = false;
   helpSyncSearchInput();
   helpRefresh();
@@ -32286,6 +32462,9 @@ function helpBack() {
   if (!prev) { helpGoHome(); return; }
   s.view = prev.view; s.query = prev.query; s.category = prev.category; s.search = prev.search; s.searchError = prev.searchError;
   s.article = prev.article; s.anchor = prev.anchor; s.activeAnchor = prev.activeAnchor; s.contextual = prev.contextual; s.error = prev.error || null;
+  s.scope = prev.scope ? { helpId: prev.scope.helpId || '', screen: prev.scope.screen || '' } : null;
+  s.contextData = prev.contextData || null; s.contextError = prev.contextError || null;
+  s.contextLoading = false;
   s.searchLoading = false; s.articleLoading = false;
   helpSyncSearchInput();
   helpRefresh();
@@ -32333,6 +32512,46 @@ async function ensureHelpData(force = false) {
     helpAnnounce(helpErrorTitle(rec), true);
     helpFocus('[data-help-error]');
     return false;
+  }
+}
+
+async function loadHelpContext(helpId) {
+  const s = HELP_UI_STATE;
+  if (!s.open) return;
+  const id = String(helpId || '').trim();
+  if (!id) return;
+  s.contextLoading = true; s.contextError = null;
+  const seq = ++s.contextSeq;
+  helpRefresh();
+  try {
+    const params = new URLSearchParams({ helpId: id, locale: s.locale });
+    if (s.scope && s.scope.helpId === id && s.scope.screen) params.set('screen', s.scope.screen);
+    const data = await api(`/api/v1/help/context?${params.toString()}`, { credentials: 'same-origin' });
+    if (seq !== s.contextSeq || !s.open) return;
+    if (!data || data.schema !== 'shall.help.runtime.context.v1' || !Array.isArray(data.matches)) {
+      const err = new Error('Unexpected help context response from the runtime.'); err.status = 200; throw err;
+    }
+    s.contextData = data; s.contextError = null; s.contextLoading = false;
+    const match = data.matches[0] || null;
+    if (match && match.articleId) {
+      // The runtime match confirms which article this helpId belongs to, so
+      // the screen filter can be attached only when it still intersects.
+      const scoped = helpScopeForHelpId(id, match.articleId);
+      if (scoped && s.scope && s.scope.helpId === id) s.scope = scoped;
+    }
+    helpRefresh();
+    if (typeof document !== 'undefined') {
+      const active = document.activeElement;
+      if (!active || active === document.body || active.id === 'help-context-title') helpFocus('#help-context-title');
+    }
+    if (match) helpAnnounce(`${helpT('contextLoaded')}: ${(match.section && match.section.heading) || match.articleTitle || id}`);
+    else helpAnnounce(helpT('noHelpMapped'));
+  } catch (error) {
+    if (seq !== s.contextSeq || !s.open) return;
+    s.contextLoading = false; s.contextData = null; s.contextError = helpErrorRecord(error);
+    helpRefresh();
+    helpAnnounce(helpErrorTitle(s.contextError), true);
+    helpFocus('[data-help-context-error]');
   }
 }
 
@@ -32415,11 +32634,24 @@ async function helpRunSearch(rawQuery) {
   helpRefresh();
   const params = new URLSearchParams({ q: query, locale: s.locale, limit: String(s.limit) });
   if (s.category) params.set('category', s.category);
+  const requestScope = s.scope ? { helpId: s.scope.helpId || '', screen: s.scope.screen || '' } : null;
+  helpScopeParams(params, requestScope);
   try {
     const data = await api(`/api/v1/help/search?${params.toString()}`, { credentials: 'same-origin' });
     if (seq !== s.searchSeq || !s.open) return;
     if (!data || data.schema !== 'shall.help.search.v1' || !Array.isArray(data.results)) {
       const err = new Error('Unexpected help search response from the runtime.'); err.status = 200; throw err;
+    }
+    if (requestScope) {
+      // Fail closed: a scoped request must return the matching scope echo.
+      // Never render rows that could belong to the widened/unscoped corpus.
+      const echo = data.scope && typeof data.scope === 'object' ? data.scope : null;
+      if (!echo) {
+        const err = new Error('The scoped help search response did not include its scope; results were withheld.'); err.status = 200; err.code = 'help/scope-missing'; throw err;
+      }
+      if (echo.invalid !== true && ((echo.helpId || '') !== requestScope.helpId || (echo.screen || '') !== requestScope.screen)) {
+        const err = new Error('The scoped help search response did not confirm the requested scope; results were withheld.'); err.status = 200; err.code = 'help/scope-mismatch'; throw err;
+      }
     }
     s.search = data; s.searchError = null;
   } catch (error) {
@@ -32442,6 +32674,20 @@ function helpClearSearch() {
   helpSyncSearchInput();
   helpRefresh();
   helpFocus('#v3-help-search');
+}
+
+// Leave the contextual scope: the next (or current) search is the ordinary
+// unscoped /api/v1/help/search call, and the scope bar is removed.
+function helpClearScope() {
+  const s = HELP_UI_STATE;
+  if (!s.scope) return Promise.resolve();
+  s.scope = null;
+  helpAnnounce(helpT('scopeCleared'));
+  const query = String(s.query || '').trim();
+  if (query) return helpRunSearch(query);
+  helpRefresh();
+  helpFocus('#v3-help-search');
+  return Promise.resolve();
 }
 
 function helpOpenerKey(el) {
@@ -32544,11 +32790,17 @@ function openHelpContextual(helpId, opts = {}) {
   const s = HELP_UI_STATE;
   if (s.view !== 'contextual' || !s.contextual || s.contextual.helpId !== id) helpPushView();
   s.contextual = { helpId: id, entry: helpContextualEntry(id) };
+  s.scope = helpScopeForHelpId(id);
+  s.contextData = null; s.contextError = null; s.contextLoading = false;
   s.error = null; s.view = 'contextual';
   helpRefresh();
   helpWriteHashState();
   helpAnnounce(s.contextual.entry ? `${s.contextual.entry[s.locale === 'ar' ? 'ar' : 'en'].title}` : helpT('noHelpMapped'));
   helpFocus('#help-context-title');
+  // Load the localized runtime context only once a Help data session is
+  // loaded (owner session). The embedded answer already rendered offline; the
+  // runtime section replaces nothing and is announced when it arrives.
+  if (s.status && s.bundle) { s.contextLoading = true; loadHelpContext(id).catch(() => {}); }
 }
 
 async function openHelpCenter(opts = {}) {
@@ -32566,7 +32818,8 @@ async function openHelpCenter(opts = {}) {
   s.open = true; s.locale = helpUiLocale(); s.opener = opener; s.openerKey = helpOpenerKey(opener); s.snapshot = helpCaptureSnapshot();
   s.stack = []; s.error = null; s.search = null; s.searchError = null; s.article = null; s.anchor = null; s.activeAnchor = null;
   s.contextual = null; s.query = ''; s.category = ''; s.searchLoading = false; s.articleLoading = false; s.loading = false;
-  if (opts.helpId) { s.view = 'contextual'; s.contextual = { helpId: String(opts.helpId), entry: helpContextualEntry(opts.helpId) }; }
+  s.scope = null; s.contextData = null; s.contextError = null; s.contextLoading = false; s.contextSeq += 1;
+  if (opts.helpId) { s.view = 'contextual'; s.contextual = { helpId: String(opts.helpId), entry: helpContextualEntry(opts.helpId) }; s.scope = helpScopeForHelpId(opts.helpId); s.contextLoading = true; }
   else if (opts.ref) s.view = 'article';
   else s.view = 'home';
   const host = (typeof document !== 'undefined') ? document.getElementById('v3-help-center') : null;
@@ -32578,17 +32831,20 @@ async function openHelpCenter(opts = {}) {
   helpAnnounce(helpT('openedAnnounce'));
   const ok = await ensureHelpData();
   if (!s.open) return;
+  if (!ok) s.contextLoading = false;
+  if (ok && opts.helpId) { s.scope = helpScopeForHelpId(opts.helpId); await loadHelpContext(opts.helpId); }
+  if (!s.open) return;
   if (ok && opts.ref) await openHelpArticle(opts.ref, { skipPush: true });
   if (!s.open) return;
   if (s.error) { helpAnnounce(helpErrorTitle(s.error), true); helpFocus('[data-help-error]'); return; }
-  if (s.view === 'contextual') helpFocus('#help-context-title'); else helpFocus('#v3-help-title');
+  if (s.view === 'contextual') helpFocus(s.contextError ? '[data-help-context-error]' : '#help-context-title'); else helpFocus('#v3-help-title');
 }
 
 function closeHelpCenter() {
   const s = HELP_UI_STATE;
   if (!s.open) return;
   s.open = false;
-  s.dataSeq += 1; s.searchSeq += 1; s.articleSeq += 1;
+  s.dataSeq += 1; s.searchSeq += 1; s.articleSeq += 1; s.contextSeq += 1;
   if (HELP_SEARCH_TIMER) { clearTimeout(HELP_SEARCH_TIMER); HELP_SEARCH_TIMER = null; }
   const host = (typeof document !== 'undefined') ? document.getElementById('v3-help-center') : null;
   if (host) { host.hidden = true; host.innerHTML = ''; }
@@ -32597,6 +32853,7 @@ function closeHelpCenter() {
   const snapshot = s.snapshot; const opener = s.opener; const openerKey = s.openerKey;
   s.view = 'home'; s.query = ''; s.category = ''; s.search = null; s.searchError = null; s.article = null; s.anchor = null; s.activeAnchor = null;
   s.contextual = null; s.error = null; s.stack = []; s.searchLoading = false; s.articleLoading = false; s.snapshot = null; s.opener = null; s.openerKey = null; s.loading = false;
+  s.scope = null; s.contextData = null; s.contextError = null; s.contextLoading = false;
   // Never keep help content cached after close — the next open revalidates the owner session.
   s.status = null; s.bundle = null; s.navigation = null; s.statusLocale = null;
   helpRestoreSnapshot(snapshot);
@@ -32629,7 +32886,14 @@ async function helpRetry() {
   const s = HELP_UI_STATE; const e = s.error;
   if (e && e.kind === 'article' && e.ref) { s.error = null; await openHelpArticle(e.ref, { skipPush: true }); return; }
   if (e && e.kind === 'anchor' && s.article) { s.error = null; helpJumpToAnchor(s.activeAnchor || (s.article.body && s.article.body[0] && s.article.body[0].id)); return; }
-  if (!s.status) { s.error = null; const ok = await ensureHelpData(true); if (ok && s.open) { if (s.view === 'home' || !s.view) helpRefresh(); } return; }
+  if (!s.status) {
+    s.error = null; const ok = await ensureHelpData(true);
+    if (ok && s.open) {
+      if (s.view === 'contextual' && s.contextual) { s.scope = helpScopeForHelpId(s.contextual.helpId); await loadHelpContext(s.contextual.helpId); }
+      else if (s.view === 'home' || !s.view) helpRefresh();
+    }
+    return;
+  }
   s.error = null;
   helpRefresh();
 }
@@ -32682,6 +32946,8 @@ function handleHelpClick(e) {
   if (t.closest('[data-help-retry-search]')) { e.preventDefault(); helpRunSearch(HELP_UI_STATE.query); return; }
   if (t.closest('[data-help-retry]')) { e.preventDefault(); helpRetry(); return; }
   if (t.closest('[data-help-search-clear]')) { e.preventDefault(); helpClearSearch(); return; }
+  if (t.closest('[data-help-scope-clear]')) { e.preventDefault(); helpClearScope().catch(() => {}); return; }
+  if (t.closest('[data-help-retry-context]')) { e.preventDefault(); const c = HELP_UI_STATE.contextual; if (c) loadHelpContext(c.helpId).catch(() => {}); return; }
   const articleBtn = t.closest('[data-help-article]');
   if (articleBtn) { e.preventDefault(); const ref = articleBtn.getAttribute('data-help-article'); if (ref) openHelpArticle(ref); return; }
   const anchorBtn = t.closest('[data-help-anchor]');
