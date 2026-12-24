@@ -52,3 +52,11 @@ test('favorites and collections routes', async () => {
   const missing = await routes['POST /api/v1/marketplace/collections/:id/items'](ctx({ id: 'nope' }, {}, { assetId: id }));
   assert.equal(missing.status, 400);
 });
+
+test('providers route lists the six providers read-only', async () => {
+  const { routes, ctx } = setup();
+  const res = await routes['GET /api/v1/marketplace/providers'](ctx({}));
+  assert.equal(res.status, 200);
+  assert.equal(res.data.items.length, 6);
+  assert.ok(res.data.items.some((p) => p.id === '21st'));
+});
