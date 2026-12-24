@@ -86,7 +86,7 @@ make test     # automated tests (all suites)
 make backup   # encrypted backup (set SHALL_BACKUP_PASSPHRASE first)
 ```
 
-The canonical direct CLI is `vanthor` (`vanthor --help`, `vanthor status`, `vanthor start`, …); `shall-control-center` is its deprecated compatibility alias and `node scripts/shall.mjs …` still works. See [Operations CLI](docs/guides/OPERATIONS_CLI.md).
+The canonical direct CLI is `vanthor` (`vanthor --help`, `vanthor status`, `vanthor start`, …); `shall-control-center` is its deprecated compatibility alias and `node scripts/shall.mjs …` still works. See [Operations CLI](docs/guides/OPERATIONS_CLI.md) for the full command reference, including the explicit opt-in `vanthor migrate-data` command: a read-only `--plan` is the default, `--apply` requires explicit absolute `--source` and `--target` paths plus `--yes`, and it never runs automatically or changes the default data directory.
 
 Mutable SQLite/WAL, attachments and logs live at `~/Library/Application Support/shall-control-center/data/` by default (`VANTHOR_DATA_DIR` overrides for CLI-managed runs; legacy fallback `SHALL_DATA_DIR`; a directly launched server reads `SHALL_DATA_DIR`). Legacy `data/` files were left untouched by the verified migration.
 

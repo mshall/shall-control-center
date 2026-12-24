@@ -7,9 +7,11 @@
 `vanthor` is the canonical user-space operations CLI for the local runtime; its
 implementation path stays `scripts/shall.mjs`. It can report status, start a
 detached runtime, stop the managed runtime, restart it, run read-only diagnostics,
-and tail the runtime log. It deliberately refuses broad process-name kills and
-only signals a PID from its own metadata file after checking that the PID's
-command line and health response belong to the runtime server in this checkout.
+and tail the runtime log. It also offers the explicit opt-in `migrate-data`
+command (see [Data migration](#data-migration-explicit-opt-in-vanthor-migrate-data)).
+It deliberately refuses broad process-name kills and only signals a PID from its
+own metadata file after checking that the PID's command line and health response
+belong to the runtime server in this checkout.
 
 `shall-control-center` is a deprecated compatibility alias for the same launcher
 and command set. `node scripts/shall.mjs …` also keeps working. All three accept
@@ -83,6 +85,7 @@ Use the canonical `vanthor` command in new scripts and docs.
 | `restart` | `stop` then `start` while holding one operations lock. The stop half must succeed before the start half runs. |
 | `doctor` | Strictly read-only environment checks. Exit `0` when all basic checks pass; `1` otherwise. |
 | `logs` | Print trailing runtime-log lines (default `50`). A missing log file is reported with exit `0`. |
+| `migrate-data` | Explicit opt-in legacy data migration: read-only plan by default; `--apply` requires explicit absolute `--source` and `--target` plus `--yes`. Never runs automatically and never changes the default data-dir resolution. Exit `0` plan produced or apply ok, `1` failed/resumable, `2` usage, `4` refused/blocked/locked. See [Data migration](#data-migration-explicit-opt-in-vanthor-migrate-data). |
 | `help [command]` | Show global help or help for one command. |
 
 Global options:
@@ -102,6 +105,130 @@ Global options:
 Exit codes are `0` ok, `1` not running or check/start/stop failed, `2` usage or
 configuration error, `3` already running (duplicate `start` refusal), and `4`
 refused because the managed state could not be safely verified.
+
+The migration-only flags `--plan`, `--apply`, `--yes`, `--source` and `--target`
+are valid only with `migrate-data`; they are usage errors (exit `2`) for every
+other command.
+
+## Data migration: explicit opt-in `vanthor migrate-data`
+
+`vanthor migrate-data` is an **explicit opt-in** command built on the reviewed
+legacy-data compatibility helper. It never runs on startup, and no other CLI
+command invokes it. It does not change the default data directory, the runtime
+profile, the PID/lock/log paths, the child-process environment or any other
+default; normal CLI commands and the server keep using the paths described
+above and below.
+
+```text
+vanthor migrate-data [--plan | --apply --yes] [--source <absolute-dir> --target <absolute-dir>] [--json]
+```
+
+| Flag / mode | Contract |
+| --- | --- |
+| no mode flag | Read-only plan, identical to `--plan`. |
+| `--plan` | Read-only plan: prints status, paths, `planId`, counts and excluded/blocked entries; never creates, writes, renames or deletes anything. |
+| `--apply` | Apply the freshly built plan. Requires explicit absolute `--source` and `--target` **and** `--yes`; the default paths are never used for apply. |
+| `--yes` | Explicit operator confirmation for `--apply` only. `--apply` without `--yes` exits `2` (`migration-confirmation-required`) before any write. |
+| `--source <dir>` | Explicit absolute legacy source directory. Must be paired with `--target` in plan mode and is mandatory for apply. `~` and relative paths are not expanded; control characters are rejected. |
+| `--target <dir>` | Explicit absolute target directory: absent or empty, or already exactly matching the plan for an idempotent no-op. |
+| `--json` | One machine-readable JSON object on stdout and no human prose; errors raised before the helper call use the existing `{ok:false, command, code, error, reasonCode?}` shape. |
+| `--help`, `-h` | `vanthor migrate-data --help` and `vanthor help migrate-data` show command help; global `--help` lists the command. |
+
+Argument rules (all exit `2`, nothing written): `--plan` and `--apply` are mutually
+exclusive; `--source` and `--target` must be supplied together; `--source` and
+`--target` must be absolute; `--apply` requires both explicit paths and `--yes`;
+`--yes` is valid only with `--apply`; unknown options, extra positionals and empty
+path values are usage errors. The migration flags are rejected for every other
+command. `--force`, `--port`, `--host`, `--profile-config`, `--timeout`,
+`--cockpit-autostart` and `--lines` are rejected for `migrate-data` (`--force`
+remains a `stop`/`restart` option and never applies to a migration). No
+`--use-default-paths`, `--overwrite`, `--delete` or `--backup` option exists for
+this command.
+
+### Outcomes and exit codes
+
+Exit codes for this command: `0` a plan was produced (check `status`) or apply
+returned a helper `ok:true` result (including `already-migrated`); `1` execution
+failed after starting — inspect `phase`, `journalPath`, `detailCode` and
+`resumable`; `2` usage/argument refusal, nothing written; `4` refused, blocked,
+locked or invalid plan — inspect `code`, `blocked`, `issues`, `lockPath` and
+`journalPath`. Exit `3` keeps its existing "already running" meaning for `start`
+and is not used by migration.
+
+| Helper result | CLI outcome |
+| --- | --- |
+| plan `ready` | exit `0`; `status`, `planId`, counts, manifest, excluded/blocked lists |
+| plan `no-legacy-source`, `no-safe-entries`, `explicit-data-dir-in-use` | exit `0`; `ok:true` with helper `status`/`note`; nothing written |
+| plan `blocked` | exit `4`; `ok:false`, helper `code` + `blocked[]` |
+| apply `migrated` | exit `0`; `applied:true`, `verified:true`, `phase:"complete"` |
+| apply `already-migrated` | exit `0`; idempotent no-op, `applied:false`, `verified:true` |
+| apply `blocked` / `locked` / `invalid-plan` | exit `4`; `ok:false`, helper `code`, `blocked[]`/`issues[]`, `lockPath`/`journalPath` when returned |
+| apply `failed` | exit `1`; `ok:false`, `phase`, `journalPath`, `detailCode`, `resumable` when returned |
+
+`--json` writes one object on stdout including `ok`, `command:"migrate-data"`,
+`mode` (`plan`/`apply`), `applied`, `exitCode`, `cliVersion`, helper
+`schema`/`version`, `status`, `code`, `planId`, `sourceDir`, `targetDir`, `counts`,
+optional `note`, `phase`, `resumable`, `verified`, `detailCode`, `journalPath`,
+`lockPath`, `dataDir`, `excluded[]`, `blocked[]`, `issues[]` and the safe
+manifest/plan summary. Plan entries carry only relative path, type, mode and (for
+files) size + sha256; excluded entries carry only path + rule. It never emits
+environment contents, file bytes, tokens or passphrases. Human output is a
+bounded summary (first 20 entries); the full manifest is available with
+`--plan --json`.
+
+### Safety and unchanged defaults
+
+- **Defaults unchanged.** `migrate-data` is dispatched before the normal
+  profile/path resolution and does not touch the runtime PID/lock/log files or
+  the default data directory. `resolveDataDir`, runtime env handling, app wiring
+  and package defaults are unchanged; startup, `status`, `start`, `stop`,
+  `restart`, `doctor`, `logs` and `help` never call the migration helper.
+- **Read-only by default.** No mode flag and `--plan` both call the read-only
+  planner only. `vanthor migrate-data --plan --json` is the safe first step. A
+  plan with no explicit paths uses the helper's platform default source/target
+  read-only; when an explicit `VANTHOR_DATA_DIR` (or fallback `SHALL_DATA_DIR`)
+  override is active the plan reports `explicit-data-dir-in-use` and writes
+  nothing — pass explicit `--source` and `--target` to plan for an overridden
+  data dir.
+- **Explicit, confirmed apply only.** `--apply` never accepts default paths and
+  always requires both absolute paths plus `--yes`. It applies only the plan
+  just produced from the requested source/target; there is no plan-file input
+  and no overwrite or force escape hatch.
+- **Source preserved.** The helper copies safe entries into private staging
+  beside the target, verifies staged size/hash/mode, re-verifies the legacy
+  source, then atomically renames staging onto an absent/empty target and
+  verifies the final target. The legacy source is never modified, renamed or
+  deleted.
+- **Secret exclusion before read.** The helper's existing shall-backup
+  secret-path denylist excludes secret-named files/directories before they are
+  read; excluded paths are reported by path + rule only.
+- **Refusals.** Symlinks, special files, traversal-shaped relative names,
+  overlapping/equal roots, filesystem roots, foreign non-empty targets and unsafe
+  work paths/journal/staging conflicts return the helper `code` with exit `4`.
+- **Lock, journal and resume.** Work files live beside the target as
+  `.vanthor-data-compat.<target-tag>.{journal.json,staging,lock}`. A lock held by
+  a live PID is refused (`ERR_MIGRATION_LOCKED`, exit `4`); a stale lock whose
+  recorded PID is dead is reclaimed by the helper. An interrupted run's
+  journal/staging is preserved and resumed by re-running the same explicit
+  apply; a staging conflict (`ERR_STAGING_CONFLICT`), corrupt journal
+  (`ERR_JOURNAL_CORRUPT`) or mismatched journal (`ERR_JOURNAL_MISMATCH`) is
+  refused (exit `4`) with the work files left in place — do not delete them
+  blindly.
+- **No backup side effect.** The command creates no backup and reads, stores or
+  prints no passphrase. Back up independently first with the existing backup
+  tooling; see [Backup and recovery](BACKUP_AND_RECOVERY.md).
+- **No network/Keychain/OAuth/signing/bundle-id effect.** The command performs
+  no network, Keychain, OAuth, signing, bundle-ID or DB operation and prints no
+  environment dump.
+
+### Compatibility
+
+`vanthor` is the canonical spelling. The deprecated `shall-control-center` alias
+and the legacy invocation path `node scripts/shall.mjs …` accept the same
+`migrate-data` command, flags and exit codes (the alias still prints its
+deprecation notice to stderr for human output; `--json` suppresses it). The CLI
+help (`vanthor migrate-data --help`) links to the full contract in the
+[vanthor-data-cli workstream record](../implementation/workstreams/vanthor-data-cli.md).
 
 ## Paths and environment overrides
 
