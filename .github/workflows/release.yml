@@ -1,9 +1,28 @@
 name: release-candidate
 
+# LOCAL-FIRST · DORMANT MANUAL / FINAL-QUALIFICATION MODE (owner steer 2026-12-24)
+# Tag pushes no longer start this workflow, and nothing here creates a tag or
+# publishes a package. Development is local-first: do not dispatch until the
+# owner confirms closure, freezes a release SHA and explicitly requests final
+# qualification. This manual verification entry point is double-guarded: the
+# verify job runs only with the exact `approval` choice below, and its first
+# step refuses a missing token or an `approved_sha` that differs from the
+# dispatched commit.
 on:
-  push:
-    tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      approval:
+        description: 'Frozen-release approval choice; verification runs only with the exact approved token.'
+        required: true
+        type: choice
+        default: not-approved
+        options:
+          - not-approved
+          - APPROVED-FROZEN-RELEASE-QUALIFICATION
+      approved_sha:
+        description: 'Full SHA of the owner-approved frozen commit (must equal github.sha).'
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -15,11 +34,35 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  approval-required:
+    name: approval-required
+    if: ${{ inputs.approval != 'APPROVED-FROZEN-RELEASE-QUALIFICATION' || inputs.approved_sha != github.sha }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Refuse unapproved frozen-release verification
+        run: |
+          echo "::error::release verification refused: explicit frozen-release approval and a matching approved_sha are required"
+          exit 1
   verify:
     name: verify
+    if: ${{ inputs.approval == 'APPROVED-FROZEN-RELEASE-QUALIFICATION' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
+      - name: Frozen-release approval guard (fail closed)
+        env:
+          RELEASE_APPROVAL: ${{ inputs.approval }}
+          APPROVED_SHA: ${{ inputs.approved_sha }}
+        run: |
+          if [ "$RELEASE_APPROVAL" != "APPROVED-FROZEN-RELEASE-QUALIFICATION" ]; then
+            echo "::error::release verification refused: explicit frozen-release approval is required"
+            exit 1
+          fi
+          if [ "$APPROVED_SHA" != "$GITHUB_SHA" ]; then
+            echo "::error::release verification refused: approved_sha does not match the dispatched commit"
+            exit 1
+          fi
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
