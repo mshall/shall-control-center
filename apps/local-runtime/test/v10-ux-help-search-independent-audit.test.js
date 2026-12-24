@@ -80,9 +80,9 @@ test('AUDIT-01 w667 + w675 top-up source identity + structural digests: content 
   assert.equal(HELP.schema, 'shall.help.source.v1');
   assert.equal(HELP.version, '1.4.6');
   assert.equal(HELP.updatedAt, '2026-12-23');
-  assert.equal(HELP_RAW.byteLength, 622186);
-  assert.equal(sha256(HELP_RAW), 'b424d19daec06aeba08fe58a70e5f59c6b29616c6deee3d656d3f21231f1edba');
-  assert.equal(helpSourceHash(HELP), '69918ba749109a5060b9083e829e07fbf7aad2b2717912c1c337747cd817a0ea');
+  assert.equal(HELP_RAW.byteLength, 622215);
+  assert.equal(sha256(HELP_RAW), 'cf0573beb2ad698f9bbe3577dd1dcca125df1a60de7787708103aa89eceaf923');
+  assert.equal(helpSourceHash(HELP), '4a83f0ee1181cf30b16a6b6c4e8af2aa312709d0320ea075ba349198d649e285');
 
   // Counts held constant by the w667 content correction.
   assert.equal(HELP.articles.length, 30);
@@ -96,7 +96,7 @@ test('AUDIT-01 w667 + w675 top-up source identity + structural digests: content 
   const digestOf = (value) => sha256(JSON.stringify(value));
   assert.equal(digestOf(HELP.interactiveEntries), '8a15f608db1cd18945d37b18a699a6506d1b58cef94d0c746bb0560333a6b68c');
   assert.equal(digestOf(HELP.reviewQueue), '515ac4bbaab6104cb5cf77150bbbcb293f3c1af2dda04449e02d846a345245b8');
-  assert.equal(digestOf(HELP.benchmark), 'ff3ce45015fee60ea537369441083b608737349835a1180851560970cfbd7a01');
+  assert.equal(digestOf(HELP.benchmark), '40f3004016714f9d468471bab7cdec11c2144826aafe41304d6926ed65471e96');
   assert.equal(digestOf(HELP.errorCodes), '4cfade18b482c8cadcc862db83fd6bb95008a8a3fa14d407f9a3d09be4fd18b1');
   assert.equal(digestOf(HELP.flags), 'c621e0aa0861233286c3f031c28f5e72dbe57d240acf04b36521f7708217ba9c');
   assert.equal(digestOf(HELP.localeDirections), '611c289a059b86fd9da09015ee9cbadbb63b4d894b8871d06390baba90988ced');
@@ -702,9 +702,9 @@ test('AUDIT-07 HTTP /api/v1/help/search scoping and /api/v1/help/context stay re
 test('AUDIT-08 buildHelpBundle(source) + runtime bundle digest match the pinned w675-fixed values and stay unreviewed', () => {
   const bundle = buildHelpBundle(HELP);
   const exportDigest = computeHelpBundleExportDigest(bundle);
-  assert.equal(exportDigest, '4a939a0a4c8604055ff821bd8dfbf7580bb385e6b90bb6783324fc2a8f6a96a8');
+  assert.equal(exportDigest, '362ff216fdbb9cfa458afe6741c728d7013d331d4f9def4a1e7e9a586b8a69ac');
   assert.equal(bundle.manifest.exportDigest, exportDigest);
-  assert.equal(bundle.manifest.sourceHash, '69918ba749109a5060b9083e829e07fbf7aad2b2717912c1c337747cd817a0ea');
+  assert.equal(bundle.manifest.sourceHash, '4a83f0ee1181cf30b16a6b6c4e8af2aa312709d0320ea075ba349198d649e285');
   assert.equal(bundle.manifest.sourceHash, helpSourceHash(HELP));
   assert.equal(bundle.review?.reviewed ?? false, false);
   assert.equal(bundle.coverage?.ok, false);

@@ -49,16 +49,16 @@ const SOURCE_SHA = 'cda7202db5071dd6d7a1d85980727404ea02d0018ccf98d7cf122b6096a1
 const SOURCE_SEMANTIC = 'dd7342f607b9070cba8fb2b2e9fd8b2b3943d5df982e830592a76cff62762afa';
 const SOURCE_BYTES = 607089;
 // w667 UX help-search content correction: live source pins (same version/counts).
-const CURRENT_SOURCE_SHA = 'b424d19daec06aeba08fe58a70e5f59c6b29616c6deee3d656d3f21231f1edba';
-const CURRENT_SOURCE_SEMANTIC = '69918ba749109a5060b9083e829e07fbf7aad2b2717912c1c337747cd817a0ea';
-const CURRENT_SOURCE_BYTES = 622186;
+const CURRENT_SOURCE_SHA = 'cf0573beb2ad698f9bbe3577dd1dcca125df1a60de7787708103aa89eceaf923';
+const CURRENT_SOURCE_SEMANTIC = '4a83f0ee1181cf30b16a6b6c4e8af2aa312709d0320ea075ba349198d649e285';
+const CURRENT_SOURCE_BYTES = 622215;
 const V3_SHA = '0c1c2b896dc008bb21f55c7d4bf3255bdcc4ecf83fe571d628ee886c0573a2f5';
 const V3_BYTES = 2881098;
 const V3_LINES = 33954;
 const V146_V3_SHA = '6c3bc6b6732c7b780fd0ec83a10387a33f8029efbf98bb74f1a001255bf61c9e';
 const V146_V3_BYTES = 2829343;
 const V146_V3_LINES = 33229;
-const APP_SHA = 'fdc3d186480258dd1fed31bf364f36077bf3a0210d70ae26bf9c4d6bbd56ffc5';
+const APP_SHA = '060ea506f1685aa5d214fbffe27ae12c6d544d4fc33d22891b68785a8ceb1277';
 
 const HELP_RAW = readFileSync(HELP_PATH, 'utf8');
 const HELP = JSON.parse(HELP_RAW);
@@ -87,7 +87,7 @@ const NEW_HELP_IDS = [
 const UNMAPPED_PWR_IDS = ['power-recovery.account-isolation', 'power-recovery.thresholds', 'power-recovery.transfer'];
 const STALE_WIRING = /not wired|model-only|nothing is wired|no route|no panel|no UI panel|planned My Devices|metadata-only contextual/i;
 
-test('v1.4.6 source identity — 622186 bytes / b424d19d…, semantic 69918ba7…; 30 articles / 18 critical / 160+160 sections / 60 examples / 101 entries', () => {
+test('v1.4.6 source identity — 622215 bytes / b424d19d…, semantic 69918ba7…; 30 articles / 18 critical / 160+160 sections / 60 examples / 101 entries', () => {
   assert.equal(HELP.schema, 'shall.help.source.v1');
   assert.equal(HELP.version, '1.4.6');
   assert.equal(HELP.updatedAt, '2026-12-23');
