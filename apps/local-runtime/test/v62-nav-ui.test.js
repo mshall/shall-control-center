@@ -90,7 +90,7 @@ test('V6.2 nav UI: workspace picker, recovery and explicit-data authorization co
   assert.ok(source.includes("box.id = 'v3-workspace-picker'"));
   assert.ok(source.includes('function renderWorkspacePicker()'));
   assert.ok(source.includes('function renderNavigationRecovery(error)'), 'renderable recovery state');
-  assert.ok(source.includes('Shall never substitutes another workspace or project.'));
+  assert.ok(source.includes('Vanthor never substitutes another workspace or project.'));
   assert.ok(source.includes("state.workspaces.find((w) => w.isDefault === true)?.id"), 'boot default is the API-recorded isDefault, never array order');
   assert.ok(source.includes('async function chooseWorkspaceExplicitly(workspaceId)'), 'explicit workspace choice path');
   assert.ok(source.includes("type: 'switchWorkspace', workspaceId, source: 'workspace-picker'"));

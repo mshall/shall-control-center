@@ -789,7 +789,7 @@ test('V6.5 sidebar UI VM: w47 account footer/menu and w52/w61 surfaces are prese
   await h.api.activateSidebarEntry('account');
   assert.equal(h.api.state.auth.menuOpen, true, 'account model entry opens the existing w47 menu');
   const menu = h.getElement('#v3-account-menu');
-  assert.ok(menu && menu.innerHTML.includes('Lock Shall') && menu.innerHTML.includes('Sign out'), 'w47 menu content is intact');
+  assert.ok(menu && menu.innerHTML.includes('Lock Vanthor') && menu.innerHTML.includes('Sign out'), 'w47 menu content is intact');
   h.api.closeAccountMenu();
   assert.equal(h.api.state.auth.menuOpen, false);
 

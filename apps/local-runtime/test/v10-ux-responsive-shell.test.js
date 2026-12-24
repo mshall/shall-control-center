@@ -141,7 +141,9 @@ test('UX responsive shell: viewport, colour-scheme and RTL/theme shell hooks', (
   assert.ok(htmlEnLight.includes('<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />'), 'viewport keeps user zoom enabled and resizes for the soft keyboard');
   assert.ok(!/user-scalable\s*=\s*no|maximum-scale\s*=/i.test(htmlEnLight), 'zoom is never disabled');
   assert.ok(htmlEnLight.includes('<meta name="color-scheme" content="light dark" />'), 'UA colour-scheme hook precedes the stylesheet');
-  assert.ok(htmlEnLight.includes('<meta name="theme-color" content="#f6f2eb" />'), 'theme-color meta stays addressable by the existing client selector');
+  assert.ok(htmlEnLight.includes('<meta name="theme-color" media="(prefers-color-scheme: light)" content="#F4F3EF" />'), 'light theme-color meta (Vanthor Warm Ivory)');
+  assert.ok(htmlEnLight.includes('<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#141614" />'), 'dark theme-color meta (Vanthor Obsidian)');
+  assert.ok(htmlEnLight.includes('meta[name="theme-color"]'), 'theme-color metas stay addressable by the existing selector');
   assert.ok(htmlEnLight.includes('id="v3-menu" aria-label="Open navigation" aria-controls="v3-sidebar" aria-expanded="false"'), 'menu exposes its drawer relationship');
   assert.ok(htmlArDark.includes('id="v3-menu" aria-label="Open navigation" aria-controls="v3-sidebar" aria-expanded="false"'), 'drawer controls exist in Arabic too');
   assert.ok(htmlEnLight.includes('id="v3-view-title">Chat</h1>'), 'title hook preserved for long localized titles');
@@ -171,10 +173,10 @@ test('UX responsive shell: pre-paint theme bootstrap keeps theme-color in sync f
     return { dataset, meta: meta.content };
   };
 
-  assert.deepEqual(run({ prefersDark: false }), { dataset: { themePreference: 'light', theme: 'light' }, meta: '#f6f2eb' });
-  assert.deepEqual(run({ prefersDark: true }), { dataset: { themePreference: 'dark', theme: 'dark' }, meta: '#171512' });
-  assert.deepEqual(run({ saved: 'system', prefersDark: true }), { dataset: { themePreference: 'system', theme: 'dark' }, meta: '#171512' });
-  assert.deepEqual(run({ saved: 'system', prefersDark: false }), { dataset: { themePreference: 'system', theme: 'light' }, meta: '#f6f2eb' });
+  assert.deepEqual(run({ prefersDark: false }), { dataset: { themePreference: 'light', theme: 'light' }, meta: '#F4F3EF' });
+  assert.deepEqual(run({ prefersDark: true }), { dataset: { themePreference: 'dark', theme: 'dark' }, meta: '#141614' });
+  assert.deepEqual(run({ saved: 'system', prefersDark: true }), { dataset: { themePreference: 'system', theme: 'dark' }, meta: '#141614' });
+  assert.deepEqual(run({ saved: 'system', prefersDark: false }), { dataset: { themePreference: 'system', theme: 'light' }, meta: '#F4F3EF' });
   assert.deepEqual(run({ saved: 'midnight' }), { dataset: { themePreference: 'midnight', theme: 'midnight' }, meta: '#0b1020' });
   assert.deepEqual(run({ saved: 'high-contrast' }), { dataset: { themePreference: 'high-contrast', theme: 'high-contrast' }, meta: '#000000' });
   const blocked = run({ throwStorage: true });

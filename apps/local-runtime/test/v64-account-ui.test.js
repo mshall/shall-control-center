@@ -55,7 +55,7 @@ test('V6.4 account UI: auth contract, menu order and required account actions ar
   for (const path of ["const AUTH_STATUS_PATH = '/api/v1/auth/status';", "const AUTH_ME_PATH = '/api/v1/auth/me';", "const AUTH_START_PATH = '/api/v1/auth/google/start';", "const AUTH_LOGOUT_PATH = '/api/v1/auth/logout';"]) assert.ok(source.includes(path), `missing contract: ${path}`);
 
   const signedIn = sliceBetween("if (a.phase === 'signed_in' && a.user) {", "if (a.phase === 'signed_out') {");
-  for (const label of ['Settings', 'Account & Login', 'Switch account', 'Add Google account', 'Manage sessions & devices', 'Lock Shall', 'Sign out']) assert.ok(signedIn.includes(label), `signed-in menu missing: ${label}`);
+  for (const label of ['Settings', 'Account & Login', 'Switch account', 'Add Google account', 'Manage sessions & devices', 'Lock Vanthor', 'Sign out']) assert.ok(signedIn.includes(label), `signed-in menu missing: ${label}`);
   assert.ok(signedIn.indexOf("accountMenuItem('settings'") < signedIn.indexOf("accountMenuItem('account-settings'"), 'Settings is the first primary menu action');
   assert.ok(signedIn.includes("accountMenuItem('settings', 'Settings', { primary: true, kbd: '⌘,' })"), 'Settings is the primary action with the Cmd+, hint');
   assert.ok(signedIn.includes('authVerificationBadgesHtml') && signedIn.includes('Signed in with'), 'signed-in menu shows verification badges and sign-in method');
@@ -64,7 +64,7 @@ test('V6.4 account UI: auth contract, menu order and required account actions ar
 
   const signedOut = sliceBetween("if (a.phase === 'signed_out') {", "if (a.phase === 'local') {");
   for (const label of ['Sign in with Google', 'Settings', 'Account & Login', 'Help & connection diagnostics']) assert.ok(signedOut.includes(label), `signed-out menu missing: ${label}`);
-  assert.ok(!signedOut.includes('Lock Shall') && !signedOut.includes('Add Google account'), 'signed-out menu has no account-only actions');
+  assert.ok(!signedOut.includes('Lock Vanthor') && !signedOut.includes('Add Google account'), 'signed-out menu has no account-only actions');
 
   assert.ok(source.includes('Sign out here') && source.includes('Sign out everywhere'), 'both sign-out scopes are labelled');
   assert.ok(source.includes('Email verified') && source.includes('Email not verified'), 'email verification is shown honestly');
@@ -386,10 +386,10 @@ test('V6.4 account UI VM: footer, menu and Account & Login show verified identit
   assert.ok(menu.includes('Signed in with Google'));
   const order = ['data-account-action="settings"', 'data-account-action="account-settings"', 'data-account-action="switch-account"', 'data-account-action="add-account"', 'data-account-action="sessions"', 'data-account-action="lock"', 'data-account-action="sign-out"'];
   let last = -1; for (const marker of order) { const at = menu.indexOf(marker); assert.ok(at > last, `signed-in menu order: ${marker}`); last = at; }
-  for (const label of ['Settings', 'Account &amp; Login', 'Switch account', 'Add Google account', 'Manage sessions &amp; devices', 'Lock Shall', 'Sign out']) assert.ok(menu.includes(label), `signed-in menu missing ${label}`);
+  for (const label of ['Settings', 'Account &amp; Login', 'Switch account', 'Add Google account', 'Manage sessions &amp; devices', 'Lock Vanthor', 'Sign out']) assert.ok(menu.includes(label), `signed-in menu missing ${label}`);
 
   const settings = h.api.accountSettingsHtml();
-  for (const expected of ['Account &amp; Login', 'Aisha &lt;Admin&gt;', 'aisha@example.test', 'Email verified', 'Sign-in method: Google', 'idle timeout 30 min', 'absolute timeout 12 h', 'fresh re-auth window 5 min', 'Re-authenticate with Google', 'Lock Shall', 'Manage sessions &amp; devices', 'Switch account', 'Add Google account', 'Auto-lock this browser after inactivity', 'Sign out here', 'Sign out everywhere', 'It does not end the server session or sign out other devices', 'ends every active session for this account on all browsers and devices']) {
+  for (const expected of ['Account &amp; Login', 'Aisha &lt;Admin&gt;', 'aisha@example.test', 'Email verified', 'Sign-in method: Google', 'idle timeout 30 min', 'absolute timeout 12 h', 'fresh re-auth window 5 min', 'Re-authenticate with Google', 'Lock Vanthor', 'Manage sessions &amp; devices', 'Switch account', 'Add Google account', 'Auto-lock this browser after inactivity', 'Sign out here', 'Sign out everywhere', 'It does not end the server session or sign out other devices', 'ends every active session for this account on all browsers and devices']) {
     assert.ok(settings.includes(expected), `Account & Login signed-in missing: ${expected}`);
   }
 
@@ -411,7 +411,7 @@ test('V6.4 account UI VM: footer, menu and Account & Login show verified identit
   assert.ok(!btn.innerHTML.includes('Aisha') && !btn.innerHTML.includes('aisha@example.test'));
   const outMenu = h.api.accountMenuHtml();
   for (const label of ['Sign in with Google', 'Settings', 'Account &amp; Login', 'Help &amp; connection diagnostics']) assert.ok(outMenu.includes(label), `signed-out menu missing ${label}`);
-  assert.ok(!outMenu.includes('Lock Shall') && !outMenu.includes('Switch account') && !outMenu.includes('Sign out everywhere'));
+  assert.ok(!outMenu.includes('Lock Vanthor') && !outMenu.includes('Switch account') && !outMenu.includes('Sign out everywhere'));
   assert.ok(!outMenu.includes('aisha@example.test'));
   const outSettings = h.api.accountSettingsHtml();
   assert.ok(outSettings.includes('Not signed in') && outSettings.includes('Sign in with Google'));
@@ -717,7 +717,7 @@ test('V6.4 account UI VM: Escape closes the menu and restores focus; Cmd+, opens
   assert.equal(gearOpened, true, 'gear opens the same Settings');
 });
 
-test('V6.4 account UI VM: Lock Shall clears content and shows the local/server lock screen; sign-out works from lock', async () => {
+test('V6.4 account UI VM: Lock Vanthor clears content and shows the local/server lock screen; sign-out works from lock', async () => {
   const h = createHarness({
     authStatus: { configured: true, authenticated: true },
     authMe: { user: { name: 'Aisha', email: 'aisha@example.test', emailVerified: true, provider: 'google', identityKey: 'google:sub-1' } },
@@ -735,7 +735,7 @@ test('V6.4 account UI VM: Lock Shall clears content and shows the local/server l
   assert.equal(h.api.state.actionCounts, 0);
   assert.equal(h.elements.get('#v3-view').innerHTML, '', 'workspace DOM is cleared while locked');
   const lock = h.elements.get('#v3-lock-screen');
-  assert.ok(lock && lock.innerHTML.includes('Shall is locked'));
+  assert.ok(lock && lock.innerHTML.includes('Vanthor is locked'));
   assert.ok(lock.innerHTML.includes('Unlock with Google'));
   assert.ok(lock.innerHTML.includes('The runtime confirmed this session is locked'));
   assert.equal(h.elements.get('#v3-app').inert, true);

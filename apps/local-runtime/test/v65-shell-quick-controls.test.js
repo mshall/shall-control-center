@@ -193,7 +193,7 @@ test('V6.5 shell quick controls: 32px+ targets, wrapping and collapsed/mobile la
   assert.ok(collapsedCluster.includes('grid-template-rows: 32px 32px'), 'two fixed 32px rows keep the collapse button clear of the quick controls');
   const collapsedControls = ruleBody(quickCss, '.v3-app.collapsed .brand-quick-controls');
   assert.ok(collapsedControls.includes('grid-column: 1 / -1') && collapsedControls.includes('grid-row: 2'));
-  assert.ok(quickCss.includes('.v3-app.collapsed .brand-compact .shall-logo-motion { --shall-logo-height: 28px; }'));
+  assert.ok(quickCss.includes('.v3-app.collapsed .brand-compact .vanthor-logo { height: 28px; width: 28px; }'));
   assert.ok(quickCss.includes('.v3-app.collapsed #v3-collapse { position: absolute; top: 2px; right: 0; }'));
 
   assert.ok(!quickCss.includes('.topbar'), 'quick-control CSS never touches the topbar/titlebar strip');
@@ -229,23 +229,34 @@ test('V6.5 shell quick controls: the old sidebar theme button is gone, leaving o
   assert.equal(tagsWithAttr(sidebar, 'data-theme-set').length, 0, 'no duplicate sidebar theme-set control is left behind');
 });
 
-test('V6.5 shell quick controls: animated logos, static fallback, navigation, workspace and footer markup are preserved', () => {
-  const motionPrefixes = [...html.matchAll(/<svg\b[^>]*\bdata-shall-logo-motion="([^"]+)"/g)].map((match) => match[1]);
-  assert.deepEqual(motionPrefixes.slice().sort(), ['shall-lm-brand-dark', 'shall-lm-brand-light', 'shall-lm-brand-mark', 'shall-lm-mobile-mark']);
-  const svgTag = (prefix) => {
-    const match = new RegExp(`<svg\\b[^>]*\\bdata-shall-logo-motion="${prefix}"[^>]*>`).exec(html);
-    assert.ok(match, `missing animated logo ${prefix}`);
-    return match[0];
-  };
-  assert.match(svgTag('shall-lm-brand-light'), /role="img"[^>]*aria-label="Shall"|aria-label="Shall"[^>]*role="img"/);
-  for (const prefix of ['shall-lm-brand-dark', 'shall-lm-brand-mark', 'shall-lm-mobile-mark']) assert.match(svgTag(prefix), /aria-hidden="true"/);
-
-  assert.equal((html.match(/data-shall-logo-static-fallback/g) || []).length, 1);
-  assert.ok(html.includes('<span hidden aria-hidden="true" data-shall-logo-static-fallback>'));
-  assert.ok(html.includes('class="shall-logo shall-logo--full"'), 'static fallback logo remains in the brand wordmark');
+test('V6.5 shell quick controls: the approved Vanthor lockup replaces the 53B mascot; navigation, workspace and footer markup are preserved', () => {
+  const logos = [...html.matchAll(/<svg\b[^>]*\bdata-vanthor-logo="(horizontal|symbol)"/g)].map((match) => match[0]);
+  assert.equal(logos.length, 3, 'one horizontal lockup + two symbol-only brand slots');
+  assert.equal(logos.filter((tag) => tag.includes('data-vanthor-logo="horizontal"')).length, 1);
+  assert.equal(logos.filter((tag) => tag.includes('data-vanthor-logo="symbol"')).length, 2);
+  assert.match(logos[0], /role="img"[^>]*aria-label="Vanthor"|aria-label="Vanthor"[^>]*role="img"/);
+  for (const tag of logos.slice(1)) assert.match(tag, /aria-hidden="true"/);
+  assert.equal((html.match(/data-shall-logo-motion=/g) || []).length, 0, 'old mascot markup is no longer rendered');
+  assert.equal((html.match(/data-shall-logo-static-fallback/g) || []).length, 0);
+  assert.doesNotMatch(html, /Shall Control Center|<title>[^<]*Shall|aria-label="Shall"/);
+  assert.match(html, /<title>Vanthor<\/title>/);
+  assert.match(html, /<meta name="description" content="Vanthor — The Unified AI Operating Platform" \/>/);
+  assert.match(html, /<meta property="og:title" content="Vanthor" \/>/);
+  assert.match(html, /<meta property="og:image" content="\/assets\/vanthor\/social\/og-1200x630\.png" \/>/);
+  assert.match(html, /<meta name="twitter:card" content="summary_large_image" \/>/);
+  assert.match(html, /<link rel="icon" href="\/assets\/vanthor\/favicon\/favicon\.ico" sizes="any" \/>/);
+  assert.match(html, /<link rel="icon" type="image\/png" sizes="32x32" href="\/assets\/vanthor\/favicon\/favicon-32\.png" \/>/);
+  assert.match(html, /<link rel="apple-touch-icon" sizes="180x180" href="\/assets\/vanthor\/app-icons\/pwa\/apple-touch-icon-180\.png" \/>/);
+  assert.match(html, /<meta name="theme-color" media="\(prefers-color-scheme: light\)" content="#F4F3EF" \/>/);
+  assert.match(html, /<meta name="theme-color" media="\(prefers-color-scheme: dark\)" content="#141614" \/>/);
   const wordmarkOpen = html.indexOf('<span class="brand-wordmark">');
-  const fallbackOpen = html.indexOf('data-shall-logo-static-fallback');
-  assert.ok(wordmarkOpen >= 0 && fallbackOpen > wordmarkOpen && fallbackOpen < html.indexOf('</a>', wordmarkOpen));
+  const lockupOpen = html.indexOf('data-vanthor-logo="horizontal"');
+  assert.ok(wordmarkOpen >= 0 && lockupOpen > wordmarkOpen && lockupOpen < html.indexOf('</a>', wordmarkOpen));
+  const brandBlock = sliceBetween(html, '<span class="brand-wordmark">', '</span>');
+  assert.ok(brandBlock.includes('viewBox="0 0 320 84"'));
+  assert.ok(brandBlock.includes('<g transform="translate(76 -92)" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">'));
+  assert.ok(brandBlock.includes('<rect x="2" y="2" width="38" height="38" rx="19"/>'));
+  assert.ok(brandBlock.includes('<path d="M44 44 H82 V63 A19 19 0 0 1 44 63 Z"/>'));
   assert.ok(html.includes(logoMotionHeadScript()), 'logo-motion head script is unchanged');
   assert.ok(html.includes(logoMotionClientScript()), 'logo-motion client script is unchanged');
   assert.ok(html.includes('<script type="module" src="/v3/client.js"></script>'));
@@ -263,7 +274,8 @@ test('V6.5 shell quick controls: animated logos, static fallback, navigation, wo
     'id="v3-composer"', 'id="v3-panel"', 'id="v3-view"', 'id="v3-primary-tabs"', 'id="v3-nav"',
     'id="v3-projects"', 'id="v3-conversations"', 'id="v3-panel-close"', 'id="v3-menu"',
   ]) assert.ok(html.includes(marker), `preserved shell markup missing: ${marker}`);
-  assert.ok(shellSource.includes("idPrefix: 'shall-lm-brand-light'") && shellSource.includes("idPrefix: 'shall-lm-brand-dark'"));
+  assert.ok(shellSource.includes('renderVanthorLockup(') && shellSource.includes('renderVanthorSymbol('));
+  assert.ok(!shellSource.includes('renderShallLogo'));
 });
 
 test('V6.5 shell quick controls: every render keeps ids unique, label targets valid and inline scripts parseable', () => {

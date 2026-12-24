@@ -198,12 +198,15 @@ test('V10 P1-01 design-token conformance — static post-wiring token + raw-hex 
   // and the hand-written status hex rules are gone, so the pre-wiring 129/70/59/21
   // baseline moved to 155/130/25/166. SW-586 then replaced the fixed-dark rich
   // code-block/diff hex literals with token vars and SW-610 added the RTL drawer
-  // mirror rules, so the current baseline is 143/130/13/166
+  // mirror rules, so the pre-Vanthor baseline was 143/130/13/166. VER-BRAND added
+  // the Vanthor monochrome palette override block (38 palette hex literals in 30
+  // theme-token lines: same existing --shall-color-* / --shall-focus-* names), so
+  // the current baseline is 181/168/13/166.
   // (outside theme blocks 13 occurrences / 13 unique / 7 lines; rtl 6). Recorded
   // exactly so a silent source change still changes this audit result rather
   // than being averaged away.
-  assert.equal(source.rawHex.css.occurrences, 143, 'v3-style.css raw hex baseline (post-wiring, after SW-586 tokenised rich code blocks)');
-  assert.equal(source.rawHex.css.inThemeBlocks, 130, 'v3-style.css theme-block hex baseline (generated bridge + out-of-contract themes)');
+  assert.equal(source.rawHex.css.occurrences, 181, 'v3-style.css raw hex baseline (Vanthor palette override adds 38 existing-token literals)');
+  assert.equal(source.rawHex.css.inThemeBlocks, 168, 'v3-style.css theme-block hex baseline (generated bridge + out-of-contract themes + Vanthor palette override)');
   assert.equal(source.rawHex.css.outsideThemeBlocks, 13, 'v3-style.css non-theme raw hex baseline (was 59 before SW-406, 25 before SW-586)');
   assert.equal(source.rawHex.css.outsideThemeBlocksUnique, 13);
   assert.equal(source.rawHex.css.outsideThemeBlockLines, 7);
