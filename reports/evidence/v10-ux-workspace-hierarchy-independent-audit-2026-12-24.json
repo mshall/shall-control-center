@@ -1,0 +1,119 @@
+{
+  "auditTask": "UX-WORKSPACE-AUDIT",
+  "initialAuditedCandidate": "bbe6e42095ee3f9a836fc5fe25d0d15ac13bb7a6",
+  "w664FollowupFixCommit": "e047eec7248e2a06c893fe5504eae7b4f3f2a539",
+  "followupParent": "bbe6e42095ee3f9a836fc5fe25d0d15ac13bb7a6",
+  "base": "11f90ecbcee6b10e9b398b0608d044b86f965766",
+  "branch": "swarm/ux-workspace-audit",
+  "worktree": ".worktrees/worker-672-ux-workspace-audit",
+  "verdict": "PASS_WITH_FINDINGS",
+  "followupResult": "F2, F3 and F4 independently confirmed fixed on e047eec7; F1 Medium v3-client integration residual remains open.",
+  "scope": "Independent local audit of w664 workspace-tree model/UI/store/wiring and its committed evidence, re-run on the w664 F2-F4 follow-up. Synthetic in-memory fixtures only; no network, server, browser suite, Keychain, spend, push, PR or merge.",
+  "checks": {
+    "persisted_per_window_view_search_validation": "PASS",
+    "search_token_and_nfkc_case_arabic_scope_archived_limit_count_escaping": "PASS",
+    "folder_and_workspace_root_all_workspaces_hits": "PASS (F4 fixed; w664 test updated truthfully)",
+    "flat_selected_highlight_wrapper": "PASS",
+    "roving_normal_persisted_state": "PASS",
+    "roving_ui_view_search_override": "PASS (F2 fixed; one tab stop on rendered hit, effective view/query)",
+    "search_bound_surrogate_pair": "PASS (F3 fixed; 120 code points keeps boundary emoji whole)",
+    "canonical_chat_cross_move_refusal_no_mutation_before_token": "PASS",
+    "general_chat_cross_workspace_move": "PASS",
+    "destination_path_chat_code_game": "PASS",
+    "wiring_spoof_fields_and_invalid_values": "PASS",
+    "prior_dnd_rtl_w615_focused_tests": "PASS (8 opt-in live Chromium tests skipped)",
+    "screenshot_manifest_hashes_dimensions": "PASS (static fixture evidence only; no live browser rerun)",
+    "live_v3_client_adoption": "PENDING (known integration residual, OPEN FINDING F1)"
+  },
+  "tests": {
+    "newAuditFile": "apps/local-runtime/test/v10-ux-workspace-hierarchy-independent-audit.test.js",
+    "newAuditAloneOnFix": { "tests": 8, "pass": 8, "fail": 0, "skipped": 0 },
+    "w664AndExistingFocusedOnFix": { "tests": 67, "pass": 59, "fail": 0, "skipped": 8 },
+    "finalFocusedMatrixOnFix": {
+      "tests": 75,
+      "pass": 67,
+      "fail": 0,
+      "skipped": 8,
+      "exitCode": 0,
+      "command": "node --test apps/local-runtime/test/v7-a1-06-workspace-tree*.test.js apps/local-runtime/test/v10-ux-workspace-hierarchy.test.js apps/local-runtime/test/v10-ux-workspace-hierarchy-independent-audit.test.js"
+    }
+  },
+  "openFindings": [
+    {
+      "id": "F1",
+      "severity": "Medium",
+      "kind": "known_integration_residual",
+      "summary": "v3-client.js at this SHA lacks all handoff section 6 hooks: wt.view stays all_workspaces, view changes are local only, no searchQuery/input/clear wiring, and pointer-down lacks a flat-search-hit guard. The updated renderer already shows an inert search field and can render an API-persisted query.",
+      "evidence": [
+        "apps/local-runtime/src/v3-client.js:1141 initial view all_workspaces",
+        "apps/local-runtime/src/v3-client.js:1160-1168 buildModel does not adopt model.view",
+        "apps/local-runtime/src/v3-client.js:1289-1303 render passes view wt.view but no searchQuery",
+        "apps/local-runtime/src/v3-client.js:1397-1400 setView mutates local wt.view only",
+        "zero data-tree-search, searchQuery or model.view references in v3-client.js",
+        "w664 handoff section 6 (updated in e047eec7) lists the exact required hooks"
+      ]
+    }
+  ],
+  "resolvedFindings": [
+    {
+      "id": "F2",
+      "severity": "Medium",
+      "fixedIn": "e047eec7248e2a06c893fe5504eae7b4f3f2a539",
+      "status": "CLOSED - independently verified",
+      "summary": "treeVisibleKeys(model, view, options) now accepts {searchQuery} or a bare string and uses effectiveTreeSearch; treeRovingKey forwards ui.searchQuery; renderWorkspaceTreeBodyHtml computes focus from the normalized effective view+query. Flat smart-list/search rows carry data-tree-row-target and one roving tabindex.",
+      "evidence": [
+        "apps/local-runtime/src/workspaceTreeUi.js:313 treeVisibleKeys options override",
+        "apps/local-runtime/src/workspaceTreeUi.js:328 treeRovingKey forwards ui.searchQuery",
+        "apps/local-runtime/src/workspaceTreeUi.js:505-516 body focus uses effective view/query",
+        "updated audit test asserts chat:cDone tabindex=0 under recent view and all_workspaces override, exactly one tab stop, explicit empty override, and one tab stop on a normal smart list",
+        "w664 test 'roving and the single tab stop follow the effective ui.view/searchQuery overrides' passes"
+      ]
+    },
+    {
+      "id": "F3",
+      "severity": "Low",
+      "fixedIn": "e047eec7248e2a06c893fe5504eae7b4f3f2a539",
+      "status": "CLOSED - independently verified",
+      "summary": "normalizeTreeSearchQuery bounds by 120 Unicode code points using Array.from(...).slice(0,120); 119 ASCII a plus an emoji remains whole and well-formed; the 121st code point is dropped, not half a surrogate pair.",
+      "evidence": [
+        "apps/local-runtime/src/workspaceTree.js:177-187 normalizeTreeSearchQuery",
+        "updated audit test 'F3 fixed: the 120 Unicode-code-point search bound keeps a boundary emoji whole' passes"
+      ]
+    },
+    {
+      "id": "F4",
+      "severity": "Low",
+      "fixedIn": "e047eec7248e2a06c893fe5504eae7b4f3f2a539",
+      "status": "CLOSED - independently verified",
+      "summary": "w664 removed the vacuous folders-are-not-returned assertion. Its test now proves folder and workspace-root hits and All Workspaces excludes archived. The independent alpha folder hit and a new Atlas Studio workspace-root hit both pass.",
+      "evidence": [
+        "apps/local-runtime/test/v10-ux-workspace-hierarchy.test.js:202-214 folder/root/archive assertions",
+        "updated audit test asserts folder fDesign and workspace:w1 root hits with breadcrumbs"
+      ]
+    }
+  ],
+  "screenshotEvidence": {
+    "manifest": "reports/evidence/v10-ux-workspace-hierarchy-screenshots-2026-12-24.json",
+    "entries": 8,
+    "sha256Matched": 8,
+    "pngDimensionsMatched": 8,
+    "staticFileFixtureOnly": true,
+    "liveAppScreenshot": false,
+    "arabicOrRtlCapture": false,
+    "browserInstrumentationRerun": false,
+    "visuallyInspected": [
+      "reports/screenshots/v10-ux-workspace-hierarchy-after-desktop-light.png",
+      "reports/screenshots/v10-ux-workspace-hierarchy-after-mobile-light.png"
+    ]
+  },
+  "auditAddedFiles": [
+    "apps/local-runtime/test/v10-ux-workspace-hierarchy-independent-audit.test.js",
+    "docs/implementation/workstreams/v10-ux-workspace-hierarchy-independent-audit.md",
+    "reports/evidence/v10-ux-workspace-hierarchy-independent-audit-2026-12-24.json"
+  ],
+  "auditFollowupFilesChanged": [
+    "apps/local-runtime/test/v10-ux-workspace-hierarchy-independent-audit.test.js",
+    "docs/implementation/workstreams/v10-ux-workspace-hierarchy-independent-audit.md",
+    "reports/evidence/v10-ux-workspace-hierarchy-independent-audit-2026-12-24.json"
+  ]
+}
