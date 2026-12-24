@@ -14,6 +14,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
+import { deflateSync, inflateSync } from 'node:zlib';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -210,6 +211,113 @@ const TOUCH_ICON_DOC = [
   '',
 ].join('\n');
 
+// --------------------------------------------------- mobile / store / tray ----
+// Android adaptive layers: the foreground is the approved symbol only on a
+// transparent layer, using the same safe-zone transform as the PWA maskable
+// derivative. The background is a flat full-bleed colour resource. The launcher
+// applies its own mask, so no rx=224 rounded field is baked in (no double mask).
+function symbolOnlyDoc(fill, transform) {
+  return [
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${APP_ICON_VIEWBOX}" role="img" aria-label="Vanthor application icon">`,
+    `  <g fill="${fill}" transform="${transform}">`,
+    shapeLines(SYMBOL_SHAPES, '    '),
+    '  </g>',
+    '</svg>',
+    '',
+  ].join('\n');
+}
+const ANDROID_FOREGROUND_DOC = symbolOnlyDoc(PALETTE.warmIvory, MASKABLE_TRANSFORM);
+// Android 13+ themed icon layer: one ink on transparent; the launcher tints the
+// alpha silhouette. RGB is replaced by the system, so this is not a new ink.
+const ANDROID_MONOCHROME_DOC = symbolOnlyDoc(PALETTE.warmIvory, MASKABLE_TRANSFORM);
+
+const ANDROID_DENSITIES = [
+  { name: 'mdpi', scale: 1, layerPx: 108, legacyPx: 48 },
+  { name: 'hdpi', scale: 1.5, layerPx: 162, legacyPx: 72 },
+  { name: 'xhdpi', scale: 2, layerPx: 216, legacyPx: 96 },
+  { name: 'xxhdpi', scale: 3, layerPx: 324, legacyPx: 144 },
+  { name: 'xxxhdpi', scale: 4, layerPx: 432, legacyPx: 192 },
+];
+const ANDROID_ADAPTIVE_XML = [
+  '<?xml version="1.0" encoding="utf-8"?>',
+  '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">',
+  '    <background android:drawable="@color/ic_launcher_background" />',
+  '    <foreground android:drawable="@mipmap/ic_launcher_foreground" />',
+  '    <monochrome android:drawable="@mipmap/ic_launcher_monochrome" />',
+  '</adaptive-icon>',
+  '',
+].join('\n');
+const ANDROID_BACKGROUND_XML = [
+  '<?xml version="1.0" encoding="utf-8"?>',
+  '<resources>',
+  `    <color name="ic_launcher_background">${PALETTE.obsidian}</color>`,
+  '</resources>',
+  '',
+].join('\n');
+// Farthest point of the maskable-derivative symbol from the canvas centre:
+// distance to a disc centre (local 21,21 scaled by 6 and translated by 260)
+// plus the disc radius (19 * 6 = 114 units). See the safe-circle assertions.
+const ANDROID_ARTWORK_MAX_RADIUS_UNITS = Math.SQRT2 * (512 - (260 + 21 * 6)) + 19 * 6;
+const ANDROID_ARTWORK_MAX_RADIUS_DP = (ANDROID_ARTWORK_MAX_RADIUS_UNITS * 108) / 1024;
+
+// Platform-consumed single-colour alpha masks. These RGB values are not brand
+// inks: macOS requires black, Windows badge white; both are recoloured by the OS.
+const TRAY_TEMPLATE_DOC = SYMBOL_DOC.replaceAll('currentColor', '#000000');
+const WINDOWS_BADGE_DOC = SYMBOL_DOC.replaceAll('currentColor', '#FFFFFF');
+
+// Windows Store wide tile / splash: approved symbol centred on a flat full-bleed
+// Obsidian field at a proportional scale; no rounded corners or mask are baked in.
+const centeredSymbolTransform = (width, height, scale) =>
+  `translate(${width / 2 - 42 * scale} ${height / 2 - 42 * scale}) scale(${scale})`;
+function centeredSymbolFieldDoc(width, height, scale) {
+  return [
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="Vanthor application icon">`,
+    `  <rect width="${width}" height="${height}" fill="${PALETTE.obsidian}"/>`,
+    `  <g fill="${PALETTE.warmIvory}" transform="${centeredSymbolTransform(width, height, scale)}">`,
+    shapeLines(SYMBOL_SHAPES, '    '),
+    '  </g>',
+    '</svg>',
+    '',
+  ].join('\n');
+}
+const WINDOWS_WIDE_DOC = centeredSymbolFieldDoc(310, 150, 1.5);
+const WINDOWS_SPLASH_DOC = centeredSymbolFieldDoc(620, 300, 2);
+const WINDOWS_SQUARE_TILES = [71, 89, 107, 142, 150, 284, 310];
+const WINDOWS_TARGET_SIZES = [16, 24, 32, 48, 256];
+const WINDOWS_UNPLATED_SIZES = [16, 24, 32, 48];
+
+// iOS AppIcon.appiconset: the classic complete iPhone / iPad / App Store matrix.
+const IOS_ICON_MATRIX = [
+  { idiom: 'iphone', size: '20x20', scale: '2x', points: 20, factor: 2 },
+  { idiom: 'iphone', size: '20x20', scale: '3x', points: 20, factor: 3 },
+  { idiom: 'iphone', size: '29x29', scale: '2x', points: 29, factor: 2 },
+  { idiom: 'iphone', size: '29x29', scale: '3x', points: 29, factor: 3 },
+  { idiom: 'iphone', size: '40x40', scale: '2x', points: 40, factor: 2 },
+  { idiom: 'iphone', size: '40x40', scale: '3x', points: 40, factor: 3 },
+  { idiom: 'iphone', size: '60x60', scale: '2x', points: 60, factor: 2 },
+  { idiom: 'iphone', size: '60x60', scale: '3x', points: 60, factor: 3 },
+  { idiom: 'ipad', size: '20x20', scale: '1x', points: 20, factor: 1 },
+  { idiom: 'ipad', size: '20x20', scale: '2x', points: 20, factor: 2 },
+  { idiom: 'ipad', size: '29x29', scale: '1x', points: 29, factor: 1 },
+  { idiom: 'ipad', size: '29x29', scale: '2x', points: 29, factor: 2 },
+  { idiom: 'ipad', size: '40x40', scale: '1x', points: 40, factor: 1 },
+  { idiom: 'ipad', size: '40x40', scale: '2x', points: 40, factor: 2 },
+  { idiom: 'ipad', size: '76x76', scale: '1x', points: 76, factor: 1 },
+  { idiom: 'ipad', size: '76x76', scale: '2x', points: 76, factor: 2 },
+  { idiom: 'ipad', size: '83.5x83.5', scale: '2x', points: 83.5, factor: 2 },
+  { idiom: 'ios-marketing', size: '1024x1024', scale: '1x', points: 1024, factor: 1 },
+];
+const iosPixelSizes = [...new Set(IOS_ICON_MATRIX.map((entry) => Math.round(entry.points * entry.factor)))]
+  .sort((a, b) => a - b);
+
+// macOS menu bar template images: 16/18 pt at 1x and @2x. Pure black + alpha.
+const TRAY_TEMPLATE_VARIANTS = [
+  { file: 'vanthor-tray-16Template.png', points: 16, scale: 1, pixels: 16 },
+  { file: 'vanthor-tray-16Template@2x.png', points: 16, scale: 2, pixels: 32 },
+  { file: 'vanthor-tray-18Template.png', points: 18, scale: 1, pixels: 18 },
+  { file: 'vanthor-tray-18Template@2x.png', points: 18, scale: 2, pixels: 36 },
+];
+
 function framedLockupDoc({ width, height, background, ink, transform, label, includeTagline = true }) {
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="${label}">`,
@@ -349,6 +457,106 @@ function pngInIco(entries) {
   return Buffer.concat([header, directory, ...entries.map((entry) => entry.png)]);
 }
 
+// sips writes every PNG as 8-bit RGBA. Apple's App Store icon rules forbid an
+// alpha channel on app icons, so iOS icons are re-encoded as opaque 8-bit RGB
+// after proving that every source alpha value is 255. This is a lossless colour
+// transform and uses only Node's built-in zlib (no image dependency).
+const CRC_TABLE = (() => {
+  const table = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+    table[n] = c >>> 0;
+  }
+  return table;
+})();
+function crc32(buf) {
+  let c = 0xffffffff;
+  for (let i = 0; i < buf.length; i++) c = CRC_TABLE[(c ^ buf[i]) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+function pngChunk(type, data) {
+  const length = Buffer.alloc(4);
+  length.writeUInt32BE(data.length, 0);
+  const body = Buffer.concat([Buffer.from(type, 'ascii'), data]);
+  const crc = Buffer.alloc(4);
+  crc.writeUInt32BE(crc32(body), 0);
+  return Buffer.concat([length, body, crc]);
+}
+function decodePng8(png) {
+  if (png.subarray(0, 8).toString('hex') !== '89504e470d0a1a0a') throw new Error('not a PNG');
+  let off = 8;
+  let header = null;
+  const idat = [];
+  while (off < png.length) {
+    const len = png.readUInt32BE(off);
+    const type = png.toString('ascii', off + 4, off + 8);
+    const data = png.subarray(off + 8, off + 8 + len);
+    if (type === 'IHDR') {
+      header = { width: data.readUInt32BE(0), height: data.readUInt32BE(4), bitDepth: data[8], colorType: data[9], interlace: data[12] };
+    } else if (type === 'IDAT') idat.push(data);
+    off += 12 + len;
+  }
+  if (!header) throw new Error('PNG has no IHDR');
+  if (header.bitDepth !== 8 || header.interlace !== 0 || ![2, 6].includes(header.colorType)) {
+    throw new Error(`Unsupported PNG format for alpha stripping: ${JSON.stringify(header)}`);
+  }
+  const bpp = header.colorType === 6 ? 4 : 3;
+  const stride = header.width * bpp;
+  const raw = inflateSync(Buffer.concat(idat));
+  if (raw.length !== header.height * (stride + 1)) throw new Error('Unexpected PNG raster length');
+  const out = Buffer.alloc(header.height * stride);
+  let pos = 0;
+  for (let y = 0; y < header.height; y++) {
+    const filter = raw[pos++];
+    for (let x = 0; x < stride; x++) {
+      const value = raw[pos++];
+      const left = x >= bpp ? out[y * stride + x - bpp] : 0;
+      const up = y > 0 ? out[(y - 1) * stride + x] : 0;
+      const ul = y > 0 && x >= bpp ? out[(y - 1) * stride + x - bpp] : 0;
+      let pred = 0;
+      if (filter === 1) pred = left;
+      else if (filter === 2) pred = up;
+      else if (filter === 3) pred = Math.floor((left + up) / 2);
+      else if (filter === 4) {
+        const p = left + up - ul;
+        const pa = Math.abs(p - left), pb = Math.abs(p - up), pc = Math.abs(p - ul);
+        pred = pa <= pb && pa <= pc ? left : pb <= pc ? up : ul;
+      } else if (filter !== 0) throw new Error(`Unsupported PNG filter ${filter}`);
+      out[y * stride + x] = (value + pred) & 255;
+    }
+  }
+  return { width: header.width, height: header.height, colorType: header.colorType, bpp, data: out };
+}
+function opaqueRgbPng(png) {
+  const decoded = decodePng8(png);
+  if (decoded.colorType === 2) return png;
+  if (decoded.colorType !== 6) throw new Error('Expected an RGBA PNG to convert');
+  const { width, height, data } = decoded;
+  const stride = width * 3;
+  const raw = Buffer.alloc(height * (stride + 1));
+  for (let y = 0; y < height; y++) {
+    const row = y * (stride + 1);
+    raw[row] = 0;
+    for (let x = 0; x < width; x++) {
+      const source = (y * width + x) * 4;
+      if (data[source + 3] !== 255) throw new Error(`iOS icon source is not opaque at ${x},${y} (alpha ${data[source + 3]})`);
+      data.copy(raw, row + 1 + x * 3, source, source + 3);
+    }
+  }
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(width, 0);
+  ihdr.writeUInt32BE(height, 4);
+  ihdr[8] = 8; // bit depth
+  ihdr[9] = 2; // colour type: truecolour, no alpha
+  return Buffer.concat([
+    Buffer.from('89504e470d0a1a0a', 'hex'),
+    pngChunk('IHDR', ihdr),
+    pngChunk('IDAT', deflateSync(raw, { level: 9 })),
+    pngChunk('IEND', Buffer.alloc(0)),
+  ]);
+}
+
 // ---------------------------------------------------------------- generate ----
 needDarwinTools();
 const tmp = mkdtempSync(join(tmpdir(), 'vanthor-brand-'));
@@ -440,6 +648,100 @@ try {
     kind: 'icns', role: 'macos-app-icon', surface: 'dark', sizes: [16, 32, 64, 128, 256, 512, 1024],
   });
 
+  // Android adaptive icon: colour-resource background + transparent surrogate
+  // layers at 108 dp; legacy fallbacks are the approved rounded app icon at 48 dp.
+  for (const density of ANDROID_DENSITIES) {
+    const base = `app-icons/android/res/mipmap-${density.name}`;
+    addPng(`${base}/ic_launcher_foreground.png`, rasterize(ANDROID_FOREGROUND_DOC, density.layerPx, density.layerPx, `android-${density.name}-foreground`), {
+      role: 'android-adaptive-foreground', density: density.name, densityScale: density.scale, dp: 108,
+      surface: 'dark', ink: PALETTE.warmIvory, transparent: true, ref: 'geometry.androidAdaptive.foreground',
+    });
+    addPng(`${base}/ic_launcher_monochrome.png`, rasterize(ANDROID_MONOCHROME_DOC, density.layerPx, density.layerPx, `android-${density.name}-monochrome`), {
+      role: 'android-adaptive-monochrome', density: density.name, densityScale: density.scale, dp: 108,
+      ink: PALETTE.warmIvory, transparent: true, mask: 'alpha-tinted-by-launcher', ref: 'geometry.androidAdaptive.monochrome',
+    });
+    addPng(`${base}/ic_launcher.png`, rasterize(APP_ICON_DARK_DOC, density.legacyPx, density.legacyPx, `android-${density.name}-legacy`), {
+      role: 'android-legacy-icon', density: density.name, densityScale: density.scale, dp: 48,
+      surface: 'dark', ink: PALETTE.warmIvory, ref: 'geometry.androidAdaptive.legacy',
+    });
+  }
+  for (const [fileName, role] of [['ic_launcher.xml', 'android-adaptive-icon'], ['ic_launcher_round.xml', 'android-adaptive-icon-round']]) {
+    add(`app-icons/android/res/mipmap-anydpi-v26/${fileName}`, ANDROID_ADAPTIVE_XML, {
+      kind: 'xml', role, ref: 'geometry.androidAdaptive',
+    });
+  }
+  add('app-icons/android/res/values/ic_launcher_background.xml', ANDROID_BACKGROUND_XML, {
+    kind: 'xml', role: 'android-adaptive-background-colour', colour: PALETTE.obsidian,
+  });
+
+  // iOS AppIcon.appiconset: opaque RGB PNGs (no alpha channel) at every classic
+  // iPhone/iPad/marketing size; the approved full-bleed touch derivative.
+  for (const size of iosPixelSizes) {
+    const png = opaqueRgbPng(rasterize(TOUCH_ICON_DOC, size, size, `ios-appicon-${size}`));
+    addPng(`app-icons/ios/AppIcon.appiconset/AppIcon-${size}.png`, png, {
+      role: 'ios-app-icon', source: 'touchDerivative', surface: 'dark', ink: PALETTE.warmIvory,
+      opaque: true, hasAlpha: false, colorType: 2, symbolTransform: APP_ICON_TRANSFORM,
+      ref: 'geometry.iosAppIcon',
+    });
+  }
+  const iosContents = {
+    images: IOS_ICON_MATRIX.map((entry) => ({
+      filename: `AppIcon-${Math.round(entry.points * entry.factor)}.png`,
+      idiom: entry.idiom,
+      scale: entry.scale,
+      size: entry.size,
+    })),
+    info: { author: 'xcode', version: 1 },
+  };
+  add('app-icons/ios/AppIcon.appiconset/Contents.json', `${JSON.stringify(iosContents, null, 2)}\n`, {
+    kind: 'json', role: 'ios-appiconset-contents', entries: IOS_ICON_MATRIX.length, uniquePngs: iosPixelSizes.length,
+  });
+
+  // Windows Store / MSIX tile, wide, splash, badge and taskbar-logo assets.
+  const WIN_STORE = 'app-icons/windows-store/Assets';
+  for (const size of WINDOWS_SQUARE_TILES) {
+    addPng(`${WIN_STORE}/Square${size}x${size}Logo.png`, rasterize(TOUCH_ICON_DOC, size, size, `win-store-square-${size}`), {
+      role: 'windows-store-square-tile-logo', source: 'touchDerivative', surface: 'dark', ink: PALETTE.warmIvory,
+      symbolTransform: APP_ICON_TRANSFORM, ref: 'geometry.windowsStore.squareTiles',
+    });
+  }
+  addPng(`${WIN_STORE}/Wide310x150Logo.png`, rasterize(WINDOWS_WIDE_DOC, 310, 150, 'win-store-wide'), {
+    role: 'windows-store-wide-tile-logo', source: 'symbol-on-obsidian-field', surface: 'dark', ink: PALETTE.warmIvory,
+    symbolTransform: centeredSymbolTransform(310, 150, 1.5), ref: 'geometry.windowsStore.wideTile',
+  });
+  addPng(`${WIN_STORE}/SplashScreen.png`, rasterize(WINDOWS_SPLASH_DOC, 620, 300, 'win-store-splash'), {
+    role: 'windows-store-splash-screen', source: 'symbol-on-obsidian-field', surface: 'dark', ink: PALETTE.warmIvory,
+    symbolTransform: centeredSymbolTransform(620, 300, 2), ref: 'geometry.windowsStore.splashScreen',
+  });
+  addPng(`${WIN_STORE}/StoreLogo.png`, rasterize(APP_ICON_DARK_DOC, 50, 50, 'win-store-storelogo'), {
+    role: 'windows-store-logo', source: 'appIcon.dark', surface: 'dark', ink: PALETTE.warmIvory,
+    symbolTransform: APP_ICON_TRANSFORM, ref: 'geometry.windowsStore.appIconPlates',
+  });
+  addPng(`${WIN_STORE}/Square44x44Logo.png`, rasterize(APP_ICON_DARK_DOC, 44, 44, 'win-store-44'), {
+    role: 'windows-store-square-44-logo', source: 'appIcon.dark', surface: 'dark', ink: PALETTE.warmIvory,
+    symbolTransform: APP_ICON_TRANSFORM, ref: 'geometry.windowsStore.appIconPlates',
+  });
+  for (const size of WINDOWS_TARGET_SIZES) {
+    addPng(`${WIN_STORE}/Square44x44Logo.targetsize-${size}.png`, rasterize(APP_ICON_DARK_DOC, size, size, `win-store-target-${size}`), {
+      role: 'windows-store-targetsize-logo', source: 'appIcon.dark', surface: 'dark', ink: PALETTE.warmIvory,
+      symbolTransform: APP_ICON_TRANSFORM, ref: 'geometry.windowsStore.targetSizes',
+    });
+  }
+  for (const variant of [{ suffix: 'altform-unplated', surface: 'dark' }, { suffix: 'altform-lightunplated', surface: 'light' }]) {
+    for (const size of WINDOWS_UNPLATED_SIZES) {
+      const doc = replaceInk(SYMBOL_DOC, variant.surface);
+      addPng(`${WIN_STORE}/Square44x44Logo.${variant.suffix}_targetsize-${size}.png`, rasterize(doc, size, size, `win-store-${variant.suffix}-${size}`), {
+        role: `windows-store-${variant.suffix}`, source: 'symbol', surface: variant.surface, ink: SURFACE_INK[variant.surface],
+        transparent: true, symbolTransform: `viewBox ${SYMBOL_VIEWBOX}`,
+        ref: variant.suffix === 'altform-unplated' ? 'geometry.windowsStore.unplated' : 'geometry.windowsStore.lightUnplated',
+      });
+    }
+  }
+  addPng(`${WIN_STORE}/BadgeLogo.png`, rasterize(WINDOWS_BADGE_DOC, 24, 24, 'win-store-badge'), {
+    role: 'windows-store-badge-logo', ink: '#FFFFFF', mask: 'white-on-transparent', transparent: true,
+    ref: 'geometry.windowsStore.badge',
+  });
+
   // Tray: transparent symbol-only PNGs in both approved inks (`-light` = for light surfaces).
   for (const surface of ['light', 'dark']) {
     for (const size of [16, 24, 32, 48]) {
@@ -448,6 +750,14 @@ try {
         role: 'tray-symbol', surface, ink: SURFACE_INK[surface],
       });
     }
+  }
+  // macOS NSImage template images: pure black RGB + alpha only, named *Template
+  // (with the @2x suffix appended), with 16/18 pt logical sizes at 1x and 2x.
+  for (const variant of TRAY_TEMPLATE_VARIANTS) {
+    addPng(`tray/macos/${variant.file}`, rasterize(TRAY_TEMPLATE_DOC, variant.pixels, variant.pixels, `tray-macos-${variant.points}-${variant.scale}x`), {
+      role: 'macos-tray-template', template: true, ink: '#000000', hasAlpha: true, points: variant.points, scale: variant.scale,
+      ref: 'geometry.macosTrayTemplate',
+    });
   }
 
   // Social / Open Graph preview (Obsidian field, ivory outlined vertical lockup).
@@ -535,6 +845,95 @@ try {
       },
       social: { width: 1200, height: 630, background: PALETTE.obsidian, ink: PALETTE.warmIvory, transform: 'translate(150 65) scale(2.5)', tagline: true },
       splash: SPLASH_DEFS.map((splash) => ({ ...splash, tagline: true })),
+      androidAdaptive: {
+        note: 'Launcher-masked adaptive icon: flat full-bleed Obsidian colour background layer plus a transparent Warm Ivory foreground layer using the existing maskable safe-zone derivative. The launcher owns the mask; do not place the rounded rx=224 app-icon master here (double-masking).',
+        viewBox: APP_ICON_VIEWBOX,
+        canvasDp: 108,
+        visibleViewportDp: 72,
+        safeCircleDp: 66,
+        background: PALETTE.obsidian,
+        foreground: {
+          ink: PALETTE.warmIvory, symbolTransform: MASKABLE_TRANSFORM, transparent: true,
+          artworkMaxRadiusUnits: Number(ANDROID_ARTWORK_MAX_RADIUS_UNITS.toFixed(3)),
+          artworkMaxRadiusDp: Number(ANDROID_ARTWORK_MAX_RADIUS_DP.toFixed(3)),
+        },
+        monochrome: {
+          ink: PALETTE.warmIvory,
+          note: 'Single-ink opaque-on-transparent alpha layer for Android 13+ themed icons; the launcher applies its own tint (RGB is replaced, not a brand colour claim).',
+        },
+        densities: ANDROID_DENSITIES.map((density) => ({
+          name: density.name, scale: density.scale, layerPx: density.layerPx, legacyPx: density.legacyPx,
+        })),
+        legacy: {
+          source: 'appIcon.dark', sizeDp: 48, viewBox: APP_ICON_VIEWBOX, cornerRadius: APP_ICON_RX,
+          symbolTransform: APP_ICON_TRANSFORM,
+          note: 'Pre-API-26 launcher raster: the approved rounded dark app icon (its rx=224 corner is part of that master).',
+        },
+        files: {
+          adaptive: ['app-icons/android/res/mipmap-anydpi-v26/ic_launcher.xml', 'app-icons/android/res/mipmap-anydpi-v26/ic_launcher_round.xml'],
+          background: 'app-icons/android/res/values/ic_launcher_background.xml',
+        },
+      },
+      iosAppIcon: {
+        note: 'iOS AppIcon.appiconset: opaque RGB PNGs (no alpha channel) at every classic iPhone/iPad/App Store size. Full-bleed Obsidian square with Warm Ivory symbol at the approved app-icon transform; iOS applies its own mask, so no rx=224 rounding is baked in.',
+        source: 'touchDerivative',
+        viewBox: APP_ICON_VIEWBOX,
+        background: PALETTE.obsidian,
+        ink: PALETTE.warmIvory,
+        symbolTransform: APP_ICON_TRANSFORM,
+        cornerRadius: 0,
+        opaque: true,
+        hasAlpha: false,
+        colorType: 2,
+        pixelSizes: iosPixelSizes,
+        matrix: IOS_ICON_MATRIX.map((entry) => ({
+          idiom: entry.idiom, size: entry.size, scale: entry.scale, points: entry.points,
+          pixels: Math.round(entry.points * entry.factor),
+          filename: `AppIcon-${Math.round(entry.points * entry.factor)}.png`,
+        })),
+      },
+      windowsStore: {
+        note: 'MSIX tile/splash plates are full-bleed Obsidian with a Warm Ivory symbol and no baked rounded corners or transparent margins (Windows may apply its own tile treatment). Unplated taskbar logos are transparent glyph-only: Warm Ivory for dark taskbars, Obsidian for light taskbars. The 44/Store logos and targetsize rasters are the approved rounded dark app icon (self-contained tile).',
+        squareTiles: {
+          sizes: WINDOWS_SQUARE_TILES, source: 'touchDerivative', background: PALETTE.obsidian, ink: PALETTE.warmIvory,
+          symbolTransform: APP_ICON_TRANSFORM,
+        },
+        wideTile: {
+          width: 310, height: 150, background: PALETTE.obsidian, ink: PALETTE.warmIvory,
+          symbolTransform: centeredSymbolTransform(310, 150, 1.5),
+        },
+        splashScreen: {
+          width: 620, height: 300, background: PALETTE.obsidian, ink: PALETTE.warmIvory,
+          symbolTransform: centeredSymbolTransform(620, 300, 2),
+        },
+        appIconPlates: {
+          source: 'appIcon.dark', files: ['StoreLogo.png', 'Square44x44Logo.png'], cornerRadius: APP_ICON_RX,
+          symbolTransform: APP_ICON_TRANSFORM,
+        },
+        targetSizes: {
+          source: 'appIcon.dark', sizes: WINDOWS_TARGET_SIZES, prefix: 'Square44x44Logo.targetsize-',
+          symbolTransform: APP_ICON_TRANSFORM,
+        },
+        unplated: {
+          source: 'symbol', sizes: WINDOWS_UNPLATED_SIZES, ink: PALETTE.warmIvory, background: 'transparent',
+          prefix: 'Square44x44Logo.altform-unplated_targetsize-',
+          note: 'Glyph only, no plate, no mask; for dark taskbars.',
+        },
+        lightUnplated: {
+          source: 'symbol', sizes: WINDOWS_UNPLATED_SIZES, ink: PALETTE.obsidian, background: 'transparent',
+          prefix: 'Square44x44Logo.altform-lightunplated_targetsize-',
+          note: 'Glyph only, no plate, no mask; for light taskbars.',
+        },
+        badge: {
+          width: 24, height: 24, ink: '#FFFFFF',
+          note: 'White-on-transparent single-colour badge glyph; the system applies its own lock-screen presentation.',
+        },
+      },
+      macosTrayTemplate: {
+        note: 'NSImage template images: pure black RGB (#000000) plus alpha only, symbol-only, transparent outside the approved geometry. macOS recolours the alpha mask for the menu bar and vibrancy. Load with isTemplate=true; never use the coloured tray PNGs where a template is expected.',
+        source: 'symbol', fill: '#000000', ink: '#000000', viewBox: SYMBOL_VIEWBOX, hasAlpha: true,
+        variants: TRAY_TEMPLATE_VARIANTS.map((variant) => ({ ...variant, ref: `tray/macos/${variant.file}` })),
+      },
     },
     inputs: {
       'design-tokens.json': { sha256: sha256(tokensSource), bytes: tokensSource.length },
