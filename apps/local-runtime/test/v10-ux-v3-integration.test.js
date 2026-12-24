@@ -159,11 +159,42 @@ function createHarness(options = {}) {
   const tree = options.tree ?? treeSnapshot();
   const clone = (value) => JSON.parse(JSON.stringify(value));
   const windowStateCalls = [];
+  const windowStateRequests = [];
+  const snapshotRequests = [];
   const fetchCalls = [];
   let windowStateFailure = options.windowStateFailure === true;
+  let deferWindowState = options.deferWindowState === true;
+  let deferSnapshot = options.deferSnapshot === true;
   function jsonResponse(payload, status = 200) {
     const text = JSON.stringify(payload);
     return { ok: status >= 200 && status < 300, status, async text() { return text; } };
+  }
+  // Same conflict/normalise contract as WorkspaceTreeStore.saveWindowState +
+  // updateTreeWindow: a stale expectedRevision is a 409, an accepted write
+  // bumps the per-window revision and returns a fresh snapshot.
+  function applyWindowState(body) {
+    const win = tree.windows[body.windowId];
+    const storedRevision = Number(tree.windowRevisions[body.windowId] ?? 0);
+    if (body.expectedRevision !== undefined && body.expectedRevision !== storedRevision) {
+      return {
+        status: 409,
+        payload: {
+          ok: false, error: 'window state changed; reload before saving', code: 'workspace-tree/window-revision-conflict',
+          expectedRevision: body.expectedRevision, revision: storedRevision, windowId: body.windowId,
+        },
+      };
+    }
+    if (!win) return { status: 404, payload: { ok: false, error: 'window not found', code: 'workspace-tree/window-not-found' } };
+    const patch = body.patch || {};
+    if ('view' in patch) win.view = workspaceTree.normalizeTreeView(patch.view);
+    if ('searchQuery' in patch) win.searchQuery = workspaceTree.normalizeTreeSearchQuery(patch.searchQuery ?? '');
+    if ('workspaceId' in patch) win.workspaceId = patch.workspaceId ?? null;
+    if ('selection' in patch) win.selection = { selectedId: (patch.selection && patch.selection.selectedId) ?? null };
+    if ('expandedIds' in patch) win.expandedIds = [...patch.expandedIds];
+    if ('mode' in patch) win.mode = patch.mode;
+    tree.windowRevisions[body.windowId] = storedRevision + 1;
+    tree.revision += 1;
+    return { status: 200, payload: { ok: true, operation: 'windowState', result: {}, snapshot: clone(tree) } };
   }
   async function fetchMock(path, init = {}) {
     const raw = String(path);
@@ -172,7 +203,16 @@ function createHarness(options = {}) {
     const body = init && typeof init.body === 'string' ? JSON.parse(init.body) : null;
     fetchCalls.push({ path: u.pathname, method, body });
     if (u.pathname === '/api/v1/workspace-tree' && method === 'GET') {
-      return jsonResponse({ ok: true, snapshot: clone(tree) });
+      const snapshotAtRequest = clone(tree);
+      if (deferSnapshot) {
+        return new Promise((resolve) => {
+          snapshotRequests.push({
+            respond: (payload, status = 200) => resolve(jsonResponse(payload, status)),
+            snapshot: snapshotAtRequest,
+          });
+        });
+      }
+      return jsonResponse({ ok: true, snapshot: snapshotAtRequest });
     }
     if (u.pathname === '/api/v1/workspace-tree/window-state' && method === 'POST') {
       windowStateCalls.push(body);
@@ -180,14 +220,22 @@ function createHarness(options = {}) {
         windowStateFailure = false;
         return jsonResponse({ error: 'synthetic window-state failure', code: 'workspace-tree/internal-error' }, 500);
       }
-      const win = tree.windows[body.windowId];
-      const patch = body.patch || {};
-      if ('view' in patch) win.view = patch.view === 'tree' ? 'all_workspaces' : patch.view;
-      if ('searchQuery' in patch) win.searchQuery = patch.searchQuery == null ? '' : String(patch.searchQuery);
-      if ('workspaceId' in patch) win.workspaceId = patch.workspaceId;
-      tree.windowRevisions[body.windowId] = (tree.windowRevisions[body.windowId] || 0) + 1;
-      tree.revision += 1;
-      return jsonResponse({ ok: true, operation: 'windowState', result: {}, snapshot: clone(tree) });
+      const respond = () => applyWindowState(body);
+      if (deferWindowState) {
+        return new Promise((resolve) => {
+          windowStateRequests.push({
+            body,
+            snapshot: clone(tree),
+            settle(override) {
+              const result = override ?? respond();
+              resolve(jsonResponse(result.payload, result.status));
+              return tick();
+            },
+          });
+        });
+      }
+      const result = respond();
+      return jsonResponse(result.payload, result.status);
     }
     return jsonResponse({});
   }
@@ -220,7 +268,8 @@ function createHarness(options = {}) {
   assert.ok(start > 0 && stop > start, 'client source boundaries found');
   const names = [
     'state', 'workspaceTreeStoreState', 'workspaceTreeBuildModel', 'renderWorkspaceTree', 'ensureWorkspaceTreeHost',
-    'workspaceTreeSetView', 'handleWorkspaceTreeInput', 'handleWorkspaceTreeClick', 'handleWorkspaceTreePointerDown',
+    'workspaceTreeSetView', 'workspaceTreeSaveWindow', 'loadWorkspaceTree',
+    'handleWorkspaceTreeInput', 'handleWorkspaceTreeClick', 'handleWorkspaceTreePointerDown',
     'handleWorkspaceTreeKeydown', 'richBindChatOutputs', 'richPatchChat', 'richRememberChatShell',
     'richDestroyChatControllers', 'richMessageOutputHtml', 'richMigrateLegacyPreferences', 'richPreferences',
     'richResponsesAvailable', 'renderMessage', 'richMessageSkeleton',
@@ -236,6 +285,11 @@ function createHarness(options = {}) {
   const api = context.__v10;
   return {
     context, api, document, localStorage, storage, fetchCalls, windowStateCalls, elements, timers, tree, window,
+    windowStateRequests, snapshotRequests,
+    get deferredWindowState() { return deferWindowState; },
+    set deferredWindowState(value) { deferWindowState = Boolean(value); },
+    get deferredSnapshot() { return deferSnapshot; },
+    set deferredSnapshot(value) { deferSnapshot = Boolean(value); },
     getElement: (selector) => elements.get(selector),
   };
 }
@@ -269,6 +323,65 @@ function control(dataset) {
     focus() { el.focused = true; },
   };
   return el;
+}
+
+function decodeEntities(value) {
+  return String(value)
+    .replace(/&quot;/g, '"').replace(/&#39;/g, "'")
+    .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+}
+
+/** Value of the rendered #wt-search-input from the pane HTML string. */
+function renderedSearchValue(html) {
+  const input = /<input\b[^>]*\bid="wt-search-input"[^>]*>/.exec(html);
+  if (!input) return null;
+  const value = /\bvalue="([^"]*)"/.exec(input[0]);
+  return value ? decodeEntities(value[1]) : '';
+}
+
+function searchInput(value, selectionStart = value.length, selectionEnd = selectionStart) {
+  return { matches: (selector) => selector === '[data-tree-search-input]', value, selectionStart, selectionEnd };
+}
+
+/** Fire the host's debounced search edit and return the fired timer entry. */
+function fireSearchTimer(h) {
+  const entries = [...h.timers.values()].filter((entry) => entry.ms === 180);
+  assert.equal(entries.length, 1, 'one pending 180 ms search timer');
+  h.timers.delete(entries[0].id);
+  entries[0].fn();
+  return entries[0];
+}
+
+/**
+ * A DOM-like live search input that models value + selection clamping: after
+ * host.innerHTML replacement the field is recreated with the rendered value,
+ * and setSelectionRange clamps to the field's length (HTMLInputElement spec).
+ */
+function attachLiveSearchInput(h, host) {
+  let html = host.innerHTML;
+  let current = null;
+  const makeInput = (value) => {
+    const el = {
+      matches: (selector) => selector === '[data-tree-search-input]',
+      value, selectionStart: value.length, selectionEnd: value.length,
+      __focusCalls: [],
+      focus(options) { this.__focusCalls.push(options); h.document.activeElement = el; },
+      setSelectionRange(start, end) {
+        const length = this.value.length;
+        this.selectionStart = Math.min(Math.max(0, start), length);
+        this.selectionEnd = Math.min(Math.max(0, end), length);
+      },
+    };
+    return el;
+  };
+  Object.defineProperty(host, 'innerHTML', {
+    configurable: true,
+    get() { return html; },
+    set(value) { html = String(value); current = makeInput(renderedSearchValue(html) ?? ''); },
+  });
+  host.querySelector = (selector) => (selector === '#wt-search-input' ? current : null);
+  current = makeInput(renderedSearchValue(html) ?? '');
+  return { get input() { return current; }, htmlValue: () => renderedSearchValue(html) };
 }
 
 // ---------------------------------------------------------------------------
@@ -418,6 +531,159 @@ test('v3 integration w664: active-search flat hits never start a drag; the 500 m
     target: control({ treeRow: 'project:p1' }), pointerType: 'mouse', button: 0, clientX: 1, clientY: 1, pointerId: 8,
   });
   assert.ok(h2.api.getWorkspaceTreeDrag(), 'without a query the same row still arms a drag');
+});
+
+// ---------------------------------------------------------------------------
+// w679 audit follow-ups — F1 draft/caret, F2 save serialization, F3 stale GET
+// ---------------------------------------------------------------------------
+test('v3 integration w679 F1: the draft query and caret survive the debounced-save busy render (clamping input model)', async () => {
+  const h = createHarness({ tree: treeSnapshot({ view: 'all_workspaces', searchQuery: '' }) });
+  const { wt } = mountTree(h);
+  const host = h.getElement('#v3-workspace-tree-host');
+  const live = attachLiveSearchInput(h, host);
+  const onInput = host.__listeners.get('input')[0];
+
+  // The reader types 'alpha' in one burst; caret is at the end (offset 5).
+  h.document.activeElement = live.input;
+  live.input.value = 'alpha';
+  live.input.selectionStart = 5;
+  live.input.selectionEnd = 5;
+  onInput({ target: live.input });
+  fireSearchTimer(h);
+  await tick(60);
+
+  assert.equal(wt.model.searchQuery, 'alpha');
+  assert.equal(live.input.value, 'alpha');
+  assert.equal(live.input.selectionStart, 5, 'caret stays at offset 5 after the busy render + save');
+  assert.equal(live.input.selectionEnd, 5);
+
+  // One natural next keystroke at that caret appends (no 'balpha' prepend).
+  const caret = live.input.selectionStart;
+  live.input.value = live.input.value.slice(0, caret) + 'b' + live.input.value.slice(caret);
+  live.input.selectionStart = caret + 1;
+  live.input.selectionEnd = caret + 1;
+  onInput({ target: live.input });
+  fireSearchTimer(h);
+  await tick(60);
+  assert.deepEqual(h.windowStateCalls.at(-1).patch, { searchQuery: 'alphab' });
+  assert.equal(wt.model.searchQuery, 'alphab', 'continuing to type persists the appended query');
+});
+
+test('v3 integration w679 F1b: an in-flight save paints the draft, and a keystroke during it is not lost', async () => {
+  const h = createHarness({ tree: treeSnapshot({ view: 'all_workspaces', searchQuery: '' }), deferWindowState: true });
+  const { wt } = mountTree(h);
+  const host = h.getElement('#v3-workspace-tree-host');
+  const live = attachLiveSearchInput(h, host);
+  const onInput = host.__listeners.get('input')[0];
+
+  h.document.activeElement = live.input;
+  live.input.value = 'alpha';
+  live.input.selectionStart = 5;
+  live.input.selectionEnd = 5;
+  onInput({ target: live.input });
+  fireSearchTimer(h);
+  await tick();
+  assert.equal(h.windowStateRequests.length, 1);
+  assert.equal(wt.busy, true);
+  assert.equal(renderedSearchValue(host.innerHTML), 'alpha', 'the busy render paints the draft, not the old committed query');
+  assert.equal(live.input.value, 'alpha');
+  assert.equal(live.input.selectionStart, 5);
+
+  // A keystroke during the in-flight save lands at the preserved caret.
+  live.input.value = 'alphax';
+  live.input.selectionStart = 6;
+  live.input.selectionEnd = 6;
+  onInput({ target: live.input });
+  await h.windowStateRequests[0].settle();
+  await tick();
+  assert.equal(wt.model.searchQuery, 'alpha');
+  assert.equal(renderedSearchValue(host.innerHTML), 'alphax', 'the newer draft stays painted after the older save commits');
+
+  fireSearchTimer(h);
+  await tick();
+  assert.equal(h.windowStateRequests.length, 2, 'the newer draft is saved next');
+  assert.deepEqual(h.windowStateRequests[1].body.patch, { searchQuery: 'alphax' });
+  assert.equal(h.windowStateRequests[1].body.expectedRevision, 1);
+  await h.windowStateRequests[1].settle();
+  await tick();
+  assert.equal(wt.model.searchQuery, 'alphax');
+  assert.deepEqual(h.windowStateCalls.map((call) => call.patch.searchQuery), ['alpha', 'alphax']);
+});
+
+test('v3 integration w679 F2: window-state saves serialize with a refreshed expectedRevision; latest view/search intent wins without a false conflict notice', async () => {
+  // (a) two quick view clicks: the second waits and then uses the refreshed revision.
+  const h = createHarness({ tree: treeSnapshot({ view: 'blocked' }), deferWindowState: true });
+  const { wt } = mountTree(h);
+  const first = h.api.workspaceTreeSetView('archived');
+  await tick();
+  assert.equal(h.windowStateRequests.length, 1, 'first view write started');
+  assert.equal(h.windowStateRequests[0].body.expectedRevision, 0);
+  const second = h.api.workspaceTreeSetView('favorites');
+  await tick();
+  assert.equal(h.windowStateRequests.length, 1, 'the second write waits for the first response (serialized)');
+  await h.windowStateRequests[0].settle();
+  await tick();
+  assert.equal(h.windowStateRequests.length, 2, 'the queued write starts after the revision refresh');
+  assert.deepEqual(h.windowStateRequests[1].body.patch, { view: 'favorites' });
+  assert.equal(h.windowStateRequests[1].body.expectedRevision, 1, 'expectedRevision was refreshed, not reused');
+  await h.windowStateRequests[1].settle();
+  await first; await second; await tick();
+  assert.equal(wt.view, 'favorites', 'the latest view click wins');
+  assert.equal(wt.model.view, 'favorites');
+  assert.equal(h.tree.windows['pane-a'].view, 'favorites');
+  assert.equal(h.tree.windowRevisions['pane-a'], 2);
+  assert.doesNotMatch(String(wt.notice || ''), /changed elsewhere/i, 'no self-inflicted changed-elsewhere notice');
+
+  // (b) a view click while a debounced search save is in flight is queued, not dropped.
+  const h2 = createHarness({ tree: treeSnapshot({ view: 'all_workspaces', searchQuery: '' }), deferWindowState: true });
+  const mounted = mountTree(h2);
+  const host = h2.getElement('#v3-workspace-tree-host');
+  const onInput = host.__listeners.get('input')[0];
+  onInput({ target: searchInput('alpha') });
+  fireSearchTimer(h2);
+  await tick();
+  assert.equal(h2.windowStateRequests.length, 1);
+  assert.deepEqual(h2.windowStateRequests[0].body.patch, { searchQuery: 'alpha' });
+  const click = h2.api.workspaceTreeSetView('favorites');
+  await tick();
+  assert.equal(h2.windowStateRequests.length, 1, 'view click is queued behind the in-flight search save');
+  await h2.windowStateRequests[0].settle();
+  await tick();
+  assert.equal(h2.windowStateRequests.length, 2);
+  assert.deepEqual(h2.windowStateRequests[1].body.patch, { view: 'favorites' });
+  assert.equal(h2.windowStateRequests[1].body.expectedRevision, 1);
+  await h2.windowStateRequests[1].settle();
+  await click; await tick();
+  assert.equal(mounted.wt.model.searchQuery, 'alpha');
+  assert.equal(mounted.wt.view, 'favorites');
+  assert.equal(h2.tree.windows['pane-a'].view, 'favorites');
+  assert.doesNotMatch(String(mounted.wt.notice || ''), /changed elsewhere/i);
+});
+
+test('v3 integration w679 F3: a stale in-flight GET snapshot cannot overwrite a newer accepted view', async () => {
+  const h = createHarness({ tree: treeSnapshot({ view: 'blocked' }), deferSnapshot: true });
+  const { wt } = mountTree(h);
+  const loadPromise = h.api.loadWorkspaceTree({ silent: true });
+  await tick();
+  assert.equal(h.snapshotRequests.length, 1);
+  const staleSnapshot = h.snapshotRequests[0].snapshot;
+  assert.equal(staleSnapshot.windows['pane-a'].view, 'blocked');
+
+  await h.api.workspaceTreeSetView('archived');
+  await tick();
+  assert.equal(wt.view, 'archived');
+  assert.equal(wt.model.view, 'archived');
+  assert.equal(h.tree.windows['pane-a'].view, 'archived');
+  assert.equal(h.tree.windowRevisions['pane-a'], 1);
+
+  h.snapshotRequests[0].respond({ ok: true, snapshot: staleSnapshot }, 200);
+  await loadPromise;
+  await tick();
+  assert.equal(wt.view, 'archived', 'stale GET snapshot is discarded, not adopted');
+  assert.equal(wt.model.view, 'archived');
+  assert.equal(wt.snapshot.windowRevisions['pane-a'], 1);
+  assert.equal(wt.loading, false, 'loading is not stuck after invalidation');
+  assert.ok(h.getElement('#v3-workspace-tree-host').innerHTML.includes('data-tree-view-body="archived"'));
 });
 
 // ---------------------------------------------------------------------------
