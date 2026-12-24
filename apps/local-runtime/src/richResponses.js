@@ -32,22 +32,134 @@ export function richMessagePrefix(messageId) {
 }
 
 /**
+ * Stable ordinal block id for the block at `index` (0-based, parse order).
+ *
+ * The renderer's own block ids hash block content, so every appended streaming
+ * chunk changes the id of the block being streamed — the reader's
+ * Table/Original choice, focus and stored preference would reset on every
+ * poll. Ordinal ids depend only on the per-message prefix and position, so an
+ * append-only stream keeps the identity of every block already on screen.
+ */
+export function richBlockId(prefix, index) {
+  return `${prefix}-b${Number(index) + 1}`;
+}
+
+/**
+ * Block identity from the renderer's structural path (`blocks[2]`,
+ * `blocks[2].items[0].children[1]`, …). Top-level blocks only depend on their
+ * own index, so a nested list appearing inside an earlier block does not
+ * renumber the blocks that follow it. Falls back to parse order when no path
+ * is present.
+ */
+function richIdForEntry(prefix, entry, index) {
+  const path = entry && typeof entry.path === 'string' ? entry.path : '';
+  const match = /^blocks\[(\d+)\](.*)$/.exec(path);
+  if (!match) return richBlockId(prefix, index);
+  const topId = richBlockId(prefix, Number(match[1]));
+  if (!match[2]) return topId;
+  const suffix = match[2]
+    .replace(/^\./, '')
+    .replace(/items\[(\d+)\]\.children\[(\d+)\]/g, (_m, item, child) => `i${Number(item) + 1}c${Number(child) + 1}`)
+    .replace(/blocks\[(\d+)\]/g, (_m, child) => `k${Number(child) + 1}`)
+    .replace(/\./g, '');
+  return suffix ? `${topId}-${suffix}` : topId;
+}
+
+const RICH_ID_ATTRIBUTE_RE = /\b(id|data-block-id|data-rich-block|aria-controls|aria-labelledby|aria-describedby|for|href)="([^"]*)"/g;
+
+/**
+ * Rewrite the renderer's content-hash block ids (and every id/reference that
+ * embeds one: `-table`, `-panel-table`, `-panel-original`) to stable ordinal
+ * ids. Takes the `renderRichResponse` result and returns the same shape; only
+ * id-bearing attributes are touched, so all text stays byte-identical.
+ */
+export function richStabilizeBlockIds(rendered, prefix) {
+  if (!rendered || typeof rendered.html !== 'string' || !prefix) return rendered;
+  const entries = Array.isArray(rendered.blockIds) ? rendered.blockIds : [];
+  if (entries.length === 0) return rendered;
+  const map = new Map();
+  entries.forEach((entry, index) => {
+    const oldId = entry && typeof entry.id === 'string' ? entry.id : '';
+    if (oldId) map.set(oldId, richIdForEntry(prefix, entry, index));
+  });
+  if (map.size === 0) return rendered;
+  const longestFirst = [...map.keys()].sort((a, b) => b.length - a.length);
+  const swapToken = (token) => {
+    for (const oldId of longestFirst) {
+      if (token === oldId) return map.get(oldId);
+      if (token.startsWith(`${oldId}-`)) return `${map.get(oldId)}${token.slice(oldId.length)}`;
+    }
+    return token;
+  };
+  const html = rendered.html.replace(RICH_ID_ATTRIBUTE_RE, (whole, attr, value) => {
+    let changed = false;
+    const next = value.split(/(\s+)/).map((token) => {
+      const swapped = swapToken(token);
+      if (swapped !== token) changed = true;
+      return swapped;
+    });
+    return changed ? `${attr}="${next.join('')}"` : whole;
+  });
+  const blockIds = entries.map((entry, index) => ({ ...entry, id: richIdForEntry(prefix, entry, index) }));
+  return { ...rendered, html, blockIds };
+}
+
+/**
+ * Translate remembered choices keyed by stable ordinal block ids into the
+ * content-hash ids the renderer looks up. A pre-fix content-hash key is still
+ * honoured when no stable key exists yet. Returns null when there is nothing
+ * stable to apply (the renderer default is already correct).
+ */
+function richRendererPreferences(viewPreferences, entries, prefix) {
+  if (!viewPreferences || typeof viewPreferences !== 'object' || entries.length === 0) return null;
+  const snapshot = viewPreferences.blocks && typeof viewPreferences.blocks === 'object' && !Array.isArray(viewPreferences.blocks)
+    ? viewPreferences : null;
+  const blocks = snapshot ? snapshot.blocks : viewPreferences;
+  if (!blocks || typeof blocks !== 'object') return null;
+  const mapped = {};
+  let any = false;
+  entries.forEach((entry, index) => {
+    const oldId = entry && typeof entry.id === 'string' ? entry.id : '';
+    if (!oldId) return;
+    const stableId = richIdForEntry(prefix, entry, index);
+    const value = blocks[stableId] !== undefined ? blocks[stableId] : blocks[oldId];
+    if (value !== undefined) { mapped[oldId] = value; any = true; }
+  });
+  if (!any) return null;
+  return snapshot ? { ...snapshot, blocks: mapped } : mapped;
+}
+
+/**
  * Render one model response with the shared rich renderer.
  * `renderRichResponse` is injected (the browser imports it from
  * /v3/render/index.js) so this helper stays dependency-free and unit-testable.
  * Falls back to the server's safe pre-rendered HTML when the renderer is
  * absent/throws; never throws and never fetches anything.
+ *
+ * Block ids are stabilised to message-ordinal ids (`<prefix>-b1`, `-b2`, …)
+ * so a streamed snapshot keeps each block's identity. Remembered views keyed
+ * by those stable ids (or by the renderer's pre-fix content-hash ids) are
+ * resolved through the renderer.
  */
 export function renderRichMessageOutput(message, { renderRichResponse, viewPreferences } = {}) {
   if (!message || typeof message !== 'object') return null;
   const markdown = typeof message.output_text === 'string' && message.output_text.length > 0 ? message.output_text : null;
   if (markdown !== null && typeof renderRichResponse === 'function') {
     try {
+      const prefix = richMessagePrefix(message.id);
       const rendered = renderRichResponse(markdown, {
-        blockIdPrefix: richMessagePrefix(message.id),
+        blockIdPrefix: prefix,
         ...(viewPreferences ? { viewPreferences } : {}),
       });
-      if (rendered && typeof rendered.html === 'string') return rendered.html;
+      if (rendered && typeof rendered.html === 'string') {
+        const entries = Array.isArray(rendered.blockIds) ? rendered.blockIds : [];
+        const mapped = richRendererPreferences(viewPreferences, entries, prefix);
+        if (mapped) {
+          const preferred = renderRichResponse(markdown, { blockIdPrefix: prefix, viewPreferences: mapped });
+          if (preferred && typeof preferred.html === 'string') return richStabilizeBlockIds(preferred, prefix).html;
+        }
+        return richStabilizeBlockIds(rendered, prefix).html;
+      }
     } catch { /* fall through to the server-rendered safe HTML */ }
   }
   return typeof message.output_html === 'string' && message.output_html.length > 0 ? message.output_html : null;
@@ -58,16 +170,30 @@ export function richMessageMarkdown(message) {
   return typeof message?.output_text === 'string' ? message.output_text : '';
 }
 
-/** Download filename derived from a message title; ASCII-safe, always .md. */
+/**
+ * Download filename derived from a message title. Unicode letters are kept
+ * (an Arabic title no longer collapses to the generic fallback), path
+ * separators / control / bidi-format characters become '-', and the result is
+ * always a single `.md` filename without leading dots or Windows device names.
+ */
 export function richMarkdownFilename(title, id) {
   const raw = String(title ?? '').trim();
-  const source = raw || `shall-response-${String(id ?? 'response')}`;
-  const base = source
-    .replace(/\.md$/i, '')
-    .replace(/[^A-Za-z0-9._-]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 80);
-  return `${base || 'shall-response'}.md`;
+  const idPart = String(id ?? 'response').replace(/[^\p{L}\p{N}._-]+/gu, '-').replace(/^[.-]+|[.-]+$/g, '').slice(0, 40);
+  const fallback = idPart ? `shall-response-${idPart}` : 'shall-response';
+  const source = raw || fallback;
+  const base = Array.from(
+    source
+      .replace(/\.md$/i, '')
+      .normalize('NFC')
+      .replace(/\p{C}/gu, ' ')
+      .replace(/[^\p{L}\p{N}\p{M}._-]+/gu, '-'),
+  ).join('')
+    .replace(/^[.-]+/, '')
+    .replace(/[.-]+$/, '')
+    .slice(0, 80)
+    .replace(/[.-]+$/, '');
+  const safe = base || fallback;
+  return `${/^(?:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])$/i.test(safe) ? `_${safe}` : safe}.md`;
 }
 
 /** Stable route-scoped key for the chat transcript reconciliation memo. */
@@ -94,15 +220,48 @@ export function selectionIntersects(root) {
   }
 }
 
-/** Describe the focused rich control so focus can be restored across a patch. */
+// Every focusable control the rich renderer emits. Copy-cell buttons carry no
+// data-rich-block of their own (there is one per row), so their block is found
+// through the closest [data-block-id] ancestor below.
+const RICH_FOCUS_CANDIDATES = '[data-rich-view-button], [data-rich-action], summary, a[href], [data-rich-table], [tabindex]';
+
+function richClosestBlockId(element) {
+  const direct = element.getAttribute('data-rich-block');
+  if (direct) return direct;
+  try {
+    if (typeof element.closest === 'function') {
+      const block = element.closest('[data-block-id]');
+      if (block && typeof block.getAttribute === 'function') return block.getAttribute('data-block-id');
+    }
+  } catch { /* best-effort tree walk */ }
+  return null;
+}
+
+/**
+ * Describe the focused rich control so focus can be restored across a patch.
+ * Covers the renderer's view/action buttons plus the other keyboard-reachable
+ * nodes (copy-cell buttons, details summaries, table regions, links) that
+ * would otherwise lose focus on a streaming snapshot.
+ */
 export function richFocusKey(element) {
   if (!element || typeof element.getAttribute !== 'function') return null;
   const view = element.getAttribute('data-rich-view-button');
   const action = element.getAttribute('data-rich-action');
-  const block = element.getAttribute('data-rich-block');
+  const block = richClosestBlockId(element);
   if (view && block) return `view:${view}|${block}`;
-  if (action && block) return `action:${action}|${block}`;
+  if (action && block) {
+    // Block-scoped action buttons are unique per block; per-row copy buttons
+    // need their accessible label to tell them apart.
+    if (element.getAttribute('data-rich-block')) return `action:${action}|${block}`;
+    const label = element.getAttribute('aria-label') || element.getAttribute('title') || '';
+    return `action:${action}|${block}|${label}`;
+  }
   if (element.id) return `id:${element.id}`;
+  if (!block) return null;
+  const tag = typeof element.tagName === 'string' ? element.tagName.toLowerCase() : '';
+  if (tag === 'summary') return `summary|${block}`;
+  if (element.getAttribute('data-rich-table') !== null || element.getAttribute('role') === 'region') return `region|${block}`;
+  if (tag === 'a') return `link|${block}|${element.getAttribute('href') || ''}`;
   return null;
 }
 
@@ -121,7 +280,7 @@ export function restoreRichFocus(root, key) {
   if (!key || !root) return false;
   try {
     let target = null;
-    for (const el of root.querySelectorAll('[data-rich-view-button], [data-rich-action]')) {
+    for (const el of root.querySelectorAll(RICH_FOCUS_CANDIDATES)) {
       if (richFocusKey(el) === key) { target = el; break; }
     }
     if (!target && key.startsWith('id:')) target = root.ownerDocument.getElementById(key.slice(3));
