@@ -18,6 +18,7 @@ import {
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { L4_CHECKOUT_BRANCH, l4CleanCheckoutLines } from '../../../scripts/local/pipeline.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '../../..');
@@ -619,6 +620,32 @@ test('L4 --plan is validated, plan-only, and never invokes docker build/run (fak
     assert.match(shell, /scripts\/local\/l4\.Dockerfile/);
     assert.match(shell, /scripts\/local\/l4-container\.sh/);
 
+    // R01/build-source-manifest needs a current branch: the checkout must be a local
+    // non-detached branch at the exact integrated SHA, not `git checkout --detach`.
+    assert.equal(r.plan.checkout.branch, L4_CHECKOUT_BRANCH);
+    assert.equal(r.plan.checkout.branch, 'l4-candidate');
+    assert.equal(r.plan.checkout.localBranch, true);
+    assert.equal(r.plan.checkout.detached, false);
+    assert.equal(r.plan.checkout.exactSha, r.sha);
+    assert.equal(r.plan.checkout.headVerified, true);
+    assert.equal(r.plan.checkout.cleanStatusVerified, true);
+    assert.equal(r.plan.checkout.disposable, true);
+    assert.equal(r.plan.checkout.submodulesInitialized, false);
+    assert.ok(shell.includes(`checkout -B ${L4_CHECKOUT_BRANCH} '${r.sha}'`));
+    assert.doesNotMatch(shell, /checkout --detach/);
+    assert.match(shell, /symbolic-ref --quiet --short HEAD/);
+    assert.match(shell, /test "\$\(git -C "\$L4_WORK\/src" rev-parse HEAD\)" = '/);
+    assert.ok(shell.includes('test -z "$(git -C "$L4_WORK/src" status --porcelain)"'));
+    assert.doesNotMatch(shell, /submodule update|--recurse-submodules/);
+    const cleanCheckout = r.plan.steps.find((item) => item.id === 'clean-checkout');
+    assert.ok(cleanCheckout);
+    assert.ok(cleanCheckout.command.includes(`checkout -B ${L4_CHECKOUT_BRANCH} '${r.sha}'`));
+    for (const id of ['clean-clone-at-exact-sha', 'non-detached-local-branch', 'clean-working-tree', 'no-submodule-network-init']) {
+      const check = r.planValidation.checks.find((item) => item.id === id);
+      assert.ok(check, `missing plan validation check: ${id}`);
+      assert.equal(check.ok, true, `plan validation check failed: ${id}`);
+    }
+
     const dockerfile = r.plan.dockerfile.content;
     assert.match(dockerfile, /^FROM node:24-bookworm$/m);
     assert.match(dockerfile, /npm ci --ignore-scripts --no-audit --no-fund/);
@@ -652,6 +679,38 @@ test('L4 --plan is validated, plan-only, and never invokes docker build/run (fak
     assert.equal(parseJson(defaulted).executed, false);
   } finally {
     rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('L4 clean checkout commands produce a clean local non-detached branch at the exact SHA', () => {
+  const fx = makeFixture();
+  try {
+    const sha = gitOk(fx.repo, ['rev-parse', 'HEAD']);
+    const work = path.join(fx.dir, 'l4-work');
+    mkdirSync(work, { recursive: true });
+    const script = l4CleanCheckoutLines(fx.repo, sha).join('\n');
+    const result = spawnSync('bash', ['-euo', 'pipefail', '-c', script], {
+      cwd: fx.dir,
+      encoding: 'utf8',
+      env: { ...process.env, L4_WORK: work },
+    });
+    assert.equal(result.status, 0, result.stderr);
+    const src = path.join(work, 'src');
+    assert.equal(gitOk(src, ['rev-parse', 'HEAD']), sha);
+    assert.equal(gitOk(src, ['symbolic-ref', '--quiet', '--short', 'HEAD']), L4_CHECKOUT_BRANCH);
+    assert.equal(gitOk(src, ['rev-parse', '--abbrev-ref', 'HEAD']), 'l4-candidate');
+    assert.equal(gitOk(src, ['branch', '--show-current']), 'l4-candidate');
+    assert.equal(gitOk(src, ['status', '--porcelain']), '');
+    // The branch is disposable and exists only in the temp clone; the caller repo is untouched.
+    assert.equal(gitOk(fx.repo, ['status', '--porcelain']), '');
+    const mainHasBranch = spawnSync('git', ['-C', fx.repo, 'show-ref', '--verify', '--quiet', 'refs/heads/l4-candidate'], { encoding: 'utf8' });
+    assert.notEqual(mainHasBranch.status, 0, 'the source repository must not gain the temp branch');
+    // The R01 failure mode was `symbolic-ref` reporting a detached HEAD; a status-0 branch name is what it needs.
+    const branchName = spawnSync('git', ['-C', src, 'symbolic-ref', '--quiet', '--short', 'HEAD'], { encoding: 'utf8' });
+    assert.equal(branchName.status, 0);
+    assert.equal(branchName.stdout.trim(), 'l4-candidate');
+  } finally {
+    fx.cleanup();
   }
 });
 

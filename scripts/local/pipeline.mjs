@@ -1303,6 +1303,27 @@ function shellQuote(value) {
   return `'${String(value).replace(/'/g, "'\\''")}'`;
 }
 
+export const L4_CHECKOUT_BRANCH = 'l4-candidate';
+
+/**
+ * Empty-shell-safe commands that create a clean disposable checkout at the
+ * exact SHA on a local non-detached branch. build-source-manifest/R01 needs a
+ * current branch name; a detached HEAD makes it fail with detached-head. The
+ * branch exists only inside the caller-provided $L4_WORK/src directory.
+ * Submodules are intentionally NOT initialized: the vendor/cezar gitlink is
+ * excluded by R01 and tests that need it skip when it is uninitialized.
+ */
+export function l4CleanCheckoutLines(root, sha, sourceDir = '"$L4_WORK/src"') {
+  const source = String(sourceDir);
+  return [
+    `git clone --no-hardlinks --no-checkout ${shellQuote(root)} ${source}`,
+    `git -C ${source} checkout -B ${L4_CHECKOUT_BRANCH} ${shellQuote(sha)}`,
+    `test "$(git -C ${source} rev-parse HEAD)" = ${shellQuote(sha)}`,
+    `test "$(git -C ${source} symbolic-ref --quiet --short HEAD)" = ${shellQuote(L4_CHECKOUT_BRANCH)}`,
+    `test -z "$(git -C ${source} status --porcelain)"`,
+  ];
+}
+
 function detectContainerEngine(env) {
   const attempts = [];
   for (const name of ['docker', 'podman']) {
@@ -1328,7 +1349,7 @@ function detectContainerEngine(env) {
   return { ...first, attempts };
 }
 
-function validatePlan(planText, dockerfileText, containerScriptText) {
+function validatePlan(planText, dockerfileText, containerScriptText, { sha = null } = {}) {
   const checks = [];
   const addCheck = (id, ok, detail = null) => checks.push({ id, ok, ...(detail ? { detail } : {}) });
   const allText = `${planText}\n${dockerfileText}\n${containerScriptText}`;
@@ -1342,6 +1363,34 @@ function validatePlan(planText, dockerfileText, containerScriptText) {
   addCheck('pids-budget', /--pids-limit 512\b/.test(planText));
   addCheck('single-container-run', ((planText.match(/ (?:run) /g) || []).length === 1), 'exactly one container run command');
   addCheck('packaging-smoke', /git archive --format=tar\.gz --prefix=shall-control-center\//.test(containerScriptText) && /scripts\/shall\.mjs --version/.test(containerScriptText));
+  const shaText = typeof sha === 'string' && /^[0-9a-f]{40}$/i.test(sha) ? sha : null;
+  addCheck(
+    'clean-clone-at-exact-sha',
+    /git clone --no-hardlinks --no-checkout/.test(planText)
+      && /rev-parse HEAD\)" = '/.test(planText)
+      && Boolean(shaText)
+      && planText.includes(`rev-parse HEAD)" = '${shaText}'`),
+    shaText ? `clone at exact SHA ${shaText}` : 'missing expected SHA for verification',
+  );
+  addCheck(
+    'non-detached-local-branch',
+    planText.includes(`checkout -B ${L4_CHECKOUT_BRANCH} `)
+      && !/checkout --detach\b/.test(planText)
+      && planText.includes('symbolic-ref --quiet --short HEAD')
+      && (!shaText || planText.includes(`checkout -B ${L4_CHECKOUT_BRANCH} '${shaText}'`))
+      && planText.includes(`symbolic-ref --quiet --short HEAD)" = '${L4_CHECKOUT_BRANCH}'`),
+    `local branch ${L4_CHECKOUT_BRANCH} checked out at the exact SHA and verified by name (not detached)`,
+  );
+  addCheck(
+    'clean-working-tree',
+    planText.includes('test -z "$(git -C "$L4_WORK/src" status --porcelain)"'),
+    'clean status asserted after checkout',
+  );
+  addCheck(
+    'no-submodule-network-init',
+    !/\bsubmodule\s+update\b|--recurse-submodules/.test(allText),
+    'vendor/cezar gitlink intentionally left uninitialized (R01 excludes gitlinks; dependent tests skip)',
+  );
   const forbidden = [
     ['gh-cli', /(^|[\s;&|])gh\s/],
     ['aws-cli', /(^|[\s;&|])aws\s/],
@@ -1421,11 +1470,12 @@ async function runL4(opts, started) {
     { id: 'full-regression', command: fullRegression },
     { id: 'packaging-smoke', command: 'git archive --format=tar.gz --prefix=shall-control-center/ -o "$L4_ARCHIVE" HEAD && tar -xzf "$L4_ARCHIVE" -C "$L4_UNPACK" && test -f "$L4_UNPACK/shall-control-center/package.json" && (cd "$L4_UNPACK/shall-control-center" && node scripts/shall.mjs --version)' },
   ];
+  const checkoutLines = l4CleanCheckoutLines(root, git.head);
   const planSteps = [
     {
       id: 'clean-checkout',
-      description: 'Create a clean disposable checkout of the integrated SHA in a temp directory (local clone, no worktree metadata in the caller repository)',
-      command: `git clone --no-hardlinks --no-checkout ${shellQuote(root)} "$L4_WORK/src" && git -C "$L4_WORK/src" checkout --detach ${shellQuote(git.head)}`,
+      description: 'Create a clean disposable checkout of the integrated SHA in a temp directory on a local non-detached branch (l4-candidate); no worktree metadata in the caller repository',
+      command: checkoutLines.join(' && '),
     },
     {
       id: 'build-image',
@@ -1449,9 +1499,7 @@ async function runL4(opts, started) {
     `L4_IMAGE=${shellQuote(imageName)}`,
     'L4_NAME="shall-local-l4-$$"',
     `trap '${engineName} image rm -f "$L4_IMAGE" >/dev/null 2>&1 || true; rm -rf "$L4_WORK"' EXIT`,
-    `git clone --no-hardlinks --no-checkout ${shellQuote(root)} "$L4_WORK/src"`,
-    `git -C "$L4_WORK/src" checkout --detach ${shellQuote(git.head)}`,
-    `test "$(git -C "$L4_WORK/src" rev-parse HEAD)" = ${shellQuote(git.head)}`,
+    ...checkoutLines,
     'cd "$L4_WORK/src"',
     `${engineName} build -t "$L4_IMAGE" -f scripts/local/l4.Dockerfile .`,
     `${engineName} run --rm --name "$L4_NAME" --network none --cpus ${cpus} --memory ${memory} --pids-limit ${pidsLimit} "$L4_IMAGE" bash scripts/local/l4-container.sh`,
@@ -1466,8 +1514,18 @@ async function runL4(opts, started) {
     containerCommands,
     dockerfile: { path: 'scripts/local/l4.Dockerfile', content: dockerfileText },
     containerScript: { path: 'scripts/local/l4-container.sh', content: containerScriptText },
+    checkout: {
+      branch: L4_CHECKOUT_BRANCH,
+      localBranch: true,
+      detached: false,
+      exactSha: git.head,
+      headVerified: true,
+      cleanStatusVerified: true,
+      disposable: true,
+      submodulesInitialized: false,
+    },
   };
-  report.planValidation = validatePlan([planShell, ...containerCommands.map((item) => item.command)].join('\n'), dockerfileText, containerScriptText);
+  report.planValidation = validatePlan([planShell, ...containerCommands.map((item) => item.command)].join('\n'), dockerfileText, containerScriptText, { sha: git.head });
   report.executed = false;
   report.planOnly = true;
   report.verified = false;
