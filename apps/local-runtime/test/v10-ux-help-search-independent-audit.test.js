@@ -315,7 +315,11 @@ test('AUDIT-04 composer, inline queue, one-route experiences, rich bidi copy mat
   assert.match(clientSrc, /composerGoalStripHtml\(\) \+ queueTrayHtml\(\)/);
   assert.match(clientSrc, /if \(composer && composer\.parentNode === wrap\) wrap\.insertBefore\(box, composer\);/);
   assert.match(clientSrc, /const canMutate = row\.status !== 'running';/);
-  assert.match(clientSrc, /const canSteer = \['queued', 'waiting'\]\.includes\(row\.status\);/);
+  // w668/w677: inline steerability moved into queueRowSteerable(row). The
+  // helper keeps the same queued/waiting rule and also excludes tombstoned or
+  // cancel-requested rows, so assert both the call site and the full predicate.
+  assert.match(clientSrc, /const canSteer = queueRowSteerable\(row\);/);
+  assert.match(clientSrc, /function queueRowSteerable\(row\) \{\n  return Boolean\(row\) && \['queued', 'waiting'\]\.includes\(row\.status\) && !row\.tombstoned\n    && Number\(row\.cancel_requested \?\? 0\) === 0;\n\}/);
   assert.match(clientSrc, /data-queue-edit="\$\{esc\(row\.id\)\}"\$\{canMutate \? '' : ' disabled'\}/);
   assert.match(clientSrc, /data-queue-send-now="\$\{esc\(row\.id\)\}"\$\{canMutate \? '' : ' disabled'\}/);
   assert.match(clientSrc, /data-queue-delete="\$\{esc\(row\.id\)\}"\$\{canMutate \? '' : ' disabled'\}/);

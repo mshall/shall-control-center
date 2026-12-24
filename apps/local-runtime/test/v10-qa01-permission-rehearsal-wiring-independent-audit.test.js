@@ -2071,7 +2071,7 @@ test('W650/W652 real app + aggregate: a passing permissionRehearsal cannot reach
 });
 
 // ===========================================================================
-// T11 — static contract + W652 v3-client pin 742697b4…
+// T11 — static contract + W678 v3-client pin c6b45e87…
 // ===========================================================================
 function collectSourceFiles(dir) {
   const out = [];
@@ -2083,7 +2083,7 @@ function collectSourceFiles(dir) {
   return out;
 }
 
-test('W650/W652 static contract + W652 pin: strict 8-key allowlist, scanner reuse, five-core gate, SELECT-only, no request fields, no producer; v3-client 33241/2831781/742697b4…', () => {
+test('W650/W652/W678 static contract + current pin: strict 8-key allowlist, scanner reuse, five-core gate, SELECT-only, no request fields, no producer; v3-client 33514/2847346/c6b45e87…', () => {
   assert.deepEqual([...V7_QUALIFICATION_PERMISSION_REHEARSAL_INPUT_KEYS], [
     'schema', 'version', 'plan', 'observations', 'negativeControls', 'liveTests', 'liveAuthorizations', 'digest',
   ]);
@@ -2171,13 +2171,13 @@ test('W650/W652 static contract + W652 pin: strict 8-key allowlist, scanner reus
   assert.deepEqual(mentioning, ['v3-client.js', 'v7QualificationWiring.js'],
     'only the read wiring and UI copy mention the state key; no producer exists');
 
-  // W652 v3-client identity/pin (W649's pin remains historical).
+  // W678 v3-client identity/pin (W649/W652's pins remain historical).
   const v3Buffer = readFileSync(join(HERE, '../src/v3-client.js'));
   const v3Sha = createHash('sha256').update(v3Buffer).digest('hex');
   const v3 = v3Buffer.toString('utf8');
-  assert.equal(v3Sha, '742697b4f5897ef618667e7045fb6567943fd41ca67af296fc906fa674c04a20');
-  assert.equal(v3Buffer.length, 2831781);
-  assert.equal((v3.match(/\n/g) ?? []).length, 33241);
+  assert.equal(v3Sha, 'c6b45e87041078b604d5cb7aa545373c101d872afc005d9423abcca7964f5168');
+  assert.equal(v3Buffer.length, 2847346);
+  assert.equal((v3.match(/\n/g) ?? []).length, 33514);
   assert.ok(v3.includes("const V7_QE_WIRED_CORE_IDS = ['evidenceGate', 'ownerReadinessReport', 'verificationDossier', 'permissionRehearsal', 'faultLab'];"));
   assert.ok(v3.includes('permissionRehearsal over the persisted v7.qualification.permissionRehearsal.v1 bundle'));
   assert.ok(v3.includes('faultLab over the persisted v7.qualification.faultLab.v1 bundle'));
@@ -2201,8 +2201,38 @@ test('W650/W652 static contract + W652 pin: strict 8-key allowlist, scanner reus
   assert.equal(pin.pinRefreshW652.by, 'w652-faultlab-wiring');
   assert.equal(pin.pinRefreshW652.task, 'QA01-FAULTLAB-WIRING');
   assert.equal(pin.pinRefreshW652.v3Client.beforeSha256, '0654995c52de51cb975fe2998fc9d6cc411dfbc5d72712e84aeb6e9a18dc2c16');
-  assert.equal(pin.pinRefreshW652.v3Client.afterSha256, v3Sha);
-  assert.equal(pin.pinRefreshW652.v3Client.bytes, v3Buffer.length);
+  assert.equal(pin.pinRefreshW652.v3Client.afterSha256, '742697b4f5897ef618667e7045fb6567943fd41ca67af296fc906fa674c04a20');
+  assert.notEqual(pin.pinRefreshW652.v3Client.afterSha256, v3Sha,
+    'the historical w652 pin was superseded by the w678 pin refresh');
+  assert.equal(pin.pinRefreshW652.v3Client.bytes, 2831781);
   assert.equal(pin.pinRefreshW652.v3Client.lines, 33241);
   assert.equal(pin.verdict.pinsRefreshedByW652, 'w652-faultlab-wiring');
+  // W678 batch refresh (integrated local-first UX wave): only the current
+  // v3-client identity moved; Help review/counts and the H08 inventory stay.
+  const w678 = pin.pinRefreshW678;
+  assert.equal(w678.by, 'w678-current-pins');
+  assert.equal(w678.task, 'CURRENT-PINS-UX');
+  assert.equal(w678.branch, 'swarm/current-validation-pins-ux');
+  assert.equal(w678.worktree, '.worktrees/worker-678-current-pins');
+  assert.equal(w678.baseCommit, 'b0e012c80f5b7696b3faa1f4844214f53fe8f65a');
+  assert.deepEqual(w678.changedPins, ['v3ClientSha256']);
+  assert.equal(w678.v3Client.beforeSha256, pin.pinRefreshW652.v3Client.afterSha256);
+  assert.equal(w678.v3Client.afterSha256, v3Sha);
+  assert.equal(w678.v3Client.beforeBytes, 2831781);
+  assert.equal(w678.v3Client.bytes, 2847346);
+  assert.equal(w678.v3Client.bytes, v3Buffer.length);
+  assert.equal(w678.v3Client.beforeLines, 33241);
+  assert.equal(w678.v3Client.lines, 33514);
+  assert.equal(w678.v3Client.lines, (v3.match(/\n/g) ?? []).length);
+  assert.equal(w678.helpSource.snapshotPinRetained, true);
+  assert.equal(w678.helpSource.version, '1.4.6');
+  assert.equal(w678.helpSource.reviewed, false);
+  assert.equal(w678.helpContentEdited, true);
+  assert.equal(w678.noUiHookChanges, true);
+  assert.equal(w678.h08InventoryUnchanged, true);
+  assert.equal(w678.reviewUnchanged.reviewed, false);
+  assert.equal(w678.reviewUnchanged.criticalSafetyArticles, 18);
+  assert.equal(w678.reviewUnchanged.coverageGate, 'RED');
+  assert.equal(w678.noGoClaimed, true);
+  assert.equal(pin.verdict.pinsRefreshedByW678, 'w678-current-pins');
 });

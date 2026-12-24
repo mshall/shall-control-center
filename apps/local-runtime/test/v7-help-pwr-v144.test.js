@@ -6,8 +6,8 @@
 // Keychain-free static validation only: no server, browser, network, device,
 // power, battery, relay or credentials action is performed. The v1.4.6 Help
 // evidence snapshot stays frozen; the current v3-client pin was refreshed by
-// W652 for the faultLab wiring + qualification-evidence UI change (no Help source,
-// content, hook or inventory change). The assertions
+// W678 after the integrated local-first UX wave (w664-w679; no Help hook or
+// inventory change). The assertions
 // bind the v1.4.6 source identity, the EN+AR power-recovery article claims,
 // the 39 contextual helpIds over 9 content sets, the 36 PWR ids wired to
 // rendered hooks + 3 embedded-but-unmapped ids, the unchanged 18-critical /
@@ -52,9 +52,9 @@ const SOURCE_BYTES = 607089;
 const CURRENT_SOURCE_SHA = 'b424d19daec06aeba08fe58a70e5f59c6b29616c6deee3d656d3f21231f1edba';
 const CURRENT_SOURCE_SEMANTIC = '69918ba749109a5060b9083e829e07fbf7aad2b2717912c1c337747cd817a0ea';
 const CURRENT_SOURCE_BYTES = 622186;
-const V3_SHA = '742697b4f5897ef618667e7045fb6567943fd41ca67af296fc906fa674c04a20';
-const V3_BYTES = 2831781;
-const V3_LINES = 33241;
+const V3_SHA = 'c6b45e87041078b604d5cb7aa545373c101d872afc005d9423abcca7964f5168';
+const V3_BYTES = 2847346;
+const V3_LINES = 33514;
 const V146_V3_SHA = '6c3bc6b6732c7b780fd0ec83a10387a33f8029efbf98bb74f1a001255bf61c9e';
 const V146_V3_BYTES = 2829343;
 const V146_V3_LINES = 33229;
@@ -107,7 +107,7 @@ test('v1.4.6 source identity — 622186 bytes / b424d19d…, semantic 69918ba7�
   assert.equal(HELP.benchmark.queries.length, 262);
 });
 
-test('current v3-client identity after W652 — 33241 lines / 2831781 B / 742697b4…; app.js unchanged', () => {
+test('current v3-client identity after W678 — 33514 lines / 2847346 B / c6b45e87…; app.js unchanged', () => {
   assert.equal(Buffer.byteLength(CLIENT), V3_BYTES);
   assert.equal(lineCount(CLIENT), V3_LINES);
   assert.equal(sha256(CLIENT), V3_SHA);
