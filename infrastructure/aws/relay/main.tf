@@ -1,4 +1,4 @@
-# Shall Control Center — AWS relay (Mode C), spec §31–§32.
+# Vanthor — AWS relay (Mode C), spec §31–§32.
 # GATED: deploy defaults to false. Applying with deploy=true requires:
 #   1. reports/aws-cost-assessment-2026-11-26.md accepted by the owner
 #   2. a budget alarm (see budget.tf) created BEFORE the instance

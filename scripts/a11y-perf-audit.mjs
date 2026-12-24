@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Reproducible local accessibility + interaction-performance baseline for
-// Shall Control Center. Uses an isolated temporary data directory, synthetic
+// Vanthor. Uses an isolated temporary data directory, synthetic
 // fixtures, and headless Google Chrome via a temporary playwright-core install.
 //
 // Required environment:
@@ -217,7 +217,7 @@ async function startServer(dataDir) {
   const inspect = (chunk) => {
     log += chunk.toString();
     if (log.length > 40_000) log = log.slice(-40_000);
-    const m = log.match(/Shall Control Center\s+→\s+http:\/\/localhost:(\d+)\//);
+    const m = log.match(/Vanthor\s+→\s+http:\/\/localhost:(\d+)\//);
     if (m && !settled) {
       settled = true;
       resolveUrl(`http://127.0.0.1:${m[1]}`);

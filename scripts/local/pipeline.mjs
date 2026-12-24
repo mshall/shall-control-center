@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Shall Control Center — reproducible local pipeline (L0..L4).
+// Vanthor — reproducible local pipeline (L0..L4).
 //
 // Dependency-free wrapper that shares the repository's existing CI building
 // blocks (scripts/secret-scan.mjs, scripts/privacy-scan.mjs, the CI test flags
@@ -122,7 +122,7 @@ export function usage(level = null) {
     return [`${level}: ${entry ? entry.summary : ''}`, '', ...common, ''].join('\n');
   }
   return [
-    'Shall Control Center — local pipeline (dependency-free)',
+    'Vanthor — local pipeline (dependency-free)',
     '',
     ...levelList().map((item) => `  ${item.level}  ${item.summary}`),
     '',
