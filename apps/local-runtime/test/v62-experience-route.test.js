@@ -59,6 +59,9 @@ test('V6.2 route: one authoritative experience, exactly one active tab and acces
   assert.deepEqual(EXPERIENCE_HOME_VIEW, { chat: 'chat', code: 'code', game: 'game', marketplace: 'marketplace' });
   assert.equal(EXPERIENCE_META.game.label, 'Game Studio');
   assert.equal(EXPERIENCE_META.game.accessibleLabel, 'Game Studio experience');
+  assert.equal(EXPERIENCE_META.marketplace.label, 'Marketplace');
+  assert.equal(EXPERIENCE_META.marketplace.accessibleLabel, 'Marketplace experience', 'canonical Vanthor label; no legacy brand word');
+  assert.doesNotMatch(EXPERIENCE_META.marketplace.accessibleLabel, /Shall/i);
   assert.equal(SNAPSHOT_VERSION, 1);
 
   const auth = makeAuth();
@@ -81,6 +84,7 @@ test('V6.2 route: one authoritative experience, exactly one active tab and acces
   assert.equal(tabs.find((tab) => tab.active).accessibleLabel, 'Chat experience');
   assert.equal(tabs.find((tab) => tab.id === 'game').label, 'Game Studio');
   assert.equal(tabs.find((tab) => tab.id === 'game').accessibleLabel, 'Game Studio experience');
+  assert.equal(tabs.find((tab) => tab.id === 'marketplace').accessibleLabel, 'Marketplace experience');
   assert.equal(tabs.find((tab) => tab.id === 'game').ariaCurrent, null);
   assert.equal(tabs.find((tab) => tab.id === 'code').view, 'code');
 

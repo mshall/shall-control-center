@@ -65,6 +65,8 @@ const SHELL_SOURCE = read('apps/local-runtime/src/v3-shell.js');
 const CLIENT_SOURCE = read('apps/local-runtime/src/v3-client.js');
 const STYLE_SOURCE = read('apps/local-runtime/src/v3-style.css');
 const LOGO_MOTION_SOURCE = read('apps/local-runtime/src/logoMotion.js');
+const EXPERIENCE_ROUTE_SOURCE = read('apps/local-runtime/src/experienceRoute.js');
+const SIDEBAR_MODEL_SOURCE = read('apps/local-runtime/src/sidebarModel.js');
 const DESIGN_TOKENS = JSON.parse(read('brand/vanthor/design-tokens.json'));
 
 // ---------------------------------------------------------------------------
@@ -350,6 +352,83 @@ test('deterministic: static accessibility affordances the live checks rely on ex
   assert.ok(html.includes('id="v3-view-title"') && html.includes('id="v3-view-subtitle"'), 'view title/subtitle slots exist');
 });
 
+test('deterministic VVA-F3: canonical Vanthor accessible names (EN + AR) — no legacy brand words in route/sidebar labels', async () => {
+  const { EXPERIENCE_META, EXPERIENCES } = await import('../src/experienceRoute.js');
+  const { createSidebarModel } = await import('../src/sidebarModel.js');
+  for (const id of EXPERIENCES) {
+    const meta = EXPERIENCE_META[id];
+    assert.equal(meta.accessibleLabel, `${meta.label} experience`, `${id} accessibleLabel follows the canonical "<label> experience" pattern`);
+    assert.doesNotMatch(meta.accessibleLabel, /Shall/i);
+  }
+  assert.equal(EXPERIENCE_META.marketplace.accessibleLabel, 'Marketplace experience');
+  // Visible label and stable key are unchanged; only the accessible name moved.
+  assert.equal(EXPERIENCE_META.marketplace.label, 'Marketplace');
+  assert.equal(EXPERIENCE_META.marketplace.id, 'marketplace');
+
+  const baseRoute = { workspaceId: 'ws-vva-fix', experience: 'chat', projectId: null, view: 'chat', conversationId: null, folderId: null };
+  const byId = (model, id) => model.entries.find((entry) => entry.id === id);
+  const en = createSidebarModel({ route: baseRoute });
+  assert.equal(byId(en, 'brand').accessibleLabel, 'Vanthor');
+  assert.equal(byId(en, 'brand').label, 'Vanthor');
+  assert.equal(byId(en, 'mode:marketplace').accessibleLabel, 'Marketplace experience');
+  assert.equal(byId(en, 'mode:marketplace').experience, 'marketplace');
+  assert.equal(byId(en, 'mode:marketplace').view, 'marketplace');
+  const ar = createSidebarModel({ route: baseRoute, locale: 'ar' });
+  assert.equal(byId(ar, 'brand').accessibleLabel, 'فانثور');
+  assert.equal(byId(ar, 'mode:marketplace').accessibleLabel, 'تجربة المتجر');
+  assert.equal(byId(ar, 'mode:marketplace').id, 'mode:marketplace');
+  for (const model of [en, ar]) {
+    for (const entry of model.entries) assert.doesNotMatch(String(entry.accessibleLabel || ''), /Shall (Control Center|Marketplace)/i, entry.id);
+  }
+  // Source-level census for the two cited modules (the only client mention left is the harness marker comment).
+  assert.equal(/Shall Control Center|Shall Marketplace/i.test(EXPERIENCE_ROUTE_SOURCE), false, 'experienceRoute.js has no legacy brand name');
+  assert.equal(/Shall Control Center|Shall Marketplace/i.test(SIDEBAR_MODEL_SOURCE), false, 'sidebarModel.js has no legacy brand name');
+});
+
+test('deterministic VVA-F4: every Vanthor logo/lockup SVG declares dir="ltr" and the brand CSS forces LTR direction', async () => {
+  const { renderVanthorSymbol, renderVanthorWordmark, renderVanthorLockup, vanthorBrandCss } = await import('../src/logoMotion.js');
+  const svgs = [
+    renderVanthorSymbol(), renderVanthorSymbol({ decorative: true, title: 'فانثور' }),
+    renderVanthorWordmark(), renderVanthorWordmark({ decorative: true }),
+    renderVanthorLockup(), renderVanthorLockup({ layout: 'vertical', title: 'فانثور' }),
+  ];
+  for (const svg of svgs) {
+    assert.match(svg, /^<svg\b[^>]*\bdir="ltr"/, 'svg root declares dir="ltr"');
+    assert.ok(svg.includes('data-vanthor-logo='), 'still a Vanthor artwork svg');
+  }
+  assert.match(vanthorBrandCss(), /\.vanthor-logo \{[^}]*direction:\s*ltr;/, 'brand CSS pins computed direction to ltr even in dir=rtl documents');
+  // Geometry is untouched: approved viewBoxes + wordmark transform unchanged.
+  assert.ok(renderVanthorLockup().includes('viewBox="0 0 320 84"'));
+  assert.ok(renderVanthorLockup().includes('translate(76 -92)'));
+  assert.ok(renderVanthorLockup({ layout: 'vertical' }).includes('viewBox="0 0 360 200"'));
+  const { renderV3Shell } = await import('../src/v3-shell.js');
+  const arShell = renderV3Shell({ locale: 'ar', theme: 'dark' });
+  const logoRoots = [...arShell.matchAll(/<svg\b[^>]*\bdata-vanthor-logo="(?:horizontal|symbol|vertical)"/g)].map((m) => m[0]);
+  assert.ok(logoRoots.length >= 3, 'Arabic shell renders the lockup + symbol slots');
+  for (const root of logoRoots) assert.ok(/\bdir="ltr"/.test(root), 'Arabic shell artwork svg keeps dir="ltr"');
+});
+
+test('deterministic VVA-F1/F2: topbar CSS contract — content-sized wrapping title, wrapped subtitle, compact container controls', () => {
+  assert.match(STYLE_SOURCE, /#v3-header \.topbar-title \{ flex-wrap: wrap; column-gap: 12px; row-gap: 2px; \}/);
+  assert.match(STYLE_SOURCE, /#v3-header \.topbar-title h1 \{ flex: 0 0 auto; max-inline-size: 100%; white-space: normal; overflow-wrap: anywhere; \}/);
+  assert.match(STYLE_SOURCE, /#v3-header \.topbar-title \.subtitle \{[^}]*min-inline-size: 0;[^}]*white-space: normal; overflow-wrap: anywhere;/);
+  assert.match(STYLE_SOURCE, /@container \(max-width: 1100px\) \{\s*#v3-header #v3-mode-select,\s*#v3-header #v3-agent-select,\s*#v3-header #v3-panel-toggle \{ display: none; \}\s*\}/);
+  assert.match(STYLE_SOURCE, /@container \(min-width: 621px\) and \(max-width: 1100px\) \{/);
+  // Compact widths hide only non-essential controls; project selector + palette remain.
+  assert.equal(/#v3-project-select \{ display: none; \}/.test(STYLE_SOURCE), false);
+  assert.equal(/#v3-palette-open \{ display: none; \}/.test(STYLE_SOURCE), false);
+  // Appended after the historical V10 block without adding another @media or colours.
+  const v10Start = STYLE_SOURCE.lastIndexOf('/*', STYLE_SOURCE.indexOf('V10 UX-RESPONSIVE-SHELL — phone reflow'));
+  assert.ok(STYLE_SOURCE.indexOf('VVA-F1/F2 — topbar title/subtitle fitting') > STYLE_SOURCE.indexOf('V10 UX-MOBILE-POLISH'), 'VVA block appended after the pinned V10 block');
+  const trailing = STYLE_SOURCE.slice(v10Start).replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.equal((trailing.match(/@media/g) || []).length, 2, 'still exactly two @media queries in the trailing block');
+  assert.equal(/#[0-9a-fA-F]{3,8}\b/.test(trailing), false, 'no raw hex in the trailing block');
+  // The phone-width clamp that predates this fix is still ordered after the V10 marker / before the VVA block.
+  const clampAt = STYLE_SOURCE.indexOf('.topbar h1 { display: -webkit-box;');
+  assert.ok(clampAt > 0 && clampAt < STYLE_SOURCE.indexOf('VVA-F1/F2 — topbar title/subtitle fitting'), 'phone two-line clamp remains untouched before the VVA block');
+  assert.ok(STYLE_SOURCE.includes('@container (max-width: 620px) {'), 'phone-only container rules remain present');
+});
+
 test('deterministic: reduced-motion guards exist and the brand artwork is static (no embedded animation)', async () => {
   assert.ok(STYLE_SOURCE.includes('@media (prefers-reduced-motion: reduce)'), 'stylesheet carries a reduced-motion guard');
   const { vanthorBrandCss, renderVanthorLockup, renderVanthorSymbol, renderVanthorWordmark } = await import('../src/logoMotion.js');
@@ -450,7 +529,12 @@ function pageSurfaceMetrics() {
   });
   const logos = [...document.querySelectorAll('svg.vanthor-logo, svg[data-vanthor-logo]')].filter(visible).map(shapeOf);
 
-  const legacy = { visibleText: /Shall Control Center|Shall Marketplace/i.test(document.body.innerText || ''), attrHits: [] };
+  const brandAnchor = document.querySelector('#v3-sidebar .brand');
+  const legacy = {
+    visibleText: /Shall Control Center|Shall Marketplace/i.test(document.body.innerText || ''), attrHits: [],
+    brandAriaLabel: brandAnchor ? brandAnchor.getAttribute('aria-label') : null,
+    marketplaceAriaLabel: (() => { const b = document.querySelector('#v3-sidebar [data-sidebar-id="mode:marketplace"]'); return b ? b.getAttribute('aria-label') : null; })(),
+  };
   for (const el of document.querySelectorAll('*')) {
     for (const a of el.attributes) {
       if (/Shall Control Center|Shall Marketplace/i.test(a.value)) {
@@ -523,6 +607,41 @@ function pageSurfaceMetrics() {
     title: norm(h1El.textContent), subClientWidth: subEl ? subEl.clientWidth : null, subScrollWidth: subEl ? subEl.scrollWidth : null,
   } : null;
 
+  // Topbar geometry (VVA-F1/F2): title / subtitle / controls rects let a
+  // regression assert that no track is squeezed to zero, no glyph box paints
+  // over a sibling and no control leaves the viewport.
+  const headerEl = document.querySelector('#v3-header');
+  const titleTrackEl = document.querySelector('#v3-header .topbar-title');
+  const controlsEl = headerEl ? headerEl.querySelector('.topbar-controls') : null;
+  const rectOf = (el) => {
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    return { left: Math.round(r.left), right: Math.round(r.right), top: Math.round(r.top), bottom: Math.round(r.bottom), width: Math.round(r.width), height: Math.round(r.height) };
+  };
+  const rectsIntersect = (a, b) => Boolean(a && b && Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1);
+  const h1Rect = rectOf(h1El); const subRect = rectOf(subEl); const controlsRect = rectOf(controlsEl);
+  const titleTrackRect = rectOf(titleTrackEl); const headerRect = rectOf(headerEl);
+  const h1TopbarStyle = h1El ? getComputedStyle(h1El) : null;
+  const topbar = headerEl ? {
+    header: headerRect, titleTrack: titleTrackRect, h1: h1Rect, subtitle: subRect, controls: controlsRect,
+    h1ClientWidth: h1El ? h1El.clientWidth : null, h1ScrollWidth: h1El ? h1El.scrollWidth : null,
+    h1ClientHeight: h1El ? h1El.clientHeight : null, h1ScrollHeight: h1El ? h1El.scrollHeight : null,
+    h1OverflowX: h1El ? h1El.scrollWidth - h1El.clientWidth : null,
+    h1OverflowY: h1El ? h1El.scrollHeight - h1El.clientHeight : null,
+    h1WhiteSpace: h1TopbarStyle ? h1TopbarStyle.whiteSpace : null,
+    h1TextOverflow: h1TopbarStyle ? h1TopbarStyle.textOverflow : null,
+    h1Overflow: h1TopbarStyle ? h1TopbarStyle.overflow : null,
+    titleOverlapsSubtitle: rectsIntersect(h1Rect, subRect),
+    titleOverlapsControls: rectsIntersect(h1Rect, controlsRect),
+    subtitleOverlapsControls: rectsIntersect(subRect, controlsRect),
+    h1InsideHeader: Boolean(h1Rect && headerRect && h1Rect.left >= headerRect.left - 1 && h1Rect.right <= headerRect.right + 1),
+    controlsInsideViewport: controlsRect ? (controlsRect.left >= -1 && controlsRect.right <= vw + 1) : null,
+    subtitleDisplay: subEl ? getComputedStyle(subEl).display : null,
+    controlsChildren: controlsEl
+      ? [...controlsEl.children].filter(visible).map((el) => ({ ...rectOf(el), id: el.id || null, cls: String(el.className || '').slice(0, 40), tag: el.tagName.toLowerCase() }))
+      : [],
+  } : null;
+
   const parseRgb = (s) => {
     const m = /rgba?\(([^)]+)\)/.exec(s || ''); if (!m) return null;
     const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number);
@@ -587,6 +706,7 @@ function pageSurfaceMetrics() {
     ariaCurrent,
     overflow,
     headerClip,
+    topbar,
     contrast,
     statuses,
     legacy,
@@ -882,7 +1002,7 @@ test('VANTHOR-VISUAL-A11Y live: real Chromium against a synthetic temp runtime +
       const side = document.querySelector('#v3-sidebar').getBoundingClientRect();
       const svg = document.querySelector('#v3-sidebar .brand-wordmark svg') || document.querySelector('#v3-sidebar svg.vanthor-logo--horizontal');
       const cs = svg ? getComputedStyle(svg) : null;
-      return { sidebarLeft: Math.round(side.left), sidebarRight: Math.round(side.right), sidebarOnRight: side.left > innerWidth / 2, lockupTransform: cs ? cs.transform : null, lockupDirection: cs ? cs.direction : null, heading: (document.querySelector('#v3-view-title') || {}).textContent || '' };
+      return { sidebarLeft: Math.round(side.left), sidebarRight: Math.round(side.right), sidebarOnRight: side.left > innerWidth / 2, lockupTransform: cs ? cs.transform : null, lockupDirection: cs ? cs.direction : null, lockupDirAttr: svg ? svg.getAttribute('dir') : null, heading: (document.querySelector('#v3-view-title') || {}).textContent || '' };
     });
     check('rtl:documentDirRtlLangAr', chatAr.dir === 'rtl' && chatAr.lang === 'ar', { dir: chatAr.dir, lang: chatAr.lang });
     check('rtl:arabicViewHeading', /[\u0600-\u06FF]/.test(chatAr.viewTitle || ''), chatAr.viewTitle);
@@ -1064,7 +1184,7 @@ test('VANTHOR-VISUAL-A11Y live: real Chromium against a synthetic temp runtime +
     check('pwa:manifestNamesVanthor', pwa.status === 200 && pwa.name === 'Vanthor' && pwa.short_name === 'Vanthor' && pwa.theme_color === '#141614' && pwa.background_color === '#F4F3EF', { name: pwa.name, theme: pwa.theme_color, background: pwa.background_color });
     check('pwa:allManifestIconsResolve', pwa.icons.length >= 4 && pwa.icons.every((i) => i.status === 200 && i.bytes > 0), pwa.icons);
 
-    // --- 14. 1024 / 1280 px topbar findings (measured, not weakened) -------
+    // --- 14. 1024 / 1280 px topbar regression measurements (VVA-F1/F2) -----
     await page.setViewportSize({ width: 1024, height: 700 });
     await gotoView('chat', 'chat', 'Chat');
     await sleep(500);
@@ -1074,6 +1194,17 @@ test('VANTHOR-VISUAL-A11Y live: real Chromium against a synthetic temp runtime +
     await gotoView('chat', 'chat', 'Chat');
     await sleep(500);
     const m1280 = await measure('chat-1280x700-finding', { view: 'chat', theme: 'light', locale: 'en', viewport: { width: 1280, height: 700 } });
+    // The same two widths with the longest EN view title ("Remote Control")
+    // prove that wrapping titles + subtitles fit, not only the short "Chat".
+    await page.setViewportSize({ width: 1024, height: 700 });
+    await gotoView('chat', 'remote', 'Remote Control');
+    await sleep(300);
+    const m1024long = await measure('chat-1024x700-remote-control', { view: 'remote', theme: 'light', locale: 'en', viewport: { width: 1024, height: 700 } });
+    await shot('21b-chat-1024x700-remote-control-topbar.png', { surface: 'chat-1024x700-remote-control', theme: 'light', locale: 'en' });
+    await page.setViewportSize({ width: 1280, height: 700 });
+    await gotoView('chat', 'remote', 'Remote Control');
+    await sleep(300);
+    const m1280long = await measure('chat-1280x700-remote-control', { view: 'remote', theme: 'light', locale: 'en', viewport: { width: 1280, height: 700 } });
     await page.setViewportSize(PLAN_VIEWPORT);
     await gotoView('chat', 'chat', 'Chat');
     await sleep(500);
@@ -1206,60 +1337,80 @@ test('VANTHOR-VISUAL-A11Y live: real Chromium against a synthetic temp runtime +
     evidence.status = { count: statusesAll.length, samples: statusesAll.slice(0, 12) };
     check('nav:allSidebarClicksResolveAndMatchTheRoute', navResults.length >= 9 && navResults.every((r) => r.ok), navResults.filter((r) => !r.ok));
 
-    // --- 18. findings: measured, pre-existing product defects (not waived) --
-    const clip1440 = desktop
-      .filter((k) => surfaces[k].locale === 'en' && surfaces[k].theme === 'light' && surfaces[k].headerClip && surfaces[k].headerClip.over > 1)
-      .map((k) => ({ surface: k, ...surfaces[k].headerClip }));
-    if (clip1440.length) {
-      findings.push({
-        id: 'VVA-F1', severity: 'medium', confidence: 'measured', preexisting: true, introducedByThisAcceptanceSlice: false,
-        area: 'visual / desktop 1440×900 topbar title layout',
-        title: 'At 1440×900 the view-title h1 is flex-shrunk below its text width for longer titles and paints over the subtitle',
-        detail: `Measured h1 clientWidth vs scrollWidth at 1440×900: ${clip1440.map((c) => `${c.title} ${c.clientWidth}/${c.scrollWidth}`).join('; ')}. .topbar-title is a flex row and the h1 has min-width:0 with white-space:nowrap and no clipping, so glyphs overflow the 12px gap into the subtitle (visible in the captured screenshots). Short titles (Chat/Settings/Queue/Agents) are unaffected; 0 other 1440 light-EN surfaces show this.`,
-        measurements: clip1440,
-        refs: ['apps/local-runtime/src/v3-style.css:410-412 (.topbar-title flex; .topbar h1 white-space:nowrap)', 'apps/local-runtime/src/v3-style.css:2347-2348 (.topbar-title h1 min-width:0)'],
-        evidenceScreenshots: ['screenshots/09-code-1440x900.png', 'screenshots/10-game-studio-1440x900.png', 'screenshots/11-marketplace-1440x900.png', 'screenshots/12-goals-1440x900.png', 'screenshots/14-progress-1440x900.png', 'screenshots/18-remote-control-devices-1440x900.png'],
-        productSourceChanged: false,
-      });
-    }
-    const tc1024 = (m1024.overflow.offViewport || []).find((e) => e.cls === 'topbar-controls') || null;
-    findings.push({
-      id: 'VVA-F2', severity: 'high', confidence: 'measured', preexisting: true, introducedByThisAcceptanceSlice: false,
-      area: 'layout / desktop topbar at 1024×700 (also 981–1100)',
-      title: 'Desktop topbar squeezes the view title to 0 px and pushes right-hand controls off-screen at 1024×700 (title still shrunk at 1280×700)',
-      detail: `At 1024×700: #v3-view-title clientWidth=${m1024.headerClip.clientWidth}px, scrollWidth=${m1024.headerClip.scrollWidth}px; subtitle clientWidth=${m1024.headerClip.subClientWidth}px. Visible off-viewport topbar elements: ${JSON.stringify(m1024.overflow.offViewport.slice(0, 4))}. documentElement.scrollWidth stays ${m1024.overflow.docScrollWidth} because .main is overflow:hidden, so a scrollWidth-only check would miss the clipping. At 1280×700 the h1 clientWidth=${m1280.headerClip.clientWidth}px vs scrollWidth=${m1280.headerClip.scrollWidth}px. This is the pre-existing "1024 topbar overflow" recorded by the Lead; it is NOT fixed here (product source out of scope).`,
-      measurements: {
-        at1024: { headerClip: m1024.headerClip, overflow: m1024.overflow, topbarControls: tc1024 },
-        at1280: { headerClip: m1280.headerClip, overflow: m1280.overflow },
-      },
-      refs: ['apps/local-runtime/src/v3-style.css:409-413 (.topbar / .topbar-title / .topbar-controls)', 'apps/local-runtime/src/v3-style.css:2347-2348', 'apps/local-runtime/src/v3-style.css:2357 (≤980px wrap rule does not apply at 1024)'],
-      evidenceScreenshots: ['screenshots/21-chat-1024x700-topbar-finding.png'],
-      productSourceChanged: false,
+    // --- 18. VVA-F1..F4 regression checks (fixed by VANTHOR-VVA-FIXES) -----
+    // The four pre-existing findings from the w713 audit are assertions now:
+    // a regression fails the live acceptance run instead of being recorded.
+    const topbarFitOk = (t, innerWidth) => Boolean(t
+      && t.h1 && t.h1.width > 0 && t.h1.height > 0
+      && t.h1OverflowX <= 1 && t.h1OverflowY <= 1
+      && t.titleOverlapsSubtitle === false && t.titleOverlapsControls === false && t.subtitleOverlapsControls === false
+      && t.h1InsideHeader === true
+      && t.controlsInsideViewport === true
+      && (t.controlsChildren || []).every((c) => c.width === 0 || (c.left >= -1 && c.right <= innerWidth + 1)));
+    const topbar1440 = desktop.filter((k) => surfaces[k].topbar);
+    const badTopbar1440 = topbar1440.filter((k) => {
+      const s = surfaces[k];
+      const h = s.headerClip || {};
+      return !topbarFitOk(s.topbar, s.overflow.innerWidth)
+        || (h.subScrollWidth - h.subClientWidth) > 1
+        || s.overflow.docScrollWidth > s.overflow.innerWidth + 1
+        || s.overflow.offViewportCount > 0;
     });
-    const legacyHits = (chatLight.legacy.attrHits || []).slice(0, 10);
-    if (legacyHits.length) {
-      findings.push({
-        id: 'VVA-F3', severity: 'medium', confidence: 'measured', preexisting: true, introducedByThisAcceptanceSlice: false,
-        area: 'accessibility / legacy brand names in accessible names (DOM attributes)',
-        title: 'Legacy brand names remain in accessible names: sidebar brand link aria-label "Shall Control Center" and Marketplace mode aria-label/title "Shall Marketplace experience"',
-        detail: `Visible text is clean on every surface (innerText scan = 0 hits), but the accessibility tree still announces legacy brand names: ${legacyHits.map((h) => `${h.tag}[${h.attr}="${h.value}"]`).join(', ')}. The sidebar brand anchor is set from the sidebar model brand.label (no brand.name override is passed by createSidebarModel at v3-client.js:3022), and the Marketplace mode's accessibleLabel/title comes from EXPERIENCE_META.marketplace.accessibleLabel. This is a legacy-name leak in aria/title (not a documented compatibility id).`,
-        observedAttributes: legacyHits,
-        refs: ['apps/local-runtime/src/sidebarModel.js:79', 'apps/local-runtime/src/sidebarModel.js:209', 'apps/local-runtime/src/sidebarModel.js:752', 'apps/local-runtime/src/v3-client.js:2960 (sets aria-label from brand.label)', 'apps/local-runtime/src/v3-client.js:3022-3036 (createSidebarModel called without brand override)', 'apps/local-runtime/src/experienceRoute.js:31 (accessibleLabel: "Shall Marketplace experience")', 'apps/local-runtime/src/v3-client.js:2836 (aria-label/title from entry.accessibleLabel || entry.label)'],
-        productSourceChanged: false,
-      });
+    check('topbar:1440x900TitleAndSubtitleFitWithoutOverlap', topbar1440.length >= 12 && badTopbar1440.length === 0, badTopbar1440.slice(0, 4).map((k) => ({ k, topbar: surfaces[k].topbar, headerClip: surfaces[k].headerClip })));
+    check('topbar:1024x700TitleSubtitleReadableAndControlsFit',
+      topbarFitOk(m1024.topbar, m1024.overflow.innerWidth) && m1024.overflow.offViewportCount === 0
+      && m1024.overflow.docScrollWidth <= m1024.overflow.innerWidth + 1
+      && m1024.headerClip.clientWidth > 0 && m1024.headerClip.subClientWidth > 0,
+      { topbar: m1024.topbar, overflow: m1024.overflow, headerClip: m1024.headerClip });
+    check('topbar:1280x700TitleSubtitleReadableAndControlsFit',
+      topbarFitOk(m1280.topbar, m1280.overflow.innerWidth) && m1280.overflow.offViewportCount === 0
+      && m1280.overflow.docScrollWidth <= m1280.overflow.innerWidth + 1
+      && m1280.headerClip.clientWidth > 0 && m1280.headerClip.subClientWidth > 0,
+      { topbar: m1280.topbar, overflow: m1280.overflow, headerClip: m1280.headerClip });
+    check('topbar:1024x700LongTitleWrapsWithoutOverlap',
+      topbarFitOk(m1024long.topbar, m1024long.overflow.innerWidth) && m1024long.overflow.offViewportCount === 0
+      && m1024long.overflow.docScrollWidth <= m1024long.overflow.innerWidth + 1
+      && m1024long.headerClip.title === 'Remote Control' && m1024long.headerClip.clientWidth > 0 && m1024long.headerClip.subClientWidth > 0,
+      { topbar: m1024long.topbar, overflow: m1024long.overflow, headerClip: m1024long.headerClip });
+    check('topbar:1280x700LongTitleWrapsWithoutOverlap',
+      topbarFitOk(m1280long.topbar, m1280long.overflow.innerWidth) && m1280long.overflow.offViewportCount === 0
+      && m1280long.overflow.docScrollWidth <= m1280long.overflow.innerWidth + 1
+      && m1280long.headerClip.title === 'Remote Control' && m1280long.headerClip.clientWidth > 0 && m1280long.headerClip.subClientWidth > 0,
+      { topbar: m1280long.topbar, overflow: m1280long.overflow, headerClip: m1280long.headerClip });
+    for (const [label, mm] of [['1024', m1024], ['1280', m1280]]) {
+      const ids = mm.topbar.controlsChildren.map((c) => c.id).filter(Boolean);
+      check(`topbar:${label}KeepsEssentialControls`,
+        ids.includes('v3-project-select') && ids.includes('v3-palette-open') && ids.includes('v3-help-open-header')
+        && !ids.includes('v3-mode-select') && !ids.includes('v3-agent-select') && !ids.includes('v3-panel-toggle'), ids);
     }
+    const full1440Ids = surfaces['chat-light-en-1440'].topbar.controlsChildren.map((c) => c.id).filter(Boolean);
+    check('topbar:1440x900KeepsFullControlSet',
+      ['v3-mode-select', 'v3-agent-select', 'v3-panel-toggle', 'v3-project-select', 'v3-palette-open', 'v3-help-open-header'].every((id) => full1440Ids.includes(id)),
+      full1440Ids);
 
-    if (arGeom.lockupDirection && arGeom.lockupDirection !== 'ltr') {
-      findings.push({
-        id: 'VVA-F4', severity: 'low', confidence: 'measured', preexisting: true, introducedByThisAcceptanceSlice: false,
-        area: 'accessibility / bidi direction on brand artwork in RTL',
-        title: 'Brand lockup inherits direction:rtl in Arabic (no explicit dir="ltr" on the artwork) although its paths are not mirrored',
-        detail: `document.documentElement.dir=rtl and getComputedStyle(sidebar horizontal lockup svg).direction=${arGeom.lockupDirection}; the approved brand guidance says to keep artwork dir="ltr" and not mirror it in RTL. getComputedStyle(svg).transform is "${arGeom.lockupTransform}" and screenshot 05 shows the wordmark reading VANTHOR left-to-right (the lockup has no live text; path/viewBox geometry is unchanged), so no visual mirroring was observed — this is the strict dir="ltr" attribute gap only.`,
-        refs: ['brand/vanthor/brand-guidelines.md §7 Accessibility (keep artwork dir="ltr")', 'apps/local-runtime/src/logoMotion.js:1291-1330 (renderVanthorLockup emits no dir attribute on the svg)', 'apps/local-runtime/src/v3-shell.js:122 (brand-wordmark emits the lockup in place)'],
-        evidenceScreenshots: ['screenshots/05-chat-ar-rtl-1440x900.png'],
-        productSourceChanged: false,
-      });
-    }
+    const legacyHits = allKeys.flatMap((k) => (surfaces[k].legacy.attrHits || []).map((h) => ({ surface: k, ...h })));
+    check('a11y:noLegacyBrandInAccessibleNamesOrTitleAttributes', legacyHits.length === 0, legacyHits.slice(0, 10));
+    const brandNames = signedInKeys.map((k) => ({ surface: k, label: surfaces[k].legacy.brandAriaLabel, locale: surfaces[k].locale }));
+    const brandNamesBad = brandNames.filter((b) => b.label !== (b.locale === 'ar' ? 'فانثور' : 'Vanthor'));
+    check('a11y:sidebarBrandAccessibleNameIsCanonicalVanthor', brandNames.length >= 3 && brandNamesBad.length === 0, brandNamesBad.slice(0, 6));
+    const marketLabels = signedInKeys.filter((k) => surfaces[k].locale === 'en').map((k) => surfaces[k].legacy.marketplaceAriaLabel).filter(Boolean);
+    check('a11y:marketplaceAccessibleNameIsCanonical', marketLabels.length > 0 && marketLabels.every((l) => l === 'Marketplace experience'), [...new Set(marketLabels)]);
+    check('rtl:brandLockupExplicitLtrDirection', arGeom.lockupDirection === 'ltr' && arGeom.lockupDirAttr === 'ltr', { computed: arGeom.lockupDirection, attr: arGeom.lockupDirAttr });
+
+    evidence.fixes = {
+      verifiedBy: 'VANTHOR-VVA-FIXES regression checks (VVA-F1..F4 inverted from findings to assertions)',
+      topbar1440Surfaces: topbar1440.length,
+      topbar1440Bad: badTopbar1440,
+      at1024: { header: m1024.topbar.header, titleTrack: m1024.topbar.titleTrack, controls: m1024.topbar.controls, headerClip: m1024.headerClip, overflow: m1024.overflow },
+      at1280: { header: m1280.topbar.header, titleTrack: m1280.topbar.titleTrack, controls: m1280.topbar.controls, headerClip: m1280.headerClip, overflow: m1280.overflow },
+      at1024longTitle: { header: m1024long.topbar.header, titleTrack: m1024long.topbar.titleTrack, controls: m1024long.topbar.controls, headerClip: m1024long.headerClip },
+      at1280longTitle: { header: m1280long.topbar.header, titleTrack: m1280long.topbar.titleTrack, controls: m1280long.topbar.controls, headerClip: m1280long.headerClip },
+      legacyAttributeHits: legacyHits.length,
+      brandAriaLabels: [...new Set(brandNames.map((b) => b.label))],
+      marketplaceAriaLabel: [...new Set(marketLabels)],
+      lockupDirAttr: arGeom.lockupDirAttr,
+      lockupDirection: arGeom.lockupDirection,
+    };
 
     observations.swarmSurface = {
       requested: 'Swarm',
@@ -1272,7 +1423,7 @@ test('VANTHOR-VISUAL-A11Y live: real Chromium against a synthetic temp runtime +
       checkedPaths: ['signed-out welcome → "Account & Login settings" button (shows "Not signed in", 0 HTTP errors)', 'signed-out GET /v3?view=settings (falls back to the Welcome landing)'],
       note: 'The pre-existing "unauth Settings 401" blocker did not reproduce in this synthetic fixture; no 401 was observed on these paths.',
     };
-    observations.blockersNotReproducedOrOutOfScope = ['No push/PR/merge/fetch/gh; no Kiroly; no real accounts/models/network/credentials/Keychain/live data/deploy; no full L4; no product source edits.'];
+    observations.blockersNotReproducedOrOutOfScope = ['No push/PR/merge/fetch/gh; no Kiroly; no real accounts/models/network/credentials/Keychain/live data/deploy; no full L4. VANTHOR-VVA-FIXES (w715) fixed VVA-F1..F4 in product source and re-asserts them as regression checks.'];
 
     check('diagnostics:noUncaughtPageErrors', diagnostics.pageErrors.length === 0 && rmDiagnostics.pageErrors.length === 0, [...diagnostics.pageErrors, ...rmDiagnostics.pageErrors].slice(0, 5));
     check('diagnostics:noConsoleErrors', diagnostics.consoleErrors.length === 0 && rmDiagnostics.consoleErrors.length === 0, [...diagnostics.consoleErrors, ...rmDiagnostics.consoleErrors].slice(0, 5));
@@ -1285,9 +1436,9 @@ test('VANTHOR-VISUAL-A11Y live: real Chromium against a synthetic temp runtime +
       'Contrast is an automated computed-colour sample of visible text (disabled controls excluded as WCAG inactive-control exempt); it is not a certified WCAG conformance audit. Hover/active/focus text states and non-text component states are only partially covered (focus ring + control-boundary tokens measured).',
       'The "Swarm" surface named in the brief does not exist in this base; nearest existing surfaces covered are Agents & Models (tool:agents) and Game Studio → Workforce.',
       'The pre-existing "unauth Settings 401" blocker did not reproduce on the signed-out settings paths exercised; recorded as not reproduced, not as a pass for any other path.',
-      'The pre-existing 1024 px topbar blocker IS reproduced and recorded as finding VVA-F2 (not fixed here; product source is out of scope).',
+      'The four w713 findings (VVA-F1..F4) are fixed and re-asserted as regression checks; the audit verdict is PASS with zero open findings.',
       'PWA install prompt (beforeinstallprompt) did not fire in headless Chromium; PWA evidence is the live /manifest.webmanifest + its icon fetches, not an install prompt.',
-      'No full L4 run, no all-suite test run, no push/PR/merge/fetch, no product source edits.',
+      'No full L4 run, no all-suite test run, no push/PR/merge/fetch in this acceptance run; this re-run verifies the VANTHOR-VVA-FIXES changes (VVA-F1..F4) as regression checks.',
     ];
     check('evidence:screenshotsCapturedAtLeast18', screenshots.length >= 18, screenshots.length);
   } catch (error) {
@@ -1306,7 +1457,7 @@ test('VANTHOR-VISUAL-A11Y live: real Chromium against a synthetic temp runtime +
     if (!failure && failed === 0) evidence.verdict = findings.length ? 'PASS_WITH_FINDINGS' : 'PASS';
     else evidence.verdict = 'FAIL';
     evidence.ok = !failure && failed === 0;
-    evidence.verdictPolicy = 'ok=true iff the live flow completed and every entry in checks[] is ok. verdict PASS_WITH_FINDINGS = all acceptance checks passed and pre-existing product defects are listed in findings[] (not waived, not fixed here). FAIL = any acceptance check failed or the flow errored.';
+    evidence.verdictPolicy = 'ok=true iff the live flow completed and every entry in checks[] is ok. verdict PASS = all acceptance checks passed and findings[] is empty; PASS_WITH_FINDINGS = at least one non-waived product defect is still recorded in findings[]. FAIL = any acceptance check failed or the flow errored.';
     try {
       mkdirSync(EVIDENCE_DIR, { recursive: true });
       writeFileSync(EVIDENCE_FILE, JSON.stringify(evidence, null, 2));
