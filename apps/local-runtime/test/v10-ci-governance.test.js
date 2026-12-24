@@ -50,7 +50,9 @@ test('release/hygiene workflows: releases never cancelled; stuck-run audit is sc
   assert.match(release, /tags: \["v\*"\]/);
   assert.match(release, /concurrency:\s*\n\s+group: release-\$\{\{ github\.ref \}\}\s*\n\s+cancel-in-progress: false/);
   assert.match(release, /timeout-minutes: 30/);
-  assert.match(release, /actions\/upload-artifact@v4/);
+  assert.match(release, /actions\/upload-artifact@v7/);
+  assert.match(release, /actions\/checkout@v7/);
+  assert.match(release, /actions\/setup-node@v7/);
   assert.match(release, /run-budgeted-tests\.mjs/);
   assert.match(hygiene, /schedule:\s*\n\s+- cron:/);
   assert.match(hygiene, /workflow_dispatch:/);
