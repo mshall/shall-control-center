@@ -850,6 +850,12 @@ export const ISOLATED_RESTORE_HARDENING_TABLES = Object.freeze([
   'worktrees',
   'watchdog_recovery_checkpoints',
   'preview_sessions',
+  'device_policies',
+  'project_devices',
+  'permission_proposals',
+  'proactive_scan_settings',
+  'agent_handoffs',
+  'plugins',
 ]);
 
 const HARDENING_REASON = 'isolated restore: pending owner reconciliation';
@@ -859,6 +865,13 @@ const HARDENING_REASON = 'isolated restore: pending owner reconciliation';
 // store's own canonicalisation. They cover a constant object only.
 const HARDENING_WATCHDOG_RESULT_JSON = canonicalJson({ reason: HARDENING_REASON });
 const HARDENING_WATCHDOG_RESULT_DIGEST = `sha256:${sha256Hex(HARDENING_WATCHDOG_RESULT_JSON)}`;
+// DeviceService.checkLocalPolicy treats an EMPTY allowed path/provider list as
+// unrestricted ("if paths.length && ..."). Restored device policy rows must
+// therefore be set to a value that can never match a real path/provider, not
+// to []. These sentinels remove every pre-restore grant without claiming that
+// an empty list is a deny.
+const HARDENING_DEVICE_POLICY_DENY_PATHS_JSON = '["/__shall-isolated-restore-denied__"]';
+const HARDENING_DEVICE_POLICY_DENY_PROVIDERS_JSON = '["shall-isolated-restore-denied-provider"]';
 
 // The only credential-named columns left after EXCLUDED_TABLE_ROWS are
 // emptied. The scan below fails closed for any other secret-like column so a
@@ -1092,11 +1105,123 @@ const HARDENING_RULES = Object.freeze([
     params: (at) => [at, HARDENING_REASON, at],
     invariant: "SELECT COUNT(*) AS c FROM preview_sessions WHERE status IN ('active', 'owner_control', 'paused')",
   },
+  {
+    // Device-local execution authority. The devices rule revokes every device
+    // (checkLocalPolicy returns before reading this row), which is the primary
+    // gate; if an owner later reconciles/re-pairs a device, its old path and
+    // provider grants must not come back verbatim. Empty arrays mean
+    // "unrestricted" to DeviceService, so use a never-matching sentinel.
+    table: 'device_policies',
+    idColumn: 'device_id',
+    columns: ['allowed_paths_json', 'allowed_providers_json'],
+    description: 'device path/provider grants are replaced with never-matching deny sentinels (empty arrays are treated as unrestricted by DeviceService); exec_limits_json is preserved; device rows are already revoked',
+    sql: `UPDATE device_policies SET
+        allowed_paths_json = ?,
+        allowed_providers_json = ?
+      WHERE allowed_paths_json <> ? OR allowed_providers_json <> ?`,
+    params: () => [
+      HARDENING_DEVICE_POLICY_DENY_PATHS_JSON,
+      HARDENING_DEVICE_POLICY_DENY_PROVIDERS_JSON,
+      HARDENING_DEVICE_POLICY_DENY_PATHS_JSON,
+      HARDENING_DEVICE_POLICY_DENY_PROVIDERS_JSON,
+    ],
+    invariant: `SELECT COUNT(*) AS c FROM device_policies
+      WHERE allowed_paths_json <> '${HARDENING_DEVICE_POLICY_DENY_PATHS_JSON}'
+         OR allowed_providers_json <> '${HARDENING_DEVICE_POLICY_DENY_PROVIDERS_JSON}'`,
+  },
+  {
+    // Project→device grant rows. The devices they point at are revoked by the
+    // devices rule; the permissions payload is the authority this row carries.
+    // The pair itself (project_id, device_id) is kept because it also lets
+    // emergency-control scoping find the project's devices. Empty JSON object
+    // is the schema default and carries no permission.
+    //
+    // The table has a composite primary key and no id column; its manifest
+    // row ids are the synthetic row:0..N sorted-JSON ids. tableRowDigestMap
+    // mirrors that identity so the report's changedRows equal the manifest
+    // diff. JSON order is determined by project_id,device_id (the PK), so the
+    // synthetic ordering is stable across this permissions_json-only update.
+    table: 'project_devices',
+    idColumn: null,
+    columns: ['permissions_json'],
+    description: 'project↔device permission payloads are cleared to the empty-object default (row mapping retained for emergency scoping; devices are revoked; composite-PK synthetic manifest ids are used for change tracking)',
+    sql: "UPDATE project_devices SET permissions_json = '{}' WHERE permissions_json <> '{}'",
+    params: () => [],
+    invariant: "SELECT COUNT(*) AS c FROM project_devices WHERE permissions_json <> '{}'",
+  },
+  {
+    // Manual-mode permission proposals are one-shot authority: an approved
+    // (unconsumed) row can be claimed by claimManualProposal(), and a pending
+    // row is still waiting for an owner decision. Restored targets must not
+    // inherit either. There is no 'expired' state in the CHECK (expiry is
+    // computed by the service), so the schema's terminal non-usable value
+    // 'rejected' is used and the note records why. Already consumed or
+    // rejected rows are history and stay untouched.
+    table: 'permission_proposals',
+    columns: ['state', 'decided_at', 'decided_by', 'decision_note'],
+    description: 'pending/approved unconsumed permission proposals become rejected (decided_at/decided_by filled via COALESCE, note appended with the restore reason); consumed and rejected proposals keep their history',
+    sql: `UPDATE permission_proposals SET
+        state = 'rejected',
+        decided_at = COALESCE(decided_at, ?),
+        decided_by = COALESCE(decided_by, ?),
+        decision_note = CASE WHEN decision_note IS NULL OR decision_note = '' THEN ? ELSE decision_note || ' | ' || ? END
+      WHERE state IN ('pending', 'approved') AND consumed_at IS NULL`,
+    params: (at) => [at, 'isolated-restore', HARDENING_REASON, HARDENING_REASON],
+    invariant: "SELECT COUNT(*) AS c FROM permission_proposals WHERE state IN ('pending', 'approved') AND consumed_at IS NULL",
+  },
+  {
+    // The proactive scan scheduler is created from this row at runtime boot.
+    // A restored enabled=1 would re-arm background scanning before any owner
+    // reconciliation. Disable it; the interval preference is left for the
+    // owner to re-enable explicitly (it is not authority by itself).
+    table: 'proactive_scan_settings',
+    columns: ['enabled', 'updated_at'],
+    description: 'the restored proactive scan schedule is disabled (enabled=0, updated_at stamped); interval_ms and any disabled state are preserved and the owner re-enables explicitly',
+    sql: 'UPDATE proactive_scan_settings SET enabled = 0, updated_at = ? WHERE enabled <> 0',
+    params: (at) => [at],
+    invariant: 'SELECT COUNT(*) AS c FROM proactive_scan_settings WHERE enabled <> 0',
+  },
+  {
+    // Manual provider handoffs in 'ready' are outbound task packages an owner
+    // could still import/export (they are not auto-dispatched). Cancel the
+    // ready ones so a restored target does not inherit an open handoff; the
+    // imported/cancelled history is preserved exactly.
+    table: 'agent_handoffs',
+    columns: ['status', 'updated_at'],
+    description: 'ready manual agent handoff task packages are cancelled with updated_at stamped; already imported/cancelled handoffs keep their history and result text',
+    sql: "UPDATE agent_handoffs SET status = 'cancelled', updated_at = ? WHERE status = 'ready'",
+    params: (at) => [at],
+    invariant: "SELECT COUNT(*) AS c FROM agent_handoffs WHERE status = 'ready'",
+  },
+  {
+    // Installed plugin enablement is restored runtime authority (enabling a
+    // plugin can expose its tools/permissions). Disable enabled rows; keep the
+    // installation record, manifest and config so an owner can re-enable
+    // explicitly. state='installed' already means not enabled and is left.
+    table: 'plugins',
+    columns: ['enabled', 'state', 'updated_at'],
+    description: 'enabled restored plugins become enabled=0/state=disabled (updated_at stamped); installed/disabled/suspended rows and all manifests/config are preserved; the owner re-enables explicitly',
+    sql: "UPDATE plugins SET enabled = 0, state = CASE WHEN state = 'enabled' THEN 'disabled' ELSE state END, updated_at = ? WHERE enabled <> 0 OR state = 'enabled'",
+    params: (at) => [at],
+    invariant: "SELECT COUNT(*) AS c FROM plugins WHERE enabled <> 0 OR state = 'enabled'",
+  },
 ]);
 
 function tableRowDigestMap(db, table, idColumn = 'id') {
-  const rows = db.prepare(`SELECT * FROM ${quoteIdent(table)} ORDER BY ${quoteIdent(idColumn)}`).all();
+  const rows = db.prepare(`SELECT * FROM ${quoteIdent(table)}`).all();
   const map = new Map();
+  if (idColumn === null) {
+    // Composite-primary-key / keyless tables have no single identity column.
+    // Mirror restoreEvidenceAdapter's manifest identity exactly: sort the full
+    // row JSON and number the rows `row:0..N`. This keeps the hardening
+    // report's changedRows/digests comparable with the source/target manifests.
+    const sortedJson = rows.map((row) => JSON.stringify({ ...row })).sort();
+    for (let index = 0; index < sortedJson.length; index += 1) {
+      const json = sortedJson[index];
+      map.set(`row:${index}`, { sha256: sha256Hex(json), bytes: Buffer.byteLength(json, 'utf8') });
+    }
+    return map;
+  }
   for (const row of rows) {
     const json = JSON.stringify({ ...row });
     map.set(String(row[idColumn]), { sha256: sha256Hex(json), bytes: Buffer.byteLength(json, 'utf8') });
@@ -1772,7 +1897,7 @@ function applyRestoreHardening(db, { at } = {}) {
         });
         continue;
       }
-      const idColumn = rule.idColumn ?? 'id';
+      const idColumn = Object.hasOwn(rule, 'idColumn') ? rule.idColumn : 'id';
       const before = tableRowDigestMap(db, rule.table, idColumn);
       const result = db.prepare(rule.sql).run(...rule.params(timestamp, timestampMs));
       const after = tableRowDigestMap(db, rule.table, idColumn);
@@ -3674,6 +3799,12 @@ export function restoreFullDatabaseBackup({
         claims: 'agent_assignments assigned becomes released; handoff_packages ready/claimed becomes revoked with revoked_at/reason; worktrees active becomes abandoned with released_at',
         watchdogRecovery: 'runtime-created watchdog_recovery_checkpoints open rows become lost with a canonical result digest, completed_at set, owner_worker cleared and fence_epoch bumped; receipts and completed/lost history are preserved',
         previewSessions: 'active/owner_control/paused preview_sessions become revoked with control_owner=owner, current_operation NULL, ended_at/ended_reason filled with COALESCE and updated_at stamped; ended/revoked rows keep their history; preview_events/captures/annotations/actions/script_runs are preserved as evidence and are not operable state',
+        devicePolicies: 'allowed_paths_json/allowed_providers_json are replaced with never-matching deny sentinels (empty arrays mean unrestricted in DeviceService.checkLocalPolicy, so [] is NOT a deny); device rows are already revoked and exec_limits_json is preserved',
+        projectDevices: 'permissions_json is cleared to the empty-object default; the (project_id, device_id) row mapping is retained for emergency scoping and the referenced devices are revoked; composite-PK change tracking uses manifest-compatible synthetic row ids',
+        permissionProposals: 'pending/approved unconsumed permission_proposals become rejected with decided_at/decided_by filled by COALESCE and the restore reason appended; consumed/rejected history is unchanged',
+        proactiveScanSettings: 'restored proactive_scan_settings.enabled is set to 0 with updated_at stamped so the runtime boot scheduler does not re-arm; interval_ms is preserved',
+        agentHandoffs: 'ready agent_handoffs are cancelled with updated_at stamped; imported/cancelled history and result text are preserved',
+        plugins: 'enabled plugins become enabled=0/state=disabled with updated_at stamped; installed/disabled/suspended rows and manifests/config are preserved and the owner re-enables explicitly',
         blockingControls: 'createApp emergency_stops/freeze_scopes/stop_targets/stop_events and stop_control_gates are safety barriers, not work: restored rows are preserved fail-closed and sealed as runtime.blockingControls counts (restore never lifts a stop)',
       },
     };
