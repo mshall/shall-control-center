@@ -22,6 +22,10 @@ import { basename, delimiter, dirname, isAbsolute, join, resolve } from 'node:pa
 import { fileURLToPath } from 'node:url';
 import { resolveDataDir } from '../apps/local-runtime/src/brand.js';
 import {
+  executeVanthorDataMigration,
+  planVanthorDataMigration,
+} from '../apps/local-runtime/src/vanthorDataCompat.js';
+import {
   displayName,
   envAliases,
   legacyAliasNotice,
@@ -1689,7 +1693,9 @@ export function readLogsRuntime({ env = process.env, paths = resolvePaths(env), 
 // Argument parsing + help
 // ---------------------------------------------------------------------------
 
-const KNOWN_COMMANDS = ['status', 'start', 'stop', 'restart', 'doctor', 'logs', 'help'];
+const MIGRATION_COMMAND = 'migrate-data';
+const KNOWN_COMMANDS = ['status', 'start', 'stop', 'restart', 'doctor', 'logs', MIGRATION_COMMAND, 'help'];
+const PATH_CONTROL = /[\u0000-\u001f\u007f]/;
 
 function requireValue(argv, index, flag) {
   if (index + 1 >= argv.length) throw new CliError(EXIT_CODES.usage, `${flag} requires a value`);
@@ -1719,6 +1725,11 @@ export function parseArgv(argv = []) {
     timeoutMs: undefined,
     lines: undefined,
     profileConfig: undefined,
+    plan: false,
+    apply: false,
+    yes: false,
+    source: undefined,
+    target: undefined,
   };
   let i = 0;
   while (i < argv.length) {
@@ -1732,6 +1743,27 @@ export function parseArgv(argv = []) {
     if (arg === '--json') { out.json = true; i++; continue; }
     if (arg === '--cockpit-autostart') { out.cockpitAutostart = true; i++; continue; }
     if (arg === '--force') { out.force = true; i++; continue; }
+    if (arg === '--plan') { out.plan = true; i++; continue; }
+    if (arg === '--apply') { out.apply = true; i++; continue; }
+    if (arg === '--yes') { out.yes = true; i++; continue; }
+    if (arg === '--source' || arg.startsWith('--source=')) {
+      const value = arg === '--source' ? requireValue(argv, i, '--source') : arg.slice('--source='.length);
+      if (!value.trim() || value.startsWith('-')) {
+        throw new CliError(EXIT_CODES.usage, '--source requires a non-empty absolute directory path');
+      }
+      out.source = value;
+      i += arg === '--source' ? 2 : 1;
+      continue;
+    }
+    if (arg === '--target' || arg.startsWith('--target=')) {
+      const value = arg === '--target' ? requireValue(argv, i, '--target') : arg.slice('--target='.length);
+      if (!value.trim() || value.startsWith('-')) {
+        throw new CliError(EXIT_CODES.usage, '--target requires a non-empty absolute directory path');
+      }
+      out.target = value;
+      i += arg === '--target' ? 2 : 1;
+      continue;
+    }
     if (arg === '--port' || arg.startsWith('--port=')) {
       const value = arg === '--port' ? requireValue(argv, i, '--port') : arg.slice('--port='.length);
       out.port = parseIntegerValue(value, '--port', 0, 65535);
@@ -1783,6 +1815,13 @@ export function parseArgv(argv = []) {
 }
 
 function validateCommandFlags(parsed) {
+  if (parsed.command !== MIGRATION_COMMAND) {
+    for (const [field, flag] of [['plan', '--plan'], ['apply', '--apply'], ['yes', '--yes'], ['source', '--source'], ['target', '--target']]) {
+      if (parsed[field] !== false && parsed[field] !== undefined) {
+        throw new CliError(EXIT_CODES.usage, `${flag} is only valid with the ${MIGRATION_COMMAND} command.`);
+      }
+    }
+  }
   if (parsed.command !== 'logs' && parsed.lines !== undefined) {
     throw new CliError(EXIT_CODES.usage, '--lines is only valid with the logs command.');
   }
@@ -1797,6 +1836,44 @@ function validateCommandFlags(parsed) {
   }
   if (parsed.command === 'help' && parsed.positionals[1] && !KNOWN_COMMANDS.includes(parsed.positionals[1])) {
     throw new CliError(EXIT_CODES.usage, `Unknown help topic: ${parsed.positionals[1]}`);
+  }
+  if (parsed.command !== MIGRATION_COMMAND) return;
+
+  for (const [present, flag] of [
+    [parsed.port !== undefined, '--port'],
+    [parsed.host !== undefined, '--host'],
+    [parsed.profileConfig !== undefined, '--profile-config'],
+  ]) {
+    if (present) throw new CliError(EXIT_CODES.usage, `${flag} is not valid with the ${MIGRATION_COMMAND} command.`);
+  }
+  if (parsed.plan && parsed.apply) {
+    throw new CliError(EXIT_CODES.usage, 'Choose either --plan or --apply, not both; no files were written.');
+  }
+  if (parsed.yes && !parsed.apply) {
+    throw new CliError(EXIT_CODES.usage, '--yes is only valid together with --apply; no files were written.');
+  }
+  const hasSource = parsed.source !== undefined;
+  const hasTarget = parsed.target !== undefined;
+  if (hasSource !== hasTarget) {
+    throw new CliError(EXIT_CODES.usage, '--source and --target must be supplied together; explicit and default paths are never mixed; no files were written.');
+  }
+  if (parsed.apply && !(hasSource && hasTarget)) {
+    throw new CliError(EXIT_CODES.usage, '--apply requires explicit --source <absolute-dir> and --target <absolute-dir>; default paths are never used for --apply; no files were written.');
+  }
+  if (hasSource) {
+    for (const [flag, value] of [['--source', parsed.source], ['--target', parsed.target]]) {
+      if (PATH_CONTROL.test(value)) {
+        throw new CliError(EXIT_CODES.usage, `${flag} contains control characters; no files were written.`);
+      }
+      if (!isAbsolute(value)) {
+        throw new CliError(EXIT_CODES.usage, `${flag} must be an absolute directory path (tilde and relative paths are not expanded); no files were written.`);
+      }
+    }
+  }
+  if (parsed.apply && !parsed.yes) {
+    throw new CliError(EXIT_CODES.usage,
+      '--apply requires explicit confirmation: add --yes after reviewing a read-only --plan. No files were written.',
+      'migration-confirmation-required');
   }
 }
 
@@ -1818,6 +1895,7 @@ Commands:
   restart             stop followed by start, under one lock
   doctor              Read-only environment diagnostics (exit 0 when basic checks pass)
   logs                Print recent lines from the runtime log (best-effort secret redaction)
+  migrate-data        Explicit opt-in legacy data migration (read-only plan by default)
   help [command]      Show this help or command-specific help
 
 Options:
@@ -1836,6 +1914,16 @@ Options:
   --json                Machine-readable output on stdout (never dumps environment)
   --version             Print the CLI version
   -h, --help            Show help
+
+Data migration (explicit opt-in; never started automatically):
+  ${machineId} migrate-data [--plan | --apply --yes] [--source <absolute-dir> --target <absolute-dir>] [--json]
+  A read-only plan is the default (same as --plan). --apply requires explicit
+  --source and --target plus --yes; default paths are never used for --apply.
+  The legacy source is preserved; secret-named entries are excluded; symlinks,
+  special files, traversal-shaped paths and foreign targets are refused.
+  No backup is created by this command (use the backup tool independently);
+  --force is never accepted for migrate-data.
+  Guide: docs/implementation/workstreams/vanthor-data-cli.md
 
 Paths:
   Defaults on macOS (unchanged for compatibility):
@@ -1946,12 +2034,317 @@ Print trailing lines from the runtime log (default 50, max 10000). Missing log
 file is reported without error. Values of secret-named environment variables
 and Bearer tokens are redacted from printed lines as a best-effort safeguard;
 the log file itself is not encrypted and should still be reviewed before sharing.`,
-  help: 'Usage: vanthor help [command]\n\nShow global help or help for start, stop, restart, status, doctor, logs, or help.',
+  'migrate-data': `Usage: vanthor migrate-data [--plan | --apply --yes] [--source <absolute-dir> --target <absolute-dir>] [--json]
+
+Explicit opt-in migration of the legacy data directory into the canonical
+Vanthor data directory, using the reviewed vanthor.data-compat helper.
+This command never runs automatically and normal CLI commands never invoke it.
+
+  (no mode flag)   Read-only plan. Same as --plan. Prints status, paths, planId,
+                   counts, excluded/blocked paths and no secret contents.
+  --plan           Read-only plan explicitly. Never creates, writes or deletes.
+  --apply --yes    Copy the planned safe entries into staging, verify size +
+                   sha256 + mode, re-verify the legacy source, then atomically
+                   rename staging onto an absent or empty target.
+  --source <dir>   Explicit absolute legacy source directory. With --plan it
+                   must be paired with --target; --apply requires both.
+  --target <dir>   Explicit absolute canonical target directory (absent or empty,
+                   or already exactly matching the plan for an idempotent no-op).
+  --json           One machine-readable JSON object on stdout; never includes
+                   env values or file contents.
+
+Safety:
+  - --apply requires both explicit paths and --yes. Missing confirmation is
+    refused as usage (exit 2) before any plan or write. No --use-default-paths,
+    --overwrite or --force option exists for this command.
+  - The legacy source is never modified, renamed or deleted. Secret-named paths
+    (existing shall-backup denylist) are excluded before being read.
+  - Symlinks, special files, traversal-shaped relative paths, overlapping
+    source/target, non-empty foreign targets and unsafe work files are refused.
+  - A journal and staging directory beside the target make partial runs
+    resumable; a live lock is refused; a stale lock is reclaimed only when its
+    recorded PID is no longer alive. Helper error codes are reported verbatim.
+  - This command creates no backup. Back up separately first (see
+    docs/guides/BACKUP_AND_RECOVERY.md). It touches no Keychain, OAuth, bundle
+    identifier, signing, network or default data-dir setting.
+
+Exit codes: 0 plan produced or apply ok (check status; already-migrated is a
+no-op); 1 execution failed/resumable (see phase, journalPath, detailCode);
+2 usage/argument refusal; 4 refused/blocked/locked (see code, blocked, lockPath).
+JSON includes exitCode, mode, status, helper code/schema/version and the plan or
+execution summary. Run "vanthor migrate-data --plan --json" for the full manifest.`,
+  help: 'Usage: vanthor help [command]\n\nShow global help or help for start, stop, restart, status, doctor, logs, migrate-data, or help.',
 };
 
 export function formatHelp(command) {
-  if (command && COMMAND_HELP[command]) return `${COMMAND_HELP[command]}\n\nFull guide: docs/guides/OPERATIONS_CLI.md`;
+  if (command && COMMAND_HELP[command]) {
+    const guide = command === MIGRATION_COMMAND
+      ? 'docs/implementation/workstreams/vanthor-data-cli.md'
+      : 'docs/guides/OPERATIONS_CLI.md';
+    return `${COMMAND_HELP[command]}\n\nFull guide: ${guide}`;
+  }
   return GLOBAL_HELP;
+}
+
+// ---------------------------------------------------------------------------
+// Explicit opt-in data migration (vanthor migrate-data)
+//
+// Only this command calls vanthorDataCompat.js. Startup and every other CLI
+// command stay on the existing data-dir/data-flow path. All filesystem
+// decisions, safety checks and verification live in the reviewed helper; this
+// layer validates flags, maps helper results to exit codes, and emits
+// structured non-secret JSON or a bounded human summary.
+// ---------------------------------------------------------------------------
+
+const MIGRATION_COUNT_KEYS = Object.freeze([
+  'entries', 'directories', 'files', 'bytes', 'copied', 'verifiedExisting', 'excluded', 'blocked',
+]);
+const MIGRATION_LIST_LIMIT = 20;
+const JOURNALLED_REFUSAL_CODES = new Set([
+  'ERR_JOURNAL_CORRUPT', 'ERR_JOURNAL_MISMATCH', 'ERR_STAGING_CONFLICT', 'ERR_STAGING_UNSAFE',
+]);
+
+function migrationCounts(counts) {
+  if (!counts || typeof counts !== 'object' || Array.isArray(counts)) return undefined;
+  const out = {};
+  for (const key of MIGRATION_COUNT_KEYS) {
+    const value = counts[key];
+    if (Number.isSafeInteger(value) && value >= 0) out[key] = value;
+  }
+  return out;
+}
+
+function migrationEntries(entries) {
+  if (!Array.isArray(entries)) return [];
+  return entries.map((entry) => {
+    const out = { path: entry.path, type: entry.type, mode: entry.mode };
+    if (entry.type === 'file') {
+      out.size = entry.size;
+      out.sha256 = entry.sha256;
+    }
+    return out;
+  });
+}
+
+function migrationExcluded(excluded) {
+  if (!Array.isArray(excluded)) return [];
+  return excluded.map((entry) => ({ path: entry.path, rule: entry.rule }));
+}
+
+function migrationBlocked(blocked) {
+  if (!Array.isArray(blocked)) return [];
+  return blocked.map((entry) => {
+    const out = { path: entry.path, code: entry.code };
+    if (typeof entry.reason === 'string') out.reason = entry.reason;
+    return out;
+  });
+}
+
+function migrationIssues(issues) {
+  if (!Array.isArray(issues)) return [];
+  return issues.map((issue) => ({ path: issue.path, code: issue.code }));
+}
+
+function migrationPlanExitCode(plan) {
+  return plan.status === 'blocked' ? EXIT_CODES.refused : EXIT_CODES.ok;
+}
+
+function migrationApplyExitCode(execution) {
+  if (execution.ok === true) return EXIT_CODES.ok;
+  return execution.status === 'failed' ? EXIT_CODES.error : EXIT_CODES.refused;
+}
+
+function migrationPlanJson(plan, exitCode) {
+  const json = {
+    ok: plan.status !== 'blocked',
+    command: MIGRATION_COMMAND,
+    mode: 'plan',
+    applied: false,
+    exitCode,
+    cliVersion: VERSION,
+    schema: plan.schema,
+    version: plan.version,
+    status: plan.status,
+    code: plan.code ?? null,
+    generatedAt: plan.generatedAt,
+    sourceKind: plan.sourceKind,
+    sourceDir: plan.sourceDir,
+    targetDir: plan.targetDir,
+    targetState: plan.targetState,
+    counts: migrationCounts(plan.counts) ?? {},
+    entries: migrationEntries(plan.entries),
+    excluded: migrationExcluded(plan.excluded),
+    blocked: migrationBlocked(plan.blocked),
+  };
+  if (typeof plan.planId === 'string') json.planId = plan.planId;
+  if (typeof plan.note === 'string') json.note = plan.note;
+  if (typeof plan.dataDir === 'string') json.dataDir = plan.dataDir;
+  if (typeof plan.dataDirSource === 'string') json.dataDirSource = plan.dataDirSource;
+  return json;
+}
+
+function migrationExecutionJson(execution, plan, exitCode) {
+  const json = {
+    ok: execution.ok === true,
+    command: MIGRATION_COMMAND,
+    mode: 'apply',
+    applied: execution.migrated === true,
+    exitCode,
+    cliVersion: VERSION,
+    schema: execution.schema,
+    version: execution.version,
+    status: execution.status,
+    code: execution.code ?? null,
+    planId: execution.planId ?? plan.planId ?? null,
+    sourceDir: typeof execution.sourceDir === 'string' ? execution.sourceDir : plan.sourceDir,
+    targetDir: typeof execution.targetDir === 'string' ? execution.targetDir : plan.targetDir,
+    migrated: execution.migrated === true,
+    plan: {
+      status: plan.status,
+      planId: plan.planId ?? null,
+      targetState: plan.targetState,
+      counts: migrationCounts(plan.counts) ?? {},
+    },
+  };
+  if (Object.prototype.hasOwnProperty.call(execution, 'verified')) json.verified = execution.verified === true;
+  if (Object.prototype.hasOwnProperty.call(execution, 'resumable')) json.resumable = execution.resumable === true;
+  if (typeof execution.phase === 'string') json.phase = execution.phase;
+  if (typeof execution.detailCode === 'string') json.detailCode = execution.detailCode;
+  if (execution.counts) json.counts = migrationCounts(execution.counts) ?? {};
+  if (typeof execution.lockPath === 'string') json.lockPath = execution.lockPath;
+  if (typeof execution.journalPath === 'string') json.journalPath = execution.journalPath;
+  if (typeof execution.dataDir === 'string') json.dataDir = execution.dataDir;
+  if (Array.isArray(execution.excluded)) json.excluded = migrationExcluded(execution.excluded);
+  if (Array.isArray(execution.blocked)) json.blocked = migrationBlocked(execution.blocked);
+  if (Array.isArray(execution.issues)) json.issues = migrationIssues(execution.issues);
+  return json;
+}
+
+function displayValue(value) {
+  return JSON.stringify(String(value ?? ''));
+}
+
+function appendMigrationList(lines, heading, items, formatItem) {
+  if (!Array.isArray(items) || items.length === 0) return;
+  lines.push(`${heading} (${items.length}):`);
+  for (const item of items.slice(0, MIGRATION_LIST_LIMIT)) lines.push(`  - ${formatItem(item)}`);
+  if (items.length > MIGRATION_LIST_LIMIT) {
+    lines.push(`  ... and ${items.length - MIGRATION_LIST_LIMIT} more (use --json for the full list)`);
+  }
+}
+
+function appendMigrationCounts(lines, counts, keys) {
+  if (!counts) return;
+  const pairs = keys.filter((key) => Number.isSafeInteger(counts[key]) && counts[key] >= 0)
+    .map((key) => `${key}=${counts[key]}`);
+  if (pairs.length > 0) lines.push(`counts: ${pairs.join(', ')}`);
+}
+
+function formatMigrationPlan(plan) {
+  const lines = [
+    `${displayName} migrate-data — read-only plan (CLI ${VERSION}, data-compat v${plan.version})`,
+    `status: ${plan.status}`,
+  ];
+  if (plan.code) lines.push(`code: ${plan.code}`);
+  lines.push(`source: ${displayValue(plan.sourceDir)} (${plan.sourceKind})`);
+  lines.push(`target: ${displayValue(plan.targetDir)} (state: ${plan.targetState})`);
+  if (typeof plan.dataDir === 'string') {
+    lines.push(`explicit data dir: ${displayValue(plan.dataDir)} (source: ${plan.dataDirSource ?? 'unknown'})`);
+  }
+  if (typeof plan.planId === 'string') lines.push(`planId: ${plan.planId}`);
+  if (typeof plan.generatedAt === 'string') lines.push(`generatedAt: ${plan.generatedAt}`);
+  appendMigrationCounts(lines, plan.counts, ['files', 'directories', 'bytes', 'excluded', 'blocked']);
+  if (typeof plan.note === 'string') lines.push(`note: ${plan.note}`);
+  appendMigrationList(lines, 'Excluded secret-named paths (never read; not copied)', plan.excluded,
+    (entry) => `${displayValue(entry.path)} (${entry.rule})`);
+  appendMigrationList(lines, 'Blocked entries', plan.blocked,
+    (entry) => `${displayValue(entry.path)} (${entry.code}${entry.reason ? `: ${entry.reason}` : ''})`);
+  if (plan.status === 'ready') {
+    lines.push('next: review this plan, then re-run with --apply --source <dir> --target <dir> --yes; add --json for the full manifest.');
+  } else if (plan.status === 'blocked') {
+    lines.push('result: no files were written by this read-only plan.');
+  } else if (plan.status === 'explicit-data-dir-in-use') {
+    lines.push('result: no files were written. Pass explicit --source and --target to plan a migration for an overridden data dir.');
+  } else {
+    lines.push('result: nothing to migrate; no files were written.');
+  }
+  return lines.join('\n');
+}
+
+function formatMigrationExecution(execution, plan) {
+  const lines = [
+    `${displayName} migrate-data — apply (CLI ${VERSION}, data-compat v${execution.version})`,
+    `status: ${execution.status}`,
+  ];
+  if (execution.code) lines.push(`code: ${execution.code}`);
+  if (typeof execution.detailCode === 'string') lines.push(`detailCode: ${execution.detailCode}`);
+  if (typeof execution.phase === 'string') lines.push(`phase: ${execution.phase}`);
+  if (Object.prototype.hasOwnProperty.call(execution, 'resumable')) lines.push(`resumable: ${execution.resumable === true}`);
+  if (typeof execution.planId === 'string') lines.push(`planId: ${execution.planId}`);
+  lines.push(`source: ${displayValue(execution.sourceDir ?? plan.sourceDir)}`);
+  lines.push(`target: ${displayValue(execution.targetDir ?? plan.targetDir)}`);
+  if (typeof execution.lockPath === 'string') lines.push(`lock: ${displayValue(execution.lockPath)}`);
+  if (typeof execution.journalPath === 'string') lines.push(`journal: ${displayValue(execution.journalPath)}`);
+
+  if (execution.ok === true) {
+    if (execution.migrated === true) {
+      lines.push('result: verified copy committed; legacy source left untouched.');
+    } else if (execution.status === 'already-migrated') {
+      lines.push('result: target already matches the plan; nothing copied (idempotent no-op).');
+    } else if (execution.status === 'no-safe-entries') {
+      lines.push('result: no safe non-secret entries were found; nothing migrated and the legacy source left untouched.');
+    } else if (execution.status === 'no-legacy-source') {
+      lines.push('result: no legacy source was found; nothing migrated.');
+    } else {
+      lines.push('result: nothing was copied.');
+    }
+    if (Object.prototype.hasOwnProperty.call(execution, 'verified')) lines.push(`verified: ${execution.verified === true}`);
+  } else {
+    lines.push('result: migration not committed.');
+  }
+  appendMigrationCounts(lines, execution.counts,
+    ['entries', 'files', 'directories', 'bytes', 'copied', 'verifiedExisting', 'excluded']);
+  appendMigrationList(lines, 'Blocked entries', execution.blocked,
+    (entry) => `${displayValue(entry.path)} (${entry.code})`);
+  appendMigrationList(lines, 'Verification issues', execution.issues,
+    (entry) => `${displayValue(entry.path)} (${entry.code})`);
+
+  if (execution.ok !== true) {
+    if (execution.status === 'locked') {
+      lines.push('next: another migration may hold the lock, or the lock records a live PID. Wait for it to finish, then retry; a stale lock is reclaimed only when its recorded PID is dead.');
+    } else if (execution.resumable === true) {
+      lines.push('next: partial staging/journal work is preserved. Fix the reported condition and re-run the same --apply --source <dir> --target <dir> --yes command to resume; do not delete the journal or staging directory.');
+    } else if (JOURNALLED_REFUSAL_CODES.has(execution.code)) {
+      lines.push('next: helper work files beside the target were left in place and the legacy source was not modified. Inspect them before retrying; use --plan --json for current state.');
+    } else {
+      lines.push('next: the legacy source was not modified. Review the helper code above; use --plan --json for current state before retrying.');
+    }
+  }
+  return lines.join('\n');
+}
+
+function runMigrateDataCommand(parsed, { env }) {
+  const explicit = parsed.source !== undefined;
+  const plan = planVanthorDataMigration(explicit
+    ? { env, sourceDir: parsed.source, targetDir: parsed.target }
+    : { env });
+  if (!parsed.apply) {
+    const exitCode = migrationPlanExitCode(plan);
+    return {
+      code: exitCode,
+      json: migrationPlanJson(plan, exitCode),
+      text: formatMigrationPlan(plan),
+      stream: exitCode === EXIT_CODES.ok ? 'stdout' : 'stderr',
+    };
+  }
+  const execution = executeVanthorDataMigration(plan);
+  const exitCode = migrationApplyExitCode(execution);
+  return {
+    code: exitCode,
+    json: migrationExecutionJson(execution, plan, exitCode),
+    text: formatMigrationExecution(execution, plan),
+    stream: exitCode === EXIT_CODES.ok ? 'stdout' : 'stderr',
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -2020,6 +2413,25 @@ export async function runCli(
     validateCommandFlags(parsed);
   } catch (error) {
     return emitError(error, { wantsJson, stdout, stderr, command: parsed.command, includeHelp: true });
+  }
+
+  if (parsed.command === MIGRATION_COMMAND) {
+    let result;
+    try {
+      // Deliberately before resolveProfile/resolvePaths: migration uses only
+      // the helper's explicit source/target (or its read-only default plan)
+      // and never touches the normal runtime state paths, lock or data dir.
+      result = runMigrateDataCommand(parsed, { env });
+    } catch (error) {
+      return emitError(error, { wantsJson, stdout, stderr, command: parsed.command });
+    }
+    if (parsed.json) {
+      stdout.write(`${JSON.stringify(result.json)}\n`);
+    } else if (result.text) {
+      const stream = result.stream === 'stderr' ? stderr : stdout;
+      stream.write(result.text.endsWith('\n') ? result.text : `${result.text}\n`);
+    }
+    return result.code;
   }
 
   let paths;
