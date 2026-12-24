@@ -851,6 +851,7 @@ test('SW-563/R02 legacy no-ledger clean restore at post-0069: backup -> verify -
       planId: 'w563-v10-r02-disposable-restore-rehearsal',
       expectedSchema: expectedSchema(),
       targetDir,
+      passphrase: PASSPHRASE,
     }, { now: EVAL_NOW });
     const drill = evaluation.report;
     blockers = countBlockers(drill);
@@ -1122,6 +1123,7 @@ test('SW-563/R02 genuine account ledger clean restore: product-db account eviden
     planId: 'w563-v10-r02-genuine-account-ledger-rehearsal',
     expectedSchema: expectedSchema(),
     targetDir,
+    passphrase: PASSPHRASE,
   }, { now: EVAL_NOW });
   const drill = evaluation.report;
   assert.equal(drill.verdict, 'pass');
@@ -1141,6 +1143,7 @@ test('SW-563/R02 genuine account ledger clean restore: product-db account eviden
     sourceAfter,
     targetAfter,
     targetDir,
+    passphrase: PASSPHRASE,
   });
   assert.equal(verifiedAccountInput.ok, true);
   assert.equal(verifiedAccountInput.accountId, 'acc_u1');

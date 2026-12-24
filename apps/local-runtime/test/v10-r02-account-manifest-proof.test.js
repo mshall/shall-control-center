@@ -332,6 +332,8 @@ test('SW-411/R02 account manifest contract: fixture without security-state rows 
     targetProfileId: TARGET_PROFILE_ID,
     planId: 'w411-v10-r02-account-manifest-proof',
     expectedSchema,
+    targetDir: restored.targetDir,
+    passphrase: PASSPHRASE,
   }, { now: EVAL_NOW });
   const drill = evaluated.report;
   const evaluateInput = (input) => evaluateRestoreRehearsal(input, { now: EVAL_NOW });
@@ -421,6 +423,8 @@ test('SW-411/R02 account manifest contract: fixture without security-state rows 
       sourceProfileId: SOURCE_PROFILE_ID, targetProfileId: TARGET_PROFILE_ID,
       planId: 'w411-v10-r02-account-manifest-proof',
       expectedSchema,
+      targetDir: restored.targetDir,
+      passphrase: PASSPHRASE,
     }, { now: EVAL_NOW });
     assert.equal(again.report.blockers.length, 2);
   });

@@ -896,6 +896,7 @@ test('W581-F4 remainder independent audit: 26-table policy; 133 classified remai
     sourceProfileId: 'w683-source', targetProfileId: 'w683-target',
     planId: 'w683-v10-r02-w581-f4-remain-independent-audit',
     expectedSchema: expectedSchema(), targetDir,
+    passphrase: PASSPHRASE,
   }, { now: EVAL_NOW });
   assert.equal(evaluation.report.verdict, 'pass', JSON.stringify(evaluation.report.blockers));
   assert.equal(evaluation.report.ok, true);

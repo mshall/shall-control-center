@@ -388,6 +388,8 @@ test('SW-372/R02 real isolated restore evidence maps into restoreDrill: 27 -> 3 
     targetProfileId: TARGET_PROFILE_ID,
     planId: 'w372-v10-r02-restore-evidence-contract',
     expectedSchema,
+    targetDir: restored.targetDir,
+    passphrase: PASSPHRASE,
   }, { now: EVAL_NOW });
   const drill = evaluated.report;
   const baselineInput = evaluated.input;
@@ -629,6 +631,8 @@ test('SW-372/R02 real isolated restore evidence maps into restoreDrill: 27 -> 3 
       targetProfileId: PENDING_TARGET_PROFILE_ID,
       planId: 'w372-v10-r02-restore-evidence-contract-pending',
       expectedSchema,
+      targetDir: pending.targetDir,
+      passphrase: PASSPHRASE,
     }, { now: EVAL_NOW });
     const pendingDrill = pendingEvaluated.report;
     const pendingCounts = countBlockers(pendingDrill);

@@ -158,6 +158,9 @@ const SAFE_SERVICE_MESSAGES = Object.freeze({
   [E.PROFILE_MISMATCH]: 'the restored profile files do not match the archive',
   [E.AUDIT_TAMPERED]: 'the restore audit receipt chain failed verification',
   [E.RUNTIME_MANIFEST_TAMPERED]: 'the restored runtime manifest failed verification',
+  [E.AUTHENTICITY_FAILED]: 'the keyed restore evidence authenticity tag did not verify (wrong backup passphrase or tampered evidence)',
+  [E.AUTHENTICITY_TAMPERED]: 'the keyed restore evidence authenticity claim is malformed or detached',
+  [E.AUTHENTICITY_UNKEYED]: 'the restore evidence is legacy unkeyed SHA-256 consistency-only and has no keyed authenticity claim',
   [E.CREDENTIAL_VALUE_DETECTED]: 'the archive contains credential-shaped values that must not be restored',
   [E.CREDENTIAL_VALUE_SCAN_LIMIT_EXCEEDED]: 'the credential value scan exceeded its bounded limit; refusing to restore without a complete scan',
   [E.CREDENTIAL_VALUE_SCAN_FAILED]: 'the credential value scan could not complete; refusing to restore',
@@ -190,6 +193,7 @@ function statusForServiceCode(code) {
   if (code === E.CREDENTIAL_VALUE_DETECTED) return 409;
   if (typeof code === 'string' && code.startsWith('ERR_RESTORE_ACCOUNT_SECURITY')) return 409;
   if (code === E.SECURITY_EPOCH_STALE) return 409;
+  if (code === E.AUTHENTICITY_FAILED || code === E.AUTHENTICITY_TAMPERED || code === E.AUTHENTICITY_UNKEYED) return 409;
   if (typeof code === 'string' && (code.startsWith('ERR_RESTORE_') || code.startsWith('ERR_BACKUP_'))) return 400;
   return 500;
 }
@@ -869,13 +873,15 @@ export function createV7RestoreCoordinator({
 
       let runtimeManifest = { ok: false, sealed: false };
       try {
-        const runtime = svc.verifyRestoreRuntimeManifest({ targetDir: targetRoot });
+        const runtime = svc.verifyRestoreRuntimeManifest({ targetDir: targetRoot, passphrase });
         if (runtime?.ok !== true) throw new Error('runtime manifest not verified');
         runtimeManifest = {
           ok: true,
           sealed: report.runtimeSnapshot?.sealed === true,
           schema: typeof runtime.schema === 'string' ? runtime.schema : null,
           sealDigest: typeof runtime.sealDigest === 'string' ? runtime.sealDigest : null,
+          authenticated: runtime.authenticity?.authenticated === true,
+          authenticityStatus: typeof runtime.authenticity?.status === 'string' ? runtime.authenticity.status : null,
           schemaVersion: Number.isFinite(runtime.schemaVersion) ? runtime.schemaVersion : null,
           migrationHead: typeof runtime.migrationHead === 'string' ? runtime.migrationHead : null,
           migrationCount: Number.isFinite(runtime.migrationCount) ? runtime.migrationCount : null,
@@ -899,7 +905,7 @@ export function createV7RestoreCoordinator({
       };
       if (report.accountEvidence !== undefined && report.accountEvidence !== null) {
         try {
-          const checked = svc.verifyRestoreAccountEvidence({ targetDir: targetRoot });
+          const checked = svc.verifyRestoreAccountEvidence({ targetDir: targetRoot, passphrase });
           if (checked?.ok !== true) throw new Error('account evidence not verified');
           accountEvidence = {
             status: 'verified',
@@ -907,6 +913,8 @@ export function createV7RestoreCoordinator({
             schema: typeof checked.schema === 'string' ? checked.schema : null,
             accountId: typeof checked.accountId === 'string' ? checked.accountId : null,
             provenance: isRecord(report.accountEvidence.provenance) ? { ...report.accountEvidence.provenance } : null,
+            authenticated: checked.authenticity?.authenticated === true,
+            authenticityStatus: typeof checked.authenticity?.status === 'string' ? checked.authenticity.status : null,
             ledgerDigest: typeof checked.ledgerDigest === 'string' ? checked.ledgerDigest : null,
             sourceAccount: isRecord(checked.sourceAccount) ? {
               accountId: checked.sourceAccount.accountId ?? null,
@@ -956,6 +964,7 @@ export function createV7RestoreCoordinator({
             planId: `v7-isolated-restore:${String(verified.backupId).slice(0, 80)}:${checkedAtMs}`,
             expectedSchema: expected,
             targetDir: targetRoot,
+            passphrase,
           }, { now: checkedAtMs });
           verification = summarizeDrill(evaluation.report, sanitize);
         } catch {

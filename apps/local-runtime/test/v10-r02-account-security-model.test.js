@@ -608,6 +608,8 @@ test('SW-562/R02 clean disposable restore: genuine product-db account evidence r
     sourceProfileId: 'w562-source', targetProfileId: 'w562-target',
     planId: 'w562-clean-disposable-restore',
     expectedSchema: expectedSchema(),
+    targetDir: restored.targetDir,
+    passphrase: PASSPHRASE,
   }, { now: EVAL_NOW });
   const drill = evaluated.report;
   assert.deepEqual(evaluated.input.sourceBefore.account, expectedAccount);
@@ -625,6 +627,7 @@ test('SW-562/R02 clean disposable restore: genuine product-db account evidence r
 
   const verify = verifyServiceAccountEvidence(report, {
     sourceBefore, sourceAfter: sourceAfter.manifest, targetAfter, targetDir: restored.targetDir,
+    passphrase: PASSPHRASE,
   });
   assert.equal(verify.ok, true);
   assert.equal(verify.accountId, 'acc_u1');
@@ -642,6 +645,7 @@ test('SW-562/R02 clean disposable restore: genuine product-db account evidence r
     'unkeyed seal is recomputable — that is why the DB is re-derived');
   const tamperedCheck = verifyServiceAccountEvidence(mutated, {
     sourceBefore, sourceAfter: sourceAfter.manifest, targetAfter, targetDir: restored.targetDir,
+    passphrase: PASSPHRASE,
   });
   assert.equal(tamperedCheck.ok, false);
   assert.ok(tamperedCheck.problems.includes('account_evidence_report_mismatch'));
@@ -675,6 +679,7 @@ test('SW-562/R02 clean disposable restore: genuine product-db account evidence r
     (error) => error.code === ISOLATED_RESTORE_ERROR_CODES.ACCOUNT_EVIDENCE_TAMPERED);
   const tamperedEval = verifyServiceAccountEvidence(copyReport, {
     sourceBefore, sourceAfter: sourceAfter.manifest, targetAfter, targetDir: tamperedDir,
+    passphrase: PASSPHRASE,
   });
   assert.equal(tamperedEval.ok, false);
   assert.equal(tamperedEval.errorCode, ISOLATED_RESTORE_ERROR_CODES.ACCOUNT_EVIDENCE_TAMPERED);
@@ -862,6 +867,8 @@ test('SW-562/R02 legacy/account-free archives keep the honest 2-blocker verdict;
     sourceProfileId: 'w562-source', targetProfileId: 'w562-target',
     planId: 'w562-legacy-archive',
     expectedSchema: expectedSchema(),
+    targetDir: restored.targetDir,
+    passphrase: PASSPHRASE,
   }, { now: EVAL_NOW });
   // Older archive/source schema (68 migrations) cannot pass the current plan;
   // the two account blockers are still present (not silently zeroed).

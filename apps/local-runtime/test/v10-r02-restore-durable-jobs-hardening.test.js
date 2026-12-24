@@ -719,6 +719,7 @@ test('SW-582/R02: restore neutralises every durable job/lease/claim table, clear
     planId: 'w582-v10-r02-restore-durable-jobs-hardening',
     expectedSchema: expectedSchema(),
     targetDir,
+    passphrase: PASSPHRASE,
   };
   const evaluation = evaluateServiceRestoreEvidence(evaluationArgs, { now: EVAL_NOW });
   const drill = evaluation.report;
@@ -838,7 +839,7 @@ test('SW-582/R02: restore neutralises every durable job/lease/claim table, clear
   const manifestMissingControls = structuredClone(manifest);
   delete manifestMissingControls.runtime.blockingControls;
   const resealedMissing = resealManifest(manifestMissingControls);
-  const missingControlsVerify = verifyServiceRuntimeManifest(resealedMissing, { targetAfter, targetDir });
+  const missingControlsVerify = verifyServiceRuntimeManifest(resealedMissing, { targetAfter, targetDir, passphrase: PASSPHRASE });
   assert.equal(missingControlsVerify.ok, false);
   assert.ok(missingControlsVerify.problems.includes('runtime_manifest_blocking_controls_missing'));
 
@@ -848,7 +849,7 @@ test('SW-582/R02: restore neutralises every durable job/lease/claim table, clear
   const promptRecord = manifestActive.runtime.durableJobs.collections.prompt_runs
     .find((record) => record.id === 'pr_queued');
   promptRecord.status = 'queued';
-  const activeVerify = verifyServiceRuntimeManifest(resealManifest(manifestActive), { targetAfter, targetDir });
+  const activeVerify = verifyServiceRuntimeManifest(resealManifest(manifestActive), { targetAfter, targetDir, passphrase: PASSPHRASE });
   assert.equal(activeVerify.ok, false);
   assert.ok(activeVerify.problems.includes('runtime_manifest_durable_jobs_active'));
 });
