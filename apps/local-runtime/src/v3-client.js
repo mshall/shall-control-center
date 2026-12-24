@@ -3842,7 +3842,7 @@ async function openMarketplaceDetail(id) {
   try {
     const it = await api('/api/v1/marketplace/assets/' + encodeURIComponent(id));
     if (!authContentAllowed()) return;
-    el.innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>${esc(it.name)}</h2><p>${esc(it.description || '')}</p></div><button class="btn small" type="button" data-view="marketplace">Back</button></div><p>${esc(it.category)} · ${esc(it.source_provider)}${it.source_ref ? ' · ' + esc(it.source_ref) : ''} · v${esc(it.version)} · ${esc(it.status)} · ${esc(it.validation_status)}</p><p>Visibility: ${esc(it.visibility_scope)}</p><p>Tags: ${esc((it.tags || []).join(', '))}</p></div>`;
+    el.innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>${esc(it.name)}</h2><p>${esc(it.description || '')}</p></div><button class="btn small" type="button" data-view="marketplace">Back</button><button class="btn small" type="button" data-marketplace-fav="${esc(it.id)}">★ Favorite</button></div><p>${esc(it.category)} · ${esc(it.source_provider)}${it.source_ref ? ' · ' + esc(it.source_ref) : ''} · v${esc(it.version)} · ${esc(it.status)} · ${esc(it.validation_status)}</p><p>Visibility: ${esc(it.visibility_scope)}</p><p>Tags: ${esc((it.tags || []).join(', '))}</p></div>`;
   } catch (error) {
     el.innerHTML = sidebarViewEmptyHtml('Marketplace', 'Could not load this asset.');
   }
@@ -30026,6 +30026,7 @@ function handleViewClick(e) {
   }
   if (state.auth.blocked) return;
   if (t.dataset.marketplaceDetail) { openMarketplaceDetail(t.dataset.marketplaceDetail).catch(() => {}); return; }
+  if (t.dataset.marketplaceFav) { api('/api/v1/marketplace/favorites', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ assetId: t.dataset.marketplaceFav }) }).then(() => toast('Added to favorites')).catch(() => toast('Could not add favorite')); return; }
   if (t.dataset.copyMarkdown !== undefined) { richCopyMessageMarkdown(t.dataset.copyMarkdown).catch(() => {}); return; }
   if (t.dataset.exportMarkdown !== undefined) { richExportMessageMarkdown(t.dataset.exportMarkdown); return; }
   if (handleGoalActionClick(t)) return;
