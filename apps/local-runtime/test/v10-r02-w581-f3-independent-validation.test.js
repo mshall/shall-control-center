@@ -455,7 +455,7 @@ test('W637 independent validation — placeholders, templates, env/keychain refs
   assert.equal(receipts[1].hardening.credentialScan.valueScan.findingCount, 0);
   assert.equal(report.hardening.credentialScan.heuristic.includes('not credential-scanned'), false);
   assert.equal(verifyRestoreAuditChain({ targetDir: fixture.targetDir }).ok, true);
-  assert.equal(verifyRestoreRuntimeManifest({ targetDir: fixture.targetDir }).ok, true);
+  assert.equal(verifyRestoreRuntimeManifest({ targetDir: fixture.targetDir, passphrase: PASSPHRASE }).ok, true);
   assert.equal(logicalDbFingerprint(fixture.dbPath), liveBefore, 'live source rows unchanged');
 });
 
@@ -554,7 +554,7 @@ test('W637 independent validation — preview refuses a credential-bearing archi
   assert.equal(receipts[1].hardening.credentialScan.valueScan.ok, true);
   assert.equal(report.runtimeManifest.restoredState.credentialScan.ok, true);
   assert.equal(verifyRestoreAuditChain({ targetDir: fixture.targetDir }).ok, true);
-  assert.equal(verifyRestoreRuntimeManifest({ targetDir: fixture.targetDir }).ok, true);
+  assert.equal(verifyRestoreRuntimeManifest({ targetDir: fixture.targetDir, passphrase: PASSPHRASE }).ok, true);
 });
 
 // ---------------------------------------------------------------------------
@@ -662,7 +662,7 @@ test('W637 independent validation — a clean archive that gains a credential du
   assert.equal(clean.hardening.credentialScan.valueScan.ok, true);
   assert.equal(clean.hardening.credentialScan.valueScan.findingCount, 0);
   assert.equal(existsSync(join(fixture.targetDir, 'shall-control-center.db')), true);
-  assert.equal(verifyRestoreRuntimeManifest({ targetDir: fixture.targetDir }).ok, true);
+  assert.equal(verifyRestoreRuntimeManifest({ targetDir: fixture.targetDir, passphrase: PASSPHRASE }).ok, true);
 });
 
 // ---------------------------------------------------------------------------
@@ -1034,7 +1034,7 @@ test('W637 independent validation — verifyRestoreRuntimeManifest re-scans the 
   backup(fixture);
   const restored = restore(fixture);
   assert.equal(restored.ok, true);
-  assert.equal(verifyRestoreRuntimeManifest({ targetDir: fixture.targetDir }).ok, true);
+  assert.equal(verifyRestoreRuntimeManifest({ targetDir: fixture.targetDir, passphrase: PASSPHRASE }).ok, true);
 
   // A. Re-seal the manifest after changing a scanned count. The audit chain
   // and manifest seal are made self-consistent; the fresh scan must still win.

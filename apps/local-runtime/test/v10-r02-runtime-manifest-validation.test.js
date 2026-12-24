@@ -580,7 +580,7 @@ test('SW-414/R02/R05 independent validation: sealed restored-runtime manifest bi
     const chain = verifyRestoreAuditChain({ targetDir: restored.targetDir });
     assert.equal(chain.ok, true);
     assert.equal(chain.count, 2);
-    const verifiedManifest = verifyRestoreRuntimeManifest({ targetDir: restored.targetDir });
+    const verifiedManifest = verifyRestoreRuntimeManifest({ targetDir: restored.targetDir, passphrase: PASSPHRASE });
     assert.equal(verifiedManifest.ok, true);
     assert.equal(verifiedManifest.sealDigest, manifest.seal.digest);
     assert.equal(verifiedManifest.schema, manifest.schema);
@@ -774,7 +774,7 @@ test('SW-414/R02/R05 independent validation: sealed restored-runtime manifest bi
       assert.equal(caught.threw, true);
       assert.equal(caught.code, E.RUNTIME_MANIFEST_TAMPERED);
       restoreOriginalAudit();
-      assert.equal(verifyRestoreRuntimeManifest({ targetDir: restored.targetDir }).ok, true);
+      assert.equal(verifyRestoreRuntimeManifest({ targetDir: restored.targetDir, passphrase: PASSPHRASE }).ok, true);
       tamperControls.unsealedActiveTamper = {
         adapterProblems: verification.problems,
         drillBlockers: countBlockers(blocked),
@@ -898,7 +898,7 @@ test('SW-414/R02/R05 independent validation: sealed restored-runtime manifest bi
       restoreOriginalAudit();
 
       assert.equal(verifyRestoreAuditChain({ targetDir: restored.targetDir }).ok, true);
-      assert.equal(verifyRestoreRuntimeManifest({ targetDir: restored.targetDir }).ok, true);
+      assert.equal(verifyRestoreRuntimeManifest({ targetDir: restored.targetDir, passphrase: PASSPHRASE }).ok, true);
       tamperControls.reportByteFlip = caughtChain.code;
       tamperControls.receiptContentTamper = caughtReceipt.code;
     }
@@ -933,7 +933,7 @@ test('SW-414/R02/R05 independent validation: sealed restored-runtime manifest bi
       assert.ok(drillAfter.blockers.some((b) => b.code === 'restoreDrill/data_row_hash_mismatch'));
       assert.equal(drillAfter.checks.runtime.ok, adapter.ok === true);
       restoreTargetDb();
-      assert.equal(verifyRestoreRuntimeManifest({ targetDir: restored.targetDir }).ok, true);
+      assert.equal(verifyRestoreRuntimeManifest({ targetDir: restored.targetDir, passphrase: PASSPHRASE }).ok, true);
       postEmission.sameLengthRowChange = {
         serviceVerifierCode: caught.code,
         adapterOk: adapter.ok,
@@ -963,7 +963,7 @@ test('SW-414/R02/R05 independent validation: sealed restored-runtime manifest bi
       assert.ok(drillAfter.blockers.some((b) => b.code === 'restoreDrill/data_row_missing'));
       assert.ok(drillAfter.blockers.some((b) => b.code === 'restoreDrill/data_loss_understated'));
       restoreTargetDb();
-      assert.equal(verifyRestoreRuntimeManifest({ targetDir: restored.targetDir }).ok, true);
+      assert.equal(verifyRestoreRuntimeManifest({ targetDir: restored.targetDir, passphrase: PASSPHRASE }).ok, true);
       postEmission.deletedNonExcludedRow = {
         serviceVerifierCode: caught.code,
         adapterOk: adapter.ok,
@@ -1012,7 +1012,7 @@ test('SW-414/R02/R05 independent validation: sealed restored-runtime manifest bi
       assert.equal(adapterContent.ok, false);
       assert.ok(adapterContent.problems.includes('runtime_manifest_profile_files_mismatch'));
       writeFileSync(brandPath, originalBrand);
-      assert.equal(verifyRestoreRuntimeManifest({ targetDir: restored.targetDir }).ok, true);
+      assert.equal(verifyRestoreRuntimeManifest({ targetDir: restored.targetDir, passphrase: PASSPHRASE }).ok, true);
 
       chmodSync(brandPath, 0o600);
       const caughtMode = captureThrow(() => verifyRestoreRuntimeManifest({ targetDir: restored.targetDir }));
@@ -1025,7 +1025,7 @@ test('SW-414/R02/R05 independent validation: sealed restored-runtime manifest bi
       assert.equal(adapterMode.ok, false);
       assert.ok(adapterMode.problems.includes('runtime_manifest_profile_files_mismatch'));
       chmodSync(brandPath, 0o640);
-      assert.equal(verifyRestoreRuntimeManifest({ targetDir: restored.targetDir }).ok, true);
+      assert.equal(verifyRestoreRuntimeManifest({ targetDir: restored.targetDir, passphrase: PASSPHRASE }).ok, true);
       postEmission.profileContentChanged = { serviceVerifierCode: caughtContent.code, adapterProblems: adapterContent.problems };
       postEmission.profileModeChanged = { serviceVerifierCode: caughtMode.code, adapterProblems: adapterMode.problems };
     }
@@ -1037,7 +1037,7 @@ test('SW-414/R02/R05 independent validation: sealed restored-runtime manifest bi
       writeFileSync(extraPath, '{"added":"post-emission-extra"}');
       const afterExtra = captureThrow(() => verifyRestoreRuntimeManifest({ targetDir: restored.targetDir }));
       unlinkSync(extraPath);
-      assert.equal(verifyRestoreRuntimeManifest({ targetDir: restored.targetDir }).ok, true);
+      assert.equal(verifyRestoreRuntimeManifest({ targetDir: restored.targetDir, passphrase: PASSPHRASE }).ok, true);
       postEmission.extraUnlistedFile = {
         serviceVerifierThrew: afterExtra.threw,
         serviceVerifierCode: afterExtra.code,
@@ -1239,7 +1239,7 @@ test('SW-414/R02/R05 independent validation: sealed restored-runtime manifest bi
     assert.deepEqual(readFileSync(created.archivePath), archiveBeforeNegatives, 'archive bytes unchanged by negatives');
     assert.deepEqual(treeFingerprint(fixture.live), liveBeforeNegatives, 'live dataDir unchanged by negatives');
     assert.equal(verifyRestoreAuditChain({ targetDir: restored.targetDir }).ok, true);
-    assert.equal(verifyRestoreRuntimeManifest({ targetDir: restored.targetDir }).ok, true);
+    assert.equal(verifyRestoreRuntimeManifest({ targetDir: restored.targetDir, passphrase: PASSPHRASE }).ok, true);
 
     // -----------------------------------------------------------------------
     // 11. GAP PROBES — adapter-level verifier is weaker than the service-level

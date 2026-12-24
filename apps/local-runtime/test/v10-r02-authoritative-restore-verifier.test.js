@@ -271,7 +271,7 @@ test('SW-420/R02 authoritative restore verifier: adapter anchors restoredState t
   // 1. The authoritative verifier exposes the actual target facts the adapter
   //    anchors to; the real baseline verdict is unchanged: exactly 2 accounts.
   // -----------------------------------------------------------------------
-  const authoritative = verifyRestoreRuntimeManifest({ targetDir });
+  const authoritative = verifyRestoreRuntimeManifest({ targetDir, passphrase: PASSPHRASE });
   assert.equal(authoritative.ok, true);
   assert.equal(authoritative.databaseFile, manifest.restoredState.databaseFile);
   assert.equal(authoritative.migrationCount, manifest.restoredState.migrationCount);
@@ -384,7 +384,7 @@ test('SW-420/R02 authoritative restore verifier: adapter anchors restoredState t
     assert.equal(evaluated.input.targetAfter.runtime, undefined, f1Case.label);
   }
   // The actual target is untouched by those in-memory clones.
-  assert.equal(verifyRestoreRuntimeManifest({ targetDir }).ok, true);
+  assert.equal(verifyRestoreRuntimeManifest({ targetDir, passphrase: PASSPHRASE }).ok, true);
   assert.deepEqual(countBlockers(evaluateWith().report), { account_manifest_missing: 2 });
 
   // -----------------------------------------------------------------------
@@ -437,7 +437,7 @@ test('SW-420/R02 authoritative restore verifier: adapter anchors restoredState t
   for (const suffix of ['-wal', '-shm', '-journal']) {
     rmSync(`${targetDbPath}${suffix}`, { force: true });
   }
-  assert.equal(verifyRestoreRuntimeManifest({ targetDir }).ok, true);
+  assert.equal(verifyRestoreRuntimeManifest({ targetDir, passphrase: PASSPHRASE }).ok, true);
   assert.deepEqual(countBlockers(evaluateWith().report), { account_manifest_missing: 2 });
 
   // -----------------------------------------------------------------------
@@ -465,7 +465,7 @@ test('SW-420/R02 authoritative restore verifier: adapter anchors restoredState t
     assert.equal(extraCounts.runtime_manifest_missing, 1);
 
     rmSync(extraPath, { force: true });
-    assert.equal(verifyRestoreRuntimeManifest({ targetDir }).ok, true);
+    assert.equal(verifyRestoreRuntimeManifest({ targetDir, passphrase: PASSPHRASE }).ok, true);
   }
   {
     const allowedSidecars = [
@@ -476,14 +476,14 @@ test('SW-420/R02 authoritative restore verifier: adapter anchors restoredState t
       writeFileSync(join(targetDir, name), Buffer.from('synthetic sidecar convention'));
     }
     try {
-      assert.equal(verifyRestoreRuntimeManifest({ targetDir }).ok, true,
+      assert.equal(verifyRestoreRuntimeManifest({ targetDir, passphrase: PASSPHRASE }).ok, true,
         'restore-audit files + DB/WAL sidecars are allowed by the inventory');
       const withSidecars = verifyServiceRuntimeManifest(manifest, { targetAfter, targetDir, passphrase: PASSPHRASE });
       assert.equal(withSidecars.ok, true);
     } finally {
       for (const name of allowedSidecars) rmSync(join(targetDir, name), { force: true });
     }
-    assert.equal(verifyRestoreRuntimeManifest({ targetDir }).ok, true);
+    assert.equal(verifyRestoreRuntimeManifest({ targetDir, passphrase: PASSPHRASE }).ok, true);
   }
 
   // -----------------------------------------------------------------------
@@ -512,5 +512,5 @@ test('SW-420/R02 authoritative restore verifier: adapter anchors restoredState t
   assert.equal(finalEval.report.checks.runtime.ok, true);
   assert.equal(finalEval.report.checks.runtime.allInactive, true);
   assert.deepEqual(finalEval.input.targetAfter.runtime, manifest.runtime.collections);
-  assert.equal(verifyRestoreRuntimeManifest({ targetDir }).ok, true);
+  assert.equal(verifyRestoreRuntimeManifest({ targetDir, passphrase: PASSPHRASE }).ok, true);
 });

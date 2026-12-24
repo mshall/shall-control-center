@@ -269,6 +269,12 @@ function isPlainRecord(value) {
  * verifier fails closed (runtime_manifest_authoritative_target_required).
  * Any problem returns ok:false and runtime:null, so the adapter omits the
  * runtime evidence and restoreDrill blocks with runtime_manifest_missing.
+ *
+ * W686-F2-F1: the authoritative verifier must also return
+ * `authenticity.authenticated === true` (the backup-passphrase keyed HMAC
+ * verified). Keyed evidence without a passphrase (`key-required`) and
+ * legacy-unkeyed evidence both add `runtime_manifest_authenticity_unverified`
+ * and omit the runtime evidence: unauthenticated metadata is never a pass.
  */
 export function verifyServiceRuntimeManifest(manifest, { targetAfter, targetDir, passphrase } = {}) {
   const problems = [];
@@ -487,7 +493,7 @@ export function verifyServiceRuntimeManifest(manifest, { targetAfter, targetDir,
     }
     if (authoritative !== null) {
       authenticity = authoritative.authenticity ?? null;
-      if (authenticity?.keyed === true && authenticity.authenticated !== true) {
+      if (authenticity?.authenticated !== true) {
         problems.push('runtime_manifest_authenticity_unverified');
       }
     }
@@ -957,11 +963,13 @@ export function evaluateServiceRestoreEvidence({
     }),
   };
   const evaluated = evaluateRestoreRehearsal(input, options);
-  // W581-F2 keyed authenticity. With keyed evidence (or when a passphrase was
-  // supplied) the evaluator verdict may only pass when the HMAC tag verified.
-  // A legacy unkeyed report without a supplied passphrase keeps its historical
-  // consistency-only result, but is explicitly labelled `legacy-unkeyed` and
-  // `authenticated:false`; it is never claimed as authenticated evidence.
+  // W581-F2 keyed authenticity (W686-F2-F1 strict boundary). The evaluator
+  // verdict may only pass when the keyed HMAC tag verified with the backup
+  // passphrase (`authenticity.authenticated === true`). Keyed evidence
+  // without a passphrase (`key-required`), legacy-unkeyed evidence without a
+  // key, and any failed verification all block: an explicit `legacy-unkeyed`
+  // status stays visible for honest compatibility, but never yields a pass or
+  // a zero-blocker verdict.
   const actualTargetDir = typeof targetDir === 'string' && targetDir.length > 0
     ? targetDir
     : (typeof targetAfter?.profile?.path === 'string' && targetAfter.profile.path.length > 0
@@ -1000,15 +1008,15 @@ export function evaluateServiceRestoreEvidence({
       };
     }
   }
-  const passphraseSupplied = passphrase !== undefined && passphrase !== null;
-  const requiresVerification = authenticity.keyed === true || passphraseSupplied;
   let finalReport = evaluated;
-  if (requiresVerification && authenticity.authenticated !== true) {
+  if (authenticity.authenticated !== true) {
+    const authenticityStatus = typeof authenticity.status === 'string' ? authenticity.status : 'unverified';
     const blocker = {
       code: 'restore_authenticity_unverified',
       message: authenticity.keyed === false
-        ? 'restore evidence is legacy unkeyed SHA-256 consistency-only; keyed authenticity could not be verified'
+        ? 'restore evidence is legacy unkeyed SHA-256 consistency-only and is not authenticated by a keyed HMAC; a pass requires backup-passphrase-verified keyed authenticity'
         : 'keyed restore evidence authenticity is not verified (supply the backup passphrase; wrong key or tampered evidence is refused)',
+      authenticityStatus,
     };
     finalReport = {
       ...evaluated,
@@ -1349,6 +1357,11 @@ function accountLedgerRowsMatchCollectedManifest(manifest, ledger, label) {
  *
  * Any problem returns ok:false and no account value; the default mapper then
  * leaves account absent, so restoreDrill keeps account_manifest_missing x2.
+ *
+ * W686-F2-F1: `verified.authenticity.authenticated === true` (keyed HMAC
+ * verified with the supplied backup passphrase) is required. Keyed evidence
+ * without a passphrase and legacy-unkeyed evidence both return
+ * `account_evidence_authenticity_unverified` with no account value.
  */
 export function verifyServiceAccountEvidence(report, {
   sourceBefore,
@@ -1383,13 +1396,14 @@ export function verifyServiceAccountEvidence(report, {
       targetAccount: null,
     };
   }
-  if (verified.authenticity?.keyed === true && verified.authenticity.authenticated !== true) {
+  if (verified.authenticity?.authenticated !== true) {
     return {
       ok: false,
       problems: ['account_evidence_authenticity_unverified'],
       accountId: null,
       sourceAccount: null,
       targetAccount: null,
+      authenticity: verified.authenticity ?? null,
     };
   }
   if (canonicalJson(report.accountEvidence) !== canonicalJson(verified.evidence)) {

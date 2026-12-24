@@ -617,7 +617,8 @@ test('W686-F2-AUDIT 2/5 — report-only dataLoss rewrite with a relinked chain i
 
   assert.equal(verifyRestoreAuditChain({ targetDir }).ok, true, 'the unkeyed chain is consistent again');
   const unkeyed = verifyRestoreRuntimeManifest({ targetDir });
-  assert.equal(unkeyed.ok, true, 'unkeyed consistency still does not re-derive report-only dataLoss');
+  assert.equal(unkeyed.ok, false, 'unauthenticated metadata is never an accepting result');
+  assert.equal(unkeyed.consistencyOk, true, 'unkeyed consistency still does not re-derive report-only dataLoss');
   assert.equal(unkeyed.authenticated, false);
   assert.equal(unkeyed.authenticity.status, 'key-required');
   expectCode(() => verifyRestoreEvidenceAuthenticity({ targetDir, passphrase: PASSPHRASE }),
@@ -657,7 +658,8 @@ test('W686-F2-AUDIT 2/5 — report-only dataLoss rewrite with a relinked chain i
   assert.equal(legacyAuth.authenticated, false);
   assert.equal(legacyAuth.status, 'legacy-unkeyed');
   const legacyRuntime = verifyRestoreRuntimeManifest({ targetDir });
-  assert.equal(legacyRuntime.ok, true);
+  assert.equal(legacyRuntime.ok, false, 'legacy-unkeyed metadata is never an accepting result');
+  assert.equal(legacyRuntime.consistencyOk, true);
   assert.equal(legacyRuntime.authenticated, false);
   assert.equal(legacyRuntime.authenticity.status, 'legacy-unkeyed');
   const legacyAuthWithKey = verifyRestoreEvidenceAuthenticity({ targetDir, passphrase: PASSPHRASE });
@@ -670,16 +672,17 @@ test('W686-F2-AUDIT 2/5 — report-only dataLoss rewrite with a relinked chain i
   expectCode(() => verifyRestoreAccountEvidence({ targetDir, passphrase: PASSPHRASE }),
     E.AUTHENTICITY_UNKEYED, 'account verifier refuses legacy evidence when a passphrase is supplied');
 
-  // Historical no-passphrase compatibility: labelled unauthenticated and
-  // passes only as unkeyed consistency. This is the documented legacy
-  // boundary; the v7 apply path always supplies the passphrase and blocks.
+  // Historical no-passphrase compatibility: the explicit legacy-unkeyed
+  // status stays visible, but it is never a pass verdict (W686-F2-F1).
   const legacyEvalNoKey = evaluateRestoredEvidence({
     fixture, verified, restored, sourceBefore, planId: 'w686-legacy-no-key',
   });
   assert.equal(legacyEvalNoKey.report.authenticity.status, 'legacy-unkeyed');
   assert.equal(legacyEvalNoKey.report.authenticity.authenticated, false);
-  assert.equal(legacyEvalNoKey.report.verdict, 'pass',
-    'legacy-unkeyed without a passphrase keeps historical consistency-only semantics (documented limit)');
+  assert.equal(legacyEvalNoKey.report.verdict, 'blocked',
+    'legacy-unkeyed without a passphrase must not produce a pass verdict');
+  assert.ok(hasBlocker(legacyEvalNoKey.report, 'restore_authenticity_unverified'));
+  assert.equal(countBlockers(legacyEvalNoKey.report).restore_authenticity_unverified, 1);
   const legacyEvalKeyed = evaluateRestoredEvidence({
     fixture, verified, restored, sourceBefore, planId: 'w686-legacy-keyed', passphrase: PASSPHRASE,
   });
@@ -732,10 +735,15 @@ test('W686-F2-AUDIT 3/5 — a fully consistent rewrite (DB value + manifest fact
 
   assert.equal(verifyRestoreAuditChain({ targetDir }).ok, true, 'chain is consistent after the rewrite');
   const unkeyed = verifyRestoreRuntimeManifest({ targetDir });
-  assert.equal(unkeyed.ok, true, 'the unkeyed consistency checker accepts the fully consistent rewrite');
+  assert.equal(unkeyed.ok, false, 'unauthenticated metadata is never an accepting result');
+  assert.equal(unkeyed.consistencyOk, true,
+    'the unkeyed consistency checker is still internally consistent after the fully consistent rewrite');
   assert.equal(unkeyed.authenticated, false);
   assert.equal(unkeyed.authenticity.status, 'key-required');
-  assert.equal(verifyRestoreAccountEvidence({ targetDir }).ok, true,
+  const unkeyedAccount = verifyRestoreAccountEvidence({ targetDir });
+  assert.equal(unkeyedAccount.ok, false,
+    'unauthenticated account evidence is never an accepting result');
+  assert.equal(unkeyedAccount.consistencyOk, true,
     'the unkeyed account-evidence consistency checker also still accepts it');
   expectCode(() => verifyRestoreRuntimeManifest({ targetDir, passphrase: PASSPHRASE }),
     E.AUTHENTICITY_FAILED, 'keyed HMAC refuses the fully consistent rewrite');
@@ -879,7 +887,8 @@ test('W686-F2-AUDIT 4/5 — missing passphrase is key-required; empty/non-string
     assert.equal(result.status, 'key-required');
   }
   const noKey = verifyRestoreRuntimeManifest({ targetDir, passphrase: null });
-  assert.equal(noKey.ok, true, 'documented historical compatibility: consistency ok, never authenticated');
+  assert.equal(noKey.ok, false, 'unauthenticated metadata is never an accepting result');
+  assert.equal(noKey.consistencyOk, true);
   assert.equal(noKey.authenticated, false);
   assert.equal(noKey.authenticity.status, 'key-required');
 

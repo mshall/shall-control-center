@@ -169,3 +169,15 @@ network, Keychain or deploy was run.
 6. RTO/RPO, account-evidence quality, hardening coverage, concurrency and
    rollback remain as in the prior workstream docs; this worker touched none of
    that.
+
+## 5. W686-F2-F1 strict follow-up (w687, 2026-12-24)
+
+`v10-r02-w581-f2-strict-auth.md` supersedes the no-passphrase rows of §1
+above: `verifyRestoreRuntimeManifest` / `verifyRestoreAccountEvidence` now
+return `ok:false` (with `consistencyOk:true` and the explicit
+`key-required`/`legacy-unkeyed` status) when unauthenticated; the adapter
+rejects any unauthenticated runtime/account evidence; and
+`evaluateServiceRestoreEvidence` always requires
+`authenticity.authenticated === true`, so legacy-unkeyed evidence without a
+passphrase is `blocked`, never `verdict:'pass'`. The passphrase-supplied v7
+apply path is unchanged. W581-F2 remains OPEN pending independent audit.

@@ -302,7 +302,7 @@ test('W581-F4: isolated restore revokes open preview_sessions (active/owner_cont
 
   // Report/manifest/audit verification still passes on the hardened target.
   assert.equal(verifyRestoreAuditChain({ targetDir }).ok, true);
-  assert.equal(verifyRestoreRuntimeManifest({ targetDir }).ok, true);
+  assert.equal(verifyRestoreRuntimeManifest({ targetDir, passphrase: PASSPHRASE }).ok, true);
 
   // No table outside the hardening allow-list (and the documented excluded row
   // set) changed between the source snapshot and the restored target.
@@ -374,7 +374,7 @@ test('W581-F4: isolated restore revokes open preview_sessions (active/owner_cont
     denyDb.close();
   }
   // Still verifiable after the denied-operation attempts.
-  assert.equal(verifyRestoreRuntimeManifest({ targetDir }).ok, true);
+  assert.equal(verifyRestoreRuntimeManifest({ targetDir, passphrase: PASSPHRASE }).ok, true);
   assert.equal(verifyRestoreAuditChain({ targetDir }).ok, true);
 
   // Post-seal re-activation is refused by the authoritative manifest verifier.

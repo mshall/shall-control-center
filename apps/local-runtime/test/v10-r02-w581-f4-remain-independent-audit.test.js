@@ -831,7 +831,7 @@ test('W581-F4 remainder independent audit: 26-table policy; 133 classified remai
 
   // ---- audit chain, manifests and report bindings ----
   assert.equal(verifyRestoreAuditChain({ targetDir }).ok, true);
-  assert.equal(verifyRestoreRuntimeManifest({ targetDir }).ok, true);
+  assert.equal(verifyRestoreRuntimeManifest({ targetDir, passphrase: PASSPHRASE }).ok, true);
   const targetAfter = prepareManifest(fixture, {
     profileId: 'w683-target', path: realpathSync(targetDir), dbPath: targetDbPath, isolated: true,
   });
@@ -997,7 +997,7 @@ test('W581-F4 remainder independent audit: new rules fail closed on SQL abort, i
   const report = readReport(targetDir);
   assert.equal(report.hardening.totals.tablesInPolicy, 26);
   assert.equal(report.hardening.totals.rowsChanged, EXPECTED_TOTAL_CHANGED);
-  assert.equal(verifyRestoreRuntimeManifest({ targetDir }).ok, true);
+  assert.equal(verifyRestoreRuntimeManifest({ targetDir, passphrase: PASSPHRASE }).ok, true);
   assert.equal(verifyRestoreAuditChain({ targetDir }).ok, true);
   assert.equal(Object.hasOwn(report.runtimeManifest.seal, 'signature'), false, 'W581-F2 seal remains unkeyed');
 
@@ -1094,5 +1094,5 @@ test('W581-F4 remainder independent audit: new rules fail closed on SQL abort, i
   });
   assert.equal(retry.ok, true);
   assert.equal(readReport(retryTarget).hardening.totals.rowsChanged, EXPECTED_TOTAL_CHANGED);
-  assert.equal(verifyRestoreRuntimeManifest({ targetDir: retryTarget }).ok, true);
+  assert.equal(verifyRestoreRuntimeManifest({ targetDir: retryTarget, passphrase: PASSPHRASE }).ok, true);
 });

@@ -572,7 +572,7 @@ test('SW-562/R02 clean disposable restore: genuine product-db account evidence r
   assert.equal(report.securitySnapshot.revocationEpoch, 0);
   assert.equal(report.accountManifest, undefined, 'no v1/caller-supplied manifest field exists');
 
-  const authoritative = verifyRestoreAccountEvidence({ targetDir: restored.targetDir });
+  const authoritative = verifyRestoreAccountEvidence({ targetDir: restored.targetDir, passphrase: PASSPHRASE });
   assert.equal(authoritative.ok, true);
   assert.equal(authoritative.accountId, 'acc_u1');
   assert.deepEqual(authoritative.sourceAccount, expectedAccount);
