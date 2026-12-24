@@ -78,8 +78,9 @@ const NEW_FILES = [
 // (b364e7870e70419e47bdcced0e05e4d54b342349a8bead37eaf83fee4faac185), still
 // 16276 lines. The other four base-source digests are unchanged from 5ff0e8ee.
 // SW-617/R05 re-pinned it at base 0c113267 to 1003465 bytes, 16284 lines.
-// SW-627 re-pinned the current app.js at base 5f847405 to 1003917 bytes
-// (bcfa21697721e42b9d0e3e816f2d14371d85460c646019494ed539d1f1b56d51), 16284 lines (w620 PWR route wiring). The other four
+// SW-627 re-pinned app.js at base 5f847405 to 1003917 bytes, 16284 lines (w620 PWR route wiring).
+// W678Final re-pinned the current app.js to 1004096 bytes / 16284 lines, SHA-256
+// a89be03e3380dbea66401cbfe78dbf2fb62ad80286dba4e509a6ef1d3dd53f00 (W683-F1). The other four
 // base-source digests are still unchanged from 5ff0e8ee.
 // runtimeBuildInfo.js is not part of the validated graph-route source set and
 // is intentionally not added. Findings, 64 evaluations and test logic are
@@ -89,7 +90,7 @@ const BASE_SOURCE_DIGESTS = Object.freeze({
   'apps/local-runtime/src/projectGraphRoute.js': 'bef78cf9de2ef1b4878b3ceb1992cf5b7090389aab9438bdec88375a712d7698',
   'apps/local-runtime/src/projectGraphAdapter.js': 'b72369ce64ffa4ff8a40be16bc575474d9e1728e83cf6dbe14eaef44bcf5761a',
   'packages/shall-product/src/projectDependencyGraph.js': '7940bd6f52c0c6052bcc389a959a8657a5bc5a3e2d67150d196a89036181ab9b',
-  'apps/local-runtime/src/app.js': 'bcfa21697721e42b9d0e3e816f2d14371d85460c646019494ed539d1f1b56d51',
+  'apps/local-runtime/src/app.js': 'a89be03e3380dbea66401cbfe78dbf2fb62ad80286dba4e509a6ef1d3dd53f00',
 });
 const SOURCE_PATHS = Object.fromEntries(
   Object.keys(BASE_SOURCE_DIGESTS).map((relative) => [relative, join(HERE, '../../..', relative)]),
@@ -2040,7 +2041,7 @@ test('final: all recorded evaluations passed, base source digests unchanged afte
         {
           path: 'apps/local-runtime/src/app.js',
           before: 'b364e7870e70419e47bdcced0e05e4d54b342349a8bead37eaf83fee4faac185',
-          after: 'bcfa21697721e42b9d0e3e816f2d14371d85460c646019494ed539d1f1b56d51',
+          after: 'a89be03e3380dbea66401cbfe78dbf2fb62ad80286dba4e509a6ef1d3dd53f00',
           priorAfterAtW617: '4aa56885b82d037a95a74b84209a944c89b5ec6cee5e81a9c6929dd230142d52',
         },
       ],
@@ -2052,6 +2053,15 @@ test('final: all recorded evaluations passed, base source digests unchanged afte
         baseCommit: '5f847405',
         reason: 'Re-pinned the current W617 app.js base digest after w620 changed app.js to 1003917 bytes at the same 16284 lines; 64 evaluations, findings, counts and verdict unchanged.',
         after: 'bcfa21697721e42b9d0e3e816f2d14371d85460c646019494ed539d1f1b56d51',
+      },
+      reconciledByW678Final: {
+        by: 'w678-current-pins-final',
+        task: 'CURRENT-PINS-UX',
+        branch: 'swarm/current-validation-pins-ux',
+        worktree: '.worktrees/worker-678-current-pins',
+        baseCommit: '0cb4424b635b5388ca7b2f4ee4de3a275363953b',
+        reason: 'Re-pinned the current W617 app.js base digest after W683-F1 changed app.js to 1004096 bytes at the same 16284 lines; 64 evaluations, findings, counts and verdict unchanged.',
+        after: 'a89be03e3380dbea66401cbfe78dbf2fb62ad80286dba4e509a6ef1d3dd53f00',
       },
       unchangedSourceDigestCount: 4,
       findingsChanged: false,

@@ -671,28 +671,28 @@
   "referencedFileFingerprints": [
     {
       "path": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
-      "bytes": 73249,
-      "sha256": "e8d5a42b632abe282c8430e734c88aba8d154fc73c7d33b3968faf41ac08515f"
+      "bytes": 74484,
+      "sha256": "e1f4de171585714a1500c9cbc853d0a1493c8b64126ad9f6bf90d87f64101588"
     },
     {
       "path": "reports/evidence/v10-r05-watchdog-quota-validation-2026-12-23.json",
-      "bytes": 57474,
-      "sha256": "90ae7c223a28cc34fd8c7c5a6c9c86b3455b5188454489ba11efc99105e0cdf5"
+      "bytes": 59418,
+      "sha256": "884afc1881d84f5e40f84c49d9158329a953e7202147b73fdac2e514398dfca6"
     },
     {
       "path": "reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json",
-      "bytes": 68144,
-      "sha256": "1afe41c25e5aa7b14f51d135c4bcffeb49e9865460d6d2aaa8dc4a81db58ae3f"
+      "bytes": 69075,
+      "sha256": "6f0044c6c2e5ebe9fb101f0f5d4cfdfc2211a272a706f3eb151a23a744c94b8e"
     },
     {
       "path": "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
-      "bytes": 106247,
-      "sha256": "ad66e5aac6b9b55e3edf00d62143a95ca8f1e75e1862613721efcd54335f5624"
+      "bytes": 106337,
+      "sha256": "35e1a85e23386a344e0da0e6a595fb1f623a37ca099fadd0a1113bd5fa8cb608"
     },
     {
       "path": "apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js",
       "bytes": 88645,
-      "sha256": "9699b71a513d0d225e009473bed12ac82242933d137239fd546905fc87e3f27a"
+      "sha256": "76a1441f298a23649a39a6130ccfde0fddd9a1e03a0fff998d9632cac872fdc7"
     },
     {
       "path": "apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js",
@@ -1782,8 +1782,8 @@
           "sha256": "4c5e9fd446c582af64ebd9473eb6c36e04f48c29b13f33d540c4bc5bbe577896"
         },
         "after": {
-          "bytes": 73249,
-          "sha256": "e8d5a42b632abe282c8430e734c88aba8d154fc73c7d33b3968faf41ac08515f"
+          "bytes": 74484,
+          "sha256": "e1f4de171585714a1500c9cbc853d0a1493c8b64126ad9f6bf90d87f64101588"
         }
       },
       {
@@ -1793,8 +1793,8 @@
           "sha256": "f34266d2dc8c4b70e6df3a0a5ab840e5eb0e472db72ea25592b09f4484a66d81"
         },
         "after": {
-          "bytes": 57474,
-          "sha256": "90ae7c223a28cc34fd8c7c5a6c9c86b3455b5188454489ba11efc99105e0cdf5"
+          "bytes": 59418,
+          "sha256": "884afc1881d84f5e40f84c49d9158329a953e7202147b73fdac2e514398dfca6"
         }
       },
       {
@@ -1804,8 +1804,8 @@
           "sha256": "36037ff7ca8df63798513e149415192a055f692f7662ccff57f1088e4384ce91"
         },
         "after": {
-          "bytes": 68144,
-          "sha256": "1afe41c25e5aa7b14f51d135c4bcffeb49e9865460d6d2aaa8dc4a81db58ae3f"
+          "bytes": 69075,
+          "sha256": "6f0044c6c2e5ebe9fb101f0f5d4cfdfc2211a272a706f3eb151a23a744c94b8e"
         }
       },
       {
@@ -1815,8 +1815,8 @@
           "sha256": "9a438ce70c9d7671379839bdf1ba975f3de3b5d0b8d83f302fa37c61ad39d517"
         },
         "after": {
-          "bytes": 106247,
-          "sha256": "ad66e5aac6b9b55e3edf00d62143a95ca8f1e75e1862613721efcd54335f5624"
+          "bytes": 106337,
+          "sha256": "35e1a85e23386a344e0da0e6a595fb1f623a37ca099fadd0a1113bd5fa8cb608"
         }
       },
       {
@@ -1827,7 +1827,7 @@
         },
         "after": {
           "bytes": 88645,
-          "sha256": "9699b71a513d0d225e009473bed12ac82242933d137239fd546905fc87e3f27a"
+          "sha256": "76a1441f298a23649a39a6130ccfde0fddd9a1e03a0fff998d9632cac872fdc7"
         }
       },
       {
@@ -1918,6 +1918,58 @@
         "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
         "apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js",
         "apps/local-runtime/test/v10-r05-evidence-chain-validation.test.js"
+      ]
+    },
+    "reconciledByW678Final": {
+      "by": "w678-current-pins-final",
+      "task": "CURRENT-PINS-UX",
+      "branch": "swarm/current-validation-pins-ux",
+      "worktree": ".worktrees/worker-678-current-pins",
+      "baseCommit": "0cb4424b635b5388ca7b2f4ee4de3a275363953b",
+      "reason": "Re-pinned the current W617 refresh block in place after W683-F1 changed app.js and cascaded through the three R05 evidence JSONs/tests; historical W627 after values preserved; facts, counts, digests and fail verdict unchanged.",
+      "preservedPreviousAfter": [
+        {
+          "path": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+          "priorAfter": {
+            "bytes": 73249,
+            "sha256": "e8d5a42b632abe282c8430e734c88aba8d154fc73c7d33b3968faf41ac08515f"
+          }
+        },
+        {
+          "path": "reports/evidence/v10-r05-watchdog-quota-validation-2026-12-23.json",
+          "priorAfter": {
+            "bytes": 57474,
+            "sha256": "90ae7c223a28cc34fd8c7c5a6c9c86b3455b5188454489ba11efc99105e0cdf5"
+          }
+        },
+        {
+          "path": "reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json",
+          "priorAfter": {
+            "bytes": 68144,
+            "sha256": "1afe41c25e5aa7b14f51d135c4bcffeb49e9865460d6d2aaa8dc4a81db58ae3f"
+          }
+        },
+        {
+          "path": "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+          "priorAfter": {
+            "bytes": 106247,
+            "sha256": "ad66e5aac6b9b55e3edf00d62143a95ca8f1e75e1862613721efcd54335f5624"
+          }
+        },
+        {
+          "path": "apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js",
+          "priorAfter": {
+            "bytes": 88645,
+            "sha256": "9699b71a513d0d225e009473bed12ac82242933d137239fd546905fc87e3f27a"
+          }
+        }
+      ],
+      "changedPaths": [
+        "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+        "reports/evidence/v10-r05-watchdog-quota-validation-2026-12-23.json",
+        "reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json",
+        "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+        "apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js"
       ]
     }
   }

@@ -499,13 +499,13 @@
     },
     {
       "path": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
-      "bytes": 73249,
-      "sha256": "e8d5a42b632abe282c8430e734c88aba8d154fc73c7d33b3968faf41ac08515f"
+      "bytes": 74484,
+      "sha256": "e1f4de171585714a1500c9cbc853d0a1493c8b64126ad9f6bf90d87f64101588"
     },
     {
       "path": "reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json",
-      "bytes": 68144,
-      "sha256": "1afe41c25e5aa7b14f51d135c4bcffeb49e9865460d6d2aaa8dc4a81db58ae3f"
+      "bytes": 69075,
+      "sha256": "6f0044c6c2e5ebe9fb101f0f5d4cfdfc2211a272a706f3eb151a23a744c94b8e"
     }
   ],
   "verification": {
@@ -607,8 +607,8 @@
           "sha256": "4c5e9fd446c582af64ebd9473eb6c36e04f48c29b13f33d540c4bc5bbe577896"
         },
         "after": {
-          "bytes": 73249,
-          "sha256": "e8d5a42b632abe282c8430e734c88aba8d154fc73c7d33b3968faf41ac08515f"
+          "bytes": 74484,
+          "sha256": "e1f4de171585714a1500c9cbc853d0a1493c8b64126ad9f6bf90d87f64101588"
         }
       },
       {
@@ -618,8 +618,8 @@
           "sha256": "36037ff7ca8df63798513e149415192a055f692f7662ccff57f1088e4384ce91"
         },
         "after": {
-          "bytes": 68144,
-          "sha256": "1afe41c25e5aa7b14f51d135c4bcffeb49e9865460d6d2aaa8dc4a81db58ae3f"
+          "bytes": 69075,
+          "sha256": "6f0044c6c2e5ebe9fb101f0f5d4cfdfc2211a272a706f3eb151a23a744c94b8e"
         }
       }
     ],
@@ -649,6 +649,34 @@
           "priorAfterAtW617": {
             "bytes": 66804,
             "sha256": "373e7c8ceef7dad334f8602b50ecbd77128c1e28fa3c9398163945f675ca59e3"
+          }
+        }
+      ],
+      "changedPaths": [
+        "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+        "reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json"
+      ]
+    },
+    "reconciledByW678Final": {
+      "by": "w678-current-pins-final",
+      "task": "CURRENT-PINS-UX",
+      "branch": "swarm/current-validation-pins-ux",
+      "worktree": ".worktrees/worker-678-current-pins",
+      "baseCommit": "0cb4424b635b5388ca7b2f4ee4de3a275363953b",
+      "reason": "Re-pinned the current W617 provenance refresh in place after W683-F1 changed app.js and cascaded through the w417/w436 evidence JSONs; historical W627 after values preserved; facts, counts, digests and fail verdict unchanged.",
+      "preservedPreviousAfter": [
+        {
+          "path": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+          "priorAfter": {
+            "bytes": 73249,
+            "sha256": "e8d5a42b632abe282c8430e734c88aba8d154fc73c7d33b3968faf41ac08515f"
+          }
+        },
+        {
+          "path": "reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json",
+          "priorAfter": {
+            "bytes": 68144,
+            "sha256": "1afe41c25e5aa7b14f51d135c4bcffeb49e9865460d6d2aaa8dc4a81db58ae3f"
           }
         }
       ],

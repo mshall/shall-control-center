@@ -902,11 +902,29 @@ test('negative controls: count flips, post-base ancestry, missing artifacts, mis
     'reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json',
   ]);
   const pins = new Map(audit.inputs.map((i) => [i.path, i]));
+  const refreshFinal = audit.inputPinRefreshW678Final;
+  assert.ok(refreshFinal, 'W678Final input-pin refresh block present');
+  assert.equal(refreshFinal.changedInputs.length, 3);
+  assert.equal(refreshFinal.unchangedInputCount, 8);
   for (const change of refresh.changedInputs) {
+    // W678Final re-pinned the three R05 evidence inputs after the W632
+    // snapshot: W632.after stays recorded as history and the W678Final block
+    // carries the chain to the current pins.
+    const superseded = refreshFinal.changedInputs.find((c) => c.path === change.path);
+    assert.equal(change.after.bytes, superseded ? superseded.before.bytes : pins.get(change.path).bytes);
+    assert.equal(change.after.sha256, superseded ? superseded.before.sha256 : pins.get(change.path).sha256);
+    assert.notEqual(change.after.sha256, change.before.sha256, `${change.path}: digest changed`);
+    assert.notEqual(change.after.bytes, change.before.bytes, `${change.path}: byte length changed`);
+  }
+  for (const change of refreshFinal.changedInputs) {
     assert.equal(pins.get(change.path).bytes, change.after.bytes);
     assert.equal(pins.get(change.path).sha256, change.after.sha256);
     assert.notEqual(change.after.sha256, change.before.sha256, `${change.path}: digest changed`);
     assert.notEqual(change.after.bytes, change.before.bytes, `${change.path}: byte length changed`);
+    const prior = refresh.changedInputs.find((c) => c.path === change.path);
+    assert.ok(prior, `${change.path}: W678Final path must follow the W632 pin`);
+    assert.equal(change.before.sha256, prior.after.sha256);
+    assert.equal(change.before.bytes, prior.after.bytes);
   }
   assert.equal(pins.size, 11, 'the 11 input pins have distinct paths');
   assert.equal(audit.inputs.length - refresh.changedInputs.length, 5);
