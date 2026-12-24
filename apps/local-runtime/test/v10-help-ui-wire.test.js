@@ -663,7 +663,7 @@ test('V10 help UI live — real Chromium, temp runtime, loopback IdP, seeded fix
     check('helpDialogRoleAndAriaModal', dialogMeta.role === 'dialog' && dialogMeta.ariaModal === 'true', JSON.stringify({ role: dialogMeta.role, modal: dialogMeta.ariaModal }));
     check('helpDialogAccessibleName', dialogMeta.labelText === 'Help Center' && dialogMeta.describedExists, JSON.stringify({ labelText: dialogMeta.labelText, describedBy: dialogMeta.describedBy }));
     check('focusMovedIntoDialogAndBackgroundInert', dialogMeta.activeInDialog && dialogMeta.activeId === 'v3-help-title' && dialogMeta.appInert, JSON.stringify({ active: dialogMeta.activeId, inert: dialogMeta.appInert }));
-    check('homeShowsAll26ArticlesAndNav', dialogMeta.homeArticles === 26 && dialogMeta.navItems === 26, JSON.stringify({ home: dialogMeta.homeArticles, nav: dialogMeta.navItems }));
+    check('homeShowsAll26ArticlesAndNav', dialogMeta.homeArticles === 30 && dialogMeta.navItems === 30, JSON.stringify({ home: dialogMeta.homeArticles, nav: dialogMeta.navItems }));
 
     const honesty = await page.evaluate(() => {
       const el = document.getElementById('v3-help-honesty');
@@ -696,7 +696,7 @@ test('V10 help UI live — real Chromium, temp runtime, loopback IdP, seeded fix
       };
     });
     evidence.search = searchUi;
-    check('searchHasResultsSnippetsHighlights', searchUi.total === 14 && searchUi.results > 0 && searchUi.snippets === searchUi.results && searchUi.marks > 0, JSON.stringify(searchUi));
+    check('searchHasResultsSnippetsHighlights', searchUi.total === 21 && searchUi.results > 0 && searchUi.snippets === searchUi.results && searchUi.marks > 0, JSON.stringify(searchUi));
     check('searchHasCategoryFilter', searchUi.categoryOptions >= 7, String(searchUi.categoryOptions));
     check('searchUsesHelpSearchRoute', helpRequests.filter((r) => r.path.endsWith('/help/search')).length === searchCountBefore + 1 && helpRequests.every((r) => r.method === 'GET'));
     await shot('help-search-en');
@@ -748,12 +748,12 @@ test('V10 help UI live — real Chromium, temp runtime, loopback IdP, seeded fix
       hash: location.hash,
       backTopHidden: document.getElementById('v3-help-back-top')?.hidden,
     }));
-    check('backRestoresSearchStateWithoutRequery', backUi.input === 'restore backup' && Number(backUi.total) === 14 && backUi.results > 0 && helpRequests.filter((r) => r.path.endsWith('/help/search')).length === searchCountBefore + 1, JSON.stringify(backUi));
+    check('backRestoresSearchStateWithoutRequery', backUi.input === 'restore backup' && Number(backUi.total) === 21 && backUi.results > 0 && helpRequests.filter((r) => r.path.endsWith('/help/search')).length === searchCountBefore + 1, JSON.stringify(backUi));
 
     // Clear -> home.
     await page.locator('#v3-help-search-clear').click();
     await page.waitForSelector('.help-home-article', { state: 'visible', timeout: 10000 });
-    check('clearSearchReturnsHome', (await page.locator('.help-home-article').count()) === 26);
+    check('clearSearchReturnsHome', (await page.locator('.help-home-article').count()) === 30);
 
     // --- 6. Escape closes and restores draft / selection / scroll / focus.
     await page.keyboard.press('Escape');
@@ -790,6 +790,16 @@ test('V10 help UI live — real Chromium, temp runtime, loopback IdP, seeded fix
     check('contextualPermissionHelpShowsPlainAnswerAndExactRef', ctxUi.id === 'settings.permissions.mode' && ctxUi.title === 'Permission mode' && /Permission mode sets/.test(ctxUi.answer) && ctxUi.ref === 'full-admin-access#what', JSON.stringify({ title: ctxUi.title, ref: ctxUi.ref }));
     check('contextualHelpNeverChangesTheControl', ctxUi.permission === permissionBefore && /Help only/.test(ctxUi.boundary), JSON.stringify({ before: permissionBefore, after: ctxUi.permission }));
     await shot('help-contextual-permission');
+    // w695: the scoped contextual card is also observed at phone width and in dark theme.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await sleep(250);
+    await shot('help-contextual-permission-mobile-390');
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
+    await sleep(250);
+    await shot('help-contextual-permission-dark');
+    await page.evaluate(() => { document.documentElement.dataset.theme = 'light'; });
+    await sleep(200);
 
     await page.locator('[data-help-context-article]').click();
     await page.waitForSelector('.help-section.is-target', { state: 'visible', timeout: 10000 });
@@ -868,7 +878,7 @@ test('V10 help UI live — real Chromium, temp runtime, loopback IdP, seeded fix
       homeArticles: document.querySelectorAll('.help-home-article').length,
     }));
     evidence.rtl = { chrome: arChrome };
-    check('arabicHelpDialogIsRtlAndLocalized', arChrome.dir === 'rtl' && arChrome.lang === 'ar' && arChrome.title === 'مركز المساعدة' && arChrome.homeArticles === 26, JSON.stringify(arChrome));
+    check('arabicHelpDialogIsRtlAndLocalized', arChrome.dir === 'rtl' && arChrome.lang === 'ar' && arChrome.title === 'مركز المساعدة' && arChrome.homeArticles === 30, JSON.stringify(arChrome));
     check('arabicHonestyStillShows18PendingRedNotPackaged', arChrome.pending === '18' && /غير مُراجع/.test(arChrome.honesty) && /18/.test(arChrome.honesty) && /التغطية حمراء/.test(arChrome.honesty) && /غير مُضمَّن/.test(arChrome.honesty), arChrome.honesty.slice(0, 200));
     await page.locator('#v3-help-search').fill('ازاي أوقف الوكيل؟');
     await page.waitForSelector('[data-help-results]', { state: 'visible', timeout: 10000 });
@@ -909,7 +919,7 @@ test('V10 help UI live — real Chromium, temp runtime, loopback IdP, seeded fix
     });
     evidence.mobile = mobileUi;
     check('mobileDialogFitsViewportNoHorizontalOverflow', mobileUi.dialogRect.left >= 0 && mobileUi.dialogRect.right <= mobileUi.viewport.w + 1 && mobileUi.html.scrollWidth <= mobileUi.viewport.w + 1 && mobileUi.host.scrollWidth <= mobileUi.viewport.w + 1 && mobileUi.dialog.scrollWidth <= mobileUi.dialog.clientWidth + 1 && mobileUi.content.scrollWidth <= mobileUi.content.clientWidth + 1, JSON.stringify(mobileUi));
-    check('mobileNavCollapsesToHomeCategoryList', mobileUi.navDisplay === 'none' && (await page.locator('.help-home-article').count()) === 26);
+    check('mobileNavCollapsesToHomeCategoryList', mobileUi.navDisplay === 'none' && (await page.locator('.help-home-article').count()) === 30);
     await shot('help-mobile-390-rtl');
     await page.keyboard.press('Escape');
     await page.waitForSelector('#v3-help-center', { state: 'hidden', timeout: 5000 });
@@ -977,7 +987,7 @@ test('V10 help UI live — real Chromium, temp runtime, loopback IdP, seeded fix
     await page.unroute('**/api/v1/help/**', helpRoute);
     await page.locator('[data-help-retry]').click();
     await page.waitForSelector('.help-home-article', { state: 'visible', timeout: 15000 });
-    check('retryAfter503RecoversRealBundle', (await page.locator('.help-home-article').count()) === 26);
+    check('retryAfter503RecoversRealBundle', (await page.locator('.help-home-article').count()) === 30);
     await page.keyboard.press('Escape');
     await page.waitForSelector('#v3-help-center', { state: 'hidden', timeout: 5000 });
 

@@ -1655,7 +1655,8 @@ test('V10 Help Center a11y live — Chromium, temp runtime, loopback IdP owner, 
     const seenPaths = [...new Set(helpRequests.map((r) => r.path))].sort();
     evidence.network.helpPathsHit = seenPaths;
     evidence.network.helpRequestCount = helpRequests.length;
-    check('onlyTheFourReadOnlyHelpRoutesWereCalled', seenPaths.every((p) => ['/api/v1/help/status', '/api/v1/help/bundle', '/api/v1/help/search', '/api/v1/help/article'].includes(p)) && ['/api/v1/help/status', '/api/v1/help/bundle', '/api/v1/help/search', '/api/v1/help/article'].every((p) => seenPaths.includes(p)), JSON.stringify(seenPaths));
+    // w695: contextual Help now also reads GET /api/v1/help/context (read-only).
+    check('onlyReadOnlyHelpRoutesWereCalled', seenPaths.every((p) => ['/api/v1/help/status', '/api/v1/help/bundle', '/api/v1/help/search', '/api/v1/help/article', '/api/v1/help/context'].includes(p)) && ['/api/v1/help/status', '/api/v1/help/bundle', '/api/v1/help/search', '/api/v1/help/article', '/api/v1/help/context'].every((p) => seenPaths.includes(p)), JSON.stringify(seenPaths));
     evidence.network.mutatingRequestsAfterSeed = [...new Set(mutatingAfterSeed)];
     check('helpInteractionsIssuedNoMutatingRequest', mutatingAfterSeed.length === 0, JSON.stringify([...new Set(mutatingAfterSeed)].slice(0, 10)),
       { group: 'mutating-request', severity: 'high', category: 'read-only', title: 'A non-GET request was issued after the fixture was seeded', remedy: 'Keep the Help Center strictly read-only: only GET /api/v1/help/* may be called; no help interaction may submit anything.', detail: JSON.stringify([...new Set(mutatingAfterSeed)].slice(0, 8)) });
