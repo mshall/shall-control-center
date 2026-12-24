@@ -94,7 +94,7 @@ export const HELP_RUNTIME_ROUTES = Object.freeze([
   Object.freeze({ method: READ_METHOD, path: '/api/v1/help/status', purpose: 'availability, source/bundle digests, review + coverage honesty' }),
   Object.freeze({ method: READ_METHOD, path: '/api/v1/help/bundle?locale=', purpose: 'locale-scoped articles, navigation, error codes, flags, assets, review' }),
   Object.freeze({ method: READ_METHOD, path: '/api/v1/help/search?q=&locale=&limit=&category=&localeFallback=&screen=&helpId=&articleId=&anchor=', purpose: 'pure helpCenter search results and top ranks, optionally scoped by article metadata' }),
-  Object.freeze({ method: READ_METHOD, path: '/api/v1/help/context?helpId=&articleId=&screen=&anchor=&locale=', purpose: 'deterministic contextual lookup over interactiveEntries helpIds (read-only)' }),
+  Object.freeze({ method: READ_METHOD, path: '/api/v1/help/context?helpId=&articleId=&screen=&anchor=&locale=&limit=', purpose: 'deterministic contextual lookup over interactiveEntries helpIds (read-only); limit 1..50, total/returned/truncated reported' }),
   Object.freeze({ method: READ_METHOD, path: '/api/v1/help/article?slug=&locale=', purpose: 'one article by slug (or id / ref) with explicit translation fallback' }),
   Object.freeze({ method: READ_METHOD, path: '/api/v1/help/manifest', purpose: 'validated bundle manifest + validation summary' }),
   Object.freeze({ method: READ_METHOD, path: '/api/v1/help/assets', purpose: 'bundle asset manifest/content (baseline: empty)' }),
@@ -122,17 +122,30 @@ const isRecord = (value) => value !== null && typeof value === 'object' && !Arra
 // silently widen to the whole corpus.
 // ---------------------------------------------------------------------------
 
-const trimScopeValue = (value) => (typeof value === 'string' ? value.trim().slice(0, 200) : '');
+const SCOPE_KEYS = Object.freeze(['screen', 'helpId', 'articleId', 'anchor']);
 
-function scopeFilterOf(input) {
+/**
+ * Read optional scope filters from direct runtime params (w675 F2).
+ *  - every key undefined -> { present: false } (ordinary unscoped call)
+ *  - any key supplied (including null) but not a string, or blank after trim -> invalidKeys and
+ *    callers MUST fail closed (zero results), never widen to the whole corpus
+ *  - valid strings are trimmed and bounded; an over-long value cannot match a
+ *    known id, so it fails closed as an unknown (never as "no scope")
+ */
+function readScopeInput(input) {
   const source = isRecord(input) ? input : {};
-  const filter = {
-    screen: trimScopeValue(source.screen),
-    helpId: trimScopeValue(source.helpId),
-    articleId: trimScopeValue(source.articleId),
-    anchor: trimScopeValue(source.anchor),
-  };
-  return filter.screen || filter.helpId || filter.articleId || filter.anchor ? filter : null;
+  const supplied = SCOPE_KEYS.filter((key) => source[key] !== undefined);
+  const filter = { screen: '', helpId: '', articleId: '', anchor: '' };
+  if (supplied.length === 0) return { present: false, invalidKeys: [], filter };
+  const invalidKeys = [];
+  for (const key of supplied) {
+    const raw = source[key];
+    if (typeof raw !== 'string') { invalidKeys.push(key); continue; }
+    const trimmed = raw.trim();
+    if (!trimmed) { invalidKeys.push(key); continue; }
+    filter[key] = trimmed.slice(0, HELP_RUNTIME_LIMITS.maxScopeChars);
+  }
+  return { present: true, invalidKeys, filter };
 }
 
 /** Article ids that satisfy EVERY supplied scope filter, in source order. */
@@ -177,12 +190,14 @@ function localizedAccessibleName(entry, locale) {
   return null;
 }
 
-function scopeEchoOf(filter, articleIds) {
+function scopeEchoOf(filter, articleIds, invalidKeys = []) {
   return {
     screen: filter.screen || null,
     helpId: filter.helpId || null,
     articleId: filter.articleId || null,
     anchor: filter.anchor || null,
+    invalid: invalidKeys.length > 0,
+    invalidKeys: [...invalidKeys],
     articleIds: [...articleIds],
     articleCount: articleIds.length,
   };
@@ -506,7 +521,13 @@ export function createHelpRuntime(options = {}) {
   /** Honour metadata for every content response; throws when unavailable. */
   const meta = () => metaOf(loadOrThrow());
 
-  /** Pure helpCenter search on the cached index. Same query options/results. */
+  /**
+   * Pure helpCenter search on the cached index. Same query options/results.
+   * When scope filters are supplied, the pure locale fallback stays
+   * conditional and explicit: it is tried only at zero hits in the requested
+   * locale when localeFallback !== false (same scope), and fallback{} reports
+   * it. A supplied-but-invalid scope never widens to the unscoped corpus.
+   */
   const search = (params = {}) => {
     const current = loadOrThrow();
     const input = isRecord(params) ? params : {};
@@ -516,19 +537,29 @@ export function createHelpRuntime(options = {}) {
     if (typeof input.category === 'string' && input.category) options.category = input.category;
     if (input.limit !== undefined && input.limit !== null && input.limit !== '') options.limit = input.limit;
     if (input.localeFallback === false) options.localeFallback = false;
-    const filter = scopeFilterOf(input);
-    if (!filter) return searchHelp(current.index, query, options);
-    const articleIds = scopedArticleIds(current.source, filter) ?? [];
+    const scope = readScopeInput(input);
+    if (!scope.present) return searchHelp(current.index, query, options);
+    if (scope.invalidKeys.length > 0) {
+      // w675 F2: a supplied but invalid/blank scope fails closed — it never
+      // widens to the unscoped corpus. Same empty-result shape as an unknown
+      // scope value, with scope.invalid / scope.invalidKeys saying why.
+      const empty = searchHelp(scopedSearchIndex(current.index, []), query, options);
+      return { ...empty, scope: scopeEchoOf(scope.filter, [], scope.invalidKeys) };
+    }
+    const articleIds = scopedArticleIds(current.source, scope.filter) ?? [];
     const result = searchHelp(scopedSearchIndex(current.index, articleIds), query, options);
-    return { ...result, scope: scopeEchoOf(filter, articleIds) };
+    return { ...result, scope: scopeEchoOf(scope.filter, articleIds) };
   };
 
   /**
    * w667 — deterministic contextual lookup over the SAME cached source.
    * Supplied filters (screen / helpId / articleId / anchor) are ANDed; no
-   * filter returns zero matches (never the whole corpus). Unknown values
-   * return zero matches. No request value is used as a filesystem path and
-   * nothing is written or invoked.
+   * filter returns zero matches (never the whole corpus). Whitespace-only or
+   * non-string scope values fail closed exactly like unknown values (w675 F2).
+   * `limit` defaults to HELP_RUNTIME_LIMITS.maxContextMatches (50) and is
+   * clamped to 1..50; `total` is the full match count and `returned` /
+   * `truncated` report the page truthfully (w675 F1). No request value is
+   * used as a filesystem path and nothing is written or invoked.
    */
   const context = (params = {}) => {
     const current = loadOrThrow();
@@ -543,8 +574,17 @@ export function createHelpRuntime(options = {}) {
       locale = defaultLocale;
       localeFallback = { used: true, requestedLocale, resultLocale: locale, reason: 'unsupported-locale' };
     }
-    const filter = scopeFilterOf(input) ?? { screen: '', helpId: '', articleId: '', anchor: '' };
-    const hasFilter = Boolean(filter.screen || filter.helpId || filter.articleId || filter.anchor);
+    const rawLimit = input.limit;
+    const numericLimit = Number(rawLimit);
+    const limit = rawLimit === undefined || rawLimit === null || rawLimit === ''
+      ? HELP_RUNTIME_LIMITS.maxContextMatches
+      : (Number.isFinite(numericLimit)
+        ? Math.min(HELP_RUNTIME_LIMITS.maxContextMatches, Math.max(1, Math.trunc(numericLimit)))
+        : HELP_RUNTIME_LIMITS.maxContextMatches);
+    const scope = readScopeInput(input);
+    const filter = scope.filter;
+    const hasFilter = scope.present && scope.invalidKeys.length === 0
+      && Boolean(filter.screen || filter.helpId || filter.articleId || filter.anchor);
     const articleIds = hasFilter ? (scopedArticleIds(current.source, filter) ?? []) : [];
     const allowed = new Set(articleIds);
     const articles = Array.isArray(current.source.articles) ? current.source.articles.filter(isRecord) : [];
@@ -608,8 +648,13 @@ export function createHelpRuntime(options = {}) {
         articleId: filter.articleId || null,
         anchor: filter.anchor || null,
       },
+      scopeInvalid: scope.invalidKeys.length > 0,
+      invalidScopeKeys: [...scope.invalidKeys],
+      limit,
       total: matches.length,
-      matches,
+      returned: Math.min(matches.length, limit),
+      truncated: matches.length > limit,
+      matches: matches.slice(0, limit),
       articles: relatedArticles,
     };
   };
@@ -818,6 +863,7 @@ export function registerHelpRoutes(app, runtime) {
         helpId: c.req.query('helpId'),
         articleId: c.req.query('articleId'),
         anchor: c.req.query('anchor'),
+        limit: c.req.query('limit'),
       });
       return c.json({ ...result, meta }, 200, { 'cache-control': 'no-store' });
     } catch (error) {

@@ -31,6 +31,7 @@ import {
   createHelpRuntime,
   registerHelpRoutes,
   HELP_RUNTIME_CONTEXT_SCHEMA,
+  HELP_RUNTIME_LIMITS,
 } from '../src/helpRuntime.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -101,26 +102,40 @@ test('UX-02 workspace-tree no longer claims drag/drop is missing or the tree is 
   }
   assert.ok(article('workspace-tree').aliases.en.includes('drag and drop'));
   assert.ok(article('workspace-tree').aliases.ar.includes('سحب وإفلات'));
+  // F4 precision: self/missing-target drop is silent (no outline, no announcement).
+  assert.ok(en.includes('dropping a row on itself (or on a missing target) is ignored silently, with no outline and no announcement'));
+  assert.ok(ar.includes('إفلات الصف على نفسه (أو على هدف مش موجود) فبيتجاهل بهدوء من غير إطار ولا إعلان'));
+  assert.equal(en.includes('Invalid targets (yourself'), false, 'old over-broad invalid-target wording removed');
+  assert.equal(ar.includes('الوجهات المرفوضة (نفس العنصر'), false, 'old over-broad AR invalid-target wording removed');
 });
 
 test('UX-03 composer, inline queue tray, synchronized Chat/Code/Game Studio and responsive themes content exists in EN + AR', () => {
   const sendEn = article('home-and-chat').locales.en.body.find((section) => section.id === 'send').text;
   const sendAr = article('home-and-chat').locales.ar.body.find((section) => section.id === 'send').text;
-  for (const needle of ['shared by Chat, Code and Game Studio', 'inline queue tray', 'aria-expanded', 'Edit, Send now, Delete with Undo and Steer…', 'never offers Steer', '210 px', 'shall.v3.draft.*']) {
+  for (const needle of ['shared by Chat, Code and Game Studio', 'inline queue tray', 'aria-expanded', 'Edit, Send now, Delete with Undo and Steer…', 'never offers Steer', '210 px', 'shall.v3.draft.*', 'M includes waiting', 'separate Queue view lists the same project items as cards', 'does not carry the tray']) {
     assert.ok(sendEn.includes(needle), `home-and-chat send EN covers ${needle}`);
   }
-  for (const needle of ['Chat و Code و Game Studio', 'طابور الانتظار المدمج', 'Steer…', '210 بكسل', 'shall.v3.draft.*']) {
+  for (const needle of ['Chat و Code و Game Studio', 'طابور الانتظار المدمج', 'Steer…', '210 بكسل', 'shall.v3.draft.*', 'ككروت', 'مش شايلة إجراءات الصف']) {
     assert.ok(sendAr.includes(needle), `home-and-chat send AR covers ${needle}`);
   }
+  // F6 precision: the Queue view is cards, not the tray's action rows.
+  assert.equal(sendEn.includes('reveals the same rows as the Queue view'), false);
+  assert.equal(sendEn.includes('same rows as the Queue view'), false);
+  assert.equal(sendEn.includes('reports running / queued / waiting counts'), false);
   const codeEn = article('code-game-files').locales.en.body.find((section) => section.id === 'code').text;
   const codeAr = article('code-game-files').locales.ar.body.find((section) => section.id === 'code').text;
   assert.match(codeEn, /three experiences on ONE route/);
   assert.ok(codeEn.includes('shared composer and inline queue tray'));
   assert.ok(codeAr.includes('تلات تجارب على route واحدة'));
   const richEn = article('rich-responses').locales.en.body.find((section) => section.id === 'bidi-accessibility').text;
-  for (const needle of ['System, Warm light, Refined dark, Midnight, High contrast', '75–150%', 'stack each table row into a labelled card']) {
+  const richAr = article('rich-responses').locales.ar.body.find((section) => section.id === 'bidi-accessibility').text;
+  for (const needle of ['System, Warm light, Refined dark, Midnight, High contrast', '75–150%', 'stack each table row into a labelled card', 'detectDirection uses the first strong character', 'rather than the shell language switch']) {
     assert.ok(richEn.includes(needle), `rich-responses bidi EN covers ${needle}`);
   }
+  assert.ok(richAr.includes('detectDirection'));
+  // F5 precision: rich direction is per-container text detection, not the shell switch.
+  assert.equal(richEn.includes('RTL comes from the shell language switch'), false);
+  assert.equal(richAr.includes('والاتجاه RTL بييجي من مبدّل لغة الواجهة'), false);
   assert.ok(article('code-game-files').aliases.en.includes('switch experience'));
   assert.ok(article('queue-actions').aliases.en.includes('inline queue'));
   assert.ok(article('home-and-chat').aliases.en.includes('composer'));
@@ -321,6 +336,15 @@ test('UX-09 HTTP: scoped /api/v1/help/search and GET-only /api/v1/help/context w
   assert.equal(emptyRes.status, 200);
   assert.equal((await emptyRes.json()).total, 0);
 
+  // w675 F1: the HTTP context route forwards limit and reports truthful totals.
+  const limitedRes = await app.request('http://localhost/api/v1/help/context?screen=settings&locale=en&limit=2');
+  assert.equal(limitedRes.status, 200);
+  const limited = await limitedRes.json();
+  assert.equal(limited.total, 33);
+  assert.equal(limited.returned, 2);
+  assert.equal(limited.truncated, true);
+  assert.equal(limited.matches.length, 2);
+
   const unknownRes = await app.request('http://localhost/api/v1/help/search?q=theme&screen=nope&locale=en');
   assert.equal(unknownRes.status, 200);
   assert.equal((await unknownRes.json()).total, 0);
@@ -376,4 +400,128 @@ test('UX-10 honesty — reviewed:false, 18 critical pending, 0 verified, benchma
   assert.equal(H08.counts.ok, false);
   assert.equal(H08.helpUi.questionMarkTriggerCount, 164);
   assert.equal(H08.helpUi.questionMarkHelpTriggers.length, 164);
+});
+
+
+// ---------------------------------------------------------------------------
+// 7. w675 audit regressions — limit truthfulness, fail-closed scope, locale fallback.
+// ---------------------------------------------------------------------------
+
+test('UX-11 context limit is enforced with truthful total / returned / truncated (default and max = HELP_RUNTIME_LIMITS.maxContextMatches)', () => {
+  const runtime = createHelpRuntime();
+  assert.equal(HELP_RUNTIME_LIMITS.maxContextMatches, 50);
+
+  const full = runtime.context({ screen: 'settings', locale: 'en' });
+  assert.equal(full.total, 33);
+  assert.equal(full.returned, 33);
+  assert.equal(full.limit, 50);
+  assert.equal(full.truncated, false);
+  assert.equal(full.matches.length, 33);
+
+  const page = runtime.context({ screen: 'settings', locale: 'en', limit: 5 });
+  assert.equal(page.total, 33, 'total is the full match count, not the page length');
+  assert.equal(page.limit, 5);
+  assert.equal(page.returned, 5);
+  assert.equal(page.truncated, true);
+  assert.equal(page.matches.length, 5);
+  assert.deepEqual(page.matches.map((row) => row.helpId), full.matches.slice(0, 5).map((row) => row.helpId));
+  assert.equal(page.articles.length, full.articles.length, 'scope-level article list is not truncated');
+
+  const one = runtime.context({ screen: 'settings', locale: 'en', limit: 1 });
+  assert.equal(one.total, 33);
+  assert.equal(one.returned, 1);
+  assert.equal(one.truncated, true);
+
+  const capped = runtime.context({ screen: 'settings', locale: 'en', limit: 999 });
+  assert.equal(capped.limit, 50, 'limit is clamped to maxContextMatches');
+  assert.equal(capped.returned, 33);
+  assert.equal(capped.truncated, false);
+  const zero = runtime.context({ screen: 'settings', locale: 'en', limit: 0 });
+  assert.equal(zero.limit, 1, 'limit clamps to at least 1');
+  assert.equal(zero.returned, 1);
+  assert.equal(zero.truncated, true);
+  const junk = runtime.context({ screen: 'settings', locale: 'en', limit: 'not-a-number' });
+  assert.equal(junk.limit, 50, 'non-numeric limit falls back to the default (max)');
+  assert.equal(junk.returned, 33);
+
+  const tiny = runtime.context({ helpId: 'chat.steer', locale: 'en', limit: 1 });
+  assert.equal(tiny.total, 1);
+  assert.equal(tiny.returned, 1);
+  assert.equal(tiny.truncated, false);
+});
+
+test('UX-12 blank / whitespace / non-string / array / null scope values fail closed in BOTH search and context (never unscoped widening)', () => {
+  const runtime = createHelpRuntime();
+  const unscopedTotal = runtime.search({ q: 'theme', locale: 'en' }).total;
+  assert.ok(unscopedTotal > 20, 'sanity: the unscoped corpus has many theme hits');
+
+  const invalidValues = ['   ', '\t', '', ['settings'], ['workspaces'], { screen: 'settings' }, 123, true, false, null];
+  for (const value of invalidValues) {
+    for (const key of ['screen', 'helpId', 'articleId', 'anchor']) {
+      const q = runtime.search({ q: 'theme', locale: 'en', [key]: value });
+      assert.equal(q.total, 0, `search ${key}=${JSON.stringify(value)} total`);
+      assert.deepEqual(q.results, [], `search ${key}=${JSON.stringify(value)} results`);
+      assert.equal(q.scope.invalid, true, `search ${key} invalid flag`);
+      assert.deepEqual(q.scope.invalidKeys, [key], `search ${key} invalidKeys`);
+      assert.deepEqual(q.scope.articleIds, [], `search ${key} scope ids`);
+      const c = runtime.context({ [key]: value, locale: 'en' });
+      assert.equal(c.total, 0, `context ${key}=${JSON.stringify(value)} total`);
+      assert.deepEqual(c.matches, []);
+      assert.equal(c.scopeInvalid, true, `context ${key} invalid flag`);
+      assert.deepEqual(c.invalidScopeKeys, [key], `context ${key} invalidKeys`);
+    }
+  }
+
+  // A blank key next to a valid one still fails closed (AND with an invalid filter is invalid).
+  const mixed = runtime.search({ q: 'theme', locale: 'en', screen: 'workspaces', helpId: '   ' });
+  assert.equal(mixed.total, 0);
+  assert.equal(mixed.scope.invalid, true);
+  assert.deepEqual(mixed.scope.invalidKeys, ['helpId']);
+  assert.deepEqual(mixed.scope.articleIds, []);
+  const mixedCtx = runtime.context({ screen: 'workspaces', helpId: '   ', locale: 'en' });
+  assert.equal(mixedCtx.total, 0);
+  assert.equal(mixedCtx.scopeInvalid, true);
+
+  // An ABSENT scope key (undefined) is still an ordinary unscoped call, byte-identical to pure searchHelp.
+  const absent = runtime.search({ q: 'theme', locale: 'en', screen: undefined });
+  assert.equal('scope' in absent, false);
+  assert.equal(absent.total, unscopedTotal);
+  assert.equal(runtime.context({ screen: undefined }).total, 0, 'context never widens without a filter');
+
+  // HTTP `?screen=` (empty query string) also fails closed.
+  const app = new Hono();
+  registerHelpRoutes(app, runtime);
+  return (async () => {
+    const res = await app.request('http://localhost/api/v1/help/search?q=theme&locale=en&screen=');
+    assert.equal(res.status, 200);
+    const body = await res.json();
+    assert.equal(body.total, 0);
+    assert.equal(body.scope.invalid, true);
+  })();
+});
+
+test('UX-13 scoped search keeps pure locale-fallback semantics: conditional and explicit (internal fallback only when the requested locale has no scoped hit)', () => {
+  const runtime = createHelpRuntime();
+
+  const fallback = runtime.search({ q: 'accessible table', locale: 'ar', screen: 'workspaces' });
+  assert.equal(fallback.locale, 'en');
+  assert.equal(fallback.fallback.used, true);
+  assert.equal(fallback.fallback.reason, 'no-results');
+  assert.equal(fallback.fallback.requestedLocale, 'ar');
+  assert.equal(fallback.fallback.resultLocale, 'en');
+  assert.equal(fallback.total, 1);
+  assert.ok(fallback.results.every((row) => fallback.scope.articleIds.includes(row.articleId)), 'fallback stays inside the same scope');
+
+  const noFallback = runtime.search({ q: 'accessible table', locale: 'ar', screen: 'workspaces', localeFallback: false });
+  assert.equal(noFallback.total, 0);
+  assert.equal(noFallback.fallback.used, false);
+
+  const unsupported = runtime.search({ q: 'theme', locale: 'fr', screen: 'workspaces' });
+  assert.equal(unsupported.locale, 'en');
+  assert.equal(unsupported.fallback.used, true);
+  assert.equal(unsupported.fallback.reason, 'unsupported-locale');
+  assert.ok(unsupported.results.length > 0);
+
+  const native = runtime.search({ q: 'theme', locale: 'en', screen: 'workspaces' });
+  assert.equal(native.fallback.used, false);
 });
