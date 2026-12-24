@@ -16,14 +16,14 @@ const hygiene = read('.github/workflows/ci-hygiene.yml');
 const dependabot = read('.github/dependabot.yml');
 const budget = JSON.parse(read('.github/ci-budget.json'));
 
-test('CI workflow: one trigger set, hard timeouts, cancellable PR/main concurrency, single secret scan', () => {
+test('CI workflow: one trigger set, hard timeouts, PR-only cancellation by PR number, single secret scan', () => {
   assert.match(ci, /pull_request:/);
   assert.match(ci, /push:\s*\n\s+branches: \[main\]/);
   assert.match(ci, /workflow_dispatch:/);
-  assert.match(ci, /concurrency:\s*\n\s+group: ci-\$\{\{ github\.ref \}\}\s*\n\s+cancel-in-progress: \$\{\{ github\.event_name == 'pull_request' \|\| github\.event_name == 'push' \}\}/);
+  assert.match(ci, /concurrency:\s*\n\s+group: ci-\$\{\{ github\.event_name == 'pull_request' && format\('pr-\{0\}', github\.event\.pull_request\.number\) \|\| format\('run-\{0\}', github\.run_id\) \}\}\s*\n\s+cancel-in-progress: \$\{\{ github\.event_name == 'pull_request' \}\}/);
   assert.match(ci, /name: classify-changes[\s\S]*?timeout-minutes: 5/);
   assert.match(ci, /name: secret-scan[\s\S]*?timeout-minutes: 5/);
-  assert.match(ci, /name: test[\s\S]*?needs: changes[\s\S]*?if: needs\.changes\.outputs\.code == 'true'[\s\S]*?timeout-minutes: 25/);
+  assert.match(ci, /name: test[\s\S]*?needs: admission[\s\S]*?if: needs\.admission\.outputs\.admitted == 'true'[\s\S]*?timeout-minutes: 25/);
   assert.equal((ci.match(/run: node scripts\/secret-scan\.mjs/g) || []).length, 1);
   assert.doesNotMatch(security, /pull_request:/);
   assert.doesNotMatch(security, /branches: \[main\]/);
@@ -50,7 +50,9 @@ test('release/hygiene workflows: releases never cancelled; stuck-run audit is sc
   assert.match(release, /tags: \["v\*"\]/);
   assert.match(release, /concurrency:\s*\n\s+group: release-\$\{\{ github\.ref \}\}\s*\n\s+cancel-in-progress: false/);
   assert.match(release, /timeout-minutes: 30/);
-  assert.match(release, /actions\/upload-artifact@v4/);
+  assert.match(release, /actions\/upload-artifact@v7/);
+  assert.match(release, /actions\/checkout@v7/);
+  assert.match(release, /actions\/setup-node@v7/);
   assert.match(release, /run-budgeted-tests\.mjs/);
   assert.match(hygiene, /schedule:\s*\n\s+- cron:/);
   assert.match(hygiene, /workflow_dispatch:/);

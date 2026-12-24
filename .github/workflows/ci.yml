@@ -9,11 +9,13 @@ on:
 permissions:
   contents: read
 
-# One CI run per ref. A newer PR push or main push supersedes older CI; the
-# release-candidate workflow has its own non-cancelling concurrency group.
+# PR runs for the same PR number cancel superseded PR runs only. Main pushes
+# and manual dispatches get a unique group per run id, so every main push
+# verification is preserved (including pending runs: no shared group can
+# replace a pending run). Release has its own non-cancelling concurrency group.
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
+  group: ci-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || format('run-{0}', github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   changes:
@@ -26,7 +28,7 @@ jobs:
       changed_count: ${{ steps.classify.outputs.changed_count }}
       reason: ${{ steps.classify.outputs.reason }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -42,32 +44,74 @@ jobs:
 
   secret-scan:
     name: secret-scan
+    needs: changes
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 1
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
       - name: Scan tracked tree for credential patterns
         run: node scripts/secret-scan.mjs
 
+  # Sequential heavy-test admission. One job at a time: changes -> secret-scan
+  # -> admission -> test -> release-lease. Only admission/release-lease get
+  # contents: write; the test job never receives GITHUB_TOKEN. Admission waits
+  # on an atomic git-ref lease (refs/heads/ci-admission/heavy-<bucket>); it
+  # must never be skipped or turned into an optional step.
+  admission:
+    name: heavy-test-admission
+    needs: [changes, secret-scan]
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    permissions:
+      contents: write
+    outputs:
+      admitted: ${{ steps.acquire.outputs.admitted }}
+      lease_ref: ${{ steps.acquire.outputs.lease_ref }}
+      holder: ${{ steps.acquire.outputs.holder }}
+      expires_at: ${{ steps.acquire.outputs.expires_at }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Acquire atomic heavy-test admission lease
+        id: acquire
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          GITHUB_RUN_ATTEMPT: ${{ github.run_attempt }}
+          GITHUB_SHA: ${{ github.sha }}
+          GITHUB_REF: ${{ github.ref }}
+          GITHUB_WORKFLOW: ${{ github.workflow }}
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+          # 55m wait + 25m heavy test = bounded; the admission job timeout is 70m.
+          CI_ADMISSION_MAX_WAIT_MINUTES: '55'
+        run: node scripts/ci/admission-lease.mjs acquire
+
   test:
     name: test
-    needs: changes
-    if: needs.changes.outputs.code == 'true'
+    needs: admission
+    if: needs.admission.outputs.admitted == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           submodules: true
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -96,3 +140,36 @@ jobs:
         env:
           CI_TEST_BUDGET_SECONDS: 900
         run: node scripts/ci/run-budgeted-tests.mjs -- node --test --test-concurrency=2 --test-timeout=120000 apps/local-runtime/test/*.test.js packages/*/test/*.test.js
+
+  # Best-effort own-lease release: runs even when the heavy tests fail, but
+  # only after a successful admission that actually admitted this run. If the
+  # runner dies or the run is cancelled the bucket roll recovers the slot; a
+  # foreign holder's ref is never deleted.
+  release-lease:
+    name: release-heavy-test-lease
+    needs: [admission, test]
+    if: always() && needs.admission.result == 'success' && needs.admission.outputs.admitted == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Release own admission lease (idempotent, own holder only)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          GITHUB_RUN_ATTEMPT: ${{ github.run_attempt }}
+          GITHUB_SHA: ${{ github.sha }}
+          GITHUB_REF: ${{ github.ref }}
+          GITHUB_WORKFLOW: ${{ github.workflow }}
+          LEASE_REF: ${{ needs.admission.outputs.lease_ref }}
+          LEASE_HOLDER: ${{ needs.admission.outputs.holder }}
+        run: node scripts/ci/admission-lease.mjs release

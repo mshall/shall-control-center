@@ -40,6 +40,12 @@ import {
   loadLifecycleEvidenceSources,
 } from '../src/lifecycleEvidenceAdapter.js';
 import {
+  VERIFICATION_DOSSIER_AREAS,
+  evaluateVerificationDossier,
+  predeclareVerificationDossierPlan,
+  verifyVerificationDossierReport,
+} from '../../../packages/shall-product/src/verificationDossier.js';
+import {
   V7_QUALIFICATION_EVIDENCE_ERROR_CODES,
   V7_QUALIFICATION_EVIDENCE_LIMITATIONS,
   V7_QUALIFICATION_EVIDENCE_MAX_RUNS,
@@ -53,6 +59,10 @@ import {
   V7QualificationEvidenceError,
   createV7QualificationEvidenceReader,
   createV7QualificationEvidenceRouteHandler,
+  V7_QUALIFICATION_DOSSIER_INPUT_SCHEMA,
+  V7_QUALIFICATION_DOSSIER_INPUT_VERSION,
+  V7_QUALIFICATION_DOSSIER_STATE_KEY,
+  digestV7QualificationDossierInput,
 } from '../src/v7QualificationWiring.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -267,7 +277,9 @@ test('W564/W625 reader (empty store): status not_run with zero runs and zero qua
   assert.equal(bundle.scope, V7_QUALIFICATION_EVIDENCE_SCOPE);
   assert.equal(bundle.evaluatedAt, iso(NOW));
   assert.equal(bundle.status, 'not_run');
-  assert.deepEqual(bundle.statusReasons, ['no_lifecycle_runs', 'no_qualification_plans']);
+  assert.deepEqual(bundle.statusReasons, [
+    'no_fault_lab_input', 'no_lifecycle_runs', 'no_permission_rehearsal_input', 'no_qualification_plans', 'no_verification_dossier_input',
+  ]);
   assert.deepEqual(bundle.summary, {
     lifecycleRunCount: 0, evaluatedRunCount: 0, omittedRunCount: 0, passingRunCount: 0, blockedRunCount: 0,
   });
@@ -290,6 +302,7 @@ test('W564/W625 reader (empty store): status not_run with zero runs and zero qua
   }
   assert.deepEqual(cores.verificationDossier.sizes, { areas: 10, verdicts: ['NO-GO', 'LIMITED', 'GO'] });
   assert.equal(cores.permissionRehearsal.sizes.scenarios, 68);
+  assert.deepEqual(cores.permissionRehearsal.sizes.verdicts, ['pass', 'fail', 'pending', 'blocked']);
   assert.equal(cores.faultLab.sizes.scenarios, 9);
   assert.equal(cores.faultLab.sizes.invariants, 9);
   assert.equal(cores.faultLab.sizes.criticalCriteria, 31);
@@ -300,12 +313,30 @@ test('W564/W625 reader (empty store): status not_run with zero runs and zero qua
 
   assert.deepEqual(bundle.provenance, {
     schema: 'shall.v7QualificationEvidence.provenance.v1',
-    source: 'persisted_v7_lifecycle_runs_and_qualification_state',
+    source: 'persisted_v7_lifecycle_runs_qualification_state_dossier_permission_rehearsal_and_fault_lab_input',
     store: 'workforce_settings',
     keyPrefix: LIFECYCLE_EVIDENCE_LIFECYCLE_KEY_PREFIX,
     integrationStateKey: 'v7.lifecycle.integration.state',
     ownerReadinessStateKey: 'v7.qualification.state.v1',
     ownerReadinessStateSchema: 'shall.v7QualificationRuntime.state.v1',
+    verificationDossierStateKey: 'v7.qualification.dossier.v1',
+    verificationDossierStateSchema: 'shall.v7QualificationDossierInput.v1',
+    verificationDossierDigest: 'sha256_canonical_json_without_digest',
+    permissionRehearsalStateKey: 'v7.qualification.permissionRehearsal.v1',
+    permissionRehearsalStateSchema: 'shall.v7QualificationPermissionRehearsalInput.v1',
+    permissionRehearsalDigest: 'sha256_canonical_json_without_digest',
+    permissionRehearsalCoverage: 'full_catalog_required_for_pass',
+    permissionRehearsalCatalogScenarios: 68,
+    permissionRehearsalSizeSemantics: 'sizes.scenarios_is_catalog_size_not_evaluated_scope',
+    faultLabStateKey: 'v7.qualification.faultLab.v1',
+    faultLabStateSchema: 'shall.v7QualificationFaultLabInput.v1',
+    faultLabDigest: 'sha256_canonical_json_without_digest',
+    faultLabCoverage: 'full_catalog_required_for_pass',
+    faultLabCatalogScenarios: 9,
+    faultLabCatalogInvariants: 9,
+    faultLabCatalogCriteria: 31,
+    faultLabCatalogCriticalCriteria: 31,
+    faultLabSizeSemantics: 'sizes.scenarios_is_catalog_size_not_evaluated_scope',
     clock: 'injected_runtime_clock',
     evaluatedAt: iso(NOW),
     requestReads: [],
@@ -325,6 +356,23 @@ test('W564/W625 reader (empty store): status not_run with zero runs and zero qua
     verdict: null,
     qualificationDays: null,
     defectRecordCount: null,
+    report: null,
+  });
+  assert.deepEqual(bundle.verificationDossier, {
+    wired: false,
+    status: 'not_run',
+    statusReasons: ['no_verification_dossier_input'],
+    source: {
+      key: 'v7.qualification.dossier.v1',
+      schema: 'shall.v7QualificationDossierInput.v1',
+      statePresent: false,
+      inputDigest: null,
+      inputIntegrityVerified: false,
+    },
+    corruptionReason: null,
+    evaluationErrorCode: null,
+    reportStatus: null,
+    verdict: null,
     report: null,
   });
 
@@ -367,7 +415,9 @@ test('W564 reader (real persisted lifecycle run): adapter evaluates through the 
   const reader = createV7QualificationEvidenceReader({ db, now: () => NOW });
   const bundle = reader();
   assert.equal(bundle.status, 'blocked');
-  assert.deepEqual(bundle.statusReasons, ['lifecycle_evidence_blocked', 'no_qualification_plans']);
+  assert.deepEqual(bundle.statusReasons, [
+    'lifecycle_evidence_blocked', 'no_fault_lab_input', 'no_permission_rehearsal_input', 'no_qualification_plans', 'no_verification_dossier_input',
+  ]);
   assert.equal(bundle.summary.lifecycleRunCount, 1);
   assert.equal(bundle.summary.evaluatedRunCount, 1);
   assert.equal(bundle.summary.omittedRunCount, 0);
@@ -484,7 +534,9 @@ test('W625 reader (real temp-file DB, real completed qualification window): owne
     const evaluatedAt = iso(NOW + 30 * QUAL_MIN);
     assert.equal(bundle.evaluatedAt, evaluatedAt);
     assert.equal(bundle.status, 'blocked');
-    assert.deepEqual(bundle.statusReasons, ['no_lifecycle_runs', 'owner_readiness_no_go']);
+    assert.deepEqual(bundle.statusReasons, [
+      'no_fault_lab_input', 'no_lifecycle_runs', 'no_permission_rehearsal_input', 'no_verification_dossier_input', 'owner_readiness_no_go',
+    ]);
     assert.equal(bundle.summary.lifecycleRunCount, 0);
     assert.deepEqual(bundle.lifecycleRuns, []);
 
@@ -585,7 +637,9 @@ test('W625 reader: ownerReadinessReport is not_run when the qualification state 
       .run(JSON.stringify(tamperedState), QUAL_STATE_KEY);
     const tampered = reader();
     assert.equal(tampered.status, 'blocked');
-    assert.deepEqual(tampered.statusReasons, ['no_lifecycle_runs', 'qualification_state_unreadable']);
+    assert.deepEqual(tampered.statusReasons, [
+      'no_fault_lab_input', 'no_lifecycle_runs', 'no_permission_rehearsal_input', 'no_verification_dossier_input', 'qualification_state_unreadable',
+    ]);
     assert.equal(tampered.ownerReadiness.wired, false);
     assert.equal(tampered.ownerReadiness.status, 'blocked');
     assert.deepEqual(tampered.ownerReadiness.statusReasons, ['qualification_state_unreadable']);
@@ -624,7 +678,9 @@ test('W625 reader (real temp-file DB with both persisted sources): both cores wi
     const reader = createV7QualificationEvidenceReader({ db, now: () => seeded.clock.now });
     const bundle = reader();
     assert.equal(bundle.status, 'blocked');
-    assert.deepEqual(bundle.statusReasons, ['lifecycle_evidence_blocked', 'owner_readiness_no_go']);
+    assert.deepEqual(bundle.statusReasons, [
+      'lifecycle_evidence_blocked', 'no_fault_lab_input', 'no_permission_rehearsal_input', 'no_verification_dossier_input', 'owner_readiness_no_go',
+    ]);
     assert.equal(bundle.summary.lifecycleRunCount, 1);
     assert.equal(bundle.lifecycleRuns.length, 1);
     const cores = Object.fromEntries(bundle.cores.map((core) => [core.id, core]));
@@ -892,6 +948,91 @@ function appRequest(app, method, path, body, cookie) {
   });
 }
 
+// --- W630 persisted verificationDossier input fixture (synthetic, sealed) ---
+const DOSSIER_SENTINEL = 'W630_DOSSIER_SENTINEL_MUST_NOT_ECHO';
+
+function dossierFixture(nowMs) {
+  const plan = predeclareVerificationDossierPlan({
+    dossierId: `${DOSSIER_SENTINEL}_dossier`,
+    scopes: [{ kind: 'general', label: `${DOSSIER_SENTINEL}_scope_label` }],
+  }, { now: nowMs - 30 * 60 * 1000 });
+  const candidate = {
+    candidateId: `${DOSSIER_SENTINEL}_candidate`,
+    buildId: `${DOSSIER_SENTINEL}_build`,
+    buildHash: `sha256:${'c'.repeat(64)}`,
+    builtAt: nowMs - 25 * 60 * 1000,
+    implementerIds: ['dossier-impl-worker'],
+    sourceRevision: `${DOSSIER_SENTINEL}_revision`,
+    label: `${DOSSIER_SENTINEL}_candidate_label`,
+  };
+  const binding = {
+    candidateId: candidate.candidateId,
+    buildId: candidate.buildId,
+    buildHash: candidate.buildHash,
+  };
+  const evidence = [];
+  const attestations = [];
+  for (const area of VERIFICATION_DOSSIER_AREAS) {
+    const evidenceId = `dossier-ev:${area}`;
+    evidence.push({
+      evidenceId,
+      scopeId: 'general',
+      area,
+      ...binding,
+      status: 'passed',
+      observedAt: nowMs - 20 * 60 * 1000,
+      evidenceRefs: [`receipt:${DOSSIER_SENTINEL}:${area}`],
+      checks: [{ checkId: 'core', status: 'passed' }],
+      notes: `${DOSSIER_SENTINEL}_evidence_note`,
+    });
+    attestations.push({
+      attestationId: `dossier-att:${area}`,
+      reviewerId: 'dossier-reviewer-vendor',
+      reviewerName: `${DOSSIER_SENTINEL}_reviewer_name`,
+      vendorId: 'independent-vendor',
+      independent: true,
+      cleanContext: true,
+      scopeId: 'general',
+      area,
+      ...binding,
+      verdict: 'approved',
+      attestedAt: nowMs - 15 * 60 * 1000,
+      signature: `${DOSSIER_SENTINEL}_signature`,
+      evidenceRefs: [evidenceId],
+      assignmentRef: `${DOSSIER_SENTINEL}_assignment`,
+      notes: `${DOSSIER_SENTINEL}_attestation_note`,
+    });
+  }
+  const bundle = {
+    schema: V7_QUALIFICATION_DOSSIER_INPUT_SCHEMA,
+    version: V7_QUALIFICATION_DOSSIER_INPUT_VERSION,
+    plan,
+    candidate,
+    evidence,
+    attestations,
+    defects: [{
+      defectId: 'dossier-defect-low',
+      severity: 'low',
+      status: 'open',
+      title: `${DOSSIER_SENTINEL}_defect_title`,
+    }],
+    priorFindings: [{
+      findingId: 'dossier-finding-low',
+      severity: 'low',
+      area: 'recovery',
+      title: `${DOSSIER_SENTINEL}_finding_title`,
+      recheck: null,
+    }],
+    priorGates: [{
+      gateId: 'dossier-gate-go',
+      verdict: 'GO',
+      reason: `${DOSSIER_SENTINEL}_gate_reason`,
+    }],
+  };
+  bundle.digest = digestV7QualificationDossierInput(bundle);
+  return bundle;
+}
+
 test('W564 real app: signed-out 401, signed-in non-owner 403, verified owner 200 not_run; owner non-GET 405; spoof query/header cannot change the state or the response; no writes', async () => {
   await withRuntime(async ({ runtime, db, ownerApi, secondApi, anonymousApi, clock }) => {
     const before = JSON.stringify(workforceSnapshot(db));
@@ -919,7 +1060,9 @@ test('W564 real app: signed-out 401, signed-in non-owner 403, verified owner 200
     assert.equal(owner.body.actor.source, 'verified_session');
     assert.equal(owner.body.actor.accountId, runtime.bootstrap.owner.account_id ?? runtime.bootstrap.owner.accountId ?? owner.body.actor.accountId);
     assert.equal(owner.body.evidence.status, 'not_run');
-    assert.deepEqual(owner.body.evidence.statusReasons, ['no_lifecycle_runs', 'no_qualification_plans']);
+    assert.deepEqual(owner.body.evidence.statusReasons, [
+      'no_fault_lab_input', 'no_lifecycle_runs', 'no_permission_rehearsal_input', 'no_qualification_plans', 'no_verification_dossier_input',
+    ]);
     assert.equal(owner.body.evidence.evaluatedAt, iso(clock.now));
     assert.equal(owner.body.evidence.summary.lifecycleRunCount, 0);
     assert.equal(owner.body.evidence.lifecycleRuns.length, 0);
@@ -986,7 +1129,9 @@ test('W564 real app: a real persisted lifecycle run turns the owner GET into blo
     const res = await ownerApi.get(V7_QUALIFICATION_EVIDENCE_ROUTE_PATH);
     assert.equal(res.status, 200, res.text.slice(0, 500));
     assert.equal(res.body.evidence.status, 'blocked');
-    assert.deepEqual(res.body.evidence.statusReasons, ['lifecycle_evidence_blocked', 'no_qualification_plans']);
+    assert.deepEqual(res.body.evidence.statusReasons, [
+      'lifecycle_evidence_blocked', 'no_fault_lab_input', 'no_permission_rehearsal_input', 'no_qualification_plans', 'no_verification_dossier_input',
+    ]);
     assert.equal(res.body.evidence.summary.lifecycleRunCount, 1);
     assert.equal(res.body.evidence.summary.evaluatedRunCount, 1);
     assert.equal(res.body.evidence.lifecycleRuns.length, 1);
@@ -1018,7 +1163,9 @@ test('W625 real app: a persisted qualification plan makes the owner GET compose 
     const res = await ownerApi.get(V7_QUALIFICATION_EVIDENCE_ROUTE_PATH);
     assert.equal(res.status, 200, res.text.slice(0, 500));
     assert.equal(res.body.evidence.status, 'blocked');
-    assert.deepEqual(res.body.evidence.statusReasons, ['no_lifecycle_runs', 'owner_readiness_no_go']);
+    assert.deepEqual(res.body.evidence.statusReasons, [
+      'no_fault_lab_input', 'no_lifecycle_runs', 'no_permission_rehearsal_input', 'no_verification_dossier_input', 'owner_readiness_no_go',
+    ]);
     assert.equal(res.body.evidence.ownerReadiness.wired, true);
     assert.equal(res.body.evidence.ownerReadiness.source.planCount, 1);
     assert.equal(res.body.evidence.ownerReadiness.verdict, 'NO-GO');
@@ -1051,6 +1198,103 @@ test('W625 real app: a persisted qualification plan makes the owner GET compose 
   });
 });
 
+test('W630 real app: a seeded verified dossier bundle makes verificationDossier wired true (GO) through the existing owner-only route; overall stays blocked by missing lifecycle/owner cores; signed-out/non-owner denied; spoofed query cannot change it; no writes', async () => {
+  await withRuntime(async ({ db, ownerApi, secondApi, anonymousApi, clock }) => {
+    const dossier = dossierFixture(clock.now);
+    db.prepare('INSERT INTO workforce_settings (key, value_json, updated_at) VALUES (?, ?, ?)')
+      .run(V7_QUALIFICATION_DOSSIER_STATE_KEY, JSON.stringify(dossier), iso(clock.now));
+    const before = JSON.stringify(workforceSnapshot(db));
+
+    const pure = evaluateVerificationDossier({
+      plan: dossier.plan,
+      candidate: dossier.candidate,
+      evidence: dossier.evidence,
+      attestations: dossier.attestations,
+      defects: dossier.defects,
+      priorFindings: dossier.priorFindings,
+      priorGates: dossier.priorGates,
+    }, { now: clock.now });
+    assert.equal(pure.status, 'verified');
+    assert.equal(pure.verdict, 'GO');
+    assert.equal(verifyVerificationDossierReport(pure).valid, true);
+
+    const anon = await anonymousApi.get(V7_QUALIFICATION_EVIDENCE_ROUTE_PATH);
+    assert.equal(anon.status, 401);
+    assert.equal(anon.body.evidence, undefined);
+    const denied = await secondApi.get(V7_QUALIFICATION_EVIDENCE_ROUTE_PATH);
+    assert.equal(denied.status, 403);
+    assert.equal(denied.body.evidence, undefined);
+    assert.equal(denied.text.includes('verificationDossier'), false);
+    assert.equal(denied.text.includes(DOSSIER_SENTINEL), false);
+
+    const res = await ownerApi.get(V7_QUALIFICATION_EVIDENCE_ROUTE_PATH);
+    assert.equal(res.status, 200, res.text.slice(0, 500));
+    assert.equal(res.headers.get('cache-control'), 'no-store');
+    const ev = res.body.evidence;
+    assert.equal(ev.status, 'blocked', 'a GO dossier alone cannot pass while the lifecycle/owner cores are not_run');
+    assert.deepEqual(ev.statusReasons, ['no_fault_lab_input', 'no_lifecycle_runs', 'no_permission_rehearsal_input', 'no_qualification_plans']);
+    const vd = ev.verificationDossier;
+    assert.equal(vd.wired, true);
+    assert.equal(vd.status, 'pass');
+    assert.deepEqual(vd.statusReasons, []);
+    assert.equal(vd.reportStatus, 'verified');
+    assert.equal(vd.verdict, 'GO');
+    assert.equal(vd.corruptionReason, null);
+    assert.equal(vd.evaluationErrorCode, null);
+    assert.equal(vd.source.key, V7_QUALIFICATION_DOSSIER_STATE_KEY);
+    assert.equal(vd.source.schema, V7_QUALIFICATION_DOSSIER_INPUT_SCHEMA);
+    assert.equal(vd.source.statePresent, true);
+    assert.equal(vd.source.inputDigest, dossier.digest);
+    assert.equal(vd.source.inputIntegrityVerified, true);
+    assert.equal(vd.report.reportVerified, true);
+    assert.equal(vd.report.digest, pure.digest);
+    assert.equal(vd.report.planDigest, dossier.plan.digest);
+    assert.equal(vd.report.counts.areasVerified, 10);
+    assert.equal(vd.report.counts.acceptedAttestations, 10);
+    assert.equal(vd.report.counts.blockingDefects, 0);
+    assert.equal(vd.report.kiorlyAccessAuthorized, false);
+
+    const byId = Object.fromEntries(ev.cores.map((core) => [core.id, core]));
+    assert.equal(byId.verificationDossier.wired, true);
+    assert.equal(byId.verificationDossier.status, 'pass');
+    assert.equal(byId.verificationDossier.via, 'evaluateVerificationDossier');
+    assert.equal(byId.verificationDossier.reportDigest, pure.digest);
+    assert.equal(byId.verificationDossier.inputDigest, dossier.digest);
+    assert.equal(byId.evidenceGate.wired, false);
+    assert.equal(byId.ownerReadinessReport.wired, false);
+    assert.equal(byId.permissionRehearsal.wired, false);
+    assert.equal(byId.faultLab.wired, false);
+
+    // Sanitized: no persisted dossier text, identity or signature is echoed.
+    assert.equal(res.text.includes(DOSSIER_SENTINEL), false);
+    assert.equal(res.text.includes('independent-vendor'), false);
+    assert.equal(JSON.stringify(ev).includes(dossier.candidate.candidateId), false);
+    assert.equal(JSON.stringify(ev).includes(dossier.candidate.buildHash), false);
+
+    // Spoofed query/header cannot select an input, verdict or clock.
+    const spoof = await ownerApi.get(
+      `${V7_QUALIFICATION_EVIDENCE_ROUTE_PATH}?status=pass&verificationDossier=GO&verdict=GO`
+        + `&dossierId=${encodeURIComponent(DOSSIER_SENTINEL)}`
+        + `&dossierInput=${encodeURIComponent('{"status":"GO"}')}`
+        + '&now=1999-01-01T00:00:00.000Z',
+      { 'x-verification-dossier-verdict': 'GO', 'x-dossier-status': 'pass' },
+    );
+    assert.equal(spoof.status, 200, spoof.text.slice(0, 300));
+    assert.deepEqual(spoof.body.evidence, ev);
+    assert.equal(spoof.text.includes(DOSSIER_SENTINEL), false);
+    assert.equal(spoof.body.actor.userId, res.body.actor.userId);
+
+    // Direct reader over the same db/clock composes the identical evidence bundle.
+    const direct = createV7QualificationEvidenceReader({ db, now: () => clock.now })();
+    assert.deepEqual(ev, direct);
+    assert.equal(JSON.stringify(workforceSnapshot(db)), before, 'no request wrote or repaired any workforce_settings row');
+
+    const post = await ownerApi.post(V7_QUALIFICATION_EVIDENCE_ROUTE_PATH, { dossierInput: { status: 'GO' } });
+    assert.equal(post.status, 405);
+    assert.equal(JSON.stringify(workforceSnapshot(db)), before);
+  });
+});
+
 // ===========================================================================
 // T6 — static contract: one import, one registration, no request reads / writes
 // ===========================================================================
@@ -1080,13 +1324,25 @@ test('W564 static wiring: app.js imports the helper and registers it once at the
   assert.match(WIRING_MODULE_SOURCE, /readEvidence\(\)/);
   // The module evaluates only the wired adapter + evidenceGate data path.
   assert.equal(WIRING_MODULE_SOURCE.includes('evaluateLifecycleEvidenceGate('), true);
-  assert.equal(WIRING_MODULE_SOURCE.includes('evaluateVerificationDossier('), false);
+  assert.equal(WIRING_MODULE_SOURCE.includes('evaluateVerificationDossier('), true);
+  assert.equal(WIRING_MODULE_SOURCE.includes('validateVerificationDossierPlan('), true);
+  assert.equal(WIRING_MODULE_SOURCE.includes('canonicalJson('), true);
   assert.equal(WIRING_MODULE_SOURCE.includes('composeOwnerReadinessReport('), true);
   assert.equal(WIRING_MODULE_SOURCE.includes('verifyOwnerReadinessReport('), true);
   assert.equal(WIRING_MODULE_SOURCE.includes('createV7QualificationRuntime('), true);
-  assert.equal(WIRING_MODULE_SOURCE.includes('verifyVerificationDossierReport('), false);
-  assert.equal(WIRING_MODULE_SOURCE.includes('evaluatePermissionRehearsal('), false);
-  assert.equal(WIRING_MODULE_SOURCE.includes('evaluateFaultLabRun('), false);
+  assert.equal(WIRING_MODULE_SOURCE.includes('verifyVerificationDossierReport('), true);
+  assert.equal(WIRING_MODULE_SOURCE.includes('createHash('), true, 'the dossier bundle integrity digest is SHA-256');
+  assert.equal(WIRING_MODULE_SOURCE.includes('v7.qualification.dossier.v1'), true);
+  assert.equal(WIRING_MODULE_SOURCE.includes('evaluatePermissionRehearsal('), true);
+  assert.equal(WIRING_MODULE_SOURCE.includes('validatePermissionRehearsalPlan('), true);
+  assert.equal(WIRING_MODULE_SOURCE.includes('digestV7QualificationPermissionRehearsalInput('), true);
+  assert.equal(WIRING_MODULE_SOURCE.includes('digestV7QualificationPermissionRehearsalReport('), true);
+  assert.equal(WIRING_MODULE_SOURCE.includes('v7.qualification.permissionRehearsal.v1'), true);
+  assert.equal(WIRING_MODULE_SOURCE.includes('evaluateFaultLabRun('), true);
+  assert.equal(WIRING_MODULE_SOURCE.includes('validateFaultLabPlan('), true);
+  assert.equal(WIRING_MODULE_SOURCE.includes('verifyFaultLabReport('), true);
+  assert.equal(WIRING_MODULE_SOURCE.includes('digestV7QualificationFaultLabInput('), true);
+  assert.equal(WIRING_MODULE_SOURCE.includes('v7.qualification.faultLab.v1'), true);
 });
 
 test('W564 record pin: the new module and test exist with their SHA-256 digests (no app.js pin claim in this doc-only line)', () => {

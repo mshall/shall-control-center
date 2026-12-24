@@ -1,0 +1,150 @@
+{
+  "schema": "shall.v10.r02.w581F3R12Fixes.v1",
+  "kind": "v10-r02-w581-f3-r12-fixes",
+  "title": "V10 R02 W581-F3 R12 fixes for W639-R1 and W639-R2 value-scan regressions",
+  "task": "R02-W581-F3-R12-FIXES",
+  "worker": "w641-r02-r12-fixes",
+  "generatedAt": "2026-12-23T19:17:19Z",
+  "asOfLocal": "2026-12-23 23:17 +04 (Asia/Dubai)",
+  "branch": "swarm/v10-r02-w581-f3-r12-fixes",
+  "worktree": ".worktrees/worker-641-r02-value-scan-r12",
+  "node": "v24.15.0",
+  "platform": "darwin arm64",
+  "baseCommit": "84ffc3347ab854fdebd2c575ea5952ce4ce7f105",
+  "timeline": { "parentTree": "tree-5b69afa374319480", "task": "R02-W581-F3-R12-FIXES" },
+  "verdict": "FIXED",
+  "notClaimed": [
+    "R02/C4 acceptance or qualification",
+    "release GO",
+    "W581-F2 or W581-F4 closed",
+    "DLP guarantee"
+  ],
+  "evidenceLevel": "AI evidence-level targeted regression fix; synthetic temp SQLite DBs and archives only; no full npm test; no Keychain/SecureStore; no real credential/account/device/network/deploy/spend; no merge/push/PR/Actions/Kiorly",
+  "findingsFixed": [
+    {
+      "id": "W639-R1",
+      "status": "FIXED",
+      "where": "apps/local-runtime/src/isolatedRestoreService.js — combineCredentialJsonSecretKinds / walkCredentialJsonValue",
+      "rootCause": "a contextual authorization/cookie child key returned 'contextual' even when inheritedKind was 'strong', downgrading a strong container",
+      "fix": "strong dominates: if (inheritedKind === 'strong' || keyKind === 'strong') return 'strong';",
+      "reproductionNow": "{\"credentials\":{\"authorization\":\"hunter2-prod\"}} -> scan ok:false, findingCount:1, path $.credentials.authorization; verify credentialScan.ok:false; preview 409 no previewDigest; direct restore ERR_RESTORE_CREDENTIAL_VALUE_DETECTED; no target; live unchanged; value never echoed",
+      "alsoFlagged": ["credentials.cookies", "password.cookie"],
+      "keptClean": ["bare authorization/cookies policy values (required, optional, sameSite=lax, theme=dark)", "placeholders in a strong container"]
+    },
+    {
+      "id": "W639-R2",
+      "status": "FIXED",
+      "where": "apps/local-runtime/src/isolatedRestoreService.js — classifyCredentialJsonSecretKey suffix branch",
+      "rootCause": "authorization/cookie/cookies left CREDENTIAL_JSON_SECRET_NOUNS and the value/hash suffix branch only checked strong nouns, leaving the suffix-qualified family unclassified",
+      "fix": "in the CREDENTIAL_JSON_SECRET_VALUE_SUFFIXES branch: if (prefix.some((part) => CREDENTIAL_JSON_CONTEXTUAL_SECRET_NOUNS.has(part))) return 'strong';",
+      "reproductionNow": "authorizationValue, authorization_value, cookieValue, cookiesValue, cookiesJson, authorizationHash, cookieData, cookiesString, authorizationPem, cookiesHash with hunter2-prod -> scan ok:false; short Bearer and session pair flag; verify/preview/direct restore refused; no target; live unchanged; value never echoed",
+      "matrix": "4 contextual nouns (authorization, authorizations, cookie, cookies) x 11 value suffixes (value, values, text, string, data, hash, hashes, digest, pem, raw, json) in camelCase and snake_case, plus UPPER_SNAKE, trailing numeric/version suffix and stacked suffix",
+      "keptClean": ["exact authorization/cookie(s) policy values", "placeholders under suffix keys", "non-suffix lookalike keys (authorizationPolicy, cookieConsent, cookiesCount)"]
+    }
+  ],
+  "sourceChanges": [
+    "combineCredentialJsonSecretKinds: strong dominates contextual inheritance",
+    "classifyCredentialJsonSecretKey suffix branch: contextual noun prefix -> strong",
+    "comment block and credentialScan.heuristic text updated to describe exact-key contextual / suffix-strong rule",
+    "RESTORE_CREDENTIAL_VALUE_SCAN_LIMITS and cap/behavior unchanged"
+  ],
+  "filesChanged": [
+    {
+      "path": "apps/local-runtime/src/isolatedRestoreService.js",
+      "kind": "MODIFIED source",
+      "sha256": "1c659d4997df95bf3db774748ed98a0aa2c7f9b4bdbf68d4dafc69cd2e42947e"
+    },
+    {
+      "path": "apps/local-runtime/test/v10-r02-w581-f3-revalidation.test.js",
+      "kind": "MODIFIED existing re-validation test pins (TEST 7 R1 and TEST 17 R2 re-pinned in place)",
+      "sha256": "1a151b0150d6e4c756daf66f0a16ebbaac402b7b157176612d2477905627d4e9",
+      "tests": 17
+    },
+    {
+      "path": "apps/local-runtime/test/v10-r02-w581-f3-r12-fixes.test.js",
+      "kind": "NEW focused regression test",
+      "lines": 502,
+      "sha256": "7d4fdde1bc1834ce1e4aaa3fa56095b0a2413adf21eb4805ac35a907b1449bd9",
+      "tests": 6
+    },
+    {
+      "path": "docs/implementation/workstreams/v10-r02-w581-f3-r12-fixes.md",
+      "kind": "NEW workstream record",
+      "lines": 149,
+      "sha256": "179f7fd1b7847c1413562b62fc8014ee1ec9ca4724ac0f7232a1de1ad5a41565"
+    },
+    {
+      "path": "docs/implementation/workstreams/v10-r02-w581-f3-revalidation.md",
+      "kind": "MODIFIED — R12 addendum appended only (original record preserved)",
+      "sha256": "251d10886c7c87293197ae83eda5fd02554a84e6a3be1dafffcf9461420eb652"
+    },
+    {
+      "path": "reports/evidence/v10-r02-w581-f3-r12-fixes-2026-12-23.json",
+      "kind": "NEW optional machine-readable evidence summary"
+    }
+  ],
+  "notModified": [
+    "no v7RestoreWiring.js change (not needed)",
+    "no ledger / CP / README / R01",
+    "no existing evidence payload",
+    "no w636/w639 doc edits",
+    "no remote activity"
+  ],
+  "tests": {
+    "newR12File": {
+      "file": "apps/local-runtime/test/v10-r02-w581-f3-r12-fixes.test.js",
+      "tests": 6,
+      "pass": 6,
+      "fail": 0,
+      "skipped": 0,
+      "command": "node --test apps/local-runtime/test/v10-r02-w581-f3-r12-fixes.test.js"
+    },
+    "updatedRevalidationFile": {
+      "file": "apps/local-runtime/test/v10-r02-w581-f3-revalidation.test.js",
+      "tests": 17,
+      "pass": 17,
+      "fail": 0,
+      "skipped": 0
+    },
+    "targetedDefaultSet": {
+      "files": 17,
+      "tests": 99,
+      "pass": 99,
+      "fail": 0,
+      "skipped": 0,
+      "includes": [
+        "w636 value-scan (4)",
+        "w637 independent-validation (16)",
+        "w639 fixes (5)",
+        "w637 re-validation (17)",
+        "NEW R12 focused (6)",
+        "w581 wiring-validation pin (6)",
+        "w582 restore durable jobs hardening (3)",
+        "restore hardening/wiring/manifest/receipt/rehearsal files (42)"
+      ]
+    },
+    "w639Default15FileSet": { "tests": 76, "pass": 76, "fail": 0, "skipped": 0 },
+    "optInSet": {
+      "files": 3,
+      "tests": 3,
+      "pass": 3,
+      "fail": 0,
+      "skipped": 0,
+      "note": "env flags set; evidence redirected to .w641-r12-tmp inside the worktree and removed after the run"
+    },
+    "totalDistinctTargeted": { "tests": 102, "pass": 102, "fail": 0, "skipped": 0 },
+    "fullSuiteRun": false,
+    "keychainTestsRun": false,
+    "secretScan": "passed: 2307 tracked text files, 0 findings",
+    "gitDiffCheck": "clean"
+  },
+  "residualLimits": [
+    "content heuristic, not DLP/entropy",
+    "exact authorization/cookies keys keep the w639 contextual predicate (short unshaped opaque value can still escape; long mixed-alphanumeric / multi-pair policy string can fail closed)",
+    "suffix-qualified authorization/cookie(s) keys are strong: non-placeholder policy-looking values under them fail closed",
+    "malformed JSON shape-scan only; placeholder/test-label exemptions heuristic; scrub/allow-list/excluded columns skipped; fixed caps fail closed; reject only",
+    "suffix stripping covers digits / v|ver|version|rev+digits only",
+    "W581-F2 and W581-F4 remain OPEN"
+  ],
+  "remoteActivity": false
+}

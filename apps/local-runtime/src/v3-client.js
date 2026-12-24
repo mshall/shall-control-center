@@ -18326,11 +18326,16 @@ function v7QualificationSectionHtml() {
 }
 
 // ---- V10 QA-01 / SW-357-F2 qualification evidence status (owner-only, on-demand) ----
-// Read-only presentation of GET /api/v1/v7/qualification/evidence. Only the
-// server's honest lifecycle evidence gate status is painted: not_run, blocked
-// or pass (pass = the pure evidence gate returned zero blockers for sealed
-// predeclaration, independent review, exact binding and recorded negative
-// controls). The four unwired pure cores are shown as not wired / not_run.
+// Read-only presentation of GET /api/v1/v7/qualification/evidence. Five wired
+// pure cores are read from each response: evidenceGate via the
+// lifecycleEvidenceAdapter over persisted lifecycle runs; ownerReadinessReport
+// over verified persisted qualification state; verificationDossier over the
+// persisted v7.qualification.dossier.v1 bundle; permissionRehearsal over the
+// persisted v7.qualification.permissionRehearsal.v1 bundle; and faultLab over
+// the persisted v7.qualification.faultLab.v1 bundle (absent = not_run / not
+// wired in that response). The overall status is pass only when all five wired
+// cores are evaluated and pass; it is never a QA-01 / R04 / R05 / R07 pass or
+// a release qualification.
 // Nothing here runs a gate, seeds a plan, records evidence or claims a full
 // qualification pass.
 const V7_QE_RESPONSE_SCHEMA = 'shall.v7QualificationEvidenceRoute.response.v1';
@@ -18343,10 +18348,17 @@ function v7QualificationEvidenceCheckedPayload(raw) {
   if (!Array.isArray(ev.lifecycleRuns) || !Array.isArray(ev.cores) || !v7IsRecord(ev.summary)) return { error: v7ShapeError('QA qualification evidence') };
   return { value: ev };
 }
-function v7QualificationEvidenceStatusLabel(status) {
-  if (status === 'pass') return 'Passed — lifecycle evidence gate only';
+const V7_QE_WIRED_CORE_IDS = ['evidenceGate', 'ownerReadinessReport', 'verificationDossier', 'permissionRehearsal', 'faultLab'];
+function v7QualificationEvidenceStatusLabel(status, cores) {
   if (status === 'blocked') return 'Blocked';
-  return 'Not run';
+  if (status !== 'pass') return 'Not run';
+  const byId = new Map((Array.isArray(cores) ? cores : []).filter(v7IsRecord).map((core) => [String(core.id ?? ''), core]));
+  const allFiveEvaluatedAndPass = V7_QE_WIRED_CORE_IDS.every((id) => {
+    const core = byId.get(id);
+    return Boolean(core) && core.wired === true && core.status === 'pass';
+  });
+  if (allFiveEvaluatedAndPass) return 'Passed — all five wired cores evaluated and passed';
+  return 'Not a qualification pass — response status pass without all five wired cores evaluated/pass';
 }
 function v7QualificationEvidenceSizes(sizes) {
   const parts = [];
@@ -18406,14 +18418,14 @@ function v7QualificationEvidenceHtml(ev) {
     return `<li data-v7qe-run="${esc(String(run.runId ?? ''))}"><strong>${esc(String(run.runId ?? 'run'))}</strong> — ${esc(String(run.verdict ?? 'blocked'))} · blockers ${esc(v7FmtInt(run.blockerCount ?? 0))} · missing facts ${esc(v7FmtInt(missing))}${missingText} · criteria ${esc(v7FmtInt(run.criterionCount ?? 0))}${err}${codes ? ` · ${esc(codes)}` : ''}</li>`;
   }).join('');
   return `<div data-v7qe-view="1">
-      <div class="v7-alert" role="note" data-v7qe-status="${esc(status)}"><strong>Evidence gate status: ${esc(v7QualificationEvidenceStatusLabel(status))}.</strong>${reasons.length ? ` Reason codes: ${esc(reasons.join(', '))}.` : ''}</div>
+      <div class="v7-alert" role="note" data-v7qe-status="${esc(status)}"><strong>Evidence gate status: ${esc(v7QualificationEvidenceStatusLabel(status, cores))}.</strong>${reasons.length ? ` Reason codes: ${esc(reasons.join(', '))}.` : ''}</div>
       ${v7QualificationOwnerReadinessHtml(ev.ownerReadiness)}
       <p class="muted small" data-v7qe-summary="1">Lifecycle runs ${esc(v7FmtInt(summary.lifecycleRunCount ?? runs.length))} · evaluated ${esc(v7FmtInt(summary.evaluatedRunCount ?? runs.length))} · blocked ${esc(v7FmtInt(summary.blockedRunCount ?? 0))} · passing ${esc(v7FmtInt(summary.passingRunCount ?? 0))} · omitted ${esc(v7FmtInt(summary.omittedRunCount ?? 0))}</p>
       <h5 class="v7-subhead">Pure qualification cores (${esc(v7FmtInt(cores.length))})</h5>
       ${coreRows ? `<ul class="v7-compact-list" data-v7qe-cores="1">${coreRows}</ul>` : ''}
       <h5 class="v7-subhead">Persisted lifecycle runs (${esc(v7FmtInt(runs.length))})</h5>
       ${runRows ? `<ul class="v7-compact-list" data-v7qe-runs="1">${runRows}</ul>` : '<p class="muted small" data-v7qe-no-runs="1">No persisted lifecycle run exists. The evidence gate has not run; status is not_run, never pass.</p>'}
-      <p class="muted small" data-v7qe-honesty="1"><strong>Honest limits (read from this response):</strong> ${wiredCores.length ? `wired — ${esc(coreList(wiredCores))}` : 'no pure core is wired in this response'}${unwiredCores.length ? `; not wired or not evaluated — ${esc(coreList(unwiredCores))}` : ''}. A wired core can still be blocked or not_run; wiring is not a pass. This is not a QA-01 / R04 / R05 / R07 pass and not a release qualification.</p>
+      <p class="muted small" data-v7qe-honesty="1"><strong>Honest limits (read from this response):</strong> ${wiredCores.length ? `wired — ${esc(coreList(wiredCores))}` : 'no pure core is wired in this response'}${unwiredCores.length ? `; not wired or not evaluated — ${esc(coreList(unwiredCores))}` : ''}. A wired core can still be blocked; wiring is not a pass. verificationDossier is wired only when a verified persisted v7.qualification.dossier.v1 bundle is present — an absent bundle is not_run / not wired in that response, and there is no producer route or UI for that row yet. permissionRehearsal is wired only when a verified persisted v7.qualification.permissionRehearsal.v1 bundle is present — an absent bundle is not_run / not wired in that response, and there is no producer route or UI for that row yet. faultLab is wired only when a verified persisted v7.qualification.faultLab.v1 bundle is present — an absent bundle is not_run / not wired in that response, and there is no producer route or UI for that row yet; a faultLab pass counts only with full sealed-catalog coverage (9 scenarios, 9 invariants, 31 critical criteria). Owner readiness NO-GO / LIMITED, dossier NO-GO / LIMITED, permissionRehearsal fail / pending / blocked and faultLab fail / incomplete coverage are never a release qualification. This is not a QA-01 / R04 / R05 / R07 pass and not a release qualification.</p>
       ${limitations.length ? `<details class="v7-details" data-v7qe-limitations="1"><summary>Read-only limitations (${esc(v7FmtInt(limitations.length))})</summary><ul class="v7-compact-list">${limitations.map((line) => `<li>${esc(line)}</li>`).join('')}</ul></details>` : ''}
     </div>`;
 }
@@ -18437,7 +18449,7 @@ function v7QualificationEvidencePanelHtml() {
   else content = '<div class="v7-idle muted small" data-v7qe-empty="1">Not checked yet. Choose Check QA evidence to read the owner-only, read-only qualification evidence status. This never runs a gate, seeds a plan or records evidence.</div>';
   return `<section class="v7q" data-v7qe-section="1" aria-labelledby="v3-v7-qualification-evidence-title">
       <h4 class="v7-subhead" id="v3-v7-qualification-evidence-title">QA qualification evidence</h4>
-      <p class="muted small" id="v3-v7-qualification-evidence-note">GET /api/v1/v7/qualification/evidence — owner-only read-only status composed from persisted lifecycle runs and persisted qualification state. Core wiring is read from each response's cores; a pass requires every wired core to pass. The page never runs a gate, seeds a plan or records evidence.</p>
+      <p class="muted small" id="v3-v7-qualification-evidence-note">GET /api/v1/v7/qualification/evidence — owner-only read-only status over five wired pure cores: evidenceGate via lifecycleEvidenceAdapter over persisted lifecycle runs; ownerReadinessReport over verified persisted qualification state; verificationDossier over the persisted v7.qualification.dossier.v1 bundle; permissionRehearsal over the persisted v7.qualification.permissionRehearsal.v1 bundle; and faultLab over the persisted v7.qualification.faultLab.v1 bundle (an absent bundle is not_run / not wired in that response). Core wiring is read from each response's cores; a pass requires all five wired cores to be evaluated and pass, and full sealed-catalog coverage for permissionRehearsal and faultLab, and it is never a QA-01 / R04 / R05 / R07 pass or a release qualification. The page never runs a gate, seeds a plan or records evidence.</p>
       ${toolbar}${errorHtml}${content}
     </section>`;
 }

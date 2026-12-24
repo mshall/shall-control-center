@@ -4,7 +4,10 @@
 // v1.4.6. Historical v1.4.4/v1.4.5 evidence snapshots stay frozen.
 //
 // Keychain-free static validation only: no server, browser, network, device,
-// power, battery, relay or credentials action is performed. The assertions
+// power, battery, relay or credentials action is performed. The v1.4.6 Help
+// evidence snapshot stays frozen; the current v3-client pin was refreshed by
+// W652 for the faultLab wiring + qualification-evidence UI change (no Help source,
+// content, hook or inventory change). The assertions
 // bind the v1.4.6 source identity, the EN+AR power-recovery article claims,
 // the 39 contextual helpIds over 9 content sets, the 36 PWR ids wired to
 // rendered hooks + 3 embedded-but-unmapped ids, the unchanged 18-critical /
@@ -44,9 +47,12 @@ const NOW = '2026-12-23T00:00:00Z';
 const SOURCE_SHA = 'cda7202db5071dd6d7a1d85980727404ea02d0018ccf98d7cf122b6096a144d2';
 const SOURCE_SEMANTIC = 'dd7342f607b9070cba8fb2b2e9fd8b2b3943d5df982e830592a76cff62762afa';
 const SOURCE_BYTES = 607089;
-const V3_SHA = '6c3bc6b6732c7b780fd0ec83a10387a33f8029efbf98bb74f1a001255bf61c9e';
-const V3_BYTES = 2829343;
-const V3_LINES = 33229;
+const V3_SHA = '742697b4f5897ef618667e7045fb6567943fd41ca67af296fc906fa674c04a20';
+const V3_BYTES = 2831781;
+const V3_LINES = 33241;
+const V146_V3_SHA = '6c3bc6b6732c7b780fd0ec83a10387a33f8029efbf98bb74f1a001255bf61c9e';
+const V146_V3_BYTES = 2829343;
+const V146_V3_LINES = 33229;
 const APP_SHA = 'bcfa21697721e42b9d0e3e816f2d14371d85460c646019494ed539d1f1b56d51';
 
 const HELP_RAW = readFileSync(HELP_PATH, 'utf8');
@@ -96,7 +102,7 @@ test('v1.4.6 source identity — 607089 bytes / cda7202d…, semantic dd7342f6�
   assert.equal(HELP.benchmark.queries.length, 262);
 });
 
-test('v1.4.6 client identity — v3-client 33229 lines / 2829343 B / 6c3bc6b6…; app.js unchanged', () => {
+test('current v3-client identity after W652 — 33241 lines / 2831781 B / 742697b4…; app.js unchanged', () => {
   assert.equal(Buffer.byteLength(CLIENT), V3_BYTES);
   assert.equal(lineCount(CLIENT), V3_LINES);
   assert.equal(sha256(CLIENT), V3_SHA);
@@ -388,8 +394,9 @@ test('evidence binds the v1.4.6 identity, W634-F1/F2/F3 fixes and honest limits;
   assert.equal(evidence.domHooks.pwrHookSpecs, 60);
   assert.equal(evidence.domHooks.pwrTriggerSpecs, 37);
   assert.equal(evidence.domHooks.pwrDistinctHelpIds, 36);
-  assert.deepEqual(evidence.domHooks.v3Client, { sha256: V3_SHA, bytes: V3_BYTES, lines: V3_LINES });
-  assert.equal(evidence.domHooks.v3Client.sha256, sha256(CLIENT));
+  // The v1.4.6 sealed evidence keeps its own frozen client identity; W649 moved
+  // the current v3-client pin for the permissionRehearsal wiring + UI copy.
+  assert.deepEqual(evidence.domHooks.v3Client, { sha256: V146_V3_SHA, bytes: V146_V3_BYTES, lines: V146_V3_LINES });
   assert.equal(evidence.domHooks.appJs.sha256, sha256(APP));
   assert.equal(evidence.domHooks.appJsUnchanged, true);
   assert.equal(evidence.h08.totalControls, 1039);
@@ -428,11 +435,11 @@ test('evidence binds the v1.4.6 identity, W634-F1/F2/F3 fixes and honest limits;
   assert.equal(w635.helpSource.beforeSemanticHash, '2565a68376a0ff772fd7c894cb799667f519d5f50505d8f94fdf87ce1a522d0c');
   assert.equal(w635.helpSource.afterSemanticHash, SOURCE_SEMANTIC);
   assert.equal(w635.v3Client.beforeSha256, 'aa84a9219459d24b3dd082d63f519b0f512173e3fc799161e81ab9b03f6cb755');
-  assert.equal(w635.v3Client.afterSha256, V3_SHA);
+  assert.equal(w635.v3Client.afterSha256, V146_V3_SHA);
   assert.equal(w635.v3Client.beforeBytes, 2828948);
-  assert.equal(w635.v3Client.bytes, V3_BYTES);
+  assert.equal(w635.v3Client.bytes, V146_V3_BYTES);
   assert.equal(w635.v3Client.beforeLines, 33225);
-  assert.equal(w635.v3Client.lines, V3_LINES);
+  assert.equal(w635.v3Client.lines, V146_V3_LINES);
   assert.equal(w635.countsUnchanged, true);
   assert.equal(w635.reviewUnchanged, true);
   assert.equal(w635.h08InventoryUnchanged, true);

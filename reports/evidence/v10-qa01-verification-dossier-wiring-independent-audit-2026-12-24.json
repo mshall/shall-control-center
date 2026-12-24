@@ -1,0 +1,374 @@
+{
+  "schema": "shall.v10.qa01VerificationDossierWiringIndependentAudit.v1",
+  "id": "v10-qa01-verification-dossier-wiring-independent-audit-2026-12-24",
+  "kind": "independent-audit",
+  "title": "V10 QA-01 / SW-357-F2 - w646 independent audit of the w645 verificationDossier wiring (v7.qualification.dossier.v1)",
+  "task": "QA01-DOSSIER-INDEPENDENT-AUDIT",
+  "worker": "w646-dossier-wiring-audit",
+  "branch": "swarm/v10-qa01-dossier-audit",
+  "worktree": ".worktrees/worker-646-dossier-wiring-audit",
+  "baseCommit": "9de5fe03bfeefaa66432d897538f6b1de02c0e8a",
+  "timeline": {
+    "treeId": "tree-5b69afa374319480",
+    "task": "QA01-DOSSIER-INDEPENDENT-AUDIT"
+  },
+  "generatedAt": "2026-12-23T22:17:19Z",
+  "asOfLocal": "2026-12-24 02:17 GST",
+  "evidenceLabel": "INDEPENDENT_VALIDATED_WITH_FINDINGS · FIXTURE_TESTED",
+  "verdict": "pass_with_findings",
+  "qualificationClaimed": false,
+  "releaseGoClaimed": false,
+  "sourceEditsByValidation": [],
+  "scope": {
+    "newFiles": [
+      "apps/local-runtime/test/v10-qa01-verification-dossier-wiring-independent-audit.test.js",
+      "docs/implementation/workstreams/v10-qa01-verification-dossier-wiring-independent-audit.md",
+      "reports/evidence/v10-qa01-verification-dossier-wiring-independent-audit-2026-12-24.json"
+    ],
+    "productionFilesEdited": [],
+    "underTestFilesEdited": [],
+    "existingTestFilesEdited": [],
+    "ledgerOrR01Edited": false,
+    "fullNpmTestRun": false,
+    "keychainTestsRun": false,
+    "credentialsOrSecureStoreTestsRun": false,
+    "externalNetworkActions": 0,
+    "loopbackTestIdpOnly": true,
+    "underTestCommit": "9de5fe03bfeefaa66432d897538f6b1de02c0e8a"
+  },
+  "underTest": {
+    "task": "QA01-DOSSIER-WIRING / SW-357-F2 third slice",
+    "docStatus": "wired 3 of 5 pure cores; SW-357-F2 remains PARTIAL",
+    "files": [
+      {
+        "path": "apps/local-runtime/src/v7QualificationWiring.js",
+        "bytes": 57855,
+        "lines": 1241,
+        "sha256": "110e61c951f0139924e05b88f1a67078a10fc0edf4030746e572ddc05856ba91",
+        "unchangedByAudit": true
+      },
+      {
+        "path": "apps/local-runtime/src/app.js",
+        "bytes": 1003917,
+        "lines": 16284,
+        "sha256": "bcfa21697721e42b9d0e3e816f2d14371d85460c646019494ed539d1f1b56d51",
+        "unchangedByAudit": true,
+        "note": "route already existed from w564; exactly one registration at line 7744"
+      },
+      {
+        "path": "packages/shall-product/src/verificationDossier.js",
+        "bytes": 67953,
+        "lines": 1691,
+        "sha256": "6e03afe55c12bbe2e70fd0e3046e5b1da906722f0bf47cfc171593416a2e39d2",
+        "unchangedByAudit": true
+      },
+      {
+        "path": "apps/local-runtime/src/v3-client.js",
+        "bytes": 2829343,
+        "lines": 33229,
+        "sha256": "6c3bc6b6732c7b780fd0ec83a10387a33f8029efbf98bb74f1a001255bf61c9e",
+        "unchangedByAudit": true,
+        "note": "adjacent pre-existing UI copy observation W646-O2 only"
+      },
+      {
+        "path": "apps/local-runtime/test/v10-qa01-verification-dossier-wiring.test.js",
+        "bytes": 30118,
+        "lines": 729,
+        "sha256": "43d54e0386e61c2cdc2a04b67b496e8066b8894837e1eb9c44f5834937121411",
+        "unchangedByAudit": true
+      },
+      {
+        "path": "apps/local-runtime/test/v10-qa01-qualification-evidence-wiring.test.js",
+        "bytes": 69098,
+        "lines": 1315,
+        "sha256": "851ceab56e123c6658ffcf2c9dd772abe475cf297464d1e8776d1fc08486224d",
+        "unchangedByAudit": true
+      }
+    ],
+    "auditTest": {
+      "path": "apps/local-runtime/test/v10-qa01-verification-dossier-wiring-independent-audit.test.js",
+      "bytes": 106421,
+      "lines": 1996,
+      "sha256": "4ccf0b4e8493196998b62350c3841ed355099b1db27b9b913ec236aee2c2d2da",
+      "topLevelTests": 13,
+      "keychainFree": true,
+      "networkAccess": false,
+      "loopbackTestIdp": true,
+      "ownsFixtures": true,
+      "importsProductionUnmodified": true
+    },
+    "auditDoc": {
+      "path": "docs/implementation/workstreams/v10-qa01-verification-dossier-wiring-independent-audit.md",
+      "bytes": 25318,
+      "lines": 143,
+      "sha256": "565d5c289d3d807e17626f28120ecb3f707e63aa94d62b4fadb96ae5c8aa0c2d"
+    }
+  },
+  "checks": [
+    {
+      "id": "V1",
+      "name": "persisted v7.qualification.dossier.v1 input schema + digest validation",
+      "result": "pass",
+      "tests": [
+        "T1",
+        "T2",
+        "T3",
+        "T4"
+      ]
+    },
+    {
+      "id": "V2",
+      "name": "absent -> not_run / wired:false; lookalike keys ignored; no seeding",
+      "result": "pass",
+      "tests": [
+        "T1"
+      ]
+    },
+    {
+      "id": "V3",
+      "name": "corrupt -> blocked / no repair; contained state_unreadable",
+      "result": "pass",
+      "tests": [
+        "T4",
+        "T7",
+        "T9"
+      ]
+    },
+    {
+      "id": "V4",
+      "name": "valid sealed synthetic bundle -> pure evaluate + sanitized compact response",
+      "result": "pass",
+      "tests": [
+        "T2",
+        "T6"
+      ]
+    },
+    {
+      "id": "V5",
+      "name": "overall pass requires all three wired cores evaluated and pass",
+      "result": "pass_with_limitation",
+      "detail": "source + invariant + three-source combinations; pass branch unreachable through current wiring because ownerReadinessReport is always NO-GO",
+      "tests": [
+        "T2",
+        "T8",
+        "T11",
+        "T12"
+      ]
+    },
+    {
+      "id": "V6",
+      "name": "no request inputs (only method + authContext read; readEvidence zero args)",
+      "result": "pass",
+      "tests": [
+        "T10",
+        "T11"
+      ]
+    },
+    {
+      "id": "V7",
+      "name": "owner-only 401/403/405 matrix",
+      "result": "pass",
+      "tests": [
+        "T10",
+        "T11"
+      ]
+    },
+    {
+      "id": "V8",
+      "name": "read-only no qualification/dossier DB writes",
+      "result": "pass_with_note",
+      "detail": "reader SQL SELECT-only; workforce_settings byte-identical; direct reader total_changes delta 0; real HTTP GET only touches shall_account_sessions.last_seen_at/idle_expires_at via the pre-existing auth middleware",
+      "tests": [
+        "T1",
+        "T2",
+        "T4",
+        "T8",
+        "T11",
+        "T12"
+      ]
+    },
+    {
+      "id": "V9",
+      "name": "sanitized report excludes candidate/evidence/attestation/defect/finding/gate/scope prose and 30 sentinels incl. secret-shaped",
+      "result": "pass",
+      "tests": [
+        "T2",
+        "T5",
+        "T6"
+      ]
+    },
+    {
+      "id": "V10",
+      "name": "tamper/bypass matrix (digest recompute with malformed plan, mixed swaps, duplicate keys, malformed JSON, extra keys, prototype keys)",
+      "result": "pass_with_observation",
+      "detail": "duplicate raw JSON member names accepted last-wins (W646-O1); no digest/verdict bypass",
+      "tests": [
+        "T4",
+        "T5",
+        "T7"
+      ]
+    },
+    {
+      "id": "V11",
+      "name": "secret-shaped sentinels in evidence/prose never echoed",
+      "result": "pass",
+      "tests": [
+        "T2",
+        "T6"
+      ]
+    },
+    {
+      "id": "V12",
+      "name": "query/body/header spoof + non-owner POST",
+      "result": "pass",
+      "tests": [
+        "T10",
+        "T11"
+      ]
+    },
+    {
+      "id": "V13",
+      "name": "crafted / near-GO reports never map to pass",
+      "result": "pass",
+      "tests": [
+        "T6",
+        "T8"
+      ]
+    },
+    {
+      "id": "V14",
+      "name": "lifecycle + owner + dossier combinations",
+      "result": "pass",
+      "tests": [
+        "T11"
+      ]
+    },
+    {
+      "id": "V15",
+      "name": "status reason consistency (sorted union, not_run/pass/blocked truth table)",
+      "result": "pass",
+      "tests": [
+        "T8",
+        "T11"
+      ]
+    },
+    {
+      "id": "V16",
+      "name": "provenance / limitations / core counts",
+      "result": "pass",
+      "tests": [
+        "T8",
+        "T12"
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "id": "W646-O1",
+      "severity": "low",
+      "status": "open-observation",
+      "blocking": false,
+      "title": "Duplicate raw JSON member names are accepted last-wins; shadowed bytes are not in the canonical digest",
+      "file": "apps/local-runtime/src/v7QualificationWiring.js",
+      "line": 554,
+      "actual": "bundle = JSON.parse(row.value_json) is last-wins for duplicate member names; e.g. wrong schema then right schema, or malformed plan then valid sealed plan, is accepted and evaluates the last value; a duplicate digest with valid last is accepted and with wrong last is input_digest_mismatch.",
+      "expected": "A strict input contract could reject ambiguous JSON (duplicate member names) before schema/digest/evaluation; the digest covers only the decoded canonical object, so shadowed bytes are not integrity-covered.",
+      "impact": "Acceptance strictness / representation observation only. Schema, plan validation, digest and evaluation all run on the same decoded object; no second parser exists; no verdict flip to pass or digest/plan bypass was found (wrong-last digest, malformed-last plan and mixed plan/digest swaps all block).",
+      "reproTest": "T5: duplicate raw JSON keys ...",
+      "recommendation": "Optional: add duplicate-key detection before evaluation; otherwise document that strictness is on the decoded object, not the raw bytes."
+    },
+    {
+      "id": "W646-O2",
+      "severity": "low",
+      "status": "adjacent-preexisting",
+      "blocking": false,
+      "title": "UI status label still says 'Passed — lifecycle evidence gate only' for the three-core overall status",
+      "file": "apps/local-runtime/src/v3-client.js",
+      "line": 18347,
+      "renderedAtLine": 18409,
+      "introLine": 18440,
+      "actual": "v7QualificationEvidenceStatusLabel('pass') returns 'Passed — lifecycle evidence gate only'; panel intro names only lifecycle runs and qualification state.",
+      "expected": "Three wired-core / qualification-evidence wording matching the aggregate status introduced by w625/w645.",
+      "impact": "Latent copy inconsistency only: overall pass is unreachable today (ownerReadinessReport always NO-GO) and v3-client.js was not changed by w645 (w645 doc acknowledges no dedicated dossier UI). Not a w645 wiring defect; lead/UI follow-up."
+    }
+  ],
+  "notesNotDefects": [
+    "O3: cores[evidenceGate] has no statusReasons field while the dossier and owner descriptors do; unchanged w564 shape, top-level statusReasons is the correct sorted union.",
+    "O4: real HTTP GET performs the existing auth middleware session touch (shall_account_sessions.last_seen_at/idle_expires_at); no workforce_settings/lifecycle/qualification/dossier row changes; direct reader total_changes delta 0; reader SQL all SELECT.",
+    "L3: overall pass branch unreachable through current wiring: evaluateOwnerReadiness composes only reportId/asOf/elapsedQualificationDays/defects/limitations, so composeOwnerReadinessReport always marks missing required inputs and returns NO-GO; validated by source + invariant derivation, not by a live pass response.",
+    "Trust boundary: unkeyed SHA-256 canonical-JSON digest; pure core verifies no signatures; a local writer who rewrites the row and recomputes the digest is not detected (documented in limitations)."
+  ],
+  "remainingLimits": [
+    "No producer route/UI/CLI/scheduler seeds v7.qualification.dossier.v1; absent default stays not_run.",
+    "Unkeyed SHA-256 canonical-JSON digest of the decoded object; no signature verification; local writer who recomputes is not detected.",
+    "permissionRehearsal and faultLab remain unwired / not_run (68 scenarios / 9 scenarios / 9 invariants / 31 critical criteria).",
+    "Only 3 of 5 pure cores wired: evidenceGate, ownerReadinessReport, verificationDossier; SW-357-F2 remains PARTIAL.",
+    "Overall pass unreachable via current wiring because ownerReadinessReport is always NO-GO.",
+    "No QA-01, R02, C4, R04, R05 or R07 acceptance; 0 real qualification days; no GO; not a release qualification.",
+    "No dedicated dossier UI; generic cores[] rendering; stale UI copy label (W646-O2).",
+    "No full npm test (Keychain stop); no R01 manifest refresh; ledger/CP/README may still say 2/5 wired.",
+    "Duplicate raw JSON member names accepted last-wins (W646-O1)."
+  ],
+  "verification": {
+    "runner": "node --test",
+    "node": "v24.15.0",
+    "cwd": "apps/local-runtime",
+    "suites": [
+      {
+        "command": "node --test test/v10-qa01-verification-dossier-wiring-independent-audit.test.js",
+        "tests": 13,
+        "pass": 13,
+        "fail": 0,
+        "skipped": 0,
+        "kind": "new-independent-audit"
+      },
+      {
+        "command": "node --test test/v10-qa01-verification-dossier-wiring.test.js",
+        "tests": 7,
+        "pass": 7,
+        "fail": 0,
+        "skipped": 0,
+        "kind": "w645-suite"
+      },
+      {
+        "command": "node --test test/v10-qa01-qualification-evidence-wiring.test.js",
+        "tests": 14,
+        "pass": 14,
+        "fail": 0,
+        "skipped": 0,
+        "kind": "w564-w625-suite"
+      },
+      {
+        "command": "node --test ../../packages/shall-product/test/verificationDossier.test.js",
+        "tests": 16,
+        "pass": 16,
+        "fail": 0,
+        "skipped": 0,
+        "kind": "pure-core"
+      },
+      {
+        "command": "node --test test/v7-p012-qualification-runtime.test.js test/v7-p012-qualification-fixes.test.js test/v7-p012-qualification-runtime-independent.test.js test/v7-p012-qualification-ui.test.js",
+        "tests": 37,
+        "pass": 37,
+        "fail": 0,
+        "skipped": 0,
+        "kind": "adjacent-qualification"
+      },
+      {
+        "command": "node --test test/v10-high-findings-ledger.test.js test/v10-high-findings-ledger-validation.test.js",
+        "tests": 17,
+        "pass": 17,
+        "fail": 0,
+        "skipped": 0,
+        "kind": "ledger"
+      }
+    ],
+    "totalTests": 104,
+    "totalPass": 104,
+    "totalFail": 0,
+    "totalSkipped": 0,
+    "fullNpmTestRun": false,
+    "keychainTestsRun": false
+  },
+  "verdictReason": "No blocking or security defect found in the w645 verificationDossier wiring. The strict persisted input schema/digest, absent/corrupt mapping, pure evaluation, three-core aggregation, owner-only GET/401/403/405, no-request-input rule, read-only qualification behaviour and sanitized response all held under independent fixtures and invariant re-derivation. Two Low observations remain: W646-O1 duplicate JSON member last-wins acceptance (no bypass) and adjacent pre-existing W646-O2 UI copy. Limitations incl. no dossier producer/UI, unkeyed digest, permissionRehearsal/faultLab unwired, 3/5 cores, unreachable overall pass, no QA/R02/C4/R04/R05 acceptance and no GO."
+}
