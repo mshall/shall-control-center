@@ -411,6 +411,13 @@ export function verifyServiceRuntimeManifest(manifest, { targetAfter, targetDir,
       problems.push('runtime_manifest_blocking_control_counts_invalid');
     }
   }
+  const goalApprovalReconciliation = manifest.goalApprovalReconciliation;
+  if (!isPlainRecord(goalApprovalReconciliation)
+    || typeof goalApprovalReconciliation.pendingOwnerReconciliation !== 'boolean'
+    || !Number.isSafeInteger(goalApprovalReconciliation.pendingDecisions)
+    || !Array.isArray(goalApprovalReconciliation.pendingGoals)) {
+    problems.push('runtime_manifest_goal_approval_reconciliation_invalid');
+  }
   const restoredState = manifest.restoredState;
   if (!isPlainRecord(restoredState) || !Array.isArray(restoredState.tables)
     || !Array.isArray(restoredState.profileFiles)) {
@@ -543,6 +550,10 @@ export function verifyServiceRuntimeManifest(manifest, { targetAfter, targetDir,
         || manifest.runtime.blockingControls.present !== authoritative.blockingControls?.present)) {
       problems.push('runtime_manifest_authoritative_blocking_control_counts_mismatch');
     }
+    if (authoritative !== null && isPlainRecord(goalApprovalReconciliation)
+      && canonicalJson(goalApprovalReconciliation) !== canonicalJson(authoritative.goalApprovalReconciliation)) {
+      problems.push('runtime_manifest_goal_approval_reconciliation_mismatch');
+    }
   }
   const unique = [...new Set(problems)];
   return {
@@ -569,6 +580,9 @@ export function verifyServiceRuntimeManifest(manifest, { targetAfter, targetDir,
         policy: blockingControls.policy,
         counts: blockingControls.counts,
       }
+      : null,
+    goalApprovalReconciliation: unique.length === 0 && isPlainRecord(goalApprovalReconciliation)
+      ? goalApprovalReconciliation
       : null,
   };
 }
@@ -829,6 +843,7 @@ export function mapServiceRestoreToDrillInput({
   // target manifest. Otherwise the runtime evidence is omitted and the
   // evaluator keeps reporting runtime_manifest_missing.
   let targetAfterOut = targetAfter;
+  let goalApprovalReconciliation;
   if (report.runtimeManifest !== undefined && report.runtimeManifest !== null) {
     const verifiedRuntime = verifyServiceRuntimeManifest(report.runtimeManifest, { targetAfter, targetDir, passphrase });
     if (verifiedRuntime.ok) {
@@ -841,6 +856,10 @@ export function mapServiceRestoreToDrillInput({
       }
       if (verifiedRuntime.blockingControls !== null) {
         targetAfterOut = { ...targetAfterOut, blockingControls: verifiedRuntime.blockingControls };
+      }
+      if (verifiedRuntime.goalApprovalReconciliation !== null
+        && verifiedRuntime.goalApprovalReconciliation !== undefined) {
+        goalApprovalReconciliation = verifiedRuntime.goalApprovalReconciliation;
       }
     }
   }
@@ -883,6 +902,7 @@ export function mapServiceRestoreToDrillInput({
     restore,
     receipts: receiptsOut,
     ...(verifiedHardening.ok ? { hardening: verifiedHardening.hardening } : {}),
+    ...(goalApprovalReconciliation !== undefined ? { goalApprovalReconciliation } : {}),
   };
 }
 

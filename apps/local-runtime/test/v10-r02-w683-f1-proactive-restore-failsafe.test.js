@@ -198,7 +198,7 @@ test('W683-F1 restored present enabled=1 row is hardened to enabled=0 and boots 
   assert.equal(transform.present, true);
   assert.equal(transform.changedCount, 1);
   assert.deepEqual(transform.changedRows, ['default']);
-  assert.equal(report.hardening.totals.tablesInPolicy, 26, 'hardening policy is unchanged');
+  assert.equal(report.hardening.totals.tablesInPolicy, 39, 'hardening policy is unchanged');
 
   const targetDb = new DatabaseSync(fixture.dbPath, { readOnly: true });
   try {

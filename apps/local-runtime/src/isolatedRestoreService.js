@@ -812,6 +812,70 @@ function readRestoredBlockingControlFacts(db) {
   };
 }
 
+export const ISOLATED_RESTORE_GOAL_APPROVAL_RECONCILIATION_SCHEMA = 'shall.isolated-full-restore.goal-approval-reconciliation.v1';
+
+/**
+ * Immutable goal-approval history that can still satisfy a goal's approval
+ * gate after the goals hardening rule paused the goal.
+ *
+ * goal_approvals is append-only by schema triggers (BEFORE UPDATE/DELETE
+ * abort), so restore MUST NOT rewrite it. Instead the restored target is
+ * reported as pending explicit owner reconciliation when the LATEST decision
+ * for any (goal, revision_hash, scope) of a PAUSED goal's CURRENT revision is
+ * 'approved': GoalService.#approvalPolicyBlockers reads exactly that row and
+ * would accept it after an explicit owner resume/complete. A rejected latest
+ * decision, an old-revision approval (hash mismatch) or a terminal goal's
+ * approval is not pending reconciliation.
+ *
+ * This returns deterministic facts only (no PII); the restore-drill evaluator
+ * adds the explicit `goal_approvals_pending_owner_reconciliation` blocker.
+ */
+export function readRestoredGoalApprovalReconciliation(db) {
+  const empty = {
+    schema: ISOLATED_RESTORE_GOAL_APPROVAL_RECONCILIATION_SCHEMA,
+    pendingOwnerReconciliation: false,
+    pendingDecisions: 0,
+    pendingGoals: [],
+    policy: 'goal_approvals is append-only by schema triggers (no INSERT/UPDATE/DELETE by restore); approved decisions for the current revision of a paused goal require explicit owner reconciliation before the restore-drill can pass',
+  };
+  const existing = new Set(databaseTableNames(db));
+  if (!existing.has('goal_approvals') || !existing.has('goals') || !existing.has('goal_revisions')) return empty;
+  const rows = db.prepare(`
+    SELECT a.id AS approval_id, a.goal_id AS goal_id, a.scope AS scope
+    FROM goal_approvals a
+    JOIN goals g ON g.id = a.goal_id
+    JOIN goal_revisions r ON r.goal_id = g.id AND r.version = g.current_revision
+    WHERE g.state = 'paused'
+      AND a.decision = 'approved'
+      AND a.revision_hash = r.content_hash
+      AND a.rowid = (
+        SELECT b.rowid FROM goal_approvals b
+        WHERE b.goal_id = a.goal_id
+          AND b.revision_hash = a.revision_hash
+          AND b.scope = a.scope
+        ORDER BY b.rowid DESC LIMIT 1
+      )
+    ORDER BY a.goal_id, a.scope, a.id
+  `).all();
+  if (rows.length === 0) return empty;
+  const byGoal = new Map();
+  for (const row of rows) {
+    const goalId = String(row.goal_id);
+    if (!byGoal.has(goalId)) byGoal.set(goalId, []);
+    const scopes = byGoal.get(goalId);
+    if (!scopes.includes(row.scope)) scopes.push(row.scope);
+  }
+  const pendingGoals = [...byGoal.entries()]
+    .map(([goalId, scopes]) => ({ goalId, scopes }))
+    .sort((a, b) => (a.goalId < b.goalId ? -1 : a.goalId > b.goalId ? 1 : 0));
+  return {
+    ...empty,
+    pendingOwnerReconciliation: true,
+    pendingDecisions: rows.length,
+    pendingGoals,
+  };
+}
+
 function runtimeCollectionCounts(collections) {
   const counts = {};
   for (const collection of RUNTIME_COLLECTION_NAMES) {
@@ -865,6 +929,7 @@ function buildRestoredRuntimeManifest({
   durableJobs,
   outbox,
   blockingControls,
+  goalApprovalReconciliation,
   databaseFile,
   credentialScan,
 }) {
@@ -940,6 +1005,7 @@ function buildRestoredRuntimeManifest({
         sealRule: 'planRuntimeRestore forces every restored record inactive pending reconciliation; revoked subjects stay revoked',
       },
     },
+    goalApprovalReconciliation,
   };
   const digest = sha256Hex(canonicalJson(payload));
   return {
@@ -958,6 +1024,7 @@ function buildRestoredRuntimeManifest({
     outbox,
     blockingControlCounts: blockingControls.counts,
     blockingControls,
+    goalApprovalReconciliation,
   };
 }
 
@@ -1029,6 +1096,19 @@ export const ISOLATED_RESTORE_HARDENING_TABLES = Object.freeze([
   'proactive_scan_settings',
   'agent_handoffs',
   'plugins',
+  'agent_definitions',
+  'agent_integrations',
+  'feature_overrides',
+  'game_budgets',
+  'game_monetization_policies',
+  'game_sandbox_entitlements',
+  'game_sandbox_wallets',
+  'model_champions',
+  'model_installations',
+  'objectives',
+  'project_agent_availability',
+  'providers',
+  'tenant_plans',
 ]);
 
 const HARDENING_REASON = 'isolated restore: pending owner reconciliation';
@@ -1045,6 +1125,20 @@ const HARDENING_WATCHDOG_RESULT_DIGEST = `sha256:${sha256Hex(HARDENING_WATCHDOG_
 // an empty list is a deny.
 const HARDENING_DEVICE_POLICY_DENY_PATHS_JSON = '["/__shall-isolated-restore-denied__"]';
 const HARDENING_DEVICE_POLICY_DENY_PROVIDERS_JSON = '["shall-isolated-restore-denied-provider"]';
+// Routing champion identifiers that can never match a real local model row.
+// The routers only prefer a champion whose model_identifier matches a live
+// local model, so a never-matching sentinel drops the champion preference
+// while keeping review/promoted history.
+const HARDENING_MODEL_CHAMPION_REVOKED_IDENTIFIER = '__shall-isolated-restore-revoked-champion__';
+// Sandbox ownership entitlements have a composite primary key
+// (game_id, product_id) and no status column. The product_id claim itself is
+// prefixed with a never-matching revoked-key prefix (the original id stays
+// readable after the prefix) so GameStudio.getMonetization no longer reports
+// the product as owned. The prefix is prepended to EVERY row whenever any row
+// is still un-prefixed, which keeps the sorted-JSON row identity order stable
+// (prepending a common prefix preserves lexicographic order); an all-prefixed
+// table is a no-op on a second run.
+const HARDENING_SANDBOX_ENTITLEMENT_REVOKED_PREFIX = '__shall-isolated-restore-revoked-entitlement__:';
 
 // The only credential-named columns left after EXCLUDED_TABLE_ROWS are
 // emptied. The scan below fails closed for any other secret-like column so a
@@ -1390,6 +1484,174 @@ const HARDENING_RULES = Object.freeze([
     sql: "UPDATE plugins SET enabled = 0, state = CASE WHEN state = 'enabled' THEN 'disabled' ELSE state END, updated_at = ? WHERE enabled <> 0 OR state = 'enabled'",
     params: (at) => [at],
     invariant: "SELECT COUNT(*) AS c FROM plugins WHERE enabled <> 0 OR state = 'enabled'",
+  },
+  {
+    // Agent definitions carry provider/model/device policy, scopes and
+    // budgets and are gated on lifecycle_status='active' by AgentOrg.assign
+    // and role selection. 'paused' is the same reversible lifecycle paused
+    // state emergency control writes; an owner must reconcile it explicitly.
+    table: 'agent_definitions',
+    columns: ['lifecycle_status'],
+    description: 'active agent definitions become lifecycle_status=paused (the same reversible pause emergency control uses); AgentOrg.assign and role selection refuse a non-active agent; role/name/policies/scopes/budgets are preserved',
+    sql: "UPDATE agent_definitions SET lifecycle_status = 'paused' WHERE lifecycle_status = 'active'",
+    params: () => [],
+    invariant: "SELECT COUNT(*) AS c FROM agent_definitions WHERE lifecycle_status = 'active'",
+  },
+  {
+    // Discovery inventory rows: selected/enabled are the owner's selection
+    // authority (setAgentEnabled requires selected; the UI lists enabled
+    // agents as ready). Clear both; keep installation/health metadata, which
+    // is re-verified live before any reuse.
+    table: 'agent_integrations',
+    idColumn: 'agent_key',
+    columns: ['enabled', 'selected', 'updated_at'],
+    description: 'enabled/selected agent integration selections are cleared (enabled=0, selected=0, updated_at stamped); installed/health/capability metadata is preserved as inventory, and an owner must re-select and enable explicitly',
+    sql: 'UPDATE agent_integrations SET enabled = 0, selected = 0, updated_at = ? WHERE enabled <> 0 OR selected <> 0',
+    params: (at) => [at],
+    invariant: 'SELECT COUNT(*) AS c FROM agent_integrations WHERE enabled <> 0 OR selected <> 0',
+  },
+  {
+    // Feature override rows are live entitlement grants: getPlanFeature(...)
+    // returns allowed=true when an unexpired override has enabled=1.
+    // Disabling the override (enabled=0) fails closed; limit/source/expiry
+    // history is kept so the owner can reconcile.
+    table: 'feature_overrides',
+    columns: ['enabled', 'updated_at'],
+    description: 'feature entitlement overrides are disabled (enabled=0, updated_at stamped); limit/source/expiry history is preserved; CommercialReadinessService.getPlanFeature returns allowed=false for a disabled override until an owner re-enables explicitly',
+    sql: 'UPDATE feature_overrides SET enabled = 0, updated_at = ? WHERE enabled <> 0',
+    params: (at) => [at],
+    invariant: 'SELECT COUNT(*) AS c FROM feature_overrides WHERE enabled <> 0',
+  },
+  {
+    // Game monthly spend limits are economic authority: checkCostIntent allows
+    // amountCents <= max(0, monthly_limit_cents - spent_cents). A zero limit
+    // denies every positive amount; spent_cents is kept as history.
+    table: 'game_budgets',
+    idColumn: 'game_id',
+    columns: ['monthly_limit_cents', 'updated_at'],
+    description: 'game monthly spend limits are set to 0 with updated_at stamped (remainingCents=0; checkCostIntent denies every positive amount); spent_cents and currency are preserved as history; an owner must set a new budget explicitly',
+    sql: 'UPDATE game_budgets SET monthly_limit_cents = 0, updated_at = ? WHERE monthly_limit_cents <> 0',
+    params: (at) => [at],
+    invariant: 'SELECT COUNT(*) AS c FROM game_budgets WHERE monthly_limit_cents <> 0',
+  },
+  {
+    // The sandbox switch gates earnSandboxSparks and purchaseSandboxProduct.
+    // The schema CHECK already forces real_payments_enabled=0 and ads_enabled=0.
+    table: 'game_monetization_policies',
+    idColumn: 'game_id',
+    columns: ['sandbox_enabled', 'updated_at'],
+    description: 'the game monetization sandbox flag is disabled (sandbox_enabled=0, updated_at stamped); real_payments_enabled/ads_enabled are schema CHECK-forced 0; earn/purchase refuse until the owner re-enables the sandbox explicitly',
+    sql: 'UPDATE game_monetization_policies SET sandbox_enabled = 0, updated_at = ? WHERE sandbox_enabled <> 0',
+    params: (at) => [at],
+    invariant: 'SELECT COUNT(*) AS c FROM game_monetization_policies WHERE sandbox_enabled <> 0 OR real_payments_enabled <> 0 OR ads_enabled <> 0',
+  },
+  {
+    // Composite-PK ownership claims (game_id, product_id). The product_id is
+    // the claim; prefixing every row (only when any row is un-prefixed) with a
+    // common revoked-key prefix makes every product no longer match a
+    // MONETIZATION_PRODUCTS id, preserves original ids inside the prefix and
+    // keeps the sorted-JSON row id order stable.
+    table: 'game_sandbox_entitlements',
+    idColumn: null,
+    columns: ['product_id'],
+    description: `sandbox product ownership claims are revoked by prefixing product_id with the never-matching revoked-key sentinel (original id retained after the prefix); source/granted_at history stays; GameStudio no longer reports owned products; the prefix is applied to every row whenever any row is un-prefixed so sorted-JSON row identities stay stable`,
+    sql: `UPDATE game_sandbox_entitlements SET product_id = '${HARDENING_SANDBOX_ENTITLEMENT_REVOKED_PREFIX}' || product_id
+      WHERE EXISTS (SELECT 1 FROM game_sandbox_entitlements WHERE substr(product_id, 1, ${HARDENING_SANDBOX_ENTITLEMENT_REVOKED_PREFIX.length}) <> '${HARDENING_SANDBOX_ENTITLEMENT_REVOKED_PREFIX}')`,
+    params: () => [],
+    invariant: `SELECT COUNT(*) AS c FROM game_sandbox_entitlements WHERE substr(product_id, 1, ${HARDENING_SANDBOX_ENTITLEMENT_REVOKED_PREFIX.length}) <> '${HARDENING_SANDBOX_ENTITLEMENT_REVOKED_PREFIX}'`,
+  },
+  {
+    // Virtual spark balances are economic state; zero them. The
+    // game_sandbox_ledger transaction history is append-only evidence and is
+    // preserved unchanged.
+    table: 'game_sandbox_wallets',
+    idColumn: 'game_id',
+    columns: ['balance_sparks', 'updated_at'],
+    description: 'sandbox spark wallets are zeroed (balance_sparks=0, updated_at stamped); game_sandbox_ledger history is preserved; an owner re-enabling the sandbox reconciles from 0',
+    sql: 'UPDATE game_sandbox_wallets SET balance_sparks = 0, updated_at = ? WHERE balance_sparks <> 0',
+    params: (at) => [at],
+    invariant: 'SELECT COUNT(*) AS c FROM game_sandbox_wallets WHERE balance_sparks <> 0',
+  },
+  {
+    // Model champions are a routing preference: the routers put a champion
+    // ahead of (or boost) the local model whose identifier matches. Replace
+    // the identifier with a never-matching revoked sentinel; review and
+    // promotion history columns stay intact. The table has PK task_category
+    // and no id column.
+    table: 'model_champions',
+    idColumn: 'task_category',
+    columns: ['model_identifier', 'updated_at'],
+    description: 'routing champion model identifiers are replaced with a never-matching revoked sentinel (updated_at stamped); model_version/review_id/promoted_at history is preserved; routers fall back to standard live evidence ranking until an owner re-promotes explicitly',
+    sql: `UPDATE model_champions SET model_identifier = '${HARDENING_MODEL_CHAMPION_REVOKED_IDENTIFIER}', updated_at = ? WHERE model_identifier <> '${HARDENING_MODEL_CHAMPION_REVOKED_IDENTIFIER}'`,
+    params: (at) => [at],
+    invariant: `SELECT COUNT(*) AS c FROM model_champions WHERE model_identifier <> '${HARDENING_MODEL_CHAMPION_REVOKED_IDENTIFIER}'`,
+  },
+  {
+    // Installation records are display metadata only (the routers never read
+    // them), but a restored 'installed' row is still an availability claim.
+    // Use a non-installed state value (the schema has no enum CHECK); the
+    // state column follows the unique composite key, so sorted-JSON identity
+    // order is stable.
+    table: 'model_installations',
+    idColumn: null,
+    columns: ['state'],
+    description: 'restored model installation states become pending_reconciliation (no schema CHECK exists; path/disk/measurements/installed_at stay); no installation is reported as installed until re-recorded; the unique composite key determines the sorted-JSON row identity order',
+    sql: "UPDATE model_installations SET state = 'pending_reconciliation' WHERE state <> 'pending_reconciliation'",
+    params: () => [],
+    invariant: "SELECT COUNT(*) AS c FROM model_installations WHERE state <> 'pending_reconciliation'",
+  },
+  {
+    // Mission execution (assess/planning/ready/active/monitoring, step
+    // authorize/queue/start/verify/review) is gated on mission_status plus the
+    // append-only mission_events execution projection. Suspend every
+    // non-draft non-terminal mission (status synced to 'blocked' as the
+    // MissionService TRANSITIONS do); mission_events and objectives
+    // authorization scope fields are history and stay untouched.
+    table: 'objectives',
+    columns: ['mission_status', 'status', 'updated_at'],
+    description: "non-draft non-terminal mission statuses become mission_status=suspended with status=blocked and updated_at stamped; mission_events history (including any prior owner execution authorization) is preserved but MissionService refuses authorize/queue/start/verify while suspended; draft/terminal/suspended missions stay; an owner re-activates explicitly",
+    sql: "UPDATE objectives SET mission_status = 'suspended', status = 'blocked', updated_at = ? WHERE mission_status IN ('assessing','planning','ready','active','monitoring','waiting','blocked','reviewing','verified')",
+    params: (at) => [at],
+    invariant: "SELECT COUNT(*) AS c FROM objectives WHERE mission_status IN ('assessing','planning','ready','active','monitoring','waiting','blocked','reviewing','verified')",
+  },
+  {
+    // Project-level agent availability rows are (today) not read by routing
+    // yet (documented future per-project restriction) but the enabled flag is
+    // a permission claim: clear it. Composite PK gives a stable sorted-JSON
+    // identity (enabled/updated_at follow the unique key columns).
+    table: 'project_agent_availability',
+    idColumn: null,
+    columns: ['enabled', 'updated_at'],
+    description: 'project→agent availability rows are disabled (enabled=0, updated_at stamped); the (project_id, agent_key) mapping is kept for owner reconciliation; currently documented as not wired to routing, so this is defensive fail-closed hardening',
+    sql: 'UPDATE project_agent_availability SET enabled = 0, updated_at = ? WHERE enabled <> 0',
+    params: (at) => [at],
+    invariant: 'SELECT COUNT(*) AS c FROM project_agent_availability WHERE enabled <> 0',
+  },
+  {
+    // providers.auth_status='authenticated' is the live gate used by the
+    // router candidate query, execution providerEligibility and
+    // evaluateAdapter; eligibility_json.unattendedEligible is the second
+    // gate. Reset auth to 'not_authenticated' and clear the eligibility JSON
+    // (the empty-object default) so no restored provider is usable; the
+    // user/kind/display_name rows stay for owner reconciliation.
+    table: 'providers',
+    columns: ['auth_status', 'eligibility_json'],
+    description: "provider auth_status is reset to 'not_authenticated' and eligibility_json cleared to '{}' (the default), removing both the authenticated and unattended-eligible gates; the provider rows/user/kind/display_name stay; router candidate query, execution providerEligibility and evaluateAdapter all refuse it until an owner re-authenticates explicitly",
+    sql: "UPDATE providers SET auth_status = 'not_authenticated', eligibility_json = '{}' WHERE auth_status IS NOT 'not_authenticated' OR eligibility_json <> '{}'",
+    params: () => [],
+    invariant: "SELECT COUNT(*) AS c FROM providers WHERE auth_status IS NOT 'not_authenticated' OR eligibility_json <> '{}'",
+  },
+  {
+    // tenant_plans.status='active' is the entitlement gate
+    // (getPlanFeature returns allowed=false when the plan is not active).
+    // Suspend active plans; edition/assignment history stays.
+    table: 'tenant_plans',
+    idColumn: 'tenant_id',
+    columns: ['status', 'updated_at'],
+    description: "active tenant plan assignments are suspended (status=suspended, updated_at stamped); edition_id/assigned_by/assigned_at/note are preserved; CommercialReadinessService.getPlanFeature returns allowed=false ('plan is suspended') until an owner re-assigns explicitly",
+    sql: "UPDATE tenant_plans SET status = 'suspended', updated_at = ? WHERE status = 'active'",
+    params: (at) => [at],
+    invariant: "SELECT COUNT(*) AS c FROM tenant_plans WHERE status = 'active'",
   },
 ]);
 
@@ -3334,6 +3596,7 @@ export function verifyRestoreRuntimeManifest({ targetDir, passphrase } = {}) {
   let actualDurableJobs;
   let actualOutbox;
   let actualBlockingControls;
+  let actualGoalApprovalReconciliation;
   let actualActiveInvariantViolations;
   let actualCredentialScan;
   try {
@@ -3347,6 +3610,7 @@ export function verifyRestoreRuntimeManifest({ targetDir, passphrase } = {}) {
     actualDurableJobs = sealRestoredDurableJobCollections(db);
     actualOutbox = readRestoredOutboxFacts(db);
     actualBlockingControls = readRestoredBlockingControlFacts(db);
+    actualGoalApprovalReconciliation = readRestoredGoalApprovalReconciliation(db);
     actualCredentialScan = scanRestoreCredentialValues(db);
     actualActiveInvariantViolations = [];
     {
@@ -3524,6 +3788,10 @@ export function verifyRestoreRuntimeManifest({ targetDir, passphrase } = {}) {
     !== actualBlockingControls.counts.emergencyStopsRequested + actualBlockingControls.counts.emergencyStopsConfirmed) {
     tampered('sealed runtime manifest blocking control active count is inconsistent');
   }
+  if (!isPlainObject(manifest.goalApprovalReconciliation)
+    || canonicalJson(manifest.goalApprovalReconciliation) !== canonicalJson(actualGoalApprovalReconciliation)) {
+    tampered('sealed runtime manifest goal-approval reconciliation facts do not match the restored DB');
+  }
   if (actualActiveInvariantViolations.length > 0) {
     tampered(`restored target still contains ${actualActiveInvariantViolations.length} active/unsafe hardening table(s): ${actualActiveInvariantViolations.map((entry) => `${entry.table}:${entry.count}`).join(', ')}`);
   }
@@ -3559,6 +3827,7 @@ export function verifyRestoreRuntimeManifest({ targetDir, passphrase } = {}) {
       preserved: actualBlockingControls.preserved,
       counts: actualBlockingControls.counts,
     },
+    goalApprovalReconciliation: actualGoalApprovalReconciliation,
   };
 }
 
@@ -4154,6 +4423,20 @@ export function restoreFullDatabaseBackup({
         proactiveScanSettings: 'a PRESENT restored proactive_scan_settings.enabled is set to 0 with updated_at stamped; interval_ms is preserved. No row is inserted when absent (hardening keeps row counts unchanged): app.js arms the scheduler only from an explicit present enabled=1 row, so an absent row stays disabled and the owner must opt in explicitly (W683-F1 follow-up)',
         agentHandoffs: 'ready agent_handoffs are cancelled with updated_at stamped; imported/cancelled history and result text are preserved (a cancelled row is not importable but remains owner-readable/exportable: exportMarkdown has no status gate)',
         plugins: 'enabled plugins become enabled=0/state=disabled with updated_at stamped; installed/disabled/suspended rows and manifests/config are preserved and the owner re-enables explicitly',
+        agentDefinitions: 'active agent_definitions rows become lifecycle_status=paused (the same reversible pause emergency control writes); AgentOrg.assign and role selection refuse a non-active agent; scopes/budgets/policies are preserved',
+        agentIntegrations: 'enabled/selected agent_integrations rows become enabled=0/selected=0 with updated_at stamped; inventory (installed/health/capabilities) is preserved and an owner re-selects/enables explicitly',
+        featureOverrides: 'feature_overrides enabled=1 become enabled=0 with updated_at stamped; limit/source/expiry history is preserved; getPlanFeature returns allowed=false until the owner re-enables',
+        gameBudgets: 'game_budgets.monthly_limit_cents is set to 0 with updated_at stamped (remainingCents 0; checkCostIntent denies every positive amount); spent_cents stays as history',
+        gameMonetizationPolicies: 'game_monetization_policies.sandbox_enabled=1 becomes 0 with updated_at stamped; real_payments_enabled/ads_enabled stay CHECK-forced 0; earn/purchase refuse until the owner re-enables the sandbox',
+        gameSandboxEntitlements: 'game_sandbox_entitlements.product_id is prefixed with the never-matching revoked-entitlement sentinel (original id recoverable after the prefix) whenever any row is un-prefixed; source/granted_at history stays; composite-PK synthetic row ids stay stable because a common prefix preserves sorted-JSON order',
+        gameSandboxWallets: 'game_sandbox_wallets.balance_sparks becomes 0 with updated_at stamped; game_sandbox_ledger history is preserved',
+        modelChampions: 'model_champions.model_identifier is replaced with a never-matching revoked-champion sentinel with updated_at stamped; model_version/review_id/promoted_at history stays; routers fall back to standard live ranking',
+        modelInstallations: 'model_installations.state becomes pending_reconciliation (non-installed); path/disk/measurements/installed_at stay; composite-PK synthetic row ids stay stable (state follows the unique key columns)',
+        objectives: 'non-draft non-terminal objectives.mission_status becomes suspended and status becomes blocked with updated_at stamped; mission_events (incl. prior execution authorization) is preserved but MissionService refuses authorize/queue/start/verify while suspended',
+        projectAgentAvailability: 'project_agent_availability.enabled becomes 0 with updated_at stamped; the (project_id, agent_key) mapping stays; the table is documented as not wired to routing, so this is defensive',
+        providers: "providers.auth_status becomes 'not_authenticated' and eligibility_json '{}'; router candidate query, execution providerEligibility and evaluateAdapter all refuse the provider until an owner re-authenticates",
+        tenantPlans: 'active tenant_plans.status becomes suspended with updated_at stamped; edition/assignment history stays; getPlanFeature returns allowed=false for the suspended plan',
+        goalApprovalReconciliation: 'goal_approvals is append-only and never touched; approved latest decisions for the current revision of a paused goal are sealed in the manifest as pendingOwnerReconciliation and the restore-drill evaluator adds goal_approvals_pending_owner_reconciliation so the restore cannot pass without explicit owner reconciliation',
         blockingControls: 'createApp emergency_stops/freeze_scopes/stop_targets/stop_events and stop_control_gates are safety barriers, not work: restored rows are preserved fail-closed and sealed as runtime.blockingControls counts (restore never lifts a stop)',
       },
     };
@@ -4282,6 +4565,7 @@ export function restoreFullDatabaseBackup({
     let durableJobCounts = null;
     let outboxCounts = null;
     let blockingControlCounts = null;
+    let goalApprovalReconciliation = null;
     if (schemaVerified) {
       const runtimeDb = new DatabaseSync(`${pathToFileURL(finalDbPath).href}?immutable=1`, { readOnly: true });
       let runtimeCollections;
@@ -4296,6 +4580,7 @@ export function restoreFullDatabaseBackup({
         durableJobs = sealRestoredDurableJobCollections(runtimeDb);
         outbox = readRestoredOutboxFacts(runtimeDb);
         blockingControls = readRestoredBlockingControlFacts(runtimeDb);
+        goalApprovalReconciliation = readRestoredGoalApprovalReconciliation(runtimeDb);
       } finally {
         runtimeDb.close();
       }
@@ -4308,6 +4593,7 @@ export function restoreFullDatabaseBackup({
         durableJobs,
         outbox,
         blockingControls,
+        goalApprovalReconciliation,
         databaseFile: internal.meta.db.targetName,
         credentialScan: hardeningResult.credentialScan,
       });
@@ -4317,6 +4603,7 @@ export function restoreFullDatabaseBackup({
       durableJobCounts = built.durableJobCounts;
       outboxCounts = built.outboxCounts;
       blockingControlCounts = built.blockingControlCounts;
+      goalApprovalReconciliation = built.goalApprovalReconciliation;
     }
     const runtimeSnapshot = runtimeManifest !== null
       ? {
@@ -4383,6 +4670,7 @@ export function restoreFullDatabaseBackup({
       securitySnapshot,
       accountEvidence,
       hardening,
+      goalApprovalReconciliation,
       runtimeSnapshot,
       runtimeManifest,
       profileFiles: {
@@ -4551,6 +4839,7 @@ export function restoreFullDatabaseBackup({
       hardening,
       runtimeSnapshot,
       runtimeManifest,
+      goalApprovalReconciliation,
       profileFiles: reportBase.profileFiles,
       report: reportBase,
       manifest: internal.manifest,

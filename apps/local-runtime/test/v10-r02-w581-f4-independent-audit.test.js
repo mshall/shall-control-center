@@ -7,7 +7,7 @@
 // The audited commit is 03c7fb8856066bf62e4e47fec333b5cc29fd9780 (w659) on
 // base a8d7409463345b05e2c06aa75b7eeaae94ac356f. This file does not import or
 // extend the worker's test; it builds its own fixtures and assertions for:
-//   - both 26-table registries and the restoreDrill evaluator;
+//   - both 39-table registries and the restoreDrill evaluator;
 //   - every non-terminal preview state, COALESCE edge cases and terminal-history
 //     byte preservation; preview child evidence preservation;
 //   - real PreviewService denial on restored rows (including click), with
@@ -195,7 +195,7 @@ function createFixture(t, { withWatchdog = false } = {}) {
   const ran = migrate(db);
   assert.equal(ran.length, EXPECTED_SCHEMA_VERSION);
   // createApp installs this additive runtime table on the canonical store; it
-  // is one of the 26 policy tables and would otherwise be honestly reported as
+  // is one of the 39 policy tables and would otherwise be honestly reported as
   // absent. Install the real schema so the fixture exercises the full policy.
   db.exec(OUTBOX_SCHEMA_SQL);
   assert.equal(db.prepare("SELECT 1 AS present FROM sqlite_master WHERE type = 'table' AND name = 'watchdog_recovery_checkpoints'").get(), undefined,
@@ -346,7 +346,7 @@ function createFixture(t, { withWatchdog = false } = {}) {
 
   if (withWatchdog) {
     // Runtime-created tables plus one open checkpoint: proves a fully present
-    // 26-table policy checks all 26 invariants and reports the watchdog row.
+    // 39-table policy checks all 39 invariants and reports the watchdog row.
     const watchdog = createWatchdogRecoveryStore(db, { now: () => Date.parse(AT) });
     watchdog.recordCheckpoint({
       runId: 'wd_w661_audit_open', cursor: 2, state: { phase: 'dispatching', attempt: 1 },
@@ -386,12 +386,12 @@ function createArchive(fixture, now = BACKUP_ISO) {
   });
 }
 
-test('W581-F4 independent audit: 26-table policy binds preview_sessions end to end; restored operations are denied; counts and history are honest', {
+test('W581-F4 independent audit: 39-table policy binds preview_sessions end to end; restored operations are denied; counts and history are honest', {
   timeout: 300_000,
 }, async (t) => {
-  assert.equal(ISOLATED_RESTORE_HARDENING_TABLES.length, 26);
-  assert.equal(new Set(ISOLATED_RESTORE_HARDENING_TABLES).size, 26);
-  assert.equal(RESTORE_DRILL_HARDENING_TABLES.length, 26);
+  assert.equal(ISOLATED_RESTORE_HARDENING_TABLES.length, 39);
+  assert.equal(new Set(ISOLATED_RESTORE_HARDENING_TABLES).size, 39);
+  assert.equal(RESTORE_DRILL_HARDENING_TABLES.length, 39);
   assert.deepEqual(
     [...RESTORE_DRILL_HARDENING_TABLES].slice().sort(),
     [...ISOLATED_RESTORE_HARDENING_TABLES].slice().sort(),
@@ -453,11 +453,11 @@ test('W581-F4 independent audit: 26-table policy binds preview_sessions end to e
   assert.equal(hardening.transactional, true);
   assert.equal(hardening.at, RESTORE_ISO);
 
-  // Policy/report counts must describe all 26 policy tables, including an
+  // Policy/report counts must describe all 39 policy tables, including an
   // absent runtime-created watchdog table, without silently dropping it.
-  assert.equal(hardening.totals.tablesInPolicy, 26);
-  assert.equal(hardening.transformations.length, 26);
-  assert.equal(new Set(hardening.transformations.map((entry) => entry.table)).size, 26);
+  assert.equal(hardening.totals.tablesInPolicy, 39);
+  assert.equal(hardening.transformations.length, 39);
+  assert.equal(new Set(hardening.transformations.map((entry) => entry.table)).size, 39);
   assert.deepEqual(
     hardening.transformations.map((entry) => entry.table).slice().sort(),
     [...ISOLATED_RESTORE_HARDENING_TABLES].slice().sort(),
@@ -469,7 +469,7 @@ test('W581-F4 independent audit: 26-table policy binds preview_sessions end to e
     'migrate-only fixture has no lazy watchdog table; report must disclose that honestly');
   for (const added of ['device_policies', 'project_devices', 'permission_proposals',
     'proactive_scan_settings', 'agent_handoffs', 'plugins']) assert.equal(present[added], true);
-  assert.equal(hardening.totals.invariantsChecked, 25);
+  assert.equal(hardening.totals.invariantsChecked, 38);
   assert.equal(hardening.totals.tablesChanged, 3);
   assert.equal(hardening.totals.rowsChanged, 8);
   assert.equal(report.dataComparison.hardening.tablesChanged, 3);
@@ -508,7 +508,7 @@ test('W581-F4 independent audit: 26-table policy binds preview_sessions end to e
   assert.equal(receipts.length, 2);
   const receiptHardening = receipts[1].hardening;
   assert.deepEqual(receiptHardening.totals, hardening.totals);
-  assert.equal(receiptHardening.transformations.length, 26);
+  assert.equal(receiptHardening.transformations.length, 39);
   const receiptPreview = receiptHardening.transformations.find((entry) => entry.table === 'preview_sessions');
   assert.equal(receiptPreview.changedCount, 6);
   assert.deepEqual(receiptPreview.changedRows.slice().sort(), openIds.slice().sort());
@@ -801,7 +801,7 @@ test('W581-F4 independent audit: 26-table policy binds preview_sessions end to e
   assert.equal(existsSync(join(tamperDir, 'restore-audit', 'recovery-report.json')), true);
 });
 
-test('W581-F4 independent audit: hardening SQL abort and invariant failure roll back and publish no target; a fully present policy checks all 26 invariants', {
+test('W581-F4 independent audit: hardening SQL abort and invariant failure roll back and publish no target; a fully present policy checks all 39 invariants', {
   timeout: 300_000,
 }, async (t) => {
   const fixture = createFixture(t, { withWatchdog: true });
@@ -810,7 +810,7 @@ test('W581-F4 independent audit: hardening SQL abort and invariant failure roll 
   const cleanVerified = verifyFullDatabaseBackup({ archivePath: cleanArchive.archivePath, passphrase: PASSPHRASE });
   assert.equal(cleanVerified.ok, true);
 
-  // Clean baseline: all 26 tables are present, so all 26 invariants run.
+  // Clean baseline: all 39 tables are present, so all 39 invariants run.
   const cleanTarget = join(fixture.root, 'clean-target');
   const cleanRestore = restoreFullDatabaseBackup({
     archivePath: cleanArchive.archivePath, passphrase: PASSPHRASE, targetDir: cleanTarget,
@@ -818,9 +818,9 @@ test('W581-F4 independent audit: hardening SQL abort and invariant failure roll 
   });
   assert.equal(cleanRestore.ok, true);
   const cleanReport = readReport(cleanTarget);
-  assert.equal(cleanReport.hardening.totals.tablesInPolicy, 26);
-  assert.equal(cleanReport.hardening.totals.invariantsChecked, 26);
-  assert.equal(cleanReport.hardening.transformations.length, 26);
+  assert.equal(cleanReport.hardening.totals.tablesInPolicy, 39);
+  assert.equal(cleanReport.hardening.totals.invariantsChecked, 39);
+  assert.equal(cleanReport.hardening.transformations.length, 39);
   assert.ok(cleanReport.hardening.transformations.every((entry) => entry.present === true));
   assert.equal(cleanReport.hardening.totals.tablesChanged, 4);
   assert.equal(cleanReport.hardening.totals.rowsChanged, 9);
@@ -903,8 +903,8 @@ test('W581-F4 independent audit: hardening SQL abort and invariant failure roll 
   });
   assert.equal(retry.ok, true);
   const retryReport = readReport(retryTarget);
-  assert.equal(retryReport.hardening.totals.tablesInPolicy, 26);
-  assert.equal(retryReport.hardening.totals.invariantsChecked, 26);
+  assert.equal(retryReport.hardening.totals.tablesInPolicy, 39);
+  assert.equal(retryReport.hardening.totals.invariantsChecked, 39);
   assert.equal(retryReport.hardening.totals.rowsChanged, 9);
   assert.equal(verifyRestoreRuntimeManifest({ targetDir: retryTarget, passphrase: PASSPHRASE }).ok, true);
   const retryDb = new DatabaseSync(join(retryTarget, 'shall-control-center.db'), { readOnly: true });

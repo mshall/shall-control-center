@@ -14,7 +14,7 @@
 //   - a restored target with NO proactive_scan_settings row boots disabled
 //     even when SHALL_PROACTIVE_SCAN_MS supplies a positive interval;
 //   - a restored PRESENT enabled=1 row is still hardened to enabled=0 with the
-//     interval preserved, no row is inserted, the 26-table policy and the
+//     interval preserved, no row is inserted, the 39-table policy and the
 //     restoreDrill table list are unchanged, and the target boots disabled;
 //   - an un-restored saved enabled=1 row still auto-arms at boot and its saved
 //     interval wins over the env default; enabled=0 stays off;
@@ -171,7 +171,7 @@ test('AUDIT R02-W683-F1: restored absent row boots disabled despite env interval
   assert.match(report.hardening.schemaNotes.proactiveScanSettings, /absent/i);
   assert.match(report.hardening.schemaNotes.proactiveScanSettings, /disabled/i);
   assert.doesNotMatch(report.hardening.schemaNotes.proactiveScanSettings, /NOT hardened|RESIDUAL/);
-  assert.equal(report.hardening.totals.tablesInPolicy, 26, 'the 26-table policy is unchanged');
+  assert.equal(report.hardening.totals.tablesInPolicy, 39, 'the 39-table policy is unchanged');
   const pre = new DatabaseSync(fixture.dbPath, { readOnly: true });
   try {
     assert.equal(pre.prepare('SELECT COUNT(*) AS c FROM proactive_scan_settings').get().c, 0,
@@ -253,9 +253,9 @@ test('AUDIT R02-W683-F1: restored present enabled=1 row is hardened UPDATE-only 
   assert.match(transform.rule, /NO ROW IS INSERTED/i);
   assert.doesNotMatch(transform.rule, /DOCUMENTED RESIDUAL/);
   assert.doesNotMatch(report.hardening.schemaNotes.proactiveScanSettings, /NOT hardened|RESIDUAL/);
-  assert.equal(report.hardening.totals.tablesInPolicy, 26, '26-table policy unchanged');
-  assert.equal(ISOLATED_RESTORE_HARDENING_TABLES.length, 26);
-  assert.equal(RESTORE_DRILL_HARDENING_TABLES.length, 26, 'restoreDrill hardening registry length unchanged');
+  assert.equal(report.hardening.totals.tablesInPolicy, 39, '39-table policy unchanged');
+  assert.equal(ISOLATED_RESTORE_HARDENING_TABLES.length, 39);
+  assert.equal(RESTORE_DRILL_HARDENING_TABLES.length, 39, 'restoreDrill hardening registry length unchanged');
   assert.deepEqual([...ISOLATED_RESTORE_HARDENING_TABLES].sort(), [...RESTORE_DRILL_HARDENING_TABLES].sort(),
     'restoreDrill and the hardening engine still classify the same tables');
   assert.ok(ISOLATED_RESTORE_HARDENING_TABLES.includes('proactive_scan_settings'));

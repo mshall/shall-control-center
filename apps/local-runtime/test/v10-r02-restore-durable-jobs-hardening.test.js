@@ -130,6 +130,19 @@ const EXPECTED_TRANSFORMATION_COUNTS = Object.freeze([
   ['proactive_scan_settings', 0],
   ['agent_handoffs', 0],
   ['plugins', 0],
+  ['agent_definitions', 1],
+  ['agent_integrations', 0],
+  ['feature_overrides', 0],
+  ['game_budgets', 0],
+  ['game_monetization_policies', 0],
+  ['game_sandbox_entitlements', 0],
+  ['game_sandbox_wallets', 0],
+  ['model_champions', 0],
+  ['model_installations', 0],
+  ['objectives', 0],
+  ['project_agent_availability', 0],
+  ['providers', 0],
+  ['tenant_plans', 0],
 ]);
 
 const EXPECTED_BLOCKING_CONTROL_COUNTS = Object.freeze({
@@ -439,6 +452,10 @@ test('SW-582/R02: restore neutralises every durable job/lease/claim table, clear
       'watchdog_recovery_checkpoints', 'preview_sessions',
       'device_policies', 'project_devices', 'permission_proposals',
       'proactive_scan_settings', 'agent_handoffs', 'plugins',
+      'agent_definitions', 'agent_integrations', 'feature_overrides',
+      'game_budgets', 'game_monetization_policies', 'game_sandbox_entitlements',
+      'game_sandbox_wallets', 'model_champions', 'model_installations',
+      'objectives', 'project_agent_availability', 'providers', 'tenant_plans',
     ],
   );
   assert.equal(ISOLATED_RESTORE_DURABLE_JOB_COLLECTIONS.length, 12);
@@ -471,7 +488,7 @@ test('SW-582/R02: restore neutralises every durable job/lease/claim table, clear
   assert.equal(report.hardening.schema, ISOLATED_RESTORE_HARDENING_SCHEMA);
   assert.equal(report.hardening.applied, true);
   assert.equal(report.hardening.transactional, true);
-  assert.equal(report.hardening.totals.rowsChanged, 19);
+  assert.equal(report.hardening.totals.rowsChanged, 20);
   assert.deepEqual(
     report.hardening.transformations.map((entry) => [entry.table, entry.changedCount]),
     EXPECTED_TRANSFORMATION_COUNTS,
@@ -486,7 +503,7 @@ test('SW-582/R02: restore neutralises every durable job/lease/claim table, clear
 
   const receipts = readReceipts(targetDir);
   assert.equal(receipts.length, 2);
-  assert.equal(receipts[1].hardening.totals.rowsChanged, 19);
+  assert.equal(receipts[1].hardening.totals.rowsChanged, 20);
   assert.deepEqual(receipts[1].runtime.durableJobCounts, EXPECTED_DURABLE_JOB_COUNTS);
   assert.deepEqual(receipts[1].runtime.blockingControlCounts, EXPECTED_BLOCKING_CONTROL_COUNTS);
   assert.equal(verifyRestoreAuditChain({ targetDir }).ok, true);
@@ -728,12 +745,12 @@ test('SW-582/R02: restore neutralises every durable job/lease/claim table, clear
   assert.deepEqual(drill.blockers, []);
   assert.equal(drill.checks.data.ok, true);
   assert.equal(drill.checks.data.hardening.applied, true);
-  assert.equal(drill.checks.data.hardening.rowsChanged, 19);
+  assert.equal(drill.checks.data.hardening.rowsChanged, 20);
   assert.equal(drill.checks.runtime.ok, true);
   assert.equal(drill.checks.runtime.allInactive, true);
   assert.deepEqual(drill.checks.runtime.durableJobCounts, EXPECTED_DURABLE_JOB_COUNTS);
   assert.deepEqual(drill.checks.runtime.blockingControlCounts, EXPECTED_BLOCKING_CONTROL_COUNTS);
-  assert.equal(evaluation.input.hardening.transformations.length, 11);
+  assert.equal(evaluation.input.hardening.transformations.length, 12);
   assert.deepEqual(evaluation.input.targetAfter.blockingControls.counts, EXPECTED_BLOCKING_CONTROL_COUNTS);
 
   // Dispatch / claim attempts: the real DurablePromptScheduler finds no work
@@ -862,7 +879,7 @@ test('SW-582/R02: a second-generation backup/restore is idempotent and keeps eve
   const target1 = join(fixture.root, 'restore-generation-1');
   const first = restore(fixture, created.archivePath, target1);
   assert.equal(first.ok, true);
-  assert.equal(first.hardening.totals.rowsChanged, 19);
+  assert.equal(first.hardening.totals.rowsChanged, 20);
 
   const outDir2 = join(fixture.root, 'archives-generation-2');
   mkdirSync(outDir2, { mode: 0o700 });

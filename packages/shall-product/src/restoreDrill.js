@@ -79,6 +79,19 @@ export const RESTORE_DRILL_HARDENING_TABLES = Object.freeze([
   'proactive_scan_settings',
   'agent_handoffs',
   'plugins',
+  'agent_definitions',
+  'agent_integrations',
+  'feature_overrides',
+  'game_budgets',
+  'game_monetization_policies',
+  'game_sandbox_entitlements',
+  'game_sandbox_wallets',
+  'model_champions',
+  'model_installations',
+  'objectives',
+  'project_agent_availability',
+  'providers',
+  'tenant_plans',
 ]);
 export const RESTORE_DRILL_DURABLE_JOB_COLLECTIONS = Object.freeze([
   'schedule_runs',
@@ -254,6 +267,7 @@ const ISSUE_SUFFIXES = Object.freeze({
   RUNTIME_PENDING_RECONCILIATION_MISSING: 'runtime_pending_reconciliation_missing',
   RUNTIME_STATE_INVALID: 'runtime_state_invalid',
   HARDENING_EVIDENCE_INVALID: 'hardening_evidence_invalid',
+  GOAL_APPROVALS_PENDING_OWNER_RECONCILIATION: 'goal_approvals_pending_owner_reconciliation',
   SCHEDULE_ENABLED: 'schedule_enabled',
   SCHEDULE_NEXT_RUN: 'schedule_next_run',
   DEVICE_TRUSTED: 'device_trusted',
@@ -2134,6 +2148,64 @@ function checkRuntime(input, add) {
   };
 }
 
+/**
+ * goal_approvals is append-only by schema triggers (no restore mutation).
+ * The service verifier re-derives this reconciliation fact from the restored
+ * DB and seals it in the runtime manifest. When the latest decision for any
+ * (goal, revision_hash, scope) of a PAUSED goal's CURRENT revision is
+ * 'approved', an explicit owner resume/complete would still satisfy the
+ * GoalService approval gate: the drill must block instead of claiming pass.
+ */
+function checkGoalApprovalReconciliation(input, add) {
+  const facts = isPlainObject(input) ? input.goalApprovalReconciliation : undefined;
+  if (facts === undefined || facts === null) {
+    // Direct/older evaluator inputs do not carry the sealed reconciliation
+    // facts; the service adapter forwards them whenever the verified runtime
+    // manifest is present. No goal-approval claim is made here in that case.
+    return {
+      evaluated: false,
+      pendingOwnerReconciliation: null,
+      pendingDecisions: null,
+      pendingGoalIds: [],
+    };
+  }
+  if (!isPlainObject(facts)
+    || typeof facts.pendingOwnerReconciliation !== 'boolean'
+    || !isSafeNonNegativeInteger(facts.pendingDecisions)
+    || !Array.isArray(facts.pendingGoals)) {
+    add(I.GOAL_APPROVALS_PENDING_OWNER_RECONCILIATION,
+      'goal-approval reconciliation facts are malformed; no pass is claimed', {});
+    return {
+      evaluated: false,
+      pendingOwnerReconciliation: null,
+      pendingDecisions: null,
+      pendingGoalIds: [],
+    };
+  }
+  const pendingGoalIds = [];
+  for (const entry of facts.pendingGoals) {
+    if (isPlainObject(entry) && isNonEmptyString(entry.goalId) && !pendingGoalIds.includes(entry.goalId)) {
+      pendingGoalIds.push(entry.goalId);
+    }
+  }
+  pendingGoalIds.sort(compareSortedStrings);
+  const pending = facts.pendingOwnerReconciliation === true
+    || facts.pendingDecisions > 0 || pendingGoalIds.length > 0;
+  if (pending) {
+    add(I.GOAL_APPROVALS_PENDING_OWNER_RECONCILIATION,
+      `restored append-only goal_approvals still hold approved decision(s) for the current revision of ${pendingGoalIds.length} paused goal(s); explicit owner reconciliation is required before this restore can pass`, {
+        pendingDecisions: facts.pendingDecisions,
+        pendingGoalIds,
+      });
+  }
+  return {
+    evaluated: true,
+    pendingOwnerReconciliation: pending,
+    pendingDecisions: facts.pendingDecisions,
+    pendingGoalIds,
+  };
+}
+
 function checkExclusions(input, plan, add) {
   const source = isPlainObject(input.sourceBefore) ? input.sourceBefore : null;
   const sourceExcluded = source && isPlainObject(source.excluded) ? source.excluded : null;
@@ -2444,6 +2516,7 @@ export function evaluateRestoreRehearsal(input, options) {
   collect('audit', (add) => checkAudit(input, add));
   collect('security', (add) => checkSecurity(input, add));
   collect('runtime', (add) => checkRuntime(input, add));
+  collect('goalApprovals', (add) => checkGoalApprovalReconciliation(input, add));
   collect('exclusions', (add) => checkExclusions(input, plan, add));
   collect('measured', (add) => checkReceipts(input, plan, add, checks.data.summary));
 
@@ -2453,11 +2526,12 @@ export function evaluateRestoreRehearsal(input, options) {
   const audit = checks.audit;
   const security = checks.security;
   const runtime = checks.runtime;
+  const goalApprovals = checks.goalApprovals;
   const isolation = checks.isolation;
   const exclusions = checks.exclusions;
   const measured = checks.measured;
 
-  const diffIdentical = data.ok && files.ok && schema.ok && audit.ok && security.ok && runtime.ok;
+  const diffIdentical = data.ok && files.ok && schema.ok && audit.ok && security.ok && runtime.ok && goalApprovals.ok;
 
   const recoveryEvidence = {
     planDigest: plan.planDigest,
