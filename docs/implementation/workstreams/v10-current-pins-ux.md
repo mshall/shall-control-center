@@ -1,0 +1,107 @@
+# V10 — CURRENT-PINS-UX: batch current-validation pin refresh after the integrated local-first UX wave (b0e012c8)
+
+> **Status:** PIN REFRESH / FIXTURE_TESTED — no product source edit. Current-validation pins reconciled to stable integrated candidate **b0e012c80f5b7696b3faa1f4844214f53fe8f65a**. Help stays **RED / reviewed:false**, 18 critical pending / 0 independent, H08 **1039 / 997 / 42 / 95.96% RED**. No full `npm test`; no Keychain/SecureStore/credentials test; no browser run.
+> **Task:** `CURRENT-PINS-UX` (w678) · **Branch:** `swarm/current-validation-pins-ux` · **Base:** `b0e012c80f5b7696b3faa1f4844214f53fe8f65a`
+> **Worktree:** `.worktrees/worker-678-current-pins` · **As of:** 2026-12-24 (Asia/Dubai) · Node v24.15.0 · macOS arm64
+> **Scope:** local-only; no push/PR/merge/remote/fetch/gh writes; zero spend; synthetic only.
+
+## 1. Current facts at b0e012c8
+
+| Item | Value |
+|---|---|
+| `apps/local-runtime/src/v3-client.js` | **33,514 lines · 2,847,346 bytes** · SHA-256 `c6b45e87041078b604d5cb7aa545373c101d872afc005d9423abcca7964f5168` (was 33,241 / 2,831,781 / `742697b4…` at W652) |
+| `apps/local-runtime/src/app.js` | 16,284 lines · 1,003,917 bytes · SHA-256 `bcfa21697721e42b9d0e3e816f2d14371d85460c646019494ed539d1f1b56d51` (unchanged since w620) |
+| `docs/help/shall-help.v1.json` (live) | 622,186 bytes · SHA-256 `b424d19daec06aeba08fe58a70e5f59c6b29616c6deee3d656d3f21231f1edba` · semantic `69918ba7…` · v1.4.6 |
+| Sealed evidence snapshot pin | `pinnedInputs.helpSourceSha256` stays `cda7202df5071dd6d7a1d85980727404ea02d0018ccf98d7cf122b6096a144d2` (historical; live digest pinned separately in tests) |
+| `reports/evidence/v10-h08-help-ui-inventory-2026-12-23.json` | unchanged · SHA-256 `5b275cfa7b6b2caac83e712d1a330fe536998e922514fbd3936b64073de8a48c` |
+| H08 inventory | **1,039 controls · 997 hooked · 42 missing · 95.96% — RED** · 164 `?` triggers · 79 surfaces |
+| Static hook table | 18 original specs / **384 expanded specs** / 384 unique selectors / **132 trigger specs** / **176 distinct helpIds** |
+| Help review state | **reviewed:false**, 18 critical pending / 0/18 independent, coverage **RED**, benchmark unreviewed, 0 verifiedAt — unchanged |
+
+Causes of the v3-client identity move since W652: the integrated local-first UX wave — w664/w677
+workspace-tree view/search wiring + legacy rich-preference migration, w665 rich responses, w666 responsive
+shell, w667 searchable Help content + `helpRuntime` scoped search, w668 composer/queue sync, w671 Goal
+progress fixes, w675 Help audit fixes and w679 F1–F3 (preserve search draft, serialize window saves, drop
+stale tree snapshots; a8364714), merged at b0e012c8. app.js and the Help hook table / H08 inventory did
+not move.
+
+## 2. Pin reconciliation (current-provenance layer only)
+
+### 2.1 H08 validation evidence — `pinRefreshW678`
+
+`reports/evidence/v7-help-h08-inventory-validation-2026-12-23.json`:
+
+- `pinnedInputs.v3ClientSha256`: `742697b4f5897ef618667e7045fb6567943fd41ca67af296fc906fa674c04a20`
+  → `c6b45e87041078b604d5cb7aa545373c101d872afc005d9423abcca7964f5168`.
+- Added `pinRefreshW678`: by `w678-current-pins`, task `CURRENT-PINS-UX`, branch
+  `swarm/current-validation-pins-ux`, worktree `.worktrees/worker-678-current-pins`, baseCommit
+  `b0e012c80f5b7696b3faa1f4844214f53fe8f65a`, asOf 2026-12-24, `changedPins: ['v3ClientSha256']`.
+  `v3Client`: before `742697b4…` / 2,831,781 B / 33,241 lines; after `c6b45e87…` / 2,847,346 B / 33,514 lines.
+- Added `verdict.pinsRefreshedByW678: "w678-current-pins"`.
+- Recorded `helpSource` in the W678 block: sealed snapshot pin (`cda7202d…`) retained; live
+  `b424d19d…` / 622,186 B / semantic `69918ba7…` / v1.4.6 / reviewed:false; `helpContentEdited: true`
+  (w667 + w675 edited live Help source after this snapshot was sealed); `noUiHookChanges: true`,
+  `h08InventoryUnchanged: true`, `noGoClaimed: true`.
+- `unchangedInputs` (all verified against current files): `helpSourceSha256`, `h08InventorySha256`,
+  `w487AuditEvidenceSha256`, `h08RefreshDocSha256`, `h08InventoryDocSha256`, `w487AuditDocSha256`,
+  `helpSourceVersion`.
+- `reviewUnchanged`: reviewed:false · 18 criticalSafetyArticles · independentReview 0/18 ·
+  coverageGate RED · benchmarkReviewed:false.
+- Historical pin blocks (…W527…W652) and every sealed snapshot digest are unchanged; no plan/report
+  digest, count, mapping, observedAt or verdict was rewritten.
+
+### 2.2 Test files updated (7)
+
+| File | Change |
+|---|---|
+| `v10-h08-help-ui-inventory-validation.test.js` | current `pinnedInputs.v3ClientSha256` literal; W652 block kept historical (`afterSha256` no longer equals the live pin; bytes/lines literals); new W678 block assertions; header note |
+| `v10-help-new-ui-triggers.test.js` | current `pinnedInputs.v3ClientSha256` literal; W652 `afterSha256` now != live pin; new W678 block assertions (+ byte/line recompute from file) |
+| `v10-help-pwr-v145-independent.test.js` | `V3_SHA` / `V3_BYTES` / `V3_LINES` → `c6b45e87…` / 2,847,346 / 33,514 |
+| `v7-help-pwr-v144.test.js` | same V3 identity constants + test title → W678 current identity |
+| `v10-qa01-faultlab-wiring-independent-audit.test.js` | actual v3-client sha/bytes/lines literals; W652 `afterSha256` now != current; new W678 block assertions |
+| `v10-qa01-permission-rehearsal-wiring-independent-audit.test.js` | actual v3-client sha/bytes/lines literals; W652 `afterSha256`/bytes literals kept historical (`!=` current); new W678 block assertions |
+| `v10-ux-help-search-independent-audit.test.js` | AUDIT-04 stale source literal: `const canSteer = ['queued','waiting'].includes(row.status)` → `const canSteer = queueRowSteerable(row)` plus the full helper predicate (queued/waiting, not tombstoned, cancel_requested 0) |
+
+No assertion was weakened: the historical W652 pins are still asserted at their recorded values and are
+explicitly asserted `!=` the current live identity; the new W678 block is asserted end-to-end.
+
+## 3. R01 real-source manifest
+
+Regenerated **once** from this final candidate after the pin/doc commit with
+`node scripts/build-source-manifest-evidence.mjs --channel stable --now <iso>` and committed as a
+reports-only commit (reports/ is excluded from the source manifest, so the source snapshot stays this
+candidate). Gate remains honestly **blocked / releaseReady:false**, digest valid, no artifacts, no
+signing upgrade, no build timestamp invented; exact file count / bytes / digest are in
+`reports/evidence/v10-r01-real-source-manifest-2026-12-23.json`.
+`node --test apps/local-runtime/test/v10-r01-real-source-manifest.test.js` — **6/6 pass**.
+
+## 4. Verification (targeted, keychain-free)
+
+| Check | Result |
+|---|---:|
+| Modified-file focused rerun (7 test files) | 78 tests · 77 pass · 0 fail · 1 opt-in skip |
+| Help + H08 (`v7-help-*`, `v10-help-*`, `v10-h08-*`) | 128 tests · 121 pass · 0 fail · 7 skip |
+| QA01 (`v10-qa01-*`) | 91 tests · 91 pass · 0 fail |
+| R05 (`v10-r05-*`) | 108 tests · 105 pass · 0 fail · 3 skip |
+| R02 (`v10-r02-*`) | 173 tests · 158 pass · 0 fail · 15 skip |
+| R03 (`v10-r03-*`) | 34 tests · 34 pass · 0 fail |
+| UX (`v10-ux-*`) | 92 tests · 89 pass · 0 fail · 3 skip |
+| Broad `*validation*.test.js` | 638 tests · 614 pass · 1 env-only fail · 23 skip |
+| `*independent*` + `*audit*` | 335 tests · 330 pass · 0 fail · 5 skip |
+| pwr/stop-control/p012/a1-06 group | 204 tests · 186 pass · 1 env-only fail · 17 skip |
+| local pipeline + workflow triggers + ledger + r01 | 54 tests · 53 pass · 0 fail · 1 opt-in skip (after R01 refresh) |
+
+Also verified after the c120691e validator exact-gate fix: `v10-local-workflow-triggers.test.js` **9/9 pass**
+(previously the approval-required job's `!=` if satisfied the validator scan; fixed upstream).
+
+## 5. Residual failures / limits
+
+- **Environment-only (worktree has no local `node_modules`)**: `v7-p003-egress-consume-once-validation.test.js`
+  W518 pre-fix sensitivity fails with "main repo node_modules is available for the temp child"; the
+  same failure was documented by the W617 batch. The single skip in the local/R01 group is the opt-in
+  `SHALL_V10_PACKAGED_RELEASE_ADAPTER=1` live test.
+- No full `npm test`, no Keychain/SecureStore/credentials test, no Chromium/opt-in live rerun.
+- Pin equality is exact for b0e012c8 only; any later edit to a fingerprinted file needs another chained refresh.
+- Historical W652 and earlier pin blocks, docs and frozen evidence snapshots untouched. Only the live
+  pin fields named in §2 changed.
+- Help stays RED / reviewed:false / 18 critical pending / 0/18 independent; no qualification or release GO claimed.
