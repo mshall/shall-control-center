@@ -22,7 +22,10 @@
 // keeps cycle / duplicate / archived / cross-scope rules identical to the
 // merged workspaceTree.js `planTreeMove` server contract.
 
-import { TREE_ALLOWED_PARENT_KINDS, WORKSPACE_TREE_MODES, compareTreeItems } from './workspaceTree.js';
+import {
+  TREE_ALLOWED_PARENT_KINDS, WORKSPACE_TREE_MODES, WORKSPACE_TREE_SEARCH_MAX,
+  compareTreeItems, normalizeTreeSearchQuery, normalizeTreeView, searchWorkspaceTree,
+} from './workspaceTree.js';
 
 export const WORKSPACE_TREE_UI_VERSION = 2;
 export const WORKSPACE_TREE_PANE_ID = 'v3-workspace-tree';
@@ -124,6 +127,26 @@ export function workspaceTreeActiveKey(route = {}) {
  * `sendable` is false when there is no explicit project (the existing
  * sendPrompt guard) or when the destination is archived (no archived work).
  */
+export function workspaceTreeContext(model, route = {}) {
+  const index = (model && model.index) || {};
+  const safeRoute = route && typeof route === 'object' ? route : {};
+  const workspaceId = safeRoute.workspaceId ?? null;
+  const projectId = safeRoute.projectId ?? null;
+  const conversationId = safeRoute.conversationId ?? null;
+  let node = conversationId ? index[`chat:${conversationId}`] || null : null;
+  if (!node && projectId) node = index[`project:${projectId}`] || null;
+  if (!node && workspaceId) node = index[`workspace:${workspaceId}`] || null;
+  let path = [];
+  if (node && Array.isArray(node.path) && node.path.length) {
+    const nodes = node.path.map((key) => index[key]).filter(Boolean);
+    // Never relabel one workspace with another workspace's project path.
+    if (!workspaceId || (nodes[0] && nodes[0].key === `workspace:${workspaceId}`)) {
+      path = nodes.map((entry) => ({ key: entry.key, kind: entry.kind, label: entry.label }));
+    }
+  }
+  return { workspaceId, projectId, conversationId, path, key: node ? node.key : null };
+}
+
 export function workspaceTreeDestination(model, route = {}, t = null) {
   const index = (model && model.index) || {};
   const workspaces = (model && model.workspaces) || [];
@@ -132,11 +155,16 @@ export function workspaceTreeDestination(model, route = {}, t = null) {
   const project = route.projectId ? index[`project:${route.projectId}`] : null;
   const chat = route.conversationId ? index[`chat:${route.conversationId}`] : null;
   const archived = Boolean((project && project.archived) || (chat && chat.archived));
-  const parts = [];
-  parts.push(workspace ? (workspace.label || workspace.name || workspaceId) : (workspaceId || tx(t, 'wtNoWorkspace', 'No workspace')));
-  if (project) parts.push(project.label);
-  if (chat) parts.push(chat.label);
-  else if (route.view === 'chat' && route.experience !== 'game') parts.push(tx(t, 'wtNewChat', 'New chat'));
+  const context = workspaceTreeContext(model, route);
+  const parts = context.path.length
+    ? context.path.map((entry) => entry.label).filter(Boolean)
+    : [workspace ? (workspace.label || workspace.name || workspaceId) : (workspaceId || tx(t, 'wtNoWorkspace', 'No workspace'))];
+  if (!context.path.length && project) parts.push(project.label);
+  if (chat) {
+    if (!context.path.length) parts.push(chat.label);
+  } else if (route.view === 'chat' && route.experience !== 'game') {
+    parts.push(tx(t, 'wtNewChat', 'New chat'));
+  }
   let reason = null;
   if (!route.workspaceId) reason = tx(t, 'wtDestinationNoWorkspace', 'No workspace selected — choose one before sending.');
   else if (!route.projectId) reason = tx(t, 'wtDestinationNoProject', 'No project selected — prompts cannot be sent until you open a project.');
@@ -152,6 +180,7 @@ export function workspaceTreeDestination(model, route = {}, t = null) {
     sendable: Boolean(route.projectId) && !archived,
     reason,
     label: parts.join(tx(t, 'wtCrumbSep', ' › ')),
+    path: context.path.map((entry) => ({ ...entry })),
   };
 }
 
@@ -195,14 +224,27 @@ function flatEntryRowHtml(entry, ctx = {}) {
   const t = tOf(ctx);
   const selected = ctx.selectedId === entry.key;
   const active = ctx.activeKey === entry.key;
+  const searchContext = ctx.showBreadcrumb === true;
   const icon = KIND_ICON[entry.kind] || '•';
   const kind = kindText(t, entry.kind);
   const label = entry.label || entry.key;
   const aria = `${kind}: ${label}${entry.archived ? ' ' + tx(t, 'wtArchivedSuffix', '(archived)') : ''}`;
-  return `<div class="wt-row wt-flat-row${selected ? ' wt-selected' : ''}${active ? ' wt-active' : ''}${entry.archived ? ' wt-archived' : ''}" role="listitem" data-tree-key="${esc(entry.key)}" data-tree-kind="${esc(entry.kind)}" data-tree-archived="${entry.archived ? 'true' : 'false'}" data-tree-row="${esc(entry.key)}">
-    <span class="wt-kind-icon" aria-hidden="true">${esc(icon)}</span>
-    <button type="button" class="wt-label-btn" data-tree-open="${esc(entry.key)}" tabindex="-1" aria-label="${esc(aria)}"${entry.archived ? ' aria-disabled="true"' : ''}${active ? ' data-tree-current="true"' : ''}><span class="wt-label" dir="auto">${esc(label)}</span>${treeEntryChipsHtml(entry, ctx)}</button>
-    <button type="button" class="wt-more" data-tree-more="${esc(entry.key)}" aria-label="${esc(moreActionsLabel(t, label))}" aria-haspopup="menu" aria-expanded="${ctx.menuKey === entry.key}" tabindex="-1">⋯</button>
+  const crumb = searchContext && Array.isArray(entry.breadcrumb)
+    ? entry.breadcrumb.slice(0, -1).map((bit) => bit.label).filter(Boolean).join(tx(t, 'wtCrumbSep', ' › '))
+    : '';
+  const labelHtml = crumb
+    ? `<span class="wt-search-hit" style="display:grid;gap:1px;min-width:0;text-align:start"><span class="wt-label" dir="auto">${esc(label)}</span><span class="wt-search-path muted small" data-tree-search-path="1" dir="auto">${esc(crumb)}</span></span>`
+    : `<span class="wt-label" dir="auto">${esc(label)}</span>`;
+  // Every flat list (smart view or search hit) honours the pane's one roving
+  // tab stop, not only the tree rows.
+  const rovingAttrs = ` data-tree-row-target="${esc(entry.key)}" tabindex="${ctx.focusKey === entry.key ? '0' : '-1'}"`;
+  const ariaFull = crumb ? `${aria} — ${crumb}` : aria;
+  return `<div class="wt-flat-item${selected ? ' wt-selected' : ''}${active ? ' wt-active' : ''}${entry.archived ? ' wt-archived' : ''}" role="listitem" data-tree-key="${esc(entry.key)}" data-tree-kind="${esc(entry.kind)}" data-tree-archived="${entry.archived ? 'true' : 'false'}">
+    <div class="wt-row wt-flat-row" data-tree-row="${esc(entry.key)}"${searchContext ? ' data-tree-search-hit="1"' : ''}>
+      <span class="wt-kind-icon" aria-hidden="true">${esc(icon)}</span>
+      <button type="button" class="wt-label-btn" data-tree-open="${esc(entry.key)}"${rovingAttrs} aria-label="${esc(ariaFull)}"${entry.archived ? ' aria-disabled="true"' : ''}${active ? ' data-tree-current="true"' : ''}>${labelHtml}${treeEntryChipsHtml(entry, ctx)}</button>
+      <button type="button" class="wt-more" data-tree-more="${esc(entry.key)}" aria-label="${esc(moreActionsLabel(t, label))}" aria-haspopup="menu" aria-expanded="${ctx.menuKey === entry.key}" tabindex="-1">⋯</button>
+    </div>
   </div>`;
 }
 
@@ -263,19 +305,29 @@ function treeNodeHtml(node, ctx) {
     </div>${children}</div>`;
 }
 
-/** Visible pre-order row keys (model.visibleOrder is already in that order). */
-export function treeVisibleKeys(model, view = 'all_workspaces') {
+/**
+ * Visible pre-order row keys (model.visibleOrder is already in that order).
+ * `options.searchQuery` (or a bare string) overrides the persisted query so a
+ * caller-rendered view+search pair and its roving tab stop share one source.
+ */
+export function treeVisibleKeys(model, view = 'all_workspaces', options = {}) {
   if (!model) return [];
-  if (view !== 'tree' && view !== 'all_workspaces') {
-    const smart = (model.smartViews || []).find((entry) => entry.id === view);
+  const effectiveView = view || model.view || 'all_workspaces';
+  const override = typeof options === 'string'
+    ? options
+    : (options && options.searchQuery !== undefined ? options.searchQuery : undefined);
+  const query = normalizeTreeSearchQuery(override !== undefined ? override : (model.searchQuery ?? ''));
+  if (query) return effectiveTreeSearch(model, effectiveView, query).results.map((entry) => entry.key);
+  if (effectiveView !== 'tree' && effectiveView !== 'all_workspaces') {
+    const smart = (model.smartViews || []).find((entry) => entry.id === effectiveView);
     return smart ? smart.items.map((item) => item.key) : [];
   }
   return (model.visibleOrder || []).slice();
 }
 
 export function treeRovingKey(model, ui = {}) {
-  const view = ui.view || 'all_workspaces';
-  const keys = treeVisibleKeys(model, view);
+  const view = ui.view || (model && model.view) || 'all_workspaces';
+  const keys = treeVisibleKeys(model, view, ui.searchQuery !== undefined ? { searchQuery: ui.searchQuery } : {});
   if (!keys.length) return null;
   const wanted = [ui.focusKey, ui.selectedId, ui.activeKey].filter(Boolean);
   for (const key of wanted) if (keys.includes(key)) return key;
@@ -284,7 +336,7 @@ export function treeRovingKey(model, ui = {}) {
 
 export function renderWorkspaceTreeSmartViewsHtml(model, ui = {}) {
   const t = tOf(ui);
-  const view = ui.view || 'all_workspaces';
+  const view = normalizeTreeView(ui.view || (model && model.view) || 'all_workspaces');
   const smart = new Map((model.smartViews || []).map((entry) => [entry.id, entry]));
   const buttons = TREE_UI_SMART_VIEW_IDS.map((id) => {
     const entry = smart.get(id) || { id, label: null, count: 0 };
@@ -335,6 +387,56 @@ export function renderWorkspaceTreeModesHtml(model, ui = {}) {
     ? `<div class="wt-mode-warning" role="status">${esc(tx(t, 'wtModeWarning', "This pane's mode ({mode}) is disabled in Settings. It stays on that mode; switch explicitly to an enabled mode.", { mode: modeText(t, model.mode) }))}</div>`
     : '';
   return `<div class="wt-mode-row" role="group" aria-label="${esc(tx(t, 'wtPaneModeAria', 'Pane mode'))}">${buttons}</div>${warning}`;
+}
+
+function viewText(t, view) {
+  const id = normalizeTreeView(view);
+  return pairText(t, SMART_VIEW_TEXT[id] || [null, 'All Workspaces'], 'All Workspaces');
+}
+
+function effectiveTreeSearch(model, view, query) {
+  const wanted = normalizeTreeSearchQuery(query);
+  const normalizedView = normalizeTreeView(view);
+  if (model && model.search && model.search.query === wanted && model.search.view === normalizedView) return model.search;
+  return searchWorkspaceTree(model, wanted, { view: normalizedView });
+}
+
+/**
+ * Search chrome: a labelled, bounded text field and one polite status line.
+ * The query is persisted per window by the model (window.searchQuery); the UI
+ * only renders it. Cleared state has no clear button and no result list.
+ */
+export function renderWorkspaceTreeSearchHtml(model, ui = {}) {
+  const t = tOf(ui);
+  const view = ui.view || (model && model.view) || 'all_workspaces';
+  const query = normalizeTreeSearchQuery(ui.searchQuery !== undefined ? ui.searchQuery : (model && model.searchQuery));
+  const search = effectiveTreeSearch(model, view, query);
+  const searchLabel = tx(t, 'search', 'Search');
+  const summary = query
+    ? `${tx(t, 'wtSmartTitle', '{label}: {count} items', { label: viewText(t, view), count: search.count })} · “${search.query}”`
+    : '';
+  return `<div class="wt-scope-row wt-search-row" role="search" data-tree-search="1">
+    <label class="wt-scope-label" for="wt-search-input">${esc(searchLabel)}</label>
+    <input class="input wt-search-input" id="wt-search-input" type="search" name="workspace-tree-search" enterkeyhint="search" autocomplete="off" maxlength="${WORKSPACE_TREE_SEARCH_MAX}" data-tree-search-input="1" placeholder="${esc(searchLabel)}" aria-label="${esc(`${searchLabel} — ${viewText(t, view)}`)}" value="${esc(query)}" />
+    ${query ? `<button type="button" class="wt-refresh wt-search-clear" data-tree-search-clear="1" aria-label="${esc(tx(t, 'settingsSearchClear', 'Clear'))}" title="${esc(tx(t, 'settingsSearchClear', 'Clear'))}">✕</button>` : ''}
+  </div>
+  <div class="wt-search-summary muted small" role="status" aria-live="polite" data-tree-search-summary="1">${esc(summary)}</div>`;
+}
+
+function renderSearchResultsHtml(model, view, ctx, query) {
+  const t = tOf(ctx);
+  const search = effectiveTreeSearch(model, view, query);
+  if (!search.active) return '';
+  if (!search.results.length) {
+    return `<div class="wt-empty muted small" role="status" data-tree-search-empty="1">${esc(tx(t, 'wtSmartEmpty', '{label}: no items', { label: `${viewText(t, view)} · “${search.query}”` }))}</div>`;
+  }
+  const rows = search.results
+    .map((entry) => flatEntryRowHtml(entry, { ...ctx, showBreadcrumb: true }))
+    .join('');
+  const truncated = search.truncated
+    ? `<div class="wt-empty muted small" role="status" data-tree-search-truncated="1" data-tree-search-shown="${esc(search.results.length)}" data-tree-search-total="${esc(search.count)}">${esc(search.results.length)} / ${esc(search.count)}</div>`
+    : '';
+  return `<div class="wt-list wt-search-results" id="wt-search-results" role="list" aria-label="${esc(`${tx(t, 'search', 'Search')} — ${viewText(t, view)}`)}" data-tree-search-results="1" data-tree-search-count="${esc(search.count)}">${rows}</div>${truncated}`;
 }
 
 /** Apply a device-local pin order to the model's pin references (stable). */
@@ -401,12 +503,13 @@ function renderSmartListHtml(model, view, ctx) {
 }
 
 export function renderWorkspaceTreeBodyHtml(model, ui = {}) {
-  const view = ui.view || 'all_workspaces';
+  const view = ui.view || (model && model.view) || 'all_workspaces';
+  const query = normalizeTreeSearchQuery(ui.searchQuery !== undefined ? ui.searchQuery : (model && model.searchQuery));
   const ctx = {
     selectedId: model.selection ? model.selection.selectedId : null,
     activeKey: ui.activeKey ?? null,
     menuKey: ui.menuKey ?? null,
-    focusKey: treeRovingKey(model, ui),
+    focusKey: treeRovingKey(model, { ...ui, view, searchQuery: query }),
     model,
     t: tOf(ui),
     previewExpanded: Array.isArray(ui.previewExpanded) ? ui.previewExpanded : [],
@@ -414,6 +517,7 @@ export function renderWorkspaceTreeBodyHtml(model, ui = {}) {
     drop: ui.drop || null,
     dragEnabled: view === 'all_workspaces' || view === 'tree',
   };
+  if (query) return renderSearchResultsHtml(model, view, ctx, query);
   if (view === 'all_workspaces' || view === 'tree') return renderTreeRegionHtml(model, ctx);
   return renderSmartListHtml(model, view, ctx);
 }
@@ -421,7 +525,7 @@ export function renderWorkspaceTreeBodyHtml(model, ui = {}) {
 export function renderWorkspaceTreePaneHtml(model, ui = {}) {
   const t = tOf(ui);
   if (!model) return `<div class="wt-pane wt-loading" role="status">${esc(tx(t, 'wtLoading', 'Loading workspace tree…'))}</div>`;
-  const view = ui.view || 'all_workspaces';
+  const view = ui.view || model.view || 'all_workspaces';
   const busy = ui.busy ? ' aria-busy="true"' : '';
   const notice = ui.notice ? `<div class="wt-notice" role="status" aria-live="polite" data-tree-notice="1">${esc(ui.notice)}</div>` : '';
   const error = ui.error ? `<div class="wt-error" role="alert" data-tree-error="1">${esc(ui.error)}</div>` : '';
@@ -432,6 +536,7 @@ export function renderWorkspaceTreePaneHtml(model, ui = {}) {
   return `<section class="wt-pane" id="${WORKSPACE_TREE_PANE_ID}" data-tree-pane="1" aria-label="${esc(tx(t, 'wtPaneAria', 'Workspace tree'))}"${busy}>
     <div class="wt-pane-head"><span class="wt-pane-title">${esc(tx(t, 'wtPaneTitle', 'Workspace tree'))}</span><span class="wt-revision muted small" title="${esc(tx(t, 'wtRevTitle', 'Tree content revision'))}">${esc(tx(t, 'wtRevWord', 'rev'))} ${esc(model.revision ?? 0)}</span><button type="button" class="wt-refresh" data-tree-refresh="1" aria-label="${esc(tx(t, 'wtRefresh', 'Refresh workspace tree'))}" title="${esc(tx(t, 'wtRefresh', 'Refresh workspace tree'))}">↻</button></div>
     ${renderWorkspaceTreeDestinationHtml(model, ui.route || {}, ui)}
+    ${renderWorkspaceTreeSearchHtml(model, ui)}
     ${renderWorkspaceTreeScopeHtml(model, ui)}
     ${renderWorkspaceTreeModesHtml(model, ui)}
     ${renderWorkspaceTreeSmartViewsHtml(model, ui)}
@@ -502,6 +607,14 @@ export function renderWorkspaceTreeMenuHtml(node, items, opts = {}) {
 
 function labelKey(value) { return String(value ?? '').trim().toLowerCase(); }
 
+// A canonical project chat (projectId present) belongs to its project: its
+// workspace comes from that project, so it cannot cross workspaces alone.
+// A repository-free general chat is overlay state and may cross. Mirrors the
+// WorkspaceTreeStore.move guard so drag and Move-to agree with the server.
+function treeChatCrossesWithProject(node) {
+  return Boolean(node && node.kind === 'chat' && node.projectId);
+}
+
 /**
  * Pure drop planner. `ratio` is (pointerY - rowTop) / rowHeight.
  * Returns either `{ ok:false, reason }` or the exact same-workspace `move`
@@ -569,6 +682,9 @@ export function planTreeDrop(model, key, targetKey, ratio = 0.5) {
   if (crossWorkspace && !['project', 'folder', 'chat'].includes(node.kind)) {
     return { ok: false, reason: 'cross-scope-unsupported' };
   }
+  if (crossWorkspace && treeChatCrossesWithProject(node)) {
+    return { ok: false, reason: 'cross-scope-unsupported' };
+  }
   return {
     ok: true,
     key,
@@ -598,8 +714,12 @@ export function treeMoveTargets(model, key) {
     if (candidate.path && candidate.path.includes(key)) continue; // descendant/self → cycle
     if (node.kind === 'repo' && node.projectId && candidate.key !== `project:${node.projectId}`) continue;
     if (candidate.workspaceId !== node.workspaceId) {
-      // Only project + overlay folder cross a workspace boundary in this slice.
-      if (node.kind !== 'project' && node.kind !== 'folder') continue;
+      // Only project + overlay folder cross a workspace boundary in this slice,
+      // plus a repository-free general chat. A project chat follows its project
+      // (moving the project is the supported path) and is never offered here.
+      if (node.kind === 'chat') {
+        if (treeChatCrossesWithProject(node)) continue;
+      } else if (node.kind !== 'project' && node.kind !== 'folder') continue;
     }
     out.push({
       key: candidate.key,

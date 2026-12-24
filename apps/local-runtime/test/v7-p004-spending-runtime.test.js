@@ -1,6 +1,6 @@
 // V7.1 P0-04 — unified SpendingAuthority runtime wiring.
 //
-// Every runtime below uses a temp SQLite FILE through all 68 migrations, a
+// Every runtime below uses a temp SQLite FILE through all 70 migrations, a
 // temp dataDir, a fake clock, the real DurablePromptScheduler with an injected
 // deterministic "local model" worker (never a real provider call) and, for
 // the auth test, the loopback test IdP. No network, paid API or real model is
@@ -139,8 +139,8 @@ test('V7.1 unified spending: two concurrently claimed prompts compete for the fi
   });
   try {
     const { runtime } = ctx;
-    assert.equal(runtime.db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 68,
-      'temp SQLite runs all 68 migrations');
+    assert.equal(runtime.db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 70,
+      'temp SQLite runs all 70 migrations');
     const projectId = await createProject(runtime);
     await setBudget(runtime, ACCOUNT_BUDGET(runtime, { dailyMinor: 60, monthlyMinor: 60, label: 'final allocation cap' }));
 

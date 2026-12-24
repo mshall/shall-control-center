@@ -1,7 +1,7 @@
 // V7.1 P0-03 unified execution policy RUNTIME wiring.
 //
 // Real createApp + real auth gate (gated loopback IdP) + temp SQLite through
-// all 68 migrations + temp dataDir + real DurablePromptScheduler + a fake
+// all 70 migrations + temp dataDir + real DurablePromptScheduler + a fake
 // local model call (counts invocations). No real provider, network target,
 // owner data or secret is touched.
 import { test } from 'node:test';
@@ -159,7 +159,7 @@ async function withAuthHarness(options, run) {
       });
       try {
         const { app, db, bootstrap } = runtime;
-        assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 68);
+        assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 70);
         await linkIdentity(runtime, { subject: OWNER_USER.sub });
         const second = createSecondAccount(runtime);
         await linkIdentity(runtime, { subject: SECOND_USER.sub, ownerUserId: second.userId });

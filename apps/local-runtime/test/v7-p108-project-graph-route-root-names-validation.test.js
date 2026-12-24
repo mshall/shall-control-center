@@ -12,7 +12,7 @@
 // from the w470 fix record, the w460 R1 finding, the route contract comments
 // and the route source, not by reusing the SW-470 regression file.
 //
-// Fresh temp SQLite files use all 68 real shall-store migrations and synthetic
+// Fresh temp SQLite files use all 70 real shall-store migrations and synthetic
 // tenant/org/2-workspace/2-project/2-repository rows plus synthetic server-side
 // package/contract observations only. No owner database, real account, IdP,
 // cookie, network, live server or real credential is used. Temp dirs are
@@ -446,11 +446,11 @@ after(() => {
 // 1. Fixture, static boundaries, source integrity
 // ---------------------------------------------------------------------------
 
-test('fixture: 68 real migrations, w476 synthetic seed rows; route unwired; imports only graph core + adapter', async () => {
-  await evaluate('schema', 'fresh temp SQLite applies all 68 real migrations with w476 synthetic seed rows', async () => {
-    assert.equal(base.applied.length, 68);
+test('fixture: 70 real migrations, w476 synthetic seed rows; route unwired; imports only graph core + adapter', async () => {
+  await evaluate('schema', 'fresh temp SQLite applies all 70 real migrations with w476 synthetic seed rows', async () => {
+    assert.equal(base.applied.length, 70);
     assert.equal(base.applied[0], '0001_init');
-    assert.equal(base.applied.at(-1), '0069_v10_account_security');
+    assert.equal(base.applied.at(-1), '0071_v8_marketplace_favorites_collections');
     const db = new DatabaseSync(base.dbPath, { readOnly: true });
     try {
       const counts = {};
@@ -460,9 +460,9 @@ test('fixture: 68 real migrations, w476 synthetic seed rows; route unwired; impo
       assert.deepEqual(counts, { tenants: 1, organizations: 1, workspaces: 2, projects: 2, repositories: 2 });
       const tableCount = db.prepare("SELECT COUNT(*) AS c FROM sqlite_master WHERE type = 'table'").get().c;
       observed.schema = {
-        migrations: 68, first: base.applied[0], last: base.applied.at(-1), seededRows: counts, tableCount,
+        migrations: 70, first: base.applied[0], last: base.applied.at(-1), seededRows: counts, tableCount,
       };
-      return { migrations: 68, counts, tableCount };
+      return { migrations: 70, counts, tableCount };
     } finally {
       db.close();
     }
@@ -1078,7 +1078,7 @@ test('final: all recorded evaluations passed, source unchanged, write opt-in evi
     },
     limits: [
       'Validation only: the three NEW w476 files are the only additions; source/adapter/core SHA-256 digests match base 84a4d5d8 and were re-checked after the focused run. The route module is still imported by no runtime source (asserted) and app.js/index.js do not mention it.',
-      'Synthetic fixtures only: fresh temp SQLite files with all 68 real shall-store migrations and synthetic tenant/org/workspace/project/repository rows plus synthetic server-side observations; no real owner DB, account, IdP, cookie, network or credential was touched. Temp dirs are removed in after().',
+      'Synthetic fixtures only: fresh temp SQLite files with all 70 real shall-store migrations and synthetic tenant/org/workspace/project/repository rows plus synthetic server-side observations; no real owner DB, account, IdP, cookie, network or credential was touched. Temp dirs are removed in after().',
       'Auth is a fake verified-session context plus a fake authorizeProject decision shaped like PrincipalAuthorizationService.check(); central auth-gate wiring, real membership rows and an HTTP transport are not exercised (framework-free handler only).',
       'The route remains UNWIRED: no live HTTP/central auth gate/session IdP test; valid 200/405/auth gates are for the handler call contract.',
       'Response safety net only: the persisted SQLite row may still contain a leading-slash name (asserted: projects.name stays "/workspace" after the withheld read); it is simply never returned. Leading-slash strings are conservatively withheld by design, including any legitimate-looking absolute-path metadata.',

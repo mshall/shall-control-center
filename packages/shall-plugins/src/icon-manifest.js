@@ -55,10 +55,10 @@ export const ICON_SOURCES = Object.freeze(
     "count": 1
   },
   {
-    "id": "tabler-icons-1.2.53",
+    "id": "tabler-icons-1.2.54",
     "name": "Tabler Icons",
     "package": "@iconify-json/tabler",
-    "version": "1.2.53",
+    "version": "1.2.54",
     "license": "MIT",
     "licenseUrl": "https://github.com/tabler/tabler-icons/blob/master/LICENSE",
     "attribution": "Paweł Kuna / Tabler Icons",
@@ -680,9 +680,9 @@ export const ICON_MANIFEST = Object.freeze(
     "fallback": null,
     "bytes": 395,
     "sha256": "a77d8284957682ef9e931d0b9a6ebc97373666f0ce8bc17e9f9b7366a946d2a6",
-    "sourceId": "tabler-icons-1.2.53",
+    "sourceId": "tabler-icons-1.2.54",
     "sourcePackage": "@iconify-json/tabler",
-    "sourceVersion": "1.2.53",
+    "sourceVersion": "1.2.54",
     "sourceSlug": "brand-onedrive",
     "sourceUrl": "https://tabler.io/icons/icon/brand-onedrive",
     "license": "MIT",
@@ -984,7 +984,7 @@ export const ICON_PACK = Object.freeze({
     "simple-icons-12.0.0": 5,
     "simple-icons-16.41.0": 33,
     "boxicons-brands-1.2.4": 1,
-    "tabler-icons-1.2.53": 1
+    "tabler-icons-1.2.54": 1
   },
   sources: ICON_SOURCES,
 });

@@ -1,0 +1,147 @@
+{
+  "schema": "shall.v10-r02-w581-f4-independent-audit.v1",
+  "task": "R02-W581-F4-INDEPENDENT-AUDIT",
+  "worker": "w661-r02-f4-audit",
+  "replacementFor": "w660",
+  "asOf": "2026-12-24",
+  "verdict": "PASS_WITH_FINDINGS",
+  "acceptance": "NOT_R02_C4_ACCEPTANCE_NOT_A_GO",
+  "subject": {
+    "commit": "03c7fb8856066bf62e4e47fec333b5cc29fd9780",
+    "base": "a8d7409463345b05e2c06aa75b7eeaae94ac356f",
+    "branch": "swarm/v10-r02-w581-f4",
+    "summary": "fix(runtime): harden preview_sessions on isolated restore (W581-F4)"
+  },
+  "audit": {
+    "branch": "swarm/v10-r02-f4-independent-audit",
+    "worktree": ".worktrees/worker-660-r02-f4-audit",
+    "localOnly": true,
+    "keychainFree": true,
+    "syntheticTempFixturesOnly": true
+  },
+  "policy": {
+    "isolatedRestoreHardeningTables": 20,
+    "restoreDrillHardeningTables": 20,
+    "policyAndEvaluatorSetsEqual": true,
+    "previewSessionsPresentInBothLists": true,
+    "previewSessionsExcluded": false,
+    "previewChildTablesInPolicy": false,
+    "onlyChangedComparableTableInAuditFixture": "preview_sessions"
+  },
+  "checks": {
+    "allNonTerminalPreviewStatesRevoked": true,
+    "controlOwnerOwner": true,
+    "currentOperationNull": true,
+    "endedAtEndedReasonCoalesce": true,
+    "updatedAtStamped": true,
+    "terminalPreviewRowsByteIdentical": true,
+    "previewChildTablesUnchanged": true,
+    "previewServiceDeniesAllListedOperations": true,
+    "revokeIdempotent": true,
+    "runnerCallsZero": true,
+    "verifyServiceRestoreHardeningPass": true,
+    "evaluateServiceRestoreEvidenceZeroBlockers": true,
+    "reportTablesInPolicy20": true,
+    "reportRowsChanged6": true,
+    "reportChangedRowsExactOpenIds": true,
+    "receiptTotalsMatchReport": true,
+    "changedRowDigestsMatchManifests": true,
+    "manifestPreviewRows8": true,
+    "postSealReactivationDetected": true,
+    "reportCountTamperDetected": true,
+    "forgedReportMissingPreviewRejected": true,
+    "sqlAbortFailsClosedTargetRemoved": true,
+    "invariantFailureFailsClosedTargetRemoved": true,
+    "cleanRetryAfterFailuresSucceeds": true,
+    "fullyPresentPolicyInvariantsChecked20": true,
+    "absentWatchdogDisclosedHonestlyAt19Invariants": true,
+    "noOtherTableMutatedOutsideSanctionedExclusions": true,
+    "w581F2StillOpenUnkeyedSha256Seals": true,
+    "w581F3ScannerUnaffected": true,
+    "w581F4OverallStillOpenAndNotOverclaimed": true
+  },
+  "tests": [
+    {
+      "command": "node --test test/v10-r02-w581-f4-independent-audit.test.js",
+      "cwd": "apps/local-runtime",
+      "files": 1,
+      "tests": 2,
+      "pass": 2,
+      "fail": 0,
+      "skipped": 0
+    },
+    {
+      "command": "node --test test/v10-r02-w581-f4-preview-hardening.test.js test/v10-r02-isolated-restore-hardening.test.js test/v10-r02-isolated-restore-hardening-wiring-validation.test.js test/v10-r02-restore-durable-jobs-hardening.test.js",
+      "cwd": "apps/local-runtime",
+      "tests": 14,
+      "pass": 14,
+      "fail": 0,
+      "skipped": 0
+    },
+    {
+      "command": "node --test $(ls test/v10-r02-*.test.js | grep -v -E 'account-security-browser-e2e|account-security-runtime-ui-validation|account-terminal-rtl-validation')",
+      "cwd": "apps/local-runtime",
+      "files": 26,
+      "tests": 143,
+      "pass": 140,
+      "fail": 0,
+      "skipped": 3,
+      "skippedReason": "opt-in env-gated backup/restore drills (all 3 pass with their flags below)"
+    },
+    {
+      "command": "three opt-in R02 drill files with SHALL_V10_R02_BACKUP_DRILL=1, SHALL_V10_R02_RESTORE_DRILL_RECEIPTS=1, SHALL_V10_R02_RUNTIME_MANIFEST_VALIDATION=1; evidence redirected to a temporary path and removed",
+      "cwd": "apps/local-runtime",
+      "tests": 3,
+      "pass": 3,
+      "fail": 0,
+      "skipped": 0
+    },
+    {
+      "command": "node --test packages/shall-product/test/restoreDrill.test.js",
+      "cwd": "repo-root",
+      "tests": 42,
+      "pass": 42,
+      "fail": 0,
+      "skipped": 0
+    }
+  ],
+  "hygiene": {
+    "secretScanCommand": "node scripts/secret-scan.mjs",
+    "secretScanTrackedTextFiles": 2363,
+    "secretScanFindings": 0,
+    "diffCheckClean": true
+  },
+  "findings": [
+    {
+      "id": "W661-F1",
+      "severity": "Low",
+      "kind": "documentation accuracy",
+      "introducedBySubject": false,
+      "location": "docs/implementation/workstreams/v10-local-first-steer-2026-12-24.md:40",
+      "description": "The local-first steer labels W581-F4 as legacy/missing account rejection, while the ledger W581-F4 row defines other stateful/session-like rows copied verbatim (observed preview_sessions.status='active').",
+      "recommendation": "Lead corrects the steer wording to match the ledger during rebaseline; do not close W581-F4 on this preview_sessions-only slice."
+    },
+    {
+      "id": "W661-F2",
+      "severity": "Info",
+      "kind": "pre-existing bookkeeping",
+      "introducedBySubject": false,
+      "location": "docs/implementation/HIGH_FINDINGS_REMEDIATION_LEDGER.md:440; docs/implementation/CURRENT_CHECKPOINT.md:46",
+      "description": "Ledger still marks W581-F3 OPEN and CP/ledger still state 19 hardening tables; w659 was forbidden to edit ledger/CP.",
+      "recommendation": "Lead/integrator rebaseline ledger/CP/R01 counts and statuses after accepting the local commit."
+    }
+  ],
+  "limits": [
+    "No R02/C4 acceptance or qualification, no production release, no GO.",
+    "W581-F2 unkeyed SHA-256 seals remain OPEN.",
+    "W581-F3 declared-fixed behaviour unaffected; its scanner code is not in the subject diff.",
+    "W581-F4 remains OPEN as a whole; only preview_sessions is hardened; other stateful tables remain outside policy and were not exhaustively exercised.",
+    "No full npm test, full macOS suite, Keychain/SecureStore, real credentials/devices/network/deployment, or Chromium Account-security validation was run.",
+    "No product, existing test, ledger, CP, R01, README or Help file was modified by this audit."
+  ],
+  "artifacts": [
+    "apps/local-runtime/test/v10-r02-w581-f4-independent-audit.test.js",
+    "docs/implementation/workstreams/v10-r02-w581-f4-independent-audit.md",
+    "reports/evidence/v10-r02-w581-f4-independent-audit-2026-12-24.json"
+  ]
+}

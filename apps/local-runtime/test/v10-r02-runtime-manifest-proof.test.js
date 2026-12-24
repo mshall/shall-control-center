@@ -336,7 +336,7 @@ test('SW-398/R02 actual restore emits and verifies a sealed restored-runtime man
   assert.equal(manifest.runtime.collections.devices.find((device) => device.id === 'd2').enabled, false);
 
   // Re-derive everything from the actual restored target and verify the seal.
-  const verifiedManifest = verifyRestoreRuntimeManifest({ targetDir: restored.targetDir });
+  const verifiedManifest = verifyRestoreRuntimeManifest({ targetDir: restored.targetDir, passphrase: PASSPHRASE });
   assert.equal(verifiedManifest.ok, true);
   assert.equal(verifiedManifest.sealDigest, manifest.seal.digest);
   assert.equal(verifiedManifest.schemaVersion, EXPECTED_SCHEMA_VERSION);
@@ -390,11 +390,13 @@ test('SW-398/R02 actual restore emits and verifies a sealed restored-runtime man
     targetProfileId: TARGET_PROFILE_ID,
     planId: 'w398-v10-r02-runtime-manifest-proof',
     expectedSchema,
+    targetDir: restored.targetDir,
+    passphrase: PASSPHRASE,
   }, { now: EVAL_NOW });
   const evaluated = evaluateWithReport(report);
   const drill = evaluated.report;
 
-  assert.equal(verifyServiceRuntimeManifest(manifest, { targetAfter }).ok, true);
+  assert.equal(verifyServiceRuntimeManifest(manifest, { targetAfter, passphrase: PASSPHRASE }).ok, true);
   assert.deepEqual(evaluated.input.targetAfter.runtime, manifest.runtime.collections);
   assert.equal(evaluated.input.sourceBefore.runtime, undefined, 'no source runtime proof is fabricated');
   assert.equal(drill.checks.runtime.ok, true);
@@ -411,7 +413,7 @@ test('SW-398/R02 actual restore emits and verifies a sealed restored-runtime man
   assert.deepEqual(countBlockers(drill), { account_manifest_missing: 2 });
   assert.equal(drill.blockers.every((blocker) => blocker.code === 'restoreDrill/account_manifest_missing'), true);
   assert.equal(drill.diff.identical, false);
-  assert.equal(verifyRestoreRuntimeManifest({ targetDir: restored.targetDir }).sealDigest, manifest.seal.digest);
+  assert.equal(verifyRestoreRuntimeManifest({ targetDir: restored.targetDir, passphrase: PASSPHRASE }).sealDigest, manifest.seal.digest);
 
   // -----------------------------------------------------------------------
   // 3. Missing and unknown runtime manifests stay blocked.
@@ -421,7 +423,7 @@ test('SW-398/R02 actual restore emits and verifies a sealed restored-runtime man
     delete missing.runtimeManifest;
     const blocked = evaluateWithReport(missing).report;
     assert.equal(blocked.verdict, 'blocked');
-    assert.deepEqual(countBlockers(blocked), { account_manifest_missing: 2, runtime_manifest_missing: 1 });
+    assert.deepEqual(countBlockers(blocked), { account_manifest_missing: 2, runtime_manifest_missing: 1, goal_approval_reconciliation_missing: 1 });
     assert.equal(blocked.checks.runtime.ok, false);
     assert.ok(blocked.blockers.some((blocker) => blocker.code === 'restoreDrill/runtime_manifest_missing'));
   }
@@ -448,13 +450,13 @@ test('SW-398/R02 actual restore emits and verifies a sealed restored-runtime man
   {
     const tampered = structuredClone(report);
     tampered.runtimeManifest.runtime.collections.devices.find((device) => device.id === 'd2').active = true;
-    const verification = verifyServiceRuntimeManifest(tampered.runtimeManifest, { targetAfter });
+    const verification = verifyServiceRuntimeManifest(tampered.runtimeManifest, { targetAfter, passphrase: PASSPHRASE });
     assert.equal(verification.ok, false);
     assert.ok(verification.problems.includes('runtime_manifest_seal_mismatch'));
     assert.equal(verification.runtime, null);
     const blocked = evaluateWithReport(tampered).report;
     assert.equal(blocked.verdict, 'blocked');
-    assert.deepEqual(countBlockers(blocked), { account_manifest_missing: 2, runtime_manifest_missing: 1 });
+    assert.deepEqual(countBlockers(blocked), { account_manifest_missing: 2, runtime_manifest_missing: 1, goal_approval_reconciliation_missing: 1 });
     assert.equal(blocked.checks.runtime.ok, false);
   }
 
@@ -466,7 +468,7 @@ test('SW-398/R02 actual restore emits and verifies a sealed restored-runtime man
     const tampered = structuredClone(report);
     tampered.runtimeManifest.runtime.collections.devices.find((device) => device.id === 'd2').active = true;
     resealRuntimeManifest(tampered.runtimeManifest);
-    assert.equal(verifyServiceRuntimeManifest(tampered.runtimeManifest, { targetAfter }).ok, true);
+    assert.equal(verifyServiceRuntimeManifest(tampered.runtimeManifest, { targetAfter, passphrase: PASSPHRASE }).ok, true);
     const blocked = evaluateWithReport(tampered).report;
     assert.equal(blocked.verdict, 'blocked');
     assert.ok(countBlockers(blocked).runtime_active >= 1);
@@ -488,7 +490,7 @@ test('SW-398/R02 actual restore emits and verifies a sealed restored-runtime man
     const tampered = structuredClone(report);
     tampered.runtimeManifest.restoredState.rowCount += 1;
     resealRuntimeManifest(tampered.runtimeManifest);
-    const verification = verifyServiceRuntimeManifest(tampered.runtimeManifest, { targetAfter });
+    const verification = verifyServiceRuntimeManifest(tampered.runtimeManifest, { targetAfter, passphrase: PASSPHRASE });
     assert.equal(verification.ok, false);
     assert.ok(verification.problems.includes('runtime_manifest_row_count_mismatch'));
     const blocked = evaluateWithReport(tampered).report;
@@ -526,7 +528,7 @@ test('SW-398/R02 actual restore emits and verifies a sealed restored-runtime man
     assert.equal(caught.code, E.RUNTIME_MANIFEST_TAMPERED);
     writeFileSync(reportPath, originalReportBytes);
     writeFileSync(receiptsPath, originalReceiptsBytes);
-    assert.equal(verifyRestoreRuntimeManifest({ targetDir: restored.targetDir }).ok, true);
+    assert.equal(verifyRestoreRuntimeManifest({ targetDir: restored.targetDir, passphrase: PASSPHRASE }).ok, true);
   }
   {
     const baselineBytes = Buffer.from(originalReportBytes);

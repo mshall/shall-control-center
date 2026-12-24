@@ -13,7 +13,7 @@
 // owner database, real account, network or secret is touched.
 //
 // What runs:
-//   - a temp SQLite DB through all 68 real shall-store migrations, a temp
+//   - a temp SQLite DB through all 70 real shall-store migrations, a temp
 //     dataDir and synthetic profile files with distinct modes, secret-named
 //     files, a symlink and a synthetic security epoch set;
 //   - the real isolatedRestoreService: createFullDatabaseBackup,
@@ -29,7 +29,7 @@
 //   - negative controls: corrupted evaluator receipts fail; wrong passphrase,
 //     tampered archive, non-isolated target, missing confirm and stale security
 //     epoch leave the target absent and the live dataDir unchanged;
-//   - an independent 66 -> 68 migration fixture (migrated and honest-pending).
+//   - an independent 66 -> 70 migration fixture (migrated and honest-pending).
 //
 // The restoreDrill verdict is expected to be `blocked` for this candidate: the
 // isolated service's receipts are real but are not shaped like the evaluator's
@@ -907,7 +907,7 @@ test('SW-367/R02 restoreDrill against real isolatedRestoreService receipts — t
     const report = evaluateRestoreRehearsal(evalInput, { now: EVAL_NOW });
     const drillSummary = summarizeDrillReport(report);
     const blockerCounts = drillSummary.blockerCounts;
-    const expectedBlockers = restored.dataLoss.intentionalRows + 7 + 1 + 1 + 2 + 1;
+    const expectedBlockers = restored.dataLoss.intentionalRows + 7 + 1 + 1 + 2 + 1 + 1;
 
     assert.equal(report.verdict, 'blocked');
     assert.equal(report.ok, false);
@@ -919,6 +919,7 @@ test('SW-367/R02 restoreDrill against real isolatedRestoreService receipts — t
       space_unknown: 1,
       account_manifest_missing: 2,
       runtime_manifest_missing: 1,
+      goal_approval_reconciliation_missing: 1,
     });
     assert.equal(report.checks.isolation.ok, true);
     assert.equal(report.checks.isolation.isolated, true);
@@ -1346,7 +1347,7 @@ test('SW-367/R02 restoreDrill against real isolatedRestoreService receipts — t
       mappedFromActualEvidence: {
         'plan.backup': 'created/verified backup id + archive sha256',
         'sourceBefore/targetAfter data': 'actual DB rows: id column or deterministic sorted-row key; sha256 + byte length of actual row JSON; schema_migrations excluded from data and carried in schema',
-        'schema': 'actual schema_migrations rows (68 version names)',
+        'schema': 'actual schema_migrations rows (70 version names)',
         'files': 'actual source/restored profile files (service allowlist), sha256/bytes/mode and actual stat owner/group',
         'audit': 'sha256 of each actual audit_events row, sequence ordered by ts,id; prevHash omitted because the store has none — structural digest, NOT a product chain',
         'restore.outcome': 'restored_and_schema_verified + ok + complete mapped to completed',
@@ -1421,12 +1422,12 @@ test('SW-367/R02 restoreDrill against real isolatedRestoreService receipts — t
       {
         id: 'W367-G5', kind: 'limit',
         title: 'A blocked evaluator verdict is not a failed restore or corrupt archive',
-        detail: 'The real service restored the full 68-migration DB into a brand-new isolated target with unintended loss 0, intentional exclusions accounted for, modes/hashes preserved, real migration and working tamper detection. The verdict reflects required evidence shape, not the correctness of restored bytes.',
+        detail: 'The real service restored the full 70-migration DB into a brand-new isolated target with unintended loss 0, intentional exclusions accounted for, modes/hashes preserved, real migration and working tamper detection. The verdict reflects required evidence shape, not the correctness of restored bytes.',
       },
     ];
 
     evidence.limits = [
-      'Synthetic temp-only run: temp SQLite DB (68 migrations), temp dataDir, synthetic rows/files/modes/security epochs; no real owner runtime, Kiorly data, real account, network or secret.',
+      'Synthetic temp-only run: temp SQLite DB (70 migrations), temp dataDir, synthetic rows/files/modes/security epochs; no real owner runtime, Kiorly data, real account, network or secret.',
       'The isolatedRestoreService is an additive library module, not runtime-wired: exercised by direct import only (no HTTP route, UI, browser, packaged app or host restart).',
       'One observed sample: recovery time is the service performance.now monotonic measurement; timings are not a performance guarantee.',
       'restoreDrill is an evidence evaluator; it cannot authenticate receipts or prove the host honoured isolation. Its verdict is a contract signal, not a qualification claim.',
@@ -1434,7 +1435,7 @@ test('SW-367/R02 restoreDrill against real isolatedRestoreService receipts — t
       'owner/group fields are harness-observed stat.uid/gid of actual files because the service manifest carries path/sha256/size/mode, not ownership.',
       'audit entries are harness sha256 row digests because audit_events has no sequence/hash columns; this is not an append-only product audit chain. The actual restore-audit receipt chain (2 epochs) is a different artifact and was verified separately.',
       'dataLoss receipt passed to restoreDrill is the service total including intentional policy exclusions; unintended rows/bytes are 0 and were independently recomputed.',
-      'The 66->68 migration fixture is separate from the evaluated 68-schema fixture; a migration-added table would otherwise appear as an extra data table to the evaluator.',
+      'The 66->70 migration fixture is separate from the evaluated 70-schema fixture; a migration-added table would otherwise appear as an extra data table to the evaluator.',
       'R02/C4 qualification remains pending: wiring, accepted evidence adapter and independent acceptance are outside this test-only slice.',
     ];
 
@@ -1453,7 +1454,7 @@ test('SW-367/R02 restoreDrill against real isolatedRestoreService receipts — t
       && independentlyRemovedRows === restored.dataLoss.intentionalRows
       && restored.profileFiles.restored === PROFILE.length,
       { unintendedRows: restored.dataLoss.unintendedRows, intentionalRows: restored.dataLoss.intentionalRows, restoredTables: targetAfterData.tables.length });
-    gate('service', 'real 66->68 migration and honest pending restore observed',
+    gate('service', 'real 66->70 migration and honest pending restore observed',
       migrated.schema.status === 'migrated' && pending.schema.status === 'pending' && pending.complete === false,
       { applied: migrated.schema.applied, after: migrated.schema.migrationsAfter });
     gate('service', 'restore-audit hash-chain and report-artifact tamper detection rejects all three tamper cases',

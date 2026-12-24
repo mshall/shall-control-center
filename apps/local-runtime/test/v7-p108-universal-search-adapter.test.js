@@ -1,6 +1,6 @@
 // V7.1 P1-02 — read-only SQLite -> authorized Universal Search adapter.
 //
-// Every test uses a real temp SQLite file with all 68 canonical migrations
+// Every test uses a real temp SQLite file with all 70 canonical migrations
 // applied. No server, network, provider, owner data or production database is
 // touched. The adapter is read-only; the "bytes unchanged" test hashes the
 // SQLite file before and after adapter calls.
@@ -636,12 +636,12 @@ function recordingDb(db) {
   };
 }
 
-test('fixture uses all 68 real migrations and adapter exports are versioned', (t) => {
+test('fixture uses all 70 real migrations and adapter exports are versioned', (t) => {
   const created = tempDb(t);
-  assert.equal(created.migrations, 68);
+  assert.equal(created.migrations, 70);
   const db = new DatabaseSync(created.path, { readOnly: true });
   try {
-    assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 68);
+    assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 70);
   } finally {
     db.close();
   }

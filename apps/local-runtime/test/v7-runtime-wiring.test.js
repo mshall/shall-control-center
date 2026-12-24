@@ -1,7 +1,7 @@
 // V7 runtime wiring vertical slice — C1 budget ledger, B4 run watchdog, C2
 // hardware intelligence wired into createApp over the existing SQLite store.
 //
-// Every runtime below uses a temp SQLite FILE through all 68 migrations (no
+// Every runtime below uses a temp SQLite FILE through all 70 migrations (no
 // in-memory shortcut), deterministic injected clocks/seams and, for the auth
 // cases, the loopback test IdP. No provider, external network, paid API or
 // real host probe is called: the C2 host-facts/hardware seams are injected.
@@ -211,13 +211,13 @@ async function createProject(runtime, name = 'V7 Wiring Project') {
 //    real scope validation, spoof-ignored bodies, restart rehydration.
 // ---------------------------------------------------------------------------
 
-test('V7 C1 budget wiring: temp SQLite/68 migrations, limits, preflight, no double-spend, reconcile and restart persistence', async () => {
+test('V7 C1 budget wiring: temp SQLite/70 migrations, limits, preflight, no double-spend, reconcile and restart persistence', async () => {
   const ctx = makeRuntime();
   let reopened = null;
   try {
     const { runtime } = ctx;
     const { app, db, bootstrap } = runtime;
-    assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 68);
+    assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 70);
     const initialRow = db.prepare('SELECT value_json FROM workforce_settings WHERE key = ?').get(V7_RUNTIME_STATE_KEY);
     assert.ok(initialRow, 'v7 runtime state row exists in the existing workforce_settings KV seam at boot');
     assert.equal(JSON.parse(initialRow.value_json).schema, 'shall.v7Runtime.state.v1');
@@ -341,7 +341,7 @@ test('V7 C1 budget wiring: temp SQLite/68 migrations, limits, preflight, no doub
     runtime.db.close();
     reopened = makeRuntime({ dir: ctx.dir, dbPath: ctx.dbPath, now: savedClock });
     const { runtime: rt2 } = reopened;
-    assert.equal(rt2.db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 68);
+    assert.equal(rt2.db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 70);
 
     r = await request(rt2.app, 'GET', '/api/v1/v7/budget');
     assert.equal(r.status, 200);

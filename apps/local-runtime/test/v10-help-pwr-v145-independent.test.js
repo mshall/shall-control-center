@@ -85,14 +85,19 @@ const V145_EVIDENCE_PATH = 'reports/evidence/v7-help-pwr-v145-2026-12-23.json';
 const V144_EVIDENCE_PATH = 'reports/evidence/v7-help-pwr-v144-2026-12-23.json';
 
 // Independent pins (proved from the files below, never from a doc claim).
+// Historical v1.4.6 evidence identity (sealed PWR snapshot — kept for evidence asserts).
 const SOURCE_BYTES = 607089;
 const SOURCE_SHA = 'cda7202db5071dd6d7a1d85980727404ea02d0018ccf98d7cf122b6096a144d2';
 const SOURCE_SEMANTIC = 'dd7342f607b9070cba8fb2b2e9fd8b2b3943d5df982e830592a76cff62762afa';
-const V3_SHA = '742697b4f5897ef618667e7045fb6567943fd41ca67af296fc906fa674c04a20';
-const V3_BYTES = 2831781;
-const V3_LINES = 33241;
+// w667 UX help-search content correction: the LIVE source moved; counts/review unchanged.
+const CURRENT_SOURCE_BYTES = 622186;
+const CURRENT_SOURCE_SHA = 'b424d19daec06aeba08fe58a70e5f59c6b29616c6deee3d656d3f21231f1edba';
+const CURRENT_SOURCE_SEMANTIC = '69918ba749109a5060b9083e829e07fbf7aad2b2717912c1c337747cd817a0ea';
+const V3_SHA = 'e2399455d8d15b1dcb10a267095e996510029428b1ed9b101b5f43573d49ca92';
+const V3_BYTES = 2877143;
+const V3_LINES = 33892;
 const V146_V3_SHA = '6c3bc6b6732c7b780fd0ec83a10387a33f8029efbf98bb74f1a001255bf61c9e';
-const APP_SHA = 'bcfa21697721e42b9d0e3e816f2d14371d85460c646019494ed539d1f1b56d51';
+const APP_SHA = '6fee0feff7844616b10e0c5c22e8e1a966ea8f0a3ff44d0483d9bf4d2e6920e9';
 const H08_INVENTORY_SHA = '5b275cfa7b6b2caac83e712d1a330fe536998e922514fbd3936b64073de8a48c';
 const H08_TOTAL = 1039;
 const H08_HOOKED = 997;
@@ -231,9 +236,9 @@ test('AUDIT-01 source identity is Help v1.4.6: bytes / raw sha / semantic hash a
   assert.equal(HELP.schema, 'shall.help.source.v1');
   assert.equal(HELP.version, '1.4.6');
   assert.equal(HELP.updatedAt, '2026-12-23');
-  assert.equal(Buffer.byteLength(HELP_RAW), SOURCE_BYTES);
-  assert.equal(sha256(HELP_RAW), SOURCE_SHA);
-  assert.equal(helpSourceHash(HELP), SOURCE_SEMANTIC);
+  assert.equal(Buffer.byteLength(HELP_RAW), CURRENT_SOURCE_BYTES);
+  assert.equal(sha256(HELP_RAW), CURRENT_SOURCE_SHA);
+  assert.equal(helpSourceHash(HELP), CURRENT_SOURCE_SEMANTIC);
   assert.equal(HELP.reviewed, false);
   assert.equal(HELP.sourceStatus, 'baseline-authored-unreviewed');
 
@@ -254,7 +259,7 @@ test('AUDIT-01 source identity is Help v1.4.6: bytes / raw sha / semantic hash a
   assert.equal(lineCount(CLIENT), V3_LINES);
   assert.equal(sha256(CLIENT), V3_SHA);
   assert.equal(sha256(APP), APP_SHA);
-  assert.equal(lineCount(APP), 16284);
+  assert.equal(lineCount(APP), 16290);
   assert.equal(APP.includes('powerRecoveryInput = null,'), true);
   assert.equal((APP.match(/registerV7PowerRecoveryRoute\(app/g) ?? []).length, 1);
 });
@@ -531,7 +536,10 @@ test('AUDIT-09 H08 inventory recomputed from the 1039 raw rows: 997 hooked / 42 
   assert.equal(sha256(readText(INVENTORY_PATH)), H08_INVENTORY_SHA);
   assert.equal(VALIDATION.pinnedInputs.h08InventorySha256, H08_INVENTORY_SHA);
   assert.equal(VALIDATION.pinnedInputs.v3ClientSha256, sha256(CLIENT));
-  assert.equal(VALIDATION.pinnedInputs.helpSourceSha256, sha256(HELP_RAW));
+  // w667: the evidence snapshot pin is historical; the live digest is pinned separately.
+  assert.equal(VALIDATION.pinnedInputs.helpSourceSha256, SOURCE_SHA);
+  assert.equal(sha256(HELP_RAW), CURRENT_SOURCE_SHA);
+  assert.notEqual(VALIDATION.pinnedInputs.helpSourceSha256, sha256(HELP_RAW));
   assert.equal(VALIDATION.pinnedInputs.helpSourceVersion, '1.4.6');
   assert.equal(VALIDATION.pinnedInputs.helpSourceReviewed, false);
   assert.equal(VALIDATION.helpReview.reviewed, false);

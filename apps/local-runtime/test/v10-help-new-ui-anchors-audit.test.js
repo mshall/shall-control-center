@@ -290,7 +290,8 @@ test('SW-487 offline — diagnostics.check contextual help resolves from embedde
   assert.ok(blockStart > 0 && blockEnd > blockStart, 'Help UI block boundaries exist');
   const helpBlock = CLIENT.slice(blockStart, blockEnd);
   const helpApiCalls = [...helpBlock.matchAll(/api\(\s*[`'"]([^`'"]+)/g)].map((m) => m[1]);
-  assert.equal(helpApiCalls.length, 4, 'the Help UI block has 4 api() call sites');
+  assert.equal(helpApiCalls.length, 5, 'the Help UI block has 5 api() call sites');
+  assert.ok(helpApiCalls.some((p) => p.startsWith('/api/v1/help/context?')), 'the Help UI block calls the read-only contextual help route');
   for (const path of helpApiCalls) {
     assert.ok(path.startsWith('/api/v1/help/'), `help call is the relative local help route: ${path}`);
     assert.equal(/^https?:/i.test(path), false, 'help call is not an absolute external URL');

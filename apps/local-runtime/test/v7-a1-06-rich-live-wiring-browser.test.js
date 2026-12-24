@@ -426,6 +426,10 @@ test('SW-586 live Chromium: rich responses wired by default (stream/history/rest
     // chunk 2: fence closed + list; same container node, no duplicates.
     runtime.db.prepare('UPDATE prompt_runs SET output_text=? WHERE id=?').run(RICH_STREAM_FIXTURE.chunks[2], stream.id);
     await waitFor(page, () => document.querySelectorAll('.rich-response[data-rich-output]')[2].textContent.includes('Partial fence closed safely'), null, 'streaming chunk 2 rendered');
+    // Help contextual triggers (v1.4.2) are attached by a 40 ms sweep after a
+    // streaming innerHTML replacement; let that one-time decoration land before
+    // snapshotting HTML, so the "unchanged poll" check compares stable state.
+    await sleep(160);
     const streamStep2 = await page.evaluate(() => {
       const out = document.querySelectorAll('.rich-response[data-rich-output]')[2];
       return {

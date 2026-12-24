@@ -967,7 +967,7 @@ export function createApp({
   const savedProactiveSchedule = db.prepare("SELECT * FROM proactive_scan_settings WHERE id = 'default'").get();
   const effectiveProactiveInterval = savedProactiveSchedule?.interval_ms ?? Number(proactiveScanIntervalMs);
   const proactiveScheduler = Number(effectiveProactiveInterval) > 0 ? new ProactiveScanScheduler({ service: proactive, db, intervalMs: Number(effectiveProactiveInterval) }) : null;
-  const proactiveScheduleInitiallyEnabled = savedProactiveSchedule ? Boolean(savedProactiveSchedule.enabled) : Number(effectiveProactiveInterval) > 0;
+  const proactiveScheduleInitiallyEnabled = Boolean(savedProactiveSchedule?.enabled); // W683-F1/W581-F4: only an explicit persisted enabled=1 row arms the scanner; an absent row never falls back to interval>0 (fresh/rowless profiles start disabled; owner opts in via POST /api/v1/intelligence/scan/schedule, persisted enabled=1)
   const missions = new MissionService(db);
   const reality = new RealityService(db);
   const autopilot = new AutopilotService(db);

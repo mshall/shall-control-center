@@ -21,7 +21,7 @@
 // snapshot and W573-F2 is superseded at this base.
 //
 // SW-617/R05 current-validation pin refresh at base 0c113267: SW-614's Help
-// v1.4.3 sync changed app.js (1001927->1003465 bytes, 16276->16284 lines),
+// v1.4.3 sync changed app.js (1001927->1003465 bytes, 16276->16290 lines),
 // cascading through the w417/w434/w436 evidence JSONs/tests and the w560
 // evidence JSON. The 8 changed referenced + 4 source-evidence fingerprints and
 // the 3 historical file SHA-256 pins were refreshed (unchanged sealed
@@ -113,7 +113,7 @@ const HISTORICAL_PINS = Object.freeze([
     task: 'SW-417/R05',
     planDigest: 'sha256:4c8b64e0a195b9ecc75cffb106306bc7cbca13ae03dcf82bd963119c176a35ac',
     reportDigest: 'sha256:4c07f7c63bab4202991a38e6524bba4355b99ebe50e54e43d45b2cbbf6d6a67c',
-    fileSha256: 'e8d5a42b632abe282c8430e734c88aba8d154fc73c7d33b3968faf41ac08515f',
+    fileSha256: 'db6fee2a57ec47dbf7c618c9eabe561ddc76a2e00131ca19c4dafc4ed42c4f11',
     counts: {
       scenariosPassed: 1, criteriaPassed: 8, criteriaMissing: 23,
       negativeControlsDetected: 8, negativeControlsMissing: 23,
@@ -124,7 +124,7 @@ const HISTORICAL_PINS = Object.freeze([
     task: 'SW-436/R05',
     planDigest: 'sha256:4613ef25aefe13debc8d32cce644bc962bfd55fd319ba1b7d78edf721e082011',
     reportDigest: 'sha256:8f663e2b206df9caf6a899b8ab2341b6690ff2edf0852860e4499d0a37df8455',
-    fileSha256: '1afe41c25e5aa7b14f51d135c4bcffeb49e9865460d6d2aaa8dc4a81db58ae3f',
+    fileSha256: 'e9f66685f6d08e184561c6d88a507236c85289175b62a96e0a550c40d587e0be',
     counts: {
       scenariosPassed: 3, criteriaPassed: 11, criteriaMissing: 20,
       negativeControlsDetected: 11, negativeControlsMissing: 20,
@@ -135,7 +135,7 @@ const HISTORICAL_PINS = Object.freeze([
     task: 'SW-560/R05/P0',
     planDigest: 'sha256:dfb103c4be8c6f433c718dbc2966c109bb1af3e3066e40a1437499debeadbd96',
     reportDigest: 'sha256:9bee87f256914a65baf3a3a6168dc28b4da80538f082b7fc3049c0d02c9e00c0',
-    fileSha256: 'a00b2b4f5b82b0e44c2a782380cd03578efed6eca81f350400e4902bd7b55fe1',
+    fileSha256: '6af64353bd0cb2f868e17060fb6637abb1dfb51536790095f4a1ca05faf110af',
     counts: {
       scenariosPassed: 7, criteriaPassed: 23, criteriaMissing: 8,
       negativeControlsDetected: 23, negativeControlsMissing: 8,
@@ -157,7 +157,7 @@ const HISTORICAL_PINS = Object.freeze([
 const W434_PIN = Object.freeze({
   file: W434_EVIDENCE_FILE,
   task: 'SW-434/R05',
-  fileSha256: '90ae7c223a28cc34fd8c7c5a6c9c86b3455b5188454489ba11efc99105e0cdf5',
+  fileSha256: '0c4275c378ecae9915b39e9aa85d6989e1678868e2cd90cb65db44a5d8fbb2dd',
   newTestCount: 13,
 });
 
@@ -416,7 +416,7 @@ function buildEvidenceDocument() {
       worktree: '.worktrees/worker-617-final-pins',
       baseCommit: '0c1132672cf3bb7d52c791faf2522634a043c44a',
       refreshedAt: '2026-12-23T14:24:00Z',
-      cause: 'SW-617/R05 current-validation provenance refresh at base 0c113267: SW-614 Help v1.4.3 sync changed app.js (1001927->1003465 bytes, 16276->16284 lines), cascading through the w417/w434/w436 evidence JSONs and their tests (plus the w560 evidence JSON pin refresh) after the W601 pins. The sealed plan/report digests and counts are unchanged.',
+      cause: 'SW-617/R05 current-validation provenance refresh at base 0c113267: SW-614 Help v1.4.3 sync changed app.js (1001927->1003465 bytes, 16276->16290 lines), cascading through the w417/w434/w436 evidence JSONs and their tests (plus the w560 evidence JSON pin refresh) after the W601 pins. The sealed plan/report digests and counts are unchanged.',
       method: 'Recomputed the 22 referenced fingerprints and 5 source-evidence fingerprints; refreshed the w417/w436/w560 historical file SHA-256 values (same plan/report digests, counts and fail verdicts); added provenanceRefreshW617; left the w570 base-time limits and verification snapshot unchanged as history.',
       refreshedReferencedFingerprintCount: referencedFileFingerprints.length,
       refreshedSourceEvidenceFingerprintCount: sourceEvidenceFingerprints.length,

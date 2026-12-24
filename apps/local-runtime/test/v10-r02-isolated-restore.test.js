@@ -2,7 +2,7 @@
 //
 // Synthetic temp dirs only. No owner/real dataDir, no HTTP route, no browser,
 // no live restore or promotion. The fixture uses the canonical promise chain
-// (real 68 migrations) and the real encrypted-backup module; the service is
+// (real 70 migrations) and the real encrypted-backup module; the service is
 // imported directly from the additive module this branch adds.
 
 import test from 'node:test';
@@ -285,7 +285,7 @@ test('SW-358/R02/C4: create → verify → isolated restore reproduces kept rows
   assert.equal(verified.schema.version, EXPECTED_SCHEMA_VERSION);
   assert.equal(verified.summary.db.schemaVersion, EXPECTED_SCHEMA_VERSION);
   // 168 tables before migration 0069 + 3 account security ledger tables.
-  assert.equal(verified.summary.db.tableCount, 171);
+  assert.equal(verified.summary.db.tableCount, 175);
   assert.equal(verified.summary.profileFileCount, PROFILE.length);
   assert.equal(verified.summary.excludedFileCount, 4);
   assert.equal(verified.summary.excludedTableRowCount, expectedExcluded);
@@ -572,11 +572,12 @@ test('SW-358/R02/C4: target preflight refuses live/inside/existing/symlink/paren
 });
 
 test('SW-358/R02/C4: an older archived schema is really migrated; migration-disabled restore is honestly pending; receipt/report tamper is detected', (t) => {
-  const fixture = createFixture(t, { migrationsUpTo: MIGRATION_FILES.length - 1 });
+  const PRE_0069_SCHEMA_VERSION = MIGRATION_FILES.findIndex((file) => file.startsWith('0069_'));
+  const fixture = createFixture(t, { migrationsUpTo: PRE_0069_SCHEMA_VERSION });
   const created = backupFixture(fixture);
   const verified = verifyFullDatabaseBackup({ archivePath: created.archivePath, passphrase: PASSPHRASE });
-  assert.equal(verified.schema.version, EXPECTED_SCHEMA_VERSION - 1);
-  const expectedApplied = MIGRATION_FILES.slice(MIGRATION_FILES.length - 1).map((file) => file.replace(/\.sql$/, ''));
+  assert.equal(verified.schema.version, PRE_0069_SCHEMA_VERSION);
+  const expectedApplied = MIGRATION_FILES.slice(PRE_0069_SCHEMA_VERSION).map((file) => file.replace(/\.sql$/, ''));
 
   const target = join(fixture.root, 'migrated-restore');
   const restored = restoreFullDatabaseBackup({
@@ -587,7 +588,7 @@ test('SW-358/R02/C4: an older archived schema is really migrated; migration-disa
   assert.equal(restored.schema.status, 'migrated');
   assert.equal(restored.schema.verified, true);
   assert.deepEqual(restored.schema.applied, expectedApplied);
-  assert.equal(restored.schema.migrationsBefore, EXPECTED_SCHEMA_VERSION - 1);
+  assert.equal(restored.schema.migrationsBefore, PRE_0069_SCHEMA_VERSION);
   assert.equal(restored.schema.migrationsAfter, EXPECTED_SCHEMA_VERSION);
   assert.ok(restored.dataComparison.tablesAddedByMigration.includes('shall_account_security_state'));
   assert.ok(restored.dataComparison.tablesAddedByMigration.includes('shall_account_revocation'));
@@ -619,10 +620,10 @@ test('SW-358/R02/C4: an older archived schema is really migrated; migration-disa
   assert.equal(pending.schema.verified, false);
   assert.equal(pending.schema.pending, true);
   assert.deepEqual(pending.schema.applied, []);
-  assert.equal(pending.schema.migrationsAfter, EXPECTED_SCHEMA_VERSION - 1);
+  assert.equal(pending.schema.migrationsAfter, PRE_0069_SCHEMA_VERSION);
   const pendingDb = new DatabaseSync(join(pending.targetDir, 'shall-control-center.db'), { readOnly: true });
   try {
-    assert.equal(pendingDb.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, EXPECTED_SCHEMA_VERSION - 1);
+    assert.equal(pendingDb.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, PRE_0069_SCHEMA_VERSION);
     assert.equal(pendingDb.prepare("SELECT 1 AS present FROM sqlite_master WHERE type='table' AND name='shall_account_security_state'").get(), undefined);
   } finally { pendingDb.close(); }
 

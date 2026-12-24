@@ -1,0 +1,191 @@
+{
+  "schema": "shall.v10-r02-recovery-proof.v1",
+  "task": "R02-RECOVERY-PROOF",
+  "worker": "w670-r02-recovery-proof",
+  "asOf": "2026-12-24",
+  "branch": "swarm/r02-recovery-proof",
+  "candidate": "11f90ecbcee6b10e9b398b0608d044b86f965766",
+  "verdict": "VERIFIED_TEST",
+  "openLimits": true,
+  "acceptance": "NOT_R02_C4_QUALIFICATION_NOT_A_GO",
+  "scope": {
+    "localOnly": true,
+    "keychainFree": true,
+    "syntheticTempFixturesOnly": true,
+    "productSourceEdited": false,
+    "existingTestsEdited": false,
+    "ledgerOrCheckpointOrR01OrHelpEdited": false,
+    "fullNpmTestRun": false
+  },
+  "newFiles": [
+    "apps/local-runtime/test/v10-r02-recovery-proof-current.test.js",
+    "docs/implementation/workstreams/v10-r02-recovery-proof-2026-12-24.md",
+    "reports/evidence/v10-r02-recovery-proof-2026-12-24.json"
+  ],
+  "newTestFile": {
+    "path": "apps/local-runtime/test/v10-r02-recovery-proof-current.test.js",
+    "tests": 4,
+    "pass": 4,
+    "fail": 0,
+    "skipped": 0,
+    "testNames": [
+      "R02-RECOVERY-PROOF 1/4 — authenticated encrypted restore: correct passphrase only; wrong key, tampered and truncated archives refuse with no target; archive carries no plaintext",
+      "R02-RECOVERY-PROOF 2/4 — W581-F2 boundary: report/receipt/manifest/DB tamper is caught; a fully consistent unkeyed-SHA-256 rewrite is accepted (OPEN limit)",
+      "R02-RECOVERY-PROOF 3/4 — legacy account-free archive stays blocked exactly 2 account_manifest_missing; genuine ledger passes 0 blockers; revoked/wrong-scope refused; restored DB denies cross-user/workspace access",
+      "R02-RECOVERY-PROOF 4/4 — interrupted migration rolls back and retry succeeds; outbox and queued durable work are sealed non-dispatchable/non-replayable; duplicate restore and preview-digest replay are refused"
+    ],
+    "observedServiceRecoveryMsSample": 154,
+    "sampleIsNotSlo": true
+  },
+  "checks": {
+    "archiveMagicSHALLENC1": true,
+    "archiveNoSqliteHeaderPlaintext": true,
+    "archiveNoProfileDbPassphraseSentinels": true,
+    "outDirContainsOnlyEncryptedArchive": true,
+    "wrongPassphraseVerifyRefused": "ERR_BACKUP_AUTH_FAILED",
+    "wrongPassphraseRestoreRefusedNoTarget": true,
+    "tamperedLastByteVerifyRefused": "ERR_BACKUP_AUTH_FAILED",
+    "tamperedLastByteRestoreRefusedNoTarget": true,
+    "truncatedArchiveVerifyAndRestoreTypedRefusalNoTarget": true,
+    "correctPassphraseVerifyOk": true,
+    "correctPassphraseRestoreOkComplete": true,
+    "unintendedLossRows": 0,
+    "unintendedLossBytes": 0,
+    "liveSourceUnchanged": true,
+    "archiveUnchanged": true,
+    "reportReceiptsContainPassphrase": false,
+    "rawReportClaimTamperRefused": "ERR_RESTORE_AUDIT_TAMPERED",
+    "receiptTamperRefused": "ERR_RESTORE_AUDIT_TAMPERED",
+    "manifestContentTamperWithoutResealRefused": "ERR_RESTORE_RUNTIME_MANIFEST_TAMPERED",
+    "reseededManifestFactsVsUnchangedDbRefused": "ERR_RESTORE_RUNTIME_MANIFEST_TAMPERED",
+    "postSealDbChangeWithoutResealRefused": "ERR_RESTORE_RUNTIME_MANIFEST_TAMPERED",
+    "fullyConsistentRewriteAcceptedByVerifiers": true,
+    "fullyConsistentRewriteAlsoAcceptedByAccountEvidenceVerifier": true,
+    "w581F2StillOpen": true,
+    "keyedAuthenticationFeasibleWithExistingBackupPassphraseOnly": "ASSESSMENT_ONLY_NOT_IMPLEMENTED",
+    "legacyAccountFreeArchiveRestoreOk": true,
+    "legacyAccountFreeAccountEvidence": null,
+    "legacyRestoreDrillVerdict": "blocked",
+    "legacyRestoreDrillBlockerCount": 2,
+    "legacyRestoreDrillBlockerCounts": {
+      "account_manifest_missing": 2
+    },
+    "genuineLedgerRestoreOk": true,
+    "genuineLedgerAccountId": "acc_w670",
+    "genuineLedgerAccountEvidenceVerified": true,
+    "genuineRestoreDrillVerdict": "pass",
+    "genuineRestoreDrillBlockerCount": 0,
+    "postBackupRevocationRefused": "ERR_RESTORE_ACCOUNT_SECURITY_REVOKED",
+    "wrongAccountScopeRefused": "ERR_RESTORE_ACCOUNT_SECURITY_SCOPE_MISMATCH",
+    "restoredDbCrossUserWorkspaceDenied": "authz/not-found (404)",
+    "restoredDbOwnScopeAllowed": true,
+    "interruptedMigrationRefused": "ERR_RESTORE_MIGRATION_FAILED",
+    "interruptedMigrationTargetRemoved": true,
+    "cleanRetryAfterRollbackOk": true,
+    "cleanRetrySchemaStatus": "up_to_date",
+    "partialProbeTableAbsentAfterRetry": true,
+    "restoredOutboxCounts": {
+      "entries": 2,
+      "pending": 2,
+      "inflight": 0,
+      "leased": 0,
+      "dispatchable": 0
+    },
+    "restoredPromptRunRecordReplayable": false,
+    "sealedDurableJobCollections": 12,
+    "duplicateRestoreRefused": "ERR_RESTORE_TARGET_EXISTS",
+    "duplicateRestoreTargetUnchanged": true,
+    "previewDigestReplayRefused": "restore/preview-required (409)",
+    "previewDigestReplayTargetUnchanged": true,
+    "w581F4OverallStillOpen": true,
+    "reportOnlyDataLossRewriteAcceptedByRuntimeVerifier": true,
+    "reportOnlyDataLossRewriteAcceptedByEvaluatorWithNoDbChange": true,
+    "reportOnlyDataLossRewriteBlockers": 0,
+    "receiptManifestSealDigestMirrorStaleAcceptedByVerifiers": true,
+    "receiptManifestSealDigestMirrorUpdatedAfterStaleProof": true,
+    "silentAddMigrationCallbackRefused": "ERR_RESTORE_SCHEMA_MISMATCH",
+    "silentAddMigrationTargetRemoved": true,
+    "silentAddMigrationAddedTables": [
+      "w670_silent_add_probe"
+    ]
+  },
+  "tests": [
+    {
+      "command": "node --test test/v10-r02-recovery-proof-current.test.js",
+      "cwd": "apps/local-runtime",
+      "files": 1,
+      "tests": 4,
+      "pass": 4,
+      "fail": 0,
+      "skipped": 0
+    },
+    {
+      "command": "node --test $(ls test/v10-r02-*.test.js | grep -v -E 'account-security-browser-e2e|account-security-runtime-ui-validation|account-terminal-rtl-validation')",
+      "cwd": "apps/local-runtime",
+      "files": 27,
+      "tests": 147,
+      "pass": 144,
+      "fail": 0,
+      "skipped": 3,
+      "note": "3 skipped are the opt-in env-gated files which pass with flags below"
+    },
+    {
+      "command": "SHALL_V10_R02_BACKUP_DRILL=1 SHALL_V10_R02_RESTORE_DRILL_RECEIPTS=1 SHALL_V10_R02_RUNTIME_MANIFEST_VALIDATION=1 with *_EVIDENCE redirected to a temp dir outside the repo",
+      "cwd": "apps/local-runtime",
+      "files": 3,
+      "tests": 3,
+      "pass": 3,
+      "fail": 0,
+      "skipped": 0
+    },
+    {
+      "command": "node --test packages/shall-backup/test/*.test.js",
+      "cwd": "repo root",
+      "tests": 65,
+      "pass": 65,
+      "fail": 0,
+      "skipped": 0
+    },
+    {
+      "command": "node --test packages/shall-product/test/restoreDrill.test.js",
+      "cwd": "repo root",
+      "tests": 42,
+      "pass": 42,
+      "fail": 0,
+      "skipped": 0
+    }
+  ],
+  "remainingGaps": [
+    "W581-F2 remains OPEN — unkeyed SHA-256 consistency seals; fully consistent DB+manifest+seal+report+receipt rewrite is accepted, and a report-only dataComparison.dataLoss rewrite re-linked into report/receipt passes verifyRestoreRuntimeManifest + evaluateServiceRestoreEvidence (pass, 0 blockers) with no DB change; keyed MAC design is a proposal only.",
+    "W581-F4 remains OPEN as a whole — only preview_sessions slice fixed by w659; other stateful/session-like rows outside the 20-table policy remain verbatim.",
+    "No R02/C4 qualification, acceptance or release GO.",
+    "Interrupted-migration probe is a synchronous thrown callback, not a process crash/kill/power-loss test. W676-F1 correction: at 11f90ecb a silent-add migration callback (adds a table + returns []) is refused with ERR_RESTORE_SCHEMA_MISMATCH and target removal (test 4 probes this); the pre-w574 w563 seam note is not current behaviour.",
+    "No concurrency/race, disk-full/timeout, HTTP or Chromium coverage in this new file.",
+    "RTO/RPO is one local synthetic sample (154 ms service recovery in the 7374f4d1 run; re-run samples 95-168 ms; unintended loss 0), not an SLO.",
+    "No Keychain/SecureStore/credentials/live device/network/deploy/spend."
+  ],
+  "independentAuditFollowUp": {
+    "auditor": "w676",
+    "auditedCommit": "7374f4d190676a854851fe93ab2286624d21003c",
+    "verdict": "PASS_WITH_FINDINGS",
+    "severity": "Low/Info only",
+    "resolved": [
+      "W676-F1",
+      "W676-F2",
+      "W676-F3",
+      "W676-F4"
+    ],
+    "scope": "only this worker's new test/doc/evidence edited; candidate base 11f90ecb unchanged"
+  },
+  "secretScan": {
+    "command": "node scripts/secret-scan.mjs",
+    "result": "passed",
+    "trackedTextFiles": 2366,
+    "findings": 0
+  },
+  "diffCheck": {
+    "command": "git diff --cached --check",
+    "result": "clean",
+    "whitespaceErrors": 0
+  }
+}

@@ -459,7 +459,7 @@ function createHarness() {
   getConnectionState: () => ({ cache: pluginConnectionCache, ui: pluginConnectionUi, pending: pluginConnectionPendingReturn, promises: pluginConnectionPromises }),
   getDiscoverUi: () => discoverUi, getDiscoverData: () => discoverData, getDiscoverModel: () => discoverModel,
   setUpView(view = 'plugins', workspaceId = 'w1', projectId = 'p1') {
-    nav = { route: { workspaceId, experience: 'chat', view, projectId, conversationId: null }, experiences: { chat: { view: 'chat' }, code: { view: 'code' }, game: { view: 'game' } } };
+    nav = { route: { workspaceId, experience: 'chat', view, projectId, conversationId: null }, experiences: { chat: { view: 'chat' }, code: { view: 'code' }, game: { view: 'game' }, marketplace: { view: 'marketplace' } } };
   },
   setAuthPatch(patch) { Object.assign(state.auth, patch); },
 };`;

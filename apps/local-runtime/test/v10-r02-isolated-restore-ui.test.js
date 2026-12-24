@@ -351,7 +351,7 @@ function previewPayload(overrides = {}) {
     schema: 'shall.v7IsolatedRestore.v1', version: 1, operation: 'preview', ok: true,
     autoRun: false, ownerOnly: true, readOnly: true, restoredRuntimeStarted: false,
     archive: { backupId: 'full_ui_backup_1', archiveSha256: ARCHIVE_SHA, bytes: 2048, createdAt: iso(Date.now()), schemaVersion: 68 },
-    archiveSummary: { schemaVersion: 68, tableCount: 171, rowCount: 12, byteCount: 1024, profileFileCount: 1, profileFileBytes: 20, excludedFileCount: 2, excludedTableRowCount: 3, excludedTableByteCount: 100 },
+    archiveSummary: { schemaVersion: 68, tableCount: 175, rowCount: 12, byteCount: 1024, profileFileCount: 1, profileFileBytes: 20, excludedFileCount: 2, excludedTableRowCount: 3, excludedTableByteCount: 100 },
     target: { isolated: true, isNew: true, exists: false },
     dataLoss: { status: 'expected_policy_exclusions_only', intentionalRows: 3, intentionalBytes: 100, unintended: 'measured_only_by_apply' },
     recoveryTime: { status: 'not_measured', measuredBy: 'apply-only' },

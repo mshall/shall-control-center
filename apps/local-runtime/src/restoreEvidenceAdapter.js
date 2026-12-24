@@ -30,9 +30,11 @@ import { canonicalJson } from '../../../packages/shall-backup/src/encryptedBacku
 import {
   ISOLATED_RESTORE_DURABLE_JOB_ACTIVE_STATUSES,
   ISOLATED_RESTORE_DURABLE_JOB_TABLES,
+  ISOLATED_RESTORE_GOAL_APPROVAL_RECONCILIATION_SCHEMA,
   ISOLATED_RESTORE_HARDENING_SCHEMA,
   ISOLATED_RESTORE_HARDENING_TABLES,
   ISOLATED_RESTORE_RUNTIME_MANIFEST_SCHEMA,
+  verifyRestoreEvidenceAuthenticity,
   verifyRestoreAccountEvidence,
   verifyRestoreRuntimeManifest,
 } from './isolatedRestoreService.js';
@@ -268,8 +270,14 @@ function isPlainRecord(value) {
  * verifier fails closed (runtime_manifest_authoritative_target_required).
  * Any problem returns ok:false and runtime:null, so the adapter omits the
  * runtime evidence and restoreDrill blocks with runtime_manifest_missing.
+ *
+ * W686-F2-F1: the authoritative verifier must also return
+ * `authenticity.authenticated === true` (the backup-passphrase keyed HMAC
+ * verified). Keyed evidence without a passphrase (`key-required`) and
+ * legacy-unkeyed evidence both add `runtime_manifest_authenticity_unverified`
+ * and omit the runtime evidence: unauthenticated metadata is never a pass.
  */
-export function verifyServiceRuntimeManifest(manifest, { targetAfter, targetDir } = {}) {
+export function verifyServiceRuntimeManifest(manifest, { targetAfter, targetDir, passphrase } = {}) {
   const problems = [];
   if (!isPlainRecord(manifest)) return { ok: false, problems: ['runtime_manifest_missing'], runtime: null };
   if (manifest.schema !== ISOLATED_RESTORE_RUNTIME_MANIFEST_SCHEMA || manifest.version !== 1) {
@@ -404,6 +412,17 @@ export function verifyServiceRuntimeManifest(manifest, { targetAfter, targetDir 
       problems.push('runtime_manifest_blocking_control_counts_invalid');
     }
   }
+  const goalApprovalReconciliation = manifest.goalApprovalReconciliation;
+  if (!isPlainRecord(goalApprovalReconciliation)
+    || goalApprovalReconciliation.schema !== ISOLATED_RESTORE_GOAL_APPROVAL_RECONCILIATION_SCHEMA
+    || typeof goalApprovalReconciliation.pendingOwnerReconciliation !== 'boolean'
+    || !Number.isSafeInteger(goalApprovalReconciliation.pendingDecisions)
+    || !Array.isArray(goalApprovalReconciliation.pendingGoals)
+    || (goalApprovalReconciliation.restoreEpoch !== undefined
+      && (!Number.isSafeInteger(goalApprovalReconciliation.restoreEpoch)
+        || goalApprovalReconciliation.restoreEpoch < 0))) {
+    problems.push('runtime_manifest_goal_approval_reconciliation_invalid');
+  }
   const restoredState = manifest.restoredState;
   if (!isPlainRecord(restoredState) || !Array.isArray(restoredState.tables)
     || !Array.isArray(restoredState.profileFiles)) {
@@ -471,14 +490,24 @@ export function verifyServiceRuntimeManifest(manifest, { targetAfter, targetDir 
     : (typeof targetAfter?.profile?.path === 'string' && targetAfter.profile.path.length > 0
       ? targetAfter.profile.path
       : null);
+  let authenticity = null;
   if (actualTargetDir === null) {
     problems.push('runtime_manifest_authoritative_target_required');
   } else {
     let authoritative = null;
     try {
-      authoritative = verifyRestoreRuntimeManifest({ targetDir: actualTargetDir });
+      authoritative = verifyRestoreRuntimeManifest({
+        targetDir: actualTargetDir,
+        ...(passphrase === undefined ? {} : { passphrase }),
+      });
     } catch {
       problems.push('runtime_manifest_authoritative_verification_failed');
+    }
+    if (authoritative !== null) {
+      authenticity = authoritative.authenticity ?? null;
+      if (authenticity?.authenticated !== true) {
+        problems.push('runtime_manifest_authenticity_unverified');
+      }
     }
     if (authoritative !== null && isPlainRecord(restoredState)) {
       if (restoredState.schemaVersion !== authoritative.schemaVersion
@@ -526,11 +555,16 @@ export function verifyServiceRuntimeManifest(manifest, { targetAfter, targetDir 
         || manifest.runtime.blockingControls.present !== authoritative.blockingControls?.present)) {
       problems.push('runtime_manifest_authoritative_blocking_control_counts_mismatch');
     }
+    if (authoritative !== null && isPlainRecord(goalApprovalReconciliation)
+      && canonicalJson(goalApprovalReconciliation) !== canonicalJson(authoritative.goalApprovalReconciliation)) {
+      problems.push('runtime_manifest_goal_approval_reconciliation_mismatch');
+    }
   }
   const unique = [...new Set(problems)];
   return {
     ok: unique.length === 0,
     problems: unique,
+    authenticity,
     runtime: unique.length === 0 ? collections : null,
     durableJobs: unique.length === 0 && isPlainRecord(durableJobs)
       ? { collections: durableJobs.collections, counts: durableJobs.counts }
@@ -551,6 +585,9 @@ export function verifyServiceRuntimeManifest(manifest, { targetAfter, targetDir 
         policy: blockingControls.policy,
         counts: blockingControls.counts,
       }
+      : null,
+    goalApprovalReconciliation: unique.length === 0 && isPlainRecord(goalApprovalReconciliation)
+      ? goalApprovalReconciliation
       : null,
   };
 }
@@ -754,6 +791,7 @@ export function mapServiceRestoreToDrillInput({
   targetBefore,
   targetAfter,
   targetDir,
+  passphrase,
   targetProfileId,
 } = {}) {
   if (!report || typeof report !== 'object') throw new Error('mapServiceRestoreToDrillInput requires the recovery report');
@@ -810,8 +848,9 @@ export function mapServiceRestoreToDrillInput({
   // target manifest. Otherwise the runtime evidence is omitted and the
   // evaluator keeps reporting runtime_manifest_missing.
   let targetAfterOut = targetAfter;
+  let goalApprovalReconciliation;
   if (report.runtimeManifest !== undefined && report.runtimeManifest !== null) {
-    const verifiedRuntime = verifyServiceRuntimeManifest(report.runtimeManifest, { targetAfter, targetDir });
+    const verifiedRuntime = verifyServiceRuntimeManifest(report.runtimeManifest, { targetAfter, targetDir, passphrase });
     if (verifiedRuntime.ok) {
       targetAfterOut = { ...targetAfter, runtime: verifiedRuntime.runtime };
       if (verifiedRuntime.durableJobs !== null) {
@@ -822,6 +861,10 @@ export function mapServiceRestoreToDrillInput({
       }
       if (verifiedRuntime.blockingControls !== null) {
         targetAfterOut = { ...targetAfterOut, blockingControls: verifiedRuntime.blockingControls };
+      }
+      if (verifiedRuntime.goalApprovalReconciliation !== null
+        && verifiedRuntime.goalApprovalReconciliation !== undefined) {
+        goalApprovalReconciliation = verifiedRuntime.goalApprovalReconciliation;
       }
     }
   }
@@ -838,6 +881,7 @@ export function mapServiceRestoreToDrillInput({
       sourceAfter,
       targetAfter,
       targetDir,
+      passphrase,
     });
     if (verifiedAccount.ok) {
       sourceBeforeOut = { ...sourceBeforeOut, account: verifiedAccount.sourceAccount };
@@ -863,6 +907,7 @@ export function mapServiceRestoreToDrillInput({
     restore,
     receipts: receiptsOut,
     ...(verifiedHardening.ok ? { hardening: verifiedHardening.hardening } : {}),
+    ...(goalApprovalReconciliation !== undefined ? { goalApprovalReconciliation } : {}),
   };
 }
 
@@ -921,6 +966,7 @@ export function evaluateServiceRestoreEvidence({
   targetBefore,
   targetAfter,
   targetDir,
+  passphrase,
   sourceProfileId,
   targetProfileId,
   planId,
@@ -938,11 +984,77 @@ export function evaluateServiceRestoreEvidence({
     ...mapServiceRestoreToDrillInput({
       report, receipts, verifiedBackup,
       sourceBefore, sourceAfter, targetBefore, targetAfter, targetDir,
-      targetProfileId,
+      passphrase, targetProfileId,
     }),
   };
   const evaluated = evaluateRestoreRehearsal(input, options);
-  return { plan, input, report: evaluated };
+  // W581-F2 keyed authenticity (W686-F2-F1 strict boundary). The evaluator
+  // verdict may only pass when the keyed HMAC tag verified with the backup
+  // passphrase (`authenticity.authenticated === true`). Keyed evidence
+  // without a passphrase (`key-required`), legacy-unkeyed evidence without a
+  // key, and any failed verification all block: an explicit `legacy-unkeyed`
+  // status stays visible for honest compatibility, but never yields a pass or
+  // a zero-blocker verdict.
+  const actualTargetDir = typeof targetDir === 'string' && targetDir.length > 0
+    ? targetDir
+    : (typeof targetAfter?.profile?.path === 'string' && targetAfter.profile.path.length > 0
+      ? targetAfter.profile.path
+      : (typeof report?.target?.canonicalPath === 'string' && report.target.canonicalPath.length > 0
+        ? report.target.canonicalPath
+        : null));
+  let authenticity;
+  if (actualTargetDir === null) {
+    const receiptsDeclareKeyed = Array.isArray(receipts)
+      && receipts.some((receipt) => isPlainRecord(receipt)
+        && Object.prototype.hasOwnProperty.call(receipt, 'authenticity'));
+    authenticity = receiptsDeclareKeyed
+      ? {
+        ok: false, keyed: true, authenticated: false, status: 'key-required',
+        note: 'keyed restore evidence: an authoritative targetDir and the backup passphrase are required to verify the authenticity tag',
+      }
+      : {
+        ok: false, keyed: false, authenticated: false, status: 'unavailable',
+        note: 'no target directory was supplied; keyed authenticity could not be checked',
+      };
+  } else {
+    try {
+      authenticity = verifyRestoreEvidenceAuthenticity({
+        targetDir: actualTargetDir,
+        ...(passphrase === undefined ? {} : { passphrase }),
+      });
+    } catch (error) {
+      authenticity = {
+        ok: false,
+        keyed: error?.code !== 'ERR_RESTORE_AUTHENTICITY_UNKEYED',
+        authenticated: false,
+        status: 'failed',
+        errorCode: typeof error?.code === 'string' ? error.code : null,
+        note: 'keyed restore evidence authenticity verification failed; no pass is claimed',
+      };
+    }
+  }
+  let finalReport = evaluated;
+  if (authenticity.authenticated !== true) {
+    const authenticityStatus = typeof authenticity.status === 'string' ? authenticity.status : 'unverified';
+    const blocker = {
+      code: 'restore_authenticity_unverified',
+      message: authenticity.keyed === false
+        ? 'restore evidence is legacy unkeyed SHA-256 consistency-only and is not authenticated by a keyed HMAC; a pass requires backup-passphrase-verified keyed authenticity'
+        : 'keyed restore evidence authenticity is not verified (supply the backup passphrase; wrong key or tampered evidence is refused)',
+      authenticityStatus,
+    };
+    finalReport = {
+      ...evaluated,
+      verdict: 'blocked',
+      ok: false,
+      blockers: Array.isArray(evaluated.blockers) ? [...evaluated.blockers, blocker] : [blocker],
+      diff: { ...evaluated.diff, identical: false },
+      authenticity,
+    };
+  } else {
+    finalReport = { ...evaluated, authenticity };
+  }
+  return { plan, input, report: finalReport, authenticity };
 }
 
 // ---------------------------------------------------------------------------
@@ -1270,12 +1382,18 @@ function accountLedgerRowsMatchCollectedManifest(manifest, ledger, label) {
  *
  * Any problem returns ok:false and no account value; the default mapper then
  * leaves account absent, so restoreDrill keeps account_manifest_missing x2.
+ *
+ * W686-F2-F1: `verified.authenticity.authenticated === true` (keyed HMAC
+ * verified with the supplied backup passphrase) is required. Keyed evidence
+ * without a passphrase and legacy-unkeyed evidence both return
+ * `account_evidence_authenticity_unverified` with no account value.
  */
 export function verifyServiceAccountEvidence(report, {
   sourceBefore,
   sourceAfter,
   targetAfter,
   targetDir,
+  passphrase,
 } = {}) {
   if (!isPlainRecord(report) || !isPlainRecord(report.accountEvidence)) {
     return { ok: false, problems: ['account_evidence_missing'], accountId: null, sourceAccount: null, targetAccount: null };
@@ -1289,7 +1407,10 @@ export function verifyServiceAccountEvidence(report, {
   }
   let verified;
   try {
-    verified = verifyRestoreAccountEvidence({ targetDir: actualTargetDir });
+    verified = verifyRestoreAccountEvidence({
+      targetDir: actualTargetDir,
+      ...(passphrase === undefined ? {} : { passphrase }),
+    });
   } catch (error) {
     return {
       ok: false,
@@ -1298,6 +1419,16 @@ export function verifyServiceAccountEvidence(report, {
       accountId: null,
       sourceAccount: null,
       targetAccount: null,
+    };
+  }
+  if (verified.authenticity?.authenticated !== true) {
+    return {
+      ok: false,
+      problems: ['account_evidence_authenticity_unverified'],
+      accountId: null,
+      sourceAccount: null,
+      targetAccount: null,
+      authenticity: verified.authenticity ?? null,
     };
   }
   if (canonicalJson(report.accountEvidence) !== canonicalJson(verified.evidence)) {
@@ -1356,5 +1487,6 @@ export function verifyServiceAccountEvidence(report, {
     sourceAccount,
     targetAccount,
     evidence: verified,
+    authenticity: verified.authenticity ?? null,
   };
 }

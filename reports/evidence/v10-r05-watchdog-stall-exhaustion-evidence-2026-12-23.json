@@ -499,13 +499,13 @@
     },
     {
       "path": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
-      "bytes": 73249,
-      "sha256": "e8d5a42b632abe282c8430e734c88aba8d154fc73c7d33b3968faf41ac08515f"
+      "bytes": 75394,
+      "sha256": "db6fee2a57ec47dbf7c618c9eabe561ddc76a2e00131ca19c4dafc4ed42c4f11"
     },
     {
       "path": "reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json",
-      "bytes": 68144,
-      "sha256": "1afe41c25e5aa7b14f51d135c4bcffeb49e9865460d6d2aaa8dc4a81db58ae3f"
+      "bytes": 69905,
+      "sha256": "e9f66685f6d08e184561c6d88a507236c85289175b62a96e0a550c40d587e0be"
     }
   ],
   "verification": {
@@ -607,8 +607,8 @@
           "sha256": "4c5e9fd446c582af64ebd9473eb6c36e04f48c29b13f33d540c4bc5bbe577896"
         },
         "after": {
-          "bytes": 73249,
-          "sha256": "e8d5a42b632abe282c8430e734c88aba8d154fc73c7d33b3968faf41ac08515f"
+          "bytes": 75394,
+          "sha256": "db6fee2a57ec47dbf7c618c9eabe561ddc76a2e00131ca19c4dafc4ed42c4f11"
         }
       },
       {
@@ -618,8 +618,8 @@
           "sha256": "36037ff7ca8df63798513e149415192a055f692f7662ccff57f1088e4384ce91"
         },
         "after": {
-          "bytes": 68144,
-          "sha256": "1afe41c25e5aa7b14f51d135c4bcffeb49e9865460d6d2aaa8dc4a81db58ae3f"
+          "bytes": 69905,
+          "sha256": "e9f66685f6d08e184561c6d88a507236c85289175b62a96e0a550c40d587e0be"
         }
       }
     ],
@@ -653,6 +653,50 @@
         }
       ],
       "changedPaths": [
+        "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+        "reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json"
+      ]
+    },
+    "reconciledByW678Final": {
+      "by": "w678-current-pins-final",
+      "task": "CURRENT-PINS-UX",
+      "branch": "swarm/current-validation-pins-ux",
+      "worktree": ".worktrees/worker-678-current-pins",
+      "baseCommit": "0cb4424b635b5388ca7b2f4ee4de3a275363953b",
+      "reason": "Re-pinned the current W617 provenance refresh in place after W683-F1 changed app.js and cascaded through the w417/w436 evidence JSONs; historical W627 after values preserved; facts, counts, digests and fail verdict unchanged.",
+      "preservedPreviousAfter": [
+        {
+          "path": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+          "priorAfter": {
+            "bytes": 73249,
+            "sha256": "e8d5a42b632abe282c8430e734c88aba8d154fc73c7d33b3968faf41ac08515f"
+          }
+        },
+        {
+          "path": "reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json",
+          "priorAfter": {
+            "bytes": 68144,
+            "sha256": "1afe41c25e5aa7b14f51d135c4bcffeb49e9865460d6d2aaa8dc4a81db58ae3f"
+          }
+        }
+      ],
+      "changedPaths": [
+        "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+        "reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json"
+      ]
+    },
+    "reconciledByW678Marketplace": {
+      "by": "w678-current-pins-marketplace",
+      "task": "CURRENT-PINS-UX",
+      "branch": "swarm/current-validation-pins-ux",
+      "worktree": ".worktrees/worker-678-current-pins",
+      "baseCommit": "4a70983db5efd73e6de5e7ee4fa19740ddacfe2e",
+      "reason": "Re-pinned the current W617 provenance refresh in place after the marketplace/commercial integration changed app.js 16284→16290 lines / 1004096→1004369 bytes and cascaded through the w417/w436 evidence JSONs; historical W627/W678Final after values preserved; facts, counts, digests and fail verdict unchanged.",
+      "changedPaths": [
+        "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+        "reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json"
+      ],
+      "changedAfterPaths": [
         "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
         "reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json"
       ]

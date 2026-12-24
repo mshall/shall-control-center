@@ -300,8 +300,16 @@ test('SW-574/R02 G1/G4/G5: restore transactionally neutralises runtime/credentia
       ['approvals', 2], ['permission_grants', 1], ['spending_authorizations', 1], ['compute_nodes', 2],
       ['shall_offline_outbox', 0], ['prompt_runs', 0], ['goals', 0], ['compute_leases', 0],
       ['task_leases', 0], ['game_build_jobs', 0], ['autopilot_runs', 0], ['agent_assignments', 0],
-      ['handoff_packages', 0], ['worktrees', 0], ['watchdog_recovery_checkpoints', 0]],
+      ['handoff_packages', 0], ['worktrees', 0], ['watchdog_recovery_checkpoints', 0],
+      ['preview_sessions', 0], ['device_policies', 0], ['project_devices', 0],
+      ['permission_proposals', 0], ['proactive_scan_settings', 0], ['agent_handoffs', 0],
+      ['plugins', 0], ['agent_definitions', 0], ['agent_integrations', 0], ['feature_overrides', 0],
+      ['game_budgets', 0], ['game_monetization_policies', 0], ['game_sandbox_entitlements', 0],
+      ['game_sandbox_wallets', 0], ['model_champions', 0], ['model_installations', 0],
+      ['objectives', 0], ['project_agent_availability', 0], ['providers', 0], ['tenant_plans', 0]],
   );
+  assert.equal(report.hardening.transformations.length, 39);
+  assert.equal(report.hardening.totals.tablesInPolicy, 39);
   assert.deepEqual(
     report.hardening.transformations.find((entry) => entry.table === 'devices').changedRows,
     ['d_offline', 'd_online', 'd_pending'],
@@ -319,8 +327,8 @@ test('SW-574/R02 G1/G4/G5: restore transactionally neutralises runtime/credentia
   assert.deepEqual(receipts[1].runtime.durableJobCounts, DURABLE_JOB_COUNTS);
   assert.equal(receipts[1].runtime.manifestSealDigest, report.runtimeManifest.seal.digest);
   assert.equal(verifyRestoreAuditChain({ targetDir }).ok, true);
-  assert.equal(verifyRestoreRuntimeManifest({ targetDir }).ok, true);
-  assert.equal(verifyRestoreAccountEvidence({ targetDir }).ok, true);
+  assert.equal(verifyRestoreRuntimeManifest({ targetDir, passphrase: PASSPHRASE }).ok, true);
+  assert.equal(verifyRestoreAccountEvidence({ targetDir, passphrase: PASSPHRASE }).ok, true);
 
   const db = new DatabaseSync(targetDbPath, { readOnly: true });
   try {
@@ -438,7 +446,7 @@ test('SW-574/R02 G1/G4/G5: restore transactionally neutralises runtime/credentia
     assert.equal(record.status === 'queued' || record.status === 'running', false);
   }
   assert.deepEqual(report.runtimeSnapshot.durableJobCounts, DURABLE_JOB_COUNTS);
-  const verifiedManifest = verifyRestoreRuntimeManifest({ targetDir });
+  const verifiedManifest = verifyRestoreRuntimeManifest({ targetDir, passphrase: PASSPHRASE });
   assert.deepEqual(verifiedManifest.durableJobCounts, DURABLE_JOB_COUNTS);
 
   // Full adapter -> restoreDrill evidence path: the sanctioned hardening is
@@ -465,6 +473,7 @@ test('SW-574/R02 G1/G4/G5: restore transactionally neutralises runtime/credentia
     planId: 'w574-v10-r02-isolated-restore-hardening',
     expectedSchema: expectedSchema(),
     targetDir,
+    passphrase: PASSPHRASE,
   }, { now: EVAL_NOW });
   const drill = evaluation.report;
   assert.equal(drill.verdict, 'pass');
@@ -511,6 +520,7 @@ test('SW-574/R02 G1/G4/G5: restore transactionally neutralises runtime/credentia
     sourceProfileId: 'w574-source', targetProfileId: 'w574-target',
     planId: 'w574-v10-r02-isolated-restore-hardening-tampered',
     expectedSchema: expectedSchema(), targetDir,
+    passphrase: PASSPHRASE,
   }, { now: EVAL_NOW });
   assert.equal(tamperedEval.report.verdict, 'blocked');
   assert.equal(tamperedEval.report.checks.data.ok, false);
@@ -525,6 +535,7 @@ test('SW-574/R02 G1/G4/G5: restore transactionally neutralises runtime/credentia
     sourceProfileId: 'w574-source', targetProfileId: 'w574-target',
     planId: 'w574-v10-r02-isolated-restore-hardening-missing',
     expectedSchema: expectedSchema(), targetDir,
+    passphrase: PASSPHRASE,
   }, { now: EVAL_NOW });
   assert.equal(missingEval.report.verdict, 'blocked');
   assert.equal(missingEval.report.checks.data.ok, false);
@@ -554,6 +565,7 @@ test('SW-574/R02 G1/G4/G5: restore transactionally neutralises runtime/credentia
     sourceProfileId: 'w574-source', targetProfileId: 'w574-target-tampered',
     planId: 'w574-v10-r02-isolated-restore-hardening-row-tamper',
     expectedSchema: expectedSchema(), targetDir: tamperDir,
+    passphrase: PASSPHRASE,
   }, { now: EVAL_NOW });
   assert.equal(evaluatedTamperedRow.report.verdict, 'blocked');
   assert.equal(evaluatedTamperedRow.report.checks.data.ok, false);
@@ -597,8 +609,8 @@ test('SW-574/R02 G5 replay: a second-generation backup/restore is idempotent and
   assert.equal(second.hardening.totals.rowsChanged, 0);
   for (const entry of second.hardening.transformations) assert.equal(entry.changedCount, 0);
   assert.equal(second.hardening.byteDelta, 0);
-  assert.equal(verifyRestoreRuntimeManifest({ targetDir: target2 }).ok, true);
-  assert.equal(verifyRestoreAccountEvidence({ targetDir: target2 }).ok, true);
+  assert.equal(verifyRestoreRuntimeManifest({ targetDir: target2, passphrase: PASSPHRASE }).ok, true);
+  assert.equal(verifyRestoreAccountEvidence({ targetDir: target2, passphrase: PASSPHRASE }).ok, true);
 
   const db = new DatabaseSync(join(target2, 'shall-control-center.db'), { readOnly: true });
   try {
@@ -698,7 +710,7 @@ test('SW-574/R02 createApp-created tables: outbox lease token scrubbed, entries 
   timeout: 300_000,
 }, async (t) => {
   // Regression for the real runtime schema: createApp adds shall_offline_outbox
-  // (and other runtime tables) beyond the 68 migrations. A migrate-only
+  // (and other runtime tables) beyond the 70 migrations. A migrate-only
   // fixture cannot see shall_offline_outbox.lease_token.
   const root = mkdtempSync(join(tmpdir(), 'shall-w574-createapp-outbox-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
@@ -782,10 +794,10 @@ test('SW-574/R02 createApp-created tables: outbox lease token scrubbed, entries 
   });
   assert.equal(restored.report.runtimeSnapshot.outboxCounts.entries, 2);
   assert.equal(readReceipts(targetDir)[1].runtime.outboxCounts.dispatchable, 0);
-  const verifiedManifest = verifyRestoreRuntimeManifest({ targetDir });
+  const verifiedManifest = verifyRestoreRuntimeManifest({ targetDir, passphrase: PASSPHRASE });
   assert.deepEqual(verifiedManifest.outboxCounts, manifest.runtime.outbox.counts);
   assert.equal(verifiedManifest.outbox.present, true);
-  assert.equal(verifyRestoreAccountEvidence({ targetDir }).ok, true);
+  assert.equal(verifyRestoreAccountEvidence({ targetDir, passphrase: PASSPHRASE }).ok, true);
 
   const targetDbPath = join(targetDir, 'runtime.sqlite');
   const db = new DatabaseSync(targetDbPath, { readOnly: true });

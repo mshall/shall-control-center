@@ -881,8 +881,8 @@
   "referencedFileFingerprints": [
     {
       "path": "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
-      "bytes": 106247,
-      "sha256": "ad66e5aac6b9b55e3edf00d62143a95ca8f1e75e1862613721efcd54335f5624"
+      "bytes": 106337,
+      "sha256": "48acc055b4a4198ef984761c24dad2115145d32030484008d47234a69732f1df"
     },
     {
       "path": "packages/shall-product/src/faultLab.js",
@@ -906,8 +906,8 @@
     },
     {
       "path": "apps/local-runtime/src/app.js",
-      "bytes": 1003917,
-      "sha256": "bcfa21697721e42b9d0e3e816f2d14371d85460c646019494ed539d1f1b56d51"
+      "bytes": 1004369,
+      "sha256": "6fee0feff7844616b10e0c5c22e8e1a966ea8f0a3ff44d0483d9bf4d2e6920e9"
     },
     {
       "path": "reports/evidence/v10-r05-faultlab-validation-2026-12-23.json",
@@ -1504,8 +1504,8 @@
           "sha256": "9a438ce70c9d7671379839bdf1ba975f3de3b5d0b8d83f302fa37c61ad39d517"
         },
         "after": {
-          "bytes": 106247,
-          "sha256": "ad66e5aac6b9b55e3edf00d62143a95ca8f1e75e1862613721efcd54335f5624"
+          "bytes": 106337,
+          "sha256": "48acc055b4a4198ef984761c24dad2115145d32030484008d47234a69732f1df"
         }
       },
       {
@@ -1515,8 +1515,8 @@
           "sha256": "b364e7870e70419e47bdcced0e05e4d54b342349a8bead37eaf83fee4faac185"
         },
         "after": {
-          "bytes": 1003917,
-          "sha256": "bcfa21697721e42b9d0e3e816f2d14371d85460c646019494ed539d1f1b56d51"
+          "bytes": 1004369,
+          "sha256": "6fee0feff7844616b10e0c5c22e8e1a966ea8f0a3ff44d0483d9bf4d2e6920e9"
         }
       }
     ],
@@ -1544,6 +1544,50 @@
         }
       ],
       "changedPaths": [
+        "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+        "apps/local-runtime/src/app.js"
+      ]
+    },
+    "reconciledByW678Final": {
+      "by": "w678-current-pins-final",
+      "task": "CURRENT-PINS-UX",
+      "branch": "swarm/current-validation-pins-ux",
+      "worktree": ".worktrees/worker-678-current-pins",
+      "baseCommit": "0cb4424b635b5388ca7b2f4ee4de3a275363953b",
+      "reason": "Re-pinned the current W617 refresh block in place after W683-F1 changed app.js 1003917→1004096 bytes at the same 16284 lines and cascaded through this test; historical W627 after values preserved; facts, counts, digests and fail verdict unchanged.",
+      "preservedPreviousAfter": [
+        {
+          "path": "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+          "priorAfter": {
+            "bytes": 106247,
+            "sha256": "ad66e5aac6b9b55e3edf00d62143a95ca8f1e75e1862613721efcd54335f5624"
+          }
+        },
+        {
+          "path": "apps/local-runtime/src/app.js",
+          "priorAfter": {
+            "bytes": 1003917,
+            "sha256": "bcfa21697721e42b9d0e3e816f2d14371d85460c646019494ed539d1f1b56d51"
+          }
+        }
+      ],
+      "changedPaths": [
+        "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+        "apps/local-runtime/src/app.js"
+      ]
+    },
+    "reconciledByW678Marketplace": {
+      "by": "w678-current-pins-marketplace",
+      "task": "CURRENT-PINS-UX",
+      "branch": "swarm/current-validation-pins-ux",
+      "worktree": ".worktrees/worker-678-current-pins",
+      "baseCommit": "4a70983db5efd73e6de5e7ee4fa19740ddacfe2e",
+      "reason": "Re-pinned the current W617 refresh block in place after the marketplace/commercial integration changed app.js 16284→16290 lines / 1004096→1004369 bytes and cascaded through R05 tests/evidence; prior W627/W678Final after values preserved; facts, counts, digests and fail verdict unchanged.",
+      "changedPaths": [
+        "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+        "apps/local-runtime/src/app.js"
+      ],
+      "changedAfterPaths": [
         "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
         "apps/local-runtime/src/app.js"
       ]

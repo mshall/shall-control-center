@@ -1,0 +1,1732 @@
+{
+  "kind": "v10-ux-live-evidence",
+  "task": "UX-LIVE-EVIDENCE",
+  "generatedAt": "2026-12-24T09:38:56.017Z",
+  "finishedAt": "2026-12-24T09:39:22.653Z",
+  "ok": true,
+  "envGated": true,
+  "defaultSkipped": true,
+  "workingTree": {
+    "head": "fe752de864b30dff008ce35901b0619ecadb8e49",
+    "branch": "swarm/ux-live-evidence",
+    "expectedHead": "fe752de864b30dff008ce35901b0619ecadb8e49"
+  },
+  "environment": {
+    "mode": "real createApp + dynamic loopback HTTP server + temp in-memory SQLite + fresh temp dataDir + gated loopback test IdP + real /v3 in headless Chromium",
+    "syntheticOnly": true,
+    "outboundNetwork": "guarded at the browser context: only the dynamic runtime origin and its loopback test IdP origin are allowed; other HTTP(S) requests are aborted and recorded",
+    "modelCalls": 0,
+    "realAccounts": 0,
+    "keychain": "not used",
+    "browser": "161.0.8219.4",
+    "port": 56328,
+    "loopbackIdpOrigin": "http://127.0.0.1:56329"
+  },
+  "fixtures": {
+    "workspaceId": "w_90f8adc89cdbdee7",
+    "organizationId": "o_eb1054063cb9f985",
+    "secondaryWorkspaceId": "w_0d522479505d8206",
+    "projectId": "p_51a570fb",
+    "conversationId": "conv_4ed23d72-967",
+    "goalId": "goal_910102aa174b3e1c82",
+    "richMessageIds": [
+      "pr_f06e4602",
+      "pr_91d7fdee"
+    ],
+    "streamPromptId": "pr_a827c104",
+    "queuedPromptId": "pr_63571036",
+    "queuedPromptStatus": "waiting",
+    "generalChatKey": "chat:gchat_c9cf9d06b75b213e",
+    "richFixture": "apps/local-runtime/test/rich-live-fixture.js — deterministic synthetic English/Arabic Markdown; stored via direct temp-SQLite update only after real prompt create"
+  },
+  "checks": {
+    "auth": {
+      "signedIn": true,
+      "testMode": true,
+      "ownerLabelMatched": true,
+      "origin": "http://127.0.0.1:56328"
+    },
+    "treeWindowId": "pane-5dmlggbe",
+    "beforeMatrix": {
+      "combos": [
+        "desktop-light-en",
+        "desktop-dark-en",
+        "mobile-light-en",
+        "mobile-dark-en",
+        "desktop-light-ar",
+        "desktop-dark-ar",
+        "mobile-light-ar",
+        "mobile-dark-ar"
+      ],
+      "screenshots": 8
+    },
+    "selection": {
+      "selectedKey": "chat:conv_4ed23d72-967",
+      "serverWindowSelection": "chat:conv_4ed23d72-967",
+      "domSelected": true
+    },
+    "safeMove": {
+      "options": [
+        {
+          "target": "workspace:w_0d522479505d8206",
+          "text": "UX Live Secondary Workspace Workspace · another workspace"
+        },
+        {
+          "target": "workspace:w_90f8adc89cdbdee7",
+          "text": "Default Workspace · current"
+        },
+        {
+          "target": "project:p_51a570fb",
+          "text": "UX Live Evidence Project Project"
+        }
+      ],
+      "chosenTarget": "workspace:w_0d522479505d8206",
+      "impact": {
+        "confirmDisabled": false,
+        "keepDecisionShown": false,
+        "groups": [
+          "Active work",
+          "History",
+          "Memory",
+          "Permissions",
+          "Dependencies"
+        ],
+        "saidNothingChanged": true
+      },
+      "persisted": {
+        "key": "chat:gchat_c9cf9d06b75b213e",
+        "workspaceId": "w_0d522479505d8206",
+        "parentId": "workspace:w_0d522479505d8206"
+      },
+      "canonicalGuard": {
+        "dialogTargets": [
+          {
+            "target": "workspace:w_90f8adc89cdbdee7",
+            "text": "Default Workspace"
+          },
+          {
+            "target": "project:p_51a570fb",
+            "text": "UX Live Evidence Project Project · current"
+          }
+        ],
+        "crossWorkspaceTargetOffered": false,
+        "directApiStatus": 409,
+        "directApiCode": "workspace-tree/cross-scope-unsupported",
+        "workspaceIdAfter": "w_90f8adc89cdbdee7",
+        "revisionBefore": 3,
+        "revisionAfter": 3
+      }
+    },
+    "persistedTree": {
+      "searchQuery": "UX Live",
+      "windowId": "pane-5dmlggbe",
+      "beforeReload": {
+        "searchQuery": "UX Live",
+        "workspaceId": null,
+        "selection": {
+          "selectedId": "chat:conv_4ed23d72-967"
+        }
+      },
+      "afterReload": {
+        "searchQuery": "UX Live",
+        "workspaceId": null,
+        "selection": {
+          "selectedId": "chat:conv_4ed23d72-967"
+        },
+        "hitKeys": [
+          "project:p_51a570fb",
+          "chat:conv_4ed23d72-967",
+          "workspace:w_0d522479505d8206",
+          "chat:gchat_c9cf9d06b75b213e"
+        ],
+        "summary": "All Workspaces: 4 items · “UX Live”",
+        "movedHitText": "▤ UX Live Move Chat UX Live Secondary Workspace ⋯ ?"
+      }
+    },
+    "goalStrip": {
+      "total": 1,
+      "inQueue": 1,
+      "inThread": 0,
+      "detachCount": 1,
+      "detachGoalIds": [
+        "goal_910102aa174b3e1c82"
+      ],
+      "text": "CONVERSATION GOAL Draft UX Live Goal 0% verified Activate Archive… ? History Progress & proof Edit Detach Delete ?",
+      "progressOpen": false,
+      "progressSummary": "0% verified",
+      "titleMentioned": true
+    },
+    "inlineQueue": {
+      "counts": "1 running · 1 queued · 1 waiting",
+      "queuedStatus": "waiting",
+      "queuedSteerVisible": true,
+      "queuedOwnerChip": true,
+      "runningStatus": "running",
+      "runningSteerCount": 0,
+      "rows": [
+        {
+          "id": "pr_a827c104",
+          "status": "running"
+        },
+        {
+          "id": "pr_63571036",
+          "status": "waiting"
+        }
+      ],
+      "expanded": "true",
+      "queueRegionContainsGoal": true
+    },
+    "steer": {
+      "dialog": {
+        "role": "dialog",
+        "ariaModal": "true",
+        "groupRole": "group",
+        "title": "Steer this pending prompt?",
+        "focusId": "queue-steer-guidance",
+        "confirmDisabled": true,
+        "copyMentionsNextRun": true
+      },
+      "guidance": "Owner guidance: keep the synthetic fixture local and report revision 2.",
+      "postStatuses": [
+        200
+      ],
+      "prompt": {
+        "id": "pr_63571036",
+        "version": 2,
+        "status": "waiting",
+        "hasGuidanceHeader": true,
+        "hasGuidanceText": true
+      },
+      "noticeVisible": true
+    },
+    "responsive": {
+      "viewports": [
+        {
+          "name": "desktop",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "name": "mobile",
+          "width": 390,
+          "height": 844
+        }
+      ],
+      "matrix": [
+        {
+          "combo": "desktop-light-en",
+          "beforeDocOverflow": 0,
+          "afterDocOverflow": 0
+        },
+        {
+          "combo": "desktop-dark-en",
+          "beforeDocOverflow": 0,
+          "afterDocOverflow": 0
+        },
+        {
+          "combo": "mobile-light-en",
+          "beforeDocOverflow": 0,
+          "afterDocOverflow": 0
+        },
+        {
+          "combo": "mobile-dark-en",
+          "beforeDocOverflow": 0,
+          "afterDocOverflow": 0
+        },
+        {
+          "combo": "desktop-light-ar",
+          "beforeDocOverflow": 0,
+          "afterDocOverflow": 0
+        },
+        {
+          "combo": "desktop-dark-ar",
+          "beforeDocOverflow": 0,
+          "afterDocOverflow": 0
+        },
+        {
+          "combo": "mobile-light-ar",
+          "beforeDocOverflow": 0,
+          "afterDocOverflow": 0
+        },
+        {
+          "combo": "mobile-dark-ar",
+          "beforeDocOverflow": 0,
+          "afterDocOverflow": 0
+        }
+      ]
+    },
+    "richDefault": {
+      "outputCount": 3,
+      "messageCount": 4,
+      "blockCount": 34,
+      "uniqueBlockCount": 34,
+      "stableIdPattern": true,
+      "firstTableCount": 7,
+      "listBlockCount": 5,
+      "listKinds": [
+        "simple",
+        "steps",
+        "comparison",
+        "tasks"
+      ],
+      "listViews": [
+        "table"
+      ],
+      "tableHeaders": [
+        [
+          "#",
+          "Item"
+        ],
+        [
+          "Check",
+          "Result",
+          "Score"
+        ],
+        [
+          "#",
+          "Step"
+        ],
+        [
+          "#",
+          "Item",
+          "Cost",
+          "Latency",
+          "Notes"
+        ],
+        [
+          "#",
+          "Done",
+          "Item"
+        ],
+        [
+          "#",
+          "Item"
+        ],
+        [
+          "Step",
+          "Output",
+          "Notes"
+        ]
+      ],
+      "tableLayout": "fixed"
+    },
+    "richRtl": {
+      "arabicFirstDir": "rtl",
+      "arabicFirstLang": "ar",
+      "arabicFirstText": "تم دمج PR #128 في release/v2.4 — نجح 47/50 اختبارًا (94%)، والمتبقي ٣.",
+      "arabicHeadingDir": "rtl",
+      "inlineCodeDir": "ltr",
+      "inlineCodeUnicodeBidi": "isolate",
+      "bdiCount": 3,
+      "bidiControlsPresent": false
+    },
+    "richStable": {
+      "blockId": "msg-pr_f06e4602-0yrhsqn-b4",
+      "storedPreferenceBeforeStream": "original",
+      "before": {
+        "id": "msg-pr_f06e4602-0yrhsqn-b4",
+        "view": "original",
+        "originalPressed": "true",
+        "storedPreference": "original",
+        "activeOriginal": true,
+        "activeBlockId": "msg-pr_f06e4602-0yrhsqn-b4"
+      },
+      "afterChunk1": {
+        "id": "msg-pr_f06e4602-0yrhsqn-b4",
+        "view": "original",
+        "originalPressed": "true",
+        "activeOriginal": true,
+        "activeBlockId": "msg-pr_f06e4602-0yrhsqn-b4",
+        "incompleteBlocks": 1
+      },
+      "afterChunk2": {
+        "id": "msg-pr_f06e4602-0yrhsqn-b4",
+        "view": "original",
+        "originalPressed": "true",
+        "activeOriginal": true,
+        "activeBlockId": "msg-pr_f06e4602-0yrhsqn-b4",
+        "incompleteBlocks": 0,
+        "streamTableRows": 2
+      },
+      "unchangedPollPreservedHtml": true,
+      "messageCountAfter": 4
+    },
+    "mobileDrawer": {
+      "mobile-light-en": {
+        "open": true,
+        "dir": "ltr",
+        "lang": "en",
+        "sidebarBox": {
+          "x": 0,
+          "width": 292,
+          "right": 292
+        },
+        "searchValue": "UX Live",
+        "searchBox": {
+          "top": 244,
+          "bottom": 284,
+          "left": 54,
+          "right": 249
+        },
+        "searchVisible": true,
+        "selectedHit": true,
+        "movedHit": true,
+        "docOverflow": 0
+      },
+      "mobile-dark-ar": {
+        "open": true,
+        "dir": "rtl",
+        "lang": "ar",
+        "sidebarBox": {
+          "x": 98,
+          "width": 292,
+          "right": 390
+        },
+        "searchValue": "UX Live",
+        "searchBox": {
+          "top": 222,
+          "bottom": 262,
+          "left": 141,
+          "right": 351
+        },
+        "searchVisible": true,
+        "selectedHit": true,
+        "movedHit": true,
+        "docOverflow": 0
+      }
+    },
+    "requestOrigins": {
+      "allowedOrigins": [
+        "http://127.0.0.1:56328",
+        "http://127.0.0.1:56329"
+      ],
+      "counts": {
+        "http://127.0.0.1:56328": 1056,
+        "http://127.0.0.1:56329": 1
+      },
+      "externalBlocked": [],
+      "schemes": {
+        "http:": 1057
+      },
+      "outOfBandApiOrigins": [
+        "http://127.0.0.1:56328"
+      ]
+    },
+    "errors": {
+      "pageErrors": [],
+      "consoleErrors": [],
+      "failedRequests": [],
+      "serverErrors": [],
+      "steerResponseStatuses": [
+        200
+      ]
+    },
+    "controlsSummary": {
+      "screenshotsMeasured": 27,
+      "matrixScreenshots": 16,
+      "diagnosticScreenshots": 11,
+      "viewportNames": [
+        "desktop",
+        "mobile"
+      ],
+      "viewportSizes": [
+        "1440x900",
+        "390x844"
+      ],
+      "controlFields": [
+        "visible",
+        "under24",
+        "kinds"
+      ],
+      "example": {
+        "visible": 51,
+        "under24": 1,
+        "kinds": {
+          "button": 47,
+          "select": 3,
+          "textarea": 1
+        }
+      }
+    }
+  },
+  "metrics": {
+    "screenshots": [
+      {
+        "file": "desktop-light-en-before.png",
+        "path": "reports/evidence/v10-ux-live-evidence/desktop-light-en-before.png",
+        "sha256": "9ab8d86c3043d34ae61f43720db94cb256c8e4019288e036350176239bcbbf78",
+        "bytes": 193404,
+        "phase": "before",
+        "viewportName": "desktop",
+        "theme": "light",
+        "locale": "en",
+        "direction": "ltr",
+        "viewport": {
+          "width": 1440,
+          "height": 900
+        },
+        "docOverflow": 0,
+        "docScrollWidth": 1440,
+        "rootClientWidth": 1440,
+        "viewOverflow": 0,
+        "lang": "en",
+        "dir": "ltr",
+        "controls": {
+          "visible": 125,
+          "under24": 3,
+          "kinds": {
+            "a": 1,
+            "button": 113,
+            "input": 1,
+            "select": 9,
+            "textarea": 1
+          }
+        },
+        "keyControls": {
+          "treeSearch": true,
+          "treeSearchValue": "",
+          "composer": true,
+          "queueToggle": true,
+          "queueRows": 2,
+          "steerButtons": 1,
+          "richTables": 9,
+          "richListBlocks": 6,
+          "goalStripsTotal": 1,
+          "goalStripsInQueue": 1,
+          "goalStripsInView": 0
+        }
+      },
+      {
+        "file": "desktop-dark-en-before.png",
+        "path": "reports/evidence/v10-ux-live-evidence/desktop-dark-en-before.png",
+        "sha256": "3f6f72f7aa493fa03eac4e898ccd7c7940ed9ce09c1b6fc9ad8fe5f68ab76eee",
+        "bytes": 191888,
+        "phase": "before",
+        "viewportName": "desktop",
+        "theme": "dark",
+        "locale": "en",
+        "direction": "ltr",
+        "viewport": {
+          "width": 1440,
+          "height": 900
+        },
+        "docOverflow": 0,
+        "docScrollWidth": 1440,
+        "rootClientWidth": 1440,
+        "viewOverflow": 0,
+        "lang": "en",
+        "dir": "ltr",
+        "controls": {
+          "visible": 125,
+          "under24": 3,
+          "kinds": {
+            "a": 1,
+            "button": 113,
+            "input": 1,
+            "select": 9,
+            "textarea": 1
+          }
+        },
+        "keyControls": {
+          "treeSearch": true,
+          "treeSearchValue": "",
+          "composer": true,
+          "queueToggle": true,
+          "queueRows": 2,
+          "steerButtons": 1,
+          "richTables": 9,
+          "richListBlocks": 6,
+          "goalStripsTotal": 1,
+          "goalStripsInQueue": 1,
+          "goalStripsInView": 0
+        }
+      },
+      {
+        "file": "mobile-light-en-before.png",
+        "path": "reports/evidence/v10-ux-live-evidence/mobile-light-en-before.png",
+        "sha256": "d31ae2c32269d7387c6b904bdcb5b5ab477b9be74d4bc4444185d426a3042e4f",
+        "bytes": 82626,
+        "phase": "before",
+        "viewportName": "mobile",
+        "theme": "light",
+        "locale": "en",
+        "direction": "ltr",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "docOverflow": 0,
+        "docScrollWidth": 390,
+        "rootClientWidth": 390,
+        "viewOverflow": 0,
+        "lang": "en",
+        "dir": "ltr",
+        "controls": {
+          "visible": 51,
+          "under24": 1,
+          "kinds": {
+            "button": 47,
+            "select": 3,
+            "textarea": 1
+          }
+        },
+        "keyControls": {
+          "treeSearch": true,
+          "treeSearchValue": "",
+          "composer": true,
+          "queueToggle": true,
+          "queueRows": 2,
+          "steerButtons": 1,
+          "richTables": 9,
+          "richListBlocks": 6,
+          "goalStripsTotal": 1,
+          "goalStripsInQueue": 1,
+          "goalStripsInView": 0
+        }
+      },
+      {
+        "file": "mobile-dark-en-before.png",
+        "path": "reports/evidence/v10-ux-live-evidence/mobile-dark-en-before.png",
+        "sha256": "c238459a9fb63bec53911ae9ae23f01dadc8e3a44d36bfecf54f3b32a7945365",
+        "bytes": 83519,
+        "phase": "before",
+        "viewportName": "mobile",
+        "theme": "dark",
+        "locale": "en",
+        "direction": "ltr",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "docOverflow": 0,
+        "docScrollWidth": 390,
+        "rootClientWidth": 390,
+        "viewOverflow": 0,
+        "lang": "en",
+        "dir": "ltr",
+        "controls": {
+          "visible": 51,
+          "under24": 1,
+          "kinds": {
+            "button": 47,
+            "select": 3,
+            "textarea": 1
+          }
+        },
+        "keyControls": {
+          "treeSearch": true,
+          "treeSearchValue": "",
+          "composer": true,
+          "queueToggle": true,
+          "queueRows": 2,
+          "steerButtons": 1,
+          "richTables": 9,
+          "richListBlocks": 6,
+          "goalStripsTotal": 1,
+          "goalStripsInQueue": 1,
+          "goalStripsInView": 0
+        }
+      },
+      {
+        "file": "desktop-light-ar-before.png",
+        "path": "reports/evidence/v10-ux-live-evidence/desktop-light-ar-before.png",
+        "sha256": "c329e972ea9e656da056a85c7c3a4def2d965c38969b5f77c9181629c62d7e88",
+        "bytes": 192990,
+        "phase": "before",
+        "viewportName": "desktop",
+        "theme": "light",
+        "locale": "ar",
+        "direction": "rtl",
+        "viewport": {
+          "width": 1440,
+          "height": 900
+        },
+        "docOverflow": 0,
+        "docScrollWidth": 1440,
+        "rootClientWidth": 1440,
+        "viewOverflow": 0,
+        "lang": "ar",
+        "dir": "rtl",
+        "controls": {
+          "visible": 125,
+          "under24": 3,
+          "kinds": {
+            "a": 1,
+            "button": 113,
+            "input": 1,
+            "select": 9,
+            "textarea": 1
+          }
+        },
+        "keyControls": {
+          "treeSearch": true,
+          "treeSearchValue": "",
+          "composer": true,
+          "queueToggle": true,
+          "queueRows": 2,
+          "steerButtons": 1,
+          "richTables": 9,
+          "richListBlocks": 6,
+          "goalStripsTotal": 1,
+          "goalStripsInQueue": 1,
+          "goalStripsInView": 0
+        }
+      },
+      {
+        "file": "desktop-dark-ar-before.png",
+        "path": "reports/evidence/v10-ux-live-evidence/desktop-dark-ar-before.png",
+        "sha256": "f4ef856383fbc4bb650c7308b1ab026ab8f41235afa5c2d7ed9970c55d6d8de1",
+        "bytes": 191546,
+        "phase": "before",
+        "viewportName": "desktop",
+        "theme": "dark",
+        "locale": "ar",
+        "direction": "rtl",
+        "viewport": {
+          "width": 1440,
+          "height": 900
+        },
+        "docOverflow": 0,
+        "docScrollWidth": 1440,
+        "rootClientWidth": 1440,
+        "viewOverflow": 0,
+        "lang": "ar",
+        "dir": "rtl",
+        "controls": {
+          "visible": 125,
+          "under24": 3,
+          "kinds": {
+            "a": 1,
+            "button": 113,
+            "input": 1,
+            "select": 9,
+            "textarea": 1
+          }
+        },
+        "keyControls": {
+          "treeSearch": true,
+          "treeSearchValue": "",
+          "composer": true,
+          "queueToggle": true,
+          "queueRows": 2,
+          "steerButtons": 1,
+          "richTables": 9,
+          "richListBlocks": 6,
+          "goalStripsTotal": 1,
+          "goalStripsInQueue": 1,
+          "goalStripsInView": 0
+        }
+      },
+      {
+        "file": "mobile-light-ar-before.png",
+        "path": "reports/evidence/v10-ux-live-evidence/mobile-light-ar-before.png",
+        "sha256": "a495c6c48a82a0912d7fabee58e00c1f441dfbddce509713e2ef133d1492d5be",
+        "bytes": 82790,
+        "phase": "before",
+        "viewportName": "mobile",
+        "theme": "light",
+        "locale": "ar",
+        "direction": "rtl",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "docOverflow": 0,
+        "docScrollWidth": 390,
+        "rootClientWidth": 390,
+        "viewOverflow": 0,
+        "lang": "ar",
+        "dir": "rtl",
+        "controls": {
+          "visible": 51,
+          "under24": 1,
+          "kinds": {
+            "button": 47,
+            "select": 3,
+            "textarea": 1
+          }
+        },
+        "keyControls": {
+          "treeSearch": true,
+          "treeSearchValue": "",
+          "composer": true,
+          "queueToggle": true,
+          "queueRows": 2,
+          "steerButtons": 1,
+          "richTables": 9,
+          "richListBlocks": 6,
+          "goalStripsTotal": 1,
+          "goalStripsInQueue": 1,
+          "goalStripsInView": 0
+        }
+      },
+      {
+        "file": "mobile-dark-ar-before.png",
+        "path": "reports/evidence/v10-ux-live-evidence/mobile-dark-ar-before.png",
+        "sha256": "5d2b80f3d8a3ac3eb7d59cb63707f7eead863029bafa7d4dba950e7f2e725b25",
+        "bytes": 82426,
+        "phase": "before",
+        "viewportName": "mobile",
+        "theme": "dark",
+        "locale": "ar",
+        "direction": "rtl",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "docOverflow": 0,
+        "docScrollWidth": 390,
+        "rootClientWidth": 390,
+        "viewOverflow": 0,
+        "lang": "ar",
+        "dir": "rtl",
+        "controls": {
+          "visible": 51,
+          "under24": 1,
+          "kinds": {
+            "button": 47,
+            "select": 3,
+            "textarea": 1
+          }
+        },
+        "keyControls": {
+          "treeSearch": true,
+          "treeSearchValue": "",
+          "composer": true,
+          "queueToggle": true,
+          "queueRows": 2,
+          "steerButtons": 1,
+          "richTables": 9,
+          "richListBlocks": 6,
+          "goalStripsTotal": 1,
+          "goalStripsInQueue": 1,
+          "goalStripsInView": 0
+        }
+      },
+      {
+        "file": "extra-move-destination-en.png",
+        "path": "reports/evidence/v10-ux-live-evidence/extra-move-destination-en.png",
+        "sha256": "1ef54b8f41eff37aea00b26124b513dfdf1a5d45e8c313319c7f2bf12d070b95",
+        "bytes": 224333,
+        "phase": "diagnostic",
+        "viewportName": "desktop",
+        "theme": "light",
+        "locale": "en",
+        "direction": "ltr",
+        "viewport": {
+          "width": 1440,
+          "height": 900
+        },
+        "docOverflow": 0,
+        "docScrollWidth": 1440,
+        "rootClientWidth": 1440,
+        "viewOverflow": 0,
+        "lang": "en",
+        "dir": "ltr",
+        "controls": {
+          "visible": 128,
+          "under24": 2,
+          "kinds": {
+            "a": 1,
+            "button": 114,
+            "select": 9,
+            "textarea": 1,
+            "button[role=option]": 3
+          }
+        },
+        "keyControls": {
+          "treeSearch": true,
+          "treeSearchValue": "",
+          "composer": true,
+          "queueToggle": true,
+          "queueRows": 2,
+          "steerButtons": 1,
+          "richTables": 9,
+          "richListBlocks": 6,
+          "goalStripsTotal": 1,
+          "goalStripsInQueue": 1,
+          "goalStripsInView": 0
+        }
+      },
+      {
+        "file": "extra-move-impact-en.png",
+        "path": "reports/evidence/v10-ux-live-evidence/extra-move-impact-en.png",
+        "sha256": "2f81dc5fd68aff28fbd2a9de61f085f545cd0aee106dbb54bb944b24acbbc3ac",
+        "bytes": 214168,
+        "phase": "diagnostic",
+        "viewportName": "desktop",
+        "theme": "light",
+        "locale": "en",
+        "direction": "ltr",
+        "viewport": {
+          "width": 1440,
+          "height": 900
+        },
+        "docOverflow": 0,
+        "docScrollWidth": 1440,
+        "rootClientWidth": 1440,
+        "viewOverflow": 0,
+        "lang": "en",
+        "dir": "ltr",
+        "controls": {
+          "visible": 125,
+          "under24": 2,
+          "kinds": {
+            "a": 1,
+            "button": 114,
+            "select": 9,
+            "textarea": 1
+          }
+        },
+        "keyControls": {
+          "treeSearch": true,
+          "treeSearchValue": "",
+          "composer": true,
+          "queueToggle": true,
+          "queueRows": 2,
+          "steerButtons": 1,
+          "richTables": 9,
+          "richListBlocks": 6,
+          "goalStripsTotal": 1,
+          "goalStripsInQueue": 1,
+          "goalStripsInView": 0
+        }
+      },
+      {
+        "file": "extra-canonical-move-dialog-en.png",
+        "path": "reports/evidence/v10-ux-live-evidence/extra-canonical-move-dialog-en.png",
+        "sha256": "774a7ae9f86f51f78556e38aed8f550471495c8c3873234b3b4890d4765e792d",
+        "bytes": 220848,
+        "phase": "diagnostic",
+        "viewportName": "desktop",
+        "theme": "light",
+        "locale": "en",
+        "direction": "ltr",
+        "viewport": {
+          "width": 1440,
+          "height": 900
+        },
+        "docOverflow": 0,
+        "docScrollWidth": 1440,
+        "rootClientWidth": 1440,
+        "viewOverflow": 0,
+        "lang": "en",
+        "dir": "ltr",
+        "controls": {
+          "visible": 124,
+          "under24": 2,
+          "kinds": {
+            "a": 1,
+            "button": 111,
+            "select": 9,
+            "textarea": 1,
+            "button[role=option]": 2
+          }
+        },
+        "keyControls": {
+          "treeSearch": true,
+          "treeSearchValue": "",
+          "composer": true,
+          "queueToggle": true,
+          "queueRows": 2,
+          "steerButtons": 1,
+          "richTables": 9,
+          "richListBlocks": 6,
+          "goalStripsTotal": 1,
+          "goalStripsInQueue": 1,
+          "goalStripsInView": 0
+        }
+      },
+      {
+        "file": "extra-tree-search-after-reload-en.png",
+        "path": "reports/evidence/v10-ux-live-evidence/extra-tree-search-after-reload-en.png",
+        "sha256": "b1215d4e2bc411681a75b7b561e87e5e970131adcf34d98cb3cbce4e7576d685",
+        "bytes": 197320,
+        "phase": "diagnostic",
+        "viewportName": "desktop",
+        "theme": "light",
+        "locale": "en",
+        "direction": "ltr",
+        "viewport": {
+          "width": 1440,
+          "height": 900
+        },
+        "docOverflow": 0,
+        "docScrollWidth": 1440,
+        "rootClientWidth": 1440,
+        "viewOverflow": 0,
+        "lang": "en",
+        "dir": "ltr",
+        "controls": {
+          "visible": 118,
+          "under24": 1,
+          "kinds": {
+            "a": 1,
+            "button": 108,
+            "select": 8,
+            "textarea": 1
+          }
+        },
+        "keyControls": {
+          "treeSearch": true,
+          "treeSearchValue": "UX Live",
+          "composer": true,
+          "queueToggle": true,
+          "queueRows": 2,
+          "steerButtons": 1,
+          "richTables": 9,
+          "richListBlocks": 6,
+          "goalStripsTotal": 1,
+          "goalStripsInQueue": 1,
+          "goalStripsInView": 0
+        }
+      },
+      {
+        "file": "extra-steer-dialog-en.png",
+        "path": "reports/evidence/v10-ux-live-evidence/extra-steer-dialog-en.png",
+        "sha256": "e665362f1ba4e9d89a76e99967ca0870e4d06e7ee4a19b835cb1eb26fa72de94",
+        "bytes": 223293,
+        "phase": "diagnostic",
+        "viewportName": "desktop",
+        "theme": "light",
+        "locale": "en",
+        "direction": "ltr",
+        "viewport": {
+          "width": 1440,
+          "height": 900
+        },
+        "docOverflow": 0,
+        "docScrollWidth": 1440,
+        "rootClientWidth": 1440,
+        "viewOverflow": 0,
+        "lang": "en",
+        "dir": "ltr",
+        "controls": {
+          "visible": 122,
+          "under24": 1,
+          "kinds": {
+            "a": 1,
+            "button": 111,
+            "select": 8,
+            "textarea": 2
+          }
+        },
+        "keyControls": {
+          "treeSearch": true,
+          "treeSearchValue": "UX Live",
+          "composer": true,
+          "queueToggle": true,
+          "queueRows": 2,
+          "steerButtons": 1,
+          "richTables": 9,
+          "richListBlocks": 6,
+          "goalStripsTotal": 1,
+          "goalStripsInQueue": 1,
+          "goalStripsInView": 0
+        }
+      },
+      {
+        "file": "extra-steer-recorded-en.png",
+        "path": "reports/evidence/v10-ux-live-evidence/extra-steer-recorded-en.png",
+        "sha256": "067c09aa517d3052951dbdf0667ee0e96c35569afdeea776034d5d076d4a0522",
+        "bytes": 199475,
+        "phase": "diagnostic",
+        "viewportName": "desktop",
+        "theme": "light",
+        "locale": "en",
+        "direction": "ltr",
+        "viewport": {
+          "width": 1440,
+          "height": 900
+        },
+        "docOverflow": 0,
+        "docScrollWidth": 1440,
+        "rootClientWidth": 1440,
+        "viewOverflow": 0,
+        "lang": "en",
+        "dir": "ltr",
+        "controls": {
+          "visible": 119,
+          "under24": 1,
+          "kinds": {
+            "a": 1,
+            "button": 109,
+            "select": 8,
+            "textarea": 1
+          }
+        },
+        "keyControls": {
+          "treeSearch": true,
+          "treeSearchValue": "UX Live",
+          "composer": true,
+          "queueToggle": true,
+          "queueRows": 2,
+          "steerButtons": 1,
+          "richTables": 9,
+          "richListBlocks": 6,
+          "goalStripsTotal": 1,
+          "goalStripsInQueue": 1,
+          "goalStripsInView": 0
+        }
+      },
+      {
+        "file": "desktop-light-en-after.png",
+        "path": "reports/evidence/v10-ux-live-evidence/desktop-light-en-after.png",
+        "sha256": "57af4fda464a08997a2784ac444c46682adfdcea34514a19af46ee0ecaa55d08",
+        "bytes": 196413,
+        "phase": "after",
+        "viewportName": "desktop",
+        "theme": "light",
+        "locale": "en",
+        "direction": "ltr",
+        "viewport": {
+          "width": 1440,
+          "height": 900
+        },
+        "docOverflow": 0,
+        "docScrollWidth": 1440,
+        "rootClientWidth": 1440,
+        "viewOverflow": 0,
+        "lang": "en",
+        "dir": "ltr",
+        "controls": {
+          "visible": 124,
+          "under24": 4,
+          "kinds": {
+            "a": 1,
+            "button": 112,
+            "input": 1,
+            "select": 9,
+            "textarea": 1
+          }
+        },
+        "keyControls": {
+          "treeSearch": true,
+          "treeSearchValue": "UX Live",
+          "composer": true,
+          "queueToggle": true,
+          "queueRows": 2,
+          "steerButtons": 1,
+          "richTables": 9,
+          "richListBlocks": 6,
+          "goalStripsTotal": 1,
+          "goalStripsInQueue": 1,
+          "goalStripsInView": 0
+        }
+      },
+      {
+        "file": "desktop-dark-en-after.png",
+        "path": "reports/evidence/v10-ux-live-evidence/desktop-dark-en-after.png",
+        "sha256": "2cc837d6a363afc0b743a4c0a76d44fab5130306d1e0124bb971558354ef8fbf",
+        "bytes": 194676,
+        "phase": "after",
+        "viewportName": "desktop",
+        "theme": "dark",
+        "locale": "en",
+        "direction": "ltr",
+        "viewport": {
+          "width": 1440,
+          "height": 900
+        },
+        "docOverflow": 0,
+        "docScrollWidth": 1440,
+        "rootClientWidth": 1440,
+        "viewOverflow": 0,
+        "lang": "en",
+        "dir": "ltr",
+        "controls": {
+          "visible": 124,
+          "under24": 4,
+          "kinds": {
+            "a": 1,
+            "button": 112,
+            "input": 1,
+            "select": 9,
+            "textarea": 1
+          }
+        },
+        "keyControls": {
+          "treeSearch": true,
+          "treeSearchValue": "UX Live",
+          "composer": true,
+          "queueToggle": true,
+          "queueRows": 2,
+          "steerButtons": 1,
+          "richTables": 9,
+          "richListBlocks": 6,
+          "goalStripsTotal": 1,
+          "goalStripsInQueue": 1,
+          "goalStripsInView": 0
+        }
+      },
+      {
+        "file": "mobile-light-en-after.png",
+        "path": "reports/evidence/v10-ux-live-evidence/mobile-light-en-after.png",
+        "sha256": "2563128a76e97af83cbba67d2446c468b6da2a7feeb095b254aff057962c7784",
+        "bytes": 82691,
+        "phase": "after",
+        "viewportName": "mobile",
+        "theme": "light",
+        "locale": "en",
+        "direction": "ltr",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "docOverflow": 0,
+        "docScrollWidth": 390,
+        "rootClientWidth": 390,
+        "viewOverflow": 0,
+        "lang": "en",
+        "dir": "ltr",
+        "controls": {
+          "visible": 51,
+          "under24": 1,
+          "kinds": {
+            "button": 47,
+            "select": 3,
+            "textarea": 1
+          }
+        },
+        "keyControls": {
+          "treeSearch": true,
+          "treeSearchValue": "UX Live",
+          "composer": true,
+          "queueToggle": true,
+          "queueRows": 2,
+          "steerButtons": 1,
+          "richTables": 9,
+          "richListBlocks": 6,
+          "goalStripsTotal": 1,
+          "goalStripsInQueue": 1,
+          "goalStripsInView": 0
+        }
+      },
+      {
+        "file": "mobile-dark-en-after.png",
+        "path": "reports/evidence/v10-ux-live-evidence/mobile-dark-en-after.png",
+        "sha256": "f9116b3e719ae0ce2b2fad90ef37a261b921da48a0d6a6df0612efcc3e79797b",
+        "bytes": 83567,
+        "phase": "after",
+        "viewportName": "mobile",
+        "theme": "dark",
+        "locale": "en",
+        "direction": "ltr",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "docOverflow": 0,
+        "docScrollWidth": 390,
+        "rootClientWidth": 390,
+        "viewOverflow": 0,
+        "lang": "en",
+        "dir": "ltr",
+        "controls": {
+          "visible": 51,
+          "under24": 1,
+          "kinds": {
+            "button": 47,
+            "select": 3,
+            "textarea": 1
+          }
+        },
+        "keyControls": {
+          "treeSearch": true,
+          "treeSearchValue": "UX Live",
+          "composer": true,
+          "queueToggle": true,
+          "queueRows": 2,
+          "steerButtons": 1,
+          "richTables": 9,
+          "richListBlocks": 6,
+          "goalStripsTotal": 1,
+          "goalStripsInQueue": 1,
+          "goalStripsInView": 0
+        }
+      },
+      {
+        "file": "desktop-light-ar-after.png",
+        "path": "reports/evidence/v10-ux-live-evidence/desktop-light-ar-after.png",
+        "sha256": "bd68147de109c6b109088556b5bc3b8dab5b753a7871be35943b43f942ccdacd",
+        "bytes": 195583,
+        "phase": "after",
+        "viewportName": "desktop",
+        "theme": "light",
+        "locale": "ar",
+        "direction": "rtl",
+        "viewport": {
+          "width": 1440,
+          "height": 900
+        },
+        "docOverflow": 0,
+        "docScrollWidth": 1440,
+        "rootClientWidth": 1440,
+        "viewOverflow": 0,
+        "lang": "ar",
+        "dir": "rtl",
+        "controls": {
+          "visible": 125,
+          "under24": 4,
+          "kinds": {
+            "a": 1,
+            "button": 113,
+            "input": 1,
+            "select": 9,
+            "textarea": 1
+          }
+        },
+        "keyControls": {
+          "treeSearch": true,
+          "treeSearchValue": "UX Live",
+          "composer": true,
+          "queueToggle": true,
+          "queueRows": 2,
+          "steerButtons": 1,
+          "richTables": 9,
+          "richListBlocks": 6,
+          "goalStripsTotal": 1,
+          "goalStripsInQueue": 1,
+          "goalStripsInView": 0
+        }
+      },
+      {
+        "file": "desktop-dark-ar-after.png",
+        "path": "reports/evidence/v10-ux-live-evidence/desktop-dark-ar-after.png",
+        "sha256": "461ac499000173496fe10fba85b7aa8d43d2634cafcd7c3205b1c78739430bf5",
+        "bytes": 193648,
+        "phase": "after",
+        "viewportName": "desktop",
+        "theme": "dark",
+        "locale": "ar",
+        "direction": "rtl",
+        "viewport": {
+          "width": 1440,
+          "height": 900
+        },
+        "docOverflow": 0,
+        "docScrollWidth": 1440,
+        "rootClientWidth": 1440,
+        "viewOverflow": 0,
+        "lang": "ar",
+        "dir": "rtl",
+        "controls": {
+          "visible": 125,
+          "under24": 4,
+          "kinds": {
+            "a": 1,
+            "button": 113,
+            "input": 1,
+            "select": 9,
+            "textarea": 1
+          }
+        },
+        "keyControls": {
+          "treeSearch": true,
+          "treeSearchValue": "UX Live",
+          "composer": true,
+          "queueToggle": true,
+          "queueRows": 2,
+          "steerButtons": 1,
+          "richTables": 9,
+          "richListBlocks": 6,
+          "goalStripsTotal": 1,
+          "goalStripsInQueue": 1,
+          "goalStripsInView": 0
+        }
+      },
+      {
+        "file": "mobile-light-ar-after.png",
+        "path": "reports/evidence/v10-ux-live-evidence/mobile-light-ar-after.png",
+        "sha256": "ce1bcddc4fd5fd0067a1daa5da66ec59f7d0a173e9e81c617e4c377a7fc43c97",
+        "bytes": 82852,
+        "phase": "after",
+        "viewportName": "mobile",
+        "theme": "light",
+        "locale": "ar",
+        "direction": "rtl",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "docOverflow": 0,
+        "docScrollWidth": 390,
+        "rootClientWidth": 390,
+        "viewOverflow": 0,
+        "lang": "ar",
+        "dir": "rtl",
+        "controls": {
+          "visible": 51,
+          "under24": 1,
+          "kinds": {
+            "button": 47,
+            "select": 3,
+            "textarea": 1
+          }
+        },
+        "keyControls": {
+          "treeSearch": true,
+          "treeSearchValue": "UX Live",
+          "composer": true,
+          "queueToggle": true,
+          "queueRows": 2,
+          "steerButtons": 1,
+          "richTables": 9,
+          "richListBlocks": 6,
+          "goalStripsTotal": 1,
+          "goalStripsInQueue": 1,
+          "goalStripsInView": 0
+        }
+      },
+      {
+        "file": "mobile-dark-ar-after.png",
+        "path": "reports/evidence/v10-ux-live-evidence/mobile-dark-ar-after.png",
+        "sha256": "1efea71e29a74f8c309d67bbc273c92f51dc6266c018bdcb5e5d29c4ba21dfb3",
+        "bytes": 82477,
+        "phase": "after",
+        "viewportName": "mobile",
+        "theme": "dark",
+        "locale": "ar",
+        "direction": "rtl",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "docOverflow": 0,
+        "docScrollWidth": 390,
+        "rootClientWidth": 390,
+        "viewOverflow": 0,
+        "lang": "ar",
+        "dir": "rtl",
+        "controls": {
+          "visible": 51,
+          "under24": 1,
+          "kinds": {
+            "button": 47,
+            "select": 3,
+            "textarea": 1
+          }
+        },
+        "keyControls": {
+          "treeSearch": true,
+          "treeSearchValue": "UX Live",
+          "composer": true,
+          "queueToggle": true,
+          "queueRows": 2,
+          "steerButtons": 1,
+          "richTables": 9,
+          "richListBlocks": 6,
+          "goalStripsTotal": 1,
+          "goalStripsInQueue": 1,
+          "goalStripsInView": 0
+        }
+      },
+      {
+        "file": "extra-rich-table-en.png",
+        "path": "reports/evidence/v10-ux-live-evidence/extra-rich-table-en.png",
+        "sha256": "a5960a524b93cc77cdfee8a78e4c77a887118065074ac6723ab08eb859d3647f",
+        "bytes": 188016,
+        "phase": "diagnostic",
+        "viewportName": "desktop",
+        "theme": "light",
+        "locale": "en",
+        "direction": "ltr",
+        "viewport": {
+          "width": 1440,
+          "height": 900
+        },
+        "docOverflow": 0,
+        "docScrollWidth": 1440,
+        "rootClientWidth": 1440,
+        "viewOverflow": 0,
+        "lang": "en",
+        "dir": "ltr",
+        "controls": {
+          "visible": 146,
+          "under24": 6,
+          "kinds": {
+            "a": 1,
+            "button": 131,
+            "input": 4,
+            "select": 9,
+            "textarea": 1
+          }
+        },
+        "keyControls": {
+          "treeSearch": true,
+          "treeSearchValue": "UX Live",
+          "composer": true,
+          "queueToggle": true,
+          "queueRows": 2,
+          "steerButtons": 1,
+          "richTables": 9,
+          "richListBlocks": 6,
+          "goalStripsTotal": 1,
+          "goalStripsInQueue": 1,
+          "goalStripsInView": 0
+        }
+      },
+      {
+        "file": "extra-rich-rtl-en.png",
+        "path": "reports/evidence/v10-ux-live-evidence/extra-rich-rtl-en.png",
+        "sha256": "499936d46bb2c822f9c05a83cc764f902e68eb9dc9ca214729a4474a73072077",
+        "bytes": 203726,
+        "phase": "diagnostic",
+        "viewportName": "desktop",
+        "theme": "light",
+        "locale": "en",
+        "direction": "ltr",
+        "viewport": {
+          "width": 1440,
+          "height": 900
+        },
+        "docOverflow": 0,
+        "docScrollWidth": 1440,
+        "rootClientWidth": 1440,
+        "viewOverflow": 0,
+        "lang": "en",
+        "dir": "ltr",
+        "controls": {
+          "visible": 135,
+          "under24": 4,
+          "kinds": {
+            "a": 1,
+            "button": 123,
+            "input": 1,
+            "select": 9,
+            "textarea": 1
+          }
+        },
+        "keyControls": {
+          "treeSearch": true,
+          "treeSearchValue": "UX Live",
+          "composer": true,
+          "queueToggle": true,
+          "queueRows": 2,
+          "steerButtons": 1,
+          "richTables": 9,
+          "richListBlocks": 6,
+          "goalStripsTotal": 1,
+          "goalStripsInQueue": 1,
+          "goalStripsInView": 0
+        }
+      },
+      {
+        "file": "extra-rich-original-after-stream-en.png",
+        "path": "reports/evidence/v10-ux-live-evidence/extra-rich-original-after-stream-en.png",
+        "sha256": "0e23b00e0361c5759c06156c4c07ee5b95bf34a1d50f390503149a7a5d58e027",
+        "bytes": 208397,
+        "phase": "diagnostic",
+        "viewportName": "desktop",
+        "theme": "light",
+        "locale": "en",
+        "direction": "ltr",
+        "viewport": {
+          "width": 1440,
+          "height": 900
+        },
+        "docOverflow": 0,
+        "docScrollWidth": 1440,
+        "rootClientWidth": 1440,
+        "viewOverflow": 0,
+        "lang": "en",
+        "dir": "ltr",
+        "controls": {
+          "visible": 130,
+          "under24": 3,
+          "kinds": {
+            "a": 1,
+            "button": 118,
+            "input": 1,
+            "select": 9,
+            "textarea": 1
+          }
+        },
+        "keyControls": {
+          "treeSearch": true,
+          "treeSearchValue": "UX Live",
+          "composer": true,
+          "queueToggle": true,
+          "queueRows": 2,
+          "steerButtons": 1,
+          "richTables": 10,
+          "richListBlocks": 7,
+          "goalStripsTotal": 1,
+          "goalStripsInQueue": 1,
+          "goalStripsInView": 0
+        }
+      },
+      {
+        "file": "extra-mobile-light-en-drawer-search.png",
+        "path": "reports/evidence/v10-ux-live-evidence/extra-mobile-light-en-drawer-search.png",
+        "sha256": "26f1468c46eec64a33bfec79e8f526869c67d1d14b087a7e0a6688e08cd40973",
+        "bytes": 63899,
+        "phase": "diagnostic",
+        "viewportName": "mobile",
+        "theme": "light",
+        "locale": "en",
+        "direction": "ltr",
+        "drawer": {
+          "open": true,
+          "dir": "ltr",
+          "lang": "en",
+          "sidebarBox": {
+            "x": 0,
+            "width": 292,
+            "right": 292
+          },
+          "searchValue": "UX Live",
+          "searchBox": {
+            "top": 244,
+            "bottom": 284,
+            "left": 54,
+            "right": 249
+          },
+          "searchVisible": true,
+          "selectedHit": true,
+          "movedHit": true,
+          "docOverflow": 0
+        },
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "docOverflow": 0,
+        "docScrollWidth": 390,
+        "rootClientWidth": 390,
+        "viewOverflow": 0,
+        "lang": "en",
+        "dir": "ltr",
+        "controls": {
+          "visible": 100,
+          "under24": 4,
+          "kinds": {
+            "a": 1,
+            "button": 91,
+            "input": 1,
+            "select": 6,
+            "textarea": 1
+          }
+        },
+        "keyControls": {
+          "treeSearch": true,
+          "treeSearchValue": "UX Live",
+          "composer": true,
+          "queueToggle": true,
+          "queueRows": 2,
+          "steerButtons": 1,
+          "richTables": 10,
+          "richListBlocks": 7,
+          "goalStripsTotal": 1,
+          "goalStripsInQueue": 1,
+          "goalStripsInView": 0
+        }
+      },
+      {
+        "file": "extra-mobile-dark-ar-drawer-search.png",
+        "path": "reports/evidence/v10-ux-live-evidence/extra-mobile-dark-ar-drawer-search.png",
+        "sha256": "46cf36564c42787417edf566e42eacfe7cbf4745bf0df08ee438849c837eb3a6",
+        "bytes": 62895,
+        "phase": "diagnostic",
+        "viewportName": "mobile",
+        "theme": "dark",
+        "locale": "ar",
+        "direction": "rtl",
+        "drawer": {
+          "open": true,
+          "dir": "rtl",
+          "lang": "ar",
+          "sidebarBox": {
+            "x": 98,
+            "width": 292,
+            "right": 390
+          },
+          "searchValue": "UX Live",
+          "searchBox": {
+            "top": 222,
+            "bottom": 262,
+            "left": 141,
+            "right": 351
+          },
+          "searchVisible": true,
+          "selectedHit": true,
+          "movedHit": true,
+          "docOverflow": 0
+        },
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "docOverflow": 0,
+        "docScrollWidth": 390,
+        "rootClientWidth": 390,
+        "viewOverflow": 0,
+        "lang": "ar",
+        "dir": "rtl",
+        "controls": {
+          "visible": 103,
+          "under24": 4,
+          "kinds": {
+            "a": 1,
+            "button": 94,
+            "input": 1,
+            "select": 6,
+            "textarea": 1
+          }
+        },
+        "keyControls": {
+          "treeSearch": true,
+          "treeSearchValue": "UX Live",
+          "composer": true,
+          "queueToggle": true,
+          "queueRows": 2,
+          "steerButtons": 1,
+          "richTables": 10,
+          "richListBlocks": 7,
+          "goalStripsTotal": 1,
+          "goalStripsInQueue": 1,
+          "goalStripsInView": 0
+        }
+      }
+    ],
+    "errors": {
+      "pageErrors": [],
+      "consoleErrors": [],
+      "failedRequests": [],
+      "serverErrors": [],
+      "steerResponseStatuses": [
+        200
+      ]
+    },
+    "requestOrigins": {
+      "allowedOrigins": [
+        "http://127.0.0.1:56328",
+        "http://127.0.0.1:56329"
+      ],
+      "counts": {
+        "http://127.0.0.1:56328": 1056,
+        "http://127.0.0.1:56329": 1
+      },
+      "externalBlocked": [],
+      "schemes": {
+        "http:": 1057
+      },
+      "outOfBandApiOrigins": [
+        "http://127.0.0.1:56328"
+      ]
+    },
+    "skipped": [
+      "Physical phone, OS text scaling and a real screen-reader/axe pass were not exercised; 390×844 and 1440×900 are Chromium CSS viewport emulations.",
+      "No live model/provider/Ollama call: completed prompt outputs and the running stream snapshot are synthetic rows written to temp SQLite.",
+      "before/after means the same authenticated candidate before and after its persisted UX actions, not a source-code diff or pre-fix code checkout.",
+      "Arabic enables the shipped locale/RTL shell and tree chrome; the existing UI deliberately leaves some detailed form copy English."
+    ],
+    "missing": []
+  },
+  "limits": [
+    "No full npm test, parallel browser suite, real account, live credential, external network, deployment, Kiorly access or spend.",
+    "Only new test/doc/evidence files were added; product source/CSS/help/workspace/rich/v3-client and existing tests/pins/R01 were not edited.",
+    "No pixel-diff baseline is asserted; image hashes are recorded for tamper/check reproducibility only.",
+    "Steer records guidance for the prompt’s next admitted claim; it is not a mid-run injection and no worker/model executes here."
+  ]
+}

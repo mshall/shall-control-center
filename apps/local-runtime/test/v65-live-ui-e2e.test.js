@@ -267,10 +267,10 @@ test('V6.5 live UI E2E — real headless Chromium against an isolated temp runti
     assert.equal(sidebar.sidebarModelClass, true, '#v3-sidebar carries sidebar-model');
     assert.equal(sidebar.sidebarHost, true, '#v3-sidebar-groups is the model host');
     assert.deepEqual(sidebar.groupIds, ['context', 'modes', 'quickActions', 'work', 'projects', 'recents', 'tools'], 'group order on Chat home (pinned empty + Chat has no mode views)');
-    assert.deepEqual(sidebar.modes, ['Chat', 'Code', 'Game Studio'], 'exactly the three mode entries, in V6.5 order');
-    assert.deepEqual(sidebar.modeIds, ['mode:chat', 'mode:code', 'mode:game']);
-    assert.deepEqual(sidebar.modeTabs, ['chat', 'code', 'game']);
-    assert.equal(sidebar.modes.length, 3);
+    assert.deepEqual(sidebar.modes, ['Chat', 'Code', 'Game Studio', 'Marketplace'], 'exactly the four mode entries, in order');
+    assert.deepEqual(sidebar.modeIds, ['mode:chat', 'mode:code', 'mode:game', 'mode:marketplace']);
+    assert.deepEqual(sidebar.modeTabs, ['chat', 'code', 'game', 'marketplace']);
+    assert.equal(sidebar.modes.length, 4);
     assert.deepEqual(sidebar.quick, ['New chat', 'Search chats']);
     assert.deepEqual(sidebar.work, ['Goals', 'Queue', 'Backlog', 'Progress', 'Needs action']);
     assert.deepEqual(sidebar.workIds, ['work:goals', 'work:queue', 'work:backlog', 'work:progress', 'work:needsAction']);
@@ -756,7 +756,7 @@ test('V6.5 live UI E2E — real headless Chromium against an isolated temp runti
     await pageC.waitForFunction(() => document.querySelector('#v3-sidebar').getBoundingClientRect().left >= -1, null, { timeout: 5000 });
     assert.equal(await pageC.locator('#v3-quick-locale').isVisible(), true);
     const mobileSidebar = await readSidebar(pageC);
-    assert.deepEqual(mobileSidebar.modes, ['Chat', 'Code', 'Game Studio'], 'mobile drawer renders the same three modes');
+    assert.deepEqual(mobileSidebar.modes, ['Chat', 'Code', 'Game Studio', 'Marketplace'], 'mobile drawer renders the same four modes');
     assert.deepEqual(mobileSidebar.groupIds, ['context', 'modes', 'quickActions', 'work', 'projects', 'recents', 'tools']);
     assert.equal(mobileSidebar.pageCurrent.length, 1, 'mobile drawer: exactly one aria-current');
     const mobileCurrent = mobileSidebar.pageCurrent[0].sidebarId || '';

@@ -34,6 +34,8 @@ export const WORKSPACE_TREE_STATE_KEY = 'workspace_tree_v1';
 export const WORKSPACE_TREE_MAX_DEPTH = 12;
 export const WORKSPACE_TREE_MAX_LABEL = 160;
 export const WORKSPACE_TREE_RECENT_LIMIT = 20;
+export const WORKSPACE_TREE_SEARCH_MAX = 120;
+export const WORKSPACE_TREE_SEARCH_LIMIT = 50;
 export const WORKSPACE_TREE_MODES = Object.freeze(['chat', 'code', 'game']);
 export const WORKSPACE_TREE_KINDS = Object.freeze(['workspace', 'project', 'repo', 'folder', 'chat']);
 export const WORKSPACE_TREE_ACTIVE_WORK_DECISIONS = Object.freeze(['keep']);
@@ -158,6 +160,29 @@ export const SMART_VIEW_IDS = Object.freeze(SMART_VIEWS.map((view) => view.id));
 
 const SMART_VIEW_KINDS = new Set(['project', 'repo', 'chat']);
 
+/**
+ * The persisted view is one of the eight smart views (the tree is the same
+ * `all_workspaces` view without the flat list). Unknown/legacy values fall
+ * back to All Workspaces so an older overlay never breaks a window.
+ */
+export function normalizeTreeView(value) {
+  if (value === 'tree') return 'all_workspaces';
+  return SMART_VIEW_IDS.includes(value) ? value : 'all_workspaces';
+}
+
+/**
+ * One-line search text: no control characters, collapsed spaces, bounded to
+ * WORKSPACE_TREE_SEARCH_MAX Unicode code points (never split a surrogate pair).
+ */
+export function normalizeTreeSearchQuery(value) {
+  if (typeof value !== 'string') return '';
+  const collapsed = value
+    .replace(/[\u0000-\u001f\u007f]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return Array.from(collapsed).slice(0, WORKSPACE_TREE_SEARCH_MAX).join('').trim();
+}
+
 // ---------------------------------------------------------------------------
 // Modes, preferences, windows
 // ---------------------------------------------------------------------------
@@ -196,6 +221,8 @@ export function normalizeTreeWindow(input, { windowId: fallbackWindowId = 'main'
     windowId: cleanId(source.windowId) ?? cleanId(fallbackWindowId) ?? 'main',
     workspaceId: cleanId(source.workspaceId) ?? null,
     mode: WORKSPACE_TREE_MODES.includes(source.mode) ? source.mode : 'chat',
+    view: normalizeTreeView(source.view),
+    searchQuery: normalizeTreeSearchQuery(source.searchQuery),
     selection: { selectedId: cleanId(source.selection?.selectedId) ?? null },
     expandedIds: [...new Set(expanded)],
     preferences: normalizeTreePreferences(source.preferences),
@@ -244,6 +271,18 @@ export function updateTreeWindow(windows, windowId, patch = {}, { enabledModes }
       fail('workspace-tree/mode-not-enabled', 'mode is not enabled for this user', 409, { mode: patch.mode, enabledModes: allowed });
     }
     next.mode = patch.mode;
+  }
+  if ('view' in patch) {
+    if (patch.view !== 'tree' && !SMART_VIEW_IDS.includes(patch.view)) {
+      fail('workspace-tree/invalid-view', `view must be one of ${SMART_VIEW_IDS.join(', ')}`, 400, { view: patch.view });
+    }
+    next.view = normalizeTreeView(patch.view);
+  }
+  if ('searchQuery' in patch) {
+    if (patch.searchQuery !== null && typeof patch.searchQuery !== 'string') {
+      fail('workspace-tree/invalid-input', 'searchQuery must be text or null', 400, { field: 'searchQuery' });
+    }
+    next.searchQuery = normalizeTreeSearchQuery(patch.searchQuery ?? '');
   }
   if ('workspaceId' in patch) next.workspaceId = cleanId(patch.workspaceId) ?? null;
   if ('selection' in patch) {
@@ -469,8 +508,71 @@ function viewEntry(node) {
   // Keep the canonical project membership on repo entries so drop targets and
   // the Move dialog can restrict a repository to its own project. Absent for
   // rows that have no canonical project (general chats, folders, workspaces).
-  if (node.kind === 'repo' && node.projectId) entry.projectId = node.projectId;
+  // Chats also carry it (canonical project chat vs repository-free general
+  // chat) so move safety can tell the two apart without the raw snapshot.
+  if ((node.kind === 'repo' || node.kind === 'chat') && node.projectId) entry.projectId = node.projectId;
   return entry;
+}
+
+/**
+ * Pure, read-only search over an existing workspace-tree model.
+ *
+ * The candidate set is the current view within the current tree scope:
+ *   - All Workspaces: every non-archived node (folders included);
+ *   - another smart view: exactly the items that view already lists
+ *     (so a Blocked search never surfaces a Done item).
+ * Every whitespace token must appear in the node label (case-insensitive).
+ * Each hit keeps its full hierarchy breadcrumb so a collapsed subtree result
+ * is still understandable, and its key works with treeVisibleKeys/roving.
+ */
+export function searchWorkspaceTree(model, query, options = {}) {
+  const source = isRecord(model) ? model : {};
+  const cleaned = normalizeTreeSearchQuery(typeof query === 'string' ? query : '');
+  const opts = isRecord(options) ? options : {};
+  const view = normalizeTreeView(opts.view ?? source.view ?? 'all_workspaces');
+  const scope = opts.workspaceId !== undefined ? (cleanId(opts.workspaceId) ?? null) : (cleanId(source.workspaceId) ?? null);
+  const requestedLimit = Number.isFinite(opts.limit) ? Math.floor(opts.limit) : WORKSPACE_TREE_SEARCH_LIMIT;
+  const limit = Math.max(1, Math.min(200, requestedLimit));
+  const index = isRecord(source.index) ? source.index : {};
+  let candidates = [];
+  if (view === 'all_workspaces') {
+    candidates = Object.values(index).filter((node) => node && node.archived !== true);
+  } else {
+    const smart = (Array.isArray(source.smartViews) ? source.smartViews : []).find((entry) => entry && entry.id === view);
+    candidates = (smart && Array.isArray(smart.items) ? smart.items : [])
+      .map((entry) => index[entry.key] || entry)
+      .filter(Boolean);
+  }
+  const tokens = cleaned ? cleaned.normalize('NFKC').toLowerCase().split(' ').filter(Boolean) : [];
+  const matches = [];
+  if (tokens.length) {
+    for (const node of candidates) {
+      if (!node) continue;
+      if (scope && node.workspaceId !== scope) continue;
+      const label = String(node.label ?? '').normalize('NFKC').toLowerCase();
+      if (!tokens.every((token) => label.includes(token))) continue;
+      const pathKeys = Array.isArray(node.path) ? node.path : [node.key];
+      const breadcrumb = [];
+      for (const key of pathKeys) {
+        const ancestor = index[key];
+        if (ancestor) breadcrumb.push({ key: ancestor.key, kind: ancestor.kind, label: ancestor.label });
+      }
+      matches.push({ ...viewEntry(node), breadcrumb });
+    }
+  }
+  const total = matches.length;
+  return deepFreeze({
+    query: cleaned,
+    active: cleaned.length > 0,
+    view,
+    scope: scope ?? null,
+    count: total,
+    total,
+    limit,
+    truncated: total > limit,
+    results: matches.slice(0, limit),
+    empty: total === 0,
+  });
 }
 
 /**
@@ -673,6 +775,8 @@ export function createWorkspaceTreeModel(snapshot = {}, options = {}) {
     windows: windowViews,
     workspaceId: workspaceScope,
     mode: windowState.mode,
+    view: windowState.view,
+    searchQuery: windowState.searchQuery,
     modeEnabled: enabledModes.includes(windowState.mode),
     enabledModes,
     preferences: windowState.preferences,
@@ -701,6 +805,7 @@ export function createWorkspaceTreeModel(snapshot = {}, options = {}) {
       pinned: pins.length,
     },
   };
+  model.search = searchWorkspaceTree(model, windowState.searchQuery, { view: windowState.view });
   return deepFreeze(model);
 }
 

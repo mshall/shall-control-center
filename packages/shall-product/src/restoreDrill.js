@@ -52,6 +52,7 @@ export const RESTORE_DRILL_RUNTIME_STATES = Object.freeze([
   'dropped_replay',
 ]);
 export const RESTORE_DRILL_HARDENING_SCHEMA = 'shall.isolated-full-restore.hardening.v1';
+export const RESTORE_DRILL_GOAL_APPROVAL_RECONCILIATION_SCHEMA = 'shall.isolated-full-restore.goal-approval-reconciliation.v1';
 export const RESTORE_DRILL_HARDENING_TABLES = Object.freeze([
   'schedules',
   'schedule_runs',
@@ -72,6 +73,26 @@ export const RESTORE_DRILL_HARDENING_TABLES = Object.freeze([
   'handoff_packages',
   'worktrees',
   'watchdog_recovery_checkpoints',
+  'preview_sessions',
+  'device_policies',
+  'project_devices',
+  'permission_proposals',
+  'proactive_scan_settings',
+  'agent_handoffs',
+  'plugins',
+  'agent_definitions',
+  'agent_integrations',
+  'feature_overrides',
+  'game_budgets',
+  'game_monetization_policies',
+  'game_sandbox_entitlements',
+  'game_sandbox_wallets',
+  'model_champions',
+  'model_installations',
+  'objectives',
+  'project_agent_availability',
+  'providers',
+  'tenant_plans',
 ]);
 export const RESTORE_DRILL_DURABLE_JOB_COLLECTIONS = Object.freeze([
   'schedule_runs',
@@ -247,6 +268,9 @@ const ISSUE_SUFFIXES = Object.freeze({
   RUNTIME_PENDING_RECONCILIATION_MISSING: 'runtime_pending_reconciliation_missing',
   RUNTIME_STATE_INVALID: 'runtime_state_invalid',
   HARDENING_EVIDENCE_INVALID: 'hardening_evidence_invalid',
+  GOAL_APPROVALS_PENDING_OWNER_RECONCILIATION: 'goal_approvals_pending_owner_reconciliation',
+  GOAL_APPROVAL_RECONCILIATION_MISSING: 'goal_approval_reconciliation_missing',
+  GOAL_APPROVAL_RECONCILIATION_INVALID: 'goal_approval_reconciliation_invalid',
   SCHEDULE_ENABLED: 'schedule_enabled',
   SCHEDULE_NEXT_RUN: 'schedule_next_run',
   DEVICE_TRUSTED: 'device_trusted',
@@ -2127,6 +2151,79 @@ function checkRuntime(input, add) {
   };
 }
 
+/**
+ * goal_approvals is append-only by schema triggers (no restore mutation).
+ * The service verifier re-derives this reconciliation fact from the restored
+ * DB and seals it in the runtime manifest. The fact is REQUIRED evidence:
+ * omitting or malforming it adds an explicit blocker (fail closed). When the
+ * latest decision for any (goal, revision_hash, scope) of ANY goal's CURRENT
+ * revision is 'approved', it is a pre-restore decision: the restore hardening
+ * pass records the highest goal_approvals rowid in PRAGMA user_version (sealed
+ * as `restoreEpoch`) and GoalService accepts only approvals with a later rowid,
+ * so an explicit owner transition can no longer satisfy the gate with it. The
+ * drill still blocks pending fresh explicit owner approval instead of claiming
+ * pass.
+ */
+function checkGoalApprovalReconciliation(input, add) {
+  const facts = isPlainObject(input) ? input.goalApprovalReconciliation : undefined;
+  if (facts === undefined || facts === null) {
+    add(I.GOAL_APPROVAL_RECONCILIATION_MISSING,
+      'goalApprovalReconciliation evidence is required; a restore without the verified goal-approval reconciliation fact cannot pass', {});
+    return {
+      evaluated: false,
+      pendingOwnerReconciliation: null,
+      pendingDecisions: null,
+      pendingGoalIds: [],
+      restoreEpoch: null,
+    };
+  }
+  const validPendingGoals = Array.isArray(facts?.pendingGoals)
+    && facts.pendingGoals.every((entry) => isPlainObject(entry)
+      && isNonEmptyString(entry.goalId)
+      && (entry.scopes === undefined
+        || (Array.isArray(entry.scopes) && entry.scopes.every((scope) => isNonEmptyString(scope)))))
+  if (!isPlainObject(facts)
+    || facts.schema !== RESTORE_DRILL_GOAL_APPROVAL_RECONCILIATION_SCHEMA
+    || typeof facts.pendingOwnerReconciliation !== 'boolean'
+    || !isSafeNonNegativeInteger(facts.pendingDecisions)
+    || !Array.isArray(facts.pendingGoals)
+    || !validPendingGoals
+    || (facts.restoreEpoch !== undefined && !isSafeNonNegativeInteger(facts.restoreEpoch))) {
+    add(I.GOAL_APPROVAL_RECONCILIATION_INVALID,
+      'goal-approval reconciliation facts are malformed; no pass is claimed', {});
+    return {
+      evaluated: false,
+      pendingOwnerReconciliation: null,
+      pendingDecisions: null,
+      pendingGoalIds: [],
+      restoreEpoch: null,
+    };
+  }
+  const pendingGoalIds = [];
+  for (const entry of facts.pendingGoals) {
+    if (isPlainObject(entry) && isNonEmptyString(entry.goalId) && !pendingGoalIds.includes(entry.goalId)) {
+      pendingGoalIds.push(entry.goalId);
+    }
+  }
+  pendingGoalIds.sort(compareSortedStrings);
+  const pending = facts.pendingOwnerReconciliation === true
+    || facts.pendingDecisions > 0 || pendingGoalIds.length > 0;
+  if (pending) {
+    add(I.GOAL_APPROVALS_PENDING_OWNER_RECONCILIATION,
+      `restored append-only goal_approvals still hold approved pre-restore decision(s) for the current revision of ${pendingGoalIds.length} goal(s); they are outside the restore epoch (${facts.restoreEpoch ?? 'not supplied'}) and no longer satisfy a GoalService approval gate — fresh explicit owner approval is required before this restore can pass`, {
+        pendingDecisions: facts.pendingDecisions,
+        pendingGoalIds,
+      });
+  }
+  return {
+    evaluated: true,
+    pendingOwnerReconciliation: pending,
+    pendingDecisions: facts.pendingDecisions,
+    pendingGoalIds,
+    restoreEpoch: facts.restoreEpoch ?? null,
+  };
+}
+
 function checkExclusions(input, plan, add) {
   const source = isPlainObject(input.sourceBefore) ? input.sourceBefore : null;
   const sourceExcluded = source && isPlainObject(source.excluded) ? source.excluded : null;
@@ -2437,6 +2534,7 @@ export function evaluateRestoreRehearsal(input, options) {
   collect('audit', (add) => checkAudit(input, add));
   collect('security', (add) => checkSecurity(input, add));
   collect('runtime', (add) => checkRuntime(input, add));
+  collect('goalApprovals', (add) => checkGoalApprovalReconciliation(input, add));
   collect('exclusions', (add) => checkExclusions(input, plan, add));
   collect('measured', (add) => checkReceipts(input, plan, add, checks.data.summary));
 
@@ -2446,11 +2544,12 @@ export function evaluateRestoreRehearsal(input, options) {
   const audit = checks.audit;
   const security = checks.security;
   const runtime = checks.runtime;
+  const goalApprovals = checks.goalApprovals;
   const isolation = checks.isolation;
   const exclusions = checks.exclusions;
   const measured = checks.measured;
 
-  const diffIdentical = data.ok && files.ok && schema.ok && audit.ok && security.ok && runtime.ok;
+  const diffIdentical = data.ok && files.ok && schema.ok && audit.ok && security.ok && runtime.ok && goalApprovals.ok;
 
   const recoveryEvidence = {
     planDigest: plan.planDigest,

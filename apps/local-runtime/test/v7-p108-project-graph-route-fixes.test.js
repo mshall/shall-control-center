@@ -1,7 +1,7 @@
 // V7.1 P1-08 / SW-450 — regression + fix tests for the w440 findings F1–F4 on
 // the project dependency graph GET route handler.
 //
-// Real temp SQLite (68 real shall-store migrations, synthetic tenant / org /
+// Real temp SQLite (70 real shall-store migrations, synthetic tenant / org /
 // workspace / project / repository rows), real projectGraphAdapter, real
 // projectGraphRoute handler. Fake verified-session authContext and a fake
 // authorizeProject decision (PrincipalAuthorizationService.check shape). No
@@ -312,9 +312,9 @@ after(() => {
 // ---------------------------------------------------------------------------
 
 test('valid 200 over the real adapter: auth -> expectedScope -> clock -> read, no writes, read-only handle refuses INSERT', async () => {
-  assert.equal(base.applied.length, 68);
+  assert.equal(base.applied.length, 70);
   assert.equal(base.applied[0], '0001_init');
-  assert.equal(base.applied.at(-1), '0069_v10_account_security');
+  assert.equal(base.applied.at(-1), '0071_v8_marketplace_favorites_collections');
 
   const before = snapshotDb(base.dbPath);
   const { handler, calls } = makeHarness();

@@ -1799,7 +1799,7 @@ test('V6.5 A05 similar names LIVE: two Chromium contexts keep sidebar/search/bac
 
     const migrations = db.prepare('SELECT version FROM schema_migrations ORDER BY version').all().map((r) => r.version);
     evidence.runtime.migrationsHead = migrations.at(-1);
-    assert.equal(migrations.at(-1), '0069_v10_account_security', '0067 must be the applied head migration');
+    assert.equal(migrations.at(-1), '0071_v8_marketplace_favorites_collections', '0067 must be the applied head migration');
 
     // Unique, still-confusable per-account suffixes so DOM text alone can tell
     // whose project / conversation / prompt is rendered.

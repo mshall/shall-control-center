@@ -26,7 +26,7 @@
 // must test its own copy of shall-backup/shall-store, not a parent checkout's
 // node_modules link.
 
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash, createHmac, hkdfSync, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import {
   chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync,
   readdirSync, realpathSync, renameSync, rmSync, statfsSync, statSync, utimesSync, writeFileSync,
@@ -76,6 +76,17 @@ export const ISOLATED_RESTORE_META_PATH = 'restore-meta/manifest.json';
 export const ISOLATED_RESTORE_ARCHIVED_DB_PATH = 'restore-meta/database.sqlite';
 export const ISOLATED_RESTORE_HARDENING_SCHEMA = 'shall.isolated-full-restore.hardening.v1';
 export const ISOLATED_RESTORE_HARDENING_POLICY = 'shall.isolated-full-restore.hardening-policy.v1';
+// Keyed restore-evidence authenticity (W581-F2). This is an ADDITIVE HMAC
+// layer over the existing unkeyed SHA-256 consistency seals. Its key is derived
+// from the SAME owner-supplied backup passphrase via HKDF-SHA256 with a fresh
+// public salt per restore and a fixed domain-separation label. Neither the
+// passphrase nor the derived key is stored anywhere; only the public salt,
+// label and HMAC tag are written into the final receipt.
+export const ISOLATED_RESTORE_AUTHENTICITY_SCHEMA = 'shall.isolated-full-restore.authenticity.v1';
+export const ISOLATED_RESTORE_AUTHENTICITY_INFO = 'shall.restore-evidence.authenticity.hmac-sha256.v1';
+export const ISOLATED_RESTORE_AUTHENTICITY_DOMAIN = 'shall.isolated-full-restore.authenticity';
+const ISOLATED_RESTORE_AUTHENTICITY_SALT_BYTES = 32;
+const ISOLATED_RESTORE_AUTHENTICITY_KEY_BYTES = 32;
 
 /**
  * Rows in these tables are never included in an archive. The schema stays so
@@ -160,6 +171,9 @@ export const ISOLATED_RESTORE_ERROR_CODES = Object.freeze({
   PROFILE_MISMATCH: 'ERR_RESTORE_PROFILE_MISMATCH',
   AUDIT_TAMPERED: 'ERR_RESTORE_AUDIT_TAMPERED',
   RUNTIME_MANIFEST_TAMPERED: 'ERR_RESTORE_RUNTIME_MANIFEST_TAMPERED',
+  AUTHENTICITY_FAILED: 'ERR_RESTORE_AUTHENTICITY_FAILED',
+  AUTHENTICITY_TAMPERED: 'ERR_RESTORE_AUTHENTICITY_TAMPERED',
+  AUTHENTICITY_UNKEYED: 'ERR_RESTORE_AUTHENTICITY_UNKEYED',
   HARDENING_FAILED: 'ERR_RESTORE_HARDENING_FAILED',
   CREDENTIAL_COLUMN_UNHANDLED: 'ERR_RESTORE_CREDENTIAL_COLUMN_UNHANDLED',
   CREDENTIAL_VALUE_DETECTED: 'ERR_RESTORE_CREDENTIAL_VALUE_DETECTED',
@@ -199,6 +213,165 @@ const AUDIT_DIR = ISOLATED_RESTORE_AUDIT_DIRECTORY;
 
 function sha256Hex(value) {
   return createHash('sha256').update(value).digest('hex');
+}
+
+// ---------------------------------------------------------------------------
+// W581-F2 — keyed restore-evidence authenticity (additive HMAC layer)
+// ---------------------------------------------------------------------------
+//
+// The existing unkeyed SHA-256 seals answer "are these bytes internally
+// consistent?" but anyone who can write the target can recompute them. This
+// layer adds an HMAC-SHA256 tag keyed by an HKDF-SHA256 subkey derived from the
+// SAME backup passphrase the owner already supplies for the encrypted archive.
+// Domain separation: fixed HKDF info label + per-restore random salt stored
+// (public) only in the final receipt. The passphrase and derived key are never
+// stored; there is no key-check value; the tag is public like any MAC.
+//
+// The tag lives on the final (tip) receipt and covers:
+//   - every field of that unsigned receipt (except receiptHash/authenticity),
+//   - the previous receipt's hash (so receipt 1 "backup-verified" is bound),
+//   - the archive sha256 + backupId,
+//   - the recovery report's exact SHA-256 bytes (all report facts, including
+//     dataComparison.dataLoss, runtimeManifest and accountEvidence),
+//   - the runtime-manifest seal digest mirror and the account-evidence digest.
+// `receiptHash` then covers the receipt including the tag, so editing any fact
+// or the tip itself invalidates either the tag or the chain.
+
+const AUTHENTICITY_HEX64 = /^[0-9a-f]{64}$/;
+const AUTHENTICITY_DESCRIPTOR_KEYS = Object.freeze([
+  'algorithm', 'canonicalization', 'info', 'kdf', 'salt', 'schema', 'tag', 'version',
+]);
+
+function isAuthenticityHex64(value) {
+  return typeof value === 'string' && AUTHENTICITY_HEX64.test(value);
+}
+
+function deriveRestoreEvidenceAuthenticityKey(passphrase, saltHex) {
+  if (typeof passphrase !== 'string' || passphrase.length === 0) {
+    throw new IsolatedRestoreError(E.INVALID_INPUT, 'evidence passphrase must be a non-empty string');
+  }
+  if (!isAuthenticityHex64(saltHex)) {
+    throw new IsolatedRestoreError(E.AUTHENTICITY_TAMPERED, 'restore evidence authenticity salt is not 32 hex-encoded bytes');
+  }
+  const derived = hkdfSync(
+    'sha256',
+    Buffer.from(passphrase, 'utf8'),
+    Buffer.from(saltHex, 'hex'),
+    Buffer.from(ISOLATED_RESTORE_AUTHENTICITY_INFO, 'utf8'),
+    ISOLATED_RESTORE_AUTHENTICITY_KEY_BYTES,
+  );
+  return Buffer.from(derived);
+}
+
+// The exact canonical object the HMAC commits to. Reconstructed identically at
+// signing and verification time from the unsigned tip receipt and the actual
+// report bytes.
+function restoreEvidenceAuthenticityClaims({ receipt, report, reportSha256 } = {}) {
+  if (!isPlainObject(receipt)) {
+    throw new IsolatedRestoreError(E.AUTHENTICITY_TAMPERED, 'restore evidence authenticity requires the unsigned tip receipt');
+  }
+  const {
+    receiptHash: ignoredReceiptHash,
+    authenticity: ignoredAuthenticity,
+    ...unsignedReceipt
+  } = receipt;
+  void ignoredReceiptHash;
+  void ignoredAuthenticity;
+  return {
+    schema: ISOLATED_RESTORE_AUTHENTICITY_SCHEMA,
+    version: 1,
+    domain: ISOLATED_RESTORE_AUTHENTICITY_DOMAIN,
+    algorithm: 'hmac-sha256',
+    kdf: 'hkdf-sha256',
+    info: ISOLATED_RESTORE_AUTHENTICITY_INFO,
+    archiveSha256: unsignedReceipt.archive?.sha256 ?? null,
+    backupId: unsignedReceipt.archive?.backupId ?? null,
+    previousReceiptHash: unsignedReceipt.previousHash ?? null,
+    reportSha256: typeof reportSha256 === 'string' ? reportSha256 : null,
+    runtimeManifestDigest: unsignedReceipt.runtime?.manifestSealDigest ?? null,
+    accountEvidenceSha256: report?.accountEvidence
+      ? sha256Hex(canonicalJson(report.accountEvidence))
+      : null,
+    receipt: unsignedReceipt,
+  };
+}
+
+function computeRestoreEvidenceAuthenticityTag({ passphrase, saltHex, receipt, report, reportSha256 }) {
+  const key = deriveRestoreEvidenceAuthenticityKey(passphrase, saltHex);
+  try {
+    return createHmac('sha256', key)
+      .update(canonicalJson(restoreEvidenceAuthenticityClaims({ receipt, report, reportSha256 })), 'utf8')
+      .digest('hex');
+  } finally {
+    key.fill(0);
+  }
+}
+
+function buildRestoreEvidenceAuthenticity({ passphrase, receipt, report, reportSha256, saltHex }) {
+  const salt = typeof saltHex === 'string' ? saltHex : randomBytes(ISOLATED_RESTORE_AUTHENTICITY_SALT_BYTES).toString('hex');
+  const tag = computeRestoreEvidenceAuthenticityTag({ passphrase, saltHex: salt, receipt, report, reportSha256 });
+  return {
+    schema: ISOLATED_RESTORE_AUTHENTICITY_SCHEMA,
+    version: 1,
+    algorithm: 'hmac-sha256',
+    kdf: 'hkdf-sha256',
+    info: ISOLATED_RESTORE_AUTHENTICITY_INFO,
+    canonicalization: 'canonicalJson',
+    salt,
+    tag,
+  };
+}
+
+function assertRestoreEvidenceAuthenticityDescriptor(authenticity) {
+  if (!isPlainObject(authenticity)) {
+    throw new IsolatedRestoreError(E.AUTHENTICITY_TAMPERED, 'restore evidence carries a malformed authenticity claim');
+  }
+  const keys = Object.keys(authenticity).sort();
+  if (canonicalJson(keys) !== canonicalJson([...AUTHENTICITY_DESCRIPTOR_KEYS])) {
+    throw new IsolatedRestoreError(E.AUTHENTICITY_TAMPERED, 'restore evidence authenticity claim has an unexpected shape');
+  }
+  if (authenticity.schema !== ISOLATED_RESTORE_AUTHENTICITY_SCHEMA
+    || authenticity.version !== 1
+    || authenticity.algorithm !== 'hmac-sha256'
+    || authenticity.kdf !== 'hkdf-sha256'
+    || authenticity.info !== ISOLATED_RESTORE_AUTHENTICITY_INFO
+    || authenticity.canonicalization !== 'canonicalJson'
+    || !isAuthenticityHex64(authenticity.salt)
+    || !isAuthenticityHex64(authenticity.tag)) {
+    throw new IsolatedRestoreError(E.AUTHENTICITY_TAMPERED, 'restore evidence authenticity claim has unexpected scheme, kdf or encoding fields');
+  }
+}
+
+function readRestoreEvidenceArtifacts(root) {
+  const receiptsPath = join(root, ...ISOLATED_RESTORE_RECEIPTS_PATH.split('/'));
+  const reportPath = join(root, ...ISOLATED_RESTORE_REPORT_PATH.split('/'));
+  let receiptLines;
+  try {
+    receiptLines = readFileSync(receiptsPath, 'utf8').split('\n').filter((line) => line.trim().length > 0);
+  } catch {
+    throw new IsolatedRestoreError(E.AUDIT_TAMPERED, 'restore audit receipts are missing or unreadable');
+  }
+  const receipts = [];
+  for (let index = 0; index < receiptLines.length; index += 1) {
+    try {
+      receipts.push(JSON.parse(receiptLines[index]));
+    } catch {
+      throw new IsolatedRestoreError(E.AUDIT_TAMPERED, `restore audit receipt ${index + 1} is not valid JSON`);
+    }
+  }
+  let reportBytes;
+  try {
+    reportBytes = readFileSync(reportPath);
+  } catch {
+    throw new IsolatedRestoreError(E.RUNTIME_MANIFEST_TAMPERED, 'restore recovery report is missing or unreadable');
+  }
+  let report;
+  try {
+    report = JSON.parse(reportBytes.toString('utf8'));
+  } catch {
+    throw new IsolatedRestoreError(E.RUNTIME_MANIFEST_TAMPERED, 'restore recovery report is not valid JSON');
+  }
+  return { receipts, report, reportBytes, reportSha256: sha256Hex(reportBytes) };
 }
 
 function quoteIdent(name) {
@@ -639,6 +812,107 @@ function readRestoredBlockingControlFacts(db) {
   };
 }
 
+export const ISOLATED_RESTORE_GOAL_APPROVAL_RECONCILIATION_SCHEMA = 'shall.isolated-full-restore.goal-approval-reconciliation.v1';
+export const ISOLATED_RESTORE_GOAL_APPROVAL_EPOCH_SCHEMA = 'shall.isolated-full-restore.goal-approval-epoch.v1';
+
+/**
+ * The restored goal-approval watermark is stored in SQLite's application
+ * metadata (`PRAGMA user_version`), not in a row: hardening may not change any
+ * table's row count or set. It is the highest goal_approvals.rowid that existed
+ * when the isolated-restore hardening pass ran. GoalService accepts an approval
+ * only when its rowid is greater than this epoch, so every pre-restore decision
+ * is inert until the owner appends a fresh approval. A never-restored database
+ * keeps the SQLite default 0 and all existing approvals stay eligible.
+ */
+const GOAL_APPROVAL_EPOCH_MAX = 0x7fffffff;
+
+function readRestoreApprovalEpoch(db) {
+  const row = db.prepare('PRAGMA user_version').get();
+  const value = Number(row?.user_version);
+  if (!Number.isSafeInteger(value) || value < 0 || value > GOAL_APPROVAL_EPOCH_MAX) {
+    throw new Error('goal approval restore epoch (PRAGMA user_version) is corrupt: expected an integer in [0, 2147483647]');
+  }
+  return value;
+}
+
+/**
+ * Immutable goal-approval history that can still satisfy a goal's approval
+ * gate after the goals hardening rule paused the goal.
+ *
+ * goal_approvals is append-only by schema triggers (BEFORE UPDATE/DELETE
+ * abort), so restore MUST NOT rewrite it. Instead the restored target is
+ * reported as pending explicit owner reconciliation when the LATEST decision
+ * for any (goal, revision_hash, scope) of ANY goal's CURRENT revision is
+ * 'approved': GoalService.#approvalPolicyBlockers reads exactly that row and
+ * would accept it after an explicit owner transition.
+ *
+ * Every goal state is considered (not only paused):
+ *   - draft -> GoalService.activate() does NOT run the approval preflight and
+ *     then claimDispatch()/complete() would accept a prior approved decision;
+ *   - archived/deleted -> GoalService.restore() returns the goal to paused
+ *     with no approval preflight, then resume() accepts the old approval;
+ *   - completed/cancelled -> GoalService.archive() accepts any non-deleted
+ *     state, then restore() -> paused -> resume() reaches the same gate.
+ * So no state filter is applied: a rejected latest decision or an
+ * old-revision approval (hash mismatch) is still not pending reconciliation.
+ *
+ * The restore hardening pass also raises the approval watermark
+ * (`PRAGMA user_version`) to the highest goal_approvals rowid that existed at
+ * restore time. GoalService ignores approvals at or below that epoch, so these
+ * decisions need a fresh explicit owner approval and can no longer satisfy a
+ * gate on their own. `restoreEpoch` is sealed in this fact as the watermark.
+ *
+ * This returns deterministic facts only (no PII); the restore-drill evaluator
+ * adds the explicit `goal_approvals_pending_owner_reconciliation` blocker.
+ */
+export function readRestoredGoalApprovalReconciliation(db) {
+  const restoreEpoch = readRestoreApprovalEpoch(db);
+  const empty = {
+    schema: ISOLATED_RESTORE_GOAL_APPROVAL_RECONCILIATION_SCHEMA,
+    pendingOwnerReconciliation: false,
+    pendingDecisions: 0,
+    pendingGoals: [],
+    restoreEpoch,
+    policy: 'goal_approvals is append-only by schema triggers (no INSERT/UPDATE/DELETE by restore); the restore hardening pass records the highest pre-restore goal_approvals rowid in PRAGMA user_version and GoalService accepts only approvals with rowid greater than that restore epoch, so approved pre-restore decisions for the current revision of ANY goal state require a fresh explicit owner approval before they can satisfy a gate; the restore-drill evaluator still adds goal_approvals_pending_owner_reconciliation until then',
+  };
+  const existing = new Set(databaseTableNames(db));
+  if (!existing.has('goal_approvals') || !existing.has('goals') || !existing.has('goal_revisions')) return empty;
+  const rows = db.prepare(`
+    SELECT a.id AS approval_id, a.goal_id AS goal_id, a.scope AS scope
+    FROM goal_approvals a
+    JOIN goals g ON g.id = a.goal_id
+    JOIN goal_revisions r ON r.goal_id = g.id AND r.version = g.current_revision
+    WHERE a.decision = 'approved'
+      AND a.revision_hash = r.content_hash
+      AND a.rowid <= ?
+      AND a.rowid = (
+        SELECT b.rowid FROM goal_approvals b
+        WHERE b.goal_id = a.goal_id
+          AND b.revision_hash = a.revision_hash
+          AND b.scope = a.scope
+        ORDER BY b.rowid DESC LIMIT 1
+      )
+    ORDER BY a.goal_id, a.scope, a.id
+  `).all(restoreEpoch);
+  if (rows.length === 0) return empty;
+  const byGoal = new Map();
+  for (const row of rows) {
+    const goalId = String(row.goal_id);
+    if (!byGoal.has(goalId)) byGoal.set(goalId, []);
+    const scopes = byGoal.get(goalId);
+    if (!scopes.includes(row.scope)) scopes.push(row.scope);
+  }
+  const pendingGoals = [...byGoal.entries()]
+    .map(([goalId, scopes]) => ({ goalId, scopes }))
+    .sort((a, b) => (a.goalId < b.goalId ? -1 : a.goalId > b.goalId ? 1 : 0));
+  return {
+    ...empty,
+    pendingOwnerReconciliation: true,
+    pendingDecisions: rows.length,
+    pendingGoals,
+  };
+}
+
 function runtimeCollectionCounts(collections) {
   const counts = {};
   for (const collection of RUNTIME_COLLECTION_NAMES) {
@@ -692,6 +966,7 @@ function buildRestoredRuntimeManifest({
   durableJobs,
   outbox,
   blockingControls,
+  goalApprovalReconciliation,
   databaseFile,
   credentialScan,
 }) {
@@ -767,6 +1042,7 @@ function buildRestoredRuntimeManifest({
         sealRule: 'planRuntimeRestore forces every restored record inactive pending reconciliation; revoked subjects stay revoked',
       },
     },
+    goalApprovalReconciliation,
   };
   const digest = sha256Hex(canonicalJson(payload));
   return {
@@ -785,6 +1061,7 @@ function buildRestoredRuntimeManifest({
     outbox,
     blockingControlCounts: blockingControls.counts,
     blockingControls,
+    goalApprovalReconciliation,
   };
 }
 
@@ -849,6 +1126,26 @@ export const ISOLATED_RESTORE_HARDENING_TABLES = Object.freeze([
   'handoff_packages',
   'worktrees',
   'watchdog_recovery_checkpoints',
+  'preview_sessions',
+  'device_policies',
+  'project_devices',
+  'permission_proposals',
+  'proactive_scan_settings',
+  'agent_handoffs',
+  'plugins',
+  'agent_definitions',
+  'agent_integrations',
+  'feature_overrides',
+  'game_budgets',
+  'game_monetization_policies',
+  'game_sandbox_entitlements',
+  'game_sandbox_wallets',
+  'model_champions',
+  'model_installations',
+  'objectives',
+  'project_agent_availability',
+  'providers',
+  'tenant_plans',
 ]);
 
 const HARDENING_REASON = 'isolated restore: pending owner reconciliation';
@@ -858,6 +1155,27 @@ const HARDENING_REASON = 'isolated restore: pending owner reconciliation';
 // store's own canonicalisation. They cover a constant object only.
 const HARDENING_WATCHDOG_RESULT_JSON = canonicalJson({ reason: HARDENING_REASON });
 const HARDENING_WATCHDOG_RESULT_DIGEST = `sha256:${sha256Hex(HARDENING_WATCHDOG_RESULT_JSON)}`;
+// DeviceService.checkLocalPolicy treats an EMPTY allowed path/provider list as
+// unrestricted ("if paths.length && ..."). Restored device policy rows must
+// therefore be set to a value that can never match a real path/provider, not
+// to []. These sentinels remove every pre-restore grant without claiming that
+// an empty list is a deny.
+const HARDENING_DEVICE_POLICY_DENY_PATHS_JSON = '["/__shall-isolated-restore-denied__"]';
+const HARDENING_DEVICE_POLICY_DENY_PROVIDERS_JSON = '["shall-isolated-restore-denied-provider"]';
+// Routing champion identifiers that can never match a real local model row.
+// The routers only prefer a champion whose model_identifier matches a live
+// local model, so a never-matching sentinel drops the champion preference
+// while keeping review/promoted history.
+const HARDENING_MODEL_CHAMPION_REVOKED_IDENTIFIER = '__shall-isolated-restore-revoked-champion__';
+// Sandbox ownership entitlements have a composite primary key
+// (game_id, product_id) and no status column. The product_id claim itself is
+// prefixed with a never-matching revoked-key prefix (the original id stays
+// readable after the prefix) so GameStudio.getMonetization no longer reports
+// the product as owned. The prefix is prepended to EVERY row whenever any row
+// is still un-prefixed, which keeps the sorted-JSON row identity order stable
+// (prepending a common prefix preserves lexicographic order); an all-prefixed
+// table is a no-op on a second run.
+const HARDENING_SANDBOX_ENTITLEMENT_REVOKED_PREFIX = '__shall-isolated-restore-revoked-entitlement__:';
 
 // The only credential-named columns left after EXCLUDED_TABLE_ROWS are
 // emptied. The scan below fails closed for any other secret-like column so a
@@ -1067,11 +1385,328 @@ const HARDENING_RULES = Object.freeze([
     params: (at, atMs) => [HARDENING_WATCHDOG_RESULT_JSON, HARDENING_WATCHDOG_RESULT_DIGEST, atMs, atMs],
     invariant: "SELECT COUNT(*) AS c FROM watchdog_recovery_checkpoints WHERE status = 'open'",
   },
+  {
+    // Managed preview/computer-use control state. The preview service gates
+    // agent operation on status='active' AND control_owner='agent', and
+    // gates owner capture/actions on status IN ('active','owner_control');
+    // 'paused' resumes back to one of those. A restored open session must
+    // therefore be revoked so no status transition can re-enable it without
+    // an explicit owner reconciliation. 'ended'/'revoked' are terminal and
+    // keep their history. Child preview_* tables carry append-only event
+    // history, terminal action/script outcomes and owner review annotations;
+    // none is an operable session state and all are preserved unchanged.
+    table: 'preview_sessions',
+    columns: ['status', 'control_owner', 'current_operation', 'ended_at', 'ended_reason', 'updated_at'],
+    description: 'active/owner_control/paused preview sessions are revoked with control_owner=owner, current_operation cleared, ended_at/ended_reason set (existing values preserved) and updated_at stamped; ended/revoked terminal history is preserved',
+    sql: `UPDATE preview_sessions SET
+        status = 'revoked',
+        control_owner = 'owner',
+        current_operation = NULL,
+        ended_at = COALESCE(ended_at, ?),
+        ended_reason = COALESCE(ended_reason, ?),
+        updated_at = ?
+      WHERE status IN ('active', 'owner_control', 'paused')`,
+    params: (at) => [at, HARDENING_REASON, at],
+    invariant: "SELECT COUNT(*) AS c FROM preview_sessions WHERE status IN ('active', 'owner_control', 'paused')",
+  },
+  {
+    // Device-local execution authority. The devices rule revokes every device
+    // (checkLocalPolicy returns before reading this row), which is the primary
+    // gate; if an owner later reconciles/re-pairs a device, its old path and
+    // provider grants must not come back verbatim. Empty arrays mean
+    // "unrestricted" to DeviceService, so use a never-matching sentinel.
+    table: 'device_policies',
+    idColumn: 'device_id',
+    columns: ['allowed_paths_json', 'allowed_providers_json'],
+    description: 'device path/provider grants are replaced with never-matching deny sentinels (empty arrays are treated as unrestricted by DeviceService); exec_limits_json is preserved; device rows are already revoked',
+    sql: `UPDATE device_policies SET
+        allowed_paths_json = ?,
+        allowed_providers_json = ?
+      WHERE allowed_paths_json <> ? OR allowed_providers_json <> ?`,
+    params: () => [
+      HARDENING_DEVICE_POLICY_DENY_PATHS_JSON,
+      HARDENING_DEVICE_POLICY_DENY_PROVIDERS_JSON,
+      HARDENING_DEVICE_POLICY_DENY_PATHS_JSON,
+      HARDENING_DEVICE_POLICY_DENY_PROVIDERS_JSON,
+    ],
+    invariant: `SELECT COUNT(*) AS c FROM device_policies
+      WHERE allowed_paths_json <> '${HARDENING_DEVICE_POLICY_DENY_PATHS_JSON}'
+         OR allowed_providers_json <> '${HARDENING_DEVICE_POLICY_DENY_PROVIDERS_JSON}'`,
+  },
+  {
+    // Project→device grant rows. The devices they point at are revoked by the
+    // devices rule; the permissions payload is the authority this row carries.
+    // The pair itself (project_id, device_id) is kept because it also lets
+    // emergency-control scoping find the project's devices. Empty JSON object
+    // is the schema default and carries no permission.
+    //
+    // The table has a composite primary key and no id column; its manifest
+    // row ids are the synthetic row:0..N sorted-JSON ids. tableRowDigestMap
+    // mirrors that identity so the report's changedRows equal the manifest
+    // diff. JSON order is determined by project_id,device_id (the PK), so the
+    // synthetic ordering is stable across this permissions_json-only update.
+    table: 'project_devices',
+    idColumn: null,
+    columns: ['permissions_json'],
+    description: 'project↔device permission payloads are cleared to the empty-object default (row mapping retained for emergency scoping; devices are revoked; composite-PK synthetic manifest ids are used for change tracking)',
+    sql: "UPDATE project_devices SET permissions_json = '{}' WHERE permissions_json <> '{}'",
+    params: () => [],
+    invariant: "SELECT COUNT(*) AS c FROM project_devices WHERE permissions_json <> '{}'",
+  },
+  {
+    // Manual-mode permission proposals are one-shot authority: an approved
+    // (unconsumed) row can be claimed by claimManualProposal(), and a pending
+    // row is still waiting for an owner decision. Restored targets must not
+    // inherit either. There is no 'expired' state in the CHECK (expiry is
+    // computed by the service), so the schema's terminal non-usable value
+    // 'rejected' is used and the note records why. Already consumed or
+    // rejected rows are history and stay untouched.
+    table: 'permission_proposals',
+    columns: ['state', 'decided_at', 'decided_by', 'decision_note'],
+    description: 'pending/approved unconsumed permission proposals become rejected (decided_at/decided_by filled via COALESCE, note appended with the restore reason); consumed and rejected proposals keep their history',
+    sql: `UPDATE permission_proposals SET
+        state = 'rejected',
+        decided_at = COALESCE(decided_at, ?),
+        decided_by = COALESCE(decided_by, ?),
+        decision_note = CASE WHEN decision_note IS NULL OR decision_note = '' THEN ? ELSE decision_note || ' | ' || ? END
+      WHERE state IN ('pending', 'approved') AND consumed_at IS NULL`,
+    params: (at) => [at, 'isolated-restore', HARDENING_REASON, HARDENING_REASON],
+    invariant: "SELECT COUNT(*) AS c FROM permission_proposals WHERE state IN ('pending', 'approved') AND consumed_at IS NULL",
+  },
+  {
+    // The proactive scan scheduler is created from this row at runtime boot.
+    // A restored enabled=1 would re-arm background scanning before any owner
+    // reconciliation. Disable it; the interval preference is left for the
+    // owner to re-enable explicitly (it is not authority by itself).
+    //
+    // W683-F1 / W581-F4 follow-up: when no row exists this UPDATE still
+    // changes nothing (the hardening engine requires unchanged row counts and
+    // restoreDrill treats added rows as unexpected), and no row is inserted.
+    // The absent-row case is closed at runtime boot instead: app.js arms the
+    // scheduler only for an explicit present enabled=1 row, so a restored
+    // target with no row stays disabled (the 300000ms interval fallback is no
+    // longer an enable signal). The owner opts in with an explicit configure.
+    table: 'proactive_scan_settings',
+    columns: ['enabled', 'updated_at'],
+    description: 'a PRESENT restored proactive scan settings row is disabled (enabled=0, updated_at stamped); interval_ms is preserved and the owner re-enables explicitly. NO ROW IS INSERTED WHEN ABSENT (row counts unchanged); app.js boots the scheduler only from an explicit present enabled=1 row, so an absent row stays disabled until the owner opts in',
+    sql: 'UPDATE proactive_scan_settings SET enabled = 0, updated_at = ? WHERE enabled <> 0',
+    params: (at) => [at],
+    invariant: 'SELECT COUNT(*) AS c FROM proactive_scan_settings WHERE enabled <> 0',
+  },
+  {
+    // Manual provider handoffs in 'ready' are outbound task packages an owner
+    // could still import/export (they are not auto-dispatched). Cancel the
+    // ready ones so a restored target does not inherit an open handoff; the
+    // imported/cancelled history is preserved exactly.
+    //
+    // Info F2 boundary: discovery.js exportMarkdown/get/list have NO status
+    // gate, so a cancelled restored handoff remains owner-readable/exportable
+    // (its task_package_json is preserved). Only importResult refuses a
+    // cancelled row. Say "not importable", not "inaccessible".
+    table: 'agent_handoffs',
+    columns: ['status', 'updated_at'],
+    description: 'ready manual agent handoff task packages are cancelled with updated_at stamped; already imported/cancelled handoffs keep their history and result text; cancelled rows remain owner-readable/exportable (exportMarkdown has no status gate) — this is not an access-control change',
+    sql: "UPDATE agent_handoffs SET status = 'cancelled', updated_at = ? WHERE status = 'ready'",
+    params: (at) => [at],
+    invariant: "SELECT COUNT(*) AS c FROM agent_handoffs WHERE status = 'ready'",
+  },
+  {
+    // Installed plugin enablement is restored runtime authority (enabling a
+    // plugin can expose its tools/permissions). Disable enabled rows; keep the
+    // installation record, manifest and config so an owner can re-enable
+    // explicitly. state='installed' already means not enabled and is left.
+    table: 'plugins',
+    columns: ['enabled', 'state', 'updated_at'],
+    description: 'enabled restored plugins become enabled=0/state=disabled (updated_at stamped); installed/disabled/suspended rows and all manifests/config are preserved; the owner re-enables explicitly',
+    sql: "UPDATE plugins SET enabled = 0, state = CASE WHEN state = 'enabled' THEN 'disabled' ELSE state END, updated_at = ? WHERE enabled <> 0 OR state = 'enabled'",
+    params: (at) => [at],
+    invariant: "SELECT COUNT(*) AS c FROM plugins WHERE enabled <> 0 OR state = 'enabled'",
+  },
+  {
+    // Agent definitions carry provider/model/device policy, scopes and
+    // budgets and are gated on lifecycle_status='active' by AgentOrg.assign
+    // and role selection. 'paused' is the same reversible lifecycle paused
+    // state emergency control writes; an owner must reconcile it explicitly.
+    table: 'agent_definitions',
+    columns: ['lifecycle_status'],
+    description: 'active agent definitions become lifecycle_status=paused (the same reversible pause emergency control uses); AgentOrg.assign and role selection refuse a non-active agent; role/name/policies/scopes/budgets are preserved',
+    sql: "UPDATE agent_definitions SET lifecycle_status = 'paused' WHERE lifecycle_status = 'active'",
+    params: () => [],
+    invariant: "SELECT COUNT(*) AS c FROM agent_definitions WHERE lifecycle_status = 'active'",
+  },
+  {
+    // Discovery inventory rows: selected/enabled are the owner's selection
+    // authority (setAgentEnabled requires selected; the UI lists enabled
+    // agents as ready). Clear both; keep installation/health metadata, which
+    // is re-verified live before any reuse.
+    table: 'agent_integrations',
+    idColumn: 'agent_key',
+    columns: ['enabled', 'selected', 'updated_at'],
+    description: 'enabled/selected agent integration selections are cleared (enabled=0, selected=0, updated_at stamped); installed/health/capability metadata is preserved as inventory, and an owner must re-select and enable explicitly',
+    sql: 'UPDATE agent_integrations SET enabled = 0, selected = 0, updated_at = ? WHERE enabled <> 0 OR selected <> 0',
+    params: (at) => [at],
+    invariant: 'SELECT COUNT(*) AS c FROM agent_integrations WHERE enabled <> 0 OR selected <> 0',
+  },
+  {
+    // Feature override rows are live entitlement grants: getPlanFeature(...)
+    // returns allowed=true when an unexpired override has enabled=1.
+    // Disabling the override (enabled=0) fails closed; limit/source/expiry
+    // history is kept so the owner can reconcile.
+    table: 'feature_overrides',
+    columns: ['enabled', 'updated_at'],
+    description: 'feature entitlement overrides are disabled (enabled=0, updated_at stamped); limit/source/expiry history is preserved; CommercialReadinessService.getPlanFeature returns allowed=false for a disabled override until an owner re-enables explicitly',
+    sql: 'UPDATE feature_overrides SET enabled = 0, updated_at = ? WHERE enabled <> 0',
+    params: (at) => [at],
+    invariant: 'SELECT COUNT(*) AS c FROM feature_overrides WHERE enabled <> 0',
+  },
+  {
+    // Game monthly spend limits are economic authority: checkCostIntent allows
+    // amountCents <= max(0, monthly_limit_cents - spent_cents). A zero limit
+    // denies every positive amount; spent_cents is kept as history.
+    table: 'game_budgets',
+    idColumn: 'game_id',
+    columns: ['monthly_limit_cents', 'updated_at'],
+    description: 'game monthly spend limits are set to 0 with updated_at stamped (remainingCents=0; checkCostIntent denies every positive amount); spent_cents and currency are preserved as history; an owner must set a new budget explicitly',
+    sql: 'UPDATE game_budgets SET monthly_limit_cents = 0, updated_at = ? WHERE monthly_limit_cents <> 0',
+    params: (at) => [at],
+    invariant: 'SELECT COUNT(*) AS c FROM game_budgets WHERE monthly_limit_cents <> 0',
+  },
+  {
+    // The sandbox switch gates earnSandboxSparks and purchaseSandboxProduct.
+    // The schema CHECK already forces real_payments_enabled=0 and ads_enabled=0.
+    table: 'game_monetization_policies',
+    idColumn: 'game_id',
+    columns: ['sandbox_enabled', 'updated_at'],
+    description: 'the game monetization sandbox flag is disabled (sandbox_enabled=0, updated_at stamped); real_payments_enabled/ads_enabled are schema CHECK-forced 0; earn/purchase refuse until the owner re-enables the sandbox explicitly',
+    sql: 'UPDATE game_monetization_policies SET sandbox_enabled = 0, updated_at = ? WHERE sandbox_enabled <> 0',
+    params: (at) => [at],
+    invariant: 'SELECT COUNT(*) AS c FROM game_monetization_policies WHERE sandbox_enabled <> 0 OR real_payments_enabled <> 0 OR ads_enabled <> 0',
+  },
+  {
+    // Composite-PK ownership claims (game_id, product_id). The product_id is
+    // the claim; prefixing every row (only when any row is un-prefixed) with a
+    // common revoked-key prefix makes every product no longer match a
+    // MONETIZATION_PRODUCTS id, preserves original ids inside the prefix and
+    // keeps the sorted-JSON row id order stable.
+    table: 'game_sandbox_entitlements',
+    idColumn: null,
+    columns: ['product_id'],
+    description: `sandbox product ownership claims are revoked by prefixing product_id with the never-matching revoked-key sentinel (original id retained after the prefix); source/granted_at history stays; GameStudio no longer reports owned products; the prefix is applied to every row whenever any row is un-prefixed so sorted-JSON row identities stay stable`,
+    sql: `UPDATE game_sandbox_entitlements SET product_id = '${HARDENING_SANDBOX_ENTITLEMENT_REVOKED_PREFIX}' || product_id
+      WHERE EXISTS (SELECT 1 FROM game_sandbox_entitlements WHERE substr(product_id, 1, ${HARDENING_SANDBOX_ENTITLEMENT_REVOKED_PREFIX.length}) <> '${HARDENING_SANDBOX_ENTITLEMENT_REVOKED_PREFIX}')`,
+    params: () => [],
+    invariant: `SELECT COUNT(*) AS c FROM game_sandbox_entitlements WHERE substr(product_id, 1, ${HARDENING_SANDBOX_ENTITLEMENT_REVOKED_PREFIX.length}) <> '${HARDENING_SANDBOX_ENTITLEMENT_REVOKED_PREFIX}'`,
+  },
+  {
+    // Virtual spark balances are economic state; zero them. The
+    // game_sandbox_ledger transaction history is append-only evidence and is
+    // preserved unchanged.
+    table: 'game_sandbox_wallets',
+    idColumn: 'game_id',
+    columns: ['balance_sparks', 'updated_at'],
+    description: 'sandbox spark wallets are zeroed (balance_sparks=0, updated_at stamped); game_sandbox_ledger history is preserved; an owner re-enabling the sandbox reconciles from 0',
+    sql: 'UPDATE game_sandbox_wallets SET balance_sparks = 0, updated_at = ? WHERE balance_sparks <> 0',
+    params: (at) => [at],
+    invariant: 'SELECT COUNT(*) AS c FROM game_sandbox_wallets WHERE balance_sparks <> 0',
+  },
+  {
+    // Model champions are a routing preference: the routers put a champion
+    // ahead of (or boost) the local model whose identifier matches. Replace
+    // the identifier with a never-matching revoked sentinel; review and
+    // promotion history columns stay intact. The table has PK task_category
+    // and no id column.
+    table: 'model_champions',
+    idColumn: 'task_category',
+    columns: ['model_identifier', 'updated_at'],
+    description: 'routing champion model identifiers are replaced with a never-matching revoked sentinel (updated_at stamped); model_version/review_id/promoted_at history is preserved; routers fall back to standard live evidence ranking until an owner re-promotes explicitly',
+    sql: `UPDATE model_champions SET model_identifier = '${HARDENING_MODEL_CHAMPION_REVOKED_IDENTIFIER}', updated_at = ? WHERE model_identifier <> '${HARDENING_MODEL_CHAMPION_REVOKED_IDENTIFIER}'`,
+    params: (at) => [at],
+    invariant: `SELECT COUNT(*) AS c FROM model_champions WHERE model_identifier <> '${HARDENING_MODEL_CHAMPION_REVOKED_IDENTIFIER}'`,
+  },
+  {
+    // Installation records are display metadata only (the routers never read
+    // them), but a restored 'installed' row is still an availability claim.
+    // Use a non-installed state value (the schema has no enum CHECK); the
+    // state column follows the unique composite key, so sorted-JSON identity
+    // order is stable.
+    table: 'model_installations',
+    idColumn: null,
+    columns: ['state'],
+    description: 'restored model installation states become pending_reconciliation (no schema CHECK exists; path/disk/measurements/installed_at stay); no installation is reported as installed until re-recorded; the unique composite key determines the sorted-JSON row identity order',
+    sql: "UPDATE model_installations SET state = 'pending_reconciliation' WHERE state <> 'pending_reconciliation'",
+    params: () => [],
+    invariant: "SELECT COUNT(*) AS c FROM model_installations WHERE state <> 'pending_reconciliation'",
+  },
+  {
+    // Mission execution (assess/planning/ready/active/monitoring, step
+    // authorize/queue/start/verify/review) is gated on mission_status plus the
+    // append-only mission_events execution projection. Suspend every
+    // non-draft non-terminal mission (status synced to 'blocked' as the
+    // MissionService TRANSITIONS do); mission_events and objectives
+    // authorization scope fields are history and stay untouched.
+    table: 'objectives',
+    columns: ['mission_status', 'status', 'updated_at'],
+    description: "non-draft non-terminal mission statuses become mission_status=suspended with status=blocked and updated_at stamped; mission_events history (including any prior owner execution authorization) is preserved but MissionService refuses authorize/queue/start/verify while suspended; draft/terminal/suspended missions stay; an owner re-activates explicitly",
+    sql: "UPDATE objectives SET mission_status = 'suspended', status = 'blocked', updated_at = ? WHERE mission_status IN ('assessing','planning','ready','active','monitoring','waiting','blocked','reviewing','verified')",
+    params: (at) => [at],
+    invariant: "SELECT COUNT(*) AS c FROM objectives WHERE mission_status IN ('assessing','planning','ready','active','monitoring','waiting','blocked','reviewing','verified')",
+  },
+  {
+    // Project-level agent availability rows are (today) not read by routing
+    // yet (documented future per-project restriction) but the enabled flag is
+    // a permission claim: clear it. Composite PK gives a stable sorted-JSON
+    // identity (enabled/updated_at follow the unique key columns).
+    table: 'project_agent_availability',
+    idColumn: null,
+    columns: ['enabled', 'updated_at'],
+    description: 'project→agent availability rows are disabled (enabled=0, updated_at stamped); the (project_id, agent_key) mapping is kept for owner reconciliation; currently documented as not wired to routing, so this is defensive fail-closed hardening',
+    sql: 'UPDATE project_agent_availability SET enabled = 0, updated_at = ? WHERE enabled <> 0',
+    params: (at) => [at],
+    invariant: 'SELECT COUNT(*) AS c FROM project_agent_availability WHERE enabled <> 0',
+  },
+  {
+    // providers.auth_status='authenticated' is the live gate used by the
+    // router candidate query, execution providerEligibility and
+    // evaluateAdapter; eligibility_json.unattendedEligible is the second
+    // gate. Reset auth to 'not_authenticated' and clear the eligibility JSON
+    // (the empty-object default) so no restored provider is usable; the
+    // user/kind/display_name rows stay for owner reconciliation.
+    table: 'providers',
+    columns: ['auth_status', 'eligibility_json'],
+    description: "provider auth_status is reset to 'not_authenticated' and eligibility_json cleared to '{}' (the default), removing both the authenticated and unattended-eligible gates; the provider rows/user/kind/display_name stay; router candidate query, execution providerEligibility and evaluateAdapter all refuse it until an owner re-authenticates explicitly",
+    sql: "UPDATE providers SET auth_status = 'not_authenticated', eligibility_json = '{}' WHERE auth_status IS NOT 'not_authenticated' OR eligibility_json <> '{}'",
+    params: () => [],
+    invariant: "SELECT COUNT(*) AS c FROM providers WHERE auth_status IS NOT 'not_authenticated' OR eligibility_json <> '{}'",
+  },
+  {
+    // tenant_plans.status='active' is the entitlement gate
+    // (getPlanFeature returns allowed=false when the plan is not active).
+    // Suspend active plans; edition/assignment history stays.
+    table: 'tenant_plans',
+    idColumn: 'tenant_id',
+    columns: ['status', 'updated_at'],
+    description: "active tenant plan assignments are suspended (status=suspended, updated_at stamped); edition_id/assigned_by/assigned_at/note are preserved; CommercialReadinessService.getPlanFeature returns allowed=false ('plan is suspended') until an owner re-assigns explicitly",
+    sql: "UPDATE tenant_plans SET status = 'suspended', updated_at = ? WHERE status = 'active'",
+    params: (at) => [at],
+    invariant: "SELECT COUNT(*) AS c FROM tenant_plans WHERE status = 'active'",
+  },
 ]);
 
 function tableRowDigestMap(db, table, idColumn = 'id') {
-  const rows = db.prepare(`SELECT * FROM ${quoteIdent(table)} ORDER BY ${quoteIdent(idColumn)}`).all();
+  const rows = db.prepare(`SELECT * FROM ${quoteIdent(table)}`).all();
   const map = new Map();
+  if (idColumn === null) {
+    // Composite-primary-key / keyless tables have no single identity column.
+    // Mirror restoreEvidenceAdapter's manifest identity exactly: sort the full
+    // row JSON and number the rows `row:0..N`. This keeps the hardening
+    // report's changedRows/digests comparable with the source/target manifests.
+    const sortedJson = rows.map((row) => JSON.stringify({ ...row })).sort();
+    for (let index = 0; index < sortedJson.length; index += 1) {
+      const json = sortedJson[index];
+      map.set(`row:${index}`, { sha256: sha256Hex(json), bytes: Buffer.byteLength(json, 'utf8') });
+    }
+    return map;
+  }
   for (const row of rows) {
     const json = JSON.stringify({ ...row });
     map.set(String(row[idColumn]), { sha256: sha256Hex(json), bytes: Buffer.byteLength(json, 'utf8') });
@@ -1715,6 +2350,36 @@ function credentialValueScanError(scan) {
   );
 }
 
+function applyRestoreGoalApprovalEpoch(db, existingTables) {
+  if (!existingTables.has('goal_approvals')) return null;
+  const previousRow = db.prepare('PRAGMA user_version').get();
+  const previousEpoch = Number(previousRow?.user_version ?? 0);
+  if (!Number.isSafeInteger(previousEpoch) || previousEpoch < 0 || previousEpoch > GOAL_APPROVAL_EPOCH_MAX) {
+    throw new Error('goal approval restore epoch (PRAGMA user_version) is not a non-negative 32-bit integer');
+  }
+  const row = db.prepare('SELECT COALESCE(MAX(rowid), 0) AS max_rowid, COUNT(*) AS approvals FROM goal_approvals').get();
+  const approvalRows = Number(row?.approvals ?? 0);
+  const maxRowid = Number(row?.max_rowid ?? 0);
+  if (!Number.isSafeInteger(approvalRows) || !Number.isSafeInteger(maxRowid) || maxRowid < 0) {
+    throw new Error('goal_approvals rowid watermark is not a non-negative safe integer');
+  }
+  if (maxRowid > GOAL_APPROVAL_EPOCH_MAX) throw new Error('goal_approvals rowid watermark exceeds SQLite user_version range');
+  const epoch = Math.max(previousEpoch, maxRowid);
+  if (epoch !== previousEpoch) db.exec(`PRAGMA user_version = ${epoch}`);
+  const invalidatedApprovals = epoch > previousEpoch
+    ? Number(db.prepare('SELECT COUNT(*) AS n FROM goal_approvals WHERE rowid > ? AND rowid <= ?').get(previousEpoch, epoch).n)
+    : 0;
+  return {
+    schema: ISOLATED_RESTORE_GOAL_APPROVAL_EPOCH_SCHEMA,
+    policy: 'goal_approvals is append-only and never rewritten by restore; PRAGMA user_version holds the highest goal_approvals.rowid that existed at restore time. GoalService only accepts approvals with rowid greater than that restore epoch, so every pre-restore decision is inert and a fresh explicit owner approval is required. The value is monotonic across restores (MAX of the current epoch and the current highest rowid).',
+    previousEpoch,
+    epoch,
+    changed: epoch !== previousEpoch,
+    approvalRows,
+    invalidatedApprovals,
+  };
+}
+
 /**
  * Apply the physical target hardening inside a single BEGIN IMMEDIATE
  * transaction. Idempotent: already-hardened rows match no rule, so a second
@@ -1729,6 +2394,7 @@ function applyRestoreHardening(db, { at } = {}) {
   let rowsChanged = 0;
   let invariantsChecked = 0;
   let credentialScan;
+  let goalApprovalEpoch;
   db.exec('BEGIN IMMEDIATE');
   try {
     credentialScan = scanRestoreCredentialColumns(db);
@@ -1747,7 +2413,7 @@ function applyRestoreHardening(db, { at } = {}) {
         });
         continue;
       }
-      const idColumn = rule.idColumn ?? 'id';
+      const idColumn = Object.hasOwn(rule, 'idColumn') ? rule.idColumn : 'id';
       const before = tableRowDigestMap(db, rule.table, idColumn);
       const result = db.prepare(rule.sql).run(...rule.params(timestamp, timestampMs));
       const after = tableRowDigestMap(db, rule.table, idColumn);
@@ -1792,6 +2458,12 @@ function applyRestoreHardening(db, { at } = {}) {
       });
       rowsChanged += changedRows.length;
     }
+    // The immutable goal_approvals ledger is not rewritten. Instead the
+    // restore records the highest approval rowid that existed at restore time
+    // in SQLite's application metadata (PRAGMA user_version); GoalService only
+    // accepts approvals appended after that restore epoch. This is not a table
+    // row: the row-count / changed-row / digest invariants above stay exact.
+    goalApprovalEpoch = applyRestoreGoalApprovalEpoch(db, existing);
     // The gate scan above ran before any hardening mutation. Record a
     // post-hardening scan as the report/manifest evidence so its scanned
     // counts describe the exact state that is sealed; the gate scan remains
@@ -1817,6 +2489,7 @@ function applyRestoreHardening(db, { at } = {}) {
     applied: true,
     transactional: true,
     at: timestamp,
+    goalApprovalEpoch,
     transformations,
     totals: {
       tablesInPolicy: HARDENING_RULES.length,
@@ -2794,6 +3467,146 @@ export function verifyRestoreAuditChain({ targetDir } = {}) {
 }
 
 /**
+ * Verify the ADDITIVE keyed authenticity claim over the restore evidence.
+ *
+ * The HMAC-SHA256 tag lives on the final receipt and is keyed by an
+ * HKDF-SHA256 subkey derived from the SAME backup passphrase that decrypts the
+ * archive. It covers the whole unsigned tip receipt, the previous receipt hash,
+ * the archive sha256/backupId, the exact recovery-report SHA-256 (hence every
+ * report fact: dataLoss, runtime manifest, account evidence) and the
+ * runtime-manifest/account-evidence digests.
+ *
+ * Statuses (never a false pass):
+ *   - `keyed-verified`  : tag matched with the supplied passphrase (`ok:true`).
+ *   - `key-required`    : keyed evidence exists but no passphrase was supplied
+ *                         (`ok:false`, `authenticated:false`).
+ *   - `legacy-unkeyed`  : historical evidence with no keyed claim at all; only
+ *                         the old SHA-256 consistency check applies
+ *                         (`ok:false`, `authenticated:false`, `keyed:false`).
+ * A supplied passphrase that does not match the tag throws
+ * ERR_RESTORE_AUTHENTICITY_FAILED; malformed/detached keyed claims throw
+ * ERR_RESTORE_AUTHENTICITY_TAMPERED. The passphrase and derived key are never
+ * stored or returned, and comparison uses timingSafeEqual.
+ */
+export function verifyRestoreEvidenceAuthenticity({ targetDir, passphrase } = {}) {
+  requireString(targetDir, 'targetDir');
+  const root = resolve(targetDir);
+  const chain = verifyRestoreAuditChain({ targetDir: root });
+  const { receipts, report, reportBytes, reportSha256 } = readRestoreEvidenceArtifacts(root);
+  if (receipts.length !== chain.count) {
+    throw new IsolatedRestoreError(E.AUDIT_TAMPERED, 'restore audit receipt chain changed while reading it');
+  }
+  const keyedIndexes = [];
+  for (let index = 0; index < receipts.length; index += 1) {
+    if (Object.prototype.hasOwnProperty.call(receipts[index], 'authenticity')) keyedIndexes.push(index);
+  }
+  const shared = {
+    receiptTipHash: chain.tipHash,
+    receiptEpoch: null,
+    reportSha256,
+    scheme: null,
+    kdf: null,
+    info: null,
+    salt: null,
+    tag: null,
+  };
+  if (keyedIndexes.length === 0) {
+    return {
+      ok: false,
+      keyed: false,
+      authenticated: false,
+      status: 'legacy-unkeyed',
+      ...shared,
+      note: 'legacy unkeyed restore evidence: SHA-256 consistency only; no keyed authenticity claim is present',
+    };
+  }
+  const tipIndex = receipts.length - 1;
+  if (keyedIndexes.length !== 1 || keyedIndexes[0] !== tipIndex) {
+    throw new IsolatedRestoreError(E.AUTHENTICITY_TAMPERED, 'keyed authenticity must be present exactly once on the receipt-chain tip');
+  }
+  const tip = receipts[tipIndex];
+  const authenticity = tip.authenticity;
+  assertRestoreEvidenceAuthenticityDescriptor(authenticity);
+  const artifact = tip.artifacts?.recoveryReport;
+  if (!isPlainObject(artifact)
+    || artifact.sha256 !== reportSha256
+    || artifact.bytes !== reportBytes.length) {
+    throw new IsolatedRestoreError(E.AUTHENTICITY_TAMPERED, 'keyed authenticity claim is not bound to the recovery-report artifact');
+  }
+  const declaredManifestDigest = tip.runtime?.manifestSealDigest ?? null;
+  const reportManifestDigest = report?.runtimeManifest?.seal?.digest ?? null;
+  if (declaredManifestDigest !== reportManifestDigest) {
+    throw new IsolatedRestoreError(E.AUTHENTICITY_TAMPERED, 'keyed authenticity claim manifest digest mirror does not match the recovery report');
+  }
+  const declared = {
+    keyed: true,
+    scheme: authenticity.algorithm,
+    kdf: authenticity.kdf,
+    info: authenticity.info,
+    salt: authenticity.salt,
+    tag: authenticity.tag,
+    receiptEpoch: tip.chainEpoch,
+    receiptTipHash: chain.tipHash,
+    reportSha256,
+  };
+  if (passphrase === undefined || passphrase === null) {
+    return {
+      ok: false,
+      authenticated: false,
+      status: 'key-required',
+      ...declared,
+      note: 'keyed restore evidence: supply the backup passphrase to verify the HMAC authenticity tag',
+    };
+  }
+  const expectedTagHex = computeRestoreEvidenceAuthenticityTag({
+    passphrase,
+    saltHex: authenticity.salt,
+    receipt: tip,
+    report,
+    reportSha256,
+  });
+  const suppliedTag = Buffer.from(authenticity.tag, 'hex');
+  const expectedTag = Buffer.from(expectedTagHex, 'hex');
+  if (suppliedTag.length !== expectedTag.length || !timingSafeEqual(suppliedTag, expectedTag)) {
+    throw new IsolatedRestoreError(
+      E.AUTHENTICITY_FAILED,
+      'keyed restore evidence authenticity tag did not verify (wrong passphrase or tampered evidence)',
+    );
+  }
+  return {
+    ok: true,
+    authenticated: true,
+    status: 'keyed-verified',
+    ...declared,
+  };
+}
+
+/**
+ * Run keyed authenticity from an authoritative verifier. When the caller
+ * supplied a passphrase, a legacy (no keyed claim) result is refused too: the
+ * caller asked for keyed verification and this evidence cannot provide it.
+ * Without a passphrase, the structured unverified result is returned so the
+ * caller can see the explicit `key-required` / `legacy-unkeyed` status; the
+ * raw verifiers below then return `ok:false` (never an accepting result).
+ */
+function verifyRestoreEvidenceAuthenticityForVerifier(root, passphrase) {
+  const authenticity = verifyRestoreEvidenceAuthenticity({ targetDir: root, passphrase });
+  if (passphrase !== undefined && passphrase !== null && authenticity.authenticated !== true) {
+    if (authenticity.keyed !== true) {
+      throw new IsolatedRestoreError(
+        E.AUTHENTICITY_UNKEYED,
+        'restore evidence is legacy unkeyed SHA-256 consistency-only; keyed authenticity cannot be verified with a passphrase',
+      );
+    }
+    throw new IsolatedRestoreError(
+      E.AUTHENTICITY_FAILED,
+      'keyed restore evidence could not be authenticated with the supplied passphrase',
+    );
+  }
+  return authenticity;
+}
+
+/**
  * Verify the sealed restored-runtime manifest embedded in the recovery report.
  *
  * 1. verifyRestoreAuditChain binds the report bytes into the receipt hash chain;
@@ -2803,10 +3616,19 @@ export function verifyRestoreAuditChain({ targetDir } = {}) {
  *    count/bytes/digest, profile hashes/modes) and the sealed runtime
  *    collections are recomputed from the actual restored runtime tables.
  *
- * Any difference throws ERR_RESTORE_RUNTIME_MANIFEST_TAMPERED. The seal is an
- * evidence integrity check, not a signature or secret-key authentication.
+ * Any difference throws ERR_RESTORE_RUNTIME_MANIFEST_TAMPERED. The seal itself
+ * is an evidence consistency check, not a signature or secret-key
+ * authentication. When a backup passphrase is supplied, the additive keyed
+ * authenticity claim is also verified (ERR_RESTORE_AUTHENTICITY_FAILED on a
+ * wrong key/tamper, ERR_RESTORE_AUTHENTICITY_UNKEYED for legacy evidence).
+ * `ok` is true ONLY when that keyed claim verified with the supplied backup
+ * passphrase (`authenticated === true`). Without a passphrase the structural
+ * consistency checks still run and `consistencyOk:true` is returned, but
+ * `authenticity.status` explicitly reports `key-required` (keyed evidence) or
+ * `legacy-unkeyed` (no keyed claim) and `ok` is false: unauthenticated
+ * metadata is never an accepting result (W686-F2-F1).
  */
-export function verifyRestoreRuntimeManifest({ targetDir } = {}) {
+export function verifyRestoreRuntimeManifest({ targetDir, passphrase } = {}) {
   requireString(targetDir, 'targetDir');
   const root = resolve(targetDir);
   verifyRestoreAuditChain({ targetDir: root });
@@ -2849,6 +3671,7 @@ export function verifyRestoreRuntimeManifest({ targetDir } = {}) {
   let actualDurableJobs;
   let actualOutbox;
   let actualBlockingControls;
+  let actualGoalApprovalReconciliation;
   let actualActiveInvariantViolations;
   let actualCredentialScan;
   try {
@@ -2862,6 +3685,7 @@ export function verifyRestoreRuntimeManifest({ targetDir } = {}) {
     actualDurableJobs = sealRestoredDurableJobCollections(db);
     actualOutbox = readRestoredOutboxFacts(db);
     actualBlockingControls = readRestoredBlockingControlFacts(db);
+    actualGoalApprovalReconciliation = readRestoredGoalApprovalReconciliation(db);
     actualCredentialScan = scanRestoreCredentialValues(db);
     actualActiveInvariantViolations = [];
     {
@@ -3039,11 +3863,19 @@ export function verifyRestoreRuntimeManifest({ targetDir } = {}) {
     !== actualBlockingControls.counts.emergencyStopsRequested + actualBlockingControls.counts.emergencyStopsConfirmed) {
     tampered('sealed runtime manifest blocking control active count is inconsistent');
   }
+  if (!isPlainObject(manifest.goalApprovalReconciliation)
+    || canonicalJson(manifest.goalApprovalReconciliation) !== canonicalJson(actualGoalApprovalReconciliation)) {
+    tampered('sealed runtime manifest goal-approval reconciliation facts do not match the restored DB');
+  }
   if (actualActiveInvariantViolations.length > 0) {
     tampered(`restored target still contains ${actualActiveInvariantViolations.length} active/unsafe hardening table(s): ${actualActiveInvariantViolations.map((entry) => `${entry.table}:${entry.count}`).join(', ')}`);
   }
+  const authenticity = verifyRestoreEvidenceAuthenticityForVerifier(root, passphrase);
   return {
-    ok: true,
+    ok: authenticity.authenticated === true,
+    consistencyOk: true,
+    authenticated: authenticity.authenticated === true,
+    authenticity,
     schema: manifest.schema,
     sealDigest: seal.digest,
     manifest,
@@ -3070,6 +3902,7 @@ export function verifyRestoreRuntimeManifest({ targetDir } = {}) {
       preserved: actualBlockingControls.preserved,
       counts: actualBlockingControls.counts,
     },
+    goalApprovalReconciliation: actualGoalApprovalReconciliation,
   };
 }
 
@@ -3087,8 +3920,14 @@ export function verifyRestoreRuntimeManifest({ targetDir } = {}) {
  * Any mismatch throws ERR_RESTORE_ACCOUNT_EVIDENCE_TAMPERED (or a more
  * specific account-security error). The seal is an unkeyed consistency check,
  * not a signature; actual row re-derivation is what anchors the values.
+ * When a backup passphrase is supplied the additive keyed authenticity claim
+ * must verify as well; `ok` is true ONLY then (`authenticated === true`).
+ * Without a passphrase the structural consistency checks still run and
+ * `consistencyOk:true` is returned with an explicit `authenticity.status`
+ * (`key-required` or `legacy-unkeyed`), but `ok` is false: unauthenticated
+ * metadata is never an accepting result (W686-F2-F1).
  */
-export function verifyRestoreAccountEvidence({ targetDir } = {}) {
+export function verifyRestoreAccountEvidence({ targetDir, passphrase } = {}) {
   requireString(targetDir, 'targetDir');
   const root = resolve(targetDir);
   verifyRestoreAuditChain({ targetDir: root });
@@ -3194,8 +4033,12 @@ export function verifyRestoreAccountEvidence({ targetDir } = {}) {
         `the ${label} account consent is not granted`, { accountId: evidence.accountId });
     }
   }
+  const authenticity = verifyRestoreEvidenceAuthenticityForVerifier(root, passphrase);
   return {
-    ok: true,
+    ok: authenticity.authenticated === true,
+    consistencyOk: true,
+    authenticated: authenticity.authenticated === true,
+    authenticity,
     schema: evidence.schema,
     accountId: evidence.accountId,
     databaseFile: evidence.databaseFile,
@@ -3648,6 +4491,27 @@ export function restoreFullDatabaseBackup({
         autopilotRuns: 'autopilot_runs open/drafted/correcting/verifying become stopped with stopped_reason; verified/stopped history is preserved',
         claims: 'agent_assignments assigned becomes released; handoff_packages ready/claimed becomes revoked with revoked_at/reason; worktrees active becomes abandoned with released_at',
         watchdogRecovery: 'runtime-created watchdog_recovery_checkpoints open rows become lost with a canonical result digest, completed_at set, owner_worker cleared and fence_epoch bumped; receipts and completed/lost history are preserved',
+        previewSessions: 'active/owner_control/paused preview_sessions become revoked with control_owner=owner, current_operation NULL, ended_at/ended_reason filled with COALESCE and updated_at stamped; ended/revoked rows keep their history; preview_events/captures/annotations/actions/script_runs are preserved as evidence and are not operable state',
+        devicePolicies: 'allowed_paths_json/allowed_providers_json are replaced with never-matching deny sentinels (empty arrays mean unrestricted in DeviceService.checkLocalPolicy, so [] is NOT a deny); device rows are already revoked and exec_limits_json is preserved',
+        projectDevices: 'permissions_json is cleared to the empty-object default; the (project_id, device_id) row mapping is retained for emergency scoping and the referenced devices are revoked; composite-PK change tracking uses manifest-compatible synthetic row ids',
+        permissionProposals: 'pending/approved unconsumed permission_proposals become rejected with decided_at/decided_by filled by COALESCE and the restore reason appended; consumed/rejected history is unchanged',
+        proactiveScanSettings: 'a PRESENT restored proactive_scan_settings.enabled is set to 0 with updated_at stamped; interval_ms is preserved. No row is inserted when absent (hardening keeps row counts unchanged): app.js arms the scheduler only from an explicit present enabled=1 row, so an absent row stays disabled and the owner must opt in explicitly (W683-F1 follow-up)',
+        agentHandoffs: 'ready agent_handoffs are cancelled with updated_at stamped; imported/cancelled history and result text are preserved (a cancelled row is not importable but remains owner-readable/exportable: exportMarkdown has no status gate)',
+        plugins: 'enabled plugins become enabled=0/state=disabled with updated_at stamped; installed/disabled/suspended rows and manifests/config are preserved and the owner re-enables explicitly',
+        agentDefinitions: 'active agent_definitions rows become lifecycle_status=paused (the same reversible pause emergency control writes); AgentOrg.assign and role selection refuse a non-active agent; scopes/budgets/policies are preserved',
+        agentIntegrations: 'enabled/selected agent_integrations rows become enabled=0/selected=0 with updated_at stamped; inventory (installed/health/capabilities) is preserved and an owner re-selects/enables explicitly',
+        featureOverrides: 'feature_overrides enabled=1 become enabled=0 with updated_at stamped; limit/source/expiry history is preserved; getPlanFeature returns allowed=false until the owner re-enables',
+        gameBudgets: 'game_budgets.monthly_limit_cents is set to 0 with updated_at stamped (remainingCents 0; checkCostIntent denies every positive amount); spent_cents stays as history',
+        gameMonetizationPolicies: 'game_monetization_policies.sandbox_enabled=1 becomes 0 with updated_at stamped; real_payments_enabled/ads_enabled stay CHECK-forced 0; earn/purchase refuse until the owner re-enables the sandbox',
+        gameSandboxEntitlements: 'game_sandbox_entitlements.product_id is prefixed with the never-matching revoked-entitlement sentinel (original id recoverable after the prefix) whenever any row is un-prefixed; source/granted_at history stays; composite-PK synthetic row ids stay stable because a common prefix preserves sorted-JSON order',
+        gameSandboxWallets: 'game_sandbox_wallets.balance_sparks becomes 0 with updated_at stamped; game_sandbox_ledger history is preserved',
+        modelChampions: 'model_champions.model_identifier is replaced with a never-matching revoked-champion sentinel with updated_at stamped; model_version/review_id/promoted_at history stays; routers fall back to standard live ranking',
+        modelInstallations: 'model_installations.state becomes pending_reconciliation (non-installed); path/disk/measurements/installed_at stay; composite-PK synthetic row ids stay stable (state follows the unique key columns)',
+        objectives: 'non-draft non-terminal objectives.mission_status becomes suspended and status becomes blocked with updated_at stamped; mission_events (incl. prior execution authorization) is preserved but MissionService refuses authorize/queue/start/verify while suspended',
+        projectAgentAvailability: 'project_agent_availability.enabled becomes 0 with updated_at stamped; the (project_id, agent_key) mapping stays; the table is documented as not wired to routing, so this is defensive',
+        providers: "providers.auth_status becomes 'not_authenticated' and eligibility_json '{}'; router candidate query, execution providerEligibility and evaluateAdapter all refuse the provider until an owner re-authenticates",
+        tenantPlans: 'active tenant_plans.status becomes suspended with updated_at stamped; edition/assignment history stays; getPlanFeature returns allowed=false for the suspended plan',
+        goalApprovalReconciliation: 'goal_approvals is append-only and never touched; the hardening pass raises the approval watermark (PRAGMA user_version) to the highest goal_approvals.rowid present at restore time, and GoalService accepts only approvals with rowid greater than that restore epoch — every pre-restore decision is inert and needs a fresh explicit owner approval. Approved pre-restore decisions for the current revision of ANY goal state are sealed in the manifest as pendingOwnerReconciliation (with restoreEpoch) and the restore-drill evaluator adds goal_approvals_pending_owner_reconciliation until the owner re-approves',
         blockingControls: 'createApp emergency_stops/freeze_scopes/stop_targets/stop_events and stop_control_gates are safety barriers, not work: restored rows are preserved fail-closed and sealed as runtime.blockingControls counts (restore never lifts a stop)',
       },
     };
@@ -3776,6 +4640,7 @@ export function restoreFullDatabaseBackup({
     let durableJobCounts = null;
     let outboxCounts = null;
     let blockingControlCounts = null;
+    let goalApprovalReconciliation = null;
     if (schemaVerified) {
       const runtimeDb = new DatabaseSync(`${pathToFileURL(finalDbPath).href}?immutable=1`, { readOnly: true });
       let runtimeCollections;
@@ -3790,6 +4655,7 @@ export function restoreFullDatabaseBackup({
         durableJobs = sealRestoredDurableJobCollections(runtimeDb);
         outbox = readRestoredOutboxFacts(runtimeDb);
         blockingControls = readRestoredBlockingControlFacts(runtimeDb);
+        goalApprovalReconciliation = readRestoredGoalApprovalReconciliation(runtimeDb);
       } finally {
         runtimeDb.close();
       }
@@ -3802,6 +4668,7 @@ export function restoreFullDatabaseBackup({
         durableJobs,
         outbox,
         blockingControls,
+        goalApprovalReconciliation,
         databaseFile: internal.meta.db.targetName,
         credentialScan: hardeningResult.credentialScan,
       });
@@ -3811,6 +4678,7 @@ export function restoreFullDatabaseBackup({
       durableJobCounts = built.durableJobCounts;
       outboxCounts = built.outboxCounts;
       blockingControlCounts = built.blockingControlCounts;
+      goalApprovalReconciliation = built.goalApprovalReconciliation;
     }
     const runtimeSnapshot = runtimeManifest !== null
       ? {
@@ -3877,6 +4745,7 @@ export function restoreFullDatabaseBackup({
       securitySnapshot,
       accountEvidence,
       hardening,
+      goalApprovalReconciliation,
       runtimeSnapshot,
       runtimeManifest,
       profileFiles: {
@@ -3930,7 +4799,7 @@ export function restoreFullDatabaseBackup({
     const reportForHash = { ...reportBase };
     const reportBytes = Buffer.from(JSON.stringify(reportForHash, null, 2), 'utf8');
     const reportSha256 = sha256Hex(reportBytes);
-    const receipt2 = {
+    const receipt2Unsigned = {
       schema: receiptSchema,
       chainEpoch: 2,
       kind: 'isolated-restore',
@@ -3999,14 +4868,33 @@ export function restoreFullDatabaseBackup({
         },
       },
     };
+    // W581-F2: add the keyed HMAC authenticity claim over the unsigned tip
+    // receipt + report SHA-256 + archive binding. The tag is computed before
+    // `receiptHash` (which covers the tag) and stores only public descriptor
+    // fields (scheme, HKDF info, random salt, tag) — never the passphrase or
+    // derived key.
+    const authenticity = buildRestoreEvidenceAuthenticity({
+      passphrase,
+      receipt: receipt2Unsigned,
+      report: reportForHash,
+      reportSha256,
+    });
+    const receipt2 = { ...receipt2Unsigned, authenticity };
     receipt2.receiptHash = hashReceipt(receipt2);
 
     writeReceiptChain(target, [receipt1, receipt2], reportBytes);
     const chain = verifyRestoreAuditChain({ targetDir: target });
+    const keyedAuthenticity = verifyRestoreEvidenceAuthenticity({ targetDir: target, passphrase });
+    if (keyedAuthenticity.ok !== true || keyedAuthenticity.authenticated !== true) {
+      throw new IsolatedRestoreError(
+        E.AUTHENTICITY_FAILED,
+        'the restore could not authenticate its own keyed evidence with the supplied backup passphrase',
+      );
+    }
     // Fail closed: the manifest must verify against the state actually written
     // before the restore reports success (re-derives schema, tables, files and
     // runtime collections from the target).
-    if (runtimeManifest !== null) verifyRestoreRuntimeManifest({ targetDir: target });
+    if (runtimeManifest !== null) verifyRestoreRuntimeManifest({ targetDir: target, passphrase });
     return {
       ok: true,
       outcome: reportBase.outcome,
@@ -4026,6 +4914,7 @@ export function restoreFullDatabaseBackup({
       hardening,
       runtimeSnapshot,
       runtimeManifest,
+      goalApprovalReconciliation,
       profileFiles: reportBase.profileFiles,
       report: reportBase,
       manifest: internal.manifest,

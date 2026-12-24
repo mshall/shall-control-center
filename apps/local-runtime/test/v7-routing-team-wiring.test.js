@@ -1,6 +1,6 @@
 // V7 B2 (provider inventory/routing) + B3 (Auto Team) runtime wiring tests.
 //
-// Every runtime uses a temp SQLite FILE through all 68 migrations, a temp
+// Every runtime uses a temp SQLite FILE through all 70 migrations, a temp
 // dataDir and (for the auth case) the loopback test IdP. Clocks are injected;
 // no real provider, network, spend or owner data is touched.
 import { test } from 'node:test';
@@ -111,7 +111,7 @@ test('V7 B2 routing wiring: owner-observed inventory, strict/quota/local-only de
   try {
     const { runtime, dir, dbPath, clock } = ctx;
     const { app, db } = runtime;
-    assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 68);
+    assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 70);
     const bootDoc = JSON.parse(stateJson(db, V7_ROUTING_STATE_KEY));
     assert.equal(bootDoc.schema, V7_ROUTING_STATE_SCHEMA);
     assert.equal(bootDoc.revision, 1);
@@ -518,7 +518,7 @@ test('V7 B3 Auto Team wiring: templates CRUD, cycle refusal, edit/assign/activat
   try {
     const { runtime, dir, dbPath, clock } = ctx;
     const { app, db, bootstrap } = runtime;
-    assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 68);
+    assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 70);
     const bootDoc = JSON.parse(stateJson(db, V7_TEAM_STATE_KEY));
     assert.equal(bootDoc.schema, V7_TEAM_STATE_SCHEMA);
     assert.equal(bootDoc.revision, 1);

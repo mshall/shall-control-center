@@ -101,7 +101,7 @@ function tempShareDatabase() {
 
 function assertShareSchema(runtime) {
   const migrations = runtime.db.prepare('SELECT version FROM schema_migrations ORDER BY version').all().map((row) => row.version);
-  assert.equal(migrations.at(-1), '0069_v10_account_security', '0067 must be the applied head migration');
+  assert.equal(migrations.at(-1), '0071_v8_marketplace_favorites_collections', '0067 must be the applied head migration');
   assert.ok(migrations.includes('0062_v64_accounts_identity'), 'account/session migrations must be applied');
   const tables = runtime.db.prepare(`SELECT name FROM sqlite_master WHERE type = 'table'
     AND name IN ('shall_resource_shares', 'shall_resource_share_audit') ORDER BY name`).all().map((row) => row.name);

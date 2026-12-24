@@ -368,7 +368,7 @@ test('V6.5 RTL sidebar model: Arabic labels/aria/direction without touching ids,
   assert.equal(ar.groups.find((g) => g.id === 'account').label, 'الحساب');
 
   const labels = (model, groupId) => model.groups.find((g) => g.id === groupId).items.map((item) => item.label);
-  assert.deepEqual(labels(ar, 'modes'), ['الدردشة', 'الكود', 'استوديو الألعاب']);
+  assert.deepEqual(labels(ar, 'modes'), ['الدردشة', 'الكود', 'استوديو الألعاب', 'المتجر']);
   assert.deepEqual(labels(ar, 'quickActions'), ['مهمة كود جديدة', 'البحث في الكود']);
   assert.deepEqual(labels(ar, 'work'), ['الأهداف', 'قائمة الانتظار', 'قائمة العمل', 'التقدّم', 'يتطلب إجراءً']);
   assert.deepEqual(labels(ar, 'tools'), ['الوكلاء والنماذج', 'الإضافات', 'الأتمتة', 'المعرفة', 'المخرجات']);
@@ -379,6 +379,8 @@ test('V6.5 RTL sidebar model: Arabic labels/aria/direction without touching ids,
   const byId = (model, id) => model.entries.find((e) => e.id === id);
   assert.equal(byId(ar, 'mode:code').accessibleLabel, 'تجربة الكود');
   assert.ok(AR.test(byId(ar, 'mode:code').description), 'mode description is Arabic');
+  assert.equal(byId(ar, 'mode:marketplace').accessibleLabel, 'تجربة المتجر');
+  assert.ok(AR.test(byId(ar, 'mode:marketplace').description), 'marketplace description is Arabic');
   assert.equal(byId(ar, 'quick:new').accessibleLabel, 'مهمة كود جديدة');
   assert.equal(byId(ar, 'work:goals').accessibleLabel, 'الأهداف');
   assert.equal(byId(ar, 'context:workspace').label, 'مساحة العمل');
@@ -466,7 +468,7 @@ test('V6.5 RTL VM: quick locale switch re-renders sidebar labels/aria, dir=rtl, 
   assert.equal(host.getAttribute('dir'), 'rtl', 'the grouped host is explicitly RTL');
   assert.equal(sidebarEl.getAttribute('aria-label'), 'تنقّل مساحة العمل');
 
-  for (const label of ['الدردشة', 'الكود', 'استوديو الألعاب', 'الأهداف', 'قائمة الانتظار', 'قائمة العمل', 'التقدّم', 'يتطلب إجراءً', 'الوكلاء والنماذج', 'الإضافات', 'الأتمتة', 'المعرفة', 'المخرجات', 'الملفات', 'التغييرات', 'الاختبارات']) {
+  for (const label of ['الدردشة', 'الكود', 'استوديو الألعاب', 'المتجر', 'الأهداف', 'قائمة الانتظار', 'قائمة العمل', 'التقدّم', 'يتطلب إجراءً', 'الوكلاء والنماذج', 'الإضافات', 'الأتمتة', 'المعرفة', 'المخرجات', 'الملفات', 'التغييرات', 'الاختبارات']) {
     assert.ok(arHtml.includes(`>${label}<`), `Arabic sidebar label rendered: ${label}`);
   }
   assert.ok(!arHtml.includes('>Chat<') && !arHtml.includes('>Work<') && !arHtml.includes('Agents &amp; Models'), 'old English labels are replaced');

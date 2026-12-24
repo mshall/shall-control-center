@@ -299,7 +299,7 @@ test('icons: licence, attribution and provenance are recorded per icon and the t
   const onedrive = getPluginIcon('onedrive');
   assert.equal(onedrive.license, 'MIT');
   assert.equal(onedrive.sourcePackage, '@iconify-json/tabler');
-  assert.equal(onedrive.sourceVersion, '1.2.53');
+  assert.equal(onedrive.sourceVersion, '1.2.54');
   assert.match(onedrive.attribution, /Tabler Icons/);
 
   const attributionPath = join(PLUGIN_ROOT, '..', '..', ICON_ATTRIBUTION_FILE);
@@ -324,7 +324,7 @@ test('icons: seven catalog slugs removed from Simple Icons 16.41.0 use declared 
   }
   assert.equal(bySlug.get('microsoftteams').sourceId, 'boxicons-brands-1.2.4');
   assert.equal(bySlug.get('microsoftteams').sourceSlug, 'microsoft-teams');
-  assert.equal(bySlug.get('onedrive').sourceId, 'tabler-icons-1.2.53');
+  assert.equal(bySlug.get('onedrive').sourceId, 'tabler-icons-1.2.54');
   assert.equal(bySlug.get('onedrive').sourceSlug, 'brand-onedrive');
 
   assert.equal(new Set(ICON_MANIFEST.map((icon) => icon.sourceSlug)).size, 40, '40 distinct upstream icon slugs');

@@ -332,7 +332,7 @@ test('W636-F3 scan — placeholders, normal text, URLs, SHA-256 hex and policy/c
   assert.equal(reportRaw.includes(JSON_API_KEY_SECRET), false);
   assert.equal(receiptRaw.includes(JSON_API_KEY_SECRET), false);
   assert.equal(verifyRestoreAuditChain({ targetDir: fixture.targetDir }).ok, true);
-  assert.equal(verifyRestoreRuntimeManifest({ targetDir: fixture.targetDir }).ok, true);
+  assert.equal(verifyRestoreRuntimeManifest({ targetDir: fixture.targetDir, passphrase: PASSPHRASE }).ok, true);
 });
 
 test('W636-F3 scan — a high-confidence token in an ordinary text column fails preview and restore closed, publishes no target DB, and is never echoed', (t) => {
@@ -424,7 +424,7 @@ test('W636-F3 scan — a high-confidence token in an ordinary text column fails 
     assert.equal(raw.includes(JSON_API_KEY_SECRET), false, `${label} must not contain the JSON secret value`);
   }
   assert.equal(verifyRestoreAuditChain({ targetDir: fixture.targetDir }).ok, true);
-  assert.equal(verifyRestoreRuntimeManifest({ targetDir: fixture.targetDir }).ok, true);
+  assert.equal(verifyRestoreRuntimeManifest({ targetDir: fixture.targetDir, passphrase: PASSPHRASE }).ok, true);
 });
 
 test('W636-F3 scan — exceeding the fixed field-length bound fails closed with ERR_RESTORE_CREDENTIAL_VALUE_SCAN_LIMIT_EXCEEDED before any target is created', (t) => {

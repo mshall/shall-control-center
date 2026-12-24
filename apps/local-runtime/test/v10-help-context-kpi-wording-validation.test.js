@@ -33,9 +33,9 @@ const CLIENT_PATH = join(REPO_ROOT, 'apps/local-runtime/src/v3-client.js');
 const INVENTORY_PATH = join(REPO_ROOT, 'reports/evidence/v10-h08-help-ui-inventory-2026-12-23.json');
 const NOW = '2026-12-23T00:00:00Z';
 
-const HELP_SOURCE_SHA = 'cda7202db5071dd6d7a1d85980727404ea02d0018ccf98d7cf122b6096a144d2';
-const HELP_SOURCE_SEMANTIC_SHA = 'dd7342f607b9070cba8fb2b2e9fd8b2b3943d5df982e830592a76cff62762afa';
-const HELP_SOURCE_BYTES = 607089;
+const HELP_SOURCE_SHA = 'b424d19daec06aeba08fe58a70e5f59c6b29616c6deee3d656d3f21231f1edba';
+const HELP_SOURCE_SEMANTIC_SHA = '69918ba749109a5060b9083e829e07fbf7aad2b2717912c1c337747cd817a0ea';
+const HELP_SOURCE_BYTES = 622186;
 const PRE_V142_COMMIT = '8c7a0a47551bf31a948f2555a3784d2bae2ba319';
 
 const sha256 = (value) => createHash('sha256').update(value).digest('hex');
@@ -67,7 +67,7 @@ const allText = (source, id, locale) => {
 // 1. Current source identity + counts
 // ---------------------------------------------------------------------------
 
-test('v1.4.6 source identity — 607089 bytes / cda7202d…, semantic dd7342f6…; 30 articles / 18 critical / 160+160 sections / 60 examples / 101 entries', () => {
+test('v1.4.6 source identity — 622186 bytes / b424d19d…, semantic 69918ba7…; 30 articles / 18 critical / 160+160 sections / 60 examples / 101 entries', () => {
   assert.equal(HELP.schema, 'shall.help.source.v1');
   assert.equal(HELP.version, '1.4.6');
   assert.equal(HELP.updatedAt, '2026-12-23');
@@ -192,9 +192,11 @@ test('unified Workspace tree EN+AR article exists (8 sections) with the required
   }
   assert.deepEqual(node.anchors, ['what', 'smart-views', 'create-pin-reopen', 'archive-restore-trash', 'status', 'counts-isolation', 'accessibility', 'limits']);
   const en = allText(HELP, 'workspace-tree', 'en');
-  for (const needle of ['one unified Workspace tree', 'smart views', 'All Workspaces', 'pinned strip', 'Archived', 'undoTrash', 'Keep existing active work running', 'never auto-resumes', 'status chip', 'aria-selected', '404 for foreign scope', 'English-only']) {
+  for (const needle of ['one unified Workspace tree', 'smart views', 'All Workspaces', 'pinned strip', 'Archived', 'undoTrash', 'Keep existing active work running', 'never auto-resumes', 'status chip', 'aria-selected', '404 for foreign scope', 'drag and drop', 'dir=rtl', 'Arabic']) {
     assert.ok(en.includes(needle), `workspace-tree EN covers ${needle}`);
   }
+  assert.equal(en.includes('drag-and-drop is not implemented'), false, 'w667: stale no-drag-and-drop claim removed');
+  assert.equal(en.includes('English-only'), false, 'w667: stale English-only tree claim removed');
   assert.ok(node.aliases.en.includes('workspace tree') && node.aliases.ar.includes('شجرة مساحة العمل'));
   const search = searchHelp(HELP_INDEX, 'workspace tree', { locale: 'en' });
   assert.equal(search.results[0].articleId, 'workspace-tree');

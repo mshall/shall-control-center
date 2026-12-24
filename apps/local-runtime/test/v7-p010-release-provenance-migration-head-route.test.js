@@ -1,6 +1,6 @@
 // W602 / P0-10 / R02 — the release-provenance route must pass the applied
 // migration COUNT and the schema_migrations HEAD into the evaluator as distinct
-// facts. After migration 0069 there are 68 migration files (0068 is unused)
+// facts. After migration 0069 there are 70 migration files (0068 is unused)
 // and the head is 0069: comparing the count 68 against head ordinal 69 would
 // wrongly turn a valid database into a Mismatched verdict.
 //
@@ -19,7 +19,7 @@ import { buildReleaseProvenanceResponse } from '../src/releaseRoute.js';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(HERE, '../../..');
 const MIGRATIONS_DIR = join(REPO_ROOT, 'packages/shall-store/migrations');
-const MIGRATION_HEAD = '0069_v10_account_security';
+const MIGRATION_HEAD = '0071_v8_marketplace_favorites_collections';
 
 function migrationVersions() {
   return readdirSync(MIGRATIONS_DIR)
@@ -40,8 +40,8 @@ function responseFor(migrations) {
   });
 }
 
-test('W602: 68 applied migrations with head 0069 are a valid database; the count is not compared to the head ordinal', () => {
-  assert.equal(VERSIONS.length, 68, 'the post-0069 migration directory has 68 files');
+test('W602: 70 applied migrations with head 0069 are a valid database; the count is not compared to the head ordinal', () => {
+  assert.equal(VERSIONS.length, 70, 'the post-0069 migration directory has 70 files');
   assert.equal(VERSIONS.at(-1), MIGRATION_HEAD, 'the 68th applied row is migration 0069 (0068 unused)');
   assert.equal(VERSIONS.includes('0068'), false);
 

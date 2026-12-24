@@ -307,7 +307,7 @@ test('V6.4 recipient my-shares live E2E — real Chromium + temp auth-gated runt
 
     // --- Real migration evidence: the head is 0064 and both share tables exist.
     const migrationVersions = runtime.db.prepare('SELECT version FROM schema_migrations ORDER BY version').all().map((row) => row.version);
-    assert.equal(migrationVersions.at(-1), '0069_v10_account_security', '0067 must be the applied head migration');
+    assert.equal(migrationVersions.at(-1), '0071_v8_marketplace_favorites_collections', '0067 must be the applied head migration');
     assert.ok(migrationVersions.includes('0062_v64_accounts_identity'), 'account/session migrations must be applied');
     const shareTables = runtime.db.prepare(`SELECT name FROM sqlite_master WHERE type = 'table'
       AND name IN ('shall_resource_shares', 'shall_resource_share_audit') ORDER BY name`).all().map((row) => row.name);

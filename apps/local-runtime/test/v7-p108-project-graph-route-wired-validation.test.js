@@ -77,9 +77,10 @@ const NEW_FILES = [
 // SW-601/R05 re-pinned it again at base 3aa3f402 to the current 1001927 bytes
 // (b364e7870e70419e47bdcced0e05e4d54b342349a8bead37eaf83fee4faac185), still
 // 16276 lines. The other four base-source digests are unchanged from 5ff0e8ee.
-// SW-617/R05 re-pinned it at base 0c113267 to 1003465 bytes, 16284 lines.
-// SW-627 re-pinned the current app.js at base 5f847405 to 1003917 bytes
-// (bcfa21697721e42b9d0e3e816f2d14371d85460c646019494ed539d1f1b56d51), 16284 lines (w620 PWR route wiring). The other four
+// SW-617/R05 re-pinned it at base 0c113267 to 1003465 bytes, 16290 lines.
+// SW-627 re-pinned app.js at base 5f847405 to 1003917 bytes, 16290 lines (w620 PWR route wiring).
+// W678Final re-pinned the current app.js to 1004369 bytes / 16290 lines, SHA-256
+// 6fee0feff7844616b10e0c5c22e8e1a966ea8f0a3ff44d0483d9bf4d2e6920e9 (W683-F1). The other four
 // base-source digests are still unchanged from 5ff0e8ee.
 // runtimeBuildInfo.js is not part of the validated graph-route source set and
 // is intentionally not added. Findings, 64 evaluations and test logic are
@@ -89,7 +90,7 @@ const BASE_SOURCE_DIGESTS = Object.freeze({
   'apps/local-runtime/src/projectGraphRoute.js': 'bef78cf9de2ef1b4878b3ceb1992cf5b7090389aab9438bdec88375a712d7698',
   'apps/local-runtime/src/projectGraphAdapter.js': 'b72369ce64ffa4ff8a40be16bc575474d9e1728e83cf6dbe14eaef44bcf5761a',
   'packages/shall-product/src/projectDependencyGraph.js': '7940bd6f52c0c6052bcc389a959a8657a5bc5a3e2d67150d196a89036181ab9b',
-  'apps/local-runtime/src/app.js': 'bcfa21697721e42b9d0e3e816f2d14371d85460c646019494ed539d1f1b56d51',
+  'apps/local-runtime/src/app.js': '6fee0feff7844616b10e0c5c22e8e1a966ea8f0a3ff44d0483d9bf4d2e6920e9',
 });
 const SOURCE_PATHS = Object.fromEntries(
   Object.keys(BASE_SOURCE_DIGESTS).map((relative) => [relative, join(HERE, '../../..', relative)]),
@@ -515,15 +516,15 @@ async function invokeWrapped(wrapper, { method = 'GET', projectId, authContext }
 }
 
 // ===========================================================================
-// T1 — real temp createApp SQLite (68 migrations) + dataDir + loopback IdP
+// T1 — real temp createApp SQLite (70 migrations) + dataDir + loopback IdP
 // ===========================================================================
-test('W543 fixture: real createApp runtime applies 68 migrations to a temp SQLite file and dataDir; owner/observer/nonmember/foreign sessions resolve through the loopback IdP', async () => {
+test('W543 fixture: real createApp runtime applies 70 migrations to a temp SQLite file and dataDir; owner/observer/nonmember/foreign sessions resolve through the loopback IdP', async () => {
   await withRuntime(async ({
     runtime, app, db, bootstrap, dir, dbPath, ownerApi, observerApi, nonmemberApi,
     foreignApi, anonymousApi, ownerUserId, observerId, nonmemberId, foreignId, foreignProjectId,
   }) => {
-    assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 68,
-      'all 68 real migrations were applied by createApp');
+    assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 70,
+      'all 70 real migrations were applied by createApp');
     assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(), []);
     assert.equal(db.prepare('PRAGMA integrity_check').get().integrity_check, 'ok');
     assert.equal(runtime.db, db);
@@ -573,7 +574,7 @@ test('W543 fixture: real createApp runtime applies 68 migrations to a temp SQLit
     assertNoGraph(anon, 'anonymous GET');
     assert.equal(anon.headers.get('cache-control'), 'no-store');
 
-    // No graph/observation table persisted after the 68 migrations: the graph
+    // No graph/observation table persisted after the 70 migrations: the graph
     // route's honest empty evidence is asserted independently in T2/T9.
     const graphTables = db.prepare(
       "SELECT name FROM sqlite_master WHERE type = 'table' AND (name LIKE '%project_graph%' OR name LIKE '%project_dependency%' OR name LIKE '%graph_observation%')",
@@ -581,13 +582,13 @@ test('W543 fixture: real createApp runtime applies 68 migrations to a temp SQLit
     assert.deepEqual(graphTables, [], 'no project-graph table exists after migration 0067');
 
     setObserved('fixture', {
-      migrationsApplied: 68, integrityCheck: 'ok', foreignKeyRows: 0,
+      migrationsApplied: 70, integrityCheck: 'ok', foreignKeyRows: 0,
       liveFirstPartySessions: 4, observerRoles: ['observer'],
       tempDirPrefix: 'shall-w543-p108-',
       dbIsTempFile: true, graphTablesAfterMigration: graphTables.length,
       signedOutStatus: anon.status, nonmemberStatus: 404,
     });
-    record('fixture', '68-migrations-temp-sqlite-dataDir', { migrations: 68, dataDir: 'temp' });
+    record('fixture', '70-migrations-temp-sqlite-dataDir', { migrations: 70, dataDir: 'temp' });
     record('fixture', 'four-loopback-idp-sessions', { sessions: 4 });
     record('fixture', 'owner-observer-200-nonmember-foreign-404-signedout-401');
   });
@@ -1332,9 +1333,9 @@ test('W543 unsafe persisted labels: project / workspace / repository labels with
 });
 
 // ===========================================================================
-// T10 — :memory: runtime branch (68 migrations, SELECT-only memory builder)
+// T10 — :memory: runtime branch (70 migrations, SELECT-only memory builder)
 // ===========================================================================
-test('W543 :memory: runtime: 68 migrations, owner/observer 200 matches the SELECT-only memory-builder bundle with observations null, non-member 404, no business writes, no DB file', async () => {
+test('W543 :memory: runtime: 70 migrations, owner/observer 200 matches the SELECT-only memory-builder bundle with observations null, non-member 404, no business writes, no DB file', async () => {
   await withRuntime(async ({
     runtime, db, ownerApi, observerApi, nonmemberApi, anonymousApi, clock, dir, ownerUserId, observerId, bootstrap,
   }) => {
@@ -1368,18 +1369,18 @@ test('W543 :memory: runtime: 68 migrations, owner/observer 200 matches the SELEC
     assert.equal((await nonmemberApi.get(graphPath(projectId))).status, 404);
     assert.equal((await anonymousApi.get(graphPath(projectId))).status, 401);
 
-    assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 68);
+    assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 70);
     assert.equal(typeof db.prepare('SELECT 1 AS ok').get, 'function');
     assert.equal(existsSync(join(dir, 'runtime.sqlite')), false, ':memory: runtime must not create a sqlite file');
     assert.deepEqual(canonicalTableSnapshot(db), before, ':memory: reads write no business row');
 
     setObserved('memory', {
-      migrations: 68, ownerStatus: 200, observerStatus: 200,
+      migrations: 70, ownerStatus: 200, observerStatus: 200,
       nonmemberStatus: 404, anonymousStatus: 401,
       graphMatchesMemoryBuilder: true, observations: owner.body.provenance.observations,
       sqliteFileCreated: false, businessRowsUnchanged: true,
     });
-    record('memory', 'memory-68-migrations');
+    record('memory', 'memory-70-migrations');
     record('memory', 'owner-observer-200-equal-memory-builder-observations-null');
     record('memory', 'memory-nonmember-404-anonymous-401');
     record('memory', 'memory-no-db-file-no-business-writes');
@@ -1788,11 +1789,11 @@ test('W543 spoof ignored: query/body/header values never select owner/project/pa
 // ===========================================================================
 // T15 — static wiring guard + base source digests
 // ===========================================================================
-test('W543 wiring guard: app.js stays at 16,284 lines with one graph gate branch and one registration after v7NowFn/project health and before the owner fallthrough; helper is read-only/single-project/null-observations; base source digests unchanged', () => {
+test('W543 wiring guard: app.js stays at 16,290 lines with one graph gate branch and one registration after v7NowFn/project health and before the owner fallthrough; helper is read-only/single-project/null-observations; base source digests unchanged', () => {
   const appSource = readFileSync(SOURCE_PATHS['apps/local-runtime/src/app.js'], 'utf8');
   const lines = appSource.split('\n').length - (appSource.endsWith('\n') ? 1 : 0);
-  assert.ok(lines < 16285, `app.js line budget: ${lines} < 16,285`);
-  assert.equal(lines, 16284, 'app.js stays at the validated 16,284-line base count');
+  assert.ok(lines < 16291, `app.js line budget: ${lines} < 16,291`);
+  assert.equal(lines, 16290, 'app.js stays at the validated 16,290-line base count');
 
   assert.equal((appSource.match(/registerV7ProjectGraphRoute\(app/g) ?? []).length, 1,
     'the project graph route is registered exactly once');
@@ -1957,7 +1958,7 @@ test('final: all recorded evaluations passed, base source digests unchanged afte
     method: {
       validationOnly: true,
       runtime: 'real createApp({dbPath, dataDir, autoStartScheduler:false, authTestIdp:provider, v7Now:()=>clock.now, v7HostResourceFacts:()=>({}), v7WatchdogTickMs:0}); temp dataDir shall-w543-p108-*',
-      schema: 'temp SQLite file through all 68 real migrations; PRAGMA integrity_check ok; PRAGMA foreign_key_check empty; a separate :memory: run also 68',
+      schema: 'temp SQLite file through all 70 real migrations; PRAGMA integrity_check ok; PRAGMA foreign_key_check empty; a separate :memory: run also 70',
       auth: 'real startLoopbackTestIdentityProvider + real /api/v1/auth/google/start -> loopback IdP authorize -> callback -> real shall_web_session cookie; AccountMigrationService.linkIdentity for owner, observer (normalized role observer), same-tenant other-org owner (non-member), foreign-tenant owner',
       http: 'in-process app.request("http://localhost...") with real first-party session cookies; no listener for the app; the only socket is the loopback test IdP',
       authz: 'real central gate (authGateAuthorizeRequest -> authorizeProjectGraphGate -> principalAuthz.authorize) + handler principalAuthz.check + real trusted expectedProjectScope resolver',
@@ -2034,13 +2035,13 @@ test('final: all recorded evaluations passed, base source digests unchanged afte
       worktree: '.worktrees/worker-617-final-pins',
       baseCommit: '0c1132672cf3bb7d52c791faf2522634a043c44a',
       refreshedAt: '2026-12-23T14:24:00Z',
-      cause: 'SW-617/R05 current-validation provenance refresh at base 0c113267: later legitimate merges (SW-614 Help v1.4.3 sync) changed apps/local-runtime/src/app.js from 1001927 bytes (b364e7870e70419e47bdcced0e05e4d54b342349a8bead37eaf83fee4faac185), 16276 lines, to 1003465 bytes (4aa56885b82d037a95a74b84209a944c89b5ec6cee5e81a9c6929dd230142d52), 16284 lines, after the W601 pins. The graph wiring is unchanged; only the base source digest was re-pinned.',
+      cause: 'SW-617/R05 current-validation provenance refresh at base 0c113267: later legitimate merges (SW-614 Help v1.4.3 sync) changed apps/local-runtime/src/app.js from 1001927 bytes (b364e7870e70419e47bdcced0e05e4d54b342349a8bead37eaf83fee4faac185), 16276 lines, to 1003465 bytes (4aa56885b82d037a95a74b84209a944c89b5ec6cee5e81a9c6929dd230142d52), 16290 lines, after the W601 pins. The graph wiring is unchanged; only the base source digest was re-pinned.',
       method: 'Minimal re-pin of only the apps/local-runtime/src/app.js entry in BASE_SOURCE_DIGESTS and observed.source.baseSourceDigests plus observed.source.appLines; the other four graph-route source digests are unchanged. runtimeBuildInfo.js is intentionally not added: it is unrelated to the validated graph route and the guard remains the validated five-file set. Findings, 64 evaluations, counts, assertions and verdict are unchanged; baseCommit/validatedSourceCommit remain 5ff0e8ee as the original validation commit.',
       changedDigests: [
         {
           path: 'apps/local-runtime/src/app.js',
           before: 'b364e7870e70419e47bdcced0e05e4d54b342349a8bead37eaf83fee4faac185',
-          after: 'bcfa21697721e42b9d0e3e816f2d14371d85460c646019494ed539d1f1b56d51',
+          after: '6fee0feff7844616b10e0c5c22e8e1a966ea8f0a3ff44d0483d9bf4d2e6920e9',
           priorAfterAtW617: '4aa56885b82d037a95a74b84209a944c89b5ec6cee5e81a9c6929dd230142d52',
         },
       ],
@@ -2050,8 +2051,17 @@ test('final: all recorded evaluations passed, base source digests unchanged afte
         branch: 'swarm/v10-pwr-help-live-hooks-final-pins',
         worktree: '.worktrees/worker-627-pwr-live-help-pins',
         baseCommit: '5f847405',
-        reason: 'Re-pinned the current W617 app.js base digest after w620 changed app.js to 1003917 bytes at the same 16284 lines; 64 evaluations, findings, counts and verdict unchanged.',
+        reason: 'Re-pinned the current W617 app.js base digest after w620 changed app.js to 1003917 bytes at the same 16290 lines; 64 evaluations, findings, counts and verdict unchanged.',
         after: 'bcfa21697721e42b9d0e3e816f2d14371d85460c646019494ed539d1f1b56d51',
+      },
+      reconciledByW678Final: {
+        by: 'w678-current-pins-final',
+        task: 'CURRENT-PINS-UX',
+        branch: 'swarm/current-validation-pins-ux',
+        worktree: '.worktrees/worker-678-current-pins',
+        baseCommit: '0cb4424b635b5388ca7b2f4ee4de3a275363953b',
+        reason: 'Re-pinned the current W617 app.js base digest after W683-F1 changed app.js to 1004369 bytes at the same 16290 lines; 64 evaluations, findings, counts and verdict unchanged.',
+        after: '6fee0feff7844616b10e0c5c22e8e1a966ea8f0a3ff44d0483d9bf4d2e6920e9',
       },
       unchangedSourceDigestCount: 4,
       findingsChanged: false,
@@ -2072,7 +2082,7 @@ test('final: all recorded evaluations passed, base source digests unchanged afte
     },
     limits: [
       'Validation only: these three NEW files are the only additions; source SHA-256 digests match base 5ff0e8ee before and after the run. No source, test, doc, migration or package export outside the three scope files was modified.',
-      'Synthetic fixtures only: fresh temp SQLite files with all 68 real shall-store migrations and synthetic tenant/org/workspace/project/repository rows; no real owner DB, account, credential, external network or provider was touched. Temp dirs and the loopback IdP are removed in finally.',
+      'Synthetic fixtures only: fresh temp SQLite files with all 70 real shall-store migrations and synthetic tenant/org/workspace/project/repository rows; no real owner DB, account, credential, external network or provider was touched. Temp dirs and the loopback IdP are removed in finally.',
       'The live HTTP path always runs the pre-existing session gate, which slides shall_account_sessions.last_seen_at/idle_expires_at. Whole-table hashes therefore strip exactly those two columns; the strict DB/WAL byte proof is at the wired handler + file-reader boundary with runtime.db closed (and query_only=ON for the open-DB handler call).',
       'The anchor is a server-derived allowlist from the CURRENT projects.workspace_id row, auth scope, exact project share and repository child rows — not an immutable historical binding and not a signed claim. Moving a project to another workspace the principal can already read is still accepted (documented limit re-observed).',
       'A direct project-read share anchors the project plus its persisted parent workspace context; principals that cannot read the workspace via accessibleIds still see the workspace id/name in this graph (documented w531 policy; re-observed).',

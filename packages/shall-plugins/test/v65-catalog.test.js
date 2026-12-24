@@ -74,7 +74,7 @@ test('icons: bundled local artwork is reconciled with per-icon source/licence an
     'simple-icons-12.0.0': 5,
     'simple-icons-16.41.0': 33,
     'boxicons-brands-1.2.4': 1,
-    'tabler-icons-1.2.53': 1,
+    'tabler-icons-1.2.54': 1,
   });
   for (const e of CATALOG_ENTRIES) {
     assert.match(e.icon.reference, /^simple-icons:[a-z0-9]+$/, e.id);
@@ -96,7 +96,7 @@ test('icons: bundled local artwork is reconciled with per-icon source/licence an
   assert.equal(CATALOG_ENTRIES.filter((e) => e.icon.sourceId !== 'simple-icons-16.41.0').length, 7);
   assert.equal(byId.aws.icon.sourceId, 'simple-icons-12.0.0');
   assert.equal(byId['microsoft-teams'].icon.sourceId, 'boxicons-brands-1.2.4');
-  assert.equal(byId.onedrive.icon.sourceId, 'tabler-icons-1.2.53');
+  assert.equal(byId.onedrive.icon.sourceId, 'tabler-icons-1.2.54');
   assert.equal(byId.git.icon.license, 'CC-BY-3.0');
   assert.match(byId.git.icon.attribution, /Git Logo by Jason Long/);
   assert.equal(byId['microsoft-teams'].icon.license, 'MIT');

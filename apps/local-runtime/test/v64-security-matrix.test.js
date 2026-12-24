@@ -69,7 +69,7 @@ const evidence = {
   node: process.version,
   startedAt: new Date().toISOString(),
   runtime: {
-    createApp: true, db: 'temp SQLite file', headMigration: '0069_v10_account_security',
+    createApp: true, db: 'temp SQLite file', headMigration: '0071_v8_marketplace_favorites_collections',
     auth: 'loopback test IdP (SHALL_AUTH_TEST_IDP + SHALL_AUTH_TEST_DATA), 3 linked accounts',
     accounts: 'owner (bootstrap) / second org_owner same tenant / third tenant org_owner',
     repairRoots: 'injected temp directories', scheduler: false, network: 'no vendor network',
@@ -377,7 +377,7 @@ async function withMatrixRuntime(provider, run, extraOptions = {}) {
         ...extraOptions,
       });
       const migrations = runtime.db.prepare('SELECT version FROM schema_migrations ORDER BY version').all().map((r) => r.version);
-      assert.equal(migrations.at(-1), '0069_v10_account_security', 'head migration must be 0067');
+      assert.equal(migrations.at(-1), '0071_v8_marketplace_favorites_collections', 'head migration must be 0067');
       await run(runtime, { dir, repairRoots, vaultEnv });
     } finally {
       try { runtime?.closeOfflineOutboxes?.(); } catch { /* best effort */ }

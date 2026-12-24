@@ -403,6 +403,13 @@ export class WorkspaceTreeStore {
         if (!['project', 'folder', 'chat'].includes(item.kind)) {
           fail('workspace-tree/cross-scope-unsupported', `a ${item.kind} cannot move to another workspace`, 409, { kind: item.kind });
         }
+        // A canonical project conversation is owned by its project: its
+        // workspace is derived from projects.workspace_id, so a placement-only
+        // cross-workspace move cannot change it (it would silently snap back
+        // and leave a dangling placement). Move the project instead.
+        if (item.kind === 'chat' && this.#isCanonicalConversation(item.id)) {
+          fail('workspace-tree/cross-scope-unsupported', 'a project chat follows its project and cannot move to another workspace on its own', 409, { key, kind: item.kind, projectId: item.projectId ?? null });
+        }
         this.#requireImpactToken(owner, {
           actorId: actor.id, workspaceId: workspace.id, key, action: 'move',
           targetWorkspaceId: targetWorkspace.id, impactToken: options.impactToken, activeWork: options.activeWork,

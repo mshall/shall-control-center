@@ -34,7 +34,7 @@ import {
 import { renderRichResponse, createViewPreferences, createRichController } from '/v3/render/index.js';
 import {
   richMessagePrefix, renderRichMessageOutput, richMarkdownFilename, richChatKey,
-  selectionIntersects, captureRichFocus, restoreRichFocus,
+  selectionIntersects, captureRichFocus, restoreRichFocus, richStabilizeBlockIds,
 } from './richResponses.js';
 // Shall Control Center V3.0 browser shell.
 // No external dependencies or CDN imports. All data comes from the same
@@ -1141,7 +1141,7 @@ function workspaceTreeStoreState() {
   if (!workspaceTreeState) {
     workspaceTreeState = {
       windowId: null, snapshot: null, model: null, loaded: false, loading: false, busy: false,
-      view: 'all_workspaces', focusKey: null, menuKey: null,
+      view: 'all_workspaces', searchDraft: null, focusKey: null, menuKey: null,
       notice: null, error: null, noticeTimer: null, undo: null, undoTimer: null,
       dialog: null, requestSeq: 0, typeahead: '', typeaheadAt: 0, suppressOpen: null,
       live: null, suppressClick: false, pinOrder: null, optimistic: null, dnd: null,
@@ -1165,6 +1165,13 @@ function workspaceTreeBuildModel() {
   wt.model = wt.snapshot
     ? createWorkspaceTreeModel(wt.snapshot, { windowId: wt.windowId })
     : null;
+  // w664 §6: the view is per-window persisted state now. Adopt it after every
+  // build so a reload / second window shows the saved smart view and the
+  // search/roving helpers all read the same effective view.
+  if (wt.model) wt.view = wt.model.view;
+  // A draft that the server now confirms is no longer a local edit.
+  if (wt.model && wt.searchDraft !== null && wt.searchDraft !== undefined
+      && wt.model.searchQuery === wt.searchDraft) wt.searchDraft = null;
   return wt.model;
 }
 
@@ -1197,6 +1204,7 @@ function ensureWorkspaceTreeHost() {
     workspaceTreeListenersBound = true;
     host.addEventListener('click', handleWorkspaceTreeClick);
     host.addEventListener('change', handleWorkspaceTreeChange);
+    host.addEventListener('input', handleWorkspaceTreeInput);
     host.addEventListener('keydown', handleWorkspaceTreeKeydown);
     host.addEventListener('contextmenu', handleWorkspaceTreeContextMenu);
     host.addEventListener('pointerdown', handleWorkspaceTreePointerDown);
@@ -1288,12 +1296,23 @@ function renderWorkspaceTree() {
     else if (more && more.dataset) restoreKey = more.dataset.treeMore;
     else if (unpin && unpin.dataset) restoreKey = unpin.dataset.treeUnpin;
   }
+  // The search field lives inside the host, so host.innerHTML replaces it while
+  // the reader is typing. Remember the caret (not just focus) across that.
+  const searchFocused = focused && typeof focused.matches === 'function'
+    && focused.matches('[data-tree-search-input]')
+    ? { start: focused.selectionStart, end: focused.selectionEnd } : null;
+  // Paint the live draft, not the last committed query: while a debounced save
+  // is in flight the model still holds the previous text, and painting that
+  // would reset the focused field (and clamp the caret to offset 0).
+  const searchQuery = wt.searchDraft !== null && wt.searchDraft !== undefined
+    ? wt.searchDraft : (model ? model.searchQuery : '');
   const dnd = wt.dnd;
   const html = renderWorkspaceTreePaneHtml(model, {
     view: wt.view,
     route,
     activeKey,
-    focusKey: model ? treeRovingKey(model, { view: wt.view, focusKey: wt.focusKey, selectedId: model.selection ? model.selection.selectedId : null, activeKey }) : null,
+    searchQuery,
+    focusKey: model ? treeRovingKey(model, { view: wt.view, searchQuery, focusKey: wt.focusKey, selectedId: model.selection ? model.selection.selectedId : null, activeKey }) : null,
     menuKey: wt.menuKey,
     menu: Boolean(wt.menuKey),
     menuHtml: workspaceTreeMenuMarkup(),
@@ -1312,7 +1331,15 @@ function renderWorkspaceTree() {
   workspaceTreeRestoreScroll(host);
   if (previousScroll > 0 && typeof host.scrollTop === 'number') host.scrollTop = previousScroll;
   if (wt.menuKey) { workspaceTreePositionMenu(); workspaceTreeFocusMenu(); }
-  else if (restoreKey && !(wt.dnd && wt.dnd.phase === 'dragging')) workspaceTreeFocusRow(restoreKey);
+  else if (searchFocused) {
+    const next = typeof host.querySelector === 'function' ? host.querySelector('#wt-search-input') : $('#wt-search-input');
+    if (next && typeof next.focus === 'function') {
+      try { next.focus({ preventScroll: true }); } catch { try { next.focus(); } catch { /* focus optional */ } }
+      if (typeof next.setSelectionRange === 'function') {
+        try { next.setSelectionRange(searchFocused.start, searchFocused.end); } catch { /* range optional */ }
+      }
+    }
+  } else if (restoreKey && !(wt.dnd && wt.dnd.phase === 'dragging')) workspaceTreeFocusRow(restoreKey);
 }
 
 async function loadWorkspaceTree(options = {}) {
@@ -1346,11 +1373,20 @@ function workspaceTreeSetNotice(text) {
 
 async function workspaceTreeCall(operation, body, options = {}) {
   const wt = workspaceTreeStoreState();
+  // A write supersedes snapshot reads already in flight: they captured an older
+  // revision and must not adopt their stale view after this write succeeds.
+  wt.requestSeq += 1;
+  if (wt.loading) wt.loading = false;
   wt.busy = true; renderWorkspaceTree();
   try {
     const data = await post(`/api/v1/workspace-tree/${operation}`, { windowId: wt.windowId, ...body });
     wt.busy = false;
-    if (data && data.snapshot) { wt.snapshot = data.snapshot; wt.loaded = true; wt.error = null; workspaceTreeBuildModel(); }
+    if (data && data.snapshot) {
+      // Also invalidate reads that started while this write was in flight.
+      wt.requestSeq += 1;
+      if (wt.loading) wt.loading = false;
+      wt.snapshot = data.snapshot; wt.loaded = true; wt.error = null; workspaceTreeBuildModel();
+    }
     return data;
   } catch (error) {
     wt.busy = false;
@@ -1368,13 +1404,25 @@ async function workspaceTreeCall(operation, body, options = {}) {
   } finally { renderWorkspaceTree(); }
 }
 
+// Serialise window-state writes. Every queued write computes expectedRevision
+// when it actually starts (after the previous response refreshed the snapshot),
+// so our own quick clicks / a view click racing a search save never conflict
+// with each other or show the "changed elsewhere" reload notice.
+let workspaceTreeSaveChain = Promise.resolve();
+
 /** Persist one window's state. Never trusts a stale revision silently. */
 async function workspaceTreeSaveWindow(patch) {
   const wt = workspaceTreeStoreState();
   const windowId = wt.windowId;
-  const expectedRevision = wt.snapshot && wt.snapshot.windowRevisions
-    ? (wt.snapshot.windowRevisions[windowId] ?? 0) : 0;
-  return workspaceTreeCall('window-state', { windowId, expectedRevision, patch }, { silentError: false });
+  const run = async () => {
+    const current = workspaceTreeStoreState();
+    const expectedRevision = current.snapshot && current.snapshot.windowRevisions
+      ? (current.snapshot.windowRevisions[windowId] ?? 0) : 0;
+    return workspaceTreeCall('window-state', { windowId, expectedRevision, patch }, { silentError: false });
+  };
+  const next = workspaceTreeSaveChain.then(run, run);
+  workspaceTreeSaveChain = next.catch(() => null);
+  return next;
 }
 
 function workspaceTreeToggleExpansion(key) {
@@ -1397,15 +1445,34 @@ function workspaceTreeSelect(key) {
   return workspaceTreeSaveWindow({ selection: { selectedId: key } });
 }
 
-function workspaceTreeSetView(view) {
+async function workspaceTreeSetView(view) {
   const wt = workspaceTreeStoreState();
   if (!TREE_UI_VIEW_IDS.includes(view)) return;
   wt.view = view; wt.menuKey = null; wt.focusKey = null;
-  if (view === 'all_workspaces' && wt.model && wt.model.workspaceId) {
-    workspaceTreeSaveWindow({ workspaceId: null });
-  } else {
-    renderWorkspaceTree();
+  const patch = { view };
+  if (view === 'all_workspaces' && wt.model && wt.model.workspaceId) patch.workspaceId = null;
+  // A debounced search edit may still be pending. Flush the live draft in the
+  // same window-state patch instead of leaving it to a later save.
+  if (workspaceTreeSearchTimer) {
+    clearTimeout(workspaceTreeSearchTimer); workspaceTreeSearchTimer = null;
+    let pendingQuery = wt.searchDraft;
+    if (pendingQuery === null || pendingQuery === undefined) {
+      const input = $('#wt-search-input');
+      pendingQuery = input && typeof input.value === 'string' ? input.value : null;
+    }
+    if (pendingQuery !== null && pendingQuery !== undefined) {
+      if (pendingQuery !== (wt.model ? wt.model.searchQuery : '')) {
+        patch.searchQuery = pendingQuery;
+        wt.searchDraft = pendingQuery;
+      } else wt.searchDraft = null; // the draft already equals the committed query
+    }
   }
+  renderWorkspaceTree();
+  const res = await workspaceTreeSaveWindow(patch);
+  if (res && !res.__error) {
+    if (patch.searchQuery !== undefined && wt.searchDraft === patch.searchQuery) wt.searchDraft = null;
+    wt.view = wt.model ? wt.model.view : view;
+  } else { if (wt.model && wt.model.view) wt.view = wt.model.view; renderWorkspaceTree(); }
 }
 
 function workspaceTreeSetMode(mode) {
@@ -1822,6 +1889,18 @@ async function handleWorkspaceTreeClick(e) {
   const wtState = workspaceTreeStoreState();
   if (wtState.suppressClick) { wtState.suppressClick = false; e.preventDefault?.(); e.stopPropagation?.(); return; }
   const target = e.target;
+  const clearSearch = target.closest('[data-tree-search-clear]');
+  if (clearSearch) {
+    e.preventDefault?.();
+    workspaceTreeCancelSearchTimer();
+    wtState.searchDraft = '';
+    const cleared = await workspaceTreeSaveWindow({ searchQuery: '' });
+    if (cleared && !cleared.__error && wtState.searchDraft === '') wtState.searchDraft = null;
+    renderWorkspaceTree();
+    const input = $('#wt-search-input');
+    if (input && typeof input.focus === 'function') { try { input.focus(); } catch { /* focus optional */ } }
+    return;
+  }
   const unpinButton = target.closest('[data-tree-unpin]');
   if (unpinButton && unpinButton.dataset && unpinButton.dataset.treeUnpin) {
     e.preventDefault?.();
@@ -1840,7 +1919,7 @@ async function handleWorkspaceTreeClick(e) {
   const more = target.closest('[data-tree-more]');
   if (more) { e.preventDefault?.(); workspaceTreeOpenMenu(more.dataset.treeMore); return; }
   const viewButton = target.closest('[data-tree-view]');
-  if (viewButton) { e.preventDefault?.(); workspaceTreeSetView(viewButton.dataset.treeView); return; }
+  if (viewButton) { e.preventDefault?.(); await workspaceTreeSetView(viewButton.dataset.treeView); return; }
   const modeButton = target.closest('[data-tree-mode]');
   if (modeButton) { e.preventDefault?.(); if (!modeButton.disabled) workspaceTreeSetMode(modeButton.dataset.treeMode); return; }
   const undoButton = target.closest('[data-tree-undo]');
@@ -1859,6 +1938,47 @@ async function handleWorkspaceTreeClick(e) {
     e.preventDefault?.();
     await workspaceTreeOpen(key);
   }
+}
+
+// Debounced search persistence for the tree pane (w664 §6). The persisted
+// query lives in window.searchQuery; rendering stays in the pure UI module.
+let workspaceTreeSearchTimer = null;
+function workspaceTreeCancelSearchTimer() {
+  if (workspaceTreeSearchTimer) { clearTimeout(workspaceTreeSearchTimer); workspaceTreeSearchTimer = null; }
+}
+
+function handleWorkspaceTreeInput(e) {
+  const input = e && e.target;
+  if (!input || typeof input.matches !== 'function' || !input.matches('[data-tree-search-input]')) return;
+  const wt = workspaceTreeStoreState();
+  if (!wt.model) return;
+  const value = String(input.value || '');
+  // Keep the live text as a draft across the save's busy re-render so the
+  // focused field is painted with what the reader typed (and its caret stays).
+  wt.searchDraft = value;
+  if (workspaceTreeSearchTimer) clearTimeout(workspaceTreeSearchTimer);
+  workspaceTreeSearchTimer = setTimeout(() => {
+    workspaceTreeSearchTimer = null;
+    if (!workspaceTreeStoreState().model) return;
+    workspaceTreePersistSearch(value);
+  }, 180);
+}
+
+function workspaceTreePersistSearch(value) {
+  return workspaceTreeSaveWindow({ searchQuery: value }).then((res) => {
+    const current = workspaceTreeStoreState();
+    if (res && !res.__error) {
+      if (current.searchDraft === value) current.searchDraft = null;
+      renderWorkspaceTree();
+    } else if (res && (res.code === 'workspace-tree/window-revision-conflict' || res.code === 'workspace-tree/revision-conflict')
+        && current.searchDraft === value) {
+      // A genuine remote conflict reloads from the server; show that reload
+      // instead of keeping an unsaved draft painted over it.
+      current.searchDraft = null;
+      renderWorkspaceTree();
+    }
+    return res;
+  });
 }
 
 async function handleWorkspaceTreeChange(e) {
@@ -1929,12 +2049,14 @@ function handleWorkspaceTreeKeydown(e) {
   if (e.key === 'End') { e.preventDefault?.(); focusKey(keys[keys.length - 1]); return; }
   if (e.key === 'ArrowRight') {
     e.preventDefault?.();
+    if (model.search && model.search.active) return; // flat search hits have no children to expand
     if (node.collapsible && !(model.expandedIds || []).includes(node.key)) { workspaceTreeToggleExpansion(node.key); return; }
     if (node.children && node.children.length) focusKey(node.children[0].key);
     return;
   }
   if (e.key === 'ArrowLeft') {
     e.preventDefault?.();
+    if (model.search && model.search.active) return; // flat search hits have no parent row to collapse to
     if (node.collapsible && (model.expandedIds || []).includes(node.key)) { workspaceTreeToggleExpansion(node.key); return; }
     if (node.parentId) focusKey(node.parentId);
     return;
@@ -2410,6 +2532,11 @@ function handleWorkspaceTreePointerDown(e) {
   const model = wt.model;
   if (!model || !model.index) return;
   if (wt.view !== 'all_workspaces' && wt.view !== 'tree') return;
+  // Search hits are flat result rows, not tree items: arming the 500 ms menu
+  // above is fine, but a pointer drag must never start from a hit. An active
+  // persisted query renders search results for every view (an optimistic view
+  // switch included), so the effective query — not the view id — is the gate.
+  if (model.search && model.search.active) return;
   const node = model.index[key];
   if (!node || node.kind === 'workspace' || node.archived) return;
   workspaceTreeDrag = {
@@ -3917,14 +4044,14 @@ function renderGoalsView() {
     return parts.join('');
   };
   const cards = goals.map((g) => `<article class="card" style="margin-bottom:8px;padding:12px;">
-    <div class="row">${goalBadgeHtml(g)}<strong style="flex:1;min-width:0;">${esc(g.title || 'Untitled goal')}</strong><span class="muted small">${esc(goalPercentText(g.progress))}</span></div>
+    <div class="row">${goalBadgeHtml(g)}<strong style="flex:1;min-width:0;">${esc(g.title || 'Untitled goal')}</strong>${goalProgressDetailsHtml(g)}</div>
     ${g.objective ? `<p class="muted small" style="margin:6px 0;white-space:pre-wrap;">${esc(g.objective)}</p>` : ''}
-    <div class="muted small">${Array.isArray(g.acceptanceCriteria) ? `${g.acceptanceCriteria.length} acceptance criteria` : 'Acceptance criteria not recorded'} · priority ${esc(g.priority || 'normal')}${g.deadlineAt ? ` · due ${esc(fmtTime(g.deadlineAt))}` : ''}</div>
+    <div class="muted small">${Array.isArray(g.acceptanceCriteria) ? `${g.acceptanceCriteria.length} acceptance criteria` : 'Acceptance criteria not recorded'} · priority ${esc(g.priority || 'normal')} · owner ${esc(goalOwnerLabel(g))}${g.deadlineAt ? ` · due ${esc(fmtTime(g.deadlineAt))}` : ''}</div>
     <div class="row" style="margin-top:8px;">${cardActions(g)}</div>
   </article>`).join('');
   const deleted = state.deletedGoals || [];
   const deletedCards = deleted.map((g) => `<article class="card" style="margin-bottom:8px;padding:12px;">
-    <div class="row">${goalBadgeHtml(g)}<strong style="flex:1;min-width:0;">${esc(g.title || 'Untitled goal')}</strong><span class="muted small">${esc(goalPercentText(g.progress))}</span></div>
+    <div class="row">${goalBadgeHtml(g)}<strong style="flex:1;min-width:0;">${esc(g.title || 'Untitled goal')}</strong>${goalProgressDetailsHtml(g)}</div>
     <div class="muted small">${g.deletedAt ? `Deleted ${esc(fmtTime(g.deletedAt))}` : 'Deleted'}${g.deleteReason ? ` · ${esc(g.deleteReason)}` : ''} — history, revisions and evidence are preserved.</div>
     <div class="row" style="margin-top:8px;"><button class="btn small" data-goal-restore="${esc(g.id)}">Restore…</button><button class="btn small ghost" data-goal-history="${esc(g.id)}">History</button><button class="btn small ghost" data-goal-open="${esc(g.id)}">Open goal</button></div>
   </article>`).join('');
@@ -3947,7 +4074,7 @@ function renderQueueView() {
     <div class="row" style="margin-top:6px;"><span class="muted small">${esc((row.created_at || row.createdAt) ? fmtTime(row.created_at || row.createdAt) : '')}</span><span class="growth"></span><button class="btn small ghost" data-open-progress="${esc(row.id)}">Progress &amp; evidence</button></div>
   </article>`).join('');
   const empty = `<div class="empty"><h3>Nothing in the queue</h3><p>Prompts that are running, queued or waiting for local capacity appear here. Use the chat composer's inline queue tray to add, edit, pause or send work.</p></div>`;
-  $('#v3-view').innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>${esc(viewMetaFor('queue')[0])}</h2><p>${esc(queueCountsText(state.queueCounts))} in this project. The queue is the same durable scheduler the chat tray reads.</p></div><button class="btn small" data-view="chat">Open chat composer</button></div>${cards || empty}</div>`;
+  $('#v3-view').innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>${esc(viewMetaFor('queue')[0])}</h2><p>${queueCountsHtml(state.queueCounts)} in this project. The queue is the same durable scheduler the chat tray reads.</p></div><button class="btn small" data-view="chat">Open chat composer</button></div>${cards || empty}</div>`;
 }
 
 async function loadKnowledgeView() {
@@ -4275,6 +4402,46 @@ function richMessageOutputHtml(m) {
   return esc(m.output_text || '');
 }
 
+// w674 F1 — pre-w665 Table/Original choices live under the renderer's
+// content-hash block ids, while the live controller (createRichController)
+// applies preferences by the stable ordinal id. Applying the controller alone
+// would therefore reset a legacy "original" choice to the default "table".
+// At the first observation of a message, translate the legacy key for the
+// CURRENT render into its stable id (one-time, persisted); an explicit stable
+// key always wins and the superseded content-hash key is removed so it cannot
+// revive for an older streamed snapshot.
+function richMigrateLegacyPreferences(m) {
+  if (!m || typeof m.output_text !== 'string' || !m.output_text) return 0;
+  if (typeof richStabilizeBlockIds !== 'function' || typeof renderRichResponse !== 'function') return 0;
+  const prefs = richPreferences();
+  const snap = prefs.snapshot();
+  const blocks = snap && snap.blocks && typeof snap.blocks === 'object' ? snap.blocks : null;
+  if (!blocks) return 0;
+  const prefix = richMessagePrefix(m.id);
+  const head = `${prefix}-`;
+  const legacyIds = new Set(Object.keys(blocks).filter(
+    (key) => key.startsWith(head) && /^[0-9a-f]{16}(?:-\d+)?$/.test(key.slice(head.length)),
+  ));
+  if (!legacyIds.size) return 0;
+  let raw;
+  try { raw = renderRichResponse(m.output_text, { blockIdPrefix: prefix }); } catch { return 0; }
+  if (!raw || !Array.isArray(raw.blockIds) || !raw.blockIds.length) return 0;
+  let stable;
+  try { stable = richStabilizeBlockIds(raw, prefix); } catch { return 0; }
+  const stableEntries = stable && Array.isArray(stable.blockIds) ? stable.blockIds : [];
+  let migrated = 0;
+  for (let i = 0; i < raw.blockIds.length; i += 1) {
+    const legacyId = raw.blockIds[i] && raw.blockIds[i].id;
+    const stableId = stableEntries[i] && stableEntries[i].id;
+    if (!legacyId || !stableId || !legacyIds.has(legacyId)) continue;
+    const legacyView = blocks[legacyId];
+    if (legacyView !== 'table' && legacyView !== 'original') continue;
+    if (prefs.getStoredView(stableId) === null && prefs.setView(stableId, legacyView)) migrated += 1;
+    prefs.clearBlock(legacyId);
+  }
+  return migrated;
+}
+
 function richOutputContainerHtml(m, innerHtml) {
   const prefix = typeof richMessagePrefix === 'function' ? richMessagePrefix(m.id) : 'rich';
   return `<div dir="auto" class="rich-response" data-rich-output="${esc(m.id)}" data-rich-prefix="${esc(prefix)}">${innerHtml}</div>`;
@@ -4311,6 +4478,10 @@ function richBindChatOutputs(root) {
         clipboard: richClipboardAdapter(),
         onError: () => {},
       });
+      try {
+        const message = state.messages.find((x) => String(x.id) === String(id));
+        if (message) richMigrateLegacyPreferences(message);
+      } catch { /* preference migration is best-effort; the controller still applies the default */ }
       controller.applyPreferences();
       richControllers.set(id, controller);
     } catch { /* leave the server-rendered HTML usable without the controller */ }
@@ -4377,6 +4548,7 @@ function richPatchChat(shell) {
       if (selectionIntersects(out)) { richChatPendingRefresh = true; continue; }
       const focusKey = typeof captureRichFocus === 'function' ? captureRichFocus(out) : null;
       try { out.innerHTML = richMessageOutputHtml(m); } catch { return false; }
+      try { richMigrateLegacyPreferences(m); } catch { /* keep the new DOM usable */ }
       const controller = richControllers.get(key);
       if (controller && typeof controller.applyPreferences === 'function') {
         try { controller.applyPreferences(); } catch { /* keep the new DOM usable */ }
@@ -4524,7 +4696,7 @@ function renderChat({ forceBottom = false } = {}) {
     }
   }
   richDestroyChatControllers();
-  el.innerHTML = `<div class="chat-shell" data-rich-chat="${richResponsesAvailable() ? '1' : '0'}" data-chat-key="${esc(chatKey)}">${conversationGoalHeaderHtml()}${body}</div>`;
+  el.innerHTML = `<div class="chat-shell" data-rich-chat="${richResponsesAvailable() ? '1' : '0'}" data-chat-key="${esc(chatKey)}">${conversationGoalEmptyCtaHtml()}${body}</div>`;
   if (richResponsesAvailable()) { richRememberChatShell(el, chatKey); richBindChatOutputs(el); }
   if (forceBottom || nearBottom) el.scrollTop = el.scrollHeight;
   else setTranscriptScroll(el, scrollBefore);
@@ -4751,6 +4923,10 @@ function queueCountsText(counts) {
   if (waiting > 0) parts.push(`${waiting} waiting`);
   return parts.join(' · ');
 }
+// The counts sentence mixes digits and Latin words. In an RTL (Arabic) paragraph
+// bidi reordering turns "1 running · 1 queued · 1 waiting" into
+// "running · 1 queued · 1 waiting 1"; isolate the whole phrase as one LTR run.
+function queueCountsHtml(counts) { return `<bdi dir="ltr">${esc(queueCountsText(counts))}</bdi>`; }
 function queueTitle(row) {
   const t = row?.title || String(row?.prompt_text || '').trim().split('\n')[0] || row?.id || 'Prompt';
   return String(t).slice(0, 140);
@@ -4765,6 +4941,18 @@ function queueModelLabel(row) {
   try { capacity = row.capacity_json ? JSON.parse(row.capacity_json) : null; } catch { capacity = null; }
   const name = row.requested_model_id || capacity?.modelIdentifier || capacity?.identifier || capacity?.modelId || null;
   return name ? String(name) : 'AUTO';
+}
+// Named owner of the queued action. The runtime stores a requested role slug
+// (or none for automatic routing); resolve it against the loaded roles and
+// fall back to the signed-in principal, then to the plain accountable owner.
+function queueOwnerLabel(row) {
+  const role = String(row?.requested_role ?? row?.requestedRole ?? '').trim();
+  if (role) {
+    const match = (state.roles || []).find((r) => r && (r.slug === role || r.id === role));
+    return String(match?.name || role);
+  }
+  const user = state.auth && state.auth.user ? state.auth.user : null;
+  return String(user?.name || user?.displayName || user?.email || 'Owner').trim() || 'Owner';
 }
 function queueAttachmentsHtml(row) {
   const atts = Array.isArray(row?.attachments) ? row.attachments : [];
@@ -4801,17 +4989,71 @@ function goalBadgeHtml(goalOrState) {
   const state = typeof goalOrState === 'string' ? goalOrState : goalOrState?.state;
   return `<span class="status st-${goalStateCategory(goalOrState)}" data-goal-state="${esc(state || 'unknown')}" title="Goal status">${esc(goalStateText(goalOrState))}</span>`;
 }
+// Strict measured-percentage reader. Number() alone turns null/''/false into
+// a finite 0; only an actual number or a non-empty numeric string may be a
+// real percentage. Assessing and malformed payloads return null (never 0).
+function goalMeasuredPercent(progress) {
+  if (!progress || progress.assessing) return null;
+  const raw = progress.percent;
+  if (typeof raw === 'boolean' || raw === null || raw === undefined) return null;
+  if (typeof raw !== 'number' && typeof raw !== 'string') return null;
+  if (typeof raw === 'string' && raw.trim() === '') return null;
+  const pct = Number(raw);
+  if (!Number.isFinite(pct)) return null;
+  return Math.max(0, Math.min(100, pct));
+}
 function goalPercentText(progress) {
   if (!progress) return 'Progress not loaded';
-  if (progress.assessing || progress.percent === null || progress.percent === undefined) return 'Assessing scope';
-  return `${Number(progress.percent)}% verified`;
+  if (progress.assessing) return 'Assessing scope';
+  const measured = goalMeasuredPercent(progress);
+  if (measured === null) return 'Progress unavailable';
+  return `${measured}% verified`;
 }
-function goalProgressHtml(progress, { label = 'Goal verified progress', compact = false } = {}) {
-  const pct = Number(progress?.percent);
-  const value = Number.isFinite(pct) ? Math.max(0, Math.min(100, pct)) : 0;
-  return `<div class="goal-progress${compact ? ' compact' : ''}"><div class="progress-bar" role="progressbar" aria-label="${esc(label)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Number.isFinite(pct) ? value : 0}"${progress?.assessing ? ' aria-valuetext="Assessing scope"' : ''}><i style="width:${value}%"></i></div><span class="muted small">${esc(goalPercentText(progress))}</span></div>`;
+function goalProgressHtml(progress, { label = 'Goal verified progress', compact = false, showText = true } = {}) {
+  // A real percentage needs a non-assessing number/non-empty numeric string.
+  // Never publish a fabricated 0 or NaN/Infinity when progress is malformed.
+  const measured = goalMeasuredPercent(progress);
+  const real = measured !== null;
+  const value = real ? measured : 0;
+  return `<div class="goal-progress${compact ? ' compact' : ''}"><div class="progress-bar" role="progressbar" aria-label="${esc(label)}" aria-valuemin="0" aria-valuemax="100"${real ? ` aria-valuenow="${value}"` : ''}${progress?.assessing ? ' aria-valuetext="Assessing scope"' : (!real ? ` aria-valuetext="${progress ? 'Progress unavailable' : 'Progress not loaded'}"` : '')}><i style="width:${value}%"></i></div>${showText ? `<span class="muted small"><bdi dir="ltr">${esc(goalPercentText(progress))}</bdi></span>` : ''}</div>`;
 }
-function selectedGoal() { return (state.goals || []).find((g) => g.id === state.goalSelectionId) || null; }
+// Compact, collapsed-by-default verified progress for goal strips/cards. The
+// summary is the only visible percentage; opening it reuses the accessible
+// progress bar (aria-valuenow only when the runtime sent a real percentage).
+function goalProgressDetailsHtml(goal, { label = 'Goal verified progress' } = {}) {
+  const progress = goal?.progress || null;
+  const verified = Number(progress?.criteriaVerified);
+  const total = Number(progress?.criteriaTotal);
+  const criteria = Number.isFinite(total) && total > 0 && Number.isFinite(verified) ? `${verified} / ${total} criteria verified` : '';
+  const facts = [criteria, `Owner ${goalOwnerLabel(goal)}`].filter(Boolean).join(' · ');
+  // "0% verified" and "0 / 1 criteria verified · Owner …" each mix a number with
+  // Latin words; isolate them so RTL does not display "verified 0%".
+  return `<details class="goal-strip-progress"><summary class="muted small goal-strip-progress-summary" title="Show verified goal progress"><bdi dir="ltr">${esc(goalPercentText(progress))}</bdi></summary>${goalProgressHtml(progress, { label, compact: true, showText: false })}${facts ? `<div class="muted small"><bdi dir="ltr">${esc(facts)}</bdi></div>` : ''}</details>`;
+}
+// Archived, deleted, cancelled and completed goals must never become the Goal
+// for new prompt work: the goal service would hold every such prompt. Archived
+// and deleted Goals are restored first; completed/cancelled are terminal.
+const GOAL_SELECTION_BLOCKED = new Set(['archived', 'deleted', 'cancelled', 'completed']);
+function goalSelectableForPrompt(goal) { return Boolean(goal && goal.id) && !GOAL_SELECTION_BLOCKED.has(goal.state); }
+function goalSelectionBlockedText(goal) {
+  if (goal?.state === 'archived') return 'Archived — restore and resume this goal before attaching it to new work.';
+  if (goal?.state === 'deleted') return 'Deleted — restore this goal before attaching it to new work.';
+  if (goal?.state === 'cancelled') return 'Cancelled goals are terminal and cannot receive new work.';
+  if (goal?.state === 'completed') return 'Completed goals do not receive new work.';
+  return 'This goal cannot be attached to new work.';
+}
+// Named owner for Goal actions: the runtime returns ownerUserId; show the
+// signed-in display name when that is the same principal, never an invented
+// person. Falls back to the runtime id or a plain "Owner" label.
+function goalOwnerLabel(goal) {
+  const id = String(goal?.ownerUserId || '').trim();
+  if (!id) return 'Owner';
+  const me = state.auth && state.auth.user ? state.auth.user : null;
+  const meName = String(me?.name || me?.displayName || me?.email || '').trim();
+  if (me && (me.id === id || me.userId === id || me.accountId === id)) return meName || id;
+  return id;
+}
+function selectedGoal() { const sel = (state.goals || []).find((g) => g.id === state.goalSelectionId); return sel && goalSelectableForPrompt(sel) ? sel : null; }
 function conversationGoals() {
   if (!state.conversationId) return [];
   return (state.goals || []).filter((g) => (Array.isArray(g.attachments) ? g.attachments : []).some((a) => a && a.conversationId === state.conversationId && !a.detachedAt));
@@ -4847,7 +5089,7 @@ function goalConversationStripHtml(goal) {
     <span class="goal-strip-kicker">Conversation goal</span>
     ${goalBadgeHtml(goal)}
     <button type="button" class="goal-strip-title" data-goal-open="${esc(goal.id)}" title="Open goal details">${esc(goal.title)}</button>
-    <span class="muted small goal-strip-progress">${esc(goalPercentText(goal.progress))}</span>
+    ${goalProgressDetailsHtml(goal)}
     ${goalQuickStateButtonHtml(goal)}
     ${goalStripLifecycleButtonsHtml(goal)}
     <button type="button" class="btn small ghost" data-goal-progress="${esc(goal.id)}">Progress &amp; proof</button>
@@ -4863,28 +5105,42 @@ function composerGoalStripHtml() {
     <span class="goal-strip-kicker">Next prompt goal</span>
     ${goalBadgeHtml(sel)}
     <button type="button" class="goal-strip-title" data-goal-open="${esc(sel.id)}" title="Open goal details">${esc(sel.title)}</button>
-    <span class="muted small goal-strip-progress">${esc(goalPercentText(sel.progress))}</span>
+    ${goalProgressDetailsHtml(sel)}
     ${goalQuickStateButtonHtml(sel)}
     ${goalStripLifecycleButtonsHtml(sel)}
     <button type="button" class="btn small ghost" data-goal-pick="next">Change</button>
     <button type="button" class="btn small ghost" data-goal-clear>Clear</button>
     <span class="muted small goal-strip-hint">This prompt only — not carried over.</span>
   </div>`);
-  for (const goal of conversationGoals()) parts.push(goalConversationStripHtml(goal));
+  // The sticky composer is the single home for conversation Goal controls in
+  // Chat, Code and Game Studio. Chat's empty state keeps only the "Set a goal
+  // for this conversation…" call to action (conversationGoalEmptyCtaHtml);
+  // attached Goals and "Add another goal" live here, never in the thread.
+  const conv = conversationGoals();
+  if (state.conversationId && (conv.length > 0 || state.view !== 'chat')) parts.push(conversationGoalHeaderHtml());
   return parts.join('');
+}
+function conversationGoalSetButtonHtml(conv = conversationGoals()) {
+  return `<button type="button" class="btn small ghost goal-header-set" data-goal-pick="conversation">${conv.length ? 'Add another goal…' : '◎ Set a goal for this conversation…'}</button>`;
 }
 function conversationGoalHeaderHtml() {
   if (!state.conversationId) return '';
   const conv = conversationGoals();
   return `<div class="conversation-goal-header" role="group" aria-label="Conversation goal">
     ${conv.map(goalConversationStripHtml).join('')}
-    <button type="button" class="btn small ghost goal-header-set" data-goal-pick="conversation">${conv.length ? 'Add another goal…' : '◎ Set a goal for this conversation…'}</button>
+    ${conversationGoalSetButtonHtml(conv)}
   </div>`;
+}
+// Chat's empty-state call to action only. Once a goal is attached, the single
+// conversation Goal strip above the composer (Code/Game too) takes over.
+function conversationGoalEmptyCtaHtml() {
+  if (!state.conversationId || conversationGoals().length > 0) return '';
+  return `<div class="conversation-goal-header" role="group" aria-label="Conversation goal">${conversationGoalSetButtonHtml([])}</div>`;
 }
 function messageGoalChipsHtml(m) {
   const goals = goalsForMessage(m);
   if (!goals.length) return '';
-  return goals.map((g) => `<span class="prompt-goal-chip">${goalBadgeHtml(g)}<button type="button" class="goal-chip-title" data-goal-open="${esc(g.id)}" title="Open goal details">◎ ${esc(g.title)}</button><span class="muted small">${esc(goalPercentText(g.progress))}</span></span>`).join('');
+  return goals.map((g) => `<span class="prompt-goal-chip">${goalBadgeHtml(g)}<button type="button" class="goal-chip-title" data-goal-open="${esc(g.id)}" title="Open goal details">◎ ${esc(g.title)}</button>${goalProgressDetailsHtml(g)}</span>`).join('');
 }
 
 // --- Composer-adjacent UI: injection + delegated events ---------------------
@@ -5007,7 +5263,7 @@ function handleModalGoalClick(e) {
 function queueRowDetailHtml(row) {
   const goals = Array.isArray(row.goals) ? row.goals : [];
   const goalHtml = goals.length
-    ? goals.map((g) => `<div class="queue-goal-row">${goalBadgeHtml(g)} <button type="button" class="goal-strip-title" data-goal-open="${esc(g.id)}">${esc(g.title)}</button> <span class="muted small">${esc(goalPercentText(g.progress))}</span> ${goalQuickStateButtonHtml(g)} <button type="button" class="btn small ghost" data-goal-detach-prompt="${esc(g.id)}" data-prompt-id="${esc(row.id)}">Detach</button></div>`).join('')
+    ? goals.map((g) => `<div class="queue-goal-row">${goalBadgeHtml(g)} <button type="button" class="goal-strip-title" data-goal-open="${esc(g.id)}">${esc(g.title)}</button> ${goalProgressDetailsHtml(g)} ${goalQuickStateButtonHtml(g)} <button type="button" class="btn small ghost" data-goal-detach-prompt="${esc(g.id)}" data-prompt-id="${esc(row.id)}">Detach</button></div>`).join('')
     : '<span class="muted small">No Goal attached.</span>';
   const blockers = ['queued', 'waiting'].includes(row.status) ? (row.blockedReasons || []) : [];
   return `<div class="queue-row-detail" id="queue-detail-${esc(row.id)}"${state.queueExpanded.has(row.id) ? '' : ' hidden'}>
@@ -5017,6 +5273,7 @@ function queueRowDetailHtml(row) {
       <div><dt>Attachments</dt><dd>${queueAttachmentsHtml(row)}</dd></div>
       <div><dt>Goal</dt><dd>${goalHtml}</dd></div>
       <div><dt>Model</dt><dd>${esc(queueModelLabel(row))}</dd></div>
+      <div><dt>Owner</dt><dd>${esc(queueOwnerLabel(row))}</dd></div>
       <div><dt>Mode</dt><dd>${esc(row.mode || '—')}${row.permission_mode ? ` · ${esc(row.permission_mode)}` : ''}</dd></div>
       <div><dt>Revision</dt><dd>${esc(row.version ?? 1)}</dd></div>
     </dl>
@@ -5030,14 +5287,18 @@ function queueRowHtml(row, index) {
   if (state.queueEdit && state.queueEdit.id === row.id) return `<li class="queue-row queue-row-editing" data-queue-row="${esc(row.id)}">${queueEditHtml()}</li>`;
   const expanded = state.queueExpanded.has(row.id);
   const canMutate = row.status !== 'running';
-  const canSteer = ['queued', 'waiting'].includes(row.status);
+  // Steer is an immediate, distinct control on rows the runtime still accepts
+  // Steer for: queued/waiting, not tombstoned and not already cancelling. The
+  // same predicate gates the modal, so the button never offers a dead action.
+  const canSteer = queueRowSteerable(row);
   return `<li class="queue-row" data-queue-row="${esc(row.id)}" data-queue-status="${esc(row.status)}">
     <div class="queue-row-head">
       <span class="queue-order" aria-label="Queue position ${index + 1}">#${index + 1}</span>
       ${queueStatusBadge(row.status)}
       <button type="button" class="queue-row-toggle" data-queue-expand="${esc(row.id)}" aria-expanded="${expanded ? 'true' : 'false'}" aria-controls="queue-detail-${esc(row.id)}" title="Show prompt details"><span class="queue-row-title">${esc(queueTitle(row))}</span></button>
       <span class="queue-row-model muted small">${esc(queueModelLabel(row))}</span>
-      ${row.toolSelection ? `<span class="queue-row-tools muted small" data-queue-tools-count="${row.toolSelection.invalid === true ? 'invalid' : (Array.isArray(row.toolSelection.allowedTools) ? row.toolSelection.allowedTools.length : 0)}" title="${esc(queueToolSelectionText(row.toolSelection))}">Tools · ${row.toolSelection.invalid === true ? 'invalid' : (Array.isArray(row.toolSelection.allowedTools) ? row.toolSelection.allowedTools.length : 0)}</span>` : ''}
+      <span class="queue-row-owner muted small" title="Action owner">Owner · ${esc(queueOwnerLabel(row))}</span>
+      ${row.toolSelection ? `<span class="queue-row-tools muted small" data-queue-tools-count="${row.toolSelection.invalid === true ? 'invalid' : (Array.isArray(row.toolSelection.allowedTools) ? row.toolSelection.allowedTools.length : 0)}" title="${esc(queueToolSelectionText(row.toolSelection))}"><bdi dir="ltr">Tools · ${row.toolSelection.invalid === true ? 'invalid' : (Array.isArray(row.toolSelection.allowedTools) ? row.toolSelection.allowedTools.length : 0)}</bdi></span>` : ''}
     </div>
     <div class="queue-row-preview" dir="auto">${esc(queuePreview(row))}</div>
     <div class="queue-row-actions">
@@ -5068,7 +5329,7 @@ function queueTrayHtml() {
   return `<section class="queue-tray" aria-label="Live prompt queue">
     <button type="button" class="queue-tray-toggle" data-queue-toggle aria-expanded="${open ? 'true' : 'false'}" aria-controls="v3-queue-rows">
       <span class="queue-tray-kicker">Queue</span>
-      <span class="queue-tray-counts" role="status" aria-live="polite">${esc(queueCountsText(state.queueCounts))}</span>
+      <span class="queue-tray-counts" role="status" aria-live="polite">${queueCountsHtml(state.queueCounts)}</span>
       <span class="queue-tray-chevron" aria-hidden="true">${open ? '▾' : '▸'}</span>
     </button>
     ${queueUndoHtml()}${queueNoticeHtml()}
@@ -5149,7 +5410,10 @@ async function loadGoals({ silent = true } = {}) {
     if (!authContentAllowed() || state.projectId !== projectId) return;
     state.goals = Array.isArray(data?.items) ? data.items : [];
     state.goalsLoaded = true;
-    if (state.goalSelectionId && !state.goals.some((g) => g.id === state.goalSelectionId)) state.goalSelectionId = null;
+    if (state.goalSelectionId) {
+      const chosen = state.goals.find((g) => g.id === state.goalSelectionId);
+      if (!chosen || !goalSelectableForPrompt(chosen)) state.goalSelectionId = null;
+    }
     if (!state.queueEdit) renderQueueUi(); else renderGoalButton();
     if (state.view === 'chat') renderChat();
   } catch (error) {
@@ -5590,13 +5854,15 @@ async function openGoalPickerModal(context = { mode: 'next' }) {
     || (mode === 'conversation' && ctx.conversationId && (g.attachments || []).some((a) => a && a.conversationId === ctx.conversationId && !a.detachedAt))
     || (mode === 'prompt' && ctx.promptRunId && (g.attachments || []).some((a) => a && a.promptRunId === ctx.promptRunId && !a.detachedAt));
   const rows = (state.goals || []).length ? state.goals.map((g) => {
-    const chosen = isChosen(g);
+    const selectable = goalSelectableForPrompt(g);
+    const chosen = selectable && isChosen(g);
     const attr = mode === 'conversation' ? `data-goal-attach-conversation="${esc(g.id)}"` : mode === 'prompt' ? `data-goal-attach-prompt="${esc(g.id)}" data-prompt-id="${esc(ctx.promptRunId || '')}"` : `data-goal-use="${esc(g.id)}"`;
     return `<div class="goal-pick-row">
-      <div class="goal-pick-head">${goalBadgeHtml(g)}<strong class="goal-pick-title">${esc(g.title)}</strong><span class="muted small">${esc(goalPercentText(g.progress))}</span></div>
+      <div class="goal-pick-head">${goalBadgeHtml(g)}<strong class="goal-pick-title">${esc(g.title)}</strong>${goalProgressDetailsHtml(g)}</div>
       <div class="muted small goal-pick-objective">${esc(String(g.objective || '').slice(0, 200))}</div>
+      ${selectable ? '' : `<div class="muted small goal-pick-blocked">${esc(goalSelectionBlockedText(g))}</div>`}
       <div class="row goal-pick-actions">
-        <button type="button" class="btn small ${chosen ? 'primary' : ''}" ${attr}>${chosen ? 'Selected — ' : ''}${actionLabel}</button>
+        <button type="button" class="btn small ${chosen ? 'primary' : ''}" ${attr}${selectable ? '' : ' disabled aria-disabled="true"'}>${selectable ? `${chosen ? 'Selected — ' : ''}${actionLabel}` : 'Unavailable'}</button>
         <button type="button" class="btn small ghost" data-goal-open="${esc(g.id)}">Details</button>
       </div>
     </div>`;
@@ -5614,6 +5880,7 @@ async function openGoalPickerModal(context = { mode: 'next' }) {
 }
 function chooseGoalForNextPrompt(id) {
   const goal = id ? (state.goals || []).find((g) => g.id === id) : null;
+  if (goal && !goalSelectableForPrompt(goal)) { toast(goalSelectionBlockedText(goal)); return; }
   state.goalSelectionId = goal ? goal.id : null;
   closeModal();
   renderQueueUi();
@@ -5621,6 +5888,12 @@ function chooseGoalForNextPrompt(id) {
 }
 async function attachGoalToConversation(goalId, { silent = false, keepModal = false } = {}) {
   if (!state.conversationId) { if (!silent) toast('Open a conversation before attaching a conversation Goal.'); return false; }
+  const goal = (state.goals || []).find((g) => g.id === goalId);
+  if (goal && !goalSelectableForPrompt(goal)) {
+    state.queueNotice = { tone: 'error', text: goalSelectionBlockedText(goal) };
+    if (!silent) toast(goalSelectionBlockedText(goal)); else renderQueueUi();
+    return false;
+  }
   try {
     const res = await post(`/api/v1/goals/${encodeURIComponent(goalId)}/attach`, { conversationId: state.conversationId });
     if (!keepModal) closeModal();
@@ -5637,6 +5910,12 @@ async function attachGoalToConversation(goalId, { silent = false, keepModal = fa
 }
 async function attachGoalToPrompt(goalId, promptRunId, { silent = false, keepModal = false } = {}) {
   if (!promptRunId) { if (!silent) toast('No prompt selected.'); return false; }
+  const goal = (state.goals || []).find((g) => g.id === goalId);
+  if (goal && !goalSelectableForPrompt(goal)) {
+    state.queueNotice = { tone: 'error', text: goalSelectionBlockedText(goal) };
+    if (!silent) toast(goalSelectionBlockedText(goal)); else renderQueueUi();
+    return false;
+  }
   try {
     const res = await post(`/api/v1/goals/${encodeURIComponent(goalId)}/attach`, { promptRunId });
     if (!keepModal) closeModal();
@@ -31244,7 +31523,7 @@ function renderContextPanel() {
 function openConversationMenuForPrompt(id) {
   const m = state.messages.find((x) => x.id === id); if (!m) return;
   const goals = goalsForMessage(m);
-  const goalRows = goals.map((g) => `<div class="row prompt-detail-goal-row">${goalBadgeHtml(g)}<strong>${esc(g.title)}</strong><span class="muted small">${esc(goalPercentText(g.progress))}</span><button type="button" class="btn small ghost" data-goal-open="${esc(g.id)}">Open goal</button><button type="button" class="btn small ghost" data-goal-detach-prompt="${esc(g.id)}" data-prompt-id="${esc(id)}">Detach</button></div>`).join('') || '<div class="muted small">No Goal is attached to this prompt.</div>';
+  const goalRows = goals.map((g) => `<div class="row prompt-detail-goal-row">${goalBadgeHtml(g)}<strong>${esc(g.title)}</strong>${goalProgressDetailsHtml(g)}<button type="button" class="btn small ghost" data-goal-open="${esc(g.id)}">Open goal</button><button type="button" class="btn small ghost" data-goal-detach-prompt="${esc(g.id)}" data-prompt-id="${esc(id)}">Detach</button></div>`).join('') || '<div class="muted small">No Goal is attached to this prompt.</div>';
   openModal(`<h2 id="v3-modal-title">${esc(m.title || m.prompt_text.slice(0, 90))}</h2><p>${esc(fmtTime(m.created_at))} · ${esc(m.status)}</p>
     <div class="prompt-detail-goals" role="group" aria-label="Prompt goal"><strong>Goal</strong>${goalRows}
       <div class="row" style="margin-top:7px;"><button type="button" class="btn small" data-goal-pick="prompt" data-prompt-id="${esc(id)}">${goals.length ? 'Set another Goal…' : 'Set a Goal for this prompt…'}</button></div>
@@ -31388,6 +31667,21 @@ const HELP_UI_TEXT = {
     openedAnnounce: 'Help Center opened', homeAnnounce: 'Help Center home',
     articleLoaded: 'Article opened', sectionLoaded: 'Section focused',
     availableSections: 'Available sections',
+    scopeSearching: 'Search is limited to this context', scopeLabel: 'Scope', clearScope: 'Search all help',
+    scopeCleared: 'Scope cleared — searching all help',
+    scopeInvalidTitle: 'This help scope is not valid',
+    scopeInvalidBody: 'The requested help scope was rejected. Nothing was searched outside that scope.',
+    invalidScopeKeys: 'Invalid scope keys',
+    noScopedResultsTitle: 'No help in this scope',
+    noScopedResultsBody: 'This context has no matching help. The search was not widened to all help — clear the scope to search everything.',
+    contextLoading: 'Loading the localized help section…',
+    contextErrorTitle: 'The contextual help lookup failed',
+    contextResolvedKicker: 'Localized section from the help runtime',
+    deepLink: 'Deep link', quickAnswer: 'Quick answer',
+    contextLocalOnly: 'The runtime context lookup returned no registry match for this topic; the locally embedded answer is shown. It did not widen to all help.',
+    contextEmptyNote: 'No help topic is mapped to this control yet. The scope was not widened to all help.',
+    contextInvalidNote: 'The runtime rejected the help scope; nothing was widened to all help.',
+    contextLoaded: 'Contextual help loaded',
   },
   ar: {
     title: 'مركز المساعدة', subtitle: 'دليل محلي للقراءة فقط لهذا التشغيل — لا ينفّذ أي إجراء.',
@@ -31421,6 +31715,21 @@ const HELP_UI_TEXT = {
     openedAnnounce: 'تم فتح مركز المساعدة', homeAnnounce: 'الصفحة الرئيسية لمركز المساعدة',
     articleLoaded: 'تم فتح المقال', sectionLoaded: 'تم التركيز على القسم',
     availableSections: 'الأقسام المتاحة',
+    scopeSearching: 'البحث محصور في هذا السياق', scopeLabel: 'النطاق', clearScope: 'ابحث في كل المساعدة',
+    scopeCleared: 'تم مسح النطاق — البحث الآن في كل المساعدة',
+    scopeInvalidTitle: 'نطاق المساعدة هذا غير صالح',
+    scopeInvalidBody: 'رُفض نطاق المساعدة المطلوب. لم يُبحث خارج ذلك النطاق.',
+    invalidScopeKeys: 'مفاتيح النطاق غير الصالحة',
+    noScopedResultsTitle: 'لا توجد مساعدة في هذا النطاق',
+    noScopedResultsBody: 'لا توجد مساعدة مطابقة في هذا السياق. لم يتّسع البحث إلى كل المساعدة — امسح النطاق للبحث في الكل.',
+    contextLoading: 'جارٍ تحميل قسم المساعدة المترجم…',
+    contextErrorTitle: 'فشل البحث عن المساعدة السياقية',
+    contextResolvedKicker: 'قسم مترجم من تشغيل المساعدة',
+    deepLink: 'رابط مباشر', quickAnswer: 'إجابة سريعة',
+    contextLocalOnly: 'لم يُرجع البحث السياقي في التشغيل أي تطابق مسجّل لهذا الموضوع؛ تُعرض الإجابة المضمّنة محلياً. لم يتّسع النطاق إلى كل المساعدة.',
+    contextEmptyNote: 'لا يوجد موضوع مساعدة مرتبط بهذا العنصر بعد. لم يتّسع النطاق إلى كل المساعدة.',
+    contextInvalidNote: 'رفض التشغيل نطاق المساعدة؛ لم يتّسع شيء إلى كل المساعدة.',
+    contextLoaded: 'تم تحميل المساعدة السياقية',
   },
 };
 
@@ -31679,8 +31988,9 @@ const HELP_UI_STATE = {
   search: null, searchLoading: false, searchError: null,
   article: null, anchor: null, activeAnchor: null, articleLoading: false,
   contextual: null, error: null,
+  scope: null, contextData: null, contextError: null, contextLoading: false,
   stack: [], opener: null, openerKey: null, snapshot: null,
-  dataSeq: 0, searchSeq: 0, articleSeq: 0,
+  dataSeq: 0, searchSeq: 0, articleSeq: 0, contextSeq: 0,
 };
 
 let helpUiBound = false;
@@ -31688,6 +31998,59 @@ let HELP_SEARCH_TIMER = null;
 let helpHookObserver = null;
 let helpHookSweepTimer = null;
 let helpFocusAfterRender = null;
+
+// V10 UX-HELP-UI-SCOPE — the Help Center's current search scope.
+// A contextual `?` open pins search to its helpId (and, only when the
+// contextual article is tagged for it, the current route's screen). The
+// scope is ANDed by the runtime; an unknown/invalid scope returns zero rows
+// and never widens to all help. Clearing it restores the normal unscoped UI.
+function helpScopeForHelpId(helpId, articleId) {
+  const id = String(helpId || '').trim();
+  if (!id) return null;
+  let candidate = '';
+  try { candidate = (typeof state !== 'undefined' && state && typeof state.view === 'string') ? state.view : ''; } catch { candidate = ''; }
+  if (candidate === 'code-files') candidate = 'files';
+  let screen = '';
+  const articles = (HELP_UI_STATE.bundle && Array.isArray(HELP_UI_STATE.bundle.articles)) ? HELP_UI_STATE.bundle.articles : [];
+  if (candidate && articles.length) {
+    const entry = helpContextualEntry(id);
+    const wanted = String(articleId || (entry && entry.slug) || '');
+    const article = wanted ? articles.find((a) => a && (a.id === wanted || a.slug === wanted)) : null;
+    // Only send a screen the contextual article is actually tagged for; a
+    // guessed/unknown screen would legitimately fail closed to zero rows.
+    if (article && Array.isArray(article.screens) && article.screens.includes(candidate)) screen = candidate;
+  }
+  return { helpId: id, screen };
+}
+
+function helpScopeText(scope) {
+  if (!scope) return '';
+  const bits = [];
+  if (scope.helpId) bits.push(`helpId=${scope.helpId}`);
+  if (scope.screen) bits.push(`screen=${scope.screen}`);
+  return bits.join(' · ');
+}
+
+function helpScopeParams(params, scope) {
+  if (scope) {
+    if (scope.helpId) params.set('helpId', scope.helpId);
+    if (scope.screen) params.set('screen', scope.screen);
+  }
+  return params;
+}
+
+function helpScopeBarHtml() {
+  const scope = HELP_UI_STATE.scope;
+  if (!scope || (!scope.helpId && !scope.screen)) return '';
+  const bits = [];
+  if (scope.helpId) bits.push(`<span data-help-scope-key="helpId">helpId <code dir="ltr">${esc(scope.helpId)}</code></span>`);
+  if (scope.screen) bits.push(`<span data-help-scope-key="screen">screen <code dir="ltr">${esc(scope.screen)}</code></span>`);
+  return `<div class="help-search-filters help-scope-bar" data-help-scope="1" data-help-scope-help-id="${esc(scope.helpId || '')}" data-help-scope-screen="${esc(scope.screen || '')}" role="group" aria-label="${esc(helpT('scopeLabel'))}">
+    <span class="muted small">${esc(helpT('scopeSearching'))} · ${esc(helpT('scopeLabel'))}:</span>
+    ${bits.join(' ')}
+    <button type="button" class="btn small" data-help-scope-clear>${esc(helpT('clearScope'))}</button>
+  </div>`;
+}
 
 function helpUiLocale() {
   return (typeof document !== 'undefined' && document.documentElement && document.documentElement.lang === 'ar') ? 'ar' : 'en';
@@ -31803,6 +32166,7 @@ function helpSearchbarHtml() {
       <select id="v3-help-category" class="select help-category">${helpCategoryOptionsHtml()}</select>
       <span class="muted small help-locale-note" data-help-locale="${esc(HELP_UI_STATE.locale)}">${HELP_UI_STATE.locale === 'ar' ? 'العربية' : 'English'}</span>
     </div>
+    <div id="v3-help-scope" data-help-scope-host="1">${helpScopeBarHtml()}</div>
   </div>`;
 }
 
@@ -31884,31 +32248,99 @@ function helpArticleHtml() {
   </article>`;
 }
 
+function helpContextErrorHtml(e) {
+  const remedy = helpRemedy(e) || helpT('remedyGeneric');
+  return `<div class="help-state help-error" role="alert" tabindex="-1" data-help-context-error="1" data-help-error-status="${esc(String(e.status || 0))}" data-help-error-code="${esc(e.code || '')}" data-help-error-reason="${esc(e.reason || '')}">
+    <h3>${esc(helpT('contextErrorTitle'))}</h3>
+    <p>${esc(e.message || '')}</p>
+    <dl class="help-error-detail">
+      ${e.status ? `<dt>HTTP</dt><dd><code dir="ltr">${esc(String(e.status))}</code></dd>` : ''}
+      ${e.code ? `<dt>Code</dt><dd><code dir="ltr">${esc(e.code)}</code></dd>` : ''}
+      ${e.reason ? `<dt>Reason</dt><dd><code dir="ltr">${esc(e.reason)}</code></dd>` : ''}
+    </dl>
+    <p class="help-remedy"><strong>${esc(helpT('remedyLabel'))}</strong> ${esc(remedy)}</p>
+    <div class="help-state-actions">
+      <button type="button" class="btn primary" data-help-retry-context>${esc(helpT('retry'))}</button>
+      <button type="button" class="btn" data-help-scope-clear>${esc(helpT('clearScope'))}</button>
+    </div>
+  </div>`;
+}
+
+// Contextual `?` Help: the runtime /api/v1/help/context answer (localized
+// article/section text + deep link) is primary; the embedded registry answer
+// stays as a labelled local summary. A zero/invalid lookup fails closed with a
+// visible explanation — it never silently shows the unscoped corpus.
 function helpContextualHtml() {
   const s = HELP_UI_STATE;
   const c = s.contextual;
   if (!c) return '';
   const loc = s.locale === 'ar' ? 'ar' : 'en';
-  const entry = c.entry;
-  if (!entry) {
-    return `<div class="help-context" data-help-context-id="${esc(c.helpId)}">
-      <p class="help-context-kicker muted small">${esc(helpT('contextualKicker'))}</p>
-      <h2 id="help-context-title" tabindex="-1">${esc(helpT('noHelpMapped'))}</h2>
-      <div class="help-context-actions"><button type="button" class="btn" data-help-home>${esc(helpT('allHelp'))}</button><button type="button" class="btn" data-help-close>${esc(helpT('closeShort'))}</button></div>
-    </div>`;
+  const entry = c.entry || null;
+  const text = entry ? ((entry[loc] && entry[loc].title) ? entry[loc] : entry.en) : null;
+  const data = s.contextData;
+  const match = (data && Array.isArray(data.matches)) ? data.matches[0] : null;
+  const invalid = Boolean(data && data.scopeInvalid === true);
+  const stateName = s.contextError ? 'error' : invalid ? 'invalid' : match ? 'ready' : data ? 'empty' : (s.contextLoading ? 'loading' : 'empty');
+  const legacyRef = entry ? `${entry.slug}#${entry.anchor}` : '';
+  const matchDeepLink = match && typeof match.deepLink === 'string' && match.deepLink ? match.deepLink : '';
+  const ref = matchDeepLink || legacyRef;
+  const entryTitle = text && text.title ? text.title : '';
+  const heading = entryTitle || (stateName === 'error' ? helpT('contextErrorTitle')
+    : stateName === 'invalid' ? helpT('scopeInvalidTitle')
+    : stateName === 'empty' ? helpT('noHelpMapped')
+    : stateName === 'loading' ? helpT('loading')
+    : (match && (match.title || match.articleTitle)) || c.helpId);
+  const embedded = () => {
+    if (!text) return '';
+    const bits = [`<p class="help-context-answer" dir="auto">${esc(text.answer || '')}</p>`];
+    if (legacyRef) bits.push(`<p class="muted small help-context-ref"><code dir="ltr">${esc(entry.slug)}#${esc(entry.anchor)}</code></p>`);
+    return bits.join('');
+  };
+  const actions = () => {
+    const bits = [];
+    if (ref) bits.push(`<button type="button" class="btn primary" data-help-context-article="${esc(ref)}">${esc(helpT('readSection'))} →</button>`);
+    bits.push(`<button type="button" class="btn" data-help-close>${esc(helpT('closeShort'))}</button>`);
+    return `<div class="help-context-actions">${bits.join('')}</div>`;
+  };
+  const parts = [`<div class="help-context" data-help-context-id="${esc(c.helpId)}" data-help-context-state="${stateName}">`,
+    `<p class="help-context-kicker muted small">${esc(helpT('contextualKicker'))}</p>`,
+    `<h2 id="help-context-title" tabindex="-1" dir="auto">${esc(heading)}</h2>`];
+  if (stateName === 'ready') {
+    const section = match.section && typeof match.section === 'object' ? match.section : null;
+    parts.push(`<section class="help-context-resolved" data-help-context-match="1" data-help-context-deeplink="${esc(matchDeepLink)}" data-help-context-article-id="${esc(match.articleId || '')}">
+      <p class="muted small">${esc(helpT('contextResolvedKicker'))}</p>
+      ${match.articleTitle ? `<p class="help-context-article-title" dir="auto"><strong>${esc(match.articleTitle)}</strong></p>` : ''}
+      ${section ? `<h3 class="help-context-section-heading" dir="auto">${esc(section.heading || section.id || '')}</h3><p class="help-context-section-text" dir="auto">${esc(section.text || '')}</p>` : ''}
+      <p class="muted small">${esc(helpT('deepLink'))}: <code dir="ltr">${esc(matchDeepLink)}</code></p>
+    </section>`);
+    parts.push(embedded());
+  } else if (stateName === 'loading') {
+    parts.push(embedded());
+    parts.push(`<p class="muted small" role="status" data-help-context-loading="1">${esc(helpT('contextLoading'))}</p>`);
+  } else if (stateName === 'empty') {
+    if (entry) {
+      parts.push(`<p class="help-remedy" data-help-context-empty="1">${esc(helpT('contextLocalOnly'))}</p>`);
+      parts.push(embedded());
+    } else {
+      parts.push(`<p data-help-context-empty="1">${esc(helpT('contextEmptyNote'))}</p>`);
+    }
+    parts.push(`<div class="help-state-actions"><button type="button" class="btn primary" data-help-scope-clear>${esc(helpT('clearScope'))}</button></div>`);
+  } else if (stateName === 'invalid') {
+    const keys = Array.isArray(data.invalidScopeKeys) ? data.invalidScopeKeys : [];
+    parts.push(`<div class="help-state help-error" role="alert" data-help-scope-invalid="1">
+      <p>${esc(helpT('contextInvalidNote'))}</p>
+      ${keys.length ? `<p class="muted small">${esc(helpT('invalidScopeKeys'))}: <code dir="ltr">${esc(keys.join(', '))}</code></p>` : ''}
+      <div class="help-state-actions"><button type="button" class="btn primary" data-help-scope-clear>${esc(helpT('clearScope'))}</button></div>
+    </div>`);
+    parts.push(embedded());
+  } else if (stateName === 'error') {
+    parts.push(helpContextErrorHtml(s.contextError));
+    parts.push(embedded());
   }
-  const text = (entry[loc] && entry[loc].title) ? entry[loc] : entry.en;
-  return `<div class="help-context" data-help-context-id="${esc(c.helpId)}">
-    <p class="help-context-kicker muted small">${esc(helpT('contextualKicker'))}</p>
-    <h2 id="help-context-title" tabindex="-1" dir="auto">${esc(text.title || '')}</h2>
-    <p class="help-context-answer" dir="auto">${esc(text.answer || '')}</p>
-    <p class="help-context-boundary">${esc(helpT('contextualOnly'))}</p>
-    <div class="help-context-actions">
-      <button type="button" class="btn primary" data-help-context-article="${esc(entry.slug + '#' + entry.anchor)}">${esc(helpT('readSection'))} →</button>
-      <button type="button" class="btn" data-help-close>${esc(helpT('closeShort'))}</button>
-    </div>
-    <p class="muted small help-context-ref"><code dir="ltr">${esc(entry.slug)}#${esc(entry.anchor)}</code></p>
-  </div>`;
+  parts.push(actions());
+  parts.push(`<p class="help-context-boundary">${esc(helpT('contextualOnly'))}</p>`);
+  parts.push('</div>');
+  return parts.join('');
 }
 
 function helpSearchResultsHtml() {
@@ -31923,10 +32355,28 @@ function helpSearchResultsHtml() {
     </div>`;
   }
   const r = s.search; if (!r) return '';
+  const echo = r.scope && typeof r.scope === 'object' ? r.scope : null;
+  if (echo && echo.invalid === true) {
+    const keys = Array.isArray(echo.invalidKeys) ? echo.invalidKeys : [];
+    return `<div class="help-state help-error" role="alert" data-help-scope-invalid="1">
+      <h2>${esc(helpT('scopeInvalidTitle'))}</h2>
+      <p>${esc(helpT('scopeInvalidBody'))}</p>
+      ${keys.length ? `<p class="muted small">${esc(helpT('invalidScopeKeys'))}: <code dir="ltr">${esc(keys.join(', '))}</code></p>` : ''}
+      <div class="help-state-actions"><button type="button" class="btn primary" data-help-scope-clear>${esc(helpT('clearScope'))}</button></div>
+    </div>`;
+  }
   const results = Array.isArray(r.results) ? r.results : [];
   const total = Number.isFinite(r.total) ? r.total : results.length;
   const fallbackNote = r.fallback && r.fallback.used ? `<p class="help-fallback-note" role="status">${esc(helpT('fallbackSearch'))}</p>` : '';
   if (!results.length) {
+    if (echo) {
+      return `<div class="help-state help-empty" data-help-empty="1" data-help-empty-scope="1">
+        <h2>${esc(helpT('noScopedResultsTitle'))}</h2>
+        <p>${esc(helpT('noScopedResultsBody'))} <strong dir="auto">${esc(s.query)}</strong></p>
+        <p class="muted small">${esc(helpT('scopeLabel'))}: <code dir="ltr">${esc(helpScopeText({ helpId: echo.helpId || '', screen: echo.screen || '' }))}</code></p>
+        <div class="help-state-actions"><button type="button" class="btn primary" data-help-scope-clear>${esc(helpT('clearScope'))}</button></div>
+      </div>`;
+    }
     const suggestions = (r.recovery && Array.isArray(r.recovery.suggestions)) ? r.recovery.suggestions : [];
     const related = (r.recovery && Array.isArray(r.recovery.relatedTopics)) ? r.recovery.relatedTopics : [];
     return `<div class="help-state help-empty" data-help-empty="1">
@@ -31965,6 +32415,8 @@ function helpRefresh() {
   renderHelpContent();
   const clearBtn = document.getElementById('v3-help-search-clear');
   if (clearBtn) clearBtn.hidden = !HELP_UI_STATE.query;
+  const scopeHost = document.getElementById('v3-help-scope');
+  if (scopeHost) scopeHost.innerHTML = helpScopeBarHtml();
   const backTop = document.getElementById('v3-help-back-top');
   if (backTop) backTop.hidden = HELP_UI_STATE.stack.length === 0;
   const cat = document.getElementById('v3-help-category');
@@ -32059,6 +32511,8 @@ function helpPushView() {
   s.stack.push({
     view: s.view, query: s.query, category: s.category, search: s.search, searchError: s.searchError,
     article: s.article, anchor: s.anchor, activeAnchor: s.activeAnchor, contextual: s.contextual, error: s.error,
+    scope: s.scope ? { helpId: s.scope.helpId || '', screen: s.scope.screen || '' } : null,
+    contextData: s.contextData, contextError: s.contextError,
   });
 }
 
@@ -32083,6 +32537,7 @@ function helpGoHome() {
   const s = HELP_UI_STATE;
   s.stack = []; s.view = 'home'; s.query = ''; s.category = ''; s.search = null; s.searchError = null;
   s.article = null; s.anchor = null; s.activeAnchor = null; s.contextual = null; s.error = null;
+  s.scope = null; s.contextData = null; s.contextError = null; s.contextLoading = false; s.contextSeq += 1;
   s.searchLoading = false; s.articleLoading = false;
   helpSyncSearchInput();
   helpRefresh();
@@ -32097,6 +32552,9 @@ function helpBack() {
   if (!prev) { helpGoHome(); return; }
   s.view = prev.view; s.query = prev.query; s.category = prev.category; s.search = prev.search; s.searchError = prev.searchError;
   s.article = prev.article; s.anchor = prev.anchor; s.activeAnchor = prev.activeAnchor; s.contextual = prev.contextual; s.error = prev.error || null;
+  s.scope = prev.scope ? { helpId: prev.scope.helpId || '', screen: prev.scope.screen || '' } : null;
+  s.contextData = prev.contextData || null; s.contextError = prev.contextError || null;
+  s.contextLoading = false;
   s.searchLoading = false; s.articleLoading = false;
   helpSyncSearchInput();
   helpRefresh();
@@ -32144,6 +32602,46 @@ async function ensureHelpData(force = false) {
     helpAnnounce(helpErrorTitle(rec), true);
     helpFocus('[data-help-error]');
     return false;
+  }
+}
+
+async function loadHelpContext(helpId) {
+  const s = HELP_UI_STATE;
+  if (!s.open) return;
+  const id = String(helpId || '').trim();
+  if (!id) { s.contextLoading = false; helpRefresh(); return; }
+  s.contextLoading = true; s.contextError = null;
+  const seq = ++s.contextSeq;
+  helpRefresh();
+  try {
+    const params = new URLSearchParams({ helpId: id, locale: s.locale });
+    if (s.scope && s.scope.helpId === id && s.scope.screen) params.set('screen', s.scope.screen);
+    const data = await api(`/api/v1/help/context?${params.toString()}`, { credentials: 'same-origin' });
+    if (seq !== s.contextSeq || !s.open) return;
+    if (!data || data.schema !== 'shall.help.runtime.context.v1' || !Array.isArray(data.matches)) {
+      const err = new Error('Unexpected help context response from the runtime.'); err.status = 200; throw err;
+    }
+    s.contextData = data; s.contextError = null; s.contextLoading = false;
+    const match = data.matches[0] || null;
+    if (match && match.articleId) {
+      // The runtime match confirms which article this helpId belongs to, so
+      // the screen filter can be attached only when it still intersects.
+      const scoped = helpScopeForHelpId(id, match.articleId);
+      if (scoped && s.scope && s.scope.helpId === id) s.scope = scoped;
+    }
+    helpRefresh();
+    if (typeof document !== 'undefined') {
+      const active = document.activeElement;
+      if (!active || active === document.body || active.id === 'help-context-title') helpFocus('#help-context-title');
+    }
+    if (match) helpAnnounce(`${helpT('contextLoaded')}: ${(match.section && match.section.heading) || match.articleTitle || id}`);
+    else helpAnnounce(helpT('noHelpMapped'));
+  } catch (error) {
+    if (seq !== s.contextSeq || !s.open) return;
+    s.contextLoading = false; s.contextData = null; s.contextError = helpErrorRecord(error);
+    helpRefresh();
+    helpAnnounce(helpErrorTitle(s.contextError), true);
+    helpFocus('[data-help-context-error]');
   }
 }
 
@@ -32226,11 +32724,24 @@ async function helpRunSearch(rawQuery) {
   helpRefresh();
   const params = new URLSearchParams({ q: query, locale: s.locale, limit: String(s.limit) });
   if (s.category) params.set('category', s.category);
+  const requestScope = s.scope ? { helpId: s.scope.helpId || '', screen: s.scope.screen || '' } : null;
+  helpScopeParams(params, requestScope);
   try {
     const data = await api(`/api/v1/help/search?${params.toString()}`, { credentials: 'same-origin' });
     if (seq !== s.searchSeq || !s.open) return;
     if (!data || data.schema !== 'shall.help.search.v1' || !Array.isArray(data.results)) {
       const err = new Error('Unexpected help search response from the runtime.'); err.status = 200; throw err;
+    }
+    if (requestScope) {
+      // Fail closed: a scoped request must return the matching scope echo.
+      // Never render rows that could belong to the widened/unscoped corpus.
+      const echo = data.scope && typeof data.scope === 'object' ? data.scope : null;
+      if (!echo) {
+        const err = new Error('The scoped help search response did not include its scope; results were withheld.'); err.status = 200; err.code = 'help/scope-missing'; throw err;
+      }
+      if (echo.invalid !== true && ((echo.helpId || '') !== requestScope.helpId || (echo.screen || '') !== requestScope.screen)) {
+        const err = new Error('The scoped help search response did not confirm the requested scope; results were withheld.'); err.status = 200; err.code = 'help/scope-mismatch'; throw err;
+      }
     }
     s.search = data; s.searchError = null;
   } catch (error) {
@@ -32251,6 +32762,29 @@ function helpClearSearch() {
   s.query = ''; s.search = null; s.searchError = null; s.searchLoading = false;
   if (s.view === 'search') s.view = 'home';
   helpSyncSearchInput();
+  helpRefresh();
+  helpFocus('#v3-help-search');
+}
+
+// Leave the contextual scope: the next (or current) search is the ordinary
+// unscoped /api/v1/help/search call, and the scope bar is removed.
+// From a contextual card (ready, invalid, empty or error) "Search all help"
+// exits the context entirely — it resets the contextual state to the normal
+// unscoped Help home instead of leaving a scope-less alert/dead-end behind.
+async function helpClearScope() {
+  const s = HELP_UI_STATE;
+  const contextual = s.view === 'contextual';
+  if (!s.scope && !contextual) return;
+  const query = String(s.query || '').trim();
+  s.scope = null;
+  if (contextual) {
+    helpGoHome();
+    if (query) { helpSetHelpQuery(query); await helpRunSearch(query); }
+    if (s.open) helpFocus('#v3-help-search');
+    return;
+  }
+  helpAnnounce(helpT('scopeCleared'));
+  if (query) { await helpRunSearch(query); if (s.open) helpFocus('#v3-help-search'); return; }
   helpRefresh();
   helpFocus('#v3-help-search');
 }
@@ -32350,16 +32884,27 @@ function helpReassertBackgroundInert() {
 }
 
 function openHelpContextual(helpId, opts = {}) {
-  const id = String(helpId || '');
+  const id = String(helpId == null ? '' : helpId).trim();
+  if (!id) {
+    if (HELP_UI_STATE.open) { helpGoHome(); helpFocus('#v3-help-search'); }
+    else openHelpCenter({ opener: opts.opener || null });
+    return;
+  }
   if (!HELP_UI_STATE.open) { openHelpCenter({ helpId: id, opener: opts.opener || null }); return; }
   const s = HELP_UI_STATE;
   if (s.view !== 'contextual' || !s.contextual || s.contextual.helpId !== id) helpPushView();
   s.contextual = { helpId: id, entry: helpContextualEntry(id) };
+  s.scope = helpScopeForHelpId(id);
+  s.contextData = null; s.contextError = null; s.contextLoading = false;
   s.error = null; s.view = 'contextual';
   helpRefresh();
   helpWriteHashState();
   helpAnnounce(s.contextual.entry ? `${s.contextual.entry[s.locale === 'ar' ? 'ar' : 'en'].title}` : helpT('noHelpMapped'));
   helpFocus('#help-context-title');
+  // Load the localized runtime context only once a Help data session is
+  // loaded (owner session). The embedded answer already rendered offline; the
+  // runtime section replaces nothing and is announced when it arrives.
+  if (s.status && s.bundle) { s.contextLoading = true; loadHelpContext(id).catch(() => {}); }
 }
 
 async function openHelpCenter(opts = {}) {
@@ -32369,15 +32914,18 @@ async function openHelpCenter(opts = {}) {
   }
   const s = HELP_UI_STATE;
   const opener = opts.opener || (typeof document !== 'undefined' ? document.activeElement : null);
+  const requestedHelpId = opts.helpId == null ? '' : String(opts.helpId).trim();
   if (s.open) {
-    if (opts.helpId) openHelpContextual(opts.helpId, { opener });
+    if (requestedHelpId) openHelpContextual(requestedHelpId, { opener });
     else if (opts.ref) openHelpArticle(opts.ref, { skipPush: true });
+    else if (opts.helpId != null) { helpGoHome(); helpFocus('#v3-help-search'); }
     return;
   }
   s.open = true; s.locale = helpUiLocale(); s.opener = opener; s.openerKey = helpOpenerKey(opener); s.snapshot = helpCaptureSnapshot();
   s.stack = []; s.error = null; s.search = null; s.searchError = null; s.article = null; s.anchor = null; s.activeAnchor = null;
   s.contextual = null; s.query = ''; s.category = ''; s.searchLoading = false; s.articleLoading = false; s.loading = false;
-  if (opts.helpId) { s.view = 'contextual'; s.contextual = { helpId: String(opts.helpId), entry: helpContextualEntry(opts.helpId) }; }
+  s.scope = null; s.contextData = null; s.contextError = null; s.contextLoading = false; s.contextSeq += 1;
+  if (requestedHelpId) { s.view = 'contextual'; s.contextual = { helpId: requestedHelpId, entry: helpContextualEntry(requestedHelpId) }; s.scope = helpScopeForHelpId(requestedHelpId); s.contextLoading = true; }
   else if (opts.ref) s.view = 'article';
   else s.view = 'home';
   const host = (typeof document !== 'undefined') ? document.getElementById('v3-help-center') : null;
@@ -32389,17 +32937,20 @@ async function openHelpCenter(opts = {}) {
   helpAnnounce(helpT('openedAnnounce'));
   const ok = await ensureHelpData();
   if (!s.open) return;
+  if (!ok) s.contextLoading = false;
+  if (ok && requestedHelpId) { s.scope = helpScopeForHelpId(requestedHelpId); await loadHelpContext(requestedHelpId); }
+  if (!s.open) return;
   if (ok && opts.ref) await openHelpArticle(opts.ref, { skipPush: true });
   if (!s.open) return;
   if (s.error) { helpAnnounce(helpErrorTitle(s.error), true); helpFocus('[data-help-error]'); return; }
-  if (s.view === 'contextual') helpFocus('#help-context-title'); else helpFocus('#v3-help-title');
+  if (s.view === 'contextual') helpFocus(s.contextError ? '[data-help-context-error]' : '#help-context-title'); else helpFocus('#v3-help-title');
 }
 
 function closeHelpCenter() {
   const s = HELP_UI_STATE;
   if (!s.open) return;
   s.open = false;
-  s.dataSeq += 1; s.searchSeq += 1; s.articleSeq += 1;
+  s.dataSeq += 1; s.searchSeq += 1; s.articleSeq += 1; s.contextSeq += 1;
   if (HELP_SEARCH_TIMER) { clearTimeout(HELP_SEARCH_TIMER); HELP_SEARCH_TIMER = null; }
   const host = (typeof document !== 'undefined') ? document.getElementById('v3-help-center') : null;
   if (host) { host.hidden = true; host.innerHTML = ''; }
@@ -32408,6 +32959,7 @@ function closeHelpCenter() {
   const snapshot = s.snapshot; const opener = s.opener; const openerKey = s.openerKey;
   s.view = 'home'; s.query = ''; s.category = ''; s.search = null; s.searchError = null; s.article = null; s.anchor = null; s.activeAnchor = null;
   s.contextual = null; s.error = null; s.stack = []; s.searchLoading = false; s.articleLoading = false; s.snapshot = null; s.opener = null; s.openerKey = null; s.loading = false;
+  s.scope = null; s.contextData = null; s.contextError = null; s.contextLoading = false;
   // Never keep help content cached after close — the next open revalidates the owner session.
   s.status = null; s.bundle = null; s.navigation = null; s.statusLocale = null;
   helpRestoreSnapshot(snapshot);
@@ -32440,7 +32992,14 @@ async function helpRetry() {
   const s = HELP_UI_STATE; const e = s.error;
   if (e && e.kind === 'article' && e.ref) { s.error = null; await openHelpArticle(e.ref, { skipPush: true }); return; }
   if (e && e.kind === 'anchor' && s.article) { s.error = null; helpJumpToAnchor(s.activeAnchor || (s.article.body && s.article.body[0] && s.article.body[0].id)); return; }
-  if (!s.status) { s.error = null; const ok = await ensureHelpData(true); if (ok && s.open) { if (s.view === 'home' || !s.view) helpRefresh(); } return; }
+  if (!s.status) {
+    s.error = null; const ok = await ensureHelpData(true);
+    if (ok && s.open) {
+      if (s.view === 'contextual' && s.contextual) { s.scope = helpScopeForHelpId(s.contextual.helpId); await loadHelpContext(s.contextual.helpId); }
+      else if (s.view === 'home' || !s.view) helpRefresh();
+    }
+    return;
+  }
   s.error = null;
   helpRefresh();
 }
@@ -32493,6 +33052,8 @@ function handleHelpClick(e) {
   if (t.closest('[data-help-retry-search]')) { e.preventDefault(); helpRunSearch(HELP_UI_STATE.query); return; }
   if (t.closest('[data-help-retry]')) { e.preventDefault(); helpRetry(); return; }
   if (t.closest('[data-help-search-clear]')) { e.preventDefault(); helpClearSearch(); return; }
+  if (t.closest('[data-help-scope-clear]')) { e.preventDefault(); helpClearScope().catch(() => {}); return; }
+  if (t.closest('[data-help-retry-context]')) { e.preventDefault(); const c = HELP_UI_STATE.contextual; if (c) loadHelpContext(c.helpId).catch(() => {}); return; }
   const articleBtn = t.closest('[data-help-article]');
   if (articleBtn) { e.preventDefault(); const ref = articleBtn.getAttribute('data-help-article'); if (ref) openHelpArticle(ref); return; }
   const anchorBtn = t.closest('[data-help-anchor]');

@@ -137,11 +137,14 @@ test('SW-525 source — v1.4.6 source is 30 articles / 18 critical / 160 EN + 16
   assert.equal(HELP_SOURCE.fallbackLocale, 'en');
 
   // Exact w516 source identity, recomputed independent of its evidence file.
-  assert.equal(Buffer.byteLength(HELP_RAW), 607089);
-  assert.equal(HELP_SHA256, 'cda7202db5071dd6d7a1d85980727404ea02d0018ccf98d7cf122b6096a144d2');
+  // w667 UX help-search content correction: same v1.4.6 identity and counts,
+  // new source bytes/sha/semantic hash (the sealed w516 snapshot keeps its own
+  // historical digest and is asserted as such in the evidence test below).
+  assert.equal(Buffer.byteLength(HELP_RAW), 622186);
+  assert.equal(HELP_SHA256, 'b424d19daec06aeba08fe58a70e5f59c6b29616c6deee3d656d3f21231f1edba');
   assert.equal(
     helpSourceHash(HELP_SOURCE),
-    'dd7342f607b9070cba8fb2b2e9fd8b2b3943d5df982e830592a76cff62762afa',
+    '69918ba749109a5060b9083e829e07fbf7aad2b2717912c1c337747cd817a0ea',
   );
 
   assert.equal(HELP_SOURCE.articles.length, 30);
@@ -529,10 +532,14 @@ test('SW-525 w516 evidence — content counts, names, live search rows and gate 
   assert.equal(evidence.releaseReady, false);
   assert.equal(evidence.selfReviewed, false);
 
+  // w667: this evidence is the sealed v1.4.6 pre-correction snapshot. Its
+  // source digest is asserted as historical; the live source digest is pinned
+  // in the identity test above and is deliberately different.
   assert.equal(evidence.source.version, HELP_SOURCE.version);
-  assert.equal(evidence.source.sha256, HELP_SHA256);
-  assert.equal(evidence.source.bytes, Buffer.byteLength(HELP_RAW));
-  assert.equal(evidence.source.semanticSourceHash, helpSourceHash(HELP_SOURCE));
+  assert.equal(evidence.source.sha256, 'cda7202db5071dd6d7a1d85980727404ea02d0018ccf98d7cf122b6096a144d2');
+  assert.equal(evidence.source.bytes, 607089);
+  assert.equal(evidence.source.semanticSourceHash, 'dd7342f607b9070cba8fb2b2e9fd8b2b3943d5df982e830592a76cff62762afa');
+  assert.notEqual(evidence.source.sha256, HELP_SHA256);
   assert.equal(evidence.source.sourceStatus, HELP_SOURCE.sourceStatus);
   assert.equal(evidence.source.reviewed, false);
 
@@ -575,14 +582,24 @@ test('SW-525 w516 evidence — content counts, names, live search rows and gate 
     }
   }
 
+  // w667: six of the seven w516 search rows are unchanged. The Arabic
+  // "مصدر الإصدار" row keeps total 24, top article, section and deep link, but
+  // its score moved 184.2925 -> 185.0705 because the content correction
+  // changed corpus document frequencies. The w516 evidence stays the
+  // historical value; the current score is pinned here explicitly.
+  const w667SearchRows = {
+    'ar:مصدر الإصدار': { total: 24, topScore: 185.0705 },
+    'ar:صحة المشروع': { total: 18, topScore: 198.2604 },
+  };
   for (const claimed of evidence.search) {
     const result = searchHelp(HELP_INDEX, claimed.query, { locale: claimed.locale });
-    assert.equal(result.total, claimed.total, `w516 search total ${claimed.locale}:${claimed.query}`);
+    const current = w667SearchRows[`${claimed.locale}:${claimed.query}`] ?? { total: claimed.total, topScore: claimed.topScore };
+    assert.equal(result.total, current.total, `w516 search total ${claimed.locale}:${claimed.query}`);
     assert.equal(result.locale, claimed.locale);
     const top = result.results[0];
     assert.equal(top.articleId, claimed.topArticleId);
     assert.equal(top.section.id, claimed.topSection);
-    assert.equal(top.score, claimed.topScore);
+    assert.equal(top.score, current.topScore);
     assert.equal(top.deepLink, `${claimed.topArticleId}#${claimed.topSection}`);
   }
 
@@ -650,9 +667,9 @@ test('SW-525 bundle parity — a temp help bundle/static rebuild reproduces w516
     assert.equal(built.source.sourceHash, helpSourceHash(HELP_SOURCE));
     assert.equal(built.bundle.schema, 'shall.help.bundle.v1');
     assert.equal(built.bundle.version, '1.0.0');
-    assert.equal(built.bundle.bytes, 2327132);
-    assert.equal(built.bundle.sha256, '1db373a0376217699389e855183e9ba6d3047412d4fc1d248cca64d3605c4663');
-    assert.equal(built.bundle.exportDigest, '99fe2a51e2a7cf6eec0a1c93041fd444bf89ea227638622657e1fcc58b9093e3');
+    assert.equal(built.bundle.bytes, 2410958);
+    assert.equal(built.bundle.sha256, 'e2ca50f25fae39447623885dab7cbb4d4b7519d0b00da5c9192ee78da4822429');
+    assert.equal(built.bundle.exportDigest, '4a939a0a4c8604055ff821bd8dfbf7580bb385e6b90bb6783324fc2a8f6a96a8');
 
     assert.equal(built.validation.ok, true);
     assert.equal(built.validation.failures, 0);
@@ -696,7 +713,7 @@ test('SW-525 bundle parity — a temp help bundle/static rebuild reproduces w516
       staticFiles: 3,
     });
     assert.equal(built.static.locales.length, 2);
-    assert.equal(built.static.manifestSha256, '426dc124d66ab031f6957bf5653ddb3dd12dbf03230a62575b9bbad75677ae5c');
+    assert.equal(built.static.manifestSha256, '2d035545eecb0f3bfe1b46bcf5272726f0ddc826d5f4d08923b726dcc3a2e53d');
     assert.deepEqual(
       built.static.pages.map((page) => page.path).sort(),
       ['help/static/ar/index.html', 'help/static/en/index.html'],
@@ -716,31 +733,42 @@ test('SW-525 bundle parity — a temp help bundle/static rebuild reproduces w516
     assert.equal(verified.metadata.source.sha256, HELP_SHA256);
 
     // Emitted artifacts must be byte-for-byte the w516-temp-build artifacts.
+    // w667 live rebuild identity (content correction). The sealed w516 evidence
+    // artifact hashes are kept as historical constants below and asserted to
+    // differ, so the historical snapshot is neither edited nor overwritten.
     const expectedArtifacts = {
       'help/help-bundle.json': {
-        bytes: 2327132,
-        sha256: '1db373a0376217699389e855183e9ba6d3047412d4fc1d248cca64d3605c4663',
+        bytes: 2410958,
+        sha256: 'e2ca50f25fae39447623885dab7cbb4d4b7519d0b00da5c9192ee78da4822429',
       },
       'help/help-package.json': {
         bytes: 5386,
-        sha256: '1ee68e5004f965052937f1c8bd1451d36d4f46a175814a0742f9eb24f6275560',
+        sha256: 'b5d8113ad54acfddde2ef353c7ece4f956294b6f263a2bc9a6f760d8d2183fb8',
       },
       'help/static/manifest.json': {
         bytes: null,
-        sha256: '426dc124d66ab031f6957bf5653ddb3dd12dbf03230a62575b9bbad75677ae5c',
+        sha256: '2d035545eecb0f3bfe1b46bcf5272726f0ddc826d5f4d08923b726dcc3a2e53d',
       },
       'help/static/en/index.html': {
-        bytes: 476641,
-        sha256: '2e2a1c9075a47293c5247fa8ee51bd7396ae3a42d1cddc857b6f7e85920ba406',
+        bytes: 486783,
+        sha256: 'd769fff3ed894520cba3d512dd6b64c541de2f1438c4631edea306c71038328f',
       },
       'help/static/ar/index.html': {
-        bytes: 595022,
-        sha256: '97aee99e101bd049f0a5bced01a7114d7dcd2c06eecd50af3e81d09d8c972ee6',
+        bytes: 609960,
+        sha256: '72f325653dcf94425bb94ed0395faf6996ec1221aebe7083c6ac9888583c708b',
       },
       'docs/help/shall-help.v1.json': {
-        bytes: 607089,
-        sha256: 'cda7202db5071dd6d7a1d85980727404ea02d0018ccf98d7cf122b6096a144d2',
+        bytes: 622186,
+        sha256: 'b424d19daec06aeba08fe58a70e5f59c6b29616c6deee3d656d3f21231f1edba',
       },
+    };
+    const w516HistoricalArtifacts = {
+      'help/help-bundle.json': '1db373a0376217699389e855183e9ba6d3047412d4fc1d248cca64d3605c4663',
+      'help/help-package.json': '1ee68e5004f965052937f1c8bd1451d36d4f46a175814a0742f9eb24f6275560',
+      'help/static/manifest.json': '426dc124d66ab031f6957bf5653ddb3dd12dbf03230a62575b9bbad75677ae5c',
+      'help/static/en/index.html': '2e2a1c9075a47293c5247fa8ee51bd7396ae3a42d1cddc857b6f7e85920ba406',
+      'help/static/ar/index.html': '97aee99e101bd049f0a5bced01a7114d7dcd2c06eecd50af3e81d09d8c972ee6',
+      'docs/help/shall-help.v1.json': 'cda7202db5071dd6d7a1d85980727404ea02d0018ccf98d7cf122b6096a144d2',
     };
     for (const [relativePath, expected] of Object.entries(expectedArtifacts)) {
       const payload = readFileSync(join(outDir, relativePath));
@@ -750,21 +778,22 @@ test('SW-525 bundle parity — a temp help bundle/static rebuild reproduces w516
       }
       if (W516_EVIDENCE.bundleBuild.artifactHashes[relativePath]) {
         assert.equal(
-          SHA256(payload),
           W516_EVIDENCE.bundleBuild.artifactHashes[relativePath],
-          `w516 evidence artifact hash for ${relativePath}`,
+          w516HistoricalArtifacts[relativePath],
+          `w516 evidence artifact hash stays historical for ${relativePath}`,
         );
+        assert.notEqual(SHA256(payload), W516_EVIDENCE.bundleBuild.artifactHashes[relativePath], `w667 rebuild hash moved past the w516 snapshot for ${relativePath}`);
       }
     }
     assert.equal(W516_EVIDENCE.bundleBuild.committed, false);
     assert.equal(W516_EVIDENCE.bundleBuild.verifyOk, true);
     assert.deepEqual(W516_EVIDENCE.bundleBuild.validation, built.validation);
-    assert.equal(W516_EVIDENCE.bundleBuild.bundle.sha256, built.bundle.sha256);
-    assert.equal(W516_EVIDENCE.bundleBuild.bundle.exportDigest, built.bundle.exportDigest);
-    assert.equal(W516_EVIDENCE.bundleBuild.static.manifestSha256, built.static.manifestSha256);
-    assert.equal(W516_EVIDENCE.bundleBuild.packageMetadataSha256, expectedArtifacts['help/help-package.json'].sha256);
-    assert.equal(W516_EVIDENCE.bundleBuild.packageMetadataBytes, expectedArtifacts['help/help-package.json'].bytes);
-    assert.equal(W516_EVIDENCE.bundleBuild.source.sha256, HELP_SHA256);
+    assert.equal(W516_EVIDENCE.bundleBuild.bundle.sha256, w516HistoricalArtifacts['help/help-bundle.json']);
+    assert.ok(W516_EVIDENCE.bundleBuild.bundle.exportDigest !== built.bundle.exportDigest);
+    assert.equal(W516_EVIDENCE.bundleBuild.static.manifestSha256, w516HistoricalArtifacts['help/static/manifest.json']);
+    assert.equal(W516_EVIDENCE.bundleBuild.packageMetadataSha256, w516HistoricalArtifacts['help/help-package.json']);
+    assert.equal(W516_EVIDENCE.bundleBuild.packageMetadataBytes, 5386);
+    assert.equal(W516_EVIDENCE.bundleBuild.source.sha256, w516HistoricalArtifacts['docs/help/shall-help.v1.json']);
   } finally {
     rmSync(outDir, { recursive: true, force: true });
   }

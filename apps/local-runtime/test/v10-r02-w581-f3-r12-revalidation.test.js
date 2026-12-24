@@ -762,7 +762,7 @@ test('W637R12 re-run — original W581-F3 vector is still refused with no echo a
   assert.equal(cleanReceipts[1].hardening.credentialScan.valueScan.ok, true);
   assert.equal(cleanReceipts[1].hardening.credentialScan.valueScan.findingCount, 0);
   assert.equal(verifyRestoreAuditChain({ targetDir: clean.targetDir }).ok, true);
-  assert.equal(verifyRestoreRuntimeManifest({ targetDir: clean.targetDir }).ok, true);
+  assert.equal(verifyRestoreRuntimeManifest({ targetDir: clean.targetDir, passphrase: PASSPHRASE }).ok, true);
   assert.equal(logicalDbFingerprint(clean.dbPath), cleanBefore);
 
   // B. Original W581-F3 vector: value_json api_key secret + plain-text token.
@@ -828,7 +828,7 @@ test('W637R12 re-run — original W581-F3 vector is still refused with no echo a
   assert.equal(report.hardening.credentialScan.valueScan.findingCount, 0);
   assert.equal(report.runtimeManifest.restoredState.credentialScan.ok, true);
   assert.equal(verifyRestoreAuditChain({ targetDir: blocked.targetDir }).ok, true);
-  assert.equal(verifyRestoreRuntimeManifest({ targetDir: blocked.targetDir }).ok, true);
+  assert.equal(verifyRestoreRuntimeManifest({ targetDir: blocked.targetDir, passphrase: PASSPHRASE }).ok, true);
   assert.equal(logicalDbFingerprint(blocked.dbPath), afterCleanup);
 });
 
@@ -951,7 +951,7 @@ test('W637R12 rollback — a clean archive gaining a credential during migration
   assert.equal(clean.ok, true);
   assert.equal(clean.hardening.credentialScan.valueScan.ok, true);
   assert.equal(clean.hardening.credentialScan.valueScan.findingCount, 0);
-  assert.equal(verifyRestoreRuntimeManifest({ targetDir: fixture.targetDir }).ok, true);
+  assert.equal(verifyRestoreRuntimeManifest({ targetDir: fixture.targetDir, passphrase: PASSPHRASE }).ok, true);
 });
 
 // ---------------------------------------------------------------------------
@@ -1016,7 +1016,7 @@ test('W637R12 manifest verifier — a re-sealed manifest with a wrong credential
   const fixture = createFixture(t);
   backup(fixture);
   assert.equal(restore(fixture).ok, true);
-  assert.equal(verifyRestoreRuntimeManifest({ targetDir: fixture.targetDir }).ok, true);
+  assert.equal(verifyRestoreRuntimeManifest({ targetDir: fixture.targetDir, passphrase: PASSPHRASE }).ok, true);
   resealReport(fixture.targetDir, (report) => {
     report.runtimeManifest.restoredState.credentialScan.scanned.textValues += 1;
   });

@@ -1,0 +1,136 @@
+{
+  "generatedAt": "2026-12-24T08:17:11.046Z",
+  "tooling": "local playwright-core + headless Chromium against file:// static fixture pages; no server/network",
+  "fixture": "synthetic snapshot (2 workspaces, 1 project tree with nested folders, 5 alpha matches) rendered by git-HEAD modules (before) and current working-tree modules (after)",
+  "note": "Isolated tree-pane fixture, not a live /v3 application screenshot; client wiring is documented separately.",
+  "screenshots": [
+    {
+      "file": "reports/screenshots/v10-ux-workspace-hierarchy-before-desktop-light.png",
+      "state": "before",
+      "device": "desktop",
+      "theme": "light",
+      "width": 1280,
+      "height": 900,
+      "sha256": "f4885890cb907563f23989bd06b1c61452fd36a645e852c6faf59628e1120e7c",
+      "overflow": {
+        "scrollWidth": 1280,
+        "innerWidth": 1280,
+        "bodyScrollWidth": 1280
+      },
+      "pageErrors": 0,
+      "requests": 1
+    },
+    {
+      "file": "reports/screenshots/v10-ux-workspace-hierarchy-before-mobile-light.png",
+      "state": "before",
+      "device": "mobile",
+      "theme": "light",
+      "width": 390,
+      "height": 1062,
+      "sha256": "a920d80515e13f96789fc6897b12f85c8e80feec18bb709c341bc4b19b4f396d",
+      "overflow": {
+        "scrollWidth": 390,
+        "innerWidth": 390,
+        "bodyScrollWidth": 390
+      },
+      "pageErrors": 0,
+      "requests": 1
+    },
+    {
+      "file": "reports/screenshots/v10-ux-workspace-hierarchy-before-desktop-dark.png",
+      "state": "before",
+      "device": "desktop",
+      "theme": "dark",
+      "width": 1280,
+      "height": 900,
+      "sha256": "7f109ebe2e24fbe37b1cc87c05fcebe3147b48d99b57d00ce5ce4c404c422021",
+      "overflow": {
+        "scrollWidth": 1280,
+        "innerWidth": 1280,
+        "bodyScrollWidth": 1280
+      },
+      "pageErrors": 0,
+      "requests": 1
+    },
+    {
+      "file": "reports/screenshots/v10-ux-workspace-hierarchy-before-mobile-dark.png",
+      "state": "before",
+      "device": "mobile",
+      "theme": "dark",
+      "width": 390,
+      "height": 1062,
+      "sha256": "41b62d0ee454ba868746f5106580eb6f9be54ffc3b84a0766720c47e8e91ca8f",
+      "overflow": {
+        "scrollWidth": 390,
+        "innerWidth": 390,
+        "bodyScrollWidth": 390
+      },
+      "pageErrors": 0,
+      "requests": 1
+    },
+    {
+      "file": "reports/screenshots/v10-ux-workspace-hierarchy-after-desktop-light.png",
+      "state": "after",
+      "device": "desktop",
+      "theme": "light",
+      "width": 1280,
+      "height": 900,
+      "sha256": "bb09178f9bc33554edc0342c1437e32909f38a88c8e8139f348a6b60f3f9d667",
+      "overflow": {
+        "scrollWidth": 1280,
+        "innerWidth": 1280,
+        "bodyScrollWidth": 1280
+      },
+      "pageErrors": 0,
+      "requests": 1
+    },
+    {
+      "file": "reports/screenshots/v10-ux-workspace-hierarchy-after-mobile-light.png",
+      "state": "after",
+      "device": "mobile",
+      "theme": "light",
+      "width": 390,
+      "height": 942,
+      "sha256": "967bb2cc1bae0f4f97508e63abc74f30c513e86780ace7922964994cec2163df",
+      "overflow": {
+        "scrollWidth": 390,
+        "innerWidth": 390,
+        "bodyScrollWidth": 390
+      },
+      "pageErrors": 0,
+      "requests": 1
+    },
+    {
+      "file": "reports/screenshots/v10-ux-workspace-hierarchy-after-desktop-dark.png",
+      "state": "after",
+      "device": "desktop",
+      "theme": "dark",
+      "width": 1280,
+      "height": 900,
+      "sha256": "61e17e977d72e5f2f0020233ba36257f3d3f00a06eeb2ba8928ef59601d73738",
+      "overflow": {
+        "scrollWidth": 1280,
+        "innerWidth": 1280,
+        "bodyScrollWidth": 1280
+      },
+      "pageErrors": 0,
+      "requests": 1
+    },
+    {
+      "file": "reports/screenshots/v10-ux-workspace-hierarchy-after-mobile-dark.png",
+      "state": "after",
+      "device": "mobile",
+      "theme": "dark",
+      "width": 390,
+      "height": 942,
+      "sha256": "ab44fad5d16d59e54c952c6bd0f6846a6f171ecb53927b5ada5762d734d6a471",
+      "overflow": {
+        "scrollWidth": 390,
+        "innerWidth": 390,
+        "bodyScrollWidth": 390
+      },
+      "pageErrors": 0,
+      "requests": 1
+    }
+  ]
+}

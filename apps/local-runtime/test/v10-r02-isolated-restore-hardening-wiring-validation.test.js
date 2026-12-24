@@ -754,9 +754,9 @@ test('W581 independent validation — real temp createApp + loopback synthetic I
   // ----- target exists and passes independent receipt/manifest/account checks -----
   assert.equal(existsSync(targetDir), true, 'the isolated target must now exist');
   assert.equal(verifyRestoreAuditChain({ targetDir }).ok, true);
-  const runtimeVerified = verifyRestoreRuntimeManifest({ targetDir });
+  const runtimeVerified = verifyRestoreRuntimeManifest({ targetDir, passphrase: PASSPHRASE });
   assert.equal(runtimeVerified.ok, true);
-  const accountVerified = verifyRestoreAccountEvidence({ targetDir });
+  const accountVerified = verifyRestoreAccountEvidence({ targetDir, passphrase: PASSPHRASE });
   assert.equal(accountVerified.ok, true);
   assert.equal(accountVerified.accountId, accountId);
   assert.equal(accountVerified.ledgerDigest, apply.body.accountEvidence.ledgerDigest);
@@ -777,14 +777,18 @@ test('W581 independent validation — real temp createApp + loopback synthetic I
   assert.equal(transform('spending_authorizations').changedCount, 1);
   assert.equal(transform('compute_nodes').changedCount, 2);
   assert.equal(transform('shall_offline_outbox').changedCount, 2);
-  // w582 expanded the hardening policy from 9 to 19 tables. Four of the ten
-  // newly covered tables are seeded active in this fixture and must change.
+  // w582 expanded the hardening policy from 9 to 19 tables; W581-F4 adds
+  // preview_sessions (20) and the w680 remaining-authority slice adds six more
+  // (39 tables in policy). Four of the w582-added tables are seeded active in
+  // this fixture and must change; preview_sessions and the six w680 tables
+  // have no rows in this fixture (their own focused test covers populated rows).
   assert.equal(transform('compute_leases').changedCount, 1);
   assert.equal(transform('task_leases').changedCount, 1);
   assert.equal(transform('game_build_jobs').changedCount, 1);
   assert.equal(transform('autopilot_runs').changedCount, 1);
-  assert.equal(report.hardening.transformations.length, 19, 'all 19 hardening-policy tables are reported');
-  assert.equal(report.hardening.totals.tablesInPolicy, 19);
+  assert.equal(transform('preview_sessions').changedCount, 0);
+  assert.equal(report.hardening.transformations.length, 39, 'all 39 hardening-policy tables are reported');
+  assert.equal(report.hardening.totals.tablesInPolicy, 39);
   assert.equal(report.hardening.totals.rowsChanged, 20);
   assert.equal(report.hardening.totals.tablesChanged, 13);
   const reportEvidence = JSON.stringify(report);
@@ -1250,8 +1254,8 @@ test('W581 independent validation — wrong passphrase, tampered, truncated, emp
   assert.equal(retryApply.accountEvidence.status, 'verified');
   assert.equal(existsSync(failedTarget), true, 'clean retry created the previously unavailable target');
   assert.equal(verifyRestoreAuditChain({ targetDir: failedTarget }).ok, true);
-  assert.equal(verifyRestoreRuntimeManifest({ targetDir: failedTarget }).ok, true);
-  assert.equal(verifyRestoreAccountEvidence({ targetDir: failedTarget }).ok, true);
+  assert.equal(verifyRestoreRuntimeManifest({ targetDir: failedTarget, passphrase: PASSPHRASE }).ok, true);
+  assert.equal(verifyRestoreAccountEvidence({ targetDir: failedTarget, passphrase: PASSPHRASE }).ok, true);
   assert.equal(logicalDbFingerprint(fixture.dbPath).sha256, liveBefore.sha256, 'clean retry did not touch the live source');
 
   // ---- post-seal target-row tamper: the sealed runtime manifest must reject it ----
@@ -1322,7 +1326,7 @@ test('W581 independent validation — legacy no-ledger archive is restored, verd
   assert.equal(applied.restoredRuntimeStarted, false);
   assert.equal(existsSync(fixture.targetDir), true);
   assert.equal(verifyRestoreAuditChain({ targetDir: fixture.targetDir }).ok, true);
-  assert.equal(verifyRestoreRuntimeManifest({ targetDir: fixture.targetDir }).ok, true);
+  assert.equal(verifyRestoreRuntimeManifest({ targetDir: fixture.targetDir, passphrase: PASSPHRASE }).ok, true);
   assert.equal(logicalDbFingerprint(fixture.dbPath).sha256, liveBefore.sha256, 'live source rows unchanged');
   assert.equal(co.readiness().lastOutcome.verdict, 'blocked');
   assert.equal(co.readiness().lastOutcome.ok, false);
@@ -1385,7 +1389,7 @@ test('W581 independent validation — interrupted migration (partial schema writ
   assert.equal(retried.accountEvidence.status, 'verified');
   assert.equal(existsSync(targetDir), true, 'clean retry created the same target path');
   assert.equal(verifyRestoreAuditChain({ targetDir }).ok, true);
-  assert.equal(verifyRestoreRuntimeManifest({ targetDir }).ok, true);
+  assert.equal(verifyRestoreRuntimeManifest({ targetDir, passphrase: PASSPHRASE }).ok, true);
   const targetDb = new DatabaseSync(join(targetDir, 'shall-control-center.db'), { readOnly: true });
   try {
     assert.equal(targetDb.prepare("SELECT COUNT(*) c FROM sqlite_master WHERE type = 'table' AND name = 'w581_interrupted_probe'").get().c, 0,
@@ -1399,18 +1403,18 @@ test('W581 independent validation — interrupted migration (partial schema writ
 //          scan is no longer the only gate. A credential-shaped value inside
 //          workforce_settings.value_json is detected by JSON path, preview
 //          reports the refusal without echoing the value, and no target DB is
-//          published. After removing the probe the remaining non-policy
-//          preview_sessions row is still copied verbatim and the 19-table
-//          hardening policy (w582) is unchanged.
+//          published. After removing the probe the remaining preview_sessions
+//          row is hardened by the (now 39-table) policy: the restored open
+//          session is revoked and no longer operable.
 // ---------------------------------------------------------------------------
 
-test('W581-F3 fixed — a credential-shaped JSON value is refused fail-closed by preview/restore with a redacted table/column/path report and never published; 19-table hardening and non-policy rows are otherwise unchanged', {
+test('W581-F3 fixed — a credential-shaped JSON value is refused fail-closed by preview/restore with a redacted table/column/path report and never published; 39-table hardening revokes the restored preview session', {
   timeout: 300_000,
 }, (t) => {
   const fixture = createCoordinatorFixture(t, { ledgerState: 'granted' });
   const SECRET_SHAPED_VALUE = 'W581_JSON_COLUMN_SECRET_SHAPED_MARKER_0000000000000000000000000000000000';
   mutateDb(fixture.dbPath, (db) => {
-    // A real active preview session (not in EXCLUDED_TABLE_ROWS, not in the
+    // A real active preview session (not in EXCLUDED_TABLE_ROWS; it IS in the
     // hardening policy) and a token-shaped string inside a JSON column.
     db.prepare(`INSERT INTO preview_sessions(id,project_id,title,preview_kind,environment,last_activity_at,status)
       VALUES (?,?,?,?,?,?,?)`).run('preview_w581_active', 'p_w581', 'W581 active preview', 'browser', 'synthetic', AT, 'active');
@@ -1456,8 +1460,8 @@ test('W581-F3 fixed — a credential-shaped JSON value is refused fail-closed by
   assert.equal(logicalDbFingerprint(fixture.dbPath).sha256, liveBefore.sha256, 'live source rows unchanged after refusal');
 
   // Remove only the credential-shaped probe. The clean archive must restore,
-  // the non-policy preview_sessions row stays active, and the 19-table w582
-  // hardening policy is unchanged.
+  // the preview_sessions row is now covered by the hardening policy, and the
+  // 39-table policy reports it alongside the w582 tables.
   mutateDb(fixture.dbPath, (db) => db.prepare('DELETE FROM workforce_settings WHERE key = ?').run('w581.json_secret_probe'));
   const liveAfterProbeRemoved = logicalDbFingerprint(fixture.dbPath);
   const firstArchivePath = fixture.archivePath;
@@ -1474,14 +1478,22 @@ test('W581-F3 fixed — a credential-shaped JSON value is refused fail-closed by
   const reportRaw = readFileSync(join(fixture.targetDir, 'restore-audit', 'recovery-report.json'), 'utf8');
   const report = JSON.parse(reportRaw);
   assert.equal(report.hardening.applied, true);
-  assert.equal(report.hardening.totals.tablesInPolicy, 19);
+  assert.equal(report.hardening.totals.tablesInPolicy, 39);
   assert.deepEqual(report.hardening.transformations.map((entry) => entry.table).sort(), [
-    'agent_assignments', 'approvals', 'autopilot_runs', 'compute_leases', 'compute_nodes', 'devices',
-    'game_build_jobs', 'goals', 'handoff_packages', 'permission_grants', 'prompt_runs',
+    'agent_assignments', 'agent_definitions', 'agent_handoffs', 'agent_integrations', 'approvals',
+    'autopilot_runs', 'compute_leases', 'compute_nodes', 'device_policies', 'devices',
+    'feature_overrides', 'game_budgets', 'game_build_jobs', 'game_monetization_policies',
+    'game_sandbox_entitlements', 'game_sandbox_wallets', 'goals', 'handoff_packages',
+    'model_champions', 'model_installations', 'objectives', 'permission_grants',
+    'permission_proposals', 'plugins', 'preview_sessions', 'proactive_scan_settings',
+    'project_agent_availability', 'project_devices', 'prompt_runs', 'providers',
     'schedule_occurrences', 'schedule_runs', 'schedules', 'shall_offline_outbox',
-    'spending_authorizations', 'task_leases', 'watchdog_recovery_checkpoints', 'worktrees',
-  ], 'exactly the nineteen w582 hardening-policy tables are reported');
-  assert.equal(report.hardening.transformations.some((entry) => entry.table === 'preview_sessions'), false);
+    'spending_authorizations', 'task_leases', 'tenant_plans', 'watchdog_recovery_checkpoints',
+    'worktrees',
+  ], 'exactly the thirty-nine hardening-policy tables are reported');
+  const previewTransform = report.hardening.transformations.find((entry) => entry.table === 'preview_sessions');
+  assert.equal(previewTransform.changedCount, 1);
+  assert.deepEqual(previewTransform.changedRows, ['preview_w581_active']);
   assert.equal(report.hardening.credentialScan.valueScan.ok, true);
   assert.equal(report.hardening.credentialScan.valueScan.findingCount, 0);
   assert.ok(report.hardening.credentialScan.valueScan.scanned.textValues > 0, 'the content scan really scanned text values');
@@ -1503,12 +1515,18 @@ test('W581-F3 fixed — a credential-shaped JSON value is refused fail-closed by
   assert.equal(JSON.stringify(report.runtimeManifest).includes(SECRET_SHAPED_VALUE), false,
     'the secret value is not in the sealed manifest');
   assert.equal(verifyRestoreAuditChain({ targetDir: fixture.targetDir }).ok, true);
-  assert.equal(verifyRestoreRuntimeManifest({ targetDir: fixture.targetDir }).ok, true);
+  assert.equal(verifyRestoreRuntimeManifest({ targetDir: fixture.targetDir, passphrase: PASSPHRASE }).ok, true);
 
   const targetDb = new DatabaseSync(join(fixture.targetDir, 'shall-control-center.db'), { readOnly: true });
   try {
-    assert.equal(targetDb.prepare('SELECT status FROM preview_sessions WHERE id = ?').get('preview_w581_active').status, 'active',
-      'non-policy preview session row is copied verbatim (not rewritten by the hardening policy)');
+    const previewRow = targetDb.prepare('SELECT status, control_owner, current_operation, ended_at, ended_reason, updated_at FROM preview_sessions WHERE id = ?')
+      .get('preview_w581_active');
+    assert.equal(previewRow.status, 'revoked', 'restored open preview session is revoked by the hardening policy');
+    assert.equal(previewRow.control_owner, 'owner');
+    assert.equal(previewRow.current_operation, null);
+    assert.equal(previewRow.ended_at, report.hardening.at);
+    assert.equal(previewRow.updated_at, report.hardening.at);
+    assert.equal(previewRow.ended_reason, 'isolated restore: pending owner reconciliation');
     assert.equal(targetDb.prepare('SELECT COUNT(*) AS c FROM workforce_settings WHERE key = ?').get('w581.json_secret_probe').c, 0);
   } finally { targetDb.close(); }
 });

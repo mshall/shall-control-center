@@ -1,0 +1,117 @@
+{
+  "task": "V10 UX-RICH — rich responses UX slice",
+  "generatedAt": "2026-12-24T08:16:18.434Z",
+  "syntheticOnly": true,
+  "modelCalls": 0,
+  "checks": {
+    "stableIdBefore": {
+      "id": "msg-pr_fc46e51c-18bc0lj-b3",
+      "view": "table",
+      "kind": "simple"
+    },
+    "afterToggle": {
+      "id": "msg-pr_fc46e51c-18bc0lj-b3",
+      "view": "original",
+      "stored": "original",
+      "focusBlock": "msg-pr_fc46e51c-18bc0lj-b3",
+      "focusView": "original"
+    },
+    "afterChunk": {
+      "id": "msg-pr_fc46e51c-18bc0lj-b3",
+      "view": "original",
+      "stored": "original",
+      "rows": 3,
+      "focusBlock": "msg-pr_fc46e51c-18bc0lj-b3",
+      "focusView": "original"
+    },
+    "afterCellChunk": {
+      "id": "msg-pr_fc46e51c-18bc0lj-b3",
+      "view": "table",
+      "action": "copy-cell",
+      "label": "Copy cell: row 2, Item",
+      "actionBlock": "msg-pr_fc46e51c-18bc0lj-b3"
+    },
+    "passed": true
+  },
+  "shots": [
+    {
+      "state": "desktop-1440-light",
+      "file": "reports/evidence/v10-ux-rich-responses/screenshots/v10-ux-rich-desktop-1440-light.png",
+      "sha256": "53310d47ba508b9585ff052eb35841932ddfcbfcde8dfafeef00361d5fefc698",
+      "bytes": 166460,
+      "measured": {
+        "theme": "light",
+        "docOverflow": 0,
+        "viewOverflow": 0,
+        "comparisonColumns": [
+          "#",
+          "Item",
+          "Cost",
+          "Latency",
+          "Notes"
+        ],
+        "darkTheme": "rgba(0, 0, 0, 0)"
+      }
+    },
+    {
+      "state": "desktop-1440-dark",
+      "file": "reports/evidence/v10-ux-rich-responses/screenshots/v10-ux-rich-desktop-1440-dark.png",
+      "sha256": "e17acb8a63740393924ce3f8c477cce881ed9e66c6fe9f6884d938ee587caa51",
+      "bytes": 166648,
+      "measured": {
+        "theme": "dark",
+        "docOverflow": 0,
+        "viewOverflow": 0,
+        "comparisonColumns": [
+          "#",
+          "Item",
+          "Cost",
+          "Latency",
+          "Notes"
+        ],
+        "darkTheme": "rgba(0, 0, 0, 0)"
+      }
+    },
+    {
+      "state": "phone-390-light",
+      "file": "reports/evidence/v10-ux-rich-responses/screenshots/v10-ux-rich-phone-390-light.png",
+      "sha256": "861f199de5ed414e45d791e219daf92e062b9703b1b60e1cf88b553bc51b6b5c",
+      "bytes": 56959,
+      "measured": {
+        "theme": "light",
+        "docOverflow": 0,
+        "viewOverflow": 0,
+        "comparisonColumns": [
+          "#",
+          "Item",
+          "Cost",
+          "Latency",
+          "Notes"
+        ],
+        "darkTheme": "rgba(0, 0, 0, 0)"
+      }
+    },
+    {
+      "state": "phone-390-dark",
+      "file": "reports/evidence/v10-ux-rich-responses/screenshots/v10-ux-rich-phone-390-dark.png",
+      "sha256": "c5cb191dff9f369936c1135112785a93521239d46dd4df3b3ea017b9c691a9bb",
+      "bytes": 56906,
+      "measured": {
+        "theme": "dark",
+        "docOverflow": 0,
+        "viewOverflow": 0,
+        "comparisonColumns": [
+          "#",
+          "Item",
+          "Cost",
+          "Latency",
+          "Notes"
+        ],
+        "darkTheme": "rgba(0, 0, 0, 0)"
+      }
+    }
+  ],
+  "pageErrors": [],
+  "consoleErrors": [],
+  "browserVersion": "161.0.8219.4"
+}

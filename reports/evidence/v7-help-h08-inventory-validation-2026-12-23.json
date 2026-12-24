@@ -69,7 +69,7 @@
     "h08InventoryDoc": "docs/implementation/workstreams/v10-h08-help-ui-inventory.md"
   },
   "pinnedInputs": {
-    "v3ClientSha256": "742697b4f5897ef618667e7045fb6567943fd41ca67af296fc906fa674c04a20",
+    "v3ClientSha256": "e2399455d8d15b1dcb10a267095e996510029428b1ed9b101b5f43573d49ca92",
     "helpSourceSha256": "cda7202db5071dd6d7a1d85980727404ea02d0018ccf98d7cf122b6096a144d2",
     "h08InventorySha256": "5b275cfa7b6b2caac83e712d1a330fe536998e922514fbd3936b64073de8a48c",
     "w487AuditEvidenceSha256": "45fb5aaecf73bffbf4fad36cb29c4fa41d6d94c9178947654d3513a9839a1d09",
@@ -268,7 +268,13 @@
     "pinsRefreshedByW635": "w635-help-v146-fixes",
     "pinsRefreshedByW648": "w648-qualification-ui-copy",
     "pinsRefreshedByW649": "w649-permission-rehearsal",
-    "pinsRefreshedByW652": "w652-faultlab-wiring"
+    "pinsRefreshedByW652": "w652-faultlab-wiring",
+    "pinsRefreshedByW678": "w678-current-pins",
+    "pinsRefreshedByW678Final": "w678-current-pins-final",
+    "pinsRefreshedByW678HelpUiScope": "w678-current-pins-scope",
+    "pinsRefreshedByW678HelpUiFixes": "w678-current-pins-fixes",
+    "pinsRefreshedByW678Marketplace": "w678-current-pins-marketplace",
+    "pinsRefreshedByW678MarketplaceUi": "w678-current-pins-marketplace-ui"
   },
   "recomputedCounts": {
     "totalControls": 1039,
@@ -2208,6 +2214,262 @@
       "beforeLines": 33240,
       "lines": 33241,
       "summary": "Qualification-evidence UI copy and data-driven pass label updated for the fifth wired pure core faultLab; the read-only qualification evidence wiring adds the persisted v7.qualification.faultLab.v1 bundle evaluation with full sealed-catalog coverage gating. No app.js route/auth change and no Help source/content or hook-table change."
+    },
+    "unchangedInputs": [
+      "helpSourceSha256",
+      "h08InventorySha256",
+      "w487AuditEvidenceSha256",
+      "h08RefreshDocSha256",
+      "h08InventoryDocSha256",
+      "w487AuditDocSha256",
+      "helpSourceVersion"
+    ],
+    "reviewUnchanged": {
+      "reviewed": false,
+      "criticalSafetyArticles": 18,
+      "independentReview": "0/18",
+      "coverageGate": "RED",
+      "benchmarkReviewed": false
+    },
+    "helpContentEdited": false,
+    "noUiHookChanges": true,
+    "h08InventoryUnchanged": true,
+    "noGoClaimed": true
+  },
+  "pinRefreshW678": {
+    "by": "w678-current-pins",
+    "task": "CURRENT-PINS-UX",
+    "branch": "swarm/current-validation-pins-ux",
+    "worktree": ".worktrees/worker-678-current-pins",
+    "baseCommit": "b0e012c80f5b7696b3faa1f4844214f53fe8f65a",
+    "asOf": "2026-12-24",
+    "reason": "Batch current-validation pin refresh after the integrated local-first UX wave since w652: w664/w677 workspace-tree view/search wiring + legacy rich-preference migration, w665 rich responses, w666 responsive shell, w667 searchable Help content + helpRuntime scoped search, w668 composer/queue sync, w671 Goal progress fixes and w675 Help audit fixes and w679 search-draft/save-serialization/stale-snapshot fixes (a8364714) changed apps/local-runtime/src/v3-client.js to 33,514 lines / 2,847,346 bytes / c6b45e87…. docs/help/shall-help.v1.json and helpRuntime.js also moved after the sealed snapshot (live help source 622,186 bytes / b424d19d…, v1.4.6, reviewed:false) while the sealed evidence snapshot pin stays cda7202d…. The rendered H08 UI inventory, hook table (384 expanded specs / 132 trigger specs / 176 distinct helpIds), counts (1039 controls / 997 hooked / 42 missing / 95.96% RED / 164 ? triggers) and review state (reviewed:false, 18 critical pending, 0/18 independent, coverage RED, benchmark unreviewed) are unchanged. Pin refresh only: no product source edit and no release claim.",
+    "changedPins": [
+      "v3ClientSha256"
+    ],
+    "v3Client": {
+      "beforeSha256": "742697b4f5897ef618667e7045fb6567943fd41ca67af296fc906fa674c04a20",
+      "afterSha256": "c6b45e87041078b604d5cb7aa545373c101d872afc005d9423abcca7964f5168",
+      "beforeBytes": 2831781,
+      "bytes": 2847346,
+      "beforeLines": 33241,
+      "lines": 33514,
+      "summary": "Integrated local-first UX wave changed only the v3-client identity among the pinned inputs: workspace-tree view/search wiring and legacy rich-preference migration (w664/w677), rich responses (w665), responsive shell (w666), composer/queue sync (w668), Goal progress fixes (w671) Help search/contextual-help reads (w667/w675) and the w679 F1-F3 fixes (preserve search draft, serialize window saves, drop stale tree snapshots).  No app.js, Help hook table or rendered H08 inventory change."
+    },
+    "helpSource": {
+      "snapshotPinRetained": true,
+      "snapshotSha256": "cda7202db5071dd6d7a1d85980727404ea02d0018ccf98d7cf122b6096a144d2",
+      "liveSha256": "b424d19daec06aeba08fe58a70e5f59c6b29616c6deee3d656d3f21231f1edba",
+      "liveBytes": 622186,
+      "liveSemanticHash": "69918ba749109a5060b9083e829e07fbf7aad2b2717912c1c337747cd817a0ea",
+      "version": "1.4.6",
+      "reviewed": false,
+      "note": "w667 + w675 edited the live Help source after this snapshot was sealed; the sealed pinnedInputs.helpSourceSha256 (cda7202d…) is retained as history and the live digest is pinned separately in tests."
+    },
+    "unchangedInputs": [
+      "helpSourceSha256",
+      "h08InventorySha256",
+      "w487AuditEvidenceSha256",
+      "h08RefreshDocSha256",
+      "h08InventoryDocSha256",
+      "w487AuditDocSha256",
+      "helpSourceVersion"
+    ],
+    "reviewUnchanged": {
+      "reviewed": false,
+      "criticalSafetyArticles": 18,
+      "independentReview": "0/18",
+      "coverageGate": "RED",
+      "benchmarkReviewed": false
+    },
+    "helpContentEdited": true,
+    "noUiHookChanges": true,
+    "h08InventoryUnchanged": true,
+    "noGoClaimed": true
+  },
+  "pinRefreshW678Final": {
+    "by": "w678-current-pins-final",
+    "task": "CURRENT-PINS-UX",
+    "branch": "swarm/current-validation-pins-ux",
+    "worktree": ".worktrees/worker-678-current-pins",
+    "baseCommit": "e144ba0316d21ef4791cf78ab659a2472a0a4ddc",
+    "asOf": "2026-12-24",
+    "reason": "Post-integration current-validation re-pin at e144ba03 after w685 mobile polish (ef724b7b: compact phone topbar/composer, isolate RTL numeric chips) moved apps/local-runtime/src/v3-client.js to 33,520 lines / 2,847,906 bytes / 7a472df9…. The same integration adds w684 keyed restore-evidence authenticity (R02-W581-F2) + w686 independent audit, w680 F4 remainder and w682 live UX evidence. docs/help/shall-help.v1.json is unchanged (622,186 bytes / b424d19d…, v1.4.6, reviewed:false) and the sealed helpSourceSha256 snapshot pin stays cda7202d…. The rendered H08 UI inventory, hook table (384 expanded specs / 132 trigger specs / 176 distinct helpIds), counts (1039 controls / 997 hooked / 42 missing / 95.96% RED / 164 ? triggers) and review state (reviewed:false, 18 critical pending, 0/18 independent, coverage RED, benchmark unreviewed) are unchanged. Pin refresh only: no product source edit and no release claim.",
+    "changedPins": [
+      "v3ClientSha256"
+    ],
+    "v3Client": {
+      "beforeSha256": "c6b45e87041078b604d5cb7aa545373c101d872afc005d9423abcca7964f5168",
+      "afterSha256": "7a472df9b36bb0d98c23a4d7f814282426f6014f5cf22baf48c65a6055bf4073",
+      "beforeBytes": 2847346,
+      "bytes": 2847906,
+      "beforeLines": 33514,
+      "lines": 33520,
+      "summary": "w685 mobile polish moved only the v3-client identity among the pinned inputs: compact phone topbar/composer and RTL numeric-chip isolation (ef724b7b). No app.js, Help source/content, hook table, H08 inventory or review-state change."
+    },
+    "unchangedInputs": [
+      "helpSourceSha256",
+      "h08InventorySha256",
+      "w487AuditEvidenceSha256",
+      "h08RefreshDocSha256",
+      "h08InventoryDocSha256",
+      "w487AuditDocSha256",
+      "helpSourceVersion"
+    ],
+    "reviewUnchanged": {
+      "reviewed": false,
+      "criticalSafetyArticles": 18,
+      "independentReview": "0/18",
+      "coverageGate": "RED",
+      "benchmarkReviewed": false
+    },
+    "helpContentEdited": false,
+    "noUiHookChanges": true,
+    "h08InventoryUnchanged": true,
+    "noGoClaimed": true
+  },
+  "pinRefreshW678HelpUiScope": {
+    "by": "w678-current-pins-scope",
+    "task": "CURRENT-PINS-UX",
+    "branch": "swarm/current-validation-pins-ux",
+    "worktree": ".worktrees/worker-678-current-pins",
+    "baseCommit": "8eb2ade03182299c0d885f3128e3324d765119d3",
+    "asOf": "2026-12-24",
+    "reason": "Post-integration current-validation re-pin at 8eb2ade0 after w695 Help UI scope wiring (768e53f5: contextual ? opens GET /api/v1/help/context with helpId + verified screen, renders localized section/deep-link first, scopes Help search by helpId/screen with clear-scope and fail-closed invalid/zero state) moved apps/local-runtime/src/v3-client.js to 33,786 lines / 2,864,743 bytes / 7e311674…. The same integration adds w696 restore epoch fresh-approval + w697 audit (PASS) and W581-F4 residual hardening. docs/help/shall-help.v1.json is unchanged (622,186 bytes / b424d19d…, v1.4.6, reviewed:false) and the sealed helpSourceSha256 snapshot pin stays cda7202d…. The rendered H08 UI inventory, hook table (384 expanded specs / 132 trigger specs / 176 distinct helpIds), counts (1039 controls / 997 hooked / 42 missing / 95.96% RED / 164 ? triggers) and review state (reviewed:false, 18 critical pending, 0/18 independent, coverage RED, benchmark unreviewed) are unchanged; no live H08 browser re-run was performed. Pin refresh only: no product source edit and no release claim.",
+    "changedPins": [
+      "v3ClientSha256"
+    ],
+    "v3Client": {
+      "beforeSha256": "7a472df9b36bb0d98c23a4d7f814282426f6014f5cf22baf48c65a6055bf4073",
+      "afterSha256": "7e311674e4cc24cdd175875810efd8f6bef4f930b255055d243f3cc4e7eac4b0",
+      "beforeBytes": 2847906,
+      "bytes": 2864743,
+      "beforeLines": 33520,
+      "lines": 33786,
+      "summary": "w695 Help UI scope wiring moved only the v3-client identity among the pinned inputs: contextual help now calls the scoped /api/v1/help/context endpoint and Help Center search is scoped by helpId/screen with clear-scope and fail-closed invalid/zero states. No app.js, Help source/content, hook table, H08 inventory or review-state change."
+    },
+    "unchangedInputs": [
+      "helpSourceSha256",
+      "h08InventorySha256",
+      "w487AuditEvidenceSha256",
+      "h08RefreshDocSha256",
+      "h08InventoryDocSha256",
+      "w487AuditDocSha256",
+      "helpSourceVersion"
+    ],
+    "reviewUnchanged": {
+      "reviewed": false,
+      "criticalSafetyArticles": 18,
+      "independentReview": "0/18",
+      "coverageGate": "RED",
+      "benchmarkReviewed": false
+    },
+    "helpContentEdited": false,
+    "noUiHookChanges": true,
+    "h08InventoryUnchanged": true,
+    "noGoClaimed": true
+  },
+  "pinRefreshW678HelpUiFixes": {
+    "by": "w678-current-pins-fixes",
+    "task": "CURRENT-PINS-UX",
+    "branch": "swarm/current-validation-pins-ux",
+    "worktree": ".worktrees/worker-678-current-pins",
+    "baseCommit": "00c0baabfea1d2a8be4b7b261e0e1ad3e6d46b24",
+    "asOf": "2026-12-24",
+    "reason": "Post-integration current-validation re-pin at 00c0baab after w695 Help UI fixes for w699 F1/F2/F2-empty/F3 (39987273: reset invalid context, normalize blank helpId, restore search focus) and the w699 live audit evidence (852f6c32) moved apps/local-runtime/src/v3-client.js to 33,802 lines / 2,865,675 bytes / 906baa76…. docs/help/shall-help.v1.json is unchanged (622,186 bytes / b424d19d…, v1.4.6, reviewed:false) and the sealed helpSourceSha256 snapshot pin stays cda7202d…. The rendered H08 UI inventory, hook table (384 expanded specs / 132 trigger specs / 176 distinct helpIds), counts (1039 controls / 997 hooked / 42 missing / 95.96% RED / 164 ? triggers) and review state (reviewed:false, 18 critical pending, 0/18 independent, coverage RED, benchmark unreviewed) are unchanged; no live H08 browser re-run was performed. Pin refresh only: no product source edit and no release claim.",
+    "changedPins": [
+      "v3ClientSha256"
+    ],
+    "v3Client": {
+      "beforeSha256": "7e311674e4cc24cdd175875810efd8f6bef4f930b255055d243f3cc4e7eac4b0",
+      "afterSha256": "906baa7656529a7c60d96d847ea0c17a46411fb2b8e4ebf3f2c827972f5c4f36",
+      "beforeBytes": 2864743,
+      "bytes": 2865675,
+      "beforeLines": 33786,
+      "lines": 33802,
+      "summary": "w699 F1/F2/F2-empty/F3 Help UI fixes moved only the v3-client identity among the pinned inputs: reset invalid context, normalize blank helpId, restore search focus; w699 independent live audit evidence added. No app.js, Help source/content, hook table, H08 inventory or review-state change."
+    },
+    "unchangedInputs": [
+      "helpSourceSha256",
+      "h08InventorySha256",
+      "w487AuditEvidenceSha256",
+      "h08RefreshDocSha256",
+      "h08InventoryDocSha256",
+      "w487AuditDocSha256",
+      "helpSourceVersion"
+    ],
+    "reviewUnchanged": {
+      "reviewed": false,
+      "criticalSafetyArticles": 18,
+      "independentReview": "0/18",
+      "coverageGate": "RED",
+      "benchmarkReviewed": false
+    },
+    "helpContentEdited": false,
+    "noUiHookChanges": true,
+    "h08InventoryUnchanged": true,
+    "noGoClaimed": true
+  },
+  "pinRefreshW678Marketplace": {
+    "by": "w678-current-pins-marketplace",
+    "task": "CURRENT-PINS-UX",
+    "branch": "swarm/current-validation-pins-ux",
+    "worktree": ".worktrees/worker-678-current-pins",
+    "baseCommit": "4a70983db5efd73e6de5e7ee4fa19740ddacfe2e",
+    "asOf": "2026-12-24",
+    "reason": "Batch current-validation pin refresh at 4a70983d after integrating remote main 94caa706 marketplace/commercial-terms changes: apps/local-runtime/src/v3-client.js moved to 33,853 lines / 2,871,868 bytes / b23bc57d… and app.js moved to 16,290 lines / 1,004,369 bytes / 6fee0fef…; marketplace migrations 0070/0071 took applied count to 70 (head 0071_v8_marketplace_favorites_collections). docs/help/shall-help.v1.json is unchanged (622,186 bytes / b424d19d…, v1.4.6, reviewed:false); sealed helpSourceSha256 pin cda7202d… and H08 inventory (1039/997/42/95.96% RED/164, hook table 384/132/176, review state) are unchanged; no live H08 browser re-run performed. Pin refresh only: no product source edit and no release claim.",
+    "changedPins": [
+      "v3ClientSha256"
+    ],
+    "v3Client": {
+      "beforeSha256": "906baa7656529a7c60d96d847ea0c17a46411fb2b8e4ebf3f2c827972f5c4f36",
+      "afterSha256": "b23bc57d2bc2f23bfe765a213013db15a4439bd7c51f84a8d882f1e111f88677",
+      "beforeBytes": 2865675,
+      "bytes": 2871868,
+      "beforeLines": 33802,
+      "lines": 33853,
+      "summary": "Marketplace/commercial integration moved the v3-client identity: Favorites list toggle + commercial terms wiring. No Help source/content, hook table, H08 inventory or review-state change."
+    },
+    "unchangedInputs": [
+      "helpSourceSha256",
+      "h08InventorySha256",
+      "w487AuditEvidenceSha256",
+      "h08RefreshDocSha256",
+      "h08InventoryDocSha256",
+      "w487AuditDocSha256",
+      "helpSourceVersion"
+    ],
+    "reviewUnchanged": {
+      "reviewed": false,
+      "criticalSafetyArticles": 18,
+      "independentReview": "0/18",
+      "coverageGate": "RED",
+      "benchmarkReviewed": false
+    },
+    "helpContentEdited": false,
+    "noUiHookChanges": true,
+    "h08InventoryUnchanged": true,
+    "noGoClaimed": true
+  },
+  "pinRefreshW678MarketplaceUi": {
+    "by": "w678-current-pins-marketplace-ui",
+    "task": "CURRENT-PINS-UX",
+    "branch": "swarm/current-validation-pins-ux",
+    "worktree": ".worktrees/worker-678-current-pins",
+    "baseCommit": "ea403fed9a9045157a76ca81fdf72bd1ca62746c",
+    "asOf": "2026-12-24",
+    "reason": "Post-integration current-validation re-pin at ea403fed after merging remote main 2276f2ef marketplace UI/skill docs (Providers view + six provider descriptors, fixture provider adapter, marketplace collections/validate UI, global shall-marketplace agent skill docs) moved apps/local-runtime/src/v3-client.js to 33,892 lines / 2,877,143 bytes / e2399455…. app.js unchanged 16,290 lines / 1,004,369 bytes / 6fee0fef…; docs/help/shall-help.v1.json unchanged (622,186 bytes / b424d19d…, v1.4.6, reviewed:false); sealed helpSourceSha256 pin cda7202d… and H08 inventory (1039/997/42/95.96% RED/164, hook table 384/132/176, review state) unchanged; no live H08 browser re-run performed. Pin refresh only: no product source edit and no release claim.",
+    "changedPins": [
+      "v3ClientSha256"
+    ],
+    "v3Client": {
+      "beforeSha256": "b23bc57d2bc2f23bfe765a213013db15a4439bd7c51f84a8d882f1e111f88677",
+      "afterSha256": "e2399455d8d15b1dcb10a267095e996510029428b1ed9b101b5f43573d49ca92",
+      "beforeBytes": 2871868,
+      "bytes": 2877143,
+      "beforeLines": 33853,
+      "lines": 33892,
+      "summary": "Marketplace Phase 2 UI/skill docs moved only the v3-client identity among the pinned inputs: Providers view toggle + six provider cards, fixture provider adapter contract, Collections/Validate UI, shall-marketplace skill docs. No app.js, Help source/content, hook table, H08 inventory or review-state change."
     },
     "unchangedInputs": [
       "helpSourceSha256",

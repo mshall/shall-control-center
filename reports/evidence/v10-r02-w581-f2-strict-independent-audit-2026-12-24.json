@@ -1,0 +1,153 @@
+{
+  "schema": "shall.v10-r02-w581-f2-strict-independent-audit.v1",
+  "task": "R02-W581-F2-STRICT-AUDIT",
+  "worker": "w690-r02-f2-strict-audit",
+  "asOf": "2026-12-24",
+  "verdict": "PASS_WITH_FINDINGS",
+  "acceptance": "NOT_R02_C4_ACCEPTANCE_NOT_A_GO",
+  "w581F2StillOpen": true,
+  "subject": {
+    "commit": "58cc08f396b1979243c7d31b958fe782b077562b",
+    "base": "60a1a219e1ec4682e54cad1d992719946aab1aed",
+    "branch": "swarm/r02-f2-strict",
+    "summary": "fix(v10): fail closed restore authenticity without key (R02-W581-F2-STRICT-AUTH)",
+    "diffStat": "25 files changed, 843 insertions(+), 128 deletions(-)"
+  },
+  "audit": {
+    "branch": "swarm/r02-f2-strict-audit",
+    "worktree": ".worktrees/worker-690-r02-f2-strict-audit",
+    "localOnly": true,
+    "keychainFree": true,
+    "syntheticTempFixturesOnly": true,
+    "networkUsed": false,
+    "productSourceEdited": false,
+    "existingTestsEdited": false,
+    "existingDocsEdited": false,
+    "ledgerEdited": false
+  },
+  "changedSemanticsAudited": {
+    "rawOkIsAuthenticatedTrue": true,
+    "noKeyKeyedRuntimeAndAccountOkFalse": true,
+    "noKeyKeyedConsistencyOkTrue": true,
+    "noKeyKeyedAuthenticatedFalse": true,
+    "noKeyKeyedStatusKeyRequired": true,
+    "noKeyLegacyRuntimeAndAccountOkFalse": true,
+    "noKeyLegacyConsistencyOkTrue": true,
+    "noKeyLegacyStatusLegacyUnkeyed": true,
+    "verifyRestoreEvidenceAuthenticityUnchanged": true,
+    "verifyRestoreEvidenceAuthenticityBaseSha256": "512b6917ae304f5ae7720cf44dc658a78e88449b319780d3bef669f5f076a75e",
+    "verifyRestoreEvidenceAuthenticityHeadSha256": "512b6917ae304f5ae7720cf44dc658a78e88449b319780d3bef669f5f076a75e",
+    "adapterRuntimeRejectsAnyAuthenticatedNotTrue": true,
+    "adapterRuntimeProblem": "runtime_manifest_authenticity_unverified",
+    "adapterAccountRejectsAnyAuthenticatedNotTrue": true,
+    "adapterAccountProblem": "account_evidence_authenticity_unverified",
+    "evaluatorAlwaysRequiresAuthenticatedTrue": true,
+    "oldRequiresVerificationGateRemoved": true,
+    "evaluatorBlockedProblem": "restore_authenticity_unverified",
+    "blockerCarriesAuthenticityStatus": true,
+    "v7ApplyPassphraseThreadedToVerifyRuntime": true,
+    "v7ApplyPassphraseThreadedToVerifyAccount": true,
+    "v7ApplyPassphraseThreadedToEvaluate": true,
+    "noPassphraseOrDerivedKeyStoredOrEchoed": true
+  },
+  "findings": [
+    {
+      "id": "W690-F2-A-1",
+      "severity": "Low",
+      "introducedByW687": false,
+      "type": "residual symmetric-MAC boundary",
+      "summary": "A backup-passphrase holder can recompute the HMAC tag over a report-only dataLoss lie and re-hash the tip; the keyed verifier accepts and the evaluator returns pass/0 blockers. No OS/hardware key, no host attestation, no non-repudiation. Documented residual, not a w687 regression."
+    },
+    {
+      "id": "W690-F2-A-2",
+      "severity": "Low",
+      "introducedByW687": false,
+      "type": "residual no-key legacy/stripping indistinguishability (fail-closed)",
+      "summary": "A stripped claim is legacy-unkeyed exactly like genuine historical legacy evidence to a no-key verifier. w687 makes both non-accepting: raw ok:false with consistencyOk:true, adapters omit evidence and flag authenticity unverified, evaluator blocked with exactly one restore_authenticity_unverified blocker and never pass/0 blockers. Boundary is visibility-only now."
+    },
+    {
+      "id": "W690-F2-A-3",
+      "severity": "Info",
+      "introducedByW687": false,
+      "type": "passphrase in memory",
+      "summary": "No key is persisted; v7 apply reuses the owner-supplied apply passphrase for all three key-aware calls. Later unattended verification without re-entering the passphrase is intentionally impossible."
+    },
+    {
+      "id": "W690-F2-A-4",
+      "severity": "Info",
+      "introducedByW687": false,
+      "type": "static source coupling observation",
+      "summary": "Adapters check authenticity.authenticated !== true rather than also checking authoritative.ok; both raw verifiers now define ok exactly as authenticated === true and the strict tests pin both. Not a defect."
+    }
+  ],
+  "checks": {
+    "keyedNoKeyRawKeyRequired": true,
+    "keyedNoKeyRawRuntimeAccountOkFalseConsistencyTrue": true,
+    "keyedNoKeyAdapterRuntimeUnverifiedOmitted": true,
+    "keyedNoKeyAdapterAccountUnverifiedOmitted": true,
+    "keyedNoKeyEvaluatorBlockedWithOneAuthBlocker": true,
+    "keyedNullKeySameAsNoKey": true,
+    "keyedCorrectKeyRawAdapterEvaluatorPass": true,
+    "keyedCorrectKeyEvaluatorZeroBlockers": true,
+    "keyedCorrectKeyAdaptersEvidencePresent": true,
+    "keyedNoPassphraseOrDerivedKeyStoredInTargetTree": true,
+    "keyedNoPassphraseOrDerivedKeyEchoedInResults": true,
+    "v7ApplyBehaviourallyPassesWithPassphrase": true,
+    "v7ApplyRuntimeAuthenticatedKeyedVerified": true,
+    "v7ApplyAccountVerifiedAuthenticatedKeyedVerified": true,
+    "v7ApplyZeroBlockersAndNoSecretEcho": true,
+    "stripClaimRehashedChainOk": true,
+    "stripClaimRawLegacyUnkeyedWithAndWithoutKey": true,
+    "stripClaimRawWithSuppliedKeyRuntimeAccountThrowUnkeyed": true,
+    "stripClaimAdapterNoKeyLegacyUnverifiedOmitted": true,
+    "stripClaimAdapterWithKeyFailsClosed": true,
+    "stripClaimEvaluatorNoKeyBlockedExactlyOneAuthBlocker": true,
+    "stripClaimEvaluatorSuppliedKeyBlockedExactlyOneAuthBlocker": true,
+    "stripClaimEvaluatorNeverPassOrZeroBlockers": true,
+    "wrongKeyRawAuthenticityFailedNoEcho": true,
+    "wrongKeyAdapterRuntimeAccountFailClosed": true,
+    "wrongKeyEvaluatorBlockedStatusFailedErrorCode": true,
+    "reportOnlyTamperChainRelinkedOk": true,
+    "reportOnlyTamperNoKeyRuntimeAccountOkFalseConsistencyTrue": true,
+    "reportOnlyTamperKeyedAuthenticityFailed": true,
+    "reportOnlyTamperEvaluatorBlockedWithAndWithoutKey": true,
+    "fullyConsistentRewriteChainOk": true,
+    "fullyConsistentRewriteUnkeyedConsistencyOkTrue": true,
+    "fullyConsistentRewriteKeyedAuthenticityFailed": true,
+    "fullyConsistentRewriteEvaluatorBlockedWithAuthAndDataRowHashMismatch": true,
+    "symmetricMacBoundaryReproducedPassphraseHolderRetag": true,
+    "symmetricMacBoundaryNoKeyStillBlocked": true,
+    "sourceGuardsRawOkBothEqualAuthenticatedTrue": true,
+    "sourceGuardsOldGateRemoved": true,
+    "sourceGuardsV7PassphraseThreadedAllThreeCalls": true,
+    "existing20UpdatedTestsNoTestRemoved": true,
+    "existing20UpdatedTestsAssertionsAdded": 114,
+    "existing20UpdatedTestsAssertionsRemoved": 91,
+    "existing20UpdatedTestsOnlyKeyedPassOrStricterExpectations": true
+  },
+  "tests": {
+    "independentAudit": { "tests": 4, "pass": 4, "fail": 0, "skipped": 0 },
+    "r02KeychainFreeMatrix": { "files": 34, "tests": 170, "pass": 167, "fail": 0, "skipped": 3 },
+    "r02OptInEnvGated": { "files": 3, "tests": 3, "pass": 3, "fail": 0 },
+    "shallBackup": { "tests": 65, "pass": 65, "fail": 0 },
+    "restoreDrill": { "tests": 42, "pass": 42, "fail": 0 }
+  },
+  "secretScan": {
+    "findings": 0,
+    "trackedTextFiles": 2421,
+    "command": "node scripts/secret-scan.mjs"
+  },
+  "diffCheck": "clean",
+  "filesAdded": [
+    "apps/local-runtime/test/v10-r02-w581-f2-strict-independent-audit.test.js",
+    "docs/implementation/workstreams/v10-r02-w581-f2-strict-independent-audit.md",
+    "reports/evidence/v10-r02-w581-f2-strict-independent-audit-2026-12-24.json"
+  ],
+  "limits": [
+    "W581-F2 remains OPEN",
+    "No R02/C4 acceptance, qualification or GO",
+    "Symmetric MAC from the owner backup passphrase; no OS/hardware key or host attestation",
+    "No-key legacy and stripped-claim evidence are indistinguishable (both now fail closed)",
+    "No full suite, browser, Keychain, live data, device, network or deploy"
+  ]
+}

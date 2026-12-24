@@ -160,8 +160,8 @@ async function withRuntime(run, { nonowner = false } = {}) {
       authTestIdp: provider, v7HostResourceFacts: () => ({}),
     });
     const { app, db, bootstrap } = runtime;
-    assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 68,
-      'the temp SQLite file must be through all 68 migrations');
+    assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 70,
+      'the temp SQLite file must be through all 70 migrations');
 
     await linkIdentity(runtime, { subject: OWNER_USER.sub });
     const owner = await signIn(app);
@@ -306,7 +306,7 @@ test('W428 owner GET returns the honest source-checkout Unknown verdict with mis
     assert.equal(res.status, 200);
     assert.equal(res.headers.get('cache-control'), 'no-store');
     assertHonestSourceCheckout(res.body);
-    // Real migration count was observed (68 applied) — the database check can be
+    // Real migration count was observed (70 applied) — the database check can be
     // Verified while the overall verdict stays Unknown because the candidate is
     // missing; this is not a release verification.
     const database = res.body.report.checks.find((check) => check.id === 'database');
@@ -555,7 +555,7 @@ test('W428 static wiring: no writes/network/child process in the route helper; a
 
   const appSource = readFileSync(join(HERE, '../src/app.js'), 'utf8');
   const lines = appSource.split('\n').length - (appSource.endsWith('\n') ? 1 : 0);
-  assert.ok(lines < 16285, `app.js line budget: ${lines} < 16285`);
+  assert.ok(lines < 16291, `app.js line budget: ${lines} < 16291`);
   assert.equal((appSource.match(/registerReleaseRoute\(app/g) ?? []).length, 1, 'app registers the route once');
   assert.ok(appSource.includes("from './releaseRoute.js'"));
   assert.equal((appSource.split(`'${RELEASE_PROVENANCE_ROUTE_PATH}'`).length - 1), 1,

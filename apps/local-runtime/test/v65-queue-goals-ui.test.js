@@ -782,7 +782,7 @@ test('V6.5 Goal VM: conversation Goal strip + prompt rows, detach/pause/resume/d
   assert.ok(ui.includes('Conversation goal') && ui.includes('Conversation Goal'), 'compact conversation goal strip above the composer');
   assert.ok(ui.includes('data-goal-pause="g1"') && ui.includes('Progress &amp; proof') && ui.includes('data-goal-edit="g1"') && ui.includes('data-goal-detach-conversation="g1"') && ui.includes('data-goal-delete="g1"'), 'strip offers pause/edit/progress+proof/detach/delete');
   const view = h.getElement('#v3-view').innerHTML;
-  assert.ok(view.includes('conversation-goal-header'), 'conversation header Goal affordance present');
+  assert.ok(!view.includes('conversation-goal-header') && view.includes('prompt-goal-chip'), 'chat thread renders prompt Goal chips only; the conversation Goal controls live once above the composer');
   assert.ok(view.includes('prompt-goal-chip') && view.includes('Conversation Goal') && view.includes('data-goal-open="g1"'), 'prompt row shows its Goal with an open control');
   assert.ok(view.includes('50% verified'), 'Goal progress shows verified percent');
 

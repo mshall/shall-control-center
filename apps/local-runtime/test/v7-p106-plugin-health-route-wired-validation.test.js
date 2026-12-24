@@ -2,7 +2,7 @@
 // owner-only GET /api/v1/plugins/health route in the real local-runtime app.
 //
 // Validation only: this file edits no source. It boots the REAL createApp with
-// a temp SQLite FILE through all 68 real migrations + a temp dataDir, the gated
+// a temp SQLite FILE through all 70 real migrations + a temp dataDir, the gated
 // loopback test IdP and real first-party sessions (instance owner + a linked
 // signed-in non-owner), plus a REAL plugin-connections.json written by the
 // runtime's own begin/callback routes. The store is then synthetically edited
@@ -494,12 +494,12 @@ after(async () => {
 });
 
 // ---------------------------------------------------------------------------
-// 1. Fixture: real temp createApp SQLite through 68 migrations + dataDir
+// 1. Fixture: real temp createApp SQLite through 70 migrations + dataDir
 // ---------------------------------------------------------------------------
 
-test('SW-542 fixture boots the real createApp on a temp SQLite file through all 68 migrations + temp dataDir, with a hydrated synthetic store', () => {
-  assert.equal(ctx.db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 68,
-    'all 68 real migrations applied');
+test('SW-542 fixture boots the real createApp on a temp SQLite file through all 70 migrations + temp dataDir, with a hydrated synthetic store', () => {
+  assert.equal(ctx.db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 70,
+    'all 70 real migrations applied');
   assert.equal(CATALOG_ENTRIES.length, 40, 'the real merged catalog has 40 entries');
   assert.ok(existsSync(setup.dbPath), 'the temp SQLite database file exists');
   assert.notEqual(setup.dbPath, ':memory:', 'the temp DB is a real FILE');

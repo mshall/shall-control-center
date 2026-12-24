@@ -9,7 +9,7 @@
 // Mid-string one-slash values such as "@w460/main" and "acme/main" stay 200;
 // the URI policy (https URIs are still withheld) is unchanged.
 //
-// Real temp SQLite (68 real shall-store migrations, synthetic rows), the real
+// Real temp SQLite (70 real shall-store migrations, synthetic rows), the real
 // projectGraphAdapter and the framework-free projectGraphRoute handler. Fake
 // verified-session authContext and fake authorizeProject decision. No live
 // server, network, owner database, real account or real credential.
@@ -242,7 +242,7 @@ after(() => {
 // ---------------------------------------------------------------------------
 
 test('valid baseline stays 200: normal names, @w470/main one-slash package value, digest and read-only bytes unchanged', async () => {
-  assert.equal(base.applied.length, 68);
+  assert.equal(base.applied.length, 70);
   const beforeBytes = dbBytes(base.dbPath);
   const { handler, calls } = makeHarness();
   const response = await handler(getRequest());

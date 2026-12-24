@@ -425,18 +425,18 @@
     },
     {
       "path": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
-      "bytes": 73249,
-      "sha256": "e8d5a42b632abe282c8430e734c88aba8d154fc73c7d33b3968faf41ac08515f"
+      "bytes": 75394,
+      "sha256": "db6fee2a57ec47dbf7c618c9eabe561ddc76a2e00131ca19c4dafc4ed42c4f11"
     },
     {
       "path": "reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json",
-      "bytes": 68144,
-      "sha256": "1afe41c25e5aa7b14f51d135c4bcffeb49e9865460d6d2aaa8dc4a81db58ae3f"
+      "bytes": 69905,
+      "sha256": "e9f66685f6d08e184561c6d88a507236c85289175b62a96e0a550c40d587e0be"
     },
     {
       "path": "reports/evidence/v10-r05-evidence-chain-validation-2026-12-23.json",
-      "bytes": 77002,
-      "sha256": "6a06f40666c33cd63f232f9719cd162a7f39e9700d6ee175ffa575103e7d6c05"
+      "bytes": 80914,
+      "sha256": "e4e4bc98643de012b4cb94c57a1f42b5ef9cd8123ff87ae8081295bad0acf409"
     },
     {
       "path": "reports/evidence/v10-r02-runtime-manifest-validation-2026-12-23.json",
@@ -465,7 +465,7 @@
     }
   ],
   "newFilesSha256": {
-    "apps/local-runtime/test/v10-high-findings-ledger-validation.test.js": "fb54109e4d79ae147d1e47e9a292dd4dd9c0dad037112f9e024e61daafb7fc16",
+    "apps/local-runtime/test/v10-high-findings-ledger-validation.test.js": "28de1558325d4f1c74880e54858d43002e83b378bf5e92a288c5043e1667df59",
     "docs/implementation/workstreams/v7-high-findings-ledger-accuracy-audit.md": "77ffa1c65f07fa7ae738518e59113c5d6273e9fdfd9099ad2cf7bd28ecf12ac6",
     "docs/implementation/workstreams/v7-ledger-validation-pins-last.md": "45e23cb49058b1c96b5b85428febaf6115f8732cdbfacb097a1650033dd3ab52",
     "docs/implementation/workstreams/v7-ledger-validation-input-pins-final.md": "c2ab38fd904fd65ca64f279d3ce0a1e1ee052b27ac4e816c6bedb2bc74957247",
@@ -2237,5 +2237,99 @@
       "keychainTestsRun": false
     },
     "doc": "docs/implementation/workstreams/v7-high-findings-ledger-followup-12.md"
+  },
+  "inputPinRefreshW678Final": {
+    "task": "CURRENT-PINS-UX",
+    "worker": "w678-current-pins-final",
+    "branch": "swarm/current-validation-pins-ux",
+    "worktree": ".worktrees/worker-678-current-pins",
+    "baseCommit": "0cb4424b635b5388ca7b2f4ee4de3a275363953b",
+    "refreshedAt": "2026-12-24T15:40:00+04:00",
+    "cause": "W683-F1 changed app.js from 1003917 to 1004096 bytes at the same 16284 lines, cascading through the R05 w417/w436/w480 evidence JSONs (current fingerprint/refresh blocks, historical bytes) after the W632 pins. Ledger MD/JSON/consistency test unchanged (70 rows 66/4/0, 0 flips); the other 8 audit inputs unchanged.",
+    "method": "Minimal current-input pin refresh: updated the 3 changed R05 evidence JSON byte/SHA-256 inputs and added inputPinRefreshW678Final. Ledger rows, counts, verdicts and all historical blocks unchanged.",
+    "changedInputs": [
+      {
+        "path": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+        "before": {
+          "bytes": 73249,
+          "sha256": "e8d5a42b632abe282c8430e734c88aba8d154fc73c7d33b3968faf41ac08515f"
+        },
+        "after": {
+          "bytes": 74484,
+          "sha256": "e1f4de171585714a1500c9cbc853d0a1493c8b64126ad9f6bf90d87f64101588"
+        }
+      },
+      {
+        "path": "reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json",
+        "before": {
+          "bytes": 68144,
+          "sha256": "1afe41c25e5aa7b14f51d135c4bcffeb49e9865460d6d2aaa8dc4a81db58ae3f"
+        },
+        "after": {
+          "bytes": 69075,
+          "sha256": "6f0044c6c2e5ebe9fb101f0f5d4cfdfc2211a272a706f3eb151a23a744c94b8e"
+        }
+      },
+      {
+        "path": "reports/evidence/v10-r05-evidence-chain-validation-2026-12-23.json",
+        "before": {
+          "bytes": 77002,
+          "sha256": "6a06f40666c33cd63f232f9719cd162a7f39e9700d6ee175ffa575103e7d6c05"
+        },
+        "after": {
+          "bytes": 79310,
+          "sha256": "093c1902cd913408d565b113c5f37bda1d29a887d7e91060a1c98fb959363793"
+        }
+      }
+    ],
+    "unchangedInputCount": 8,
+    "doc": "docs/implementation/workstreams/v10-current-pins-ux.md"
+  },
+  "inputPinRefreshW678Marketplace": {
+    "task": "CURRENT-PINS-UX",
+    "worker": "w678-current-pins-marketplace",
+    "branch": "swarm/current-validation-pins-ux",
+    "worktree": ".worktrees/worker-678-current-pins",
+    "baseCommit": "4a70983db5efd73e6de5e7ee4fa19740ddacfe2e",
+    "refreshedAt": "2026-12-24T22:30:00+04:00",
+    "cause": "The marketplace/commercial integration changed app.js 16284→16290 lines / 1004096→1004369 bytes, cascading through the R05 w417/w436/w480 evidence JSONs (current fingerprint/refresh blocks, historical bytes) after the W678Final pins. Ledger MD/JSON/consistency test unchanged (70 rows 66/4/0, 0 flips); the other 8 audit inputs unchanged.",
+    "method": "Minimal current-input pin refresh: updated the 3 changed R05 evidence JSON byte/SHA-256 inputs and added inputPinRefreshW678Marketplace. Ledger rows, counts, verdicts and all historical blocks unchanged.",
+    "changedInputs": [
+      {
+        "path": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+        "before": {
+          "bytes": 74484,
+          "sha256": "e1f4de171585714a1500c9cbc853d0a1493c8b64126ad9f6bf90d87f64101588"
+        },
+        "after": {
+          "bytes": 75394,
+          "sha256": "db6fee2a57ec47dbf7c618c9eabe561ddc76a2e00131ca19c4dafc4ed42c4f11"
+        }
+      },
+      {
+        "path": "reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json",
+        "before": {
+          "bytes": 69075,
+          "sha256": "6f0044c6c2e5ebe9fb101f0f5d4cfdfc2211a272a706f3eb151a23a744c94b8e"
+        },
+        "after": {
+          "bytes": 69905,
+          "sha256": "e9f66685f6d08e184561c6d88a507236c85289175b62a96e0a550c40d587e0be"
+        }
+      },
+      {
+        "path": "reports/evidence/v10-r05-evidence-chain-validation-2026-12-23.json",
+        "before": {
+          "bytes": 79310,
+          "sha256": "093c1902cd913408d565b113c5f37bda1d29a887d7e91060a1c98fb959363793"
+        },
+        "after": {
+          "bytes": 80914,
+          "sha256": "e4e4bc98643de012b4cb94c57a1f42b5ef9cd8123ff87ae8081295bad0acf409"
+        }
+      }
+    ],
+    "unchangedInputCount": 8,
+    "doc": "docs/implementation/workstreams/v10-current-pins-ux.md"
   }
 }

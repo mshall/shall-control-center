@@ -14,7 +14,7 @@
 // database, real account, network or secret is touched.
 //
 // What runs:
-//   - a temp SQLite DB through all 68 real shall-store migrations, a temp dataDir,
+//   - a temp SQLite DB through all 70 real shall-store migrations, a temp dataDir,
 //     synthetic profile files with distinct modes, secret-named files and a
 //     synthetic security epoch set with a ledger-revoked device plus a device
 //     revoked in its own DB row;
@@ -580,7 +580,7 @@ test('SW-414/R02/R05 independent validation: sealed restored-runtime manifest bi
     const chain = verifyRestoreAuditChain({ targetDir: restored.targetDir });
     assert.equal(chain.ok, true);
     assert.equal(chain.count, 2);
-    const verifiedManifest = verifyRestoreRuntimeManifest({ targetDir: restored.targetDir });
+    const verifiedManifest = verifyRestoreRuntimeManifest({ targetDir: restored.targetDir, passphrase: PASSPHRASE });
     assert.equal(verifiedManifest.ok, true);
     assert.equal(verifiedManifest.sealDigest, manifest.seal.digest);
     assert.equal(verifiedManifest.schema, manifest.schema);
@@ -633,11 +633,13 @@ test('SW-414/R02/R05 independent validation: sealed restored-runtime manifest bi
       targetProfileId: TARGET_PROFILE_ID,
       planId: 'w414-v10-r02-runtime-manifest-validation',
       expectedSchema,
+      targetDir: restored.targetDir,
+      passphrase: PASSPHRASE,
     }, { now: EVAL_NOW });
 
     const baseline = evaluateWith(report);
     const drill = baseline.report;
-    assert.equal(verifyServiceRuntimeManifest(manifest, { targetAfter }).ok, true);
+    assert.equal(verifyServiceRuntimeManifest(manifest, { targetAfter, passphrase: PASSPHRASE }).ok, true);
     assert.deepEqual(baseline.input.targetAfter.runtime, manifest.runtime.collections);
     assert.equal(baseline.input.sourceBefore.runtime, undefined, 'no source runtime proof is fabricated');
     assert.equal(drill.checks.runtime.ok, true);
@@ -711,7 +713,7 @@ test('SW-414/R02/R05 independent validation: sealed restored-runtime manifest bi
     delete missing.runtimeManifest;
     const missingEval = evaluateWith(missing);
     assert.equal(missingEval.report.verdict, 'blocked');
-    assert.deepEqual(countBlockers(missingEval.report), { account_manifest_missing: 2, runtime_manifest_missing: 1 });
+    assert.deepEqual(countBlockers(missingEval.report), { account_manifest_missing: 2, runtime_manifest_missing: 1, goal_approval_reconciliation_missing: 1 });
     assert.equal(missingEval.report.checks.runtime.ok, false);
     assert.equal(missingEval.input.targetAfter.runtime, undefined);
     assert.ok(missingEval.report.blockers.some((blocker) => blocker.code === 'restoreDrill/runtime_manifest_missing'));
@@ -756,13 +758,13 @@ test('SW-414/R02/R05 independent validation: sealed restored-runtime manifest bi
     {
       const tampered = structuredClone(report);
       tampered.runtimeManifest.runtime.collections.devices.find((device) => device.id === 'd2').active = true;
-      const verification = verifyServiceRuntimeManifest(tampered.runtimeManifest, { targetAfter });
+      const verification = verifyServiceRuntimeManifest(tampered.runtimeManifest, { targetAfter, passphrase: PASSPHRASE });
       assert.equal(verification.ok, false);
       assert.ok(verification.problems.includes('runtime_manifest_seal_mismatch'));
       assert.equal(verification.runtime, null);
       const blocked = evaluateWith(tampered).report;
       assert.equal(blocked.verdict, 'blocked');
-      assert.deepEqual(countBlockers(blocked), { account_manifest_missing: 2, runtime_manifest_missing: 1 });
+      assert.deepEqual(countBlockers(blocked), { account_manifest_missing: 2, runtime_manifest_missing: 1, goal_approval_reconciliation_missing: 1 });
       assert.equal(blocked.checks.runtime.ok, false);
 
       rewriteReportAndChain(tampered);
@@ -772,7 +774,7 @@ test('SW-414/R02/R05 independent validation: sealed restored-runtime manifest bi
       assert.equal(caught.threw, true);
       assert.equal(caught.code, E.RUNTIME_MANIFEST_TAMPERED);
       restoreOriginalAudit();
-      assert.equal(verifyRestoreRuntimeManifest({ targetDir: restored.targetDir }).ok, true);
+      assert.equal(verifyRestoreRuntimeManifest({ targetDir: restored.targetDir, passphrase: PASSPHRASE }).ok, true);
       tamperControls.unsealedActiveTamper = {
         adapterProblems: verification.problems,
         drillBlockers: countBlockers(blocked),
@@ -787,7 +789,7 @@ test('SW-414/R02/R05 independent validation: sealed restored-runtime manifest bi
       const active = structuredClone(report);
       active.runtimeManifest.runtime.collections.devices.find((device) => device.id === 'd2').active = true;
       resealRuntimeManifest(active.runtimeManifest);
-      const activeVerify = verifyServiceRuntimeManifest(active.runtimeManifest, { targetAfter });
+      const activeVerify = verifyServiceRuntimeManifest(active.runtimeManifest, { targetAfter, passphrase: PASSPHRASE });
       assert.equal(activeVerify.ok, true, 'seal is recomputable: adapter validator is structural');
       const activeDrill = evaluateWith(active).report;
       assert.equal(activeDrill.verdict, 'blocked');
@@ -802,7 +804,7 @@ test('SW-414/R02/R05 independent validation: sealed restored-runtime manifest bi
       const trusted = structuredClone(report);
       trusted.runtimeManifest.runtime.collections.devices.find((device) => device.id === 'd2').trusted = true;
       resealRuntimeManifest(trusted.runtimeManifest);
-      assert.equal(verifyServiceRuntimeManifest(trusted.runtimeManifest, { targetAfter }).ok, true);
+      assert.equal(verifyServiceRuntimeManifest(trusted.runtimeManifest, { targetAfter, passphrase: PASSPHRASE }).ok, true);
       const trustedDrill = evaluateWith(trusted).report;
       assert.equal(trustedDrill.verdict, 'blocked');
       assert.ok((countBlockers(trustedDrill).device_trusted ?? 0) >= 1);
@@ -828,12 +830,12 @@ test('SW-414/R02/R05 independent validation: sealed restored-runtime manifest bi
       const wrongCounts = structuredClone(report);
       wrongCounts.runtimeManifest.runtime.counts.devices += 1;
       resealRuntimeManifest(wrongCounts.runtimeManifest);
-      const verification = verifyServiceRuntimeManifest(wrongCounts.runtimeManifest, { targetAfter });
+      const verification = verifyServiceRuntimeManifest(wrongCounts.runtimeManifest, { targetAfter, passphrase: PASSPHRASE });
       assert.equal(verification.ok, false);
       assert.ok(verification.problems.includes('runtime_manifest_count_mismatch'));
       const blocked = evaluateWith(wrongCounts).report;
       assert.equal(blocked.verdict, 'blocked');
-      assert.deepEqual(countBlockers(blocked), { account_manifest_missing: 2, runtime_manifest_missing: 1 });
+      assert.deepEqual(countBlockers(blocked), { account_manifest_missing: 2, runtime_manifest_missing: 1, goal_approval_reconciliation_missing: 1 });
       rewriteReportAndChain(wrongCounts);
       const caught = captureThrow(() => verifyRestoreRuntimeManifest({ targetDir: restored.targetDir }));
       assert.equal(caught.code, E.RUNTIME_MANIFEST_TAMPERED);
@@ -843,7 +845,7 @@ test('SW-414/R02/R05 independent validation: sealed restored-runtime manifest bi
       droppedRecord.runtimeManifest.runtime.collections.devices.pop();
       droppedRecord.runtimeManifest.runtime.counts.devices = droppedRecord.runtimeManifest.runtime.collections.devices.length;
       resealRuntimeManifest(droppedRecord.runtimeManifest);
-      const droppedVerify = verifyServiceRuntimeManifest(droppedRecord.runtimeManifest, { targetAfter });
+      const droppedVerify = verifyServiceRuntimeManifest(droppedRecord.runtimeManifest, { targetAfter, passphrase: PASSPHRASE });
       assert.equal(droppedVerify.ok, false);
       assert.ok(droppedVerify.problems.includes('runtime_manifest_target_table_mismatch'));
       const droppedBlocked = evaluateWith(droppedRecord).report;
@@ -857,7 +859,7 @@ test('SW-414/R02/R05 independent validation: sealed restored-runtime manifest bi
       const wrongRows = structuredClone(report);
       wrongRows.runtimeManifest.restoredState.rowCount += 1;
       resealRuntimeManifest(wrongRows.runtimeManifest);
-      const rowsVerify = verifyServiceRuntimeManifest(wrongRows.runtimeManifest, { targetAfter });
+      const rowsVerify = verifyServiceRuntimeManifest(wrongRows.runtimeManifest, { targetAfter, passphrase: PASSPHRASE });
       assert.equal(rowsVerify.ok, false);
       assert.ok(rowsVerify.problems.includes('runtime_manifest_row_count_mismatch'));
       const rowsBlocked = evaluateWith(wrongRows).report;
@@ -896,7 +898,7 @@ test('SW-414/R02/R05 independent validation: sealed restored-runtime manifest bi
       restoreOriginalAudit();
 
       assert.equal(verifyRestoreAuditChain({ targetDir: restored.targetDir }).ok, true);
-      assert.equal(verifyRestoreRuntimeManifest({ targetDir: restored.targetDir }).ok, true);
+      assert.equal(verifyRestoreRuntimeManifest({ targetDir: restored.targetDir, passphrase: PASSPHRASE }).ok, true);
       tamperControls.reportByteFlip = caughtChain.code;
       tamperControls.receiptContentTamper = caughtReceipt.code;
     }
@@ -924,14 +926,14 @@ test('SW-414/R02/R05 independent validation: sealed restored-runtime manifest bi
         profileId: TARGET_PROFILE_ID, profilePath: restored.targetDir, dbPath: targetDbPath,
         rootDir: restored.targetDir, filePaths: profilePaths, isolated: true,
       });
-      const adapter = verifyServiceRuntimeManifest(manifest, { targetAfter: mutatedTargetAfter });
+      const adapter = verifyServiceRuntimeManifest(manifest, { targetAfter: mutatedTargetAfter, passphrase: PASSPHRASE });
       const drillAfter = evaluateWith(report, mutatedTargetAfter).report;
       assert.equal(drillAfter.verdict, 'blocked');
       assert.equal(drillAfter.checks.data.ok, false);
       assert.ok(drillAfter.blockers.some((b) => b.code === 'restoreDrill/data_row_hash_mismatch'));
       assert.equal(drillAfter.checks.runtime.ok, adapter.ok === true);
       restoreTargetDb();
-      assert.equal(verifyRestoreRuntimeManifest({ targetDir: restored.targetDir }).ok, true);
+      assert.equal(verifyRestoreRuntimeManifest({ targetDir: restored.targetDir, passphrase: PASSPHRASE }).ok, true);
       postEmission.sameLengthRowChange = {
         serviceVerifierCode: caught.code,
         adapterOk: adapter.ok,
@@ -953,7 +955,7 @@ test('SW-414/R02/R05 independent validation: sealed restored-runtime manifest bi
         profileId: TARGET_PROFILE_ID, profilePath: restored.targetDir, dbPath: targetDbPath,
         rootDir: restored.targetDir, filePaths: profilePaths, isolated: true,
       });
-      const adapter = verifyServiceRuntimeManifest(manifest, { targetAfter: mutatedTargetAfter });
+      const adapter = verifyServiceRuntimeManifest(manifest, { targetAfter: mutatedTargetAfter, passphrase: PASSPHRASE });
       assert.equal(adapter.ok, false);
       const drillAfter = evaluateWith(report, mutatedTargetAfter).report;
       assert.equal(drillAfter.verdict, 'blocked');
@@ -961,7 +963,7 @@ test('SW-414/R02/R05 independent validation: sealed restored-runtime manifest bi
       assert.ok(drillAfter.blockers.some((b) => b.code === 'restoreDrill/data_row_missing'));
       assert.ok(drillAfter.blockers.some((b) => b.code === 'restoreDrill/data_loss_understated'));
       restoreTargetDb();
-      assert.equal(verifyRestoreRuntimeManifest({ targetDir: restored.targetDir }).ok, true);
+      assert.equal(verifyRestoreRuntimeManifest({ targetDir: restored.targetDir, passphrase: PASSPHRASE }).ok, true);
       postEmission.deletedNonExcludedRow = {
         serviceVerifierCode: caught.code,
         adapterOk: adapter.ok,
@@ -979,7 +981,7 @@ test('SW-414/R02/R05 independent validation: sealed restored-runtime manifest bi
         profileId: TARGET_PROFILE_ID, profilePath: restored.targetDir, dbPath: targetDbPath,
         rootDir: restored.targetDir, filePaths: profilePaths, isolated: true,
       });
-      const adapter = verifyServiceRuntimeManifest(manifest, { targetAfter: mutatedTargetAfter });
+      const adapter = verifyServiceRuntimeManifest(manifest, { targetAfter: mutatedTargetAfter, passphrase: PASSPHRASE });
       assert.equal(adapter.ok, false);
       const drillAfter = evaluateWith(report, mutatedTargetAfter).report;
       assert.equal(drillAfter.verdict, 'blocked');
@@ -1006,11 +1008,11 @@ test('SW-414/R02/R05 independent validation: sealed restored-runtime manifest bi
         profileId: TARGET_PROFILE_ID, profilePath: restored.targetDir, dbPath: targetDbPath,
         rootDir: restored.targetDir, filePaths: profilePaths, isolated: true,
       });
-      const adapterContent = verifyServiceRuntimeManifest(manifest, { targetAfter: afterContent });
+      const adapterContent = verifyServiceRuntimeManifest(manifest, { targetAfter: afterContent, passphrase: PASSPHRASE });
       assert.equal(adapterContent.ok, false);
       assert.ok(adapterContent.problems.includes('runtime_manifest_profile_files_mismatch'));
       writeFileSync(brandPath, originalBrand);
-      assert.equal(verifyRestoreRuntimeManifest({ targetDir: restored.targetDir }).ok, true);
+      assert.equal(verifyRestoreRuntimeManifest({ targetDir: restored.targetDir, passphrase: PASSPHRASE }).ok, true);
 
       chmodSync(brandPath, 0o600);
       const caughtMode = captureThrow(() => verifyRestoreRuntimeManifest({ targetDir: restored.targetDir }));
@@ -1019,11 +1021,11 @@ test('SW-414/R02/R05 independent validation: sealed restored-runtime manifest bi
         profileId: TARGET_PROFILE_ID, profilePath: restored.targetDir, dbPath: targetDbPath,
         rootDir: restored.targetDir, filePaths: profilePaths, isolated: true,
       });
-      const adapterMode = verifyServiceRuntimeManifest(manifest, { targetAfter: afterMode });
+      const adapterMode = verifyServiceRuntimeManifest(manifest, { targetAfter: afterMode, passphrase: PASSPHRASE });
       assert.equal(adapterMode.ok, false);
       assert.ok(adapterMode.problems.includes('runtime_manifest_profile_files_mismatch'));
       chmodSync(brandPath, 0o640);
-      assert.equal(verifyRestoreRuntimeManifest({ targetDir: restored.targetDir }).ok, true);
+      assert.equal(verifyRestoreRuntimeManifest({ targetDir: restored.targetDir, passphrase: PASSPHRASE }).ok, true);
       postEmission.profileContentChanged = { serviceVerifierCode: caughtContent.code, adapterProblems: adapterContent.problems };
       postEmission.profileModeChanged = { serviceVerifierCode: caughtMode.code, adapterProblems: adapterMode.problems };
     }
@@ -1035,7 +1037,7 @@ test('SW-414/R02/R05 independent validation: sealed restored-runtime manifest bi
       writeFileSync(extraPath, '{"added":"post-emission-extra"}');
       const afterExtra = captureThrow(() => verifyRestoreRuntimeManifest({ targetDir: restored.targetDir }));
       unlinkSync(extraPath);
-      assert.equal(verifyRestoreRuntimeManifest({ targetDir: restored.targetDir }).ok, true);
+      assert.equal(verifyRestoreRuntimeManifest({ targetDir: restored.targetDir, passphrase: PASSPHRASE }).ok, true);
       postEmission.extraUnlistedFile = {
         serviceVerifierThrew: afterExtra.threw,
         serviceVerifierCode: afterExtra.code,
@@ -1106,6 +1108,8 @@ test('SW-414/R02/R05 independent validation: sealed restored-runtime manifest bi
         targetProfileId: TARGET_PROFILE_ID,
         planId: 'w414-v10-r02-runtime-manifest-validation-pending',
         expectedSchema,
+        targetDir: pending.targetDir,
+        passphrase: PASSPHRASE,
       }, { now: EVAL_NOW });
       const pendingDrill = pendingEval.report;
       assert.equal(pendingDrill.verdict, 'blocked');
@@ -1114,9 +1118,11 @@ test('SW-414/R02/R05 independent validation: sealed restored-runtime manifest bi
       assert.equal(pendingCounts.account_manifest_missing, 2);
       assert.equal(pendingCounts.restore_incomplete, 1);
       assert.equal(pendingCounts.restore_step_skipped, 1);
-      assert.equal(pendingDrill.blockers.length, 5);
+      assert.equal(pendingCounts.goal_approval_reconciliation_missing, 1);
+      assert.equal(pendingDrill.blockers.length, 6);
       assert.deepEqual(pendingCounts, {
         restore_incomplete: 1, restore_step_skipped: 1, account_manifest_missing: 2, runtime_manifest_missing: 1,
+        goal_approval_reconciliation_missing: 1,
       });
       assert.equal(pendingDrill.checks.runtime.ok, false);
       assert.equal(pendingEval.input.targetAfter.runtime, undefined);
@@ -1235,7 +1241,7 @@ test('SW-414/R02/R05 independent validation: sealed restored-runtime manifest bi
     assert.deepEqual(readFileSync(created.archivePath), archiveBeforeNegatives, 'archive bytes unchanged by negatives');
     assert.deepEqual(treeFingerprint(fixture.live), liveBeforeNegatives, 'live dataDir unchanged by negatives');
     assert.equal(verifyRestoreAuditChain({ targetDir: restored.targetDir }).ok, true);
-    assert.equal(verifyRestoreRuntimeManifest({ targetDir: restored.targetDir }).ok, true);
+    assert.equal(verifyRestoreRuntimeManifest({ targetDir: restored.targetDir, passphrase: PASSPHRASE }).ok, true);
 
     // -----------------------------------------------------------------------
     // 11. GAP PROBES — adapter-level verifier is weaker than the service-level
@@ -1247,7 +1253,7 @@ test('SW-414/R02/R05 independent validation: sealed restored-runtime manifest bi
       const clone = structuredClone(report);
       mutate(clone.runtimeManifest);
       resealRuntimeManifest(clone.runtimeManifest);
-      const adapter = verifyServiceRuntimeManifest(clone.runtimeManifest, { targetAfter });
+      const adapter = verifyServiceRuntimeManifest(clone.runtimeManifest, { targetAfter, passphrase: PASSPHRASE });
       const probeDrill = evaluateWith(clone).report;
       rewriteReportAndChain(clone);
       let service;
@@ -1319,13 +1325,20 @@ test('SW-414/R02/R05 independent validation: sealed restored-runtime manifest bi
       assert.equal(p.adapter.ok, false, 'FIXED by SW-420: adapter verifies restoredState.databaseFile against the actual target');
     }
     {
-      // Metadata only (generatedAt): neither verifier treats it as a contract field.
+      // Metadata only (generatedAt): the adapter's in-memory field comparison
+      // still accepts a resealed clone, but rewriting the on-disk report and
+      // re-linking the unkeyed chain leaves the tip receipt's keyed
+      // manifestSealDigest mirror stale, so the service verifier refuses it as
+      // AUTHENTICITY_TAMPERED. The keyed HMAC also binds the whole report
+      // bytes, so with a passphrase the rewrite is AUTHENTICITY_FAILED.
       const p = probeResealedManifest('generatedAtChanged', (m) => {
         m.generatedAt = '2099-01-01T00:00:00.000Z';
       });
-      assert.equal(p.service.threw, false, 'generatedAt is not bound to report.recoveryTime by the service verifier');
+      assert.equal(p.service.threw, true, 'the rewritten report no longer matches the tip receipt authenticity binding');
+      assert.equal(p.service.code, E.AUTHENTICITY_TAMPERED,
+        'the keyed authenticity claim binds the receipt manifestSealDigest mirror to the resealed report');
       assert.equal(p.adapter.ok, true);
-      gapProbes.generatedAtChanged.note = 'generatedAt/versions are informational metadata; not cross-checked against report timing';
+      gapProbes.generatedAtChanged.note = 'generatedAt is bound by the keyed authenticity claim over the report bytes and the receipt mirror; the adapter in-memory field comparison still ignores it, but a rewritten on-disk report is refused by the service verifier';
     }
 
     // Do the gap-probe relabeling with the actual adapter results. The six
@@ -1533,7 +1546,7 @@ test('SW-414/R02/R05 independent validation: sealed restored-runtime manifest bi
       },
     ];
     evidence.limits = [
-      'Synthetic temp-only run: temp SQLite DB through all 68 migrations, temp dataDir, synthetic rows/files/modes/security epochs; no owner runtime, real account, network or secret.',
+      'Synthetic temp-only run: temp SQLite DB through all 70 migrations, temp dataDir, synthetic rows/files/modes/security epochs; no owner runtime, real account, network or secret.',
       'The isolatedRestoreService is additive and not runtime-wired; this exercise is direct-import only (no HTTP route, UI, packaged app or host restart).',
       'The seal and receipt chain are unkeyed SHA-256 consistency checks, not signatures or secret-key authentication.',
       'restoreDrill is an evidence evaluator; it does not authenticate receipts or prove the host honoured isolation. Its blocked verdict is an evidence-contract signal, not a failed restore or a pass/qualification.',

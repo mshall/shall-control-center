@@ -1,6 +1,6 @@
 // V7 D3 follow-up — owner command inbox for mobile submit_prompt commands.
 //
-// Real createApp + real auth gate + temp SQLite through all 68 migrations +
+// Real createApp + real auth gate + temp SQLite through all 70 migrations +
 // loopback IdP + temp dataDir. The owner inbox lists pending mobile commands,
 // executes ONE real prompt through the existing owner POST /api/v1/prompts
 // semantics, then records the host receipt via acknowledgeCommand; reject

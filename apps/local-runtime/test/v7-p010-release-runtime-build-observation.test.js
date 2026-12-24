@@ -197,7 +197,7 @@ function responseDeps(fx, overrides = {}) {
       status: 'ok', app: CHANNEL_PLACEMENT[overrides.channel ?? 'beta'].appName,
       version: VERSION, time: NOW, dataDir: `/Users/private/${SENTINEL}`,
     }),
-    databaseReadiness: () => ({ ready: true, migrations: Array.from({ length: 68 }) }),
+    databaseReadiness: () => ({ ready: true, migrations: Array.from({ length: 70 }) }),
     readinessLatest: () => ({
       evaluatedAt: NOW,
       provenance: [
@@ -371,7 +371,7 @@ test('W549 packaged producer emits an observed three-channel identity for stable
         capturedAt: NOW,
         checks: [
           { id: 'runtime_version', status: 'pass', details: { observedRuntime: VERSION, observedPackage: VERSION } },
-          { id: 'database', status: 'pass', details: { migrations: 68, ready: true } },
+          { id: 'database', status: 'pass', details: { migrations: 70, ready: true } },
         ],
       },
       readiness: {
@@ -418,7 +418,7 @@ test('W549 source checkout stays Unknown: no build info file in the checkout, an
   const body = buildReleaseProvenanceResponse({
     now: () => NOW, runtimeRoot: dir,
     health: () => ({ status: 'ok', app: 'Shall Control Center Beta', version: VERSION, time: NOW }),
-    databaseReadiness: () => ({ ready: true, migrations: Array.from({ length: 68 }) }),
+    databaseReadiness: () => ({ ready: true, migrations: Array.from({ length: 70 }) }),
     readinessLatest: () => null,
     runtimeVersion: VERSION, packageVersion: VERSION,
   });
@@ -541,7 +541,7 @@ test('W549 absent/invalid build info stays Unknown with the same missing identit
   const build = (extra = {}) => buildReleaseProvenanceResponse({
     now: () => NOW, runtimeRoot: dir,
     health: () => ({ status: 'ok', app: 'Shall Control Center', version: VERSION, time: NOW }),
-    databaseReadiness: () => ({ ready: true, migrations: Array.from({ length: 68 }) }),
+    databaseReadiness: () => ({ ready: true, migrations: Array.from({ length: 70 }) }),
     runtimeVersion: VERSION, packageVersion: VERSION,
     ...extra,
   });
@@ -571,7 +571,7 @@ test('W549 absent/invalid build info stays Unknown with the same missing identit
   assert.equal((partial.missing.fields.running ?? []).includes('build'), false);
 });
 
-test('W549 static/scope: helper is read-only (no write/network/child-process/git), route imports only the adapter, app.js stays exactly 16284 lines with one registration and no beta literal', () => {
+test('W549 static/scope: helper is read-only (no write/network/child-process/git), route imports only the adapter, app.js stays exactly 16290 lines with one registration and no beta literal', () => {
   const helperPath = path.join(HERE, '../src/runtimeBuildInfo.js');
   const helper = readFileSync(helperPath, 'utf8');
   const helperCode = helper.replace(/\/\/.*$/gm, '');
@@ -600,7 +600,7 @@ test('W549 static/scope: helper is read-only (no write/network/child-process/git
 
   const appSource = readFileSync(path.join(HERE, '../src/app.js'), 'utf8');
   const appLines = appSource.split('\n').length - (appSource.endsWith('\n') ? 1 : 0);
-  assert.equal(appLines, 16284, 'app.js stays exactly at its 16284-line base');
+  assert.equal(appLines, 16290, 'app.js stays exactly at its 16290-line base');
   assert.equal((appSource.match(/registerReleaseRoute\(app/g) ?? []).length, 1);
   assert.ok(appSource.includes('runtimeBuildInfo = null'));
   assert.ok(appSource.includes('packageVersion: APP_PACKAGE_VERSION, runtimeBuildInfo,'));

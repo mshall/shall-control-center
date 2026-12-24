@@ -1,0 +1,592 @@
+{
+  "kind": "v10-ux-responsive-shell-independent-audit-static-fixture-probe",
+  "auditedCommit": "aade44b256d06970914b594c6c2091434c736cba",
+  "baseCommit": "11f90ecbcee6b10e9b398b0608d044b86f965766",
+  "fixture": "renderV3Shell + inlined v3-style.css, client module removed, all network aborted; synthetic static shell only",
+  "browser": "161.0.8219.4",
+  "caveats": [
+    "Independent static synthetic fixture only — not the live runtime, no DB/auth/Keychain/device/network.",
+    "CSS viewport emulation; no real browser page-zoom, OS text scale, screen reader or physical device claim.",
+    "Finding F1: several visible shell controls remain below the advisory 44px target; the WCAG 2.2 AA 24px floor holds."
+  ],
+  "results": [
+    {
+      "viewport": {
+        "name": "mobile360",
+        "width": 360,
+        "height": 800
+      },
+      "theme": "light",
+      "dataTheme": "light",
+      "colorScheme": "light",
+      "scrollWidth": 360,
+      "innerWidth": 360,
+      "topbarHeight": 63,
+      "topbarBottom": 63,
+      "panelTop": 63,
+      "textareaOutline": {
+        "style": "solid",
+        "width": "2px",
+        "offset": "2px"
+      },
+      "paletteOutline": {
+        "style": "solid",
+        "width": "2px",
+        "offset": "2px"
+      },
+      "primaryTouch": [
+        {
+          "sel": "#v3-menu",
+          "width": 44,
+          "height": 44
+        },
+        {
+          "sel": "#v3-palette-open",
+          "width": 44,
+          "height": 44
+        },
+        {
+          "sel": "#v3-send",
+          "width": 44,
+          "height": 44
+        }
+      ],
+      "under44": [
+        {
+          "key": "#v3-project-select",
+          "width": 30,
+          "height": 44
+        },
+        {
+          "key": "#v3-input",
+          "width": 318,
+          "height": 30.5
+        },
+        {
+          "key": "label.tool-btn",
+          "width": 30,
+          "height": 44
+        },
+        {
+          "key": "#v3-mode",
+          "width": 102,
+          "height": 40
+        },
+        {
+          "key": "#v3-permission",
+          "width": 133,
+          "height": 40
+        }
+      ],
+      "below24": [],
+      "pass": true
+    },
+    {
+      "viewport": {
+        "name": "mobile360",
+        "width": 360,
+        "height": 800
+      },
+      "theme": "dark",
+      "dataTheme": "dark",
+      "colorScheme": "dark",
+      "scrollWidth": 360,
+      "innerWidth": 360,
+      "topbarHeight": 63,
+      "topbarBottom": 63,
+      "panelTop": 63,
+      "textareaOutline": {
+        "style": "solid",
+        "width": "2px",
+        "offset": "2px"
+      },
+      "paletteOutline": {
+        "style": "solid",
+        "width": "2px",
+        "offset": "2px"
+      },
+      "primaryTouch": [
+        {
+          "sel": "#v3-menu",
+          "width": 44,
+          "height": 44
+        },
+        {
+          "sel": "#v3-palette-open",
+          "width": 44,
+          "height": 44
+        },
+        {
+          "sel": "#v3-send",
+          "width": 44,
+          "height": 44
+        }
+      ],
+      "under44": [
+        {
+          "key": "#v3-project-select",
+          "width": 30,
+          "height": 44
+        },
+        {
+          "key": "#v3-input",
+          "width": 318,
+          "height": 30.5
+        },
+        {
+          "key": "label.tool-btn",
+          "width": 30,
+          "height": 44
+        },
+        {
+          "key": "#v3-mode",
+          "width": 102,
+          "height": 40
+        },
+        {
+          "key": "#v3-permission",
+          "width": 133,
+          "height": 40
+        }
+      ],
+      "below24": [],
+      "pass": true
+    },
+    {
+      "viewport": {
+        "name": "mobile390",
+        "width": 390,
+        "height": 844
+      },
+      "theme": "light",
+      "dataTheme": "light",
+      "colorScheme": "light",
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "topbarHeight": 63,
+      "topbarBottom": 63,
+      "panelTop": 63,
+      "textareaOutline": {
+        "style": "solid",
+        "width": "2px",
+        "offset": "2px"
+      },
+      "paletteOutline": {
+        "style": "solid",
+        "width": "2px",
+        "offset": "2px"
+      },
+      "primaryTouch": [
+        {
+          "sel": "#v3-menu",
+          "width": 44,
+          "height": 44
+        },
+        {
+          "sel": "#v3-palette-open",
+          "width": 44,
+          "height": 44
+        },
+        {
+          "sel": "#v3-send",
+          "width": 44,
+          "height": 44
+        }
+      ],
+      "under44": [
+        {
+          "key": "#v3-project-select",
+          "width": 30,
+          "height": 44
+        },
+        {
+          "key": "#v3-input",
+          "width": 348,
+          "height": 30.5
+        },
+        {
+          "key": "label.tool-btn",
+          "width": 30,
+          "height": 44
+        },
+        {
+          "key": "#v3-mode",
+          "width": 102,
+          "height": 40
+        },
+        {
+          "key": "#v3-permission",
+          "width": 133,
+          "height": 40
+        }
+      ],
+      "below24": [],
+      "pass": true
+    },
+    {
+      "viewport": {
+        "name": "mobile390",
+        "width": 390,
+        "height": 844
+      },
+      "theme": "dark",
+      "dataTheme": "dark",
+      "colorScheme": "dark",
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "topbarHeight": 63,
+      "topbarBottom": 63,
+      "panelTop": 63,
+      "textareaOutline": {
+        "style": "solid",
+        "width": "2px",
+        "offset": "2px"
+      },
+      "paletteOutline": {
+        "style": "solid",
+        "width": "2px",
+        "offset": "2px"
+      },
+      "primaryTouch": [
+        {
+          "sel": "#v3-menu",
+          "width": 44,
+          "height": 44
+        },
+        {
+          "sel": "#v3-palette-open",
+          "width": 44,
+          "height": 44
+        },
+        {
+          "sel": "#v3-send",
+          "width": 44,
+          "height": 44
+        }
+      ],
+      "under44": [
+        {
+          "key": "#v3-project-select",
+          "width": 30,
+          "height": 44
+        },
+        {
+          "key": "#v3-input",
+          "width": 348,
+          "height": 30.5
+        },
+        {
+          "key": "label.tool-btn",
+          "width": 30,
+          "height": 44
+        },
+        {
+          "key": "#v3-mode",
+          "width": 102,
+          "height": 40
+        },
+        {
+          "key": "#v3-permission",
+          "width": 133,
+          "height": 40
+        }
+      ],
+      "below24": [],
+      "pass": true
+    },
+    {
+      "viewport": {
+        "name": "mobile320",
+        "width": 320,
+        "height": 700
+      },
+      "theme": "light",
+      "dataTheme": "light",
+      "colorScheme": "light",
+      "scrollWidth": 320,
+      "innerWidth": 320,
+      "topbarHeight": 63,
+      "topbarBottom": 63,
+      "panelTop": 63,
+      "textareaOutline": {
+        "style": "solid",
+        "width": "2px",
+        "offset": "2px"
+      },
+      "paletteOutline": {
+        "style": "solid",
+        "width": "2px",
+        "offset": "2px"
+      },
+      "primaryTouch": [
+        {
+          "sel": "#v3-menu",
+          "width": 44,
+          "height": 44
+        },
+        {
+          "sel": "#v3-palette-open",
+          "width": 44,
+          "height": 44
+        },
+        {
+          "sel": "#v3-send",
+          "width": 44,
+          "height": 44
+        }
+      ],
+      "under44": [
+        {
+          "key": "#v3-project-select",
+          "width": 30,
+          "height": 44
+        },
+        {
+          "key": "#v3-input",
+          "width": 278,
+          "height": 30.5
+        },
+        {
+          "key": "label.tool-btn",
+          "width": 30,
+          "height": 44
+        },
+        {
+          "key": "#v3-mode",
+          "width": 102,
+          "height": 40
+        },
+        {
+          "key": "#v3-permission",
+          "width": 133,
+          "height": 40
+        }
+      ],
+      "below24": [],
+      "pass": true
+    },
+    {
+      "viewport": {
+        "name": "mobile320",
+        "width": 320,
+        "height": 700
+      },
+      "theme": "dark",
+      "dataTheme": "dark",
+      "colorScheme": "dark",
+      "scrollWidth": 320,
+      "innerWidth": 320,
+      "topbarHeight": 63,
+      "topbarBottom": 63,
+      "panelTop": 63,
+      "textareaOutline": {
+        "style": "solid",
+        "width": "2px",
+        "offset": "2px"
+      },
+      "paletteOutline": {
+        "style": "solid",
+        "width": "2px",
+        "offset": "2px"
+      },
+      "primaryTouch": [
+        {
+          "sel": "#v3-menu",
+          "width": 44,
+          "height": 44
+        },
+        {
+          "sel": "#v3-palette-open",
+          "width": 44,
+          "height": 44
+        },
+        {
+          "sel": "#v3-send",
+          "width": 44,
+          "height": 44
+        }
+      ],
+      "under44": [
+        {
+          "key": "#v3-project-select",
+          "width": 30,
+          "height": 44
+        },
+        {
+          "key": "#v3-input",
+          "width": 278,
+          "height": 30.5
+        },
+        {
+          "key": "label.tool-btn",
+          "width": 30,
+          "height": 44
+        },
+        {
+          "key": "#v3-mode",
+          "width": 102,
+          "height": 40
+        },
+        {
+          "key": "#v3-permission",
+          "width": 133,
+          "height": 40
+        }
+      ],
+      "below24": [],
+      "pass": true
+    },
+    {
+      "viewport": {
+        "name": "zoom200",
+        "width": 640,
+        "height": 400
+      },
+      "theme": "light",
+      "dataTheme": "light",
+      "colorScheme": "light",
+      "scrollWidth": 640,
+      "innerWidth": 640,
+      "topbarHeight": 63,
+      "topbarBottom": 63,
+      "panelTop": 63,
+      "textareaOutline": {
+        "style": "solid",
+        "width": "2px",
+        "offset": "2px"
+      },
+      "paletteOutline": {
+        "style": "solid",
+        "width": "2px",
+        "offset": "2px"
+      },
+      "primaryTouch": [
+        {
+          "sel": "#v3-menu",
+          "width": 44,
+          "height": 44
+        },
+        {
+          "sel": "#v3-palette-open",
+          "width": 44,
+          "height": 44
+        },
+        {
+          "sel": "#v3-send",
+          "width": 44,
+          "height": 44
+        }
+      ],
+      "under44": [
+        {
+          "key": "#v3-project-select",
+          "width": 30,
+          "height": 44
+        },
+        {
+          "key": "#v3-input",
+          "width": 598,
+          "height": 30.5
+        },
+        {
+          "key": "label.tool-btn",
+          "width": 30,
+          "height": 44
+        },
+        {
+          "key": "#v3-mode",
+          "width": 102,
+          "height": 40
+        },
+        {
+          "key": "#v3-model",
+          "width": 132,
+          "height": 40
+        },
+        {
+          "key": "#v3-permission",
+          "width": 133,
+          "height": 40
+        }
+      ],
+      "below24": [],
+      "pass": true
+    },
+    {
+      "viewport": {
+        "name": "zoom200",
+        "width": 640,
+        "height": 400
+      },
+      "theme": "dark",
+      "dataTheme": "dark",
+      "colorScheme": "dark",
+      "scrollWidth": 640,
+      "innerWidth": 640,
+      "topbarHeight": 63,
+      "topbarBottom": 63,
+      "panelTop": 63,
+      "textareaOutline": {
+        "style": "solid",
+        "width": "2px",
+        "offset": "2px"
+      },
+      "paletteOutline": {
+        "style": "solid",
+        "width": "2px",
+        "offset": "2px"
+      },
+      "primaryTouch": [
+        {
+          "sel": "#v3-menu",
+          "width": 44,
+          "height": 44
+        },
+        {
+          "sel": "#v3-palette-open",
+          "width": 44,
+          "height": 44
+        },
+        {
+          "sel": "#v3-send",
+          "width": 44,
+          "height": 44
+        }
+      ],
+      "under44": [
+        {
+          "key": "#v3-project-select",
+          "width": 30,
+          "height": 44
+        },
+        {
+          "key": "#v3-input",
+          "width": 598,
+          "height": 30.5
+        },
+        {
+          "key": "label.tool-btn",
+          "width": 30,
+          "height": 44
+        },
+        {
+          "key": "#v3-mode",
+          "width": 102,
+          "height": 40
+        },
+        {
+          "key": "#v3-model",
+          "width": 132,
+          "height": 40
+        },
+        {
+          "key": "#v3-permission",
+          "width": 133,
+          "height": 40
+        }
+      ],
+      "below24": [],
+      "pass": true
+    }
+  ]
+}

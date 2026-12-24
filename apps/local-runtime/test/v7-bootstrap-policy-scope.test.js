@@ -23,7 +23,7 @@
 //   * an unknown scope value or a malformed scope is denied, never treated as
 //     normal scope or a bypass.
 //
-// Harness: temp SQLite file through all 68 migrations + temp dataDir, fixed
+// Harness: temp SQLite file through all 70 migrations + temp dataDir, fixed
 // v7Now clock, legacy local-instance owner (the non-owner case uses the gated
 // loopback IdP with a second linked account). No network, no live provider,
 // no owner data, no secret.
@@ -174,7 +174,7 @@ async function withHarness(options, run) {
   });
   try {
     const { app, db, bootstrap } = runtime;
-    assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 68);
+    assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 70);
     assert.equal(db.prepare('SELECT COUNT(*) AS c FROM projects').get().c, 0, 'harness starts with a fresh DB (zero projects)');
     const api = async (method, path, body, headers = {}) => {
       const init = { method, headers: { ...headers } };

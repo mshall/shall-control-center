@@ -98,6 +98,16 @@ The plan is frozen and carries `planDigest = sha256(canonicalJson(plan without p
 ```js
 const report = evaluateRestoreRehearsal({
   plan,
+  // REQUIRED (W694-F2): verified goal-approval reconciliation evidence from
+  // the restored DB. Omitting it blocks (goal_approval_reconciliation_missing);
+  // a malformed fact blocks (goal_approval_reconciliation_invalid).
+  goalApprovalReconciliation: {
+    schema: 'shall.isolated-full-restore.goal-approval-reconciliation.v1',
+    pendingOwnerReconciliation: false,
+    pendingDecisions: 0,
+    pendingGoals: [],   // [{ goalId, scopes }]
+    restoreEpoch: 0,    // optional: highest goal_approvals.rowid at restore time (PRAGMA user_version)
+  },
   sourceBefore: manifest,  // source profile before the rehearsal
   sourceAfter:  manifest,  // source profile after the rehearsal (must digest identically)
   targetBefore: {          // empty isolated target before the rehearsal
@@ -146,6 +156,26 @@ Manifest shape (both the source and restored manifests, and `sourceAfter`):
 - `audit` entries need unique ids, non-negative safe-integer sequences in strictly increasing order, and non-empty hashes. If `prevHash` is supplied it must link to the previous entry's hash. Audit source before/after must be self-consistent too.
 - `restore.steps` are the ordered receipt for `verify_archive, decrypt, check_schema, check_space, migrate, write, verify_restored`. Missing/duplicate/skipped/failed/interrupted steps block. `wrong_key`/`auth_failed`, `corrupt`/`integrity_failed`/`checksum_failed`, `blocked`, `interrupted`, `skipped`, `failed` and `ok`/`passed` are recognized.
 - `backup.outcome`: `ok`; other recognized aliases as above.
+- **`goalApprovalReconciliation` is REQUIRED evidence (W694-F2).** It is the sealed
+  `shall.isolated-full-restore.goal-approval-reconciliation.v1` fact derived from the actual
+  restored DB: `{ schema, pendingOwnerReconciliation: boolean, pendingDecisions: number,
+  pendingGoals: [{ goalId, scopes }], restoreEpoch?: number }`. `restoreEpoch` is the approval
+  watermark the restore hardening pass persisted in `PRAGMA user_version` (the highest
+  `goal_approvals.rowid` at restore time): `GoalService` accepts only approvals with a later
+  rowid, so pre-restore approved decisions no longer satisfy a gate and a fresh explicit owner
+  approval is required. When present, `restoreEpoch` must be a non-negative safe integer; a
+  malformed value (including negative) is invalid evidence and blocks.
+  `pendingOwnerReconciliation` is true when the latest
+  `approved` decision for any `(goal_id, current revision content_hash, scope)` is still
+  present for ANY goal state (draft, paused, archived, deleted, completed, cancelled — GoalService
+  `activate()`, `archive()` and `restore()` transitions can reach an approval-gated action).
+  Missing/null evidence adds `goal_approval_reconciliation_missing`; wrong schema or malformed
+  shape adds `goal_approval_reconciliation_invalid`; a pending fact (flag true, non-zero
+  `pendingDecisions`, or non-empty `pendingGoals`) adds
+  `goal_approvals_pending_owner_reconciliation` with details `{ pendingDecisions, pendingGoalIds }`.
+  The service adapter only forwards the fact after the runtime manifest's sealed value verifies
+  against the authoritative target re-derivation; otherwise it is omitted and the missing blocker
+  applies.
 
 ### 3.4 Report shape
 
@@ -170,6 +200,7 @@ Manifest shape (both the source and restored manifests, and `sourceAfter`):
     audit:     { ok, counts, digests, firstSequence, lastSequence, chainVerified, diff },
     security:  { ok, accountId, source, restored, consentEpochDelta, revocationEpochDelta, diff },
     runtime:   { ok, allInactive, counts, violations },
+    goalApprovals: { ok, evaluated, pendingOwnerReconciliation, pendingDecisions, pendingGoalIds, restoreEpoch },
     exclusions:{ ok, categories, counts, backupCovered, restoredAny },
     measured:  { ok, recoveryTime, dataLoss },
   },
@@ -185,7 +216,7 @@ Manifest shape (both the source and restored manifests, and `sourceAfter`):
 }
 ```
 
-`verdict === 'pass'` iff `blockers.length === 0`. A report is data, not a claim that a real restore happened: the host must produce the evidence honestly. `diff.identical` means the content compares (data, files, schema, audit, security and runtime checks) are all `ok`; runtime is expected to differ from the source because restored records are sealed inactive.
+`verdict === 'pass'` iff `blockers.length === 0`. A report is data, not a claim that a real restore happened: the host must produce the evidence honestly. `diff.identical` means the content compares (data, files, schema, audit, security, runtime and goalApprovals checks) are all `ok`; runtime is expected to differ from the source because restored records are sealed inactive.
 
 ### 3.5 Recovery time and data loss — measured or unknown only
 
@@ -208,6 +239,7 @@ Manifest shape (both the source and restored manifests, and `sourceAfter`):
 | Data/files/audit | `data_row_missing`, `data_row_hash_mismatch`, `data_row_size_mismatch`, `file_mode_mismatch`, `file_owner_mismatch`, `file_hash_mismatch`, `audit_missing`, `audit_sequence_mismatch`, `audit_hash_mismatch`, `audit_chain_broken` |
 | Security/runtime | `account_mismatch`, `consent_epoch_regressed`, `revocation_epoch_regressed`, `revocation_lost`, `runtime_active`, `schedule_enabled`, `device_trusted`, `approval_effective`, `approval_valid`, `inflight_replayable` |
 | Exclusions/receipts | `excluded_not_covered`, `excluded_content_restored`, `recovery_time_unknown`, `recovery_time_invalid`, `recovery_time_exceeded`, `data_loss_unknown`, `data_loss_invalid`, `data_loss_exceeded`, `data_loss_understated` |
+| Goal approvals (W694-F2) | `goal_approval_reconciliation_missing`, `goal_approval_reconciliation_invalid`, `goal_approvals_pending_owner_reconciliation` |
 
 ## 4. Verification
 
@@ -218,6 +250,11 @@ Manifest shape (both the source and restored manifests, and `sourceAfter`):
 | repository-wide `npm test` | exit 0 · **26 workspaces, 3053 tests, 3005 pass, 0 fail, 48 skipped (opt-in), 0 cancelled** |
 | `npm run secret-scan` | passed: **1480 tracked/untracked text files, 0 findings** (current tree only) |
 | scoped `git show --stat` | only the three new files in §1 |
+
+> **W694-F2 follow-up:** `goalApprovalReconciliation` is now required evidence (see §3.3/§3.6);
+> 2 tests were added for omission/invalid/pending/clean facts, so the current file has **44 tests**
+> (`node --test test/restoreDrill.test.js` → 44 pass). The historical numbers above record the
+> original slice.
 
 Required controls covered by the 42 tests: identical restores pass; missing row, changed hash/bytes, changed permission/owner/group, missing/extra file, audit id/sequence/hash/order/chain mismatch fail; wrong key and corrupt backup fail; backup binding mismatch fails; incompatible schema and downgrade block; migration missing/unexpected/reordered/interrupted block; restored schedule/device active, approval effective/valid or missing reapproval, and in-flight replayable block; non-empty target, overwrite, promotion, changed original and unsafe plan targets block; an abandoned partial target stays isolated with original unchanged and is blocked; measured time/data loss are exact, absent receipts are unknown/null and block by default; limits and understatement block; plan digest tamper and missing clock throw.
 

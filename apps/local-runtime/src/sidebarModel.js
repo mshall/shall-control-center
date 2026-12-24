@@ -213,6 +213,7 @@ export const SIDEBAR_LABELS_AR = deepFreeze({
     chat: { label: 'الدردشة', accessibleLabel: 'تجربة الدردشة', description: 'فكّر ووكّل وتحقق في مساحة عمل واحدة هادئة' },
     code: { label: 'الكود', accessibleLabel: 'تجربة الكود', description: 'مساحة هندسية فيها المشاريع والتنفيذ والأدلة' },
     game: { label: 'استوديو الألعاب', accessibleLabel: 'تجربة استوديو الألعاب', description: 'ألعاب أصلية من الفكرة إلى نسخ قابلة للعب' },
+    marketplace: { label: 'المتجر', accessibleLabel: 'تجربة المتجر', description: 'اكتشف وأعد استخدام الأصول والقوالب والمهارات المعتمدة' },
   },
   quickActions: {
     chat: { new: 'محادثة جديدة', search: 'البحث في المحادثات' },
