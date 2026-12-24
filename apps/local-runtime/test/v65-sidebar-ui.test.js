@@ -800,3 +800,114 @@ test('V6.5 sidebar UI VM: w47 account footer/menu and w52/w61 surfaces are prese
   assert.ok(accountButton.innerHTML.includes('Locked') || accountButton.getAttribute('aria-label').includes('locked'), 'locked footer is neutral and honest');
   h.api.state.auth.locked = false;
 });
+
+// ---------------------------------------------------------------------------
+// w701 — Marketplace quick actions and the two independent sidebar composites
+// ---------------------------------------------------------------------------
+test('w701 sidebar UI VM: marketplace quick actions open the existing favorites, providers and register surfaces', async () => {
+  const MARKETPLACE_BOOT = '/v3?workspaceId=w1&experience=marketplace&view=marketplace&projectId=p1';
+  const h = createHarness({ url: MARKETPLACE_BOOT });
+  await boot(h);
+
+  let html = h.getElement('#v3-sidebar-groups').innerHTML;
+  for (const id of ['quick:register', 'quick:favorites', 'quick:providers']) assert.ok(html.includes(`data-sidebar-id="${id}"`), `renders ${id}`);
+  for (const label of ['Register asset', 'Favorites', 'Providers']) {
+    assert.ok(html.includes(`aria-label="${label}"`) && html.includes(`title="${label}"`), `${label} labels its aria/tooltip`);
+  }
+  assert.ok(html.includes('data-sidebar-command="openMarketplaceRegister"'));
+  assert.ok(html.includes('data-sidebar-command="openMarketplaceFavorites"'));
+  assert.ok(html.includes('data-sidebar-command="openMarketplaceProviders"'));
+  assert.ok(!html.includes('data-sidebar-id="quick:new"') && !html.includes('data-sidebar-id="quick:search"'), 'Chat quick actions do not leak into Marketplace');
+  assert.ok(!html.includes('New chat') && !html.includes('Search chats'));
+  assert.equal(count(html, 'class="sidebar-shortcut"'), 0, 'Marketplace advertises no colliding keycap shortcuts');
+
+  // Existing in-view states: favorites (marketplaceFavOnly), providers
+  // (marketplaceProvidersView) and the existing register form on the main view.
+  h.api.state.marketplaceCollectionsView = true;
+  h.api.state.marketplaceCollectionId = 'col1';
+  const callsBeforeFavorites = h.fetchCalls.length;
+  await h.api.activateSidebarEntry('quick:favorites');
+  await tick();
+  assert.equal(h.api.state.view, 'marketplace');
+  assert.equal(h.api.state.marketplaceFavOnly, true);
+  assert.equal(h.api.state.marketplaceProvidersView, false);
+  assert.equal(h.api.state.marketplaceCollectionsView, false, 'deep collection state is cleared');
+  assert.equal(h.api.state.marketplaceCollectionId, null);
+  assert.ok(h.fetchCalls.slice(callsBeforeFavorites).some((call) => call.startsWith('/api/v1/marketplace/favorites')), 'loads the real favorites endpoint');
+  let view = h.getElement('#v3-view').innerHTML;
+  assert.ok(view.includes('data-marketplace-fav-view="all"') && view.includes('>All assets<'), 'renders the existing favorites view state');
+
+  const callsBeforeProviders = h.fetchCalls.length;
+  await h.api.activateSidebarEntry('quick:providers');
+  await tick();
+  assert.equal(h.api.state.view, 'marketplace');
+  assert.equal(h.api.state.marketplaceProvidersView, true);
+  assert.equal(h.api.state.marketplaceFavOnly, false);
+  assert.equal(h.api.state.marketplaceCollectionsView, false);
+  assert.equal(h.api.state.marketplaceCollectionId, null);
+  assert.ok(h.fetchCalls.slice(callsBeforeProviders).some((call) => call.startsWith('/api/v1/marketplace/providers')), 'loads the real providers endpoint');
+  view = h.getElement('#v3-view').innerHTML;
+  assert.ok(view.includes('<h2>Providers</h2>') && view.includes('data-marketplace-providers-view="0"'), 'renders the existing providers view');
+
+  await h.api.activateSidebarEntry('quick:register');
+  await tick();
+  assert.equal(h.api.state.view, 'marketplace');
+  assert.equal(h.api.state.marketplaceProvidersView, false, 'register lands on the main Marketplace view');
+  assert.equal(h.api.state.marketplaceFavOnly, false);
+  view = h.getElement('#v3-view').innerHTML;
+  assert.ok(view.includes('id="v3-marketplace-register-form"'), 'the existing register form stays the destination');
+  assert.ok(view.includes('id="v3-marketplace-register-name"'), 'register focuses the existing name field');
+  assert.equal(h.document.activeElement && h.document.activeElement.id, 'v3-marketplace-register-name', 'register quick action focuses the real field');
+
+  // Leaving Marketplace restores Chat's own quick actions (no marketplace residue).
+  await h.api.activateSidebarEntry('mode:chat');
+  await waitFor(() => h.api.state.view === 'chat', 'Chat route after Marketplace');
+  await tick();
+  html = h.getElement('#v3-sidebar-groups').innerHTML;
+  assert.ok(html.includes('data-sidebar-id="quick:new"') && html.includes('data-sidebar-id="quick:search"'));
+  assert.ok(!html.includes('data-sidebar-id="quick:register"'));
+});
+
+test('w701 sidebar UI VM: mobile marketplace quick actions close the modal drawer before focusing the existing register field', async () => {
+  const h = createHarness({ url: '/v3?workspaceId=w1&experience=marketplace&view=marketplace&projectId=p1', width: 390 });
+  await boot(h);
+  assert.equal(h.api.getSidebarModel().drawer.open, false);
+  h.api.openSidebar();
+  assert.equal(h.api.getSidebarDrawer().open, true);
+  assert.ok(h.getElement('#v3-main').hasAttribute('inert'), 'main is inert while the mobile drawer is open');
+
+  await h.api.activateSidebarEntry('quick:providers');
+  await tick();
+  assert.equal(h.api.getSidebarDrawer().open, false, 'a same-route marketplace quick action closes the drawer');
+  assert.equal(h.getElement('#v3-app').classList.contains('sidebar-open'), false);
+  assert.ok(!h.getElement('#v3-main').hasAttribute('inert'), 'main is interactive for the chosen marketplace view');
+  assert.ok(h.getElement('#v3-view').innerHTML.includes('<h2>Providers</h2>'));
+
+  h.api.openSidebar();
+  await tick();
+  await h.api.activateSidebarEntry('quick:register');
+  await tick();
+  assert.equal(h.api.getSidebarDrawer().open, false, 'register closes the drawer first');
+  assert.ok(!h.getElement('#v3-main').hasAttribute('inert'));
+  assert.equal(h.document.activeElement && h.document.activeElement.id, 'v3-marketplace-register-name', 'the register field can receive focus after the drawer closes');
+});
+
+test('w701 sidebar roving wiring: model controls carry one scope marker; the workspace tree is never swept by applySidebarRoving', () => {
+  const renderEntry = sliceBetween('function renderSidebarEntryHtml(entry) {', 'function renderSidebarContextHtml(group) {');
+  assert.ok(renderEntry.includes('data-sidebar-roving="1"'), 'model entry buttons are in the sidebar roving scope');
+  const renderContext = sliceBetween('function renderSidebarContextHtml(group) {', 'function renderSidebarModesHtml(group) {');
+  assert.ok(renderContext.includes('data-sidebar-roving="1"'), 'context selects are in the sidebar roving scope');
+  const renderSection = sliceBetween('function renderSidebarSectionHtml(group) {', 'function renderSidebarGroupsHtml(model) {');
+  assert.ok(renderSection.includes('data-sidebar-roving="1"'), 'group toggles are in the sidebar roving scope');
+  const syncChrome = sliceBetween('function syncSidebarChrome(model) {', 'function workspaceTreeAdaptSidebarModel(model) {');
+  assert.equal(count(syncChrome, "setAttribute('data-sidebar-roving', '1')"), 2, 'brand and account carry the scope marker');
+  const applyRoving = sliceBetween('function applySidebarRoving(focusId) {', 'function sidebarAvailableFocusIds() {');
+  assert.ok(applyRoving.includes("$$('#v3-sidebar [data-sidebar-roving]')"), 'roving only updates the sidebar-model controls');
+  assert.ok(!/querySelectorAll\([^)]*data-tree/.test(applyRoving) && !/\$\$\('[^']*data-tree/.test(applyRoving), 'roving never selects the workspace tree rows');
+  assert.ok(!applyRoving.includes('[data-sidebar-id],') && !applyRoving.includes('[data-sidebar-toggle],'), 'roving does not use the broad sidebar selector');
+
+  const matrix = readFileSync(new URL('./v65-a11y-matrix.test.js', import.meta.url), 'utf8');
+  assert.ok(matrix.includes("'#v3-sidebar [data-sidebar-roving][tabindex=\"0\"]'"), 'matrix counts the sidebar roving scope explicitly');
+  assert.ok(matrix.includes("'#v3-sidebar [data-tree-pane] [data-tree-row-target][tabindex=\"0\"]'"), 'matrix counts the workspace tree composite separately');
+  assert.ok(!matrix.includes("querySelectorAll('#v3-sidebar [tabindex=\"0\"]')"), 'matrix no longer mixes the two roving composites');
+});

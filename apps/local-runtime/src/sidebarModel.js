@@ -172,6 +172,15 @@ export const SIDEBAR_QUICK_ACTIONS = deepFreeze({
     new: { label: 'New game', command: 'newGameProject', shortcut: { mod: true, key: 'n' } },
     search: { label: 'Search Game Studio', command: 'openSearch', shortcut: { mod: true, key: 'k' } },
   },
+  // Marketplace uses its existing in-view states only: the
+  // favorites list, the providers view and the existing register form. It has
+  // no dedicated keyboard shortcut, so no keycap hint is advertised here —
+  // Mod+N and Mod+K remain the global New chat / command palette shortcuts.
+  marketplace: {
+    register: { label: 'Register asset', command: 'openMarketplaceRegister', shortcut: null },
+    favorites: { label: 'Favorites', command: 'openMarketplaceFavorites', shortcut: null },
+    providers: { label: 'Providers', command: 'openMarketplaceProviders', shortcut: null },
+  },
 });
 
 export const SIDEBAR_COUNT_KEYS = Object.freeze(['goals', 'queue', 'backlog', 'progress', 'needsAction']);
@@ -219,6 +228,7 @@ export const SIDEBAR_LABELS_AR = deepFreeze({
     chat: { new: 'محادثة جديدة', search: 'البحث في المحادثات' },
     code: { new: 'مهمة كود جديدة', search: 'البحث في الكود' },
     game: { new: 'لعبة جديدة', search: 'البحث في استوديو الألعاب' },
+    marketplace: { register: 'تسجيل أصل', favorites: 'الأصول المفضّلة', providers: 'المزوّدون' },
   },
   work: {
     goals: 'الأهداف', queue: 'قائمة الانتظار', backlog: 'قائمة العمل',
@@ -838,16 +848,19 @@ export function createSidebarModel(input = {}) {
     };
   }
 
-  // --- contextual quick actions (new / search) -----------------------------
+  // --- contextual quick actions (per experience) ---------------------------
   {
-    const quick = SIDEBAR_QUICK_ACTIONS[route.experience] || SIDEBAR_QUICK_ACTIONS.chat;
-    const items = ['new', 'search'].map((key) => {
-      const action = quick[key];
+    // Fall back only for an unknown experience (the route normalizer already
+    // rejects one). A known experience must never inherit Chat's actions.
+    const quick = Object.prototype.hasOwnProperty.call(SIDEBAR_QUICK_ACTIONS, route.experience)
+      ? SIDEBAR_QUICK_ACTIONS[route.experience]
+      : SIDEBAR_QUICK_ACTIONS.chat;
+    const items = Object.entries(quick).map(([key, action]) => {
       return {
         ...baseEntry(`quick:${key}`, 'quickActions', 'quickAction', action.label, action.label),
         command: action.command,
         context: route.experience,
-        shortcut: { ...action.shortcut },
+        shortcut: action.shortcut ? { ...action.shortcut } : null,
         showLabel: showLabels,
       };
     });

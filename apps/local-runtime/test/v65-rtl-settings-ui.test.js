@@ -410,6 +410,22 @@ test('V6.5 RTL sidebar model: Arabic labels/aria/direction without touching ids,
   assert.deepEqual(labels(game, 'modeViews'), ['نظرة عامة', 'مستند التصميم', 'الأصول', 'البنيات', 'اللعب', 'فريق العمل']);
   const chat = sidebar.createSidebarModel({ ...input, route: { ...route, experience: 'chat', view: 'chat' }, conversations: [], locale: 'ar' });
   assert.deepEqual(labels(chat, 'quickActions'), ['محادثة جديدة', 'البحث في المحادثات']);
+  const marketplaceRoute = { ...route, experience: 'marketplace', view: 'marketplace' };
+  const marketplaceEn = sidebar.createSidebarModel({ ...input, route: marketplaceRoute });
+  const marketplaceAr = sidebar.createSidebarModel({ ...input, route: marketplaceRoute, locale: 'ar' });
+  assert.deepEqual(labels(marketplaceEn, 'quickActions'), ['Register asset', 'Favorites', 'Providers'], 'Marketplace never falls back to Chat actions');
+  assert.deepEqual(labels(marketplaceAr, 'quickActions'), ['تسجيل أصل', 'الأصول المفضّلة', 'المزوّدون']);
+  assert.deepEqual(marketplaceAr.groups.find((g) => g.id === 'quickActions').items.map((item) => item.id), ['quick:register', 'quick:favorites', 'quick:providers']);
+  assert.deepEqual(marketplaceAr.groups.find((g) => g.id === 'quickActions').items.map((item) => item.command), ['openMarketplaceRegister', 'openMarketplaceFavorites', 'openMarketplaceProviders']);
+  for (const label of labels(marketplaceAr, 'quickActions')) assert.ok(AR.test(label), `Arabic marketplace quick action: ${label}`);
+  const marketplaceQuick = (model, id) => model.entries.find((e) => e.id === id);
+  assert.equal(marketplaceQuick(marketplaceAr, 'quick:register').accessibleLabel, 'تسجيل أصل');
+  assert.equal(marketplaceQuick(marketplaceAr, 'quick:favorites').accessibleLabel, 'الأصول المفضّلة');
+  assert.equal(marketplaceQuick(marketplaceAr, 'quick:providers').accessibleLabel, 'المزوّدون');
+  assert.ok(marketplaceAr.groups.find((g) => g.id === 'quickActions').items.every((item) => item.accessibleLabel === item.label));
+  assert.ok(marketplaceAr.groups.find((g) => g.id === 'quickActions').items.every((item) => item.shortcut === null), 'no colliding Arabic keycap hints');
+  assert.equal(marketplaceAr.dir, 'rtl');
+  assert.equal(marketplaceAr.locale, 'ar');
 
   // Empty-state copy is Arabic and still keyed by the same state.
   assert.equal(chat.groups.find((g) => g.id === 'recents').emptyMessage, 'لا توجد محادثات بعد');
