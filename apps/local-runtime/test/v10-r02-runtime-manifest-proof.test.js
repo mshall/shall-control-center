@@ -336,7 +336,7 @@ test('SW-398/R02 actual restore emits and verifies a sealed restored-runtime man
   assert.equal(manifest.runtime.collections.devices.find((device) => device.id === 'd2').enabled, false);
 
   // Re-derive everything from the actual restored target and verify the seal.
-  const verifiedManifest = verifyRestoreRuntimeManifest({ targetDir: restored.targetDir });
+  const verifiedManifest = verifyRestoreRuntimeManifest({ targetDir: restored.targetDir, passphrase: PASSPHRASE });
   assert.equal(verifiedManifest.ok, true);
   assert.equal(verifiedManifest.sealDigest, manifest.seal.digest);
   assert.equal(verifiedManifest.schemaVersion, EXPECTED_SCHEMA_VERSION);
@@ -413,7 +413,7 @@ test('SW-398/R02 actual restore emits and verifies a sealed restored-runtime man
   assert.deepEqual(countBlockers(drill), { account_manifest_missing: 2 });
   assert.equal(drill.blockers.every((blocker) => blocker.code === 'restoreDrill/account_manifest_missing'), true);
   assert.equal(drill.diff.identical, false);
-  assert.equal(verifyRestoreRuntimeManifest({ targetDir: restored.targetDir }).sealDigest, manifest.seal.digest);
+  assert.equal(verifyRestoreRuntimeManifest({ targetDir: restored.targetDir, passphrase: PASSPHRASE }).sealDigest, manifest.seal.digest);
 
   // -----------------------------------------------------------------------
   // 3. Missing and unknown runtime manifests stay blocked.
@@ -528,7 +528,7 @@ test('SW-398/R02 actual restore emits and verifies a sealed restored-runtime man
     assert.equal(caught.code, E.RUNTIME_MANIFEST_TAMPERED);
     writeFileSync(reportPath, originalReportBytes);
     writeFileSync(receiptsPath, originalReceiptsBytes);
-    assert.equal(verifyRestoreRuntimeManifest({ targetDir: restored.targetDir }).ok, true);
+    assert.equal(verifyRestoreRuntimeManifest({ targetDir: restored.targetDir, passphrase: PASSPHRASE }).ok, true);
   }
   {
     const baselineBytes = Buffer.from(originalReportBytes);

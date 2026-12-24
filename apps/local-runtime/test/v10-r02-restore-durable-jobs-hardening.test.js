@@ -490,8 +490,8 @@ test('SW-582/R02: restore neutralises every durable job/lease/claim table, clear
   assert.deepEqual(receipts[1].runtime.durableJobCounts, EXPECTED_DURABLE_JOB_COUNTS);
   assert.deepEqual(receipts[1].runtime.blockingControlCounts, EXPECTED_BLOCKING_CONTROL_COUNTS);
   assert.equal(verifyRestoreAuditChain({ targetDir }).ok, true);
-  assert.equal(verifyRestoreRuntimeManifest({ targetDir }).ok, true);
-  assert.equal(verifyRestoreAccountEvidence({ targetDir }).ok, true);
+  assert.equal(verifyRestoreRuntimeManifest({ targetDir, passphrase: PASSPHRASE }).ok, true);
+  assert.equal(verifyRestoreAccountEvidence({ targetDir, passphrase: PASSPHRASE }).ok, true);
 
   const db = new DatabaseSync(targetDbPath, { readOnly: true });
   try {
@@ -686,7 +686,7 @@ test('SW-582/R02: restore neutralises every durable job/lease/claim table, clear
   assert.equal(manifest.runtime.blockingControls.present, true);
   assert.deepEqual(manifest.runtime.blockingControls.counts, EXPECTED_BLOCKING_CONTROL_COUNTS);
   assert.deepEqual(report.runtimeSnapshot.blockingControlCounts, EXPECTED_BLOCKING_CONTROL_COUNTS);
-  const verifiedManifest = verifyRestoreRuntimeManifest({ targetDir });
+  const verifiedManifest = verifyRestoreRuntimeManifest({ targetDir, passphrase: PASSPHRASE });
   assert.deepEqual(verifiedManifest.durableJobCounts, EXPECTED_DURABLE_JOB_COUNTS);
   assert.deepEqual(verifiedManifest.blockingControlCounts, EXPECTED_BLOCKING_CONTROL_COUNTS);
   assert.equal(verifiedManifest.blockingControls.preserved, true);
@@ -890,8 +890,8 @@ test('SW-582/R02: a second-generation backup/restore is idempotent and keeps eve
   assert.equal(second.hardening.totals.rowsChanged, 0);
   for (const entry of second.hardening.transformations) assert.equal(entry.changedCount, 0);
   assert.equal(second.hardening.byteDelta, 0);
-  assert.equal(verifyRestoreRuntimeManifest({ targetDir: target2 }).ok, true);
-  assert.equal(verifyRestoreAccountEvidence({ targetDir: target2 }).ok, true);
+  assert.equal(verifyRestoreRuntimeManifest({ targetDir: target2, passphrase: PASSPHRASE }).ok, true);
+  assert.equal(verifyRestoreAccountEvidence({ targetDir: target2, passphrase: PASSPHRASE }).ok, true);
 
   const db = new DatabaseSync(join(target2, 'shall-control-center.db'), { readOnly: true });
   try {

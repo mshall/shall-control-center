@@ -3250,7 +3250,8 @@ export function verifyRestoreEvidenceAuthenticity({ targetDir, passphrase } = {}
  * supplied a passphrase, a legacy (no keyed claim) result is refused too: the
  * caller asked for keyed verification and this evidence cannot provide it.
  * Without a passphrase, the structured unverified result is returned so the
- * caller can decide (the evaluator blocks keyed evidence without a key).
+ * caller can see the explicit `key-required` / `legacy-unkeyed` status; the
+ * raw verifiers below then return `ok:false` (never an accepting result).
  */
 function verifyRestoreEvidenceAuthenticityForVerifier(root, passphrase) {
   const authenticity = verifyRestoreEvidenceAuthenticity({ targetDir: root, passphrase });
@@ -3283,8 +3284,13 @@ function verifyRestoreEvidenceAuthenticityForVerifier(root, passphrase) {
  * is an evidence consistency check, not a signature or secret-key
  * authentication. When a backup passphrase is supplied, the additive keyed
  * authenticity claim is also verified (ERR_RESTORE_AUTHENTICITY_FAILED on a
- * wrong key/tamper, ERR_RESTORE_AUTHENTICITY_UNKEYED for legacy evidence);
- * without a passphrase `authenticity.authenticated` is false.
+ * wrong key/tamper, ERR_RESTORE_AUTHENTICITY_UNKEYED for legacy evidence).
+ * `ok` is true ONLY when that keyed claim verified with the supplied backup
+ * passphrase (`authenticated === true`). Without a passphrase the structural
+ * consistency checks still run and `consistencyOk:true` is returned, but
+ * `authenticity.status` explicitly reports `key-required` (keyed evidence) or
+ * `legacy-unkeyed` (no keyed claim) and `ok` is false: unauthenticated
+ * metadata is never an accepting result (W686-F2-F1).
  */
 export function verifyRestoreRuntimeManifest({ targetDir, passphrase } = {}) {
   requireString(targetDir, 'targetDir');
@@ -3524,8 +3530,9 @@ export function verifyRestoreRuntimeManifest({ targetDir, passphrase } = {}) {
   }
   const authenticity = verifyRestoreEvidenceAuthenticityForVerifier(root, passphrase);
   return {
-    ok: true,
-    authenticated: authenticity.authenticated,
+    ok: authenticity.authenticated === true,
+    consistencyOk: true,
+    authenticated: authenticity.authenticated === true,
     authenticity,
     schema: manifest.schema,
     sealDigest: seal.digest,
@@ -3571,7 +3578,11 @@ export function verifyRestoreRuntimeManifest({ targetDir, passphrase } = {}) {
  * specific account-security error). The seal is an unkeyed consistency check,
  * not a signature; actual row re-derivation is what anchors the values.
  * When a backup passphrase is supplied the additive keyed authenticity claim
- * must verify as well; without it `authenticity.authenticated` is false.
+ * must verify as well; `ok` is true ONLY then (`authenticated === true`).
+ * Without a passphrase the structural consistency checks still run and
+ * `consistencyOk:true` is returned with an explicit `authenticity.status`
+ * (`key-required` or `legacy-unkeyed`), but `ok` is false: unauthenticated
+ * metadata is never an accepting result (W686-F2-F1).
  */
 export function verifyRestoreAccountEvidence({ targetDir, passphrase } = {}) {
   requireString(targetDir, 'targetDir');
@@ -3681,8 +3692,9 @@ export function verifyRestoreAccountEvidence({ targetDir, passphrase } = {}) {
   }
   const authenticity = verifyRestoreEvidenceAuthenticityForVerifier(root, passphrase);
   return {
-    ok: true,
-    authenticated: authenticity.authenticated,
+    ok: authenticity.authenticated === true,
+    consistencyOk: true,
+    authenticated: authenticity.authenticated === true,
     authenticity,
     schema: evidence.schema,
     accountId: evidence.accountId,

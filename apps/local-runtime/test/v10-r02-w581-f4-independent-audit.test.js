@@ -513,7 +513,7 @@ test('W581-F4 independent audit: 26-table policy binds preview_sessions end to e
   assert.equal(receiptPreview.changedCount, 6);
   assert.deepEqual(receiptPreview.changedRows.slice().sort(), openIds.slice().sort());
   assert.equal(verifyRestoreAuditChain({ targetDir }).ok, true);
-  assert.equal(verifyRestoreRuntimeManifest({ targetDir }).ok, true);
+  assert.equal(verifyRestoreRuntimeManifest({ targetDir, passphrase: PASSPHRASE }).ok, true);
   const sealedPreviewTable = report.runtimeManifest.restoredState.tables.find((entry) => entry.name === 'preview_sessions');
   assert.ok(sealedPreviewTable);
   assert.equal(sealedPreviewTable.rows, 8);
@@ -660,7 +660,7 @@ test('W581-F4 independent audit: 26-table policy binds preview_sessions end to e
   } finally {
     denyDb.close();
   }
-  assert.equal(verifyRestoreRuntimeManifest({ targetDir }).ok, true);
+  assert.equal(verifyRestoreRuntimeManifest({ targetDir, passphrase: PASSPHRASE }).ok, true);
   assert.equal(verifyRestoreAuditChain({ targetDir }).ok, true);
 
   // Collect the target-after manifest from the actual hardened DB and compare
@@ -830,7 +830,7 @@ test('W581-F4 independent audit: hardening SQL abort and invariant failure roll 
   assert.equal(cleanReport.hardening.transformations.find((entry) => entry.table === 'project_devices').changedCount, 1);
   assert.equal(cleanReport.hardening.transformations.find((entry) => entry.table === 'watchdog_recovery_checkpoints').present, true);
   assert.equal(cleanReport.hardening.transformations.find((entry) => entry.table === 'watchdog_recovery_checkpoints').columns.includes('result_digest'), true);
-  assert.equal(verifyRestoreRuntimeManifest({ targetDir: cleanTarget }).ok, true);
+  assert.equal(verifyRestoreRuntimeManifest({ targetDir: cleanTarget, passphrase: PASSPHRASE }).ok, true);
 
   const cleanDb = new DatabaseSync(join(cleanTarget, 'shall-control-center.db'), { readOnly: true });
   try {
@@ -906,7 +906,7 @@ test('W581-F4 independent audit: hardening SQL abort and invariant failure roll 
   assert.equal(retryReport.hardening.totals.tablesInPolicy, 26);
   assert.equal(retryReport.hardening.totals.invariantsChecked, 26);
   assert.equal(retryReport.hardening.totals.rowsChanged, 9);
-  assert.equal(verifyRestoreRuntimeManifest({ targetDir: retryTarget }).ok, true);
+  assert.equal(verifyRestoreRuntimeManifest({ targetDir: retryTarget, passphrase: PASSPHRASE }).ok, true);
   const retryDb = new DatabaseSync(join(retryTarget, 'shall-control-center.db'), { readOnly: true });
   try {
     assert.equal(retryDb.prepare("SELECT COUNT(*) AS c FROM preview_sessions WHERE status IN ('active','owner_control','paused')").get().c, 0);

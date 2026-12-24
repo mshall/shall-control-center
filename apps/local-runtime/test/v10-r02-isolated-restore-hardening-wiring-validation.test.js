@@ -754,9 +754,9 @@ test('W581 independent validation — real temp createApp + loopback synthetic I
   // ----- target exists and passes independent receipt/manifest/account checks -----
   assert.equal(existsSync(targetDir), true, 'the isolated target must now exist');
   assert.equal(verifyRestoreAuditChain({ targetDir }).ok, true);
-  const runtimeVerified = verifyRestoreRuntimeManifest({ targetDir });
+  const runtimeVerified = verifyRestoreRuntimeManifest({ targetDir, passphrase: PASSPHRASE });
   assert.equal(runtimeVerified.ok, true);
-  const accountVerified = verifyRestoreAccountEvidence({ targetDir });
+  const accountVerified = verifyRestoreAccountEvidence({ targetDir, passphrase: PASSPHRASE });
   assert.equal(accountVerified.ok, true);
   assert.equal(accountVerified.accountId, accountId);
   assert.equal(accountVerified.ledgerDigest, apply.body.accountEvidence.ledgerDigest);
@@ -1254,8 +1254,8 @@ test('W581 independent validation — wrong passphrase, tampered, truncated, emp
   assert.equal(retryApply.accountEvidence.status, 'verified');
   assert.equal(existsSync(failedTarget), true, 'clean retry created the previously unavailable target');
   assert.equal(verifyRestoreAuditChain({ targetDir: failedTarget }).ok, true);
-  assert.equal(verifyRestoreRuntimeManifest({ targetDir: failedTarget }).ok, true);
-  assert.equal(verifyRestoreAccountEvidence({ targetDir: failedTarget }).ok, true);
+  assert.equal(verifyRestoreRuntimeManifest({ targetDir: failedTarget, passphrase: PASSPHRASE }).ok, true);
+  assert.equal(verifyRestoreAccountEvidence({ targetDir: failedTarget, passphrase: PASSPHRASE }).ok, true);
   assert.equal(logicalDbFingerprint(fixture.dbPath).sha256, liveBefore.sha256, 'clean retry did not touch the live source');
 
   // ---- post-seal target-row tamper: the sealed runtime manifest must reject it ----
@@ -1326,7 +1326,7 @@ test('W581 independent validation — legacy no-ledger archive is restored, verd
   assert.equal(applied.restoredRuntimeStarted, false);
   assert.equal(existsSync(fixture.targetDir), true);
   assert.equal(verifyRestoreAuditChain({ targetDir: fixture.targetDir }).ok, true);
-  assert.equal(verifyRestoreRuntimeManifest({ targetDir: fixture.targetDir }).ok, true);
+  assert.equal(verifyRestoreRuntimeManifest({ targetDir: fixture.targetDir, passphrase: PASSPHRASE }).ok, true);
   assert.equal(logicalDbFingerprint(fixture.dbPath).sha256, liveBefore.sha256, 'live source rows unchanged');
   assert.equal(co.readiness().lastOutcome.verdict, 'blocked');
   assert.equal(co.readiness().lastOutcome.ok, false);
@@ -1389,7 +1389,7 @@ test('W581 independent validation — interrupted migration (partial schema writ
   assert.equal(retried.accountEvidence.status, 'verified');
   assert.equal(existsSync(targetDir), true, 'clean retry created the same target path');
   assert.equal(verifyRestoreAuditChain({ targetDir }).ok, true);
-  assert.equal(verifyRestoreRuntimeManifest({ targetDir }).ok, true);
+  assert.equal(verifyRestoreRuntimeManifest({ targetDir, passphrase: PASSPHRASE }).ok, true);
   const targetDb = new DatabaseSync(join(targetDir, 'shall-control-center.db'), { readOnly: true });
   try {
     assert.equal(targetDb.prepare("SELECT COUNT(*) c FROM sqlite_master WHERE type = 'table' AND name = 'w581_interrupted_probe'").get().c, 0,
@@ -1511,7 +1511,7 @@ test('W581-F3 fixed — a credential-shaped JSON value is refused fail-closed by
   assert.equal(JSON.stringify(report.runtimeManifest).includes(SECRET_SHAPED_VALUE), false,
     'the secret value is not in the sealed manifest');
   assert.equal(verifyRestoreAuditChain({ targetDir: fixture.targetDir }).ok, true);
-  assert.equal(verifyRestoreRuntimeManifest({ targetDir: fixture.targetDir }).ok, true);
+  assert.equal(verifyRestoreRuntimeManifest({ targetDir: fixture.targetDir, passphrase: PASSPHRASE }).ok, true);
 
   const targetDb = new DatabaseSync(join(fixture.targetDir, 'shall-control-center.db'), { readOnly: true });
   try {

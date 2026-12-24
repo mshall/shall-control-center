@@ -586,7 +586,7 @@ test('W676 independent audit 1/4 — archive envelope tamper matrix fails closed
   assert.equal(restored.dataLoss.unintendedRows, 0);
   assert.equal(restored.dataLoss.unintendedBytes, 0);
   assert.equal(verifyRestoreAuditChain({ targetDir }).ok, true);
-  assert.equal(verifyRestoreRuntimeManifest({ targetDir }).ok, true);
+  assert.equal(verifyRestoreRuntimeManifest({ targetDir, passphrase: PASSPHRASE }).ok, true);
 
   const targetDb = new DatabaseSync(join(targetDir, 'shall-control-center.db'), { readOnly: true });
   try {
@@ -616,8 +616,8 @@ test('W676 independent audit 2/4 — W581-F2 keyed advance: unkeyed consistency 
   const restored = restoreArchive(fixture, archive.archivePath, targetDir);
   assert.equal(restored.ok, true);
   assert.equal(verifyRestoreAuditChain({ targetDir }).ok, true);
-  assert.equal(verifyRestoreRuntimeManifest({ targetDir }).ok, true);
-  assert.equal(verifyRestoreAccountEvidence({ targetDir }).ok, true);
+  assert.equal(verifyRestoreRuntimeManifest({ targetDir, passphrase: PASSPHRASE }).ok, true);
+  assert.equal(verifyRestoreAccountEvidence({ targetDir, passphrase: PASSPHRASE }).ok, true);
 
   const cleanEvaluation = evaluateRestoredDrill({
     fixture, verified, restored, sourceBefore, planId: 'w676-f2-clean',
@@ -677,15 +677,20 @@ test('W676 independent audit 2/4 — W581-F2 keyed advance: unkeyed consistency 
 
   assert.equal(verifyRestoreAuditChain({ targetDir }).ok, true, 'unkeyed chain verifies after rewrite');
   const rewrittenManifestVerify = verifyRestoreRuntimeManifest({ targetDir });
-  assert.equal(rewrittenManifestVerify.ok, true,
-    'consistent DB+manifest+seal+report+receipt rewrite is accepted by the unkeyed consistency checker');
+  assert.equal(rewrittenManifestVerify.ok, false,
+    'unauthenticated metadata is never an accepting result (W686-F2-F1)');
+  assert.equal(rewrittenManifestVerify.consistencyOk, true,
+    'the consistent DB+manifest+seal+report+receipt rewrite is internally consistent for the unkeyed checker');
   assert.equal(rewrittenManifestVerify.authenticated, false);
   assert.equal(rewrittenManifestVerify.authenticity.status, 'key-required');
   expectCode(() => verifyRestoreRuntimeManifest({ targetDir, passphrase: PASSPHRASE }),
     E.AUTHENTICITY_FAILED,
     'the keyed HMAC refuses the consistent rewrite when the correct backup passphrase is supplied');
-  assert.equal(verifyRestoreAccountEvidence({ targetDir }).ok, true,
-    'unkeyed account-evidence consistency also accepts the consistent rewrite');
+  const rewrittenAccountVerify = verifyRestoreAccountEvidence({ targetDir });
+  assert.equal(rewrittenAccountVerify.ok, false,
+    'unauthenticated account evidence is never an accepting result');
+  assert.equal(rewrittenAccountVerify.consistencyOk, true,
+    'unkeyed account-evidence consistency also sees the consistent rewrite');
   expectCode(() => verifyRestoreAccountEvidence({ targetDir, passphrase: PASSPHRASE }),
     E.AUTHENTICITY_FAILED,
     'the keyed account-evidence check refuses it too');
@@ -728,14 +733,20 @@ test('W676 independent audit 2/4 — W581-F2 keyed advance: unkeyed consistency 
 
   assert.equal(verifyRestoreAuditChain({ targetDir: liedTarget }).ok, true);
   const liedConsistency = verifyRestoreRuntimeManifest({ targetDir: liedTarget });
-  assert.equal(liedConsistency.ok, true,
+  assert.equal(liedConsistency.ok, false,
+    'unauthenticated metadata is never an accepting result (W686-F2-F1)');
+  assert.equal(liedConsistency.consistencyOk, true,
     'the unkeyed verifyRestoreRuntimeManifest still does not re-derive self-reported dataLoss claims');
   assert.equal(liedConsistency.authenticated, false);
   assert.equal(liedConsistency.authenticity.status, 'key-required');
   expectCode(() => verifyRestoreRuntimeManifest({ targetDir: liedTarget, passphrase: PASSPHRASE }),
     E.AUTHENTICITY_FAILED,
     'the keyed HMAC rejects a re-linked report-only dataLoss lie');
-  assert.equal(verifyRestoreAccountEvidence({ targetDir: liedTarget }).ok, true);
+  const liedAccountVerify = verifyRestoreAccountEvidence({ targetDir: liedTarget });
+  assert.equal(liedAccountVerify.ok, false,
+    'unauthenticated account evidence is never an accepting result');
+  assert.equal(liedAccountVerify.consistencyOk, true,
+    'the unkeyed account-evidence consistency check still does not re-derive self-reported dataLoss claims');
 
   const liedEvaluation = evaluateRestoredDrill({
     fixture, verified, restored: liedRestored, sourceBefore, planId: 'w676-f2-report-lie',
@@ -795,7 +806,7 @@ test('W676 independent audit 3/4 — account-free archive blocked exactly 2; gen
     const restored = restoreArchive(fixture, archive.archivePath, targetDir);
     assert.equal(restored.ok, true);
     assert.equal(restored.accountEvidence.accountId, ACCOUNT_A);
-    assert.equal(verifyRestoreAccountEvidence({ targetDir }).ok, true);
+    assert.equal(verifyRestoreAccountEvidence({ targetDir, passphrase: PASSPHRASE }).ok, true);
     const evaluation = evaluateRestoredDrill({
       fixture, verified, restored, sourceBefore, planId: 'w676-genuine',
     });
@@ -843,7 +854,7 @@ test('W676 independent audit 3/4 — account-free archive blocked exactly 2; gen
     const restored = restoreArchive(fixture, archive.archivePath, scopedTarget, { accountId: ACCOUNT_B });
     assert.equal(restored.ok, true);
     assert.equal(restored.accountEvidence.accountId, ACCOUNT_B);
-    assert.equal(verifyRestoreAccountEvidence({ targetDir: scopedTarget }).ok, true);
+    assert.equal(verifyRestoreAccountEvidence({ targetDir: scopedTarget, passphrase: PASSPHRASE }).ok, true);
     assert.equal(readReport(scopedTarget).accountEvidence.accountId, ACCOUNT_B);
   }
 
@@ -926,7 +937,7 @@ test('W676 independent audit 3/4 — account-free archive blocked exactly 2; gen
     const restored = restoreArchive(fixture, archive.archivePath, targetDir);
     assert.equal(restored.ok, true);
     assert.equal(verifyRestoreAuditChain({ targetDir }).ok, true);
-    assert.equal(verifyRestoreRuntimeManifest({ targetDir }).ok, true);
+    assert.equal(verifyRestoreRuntimeManifest({ targetDir, passphrase: PASSPHRASE }).ok, true);
 
     const db = new DatabaseSync(join(targetDir, 'shall-control-center.db'));
     try {
@@ -1019,7 +1030,7 @@ test('W676 independent audit 4/4 — interrupted migration rollback/retry works;
   assert.equal(retry.schema.status, 'up_to_date');
   assert.deepEqual(retry.schema.applied, []);
   assert.equal(verifyRestoreAuditChain({ targetDir: failedTarget }).ok, true);
-  assert.equal(verifyRestoreRuntimeManifest({ targetDir: failedTarget }).ok, true);
+  assert.equal(verifyRestoreRuntimeManifest({ targetDir: failedTarget, passphrase: PASSPHRASE }).ok, true);
   assert.deepEqual(treeFingerprint(fixture.live), liveBefore);
 
   const targetDbPath = join(failedTarget, 'shall-control-center.db');
@@ -1141,7 +1152,7 @@ test('W676 independent audit 4/4 — interrupted migration rollback/retry works;
   assert.equal(applied.restored, true);
   assert.equal(applied.verdict, 'pass');
   assert.equal(applied.blockers.length, 0);
-  assert.equal(verifyRestoreRuntimeManifest({ targetDir: coordinatorTarget }).ok, true);
+  assert.equal(verifyRestoreRuntimeManifest({ targetDir: coordinatorTarget, passphrase: PASSPHRASE }).ok, true);
   const coordinatorBeforeReplay = treeFingerprint(coordinatorTarget);
   const replay = captureError(() => coordinator.apply(applyBody));
   assert.ok(replay, 'replaying a consumed preview digest must throw');

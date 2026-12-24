@@ -324,8 +324,8 @@ test('SW-574/R02 G1/G4/G5: restore transactionally neutralises runtime/credentia
   assert.deepEqual(receipts[1].runtime.durableJobCounts, DURABLE_JOB_COUNTS);
   assert.equal(receipts[1].runtime.manifestSealDigest, report.runtimeManifest.seal.digest);
   assert.equal(verifyRestoreAuditChain({ targetDir }).ok, true);
-  assert.equal(verifyRestoreRuntimeManifest({ targetDir }).ok, true);
-  assert.equal(verifyRestoreAccountEvidence({ targetDir }).ok, true);
+  assert.equal(verifyRestoreRuntimeManifest({ targetDir, passphrase: PASSPHRASE }).ok, true);
+  assert.equal(verifyRestoreAccountEvidence({ targetDir, passphrase: PASSPHRASE }).ok, true);
 
   const db = new DatabaseSync(targetDbPath, { readOnly: true });
   try {
@@ -443,7 +443,7 @@ test('SW-574/R02 G1/G4/G5: restore transactionally neutralises runtime/credentia
     assert.equal(record.status === 'queued' || record.status === 'running', false);
   }
   assert.deepEqual(report.runtimeSnapshot.durableJobCounts, DURABLE_JOB_COUNTS);
-  const verifiedManifest = verifyRestoreRuntimeManifest({ targetDir });
+  const verifiedManifest = verifyRestoreRuntimeManifest({ targetDir, passphrase: PASSPHRASE });
   assert.deepEqual(verifiedManifest.durableJobCounts, DURABLE_JOB_COUNTS);
 
   // Full adapter -> restoreDrill evidence path: the sanctioned hardening is
@@ -606,8 +606,8 @@ test('SW-574/R02 G5 replay: a second-generation backup/restore is idempotent and
   assert.equal(second.hardening.totals.rowsChanged, 0);
   for (const entry of second.hardening.transformations) assert.equal(entry.changedCount, 0);
   assert.equal(second.hardening.byteDelta, 0);
-  assert.equal(verifyRestoreRuntimeManifest({ targetDir: target2 }).ok, true);
-  assert.equal(verifyRestoreAccountEvidence({ targetDir: target2 }).ok, true);
+  assert.equal(verifyRestoreRuntimeManifest({ targetDir: target2, passphrase: PASSPHRASE }).ok, true);
+  assert.equal(verifyRestoreAccountEvidence({ targetDir: target2, passphrase: PASSPHRASE }).ok, true);
 
   const db = new DatabaseSync(join(target2, 'shall-control-center.db'), { readOnly: true });
   try {
@@ -791,10 +791,10 @@ test('SW-574/R02 createApp-created tables: outbox lease token scrubbed, entries 
   });
   assert.equal(restored.report.runtimeSnapshot.outboxCounts.entries, 2);
   assert.equal(readReceipts(targetDir)[1].runtime.outboxCounts.dispatchable, 0);
-  const verifiedManifest = verifyRestoreRuntimeManifest({ targetDir });
+  const verifiedManifest = verifyRestoreRuntimeManifest({ targetDir, passphrase: PASSPHRASE });
   assert.deepEqual(verifiedManifest.outboxCounts, manifest.runtime.outbox.counts);
   assert.equal(verifiedManifest.outbox.present, true);
-  assert.equal(verifyRestoreAccountEvidence({ targetDir }).ok, true);
+  assert.equal(verifyRestoreAccountEvidence({ targetDir, passphrase: PASSPHRASE }).ok, true);
 
   const targetDbPath = join(targetDir, 'runtime.sqlite');
   const db = new DatabaseSync(targetDbPath, { readOnly: true });

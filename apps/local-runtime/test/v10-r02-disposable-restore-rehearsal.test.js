@@ -691,7 +691,7 @@ test('SW-563/R02 legacy no-ledger clean restore at post-0069: backup -> verify -
   assert.equal(restored.profileFiles.skipped.some((entry) => entry.path === 'attachments/link-out.txt'), true);
 
   assert.equal(verifyRestoreAuditChain({ targetDir: restored.targetDir }).ok, true);
-  assert.equal(verifyRestoreRuntimeManifest({ targetDir: restored.targetDir }).ok, true);
+  assert.equal(verifyRestoreRuntimeManifest({ targetDir: restored.targetDir, passphrase: PASSPHRASE }).ok, true);
 
   const targetDir = restored.targetDir;
   const targetDbPath = join(targetDir, 'shall-control-center.db');
@@ -1036,13 +1036,13 @@ test('SW-563/R02 genuine account ledger clean restore: product-db account eviden
   assert.equal(report.securitySnapshot.revocationEpoch, 0);
   assert.equal(restored.accountEvidence?.accountId, 'acc_u1');
 
-  const authoritativeAccount = verifyRestoreAccountEvidence({ targetDir });
+  const authoritativeAccount = verifyRestoreAccountEvidence({ targetDir, passphrase: PASSPHRASE });
   assert.equal(authoritativeAccount.ok, true);
   assert.equal(authoritativeAccount.accountId, 'acc_u1');
   assert.deepEqual(authoritativeAccount.sourceAccount, expectedAccount);
   assert.deepEqual(authoritativeAccount.targetAccount, expectedAccount);
   assert.equal(verifyRestoreAuditChain({ targetDir }).ok, true);
-  assert.equal(verifyRestoreRuntimeManifest({ targetDir }).ok, true);
+  assert.equal(verifyRestoreRuntimeManifest({ targetDir, passphrase: PASSPHRASE }).ok, true);
   assert.deepEqual(treeFingerprint(fixture.live), liveBefore);
   assert.equal(sha256Hex(readFileSync(created.archivePath)), created.archiveSha256);
   assertNoMarkersInTree(targetDir);
@@ -1650,7 +1650,7 @@ test('SW-563/R02 post-0069 account identity/ledger gates: wrong account scope, m
   assert.deepEqual(scoped.report.accountEvidence.source.account, {
     accountId: 'acc_u2', consentEpoch: 1, revocationEpoch: 0, revoked: [],
   });
-  assert.equal(verifyRestoreAccountEvidence({ targetDir: scoped.targetDir }).ok, true);
+  assert.equal(verifyRestoreAccountEvidence({ targetDir: scoped.targetDir, passphrase: PASSPHRASE }).ok, true);
 
   // Consent/state gates on genuine ledger rows.
   const notRecordedFixture = createFixture(t, { accountSecurity: 'not_recorded' });

@@ -525,7 +525,7 @@ test('W581-F4 remaining hardening: 26-table policy neutralises device/project au
 
   // Report/manifest/audit verification still passes on the hardened target.
   assert.equal(verifyRestoreAuditChain({ targetDir }).ok, true);
-  assert.equal(verifyRestoreRuntimeManifest({ targetDir }).ok, true);
+  assert.equal(verifyRestoreRuntimeManifest({ targetDir, passphrase: PASSPHRASE }).ok, true);
 
   // No table outside the hardening allow-list (and the documented excluded row
   // set) changed between the source snapshot and the restored target.

@@ -360,14 +360,21 @@ test('W684-F2-KEYED 1/4 — correct backup passphrase verifies the HMAC over rep
   assert.equal(receipts[1].receiptHash, receiptHash(receipts[1]));
   assert.equal(receipts[1].runtime.manifestSealDigest, restored.runtimeManifest.seal.digest);
 
-  // Without the passphrase: consistency ok but NOT authenticated.
+  // Without the passphrase: consistency checks still pass, but the result is
+  // NOT accepting (ok:false, authenticated:false) and the explicit status is
+  // key-required (W686-F2-F1 strict boundary).
   const noKey = verifyRestoreRuntimeManifest({ targetDir });
-  assert.equal(noKey.ok, true);
+  assert.equal(noKey.ok, false);
+  assert.equal(noKey.consistencyOk, true);
   assert.equal(noKey.authenticated, false);
   assert.equal(noKey.authenticity.ok, false);
   assert.equal(noKey.authenticity.keyed, true);
   assert.equal(noKey.authenticity.status, 'key-required');
   assert.equal(noKey.authenticity.authenticated, false);
+  const noKeyAccount = verifyRestoreAccountEvidence({ targetDir });
+  assert.equal(noKeyAccount.ok, false);
+  assert.equal(noKeyAccount.consistencyOk, true);
+  assert.equal(noKeyAccount.authenticity.status, 'key-required');
   const noKeyAuth = verifyRestoreEvidenceAuthenticity({ targetDir });
   assert.equal(noKeyAuth.ok, false);
   assert.equal(noKeyAuth.status, 'key-required');
@@ -485,7 +492,8 @@ test('W684-F2-KEYED 2/4 — re-linked report-only dataLoss rewrite passes only t
   legacyReceipts[1].receiptHash = receiptHash(legacyReceipts[1]);
   writeReceipts(legacyDir, legacyReceipts);
   const legacy = verifyRestoreRuntimeManifest({ targetDir: legacyDir });
-  assert.equal(legacy.ok, true);
+  assert.equal(legacy.ok, false, 'legacy-unkeyed metadata is never an accepting result');
+  assert.equal(legacy.consistencyOk, true);
   assert.equal(legacy.authenticated, false);
   assert.equal(legacy.authenticity.keyed, false);
   assert.equal(legacy.authenticity.status, 'legacy-unkeyed');
@@ -496,7 +504,9 @@ test('W684-F2-KEYED 2/4 — re-linked report-only dataLoss rewrite passes only t
     fixture, verified, restored: legacyRestored, sourceBefore: cleanSourceBefore,
     planId: 'w684-legacy', passphrase: undefined,
   });
-  assert.equal(legacyEval.report.verdict, 'pass', 'historical unkeyed compatibility is preserved only without a key');
+  assert.equal(legacyEval.report.verdict, 'blocked',
+    'legacy-unkeyed without a key is explicit but never a pass verdict');
+  assert.ok(legacyEval.report.blockers.some((blocker) => blocker.code === 'restore_authenticity_unverified'));
   assert.equal(legacyEval.report.authenticity.status, 'legacy-unkeyed');
   assert.equal(legacyEval.report.authenticity.authenticated, false);
   const legacyKeyedEval = evaluateRestoredEvidence({
@@ -523,7 +533,9 @@ test('W684-F2-KEYED 2/4 — re-linked report-only dataLoss rewrite passes only t
   assert.equal(verifyRestoreAuditChain({ targetDir: liedDir }).ok, true,
     'unkeyed receipt chain is consistent again after the rewrite');
   const consistency = verifyRestoreRuntimeManifest({ targetDir: liedDir });
-  assert.equal(consistency.ok, true, 'unkeyed SHA-256 consistency checker still does not re-derive report-only dataLoss');
+  assert.equal(consistency.ok, false, 'unauthenticated evidence is not an accepting result');
+  assert.equal(consistency.consistencyOk, true,
+    'unkeyed SHA-256 consistency checker still does not re-derive report-only dataLoss');
   assert.equal(consistency.authenticated, false);
   assert.equal(consistency.authenticity.status, 'key-required');
   expectCode(() => verifyRestoreRuntimeManifest({ targetDir: liedDir, passphrase: PASSPHRASE }),
@@ -621,7 +633,9 @@ test('W684-F2-KEYED 3/4 — a fully consistent rewrite (DB value + manifest fact
   assert.equal(verifyRestoreAuditChain({ targetDir }).ok, true,
     'unkeyed receipt chain verifies after the fully consistent rewrite');
   const unkeyed = verifyRestoreRuntimeManifest({ targetDir });
-  assert.equal(unkeyed.ok, true, 'unkeyed manifest/facts re-derivation accepts the fully consistent rewrite');
+  assert.equal(unkeyed.ok, false, 'unauthenticated metadata is never an accepting result');
+  assert.equal(unkeyed.consistencyOk, true,
+    'unkeyed manifest/facts re-derivation is still internally consistent after the fully consistent rewrite');
   assert.equal(unkeyed.authenticated, false);
   assert.equal(unkeyed.authenticity.status, 'key-required');
   expectCode(() => verifyRestoreRuntimeManifest({ targetDir, passphrase: PASSPHRASE }),
@@ -710,7 +724,9 @@ test('W684-F2-KEYED 4/4 — tampering the tip receipt, tag, mirror or replaying 
     writeReceipts(dir, rows);
     assert.equal(verifyRestoreAuditChain({ targetDir: dir }).ok, true);
     const mirrorConsistency = verifyRestoreRuntimeManifest({ targetDir: dir });
-    assert.equal(mirrorConsistency.ok, true,
+    assert.equal(mirrorConsistency.ok, false,
+      'keyed metadata without a passphrase is never an accepting result');
+    assert.equal(mirrorConsistency.consistencyOk, true,
       'a report-only mirror edit stays internally consistent for the unkeyed SHA-256 chain');
     assert.equal(mirrorConsistency.authenticity.status, 'key-required');
     expectCode(() => verifyRestoreRuntimeManifest({ targetDir: dir, passphrase: PASSPHRASE }),

@@ -494,7 +494,7 @@ test('R02-RECOVERY-PROOF 1/4 — authenticated encrypted restore: correct passph
   assert.equal(restored.recoveryTime.status, 'measured');
   assert.ok(Number.isFinite(restored.recoveryTime.elapsedMs) && restored.recoveryTime.elapsedMs >= 0);
   assert.equal(verifyRestoreAuditChain({ targetDir }).ok, true);
-  assert.equal(verifyRestoreRuntimeManifest({ targetDir }).ok, true);
+  assert.equal(verifyRestoreRuntimeManifest({ targetDir, passphrase: PASSPHRASE }).ok, true);
   expectCode(() => verifyRestoreAccountEvidence({ targetDir }), E.ACCOUNT_EVIDENCE_TAMPERED,
     'account-free archive must carry no account evidence (expected closed failure)');
 
@@ -531,8 +531,8 @@ test('R02-RECOVERY-PROOF 2/4 — W581-F2 boundary: unkeyed consistency tamper is
   const restored = restoreArchive(fixture, archive.archivePath, targetDir);
   assert.equal(restored.ok, true);
   assert.equal(verifyRestoreAuditChain({ targetDir }).ok, true);
-  assert.equal(verifyRestoreRuntimeManifest({ targetDir }).ok, true);
-  assert.equal(verifyRestoreAccountEvidence({ targetDir }).ok, true);
+  assert.equal(verifyRestoreRuntimeManifest({ targetDir, passphrase: PASSPHRASE }).ok, true);
+  assert.equal(verifyRestoreAccountEvidence({ targetDir, passphrase: PASSPHRASE }).ok, true);
 
   let counter = 0;
   const copyTarget = () => {
@@ -664,14 +664,19 @@ test('R02-RECOVERY-PROOF 2/4 — W581-F2 boundary: unkeyed consistency tamper is
     assert.equal(verifyRestoreAuditChain({ targetDir: dir }).ok, true,
       'consistent unkeyed chain verifies after rewrite');
     const afterRewrite = verifyRestoreRuntimeManifest({ targetDir: dir });
-    assert.equal(afterRewrite.ok, true,
-      'the unkeyed SHA-256 consistency checks alone still accept the fully consistent rewrite');
+    assert.equal(afterRewrite.ok, false,
+      'unauthenticated metadata is never an accepting result (W686-F2-F1)');
+    assert.equal(afterRewrite.consistencyOk, true,
+      'the unkeyed SHA-256 consistency checks still see the fully consistent rewrite as internally consistent');
     assert.equal(afterRewrite.authenticated, false);
     assert.equal(afterRewrite.authenticity.status, 'key-required');
     expectCode(() => verifyRestoreRuntimeManifest({ targetDir: dir, passphrase: PASSPHRASE }),
       E.AUTHENTICITY_FAILED,
       'the keyed HMAC authenticity tag refuses the fully consistent rewrite when the backup passphrase is supplied');
-    assert.equal(verifyRestoreAccountEvidence({ targetDir: dir }).ok, true,
+    const afterRewriteAccount = verifyRestoreAccountEvidence({ targetDir: dir });
+    assert.equal(afterRewriteAccount.ok, false,
+      'unauthenticated account evidence is never an accepting result');
+    assert.equal(afterRewriteAccount.consistencyOk, true,
       'the unkeyed account-evidence consistency check is unchanged without a passphrase');
     expectCode(() => verifyRestoreAccountEvidence({ targetDir: dir, passphrase: PASSPHRASE }),
       E.AUTHENTICITY_FAILED,
@@ -715,7 +720,9 @@ test('R02-RECOVERY-PROOF 2/4 — W581-F2 boundary: unkeyed consistency tamper is
     assert.equal(tamperedLoss.intentionalRows + tamperedLoss.unintendedRows, tamperedLoss.rows);
     assert.equal(verifyRestoreAuditChain({ targetDir: dir }).ok, true);
     const consistencyAfterLie = verifyRestoreRuntimeManifest({ targetDir: dir });
-    assert.equal(consistencyAfterLie.ok, true,
+    assert.equal(consistencyAfterLie.ok, false,
+      'unauthenticated metadata is never an accepting result (W686-F2-F1)');
+    assert.equal(consistencyAfterLie.consistencyOk, true,
       'the unkeyed runtime-manifest consistency verifier still does not re-derive report-only dataLoss fields');
     assert.equal(consistencyAfterLie.authenticated, false);
     assert.equal(consistencyAfterLie.authenticity.status, 'key-required');
@@ -799,7 +806,7 @@ test('R02-RECOVERY-PROOF 3/4 — legacy account-free archive stays blocked exact
     assert.equal(restored.ok, true);
     assert.equal(restored.complete, true);
     assert.equal(restored.accountEvidence.accountId, ACCOUNT_ID);
-    assert.equal(verifyRestoreAccountEvidence({ targetDir }).ok, true);
+    assert.equal(verifyRestoreAccountEvidence({ targetDir, passphrase: PASSPHRASE }).ok, true);
     const evaluation = evaluateRestoredDrill({
       fixture, verified, restored, sourceBefore, planId: 'w670-genuine-account-ledger',
     });
@@ -852,7 +859,7 @@ test('R02-RECOVERY-PROOF 3/4 — legacy account-free archive stays blocked exact
     const restored = restoreArchive(fixture, archive.archivePath, targetDir);
     assert.equal(restored.ok, true);
     assert.equal(verifyRestoreAuditChain({ targetDir }).ok, true);
-    assert.equal(verifyRestoreRuntimeManifest({ targetDir }).ok, true);
+    assert.equal(verifyRestoreRuntimeManifest({ targetDir, passphrase: PASSPHRASE }).ok, true);
 
     const targetDbPath = join(targetDir, 'shall-control-center.db');
     const db = new DatabaseSync(targetDbPath);
@@ -946,7 +953,7 @@ test('R02-RECOVERY-PROOF 4/4 — interrupted migration rolls back and retry succ
   assert.equal(retry.schema.status, 'up_to_date');
   assert.deepEqual(retry.schema.applied, []);
   assert.equal(verifyRestoreAuditChain({ targetDir: failedTarget }).ok, true);
-  assert.equal(verifyRestoreRuntimeManifest({ targetDir: failedTarget }).ok, true);
+  assert.equal(verifyRestoreRuntimeManifest({ targetDir: failedTarget, passphrase: PASSPHRASE }).ok, true);
   assert.deepEqual(treeFingerprint(fixture.live), liveBefore, 'clean retry leaves live data untouched');
 
   const targetDbPath = join(failedTarget, 'shall-control-center.db');
@@ -1031,7 +1038,7 @@ test('R02-RECOVERY-PROOF 4/4 — interrupted migration rolls back and retry succ
   assert.equal(applied.restored, true);
   assert.equal(applied.verdict, 'pass');
   assert.equal(applied.blockers.length, 0);
-  assert.equal(verifyRestoreRuntimeManifest({ targetDir: coordinatorTarget }).ok, true);
+  assert.equal(verifyRestoreRuntimeManifest({ targetDir: coordinatorTarget, passphrase: PASSPHRASE }).ok, true);
   const coordinatorBeforeReplay = treeFingerprint(coordinatorTarget);
   const replay = captureError(() => coordinator.apply(applyBody));
   assert.ok(replay, 'replaying a consumed preview digest must throw');
