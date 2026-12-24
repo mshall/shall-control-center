@@ -1,0 +1,180 @@
+# VANTHOR-BRAND-GUARD — automated legacy-brand regression guard
+
+> **Status:** BUILT (committed locally) · FIXTURE_TESTED (guard 7/7, local pipeline 17/17) · **baseline NOT clean**
+> **Scope:** `scripts/branding/check-legacy-branding.mjs`, `scripts/branding/allowlist.json`, `apps/local-runtime/test/vanthor-brand-guard.test.js`, this record; integration edits only in `scripts/local/pipeline.mjs` and `apps/local-runtime/test/v10-local-pipeline.test.js`.
+> **Isolation:** local-only; no push, PR, merge, fetch, GitHub call, Kiorly, network, credentials, Keychain, live data, deploy or spend. Base `ceec52326149c96ffb39345fc14c515e673fa40d`, branch `swarm/vanthor-brand-guard`, worktree `.worktrees/worker-707-brand-guard`.
+> **Headline:** a dependency-free local guard now detects the retired product identity in tracked text files, requires reviewed exact-path exceptions, and reports the real baseline — **4060 findings in 527 files: 4024 unallowed, 36 allowlisted**. The guard exits 1 on this repository; migration is intentionally incomplete and no broad allowlist was added.
+
+## What was added
+
+| Path | Change | Purpose |
+|---|---|---|
+| `scripts/branding/check-legacy-branding.mjs` | NEW | Deterministic, read-only scanner + allowlist validator + `--json`, `--list`, `--check` CLI. |
+| `scripts/branding/allowlist.json` | NEW | Only reviewed, exact-path exceptions (self-artifacts needed by this workstream); schema `shall.legacy-branding-allowlist.v1`. |
+| `apps/local-runtime/test/vanthor-brand-guard.test.js` | NEW | 7 offline temp-directory tests: all six variants, false-positive boundaries, reviewed exception categories, broad-wildcard rejection, metadata/expiry fail-closed, tracked-only scan, binary/symlink/walk safety, deterministic JSON. |
+| `docs/implementation/workstreams/vanthor-brand-guard.md` | NEW | This evidence and policy record. |
+| `scripts/local/pipeline.mjs` | integration only | L0 runs the guard when present as an **advisory, report-only** step (`branding-guard`); no L0–L4 definition or required security gate was changed. |
+| `apps/local-runtime/test/v10-local-pipeline.test.js` | integration only | One test: advisory findings do not fail L0, a clean fixture reports clean, and the step never joins `verifiedChecks`. |
+
+No generated brand assets, UI source, other workstream docs, pins, R01, ledger or package manifest were edited.
+
+## Detection contract (directive §26)
+
+- **Tracked-only input:** paths come from `git ls-files -z`; untracked files, `.git` and `node_modules` cannot contribute findings (covered by a git-fixture test). For non-git temp fixtures, a deterministic sorted directory walk skips `.git` and `node_modules` and never follows symlinks; JSON marks `scan.source = "directory-walk"` and `trackedOnly = false` so the difference is never hidden.
+- **Identity pattern:** case-insensitive match of the three contiguous identity words with zero or more space, tab, hyphen or underscore separators between them. No newline crossing; alphanumeric boundaries on both sides. It does not match the words when anything else appears between them.
+- **Variants covered** (shape ids used in JSON and allowlist `variant`):
+
+| Variant id | Canonical example covered |
+|---|---|
+| `spaced` | `Shall Control Center` (any whitespace-separated casing, e.g. `SHALL CONTROL CENTER`) |
+| `pascal` | `ShallControlCenter` |
+| `kebab` | `shall-control-center` |
+| `snake` | `shall_control_center` |
+| `camel` | `shallControlCenter` |
+| `upper-snake` | `SHALL_CONTROL_CENTER` |
+| `other` | other casing combinations of the same three-word identity, e.g. all-lower joined |
+
+- **Abbreviations:** none were enabled. `SCC` is already used in this repository for strongly connected components (project-graph code/docs), so it is not confidently a legacy product identity; `Shall` alone is generic and can be a founder name. Adding an ambiguous abbreviation would create false positives, so "plus product-specific abbreviations only where confidently legacy" resolves to **no abbreviation rule** at this revision.
+- **Not flagged (tested boundaries):** standalone `Shall`, founder-name prose (`Founder note: Shall Ahmed ...`), possessives/ordinary prose (`Shall's notebook; shall we open the control center?`), generic `control`, `control center`, `Shall`, unrelated `Open Control Center` / `Kubernetes Control Center`, graph term `SCC cycles`, prefix/suffix compounds `ShallControlCenterClone`, `MyShallControlCenter`, `ShallControlCenterX`, and `Shallow Control Center`.
+- **Safe file handling:** binary extensions, NUL-byte content, symlinks, non-regular entries (the `vendor/cezar` submodule), files above 8 MiB and missing/unreadable files are skipped and **counted** in `scan.skipped`. Baseline had no large/unreadable findings to hide. Binary assets are out of scope of this text guard by design.
+
+## Allowlist policy — reviewed, exact, fail-closed
+
+`scripts/branding/allowlist.json` is `{ "schema": "shall.legacy-branding-allowlist.v1", "entries": [...] }`. Every entry is validated; a single invalid entry makes the whole command exit **2** and invalid entries never allow anything (remaining valid entries still do not make the exit clean).
+
+| Field | Required | Rule |
+|---|---|---|
+| `id` | yes | unique uppercase id such as `BG-001` (2–48 chars). |
+| `path` | yes | one exact repo-relative existing regular file. **Rejected:** `* ? [ ] { }` wildcards, directory paths/trailing slash, absolute paths, `..`/`.`/blank segments, backslashes, symlinks, and the allowlist file itself. |
+| `category` | yes | one of `historical-evidence`, `migration`, `security-exception`, `compatibility-fixture`, `guard-self-test`, `other-reviewed`. |
+| `reason` | yes | reviewed explanation, at least 8 non-whitespace characters. |
+| `owner` | yes | accountable owner, at least 2 characters. |
+| `risk` | yes | why the exception is bounded / low-risk, at least 8 characters. |
+| `migrationStrategy` | yes | what replaces it / how it is retired, at least 8 characters. |
+| `reviewCondition` | yes | when it must be re-reviewed (always required), at least 8 characters. |
+| `expires` | optional | real `YYYY-MM-DD`; an expired date is an allowlist error (exit 2) and the entry cannot allow a finding. |
+| `variant` | optional | one of the seven shape ids above; narrows the exception to that shape in that exact file. Omit only when the file genuinely needs all shapes (e.g. regression fixtures). |
+
+- Unknown fields, duplicate ids, missing/short review metadata, bad dates, missing/malformed allowlist JSON are errors: **exit 2**, listed in `errors` / `allowlist.errors`, and never count as clean. Unused valid entries are reported in `allowlist.unusedEntryIds` (not auto-deleted; reviewers should prune them).
+- **No broad wildcard/allowlist exists.** Initial repository entries are only the two self-artifacts this workstream needs; nothing in the ~<525> unallowed baseline files was allowlisted to force a clean result.
+
+| Id | Exact path | Category | Reviewed reason |
+|---|---|---|---|
+| `BG-001` | `apps/local-runtime/test/vanthor-brand-guard.test.js` | `guard-self-test` | Test-only literals inside temp-dir fixtures prove detection and exception rules; never shipped. 29 baseline matches, all this file. |
+| `BG-002` | `docs/implementation/workstreams/vanthor-brand-guard.md` | `migration` | This historical migration record must name the retired identity and its baseline. |
+
+Historical/audit/changelog/migration/compatibility/security exceptions are supported by the schema and verified with synthetic temp fixtures (no such existing repository file is allowlisted here; future exceptions need their own reviewed entry). No `expires` value is set for the two permanent self-artifacts; `reviewCondition` is still mandatory. Expired-entry behavior is tested with a past date.
+
+## CLI and deterministic JSON
+
+```bash
+node scripts/branding/check-legacy-branding.mjs                 # summary; exit 1 on any unallowed finding
+node scripts/branding/check-legacy-branding.mjs --check         # explicit strict CI/local gate
+node scripts/branding/check-legacy-branding.mjs --json          # machine JSON; exit 1 on unallowed
+node scripts/branding/check-legacy-branding.mjs --list          # list every finding; report-only unless --check
+node scripts/branding/check-legacy-branding.mjs --root <dir> --allowlist <path>
+```
+
+| Exit | Meaning |
+|---|---|
+| 0 | no unallowed findings (allowlisted findings may remain — this is not a migration-clean claim); or plain `--list` inspection without `--check`. |
+| 1 | unallowed retired-brand findings remain. |
+| 2 | usage error, or missing/invalid/expired/unreadable allowlist (fail closed). |
+
+JSON top-level: `schema` (`shall.legacy-branding-guard.v1`), `scan` (`source`, `trackedOnly`, `listed`, `scanned`, `skipped`), `summary` (counts, `variants`, `allowlistedByVariant`, allowlist totals/categories), `allowlist` (`path`, `sha256`, counts, unused ids, errors), `findings` (`path`, 1-based `line`/`column`, `variant`, `match`, `allowlisted`, `allowlistId`), `errors`. Findings are sorted by path, line, column, variant, match; keys are constructed in fixed order; output contains no clock timestamp and no absolute root path. A repeated run and a second identical temp tree were byte-identical in tests. `--json` includes all findings (not a sample).
+
+## Local pipeline integration — additive and advisory only
+
+- **Stage:** L0 (the cheap fast stage), step id `branding-guard`, after secret-scan/privacy-scan and before lint/type detection. It runs only when `scripts/branding/check-legacy-branding.mjs` exists; existing fixture repositories without it get a non-blocking skip, preserving current behavior.
+- **Advisory contract:** the step has `advisory: true`; it never enters `verifiedChecks`; findings set step status `reported` (never `failed`) and populate `report.brandGuard` and `report.advisory`. L0 exit/status is unchanged by guard findings, proven by temp-fixture test (1 unallowed finding, L0 exit 0/passed; after reviewed fixture entry, `report.brandGuard.status = "clean"` and still not verified). No L0–L4 definition, required gate or security wrapper was altered.
+- **Why advisory now:** there are thousands of legacy occurrences; making this a new blocking gate before migration would make every L0 fail. Strict enforcement exists today via the standalone `--check`. Promoting the L0 step to blocking is intentionally left out and must wait for the baseline to be drained.
+- **Failure visibility:** a config error on the real repo would set the step to `reported` with `report.brandGuard.status = "error"` and exit code 2 in the command record (still advisory exit semantics). It is never labelled clean.
+- No `package.json` npm script was added (not in granted ownership); invoke the script directly or via the L0 step.
+
+## Baseline (honest, NOT clean)
+
+Measured locally on `ceec5232` with this workstream's files staged; command:
+
+```bash
+node scripts/branding/check-legacy-branding.mjs --json > /tmp/vanthor-brand-guard-baseline.json
+echo $?   # 1
+```
+
+| Measure | Baseline |
+|---|---|
+| tracked paths listed (`git ls-files -z`) | 3410 |
+| text files scanned | 2461 |
+| skipped binary / large / symlink / non-regular / missing / unreadable / outside-root | 948 / 0 / 0 / 1 / 0 / 0 / 0 |
+| **total findings** | **4060** |
+| allowlisted (self-artifacts only) | 36 |
+| **unallowed findings** | **4024** |
+| files with any finding | 527 |
+| files with unallowed findings | 525 |
+
+### By variant
+
+| Variant | Total | Allowlisted | Unallowed |
+|---|---:|---:|---:|
+| spaced | 2265 | 12 | 2253 |
+| pascal | 235 | 7 | 228 |
+| kebab | 1544 | 8 | 1536 |
+| snake | 10 | 3 | 7 |
+| camel | 2 | 2 | 0 |
+| upper-snake | 4 | 4 | 0 |
+| other | 0 | 0 | 0 |
+| **total** | **4060** | **36** | **4024** |
+
+### By top-level path (total / allowlisted / unallowed / files with findings)
+
+| Path bucket | Total | Allowlisted | Unallowed | Files |
+|---|---:|---:|---:|---:|
+| `reports/` | 2175 | 0 | 2175 | 87 |
+| `docs/` | 816 | 7 | 809 | 159 |
+| `apps/` | 700 | 29 | 671 | 181 |
+| `packages/` | 139 | 0 | 139 | 47 |
+| `scripts/` | 113 | 0 | 113 | 29 |
+| `packaging/` | 91 | 0 | 91 | 10 |
+| repo root | 17 | 0 | 17 | 9 |
+| `.github/` | 4 | 0 | 4 | 1 |
+| `infrastructure/` | 3 | 0 | 3 | 2 |
+| `brand/` | 1 | 0 | 1 | 1 |
+| `patches/` | 1 | 0 | 1 | 1 |
+| **total** | **4060** | **36** | **4024** | **527** |
+
+The largest unallowed buckets are `reports/` evidence (historical/audit JSON and screenshots references), then `docs/`, `apps/`, `packages/`, `scripts/` and packaging/root metadata. They remain unallowed: no reviewed exception has been recorded for them yet and no wildcard covers them. A later migration may fix them or add narrow, individually reviewed entries.
+
+## Verification run
+
+```bash
+node --test --test-concurrency=1 apps/local-runtime/test/vanthor-brand-guard.test.js
+# 7 tests, 7 pass, 0 fail
+
+node --test --test-concurrency=1 apps/local-runtime/test/v10-local-pipeline.test.js
+# 17 tests, 17 pass, 0 fail
+
+node scripts/branding/check-legacy-branding.mjs --json > /tmp/vanthor-brand-guard-baseline.json
+# exit 1, 4060 findings: 4024 unallowed / 36 allowlisted
+
+node scripts/secret-scan.mjs
+# secret scan passed: 2459 tracked text files, 0 findings (current tree only); exit 0
+
+node scripts/local/pipeline.mjs L0 --json --no-privacy
+# exit 0 / status passed / verified true; failures []; verifiedChecks does NOT include branding-guard;
+# advisory ["branding-guard"]; report.brandGuard = { advisory:true, status:"findings", exitCode:1,
+#   findings:4060, allowlisted:36, unallowed:4024, filesScanned:2461, allowlistEntries:2,
+#   allowlistErrors:0 }; step branding-guard status "reported"; wall ~2.1 s
+
+git diff --cached --check
+# exit 0 (no whitespace errors); node --check passes for guard, pipeline and new test
+```
+
+Combined run of both focused test files: **24 tests, 24 pass, 0 fail**. The baseline JSON was byte-identical across repeated runs (`sha256 1159e798…`), and `--list` showed 4024 `UNALLOWED` lines / 36 `ALLOWLISTED:` lines with exit 0, while `--list --check` exited 1. The change is local-only and was not pushed, PR'd or merged.
+
+## Residual / explicit non-claims
+
+- **Not migrated:** 4024 unallowed legacy-brand occurrences remain; the guard is not clean and no claim of brand completion is made.
+- **No abbreviation rule:** `SCC` and bare `Shall` are deliberately not flagged; see boundaries above.
+- **Text-only and tracked-only:** binary assets and untracked files are outside scope; skipped counts are reported. The non-git fallback walk is for synthetic fixtures only (`trackedOnly:false`).
+- **Exception scope:** an allowlist entry is exact-file (+ optional variant shape), not line-range scoped; reviewers must prefer migration and should never allowlist a whole large file to hide partial migration.
+- **No auto-fix**, no baseline write, no CI workflow change, no push/PR/merge, no network/credentials/Keychain/live data/deploy/spend.
+- Promotion of the advisory L0 step to a blocking gate is intentionally deferred until the baseline is drained; `--check` is the strict local gate available now.

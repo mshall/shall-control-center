@@ -1,0 +1,25 @@
+{
+  "schema": "shall.legacy-branding-allowlist.v1",
+  "entries": [
+    {
+      "id": "BG-001",
+      "path": "apps/local-runtime/test/vanthor-brand-guard.test.js",
+      "category": "guard-self-test",
+      "reason": "Regression fixtures must contain the retired product-identity literals in temp dirs to prove detection, allowed exceptions and false-positive boundaries.",
+      "owner": "VANTHOR brand migration owner (lead)",
+      "risk": "Test-only fixture literals; this file is never shipped and carries no runtime product identity.",
+      "migrationStrategy": "Keep as the guard's regression fixtures; rewrite or retire only together with the guard itself.",
+      "reviewCondition": "Re-review whenever the guard, its detected variants or the allowlist schema change; remove if fixture literals become generated."
+    },
+    {
+      "id": "BG-002",
+      "path": "docs/implementation/workstreams/vanthor-brand-guard.md",
+      "category": "migration",
+      "reason": "The workstream record for the VANTHOR brand migration must name the retired identity, its baseline counts and reviewed exceptions.",
+      "owner": "VANTHOR brand migration owner (lead)",
+      "risk": "Documentation only; a historical migration record that is not presented as runtime product identity.",
+      "migrationStrategy": "Preserve as migration evidence; new prose and UI use Vanthor only and this record is retired with the workstream archive.",
+      "reviewCondition": "Re-review when the VANTHOR-BRAND-GUARD migration closes or the workstream archive is pruned."
+    }
+  ]
+}
