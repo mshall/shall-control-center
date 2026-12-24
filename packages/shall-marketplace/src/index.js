@@ -135,6 +135,17 @@ export class MarketplaceRegistry {
   listCollection(collectionId) { return this.db.prepare('SELECT a.* FROM marketplace_collection_items i JOIN marketplace_assets a ON a.id = i.asset_id WHERE i.collection_id = ? ORDER BY i.added_at DESC').all(collectionId).map(hydrate); }
   listCollections(owner) { return this.db.prepare('SELECT * FROM marketplace_collections WHERE owner = ? ORDER BY created_at DESC').all(owner); }
 
+  /** Real counts only (directive §18) — no speculative savings. */
+  stats() {
+    const group = (col) => Object.fromEntries(this.db.prepare(`SELECT ${col} AS k, count(*) AS n FROM marketplace_assets GROUP BY ${col} ORDER BY n DESC`).all().map((r) => [r.k || '', r.n]));
+    return {
+      total: this.db.prepare('SELECT count(*) AS n FROM marketplace_assets').get().n,
+      byCategory: group('category'), byProvider: group('source_provider'), byStatus: group('status'), byScope: group('visibility_scope'),
+      favorites: this.db.prepare('SELECT count(*) AS n FROM marketplace_favorites').get().n,
+      collections: this.db.prepare('SELECT count(*) AS n FROM marketplace_collections').get().n,
+    };
+  }
+
 }
 
 function hydrate(row) {

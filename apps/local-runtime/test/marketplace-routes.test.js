@@ -60,3 +60,10 @@ test('providers route lists the six providers read-only', async () => {
   assert.equal(res.data.items.length, 6);
   assert.ok(res.data.items.some((p) => p.id === '21st'));
 });
+
+test('stats route returns counts', async () => {
+  const { routes, ctx } = setup();
+  await routes['POST /api/v1/marketplace/assets'](ctx({}, {}, { name: 's', category: 'ui_component', visibilityScope: 'global' }));
+  const res = routes['GET /api/v1/marketplace/stats'](ctx({}));
+  assert.equal(res.status, 200); assert.equal(res.data.total, 1);
+});
