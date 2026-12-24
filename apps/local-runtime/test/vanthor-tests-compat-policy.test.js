@@ -31,7 +31,7 @@ function lineAt(filePath, line) {
 
 test('compatibility-fixture entries are exact-path, reviewed and confined to test directories', () => {
   assert.equal(allowlist.schema, ALLOWLIST_SCHEMA);
-  assert.equal(compatibility.length, 153, 'reviewed test compatibility-fixture entries from this pass');
+  assert.equal(compatibility.length, 154, 'reviewed test compatibility-fixture entries (153 original pass + 1 follow-up migration E2E test)');
   assert.equal(new Set(compatibility.map((entry) => entry.id)).size, compatibility.length);
   for (const entry of compatibility) {
     assert.match(entry.path, TEST_PATH, entry.id);
@@ -48,7 +48,7 @@ test('compatibility-fixture entries are exact-path, reviewed and confined to tes
   }
 });
 
-test('compatibility-fixture ids are contiguous BG-201..BG-353 and sorted by exact path', () => {
+test('compatibility-fixture ids are contiguous BG-201..BG-354 and sorted by exact path', () => {
   assert.equal(added.length, compatibility.length);
   assert.deepEqual(added.map((entry) => entry.id), added.map((_, index) => `BG-${String(index + 201)}`));
   assert.deepEqual(

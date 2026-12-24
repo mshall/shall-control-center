@@ -5,6 +5,8 @@
 > **Scope:** `apps/**/test/**`, `packages/**/test/**`, `scripts/branding/allowlist.json`, `docs/implementation/workstreams/vanthor-brand-guard.md` (ledger addendum), this record and the new policy test. Local-only: no push, PR, merge, fetch, gh, Kiorly, network, spend, credentials, Keychain, live data or deploy; no pins/R01/ledger/evidence edits.
 > **Headline:** 18 test files were updated to assert the canonical **Vanthor** copy (70 retired-identity occurrences migrated, mostly `appName`/`product`/health/display-artifact fixtures). The remaining 613 test-only findings in 153 files are reviewed exact-path `compatibility-fixture` entries (BG-201..BG-353). **Unallowed findings under `apps/**/test` + `packages/**/test`: 683 in 155 files → 0.** The repository-wide guard still exits 1: 354 unallowed findings in 109 files remain outside this pass's scope (unchanged).
 
+> **Follow-up — lead head `592ee201` (w722/w723 merged, 2026-12-25):** fast-forwarded to lead head `592ee20114af69557be18a2936da3e7bdbb741f5` (our `cccb7008` was merged at `4da26af9`). The new `vanthor-migration-e2e.test.js` contributed 13 legacy data-path/DB-basename findings; they are covered by exact-file `compatibility-fixture` entry `BG-342` (following compat ids renumbered +1: block now **BG-201..BG-354**, **154 entries**, **626 findings**). `vanthor-rebrand-security-independent-audit.test.js` has 0 guard findings (no entry needed). Current ledger: **3,862 findings / 3,517 allowlisted / 345 unallowed in 107 files; 354 entries; 154 compatibility-fixture; 0 unused/errors/expired; test-only 655 findings all allowlisted (0 unallowed in 155 files)**; guard exit 1. The snapshot tables below describe the original pass at `cccb7008`; see the Follow-up section at the end for current counts.
+
 ## Classification rule used
 
 (a) **Current product display copy → migrated.** `appName`, `product`, `health.app`, manifest/artifact display names and current-label expectations now assert the canonical English channel names **Vanthor / Vanthor Dev / Vanthor Beta** (the canonical Arabic name **فانثور** stays owned by the identity layer; these English fixture labels do not introduce translated UI copy). Coverage is kept: the same assertions now check canonical values, and no assertion was removed or loosened.
@@ -101,3 +103,14 @@ git diff --check                                                # clean
 - No product source, current doc or guide is allowlisted. All new allowlist entries are test-only and exact-path.
 - No assertion was weakened: display assertions moved to canonical names; compat assertions remain; negative brand guards remain; the two policy tests read the real guard without network.
 - No push, PR, merge, fetch, gh, Kiorly, network, credentials, Keychain, live data, deploy or spend occurred.
+
+## Follow-up — sync to lead head 592ee201 (merged w722/w723 tests)
+
+- Fast-forwarded branch to `592ee20114af69557be18a2936da3e7bdbb741f5` (includes our `cccb7008` via merge `4da26af9`, lead's `72f582a3` non-test cleanup, and test merges `2e9896f5`/`32f54c2f`).
+- New tests reviewed:
+  - `apps/local-runtime/test/vanthor-migration-e2e.test.js`: 13 findings, all intentional legacy data/path fixtures — the legacy profile-data-dir comment, legacy SQLite basename/WAL/SHM path assertions after boot/stop/apply, the manifest-entry basename check, and a synthetic non-database refusal fixture. Added exact-file `compatibility-fixture` entry at `BG-342` (following entries renumbered `BG-343..BG-354`); no test edit required.
+  - `apps/local-runtime/test/vanthor-rebrand-security-independent-audit.test.js`: 0 legacy-brand guard findings; reviewed and left unchanged, no allowlist entry.
+- Allowlist now 354 entries; compatibility-fixture 154 (626 findings). All matched; 0 unused/errors/expired. Sorted by path with contiguous ids BG-201..BG-354.
+- Counts after follow-up (guard JSON): 3,862 findings / 3,517 allowlisted / 345 unallowed in 107 files. Test-only: 655 findings in 155 files, all allowlisted (29 guard-self-test + 626 compatibility-fixture); 0 unallowed. Non-test unallowed residual 345 in 107 files (was 354 in 109 before sync; lead's non-test cleanup accounts for the difference; outside this pass's scope).
+- Verification: guard 7/7, historical allowlist policy 5/5, tests-compat policy 5/5 → 17/17; new tests `vanthor-migration-e2e.test.js` + `vanthor-rebrand-security-independent-audit.test.js` → 20/20 pass. `secret-scan` / diff-check run again before commit.
+- Lead head 592ee201 changes outside this branch's ownership (non-test cleanup, docs, evidence) were accepted as part of the fast-forward; this follow-up edits only the allowlist, the policy test count/name, and these two workstream records.

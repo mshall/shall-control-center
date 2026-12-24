@@ -3413,6 +3413,16 @@
     },
     {
       "id": "BG-342",
+      "path": "apps/local-runtime/test/vanthor-migration-e2e.test.js",
+      "category": "compatibility-fixture",
+      "reason": "VANTHOR-MIGRATION-E2E real-data test: intentionally asserts the stable legacy profile data dir and legacy SQLite database/WAL basenames (plus a synthetic non-database refusal fixture) to prove migrate-data copies and boots the real store. These are legacy data-compatibility path/database identifiers and fixture names, not current display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only legacy data-path/database-basename assertions and a synthetic fixture; not current display copy.",
+      "migrationStrategy": "Preserve the legacy profile/database path identifiers while the migrate-data compatibility path is supported; retire them with the data compatibility window.",
+      "reviewCondition": "Re-review when the migrate-data compatibility contract, the DB filename or this E2E test changes."
+    },
+    {
+      "id": "BG-343",
       "path": "apps/local-runtime/test/vanthor-packaging-identity.test.js",
       "category": "compatibility-fixture",
       "reason": "Desktop/mobile brand acceptance: proves main output displays Vanthor while legacy bundle/log/profile paths and accepted old health labels remain only as upgrade compatibility; negative regexes guard against old brand in current output.",
@@ -3422,7 +3432,7 @@
       "reviewCondition": "Re-review when the packaging identity contract, fallback policy or guard baseline changes."
     },
     {
-      "id": "BG-343",
+      "id": "BG-344",
       "path": "apps/local-runtime/test/vanthor-runtime-identity.test.js",
       "category": "compatibility-fixture",
       "reason": "Runtime identity contract: asserts canonical Vanthor values, the oldName/legacy CLI alias, the accepted legacy health-name allowlist and legacy env fallback; legacy strings are intentional compatibility assertions.",
@@ -3432,7 +3442,7 @@
       "reviewCondition": "Re-review when the runtime identity contract or compatibility policy changes."
     },
     {
-      "id": "BG-344",
+      "id": "BG-345",
       "path": "apps/local-runtime/test/vanthor-ui-brand.test.js",
       "category": "compatibility-fixture",
       "reason": "UI brand regression: negative assertions plus the single v3-client.js parser marker prove no legacy brand display copy remains in the UI sources; the literal is a negative guard/anchor, not displayed copy.",
@@ -3442,7 +3452,7 @@
       "reviewCondition": "Re-review when the UI brand guard or v3-client source marker changes."
     },
     {
-      "id": "BG-345",
+      "id": "BG-346",
       "path": "apps/local-runtime/test/vanthor-visual-a11y-acceptance.test.js",
       "category": "compatibility-fixture",
       "reason": "Visual/a11y acceptance guards: negative regex assertions prove rendered text and client/style sources contain no legacy brand copy; they guard against regression rather than display the retired name.",
@@ -3452,7 +3462,7 @@
       "reviewCondition": "Re-review when the visual/a11y acceptance checks or their brand assertions change."
     },
     {
-      "id": "BG-346",
+      "id": "BG-347",
       "path": "packages/shall-backup/test/auxiliary-profile-stores.test.js",
       "category": "compatibility-fixture",
       "reason": "Stable legacy SQLite database basename (the pre-rename hyphenated data filename) is the existing on-disk data/backup identifier this restore/backup test must keep naming; it is a data-compatibility identifier, not current product display copy.",
@@ -3462,7 +3472,7 @@
       "reviewCondition": "Re-review when the database filename data migration lands, the restore/backup fixture layout changes, or the guard baseline is refreshed."
     },
     {
-      "id": "BG-347",
+      "id": "BG-348",
       "path": "packages/shall-backup/test/data-migration.test.js",
       "category": "compatibility-fixture",
       "reason": "Data-migration test fixtures: the stable legacy SQLite database basename and legacy application-support data-dir names across macOS/Windows/Linux are the migration source/target identifiers; not current display copy.",
@@ -3472,7 +3482,7 @@
       "reviewCondition": "Re-review when the data migration target layout changes or the guard baseline is refreshed."
     },
     {
-      "id": "BG-348",
+      "id": "BG-349",
       "path": "packages/shall-onboard/test/workspace.test.js",
       "category": "compatibility-fixture",
       "reason": "Stable repository URL fixture for the legacy-named GitHub repo used to create a workspace row; repository identifier, not display copy.",
@@ -3482,7 +3492,7 @@
       "reviewCondition": "Re-review if the repository URL or workspace test fixture changes."
     },
     {
-      "id": "BG-349",
+      "id": "BG-350",
       "path": "packages/shall-product/test/performanceEvidence.test.js",
       "category": "compatibility-fixture",
       "reason": "Synthetic build/audit identifier fixture using the legacy-prefixed opaque ID; not current product display copy.",
@@ -3492,7 +3502,7 @@
       "reviewCondition": "Re-review if the fixture contract changes or the guard baseline is refreshed."
     },
     {
-      "id": "BG-350",
+      "id": "BG-351",
       "path": "packages/shall-product/test/releaseProvenance.test.js",
       "category": "compatibility-fixture",
       "reason": "Stable legacy channel identifiers: profile/data-directory names (stable, dev, beta), executable bundle paths under the pre-rename app-bundle name, and legacy package.json/schema fixture names used by channel-isolation/release tests. These are technical compatibility identifiers, not display copy.",
@@ -3502,7 +3512,7 @@
       "reviewCondition": "Re-review when channel profile/bundle placement changes or the guard baseline is refreshed."
     },
     {
-      "id": "BG-351",
+      "id": "BG-352",
       "path": "packages/shall-product/test/runtimeDiagnostics.test.js",
       "category": "compatibility-fixture",
       "reason": "Runtime diagnostics path fixtures: synthetic /Users/owner/... pre-rename repo root and bundle path, legacy application-support path and legacy SQLite database basename; technical path identifiers, not current display copy.",
@@ -3512,7 +3522,7 @@
       "reviewCondition": "Re-review when the diagnostics path model or the path migration changes."
     },
     {
-      "id": "BG-352",
+      "id": "BG-353",
       "path": "packages/shall-product/test/sourceToBuildManifest.test.js",
       "category": "compatibility-fixture",
       "reason": "Stable legacy channel profile/data-directory identifiers (stable and dev forms) asserted as the on-disk application-support path; not current product display copy.",
@@ -3522,7 +3532,7 @@
       "reviewCondition": "Re-review when the channel profile path is migrated or the guard baseline is refreshed."
     },
     {
-      "id": "BG-353",
+      "id": "BG-354",
       "path": "packages/shall-providers/test/discovery.test.js",
       "category": "compatibility-fixture",
       "reason": "Stable legacy channel profile/data-directory identifiers (stable and dev forms) asserted as the on-disk application-support path; not current product display copy.",
