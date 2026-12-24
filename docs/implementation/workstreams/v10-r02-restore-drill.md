@@ -106,6 +106,7 @@ const report = evaluateRestoreRehearsal({
     pendingOwnerReconciliation: false,
     pendingDecisions: 0,
     pendingGoals: [],   // [{ goalId, scopes }]
+    restoreEpoch: 0,    // optional: highest goal_approvals.rowid at restore time (PRAGMA user_version)
   },
   sourceBefore: manifest,  // source profile before the rehearsal
   sourceAfter:  manifest,  // source profile after the rehearsal (must digest identically)
@@ -158,7 +159,13 @@ Manifest shape (both the source and restored manifests, and `sourceAfter`):
 - **`goalApprovalReconciliation` is REQUIRED evidence (W694-F2).** It is the sealed
   `shall.isolated-full-restore.goal-approval-reconciliation.v1` fact derived from the actual
   restored DB: `{ schema, pendingOwnerReconciliation: boolean, pendingDecisions: number,
-  pendingGoals: [{ goalId, scopes }] }`. `pendingOwnerReconciliation` is true when the latest
+  pendingGoals: [{ goalId, scopes }], restoreEpoch?: number }`. `restoreEpoch` is the approval
+  watermark the restore hardening pass persisted in `PRAGMA user_version` (the highest
+  `goal_approvals.rowid` at restore time): `GoalService` accepts only approvals with a later
+  rowid, so pre-restore approved decisions no longer satisfy a gate and a fresh explicit owner
+  approval is required. When present, `restoreEpoch` must be a non-negative safe integer; a
+  malformed value (including negative) is invalid evidence and blocks.
+  `pendingOwnerReconciliation` is true when the latest
   `approved` decision for any `(goal_id, current revision content_hash, scope)` is still
   present for ANY goal state (draft, paused, archived, deleted, completed, cancelled — GoalService
   `activate()`, `archive()` and `restore()` transitions can reach an approval-gated action).
@@ -193,7 +200,7 @@ Manifest shape (both the source and restored manifests, and `sourceAfter`):
     audit:     { ok, counts, digests, firstSequence, lastSequence, chainVerified, diff },
     security:  { ok, accountId, source, restored, consentEpochDelta, revocationEpochDelta, diff },
     runtime:   { ok, allInactive, counts, violations },
-    goalApprovals: { ok, evaluated, pendingOwnerReconciliation, pendingDecisions, pendingGoalIds },
+    goalApprovals: { ok, evaluated, pendingOwnerReconciliation, pendingDecisions, pendingGoalIds, restoreEpoch },
     exclusions:{ ok, categories, counts, backupCovered, restoredAny },
     measured:  { ok, recoveryTime, dataLoss },
   },

@@ -669,13 +669,38 @@ export class GoalService {
     });
   }
 
+  /**
+   * Restore approval watermark. Isolated-restore hardening records the highest
+   * goal_approvals rowid that existed at restore time in SQLite's application
+   * metadata (PRAGMA user_version; schema versioning lives in schema_migrations).
+   * Approvals at or below that watermark are immutable pre-restore history only:
+   * the owner must append a fresh decision after the restore. A never-restored
+   * database has user_version = 0, so every existing approval stays eligible and
+   * normal behaviour is unchanged.
+   *
+   * A value outside SQLite's non-negative 32-bit user_version range is corrupt
+   * metadata, never "never restored": fail closed (no approval is eligible)
+   * instead of coercing a negative number to 0 and re-enabling stale decisions.
+   */
+  #approvalEpoch() {
+    const row = this.db.prepare('PRAGMA user_version').get();
+    const value = Number(row?.user_version);
+    if (!Number.isSafeInteger(value) || value < 0 || value > 0x7fffffff) {
+      fail('goals/integrity', 'the goal approval restore epoch (PRAGMA user_version) is corrupt', 500, {
+        userVersion: Number.isFinite(value) ? value : null,
+      });
+    }
+    return value;
+  }
+
   #latestApproval(goalId, revisionHash, scope) {
     return this.db.prepare(`SELECT * FROM goal_approvals WHERE goal_id = ? AND revision_hash = ? AND scope = ?
-      ORDER BY rowid DESC LIMIT 1`).get(goalId, revisionHash, scope) ?? null;
+      AND rowid > ? ORDER BY rowid DESC LIMIT 1`).get(goalId, revisionHash, scope, this.#approvalEpoch()) ?? null;
   }
 
   #approvalViews(goalId, revisionHash) {
-    const rows = this.db.prepare('SELECT * FROM goal_approvals WHERE goal_id = ? AND revision_hash = ? ORDER BY rowid ASC').all(goalId, revisionHash);
+    const rows = this.db.prepare('SELECT * FROM goal_approvals WHERE goal_id = ? AND revision_hash = ? AND rowid > ? ORDER BY rowid ASC')
+      .all(goalId, revisionHash, this.#approvalEpoch());
     const latest = new Map();
     for (const row of rows) latest.set(row.scope, row);
     return [...latest.values()].map((row) => ({
@@ -953,7 +978,7 @@ export class GoalService {
       removed: before.dependencies.filter((dependencyId) => !afterDependencies.has(dependencyId)),
       unmetAfter: this.#dependencyViews(after).filter((dependency) => !dependency.completed).map((dependency) => ({ goalId: dependency.goalId, state: dependency.state })),
     };
-    const previousApprovals = Number(this.db.prepare('SELECT COUNT(*) AS n FROM goal_approvals WHERE goal_id = ? AND revision_hash = ?').get(goal.id, revision.content_hash).n);
+    const previousApprovals = Number(this.db.prepare('SELECT COUNT(*) AS n FROM goal_approvals WHERE goal_id = ? AND revision_hash = ? AND rowid > ?').get(goal.id, revision.content_hash, this.#approvalEpoch()).n);
     const changedFields = CONTENT_KEYS.filter((key) => canonicalJson(before[key]) !== canonicalJson(after[key]));
     const nextHash = goalContentHash(after);
     return {
@@ -1723,13 +1748,15 @@ export class GoalService {
       id: row.id, checkpointId: row.checkpoint_id, checkpointHash: row.checkpoint_hash, revisionNumber: row.revision_number,
       evidenceId: row.evidence_id, note: row.note, actorUserId: row.actor_user_id, createdAt: row.created_at,
     }));
-    const approvals = this.db.prepare('SELECT * FROM goal_approvals WHERE goal_id = ? ORDER BY rowid ASC').all(goal.id).map((row) => ({
+    const approvalEpoch = this.#approvalEpoch();
+    const approvals = this.db.prepare('SELECT rowid AS approval_rowid, * FROM goal_approvals WHERE goal_id = ? ORDER BY rowid ASC').all(goal.id).map((row) => ({
       id: row.id, revisionNumber: row.revision_number, revisionHash: row.revision_hash, scope: row.scope,
       approverUserId: row.approver_user_id, decision: row.decision, note: row.note, createdAt: row.created_at,
+      eligible: Number(row.approval_rowid) > approvalEpoch,
     }));
     return {
       goalId: goal.id, state: goal.state, isDone: isGoalDone(goal.state), revisionNumber: revision.version,
-      contentHash: revision.content_hash, generatedAt: this.#nowIso(),
+      contentHash: revision.content_hash, approvalEpoch, generatedAt: this.#nowIso(),
       progress: { assessing: progress.assessing, percent: progress.percent, verifiedWeight: progress.verifiedWeight, totalWeight: progress.totalWeight },
       criteria: progress.criteria.map((criterion) => ({
         ...criterion,

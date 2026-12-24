@@ -13,6 +13,15 @@
 > **Audit follow-up (W694):** independent audit of `80934839` = `PASS_WITH_FINDINGS` — W694-F1
 > (Medium) and W694-F2 (Low) are fixed on top of it in this same branch/worktree; W581-F4 stays
 > OPEN pending re-audit. See §2.1/§2.2/§5.3.
+>
+> **Reapproval follow-up (W696, `R02-RESTORE-REAPPROVAL`):** the restored runtime now requires
+> fresh explicit owner approval. Restore hardening raises a persistent approval watermark
+> (`PRAGMA user_version` = the highest `goal_approvals.rowid` at restore time); `GoalService`
+> accepts only approvals appended after that epoch for `dispatch`/`resume`/`complete`, `view`
+> hides stale decisions and `proof` marks each decision `eligible`. Pre-restore approvals stay
+> byte-identical in the append-only ledger but no longer satisfy any gate; a fresh explicit
+> `approve()` after the restore does. W581-F4 stays OPEN pending independent re-audit; the
+> pre-W696 independent audit's "old approval still satisfies" assertions are superseded. See §2.3/§5.4.
 
 **Task:** `R02-W581-F4-RESIDUAL` · **Worker:** `w693-r02-f4-residual`
 **Branch:** `swarm/r02-f4-residual-residual` · **Base:** `c55aa2f493db8e9d8ea074167ade044482f08704`
@@ -64,6 +73,11 @@ The residual was exactly: after the goals rule pauses a goal, an `approved` deci
 goal's **current revision** still satisfies `GoalService.#approvalPolicyBlockers` if the owner
 later explicitly resumes the goal (`dryRunResume`/`resume` and the `dispatch`/`complete` gates read
 the latest decision for `(goal_id, revision_hash, scope)`).
+
+**W696 update:** this runtime reuse is now closed — GoalService ignores approvals at or below the
+restore epoch (see §2.3). Pre-restore approved decisions are still recorded in the immutable
+append-only ledger and still reported as pending owner reconciliation by the restore-drill
+evidence until the owner records a fresh explicit decision.
 
 ### 2.1 New verified fact
 
@@ -123,6 +137,49 @@ pendingGoals: [{ goalId, scopes }], policy }` (no approver PII).
 The blocker is not a security rewrite: the approval rows stay byte-identical and the owner can
 still explicitly resume the goal. The restore-drill evidence is blocked **pending explicit owner
 reconciliation**. No reconciliation UI/API is added here.
+
+### 2.3 W696 runtime reapproval — restore epoch in `PRAGMA user_version`
+
+The residual was runtime-level: the evidence-level drill blocker did not stop `GoalService` from
+accepting a pre-restore approved decision after an explicit transition. `R02-RESTORE-REAPPROVAL`
+closes that without touching `goal_approvals` rows (byte-identical, row count unchanged, both
+append-only triggers intact):
+
+- **Marker:** the existing `goals` hardening rule's transaction also runs
+  `applyRestoreGoalApprovalEpoch`: it sets SQLite application metadata
+  `PRAGMA user_version = MAX(current epoch, MAX(goal_approvals.rowid))`. This is not a row and
+  not a table, so the row-count / changed-row digest / invariant engine is unchanged
+  (`tablesInPolicy` stays 39, `rowsChanged` and `transformations` counts are unchanged).
+  A never-restored DB keeps SQLite's default `user_version = 0`, so all existing approvals stay
+  eligible — normal behaviour is unchanged. The value is monotonic: a later restore raises it
+  again, invalidating approvals that were fresh after the previous restore.
+- **Enforcement:** `GoalService.#approvalEpoch()` reads `PRAGMA user_version`;
+  `#latestApproval` / `#approvalViews` only accept `goal_approvals` rows with `rowid > epoch`;
+  `view.approvals` therefore hides stale decisions (dispatch reasons fall back to
+  `approval_required`), and `proof()` reports `approvalEpoch` plus `eligible: boolean` per
+  immutable approval row (history is still complete). `approve()` appends a new row with
+  `rowid > epoch`, so a fresh explicit owner approval works. No approval is inserted silently.
+- **Evidence:** `readRestoredGoalApprovalReconciliation` now returns and seals `restoreEpoch`
+  (and its pending query only counts stale approvals at or below the epoch, so fresh approvals
+  clear `pendingOwnerReconciliation` on a re-derivation). The runtime manifest re-derivation
+  compares the whole fact (epoch included); the restoreDrill `goalApprovals` check validates
+  `restoreEpoch` when present and reports it. Wording now says the pre-restore decisions are
+  outside the restore epoch and no longer satisfy a GoalService gate — fresh explicit owner
+  approval is required. The evidence-level `restoreDrill/goal_approvals_pending_owner_reconciliation`
+  blocker is kept until such a fresh approval exists.
+- **Tests:** `apps/local-runtime/test/v10-r02-restore-reapproval.test.js` covers draft, paused
+  (resume, and resume+dispatch), archived, deleted, completed, cancelled, verifying/complete and
+  hardened-active states, the fresh approval path for every scope, the unchanged
+  non-restored behavior and a second-generation restore. `restoreDrill.test.js` covers epoch
+  validation. The pre-W696 independent audit's old-approval-acceptance assertions now fail by
+  design and need independent re-audit; worker tests were updated.
+- **W697-F1 (Low) hardening:** both epoch readers now fail closed instead of coercing a negative
+  `PRAGMA user_version` to 0 ("never restored"). `GoalService.#approvalEpoch()` throws
+  `goals/integrity`; `readRestoreApprovalEpoch()` throws (so
+  `verifyRestoreRuntimeManifest` reports tamper). Values outside SQLite's non-negative 32-bit
+  `user_version` range are treated as corrupt metadata — no approval is eligible. The restore
+  writer already rejected such values; fresh-approval semantics are unchanged. Covered by the
+  W697-F1 test in `v10-r02-restore-reapproval.test.js`.
 
 ## 3. Rules added (exact SQL / invariants)
 
@@ -254,10 +311,11 @@ never mutated by the test probes (service-denial probes use a copied DB).
   throw, `getMonetization` shows sandbox false / 0 balance / no owned products; `MissionService
   .authorizeExecution` refuses the suspended mission; `gatherCandidates` has no authenticated
   provider candidate.
-- **The residual is real**: on the probe copy, `dryRunResume` reports `eligible=true` and
-  `GoalService.resume` succeeds (paused); `activate()→claimDispatch()` succeeds (draft, W694-F1)
-  and `archive()→restore()→resume()` succeeds (completed) — proving the immutable approvals still
-  satisfy the gates and why the restore-drill must block.
+- **The residual was real (pre-W696)**: on the probe copy, `dryRunResume` reported `eligible=true`
+  and `GoalService.resume` succeeded (paused); `activate()→claimDispatch()` succeeded (draft,
+  W694-F1) and `archive()→restore()→resume()` succeeded (completed). Since W696 those same
+  transitions block with `approval_required` until a fresh explicit approval is appended; the
+  old assertions in the independent audit are superseded (§2.3).
 - **Evaluator**: `evaluateServiceRestoreEvidence` → `verdict:'blocked'`, `ok:false`, exactly the
   `restoreDrill/goal_approvals_pending_owner_reconciliation` blocker, `checks.goalApprovals`
   records `evaluated:true`, `pendingDecisions:3`, the three goal ids in `pendingGoalIds`; data
@@ -309,6 +367,30 @@ never mutated by the test probes (service-denial probes use a copied DB).
   Documented in `v10-r02-restore-drill.md` §3.3/§3.4/§3.6. Existing R02 exact-blocker tests that
   omit the runtime manifest now include the additional missing-fact blocker.
 
+### 5.4 W696 verification (targeted, keychain-free, synthetic temp fixtures)
+
+- `node --test apps/local-runtime/test/v10-r02-restore-reapproval.test.js` — **3 tests · 3 pass**:
+  every restored state (draft/paused/resume+dispatch/archived/deleted/completed/cancelled/
+  verifying→complete/hardened-active), blocked stale approval, fresh explicit approval for every
+  scope, untouched append-only ledger + triggers, sealed `restoreEpoch`/manifest re-derivation,
+  unchanged non-restored behaviour, a second-generation restore that raises the epoch again, and
+  W697-F1: negative/out-of-range `PRAGMA user_version` is corrupt in both readers, the writer
+  rejects the source and the sealed manifest rejects the tampered target.
+- `node --test packages/shall-product/test/goals.test.js` — 18 pass.
+- `node --test packages/shall-product/test/restoreDrill.test.js` — 45 pass (incl. new epoch
+  validation/required-shape tests).
+- `node --test apps/local-runtime/test/v65-goals-lifecycle.test.js`,
+  `v65-goals-lifecycle-e2e.test.js`, `v7-p002-queue-goals-characterization.test.js` — 12 pass,
+  1 opt-in browser test skipped.
+- targeted R02 suite (3 browser/terminal-RTL files excluded): 191 tests · **186 pass** · 3 skipped
+  (opt-in) · **2 fail**. The two failures are the pre-W696 independent audit assertions
+  `v10-r02-w581-f4-residual-independent-audit.test.js:749/755` and `:907` that explicitly require
+  the fixed vulnerability (`dryRunResume` eligible / `claimDispatch` allowed with the old
+  approval after restore). The independent audit was not edited; it must be re-audited against
+  this slice. All other tests passed including the remaining/residual worker tests (updated for
+  the new behaviour) and the other independent audits.
+- `node scripts/secret-scan.mjs` — passed, 0 findings; `git diff --check` — clean.
+
 ## 6. Honest limits / remaining gaps
 
 - **W581-F4 is NOT closed.** This is a local-first worktree commit awaiting independent re-audit
@@ -316,21 +398,23 @@ never mutated by the test probes (service-denial probes use a copied DB).
 - **W581-F2 (unkeyed SHA-256 seals) remains OPEN** — unchanged.
 - **W581-F3 (content-aware credential scan) unaffected** — unchanged.
 - **R02/C4 is not qualified/accepted; no GO.**
-- **Owner reconciliation for goal approvals is not implemented**: a restore with ANY goal whose
-  current-revision latest approval is `approved` (draft, paused, archived/deleted, or terminal
-  history reachable through GoalService transitions) stays `blocked` by design until an owner
-  reconciliation design changes the state (e.g. revising the goal invalidates approvals, or an
-  explicit owner reconciliation flow). The blocker is evidence-level and does not rewrite the
-  append-only decision history; the owner can still explicitly resume the goal, as the probe copy
-  demonstrates.
+- **Owner reapproval (W696) is enforced at runtime, not only by the drill**: a restore with ANY
+  goal whose current-revision latest approval is `approved` (draft, paused, archived/deleted, or
+  terminal history reachable through GoalService transitions) still blocks the restore-drill
+  evidence until a fresh explicit owner approval is appended. `GoalService` now rejects every
+  pre-restore decision (rowid at or below the `PRAGMA user_version` restore epoch) for
+  dispatch/resume/complete: the owner must call `approve()` again after the restore.
+  `goal_approvals` history stays append-only and byte-identical. The pre-W696 evidence-only
+  limitation (old approvals still satisfying GoalService gates) no longer holds.
 - **W694-F2 boundary**: any direct caller of `evaluateRestoreRehearsal` must supply
   `goalApprovalReconciliation` (schema + booleans/counts as documented); callers that omit it
   now block. The service adapter forwards it only after verifying the sealed runtime-manifest
   fact.
 - **`goal_approvals` remains immutable history** and readable; the restore target itself is still
-  produced (`restoreFullDatabaseBackup` succeeds and seals the pending fact). Only the restore-drill
-  evaluator blocks. Callers that only call `restoreFullDatabaseBackup` and ignore the drill do not
-  get a pass claim from this change.
+  produced (`restoreFullDatabaseBackup` succeeds and seals the pending fact). The restore-drill
+  evaluator blocks evidence-level, and (since W696) `GoalService` independently refuses
+  pre-restore approvals at runtime by rowid epoch. Callers that only call
+  `restoreFullDatabaseBackup` and ignore the drill do not get a pass claim from this change.
 - **Sentinel semantics**: `model_champions.model_identifier` and the `game_sandbox_entitlements`
   `product_id` prefix are chosen never-matching strings, not cryptographic guarantees; they
   preserve the original strings (entitlement suffix / report before-digest) for reconciliation.

@@ -417,7 +417,10 @@ export function verifyServiceRuntimeManifest(manifest, { targetAfter, targetDir,
     || goalApprovalReconciliation.schema !== ISOLATED_RESTORE_GOAL_APPROVAL_RECONCILIATION_SCHEMA
     || typeof goalApprovalReconciliation.pendingOwnerReconciliation !== 'boolean'
     || !Number.isSafeInteger(goalApprovalReconciliation.pendingDecisions)
-    || !Array.isArray(goalApprovalReconciliation.pendingGoals)) {
+    || !Array.isArray(goalApprovalReconciliation.pendingGoals)
+    || (goalApprovalReconciliation.restoreEpoch !== undefined
+      && (!Number.isSafeInteger(goalApprovalReconciliation.restoreEpoch)
+        || goalApprovalReconciliation.restoreEpoch < 0))) {
     problems.push('runtime_manifest_goal_approval_reconciliation_invalid');
   }
   const restoredState = manifest.restoredState;
