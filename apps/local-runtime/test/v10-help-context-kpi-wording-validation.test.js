@@ -33,9 +33,9 @@ const CLIENT_PATH = join(REPO_ROOT, 'apps/local-runtime/src/v3-client.js');
 const INVENTORY_PATH = join(REPO_ROOT, 'reports/evidence/v10-h08-help-ui-inventory-2026-12-23.json');
 const NOW = '2026-12-23T00:00:00Z';
 
-const HELP_SOURCE_SHA = '46f7da63c1dcd1d13f3d75a21d1c6892723e644474535686df59efbced2fbf22';
-const HELP_SOURCE_SEMANTIC_SHA = '350d966b9662e48376d05e590cce83b0473d48f1ba4d989c51e0964d41e3ca4f';
-const HELP_SOURCE_BYTES = 620128;
+const HELP_SOURCE_SHA = 'b424d19daec06aeba08fe58a70e5f59c6b29616c6deee3d656d3f21231f1edba';
+const HELP_SOURCE_SEMANTIC_SHA = '69918ba749109a5060b9083e829e07fbf7aad2b2717912c1c337747cd817a0ea';
+const HELP_SOURCE_BYTES = 622186;
 const PRE_V142_COMMIT = '8c7a0a47551bf31a948f2555a3784d2bae2ba319';
 
 const sha256 = (value) => createHash('sha256').update(value).digest('hex');
@@ -67,7 +67,7 @@ const allText = (source, id, locale) => {
 // 1. Current source identity + counts
 // ---------------------------------------------------------------------------
 
-test('v1.4.6 source identity — 620128 bytes / 46f7da63…, semantic 350d966b…; 30 articles / 18 critical / 160+160 sections / 60 examples / 101 entries', () => {
+test('v1.4.6 source identity — 622186 bytes / b424d19d…, semantic 69918ba7…; 30 articles / 18 critical / 160+160 sections / 60 examples / 101 entries', () => {
   assert.equal(HELP.schema, 'shall.help.source.v1');
   assert.equal(HELP.version, '1.4.6');
   assert.equal(HELP.updatedAt, '2026-12-23');

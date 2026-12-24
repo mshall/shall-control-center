@@ -875,7 +875,7 @@ test('SW-527 validation evidence — hashes recomputed, counts reproduced, stati
     assert.equal(VALIDATION.pinnedInputs[key], actual, `${key} equals the current actual sha256 of ${rel}`);
   }
   assert.equal(VALIDATION.pinnedInputs.helpSourceSha256, 'cda7202db5071dd6d7a1d85980727404ea02d0018ccf98d7cf122b6096a144d2', 'sealed v1.4.6 snapshot pin stays historical');
-  assert.equal(sha256(readFileSync(HELP_SOURCE_PATH)), '46f7da63c1dcd1d13f3d75a21d1c6892723e644474535686df59efbced2fbf22', 'current w667 source sha256');
+  assert.equal(sha256(readFileSync(HELP_SOURCE_PATH)), 'b424d19daec06aeba08fe58a70e5f59c6b29616c6deee3d656d3f21231f1edba', 'current w667 source sha256');
   assert.notEqual(sha256(readFileSync(HELP_SOURCE_PATH)), 'cda7202db5071dd6d7a1d85980727404ea02d0018ccf98d7cf122b6096a144d2');
   assert.equal(VALIDATION.pinnedInputs.v3ClientSha256, '742697b4f5897ef618667e7045fb6567943fd41ca67af296fc906fa674c04a20');
   assert.equal(VALIDATION.pinnedInputs.h08InventorySha256, '5b275cfa7b6b2caac83e712d1a330fe536998e922514fbd3936b64073de8a48c');
