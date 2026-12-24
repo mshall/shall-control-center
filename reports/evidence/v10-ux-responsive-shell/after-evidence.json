@@ -1,0 +1,5024 @@
+{
+  "kind": "v10-ux-responsive-shell-static-fixture-browser",
+  "baseCommit": "11f90ecbcee6b10e9b398b0608d044b86f965766",
+  "fixture": "renderV3Shell + inlined v3-style.css, client module removed, all network aborted; synthetic demo markup",
+  "browser": "161.0.8219.4",
+  "caveats": [
+    "Static synthetic fixture only — not the live runtime, no DB/auth/Keychain/device/network.",
+    "200% zoom is emulated by a 640×400 CSS viewport (1280×800 at 200%) plus 320px WCAG reflow width.",
+    "viewports emulate CSS widths; no physical phone, screen reader, or OS text scaling claim.",
+    "Screenshots are viewport captures of the static fixture, not the authenticated app."
+  ],
+  "results": [
+    {
+      "viewport": {
+        "name": "desktop",
+        "width": 1440,
+        "height": 900
+      },
+      "locale": "en",
+      "theme": "light",
+      "dataTheme": "light",
+      "lang": "en",
+      "dir": "ltr",
+      "scrollWidth": 1440,
+      "innerWidth": 1440,
+      "innerHeight": 900,
+      "topbar": {
+        "left": 276,
+        "top": 0,
+        "right": 1440,
+        "bottom": 61,
+        "width": 1164,
+        "height": 61
+      },
+      "title": {
+        "left": 300,
+        "top": 18,
+        "right": 1019.2,
+        "bottom": 42,
+        "width": 719.2,
+        "height": 24
+      },
+      "h1": {
+        "left": 300,
+        "top": 18,
+        "right": 484.61,
+        "bottom": 40.8,
+        "width": 184.61,
+        "height": 22.8
+      },
+      "controls": {
+        "left": 1031.2,
+        "top": 14,
+        "right": 1416,
+        "bottom": 46,
+        "width": 384.8,
+        "height": 32
+      },
+      "menu": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0,
+        "width": 0,
+        "height": 0
+      },
+      "composer": {
+        "left": 448,
+        "top": 766.53,
+        "right": 1268,
+        "bottom": 862,
+        "width": 820,
+        "height": 95.47
+      },
+      "composerBar": {
+        "left": 465,
+        "top": 821,
+        "right": 1255,
+        "bottom": 853,
+        "width": 790,
+        "height": 32
+      },
+      "composerLeft": {
+        "left": 465,
+        "top": 822,
+        "right": 878,
+        "bottom": 852,
+        "width": 413,
+        "height": 30
+      },
+      "send": {
+        "left": 1223,
+        "top": 821,
+        "right": 1255,
+        "bottom": 853,
+        "width": 32,
+        "height": 32
+      },
+      "view": {
+        "left": 276,
+        "top": 61,
+        "right": 1440,
+        "bottom": 758.53,
+        "width": 1164,
+        "height": 697.53
+      },
+      "bottomNav": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0,
+        "width": 0,
+        "height": 0
+      },
+      "viewPaddingBottom": 24,
+      "viewUsable": 673.53,
+      "titleWrap": {
+        "h1Height": 22.8,
+        "lineHeight": 22.8,
+        "whiteSpace": "nowrap",
+        "overflowWrap": "anywhere",
+        "titleOverlap": false,
+        "titleInTrack": true
+      },
+      "composerSingleRow": true,
+      "composerGapToNav": -862,
+      "statuses": [
+        {
+          "label": "In progress",
+          "ratio": 6.59,
+          "glyph": "\"◔\"",
+          "whiteSpace": "nowrap"
+        },
+        {
+          "label": "Done",
+          "ratio": 6.49,
+          "glyph": "\"✓\"",
+          "whiteSpace": "nowrap"
+        },
+        {
+          "label": "Blocked",
+          "ratio": 6.8,
+          "glyph": "\"⊘\"",
+          "whiteSpace": "nowrap"
+        },
+        {
+          "label": "Pending",
+          "ratio": 9.37,
+          "glyph": "\"◷\"",
+          "whiteSpace": "nowrap"
+        },
+        {
+          "label": "Needs action",
+          "ratio": 6.38,
+          "glyph": "\"!\"",
+          "whiteSpace": "nowrap"
+        }
+      ],
+      "statusOverflow": false,
+      "focusOutline": {
+        "style": "solid",
+        "width": "2px",
+        "offset": "2px"
+      },
+      "reduced": {
+        "sidebarTransition": "0s",
+        "bottomTransition": "0s",
+        "scrollBehavior": "auto"
+      },
+      "sidebarClosed": {
+        "left": 0,
+        "top": 0,
+        "right": 276,
+        "bottom": 900,
+        "width": 276,
+        "height": 900
+      },
+      "sidebarOpen": {
+        "left": 0,
+        "top": 0,
+        "right": 276,
+        "bottom": 900,
+        "width": 276,
+        "height": 900
+      },
+      "tiny": [],
+      "primaryTouch": [
+        {
+          "sel": "#v3-menu",
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        {
+          "sel": "#v3-palette-open",
+          "left": 1378.2,
+          "top": 14,
+          "right": 1416,
+          "bottom": 46,
+          "width": 37.8,
+          "height": 32
+        },
+        {
+          "sel": "#v3-send",
+          "left": 1223,
+          "top": 821,
+          "right": 1255,
+          "bottom": 853,
+          "width": 32,
+          "height": 32
+        }
+      ],
+      "navTouch": [
+        {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        }
+      ],
+      "bodyBackground": "rgb(245, 241, 233)",
+      "pass": true
+    },
+    {
+      "viewport": {
+        "name": "desktop",
+        "width": 1440,
+        "height": 900
+      },
+      "locale": "ar",
+      "theme": "light",
+      "dataTheme": "light",
+      "lang": "ar",
+      "dir": "rtl",
+      "scrollWidth": 1440,
+      "innerWidth": 1440,
+      "innerHeight": 900,
+      "topbar": {
+        "left": 0,
+        "top": 0,
+        "right": 1164,
+        "bottom": 61,
+        "width": 1164,
+        "height": 61
+      },
+      "title": {
+        "left": 420.8,
+        "top": 18,
+        "right": 1140,
+        "bottom": 42,
+        "width": 719.2,
+        "height": 24
+      },
+      "h1": {
+        "left": 1019.88,
+        "top": 18,
+        "right": 1140,
+        "bottom": 40.8,
+        "width": 120.13,
+        "height": 22.8
+      },
+      "controls": {
+        "left": 24,
+        "top": 14,
+        "right": 408.8,
+        "bottom": 46,
+        "width": 384.8,
+        "height": 32
+      },
+      "menu": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0,
+        "width": 0,
+        "height": 0
+      },
+      "composer": {
+        "left": 172,
+        "top": 766.53,
+        "right": 992,
+        "bottom": 862,
+        "width": 820,
+        "height": 95.47
+      },
+      "composerBar": {
+        "left": 189,
+        "top": 821,
+        "right": 979,
+        "bottom": 853,
+        "width": 790,
+        "height": 32
+      },
+      "composerLeft": {
+        "left": 566,
+        "top": 822,
+        "right": 979,
+        "bottom": 852,
+        "width": 413,
+        "height": 30
+      },
+      "send": {
+        "left": 189,
+        "top": 821,
+        "right": 221,
+        "bottom": 853,
+        "width": 32,
+        "height": 32
+      },
+      "view": {
+        "left": 0,
+        "top": 61,
+        "right": 1164,
+        "bottom": 758.53,
+        "width": 1164,
+        "height": 697.53
+      },
+      "bottomNav": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0,
+        "width": 0,
+        "height": 0
+      },
+      "viewPaddingBottom": 24,
+      "viewUsable": 673.53,
+      "titleWrap": {
+        "h1Height": 22.8,
+        "lineHeight": 22.8,
+        "whiteSpace": "nowrap",
+        "overflowWrap": "anywhere",
+        "titleOverlap": false,
+        "titleInTrack": true
+      },
+      "composerSingleRow": true,
+      "composerGapToNav": -862,
+      "statuses": [
+        {
+          "label": "In progress",
+          "ratio": 6.59,
+          "glyph": "\"◔\"",
+          "whiteSpace": "nowrap"
+        },
+        {
+          "label": "Done",
+          "ratio": 6.49,
+          "glyph": "\"✓\"",
+          "whiteSpace": "nowrap"
+        },
+        {
+          "label": "Blocked",
+          "ratio": 6.8,
+          "glyph": "\"⊘\"",
+          "whiteSpace": "nowrap"
+        },
+        {
+          "label": "Pending",
+          "ratio": 9.37,
+          "glyph": "\"◷\"",
+          "whiteSpace": "nowrap"
+        },
+        {
+          "label": "Needs action",
+          "ratio": 6.38,
+          "glyph": "\"!\"",
+          "whiteSpace": "nowrap"
+        }
+      ],
+      "statusOverflow": false,
+      "focusOutline": {
+        "style": "solid",
+        "width": "2px",
+        "offset": "2px"
+      },
+      "reduced": {
+        "sidebarTransition": "0s",
+        "bottomTransition": "0s",
+        "scrollBehavior": "auto"
+      },
+      "sidebarClosed": {
+        "left": 1164,
+        "top": 0,
+        "right": 1440,
+        "bottom": 900,
+        "width": 276,
+        "height": 900
+      },
+      "sidebarOpen": {
+        "left": 1164,
+        "top": 0,
+        "right": 1440,
+        "bottom": 900,
+        "width": 276,
+        "height": 900
+      },
+      "tiny": [],
+      "primaryTouch": [
+        {
+          "sel": "#v3-menu",
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        {
+          "sel": "#v3-palette-open",
+          "left": 24,
+          "top": 14,
+          "right": 61.8,
+          "bottom": 46,
+          "width": 37.8,
+          "height": 32
+        },
+        {
+          "sel": "#v3-send",
+          "left": 189,
+          "top": 821,
+          "right": 221,
+          "bottom": 853,
+          "width": 32,
+          "height": 32
+        }
+      ],
+      "navTouch": [
+        {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        }
+      ],
+      "bodyBackground": "rgb(245, 241, 233)",
+      "pass": true
+    },
+    {
+      "viewport": {
+        "name": "desktop",
+        "width": 1440,
+        "height": 900
+      },
+      "locale": "en",
+      "theme": "dark",
+      "dataTheme": "dark",
+      "lang": "en",
+      "dir": "ltr",
+      "scrollWidth": 1440,
+      "innerWidth": 1440,
+      "innerHeight": 900,
+      "topbar": {
+        "left": 276,
+        "top": 0,
+        "right": 1440,
+        "bottom": 61,
+        "width": 1164,
+        "height": 61
+      },
+      "title": {
+        "left": 300,
+        "top": 18,
+        "right": 1019.2,
+        "bottom": 42,
+        "width": 719.2,
+        "height": 24
+      },
+      "h1": {
+        "left": 300,
+        "top": 18,
+        "right": 484.61,
+        "bottom": 40.8,
+        "width": 184.61,
+        "height": 22.8
+      },
+      "controls": {
+        "left": 1031.2,
+        "top": 14,
+        "right": 1416,
+        "bottom": 46,
+        "width": 384.8,
+        "height": 32
+      },
+      "menu": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0,
+        "width": 0,
+        "height": 0
+      },
+      "composer": {
+        "left": 448,
+        "top": 766.53,
+        "right": 1268,
+        "bottom": 862,
+        "width": 820,
+        "height": 95.47
+      },
+      "composerBar": {
+        "left": 465,
+        "top": 821,
+        "right": 1255,
+        "bottom": 853,
+        "width": 790,
+        "height": 32
+      },
+      "composerLeft": {
+        "left": 465,
+        "top": 822,
+        "right": 878,
+        "bottom": 852,
+        "width": 413,
+        "height": 30
+      },
+      "send": {
+        "left": 1223,
+        "top": 821,
+        "right": 1255,
+        "bottom": 853,
+        "width": 32,
+        "height": 32
+      },
+      "view": {
+        "left": 276,
+        "top": 61,
+        "right": 1440,
+        "bottom": 758.53,
+        "width": 1164,
+        "height": 697.53
+      },
+      "bottomNav": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0,
+        "width": 0,
+        "height": 0
+      },
+      "viewPaddingBottom": 24,
+      "viewUsable": 673.53,
+      "titleWrap": {
+        "h1Height": 22.8,
+        "lineHeight": 22.8,
+        "whiteSpace": "nowrap",
+        "overflowWrap": "anywhere",
+        "titleOverlap": false,
+        "titleInTrack": true
+      },
+      "composerSingleRow": true,
+      "composerGapToNav": -862,
+      "statuses": [
+        {
+          "label": "In progress",
+          "ratio": 11.08,
+          "glyph": "\"◔\"",
+          "whiteSpace": "nowrap"
+        },
+        {
+          "label": "Done",
+          "ratio": 12.36,
+          "glyph": "\"✓\"",
+          "whiteSpace": "nowrap"
+        },
+        {
+          "label": "Blocked",
+          "ratio": 11.45,
+          "glyph": "\"⊘\"",
+          "whiteSpace": "nowrap"
+        },
+        {
+          "label": "Pending",
+          "ratio": 11.08,
+          "glyph": "\"◷\"",
+          "whiteSpace": "nowrap"
+        },
+        {
+          "label": "Needs action",
+          "ratio": 10.72,
+          "glyph": "\"!\"",
+          "whiteSpace": "nowrap"
+        }
+      ],
+      "statusOverflow": false,
+      "focusOutline": {
+        "style": "solid",
+        "width": "2px",
+        "offset": "2px"
+      },
+      "reduced": {
+        "sidebarTransition": "0s",
+        "bottomTransition": "0s",
+        "scrollBehavior": "auto"
+      },
+      "sidebarClosed": {
+        "left": 0,
+        "top": 0,
+        "right": 276,
+        "bottom": 900,
+        "width": 276,
+        "height": 900
+      },
+      "sidebarOpen": {
+        "left": 0,
+        "top": 0,
+        "right": 276,
+        "bottom": 900,
+        "width": 276,
+        "height": 900
+      },
+      "tiny": [],
+      "primaryTouch": [
+        {
+          "sel": "#v3-menu",
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        {
+          "sel": "#v3-palette-open",
+          "left": 1378.2,
+          "top": 14,
+          "right": 1416,
+          "bottom": 46,
+          "width": 37.8,
+          "height": 32
+        },
+        {
+          "sel": "#v3-send",
+          "left": 1223,
+          "top": 821,
+          "right": 1255,
+          "bottom": 853,
+          "width": 32,
+          "height": 32
+        }
+      ],
+      "navTouch": [
+        {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        }
+      ],
+      "bodyBackground": "rgb(23, 21, 18)",
+      "pass": true
+    },
+    {
+      "viewport": {
+        "name": "desktop",
+        "width": 1440,
+        "height": 900
+      },
+      "locale": "ar",
+      "theme": "dark",
+      "dataTheme": "dark",
+      "lang": "ar",
+      "dir": "rtl",
+      "scrollWidth": 1440,
+      "innerWidth": 1440,
+      "innerHeight": 900,
+      "topbar": {
+        "left": 0,
+        "top": 0,
+        "right": 1164,
+        "bottom": 61,
+        "width": 1164,
+        "height": 61
+      },
+      "title": {
+        "left": 420.8,
+        "top": 18,
+        "right": 1140,
+        "bottom": 42,
+        "width": 719.2,
+        "height": 24
+      },
+      "h1": {
+        "left": 1019.88,
+        "top": 18,
+        "right": 1140,
+        "bottom": 40.8,
+        "width": 120.13,
+        "height": 22.8
+      },
+      "controls": {
+        "left": 24,
+        "top": 14,
+        "right": 408.8,
+        "bottom": 46,
+        "width": 384.8,
+        "height": 32
+      },
+      "menu": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0,
+        "width": 0,
+        "height": 0
+      },
+      "composer": {
+        "left": 172,
+        "top": 766.53,
+        "right": 992,
+        "bottom": 862,
+        "width": 820,
+        "height": 95.47
+      },
+      "composerBar": {
+        "left": 189,
+        "top": 821,
+        "right": 979,
+        "bottom": 853,
+        "width": 790,
+        "height": 32
+      },
+      "composerLeft": {
+        "left": 566,
+        "top": 822,
+        "right": 979,
+        "bottom": 852,
+        "width": 413,
+        "height": 30
+      },
+      "send": {
+        "left": 189,
+        "top": 821,
+        "right": 221,
+        "bottom": 853,
+        "width": 32,
+        "height": 32
+      },
+      "view": {
+        "left": 0,
+        "top": 61,
+        "right": 1164,
+        "bottom": 758.53,
+        "width": 1164,
+        "height": 697.53
+      },
+      "bottomNav": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0,
+        "width": 0,
+        "height": 0
+      },
+      "viewPaddingBottom": 24,
+      "viewUsable": 673.53,
+      "titleWrap": {
+        "h1Height": 22.8,
+        "lineHeight": 22.8,
+        "whiteSpace": "nowrap",
+        "overflowWrap": "anywhere",
+        "titleOverlap": false,
+        "titleInTrack": true
+      },
+      "composerSingleRow": true,
+      "composerGapToNav": -862,
+      "statuses": [
+        {
+          "label": "In progress",
+          "ratio": 11.08,
+          "glyph": "\"◔\"",
+          "whiteSpace": "nowrap"
+        },
+        {
+          "label": "Done",
+          "ratio": 12.36,
+          "glyph": "\"✓\"",
+          "whiteSpace": "nowrap"
+        },
+        {
+          "label": "Blocked",
+          "ratio": 11.45,
+          "glyph": "\"⊘\"",
+          "whiteSpace": "nowrap"
+        },
+        {
+          "label": "Pending",
+          "ratio": 11.08,
+          "glyph": "\"◷\"",
+          "whiteSpace": "nowrap"
+        },
+        {
+          "label": "Needs action",
+          "ratio": 10.72,
+          "glyph": "\"!\"",
+          "whiteSpace": "nowrap"
+        }
+      ],
+      "statusOverflow": false,
+      "focusOutline": {
+        "style": "solid",
+        "width": "2px",
+        "offset": "2px"
+      },
+      "reduced": {
+        "sidebarTransition": "0s",
+        "bottomTransition": "0s",
+        "scrollBehavior": "auto"
+      },
+      "sidebarClosed": {
+        "left": 1164,
+        "top": 0,
+        "right": 1440,
+        "bottom": 900,
+        "width": 276,
+        "height": 900
+      },
+      "sidebarOpen": {
+        "left": 1164,
+        "top": 0,
+        "right": 1440,
+        "bottom": 900,
+        "width": 276,
+        "height": 900
+      },
+      "tiny": [],
+      "primaryTouch": [
+        {
+          "sel": "#v3-menu",
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        {
+          "sel": "#v3-palette-open",
+          "left": 24,
+          "top": 14,
+          "right": 61.8,
+          "bottom": 46,
+          "width": 37.8,
+          "height": 32
+        },
+        {
+          "sel": "#v3-send",
+          "left": 189,
+          "top": 821,
+          "right": 221,
+          "bottom": 853,
+          "width": 32,
+          "height": 32
+        }
+      ],
+      "navTouch": [
+        {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        }
+      ],
+      "bodyBackground": "rgb(23, 21, 18)",
+      "pass": true
+    },
+    {
+      "viewport": {
+        "name": "zoom200",
+        "width": 640,
+        "height": 400
+      },
+      "locale": "en",
+      "theme": "light",
+      "dataTheme": "light",
+      "lang": "en",
+      "dir": "ltr",
+      "scrollWidth": 640,
+      "innerWidth": 640,
+      "innerHeight": 400,
+      "topbar": {
+        "left": 0,
+        "top": 0,
+        "right": 640,
+        "bottom": 63,
+        "width": 640,
+        "height": 63
+      },
+      "title": {
+        "left": 112.73,
+        "top": 21.48,
+        "right": 542,
+        "bottom": 40.52,
+        "width": 429.27,
+        "height": 19.03
+      },
+      "h1": {
+        "left": 112.73,
+        "top": 21.48,
+        "right": 277.91,
+        "bottom": 40.52,
+        "width": 165.17,
+        "height": 19.03
+      },
+      "controls": {
+        "left": 549,
+        "top": 9,
+        "right": 628,
+        "bottom": 53,
+        "width": 79,
+        "height": 44
+      },
+      "menu": {
+        "left": 12,
+        "top": 9,
+        "right": 56,
+        "bottom": 53,
+        "width": 44,
+        "height": 44
+      },
+      "composer": {
+        "left": 8,
+        "top": 228.53,
+        "right": 632,
+        "bottom": 332,
+        "width": 624,
+        "height": 103.47
+      },
+      "composerBar": {
+        "left": 21,
+        "top": 279,
+        "right": 619,
+        "bottom": 323,
+        "width": 598,
+        "height": 44
+      },
+      "composerLeft": {
+        "left": 21,
+        "top": 279,
+        "right": 426,
+        "bottom": 323,
+        "width": 405,
+        "height": 44
+      },
+      "send": {
+        "left": 575,
+        "top": 279,
+        "right": 619,
+        "bottom": 323,
+        "width": 44,
+        "height": 44
+      },
+      "view": {
+        "left": 0,
+        "top": 63,
+        "right": 640,
+        "bottom": 224.53,
+        "width": 640,
+        "height": 161.53
+      },
+      "bottomNav": {
+        "left": 0,
+        "top": 337.41,
+        "right": 640,
+        "bottom": 400,
+        "width": 640,
+        "height": 62.59
+      },
+      "viewPaddingBottom": 16,
+      "viewUsable": 145.53,
+      "titleWrap": {
+        "h1Height": 19.03,
+        "lineHeight": 19.04,
+        "whiteSpace": "normal",
+        "overflowWrap": "anywhere",
+        "titleOverlap": false,
+        "titleInTrack": true
+      },
+      "composerSingleRow": true,
+      "composerGapToNav": 5.41,
+      "statuses": [
+        {
+          "label": "In progress",
+          "ratio": 6.59,
+          "glyph": "\"◔\"",
+          "whiteSpace": "normal"
+        },
+        {
+          "label": "Done",
+          "ratio": 6.49,
+          "glyph": "\"✓\"",
+          "whiteSpace": "normal"
+        },
+        {
+          "label": "Blocked",
+          "ratio": 6.8,
+          "glyph": "\"⊘\"",
+          "whiteSpace": "normal"
+        },
+        {
+          "label": "Pending",
+          "ratio": 9.37,
+          "glyph": "\"◷\"",
+          "whiteSpace": "normal"
+        },
+        {
+          "label": "Needs action",
+          "ratio": 6.38,
+          "glyph": "\"!\"",
+          "whiteSpace": "normal"
+        }
+      ],
+      "statusOverflow": false,
+      "focusOutline": {
+        "style": "solid",
+        "width": "2px",
+        "offset": "2px"
+      },
+      "reduced": {
+        "sidebarTransition": "0s",
+        "bottomTransition": "0s",
+        "scrollBehavior": "auto"
+      },
+      "sidebarClosed": {
+        "left": -294.92,
+        "top": 0,
+        "right": -2.92,
+        "bottom": 400,
+        "width": 292,
+        "height": 400
+      },
+      "sidebarOpen": {
+        "left": 0,
+        "top": 0,
+        "right": 292,
+        "bottom": 400,
+        "width": 292,
+        "height": 400
+      },
+      "tiny": [],
+      "primaryTouch": [
+        {
+          "sel": "#v3-menu",
+          "left": 12,
+          "top": 9,
+          "right": 56,
+          "bottom": 53,
+          "width": 44,
+          "height": 44
+        },
+        {
+          "sel": "#v3-palette-open",
+          "left": 584,
+          "top": 9,
+          "right": 628,
+          "bottom": 53,
+          "width": 44,
+          "height": 44
+        },
+        {
+          "sel": "#v3-send",
+          "left": 575,
+          "top": 279,
+          "right": 619,
+          "bottom": 323,
+          "width": 44,
+          "height": 44
+        }
+      ],
+      "navTouch": [
+        {
+          "left": 23.8,
+          "top": 343.41,
+          "right": 113.8,
+          "bottom": 395,
+          "width": 90,
+          "height": 51.59
+        },
+        {
+          "left": 149.39,
+          "top": 343.41,
+          "right": 239.39,
+          "bottom": 395,
+          "width": 90,
+          "height": 51.59
+        },
+        {
+          "left": 275,
+          "top": 343.41,
+          "right": 365,
+          "bottom": 395,
+          "width": 90,
+          "height": 51.59
+        },
+        {
+          "left": 400.59,
+          "top": 343.41,
+          "right": 490.59,
+          "bottom": 395,
+          "width": 90,
+          "height": 51.59
+        },
+        {
+          "left": 526.2,
+          "top": 343.41,
+          "right": 616.2,
+          "bottom": 395,
+          "width": 90,
+          "height": 51.59
+        }
+      ],
+      "bodyBackground": "rgb(245, 241, 233)",
+      "pass": true
+    },
+    {
+      "viewport": {
+        "name": "zoom200",
+        "width": 640,
+        "height": 400
+      },
+      "locale": "ar",
+      "theme": "light",
+      "dataTheme": "light",
+      "lang": "ar",
+      "dir": "rtl",
+      "scrollWidth": 640,
+      "innerWidth": 640,
+      "innerHeight": 400,
+      "topbar": {
+        "left": 0,
+        "top": 0,
+        "right": 640,
+        "bottom": 63,
+        "width": 640,
+        "height": 63
+      },
+      "title": {
+        "left": 98,
+        "top": 21.48,
+        "right": 527.27,
+        "bottom": 40.52,
+        "width": 429.27,
+        "height": 19.03
+      },
+      "h1": {
+        "left": 419.78,
+        "top": 21.48,
+        "right": 527.27,
+        "bottom": 40.52,
+        "width": 107.48,
+        "height": 19.03
+      },
+      "controls": {
+        "left": 12,
+        "top": 9,
+        "right": 91,
+        "bottom": 53,
+        "width": 79,
+        "height": 44
+      },
+      "menu": {
+        "left": 584,
+        "top": 9,
+        "right": 628,
+        "bottom": 53,
+        "width": 44,
+        "height": 44
+      },
+      "composer": {
+        "left": 8,
+        "top": 228.53,
+        "right": 632,
+        "bottom": 332,
+        "width": 624,
+        "height": 103.47
+      },
+      "composerBar": {
+        "left": 21,
+        "top": 279,
+        "right": 619,
+        "bottom": 323,
+        "width": 598,
+        "height": 44
+      },
+      "composerLeft": {
+        "left": 214,
+        "top": 279,
+        "right": 619,
+        "bottom": 323,
+        "width": 405,
+        "height": 44
+      },
+      "send": {
+        "left": 21,
+        "top": 279,
+        "right": 65,
+        "bottom": 323,
+        "width": 44,
+        "height": 44
+      },
+      "view": {
+        "left": 0,
+        "top": 63,
+        "right": 640,
+        "bottom": 224.53,
+        "width": 640,
+        "height": 161.53
+      },
+      "bottomNav": {
+        "left": 0,
+        "top": 337.41,
+        "right": 640,
+        "bottom": 400,
+        "width": 640,
+        "height": 62.59
+      },
+      "viewPaddingBottom": 16,
+      "viewUsable": 145.53,
+      "titleWrap": {
+        "h1Height": 19.03,
+        "lineHeight": 19.04,
+        "whiteSpace": "normal",
+        "overflowWrap": "anywhere",
+        "titleOverlap": false,
+        "titleInTrack": true
+      },
+      "composerSingleRow": true,
+      "composerGapToNav": 5.41,
+      "statuses": [
+        {
+          "label": "In progress",
+          "ratio": 6.59,
+          "glyph": "\"◔\"",
+          "whiteSpace": "normal"
+        },
+        {
+          "label": "Done",
+          "ratio": 6.49,
+          "glyph": "\"✓\"",
+          "whiteSpace": "normal"
+        },
+        {
+          "label": "Blocked",
+          "ratio": 6.8,
+          "glyph": "\"⊘\"",
+          "whiteSpace": "normal"
+        },
+        {
+          "label": "Pending",
+          "ratio": 9.37,
+          "glyph": "\"◷\"",
+          "whiteSpace": "normal"
+        },
+        {
+          "label": "Needs action",
+          "ratio": 6.38,
+          "glyph": "\"!\"",
+          "whiteSpace": "normal"
+        }
+      ],
+      "statusOverflow": false,
+      "focusOutline": {
+        "style": "solid",
+        "width": "2px",
+        "offset": "2px"
+      },
+      "reduced": {
+        "sidebarTransition": "0s",
+        "bottomTransition": "0s",
+        "scrollBehavior": "auto"
+      },
+      "sidebarClosed": {
+        "left": 642.92,
+        "top": 0,
+        "right": 934.92,
+        "bottom": 400,
+        "width": 292,
+        "height": 400
+      },
+      "sidebarOpen": {
+        "left": 348,
+        "top": 0,
+        "right": 640,
+        "bottom": 400,
+        "width": 292,
+        "height": 400
+      },
+      "tiny": [],
+      "primaryTouch": [
+        {
+          "sel": "#v3-menu",
+          "left": 584,
+          "top": 9,
+          "right": 628,
+          "bottom": 53,
+          "width": 44,
+          "height": 44
+        },
+        {
+          "sel": "#v3-palette-open",
+          "left": 12,
+          "top": 9,
+          "right": 56,
+          "bottom": 53,
+          "width": 44,
+          "height": 44
+        },
+        {
+          "sel": "#v3-send",
+          "left": 21,
+          "top": 279,
+          "right": 65,
+          "bottom": 323,
+          "width": 44,
+          "height": 44
+        }
+      ],
+      "navTouch": [
+        {
+          "left": 526.2,
+          "top": 343.41,
+          "right": 616.2,
+          "bottom": 395,
+          "width": 90,
+          "height": 51.59
+        },
+        {
+          "left": 400.61,
+          "top": 343.41,
+          "right": 490.61,
+          "bottom": 395,
+          "width": 90,
+          "height": 51.59
+        },
+        {
+          "left": 275,
+          "top": 343.41,
+          "right": 365,
+          "bottom": 395,
+          "width": 90,
+          "height": 51.59
+        },
+        {
+          "left": 149.41,
+          "top": 343.41,
+          "right": 239.41,
+          "bottom": 395,
+          "width": 90,
+          "height": 51.59
+        },
+        {
+          "left": 23.8,
+          "top": 343.41,
+          "right": 113.8,
+          "bottom": 395,
+          "width": 90,
+          "height": 51.59
+        }
+      ],
+      "bodyBackground": "rgb(245, 241, 233)",
+      "pass": true
+    },
+    {
+      "viewport": {
+        "name": "zoom200",
+        "width": 640,
+        "height": 400
+      },
+      "locale": "en",
+      "theme": "dark",
+      "dataTheme": "dark",
+      "lang": "en",
+      "dir": "ltr",
+      "scrollWidth": 640,
+      "innerWidth": 640,
+      "innerHeight": 400,
+      "topbar": {
+        "left": 0,
+        "top": 0,
+        "right": 640,
+        "bottom": 63,
+        "width": 640,
+        "height": 63
+      },
+      "title": {
+        "left": 112.73,
+        "top": 21.48,
+        "right": 542,
+        "bottom": 40.52,
+        "width": 429.27,
+        "height": 19.03
+      },
+      "h1": {
+        "left": 112.73,
+        "top": 21.48,
+        "right": 277.91,
+        "bottom": 40.52,
+        "width": 165.17,
+        "height": 19.03
+      },
+      "controls": {
+        "left": 549,
+        "top": 9,
+        "right": 628,
+        "bottom": 53,
+        "width": 79,
+        "height": 44
+      },
+      "menu": {
+        "left": 12,
+        "top": 9,
+        "right": 56,
+        "bottom": 53,
+        "width": 44,
+        "height": 44
+      },
+      "composer": {
+        "left": 8,
+        "top": 228.53,
+        "right": 632,
+        "bottom": 332,
+        "width": 624,
+        "height": 103.47
+      },
+      "composerBar": {
+        "left": 21,
+        "top": 279,
+        "right": 619,
+        "bottom": 323,
+        "width": 598,
+        "height": 44
+      },
+      "composerLeft": {
+        "left": 21,
+        "top": 279,
+        "right": 426,
+        "bottom": 323,
+        "width": 405,
+        "height": 44
+      },
+      "send": {
+        "left": 575,
+        "top": 279,
+        "right": 619,
+        "bottom": 323,
+        "width": 44,
+        "height": 44
+      },
+      "view": {
+        "left": 0,
+        "top": 63,
+        "right": 640,
+        "bottom": 224.53,
+        "width": 640,
+        "height": 161.53
+      },
+      "bottomNav": {
+        "left": 0,
+        "top": 337.41,
+        "right": 640,
+        "bottom": 400,
+        "width": 640,
+        "height": 62.59
+      },
+      "viewPaddingBottom": 16,
+      "viewUsable": 145.53,
+      "titleWrap": {
+        "h1Height": 19.03,
+        "lineHeight": 19.04,
+        "whiteSpace": "normal",
+        "overflowWrap": "anywhere",
+        "titleOverlap": false,
+        "titleInTrack": true
+      },
+      "composerSingleRow": true,
+      "composerGapToNav": 5.41,
+      "statuses": [
+        {
+          "label": "In progress",
+          "ratio": 11.08,
+          "glyph": "\"◔\"",
+          "whiteSpace": "normal"
+        },
+        {
+          "label": "Done",
+          "ratio": 12.36,
+          "glyph": "\"✓\"",
+          "whiteSpace": "normal"
+        },
+        {
+          "label": "Blocked",
+          "ratio": 11.45,
+          "glyph": "\"⊘\"",
+          "whiteSpace": "normal"
+        },
+        {
+          "label": "Pending",
+          "ratio": 11.08,
+          "glyph": "\"◷\"",
+          "whiteSpace": "normal"
+        },
+        {
+          "label": "Needs action",
+          "ratio": 10.72,
+          "glyph": "\"!\"",
+          "whiteSpace": "normal"
+        }
+      ],
+      "statusOverflow": false,
+      "focusOutline": {
+        "style": "solid",
+        "width": "2px",
+        "offset": "2px"
+      },
+      "reduced": {
+        "sidebarTransition": "0s",
+        "bottomTransition": "0s",
+        "scrollBehavior": "auto"
+      },
+      "sidebarClosed": {
+        "left": -294.92,
+        "top": 0,
+        "right": -2.92,
+        "bottom": 400,
+        "width": 292,
+        "height": 400
+      },
+      "sidebarOpen": {
+        "left": 0,
+        "top": 0,
+        "right": 292,
+        "bottom": 400,
+        "width": 292,
+        "height": 400
+      },
+      "tiny": [],
+      "primaryTouch": [
+        {
+          "sel": "#v3-menu",
+          "left": 12,
+          "top": 9,
+          "right": 56,
+          "bottom": 53,
+          "width": 44,
+          "height": 44
+        },
+        {
+          "sel": "#v3-palette-open",
+          "left": 584,
+          "top": 9,
+          "right": 628,
+          "bottom": 53,
+          "width": 44,
+          "height": 44
+        },
+        {
+          "sel": "#v3-send",
+          "left": 575,
+          "top": 279,
+          "right": 619,
+          "bottom": 323,
+          "width": 44,
+          "height": 44
+        }
+      ],
+      "navTouch": [
+        {
+          "left": 23.8,
+          "top": 343.41,
+          "right": 113.8,
+          "bottom": 395,
+          "width": 90,
+          "height": 51.59
+        },
+        {
+          "left": 149.39,
+          "top": 343.41,
+          "right": 239.39,
+          "bottom": 395,
+          "width": 90,
+          "height": 51.59
+        },
+        {
+          "left": 275,
+          "top": 343.41,
+          "right": 365,
+          "bottom": 395,
+          "width": 90,
+          "height": 51.59
+        },
+        {
+          "left": 400.59,
+          "top": 343.41,
+          "right": 490.59,
+          "bottom": 395,
+          "width": 90,
+          "height": 51.59
+        },
+        {
+          "left": 526.2,
+          "top": 343.41,
+          "right": 616.2,
+          "bottom": 395,
+          "width": 90,
+          "height": 51.59
+        }
+      ],
+      "bodyBackground": "rgb(23, 21, 18)",
+      "pass": true
+    },
+    {
+      "viewport": {
+        "name": "zoom200",
+        "width": 640,
+        "height": 400
+      },
+      "locale": "ar",
+      "theme": "dark",
+      "dataTheme": "dark",
+      "lang": "ar",
+      "dir": "rtl",
+      "scrollWidth": 640,
+      "innerWidth": 640,
+      "innerHeight": 400,
+      "topbar": {
+        "left": 0,
+        "top": 0,
+        "right": 640,
+        "bottom": 63,
+        "width": 640,
+        "height": 63
+      },
+      "title": {
+        "left": 98,
+        "top": 21.48,
+        "right": 527.27,
+        "bottom": 40.52,
+        "width": 429.27,
+        "height": 19.03
+      },
+      "h1": {
+        "left": 419.78,
+        "top": 21.48,
+        "right": 527.27,
+        "bottom": 40.52,
+        "width": 107.48,
+        "height": 19.03
+      },
+      "controls": {
+        "left": 12,
+        "top": 9,
+        "right": 91,
+        "bottom": 53,
+        "width": 79,
+        "height": 44
+      },
+      "menu": {
+        "left": 584,
+        "top": 9,
+        "right": 628,
+        "bottom": 53,
+        "width": 44,
+        "height": 44
+      },
+      "composer": {
+        "left": 8,
+        "top": 228.53,
+        "right": 632,
+        "bottom": 332,
+        "width": 624,
+        "height": 103.47
+      },
+      "composerBar": {
+        "left": 21,
+        "top": 279,
+        "right": 619,
+        "bottom": 323,
+        "width": 598,
+        "height": 44
+      },
+      "composerLeft": {
+        "left": 214,
+        "top": 279,
+        "right": 619,
+        "bottom": 323,
+        "width": 405,
+        "height": 44
+      },
+      "send": {
+        "left": 21,
+        "top": 279,
+        "right": 65,
+        "bottom": 323,
+        "width": 44,
+        "height": 44
+      },
+      "view": {
+        "left": 0,
+        "top": 63,
+        "right": 640,
+        "bottom": 224.53,
+        "width": 640,
+        "height": 161.53
+      },
+      "bottomNav": {
+        "left": 0,
+        "top": 337.41,
+        "right": 640,
+        "bottom": 400,
+        "width": 640,
+        "height": 62.59
+      },
+      "viewPaddingBottom": 16,
+      "viewUsable": 145.53,
+      "titleWrap": {
+        "h1Height": 19.03,
+        "lineHeight": 19.04,
+        "whiteSpace": "normal",
+        "overflowWrap": "anywhere",
+        "titleOverlap": false,
+        "titleInTrack": true
+      },
+      "composerSingleRow": true,
+      "composerGapToNav": 5.41,
+      "statuses": [
+        {
+          "label": "In progress",
+          "ratio": 11.08,
+          "glyph": "\"◔\"",
+          "whiteSpace": "normal"
+        },
+        {
+          "label": "Done",
+          "ratio": 12.36,
+          "glyph": "\"✓\"",
+          "whiteSpace": "normal"
+        },
+        {
+          "label": "Blocked",
+          "ratio": 11.45,
+          "glyph": "\"⊘\"",
+          "whiteSpace": "normal"
+        },
+        {
+          "label": "Pending",
+          "ratio": 11.08,
+          "glyph": "\"◷\"",
+          "whiteSpace": "normal"
+        },
+        {
+          "label": "Needs action",
+          "ratio": 10.72,
+          "glyph": "\"!\"",
+          "whiteSpace": "normal"
+        }
+      ],
+      "statusOverflow": false,
+      "focusOutline": {
+        "style": "solid",
+        "width": "2px",
+        "offset": "2px"
+      },
+      "reduced": {
+        "sidebarTransition": "0s",
+        "bottomTransition": "0s",
+        "scrollBehavior": "auto"
+      },
+      "sidebarClosed": {
+        "left": 642.92,
+        "top": 0,
+        "right": 934.92,
+        "bottom": 400,
+        "width": 292,
+        "height": 400
+      },
+      "sidebarOpen": {
+        "left": 348,
+        "top": 0,
+        "right": 640,
+        "bottom": 400,
+        "width": 292,
+        "height": 400
+      },
+      "tiny": [],
+      "primaryTouch": [
+        {
+          "sel": "#v3-menu",
+          "left": 584,
+          "top": 9,
+          "right": 628,
+          "bottom": 53,
+          "width": 44,
+          "height": 44
+        },
+        {
+          "sel": "#v3-palette-open",
+          "left": 12,
+          "top": 9,
+          "right": 56,
+          "bottom": 53,
+          "width": 44,
+          "height": 44
+        },
+        {
+          "sel": "#v3-send",
+          "left": 21,
+          "top": 279,
+          "right": 65,
+          "bottom": 323,
+          "width": 44,
+          "height": 44
+        }
+      ],
+      "navTouch": [
+        {
+          "left": 526.2,
+          "top": 343.41,
+          "right": 616.2,
+          "bottom": 395,
+          "width": 90,
+          "height": 51.59
+        },
+        {
+          "left": 400.61,
+          "top": 343.41,
+          "right": 490.61,
+          "bottom": 395,
+          "width": 90,
+          "height": 51.59
+        },
+        {
+          "left": 275,
+          "top": 343.41,
+          "right": 365,
+          "bottom": 395,
+          "width": 90,
+          "height": 51.59
+        },
+        {
+          "left": 149.41,
+          "top": 343.41,
+          "right": 239.41,
+          "bottom": 395,
+          "width": 90,
+          "height": 51.59
+        },
+        {
+          "left": 23.8,
+          "top": 343.41,
+          "right": 113.8,
+          "bottom": 395,
+          "width": 90,
+          "height": 51.59
+        }
+      ],
+      "bodyBackground": "rgb(23, 21, 18)",
+      "pass": true
+    },
+    {
+      "viewport": {
+        "name": "mobile390",
+        "width": 390,
+        "height": 844
+      },
+      "locale": "en",
+      "theme": "light",
+      "dataTheme": "light",
+      "lang": "en",
+      "dir": "ltr",
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "innerHeight": 844,
+      "topbar": {
+        "left": 0,
+        "top": 0,
+        "right": 390,
+        "bottom": 63,
+        "width": 390,
+        "height": 63
+      },
+      "title": {
+        "left": 112.73,
+        "top": 21.48,
+        "right": 294,
+        "bottom": 40.52,
+        "width": 181.27,
+        "height": 19.03
+      },
+      "h1": {
+        "left": 112.73,
+        "top": 21.48,
+        "right": 277.91,
+        "bottom": 40.52,
+        "width": 165.17,
+        "height": 19.03
+      },
+      "controls": {
+        "left": 301,
+        "top": 9,
+        "right": 378,
+        "bottom": 53,
+        "width": 77,
+        "height": 44
+      },
+      "menu": {
+        "left": 12,
+        "top": 9,
+        "right": 56,
+        "bottom": 53,
+        "width": 44,
+        "height": 44
+      },
+      "composer": {
+        "left": 8,
+        "top": 672.53,
+        "right": 382,
+        "bottom": 776,
+        "width": 374,
+        "height": 103.47
+      },
+      "composerBar": {
+        "left": 21,
+        "top": 723,
+        "right": 369,
+        "bottom": 767,
+        "width": 348,
+        "height": 44
+      },
+      "composerLeft": {
+        "left": 21,
+        "top": 723,
+        "right": 290,
+        "bottom": 767,
+        "width": 269,
+        "height": 44
+      },
+      "send": {
+        "left": 325,
+        "top": 723,
+        "right": 369,
+        "bottom": 767,
+        "width": 44,
+        "height": 44
+      },
+      "view": {
+        "left": 0,
+        "top": 63,
+        "right": 390,
+        "bottom": 668.53,
+        "width": 390,
+        "height": 605.53
+      },
+      "bottomNav": {
+        "left": 0,
+        "top": 781.41,
+        "right": 390,
+        "bottom": 844,
+        "width": 390,
+        "height": 62.59
+      },
+      "viewPaddingBottom": 16,
+      "viewUsable": 589.53,
+      "titleWrap": {
+        "h1Height": 19.03,
+        "lineHeight": 19.04,
+        "whiteSpace": "normal",
+        "overflowWrap": "anywhere",
+        "titleOverlap": false,
+        "titleInTrack": true
+      },
+      "composerSingleRow": true,
+      "composerGapToNav": 5.41,
+      "statuses": [
+        {
+          "label": "In progress",
+          "ratio": 6.59,
+          "glyph": "\"◔\"",
+          "whiteSpace": "normal"
+        },
+        {
+          "label": "Done",
+          "ratio": 6.49,
+          "glyph": "\"✓\"",
+          "whiteSpace": "normal"
+        },
+        {
+          "label": "Blocked",
+          "ratio": 6.8,
+          "glyph": "\"⊘\"",
+          "whiteSpace": "normal"
+        },
+        {
+          "label": "Pending",
+          "ratio": 9.37,
+          "glyph": "\"◷\"",
+          "whiteSpace": "normal"
+        },
+        {
+          "label": "Needs action",
+          "ratio": 6.38,
+          "glyph": "\"!\"",
+          "whiteSpace": "normal"
+        }
+      ],
+      "statusOverflow": false,
+      "focusOutline": {
+        "style": "solid",
+        "width": "2px",
+        "offset": "2px"
+      },
+      "reduced": {
+        "sidebarTransition": "0s",
+        "bottomTransition": "0s",
+        "scrollBehavior": "auto"
+      },
+      "sidebarClosed": {
+        "left": -294.92,
+        "top": 0,
+        "right": -2.92,
+        "bottom": 844,
+        "width": 292,
+        "height": 844
+      },
+      "sidebarOpen": {
+        "left": 0,
+        "top": 0,
+        "right": 292,
+        "bottom": 844,
+        "width": 292,
+        "height": 844
+      },
+      "tiny": [],
+      "primaryTouch": [
+        {
+          "sel": "#v3-menu",
+          "left": 12,
+          "top": 9,
+          "right": 56,
+          "bottom": 53,
+          "width": 44,
+          "height": 44
+        },
+        {
+          "sel": "#v3-palette-open",
+          "left": 334,
+          "top": 9,
+          "right": 378,
+          "bottom": 53,
+          "width": 44,
+          "height": 44
+        },
+        {
+          "sel": "#v3-send",
+          "left": 325,
+          "top": 723,
+          "right": 369,
+          "bottom": 767,
+          "width": 44,
+          "height": 44
+        }
+      ],
+      "navTouch": [
+        {
+          "left": 6,
+          "top": 787.41,
+          "right": 81.59,
+          "bottom": 839,
+          "width": 75.59,
+          "height": 51.59
+        },
+        {
+          "left": 81.59,
+          "top": 787.41,
+          "right": 157.2,
+          "bottom": 839,
+          "width": 75.61,
+          "height": 51.59
+        },
+        {
+          "left": 157.2,
+          "top": 787.41,
+          "right": 232.8,
+          "bottom": 839,
+          "width": 75.59,
+          "height": 51.59
+        },
+        {
+          "left": 232.8,
+          "top": 787.41,
+          "right": 308.41,
+          "bottom": 839,
+          "width": 75.61,
+          "height": 51.59
+        },
+        {
+          "left": 308.41,
+          "top": 787.41,
+          "right": 384,
+          "bottom": 839,
+          "width": 75.59,
+          "height": 51.59
+        }
+      ],
+      "bodyBackground": "rgb(245, 241, 233)",
+      "pass": true
+    },
+    {
+      "viewport": {
+        "name": "mobile390",
+        "width": 390,
+        "height": 844
+      },
+      "locale": "ar",
+      "theme": "light",
+      "dataTheme": "light",
+      "lang": "ar",
+      "dir": "rtl",
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "innerHeight": 844,
+      "topbar": {
+        "left": 0,
+        "top": 0,
+        "right": 390,
+        "bottom": 63,
+        "width": 390,
+        "height": 63
+      },
+      "title": {
+        "left": 96,
+        "top": 21.48,
+        "right": 277.27,
+        "bottom": 40.52,
+        "width": 181.27,
+        "height": 19.03
+      },
+      "h1": {
+        "left": 169.78,
+        "top": 21.48,
+        "right": 277.27,
+        "bottom": 40.52,
+        "width": 107.48,
+        "height": 19.03
+      },
+      "controls": {
+        "left": 12,
+        "top": 9,
+        "right": 89,
+        "bottom": 53,
+        "width": 77,
+        "height": 44
+      },
+      "menu": {
+        "left": 334,
+        "top": 9,
+        "right": 378,
+        "bottom": 53,
+        "width": 44,
+        "height": 44
+      },
+      "composer": {
+        "left": 8,
+        "top": 672.53,
+        "right": 382,
+        "bottom": 776,
+        "width": 374,
+        "height": 103.47
+      },
+      "composerBar": {
+        "left": 21,
+        "top": 723,
+        "right": 369,
+        "bottom": 767,
+        "width": 348,
+        "height": 44
+      },
+      "composerLeft": {
+        "left": 100,
+        "top": 723,
+        "right": 369,
+        "bottom": 767,
+        "width": 269,
+        "height": 44
+      },
+      "send": {
+        "left": 21,
+        "top": 723,
+        "right": 65,
+        "bottom": 767,
+        "width": 44,
+        "height": 44
+      },
+      "view": {
+        "left": 0,
+        "top": 63,
+        "right": 390,
+        "bottom": 668.53,
+        "width": 390,
+        "height": 605.53
+      },
+      "bottomNav": {
+        "left": 0,
+        "top": 781.41,
+        "right": 390,
+        "bottom": 844,
+        "width": 390,
+        "height": 62.59
+      },
+      "viewPaddingBottom": 16,
+      "viewUsable": 589.53,
+      "titleWrap": {
+        "h1Height": 19.03,
+        "lineHeight": 19.04,
+        "whiteSpace": "normal",
+        "overflowWrap": "anywhere",
+        "titleOverlap": false,
+        "titleInTrack": true
+      },
+      "composerSingleRow": true,
+      "composerGapToNav": 5.41,
+      "statuses": [
+        {
+          "label": "In progress",
+          "ratio": 6.59,
+          "glyph": "\"◔\"",
+          "whiteSpace": "normal"
+        },
+        {
+          "label": "Done",
+          "ratio": 6.49,
+          "glyph": "\"✓\"",
+          "whiteSpace": "normal"
+        },
+        {
+          "label": "Blocked",
+          "ratio": 6.8,
+          "glyph": "\"⊘\"",
+          "whiteSpace": "normal"
+        },
+        {
+          "label": "Pending",
+          "ratio": 9.37,
+          "glyph": "\"◷\"",
+          "whiteSpace": "normal"
+        },
+        {
+          "label": "Needs action",
+          "ratio": 6.38,
+          "glyph": "\"!\"",
+          "whiteSpace": "normal"
+        }
+      ],
+      "statusOverflow": false,
+      "focusOutline": {
+        "style": "solid",
+        "width": "2px",
+        "offset": "2px"
+      },
+      "reduced": {
+        "sidebarTransition": "0s",
+        "bottomTransition": "0s",
+        "scrollBehavior": "auto"
+      },
+      "sidebarClosed": {
+        "left": 392.92,
+        "top": 0,
+        "right": 684.92,
+        "bottom": 844,
+        "width": 292,
+        "height": 844
+      },
+      "sidebarOpen": {
+        "left": 98,
+        "top": 0,
+        "right": 390,
+        "bottom": 844,
+        "width": 292,
+        "height": 844
+      },
+      "tiny": [],
+      "primaryTouch": [
+        {
+          "sel": "#v3-menu",
+          "left": 334,
+          "top": 9,
+          "right": 378,
+          "bottom": 53,
+          "width": 44,
+          "height": 44
+        },
+        {
+          "sel": "#v3-palette-open",
+          "left": 12,
+          "top": 9,
+          "right": 56,
+          "bottom": 53,
+          "width": 44,
+          "height": 44
+        },
+        {
+          "sel": "#v3-send",
+          "left": 21,
+          "top": 723,
+          "right": 65,
+          "bottom": 767,
+          "width": 44,
+          "height": 44
+        }
+      ],
+      "navTouch": [
+        {
+          "left": 308.41,
+          "top": 787.41,
+          "right": 384,
+          "bottom": 839,
+          "width": 75.59,
+          "height": 51.59
+        },
+        {
+          "left": 232.8,
+          "top": 787.41,
+          "right": 308.41,
+          "bottom": 839,
+          "width": 75.61,
+          "height": 51.59
+        },
+        {
+          "left": 157.2,
+          "top": 787.41,
+          "right": 232.8,
+          "bottom": 839,
+          "width": 75.59,
+          "height": 51.59
+        },
+        {
+          "left": 81.59,
+          "top": 787.41,
+          "right": 157.2,
+          "bottom": 839,
+          "width": 75.61,
+          "height": 51.59
+        },
+        {
+          "left": 6,
+          "top": 787.41,
+          "right": 81.59,
+          "bottom": 839,
+          "width": 75.59,
+          "height": 51.59
+        }
+      ],
+      "bodyBackground": "rgb(245, 241, 233)",
+      "pass": true
+    },
+    {
+      "viewport": {
+        "name": "mobile390",
+        "width": 390,
+        "height": 844
+      },
+      "locale": "en",
+      "theme": "dark",
+      "dataTheme": "dark",
+      "lang": "en",
+      "dir": "ltr",
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "innerHeight": 844,
+      "topbar": {
+        "left": 0,
+        "top": 0,
+        "right": 390,
+        "bottom": 63,
+        "width": 390,
+        "height": 63
+      },
+      "title": {
+        "left": 112.73,
+        "top": 21.48,
+        "right": 294,
+        "bottom": 40.52,
+        "width": 181.27,
+        "height": 19.03
+      },
+      "h1": {
+        "left": 112.73,
+        "top": 21.48,
+        "right": 277.91,
+        "bottom": 40.52,
+        "width": 165.17,
+        "height": 19.03
+      },
+      "controls": {
+        "left": 301,
+        "top": 9,
+        "right": 378,
+        "bottom": 53,
+        "width": 77,
+        "height": 44
+      },
+      "menu": {
+        "left": 12,
+        "top": 9,
+        "right": 56,
+        "bottom": 53,
+        "width": 44,
+        "height": 44
+      },
+      "composer": {
+        "left": 8,
+        "top": 672.53,
+        "right": 382,
+        "bottom": 776,
+        "width": 374,
+        "height": 103.47
+      },
+      "composerBar": {
+        "left": 21,
+        "top": 723,
+        "right": 369,
+        "bottom": 767,
+        "width": 348,
+        "height": 44
+      },
+      "composerLeft": {
+        "left": 21,
+        "top": 723,
+        "right": 290,
+        "bottom": 767,
+        "width": 269,
+        "height": 44
+      },
+      "send": {
+        "left": 325,
+        "top": 723,
+        "right": 369,
+        "bottom": 767,
+        "width": 44,
+        "height": 44
+      },
+      "view": {
+        "left": 0,
+        "top": 63,
+        "right": 390,
+        "bottom": 668.53,
+        "width": 390,
+        "height": 605.53
+      },
+      "bottomNav": {
+        "left": 0,
+        "top": 781.41,
+        "right": 390,
+        "bottom": 844,
+        "width": 390,
+        "height": 62.59
+      },
+      "viewPaddingBottom": 16,
+      "viewUsable": 589.53,
+      "titleWrap": {
+        "h1Height": 19.03,
+        "lineHeight": 19.04,
+        "whiteSpace": "normal",
+        "overflowWrap": "anywhere",
+        "titleOverlap": false,
+        "titleInTrack": true
+      },
+      "composerSingleRow": true,
+      "composerGapToNav": 5.41,
+      "statuses": [
+        {
+          "label": "In progress",
+          "ratio": 11.08,
+          "glyph": "\"◔\"",
+          "whiteSpace": "normal"
+        },
+        {
+          "label": "Done",
+          "ratio": 12.36,
+          "glyph": "\"✓\"",
+          "whiteSpace": "normal"
+        },
+        {
+          "label": "Blocked",
+          "ratio": 11.45,
+          "glyph": "\"⊘\"",
+          "whiteSpace": "normal"
+        },
+        {
+          "label": "Pending",
+          "ratio": 11.08,
+          "glyph": "\"◷\"",
+          "whiteSpace": "normal"
+        },
+        {
+          "label": "Needs action",
+          "ratio": 10.72,
+          "glyph": "\"!\"",
+          "whiteSpace": "normal"
+        }
+      ],
+      "statusOverflow": false,
+      "focusOutline": {
+        "style": "solid",
+        "width": "2px",
+        "offset": "2px"
+      },
+      "reduced": {
+        "sidebarTransition": "0s",
+        "bottomTransition": "0s",
+        "scrollBehavior": "auto"
+      },
+      "sidebarClosed": {
+        "left": -294.92,
+        "top": 0,
+        "right": -2.92,
+        "bottom": 844,
+        "width": 292,
+        "height": 844
+      },
+      "sidebarOpen": {
+        "left": 0,
+        "top": 0,
+        "right": 292,
+        "bottom": 844,
+        "width": 292,
+        "height": 844
+      },
+      "tiny": [],
+      "primaryTouch": [
+        {
+          "sel": "#v3-menu",
+          "left": 12,
+          "top": 9,
+          "right": 56,
+          "bottom": 53,
+          "width": 44,
+          "height": 44
+        },
+        {
+          "sel": "#v3-palette-open",
+          "left": 334,
+          "top": 9,
+          "right": 378,
+          "bottom": 53,
+          "width": 44,
+          "height": 44
+        },
+        {
+          "sel": "#v3-send",
+          "left": 325,
+          "top": 723,
+          "right": 369,
+          "bottom": 767,
+          "width": 44,
+          "height": 44
+        }
+      ],
+      "navTouch": [
+        {
+          "left": 6,
+          "top": 787.41,
+          "right": 81.59,
+          "bottom": 839,
+          "width": 75.59,
+          "height": 51.59
+        },
+        {
+          "left": 81.59,
+          "top": 787.41,
+          "right": 157.2,
+          "bottom": 839,
+          "width": 75.61,
+          "height": 51.59
+        },
+        {
+          "left": 157.2,
+          "top": 787.41,
+          "right": 232.8,
+          "bottom": 839,
+          "width": 75.59,
+          "height": 51.59
+        },
+        {
+          "left": 232.8,
+          "top": 787.41,
+          "right": 308.41,
+          "bottom": 839,
+          "width": 75.61,
+          "height": 51.59
+        },
+        {
+          "left": 308.41,
+          "top": 787.41,
+          "right": 384,
+          "bottom": 839,
+          "width": 75.59,
+          "height": 51.59
+        }
+      ],
+      "bodyBackground": "rgb(23, 21, 18)",
+      "pass": true
+    },
+    {
+      "viewport": {
+        "name": "mobile390",
+        "width": 390,
+        "height": 844
+      },
+      "locale": "ar",
+      "theme": "dark",
+      "dataTheme": "dark",
+      "lang": "ar",
+      "dir": "rtl",
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "innerHeight": 844,
+      "topbar": {
+        "left": 0,
+        "top": 0,
+        "right": 390,
+        "bottom": 63,
+        "width": 390,
+        "height": 63
+      },
+      "title": {
+        "left": 96,
+        "top": 21.48,
+        "right": 277.27,
+        "bottom": 40.52,
+        "width": 181.27,
+        "height": 19.03
+      },
+      "h1": {
+        "left": 169.78,
+        "top": 21.48,
+        "right": 277.27,
+        "bottom": 40.52,
+        "width": 107.48,
+        "height": 19.03
+      },
+      "controls": {
+        "left": 12,
+        "top": 9,
+        "right": 89,
+        "bottom": 53,
+        "width": 77,
+        "height": 44
+      },
+      "menu": {
+        "left": 334,
+        "top": 9,
+        "right": 378,
+        "bottom": 53,
+        "width": 44,
+        "height": 44
+      },
+      "composer": {
+        "left": 8,
+        "top": 672.53,
+        "right": 382,
+        "bottom": 776,
+        "width": 374,
+        "height": 103.47
+      },
+      "composerBar": {
+        "left": 21,
+        "top": 723,
+        "right": 369,
+        "bottom": 767,
+        "width": 348,
+        "height": 44
+      },
+      "composerLeft": {
+        "left": 100,
+        "top": 723,
+        "right": 369,
+        "bottom": 767,
+        "width": 269,
+        "height": 44
+      },
+      "send": {
+        "left": 21,
+        "top": 723,
+        "right": 65,
+        "bottom": 767,
+        "width": 44,
+        "height": 44
+      },
+      "view": {
+        "left": 0,
+        "top": 63,
+        "right": 390,
+        "bottom": 668.53,
+        "width": 390,
+        "height": 605.53
+      },
+      "bottomNav": {
+        "left": 0,
+        "top": 781.41,
+        "right": 390,
+        "bottom": 844,
+        "width": 390,
+        "height": 62.59
+      },
+      "viewPaddingBottom": 16,
+      "viewUsable": 589.53,
+      "titleWrap": {
+        "h1Height": 19.03,
+        "lineHeight": 19.04,
+        "whiteSpace": "normal",
+        "overflowWrap": "anywhere",
+        "titleOverlap": false,
+        "titleInTrack": true
+      },
+      "composerSingleRow": true,
+      "composerGapToNav": 5.41,
+      "statuses": [
+        {
+          "label": "In progress",
+          "ratio": 11.08,
+          "glyph": "\"◔\"",
+          "whiteSpace": "normal"
+        },
+        {
+          "label": "Done",
+          "ratio": 12.36,
+          "glyph": "\"✓\"",
+          "whiteSpace": "normal"
+        },
+        {
+          "label": "Blocked",
+          "ratio": 11.45,
+          "glyph": "\"⊘\"",
+          "whiteSpace": "normal"
+        },
+        {
+          "label": "Pending",
+          "ratio": 11.08,
+          "glyph": "\"◷\"",
+          "whiteSpace": "normal"
+        },
+        {
+          "label": "Needs action",
+          "ratio": 10.72,
+          "glyph": "\"!\"",
+          "whiteSpace": "normal"
+        }
+      ],
+      "statusOverflow": false,
+      "focusOutline": {
+        "style": "solid",
+        "width": "2px",
+        "offset": "2px"
+      },
+      "reduced": {
+        "sidebarTransition": "0s",
+        "bottomTransition": "0s",
+        "scrollBehavior": "auto"
+      },
+      "sidebarClosed": {
+        "left": 392.92,
+        "top": 0,
+        "right": 684.92,
+        "bottom": 844,
+        "width": 292,
+        "height": 844
+      },
+      "sidebarOpen": {
+        "left": 98,
+        "top": 0,
+        "right": 390,
+        "bottom": 844,
+        "width": 292,
+        "height": 844
+      },
+      "tiny": [],
+      "primaryTouch": [
+        {
+          "sel": "#v3-menu",
+          "left": 334,
+          "top": 9,
+          "right": 378,
+          "bottom": 53,
+          "width": 44,
+          "height": 44
+        },
+        {
+          "sel": "#v3-palette-open",
+          "left": 12,
+          "top": 9,
+          "right": 56,
+          "bottom": 53,
+          "width": 44,
+          "height": 44
+        },
+        {
+          "sel": "#v3-send",
+          "left": 21,
+          "top": 723,
+          "right": 65,
+          "bottom": 767,
+          "width": 44,
+          "height": 44
+        }
+      ],
+      "navTouch": [
+        {
+          "left": 308.41,
+          "top": 787.41,
+          "right": 384,
+          "bottom": 839,
+          "width": 75.59,
+          "height": 51.59
+        },
+        {
+          "left": 232.8,
+          "top": 787.41,
+          "right": 308.41,
+          "bottom": 839,
+          "width": 75.61,
+          "height": 51.59
+        },
+        {
+          "left": 157.2,
+          "top": 787.41,
+          "right": 232.8,
+          "bottom": 839,
+          "width": 75.59,
+          "height": 51.59
+        },
+        {
+          "left": 81.59,
+          "top": 787.41,
+          "right": 157.2,
+          "bottom": 839,
+          "width": 75.61,
+          "height": 51.59
+        },
+        {
+          "left": 6,
+          "top": 787.41,
+          "right": 81.59,
+          "bottom": 839,
+          "width": 75.59,
+          "height": 51.59
+        }
+      ],
+      "bodyBackground": "rgb(23, 21, 18)",
+      "pass": true
+    },
+    {
+      "viewport": {
+        "name": "mobile360",
+        "width": 360,
+        "height": 800
+      },
+      "locale": "en",
+      "theme": "light",
+      "dataTheme": "light",
+      "lang": "en",
+      "dir": "ltr",
+      "scrollWidth": 360,
+      "innerWidth": 360,
+      "innerHeight": 800,
+      "topbar": {
+        "left": 0,
+        "top": 0,
+        "right": 360,
+        "bottom": 63,
+        "width": 360,
+        "height": 63
+      },
+      "title": {
+        "left": 112.73,
+        "top": 11.97,
+        "right": 264,
+        "bottom": 50.03,
+        "width": 151.27,
+        "height": 38.06
+      },
+      "h1": {
+        "left": 112.73,
+        "top": 11.97,
+        "right": 264,
+        "bottom": 50.03,
+        "width": 151.27,
+        "height": 38.06
+      },
+      "controls": {
+        "left": 271,
+        "top": 9,
+        "right": 348,
+        "bottom": 53,
+        "width": 77,
+        "height": 44
+      },
+      "menu": {
+        "left": 12,
+        "top": 9,
+        "right": 56,
+        "bottom": 53,
+        "width": 44,
+        "height": 44
+      },
+      "composer": {
+        "left": 8,
+        "top": 628.53,
+        "right": 352,
+        "bottom": 732,
+        "width": 344,
+        "height": 103.47
+      },
+      "composerBar": {
+        "left": 21,
+        "top": 679,
+        "right": 339,
+        "bottom": 723,
+        "width": 318,
+        "height": 44
+      },
+      "composerLeft": {
+        "left": 21,
+        "top": 679,
+        "right": 290,
+        "bottom": 723,
+        "width": 269,
+        "height": 44
+      },
+      "send": {
+        "left": 295,
+        "top": 679,
+        "right": 339,
+        "bottom": 723,
+        "width": 44,
+        "height": 44
+      },
+      "view": {
+        "left": 0,
+        "top": 63,
+        "right": 360,
+        "bottom": 624.53,
+        "width": 360,
+        "height": 561.53
+      },
+      "bottomNav": {
+        "left": 0,
+        "top": 737.41,
+        "right": 360,
+        "bottom": 800,
+        "width": 360,
+        "height": 62.59
+      },
+      "viewPaddingBottom": 16,
+      "viewUsable": 545.53,
+      "titleWrap": {
+        "h1Height": 38.06,
+        "lineHeight": 19.04,
+        "whiteSpace": "normal",
+        "overflowWrap": "anywhere",
+        "titleOverlap": false,
+        "titleInTrack": true
+      },
+      "composerSingleRow": true,
+      "composerGapToNav": 5.41,
+      "statuses": [
+        {
+          "label": "In progress",
+          "ratio": 6.59,
+          "glyph": "\"◔\"",
+          "whiteSpace": "normal"
+        },
+        {
+          "label": "Done",
+          "ratio": 6.49,
+          "glyph": "\"✓\"",
+          "whiteSpace": "normal"
+        },
+        {
+          "label": "Blocked",
+          "ratio": 6.8,
+          "glyph": "\"⊘\"",
+          "whiteSpace": "normal"
+        },
+        {
+          "label": "Pending",
+          "ratio": 9.37,
+          "glyph": "\"◷\"",
+          "whiteSpace": "normal"
+        },
+        {
+          "label": "Needs action",
+          "ratio": 6.38,
+          "glyph": "\"!\"",
+          "whiteSpace": "normal"
+        }
+      ],
+      "statusOverflow": false,
+      "focusOutline": {
+        "style": "solid",
+        "width": "2px",
+        "offset": "2px"
+      },
+      "reduced": {
+        "sidebarTransition": "0s",
+        "bottomTransition": "0s",
+        "scrollBehavior": "auto"
+      },
+      "sidebarClosed": {
+        "left": -294.92,
+        "top": 0,
+        "right": -2.92,
+        "bottom": 800,
+        "width": 292,
+        "height": 800
+      },
+      "sidebarOpen": {
+        "left": 0,
+        "top": 0,
+        "right": 292,
+        "bottom": 800,
+        "width": 292,
+        "height": 800
+      },
+      "tiny": [],
+      "primaryTouch": [
+        {
+          "sel": "#v3-menu",
+          "left": 12,
+          "top": 9,
+          "right": 56,
+          "bottom": 53,
+          "width": 44,
+          "height": 44
+        },
+        {
+          "sel": "#v3-palette-open",
+          "left": 304,
+          "top": 9,
+          "right": 348,
+          "bottom": 53,
+          "width": 44,
+          "height": 44
+        },
+        {
+          "sel": "#v3-send",
+          "left": 295,
+          "top": 679,
+          "right": 339,
+          "bottom": 723,
+          "width": 44,
+          "height": 44
+        }
+      ],
+      "navTouch": [
+        {
+          "left": 6,
+          "top": 743.41,
+          "right": 75.59,
+          "bottom": 795,
+          "width": 69.59,
+          "height": 51.59
+        },
+        {
+          "left": 75.59,
+          "top": 743.41,
+          "right": 145.2,
+          "bottom": 795,
+          "width": 69.61,
+          "height": 51.59
+        },
+        {
+          "left": 145.2,
+          "top": 743.41,
+          "right": 214.8,
+          "bottom": 795,
+          "width": 69.59,
+          "height": 51.59
+        },
+        {
+          "left": 214.8,
+          "top": 743.41,
+          "right": 284.41,
+          "bottom": 795,
+          "width": 69.61,
+          "height": 51.59
+        },
+        {
+          "left": 284.41,
+          "top": 743.41,
+          "right": 354,
+          "bottom": 795,
+          "width": 69.59,
+          "height": 51.59
+        }
+      ],
+      "bodyBackground": "rgb(245, 241, 233)",
+      "pass": true
+    },
+    {
+      "viewport": {
+        "name": "mobile360",
+        "width": 360,
+        "height": 800
+      },
+      "locale": "ar",
+      "theme": "light",
+      "dataTheme": "light",
+      "lang": "ar",
+      "dir": "rtl",
+      "scrollWidth": 360,
+      "innerWidth": 360,
+      "innerHeight": 800,
+      "topbar": {
+        "left": 0,
+        "top": 0,
+        "right": 360,
+        "bottom": 63,
+        "width": 360,
+        "height": 63
+      },
+      "title": {
+        "left": 96,
+        "top": 21.48,
+        "right": 247.27,
+        "bottom": 40.52,
+        "width": 151.27,
+        "height": 19.03
+      },
+      "h1": {
+        "left": 139.78,
+        "top": 21.48,
+        "right": 247.27,
+        "bottom": 40.52,
+        "width": 107.48,
+        "height": 19.03
+      },
+      "controls": {
+        "left": 12,
+        "top": 9,
+        "right": 89,
+        "bottom": 53,
+        "width": 77,
+        "height": 44
+      },
+      "menu": {
+        "left": 304,
+        "top": 9,
+        "right": 348,
+        "bottom": 53,
+        "width": 44,
+        "height": 44
+      },
+      "composer": {
+        "left": 8,
+        "top": 628.53,
+        "right": 352,
+        "bottom": 732,
+        "width": 344,
+        "height": 103.47
+      },
+      "composerBar": {
+        "left": 21,
+        "top": 679,
+        "right": 339,
+        "bottom": 723,
+        "width": 318,
+        "height": 44
+      },
+      "composerLeft": {
+        "left": 70,
+        "top": 679,
+        "right": 339,
+        "bottom": 723,
+        "width": 269,
+        "height": 44
+      },
+      "send": {
+        "left": 21,
+        "top": 679,
+        "right": 65,
+        "bottom": 723,
+        "width": 44,
+        "height": 44
+      },
+      "view": {
+        "left": 0,
+        "top": 63,
+        "right": 360,
+        "bottom": 624.53,
+        "width": 360,
+        "height": 561.53
+      },
+      "bottomNav": {
+        "left": 0,
+        "top": 737.41,
+        "right": 360,
+        "bottom": 800,
+        "width": 360,
+        "height": 62.59
+      },
+      "viewPaddingBottom": 16,
+      "viewUsable": 545.53,
+      "titleWrap": {
+        "h1Height": 19.03,
+        "lineHeight": 19.04,
+        "whiteSpace": "normal",
+        "overflowWrap": "anywhere",
+        "titleOverlap": false,
+        "titleInTrack": true
+      },
+      "composerSingleRow": true,
+      "composerGapToNav": 5.41,
+      "statuses": [
+        {
+          "label": "In progress",
+          "ratio": 6.59,
+          "glyph": "\"◔\"",
+          "whiteSpace": "normal"
+        },
+        {
+          "label": "Done",
+          "ratio": 6.49,
+          "glyph": "\"✓\"",
+          "whiteSpace": "normal"
+        },
+        {
+          "label": "Blocked",
+          "ratio": 6.8,
+          "glyph": "\"⊘\"",
+          "whiteSpace": "normal"
+        },
+        {
+          "label": "Pending",
+          "ratio": 9.37,
+          "glyph": "\"◷\"",
+          "whiteSpace": "normal"
+        },
+        {
+          "label": "Needs action",
+          "ratio": 6.38,
+          "glyph": "\"!\"",
+          "whiteSpace": "normal"
+        }
+      ],
+      "statusOverflow": false,
+      "focusOutline": {
+        "style": "solid",
+        "width": "2px",
+        "offset": "2px"
+      },
+      "reduced": {
+        "sidebarTransition": "0s",
+        "bottomTransition": "0s",
+        "scrollBehavior": "auto"
+      },
+      "sidebarClosed": {
+        "left": 362.92,
+        "top": 0,
+        "right": 654.92,
+        "bottom": 800,
+        "width": 292,
+        "height": 800
+      },
+      "sidebarOpen": {
+        "left": 68,
+        "top": 0,
+        "right": 360,
+        "bottom": 800,
+        "width": 292,
+        "height": 800
+      },
+      "tiny": [],
+      "primaryTouch": [
+        {
+          "sel": "#v3-menu",
+          "left": 304,
+          "top": 9,
+          "right": 348,
+          "bottom": 53,
+          "width": 44,
+          "height": 44
+        },
+        {
+          "sel": "#v3-palette-open",
+          "left": 12,
+          "top": 9,
+          "right": 56,
+          "bottom": 53,
+          "width": 44,
+          "height": 44
+        },
+        {
+          "sel": "#v3-send",
+          "left": 21,
+          "top": 679,
+          "right": 65,
+          "bottom": 723,
+          "width": 44,
+          "height": 44
+        }
+      ],
+      "navTouch": [
+        {
+          "left": 284.41,
+          "top": 743.41,
+          "right": 354,
+          "bottom": 795,
+          "width": 69.59,
+          "height": 51.59
+        },
+        {
+          "left": 214.8,
+          "top": 743.41,
+          "right": 284.41,
+          "bottom": 795,
+          "width": 69.61,
+          "height": 51.59
+        },
+        {
+          "left": 145.2,
+          "top": 743.41,
+          "right": 214.8,
+          "bottom": 795,
+          "width": 69.59,
+          "height": 51.59
+        },
+        {
+          "left": 75.59,
+          "top": 743.41,
+          "right": 145.2,
+          "bottom": 795,
+          "width": 69.61,
+          "height": 51.59
+        },
+        {
+          "left": 6,
+          "top": 743.41,
+          "right": 75.59,
+          "bottom": 795,
+          "width": 69.59,
+          "height": 51.59
+        }
+      ],
+      "bodyBackground": "rgb(245, 241, 233)",
+      "pass": true
+    },
+    {
+      "viewport": {
+        "name": "mobile360",
+        "width": 360,
+        "height": 800
+      },
+      "locale": "en",
+      "theme": "dark",
+      "dataTheme": "dark",
+      "lang": "en",
+      "dir": "ltr",
+      "scrollWidth": 360,
+      "innerWidth": 360,
+      "innerHeight": 800,
+      "topbar": {
+        "left": 0,
+        "top": 0,
+        "right": 360,
+        "bottom": 63,
+        "width": 360,
+        "height": 63
+      },
+      "title": {
+        "left": 112.73,
+        "top": 11.97,
+        "right": 264,
+        "bottom": 50.03,
+        "width": 151.27,
+        "height": 38.06
+      },
+      "h1": {
+        "left": 112.73,
+        "top": 11.97,
+        "right": 264,
+        "bottom": 50.03,
+        "width": 151.27,
+        "height": 38.06
+      },
+      "controls": {
+        "left": 271,
+        "top": 9,
+        "right": 348,
+        "bottom": 53,
+        "width": 77,
+        "height": 44
+      },
+      "menu": {
+        "left": 12,
+        "top": 9,
+        "right": 56,
+        "bottom": 53,
+        "width": 44,
+        "height": 44
+      },
+      "composer": {
+        "left": 8,
+        "top": 628.53,
+        "right": 352,
+        "bottom": 732,
+        "width": 344,
+        "height": 103.47
+      },
+      "composerBar": {
+        "left": 21,
+        "top": 679,
+        "right": 339,
+        "bottom": 723,
+        "width": 318,
+        "height": 44
+      },
+      "composerLeft": {
+        "left": 21,
+        "top": 679,
+        "right": 290,
+        "bottom": 723,
+        "width": 269,
+        "height": 44
+      },
+      "send": {
+        "left": 295,
+        "top": 679,
+        "right": 339,
+        "bottom": 723,
+        "width": 44,
+        "height": 44
+      },
+      "view": {
+        "left": 0,
+        "top": 63,
+        "right": 360,
+        "bottom": 624.53,
+        "width": 360,
+        "height": 561.53
+      },
+      "bottomNav": {
+        "left": 0,
+        "top": 737.41,
+        "right": 360,
+        "bottom": 800,
+        "width": 360,
+        "height": 62.59
+      },
+      "viewPaddingBottom": 16,
+      "viewUsable": 545.53,
+      "titleWrap": {
+        "h1Height": 38.06,
+        "lineHeight": 19.04,
+        "whiteSpace": "normal",
+        "overflowWrap": "anywhere",
+        "titleOverlap": false,
+        "titleInTrack": true
+      },
+      "composerSingleRow": true,
+      "composerGapToNav": 5.41,
+      "statuses": [
+        {
+          "label": "In progress",
+          "ratio": 11.08,
+          "glyph": "\"◔\"",
+          "whiteSpace": "normal"
+        },
+        {
+          "label": "Done",
+          "ratio": 12.36,
+          "glyph": "\"✓\"",
+          "whiteSpace": "normal"
+        },
+        {
+          "label": "Blocked",
+          "ratio": 11.45,
+          "glyph": "\"⊘\"",
+          "whiteSpace": "normal"
+        },
+        {
+          "label": "Pending",
+          "ratio": 11.08,
+          "glyph": "\"◷\"",
+          "whiteSpace": "normal"
+        },
+        {
+          "label": "Needs action",
+          "ratio": 10.72,
+          "glyph": "\"!\"",
+          "whiteSpace": "normal"
+        }
+      ],
+      "statusOverflow": false,
+      "focusOutline": {
+        "style": "solid",
+        "width": "2px",
+        "offset": "2px"
+      },
+      "reduced": {
+        "sidebarTransition": "0s",
+        "bottomTransition": "0s",
+        "scrollBehavior": "auto"
+      },
+      "sidebarClosed": {
+        "left": -294.92,
+        "top": 0,
+        "right": -2.92,
+        "bottom": 800,
+        "width": 292,
+        "height": 800
+      },
+      "sidebarOpen": {
+        "left": 0,
+        "top": 0,
+        "right": 292,
+        "bottom": 800,
+        "width": 292,
+        "height": 800
+      },
+      "tiny": [],
+      "primaryTouch": [
+        {
+          "sel": "#v3-menu",
+          "left": 12,
+          "top": 9,
+          "right": 56,
+          "bottom": 53,
+          "width": 44,
+          "height": 44
+        },
+        {
+          "sel": "#v3-palette-open",
+          "left": 304,
+          "top": 9,
+          "right": 348,
+          "bottom": 53,
+          "width": 44,
+          "height": 44
+        },
+        {
+          "sel": "#v3-send",
+          "left": 295,
+          "top": 679,
+          "right": 339,
+          "bottom": 723,
+          "width": 44,
+          "height": 44
+        }
+      ],
+      "navTouch": [
+        {
+          "left": 6,
+          "top": 743.41,
+          "right": 75.59,
+          "bottom": 795,
+          "width": 69.59,
+          "height": 51.59
+        },
+        {
+          "left": 75.59,
+          "top": 743.41,
+          "right": 145.2,
+          "bottom": 795,
+          "width": 69.61,
+          "height": 51.59
+        },
+        {
+          "left": 145.2,
+          "top": 743.41,
+          "right": 214.8,
+          "bottom": 795,
+          "width": 69.59,
+          "height": 51.59
+        },
+        {
+          "left": 214.8,
+          "top": 743.41,
+          "right": 284.41,
+          "bottom": 795,
+          "width": 69.61,
+          "height": 51.59
+        },
+        {
+          "left": 284.41,
+          "top": 743.41,
+          "right": 354,
+          "bottom": 795,
+          "width": 69.59,
+          "height": 51.59
+        }
+      ],
+      "bodyBackground": "rgb(23, 21, 18)",
+      "pass": true
+    },
+    {
+      "viewport": {
+        "name": "mobile360",
+        "width": 360,
+        "height": 800
+      },
+      "locale": "ar",
+      "theme": "dark",
+      "dataTheme": "dark",
+      "lang": "ar",
+      "dir": "rtl",
+      "scrollWidth": 360,
+      "innerWidth": 360,
+      "innerHeight": 800,
+      "topbar": {
+        "left": 0,
+        "top": 0,
+        "right": 360,
+        "bottom": 63,
+        "width": 360,
+        "height": 63
+      },
+      "title": {
+        "left": 96,
+        "top": 21.48,
+        "right": 247.27,
+        "bottom": 40.52,
+        "width": 151.27,
+        "height": 19.03
+      },
+      "h1": {
+        "left": 139.78,
+        "top": 21.48,
+        "right": 247.27,
+        "bottom": 40.52,
+        "width": 107.48,
+        "height": 19.03
+      },
+      "controls": {
+        "left": 12,
+        "top": 9,
+        "right": 89,
+        "bottom": 53,
+        "width": 77,
+        "height": 44
+      },
+      "menu": {
+        "left": 304,
+        "top": 9,
+        "right": 348,
+        "bottom": 53,
+        "width": 44,
+        "height": 44
+      },
+      "composer": {
+        "left": 8,
+        "top": 628.53,
+        "right": 352,
+        "bottom": 732,
+        "width": 344,
+        "height": 103.47
+      },
+      "composerBar": {
+        "left": 21,
+        "top": 679,
+        "right": 339,
+        "bottom": 723,
+        "width": 318,
+        "height": 44
+      },
+      "composerLeft": {
+        "left": 70,
+        "top": 679,
+        "right": 339,
+        "bottom": 723,
+        "width": 269,
+        "height": 44
+      },
+      "send": {
+        "left": 21,
+        "top": 679,
+        "right": 65,
+        "bottom": 723,
+        "width": 44,
+        "height": 44
+      },
+      "view": {
+        "left": 0,
+        "top": 63,
+        "right": 360,
+        "bottom": 624.53,
+        "width": 360,
+        "height": 561.53
+      },
+      "bottomNav": {
+        "left": 0,
+        "top": 737.41,
+        "right": 360,
+        "bottom": 800,
+        "width": 360,
+        "height": 62.59
+      },
+      "viewPaddingBottom": 16,
+      "viewUsable": 545.53,
+      "titleWrap": {
+        "h1Height": 19.03,
+        "lineHeight": 19.04,
+        "whiteSpace": "normal",
+        "overflowWrap": "anywhere",
+        "titleOverlap": false,
+        "titleInTrack": true
+      },
+      "composerSingleRow": true,
+      "composerGapToNav": 5.41,
+      "statuses": [
+        {
+          "label": "In progress",
+          "ratio": 11.08,
+          "glyph": "\"◔\"",
+          "whiteSpace": "normal"
+        },
+        {
+          "label": "Done",
+          "ratio": 12.36,
+          "glyph": "\"✓\"",
+          "whiteSpace": "normal"
+        },
+        {
+          "label": "Blocked",
+          "ratio": 11.45,
+          "glyph": "\"⊘\"",
+          "whiteSpace": "normal"
+        },
+        {
+          "label": "Pending",
+          "ratio": 11.08,
+          "glyph": "\"◷\"",
+          "whiteSpace": "normal"
+        },
+        {
+          "label": "Needs action",
+          "ratio": 10.72,
+          "glyph": "\"!\"",
+          "whiteSpace": "normal"
+        }
+      ],
+      "statusOverflow": false,
+      "focusOutline": {
+        "style": "solid",
+        "width": "2px",
+        "offset": "2px"
+      },
+      "reduced": {
+        "sidebarTransition": "0s",
+        "bottomTransition": "0s",
+        "scrollBehavior": "auto"
+      },
+      "sidebarClosed": {
+        "left": 362.92,
+        "top": 0,
+        "right": 654.92,
+        "bottom": 800,
+        "width": 292,
+        "height": 800
+      },
+      "sidebarOpen": {
+        "left": 68,
+        "top": 0,
+        "right": 360,
+        "bottom": 800,
+        "width": 292,
+        "height": 800
+      },
+      "tiny": [],
+      "primaryTouch": [
+        {
+          "sel": "#v3-menu",
+          "left": 304,
+          "top": 9,
+          "right": 348,
+          "bottom": 53,
+          "width": 44,
+          "height": 44
+        },
+        {
+          "sel": "#v3-palette-open",
+          "left": 12,
+          "top": 9,
+          "right": 56,
+          "bottom": 53,
+          "width": 44,
+          "height": 44
+        },
+        {
+          "sel": "#v3-send",
+          "left": 21,
+          "top": 679,
+          "right": 65,
+          "bottom": 723,
+          "width": 44,
+          "height": 44
+        }
+      ],
+      "navTouch": [
+        {
+          "left": 284.41,
+          "top": 743.41,
+          "right": 354,
+          "bottom": 795,
+          "width": 69.59,
+          "height": 51.59
+        },
+        {
+          "left": 214.8,
+          "top": 743.41,
+          "right": 284.41,
+          "bottom": 795,
+          "width": 69.61,
+          "height": 51.59
+        },
+        {
+          "left": 145.2,
+          "top": 743.41,
+          "right": 214.8,
+          "bottom": 795,
+          "width": 69.59,
+          "height": 51.59
+        },
+        {
+          "left": 75.59,
+          "top": 743.41,
+          "right": 145.2,
+          "bottom": 795,
+          "width": 69.61,
+          "height": 51.59
+        },
+        {
+          "left": 6,
+          "top": 743.41,
+          "right": 75.59,
+          "bottom": 795,
+          "width": 69.59,
+          "height": 51.59
+        }
+      ],
+      "bodyBackground": "rgb(23, 21, 18)",
+      "pass": true
+    },
+    {
+      "viewport": {
+        "name": "mobile320",
+        "width": 320,
+        "height": 700
+      },
+      "locale": "en",
+      "theme": "light",
+      "dataTheme": "light",
+      "lang": "en",
+      "dir": "ltr",
+      "scrollWidth": 320,
+      "innerWidth": 320,
+      "innerHeight": 700,
+      "topbar": {
+        "left": 0,
+        "top": 0,
+        "right": 320,
+        "bottom": 63,
+        "width": 320,
+        "height": 63
+      },
+      "title": {
+        "left": 112.73,
+        "top": 11.97,
+        "right": 224,
+        "bottom": 50.03,
+        "width": 111.27,
+        "height": 38.06
+      },
+      "h1": {
+        "left": 112.73,
+        "top": 11.97,
+        "right": 224,
+        "bottom": 50.03,
+        "width": 111.27,
+        "height": 38.06
+      },
+      "controls": {
+        "left": 231,
+        "top": 9,
+        "right": 308,
+        "bottom": 53,
+        "width": 77,
+        "height": 44
+      },
+      "menu": {
+        "left": 12,
+        "top": 9,
+        "right": 56,
+        "bottom": 53,
+        "width": 44,
+        "height": 44
+      },
+      "composer": {
+        "left": 8,
+        "top": 480.53,
+        "right": 312,
+        "bottom": 632,
+        "width": 304,
+        "height": 151.47
+      },
+      "composerBar": {
+        "left": 21,
+        "top": 531,
+        "right": 299,
+        "bottom": 623,
+        "width": 278,
+        "height": 92
+      },
+      "composerLeft": {
+        "left": 21,
+        "top": 531,
+        "right": 290,
+        "bottom": 575,
+        "width": 269,
+        "height": 44
+      },
+      "send": {
+        "left": 255,
+        "top": 579,
+        "right": 299,
+        "bottom": 623,
+        "width": 44,
+        "height": 44
+      },
+      "view": {
+        "left": 0,
+        "top": 63,
+        "right": 320,
+        "bottom": 476.53,
+        "width": 320,
+        "height": 413.53
+      },
+      "bottomNav": {
+        "left": 0,
+        "top": 637.41,
+        "right": 320,
+        "bottom": 700,
+        "width": 320,
+        "height": 62.59
+      },
+      "viewPaddingBottom": 16,
+      "viewUsable": 397.53,
+      "titleWrap": {
+        "h1Height": 38.06,
+        "lineHeight": 19.04,
+        "whiteSpace": "normal",
+        "overflowWrap": "anywhere",
+        "titleOverlap": false,
+        "titleInTrack": true
+      },
+      "composerSingleRow": false,
+      "composerGapToNav": 5.41,
+      "statuses": [
+        {
+          "label": "In progress",
+          "ratio": 6.59,
+          "glyph": "\"◔\"",
+          "whiteSpace": "normal"
+        },
+        {
+          "label": "Done",
+          "ratio": 6.49,
+          "glyph": "\"✓\"",
+          "whiteSpace": "normal"
+        },
+        {
+          "label": "Blocked",
+          "ratio": 6.8,
+          "glyph": "\"⊘\"",
+          "whiteSpace": "normal"
+        },
+        {
+          "label": "Pending",
+          "ratio": 9.37,
+          "glyph": "\"◷\"",
+          "whiteSpace": "normal"
+        },
+        {
+          "label": "Needs action",
+          "ratio": 6.38,
+          "glyph": "\"!\"",
+          "whiteSpace": "normal"
+        }
+      ],
+      "statusOverflow": false,
+      "focusOutline": {
+        "style": "solid",
+        "width": "2px",
+        "offset": "2px"
+      },
+      "reduced": {
+        "sidebarTransition": "0s",
+        "bottomTransition": "0s",
+        "scrollBehavior": "auto"
+      },
+      "sidebarClosed": {
+        "left": -277.94,
+        "top": 0,
+        "right": -2.75,
+        "bottom": 700,
+        "width": 275.19,
+        "height": 700
+      },
+      "sidebarOpen": {
+        "left": 0,
+        "top": 0,
+        "right": 275.19,
+        "bottom": 700,
+        "width": 275.19,
+        "height": 700
+      },
+      "tiny": [],
+      "primaryTouch": [
+        {
+          "sel": "#v3-menu",
+          "left": 12,
+          "top": 9,
+          "right": 56,
+          "bottom": 53,
+          "width": 44,
+          "height": 44
+        },
+        {
+          "sel": "#v3-palette-open",
+          "left": 264,
+          "top": 9,
+          "right": 308,
+          "bottom": 53,
+          "width": 44,
+          "height": 44
+        },
+        {
+          "sel": "#v3-send",
+          "left": 255,
+          "top": 579,
+          "right": 299,
+          "bottom": 623,
+          "width": 44,
+          "height": 44
+        }
+      ],
+      "navTouch": [
+        {
+          "left": 6,
+          "top": 643.41,
+          "right": 67.59,
+          "bottom": 695,
+          "width": 61.59,
+          "height": 51.59
+        },
+        {
+          "left": 67.59,
+          "top": 643.41,
+          "right": 129.2,
+          "bottom": 695,
+          "width": 61.61,
+          "height": 51.59
+        },
+        {
+          "left": 129.2,
+          "top": 643.41,
+          "right": 190.8,
+          "bottom": 695,
+          "width": 61.59,
+          "height": 51.59
+        },
+        {
+          "left": 190.8,
+          "top": 643.41,
+          "right": 252.41,
+          "bottom": 695,
+          "width": 61.61,
+          "height": 51.59
+        },
+        {
+          "left": 252.41,
+          "top": 643.41,
+          "right": 314,
+          "bottom": 695,
+          "width": 61.59,
+          "height": 51.59
+        }
+      ],
+      "bodyBackground": "rgb(245, 241, 233)",
+      "pass": true
+    },
+    {
+      "viewport": {
+        "name": "mobile320",
+        "width": 320,
+        "height": 700
+      },
+      "locale": "ar",
+      "theme": "light",
+      "dataTheme": "light",
+      "lang": "ar",
+      "dir": "rtl",
+      "scrollWidth": 320,
+      "innerWidth": 320,
+      "innerHeight": 700,
+      "topbar": {
+        "left": 0,
+        "top": 0,
+        "right": 320,
+        "bottom": 63,
+        "width": 320,
+        "height": 63
+      },
+      "title": {
+        "left": 96,
+        "top": 21.48,
+        "right": 207.27,
+        "bottom": 40.52,
+        "width": 111.27,
+        "height": 19.03
+      },
+      "h1": {
+        "left": 99.78,
+        "top": 21.48,
+        "right": 207.27,
+        "bottom": 40.52,
+        "width": 107.48,
+        "height": 19.03
+      },
+      "controls": {
+        "left": 12,
+        "top": 9,
+        "right": 89,
+        "bottom": 53,
+        "width": 77,
+        "height": 44
+      },
+      "menu": {
+        "left": 264,
+        "top": 9,
+        "right": 308,
+        "bottom": 53,
+        "width": 44,
+        "height": 44
+      },
+      "composer": {
+        "left": 8,
+        "top": 480.53,
+        "right": 312,
+        "bottom": 632,
+        "width": 304,
+        "height": 151.47
+      },
+      "composerBar": {
+        "left": 21,
+        "top": 531,
+        "right": 299,
+        "bottom": 623,
+        "width": 278,
+        "height": 92
+      },
+      "composerLeft": {
+        "left": 30,
+        "top": 531,
+        "right": 299,
+        "bottom": 575,
+        "width": 269,
+        "height": 44
+      },
+      "send": {
+        "left": 21,
+        "top": 579,
+        "right": 65,
+        "bottom": 623,
+        "width": 44,
+        "height": 44
+      },
+      "view": {
+        "left": 0,
+        "top": 63,
+        "right": 320,
+        "bottom": 476.53,
+        "width": 320,
+        "height": 413.53
+      },
+      "bottomNav": {
+        "left": 0,
+        "top": 637.41,
+        "right": 320,
+        "bottom": 700,
+        "width": 320,
+        "height": 62.59
+      },
+      "viewPaddingBottom": 16,
+      "viewUsable": 397.53,
+      "titleWrap": {
+        "h1Height": 19.03,
+        "lineHeight": 19.04,
+        "whiteSpace": "normal",
+        "overflowWrap": "anywhere",
+        "titleOverlap": false,
+        "titleInTrack": true
+      },
+      "composerSingleRow": false,
+      "composerGapToNav": 5.41,
+      "statuses": [
+        {
+          "label": "In progress",
+          "ratio": 6.59,
+          "glyph": "\"◔\"",
+          "whiteSpace": "normal"
+        },
+        {
+          "label": "Done",
+          "ratio": 6.49,
+          "glyph": "\"✓\"",
+          "whiteSpace": "normal"
+        },
+        {
+          "label": "Blocked",
+          "ratio": 6.8,
+          "glyph": "\"⊘\"",
+          "whiteSpace": "normal"
+        },
+        {
+          "label": "Pending",
+          "ratio": 9.37,
+          "glyph": "\"◷\"",
+          "whiteSpace": "normal"
+        },
+        {
+          "label": "Needs action",
+          "ratio": 6.38,
+          "glyph": "\"!\"",
+          "whiteSpace": "normal"
+        }
+      ],
+      "statusOverflow": false,
+      "focusOutline": {
+        "style": "solid",
+        "width": "2px",
+        "offset": "2px"
+      },
+      "reduced": {
+        "sidebarTransition": "0s",
+        "bottomTransition": "0s",
+        "scrollBehavior": "auto"
+      },
+      "sidebarClosed": {
+        "left": 322.75,
+        "top": 0,
+        "right": 597.94,
+        "bottom": 700,
+        "width": 275.19,
+        "height": 700
+      },
+      "sidebarOpen": {
+        "left": 44.81,
+        "top": 0,
+        "right": 320,
+        "bottom": 700,
+        "width": 275.19,
+        "height": 700
+      },
+      "tiny": [],
+      "primaryTouch": [
+        {
+          "sel": "#v3-menu",
+          "left": 264,
+          "top": 9,
+          "right": 308,
+          "bottom": 53,
+          "width": 44,
+          "height": 44
+        },
+        {
+          "sel": "#v3-palette-open",
+          "left": 12,
+          "top": 9,
+          "right": 56,
+          "bottom": 53,
+          "width": 44,
+          "height": 44
+        },
+        {
+          "sel": "#v3-send",
+          "left": 21,
+          "top": 579,
+          "right": 65,
+          "bottom": 623,
+          "width": 44,
+          "height": 44
+        }
+      ],
+      "navTouch": [
+        {
+          "left": 252.41,
+          "top": 643.41,
+          "right": 314,
+          "bottom": 695,
+          "width": 61.59,
+          "height": 51.59
+        },
+        {
+          "left": 190.8,
+          "top": 643.41,
+          "right": 252.41,
+          "bottom": 695,
+          "width": 61.61,
+          "height": 51.59
+        },
+        {
+          "left": 129.2,
+          "top": 643.41,
+          "right": 190.8,
+          "bottom": 695,
+          "width": 61.59,
+          "height": 51.59
+        },
+        {
+          "left": 67.59,
+          "top": 643.41,
+          "right": 129.2,
+          "bottom": 695,
+          "width": 61.61,
+          "height": 51.59
+        },
+        {
+          "left": 6,
+          "top": 643.41,
+          "right": 67.59,
+          "bottom": 695,
+          "width": 61.59,
+          "height": 51.59
+        }
+      ],
+      "bodyBackground": "rgb(245, 241, 233)",
+      "pass": true
+    },
+    {
+      "viewport": {
+        "name": "mobile320",
+        "width": 320,
+        "height": 700
+      },
+      "locale": "en",
+      "theme": "dark",
+      "dataTheme": "dark",
+      "lang": "en",
+      "dir": "ltr",
+      "scrollWidth": 320,
+      "innerWidth": 320,
+      "innerHeight": 700,
+      "topbar": {
+        "left": 0,
+        "top": 0,
+        "right": 320,
+        "bottom": 63,
+        "width": 320,
+        "height": 63
+      },
+      "title": {
+        "left": 112.73,
+        "top": 11.97,
+        "right": 224,
+        "bottom": 50.03,
+        "width": 111.27,
+        "height": 38.06
+      },
+      "h1": {
+        "left": 112.73,
+        "top": 11.97,
+        "right": 224,
+        "bottom": 50.03,
+        "width": 111.27,
+        "height": 38.06
+      },
+      "controls": {
+        "left": 231,
+        "top": 9,
+        "right": 308,
+        "bottom": 53,
+        "width": 77,
+        "height": 44
+      },
+      "menu": {
+        "left": 12,
+        "top": 9,
+        "right": 56,
+        "bottom": 53,
+        "width": 44,
+        "height": 44
+      },
+      "composer": {
+        "left": 8,
+        "top": 480.53,
+        "right": 312,
+        "bottom": 632,
+        "width": 304,
+        "height": 151.47
+      },
+      "composerBar": {
+        "left": 21,
+        "top": 531,
+        "right": 299,
+        "bottom": 623,
+        "width": 278,
+        "height": 92
+      },
+      "composerLeft": {
+        "left": 21,
+        "top": 531,
+        "right": 290,
+        "bottom": 575,
+        "width": 269,
+        "height": 44
+      },
+      "send": {
+        "left": 255,
+        "top": 579,
+        "right": 299,
+        "bottom": 623,
+        "width": 44,
+        "height": 44
+      },
+      "view": {
+        "left": 0,
+        "top": 63,
+        "right": 320,
+        "bottom": 476.53,
+        "width": 320,
+        "height": 413.53
+      },
+      "bottomNav": {
+        "left": 0,
+        "top": 637.41,
+        "right": 320,
+        "bottom": 700,
+        "width": 320,
+        "height": 62.59
+      },
+      "viewPaddingBottom": 16,
+      "viewUsable": 397.53,
+      "titleWrap": {
+        "h1Height": 38.06,
+        "lineHeight": 19.04,
+        "whiteSpace": "normal",
+        "overflowWrap": "anywhere",
+        "titleOverlap": false,
+        "titleInTrack": true
+      },
+      "composerSingleRow": false,
+      "composerGapToNav": 5.41,
+      "statuses": [
+        {
+          "label": "In progress",
+          "ratio": 11.08,
+          "glyph": "\"◔\"",
+          "whiteSpace": "normal"
+        },
+        {
+          "label": "Done",
+          "ratio": 12.36,
+          "glyph": "\"✓\"",
+          "whiteSpace": "normal"
+        },
+        {
+          "label": "Blocked",
+          "ratio": 11.45,
+          "glyph": "\"⊘\"",
+          "whiteSpace": "normal"
+        },
+        {
+          "label": "Pending",
+          "ratio": 11.08,
+          "glyph": "\"◷\"",
+          "whiteSpace": "normal"
+        },
+        {
+          "label": "Needs action",
+          "ratio": 10.72,
+          "glyph": "\"!\"",
+          "whiteSpace": "normal"
+        }
+      ],
+      "statusOverflow": false,
+      "focusOutline": {
+        "style": "solid",
+        "width": "2px",
+        "offset": "2px"
+      },
+      "reduced": {
+        "sidebarTransition": "0s",
+        "bottomTransition": "0s",
+        "scrollBehavior": "auto"
+      },
+      "sidebarClosed": {
+        "left": -277.94,
+        "top": 0,
+        "right": -2.75,
+        "bottom": 700,
+        "width": 275.19,
+        "height": 700
+      },
+      "sidebarOpen": {
+        "left": 0,
+        "top": 0,
+        "right": 275.19,
+        "bottom": 700,
+        "width": 275.19,
+        "height": 700
+      },
+      "tiny": [],
+      "primaryTouch": [
+        {
+          "sel": "#v3-menu",
+          "left": 12,
+          "top": 9,
+          "right": 56,
+          "bottom": 53,
+          "width": 44,
+          "height": 44
+        },
+        {
+          "sel": "#v3-palette-open",
+          "left": 264,
+          "top": 9,
+          "right": 308,
+          "bottom": 53,
+          "width": 44,
+          "height": 44
+        },
+        {
+          "sel": "#v3-send",
+          "left": 255,
+          "top": 579,
+          "right": 299,
+          "bottom": 623,
+          "width": 44,
+          "height": 44
+        }
+      ],
+      "navTouch": [
+        {
+          "left": 6,
+          "top": 643.41,
+          "right": 67.59,
+          "bottom": 695,
+          "width": 61.59,
+          "height": 51.59
+        },
+        {
+          "left": 67.59,
+          "top": 643.41,
+          "right": 129.2,
+          "bottom": 695,
+          "width": 61.61,
+          "height": 51.59
+        },
+        {
+          "left": 129.2,
+          "top": 643.41,
+          "right": 190.8,
+          "bottom": 695,
+          "width": 61.59,
+          "height": 51.59
+        },
+        {
+          "left": 190.8,
+          "top": 643.41,
+          "right": 252.41,
+          "bottom": 695,
+          "width": 61.61,
+          "height": 51.59
+        },
+        {
+          "left": 252.41,
+          "top": 643.41,
+          "right": 314,
+          "bottom": 695,
+          "width": 61.59,
+          "height": 51.59
+        }
+      ],
+      "bodyBackground": "rgb(23, 21, 18)",
+      "pass": true
+    },
+    {
+      "viewport": {
+        "name": "mobile320",
+        "width": 320,
+        "height": 700
+      },
+      "locale": "ar",
+      "theme": "dark",
+      "dataTheme": "dark",
+      "lang": "ar",
+      "dir": "rtl",
+      "scrollWidth": 320,
+      "innerWidth": 320,
+      "innerHeight": 700,
+      "topbar": {
+        "left": 0,
+        "top": 0,
+        "right": 320,
+        "bottom": 63,
+        "width": 320,
+        "height": 63
+      },
+      "title": {
+        "left": 96,
+        "top": 21.48,
+        "right": 207.27,
+        "bottom": 40.52,
+        "width": 111.27,
+        "height": 19.03
+      },
+      "h1": {
+        "left": 99.78,
+        "top": 21.48,
+        "right": 207.27,
+        "bottom": 40.52,
+        "width": 107.48,
+        "height": 19.03
+      },
+      "controls": {
+        "left": 12,
+        "top": 9,
+        "right": 89,
+        "bottom": 53,
+        "width": 77,
+        "height": 44
+      },
+      "menu": {
+        "left": 264,
+        "top": 9,
+        "right": 308,
+        "bottom": 53,
+        "width": 44,
+        "height": 44
+      },
+      "composer": {
+        "left": 8,
+        "top": 480.53,
+        "right": 312,
+        "bottom": 632,
+        "width": 304,
+        "height": 151.47
+      },
+      "composerBar": {
+        "left": 21,
+        "top": 531,
+        "right": 299,
+        "bottom": 623,
+        "width": 278,
+        "height": 92
+      },
+      "composerLeft": {
+        "left": 30,
+        "top": 531,
+        "right": 299,
+        "bottom": 575,
+        "width": 269,
+        "height": 44
+      },
+      "send": {
+        "left": 21,
+        "top": 579,
+        "right": 65,
+        "bottom": 623,
+        "width": 44,
+        "height": 44
+      },
+      "view": {
+        "left": 0,
+        "top": 63,
+        "right": 320,
+        "bottom": 476.53,
+        "width": 320,
+        "height": 413.53
+      },
+      "bottomNav": {
+        "left": 0,
+        "top": 637.41,
+        "right": 320,
+        "bottom": 700,
+        "width": 320,
+        "height": 62.59
+      },
+      "viewPaddingBottom": 16,
+      "viewUsable": 397.53,
+      "titleWrap": {
+        "h1Height": 19.03,
+        "lineHeight": 19.04,
+        "whiteSpace": "normal",
+        "overflowWrap": "anywhere",
+        "titleOverlap": false,
+        "titleInTrack": true
+      },
+      "composerSingleRow": false,
+      "composerGapToNav": 5.41,
+      "statuses": [
+        {
+          "label": "In progress",
+          "ratio": 11.08,
+          "glyph": "\"◔\"",
+          "whiteSpace": "normal"
+        },
+        {
+          "label": "Done",
+          "ratio": 12.36,
+          "glyph": "\"✓\"",
+          "whiteSpace": "normal"
+        },
+        {
+          "label": "Blocked",
+          "ratio": 11.45,
+          "glyph": "\"⊘\"",
+          "whiteSpace": "normal"
+        },
+        {
+          "label": "Pending",
+          "ratio": 11.08,
+          "glyph": "\"◷\"",
+          "whiteSpace": "normal"
+        },
+        {
+          "label": "Needs action",
+          "ratio": 10.72,
+          "glyph": "\"!\"",
+          "whiteSpace": "normal"
+        }
+      ],
+      "statusOverflow": false,
+      "focusOutline": {
+        "style": "solid",
+        "width": "2px",
+        "offset": "2px"
+      },
+      "reduced": {
+        "sidebarTransition": "0s",
+        "bottomTransition": "0s",
+        "scrollBehavior": "auto"
+      },
+      "sidebarClosed": {
+        "left": 322.75,
+        "top": 0,
+        "right": 597.94,
+        "bottom": 700,
+        "width": 275.19,
+        "height": 700
+      },
+      "sidebarOpen": {
+        "left": 44.81,
+        "top": 0,
+        "right": 320,
+        "bottom": 700,
+        "width": 275.19,
+        "height": 700
+      },
+      "tiny": [],
+      "primaryTouch": [
+        {
+          "sel": "#v3-menu",
+          "left": 264,
+          "top": 9,
+          "right": 308,
+          "bottom": 53,
+          "width": 44,
+          "height": 44
+        },
+        {
+          "sel": "#v3-palette-open",
+          "left": 12,
+          "top": 9,
+          "right": 56,
+          "bottom": 53,
+          "width": 44,
+          "height": 44
+        },
+        {
+          "sel": "#v3-send",
+          "left": 21,
+          "top": 579,
+          "right": 65,
+          "bottom": 623,
+          "width": 44,
+          "height": 44
+        }
+      ],
+      "navTouch": [
+        {
+          "left": 252.41,
+          "top": 643.41,
+          "right": 314,
+          "bottom": 695,
+          "width": 61.59,
+          "height": 51.59
+        },
+        {
+          "left": 190.8,
+          "top": 643.41,
+          "right": 252.41,
+          "bottom": 695,
+          "width": 61.61,
+          "height": 51.59
+        },
+        {
+          "left": 129.2,
+          "top": 643.41,
+          "right": 190.8,
+          "bottom": 695,
+          "width": 61.59,
+          "height": 51.59
+        },
+        {
+          "left": 67.59,
+          "top": 643.41,
+          "right": 129.2,
+          "bottom": 695,
+          "width": 61.61,
+          "height": 51.59
+        },
+        {
+          "left": 6,
+          "top": 643.41,
+          "right": 67.59,
+          "bottom": 695,
+          "width": 61.59,
+          "height": 51.59
+        }
+      ],
+      "bodyBackground": "rgb(23, 21, 18)",
+      "pass": true
+    }
+  ],
+  "screenshots": [
+    {
+      "file": "desktop-en-light.png",
+      "viewport": "1440x900",
+      "locale": "en",
+      "theme": "light"
+    },
+    {
+      "file": "desktop-en-dark.png",
+      "viewport": "1440x900",
+      "locale": "en",
+      "theme": "dark"
+    },
+    {
+      "file": "mobile390-en-light.png",
+      "viewport": "390x844",
+      "locale": "en",
+      "theme": "light"
+    },
+    {
+      "file": "mobile390-ar-light.png",
+      "viewport": "390x844",
+      "locale": "ar",
+      "theme": "light"
+    },
+    {
+      "file": "mobile390-en-dark.png",
+      "viewport": "390x844",
+      "locale": "en",
+      "theme": "dark"
+    },
+    {
+      "file": "mobile390-ar-dark.png",
+      "viewport": "390x844",
+      "locale": "ar",
+      "theme": "dark"
+    },
+    {
+      "file": "mobile360-en-light.png",
+      "viewport": "360x800",
+      "locale": "en",
+      "theme": "light"
+    },
+    {
+      "file": "mobile360-ar-dark.png",
+      "viewport": "360x800",
+      "locale": "ar",
+      "theme": "dark"
+    }
+  ]
+}

@@ -71,7 +71,8 @@ export function renderV3Shell({ brand, locale = 'en', theme = 'light' } = {}) {
 <html lang="${lang}" data-theme="${initialTheme}"${lang === 'ar' ? ' dir="rtl"' : ''}>
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+<meta name="color-scheme" content="light dark" />
 <meta name="theme-color" content="#f6f2eb" />
 <title>${name} — Workspace</title>
 <link rel="manifest" href="/manifest.webmanifest" />
@@ -89,8 +90,11 @@ export function renderV3Shell({ brand, locale = 'en', theme = 'light' } = {}) {
     const saved = localStorage.getItem('shall.v3.theme');
     const allowed = ['light','dark','system','midnight','high-contrast'];
     const pref = saved && allowed.includes(saved) ? saved : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    const resolved = pref === 'system' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : pref;
     document.documentElement.dataset.themePreference = pref;
-    document.documentElement.dataset.theme = pref === 'system' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : pref;
+    document.documentElement.dataset.theme = resolved;
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', resolved === 'midnight' ? '#0b1020' : resolved === 'high-contrast' ? '#000000' : resolved === 'dark' ? '#171512' : '#f6f2eb');
   } catch { document.documentElement.dataset.theme = 'light'; }
 })();
 </script>
@@ -133,7 +137,7 @@ export function renderV3Shell({ brand, locale = 'en', theme = 'light' } = {}) {
   <div id="v3-scrim" class="scrim" hidden></div>
   <main id="v3-main" class="main">
     <header id="v3-header" class="topbar">
-      <button class="icon-btn mobile-only" id="v3-menu" aria-label="Open navigation">☰</button>
+      <button class="icon-btn mobile-only" id="v3-menu" aria-label="Open navigation" aria-controls="v3-sidebar" aria-expanded="false">☰</button>
       <span class="topbar-mobile-logo">${renderLogoMotionSvg(SHALL_LOGO_MARK_SVG, { idPrefix: 'shall-lm-mobile-mark', variant: 'mark', decorative: true })}</span>
       <div class="topbar-title">
         <h1 id="v3-view-title">Chat</h1>
