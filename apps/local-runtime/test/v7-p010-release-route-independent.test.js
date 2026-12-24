@@ -891,7 +891,7 @@ test('SW-435-F1 fixed: a nonexistent or empty source root returns the exact cont
       const appLike = handlerApp({
         now,
         runtimeRoot: root,
-        health: () => ({ status: 'ok', app: 'shall-control-center', version: '0.1.0' }),
+        health: () => ({ status: 'ok', app: 'Vanthor', version: '0.1.0' }),
         databaseReadiness: () => ({ ready: true, migrations: Array.from({ length: 70 }, (_v, index) => index + 1) }),
         readinessLatest: () => null,
         runtimeVersion: '0.1.0', packageVersion: '0.1.0',
@@ -935,7 +935,7 @@ test('SW-435-F2 fixed: a throwing observation source returns the exact content-f
   for (const [label, deps] of [
     ['databaseReadiness', {
       now, runtimeRoot: REPO,
-      health: () => ({ status: 'ok', app: 'shall-control-center', version: '0.1.0' }),
+      health: () => ({ status: 'ok', app: 'Vanthor', version: '0.1.0' }),
       databaseReadiness: () => { throw new Error(`/Users/private/${SENTINEL} boom`); },
       readinessLatest: () => null,
       runtimeVersion: '0.1.0', packageVersion: '0.1.0',
@@ -949,7 +949,7 @@ test('SW-435-F2 fixed: a throwing observation source returns the exact content-f
     }],
     ['readinessLatest', {
       now, runtimeRoot: REPO,
-      health: () => ({ status: 'ok', app: 'shall-control-center', version: '0.1.0' }),
+      health: () => ({ status: 'ok', app: 'Vanthor', version: '0.1.0' }),
       databaseReadiness: () => ({ ready: true, migrations: Array.from({ length: 70 }, (_v, index) => index + 1) }),
       readinessLatest: () => { throw new Error(`/Users/private/${SENTINEL} boom`); },
       runtimeVersion: '0.1.0', packageVersion: '0.1.0',

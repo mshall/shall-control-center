@@ -185,11 +185,11 @@ test('Windows verification reports an app/package.json version that disagrees wi
   const manifest = {
     schema: 1,
     channel: 'stable',
-    appName: 'Shall Control Center',
+    appName: 'Vanthor',
     version: '9.9.9',
     port: 3997,
     artifact: { rootDirectory: 'root' },
-    executable: { launcher: 'Shall Control Center.cmd', stopLauncher: 'Stop Shall Control Center.cmd', icon: 'Shall Control Center.ico' },
+    executable: { launcher: 'Vanthor.cmd', stopLauncher: 'Stop Vanthor.cmd', icon: 'Vanthor.ico' },
     files: [],
   };
   const files = new Map([

@@ -894,7 +894,7 @@ const DRIVER_SOURCE = [
   "  evaluate('packaged', 'packaged status json leaks no absolute runtime root path', !JSON.stringify(packagedStatus).includes(runtimeRoot), { leaked: JSON.stringify(packagedStatus).includes(runtimeRoot) });",
   "  evaluate('packaged', 'packaged direct search returns the expected top article', packagedSearch.results[0]?.articleId === 'backup-restore', packagedSearch.results.slice(0, 3).map((row) => row.articleId));",
   "  evaluate('version', 'packaged runtime package.json and package-info version are 0.1.0', runtimePackageJson.version === '0.1.0' && packageInfo.version === '0.1.0', { packageJson: runtimePackageJson.version, packageInfo: packageInfo.version });",
-  "  evaluate('version', 'live packaged runtime /api/v1/health reports 0.1.0 and the Development app name', result.health.status === 200 && result.health.version === '0.1.0' && result.health.app === 'Shall Control Center Dev', result.health);",
+  "  evaluate('version', 'live packaged runtime /api/v1/health reports 0.1.0 and the Development app name', result.health.status === 200 && result.health.version === '0.1.0' && result.health.app === 'Vanthor Dev', result.health);",
   "",
   "  evaluate('httpQuality', 'top-1 is 262/262 (packaged HTTP)', top1Hit === 262 && total === 262, { top1Hit, total });",
   "  evaluate('httpQuality', 'top-3 overall >= 95%', top3Hit * 100 >= total * 95, { top3Hit, total });",
@@ -1249,7 +1249,7 @@ test('V10 H07/H01 packaged Development app help search — real temp app, bundle
       evidence.package.versions.allZeroOneZero === true,
       evidence.package.versions);
     evaluate('package', 'development channel: app name, bundle id, explicit port, staging-only, ad-hoc/not notarized, no DMG',
-      manifest.channel === 'development' && manifest.appName === 'Shall Control Center Dev'
+      manifest.channel === 'development' && manifest.appName === 'Vanthor Dev'
         && manifest.bundleId === 'com.shall.controlcenter.dev' && manifest.port === port
         && manifest.stagingOnly === true && manifest.signing?.mode === 'ad-hoc'
         && manifest.signing?.developerId === false && manifest.signing?.notarized === false && manifest.dmg === null,
@@ -1402,7 +1402,7 @@ test('V10 H07/H01 packaged Development app help search — real temp app, bundle
     evidence.package.versions.liveHealth = driver.health?.version ?? null;
     evidence.package.versions.allZeroOneZero = evidence.package.versions.allZeroOneZero === true && driver.health?.version === EXPECTED_VERSION;
     evaluate('version', 'live packaged runtime /api/v1/health version is 0.1.0 (Development app)',
-      driver.health?.status === 200 && driver.health?.version === EXPECTED_VERSION && driver.health?.app === 'Shall Control Center Dev',
+      driver.health?.status === 200 && driver.health?.version === EXPECTED_VERSION && driver.health?.app === 'Vanthor Dev',
       driver.health);
     evaluate('version', 'driver health dataDir is the disposable temp dataDir (never the owner profile)',
       typeof driver.health?.dataDir === 'string' && driver.health.dataDir.startsWith('<tempBase>'),

@@ -55,6 +55,7 @@ import {
   mapReleaseProvenanceInput,
   evaluateReleaseProvenanceFromObservations,
 } from '../src/releaseProvenanceAdapter.js';
+import { CHANNELS } from '../../../scripts/v64-package-helpers.mjs';
 
 const RUN = process.env.SHALL_V10_PACKAGED_RELEASE_ADAPTER === '1';
 const SKIP = RUN
@@ -77,7 +78,7 @@ const TIMELINE = Object.freeze({ treeId: 'tree-5b69afa374319480', tasks: Object.
 const EXPECTED_VERSION = '0.1.0';
 const EXPECTED_BUILD = '301';
 const SYSTEM_PATH = '/usr/bin:/bin:/usr/sbin:/sbin';
-const APP_NAME = 'Shall Control Center Dev';
+const APP_NAME = 'Vanthor Dev';
 
 const sha256 = (value) => createHash('sha256').update(value).digest('hex');
 const sha256File = (filePath) => sha256(readFileSync(filePath));
@@ -458,7 +459,7 @@ test('V10 R01 packaged release-provenance adapter validation — real temp Devel
     }
 
     // ---- 2. Package facts from the real files on disk --------------------
-    const appDir = path.join(outputDir, `${APP_NAME}.app`);
+    const appDir = path.join(outputDir, CHANNELS.development.appFileName);
     const realAppDir = realpathSync(appDir);
     const realOutputDir = realpathSync(outputDir);
     const manifestPath = path.join(realOutputDir, 'package-manifest.json');

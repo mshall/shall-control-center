@@ -96,19 +96,19 @@ const APP_VERSION = '0.1.0';
 
 const CHANNEL_PLACEMENT = Object.freeze({
   stable: {
-    appName: 'Shall Control Center',
+    appName: 'Vanthor',
     bundleId: 'com.shall.controlcenter.personal',
     profileName: 'shall-control-center',
     port: 3995,
   },
   beta: {
-    appName: 'Shall Control Center Beta',
+    appName: 'Vanthor Beta',
     bundleId: 'com.shall.controlcenter.beta',
     profileName: 'shall-control-center-beta',
     port: 3999,
   },
   development: {
-    appName: 'Shall Control Center Dev',
+    appName: 'Vanthor Dev',
     bundleId: 'com.shall.controlcenter.dev',
     profileName: 'shall-control-center-dev',
     port: 3996,
@@ -313,7 +313,7 @@ test('W554 pure whitelist: exactly stable|beta|development; all identity values 
     buildTime: BUILD_TIME,
     artifactSha256: ARTIFACT.toUpperCase(),
     packageManifestSha256: MANIFEST.toUpperCase(),
-    appName: '  Shall Control Center Beta  ',
+    appName: '  Vanthor Beta  ',
   }));
   assert.equal(n.channel, 'beta');
   assert.equal(n.build, '742', 'an integer build becomes the existing build string');
@@ -321,7 +321,7 @@ test('W554 pure whitelist: exactly stable|beta|development; all identity values 
   assert.equal(n.artifactSha256, ARTIFACT);
   assert.equal(n.packageManifestSha256, MANIFEST);
   assert.equal(n.buildTime, BUILD_TIME_UTC, 'zone-qualified time is normalised to UTC');
-  assert.equal(n.appName, 'Shall Control Center Beta');
+  assert.equal(n.appName, 'Vanthor Beta');
 
   // builtAt alias and source.trackedDirty alias.
   const aliased = normaliseRuntimeBuildInfo(rawInfo('beta', {
@@ -555,7 +555,7 @@ test('W554 source-shaped checkout with a valid build-info file stays Unknown, ne
   const deps = {
     now: () => NOW,
     runtimeRoot: root,
-    health: () => ({ status: 'ok', app: 'Shall Control Center Beta', version: VERSION, time: NOW, dataDir: `/Users/private/${SENTINEL}` }),
+    health: () => ({ status: 'ok', app: 'Vanthor Beta', version: VERSION, time: NOW, dataDir: `/Users/private/${SENTINEL}` }),
     databaseReadiness: () => ({ ready: true, migrations: new Array(70).fill(0) }),
     readinessLatest: readinessObservation,
     runtimeVersion: VERSION,

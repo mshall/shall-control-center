@@ -338,7 +338,7 @@ test('W378-G3 adapter copies teamIdentifier/signerId verbatim from package metad
 
   const packageInfoPath = join(dir, 'package-info.json');
   writeFileSync(packageInfoPath, JSON.stringify({
-    schema: 1, product: 'Shall Control Center', channel: 'stable', appName: 'Shall Control Center',
+    schema: 1, product: 'Vanthor', channel: 'stable', appName: 'Vanthor',
     bundleId: PLACEMENT.bundleId, version: '3.1.0', build: '301', profileName: PLACEMENT.profileName,
     port: PLACEMENT.port, sourceCommit: COMMIT, sourceBranch: 'main', sourceTrackedDirty: false,
     staging: false, signing: 'developer-id', notarized: true, developerId: true,
@@ -347,7 +347,7 @@ test('W378-G3 adapter copies teamIdentifier/signerId verbatim from package metad
   const manifestPath = join(dir, 'package-manifest.json');
   writeFileSync(manifestPath, JSON.stringify({
     schema: 1, generator: 'w517-synthetic', generatedAt: '2026-12-23T08:00:00.000Z',
-    channel: 'stable', appName: 'Shall Control Center', bundleId: PLACEMENT.bundleId,
+    channel: 'stable', appName: 'Vanthor', bundleId: PLACEMENT.bundleId,
     version: '3.1.0', build: '301', port: PLACEMENT.port, profileName: PLACEMENT.profileName,
     signing: {
       mode: 'developer-id', developerId: true, notarized: true,
@@ -362,7 +362,7 @@ test('W378-G3 adapter copies teamIdentifier/signerId verbatim from package metad
 
   const obs = collectReleaseProvenanceObservations({
     now: NOW, runtimeRoot: dir, packageInfoPath, packageManifestPath: manifestPath,
-    health: { status: 'ok', app: 'Shall Control Center', version: '3.1.0', time: new Date(NOW - 60_000).toISOString() },
+    health: { status: 'ok', app: 'Vanthor', version: '3.1.0', time: new Date(NOW - 60_000).toISOString() },
   });
   assert.equal(obs.packageInfo.teamIdentifier, TEAM_A);
   assert.equal(obs.packageInfo.signerId, SIGNER_A);
