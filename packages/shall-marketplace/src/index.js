@@ -110,6 +110,31 @@ export class MarketplaceRegistry {
     if (!r.changes) throw new Error('asset not found');
     return this.get(id);
   }
+  // ---- favorites + collections (Phase 1) ----
+  addFavorite(owner, assetId) {
+    if (!owner || !assetId) throw new Error('owner and assetId are required');
+    this.db.prepare('INSERT OR IGNORE INTO marketplace_favorites (owner, asset_id) VALUES (?,?)').run(owner, assetId);
+    return { owner, assetId };
+  }
+  removeFavorite(owner, assetId) { this.db.prepare('DELETE FROM marketplace_favorites WHERE owner = ? AND asset_id = ?').run(owner, assetId); return { owner, assetId }; }
+  listFavorites(owner) { return this.db.prepare('SELECT a.* FROM marketplace_favorites f JOIN marketplace_assets a ON a.id = f.asset_id WHERE f.owner = ? ORDER BY f.created_at DESC').all(owner).map(hydrate); }
+
+  createCollection(name, owner = '') {
+    const n = String(name ?? '').trim(); if (!n) throw new Error('name is required');
+    const id = randomUUID();
+    this.db.prepare('INSERT INTO marketplace_collections (id, name, owner) VALUES (?,?,?)').run(id, n, String(owner ?? ''));
+    return { id, name: n, owner: String(owner ?? '') };
+  }
+  addToCollection(collectionId, assetId) {
+    const c = this.db.prepare('SELECT id FROM marketplace_collections WHERE id = ?').get(collectionId);
+    if (!c) throw new Error('collection not found');
+    if (!this.get(assetId)) throw new Error('asset not found');
+    this.db.prepare('INSERT OR IGNORE INTO marketplace_collection_items (collection_id, asset_id) VALUES (?,?)').run(collectionId, assetId);
+    return { collectionId, assetId };
+  }
+  listCollection(collectionId) { return this.db.prepare('SELECT a.* FROM marketplace_collection_items i JOIN marketplace_assets a ON a.id = i.asset_id WHERE i.collection_id = ? ORDER BY i.added_at DESC').all(collectionId).map(hydrate); }
+  listCollections(owner) { return this.db.prepare('SELECT * FROM marketplace_collections WHERE owner = ? ORDER BY created_at DESC').all(owner); }
+
 }
 
 function hydrate(row) {

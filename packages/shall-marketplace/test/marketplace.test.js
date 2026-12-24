@@ -60,3 +60,24 @@ test('status transitions are validated and persisted', () => {
   assert.throws(() => reg.setStatus(a.id, 'bogus'), /invalid status/);
   assert.throws(() => reg.setStatus('nope', 'validated'), /asset not found/);
 });
+
+test('favorites are idempotent per owner', () => {
+  const reg = setup();
+  const a = reg.register({ name: 'fav thing', category: 'ui_component', visibilityScope: 'global' });
+  reg.addFavorite('u1', a.id); reg.addFavorite('u1', a.id);
+  assert.equal(reg.listFavorites('u1').length, 1);
+  assert.equal(reg.listFavorites('u2').length, 0);
+  reg.removeFavorite('u1', a.id);
+  assert.equal(reg.listFavorites('u1').length, 0);
+});
+
+test('collections hold assets and reject unknown ones', () => {
+  const reg = setup();
+  const a = reg.register({ name: 'c thing', category: 'ui_component', visibilityScope: 'global' });
+  const c = reg.createCollection('My kit', 'u1');
+  reg.addToCollection(c.id, a.id);
+  assert.equal(reg.listCollection(c.id).length, 1);
+  assert.equal(reg.listCollections('u1').length, 1);
+  assert.throws(() => reg.addToCollection('nope', a.id), /collection not found/);
+  assert.throws(() => reg.addToCollection(c.id, 'nope'), /asset not found/);
+});
