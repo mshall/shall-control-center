@@ -1348,17 +1348,16 @@ const HARDENING_RULES = Object.freeze([
     // reconciliation. Disable it; the interval preference is left for the
     // owner to re-enable explicitly (it is not authority by itself).
     //
-    // RESIDUAL (F1, not fixed by this UPDATE-only rule): when no row exists,
-    // this UPDATE changes nothing. app.js then falls back to
-    // proactiveScanIntervalMs (default 300000 > 0) and treats the schedule as
-    // initially enabled, so the scheduler still starts. The hardening engine
-    // requires unchanged row counts and restoreDrill treats added rows as
-    // unexpected rows, so a disabled row cannot be inserted here without
-    // weakening those invariants. The report/doc must not claim the absent-row
-    // case is covered.
+    // W683-F1 / W581-F4 follow-up: when no row exists this UPDATE still
+    // changes nothing (the hardening engine requires unchanged row counts and
+    // restoreDrill treats added rows as unexpected), and no row is inserted.
+    // The absent-row case is closed at runtime boot instead: app.js arms the
+    // scheduler only for an explicit present enabled=1 row, so a restored
+    // target with no row stays disabled (the 300000ms interval fallback is no
+    // longer an enable signal). The owner opts in with an explicit configure.
     table: 'proactive_scan_settings',
     columns: ['enabled', 'updated_at'],
-    description: 'a PRESENT restored proactive scan settings row is disabled (enabled=0, updated_at stamped); interval_ms is preserved and the owner re-enables explicitly. ABSENT ROW IS A DOCUMENTED RESIDUAL: no row is inserted, so app.js falls back to interval>0 and still arms the scheduler',
+    description: 'a PRESENT restored proactive scan settings row is disabled (enabled=0, updated_at stamped); interval_ms is preserved and the owner re-enables explicitly. NO ROW IS INSERTED WHEN ABSENT (row counts unchanged); app.js boots the scheduler only from an explicit present enabled=1 row, so an absent row stays disabled until the owner opts in',
     sql: 'UPDATE proactive_scan_settings SET enabled = 0, updated_at = ? WHERE enabled <> 0',
     params: (at) => [at],
     invariant: 'SELECT COUNT(*) AS c FROM proactive_scan_settings WHERE enabled <> 0',
@@ -4152,7 +4151,7 @@ export function restoreFullDatabaseBackup({
         devicePolicies: 'allowed_paths_json/allowed_providers_json are replaced with never-matching deny sentinels (empty arrays mean unrestricted in DeviceService.checkLocalPolicy, so [] is NOT a deny); device rows are already revoked and exec_limits_json is preserved',
         projectDevices: 'permissions_json is cleared to the empty-object default; the (project_id, device_id) row mapping is retained for emergency scoping and the referenced devices are revoked; composite-PK change tracking uses manifest-compatible synthetic row ids',
         permissionProposals: 'pending/approved unconsumed permission_proposals become rejected with decided_at/decided_by filled by COALESCE and the restore reason appended; consumed/rejected history is unchanged',
-        proactiveScanSettings: 'a PRESENT restored proactive_scan_settings.enabled is set to 0 with updated_at stamped; interval_ms is preserved. RESIDUAL: no row is inserted when absent (hardening keeps row counts unchanged), and app.js then falls back to proactiveScanIntervalMs>0 and initially enables the scheduler — the absent-row case is NOT hardened by this rule',
+        proactiveScanSettings: 'a PRESENT restored proactive_scan_settings.enabled is set to 0 with updated_at stamped; interval_ms is preserved. No row is inserted when absent (hardening keeps row counts unchanged): app.js arms the scheduler only from an explicit present enabled=1 row, so an absent row stays disabled and the owner must opt in explicitly (W683-F1 follow-up)',
         agentHandoffs: 'ready agent_handoffs are cancelled with updated_at stamped; imported/cancelled history and result text are preserved (a cancelled row is not importable but remains owner-readable/exportable: exportMarkdown has no status gate)',
         plugins: 'enabled plugins become enabled=0/state=disabled with updated_at stamped; installed/disabled/suspended rows and manifests/config are preserved and the owner re-enables explicitly',
         blockingControls: 'createApp emergency_stops/freeze_scopes/stop_targets/stop_events and stop_control_gates are safety barriers, not work: restored rows are preserved fail-closed and sealed as runtime.blockingControls counts (restore never lifts a stop)',

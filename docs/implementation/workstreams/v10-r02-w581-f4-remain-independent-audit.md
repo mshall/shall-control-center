@@ -16,6 +16,14 @@
 > **Local-first steer:** local-only; no push/PR/merge/remote/fetch/gh; zero spend; no credentials,
 > live data, devices, network, deploy; Keychain STOP; synthetic temp SQLite fixtures only. The only
 > files added by this audit are the new independent test and this document.
+>
+> **Post-audit follow-up (worker `w691-proactive-restore`, 2026-12-24):** `W683-F1` is addressed on
+> branch `swarm/proactive-restore-failsafe` (base `0513f919f1e58dea0c9bc4e582ad439618583466`) by a
+> fail-closed boot predicate in `app.js`: the proactive scheduler auto-arms only from an explicit
+> present `enabled=1` row, so an absent row stays disabled and the `interval>0` fallback is gone.
+> The findings above describe the audited commit and remain the audit record; this note does not
+> change the audit verdict. W581-F4 is still NOT closed. See
+> `v10-r02-w683-f1-proactive-restore-failsafe.md`.
 
 ## 1. Verdict and findings
 

@@ -14,6 +14,10 @@
 **Audit follow-up:** independent audit **w683** of `cd2a2214` = `PASS_WITH_FINDINGS` (Low F1–F3);
 this revision fixes them in the same owned files on top of `cd2a2214` without touching audit
 files, pins or R01.
+**W683-F1 follow-up:** `R02-W683-F1-PROACTIVE-FAILSAFE` (worker `w691-proactive-restore`, base
+`0513f919f1e58dea0c9bc4e582ad439618583466`) closes the absent-row boot path: `app.js` now arms
+the proactive scheduler only from an explicit present `enabled=1` row; an absent row stays
+disabled. See §2.0 and `v10-r02-w683-f1-proactive-restore-failsafe.md`. W581-F4 is still NOT closed.
 
 ## 1. Result in one page
 
@@ -26,7 +30,7 @@ automation state are now neutralised before the restored target is sealed:
 | `device_policies` | per-device path/provider execution authority (0002 schema) | `allowed_paths_json` / `allowed_providers_json` → never-matching deny sentinels; `exec_limits_json` kept | `devices` is already revoked (primary gate); `DeviceService.checkLocalPolicy` treats **empty arrays as unrestricted**, so `[]` is NOT a deny. Sentinels strip old grants without falsifying an empty-to-unlimited meaning. |
 | `project_devices` | project↔device permission payload (0001 schema) | `permissions_json` → `'{}'` (schema default); `(project_id, device_id)` mapping kept | referenced device is revoked; mapping kept for emergency-control scoping. Composite PK has no single identity column → synthetic manifest-compatible `row:0..N` changed-row ids. |
 | `permission_proposals` | manual-mode one-shot permission authority | `pending` / `approved` with `consumed_at IS NULL` → `rejected`; `decided_at`/`decided_by` COALESCE; note appended | consumed and rejected proposals keep history; `claimManualProposal`/`decideProposal` no longer see pending/approved authority. CHECK has no `expired`, so the terminal non-usable value `rejected` + reason note is used. |
-| `proactive_scan_settings` | boot-time scheduler enable flag (`app.js` reads it to arm the proactive scanner) | a **present** row: `enabled=0`, `updated_at` stamped; `interval_ms` kept | **PRESENT-ROW ONLY.** Absent row is a documented residual: restore cannot insert a row without breaking the row-count invariant, and `app.js` then falls back to `proactiveScanIntervalMs` (default 300000 > 0) and initialises the scheduler as enabled. See §5 F1. |
+| `proactive_scan_settings` | boot-time scheduler enable flag (`app.js` reads it to arm the proactive scanner) | a **present** row: `enabled=0`, `updated_at` stamped; `interval_ms` kept | Row count is unchanged; **no row is inserted when absent**. Runtime boot (`app.js`) now arms only an explicit present `enabled=1` row, so an absent row stays disabled (W683-F1 follow-up, §2.0). |
 | `agent_handoffs` | ready manual agent handoff task packages (separate from hardened `handoff_packages`) | `ready` → `cancelled`, `updated_at` stamped | `imported` / `cancelled` history and `result_text` untouched; a cancelled handoff is **not importable but remains owner-readable/exportable** — `discovery.js` `exportMarkdown`/`get`/`list` have no status gate. This is not an access-control change (F2). |
 | `plugins` | installed extension enablement authority | `enabled=1` / `state='enabled'` → `enabled=0` / `state='disabled'`; `updated_at` stamped | installed/disabled/suspended rows, manifests, config and permissions stay; an owner must re-enable explicitly. |
 
@@ -98,36 +102,41 @@ UPDATE plugins SET enabled = 0,
 `tablesInPolicy=26`; `invariantsChecked` counts present policy tables (24 for a migrate-only
 fixture: `shall_offline_outbox` and `watchdog_recovery_checkpoints` are runtime-created and absent).
 
-### 2.0 F1 audit follow-up — the `proactive_scan_settings` row-absent case (documented residual)
+### 2.0 F1 audit follow-up — the `proactive_scan_settings` row-absent case (closed at boot, W683-F1)
 
 `proactive_scan_settings` is a single optional preference row (`id='default'`); migration 0044
 does not seed it. The rule above only **disables a present row**. When the table has zero rows the
-UPDATE changes nothing, and `app.js` lines 966–969 do:
+UPDATE changes nothing. The earlier boot predicate then fell back to
+`Number(effectiveProactiveInterval) > 0`, so the default
+`proactiveScanIntervalMs = Number(process.env.SHALL_PROACTIVE_SCAN_MS ?? 300000)` let a restored
+absent-row target initialise the scheduler as enabled (audit w683 finding F1).
 
-```js
-const savedProactiveSchedule = db.prepare("SELECT * FROM proactive_scan_settings WHERE id = 'default'").get();
-const effectiveProactiveInterval = savedProactiveSchedule?.interval_ms ?? Number(proactiveScanIntervalMs);
-const proactiveScheduleInitiallyEnabled = savedProactiveSchedule
-  ? Boolean(savedProactiveSchedule.enabled)
-  : Number(effectiveProactiveInterval) > 0;
-```
-
-With the default `proactiveScanIntervalMs = Number(process.env.SHALL_PROACTIVE_SCAN_MS ?? 300000)`
-an **absent row leaves the schedule initially enabled** (scheduler `start()` under the default
-`autoStartScheduler=true`). The earlier wording ("the scheduler cannot auto-arm on restored
-boot") was wrong for this case and is corrected here.
+**Follow-up fix (R02-W683-F1-PROACTIVE-FAILSAFE):** `app.js` now computes
+`proactiveScheduleInitiallyEnabled = Boolean(savedProactiveSchedule?.enabled)`. Only an explicit,
+present `enabled=1` row may auto-arm the scheduler at boot. An absent row (or `enabled=0`) is
+disabled, whatever the interval default is; the `interval>0` env default is no longer an enable
+signal. The scheduler object is still constructed when the effective interval is >0, so the
+owner can explicitly opt in through the existing
+`POST /api/v1/intelligence/scan/schedule` route (the UI Pause/Resume/Interval control), which
+persists the `enabled=1` row and starts the timer. A present saved `enabled=1` row still starts
+at boot and a present `enabled=0` row stays off.
 
 **Why not insert a disabled row:** the hardening engine's fundamental invariant is unchanged row
 counts (`before.size === after.size`, SQLite `changes` must equal observed changed rows, digests
 need a before-image) and `verifyRestoreHardeningOutcome` rejects `row-count-changed`; the
 `restoreDrill` evidence contract also treats an added row as `data_row_unexpected` (its hardening
-claims require both a before and after digest). Inserting here would weaken those invariants for
-every table and is outside this safe UPDATE-only slice; `app.js` and migration SQL are not owned
-by this worker. The new second test in
-`v10-r02-w581-f4-remaining-hardening.test.js` reproduces the residual: source row absent → restore
-complete with `proactive_scan_settings.changedCount=0` → target has **0 rows** →
-`proactiveScanInitiallyEnabled` from the exact app.js fallback is **true**. `schemaNotes.proactiveScanSettings`
-and the rule description now say PRESENT-only / ABSENT ROW IS A DOCUMENTED RESIDUAL.
+claims require both a before and after digest). The fix therefore leaves the 26-table
+UPDATE-only hardening rule and the evidence contract untouched. The boot predicate is the
+minimal fail-closed gate and needs no restoration marker or filesystem artifact.
+
+**Behaviour change (explicit):** un-restored fresh/existing profiles with no settings row also
+start disabled, because they have no explicit owner opt-in either. The env/option interval still
+defines the scheduler interval for a later explicit enable. Profiles with a saved row keep their
+saved `enabled` value (enabled=1 still auto-arms; enabled=0 stays off). The focused test
+`v10-r02-w683-f1-proactive-restore-failsafe.test.js` boots the real `createApp` path against a
+restored absent-row target (predicate false, no timer), proves a present `enabled=1` row still
+arms, proves an explicit POST enable persists `enabled=1`/starts the timer, and proves a restored
+present `enabled=1` row is hardened to 0 and boots disabled.
 
 ### 2.1 Engine addition for composite primary keys
 
@@ -190,33 +199,41 @@ scope and never touched.
 
 | File | Change |
 |---|---|
-| `apps/local-runtime/src/isolatedRestoreService.js` | adds 6 tables to `ISOLATED_RESTORE_HARDENING_TABLES`; 6 rules + invariants; sentinel constants; `schemaNotes` entries; `tableRowDigestMap` accepts `idColumn:null` synthetic manifest identities |
+| `apps/local-runtime/src/isolatedRestoreService.js` | adds 6 tables to `ISOLATED_RESTORE_HARDENING_TABLES`; 6 rules + invariants; sentinel constants; `schemaNotes` entries; `tableRowDigestMap` accepts `idColumn:null` synthetic manifest identities; W683-F1 follow-up: `proactive_scan_settings` rule/schemaNotes wording now points at the boot predicate (still UPDATE-only, no row insert) |
+| `apps/local-runtime/src/app.js` | W683-F1 follow-up: the one-line proactive boot predicate now arms only from a present saved `enabled=1` row (`Boolean(savedProactiveSchedule?.enabled)`); absent row = disabled, no more `interval>0` fallback. Line budget stays 16284. |
 | `packages/shall-product/src/restoreDrill.js` | `RESTORE_DRILL_HARDENING_TABLES` gains the same 6 names (26) |
-| `apps/local-runtime/test/v10-r02-w581-f4-remaining-hardening.test.js` | **NEW** focused keychain-free fixture: seeds all six rule families + positive/negative rows, real `GoalService`/`PermissionService`/`DeviceService` checks, report/receipt/manifest/evaluator pass, composite-id digests, append-only `goal_approvals` untouched |
+| `apps/local-runtime/test/v10-r02-w581-f4-remaining-hardening.test.js` | **NEW** focused keychain-free fixture: seeds all six rule families + positive/negative rows, real `GoalService`/`PermissionService`/`DeviceService` checks, report/receipt/manifest/evaluator pass, composite-id digests, append-only `goal_approvals` untouched; W683-F1 follow-up: the absent-row test now asserts the fail-closed boot predicate instead of pinning the old residual |
+| `apps/local-runtime/test/v10-r02-w683-f1-proactive-restore-failsafe.test.js` | **NEW** 3-test focused boot test: real `createApp` on a restored absent-row target is disabled; present `enabled=1` on an un-restored profile still arms; explicit POST enable persists/starts; restored present `enabled=1` is hardened to 0 and boots disabled |
 | `apps/local-runtime/test/v10-r02-w581-f4-preview-hardening.test.js` | `tablesInPolicy` 20→26 |
 | `apps/local-runtime/test/v10-r02-isolated-restore-hardening.test.js` | transformation list gains 6 zero-change entries; counts 20→26 |
 | `apps/local-runtime/test/v10-r02-isolated-restore-hardening-wiring-validation.test.js` | counts 20→26; expected table list now 26 |
 | `apps/local-runtime/test/v10-r02-restore-durable-jobs-hardening.test.js` | registry slice + expected transformation list gain the 6 new entries (zero changes there) |
 | `apps/local-runtime/test/v10-r02-w581-f4-independent-audit.test.js` | count expectations 20→26; its fixture seeded `device_policies`/`project_devices` rows now expected hardened (rowsChanged 6→8, tablesChanged 1→3, invariants 19→25; watchdog clean case 7→9/4 tables/26 invariants); goal_approvals stays outside policy |
-| this doc | **NEW** handoff |
+| this doc | **NEW** handoff (updated for W683-F1 follow-up) |
+| `docs/implementation/workstreams/v10-r02-w683-f1-proactive-restore-failsafe.md` | **NEW** W683-F1 follow-up handoff |
 
 **Not touched:** ledger rows, `CURRENT_CHECKPOINT.md`, `README`, R01, Help, migration SQL,
-dependencies, app/UI source, historical evidence JSON, v3/UX/help/local scripts/pins. No remote,
-fetch, push, PR, merge, deploy, network, credentials or real data. Only synthetic temp fixtures;
-restored runtime is never started.
+dependencies, UI/help source, historical evidence JSON, v3/UX/help/local scripts/pins. No remote,
+fetch, push, PR, merge, deploy, network, credentials or real data. Only synthetic temp fixtures.
+The w680 restore fixtures never started a restored runtime; the W683-F1 follow-up focused test
+boots the real `createApp` on an isolated restored target only to exercise the proactive scheduler
+boot predicate (all timers stopped; no account/Keychain/network). It does not activate/launch the
+product server or the restore API route flow.
 
 ## 4. Verification performed (all targeted, keychain-free, synthetic temp dirs)
 
 | Command (cwd `apps/local-runtime` unless noted) | Result |
 |---|---|
 | `node --test test/v10-r02-w581-f4-remaining-hardening.test.js` | **2 tests · 2 pass · 0 fail** |
+| `node --test test/v10-r02-w683-f1-proactive-restore-failsafe.test.js` | **3 tests · 3 pass · 0 fail** |
 | `node --test test/v10-r02-w581-f4-preview-hardening.test.js test/v10-r02-isolated-restore-hardening.test.js` | **5 tests · 5 pass · 0 fail** |
 | `node --test test/v10-r02-w581-f4-independent-audit.test.js` | **2 tests · 2 pass · 0 fail** |
 | `node --test test/v10-r02-isolated-restore-hardening-wiring-validation.test.js test/v10-r02-restore-durable-jobs-hardening.test.js` | **9 tests · 9 pass · 0 fail** |
-| `node --test $(ls test/v10-r02-*.test.js \| grep -v -E 'account-security-browser-e2e\|account-security-runtime-ui-validation\|account-terminal-rtl-validation')` | **153 tests · 150 pass · 3 skipped (opt-in env-gated) · 0 fail** |
+| `node --test $(ls test/v10-r02-*.test.js \| grep -v -E 'account-security-browser-e2e\|account-security-runtime-ui-validation\|account-terminal-rtl-validation')` | **173 tests · 170 pass · 3 skipped (opt-in env-gated) · 0 fail** |
 | same 3 opt-in files with `SHALL_V10_R02_BACKUP_DRILL=1`, `SHALL_V10_R02_RESTORE_DRILL_RECEIPTS=1`, `SHALL_V10_R02_RUNTIME_MANIFEST_VALIDATION=1` + temp evidence paths | **3 tests · 3 pass · 0 fail** |
 | `node --test ../../packages/shall-product/test/restoreDrill.test.js` (from apps/local-runtime) | **42 tests · 42 pass · 0 fail** |
-| `node scripts/secret-scan.mjs` (repo root, staged tree) | **passed: 2402 tracked text files, 0 findings** (current tree only) |
+| `node --test test/v5-product-api.test.js test/v5-proactive-os-notify.test.js test/v5-proactive-webhook-api.test.js test/v66-schedules.test.js test/v7-schedule-executor.test.js test/v7-schedules-defect-fixes.test.js test/v7-schedules-executor-independent.test.js test/v7-schedules-ui.test.js ../../packages/shall-product/test/proactive.test.js` | **79 tests · 79 pass · 0 fail** |
+| `node scripts/secret-scan.mjs` (repo root, staged tree) | **passed: 2423 tracked text files, 0 findings** (current tree only) |
 | `git diff --check` (incl. staged) | clean |
 
 ### 4.1 What the focused test proves
@@ -241,10 +258,16 @@ restored runtime is never started.
   `PermissionService.getProposal` returns `rejected`; `claimManualProposal` throws before any
   consume.
 - **proactive_scan_settings (PRESENT row)**: `enabled=0`, `interval_ms` preserved,
-  `updated_at` = restore time. **F1 absent-row test**: with the row absent at source, restore
-  succeeds with `proactive_scan_settings.present=true`, `changedCount=0`, target still has **0
-  rows**, and the exact app.js fallback evaluates to `proactiveScheduleInitiallyEnabled=true`
-  (default interval 300000 > 0). This test documents the residual, not a fix.
+  `updated_at` = restore time. **W683-F1 follow-up (absent row)**: with the row absent at source,
+  restore succeeds with `proactive_scan_settings.present=true`, `changedCount=0`, target still
+  has **0 rows** (no inserted row; invariants/evidence untouched) and the app.js boot predicate
+  is now `Boolean(saved?.enabled)` = **false**. The new focused test boots the real `createApp`
+  on the restored target: scheduler exists (interval 300000) but `status().enabled=false` and
+  `timer=null`; `POST /api/v1/intelligence/scan/schedule {enabled:true,intervalMs:60000}` returns
+  200 and persists the `enabled=1` row and starts the timer. A fresh rowless profile is disabled
+  too; an un-restored profile with a saved row `enabled=1` still auto-arms at boot (a saved row
+  with `enabled=0` stays off); a restored present `enabled=1` row is hardened to `enabled=0` and
+  boots disabled.
 - **agent_handoffs**: `ready` → `cancelled` (updated_at stamped, package text preserved);
   `imported` (result text) and `cancelled` history byte-identical. **F2**: the cancelled row's
   `task_package_json` is still present and `discovery.js` `exportMarkdown`/`get`/`list` have no
@@ -276,12 +299,16 @@ restored runtime is never started.
 - **W581-F2 (unkeyed SHA-256 seals) remains OPEN** — no seal-signing code changed.
 - **W581-F3 (content-aware credential value scan) unaffected** — scanner and its tests untouched.
 - **R02/C4 is not qualified/accepted; no GO.**
-- **F1 residual — absent `proactive_scan_settings` row**: present rows are disabled, but when no
-  row exists restore cannot insert one without violating the unchanged-row-count invariant and the
-  restoreDrill no-unexpected-row evidence contract. `app.js` then falls back to
-  `proactiveScanIntervalMs` (default 300000 > 0) and initialises the scheduler enabled, so the
-  restored runtime can still auto-arm the proactive scanner. Pinned by the second focused test and
-  stated in `schemaNotes.proactiveScanSettings`; not claimed fixed.
+- **W683-F1 absent `proactive_scan_settings` row (follow-up, addressed at boot)**: present rows
+  are still disabled by the UPDATE-only rule, and restore still inserts no row (row-count/evidence
+  invariants unchanged). `app.js` now arms the scheduler only for an explicit present `enabled=1`
+  row (`Boolean(savedProactiveSchedule?.enabled)`); an absent row is disabled, so the restored
+  target no longer auto-arms from the 300000ms interval default. **Remaining behaviour limit:**
+  un-restored fresh/rowless profiles with no settings row also start disabled and must opt in
+  through the existing `POST /api/v1/intelligence/scan/schedule` / UI control, which persists
+  `enabled=1`; saved `enabled=1` rows still auto-arm and saved `enabled=0` stays off. The boot
+  predicate is fixture-tested with the real `createApp` only (no full suite/browser); W581-F4 is
+  still not closed.
 - **F2 wording**: `agent_handoffs` cancellation prevents import and further `cancel` (requires
   ready) but is NOT an access control: `exportMarkdown`/`get`/`list` have no status gate and a
   cancelled restored handoff remains owner-readable/exportable. The hardening does not withdraw

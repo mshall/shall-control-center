@@ -16,8 +16,8 @@
 //   - permission_proposals: pending + approved-unconsumed become rejected;
 //     consumed/rejected history stays;
 //   - proactive_scan_settings: a PRESENT restored scheduler flag is disabled;
-//     the ABSENT-row fallback is a documented residual (app.js defaults to
-//     interval>0 and auto-arms) and is reproduced by a second test;
+//     the ABSENT-row case is closed at boot (W683-F1 follow-up: app.js arms
+//     only for an explicit enabled=1 row, never for an absent row);
 //   - agent_handoffs: ready manual handoffs cancelled, terminal history stays;
 //   - plugins: enabled plugins disabled, installed/disabled/suspended untouched.
 
@@ -193,7 +193,7 @@ function createFixture(t, { withProactiveScanSettings = true } = {}) {
     }
 
     // Proactive scanner preference: restored enabled=1 would re-arm at boot.
-    // The absent-row fixture (F1 residual test) skips this insert entirely.
+    // The absent-row fixture (W683-F1 follow-up test) skips this insert entirely.
     if (withProactiveScanSettings) {
       db.prepare("INSERT INTO proactive_scan_settings(id,enabled,interval_ms,updated_at) VALUES ('default',1,60000,?)").run(AT);
     }
@@ -570,13 +570,13 @@ test('W581-F4 remaining hardening: 26-table policy neutralises device/project au
   );
 });
 
-test('W581-F4 F1 residual (honest gap): restore cannot insert a proactive_scan_settings row; an absent row leaves app.js interval>0 fallback auto-enabling the scheduler', {
+test('W581-F4 F1 follow-up (W683-F1): restore never inserts a proactive_scan_settings row, and an absent row no longer arms the scheduler from the interval>0 fallback', {
   timeout: 300_000,
 }, async (t) => {
   // The hardening engine requires unchanged row counts and restoreDrill treats
   // an added row as an unexpected-row blocker, so a missing default row cannot
-  // be synthesised by this rule. This test pins the exact residual so the
-  // documentation is not allowed to overstate the protection.
+  // be synthesised by this rule. The absent-row case is closed at runtime boot
+  // instead: app.js arms the scheduler only for a present enabled=1 row.
   const fixture = createFixture(t, { withProactiveScanSettings: false });
   const sourceDb = new DatabaseSync(fixture.dbPath, { readOnly: true });
   try {
@@ -606,8 +606,9 @@ test('W581-F4 F1 residual (honest gap): restore cannot insert a proactive_scan_s
   assert.equal(transform.changedCount, 0);
   assert.deepEqual(transform.changedRows, []);
   assert.match(report.hardening.schemaNotes.proactiveScanSettings, /absent/i);
-  assert.match(report.hardening.schemaNotes.proactiveScanSettings, /NOT hardened/i);
-  assert.match(transform.rule, /ABSENT ROW/);
+  assert.match(report.hardening.schemaNotes.proactiveScanSettings, /disabled/i);
+  assert.match(report.hardening.schemaNotes.proactiveScanSettings, /explicit/i);
+  assert.match(transform.rule, /ABSENT/);
 
   const targetDb = new DatabaseSync(join(targetDir, 'shall-control-center.db'), { readOnly: true });
   try {
@@ -618,17 +619,18 @@ test('W581-F4 F1 residual (honest gap): restore cannot insert a proactive_scan_s
     targetDb.close();
   }
 
-  // Reproduce the exact app.js boot fallback (lines 966-969). The source text
-  // is asserted too so a future app.js change makes this residual test visible.
+  // Reproduce the exact app.js boot predicate. The source text is asserted too
+  // so a future revert to the interval>0 fallback makes this test fail.
   const appSource = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
   assert.match(appSource,
     /const savedProactiveSchedule = db\.prepare\("SELECT \* FROM proactive_scan_settings WHERE id = 'default'"\)\.get\(\);/);
   assert.match(appSource,
-    /proactiveScheduleInitiallyEnabled = savedProactiveSchedule \? Boolean\(savedProactiveSchedule\.enabled\) : Number\(effectiveProactiveInterval\) > 0;/);
+    /proactiveScheduleInitiallyEnabled = Boolean\(savedProactiveSchedule\?\.enabled\);/);
   assert.match(appSource, /proactiveScanIntervalMs = Number\(process\.env\.SHALL_PROACTIVE_SCAN_MS \?\? 300000\)/);
   const saved = undefined; // just confirmed in the restored DB above
   const effectiveProactiveInterval = saved?.interval_ms ?? Number(300000);
-  const proactiveScheduleInitiallyEnabled = saved ? Boolean(saved.enabled) : Number(effectiveProactiveInterval) > 0;
-  assert.equal(proactiveScheduleInitiallyEnabled, true,
-    'F1 residual: absent row + default interval>0 makes app.js initially-enable the restored proactive scheduler');
+  const proactiveScheduleInitiallyEnabled = Boolean(saved?.enabled);
+  assert.equal(effectiveProactiveInterval, 300000, 'the default interval is still the scheduler interval');
+  assert.equal(proactiveScheduleInitiallyEnabled, false,
+    'absent row + default interval>0 no longer enables the restored proactive scheduler; only enabled=1 arms it');
 });
