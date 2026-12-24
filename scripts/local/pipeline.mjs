@@ -1391,6 +1391,33 @@ function validatePlan(planText, dockerfileText, containerScriptText, { sha = nul
     !/\bsubmodule\s+update\b|--recurse-submodules/.test(allText),
     'vendor/cezar gitlink intentionally left uninitialized (R01 excludes gitlinks; dependent tests skip)',
   );
+  const dockerUsers = [...dockerfileText.matchAll(/^USER\s+(\S+)\s*$/gm)].map((match) => match[1]);
+  const finalDockerUser = dockerUsers.length ? dockerUsers[dockerUsers.length - 1] : 'root';
+  addCheck('nonroot-node-user', finalDockerUser === 'node', `final Dockerfile USER is ${finalDockerUser}`);
+  addCheck('node-home-env', /^ENV HOME=\/home\/node\s*$/m.test(dockerfileText), 'HOME=/home/node for the unprivileged test user');
+  addCheck(
+    'playwright-cache-node-home',
+    /^ENV PLAYWRIGHT_BROWSERS_PATH=\/home\/node\/\.cache\/ms-playwright\s*$/m.test(dockerfileText)
+      && /ms-playwright/.test(containerScriptText)
+      && /PLAYWRIGHT_BROWSERS_PATH|\$\{?HOME\}?/.test(containerScriptText),
+    'browser cache installed/read under node HOME, never root cache',
+  );
+  addCheck(
+    'workdir-not-work-substring',
+    /^WORKDIR \/shall-control-center\s*$/m.test(dockerfileText) && !/^WORKDIR \/work\s*$/m.test(dockerfileText),
+    'WORKDIR /shall-control-center avoids the /work substring in help-package metadata',
+  );
+  addCheck(
+    'checkout-owned-by-node',
+    /COPY --chown=node:node \. \./.test(dockerfileText) && /chown -R node:node \/shall-control-center/.test(dockerfileText),
+    'checkout is writable by the non-root node user',
+  );
+  addCheck('lsof-installed', /apt-get install[^\n]*\blsof\b[^\n]*/.test(dockerfileText), 'lsof required for runtime-diagnostics port observation');
+  addCheck(
+    'container-refuses-root',
+    /id -u/.test(containerScriptText) && /refus(?:e|ing)[^\n]*root/i.test(containerScriptText),
+    'l4-container.sh refuses root so chmod-000 parity is enforced',
+  );
   const forbidden = [
     ['gh-cli', /(^|[\s;&|])gh\s/],
     ['aws-cli', /(^|[\s;&|])aws\s/],

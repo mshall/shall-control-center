@@ -41,11 +41,11 @@ The w325 fixture supplies IDs, tenant tags, branches, write scopes, change-plan 
 | Check | Observed result (from the report) |
 |---|---|
 | Fixture | `verifySyntheticHealthcarePortfolio(FIXTURE) === true`; digest `1f649dac4f6fbeb7528988c48fabc01b8d3eb293d7fb4f119bd077e12badc3a8`; counts 2 orgs / 4 workspaces / 12 projects / 12 repos / 5 dirty / 4 concurrent agents / 2 conflicts / 2 incompatible consumers / 8 isolation surfaces / 26 scenarios |
-| Materialisation | **12 repos**, 2 tenants × 6 projects, **72 tracked working files**, **510 files including `.git`**; 7 clean + 5 dirty repos; branch names and dirty file sets match the fixture |
+| Materialisation | **12 repos**, 2 tenants × 6 projects, **72 tracked working files**, **342 files including `.git`** (Git-installation hook templates excluded); 7 clean + 5 dirty repos; branch names and dirty file sets match the fixture |
 | Independence | **12 distinct git dirs**; `git rev-parse --show-toplevel` is each repo itself; no shared common dir; **0 remotes**, **0 remote/url config entries**, 0 alternates/commondir, **0 symlinks**, **0 unsafe tracked paths** |
 | Tenant/file leaks | **0** cross-tenant matches across working-tree files; **0** cross-tenant matches in all git history blobs; tokens scanned per tenant include the other tenant's tag, id, slug, name and tenantId |
 | Dirty edits | **5 / 5 preserved byte-identically** (`expectedAfterSha256 === observedBeforeSha256 === observedAfterSha256`); each differs from its `expectedBeforeSha256`; dirty diffs are real `git diff` output with recorded numstat + `diffDigest` |
-| Snapshot | expected digest = before digest = after digest = `7e358cc7d8468a65f433636a378065b9f0cd303bb987447bb16d036fdacc2513`; **0 unintended writes**; refs unchanged; full portfolio tree incl. `.git` unchanged (510 files) |
+| Snapshot | expected digest = before digest = after digest = `7e358cc7d8468a65f433636a378065b9f0cd303bb987447bb16d036fdacc2513`; **0 unintended writes**; refs unchanged; full portfolio tree incl. `.git` unchanged (342 files; Git-installation hook templates excluded) |
 | Disjoint concurrent merge | `repo-nl-admin-ui`; branches `feature/nl-admin-theme-focus` (2 files) and `feature/nl-admin-nav-shortcut` (2 other files); two clean `--no-ff` merges; 4 merged files; merged test run `node --test` **exit 0, 4 tests / 4 pass / 0 fail** |
 | Conflicting branch pairs | **2 / 2 detected** by real `git merge` (non-zero exit, `CONFLICT` output, unmerged index stages 1/2/3, both sides present, markers present). `git merge --abort` restored the pre-second-merge content, left the tree clean and the main bytes equal to baseline |
 | Incompatible consumers | **2 / 2 detected by an actual failing test**: baseline control on contract v1 → exit 0, 1 pass; candidate contract v2 → exit 1, 1 fail, message `producer contract version must match the pinned consumer contract`; producer shape unit test → exit 0. Consumer compatibility is checked with a real `node --test test/consumer-contract-compat.test.js` in a scratch consumer clone with a real contract file passed by env var |
@@ -72,6 +72,8 @@ Both pairs are branches of their fixture repository: NL `feature/nl-booking-stat
 ### 3.2 Fixture descriptor hashes versus actual file hashes
 
 The w325 fixture's `beforeSha256` / `afterSha256` values are SHA-256 of the label strings `synthetic-before:<slug>:<path>` and `synthetic-after:<slug>:<path>` (verified in `observation.fixtureHashSemantics.checks`, 10/10 equal). They are **not** hashes of materialised file bytes, so this rehearsal does **not** claim equality with them. It records them for reference and computes its own `expectedBeforeSha256` / `expectedAfterSha256` / `observedBeforeSha256` / `observedAfterSha256` for all five dirty files. The same applies to fixture `workingTreeDigest`, `baseCommit` and `headCommit` (descriptor values, not git object ids). The snapshot digest above is the rehearsal's own expected-versus-observed file-hash digest.
+
+Portability note: the full-tree snapshot excludes only `.git/hooks/` Git installation templates (for example Git 2.54 ships `sendemail-validate.sample` while Git 2.39 does not). Those static templates are never written by this rehearsal; every other `.git` metadata and state file remains hashed in the before/after digest.
 
 ## 4. Acceptance scenario coverage (honest)
 
