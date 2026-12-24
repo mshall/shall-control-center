@@ -270,3 +270,50 @@ No live H08 browser re-run was performed; the sealed inventory evidence is uncha
 
 Residual failures are the same two environment-only worktree node_modules cases (W518, SW-586);
 no pin failures remain. No product logic edits, no push.
+
+
+## 9. W678HelpUiFixes v3-client pin refresh at 00c0baab
+
+Integration 00c0baab adds w695 Help UI fixes for w699 F1/F2/F2-empty/F3 (39987273: reset invalid
+context, normalize blank helpId, restore search focus) + the w699 independent live audit evidence
+(852f6c32), plus the local-only L4 wall-budget option. **v3-client** is now
+**33,802 lines / 2,865,675 bytes / SHA-256
+`906baa7656529a7c60d96d847ea0c17a46411fb2b8e4ebf3f2c827972f5c4f36`** (was 33,786 / 2,864,743 /
+`7e311674…`). app.js unchanged 16,284 / 1,004,096 / `a89be03e…`; live Help source unchanged
+622,186 B / `b424d19d…` v1.4.6 (sealed snapshot pin `cda7202d…`); H08 inventory hash `5b275cfa…`
+unchanged, counts 1039/997/42/95.96% RED / 164 ? triggers, hook table 384/132/176, reviewed:false /
+18 critical pending / 0/18 independent / coverage RED / benchmark unreviewed unchanged.
+No live H08 browser re-run was performed; the sealed inventory evidence is unchanged (`w699` has its
+own separate live audit evidence).
+
+- H08 validation evidence: `pinnedInputs.v3ClientSha256` `7e311674…` → `906baa76…`; added
+  `pinRefreshW678HelpUiFixes` (by `w678-current-pins-fixes`, task `CURRENT-PINS-UX`, baseCommit
+  `00c0baab…`, `changedPins: ['v3ClientSha256']`, before 33,786 / 2,864,743 / `7e311674…`,
+  after 33,802 / 2,865,675 / `906baa76…`, `helpContentEdited:false`, `noUiHookChanges:true`,
+  `h08InventoryUnchanged:true`, `noGoClaimed:true`) and `verdict.pinsRefreshedByW678HelpUiFixes`.
+  Prior W678/W678Final/W678HelpUiScope blocks stay frozen.
+- Six test files re-pinned: `v10-h08-help-ui-inventory-validation`, `v10-help-new-ui-triggers`,
+  `v10-help-pwr-v145-independent`, `v7-help-pwr-v144`, `v10-qa01-faultlab-wiring-independent-audit`,
+  `v10-qa01-permission-rehearsal-wiring-independent-audit`; prior pins kept historical and asserted
+  `!=` live; the new block asserted end-to-end. app.js/Help evidence unchanged.
+- R01 real-source manifest regenerated once from the final candidate after this doc's commit
+  (`--channel stable`); gate stays blocked / releaseReady:false; R01 manifest test 6/6 pass.
+
+### Verification at 00c0baab (targeted, keychain-free)
+
+| Check | Result |
+|---|---:|
+| Modified-file focused (6 test files) | 67 tests · 66 pass · 0 fail · 1 opt-in skip |
+| Help + H08 (incl. w699 audit tests) | 143 tests · 135 pass · 0 fail · 8 skip |
+| QA01 | 91 tests · 91 pass · 0 fail |
+| UX | 96 tests · 91 pass · 0 fail · 5 skip |
+| R05 | 108 tests · 105 pass · 0 fail · 3 skip |
+| R02 | 216 tests · 201 pass · 0 fail · 15 skip |
+| R03 | 34 tests · 34 pass · 0 fail |
+| Broad `*validation*.test.js` | 638 tests · 614 pass · 1 env-only fail · 23 skip |
+| `*independent*` + `*audit*` | 362 tests · 356 pass · 0 fail · 6 skip |
+| pwr/stop-control/p012/a1-06 group | 204 tests · 186 pass · 1 env-only fail · 17 skip |
+| local pipeline + workflow triggers + ledger + r01 | 56 tests · 55 pass · 0 fail · 1 opt-in skip (after R01 refresh) |
+
+Residual failures are the same two environment-only worktree node_modules cases (W518, SW-586);
+no pin failures remain. No product logic edits, no push.
