@@ -882,7 +882,7 @@
     {
       "path": "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
       "bytes": 106337,
-      "sha256": "c653475edd4d303b849dddcb95edac16485ed206179f93a13c295bdb17b5e687"
+      "sha256": "12746cc1d03ee31ea209436031593f449ef52fb6193ad1bc5156655c56ffe05c"
     },
     {
       "path": "packages/shall-product/src/faultLab.js",
@@ -906,8 +906,8 @@
     },
     {
       "path": "apps/local-runtime/src/app.js",
-      "bytes": 1009925,
-      "sha256": "b6aedd4e1a45196cd9d3d31677bc953d749a714a427425a30ba42b25321b79ea"
+      "bytes": 1009935,
+      "sha256": "fdc3d186480258dd1fed31bf364f36077bf3a0210d70ae26bf9c4d6bbd56ffc5"
     },
     {
       "path": "reports/evidence/v10-r05-faultlab-validation-2026-12-23.json",
@@ -1505,7 +1505,7 @@
         },
         "after": {
           "bytes": 106337,
-          "sha256": "c653475edd4d303b849dddcb95edac16485ed206179f93a13c295bdb17b5e687"
+          "sha256": "12746cc1d03ee31ea209436031593f449ef52fb6193ad1bc5156655c56ffe05c"
         }
       },
       {
@@ -1515,8 +1515,8 @@
           "sha256": "b364e7870e70419e47bdcced0e05e4d54b342349a8bead37eaf83fee4faac185"
         },
         "after": {
-          "bytes": 1009925,
-          "sha256": "b6aedd4e1a45196cd9d3d31677bc953d749a714a427425a30ba42b25321b79ea"
+          "bytes": 1009935,
+          "sha256": "fdc3d186480258dd1fed31bf364f36077bf3a0210d70ae26bf9c4d6bbd56ffc5"
         }
       }
     ],
@@ -1599,6 +1599,22 @@
       "worktree": ".worktrees/worker-678-current-pins",
       "baseCommit": "d60fef1ed2d3c5766842548502f9ae2cc90a9ebc",
       "reason": "Re-pinned the current W617 refresh block in place after the Vanthor rebrand integration changed app.js 16290→16370 lines / 1004369→1009925 bytes / 6fee0fef→b6aedd4e and cascaded through R05 tests/evidence; prior W627/W678Final/W678Marketplace after values preserved; facts, counts, digests and fail verdict unchanged.",
+      "changedPaths": [
+        "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+        "apps/local-runtime/src/app.js"
+      ],
+      "changedAfterPaths": [
+        "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+        "apps/local-runtime/src/app.js"
+      ]
+    },
+    "reconciledByW678VanthorWave2": {
+      "by": "w678-current-pins-vanthor-wave2",
+      "task": "CURRENT-PINS-UX",
+      "branch": "swarm/current-validation-pins-ux",
+      "worktree": ".worktrees/worker-678-current-pins",
+      "baseCommit": "52d36c7a89680347a9200545a340975c485ffc75",
+      "reason": "Re-pinned the current W617 refresh block in place after Vanthor wave2 (52d36c7a) changed app.js 16370 lines / 1009925→1009935 bytes / b6aedd4e→fdc3d186 and source labels in migrate.js/promptQueueOperations.js, cascading through the R05 tests and evidence; earlier W627/W678Final/W678Marketplace/W678VanthorRebrand after values preserved; facts, counts, digests and fail verdict unchanged.",
       "changedPaths": [
         "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
         "apps/local-runtime/src/app.js"

@@ -694,13 +694,13 @@
     },
     {
       "path": "packages/shall-store/src/migrate.js",
-      "bytes": 1903,
-      "sha256": "109885dd74e989ee73e4980aeda0e2de83713654e7f086ed939568689151fa9e"
+      "bytes": 1890,
+      "sha256": "a15f16e9c5a996a4d8c3ad11a5593c082f026347b23f77ad1eb640c2c80d1867"
     },
     {
       "path": "apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js",
-      "bytes": 113104,
-      "sha256": "8b7a73ed8e6d36b3dce659c297c178b00b5f9bba09320e28fe945282e84662dc"
+      "bytes": 113158,
+      "sha256": "e375551a5102eb1031bc6c5cdfd114056707a9e096e45d9dfd3b9aebc1976447"
     },
     {
       "path": "docs/implementation/workstreams/v10-r05-remaining-fault-scenarios.md",
@@ -714,8 +714,8 @@
     },
     {
       "path": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
-      "bytes": 76342,
-      "sha256": "92f665dbd1be1fbcad9f1070144fedee6c01031181a029caa5a418587c4e715e"
+      "bytes": 77355,
+      "sha256": "40984640448d5a9b4e4bc7012a0c313e33ce02656cbed1cc3ef71505e664b648"
     },
     {
       "path": "apps/local-runtime/test/v7-e3-fixes.test.js",
@@ -729,8 +729,8 @@
     },
     {
       "path": "apps/local-runtime/src/promptQueueOperations.js",
-      "bytes": 66598,
-      "sha256": "ec09c13087175398042a50a75c99019a1e24775855678bbe3dbd31bf69a76beb"
+      "bytes": 66585,
+      "sha256": "daec2a01582094873d566bd8bbad8f2177b4daf734a02a3f787556615b2c2104"
     },
     {
       "path": "apps/local-runtime/test/v7-offline-outbox-disk-pressure-retry.test.js",
@@ -1331,7 +1331,7 @@
     "doc": "docs/implementation/workstreams/v7-final-current-validation-pins-0c113267.md",
     "cause": "SW-617/R05 current-validation provenance refresh at base 0c113267: SW-614's Help v1.4.3 sync changed the referenced w417 evidence JSON and this test after the W601 pins. Historical W601 after values stay recorded; this block re-pins the two changed fingerprints to current bytes.",
     "method": "Minimal re-pin of the w417 evidence JSON and this test to current bytes/SHA-256; added fingerprintRefreshW617. No fixture fact, mapping, count, plan/report digest or verdict changed: 3/9 scenarios passed, 11/31 criteria, 11 observations, 11 negative controls, strict fail.",
-    "unchangedFingerprintCount": 10,
+    "unchangedFingerprintCount": 9,
     "planDigest": "sha256:4613ef25aefe13debc8d32cce644bc962bfd55fd319ba1b7d78edf721e082011",
     "reportDigest": "sha256:8f663e2b206df9caf6a899b8ab2341b6690ff2edf0852860e4499d0a37df8455",
     "changedFingerprints": [
@@ -1342,8 +1342,8 @@
           "sha256": "4fe98c823e9f0d6463de58afa1f4a71fcccd5a4f4437d8efc0774a56af324477"
         },
         "after": {
-          "bytes": 113104,
-          "sha256": "8b7a73ed8e6d36b3dce659c297c178b00b5f9bba09320e28fe945282e84662dc"
+          "bytes": 113158,
+          "sha256": "e375551a5102eb1031bc6c5cdfd114056707a9e096e45d9dfd3b9aebc1976447"
         }
       },
       {
@@ -1353,8 +1353,19 @@
           "sha256": "4c5e9fd446c582af64ebd9473eb6c36e04f48c29b13f33d540c4bc5bbe577896"
         },
         "after": {
-          "bytes": 76342,
-          "sha256": "92f665dbd1be1fbcad9f1070144fedee6c01031181a029caa5a418587c4e715e"
+          "bytes": 77355,
+          "sha256": "40984640448d5a9b4e4bc7012a0c313e33ce02656cbed1cc3ef71505e664b648"
+        }
+      },
+      {
+        "path": "apps/local-runtime/src/promptQueueOperations.js",
+        "before": {
+          "bytes": 66598,
+          "sha256": "ec09c13087175398042a50a75c99019a1e24775855678bbe3dbd31bf69a76beb"
+        },
+        "after": {
+          "bytes": 66585,
+          "sha256": "daec2a01582094873d566bd8bbad8f2177b4daf734a02a3f787556615b2c2104"
         }
       }
     ],
@@ -1428,6 +1439,22 @@
       "reason": "Re-pinned the current W617 refresh block in place after the Vanthor rebrand integration changed app.js 16290→16370 lines / 1004369→1009925 bytes / 6fee0fef→b6aedd4e and cascaded through R05 tests/evidence; prior W627/W678Final/W678Marketplace after values preserved; facts, counts, digests and fail verdict unchanged.",
       "changedPaths": [
         "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json"
+      ],
+      "changedAfterPaths": [
+        "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json"
+      ]
+    },
+    "reconciledByW678VanthorWave2": {
+      "by": "w678-current-pins-vanthor-wave2",
+      "task": "CURRENT-PINS-UX",
+      "branch": "swarm/current-validation-pins-ux",
+      "worktree": ".worktrees/worker-678-current-pins",
+      "baseCommit": "52d36c7a89680347a9200545a340975c485ffc75",
+      "reason": "Re-pinned the current W617 refresh block in place after Vanthor wave2 (52d36c7a) changed app.js 16370 lines / 1009925→1009935 bytes / b6aedd4e→fdc3d186 and source labels in migrate.js/promptQueueOperations.js, cascading through the R05 tests and evidence; earlier W627/W678Final/W678Marketplace/W678VanthorRebrand after values preserved; facts, counts, digests and fail verdict unchanged.",
+      "changedPaths": [
+        "packages/shall-store/src/migrate.js",
+        "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+        "apps/local-runtime/src/promptQueueOperations.js"
       ],
       "changedAfterPaths": [
         "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json"

@@ -569,3 +569,59 @@ current pins from the tree:
 | local pipeline + workflow + ledger + r01 | 57 tests · 56 pass · 0 fail · 1 skip (after R01 refresh) |
 
 No residual failures after these fixes. No push; the worktree-local untracked node_modules remained.
+
+## 14. Vanthor wave2 + VVA fixes pin refresh at 52d36c7a
+
+Integration 52d36c7a = base 9ea0da85 + wave2 source/packages/docs/assets/evidence + w715 VVA-F1..F4
+fixes + independent re-audit PASS. Current pins:
+- **app.js -> 16,370 lines / 1,009,935 bytes / `fdc3d186480258dd1fed31bf364f36077bf3a0210d70ae26bf9c4d6bbd56ffc5`**
+  (was 16,370 / 1,009,925 / b6aedd4e…; bytes only)
+- **v3-client -> 33,954 lines / 2,881,098 bytes / `0c1c2b896dc008bb21f55c7d4bf3255bdcc4ecf83fe571d628ee886c0573a2f5`**
+  (was 33,954 / 2,881,078 / aaf0c7c0…; bytes +20)
+- v3-style.css, sidebarModel.js, experienceRoute.js and many package source labels changed in wave2;
+  Help source 622,186 / b424d19d… v1.4.6 and H08 inventory 5b275cfa… / counts 1039/997/42/95.96%
+  RED/164 / hook table 384/132/176 / reviewed:false / 18 / 0-of-18 are unchanged. No token/UX
+  audit baseline change was needed (both pass unchanged). No product edits were made.
+
+Pin/evidence refresh:
+- app.js byte/sha pins in 6 test files (1009925→1009935, b6aedd4e→fdc3d186; lines 16370 unchanged).
+- H08 evidence: `pinnedInputs.v3ClientSha256` aaf0c7c0→0c1c2b89; added
+  `pinRefreshW678VanthorWave2` / verdict `pinsRefreshedByW678VanthorWave2` (before aaf0c7c0,
+  after 0c1c2b89, bytes 2881098, lines 33954); prior blocks frozen.
+- six Help/QA01 pin tests re-pinned: previous W678VanthorRebrand block kept historical and
+  asserted != live; new W678VanthorWave2 block asserted end-to-end. v7-help-pwr-v146 evidence
+  domHooks.appJs → 16370 / 1009935 / fdc3d186.
+- R05 chain (wave2 touched migrate.js, promptQueueOperations.js, v7ContextBackup.js and app.js):
+  w417/w434/w436/w480/w560/w570/w573 current fingerprints and changedFingerprint after-values
+  refreshed, with `reconciledByW678VanthorWave2` blocks. w436's W617 block now records the
+  newly-changed promptQueueOperations.js (before 66598 / ec09c130… → after 66585 / daec2a01…),
+  unchangedCount 10→9. w570 W617 counts now 16 / 9 / 8 after reconciliation. w570/w573 test
+  HISTORICAL_PINS hashes updated (w417 40984640…, w436 6fdf97b2…, w560 b3f140fe…, w561 4c9e5501…,
+  w434 quota 70859a3d…). v10-r05-partial-backup-stop-evidence was re-derived with its
+  `SHALL_W561_WRITE_EVIDENCE=1` writer (only the v7ContextBackup fingerprint changed to
+  69250 / 8096f11f…); its test passes.
+- Ledger accuracy audit: 3/11 R05 evidence inputs refreshed; added
+  `inputPinRefreshW678VanthorWave2`; ledger validation chains W632→W678Final→W678Marketplace→
+  W678VanthorRebrand→W678VanthorWave2→current; newFilesSha256 updated. Ledger rows unchanged.
+- build-observation evidence underTest: appJsSha256/appJsBytes updated, appJsLines=16370,
+  releaseProvenanceCoreSha256 and thisValidationTestSha256 updated; graph validation evidence
+  app.js digest/after updated. Both carry reconciledByW678VanthorWave2 blocks. v146 evidence
+  carries reconcileW678VanthorWave2. R01 regenerated once after this doc commit.
+
+### Verification at 52d36c7a + pins (targeted, keychain-free)
+
+| Check | Result |
+|---|---:|
+| Broad `*validation*.test.js` | 638 tests · 615 pass · 0 fail · 23 skip |
+| `*independent*` + `*audit*` | 362 tests · 356 pass · 0 fail · 6 skip |
+| Help + H08 | 143 tests · 135 pass · 0 fail · 8 skip |
+| QA01 | 91 tests · 91 pass · 0 fail |
+| UX | 96 tests · 91 pass · 0 fail · 5 skip |
+| R05 | 108 tests · 105 pass · 0 fail · 3 skip |
+| R02 | 216 tests · 201 pass · 0 fail · 15 skip |
+| R03 | 34 tests · 34 pass · 0 fail |
+| pwr/stop-control/p012/a1-06 group | 204 tests · 187 pass · 0 fail · 17 skip |
+| All 28 wave2-range changed test files | 398 tests · 395 pass · 0 fail · 3 skip |
+| local pipeline + workflow + ledger + r01 | 57 tests · 56 pass · 0 fail · 1 skip (after R01 refresh) |
+
+No residual failures. No push.

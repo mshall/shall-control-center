@@ -107,8 +107,8 @@
       "lines": 33229
     },
     "appJs": {
-      "sha256": "b6aedd4e1a45196cd9d3d31677bc953d749a714a427425a30ba42b25321b79ea",
-      "bytes": 1009925,
+      "sha256": "fdc3d186480258dd1fed31bf364f36077bf3a0210d70ae26bf9c4d6bbd56ffc5",
+      "bytes": 1009935,
       "lines": 16370
     },
     "appJsUnchanged": true,
@@ -313,5 +313,13 @@
     "task": "CURRENT-PINS-UX",
     "baseCommit": "d60fef1ed2d3c5766842548502f9ae2cc90a9ebc",
     "reason": "Re-pinned only domHooks.appJs (sha256/bytes/lines) after the Vanthor rebrand integration changed app.js 16290→16370 lines / 1004369→1009925 bytes / 6fee0fef→b6aedd4e. Help source identity, H08 counts, review state, findings and verdict unchanged."
+  },
+  "reconcileW678VanthorWave2": {
+    "by": "w678-current-pins-vanthor-wave2",
+    "task": "CURRENT-PINS-UX",
+    "branch": "swarm/current-validation-pins-ux",
+    "worktree": ".worktrees/worker-678-current-pins",
+    "baseCommit": "52d36c7a89680347a9200545a340975c485ffc75",
+    "reason": "Re-pinned only domHooks.appJs (sha256/bytes/lines) after Vanthor wave2 changed app.js 1009925→1009935 bytes / b6aedd4e→fdc3d186 at 16370 lines. Help source identity, H08 counts, review state, findings and verdict unchanged."
   }
 }

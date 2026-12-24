@@ -2004,12 +2004,13 @@ test('evidence JSON validates: refs resolve, mappings equal live fixture facts, 
   assert.equal(refreshW617.planDigestUnchanged, true);
   assert.equal(refreshW617.reportDigestUnchanged, true);
   assert.equal(refreshW617.sourceEdits, 0);
-  assert.equal(refreshW617.unchangedFingerprintCount, 10);
+  assert.equal(refreshW617.unchangedFingerprintCount, 9);
   assert.equal(refreshW617.planDigest, EXPECTED_PLAN_DIGEST);
   assert.equal(refreshW617.reportDigest, EXPECTED_REPORT_DIGEST);
   assert.deepEqual(refreshW617.changedFingerprints.map((entry) => entry.path), [
     TEST_FILE,
     W417_EVIDENCE_FILE,
+    'apps/local-runtime/src/promptQueueOperations.js',
   ]);
   for (const changed of refreshW617.changedFingerprints) {
     const current = evidence.referencedFileFingerprints.find((entry) => entry.path === changed.path);
