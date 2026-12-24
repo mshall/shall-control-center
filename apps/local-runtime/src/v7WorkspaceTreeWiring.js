@@ -105,6 +105,8 @@ function cleanWindowPatch(raw) {
   if (!isRecord(raw)) return null;
   const patch = {};
   if ('mode' in raw) patch.mode = raw.mode;
+  if ('view' in raw) patch.view = raw.view;
+  if ('searchQuery' in raw) patch.searchQuery = raw.searchQuery;
   if ('workspaceId' in raw) patch.workspaceId = raw.workspaceId;
   if ('selection' in raw) patch.selection = isRecord(raw.selection) ? { selectedId: raw.selection.selectedId ?? null } : raw.selection;
   if ('expandedIds' in raw) patch.expandedIds = raw.expandedIds;
