@@ -1,0 +1,690 @@
+// Focused, keychain-free tests for scripts/local/pipeline.mjs and security-scan.mjs.
+// Every fixture is a tiny synthetic git repository in a temp directory: no repository
+// full suite, Docker/VM work, Keychain, network, live devices or providers are used.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import {
+  chmodSync,
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(HERE, '../../..');
+const PIPELINE = path.join(ROOT, 'scripts/local/pipeline.mjs');
+const SECURITY = path.join(ROOT, 'scripts/local/security-scan.mjs');
+const SECRET_SCAN = path.join(ROOT, 'scripts/secret-scan.mjs');
+const PRIVACY_SCAN = path.join(ROOT, 'scripts/privacy-scan.mjs');
+
+function runNode(args, { cwd = ROOT, env = {}, timeout = 60000 } = {}) {
+  const result = spawnSync(process.execPath, args, {
+    cwd,
+    encoding: 'utf8',
+    timeout,
+    maxBuffer: 32 * 1024 * 1024,
+    env: { ...process.env, ...env },
+  });
+  return { status: result.status, signal: result.signal, stdout: result.stdout ?? '', stderr: result.stderr ?? '' };
+}
+
+function runPipeline(level, args = [], options = {}) {
+  return runNode([PIPELINE, level, ...args], options);
+}
+
+function parseJson(result) {
+  try {
+    return JSON.parse(result.stdout);
+  } catch {
+    return null;
+  }
+}
+
+function git(cwd, args) {
+  const result = spawnSync('git', args, { cwd, encoding: 'utf8' });
+  return { status: result.status, stdout: result.stdout ?? '', stderr: result.stderr ?? '' };
+}
+
+function gitOk(cwd, args) {
+  const result = git(cwd, args);
+  assert.equal(result.status, 0, `git ${args.join(' ')} failed: ${result.stderr}`);
+  return result.stdout.trim();
+}
+
+function commitAll(repo, message) {
+  gitOk(repo, ['add', '-A']);
+  gitOk(repo, ['-c', 'user.name=w658 fixture', '-c', 'user.email=fixture@local', 'commit', '-q', '-m', message]);
+}
+
+function write(file, contents) {
+  mkdirSync(path.dirname(file), { recursive: true });
+  writeFileSync(file, contents);
+}
+
+function passTestSource(name) {
+  return [
+    "import { test } from 'node:test';",
+    "import assert from 'node:assert/strict';",
+    `test('${name} passes', () => { assert.equal(1 + 1, 2); });`,
+    '',
+  ].join('\n');
+}
+
+function failTestSource() {
+  return [
+    "import { test } from 'node:test';",
+    "import assert from 'node:assert/strict';",
+    "test('deliberate failure', () => { assert.equal(1, 2); });",
+    '',
+  ].join('\n');
+}
+
+function isolationTestSource() {
+  return [
+    "import { test } from 'node:test';",
+    "import assert from 'node:assert/strict';",
+    "test('throwaway HOME/data env is isolated and keychain-free', () => {",
+    "  assert.equal(process.env.SHALL_KEYCHAIN_VAULT_TEST, '0');",
+    "  assert.equal(process.env.SHALL_LOCAL_PIPELINE_ISOLATION, '1');",
+    "  assert.ok(process.env.SHALL_DATA_DIR && process.env.SHALL_DATA_DIR.includes('shall-local-pipeline-'));",
+    "  assert.ok(process.env.HOME && process.env.HOME.includes('shall-local-pipeline-'));",
+    "  if (process.env.W658_ORIGINAL_HOME) assert.notEqual(process.env.HOME, process.env.W658_ORIGINAL_HOME);",
+    '});',
+    '',
+  ].join('\n');
+}
+
+function browserEnvTestSource() {
+  return [
+    "import { test } from 'node:test';",
+    "import assert from 'node:assert/strict';",
+    "test('browser step exports chromium and playwright paths', () => {",
+    '  assert.ok(process.env.SHALL_CHROME_PATH);',
+    '  assert.ok(process.env.CHROME_PATH);',
+    '  assert.ok(process.env.SHALL_PLAYWRIGHT_CORE_PATH);',
+    '  assert.equal(process.env.SHALL_CHROME_PATH, process.env.CHROME_PATH);',
+    '});',
+    '',
+  ].join('\n');
+}
+
+function fakeMigrateSource() {
+  return [
+    "import { writeFileSync } from 'node:fs';",
+    "export function openStore(dbPath) { writeFileSync(dbPath, 'fixture-temp-db'); return { close() {} }; }",
+    "export function migrate() { return ['0001-fixture', '0002-fixture']; }",
+    '',
+  ].join('\n');
+}
+
+function makeFixture() {
+  const dir = mkdtempSync(path.join(tmpdir(), 'w658-local-pipeline-'));
+  const repo = path.join(dir, 'repo');
+  write(path.join(repo, 'package.json'), `${JSON.stringify({
+    name: 'w658-fixture',
+    version: '0.0.0',
+    private: true,
+    type: 'module',
+    engines: { node: '>=22.5' },
+    scripts: {},
+  }, null, 2)}\n`);
+  write(path.join(repo, 'package-lock.json'), `${JSON.stringify({
+    name: 'w658-fixture',
+    version: '0.0.0',
+    lockfileVersion: 3,
+    requires: true,
+    packages: { '': { name: 'w658-fixture', version: '0.0.0' } },
+  }, null, 2)}\n`);
+  write(path.join(repo, 'README.md'), '# w658 fixture\n');
+  write(path.join(repo, 'test/sample.test.js'), passTestSource('sample'));
+  write(path.join(repo, 'test/iso.test.js'), isolationTestSource());
+  mkdirSync(path.join(repo, 'scripts/local'), { recursive: true });
+  cpSync(SECRET_SCAN, path.join(repo, 'scripts/secret-scan.mjs'));
+  cpSync(PRIVACY_SCAN, path.join(repo, 'scripts/privacy-scan.mjs'));
+  cpSync(SECURITY, path.join(repo, 'scripts/local/security-scan.mjs'));
+  gitOk(repo, ['init', '-q', '-b', 'fixture-base']);
+  commitAll(repo, 'fixture init');
+  return {
+    dir,
+    repo,
+    cleanup() {
+      rmSync(dir, { recursive: true, force: true });
+    },
+  };
+}
+
+test('help and --list describe all five levels without running any check', () => {
+  const help = runNode([PIPELINE, '--help']);
+  assert.equal(help.status, 0);
+  for (const level of ['L0', 'L1', 'L2', 'L3', 'L4']) assert.match(help.stdout, new RegExp(level));
+  assert.match(help.stdout, /Keychain/);
+  assert.match(help.stdout, /--test-files/);
+
+  const list = runNode([PIPELINE, '--list']);
+  assert.equal(list.status, 0);
+  for (const level of ['L0', 'L1', 'L2', 'L3', 'L4']) assert.match(list.stdout, new RegExp(`^${level}  `, 'm'));
+
+  const listJson = runNode([PIPELINE, '--list', '--json']);
+  assert.equal(listJson.status, 0);
+  assert.equal(parseJson(listJson).levels.length, 5);
+
+  const levelHelp = runNode([PIPELINE, 'L1', '--help']);
+  assert.equal(levelHelp.status, 0);
+  assert.match(levelHelp.stdout, /^L1:/m);
+
+  const securityHelp = runNode([SECURITY, '--help']);
+  assert.equal(securityHelp.status, 0);
+  assert.match(securityHelp.stdout, /shall\.local-security-scan\.v1/);
+
+  const unknown = runNode([PIPELINE, 'L9']);
+  assert.equal(unknown.status, 2);
+  assert.match(unknown.stderr, /unknown level/);
+});
+
+test('L0 fails closed when the workflow validator is absent, then passes when it exists (JSON fields intact)', () => {
+  const fx = makeFixture();
+  try {
+    const absent = runPipeline('L0', ['--json', '--no-privacy'], { cwd: fx.repo });
+    assert.equal(absent.status, 3, absent.stderr);
+    const r = parseJson(absent);
+    assert.ok(r, 'L0 must print JSON with --json');
+    for (const key of ['level', 'commands', 'durationMs', 'exitCode', 'failures', 'missingPrerequisites', 'skips']) {
+      assert.ok(key in r, `missing JSON field: ${key}`);
+    }
+    assert.equal(r.level, 'L0');
+    assert.equal(r.status, 'not-verified');
+    assert.equal(r.exitCode, 3);
+    assert.equal(r.verified, false);
+    assert.ok(Array.isArray(r.commands) && r.commands.length > 0);
+    assert.deepEqual(r.failures, []);
+    assert.ok(r.missingPrerequisites.some((item) => item.id === 'workflow-trigger-validator' && item.blocking === true));
+    assert.ok(r.skips.some((item) => item.id === 'workflow-triggers' && item.blocking === true));
+    assert.ok(r.commands.some((item) => item.id === 'secret-scan' && item.exitCode === 0));
+    assert.ok(r.commands.filter((item) => item.argv?.includes('--check')).length >= 1);
+    assert.equal(r.verifiedChecks.includes('workflow-triggers'), false, 'a skip is never verified');
+    assert.ok(r.notApplicable.some((item) => item.id === 'lint'));
+    assert.ok(r.notApplicable.some((item) => item.id === 'types'));
+
+    write(path.join(fx.repo, 'scripts/ci/verify-workflow-triggers.mjs'), "console.log('fixture trigger validator ok');\n");
+    const present = runPipeline('L0', ['--json'], { cwd: fx.repo });
+    assert.equal(present.status, 0, present.stderr);
+    const r2 = parseJson(present);
+    assert.equal(r2.status, 'passed');
+    assert.equal(r2.verified, true);
+    assert.equal(r2.exitCode, 0);
+    assert.deepEqual(r2.failures, []);
+    assert.ok(r2.verifiedChecks.includes('workflow-triggers'));
+    assert.ok(r2.commands.some((item) => item.id === 'workflow-triggers' && item.exitCode === 0));
+    assert.equal(r2.missingPrerequisites.some((item) => item.blocking === true), false);
+    // The fixture ships the privacy scanner: it is advisory and never verified clean.
+    assert.ok(r2.steps.some((item) => item.id === 'privacy-scan' && item.advisory === true));
+    assert.equal(r2.verifiedChecks.includes('privacy-scan'), false);
+  } finally {
+    fx.cleanup();
+  }
+});
+
+test('L0 returns exit 1 with structured failure JSON when a JS syntax check fails', () => {
+  const fx = makeFixture();
+  try {
+    write(path.join(fx.repo, 'scripts/ci/verify-workflow-triggers.mjs'), 'process.exit(0);\n');
+    write(path.join(fx.repo, 'scripts/broken.mjs'), 'export const = ;\n');
+    const result = runPipeline('L0', ['--json', '--no-privacy'], { cwd: fx.repo });
+    assert.equal(result.status, 1);
+    const r = parseJson(result);
+    assert.ok(r);
+    assert.equal(r.status, 'failed');
+    assert.equal(r.exitCode, 1);
+    assert.equal(r.verified, false);
+    assert.ok(r.failures.some((item) => item.stepId === 'syntax:scripts/broken.mjs'));
+    assert.ok(r.commands.some((item) => item.id === 'syntax:scripts/broken.mjs' && item.exitCode !== 0));
+    assert.equal(typeof r.durationMs, 'number');
+  } finally {
+    fx.cleanup();
+  }
+});
+
+test('L1 refuses no selection, globs without opt-in, directories and non-test files (never runs a suite)', () => {
+  const fx = makeFixture();
+  try {
+    const cases = [
+      [],
+      ['--json'],
+      ['--test-files', 'test/*.test.js', '--json'],
+      ['--files', 'scripts/secret-scan.mjs', '--json'],
+      ['--files', 'test', '--json'],
+      ['--files', 'test/missing.test.js', '--json'],
+      ['--files', '../escape.test.js', '--json'],
+      ['--since', 'not-a-sha', '--json'],
+    ];
+    for (const args of cases) {
+      const result = runPipeline('L1', args, { cwd: fx.repo });
+      assert.equal(result.status, 2, `expected usage exit 2 for ${JSON.stringify(args)}: ${result.stderr}`);
+      if (args.includes('--json')) {
+        const r = parseJson(result);
+        assert.ok(r, `usage error must still emit JSON for ${JSON.stringify(args)}`);
+        assert.equal(r.status, 'usage-error');
+        assert.equal(r.exitCode, 2);
+        assert.deepEqual(r.commands, []);
+      }
+      assert.equal(/--test-timeout=120000/.test(result.stdout), false, 'no test command may run for an invalid selection');
+    }
+
+    // Explicit glob opt-in is the only way to expand a glob; it still runs only matched tests.
+    const explicitGlob = runPipeline('L1', ['--test-files', 'test/*.test.js', '--allow-glob', '--json'], { cwd: fx.repo });
+    assert.equal(explicitGlob.status, 0, explicitGlob.stderr);
+    const expanded = parseJson(explicitGlob);
+    assert.deepEqual(expanded.selectedTestFiles, ['test/iso.test.js', 'test/sample.test.js']);
+  } finally {
+    fx.cleanup();
+  }
+});
+
+test('L1 runs only the explicit test, uses keychain-free temp isolation, and leaves the source tree untouched', () => {
+  const fx = makeFixture();
+  try {
+    const beforeStatus = gitOk(fx.repo, ['status', '--porcelain']);
+    const beforeSample = readFileSync(path.join(fx.repo, 'test/sample.test.js'), 'utf8');
+    const beforePackage = readFileSync(path.join(fx.repo, 'package.json'), 'utf8');
+
+    const result = runPipeline('L1', ['--test-files', 'test/sample.test.js', '--json'], {
+      cwd: fx.repo,
+      env: { W658_ORIGINAL_HOME: process.env.HOME ?? '' },
+    });
+    assert.equal(result.status, 0, result.stderr);
+    const r = parseJson(result);
+    assert.equal(r.status, 'passed');
+    assert.equal(r.verified, true);
+    assert.equal(r.exitCode, 0);
+    assert.deepEqual(r.selectedTestFiles, ['test/sample.test.js']);
+    assert.equal(r.commands.length, 1);
+    const command = r.commands[0];
+    assert.equal(command.id, 'tests');
+    assert.equal(command.exitCode, 0);
+    assert.ok(command.argv.includes('--test'));
+    assert.ok(command.argv.includes('--test-concurrency=1'));
+    assert.ok(command.argv.includes('--test-timeout=120000'));
+    assert.ok(command.argv.includes('test/sample.test.js'));
+    assert.equal(command.argv.includes('test/iso.test.js'), false, 'unselected tests must not run');
+    assert.equal(r.isolation.keychainDisabled, true);
+    assert.equal(existsSync(r.isolation.root), false, 'throwaway isolation dir is cleaned');
+
+    // A selected fixture test asserts the throwaway HOME/SHALL_DATA_DIR and keychain-disabled env.
+    const isoRun = runPipeline('L1', ['--test-files', 'test/iso.test.js', '--json'], {
+      cwd: fx.repo,
+      env: { W658_ORIGINAL_HOME: process.env.HOME ?? '' },
+    });
+    assert.equal(isoRun.status, 0, isoRun.stderr);
+
+    // Nothing in the source tree changed and no untracked files appeared.
+    assert.equal(readFileSync(path.join(fx.repo, 'test/sample.test.js'), 'utf8'), beforeSample);
+    assert.equal(readFileSync(path.join(fx.repo, 'package.json'), 'utf8'), beforePackage);
+    assert.equal(gitOk(fx.repo, ['status', '--porcelain']), beforeStatus);
+  } finally {
+    fx.cleanup();
+  }
+});
+
+test('L1 returns exit 1 with failure details and bounded output tails when a selected test fails', () => {
+  const fx = makeFixture();
+  try {
+    write(path.join(fx.repo, 'test/fail.test.js'), failTestSource());
+    const result = runPipeline('L1', ['--test-files', 'test/fail.test.js', '--json'], { cwd: fx.repo });
+    assert.equal(result.status, 1);
+    const r = parseJson(result);
+    assert.equal(r.status, 'failed');
+    assert.equal(r.exitCode, 1);
+    assert.equal(r.verified, false);
+    assert.equal(r.commands[0].status, 'failed');
+    assert.notEqual(r.commands[0].exitCode, 0);
+    assert.ok(r.failures.some((item) => item.stepId === 'tests'));
+    assert.equal(typeof r.commands[0].stderrTail, 'string');
+    assert.ok(r.commands[0].stderrTail.length <= 3000);
+  } finally {
+    fx.cleanup();
+  }
+});
+
+test('L1 --since selects changed and untracked test files only', () => {
+  const fx = makeFixture();
+  try {
+    const base = gitOk(fx.repo, ['rev-parse', 'HEAD']);
+    write(path.join(fx.repo, 'test/changed.test.js'), passTestSource('changed'));
+    commitAll(fx.repo, 'add changed test');
+
+    const result = runPipeline('L1', ['--since', base, '--json'], { cwd: fx.repo });
+    assert.equal(result.status, 0, result.stderr);
+    const r = parseJson(result);
+    assert.deepEqual(r.selectedTestFiles, ['test/changed.test.js']);
+    assert.ok(r.commands[0].argv.includes('test/changed.test.js'));
+    assert.equal(r.commands[0].argv.includes('test/sample.test.js'), false);
+
+    write(path.join(fx.repo, 'test/untracked.test.js'), passTestSource('untracked'));
+    const second = runPipeline('L1', ['--since', base, '--json'], { cwd: fx.repo });
+    assert.equal(second.status, 0, second.stderr);
+    const r2 = parseJson(second);
+    assert.deepEqual(r2.selectedTestFiles, ['test/changed.test.js', 'test/untracked.test.js']);
+  } finally {
+    fx.cleanup();
+  }
+});
+
+test('L2 refuses the main checkout and runs only inside a linked worker worktree with temp isolation', () => {
+  const fx = makeFixture();
+  try {
+    const mainRefused = runPipeline('L2', ['--test-files', 'test/iso.test.js', '--json'], { cwd: fx.repo });
+    assert.equal(mainRefused.status, 2);
+    const refused = parseJson(mainRefused);
+    assert.ok(refused);
+    assert.equal(refused.status, 'usage-error');
+    assert.deepEqual(refused.commands, []);
+    assert.match(mainRefused.stderr, /main checkout|linked worktree/i);
+
+    const worktree = path.join(fx.dir, 'worker-wt');
+    gitOk(fx.repo, ['worktree', 'add', '-q', '-b', 'worker/fixture', worktree, 'HEAD']);
+    const before = gitOk(fx.repo, ['status', '--porcelain']);
+    const env = { W658_ORIGINAL_HOME: process.env.HOME ?? '' };
+    const ok = runPipeline('L2', ['--test-files', 'test/iso.test.js', '--json'], { cwd: worktree, env });
+    assert.equal(ok.status, 0, ok.stderr);
+    const r = parseJson(ok);
+    assert.equal(r.level, 'L2');
+    assert.equal(r.status, 'passed');
+    assert.equal(r.verified, true);
+    assert.equal(r.worktree, realpathSync(worktree));
+    assert.equal(r.isLinkedWorktree, true);
+    assert.equal(r.isolation.keychainDisabled, true);
+    assert.ok(r.commands[0].argv.includes('--test-concurrency=1'));
+    assert.equal(existsSync(r.isolation.root), false, 'throwaway isolation dir is cleaned');
+    assert.equal(gitOk(fx.repo, ['status', '--porcelain']), before, 'main checkout is untouched');
+
+    const viaFlag = runPipeline('L2', ['--worktree', worktree, '--test-files', 'test/iso.test.js', '--json'], { cwd: fx.repo, env });
+    assert.equal(viaFlag.status, 0, viaFlag.stderr);
+    assert.equal(parseJson(viaFlag).worktree, realpathSync(worktree));
+  } finally {
+    fx.cleanup();
+  }
+});
+
+test('L3 runs security, targeted tests and temp-DB migrations against the integrated SHA without touching repo data', () => {
+  const fx = makeFixture();
+  try {
+    write(path.join(fx.repo, 'packages/shall-store/src/migrate.js'), fakeMigrateSource());
+    commitAll(fx.repo, 'add fixture migrate module');
+    const head = gitOk(fx.repo, ['rev-parse', 'HEAD']);
+
+    const result = runPipeline('L3', [
+      '--sha', head,
+      '--steps', 'security,tests,migrations',
+      '--test-files', 'test/sample.test.js',
+      '--json',
+    ], { cwd: fx.repo });
+    assert.equal(result.status, 0, `${result.stderr}\n${result.stdout.slice(0, 2000)}`);
+    const r = parseJson(result);
+    assert.equal(r.level, 'L3');
+    assert.equal(r.status, 'passed');
+    assert.equal(r.verified, true);
+    assert.equal(r.exitCode, 0);
+    assert.equal(r.sha, head);
+    assert.equal(r.requestedSha, head);
+    assert.deepEqual(r.requestedSteps, ['security', 'tests', 'migrations']);
+    assert.deepEqual(r.notRequestedSteps, ['build', 'browser']);
+    const ids = r.commands.map((item) => item.id);
+    assert.ok(ids.includes('security'));
+    assert.ok(ids.includes('tests'));
+    assert.ok(ids.includes('migrations'));
+
+    const tests = r.commands.find((item) => item.id === 'tests');
+    assert.ok(tests.argv.includes('--test-concurrency=2'));
+    assert.ok(tests.argv.includes('--test-timeout=120000'));
+    assert.ok(tests.argv.includes('test/sample.test.js'));
+    assert.equal(tests.argv[0], process.execPath, 'fixture lacks the CI budget wrapper, so node --test runs directly');
+
+    assert.equal(r.security.secretScan.status, 'passed');
+    assert.equal(r.security.networkUsed, false);
+    assert.ok(r.security.counts.secretScan.scannedFiles >= 1);
+    assert.ok(r.security.privacy.history.commitsScanned >= 1);
+    assert.ok(Array.isArray(r.security.missingPrerequisites));
+    assert.ok(r.security.missingPrerequisites.some((item) => item.id === 'npm-audit' && item.blocking === false));
+
+    const migrationStep = r.steps.find((item) => item.id === 'migrations');
+    assert.equal(migrationStep.status, 'passed');
+    assert.equal(migrationStep.applied, 2);
+    assert.equal(migrationStep.insideRepo, false);
+    assert.ok(migrationStep.dbPath.startsWith(r.isolation.root));
+    assert.equal(existsSync(migrationStep.dbPath), false, 'temp DB is cleaned up');
+    assert.equal(existsSync(path.join(fx.repo, 'data')), false, 'the default repo data dir is never created');
+    assert.equal(gitOk(fx.repo, ['status', '--porcelain']), '', 'repo stays clean');
+
+    const mismatch = runPipeline('L3', [
+      '--sha', '0000000', '--steps', 'tests', '--test-files', 'test/sample.test.js', '--json',
+    ], { cwd: fx.repo });
+    assert.equal(mismatch.status, 2);
+    const m = parseJson(mismatch);
+    assert.equal(m.status, 'usage-error');
+    assert.deepEqual(m.commands, []);
+
+    const pkg = JSON.parse(readFileSync(path.join(fx.repo, 'package.json'), 'utf8'));
+    pkg.scripts.build = "node -e \"console.log('fixture build ok')\"";
+    write(path.join(fx.repo, 'package.json'), `${JSON.stringify(pkg, null, 2)}\n`);
+    const built = runPipeline('L3', ['--steps', 'build', '--json'], { cwd: fx.repo });
+    assert.equal(built.status, 0, built.stderr);
+    const rb = parseJson(built);
+    assert.ok(rb.verifiedChecks.includes('build'));
+    assert.ok(rb.commands.some((item) => item.id === 'build' && item.exitCode === 0));
+  } finally {
+    fx.cleanup();
+  }
+});
+
+test('L3 browser E2E is prerequisite-gated: missing prerequisites exit 3 without running, present prerequisites run', () => {
+  const fx = makeFixture();
+  try {
+    write(path.join(fx.repo, 'test/browser-e2e.test.js'), browserEnvTestSource());
+    commitAll(fx.repo, 'add browser e2e fixture');
+
+    const missing = runPipeline('L3', [
+      '--steps', 'tests,browser',
+      '--test-files', 'test/browser-e2e.test.js',
+      '--chromium', path.join(fx.dir, 'missing-chrome'),
+      '--playwright-core', path.join(fx.dir, 'missing-pw'),
+      '--json',
+    ], { cwd: fx.repo });
+    assert.equal(missing.status, 3, missing.stderr);
+    const rm = parseJson(missing);
+    assert.equal(rm.status, 'not-verified');
+    assert.equal(rm.verified, false);
+    assert.ok(rm.missingPrerequisites.some((item) => item.id === 'chromium' && item.blocking === true));
+    assert.ok(rm.missingPrerequisites.some((item) => item.id === 'playwright-core' && item.blocking === true));
+    assert.ok(rm.skips.some((item) => item.id === 'browser-e2e' && item.blocking === true));
+    assert.deepEqual(rm.commands, [], 'browser test must not execute while prerequisites are missing');
+    assert.equal(rm.verifiedChecks.includes('browser-e2e'), false);
+    assert.ok(rm.notApplicable.some((item) => item.id === 'tests'));
+
+    const fakeChrome = path.join(fx.dir, 'fake-chrome');
+    writeFileSync(fakeChrome, '#!/bin/sh\nexit 0\n');
+    chmodSync(fakeChrome, 0o755);
+    const fakePlaywright = path.join(fx.dir, 'fake-playwright-core');
+    write(path.join(fakePlaywright, 'package.json'), `${JSON.stringify({ name: 'playwright-core', version: '0.0.0' })}\n`);
+
+    const present = runPipeline('L3', [
+      '--steps', 'tests,browser',
+      '--test-files', 'test/browser-e2e.test.js',
+      '--chromium', fakeChrome,
+      '--playwright-core', fakePlaywright,
+      '--json',
+    ], { cwd: fx.repo });
+    assert.equal(present.status, 0, present.stderr);
+    const rp = parseJson(present);
+    assert.equal(rp.verified, true);
+    assert.ok(rp.verifiedChecks.includes('browser-e2e'));
+    const browserCommand = rp.commands.find((item) => item.id === 'browser-e2e');
+    assert.ok(browserCommand);
+    assert.ok(browserCommand.argv.includes('test/browser-e2e.test.js'));
+    assert.ok(browserCommand.argv.includes('--test-concurrency=1'));
+
+    // A selected browser test without the browser step is skipped (blocking), not executed unguarded.
+    const notRequested = runPipeline('L3', [
+      '--steps', 'tests', '--test-files', 'test/browser-e2e.test.js', '--json',
+    ], { cwd: fx.repo });
+    assert.equal(notRequested.status, 3, notRequested.stderr);
+    const nr = parseJson(notRequested);
+    assert.ok(nr.skips.some((item) => item.id === 'browser-e2e' && item.blocking === true));
+    assert.deepEqual(nr.commands, []);
+  } finally {
+    fx.cleanup();
+  }
+});
+
+test('security-scan wrapper reports counts/exit codes offline and blocks on tracked-tree secret findings', () => {
+  const fx = makeFixture();
+  try {
+    const wrapper = path.join(fx.repo, 'scripts/local/security-scan.mjs');
+    const cleanEnv = { ...process.env };
+    delete cleanEnv.NODE_TEST_CONTEXT;
+    const ok = spawnSync(process.execPath, [wrapper, '--json', '--history=5'], { cwd: fx.repo, encoding: 'utf8', timeout: 60000, maxBuffer: 32 * 1024 * 1024, env: cleanEnv });
+    assert.equal(ok.status, 0, ok.stderr);
+    const r = parseJson(ok);
+    assert.ok(r, `security wrapper must emit JSON (stdout=${String(ok.stdout).slice(0, 300)} stderr=${String(ok.stderr).slice(0, 300)})`);
+    assert.equal(r.schema, 'shall.local-security-scan.v1');
+    assert.equal(r.networkUsed, false);
+    assert.equal(r.status, 'passed');
+    assert.equal(r.verifiedChecks.includes('secret-scan'), true);
+    assert.equal(r.secretScan.status, 'passed');
+    assert.ok(r.secretScan.scannedFiles >= 1);
+    assert.equal(typeof r.privacy.tree.findings, 'number');
+    assert.ok(r.privacy.history.commitsScanned >= 1);
+    assert.ok(r.missingPrerequisites.some((item) => item.id === 'npm-audit' && item.blocking === false));
+    assert.equal(r.commands.some((item) => item.command.includes('audit')), false, 'npm audit is opt-in only');
+    assert.ok(r.commands.some((item) => item.id === 'secret-scan'));
+    assert.ok(r.commands.some((item) => item.id === 'privacy-scan' && item.advisory === true));
+
+    // Synthetic credential-shaped fixture makes the blocking current-tree secret gate exit 1.
+    writeFileSync(path.join(fx.repo, 'leak.txt'), ['AKIA', 'ABCDEFGHIJKLMNOP'].join(''));
+    const bad = runNode([wrapper, '--json', '--no-history', '--no-deps'], { cwd: fx.repo });
+    assert.equal(bad.status, 1);
+    const rb = parseJson(bad);
+    assert.equal(rb.status, 'failed');
+    assert.ok(rb.secretScan.findings >= 1);
+    assert.ok(rb.failures.some((item) => item.stepId === 'secret-scan'));
+    assert.equal(rb.secretScan.findings, 1);
+  } finally {
+    fx.cleanup();
+  }
+});
+
+test('L4 --plan is validated, plan-only, and never invokes docker build/run (fake engine log)', () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'w658-l4-plan-'));
+  try {
+    const bin = path.join(dir, 'bin');
+    mkdirSync(bin, { recursive: true });
+    const log = path.join(dir, 'docker.log');
+    const docker = path.join(bin, 'docker');
+    writeFileSync(docker, [
+      '#!/bin/sh',
+      'printf "%s\\n" "$*" >> "$W658_DOCKER_LOG"',
+      'case "$1" in info) printf "27.0.0\\n"; exit 0 ;; esac',
+      'exit 0',
+      '',
+    ].join('\n'));
+    chmodSync(docker, 0o755);
+    const env = { PATH: `${bin}:${process.env.PATH}`, W658_DOCKER_LOG: log };
+
+    const result = runNode([PIPELINE, 'L4', '--plan', '--json'], { cwd: ROOT, env });
+    assert.equal(result.status, 0, result.stderr);
+    const r = parseJson(result);
+    assert.equal(r.level, 'L4');
+    assert.equal(r.status, 'plan-only');
+    assert.equal(r.exitCode, 0);
+    assert.equal(r.planOnly, true);
+    assert.equal(r.executed, false);
+    assert.equal(r.verified, false);
+    assert.deepEqual(r.commands, []);
+    assert.equal(r.planValidation.ok, true, JSON.stringify(r.planValidation.checks.filter((item) => !item.ok)));
+    assert.deepEqual(r.plan.steps.map((item) => item.id), ['clean-checkout', 'build-image', 'run-full-regression', 'cleanup']);
+
+    const shell = r.plan.shell;
+    assert.match(shell, /--network none/);
+    assert.match(shell, /--cpus 2\b/);
+    assert.match(shell, /--memory 10g\b/);
+    assert.match(shell, /--pids-limit 512\b/);
+    assert.match(shell, /scripts\/local\/l4\.Dockerfile/);
+    assert.match(shell, /scripts\/local\/l4-container\.sh/);
+
+    const dockerfile = r.plan.dockerfile.content;
+    assert.match(dockerfile, /^FROM node:24-bookworm$/m);
+    assert.match(dockerfile, /npm ci --ignore-scripts --no-audit --no-fund/);
+    assert.match(dockerfile, /node_modules\/playwright-core\/cli\.js install --with-deps chromium/);
+    const containerScript = r.plan.containerScript.content;
+    assert.match(containerScript, /node scripts\/secret-scan\.mjs/);
+    assert.match(containerScript, /run-budgeted-tests\.mjs/);
+    assert.match(containerScript, /apps\/local-runtime\/test\/\*\.test\.js packages\/\*\/test\/\*\.test\.js/);
+    assert.match(containerScript, /git archive --format=tar\.gz --prefix=shall-control-center\//);
+    assert.match(containerScript, /scripts\/shall\.mjs --version/);
+
+    const containerCommands = r.plan.containerCommands.map((item) => item.command).join('\n');
+    assert.match(containerCommands, /run-budgeted-tests\.mjs -- node --test --test-concurrency=2 --test-timeout=120000 apps\/local-runtime\/test\/\*\.test\.js packages\/\*\/test\/\*\.test\.js/);
+    assert.match(containerCommands, /git archive --format=tar\.gz --prefix=shall-control-center\//);
+    assert.match(containerCommands, /scripts\/shall\.mjs --version/);
+    assert.equal(r.resources.cpus, 2);
+    assert.equal(r.resources.memory, '10g');
+    assert.equal(r.resources.pidsLimit, 512);
+    assert.equal(r.resources.maxContainers, 1);
+    assert.equal(r.resources.maxHeavySuites, 1);
+
+    const logged = existsSync(log) ? readFileSync(log, 'utf8') : '';
+    assert.ok(logged.includes('info'), 'engine availability is probed');
+    for (const line of logged.split('\n').filter(Boolean)) {
+      assert.equal(/^(run|build|image|exec|create)\b/.test(line), false, `L4 --plan must not invoke: ${line}`);
+    }
+
+    // Omitting --plan also defaults to plan-only execution.
+    const defaulted = runNode([PIPELINE, 'L4', '--json'], { cwd: ROOT, env });
+    assert.equal(defaulted.status, 0, defaulted.stderr);
+    assert.equal(parseJson(defaulted).executed, false);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('L4 --execute refuses an unavailable container engine without launching any container', () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'w658-l4-exec-'));
+  try {
+    const bin = path.join(dir, 'bin');
+    mkdirSync(bin, { recursive: true });
+    const log = path.join(dir, 'docker.log');
+    const docker = path.join(bin, 'docker');
+    writeFileSync(docker, [
+      '#!/bin/sh',
+      'printf "%s\\n" "$*" >> "$W658_DOCKER_LOG"',
+      'exit 1',
+      '',
+    ].join('\n'));
+    chmodSync(docker, 0o755);
+    const result = runNode([PIPELINE, 'L4', '--execute', '--json'], {
+      cwd: ROOT,
+      env: { PATH: `${bin}:${process.env.PATH}`, W658_DOCKER_LOG: log },
+    });
+    assert.equal(result.status, 3, result.stderr);
+    const r = parseJson(result);
+    assert.equal(r.status, 'not-verified');
+    assert.equal(r.executed, false);
+    assert.equal(r.verified, false);
+    assert.ok(r.skips.some((item) => item.id === 'execute-l4' && item.blocking === true));
+    assert.ok(r.missingPrerequisites.some((item) => item.id === 'container-engine' && item.blocking === true));
+    const logged = readFileSync(log, 'utf8');
+    for (const line of logged.split('\n').filter(Boolean)) {
+      assert.equal(/^(run|build)\b/.test(line), false, 'no heavy container command may run when the engine is unavailable');
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

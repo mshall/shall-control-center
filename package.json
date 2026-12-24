@@ -15,7 +15,13 @@
     "check:help": "node scripts/check-help-coverage.mjs",
     "secret-scan": "node scripts/secret-scan.mjs",
     "test": "npm test --workspaces --if-present",
-    "migrate": "node packages/shall-store/src/migrate.js"
+    "migrate": "node packages/shall-store/src/migrate.js",
+    "local:l0": "node scripts/local/pipeline.mjs L0",
+    "local:l1": "node scripts/local/pipeline.mjs L1",
+    "local:l2": "node scripts/local/pipeline.mjs L2",
+    "local:l3": "node scripts/local/pipeline.mjs L3",
+    "local:l4": "node scripts/local/pipeline.mjs L4",
+    "local:security": "node scripts/local/security-scan.mjs"
   },
   "engines": {
     "node": ">=22.5"
