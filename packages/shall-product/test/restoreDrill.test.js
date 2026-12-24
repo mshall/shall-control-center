@@ -1235,3 +1235,41 @@ test('W694: pending approved goal_approvals reconciliation blocks the drill; zer
   assertBlocked(contradictoryReport, I.GOAL_APPROVALS_PENDING_OWNER_RECONCILIATION);
   assert.equal(contradictoryReport.checks.goalApprovals.pendingOwnerReconciliation, true);
 });
+
+test('R02-RESTORE-REAPPROVAL: the optional restoreEpoch (goal-approval watermark) is carried and validated; malformed epochs fail closed', () => {
+  // Facts produced before the epoch existed (and bare unit-test evidence) stay
+  // valid evidence: the field is optional, and a missing epoch is reported as null.
+  const legacy = evaluateRestoreRehearsal(makeEvidence(), NOW1);
+  assert.equal(legacy.verdict, 'pass');
+  assert.equal(legacy.checks.goalApprovals.restoreEpoch, null);
+
+  // A clean fact with the sealed watermark passes and reports it.
+  const withEpoch = makeEvidence();
+  withEpoch.goalApprovalReconciliation.restoreEpoch = 7;
+  const clean = evaluateRestoreRehearsal(withEpoch, NOW1);
+  assert.equal(clean.verdict, 'pass');
+  assert.equal(clean.checks.goalApprovals.restoreEpoch, 7);
+  assert.equal(clean.checks.goalApprovals.evaluated, true);
+
+  // A pending fact with an epoch still blocks (pending semantics are unchanged).
+  const pending = makeEvidence();
+  pending.goalApprovalReconciliation = {
+    schema: RESTORE_DRILL_GOAL_APPROVAL_RECONCILIATION_SCHEMA,
+    pendingOwnerReconciliation: true,
+    pendingDecisions: 1,
+    pendingGoals: [{ goalId: 'goal-paused', scopes: ['resume'] }],
+    restoreEpoch: 7,
+  };
+  const pendingReport = evaluateRestoreRehearsal(pending, NOW1);
+  assertBlocked(pendingReport, I.GOAL_APPROVALS_PENDING_OWNER_RECONCILIATION);
+  assert.equal(pendingReport.checks.goalApprovals.restoreEpoch, 7);
+
+  for (const bad of [-1, 1.5, '7', null, Number.MAX_SAFE_INTEGER + 1]) {
+    const evidence = makeEvidence();
+    evidence.goalApprovalReconciliation.restoreEpoch = bad;
+    const report = evaluateRestoreRehearsal(evidence, NOW1);
+    assertBlocked(report, I.GOAL_APPROVAL_RECONCILIATION_INVALID);
+    assert.equal(report.checks.goalApprovals.evaluated, false);
+    assert.equal(report.checks.goalApprovals.restoreEpoch, null);
+  }
+});

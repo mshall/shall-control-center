@@ -2157,9 +2157,12 @@ function checkRuntime(input, add) {
  * DB and seals it in the runtime manifest. The fact is REQUIRED evidence:
  * omitting or malforming it adds an explicit blocker (fail closed). When the
  * latest decision for any (goal, revision_hash, scope) of ANY goal's CURRENT
- * revision is 'approved', an explicit owner transition could still satisfy the
- * GoalService approval gate (draft activate, archive/restore, paused resume,
- * verifying complete): the drill must block instead of claiming pass.
+ * revision is 'approved', it is a pre-restore decision: the restore hardening
+ * pass records the highest goal_approvals rowid in PRAGMA user_version (sealed
+ * as `restoreEpoch`) and GoalService accepts only approvals with a later rowid,
+ * so an explicit owner transition can no longer satisfy the gate with it. The
+ * drill still blocks pending fresh explicit owner approval instead of claiming
+ * pass.
  */
 function checkGoalApprovalReconciliation(input, add) {
   const facts = isPlainObject(input) ? input.goalApprovalReconciliation : undefined;
@@ -2171,6 +2174,7 @@ function checkGoalApprovalReconciliation(input, add) {
       pendingOwnerReconciliation: null,
       pendingDecisions: null,
       pendingGoalIds: [],
+      restoreEpoch: null,
     };
   }
   const validPendingGoals = Array.isArray(facts?.pendingGoals)
@@ -2183,7 +2187,8 @@ function checkGoalApprovalReconciliation(input, add) {
     || typeof facts.pendingOwnerReconciliation !== 'boolean'
     || !isSafeNonNegativeInteger(facts.pendingDecisions)
     || !Array.isArray(facts.pendingGoals)
-    || !validPendingGoals) {
+    || !validPendingGoals
+    || (facts.restoreEpoch !== undefined && !isSafeNonNegativeInteger(facts.restoreEpoch))) {
     add(I.GOAL_APPROVAL_RECONCILIATION_INVALID,
       'goal-approval reconciliation facts are malformed; no pass is claimed', {});
     return {
@@ -2191,6 +2196,7 @@ function checkGoalApprovalReconciliation(input, add) {
       pendingOwnerReconciliation: null,
       pendingDecisions: null,
       pendingGoalIds: [],
+      restoreEpoch: null,
     };
   }
   const pendingGoalIds = [];
@@ -2204,7 +2210,7 @@ function checkGoalApprovalReconciliation(input, add) {
     || facts.pendingDecisions > 0 || pendingGoalIds.length > 0;
   if (pending) {
     add(I.GOAL_APPROVALS_PENDING_OWNER_RECONCILIATION,
-      `restored append-only goal_approvals still hold approved decision(s) for the current revision of ${pendingGoalIds.length} goal(s); explicit owner reconciliation is required before this restore can pass`, {
+      `restored append-only goal_approvals still hold approved pre-restore decision(s) for the current revision of ${pendingGoalIds.length} goal(s); they are outside the restore epoch (${facts.restoreEpoch ?? 'not supplied'}) and no longer satisfy a GoalService approval gate — fresh explicit owner approval is required before this restore can pass`, {
         pendingDecisions: facts.pendingDecisions,
         pendingGoalIds,
       });
@@ -2214,6 +2220,7 @@ function checkGoalApprovalReconciliation(input, add) {
     pendingOwnerReconciliation: pending,
     pendingDecisions: facts.pendingDecisions,
     pendingGoalIds,
+    restoreEpoch: facts.restoreEpoch ?? null,
   };
 }
 

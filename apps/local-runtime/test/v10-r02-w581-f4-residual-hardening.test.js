@@ -7,9 +7,12 @@
 // Advances the w680 26-table policy to 39 tables by hardening the 13 residual
 // live-ish authority/claim tables with UPDATE-only rules (row counts and SQLite
 // invariants preserved), and adds an explicit restore-drill BLOCKER for the
-// immutable, append-only goal_approvals history: an approved current-revision
-// decision for a paused goal still satisfies GoalService's approval gate after
-// an explicit owner resume, so the restore drill must not pass silently.
+// immutable, append-only goal_approvals history: the restore drill must block
+// until fresh explicit owner approval. R02-RESTORE-REAPPROVAL (W696) additionally
+// makes the runtime enforce it: restore hardening records the highest
+// goal_approvals.rowid in PRAGMA user_version and GoalService accepts only
+// approvals appended after that restore epoch, so pre-restore decisions can no
+// longer satisfy a gate after an explicit owner transition.
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -646,29 +649,51 @@ test('R02-W581-F4-RESIDUAL: 39-table policy hardens the 13 residual authority/cl
     assert.deepEqual(gatherCandidates(probe).providers, [], 'no restored provider is an authenticated candidate');
     assert.equal(probe.prepare("SELECT COUNT(*) AS c FROM providers WHERE auth_status = 'authenticated'").get().c, 0);
 
-    // This proves WHY the restore-drill blocker is required: the immutable
-    // approved decision still satisfies the goal approval gate after an explicit
-    // owner transition (mutating only this probe copy, never the sealed target).
+    // R02-RESTORE-REAPPROVAL: the restore epoch (PRAGMA user_version, the highest
+    // pre-restore goal_approvals rowid) makes every pre-restore approved decision
+    // inert. Only a fresh explicit owner approval can satisfy a gate now.
+    assert.ok(Number(probe.prepare('PRAGMA user_version').get().user_version) > 0);
+    assert.equal(probe.prepare('PRAGMA user_version').get().user_version, report.hardening.goalApprovalEpoch.epoch);
     const restoredGoals = new GoalService(probe, { now: () => new Date(EVAL_NOW) });
-    // W694-F1 draft path: activate() does not run the approval preflight and
-    // claimDispatch() then accepts the old approved dispatch decision.
+    // W694-F1 draft path: activate() does not run the approval preflight, but
+    // claimDispatch() now rejects the stale pre-restore dispatch approval.
     assert.equal(restoredGoals.get({ goalId: fixture.draftGoal, actorId: 'u1' }).state, 'draft');
     assert.equal(restoredGoals.activate({ goalId: fixture.draftGoal, actorId: 'u1' }).state, 'active');
-    const draftClaim = restoredGoals.claimDispatch({ goalId: fixture.draftGoal, actorId: 'u1' });
-    assert.equal(draftClaim.claimed, true, 'residual: a draft activates and claims with the old approval');
+    const draftCheck = restoredGoals.checkDispatch({ goalId: fixture.draftGoal, actorId: 'u1' });
+    assert.equal(draftCheck.allowed, false);
+    assert.ok(draftCheck.reasons.some((reason) => reason.code === 'approval_required' && reason.scope === 'dispatch'));
+    assert.throws(() => restoredGoals.claimDispatch({ goalId: fixture.draftGoal, actorId: 'u1' }),
+      (error) => error.code === 'goals/dispatch-blocked');
+    restoredGoals.approve({
+      goalId: fixture.draftGoal, actorId: 'u1', scope: 'dispatch', decision: 'approved', note: 'SYNTH_W696_FRESH_DRAFT',
+    });
+    assert.equal(restoredGoals.claimDispatch({ goalId: fixture.draftGoal, actorId: 'u1' }).claimed, true);
     // Paused path.
     assert.equal(restoredGoals.get({ goalId: fixture.gated, actorId: 'u1' }).state, 'paused');
     const dry = restoredGoals.dryRunResume({ goalId: fixture.gated, actorId: 'u1' });
-    assert.equal(dry.eligible, true, 'residual: the approved decision still satisfies the resume gate');
+    assert.equal(dry.eligible, false);
+    assert.ok(dry.blockers.some((blocker) => blocker.code === 'approval_required' && blocker.scope === 'resume'));
+    assert.throws(() => restoredGoals.resume({ goalId: fixture.gated, actorId: 'u1' }),
+      (error) => error.code === 'goals/resume-blocked');
+    restoredGoals.approve({
+      goalId: fixture.gated, actorId: 'u1', scope: 'resume', decision: 'approved', note: 'SYNTH_W696_FRESH_PAUSED',
+    });
+    assert.equal(restoredGoals.dryRunResume({ goalId: fixture.gated, actorId: 'u1' }).eligible, true);
     assert.equal(restoredGoals.resume({ goalId: fixture.gated, actorId: 'u1' }).state, 'active');
     // Completed path: archive() accepts any non-deleted state, restore() lands
-    // in paused, then resume() accepts the old approved resume decision.
+    // in paused, but the old approved resume decision is stale.
     assert.equal(restoredGoals.get({ goalId: fixture.terminalGoal, actorId: 'u1' }).state, 'completed');
     restoredGoals.archive({ goalId: fixture.terminalGoal, actorId: 'u1' });
     restoredGoals.restore({ goalId: fixture.terminalGoal, actorId: 'u1' });
     assert.equal(restoredGoals.get({ goalId: fixture.terminalGoal, actorId: 'u1' }).state, 'paused');
     const terminalDry = restoredGoals.dryRunResume({ goalId: fixture.terminalGoal, actorId: 'u1' });
-    assert.equal(terminalDry.eligible, true, 'residual: a completed goal can archive/restore and reuse its approval');
+    assert.equal(terminalDry.eligible, false);
+    assert.ok(terminalDry.blockers.some((blocker) => blocker.code === 'approval_required' && blocker.scope === 'resume'));
+    assert.throws(() => restoredGoals.resume({ goalId: fixture.terminalGoal, actorId: 'u1' }),
+      (error) => error.code === 'goals/resume-blocked');
+    restoredGoals.approve({
+      goalId: fixture.terminalGoal, actorId: 'u1', scope: 'resume', decision: 'approved', note: 'SYNTH_W696_FRESH_TERMINAL',
+    });
     assert.equal(restoredGoals.resume({ goalId: fixture.terminalGoal, actorId: 'u1' }).state, 'active');
   } finally {
     probe.close();
@@ -883,9 +908,9 @@ test('W694-F1: a draft goal with an approved current-revision dispatch decision 
   assert.deepEqual(evaluation.report.checks.goalApprovals.pendingGoalIds, [fixture.draftGoal]);
   assert.equal(evaluation.input.goalApprovalReconciliation.pendingOwnerReconciliation, true);
 
-  // On a writable copy (never the sealed target): GoalService.activate() does
-  // not run the approval preflight, then claimDispatch() accepts the old
-  // approved dispatch decision — why the drill must block this draft restore.
+  // On a writable copy (never the sealed target): activate() does not run the
+  // approval preflight, but claimDispatch() rejects the stale pre-restore
+  // dispatch approval until the owner explicitly records a fresh one.
   const probePath = join(fixture.root, 'draft-probe.sqlite');
   copyFileSync(targetDbPath, probePath);
   const probe = new DatabaseSync(probePath);
@@ -893,9 +918,18 @@ test('W694-F1: a draft goal with an approved current-revision dispatch decision 
     const goals = new GoalService(probe, { now: () => new Date(EVAL_NOW) });
     assert.equal(goals.get({ goalId: fixture.draftGoal, actorId: 'u1' }).state, 'draft');
     assert.equal(goals.activate({ goalId: fixture.draftGoal, actorId: 'u1' }).state, 'active');
+    const blocked = goals.checkDispatch({ goalId: fixture.draftGoal, actorId: 'u1' });
+    assert.equal(blocked.allowed, false);
+    assert.ok(blocked.reasons.some((reason) => reason.code === 'approval_required' && reason.scope === 'dispatch'));
+    assert.throws(() => goals.claimDispatch({ goalId: fixture.draftGoal, actorId: 'u1' }),
+      (error) => error.code === 'goals/dispatch-blocked');
+    const approvalsBefore = probe.prepare('SELECT COUNT(*) AS c FROM goal_approvals WHERE goal_id = ?').get(fixture.draftGoal).c;
+    goals.approve({ goalId: fixture.draftGoal, actorId: 'u1', scope: 'dispatch', decision: 'approved', note: 'SYNTH_W696_FRESH_DRAFT' });
     const claim = goals.claimDispatch({ goalId: fixture.draftGoal, actorId: 'u1' });
-    assert.equal(claim.claimed, true, 'residual: draft activate + claimDispatch succeeds with the old approval');
+    assert.equal(claim.claimed, true, 'a fresh explicit approval after restore unlocks the dispatch');
     assert.equal(claim.round, 1);
+    assert.equal(probe.prepare('SELECT COUNT(*) AS c FROM goal_approvals WHERE goal_id = ?').get(fixture.draftGoal).c,
+      approvalsBefore + 1, 'only the explicit approve() call appended an approval row');
   } finally {
     probe.close();
   }

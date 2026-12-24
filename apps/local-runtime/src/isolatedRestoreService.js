@@ -813,6 +813,22 @@ function readRestoredBlockingControlFacts(db) {
 }
 
 export const ISOLATED_RESTORE_GOAL_APPROVAL_RECONCILIATION_SCHEMA = 'shall.isolated-full-restore.goal-approval-reconciliation.v1';
+export const ISOLATED_RESTORE_GOAL_APPROVAL_EPOCH_SCHEMA = 'shall.isolated-full-restore.goal-approval-epoch.v1';
+
+/**
+ * The restored goal-approval watermark is stored in SQLite's application
+ * metadata (`PRAGMA user_version`), not in a row: hardening may not change any
+ * table's row count or set. It is the highest goal_approvals.rowid that existed
+ * when the isolated-restore hardening pass ran. GoalService accepts an approval
+ * only when its rowid is greater than this epoch, so every pre-restore decision
+ * is inert until the owner appends a fresh approval. A never-restored database
+ * keeps the SQLite default 0 and all existing approvals stay eligible.
+ */
+function readRestoreApprovalEpoch(db) {
+  const row = db.prepare('PRAGMA user_version').get();
+  const value = Number(row?.user_version ?? 0);
+  return Number.isSafeInteger(value) && value >= 0 ? value : 0;
+}
 
 /**
  * Immutable goal-approval history that can still satisfy a goal's approval
@@ -835,16 +851,24 @@ export const ISOLATED_RESTORE_GOAL_APPROVAL_RECONCILIATION_SCHEMA = 'shall.isola
  * So no state filter is applied: a rejected latest decision or an
  * old-revision approval (hash mismatch) is still not pending reconciliation.
  *
+ * The restore hardening pass also raises the approval watermark
+ * (`PRAGMA user_version`) to the highest goal_approvals rowid that existed at
+ * restore time. GoalService ignores approvals at or below that epoch, so these
+ * decisions need a fresh explicit owner approval and can no longer satisfy a
+ * gate on their own. `restoreEpoch` is sealed in this fact as the watermark.
+ *
  * This returns deterministic facts only (no PII); the restore-drill evaluator
  * adds the explicit `goal_approvals_pending_owner_reconciliation` blocker.
  */
 export function readRestoredGoalApprovalReconciliation(db) {
+  const restoreEpoch = readRestoreApprovalEpoch(db);
   const empty = {
     schema: ISOLATED_RESTORE_GOAL_APPROVAL_RECONCILIATION_SCHEMA,
     pendingOwnerReconciliation: false,
     pendingDecisions: 0,
     pendingGoals: [],
-    policy: 'goal_approvals is append-only by schema triggers (no INSERT/UPDATE/DELETE by restore); approved latest decisions for the current revision of ANY goal state require explicit owner reconciliation before the restore-drill can pass (draft activate, archive/restore and terminal history are all reachable via GoalService transitions)',
+    restoreEpoch,
+    policy: 'goal_approvals is append-only by schema triggers (no INSERT/UPDATE/DELETE by restore); the restore hardening pass records the highest pre-restore goal_approvals rowid in PRAGMA user_version and GoalService accepts only approvals with rowid greater than that restore epoch, so approved pre-restore decisions for the current revision of ANY goal state require a fresh explicit owner approval before they can satisfy a gate; the restore-drill evaluator still adds goal_approvals_pending_owner_reconciliation until then',
   };
   const existing = new Set(databaseTableNames(db));
   if (!existing.has('goal_approvals') || !existing.has('goals') || !existing.has('goal_revisions')) return empty;
@@ -855,6 +879,7 @@ export function readRestoredGoalApprovalReconciliation(db) {
     JOIN goal_revisions r ON r.goal_id = g.id AND r.version = g.current_revision
     WHERE a.decision = 'approved'
       AND a.revision_hash = r.content_hash
+      AND a.rowid <= ?
       AND a.rowid = (
         SELECT b.rowid FROM goal_approvals b
         WHERE b.goal_id = a.goal_id
@@ -863,7 +888,7 @@ export function readRestoredGoalApprovalReconciliation(db) {
         ORDER BY b.rowid DESC LIMIT 1
       )
     ORDER BY a.goal_id, a.scope, a.id
-  `).all();
+  `).all(restoreEpoch);
   if (rows.length === 0) return empty;
   const byGoal = new Map();
   for (const row of rows) {
@@ -2320,6 +2345,36 @@ function credentialValueScanError(scan) {
   );
 }
 
+function applyRestoreGoalApprovalEpoch(db, existingTables) {
+  if (!existingTables.has('goal_approvals')) return null;
+  const previousRow = db.prepare('PRAGMA user_version').get();
+  const previousEpoch = Number(previousRow?.user_version ?? 0);
+  if (!Number.isSafeInteger(previousEpoch) || previousEpoch < 0 || previousEpoch > 0x7fffffff) {
+    throw new Error('goal approval restore epoch (PRAGMA user_version) is not a non-negative 32-bit integer');
+  }
+  const row = db.prepare('SELECT COALESCE(MAX(rowid), 0) AS max_rowid, COUNT(*) AS approvals FROM goal_approvals').get();
+  const approvalRows = Number(row?.approvals ?? 0);
+  const maxRowid = Number(row?.max_rowid ?? 0);
+  if (!Number.isSafeInteger(approvalRows) || !Number.isSafeInteger(maxRowid) || maxRowid < 0) {
+    throw new Error('goal_approvals rowid watermark is not a non-negative safe integer');
+  }
+  if (maxRowid > 0x7fffffff) throw new Error('goal_approvals rowid watermark exceeds SQLite user_version range');
+  const epoch = Math.max(previousEpoch, maxRowid);
+  if (epoch !== previousEpoch) db.exec(`PRAGMA user_version = ${epoch}`);
+  const invalidatedApprovals = epoch > previousEpoch
+    ? Number(db.prepare('SELECT COUNT(*) AS n FROM goal_approvals WHERE rowid > ? AND rowid <= ?').get(previousEpoch, epoch).n)
+    : 0;
+  return {
+    schema: ISOLATED_RESTORE_GOAL_APPROVAL_EPOCH_SCHEMA,
+    policy: 'goal_approvals is append-only and never rewritten by restore; PRAGMA user_version holds the highest goal_approvals.rowid that existed at restore time. GoalService only accepts approvals with rowid greater than that restore epoch, so every pre-restore decision is inert and a fresh explicit owner approval is required. The value is monotonic across restores (MAX of the current epoch and the current highest rowid).',
+    previousEpoch,
+    epoch,
+    changed: epoch !== previousEpoch,
+    approvalRows,
+    invalidatedApprovals,
+  };
+}
+
 /**
  * Apply the physical target hardening inside a single BEGIN IMMEDIATE
  * transaction. Idempotent: already-hardened rows match no rule, so a second
@@ -2334,6 +2389,7 @@ function applyRestoreHardening(db, { at } = {}) {
   let rowsChanged = 0;
   let invariantsChecked = 0;
   let credentialScan;
+  let goalApprovalEpoch;
   db.exec('BEGIN IMMEDIATE');
   try {
     credentialScan = scanRestoreCredentialColumns(db);
@@ -2397,6 +2453,12 @@ function applyRestoreHardening(db, { at } = {}) {
       });
       rowsChanged += changedRows.length;
     }
+    // The immutable goal_approvals ledger is not rewritten. Instead the
+    // restore records the highest approval rowid that existed at restore time
+    // in SQLite's application metadata (PRAGMA user_version); GoalService only
+    // accepts approvals appended after that restore epoch. This is not a table
+    // row: the row-count / changed-row / digest invariants above stay exact.
+    goalApprovalEpoch = applyRestoreGoalApprovalEpoch(db, existing);
     // The gate scan above ran before any hardening mutation. Record a
     // post-hardening scan as the report/manifest evidence so its scanned
     // counts describe the exact state that is sealed; the gate scan remains
@@ -2422,6 +2484,7 @@ function applyRestoreHardening(db, { at } = {}) {
     applied: true,
     transactional: true,
     at: timestamp,
+    goalApprovalEpoch,
     transformations,
     totals: {
       tablesInPolicy: HARDENING_RULES.length,
@@ -4443,7 +4506,7 @@ export function restoreFullDatabaseBackup({
         projectAgentAvailability: 'project_agent_availability.enabled becomes 0 with updated_at stamped; the (project_id, agent_key) mapping stays; the table is documented as not wired to routing, so this is defensive',
         providers: "providers.auth_status becomes 'not_authenticated' and eligibility_json '{}'; router candidate query, execution providerEligibility and evaluateAdapter all refuse the provider until an owner re-authenticates",
         tenantPlans: 'active tenant_plans.status becomes suspended with updated_at stamped; edition/assignment history stays; getPlanFeature returns allowed=false for the suspended plan',
-        goalApprovalReconciliation: 'goal_approvals is append-only and never touched; approved latest decisions for the current revision of a paused goal are sealed in the manifest as pendingOwnerReconciliation and the restore-drill evaluator adds goal_approvals_pending_owner_reconciliation so the restore cannot pass without explicit owner reconciliation',
+        goalApprovalReconciliation: 'goal_approvals is append-only and never touched; the hardening pass raises the approval watermark (PRAGMA user_version) to the highest goal_approvals.rowid present at restore time, and GoalService accepts only approvals with rowid greater than that restore epoch — every pre-restore decision is inert and needs a fresh explicit owner approval. Approved pre-restore decisions for the current revision of ANY goal state are sealed in the manifest as pendingOwnerReconciliation (with restoreEpoch) and the restore-drill evaluator adds goal_approvals_pending_owner_reconciliation until the owner re-approves',
         blockingControls: 'createApp emergency_stops/freeze_scopes/stop_targets/stop_events and stop_control_gates are safety barriers, not work: restored rows are preserved fail-closed and sealed as runtime.blockingControls counts (restore never lifts a stop)',
       },
     };
