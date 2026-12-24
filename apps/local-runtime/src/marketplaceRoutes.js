@@ -7,6 +7,9 @@ export function registerMarketplaceRoutes(app, { db, actorFor }) {
   const registry = new MarketplaceRegistry(db);
   const bad = (c, error) => c.json({ error: String(error?.message ?? error) }, 400);
 
+  app.get('/api/v1/marketplace/stats', (c) => {
+    try { return c.json(registry.stats()); } catch (error) { return bad(c, error); }
+  });
   app.get('/api/v1/marketplace/providers', (c) => {
     try { return c.json({ items: Object.values(listProviders()) }); } catch (error) { return bad(c, error); }
   });
