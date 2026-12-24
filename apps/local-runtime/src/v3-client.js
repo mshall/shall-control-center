@@ -3850,11 +3850,21 @@ async function openMarketplaceDetail(id) {
 async function loadMarketplaceView() {
   const el = $('#v3-view'); if (!el) return;
   try {
+    if (state.marketplaceCollectionId) {
+      const cdata = await api('/api/v1/marketplace/collections/' + encodeURIComponent(state.marketplaceCollectionId));
+      if (!authContentAllowed()) return;
+      const citems = Array.isArray(cdata?.items) ? cdata.items : [];
+      const ccards = citems.length
+        ? citems.map((it) => `<button type="button" class="card" data-marketplace-detail="${esc(it.id)}"><h3>${esc(it.name)}</h3><p>${esc(it.description || '')}</p><p><small>${esc(it.category)} · ${esc(it.source_provider)} · v${esc(it.version)}</small></p></button>`).join('')
+        : '<div class="empty"><h3>No assets in this collection</h3></div>';
+      el.innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>Collection</h2></div><button type="button" class="btn small" data-marketplace-collection-back="1">Back to collections</button></div>${ccards}</div>`;
+      return;
+    }
     if (state.marketplaceCollectionsView) {
       const cdata = await api('/api/v1/marketplace/collections');
       if (!authContentAllowed()) return;
       const cols = Array.isArray(cdata?.items) ? cdata.items : [];
-      el.innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>Collections</h2></div><button type="button" class="btn small" data-marketplace-collections-view="0">Back</button></div><form id="v3-marketplace-collection-form" class="row"><input name="name" placeholder="Collection name" aria-label="Collection name" required><button class="btn small" type="submit">Create collection</button></form>${cols.map((c) => `<div class="card"><h3>${esc(c.name)}</h3></div>`).join('') || '<div class="empty"><h3>No collections yet</h3></div>'}</div>`;
+      el.innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>Collections</h2></div><button type="button" class="btn small" data-marketplace-collections-view="0">Back</button></div><form id="v3-marketplace-collection-form" class="row"><input name="name" placeholder="Collection name" aria-label="Collection name" required><button class="btn small" type="submit">Create collection</button></form>${cols.map((c) => `<button type="button" class="card" data-marketplace-collection-open="${esc(c.id)}"><h3>${esc(c.name)}</h3></button>`).join('') || '<div class="empty"><h3>No collections yet</h3></div>'}</div>`;
       return;
     }
     const q = state.marketplaceQuery || '';
@@ -30034,6 +30044,8 @@ function handleViewClick(e) {
   }
   if (state.auth.blocked) return;
   if (t.dataset.marketplaceDetail) { openMarketplaceDetail(t.dataset.marketplaceDetail).catch(() => {}); return; }
+  if (t.dataset.marketplaceCollectionOpen) { state.marketplaceCollectionId = t.dataset.marketplaceCollectionOpen; state.marketplaceCollectionsView = false; loadMarketplaceView().catch(() => {}); return; }
+  if (t.dataset.marketplaceCollectionBack) { state.marketplaceCollectionId = null; state.marketplaceCollectionsView = true; loadMarketplaceView().catch(() => {}); return; }
   if (t.dataset.marketplaceCollectionsView !== undefined) { state.marketplaceCollectionsView = t.dataset.marketplaceCollectionsView === '1'; loadMarketplaceView().catch(() => {}); return; }
   if (t.dataset.marketplaceFavView) { state.marketplaceFavOnly = t.dataset.marketplaceFavView === 'fav'; loadMarketplaceView().catch(() => {}); return; }
   if (t.dataset.marketplaceFav) { api('/api/v1/marketplace/favorites', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ assetId: t.dataset.marketplaceFav }) }).then(() => toast('Added to favorites')).catch(() => toast('Could not add favorite')); return; }
