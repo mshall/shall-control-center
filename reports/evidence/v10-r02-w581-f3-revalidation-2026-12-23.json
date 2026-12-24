@@ -1,0 +1,159 @@
+{
+  "schema": "shall.v10.r02.w581F3Revalidation.v1",
+  "kind": "v10-r02-w581-f3-revalidation",
+  "title": "V10 R02 W581-F3 independent re-validation of the w639 fixes for W637-F1..F7 (subject f2f00631)",
+  "task": "R02-W581-F3-REVALIDATION",
+  "worker": "w637-r02-value-scan-reaudit",
+  "generatedAt": "2026-12-23T19:12:57Z",
+  "asOfLocal": "2026-12-23 23:12 +04 (Asia/Dubai)",
+  "branch": "swarm/v10-r02-w581-f3-reaudit",
+  "worktree": ".worktrees/worker-637-r02-value-scan-reaudit",
+  "node": "v24.15.0",
+  "platform": "darwin arm64",
+  "timeline": { "parentTree": "tree-5b69afa374319480", "task": "R02-W581-F3-REVALIDATION" },
+  "verdict": "PASS_WITH_FINDINGS",
+  "notClaimed": [
+    "R02/C4 acceptance or qualification",
+    "release GO",
+    "W581-F2 or W581-F4 closed",
+    "real restore / live qualification / DLP guarantee"
+  ],
+  "evidenceLevel": "AI independent evidence-level re-validation; synthetic temp DBs and archives only; no full npm test; no Keychain/SecureStore/credential tests; no real account/device/network/deploy/spend; no merge/push/PR/Actions/Kiorly",
+  "subject": {
+    "commit": "f2f00631807617079b9c5691ec386e8afe95c7af",
+    "parent": "1e03d73beaab8fc4d1e7db1a1f3771caf7be88c1",
+    "commitMessage": "fix(v10-r02): close W637-F1..F7 value-scan and wiring-guard gaps",
+    "contains": ["w636 value scan 65605ea0", "w637 independent audit 1e03d73b", "w639 fixes f2f00631"],
+    "sha256": {
+      "apps/local-runtime/src/isolatedRestoreService.js": "214b88afc6dabec0331afb0851e28bc1bee5225ebb844d85ed16e9e40c3f7f3e",
+      "apps/local-runtime/src/v7RestoreWiring.js": "a2aa7ef4d56f64181e578b19f684c7fde8eb463b4fdb97666bcc8937d08a255e"
+    }
+  },
+  "filesAddedByValidation": [
+    {
+      "path": "apps/local-runtime/test/v10-r02-w581-f3-revalidation.test.js",
+      "kind": "NEW independent re-validation test",
+      "lines": 1166,
+      "sha256": "2a48023336b50618bbf3c48b6987d9a82afc3c4ee08aaf3110c329634a6d682d",
+      "tests": 17
+    },
+    {
+      "path": "docs/implementation/workstreams/v10-r02-w581-f3-revalidation.md",
+      "kind": "NEW workstream re-validation record"
+    },
+    {
+      "path": "reports/evidence/v10-r02-w581-f3-revalidation-2026-12-23.json",
+      "kind": "NEW machine-readable re-validation evidence"
+    }
+  ],
+  "notModified": [
+    "no product source",
+    "no existing test (w639 fixes test, updated w637 independent test, w636 test, w581 test all untouched)",
+    "no ledger / CP / README / R01",
+    "no existing evidence payload",
+    "no remote activity"
+  ],
+  "tests": {
+    "newRevalidationFile": {
+      "file": "apps/local-runtime/test/v10-r02-w581-f3-revalidation.test.js",
+      "tests": 17,
+      "pass": 17,
+      "fail": 0,
+      "skipped": 0,
+      "durationMs": 4600.47,
+      "command": "node --test apps/local-runtime/test/v10-r02-w581-f3-revalidation.test.js"
+    },
+    "w639DefaultTargetedSetReproduced": {
+      "files": 15,
+      "tests": 76,
+      "pass": 76,
+      "fail": 0,
+      "skipped": 0
+    },
+    "combinedDefaultWithRevalidation": { "files": 16, "tests": 93, "pass": 93, "fail": 0, "skipped": 0 },
+    "optInSet": { "files": 3, "tests": 3, "pass": 3, "fail": 0, "skipped": 0, "note": "env flags set; evidence redirected to /tmp (+ one worktree tmp/ artifact removed)" },
+    "total": { "tests": 96, "pass": 96, "fail": 0, "skipped": 0 },
+    "fullSuiteRun": false,
+    "keychainTestsRun": false
+  },
+  "w637FindingsRevalidatedFixed": [
+    {
+      "id": "W637-F1",
+      "result": "FIXED",
+      "evidence": "token-shaped JSON object keys (plain/nested/array/escaped/prefixed) now yield findings at the fixed path $[<redacted-key>] and are never echoed; end-to-end archive verify credentialScan.ok:false, preview 409 no previewDigest, direct restore ERR_RESTORE_CREDENTIAL_VALUE_DETECTED, no target, live source unchanged"
+    },
+    {
+      "id": "W637-F2",
+      "result": "FIXED",
+      "evidence": "duplicate JSON keys both orders, shadowed high-confidence shape, nested JSON-in-string duplicates, escaped key aliases and duplicate object values are all walked; placeholder-only duplicates stay clean"
+    },
+    {
+      "id": "W637-F3",
+      "result": "FIXED",
+      "evidence": "single/double/triple JSON string scalars, array/object-nested scalars recursed (paths $.password / $[0].token / $.wrapper.password); encoded+object depth boundary 21 wrappers + 10 layers allowed / 22 refused; raw depth 32/33 preserved; deep raw JSON RangeError -> maxJsonDepth fail-closed; valid JSON whitespace/escape/unicode matrix still walked"
+    },
+    {
+      "id": "W637-F4",
+      "result": "FIXED",
+      "evidence": "bare tokens array/object, qualified accessTokens/auth_tokens and apiKeys/apiKeys2 flagged; maxTokens/promptTokens/maxTokensLabel/tokenCount/tokenType/tokenPolicy/tokenPolicyVersion/tokenBudget/tokens:1200/tokenization/accessTokenExpiresAt/secretExposure/secretName clean"
+    },
+    {
+      "id": "W637-F5",
+      "result": "FIXED (with new regressions W639-R1/R2)",
+      "evidence": "authorization required/optional/none/allow/deny/Bearer-only, cookie/cookies sameSite=lax, secure; httponly; sameSite=strict, nested policy, scheme metadata and theme=dark stay clean; Bearer scheme, Basic scheme, opaque value, session cookie pair, cookie shape, JSON-string token under authorization, plural authorizations and nested opaque authorization are flagged; no echo"
+    },
+    {
+      "id": "W637-F6",
+      "result": "FIXED",
+      "evidence": "apiKey2, api_key_v2, API_KEY_V2, password1, clientSecret2, client_secret_v10, token2, refreshToken2, tokens_v2, password_hash_v2, accessKey_1 flagged; counters/policy/metadata clean"
+    },
+    {
+      "id": "W637-F7",
+      "result": "FIXED",
+      "evidence": "missing, non-object, ok:false and truthy non-boolean ok scans via the coordinator service seam: preview 409 restore/credential-shaped-value with no previewDigest and no target; apply after a clean seam preview also 409 and no target; shipped service unchanged"
+    }
+  ],
+  "newFindings": [
+    {
+      "id": "W639-R1",
+      "severity": "Low",
+      "status": "OPEN",
+      "title": "Contextual authorization/cookie key inside a strong secret container downgrades inherited strong classification and misses a short opaque value",
+      "where": "apps/local-runtime/src/isolatedRestoreService.js:1517-1521 (combineCredentialJsonSecretKinds returns 'contextual' for keyKind contextual even when inheritedKind is 'strong'), contextual walk branch :1532-1536, calls :1565/:1578; w639 doc §4 acknowledges the behavior",
+      "actual": "{\"credentials\":{\"authorization\":\"hunter2-prod\"}} => scan.ok:true findingCount:0; {\"credentials\":{\"cookies\":\"sameSite=lax\"}} and {\"password\":{\"cookie\":\"s3cr3t\"}} clean; end-to-end verifyFullDatabaseBackup credentialScan.ok:true and restore succeeds with the value in the target DB. Controls: credentials.password and authorization+Bearer are still flagged.",
+      "expected": "w636 documented secret-like container propagation: credentials (strong) propagates to its string leaves regardless of child key; a short opaque credential under credentials.authorization should still be flagged. This is a w639 regression (documented as a tradeoff by w639 but contradicts the w636 contract).",
+      "evidenceTest": "TEST 7 (W639-R1 regression characterisation)"
+    },
+    {
+      "id": "W639-R2",
+      "severity": "Low",
+      "status": "OPEN",
+      "title": "Suffix-qualified authorization/cookie keys (authorizationValue, cookieValue, cookiesJson, ...) lost classification after the F5 noun move",
+      "where": "apps/local-runtime/src/isolatedRestoreService.js:1218-1224 (CREDENTIAL_JSON_SECRET_NOUNS no longer contains authorization/cookie/cookies), suffix-qualified branch :1291-1294 (prefix.some(CREDENTIAL_JSON_SECRET_NOUNS.has)); contextual check only for the final part :1295",
+      "actual": "authorizationValue, authorization_value, cookieValue, cookiesValue, cookiesJson, authorizationHash, cookieData, cookiesString, authorizationPem, cookiesHash with 'hunter2-prod' => scan.ok:true; authorizationValue with a short Bearer (unshaped) and cookieValue with a session pair also clean; end-to-end restore succeeds and the value is in the target. Controls: bare authorization+Bearer and bare cookies+session pair are flagged; embedded token key still found.",
+      "expected": "Under w636 these keys matched the secret noun + value/hash suffix rule and any non-placeholder string value was flagged (strong). w639 removed authorization/cookie(s) from the strong noun set without keeping a contextual suffix path, so the keys are unclassified.",
+      "evidenceTest": "TEST 17 (W639-R2 regression characterisation)"
+    }
+  ],
+  "verifiedReRun": [
+    "Original W581-F3 vector (workforce_settings.value_json api_key secret + plain-text token) still refused: verify credentialScan.ok:false count 2, preview 409 restore/credential-shaped-value with no previewDigest, direct ERR_RESTORE_CREDENTIAL_VALUE_DETECTED, target absent, live fingerprint unchanged; clean retry restores and verifies",
+    "Negative controls (placeholders, templates, env/keychain/vault/op/ref, masks, example-/test-only labels, URLs, SHA-256 hex, prose, secretExposure/maxTokens/promptTokens/tokenCount/tokenType/accessTokenExpiresAt/secretName, numeric token) restore verbatim with valueScan.ok:true findingCount:0, scanned.textValues>0, jsonDocuments>=2, limits equal, heuristic content-aware",
+    "No echo: scan JSON, verify result, preview message/extra, service error message/details, recovery report, receipts, manifest all free of synthetic token values; findings carry only table/column/rowRef/path/kind/matchLength",
+    "Evidence: report.receipts epoch-2 and manifest credentialScan ok:true findingCount:0, verifyRestoreAuditChain ok, verifyRestoreRuntimeManifest ok, live source fingerprint unchanged",
+    "Caps exact at boundary/fail closed one past: maxTables 1024/1025, maxColumnsPerTable 512/513, maxRowsPerTable 200000/200001, maxFieldChars 1048576/1048577, maxTotalChars 67108864/68157440; ERR_RESTORE_CREDENTIAL_VALUE_SCAN_LIMIT_EXCEEDED with details.limit; maxFindings 105 -> stored 100, findingCount 105, findingsTruncated true",
+    "Post-migration credential injected by a migrations callback refused in-transaction (ERR_RESTORE_CREDENTIAL_VALUE_DETECTED, target removed, live unchanged) and clean retry succeeds",
+    "clean previewDigest cannot apply a credential archive swapped in at the same path: apply 409 restore/credential-shaped-value, no target",
+    "Archive scan precedes target preflight: pre-existing target sentinel untouched (error is credential not TARGET_EXISTS), fresh parent gains no entries",
+    "Excluded sessions token emptied by backup policy (target sessions count 0); allow-listed task_leases.fencing_token skipped (scanned.columns 1); malformed JSON token shape found by raw scan, unprefixed malformed residual missed (documented)",
+    "Re-sealed manifest with credentialScan.scanned.textValues+1 rejected (credential scan no longer matches); re-sealed manifest missing credentialScan rejected (does not declare a completed zero-finding credential value scan)",
+    "Scratch probes (not committed): deterministic valid-JSON fuzz 1200 generated docs with an api_key secret 0 missed; 1000 nested/duplicate placement docs 0 missed, 0 throws; 16-char Bearer value under authorizationValue clean vs bare authorization flagged"
+  ],
+  "residualLimitsConfirmed": [
+    "Heuristic content gate, not DLP/entropy: unprefixed low-entropy secrets in secret-free key names, base64/compressed/encrypted/hex-without-prefix payloads, BLOB values and profile files not scanned",
+    "Malformed JSON is shape-scanned only; placeholders/test-label exemptions heuristic; scrub/allow-list/excluded columns skipped; fixed caps fail closed; reject is the only response",
+    "w639 new tradeoffs documented in its doc §4: bare tokens container with non-numeric string metadata fails closed (e.g. tokens.unit); version suffix stripping only digits/v+digits; contextual detection heuristic (short unshaped opaque value under authorization/cookies can escape; long mixed-alphanumeric or multi-pair cookie-like policy string can fail closed)",
+    "F1 residual: token-shaped keys are redacted to a fixed [<redacted-key>] path; two same-kind token-shaped keys in one object share the path and dedupe into one finding; an unprefixed opaque credential used purely as an object key name is not shape-detected",
+    "W581-F2 and W581-F4 remain OPEN and were not addressed"
+  ],
+  "remoteActivity": "none (no push, PR, merge, Actions trigger, Kiorly access)"
+}
