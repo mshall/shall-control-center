@@ -5,7 +5,7 @@
   "evaluatedAt": "2026-12-23T00:00:00Z",
   "sourceStatus": "baseline-authored-unreviewed",
   "reviewed": false,
-  "reviewNote": "Baseline help content plus the w300 coverage expansion, w309 accuracy remediation, SW-315 metadata remediation and w337 wired-Help-search copy accuracy update, authored from a static source read at behaviorBaseline f1324b8. Added localeDirections, read-only helpCapability (top-level, per article and per interactive entry), safe synthetic examples (en + ar), interactiveEntries accessibility metadata, and Arabic bidi isolation of technical identifiers. Accuracy: opt-in schedule executor (SHALL_SCHEDULE_EXECUTOR=1, default OFF, no UI toggle), staged live-profile file restore with the live SQLite database never overwritten, Help Center search documented as wired in-app behind the owner-only local GET /api/v1/help/search route (opened from the header/sidebar Help Center button, command palette or F1; no external search; not offline-packaged), seven missing error-code mappings added, and API-only inventory rows marked apiOnly. No independent review: verifiedAt/verifiedBaseline stay null for every criticalSafety article, reviewQueue is pending-independent-review and the benchmark is unreviewed. Metadata is source declaration only; rendered DOM/accessibility behaviour was not observed by this slice. w337 F-002 update: these Help search claims match the wired w324 runtime route and w330 Help Center UI; the 18 critical articles remain pending independent review and the benchmark remains unreviewed. v7.1 dedicated UI-content update (SW-516; source v1.4.0): added dedicated EN+AR articles for Release Provenance, Context Quality and Project Health that document read-only on-demand reports, source-checkout Unknown/verified:false, currentRequirements not observed, correction hints without auto-apply, project picker/unknown dimensions and no repairs; all three remain baseline-authored and unreviewed. v7.1 SW-525-F1 wording refresh (w538; source v1.4.1): corrected the Context Quality EN+AR current-requirements section and both synthetic examples to match the shipped KPI — label 'Current requirements observed', value 'not observed', with any reported count (for example 'reported 0') shown only in the sub-line; removed the stale 'stays at zero' wording. Counts and review state unchanged (26 articles / 18 critical / 127 EN + 127 AR sections / 52 examples; reviewed:false, every verifiedAt null). v7.1 SW-588 Help slice (source v1.4.2): Context Quality EN+AR now matches the persisted prompt-requirement observation (KPI label 'Current requirements observed' with the actual observed count, 'not observed' only when no observation is supplied); Steer is documented as shipped — owner-only POST /api/v1/prompts/:id/steer, queued/waiting only, explicit confirmation, expected revision / 409 reload, guidance stored and included in the next claim, Stop remains in force, a running prompt cannot be steered mid-turn. Added two unreviewed EN+AR articles (workspace-tree, rich-responses) with search aliases and metadata-only contextual helpIds; counts are now 28 articles / 18 critical / 141 EN + 141 AR sections / 56 examples / 55 interactive entries; reviewed:false, every verifiedAt null, coverage RED. v7.1 SW-611 findings fix (source v1.4.3): fixed the 7 independent-audit findings — rich responses now says host wiring is live; Steer uses 409 steer/claimed and adds shipped steer/* errorCodes; remote-device-loss documents V7 pairing TTL, manual lockout, rate limits and Settings UI and removes the stale no-rate-limiter claim; backup-restore adds isolated restore readiness/preview/apply and hardening; new Account security EN+AR article with 7 metadata-only contextual helpIds (no DOM hooks yet); workspace-tree uses shipped smart-view/status labels; removed the internal workstream token. No review or verification was fabricated: reviewed:false, 18 critical pending, 0/18 independent, coverage RED. v7.1 SW-621 PWR-10 Help slice (source v1.4.4): added the Device Power & Recovery EN+AR article and metadata-only contextual helpIds/content sets for the power panel, read-only readiness (12 injected checks), capability gates, thresholds/checkpoint/bounded watchdog/reconnect/safe resume, portable transfer with fencing and reconciliation, issuer+subject account isolation/one-time pairing/offline unlink, the Intel MacBookPro16,1 x86_64 secondary candidate and untested per-model matrix, trusted LAN relay/no public ports, and the seven honest states (WoL is not cold boot; no boot promise without power). v7.1 PWR-10 Help content refresh (PWR-HELP-V145; source v1.4.5): corrected the stale not-wired/model-only wording — the pure synthetic model is now wired to a read-only, owner-only GET /api/v1/v7/power-recovery/readiness route and the My Devices read-only Device Power & Recovery panel (on-open GET, explicit Refresh re-reads the same route, server-injected facts only, all-untested default, no probe/command/action). The live contextual embed holds all 101 pure entries: 36 of the 39 PWR ids are wired to rendered hooks and 3 embedded ids (thresholds, transfer, account-isolation) are unmapped in this slice. The rendered-UI H08 inventory remains RED at 1039 controls / 997 hooked / 42 missing / 95.96% / 164 ? triggers. No real device/battery/relay/Intel execution; no review fabricated: reviewed:false, 18 critical pending, 0/18 independent, coverage RED. v7.1 PWR-HELP-V146 fixes (PWR-HELP-V146-FIXES; source v1.4.6): addressed the three W634 Low documentation-accuracy findings — removed the false deep-frozen route/panel transport claim (pure evaluator sub-reports are frozen server-side; the route JSON body and the browser-parsed copy are plain unfrozen JSON), corrected wayfinding to Remote Control → Device Power & Recovery (the panel is rendered inside the Remote Control view; there is no My Devices nav label), and made the GET behaviour exact: on open, on explicit Refresh, and when the current view reloads (for example a project/workspace or route change, or same-view re-entry), with no timer or polling. Counts, review state, hooks, H08 inventory and runtime capability are unchanged: reviewed:false, 18 critical pending, 0/18 independent, coverage RED.",
+  "reviewNote": "Baseline help content plus the w300 coverage expansion, w309 accuracy remediation, SW-315 metadata remediation and w337 wired-Help-search copy accuracy update, authored from a static source read at behaviorBaseline f1324b8. Added localeDirections, read-only helpCapability (top-level, per article and per interactive entry), safe synthetic examples (en + ar), interactiveEntries accessibility metadata, and Arabic bidi isolation of technical identifiers. Accuracy: opt-in schedule executor (SHALL_SCHEDULE_EXECUTOR=1, default OFF, no UI toggle), staged live-profile file restore with the live SQLite database never overwritten, Help Center search documented as wired in-app behind the owner-only local GET /api/v1/help/search route (opened from the header/sidebar Help Center button, command palette or F1; no external search; not offline-packaged), seven missing error-code mappings added, and API-only inventory rows marked apiOnly. No independent review: verifiedAt/verifiedBaseline stay null for every criticalSafety article, reviewQueue is pending-independent-review and the benchmark is unreviewed. Metadata is source declaration only; rendered DOM/accessibility behaviour was not observed by this slice. w337 F-002 update: these Help search claims match the wired w324 runtime route and w330 Help Center UI; the 18 critical articles remain pending independent review and the benchmark remains unreviewed. v7.1 dedicated UI-content update (SW-516; source v1.4.0): added dedicated EN+AR articles for Release Provenance, Context Quality and Project Health that document read-only on-demand reports, source-checkout Unknown/verified:false, currentRequirements not observed, correction hints without auto-apply, project picker/unknown dimensions and no repairs; all three remain baseline-authored and unreviewed. v7.1 SW-525-F1 wording refresh (w538; source v1.4.1): corrected the Context Quality EN+AR current-requirements section and both synthetic examples to match the shipped KPI — label 'Current requirements observed', value 'not observed', with any reported count (for example 'reported 0') shown only in the sub-line; removed the stale 'stays at zero' wording. Counts and review state unchanged (26 articles / 18 critical / 127 EN + 127 AR sections / 52 examples; reviewed:false, every verifiedAt null). v7.1 SW-588 Help slice (source v1.4.2): Context Quality EN+AR now matches the persisted prompt-requirement observation (KPI label 'Current requirements observed' with the actual observed count, 'not observed' only when no observation is supplied); Steer is documented as shipped — owner-only POST /api/v1/prompts/:id/steer, queued/waiting only, explicit confirmation, expected revision / 409 reload, guidance stored and included in the next claim, Stop remains in force, a running prompt cannot be steered mid-turn. Added two unreviewed EN+AR articles (workspace-tree, rich-responses) with search aliases and metadata-only contextual helpIds; counts are now 28 articles / 18 critical / 141 EN + 141 AR sections / 56 examples / 55 interactive entries; reviewed:false, every verifiedAt null, coverage RED. v7.1 SW-611 findings fix (source v1.4.3): fixed the 7 independent-audit findings — rich responses now says host wiring is live; Steer uses 409 steer/claimed and adds shipped steer/* errorCodes; remote-device-loss documents V7 pairing TTL, manual lockout, rate limits and Settings UI and removes the stale no-rate-limiter claim; backup-restore adds isolated restore readiness/preview/apply and hardening; new Account security EN+AR article with 7 metadata-only contextual helpIds (no DOM hooks yet); workspace-tree uses shipped smart-view/status labels; removed the internal workstream token. No review or verification was fabricated: reviewed:false, 18 critical pending, 0/18 independent, coverage RED. v7.1 SW-621 PWR-10 Help slice (source v1.4.4): added the Device Power & Recovery EN+AR article and metadata-only contextual helpIds/content sets for the power panel, read-only readiness (12 injected checks), capability gates, thresholds/checkpoint/bounded watchdog/reconnect/safe resume, portable transfer with fencing and reconciliation, issuer+subject account isolation/one-time pairing/offline unlink, the Intel MacBookPro16,1 x86_64 secondary candidate and untested per-model matrix, trusted LAN relay/no public ports, and the seven honest states (WoL is not cold boot; no boot promise without power). v7.1 PWR-10 Help content refresh (PWR-HELP-V145; source v1.4.5): corrected the stale not-wired/model-only wording — the pure synthetic model is now wired to a read-only, owner-only GET /api/v1/v7/power-recovery/readiness route and the My Devices read-only Device Power & Recovery panel (on-open GET, explicit Refresh re-reads the same route, server-injected facts only, all-untested default, no probe/command/action). The live contextual embed holds all 101 pure entries: 36 of the 39 PWR ids are wired to rendered hooks and 3 embedded ids (thresholds, transfer, account-isolation) are unmapped in this slice. The rendered-UI H08 inventory remains RED at 1039 controls / 997 hooked / 42 missing / 95.96% / 164 ? triggers. No real device/battery/relay/Intel execution; no review fabricated: reviewed:false, 18 critical pending, 0/18 independent, coverage RED. v7.1 PWR-HELP-V146 fixes (PWR-HELP-V146-FIXES; source v1.4.6): addressed the three W634 Low documentation-accuracy findings — removed the false deep-frozen route/panel transport claim (pure evaluator sub-reports are frozen server-side; the route JSON body and the browser-parsed copy are plain unfrozen JSON), corrected wayfinding to Remote Control → Device Power & Recovery (the panel is rendered inside the Remote Control view; there is no My Devices nav label), and made the GET behaviour exact: on open, on explicit Refresh, and when the current view reloads (for example a project/workspace or route change, or same-view re-entry), with no timer or polling. Counts, review state, hooks, H08 inventory and runtime capability are unchanged: reviewed:false, 18 critical pending, 0/18 independent, coverage RED. w667 UX help-search content correction (source still v1.4.6 / updatedAt 2026-12-23; no version bump, no review): corrected stale workspace-tree claims (pointer drag and drop and Arabic/RTL are shipped per SW-610/SW-616; pointer DnD works on project/repo/folder/chat rows, pin chips reorder device-locally with × Unpin, hovering previews children after 600 ms), added the shared compact composer, inline queue tray (running/queued/waiting counts; Edit, Send now, Delete+Undo, Steer… only for queued/waiting), synchronized Chat/Code/Game Studio route behavior, and the live themes/text-size/language/RTL facts. review state is unchanged: reviewed:false, 18 critical pending, 0/18 independent, coverage RED, H08 1039/997/42/164 unchanged.",
   "defaultLocale": "en",
   "fallbackLocale": "en",
   "localeDirections": {
@@ -918,7 +918,10 @@
           "prompt queued not starting",
           "queued not starting",
           "why is my queued prompt not starting",
-          "queued prompt waiting"
+          "queued prompt waiting",
+          "inline queue",
+          "queue tray",
+          "queue above composer"
         ],
         "ar": [
           "قائمة الانتظار",
@@ -936,7 +939,14 @@
           "استبدال التشغيل",
           "تعارض المراجعة",
           "queue/lane-busy",
-          "queue/revision-conflict"
+          "queue/revision-conflict",
+          "طابور الانتظار",
+          "طابور فوق المحرر",
+          "send now",
+          "الانتظار",
+          "مش بيبدأ",
+          "الطلب في الانتظار مش بيبدأ",
+          "queued not starting"
         ]
       },
       "locales": {
@@ -2604,7 +2614,13 @@
           "cancel prompt",
           "cancellation requested",
           "offline outbox",
-          "draft"
+          "draft",
+          "shared composer",
+          "prompt box",
+          "message box",
+          "inline queue",
+          "queue tray",
+          "queue above composer"
         ],
         "ar": [
           "الرئيسية",
@@ -2626,7 +2642,10 @@
           "إيقاف شغل شغال",
           "Cancellation requested",
           "outbox أوفلاين",
-          "مسودة"
+          "مسودة",
+          "كومبوزر",
+          "المحرر",
+          "صندوق الرسالة"
         ]
       },
       "locales": {
@@ -2649,7 +2668,7 @@
             {
               "id": "send",
               "heading": "Send a prompt",
-              "text": "Chat is bound to the explicit project selected in the header; with no project you get a chooser prompt and nothing is sent. Type in the composer and press Enter or the Send arrow (Shift+Enter adds a newline). Send builds a prompt with the chosen execution mode (Ask, Think, Plan, Execute, Review, Research, Discuss, Autonomous), model (AUTO by default), permission mode, optional Goal and any attachments, then shows the runtime result. A mode changes what the agent is asked to do; it does not by itself grant permissions. Slash commands such as /new, /backlog, /progress, /actions and /help run locally; /ask, /plan, /execute and similar set the mode. Nothing is sent while the text is empty."
+              "text": "Chat is bound to the explicit project selected in the header; with no project you get a chooser prompt and nothing is sent. Type in the composer and press Enter or the Send arrow (Shift+Enter adds a newline). Send builds a prompt with the chosen execution mode (Ask, Think, Plan, Execute, Review, Research, Discuss, Autonomous), model (AUTO by default), permission mode, optional Goal and any attachments, then shows the runtime result. A mode changes what the agent is asked to do; it does not by itself grant permissions. Slash commands such as /new, /backlog, /progress, /actions and /help run locally; /ask, /plan, /execute and similar set the mode. Nothing is sent while the text is empty. The composer is shared by Chat, Code and Game Studio: it starts compact and grows with your text up to about 210 px, keeps a separate draft for each experience, project and conversation (shall.v3.draft.*), and restores it when you switch views or reload. Immediately above it sits the collapsible inline queue tray for the current project: the Queue toggle reports running / queued / waiting counts (aria-expanded) and reveals the same rows as the Queue view, each with its status, position and preview. A queued or waiting row offers Edit, Send now, Delete with Undo and Steer… (an explicit guidance dialog for the prompt's next claim); a running row disables Edit, Send now and Delete and never offers Steer. The tray calls the same owner-only routes and durable scheduler as the Queue view; opening help runs none of them."
             },
             {
               "id": "attach",
@@ -2687,7 +2706,7 @@
             {
               "id": "send",
               "heading": "إرسال طلب",
-              "text": "المحادثة مربوطة بالمشروع الصريح المختار في الهيدر؛ لو مفيش مشروع بتظهر شاشة اختيار ومفيش حاجة بتتبعت. اكتب في المحرر واضغط Enter أو زر الإرسال (Shift+Enter يضيف سطر جديد). الإرسال بيبني طلب بالمود التحريري المختار (Ask, Think, Plan, Execute, Review, Research, Discuss, Autonomous)، والموديل (AUTO افتراضياً)، ووضع الصلاحيات، والهدف الاختياري، والمرفقات، وبعدها يعرض نتيجة الـ runtime. اختيار المود بيغيّر المطلوب من الوكيل، لكنه لوحده مش بيمنح صلاحيات. أوامر السلاش زي /new و/backlog و/progress و/actions و/help بتتنفذ محلياً؛ و/ask و/plan و/execute وما شابه بتغيّر المود. مفيش إرسال والنص فاضي."
+              "text": "المحادثة مربوطة بالمشروع الصريح المختار في الهيدر؛ لو مفيش مشروع بتظهر شاشة اختيار ومفيش حاجة بتتبعت. اكتب في المحرر واضغط Enter أو زر الإرسال (Shift+Enter يضيف سطر جديد). الإرسال بيبني طلب بالمود التحريري المختار (Ask, Think, Plan, Execute, Review, Research, Discuss, Autonomous)، والموديل (AUTO افتراضياً)، ووضع الصلاحيات، والهدف الاختياري، والمرفقات، وبعدها يعرض نتيجة الـ runtime. اختيار المود بيغيّر المطلوب من الوكيل، لكنه لوحده مش بيمنح صلاحيات. أوامر السلاش زي /new و/backlog و/progress و/actions و/help بتتنفذ محلياً؛ و/ask و/plan و/execute وما شابه بتغيّر المود. مفيش إرسال والنص فاضي. الكومبوزر مشترك بين Chat و Code و Game Studio: بيبدأ مضغوط وبيكبر مع نصك لحد حوالي 210 بكسل، وبيحتفظ بمسودة منفصلة لكل تجربة ومشروع ومحادثة (shall.v3.draft.*)، وبيرجّعها لما تبدّل الشاشة أو تعمل reload. فوقه على طول طابور الانتظار المدمج القابل للفك للcollapse للمشروع الحالي: زرار Queue بيقول أعداد running / queued / waiting (aria-expanded) وبيفتح نفس الصفوف اللي في شاشة Queue، وكل صف فيه حالته وترتيبه ومعاينته. الصف اللي queued أو waiting بيعرض Edit و Send now و Delete مع Undo و Steer… (حوار إرشادات صريح لأقرب claim للطلب)؛ الصف اللي running بيعطّل Edit و Send now و Delete وعمره ما بيعرض Steer. الطابور بينده نفس مسارات المالك ونفس الـ scheduler الدائم بتاع شاشة Queue؛ وفتح المساعدة مش بينفذ ولا واحد منهم."
             },
             {
               "id": "attach",
@@ -2779,7 +2798,13 @@
           "worktree state",
           "no file browser",
           "code workspace backlog progress missions",
-          "code tab links backlog progress missions"
+          "code tab links backlog progress missions",
+          "chat code game studio",
+          "synchronized experiences",
+          "switch experience",
+          "shared composer",
+          "experience tab",
+          "game studio tab"
         ],
         "ar": [
           "مساحة الكود",
@@ -2796,7 +2821,11 @@
           "أشجار العمل",
           "worktrees",
           "المستودعات",
-          "المسار المحلي"
+          "المسار المحلي",
+          "التنقل بين التجارب",
+          "تبديل التجربة",
+          "التجربة",
+          "المحرر المشترك"
         ]
       },
       "locales": {
@@ -2814,7 +2843,7 @@
             {
               "id": "code",
               "heading": "Code workspace",
-              "text": "Code is a landing workspace, not a second queue or executor. It shows the current project and links to Backlog, Progress, Missions, Engineering Reality, Autopilot, Previews, Traceability and Action Required; Open conversation goes to Chat. Active work lists queued, waiting or running prompts for the project with Progress links. The shared composer below remains available. Everything uses the same authoritative scheduler and evidence trail as Chat; no setting here changes permissions or bypasses approvals."
+              "text": "Code is a landing workspace, not a second queue or executor. It shows the current project and links to Backlog, Progress, Missions, Engineering Reality, Autopilot, Previews, Traceability and Action Required; Open conversation goes to Chat. Active work lists queued, waiting or running prompts for the project with Progress links. The shared composer and inline queue tray below remain available. Chat, Code and Game Studio are three experiences on ONE route: switching the experience tab keeps the current workspace and project, restores that experience's retained view, conversation and folder (validated against your authorization), and the same shared composer and queue tray continue underneath. Shared panels (Backlog, Progress, Settings, …) stay available from whichever experience is active, and the active tab is derived from the route — there is no second per-pane project selection to keep in sync. Everything uses the same authoritative scheduler and evidence trail as Chat; no setting here changes permissions or bypasses approvals."
             },
             {
               "id": "game",
@@ -2852,7 +2881,7 @@
             {
               "id": "code",
               "heading": "مساحة الكود",
-              "text": "Code مساحة هبوط مش طابور أو منفّذ تاني. بتعرض المشروع الحالي وروابط لـ Backlog وProgress وMissions وEngineering Reality وAutopilot وPreviews وTraceability وAction Required؛ وزر Open conversation يفتح المحادثة. قائمة Active work بتعرض الطلبات اللي queued أو waiting أو running للمشروع مع لينكات Progress. المحرر المشترك تحت موجود. كله بيستخدم نفس الـ scheduler الرسمي ونفس مسار الأدلة اللي في المحادثة؛ مفيش إعداد هنا بيغيّر الصلاحيات أو يتخطى الموافقات."
+              "text": "Code مساحة هبوط مش طابور أو منفّذ تاني. بتعرض المشروع الحالي وروابط لـ Backlog وProgress وMissions وEngineering Reality وAutopilot وPreviews وTraceability وAction Required؛ وزر Open conversation يفتح المحادثة. قائمة Active work بتعرض الطلبات اللي queued أو waiting أو running للمشروع مع لينكات Progress. الكومبوزر المشترك وطابور الانتظار المدمج تحت موجودين. Chat و Code و Game Studio تلات تجارب على route واحدة: تبديل تاب التجربة بيحتفظ بمساحة العمل والمشروع الحاليين، وبيرجّع العرض والمحادثة والمجلد المحفوظين للتجربة دي (بعد التحقق من صلاحياتك)، ونفس الكومبوزر والطابور بيفضلوا شغالين تحتها. البانيلز المشتركة (Backlog و Progress و Settings و…) لسه متاحة من أي تجربة نشطة، والتاب النشط بيتحدد من الـ route — مفيش اختيار مشروع تاني لكل بان عشان يتزامن. كله بيستخدم نفس الـ scheduler الرسمي ونفس مسار الأدلة اللي في المحادثة؛ مفيش إعداد هنا بيغيّر الصلاحيات أو يتخطى الموافقات."
             },
             {
               "id": "game",
@@ -4998,7 +5027,24 @@
           "tree navigation",
           "create folder",
           "create chat",
-          "context menu"
+          "context menu",
+          "drag and drop",
+          "drag",
+          "drop",
+          "reorder",
+          "drop indicator",
+          "hover expand",
+          "unpin",
+          "pin reorder",
+          "arabic",
+          "rtl",
+          "right to left",
+          "theme",
+          "dark mode",
+          "high contrast",
+          "text size",
+          "font size",
+          "language"
         ],
         "ar": [
           "شجرة مساحة العمل",
@@ -5024,7 +5070,24 @@
           "حالة العنصر",
           "إنشاء مجلد",
           "إنشاء محادثة",
-          "قائمة الإجراءات"
+          "قائمة الإجراءات",
+          "سحب وإفلات",
+          "سحب",
+          "افلات",
+          "إعادة ترتيب",
+          "ترتيب المثبتات",
+          "إلغاء التثبيت",
+          "عربي",
+          "من اليمين للشمال",
+          "ثيم",
+          "وضع داكن",
+          "تباين عالي",
+          "حجم الخط",
+          "حجم النص",
+          "اللغة",
+          "الثيم",
+          "الوضع الداكن",
+          "اللغة العربية"
         ]
       },
       "helpCapability": {
@@ -5042,7 +5105,7 @@
             "Archive, restore, trash undo and move preview",
             "Status colour, text and icon",
             "Counts once, workspace isolation and revisions",
-            "Keyboard and accessibility",
+            "Keyboard, drag and drop, language and accessibility",
             "Known limits of this slice"
           ],
           "body": [
@@ -5064,7 +5127,7 @@
             {
               "id": "archive-restore-trash",
               "heading": "Archive, restore, trash undo and move preview",
-              "text": "Archive, Move to… and Trash first open an impact preview: Active work (running, queued and active schedules), History, Memory, Permissions and Dependencies. When active work exists you must tick 'Keep existing active work running' before Confirm is enabled; keep is the only choice, pausing or stopping is not wired, and an unsupported decision is refused. The archive needs the preview impactToken; a stale token re-runs the preview and shows refreshed numbers instead of retrying blindly. Archived items block new work: an archived row cannot be opened, sending is refused for an archived destination (restore it before sending new work), and the store refuses new children or moves into archived items. Restore is a plain restore — it never auto-resumes or re-opens work and does not change the route, schedules, leases or runs. Trash removes the item after its preview and shows an undo snackbar for about 10 seconds; undoTrash with the token restores it, and the tombstone remains in the trash view if the snackbar expires. Move to… is a labelled listbox of valid parents with its own preview; cross-workspace moves are allowed only for projects and folders, and drag-and-drop is not implemented in this build."
+              "text": "Archive, Move to… and Trash first open an impact preview: Active work (running, queued and active schedules), History, Memory, Permissions and Dependencies. When active work exists you must tick 'Keep existing active work running' before Confirm is enabled; keep is the only choice, pausing or stopping is not wired, and an unsupported decision is refused. The archive needs the preview impactToken; a stale token re-runs the preview and shows refreshed numbers instead of retrying blindly. Archived items block new work: an archived row cannot be opened, sending is refused for an archived destination (restore it before sending new work), and the store refuses new children or moves into archived items. Restore is a plain restore — it never auto-resumes or re-opens work and does not change the route, schedules, leases or runs. Trash removes the item after its preview and shows an undo snackbar for about 10 seconds; undoTrash with the token restores it, and the tombstone remains in the trash view if the snackbar expires. Move to… is a labelled listbox of valid parents with its own preview; cross-workspace moves are allowed only for projects and folders. You can also drag project, repo, folder and chat rows with the mouse or pen: a before / inside / after line marks the drop target, and hovering inside a collapsed row previews its children after 600 ms without changing your saved expansion. The move goes through the same store and preview flow, a conflict restores the previous order, and a cross-workspace drop opens the same impact dialog as Move to…."
             },
             {
               "id": "status",
@@ -5078,13 +5141,13 @@
             },
             {
               "id": "accessibility",
-              "heading": "Keyboard and accessibility",
-              "text": "The tree uses role=tree with treeitem rows and aria-level, aria-expanded and aria-selected. Each row's chevron is its own button so expanding never selects; the row target and the more-actions button are siblings. Focus returns after menus and dialogs; menus use role=menu and menuitem with aria-keyshortcuts; loading uses aria-busy and notices use role=status or role=alert. Destructive flows use the existing modal with a Tab trap, Escape to cancel and focus return. Styling uses theme tokens and logical CSS properties, with touch row targets of at least 44 px. Honest limits: the tree pane chrome is English-only in this build (no Arabic or RTL tree labels yet), and real screen-reader/VoiceOver operation and a full axe run have not been observed."
+              "heading": "Keyboard, drag and drop, language and accessibility",
+              "text": "The tree uses role=tree with treeitem rows and aria-level, aria-expanded and aria-selected. Each row's chevron is its own button so expanding never selects; the row target and the more-actions button are siblings. Focus returns after menus and dialogs; menus use role=menu and menuitem with aria-keyshortcuts; loading uses aria-busy and notices use role=status or role=alert. Destructive flows use the existing modal with a Tab trap, Escape to cancel and focus return. Styling uses theme tokens and logical CSS properties, with touch row targets of at least 44 px.\n\nWith a mouse or pen you can drag a project, repo, folder or chat row after a 6 px move: drop before or after a row to reorder, drop inside a valid project, folder or workspace to reparent, and dwell 600 ms inside a collapsed row for a hover-expand preview that does not touch your saved expansion. Invalid targets (yourself, your own descendant, an archived row, a duplicate sibling label, the workspace itself, a repo outside its own project) show a red outline and announce the reason in the polite live region. The move is optimistic, is sent with expectedRevision, restores the exact pre-drag order on error, and a 409 conflict reloads the latest snapshot and says the move rolled back. Escape cancels; focus returns to the dragged row; the live region announces pickup, refusal, move, rollback and pin reorder. Smart-view flat lists and touch do not start a drag (touch keeps the 500 ms long-press menu). Pin chips reorder device-locally and each chip has an explicit × Unpin button.\n\nThe tree chrome — pane, smart views, statuses, menus, dialogs and notices — is translated to Arabic and switches to dir=rtl with the shell language, without a reload; user labels use dir=auto and logical CSS properties mirror the layout, including the ≤980 px slide-in drawer. The shell ships System, Warm light, Refined dark, Midnight and High contrast themes, optional per-device custom primary and secondary colours, a 75–150% text-size slider and the English/Arabic switch in Settings; they are stored on this device (localStorage) and are not synced to the account. Honest limits: a real screen-reader/VoiceOver pass and a full axe run have not been observed."
             },
             {
               "id": "limits",
               "heading": "Known limits of this slice",
-              "text": "Read this before relying on the tree. Drag-and-drop is not implemented: use Move to…, which chooses a parent and appends at the end (the API accepts targetIndex but the dialog does not reorder by index). General chats are metadata-only: create, pin, rename and archive work, and reopening one selects it and shows a notice that message bodies are not wired. Pausing or stopping of active work is not available in the impact dialog; keep is the only decision. The archived execution guard is wired for sendPrompt and the tree, not for every other entry point such as schedule send-now or direct prompt API creation. There is no background polling or auto-sync for other tabs — use Refresh workspace tree or a route change. Enabled modes and per-window preferences persist through the API but are not exposed as pane controls. This article is baseline-authored documentation, not an independent review or a release claim."
+              "text": "Read this before relying on the tree. Pointer drag and drop is available for project, repo, folder and chat rows in the all-workspaces tree view only: smart-view flat lists, touch drag, multi-select and bulk move are not implemented, and auto-scroll only advances while the pointer moves near an edge. A repository can be reordered inside its own project but is never reparented to another project. Pin order is device-local (localStorage): the server pin flag still decides whether an item is pinned, and another browser shows pins in model key order until you reorder them there. General chats are metadata-only: create, pin, rename and archive work, and reopening one selects it and shows a notice that message bodies are not wired. Pausing or stopping of active work is not available in the impact dialog; keep is the only decision. The archived execution guard is wired for sendPrompt and the tree, not for every other entry point such as schedule send-now or direct prompt API creation. There is no background polling or auto-sync for other tabs — use Refresh workspace tree or a route change. Enabled modes and per-window preferences persist through the API but are not exposed as pane controls. This article is baseline-authored documentation, not an independent review or a release claim."
             }
           ]
         },
@@ -5098,7 +5161,7 @@
             "الأرشفة والاستعادة وتراجع السلة ومعاينة النقل",
             "لون الحالة ونصها وأيقونتها",
             "العدّ مرة واحدة وعزل مساحة العمل والمراجعات",
-            "الكيبورد والوصول",
+            "الكيبورد والسحب والإفلات واللغة والوصول",
             "حدود معروفة في الشريحة دي"
           ],
           "body": [
@@ -5120,7 +5183,7 @@
             {
               "id": "archive-restore-trash",
               "heading": "الأرشفة والاستعادة وتراجع السلة ومعاينة النقل",
-              "text": "Archive و Move to… و Trash بيفتحوا الأول معاينة أثر: Active work (تشغيلات شغّالة وطلبات في الطابور وجداول نشطة) و History و Memory و Permissions و Dependencies. لما يكون فيه عمل نشط لازم تعلّم على «Keep existing active work running» قبل ما Confirm يتفعّل؛ الاختيار الوحيد هو keep، والإيقاف/الإيقاف المؤقت مش موصّل، وأي قرار غير مدعوم بيترفض. الأرشفة محتاجة ⁦impactToken⁩ من المعاينة؛ والـ token القديم بيعيد المعاينة ويورّي أرقام جديدة بدل ما يعيد المحاولة على العمياني. العناصر المؤرشفة بتمنع الشغل الجديد: السطر المؤرشف مش بيتفتح، والإرسال بيترفض لوجهة مؤرشفة (استعيدها قبل ما تبعت شغل جديد)، والـ store بيرفض أي أبناء جدد أو نقل لجوه عناصر مؤرشفة. الاستعادة استعادة عادية — عمرها ما تعيد تشغيل أو تفتح شغل تلقائيًا ومش بتغيّر الـ route ولا الجداول ولا الـ leases ولا التشغيلات. Trash بيشيل العنصر بعد معاينته وبيورّي snackbar للتراجع لمدة حوالي 10 ثواني؛ و⁦undoTrash⁩ بالـ token بيستعيده، والـ tombstone يفضل موجود في عرض السلة لو الـ snackbar خلص. Move to… قائمة listbox معنونة بالآباء المسموحين ومعاها معاينة خاصة؛ والنقل بين مساحات العمل مسموح للمشاريع والمجلدات بس، والسحب والإفلات مش متطبّق في الإصدار ده."
+              "text": "Archive و Move to… و Trash بيفتحوا الأول معاينة أثر: Active work (تشغيلات شغّالة وطلبات في الطابور وجداول نشطة) و History و Memory و Permissions و Dependencies. لما يكون فيه عمل نشط لازم تعلّم على «Keep existing active work running» قبل ما Confirm يتفعّل؛ الاختيار الوحيد هو keep، والإيقاف/الإيقاف المؤقت مش موصّل، وأي قرار غير مدعوم بيترفض. الأرشفة محتاجة ⁦impactToken⁩ من المعاينة؛ والـ token القديم بيعيد المعاينة ويورّي أرقام جديدة بدل ما يعيد المحاولة على العمياني. العناصر المؤرشفة بتمنع الشغل الجديد: السطر المؤرشف مش بيتفتح، والإرسال بيترفض لوجهة مؤرشفة (استعيدها قبل ما تبعت شغل جديد)، والـ store بيرفض أي أبناء جدد أو نقل لجوه عناصر مؤرشفة. الاستعادة استعادة عادية — عمرها ما تعيد تشغيل أو تفتح شغل تلقائيًا ومش بتغيّر الـ route ولا الجداول ولا الـ leases ولا التشغيلات. Trash بيشيل العنصر بعد معاينته وبيورّي snackbar للتراجع لمدة حوالي 10 ثواني؛ و⁦undoTrash⁩ بالـ token بيستعيده، والـ tombstone يفضل موجود في عرض السلة لو الـ snackbar خلص. Move to… قائمة listbox معنونة بالآباء المسموحين ومعاها معاينة خاصة؛ والنقل بين مساحات العمل مسموح للمشاريع والمجلدات بس. كمان تقدر تسحب صفوف المشاريع والمستودعات والمجلدات والمحادثات بالماوس أو القلم: خط قبل / جوه / بعد الصف بيوضّح وجهة الإفلات، والوقوف جوه صف مقفول بيعمل preview لأولاده بعد 600 ملّي ثانية من غير ما تغيّر التوسيع المحفوظ. النقل بيمشي على نفس الـ store وتدفق المعاينة؛ ولو حصل تعارض بيرجع الترتيب اللي قبله، والإفلات عبر مساحات العمل بيفتح نفس حوار الأثر اللي Move to… بيفتحه."
             },
             {
               "id": "status",
@@ -5134,13 +5197,13 @@
             },
             {
               "id": "accessibility",
-              "heading": "الكيبورد والوصول",
-              "text": "الشجرة بتستخدم role=tree مع صفوف treeitem وaria-level وaria-expanded وaria-selected. كل شيفرون في السطر زرار لوحده فأي توسيع عمره ما يختار؛ وهدف السطر وزرار الإجراءات الزيادة إخوة. الفوكس بيرجع بعد القوائم والحوارات؛ والقوائم بتستخدم role=menu و menuitem مع aria-keyshortcuts؛ والتحميل بيستخدم aria-busy والتنبيهات role=status أو role=alert. التدفقات المدمّرة بتستخدم الـ modal الموجود مع Tab trap و Escape للإلغاء ورجوع الفوكس. التنسيق بيستخدم theme tokens وخصائص CSS منطقية، وأهداف صفوف اللمس 44 بكسل على الأقل. حدود أمينة: واجهة الشجرة بالإنجليزي بس في الإصدار ده (مفيش تسميات عربية أو RTL للشجرة لسه)، وتشغيل قارئ الشاشة الحقيقي/⁦VoiceOver⁩ وفحص axe كامل ما اتشافوش."
+              "heading": "الكيبورد والسحب والإفلات واللغة والوصول",
+              "text": "الشجرة بتستخدم role=tree مع صفوف treeitem وaria-level وaria-expanded وaria-selected. كل شيفرون في السطر زرار لوحده فأي توسيع عمره ما يختار؛ وهدف السطر وزرار الإجراءات الزيادة إخوة. الفوكس بيرجع بعد القوائم والحوارات؛ والقوائم بتستخدم role=menu و menuitem مع aria-keyshortcuts؛ والتحميل بيستخدم aria-busy والتنبيهات role=status أو role=alert. التدفقات المدمّرة بتستخدم الـ modal الموجود مع Tab trap و Escape للإلغاء ورجوع الفوكس. التنسيق بيستخدم theme tokens وخصائص CSS منطقية، وأهداف صفوف اللمس 44 بكسل على الأقل.\n\nبالماوس أو القلم تقدر تسحب صف مشروع أو مستودع أو مجلد أو محادثة بعد حركة 6 بكسل: الإفلات قبل أو بعد الصف بيعيد الترتيب، والإفلات جوه مشروع أو مجلد أو مساحة عمل مسموح بيهم بينقل العنصر جواهم، والوقوف 600 ملّي ثانية جوه صف مقفول بيعمل preview للتوسيع من غير ما يلمس التوسيع المحفوظ. الوجهات المرفوضة (نفس العنصر، أو عنصر من أبنائه، أو صف مؤرشف، أو اسم شقيق مكرر، أو مساحة العمل نفسها، أو مستودع برّه مشروعه) بتظهر بإطار أحمر والسبب بيتقال في polite live region. النقل optimistic وبيتبعت بـ ⁦expectedRevision⁩، ولو حصل خطأ بيرجع ترتيب ما قبل السحب بالظبط، ولو 409 conflict الشجرة بتعمل reload لآخر snapshot وبتقول إن النقل اترجع. Escape بيلغي؛ والفوكس بيرجع للصف اللي اتسحب؛ والـ live region بتقول السحب والرفض والنقل والرجوع وترتيب المثبتات. القوائم المسطحة للعروض الذكية واللمس مش بيبدؤوا سحب (اللمس لسه بيفتح قائمة الضغط الطويل 500 ملّي ثانية). شريحات التثبيت بتترتب محليًا على الجهاز وكل شريحة فيها زرار × Unpin واضح.\n\nواجهة الشجرة — البان والعروض الذكية والحالات والقوائم والحوارات والتنبيهات — مترجمة للعربي وبتتحول لـ dir=rtl مع لغة الواجهة من غير reload؛ تسميات المستخدم بتاخد dir=auto وخصائص CSS المنطقية بتعكس التخطيط، بما فيه درج الشريط الجانبي عند 980 بكسل أو أقل. الواجهة فيها themes: System و Warm light و Refined dark و Midnight و High contrast، وكمان ألوان primary and secondary اختيارية لكل جهاز، ومنزلق حجم النص من 75% لـ 150%، واختيار الإنجليزي/العربي في Settings؛ وكلهم متخزنين على الجهاز ده (⁦localStorage⁩) ومش بيتزامنوا مع الحساب. حدود أمينة: تشغيل قارئ الشاشة الحقيقي/⁦VoiceOver⁩ وفحص axe كامل ما اتشافوش."
             },
             {
               "id": "limits",
               "heading": "حدود معروفة في الشريحة دي",
-              "text": "اقرأ ده قبل ما تعتمد على الشجرة. السحب والإفلات مش متطبّق: استخدم Move to… اللي بيختار أب وبيضيف في الآخر (الـ API بيقبل ⁦targetIndex⁩ لكن الحوار مش بيعيد الترتيب بالـ index). المحادثات العامة metadata بس: الإنشاء والتثبيت وتغيير الاسم والأرشفة شغالين، وإعادة الفتح بتختارها وتورّي تنبيه إن نصوص الرسايل مش موصّلة. إيقاف/إيقاف مؤقت للعمل النشط مش متاح في حوار الأثر؛ الاختيار الوحيد keep. حارس التنفيذ للمؤرشف موصّل لـ ⁦sendPrompt⁩ وللشجرة، مش لكل نقطة إدخال تانية زي schedule send-now أو إنشاء prompt مباشرة بالـ API. مفيش polling في الخلفية ولا مزامنة تلقائية للتابات التانية — استخدم Refresh workspace tree أو غيّر الـ route. الأوضاع المفعّلة وتفضيلات كل نافذة بتتحفظ بالـ API لكن مش متعرضة كعناصر تحكم في البان. المقال ده توثيق baseline مش مراجعة مستقلة ولا ادّعاء جاهزية إصدار."
+              "text": "اقرأ ده قبل ما تعتمد على الشجرة. السحب والإفلات بالماوس أو القلم متاح لصفوف المشاريع والمستودعات والمجلدات والمحادثات في عرض كل مساحات العمل بس: القوائم المسطحة للعروض الذكية، والسحب باللمس، والتحديد المتعدد، والنقل الجماعي مش متطبّقين، والـ auto-scroll بيتحرك بس لما المؤشر يفضل جنب الحافة. المستودع ممكن يتعاد ترتيبه جوه مشروعه بس وعمره ما يتنقل لمشروع تاني. ترتيب المثبتات محلي على الجهاز (⁦localStorage⁩): علم التثبيت من السيرفر لسه هو اللي بيحدد إذا كان العنصر مثبت ولا لأ، والمتصفح التاني بيعرض المثبتات بترتيب مفاتيح الموديل لحد ما ترتبها هناك. المحادثات العامة metadata بس: الإنشاء والتثبيت وتغيير الاسم والأرشفة شغالين، وإعادة الفتح بتختارها وتورّي تنبيه إن نصوص الرسايل مش موصّلة. إيقاف/إيقاف مؤقت للعمل النشط مش متاح في حوار الأثر؛ الاختيار الوحيد keep. حارس التنفيذ للمؤرشف موصّل لـ ⁦sendPrompt⁩ وللشجرة، مش لكل نقطة إدخال تانية زي schedule send-now أو إنشاء prompt مباشرة بالـ API. مفيش polling في الخلفية ولا مزامنة تلقائية للتابات التانية — استخدم Refresh workspace tree أو غيّر الـ route. الأوضاع المفعّلة وتفضيلات كل نافذة بتتحفظ بالـ API لكن مش متعرضة كعناصر تحكم في البان. المقال ده توثيق baseline مش مراجعة مستقلة ولا ادّعاء جاهزية إصدار."
             }
           ]
         }
@@ -5150,13 +5213,13 @@
           "id": "ex-workspace-tree-en",
           "locale": "en",
           "synthetic": true,
-          "text": "Symptom: a folder in the unified Workspace tree has queued work. Steps: choose Archive…, read the impact preview, tick 'Keep existing active work running' and confirm. Expected: the folder shows Archived, new work is blocked, and Restore restores it without resuming or re-opening anything. Trash shows an undo snackbar about 10 seconds; the pinned strip still references the item only once."
+          "text": "Symptom: you drag a chat row toward a collapsed folder in the unified Workspace tree and the folder previews its children. Steps: drop inside the folder when the dashed outline appears; the move is sent with expectedRevision. Expected: the chat moves under the folder and the tree keeps it visible. An invalid target (your own descendant, a duplicate sibling name, an archived row or a repo outside its project) shows a red outline with a live-region reason and sends nothing. Escape cancels; Archive still asks for the impact preview and 'Keep existing active work running'."
         },
         {
           "id": "ex-workspace-tree-ar",
           "locale": "ar",
           "synthetic": true,
-          "text": "العرض: مجلد في شجرة مساحة العمل الموحّدة فيه شغل في الطابور. الخطوات: اختار Archive… واقرأ معاينة الأثر وعلّم على «Keep existing active work running» وأكّد. المتوقع: المجلد يبقى Archived والشغل الجديد يتمنع، وRestore يستعيده من غير ما يستأنف أو يفتح حاجة. وTrash بيورّي snackbar للتراجع حوالي 10 ثواني؛ وشريط المثبتات لسه بيشاور على العنصر مرة واحدة."
+          "text": "العرض: بتسحب سطر محادثة ناحية مجلد مقفول في شجرة مساحة العمل الموحّدة فالمجلد بيعمل preview لأولاده. الخطوات: افلت جوه المجلد لما يظهر الإطار المتقطّع؛ النقل بيتبعت بـ ⁦expectedRevision⁩. المتوقع: المحادثة تتنقل جوه المجلد والشجرة تفضل مبيّنة. أي وجهة مرفوضة (عنصر من أبنائك، أو اسم شقيق مكرر، أو صف مؤرشف، أو مستودع برّه مشروعه) بتظهر بإطار أحمر وسبب في live region ومفيش حاجة بتتبعت. Escape بيلغي؛ وArchive لسه بيطلب معاينة الأثر و«Keep existing active work running»."
         }
       ]
     },
@@ -5217,7 +5280,11 @@
           "rich css",
           "rich controller",
           "task list table",
-          "comparison table"
+          "comparison table",
+          "right to left",
+          "responsive table",
+          "stacked rows",
+          "theme"
         ],
         "ar": [
           "ردود غنية",
@@ -5242,7 +5309,10 @@
           "جدول ماركداون",
           "من غير نداء موديل إضافي",
           "مقارنة",
-          "قائمة مهام"
+          "قائمة مهام",
+          "من اليمين للشمال",
+          "جدول متجاوب",
+          "ثيم"
         ]
       },
       "helpCapability": {
@@ -5285,7 +5355,7 @@
             {
               "id": "bidi-accessibility",
               "heading": "Bidi and accessibility",
-              "text": "Each container gets dir=rtl or ltr and a best-effort lang from the dominant script. Opposite-direction literal runs and link labels are wrapped in bdi, while inline code and math keep dir=ltr and isolate through CSS — no text is reversed or rewritten. Tables carry role=region, tabindex=0, an aria-label, a visually hidden caption, scope attributes for columns and rows and data-label on every body cell; widths use percent colgroups, never fixed pixels. The rich stylesheet uses logical properties, Arabic/Latin line heights, theme tokens, visible focus outlines, sticky headers and labelled stacked rows at 680 px and below, targeting 200% and 400% zoom reflow. Honest status: the host integration is live (rich.css loads when a rich response renders) and these features are fixture-tested in the renderer; a real screen-reader pass and a human end-to-end visual review have not been performed, so this is not an accessibility certification."
+              "text": "Each container gets dir=rtl or ltr and a best-effort lang from the dominant script. Opposite-direction literal runs and link labels are wrapped in bdi, while inline code and math keep dir=ltr and isolate through CSS — no text is reversed or rewritten. Tables carry role=region, tabindex=0, an aria-label, a visually hidden caption, scope attributes for columns and rows and data-label on every body cell; widths use percent colgroups, never fixed pixels. The rich stylesheet uses logical properties, Arabic/Latin line heights, theme tokens, visible focus outlines, sticky headers and labelled stacked rows at 680 px and below, targeting 200% and 400% zoom reflow. Honest status: the host integration is live (rich.css loads when a rich response renders) and these features are fixture-tested in the renderer; a real screen-reader pass and a human end-to-end visual review have not been performed, so this is not an accessibility certification. Styling follows the live shell theme (System, Warm light, Refined dark, Midnight, High contrast plus the optional custom accent pair) and the 75–150% text-size slider; RTL comes from the shell language switch, and narrow screens stack each table row into a labelled card instead of scrolling sideways."
             },
             {
               "id": "limits",
@@ -5329,7 +5399,7 @@
             {
               "id": "bidi-accessibility",
               "heading": "اتجاه النص والوصول",
-              "text": "كل حاوية بتاخد dir=rtl أو ltr وlang بأفضل تقدير من السكريبت الغالب. المقاطع الحرفية بالاتجاه المعاكس وتسميات اللينكات بتتلف في bdi، أما الكود والرياضيات المضمنة فبتفضل dir=ltr وبتتعزل بالـ CSS — مفيش نص بيتعكس أو يتغيّر. الجداول فيها role=region وtabindex=0 وaria-label وcaption مخفي بصرياً وscope attributes for columns and rows وdata-label على كل خلية جسم؛ والعروض بنِسَب مئوية مش بكسل ثابت. الـ rich stylesheet بيستخدم خصائص منطقية وارتفاعات سطور عربية/لاتينية وtheme tokens وoutlines فوکس ظاهرة وheaders ثابتة وصفوف متكدسة معنونة عند 680 بكسل وأقل، ومستهدفة reflow عند 200% و400% زووم. الحالة الأمينة: توصيل الاستضافة شغّال (rich.css بيتحمّل أول ما الرد الغني يترسم) والمزايا دي متفحصة بـ fixtures في الريندرر؛ لكن فحص قارئ شاشة حقيقي ومراجعة بصرية end-to-end بشرية ما اتعملوش، فدي مش شهادة وصول."
+              "text": "كل حاوية بتاخد dir=rtl أو ltr وlang بأفضل تقدير من السكريبت الغالب. المقاطع الحرفية بالاتجاه المعاكس وتسميات اللينكات بتتلف في bdi، أما الكود والرياضيات المضمنة فبتفضل dir=ltr وبتتعزل بالـ CSS — مفيش نص بيتعكس أو يتغيّر. الجداول فيها role=region وtabindex=0 وaria-label وcaption مخفي بصرياً وscope attributes for columns and rows وdata-label على كل خلية جسم؛ والعروض بنِسَب مئوية مش بكسل ثابت. الـ rich stylesheet بيستخدم خصائص منطقية وارتفاعات سطور عربية/لاتينية وtheme tokens وoutlines فوکس ظاهرة وheaders ثابتة وصفوف متكدسة معنونة عند 680 بكسل وأقل، ومستهدفة reflow عند 200% و400% زووم. الحالة الأمينة: توصيل الاستضافة شغّال (rich.css بيتحمّل أول ما الرد الغني يترسم) والمزايا دي متفحصة بـ fixtures في الريندرر؛ لكن فحص قارئ شاشة حقيقي ومراجعة بصرية end-to-end بشرية ما اتعملوش، فدي مش شهادة وصول. التنسيق بيتبع ثيم الواجهة الحالي (System و Warm light و Refined dark و Midnight و High contrast، ومعاهم ألوان الـ accent المخصصة الاختيارية) ومنزلق حجم النص 75–150%؛ والاتجاه RTL بييجي من مبدّل لغة الواجهة، والشاشات الضيقة بتكوّن كل صف جدول كارت معنون بدل ما تعمل سكرول أفقي."
             },
             {
               "id": "limits",

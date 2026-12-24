@@ -44,9 +44,14 @@ const CLIENT_PATH = join(REPO_ROOT, 'apps/local-runtime/src/v3-client.js');
 const APP_PATH = join(REPO_ROOT, 'apps/local-runtime/src/app.js');
 const NOW = '2026-12-23T00:00:00Z';
 
+// Sealed v1.4.6 PWR evidence identity (historical evidence assertions below).
 const SOURCE_SHA = 'cda7202db5071dd6d7a1d85980727404ea02d0018ccf98d7cf122b6096a144d2';
 const SOURCE_SEMANTIC = 'dd7342f607b9070cba8fb2b2e9fd8b2b3943d5df982e830592a76cff62762afa';
 const SOURCE_BYTES = 607089;
+// w667 UX help-search content correction: live source pins (same version/counts).
+const CURRENT_SOURCE_SHA = '46f7da63c1dcd1d13f3d75a21d1c6892723e644474535686df59efbced2fbf22';
+const CURRENT_SOURCE_SEMANTIC = '350d966b9662e48376d05e590cce83b0473d48f1ba4d989c51e0964d41e3ca4f';
+const CURRENT_SOURCE_BYTES = 620128;
 const V3_SHA = '742697b4f5897ef618667e7045fb6567943fd41ca67af296fc906fa674c04a20';
 const V3_BYTES = 2831781;
 const V3_LINES = 33241;
@@ -82,15 +87,15 @@ const NEW_HELP_IDS = [
 const UNMAPPED_PWR_IDS = ['power-recovery.account-isolation', 'power-recovery.thresholds', 'power-recovery.transfer'];
 const STALE_WIRING = /not wired|model-only|nothing is wired|no route|no panel|no UI panel|planned My Devices|metadata-only contextual/i;
 
-test('v1.4.6 source identity — 607089 bytes / cda7202d…, semantic dd7342f6…; 30 articles / 18 critical / 160+160 sections / 60 examples / 101 entries', () => {
+test('v1.4.6 source identity — 620128 bytes / 46f7da63…, semantic 350d966b…; 30 articles / 18 critical / 160+160 sections / 60 examples / 101 entries', () => {
   assert.equal(HELP.schema, 'shall.help.source.v1');
   assert.equal(HELP.version, '1.4.6');
   assert.equal(HELP.updatedAt, '2026-12-23');
   assert.equal(HELP.reviewed, false);
   assert.equal(HELP.sourceStatus, 'baseline-authored-unreviewed');
-  assert.equal(Buffer.byteLength(HELP_RAW), SOURCE_BYTES);
-  assert.equal(sha256(HELP_RAW), SOURCE_SHA);
-  assert.equal(helpSourceHash(HELP), SOURCE_SEMANTIC);
+  assert.equal(Buffer.byteLength(HELP_RAW), CURRENT_SOURCE_BYTES);
+  assert.equal(sha256(HELP_RAW), CURRENT_SOURCE_SHA);
+  assert.equal(helpSourceHash(HELP), CURRENT_SOURCE_SEMANTIC);
   assert.equal(HELP.articles.length, 30);
   assert.equal(HELP.articles.filter((entry) => entry.criticalSafety === true).length, 18);
   assert.equal(HELP.articles.reduce((n, entry) => n + entry.locales.en.body.length, 0), 160);

@@ -15,6 +15,12 @@
 //   - Source path is module-relative by default. An explicit `sourcePath`
 //     option exists for tests only; HTTP request fields (query/body/header)
 //     are never used as a filesystem path.
+//   - w667 UX help search: `/api/v1/help/search` accepts optional metadata
+//     scope filters (screen / helpId / articleId / anchor) that narrow the
+//     pure search corpus without changing ranking, and `/api/v1/help/context`
+//     resolves interactiveEntries helpIds deterministically. Both read the
+//     SAME cached source/index; unknown scope values match nothing rather
+//     than widening to the whole corpus. No new write, network or fs path.
 //   - Responses report the source's honest status: reviewed=false,
 //     coverageStatus='red', pendingReview=18 (critical articles awaiting
 //     independent review) and the generated bundle export digest. The
@@ -62,6 +68,7 @@ export const HELP_RUNTIME_ASSETS_SCHEMA = 'shall.help.runtime.assets.v1';
 export const HELP_RUNTIME_INDEX_SCHEMA = 'shall.help.runtime.index.v1';
 export const HELP_RUNTIME_UNAVAILABLE_SCHEMA = 'shall.help.runtime.unavailable.v1';
 export const HELP_RUNTIME_ERROR_SCHEMA = 'shall.help.runtime.error.v1';
+export const HELP_RUNTIME_CONTEXT_SCHEMA = 'shall.help.runtime.context.v1';
 
 // Search caps mirror the pure helpCenter core (MAX_QUERY_CHARS / DEFAULT_LIMIT
 // / MAX_LIMIT). The pure module stays authoritative: these are advertised, not
@@ -70,6 +77,8 @@ export const HELP_RUNTIME_LIMITS = Object.freeze({
   maxQueryChars: 500,
   defaultLimit: 5,
   maxLimit: 50,
+  maxContextMatches: 50,
+  maxScopeChars: 200,
 });
 
 export const HELP_SOURCE_RELATIVE_PATH = 'docs/help/shall-help.v1.json';
@@ -84,7 +93,8 @@ export const HELP_RUNTIME_ROUTES = Object.freeze([
   Object.freeze({ method: READ_METHOD, path: '/api/v1/help', purpose: 'read-only route index + honesty metadata' }),
   Object.freeze({ method: READ_METHOD, path: '/api/v1/help/status', purpose: 'availability, source/bundle digests, review + coverage honesty' }),
   Object.freeze({ method: READ_METHOD, path: '/api/v1/help/bundle?locale=', purpose: 'locale-scoped articles, navigation, error codes, flags, assets, review' }),
-  Object.freeze({ method: READ_METHOD, path: '/api/v1/help/search?q=&locale=&limit=&category=&localeFallback=', purpose: 'pure helpCenter search results and top ranks' }),
+  Object.freeze({ method: READ_METHOD, path: '/api/v1/help/search?q=&locale=&limit=&category=&localeFallback=&screen=&helpId=&articleId=&anchor=', purpose: 'pure helpCenter search results and top ranks, optionally scoped by article metadata' }),
+  Object.freeze({ method: READ_METHOD, path: '/api/v1/help/context?helpId=&articleId=&screen=&anchor=&locale=', purpose: 'deterministic contextual lookup over interactiveEntries helpIds (read-only)' }),
   Object.freeze({ method: READ_METHOD, path: '/api/v1/help/article?slug=&locale=', purpose: 'one article by slug (or id / ref) with explicit translation fallback' }),
   Object.freeze({ method: READ_METHOD, path: '/api/v1/help/manifest', purpose: 'validated bundle manifest + validation summary' }),
   Object.freeze({ method: READ_METHOD, path: '/api/v1/help/assets', purpose: 'bundle asset manifest/content (baseline: empty)' }),
@@ -101,6 +111,82 @@ export class HelpRuntimeUnavailableError extends Error {
 }
 
 const isRecord = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
+
+// ---------------------------------------------------------------------------
+// w667 UX help search — deterministic contextual scoping/retrieval.
+//
+// Everything below is derived from the SAME cached source + index: no extra
+// filesystem read, no network, no write. A scope is a metadata filter (article
+// screens, interactiveEntries helpIds, article ids, section anchors) over the
+// existing pure search corpus. Unknown scope values match nothing; they never
+// silently widen to the whole corpus.
+// ---------------------------------------------------------------------------
+
+const trimScopeValue = (value) => (typeof value === 'string' ? value.trim().slice(0, 200) : '');
+
+function scopeFilterOf(input) {
+  const source = isRecord(input) ? input : {};
+  const filter = {
+    screen: trimScopeValue(source.screen),
+    helpId: trimScopeValue(source.helpId),
+    articleId: trimScopeValue(source.articleId),
+    anchor: trimScopeValue(source.anchor),
+  };
+  return filter.screen || filter.helpId || filter.articleId || filter.anchor ? filter : null;
+}
+
+/** Article ids that satisfy EVERY supplied scope filter, in source order. */
+function scopedArticleIds(source, filter) {
+  const articles = Array.isArray(source?.articles) ? source.articles.filter(isRecord) : [];
+  const entries = Array.isArray(source?.interactiveEntries) ? source.interactiveEntries.filter(isRecord) : [];
+  const includesValue = (value, list) => Array.isArray(list) && list.includes(value);
+  let ids = null; // null until the first filter is applied
+  const narrow = (next) => {
+    const set = new Set(next);
+    ids = ids === null ? set : new Set([...ids].filter((id) => set.has(id)));
+  };
+  if (filter.screen) narrow(articles.filter((article) => includesValue(filter.screen, article.screens)).map((article) => article.id));
+  if (filter.helpId) narrow(entries.filter((entry) => entry.helpId === filter.helpId).map((entry) => entry.articleId));
+  if (filter.articleId) narrow(articles.filter((article) => article.id === filter.articleId).map((article) => article.id));
+  if (filter.anchor) {
+    narrow(articles.filter((article) => includesValue(filter.anchor, article.anchors)
+      || Object.values(isRecord(article.locales) ? article.locales : {}).some((content) => isRecord(content)
+        && Array.isArray(content.body)
+        && content.body.some((section) => isRecord(section) && section.id === filter.anchor))).map((article) => article.id));
+  }
+  if (ids === null) return null;
+  return articles.filter((article) => ids.has(article.id)).map((article) => article.id);
+}
+
+/** A shallow index view over the scoped docs: scoring/vocab stay global. */
+function scopedSearchIndex(index, articleIds) {
+  const allowed = new Set(articleIds);
+  return { ...index, docs: index.docs.filter((doc) => allowed.has(doc.articleId)) };
+}
+
+function localizedContentOf(article, locale) {
+  const locales = isRecord(article?.locales) ? article.locales : null;
+  return locales && isRecord(locales[locale]) ? locales[locale] : null;
+}
+
+function localizedAccessibleName(entry, locale) {
+  const names = isRecord(entry?.accessibleName) ? entry.accessibleName : null;
+  if (!names) return null;
+  if (typeof names[locale] === 'string' && names[locale]) return names[locale];
+  for (const candidate of Object.values(names)) if (typeof candidate === 'string' && candidate) return candidate;
+  return null;
+}
+
+function scopeEchoOf(filter, articleIds) {
+  return {
+    screen: filter.screen || null,
+    helpId: filter.helpId || null,
+    articleId: filter.articleId || null,
+    anchor: filter.anchor || null,
+    articleIds: [...articleIds],
+    articleCount: articleIds.length,
+  };
+}
 
 const ERROR_MESSAGES = Object.freeze({
   'help/source-unavailable': 'help source is unavailable in this runtime',
@@ -430,7 +516,102 @@ export function createHelpRuntime(options = {}) {
     if (typeof input.category === 'string' && input.category) options.category = input.category;
     if (input.limit !== undefined && input.limit !== null && input.limit !== '') options.limit = input.limit;
     if (input.localeFallback === false) options.localeFallback = false;
-    return searchHelp(current.index, query, options);
+    const filter = scopeFilterOf(input);
+    if (!filter) return searchHelp(current.index, query, options);
+    const articleIds = scopedArticleIds(current.source, filter) ?? [];
+    const result = searchHelp(scopedSearchIndex(current.index, articleIds), query, options);
+    return { ...result, scope: scopeEchoOf(filter, articleIds) };
+  };
+
+  /**
+   * w667 — deterministic contextual lookup over the SAME cached source.
+   * Supplied filters (screen / helpId / articleId / anchor) are ANDed; no
+   * filter returns zero matches (never the whole corpus). Unknown values
+   * return zero matches. No request value is used as a filesystem path and
+   * nothing is written or invoked.
+   */
+  const context = (params = {}) => {
+    const current = loadOrThrow();
+    const input = isRecord(params) ? params : {};
+    const localeMeta = isRecord(current.bundle.locale) ? current.bundle.locale : {};
+    const defaultLocale = localeMeta.defaultLocale ?? current.source.defaultLocale ?? 'en';
+    const locales = Array.isArray(localeMeta.locales) ? localeMeta.locales : [];
+    const requestedLocale = typeof input.locale === 'string' && input.locale ? input.locale : defaultLocale;
+    let locale = requestedLocale;
+    let localeFallback = { used: false, requestedLocale, resultLocale: locale, reason: null };
+    if (!locales.includes(locale)) {
+      locale = defaultLocale;
+      localeFallback = { used: true, requestedLocale, resultLocale: locale, reason: 'unsupported-locale' };
+    }
+    const filter = scopeFilterOf(input) ?? { screen: '', helpId: '', articleId: '', anchor: '' };
+    const hasFilter = Boolean(filter.screen || filter.helpId || filter.articleId || filter.anchor);
+    const articleIds = hasFilter ? (scopedArticleIds(current.source, filter) ?? []) : [];
+    const allowed = new Set(articleIds);
+    const articles = Array.isArray(current.source.articles) ? current.source.articles.filter(isRecord) : [];
+    const articleById = new Map(articles.map((article) => [article.id, article]));
+    const entries = Array.isArray(current.source.interactiveEntries) ? current.source.interactiveEntries.filter(isRecord) : [];
+    const matches = [];
+    if (hasFilter) {
+      for (const entry of entries) {
+        if (!allowed.has(entry.articleId)) continue;
+        if (filter.helpId && entry.helpId !== filter.helpId) continue;
+        if (filter.anchor && entry.anchor !== filter.anchor) continue;
+        const article = articleById.get(entry.articleId);
+        if (!article) continue;
+        const content = localizedContentOf(article, locale) ?? localizedContentOf(article, defaultLocale);
+        const body = Array.isArray(content?.body) ? content.body : [];
+        const section = body.find((row) => isRecord(row) && row.id === entry.anchor) ?? null;
+        const slug = article.slug ?? article.id;
+        matches.push({
+          helpId: entry.helpId ?? entry.id ?? null,
+          kind: entry.kind ?? null,
+          contentId: entry.contentId ?? null,
+          articleId: entry.articleId,
+          slug,
+          anchor: entry.anchor ?? null,
+          title: localizedAccessibleName(entry, locale),
+          articleTitle: typeof content?.title === 'string' ? content.title : null,
+          section: section ? { id: section.id, heading: section.heading ?? '', text: section.text ?? '' } : null,
+          deepLink: `${slug}#${entry.anchor ?? ''}`,
+          readOnly: true,
+          noAction: true,
+        });
+      }
+    }
+    const relatedArticles = articleIds.map((id) => {
+      const article = articleById.get(id);
+      if (!article) return null;
+      const content = localizedContentOf(article, locale) ?? localizedContentOf(article, defaultLocale);
+      return {
+        articleId: article.id,
+        slug: article.slug ?? article.id,
+        title: typeof content?.title === 'string' ? content.title : null,
+        category: article.category ?? 'uncategorized',
+        criticalSafety: article.criticalSafety === true,
+        screens: Array.isArray(article.screens) ? [...article.screens] : [],
+        anchors: Array.isArray(article.anchors) ? [...article.anchors] : [],
+      };
+    }).filter(Boolean);
+    return {
+      schema: HELP_RUNTIME_CONTEXT_SCHEMA,
+      readOnly: true,
+      noAction: true,
+      writes: false,
+      network: false,
+      requestedLocale,
+      locale,
+      defaultLocale,
+      fallback: localeFallback,
+      filter: {
+        screen: filter.screen || null,
+        helpId: filter.helpId || null,
+        articleId: filter.articleId || null,
+        anchor: filter.anchor || null,
+      },
+      total: matches.length,
+      matches,
+      articles: relatedArticles,
+    };
   };
 
   /** Pure helpCenter article resolution on the cached index. */
@@ -522,6 +703,7 @@ export function createHelpRuntime(options = {}) {
     getStatus,
     meta,
     search,
+    context,
     article,
     bundleView,
     manifestView,
@@ -616,6 +798,26 @@ export function registerHelpRoutes(app, runtime) {
         limit: c.req.query('limit'),
         category: c.req.query('category'),
         localeFallback,
+        screen: c.req.query('screen'),
+        helpId: c.req.query('helpId'),
+        articleId: c.req.query('articleId'),
+        anchor: c.req.query('anchor'),
+      });
+      return c.json({ ...result, meta }, 200, { 'cache-control': 'no-store' });
+    } catch (error) {
+      return unavailableResponse(c, error);
+    }
+  });
+
+  app.get('/api/v1/help/context', (c) => {
+    try {
+      const meta = runtime.meta();
+      const result = runtime.context({
+        locale: c.req.query('locale'),
+        screen: c.req.query('screen'),
+        helpId: c.req.query('helpId'),
+        articleId: c.req.query('articleId'),
+        anchor: c.req.query('anchor'),
       });
       return c.json({ ...result, meta }, 200, { 'cache-control': 'no-store' });
     } catch (error) {
