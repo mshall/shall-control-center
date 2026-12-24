@@ -590,7 +590,7 @@ test('SW-594 live Chromium: independent /v3 validation of rich responses live wi
     assert.equal(await page.evaluate(() => document.querySelectorAll('.message.assistant .rich-response[data-rich-output]').length), 4, 'the /v3 client wires all four assistant responses into rich output containers');
     // Only imported after the wiring assertion above: the pre-fix checkout does
     // not contain these new modules, and must fail on the wiring itself.
-    const { richMessagePrefix, richMarkdownFilename } = await import('../src/richResponses.js');
+    const { richMessagePrefix, richMarkdownFilename, renderRichMessageOutput } = await import('../src/richResponses.js');
     await waitForPage(page, (n) => document.querySelectorAll('.message.assistant .rich-response[data-rich-output]').length === n, 4, 'four rich outputs');
     await waitForPage(page, () => Boolean(document.getElementById('v3-rich-styles')), null, 'rich stylesheet link');
     await page.evaluate(() => document.fonts?.ready ?? null);
@@ -667,10 +667,13 @@ test('SW-594 live Chromium: independent /v3 validation of rich responses live wi
       const row = apiMessages.find((m) => String(m.id) === String(seed.id));
       assert.ok(row, `API has ${seed.key}`);
       assert.equal(row.output_text, seed.output, `${seed.key}: API output_text preserves exact source bytes`);
-      const expected = renderRichResponse(seed.output, { blockIdPrefix: richMessagePrefix(seed.id) });
-      const expectedIds = [...expected.html.matchAll(/<section class="rich-block rich-list-block"[^>]*data-block-id="([^"]+)"/g)].map((m) => m[1]);
-      assert.deepEqual(listShapes[seed.key].map((l) => l.id), expectedIds, `${seed.key}: live list block ids equal the renderer's list ids`);
-      assert.equal(row.output_html, expected.html, `${seed.key}: server fallback output_html is the same table-default rich render`);
+      // V10 UX-RICH: the live helper stabilises block ids to message-ordinal
+      // ids (so streaming does not reset per-block state). The server
+      // fallback and the browser render of the same row are byte-equal.
+      const expectedHtml = renderRichMessageOutput({ id: seed.id, output_text: seed.output }, { renderRichResponse });
+      const expectedIds = [...expectedHtml.matchAll(/<section class="rich-block rich-list-block"[^>]*data-block-id="([^"]+)"/g)].map((m) => m[1]);
+      assert.deepEqual(listShapes[seed.key].map((l) => l.id), expectedIds, `${seed.key}: live list block ids equal the stabilised helper's list ids`);
+      assert.equal(row.output_html, expectedHtml, `${seed.key}: server fallback output_html is the same table-default rich render`);
     }
     evidence.checks.boot = {
       assistantCount: boot.messages.length, listSections: boot.listSections, tableCount: boot.tableCount,

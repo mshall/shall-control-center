@@ -11,7 +11,7 @@
 
 import { readFileSync } from 'node:fs';
 import { renderRichResponse } from '@shall/shall-render';
-import { richMessagePrefix } from './richResponses.js';
+import { richMessagePrefix, richStabilizeBlockIds } from './richResponses.js';
 
 const SHALL_RENDER_SRC = '../../../packages/shall-render/src/';
 
@@ -65,7 +65,11 @@ export function registerRichResponseRoutes(app) {
 export function renderPromptOutputHtml(run) {
   if (!run || typeof run.output_text !== 'string' || run.output_text.length === 0) return null;
   try {
-    return renderRichResponse(run.output_text, { blockIdPrefix: richMessagePrefix(run.id) }).html;
+    const prefix = richMessagePrefix(run.id);
+    // Same stabilised ordinal block ids as the browser path (richResponses.js),
+    // so the server fallback and a client render of the same row are byte-equal
+    // and Table/Original choices survive a streaming snapshot.
+    return richStabilizeBlockIds(renderRichResponse(run.output_text, { blockIdPrefix: prefix }), prefix).html;
   } catch {
     return null;
   }

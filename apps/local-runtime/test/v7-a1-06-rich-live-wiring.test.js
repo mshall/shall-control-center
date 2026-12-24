@@ -15,7 +15,7 @@ import {
 import { createApp } from '../src/app.js';
 import {
   richMessagePrefix, richStableHash, renderRichMessageOutput, richMessageMarkdown,
-  richMarkdownFilename, richChatKey, selectionIntersects, richFocusKey,
+  richMarkdownFilename, richChatKey, selectionIntersects, richFocusKey, richBlockId, richStabilizeBlockIds,
   captureRichFocus, restoreRichFocus,
 } from '../src/richResponses.js';
 import {
@@ -57,10 +57,13 @@ test('SW-586 helper: one message renders through the real renderRichResponse wit
   const message = { id: 'mid-123', output_text: markdown, output_html: '<p>server</p>' };
   const html = renderRichMessageOutput(message, { renderRichResponse });
   assert.ok(typeof html === 'string' && html.length > 0);
-  const expected = renderRichResponse(markdown, { blockIdPrefix: richMessagePrefix('mid-123') }).html;
+  const prefix = richMessagePrefix('mid-123');
+  const rawRender = renderRichResponse(markdown, { blockIdPrefix: prefix });
+  const expected = richStabilizeBlockIds(rawRender, prefix).html;
   assert.equal(html, expected, 'the client path is the real renderer, not the server output_html');
+  assert.ok(html.includes(`data-block-id="${richBlockId(prefix, 0)}"`), 'block ids are message-ordinal (stable while streaming)');
 
-  const ids = renderRichResponse(markdown, { blockIdPrefix: richMessagePrefix('mid-123') }).blockIds.map((b) => b.id);
+  const ids = richStabilizeBlockIds(rawRender, prefix).blockIds.map((b) => b.id);
   assert.ok(ids.every((id) => id.startsWith(richMessagePrefix('mid-123') + '-')), 'every block id is namespaced by the message prefix');
   assert.ok(html.includes('data-rich-list-view="table"'), 'lists render as tables by default');
   assert.ok(html.includes('class="message-table"'), 'derived table is present');
@@ -74,6 +77,13 @@ test('SW-586 helper: one message renders through the real renderRichResponse wit
   });
   assert.ok(original.includes('data-rich-list-view="original"'));
   assert.ok(original.includes(`data-block-id="${listId}"`));
+
+  // A pre-fix preference keyed by the renderer's content-hash id still works.
+  const hashListId = rawRender.blockIds[1].id;
+  const legacy = renderRichMessageOutput(message, {
+    renderRichResponse, viewPreferences: { defaultView: 'table', blocks: { [hashListId]: 'original' } },
+  });
+  assert.ok(legacy.includes('data-rich-list-view="original"'), 'legacy content-hash preference is honoured');
 
   // Another message with identical content gets different block ids.
   const other = renderRichMessageOutput({ ...message, id: 'mid-456' }, { renderRichResponse });
@@ -142,7 +152,7 @@ test('SW-586 static serving: rich.css + the real renderer ESM + helper are serve
     assert.equal(RICH_RESPONSE_STATIC_PATHS.filter((p) => p.startsWith('/v3/render/')).length, 10);
 
     const fallback = renderPromptOutputHtml({ id: 'pr_server_1', output_text: '- one\n- two' });
-    assert.ok(fallback.includes(richMessagePrefix('pr_server_1') + '-'), 'server pre-render uses the same per-message prefix');
+    assert.ok(fallback.includes(richMessagePrefix('pr_server_1') + '-b1'), 'server pre-render uses the same stable ordinal ids');
     assert.equal(renderPromptOutputHtml({ id: 'x', output_text: '' }), null);
   } finally { runtime.db.close(); }
 });
