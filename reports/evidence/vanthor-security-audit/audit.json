@@ -1,0 +1,322 @@
+{
+  "schema": "shall.vanthor-security-audit.v1",
+  "id": "vanthor-security-audit-2026-12-25",
+  "kind": "independent-security-audit",
+  "title": "VANTHOR-SECURITY-AUDIT — independent security audit of the Vanthor rebrand range",
+  "task": "VANTHOR-SECURITY-AUDIT",
+  "worker": "w723-security-audit",
+  "branch": "swarm/vanthor-security-audit",
+  "worktree": ".worktrees/worker-723-security-audit",
+  "timeline": {
+    "treeId": "tree-5b69afa374319480",
+    "taskId": "vanthor-integration-validation"
+  },
+  "asOf": "2026-12-25T03:36:58+04:00",
+  "timezone": "Asia/Dubai",
+  "verdict": "PASS_WITH_FINDINGS",
+  "acceptance": "NOT_A_RELEASE_GO_NOT_FULL_L4",
+  "evidenceLabel": "FIXTURE_TESTED",
+  "readOnlyAudit": true,
+  "productSourceEdited": false,
+  "report": "docs/implementation/workstreams/vanthor-security-audit.md",
+  "independentTest": "apps/local-runtime/test/vanthor-rebrand-security-independent-audit.test.js",
+  "subject": {
+    "repo": "local checkout (absolute path omitted to avoid a new legacy-brand literal)",
+    "base": "ceec52326149c96ffb39345fc14c515e673fa40d",
+    "auditedHead": "5b545ebabad9eec435e2e1a1004b5deba920b3dd",
+    "branchHead": "5b545ebabad9eec435e2e1a1004b5deba920b3dd",
+    "originUrl": "git@github.com:mshall/vanthor.git",
+    "originMain": "5b545ebabad9eec435e2e1a1004b5deba920b3dd",
+    "localMainRefAtAudit": "746928e1",
+    "commits": 55,
+    "changedPaths": 456,
+    "addedPaths": 184,
+    "modifiedPaths": 272,
+    "insertions": 29762,
+    "deletions": 2130,
+    "baseIsAncestor": true,
+    "mergeBaseEqualsBase": true,
+    "shallowRepository": false,
+    "gitReplaceRefs": [],
+    "historyRewritten": false
+  },
+  "summary": "No blocking or high-severity defect found in ceec5232..5b545eba plus the origin rename. Three low/informational findings: VSA-F1 migration secret exclusion is path-name based while one module header claims no secrets are copied; VSA-F2 stale-lock reclaim has a code-inspection check-then-unlink TOCTOU; VSA-F3 the generic env helper has no built-in secret-suffix refusal (current CLI wiring passes only six safe suffixes). All 18 independent tests pass; secret scan 0; deterministic brand check OK; strict legacy-brand guard remains the documented non-clean baseline (exit 1, 1037 unallowed in 264 files) and was not weakened.",
+  "checks": [
+    {
+      "id": "SEC-01",
+      "area": "Secret hygiene in new docs/assets/evidence/screenshots/logs/tests",
+      "result": "PASS",
+      "evidence": "secret-scan.mjs: 0 findings; no added log/db/key/env file types (added types: png,svg,md,js,json,xml,mjs,ico,icns,webmanifest); 119 new PNGs have no tEXt/iTXt/zTXt chunks and no /Users/ bytes or credential-shaped bytes; synthetic-only markers in tests; screenshot spot-checks show signed-out/synthetic state only. No credential, token, Keychain, live data or network used.",
+      "refs": [
+        "apps/local-runtime/test/vanthor-rebrand-security-independent-audit.test.js",
+        "scripts/secret-scan.mjs",
+        "reports/evidence/vanthor-visual-a11y-acceptance/screenshots/02-account-login-settings-signed-out-1440x900.png",
+        "reports/evidence/vanthor-visual-a11y-acceptance/screenshots/18-remote-control-devices-1440x900.png",
+        "reports/evidence/vanthor-visual-a11y-acceptance/screenshots/20-remote-mobile-390x844.png"
+      ]
+    },
+    {
+      "id": "SEC-02",
+      "area": "Stable security/signing/device/OAuth/Keychain/bundle/DB/audit identifiers",
+      "result": "PASS",
+      "evidence": "22 exception entries in 8 categories with required metadata; 36 spot-checked identifiers present at base and head with no occurrence drop (fixed-string git grep over apps/packages/scripts/packaging); bundle ids, Keychain service prefix and account namespace, OAuth env names + callback routes, pairing state keys and claim domain, DB filename/schema/audit tables/action values, SHALL_* security env/header literals and profile keys inspected; app.js/server.js/remote-relay source literals present; no VANTHOR_* security alias in CLI source.",
+      "refs": [
+        "apps/local-runtime/src/vanthorDataCompat.js:1363",
+        "apps/local-runtime/src/app.js",
+        "apps/local-runtime/src/server.js",
+        "apps/remote-relay/src/server.js",
+        "packaging/macos (bundled app template Info.plist)",
+        "scripts/macos-keychain-vault.mjs"
+      ]
+    },
+    {
+      "id": "SEC-03",
+      "area": "Env alias scope and canonical-empty semantics",
+      "result": "PASS",
+      "evidence": "Exactly six resolveEnv(env, '<SUFFIX>') literal call sites in scripts/shall.mjs: DATA_DIR, STATE_DIR, RUN_DIR, LOG_DIR, HOST, PROFILE_CONFIG. classifyEnvSuffix/resolveEnvCompat keep TOKEN/SECRET/PASSPHRASE/KEYCHAIN/CHANNEL/PROFILE/OAuth selectors legacy-only and never echo values. Empty canonical suppresses legacy fallback for DATA_DIR/STATE_DIR/RUN_DIR/LOG_DIR/HOST/PROFILE_CONFIG; canonical non-empty wins; prototype properties ignored.",
+      "refs": [
+        "scripts/shall.mjs:97",
+        "scripts/shall.mjs:104",
+        "scripts/shall.mjs:110",
+        "scripts/shall.mjs:111",
+        "scripts/shall.mjs:141",
+        "scripts/shall.mjs:522",
+        "apps/local-runtime/src/vanthorIdentity.js:101",
+        "apps/local-runtime/src/vanthorDataCompat.js:270"
+      ]
+    },
+    {
+      "id": "SEC-04",
+      "area": "No default data dir change and no startup auto-migration",
+      "result": "PASS",
+      "evidence": "brand.js still resolves the pre-rebrand app-support data dir via SHALL_DATA_DIR + platform default (no 'vanthor' default). app.js/server.js do not import or mention vanthorDataCompat; only scripts/shall.mjs runMigrateDataCommand calls plan/execute. Helper default target is canonical vanthor/data but only reachable through the explicit migrate-data command.",
+      "refs": [
+        "apps/local-runtime/src/brand.js:57",
+        "scripts/shall.mjs:2092",
+        "apps/local-runtime/src/vanthorDataCompat.js:64"
+      ]
+    },
+    {
+      "id": "SEC-05",
+      "area": "Migration CLI safety (explicit absolute source+target+--yes, plan read-only, refusals, preservation, permissions/journal/lock, non-secret JSON)",
+      "result": "PASS_WITH_FINDINGS",
+      "evidence": "Whole-tree snapshot unchanged after plan and after 10 usage refusals. Refused: missing --yes (reasonCode migration-confirmation-required), missing explicit paths, relative and ~ paths, --force, unknown --overwrite, mixed/default paths, --plan --apply, --yes without apply. Helper blocked: equal roots, target inside source, filesystem root, missing source, symlink root, symlink entry, backslash traversal-shaped name, file target, symlink target, foreign non-empty target (ERR_TARGET_NOT_EMPTY, untouched). Apply: bytes/modes/top-dir 0700, journal 0600, lock released, source snapshot unchanged, idempotent already-migrated. Tampered plan with recomputed id -> ERR_PLAN_INTEGRITY; live lock -> locked + untouched; symlink journal not followed; orphan staging conflict. Synthetic env/excluded-file markers absent from stdout/stderr and journal. See VSA-F1/F2.",
+      "refs": [
+        "scripts/shall.mjs:1696",
+        "scripts/shall.mjs:1817",
+        "scripts/shall.mjs:2325",
+        "apps/local-runtime/src/vanthorDataCompat.js:697",
+        "apps/local-runtime/src/vanthorDataCompat.js:916",
+        "apps/local-runtime/src/vanthorDataCompat.js:1294"
+      ]
+    },
+    {
+      "id": "SEC-06",
+      "area": "Branding SVG/route injection safety (approved geometry, currentColor, no scripts/external URLs)",
+      "result": "PASS",
+      "evidence": "VANTHOR_LOGO_GEOMETRY deep-equals manifest geometry for symbol rects/path and wordmark viewBox/stroke/paths/rect. All 24 SVGs use only svg,title,g,rect,path and only #141614/#F4F3EF or currentColor; URLs only W3C/Android XML namespaces; no script/style/foreignObject/href/data/event handler/entity. Canonical symbol contains exact 3 rects + path + currentColor. Inline renderers escape <script>/quotes in titles, sanitise className, enum-constrain layout.",
+      "refs": [
+        "apps/local-runtime/src/logoMotion.js:1205",
+        "brand/vanthor/manifest.json",
+        "brand/vanthor/svg/vanthor-symbol.svg",
+        "brand/vanthor/README.md"
+      ]
+    },
+    {
+      "id": "SEC-07",
+      "area": "CSP / SW cache scope / legacy alias SSRF-open-redirect check",
+      "result": "PASS",
+      "evidence": "Remote-shell CSP is self-only and contains no unsafe-inline/unsafe-eval; remote page has only external /remote/app.js script and no inline handler. Remote SW returns early cross-origin, /api/, and non-/remote paths; cache deletion only its two shell prefixes. Main /sw.js skips /api/, caches only /manifest.webmanifest + /assets/vanthor/*, deletes only old/new shell prefixes. All 15 legacy aliases are static map values pointing to keys of the static VANTHOR_ASSET_ROUTES map; no request input reaches fs; no redirect/proxy/fetch added in the range.",
+      "refs": [
+        "apps/local-runtime/src/app.js:16152",
+        "apps/local-runtime/src/remote-mobile/sw.js",
+        "apps/local-runtime/src/app.js:16250",
+        "apps/local-runtime/src/app.js:399"
+      ]
+    },
+    {
+      "id": "SEC-08",
+      "area": "PWA/manifest/OG same-origin local assets",
+      "result": "PASS",
+      "evidence": "Remote manifest id/start_url/scope /remote/; four /assets/vanthor icons exist with matching real PNG 192/512 dimensions; OG/Twitter image /assets/vanthor/social/og-1200x630.png exists at 1200x630; shell metadata has no http(s) URL and all local icons exist; main manifest icons exist; all VANTHOR_ASSET_ROUTES sources exist under brand/vanthor with image/png or image/x-icon.",
+      "refs": [
+        "apps/local-runtime/src/remote-mobile/manifest.webmanifest",
+        "apps/local-runtime/src/remote-mobile/index.html",
+        "apps/local-runtime/src/v3-shell.js:80",
+        "apps/local-runtime/src/app.js:387"
+      ]
+    },
+    {
+      "id": "SEC-09",
+      "area": "Repo rename origin, manual-only workflows, no Actions triggered from operations",
+      "result": "PASS",
+      "evidence": "origin is git@github.com:mshall/vanthor.git. git diff ceec5232..5b545eba -- .github is empty. All four workflow on: blocks contain only workflow_dispatch (ci, ci-hygiene, security; release has workflow_dispatch inputs only). Added production code has no gh api/workflow/run, dispatch API, api.github.com, workflow_dispatch or git push. No network/gh/fetch was performed.",
+      "refs": [
+        ".github/workflows/ci.yml",
+        ".github/workflows/ci-hygiene.yml",
+        ".github/workflows/security.yml",
+        ".github/workflows/release.yml"
+      ]
+    },
+    {
+      "id": "SEC-10",
+      "area": "No new external dependency / lockfile surprise",
+      "result": "PASS",
+      "evidence": "Root package adds only displayName, bin, name/description; dependencies/workspaces/engines deep-equal base. After removing only root/workspace name and added bin metadata, the entire 98-package lockfile deep-equals base. All seven changed package.json dependency/dev/optional/peer fields deep-equal base; no package.json added.",
+      "refs": [
+        "package.json",
+        "package-lock.json",
+        "apps/local-runtime/package.json"
+      ]
+    },
+    {
+      "id": "SEC-11",
+      "area": "Supply-chain icon/generator deterministic and binary-safe",
+      "result": "PASS",
+      "evidence": "Generator has no network/DNS/http module, fetch, curl/wget, eval/new Function; no Date/random/time; only spawnSync('/usr/bin/sips') and spawnSync('/usr/bin/iconutil'); URLs only XML namespaces. Manifest has no generatedAt/timestamp/ISO date; 124 files with all sha256/bytes matching; all brand files regular non-executable, no symlinks. Manual --check: 124 generated files + manifest.json match deterministic rebuild (VANTHOR-1), exit 0.",
+      "refs": [
+        "scripts/branding/generate-brand-assets.mjs",
+        "brand/vanthor/manifest.json"
+      ]
+    },
+    {
+      "id": "SEC-12",
+      "area": "Git history not rewritten; base ancestry intact",
+      "result": "PASS",
+      "evidence": "git merge-base --is-ancestor ceec5232 5b545eba exit 0; merge-base equals base; 55 commits in range; not shallow; git replace -l empty; base and audited head commits exist.",
+      "refs": [
+        "git:ceec52326149c96ffb39345fc14c515e673fa40d",
+        "git:5b545ebabad9eec435e2e1a1004b5deba920b3dd"
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "id": "VSA-F1",
+      "severity": "Low",
+      "kind": "documentation accuracy / content-exclusion scope",
+      "introducedBySubject": true,
+      "location": "apps/local-runtime/src/vanthorDataCompat.js:38,508-517,547; docs/implementation/workstreams/vanthor-data-compat.md:18",
+      "description": "Migration secret exclusion is by relative path name only (existing backup secret-path denylist). A synthetic marker in an ordinary-named file is read, hashed and copied byte-for-byte into the local target; a .env marker is excluded. CLI JSON and journal metadata do not echo contents. The module header bullet 'no secrets are read, printed, copied' overstates what a path denylist can guarantee for content-level secrets under other file names.",
+      "recommendation": "Qualify the guarantee as path-name based and state that non-denylisted content is copied byte-for-byte to the local target; require operator review/backup first. If content exclusion is needed, add explicit opt-in pre-stage scanning, not silent redaction.",
+      "exploitability": "None; local operator-only copy to local target, no external disclosure.",
+      "test": "VSA-F1 migration secret exclusion is path-name based: a content marker in a non-denylisted file is copied locally (characterisation test, passes)"
+    },
+    {
+      "id": "VSA-F2",
+      "severity": "Low",
+      "kind": "concurrency / stale-lock check-then-unlink race (code inspection, not reproduced)",
+      "introducedBySubject": true,
+      "location": "apps/local-runtime/src/vanthorDataCompat.js:916-942, especially 936-938",
+      "description": "Stale-lock reclaim reads the lock document, proves its PID dead, then unlinks the lock by path without confirming the inode/payload is unchanged. Two simultaneous reclaimers can both read the same stale document; A unlinks and recreates a fresh lock; B then unlinks A's fresh lock and opens its own. Both can believe they hold the exclusive lock and enter runLocked on the same staging/journal. Requires a pre-existing stale lock plus two concurrent applies on the same target. Target/source overwrite protections remain in place.",
+      "recommendation": "Claim the stale lock atomically (rename to a unique reclaimer path, verify moved inode/payload, then unlink), or re-lstat and compare dev/ino immediately before unlink; keep the fail-closed path.",
+      "exploitability": "Local concurrency only; not reproduced deterministically; source inspection evidence only.",
+      "test": null
+    },
+    {
+      "id": "VSA-F3",
+      "severity": "Info",
+      "kind": "defense-in-depth / latent helper misuse",
+      "introducedBySubject": true,
+      "location": "apps/local-runtime/src/vanthorIdentity.js:101-155; scripts/shall.mjs:97,104,110,111,141,522",
+      "description": "The generic envAliases/resolveEnv helper in vanthorIdentity aliases any syntactically valid suffix; secret-suffix classification lives only in the separate vanthorDataCompat helper, which the CLI does not use. The requirement holds today because the CLI passes only the six documented configuration suffixes and no product code reads a canonical spelling of a security variable. A future call site could accidentally alias a secret-bearing suffix without a guard.",
+      "recommendation": "Move the six-suffix allowlist or the secret/stable-identity classifier into vanthorIdentity so the generic helper cannot be misused; retain the static test asserting exactly six call sites.",
+      "exploitability": "None in the audited tree; defence-in-depth only.",
+      "test": "CLI env aliasing is limited to six safe configuration suffixes and never aliases security secrets (passes)"
+    }
+  ],
+  "residualObservations": [
+    {
+      "id": "OBS-01",
+      "kind": "documented non-clean baseline, not a regression",
+      "detail": "Strict legacy-brand guard exited 1: 3,928 findings, 2,891 allowlisted, 1,037 unallowed in 264 files; 3,592 tracked paths listed, 2,521 text files scanned; 200 allowlist entries, 0 errors, 0 expired, 0 unused. This audit's new files contribute 0 findings. The guard is advisory in L0 by documented policy and was not weakened. It is not claimed clean.",
+      "command": "node scripts/branding/check-legacy-branding.mjs --check --json"
+    },
+    {
+      "id": "OBS-02",
+      "kind": "scope note",
+      "detail": "At audit time refs/heads/main was 746928e1 while origin/main and the assigned subject were 5b545eba. No fetch was performed; all claims are pinned to ceec5232..5b545eba. Local main was not used."
+    },
+    {
+      "id": "OBS-03",
+      "kind": "environment limit",
+      "detail": "The worktree had no node_modules and no install was allowed (zero network/spend). The independent test reads app.js statically instead of importing the Hono app. Existing Vanthor tests run: 91 passed; one file (vanthor-packaging-identity.test.js) could not load because @shall/shall-marketplace was unresolved. Not counted as a pass."
+    },
+    {
+      "id": "OBS-04",
+      "kind": "scope limit",
+      "detail": "No browser run, HTTP server integration, real Keychain/OAuth/device pairing/signing/notarization/packaged app, real data-dir migration, full npm test or L4 was run. generate-brand-assets.mjs --check used the existing macOS sips/iconutil tools in a temp dir only."
+    },
+    {
+      "id": "OBS-05",
+      "kind": "modelling note",
+      "detail": "Migration lstat checks the source/target/entries themselves but not symlinked ancestor directories of an operator-supplied absolute path; path resolution is lexical. This is the standard operator-chosen-path model, not a privilege boundary. Journal files are fsynced; directory fsync after rename is not claimed (power-loss recovery not exercised)."
+    }
+  ],
+  "verification": {
+    "independentTest": {
+      "command": "node --test --test-concurrency=1 apps/local-runtime/test/vanthor-rebrand-security-independent-audit.test.js",
+      "tests": 18,
+      "pass": 18,
+      "fail": 0,
+      "durationMs": 5395.717375,
+      "exitCode": 0
+    },
+    "existingFocused": [
+      {
+        "command": "node --test apps/local-runtime/test/vanthor-data-cli.test.js apps/local-runtime/test/vanthor-brand-guard.test.js",
+        "tests": 13,
+        "pass": 13,
+        "fail": 0
+      },
+      {
+        "command": "node --test apps/local-runtime/test/vanthor-runtime-identity.test.js apps/local-runtime/test/vanthor-data-compat.test.js apps/local-runtime/test/vanthor-brand-assets.test.js apps/local-runtime/test/vanthor-docs-identity.test.js apps/local-runtime/test/vanthor-historical-allowlist.test.js apps/local-runtime/test/vanthor-packaging-identity.test.js apps/local-runtime/test/vanthor-ui-brand.test.js",
+        "tests": 79,
+        "pass": 78,
+        "fail": 1,
+        "note": "vanthor-packaging-identity.test.js failed to import because @shall/shall-marketplace is unresolved (no node_modules in worktree; no install performed). Environment limit, not counted as product failure."
+      }
+    ],
+    "brandGeneratorDeterminism": {
+      "command": "node scripts/branding/generate-brand-assets.mjs --check",
+      "exitCode": 0,
+      "output": "VANTHOR brand assets OK: 124 generated files + manifest.json match the deterministic rebuild (VANTHOR-1)."
+    },
+    "secretScan": {
+      "command": "node scripts/secret-scan.mjs",
+      "exitCode": 0,
+      "output": "secret scan passed: 2520 tracked text files, 0 findings (current tree only)"
+    },
+    "legacyBrandGuard": {
+      "command": "node scripts/branding/check-legacy-branding.mjs --check --json",
+      "exitCode": 1,
+      "expected": "documented non-clean baseline",
+      "filesListed": 3593,
+      "filesScanned": 2522,
+      "filesWithFindings": 464,
+      "filesWithUnallowedFindings": 264,
+      "findings": 3928,
+      "allowlisted": 2891,
+      "unallowed": 1037,
+      "allowlistEntries": 200,
+      "allowlistMatchedEntries": 200,
+      "allowlistUnusedEntries": 0,
+      "allowlistErrors": 0,
+      "expiredEntries": 0,
+      "newAuditFilesFindings": 0
+    },
+    "diffCheck": {
+      "command": "git diff --check ceec5232..HEAD",
+      "exitCode": 0
+    }
+  },
+  "limits": [
+    "Independent findings report only; not merged, not pushed, not released; no full L4, no production qualification.",
+    "No network, no fetch, no gh, no Keychain/OAuth/device/signing credentials, no live data, no deploy, no spend.",
+    "Temp fixtures and static/pure source inspection only; no browser/HTTP integration and no real data-dir migration.",
+    "Worktree lacked node_modules; one existing packaging-identity test file could not load its workspace dependency. No install was performed.",
+    "VSA-F2 is code inspection only and was not reproduced deterministically.",
+    "Legacy-brand guard remains exit 1 by documented migration baseline; not claimed clean.",
+    "Parent-path symlink model and power-loss durability are outside the claimed guarantees."
+  ]
+}
