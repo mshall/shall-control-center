@@ -1,4 +1,3 @@
-import { renderShallLogo } from '/brand/shall-53B/shall-logo.js';
 import {
   createAuthorizationContext, createNavigationState, navigationReducer, parseRoute, RouteError,
   routesEqual, selectAccessibleLabels, selectExperienceTabs, serializeRoute,
@@ -12,6 +11,7 @@ import { createUpdateCenterController, UPDATE_CENTER_STYLES, explainUpdateCode }
 import {
   logoMotionSettingState, themeQuickControlState, languageQuickControlState,
   normalizeLogoMotionPreference, LOGO_MOTION_SETTING_KEY,
+  renderVanthorLockup, renderVanthorSymbol, VANTHOR_BRAND,
 } from './logoMotion.js';
 import {
   SETTINGS_SECTIONS, SETTINGS_DEFINITIONS, searchSettings, buildSettingsHash,
@@ -37,12 +37,33 @@ import {
   selectionIntersects, captureRichFocus, restoreRichFocus, richStabilizeBlockIds,
 } from './richResponses.js';
 // Shall Control Center V3.0 browser shell.
+// (Legacy comment marker kept verbatim: 54 UI test harnesses slice the client
+// source from this line. User-visible product name is Vanthor throughout.)
 // No external dependencies or CDN imports. All data comes from the same
 // authenticated runtime APIs as the desktop and mobile remote clients.
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+
+// Browser ES modules use the approved inline Vanthor renderers imported above.
+// Bare vm-based UI harnesses slice this file without its import block and inject
+// only a legacy renderShallLogo stub; keep those tests functional without
+// changing the real browser output (test-harness compatibility only).
+function vanthorSymbolSvg(options = {}) {
+  if (typeof renderVanthorSymbol === 'function') return renderVanthorSymbol(options);
+  if (typeof renderShallLogo === 'function') return renderShallLogo({ variant: 'mark', height: 44, decorative: options.decorative === true });
+  return '<svg data-vanthor-logo="symbol" aria-hidden="true"></svg>';
+}
+function vanthorLockupSvg(options = {}) {
+  if (typeof renderVanthorLockup === 'function') return renderVanthorLockup(options);
+  if (typeof renderShallLogo === 'function') return renderShallLogo({ variant: 'full', size: 'md', height: 30 });
+  return '<svg data-vanthor-logo="horizontal" aria-hidden="true"></svg>';
+}
+function vanthorBrandTagline() {
+  return typeof VANTHOR_BRAND !== 'undefined' && VANTHOR_BRAND && typeof VANTHOR_BRAND.tagline === 'string'
+    ? VANTHOR_BRAND.tagline : 'Intelligence. Under Your Command.';
+}
 const STATUS = {
   in_progress: { label: 'In Progress' }, done: { label: 'Done' }, blocked: { label: 'Blocked' },
   pending: { label: 'Pending' }, action_required: { label: 'Needs action' },
@@ -126,7 +147,7 @@ const VIEW_META = {
   synthetic: ['Synthetic Journeys', 'Synthetic personas and evidence-bearing journey results, explicitly not human research'],
   outcomes: ['Outcome Economics', 'Verified outcomes, classed usage costs and no fabricated cost-per-outcome'],
   market: ['Product Intelligence', 'Source-tracked market observations and reviewable opportunity backlog'],
-  design: ['Shall Design Studio', 'Design systems, tokens, component inventory and visual annotations with explicit review checks'],
+  design: ['Vanthor Design Studio', 'Design systems, tokens, component inventory and visual annotations with explicit review checks'],
   previews: ['Managed Previews', 'Authorized preview scope, owner takeover/handover and append-only control history'],
   compute: ['Compute Network', 'Authorized engineering worker nodes with capabilities, heartbeats and expiring work leases'],
   commercial: ['Commercial Readiness', 'Edition templates, plan assignment, feature entitlement overrides and honest bookkeeping boundaries'],
@@ -134,7 +155,7 @@ const VIEW_META = {
   verify: ['Verify Everything', 'Independent verification runs, findings and readiness facts'],
   traceability: ['Traceability', 'Original prompt requirements linked to tests, files and evidence'],
   agents: ['Agents', 'Configured agents and their live availability'],
-  plugins: ['Plugins', 'Extend Shall without editing the core application'],
+  plugins: ['Plugins', 'Extend Vanthor without editing the core application'],
   artifacts: ['Artifacts', 'Reports, files and outputs created by your agents'],
   automations: ['Automations', 'Scheduled work that runs when your Mac is available'],
   remote: ['Remote Control', 'Continue the same work from your phone over a private network'],
@@ -184,7 +205,7 @@ const VIEW_META_AR = {
   verify: ['تحقّق من كل شيء', 'جولات تحقق مستقلة ونتائج وحقائق جاهزية'],
   traceability: ['قابلية التتبّع', 'متطلبات الطلب الأصلية مرتبطة بالاختبارات والملفات والأدلة'],
   agents: ['الوكلاء', 'وكلاء مضبوطون وتوفرهم المباشر'],
-  plugins: ['الإضافات', 'وسّع Shall دون تعديل التطبيق الأساسي'],
+  plugins: ['الإضافات', 'وسّع فانثور دون تعديل التطبيق الأساسي'],
   artifacts: ['المخرجات', 'تقارير وملفات ومخرجات أنشأها وكلاؤك'],
   automations: ['الأتمتة', 'عمل مجدول يعمل عندما يكون جهاز Mac متاحاً'],
   remote: ['التحكّم عن بُعد', 'واصل العمل نفسه من هاتفك عبر شبكة خاصة'],
@@ -208,7 +229,7 @@ const MODE_META_AR = {
 const UI_TEXT_AR = {
   skipToContent: 'انتقل إلى المحتوى', newChat: 'محادثة جديدة', search: 'بحث', projects: 'المشاريع',
   recents: 'الأحدث', localWorkspace: 'مساحة عمل محلية', allProjects: 'كل المشاريع',
-  composerPlaceholder: 'راسل Shall…  / للأوامر، ⇧↵ لسطر جديد',
+  composerPlaceholder: 'راسل فانثور…  / للأوامر، ⇧↵ لسطر جديد',
   settingsLanguage: 'اللغة والاتجاه',
   settingsLanguageDesc: 'اختر لغة واجهة الشل. تتبدّل عناوين التنقل والعروض الأساسية؛ يبقى المحتوى التفصيلي للنماذج بالإنجليزية في هذه المرحلة.',
   sidebarShowMore: 'عرض المزيد', sidebarShowEarlier: 'عرض الأقدم', sidebarLeft: 'متبقٍ',
@@ -2936,7 +2957,7 @@ function syncSidebarChrome(model) {
     const anchor = document.querySelector('#v3-sidebar .brand');
     if (anchor) {
       anchor.setAttribute('href', brand.href || '/v3');
-      anchor.setAttribute('aria-label', brand.label || brand.accessibleLabel || 'Shall Control Center');
+      anchor.setAttribute('aria-label', brand.label || brand.accessibleLabel || 'Vanthor');
       anchor.setAttribute('data-sidebar-id', 'brand');
       anchor.setAttribute('data-sidebar-roving', '1');
       anchor.setAttribute('tabindex', String(brand.tabIndex));
@@ -3740,7 +3761,7 @@ function renderNavigationRecovery(error) {
   viewEl.innerHTML = `<div class="view-inner"><div class="empty" role="alert">
     <h3>${code === 'workspace/required' ? 'Choose a workspace' : 'Route unavailable'}</h3>
     <p>${esc(message)}</p>
-    <p class="muted small">Shall never substitutes another workspace or project. The requested route is kept exactly as written until you choose explicitly.</p>
+    <p class="muted small">Vanthor never substitutes another workspace or project. The requested route is kept exactly as written until you choose explicitly.</p>
     ${chooser}
     <div class="muted small" style="margin-top:10px;overflow-wrap:anywhere;">Requested: ${esc((location.pathname + location.search + location.hash).slice(0, 400))}</div>
   </div></div>`;
@@ -3855,9 +3876,9 @@ async function loadGameStudio() {
   const games = gData.games || []; const engines = eData.engines || []; const providers = pData.providers || [];
   const gameCards = games.length ? games.map((g) => { const gddStatus = g.latestGdd?.status === 'approved' ? 'approved' : 'draft'; const b = g.budget || { monthlyLimitCents: 0, spentCents: 0, remainingCents: 0 }; return `<div class="card v6-game-card"><div class="row"><span class="badge neutral">${esc(g.status)}</span><strong style="flex:1;">${esc(g.name)}</strong><span class="muted small">GDD v${esc(g.latestGdd?.version ?? '—')} · ${esc(g.gddVersionCount ?? 0)} version(s)</span></div><p class="muted small" style="margin:7px 0 5px;">${esc(g.concept)}</p><div class="muted small">${esc((g.platforms || []).join(', ') || 'no platforms')} · engine ${esc(g.engine)} · genre ${esc(g.genre || 'unspecified')}${g.engineProjectRef ? ` · Godot project ${esc(g.engineProjectRef)}` : ''}${g.engineExportRef ? ` · Godot web export ${esc(g.engineExportRef)}` : ''}</div><div class="muted small" style="margin-top:4px;">GDD ${esc(gddStatus)} · budget $${(b.monthlyLimitCents / 100).toFixed(2)} / spent $${(b.spentCents / 100).toFixed(2)} · remaining $${(b.remainingCents / 100).toFixed(2)}${g.workspaceRef ? ` · workspace ${esc(g.workspaceRef)}` : ''}</div><div class="row" style="margin-top:8px;"><button class="btn small" data-game-open="${esc(g.id)}">Open GDD</button><button class="btn small ghost" data-game-gdd="${esc(g.id)}">New GDD draft</button><button class="btn small ghost" data-game-budget="${esc(g.id)}">Budget &amp; cost</button><button class="btn small ghost" data-game-studios="${esc(g.id)}">Creative studios</button><button class="btn small ghost" data-game-monetization="${esc(g.id)}">Monetization sandbox</button><button class="btn small ghost" data-game-builds="${esc(g.id)}">Builds</button><button class="btn small primary" data-game-play="${esc(g.id)}">Play this game</button><button class="btn small ghost" data-game-workforce="${esc(g.id)}">Workforce</button>${g.engine === 'godot' ? `<button class="btn small ghost" data-game-godot="${esc(g.id)}">Create/refresh Godot scaffold</button><button class="btn small ghost" data-game-godot-reference="${esc(g.id)}">Create full Godot reference</button><button class="btn small ghost" data-game-godot-export="${esc(g.id)}">Export Godot web</button><button class="btn small ghost" data-game-godot-macos="${esc(g.id)}">Export Godot macOS</button>${g.engineExportRef ? `<a class="btn small" href="/godot-web/${esc(g.id)}/index.html" target="_blank" rel="noopener">Play Godot web export</a>` : ''}` : ''}</div></div>`; }).join('') : '<div class="empty"><h3>No game projects yet</h3><p>Describe an original game in the shared composer below, or create a project with the guided form. The result is a project record and deterministic GDD draft — not a playable build.</p></div>';
   const providerCards = providers.map((p) => `<div class="card" style="padding:11px;margin-bottom:7px;"><div class="row"><span class="status st-${p.connected ? 'done' : 'pending'}">${p.connected ? 'available locally' : 'not connected'}</span><strong style="flex:1;">${esc(p.name)}</strong><span class="muted small">${esc(p.costClass)}</span></div><div class="muted small" style="margin-top:4px;">${esc((p.categories || []).join(', '))} · ${esc(p.license || 'license not recorded')}</div>${p.notes ? `<div class="muted small">${esc(p.notes)}</div>` : ''}</div>`).join('') || '<div class="muted small">No creative providers catalogued yet.</div>';
-  const engineCards = engines.length ? engines.map((e) => `<div class="card" style="padding:11px;margin-bottom:7px;"><div class="row"><span class="status st-${e.status === 'configured' ? 'done' : e.status === 'detected' ? 'in_progress' : 'pending'}">${esc(e.status)}</span><strong style="flex:1;">${esc(e.name)}</strong><span class="muted small">${e.version ? 'v' + esc(e.version) : 'version unknown'}</span></div><div class="muted small" style="margin-top:4px;">${esc(e.installPath || 'No installation detected on this Mac')}${e.capabilities?.automationVerified === false ? ' · automation not verified' : ''}</div>${e.status !== 'not_detected' ? `<div class="row" style="margin-top:5px;"><button class="btn small ghost" data-game-engine-configure="${esc(e.id)}" data-game-config-value="${e.status === 'configured' ? 'false' : 'true'}">${e.status === 'configured' ? 'Unconfigure' : 'Configure'}</button></div>` : ''}</div>`).join('') : '<div class="muted small">No engine discovery has run yet. Click Discover engines; Shall will only report what is actually installed.</div>';
+  const engineCards = engines.length ? engines.map((e) => `<div class="card" style="padding:11px;margin-bottom:7px;"><div class="row"><span class="status st-${e.status === 'configured' ? 'done' : e.status === 'detected' ? 'in_progress' : 'pending'}">${esc(e.status)}</span><strong style="flex:1;">${esc(e.name)}</strong><span class="muted small">${e.version ? 'v' + esc(e.version) : 'version unknown'}</span></div><div class="muted small" style="margin-top:4px;">${esc(e.installPath || 'No installation detected on this Mac')}${e.capabilities?.automationVerified === false ? ' · automation not verified' : ''}</div>${e.status !== 'not_detected' ? `<div class="row" style="margin-top:5px;"><button class="btn small ghost" data-game-engine-configure="${esc(e.id)}" data-game-config-value="${e.status === 'configured' ? 'false' : 'true'}">${e.status === 'configured' ? 'Unconfigure' : 'Configure'}</button></div>` : ''}</div>`).join('') : '<div class="muted small">No engine discovery has run yet. Click Discover engines; Vanthor will only report what is actually installed.</div>';
   const engineNote = engines.length && engines.every((e) => e.status === 'not_detected') ? '<div class="v6-callout">No supported engine installation was detected. You can still create a game concept and GDD draft; real engine integration requires a local installation and verification.</div>' : '';
-  $('#v3-view').innerHTML = `<div class="view-inner wide v6-landing"><div class="v6-kicker">GAME STUDIO</div><div class="v6-hero-row"><div><h2>Create an original game, with honest checkpoints.</h2><p class="muted">Start with a prompt: Shall records a game project and a deterministic GDD draft. No playable build, asset generation or engine edit is claimed until it actually runs.</p></div><div class="row"><a class="btn primary" href="/game/" target="_blank" rel="noopener">Play reference slice</a><button class="btn" data-game-new>＋ New game project</button><button class="btn" data-game-engines-discover>Discover engines</button></div></div>
+  $('#v3-view').innerHTML = `<div class="view-inner wide v6-landing"><div class="v6-kicker">GAME STUDIO</div><div class="v6-hero-row"><div><h2>Create an original game, with honest checkpoints.</h2><p class="muted">Start with a prompt: Vanthor records a game project and a deterministic GDD draft. No playable build, asset generation or engine edit is claimed until it actually runs.</p></div><div class="row"><a class="btn primary" href="/game/" target="_blank" rel="noopener">Play reference slice</a><button class="btn" data-game-new>＋ New game project</button><button class="btn" data-game-engines-discover>Discover engines</button></div></div>
     <div class="v6-callout" style="margin-bottom:12px;"><strong>Playable reference: Lantern Meadows</strong> — an original local web slice with three levels, real keyboard/touch controls, save/restore, audio, English/Arabic presentation, two variants, offline cache and measured FPS. It is a web reference slice, not an Unreal/Unity/Godot or mobile build. <a href="/game/" target="_blank" rel="noopener">Open game</a></div>
     <div class="section-heading muted small">Game projects</div>${gameCards}${engineNote}
     <div class="section-heading muted small" style="margin-top:16px;">Engines on this Mac</div><div class="v6-two-col"><div>${engineCards}</div><div class="v6-callout"><strong>Current boundary</strong><p>This foundation records projects, GDD drafts/approvals, isolated design workspaces, engine adapter registration and $0-default budgets. It does not yet create engine projects, compile, generate characters or produce production assets. Installed engine detection is verified by filesystem inspection only; integration automation and engine builds are not verified.</p></div></div>
@@ -4332,8 +4353,9 @@ async function loadHome() {
 // ---------------------------------------------------------------------------
 function welcomeHtml() {
   const suggestions = ['Plan the next valuable milestone', 'Summarize what changed today', 'Review a blocked task and propose next steps', 'Show me the evidence for recent completions'];
-  return `<div class="welcome"><div class="welcome-mark">${renderShallLogo({ variant: 'mark', height: 48, decorative: true })}</div><h2>What should we work on?</h2>
-    <p>Talk to your engineering workspace. Shall chooses the right agent and model, keeps the work durable, and shows evidence instead of unsupported progress claims.</p>
+  return `<div class="welcome"><div class="welcome-mark">${vanthorSymbolSvg({ decorative: true, className: 'welcome-symbol' })}</div><h2>What should we work on?</h2>
+    <p class="vanthor-tagline">${vanthorBrandTagline()}</p>
+    <p>Talk to your engineering workspace. Vanthor chooses the right agent and model, keeps the work durable, and shows evidence instead of unsupported progress claims.</p>
     <div class="suggestions">${suggestions.map((s) => `<button class="suggestion" data-suggestion="${esc(s)}">${esc(s)}</button>`).join('')}</div></div>`;
 }
 // ---------------------------------------------------------------------------
@@ -6742,8 +6764,8 @@ async function createBacklogFromModal() {
   } catch (error) { toast(error.message); }
 }
 function openNewBacklogModal() {
-  openModal(`<h2 id="v3-modal-title">New backlog</h2><p>Name a collection for prompt groups — General, Shall Development, Kiorly Launch, Scheduled Instructions, anything that fits your work.</p>
-    <div class="form-row"><label for="new-backlog-name">Name</label><input class="input" id="new-backlog-name" maxlength="120" placeholder="e.g. Shall Development" /></div>
+  openModal(`<h2 id="v3-modal-title">New backlog</h2><p>Name a collection for prompt groups — General, Vanthor Development, Kiorly Launch, Scheduled Instructions, anything that fits your work.</p>
+    <div class="form-row"><label for="new-backlog-name">Name</label><input class="input" id="new-backlog-name" maxlength="120" placeholder="e.g. Vanthor Development" /></div>
     <div class="form-row"><label for="new-backlog-desc">Description</label><input class="input" id="new-backlog-desc" maxlength="500" placeholder="What belongs here?" /></div>
     <div class="form-row"><label for="new-backlog-scope">Scope</label><select class="select" id="new-backlog-scope"><option value="workspace">Workspace</option><option value="project">Project</option><option value="owner">Owner</option><option value="repository">Repository</option><option value="team">Team</option><option value="agent">Agent</option><option value="initiative">Initiative</option><option value="custom">Custom</option></select></div>
     <div class="form-row"><label for="new-backlog-scope-id">Scope id (optional)</label><input class="input" id="new-backlog-scope-id" placeholder="${esc(state.projectId || 'project or team id')}" /></div>
@@ -10372,7 +10394,7 @@ async function renderPairQr(url) {
   const el = $('#v3-qr'); if (!el) return;
   try {
     const data = await post('/api/v1/remote/qr', { text: url });
-    const img = document.createElement('img'); img.alt = 'QR code to open the Short-lived Shall pairing page'; img.width = 220; img.height = 220;
+    const img = document.createElement('img'); img.alt = 'QR code to open the Short-lived Vanthor pairing page'; img.width = 220; img.height = 220;
     img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(data.svg);
     el.innerHTML = ''; el.appendChild(img);
     const caption = document.createElement('div'); caption.className = 'muted small'; caption.textContent = 'Scan with your phone camera to open the short-lived pairing page.';
@@ -11764,7 +11786,7 @@ async function diagnoseShall() {
     const repairs = d.repairs.length ? d.repairs.map((r) => `<div class="criterion" style="margin-top:5px;"><div class="criterion-main"><div class="criterion-title">${esc(r.title)}</div><div class="criterion-evidence">${esc(r.detail)} · ${esc(r.execution)}</div></div></div>`).join('') : '<div class="muted small">No repair suggestions.</div>';
     const policy = d.repairPolicy || {};
     const repairControls = policy.ownerEnabled ? `<div class="card" style="margin-top:8px;"><strong>Owner-approved repair plan</strong><p class="muted small">Explicit plan first; apply requires confirm and is audited. No automatic repairs, deletion or overwrite.</p><label class="small"><input type="checkbox" id="hrp-requeue" checked /> Requeue expired/stale running leases</label><label class="small" style="display:block;margin-top:4px;"><input type="checkbox" id="hrp-refresh" ${policy.backupRunnerConfigured ? '' : 'disabled'} /> Refresh stale backup${policy.backupRunnerConfigured ? '' : ' (backup runner not configured)'}</label><div class="form-row" style="margin-top:6px;"><label for="hrp-reason">Reason</label><input class="input" id="hrp-reason" maxlength="1000" placeholder="Why this repair is needed" /></div><div class="row"><button class="btn" id="hrp-preview">Preview plan</button><button class="btn primary" id="hrp-plan">Create executable plan…</button></div><div id="hrp-result" role="region" aria-live="polite"></div></div>` : `<div class="muted small" style="margin-top:8px;">Repairs are disabled (diagnose-only). Enable with SHALL_ENABLE_HEALTH_REPAIRS=1 and a backup runner before creating owner plans.</div>`;
-    openModal(`<h2 id="v3-modal-title">Diagnose Shall — ${esc(d.status)}</h2><p>${esc(d.policy)}</p><div class="muted small">Project scope: ${esc(d.projectId || 'all projects')} · diagnosed ${esc(fmtTime(d.diagnosedAt))}</div><div class="section-heading muted small" style="margin-top:8px;">Checks</div>${checks}<div class="section-heading muted small" style="margin-top:10px;">Repair suggestions</div>${repairs}${repairControls}<div class="form-actions"><button class="btn primary" id="diagnose-close">Close</button></div>`);
+    openModal(`<h2 id="v3-modal-title">Diagnose Vanthor — ${esc(d.status)}</h2><p>${esc(d.policy)}</p><div class="muted small">Project scope: ${esc(d.projectId || 'all projects')} · diagnosed ${esc(fmtTime(d.diagnosedAt))}</div><div class="section-heading muted small" style="margin-top:8px;">Checks</div>${checks}<div class="section-heading muted small" style="margin-top:10px;">Repair suggestions</div>${repairs}${repairControls}<div class="form-actions"><button class="btn primary" id="diagnose-close">Close</button></div>`);
     $('#diagnose-close').onclick = closeModal;
     if (policy.ownerEnabled) {
       const runRepair = async (dryRun) => {
@@ -11805,7 +11827,7 @@ async function diagnoseShall() {
   } catch (error) { toast(error.message); }
 }
 
-// V6.3 Diagnose Shall — the pure ten-check runtime evaluator report.
+// V6.3 Diagnose Vanthor — the pure ten-check runtime evaluator report.
 const RUNTIME_DIAGNOSTIC_BADGES = { pass: 'green', warn: 'orange', fail: 'red', untested: 'neutral' };
 const RUNTIME_DIAGNOSTIC_LABELS = { pass: 'Pass', warn: 'Warning', fail: 'Fail', untested: 'Untested' };
 let runtimeDiagnosticsRequest = 0;
@@ -13230,7 +13252,7 @@ async function loadDesign() {
       ${s.annotations.length ? `<details style="margin-top:6px;"><summary class="small muted">Annotations (${s.annotations.length})</summary>${s.annotations.map((a) => `<div class="criterion" style="margin-top:5px;"><div class="criterion-main"><div class="criterion-title">${esc(a.comment)}</div><div class="criterion-evidence">${esc(a.status)} · ${esc(a.componentName || a.selector || '')} · ${esc(a.viewport || '')} · ${esc(a.theme)} · ${esc(a.language)}${a.evidence ? ' · ' + esc(a.evidence) : ''}</div></div>${['open','accepted'].includes(a.status) ? `<button class="btn small" data-design-resolve="${esc(a.id)}">Resolve</button>` : ''}</div>`).join('')}</details>` : ''}
       <div class="row" style="margin-top:9px;"><button class="btn small" data-design-token="${esc(s.id)}">+ Token</button><button class="btn small" data-design-component="${esc(s.id)}">+ Component</button><button class="btn small" data-design-annotation="${esc(s.id)}">+ Annotation</button><button class="btn small" data-design-css="${esc(s.id)}">Export CSS</button><button class="btn small" data-design-contrast="${esc(s.id)}">Contrast</button><button class="btn small" data-design-compare="${esc(s.id)}">Compare with…</button>${s.status === 'draft' ? `<button class="btn small primary" data-design-approve="${esc(s.id)}">Approve system</button>` : ''}</div>
     </div>`).join('') : '<div class="empty"><h3>No design systems yet</h3><p>Create a project-scoped design system with tokens, components and visual annotations. Checks are explicit facts; approval never edits source code or publishes assets.</p></div>';
-  $('#v3-view').innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>Shall Design Studio</h2><p>Design systems, tokens, component inventory and visual annotations. Checks are explicit; no arbitrary design score and no automatic source changes.</p></div><button class="btn primary" data-design-new>＋ New design system</button></div>${cards}</div>`;
+  $('#v3-view').innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>Vanthor Design Studio</h2><p>Design systems, tokens, component inventory and visual annotations. Checks are explicit; no arbitrary design score and no automatic source changes.</p></div><button class="btn primary" data-design-new>＋ New design system</button></div>${cards}</div>`;
 }
 function designCssIssuesHtml(items, empty) {
   return listOrNone(items, (x) => `<div class="criterion" style="margin-top:5px;"><div class="criterion-main"><div class="criterion-title"><code>${esc(x.tokenType || '')}</code> · ${esc(x.name || x.cssName || '—')} <span class="badge ${x.reason === 'dark_value_missing' ? 'orange' : 'neutral'}">${esc(x.reason || 'issue')}</span></div><div class="criterion-evidence">theme ${esc(x.theme || '—')}${x.cssName ? ' · ' + esc(x.cssName) : ''} — ${esc(x.detail || 'No additional detail.')}</div></div></div>`, empty);
@@ -13311,7 +13333,7 @@ function openDesignCompare(systemId) {
 }
 function openDesignSystemModal() {
   openModal(`<h2 id="v3-modal-title">New design system</h2><p>Project-scoped design direction. Protect proprietary licensed assets; do not publish them through the public repository.</p>
-    <div class="form-row"><label for="ds-name">Name</label><input class="input" id="ds-name" placeholder="Shall Warm Neutral" maxlength="160" /></div>
+    <div class="form-row"><label for="ds-name">Name</label><input class="input" id="ds-name" placeholder="Vanthor Monochrome" maxlength="160" /></div>
     <div class="form-row"><label for="ds-desc">Description</label><input class="input" id="ds-desc" /></div>
     <div class="form-row"><label for="ds-direction">Design direction</label><textarea class="input" id="ds-direction" rows="2" placeholder="Warm neutral light theme, soft charcoal dark theme, accessible contrast, RTL/Arabic support"></textarea></div>
     <div class="form-actions"><button class="btn" id="ds-cancel">Cancel</button><button class="btn primary" id="ds-save">Create system</button></div>`);
@@ -13484,7 +13506,7 @@ async function openComputeReceipt(leaseId) {
     const [c, r] = await Promise.all([api(`/api/v1/compute/leases/${encodeURIComponent(leaseId)}/claim`), api(`/api/v1/compute/leases/${encodeURIComponent(leaseId)}/receipt`)]);
     const claim = c.claim; const receipt = r.receipt;
     openModal(`<h2 id="v3-modal-title">Lease claim & receipt — ${esc(leaseId)}</h2>
-      <p>Worker-reported only: Shall records the claim and execution receipt; it does not execute or independently verify the work.</p>
+      <p>Worker-reported only: Vanthor records the claim and execution receipt; it does not execute or independently verify the work.</p>
       <div class="section-heading muted small">Claim</div>
       <pre style="white-space:pre-wrap;font-size:11px;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:9px;max-height:24vh;overflow:auto;">${claim ? esc(JSON.stringify(claim, null, 2)) : 'Not claimed yet.'}</pre>
       <div class="section-heading muted small" style="margin-top:8px;">Receipt</div>
@@ -13611,7 +13633,7 @@ const SETTINGS_SEARCH_SECTIONS = Object.freeze([
   {
     id: 'trust', titleEn: 'Operational trust', titleAr: 'الثقة التشغيلية',
     descriptionEn: 'Live operational checks for database, migrations, backups and QA findings.', descriptionAr: 'فحوصات تشغيلية حيّة لقاعدة البيانات والترحيلات والنسخ الاحتياطية ونتائج الجودة.',
-    keywordsEn: 'operational trust diagnose shall live checks database integrity migrations backup freshness stale leases qa findings owner actions',
+    keywordsEn: 'operational trust diagnose vanthor live checks database integrity migrations backup freshness stale leases qa findings owner actions',
     keywordsAr: 'الثقة التشغيلية تشخيص فحوصات قاعدة البيانات سلامة الترحيلات النسخ الاحتياطية نضارة العقود القديمة نتائج الجودة إجراءات المالك',
   },
   {
@@ -13651,7 +13673,7 @@ const SETTINGS_SEARCH_SECTIONS = Object.freeze([
     keywordsAr: 'النماذج المحلية نموذج مزامنة كتالوج تنزيل الإنفاق كشف تلقائي تحديث المثبتة تمكين تعطيل تبديل السوق مختارة',
   },
   {
-    id: 'install', titleEn: 'Install Shall', titleAr: 'تثبيت Shall',
+    id: 'install', titleEn: 'Install Vanthor', titleAr: 'تثبيت فانثور',
     descriptionEn: 'Install the workspace as a standalone app (PWA).', descriptionAr: 'تثبيت مساحة العمل كتطبيق مستقل (PWA).',
     keywordsEn: 'install app pwa standalone offline shell browser prompt',
     keywordsAr: 'تثبيت تطبيق مستقل دون اتصال المتصفح',
@@ -15233,7 +15255,7 @@ function handleSharePresetClick(t) {
 // file write is performed by this runtime; the dispatch is shown as metadata.
 // ---------------------------------------------------------------------------
 const CAPTURE_UI_FINDER_ACTIONS = Object.freeze([
-  Object.freeze(['open_with_shall', 'Open with Shall']),
+  Object.freeze(['open_with_shall', 'Open with Vanthor']),
   Object.freeze(['add_to_workspace', 'Add to Workspace']),
   Object.freeze(['analyze_project', 'Analyze Project']),
   Object.freeze(['review_code', 'Review Code']),
@@ -15241,7 +15263,7 @@ const CAPTURE_UI_FINDER_ACTIONS = Object.freeze([
   Object.freeze(['generate_documentation', 'Generate Documentation']),
   Object.freeze(['new_coding_session', 'New Coding Session']),
   Object.freeze(['import_game_project', 'Import Game Project']),
-  Object.freeze(['ask_shall', 'Ask Shall']),
+  Object.freeze(['ask_shall', 'Ask Vanthor']),
 ]);
 const CAPTURE_UI_SCREENSHOT_ACTIONS = Object.freeze([
   Object.freeze(['ask_about', 'Ask about']),
@@ -15977,11 +15999,11 @@ async function toggleSettingsPlugin(id) {
 const SYSTEM_PERMISSION_ROWS = Object.freeze([
   Object.freeze({
     id: 'accessibility', title: 'Accessibility control', status: 'Unsupported by this runtime', tone: 'neutral',
-    summary: 'Lets a desktop app use macOS Accessibility to inspect or control other apps. Shall does not request or use this permission in this build.',
+    summary: 'Lets a desktop app use macOS Accessibility to inspect or control other apps. Vanthor does not request or use this permission in this build.',
     whatItIsFor: 'Driving other apps’ interfaces — reading window controls, clicking or typing into them.',
     toggleEnables: 'Nothing. No Accessibility request, grant or toggle API exists in this build, so the switch stays disabled and no request is sent.',
     risk: 'High: Accessibility can read screen content and control other apps. Grant it only to apps you trust.',
-    howToGrant: ['Open macOS System Settings → Privacy & Security → Accessibility.', 'Review the list; add or enable Shall only if you intend to use a future Accessibility feature.', 'This page cannot verify or change that answer.'],
+    howToGrant: ['Open macOS System Settings → Privacy & Security → Accessibility.', 'Review the list; add or enable Vanthor only if you intend to use a future Accessibility feature.', 'This page cannot verify or change that answer.'],
     note: 'No Accessibility API exists in this build — the switch is disabled.',
   }),
   Object.freeze({
@@ -15990,7 +16012,7 @@ const SYSTEM_PERMISSION_ROWS = Object.freeze([
     whatItIsFor: 'Screenshot and screen-capture previews in the explicit Capture & consent flow.',
     toggleEnables: 'Nothing globally. Capture → Request screen-recording permission (state only) records request / pending / granted / denied per preview, and consent stays blocked until that recorded state is granted.',
     risk: 'High: screen capture can expose anything visible on screen. Review every preview and redact before consenting.',
-    howToGrant: ['Open macOS System Settings → Privacy & Security → Screen & System Audio Recording.', 'Enable Shall (or the browser host) there if you intend to use system capture later.', 'Use Settings → Capture & consent to record a per-preview answer — this page cannot read or change TCC state.'],
+    howToGrant: ['Open macOS System Settings → Privacy & Security → Screen & System Audio Recording.', 'Enable Vanthor (or the browser host) there if you intend to use system capture later.', 'Use Settings → Capture & consent to record a per-preview answer — this page cannot read or change TCC state.'],
     note: 'Unknown: this runtime cannot read macOS TCC state. The switch is disabled; use the existing Capture & consent flow for its recorded-only permission state.',
     goto: Object.freeze({ id: 'capture', label: 'Open Capture & consent' }),
   }),
@@ -16000,7 +16022,7 @@ const SYSTEM_PERMISSION_ROWS = Object.freeze([
     whatItIsFor: 'Surfacing task, approval and finding notifications in the in-app notification centre.',
     toggleEnables: 'Nothing at OS level. In-app notifications stay in the app; no system notification prompt is sent.',
     risk: 'Low: notifications can reveal workspace activity on a shared screen.',
-    howToGrant: ['Open macOS System Settings → Notifications → Shall (or your browser host).', 'Choose an alert style there if OS notifications are added later.', 'Read or dismiss in-app notifications from the notification centre — this page cannot read or change an OS setting.'],
+    howToGrant: ['Open macOS System Settings → Notifications → Vanthor (or your browser host).', 'Choose an alert style there if OS notifications are added later.', 'Read or dismiss in-app notifications from the notification centre — this page cannot read or change an OS setting.'],
     note: 'Unknown: no OS notification permission API exists in this build — the switch is disabled.',
   }),
   Object.freeze({
@@ -16090,7 +16112,7 @@ function renderSettings() {
   // async "Shared with me" load lands). Keep focus on that role=tab when it
   // was the active element before the re-render, instead of dropping it to body.
   const shareTabFocusBefore = document.activeElement && (document.activeElement.id === 'v3-share-tab-owner' || document.activeElement.id === 'v3-share-tab-mine') ? document.activeElement.id : null;
-  $('#v3-view').innerHTML = `<div class="view-inner settings-view-inner"><div class="view-title-row"><div>${renderShallLogo({ variant: 'full', size: 'md', height: 30 })}<h2 style="margin-top:8px;">Settings</h2><p>Your local workspace, appearance and data boundaries.</p></div></div>
+  $('#v3-view').innerHTML = `<div class="view-inner settings-view-inner"><div class="view-title-row"><div>${vanthorLockupSvg({ layout: 'horizontal', className: 'settings-brand' })}<div class="vanthor-tagline">${vanthorBrandTagline()}</div><h2 style="margin-top:8px;">Settings</h2><p>Your local workspace, appearance and data boundaries.</p></div></div>
     <div class="settings-layout">
     <aside class="settings-sidebar" aria-label="Settings navigation">${settingsNavHtml(settingsFilter)}</aside>
     <div class="settings-main">
@@ -16102,7 +16124,7 @@ function renderSettings() {
       <div class="card setting-card" data-settings-section="appearance"${settingsSearchHiddenAttr('appearance', settingsFilter)}><h3>Appearance</h3><p>Warm neutral surfaces, calm typography and deliberate spacing. Your choice is stored on this device.</p><div class="theme-row"><button class="btn ${theme === 'system' ? 'primary' : ''}" data-theme-set="system">System</button><button class="btn ${theme === 'light' ? 'primary' : ''}" data-theme-set="light">Warm light</button><button class="btn ${theme === 'dark' ? 'primary' : ''}" data-theme-set="dark">Refined dark</button><button class="btn ${theme === 'midnight' ? 'primary' : ''}" data-theme-set="midnight">Midnight</button><button class="btn ${theme === 'high-contrast' ? 'primary' : ''}" data-theme-set="high-contrast">High contrast</button></div>${logoMotionSettingsHtml()}${fontScaleSettingsHtml()}</div>
       ${themeSettingsCardHtml(settingsFilter)}
       <div class="card setting-card" data-settings-section="language"${settingsSearchHiddenAttr('language', settingsFilter)}><h3>${esc(uiText('settingsLanguage', 'Language & direction'))}</h3><p>${esc(uiText('settingsLanguageDesc', 'Choose the shell language. Navigation and core view headings switch; detailed form content remains English in this foundation.'))}</p><div class="row"><button class="btn ${currentLocale() === 'en' ? 'primary' : ''}" data-locale-set="en">English</button><button class="btn ${currentLocale() === 'ar' ? 'primary' : ''}" data-locale-set="ar">العربية (RTL)</button></div></div>
-      <div class="card setting-card" data-settings-section="trust"${settingsSearchHiddenAttr('trust', settingsFilter)}><h3>Operational trust</h3><p>Run live checks for database integrity, migrations, backup freshness, stale leases, QA findings and owner actions.</p><button class="btn primary" id="v3-diagnose">Diagnose Shall</button></div>
+      <div class="card setting-card" data-settings-section="trust"${settingsSearchHiddenAttr('trust', settingsFilter)}><h3>Operational trust</h3><p>Run live checks for database integrity, migrations, backup freshness, stale leases, QA findings and owner actions.</p><button class="btn primary" id="v3-diagnose">Diagnose Vanthor</button></div>
       <div class="card setting-card" data-settings-section="diagnostics"${settingsSearchHiddenAttr('diagnostics', settingsFilter)}><h3>Runtime diagnostics</h3><p>Read-only checks for runtime ownership, port ownership, endpoint identity and database readiness. Bundle, startup-login and crash-recovery facts stay <strong>Untested</strong> until a real observation exists.</p><div class="row"><button class="btn" id="v3-runtime-diagnostics">Open runtime diagnostics</button><button class="btn primary" id="v3-runtime-repairs">Review safe repairs…</button></div><div class="muted small" style="margin-top:6px;"><strong>Safe repairs</strong> are a separate bounded flow: preview a plan of allow-listed actions (stale PID/lock metadata, oversized log rotation, expired cache/temp pruning, missing root directory), then explicitly confirm the exact plan fingerprint. Backups, verification and an audit trail are recorded; nothing runs automatically.</div></div>
       <div class="card setting-card" data-settings-section="experience-mode"${settingsSearchHiddenAttr('experience-mode', settingsFilter)}><h3>Experience mode</h3><p>${esc(modeMetaFor(state.mode).description)} Changing mode never changes tasks, access or conversation state.</p><div class="row">${Object.entries(MODE_META).map(([key]) => `<button class="btn ${state.mode === key ? 'primary' : ''}" data-mode-set="${key}">${esc(modeMetaFor(key).label)}</button>`).join('')}</div></div>
       <div class="card setting-card" data-settings-section="workspace"${settingsSearchHiddenAttr('workspace', settingsFilter)}><h3>Workspace</h3><p>${state.projects.length} project${state.projects.length === 1 ? '' : 's'} available. Active project: <strong>${esc(state.projects.find((p) => p.id === state.projectId)?.name || 'All projects')}</strong>.</p><div class="row"><a class="btn" href="/classic">Classic dashboard</a><a class="btn" href="/classic#settings">Providers &amp; devices</a></div></div>
@@ -16119,8 +16141,8 @@ function renderSettings() {
       ${settingsSchedulesHtml(settingsFilter)}
       ${settingsRemoteHtml(settingsFilter)}
       ${settingsV7RoutingHtml(settingsFilter)}
-      <div class="card setting-card" id="v3-pwa-install-card" data-settings-section="install"${settingsSearchHiddenAttr('install', settingsFilter)} ${pwaInstallPrompt ? '' : 'hidden'}><h3>Install Shall</h3><p>Install this workspace as a standalone app for a focused window and offline shell. Your browser provides the install prompt; nothing installs automatically and no store submission is implied.</p><button class="btn primary" id="v3-pwa-install">Install app</button></div>
-      <div class="card setting-card" data-settings-section="owner-report"${settingsSearchHiddenAttr('owner-report', settingsFilter)}><h3>Owner report</h3><p>Print-ready branded runtime snapshot using the approved 53B logo. Print or save it as PDF from the report page.</p><a class="btn" href="/reports/owner" target="_blank" rel="noopener">Open owner report</a></div><div class="card setting-card" data-settings-section="build"${settingsSearchHiddenAttr('build', settingsFilter)}><h3>This build</h3><p>V3.0 workspace shell · same authoritative runtime and scheduler as desktop. <span class="muted">Local-first, zero additional spend by default.</span></p><button class="btn" id="v3-reload">Reload workspace</button> <button type="button" class="btn" data-v7release-open="1">Open Release Provenance (owner only)</button> <span class="muted small">Read-only release status, checks, remedies and missing evidence in V7 Controls.</span></div>
+      <div class="card setting-card" id="v3-pwa-install-card" data-settings-section="install"${settingsSearchHiddenAttr('install', settingsFilter)} ${pwaInstallPrompt ? '' : 'hidden'}><h3>Install Vanthor</h3><p>Install this workspace as a standalone app for a focused window and offline shell. Your browser provides the install prompt; nothing installs automatically and no store submission is implied.</p><button class="btn primary" id="v3-pwa-install">Install app</button></div>
+      <div class="card setting-card" data-settings-section="owner-report"${settingsSearchHiddenAttr('owner-report', settingsFilter)}><h3>Owner report</h3><p>Print-ready branded runtime snapshot using the approved Vanthor logo. Print or save it as PDF from the report page.</p><a class="btn" href="/reports/owner" target="_blank" rel="noopener">Open owner report</a></div><div class="card setting-card" data-settings-section="build"${settingsSearchHiddenAttr('build', settingsFilter)}><h3>This build</h3><p>V3.0 workspace shell · same authoritative runtime and scheduler as desktop. <span class="muted">Local-first, zero additional spend by default.</span></p><button class="btn" id="v3-reload">Reload workspace</button> <button type="button" class="btn" data-v7release-open="1">Open Release Provenance (owner only)</button> <span class="muted small">Read-only release status, checks, remedies and missing evidence in V7 Controls.</span></div>
     </div>
     <div class="card" style="margin-top:10px;" data-settings-section="mode-guide"${settingsSearchHiddenAttr('mode-guide', settingsFilter)}><strong>Mode &amp; permission guide</strong><div class="setting-grid" style="margin-top:8px;">${Object.entries(MODE_HELP).map(([mode, text]) => `<div><strong>${esc(mode[0].toUpperCase() + mode.slice(1))}</strong><div class="muted small">${esc(text)}</div></div>`).join('')}</div></div>${settingsRegistryIndexHtml()}${settingsRegistryDirectoryHtml()}</div></div></div>`;
   initSettingsScrollSpy();
@@ -16128,7 +16150,7 @@ function renderSettings() {
   maybeLoadAccountMigration();
   try { ensureUiStyles(); syncQuickControls(); } catch { /* additive module styles are best-effort */ }
   const revokeSettings = $('#v3-settings-revoke-permission'); if (revokeSettings) revokeSettings.onclick = async () => { await revokePermissionGrant(); renderSettings(); };
-  const pwaInstall = $('#v3-pwa-install'); if (pwaInstall) pwaInstall.onclick = async () => { if (!pwaInstallPrompt) return; const promptEvent = pwaInstallPrompt; pwaInstallPrompt = null; try { await promptEvent.prompt(); const choice = await promptEvent.userChoice; toast(choice.outcome === 'accepted' ? 'Install accepted — the browser will finish installing Shall.' : 'Install prompt dismissed.'); } catch (error) { toast(error.message); } const card = $('#v3-pwa-install-card'); if (card) card.hidden = true; };
+  const pwaInstall = $('#v3-pwa-install'); if (pwaInstall) pwaInstall.onclick = async () => { if (!pwaInstallPrompt) return; const promptEvent = pwaInstallPrompt; pwaInstallPrompt = null; try { await promptEvent.prompt(); const choice = await promptEvent.userChoice; toast(choice.outcome === 'accepted' ? 'Install accepted — the browser will finish installing Vanthor.' : 'Install prompt dismissed.'); } catch (error) { toast(error.message); } const card = $('#v3-pwa-install-card'); if (card) card.hidden = true; };
   if (shareTabFocusBefore) {
     const shareTab = document.getElementById(shareTabFocusBefore);
     if (shareTab && typeof shareTab.focus === 'function') { try { shareTab.focus({ preventScroll: true }); } catch { /* focus is best effort */ } }
@@ -28148,7 +28170,7 @@ function settleLocalAccount(reason) {
 }
 // V6.4 A08: a server-confirmed lock seen while loading, retrying, or answering
 // a protected request with 423 must produce the SAME overlay as the in-page
-// Lock Shall action. Clear everything the previous verified view could paint,
+// Lock Vanthor action. Clear everything the previous verified view could paint,
 // bump the auth epoch (resetWorkspaceMemory) so in-flight answers are ignored,
 // and never boot any workspace loader from here.
 function settleServerLocked(data, { source = 'status' } = {}) {
@@ -28294,7 +28316,7 @@ function accountMenuItem(action, label, { primary = false, hint = '', kbd = '' }
 }
 function accountMenuHtml() {
   const a = state.auth;
-  if (a.locked) return `<div class="account-menu-head" role="none"><div class="account-menu-name">Shall is locked</div><div class="account-menu-email muted small">Unlock with Google to continue.</div></div>`;
+  if (a.locked) return `<div class="account-menu-head" role="none"><div class="account-menu-name">Vanthor is locked</div><div class="account-menu-email muted small">Unlock with Google to continue.</div></div>`;
   if (a.phase === 'signed_in' && a.user) {
     const name = a.user.name || a.user.email || 'Google account';
     const emailLine = a.user.email
@@ -28310,7 +28332,7 @@ function accountMenuHtml() {
       ${accountMenuItem('add-account', 'Add Google account')}
       ${accountMenuItem('sessions', 'Manage sessions & devices')}
       <div class="account-menu-sep" role="separator"></div>
-      ${accountMenuItem('lock', 'Lock Shall')}
+      ${accountMenuItem('lock', 'Lock Vanthor')}
       ${accountMenuItem('sign-out', 'Sign out')}`;
   }
   if (a.phase === 'signed_out') {
@@ -29446,7 +29468,7 @@ function accountSettingsHtml() {
       </div>
       <div class="row account-actions">
         <button type="button" class="btn" data-auth-action="reauth">Re-authenticate with Google</button>
-        <button type="button" class="btn" data-auth-action="lock">Lock Shall</button>
+        <button type="button" class="btn" data-auth-action="lock">Lock Vanthor</button>
         <button type="button" class="btn" data-auth-action="sessions">Manage sessions &amp; devices</button>
         <button type="button" class="btn" data-auth-action="switch-account">Switch account</button>
         <button type="button" class="btn" data-auth-action="add-account">Add Google account</button>
@@ -29458,7 +29480,7 @@ function accountSettingsHtml() {
       </div>
       <div class="account-signout">
         <h4>Sign out</h4>
-        <p class="muted small"><strong>Sign out here</strong> ends this browser's session and clears local drafts for this browser; other browsers and devices stay signed in. <strong>Sign out everywhere</strong> ends every active session for this account on all browsers and devices when this runtime supports it (otherwise only this browser is signed out and Shall says so) — you will need to sign in again on each device. Work saved to your account is not deleted in either case.</p>
+        <p class="muted small"><strong>Sign out here</strong> ends this browser's session and clears local drafts for this browser; other browsers and devices stay signed in. <strong>Sign out everywhere</strong> ends every active session for this account on all browsers and devices when this runtime supports it (otherwise only this browser is signed out and Vanthor says so) — you will need to sign in again on each device. Work saved to your account is not deleted in either case.</p>
         <div class="row"><button type="button" class="btn" data-auth-action="sign-out-here">Sign out here</button><button type="button" class="btn danger" data-auth-action="sign-out-all">Sign out everywhere</button></div>
       </div>
       ${notice}
@@ -29478,9 +29500,9 @@ function accountSettingsHtml() {
     }
     return `<h3 id="v3-account-settings-title">Account &amp; Login</h3>
       <div class="account-identity"><span class="account-identity-icon" aria-hidden="true">${AUTH_USER_ICON}</span><div class="account-identity-copy"><strong>Not signed in</strong><div class="muted small">No Google account is connected in this browser.</div></div></div>
-      <p>Sign in with your verified Google account to open your own projects, conversations and results. Shall shows no previous account's workspace until the runtime verifies your identity.</p>
+      <p>Sign in with your verified Google account to open your own projects, conversations and results. Vanthor shows no previous account's workspace until the runtime verifies your identity.</p>
       <div class="row">${googleSignInButtonHtml()}<button type="button" class="btn" data-auth-action="help">Connection diagnostics</button></div>
-      <div class="muted small" style="margin-top:6px;">Sign-in method: Google account (server-side sign-in). Your Google password is never requested by Shall.</div>
+      <div class="muted small" style="margin-top:6px;">Sign-in method: Google account (server-side sign-in). Your Google password is never requested by Vanthor.</div>
       ${notice}
       ${accountMigrationPanelHtml()}`;
   }
@@ -29527,7 +29549,8 @@ function renderAuthLandingHtml() {
       : revoked ? uiText('accountTerminalRevokedHint', "This account's session ended because its security lifecycle is terminal. The revocation stays recorded and cannot be undone.")
         : uiText('accountTerminalInactiveHint', 'The runtime refused this session because the account is not active. Contact the instance owner if this is unexpected.');
     return `<div class="view-inner auth-landing"><div class="auth-card" data-account-terminal-state="${esc(closed)}" role="region" aria-labelledby="v3-account-terminal-title" aria-describedby="v3-account-terminal-copy">
-      <div class="auth-mark" aria-hidden="true">${renderShallLogo({ variant: 'mark', height: 44, decorative: true })}</div>
+      <div class="auth-mark" aria-hidden="true">${vanthorSymbolSvg({ decorative: true, className: 'auth-symbol' })}</div>
+      <div class="vanthor-tagline">${vanthorBrandTagline()}</div>
       <div class="v6-kicker">${esc(uiText('accountTerminalKicker', 'ACCOUNT SECURITY'))}</div>
       <div role="alert" aria-live="assertive" aria-atomic="true" data-account-terminal-announce="1">
         <h2 id="v3-account-terminal-title" tabindex="-1">${esc(title)}</h2>
@@ -29542,7 +29565,8 @@ function renderAuthLandingHtml() {
   }
   if (a.phase === 'error') {
     return `<div class="view-inner auth-landing"><div class="auth-card">
-      <div class="auth-mark" aria-hidden="true">${renderShallLogo({ variant: 'mark', height: 44, decorative: true })}</div>
+      <div class="auth-mark" aria-hidden="true">${vanthorSymbolSvg({ decorative: true, className: 'auth-symbol' })}</div>
+      <div class="vanthor-tagline">${vanthorBrandTagline()}</div>
       <div class="v6-kicker">PRIVATE WORKSPACE</div>
       <h2>We couldn't confirm your account</h2>
       <p>${esc(a.error || 'The account service is unavailable.')}</p>
@@ -29561,10 +29585,11 @@ function renderAuthLandingHtml() {
     return `<div class="view-inner auth-landing"><div class="auth-card"><h2>Checking your account…</h2><p>No workspace content is loaded until the account service answers.</p></div></div>`;
   }
   return `<div class="view-inner auth-landing"><div class="auth-card">
-    <div class="auth-mark" aria-hidden="true">${renderShallLogo({ variant: 'mark', height: 44, decorative: true })}</div>
+    <div class="auth-mark" aria-hidden="true">${vanthorSymbolSvg({ decorative: true, className: 'auth-symbol' })}</div>
+    <div class="vanthor-tagline">${vanthorBrandTagline()}</div>
     <div class="v6-kicker">PRIVATE WORKSPACE</div>
     <h2>Sign in to open your workspace</h2>
-    <p>Shall keeps each person's work separate. Sign in with your verified Google account to open only your own projects, conversations and results.</p>
+    <p>Vanthor keeps each person's work separate. Sign in with your verified Google account to open only your own projects, conversations and results.</p>
     ${a.reason === 'session-expired' ? '<div class="account-notice error" role="status">Your session could not be verified. Sign in again.</div>' : ''}
     <div class="auth-actions">
       ${googleSignInButtonHtml()}
@@ -29573,7 +29598,7 @@ function renderAuthLandingHtml() {
     </div>
     ${notice}
     <ul class="auth-points muted small">
-      <li>You continue on Google's sign-in page; Shall never requests your Google password.</li>
+      <li>You continue on Google's sign-in page; Vanthor never requests your Google password.</li>
       <li>This runtime verifies your identity with /api/v1/auth/me before anything is shown.</li>
       <li>No projects, conversations, drafts or queue counts are loaded until then.</li>
     </ul>
@@ -29782,7 +29807,7 @@ function renderLockScreen() {
   el.innerHTML = `<div class="lock-card">
     <div class="auth-user-badge" aria-hidden="true">${AUTH_USER_ICON}</div>
     <div class="v6-kicker">LOCKED</div>
-    <h2 id="v3-lock-title">Shall is locked</h2>
+    <h2 id="v3-lock-title">Vanthor is locked</h2>
     ${hintLine}
     <p>Your workspace is hidden.</p>
     <p class="muted small">${serverConfirmed ? 'The runtime confirmed this session is locked. Re-authenticate with Google to continue.' : 'Local screen lock only — this runtime has not confirmed a server-side session lock. Re-authenticate with Google to continue on this browser.'}</p>
@@ -29875,7 +29900,7 @@ function openSignOutModal() {
     <p>Choose how to sign out${email ? ` of <strong dir="auto">${esc(email)}</strong>` : ''}.</p>
     <div id="v3-signout-notice" role="status" aria-live="polite">${accountNoticeHtml()}</div>
     <div class="card" style="box-shadow:none;margin-bottom:8px;"><strong>Sign out here</strong><div class="muted small">Ends the session in this browser and clears local drafts for this browser. Other browsers and devices stay signed in. Work saved to your account is not deleted.</div><button type="button" class="btn" id="v3-signout-here" style="margin-top:8px;">Sign out here</button></div>
-    <div class="card" style="box-shadow:none;"><strong>Sign out everywhere</strong><div class="muted small">Ends every active session for this account on all browsers and devices when this runtime supports it. If the runtime only ends this session, Shall tells you that other devices were not confirmed. You will need to sign in again on each device. Work saved to your account is not deleted.</div><button type="button" class="btn danger" id="v3-signout-all" style="margin-top:8px;">Sign out everywhere</button></div>
+    <div class="card" style="box-shadow:none;"><strong>Sign out everywhere</strong><div class="muted small">Ends every active session for this account on all browsers and devices when this runtime supports it. If the runtime only ends this session, Vanthor tells you that other devices were not confirmed. You will need to sign in again on each device. Work saved to your account is not deleted.</div><button type="button" class="btn danger" id="v3-signout-all" style="margin-top:8px;">Sign out everywhere</button></div>
     <div class="form-actions"><button type="button" class="btn" id="v3-signout-cancel">Cancel</button></div>`);
   $('#v3-signout-cancel').onclick = closeModal;
   $('#v3-signout-here').onclick = () => { performSignOut('here'); };
@@ -29997,7 +30022,7 @@ function openHelpDiagnostics() {
   const a = state.auth;
   const probe = a.probe || {};
   openModal(`<h2 id="v3-modal-title">Help &amp; connection diagnostics</h2>
-    <p>Check this browser's connection to the local Shall runtime. Diagnostics are read-only.</p>
+    <p>Check this browser's connection to the local Vanthor runtime. Diagnostics are read-only.</p>
     <div class="account-help-summary">
       <div><span class="muted">Account:</span> <strong>${esc(authPhaseLabel())}</strong></div>
       <div><span class="muted">Auth status check:</span> ${probe.path ? `${esc(probe.path)} → HTTP ${esc(probe.http || 0)}` : 'not checked yet'}</div>
@@ -30313,7 +30338,7 @@ function buildPaletteItems() {
   for (const w of state.workspaces) items.push({ label: `Switch workspace — ${w.name || w.id}`, kind: 'workspace', run: () => chooseWorkspaceExplicitly(w.id) });
   items.push({ label: 'New chat', kind: 'action', run: () => newChat() });
   items.push({ label: 'New backlog', kind: 'action', run: () => openNewBacklogModal() });
-  items.push({ label: 'Diagnose Shall', kind: 'action', run: () => diagnoseShall() });
+  items.push({ label: 'Diagnose Vanthor', kind: 'action', run: () => diagnoseShall() });
   items.push({ label: 'Runtime diagnostics', kind: 'action', run: () => openRuntimeDiagnostics() });
   items.push({ label: 'Capture and consent — explicit Finder or screenshot metadata preview', kind: 'action', run: () => openCapturePanel() });
   items.push({ label: 'Diagnostics & safe repairs — bounded preview', kind: 'action', run: () => openRepairPanel() });
@@ -31669,7 +31694,7 @@ async function refreshModelOptions() {
 
 let pwaInstallPrompt = null;
 window.addEventListener('beforeinstallprompt', (event) => { event.preventDefault(); pwaInstallPrompt = event; const card = $('#v3-pwa-install-card'); if (card) card.hidden = false; });
-window.addEventListener('appinstalled', () => { pwaInstallPrompt = null; const card = $('#v3-pwa-install-card'); if (card) card.hidden = true; if ($('.v3-app')) toast('Shall installed as an app.'); });
+window.addEventListener('appinstalled', () => { pwaInstallPrompt = null; const card = $('#v3-pwa-install-card'); if (card) card.hidden = true; if ($('.v3-app')) toast('Vanthor installed as an app.'); });
 
 const HELP_UI_TEXT = {
   en: {
@@ -31927,7 +31952,7 @@ const HELP_EXTRA_ENTRIES = {
   "backup.create": {"slug":"backup-restore","anchor":"create","tier":"routine","en":{"title":"Create and verify a backup","answer":"Create encrypts the database and regular attachment files with a passphrase; the passphrase is not stored, so losing it makes the backup unrecoverable. Verify a backup before relying on it."},"ar":{"title":"إنشاء نسخة احتياطية والتحقق منها","answer":"الإنشاء يشفّر قاعدة البيانات وملفات المرفقات بعبارة مرور؛ لا تُخزّن العبارة، وفقدها يجعل الاستعادة مستحيلة. تحقق من النسخة قبل الاعتماد عليها."}},
   "backup.verify": {"slug":"backup-restore","anchor":"create","tier":"routine","en":{"title":"Verify a backup","answer":"Verify checks the payload hash, per-file attachment hashes, integrity, foreign keys and the migration count before anything is published. A failed verification leaves the live profile untouched."},"ar":{"title":"التحقق من نسخة احتياطية","answer":"التحقق يفحص بصمة الحمولة وبصمات المرفقات والسلامة والمفاتيح الأجنبية وعدد الترحيلات قبل نشر أي شيء. فشل التحقق يبقي الملف الحي دون تغيير."}},
   "ui.diagnostics.repairs": {"slug":"errors-troubleshooting","anchor":"recovery","tier":"consequential","en":{"title":"Review safe repairs","answer":"Safe repairs preview the allow-listed fixes the runtime offers, and nothing is applied until you confirm a preview. Read the boundary and the audit before applying; a verification failure is reported honestly."},"ar":{"title":"مراجعة الإصلاحات الآمنة","answer":"الإصلاحات الآمنة تعرض معاينة للإصلاحات المسموح بها، ولا يُطبّق شيء قبل تأكيد المعاينة. اقرأ الحدود والسجل قبل التطبيق، وأي فشل تحقق يُعرض بصدق."}},
-  "diagnostics.check": {"slug":"errors-troubleshooting","anchor":"recovery","tier":"routine","en":{"title":"Run read-only diagnostics","answer":"Diagnose Shall and runtime diagnostics are read-only checks. Read the observed facts and limits, then fix the named error code; diagnostics do not repair or grant access by themselves."},"ar":{"title":"تشغيل تشخيصات للقراءة فقط","answer":"تشخيص Shall وتشخيصات التشغيل فحوص للقراءة فقط. اقرأ الحقائق والحدود ثم أصلح رمز الخطأ المسمّى؛ التشخيص لا يصلح ولا يمنح وصولاً وحده."}},
+  "diagnostics.check": {"slug":"errors-troubleshooting","anchor":"recovery","tier":"routine","en":{"title":"Run read-only diagnostics","answer":"Diagnose Vanthor and runtime diagnostics are read-only checks. Read the observed facts and limits, then fix the named error code; diagnostics do not repair or grant access by themselves."},"ar":{"title":"تشغيل تشخيصات للقراءة فقط","answer":"تشخيص فانثور وتشخيصات التشغيل فحوص للقراءة فقط. اقرأ الحقائق والحدود ثم أصلح رمز الخطأ المسمّى؛ التشخيص لا يصلح ولا يمنح وصولاً وحده."}},
   "ui.settings.privacy": {"slug":"models-privacy-budget","anchor":"privacy","tier":"routine","en":{"title":"Data and privacy settings","answer":"Data classification and policy still apply: restricted content is denied on AI channels, confidential content cannot go to paid APIs, and remote access requires a paired, unrevoked device. Review a destination before sending data there."},"ar":{"title":"إعدادات البيانات والخصوصية","answer":"تصنيف البيانات والسياسة ما زالا مطبّقين: المحتوى المقيّد مرفوض على قنوات الذكاء الاصطناعي، والسري لا يذهب إلى واجهات مدفوعة، والوصول البعيد يحتاج جهازاً مربوطاً غير مسحوب. راجع الوجهة قبل إرسال البيانات إليها."}},
   "ui.system.permission": {"slug":"errors-troubleshooting","anchor":"symptoms","tier":"routine","en":{"title":"System permissions","answer":"If a control is disabled, read the nearby explanation before retrying: the capability is unavailable through this runtime in this build. Do not repeat the click expecting it to change."},"ar":{"title":"أذونات النظام","answer":"إن كان عنصر التحكم معطّلاً فاقرأ التوضيح المجاور قبل المحاولة: القدرة غير متاحة عبر هذا التشغيل في هذه النسخة. لا تكرر النقر متوقعاً تغييراً."}},
   "ui.mission.overview": {"slug":"missions-lifecycle","anchor":"what","tier":"routine","en":{"title":"Missions overview","answer":"A Mission is a long-running measurable objective with explicit scope, success criteria, autonomy level, budget and stop conditions. The screen lists mission cards and append-only history; workforce labels are metadata only."},"ar":{"title":"نظرة عامة على المهام","answer":"المهمة هدف طويل الأمد قابل للقياس بنطاق ومعايير نجاح ومستوى استقلالية وميزانية وشروط إيقاف صريحة. تعرض الشاشة بطاقات المهام وسجلاً ملحقاً فقط؛ تسميات الفريق بيانات وصفية فقط."}},
@@ -31958,9 +31983,9 @@ const HELP_EXTRA_ENTRIES = {
   "ui.surface.missions": {"slug":"missions-lifecycle","anchor":"what","tier":"routine","en":{"title":"Missions","answer":"A Mission records a long-running measurable objective with scope, success criteria, autonomy level, budget and stop conditions. Workforce labels are metadata and do not execute work."},"ar":{"title":"المهام","answer":"المهمة تسجّل هدفاً طويل الأمد قابلاً للقياس بنطاق ومعايير نجاح ومستوى استقلالية وميزانية وشروط إيقاف. تسميات الفريق بيانات وصفية ولا تنفّذ عملاً."}},
   "ui.home.briefing": {"slug":"home-and-chat","anchor":"home","tier":"routine","en":{"title":"Home briefing","answer":"The brand link opens Home, a read-only briefing for the current project: today, this week and all-time counts, what is waiting for you, and completed, in-progress, blocked and scheduled prompts. It changes nothing."},"ar":{"title":"الموجز الرئيسي","answer":"يفتح رابط العلامة الصفحة الرئيسية: موجز للقراءة فقط للمشروع الحالي يعرض عدّادات اليوم والأسبوع وكل الأوقات، وما ينتظرك، والمكتمل والجاري والمتوقف والمجدول من الطلبات. لا يغيّر شيئاً."}},
   "ui.chat.outbox": {"slug":"home-and-chat","anchor":"recovery","tier":"routine","en":{"title":"Offline outbox","answer":"An offline send is stored in the durable outbox and retried when the connection returns. The indicator reports pending, failed and conflict counts; it does not mean a prompt was sent yet. A conflict needs your review."},"ar":{"title":"صندوق الإرسال دون اتصال","answer":"يُحفظ الإرسال دون اتصال في صندوق صادر دائم ويُعاد عند عودة الاتصال. يعرض المؤشر أعداد المنتظر والفاشل والمتعارض؛ ولا يعني أن الطلب أُرسل. التعارض يحتاج إلى مراجعتك."}},
-  "ui.account.sessions": {"slug":"remote-device-loss","anchor":"lost-device","tier":"consequential","en":{"title":"Account, sessions and sign-out","answer":"Sign out here ends this browser session; Sign out everywhere ends the account sessions you can revoke. Lock Shall requires authentication again. A lost device stays signed in until revoked, and revocation cannot erase a draft or screenshot already on it."},"ar":{"title":"الحساب والجلسات وتسجيل الخروج","answer":"تسجيل الخروج هنا ينهي جلسة هذا المتصفح؛ وتسجيل الخروج من كل مكان ينهي جلسات الحساب التي يمكنك سحبها. القفل يتطلب المصادقة مجدداً. الجهاز المفقود يبقى مسجلاً حتى يُسحب، والسحب لا يمحو مسودة أو لقطة شاشة موجودة عليه."}},
-  "ui.app.install": {"slug":"launch-close-quit","anchor":"launch","tier":"routine","en":{"title":"Install and launch","answer":"Open Shall Control Center from the Dock or the installed macOS app. A cold launch starts the native host and one local runtime per profile port (Stable 3995, Dev 3996), bound to 127.0.0.1 by default; a healthy runtime is reused."},"ar":{"title":"التثبيت والتشغيل","answer":"افتح Shall Control Center من الدوك أو تطبيق macOS المثبت. التشغيل البارد يبدأ المضيف الأصلي وتشغيلاً محلياً واحداً لكل منفذ ملف تعريف (Stable 3995 وDev 3996)، مرتبطاً بـ127.0.0.1 افتراضياً، ويُعاد استخدام التشغيل السليم."}},
-  "ui.settings.language": {"slug":"errors-troubleshooting","anchor":"no-results","tier":"routine","en":{"title":"App language and direction","answer":"Shall is available in English and Arabic (right-to-left). Changing the language also changes the help locale; Help search covers both languages. If a search finds nothing, try fewer words or an English technical term."},"ar":{"title":"لغة التطبيق والاتجاه","answer":"يتوفر Shall بالإنجليزية والعربية (من اليمين إلى اليسار). تغيير اللغة يغيّر لغة المساعدة أيضاً؛ ويشمل بحث المساعدة اللغتين. إن لم يجد البحث شيئاً فجرّب كلمات أقل أو مصطلحاً تقنياً بالإنجليزية."}},
+  "ui.account.sessions": {"slug":"remote-device-loss","anchor":"lost-device","tier":"consequential","en":{"title":"Account, sessions and sign-out","answer":"Sign out here ends this browser session; Sign out everywhere ends the account sessions you can revoke. Lock Vanthor requires authentication again. A lost device stays signed in until revoked, and revocation cannot erase a draft or screenshot already on it."},"ar":{"title":"الحساب والجلسات وتسجيل الخروج","answer":"تسجيل الخروج هنا ينهي جلسة هذا المتصفح؛ وتسجيل الخروج من كل مكان ينهي جلسات الحساب التي يمكنك سحبها. القفل يتطلب المصادقة مجدداً. الجهاز المفقود يبقى مسجلاً حتى يُسحب، والسحب لا يمحو مسودة أو لقطة شاشة موجودة عليه."}},
+  "ui.app.install": {"slug":"launch-close-quit","anchor":"launch","tier":"routine","en":{"title":"Install and launch","answer":"Open Vanthor from the Dock or the installed macOS app. A cold launch starts the native host and one local runtime per profile port (Stable 3995, Dev 3996), bound to 127.0.0.1 by default; a healthy runtime is reused."},"ar":{"title":"التثبيت والتشغيل","answer":"افتح Vanthor من الدوك أو تطبيق macOS المثبت. التشغيل البارد يبدأ المضيف الأصلي وتشغيلاً محلياً واحداً لكل منفذ ملف تعريف (Stable 3995 وDev 3996)، مرتبطاً بـ127.0.0.1 افتراضياً، ويُعاد استخدام التشغيل السليم."}},
+  "ui.settings.language": {"slug":"errors-troubleshooting","anchor":"no-results","tier":"routine","en":{"title":"App language and direction","answer":"Vanthor is available in English and Arabic (right-to-left). Changing the language also changes the help locale; Help search covers both languages. If a search finds nothing, try fewer words or an English technical term."},"ar":{"title":"لغة التطبيق والاتجاه","answer":"يتوفر فانثور بالإنجليزية والعربية (من اليمين إلى اليسار). تغيير اللغة يغيّر لغة المساعدة أيضاً؛ ويشمل بحث المساعدة اللغتين. إن لم يجد البحث شيئاً فجرّب كلمات أقل أو مصطلحاً تقنياً بالإنجليزية."}},
   "ui.app.build": {"slug":"launch-close-quit","anchor":"check","tier":"routine","en":{"title":"This build and reload","answer":"This build reports the workspace shell version and uses the same authoritative runtime and scheduler as the desktop. Before assuming work is running, check the running and queued counts; reloading the page restores the draft and chat position."},"ar":{"title":"هذه النسخة وإعادة التحميل","answer":"تعرض هذه النسخة إصدار واجهة مساحة العمل وتستخدم التشغيل والمجدول المعتمدين أنفسهما. قبل افتراض أن العمل يعمل تحقق من عدّادي التشغيل والانتظار؛ إعادة تحميل الصفحة تعيد المسودة وموضع المحادثة."}},
   "ui.updates.unavailable": {"slug":"errors-troubleshooting","anchor":"symptoms","tier":"routine","en":{"title":"Update controls are unavailable here","answer":"A disabled channel or Check now button means this capability is unavailable in this build or profile. Read the nearby explanation instead of repeating the click. An update is never installed without an explicit preview and consent."},"ar":{"title":"عناصر التحكم بالتحديث غير متاحة هنا","answer":"زر القناة أو الفحص المعطّل يعني أن القدرة غير متاحة في هذه النسخة أو الملف الشخصي. اقرأ التوضيح المجاور بدل تكرار النقر. لا يُثبّت أي تحديث دون معاينة وموافقة صريحتين."}},
   "ui.stopControl.status": {"slug":"emergency-stop","anchor":"what","tier":"consequential","en":{"title":"Stop-control status and the Stopped label","answer":"This is the runtime ledger view verbatim. Pause shows Paused and never Stopped. Drain, cancel or emergency shows Stopped only when active tasks are 0 and no unresolved effects remain. Pending, unsupported, still_running and unknown acknowledgements (including timed_out) keep a task unresolved. Cooperative transport only: no OS process is killed or signalled."},"ar":{"title":"حالة التحكم في الإيقاف وتسمية Stopped","answer":"هذه حالة سجلّ التحكم كما يعيدها التشغيل حرفياً. الإيقاف المؤقت يعرض Paused ولا يعرض Stopped أبداً. أما drain أو cancel أو emergency فلا تعرض Stopped إلا عندما تكون المهام النشطة 0 ولا توجد آثار غير محلولة. الإقرارات pending أو unsupported أو still_running أو unknown (ومنها timed_out) تُبقي المهمة غير محلولة. النقل تعاوني فقط: لا يُقتل أي process للنظام ولا تُرسل إليه إشارة."}},
@@ -33925,5 +33950,5 @@ async function init() {
 }
 init().catch((error) => {
   const el = $('#v3-view');
-  if (el) el.innerHTML = `<div class="empty"><h3>Shall could not start</h3><p>${esc(error.message)}</p><button class="btn" onclick="location.reload()">Reload</button></div>`;
+  if (el) el.innerHTML = `<div class="empty"><h3>Vanthor could not start</h3><p>${esc(error.message)}</p><button class="btn" onclick="location.reload()">Reload</button></div>`;
 });

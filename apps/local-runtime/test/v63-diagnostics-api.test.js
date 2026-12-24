@@ -1,4 +1,4 @@
-// V6.3 Diagnose Shall — HTTP collector/evaluator route + /v3 Settings/Diagnostics UI.
+// V6.3 Diagnose Vanthor — HTTP collector/evaluator route + /v3 Settings/Diagnostics UI.
 //
 // The in-process tests exercise the real collector against a temp data profile.
 // The last test starts one real CLI-managed runtime (isolated data/run/log dirs)
@@ -220,7 +220,7 @@ test('V6.3 runtime diagnostics UI renderer: escapes report text and shows status
   const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
   const block = between(
     CLIENT,
-    '// V6.3 Diagnose Shall — the pure ten-check runtime evaluator report.',
+    '// V6.3 Diagnose Vanthor — the pure ten-check runtime evaluator report.',
     '\nconst VARIANT_TYPES =',
   );
   const factory = new Function('esc', 'fmtTime', `${block}\nreturn { renderRuntimeDiagnostics };`);

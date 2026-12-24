@@ -1,12 +1,7 @@
-import { readFileSync } from 'node:fs';
-import { renderShallLogo, shallLogoCss } from '../../../brand/shall-53B/shall-logo.js';
 import {
-  renderLogoMotionSvg, logoMotionCss, logoMotionVariantCss, logoMotionHeadScript, logoMotionClientScript,
-  themeQuickControlState, languageQuickControlState,
+  renderVanthorLockup, renderVanthorSymbol, vanthorBrandCss,
+  logoMotionHeadScript, logoMotionClientScript, themeQuickControlState, languageQuickControlState,
 } from './logoMotion.js';
-const SHALL_LOGO_LIGHT_SVG = readFileSync(new URL('../../../brand/shall-53B/shall-53B-logo-light.svg', import.meta.url), 'utf8');
-const SHALL_LOGO_DARK_SVG = readFileSync(new URL('../../../brand/shall-53B/shall-53B-logo-dark.svg', import.meta.url), 'utf8');
-const SHALL_LOGO_MARK_SVG = readFileSync(new URL('../../../brand/shall-53B/shall-53B-mark.svg', import.meta.url), 'utf8');
 
 function escapeAttribute(value) {
   return String(value).replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
@@ -31,7 +26,7 @@ const QUICK_CONTROL_CSS = `
   .v3-app.collapsed .side-head { position: relative; display: block; padding: 2px 0 6px; }
   .v3-app.collapsed .brand-cluster { display: grid; grid-template-columns: 32px 32px; grid-template-rows: 32px 32px; gap: 4px 3px; justify-content: center; align-items: center; }
   .v3-app.collapsed .brand { grid-column: 1; grid-row: 1; justify-self: center; }
-  .v3-app.collapsed .brand-compact .shall-logo-motion { --shall-logo-height: 28px; }
+  .v3-app.collapsed .brand-compact .vanthor-logo { height: 28px; width: 28px; }
   .v3-app.collapsed .brand-quick-controls { grid-column: 1 / -1; grid-row: 2; display: flex; flex-direction: row; justify-content: center; gap: 3px; }
   .v3-app.collapsed .icon-btn.brand-quick { flex: 0 0 32px; width: 32px; min-width: 32px; height: 32px; min-height: 32px; border-radius: 9px; }
   .v3-app.collapsed #v3-collapse { position: absolute; top: 2px; right: 0; }
@@ -56,14 +51,19 @@ function themeQuickState(theme, locale) {
   };
 }
 
-// Shall Control Center — V3.0 premium conversation workspace shell.
+// Vanthor — V3.0 premium conversation workspace shell.
 // Static skeleton; the same authenticated runtime APIs power this shell and
 // the legacy dashboard at "/". Styles/client are served from separate files
 // so the browser script can be checked independently with node --check.
 export function renderV3Shell({ brand, locale = 'en', theme = 'light' } = {}) {
-  const name = brand?.appName ?? 'Shall Control Center';
+  const name = brand?.appName ?? 'Vanthor';
   const lang = locale === 'ar' ? 'ar' : 'en';
   const initialTheme = theme === 'dark' ? 'dark' : 'light';
+  const brandLabel = lang === 'ar' ? 'فانثور' : 'Vanthor';
+  // The canonical product title is exactly Vanthor; custom runtime brand
+  // overrides (data/brand.json) keep their existing "— Workspace" suffix.
+  const documentTitle = name === 'Vanthor' ? 'Vanthor' : `${name} — Workspace`;
+  const description = name === 'Vanthor' ? 'Vanthor — The Unified AI Operating Platform' : (brand?.tagline || 'Vanthor — The Unified AI Operating Platform');
   const quickTheme = themeQuickState(initialTheme, lang);
   const quickLocale = languageQuickControlState({ preference: lang, locale: lang });
   const quickGroupLabel = lang === 'ar' ? 'المظهر واللغة' : 'Appearance and language';
@@ -73,15 +73,25 @@ export function renderV3Shell({ brand, locale = 'en', theme = 'light' } = {}) {
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
 <meta name="color-scheme" content="light dark" />
-<meta name="theme-color" content="#f6f2eb" />
-<title>${name} — Workspace</title>
+<meta name="description" content="${escapeAttribute(description)}" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="${escapeAttribute(name)}" />
+<meta property="og:title" content="${escapeAttribute(name)}" />
+<meta property="og:description" content="${escapeAttribute(description)}" />
+<meta property="og:image" content="/assets/vanthor/social/og-1200x630.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="${escapeAttribute(name)}" />
+<meta name="twitter:description" content="${escapeAttribute(description)}" />
+<meta name="twitter:image" content="/assets/vanthor/social/og-1200x630.png" />
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#F4F3EF" />
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#141614" />
+<title>${escapeAttribute(documentTitle)}</title>
 <link rel="manifest" href="/manifest.webmanifest" />
-<link rel="icon" href="/icon.svg" type="image/svg+xml" />
-<link rel="icon" type="image/png" sizes="32x32" href="/assets/brand/favicon-32.png" />
-<link rel="icon" type="image/png" sizes="16x16" href="/assets/brand/favicon-16.png" />
-<link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon-180.png" />
+<link rel="icon" href="/assets/vanthor/favicon/favicon.ico" sizes="any" />
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/vanthor/favicon/favicon-32.png" />
+<link rel="apple-touch-icon" sizes="180x180" href="/assets/vanthor/app-icons/pwa/apple-touch-icon-180.png" />
 <link rel="stylesheet" href="/v3/style.css" />
-<style>${shallLogoCss()}${logoMotionCss()}${logoMotionVariantCss()}</style>
+<style>${vanthorBrandCss()}</style>
 <style>${QUICK_CONTROL_CSS}</style>
 <script>${logoMotionHeadScript()}</script>
 <script>
@@ -93,8 +103,11 @@ export function renderV3Shell({ brand, locale = 'en', theme = 'light' } = {}) {
     const resolved = pref === 'system' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : pref;
     document.documentElement.dataset.themePreference = pref;
     document.documentElement.dataset.theme = resolved;
-    const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', resolved === 'midnight' ? '#0b1020' : resolved === 'high-contrast' ? '#000000' : resolved === 'dark' ? '#171512' : '#f6f2eb');
+    const color = resolved === 'midnight' ? '#0b1020' : resolved === 'high-contrast' ? '#000000' : resolved === 'dark' ? '#141614' : '#F4F3EF';
+    let themeMetas = [];
+    try { themeMetas = [...document.querySelectorAll('meta[name="theme-color"]')]; } catch { /* minimal test harness */ }
+    if (!themeMetas.length) { const meta = document.querySelector('meta[name="theme-color"]'); if (meta) themeMetas = [meta]; }
+    for (const meta of themeMetas) meta.setAttribute('content', color);
   } catch { document.documentElement.dataset.theme = 'light'; }
 })();
 </script>
@@ -106,8 +119,8 @@ export function renderV3Shell({ brand, locale = 'en', theme = 'light' } = {}) {
     <div class="side-head">
       <div class="brand-cluster">
         <a class="brand" href="/v3">
-          <span class="brand-wordmark">${renderLogoMotionSvg(SHALL_LOGO_LIGHT_SVG, { idPrefix: 'shall-lm-brand-light', variant: 'light', label: 'Shall' })}${renderLogoMotionSvg(SHALL_LOGO_DARK_SVG, { idPrefix: 'shall-lm-brand-dark', variant: 'dark', decorative: true })}<span hidden aria-hidden="true" data-shall-logo-static-fallback>${renderShallLogo({ variant: 'full', size: 'md', height: 30, theme: 'light', customAssets: brand?.logo?.assets })}</span></span>
-          <span class="brand-compact">${renderLogoMotionSvg(SHALL_LOGO_MARK_SVG, { idPrefix: 'shall-lm-brand-mark', variant: 'mark', decorative: true })}</span>
+          <span class="brand-wordmark">${renderVanthorLockup({ layout: 'horizontal', title: brandLabel, className: 'brand-lockup' })}</span>
+          <span class="brand-compact">${renderVanthorSymbol({ title: brandLabel, decorative: true, className: 'brand-symbol' })}</span>
         </a>
         <div id="v3-quick-controls" class="brand-quick-controls" role="group" aria-label="${escapeAttribute(quickGroupLabel)}">
           <button type="button" class="icon-btn brand-quick" id="v3-quick-theme" data-quick-theme aria-label="${escapeAttribute(quickTheme.ariaLabel)}" title="${escapeAttribute(quickTheme.title)}"><span class="brand-quick-glyph" aria-hidden="true">◐</span></button>
@@ -138,7 +151,7 @@ export function renderV3Shell({ brand, locale = 'en', theme = 'light' } = {}) {
   <main id="v3-main" class="main">
     <header id="v3-header" class="topbar">
       <button class="icon-btn mobile-only" id="v3-menu" aria-label="Open navigation" aria-controls="v3-sidebar" aria-expanded="false">☰</button>
-      <span class="topbar-mobile-logo">${renderLogoMotionSvg(SHALL_LOGO_MARK_SVG, { idPrefix: 'shall-lm-mobile-mark', variant: 'mark', decorative: true })}</span>
+      <span class="topbar-mobile-logo">${renderVanthorSymbol({ title: brandLabel, decorative: true, className: 'mobile-brand-symbol' })}</span>
       <div class="topbar-title">
         <h1 id="v3-view-title">Chat</h1>
         <div id="v3-view-subtitle" class="subtitle">Think, delegate and verify in one calm workspace</div>
@@ -162,7 +175,7 @@ export function renderV3Shell({ brand, locale = 'en', theme = 'light' } = {}) {
     <div id="v3-composer-wrap" class="composer-wrap">
       <div class="composer" id="v3-composer">
         <div id="v3-attach-chips" class="attach-chips"></div>
-        <textarea id="v3-input" rows="1" placeholder="Message Shall…  / for commands, ⇧↵ for a new line" data-i18n-placeholder="composerPlaceholder" aria-label="Message Shall" autocapitalize="sentences"></textarea>
+        <textarea id="v3-input" rows="1" placeholder="Message Vanthor…  / for commands, ⇧↵ for a new line" data-i18n-placeholder="composerPlaceholder" aria-label="Message Vanthor" autocapitalize="sentences"></textarea>
         <div class="composer-bar">
           <div class="composer-left">
             <label class="tool-btn" title="Attach files">
@@ -195,7 +208,7 @@ export function renderV3Shell({ brand, locale = 'en', theme = 'light' } = {}) {
           <input id="v3-schedule-at" type="datetime-local" aria-label="Schedule date and time" />
         </div>
       </div>
-      <div class="composer-note">Shall keeps execution and evidence on this Mac. Local-first · zero additional spend by default.</div>
+      <div class="composer-note">Vanthor keeps execution and evidence on this Mac. Local-first · zero additional spend by default.</div>
     </div>
   </main>
   <aside id="v3-panel" class="context-panel" aria-label="Context panel" hidden>
@@ -221,7 +234,7 @@ export function renderV3Shell({ brand, locale = 'en', theme = 'light' } = {}) {
   </div>
 </div>
 <div id="v3-toast" class="toast" role="status" aria-live="polite" aria-atomic="true" hidden></div>
-<noscript>Shall requires JavaScript. The legacy dashboard remains available at <a href="/">/</a>.</noscript>
+<noscript>Vanthor requires JavaScript. The legacy dashboard remains available at <a href="/">/</a>.</noscript>
 <script>${logoMotionClientScript()}</script>
 <script type="module" src="/v3/client.js"></script>
 </body>

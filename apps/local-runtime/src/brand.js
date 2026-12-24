@@ -1,4 +1,4 @@
-// Shall Control Center — brand tokens (spec §17). Ordinary branding changes
+// Vanthor — brand tokens (spec §17). Ordinary branding changes
 // must not require redeployment: values are served via /api/v1/brand and can
 // be overridden by data/brand.json at runtime.
 import { readFileSync, existsSync, writeFileSync, renameSync } from 'node:fs';
@@ -9,19 +9,22 @@ import { homedir } from 'node:os';
 // Known old built-in placeholder. Only its hash is kept so the legacy default
 // can be safely migrated without keeping active placeholder markup in the app.
 const LEGACY_PLACEHOLDER_LOGO_SHA256 = 'be49d3a8a4f45aaab658356ac2cf70540f1bc261ea0fe9bba74b82e705c8cc94';
+// Legacy 53B asset routes stay in the brand API for installed-client and route
+// compatibility. The Vanthor UI renders the approved inline Collective symbol
+// and Custom Futuristic wordmark itself (see logoMotion.js / v3-style.css).
 const OFFICIAL_LOGO = Object.freeze({
   version: '53B-1',
   assets: Object.freeze({ logoLight: '/assets/brand/logo-light.svg', logoDark: '/assets/brand/logo-dark.svg', mark: '/assets/brand/mark.svg' }),
   toneMapping: Object.freeze({ logoLight: 'light surface', logoDark: 'dark surface', mark: 'identical in every mode' }),
 });
 const DEFAULT_BRAND = Object.freeze({
-  appName: 'Shall Control Center',
+  appName: 'Vanthor',
   organizationName: 'Personal',
-  tagline: 'Personal AI Engineering Operating System',
+  tagline: 'Intelligence. Under Your Command.',
   logo: OFFICIAL_LOGO,
   colors: {
-    light: { background: '#ffffff', surface: '#f8fafc', primary: '#0f172a', accent: '#0284c7', text: '#0f172a', muted: '#64748b', border: '#e2e8f0' },
-    dark: { background: '#0b1220', surface: '#111a2c', primary: '#e2e8f0', accent: '#38bdf8', text: '#e2e8f0', muted: '#94a3b8', border: '#1e293b' },
+    light: { background: '#F4F3EF', surface: '#DADCE5', primary: '#141614', accent: '#141614', text: '#141614', muted: '#292B32', border: '#DADCE5' },
+    dark: { background: '#141614', surface: '#292B32', primary: '#F4F3EF', accent: '#F4F3EF', text: '#F4F3EF', muted: '#DADCE5', border: '#292B32' },
   },
   defaultTheme: 'light',
   typography: { fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Inter, Roboto, sans-serif" },

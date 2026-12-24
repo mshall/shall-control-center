@@ -1,4 +1,4 @@
-import { renderShallLogo, shallLogoCss } from '../../../brand/shall-53B/shall-logo.js';
+import { renderVanthorLockup, vanthorBrandCss } from './logoMotion.js';
 import { createPromptEditorCore } from './editor/prompt-editor-core.js';
 // Branded shell renderer — tabbed single-page experience (spec §17, §79, §127).
 // Themes: light / dark / dark navy / sand / forest, persisted in localStorage;
@@ -6,8 +6,8 @@ import { createPromptEditorCore } from './editor/prompt-editor-core.js';
 // comes from the live API at runtime.
 
 const THEME_CSS = {
-  light:  { bg: '#f7f7f9', surface: '#ffffff', text: '#1a1d23', muted: '#5b6270', accent: '#2f5fe0', accentStrong: '#2452c7', ok: '#06703a', warn: '#995000', err: '#b0172a', border: '#e3e5ea' },
-  dark:   { bg: '#101318', surface: '#181c23', text: '#e8eaf0', muted: '#9aa1b0', accent: '#5b83f0', accentStrong: '#345fd0', ok: '#57d58d', warn: '#f0a44a', err: '#ff8b95', border: '#2a2f3a' },
+  light:  { bg: '#F4F3EF', surface: '#DADCE5', text: '#141614', muted: '#292B32', accent: '#141614', accentStrong: '#141614', ok: '#06703a', warn: '#995000', err: '#b0172a', border: 'color-mix(in srgb, #292B32 22%, #F4F3EF)' },
+  dark:   { bg: '#141614', surface: '#292B32', text: '#F4F3EF', muted: '#DADCE5', accent: '#F4F3EF', accentStrong: '#292B32', ok: '#57d58d', warn: '#f0a44a', err: '#ff8b95', border: 'color-mix(in srgb, #DADCE5 22%, #292B32)' },
   navy:   { bg: '#0a1628', surface: '#10203a', text: '#e3ecf7', muted: '#8fa5c2', accent: '#4da3ff', accentStrong: '#285fbd', ok: '#57d58d', warn: '#f0a44a', err: '#ff8b95', border: '#1e3452' },
   sand:   { bg: '#f4f0e8', surface: '#fdfbf6', text: '#2c2620', muted: '#7a6f60', accent: '#9a6b1f', accentStrong: '#785012', ok: '#356b1f', warn: '#8a4b00', err: '#a5162c', border: '#e0d8c8' },
   forest: { bg: '#0f1a14', surface: '#16241c', text: '#e2efe6', muted: '#8fae9a', accent: '#3fbf7f', accentStrong: '#247a50', ok: '#62d694', warn: '#f0b05a', err: '#ff8f98', border: '#24402f' },
@@ -24,12 +24,13 @@ export function renderShell({ brand }) {
 <title>${brand.appName}</title>
 <meta name="description" content="${brand.tagline}" />
 <link rel="manifest" href="/manifest.webmanifest" />
-<meta name="theme-color" content="#2f5fe0" />
+<meta name="theme-color" content="#141614" />
 <link rel="icon" href="/icon.svg" type="image/svg+xml" />
 <style>
   ${themeVars}
-  ${shallLogoCss()}
-  .side-brand .shall-logo { height: 28px; max-width: 190px; }
+  ${vanthorBrandCss()}
+  .side-brand .vanthor-logo { height: 28px; max-width: 190px; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   * { box-sizing: border-box; margin: 0; }
   body { font-family: ${brand.typography.fontFamily}; background: var(--bg); color: var(--text); min-height: 100vh; transition: background .2s, color .2s; }
   #app { display: flex; min-height: 100vh; }
@@ -183,7 +184,10 @@ export function renderShell({ brand }) {
 // Theme init (before paint): stored choice wins; default is dark.
 (function () {
   const stored = localStorage.getItem('shall-theme');
-  document.documentElement.dataset.theme = stored ?? 'dark';
+  const theme = stored ?? 'dark';
+  document.documentElement.dataset.theme = theme;
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', ({ light: '#F4F3EF', dark: '#141614', navy: '#0a1628', sand: '#f4f0e8', forest: '#0f1a14' })[theme] || '#141614');
 })();
 </script>
 </head>
@@ -191,7 +195,7 @@ export function renderShell({ brand }) {
 <div id="app">
 <aside id="sidebar">
   <div class="side-brand">
-    ${renderShallLogo({ variant: 'full', size: 'md', height: 28, theme: 'light', decorative: false, customAssets: brand?.logo?.assets })}
+    ${renderVanthorLockup({ layout: 'horizontal', className: 'shell-brand' })}
     <div><div class="tg">${brand.tagline}</div></div>
   </div>
   <button class="btn primary" id="new-project-btn">+ New project</button>
@@ -245,7 +249,7 @@ export function renderShell({ brand }) {
 
   <!-- STRUCTURE -->
   <section class="panel" id="tab-structure">
-    <h3 style="margin-top:0;">Control Center Structure</h3>
+    <h3 style="margin-top:0;">Vanthor Structure</h3>
     <p class="sub">How the whole platform is organized — every box below is real and named after the component that implements it. Nothing aspirational is drawn.</p>
     <div id="structure-platform"></div>
     <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(280px,1fr));margin-top:14px;">
@@ -276,11 +280,11 @@ export function renderShell({ brand }) {
     <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr));">
       <div class="card">
         <div class="n" style="font-size:15px;">What it is</div>
-        <div class="l" style="line-height:1.7;margin-top:6px;">Cezar is the orchestration engine underneath the Control Center: it owns the task queues, schedules, and run history for every agent execution. This cockpit is its native console — the place where you watch the engine think. The Kanban board shows <em>what</em> should happen; the cockpit shows <em>how it is actually running</em>.</div>
+        <div class="l" style="line-height:1.7;margin-top:6px;">Cezar is the orchestration engine underneath Vanthor: it owns the task queues, schedules, and run history for every agent execution. This cockpit is its native console — the place where you watch the engine think. The Kanban board shows <em>what</em> should happen; the cockpit shows <em>how it is actually running</em>.</div>
       </div>
       <div class="card">
         <div class="n" style="font-size:15px;">What happens when you start it</div>
-        <div class="l" style="line-height:1.7;margin-top:6px;">1. The Control Center spawns the Cezar dev server from <code>vendor/cezar</code> on <code>localhost:5467</code>.<br>2. The first start builds the web console — expect roughly 30 seconds; later starts take a few seconds.<br>3. The badge flips to <span class="badge ok">● running</span> and the console embeds below.<br>4. Stop shuts the process down cleanly. Nothing runs in the background unless you started it here.</div>
+        <div class="l" style="line-height:1.7;margin-top:6px;">1. Vanthor spawns the Cezar dev server from <code>vendor/cezar</code> on <code>localhost:5467</code>.<br>2. The first start builds the web console — expect roughly 30 seconds; later starts take a few seconds.<br>3. The badge flips to <span class="badge ok">● running</span> and the console embeds below.<br>4. Stop shuts the process down cleanly. Nothing runs in the background unless you started it here.</div>
       </div>
       <div class="card">
         <div class="n" style="font-size:15px;">What you can do inside</div>
@@ -288,7 +292,7 @@ export function renderShell({ brand }) {
       </div>
       <div class="card">
         <div class="n" style="font-size:15px;">Safety &amp; structure</div>
-        <div class="l" style="line-height:1.7;margin-top:6px;">· Localhost-only (<code>127.0.0.1:5467</code>) — remote access goes through Tailscale, never a public port.<br>· One scheduler rule: Cezar is the only task store; the Control Center never creates a competing one.<br>· The pinned upstream lives in <code>vendor/cezar</code>; Shall changes land only via reviewed patches in <code>patches/</code>.<br>· $0 policy applies: starting the cockpit spawns no cloud resources.</div>
+        <div class="l" style="line-height:1.7;margin-top:6px;">· Localhost-only (<code>127.0.0.1:5467</code>) — remote access goes through Tailscale, never a public port.<br>· One scheduler rule: Cezar is the only task store; Vanthor never creates a competing one.<br>· The pinned upstream lives in <code>vendor/cezar</code>; Vanthor changes land only via reviewed patches in <code>patches/</code>.<br>· $0 policy applies: starting the cockpit spawns no cloud resources.</div>
       </div>
     </div>
 
@@ -447,7 +451,7 @@ export function renderShell({ brand }) {
 </div><!-- /maincol -->
 </div><!-- /app -->
 <div id="modal-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:50;align-items:center;justify-content:center;">
-  <div id="modal-box" class="card" role="dialog" aria-modal="true" aria-label="Shall Control Center dialog" tabindex="-1" style="width:min(580px,92vw);max-height:84vh;overflow:auto;padding:22px 24px;"></div>
+  <div id="modal-box" class="card" role="dialog" aria-modal="true" aria-label="Vanthor dialog" tabindex="-1" style="width:min(580px,92vw);max-height:84vh;overflow:auto;padding:22px 24px;"></div>
 </div>
 
 <script>
@@ -695,6 +699,8 @@ themeSel.value = document.documentElement.dataset.theme;
 themeSel.addEventListener('change', () => {
   document.documentElement.dataset.theme = themeSel.value;
   localStorage.setItem('shall-theme', themeSel.value);
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', ({ light: '#F4F3EF', dark: '#141614', navy: '#0a1628', sand: '#f4f0e8', forest: '#0f1a14' })[themeSel.value] || '#141614');
 });
 
 // ---------- projects sidebar ----------
@@ -746,7 +752,7 @@ function deleteProjectModal(id, name) {
     '<div class="l" style="margin-top:6px;">Choose what happens to its data. This cannot be undone.</div>' +
     '<div style="margin-top:14px;display:grid;gap:10px;">' +
     '<label style="display:flex;gap:10px;align-items:flex-start;cursor:pointer;"><input type="radio" name="del-mode" value="unlink" checked style="margin-top:3px;">' +
-    '<span><strong>Unlink only</strong><br><span class="l">Remove the project and its records from the Control Center. Attached files stay on disk.</span></span></label>' +
+    '<span><strong>Unlink only</strong><br><span class="l">Remove the project and its records from Vanthor. Attached files stay on disk.</span></span></label>' +
     '<label style="display:flex;gap:10px;align-items:flex-start;cursor:pointer;"><input type="radio" name="del-mode" value="files" style="margin-top:3px;">' +
     '<span><strong>Delete including files</strong><br><span class="l">Also delete this project&#39;s uploaded attachment files from disk. Linked repositories are never touched — imports are read-only.</span></span></label>' +
     '</div>' +
@@ -1029,7 +1035,7 @@ async function openProject(id) {
       '<button class="btn" data-goto="structure">Manage worktrees</button>' +
       '<button class="btn" data-action="export-context" data-id="' + esc(p.id) + '">Export context package</button></div></div>' +
       '<div class="card"><div class="n" style="font-size:15px;">Import a repository</div>' +
-      '<div class="l" style="margin-top:4px;">Type the absolute path of a local git repository. The scan is read-only (structure, languages, manifests, README excerpt, git identity), seeds the knowledge categories below, and your authorization is recorded in the audit trail. The Control Center never discovers or scans projects on its own.</div>' +
+      '<div class="l" style="margin-top:4px;">Type the absolute path of a local git repository. The scan is read-only (structure, languages, manifests, README excerpt, git identity), seeds the knowledge categories below, and your authorization is recorded in the audit trail. Vanthor never discovers or scans projects on its own.</div>' +
       '<div style="margin-top:10px;display:flex;gap:8px;">' +
       '<input type="text" id="import-path" placeholder="/Users/you/projects/my-repo" style="flex:1;" />' +
       '<button class="btn primary" data-action="import-repo" data-id="' + esc(p.id) + '">Scan and import</button></div>' +
@@ -1359,7 +1365,7 @@ document.getElementById('kanban-board').addEventListener('drop', (e) => {
     box(420, 22, 320, 50, 'Owner / Founder', ['final approvals · $0 budget authority (ADR-004)'], true) +
     arrow(580, 72, 580, 92) +
     layerLabel(15, 96, 'INTERFACE') +
-    box(270, 104, 620, 50, 'Control Center shell — this UI', ['Overview · Structure · Cockpit · Command Center · Kanban · Models · Agents · Integrations']) +
+    box(270, 104, 620, 50, 'Vanthor shell — this UI', ['Overview · Structure · Cockpit · Command Center · Kanban · Models · Agents · Integrations']) +
     arrow(580, 154, 580, 174) +
     layerLabel(15, 178, 'GOVERNANCE AND INTAKE SERVICES') +
     box(15, 186, 214, 66, 'Command Center', ['initiative intake', 'classification guard (§135)', 'secrets never leave the device']) +
@@ -1508,7 +1514,7 @@ async function loadCost() {
     pc('Paid APIs', esc(d.policy.paidApis), true) +
     pc('AWS Cost Explorer', esc(d.policy.costExplorer), null);
   const aws = d.aws;
-  document.getElementById('cost-aws').innerHTML = '<div class="card" style="background:var(--bg);"><div class="l" style="color:var(--text);">Account ' + esc(aws.accountId) + ' is shared: ' + esc(aws.sharedAccount) + '. The Control Center has deployed <strong>zero</strong> resources — any spend shown belongs to the other workload on this account; the alarm exists to catch exactly that.</div></div>' +
+  document.getElementById('cost-aws').innerHTML = '<div class="card" style="background:var(--bg);"><div class="l" style="color:var(--text);">Account ' + esc(aws.accountId) + ' is shared: ' + esc(aws.sharedAccount) + '. Vanthor has deployed <strong>zero</strong> resources — any spend shown belongs to the other workload on this account; the alarm exists to catch exactly that.</div></div>' +
     (aws.budgets && aws.budgets.length
     ? aws.budgets.map((b) => '<div class="card"><div class="title-row" style="display:flex;justify-content:space-between;align-items:center;"><div class="n" style="font-size:15px;">' + esc(b.name) + '</div>' +
       '<span class="badge ' + (parseFloat(b.actual?.amount ?? 0) <= parseFloat(b.limit?.amount ?? 0) ? 'ok' : 'err') + '">live</span></div>' +
@@ -1525,7 +1531,7 @@ async function loadCost() {
       '<div class="l" style="margin-top:4px;font-size:12px;">' + esc(inv.gate) + '</div>' +
       '<table class="cmp" style="margin-top:8px;"><thead><tr><th>Type</th><th>ID</th><th>State</th><th>Detail</th></tr></thead><tbody>' +
       inv.resources.map((r) => '<tr><td>' + esc(r.type) + '</td><td><code>' + esc(r.id) + '</code></td><td>' + esc(r.state ?? '') + '</td><td>' + esc(Object.entries(r.raw ?? {}).map(([k, v]) => k + '=' + v).join(' · ')) + '</td></tr>').join('') +
-      '</tbody></table><div class="l" style="margin-top:6px;font-size:11.5px;">fetched ' + esc(inv.fetchedAt.slice(0, 19).replace('T', ' ')) + ' — none of these belong to the Control Center</div></div>';
+      '</tbody></table><div class="l" style="margin-top:6px;font-size:11.5px;">fetched ' + esc(inv.fetchedAt.slice(0, 19).replace('T', ' ')) + ' — none of these belong to Vanthor</div></div>';
   }
 }
 
@@ -1581,7 +1587,7 @@ async function loadMarketplace() {
       '<div style="margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">' +
       (m.installed
         ? '<span class="badge ok">✓ installed on this Mac' + (m.installed.size ? ' · ' + esc(m.installed.size) : '') + '</span>'
-        : '<button class="btn primary" data-madd="' + esc(m.id) + '" style="padding:6px 12px;font-size:12.5px;">Add to Control Center</button>') +
+        : '<button class="btn primary" data-madd="' + esc(m.id) + '" style="padding:6px 12px;font-size:12.5px;">Add to Vanthor</button>') +
       '</div></div>';
   };
   el.innerHTML = '<h4 style="margin:16px 0 2px;font-size:14px;">Model marketplace — your catalog</h4>' +
@@ -1667,7 +1673,7 @@ document.getElementById('discover-go').addEventListener('click', async () => {
   };
   const installCell = (m) => m.installed
     ? '<span class="badge ok">✓ installed on this Mac' + (m.installed.size ? ' · ' + esc(m.installed.size) : '') + '</span>'
-    : '<button class="btn primary" data-install="' + esc(m.identifier) + '">Add to Control Center</button>';
+    : '<button class="btn primary" data-install="' + esc(m.identifier) + '">Add to Vanthor</button>';
   out.innerHTML =
     (top ? '<div class="card" style="border-color:var(--accent);"><div class="n" style="font-size:15px;">🏆 Best overall for this machine: <a href="' + top.officialUrl + '" target="_blank" rel="noopener">' + esc(top.identifier) + '</a></div>' +
       '<div class="l" style="margin-top:4px;">' + esc(top.bestFor) + ' · passes all ' + top.gatesTotal + ' gates · ' + esc(top.hardwareFit.replaceAll('_',' ')) +
@@ -1756,7 +1762,7 @@ function confirmInstall(m) {
       ? '<div><strong>Eligibility gates:</strong> re-evaluated during install</div>'
       : '<div><strong>Eligibility gates:</strong> ' + m.gatesPassed + '/' + m.gatesTotal + (m.blockedBy.length ? ' · blocked: ' + esc(m.blockedBy.join(', ')) : ' · all pass') + '</div>') +
     '<div><strong>Download size:</strong> ' + (m.estimatedWeightsGiB ? 'about ' + m.estimatedWeightsGiB + ' GiB (q4 estimate)' : 'unknown until the pull starts') + '</div></div>' +
-    '<div class="card" style="margin-top:12px;background:var(--bg);"><div class="l">The Control Center will do this for you:</div>' +
+    '<div class="card" style="margin-top:12px;background:var(--bg);"><div class="l">Vanthor will do this for you:</div>' +
     '<code style="display:block;margin-top:6px;">ollama pull hf.co/' + esc(m.identifier) + '</code>' +
     '<div class="l" style="margin-top:6px;">It runs on this machine with live progress shown here. No cloud spend, nothing leaves your Mac. You can keep working while it downloads.</div></div>' +
     '<div style="margin-top:16px;display:flex;gap:10px;justify-content:flex-end;">' +
@@ -1956,7 +1962,7 @@ function renderHandoff() {
   const pkg = h.package;
   panel.style.display = 'block';
   panel.innerHTML = '<div class="title-row"><div class="n">Manual handoff → ' + esc(h.agentKey) + ' · ' + esc(h.status) + '</div><span class="badge info">Manual · not automated</span></div>' +
-    '<div class="l" style="font-size:12.5px;">Project ' + esc(h.projectId) + ' · handoff ' + esc(h.id) + ' · stored locally. Opening the provider is your action; Shall does not claim unattended execution for this agent.</div>' +
+    '<div class="l" style="font-size:12.5px;">Project ' + esc(h.projectId) + ' · handoff ' + esc(h.id) + ' · stored locally. Opening the provider is your action; Vanthor does not claim unattended execution for this agent.</div>' +
     '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">' +
     '<button class="btn primary" id="handoff-open">Open in DeepSeek Harness</button>' +
     '<button class="btn" id="handoff-copy">Copy task package</button>' +
