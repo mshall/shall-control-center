@@ -326,12 +326,10 @@ function validateReleaseWorkflow(lines, add) {
   if (!/^\s+approved_sha\s*:/m.test(yamlOnly)) {
     add('release-approval-guard', 'release.yml must declare a workflow_dispatch input named approved_sha');
   }
-  const hasExactTokenIf = yamlLines.some(
-    (line) =>
-      /^\s*if\s*:/.test(line) &&
-      line.includes('inputs.approval') &&
-      line.includes(`'${FROZEN_RELEASE_APPROVAL}'`),
+  const exactApprovalIf = new RegExp(
+    `^\\s*if:\\s*\\$\\{\\{\\s*inputs\\.approval\\s*==\\s*'${FROZEN_RELEASE_APPROVAL}'\\s*\\}\\}\\s*$`,
   );
+  const hasExactTokenIf = yamlLines.some((line) => exactApprovalIf.test(line));
   if (!hasExactTokenIf) {
     add(
       'release-approval-guard',
