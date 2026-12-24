@@ -1,11 +1,15 @@
 // Shall Marketplace — Phase 1 read/write HTTP routes (directive 2026-12-24).
 // Thin transport only: the registry holds all validation logic. Flag-gated (SHALL_MARKETPLACE=1)
 // in app.js; no provider calls, no downloads, no code execution.
-import { MarketplaceRegistry } from '@shall/shall-marketplace';
+import { MarketplaceRegistry, listProviders } from '@shall/shall-marketplace';
 
 export function registerMarketplaceRoutes(app, { db, actorFor }) {
   const registry = new MarketplaceRegistry(db);
   const bad = (c, error) => c.json({ error: String(error?.message ?? error) }, 400);
+
+  app.get('/api/v1/marketplace/providers', (c) => {
+    try { return c.json({ items: Object.values(listProviders()) }); } catch (error) { return bad(c, error); }
+  });
 
   app.get('/api/v1/marketplace/assets', (c) => {
     try {
