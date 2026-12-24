@@ -1,12 +1,12 @@
 # V10 UX — workspace hierarchy & clarity slice (UX-WORKSPACE-HIERARCHY)
 
-> **Status:** `BUILT` · `FIXTURE_TESTED` (targeted, keychain-free) — **8/8 new tests pass**, **66/66 total started workspace-tree tests pass (8 opt-in live-Chromium skipped)**, **8 static before/after screenshots**, secret scan + diff-check PASS. **The new search field and persisted view still need the two small `v3-client.js` hooks in §6 for live `/v3` adoption** (that file is outside this worker's ownership).
+> **Status:** `BUILT` · `FIXTURE_TESTED` (targeted, keychain-free) — **9/9 new tests pass**, **67 started workspace-tree tests: 59 pass, 0 fail, 8 opt-in live-Chromium skipped**, **8 static before/after screenshots**, secret scan + diff-check PASS. **The new search field and persisted view still need the `v3-client.js` hooks in §6 for live `/v3` adoption** (that file is outside this worker's ownership). Includes the w672 follow-up fixes for F2/F3/F4 (§1b).
 
 - **Task:** `UX-WORKSPACE-HIERARCHY`
 - **Branch:** `swarm/ux-workspace-hierarchy`
 - **Base:** `11f90ecbcee6b10e9b398b0608d044b86f965766`
 - **Worktree:** `.worktrees/worker-664-ux-workspace-hierarchy`
-- **As of:** 2026-12-24 12:17 GST (Asia/Dubai)
+- **As of:** 2026-12-24 12:28 GST (Asia/Dubai; w672 follow-up)
 - **Scope:** local-only, synthetic fixtures, no network/server/browser suite/Keychain/live devices; no push/PR/merge/fetch/gh; `mshall/shall-control-center` only.
 
 ## 1. What this slice actually changes
@@ -19,15 +19,22 @@
 | 4 | The current-destination strip showed `workspace › project › chat` from route fields only, omitting the real folder nesting. | `workspaceTreeContext(model, route)` derives the full `path` from the tree (`workspace › folder(s) › project › folder(s) › chat`) and `workspaceTreeDestination().label` renders it identically for Chat / Code / Game Studio. Inconsistent route/workspace combinations fall back to the old route-based label instead of relabelling another workspace. | destination test |
 | 4b | Found while looking at the fixture: smart-list/search **flat rows put `.wt-selected` on the same element as `.wt-row`**, so the existing `.wt-selected > .wt-row` CSS never highlighted a persisted selection in flat views. | `flatEntryRowHtml` now wraps the row in `.wt-flat-item` (carrying `wt-selected` / `wt-active` / `wt-archived`), preserving `data-tree-key`, `data-tree-row`, `data-tree-open`, menu and roving hooks. | UI test + screenshot |
 
+### 1b. w672 independent-audit follow-up (same branch, commit on top)
+
+- **F2 Medium fixed:** `treeVisibleKeys(model, view, options)` now accepts `{ searchQuery }` (or a bare string) and runs the same `effectiveTreeSearch` as the renderer for the *effective view+query*, not only the persisted `model.search`. `treeRovingKey(model, ui)` forwards `ui.searchQuery`; `renderWorkspaceTreeBodyHtml` computes `focusKey` from the normalized effective `view`/`query` it is about to render. Flat smart-list/search rows now always carry `data-tree-row-target` and their roving `tabindex`, so an override renders exactly one tab stop and it is on a rendered hit. Tests cover the w672 repro (unfiltered `recent`/`all_workspaces` where the selected chat is in the old key list but not in the filtered hits), plus the explicit-empty override clearing an active persisted query.
+- **F3 Low fixed:** `normalizeTreeSearchQuery` bounds to **120 Unicode code points** with `Array.from(...).slice(0,120)` so a surrogate pair is never split (119a+emoji stays whole and `toWellFormed()`/`isWellFormed()` is true; 119a+emoji+more drops the extra code point, not half an emoji).
+- **F4 Low fixed:** the w664 test no longer asserts the vacuous "folders are not returned" claim. All Workspaces returns every non-archived node kind: a `release notes` search returns `folder:release` with its full breadcrumb, `engineering` returns workspace root `workspace:w1`, and `archived` returns nothing in All Workspaces (archived chat only in Archived view). Docs already describe the candidate set this way; the test now proves it.
+- No audit file, `v3-client.js`, CSS, or other owner's file was edited for these fixes.
+
 Status colours, text, icons, `responsibleParty`, action owner and action labels were not changed: the search result rows reuse the same `treeEntryChipsHtml` / `treeStatusChipHtml` as tree and smart-list rows. No new `wt*` i18n key was added; the new chrome reuses existing Arabic-covered keys (`search`, `wtSmartTitle`, `wtSmartEmpty`, `settingsSearchClear`, `wtCrumbSep`).
 
 ### Search semantics (tested)
 
 - **Candidate set:** `all_workspaces` = every non-archived node in scope (workspace, folder, project, repo, chat); another smart view = exactly that view's items (so a Blocked search never surfaces Done). Tree scope (`model.workspaceId` / window scope) filters candidates; `w2` scope returns only `w2` hits.
-- **Matching:** whitespace tokens, all must appear in the label; `NFKC` + lowercase; max 120 chars; control characters collapse to spaces. No message-body, fuzzy or highlight search.
+- **Matching:** whitespace tokens, all must appear in the label; `NFKC` + lowercase; max 120 Unicode code points (codepoint-safe bound, never a lone surrogate); control characters collapse to spaces. No message-body, fuzzy or highlight search.
 - **Output:** `{query, active, view, scope, count, total, limit, truncated, results, empty}`. `results` ≤ 50 by default, `count` remains the truthful total; each hit has `breadcrumb: [{key,kind,label}]` including the hit itself.
 - **No side effects:** smart-view counts, expansion, selection, visibleOrder and counts are identical with/without a query; the model stays deep-frozen.
-- **Roving/keyboard:** `treeVisibleKeys(model, view)` returns the search hit keys when the search is active for the persisted view; `treeRovingKey` and search row `tabindex`/`data-tree-row-target` let the existing Enter/Space/menu handlers work on a result row. Flat hits are not drag sources.
+- **Roving/keyboard:** `treeVisibleKeys(model, view, {searchQuery})` returns the search hit keys for the effective view+query override (falling back to the persisted `model.searchQuery` when no override is passed). `treeRovingKey(model, ui)` uses the same effective view/query and `ui.selectedId`; `renderWorkspaceTreeBodyHtml` passes the normalized effective pair into roving. Every flat smart/search row carries `data-tree-row-target` and one roving `tabindex="0"`, so Enter/Space/menu handlers work and a caller override never leaves zero tab stops. Flat hits are not drag sources.
 
 ### Move safety (tested)
 
@@ -44,7 +51,7 @@ Status colours, text, icons, `responsibleParty`, action owner and action labels 
 | `apps/local-runtime/src/workspaceTreeUi.js` | `workspaceTreeContext`; destination full path; accessible search chrome/results; search-aware roving; flat-row selection wrapper; canonical-chat cross-scope refusal in `planTreeDrop`; general-chat cross targets in `treeMoveTargets`. |
 | `apps/local-runtime/src/workspaceTreeStore.js` | canonical project chat cross-workspace move refusal before token/apply. |
 | `apps/local-runtime/src/v7WorkspaceTreeWiring.js` | allow-list `view` + `searchQuery` in the window-state patch only. |
-| `apps/local-runtime/test/v10-ux-workspace-hierarchy.test.js` | NEW — 8 focused tests, 574 lines (synthetic snapshot + in-memory store). |
+| `apps/local-runtime/test/v10-ux-workspace-hierarchy.test.js` | NEW — 9 focused tests, 646 lines (synthetic snapshot + in-memory store). |
 | `docs/implementation/workstreams/v10-ux-workspace-hierarchy.md` | NEW — this handoff. |
 | `reports/screenshots/v10-ux-workspace-hierarchy-{before,after}-{desktop,mobile}-{light,dark}.png` | NEW — 8 synthetic static-fixture screenshots (see §5). |
 | `reports/evidence/v10-ux-workspace-hierarchy-screenshots-2026-12-24.json` | NEW — dimensions, SHA-256, overflow/error/request counts for the 8 screenshots. |
@@ -57,7 +64,7 @@ Status colours, text, icons, `responsibleParty`, action owner and action labels 
 # Final matrix incl. the new suite (opt-in Chromium tests are skipped by default)
 node --test apps/local-runtime/test/v7-a1-06-workspace-tree*.test.js \
   apps/local-runtime/test/v10-ux-workspace-hierarchy.test.js
-# -> tests 66 · pass 58 · fail 0 · skipped 8 · duration ~1.9s
+# -> tests 67 · pass 59 · fail 0 · skipped 8 · duration ~1.8s
 
 # Same matrix at base, before this slice
 node --test apps/local-runtime/test/v7-a1-06-workspace-tree*.test.js
@@ -65,11 +72,11 @@ node --test apps/local-runtime/test/v7-a1-06-workspace-tree*.test.js
 
 # New focused suite alone
 node --test apps/local-runtime/test/v10-ux-workspace-hierarchy.test.js
-# -> tests 8 · pass 8 · fail 0 · skipped 0
+# -> tests 9 · pass 9 · fail 0 · skipped 0
 ```
 
 - Existing model / store / UI VM (real `v3-client.js` source in a VM with real modules + real store) / wiring / DnD-RTL / DnD-fix files all pass unchanged. The 8 skipped are the opt-in live Chromium files; **no live browser/app suite was run**.
-- New tests cover: normalizer/error bounds; per-window isolation; search candidate/view/scope/archived/tokens/breadcrumb/limit/immutability; roving; wiring window-state persistence + spoof-field drop + stale revision + invalid view/query; canonical-chat refusal and general-chat cross-workspace move over in-memory SQLite; destination path for all 3 experiences; UI search form, escaped query, clear/empty/truncated states, status chips (orange/green/red + responsible party), selected state, roving tabindex, persisted smart view, smart-view narrowing, 55-match truncation.
+- New tests cover: normalizer/error bounds (including 119a+emoji codepoint bound); per-window isolation; search candidate/view/scope/archived/tokens/breadcrumb/limit/immutability (including folder and workspace-root hits); roving + tab stop under `ui.view/searchQuery` overrides and explicit-empty clearing; wiring window-state persistence + spoof-field drop + stale revision + invalid view/query; canonical-chat refusal and general-chat cross-workspace move over in-memory SQLite; destination path for all 3 experiences; UI search form, escaped query, clear/empty/truncated states, status chips (orange/green/red + responsible party), selected state, roving tabindex, persisted smart view, smart-view narrowing, 55-match truncation.
 - Targeted i18n check (inside `v7-a1-06-workspace-tree-dnd-rtl.test.js`) still passes: no missing Arabic keys, because the slice adds no new `wt*` key.
 - Adjacent run: `node --test apps/local-runtime/test/v7-a1-06-rich-live-wiring.test.js apps/local-runtime/test/v7-help-independent-review.test.js` → 20 tests, 18 pass, 1 skip, **1 environment-only failure** (`SW-586 host CSS`: `import.meta.resolve('@shall/shall-render/rich.css')` resolves to the main checkout's `packages/shall-render/src/rich.css` because this worktree has no own `node_modules`; unrelated file not touched). Note honestly as a baseline resolver artifact, not a regression proof.
 - **Secret scan:** `node scripts/secret-scan.mjs` → **PASS — 2366 tracked/untracked text files, 0 findings** (current tree only, after staging the new test/doc/screenshot-manifest text).
@@ -83,7 +90,7 @@ node --test apps/local-runtime/test/v10-ux-workspace-hierarchy.test.js
 ```
 
 - `view` is one of the 8 `SMART_VIEW_IDS`; legacy `'tree'` canonicalizes to `all_workspaces`; anything else → 400 `workspace-tree/invalid-view`.
-- `searchQuery` must be string or null; trimmed/collapsed, control characters replaced, max 120; non-string → 400 `workspace-tree/invalid-input`.
+- `searchQuery` must be string or null; trimmed/collapsed, control characters replaced, max 120 Unicode code points; non-string → 400 `workspace-tree/invalid-input`.
 - Unknown patch fields (including spoofed `actorId`, `ownerId`, `enabledModes`) are dropped by `cleanWindowPatch`; actor still comes only from the verified session and the existing store authorization/`windowRevision` checks are untouched.
 - Changing view/search does **not** bump the content revision, does not touch another pane, and does not alter selection, expansion, scope or mode. Model `window.view` / `window.searchQuery`, top-level `model.view` / `model.searchQuery` and derived `model.search` all come from that same window state.
 
@@ -179,4 +186,4 @@ No other client hook is required for the move restrictions or the destination-pa
 
 ## 8. Resumable log
 
-Branch `swarm/ux-workspace-hierarchy`, base `11f90ecbcee6b10e9b398b0608d044b86f965766`. Final commit on this branch has the files in §2. Next: Lead reviews the diff, applies the §6 client hooks in `v3-client.js`, runs the targeted matrix (and optionally opt-in live Chromium), then integrates. No merge/rebase/push from this worker.
+Branch `swarm/ux-workspace-hierarchy`, base `11f90ecbcee6b10e9b398b0608d044b86f965766`. First commit `bbe6e42095ee3f9a836fc5fe25d0d15ac13bb7a6`; the w672 follow-up (F2/F3/F4) is a commit on top with the same files in §2. Next: Lead reviews the diff, applies the §6 client hooks in `v3-client.js`, runs the targeted matrix (and optionally opt-in live Chromium), then integrates. No merge/rebase/push from this worker.

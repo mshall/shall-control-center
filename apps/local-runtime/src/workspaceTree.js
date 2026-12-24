@@ -170,15 +170,17 @@ export function normalizeTreeView(value) {
   return SMART_VIEW_IDS.includes(value) ? value : 'all_workspaces';
 }
 
-/** One-line search text: no control characters, collapsed spaces, bounded. */
+/**
+ * One-line search text: no control characters, collapsed spaces, bounded to
+ * WORKSPACE_TREE_SEARCH_MAX Unicode code points (never split a surrogate pair).
+ */
 export function normalizeTreeSearchQuery(value) {
   if (typeof value !== 'string') return '';
-  return value
+  const collapsed = value
     .replace(/[\u0000-\u001f\u007f]/g, ' ')
     .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, WORKSPACE_TREE_SEARCH_MAX)
     .trim();
+  return Array.from(collapsed).slice(0, WORKSPACE_TREE_SEARCH_MAX).join('').trim();
 }
 
 // ---------------------------------------------------------------------------

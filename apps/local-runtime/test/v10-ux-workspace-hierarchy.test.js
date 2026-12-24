@@ -129,6 +129,16 @@ test('UX hierarchy: view + searchQuery normalize, persist per window, and never 
   assert.equal(normalizeTreeSearchQuery('  alpha \t launch  '), 'alpha launch');
   assert.equal(normalizeTreeSearchQuery(42), '');
   assert.equal(normalizeTreeSearchQuery('x'.repeat(300)).length, 120);
+  // The 120 bound is Unicode code points: a 119a+emoji query stays whole and a
+  // longer emoji is dropped, never a lone high surrogate.
+  const emojiQuery = `${'a'.repeat(119)}😀`;
+  assert.equal(normalizeTreeSearchQuery(emojiQuery), emojiQuery);
+  assert.equal(Array.from(normalizeTreeSearchQuery(emojiQuery)).length, 120);
+  assert.equal(normalizeTreeSearchQuery(emojiQuery).isWellFormed(), true);
+  const emojiOverflow = normalizeTreeSearchQuery(`${emojiQuery}b`);
+  assert.equal(emojiOverflow, emojiQuery);
+  assert.equal(emojiOverflow.isWellFormed(), true);
+  assert.equal(Array.from(normalizeTreeSearchQuery(`${'b'.repeat(119)}😀z`)).at(-1), '😀');
 
   const legacy = normalizeTreeWindow({ windowId: 'legacy' });
   assert.equal(legacy.view, 'all_workspaces');
@@ -189,8 +199,17 @@ test('UX hierarchy: search is derived from the current view/scope, excludes arch
   assert.equal(model.search.count, 5);
   assert.deepEqual(model.search.results.map((entry) => entry.key),
     ['chat:cAlpha', 'chat:cDone', 'chat:cBlocked', 'chat:gAlpha', 'project:pOps']);
-  // Folders are not returned, archived nodes are excluded from All Workspaces.
-  assert.equal(model.search.results.some((entry) => entry.kind === 'folder'), false);
+  // All Workspaces searches every non-archived node, including folders and
+  // workspace roots, not only the project/repo/chat smart-view kinds.
+  const folderHit = modelFor(baseSnapshot({ windows: { main: mainWindow({ searchQuery: 'release notes' }) } }));
+  assert.deepEqual(folderHit.search.results.map((entry) => entry.key), ['folder:release']);
+  assert.deepEqual(folderHit.search.results[0].breadcrumb.map((entry) => entry.key),
+    ['workspace:w1', 'folder:clients', 'project:pCore', 'folder:release']);
+  const rootHit = modelFor(baseSnapshot({ windows: { main: mainWindow({ searchQuery: 'engineering' }) } }));
+  assert.deepEqual(rootHit.search.results.map((entry) => entry.key), ['workspace:w1']);
+  // Archived nodes are excluded from All Workspaces unless the Archived view is active.
+  const archivedOnly = modelFor(baseSnapshot({ windows: { main: mainWindow({ searchQuery: 'archived' }) } }));
+  assert.deepEqual(archivedOnly.search.results, []);
   assert.equal(model.search.results.some((entry) => entry.key === 'chat:gArchived'), false);
   // The breadcrumb is the full ancestor chain, including the nested folders.
   const alpha = model.search.results.find((entry) => entry.key === 'chat:cAlpha');
@@ -266,6 +285,59 @@ test('UX hierarchy: roving visibility follows the persisted search results, not 
   const noQuery = modelFor(baseSnapshot());
   assert.equal(treeVisibleKeys(noQuery, 'blocked').join(','), 'chat:cBlocked');
   assert.equal(treeRovingKey(model, { view: 'blocked' }), 'chat:cBlocked');
+});
+
+test('UX hierarchy: roving and the single tab stop follow the effective ui.view/searchQuery overrides, not an unfiltered list', () => {
+  const snapshot = baseSnapshot({
+    windows: {
+      main: mainWindow({
+        view: 'recent', searchQuery: '',
+        selection: { selectedId: 'chat:cAlpha' },
+        expandedIds: ['folder:clients', 'project:pCore', 'folder:release'],
+      }),
+    },
+  });
+  const model = modelFor(snapshot);
+  assert.equal(model.search.active, false);
+  const selectedId = model.selection.selectedId;
+  // No override: the recent smart list includes the selected chat and roving picks it.
+  assert.ok(treeVisibleKeys(model, 'recent').includes('chat:cAlpha'));
+  assert.equal(treeRovingKey(model, { view: 'recent', selectedId }), 'chat:cAlpha');
+  const smart = renderWorkspaceTreeBodyHtml(model, { view: 'recent', selectedId });
+  assert.ok(smart.includes('data-tree-open="chat:cAlpha" data-tree-row-target="chat:cAlpha" tabindex="0"'), 'smart-list rows carry the real tab stop');
+
+  // A caller override (view stays recent, query becomes blocked) changes the rendered
+  // hits; visibleKeys, roving and the hit's tabindex must all use that same pair.
+  assert.deepEqual(treeVisibleKeys(model, 'recent', { searchQuery: 'blocked' }), ['chat:cBlocked']);
+  assert.deepEqual(treeVisibleKeys(model, 'recent', 'blocked'), ['chat:cBlocked']);
+  assert.equal(treeRovingKey(model, { view: 'recent', searchQuery: 'blocked', selectedId }), 'chat:cBlocked');
+  const overridden = renderWorkspaceTreeBodyHtml(model, { view: 'recent', searchQuery: 'blocked', selectedId });
+  assert.ok(overridden.includes('data-tree-open="chat:cBlocked" data-tree-row-target="chat:cBlocked" tabindex="0"'));
+  assert.equal(overridden.includes('data-tree-open="chat:cAlpha"'), false);
+  assert.equal(overridden.split('tabindex="0"').length - 1, 1, 'exactly one roving tab stop in the overridden view');
+
+  // All Workspaces override from an unfiltered model whose selection is in the
+  // unfiltered visibleOrder (the w672 F2 reproduction).
+  const allOverride = renderWorkspaceTreePaneHtml(model, { view: 'all_workspaces', searchQuery: 'blocked', selectedId });
+  assert.deepEqual(treeVisibleKeys(model, 'all_workspaces', { searchQuery: 'blocked' }), ['chat:cBlocked']);
+  assert.equal(treeRovingKey(model, { view: 'all_workspaces', searchQuery: 'blocked', selectedId }), 'chat:cBlocked');
+  assert.ok(allOverride.includes('data-tree-search-results="1" data-tree-search-count="1"'));
+  assert.ok(allOverride.includes('data-tree-open="chat:cBlocked" data-tree-row-target="chat:cBlocked" tabindex="0"'));
+  assert.equal(allOverride.includes('data-tree-open="chat:cAlpha"'), false);
+  assert.equal(allOverride.split('data-tree-row-target="chat:cBlocked" tabindex="0"').length - 1, 1);
+
+  // An explicit empty override clears an otherwise-active persisted query.
+  const persisted = modelFor(baseSnapshot({ windows: { main: mainWindow({ searchQuery: 'alpha', selection: { selectedId: 'chat:cAlpha' } }) } }));
+  assert.deepEqual(treeVisibleKeys(persisted, 'all_workspaces'), persisted.search.results.map((entry) => entry.key));
+  const cleared = treeVisibleKeys(persisted, 'all_workspaces', { searchQuery: '' });
+  assert.deepEqual(cleared, persisted.visibleOrder);
+  assert.equal(treeRovingKey(persisted, { view: 'all_workspaces', searchQuery: '', selectedId: persisted.selection.selectedId }), cleared[0]);
+  const clearedBody = renderWorkspaceTreeBodyHtml(persisted, {
+    view: 'all_workspaces', searchQuery: '', selectedId: persisted.selection.selectedId,
+  });
+  assert.ok(clearedBody.includes('role="tree"'));
+  assert.equal(clearedBody.includes('data-tree-search-results="1"'), false);
+  assert.ok(clearedBody.includes('data-tree-open="workspace:w1" data-tree-row-target="workspace:w1" tabindex="0"'));
 });
 
 // ---------------------------------------------------------------------------

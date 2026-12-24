@@ -235,14 +235,14 @@ function flatEntryRowHtml(entry, ctx = {}) {
   const labelHtml = crumb
     ? `<span class="wt-search-hit" style="display:grid;gap:1px;min-width:0;text-align:start"><span class="wt-label" dir="auto">${esc(label)}</span><span class="wt-search-path muted small" data-tree-search-path="1" dir="auto">${esc(crumb)}</span></span>`
     : `<span class="wt-label" dir="auto">${esc(label)}</span>`;
-  const searchAttrs = searchContext
-    ? ` data-tree-row-target="${esc(entry.key)}" tabindex="${ctx.focusKey === entry.key ? '0' : '-1'}"`
-    : '';
+  // Every flat list (smart view or search hit) honours the pane's one roving
+  // tab stop, not only the tree rows.
+  const rovingAttrs = ` data-tree-row-target="${esc(entry.key)}" tabindex="${ctx.focusKey === entry.key ? '0' : '-1'}"`;
   const ariaFull = crumb ? `${aria} — ${crumb}` : aria;
   return `<div class="wt-flat-item${selected ? ' wt-selected' : ''}${active ? ' wt-active' : ''}${entry.archived ? ' wt-archived' : ''}" role="listitem" data-tree-key="${esc(entry.key)}" data-tree-kind="${esc(entry.kind)}" data-tree-archived="${entry.archived ? 'true' : 'false'}">
     <div class="wt-row wt-flat-row" data-tree-row="${esc(entry.key)}"${searchContext ? ' data-tree-search-hit="1"' : ''}>
       <span class="wt-kind-icon" aria-hidden="true">${esc(icon)}</span>
-      <button type="button" class="wt-label-btn" data-tree-open="${esc(entry.key)}"${searchAttrs || ' tabindex="-1"'} aria-label="${esc(ariaFull)}"${entry.archived ? ' aria-disabled="true"' : ''}${active ? ' data-tree-current="true"' : ''}>${labelHtml}${treeEntryChipsHtml(entry, ctx)}</button>
+      <button type="button" class="wt-label-btn" data-tree-open="${esc(entry.key)}"${rovingAttrs} aria-label="${esc(ariaFull)}"${entry.archived ? ' aria-disabled="true"' : ''}${active ? ' data-tree-current="true"' : ''}>${labelHtml}${treeEntryChipsHtml(entry, ctx)}</button>
       <button type="button" class="wt-more" data-tree-more="${esc(entry.key)}" aria-label="${esc(moreActionsLabel(t, label))}" aria-haspopup="menu" aria-expanded="${ctx.menuKey === entry.key}" tabindex="-1">⋯</button>
     </div>
   </div>`;
@@ -305,13 +305,19 @@ function treeNodeHtml(node, ctx) {
     </div>${children}</div>`;
 }
 
-/** Visible pre-order row keys (model.visibleOrder is already in that order). */
-export function treeVisibleKeys(model, view = 'all_workspaces') {
+/**
+ * Visible pre-order row keys (model.visibleOrder is already in that order).
+ * `options.searchQuery` (or a bare string) overrides the persisted query so a
+ * caller-rendered view+search pair and its roving tab stop share one source.
+ */
+export function treeVisibleKeys(model, view = 'all_workspaces', options = {}) {
   if (!model) return [];
   const effectiveView = view || model.view || 'all_workspaces';
-  if (model.search && model.search.active && normalizeTreeView(effectiveView) === normalizeTreeView(model.view)) {
-    return model.search.results.map((entry) => entry.key);
-  }
+  const override = typeof options === 'string'
+    ? options
+    : (options && options.searchQuery !== undefined ? options.searchQuery : undefined);
+  const query = normalizeTreeSearchQuery(override !== undefined ? override : (model.searchQuery ?? ''));
+  if (query) return effectiveTreeSearch(model, effectiveView, query).results.map((entry) => entry.key);
   if (effectiveView !== 'tree' && effectiveView !== 'all_workspaces') {
     const smart = (model.smartViews || []).find((entry) => entry.id === effectiveView);
     return smart ? smart.items.map((item) => item.key) : [];
@@ -321,7 +327,7 @@ export function treeVisibleKeys(model, view = 'all_workspaces') {
 
 export function treeRovingKey(model, ui = {}) {
   const view = ui.view || (model && model.view) || 'all_workspaces';
-  const keys = treeVisibleKeys(model, view);
+  const keys = treeVisibleKeys(model, view, ui.searchQuery !== undefined ? { searchQuery: ui.searchQuery } : {});
   if (!keys.length) return null;
   const wanted = [ui.focusKey, ui.selectedId, ui.activeKey].filter(Boolean);
   for (const key of wanted) if (keys.includes(key)) return key;
@@ -503,7 +509,7 @@ export function renderWorkspaceTreeBodyHtml(model, ui = {}) {
     selectedId: model.selection ? model.selection.selectedId : null,
     activeKey: ui.activeKey ?? null,
     menuKey: ui.menuKey ?? null,
-    focusKey: treeRovingKey(model, ui),
+    focusKey: treeRovingKey(model, { ...ui, view, searchQuery: query }),
     model,
     t: tOf(ui),
     previewExpanded: Array.isArray(ui.previewExpanded) ? ui.previewExpanded : [],
