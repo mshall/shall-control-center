@@ -4,7 +4,7 @@ const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', 
 
 export function renderOwnerReportHtml({ brand = {}, counts = {}, generatedAt = new Date().toISOString() } = {}) {
   const accent = /^#[0-9a-fA-F]{3,8}$/.test(brand?.colors?.light?.accent || '') ? brand.colors.light.accent : '#FF6B35';
-  const name = esc(brand?.appName || 'Vanthor'); const organization = esc(brand?.organizationName || 'Shall');
+  const name = esc(brand?.appName || 'Vanthor'); const organization = esc(brand?.organizationName || 'Vanthor');
   const cards = [
     ['Projects', counts.projects], ['Game projects', counts.games], ['Active local models', counts.activeLocalModels],
     ['Detected engines', counts.detectedEngines], ['Queued prompts', counts.queuedPrompts], ['Running prompts', counts.runningPrompts], ['Applied migrations', counts.migrations],
@@ -24,7 +24,7 @@ main{max-width:900px;margin:0 auto;padding:40px 28px 56px}header{display:flex;ju
 footer{margin-top:36px;padding-top:16px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}.print{background:var(--accent);color:white;border:0;border-radius:10px;padding:9px 14px;font:inherit;cursor:pointer}code{background:var(--accentSoft);padding:2px 5px;border-radius:4px}
 @page{size:A4;margin:16mm}@media print{body{background:#fff;color:#201a15}.logo .dark{display:none}.logo .light{display:block}.print{display:none}.stats{grid-template-columns:repeat(4,1fr)}.stat,.callout{break-inside:avoid}a{color:inherit;text-decoration:none}}
 </style></head><body><main>
-<header><div class="logo"><img class="light" src="/assets/brand/logo-light.svg" alt="Shall"><img class="dark" src="/assets/brand/logo-dark.svg" alt="Shall"></div><div class="meta">${organization}<br>Owner report<br>${esc(generatedAt)}</div></header>
+<header><div class="logo"><img class="light" src="/assets/brand/logo-light.svg" alt="Vanthor"><img class="dark" src="/assets/brand/logo-dark.svg" alt="Vanthor"></div><div class="meta">${organization}<br>Owner report<br>${esc(generatedAt)}</div></header>
 <h1>${name} — owner report</h1>
 <p class="lead">A branded, print-ready snapshot generated from this local runtime. It summarizes observed state only; it does not fabricate readiness or claim final production completion.</p>
 <p><button class="print" onclick="window.print()">Print / save as PDF</button></p>

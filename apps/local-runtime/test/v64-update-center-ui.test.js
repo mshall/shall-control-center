@@ -332,6 +332,8 @@ test('6. install confirmation is explicit; Update when idle is disabled for unkn
   assert.match(idleHtml, /data-update-confirm="install"/);
   assert.match(idleHtml, /role="group" aria-labelledby="v3-updates-card-confirm-title"/);
   assert.match(idleHtml, /Confirm update to 1\.1\.0/);
+  assert.match(idleHtml, /Vanthor backs up the app and owner data first/);
+  assert.doesNotMatch(idleHtml, /\bShall\b/);
   assert.match(idleHtml, /data-update-rollback-warning/);
   assert.match(idleHtml, /keeps live owner data/);
   assert.match(idleHtml, /data-update-idle-state="idle"/);

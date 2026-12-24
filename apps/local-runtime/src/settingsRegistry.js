@@ -654,7 +654,7 @@ export const SETTINGS_CONTROLS = deepFreeze([
     disposition: 'relocate',
   },
   {
-    id: 'v3.settings.diagnose', source: 'v3-client.js:3753,4241', label: 'Settings › Operational trust — Diagnose Shall',
+    id: 'v3.settings.diagnose', source: 'v3-client.js:3753,4241', label: 'Settings › Operational trust — Diagnose Vanthor',
     sectionId: 'about-advanced', settingId: null, actionId: 'diagnostics.run',
     current: '#v3-diagnose runs diagnoseShall() live checks from the Settings view.',
     proposed: 'About & Advanced → Diagnostics → Run diagnostics (action), with results linked from the same section.',
@@ -744,7 +744,7 @@ export const SETTINGS_CONTROLS = deepFreeze([
     disposition: 'relocate',
   },
   {
-    id: 'v3.settings.pwa-install', source: 'v3-client.js:3759,3765', label: 'Settings › Install Shall — Install app (conditionally visible)',
+    id: 'v3.settings.pwa-install', source: 'v3-client.js:3759,3765', label: 'Settings › Install Vanthor — Install app (conditionally visible)',
     sectionId: 'general-desktop', settingId: null, actionId: 'general.installApp',
     current: 'Hidden #v3-pwa-install-card appears on beforeinstallprompt; Install app calls promptEvent.prompt().',
     proposed: 'General & Desktop → Install app; only shown when the browser offers installability.',

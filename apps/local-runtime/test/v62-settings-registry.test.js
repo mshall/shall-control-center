@@ -624,4 +624,7 @@ test('V6.2 settings: visible-control inventory records current/proposed/rational
   assert.ok(SETTINGS_CONTROLS.some((control) => control.disposition === 'unify' && control.id === 'v3.quick.composer-permission-revoke'));
   assert.ok(SETTINGS_CONTROLS.some((control) => control.disposition === 'split' && control.id === 'v3.settings.mode-permission-guide'));
   assert.ok(SETTINGS_CONTROLS.some((control) => control.id === 'v3.settings.providers-devices-link' && control.current.includes('no #settings tab')));
+  assert.match(SETTINGS_CONTROLS.find((control) => control.id === 'v3.settings.diagnose').label, /Diagnose Vanthor$/);
+  assert.match(SETTINGS_CONTROLS.find((control) => control.id === 'v3.settings.pwa-install').label, /Install Vanthor/);
+  for (const control of SETTINGS_CONTROLS) assert.doesNotMatch(control.label, /\bShall\b/, `${control.id} label uses the canonical brand name`);
 });

@@ -7,7 +7,7 @@ const text = (v) => esc(v).replace(/\n/g, '<br>');
 
 export function renderSpecReportHtml(spec, { brand = {}, generatedAt = new Date().toISOString() } = {}) {
   const accent = /^#[0-9a-fA-F]{3,8}$/.test(brand?.colors?.light?.accent || '') ? brand.colors.light.accent : '#FF6B35';
-  const name = esc(brand?.appName || 'Vanthor'); const organization = esc(brand?.organizationName || 'Shall');
+  const name = esc(brand?.appName || 'Vanthor'); const organization = esc(brand?.organizationName || 'Vanthor');
   const requirements = (spec.requirements || []).map((r) => `<li><span class="badge">${esc(r.classification)}</span> <strong>${esc(r.key)}</strong>${r.section ? ` <span class="muted">(${esc(r.section)})</span>` : ''}: ${text(r.wording)}</li>`).join('') || '<li>No requirements recorded.</li>';
   const counts = (spec.classificationCounts || {});
   const countItems = Object.entries(counts).map(([k, v]) => `<div class="stat"><strong>${esc(v)}</strong><span>${esc(k)}</span></div>`).join('');
@@ -30,7 +30,7 @@ main{max-width:900px;margin:0 auto;padding:40px 28px 56px}header{display:flex;ju
 footer{margin-top:34px;padding-top:14px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}.print{background:var(--accent);color:white;border:0;border-radius:10px;padding:9px 14px;font:inherit;cursor:pointer}
 @page{size:A4;margin:16mm}@media print{body{background:#fff;color:#201a15}.logo .dark{display:none}.logo .light{display:block}.print{display:none}.callout{background:#fff}a{color:inherit;text-decoration:none}}
 </style></head><body><main>
-<header><div class="logo"><img class="light" src="/assets/brand/logo-light.svg" alt="Shall"><img class="dark" src="/assets/brand/logo-dark.svg" alt="Shall"></div><div class="meta">${organization}<br>Smart Spec Builder report<br>${esc(generatedAt)}</div></header>
+<header><div class="logo"><img class="light" src="/assets/brand/logo-light.svg" alt="Vanthor"><img class="dark" src="/assets/brand/logo-dark.svg" alt="Vanthor"></div><div class="meta">${organization}<br>Smart Spec Builder report<br>${esc(generatedAt)}</div></header>
 <h1>${esc(spec.title)}</h1>
 <p class="lead">${text(spec.idea)}</p>
 <p><button class="print" onclick="window.print()">Print / save as PDF</button></p>

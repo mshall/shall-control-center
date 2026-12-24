@@ -1,4 +1,4 @@
-// Shall Marketplace — Phase 1 read/write HTTP routes (directive 2026-12-24).
+// Vanthor Marketplace — Phase 1 read/write HTTP routes (directive 2026-12-24).
 // Thin transport only: the registry holds all validation logic. Flag-gated (SHALL_MARKETPLACE=1)
 // in app.js; no provider calls, no downloads, no code execution.
 import { MarketplaceRegistry, listProviders } from '@shall/shall-marketplace';
