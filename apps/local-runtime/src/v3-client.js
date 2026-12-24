@@ -3841,13 +3841,14 @@ async function loadMarketplaceView() {
   const el = $('#v3-view'); if (!el) return;
   try {
     const q = state.marketplaceQuery || '';
-    const data = await api('/api/v1/marketplace/assets?scope=global&limit=200' + (q ? '&q=' + encodeURIComponent(q) : ''));
+    const cat = state.marketplaceCategory || '';
+    const data = await api('/api/v1/marketplace/assets?scope=global&limit=200' + (q ? '&q=' + encodeURIComponent(q) : '') + (cat ? '&category=' + encodeURIComponent(cat) : ''));
     if (!authContentAllowed()) return;
     const items = Array.isArray(data?.items) ? data.items : [];
     const cards = items.length
       ? items.map((it) => `<article class="card" data-marketplace-asset="${esc(it.id)}"><h3>${esc(it.name)}</h3><p>${esc(it.description || '')}</p><p><small>${esc(it.category)} · ${esc(it.source_provider)} · v${esc(it.version)}</small></p></article>`).join('')
       : '<div class="empty"><h3>No assets yet</h3><p>Register an asset through the marketplace API to see it here.</p></div>';
-    el.innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>${esc(viewMetaFor('marketplace')[0])}</h2><p>${esc(viewMetaFor('marketplace')[1])}</p></div></div><form id="v3-marketplace-search-form" class="row"><input id="v3-marketplace-search" name="q" value="${esc(q)}" placeholder="Search assets" aria-label="Search assets"><button class="btn small" type="submit">Search</button></form>${cards}</div>`;
+    el.innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>${esc(viewMetaFor('marketplace')[0])}</h2><p>${esc(viewMetaFor('marketplace')[1])}</p></div></div><form id="v3-marketplace-search-form" class="row"><input id="v3-marketplace-search" name="q" value="${esc(q)}" placeholder="Search assets" aria-label="Search assets"><select id="v3-marketplace-category" name="category" aria-label="Filter by category"><option value="">All categories</option>${['ui_component','website_template','mobile_template','3d_asset','motion_vfx','game_asset','design_system','code_library','project_starter','ai_skill','workflow','plugin_integration','ai_development'].map((c) => `<option value="${c}"${cat===c?' selected':''}>${c}</option>`).join('')}</select><button class="btn small" type="submit">Search</button></form>${cards}</div>`;
   } catch (error) {
     el.innerHTML = sidebarViewEmptyHtml('Marketplace', 'The marketplace API is not enabled in this build (set SHALL_MARKETPLACE=1) or could not be reached.');
   }
@@ -31062,6 +31063,8 @@ function bindStatic() {
       if (typeof e.preventDefault === 'function') e.preventDefault();
       const inp = $('#v3-marketplace-search');
       state.marketplaceQuery = inp ? String(inp.value || '').trim() : '';
+      const sel = $('#v3-marketplace-category');
+      state.marketplaceCategory = sel ? String(sel.value || '') : '';
       loadMarketplaceView().catch(() => {});
       return;
     }
