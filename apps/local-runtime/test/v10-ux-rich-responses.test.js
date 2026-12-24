@@ -186,6 +186,11 @@ function focusRoot(blockId) {
   const summary = make('SUMMARY', {}, section);
   const region = make('DIV', { id: `${blockId}-table`, 'data-rich-table': 'derived', role: 'region', tabindex: '0' }, section);
   const link = make('A', { href: 'https://example.invalid/readout' }, section);
+  section.querySelectorAll = (selector) => {
+    if (selector === '[data-rich-action]') return [copyTable, copyCell];
+    if (selector === '[href]') return [link];
+    return [];
+  };
   const root = {
     ownerDocument: doc,
     contains: (node) => elements.includes(node),
@@ -199,15 +204,15 @@ test('V10-B focus: every keyboard-reachable rich control has a stable, restorabl
   const first = focusRoot(blockId);
   assert.equal(richFocusKey(first.viewButton), `view:original|${blockId}`);
   assert.equal(richFocusKey(first.copyTable), `action:copy-table|${blockId}`);
-  assert.equal(richFocusKey(first.copyCell), `action:copy-cell|${blockId}|Copy cell: row 2, Item`, 'copy-cell has no data-rich-block: closest block + label');
+  assert.equal(richFocusKey(first.copyCell), `action:copy-cell|${blockId}|Copy cell: row 2, Item|0`, 'copy-cell has no data-rich-block: closest block + label + ordinal');
   assert.equal(richFocusKey(first.summary), `summary|${blockId}`);
   assert.equal(richFocusKey(first.region), `id:${blockId}-table`);
-  assert.equal(richFocusKey(first.link), `link|${blockId}|https://example.invalid/readout`);
+  assert.equal(richFocusKey(first.link), `link|${blockId}|https://example.invalid/readout|0`);
 
   // Round trip after a streaming repaint that creates fresh elements.
   first.doc.activeElement = first.copyCell;
   const key = captureRichFocus(first.root);
-  assert.equal(key, `action:copy-cell|${blockId}|Copy cell: row 2, Item`);
+  assert.equal(key, `action:copy-cell|${blockId}|Copy cell: row 2, Item|0`);
   const second = focusRoot(blockId);
   assert.equal(restoreRichFocus(second.root, key), true, 'the equivalent copy-cell is found after re-render');
   assert.equal(second.doc.activeElement, second.copyCell);
@@ -229,6 +234,51 @@ test('V10-B focus: every keyboard-reachable rich control has a stable, restorabl
   assert.equal(richFocusKey({}), null, 'element without getAttribute is ignored safely');
   // An element without closest() (older in-app DOM shim) still resolves its direct data-rich-block.
   assert.equal(richFocusKey({ getAttribute: (n) => ({ 'data-rich-view-button': 'table', 'data-rich-block': 'b2' }[n] ?? null), id: '' }), 'view:table|b2');
+});
+
+function duplicateFocusRoot(blockId) {
+  const doc = { activeElement: null, getElementById: () => null };
+  const elements = [];
+  const make = (tag, attributes, parent) => { const el = fakeElement(tag, attributes, parent); el.doc = doc; elements.push(el); return el; };
+  const section = make('SECTION', { 'data-block-id': blockId }, null);
+  const cellA = make('BUTTON', { 'data-rich-action': 'copy-cell', 'aria-label': 'Copy cell: row 2, Item' }, section);
+  const cellB = make('BUTTON', { 'data-rich-action': 'copy-cell', 'aria-label': 'Copy cell: row 2, Item' }, section);
+  const linkA = make('A', { href: 'https://example.invalid/same' }, section);
+  const linkB = make('A', { href: 'https://example.invalid/same' }, section);
+  section.querySelectorAll = (selector) => {
+    if (selector === '[data-rich-action]') return [cellA, cellB];
+    if (selector === '[href]') return [linkA, linkB];
+    return [];
+  };
+  const root = {
+    ownerDocument: doc,
+    contains: (node) => elements.includes(node),
+    querySelectorAll: () => [cellA, cellB, linkA, linkB],
+  };
+  return { root, doc, cellA, cellB, linkA, linkB };
+}
+
+test('V10-B focus: identical copy-cell labels and identical links get distinct ordinal keys (w674-F2)', () => {
+  const blockId = 'msg-ux-dup-b2';
+  const first = duplicateFocusRoot(blockId);
+  assert.equal(richFocusKey(first.cellA), `action:copy-cell|${blockId}|Copy cell: row 2, Item|0`);
+  assert.equal(richFocusKey(first.cellB), `action:copy-cell|${blockId}|Copy cell: row 2, Item|1`);
+  assert.notEqual(richFocusKey(first.cellA), richFocusKey(first.cellB), 'two identical copy-cell labels must not share a focus key');
+  assert.equal(richFocusKey(first.linkA), `link|${blockId}|https://example.invalid/same|0`);
+  assert.equal(richFocusKey(first.linkB), `link|${blockId}|https://example.invalid/same|1`);
+  assert.notEqual(richFocusKey(first.linkA), richFocusKey(first.linkB), 'two identical links must not share a focus key');
+
+  first.doc.activeElement = first.cellB;
+  const cellKey = captureRichFocus(first.root);
+  const second = duplicateFocusRoot(blockId);
+  assert.equal(restoreRichFocus(second.root, cellKey), true);
+  assert.equal(second.doc.activeElement, second.cellB, 'restore picks the second identical copy-cell by ordinal');
+  assert.notEqual(second.doc.activeElement, second.cellA);
+
+  first.doc.activeElement = first.linkB;
+  const linkKey = captureRichFocus(first.root);
+  assert.equal(restoreRichFocus(second.root, linkKey), true);
+  assert.equal(second.doc.activeElement, second.linkB, 'restore picks the second identical link by ordinal');
 });
 
 test('V10-B focus: the client repaint path still captures/restores focus (wiring contract intact)', () => {
@@ -262,6 +312,30 @@ test('V10-C filename: Arabic titles keep their words; unsafe characters never re
   assert.ok(Array.from(long).length <= 83, `bounded code-point length: ${Array.from(long).length}`);
   assert.equal(long.endsWith('.md'), true);
   assert.equal(richMarkdownFilename('e\u0301clair', 'id'), 'éclair.md', 'NFC-normalised title');
+});
+
+test('V10-C filename: length caps are code-point safe and dotted Windows device names are guarded (w674-F3/F4)', () => {
+  const astral = '𐐷'; // Deseret letter (surrogate pair), matches \p{L}
+  const titleName = richMarkdownFilename('a'.repeat(79) + astral + 'tail', 'id');
+  assert.equal(titleName.isWellFormed(), true, '80-code-point title cap never splits a surrogate pair');
+  assert.ok(titleName.includes(astral), 'the astral letter at the boundary is kept whole');
+  assert.equal(Array.from(titleName).length, 79 + 1 + 3, '79 Latin + 1 astral letter + .md');
+
+  const idName = richMarkdownFilename('', 'a'.repeat(39) + astral + 'tail');
+  assert.equal(idName.isWellFormed(), true, '40-code-point id fallback cap never splits a surrogate pair');
+  assert.ok(idName.includes(astral), 'the astral letter at the id boundary is kept whole');
+
+  for (const bad of ['abc\uD800def', '\uDC00abc', 'a\uD83D']) {
+    const name = richMarkdownFilename(bad, 'id');
+    assert.equal(name.isWellFormed(), true, `lone surrogate removed for ${JSON.stringify(bad)}`);
+    assert.equal(/[\uD800-\uDFFF]/.test(name.replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, '')), false, 'no lone surrogate remains');
+  }
+
+  assert.equal(richMarkdownFilename('CON.txt', 'id'), '_CON.txt.md', 'device stem before the first dot is guarded');
+  assert.equal(richMarkdownFilename('NUL.tar.gz', 'id'), '_NUL.tar.gz.md');
+  assert.equal(richMarkdownFilename('COM1.foo', 'id'), '_COM1.foo.md');
+  assert.equal(richMarkdownFilename('LPT9.log', 'id'), '_LPT9.log.md');
+  assert.equal(richMarkdownFilename('console.txt', 'id'), 'console.txt.md', 'only an exact device stem is reserved');
 });
 
 // ---------------------------------------------------------------------------

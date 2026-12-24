@@ -178,22 +178,29 @@ export function richMessageMarkdown(message) {
  */
 export function richMarkdownFilename(title, id) {
   const raw = String(title ?? '').trim();
-  const idPart = String(id ?? 'response').replace(/[^\p{L}\p{N}._-]+/gu, '-').replace(/^[.-]+|[.-]+$/g, '').slice(0, 40);
-  const fallback = idPart ? `shall-response-${idPart}` : 'shall-response';
-  const source = raw || fallback;
-  const base = Array.from(
-    source
-      .replace(/\.md$/i, '')
-      .normalize('NFC')
-      .replace(/\p{C}/gu, ' ')
-      .replace(/[^\p{L}\p{N}\p{M}._-]+/gu, '-'),
-  ).join('')
+  // Both caps are code-point safe: slicing happens on code-point arrays, so
+  // an astral letter (a surrogate pair) is never split into a lone surrogate.
+  const idCleaned = String(id ?? 'response')
+    .normalize('NFC')
+    .replace(/\p{C}/gu, ' ')
+    .replace(/[^\p{L}\p{N}\p{M}._-]+/gu, '-')
     .replace(/^[.-]+/, '')
-    .replace(/[.-]+$/, '')
-    .slice(0, 80)
     .replace(/[.-]+$/, '');
+  const safeIdPart = Array.from(idCleaned).slice(0, 40).join('').replace(/[.-]+$/, '');
+  const fallback = safeIdPart ? `shall-response-${safeIdPart}` : 'shall-response';
+  const source = raw || fallback;
+  const cleaned = source
+    .replace(/\.md$/i, '')
+    .normalize('NFC')
+    .replace(/\p{C}/gu, ' ')
+    .replace(/[^\p{L}\p{N}\p{M}._-]+/gu, '-')
+    .replace(/^[.-]+/, '')
+    .replace(/[.-]+$/, '');
+  const base = Array.from(cleaned).slice(0, 80).join('').replace(/[.-]+$/, '');
   const safe = base || fallback;
-  return `${/^(?:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])$/i.test(safe) ? `_${safe}` : safe}.md`;
+  // Windows reserves the stem before the FIRST dot: CON.txt, NUL.tar.gz, ….
+  const stem = safe.split('.')[0];
+  return `${/^(?:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])$/i.test(stem) ? `_${safe}` : safe}.md`;
 }
 
 /** Stable route-scoped key for the chat transcript reconciliation memo. */
@@ -225,16 +232,37 @@ export function selectionIntersects(root) {
 // through the closest [data-block-id] ancestor below.
 const RICH_FOCUS_CANDIDATES = '[data-rich-view-button], [data-rich-action], summary, a[href], [data-rich-table], [tabindex]';
 
+function richClosestBlock(element) {
+  try {
+    if (typeof element.closest === 'function') return element.closest('[data-block-id]') || null;
+  } catch { /* best-effort tree walk */ }
+  return null;
+}
+
 function richClosestBlockId(element) {
   const direct = element.getAttribute('data-rich-block');
   if (direct) return direct;
-  try {
-    if (typeof element.closest === 'function') {
-      const block = element.closest('[data-block-id]');
-      if (block && typeof block.getAttribute === 'function') return block.getAttribute('data-block-id');
-    }
-  } catch { /* best-effort tree walk */ }
+  const block = richClosestBlock(element);
+  if (block && typeof block.getAttribute === 'function') return block.getAttribute('data-block-id');
   return null;
+}
+
+/**
+ * Zero-based DOM ordinal among controls with the SAME attribute value inside
+ * the block. Copy-cell labels and link hrefs are not always unique (two
+ * identical rows, two identical links), so the key must not rely on them
+ * alone. Returns -1 when the block cannot be queried (older DOM shims).
+ */
+function richControlOrdinal(element, block, attribute, value) {
+  try {
+    if (!block || typeof block.querySelectorAll !== 'function') return -1;
+    let ordinal = 0;
+    for (const node of block.querySelectorAll(`[${attribute}]`)) {
+      if (node === element) return ordinal;
+      if (node.getAttribute(attribute) === value) ordinal += 1;
+    }
+  } catch { /* best-effort ordinal */ }
+  return -1;
 }
 
 /**
@@ -251,17 +279,23 @@ export function richFocusKey(element) {
   if (view && block) return `view:${view}|${block}`;
   if (action && block) {
     // Block-scoped action buttons are unique per block; per-row copy buttons
-    // need their accessible label to tell them apart.
+    // need their accessible label AND their ordinal to tell them apart (two
+    // identical labels in one block must not share a focus key).
     if (element.getAttribute('data-rich-block')) return `action:${action}|${block}`;
     const label = element.getAttribute('aria-label') || element.getAttribute('title') || '';
-    return `action:${action}|${block}|${label}`;
+    const ordinal = richControlOrdinal(element, richClosestBlock(element), 'data-rich-action', action);
+    return `action:${action}|${block}|${label}|${ordinal}`;
   }
   if (element.id) return `id:${element.id}`;
   if (!block) return null;
   const tag = typeof element.tagName === 'string' ? element.tagName.toLowerCase() : '';
   if (tag === 'summary') return `summary|${block}`;
   if (element.getAttribute('data-rich-table') !== null || element.getAttribute('role') === 'region') return `region|${block}`;
-  if (tag === 'a') return `link|${block}|${element.getAttribute('href') || ''}`;
+  if (tag === 'a') {
+    const href = element.getAttribute('href') || '';
+    const ordinal = richControlOrdinal(element, richClosestBlock(element), 'href', href);
+    return `link|${block}|${href}|${ordinal}`;
+  }
   return null;
 }
 

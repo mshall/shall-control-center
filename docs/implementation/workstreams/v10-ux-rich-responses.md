@@ -12,7 +12,7 @@ synthetic fixture only. Keychain-free tests only; the full `npm test` and the he
 | `apps/local-runtime/src/richResponses.js` | message-ordinal block ids, preference translation, focus keys, Unicode filename |
 | `apps/local-runtime/src/richResponseRoutes.js` | server fallback uses the same stabilised ids as the browser |
 | `apps/local-runtime/test/rich-live-fixture.js` | fixture now exercises real comparison/steps/task/RTL-date shapes (W594-F1) |
-| `apps/local-runtime/test/v10-ux-rich-responses.test.js` | new focused Node tests (10) |
+| `apps/local-runtime/test/v10-ux-rich-responses.test.js` | new focused Node tests (12) |
 | `apps/local-runtime/test/v10-ux-rich-responses-browser.test.js` | new opt-in, lightweight Chromium proof + 4 screenshots |
 | `apps/local-runtime/test/v7-a1-06-rich-*.test.js` | updated for stable ids; settle wait for help-hook decoration |
 | `reports/evidence/v10-ux-rich-responses/**` | evidence.json + 4 PNGs |
@@ -94,11 +94,33 @@ The old “Comparison” section was a flat `Key: value` list (renders `# | Item
 Evidence: V10-D (models + rendered HTML: no `score/status/progress/rating/priority` column, checked state only
 from source, RTL decoded equals source, no bidi control chars).
 
+## Post-audit revision — independent w674 (`PASS_WITH_FINDINGS` on `65fb73bf`)
+
+Fixed on top, same branch (only owned rich helper + focused tests):
+
+- **F2 (Low) duplicate focus keys** — copy-cell / link keys now end with a zero-based ordinal among controls
+  with the same attribute inside the closest block:
+  `action:copy-cell|<block>|<aria-label>|<ordinal>`, `link|<block>|<href>|<ordinal>`. Two identical rows,
+  identical copy-cell labels or identical links can no longer collide. Test: V10-B duplicate round-trip
+  captures the second control and restores the second (not the first) after a repaint.
+- **F3 (Low) surrogate-splitting length caps** — the 80-code-point name cap and the 40-code-point id fallback
+  are now applied to `Array.from()` code-point arrays (joined afterwards), so a Deseret astral letter at the
+  boundary is kept whole. Lone surrogates in a title/id are removed (`\p{Cs}` is in `\p{C}`) and the test
+  asserts `.isWellFormed()`.
+- **F4 (Low) dotted Windows device names** — the device guard now checks the stem before the FIRST dot:
+  `CON.txt` → `_CON.txt.md`, `NUL.tar.gz` → `_NUL.tar.gz.md`, `COM1.foo` → `_COM1.foo.md`,
+  `LPT9.log` → `_LPT9.log.md`; `console.txt` stays `console.txt.md`.
+- **F1 (Medium, cross-owner)** — legacy prefs reset in the live v3-client controller is not edited here
+  (Lead/w668 handles). This helper still honours a pre-fix content-hash preference while content matches;
+  the stable key wins when both exist.
+
+After the revision, only focused Node tests + secret scan were re-run (L4 was active; no browser run).
+
 ## Commands and results (all local, keychain-free)
 
 | Command | Result |
 | --- | --- |
-| `node --test apps/local-runtime/test/v10-ux-rich-responses.test.js apps/local-runtime/test/v7-a1-06-rich-live-wiring.test.js apps/local-runtime/test/v7-a1-06-rich-live-validation.test.js apps/local-runtime/test/v7-a1-06-rich-scroll-stability.test.js` | **24 pass, 0 fail, 2 skipped** (opt-in E2Es), 26 tests, ~1.0 s |
+| `node --test apps/local-runtime/test/v10-ux-rich-responses.test.js apps/local-runtime/test/v7-a1-06-rich-live-wiring.test.js apps/local-runtime/test/v7-a1-06-rich-live-validation.test.js apps/local-runtime/test/v7-a1-06-rich-scroll-stability.test.js` | **26 pass, 0 fail, 2 skipped** (opt-in E2Es), 28 tests, ~0.9 s (post-audit re-run) |
 | `SHALL_V10_UX_RICH_E2E=1 SHALL_V10_UX_RICH_EVIDENCE=reports/evidence/v10-ux-rich-responses/evidence.json SHALL_V10_UX_RICH_SCREENSHOT_DIR=reports/evidence/v10-ux-rich-responses/screenshots node --test apps/local-runtime/test/v10-ux-rich-responses-browser.test.js` | **1 pass**, ~9.5 s, Chromium 161.0.8219.4; no page/console errors, no request off loopback |
 | `SHALL_V7_A1_06_RICH_LIVE_E2E=1 node --test apps/local-runtime/test/v7-a1-06-rich-live-wiring-browser.test.js` | **1 pass**, ~18.6 s (existing rich E2E, updated fixture) |
 | `node --test apps/local-runtime/test/v3-product-api.test.js apps/local-runtime/test/v7-e3-fixes.test.js apps/local-runtime/test/integration-wiring.test.js` | **14 pass, 0 fail** (other `output_html` consumers unaffected) |
