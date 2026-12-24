@@ -57,7 +57,7 @@ export class UsageError extends Error {}
 
 export function levelList() {
   return [
-    { level: 'L0', summary: 'Fast syntax, package-manifest JSON, workflow-trigger validator (if present), secret scan and advisory privacy scan' },
+    { level: 'L0', summary: 'Fast syntax, package-manifest JSON, workflow-trigger validator (if present), secret scan, advisory privacy scan and advisory legacy-brand guard (if present)' },
     { level: 'L1', summary: 'Targeted/affected unit tests selected explicitly with --test-files/--files or --since <sha>' },
     { level: 'L2', summary: 'Per-worker module/contract tests inside the caller\'s linked worktree with per-run isolated HOME/data/state' },
     { level: 'L3', summary: 'Combined local batch: security, targeted tests, temp-DB migrations, available build script, browser E2E only with verified prerequisites' },
@@ -957,7 +957,51 @@ async function runL0(opts, started) {
     addSkip(report, 'privacy-scan', 'optional scanner not present', false);
   }
 
-  // 6. Lint/format/type scripts: only when the repository actually defines them.
+  // 6. Additive advisory legacy-brand guard (VANTHOR-BRAND-GUARD). Report-only:
+  // it never joins verifiedChecks and findings never fail L0 while the baseline
+  // migration is in progress. Strict use is the guard's standalone --check.
+  const brandGuardScript = 'scripts/branding/check-legacy-branding.mjs';
+  if (existsSync(path.join(root, brandGuardScript))) {
+    const argv = [process.execPath, brandGuardScript, '--json'];
+    const result = await runChild(argv, { cwd: root, env: process.env, forward: false });
+    let data = null;
+    try { data = JSON.parse(result.stdout); } catch { data = null; }
+    const decision = data && typeof data.summary === 'object' && data.summary !== null ? data.summary : null;
+    const configError = Boolean(data && Array.isArray(data.errors) && data.errors.length > 0);
+    const clean = result.exitCode === 0 && decision !== null && decision.unallowed === 0 && !configError;
+    const step = makeStep('branding-guard', argv, result, {
+      group: 'branding-guard',
+      advisory: true,
+      status: clean ? 'passed' : 'reported',
+      schema: data?.schema ?? null,
+      findings: decision?.findings ?? null,
+      allowlisted: decision?.allowlisted ?? null,
+      unallowed: decision?.unallowed ?? null,
+      filesScanned: decision?.filesScanned ?? null,
+      allowlistEntries: decision?.allowlistEntries ?? null,
+      allowlistErrors: decision?.allowlistErrors ?? null,
+    });
+    if (!data) step.message = 'legacy-brand guard did not return JSON (advisory; run the standalone script for details)';
+    else if (configError) step.message = `legacy-brand guard allowlist invalid (${decision?.allowlistErrors ?? data.errors.length} error(s)); advisory only`;
+    else if (!clean) step.message = `${decision?.unallowed ?? 0} unallowed legacy-brand finding(s) remain (advisory while migration is in progress)`;
+    recordStep(report, step);
+    report.brandGuard = {
+      advisory: true,
+      status: clean ? 'clean' : (configError ? 'error' : (data && decision ? 'findings' : 'unavailable')),
+      exitCode: result.exitCode,
+      schema: data?.schema ?? null,
+      findings: decision?.findings ?? null,
+      allowlisted: decision?.allowlisted ?? null,
+      unallowed: decision?.unallowed ?? null,
+      filesScanned: decision?.filesScanned ?? null,
+      allowlistEntries: decision?.allowlistEntries ?? null,
+      allowlistErrors: configError ? data.errors.length : 0,
+    };
+  } else {
+    addSkip(report, 'branding-guard', 'scripts/branding/check-legacy-branding.mjs not present; optional advisory legacy-brand guard skipped', false);
+  }
+
+  // 7. Lint/format/type scripts: only when the repository actually defines them.
   const scripts = rootPackageScripts(root);
   const categories = [
     ['lint', ['lint', 'lint:local', 'format:check', 'format']],

@@ -26,6 +26,7 @@ import {
   l4CleanCheckoutLines,
   resolveL4BudgetSeconds,
 } from '../../../scripts/local/pipeline.mjs';
+import { ALLOWLIST_SCHEMA } from '../../../scripts/branding/check-legacy-branding.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '../../..');
@@ -33,6 +34,7 @@ const PIPELINE = path.join(ROOT, 'scripts/local/pipeline.mjs');
 const SECURITY = path.join(ROOT, 'scripts/local/security-scan.mjs');
 const SECRET_SCAN = path.join(ROOT, 'scripts/secret-scan.mjs');
 const PRIVACY_SCAN = path.join(ROOT, 'scripts/privacy-scan.mjs');
+const BRAND_GUARD = path.join(ROOT, 'scripts/branding/check-legacy-branding.mjs');
 
 function runNode(args, { cwd = ROOT, env = {}, timeout = 60000 } = {}) {
   const childEnv = { ...process.env };
@@ -259,6 +261,69 @@ test('L0 returns exit 1 with structured failure JSON when a JS syntax check fail
     assert.ok(r.failures.some((item) => item.stepId === 'syntax:scripts/broken.mjs'));
     assert.ok(r.commands.some((item) => item.id === 'syntax:scripts/broken.mjs' && item.exitCode !== 0));
     assert.equal(typeof r.durationMs, 'number');
+  } finally {
+    fx.cleanup();
+  }
+});
+
+test('L0 reports the legacy-brand guard as additive advisory without changing pass/fail gates', () => {
+  const fx = makeFixture();
+  try {
+    write(path.join(fx.repo, 'scripts/ci/verify-workflow-triggers.mjs'), 'process.exit(0);\n');
+    mkdirSync(path.join(fx.repo, 'scripts/branding'), { recursive: true });
+    cpSync(BRAND_GUARD, path.join(fx.repo, 'scripts/branding/check-legacy-branding.mjs'));
+    write(path.join(fx.repo, 'scripts/branding/allowlist.json'), `${JSON.stringify({ schema: ALLOWLIST_SCHEMA, entries: [] }, null, 2)}\n`);
+    write(path.join(fx.repo, 'docs/legacy-note.md'), `The former name ${['Shall', 'Control', 'Center'].join(' ')} is recorded here.\n`);
+    gitOk(fx.repo, ['add', '-A']);
+
+    const withFindings = runPipeline('L0', ['--json', '--no-privacy'], { cwd: fx.repo });
+    assert.equal(withFindings.status, 0, `advisory findings must not fail L0: ${withFindings.stderr}`);
+    const r = parseJson(withFindings);
+    assert.equal(r.status, 'passed');
+    assert.deepEqual(r.failures, []);
+    assert.equal(r.brandGuard.advisory, true);
+    assert.equal(r.brandGuard.status, 'findings');
+    assert.equal(r.brandGuard.findings, 1);
+    assert.equal(r.brandGuard.unallowed, 1);
+    assert.equal(r.brandGuard.allowlisted, 0);
+    assert.ok(r.advisory.includes('branding-guard'));
+    assert.equal(r.verifiedChecks.includes('branding-guard'), false);
+    const step = r.steps.find((item) => item.id === 'branding-guard');
+    assert.ok(step);
+    assert.equal(step.advisory, true);
+    assert.equal(step.status, 'reported');
+    assert.equal(step.unallowed, 1);
+    assert.ok(r.commands.some((item) => item.id === 'branding-guard' && item.advisory === true && item.exitCode === 1));
+
+    write(path.join(fx.repo, 'scripts/branding/allowlist.json'), `${JSON.stringify({
+      schema: ALLOWLIST_SCHEMA,
+      entries: [{
+        id: 'BG-901',
+        path: 'docs/legacy-note.md',
+        category: 'migration',
+        reason: 'Temp fixture migration note that names the retired identity for this pipeline integration test.',
+        owner: 'brand-migration fixture owner',
+        risk: 'Fixture documentation only; no runtime product identity.',
+        migrationStrategy: 'Fixture only; the real repository keeps its own reviewed allowlist.',
+        reviewCondition: 'Re-review when this pipeline test or the allowlist schema changes.',
+      }],
+    }, null, 2)}\n`);
+    gitOk(fx.repo, ['add', '-A']);
+
+    const clean = runPipeline('L0', ['--json', '--no-privacy'], { cwd: fx.repo });
+    assert.equal(clean.status, 0, clean.stderr);
+    const rc = parseJson(clean);
+    assert.equal(rc.status, 'passed');
+    assert.equal(rc.brandGuard.status, 'clean');
+    assert.equal(rc.brandGuard.findings, 1);
+    assert.equal(rc.brandGuard.allowlisted, 1);
+    assert.equal(rc.brandGuard.unallowed, 0);
+    assert.equal(rc.brandGuard.allowlistEntries, 1);
+    assert.ok(rc.advisory.includes('branding-guard'));
+    assert.equal(rc.verifiedChecks.includes('branding-guard'), false);
+    const cleanStep = rc.steps.find((item) => item.id === 'branding-guard');
+    assert.equal(cleanStep.status, 'passed');
+    assert.equal(cleanStep.advisory, true);
   } finally {
     fx.cleanup();
   }
