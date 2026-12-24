@@ -3,19 +3,19 @@
   "kind": "v10-r01-real-source-manifest",
   "title": "V10 R01 real checkout source-to-build manifest evidence",
   "task": "SW-404/R01",
-  "generatedAt": "2026-12-24T00:36:34.000Z",
+  "generatedAt": "2026-12-24T00:46:51.000Z",
   "evidenceLabel": "BUILT · REAL_CHECKOUT_HASHED · BLOCKED — not release-ready",
   "manifest": {
     "schema": "shall.sourceToBuildManifest.v1",
     "version": 1,
     "candidate": {
-      "id": "v10-r01-source-checkout-eaa34be8db45",
+      "id": "v10-r01-source-checkout-cf78faa15cd6",
       "version": "0.1.0",
-      "build": "eaa34be8db45"
+      "build": "cf78faa15cd6"
     },
     "repo": {
-      "commit": "eaa34be8db4523f7e105f51b33641041e474bcea",
-      "tree": "1e365f15a248670179c2db7818716a93ef2593da",
+      "commit": "cf78faa15cd658f6da3d8a441ea230377841c452",
+      "tree": "1d7ed6b2bac1d9622b9e69a6373ecd9e47a8cfbc",
       "branch": "train/mega-2026-12-24",
       "channel": "stable"
     },
@@ -24,7 +24,7 @@
       "instructions": [
         {
           "step": "checkout",
-          "command": "git checkout eaa34be8db4523f7e105f51b33641041e474bcea"
+          "command": "git checkout cf78faa15cd658f6da3d8a441ea230377841c452"
         },
         {
           "step": "install",
@@ -60,7 +60,7 @@
       "packages": [
         {
           "name": "@hono/node-server",
-          "version": "2.1.11"
+          "version": "2.1.13"
         },
         {
           "name": "@iconify-json/bxl",
@@ -156,7 +156,7 @@
         },
         {
           "name": "hono",
-          "version": "4.13.22"
+          "version": "5.0.3"
         },
         {
           "name": "playwright-core",
@@ -177,7 +177,7 @@
       ],
       "lock": {
         "path": "package-lock.json",
-        "sha256": "1eeb40ac8eb8390529087685dc8f22eb42b513132a64f1d6a1bfc36d3992eaa8"
+        "sha256": "7d8b996be575883ff71d71bb20efd5b98bfeb9a96d30eb35e561e8c6e389d7d0"
       }
     },
     "schemaState": {
@@ -559,7 +559,7 @@
     },
     "source": {
       "fileCount": 1963,
-      "totalBytes": 64486026,
+      "totalBytes": 64486027,
       "files": [
         {
           "path": ".github/ci-budget.json",
@@ -574,22 +574,22 @@
         {
           "path": ".github/workflows/ci-hygiene.yml",
           "size": 1022,
-          "sha256": "d52f1884497719b645f60bba539d59fb32d71716588f0254017bbb5e254a66c3"
+          "sha256": "8c86e85527df62936bb869d7e4c6a2f9df3947eed2aa0b853714e21c12f946b5"
         },
         {
           "path": ".github/workflows/ci.yml",
           "size": 6606,
-          "sha256": "4160f5b74202652b79da2f7812fa5a4e7f37df52e61497fafed62087ef47e2b6"
+          "sha256": "b07e98b268379732b3e44408bd7902a285da0657a6da8fe91a7e4278d59057a8"
         },
         {
           "path": ".github/workflows/release.yml",
           "size": 2205,
-          "sha256": "0950a26461608d43b48be34c30de5905c01911dc53ea15109e40315331c63137"
+          "sha256": "8604716cd44765bd80b9fe3c4fca0c2329ae4176cda1039c2eb9ffab703188fe"
         },
         {
           "path": ".github/workflows/security.yml",
           "size": 791,
-          "sha256": "699102897540d505c189a17c2bc4db2c5036b182caede20a18747b0871eda62d"
+          "sha256": "0c8577f084b7303d5eced03e9952763c56626b9f4966902331cc256afcd20a10"
         },
         {
           "path": ".gitignore",
@@ -653,8 +653,8 @@
         },
         {
           "path": "apps/local-runtime/package.json",
-          "size": 1224,
-          "sha256": "fd08d3d2c52574f79b8d987ad300e341665d9a1fda85520c44cf537572409ca0"
+          "size": 1225,
+          "sha256": "30af5b679eeed835f86a3e30560b88c1a5ae373b41927e709dd4550944623ffc"
         },
         {
           "path": "apps/local-runtime/src/app.js",
@@ -3583,8 +3583,8 @@
         },
         {
           "path": "apps/remote-relay/package.json",
-          "size": 579,
-          "sha256": "46e89f5c915ef4703c0cf2cba58005b33da3629e06b0dff97084964a057ac4c6"
+          "size": 580,
+          "sha256": "98800e8b92d80ddfaff562129ef14f66c2b86c0818ee632c23317ba83e500684"
         },
         {
           "path": "apps/remote-relay/src/qr-code.js",
@@ -7658,8 +7658,8 @@
         },
         {
           "path": "package-lock.json",
-          "size": 24742,
-          "sha256": "1eeb40ac8eb8390529087685dc8f22eb42b513132a64f1d6a1bfc36d3992eaa8"
+          "size": 24741,
+          "sha256": "7d8b996be575883ff71d71bb20efd5b98bfeb9a96d30eb35e561e8c6e389d7d0"
         },
         {
           "path": "package.json",
@@ -10430,7 +10430,7 @@
         "evidence": null
       }
     ],
-    "assembledAt": "2026-12-24T00:36:34.000Z",
+    "assembledAt": "2026-12-24T00:46:51.000Z",
     "releaseGate": {
       "status": "blocked",
       "blocks": [
@@ -10492,14 +10492,14 @@
         }
       ]
     },
-    "digest": "sha256:54980fc5f826bbdeff93a2672000d07585432d7ba2c3dc598fd09e65f28970ba"
+    "digest": "sha256:57a29d3d0437980f7e23b13ba4063957b14f88be3b0853a654675f345430c9da"
   },
   "validation": {
     "schema": "shall.sourceToBuildManifest.validation.v1",
     "version": 1,
     "manifestSchema": "shall.sourceToBuildManifest.v1",
-    "manifestDigest": "sha256:54980fc5f826bbdeff93a2672000d07585432d7ba2c3dc598fd09e65f28970ba",
-    "recomputedDigest": "sha256:54980fc5f826bbdeff93a2672000d07585432d7ba2c3dc598fd09e65f28970ba",
+    "manifestDigest": "sha256:57a29d3d0437980f7e23b13ba4063957b14f88be3b0853a654675f345430c9da",
+    "recomputedDigest": "sha256:57a29d3d0437980f7e23b13ba4063957b14f88be3b0853a654675f345430c9da",
     "digestValid": true,
     "valid": false,
     "gateStatus": "blocked",
@@ -10629,8 +10629,8 @@
   },
   "summary": {
     "manifestSchema": "shall.sourceToBuildManifest.v1",
-    "manifestDigest": "sha256:54980fc5f826bbdeff93a2672000d07585432d7ba2c3dc598fd09e65f28970ba",
-    "recomputedDigest": "sha256:54980fc5f826bbdeff93a2672000d07585432d7ba2c3dc598fd09e65f28970ba",
+    "manifestDigest": "sha256:57a29d3d0437980f7e23b13ba4063957b14f88be3b0853a654675f345430c9da",
+    "recomputedDigest": "sha256:57a29d3d0437980f7e23b13ba4063957b14f88be3b0853a654675f345430c9da",
     "digestValid": true,
     "valid": false,
     "gateStatus": "blocked",
@@ -10670,7 +10670,7 @@
       "dotGit": 0
     },
     "includedFileCount": 1963,
-    "includedTotalBytes": 64486026,
+    "includedTotalBytes": 64486027,
     "skippedNonRegular": [
       {
         "path": "vendor/cezar",
