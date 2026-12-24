@@ -1,4 +1,4 @@
-// Shall Control Center — V6.4 §8 Settings → Updates & Versions UI (pure, browser-safe).
+// Vanthor — V6.4 §8 Settings → Updates & Versions UI (pure, browser-safe).
 //
 // This module has no imports, no I/O, no network, no timers and no DOM access.
 // It can be imported by the local runtime, the browser client (served as a

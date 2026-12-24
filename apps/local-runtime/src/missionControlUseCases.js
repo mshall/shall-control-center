@@ -1,4 +1,4 @@
-// Shall Control Center — Mission Control / approvals use cases
+// Vanthor — Mission Control / approvals use cases
 // (V7.1 P0-02 extraction).
 //
 // Domain logic moved out of app.js:

@@ -1,4 +1,4 @@
-// Shall Control Center — goal-aware prompt worker admission/outcome gate
+// Vanthor — goal-aware prompt worker admission/outcome gate
 // (V7.1 P0-02 extraction; preserves the existing P0-09 stop/pause error
 // semantics without widening them).
 //

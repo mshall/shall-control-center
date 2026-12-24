@@ -1,4 +1,4 @@
-// Shall Control Center — V6.5 §5/6 Plugins → Discover UI module + composer Tools picker.
+// Vanthor — V6.5 §5/6 Plugins → Discover UI module + composer Tools picker.
 //
 // Pure ESM, browser-safe: no imports, no Node built-ins, no DOM access at import
 // time, no network, no storage, no timers. Every renderer returns an HTML string

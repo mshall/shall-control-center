@@ -1,4 +1,4 @@
-// Shall Control Center — Goals use cases (V7.1 P0-01 extraction).
+// Vanthor — Goals use cases (V7.1 P0-01 extraction).
 //
 // Owns the Goal HTTP use-case orchestration that used to live inline in
 // app.js: project/workspace target derivation for create, list authz filtering,

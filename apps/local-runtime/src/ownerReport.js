@@ -4,7 +4,7 @@ const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', 
 
 export function renderOwnerReportHtml({ brand = {}, counts = {}, generatedAt = new Date().toISOString() } = {}) {
   const accent = /^#[0-9a-fA-F]{3,8}$/.test(brand?.colors?.light?.accent || '') ? brand.colors.light.accent : '#FF6B35';
-  const name = esc(brand?.appName || 'Shall Control Center'); const organization = esc(brand?.organizationName || 'Shall');
+  const name = esc(brand?.appName || 'Vanthor'); const organization = esc(brand?.organizationName || 'Shall');
   const cards = [
     ['Projects', counts.projects], ['Game projects', counts.games], ['Active local models', counts.activeLocalModels],
     ['Detected engines', counts.detectedEngines], ['Queued prompts', counts.queuedPrompts], ['Running prompts', counts.runningPrompts], ['Applied migrations', counts.migrations],

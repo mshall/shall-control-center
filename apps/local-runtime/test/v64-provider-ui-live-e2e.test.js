@@ -875,8 +875,8 @@ test('V6.4 D3 provider connections UI live E2E — two org owners, real Chromium
     const a1CallbackUrl = pageA.url();
     const a1CallbackText = await pageA.locator('body').innerText();
     assert.match(a1CallbackText, /Connected — connected as Provider Account A-One\./);
-    assert.equal(await pageA.title(), 'Account connected — Shall Control Center');
-    const a1ReturnLink = pageA.getByRole('link', { name: 'Return to Shall Control Center' });
+    assert.equal(await pageA.title(), 'Account connected — Vanthor');
+    const a1ReturnLink = pageA.getByRole('link', { name: 'Return to Vanthor' });
     assert.equal(await a1ReturnLink.count(), 1);
     const a1ReturnUrl = new URL(await a1ReturnLink.getAttribute('href'), base);
     assert.equal(a1ReturnUrl.pathname, '/v3');
@@ -992,7 +992,7 @@ test('V6.4 D3 provider connections UI live E2E — two org owners, real Chromium
     await pageA.waitForFunction(() => (document.querySelector('h1')?.textContent || '').includes('Account connected'), null, { timeout: 30000 });
     assert.equal(observed.begins.length, beginCountBeforeA2 + 1);
     assert.match(await pageA.locator('body').innerText(), /Connected — connected as Provider Account A-Two\./);
-    await pageA.getByRole('link', { name: 'Return to Shall Control Center' }).click();
+    await pageA.getByRole('link', { name: 'Return to Vanthor' }).click();
     await pageA.waitForFunction(() => {
       const u = new URL(location.href);
       return u.pathname === '/v3' && u.searchParams.get('view') === 'plugins' && !u.searchParams.has('pluginConnection');
@@ -1267,7 +1267,7 @@ test('V6.4 D3 provider connections UI live E2E — two org owners, real Chromium
     await pageB.waitForFunction(() => (document.querySelector('h1')?.textContent || '').includes('Account connected'), null, { timeout: 30000 });
     assert.equal(loop.state.tokenRequests.length, tokenCountBeforeB1 + 1, 'B token exchange is real and separate');
     assert.match(await pageB.locator('body').innerText(), /Connected — connected as Provider Account B-One\./);
-    await pageB.getByRole('link', { name: 'Return to Shall Control Center' }).click();
+    await pageB.getByRole('link', { name: 'Return to Vanthor' }).click();
     await pageB.waitForFunction(() => {
       const u = new URL(location.href);
       return u.pathname === '/v3' && u.searchParams.get('view') === 'plugins' && !u.searchParams.has('pluginConnection');

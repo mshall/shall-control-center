@@ -775,6 +775,8 @@ test('V6.5 connections API: a browser callback gets an escaped HTML result page;
   assert.equal(html.status, 200, html.text);
   assert.match(html.res.headers.get('content-type'), /text\/html/);
   assert.match(html.text, /Account connected/);
+  assert.match(html.text, /<title>Account connected — Vanthor<\/title>/);
+  assert.match(html.text, />Return to Vanthor<\/a>/);
   assert.match(html.text, /href="\/plugins\?tab=connected"/);
   assert.equal(html.text.includes('<script>fixture-display-name</script>'), false);
   assert.equal(html.text.includes('&lt;script&gt;fixture-display-name&lt;/script&gt;'), true);
@@ -788,6 +790,8 @@ test('V6.5 connections API: a browser callback gets an escaped HTML result page;
   assert.equal(bad.status, 400, bad.text);
   assert.match(bad.res.headers.get('content-type'), /text\/html/);
   assert.match(bad.text, /Connection not completed/);
+  assert.match(bad.text, /<title>Connection not completed — Vanthor<\/title>/);
+  assert.match(bad.text, />Return to Vanthor<\/a>/);
   assert.equal(bad.text.includes(badState), false);
   assert.equal(bad.text.includes('fixture-auth-code'), false);
 
