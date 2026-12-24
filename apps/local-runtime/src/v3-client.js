@@ -3850,6 +3850,13 @@ async function openMarketplaceDetail(id) {
 async function loadMarketplaceView() {
   const el = $('#v3-view'); if (!el) return;
   try {
+    if (state.marketplaceCollectionsView) {
+      const cdata = await api('/api/v1/marketplace/collections');
+      if (!authContentAllowed()) return;
+      const cols = Array.isArray(cdata?.items) ? cdata.items : [];
+      el.innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>Collections</h2></div><button type="button" class="btn small" data-marketplace-collections-view="0">Back</button></div><form id="v3-marketplace-collection-form" class="row"><input name="name" placeholder="Collection name" aria-label="Collection name" required><button class="btn small" type="submit">Create collection</button></form>${cols.map((c) => `<div class="card"><h3>${esc(c.name)}</h3></div>`).join('') || '<div class="empty"><h3>No collections yet</h3></div>'}</div>`;
+      return;
+    }
     const q = state.marketplaceQuery || '';
     const cat = state.marketplaceCategory || '';
     const favOnly = !!state.marketplaceFavOnly;
@@ -3859,7 +3866,7 @@ async function loadMarketplaceView() {
     const cards = items.length
       ? items.map((it) => `<button type="button" class="card" data-marketplace-detail="${esc(it.id)}"><h3>${esc(it.name)}</h3><p>${esc(it.description || '')}</p><p><small>${esc(it.category)} · ${esc(it.source_provider)} · v${esc(it.version)}</small></p></button>`).join('')
       : '<div class="empty"><h3>No assets yet</h3><p>Register an asset through the marketplace API to see it here.</p></div>';
-    el.innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>${esc(viewMetaFor('marketplace')[0])}</h2><p>${esc(viewMetaFor('marketplace')[1])}</p></div></div><button type="button" class="btn small" data-marketplace-fav-view="${favOnly ? 'all' : 'fav'}">${favOnly ? 'All assets' : 'Favorites'}</button><form id="v3-marketplace-search-form" class="row"><input id="v3-marketplace-search" name="q" value="${esc(q)}" placeholder="Search assets" aria-label="Search assets"><select id="v3-marketplace-category" name="category" aria-label="Filter by category"><option value="">All categories</option>${['ui_component','website_template','mobile_template','3d_asset','motion_vfx','game_asset','design_system','code_library','project_starter','ai_skill','workflow','plugin_integration','ai_development'].map((c) => `<option value="${c}"${cat===c?' selected':''}>${c}</option>`).join('')}</select><button class="btn small" type="submit">Search</button></form><form id="v3-marketplace-register-form" class="row"><input name="name" placeholder="Asset name" required aria-label="Asset name"><select name="category" aria-label="Asset category">${['ui_component','website_template','mobile_template','3d_asset','motion_vfx','game_asset','design_system','code_library','project_starter','ai_skill','workflow','plugin_integration','ai_development'].map((c) => `<option value="${c}">${c}</option>`).join('')}</select><input name="description" placeholder="Description" aria-label="Description"><select name="visibility" aria-label="Visibility"><option value="private">private</option><option value="project">project</option><option value="workspace">workspace</option><option value="shared">shared</option><option value="global">global</option></select><button class="btn small" type="submit">Register</button></form>${cards}</div>`;
+    el.innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>${esc(viewMetaFor('marketplace')[0])}</h2><p>${esc(viewMetaFor('marketplace')[1])}</p></div></div><button type="button" class="btn small" data-marketplace-fav-view="${favOnly ? 'all' : 'fav'}">${favOnly ? 'All assets' : 'Favorites'}</button><button type="button" class="btn small" data-marketplace-collections-view="1">Collections</button><form id="v3-marketplace-search-form" class="row"><input id="v3-marketplace-search" name="q" value="${esc(q)}" placeholder="Search assets" aria-label="Search assets"><select id="v3-marketplace-category" name="category" aria-label="Filter by category"><option value="">All categories</option>${['ui_component','website_template','mobile_template','3d_asset','motion_vfx','game_asset','design_system','code_library','project_starter','ai_skill','workflow','plugin_integration','ai_development'].map((c) => `<option value="${c}"${cat===c?' selected':''}>${c}</option>`).join('')}</select><button class="btn small" type="submit">Search</button></form><form id="v3-marketplace-register-form" class="row"><input name="name" placeholder="Asset name" required aria-label="Asset name"><select name="category" aria-label="Asset category">${['ui_component','website_template','mobile_template','3d_asset','motion_vfx','game_asset','design_system','code_library','project_starter','ai_skill','workflow','plugin_integration','ai_development'].map((c) => `<option value="${c}">${c}</option>`).join('')}</select><input name="description" placeholder="Description" aria-label="Description"><select name="visibility" aria-label="Visibility"><option value="private">private</option><option value="project">project</option><option value="workspace">workspace</option><option value="shared">shared</option><option value="global">global</option></select><button class="btn small" type="submit">Register</button></form>${cards}</div>`;
   } catch (error) {
     el.innerHTML = sidebarViewEmptyHtml('Marketplace', 'The marketplace API is not enabled in this build (set SHALL_MARKETPLACE=1) or could not be reached.');
   }
@@ -30027,6 +30034,7 @@ function handleViewClick(e) {
   }
   if (state.auth.blocked) return;
   if (t.dataset.marketplaceDetail) { openMarketplaceDetail(t.dataset.marketplaceDetail).catch(() => {}); return; }
+  if (t.dataset.marketplaceCollectionsView !== undefined) { state.marketplaceCollectionsView = t.dataset.marketplaceCollectionsView === '1'; loadMarketplaceView().catch(() => {}); return; }
   if (t.dataset.marketplaceFavView) { state.marketplaceFavOnly = t.dataset.marketplaceFavView === 'fav'; loadMarketplaceView().catch(() => {}); return; }
   if (t.dataset.marketplaceFav) { api('/api/v1/marketplace/favorites', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ assetId: t.dataset.marketplaceFav }) }).then(() => toast('Added to favorites')).catch(() => toast('Could not add favorite')); return; }
   if (t.dataset.copyMarkdown !== undefined) { richCopyMessageMarkdown(t.dataset.copyMarkdown).catch(() => {}); return; }
@@ -31073,6 +31081,12 @@ function bindStatic() {
     }
   });
   viewEl.addEventListener('submit', (e) => {
+    if (state.view === 'marketplace' && e.target && e.target.id === 'v3-marketplace-collection-form') {
+      if (typeof e.preventDefault === 'function') e.preventDefault();
+      const nm = String(e.target.elements?.name?.value || '').trim();
+      if (nm) api('/api/v1/marketplace/collections', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: nm }) }).then(() => loadMarketplaceView()).catch(() => {});
+      return;
+    }
     if (state.view === 'marketplace' && e.target && e.target.id === 'v3-marketplace-register-form') {
       if (typeof e.preventDefault === 'function') e.preventDefault();
       const f = e.target.elements;
