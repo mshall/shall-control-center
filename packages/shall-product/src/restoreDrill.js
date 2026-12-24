@@ -73,6 +73,12 @@ export const RESTORE_DRILL_HARDENING_TABLES = Object.freeze([
   'worktrees',
   'watchdog_recovery_checkpoints',
   'preview_sessions',
+  'device_policies',
+  'project_devices',
+  'permission_proposals',
+  'proactive_scan_settings',
+  'agent_handoffs',
+  'plugins',
 ]);
 export const RESTORE_DRILL_DURABLE_JOB_COLLECTIONS = Object.freeze([
   'schedule_runs',

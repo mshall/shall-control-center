@@ -778,16 +778,17 @@ test('W581 independent validation — real temp createApp + loopback synthetic I
   assert.equal(transform('compute_nodes').changedCount, 2);
   assert.equal(transform('shall_offline_outbox').changedCount, 2);
   // w582 expanded the hardening policy from 9 to 19 tables; W581-F4 adds
-  // preview_sessions (20 tables in policy). Four of the w582-added tables are
-  // seeded active in this fixture and must change; preview_sessions has no
-  // rows in this fixture (its own focused test covers populated rows).
+  // preview_sessions (20) and the w680 remaining-authority slice adds six more
+  // (26 tables in policy). Four of the w582-added tables are seeded active in
+  // this fixture and must change; preview_sessions and the six w680 tables
+  // have no rows in this fixture (their own focused test covers populated rows).
   assert.equal(transform('compute_leases').changedCount, 1);
   assert.equal(transform('task_leases').changedCount, 1);
   assert.equal(transform('game_build_jobs').changedCount, 1);
   assert.equal(transform('autopilot_runs').changedCount, 1);
   assert.equal(transform('preview_sessions').changedCount, 0);
-  assert.equal(report.hardening.transformations.length, 20, 'all 20 hardening-policy tables are reported');
-  assert.equal(report.hardening.totals.tablesInPolicy, 20);
+  assert.equal(report.hardening.transformations.length, 26, 'all 26 hardening-policy tables are reported');
+  assert.equal(report.hardening.totals.tablesInPolicy, 26);
   assert.equal(report.hardening.totals.rowsChanged, 20);
   assert.equal(report.hardening.totals.tablesChanged, 13);
   const reportEvidence = JSON.stringify(report);
@@ -1403,17 +1404,17 @@ test('W581 independent validation — interrupted migration (partial schema writ
 //          workforce_settings.value_json is detected by JSON path, preview
 //          reports the refusal without echoing the value, and no target DB is
 //          published. After removing the probe the remaining preview_sessions
-//          row is hardened by the (now 20-table) policy: the restored open
+//          row is hardened by the (now 26-table) policy: the restored open
 //          session is revoked and no longer operable.
 // ---------------------------------------------------------------------------
 
-test('W581-F3 fixed — a credential-shaped JSON value is refused fail-closed by preview/restore with a redacted table/column/path report and never published; 20-table hardening revokes the restored preview session', {
+test('W581-F3 fixed — a credential-shaped JSON value is refused fail-closed by preview/restore with a redacted table/column/path report and never published; 26-table hardening revokes the restored preview session', {
   timeout: 300_000,
 }, (t) => {
   const fixture = createCoordinatorFixture(t, { ledgerState: 'granted' });
   const SECRET_SHAPED_VALUE = 'W581_JSON_COLUMN_SECRET_SHAPED_MARKER_0000000000000000000000000000000000';
   mutateDb(fixture.dbPath, (db) => {
-    // A real active preview session (not in EXCLUDED_TABLE_ROWS, not in the
+    // A real active preview session (not in EXCLUDED_TABLE_ROWS; it IS in the
     // hardening policy) and a token-shaped string inside a JSON column.
     db.prepare(`INSERT INTO preview_sessions(id,project_id,title,preview_kind,environment,last_activity_at,status)
       VALUES (?,?,?,?,?,?,?)`).run('preview_w581_active', 'p_w581', 'W581 active preview', 'browser', 'synthetic', AT, 'active');
@@ -1460,7 +1461,7 @@ test('W581-F3 fixed — a credential-shaped JSON value is refused fail-closed by
 
   // Remove only the credential-shaped probe. The clean archive must restore,
   // the preview_sessions row is now covered by the hardening policy, and the
-  // 20-table policy reports it alongside the w582 tables.
+  // 26-table policy reports it alongside the w582 tables.
   mutateDb(fixture.dbPath, (db) => db.prepare('DELETE FROM workforce_settings WHERE key = ?').run('w581.json_secret_probe'));
   const liveAfterProbeRemoved = logicalDbFingerprint(fixture.dbPath);
   const firstArchivePath = fixture.archivePath;
@@ -1477,13 +1478,15 @@ test('W581-F3 fixed — a credential-shaped JSON value is refused fail-closed by
   const reportRaw = readFileSync(join(fixture.targetDir, 'restore-audit', 'recovery-report.json'), 'utf8');
   const report = JSON.parse(reportRaw);
   assert.equal(report.hardening.applied, true);
-  assert.equal(report.hardening.totals.tablesInPolicy, 20);
+  assert.equal(report.hardening.totals.tablesInPolicy, 26);
   assert.deepEqual(report.hardening.transformations.map((entry) => entry.table).sort(), [
-    'agent_assignments', 'approvals', 'autopilot_runs', 'compute_leases', 'compute_nodes', 'devices',
-    'game_build_jobs', 'goals', 'handoff_packages', 'permission_grants', 'preview_sessions', 'prompt_runs',
+    'agent_assignments', 'agent_handoffs', 'approvals', 'autopilot_runs', 'compute_leases',
+    'compute_nodes', 'device_policies', 'devices', 'game_build_jobs', 'goals', 'handoff_packages',
+    'permission_grants', 'permission_proposals', 'plugins', 'preview_sessions',
+    'proactive_scan_settings', 'project_devices', 'prompt_runs',
     'schedule_occurrences', 'schedule_runs', 'schedules', 'shall_offline_outbox',
     'spending_authorizations', 'task_leases', 'watchdog_recovery_checkpoints', 'worktrees',
-  ], 'exactly the twenty hardening-policy tables are reported');
+  ], 'exactly the twenty-six hardening-policy tables are reported');
   const previewTransform = report.hardening.transformations.find((entry) => entry.table === 'preview_sessions');
   assert.equal(previewTransform.changedCount, 1);
   assert.deepEqual(previewTransform.changedRows, ['preview_w581_active']);
