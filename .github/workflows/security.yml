@@ -28,6 +28,6 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version: 26
       - name: Scan tracked tree for credential patterns
         run: node scripts/secret-scan.mjs
