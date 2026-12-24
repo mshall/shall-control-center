@@ -1,6 +1,8 @@
-# V7.1 Delivery Review — Final Acceptance Register (CP-345)
+# V7.1 Delivery Review — Final Acceptance Register (CP-347)
 
 **Status:** active delivery-review acceptance register · **no release GO** · 0 real qualification days · optional flags default OFF.
+
+> **CP-347 SHALL LOCAL-FIRST STEER (effective 2026-12-24; main `746928e1`):** routine GitHub Actions/uploads/capacity polling/train leases suspended; local-only transition patch + L0–L4 pipeline prepared, nothing applied remotely; all prior acceptance/Done figures are historical leads to rebaseline (W378-G1/G2 High, G4, SW-357-F2; QA 5/5 read-only no producer/unkeyed; W581-F2/F4 open; Help RED; no GO). Full details: `docs/implementation/workstreams/v10-local-first-steer-2026-12-24.md`.
 **Task:** SW-634 independent Help audit + SW-635 PWR-HELP-V146 + CP-345 · **Task tree:** `tree-5b69afa374319480` · **Branch:** `lead/round130-cp344` · **Main wave base:** `10124856` (PR #6 CI merge `462b253c`; Help v1.4.5 `4fddf9a2`; audit `848c59e7`; Help v1.4.6 `10124856`) · **As of:** 2026-12-23 (Asia/Dubai).
 
 This register records acceptance state after the GitHub Actions remediation (PR #6), the independent PWR Help audit (w634) and Help v1.4.6 fixes (w635). It supersedes the CP-344 register in git history. It is acceptance input, **not** a readiness claim and **not** independent validation.
