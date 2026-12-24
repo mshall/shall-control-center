@@ -785,7 +785,7 @@ function applyTheme(theme, { persist = true } = {}) {
   document.documentElement.dataset.theme = value;
   document.documentElement.dataset.themePreference = preference;
   if (persist) localStorage.setItem('shall.v3.theme', preference);
-  const meta = $('meta[name="theme-color"]'); if (meta) meta.setAttribute('content', value === 'midnight' ? '#0b1020' : value === 'high-contrast' ? '#000000' : value === 'dark' ? '#171512' : '#f6f2eb');
+  const meta = $('meta[name="theme-color"]'); if (meta) meta.setAttribute('content', value === 'midnight' ? '#0b1020' : value === 'high-contrast' ? '#000000' : value === 'dark' ? '#141614' : '#F4F3EF');
   // V6.5 settings UX: re-derive the optional per-device custom accent tokens
   // for the resolved theme (or clear them when no custom palette is stored).
   try { applyCustomTheme(readCustomTheme(), { persist: false }); } catch { /* custom colours are additive */ }

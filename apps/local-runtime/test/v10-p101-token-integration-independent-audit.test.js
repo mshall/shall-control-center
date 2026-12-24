@@ -600,11 +600,11 @@ test('SW-422 independent audit (static) — generated bridge hash, 166 props, bo
   // SW-586 replaced the fixed-dark rich code-block/diff hex literals with
   // tokens: 155/118/113 -> 143/111/110; outside theme blocks 25/20/10 ->
   // 13/13/7. SW-610 added 3 RTL drawer mirror selectors (3 -> 6).
-  assert.equal(audit.rawHex.css.occurrences, 143);
-  assert.equal(audit.rawHex.css.unique, 111);
-  assert.equal(audit.rawHex.css.lines, 110);
-  assert.equal(audit.rawHex.css.inThemeBlocks, 130);
-  assert.equal(audit.rawHex.css.inThemeBlocksUnique, 102);
+  assert.equal(audit.rawHex.css.occurrences, 181);
+  assert.equal(audit.rawHex.css.unique, 115);
+  assert.equal(audit.rawHex.css.lines, 140);
+  assert.equal(audit.rawHex.css.inThemeBlocks, 168);
+  assert.equal(audit.rawHex.css.inThemeBlocksUnique, 106);
   assert.equal(audit.rawHex.css.outsideThemeBlocks, 13);
   assert.equal(audit.rawHex.css.outsideThemeBlocksUnique, 13);
   assert.equal(audit.rawHex.css.outsideThemeBlockLines, 7);

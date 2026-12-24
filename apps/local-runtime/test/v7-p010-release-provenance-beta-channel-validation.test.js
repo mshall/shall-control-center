@@ -188,7 +188,7 @@ test('three channel plans are distinct and stable/development still match the V6
 
   assert.deepEqual({ ...RELEASE_CHANNEL_PLAN.beta }, {
     channel: 'beta',
-    appName: 'Shall Control Center Beta',
+    appName: 'Vanthor Beta',
     bundleId: 'com.shall.controlcenter.beta',
     profileName: 'shall-control-center-beta',
     port: 3999,

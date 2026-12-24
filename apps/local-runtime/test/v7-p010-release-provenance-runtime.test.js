@@ -422,7 +422,7 @@ test('C01/C02 temp runtime reports version, effective flags and migrations hones
     const health = await h.ownerApi.get('/api/v1/health');
     assert.equal(health.status, 200);
     assert.equal(health.body.status, 'ok');
-    assert.equal(health.body.app, 'Shall Control Center');
+    assert.equal(health.body.app, 'Vanthor');
     const pkg = JSON.parse(readFileSync(join(REPO, 'package.json'), 'utf8'));
     assert.equal(health.body.version, pkg.version, 'health version must equal the root package version');
     assert.equal(health.body.version, '0.1.0');

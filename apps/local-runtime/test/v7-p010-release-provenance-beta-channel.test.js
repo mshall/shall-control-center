@@ -114,21 +114,21 @@ test('beta is a first-class channel with distinct bundle/profile/port and stable
 
   assert.deepEqual({ ...RELEASE_CHANNEL_PLAN.stable }, {
     channel: 'stable',
-    appName: 'Shall Control Center',
+    appName: 'Vanthor',
     bundleId: 'com.shall.controlcenter.personal',
     profileName: 'shall-control-center',
     port: 3995,
   });
   assert.deepEqual({ ...RELEASE_CHANNEL_PLAN.development }, {
     channel: 'development',
-    appName: 'Shall Control Center Dev',
+    appName: 'Vanthor Dev',
     bundleId: 'com.shall.controlcenter.dev',
     profileName: 'shall-control-center-dev',
     port: 3996,
   });
   assert.deepEqual({ ...RELEASE_CHANNEL_PLAN.beta }, {
     channel: 'beta',
-    appName: 'Shall Control Center Beta',
+    appName: 'Vanthor Beta',
     bundleId: 'com.shall.controlcenter.beta',
     profileName: 'shall-control-center-beta',
     port: 3999,

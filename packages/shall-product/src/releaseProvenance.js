@@ -69,21 +69,21 @@ export const RELEASE_CHANNELS = Object.freeze(['stable', 'beta', 'development'])
 export const RELEASE_CHANNEL_PLAN = Object.freeze({
   stable: Object.freeze({
     channel: 'stable',
-    appName: 'Shall Control Center',
+    appName: 'Vanthor',
     bundleId: 'com.shall.controlcenter.personal',
     profileName: 'shall-control-center',
     port: 3995,
   }),
   development: Object.freeze({
     channel: 'development',
-    appName: 'Shall Control Center Dev',
+    appName: 'Vanthor Dev',
     bundleId: 'com.shall.controlcenter.dev',
     profileName: 'shall-control-center-dev',
     port: 3996,
   }),
   beta: Object.freeze({
     channel: 'beta',
-    appName: 'Shall Control Center Beta',
+    appName: 'Vanthor Beta',
     bundleId: 'com.shall.controlcenter.beta',
     profileName: 'shall-control-center-beta',
     port: 3999,

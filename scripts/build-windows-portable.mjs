@@ -588,6 +588,8 @@ export function stageWindowsPackage({ plan, stagingRoot, node, repoRoot = REPO_R
   // The shared payload carries the macOS .icns derivative; a Windows package
   // must not ship macOS-only assets (validated again by verifyPackageContents).
   rmSync(join(runtimeRoot, 'brand', 'shall-53B', 'derivatives', 'macos'), { recursive: true, force: true });
+  // Vanthor brand masters add a second macOS-only icon tree; exclude it from Windows too.
+  rmSync(join(runtimeRoot, 'brand', 'vanthor', 'app-icons', 'macos'), { recursive: true, force: true });
   let helpMetadata;
   try {
     helpMetadata = buildHelpPayloadInto(runtimeRoot, { repoRoot });

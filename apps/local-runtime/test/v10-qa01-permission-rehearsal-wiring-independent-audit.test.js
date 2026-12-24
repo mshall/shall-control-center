@@ -2071,7 +2071,7 @@ test('W650/W652 real app + aggregate: a passing permissionRehearsal cannot reach
 });
 
 // ===========================================================================
-// T11 — static contract + W678QuickActions v3-client pin 5cbff0c1…
+// T11 — static contract + W678VanthorRebrand v3-client pin aaf0c7c0…
 // ===========================================================================
 function collectSourceFiles(dir) {
   const out = [];
@@ -2083,7 +2083,7 @@ function collectSourceFiles(dir) {
   return out;
 }
 
-test('W650/W652/W678QuickActions static contract + current pin: strict 8-key allowlist, scanner reuse, five-core gate, SELECT-only, no request fields, no producer; v3-client 33929/2879345/5cbff0c1…', () => {
+test('W650/W652/W678VanthorRebrand static contract + current pin: strict 8-key allowlist, scanner reuse, five-core gate, SELECT-only, no request fields, no producer; v3-client 33954/2881078/aaf0c7c0…', () => {
   assert.deepEqual([...V7_QUALIFICATION_PERMISSION_REHEARSAL_INPUT_KEYS], [
     'schema', 'version', 'plan', 'observations', 'negativeControls', 'liveTests', 'liveAuthorizations', 'digest',
   ]);
@@ -2175,9 +2175,9 @@ test('W650/W652/W678QuickActions static contract + current pin: strict 8-key all
   const v3Buffer = readFileSync(join(HERE, '../src/v3-client.js'));
   const v3Sha = createHash('sha256').update(v3Buffer).digest('hex');
   const v3 = v3Buffer.toString('utf8');
-  assert.equal(v3Sha, '5cbff0c1ebef8a865d553f2c727fa80ce54bdebb24bc0a2959b0d44f56e9ce75');
-  assert.equal(v3Buffer.length, 2879345);
-  assert.equal((v3.match(/\n/g) ?? []).length, 33929);
+  assert.equal(v3Sha, 'aaf0c7c0623b13b8823940bb8476bd9a64b92f0020c0f624e1a8dcdb000115fc');
+  assert.equal(v3Buffer.length, 2881078);
+  assert.equal((v3.match(/\n/g) ?? []).length, 33954);
   assert.ok(v3.includes("const V7_QE_WIRED_CORE_IDS = ['evidenceGate', 'ownerReadinessReport', 'verificationDossier', 'permissionRehearsal', 'faultLab'];"));
   assert.ok(v3.includes('permissionRehearsal over the persisted v7.qualification.permissionRehearsal.v1 bundle'));
   assert.ok(v3.includes('faultLab over the persisted v7.qualification.faultLab.v1 bundle'));
@@ -2375,13 +2375,13 @@ test('W650/W652/W678QuickActions static contract + current pin: strict 8-key all
   assert.equal(w678Quick.baseCommit, '246d1bcb76d1f0b6937262a63e666c00f99ce48f');
   assert.deepEqual(w678Quick.changedPins, ['v3ClientSha256']);
   assert.equal(w678Quick.v3Client.beforeSha256, w678MarketUi.v3Client.afterSha256);
-  assert.equal(w678Quick.v3Client.afterSha256, v3Sha);
+  assert.equal(w678Quick.v3Client.afterSha256, '5cbff0c1ebef8a865d553f2c727fa80ce54bdebb24bc0a2959b0d44f56e9ce75');
+  assert.notEqual(w678Quick.v3Client.afterSha256, v3Sha,
+    'the historical w678 quick-actions pin was superseded by the w678 Vanthor rebrand refresh');
   assert.equal(w678Quick.v3Client.beforeBytes, 2877143);
   assert.equal(w678Quick.v3Client.bytes, 2879345);
-  assert.equal(w678Quick.v3Client.bytes, v3Buffer.length);
   assert.equal(w678Quick.v3Client.beforeLines, 33892);
   assert.equal(w678Quick.v3Client.lines, 33929);
-  assert.equal(w678Quick.v3Client.lines, (v3.match(/\n/g) ?? []).length);
   assert.deepEqual(w678Quick.unchangedInputs, w678MarketUi.unchangedInputs);
   assert.equal(w678Quick.helpContentEdited, false);
   assert.equal(w678Quick.noUiHookChanges, true);
@@ -2391,4 +2391,30 @@ test('W650/W652/W678QuickActions static contract + current pin: strict 8-key all
   assert.equal(w678Quick.reviewUnchanged.coverageGate, 'RED');
   assert.equal(w678Quick.noGoClaimed, true);
   assert.equal(pin.verdict.pinsRefreshedByW678MarketplaceQuickActions, 'w678-current-pins-quick-actions');
+  // W678 Vanthor rebrand re-pin at d60fef1e: only the current v3-client
+  // identity moved; Help content/review and the H08 inventory hold.
+  const w678Vanthor = pin.pinRefreshW678VanthorRebrand;
+  assert.equal(w678Vanthor.by, 'w678-current-pins-vanthor-rebrand');
+  assert.equal(w678Vanthor.task, 'CURRENT-PINS-UX');
+  assert.equal(w678Vanthor.branch, 'swarm/current-validation-pins-ux');
+  assert.equal(w678Vanthor.worktree, '.worktrees/worker-678-current-pins');
+  assert.equal(w678Vanthor.baseCommit, 'd60fef1ed2d3c5766842548502f9ae2cc90a9ebc');
+  assert.deepEqual(w678Vanthor.changedPins, ['v3ClientSha256']);
+  assert.equal(w678Vanthor.v3Client.beforeSha256, w678Quick.v3Client.afterSha256);
+  assert.equal(w678Vanthor.v3Client.afterSha256, v3Sha);
+  assert.equal(w678Vanthor.v3Client.beforeBytes, 2879345);
+  assert.equal(w678Vanthor.v3Client.bytes, 2881078);
+  assert.equal(w678Vanthor.v3Client.bytes, v3Buffer.length);
+  assert.equal(w678Vanthor.v3Client.beforeLines, 33929);
+  assert.equal(w678Vanthor.v3Client.lines, 33954);
+  assert.equal(w678Vanthor.v3Client.lines, (v3.match(/\n/g) ?? []).length);
+  assert.deepEqual(w678Vanthor.unchangedInputs, w678Quick.unchangedInputs);
+  assert.equal(w678Vanthor.helpContentEdited, false);
+  assert.equal(w678Vanthor.noUiHookChanges, true);
+  assert.equal(w678Vanthor.h08InventoryUnchanged, true);
+  assert.equal(w678Vanthor.reviewUnchanged.reviewed, false);
+  assert.equal(w678Vanthor.reviewUnchanged.criticalSafetyArticles, 18);
+  assert.equal(w678Vanthor.reviewUnchanged.coverageGate, 'RED');
+  assert.equal(w678Vanthor.noGoClaimed, true);
+  assert.equal(pin.verdict.pinsRefreshedByW678VanthorRebrand, 'w678-current-pins-vanthor-rebrand');
 });
