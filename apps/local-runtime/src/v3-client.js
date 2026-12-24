@@ -578,8 +578,9 @@ const PRIMARY_TABS = [
   { id: 'chat', label: 'Chat', icon: '◌' },
   { id: 'code', label: 'Code', icon: '⌘' },
   { id: 'game', label: 'Game Studio', icon: '✦' },
+  { id: 'marketplace', label: 'Marketplace', icon: '◈' },
 ];
-const PRIMARY_LABELS_AR = { chat: 'الدردشة', code: 'الكود', game: 'استوديو الألعاب' };
+const PRIMARY_LABELS_AR = { chat: 'الدردشة', code: 'الكود', game: 'استوديو الألعاب', marketplace: 'المتجر' };
 const MODE_META = {
   simple: { label: 'Simple', description: 'Calm conversational workspace. Advanced tools stay out of the way.' },
   professional: { label: 'Professional', description: 'Engineering panels and agent tools alongside the same conversation.' },
@@ -3157,7 +3158,7 @@ function closeSidebar(reason = 'dismiss') {
 // Boot / navigation — one authoritative experienceRoute state
 // ---------------------------------------------------------------------------
 const WORKSPACE_STORAGE_KEY = 'shall.v3.workspaceId';
-const EXPERIENCE_IDS = ['chat', 'code', 'game'];
+const EXPERIENCE_IDS = ['chat', 'code', 'game', 'marketplace'];
 
 function readStored(key) { try { return localStorage.getItem(key); } catch { return null; } }
 function storeValue(key, value) { try { if (value == null) localStorage.removeItem(key); else localStorage.setItem(key, value); } catch { /* localStorage is only a reload convenience mirror */ } }

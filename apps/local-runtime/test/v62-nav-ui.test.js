@@ -302,11 +302,11 @@ test('V6.2 nav UI VM: deep link boots the exact authorized route and one active 
   assert.equal(last[1], '/v3?workspaceId=w1&experience=code&view=backlog&projectId=p1&conversationId=c1');
 
   const tabs = h.elements.get('#v3-primary-tabs').innerHTML;
-  assert.equal(count(tabs, 'data-primary-tab='), 3);
+  assert.equal(count(tabs, 'data-primary-tab='), 4);
   assert.equal(count(tabs, 'aria-current="page"'), 1);
   assert.ok(tabs.includes('data-primary-tab="code" data-experience="code" aria-current="page"'));
   const headerTabs = h.elements.get('#v3-header-tabs').innerHTML;
-  assert.equal(count(headerTabs, 'data-primary-tab='), 3);
+  assert.equal(count(headerTabs, 'data-primary-tab='), 4);
   assert.equal(count(headerTabs, 'aria-current="page"'), 1);
   assert.ok(headerTabs.includes('aria-current="page"'));
   assert.ok(tabs.includes('aria-label="Code experience"'));
