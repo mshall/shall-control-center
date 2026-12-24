@@ -154,3 +154,71 @@ at **e144ba0316d21ef4791cf78ab659a2472a0a4ddc**. The W678 block stays frozen at 
 
 Residual failures are the same environment-only two documented in §5 (W518 temp-child node_modules,
 SW-586 host CSS worktree node_modules path); no pin failures remain. No product logic edits, no push.
+
+
+## 7. W678Final app.js pin refresh at 0cb4424b
+
+The lead integrated W683-F1 proactive failsafe (f8b82487) + its independent audit (014c65ec) on top
+of 0513f919. **app.js** moved to **16,284 lines / 1,004,096 bytes / SHA-256
+`a89be03e3380dbea66401cbfe78dbf2fb62ad80286dba4e509a6ef1d3dd53f00`** (was 1,003,917 / `bcfa2169…`).
+v3-client is unchanged 33,520 / 2,847,906 / `7a472df9…`; live Help source unchanged 622,186 B /
+`b424d19d…` v1.4.6 (sealed pin `cda7202d…`); H08 inventory hash `5b275cfa…`, counts
+1039/997/42/95.96% RED / 164 triggers, hook table 384/132/176 and reviewed:false / 18 pending /
+0/18 independent unchanged.
+
+### Pins updated (current-provenance layer only; historical blocks untouched)
+
+- `v7-help-pwr-v144.test.js` + `v10-help-pwr-v145-independent.test.js`: `APP_SHA`
+  `bcfa2169…` → `a89be03e…`; line count 16,284 stays. `reports/evidence/v7-help-pwr-v146-2026-12-23.json`
+  `domHooks.appJs.sha256` → `a89be03e…`, `bytes` 1,003,917 → 1,004,096, `appJsUnchanged:true`.
+- `v7-p010-release-runtime-build-observation-validation.test.js`: app.js bytes 1,003,917 → 1,004,096 and
+  SHA-256 → `a89be03e…`; evidence `underTest.appJsSha256` / `appJsBytes` /
+  `thisValidationTestSha256` updated; W617 block `changedUnderTestHashes` after values refreshed and
+  `reconciledByW678Final` added. Findings W554-F1/F2 lows + W554-O1 info, 14 tests, counts and verdict
+  unchanged.
+- `v7-p108-project-graph-route-wired-validation.test.js`: `BASE_SOURCE_DIGESTS['…/app.js']` →
+  `a89be03e…`; evidence `observed.source.baseSourceDigests['…/app.js']` and W617
+  `changedDigests[0].after` updated; `reconciledByW678Final` added. 64 evaluations / findings / verdict
+  unchanged.
+- R05 chain (app.js is not directly in w570's 22 refs; the cascade is through the evidence JSONs/tests):
+  - w417 `v10-r05-additional-fault-evidence`: 2/9 fingerprints changed (own test, app.js); W617 block re-pinned in place.
+  - w434 `v10-r05-watchdog-quota-validation`: 4/12 changed (app.js, w417 test, w417 JSON, own test).
+  - w436 `v10-r05-remaining-fault-scenarios`: 1/12 changed (w417 JSON), own test/doc untouched.
+  - w480 `v10-r05-evidence-chain-validation`: 5/15 changed (w417/w434/w436 JSONs, w417/w434 tests).
+  - w560 `v10-r05-watchdog-stall-exhaustion-evidence`: 2/9 changed (w417 JSON, w436 JSON); W617 block re-pinned in place.
+  - w570 `v10-r05-strict-nine-scenario-validation`: 7/22 referenced + 4/5 source-evidence fingerprints +
+    3 historical file SHA-256 pins (w417/w436/w560 JSONs) refreshed; W617 block counts 7 / 4 / 3;
+    its test updates `HISTORICAL_PINS` fileSha256 (w417/w436/w560), `W434_PIN.fileSha256`, and
+    `refreshW617.changedFingerprintCount = 7`.
+  - w573 `v10-r05-strict-unified-report-independent-validation`: 2/3 underTest files (w570 evidence JSON
+    and test) + 3 historicalEvidence hashes (w417/w436/w560); its test updates the matching
+    `HISTORICAL_PINS` hashes; `amendmentW617.reconciledByW678Final` added.
+  Every W617 current block carries `reconciledByW678Final` with the prior W627 after values; W601 and
+  earlier blocks, sealed plan/report digests, counts and fail verdicts are unchanged.
+- `v7-high-findings-ledger-accuracy-audit-2026-12-23.json`: 3/11 inputs refreshed (w417/w436/w480 evidence
+  JSONs), `inputPinRefreshW678Final` added (unchangedInputCount 8); its ledger rows/counts unchanged
+  (70 rows 66 FIXED_VERIFIED / 4 PARTIAL / 0 OPEN). `v10-high-findings-ledger-validation.test.js` now
+  chains W632 after values through W678Final before the current pins; `newFilesSha256` for that test
+  updated. Ledger 17/17 pass.
+
+R01 real-source manifest regenerated once from the final candidate after this doc's commit
+(`--channel stable`); gate stays blocked / releaseReady:false; R01 manifest test 6/6 pass.
+
+### Verification at 0cb4424b (targeted, keychain-free)
+
+| Check | Result |
+|---|---:|
+| All 9 modified test files together | 105 tests · 105 pass · 0 fail |
+| Help + H08 | 128 tests · 121 pass · 0 fail · 7 skip |
+| QA01 | 91 tests · 91 pass · 0 fail |
+| UX | 96 tests · 91 pass · 0 fail · 5 skip |
+| R05 | 108 tests · 105 pass · 0 fail · 3 skip |
+| R02 (incl. W683-F1) | 201 tests · 186 pass · 0 fail · 15 skip |
+| R03 | 34 tests · 34 pass · 0 fail |
+| Broad `*validation*.test.js` | 638 tests · 614 pass · 1 env-only fail · 23 skip |
+| `*independent*` + `*audit*` | 352 tests · 347 pass · 0 fail · 5 skip |
+| pwr/stop-control/p012/a1-06 group | 204 tests · 186 pass · 1 env-only fail · 17 skip |
+| local pipeline + workflow triggers + ledger + r01 | 54 tests · 53 pass · 0 fail · 1 opt-in skip (after R01 refresh) |
+
+No pin failures remain; the only failures are the same two environment-only worktree node_modules cases
+(W518 temp-child node_modules, SW-586 host CSS). No product logic edits, no push.

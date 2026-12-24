@@ -2,7 +2,7 @@
   "schema": "shall.v10.helpPwrV146.v1",
   "id": "v7-help-pwr-v146-2026-12-23",
   "kind": "v7-help-pwr-v146",
-  "title": "PWR-HELP-V146-FIXES — Help v1.4.6 documentation-accuracy fixes for W634-F1/F2/F3 (read-only wording, Remote Control wayfinding, GET reload behaviour); no runtime capability change",
+  "title": "PWR-HELP-V146-FIXES \u2014 Help v1.4.6 documentation-accuracy fixes for W634-F1/F2/F3 (read-only wording, Remote Control wayfinding, GET reload behaviour); no runtime capability change",
   "task": "PWR-HELP-V146-FIXES / PWR-10 / H01-H08 / P1",
   "worker": "w635-help-v146-fixes",
   "branch": "swarm/v7-pwr-help-v146-fixes",
@@ -13,7 +13,7 @@
   "generatedAt": "2026-12-23T18:10:44Z",
   "node": "node (test runner)",
   "platform": "darwin",
-  "evidenceLabel": "BUILT · FIXTURE_TESTED",
+  "evidenceLabel": "BUILT \u00b7 FIXTURE_TESTED",
   "ok": true,
   "releaseGoClaimed": false,
   "qualificationClaimed": false,
@@ -107,12 +107,12 @@
       "lines": 33229
     },
     "appJs": {
-      "sha256": "bcfa21697721e42b9d0e3e816f2d14371d85460c646019494ed539d1f1b56d51",
-      "bytes": 1003917,
+      "sha256": "a89be03e3380dbea66401cbfe78dbf2fb62ad80286dba4e509a6ef1d3dd53f00",
+      "bytes": 1004096,
       "lines": 16284
     },
     "appJsUnchanged": true,
-    "note": "Read-only owner GET /api/v1/v7/power-recovery/readiness route and Remote Control → Device Power & Recovery panel exist; GET on open, explicit Refresh, and current-view reload (project/workspace or route change, same-view re-entry), with no polling timer; facts server-injected only; absent input leaves all checks untested; no wake/power/lock/sleep/restart/shutdown action and no probe or real device/battery/relay/Intel execution."
+    "note": "Read-only owner GET /api/v1/v7/power-recovery/readiness route and Remote Control \u2192 Device Power & Recovery panel exist; GET on open, explicit Refresh, and current-view reload (project/workspace or route change, same-view re-entry), with no polling timer; facts server-injected only; absent input leaves all checks untested; no wake/power/lock/sleep/restart/shutdown action and no probe or real device/battery/relay/Intel execution."
   },
   "h08": {
     "totalControls": 1039,
