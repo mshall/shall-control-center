@@ -671,28 +671,28 @@
   "referencedFileFingerprints": [
     {
       "path": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
-      "bytes": 75394,
-      "sha256": "db6fee2a57ec47dbf7c618c9eabe561ddc76a2e00131ca19c4dafc4ed42c4f11"
+      "bytes": 76342,
+      "sha256": "92f665dbd1be1fbcad9f1070144fedee6c01031181a029caa5a418587c4e715e"
     },
     {
       "path": "reports/evidence/v10-r05-watchdog-quota-validation-2026-12-23.json",
-      "bytes": 60638,
-      "sha256": "0c4275c378ecae9915b39e9aa85d6989e1678868e2cd90cb65db44a5d8fbb2dd"
+      "bytes": 61896,
+      "sha256": "5d502080192fd83e8f33b2d5e1b5d3ee7013c0544abfb83d5d669e354e1d093c"
     },
     {
       "path": "reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json",
-      "bytes": 69905,
-      "sha256": "e9f66685f6d08e184561c6d88a507236c85289175b62a96e0a550c40d587e0be"
+      "bytes": 70773,
+      "sha256": "45345aafcbadf5ef54f2a636c91581897fc646b3c0eff63c2644d633a437a551"
     },
     {
       "path": "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
       "bytes": 106337,
-      "sha256": "48acc055b4a4198ef984761c24dad2115145d32030484008d47234a69732f1df"
+      "sha256": "c653475edd4d303b849dddcb95edac16485ed206179f93a13c295bdb17b5e687"
     },
     {
       "path": "apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js",
       "bytes": 88645,
-      "sha256": "163f57c85259b7ed51d8347fd6359eb25e83410d9d4c24406af6f8fbe8d58f0d"
+      "sha256": "1f294347596d71ff3d9825db810679a9ad4abc69b2f6c2ebca57a92eebc521a4"
     },
     {
       "path": "apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js",
@@ -702,7 +702,7 @@
     {
       "path": "apps/local-runtime/test/v10-r05-evidence-chain-validation.test.js",
       "bytes": 69586,
-      "sha256": "0a9b69bc1ab0626927e2496f9f7c4d673951194610cc06fa039bb531ff6c5da4"
+      "sha256": "4f7f67df9b24fc9b1991a7480b933b4ff3fb370087666f10f53abb50cc390586"
     },
     {
       "path": "docs/implementation/workstreams/v10-r05-additional-fault-evidence.md",
@@ -1782,8 +1782,8 @@
           "sha256": "4c5e9fd446c582af64ebd9473eb6c36e04f48c29b13f33d540c4bc5bbe577896"
         },
         "after": {
-          "bytes": 75394,
-          "sha256": "db6fee2a57ec47dbf7c618c9eabe561ddc76a2e00131ca19c4dafc4ed42c4f11"
+          "bytes": 76342,
+          "sha256": "92f665dbd1be1fbcad9f1070144fedee6c01031181a029caa5a418587c4e715e"
         }
       },
       {
@@ -1793,8 +1793,8 @@
           "sha256": "f34266d2dc8c4b70e6df3a0a5ab840e5eb0e472db72ea25592b09f4484a66d81"
         },
         "after": {
-          "bytes": 60638,
-          "sha256": "0c4275c378ecae9915b39e9aa85d6989e1678868e2cd90cb65db44a5d8fbb2dd"
+          "bytes": 61896,
+          "sha256": "5d502080192fd83e8f33b2d5e1b5d3ee7013c0544abfb83d5d669e354e1d093c"
         }
       },
       {
@@ -1804,8 +1804,8 @@
           "sha256": "36037ff7ca8df63798513e149415192a055f692f7662ccff57f1088e4384ce91"
         },
         "after": {
-          "bytes": 69905,
-          "sha256": "e9f66685f6d08e184561c6d88a507236c85289175b62a96e0a550c40d587e0be"
+          "bytes": 70773,
+          "sha256": "45345aafcbadf5ef54f2a636c91581897fc646b3c0eff63c2644d633a437a551"
         }
       },
       {
@@ -1816,7 +1816,7 @@
         },
         "after": {
           "bytes": 106337,
-          "sha256": "48acc055b4a4198ef984761c24dad2115145d32030484008d47234a69732f1df"
+          "sha256": "c653475edd4d303b849dddcb95edac16485ed206179f93a13c295bdb17b5e687"
         }
       },
       {
@@ -1827,7 +1827,7 @@
         },
         "after": {
           "bytes": 88645,
-          "sha256": "163f57c85259b7ed51d8347fd6359eb25e83410d9d4c24406af6f8fbe8d58f0d"
+          "sha256": "1f294347596d71ff3d9825db810679a9ad4abc69b2f6c2ebca57a92eebc521a4"
         }
       },
       {
@@ -1849,7 +1849,7 @@
         },
         "after": {
           "bytes": 69586,
-          "sha256": "0a9b69bc1ab0626927e2496f9f7c4d673951194610cc06fa039bb531ff6c5da4"
+          "sha256": "4f7f67df9b24fc9b1991a7480b933b4ff3fb370087666f10f53abb50cc390586"
         }
       }
     ],
@@ -1979,6 +1979,30 @@
       "worktree": ".worktrees/worker-678-current-pins",
       "baseCommit": "4a70983db5efd73e6de5e7ee4fa19740ddacfe2e",
       "reason": "Re-pinned the current W617 refresh block in place after the marketplace/commercial integration changed app.js 16284→16290 lines / 1004096→1004369 bytes and cascaded through R05 tests/evidence; prior W627/W678Final after values preserved; facts, counts, digests and fail verdict unchanged.",
+      "changedPaths": [
+        "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+        "reports/evidence/v10-r05-watchdog-quota-validation-2026-12-23.json",
+        "reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json",
+        "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+        "apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js",
+        "apps/local-runtime/test/v10-r05-evidence-chain-validation.test.js"
+      ],
+      "changedAfterPaths": [
+        "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+        "reports/evidence/v10-r05-watchdog-quota-validation-2026-12-23.json",
+        "reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json",
+        "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+        "apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js",
+        "apps/local-runtime/test/v10-r05-evidence-chain-validation.test.js"
+      ]
+    },
+    "reconciledByW678VanthorRebrand": {
+      "by": "w678-current-pins-vanthor-rebrand",
+      "task": "CURRENT-PINS-UX",
+      "branch": "swarm/current-validation-pins-ux",
+      "worktree": ".worktrees/worker-678-current-pins",
+      "baseCommit": "d60fef1ed2d3c5766842548502f9ae2cc90a9ebc",
+      "reason": "Re-pinned the current W617 refresh block in place after the Vanthor rebrand integration changed app.js 16290→16370 lines / 1004369→1009925 bytes / 6fee0fef→b6aedd4e and cascaded through R05 tests/evidence; prior W627/W678Final/W678Marketplace after values preserved; facts, counts, digests and fail verdict unchanged.",
       "changedPaths": [
         "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
         "reports/evidence/v10-r05-watchdog-quota-validation-2026-12-23.json",

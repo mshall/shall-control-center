@@ -605,7 +605,7 @@ function collectSourceFiles(dir) {
   return out;
 }
 
-test('W653 static contract: exact key/schema, sealed catalog counts, scanner reuse, replay/verify, no injection, five-core gate, five-core UI copy, W652 historical pins, W678QuickActions current pin', () => {
+test('W653 static contract: exact key/schema, sealed catalog counts, scanner reuse, replay/verify, no injection, five-core gate, five-core UI copy, W652 historical pins, W678VanthorRebrand current pin', () => {
   assert.equal(KEY, 'v7.qualification.faultLab.v1');
   assert.equal(SCHEMA, 'shall.v7QualificationFaultLabInput.v1');
   assert.equal(V7_QUALIFICATION_FAULT_LAB_INPUT_VERSION, 1);
@@ -728,11 +728,11 @@ test('W653 static contract: exact key/schema, sealed catalog counts, scanner reu
   assert.deepEqual(mentioning, ['v3-client.js', 'v7QualificationWiring.js'],
     'only the read wiring and the UI copy mention the state key; there is no producer route/UI/CLI');
 
-  // Current v3-client identity + five-core copy (w678 QuickActions pin 5cbff0c1…).
+  // Current v3-client identity + five-core copy (w678 VanthorRebrand pin aaf0c7c0…).
   const actualSha = createHash('sha256').update(CLIENT_BUFFER).digest('hex');
-  assert.equal(actualSha, '5cbff0c1ebef8a865d553f2c727fa80ce54bdebb24bc0a2959b0d44f56e9ce75');
-  assert.equal(CLIENT_BUFFER.length, 2879345);
-  assert.equal((CLIENT_TEXT.match(/\n/g) ?? []).length, 33929);
+  assert.equal(actualSha, 'aaf0c7c0623b13b8823940bb8476bd9a64b92f0020c0f624e1a8dcdb000115fc');
+  assert.equal(CLIENT_BUFFER.length, 2881078);
+  assert.equal((CLIENT_TEXT.match(/\n/g) ?? []).length, 33954);
   assert.ok(CLIENT_TEXT.includes("const V7_QE_WIRED_CORE_IDS = ['evidenceGate', 'ownerReadinessReport', 'verificationDossier', 'permissionRehearsal', 'faultLab'];"));
   assert.ok(CLIENT_TEXT.includes('faultLab over the persisted v7.qualification.faultLab.v1 bundle'));
   assert.equal(CLIENT_TEXT.includes('faultLab remains unwired'), false);
@@ -935,13 +935,13 @@ test('W653 static contract: exact key/schema, sealed catalog counts, scanner reu
   assert.equal(w678Quick.baseCommit, '246d1bcb76d1f0b6937262a63e666c00f99ce48f');
   assert.deepEqual(w678Quick.changedPins, ['v3ClientSha256']);
   assert.equal(w678Quick.v3Client.beforeSha256, w678MarketUi.v3Client.afterSha256);
-  assert.equal(w678Quick.v3Client.afterSha256, actualSha);
+  assert.equal(w678Quick.v3Client.afterSha256, '5cbff0c1ebef8a865d553f2c727fa80ce54bdebb24bc0a2959b0d44f56e9ce75');
+  assert.notEqual(w678Quick.v3Client.afterSha256, actualSha,
+    'the historical w678 quick-actions pin was superseded by the w678 Vanthor rebrand refresh');
   assert.equal(w678Quick.v3Client.beforeBytes, 2877143);
   assert.equal(w678Quick.v3Client.bytes, 2879345);
-  assert.equal(w678Quick.v3Client.bytes, CLIENT_BUFFER.length);
   assert.equal(w678Quick.v3Client.beforeLines, 33892);
   assert.equal(w678Quick.v3Client.lines, 33929);
-  assert.equal(w678Quick.v3Client.lines, (CLIENT_TEXT.match(/\n/g) ?? []).length);
   assert.deepEqual(w678Quick.unchangedInputs, w678MarketUi.unchangedInputs);
   assert.equal(w678Quick.helpContentEdited, false);
   assert.equal(w678Quick.noUiHookChanges, true);
@@ -951,6 +951,32 @@ test('W653 static contract: exact key/schema, sealed catalog counts, scanner reu
   assert.equal(w678Quick.reviewUnchanged.coverageGate, 'RED');
   assert.equal(w678Quick.noGoClaimed, true);
   assert.equal(pin.verdict.pinsRefreshedByW678MarketplaceQuickActions, 'w678-current-pins-quick-actions');
+  // W678 Vanthor rebrand re-pin at d60fef1e: only the current v3-client
+  // identity moved; Help content/review and the H08 inventory hold.
+  const w678Vanthor = pin.pinRefreshW678VanthorRebrand;
+  assert.equal(w678Vanthor.by, 'w678-current-pins-vanthor-rebrand');
+  assert.equal(w678Vanthor.task, 'CURRENT-PINS-UX');
+  assert.equal(w678Vanthor.branch, 'swarm/current-validation-pins-ux');
+  assert.equal(w678Vanthor.worktree, '.worktrees/worker-678-current-pins');
+  assert.equal(w678Vanthor.baseCommit, 'd60fef1ed2d3c5766842548502f9ae2cc90a9ebc');
+  assert.deepEqual(w678Vanthor.changedPins, ['v3ClientSha256']);
+  assert.equal(w678Vanthor.v3Client.beforeSha256, w678Quick.v3Client.afterSha256);
+  assert.equal(w678Vanthor.v3Client.afterSha256, actualSha);
+  assert.equal(w678Vanthor.v3Client.beforeBytes, 2879345);
+  assert.equal(w678Vanthor.v3Client.bytes, 2881078);
+  assert.equal(w678Vanthor.v3Client.bytes, CLIENT_BUFFER.length);
+  assert.equal(w678Vanthor.v3Client.beforeLines, 33929);
+  assert.equal(w678Vanthor.v3Client.lines, 33954);
+  assert.equal(w678Vanthor.v3Client.lines, (CLIENT_TEXT.match(/\n/g) ?? []).length);
+  assert.deepEqual(w678Vanthor.unchangedInputs, w678Quick.unchangedInputs);
+  assert.equal(w678Vanthor.helpContentEdited, false);
+  assert.equal(w678Vanthor.noUiHookChanges, true);
+  assert.equal(w678Vanthor.h08InventoryUnchanged, true);
+  assert.equal(w678Vanthor.reviewUnchanged.reviewed, false);
+  assert.equal(w678Vanthor.reviewUnchanged.criticalSafetyArticles, 18);
+  assert.equal(w678Vanthor.reviewUnchanged.coverageGate, 'RED');
+  assert.equal(w678Vanthor.noGoClaimed, true);
+  assert.equal(pin.verdict.pinsRefreshedByW678VanthorRebrand, 'w678-current-pins-vanthor-rebrand');
   assert.equal(pin.verdict.pinsRefreshedByW649, 'w649-permission-rehearsal');
   assert.equal(pin.verdict.helpReviewed, false);
 

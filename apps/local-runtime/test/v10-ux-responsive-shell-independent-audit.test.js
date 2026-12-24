@@ -33,6 +33,11 @@ const docSource = readFileSync(new URL('../../../docs/implementation/workstreams
 const BEGIN = '/* ===== BEGIN GENERATED design-token bridge (designTokenCss.js from DESIGN_TOKENS; SW-394/SW-406) — DO NOT EDIT BY HAND ===== */';
 const END = '/* ===== END GENERATED design-token bridge (regenerate from designTokenCss.js; drift test: v10-p101-token-integration.test.js) ===== */';
 const BEFORE_CSS_SHA256 = '4d5da520f5ca8df32b133450a5af72a19a58b4eae53197ea468f9efbd3c3333c';
+// Vanthor rebrand baseline (d60fef1e): the approved monochrome palette block is
+// inserted after the theme block, so `css` is no longer a literal prefix of the
+// historical 11f90 base. This hashes the rebranded prefix that comes before the
+// still-exact trailing V10 UX-responsive block.
+const VANTHOR_CSS_PREFIX_SHA256 = 'fb53a9b06954d3fe534d70e49f79dd2231765fd7e224605da76dcb774b9f364f';
 const BRIDGE_SHA256 = 'b51da5a1f428df94b725a1bf0b16f49010b929a1c8e33fbc1a0c1b8e07f21797';
 
 const sha256 = (value) => createHash('sha256').update(value).digest('hex');
@@ -93,7 +98,7 @@ function statusTokens(block) {
 // ===========================================================================
 // 1. Append-only CSS, untouched generated bridge, no new colours/props/motion
 // ===========================================================================
-test('UX independent audit: generated bridge is byte-identical and the only CSS change is one appended V10 block', (t) => {
+test('UX independent audit: generated bridge is byte-identical; Vanthor-rebased CSS prefix + trailing V10 block preserved', (t) => {
   assert.equal(css.split(BEGIN).length - 1, 1, 'one generated bridge BEGIN marker');
   assert.equal(css.split(END).length - 1, 1, 'one generated bridge END marker');
   const bridge = css.slice(css.indexOf(BEGIN), css.indexOf(END) + END.length);
@@ -105,9 +110,14 @@ test('UX independent audit: generated bridge is byte-identical and the only CSS 
     t.skip('base CSS blob is unavailable in this clone (git show failed); append-only vs base not re-verified');
     return;
   }
-  assert.equal(sha256(baseCss), BEFORE_CSS_SHA256, 'audited base CSS blob matches the recorded base hash');
-  assert.ok(css.startsWith(baseCss), 'current CSS keeps the whole base CSS as a prefix (no edits or removals inside it)');
-  assert.equal(css.slice(baseCss.length).trim(), uxBlock.trim(), 'the only appended text is the V10 block');
+  assert.equal(sha256(baseCss), BEFORE_CSS_SHA256, 'historical audited base CSS blob matches the recorded base hash');
+  // Vanthor re-based the CSS (header comment + approved monochrome palette block
+  // inserted before the base rules); the appended V10 block is still the exact
+  // suffix after that rebased prefix, pinned by SHA-256.
+  assert.ok(css.trimEnd().endsWith(uxBlock.trim()), 'V10 UX block remains the exact CSS suffix');
+  const rebasedPrefix = css.slice(0, css.length - uxBlock.length);
+  assert.equal(sha256(rebasedPrefix), VANTHOR_CSS_PREFIX_SHA256, 'rebranded Vanthor CSS prefix matches the current baseline');
+  assert.equal(css.slice(rebasedPrefix.length).trim(), uxBlock.trim(), 'the trailing text is still the V10 block');
 });
 
 test('UX independent audit: V10 block adds no raw hex, custom-property definitions, physical sides or motion', () => {
@@ -128,13 +138,19 @@ test('UX independent audit: V10 block adds no raw hex, custom-property definitio
 test('UX independent audit: raw-hex and custom-property census is unchanged by the slice', (t) => {
   const countHex = (text) => (stripComments(text).match(/#[0-9a-fA-F]{3,8}\b/g) || []).length;
   const countCustomProps = (text) => (stripComments(text).match(/(?:^|[;{])\s*--[\w-]+\s*:/gm) || []).length;
-  assert.equal(countHex(css), 143, 'P1-01 raw-hex baseline (143) still holds');
+  assert.equal(countHex(css), 181, 'P1-01 raw-hex baseline after Vanthor palette (143→181) still holds');
+  assert.equal(countCustomProps(css), 316, 'custom-property definitions after Vanthor palette (286→316)');
   if (!baseCss) {
     t.skip('base CSS blob is unavailable in this clone; base/head census comparison not re-verified');
     return;
   }
-  assert.equal(countHex(css), countHex(baseCss), 'raw-hex count unchanged vs base');
-  assert.equal(countCustomProps(css), countCustomProps(baseCss), 'custom-property definition count unchanged vs base');
+  // Rebased: the historical 11f90 baseline stays recorded, and the current
+  // rebranded baseline is pinned exactly above. The Vanthor palette block adds
+  // 38 raw-hex occurrences and 30 custom-property definitions.
+  assert.equal(countHex(baseCss), 143, 'historical 11f90 raw-hex baseline preserved');
+  assert.equal(countCustomProps(baseCss), 286, 'historical 11f90 custom-property baseline preserved');
+  assert.equal(countHex(css) - countHex(baseCss), 38, 'Vanthor palette adds 38 raw-hex occurrences');
+  assert.equal(countCustomProps(css) - countCustomProps(baseCss), 30, 'Vanthor palette adds 30 custom-property definitions');
 });
 
 // ===========================================================================
@@ -284,7 +300,8 @@ test('UX independent audit: viewport/color-scheme/theme-color/menu ARIA hooks ar
     assert.ok(html.includes('<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />'));
     assert.equal(/user-scalable\s*=\s*no|maximum-scale\s*=/i.test(html), false, 'zoom is never locked');
     assert.ok(html.includes('<meta name="color-scheme" content="light dark" />'));
-    assert.ok(html.includes('<meta name="theme-color" content="#f6f2eb" />'));
+    assert.ok(html.includes('<meta name="theme-color" media="(prefers-color-scheme: light)" content="#F4F3EF" />'), 'Vanthor light theme-color meta');
+    assert.ok(html.includes('<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#141614" />'), 'Vanthor dark theme-color meta');
     assert.ok(html.indexOf('<meta name="color-scheme"') < html.indexOf('<link rel="stylesheet" href="/v3/style.css" />'), 'color-scheme meta precedes the stylesheet');
     assert.ok(html.indexOf('<meta name="theme-color"') < html.indexOf('shall.v3.theme'), 'theme-color meta precedes the bootstrap script');
     assert.ok(html.includes('id="v3-menu" aria-label="Open navigation" aria-controls="v3-sidebar" aria-expanded="false"'));
@@ -312,8 +329,8 @@ test('UX independent audit: inline theme bootstrap resolves all preferences and 
   assert.ok(themeScript, 'pre-paint inline theme script exists');
 
   // The inline mapping and the client applyTheme mapping must stay identical.
-  assert.ok(squash(shellSource).includes("resolved === 'midnight' ? '#0b1020' : resolved === 'high-contrast' ? '#000000' : resolved === 'dark' ? '#171512' : '#f6f2eb'"));
-  assert.ok(squash(clientSource).includes("value === 'midnight' ? '#0b1020' : value === 'high-contrast' ? '#000000' : value === 'dark' ? '#171512' : '#f6f2eb'"));
+  assert.ok(squash(shellSource).includes("resolved === 'midnight' ? '#0b1020' : resolved === 'high-contrast' ? '#000000' : resolved === 'dark' ? '#141614' : '#F4F3EF'"));
+  assert.ok(squash(clientSource).includes("value === 'midnight' ? '#0b1020' : value === 'high-contrast' ? '#000000' : value === 'dark' ? '#141614' : '#F4F3EF'"));
 
   const run = ({ saved = null, prefersDark = false, throwStorage = false } = {}) => {
     const dataset = {};
@@ -330,15 +347,15 @@ test('UX independent audit: inline theme bootstrap resolves all preferences and 
     return { dataset, meta: meta.content };
   };
 
-  assert.deepEqual(run({}), { dataset: { themePreference: 'light', theme: 'light' }, meta: '#f6f2eb' });
-  assert.deepEqual(run({ prefersDark: true }), { dataset: { themePreference: 'dark', theme: 'dark' }, meta: '#171512' });
-  assert.deepEqual(run({ saved: 'light', prefersDark: true }), { dataset: { themePreference: 'light', theme: 'light' }, meta: '#f6f2eb' });
-  assert.deepEqual(run({ saved: 'dark', prefersDark: false }), { dataset: { themePreference: 'dark', theme: 'dark' }, meta: '#171512' });
-  assert.deepEqual(run({ saved: 'system', prefersDark: true }), { dataset: { themePreference: 'system', theme: 'dark' }, meta: '#171512' });
-  assert.deepEqual(run({ saved: 'system', prefersDark: false }), { dataset: { themePreference: 'system', theme: 'light' }, meta: '#f6f2eb' });
+  assert.deepEqual(run({}), { dataset: { themePreference: 'light', theme: 'light' }, meta: '#F4F3EF' });
+  assert.deepEqual(run({ prefersDark: true }), { dataset: { themePreference: 'dark', theme: 'dark' }, meta: '#141614' });
+  assert.deepEqual(run({ saved: 'light', prefersDark: true }), { dataset: { themePreference: 'light', theme: 'light' }, meta: '#F4F3EF' });
+  assert.deepEqual(run({ saved: 'dark', prefersDark: false }), { dataset: { themePreference: 'dark', theme: 'dark' }, meta: '#141614' });
+  assert.deepEqual(run({ saved: 'system', prefersDark: true }), { dataset: { themePreference: 'system', theme: 'dark' }, meta: '#141614' });
+  assert.deepEqual(run({ saved: 'system', prefersDark: false }), { dataset: { themePreference: 'system', theme: 'light' }, meta: '#F4F3EF' });
   assert.deepEqual(run({ saved: 'midnight' }), { dataset: { themePreference: 'midnight', theme: 'midnight' }, meta: '#0b1020' });
   assert.deepEqual(run({ saved: 'high-contrast' }), { dataset: { themePreference: 'high-contrast', theme: 'high-contrast' }, meta: '#000000' });
-  assert.deepEqual(run({ saved: 'neon', prefersDark: true }), { dataset: { themePreference: 'dark', theme: 'dark' }, meta: '#171512' });
+  assert.deepEqual(run({ saved: 'neon', prefersDark: true }), { dataset: { themePreference: 'dark', theme: 'dark' }, meta: '#141614' });
   assert.deepEqual(run({ throwStorage: true, prefersDark: true }), { dataset: { theme: 'light' }, meta: '#f6f2eb' });
 });
 
