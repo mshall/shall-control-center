@@ -434,3 +434,50 @@ pending / 0/18 independent unchanged. No live H08 browser re-run performed.
 | local pipeline + workflow + ledger + r01 | 56 tests · 55 pass · 0 fail · 1 skip (after R01 refresh) |
 
 No failures remain; no product logic edits, no push. R01 gate stays blocked / releaseReady:false.
+
+
+## 12. W678MarketplaceQuickActions v3-client pin refresh at 246d1bcb
+
+Integration 246d1bcb = main 6318ee6f + w701 marketplace quick actions + sidebar roving tab-stop
+scope. **v3-client** is now **33,929 lines / 2,879,345 bytes / SHA-256
+`5cbff0c1ebef8a865d553f2c727fa80ce54bdebb24bc0a2959b0d44f56e9ce75`** (was 33,892 / 2,877,143 /
+`e2399455…`). `sidebarModel.js` changed too (23+ lines; roving tab-stop scope) but is not a pinned
+input; the w701 + v65 a11y/rtl/sidebar/quick-actions tests pass unmodified. app.js unchanged
+16,290 / 1,004,369 / `6fee0fef…`; Help source unchanged 622,186 B / `b424d19d…` v1.4.6 (sealed pin
+`cda7202d…`); H08 inventory hash `5b275cfa…` unchanged, counts 1039/997/42/95.96% RED / 164
+triggers, hook table 384/132/176, reviewed:false / 18 critical pending / 0/18 independent
+unchanged. No live H08 browser re-run performed.
+
+- H08 validation evidence: `pinnedInputs.v3ClientSha256` `e2399455…` → `5cbff0c1…`; added
+  `pinRefreshW678MarketplaceQuickActions` (by `w678-current-pins-quick-actions`, task
+  `CURRENT-PINS-UX`, baseCommit `246d1bcb…`, `changedPins: ['v3ClientSha256']`, before
+  33,892 / 2,877,143 / `e2399455…`, after 33,929 / 2,879,345 / `5cbff0c1…`,
+  `helpContentEdited:false`, `noUiHookChanges:true`, `h08InventoryUnchanged:true`,
+  `noGoClaimed:true`) and `verdict.pinsRefreshedByW678MarketplaceQuickActions`.
+  All prior blocks (W678 … W678MarketplaceUi) stay frozen.
+- Six test files re-pinned: `v10-h08-help-ui-inventory-validation`, `v10-help-new-ui-triggers`,
+  `v10-help-pwr-v145-independent`, `v7-help-pwr-v144`, `v10-qa01-faultlab-wiring-independent-audit`,
+  `v10-qa01-permission-rehearsal-wiring-independent-audit`; previous W678MarketplaceUi block kept
+  historical and asserted != live; new W678MarketplaceQuickActions block asserted end-to-end.
+  No app.js/R05/ledger evidence change.
+- R01 real-source manifest regenerated once from the final candidate after this doc's commit
+  (`--channel stable`); gate stays blocked / releaseReady:false; R01 manifest test 6/6 pass.
+
+### Verification at 246d1bcb (targeted, keychain-free)
+
+| Check | Result |
+|---|---:|
+| Modified-file focused (6 test files) | 67 tests · 66 pass · 0 fail · 1 opt-in skip |
+| All 5 integration-range changed test files | 37 tests · 36 pass · 0 fail · 1 skip |
+| Help + H08 | 143 tests · 135 pass · 0 fail · 8 skip |
+| QA01 | 91 tests · 91 pass · 0 fail |
+| UX | 96 tests · 91 pass · 0 fail · 5 skip |
+| Broad `*validation*.test.js` | 638 tests · 615 pass · 0 fail · 23 skip |
+| `*independent*` + `*audit*` | 362 tests · 356 pass · 0 fail · 6 skip |
+| R05 | 108 tests · 105 pass · 0 fail · 3 skip |
+| R02 | 216 tests · 201 pass · 0 fail · 15 skip |
+| R03 | 34 tests · 34 pass · 0 fail |
+| pwr/stop-control/p012/a1-06 group | 204 tests · 187 pass · 0 fail · 17 skip |
+| local pipeline + workflow + ledger + r01 | 56 tests · 55 pass · 0 fail · 1 skip (after R01 refresh) |
+
+No failures remain; no product logic edits, no push. R01 gate stays blocked / releaseReady:false.
