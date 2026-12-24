@@ -3837,6 +3837,16 @@ function sidebarProjectRequiredHtml(title, body) {
   return sidebarViewEmptyHtml(title, body, '<button class="btn small" data-view="chat">Open chat</button>');
 }
 
+async function openMarketplaceDetail(id) {
+  const el = $('#v3-view'); if (!el) return;
+  try {
+    const it = await api('/api/v1/marketplace/assets/' + encodeURIComponent(id));
+    if (!authContentAllowed()) return;
+    el.innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>${esc(it.name)}</h2><p>${esc(it.description || '')}</p></div><button class="btn small" type="button" data-view="marketplace">Back</button></div><p>${esc(it.category)} · ${esc(it.source_provider)}${it.source_ref ? ' · ' + esc(it.source_ref) : ''} · v${esc(it.version)} · ${esc(it.status)} · ${esc(it.validation_status)}</p><p>Visibility: ${esc(it.visibility_scope)}</p><p>Tags: ${esc((it.tags || []).join(', '))}</p></div>`;
+  } catch (error) {
+    el.innerHTML = sidebarViewEmptyHtml('Marketplace', 'Could not load this asset.');
+  }
+}
 async function loadMarketplaceView() {
   const el = $('#v3-view'); if (!el) return;
   try {
@@ -3846,7 +3856,7 @@ async function loadMarketplaceView() {
     if (!authContentAllowed()) return;
     const items = Array.isArray(data?.items) ? data.items : [];
     const cards = items.length
-      ? items.map((it) => `<article class="card" data-marketplace-asset="${esc(it.id)}"><h3>${esc(it.name)}</h3><p>${esc(it.description || '')}</p><p><small>${esc(it.category)} · ${esc(it.source_provider)} · v${esc(it.version)}</small></p></article>`).join('')
+      ? items.map((it) => `<button type="button" class="card" data-marketplace-detail="${esc(it.id)}"><h3>${esc(it.name)}</h3><p>${esc(it.description || '')}</p><p><small>${esc(it.category)} · ${esc(it.source_provider)} · v${esc(it.version)}</small></p></button>`).join('')
       : '<div class="empty"><h3>No assets yet</h3><p>Register an asset through the marketplace API to see it here.</p></div>';
     el.innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>${esc(viewMetaFor('marketplace')[0])}</h2><p>${esc(viewMetaFor('marketplace')[1])}</p></div></div><form id="v3-marketplace-search-form" class="row"><input id="v3-marketplace-search" name="q" value="${esc(q)}" placeholder="Search assets" aria-label="Search assets"><select id="v3-marketplace-category" name="category" aria-label="Filter by category"><option value="">All categories</option>${['ui_component','website_template','mobile_template','3d_asset','motion_vfx','game_asset','design_system','code_library','project_starter','ai_skill','workflow','plugin_integration','ai_development'].map((c) => `<option value="${c}"${cat===c?' selected':''}>${c}</option>`).join('')}</select><button class="btn small" type="submit">Search</button></form>${cards}</div>`;
   } catch (error) {
@@ -30015,6 +30025,7 @@ function handleViewClick(e) {
     dispatchAuthAction(t.dataset.authAction); return;
   }
   if (state.auth.blocked) return;
+  if (t.dataset.marketplaceDetail) { openMarketplaceDetail(t.dataset.marketplaceDetail).catch(() => {}); return; }
   if (t.dataset.copyMarkdown !== undefined) { richCopyMessageMarkdown(t.dataset.copyMarkdown).catch(() => {}); return; }
   if (t.dataset.exportMarkdown !== undefined) { richExportMessageMarkdown(t.dataset.exportMarkdown); return; }
   if (handleGoalActionClick(t)) return;
