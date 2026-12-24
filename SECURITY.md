@@ -1,8 +1,12 @@
-# Security Policy
+# Security Policy — Vanthor
 
-This is a private local-first project; do not open a public issue containing vulnerability details, credentials, private paths or project data.
+This is a private, local-first Vanthor project; do not open a public issue containing vulnerability details, credentials, private paths or project data.
 
 Report security concerns to the repository owner through GitHub private vulnerability reporting for `mshall/shall-control-center` (or an agreed private channel). Include: affected version/commit, reproduction with synthetic data, impact, and suggested mitigation. Never include live secrets/cookies/patient or customer information.
+
+## Naming and stable security identifiers
+
+**Vanthor** is the product name; the legacy name “Shall Control Center” is a compatibility alias only. **Security identifiers are explicitly unchanged**: `SHALL_API_TOKEN`, `SHALL_ALLOW_REMOTE`, `SHALL_BACKUP_PASSPHRASE`, `SHALL_DATA_DIR`, `SHALL_ROOT`, the headers `x-shall-token` / `X-Shall-Api-Token`, and `x-shall-runtime` keep their names and meaning. Never rename or “rebrand” them in documentation, configuration or code; they are the protection boundary for existing installs. See [`docs/guides/vanthor-identity.md`](docs/guides/vanthor-identity.md).
 
 ## Security defaults
 

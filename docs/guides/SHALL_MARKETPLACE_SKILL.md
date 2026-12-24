@@ -1,16 +1,16 @@
-# Shall Marketplace — agent skill (global DSH skill `shall-marketplace`)
+# Vanthor Marketplace — agent skill (stable DSH skill id `shall-marketplace`)
 
-Installed at `~/.dsh/skills/shall-marketplace/SKILL.md`. Body below (frontmatter in the installed file).
+Installed at `~/.dsh/skills/shall-marketplace/SKILL.md`. The installed folder and skill id are the stable compatibility identifier `shall-marketplace`; the current display name is **Vanthor Marketplace** (legacy display name: Shall Marketplace — compatibility alias only). Body below (frontmatter in the installed file).
 
-  agent skill, workflow, plugin) and you should discover or register one in Shall Marketplace (Shall
-  Control Center). Search before building; reuse before duplicating; contribute generic reusable value
+  agent skill, workflow, plugin) and you should discover or register one in Vanthor Marketplace
+  (Vanthor). Search before building; reuse before duplicating; contribute generic reusable value
   back. Covers the Phase 1 registry (SHALL_MARKETPLACE=1), visibility scopes, provider adapters and the
   contribution flow. Internal/private by default.
 ---
 
-# Shall Marketplace (Shall Control Center)
+# Vanthor Marketplace (Vanthor)
 
-Shall Marketplace is the internal registry for reusable assets inside Shall Control Center. It is
+Vanthor Marketplace is the internal registry for reusable assets inside Vanthor. It is
 private by default. Phase 1 = registry + UI (behind `SHALL_MARKETPLACE=1`); Phase 2 = provider adapters
 (21st, ui8, horizonx, uberdesigner, spline, forge-ui8); Phase 3 = Chat/Code/Game Studio entry points.
 

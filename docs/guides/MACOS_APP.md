@@ -1,8 +1,10 @@
-# Shall Control Center — installed macOS app guide
+# Vanthor — installed macOS app guide
+
+> **State as recorded at V6.3 (2026-12-21).** The installed bundle still uses the stable legacy app identifiers (`Shall Control Center.app`, `ShallHost`, `com.shall.controlcenter.personal`, `Shall.icns`, the legacy 53B icon). They are compatibility identifiers, not current branding; the canonical product identity is **Vanthor** (Arabic **فانثور**). See [Vanthor identity and RTL usage](vanthor-identity.md).
 
 ## Current installed state (V6.3, 2026-12-21)
 
-- **Installed app:** `~/Applications/Shall Control Center.app` (native AppKit + WKWebView host `ShallHost`, bundle id `com.shall.controlcenter.personal`, version 3.1.0, approved Shall 53B icon, local ad-hoc signature verified by `codesign --verify --deep --strict`).
+- **Installed app:** `~/Applications/Shall Control Center.app` (native AppKit + WKWebView host `ShallHost`, bundle id `com.shall.controlcenter.personal`, version 3.1.0, legacy 53B icon as a compatibility asset, local ad-hoc signature verified by `codesign --verify --deep --strict`).
 - **Runtime profile:** `~/Applications/Shall Control Center.app/Contents/Resources/runtime-config` — `SHALL_ROOT` points to the active development checkout `~/Documents/Peraonal/Work/ShallControlCenter`, Node `/usr/local/bin/node`, port `3995`.
 - **Runtime authority:** `scripts/shall.mjs`; profile precedence explicit `--port` > profile `SHALL_PORT` > env `PORT` > generic 3985. A healthy managed runtime is reused; starting again with 3985 while profile runtime 3995 is healthy returns `alreadyRunning` (exit 3, actual 3995) and does not spawn another runtime.
 - **Previous install preserved:** `~/Applications/.Shall Control Center.app.backup-20261221-221907-63853` (old browser-wrapper bundle). A generic rollback is: quit the current app, move the installed bundle aside, move the chosen backup back to `~/Applications/Shall Control Center.app`, and relaunch. Nothing outside ~/Applications or the separate old Chrome PWA was modified.

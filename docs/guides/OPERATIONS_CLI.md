@@ -1,4 +1,6 @@
-# Shall Control Center — Operations CLI
+# Vanthor — Operations CLI
+
+> **Compatibility identifiers:** `scripts/shall.mjs`, its flags, the `SHALL_*` environment variables and the health payload field `app: "Shall Control Center"` are stable technical identifiers — compatibility names, not current branding. Product copy is **Vanthor** (Arabic **فانثور**). See [Vanthor identity and RTL usage](vanthor-identity.md).
 
 `scripts/shall.mjs` is a user-space operations CLI for the local runtime. It can
 report status, start a detached runtime, stop the managed runtime, restart it,
@@ -119,7 +121,8 @@ never by `status`, `logs`, or `doctor`.
    `apps/local-runtime/src/server.js` is refused with exit `4`; nothing is
    signalled and the file is left untouched.
 3. If the recorded PID is alive, its command line matches, and
-   `GET /api/v1/health` returns the Shall health payload at the recorded port,
+   `GET /api/v1/health` returns the runtime health payload (its stable
+   `app: "Shall Control Center"` compatibility value) at the recorded port,
    `start` refuses with exit `3`. It does not spawn a second server. A live but
    unhealthy recorded process also refuses with exit `4`.
 4. Replaces metadata only for a dead-PID stale file (reported in the result),

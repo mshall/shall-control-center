@@ -1,4 +1,4 @@
-# Handoff Export and Status — manual DeepSeek handoff API
+# Vanthor — handoff export and status: manual DeepSeek handoff API
 
 > **Status: service API + HTTP routes + UI export wired.** `HandoffService.exportMarkdown/summary/importResult(replace)` live in `packages/shall-providers/src/discovery.js` with tests in `packages/shall-providers/test/discovery.test.js`. `apps/local-runtime/src/app.js` exposes `GET /api/v1/handoffs/summary?projectId=…`, `GET /api/v1/handoffs/:id/export?projectId=…` (JSON or `download=1` Markdown), and passes `replace` on import; the handoff UI has **Export Markdown** and explicit replacement. No migration is required. Handoffs remain **manual and owner-initiated** — export and summary never claim or perform automated provider execution.
 
@@ -36,7 +36,7 @@ const {
 ### Document layout
 
 1. H1 title beginning `# Manual handoff —`, followed by the handoff id in an inline code span.
-2. A blockquote notice: **“Manual handoff — no automation.”** It states that Shall did not execute the task in the provider, does not claim automated access, and that the owner carries the task over by hand and imports the result explicitly.
+2. A blockquote notice: **“Manual handoff — no automation.”** It states that the runtime did not execute the task in the provider, does not claim automated access, and that the owner carries the task over by hand and imports the result explicitly.
 3. **Details** — handoff id, format (`shall-handoff-v1`), status, provider, mode, project id, project name, created at, updated at, imported at. Missing stored values read `not recorded`; no value is invented. An unimported handoff reads `Imported at: not imported`.
 4. **Task** — the owner-authored task, verbatim, in a fenced code block.
 5. **Instructions** — numbered list; each instruction is rendered as an inline code span. If the stored package has none, the section says so.
@@ -64,6 +64,8 @@ const exported = svc.exportMarkdown('ho_1234abcd-5', { projectId: 'proj_alpha' }
 ```
 
 Excerpt of the generated Markdown:
+
+> **Compatibility note (legacy output text).** The generator currently keeps the legacy product name “Shall Control Center” in its manual-handoff notice, and the stored format keeps the `shall-handoff-v1` identifier. Those are compatibility values; the excerpt below is reproduced verbatim from the current output. Product copy is Vanthor. Changing the generated notice or wire format needs a code-owner migration.
 
 `````
 # Manual handoff — `ho_1234abcd-5`

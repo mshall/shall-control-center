@@ -1,4 +1,6 @@
-# Shall Control Center — Owner Quick Start
+# Vanthor — Owner Quick Start
+
+> **Vanthor identity:** product copy uses **Vanthor** (Arabic **فانثور**). Commands, paths, environment variables, stored workspace/project names and health identifiers keep their stable legacy names — they are compatibility identifiers, not current branding. See [Vanthor identity and RTL usage](vanthor-identity.md).
 
 ## Start, stop, status
 
@@ -26,8 +28,8 @@ Mutable data now lives at `~/Library/Application Support/shall-control-center/da
 
 ## Workspaces and projects
 
-- DSH workspace **Shall**: `/Users/shall/Documents/Peraonal/Work/Shall`; project reference `Projects/Shall Control Center` is a symlink to the existing checkout.
-- Control Center: `make`/runtime creates or verifies `Shall` and reuses the repo-linked project:
+- DSH workspace stored under the compatibility name `Shall`: `/Users/shall/Documents/Peraonal/Work/Shall`; project reference `Projects/Shall Control Center` is a symlink to the existing checkout.
+- Workspace bootstrap: `make`/runtime creates or verifies the stored `Shall` workspace (compatibility name) and reuses the repo-linked project:
 
 ```bash
 node scripts/ensure-shall-workspace.mjs

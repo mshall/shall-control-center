@@ -1,4 +1,4 @@
-# DeepSeek Integration — accurate capability statement
+# Vanthor — DeepSeek integration: accurate capability statement
 
 ## What is verified
 
@@ -13,7 +13,7 @@
 ## What is not claimed
 
 - No authorized unattended DeepSeek programmatic execution interface is configured. The system does **not** label DeepSeek integration as fully automated.
-- Shall does not extract browser cookies, API keys, session tokens or provider credentials; it does not bypass subscription controls or silently enable a paid DeepSeek API.
+- Vanthor does not extract browser cookies, API keys, session tokens or provider credentials; it does not bypass subscription controls or silently enable a paid DeepSeek API.
 - DeepSeek model discovery/session management/live streaming/usage are not integrated unless a supported interface becomes available and is explicitly configured.
 - Direct-open test coverage uses an injected function; opening the real desktop app was intentionally not performed to avoid changing desktop focus.
 
