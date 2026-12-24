@@ -140,3 +140,4 @@ export class MarketplaceRegistry {
 function hydrate(row) {
   return { ...row, tags: JSON.parse(row.tags || '[]'), metadata: JSON.parse(row.metadata || '{}') };
 }
+export * from './providers.js';
