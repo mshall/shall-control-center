@@ -130,8 +130,8 @@ absent. **Only these six CLI configuration variables are aliased.** Other
 keys `SHALL_ROOT`, `SHALL_NODE_BIN`, `SHALL_PORT`. No `VANTHOR_*` spellings for
 those are implemented.
 
-The root package name is `vanthor`; its `bin` exposes both `vanthor`
-(canonical) and `shall-control-center` (deprecated alias). The CLI passes
+The root package name is `vanthor`; its `bin` exposes both the canonical
+command and the deprecated compatibility alias. The CLI passes
 resolved values to the child runtime under its unchanged legacy variable names
 (`SHALL_DATA_DIR`, `SHALL_HOST`, `PORT`, `SHALL_COCKPIT_AUTOSTART`).
 

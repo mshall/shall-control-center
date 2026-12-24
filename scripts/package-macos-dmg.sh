@@ -46,9 +46,9 @@ Options:
   -h, --help                      Show this help.
 
 Outputs (in --output):  <App Name>.app, <dmg file>, package-manifest.json
-Default channel plan:
-  stable       Shall Control Center      com.shall.controlcenter.personal  port 3995
-  development  Shall Control Center Dev  com.shall.controlcenter.dev       port 3996
+Default channel plan (visible app name; the .app directory keeps its stable technical filename):
+  stable       Vanthor        com.shall.controlcenter.personal  port 3995
+  development  Vanthor Dev    com.shall.controlcenter.dev       port 3996
 
 Signing: ad-hoc only. This workflow never claims a Developer ID signature or
 notarization. The DMG is a staging artifact, not a Gatekeeper-approved release.

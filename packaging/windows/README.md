@@ -53,6 +53,10 @@ re-check. Logs and user data are never deleted by the stop script.
 | Stable | `Vanthor.cmd` | `3997` | `ShallControlCenter\shall-control-center` |
 | Development | `Vanthor Dev.cmd` | `3998` | `ShallControlCenter\shall-control-center-dev` |
 
+The state directory names in this table are stable compatibility identifiers
+kept so existing profiles keep working; the visible app names are **Vanthor**
+and **Vanthor Dev**.
+
 Each channel has its own port, state directory, runtime log, runtime metadata
 and browser profile. A ZIP contains exactly one channel; build or download the
 other channel separately. Use `-Port <n>` (from PowerShell) only when the
@@ -84,8 +88,8 @@ Under `%LOCALAPPDATA%\ShallControlCenter\<profile>` (never the install folder):
 | `run\runtime.json`, `run\runtime.lock` | live runtime metadata (PID, port, token) and single-instance lock |
 | `browser-profile\` | dedicated Edge/Chrome user-data directory for the app window |
 
-To remove the app, stop it and delete both the extracted folder and
-`%LOCALAPPDATA%\ShallControlCenter\<profile>`. Deleting the profile deletes your
+To remove the app, stop it and delete both the extracted folder and the
+per-user `<profile>` folder shown above. Deleting the profile deletes your
 data and logs.
 
 ## Requirements and limits
@@ -114,8 +118,8 @@ data and logs.
 ## Troubleshooting
 
 - **The window does not open / the launcher closes immediately.** Open
-  `%LOCALAPPDATA%\ShallControlCenter\<profile>\logs\launcher.log` and
-  `runtime.log`. From PowerShell, run the launcher directly to see the message
+  `logs\launcher.log` and `logs\runtime.log` in the per-user state folder shown
+  above. From PowerShell, run the launcher directly to see the message
   and keep the console open:
 
   ```powershell
