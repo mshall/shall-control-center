@@ -10,6 +10,7 @@ import {
   isLocalRuntimeCommand, isPidAlive, readProcessCommand, redactSecrets,
   resolveHost, resolvePaths, resolvePort, validateMetadata, writeMetadataAtomic,
 } from '../../../scripts/shall.mjs';
+import { loadBrand } from '../src/brand.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, '../../..');
@@ -228,7 +229,9 @@ test('lifecycle: status/doctor -> start -> health -> duplicate refusal -> restar
     assert.match(readFileSync(paths.logFile, 'utf8'), new RegExp(`:${started.port}/`));
     const health = await fetch(`${started.url}api/v1/health`).then((response) => response.json());
     assert.equal(health.status, 'ok');
-    assert.equal(health.app, 'Shall Control Center');
+    // Dynamic on the runtime brand default so the CLI test covers both the
+    // legacy Shall Control Center and canonical Vanthor brand slices.
+    assert.equal(health.app, loadBrand(paths.dataDir).appName);
 
     const statusRunning = await runCli(['status', '--json'], env);
     assert.equal(statusRunning.code, 0, statusRunning.stderr);
