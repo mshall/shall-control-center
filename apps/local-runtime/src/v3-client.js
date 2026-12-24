@@ -32190,7 +32190,7 @@ function helpContextualHtml() {
   const data = s.contextData;
   const match = (data && Array.isArray(data.matches)) ? data.matches[0] : null;
   const invalid = Boolean(data && data.scopeInvalid === true);
-  const stateName = s.contextError ? 'error' : invalid ? 'invalid' : match ? 'ready' : data ? 'empty' : 'loading';
+  const stateName = s.contextError ? 'error' : invalid ? 'invalid' : match ? 'ready' : data ? 'empty' : (s.contextLoading ? 'loading' : 'empty');
   const legacyRef = entry ? `${entry.slug}#${entry.anchor}` : '';
   const matchDeepLink = match && typeof match.deepLink === 'string' && match.deepLink ? match.deepLink : '';
   const ref = matchDeepLink || legacyRef;
@@ -32519,7 +32519,7 @@ async function loadHelpContext(helpId) {
   const s = HELP_UI_STATE;
   if (!s.open) return;
   const id = String(helpId || '').trim();
-  if (!id) return;
+  if (!id) { s.contextLoading = false; helpRefresh(); return; }
   s.contextLoading = true; s.contextError = null;
   const seq = ++s.contextSeq;
   helpRefresh();
@@ -32678,16 +32678,25 @@ function helpClearSearch() {
 
 // Leave the contextual scope: the next (or current) search is the ordinary
 // unscoped /api/v1/help/search call, and the scope bar is removed.
-function helpClearScope() {
+// From a contextual card (ready, invalid, empty or error) "Search all help"
+// exits the context entirely — it resets the contextual state to the normal
+// unscoped Help home instead of leaving a scope-less alert/dead-end behind.
+async function helpClearScope() {
   const s = HELP_UI_STATE;
-  if (!s.scope) return Promise.resolve();
-  s.scope = null;
-  helpAnnounce(helpT('scopeCleared'));
+  const contextual = s.view === 'contextual';
+  if (!s.scope && !contextual) return;
   const query = String(s.query || '').trim();
-  if (query) return helpRunSearch(query);
+  s.scope = null;
+  if (contextual) {
+    helpGoHome();
+    if (query) { helpSetHelpQuery(query); await helpRunSearch(query); }
+    if (s.open) helpFocus('#v3-help-search');
+    return;
+  }
+  helpAnnounce(helpT('scopeCleared'));
+  if (query) { await helpRunSearch(query); if (s.open) helpFocus('#v3-help-search'); return; }
   helpRefresh();
   helpFocus('#v3-help-search');
-  return Promise.resolve();
 }
 
 function helpOpenerKey(el) {
@@ -32785,7 +32794,12 @@ function helpReassertBackgroundInert() {
 }
 
 function openHelpContextual(helpId, opts = {}) {
-  const id = String(helpId || '');
+  const id = String(helpId == null ? '' : helpId).trim();
+  if (!id) {
+    if (HELP_UI_STATE.open) { helpGoHome(); helpFocus('#v3-help-search'); }
+    else openHelpCenter({ opener: opts.opener || null });
+    return;
+  }
   if (!HELP_UI_STATE.open) { openHelpCenter({ helpId: id, opener: opts.opener || null }); return; }
   const s = HELP_UI_STATE;
   if (s.view !== 'contextual' || !s.contextual || s.contextual.helpId !== id) helpPushView();
@@ -32810,16 +32824,18 @@ async function openHelpCenter(opts = {}) {
   }
   const s = HELP_UI_STATE;
   const opener = opts.opener || (typeof document !== 'undefined' ? document.activeElement : null);
+  const requestedHelpId = opts.helpId == null ? '' : String(opts.helpId).trim();
   if (s.open) {
-    if (opts.helpId) openHelpContextual(opts.helpId, { opener });
+    if (requestedHelpId) openHelpContextual(requestedHelpId, { opener });
     else if (opts.ref) openHelpArticle(opts.ref, { skipPush: true });
+    else if (opts.helpId != null) { helpGoHome(); helpFocus('#v3-help-search'); }
     return;
   }
   s.open = true; s.locale = helpUiLocale(); s.opener = opener; s.openerKey = helpOpenerKey(opener); s.snapshot = helpCaptureSnapshot();
   s.stack = []; s.error = null; s.search = null; s.searchError = null; s.article = null; s.anchor = null; s.activeAnchor = null;
   s.contextual = null; s.query = ''; s.category = ''; s.searchLoading = false; s.articleLoading = false; s.loading = false;
   s.scope = null; s.contextData = null; s.contextError = null; s.contextLoading = false; s.contextSeq += 1;
-  if (opts.helpId) { s.view = 'contextual'; s.contextual = { helpId: String(opts.helpId), entry: helpContextualEntry(opts.helpId) }; s.scope = helpScopeForHelpId(opts.helpId); s.contextLoading = true; }
+  if (requestedHelpId) { s.view = 'contextual'; s.contextual = { helpId: requestedHelpId, entry: helpContextualEntry(requestedHelpId) }; s.scope = helpScopeForHelpId(requestedHelpId); s.contextLoading = true; }
   else if (opts.ref) s.view = 'article';
   else s.view = 'home';
   const host = (typeof document !== 'undefined') ? document.getElementById('v3-help-center') : null;
@@ -32832,7 +32848,7 @@ async function openHelpCenter(opts = {}) {
   const ok = await ensureHelpData();
   if (!s.open) return;
   if (!ok) s.contextLoading = false;
-  if (ok && opts.helpId) { s.scope = helpScopeForHelpId(opts.helpId); await loadHelpContext(opts.helpId); }
+  if (ok && requestedHelpId) { s.scope = helpScopeForHelpId(requestedHelpId); await loadHelpContext(requestedHelpId); }
   if (!s.open) return;
   if (ok && opts.ref) await openHelpArticle(opts.ref, { skipPush: true });
   if (!s.open) return;

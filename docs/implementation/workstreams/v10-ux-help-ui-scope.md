@@ -1,6 +1,6 @@
 # V10 UX-HELP-UI-SCOPE — wire the helpRuntime scoped search + context lookup into the Help Center UI (w695)
 
-**Status:** BUILT · FOCUSED TESTS GREEN EXCEPT 4 STALE v3-client HASH PINS (not edited) · LIVE SYNTHETIC LOOPBACK PASS 71/71 · Help review state unchanged (RED)
+**Status:** BUILT · FOCUSED TESTS GREEN EXCEPT 4 STALE v3-client HASH PINS (not edited) · LIVE SYNTHETIC LOOPBACK PASS 71/71 · w699 LIVE A11Y PASS_WITH_FINDINGS (69/69, 4 fixed on top) · Help review state unchanged (RED)
 **Task:** UX-HELP-UI-SCOPE · **Worker:** w695-help-ui-scope
 **Branch:** `swarm/help-ui-scope` · **Base / verified start:** `1b20f10ffc3e042dc0e9b7a00949055cf0ff883b`
 **Worktree:** `.worktrees/worker-695-help-ui-scope` · **As of:** 2026-12-24 (Asia/Dubai)
@@ -12,7 +12,7 @@
 | File | Change |
 | --- | --- |
 | `apps/local-runtime/src/v3-client.js` | Help Center UI only (inside the existing Help block): new i18n strings (EN+AR) for scope/error/empty states; `HELP_UI_STATE.scope/contextData/contextError/contextLoading/contextSeq`; `helpScopeForHelpId` (verified screen only), `helpScopeParams` (URLSearchParams), `helpScopeBarHtml`; `helpContextualHtml` now renders the runtime match section/deep link first and keeps the embedded answer below; `helpContextErrorHtml`; `loadHelpContext`; `helpClearScope`; scoped search params; scope echo fail-closed check (`help/scope-missing`, `help/scope-mismatch`); invalid/empty scope states; retry/clear-scope buttons; stack/back saves+restores scope+context data; close/home resets them; context request is only made when a loaded Help data session exists. |
-| `apps/local-runtime/test/v10-help-ui-scope-wiring.test.js` | **New** focused deterministic VM suite (9 tests): real helpRuntime via in-process fetch stand-in; no server/socket. |
+| `apps/local-runtime/test/v10-help-ui-scope-wiring.test.js` | **New** focused deterministic VM suite (13 tests: 9 original + 4 w699 follow-up regressions F1/F2/F2-empty/F3): real helpRuntime via in-process fetch stand-in; no server/socket. |
 | `apps/local-runtime/test/v10-help-new-ui-anchors-audit.test.js` | Test-only: the audit counts the Help block `api()` call sites; 4 → 5 and asserts the new site is the read-only `/api/v1/help/context?` route. Nothing weakened. |
 | `apps/local-runtime/test/v10-help-ui-wire.test.js` | Live harness maintenance only: stale expectations 26 → 30 home/nav articles and search total 14 → 21 (current v1.4.6 help source / w667 content; harness failed there on the base before what this slice changed). Added two w695 screenshots (contextual card at 390 px and dark theme) in the same harness. No assertion removed/loosened. |
 | `apps/local-runtime/test/v10-h04-helpcenter-a11y.test.js` | Live audit route allowlist: the four read-only help routes → the five now read (adds `/api/v1/help/context`); check key renamed `onlyReadOnlyHelpRoutesWereCalled`. Not run live in this slice (see limits). |
@@ -33,7 +33,7 @@
 - **Safe HTML/RTL/a11y:** all match/section/deep-link/error/invalid-key text goes through the existing `esc()`; no raw runtime string becomes markup. `dir="auto"` for localized text, `dir="ltr"` for ids/deep links; dialog still sets dir/lang. Announcement via `helpAnnounce` on load/empty; focus returns to the title after a late context load (and to the error alert on failure); the scope clear button is a labelled native button inside the existing dialog.
 - **Local-only fallback:** the two client-embedded extras not in `interactiveEntries` (`approvals.action-required`, `schedules.executor`) still show their local answer with an explicit "runtime context lookup returned no registry match… did not widen" note; no fake match is rendered.
 
-## 3. New focused tests — `v10-help-ui-scope-wiring.test.js` (9/9 pass)
+## 3. New focused tests — `v10-help-ui-scope-wiring.test.js` (13/13 pass)
 
 Deterministic Node VM of the real v3-client Help block; `fetch` is an in-process stand-in calling the real `createHelpRuntime()` functions (the same code the Hono routes call). No socket, browser, Keychain, credentials or external origin.
 
@@ -48,9 +48,13 @@ Deterministic Node VM of the real v3-client Help block; `fetch` is an in-process
 | HELP-SCOPE-07 | context 503 graceful + escaped message + retry succeeds; search 503 graceful + retry succeeds in same scope; no widening while failing. |
 | HELP-SCOPE-08 | injected `<img>/<script>/<b onmouseover>` in title/articleTitle/section/deepLink/invalidKeys all escaped, no raw tags; deep-link attribute fully escaped. |
 | HELP-SCOPE-09 | embedded-only helpId keeps local answer with explicit no-match note; source identity 30/101 unchanged; HELP_CONTEXTUAL exactly the 101 pure-registry ids; Help block has no external URL, no raw `fetch`, no mutating helper, only the five `/api/v1/help/*` GET call sites; no new `data-help-trigger`/`data-help-id` in the contextual markup. |
+| HELP-SCOPE-10 | **w699 F2**: invalid contextual scope → Search all help resets view/context/scope to normal unscoped Help home (no stale alert), then an unscoped search works with no helpId/screen params. |
+| HELP-SCOPE-11 | **w699 F2-empty**: unknown contextual helpId empty state → Search all help resets context to home; unscoped search returns rows; a second clear is a harmless no-op. |
+| HELP-SCOPE-12 | **w699 F1**: clearing scope with an active query re-runs the unscoped search and restores `document.activeElement` to `#v3-help-search`; contextual Search all help also focuses it. |
+| HELP-SCOPE-13 | **w699 F3**: whitespace-only `#help-id=%20%20` (and direct whitespace helpId/contextual calls) normalizes to a non-loading unscoped home; no `/context` request; no data + not loading is never a loading loop. |
 
 ```
-node --test apps/local-runtime/test/v10-help-ui-scope-wiring.test.js   → 9 tests · 9 pass · 0 fail
+node --test apps/local-runtime/test/v10-help-ui-scope-wiring.test.js   → 13 tests · 13 pass · 0 fail
 ```
 
 ## 4. Verification
@@ -58,14 +62,14 @@ node --test apps/local-runtime/test/v10-help-ui-scope-wiring.test.js   → 9 tes
 ```
 # focused V10 help/UI/a11y suites (incl. new file; live opt-in tests skipped by default)
 cd apps/local-runtime && node --test test/v10-help*.test.js test/v10-h0*.test.js test/v10-ux-help-search*.test.js
-→ 182 tests · 167 pass · 4 fail · 11 skipped
+→ 186 tests · 171 pass · 4 fail · 11 skipped
 # the 4 failures are the pre-existing evidence pins that still record the PRE-change v3-client hash/size:
 #   v10-h08-help-ui-inventory-validation.test.js  SW-527 validation evidence — v3ClientSha256
 #   v10-help-new-ui-triggers.test.js             SW-527 pins — v3ClientSha256
-#   v10-help-pwr-v145-independent.test.js        AUDIT-01 (client byte count 2847906 → 2864743)
+#   v10-help-pwr-v145-independent.test.js        AUDIT-01 (client byte count 2847906 → 2865675)
 #   v10-help-pwr-v145-independent.test.js        AUDIT-09 (v3ClientSha256)
 # They are intentionally NOT refreshed: assignment says do not edit pins/evidence.
-# Final client sha256 7e311674e4cc24cdd175875810efd8f6bef4f930b255055d243f3cc4e7eac4b0, 2864743 bytes (base was 7a472df9… / 2847906 bytes).
+# Final client sha256 (after w699 follow-up) 906baa7656529a7c60d96d847ea0c17a46411fb2b8e4ebf3f2c827972f5c4f36, 2865675 bytes (base was 7a472df9… / 2847906 bytes).
 node --check apps/local-runtime/src/v3-client.js      → OK
 node scripts/secret-scan.mjs                           → passed: 2431 tracked text files, 0 findings (includes untracked via --others)
 git diff --check                                       → clean
@@ -97,7 +101,7 @@ route allow-list was updated for the new read-only GET `/context`. Default a11y 
 
 ## 5. Limits / follow-ups
 
-- **4 stale evidence pins fail** until the lead/owner refreshes the v3-client SHA/byte pins (the assignment forbade editing pins). No product test failed; the other 167 focused tests (including all 9 new ones) pass.
+- **4 stale evidence pins fail** until the lead/owner refreshes the v3-client SHA/byte pins (the assignment forbade editing pins). No product test failed; the other 171 focused tests (including all 13 new ones) pass.
 - **27 other tests outside the help glob may also pin v3-client SHA** (e.g. `v10-pwr-readonly-ui`, `v10-p108-*-ui-validation`, `v10-qa01-*`, `v65-a11y-matrix`) — not run; plan a pin refresh in integration.
 - **Not a human/VoiceOver accessibility certification**; automated DOM + existing a11y calibration only. A11y live Chromium run not executed here (harness allowlist updated but unverified live).
 - **No help content / helpId / hook / review state change.** Help stays `reviewed:false`, 18 critical pending, RED, unreviewed; no claim of review/release.
@@ -105,3 +109,17 @@ route allow-list was updated for the new read-only GET `/context`. Default a11y 
 - Back restores a pushed view's own scope/context snapshot (by design, Back returns to the scoped context even after a clear in a later search view). Clearing scope while staying in the current search re-runs unscoped as described.
 - Scope `screen` only reaches the request when the article is tagged for the current route; a route not tagged (or an unknown helpId) sends helpId only / fails closed as above.
 - No external origins; all help requests are relative `/api/v1/help/*` GET via the shared `api()` wrapper; live evidence help paths contain only those five routes.
+
+
+## 6. w699 independent live a11y follow-up (fix commit on top of 768e53f5)
+
+w699 returned PASS_WITH_FINDINGS for 768e53f5: 69/69 live checks, 4 findings. All four are fixed in `v3-client.js` only, on top of the prior commit; no audit file, evidence pin, R01 or ledger was edited. Regressions: HELP-SCOPE-10..13 above (new suite 13/13 pass; focused suites 186 tests · 171 pass · 4 fail (same stale v3-client pins) · 11 skipped).
+
+| w699 finding | Fix |
+| --- | --- |
+| **F2 Medium** invalid contextual scope `Search all help` only nulled `scope` — invalid alert stayed, scope bar vanished, remaining clear buttons inert | `helpClearScope` is now async and scope-aware of the view: from a `contextual` view (invalid, empty, error, ready) it calls `helpGoHome()` first — clearing contextual/contextData/contextError/contextLoading, stack, query, scope — then, if a query existed, re-runs it unscoped; otherwise shows normal Help home with the search input focused. No scope-less invalid card or inert control can remain. |
+| **F2-empty Medium** same dead-end after unknown `#help-id=` empty state | Same `helpClearScope` reset; HELP-SCOPE-11 proves a normal unscoped search then returns the real corpus and a second clear is a no-op. |
+| **F1 Low** clear scope with active query worked but focus fell to BODY | After `await helpRunSearch(query)` the clear path now calls `helpFocus('#v3-help-search')`; the contextual reset path also focuses the search input after `helpGoHome()`. HELP-SCOPE-12 installs a focus stub and asserts `document.activeElement.id === 'v3-help-search'`. |
+| **F3 Low** whitespace-only `#help-id=%20%20` left a forever `loading` contextual state (no /context, no error/Retry) | `openHelpCenter`/`openHelpContextual` trim the helpId; a trimmed-empty id is treated as "no contextual id" (plain unscoped Help home; if Help open, go home + focus search). `loadHelpContext('')` clears loading and refreshes, and `helpContextualHtml` only shows `loading` when `contextLoading` is true (otherwise safe empty). HELP-SCOPE-13 covers hash + direct whitespace + loading fallback. |
+
+Post-fix client sha256 `906baa7656529a7c60d96d847ea0c17a46411fb2b8e4ebf3f2c827972f5c4f36`, 2865675 bytes.
