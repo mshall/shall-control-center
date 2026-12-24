@@ -47,7 +47,7 @@ const ARTIFACT = sha256('w556-lows-artifact');
 const BUILD_TIME = '2026-12-23T12:30:00.000+04:00';
 
 const PLAN = Object.freeze({
-  appName: 'Shall Control Center Beta',
+  appName: 'Vanthor Beta',
   bundleId: 'com.shall.controlcenter.beta',
   profileName: 'shall-control-center-beta',
   port: 3999,

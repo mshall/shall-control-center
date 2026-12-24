@@ -48,21 +48,21 @@ const CHANNEL_PLANS = {
     bundleId: 'com.shall.controlcenter.personal',
     profileName: 'shall-control-center',
     port: 3995,
-    appName: 'Shall Control Center',
+    appName: 'Vanthor',
   },
   development: {
     channel: 'development',
     bundleId: 'com.shall.controlcenter.dev',
     profileName: 'shall-control-center-dev',
     port: 3996,
-    appName: 'Shall Control Center Dev',
+    appName: 'Vanthor Dev',
   },
   beta: {
     channel: 'beta',
     bundleId: 'com.shall.controlcenter.beta',
     profileName: 'shall-control-center-beta',
     port: 3999,
-    appName: 'Shall Control Center Beta',
+    appName: 'Vanthor Beta',
   },
 };
 
@@ -115,7 +115,7 @@ function packagedFixture(t, options = {}) {
 
   const channel = options.channel ?? 'stable';
   const plan = CHANNEL_PLANS[channel]
-    ?? { ...CHANNEL_PLANS.stable, channel, appName: 'Shall Control Center' };
+    ?? { ...CHANNEL_PLANS.stable, channel, appName: 'Vanthor' };
   const placement = options.placement ?? {
     channel,
     bundleId: plan.bundleId,
@@ -189,7 +189,7 @@ function packagedFixture(t, options = {}) {
     stagingOnly: false,
     source: { commit: COMMIT, branch: 'main', trackedDirty: sourceTrackedDirty },
     verification: { codesignVerified: hasSigning ? codesignVerified : null },
-    dmg: { file: 'Shall-Control-Center-3.1.0.dmg', size: 1234, sha256: DMG_SHA },
+    dmg: { file: 'Vanthor-3.1.0.dmg', size: 1234, sha256: DMG_SHA },
     app: {
       directory: `${appName}.app`,
       fileCount: 1,
@@ -418,7 +418,7 @@ test('source checkout route facts stay Unknown: build/commit/channel/artifact/ma
   const pkgVersion = readJson(path.join(REPO_ROOT, 'package.json')).version;
   const health = {
     status: 'ok',
-    app: 'Shall Control Center',
+    app: 'Vanthor',
     version: pkgVersion,
     time: NOW_ISO,
     dataProfile: { id: 'shall-control-center', dataDir: `/Users/example/${SENTINEL}` },

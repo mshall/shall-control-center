@@ -220,7 +220,7 @@ function appLikeDeps(root, overrides = {}) {
     runtimeRoot: root,
     health: () => ({
       status: 'ok',
-      app: 'shall-control-center',
+      app: 'Vanthor',
       version: '0.1.0',
       dataDir: `/Users/w449-private/${SENTINEL}/data`,
       extraField: SENTINEL,

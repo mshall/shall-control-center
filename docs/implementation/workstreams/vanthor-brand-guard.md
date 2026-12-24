@@ -4,7 +4,7 @@
 > **Scope:** `scripts/branding/check-legacy-branding.mjs`, `scripts/branding/allowlist.json`, `apps/local-runtime/test/vanthor-brand-guard.test.js`, this record; integration edits only in `scripts/local/pipeline.mjs` and `apps/local-runtime/test/v10-local-pipeline.test.js`.
 > **Isolation:** local-only; no push, PR, merge, fetch, GitHub call, Kiorly, network, credentials, Keychain, live data, deploy or spend. Base `ceec52326149c96ffb39345fc14c515e673fa40d`, branch `swarm/vanthor-brand-guard`, worktree `.worktrees/worker-707-brand-guard`.
 > **Headline:** a dependency-free local guard now detects the retired product identity in tracked text files, requires reviewed exact-path exceptions, and reports the real baseline — **4060 findings in 527 files: 4024 unallowed, 36 allowlisted**. The guard exits 1 on this repository; migration is intentionally incomplete and no broad allowlist was added.
-> **Follow-up (2026-12-25):** `VANTHOR-HISTORICAL-ALLOWLIST` added 198 reviewed historical-evidence entries (BG-003..BG-200) under [vanthor-historical-allowlist-policy.md](./vanthor-historical-allowlist-policy.md). Current guard result: exit 1, 4,125 findings — 2,891 allowlisted, 1,234 unallowed in 326 files; 200 entries, 0 errors, 0 unused. The baseline below is the original build snapshot and is superseded for counts.
+> **Follow-up (2026-12-25):** `VANTHOR-HISTORICAL-ALLOWLIST` added 198 reviewed historical-evidence entries (BG-003..BG-200) under [vanthor-historical-allowlist-policy.md](./vanthor-historical-allowlist-policy.md). `VANTHOR-TESTS-COMPAT` added 153 reviewed test-only `compatibility-fixture` entries (BG-201..BG-353) and migrated 18 test files to canonical Vanthor copy under [vanthor-tests-compat.md](./vanthor-tests-compat.md), leaving 0 unallowed findings under `apps/**/test` + `packages/**/test`. Current guard result: exit 1, 3,858 findings — 3,504 allowlisted, 354 unallowed in 109 files; 353 entries, 0 errors, 0 unused. The baseline below is the original build snapshot and is superseded for counts.
 
 ## What was added
 
@@ -195,3 +195,20 @@ Reviewed historical-evidence entries were added under [vanthor-historical-allowl
 - **New scope (198 files / 2,855 findings):** `reports/evidence/**` (82 files), `reports/*.md` (4), `reports/screenshots/phase2-visual-qa.json` (1, lead-approved), 21 dated `docs/implementation/*.md` audit/evidence snapshots (56 findings), and 90 historical `docs/implementation/workstreams/*.md` logs (624 findings). All are `category: historical-evidence`, `owner: Lead`, low-risk wording, `migrationStrategy: preserve historical evidence; do not rewrite`, exact path only, no variant/expires.
 - **Kept unallowed:** 38 current/uncertain implementation docs (167 findings) plus guides/help/evaluation, product/source/tests/scripts/packaging/root metadata. In particular `CURRENT_CHECKPOINT.md` and `MASTER_SPECIFICATION.md` are NOT allowlisted and still need migration. Full exclusions are listed in the policy record.
 - No guard-script or schema change was required; no product, guide or source file was allowlisted. Verification and residual bucket counts are in the policy record.
+
+## Follow-up — VANTHOR-TESTS-COMPAT (2026-12-25)
+
+Test-suite compatibility pass recorded in [vanthor-tests-compat.md](./vanthor-tests-compat.md): 18 test files updated to canonical Vanthor display copy (70 occurrences), 153 exact-path test-only `compatibility-fixture` entries (BG-201..BG-353) for 613 remaining test-only stable identifiers/compat fixtures. All entries matched; 0 errors, 0 unused, 0 expired.
+
+| Measure | Before | After |
+|---|---:|---:|
+| allowlist entries | 200 | 353 |
+| compatibility-fixture entries | 0 | 153 |
+| findings / allowlisted / unallowed | 3,928 / 2,891 / 1,037 | 3,858 / 3,504 / 354 |
+| files with unallowed findings | 264 | 109 |
+| unallowed under apps/**/test + packages/**/test | 683 in 155 files | 0 |
+| guard exit code | 1 | 1 |
+
+- New entries: BG-201..BG-353, all `category: compatibility-fixture`, `owner: Lead`, exact test path, no variant/expires/wildcard. All 153 paths are under `apps/**/test` or `packages/**/test`; no product source, current doc or guide is allowlisted.
+- New policy test: `apps/local-runtime/test/vanthor-tests-compat-policy.test.js` (5/5 pass) pins test-only scope, contiguity, zero unallowed test findings and the three explicit backward-compat display-label files; `vanthor-historical-allowlist.test.js` was adjusted to account for the new category (historical ids/shape unchanged).
+- Residual: 354 unallowed findings in 109 non-test files remain; the guard still exits 1 and this pass does not claim repository-wide migration complete. No guard script, schema, pin, R01, ledger or evidence file changed.

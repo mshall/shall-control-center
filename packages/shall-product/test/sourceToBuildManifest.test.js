@@ -115,8 +115,8 @@ function baseCandidate() {
       ],
     },
     artifacts: [
-      { name: 'Shall-Control-Center-10.0.0-arm64.dmg', format: 'dmg', os: 'darwin', arch: 'arm64', size: 123456789, sha256: '8'.repeat(64) },
-      { name: 'Shall-Control-Center-10.0.0-win-x64.zip', format: 'zip', os: 'win32', arch: 'x64', size: 98765432, sha256: '9'.repeat(64) },
+      { name: 'Vanthor-10.0.0-arm64.dmg', format: 'dmg', os: 'darwin', arch: 'arm64', size: 123456789, sha256: '8'.repeat(64) },
+      { name: 'Vanthor-10.0.0-win-x64.zip', format: 'zip', os: 'win32', arch: 'x64', size: 98765432, sha256: '9'.repeat(64) },
     ],
     signing: { mode: 'developer-id', developerId: true, notarized: true, verified: true },
     buildEnvironment: {
@@ -1027,8 +1027,8 @@ test('candidate evidence is normalized deterministically: sorted manifests, deri
   assert.deepEqual(manifest.dependencies.packages.map((pkg) => pkg.name), ['@shall/shall-product', 'hono']);
   assert.deepEqual(manifest.schemaState.migrations.map((migration) => migration.id), ['0001_init', '0002_two']);
   assert.deepEqual(manifest.artifacts.map((artifact) => artifact.name), [
-    'Shall-Control-Center-10.0.0-arm64.dmg',
-    'Shall-Control-Center-10.0.0-win-x64.zip',
+    'Vanthor-10.0.0-arm64.dmg',
+    'Vanthor-10.0.0-win-x64.zip',
   ]);
   assert.equal(manifest.source.fileCount, 2);
   assert.equal(manifest.source.totalBytes, 1234 + 4567);

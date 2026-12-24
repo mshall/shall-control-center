@@ -317,7 +317,7 @@ test('V6.4 owner-log leak check allows owner self-log growth but rejects temp-en
   ].join('\n');
   const fullMarkers = [
     ['tempEnvelopeBase', '/tmp/shall-v64-channel-isolation-test-envelope'],
-    ['devAppName', 'Shall Control Center Dev'],
+    ['devAppName', 'Vanthor Dev'],
   ];
   const deltaMarkers = [
     ...fullMarkers,

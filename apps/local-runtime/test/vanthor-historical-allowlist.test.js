@@ -16,7 +16,8 @@ const ROOT = path.resolve(HERE, '../../..');
 const ALLOWLIST_REL = 'scripts/branding/allowlist.json';
 const allowlist = JSON.parse(readFileSync(path.join(ROOT, ALLOWLIST_REL), 'utf8'));
 const historical = allowlist.entries.filter((entry) => entry.category === 'historical-evidence');
-const otherReviewed = allowlist.entries.filter((entry) => entry.category !== 'historical-evidence');
+const compatibility = allowlist.entries.filter((entry) => entry.category === 'compatibility-fixture');
+const otherReviewed = allowlist.entries.filter((entry) => entry.id === 'BG-001' || entry.id === 'BG-002');
 
 // Reviewed historical scope only. Everything else stays unallowed.
 const ACTIVE_DOCS_KEPT_UNALLOWED = [
@@ -88,7 +89,7 @@ test('the two pre-existing self-artifact entries are preserved and historical en
 });
 
 test('historical entries are sorted by exact repo-relative path with deterministic contiguous ids', () => {
-  const added = allowlist.entries.slice(2);
+  const added = historical;
   assert.deepEqual(
     added.map((entry) => entry.path),
     [...added.map((entry) => entry.path)].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)),
@@ -104,17 +105,33 @@ test('current product, status, spec and guide documents are never allowlisted', 
   for (const filePath of ACTIVE_DOCS_KEPT_UNALLOWED) {
     assert.ok(!allowedPaths.has(filePath), `${filePath} must remain unallowed`);
   }
-  for (const filePath of allowedPaths) {
+  for (const entry of allowlist.entries) {
+    const filePath = entry.path;
     assert.ok(!filePath.startsWith('docs/guides/'), filePath);
     for (const prefix of ACTIVE_PREFIXES_KEPT_UNALLOWED) {
+      // VANTHOR-TESTS-COMPAT: reviewed compatibility-fixture entries may live
+      // only under apps/**/test or packages/**/test; product src and docs stay excluded.
+      if (prefix === 'packages/'
+        && entry.category === 'compatibility-fixture'
+        && /^(apps|packages)\/.+\/test\//.test(filePath)) continue;
       assert.ok(!filePath.startsWith(prefix), `${filePath} must not be allowlisted`);
     }
     assert.notEqual(filePath, 'README.md');
     assert.notEqual(filePath, 'AGENTS.md');
     if (filePath.startsWith('apps/')) {
-      assert.equal(filePath, 'apps/local-runtime/test/vanthor-brand-guard.test.js');
+      assert.ok(
+        filePath === 'apps/local-runtime/test/vanthor-brand-guard.test.js'
+          || (entry.category === 'compatibility-fixture' && /^apps\/.+\/test\//.test(filePath)),
+        `${filePath} must be the guard self-test or a reviewed compatibility test fixture`,
+      );
+    }
+    if (filePath.startsWith('packages/')) {
+      assert.equal(entry.category, 'compatibility-fixture', filePath);
+      assert.match(filePath, /^packages\/.+\/test\//, filePath);
     }
   }
+  assert.ok(compatibility.length > 0, 'expected reviewed compatibility-fixture entries');
+  assert.ok(compatibility.every((entry) => /^(apps|packages)\/.+\/test\//.test(entry.path)));
 });
 
 test('the real guard accepts every allowlist entry with zero errors, errors on nothing, and no unused entry', () => {
