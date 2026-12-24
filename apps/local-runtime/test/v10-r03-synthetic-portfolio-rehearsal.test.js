@@ -1240,11 +1240,17 @@ function snapshotWorkingState(tempRoot) {
 }
 
 function collectFullTreeManifest(root) {
-  const lines = walkFiles(root, { includeGit: true }).map((entry) => {
-    if (entry.type === 'symlink') return `symlink\t${entry.path}\t${readlinkSync(entry.abs)}`;
-    const stat = lstatSync(entry.abs);
-    return `file\t${entry.path}\t${sha256File(entry.abs)}\t${(stat.mode & 0o777).toString(8)}`;
-  }).sort();
+  const lines = walkFiles(root, { includeGit: true })
+    // `.git/hooks/*.sample` are Git installation templates, not rehearsal
+    // state: Git 2.54 ships sendemail-validate.sample while Git 2.39 does not.
+    // Exclude that template directory so the committed file count is portable;
+    // every other `.git` metadata/state file stays in the digest.
+    .filter((entry) => !entry.path.includes('/.git/hooks/'))
+    .map((entry) => {
+      if (entry.type === 'symlink') return `symlink\t${entry.path}\t${readlinkSync(entry.abs)}`;
+      const stat = lstatSync(entry.abs);
+      return `file\t${entry.path}\t${sha256File(entry.abs)}\t${(stat.mode & 0o777).toString(8)}`;
+    }).sort();
   return { digest: sha256Hex(lines.join('\n')), fileCount: lines.length };
 }
 

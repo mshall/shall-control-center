@@ -640,7 +640,11 @@ test('L4 --plan is validated, plan-only, and never invokes docker build/run (fak
     const cleanCheckout = r.plan.steps.find((item) => item.id === 'clean-checkout');
     assert.ok(cleanCheckout);
     assert.ok(cleanCheckout.command.includes(`checkout -B ${L4_CHECKOUT_BRANCH} '${r.sha}'`));
-    for (const id of ['clean-clone-at-exact-sha', 'non-detached-local-branch', 'clean-working-tree', 'no-submodule-network-init']) {
+    for (const id of [
+      'clean-clone-at-exact-sha', 'non-detached-local-branch', 'clean-working-tree', 'no-submodule-network-init',
+      'nonroot-node-user', 'node-home-env', 'playwright-cache-node-home', 'workdir-not-work-substring',
+      'checkout-owned-by-node', 'lsof-installed', 'container-refuses-root',
+    ]) {
       const check = r.planValidation.checks.find((item) => item.id === id);
       assert.ok(check, `missing plan validation check: ${id}`);
       assert.equal(check.ok, true, `plan validation check failed: ${id}`);
@@ -650,12 +654,27 @@ test('L4 --plan is validated, plan-only, and never invokes docker build/run (fak
     assert.match(dockerfile, /^FROM node:24-bookworm$/m);
     assert.match(dockerfile, /npm ci --ignore-scripts --no-audit --no-fund/);
     assert.match(dockerfile, /node_modules\/playwright-core\/cli\.js install --with-deps chromium/);
+    // GitHub-runner parity: non-root node user from /shall-control-center, HOME/cache under node HOME.
+    assert.match(dockerfile, /^WORKDIR \/shall-control-center$/m);
+    assert.doesNotMatch(dockerfile, /^WORKDIR \/work$/m);
+    assert.match(dockerfile, /^USER node$/m);
+    assert.match(dockerfile, /^ENV HOME=\/home\/node$/m);
+    assert.match(dockerfile, /^ENV PLAYWRIGHT_BROWSERS_PATH=\/home\/node\/\.cache\/ms-playwright$/m);
+    assert.match(dockerfile, /COPY --chown=node:node \. \./);
+    assert.match(dockerfile, /chown -R node:node \/shall-control-center \/home\/node\/\.cache/);
+    assert.match(dockerfile, /apt-get install[^\n]*\blsof\b/);
+    const userLines = [...dockerfile.matchAll(/^USER\s+(\S+)\s*$/gm)].map((match) => match[1]);
+    assert.equal(userLines[userLines.length - 1], 'node');
+
     const containerScript = r.plan.containerScript.content;
     assert.match(containerScript, /node scripts\/secret-scan\.mjs/);
     assert.match(containerScript, /run-budgeted-tests\.mjs/);
     assert.match(containerScript, /apps\/local-runtime\/test\/\*\.test\.js packages\/\*\/test\/\*\.test\.js/);
     assert.match(containerScript, /git archive --format=tar\.gz --prefix=shall-control-center\//);
     assert.match(containerScript, /scripts\/shall\.mjs --version/);
+    assert.match(containerScript, /if \[ "\$\(id -u\)" -eq 0 \]/);
+    assert.match(containerScript, /PLAYWRIGHT_BROWSERS_PATH:-\$\{HOME:-\/nonexistent\}\/\.cache\/ms-playwright/);
+    assert.match(containerScript, /refusing to run as root/i);
 
     const containerCommands = r.plan.containerCommands.map((item) => item.command).join('\n');
     assert.match(containerCommands, /run-budgeted-tests\.mjs -- node --test --test-concurrency=2 --test-timeout=120000 apps\/local-runtime\/test\/\*\.test\.js packages\/\*\/test\/\*\.test\.js/);

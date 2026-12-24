@@ -5,18 +5,26 @@ set -euo pipefail
 
 cd "$(dirname "$0")/../.."
 
-echo "[l4] node $(node --version); concurrency=${L4_TEST_CONCURRENCY:-2} timeout=${L4_TEST_TIMEOUT_MS:-120000}"
+echo "[l4] user=$(id -un) uid=$(id -u) node $(node --version) HOME=${HOME:-} workdir=$PWD; concurrency=${L4_TEST_CONCURRENCY:-2} timeout=${L4_TEST_TIMEOUT_MS:-120000}"
+
+if [ "$(id -u)" -eq 0 ]; then
+  echo "[l4] refusing to run as root: chmod 000 unreadable-file parity requires the non-root node user (set by the Dockerfile USER node)" >&2
+  exit 2
+fi
 
 node -e 'const major = Number(process.versions.node.split(".")[0]); if (major !== 24) { console.error("L4 requires Node 24, got " + process.version); process.exit(1); }'
 
 # Mirror the CI Chromium detection: prefer a system Chromium when present,
-# otherwise fall back to the Playwright-managed browser cache.
+# otherwise fall back to the Playwright-managed browser cache. The image sets
+# HOME=/home/node and PLAYWRIGHT_BROWSERS_PATH=/home/node/.cache/ms-playwright
+# (non-root), so this must never fall back to root's cache dir.
+CHROME_CACHE="${PLAYWRIGHT_BROWSERS_PATH:-${HOME:-/nonexistent}/.cache/ms-playwright}"
 CHROME=""
 for candidate in /usr/bin/google-chrome /usr/bin/google-chrome-stable /usr/bin/chromium /usr/bin/chromium-browser; do
   if [ -x "$candidate" ]; then CHROME="$candidate"; break; fi
 done
 if [ -z "$CHROME" ]; then
-  CHROME="$(find "${HOME:-/root}/.cache/ms-playwright" -maxdepth 5 -type f -name chrome -perm -u+x 2>/dev/null | head -n 1 || true)"
+  CHROME="$(find "$CHROME_CACHE" -maxdepth 5 -type f -name chrome -perm -u+x 2>/dev/null | head -n 1 || true)"
 fi
 if [ -n "$CHROME" ]; then
   export SHALL_CHROME_PATH="$CHROME"
