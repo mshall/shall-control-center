@@ -34,7 +34,7 @@ import {
 import { renderRichResponse, createViewPreferences, createRichController } from '/v3/render/index.js';
 import {
   richMessagePrefix, renderRichMessageOutput, richMarkdownFilename, richChatKey,
-  selectionIntersects, captureRichFocus, restoreRichFocus,
+  selectionIntersects, captureRichFocus, restoreRichFocus, richStabilizeBlockIds,
 } from './richResponses.js';
 // Shall Control Center V3.0 browser shell.
 // No external dependencies or CDN imports. All data comes from the same
@@ -1162,6 +1162,10 @@ function workspaceTreeBuildModel() {
   wt.model = wt.snapshot
     ? createWorkspaceTreeModel(wt.snapshot, { windowId: wt.windowId })
     : null;
+  // w664 §6: the view is per-window persisted state now. Adopt it after every
+  // build so a reload / second window shows the saved smart view and the
+  // search/roving helpers all read the same effective view.
+  if (wt.model) wt.view = wt.model.view;
   return wt.model;
 }
 
@@ -1194,6 +1198,7 @@ function ensureWorkspaceTreeHost() {
     workspaceTreeListenersBound = true;
     host.addEventListener('click', handleWorkspaceTreeClick);
     host.addEventListener('change', handleWorkspaceTreeChange);
+    host.addEventListener('input', handleWorkspaceTreeInput);
     host.addEventListener('keydown', handleWorkspaceTreeKeydown);
     host.addEventListener('contextmenu', handleWorkspaceTreeContextMenu);
     host.addEventListener('pointerdown', handleWorkspaceTreePointerDown);
@@ -1285,12 +1290,18 @@ function renderWorkspaceTree() {
     else if (more && more.dataset) restoreKey = more.dataset.treeMore;
     else if (unpin && unpin.dataset) restoreKey = unpin.dataset.treeUnpin;
   }
+  // The search field lives inside the host, so host.innerHTML replaces it while
+  // the reader is typing. Remember the caret (not just focus) across that.
+  const searchFocused = focused && typeof focused.matches === 'function'
+    && focused.matches('[data-tree-search-input]')
+    ? { start: focused.selectionStart, end: focused.selectionEnd } : null;
   const dnd = wt.dnd;
   const html = renderWorkspaceTreePaneHtml(model, {
     view: wt.view,
     route,
     activeKey,
-    focusKey: model ? treeRovingKey(model, { view: wt.view, focusKey: wt.focusKey, selectedId: model.selection ? model.selection.selectedId : null, activeKey }) : null,
+    searchQuery: model ? model.searchQuery : '',
+    focusKey: model ? treeRovingKey(model, { view: wt.view, searchQuery: model.searchQuery, focusKey: wt.focusKey, selectedId: model.selection ? model.selection.selectedId : null, activeKey }) : null,
     menuKey: wt.menuKey,
     menu: Boolean(wt.menuKey),
     menuHtml: workspaceTreeMenuMarkup(),
@@ -1309,7 +1320,15 @@ function renderWorkspaceTree() {
   workspaceTreeRestoreScroll(host);
   if (previousScroll > 0 && typeof host.scrollTop === 'number') host.scrollTop = previousScroll;
   if (wt.menuKey) { workspaceTreePositionMenu(); workspaceTreeFocusMenu(); }
-  else if (restoreKey && !(wt.dnd && wt.dnd.phase === 'dragging')) workspaceTreeFocusRow(restoreKey);
+  else if (searchFocused) {
+    const next = typeof host.querySelector === 'function' ? host.querySelector('#wt-search-input') : $('#wt-search-input');
+    if (next && typeof next.focus === 'function') {
+      try { next.focus({ preventScroll: true }); } catch { try { next.focus(); } catch { /* focus optional */ } }
+      if (typeof next.setSelectionRange === 'function') {
+        try { next.setSelectionRange(searchFocused.start, searchFocused.end); } catch { /* range optional */ }
+      }
+    }
+  } else if (restoreKey && !(wt.dnd && wt.dnd.phase === 'dragging')) workspaceTreeFocusRow(restoreKey);
 }
 
 async function loadWorkspaceTree(options = {}) {
@@ -1394,15 +1413,22 @@ function workspaceTreeSelect(key) {
   return workspaceTreeSaveWindow({ selection: { selectedId: key } });
 }
 
-function workspaceTreeSetView(view) {
+async function workspaceTreeSetView(view) {
   const wt = workspaceTreeStoreState();
   if (!TREE_UI_VIEW_IDS.includes(view)) return;
   wt.view = view; wt.menuKey = null; wt.focusKey = null;
-  if (view === 'all_workspaces' && wt.model && wt.model.workspaceId) {
-    workspaceTreeSaveWindow({ workspaceId: null });
-  } else {
-    renderWorkspaceTree();
+  const patch = { view };
+  if (view === 'all_workspaces' && wt.model && wt.model.workspaceId) patch.workspaceId = null;
+  // A debounced search edit may still be pending. Flush it in the same
+  // window-state patch instead of racing two writes against one revision.
+  if (workspaceTreeSearchTimer) {
+    clearTimeout(workspaceTreeSearchTimer); workspaceTreeSearchTimer = null;
+    const input = $('#wt-search-input');
+    if (input && typeof input.value === 'string' && input.value !== (wt.model ? wt.model.searchQuery : '')) patch.searchQuery = input.value;
   }
+  const res = await workspaceTreeSaveWindow(patch);
+  if (res && !res.__error) wt.view = wt.model ? wt.model.view : view;
+  else { if (wt.model && wt.model.view) wt.view = wt.model.view; renderWorkspaceTree(); }
 }
 
 function workspaceTreeSetMode(mode) {
@@ -1819,6 +1845,15 @@ async function handleWorkspaceTreeClick(e) {
   const wtState = workspaceTreeStoreState();
   if (wtState.suppressClick) { wtState.suppressClick = false; e.preventDefault?.(); e.stopPropagation?.(); return; }
   const target = e.target;
+  const clearSearch = target.closest('[data-tree-search-clear]');
+  if (clearSearch) {
+    e.preventDefault?.();
+    workspaceTreeCancelSearchTimer();
+    await workspaceTreeSaveWindow({ searchQuery: '' });
+    const input = $('#wt-search-input');
+    if (input && typeof input.focus === 'function') { try { input.focus(); } catch { /* focus optional */ } }
+    return;
+  }
   const unpinButton = target.closest('[data-tree-unpin]');
   if (unpinButton && unpinButton.dataset && unpinButton.dataset.treeUnpin) {
     e.preventDefault?.();
@@ -1837,7 +1872,7 @@ async function handleWorkspaceTreeClick(e) {
   const more = target.closest('[data-tree-more]');
   if (more) { e.preventDefault?.(); workspaceTreeOpenMenu(more.dataset.treeMore); return; }
   const viewButton = target.closest('[data-tree-view]');
-  if (viewButton) { e.preventDefault?.(); workspaceTreeSetView(viewButton.dataset.treeView); return; }
+  if (viewButton) { e.preventDefault?.(); await workspaceTreeSetView(viewButton.dataset.treeView); return; }
   const modeButton = target.closest('[data-tree-mode]');
   if (modeButton) { e.preventDefault?.(); if (!modeButton.disabled) workspaceTreeSetMode(modeButton.dataset.treeMode); return; }
   const undoButton = target.closest('[data-tree-undo]');
@@ -1856,6 +1891,27 @@ async function handleWorkspaceTreeClick(e) {
     e.preventDefault?.();
     await workspaceTreeOpen(key);
   }
+}
+
+// Debounced search persistence for the tree pane (w664 §6). The persisted
+// query lives in window.searchQuery; rendering stays in the pure UI module.
+let workspaceTreeSearchTimer = null;
+function workspaceTreeCancelSearchTimer() {
+  if (workspaceTreeSearchTimer) { clearTimeout(workspaceTreeSearchTimer); workspaceTreeSearchTimer = null; }
+}
+
+function handleWorkspaceTreeInput(e) {
+  const input = e && e.target;
+  if (!input || typeof input.matches !== 'function' || !input.matches('[data-tree-search-input]')) return;
+  const wt = workspaceTreeStoreState();
+  if (!wt.model) return;
+  if (workspaceTreeSearchTimer) clearTimeout(workspaceTreeSearchTimer);
+  const value = String(input.value || '');
+  workspaceTreeSearchTimer = setTimeout(() => {
+    workspaceTreeSearchTimer = null;
+    if (!workspaceTreeStoreState().model) return;
+    workspaceTreeSaveWindow({ searchQuery: value });
+  }, 180);
 }
 
 async function handleWorkspaceTreeChange(e) {
@@ -1926,12 +1982,14 @@ function handleWorkspaceTreeKeydown(e) {
   if (e.key === 'End') { e.preventDefault?.(); focusKey(keys[keys.length - 1]); return; }
   if (e.key === 'ArrowRight') {
     e.preventDefault?.();
+    if (model.search && model.search.active) return; // flat search hits have no children to expand
     if (node.collapsible && !(model.expandedIds || []).includes(node.key)) { workspaceTreeToggleExpansion(node.key); return; }
     if (node.children && node.children.length) focusKey(node.children[0].key);
     return;
   }
   if (e.key === 'ArrowLeft') {
     e.preventDefault?.();
+    if (model.search && model.search.active) return; // flat search hits have no parent row to collapse to
     if (node.collapsible && (model.expandedIds || []).includes(node.key)) { workspaceTreeToggleExpansion(node.key); return; }
     if (node.parentId) focusKey(node.parentId);
     return;
@@ -2407,6 +2465,11 @@ function handleWorkspaceTreePointerDown(e) {
   const model = wt.model;
   if (!model || !model.index) return;
   if (wt.view !== 'all_workspaces' && wt.view !== 'tree') return;
+  // Search hits are flat result rows, not tree items: arming the 500 ms menu
+  // above is fine, but a pointer drag must never start from a hit. An active
+  // persisted query renders search results for every view (an optimistic view
+  // switch included), so the effective query — not the view id — is the gate.
+  if (model.search && model.search.active) return;
   const node = model.index[key];
   if (!node || node.kind === 'workspace' || node.archived) return;
   workspaceTreeDrag = {
@@ -4217,6 +4280,46 @@ function richMessageOutputHtml(m) {
   return esc(m.output_text || '');
 }
 
+// w674 F1 — pre-w665 Table/Original choices live under the renderer's
+// content-hash block ids, while the live controller (createRichController)
+// applies preferences by the stable ordinal id. Applying the controller alone
+// would therefore reset a legacy "original" choice to the default "table".
+// At the first observation of a message, translate the legacy key for the
+// CURRENT render into its stable id (one-time, persisted); an explicit stable
+// key always wins and the superseded content-hash key is removed so it cannot
+// revive for an older streamed snapshot.
+function richMigrateLegacyPreferences(m) {
+  if (!m || typeof m.output_text !== 'string' || !m.output_text) return 0;
+  if (typeof richStabilizeBlockIds !== 'function' || typeof renderRichResponse !== 'function') return 0;
+  const prefs = richPreferences();
+  const snap = prefs.snapshot();
+  const blocks = snap && snap.blocks && typeof snap.blocks === 'object' ? snap.blocks : null;
+  if (!blocks) return 0;
+  const prefix = richMessagePrefix(m.id);
+  const head = `${prefix}-`;
+  const legacyIds = new Set(Object.keys(blocks).filter(
+    (key) => key.startsWith(head) && /^[0-9a-f]{16}(?:-\d+)?$/.test(key.slice(head.length)),
+  ));
+  if (!legacyIds.size) return 0;
+  let raw;
+  try { raw = renderRichResponse(m.output_text, { blockIdPrefix: prefix }); } catch { return 0; }
+  if (!raw || !Array.isArray(raw.blockIds) || !raw.blockIds.length) return 0;
+  let stable;
+  try { stable = richStabilizeBlockIds(raw, prefix); } catch { return 0; }
+  const stableEntries = stable && Array.isArray(stable.blockIds) ? stable.blockIds : [];
+  let migrated = 0;
+  for (let i = 0; i < raw.blockIds.length; i += 1) {
+    const legacyId = raw.blockIds[i] && raw.blockIds[i].id;
+    const stableId = stableEntries[i] && stableEntries[i].id;
+    if (!legacyId || !stableId || !legacyIds.has(legacyId)) continue;
+    const legacyView = blocks[legacyId];
+    if (legacyView !== 'table' && legacyView !== 'original') continue;
+    if (prefs.getStoredView(stableId) === null && prefs.setView(stableId, legacyView)) migrated += 1;
+    prefs.clearBlock(legacyId);
+  }
+  return migrated;
+}
+
 function richOutputContainerHtml(m, innerHtml) {
   const prefix = typeof richMessagePrefix === 'function' ? richMessagePrefix(m.id) : 'rich';
   return `<div dir="auto" class="rich-response" data-rich-output="${esc(m.id)}" data-rich-prefix="${esc(prefix)}">${innerHtml}</div>`;
@@ -4253,6 +4356,10 @@ function richBindChatOutputs(root) {
         clipboard: richClipboardAdapter(),
         onError: () => {},
       });
+      try {
+        const message = state.messages.find((x) => String(x.id) === String(id));
+        if (message) richMigrateLegacyPreferences(message);
+      } catch { /* preference migration is best-effort; the controller still applies the default */ }
       controller.applyPreferences();
       richControllers.set(id, controller);
     } catch { /* leave the server-rendered HTML usable without the controller */ }
@@ -4319,6 +4426,7 @@ function richPatchChat(shell) {
       if (selectionIntersects(out)) { richChatPendingRefresh = true; continue; }
       const focusKey = typeof captureRichFocus === 'function' ? captureRichFocus(out) : null;
       try { out.innerHTML = richMessageOutputHtml(m); } catch { return false; }
+      try { richMigrateLegacyPreferences(m); } catch { /* keep the new DOM usable */ }
       const controller = richControllers.get(key);
       if (controller && typeof controller.applyPreferences === 'function') {
         try { controller.applyPreferences(); } catch { /* keep the new DOM usable */ }
