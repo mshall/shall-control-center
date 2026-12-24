@@ -421,7 +421,7 @@ function mergeCommandArgs(files) {
 // R-W: prior workflow invariants, re-established independently
 // ---------------------------------------------------------------------------
 
-test('R-W1 workflow: only PR-number runs cancel; preserve every main/dispatch run; release untouched; no skip-ci', () => {
+test('R-W1 workflow: only PR-number runs cancel; preserve every manual dispatch run; release concurrency untouched; no skip-ci', () => {
   const block = /^concurrency:\n((?: {2}.*\n)+)/m.exec(ciText)?.[1];
   assert.ok(block, 'top-level concurrency block exists');
   assert.match(block, /group: ci-\$\{\{ github\.event_name == 'pull_request' && format\('pr-\{0\}', github\.event\.pull_request\.number\) \|\| format\('run-\{0\}', github\.run_id\) \}\}/);
@@ -433,7 +433,7 @@ test('R-W1 workflow: only PR-number runs cancel; preserve every main/dispatch ru
   assert.doesNotMatch(ciText, /\[skip ci\]|skip-ci/i);
   assert.doesNotMatch(ciText, /^\s+paths(?:-ignore)?:/m);
   assert.match(ciText, /FORCE_FULL: 'false'/);
-  assert.match(ciText, /on:\n {2}push:\n {4}branches: \[main\]\n {2}pull_request:\n {2}workflow_dispatch:/);
+  assert.match(ciText, /^on:\n {2}workflow_dispatch:/m);
 });
 
 test('R-W2 workflow: sequential chain, token only in the two write jobs, timeouts/Node24/caches/900s/docs-only retained', () => {

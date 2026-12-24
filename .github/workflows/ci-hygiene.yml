@@ -1,11 +1,13 @@
 name: ci-hygiene
 
-# Low-frequency stuck/superseded run audit for Shall only. It uses an explicit
+# LOCAL-FIRST · DORMANT MANUAL MODE (owner steer 2026-12-24)
+# The hourly scheduled audit is suspended: this workflow is workflow_dispatch
+# only and must not be dispatched until the owner confirms closure and
+# explicitly requests final qualification. The stale-run audit tooling below
+# stays dormant, ready for that authorized transition. It uses an explicit
 # repository allowlist and workflow allowlist (ci/security only) so releases,
 # deployments and all other repositories are never touched.
 on:
-  schedule:
-    - cron: '23 * * * *'
   workflow_dispatch:
 
 permissions:
