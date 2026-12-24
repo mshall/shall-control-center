@@ -34,6 +34,28 @@ export function registerMarketplaceRoutes(app, { db, actorFor }) {
     } catch (error) { return bad(c, error); }
   });
 
+  app.get('/api/v1/marketplace/favorites', (c) => {
+    try { return c.json({ items: registry.listFavorites(actorFor?.(c) ?? 'owner') }); } catch (error) { return bad(c, error); }
+  });
+  app.post('/api/v1/marketplace/favorites', async (c) => {
+    try { const body = await c.req.json(); return c.json(registry.addFavorite(actorFor?.(c) ?? 'owner', body?.assetId)); } catch (error) { return bad(c, error); }
+  });
+  app.post('/api/v1/marketplace/favorites/remove', async (c) => {
+    try { const body = await c.req.json(); return c.json(registry.removeFavorite(actorFor?.(c) ?? 'owner', body?.assetId)); } catch (error) { return bad(c, error); }
+  });
+  app.get('/api/v1/marketplace/collections', (c) => {
+    try { return c.json({ items: registry.listCollections(actorFor?.(c) ?? 'owner') }); } catch (error) { return bad(c, error); }
+  });
+  app.post('/api/v1/marketplace/collections', async (c) => {
+    try { const body = await c.req.json(); return c.json(registry.createCollection(body?.name, actorFor?.(c) ?? 'owner'), 201); } catch (error) { return bad(c, error); }
+  });
+  app.get('/api/v1/marketplace/collections/:id', (c) => {
+    try { return c.json({ items: registry.listCollection(c.req.param('id')) }); } catch (error) { return bad(c, error); }
+  });
+  app.post('/api/v1/marketplace/collections/:id/items', async (c) => {
+    try { const body = await c.req.json(); return c.json(registry.addToCollection(c.req.param('id'), body?.assetId)); } catch (error) { return bad(c, error); }
+  });
+
   app.post('/api/v1/marketplace/assets/:id/status', async (c) => {
     try {
       const body = await c.req.json();

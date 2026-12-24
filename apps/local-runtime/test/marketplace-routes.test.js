@@ -36,3 +36,19 @@ test('register + list + get via the marketplace routes', async () => {
   const bad = await routes['POST /api/v1/marketplace/assets'](ctx({}, {}, { name: 'x', category: 'vibes' }));
   assert.equal(bad.status, 400);
 });
+
+test('favorites and collections routes', async () => {
+  const { routes, ctx } = setup();
+  const created = await routes['POST /api/v1/marketplace/assets'](ctx({}, {}, { name: 'fav', category: 'ui_component', visibilityScope: 'global' }));
+  const id = created.data.id;
+  await routes['POST /api/v1/marketplace/favorites'](ctx({}, {}, { assetId: id }));
+  const favs = await routes['GET /api/v1/marketplace/favorites'](ctx({}));
+  assert.equal(favs.data.items.length, 1);
+  const coll = await routes['POST /api/v1/marketplace/collections'](ctx({}, {}, { name: 'Kit' }));
+  assert.equal(coll.status, 201);
+  await routes['POST /api/v1/marketplace/collections/:id/items'](ctx({ id: coll.data.id }, {}, { assetId: id }));
+  const items = await routes['GET /api/v1/marketplace/collections/:id'](ctx({ id: coll.data.id }));
+  assert.equal(items.data.items.length, 1);
+  const missing = await routes['POST /api/v1/marketplace/collections/:id/items'](ctx({ id: 'nope' }, {}, { assetId: id }));
+  assert.equal(missing.status, 400);
+});
