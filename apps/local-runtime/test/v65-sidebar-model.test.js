@@ -167,10 +167,10 @@ test('V6.5 sidebar model: groups render in the exact IA order and modes/work/too
   assert.equal(group(model, 'tools').label, 'Tools');
   assert.equal(group(model, 'account').label, 'Account');
 
-  assert.deepEqual(SIDEBAR_MODES.map((mode) => mode.label), ['Chat', 'Code', 'Game Studio']);
-  assert.equal(SIDEBAR_MODES.length, 3);
-  assert.deepEqual(labels(group(model, 'modes').items), ['Chat', 'Code', 'Game Studio']);
-  assert.deepEqual(ids(group(model, 'modes').items), ['mode:chat', 'mode:code', 'mode:game']);
+  assert.deepEqual(SIDEBAR_MODES.map((mode) => mode.label), ['Chat', 'Code', 'Game Studio', 'Marketplace']);
+  assert.equal(SIDEBAR_MODES.length, 4);
+  assert.deepEqual(labels(group(model, 'modes').items), ['Chat', 'Code', 'Game Studio', 'Marketplace']);
+  assert.deepEqual(ids(group(model, 'modes').items), ['mode:chat', 'mode:code', 'mode:game', 'mode:marketplace']);
   assert.equal(entry(model, 'mode:game').label, 'Game Studio');
   assert.equal(entry(model, 'mode:chat').view, 'chat');
 
@@ -615,8 +615,8 @@ test('V6.5 sidebar model: focus order follows the visual IA and keyboard resolut
   const order = model.focusOrder;
   assert.equal(order[0], 'brand');
   assert.equal(order.at(-1), 'account');
-  assert.deepEqual(order.slice(order.indexOf('mode:chat'), order.indexOf('mode:chat') + 3), ['mode:chat', 'mode:code', 'mode:game']);
-  assert.equal(order.indexOf('quick:new'), order.indexOf('mode:game') + 1);
+  assert.deepEqual(order.slice(order.indexOf('mode:chat'), order.indexOf('mode:chat') + 4), ['mode:chat', 'mode:code', 'mode:game', 'mode:marketplace']);
+  assert.equal(order.indexOf('quick:new'), order.indexOf('mode:marketplace') + 1);
   assert.equal(order[order.indexOf('toggle:work') + 1], 'work:goals');
   assert.equal(order[order.indexOf('toggle:pinned') + 1], 'conversation:c1');
   assert.equal(order[order.indexOf('toggle:projects') + 1], 'project:p1');

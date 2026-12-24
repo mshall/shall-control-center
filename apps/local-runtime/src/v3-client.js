@@ -92,6 +92,7 @@ function ensureStatusBadges() {
 }
 const VIEW_META = {
   home: ['Home', 'What changed, what is running and what needs you'],
+  marketplace: ['Marketplace', 'Discover and reuse approved assets, templates and skills'],
   chat: ['Chat', 'Think, delegate and verify in one calm workspace'],
   code: ['Code', 'Engineering workspace with projects, execution and evidence'],
   game: ['Game Studio', 'Original games from concept to playable builds'],
@@ -141,6 +142,7 @@ const VIEW_META = {
 };
 const VIEW_META_AR = {
   home: ['الرئيسية', 'ما الذي تغيّر، وما الذي يعمل الآن، وما يحتاج إليك'],
+  marketplace: ['المتجر', 'اكتشف وأعد استخدام الأصول والقوالب والمهارات المعتمدة'],
   chat: ['المحادثة', 'فكّر ووكّل وتحقق في مساحة عمل واحدة هادئة'],
   code: ['الكود', 'مساحة هندسية فيها المشاريع والتنفيذ والأدلة'],
   game: ['استوديو الألعاب', 'ألعاب أصلية من الفكرة إلى نسخ قابلة للعب'],
@@ -578,8 +580,9 @@ const PRIMARY_TABS = [
   { id: 'chat', label: 'Chat', icon: '◌' },
   { id: 'code', label: 'Code', icon: '⌘' },
   { id: 'game', label: 'Game Studio', icon: '✦' },
+  { id: 'marketplace', label: 'Marketplace', icon: '◈' },
 ];
-const PRIMARY_LABELS_AR = { chat: 'الدردشة', code: 'الكود', game: 'استوديو الألعاب' };
+const PRIMARY_LABELS_AR = { chat: 'الدردشة', code: 'الكود', game: 'استوديو الألعاب', marketplace: 'المتجر' };
 const MODE_META = {
   simple: { label: 'Simple', description: 'Calm conversational workspace. Advanced tools stay out of the way.' },
   professional: { label: 'Professional', description: 'Engineering panels and agent tools alongside the same conversation.' },
@@ -3284,7 +3287,7 @@ function closeSidebar(reason = 'dismiss') {
 // Boot / navigation — one authoritative experienceRoute state
 // ---------------------------------------------------------------------------
 const WORKSPACE_STORAGE_KEY = 'shall.v3.workspaceId';
-const EXPERIENCE_IDS = ['chat', 'code', 'game'];
+const EXPERIENCE_IDS = ['chat', 'code', 'game', 'marketplace'];
 
 function readStored(key) { try { return localStorage.getItem(key); } catch { return null; } }
 function storeValue(key, value) { try { if (value == null) localStorage.removeItem(key); else localStorage.setItem(key, value); } catch { /* localStorage is only a reload convenience mirror */ } }
@@ -3961,6 +3964,33 @@ function sidebarProjectRequiredHtml(title, body) {
   return sidebarViewEmptyHtml(title, body, '<button class="btn small" data-view="chat">Open chat</button>');
 }
 
+async function openMarketplaceDetail(id) {
+  const el = $('#v3-view'); if (!el) return;
+  try {
+    const it = await api('/api/v1/marketplace/assets/' + encodeURIComponent(id));
+    if (!authContentAllowed()) return;
+    el.innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>${esc(it.name)}</h2><p>${esc(it.description || '')}</p></div><button class="btn small" type="button" data-view="marketplace">Back</button><button class="btn small" type="button" data-marketplace-fav="${esc(it.id)}">★ Favorite</button></div><p>${esc(it.category)} · ${esc(it.source_provider)}${it.source_ref ? ' · ' + esc(it.source_ref) : ''} · v${esc(it.version)} · ${esc(it.status)} · ${esc(it.validation_status)}</p><p>Visibility: ${esc(it.visibility_scope)}</p><p>Tags: ${esc((it.tags || []).join(', '))}</p></div>`;
+  } catch (error) {
+    el.innerHTML = sidebarViewEmptyHtml('Marketplace', 'Could not load this asset.');
+  }
+}
+async function loadMarketplaceView() {
+  const el = $('#v3-view'); if (!el) return;
+  try {
+    const q = state.marketplaceQuery || '';
+    const cat = state.marketplaceCategory || '';
+    const favOnly = !!state.marketplaceFavOnly;
+    const data = favOnly ? await api('/api/v1/marketplace/favorites') : await api('/api/v1/marketplace/assets?scope=global&limit=200' + (q ? '&q=' + encodeURIComponent(q) : '') + (cat ? '&category=' + encodeURIComponent(cat) : ''));
+    if (!authContentAllowed()) return;
+    const items = Array.isArray(data?.items) ? data.items : [];
+    const cards = items.length
+      ? items.map((it) => `<button type="button" class="card" data-marketplace-detail="${esc(it.id)}"><h3>${esc(it.name)}</h3><p>${esc(it.description || '')}</p><p><small>${esc(it.category)} · ${esc(it.source_provider)} · v${esc(it.version)}</small></p></button>`).join('')
+      : '<div class="empty"><h3>No assets yet</h3><p>Register an asset through the marketplace API to see it here.</p></div>';
+    el.innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>${esc(viewMetaFor('marketplace')[0])}</h2><p>${esc(viewMetaFor('marketplace')[1])}</p></div></div><button type="button" class="btn small" data-marketplace-fav-view="${favOnly ? 'all' : 'fav'}">${favOnly ? 'All assets' : 'Favorites'}</button><form id="v3-marketplace-search-form" class="row"><input id="v3-marketplace-search" name="q" value="${esc(q)}" placeholder="Search assets" aria-label="Search assets"><select id="v3-marketplace-category" name="category" aria-label="Filter by category"><option value="">All categories</option>${['ui_component','website_template','mobile_template','3d_asset','motion_vfx','game_asset','design_system','code_library','project_starter','ai_skill','workflow','plugin_integration','ai_development'].map((c) => `<option value="${c}"${cat===c?' selected':''}>${c}</option>`).join('')}</select><button class="btn small" type="submit">Search</button></form><form id="v3-marketplace-register-form" class="row"><input name="name" placeholder="Asset name" required aria-label="Asset name"><select name="category" aria-label="Asset category">${['ui_component','website_template','mobile_template','3d_asset','motion_vfx','game_asset','design_system','code_library','project_starter','ai_skill','workflow','plugin_integration','ai_development'].map((c) => `<option value="${c}">${c}</option>`).join('')}</select><input name="description" placeholder="Description" aria-label="Description"><select name="visibility" aria-label="Visibility"><option value="private">private</option><option value="project">project</option><option value="workspace">workspace</option><option value="shared">shared</option><option value="global">global</option></select><button class="btn small" type="submit">Register</button></form>${cards}</div>`;
+  } catch (error) {
+    el.innerHTML = sidebarViewEmptyHtml('Marketplace', 'The marketplace API is not enabled in this build (set SHALL_MARKETPLACE=1) or could not be reached.');
+  }
+}
 async function loadGoalsView() {
   if (!state.projectId) { $('#v3-view').innerHTML = sidebarProjectRequiredHtml('Choose a project to see Goals', 'Goals are project-scoped outcomes. Pick an explicit project to see its goals.'); return; }
   await loadGoals({ silent: true });
@@ -4126,6 +4156,7 @@ async function loadCurrentView() {
     else if (state.view === 'code-files') await loadCodeFilesView();
     else if (state.view === 'code-changes') await loadCodeChangesView();
     else if (state.view === 'code-tests') await loadCodeTestsView();
+    else if (state.view === 'marketplace') await loadMarketplaceView();
     else if (state.view === 'game-overview' || state.view === 'game-gdd' || state.view === 'game-assets'
       || state.view === 'game-builds' || state.view === 'game-play' || state.view === 'game-workforce') await loadGameSubView(state.view);
     else if (state.view === 'backlog') await loadBacklog();
@@ -30274,6 +30305,9 @@ function handleViewClick(e) {
     dispatchAuthAction(t.dataset.authAction); return;
   }
   if (state.auth.blocked) return;
+  if (t.dataset.marketplaceDetail) { openMarketplaceDetail(t.dataset.marketplaceDetail).catch(() => {}); return; }
+  if (t.dataset.marketplaceFavView) { state.marketplaceFavOnly = t.dataset.marketplaceFavView === 'fav'; loadMarketplaceView().catch(() => {}); return; }
+  if (t.dataset.marketplaceFav) { api('/api/v1/marketplace/favorites', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ assetId: t.dataset.marketplaceFav }) }).then(() => toast('Added to favorites')).catch(() => toast('Could not add favorite')); return; }
   if (t.dataset.copyMarkdown !== undefined) { richCopyMessageMarkdown(t.dataset.copyMarkdown).catch(() => {}); return; }
   if (t.dataset.exportMarkdown !== undefined) { richExportMessageMarkdown(t.dataset.exportMarkdown); return; }
   if (handleGoalActionClick(t)) return;
@@ -31318,6 +31352,23 @@ function bindStatic() {
     }
   });
   viewEl.addEventListener('submit', (e) => {
+    if (state.view === 'marketplace' && e.target && e.target.id === 'v3-marketplace-register-form') {
+      if (typeof e.preventDefault === 'function') e.preventDefault();
+      const f = e.target.elements;
+      const body = { name: String(f.name?.value || '').trim(), category: String(f.category?.value || ''), description: String(f.description?.value || ''), visibilityScope: String(f.visibility?.value || 'private') };
+      if (body.visibilityScope === 'project' || body.visibilityScope === 'workspace') body.scopeId = state.projectId || state.workspaceId || '';
+      api('/api/v1/marketplace/assets', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).then(() => loadMarketplaceView()).catch(() => {});
+      return;
+    }
+    if (state.view === 'marketplace' && e.target && e.target.id === 'v3-marketplace-search-form') {
+      if (typeof e.preventDefault === 'function') e.preventDefault();
+      const inp = $('#v3-marketplace-search');
+      state.marketplaceQuery = inp ? String(inp.value || '').trim() : '';
+      const sel = $('#v3-marketplace-category');
+      state.marketplaceCategory = sel ? String(sel.value || '') : '';
+      loadMarketplaceView().catch(() => {});
+      return;
+    }
     if (state.view === 'settings' && e.target && e.target.id === 'v3-v7-limit-form') {
       if (typeof e.preventDefault === 'function') e.preventDefault();
       saveSettingsV7Limit().catch(() => {});

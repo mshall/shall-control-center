@@ -12,7 +12,7 @@
 // or from retained per-experience local state. There is no second source of
 // truth for "active".
 
-export const EXPERIENCES = Object.freeze(['chat', 'code', 'game']);
+export const EXPERIENCES = Object.freeze(['chat', 'code', 'game', 'marketplace']);
 
 export const EXPERIENCE_META = Object.freeze({
   chat: Object.freeze({
@@ -27,9 +27,13 @@ export const EXPERIENCE_META = Object.freeze({
     id: 'game', label: 'Game Studio', accessibleLabel: 'Game Studio experience',
     description: 'Original games from concept to playable builds',
   }),
+  marketplace: Object.freeze({
+    id: 'marketplace', label: 'Marketplace', accessibleLabel: 'Shall Marketplace experience',
+    description: 'Discover and reuse approved assets, templates and skills',
+  }),
 });
 
-export const EXPERIENCE_HOME_VIEW = Object.freeze({ chat: 'chat', code: 'code', game: 'game' });
+export const EXPERIENCE_HOME_VIEW = Object.freeze({ chat: 'chat', code: 'code', game: 'game', marketplace: 'marketplace' });
 export const SNAPSHOT_VERSION = 1;
 export const DEFAULT_HISTORY_LIMIT = 200;
 export const ACCESSIBILITY_LABELS = Object.freeze({
@@ -620,11 +624,7 @@ function repairRetainedCandidate(base, flags, auth) {
 }
 
 function freezeExperiences(experiences) {
-  return Object.freeze({
-    chat: experiences.chat,
-    code: experiences.code,
-    game: experiences.game,
-  });
+  return Object.freeze(Object.fromEntries(EXPERIENCES.map((experience) => [experience, experiences[experience]])));
 }
 
 function buildNavigationState(route, experiences, history, historyLimit) {
