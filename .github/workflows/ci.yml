@@ -1,18 +1,26 @@
 name: ci
 
+# LOCAL-FIRST · DORMANT MANUAL / FINAL-QUALIFICATION MODE (owner steer 2026-12-24)
+# Development is local-first: routine Shall Actions, timed uploads, auto-push,
+# capacity polling, train leases and scheduled dispatches are suspended.
+# This workflow is workflow_dispatch only: no push or pull request event starts
+# a hosted workload. Do not dispatch it until the owner confirms closure and
+# explicitly requests final qualification. The jobs, checks, admission and
+# train tooling below are preserved dormant for that later authorized
+# transition. Rollback is a single revert of this commit.
 on:
-  push:
-    branches: [main]
-  pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
 
-# PR runs for the same PR number cancel superseded PR runs only. Main pushes
-# and manual dispatches get a unique group per run id, so every main push
-# verification is preserved (including pending runs: no shared group can
+# Dormant concurrency logic, preserved unchanged for an authorized transition.
+# PR runs for the same PR number would cancel superseded PR runs only. Main
+# pushes and manual dispatches get a unique group per run id, so every main
+# push verification is preserved (including pending runs: no shared group can
 # replace a pending run). Release has its own non-cancelling concurrency group.
+# In this manual-only mode a workflow_dispatch run falls through to the unique
+# run_id group, so a dispatch never replaces a pending run.
 concurrency:
   group: ci-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || format('run-{0}', github.run_id) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}

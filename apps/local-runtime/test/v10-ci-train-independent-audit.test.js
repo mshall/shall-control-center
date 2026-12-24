@@ -263,7 +263,7 @@ function makeLease(fake, clock, overrides = {}) {
 // AUDIT-W: workflow structure against the steer
 // ---------------------------------------------------------------------------
 
-test('AUDIT-W1 ci.yml: only PR-number runs cancel; main/workflow_dispatch get unique per-run_id groups; release untouched', () => {
+test('AUDIT-W1 ci.yml: only PR-number runs cancel; main/workflow_dispatch get unique per-run_id groups; release concurrency untouched', () => {
   const match = /^concurrency:\n((?: {2}.*\n)+)/m.exec(ciText);
   assert.ok(match, 'top-level concurrency block exists');
   const block = match[1];
@@ -283,8 +283,9 @@ test('AUDIT-W1 ci.yml: only PR-number runs cancel; main/workflow_dispatch get un
   assert.match(releaseText, /concurrency:\n {2}group: release-\$\{\{ github\.ref \}\}\n {2}cancel-in-progress: false/);
   assert.doesNotMatch(releaseText, /cancel-in-progress: \$\{\{/);
 
-  // No paths filter or skip-ci escape hatch: every main push still triggers ci.
-  assert.match(ciText, /on:\n {2}push:\n {4}branches: \[main\]\n {2}pull_request:\n {2}workflow_dispatch:/);
+  // No paths filter or skip-ci escape hatch. Local-first dormant mode: the
+  // only trigger is the manual workflow_dispatch (push/pull_request removed).
+  assert.match(ciText, /^on:\n {2}workflow_dispatch:/m);
   assert.doesNotMatch(ciText, /\[skip ci\]|skip-ci/i);
   assert.doesNotMatch(ciText, /^\s+paths(?:-ignore)?:/m);
   assert.match(ciText, /FORCE_FULL: 'false'/);

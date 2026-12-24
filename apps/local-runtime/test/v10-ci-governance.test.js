@@ -16,10 +16,9 @@ const hygiene = read('.github/workflows/ci-hygiene.yml');
 const dependabot = read('.github/dependabot.yml');
 const budget = JSON.parse(read('.github/ci-budget.json'));
 
-test('CI workflow: one trigger set, hard timeouts, PR-only cancellation by PR number, single secret scan', () => {
-  assert.match(ci, /pull_request:/);
-  assert.match(ci, /push:\s*\n\s+branches: \[main\]/);
-  assert.match(ci, /workflow_dispatch:/);
+test('CI workflow: local-first manual-only trigger, hard timeouts, dormant PR-only cancellation logic, single secret scan', () => {
+  assert.match(ci, /^on:\n {2}workflow_dispatch:\n/m);
+  assert.doesNotMatch(ci, /^ {2}(?:push|pull_request|pull_request_target|schedule|repository_dispatch|workflow_call):/m);
   assert.match(ci, /concurrency:\s*\n\s+group: ci-\$\{\{ github\.event_name == 'pull_request' && format\('pr-\{0\}', github\.event\.pull_request\.number\) \|\| format\('run-\{0\}', github\.run_id\) \}\}\s*\n\s+cancel-in-progress: \$\{\{ github\.event_name == 'pull_request' \}\}/);
   assert.match(ci, /name: classify-changes[\s\S]*?timeout-minutes: 5/);
   assert.match(ci, /name: secret-scan[\s\S]*?timeout-minutes: 5/);
@@ -27,8 +26,9 @@ test('CI workflow: one trigger set, hard timeouts, PR-only cancellation by PR nu
   assert.equal((ci.match(/run: node scripts\/secret-scan\.mjs/g) || []).length, 1);
   assert.doesNotMatch(security, /pull_request:/);
   assert.doesNotMatch(security, /branches: \[main\]/);
-  assert.match(security, /schedule:/);
-  assert.match(security, /workflow_dispatch:/);
+  assert.match(security, /^on:\n {2}workflow_dispatch:\n/m);
+  assert.doesNotMatch(security, /^ {2}schedule:/m);
+  assert.doesNotMatch(security, /^\s*(?:-\s*)?cron:/m);
   assert.match(security, /timeout-minutes: 5/);
 });
 
@@ -46,16 +46,19 @@ test('CI workflow: Linux chrome, budgeted suite, dependency/browser caches, full
   assert.equal(budget.testConcurrency, 2);
 });
 
-test('release/hygiene workflows: releases never cancelled; stuck-run audit is scheduled, narrow and hard-limited', () => {
-  assert.match(release, /tags: \["v\*"\]/);
+test('release/hygiene workflows: releases never cancelled; stuck-run audit stays dormant, manual-only, narrow and hard-limited', () => {
+  assert.doesNotMatch(release, /^\s+tags:\s/m);
+  assert.match(release, /^on:\n {2}workflow_dispatch:\n/m);
+  assert.match(release, /^\s+if: \$\{\{ inputs\.approval == 'APPROVED-FROZEN-RELEASE-QUALIFICATION' \}\}$/m);
   assert.match(release, /concurrency:\s*\n\s+group: release-\$\{\{ github\.ref \}\}\s*\n\s+cancel-in-progress: false/);
   assert.match(release, /timeout-minutes: 30/);
   assert.match(release, /actions\/upload-artifact@v7/);
   assert.match(release, /actions\/checkout@v7/);
   assert.match(release, /actions\/setup-node@v7/);
   assert.match(release, /run-budgeted-tests\.mjs/);
-  assert.match(hygiene, /schedule:\s*\n\s+- cron:/);
-  assert.match(hygiene, /workflow_dispatch:/);
+  assert.doesNotMatch(hygiene, /^\s*schedule:/m);
+  assert.doesNotMatch(hygiene, /^\s*(?:-\s*)?cron:/m);
+  assert.match(hygiene, /^on:\n {2}workflow_dispatch:\n/m);
   assert.match(hygiene, /permissions:\s*\n\s+actions: write\s*\n\s+contents: read/);
   assert.match(hygiene, /timeout-minutes: 5/);
   assert.match(hygiene, /stale-run-audit\.mjs/);
