@@ -1684,7 +1684,7 @@ function renderPreviewBlock(ctx) {
       : `<p class="muted small" data-update-install-blocked="none">No active tasks (verified 0) and the consent is valid.</p>`;
     actionHtml = `<div class="update-center__panel" role="group" aria-labelledby="${id}-confirm-title" data-update-confirm="install">
       <h4 id="${id}-confirm-title">Confirm update to ${txt(preview.toVersion ?? 'the available version')}</h4>
-      <p>Install version ${txt(preview.toVersion ?? '')} now? Shall backs up the app and owner data first, then applies the staged candidate. Live owner data is not replaced. The one-time consent token is used once.</p>
+      <p>Install version ${txt(preview.toVersion ?? '')} now? Vanthor backs up the app and owner data first, then applies the staged candidate. Live owner data is not replaced. The one-time consent token is used once.</p>
       <p class="update-center__warning" data-update-rollback-warning>Rollback warning: rollback restores the previous app and keeps live owner data. It is refused if the update changed the data schema — the backup then stays for manual recovery. Rollback is never automatic.</p>
       ${renderIdleState(ctx)}
       ${blockedHtml}

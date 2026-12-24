@@ -1010,6 +1010,25 @@ test('manual guidance: restart/repair issues produce manual-only actions and nev
   assertValidPlan(mixed);
 });
 
+test('manual guidance copy speaks as Vanthor, never the retired standalone brand word', () => {
+  const guidanceIssues = ['version-mismatch', 'restart-required', 'runtime-not-running', 'runtime-starting', 'port-conflict', 'duplicate-runtime', 'duplicate-schedulers', 'crash-loop', 'bundle-missing', 'database-integrity', 'dependency-missing', 'lock-busy', 'login-item-mismatch', 'metadata-invalid'];
+  const texts = [];
+  for (const code of guidanceIssues) {
+    const action = planRepairs(makeInput([code])).actions[0];
+    texts.push(action.title, action.reasonText, ...action.steps);
+  }
+  const all = texts.join('\n');
+  assert.doesNotMatch(all, /\bShall\b/, 'manual guidance must not show the retired standalone brand word');
+  for (const expected of [
+    'quit Vanthor from its own menu',
+    'Diagnose Vanthor',
+    'installed Vanthor app',
+    'extra Vanthor windows',
+    'active Vanthor command',
+    'approve Vanthor',
+  ]) assert.ok(all.includes(expected), `missing canonical repair guidance: ${expected}`);
+});
+
 test('unknown faults fail closed: unknown/malformed issue codes are refused and never echoed', () => {
   const marker = ['sk-ant','SECRET_MARKER_never_echo_this_1234567890'].join('-');
   const plan = planRepairs(makeInput([marker]));

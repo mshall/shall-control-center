@@ -170,7 +170,7 @@ function makeScriptedModel({ calls, implement, correction, chatReply = 'unexpect
     calls.push({ chat: Boolean(chat) });
     if (chat) return chatReply;
     const firstUser = messages.find((message) => message.role === 'user')?.content ?? '';
-    const isCorrection = firstUser.includes('# Shall lifecycle correction task');
+    const isCorrection = firstUser.includes('# Vanthor lifecycle correction task');
     const spec = isCorrection ? correction : implement;
     const steps = [{ tool: 'write_file', args: { path: 'feature.mjs', content: spec.content } }];
     if (spec.writeTest !== false) steps.push({ tool: 'write_file', args: { path: 'test.mjs', content: TEST_JS } });
@@ -311,6 +311,7 @@ test('V7.1 P0-01 real evidence: LocalCodingAgent changed-file hashes + executed 
       const promptRows = () => db.prepare('SELECT * FROM prompt_runs WHERE project_id = ? ORDER BY created_at ASC, rowid ASC').all(projectId);
       assert.equal(promptRows().length, 1);
       assert.equal(promptRows()[0].mode, 'execute');
+      assert.match(promptRows()[0].prompt_text, /^# Vanthor lifecycle implement task/);
 
       await startAndIdle(runtime);
       let view = await getRun(runtime, headers, runId);
@@ -342,6 +343,7 @@ test('V7.1 P0-01 real evidence: LocalCodingAgent changed-file hashes + executed 
       const reviewPromptId = reviewAdvance.body.reviewState.promptId;
       const reviewPromptRow = db.prepare('SELECT * FROM prompt_runs WHERE id = ?').get(reviewPromptId);
       assert.equal(reviewPromptRow.mode, 'review');
+      assert.match(reviewPromptRow.prompt_text, /^# Vanthor independent lifecycle review/);
       await startAndIdle(runtime);
       view = await getRun(runtime, headers, runId);
       assert.equal(view.status, 'ready_for_integration', JSON.stringify(view.blockReason));

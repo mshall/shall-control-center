@@ -9,7 +9,7 @@ async function req(app, path, { method = 'GET', body } = {}) {
   return { status: res.status, body: data };
 }
 
-test('V5 Diagnose Shall HTTP: live checks, repair suggestions and project scope validation', async () => {
+test('V5 Diagnose Vanthor HTTP: live checks, repair suggestions and project scope validation', async () => {
   const runtime = setup(); const { app } = runtime;
   try {
     const project = (await req(app, '/api/v1/projects', { method: 'POST', body: { workspaceId: runtime.bootstrap.workspaceId, name: 'Diagnose Project' } })).body.project;
@@ -28,4 +28,17 @@ test('V5 Diagnose Shall HTTP: live checks, repair suggestions and project scope 
     const bad = await req(app, '/api/v1/health/diagnose?projectId=missing');
     assert.equal(bad.status, 404);
   } finally { runtime.db.close(); }
+});
+
+test('first-run bootstrap owner display name uses the canonical Vanthor brand', () => {
+  const savedName = process.env.SHALL_OWNER_NAME;
+  delete process.env.SHALL_OWNER_NAME;
+  const runtime = setup();
+  try {
+    assert.equal(runtime.bootstrap.created, true);
+    assert.equal(runtime.bootstrap.owner.display_name, 'Vanthor');
+  } finally {
+    runtime.db.close();
+    if (savedName === undefined) delete process.env.SHALL_OWNER_NAME; else process.env.SHALL_OWNER_NAME = savedName;
+  }
 });

@@ -11,14 +11,14 @@
 // shell and never touches any model outside the caller-supplied release ids.
 //
 // Ownership ("owner: shall marker" allow-list):
-//   - `allowList` / `ownedModelIds` names are Shall-owned from adapter creation;
+//   - `allowList` / `ownedModelIds` names are Vanthor-owned from adapter creation;
 //   - `markLoadedByShall(name)` (app's explicit /runtime/ollama/load route) and
 //     `markModelUsed(name)` / `withModelUse(name, fn)` (app's local chat/coding
 //     calls) add a name to the in-memory allow-list. A running model that is not
 //     in that allow-list is reported as owner:'unknown' and is NEVER unloaded.
 // The allow-list is intentionally process-local: no ownership is inferred from
 // Ollama's shared running list after a restart unless the operator re-declares
-// it (SHALL_MODEL_RELEASE_ALLOWLIST) or Shall loads/uses the model again.
+// it (SHALL_MODEL_RELEASE_ALLOWLIST) or Vanthor loads/uses the model again.
 //
 // Every unload is re-validated immediately before the call: ownership,
 // pin/busy veto, fresh running inventory, idle proof from the last observed use
@@ -123,7 +123,7 @@ function cloneReleaseResult(result) {
  * @param {boolean} [options.enabled] explicit opt-in; anything else = no-op adapter
  * @param {object} [options.runtime] Ollama runtime client (runningModels, unloadModel)
  * @param {object} [options.ollamaRuntime] alias for runtime
- * @param {string|string[]} [options.allowList] exact Shall-owned model ids
+ * @param {string|string[]} [options.allowList] exact Vanthor-owned model ids
  * @param {string[]} [options.pinnedModelIds] ids that must never be released
  * @param {Function} [options.isPinned] extra pin veto `(name) => boolean`; throw => pinned
  * @param {number} [options.idleMs] fallback idle threshold when report has none
@@ -253,7 +253,7 @@ export function createModelReleaseAdapter(options = {}) {
     return null;
   }
 
-  /** Add/refresh a Shall-owned model marker. `at` may be an epoch ms/Date/ISO. */
+  /** Add/refresh a Vanthor-owned model marker. `at` may be an epoch ms/Date/ISO. */
   function markModelUsed(name, at) {
     if (!enabled) return false;
     const id = normalizeName(name);
@@ -266,13 +266,13 @@ export function createModelReleaseAdapter(options = {}) {
     return true;
   }
 
-  /** Explicit successful load through Shall's Ollama runtime route. */
+  /** Explicit successful load through Vanthor's Ollama runtime route. */
   function markLoadedByShall(name, at) {
     return markModelUsed(name, at);
   }
 
   /**
-   * Mark a model as currently used by Shall: owner:'shall', busy until the
+   * Mark a model as currently used by Vanthor: owner:'shall', busy until the
    * work promise settles, lastUsedAt refreshed at start and end. Bookkeeping
    * never masks the work function's own result or error.
    */
@@ -314,7 +314,7 @@ export function createModelReleaseAdapter(options = {}) {
 
   /**
    * Read-only loadedModels snapshot for the resource-profile evaluator.
-   * Only the allow-listed (Shall-owned) entries carry owner:'shall'. Everything
+   * Only the allow-listed (Vanthor-owned) entries carry owner:'shall'. Everything
    * else currently running is owner:'unknown' and therefore never releasable.
    */
   function loadedModelsFacts() {
@@ -554,7 +554,7 @@ export function createModelReleaseAdapter(options = {}) {
     };
   }
 
-  // Seed the explicit Shall-owned allow-list. Their idle window starts when the
+  // Seed the explicit Vanthor-owned allow-list. Their idle window starts when the
   // adapter is created: the host observed them as candidates at that moment.
   if (enabled) {
     const seedAt = nowMs();

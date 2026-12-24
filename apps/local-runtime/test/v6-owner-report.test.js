@@ -36,7 +36,13 @@ test('report generators fall back to the canonical Vanthor display name without 
   const owner = renderOwnerReportHtml({ counts: {} });
   assert.match(owner, /<title>Vanthor — owner report<\/title>/);
   assert.match(owner, /<h1>Vanthor — owner report<\/h1>/);
+  assert.match(owner, /<div class="meta">Vanthor<br>Owner report<br>/);
+  assert.equal((owner.match(/alt="Vanthor"/g) || []).length, 2, 'both report logo variants carry the canonical alt');
+  assert.doesNotMatch(owner, /\bShall\b/, 'no standalone legacy brand copy in the owner report');
   const spec = renderSpecReportHtml({ title: 'Fixture' });
   assert.match(spec, /<title>Vanthor — Fixture — specification<\/title>/);
+  assert.match(spec, /<div class="meta">Vanthor<br>Smart Spec Builder report<br>/);
+  assert.equal((spec.match(/alt="Vanthor"/g) || []).length, 2, 'both spec report logo variants carry the canonical alt');
+  assert.doesNotMatch(spec, /\bShall\b/, 'no standalone legacy brand copy in the spec report');
   assert.equal(/Control Center/.test(owner) || /Control Center/.test(spec), false);
 });
