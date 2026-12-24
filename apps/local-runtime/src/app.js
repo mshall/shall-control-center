@@ -229,7 +229,7 @@ import { mkdirSync, mkdtempSync, existsSync, writeFileSync, readFileSync, rmSync
 import { join, resolve, dirname, sep , basename, isAbsolute, delimiter } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomUUID, randomBytes, createHash, timingSafeEqual, createPublicKey, verify as cryptoVerify } from 'node:crypto';
-// V6.3 Diagnose Shall — direct source import of the merged pure evaluator.
+// V6.3 Diagnose Vanthor — direct source import of the merged pure evaluator.
 import {
   evaluateRuntimeDiagnostics, validateRuntimeDiagnosticsReport, serializeRuntimeDiagnostics,
   RUNTIME_DIAGNOSTICS_SCHEMA_VERSION,
@@ -449,7 +449,7 @@ const PLUGIN_ICON_CSP = "default-src 'none'; sandbox";
 const PLUGIN_ICON_CACHE = 'public, max-age=3600';
 
 // ---------------------------------------------------------------------------
-// V6.3 Diagnose Shall — read-only runtime snapshot collector helpers.
+// V6.3 Diagnose Vanthor — read-only runtime snapshot collector helpers.
 // The collector only observes: it never creates PID/lock metadata, never
 // signals a process, never writes the database and never follows redirects.
 // Bundle, startup/login and crash-recovery observations are deliberately not
@@ -830,7 +830,7 @@ export function createApp({
   // attempt). See docs/implementation/workstreams/v7-p004-spending-runtime.md.
   v7UnifiedSpending = process.env.SHALL_V7_UNIFIED_SPENDING === '1',
   // V7 C2 hardware idle-model release executor. EXPLICIT opt-in, DEFAULT OFF:
-  // only the pure evaluator's releaseIdleModelIds for proven-idle, Shall-owned
+  // only the pure evaluator's releaseIdleModelIds for proven-idle, Vanthor-owned
   // (allow-list) models are passed to the existing Ollama runtime client's
   // unloadModel(name) (warm eviction only) with a bounded timeout. See
   // docs/implementation/workstreams/v7-hardware-unload.md.
@@ -1073,7 +1073,7 @@ export function createApp({
 
   // First-run: bootstrap the owner from environment or leave for the setup UI.
   const ownerEmail = process.env.SHALL_OWNER_EMAIL || 'owner@shall.local';
-  const ownerName = process.env.SHALL_OWNER_NAME || 'Shall';
+  const ownerName = process.env.SHALL_OWNER_NAME || 'Vanthor';
   const bootstrap = identity.bootstrapOwner({ email: ownerEmail, displayName: ownerName, orgName: brand.organizationName });
 
   // V6.2 owner-scoped workspace lifecycle over the existing workspaces table.
@@ -3807,7 +3807,7 @@ export function createApp({
 
   // Single source for the health identity used by both the route and the
   // read-only diagnostics collector. /api/v1/health's additive dataProfile is
-  // the loopback profile identity for Diagnose Shall (no secrets/content).
+  // the loopback profile identity for Diagnose Vanthor (no secrets/content).
   const runtimeHealthIdentity = () => ({
     status: 'ok',
     app: brand.appName,
@@ -5916,7 +5916,7 @@ export function createApp({
       const body = await res.json();
       return body.message?.content ?? body.response ?? '';
     };
-    // V6.4 §O02: opt-in ownership marker + busy tracking for Shall's own
+    // V6.4 §O02: opt-in ownership marker + busy tracking for Vanthor's own
     // Ollama requests. The adapter is null unless the release env flags are on.
     return modelRelease && typeof modelRelease.withModelUse === 'function'
       ? modelRelease.withModelUse(model, run)
@@ -6544,7 +6544,7 @@ export function createApp({
   // resource-profile gate must be on AND SHALL_MODEL_RELEASE_ENABLED=1 must be
   // set explicitly. Ownership is an allow-list ("owner: shall" marker):
   // SHALL_MODEL_RELEASE_ALLOWLIST (comma-separated exact model ids) plus models
-  // explicitly loaded/used through Shall's own Ollama paths. Running models not
+  // explicitly loaded/used through Vanthor's own Ollama paths. Running models not
   // in the allow-list stay owner:'unknown' and are never unloaded.
   const modelReleaseFlag = resourceProfileFlag && process.env.SHALL_MODEL_RELEASE_ENABLED === '1';
   // V7 C2 hardware idle-model release (default OFF) also needs the same
@@ -11540,7 +11540,7 @@ export function createApp({
     accessibleGoalIds: (authContext) => authzAccessibleIds(authContext, 'goal', 'read'),
   });
 
-  // Shall Marketplace — Phase 1 asset registry routes, flag-gated OFF by default.
+  // Vanthor Marketplace — Phase 1 asset registry routes, flag-gated OFF by default.
   if (process.env.SHALL_MARKETPLACE === '1') {
     registerMarketplaceRoutes(app, { db, actorFor: goalActorFor });
   }
@@ -14288,7 +14288,7 @@ export function createApp({
   app.get('/api/v1/model-evolution/events', (c) => c.json({ events: modelEvolutionEventsForRequest(c, { taskCategory: c.req.query('taskCategory') ?? null }) }));
   app.get('/api/v1/model-evolution/summary', (c) => c.json(modelEvolutionSummaryForRequest(c)));
 
-  // --- V6.3 Diagnose Shall — read-only runtime diagnostics --------------------
+  // --- V6.3 Diagnose Vanthor — read-only runtime diagnostics --------------------
   // Collects only facts this runtime can actually observe: its trusted config
   // identity, CLI PID metadata/lock (read-only), its own process, the active
   // loopback port, the local /api/v1/health identity and SQLite readiness.
@@ -15571,7 +15571,7 @@ export function createApp({
     }
   });
 
-  // --- V5.0 Operational Trust — Diagnose Shall --------------------------------
+  // --- V5.0 Operational Trust — Diagnose Vanthor --------------------------------
   app.get('/api/v1/health/diagnose', (c) => {
     const projectId = c.req.query('projectId') ?? null;
     try {
@@ -15923,7 +15923,7 @@ export function createApp({
   });
   app.get('/api/v1/product-intelligence/capabilities', (c) => c.json(productIntelligence.capabilities()));
 
-  // --- V5.0 Shall Design Studio ------------------------------------------------
+  // --- V5.0 Vanthor Design Studio ------------------------------------------------
   app.get('/api/v1/design/systems', (c) => { try { return c.json({ systems: designStudio.listSystems({ projectId: c.req.query('projectId') }) }); } catch (error) { return productError(c, error); } });
   // Session attribution: a verified principal is recorded as created_by
   // (instance owner keeps the legacy 'owner' sentinel); body createdBy ignored.

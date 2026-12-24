@@ -1,6 +1,6 @@
 # Architecture Decisions
 
-## ADR-001 — Foundation: Reuse Cezar, Extend with Shall Control Center Modules (Option B/C hybrid)
+## ADR-001 — Foundation: Reuse Cezar, Extend with Vanthor Modules (Option B/C hybrid)
 
 **Status:** Accepted · **Date:** 2026-11-26 · **Decider:** Kimi Code (per spec §172 "make sensible engineering decisions independently")
 
@@ -8,7 +8,7 @@
 
 **Evidence.** docs/evaluation/OPEN_SOURCE_EVALUATION.md: Cezar 0.21.0 (MIT, commit c5385ca4) provides the hardest-to-rebuild pieces — multi-provider CLI adapters (claude, codex, cursor, kimi, opencode…), parallel task orchestration, Hono API server, React 19 SPA with Kanban/terminal/palette, relay protocol, desktop/mobile packages, vitest infrastructure.
 
-**Decision.** Adopt Cezar as the vendored foundation (Option B), extended with first-party Shall Control Center modules (Option C) for everything Cezar lacks: device identity/enrollment, tenant & project isolation, SQLite WAL canonical persistence, model discovery/benchmarking, cloud connectors, financial governance, encrypted backups, Device Agent, branded premium UI.
+**Decision.** Adopt Cezar as the vendored foundation (Option B), extended with first-party Vanthor modules (Option C) for everything Cezar lacks: device identity/enrollment, tenant & project isolation, SQLite WAL canonical persistence, model discovery/benchmarking, cloud connectors, financial governance, encrypted backups, Device Agent, branded premium UI.
 
 **Consequences.**
 - Upstream kept in `vendor/cezar` as a pinned git remote (`upstream`), extensions in `packages/shall-*` and `apps/*`; no public fork with proprietary extensions (spec §11).

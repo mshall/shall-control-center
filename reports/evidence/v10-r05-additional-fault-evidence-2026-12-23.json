@@ -882,7 +882,7 @@
     {
       "path": "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
       "bytes": 106337,
-      "sha256": "12746cc1d03ee31ea209436031593f449ef52fb6193ad1bc5156655c56ffe05c"
+      "sha256": "01634b42824320222b38819ee2fca64b16c23082f69dda36c487a26b474ab699"
     },
     {
       "path": "packages/shall-product/src/faultLab.js",
@@ -906,8 +906,8 @@
     },
     {
       "path": "apps/local-runtime/src/app.js",
-      "bytes": 1009935,
-      "sha256": "fdc3d186480258dd1fed31bf364f36077bf3a0210d70ae26bf9c4d6bbd56ffc5"
+      "bytes": 1009957,
+      "sha256": "060ea506f1685aa5d214fbffe27ae12c6d544d4fc33d22891b68785a8ceb1277"
     },
     {
       "path": "reports/evidence/v10-r05-faultlab-validation-2026-12-23.json",
@@ -1505,7 +1505,7 @@
         },
         "after": {
           "bytes": 106337,
-          "sha256": "12746cc1d03ee31ea209436031593f449ef52fb6193ad1bc5156655c56ffe05c"
+          "sha256": "01634b42824320222b38819ee2fca64b16c23082f69dda36c487a26b474ab699"
         }
       },
       {
@@ -1515,8 +1515,8 @@
           "sha256": "b364e7870e70419e47bdcced0e05e4d54b342349a8bead37eaf83fee4faac185"
         },
         "after": {
-          "bytes": 1009935,
-          "sha256": "fdc3d186480258dd1fed31bf364f36077bf3a0210d70ae26bf9c4d6bbd56ffc5"
+          "bytes": 1009957,
+          "sha256": "060ea506f1685aa5d214fbffe27ae12c6d544d4fc33d22891b68785a8ceb1277"
         }
       }
     ],
@@ -1622,6 +1622,20 @@
       "changedAfterPaths": [
         "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
         "apps/local-runtime/src/app.js"
+      ]
+    },
+    "reconciledByW678VanthorWave3": {
+      "by": "w678-current-pins-vanthor-wave3",
+      "task": "CURRENT-PINS-UX",
+      "branch": "swarm/current-validation-pins-ux",
+      "worktree": ".worktrees/worker-678-current-pins",
+      "baseCommit": "a79aab924c645e768df5387f0a4231ef383da591",
+      "reason": "Re-pinned the current W617 refresh block in place after Vanthor wave3 changed app.js copy to 16370 lines / 1009957 bytes / 060ea506 and Help source; the R05 tests and evidence were cascaded as a consequence; earlier blocks and sealed digests/counts/fail verdicts unchanged.",
+      "changedPaths": [
+        "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+        "apps/local-runtime/src/app.js",
+        "after:apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+        "after:apps/local-runtime/src/app.js"
       ]
     }
   }

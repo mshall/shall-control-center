@@ -1,4 +1,4 @@
-# Shall Control Center V6.5 — In-chat queue, Goals, connected plugins and navigation
+# Vanthor V6.5 — In-chat queue, Goals, connected plugins and navigation
 
 **Status:** active cumulative program merged at integration `fd92cfb` (after CP-206), branch `maturation/safety-foundation-2026-12-21`. Preserve V2–V6.4 work, owner data and ongoing workers. Private paths/prompt text excluded from this distributable summary.
 

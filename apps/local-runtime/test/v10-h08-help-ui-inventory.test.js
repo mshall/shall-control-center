@@ -837,7 +837,7 @@ test('V10 H08 live — rendered help-hook inventory with real Chromium, temp SQL
         : (active?.card ? `[data-settings-card="${active.card}"]` : null);
       if (!targetSelector) {
         // Some nav destinations point at a card that exists but is hidden in
-        // this fixture (e.g. Install Shall until the browser offers an install
+        // this fixture (e.g. Install Vanthor until the browser offers an install
         // prompt). The click then leaves focus on the nav button.
         const fallback = `[data-settings-section="${entry.key}"], [data-settings-card="${entry.key}"]`;
         if (await page.locator(fallback).count()) targetSelector = fallback;
@@ -1017,7 +1017,7 @@ test('V10 H08 live — rendered help-hook inventory with real Chromium, temp SQL
     await page.waitForSelector('#v3-diagnose', { state: 'visible', timeout: 15000 });
     await sleep(500);
     for (const [buttonId, surfaceId, label] of [
-      ['v3-diagnose', 'dialog:diagnose', 'Diagnose Shall'],
+      ['v3-diagnose', 'dialog:diagnose', 'Diagnose Vanthor'],
       ['v3-runtime-diagnostics', 'dialog:runtime-diagnostics', 'Runtime diagnostics'],
       ['v3-runtime-repairs', 'dialog:safe-repairs', 'Diagnostics & safe repairs'],
     ]) {

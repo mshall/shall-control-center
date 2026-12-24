@@ -479,7 +479,7 @@ export function createV7LifecycleRuntime({
 
   const buildImplementPrompt = (doc, task, attempt, phase, findings) => {
     const parts = [
-      `# Shall lifecycle ${phase} task`,
+      `# Vanthor lifecycle ${phase} task`,
       `Lifecycle run: ${doc.runId}`,
       `Correlation id: ${doc.correlationId}`,
       `Plan revision: ${doc.planRevision}`,
@@ -508,7 +508,7 @@ export function createV7LifecycleRuntime({
     // implementer prompt, implementer output, prior findings, conversation or
     // attachments — the reviewer gets a clean, independently verifiable context.
     const parts = [
-      '# Shall independent lifecycle review',
+      '# Vanthor independent lifecycle review',
       `Lifecycle run: ${doc.runId}`,
       `Correlation id: ${doc.correlationId}`,
       `Plan revision: ${doc.planRevision}`,

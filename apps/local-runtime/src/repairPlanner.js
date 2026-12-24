@@ -130,9 +130,9 @@ const GUIDANCE = Object.freeze({
     title: 'Restart the managed runtime through the app or CLI',
     summary: 'A clean restart is required; this planner never signals, stops or starts a process.',
     steps: Object.freeze([
-      'Save any active work, then quit Shall from its own menu (do not kill a process by PID).',
+      'Save any active work, then quit Vanthor from its own menu (do not kill a process by PID).',
       'Reopen the installed app once, or use the operations CLI restart for this profile.',
-      'Run the read-only CLI status check, then re-run Diagnose Shall to confirm the issue is gone.',
+      'Run the read-only CLI status check, then re-run Diagnose Vanthor to confirm the issue is gone.',
     ]),
     verification: Object.freeze([
       Object.freeze({ id: 'runtime-healthy', description: 'The managed runtime reports healthy for this profile after the restart.', expect: 'runtime-healthy' }),
@@ -144,8 +144,8 @@ const GUIDANCE = Object.freeze({
     summary: 'No managed runtime is running; start it once from the installed app or the operations CLI.',
     steps: Object.freeze([
       'Run the read-only operations CLI status check to confirm the runtime is not running.',
-      'Open the installed Shall app once (or start once with the operations CLI) — do not start a second runtime.',
-      'Re-run Diagnose Shall to confirm health and ownership.',
+      'Open the installed Vanthor app once (or start once with the operations CLI) — do not start a second runtime.',
+      'Re-run Diagnose Vanthor to confirm health and ownership.',
     ]),
     verification: Object.freeze([
       Object.freeze({ id: 'runtime-healthy', description: 'The single managed runtime reports healthy for this profile.', expect: 'runtime-healthy' }),
@@ -156,7 +156,7 @@ const GUIDANCE = Object.freeze({
     summary: 'The runtime is still starting; wait and diagnose again instead of starting another runtime.',
     steps: Object.freeze([
       'Wait until the operations CLI status reports running and healthy.',
-      'Re-run Diagnose Shall; do not start a second runtime while this one is starting.',
+      'Re-run Diagnose Vanthor; do not start a second runtime while this one is starting.',
     ]),
     verification: Object.freeze([
       Object.freeze({ id: 'runtime-healthy', description: 'The managed runtime reaches the running/healthy state.', expect: 'runtime-healthy' }),
@@ -178,9 +178,9 @@ const GUIDANCE = Object.freeze({
     title: 'Quit extra runtimes and keep one managed runtime',
     summary: 'More than one runtime or scheduler appears to be alive; quit the extra instances from their own menus.',
     steps: Object.freeze([
-      'Quit extra Shall windows or old-checkout runtimes from their own menus; never kill PIDs blindly.',
+      'Quit extra Vanthor windows or old-checkout runtimes from their own menus; never kill PIDs blindly.',
       'Confirm with the read-only operations CLI status that one managed runtime owns this profile.',
-      'Re-run Diagnose Shall; if a duplicate persists, quit all Shall apps and reopen the installed app once.',
+      'Re-run Diagnose Vanthor; if a duplicate persists, quit all Vanthor apps and reopen the installed app once.',
     ]),
     verification: Object.freeze([
       Object.freeze({ id: 'single-runtime', description: 'Exactly one live runtime and one authoritative scheduler own this profile.', expect: 'manual-check-confirmed' }),
@@ -235,9 +235,9 @@ const GUIDANCE = Object.freeze({
   }),
   'wait-for-lock': Object.freeze({
     title: 'Wait for the active operations lock to finish',
-    summary: 'Another Shall operation holds the lock; wait for it to finish rather than deleting the lock.',
+    summary: 'Another Vanthor operation holds the lock; wait for it to finish rather than deleting the lock.',
     steps: Object.freeze([
-      'Wait for the active Shall command to finish; do not delete its lock file by hand.',
+      'Wait for the active Vanthor command to finish; do not delete its lock file by hand.',
       'Run the read-only CLI status check to confirm it completed, then re-run diagnostics.',
     ]),
     verification: Object.freeze([
@@ -248,7 +248,7 @@ const GUIDANCE = Object.freeze({
     title: 'Align Launch at Login registration with the in-app preference',
     summary: 'Startup/login registration does not match the preference; change it in System Settings and verify after a real sign-in.',
     steps: Object.freeze([
-      'Open System Settings → General → Login Items and enable, disable or approve Shall to match the Startup & Background preference.',
+      'Open System Settings → General → Login Items and enable, disable or approve Vanthor to match the Startup & Background preference.',
       'Registration alone does not prove login launch; sign out and back in once to verify.',
     ]),
     verification: Object.freeze([
@@ -261,7 +261,7 @@ const GUIDANCE = Object.freeze({
     steps: Object.freeze([
       'Run the read-only operations CLI status check and read its ownership result.',
       'If metadata is stale or invalid, stop and start once through the installed app or operations CLI.',
-      'Re-run Diagnose Shall; do not edit PID metadata by hand.',
+      'Re-run Diagnose Vanthor; do not edit PID metadata by hand.',
     ]),
     verification: Object.freeze([
       Object.freeze({ id: 'runtime-healthy', description: 'Diagnostics reports valid ownership for the one managed runtime.', expect: 'runtime-healthy' }),

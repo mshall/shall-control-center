@@ -618,7 +618,7 @@
             {
               "id": "launch",
               "heading": "Launch",
-              "text": "Open Shall Control Center from the Dock or from the installed macOS app. A cold launch starts the native host and starts or reuses one local runtime for the profile port (Stable 3995, Dev 3996). The runtime binds to 127.0.0.1 by default. If a healthy managed runtime is already running, the launch reuses it; a second launch must not create a second queue or scheduler process."
+              "text": "Open Vanthor from the Dock or from the installed macOS app. A cold launch starts the native host and starts or reuses one local runtime for the profile port (Stable 3995, Dev 3996). The runtime binds to 127.0.0.1 by default. If a healthy managed runtime is already running, the launch reuses it; a second launch must not create a second queue or scheduler process."
             },
             {
               "id": "close-vs-quit",
@@ -628,7 +628,7 @@
             {
               "id": "check",
               "heading": "Check what is really running",
-              "text": "Check the real state before assuming work is running: the top bar and Queue show running and queued counts; make status or Shall status reports the managed PID and health, and exits 0 only when healthy. If the app seems to do nothing, look for an already-running healthy runtime on the profile port before starting another one."
+              "text": "Check the real state before assuming work is running: the top bar and Queue show running and queued counts; make status or vanthor status reports the managed PID and health, and exits 0 only when healthy. If the app seems to do nothing, look for an already-running healthy runtime on the profile port before starting another one."
             },
             {
               "id": "recover",
@@ -650,7 +650,7 @@
             {
               "id": "launch",
               "heading": "الفتح",
-              "text": "افتح Shall Control Center من الدوك أو من تطبيق macOS المثبّت. التشغيل البارد يبدأ الـ native host ويشغّل أو يعيد استخدام runtime محلي واحد لمنفذ البروفايل (Stable 3995، Dev 3996). الـ runtime يستمع على 127.0.0.1 افتراضياً. لو فيه runtime مُدار سليم شغّال بالفعل، الفتح يعيد استخدامه؛ والفتح التاني ماينفعش يعمل عملية queue أو scheduler تانية."
+              "text": "افتح فانثور من الدوك أو من تطبيق macOS المثبّت. التشغيل البارد يبدأ الـ native host ويشغّل أو يعيد استخدام runtime محلي واحد لمنفذ البروفايل (Stable 3995، Dev 3996). الـ runtime يستمع على 127.0.0.1 افتراضياً. لو فيه runtime مُدار سليم شغّال بالفعل، الفتح يعيد استخدامه؛ والفتح التاني ماينفعش يعمل عملية queue أو scheduler تانية."
             },
             {
               "id": "close-vs-quit",
@@ -660,7 +660,7 @@
             {
               "id": "check",
               "heading": "تأكد إيه اللي شغّال فعلاً",
-              "text": "اتأكد من الحالة الحقيقية قبل ما تفترض إن الشغل شغّال: الشريط العلوي وقائمة Queue بيعرضوا أعداد running و queued؛ وأمر make status أو Shall status بيرجّع PID و health، وبيرجع 0 لما تكون الحالة سليمة فقط. لو التطبيق مش بيعمل حاجة، دوّر على runtime سليم شغّال بالفعل على منفذ البروفايل قبل ما تبدأ واحد تاني."
+              "text": "اتأكد من الحالة الحقيقية قبل ما تفترض إن الشغل شغّال: الشريط العلوي وقائمة Queue بيعرضوا أعداد running و queued؛ وأمر make status أو vanthor status بيرجّع PID و health، وبيرجع 0 لما تكون الحالة سليمة فقط. لو التطبيق مش بيعمل حاجة، دوّر على runtime سليم شغّال بالفعل على منفذ البروفايل قبل ما تبدأ واحد تاني."
             },
             {
               "id": "recover",
@@ -1834,12 +1834,12 @@
             {
               "id": "sign-out",
               "heading": "Sign out or Disconnect",
-              "text": "Disconnect removes the stored credential from this device and marks the connection Disconnected; the history record stays, the default is cleared with no silent switch, and a re-auth reuses the record. Disconnecting does not sign you out at the provider and does not revoke the app access there: access may stay active until you revoke it at the provider. Revocation is instructions and a URL only — Shall does not call the provider revocation endpoint."
+              "text": "Disconnect removes the stored credential from this device and marks the connection Disconnected; the history record stays, the default is cleared with no silent switch, and a re-auth reuses the record. Disconnecting does not sign you out at the provider and does not revoke the app access there: access may stay active until you revoke it at the provider. Revocation is instructions and a URL only — Vanthor does not call the provider revocation endpoint."
             },
             {
               "id": "revoke",
               "heading": "Revoking access at the provider",
-              "text": "After disconnecting, open the provider account or security settings and remove Shall access (the disconnect result includes the revocation URL and instructions). Do this on a lost or shared device as well. To revoke a device that reached Shall, use Settings Revoke on the device or Revoke all remote sessions. If the callback reports attempt_expired, attempt_replayed or missing_state, start the connection again; never paste a client secret into any help field or the UI."
+              "text": "After disconnecting, open the provider account or security settings and remove Vanthor access (the disconnect result includes the revocation URL and instructions). Do this on a lost or shared device as well. To revoke a device that reached Vanthor, use Settings Revoke on the device or Revoke all remote sessions. If the callback reports attempt_expired, attempt_replayed or missing_state, start the connection again; never paste a client secret into any help field or the UI."
             }
           ]
         },
@@ -1866,12 +1866,12 @@
             {
               "id": "sign-out",
               "heading": "تسجيل الخروج أو فصل الحساب",
-              "text": "فصل الحساب (Disconnect) بيشيل الاعتماد المخزّن من الجهاز ده ويعلّم الاتصال Disconnected؛ سجل الاتصال بيفضل، والافتراضي بيتشال (من غير تبديل صامت)، وإعادة التصريح بتستخدم نفس السجل. الفصل ما بيعملش sign out عند المزود وما بيلغيش صلاحية التطبيق هناك: الوصول ممكن يفضل شغّال لحد ما تلغيه من المزود. الإلغاء إرشادات ورابط فقط — Shall ما بيناديش endpoint الإلغاء بتاع المزود."
+              "text": "فصل الحساب (Disconnect) بيشيل الاعتماد المخزّن من الجهاز ده ويعلّم الاتصال Disconnected؛ سجل الاتصال بيفضل، والافتراضي بيتشال (من غير تبديل صامت)، وإعادة التصريح بتستخدم نفس السجل. الفصل ما بيعملش sign out عند المزود وما بيلغيش صلاحية التطبيق هناك: الوصول ممكن يفضل شغّال لحد ما تلغيه من المزود. الإلغاء إرشادات ورابط فقط — فانثور ما بيناديش endpoint الإلغاء بتاع المزود."
             },
             {
               "id": "revoke",
               "heading": "إلغاء الوصول عند المزود",
-              "text": "بعد الفصل، افتح إعدادات الحساب أو الأمان عند المزود وشيل صلاحية Shall (نتيجة الفصل فيها رابط الإلغاء والإرشادات). اعمل ده كمان في حالة جهاز ضايع أو مشترك. عشان تلغي جهاز وصل لـ Shall، استخدم Revoke في الإعدادات → الأجهزة الموثوقة أو زر Revoke all remote sessions. لو الـ callback رجّع ⁦attempt_expired⁩ أو ⁦attempt_replayed⁩ أو ⁦missing_state⁩، ابدأ الربط من جديد؛ وما تلصقش client secret في أي حقل مساعدة أو الواجهة."
+              "text": "بعد الفصل، افتح إعدادات الحساب أو الأمان عند المزود وشيل صلاحية فانثور (نتيجة الفصل فيها رابط الإلغاء والإرشادات). اعمل ده كمان في حالة جهاز ضايع أو مشترك. عشان تلغي جهاز وصل لـ فانثور، استخدم Revoke في الإعدادات → الأجهزة الموثوقة أو زر Revoke all remote sessions. لو الـ callback رجّع ⁦attempt_expired⁩ أو ⁦attempt_replayed⁩ أو ⁦missing_state⁩، ابدأ الربط من جديد؛ وما تلصقش client secret في أي حقل مساعدة أو الواجهة."
             }
           ]
         }
@@ -2327,7 +2327,7 @@
             {
               "id": "check",
               "heading": "Check the device list",
-              "text": "Check the Remote Control Trusted devices list for state, last seen and name; Revoke is disabled for already-revoked rows. Settings → Remote Control lists device pairings with a Revoke device… action. If the device shows an offline state, the relay answers 502 offline when the runtime is unreachable and the client must not claim execution started; recovery happens when the runtime returns. For a stolen device also sign out or change shared passphrases or provider credentials outside Shall."
+              "text": "Check the Remote Control Trusted devices list for state, last seen and name; Revoke is disabled for already-revoked rows. Settings → Remote Control lists device pairings with a Revoke device… action. If the device shows an offline state, the relay answers 502 offline when the runtime is unreachable and the client must not claim execution started; recovery happens when the runtime returns. For a stolen device also sign out or change shared passphrases or provider credentials outside Vanthor."
             },
             {
               "id": "limits",
@@ -2365,7 +2365,7 @@
             {
               "id": "check",
               "heading": "راجع قائمة الأجهزة",
-              "text": "راجع قائمة Remote Control → Trusted devices للحالة وآخر ظهور والاسم؛ زر Revoke بيكون معطّل للصفوف الملغاة بالفعل. و Settings → Remote Control بتعرض أجهزة الـ pairing مع إجراء Revoke device…. لو الجهاز بيظهر offline، الـ relay بيرد 502 offline لما الـ runtime ما يكونش متاح، والعميل ما لازمش يقول إن التنفيذ بدأ؛ التعافي لما الـ runtime يرجع. للجهاز المسروق كمان اعمل تسجيل خروج أو غيّر كلمات المرور أو اعتمادات المزود المشتركة بره Shall."
+              "text": "راجع قائمة Remote Control → Trusted devices للحالة وآخر ظهور والاسم؛ زر Revoke بيكون معطّل للصفوف الملغاة بالفعل. و Settings → Remote Control بتعرض أجهزة الـ pairing مع إجراء Revoke device…. لو الجهاز بيظهر offline، الـ relay بيرد 502 offline لما الـ runtime ما يكونش متاح، والعميل ما لازمش يقول إن التنفيذ بدأ؛ التعافي لما الـ runtime يرجع. للجهاز المسروق كمان اعمل تسجيل خروج أو غيّر كلمات المرور أو اعتمادات المزود المشتركة بره فانثور."
             },
             {
               "id": "limits",
@@ -2492,7 +2492,7 @@
             {
               "id": "recovery",
               "heading": "Run read-only diagnostics",
-              "text": "For permissions, Full Admin failures name permission/grant-required, permission/grant-inactive or permission/grant-revoked-in-flight — re-grant only the scope you need. Workspace deletes name workspace/default-protected, workspace/confirmation-required or workspace/invalid-move-target. Emergency stops that are not yet confirmed report emergency/stop-not-confirmed. Model choices report model/not-found or model/unsupported. Use Settings Diagnose Shall and runtime diagnostics for read-only checks, and keep evidence of what you saw."
+              "text": "For permissions, Full Admin failures name permission/grant-required, permission/grant-inactive or permission/grant-revoked-in-flight — re-grant only the scope you need. Workspace deletes name workspace/default-protected, workspace/confirmation-required or workspace/invalid-move-target. Emergency stops that are not yet confirmed report emergency/stop-not-confirmed. Model choices report model/not-found or model/unsupported. Use Settings Diagnose Vanthor and runtime diagnostics for read-only checks, and keep evidence of what you saw."
             },
             {
               "id": "no-results",
@@ -2530,7 +2530,7 @@
             {
               "id": "recovery",
               "heading": "شغّل التشخيص للقراءة فقط",
-              "text": "لفشل الصلاحيات، أخطاء الأدمن الكامل بتسمّي ⁦permission/grant-required⁩ أو ⁦permission/grant-inactive⁩ أو ⁦permission/grant-revoked-in-flight⁩ — امنح بس النطاق اللي محتاجه. حذف المساحات بيسمّي ⁦workspace/default-protected⁩ أو ⁦workspace/confirmation-required⁩ أو ⁦workspace/invalid-move-target⁩. إيقاف الطوارئ اللي لسه ما اتأكدش بيرجع ⁦emergency/stop-not-confirmed⁩. اختيار الموديل بيرجع ⁦model/not-found⁩ أو ⁦model/unsupported⁩. استخدم Diagnose Shall وتشخيص التشغيل في الإعدادات لفحوصات للقراءة فقط، واحفظ دليل على اللي شفته."
+              "text": "لفشل الصلاحيات، أخطاء الأدمن الكامل بتسمّي ⁦permission/grant-required⁩ أو ⁦permission/grant-inactive⁩ أو ⁦permission/grant-revoked-in-flight⁩ — امنح بس النطاق اللي محتاجه. حذف المساحات بيسمّي ⁦workspace/default-protected⁩ أو ⁦workspace/confirmation-required⁩ أو ⁦workspace/invalid-move-target⁩. إيقاف الطوارئ اللي لسه ما اتأكدش بيرجع ⁦emergency/stop-not-confirmed⁩. اختيار الموديل بيرجع ⁦model/not-found⁩ أو ⁦model/unsupported⁩. استخدم Diagnose Vanthor وتشخيص التشغيل في الإعدادات لفحوصات للقراءة فقط، واحفظ دليل على اللي شفته."
             },
             {
               "id": "no-results",
@@ -4197,7 +4197,7 @@
             {
               "id": "enable",
               "heading": "Enable or disable a model",
-              "text": "Each installed model has a persisted enable or disable switch. Disabled models are excluded from the chat model selector and cannot be invoked. The switch only works on models the runtime reports as toggleable; changes are confirmed by the runtime and never shown optimistically. Use Auto-detect installed models after installing or removing models outside Shall. The model selector in the composer defaults to AUTO — recommended automatic routing; choosing a model is an explicit routing choice and AUTO can still fall back within policy."
+              "text": "Each installed model has a persisted enable or disable switch. Disabled models are excluded from the chat model selector and cannot be invoked. The switch only works on models the runtime reports as toggleable; changes are confirmed by the runtime and never shown optimistically. Use Auto-detect installed models after installing or removing models outside Vanthor. The model selector in the composer defaults to AUTO — recommended automatic routing; choosing a model is an explicit routing choice and AUTO can still fall back within policy."
             },
             {
               "id": "marketplace",
@@ -4235,7 +4235,7 @@
             {
               "id": "enable",
               "heading": "تفعيل أو تعطيل موديل",
-              "text": "كل موديل مثبت له مفتاح enable/disable محفوظ. الموديلات المعطلة مش بتظهر في منتقي الموديل في المحرر ومش ممكن تُستدعى. المفتاح شغال بس للموديلات اللي الـ runtime يقول إنها toggleable؛ التغيير بيتأكد من الـ runtime وعمره ما يتعرض كأنه محفوظ قبل الرد. استخدم Auto-detect installed models بعد تثبيت أو حذف موديلات خارج Shall. منتقي الموديل في المحرر افتراضياً AUTO — توجيه تلقائي موصى به؛ اختيار موديل تجاوز صريح، وAUTO ممكن يفضل يقع ضمن السياسة."
+              "text": "كل موديل مثبت له مفتاح enable/disable محفوظ. الموديلات المعطلة مش بتظهر في منتقي الموديل في المحرر ومش ممكن تُستدعى. المفتاح شغال بس للموديلات اللي الـ runtime يقول إنها toggleable؛ التغيير بيتأكد من الـ runtime وعمره ما يتعرض كأنه محفوظ قبل الرد. استخدم Auto-detect installed models بعد تثبيت أو حذف موديلات خارج فانثور. منتقي الموديل في المحرر افتراضياً AUTO — توجيه تلقائي موصى به؛ اختيار موديل تجاوز صريح، وAUTO ممكن يفضل يقع ضمن السياسة."
             },
             {
               "id": "marketplace",
@@ -6806,8 +6806,8 @@
       {
         "id": "app-launch",
         "labels": {
-          "en": "Shall Control Center (Dock)",
-          "ar": "Shall Control Center (الدوك)"
+          "en": "Vanthor (Dock)",
+          "ar": "فانثور (الدوك)"
         },
         "availability": "available",
         "source": "docs/guides/MACOS_APP.md; native host"
@@ -7427,7 +7427,7 @@
           "ar": "إلغاء من المزوّد"
         },
         "availability": "disabled",
-        "note": "Shall returns revocation URL/instructions only; it does not call the provider."
+        "note": "Vanthor returns revocation URL/instructions only; it does not call the provider."
       },
       {
         "id": "workspace.archive",
@@ -7544,8 +7544,8 @@
         "id": "diagnostics.check",
         "screenId": "diagnostics",
         "labels": {
-          "en": "Diagnose Shall",
-          "ar": "شخّص Shall"
+          "en": "Diagnose Vanthor",
+          "ar": "شخّص فانثور"
         },
         "availability": "available"
       },
@@ -9029,7 +9029,7 @@
       {
         "id": "ar-diagnose",
         "locale": "ar",
-        "query": "تشخيص Shall",
+        "query": "تشخيص فانثور",
         "expected": [
           "errors-troubleshooting"
         ]

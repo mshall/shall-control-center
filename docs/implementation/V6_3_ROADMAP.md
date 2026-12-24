@@ -1,4 +1,4 @@
-# Shall Control Center V6.3 — macOS Dock launch, background work and recovery
+# Vanthor V6.3 — macOS Dock launch, background work and recovery
 
 **Status:** active program merged into the V2–V6.2 roadmap at baseline `ae9bee8` / integration `0046b9b`, branch `maturation/safety-foundation-2026-12-21`. V6.3 priorities govern the installed macOS app, runtime authority, window/Dock lifecycle, background work, crash recovery and installer migration. Private owner brief paths and personal paths are excluded from this distributable summary.
 
@@ -8,10 +8,10 @@ After a deliberate full Quit, one click on the correct pinned Dock icon must sta
 
 ## Verified baseline (2026-12-21, non-sensitive)
 
-- Active development root is `/Users/shall/Documents/Peraonal/Work/ShallControlCenter` (spelling preserved). Remote `mshall/shall-control-center`; branch above. Current installed local launcher bundle: `~/Applications/Shall Control Center.app`, bundle id `com.shall.controlcenter.personal`, executable `Shall`; config file `Contents/Resources/runtime-config` had `SHALL_ROOT` pointing to active checkout, `SHALL_NODE_BIN=/usr/local/bin/node`, `SHALL_PORT=3995`.
+- Active development root is `/Users/shall/Documents/Peraonal/Work/ShallControlCenter` (spelling preserved). Remote `mshall/shall-control-center` (since renamed `mshall/vanthor`); branch above. Current installed local launcher bundle: `~/Applications/Shall Control Center.app`, bundle id `com.shall.controlcenter.personal`, executable `Shall`; config file `Contents/Resources/runtime-config` had `SHALL_ROOT` pointing to active checkout, `SHALL_NODE_BIN=/usr/local/bin/node`, `SHALL_PORT=3995`.
 - Existing launcher shell at `packaging/macos/Shall Control Center.app/Contents/MacOS/Shall` computes `APP_ROOT` with THREE parent traversals (`../../..`) from Contents/MacOS, resolving to the directory CONTAINING the .app and looking for `~/Applications/Contents/Resources/runtime-config` — confirmed defect. It also suppresses CLI output to `/tmp/shall-macos-app-launch.log` and opens default browser externally; it is an interim wrapper, not native Dock/window lifecycle.
 - Existing pinned Dock target remains the Chrome app shortcut at `~/Applications/Chrome Apps.localized/Shall Control Center.app`, bundle id `com.google.Chrome.app.bpmfckkdbffblamdhgppcgdmhngbicea`. It only opens `http://127.0.0.1:3995/`; repairing the local launcher alone does not change that pin. Pinned target must be verified separately; manual owner Dock re-pin may be required.
-- Runtime health on loopback 3995 was OK (`status:ok`, app Shall Control Center, version 0.1.0) during baseline; existing owner runtime was left untouched. CLI authority is `scripts/shall.mjs` (lock + metadata + command/health identity); generic default port is 3985 while configured profile is 3995 — precedence must make the configured profile win.
+- Runtime health on loopback 3995 was OK (`status:ok`, app Shall Control Center (the product name at the time; now Vanthor), version 0.1.0) during baseline; existing owner runtime was left untouched. CLI authority is `scripts/shall.mjs` (lock + metadata + command/health identity); generic default port is 3985 while configured profile is 3995 — precedence must make the configured profile win.
 - No V6.3 acceptance scenario is marked Passed yet. Genuine Dock cold-start must be observed after installing the native app; Launch at Login must be tested separately through actual sign-in if claimed.
 
 ## Workstreams (exclusive swarm branches)

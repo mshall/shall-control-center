@@ -107,8 +107,8 @@
       "lines": 33229
     },
     "appJs": {
-      "sha256": "fdc3d186480258dd1fed31bf364f36077bf3a0210d70ae26bf9c4d6bbd56ffc5",
-      "bytes": 1009935,
+      "sha256": "060ea506f1685aa5d214fbffe27ae12c6d544d4fc33d22891b68785a8ceb1277",
+      "bytes": 1009957,
       "lines": 16370
     },
     "appJsUnchanged": true,
@@ -321,5 +321,11 @@
     "worktree": ".worktrees/worker-678-current-pins",
     "baseCommit": "52d36c7a89680347a9200545a340975c485ffc75",
     "reason": "Re-pinned only domHooks.appJs (sha256/bytes/lines) after Vanthor wave2 changed app.js 1009925→1009935 bytes / b6aedd4e→fdc3d186 at 16370 lines. Help source identity, H08 counts, review state, findings and verdict unchanged."
+  },
+  "reconcileW678VanthorWave3": {
+    "by": "w678-current-pins-vanthor-wave3",
+    "task": "CURRENT-PINS-UX",
+    "baseCommit": "a79aab924c645e768df5387f0a4231ef383da591",
+    "reason": "Re-pinned only domHooks.appJs after wave3 changed app.js copy 1009935→1009957 bytes / fdc3d186→060ea506 at 16370 lines. Help source live identity is pinned by the w716 source constants; the sealed v146 evidence fields stay historical."
   }
 }

@@ -1,4 +1,4 @@
-# Shall Control Center V6.0 — master requirements register (merged)
+# Vanthor V6.0 — master requirements register (merged)
 
 **Status:** V6 addendum received and merged into the authoritative register as the
 next execution phase over V5. This file is the V6 entry point; existing V2–V5

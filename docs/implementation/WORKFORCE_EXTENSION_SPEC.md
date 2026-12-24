@@ -1,23 +1,23 @@
-# Shall Control Center — AI Engineering Workforce, Organizational Structure and Intelligent Role Orchestration
+# Vanthor — AI Engineering Workforce, Organizational Structure and Intelligent Role Orchestration
 
 ## 1. Objective and instructions
 
-Extend the existing Shall Control Center master specification and implementation to include a comprehensive, configurable AI Engineering Workforce Management and Organizational Orchestration capability.
+Extend the existing Vanthor master specification and implementation to include a comprehensive, configurable AI Engineering Workforce Management and Organizational Orchestration capability.
 
-Shall Control Center must operate as a complete AI-powered engineering organization, not merely as a dashboard for executing independent coding agents.
+Vanthor must operate as a complete AI-powered engineering organization, not merely as a dashboard for executing independent coding agents.
 
 Before implementing:
 
-- Read the existing Shall Control Center master specification.
+- Read the existing Vanthor master specification.
 - Review the current implementation, architecture, documentation and development backlog.
 - Identify capabilities already implemented.
 - Extend existing components rather than unnecessarily duplicating or replacing them.
 - Update the master specification, architecture documentation, requirements register, development backlog and acceptance criteria.
 - Preserve all previously agreed security, privacy, cost, remote execution, persistent knowledge and project isolation requirements.
 
-This is an extension of Shall Control Center, not a separate application.
+This is an extension of Vanthor, not a separate application.
 
-Do not inspect or modify my other business projects during implementation. They will be onboarded individually later through Shall Control Center.
+Do not inspect or modify my other business projects during implementation. They will be onboarded individually later through Vanthor.
 
 Proceed autonomously with implementation, testing, documentation and authorized GitHub commits until the additional capabilities are completed.
 
@@ -239,7 +239,7 @@ Cloud connections must be read-only by default. Connecting a cloud account must 
 | Architectural Decision Records Agent | Maintain architectural decisions and rationale |
 | Handover Agent | Manage checkpoints and agent-to-agent transfers |
 | Engineering Analytics Agent | Monitor engineering execution and productivity metrics |
-| Self-Improvement Agent | Recommend and prepare improvements to Shall Control Center |
+| Self-Improvement Agent | Recommend and prepare improvements to Vanthor |
 
 All default roles must be editable, clonable, disableable and extensible through the UI.
 
@@ -711,7 +711,7 @@ Progress must be calculated from completed measurable steps or clearly labeled a
 
 # 13. Agent Workforce management UI
 
-Create a dedicated Agent Workforce section in Shall Control Center.
+Create a dedicated Agent Workforce section in Vanthor.
 
 ## 13.1 Workforce overview
 
@@ -1065,7 +1065,7 @@ When the execution device is offline, queue the task safely and resume when the 
 
 # 19. Self-improvement capabilities
 
-Allow Shall Control Center to recommend improvements to its own:
+Allow Vanthor to recommend improvements to its own:
 
 - Agent catalogue.
 - Organizational templates.
@@ -1143,7 +1143,7 @@ Never represent simulated integrations as successfully verified production integ
 
 # 21. GitHub and documentation requirements
 
-Implement these enhancements within the existing standalone Shall Control Center GitHub repository.
+Implement these enhancements within the existing standalone Vanthor GitHub repository.
 
 Update the relevant documentation, including:
 
@@ -1169,7 +1169,7 @@ Update the relevant documentation, including:
 
 Create or update architecture decision records explaining significant engineering decisions.
 
-Commit and push authorized changes to the private Shall Control Center repository.
+Commit and push authorized changes to the private Vanthor repository.
 
 Do not modify unrelated repositories.
 
@@ -1177,7 +1177,7 @@ Do not modify unrelated repositories.
 
 # 22. Final execution instructions
 
-You are responsible for implementing this entire extension autonomously as part of Shall Control Center.
+You are responsible for implementing this entire extension autonomously as part of Vanthor.
 
 Do not stop after producing a proposed architecture, mockup or implementation plan.
 
@@ -1219,6 +1219,6 @@ At completion, provide a consolidated engineering report containing:
 - Local and remote access instructions.
 - Any outstanding actions that genuinely require my involvement.
 
-The final objective is a production-quality, provider-independent, configurable AI Engineering Organization operating through Shall Control Center, capable of supporting multiple existing and future software projects while optimizing engineering quality, delivery speed, privacy and cost.
+The final objective is a production-quality, provider-independent, configurable AI Engineering Organization operating through Vanthor, capable of supporting multiple existing and future software projects while optimizing engineering quality, delivery speed, privacy and cost.
 
 Begin implementation now.

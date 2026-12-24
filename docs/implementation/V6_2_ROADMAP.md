@@ -1,4 +1,4 @@
-# Shall Control Center V6.2 — Workspaces, navigation, writing, queues and mobile control
+# Vanthor V6.2 — Workspaces, navigation, writing, queues and mobile control
 
 **Status:** active program merged at baseline `57cd51b` (after CP-184), branch `maturation/safety-foundation-2026-12-21`. V6.2 governs the interactions below; compatible V2–V6.1 requirements and acceptance evidence remain authoritative. Private owner brief paths and personal paths are deliberately excluded; this is the distributable roadmap summary.
 
@@ -12,7 +12,7 @@
 
 ## Baseline review (HEAD 57cd51b, dirty tracked files none at baseline)
 
-- Repo identity and remote verified (`origin git@github.com:mshall/shall-control-center.git`); branch above; one pre-existing uninitialized submodule entry `vendor/cezar`; no submodule modifications made.
+- Repo identity and remote verified (`origin git@github.com:mshall/shall-control-center.git` — repository since renamed `mshall/vanthor`); branch above; one pre-existing uninitialized submodule entry `vendor/cezar`; no submodule modifications made.
 - `apps/local-runtime/src/app.js` project creation currently falls back to first owner workspace when `workspaceId` omitted; engineering execution still requires explicit `projectId`. V6.2 requires explicit workspace for project creation/moves and rejection of conflicting workspace/project identifiers.
 - `apps/local-runtime/src/v3-client.js` has primary Chat/Code/Game Studio tabs and view navigation; shell/sidebar/header/deep-link state must be unified into one route model (no drifting active flags).
 - `apps/local-runtime/src/shell.js` loads rich editor dependencies from external esm.sh; Enter/getText/fallback/watchdog send paths need structural text, list and composition safety (worker slice in progress).

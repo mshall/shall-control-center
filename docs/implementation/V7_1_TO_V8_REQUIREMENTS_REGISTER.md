@@ -1,4 +1,4 @@
-# Shall Control Center — V7.1–V8.0 Consolidated Requirements Register
+# Vanthor — V7.1–V8.0 Consolidated Requirements Register
 
 Source directive: `Shall_V7.1_to_V8.0_Consolidated_DeepSeek_Prompt.md` — **628 lines read in full** (2026-12-22; embedded V7.0 baseline + V6.5 appendix included). Private input; not copied into public/source bundles. Baseline verified checkout: `b8dd920be7596310c6e925614af8c99c9143a052` on `maturation/safety-foundation-2026-12-21`; last artifact source `1efe84b`.
 

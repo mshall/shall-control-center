@@ -206,6 +206,27 @@ test('CLI identity documents canonical vanthor command and VANTHOR_* config vars
   assert.match(identity, /No `VANTHOR_\*` security alias exists/);
 });
 
+test('Operations CLI documents the explicit opt-in migrate-data contract and unchanged defaults', () => {
+  const cli = read('docs/guides/OPERATIONS_CLI.md');
+  const readme = read('README.md');
+  assert.match(cli, /^## Data migration: explicit opt-in `vanthor migrate-data`$/m);
+  for (const token of [
+    'vanthor migrate-data [--plan | --apply --yes] [--source <absolute-dir> --target <absolute-dir>] [--json]',
+    '--plan', '--apply', '--yes', '--source', '--target', '--json',
+    'migration-confirmation-required', 'already-migrated', 'explicit-data-dir-in-use',
+    'ERR_MIGRATION_LOCKED', 'ERR_STAGING_CONFLICT', 'ERR_JOURNAL_CORRUPT',
+  ]) {
+    assert.ok(cli.includes(token), `OPERATIONS_CLI.md missing migrate-data contract token: ${token}`);
+  }
+  assert.match(cli, /never runs on startup/i);
+  assert.match(cli, /Defaults unchanged/i);
+  assert.match(cli, /default paths are never used for apply/i);
+  assert.match(cli, /No\s+`--use-default-paths`[^.]*option exists/i);
+  assert.match(cli, /`--force`[\s\S]{0,140}rejected for `migrate-data`/i);
+  assert.match(cli, /creates no backup/i);
+  assert.match(readme, /explicit opt-in `vanthor migrate-data` command/);
+});
+
 test('no destructive global replacement: stable identifiers, legacy assets and historical records survive', () => {
   for (const rel of ['scripts/shall.mjs', 'scripts/ensure-shall-workspace.mjs', 'packages/shall-store/package.json', 'apps/local-runtime/src/brand.js', 'brand/shall-53B/manifest.json', 'brand/shall-53B/shall-53B-mark.svg', 'brand/shall-logo/index.html', 'reports/evidence/v61-branding-qa-2026-12-21.json', 'docs/implementation/CURRENT_CHECKPOINT.md', 'CHANGELOG.md']) {
     assert.ok(has(rel), `stable or historical path was removed: ${rel}`);

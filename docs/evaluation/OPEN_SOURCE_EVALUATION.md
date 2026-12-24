@@ -31,7 +31,7 @@
 | L2 Remote control plane | Relay protocol exists | Add device enrollment, tenant-aware auth, heartbeats, revocation |
 | L4 Engineering intelligence | File persistence | Add SQLite WAL canonical store, context packages, checkpoints |
 | L6 Security/recovery | keyring support | Add tenant isolation, encrypted backups, recovery manifests |
-| Devices / multi-cloud / FinOps / models discovery | Not present | Shall Control Center extensions (packages/*) |
+| Devices / multi-cloud / FinOps / models discovery | Not present | Vanthor extensions (packages/*) |
 
 ## Risks / Concerns
 - "Zero database" persistence may not scale to multi-tenant canonical state → plan SQLite layer alongside, not replacing, Cezar's task store (single authoritative scheduler retained).
@@ -39,7 +39,7 @@
 - node-pty native build on macOS 27 / arm64 must be compile-verified.
 
 ## Decision input
-Feeds ADR-001 (see docs/implementation/ARCHITECTURE_DECISIONS.md): **Option B/C hybrid** — reuse Cezar core + web as the foundation, extend with Shall Control Center modules.
+Feeds ADR-001 (see docs/implementation/ARCHITECTURE_DECISIONS.md): **Option B/C hybrid** — reuse Cezar core + web as the foundation, extend with Vanthor modules.
 
 ## Secondary projects (spec §9)
 Deferred detailed evaluation; recorded for selective inspiration only (no code adoption without verification): Paperclip (virtual orgs), agent-orchestrator, awslabs/cli-agent-orchestrator, concord-mcp, vibe-kanban (verify maintenance), Armada, adhdev, squadra, anomalyco/opencode (local+cloud coding agent — also a Phase 7 install target).

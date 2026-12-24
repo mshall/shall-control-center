@@ -140,11 +140,11 @@ test('SW-525 source — v1.4.6 source is 30 articles / 18 critical / 160 EN + 16
   // w667 UX help-search content correction: same v1.4.6 identity and counts,
   // new source bytes/sha/semantic hash (the sealed w516 snapshot keeps its own
   // historical digest and is asserted as such in the evidence test below).
-  assert.equal(Buffer.byteLength(HELP_RAW), 622186);
-  assert.equal(HELP_SHA256, 'b424d19daec06aeba08fe58a70e5f59c6b29616c6deee3d656d3f21231f1edba');
+  assert.equal(Buffer.byteLength(HELP_RAW), 622215);
+  assert.equal(HELP_SHA256, 'cf0573beb2ad698f9bbe3577dd1dcca125df1a60de7787708103aa89eceaf923');
   assert.equal(
     helpSourceHash(HELP_SOURCE),
-    '69918ba749109a5060b9083e829e07fbf7aad2b2717912c1c337747cd817a0ea',
+    '4a83f0ee1181cf30b16a6b6c4e8af2aa312709d0320ea075ba349198d649e285',
   );
 
   assert.equal(HELP_SOURCE.articles.length, 30);
@@ -667,9 +667,9 @@ test('SW-525 bundle parity — a temp help bundle/static rebuild reproduces w516
     assert.equal(built.source.sourceHash, helpSourceHash(HELP_SOURCE));
     assert.equal(built.bundle.schema, 'shall.help.bundle.v1');
     assert.equal(built.bundle.version, '1.0.0');
-    assert.equal(built.bundle.bytes, 2410958);
-    assert.equal(built.bundle.sha256, 'e2ca50f25fae39447623885dab7cbb4d4b7519d0b00da5c9192ee78da4822429');
-    assert.equal(built.bundle.exportDigest, '4a939a0a4c8604055ff821bd8dfbf7580bb385e6b90bb6783324fc2a8f6a96a8');
+    assert.equal(built.bundle.bytes, 2411514);
+    assert.equal(built.bundle.sha256, 'f46dc7f158de2ee1164902a8c8b7165686f7d998feafce1486f82ab29cb11ffb');
+    assert.equal(built.bundle.exportDigest, '362ff216fdbb9cfa458afe6741c728d7013d331d4f9def4a1e7e9a586b8a69ac');
 
     assert.equal(built.validation.ok, true);
     assert.equal(built.validation.failures, 0);
@@ -713,7 +713,7 @@ test('SW-525 bundle parity — a temp help bundle/static rebuild reproduces w516
       staticFiles: 3,
     });
     assert.equal(built.static.locales.length, 2);
-    assert.equal(built.static.manifestSha256, '2d035545eecb0f3bfe1b46bcf5272726f0ddc826d5f4d08923b726dcc3a2e53d');
+    assert.equal(built.static.manifestSha256, '350f24bdf8d2c901fd4f4f90eabd4f287c2f0998d2d0cbee93cd224c40b3f97e');
     assert.deepEqual(
       built.static.pages.map((page) => page.path).sort(),
       ['help/static/ar/index.html', 'help/static/en/index.html'],
@@ -738,28 +738,28 @@ test('SW-525 bundle parity — a temp help bundle/static rebuild reproduces w516
     // differ, so the historical snapshot is neither edited nor overwritten.
     const expectedArtifacts = {
       'help/help-bundle.json': {
-        bytes: 2410958,
-        sha256: 'e2ca50f25fae39447623885dab7cbb4d4b7519d0b00da5c9192ee78da4822429',
+        bytes: 2411514,
+        sha256: 'f46dc7f158de2ee1164902a8c8b7165686f7d998feafce1486f82ab29cb11ffb',
       },
       'help/help-package.json': {
         bytes: 5386,
-        sha256: 'b5d8113ad54acfddde2ef353c7ece4f956294b6f263a2bc9a6f760d8d2183fb8',
+        sha256: '1b4064553301f895d1a5842ae189d344385a9b3116bb591f81fdba6cb7af07d1',
       },
       'help/static/manifest.json': {
         bytes: null,
-        sha256: '2d035545eecb0f3bfe1b46bcf5272726f0ddc826d5f4d08923b726dcc3a2e53d',
+        sha256: '350f24bdf8d2c901fd4f4f90eabd4f287c2f0998d2d0cbee93cd224c40b3f97e',
       },
       'help/static/en/index.html': {
-        bytes: 486783,
-        sha256: 'd769fff3ed894520cba3d512dd6b64c541de2f1438c4631edea306c71038328f',
+        bytes: 486785,
+        sha256: 'be46e9e43616de3ac988fd5fdfac69d034cd942b9d1b3119b12aa86233c2bbeb',
       },
       'help/static/ar/index.html': {
-        bytes: 609960,
-        sha256: '72f325653dcf94425bb94ed0395faf6996ec1221aebe7083c6ac9888583c708b',
+        bytes: 610022,
+        sha256: '8baaaf16e264b77c4b04c67eb3a0237978fc0ab8224d3566de521140266c1c17',
       },
       'docs/help/shall-help.v1.json': {
-        bytes: 622186,
-        sha256: 'b424d19daec06aeba08fe58a70e5f59c6b29616c6deee3d656d3f21231f1edba',
+        bytes: 622215,
+        sha256: 'cf0573beb2ad698f9bbe3577dd1dcca125df1a60de7787708103aa89eceaf923',
       },
     };
     const w516HistoricalArtifacts = {

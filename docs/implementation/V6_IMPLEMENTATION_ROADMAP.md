@@ -1,4 +1,4 @@
-# Shall Control Center V6.0 — implementation roadmap
+# Vanthor V6.0 — implementation roadmap
 
 **Posture:** V6 is **just started** on top of the V5 partial foundation. The three
 primary tabs and a first Game Studio foundation are being implemented first;
