@@ -1,9 +1,12 @@
 # V10 UX — v3-client integration of workspace view/search + legacy rich preferences
 
-> **Status:** `BUILT` · `FIXTURE_TESTED` (targeted, keychain-free) — new focused suite **7/7 pass**; new+rich
-> matrix **35 tests · 33 pass · 0 fail · 2 opt-in skipped**; workspace+new matrix **82 tests · 74 pass · 0 fail ·
+> **Status:** `BUILT` · `FIXTURE_TESTED` (targeted, keychain-free) — w679 follow-up fixed F1/F2/F3 on top of
+> `cd60ee48`; focused suite now **11/11 pass** (7 original + 4 w679 regressions); new+rich+prefs matrix
+> **44 tests · 42 pass · 0 fail · 2 opt-in skipped**; workspace+new matrix **86 tests · 78 pass · 0 fail ·
 > 8 opt-in live-Chromium skipped**; v65 queue/goal/a11y/help-hook matrix **53 · 50 pass · 0 fail · 3 skipped**;
-> secret scan + `git diff --check` clean.
+> secret scan + `git diff --check` clean. The w679 audit's 14 acceptance tests were re-run against this fix and
+> pass; its 4 finding-characterisation tests now fail with the desired flipped assertions (audit file is not
+> on this branch and was not edited).
 > No browser run, no screenshots, no R01/pins/ledger refresh. Commit local only.
 
 - **Task:** `UX-V3-INTEGRATION`
@@ -174,3 +177,61 @@ Branch `swarm/ux-v3-integration` at base `f9361678`; changes are only `v3-client
 `test/v10-ux-v3-integration.test.js` (new), and this doc (new). Next: Lead reviews the diff and runs the
 integration/batch verification; help-hook de-duplication needs a separate ownership decision; no further
 `v3-client.js` work is required for w664 §6 or w674 F1.
+
+## 8. w679 independent-audit follow-up (commit on top of `cd60ee48`)
+
+w679 (`PASS_WITH_FINDINGS`, branch `swarm/ux-v3-audit`) found one deterministic Medium search-input defect
+(F1) and two Low window-state timing races (F2, F3). All three are fixed here in `v3-client.js` + the
+focused test; no audit, pin, R01, ledger, CSS, help, workspace or rich file was edited.
+
+| ID | Fix in `v3-client.js` | Regression test in `v10-ux-v3-integration.test.js` |
+|---|---|---|
+| **F1 Medium** | New `workspaceTreeState.searchDraft` (`string \| null`) holds the live search text across the debounced save's busy render. `renderWorkspaceTree` paints `searchQuery = draft ?? model.searchQuery` into the pane and the roving key, so the re-rendered input has the typed value and the restored caret is not clamped to 0; `workspaceTreeBuildModel` drops a draft the server confirms (`model.searchQuery === draft`); `workspaceTreePersistSearch(value)` saves the draft, clears it only if still current on success, and leaves a newer draft untouched. The view-switch flush reads the draft (falling back to the live input); clear sets draft `''` until the empty save settles. | `F1` (clamping HTMLInputElement model: caret 5 stays 5, next keystroke appends → `alphab`, not `balpha`); `F1b` (deferred save: busy render paints `alpha`, keystroke during flight gives `alphax`, both saves keep order/revision 0→1→2, final `alphax`). |
+| **F2 Low** | `workspaceTreeSaveWindow` now appends each patch to a per-client promise chain (`workspaceTreeSaveChain`) and computes `expectedRevision` from the snapshot **when the write actually starts** (after the previous response refreshed it). Quick view clicks and a view click during an in-flight search save therefore queue instead of sharing a stale revision; latest intent wins and no self-inflicted 409/"changed elsewhere" reload. `workspaceTreeSetView` renders the optimistic view immediately and clears a flushed draft after success. | `F2` (two deferred view clicks: only one request in flight, second carries `expectedRevision` 1 not 0; final `favorites` wins with no notice; search-in-flight + view click: view queued, refreshed revision, final query `alpha` + view `favorites`). |
+| **F3 Low** | `workspaceTreeCall` increments `wt.requestSeq` (and clears `wt.loading`) when a write starts and again after a snapshot-bearing response is applied, invalidating any GET that captured an older revision. `loadWorkspaceTree` therefore discards a stale snapshot and cannot adopt its old view over the newer accepted one; `loading` is not left stuck. | `F3` (deferred GET snapshot view `blocked`; accepted view save `archived` rev 1; stale GET resolves → `wt.view`/`model.view` stay `archived`, snapshot rev stays 1, loading false). |
+
+**Test runs after the w679 fix (all keychain-free, Node v24.15.0):**
+
+```bash
+node --test apps/local-runtime/test/v10-ux-v3-integration.test.js
+# 11 tests · 11 pass · 0 fail · 0 skipped
+
+node --test apps/local-runtime/test/v10-ux-v3-integration.test.js \
+  apps/local-runtime/test/v10-ux-rich-responses.test.js \
+  apps/local-runtime/test/v7-a1-06-rich-live-wiring.test.js \
+  apps/local-runtime/test/v7-a1-06-rich-live-validation.test.js \
+  apps/local-runtime/test/v7-a1-06-rich-scroll-stability.test.js \
+  packages/shall-render/test/preferences.test.js
+# 44 tests · 42 pass · 0 fail · 2 skipped (opt-in Chromium E2Es)
+
+node --test apps/local-runtime/test/v7-a1-06-workspace-tree*.test.js \
+  apps/local-runtime/test/v10-ux-workspace-hierarchy.test.js \
+  apps/local-runtime/test/v10-ux-workspace-hierarchy-independent-audit.test.js \
+  apps/local-runtime/test/v10-ux-v3-integration.test.js
+# 86 tests · 78 pass · 0 fail · 8 skipped (opt-in live Chromium)
+
+node --test apps/local-runtime/test/v65-queue-goals-ui.test.js \
+  apps/local-runtime/test/v65-goals-queue-api.test.js \
+  apps/local-runtime/test/v65-goals-lifecycle.test.js \
+  apps/local-runtime/test/v65-queue-recovery.test.js \
+  apps/local-runtime/test/v65-a11y-matrix.test.js \
+  apps/local-runtime/test/v10-help-hooks-expansion.test.js \
+  apps/local-runtime/test/v10-help-hooks-remaining.test.js \
+  apps/local-runtime/test/v10-help-hooks-scroll.test.js
+# 53 tests · 50 pass · 0 fail · 3 skipped
+
+# w679 audit file (read via `git show swarm/ux-v3-audit:...`, copied temporarily to
+# `apps/local-runtime/test/__tmp-w679-audit.test.js`, run, then deleted — never committed/edited):
+# 18 tests · 14 acceptance pass · the 4 FINDING assertions fail with the fixed
+# behaviour (caret 5 not 0, busy value 'alpha' not '', one request in flight,
+# stale view stays archived) — the audit's intended flip.
+```
+
+`node --check` on both edited files OK; `node scripts/secret-scan.mjs` PASS (2399 tracked text files,
+0 findings at the pre-commit scan; this section added before the final scan); `git diff --check` clean.
+
+**w679 follow-up limits:** still no browser/Chromium run (the clamping input is a deterministic
+HTMLInputElement-spec model in the VM test, not live painting); no screenshots, no full suite/L4, no
+push/PR/merge/fetch/gh, no R01/pins/ledger. The help-hook repetition item remains deferred. The w679 tests
+are not on this branch; the four new regressions in `v10-ux-v3-integration.test.js` cover the same cases
+with the fixed expectations.

@@ -1138,7 +1138,7 @@ function workspaceTreeStoreState() {
   if (!workspaceTreeState) {
     workspaceTreeState = {
       windowId: null, snapshot: null, model: null, loaded: false, loading: false, busy: false,
-      view: 'all_workspaces', focusKey: null, menuKey: null,
+      view: 'all_workspaces', searchDraft: null, focusKey: null, menuKey: null,
       notice: null, error: null, noticeTimer: null, undo: null, undoTimer: null,
       dialog: null, requestSeq: 0, typeahead: '', typeaheadAt: 0, suppressOpen: null,
       live: null, suppressClick: false, pinOrder: null, optimistic: null, dnd: null,
@@ -1166,6 +1166,9 @@ function workspaceTreeBuildModel() {
   // build so a reload / second window shows the saved smart view and the
   // search/roving helpers all read the same effective view.
   if (wt.model) wt.view = wt.model.view;
+  // A draft that the server now confirms is no longer a local edit.
+  if (wt.model && wt.searchDraft !== null && wt.searchDraft !== undefined
+      && wt.model.searchQuery === wt.searchDraft) wt.searchDraft = null;
   return wt.model;
 }
 
@@ -1295,13 +1298,18 @@ function renderWorkspaceTree() {
   const searchFocused = focused && typeof focused.matches === 'function'
     && focused.matches('[data-tree-search-input]')
     ? { start: focused.selectionStart, end: focused.selectionEnd } : null;
+  // Paint the live draft, not the last committed query: while a debounced save
+  // is in flight the model still holds the previous text, and painting that
+  // would reset the focused field (and clamp the caret to offset 0).
+  const searchQuery = wt.searchDraft !== null && wt.searchDraft !== undefined
+    ? wt.searchDraft : (model ? model.searchQuery : '');
   const dnd = wt.dnd;
   const html = renderWorkspaceTreePaneHtml(model, {
     view: wt.view,
     route,
     activeKey,
-    searchQuery: model ? model.searchQuery : '',
-    focusKey: model ? treeRovingKey(model, { view: wt.view, searchQuery: model.searchQuery, focusKey: wt.focusKey, selectedId: model.selection ? model.selection.selectedId : null, activeKey }) : null,
+    searchQuery,
+    focusKey: model ? treeRovingKey(model, { view: wt.view, searchQuery, focusKey: wt.focusKey, selectedId: model.selection ? model.selection.selectedId : null, activeKey }) : null,
     menuKey: wt.menuKey,
     menu: Boolean(wt.menuKey),
     menuHtml: workspaceTreeMenuMarkup(),
@@ -1362,11 +1370,20 @@ function workspaceTreeSetNotice(text) {
 
 async function workspaceTreeCall(operation, body, options = {}) {
   const wt = workspaceTreeStoreState();
+  // A write supersedes snapshot reads already in flight: they captured an older
+  // revision and must not adopt their stale view after this write succeeds.
+  wt.requestSeq += 1;
+  if (wt.loading) wt.loading = false;
   wt.busy = true; renderWorkspaceTree();
   try {
     const data = await post(`/api/v1/workspace-tree/${operation}`, { windowId: wt.windowId, ...body });
     wt.busy = false;
-    if (data && data.snapshot) { wt.snapshot = data.snapshot; wt.loaded = true; wt.error = null; workspaceTreeBuildModel(); }
+    if (data && data.snapshot) {
+      // Also invalidate reads that started while this write was in flight.
+      wt.requestSeq += 1;
+      if (wt.loading) wt.loading = false;
+      wt.snapshot = data.snapshot; wt.loaded = true; wt.error = null; workspaceTreeBuildModel();
+    }
     return data;
   } catch (error) {
     wt.busy = false;
@@ -1384,13 +1401,25 @@ async function workspaceTreeCall(operation, body, options = {}) {
   } finally { renderWorkspaceTree(); }
 }
 
+// Serialise window-state writes. Every queued write computes expectedRevision
+// when it actually starts (after the previous response refreshed the snapshot),
+// so our own quick clicks / a view click racing a search save never conflict
+// with each other or show the "changed elsewhere" reload notice.
+let workspaceTreeSaveChain = Promise.resolve();
+
 /** Persist one window's state. Never trusts a stale revision silently. */
 async function workspaceTreeSaveWindow(patch) {
   const wt = workspaceTreeStoreState();
   const windowId = wt.windowId;
-  const expectedRevision = wt.snapshot && wt.snapshot.windowRevisions
-    ? (wt.snapshot.windowRevisions[windowId] ?? 0) : 0;
-  return workspaceTreeCall('window-state', { windowId, expectedRevision, patch }, { silentError: false });
+  const run = async () => {
+    const current = workspaceTreeStoreState();
+    const expectedRevision = current.snapshot && current.snapshot.windowRevisions
+      ? (current.snapshot.windowRevisions[windowId] ?? 0) : 0;
+    return workspaceTreeCall('window-state', { windowId, expectedRevision, patch }, { silentError: false });
+  };
+  const next = workspaceTreeSaveChain.then(run, run);
+  workspaceTreeSaveChain = next.catch(() => null);
+  return next;
 }
 
 function workspaceTreeToggleExpansion(key) {
@@ -1419,16 +1448,28 @@ async function workspaceTreeSetView(view) {
   wt.view = view; wt.menuKey = null; wt.focusKey = null;
   const patch = { view };
   if (view === 'all_workspaces' && wt.model && wt.model.workspaceId) patch.workspaceId = null;
-  // A debounced search edit may still be pending. Flush it in the same
-  // window-state patch instead of racing two writes against one revision.
+  // A debounced search edit may still be pending. Flush the live draft in the
+  // same window-state patch instead of leaving it to a later save.
   if (workspaceTreeSearchTimer) {
     clearTimeout(workspaceTreeSearchTimer); workspaceTreeSearchTimer = null;
-    const input = $('#wt-search-input');
-    if (input && typeof input.value === 'string' && input.value !== (wt.model ? wt.model.searchQuery : '')) patch.searchQuery = input.value;
+    let pendingQuery = wt.searchDraft;
+    if (pendingQuery === null || pendingQuery === undefined) {
+      const input = $('#wt-search-input');
+      pendingQuery = input && typeof input.value === 'string' ? input.value : null;
+    }
+    if (pendingQuery !== null && pendingQuery !== undefined) {
+      if (pendingQuery !== (wt.model ? wt.model.searchQuery : '')) {
+        patch.searchQuery = pendingQuery;
+        wt.searchDraft = pendingQuery;
+      } else wt.searchDraft = null; // the draft already equals the committed query
+    }
   }
+  renderWorkspaceTree();
   const res = await workspaceTreeSaveWindow(patch);
-  if (res && !res.__error) wt.view = wt.model ? wt.model.view : view;
-  else { if (wt.model && wt.model.view) wt.view = wt.model.view; renderWorkspaceTree(); }
+  if (res && !res.__error) {
+    if (patch.searchQuery !== undefined && wt.searchDraft === patch.searchQuery) wt.searchDraft = null;
+    wt.view = wt.model ? wt.model.view : view;
+  } else { if (wt.model && wt.model.view) wt.view = wt.model.view; renderWorkspaceTree(); }
 }
 
 function workspaceTreeSetMode(mode) {
@@ -1849,7 +1890,10 @@ async function handleWorkspaceTreeClick(e) {
   if (clearSearch) {
     e.preventDefault?.();
     workspaceTreeCancelSearchTimer();
-    await workspaceTreeSaveWindow({ searchQuery: '' });
+    wtState.searchDraft = '';
+    const cleared = await workspaceTreeSaveWindow({ searchQuery: '' });
+    if (cleared && !cleared.__error && wtState.searchDraft === '') wtState.searchDraft = null;
+    renderWorkspaceTree();
     const input = $('#wt-search-input');
     if (input && typeof input.focus === 'function') { try { input.focus(); } catch { /* focus optional */ } }
     return;
@@ -1905,13 +1949,33 @@ function handleWorkspaceTreeInput(e) {
   if (!input || typeof input.matches !== 'function' || !input.matches('[data-tree-search-input]')) return;
   const wt = workspaceTreeStoreState();
   if (!wt.model) return;
-  if (workspaceTreeSearchTimer) clearTimeout(workspaceTreeSearchTimer);
   const value = String(input.value || '');
+  // Keep the live text as a draft across the save's busy re-render so the
+  // focused field is painted with what the reader typed (and its caret stays).
+  wt.searchDraft = value;
+  if (workspaceTreeSearchTimer) clearTimeout(workspaceTreeSearchTimer);
   workspaceTreeSearchTimer = setTimeout(() => {
     workspaceTreeSearchTimer = null;
     if (!workspaceTreeStoreState().model) return;
-    workspaceTreeSaveWindow({ searchQuery: value });
+    workspaceTreePersistSearch(value);
   }, 180);
+}
+
+function workspaceTreePersistSearch(value) {
+  return workspaceTreeSaveWindow({ searchQuery: value }).then((res) => {
+    const current = workspaceTreeStoreState();
+    if (res && !res.__error) {
+      if (current.searchDraft === value) current.searchDraft = null;
+      renderWorkspaceTree();
+    } else if (res && (res.code === 'workspace-tree/window-revision-conflict' || res.code === 'workspace-tree/revision-conflict')
+        && current.searchDraft === value) {
+      // A genuine remote conflict reloads from the server; show that reload
+      // instead of keeping an unsaved draft painted over it.
+      current.searchDraft = null;
+      renderWorkspaceTree();
+    }
+    return res;
+  });
 }
 
 async function handleWorkspaceTreeChange(e) {
