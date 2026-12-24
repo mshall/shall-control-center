@@ -685,3 +685,39 @@ Refresh:
 
 \* Concurrent union run hit `hdiutil: create failed - Resource busy` in v64-package's real DMG
 build; it passes 6/6 when run isolated (no pin change involved). No residual failures.
+
+## 16. Vanthor wave4 test/allowed-fixture + audit-evidence pin refresh at 3017ea02
+
+Integration 3017ea02 = base 5b545eba + tests/compat allowlist + non-test script comment cleanup +
+migration E2E test/evidence/docs + independent security audit + NOTICE. Product source is unchanged:
+app.js 16,370 / 1,009,957 / 060ea506…, v3-client 33,954 / 2,881,098 / 0c1c2b89…, Help source
+622,215 / cf0573be… (semantic 4a83f0ee…), H08 counts all unchanged.
+
+No listed pin/audit/harness test failed at this head (validation, audit, Help, QA01, UX, R05, R02,
+R03, extra and all 22 wave4-range changed test files pass). The only stale **current** evidence was
+the build-observation validation snapshot: wave4's allowlist/compat edits changed
+`v7-p010-release-runtime-build-observation.test.js` (w549TestSha256 8a1973f0→47cd36f7…) and
+`v7-p010-release-runtime-build-observation-validation.test.js` (thisValidationTestSha256
+477a7269→0562ccbc…). Those two underTest fields and their W617 changedUnderTestHashes entries were
+refreshed with `reconciledByW678VanthorWave4`; all other underTest hashes were already current and
+were left untouched. No R05 or ledger input source fingerprint moved (both suites pass without
+edits). R01 regenerated once after this doc commit; its 30 newly-changed file hashes are replaced by
+the fresh manifest.
+
+### Verification at 3017ea02 + pins (targeted, keychain-free)
+
+| Check | Result |
+|---|---:|
+| Broad `*validation*.test.js` | 638 tests · 615 pass · 0 fail · 23 skip |
+| `*independent*` + `*audit*` | 380 tests · 374 pass · 0 fail · 6 skip |
+| Help + H08 | 143 tests · 135 pass · 0 fail · 8 skip |
+| QA01 | 91 tests · 91 pass · 0 fail |
+| UX | 96 tests · 91 pass · 0 fail · 5 skip |
+| R05 | 108 tests · 105 pass · 0 fail · 3 skip |
+| R02 | 216 tests · 201 pass · 0 fail · 15 skip |
+| R03 | 34 tests · 34 pass · 0 fail |
+| pwr/stop-control/p012/a1-06 group | 204 tests · 187 pass · 0 fail · 17 skip |
+| All 22 wave4-range changed test files | 227 tests · 224 pass · 0 fail · 3 skip |
+| local pipeline + workflow + ledger + r01 | 57 tests · 56 pass · 0 fail · 1 skip (after R01 refresh) |
+
+No residual failures. No push.
