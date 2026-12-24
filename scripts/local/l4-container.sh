@@ -5,7 +5,7 @@ set -euo pipefail
 
 cd "$(dirname "$0")/../.."
 
-echo "[l4] user=$(id -un) uid=$(id -u) node $(node --version) HOME=${HOME:-} workdir=$PWD; concurrency=${L4_TEST_CONCURRENCY:-2} timeout=${L4_TEST_TIMEOUT_MS:-120000}"
+echo "[l4] user=$(id -un) uid=$(id -u) node $(node --version) HOME=${HOME:-} workdir=$PWD; concurrency=${L4_TEST_CONCURRENCY:-2} timeout=${L4_TEST_TIMEOUT_MS:-120000} budget=${CI_TEST_BUDGET_SECONDS:-900}"
 
 if [ "$(id -u)" -eq 0 ]; then
   echo "[l4] refusing to run as root: chmod 000 unreadable-file parity requires the non-root node user (set by the Dockerfile USER node)" >&2
@@ -40,7 +40,21 @@ case "$CONCURRENCY" in
   *) echo "[l4] L4_TEST_CONCURRENCY must be 1..4" >&2; exit 2 ;;
 esac
 
-CI_TEST_BUDGET_SECONDS="${CI_TEST_BUDGET_SECONDS:-900}" \
+# Local L4 wall budget: the pipeline passes CI_TEST_BUDGET_SECONDS via `-e`;
+# a direct container run without it keeps the 900s default. Keep the same
+# 60..7200 boundary as `pipeline.mjs --budget-seconds` so a typo cannot
+# silently fall back to some other budget.
+BUDGET_SECONDS="${CI_TEST_BUDGET_SECONDS:-900}"
+case "$BUDGET_SECONDS" in
+  ''|*[!0-9]*) echo "[l4] CI_TEST_BUDGET_SECONDS must be an integer between 60 and 7200" >&2; exit 2 ;;
+esac
+BUDGET_SECONDS="$((10#$BUDGET_SECONDS))"
+if [ "$BUDGET_SECONDS" -lt 60 ] || [ "$BUDGET_SECONDS" -gt 7200 ]; then
+  echo "[l4] CI_TEST_BUDGET_SECONDS must be an integer between 60 and 7200" >&2
+  exit 2
+fi
+
+CI_TEST_BUDGET_SECONDS="$BUDGET_SECONDS" \
   node scripts/ci/run-budgeted-tests.mjs -- \
   node --test --test-concurrency="$CONCURRENCY" --test-timeout="${L4_TEST_TIMEOUT_MS:-120000}" \
   apps/local-runtime/test/*.test.js packages/*/test/*.test.js
