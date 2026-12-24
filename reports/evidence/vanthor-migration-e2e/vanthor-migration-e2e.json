@@ -1,0 +1,76 @@
+{
+  "schema": "vanthor.migration-e2e.evidence.v1",
+  "workstream": "VANTHOR-MIGRATION-E2E",
+  "generatedAt": "2026-12-24T23:32:01.465Z",
+  "node": "v24.15.0",
+  "platform": "darwin",
+  "durationMs": 3618,
+  "legacyProfileBuiltByRuntime": true,
+  "plan": {
+    "status": "ready",
+    "counts": {
+      "directories": 2,
+      "files": 4,
+      "bytes": 2793650,
+      "excluded": 0,
+      "blocked": 0
+    },
+    "planId": "mig_bb198f754ee3d1b316c1029c"
+  },
+  "apply": {
+    "status": "migrated",
+    "verified": true,
+    "phase": "complete",
+    "counts": {
+      "entries": 6,
+      "directories": 2,
+      "files": 4,
+      "bytes": 2793650,
+      "copied": 4,
+      "verifiedExisting": 0,
+      "excluded": 0
+    },
+    "journalPhase": "complete"
+  },
+  "idempotentRerun": {
+    "status": "already-migrated",
+    "applied": false,
+    "copied": 0,
+    "verifiedExisting": 4
+  },
+  "targetBoot": {
+    "env": "VANTHOR_DATA_DIR",
+    "healthApp": "Vanthor",
+    "dataDirMatched": true,
+    "brandTaglineMigrated": true,
+    "brandDefaultTheme": "dark",
+    "memoryReadable": true,
+    "backlogReadable": true,
+    "readiness": true
+  },
+  "fallbackBoot": {
+    "env": "SHALL_DATA_DIR",
+    "healthApp": "Vanthor",
+    "dataDirMatched": true,
+    "memoryReadable": true,
+    "backlogReadable": true
+  },
+  "integrity": {
+    "afterApply": "ok",
+    "afterBootStop": "ok",
+    "foreignKeyViolations": 0,
+    "walCleanAfterStop": true,
+    "migrations": 70
+  },
+  "snapshots": {
+    "sourceUnchanged": true,
+    "planReadOnly": true,
+    "targetManifestMatchesPlan": true,
+    "idempotentRerunNoop": true,
+    "defaultCanonicalDataDirUntouched": true,
+    "tempHomeOutsideWorkUnchanged": true
+  },
+  "secrets": {
+    "syntheticEnvMarkerLeaked": false
+  }
+}
