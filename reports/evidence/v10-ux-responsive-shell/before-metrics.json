@@ -1,0 +1,302 @@
+{
+  "kind": "v10-ux-responsive-shell-baseline-metrics",
+  "baseCommit": "11f90ecbcee6b10e9b398b0608d044b86f965766",
+  "note": "Base CSS from 11f90ec; current shell renderer only differs in head meta/aria hooks, no visual effect. Synthetic static fixture; desktop-pointer CSS viewport emulation.",
+  "results": [
+    {
+      "viewport": "desktop",
+      "width": 1440,
+      "height": 900,
+      "view": {
+        "top": 61,
+        "bottom": 758.5,
+        "left": 276,
+        "right": 1440,
+        "width": 1164,
+        "height": 697.5
+      },
+      "viewPaddingBottom": 24,
+      "viewUsable": 673.5,
+      "composer": {
+        "top": 766.5,
+        "bottom": 862,
+        "left": 448,
+        "right": 1268,
+        "width": 820,
+        "height": 95.5
+      },
+      "composerBar": {
+        "top": 821,
+        "bottom": 853,
+        "left": 465,
+        "right": 1255,
+        "width": 790,
+        "height": 32
+      },
+      "send": {
+        "top": 821,
+        "bottom": 853,
+        "left": 1223,
+        "right": 1255,
+        "width": 32,
+        "height": 32
+      },
+      "composerLeft": {
+        "top": 822,
+        "bottom": 852,
+        "left": 465,
+        "right": 878,
+        "width": 413,
+        "height": 30
+      },
+      "composerSingleRow": true,
+      "topbar": {
+        "top": 0,
+        "bottom": 61,
+        "left": 276,
+        "right": 1440,
+        "width": 1164,
+        "height": 61
+      },
+      "titleOverlapWithProjectName": false,
+      "h1Right": 485,
+      "controlsLeft": 895
+    },
+    {
+      "viewport": "zoom200",
+      "width": 640,
+      "height": 400,
+      "view": {
+        "top": 57,
+        "bottom": 230.5,
+        "left": 0,
+        "right": 640,
+        "width": 640,
+        "height": 173.5
+      },
+      "viewPaddingBottom": 88,
+      "viewUsable": 85.5,
+      "composer": {
+        "top": 236.5,
+        "bottom": 332,
+        "left": 10,
+        "right": 630,
+        "width": 620,
+        "height": 95.5
+      },
+      "composerBar": {
+        "top": 291,
+        "bottom": 323,
+        "left": 27,
+        "right": 617,
+        "width": 590,
+        "height": 32
+      },
+      "send": {
+        "top": 291,
+        "bottom": 323,
+        "left": 585,
+        "right": 617,
+        "width": 32,
+        "height": 32
+      },
+      "composerLeft": {
+        "top": 292,
+        "bottom": 322,
+        "left": 27,
+        "right": 440,
+        "width": 413,
+        "height": 30
+      },
+      "composerSingleRow": true,
+      "topbar": {
+        "top": 0,
+        "bottom": 57,
+        "left": 0,
+        "right": 640,
+        "width": 640,
+        "height": 57
+      },
+      "titleOverlapWithProjectName": false,
+      "h1Right": 266,
+      "controlsLeft": 479
+    },
+    {
+      "viewport": "mobile390",
+      "width": 390,
+      "height": 844,
+      "view": {
+        "top": 57,
+        "bottom": 674.5,
+        "left": 0,
+        "right": 390,
+        "width": 390,
+        "height": 617.5
+      },
+      "viewPaddingBottom": 88,
+      "viewUsable": 529.5,
+      "composer": {
+        "top": 680.5,
+        "bottom": 776,
+        "left": 10,
+        "right": 380,
+        "width": 370,
+        "height": 95.5
+      },
+      "composerBar": {
+        "top": 735,
+        "bottom": 767,
+        "left": 27,
+        "right": 367,
+        "width": 340,
+        "height": 32
+      },
+      "send": {
+        "top": 735,
+        "bottom": 767,
+        "left": 335,
+        "right": 367,
+        "width": 32,
+        "height": 32
+      },
+      "composerLeft": {
+        "top": 736,
+        "bottom": 766,
+        "left": 27,
+        "right": 300,
+        "width": 273,
+        "height": 30
+      },
+      "composerSingleRow": true,
+      "topbar": {
+        "top": 0,
+        "bottom": 57,
+        "left": 0,
+        "right": 390,
+        "width": 390,
+        "height": 57
+      },
+      "titleOverlapWithProjectName": true,
+      "h1Right": 266,
+      "controlsLeft": 229
+    },
+    {
+      "viewport": "mobile360",
+      "width": 360,
+      "height": 800,
+      "view": {
+        "top": 57,
+        "bottom": 596.5,
+        "left": 0,
+        "right": 360,
+        "width": 360,
+        "height": 539.5
+      },
+      "viewPaddingBottom": 88,
+      "viewUsable": 451.5,
+      "composer": {
+        "top": 602.5,
+        "bottom": 732,
+        "left": 10,
+        "right": 350,
+        "width": 340,
+        "height": 129.5
+      },
+      "composerBar": {
+        "top": 657,
+        "bottom": 723,
+        "left": 27,
+        "right": 337,
+        "width": 310,
+        "height": 66
+      },
+      "send": {
+        "top": 691,
+        "bottom": 723,
+        "left": 305,
+        "right": 337,
+        "width": 32,
+        "height": 32
+      },
+      "composerLeft": {
+        "top": 657,
+        "bottom": 687,
+        "left": 27,
+        "right": 300,
+        "width": 273,
+        "height": 30
+      },
+      "composerSingleRow": false,
+      "topbar": {
+        "top": 0,
+        "bottom": 57,
+        "left": 0,
+        "right": 360,
+        "width": 360,
+        "height": 57
+      },
+      "titleOverlapWithProjectName": true,
+      "h1Right": 266,
+      "controlsLeft": 199
+    },
+    {
+      "viewport": "mobile320",
+      "width": 320,
+      "height": 700,
+      "view": {
+        "top": 57,
+        "bottom": 463.5,
+        "left": 0,
+        "right": 320,
+        "width": 320,
+        "height": 406.5
+      },
+      "viewPaddingBottom": 88,
+      "viewUsable": 318.5,
+      "composer": {
+        "top": 469.5,
+        "bottom": 632,
+        "left": 10,
+        "right": 310,
+        "width": 300,
+        "height": 162.5
+      },
+      "composerBar": {
+        "top": 524,
+        "bottom": 623,
+        "left": 27,
+        "right": 297,
+        "width": 270,
+        "height": 99
+      },
+      "send": {
+        "top": 591,
+        "bottom": 623,
+        "left": 265,
+        "right": 297,
+        "width": 32,
+        "height": 32
+      },
+      "composerLeft": {
+        "top": 524,
+        "bottom": 587,
+        "left": 27,
+        "right": 297,
+        "width": 270,
+        "height": 63
+      },
+      "composerSingleRow": false,
+      "topbar": {
+        "top": 0,
+        "bottom": 57,
+        "left": 0,
+        "right": 320,
+        "width": 320,
+        "height": 57
+      },
+      "titleOverlapWithProjectName": true,
+      "h1Right": 266,
+      "controlsLeft": 159
+    }
+  ]
+}
