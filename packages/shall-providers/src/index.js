@@ -91,7 +91,7 @@ export const PROVIDER_ADAPTERS = [
     capabilities: { unattendedExec: false, interactive: true, codeExecution: true, modelSelection: true, streaming: true },
     compliance: {
       unattended: 'forbidden',
-      rateLimitRespect: 'DeepSeek Harness controls its own model access and subscription limits; Shall does not extract credentials or call a paid API',
+      rateLimitRespect: 'DeepSeek Harness controls its own model access and subscription limits; Vanthor does not extract credentials or call a paid API',
       identitySpoofing: false, automationDisguised: false,
       tosNotes: 'Installed DeepSeek Harness is used through an owner-initiated structured handoff until an authorized programmatic interface is configured.',
     },

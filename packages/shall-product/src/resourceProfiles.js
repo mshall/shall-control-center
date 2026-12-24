@@ -72,7 +72,7 @@ const uiHints = (reduceMotion, deferNonUrgentNotifications, suggestWarmDisplay) 
 
 // Profile presets. maxConcurrency is an upper bound only: safety caps from the
 // observed facts are applied on top of it. maxLoadedModels is the total warm
-// model budget; only idle models owned by Shall may be released to respect it.
+// model budget; only idle models owned by Vanthor may be released to respect it.
 // modelIdleMs is how long an owned model must have been idle before release.
 export const RESOURCE_PROFILES = Object.freeze({
   battery_saver: Object.freeze({
@@ -177,7 +177,7 @@ export const RESOURCE_PROFILE_POLICY = Object.freeze({
   keepAwakeRequiresExplicitOptInAndConfirmedAc: true,
   keepAwakeIsTimeLimitedAndReversible: true,
   missingFactsFailSafe: true,
-  note: 'This evaluator returns advisory limits only. It never terminates or signals a process, never touches unrelated apps, never disables sleep, never changes security, firewall or permission settings, and never releases a model that is not owned by Shall and proven idle. Keep-awake is available only in Travel Mode after an explicit opt-in, only while AC is confirmed, for a bounded window, and is released (restoring prior sleep behaviour) on stop, expiry, AC loss, profile change or error.',
+  note: 'This evaluator returns advisory limits only. It never terminates or signals a process, never touches unrelated apps, never disables sleep, never changes security, firewall or permission settings, and never releases a model that is not owned by Vanthor and proven idle. Keep-awake is available only in Travel Mode after an explicit opt-in, only while AC is confirmed, for a bounded window, and is released (restoring prior sleep behaviour) on stop, expiry, AC loss, profile change or error.',
 });
 
 const REQUIRED_FACTS = Object.freeze(['power', 'battery', 'thermal', 'cpu', 'memory', 'swap', 'disk']);
@@ -1266,7 +1266,7 @@ export function evaluateResourceProfile(snapshot = {}, options = {}) {
       idleOwnedModels: modelRuntime.idleOwnedModels,
       releaseCount: modelRuntime.releaseCount,
       releaseIdleModelIds: [...modelRuntime.releaseIdleModelIds],
-      note: 'Only models owned by Shall that are not pinned or busy and are proven idle are eligible. This report never terminates a process and never touches unowned models.',
+      note: 'Only models owned by Vanthor that are not pinned or busy and are proven idle are eligible. This report never terminates a process and never touches unowned models.',
     },
     keepAwake: keepAwakeResult.report,
     transition,

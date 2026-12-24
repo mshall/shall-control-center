@@ -142,15 +142,16 @@ export function importRepo(db, knowledge, { projectId, repoPath, classification 
 }
 
 /**
- * Idempotently ensure the internal "Shall" workspace exists and the existing
- * source checkout is registered as its "Shall Control Center" project.
+ * Idempotently ensure the internal "Shall" workspace (existing data name;
+ * preserved for compatibility) exists and the existing source checkout is
+ * registered as its "Vanthor" project.
  *
  * - Never creates or moves a source directory.
  * - Reuses a project already linked to the same repository (so the legacy
  *   "Personal Engineering" project is moved/renamed, not duplicated).
  * - Registers the repository row used by explicit execution contexts.
  */
-export function ensureShallWorkspace(db, { repoPath, repoUrl = null, workspaceName = 'Shall', projectName = 'Shall Control Center' } = {}) {
+export function ensureShallWorkspace(db, { repoPath, repoUrl = null, workspaceName = 'Shall', projectName = 'Vanthor' } = {}) {
   if (!repoPath) throw new Error('repoPath is required');
   const root = realpathSync(resolve(String(repoPath)));
   if (!statSync(root).isDirectory() || !existsSync(join(root, '.git'))) throw new Error(`not a git repository: ${root}`);
@@ -191,7 +192,7 @@ export function ensureShallWorkspace(db, { repoPath, repoUrl = null, workspaceNa
     const id = db.prepare('SELECT id FROM projects WHERE id = ?').get('p_shall_control_center') ? `p_shall_${randomUUID().slice(0, 8)}` : 'p_shall_control_center';
     db.prepare(`INSERT INTO projects (id, workspace_id, name, kind, description, repo_url, repo_path)
                 VALUES (?,?,?,'existing',?,?,?)`).run(
-      id, workspace.id, projectName, 'Shall Control Center dedicated self-development project (existing checkout; no duplicate directory)',
+      id, workspace.id, projectName, 'Vanthor dedicated self-development project (existing checkout; no duplicate directory)',
       remote ?? `local://${root}`, root,
     );
     project = db.prepare('SELECT * FROM projects WHERE id = ?').get(id);

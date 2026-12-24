@@ -1,4 +1,4 @@
-// Shall Control Center — identity: owner bootstrap, invite-only registration,
+// Vanthor — identity: owner bootstrap, invite-only registration,
 // session management, RBAC (spec §35–37). Public registration does not exist by design.
 import { randomBytes, createHash, timingSafeEqual } from 'node:crypto';
 

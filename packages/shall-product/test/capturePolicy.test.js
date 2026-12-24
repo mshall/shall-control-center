@@ -40,8 +40,8 @@ const FILE_B = `${ROOT}/src/utils.js`;
 const FOLDER_A = `${ROOT}/src`;
 
 const FINDER_LABELS = [
-  'Open with Shall', 'Add to Workspace', 'Analyze Project', 'Review Code', 'Explain Folder',
-  'Generate Documentation', 'New Coding Session', 'Import Game Project', 'Ask Shall',
+  'Open with Vanthor', 'Add to Workspace', 'Analyze Project', 'Review Code', 'Explain Folder',
+  'Generate Documentation', 'New Coding Session', 'Import Game Project', 'Ask Vanthor',
 ];
 const SCREENSHOT_LABELS = ['Ask about', 'Improve UI', 'Identify issue', 'Extract text', 'Create task', 'Attach'];
 

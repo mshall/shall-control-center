@@ -815,6 +815,9 @@ test('policy receives only explicit fields; channel plan defaults preserve the p
   assert.deepEqual(RELEASE_PROVENANCE_POLICY_DEFAULTS.requiredFlags, []);
   assert.equal(RELEASE_PROVENANCE_POLICY_DEFAULTS.maxObservationAgeMs, 5 * MINUTE);
   assert.equal(RELEASE_PROVENANCE_POLICY_DEFAULTS.maxTestReceiptAgeMs, 7 * DAY);
+  assert.equal(RELEASE_CHANNEL_PLAN.stable.appName, 'Vanthor');
+  assert.equal(RELEASE_CHANNEL_PLAN.development.appName, 'Vanthor Dev');
+  assert.equal(RELEASE_CHANNEL_PLAN.beta.appName, 'Vanthor Beta');
   assert.equal(RELEASE_CHANNEL_PLAN.stable.bundleId, 'com.shall.controlcenter.personal');
   assert.equal(RELEASE_CHANNEL_PLAN.stable.profileName, 'shall-control-center');
   assert.equal(RELEASE_CHANNEL_PLAN.stable.port, 3995);

@@ -248,7 +248,7 @@ export function buildRecoveryManifest({ db, appVersion = '0.1.0', auxiliaryStore
   }
   return {
     format: 'shall-recovery-manifest', version: 1,
-    app: { name: 'Shall Control Center', version: appVersion },
+    app: { name: 'Vanthor', version: appVersion },
     foundation: { cezar: { version: '0.21.0', sha: 'c5385ca4e242e452e0c80e5a6f2e047d4c390f1d' } },
     runtimes: { node: process.version, sqlite: 'node:sqlite' },
     schema: { migrations, tables },

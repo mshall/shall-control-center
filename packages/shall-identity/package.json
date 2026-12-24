@@ -2,7 +2,7 @@
   "name": "@shall/shall-identity",
   "version": "0.1.0",
   "private": true,
-  "description": "Owner bootstrap, invite-only registration, sessions and RBAC for Shall Control Center (spec §35–37).",
+  "description": "Owner bootstrap, invite-only registration, sessions and RBAC for Vanthor (spec §35–37).",
   "license": "UNLICENSED",
   "type": "module",
   "exports": { ".": "./src/index.js" },

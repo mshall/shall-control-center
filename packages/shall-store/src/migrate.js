@@ -1,4 +1,4 @@
-// Shall Control Center — canonical store migration runner (Node built-in sqlite, no native deps)
+// Vanthor — canonical store migration runner (Node built-in sqlite, no native deps)
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync, readdirSync, mkdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';

@@ -196,7 +196,7 @@ export function evaluateEligibility(facts = {}) {
 /** Hugging Face public model search API (no key required for public metadata). */
 export async function searchHuggingFace({ query, limit = 10, fetchImpl = fetch } = {}) {
   const url = `https://huggingface.co/api/models?search=${encodeURIComponent(query)}&limit=${limit}&full=false`;
-  const res = await fetchImpl(url, { headers: { 'user-agent': 'shall-control-center/0.1 (local discovery)' } });
+  const res = await fetchImpl(url, { headers: { 'user-agent': 'Vanthor/0.1 (local discovery)' } });
   if (!res.ok) throw new Error(`huggingface api error: ${res.status}`);
   const rows = await res.json();
   return rows.map((m) => ({
@@ -216,7 +216,7 @@ export async function searchHuggingFace({ query, limit = 10, fetchImpl = fetch }
 /** Ollama registry tag listing for one library model (public registry API). */
 export async function listOllamaLibraryTags({ name, fetchImpl = fetch } = {}) {
   const url = `https://registry.ollama.ai/v2/library/${encodeURIComponent(name)}/tags/list`;
-  const res = await fetchImpl(url, { headers: { 'user-agent': 'shall-control-center/0.1 (local discovery)' } });
+  const res = await fetchImpl(url, { headers: { 'user-agent': 'Vanthor/0.1 (local discovery)' } });
   if (!res.ok) throw new Error(`ollama registry error: ${res.status}`);
   const data = await res.json();
   return (data.tags ?? []).map((t) => ({

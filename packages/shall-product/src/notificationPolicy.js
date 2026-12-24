@@ -1,4 +1,4 @@
-// V6.4 §9 — pure native-notification policy for Shall Control Center.
+// V6.4 §9 — pure native-notification policy for Vanthor.
 //
 // This module answers one question: may a notification be surfaced, where,
 // and with what minimal payload? It is deliberately pure — no filesystem,
@@ -143,56 +143,56 @@ export const NOTIFICATION_EVENT_PROFILES = Object.freeze({
     dedupeWindowMs: 10 * MINUTE, groupWindowMs: 15 * MINUTE,
     actions: ['open', 'dismiss'],
     title: 'Work completed',
-    body: 'Open Shall Control Center to view details.',
+    body: 'Open Vanthor to view details.',
   }),
   blocked: makeEventProfile({
     maxAgeMs: 60 * MINUTE, ttlMs: 24 * HOUR, actionTtlMs: 2 * HOUR,
     dedupeWindowMs: 10 * MINUTE, groupWindowMs: 15 * MINUTE,
     actions: ['open', 'dismiss', 'acknowledge'],
     title: 'Work is blocked',
-    body: 'Open Shall Control Center to review.',
+    body: 'Open Vanthor to review.',
   }),
   provider_exhaustion: makeEventProfile({
     maxAgeMs: 15 * MINUTE, ttlMs: 4 * HOUR, actionTtlMs: 60 * MINUTE,
     dedupeWindowMs: 5 * MINUTE, groupWindowMs: 15 * MINUTE,
     actions: ['open', 'dismiss', 'retry'],
     title: 'Provider limit reached',
-    body: 'Open Shall Control Center to view options.',
+    body: 'Open Vanthor to view options.',
   }),
   handoff: makeEventProfile({
     maxAgeMs: 60 * MINUTE, ttlMs: 24 * HOUR, actionTtlMs: 4 * HOUR,
     dedupeWindowMs: 10 * MINUTE, groupWindowMs: 15 * MINUTE,
     actions: ['open', 'dismiss', 'accept', 'decline'],
     title: 'Handoff needs attention',
-    body: 'Open Shall Control Center to review.',
+    body: 'Open Vanthor to review.',
   }),
   review_request: makeEventProfile({
     maxAgeMs: 120 * MINUTE, ttlMs: 48 * HOUR, actionTtlMs: 24 * HOUR,
     dedupeWindowMs: 15 * MINUTE, groupWindowMs: 30 * MINUTE,
     actions: ['open', 'dismiss', 'approve', 'request_changes'],
     title: 'Review requested',
-    body: 'Open Shall Control Center to review.',
+    body: 'Open Vanthor to review.',
   }),
   failed_build: makeEventProfile({
     maxAgeMs: 30 * MINUTE, ttlMs: 24 * HOUR, actionTtlMs: 2 * HOUR,
     dedupeWindowMs: 10 * MINUTE, groupWindowMs: 15 * MINUTE,
     actions: ['open', 'dismiss', 'retry'],
     title: 'Build failed',
-    body: 'Open Shall Control Center for details.',
+    body: 'Open Vanthor for details.',
   }),
   important_remote_event: makeEventProfile({
     maxAgeMs: 15 * MINUTE, ttlMs: 4 * HOUR, actionTtlMs: 60 * MINUTE,
     dedupeWindowMs: 5 * MINUTE, groupWindowMs: 15 * MINUTE,
     actions: ['open', 'dismiss'],
     title: 'Remote activity',
-    body: 'Open Shall Control Center to review.',
+    body: 'Open Vanthor to review.',
   }),
   recovery: makeEventProfile({
     maxAgeMs: 60 * MINUTE, ttlMs: 4 * HOUR, actionTtlMs: 60 * MINUTE,
     dedupeWindowMs: 10 * MINUTE, groupWindowMs: 15 * MINUTE,
     actions: ['open', 'dismiss'],
     title: 'Recovery complete',
-    body: 'Open Shall Control Center to review.',
+    body: 'Open Vanthor to review.',
   }),
 });
 
@@ -209,7 +209,7 @@ export const NOTIFICATION_LOCK_SCREEN_COPY = Object.freeze(Object.fromEntries(
 /** Generic digest copy; produced from counts only. */
 export const NOTIFICATION_DIGEST_COPY = Object.freeze({
   title: (count) => (count === 1 ? '1 update ready' : `${count} updates ready`),
-  body: 'Open Shall Control Center to review.',
+  body: 'Open Vanthor to review.',
 });
 
 // ---------------------------------------------------------------------------
@@ -605,7 +605,7 @@ export function isWithinQuietHours(now, quietHours) {
 
 /**
  * Evaluate desktop-notification permission without touching the OS.
- * The host supplies the observed permission state, the user's Shall opt-in,
+ * The host supplies the observed permission state, the user's Vanthor opt-in,
  * and (if it has asked before) when it last requested permission.
  *   - opt-in is required regardless of OS permission;
  *   - a not-determined permission may be requested only after opt-in and

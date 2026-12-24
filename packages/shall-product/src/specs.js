@@ -114,7 +114,7 @@ export class SpecService {
     lines.push('', '## Classification counts', ''); for (const c of CLASSIFICATIONS) lines.push(`- ${c}: ${spec.classificationCounts[c] ?? 0}`);
     lines.push('', '## Sections', ''); for (const key of SECTIONS) { const value = spec.sections[key]; if (value && (!Array.isArray(value) || value.length)) { lines.push(`### ${label(key)}`, ''); if (Array.isArray(value)) for (const v of value) lines.push(`- ${v}`); else lines.push(String(value)); lines.push(''); } }
     if (spec.evidence) lines.push('## Verification evidence', '', spec.evidence, '');
-    lines.push('---', '', `Exported from Shall Control Center Smart Spec Builder · ${now()} · specification ${spec.id} v${spec.version}. This is an owner-authored structured spec export, not a PDF/print layout or a claim that the specification is implemented.`, '');
+    lines.push('---', '', `Exported from Vanthor Smart Spec Builder · ${now()} · specification ${spec.id} v${spec.version}. This is an owner-authored structured spec export, not a PDF/print layout or a claim that the specification is implemented.`, '');
     return lines.join('\n');
   }
   get(id) { return this.#view(this.#row(id), true); }

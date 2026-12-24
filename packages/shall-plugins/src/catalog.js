@@ -187,7 +187,7 @@ function entry(def) {
     icon: bundledIcon(def.id, def.iconSlug),
     docs: Object.freeze([...(def.docs ?? [])]),
     relatedCapabilities: Object.freeze([...(def.relatedCapabilities ?? [])]),
-    dataDestination: 'Only the provider API receives the request. Results stay in the Shall local runtime on this device and are not uploaded elsewhere.',
+    dataDestination: 'Only the provider API receives the request. Results stay in the Vanthor local runtime on this device and are not uploaded elsewhere.',
     limitations: Object.freeze([...(def.limitations ?? BASE_LIMITATIONS)]),
     verification: def.verification ?? VERIFICATION[def.id] ?? saasV(),
   });
@@ -642,7 +642,7 @@ const ENTRIES = [
     capabilities: ['mail', 'search', 'metadata'],
     authMethods: [AUTH.oauthPkce('Google OAuth 2.0 loopback + PKCE with gmail.metadata')],
     scopes: ['https://www.googleapis.com/auth/gmail.metadata'],
-    prerequisites: ['A Google account you authorize separately from Shall sign-in', 'Gmail API enabled in the OAuth project; metadata scope only'],
+    prerequisites: ['A Google account you authorize separately from Vanthor sign-in', 'Gmail API enabled in the OAuth project; metadata scope only'],
     actions: [
       act('messages.search', 'Search message metadata', 'Search with a Gmail query and read headers only (contents and bodies are never requested).', ['query', 'limit']),
     ],
@@ -659,7 +659,7 @@ const ENTRIES = [
     capabilities: ['calendar', 'events'],
     authMethods: [AUTH.oauthPkce('Google OAuth 2.0 loopback + PKCE with calendar.events.readonly')],
     scopes: ['https://www.googleapis.com/auth/calendar.events.readonly', 'https://www.googleapis.com/auth/calendar.readonly'],
-    prerequisites: ['A Google account you authorize separately from Shall sign-in', 'A calendar selected (default "primary")'],
+    prerequisites: ['A Google account you authorize separately from Vanthor sign-in', 'A calendar selected (default "primary")'],
     actions: [
       act('events.upcoming', 'Show upcoming events', 'List upcoming events from a selected calendar ordered by start time.', ['calendarId', 'timeMin', 'limit']),
       act('calendarList.list', 'List calendars', 'List calendars visible to the token for calendar selection.', []),
@@ -677,7 +677,7 @@ const ENTRIES = [
     capabilities: ['files', 'search', 'storage'],
     authMethods: [AUTH.oauthPkce('Google OAuth 2.0 loopback + PKCE with drive.metadata.readonly')],
     scopes: ['https://www.googleapis.com/auth/drive.metadata.readonly'],
-    prerequisites: ['A Google account you authorize separately from Shall sign-in', 'Files or a Drive scope you permit the app to see'],
+    prerequisites: ['A Google account you authorize separately from Vanthor sign-in', 'Files or a Drive scope you permit the app to see'],
     actions: [
       act('files.search', 'Search permitted files', 'Search Drive metadata with a Drive query (default: not trashed).', ['query', 'limit']),
     ],
@@ -825,7 +825,7 @@ const ENTRIES = [
     limitations: ['Problem listing only (max 50); no problem details, comments or closure actions.'],
   }),
   entry({
-    catalogId: '36', id: 'git', group: 'local-tools', name: 'Git', publisher: 'Shall (local adapter)',
+    catalogId: '36', id: 'git', group: 'local-tools', name: 'Git', publisher: 'Vanthor (local adapter)',
     iconSlug: 'git',
     description: 'Inspect status and diff in an approved worktree (read-only, bounded).',
     aliases: ['Git', 'git status', 'git diff', 'Worktree', 'جيت'],
@@ -844,7 +844,7 @@ const ENTRIES = [
     costNote: 'No cost: runs the local git executable against a repository you approve.',
   }),
   entry({
-    catalogId: '37', id: 'playwright', group: 'local-tools', name: 'Playwright', publisher: 'Shall (local adapter)',
+    catalogId: '37', id: 'playwright', group: 'local-tools', name: 'Playwright', publisher: 'Vanthor (local adapter)',
     iconSlug: 'playwright',
     description: 'Run an approved local browser test and return its evidence.',
     aliases: ['Playwright', 'Browser test', 'Chromium', 'Playwright Core', 'بلايرايت'],
@@ -862,7 +862,7 @@ const ENTRIES = [
     costNote: 'No cost: uses a local browser and a local or approved URL.',
   }),
   entry({
-    catalogId: '38', id: 'sqlite', group: 'local-tools', name: 'SQLite', publisher: 'Shall (local adapter)',
+    catalogId: '38', id: 'sqlite', group: 'local-tools', name: 'SQLite', publisher: 'Vanthor (local adapter)',
     iconSlug: 'sqlite',
     description: 'Inspect the schema of a user-selected database in read-only mode.',
     aliases: ['SQLite', 'SQLite3', 'SQL', 'Database schema', 'سكولايت', 'قاعدة بيانات'],
@@ -880,7 +880,7 @@ const ENTRIES = [
     costNote: 'No cost: local file read only.',
   }),
   entry({
-    catalogId: '39', id: 'blender', group: 'local-tools', name: 'Blender', publisher: 'Blender Foundation (local adapter by Shall)',
+    catalogId: '39', id: 'blender', group: 'local-tools', name: 'Blender', publisher: 'Blender Foundation (local adapter by Vanthor)',
     iconSlug: 'blender',
     description: 'Inspect a selected Blender project with a safe local adapter with automatic scripts disabled.',
     aliases: ['Blender', 'Blender CLI', 'blend file', 'بلندر'],
@@ -898,7 +898,7 @@ const ENTRIES = [
     costNote: 'No cost: local executable.',
   }),
   entry({
-    catalogId: '40', id: 'ollama', group: 'local-tools', name: 'Ollama', publisher: 'Ollama (local adapter by Shall)',
+    catalogId: '40', id: 'ollama', group: 'local-tools', name: 'Ollama', publisher: 'Ollama (local adapter by Vanthor)',
     iconSlug: 'ollama',
     description: 'Discover an approved local runtime and list installed models through its local HTTP API.',
     aliases: ['Ollama', 'Local LLM', 'Ollama models', 'اولاما'],
@@ -1343,7 +1343,7 @@ export function toPluginManifest(entryOrId) {
     type: PLUGIN_TYPE_BY_GROUP[entry.group] ?? 'integration',
     description: `${entry.description} Read-only via the V6.5 adapter contract; credentials stay in the OS keychain.`.slice(0, 1000),
     publisher: entry.publisher,
-    license: 'Proprietary Shall adapter; icon reference licensed separately',
+    license: 'Proprietary Vanthor adapter; icon reference licensed separately',
     homepage: entry.docs[0],
     permissions,
     tools,

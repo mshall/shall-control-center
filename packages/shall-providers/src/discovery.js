@@ -413,7 +413,7 @@ function buildHandoffMarkdown(row) {
   const lines = [
     `# Manual handoff — ${handoffInlineCode(row.id, 'handoff')}`,
     '',
-    '> **Manual handoff — no automation.** This document records an owner-initiated, interactive handoff exported from Shall Control Center. Shall did not execute this task in the provider and does not claim automated access to it. The owner opens the provider, carries the task over by hand and imports the result explicitly.',
+    '> **Manual handoff — no automation.** This document records an owner-initiated, interactive handoff exported from Vanthor. Vanthor did not execute this task in the provider and does not claim automated access to it. The owner opens the provider, carries the task over by hand and imports the result explicitly.',
     '',
     '## Details',
     '',
@@ -448,7 +448,7 @@ function buildHandoffMarkdown(row) {
     '',
     ...(hasResult
       ? [
-        'The owner-imported result is reproduced verbatim below. It was supplied by the owner and has not been executed, verified or endorsed by Shall Control Center.',
+        'The owner-imported result is reproduced verbatim below. It was supplied by the owner and has not been executed, verified or endorsed by Vanthor.',
         '',
         handoffFencedBlock(row.result_text),
       ]

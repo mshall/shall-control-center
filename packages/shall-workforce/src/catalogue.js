@@ -133,7 +133,7 @@ const R = {
     ['adr-agent', 'Architecture Decision Records Agent', '📝', 'Maintain architectural decisions and rationale'],
     ['handover-agent', 'Handover Agent', '🤝', 'Manage checkpoints and agent-to-agent transfers'],
     ['engineering-analytics', 'Engineering Analytics Agent', '📊', 'Monitor engineering execution and productivity metrics'],
-    ['self-improvement', 'Self-Improvement Agent', '🌱', 'Recommend and prepare improvements to Shall Control Center'],
+    ['self-improvement', 'Self-Improvement Agent', '🌱', 'Recommend and prepare improvements to Vanthor'],
   ],
 };
 

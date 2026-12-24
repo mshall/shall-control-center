@@ -959,7 +959,7 @@ export const ICON_MANIFEST = Object.freeze(
 
 export const ICON_PACK = Object.freeze({
   "schemaVersion": 1,
-  "name": "Shall Control Center V6.5 plugin icon pack",
+  "name": "Vanthor V6.5 plugin icon pack",
   "catalogVersion": "6.5.0",
   "asOf": "2026-12-22",
   "bundled": true,

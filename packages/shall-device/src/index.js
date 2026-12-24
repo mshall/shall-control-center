@@ -1,4 +1,4 @@
-// Shall Device Agent core (spec §20–26): secure enrollment, heartbeats,
+// Vanthor Device Agent core (spec §20–26): secure enrollment, heartbeats,
 // capability registry, device-local policy enforcement, durable task leases
 // with fencing, revocation. Devices never trust the relay blindly — local
 // policy independently restricts execution (spec §22).

@@ -34,7 +34,7 @@ function healthySnapshot() {
     schemaVersion: RUNTIME_DIAGNOSTICS_SCHEMA_VERSION,
     capturedAt: CAPTURED_AT,
     expected: {
-      appName: 'Shall Control Center',
+      appName: 'Vanthor',
       runtimeVersion: '0.1.0',
       repoRoot: REPO_ROOT,
       dataDir: DATA_DIR,
@@ -113,7 +113,7 @@ function healthySnapshot() {
         reachable: true,
         httpStatus: 200,
         redirected: false,
-        body: { status: 'ok', app: 'Shall Control Center', version: '0.1.0', time: CAPTURED_AT },
+        body: { status: 'ok', app: 'Vanthor', version: '0.1.0', time: CAPTURED_AT },
         dataProfile: { id: 'default', dataDir: DATA_DIR },
       },
       database: {
@@ -909,6 +909,22 @@ test('HTTP 200 from an unrelated service is rejected and its content is never ec
   const degradedReport = evaluateRuntimeDiagnostics(degraded);
   assert.equal(checkOf(degradedReport, 'endpoint_identity').status, 'fail');
   assert.ok(codesOf(degradedReport, 'endpoint_identity').includes('endpoint-unhealthy'));
+});
+
+test('endpoint identity defaults to the canonical Vanthor application name when expected.appName is absent', () => {
+  const snapshot = healthySnapshot();
+  delete snapshot.expected.appName;
+  const report = evaluateRuntimeDiagnostics(snapshot);
+  const check = checkOf(report, 'endpoint_identity');
+  assert.equal(check.status, 'pass');
+  assert.equal(check.details.appMatches, true);
+
+  const foreign = healthySnapshot();
+  delete foreign.expected.appName;
+  foreign.observed.endpoint.body.app = 'Other Service';
+  const foreignReport = evaluateRuntimeDiagnostics(foreign);
+  assert.deepEqual(codesOf(foreignReport, 'endpoint_identity'), ['foreign-service']);
+  assert.ok(serializeRuntimeDiagnostics(foreignReport).includes('not Vanthor'));
 });
 
 test('endpoint HTTP, reachability, redirect and URL identity failures', () => {

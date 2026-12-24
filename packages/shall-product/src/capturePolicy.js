@@ -124,13 +124,13 @@ export const CAPTURE_GUARANTEES = Object.freeze({
 const CATALOG_SOURCE = {
   open_with_shall: {
     kind: 'finder',
-    label: 'Open with Shall',
+    label: 'Open with Vanthor',
     accepts: ['file', 'folder'],
     target: 'shall',
     writesWorkspace: false,
     requiresDestination: false,
-    description: 'Open the selected items in Shall without copying them.',
-    sideEffects: ['Open the selected items in Shall.'],
+    description: 'Open the selected items in Vanthor without copying them.',
+    sideEffects: ['Open the selected items in Vanthor.'],
   },
   add_to_workspace: {
     kind: 'finder',
@@ -204,13 +204,13 @@ const CATALOG_SOURCE = {
   },
   ask_shall: {
     kind: 'finder',
-    label: 'Ask Shall',
+    label: 'Ask Vanthor',
     accepts: ['file', 'folder'],
     target: 'conversation',
     writesWorkspace: false,
     requiresDestination: false,
-    description: 'Attach the selected items to a Shall conversation.',
-    sideEffects: ['Add the selected items to a Shall conversation.'],
+    description: 'Attach the selected items to a Vanthor conversation.',
+    sideEffects: ['Add the selected items to a Vanthor conversation.'],
   },
   ask_about: {
     kind: 'screenshot',
@@ -220,7 +220,7 @@ const CATALOG_SOURCE = {
     writesWorkspace: false,
     requiresDestination: false,
     description: 'Attach the reviewed screenshot to a conversation and ask about it.',
-    sideEffects: ['Use the cropped, redacted screenshot in a Shall conversation.'],
+    sideEffects: ['Use the cropped, redacted screenshot in a Vanthor conversation.'],
   },
   improve_ui: {
     kind: 'screenshot',
