@@ -457,7 +457,7 @@ test('V6.4 account UI VM: signed-out status fails closed — no workspaces, proj
   assert.equal(h.elements.get('#v3-bottom').hidden, true, 'mobile bottom nav is hidden while signed out');
 });
 
-test('V6.4 account UI VM: signed-in verifies /me first, then boots the workspace and keeps three tabs', async () => {
+test('V6.4 account UI VM: signed-in verifies /me first, then boots the workspace and keeps four tabs', async () => {
   const h = createHarness({
     authStatus: { configured: true, authenticated: true, session: { channel: 'web', idleTtlMs: 1800000 } },
     authMe: { user: { name: 'Aisha', email: 'aisha@example.test', emailVerified: true, provider: 'google', identityKey: 'google:sub-1' } },
@@ -475,8 +475,8 @@ test('V6.4 account UI VM: signed-in verifies /me first, then boots the workspace
   assert.ok(h.fetchCalls.includes('/api/v1/projects?workspaceId=w1'));
   assert.ok(h.fetchCalls.includes('/api/v1/inbox?status=open'));
   const tabs = h.elements.get('#v3-primary-tabs').innerHTML;
-  assert.equal(count(tabs, 'data-primary-tab='), 3, 'Chat / Code / Game Studio remain');
-  assert.ok(tabs.includes('data-primary-tab="chat"') && tabs.includes('data-primary-tab="code"') && tabs.includes('data-primary-tab="game"'));
+  assert.equal(count(tabs, 'data-primary-tab='), 4, 'Chat / Code / Game Studio / Marketplace remain');
+  assert.ok(tabs.includes('data-primary-tab="chat"') && tabs.includes('data-primary-tab="code"') && tabs.includes('data-primary-tab="game"') && tabs.includes('data-primary-tab="marketplace"'));
   assert.ok(h.elements.get('#v3-account-button').innerHTML.includes('Aisha'));
   assert.ok(h.elements.get('#v3-account-button').innerHTML.includes('Google · signed in'));
   assert.equal(h.elements.get('#v3-app').classList.contains('auth-blocked'), false);
@@ -534,7 +534,9 @@ test('V6.4 account UI VM: missing auth routes (404) fall back to honest legacy l
   assert.equal(a.reason, 'unconfigured');
   assert.ok(h.api.getNav(), 'legacy local workspace still boots');
   assert.ok(h.fetchCalls.includes('/api/v1/projects?workspaceId=w1'));
-  assert.equal(count(h.elements.get('#v3-primary-tabs').innerHTML, 'data-primary-tab='), 3);
+  const localTabs = h.elements.get('#v3-primary-tabs').innerHTML;
+  assert.equal(count(localTabs, 'data-primary-tab='), 4);
+  assert.ok(localTabs.includes('data-primary-tab="marketplace"'), 'marketplace tab is present in legacy local mode too');
   const btn = h.elements.get('#v3-account-button');
   assert.ok(btn.innerHTML.includes('Local workspace'));
   assert.ok(btn.innerHTML.includes('Not signed in'));

@@ -173,7 +173,7 @@ test('V65 icons catalog: ICON_PACK and every entry state the real bundled licenc
     'simple-icons-12.0.0': 5,
     'simple-icons-16.41.0': 33,
     'boxicons-brands-1.2.4': 1,
-    'tabler-icons-1.2.53': 1,
+    'tabler-icons-1.2.54': 1,
   });
   assert.deepEqual({ ...ICON_PACK.licenseCounts }, { ...MANIFEST_ICON_PACK.licenseCounts });
   assert.equal(ICON_PACK.urlPrefix, ICON_URL_PREFIX);
@@ -201,7 +201,7 @@ test('V65 icons catalog: ICON_PACK and every entry state the real bundled licenc
     assert.equal(byId[id].icon.sourceId, 'simple-icons-12.0.0', `${id}: alternate Simple Icons 12.0.0`);
   }
   assert.equal(byId['microsoft-teams'].icon.sourceId, 'boxicons-brands-1.2.4');
-  assert.equal(byId.onedrive.icon.sourceId, 'tabler-icons-1.2.53');
+  assert.equal(byId.onedrive.icon.sourceId, 'tabler-icons-1.2.54');
 
   assert.equal(byId.git.icon.license, 'CC-BY-3.0');
   assert.match(byId.git.icon.attribution, /Git Logo by Jason Long/);

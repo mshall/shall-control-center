@@ -1280,6 +1280,30 @@ insert('goal_attachments', { id: 'gatt_syn_1', goal_id: 'goal_syn_a', prompt_run
     detail_json: JSON.stringify({ synthetic: true, runId: 'srun_syn_1' }), created_at: T0,
   });
 
+  // --- V8 marketplace asset registry, favorites and collections (synthetic only) ---
+  // Two synthetic assets (one workspace-scoped, one global) plus a favorite, a
+  // collection and its membership keep the 0070/0071 tables non-empty so the
+  // full-state backup/restore comparison exercises them like every other table.
+  insert('marketplace_assets', {
+    id: 'ma_syn_1', name: 'Synthetic UI Component', description: 'Disposable synthetic marketplace asset',
+    category: 'ui_component', subcategory: 'synthetic', tags: JSON.stringify(['synthetic', 'fixture']),
+    source_provider: 'internal', source_ref: 'synthetic-marketplace-asset-1', owner: 'u_owner',
+    version: '1.0.0', visibility_scope: 'workspace', scope_id: 'w_syn', status: 'validated',
+    validation_status: 'validated', license: 'MIT', content_hash: sha256Text('synthetic-marketplace-asset-1'),
+    metadata: JSON.stringify({ synthetic: true }), created_at: T0, updated_at: T0,
+  });
+  insert('marketplace_assets', {
+    id: 'ma_syn_2', name: 'Synthetic Website Template', description: 'Second synthetic marketplace asset',
+    category: 'website_template', subcategory: null, tags: JSON.stringify(['synthetic']),
+    source_provider: 'internal', source_ref: 'synthetic-marketplace-asset-2', owner: 'u_owner',
+    version: '0.1.0', visibility_scope: 'global', scope_id: '', status: 'published',
+    validation_status: 'validated', license: 'MIT', content_hash: sha256Text('synthetic-marketplace-asset-2'),
+    metadata: '{}', created_at: T0, updated_at: T0,
+  });
+  insert('marketplace_favorites', { owner: 'u_owner', asset_id: 'ma_syn_1', created_at: T0 });
+  insert('marketplace_collections', { id: 'mc_syn_1', name: 'Synthetic Collection', owner: 'u_owner', created_at: T0 });
+  insert('marketplace_collection_items', { collection_id: 'mc_syn_1', asset_id: 'ma_syn_1', added_at: T0 });
+
   return {
     ids: {
       tenant: 't_syn', owner: 'u_owner', org: 'o_syn', workspace: 'w_syn',

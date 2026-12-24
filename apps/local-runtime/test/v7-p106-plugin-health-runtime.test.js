@@ -717,7 +717,7 @@ function createUiHarness(payloads, { workspaceId, isInstanceOwner = true } = {})
   getUi: () => pluginHealthUi, getData: () => pluginHealthData, getModel: () => buildPluginHealthModel(),
   getLastSuccess: () => pluginHealthLastSuccess,
   setNav(view = 'plugins', workspaceId = null, projectId = null) {
-    nav = { route: { workspaceId, experience: 'chat', view, projectId, conversationId: null }, experiences: { chat: { view: 'chat' }, code: { view: 'code' }, game: { view: 'game' } } };
+    nav = { route: { workspaceId, experience: 'chat', view, projectId, conversationId: null }, experiences: { chat: { view: 'chat' }, code: { view: 'code' }, game: { view: 'game' }, marketplace: { view: 'marketplace' } } };
   },
   setAuthPatch(patch) { Object.assign(state.auth, patch); },
 };`;

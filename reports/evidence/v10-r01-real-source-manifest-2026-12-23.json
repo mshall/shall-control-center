@@ -3,20 +3,20 @@
   "kind": "v10-r01-real-source-manifest",
   "title": "V10 R01 real checkout source-to-build manifest evidence",
   "task": "SW-404/R01",
-  "generatedAt": "2026-12-24T18:43:00.000Z",
+  "generatedAt": "2026-12-24T19:08:51.792Z",
   "evidenceLabel": "BUILT · REAL_CHECKOUT_HASHED · BLOCKED — not release-ready",
   "manifest": {
     "schema": "shall.sourceToBuildManifest.v1",
     "version": 1,
     "candidate": {
-      "id": "v10-r01-source-checkout-61b109d8f362",
+      "id": "v10-r01-source-checkout-4e0c9d06f5d2",
       "version": "0.1.0",
-      "build": "61b109d8f362"
+      "build": "4e0c9d06f5d2"
     },
     "repo": {
-      "commit": "61b109d8f3625a2f620edfcc9d5a0896e02a7569",
-      "tree": "bc1ab2efbad44b22eab3c80ab507af8ec44762d4",
-      "branch": "swarm/current-validation-pins-ux",
+      "commit": "4e0c9d06f5d2f870c8749cc7f4d40482d53e946e",
+      "tree": "14e11a85da72e2a85fa7f87aea31a8c81edd81a1",
+      "branch": "swarm/l4-marketplace-fixes",
       "channel": "stable"
     },
     "channelPlacement": null,
@@ -24,7 +24,7 @@
       "instructions": [
         {
           "step": "checkout",
-          "command": "git checkout 61b109d8f3625a2f620edfcc9d5a0896e02a7569"
+          "command": "git checkout 4e0c9d06f5d2f870c8749cc7f4d40482d53e946e"
         },
         {
           "step": "install",
@@ -573,7 +573,7 @@
     },
     "source": {
       "fileCount": 2048,
-      "totalBytes": 66894070,
+      "totalBytes": 66897081,
       "files": [
         {
           "path": ".github/ci-budget.json",
@@ -1062,8 +1062,8 @@
         },
         {
           "path": "apps/local-runtime/src/sidebarModel.js",
-          "size": 62245,
-          "sha256": "040d7e8e7cae89ce38f84f2f12a30bda043ef70990c182606160f7af2971ba52"
+          "size": 62450,
+          "sha256": "98e3e54d96d27e94a9a3f67f7e75a911d591e9fe83782d469089a590a2fce6e5"
         },
         {
           "path": "apps/local-runtime/src/specReport.js",
@@ -1242,8 +1242,8 @@
         },
         {
           "path": "apps/local-runtime/test/app.test.js",
-          "size": 31793,
-          "sha256": "c5dbe6f48ae76df40a35a5cf65a66bdedae7e51ba095a2fa179917b4846b0d89"
+          "size": 31868,
+          "sha256": "32eabf445b37a2c81c85fbda6888f898ac7c4e799f7b9b4ba5df38ba8e2d195d"
         },
         {
           "path": "apps/local-runtime/test/branding.test.js",
@@ -1522,8 +1522,8 @@
         },
         {
           "path": "apps/local-runtime/test/v10-p106-plugin-health-ui-canonical.test.js",
-          "size": 48620,
-          "sha256": "d5645102c789d9a1336065a2820c8f322f1c1d7d1d89b9784e513f9ddd0c497f"
+          "size": 48658,
+          "sha256": "68ba93b93d0f1dcebfc50da95e8d2484c7eae6fa2301bdbd9db6dfdcaa17698e"
         },
         {
           "path": "apps/local-runtime/test/v10-p108-context-quality-requirements.test.js",
@@ -2372,8 +2372,8 @@
         },
         {
           "path": "apps/local-runtime/test/v64-account-ui.test.js",
-          "size": 58555,
-          "sha256": "00680e463f132c1509eeddd006c47e993eb19ec5d7f60c90febb4930e9dc2c18"
+          "size": 58772,
+          "sha256": "36bd6b01b42b8fb86d9efeb5588c2a0a791330d50691eb8688e9dd4883c756d7"
         },
         {
           "path": "apps/local-runtime/test/v64-actor-template.test.js",
@@ -2717,8 +2717,8 @@
         },
         {
           "path": "apps/local-runtime/test/v65-a11y-matrix.test.js",
-          "size": 72945,
-          "sha256": "a60b23cda34e6b589ee3da7eff6eeddf6371608e656e5ae546281a9ec8b2a8e8"
+          "size": 72974,
+          "sha256": "964386c1766eaf75aae1973bdefe9b5cc24148147b4d7863095cd0f41e01f59c"
         },
         {
           "path": "apps/local-runtime/test/v65-concurrency-fixes.test.js",
@@ -2732,8 +2732,8 @@
         },
         {
           "path": "apps/local-runtime/test/v65-connection-ui.test.js",
-          "size": 65627,
-          "sha256": "e12f87247b4018afc2e85c6e30a6bc35f67f33d79160547498d8ae9303d1be23"
+          "size": 65665,
+          "sha256": "aa2b1e61d98092d49abc72b217937c8f8fcfa4e1bc4c5b6e1e3a784b3e4b1979"
         },
         {
           "path": "apps/local-runtime/test/v65-connections-live-e2e.test.js",
@@ -2763,7 +2763,7 @@
         {
           "path": "apps/local-runtime/test/v65-icon-integration.test.js",
           "size": 19050,
-          "sha256": "67362955f5b0a948865f111a7c74cac24196ca2b1444004af0ffc7c36e5ee660"
+          "sha256": "721722f19ef87cf401932e1062fe9f55a6084a294a3fcb6d9b870ea6cf69c9c6"
         },
         {
           "path": "apps/local-runtime/test/v65-icon-live-e2e.test.js",
@@ -2777,8 +2777,8 @@
         },
         {
           "path": "apps/local-runtime/test/v65-live-ui-e2e.test.js",
-          "size": 60991,
-          "sha256": "f7e0b1196740d5a9b8bd15ffff2bc99d0f5119e3bbd64e0218de0eb9b90335d5"
+          "size": 61049,
+          "sha256": "556397ede0fed230f48299df443aba88b32bf27df63d7e99e1caa54f4bcb34f7"
         },
         {
           "path": "apps/local-runtime/test/v65-logo-motion.test.js",
@@ -2857,8 +2857,8 @@
         },
         {
           "path": "apps/local-runtime/test/v65-rtl-settings-ui.test.js",
-          "size": 45004,
-          "sha256": "62377a1ef3cf872b6395c2bd40aa0c3968a2bcf001d822849b90c0232c8f162a"
+          "size": 45226,
+          "sha256": "6c6f16cf374175420bd2dc1f842f13c2054d2642bdd704d5909fb08d0c737d51"
         },
         {
           "path": "apps/local-runtime/test/v65-settings-live-e2e.test.js",
@@ -2897,8 +2897,8 @@
         },
         {
           "path": "apps/local-runtime/test/v65-ui-integrations.test.js",
-          "size": 52276,
-          "sha256": "4e7c4a6a8e12255e724ecd2a85630e2c883e834ed80bf4132c8cfaacf88f9dc1"
+          "size": 52314,
+          "sha256": "810e611969e88e28da75579a8f7393091d744ab23749b15f22afe3dd1a299904"
         },
         {
           "path": "apps/local-runtime/test/v66-schedules.test.js",
@@ -3517,13 +3517,13 @@
         },
         {
           "path": "apps/local-runtime/test/v7-p106-plugin-health-runtime.test.js",
-          "size": 114135,
-          "sha256": "b1b2883ca64a19c559436ab5f331199649736e27e23b57d668eba70630b0634c"
+          "size": 114173,
+          "sha256": "538e509dcd456ddbfc837f398df1ca184666f2c1417d1d49703b3b4941e804f4"
         },
         {
           "path": "apps/local-runtime/test/v7-p106-plugin-health.test.js",
-          "size": 44448,
-          "sha256": "404024ad0bedeef30c0f8d01353f50ed0c35078c05423efc605dc55a239ead68"
+          "size": 44486,
+          "sha256": "a04326c7300bcd80112c1a72eb432e8eafff3199c84faf9fdd71a1278f0d9bc0"
         },
         {
           "path": "apps/local-runtime/test/v7-p106-plugin-oauth-error-redaction.test.js",
@@ -8417,8 +8417,8 @@
         },
         {
           "path": "packages/shall-knowledge/test/governance.test.js",
-          "size": 47925,
-          "sha256": "3095d2e2fb120ddae1ad8290786c69fbece423bdf76d193ece91794a43e641c0"
+          "size": 48000,
+          "sha256": "57d9071680268fd142dca7ab37e9ffa3ce4c7bfbf7231164319938bbf9b81d70"
         },
         {
           "path": "packages/shall-knowledge/test/knowledge.test.js",
@@ -8503,7 +8503,7 @@
         {
           "path": "packages/shall-plugins/assets/icons/ATTRIBUTION.md",
           "size": 10655,
-          "sha256": "ab9edd624a4ca6a1a8f2f58b754039cfc8f86bd0272b44a4bd438e33bd903ddc"
+          "sha256": "5f79b775063a667e355353cae3d966fce5eb6717a9f315de814c91a2f4702f9e"
         },
         {
           "path": "packages/shall-plugins/assets/icons/LICENSE-CC0-1.0.txt",
@@ -8548,7 +8548,7 @@
         {
           "path": "packages/shall-plugins/assets/icons/build.mjs",
           "size": 23674,
-          "sha256": "5ca0142d0fa1efd5d931d46228f14ec09a45cf3c90b8b4416a462224430924e9"
+          "sha256": "5306abf90f37b9c677a64e688a8b6e9fc347ecdc42d056f9b7b5fcc25382eef8"
         },
         {
           "path": "packages/shall-plugins/assets/icons/circleci.svg",
@@ -8743,7 +8743,7 @@
         {
           "path": "packages/shall-plugins/src/catalog.js",
           "size": 86786,
-          "sha256": "e5636025926da08bbad0343e21acaf4eb3dbc10c6980b58535df3ae08ca44d4c"
+          "sha256": "ca9a645f1a4aa933bdc8a87dfa8da0cd144193843a857c1c27b8030c9bca8044"
         },
         {
           "path": "packages/shall-plugins/src/connection-lifecycle.js",
@@ -8758,7 +8758,7 @@
         {
           "path": "packages/shall-plugins/src/icon-manifest.js",
           "size": 35921,
-          "sha256": "d46981b46e32d4a72b850ed14051045bd70e1878b51fedbf524149c02a45b623"
+          "sha256": "a33e36efedaba50b8d7e60241499400f1394f4edf5813d5b3784439431bdd794"
         },
         {
           "path": "packages/shall-plugins/src/index.js",
@@ -8793,7 +8793,7 @@
         {
           "path": "packages/shall-plugins/test/v65-catalog.test.js",
           "size": 16934,
-          "sha256": "8886d942bab0ee4ff31f8a1d07b3a03559af7283852b7da6d17c39cac2d1db69"
+          "sha256": "8b8a49a5ac30cc9a69cae85fc04cc093178c44c84bfcb2cdfe85fa4c21ffd3cf"
         },
         {
           "path": "packages/shall-plugins/test/v65-connection-lifecycle.test.js",
@@ -8813,7 +8813,7 @@
         {
           "path": "packages/shall-plugins/test/v65-plugin-icons.test.js",
           "size": 19573,
-          "sha256": "f127933cad09fffe52b41404d15bf2f2c03ff0f908798ea24bf645f2f061e92d"
+          "sha256": "f9691c3771f9d74274b1b174a40b49e1ff3b3f5c688f70b62541f04bec3d7335"
         },
         {
           "path": "packages/shall-plugins/test/v65-saas-adapters.test.js",
@@ -10417,8 +10417,8 @@
         },
         {
           "path": "packages/shall-store/test/store.test.js",
-          "size": 5958,
-          "sha256": "ff339f25d3121addd2c71c79e5fb5be57b9f5160b1cf21830a3f3df88756a712"
+          "size": 6033,
+          "sha256": "072cc7b095b7d2cc891f97c6c2b86275af70833a792fe9c5601c24ce73456196"
         },
         {
           "path": "packages/shall-workforce/package.json",
@@ -10797,8 +10797,8 @@
         },
         {
           "path": "scripts/verify-backup-roundtrip.mjs",
-          "size": 144517,
-          "sha256": "cb38d47af2f3007b50e4dc650c78d4b2ade0a1907f054c6a62697e91745df7a7"
+          "size": 146382,
+          "sha256": "6d1b1a3e5f2287f9224722418e4595284a72b2cadaa831ba99db749a2cad6c16"
         },
         {
           "path": "scripts/verify-local-agent.mjs",
@@ -10869,7 +10869,7 @@
         "evidence": null
       }
     ],
-    "assembledAt": "2026-12-24T18:43:00.000Z",
+    "assembledAt": "2026-12-24T19:08:51.792Z",
     "releaseGate": {
       "status": "blocked",
       "blocks": [
@@ -10931,14 +10931,14 @@
         }
       ]
     },
-    "digest": "sha256:b8b778e902c86275bf9dbe1553e936e0c4e55c7368649a0d4ec2ec9da35c10c7"
+    "digest": "sha256:f95136178dcb6fac3f50ee02660b6efa464fc78e09efb1160f024e8317257637"
   },
   "validation": {
     "schema": "shall.sourceToBuildManifest.validation.v1",
     "version": 1,
     "manifestSchema": "shall.sourceToBuildManifest.v1",
-    "manifestDigest": "sha256:b8b778e902c86275bf9dbe1553e936e0c4e55c7368649a0d4ec2ec9da35c10c7",
-    "recomputedDigest": "sha256:b8b778e902c86275bf9dbe1553e936e0c4e55c7368649a0d4ec2ec9da35c10c7",
+    "manifestDigest": "sha256:f95136178dcb6fac3f50ee02660b6efa464fc78e09efb1160f024e8317257637",
+    "recomputedDigest": "sha256:f95136178dcb6fac3f50ee02660b6efa464fc78e09efb1160f024e8317257637",
     "digestValid": true,
     "valid": false,
     "gateStatus": "blocked",
@@ -11068,8 +11068,8 @@
   },
   "summary": {
     "manifestSchema": "shall.sourceToBuildManifest.v1",
-    "manifestDigest": "sha256:b8b778e902c86275bf9dbe1553e936e0c4e55c7368649a0d4ec2ec9da35c10c7",
-    "recomputedDigest": "sha256:b8b778e902c86275bf9dbe1553e936e0c4e55c7368649a0d4ec2ec9da35c10c7",
+    "manifestDigest": "sha256:f95136178dcb6fac3f50ee02660b6efa464fc78e09efb1160f024e8317257637",
+    "recomputedDigest": "sha256:f95136178dcb6fac3f50ee02660b6efa464fc78e09efb1160f024e8317257637",
     "digestValid": true,
     "valid": false,
     "gateStatus": "blocked",
@@ -11109,7 +11109,7 @@
       "dotGit": 0
     },
     "includedFileCount": 2048,
-    "includedTotalBytes": 66894070,
+    "includedTotalBytes": 66897081,
     "skippedNonRegular": [
       {
         "path": "vendor/cezar",

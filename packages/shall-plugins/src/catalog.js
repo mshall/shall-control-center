@@ -53,7 +53,7 @@ export const VERIFICATION_STATES = Object.freeze({
 // 2 MIT (microsoft-teams, onedrive). Seven catalog `simple-icons:<slug>`
 // references do not exist in Simple Icons 16.41.0 and resolve through the
 // declared alternate sources in ICON_SOURCES (5 × Simple Icons 12.0.0,
-// Boxicons Brands 1.2.4, Tabler Icons 1.2.53). Huawei Cloud bundles the parent
+// Boxicons Brands 1.2.4, Tabler Icons 1.2.54). Huawei Cloud bundles the parent
 // Huawei mark only and keeps its explicit `parentBrandOnly` note.
 export const ICON_PACK = Object.freeze({
   ...BUNDLED_ICON_PACK,

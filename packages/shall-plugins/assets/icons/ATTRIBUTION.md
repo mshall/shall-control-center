@@ -14,7 +14,7 @@ Licence mix: **37 × CC0-1.0, 1 × CC-BY-3.0 (`git`), 2 × MIT (`microsoft-teams
 | Simple Icons 16.41.0 | `simple-icons@16.41.0` | 33 | CC0-1.0 | Simple Icons contributors | https://creativecommons.org/publicdomain/zero/1.0/ |
 | Simple Icons 12.0.0 | `simple-icons-v12 (npm:simple-icons@12.0.0)` | 5 | CC0-1.0 | Simple Icons contributors | https://creativecommons.org/publicdomain/zero/1.0/ |
 | Boxicons Brands 1.2.4 | `@iconify-json/bxl@1.2.4` | 1 | MIT | Boxicons | https://github.com/box-icons/boxicons-core/blob/main/LICENSE |
-| Tabler Icons 1.2.53 | `@iconify-json/tabler@1.2.53` | 1 | MIT | Paweł Kuna / Tabler Icons | https://github.com/tabler/tabler-icons/blob/master/LICENSE |
+| Tabler Icons 1.2.54 | `@iconify-json/tabler@1.2.54` | 1 | MIT | Paweł Kuna / Tabler Icons | https://github.com/tabler/tabler-icons/blob/master/LICENSE |
 
 Simple Icons 16.41.0 is the primary pack (CC0-1.0). Its metadata records one per-icon
 exception among the selected icons: `git` is CC-BY-3.0 (attribution below). Simple Icons'
@@ -51,7 +51,7 @@ own disclaimer notes that brand marks remain the trademarks of their owners.
 | 25 | `gmail` | `gmail.svg` | `simple-icons:gmail` | `gmail` | Simple Icons 16.41.0 | CC0-1.0 | Simple Icons contributors |
 | 26 | `google-calendar` | `google-calendar.svg` | `simple-icons:googlecalendar` | `googlecalendar` | Simple Icons 16.41.0 | CC0-1.0 | Simple Icons contributors |
 | 27 | `google-drive` | `google-drive.svg` | `simple-icons:googledrive` | `googledrive` | Simple Icons 16.41.0 | CC0-1.0 | Simple Icons contributors |
-| 28 | `onedrive` | `onedrive.svg` | `simple-icons:onedrive` | `brand-onedrive` | Tabler Icons 1.2.53 | MIT | Paweł Kuna / Tabler Icons |
+| 28 | `onedrive` | `onedrive.svg` | `simple-icons:onedrive` | `brand-onedrive` | Tabler Icons 1.2.54 | MIT | Paweł Kuna / Tabler Icons |
 | 29 | `dropbox` | `dropbox.svg` | `simple-icons:dropbox` | `dropbox` | Simple Icons 16.41.0 | CC0-1.0 | Simple Icons contributors |
 | 30 | `notion` | `notion.svg` | `simple-icons:notion` | `notion` | Simple Icons 16.41.0 | CC0-1.0 | Simple Icons contributors |
 | 31 | `confluence` | `confluence.svg` | `simple-icons:confluence` | `confluence` | Simple Icons 16.41.0 | CC0-1.0 | Simple Icons contributors |
@@ -124,4 +124,4 @@ each vendor's brand guidelines for uses beyond identification. This note is not 
 ## Build pins (devDependencies of packages/shall-plugins)
 
 `simple-icons@16.41.0`, `simple-icons-v12@npm:simple-icons@12.0.0`, `@iconify-json/bxl@1.2.4`,
-`@iconify-json/tabler@1.2.53`. These are build-time only; the runtime reads the committed SVG files.
+`@iconify-json/tabler@1.2.54`. These are build-time only; the runtime reads the committed SVG files.

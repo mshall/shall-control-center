@@ -65,7 +65,7 @@ const versionOf = (root) => readJson(join(root, 'package.json')).version;
 if (versionOf(roots.si16) !== '16.41.0') throw new Error('simple-icons must be pinned to 16.41.0');
 if (versionOf(roots.si12) !== '12.0.0') throw new Error('simple-icons-v12 alias must be pinned to 12.0.0');
 if (versionOf(roots.bxl) !== '1.2.4') throw new Error('@iconify-json/bxl must be pinned to 1.2.4');
-if (versionOf(roots.tabler) !== '1.2.53') throw new Error('@iconify-json/tabler must be pinned to 1.2.53');
+if (versionOf(roots.tabler) !== '1.2.54') throw new Error('@iconify-json/tabler must be pinned to 1.2.54');
 
 const si16Meta = iconList(readJson(join(roots.si16, 'data', 'simple-icons.json')));
 const si12Meta = iconList(readJson(join(roots.si12, '_data', 'simple-icons.json')));
@@ -113,10 +113,10 @@ const sources = [
     note: 'Used for microsoft-teams only (Simple Icons 16.41.0 has no Microsoft Teams slug).',
   },
   {
-    id: 'tabler-icons-1.2.53',
+    id: 'tabler-icons-1.2.54',
     name: 'Tabler Icons',
     package: '@iconify-json/tabler',
-    version: '1.2.53',
+    version: '1.2.54',
     license: 'MIT',
     licenseUrl: tablerInfo.license.url,
     attribution: 'Paweł Kuna / Tabler Icons',
@@ -264,7 +264,7 @@ for (const entry of CATALOG_ENTRIES) {
     ) {
       throw new Error(`${label}: unexpected Tabler attributes (${Object.keys(attrs).join(',')})`);
     }
-    sourceId = 'tabler-icons-1.2.53';
+    sourceId = 'tabler-icons-1.2.54';
     sourceUrl = 'https://tabler.io/icons/icon/brand-onedrive';
     const source = sourceById.get(sourceId);
     license = {
@@ -509,7 +509,7 @@ each vendor's brand guidelines for uses beyond identification. This note is not 
 ## Build pins (devDependencies of packages/shall-plugins)
 
 \`simple-icons@16.41.0\`, \`simple-icons-v12@npm:simple-icons@12.0.0\`, \`@iconify-json/bxl@1.2.4\`,
-\`@iconify-json/tabler@1.2.53\`. These are build-time only; the runtime reads the committed SVG files.
+\`@iconify-json/tabler@1.2.54\`. These are build-time only; the runtime reads the committed SVG files.
 `;
 }
 
