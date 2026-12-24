@@ -22,6 +22,7 @@ node scripts/local/pipeline.mjs L1 --test-files apps/local-runtime/test/<target>
 node scripts/local/pipeline.mjs L2 --test-files apps/local-runtime/test/<target>.test.js
 node scripts/local/pipeline.mjs L3 --sha "$(git rev-parse HEAD)" --since <base-sha>
 node scripts/local/pipeline.mjs L4 --plan
+node scripts/local/pipeline.mjs L4 --plan --budget-seconds 3600   # optional local-only L4 wall budget (60..7200; default 900)
 node scripts/local/security-scan.mjs --json
 ```
 
@@ -94,24 +95,28 @@ Use `--sha <integrated-sha>` to assert current HEAD; it also requires a clean wo
 
 ```bash
 node scripts/local/pipeline.mjs L4 --plan --json    # default is already --plan
+node scripts/local/pipeline.mjs L4 --plan --budget-seconds 3600 --json
+L4_BUDGET_SECONDS=3600 node scripts/local/pipeline.mjs L4 --plan --json
 ```
 
 `--plan` **never** clones, builds an image, launches a container or runs the full suite. It only probes container-engine availability (`docker info`/`podman info`, 5s timeout) and emits a validated command plan with prerequisites. No heavy Docker/VM suite is executed by this repository task.
+
+**Local L4 wall budget (adjustable, local-only):** `--budget-seconds <n>` (or `L4_BUDGET_SECONDS=<n>`) sets the wall-clock budget for the L4 full regression. It defaults to **900** (the CI value), accepts integers **60..7200** inclusive, and precedence is **flag > env > default**. The value is passed on the container run as `-e CI_TEST_BUDGET_SECONDS=<n>` (the same env var the CI workflow sets to 900) and is recorded as `budgetSeconds` in the report (`report.budgetSeconds`, `report.resources.budgetSeconds`, `report.plan.budgetSeconds`) with `budget.source` = `flag|env|default`. Invalid/non-integer/out-of-range flags or `L4_BUDGET_SECONDS` values exit `2` as a usage error **before** any docker build/run. This knob only changes the local disposable L4 container; `.github/workflows/ci.yml` and `.github/ci-budget.json` stay at 900 and no gate is weakened (same full test globs, one container, non-root node user, `--network none`, CPU/memory/pids caps). Directly running the container script without the env var keeps 900; an invalid `CI_TEST_BUDGET_SECONDS` inside the container exits 2.
 
 The plan targets the same Node major as CI (`node-version: 24`) and a fresh checkout of the integrated SHA:
 
 - clean disposable checkout: local `git clone --no-hardlinks --no-checkout` into a temp dir at HEAD (no worktree metadata written to the caller), then **`git checkout -B l4-candidate <sha>`** — a local **non-detached** branch at the exact SHA (a detached HEAD fails R01/build-source-manifest tests with `detached-head: no current branch`). The plan asserts `rev-parse HEAD == <sha>`, `symbolic-ref --quiet --short HEAD == l4-candidate` and an empty `git status --porcelain`. The branch exists only in the temp clone and disappears with it;
 - submodules are intentionally **not** initialized: the plan has no `git submodule update` / `--recurse-submodules` (no extra network). `vendor/cezar` stays a gitlink; R01 excludes gitlinks from its source manifest and tests requiring it skip when it is uninitialized;
 - `scripts/local/l4.Dockerfile` → `FROM node:24-bookworm`; **`WORKDIR /shall-control-center`** (not `/work`, whose substring leaks into help-package metadata prose); `ENV HOME=/home/node`, `ENV PLAYWRIGHT_BROWSERS_PATH=/home/node/.cache/ms-playwright`; `COPY --chown=node:node . .`; as root during build only: `apt-get install … lsof`, `npm ci --ignore-scripts --no-audit --no-fund`, `mkdir -p "$PLAYWRIGHT_BROWSERS_PATH"`, `node node_modules/playwright-core/cli.js install --with-deps chromium`, then `chown -R node:node /shall-control-center /home/node/.cache` and **`USER node`**. Tests therefore run as unprivileged uid 1000 like a GitHub runner, so `chmod 000` files are genuinely unreadable (R05 partial_backup parity) and the Playwright cache is under node's HOME. `lsof` is installed because the runtime-diagnostics port-ownership check needs it (`port-unobserved` is otherwise reported);
-- one `docker run --rm --network none --cpus 2 --memory 10g --pids-limit 512 <image> bash scripts/local/l4-container.sh`;
-- inside the container `scripts/local/l4-container.sh`: `node scripts/secret-scan.mjs`; the CI budgeted full regression
-  `node scripts/ci/run-budgeted-tests.mjs -- node --test --test-concurrency=2 --test-timeout=120000 apps/local-runtime/test/*.test.js packages/*/test/*.test.js`;
+- one `docker run --rm --network none --cpus 2 --memory 10g --pids-limit 512 -e CI_TEST_BUDGET_SECONDS=<n> <image> bash scripts/local/l4-container.sh` (default `<n>` = 900; local-only override via `--budget-seconds` / `L4_BUDGET_SECONDS`, 60..7200);
+- inside the container `scripts/local/l4-container.sh`: validates `CI_TEST_BUDGET_SECONDS` (default 900, integer 60..7200), then `node scripts/secret-scan.mjs`; the budgeted full regression
+  `node scripts/ci/run-budgeted-tests.mjs -- node --test --test-concurrency=2 --test-timeout=120000 apps/local-runtime/test/*.test.js packages/*/test/*.test.js` (the wrapper's wall budget is `CI_TEST_BUDGET_SECONDS`, default 900);
   packaging smoke (`git archive --format=tar.gz --prefix=shall-control-center/ … HEAD`, extract, require `package.json` and `scripts/shall.mjs`, run `node scripts/shall.mjs --version`);
 - cleanup via trap (image + temp checkout removed).
 
-**Resource budget:** default plan is ~2 CPUs, 8–12 GB RAM (10g), 2 test workers (allowed 1–4 via `L4_TEST_CONCURRENCY`), one heavy suite, **at most one container**, no network at run time. Use roughly 20–30% of host CPU and only run L4 when the host can afford it. `--cpus`, `--memory`, `--pids-limit` adjust the plan within caps (`cpus ≤ 4`, memory like `10g`/`8192m`).
+**Resource budget:** default plan is ~2 CPUs, 8–12 GB RAM (10g), 2 test workers (allowed 1–4 via `L4_TEST_CONCURRENCY`), **900s wall budget** (adjustable locally with `--budget-seconds` 60..7200 or `L4_BUDGET_SECONDS`), one heavy suite, **at most one container**, no network at run time. Use roughly 20–30% of host CPU and only run L4 when the host can afford it. `--cpus`, `--memory`, `--pids-limit` adjust the plan within caps (`cpus ≤ 4`, memory like `10g`/`8192m`). Raising the local wall budget only gives a contended host more time; it changes no test selection, assertion, prerequisite or other gate.
 
-`report.planValidation` checks the pinned Node 24 image, `npm ci --ignore-scripts --no-audit --no-fund`, Playwright install, the exact CI test command, `--network none`, resource caps, exactly one container run, packaging smoke, a clean clone at the exact SHA on the non-detached local branch (`clean-clone-at-exact-sha`, `non-detached-local-branch`, `clean-working-tree`, `no-submodule-network-init`), the non-root container environment (`nonroot-node-user`, `node-home-env`, `playwright-cache-node-home`, `workdir-not-work-substring`, `checkout-owned-by-node`, `lsof-installed`, `container-refuses-root`), and the absence of live/external operations (`gh`, `aws`, `kiorly`, `--live`, terraform, ssh, privileged/host-network/volume-mount flags). `report.plan.checkout` records `{ branch: "l4-candidate", localBranch: true, detached: false, exactSha, headVerified: true, cleanStatusVerified: true, disposable: true, submodulesInitialized: false }`.
+`report.planValidation` checks the pinned Node 24 image, `npm ci --ignore-scripts --no-audit --no-fund`, Playwright install, the exact CI test command, `--network none`, resource caps, exactly one container run, packaging smoke, a clean clone at the exact SHA on the non-detached local branch (`clean-clone-at-exact-sha`, `non-detached-local-branch`, `clean-working-tree`, `no-submodule-network-init`), the non-root container environment (`nonroot-node-user`, `node-home-env`, `playwright-cache-node-home`, `workdir-not-work-substring`, `checkout-owned-by-node`, `lsof-installed`, `container-refuses-root`), the local wall-budget pass-through (`l4-wall-budget-env`, `container-honours-test-budget`: the docker run `-e CI_TEST_BUDGET_SECONDS=<n>` value equals the reported `budgetSeconds`, and the container script forwards it to the CI budget wrapper), and the absence of live/external operations (`gh`, `aws`, `kiorly`, `--live`, terraform, ssh, privileged/host-network/volume-mount flags). `report.plan.checkout` records `{ branch: "l4-candidate", localBranch: true, detached: false, exactSha, headVerified: true, cleanStatusVerified: true, disposable: true, submodulesInitialized: false }`.
 
 Container parity note: the old root run made the R05 partial_backup `chmod 000` fixture readable (3 failures); `USER node` fixes that (validated in `node:24-bookworm` as uid 1000). `/work` also made the v10-help-package `metadataText.includes(REPO)` assertion fail; `WORKDIR /shall-control-center` fixes it. R03's full-tree snapshot no longer counts `.git/hooks/*.sample` Git-installation templates because host Git 2.54 ships `sendemail-validate.sample` while bookworm Git 2.39 does not (12 repos × 1 = 12 files, 510 vs 498); all other `.git` metadata/state files stay hashed. `lsof` is now installed for the V6.3 diagnostics host-run evidence (it is required for the loopback port observation).
 
@@ -149,14 +154,14 @@ Top-level fields on every `--json` report:
 | `notApplicable` | Checks that cannot apply here (e.g. no lint script, no build script, no browser tests selected) — never counted as verified |
 | `verifiedChecks` | Only checks that executed and passed; skipped/missing/notApplicable items are excluded |
 | `notRequestedSteps` | L3 steps not requested via `--steps` |
-| `isolation`, `privacyScan`, `security`, `plan`, `planValidation`, `resources` | Level-specific detail |
+| `isolation`, `privacyScan`, `security`, `plan`, `planValidation`, `resources` | Level-specific detail (L4 also reports `budgetSeconds`, `budget` and `plan.budgetSeconds` / `resources.budgetSeconds`) |
 
 `verified: true` iff `status === "passed"` (no failures, no blocking missing prerequisite, no blocking skip). It never means an optional/advisory/notApplicable check was verified. `--json` stdout is pure JSON; child stdout/stderr is not mixed into it (failed steps carry bounded tails).
 
 ## Shared with CI (no duplicated rules)
 
 - `scripts/secret-scan.mjs`, `scripts/privacy-scan.mjs`.
-- `.github/ci-budget.json` `testConcurrency: 2`, `testCommand`, and `scripts/ci/run-budgeted-tests.mjs` for L3 and L4.
+- `.github/ci-budget.json` `testConcurrency: 2`, `testCommand`, and `scripts/ci/run-budgeted-tests.mjs` for L3 and L4. Official CI/PR budget stays 900 (`CI_TEST_BUDGET_SECONDS: 900` in `ci.yml`, `maxTestWallSeconds: 900` in `ci-budget.json`); only the local L4 plan may override its container's `CI_TEST_BUDGET_SECONDS` via `--budget-seconds`/`L4_BUDGET_SECONDS`.
 - Same Node flags as CI: `node --test --test-concurrency=2 --test-timeout=120000`.
 - L4 image mirrors CI: `node-version: 24`, `npm ci --ignore-scripts --no-audit --no-fund`, Playwright Chromium install, same full test globs and budget wrapper, source archive packaging smoke.
 - Workflow validation is additive only: L0 runs `scripts/ci/verify-workflow-triggers.mjs` when the workflow owner provides it. No `.github/workflows/*` or existing CI script is modified by this pipeline.

@@ -41,6 +41,11 @@ export const L3_DEFAULT_STEPS = Object.freeze(['security', 'tests', 'migrations'
 export const DEFAULT_TEST_TIMEOUT_MS = 120000;
 export const MAX_CONSERVATIVE_CONCURRENCY = 2;
 export const MAX_HEAVY_CONCURRENCY = 4;
+export const L4_DEFAULT_BUDGET_SECONDS = 900;
+export const L4_MIN_BUDGET_SECONDS = 60;
+export const L4_MAX_BUDGET_SECONDS = 7200;
+export const L4_BUDGET_ENV_VAR = 'CI_TEST_BUDGET_SECONDS';
+export const L4_BUDGET_HOST_ENV = 'L4_BUDGET_SECONDS';
 
 const L3_STEP_NAMES = new Set(L3_DEFAULT_STEPS);
 const JS_FILE_RE = /\.(?:js|mjs|cjs)$/i;
@@ -96,6 +101,8 @@ export function usage(level = null) {
     '  L4: --plan                  Emit the validated command plan without executing (default)',
     '      --execute               Run the plan only if prerequisites pass (owner permission required)',
     '      --cpus <n> --memory <e.g. 10g> --pids-limit <n>   Plan resource limits',
+    '      --budget-seconds <60..7200>   Local L4 test wall budget (default 900; env L4_BUDGET_SECONDS)',
+    '                            Passed to the container as CI_TEST_BUDGET_SECONDS=<n>',
     '',
     'Exit codes:',
     '  0  all requested applicable checks passed (or L4 plan emitted)',
@@ -151,6 +158,7 @@ export function parseLevelArgs(level, argv) {
     cpus: null,
     memory: null,
     pidsLimit: null,
+    budgetSeconds: null,
     positional: [],
   };
 
@@ -267,6 +275,10 @@ export function parseLevelArgs(level, argv) {
       const taken = valueFor(arg, name, i);
       opts.pidsLimit = Number(taken.value);
       i = taken.next;
+    } else if (name === '--budget-seconds') {
+      const taken = valueFor(arg, name, i);
+      opts.budgetSeconds = taken.value;
+      i = taken.next;
     } else {
       throw new UsageError(`unknown option: ${arg}`);
     }
@@ -284,8 +296,8 @@ export function parseLevelArgs(level, argv) {
   if (level !== 'L3' && opts.steps) throw new UsageError('--steps is only valid for L3');
   if (level !== 'L2' && opts.worktree) throw new UsageError('--worktree is only valid for L2');
   if (level !== 'L3' && (opts.chromium || opts.playwrightCore)) throw new UsageError('--chromium/--playwright-core are only valid for L3');
-  if (level !== 'L4' && (opts.execute || opts.plan || opts.cpus || opts.memory || opts.pidsLimit)) {
-    throw new UsageError('--plan/--execute/--cpus/--memory/--pids-limit are only valid for L4');
+  if (level !== 'L4' && (opts.execute || opts.plan || opts.cpus || opts.memory || opts.pidsLimit || opts.budgetSeconds !== null)) {
+    throw new UsageError('--plan/--execute/--cpus/--memory/--pids-limit/--budget-seconds are only valid for L4');
   }
   if (level === 'L0' && (opts.audit || opts.history || opts.noHistory)) throw new UsageError('--audit/--history are only valid for L3 (security stage)');
   if (level !== 'L3' && (opts.audit || opts.history || opts.noHistory)) throw new UsageError('--audit/--history are only valid for L3');
@@ -1349,7 +1361,36 @@ function detectContainerEngine(env) {
   return { ...first, attempts };
 }
 
-function validatePlan(planText, dockerfileText, containerScriptText, { sha = null } = {}) {
+/**
+ * Local-only L4 wall-clock budget. The official CI budget
+ * (.github/ci-budget.json and .github/workflows/ci.yml) stays at 900s; this
+ * value only becomes CI_TEST_BUDGET_SECONDS inside the disposable L4 container.
+ */
+export function parseL4BudgetSeconds(raw, source = 'L4 budget') {
+  const text = String(raw ?? '').trim();
+  if (!/^\d+$/.test(text)) {
+    throw new UsageError(`${source} expects an integer number of seconds between ${L4_MIN_BUDGET_SECONDS} and ${L4_MAX_BUDGET_SECONDS}`);
+  }
+  const seconds = Number(text);
+  if (!Number.isInteger(seconds) || seconds < L4_MIN_BUDGET_SECONDS || seconds > L4_MAX_BUDGET_SECONDS) {
+    throw new UsageError(`${source} expects an integer number of seconds between ${L4_MIN_BUDGET_SECONDS} and ${L4_MAX_BUDGET_SECONDS}`);
+  }
+  return seconds;
+}
+
+/** Flag wins over environment; an unset/empty environment falls back to 900. */
+export function resolveL4BudgetSeconds(flagValue = null, env = process.env) {
+  if (flagValue !== null && flagValue !== undefined) {
+    return { budgetSeconds: parseL4BudgetSeconds(flagValue, '--budget-seconds'), source: 'flag' };
+  }
+  const envValue = env[L4_BUDGET_HOST_ENV];
+  if (envValue !== undefined && String(envValue).trim() !== '') {
+    return { budgetSeconds: parseL4BudgetSeconds(envValue, L4_BUDGET_HOST_ENV), source: 'env' };
+  }
+  return { budgetSeconds: L4_DEFAULT_BUDGET_SECONDS, source: 'default' };
+}
+
+function validatePlan(planText, dockerfileText, containerScriptText, { sha = null, budgetSeconds = L4_DEFAULT_BUDGET_SECONDS } = {}) {
   const checks = [];
   const addCheck = (id, ok, detail = null) => checks.push({ id, ok, ...(detail ? { detail } : {}) });
   const allText = `${planText}\n${dockerfileText}\n${containerScriptText}`;
@@ -1361,6 +1402,24 @@ function validatePlan(planText, dockerfileText, containerScriptText, { sha = nul
   addCheck('cpu-budget', /--cpus 2\b/.test(planText));
   addCheck('memory-budget', /--memory 10g\b/.test(planText));
   addCheck('pids-budget', /--pids-limit 512\b/.test(planText));
+  const budgetMatch = planText.match(new RegExp(`(?:^|\\s)-e ${L4_BUDGET_ENV_VAR}=(\\d+)(?=\\s|$)`));
+  const planBudgetSeconds = budgetMatch ? Number(budgetMatch[1]) : null;
+  addCheck(
+    'l4-wall-budget-env',
+    planBudgetSeconds !== null
+      && Number.isInteger(budgetSeconds)
+      && budgetSeconds >= L4_MIN_BUDGET_SECONDS
+      && budgetSeconds <= L4_MAX_BUDGET_SECONDS
+      && planBudgetSeconds === budgetSeconds,
+    planBudgetSeconds === null
+      ? `docker run must pass -e ${L4_BUDGET_ENV_VAR}=${budgetSeconds}`
+      : `docker run passes -e ${L4_BUDGET_ENV_VAR}=${planBudgetSeconds} (matches plan budget ${budgetSeconds}s)`,
+  );
+  addCheck(
+    'container-honours-test-budget',
+    /CI_TEST_BUDGET_SECONDS/.test(containerScriptText) && /run-budgeted-tests\.mjs/.test(containerScriptText),
+    'container forwards CI_TEST_BUDGET_SECONDS to scripts/ci/run-budgeted-tests.mjs',
+  );
   addCheck('single-container-run', ((planText.match(/ (?:run) /g) || []).length === 1), 'exactly one container run command');
   addCheck('packaging-smoke', /git archive --format=tar\.gz --prefix=shall-control-center\//.test(containerScriptText) && /scripts\/shall\.mjs --version/.test(containerScriptText));
   const shaText = typeof sha === 'string' && /^[0-9a-f]{40}$/i.test(sha) ? sha : null;
@@ -1451,6 +1510,8 @@ async function runL4(opts, started) {
   if (!/^\d+[mg]$/.test(memory)) throw new UsageError('--memory expects a value like 10g or 8192m');
   const pidsLimit = opts.pidsLimit ?? 512;
   if (!Number.isInteger(pidsLimit) || pidsLimit < 64) throw new UsageError('--pids-limit expects an integer >= 64');
+  const budget = resolveL4BudgetSeconds(opts.budgetSeconds, process.env);
+  const budgetSeconds = budget.budgetSeconds;
 
   const dockerfilePath = path.join(root, 'scripts/local/l4.Dockerfile');
   const containerScriptPath = path.join(root, 'scripts/local/l4-container.sh');
@@ -1478,6 +1539,7 @@ async function runL4(opts, started) {
     cpus,
     memory,
     pidsLimit,
+    budgetSeconds,
     testConcurrency: 2,
     maxTestConcurrency: MAX_HEAVY_CONCURRENCY,
     testTimeoutMs: DEFAULT_TEST_TIMEOUT_MS,
@@ -1486,6 +1548,16 @@ async function runL4(opts, started) {
     networkAtRun: 'none',
   };
   report.node = { host: process.version, image: 'node:24-bookworm', enginesNode };
+  report.budgetSeconds = budgetSeconds;
+  report.budget = {
+    budgetSeconds,
+    source: budget.source,
+    envVar: L4_BUDGET_ENV_VAR,
+    hostEnvVar: L4_BUDGET_HOST_ENV,
+    defaultSeconds: L4_DEFAULT_BUDGET_SECONDS,
+    minSeconds: L4_MIN_BUDGET_SECONDS,
+    maxSeconds: L4_MAX_BUDGET_SECONDS,
+  };
 
   const engineName = engine.available ? engine.name : 'docker';
   const imageName = `shall-local-l4:${git.head.slice(0, 12)}`;
@@ -1511,8 +1583,8 @@ async function runL4(opts, started) {
     },
     {
       id: 'run-full-regression',
-      description: 'One container only: no network at run time, capped CPUs/memory/pids; secret scan + full regression with the CI budget wrapper + packaging smoke',
-      command: `${engineName} run --rm --name "$L4_NAME" --network none --cpus ${cpus} --memory ${memory} --pids-limit ${pidsLimit} "$L4_IMAGE" bash scripts/local/l4-container.sh`,
+      description: `One container only: no network at run time, capped CPUs/memory/pids, local L4 wall budget ${budgetSeconds}s via ${L4_BUDGET_ENV_VAR}; secret scan + full regression with the CI budget wrapper + packaging smoke`,
+      command: `${engineName} run --rm --name "$L4_NAME" --network none --cpus ${cpus} --memory ${memory} --pids-limit ${pidsLimit} -e ${L4_BUDGET_ENV_VAR}=${budgetSeconds} "$L4_IMAGE" bash scripts/local/l4-container.sh`,
     },
     {
       id: 'cleanup',
@@ -1529,13 +1601,14 @@ async function runL4(opts, started) {
     ...checkoutLines,
     'cd "$L4_WORK/src"',
     `${engineName} build -t "$L4_IMAGE" -f scripts/local/l4.Dockerfile .`,
-    `${engineName} run --rm --name "$L4_NAME" --network none --cpus ${cpus} --memory ${memory} --pids-limit ${pidsLimit} "$L4_IMAGE" bash scripts/local/l4-container.sh`,
+    `${engineName} run --rm --name "$L4_NAME" --network none --cpus ${cpus} --memory ${memory} --pids-limit ${pidsLimit} -e ${L4_BUDGET_ENV_VAR}=${budgetSeconds} "$L4_IMAGE" bash scripts/local/l4-container.sh`,
     '',
   ].join('\n');
 
   report.plan = {
     schema: 'shall.local-l4-plan.v1',
     sha: git.head,
+    budgetSeconds,
     steps: planSteps,
     shell: planShell,
     containerCommands,
@@ -1552,7 +1625,7 @@ async function runL4(opts, started) {
       submodulesInitialized: false,
     },
   };
-  report.planValidation = validatePlan([planShell, ...containerCommands.map((item) => item.command)].join('\n'), dockerfileText, containerScriptText, { sha: git.head });
+  report.planValidation = validatePlan([planShell, ...containerCommands.map((item) => item.command)].join('\n'), dockerfileText, containerScriptText, { sha: git.head, budgetSeconds });
   report.executed = false;
   report.planOnly = true;
   report.verified = false;

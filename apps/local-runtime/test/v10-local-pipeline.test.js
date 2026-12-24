@@ -18,7 +18,14 @@ import {
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { L4_CHECKOUT_BRANCH, l4CleanCheckoutLines } from '../../../scripts/local/pipeline.mjs';
+import {
+  L4_CHECKOUT_BRANCH,
+  L4_DEFAULT_BUDGET_SECONDS,
+  L4_MAX_BUDGET_SECONDS,
+  L4_MIN_BUDGET_SECONDS,
+  l4CleanCheckoutLines,
+  resolveL4BudgetSeconds,
+} from '../../../scripts/local/pipeline.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '../../..');
@@ -28,12 +35,15 @@ const SECRET_SCAN = path.join(ROOT, 'scripts/secret-scan.mjs');
 const PRIVACY_SCAN = path.join(ROOT, 'scripts/privacy-scan.mjs');
 
 function runNode(args, { cwd = ROOT, env = {}, timeout = 60000 } = {}) {
+  const childEnv = { ...process.env };
+  // A host L4_BUDGET_SECONDS must never make the local pipeline tests flaky.
+  delete childEnv.L4_BUDGET_SECONDS;
   const result = spawnSync(process.execPath, args, {
     cwd,
     encoding: 'utf8',
     timeout,
     maxBuffer: 32 * 1024 * 1024,
-    env: { ...process.env, ...env },
+    env: { ...childEnv, ...env },
   });
   return { status: result.status, signal: result.signal, stdout: result.stdout ?? '', stderr: result.stderr ?? '' };
 }
@@ -617,6 +627,18 @@ test('L4 --plan is validated, plan-only, and never invokes docker build/run (fak
     assert.match(shell, /--cpus 2\b/);
     assert.match(shell, /--memory 10g\b/);
     assert.match(shell, /--pids-limit 512\b/);
+    // Local L4 wall budget defaults to the CI value (900) and is passed as env.
+    assert.equal(r.budgetSeconds, L4_DEFAULT_BUDGET_SECONDS);
+    assert.equal(r.budgetSeconds, 900);
+    assert.equal(r.resources.budgetSeconds, 900);
+    assert.equal(r.plan.budgetSeconds, 900);
+    assert.equal(r.budget.source, 'default');
+    assert.equal(r.budget.envVar, 'CI_TEST_BUDGET_SECONDS');
+    assert.match(shell, /-e CI_TEST_BUDGET_SECONDS=900\b/);
+    assert.ok(shell.includes('-e CI_TEST_BUDGET_SECONDS=900 "$L4_IMAGE"'));
+    const defaultRunStep = r.plan.steps.find((item) => item.id === 'run-full-regression');
+    assert.ok(defaultRunStep.command.includes('-e CI_TEST_BUDGET_SECONDS=900 '));
+    assert.equal((shell.match(/ (?:run) /g) || []).length, 1, 'still exactly one container run');
     assert.match(shell, /scripts\/local\/l4\.Dockerfile/);
     assert.match(shell, /scripts\/local\/l4-container\.sh/);
 
@@ -644,6 +666,7 @@ test('L4 --plan is validated, plan-only, and never invokes docker build/run (fak
       'clean-clone-at-exact-sha', 'non-detached-local-branch', 'clean-working-tree', 'no-submodule-network-init',
       'nonroot-node-user', 'node-home-env', 'playwright-cache-node-home', 'workdir-not-work-substring',
       'checkout-owned-by-node', 'lsof-installed', 'container-refuses-root',
+      'l4-wall-budget-env', 'container-honours-test-budget',
     ]) {
       const check = r.planValidation.checks.find((item) => item.id === id);
       assert.ok(check, `missing plan validation check: ${id}`);
@@ -675,6 +698,11 @@ test('L4 --plan is validated, plan-only, and never invokes docker build/run (fak
     assert.match(containerScript, /if \[ "\$\(id -u\)" -eq 0 \]/);
     assert.match(containerScript, /PLAYWRIGHT_BROWSERS_PATH:-\$\{HOME:-\/nonexistent\}\/\.cache\/ms-playwright/);
     assert.match(containerScript, /refusing to run as root/i);
+    assert.match(containerScript, /CI_TEST_BUDGET_SECONDS:-900/);
+    assert.match(containerScript, /CI_TEST_BUDGET_SECONDS must be an integer between 60 and 7200/);
+    assert.match(containerScript, /-lt 60/);
+    assert.match(containerScript, /-gt 7200/);
+    assert.match(containerScript, /CI_TEST_BUDGET_SECONDS="\$BUDGET_SECONDS" \\\n  node scripts\/ci\/run-budgeted-tests\.mjs/);
 
     const containerCommands = r.plan.containerCommands.map((item) => item.command).join('\n');
     assert.match(containerCommands, /run-budgeted-tests\.mjs -- node --test --test-concurrency=2 --test-timeout=120000 apps\/local-runtime\/test\/\*\.test\.js packages\/\*\/test\/\*\.test\.js/);
@@ -696,6 +724,141 @@ test('L4 --plan is validated, plan-only, and never invokes docker build/run (fak
     const defaulted = runNode([PIPELINE, 'L4', '--json'], { cwd: ROOT, env });
     assert.equal(defaulted.status, 0, defaulted.stderr);
     assert.equal(parseJson(defaulted).executed, false);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+function makeFakeDocker(dir) {
+  const bin = path.join(dir, 'bin');
+  mkdirSync(bin, { recursive: true });
+  const log = path.join(dir, 'docker.log');
+  const docker = path.join(bin, 'docker');
+  writeFileSync(docker, [
+    '#!/bin/sh',
+    'printf "%s\\n" "$*" >> "$W658_DOCKER_LOG"',
+    'case "$1" in info) printf "27.0.0\\n"; exit 0 ;; esac',
+    'exit 0',
+    '',
+  ].join('\n'));
+  chmodSync(docker, 0o755);
+  return { log, env: { PATH: `${bin}:${process.env.PATH}`, W658_DOCKER_LOG: log } };
+}
+
+test('L4 local wall budget: --budget-seconds and L4_BUDGET_SECONDS adjust only the container budget env', () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'w698-l4-budget-'));
+  try {
+    const fake = makeFakeDocker(dir);
+
+    const envRun = runNode([PIPELINE, 'L4', '--plan', '--json'], {
+      cwd: ROOT,
+      env: { ...fake.env, L4_BUDGET_SECONDS: '2400' },
+    });
+    assert.equal(envRun.status, 0, envRun.stderr);
+    const er = parseJson(envRun);
+    assert.equal(er.budgetSeconds, 2400);
+    assert.equal(er.budget.source, 'env');
+    assert.equal(er.budget.envVar, 'CI_TEST_BUDGET_SECONDS');
+    assert.equal(er.resources.budgetSeconds, 2400);
+    assert.equal(er.plan.budgetSeconds, 2400);
+    assert.ok(er.plan.shell.includes('-e CI_TEST_BUDGET_SECONDS=2400 "$L4_IMAGE"'));
+    assert.ok(er.plan.steps.find((item) => item.id === 'run-full-regression').command.includes('-e CI_TEST_BUDGET_SECONDS=2400 '));
+    assert.equal(er.planValidation.ok, true, JSON.stringify(er.planValidation.checks.filter((item) => !item.ok)));
+    assert.equal(er.planValidation.checks.find((item) => item.id === 'l4-wall-budget-env').ok, true);
+
+    // Flag beats env; all other L4 caps and gates stay identical.
+    const flagRun = runNode([PIPELINE, 'L4', '--plan', '--json', '--budget-seconds', '3600'], {
+      cwd: ROOT,
+      env: { ...fake.env, L4_BUDGET_SECONDS: '2400' },
+    });
+    assert.equal(flagRun.status, 0, flagRun.stderr);
+    const fr = parseJson(flagRun);
+    assert.equal(fr.budgetSeconds, 3600);
+    assert.equal(fr.budget.source, 'flag');
+    assert.equal(fr.resources.budgetSeconds, 3600);
+    assert.equal(fr.plan.budgetSeconds, 3600);
+    assert.ok(fr.plan.shell.includes('-e CI_TEST_BUDGET_SECONDS=3600 "$L4_IMAGE"'));
+    assert.equal(fr.plan.shell.includes('CI_TEST_BUDGET_SECONDS=2400'), false);
+    assert.equal(fr.planValidation.ok, true, JSON.stringify(fr.planValidation.checks.filter((item) => !item.ok)));
+    assert.equal(fr.resources.cpus, 2);
+    assert.equal(fr.resources.memory, '10g');
+    assert.equal(fr.resources.pidsLimit, 512);
+    assert.equal(fr.resources.networkAtRun, 'none');
+    assert.equal(fr.resources.maxContainers, 1);
+    assert.match(fr.plan.shell, /--network none/);
+    assert.equal((fr.plan.shell.match(/ (?:run) /g) || []).length, 1, 'still exactly one container run');
+
+    // Inclusive boundaries, including --budget-seconds=<n>.
+    const low = runNode([PIPELINE, 'L4', '--plan', '--json', '--budget-seconds=60'], { cwd: ROOT, env: fake.env });
+    assert.equal(low.status, 0, low.stderr);
+    assert.equal(parseJson(low).budgetSeconds, 60);
+    const high = runNode([PIPELINE, 'L4', '--plan', '--json', '--budget-seconds', '7200'], { cwd: ROOT, env: fake.env });
+    assert.equal(high.status, 0, high.stderr);
+    assert.equal(parseJson(high).budgetSeconds, 7200);
+    assert.equal(parseJson(high).planValidation.ok, true);
+
+    // The flag is L4-only and must not be accepted by lower levels.
+    const l0 = runNode([PIPELINE, 'L0', '--json', '--budget-seconds', '1200'], { cwd: ROOT, env: fake.env });
+    assert.equal(l0.status, 2, l0.stderr);
+    assert.equal(parseJson(l0).status, 'usage-error');
+
+    // Official CI/PR budget files are untouched at 900.
+    const ciYaml = readFileSync(path.join(ROOT, '.github/workflows/ci.yml'), 'utf8');
+    assert.match(ciYaml, /CI_TEST_BUDGET_SECONDS: 900/);
+    assert.equal(JSON.parse(readFileSync(path.join(ROOT, '.github/ci-budget.json'), 'utf8')).maxTestWallSeconds, 900);
+
+    // Plan-only: the fake engine was only probed with `info`, never run/build.
+    for (const line of readFileSync(fake.log, 'utf8').split('\n').filter(Boolean)) {
+      assert.equal(/^(run|build|image|exec|create)\b/.test(line), false, `L4 --plan must not invoke: ${line}`);
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('L4 local wall budget validation rejects non-integers/out-of-range flag and env values before executing', () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'w698-l4-budget-bad-'));
+  try {
+    const fake = makeFakeDocker(dir);
+    const badFlags = ['59', '7201', 'abc', '1.5', '900.5', ''];
+    for (const value of badFlags) {
+      const result = runNode([PIPELINE, 'L4', '--plan', '--json', `--budget-seconds=${value}`], { cwd: ROOT, env: fake.env });
+      assert.equal(result.status, 2, `--budget-seconds=${value} must be a usage error`);
+      const r = parseJson(result);
+      assert.equal(r.status, 'usage-error');
+      assert.match(r.failures[0].message, /between 60 and 7200/);
+    }
+    const missingValue = runNode([PIPELINE, 'L4', '--plan', '--json', '--budget-seconds'], { cwd: ROOT, env: fake.env });
+    assert.equal(missingValue.status, 2);
+    assert.match(missingValue.stderr, /--budget-seconds requires a value/);
+
+    for (const value of ['59', '7201', 'abc', '900.5', '-10']) {
+      const result = runNode([PIPELINE, 'L4', '--plan', '--json'], {
+        cwd: ROOT,
+        env: { ...fake.env, L4_BUDGET_SECONDS: value },
+      });
+      assert.equal(result.status, 2, `L4_BUDGET_SECONDS=${value} must be a usage error`);
+      const r = parseJson(result);
+      assert.equal(r.status, 'usage-error');
+      assert.match(r.failures[0].message, /between 60 and 7200/);
+    }
+
+    // Defaults and precedence are also covered directly as a pure function.
+    assert.equal(L4_MIN_BUDGET_SECONDS, 60);
+    assert.equal(L4_MAX_BUDGET_SECONDS, 7200);
+    assert.deepEqual(resolveL4BudgetSeconds(null, {}), { budgetSeconds: L4_DEFAULT_BUDGET_SECONDS, source: 'default' });
+    assert.deepEqual(resolveL4BudgetSeconds(null, { L4_BUDGET_SECONDS: '' }), { budgetSeconds: 900, source: 'default' });
+    assert.deepEqual(resolveL4BudgetSeconds(null, { L4_BUDGET_SECONDS: '1200' }), { budgetSeconds: 1200, source: 'env' });
+    assert.deepEqual(resolveL4BudgetSeconds('600', { L4_BUDGET_SECONDS: '1200' }), { budgetSeconds: 600, source: 'flag' });
+    assert.throws(() => resolveL4BudgetSeconds('59', {}), /between 60 and 7200/);
+    assert.throws(() => resolveL4BudgetSeconds(null, { L4_BUDGET_SECONDS: '7201' }), /between 60 and 7200/);
+    assert.throws(() => resolveL4BudgetSeconds('12.5', {}), /between 60 and 7200/);
+
+    // Invalid budgets never reach a container run/build; the fake engine only saw info probes.
+    const logged = existsSync(fake.log) ? readFileSync(fake.log, 'utf8') : '';
+    for (const line of logged.split('\n').filter(Boolean)) {
+      assert.equal(/^(run|build|image|exec|create)\b/.test(line), false, `invalid budget must not invoke: ${line}`);
+    }
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
