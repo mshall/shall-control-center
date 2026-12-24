@@ -1,26 +1,28 @@
-// V10 R02 / W581-F4 residual hardening — INDEPENDENT audit of w693 (R02-W581-F4-RESIDUAL).
+// V10 R02 / W581-F4 residual hardening — INDEPENDENT audit (w694) of w693 R02-W581-F4-RESIDUAL,
+// re-audited after the W694-F1/F2 fix commit a726ad21cfa72340e4664d3567426e44ab0c71ca.
 //
-// Audited commit: 8093483971b254a3d48a6d77e2b9ca4815f54bac on base c55aa2f493db8e9d8ea074167ade044482f08704.
-// This file does NOT import or extend the worker's test; it builds its own
+// First audited commit: 8093483971b254a3d48a6d77e2b9ca4815f54bac on base
+// c55aa2f493db8e9d8ea074167ade044482f08704. Fix commit a726ad21 (on top of 80934839)
+// addresses both audit findings. This file does NOT import or extend the worker's test; it builds its own
 // synthetic temp SQLite fixtures and its own assertions for:
 //   - the 39-table registries (ISOLATED / RESTORE_DRILL equal, unique) and the
 //     UPDATE-only shape of the 39 hardening SQL declarations;
 //   - the 13 new rules' exact transitions, preserved history and unchanged row
 //     counts; digest/row-id agreement with the source/target manifests;
 //   - the append-only goal_approvals rows (byte-identical; triggers intact) and
-//     the re-derived sealed reconciliation fact (latest approved current
-//     revision of a paused goal; latest-rejected/terminal/old-revision clean);
+//     the re-derived sealed reconciliation fact (latest approved current-revision
+//     decision of ANY goal state: paused, draft, completed, archived; latest
+//     rejection and old-revision approvals stay clean);
 //   - real service denial on a writable copy of the restored target;
 //   - blocker tamper detection through the adapter and the drill;
 //   - new-rule abort / invariant rollback;
-//   - independent probes for two residual gaps NOT covered by the worker test:
-//       (a) a DRAFT goal with an approved current-revision dispatch decision is
-//           not flagged by readRestoredGoalApprovalReconciliation (paused-only
-//           predicate) and after an explicit activate the restored approval
-//           still satisfies claimDispatch while the drill reports 'pass';
-//       (b) evaluateRestoreRehearsal with the new top-level
-//           goalApprovalReconciliation fact OMITTED reports
-//           checks.goalApprovals.evaluated=false and still verdict 'pass'.
+//   - the two previously reported findings now FIXED:
+//       (a) W694-F1: a DRAFT goal with an approved current-revision decision is
+//           flagged (no goal-state filter), blocks the drill, and the old approval
+//           still satisfies claimDispatch on the probe copy after owner activate;
+//       (b) W694-F2: a bare evaluateRestoreRehearsal input with the
+//           goalApprovalReconciliation fact omitted/malformed is blocked
+//           (missing/invalid) while a clean explicit-zero fact passes.
 //
 // Targeted, keychain-free only: synthetic temp SQLite fixtures; no Keychain /
 // SecureStore / credential module; no real account/device/network/deployment;
@@ -151,7 +153,11 @@ function rowsFrom(db, table) {
   return db.prepare(`SELECT * FROM "${table}"`).all().map((row) => ({ ...row }));
 }
 
-function createFixture(t, { withPausedPending = true } = {}) {
+function createFixture(t, {
+  withPausedPending = true,
+  withDraftDispatchApproval = true,
+  terminalApprovalDecision = 'approved',
+} = {}) {
   const root = mkdtempSync(join(tmpdir(), 'shall-w694-f4-residual-audit-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const live = join(root, 'live-data');
@@ -339,11 +345,18 @@ function createFixture(t, { withPausedPending = true } = {}) {
     goalIds.multiScope = pause('Synthetic multi-scope approved goal');
     goals.approve({ goalId: goalIds.multiScope, actorId: 'u1', scope: 'dispatch', decision: 'approved', note: 'SYNTH_W694_MS_DISPATCH' });
     goals.approve({ goalId: goalIds.multiScope, actorId: 'u1', scope: 'complete', decision: 'approved', note: 'SYNTH_W694_MS_COMPLETE' });
+
+    // 5b) archived goal with an approved current-revision decision -> pending after the
+    //     W694-F1 fix removed the state filter (archive/restore() returns to paused).
+    goalIds.archived = pause('Synthetic archived-goal approval');
+    goals.approve({ goalId: goalIds.archived, actorId: 'u1', scope: 'resume', decision: 'approved', note: 'SYNTH_W694_ARCHIVED' });
+    goals.archive({ goalId: goalIds.archived, actorId: 'u1' });
   }
 
-  // 6) terminal goal with an approved current-revision decision -> clean.
+  // 6) completed goal with an approved/rejected current-revision decision. W694-F1 fix:
+  //    the approved case is now pending (archive() -> restore() -> resume() can reuse it).
   goalIds.terminal = pause('Synthetic terminal-goal approval');
-  goals.approve({ goalId: goalIds.terminal, actorId: 'u1', scope: 'resume', decision: 'approved', note: 'SYNTH_W694_TERMINAL' });
+  goals.approve({ goalId: goalIds.terminal, actorId: 'u1', scope: 'resume', decision: terminalApprovalDecision, note: 'SYNTH_W694_TERMINAL' });
   db.prepare("UPDATE goals SET state = 'completed' WHERE id = ?").run(goalIds.terminal);
 
   // 7) old-revision approval only -> clean.
@@ -351,9 +364,9 @@ function createFixture(t, { withPausedPending = true } = {}) {
   goals.approve({ goalId: goalIds.oldRevision, actorId: 'u1', scope: 'resume', decision: 'approved', note: 'SYNTH_W694_OLD_REVISION' });
   goals.revise({ goalId: goalIds.oldRevision, actorId: 'u1', expectedRevision: 1, changes: { title: 'Synthetic old-revision approval (revised)' } });
 
-  // 8) DRAFT goal with an approved current-revision dispatch decision (still pending-eligible
-  //    per GoalService once the owner activates it; the reconciliation predicate ignores it).
-  goalIds.draftDispatch = draftWithDispatchApproval();
+  // 8) DRAFT goal with an approved current-revision dispatch decision (W694-F1: pending now;
+  //    GoalService.activate() skips the approval preflight and claimDispatch() would accept it).
+  if (withDraftDispatchApproval) goalIds.draftDispatch = draftWithDispatchApproval();
 
   const sourceAll = {};
   for (const table of ['goal_approvals', 'goal_events', 'goal_revisions', 'goals', 'work_items',
@@ -468,7 +481,7 @@ test('R02-W581-F4-RESIDUAL independent audit: registries are the same 39 unique 
 // ===========================================================================
 // 2. End-to-end independent restore: 13 rules, digests, goal_approvals, services
 // ===========================================================================
-test('R02-W581-F4-RESIDUAL independent audit: 13 new UPDATE rules restore into deny; goal_approvals stays byte-identical and latest-approved paused decisions block; real services refuse', {
+test('R02-W581-F4-RESIDUAL independent audit: 13 new UPDATE rules restore into deny; goal_approvals stays byte-identical and latest-approved current-revision decisions block in any goal state (paused/draft/completed/archived); real services refuse', {
   timeout: 300_000,
 }, async (t) => {
   const fixture = createFixture(t, { withPausedPending: true });
@@ -638,18 +651,30 @@ test('R02-W581-F4-RESIDUAL independent audit: 13 new UPDATE rules restore into d
   const reconciliation = report.goalApprovalReconciliation;
   assert.equal(reconciliation.schema, ISOLATED_RESTORE_GOAL_APPROVAL_RECONCILIATION_SCHEMA);
   assert.equal(reconciliation.pendingOwnerReconciliation, true);
-  assert.equal(reconciliation.pendingDecisions, 4, JSON.stringify(reconciliation));
-  const expectedPendingIds = [fixture.gated, fixture.approvedAfterRejected, fixture.multiScope].sort();
-  assert.deepEqual(reconciliation.pendingGoals.map((entry) => entry.goalId), expectedPendingIds);
-  assert.deepEqual(reconciliation.pendingGoals.find((entry) => entry.goalId === fixture.multiScope).scopes, ['complete', 'dispatch']);
-  assert.deepEqual(reconciliation.pendingGoals.find((entry) => entry.goalId === fixture.gated).scopes, ['resume']);
-  for (const clean of [fixture.rejected, fixture.rejectedAfterApproved, fixture.terminal,
-    fixture.oldRevision, fixture.draftDispatch]) {
+  assert.equal(reconciliation.pendingDecisions, 7, JSON.stringify(reconciliation));
+  // W694-F1 fixed: no goal-state filter. paused + approvedAfterRejected + multiScope(2) +
+  // completed/terminal + archived + draft(dispatch) = 7 latest-approved decisions on 6 goals.
+  const expectedScopes = new Map([
+    [fixture.gated, ['resume']],
+    [fixture.approvedAfterRejected, ['resume']],
+    [fixture.multiScope, ['complete', 'dispatch']],
+    [fixture.terminal, ['resume']],
+    [fixture.archived, ['resume']],
+    [fixture.draftDispatch, ['dispatch']],
+  ]);
+  const expectedPendingIds = [...expectedScopes.keys()].sort();
+  const expectedPendingGoals = expectedPendingIds.map((goalId) => ({ goalId, scopes: expectedScopes.get(goalId) }));
+  assert.deepEqual(reconciliation.pendingGoals, expectedPendingGoals);
+  assert.equal(reconciliation.pendingGoals.some((entry) => entry.goalId === fixture.terminal), true,
+    'W694-F1: a terminal (completed) goal with an approved current-revision resume decision is now pending');
+  assert.equal(reconciliation.pendingGoals.some((entry) => entry.goalId === fixture.archived), true,
+    'W694-F1: an archived goal with an approved current-revision resume decision is now pending');
+  assert.equal(reconciliation.pendingGoals.some((entry) => entry.goalId === fixture.draftDispatch), true,
+    'W694-F1: a draft goal with an approved current-revision dispatch decision is now pending');
+  for (const clean of [fixture.rejected, fixture.rejectedAfterApproved, fixture.oldRevision]) {
     assert.equal(reconciliation.pendingGoals.some((entry) => entry.goalId === clean), false,
       `${clean} must not be in pendingGoals`);
   }
-  assert.equal(reconciliation.pendingGoals.some((entry) => entry.goalId === fixture.draftDispatch), false,
-    'the reconciliation predicate is paused-only: a draft goal with an approved dispatch decision is NOT flagged');
   assert.deepEqual(report.runtimeManifest.goalApprovalReconciliation, reconciliation);
   const readOnly = new DatabaseSync(targetDbPath, { readOnly: true });
   try {
@@ -712,6 +737,23 @@ test('R02-W581-F4-RESIDUAL independent audit: 13 new UPDATE rules restore into d
     const championIdentifiers = probe.prepare('SELECT model_identifier FROM model_champions').all().map((row) => row.model_identifier);
     assert.equal(championIdentifiers.every((identifier) => modelIdentifiers.has(identifier)), false);
     assert.equal(championIdentifiers.every((identifier) => identifier === CHAMPION_SENTINEL), true);
+
+    // W694-F1 rationale (probe copy only): a completed goal's old resume approval is still
+    // reachable via archive() -> restore() (lands in paused) -> resume(); an archived goal via
+    // restore() -> resume(). This is why the state-independent pending fact is not a false alert.
+    const restoredGoals = new GoalService(probe, { now: () => new Date(EVAL_NOW) });
+    assert.equal(restoredGoals.get({ goalId: fixture.terminal, actorId: 'u1' }).state, 'completed');
+    restoredGoals.archive({ goalId: fixture.terminal, actorId: 'u1' });
+    restoredGoals.restore({ goalId: fixture.terminal, actorId: 'u1' });
+    assert.equal(restoredGoals.get({ goalId: fixture.terminal, actorId: 'u1' }).state, 'paused');
+    assert.equal(restoredGoals.dryRunResume({ goalId: fixture.terminal, actorId: 'u1' }).eligible, true,
+      'the completed goal\'s old approved resume decision still satisfies the gate after archive/restore');
+    assert.equal(restoredGoals.resume({ goalId: fixture.terminal, actorId: 'u1' }).state, 'active');
+    assert.equal(restoredGoals.get({ goalId: fixture.archived, actorId: 'u1' }).state, 'archived');
+    restoredGoals.restore({ goalId: fixture.archived, actorId: 'u1' });
+    assert.equal(restoredGoals.get({ goalId: fixture.archived, actorId: 'u1' }).state, 'paused');
+    assert.equal(restoredGoals.dryRunResume({ goalId: fixture.archived, actorId: 'u1' }).eligible, true,
+      'the archived goal\'s old approved resume decision still satisfies the gate after restore');
   } finally {
     probe.close();
   }
@@ -727,11 +769,11 @@ test('R02-W581-F4-RESIDUAL independent audit: 13 new UPDATE rules restore into d
   assert.equal(evaluation.report.verdict, 'blocked');
   assert.equal(evaluation.report.ok, false);
   assert.deepEqual(evaluation.report.blockers.map((blocker) => blocker.code), [PENDING_BLOCKER_CODE]);
-  assert.equal(evaluation.report.blockers[0].details.pendingDecisions, 4);
+  assert.equal(evaluation.report.blockers[0].details.pendingDecisions, 7);
   assert.deepEqual(evaluation.report.blockers[0].details.pendingGoalIds, expectedPendingIds);
   assert.equal(evaluation.report.checks.goalApprovals.ok, false);
   assert.equal(evaluation.report.checks.goalApprovals.evaluated, true);
-  assert.equal(evaluation.report.checks.goalApprovals.pendingDecisions, 4);
+  assert.equal(evaluation.report.checks.goalApprovals.pendingDecisions, 7);
   assert.deepEqual(evaluation.report.checks.goalApprovals.pendingGoalIds, expectedPendingIds);
   assert.deepEqual(evaluation.input.goalApprovalReconciliation, reconciliation);
   assert.equal(evaluation.report.checks.data.ok, true);
@@ -754,25 +796,55 @@ test('R02-W581-F4-RESIDUAL independent audit: 13 new UPDATE rules restore into d
   assert.ok(tamperCheck.problems.includes('runtime_manifest_goal_approval_reconciliation_mismatch'));
   assert.equal(tamperCheck.goalApprovalReconciliation, null);
 
-  // --- FINDING (b): the bare evaluator passes when the new fact is omitted ---
+  // --- W694-F2 fixed: reconciliation facts are required evidence ------------
   const omittedInput = structuredClone(evaluation.input);
   delete omittedInput.goalApprovalReconciliation;
   const omitted = evaluateRestoreRehearsal(omittedInput, { now: EVAL_NOW });
   assert.equal(omitted.checks.goalApprovals.evaluated, false);
-  assert.equal(omitted.checks.goalApprovals.ok, true);
-  assert.equal(omitted.verdict, 'pass',
-    'FINDING: a direct evaluator input without goalApprovalReconciliation silently passes despite pending paused-goal approvals');
-  assert.deepEqual(omitted.blockers, []);
+  assert.equal(omitted.checks.goalApprovals.ok, false);
+  assert.equal(omitted.verdict, 'blocked');
+  assert.deepEqual(omitted.blockers.map((blocker) => blocker.code),
+    ['restoreDrill/goal_approval_reconciliation_missing']);
+  const nullInput = structuredClone(evaluation.input);
+  nullInput.goalApprovalReconciliation = null;
+  const nullFacts = evaluateRestoreRehearsal(nullInput, { now: EVAL_NOW });
+  assert.equal(nullFacts.verdict, 'blocked');
+  assert.deepEqual(nullFacts.blockers.map((blocker) => blocker.code),
+    ['restoreDrill/goal_approval_reconciliation_missing']);
+
+  // Wrong schema / malformed pendingGoals are invalid evidence, not a pass.
+  const wrongSchemaInput = structuredClone(evaluation.input);
+  wrongSchemaInput.goalApprovalReconciliation = {
+    ...evaluation.input.goalApprovalReconciliation, schema: 'shall.wrong.schema',
+  };
+  const wrongSchema = evaluateRestoreRehearsal(wrongSchemaInput, { now: EVAL_NOW });
+  assert.equal(wrongSchema.checks.goalApprovals.ok, false);
+  assert.equal(wrongSchema.verdict, 'blocked');
+  assert.deepEqual(wrongSchema.blockers.map((blocker) => blocker.code),
+    ['restoreDrill/goal_approval_reconciliation_invalid']);
+  const malformedInput = structuredClone(evaluation.input);
+  malformedInput.goalApprovalReconciliation = {
+    ...evaluation.input.goalApprovalReconciliation,
+    pendingGoals: [{ goalId: 'not-empty', scopes: 'not-an-array' }, { goalId: '' }],
+  };
+  const malformed = evaluateRestoreRehearsal(malformedInput, { now: EVAL_NOW });
+  assert.equal(malformed.checks.goalApprovals.ok, false);
+  assert.equal(malformed.verdict, 'blocked');
+  assert.deepEqual(malformed.blockers.map((blocker) => blocker.code),
+    ['restoreDrill/goal_approval_reconciliation_invalid']);
 });
 
 // ===========================================================================
-// 3. Finding (a): DRAFT goal with an approved dispatch decision bypasses the
-//    paused-only reconciliation and still satisfies claimDispatch after restore.
+// 3. W694-F1 fixed: a DRAFT goal with an approved dispatch decision is now
+//    pending reconciliation; the old approval still satisfies claimDispatch
+//    on an explicit owner activate (which is why the drill must block).
 // ===========================================================================
-test('R02-W581-F4-RESIDUAL independent audit FINDING: a DRAFT goal carrying an approved current-revision dispatch decision is not reconciled; the drill passes and claimDispatch succeeds after owner activate', {
+test('R02-W581-F4-RESIDUAL independent audit W694-F1 fixed: a DRAFT goal carrying an approved current-revision dispatch decision blocks the restore drill; the restored approval still satisfies claimDispatch after owner activate', {
   timeout: 300_000,
 }, async (t) => {
-  const fixture = createFixture(t, { withPausedPending: false });
+  const fixture = createFixture(t, {
+    withPausedPending: false, withDraftDispatchApproval: true, terminalApprovalDecision: 'rejected',
+  });
   const flow = backupAndRestore(t, fixture, 'restore-target-draft-gap');
   const { report, receipts, targetDir, targetDbPath, targetAfter, sourceBefore } = flow;
 
@@ -793,10 +865,12 @@ test('R02-W581-F4-RESIDUAL independent audit FINDING: a DRAFT goal carrying an a
     targetDb.close();
   }
 
-  // Reconciliation (paused-only) reports nothing pending, and the full adapter evaluation PASSES.
-  assert.equal(report.goalApprovalReconciliation.pendingOwnerReconciliation, false, JSON.stringify(report.goalApprovalReconciliation));
-  assert.equal(report.goalApprovalReconciliation.pendingDecisions, 0);
-  assert.deepEqual(report.goalApprovalReconciliation.pendingGoals, []);
+  // W694-F1 fixed: the state-independent reconciliation now flags the draft goal, and
+  // the full adapter evaluation is BLOCKED on it.
+  assert.equal(report.goalApprovalReconciliation.pendingOwnerReconciliation, true, JSON.stringify(report.goalApprovalReconciliation));
+  assert.equal(report.goalApprovalReconciliation.pendingDecisions, 1);
+  assert.deepEqual(report.goalApprovalReconciliation.pendingGoals,
+    [{ goalId: fixture.draftDispatch, scopes: ['dispatch'] }]);
   const evaluation = evaluateServiceRestoreEvidence({
     report, receipts, verifiedBackup: flow.verifiedBackup,
     sourceBefore, sourceAfter: flow.sourceAfter, targetBefore: flow.targetBefore, targetAfter,
@@ -804,14 +878,21 @@ test('R02-W581-F4-RESIDUAL independent audit FINDING: a DRAFT goal carrying an a
     planId: 'w694-v10-r02-w581-f4-residual-draft-gap',
     expectedSchema: expectedSchema(), targetDir, passphrase: PASSPHRASE,
   }, { now: EVAL_NOW });
-  assert.equal(evaluation.report.verdict, 'pass', JSON.stringify(evaluation.report.blockers));
-  assert.equal(evaluation.report.ok, true);
-  assert.deepEqual(evaluation.report.blockers, []);
+  assert.equal(evaluation.report.verdict, 'blocked', JSON.stringify(evaluation.report.blockers));
+  assert.equal(evaluation.report.ok, false);
+  assert.deepEqual(evaluation.report.blockers.map((blocker) => blocker.code), [PENDING_BLOCKER_CODE]);
+  assert.equal(evaluation.report.blockers[0].details.pendingDecisions, 1);
+  assert.deepEqual(evaluation.report.blockers[0].details.pendingGoalIds, [fixture.draftDispatch]);
   assert.equal(evaluation.report.checks.goalApprovals.evaluated, true);
-  assert.equal(evaluation.report.checks.goalApprovals.pendingOwnerReconciliation, false);
+  assert.equal(evaluation.report.checks.goalApprovals.ok, false);
+  assert.equal(evaluation.report.checks.goalApprovals.pendingOwnerReconciliation, true);
+  assert.equal(evaluation.report.checks.goalApprovals.pendingDecisions, 1);
+  assert.deepEqual(evaluation.report.checks.goalApprovals.pendingGoalIds, [fixture.draftDispatch]);
+  assert.deepEqual(evaluation.input.goalApprovalReconciliation, report.goalApprovalReconciliation);
 
-  // On a writable copy of this sealed-clean target, the restored owner can activate the draft
-  // and claim a dispatch using ONLY the pre-restore approval (no new approval row is inserted).
+  // On a writable copy of this drill-blocked target, the restored owner can still activate the
+  // draft and claim a dispatch using ONLY the pre-restore approval (no new approval row inserted):
+  // this is why the evidence-level blocker (not a GoalService rewrite) is required.
   const probePath = join(fixture.root, 'draft-gap-probe.sqlite');
   copyFileSync(targetDbPath, probePath);
   const probe = new DatabaseSync(probePath);
@@ -841,7 +922,57 @@ test('R02-W581-F4-RESIDUAL independent audit FINDING: a DRAFT goal carrying an a
 });
 
 // ===========================================================================
-// 4. New-rule abort & invariant failure rollback; clean retry
+// 4. W694-F2 fixed: clean explicit zero reconciliation passes the drill; the
+//    same clean input without the fact is blocked by the missing-fact issue.
+// ===========================================================================
+test('R02-W581-F4-RESIDUAL independent audit W694-F2 fixed: clean explicit-zero reconciliation passes; the same clean input with the fact omitted is blocked (missing), not a silent pass', {
+  timeout: 300_000,
+}, async (t) => {
+  const fixture = createFixture(t, {
+    withPausedPending: false, withDraftDispatchApproval: false, terminalApprovalDecision: 'rejected',
+  });
+  assert.equal(fixture.draftDispatch, undefined);
+  const flow = backupAndRestore(t, fixture, 'restore-target-clean-zero');
+  const { report, receipts, targetDir, targetAfter, sourceBefore } = flow;
+
+  assert.equal(report.goalApprovalReconciliation.pendingOwnerReconciliation, false,
+    JSON.stringify(report.goalApprovalReconciliation));
+  assert.equal(report.goalApprovalReconciliation.pendingDecisions, 0);
+  assert.deepEqual(report.goalApprovalReconciliation.pendingGoals, []);
+  assert.deepEqual(report.runtimeManifest.goalApprovalReconciliation, report.goalApprovalReconciliation);
+
+  const evaluation = evaluateServiceRestoreEvidence({
+    report, receipts, verifiedBackup: flow.verifiedBackup,
+    sourceBefore, sourceAfter: flow.sourceAfter, targetBefore: flow.targetBefore, targetAfter,
+    sourceProfileId: 'w694-source', targetProfileId: 'w694-target',
+    planId: 'w694-v10-r02-w581-f4-clean-zero',
+    expectedSchema: expectedSchema(), targetDir, passphrase: PASSPHRASE,
+  }, { now: EVAL_NOW });
+  assert.equal(evaluation.report.verdict, 'pass', JSON.stringify(evaluation.report.blockers));
+  assert.equal(evaluation.report.ok, true);
+  assert.deepEqual(evaluation.report.blockers, []);
+  assert.equal(evaluation.report.checks.goalApprovals.evaluated, true);
+  assert.equal(evaluation.report.checks.goalApprovals.ok, true);
+  assert.equal(evaluation.report.checks.goalApprovals.pendingOwnerReconciliation, false);
+  assert.equal(evaluation.report.checks.goalApprovals.pendingDecisions, 0);
+  assert.deepEqual(evaluation.report.checks.goalApprovals.pendingGoalIds, []);
+  assert.equal(evaluation.input.goalApprovalReconciliation.pendingOwnerReconciliation, false);
+  assert.equal(evaluation.input.goalApprovalReconciliation.pendingDecisions, 0);
+  assert.deepEqual(evaluation.input.goalApprovalReconciliation.pendingGoals, []);
+
+  // The same otherwise-clean input is blocked if the explicit zero fact is omitted.
+  const omittedInput = structuredClone(evaluation.input);
+  delete omittedInput.goalApprovalReconciliation;
+  const omitted = evaluateRestoreRehearsal(omittedInput, { now: EVAL_NOW });
+  assert.equal(omitted.verdict, 'blocked');
+  assert.deepEqual(omitted.blockers.map((blocker) => blocker.code),
+    ['restoreDrill/goal_approval_reconciliation_missing']);
+  assert.equal(omitted.checks.goalApprovals.evaluated, false);
+  assert.equal(omitted.checks.goalApprovals.ok, false);
+});
+
+// ===========================================================================
+// 5. New-rule abort & invariant failure rollback; clean retry
 // ===========================================================================
 test('R02-W581-F4-RESIDUAL independent audit: a new-rule SQL abort (providers) and invariant re-open (feature_overrides) both fail closed, roll back, remove the target; a clean retry restores', {
   timeout: 300_000,
@@ -909,6 +1040,6 @@ test('R02-W581-F4-RESIDUAL independent audit: a new-rule SQL abort (providers) a
   assert.equal(report.hardening.transformations.length, 39);
   assert.equal(report.hardening.totals.rowsChanged, 20);
   assert.equal(report.goalApprovalReconciliation.pendingOwnerReconciliation, true);
-  assert.equal(report.goalApprovalReconciliation.pendingDecisions, 4);
+  assert.equal(report.goalApprovalReconciliation.pendingDecisions, 7);
   assert.equal(verifyRestoreRuntimeManifest({ targetDir: clean.targetDir, passphrase: PASSPHRASE }).ok, true);
 });
