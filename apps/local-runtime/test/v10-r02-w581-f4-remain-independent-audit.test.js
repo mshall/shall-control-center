@@ -15,7 +15,7 @@
 //   - enabled proactive settings, ready/imported/cancelled handoffs, a paused
 //     goal with a resume approval, and a fully populated account-security ledger.
 //
-// It independently checks: 26-table policy equality; the 133-table
+// It independently checks: 39-table policy equality; the 120-table
 // classification; exact per-table changed rows/counts/digests; manifest-bound
 // source/target diff; no collateral change; real service denial on a read-only
 // restored target; owner re-enable on a copy; tamper/post-seal detection; SQL
@@ -398,14 +398,14 @@ function normalizeTransformationCounts(hardening) {
     .map((entry) => [entry.table, entry.changedCount]));
 }
 
-test('W581-F4 remainder independent audit: 26-table policy; 133 classified remainders; exact counts, digests and no collateral change; real services deny on the restored target', {
+test('W581-F4 remainder independent audit: 39-table policy; 120 classified remainders; exact counts, digests and no collateral change; real services deny on the restored target', {
   timeout: 300_000,
 }, async (t) => {
   // --- Static policy/classification claims, WITHOUT trusting the worker doc ---
-  assert.equal(ISOLATED_RESTORE_HARDENING_TABLES.length, 26);
-  assert.equal(new Set(ISOLATED_RESTORE_HARDENING_TABLES).size, 26);
-  assert.equal(RESTORE_DRILL_HARDENING_TABLES.length, 26);
-  assert.equal(new Set(RESTORE_DRILL_HARDENING_TABLES).size, 26);
+  assert.equal(ISOLATED_RESTORE_HARDENING_TABLES.length, 39);
+  assert.equal(new Set(ISOLATED_RESTORE_HARDENING_TABLES).size, 39);
+  assert.equal(RESTORE_DRILL_HARDENING_TABLES.length, 39);
+  assert.equal(new Set(RESTORE_DRILL_HARDENING_TABLES).size, 39);
   assert.deepEqual([...RESTORE_DRILL_HARDENING_TABLES].slice().sort(), [...ISOLATED_RESTORE_HARDENING_TABLES].slice().sort());
   for (const name of ADDED_TABLES) {
     assert.equal(ISOLATED_RESTORE_HARDENING_TABLES.includes(name), true, `${name} is in the runtime policy`);
@@ -440,26 +440,26 @@ test('W581-F4 remainder independent audit: 26-table policy; 133 classified remai
       assert.deepEqual(ISOLATED_RESTORE_HARDENING_TABLES.filter((name) => !names.includes(name)).sort(),
         ['shall_offline_outbox', 'watchdog_recovery_checkpoints']);
       const remaining = dataNames.filter((name) => !policy.has(name) && !excluded.has(name));
-      assert.equal(remaining.length, 133, 'every migration table not in policy/excluded is classified');
+      assert.equal(remaining.length, 120, 'every migration table not in policy/excluded is classified');
 
       const doc = readFileSync(new URL(
         '../../../docs/implementation/workstreams/v10-r02-w581-f4-remaining.md', import.meta.url), 'utf8');
       const classified = [...doc.matchAll(/^\| `([^`]+)` \| ([HPCRIAF]) \|/gm)].map((m) => ({ name: m[1], cls: m[2] }));
-      assert.equal(classified.length, 133, 'classification appendix has exactly 133 rows');
-      assert.equal(new Set(classified.map((row) => row.name)).size, 133, 'no table appears twice');
+      assert.equal(classified.length, 120, 'classification appendix has exactly 120 rows');
+      assert.equal(new Set(classified.map((row) => row.name)).size, 120, 'no table appears twice');
       assert.deepEqual(classified.map((row) => row.name).sort(), remaining.slice().sort(),
         'classification names equal the fresh-schema remainder exactly');
       const counts = {};
       for (const row of classified) counts[row.cls] = (counts[row.cls] ?? 0) + 1;
-      assert.deepEqual(counts, { H: 50, P: 41, C: 18, R: 15, I: 5, A: 3, F: 1 });
-      assert.deepEqual(classified.filter((row) => row.cls === 'R').map((row) => row.name).sort(), [
-        'agent_definitions', 'agent_integrations', 'benchmark_runs', 'feature_overrides', 'game_budgets',
-        'game_monetization_policies', 'game_sandbox_entitlements', 'game_sandbox_wallets', 'model_champions',
-        'model_installations', 'objectives', 'project_agent_availability', 'providers', 'tenant_plans',
-        'work_items',
-      ]);
-      for (const name of classified.filter((row) => row.cls === 'R').map((row) => row.name)) {
-        assert.equal(policy.has(name), false, `residual ${name} is not silently claimed hardened`);
+      assert.deepEqual(counts, { H: 51, P: 42, C: 18, I: 5, A: 3, F: 1 });
+      assert.deepEqual(classified.filter((row) => row.cls === 'R').map((row) => row.name).sort(), [],
+        'no residual live-ish authority table is left unclassified');
+      for (const name of [...ADDED_TABLES, 'agent_definitions', 'agent_integrations', 'feature_overrides',
+        'game_budgets', 'game_monetization_policies', 'game_sandbox_entitlements', 'game_sandbox_wallets',
+        'model_champions', 'model_installations', 'objectives', 'project_agent_availability', 'providers',
+        'tenant_plans']) {
+        assert.equal(policy.has(name), true, `${name} is hardened`);
+        assert.equal(classified.some((row) => row.name === name), false, `${name} is not in the remaining classification`);
       }
     } finally {
       schemaDb?.close();
@@ -495,9 +495,9 @@ test('W581-F4 remainder independent audit: 26-table policy; 133 classified remai
   assert.equal(hardening.applied, true);
   assert.equal(hardening.transactional, true);
   assert.equal(hardening.at, RESTORE_ISO);
-  assert.equal(hardening.totals.tablesInPolicy, 26);
-  assert.equal(hardening.transformations.length, 26);
-  assert.equal(new Set(hardening.transformations.map((entry) => entry.table)).size, 26);
+  assert.equal(hardening.totals.tablesInPolicy, 39);
+  assert.equal(hardening.transformations.length, 39);
+  assert.equal(new Set(hardening.transformations.map((entry) => entry.table)).size, 39);
   assert.deepEqual(
     hardening.transformations.map((entry) => entry.table).slice().sort(),
     [...ISOLATED_RESTORE_HARDENING_TABLES].slice().sort(),
@@ -510,13 +510,13 @@ test('W581-F4 remainder independent audit: 26-table policy; 133 classified remai
     if (name === 'shall_offline_outbox' || name === 'watchdog_recovery_checkpoints') continue;
     assert.equal(present[name], true, `${name} should be present in the migrate-only fixture`);
   }
-  assert.equal(hardening.totals.invariantsChecked, 24);
+  assert.equal(hardening.totals.invariantsChecked, 37);
   assert.equal(hardening.totals.tablesChanged, 7);
   assert.equal(hardening.totals.rowsChanged, EXPECTED_TOTAL_CHANGED);
   assert.deepEqual(normalizeTransformationCounts(hardening), EXPECTED_ROWS_CHANGED);
   assert.equal(receipts.length, 2);
   assert.deepEqual(receipts[1].hardening.totals, hardening.totals);
-  assert.equal(receipts[1].hardening.transformations.length, 26);
+  assert.equal(receipts[1].hardening.transformations.length, 39);
   assert.equal(report.dataComparison.hardening.rowsChanged, EXPECTED_TOTAL_CHANGED);
   assert.equal(report.dataComparison.hardening.tablesChanged, 7);
 
@@ -898,9 +898,16 @@ test('W581-F4 remainder independent audit: 26-table policy; 133 classified remai
     expectedSchema: expectedSchema(), targetDir,
     passphrase: PASSPHRASE,
   }, { now: EVAL_NOW });
-  assert.equal(evaluation.report.verdict, 'pass', JSON.stringify(evaluation.report.blockers));
-  assert.equal(evaluation.report.ok, true);
-  assert.deepEqual(evaluation.report.blockers, []);
+  assert.equal(evaluation.report.verdict, 'blocked', JSON.stringify(evaluation.report.blockers));
+  assert.equal(evaluation.report.ok, false);
+  assert.deepEqual(evaluation.report.blockers.map((blocker) => blocker.code),
+    ['restoreDrill/goal_approvals_pending_owner_reconciliation']);
+  assert.equal(evaluation.report.checks.goalApprovals.evaluated, true);
+  assert.equal(evaluation.report.checks.goalApprovals.pendingDecisions, 1);
+  assert.deepEqual(evaluation.report.checks.goalApprovals.pendingGoalIds, [fixture.goalId]);
+  assert.equal(evaluation.input.goalApprovalReconciliation.pendingOwnerReconciliation, true);
+  assert.equal(report.goalApprovalReconciliation.pendingOwnerReconciliation, true);
+  assert.equal(report.runtimeManifest.goalApprovalReconciliation.pendingOwnerReconciliation, true);
   assert.equal(evaluation.report.checks.data.hardening.rowsChanged, EXPECTED_TOTAL_CHANGED);
   assert.deepEqual(evaluation.input.hardening.transformations.map((entry) => entry.table).sort(), CHANGED_TABLES.slice().sort());
 
@@ -995,7 +1002,7 @@ test('W581-F4 remainder independent audit: new rules fail closed on SQL abort, i
   });
   assert.equal(restored.ok, true);
   const report = readReport(targetDir);
-  assert.equal(report.hardening.totals.tablesInPolicy, 26);
+  assert.equal(report.hardening.totals.tablesInPolicy, 39);
   assert.equal(report.hardening.totals.rowsChanged, EXPECTED_TOTAL_CHANGED);
   assert.equal(verifyRestoreRuntimeManifest({ targetDir, passphrase: PASSPHRASE }).ok, true);
   assert.equal(verifyRestoreAuditChain({ targetDir }).ok, true);

@@ -423,7 +423,7 @@ test('SW-398/R02 actual restore emits and verifies a sealed restored-runtime man
     delete missing.runtimeManifest;
     const blocked = evaluateWithReport(missing).report;
     assert.equal(blocked.verdict, 'blocked');
-    assert.deepEqual(countBlockers(blocked), { account_manifest_missing: 2, runtime_manifest_missing: 1 });
+    assert.deepEqual(countBlockers(blocked), { account_manifest_missing: 2, runtime_manifest_missing: 1, goal_approval_reconciliation_missing: 1 });
     assert.equal(blocked.checks.runtime.ok, false);
     assert.ok(blocked.blockers.some((blocker) => blocker.code === 'restoreDrill/runtime_manifest_missing'));
   }
@@ -456,7 +456,7 @@ test('SW-398/R02 actual restore emits and verifies a sealed restored-runtime man
     assert.equal(verification.runtime, null);
     const blocked = evaluateWithReport(tampered).report;
     assert.equal(blocked.verdict, 'blocked');
-    assert.deepEqual(countBlockers(blocked), { account_manifest_missing: 2, runtime_manifest_missing: 1 });
+    assert.deepEqual(countBlockers(blocked), { account_manifest_missing: 2, runtime_manifest_missing: 1, goal_approval_reconciliation_missing: 1 });
     assert.equal(blocked.checks.runtime.ok, false);
   }
 

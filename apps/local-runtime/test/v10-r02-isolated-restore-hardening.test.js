@@ -303,10 +303,13 @@ test('SW-574/R02 G1/G4/G5: restore transactionally neutralises runtime/credentia
       ['handoff_packages', 0], ['worktrees', 0], ['watchdog_recovery_checkpoints', 0],
       ['preview_sessions', 0], ['device_policies', 0], ['project_devices', 0],
       ['permission_proposals', 0], ['proactive_scan_settings', 0], ['agent_handoffs', 0],
-      ['plugins', 0]],
+      ['plugins', 0], ['agent_definitions', 0], ['agent_integrations', 0], ['feature_overrides', 0],
+      ['game_budgets', 0], ['game_monetization_policies', 0], ['game_sandbox_entitlements', 0],
+      ['game_sandbox_wallets', 0], ['model_champions', 0], ['model_installations', 0],
+      ['objectives', 0], ['project_agent_availability', 0], ['providers', 0], ['tenant_plans', 0]],
   );
-  assert.equal(report.hardening.transformations.length, 26);
-  assert.equal(report.hardening.totals.tablesInPolicy, 26);
+  assert.equal(report.hardening.transformations.length, 39);
+  assert.equal(report.hardening.totals.tablesInPolicy, 39);
   assert.deepEqual(
     report.hardening.transformations.find((entry) => entry.table === 'devices').changedRows,
     ['d_offline', 'd_online', 'd_pending'],

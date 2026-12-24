@@ -8,6 +8,14 @@
 > No full `npm test`, no Keychain/SecureStore/credentials test, no real account/device/network/
 > deployment/spend was used.
 
+> **Later update — R02-W581-F4-RESIDUAL (worker `w693-r02-f4-residual`, 2026-12-24):** the policy
+> is now **39 tables** (13 more hardened) and the immutable `goal_approvals` residual is now an
+> explicit `restoreDrill/goal_approvals_pending_owner_reconciliation` blocker. The classification
+> counts/appendix in §2.2/§2.3/§6 were updated to the 39-table state (120 remaining, class R = 0).
+> The rest of this document is the historical w680/w691 26-table handoff; see
+> `v10-r02-w581-f4-residual.md` for the current slice. W581-F4 is still not claimed closed without
+> an independent audit.
+
 **Task:** `R02-W581-F4-REMAINDER` · **Worker:** `w680-r02-f4-remain`
 **Branch:** `swarm/r02-f4-remaining` · **Base:** `fe752de864b30dff008ce35901b0619ecadb8e49`
 **Worktree:** `.worktrees/worker-680-r02-f4-remain` · **As of:** 2026-12-24 (Asia/Dubai)
@@ -152,22 +160,26 @@ guessed.
 ### 2.2 Classification of the rest of the schema (why not all tables are mutated)
 
 Fresh `migrate()` creates **172** tables = `schema_migrations` + 171 data tables (two more policy
-tables are runtime-created: `shall_offline_outbox`, `watchdog_recovery_checkpoints`). At this
-schema: **26** hardening-policy tables (24 migration + 2 runtime) + **14** row-excluded tables +
-**133** remaining tables classified below. Classification method: all 133 names were read from a
-fresh migrated schema and each is listed once.
+tables are runtime-created: `shall_offline_outbox`, `watchdog_recovery_checkpoints`). At the
+current **39-table** policy: **39** hardening-policy tables (37 migration + 2 runtime) + **14**
+row-excluded tables + **120** remaining tables classified below. Classification method: all 120
+names were read from a fresh migrated schema and each is listed once.
 
-Class codes:
+Class codes (counts are current after the w693 residual slice):
 
-- **H — history / evidence (50)**: append-only, immutable snapshot or terminal outcome record.
-  Preserved, not rewritten. `goal_approvals` is H because of its triggers; preview_* children are
-  H/P as decided in w659.
-- **P — project / planning / content state (41)**: project data, decisions, requirements, review
-  records; not a restore-time execution authority.
+- **H — history / evidence (51)**: append-only, immutable snapshot or terminal outcome record.
+  Preserved, not rewritten. `goal_approvals` is H because of its triggers (w693 adds the explicit
+  pending-reconciliation blocker rather than rewriting it); `benchmark_runs` is H (write-only
+  benchmark outcome evidence, no reader/dispatcher); preview_* children are H/P as decided in w659.
+- **P — project / planning / content state (42)**: project data, decisions, requirements, review
+  records; not a restore-time execution authority. `work_items` is P (stage is workflow metadata
+  only; no runtime execution gate or candidate query reads it; the policy columns are constraints,
+  not live grants).
 - **C — configuration / catalogue / template / preference (18)**: describes options or plans, not
   a live grant; preserved.
-- **R — residual live-ish authority / economic metadata — NOT hardened in this slice (15)**:
-  named explicitly as follow-up work (see §5). Copied verbatim by this commit; not claimed safe.
+- **R — residual live-ish authority / economic metadata (0)**: **empty**. The 13 former class-R
+  tables were hardened by w693 (see `v10-r02-w581-f4-residual.md`); the other two were reclassified
+  as H/P above.
 - **I — identity / membership reference data (5)**: unchanged; no identity/session rows are
   restored by the excluded list (sessions/invites/pairing tokens/accounts/memberships etc. are
   emptied by `EXCLUDED_TABLE_ROWS`). This is a pre-existing boundary, not a new identity hardening.
@@ -177,21 +189,17 @@ Class codes:
   `task_leases` hardening fences leases while keeping the NOT NULL/UNIQUE fencing token and the
   monotonic counter.
 
-### 2.3 Residual live-ish tables (class R) — still copied verbatim
+### 2.3 Residual live-ish tables (class R) — resolved by the w693 residual slice
 
-These were identified as containing enable/authority/economic metadata but were NOT changed here
-(no safe schema-valid in-place neutralisation validated this slice; or product/licensing semantics
-need an owner decision). They remain W581-F4 residuals for the next round / independent audit:
-
-`agent_definitions`, `agent_integrations`, `benchmark_runs`, `feature_overrides`, `game_budgets`,
-`game_monetization_policies`, `game_sandbox_entitlements`, `game_sandbox_wallets`,
-`model_champions`, `model_installations`, `objectives`, `project_agent_availability`, `providers`,
-`tenant_plans`, `work_items`.
-
-Specific notes: `game_monetization_policies` already has CHECK constraints forcing
-`real_payments_enabled=0` and `ads_enabled=0`; its `sandbox_enabled` flag is still copied.
-`game_workforce_assignments` is class C because its own API boundary says assignments do not
-execute agents/grant permissions or hire/pay anyone. `users`/`org_members`/`workspaces` are class I:
+The historical w680 list (`agent_definitions`, `agent_integrations`, `benchmark_runs`,
+`feature_overrides`, `game_budgets`, `game_monetization_policies`, `game_sandbox_entitlements`,
+`game_sandbox_wallets`, `model_champions`, `model_installations`, `objectives`,
+`project_agent_availability`, `providers`, `tenant_plans`, `work_items`) was addressed in
+`R02-W581-F4-RESIDUAL`: 13 were added to the 39-table hardening policy (UPDATE-only rules), and
+`benchmark_runs`/`work_items` were reclassified as H/P above. See
+`v10-r02-w581-f4-residual.md` for the exact SQL, invariants and the `goal_approvals` blocker. Class
+R is empty. `game_workforce_assignments` stays class C (its API says assignments do not execute
+agents/grant permissions or hire/pay anyone). `users`/`org_members`/`workspaces` are class I:
 restoring a DB has no `sessions`/`shall_account_sessions` rows, and credentials/Keychain are out of
 scope and never touched.
 
@@ -313,12 +321,11 @@ product server or the restore API route flow.
   ready) but is NOT an access control: `exportMarkdown`/`get`/`list` have no status gate and a
   cancelled restored handoff remains owner-readable/exportable. The hardening does not withdraw
   preserved package text.
-- **15 class-R tables remain copied verbatim** (listed §2.3). They are not claimed safe; they need a
-  follow-up owner decision. `feature_overrides`, `plugins`-style extension authority is partially
-  addressed for plugins only; licensing/entitlement (`tenant_plans`, `feature_overrides`,
-  `commercial_editions`), routing (`model_champions`), provider/integration auth metadata
-  (`providers`, `agent_integrations`), objective/work-item stage metadata, and game sandbox
-  economic state remain residual.
+- **HISTORICAL (superseded by w693 `v10-r02-w581-f4-residual.md`)**: the 15 class-R tables this
+  w680 slice left copied verbatim are now addressed by the 39-table policy + classification (13
+  hardened, 2 reclassified H/P). Class R is empty in the current appendix. `commercial_editions`
+  stays class C; `goal_approvals` remains append-only and is now covered by the explicit
+  `goal_approvals_pending_owner_reconciliation` blocker rather than a rewrite.
 - **`goal_approvals` immutable-history residual**: as §1.1, an already-approved resume/dispatch/
   complete decision for the current revision survives and can be used after an explicit owner
   resume/complete. Goals are paused+dispatch_frozen and old-revision approvals are inert; a faithful
@@ -334,10 +341,11 @@ product server or the restore API route flow.
   not run (keychain/browser scope). No real Keychain/SecureStore/account/device/network/deployment
   was used. The 3 env-gated R02 files passed separately with temp evidence paths, not committed.
 
-## 6. Classification appendix — all 133 remaining tables
+## 6. Classification appendix — all 120 remaining tables (current 39-table policy)
 
-Generated from a fresh `migrate()` schema minus the 26 policy tables and 14 `EXCLUDED_TABLE_ROWS`
-tables. Every remaining table is listed exactly once; class reasons are in §2.2.
+Generated from a fresh `migrate()` schema minus the 39 policy tables and 14 `EXCLUDED_TABLE_ROWS`
+tables (current after the w693 residual slice). Every remaining table is listed exactly once;
+class reasons are in §2.2.
 
 | Table | Class | Reason |
 |---|---|---|
@@ -450,21 +458,8 @@ tables. Every remaining table is listed exactly once; class reasons are in §2.2
 | `team_templates` | C | configuration / catalogue / template / preference — not a live grant |
 | `workforce_settings` | C | configuration / catalogue / template / preference — not a live grant |
 | `workload_targets` | C | configuration / catalogue / template / preference — not a live grant |
-| `agent_definitions` | R | residual live-ish authority / economic metadata — NOT hardened in this slice; follow-up |
-| `agent_integrations` | R | residual live-ish authority / economic metadata — NOT hardened in this slice; follow-up |
-| `benchmark_runs` | R | residual live-ish authority / economic metadata — NOT hardened in this slice; follow-up |
-| `feature_overrides` | R | residual live-ish authority / economic metadata — NOT hardened in this slice; follow-up |
-| `game_budgets` | R | residual live-ish authority / economic metadata — NOT hardened in this slice; follow-up |
-| `game_monetization_policies` | R | residual live-ish authority / economic metadata — NOT hardened in this slice; follow-up |
-| `game_sandbox_entitlements` | R | residual live-ish authority / economic metadata — NOT hardened in this slice; follow-up |
-| `game_sandbox_wallets` | R | residual live-ish authority / economic metadata — NOT hardened in this slice; follow-up |
-| `model_champions` | R | residual live-ish authority / economic metadata — NOT hardened in this slice; follow-up |
-| `model_installations` | R | residual live-ish authority / economic metadata — NOT hardened in this slice; follow-up |
-| `objectives` | R | residual live-ish authority / economic metadata — NOT hardened in this slice; follow-up |
-| `project_agent_availability` | R | residual live-ish authority / economic metadata — NOT hardened in this slice; follow-up |
-| `providers` | R | residual live-ish authority / economic metadata — NOT hardened in this slice; follow-up |
-| `tenant_plans` | R | residual live-ish authority / economic metadata — NOT hardened in this slice; follow-up |
-| `work_items` | R | residual live-ish authority / economic metadata — NOT hardened in this slice; follow-up |
+| `benchmark_runs` | H | history / evidence record — benchmark outcome rows written only by shall-benchmarks `recordSuiteResult` (completed runs); no runtime code reads/dispatches them — preserved, not rewritten |
+| `work_items` | P | project / planning / content state — workflow stage metadata only gates flow transitions; no runtime execution gate reads it; policy columns are constraints, not live grants — preserved |
 | `org_members` | I | identity / membership reference data — unchanged; no session rows are restored |
 | `organizations` | I | identity / membership reference data — unchanged; no session rows are restored |
 | `tenants` | I | identity / membership reference data — unchanged; no session rows are restored |

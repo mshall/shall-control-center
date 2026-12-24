@@ -228,7 +228,7 @@ test('W581-F4: isolated restore revokes open preview_sessions (active/owner_cont
   assert.equal(report.hardening.applied, true);
   assert.equal(report.hardening.transactional, true);
   assert.equal(report.hardening.at, RESTORE_ISO);
-  assert.equal(report.hardening.totals.tablesInPolicy, 26);
+  assert.equal(report.hardening.totals.tablesInPolicy, 39);
   assert.equal(report.hardening.totals.tablesChanged, 1);
   assert.equal(report.hardening.totals.rowsChanged, 3);
   const previewTransform = report.hardening.transformations.find((entry) => entry.table === 'preview_sessions');

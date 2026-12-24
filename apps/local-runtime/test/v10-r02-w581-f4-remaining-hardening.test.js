@@ -287,12 +287,12 @@ function prepareManifest(fixture, { profileId, path, dbPath, isolated }) {
   });
 }
 
-test('W581-F4 remaining hardening: 26-table policy neutralises device/project authority, permission proposals, scan schedule, ready handoffs and enabled plugins; append-only goal approvals stay immutable history', {
+test('W581-F4 remaining hardening: 39-table policy neutralises device/project authority, permission proposals, scan schedule, ready handoffs and enabled plugins; append-only goal approvals stay immutable history', {
   timeout: 300_000,
 }, async (t) => {
-  assert.equal(ISOLATED_RESTORE_HARDENING_TABLES.length, 26);
-  assert.equal(new Set(ISOLATED_RESTORE_HARDENING_TABLES).size, 26);
-  assert.equal(RESTORE_DRILL_HARDENING_TABLES.length, 26);
+  assert.equal(ISOLATED_RESTORE_HARDENING_TABLES.length, 39);
+  assert.equal(new Set(ISOLATED_RESTORE_HARDENING_TABLES).size, 39);
+  assert.equal(RESTORE_DRILL_HARDENING_TABLES.length, 39);
   assert.deepEqual([...RESTORE_DRILL_HARDENING_TABLES].slice().sort(), [...ISOLATED_RESTORE_HARDENING_TABLES].slice().sort());
   for (const name of NEW_POLICY_TABLES) {
     assert.equal(ISOLATED_RESTORE_HARDENING_TABLES.includes(name), true, `${name} is in the hardening policy`);
@@ -332,21 +332,21 @@ test('W581-F4 remaining hardening: 26-table policy neutralises device/project au
   const report = readReport(targetDir);
   const receipts = readReceipts(targetDir);
   const hardening = report.hardening;
-  assert.equal(hardening.totals.tablesInPolicy, 26);
-  assert.equal(hardening.transformations.length, 26);
-  assert.equal(new Set(hardening.transformations.map((entry) => entry.table)).size, 26);
+  assert.equal(hardening.totals.tablesInPolicy, 39);
+  assert.equal(hardening.transformations.length, 39);
+  assert.equal(new Set(hardening.transformations.map((entry) => entry.table)).size, 39);
   assert.deepEqual(
     hardening.transformations.map((entry) => entry.table).slice().sort(),
     [...ISOLATED_RESTORE_HARDENING_TABLES].slice().sort(),
   );
   // outbox + watchdog are runtime-created and absent from this migrate-only fixture.
-  assert.equal(hardening.totals.invariantsChecked, 24);
+  assert.equal(hardening.totals.invariantsChecked, 37);
   assert.equal(hardening.totals.tablesChanged, 7, JSON.stringify(
     hardening.transformations.filter((entry) => entry.changedCount > 0).map((entry) => [entry.table, entry.changedCount])));
   assert.equal(hardening.totals.rowsChanged, 12);
   assert.equal(receipts.length, 2);
   assert.deepEqual(receipts[1].hardening.totals, hardening.totals);
-  assert.equal(receipts[1].hardening.transformations.length, 26);
+  assert.equal(receipts[1].hardening.transformations.length, 39);
 
   const transform = (table) => hardening.transformations.find((entry) => entry.table === table);
   assert.equal(transform('device_policies').changedCount, 2);
@@ -558,9 +558,18 @@ test('W581-F4 remaining hardening: 26-table policy neutralises device/project au
     expectedSchema: expectedSchema(), targetDir,
     passphrase: PASSPHRASE,
   }, { now: EVAL_NOW });
-  assert.equal(evaluation.report.verdict, 'pass', JSON.stringify(evaluation.report.blockers));
-  assert.equal(evaluation.report.ok, true);
-  assert.deepEqual(evaluation.report.blockers, []);
+  assert.equal(evaluation.report.verdict, 'blocked', JSON.stringify(evaluation.report.blockers));
+  assert.equal(evaluation.report.ok, false);
+  assert.deepEqual(evaluation.report.blockers.map((blocker) => blocker.code),
+    ['restoreDrill/goal_approvals_pending_owner_reconciliation']);
+  assert.equal(evaluation.report.checks.goalApprovals.evaluated, true);
+  assert.equal(evaluation.report.checks.goalApprovals.pendingDecisions, 2,
+    'paused gated goal + the completed goal whose approved decision is still reachable via archive/restore');
+  assert.deepEqual(evaluation.report.checks.goalApprovals.pendingGoalIds,
+    [fixture.gated.id, fixture.terminalGoal.id].sort());
+  assert.equal(evaluation.input.goalApprovalReconciliation.pendingOwnerReconciliation, true);
+  assert.equal(report.goalApprovalReconciliation.pendingOwnerReconciliation, true);
+  assert.equal(report.runtimeManifest.goalApprovalReconciliation.pendingOwnerReconciliation, true);
   assert.equal(evaluation.report.checks.data.hardening.rowsChanged, 12);
   assert.equal(evaluation.input.hardening.transformations.length, 7);
   assert.deepEqual(
