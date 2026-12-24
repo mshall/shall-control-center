@@ -731,11 +731,11 @@ test('V6.5 §8 accessibility matrix — headless Chromium, 7 viewports × light/
               assert.equal(m.sidebar.inert, false, `${label}: desktop sidebar is not inert`);
               assert.equal(m.sidebar.ariaHidden, null, `${label}: desktop sidebar is not aria-hidden`);
               assert.equal(m.sidebar.menuShown, false, `${label}: mobile menu trigger is hidden on desktop`);
-              assert.equal(m.sidebar.modesVisible, 3, `${label}: three mode entries are visible`);
+              assert.equal(m.sidebar.modesVisible, 4, `${label}: four mode entries are visible`);
               // The sidebar groups scroll inside the viewport at short heights
               // (e.g. 1024x700), so only the leading destinations intersect now.
               assert.ok(m.sidebar.entriesVisible >= 3, `${label}: sidebar destinations are visible (${m.sidebar.entriesVisible})`);
-              const expectModes = locale === 'ar' ? ['الدردشة', 'الكود', 'استوديو الألعاب'] : ['Chat', 'Code', 'Game Studio'];
+              const expectModes = locale === 'ar' ? ['الدردشة', 'الكود', 'استوديو الألعاب', 'المتجر'] : ['Chat', 'Code', 'Game Studio', 'Marketplace'];
               assert.deepEqual(m.sidebar.modeLabels, expectModes, `${label}: localized mode labels`);
             }
             assert.equal(m.sidebar.tabStopIds.length, 1, `${label}: exactly one roving sidebar tab stop`);
@@ -843,7 +843,7 @@ test('V6.5 §8 accessibility matrix — headless Chromium, 7 viewports × light/
               assert.ok(opened.menuLabel.length > 0, `${label}: #v3-menu has an accessible label`);
               assert.equal(opened.activeInSidebar, true, `${label}: focus moves into the drawer`);
               assert.equal(opened.collapseShown, false, `${label}: desktop-only rail collapse control is hidden in the mobile drawer`);
-              assert.equal(opened.modesVisible, 3, `${label}: three modes visible in the open drawer`);
+              assert.equal(opened.modesVisible, 4, `${label}: four modes visible in the open drawer`);
               assert.equal(opened.current.length, 1, `${label}: still exactly one aria-current while the drawer is open`);
               assert.ok(opened.docScrollWidth <= opened.innerWidth + 1, `${label}: drawer adds no horizontal overflow`);
               assert.equal(await page.evaluate(() => document.querySelector('.skip-link').hasAttribute('inert')), true, `${label}: skip link is inert while the modal drawer is open`);
@@ -879,7 +879,7 @@ test('V6.5 §8 accessibility matrix — headless Chromium, 7 viewports × light/
               await page.waitForFunction(() => document.querySelector('#v3-app').classList.contains('sidebar-open'), null, { timeout: 15000 });
               await page.waitForFunction(() => document.activeElement && document.activeElement.closest('#v3-sidebar'), null, { timeout: 15000 });
               await page.waitForTimeout(220);
-              drawer = { opens: true, insideViewport: true, mainInert: true, focusMovesIn: true, collapseHidden: true, modesVisible: 3, tabStaysInDrawer: true, skipLinkInert: true, bodyScrollLocked: true, escapeCloses: true, escapeRestoresMenuFocus: true, reopenedWithKeyboard: true };
+              drawer = { opens: true, insideViewport: true, mainInert: true, focusMovesIn: true, collapseHidden: true, modesVisible: 4, tabStaysInDrawer: true, skipLinkInert: true, bodyScrollLocked: true, escapeCloses: true, escapeRestoresMenuFocus: true, reopenedWithKeyboard: true };
             } else {
               await page.locator('#v3-sidebar .brand').focus();
             }
