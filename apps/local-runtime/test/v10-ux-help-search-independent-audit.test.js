@@ -1,9 +1,11 @@
-// w675 UX-HELP-AUDIT — independent, read-only audit of w667 (776749ef) against
-// base 11f90ecb. Keychain-free, network-free, browser-free: reads files,
-// imports the pure/runtime modules, serves only in-process Hono requests and
-// writes one temporary source copy for the advertised-limit sentinel.
+// w675 UX-HELP-AUDIT — independent, read-only re-audit of w667: initial commit
+// 776749ef plus the w675 audit-fix top-up c4f8a668, against base 11f90ecb.
+// Keychain-free, network-free, browser-free: reads files, imports the pure and
+// runtime modules, serves only in-process Hono requests and writes one
+// temporary source copy for the context-limit check.
 //
-// Verdict: PASS_WITH_FINDINGS (LOW only; details in
+// Verdict: PASS — findings F1-F6 from the first audit are FIXED in c4f8a668
+// and retested here (details in
 // docs/implementation/workstreams/v10-ux-help-search-independent-audit.md).
 // Help stays RED: reviewed:false / 18 critical pending / H08 1039-997-42-164.
 //
@@ -74,13 +76,13 @@ function expectedScopeArticleIds(scope) {
 // 1. Source identity + honesty pins: content-only change, Help stays RED.
 // ---------------------------------------------------------------------------
 
-test('AUDIT-01 w667 source identity + structural digests: content moved, review/helpIds/benchmark/H08 did not', () => {
+test('AUDIT-01 w667 + w675 top-up source identity + structural digests: content moved, review/helpIds/benchmark/H08 did not', () => {
   assert.equal(HELP.schema, 'shall.help.source.v1');
   assert.equal(HELP.version, '1.4.6');
   assert.equal(HELP.updatedAt, '2026-12-23');
-  assert.equal(HELP_RAW.byteLength, 620128);
-  assert.equal(sha256(HELP_RAW), '46f7da63c1dcd1d13f3d75a21d1c6892723e644474535686df59efbced2fbf22');
-  assert.equal(helpSourceHash(HELP), '350d966b9662e48376d05e590cce83b0473d48f1ba4d989c51e0964d41e3ca4f');
+  assert.equal(HELP_RAW.byteLength, 622186);
+  assert.equal(sha256(HELP_RAW), 'b424d19daec06aeba08fe58a70e5f59c6b29616c6deee3d656d3f21231f1edba');
+  assert.equal(helpSourceHash(HELP), '69918ba749109a5060b9083e829e07fbf7aad2b2717912c1c337747cd817a0ea');
 
   // Counts held constant by the w667 content correction.
   assert.equal(HELP.articles.length, 30);
@@ -184,7 +186,7 @@ test('AUDIT-02 runtime status/meta keeps Help RED and the historical evidence di
   assert.equal(status.source.sha256, undefined);
 
   // Sealed evidence snapshots were not rewritten. They still carry the old
-  // v1.4.6 source digest while the live source moved to 46f7da63….
+  // v1.4.6 source digest while the live source moved to b424d19d… (w667 + w675 fix).
   const h08Validation = JSON.parse(readFileSync(join(REPO_ROOT, 'reports/evidence/v7-help-h08-inventory-validation-2026-12-23.json'), 'utf8'));
   assert.equal(h08Validation.pinnedInputs.helpSourceSha256, 'cda7202db5071dd6d7a1d85980727404ea02d0018ccf98d7cf122b6096a144d2');
   assert.equal(h08Validation.pinnedInputs.helpSourceVersion, '1.4.6');
@@ -216,6 +218,16 @@ test('AUDIT-03 workspace-tree DnD/RTL/themes copy matches the shipped constants 
   for (const stale of ['السحب والإفلات مش متطبّق', 'بالإنجليزي بس في الإصدار ده', 'مفيش تسميات عربية أو RTL للشجرة لسه']) {
     assert.equal(ar.includes(stale), false, `stale AR claim gone: ${stale}`);
   }
+
+  // w675 F4 fixed: self / missing-target drops are silent, with no outline and
+  // no announcement; the old over-broad "Invalid targets (yourself, ..." wording is gone.
+  assert.ok(en.includes('dropping a row on itself (or on a missing target) is ignored silently, with no outline and no announcement'));
+  assert.ok(ar.includes('إفلات الصف على نفسه (أو على هدف مش موجود) فبيتجاهل بهدوء من غير إطار ولا إعلان'));
+  assert.equal(en.includes('Invalid targets (yourself'), false);
+  assert.equal(ar.includes('الوجهات المرفوضة (نفس العنصر'), false);
+  assert.equal(en.includes('the workspace itself'), false);
+  assert.ok(clientSrc.includes("['self', 'source-missing', 'target-missing'].includes(drag.plan.reason)"), 'self/missing targets skip the invalid outline');
+  assert.ok(clientSrc.includes("plan.reason !== 'self'"), 'self/missing targets skip the announcement');
 
   // Numbers and mechanics spoken about in the article exist in the product.
   assert.match(clientSrc, /const WORKSPACE_TREE_DRAG_THRESHOLD = 6;/);
@@ -330,6 +342,25 @@ test('AUDIT-04 composer, inline queue, one-route experiences, rich bidi copy mat
   assert.ok(bidiEn.includes('System, Warm light, Refined dark, Midnight, High contrast'));
   assert.ok(bidiEn.includes('75–150%') && bidiEn.includes('stack each table row into a labelled card'));
   assert.ok(bidiAr.includes('75–150%'));
+
+  // w675 F5 fixed: rich direction is per-container text detection, not the shell switch.
+  assert.ok(bidiEn.includes('detectDirection uses the first strong character'));
+  assert.ok(bidiEn.includes('rather than the shell language switch'));
+  assert.equal(bidiEn.includes('RTL comes from the shell language switch'), false);
+  assert.ok(bidiAr.includes('detectDirection'));
+  assert.equal(bidiAr.includes('والاتجاه RTL بييجي من مبدّل لغة الواجهة'), false);
+
+  // w675 F6 fixed: exact count text; tray rows vs the Queue view's cards described separately.
+  assert.ok(sendEn.includes('M includes waiting'));
+  assert.ok(sendEn.includes('separate Queue view lists the same project items as cards'));
+  assert.ok(sendEn.includes('does not carry the tray'));
+  assert.equal(sendEn.includes('reveals the same rows as the Queue view'), false);
+  assert.equal(sendEn.includes('reports running / queued / waiting counts'), false);
+  assert.ok(sendAr.includes('ككروت'));
+  assert.ok(sendAr.includes('مش شايلة إجراءات الصف'));
+  assert.match(clientSrc, /\$\{queued \+ waiting\} queued/);
+  assert.match(clientSrc, /if \(waiting > 0\) parts\.push\(`\$\{waiting\} waiting`\);/);
+
   assert.equal(/https?:\/\//i.test(JSON.stringify(HELP)), false, 'help source stays offline');
 });
 
@@ -380,8 +411,10 @@ test('AUDIT-05 scoped search is a pure restriction of the unscoped ranking (same
         assert.deepEqual(res.scope.anchor ?? null, scope.anchor ?? null);
         assert.deepEqual(res.scope.articleIds, expected, `${locale} "${q}" scope articleIds order`);
         assert.equal(res.scope.articleCount, expected.length);
+        assert.equal(res.scope.invalid, false);
+        assert.deepEqual(res.scope.invalidKeys, []);
         // searchHelp's own locale fallback can fire for a scoped list when the
-        // requested locale has no match inside the scope (see AUDIT-FINDING F3).
+        // requested locale has no match inside the scope (see AUDIT-FIXED F3).
         const baseline = res.locale === wide.locale ? wide : runtime.search({ q, locale: res.locale, limit: 50 });
         const strip = ({ rank: _rank, ...rest }) => rest;
         const filtered = baseline.results.filter((row) => expected.includes(row.articleId));
@@ -454,6 +487,11 @@ test('AUDIT-06 context() resolves all 101 entries in EN + AR to the exact locali
       assert.equal(ctx.locale, locale);
       assert.equal(ctx.fallback.used, false);
       assert.equal(ctx.total, 1, `${entry.helpId} ${locale} resolves uniquely`);
+      assert.equal(ctx.limit, HELP_RUNTIME_LIMITS.maxContextMatches);
+      assert.equal(ctx.returned, 1);
+      assert.equal(ctx.truncated, false);
+      assert.equal(ctx.scopeInvalid, false);
+      assert.deepEqual(ctx.invalidScopeKeys, []);
       assert.equal(ctx.matches.length, 1);
       assert.deepEqual(ctx.matches[0], {
         helpId: entry.helpId,
@@ -531,6 +569,10 @@ test('AUDIT-06 context() resolves all 101 entries in EN + AR to the exact locali
   }
   const empty = runtime.context({});
   assert.equal(empty.total, 0);
+  assert.equal(empty.returned, 0);
+  assert.equal(empty.limit, 50);
+  assert.equal(empty.truncated, false);
+  assert.equal(empty.scopeInvalid, false);
   assert.deepEqual(empty.matches, []);
   assert.deepEqual(empty.articles, []);
   assert.deepEqual(empty.filter, { screen: null, helpId: null, articleId: null, anchor: null });
@@ -605,6 +647,24 @@ test('AUDIT-07 HTTP /api/v1/help/search scoping and /api/v1/help/context stay re
   assert.equal(ctx.meta.pendingReview, 18);
   assert.deepEqual(ctx, { ...runtime.context({ helpId: 'workspace.tree', locale: 'ar' }), meta: runtime.meta() });
 
+  // w675 F1 fixed: the HTTP context route forwards limit and reports truthful totals.
+  const limitedRes = await app.request('http://localhost/api/v1/help/context?screen=settings&locale=en&limit=2');
+  assert.equal(limitedRes.status, 200);
+  const limited = await limitedRes.json();
+  assert.equal(limited.total, 33);
+  assert.equal(limited.returned, 2);
+  assert.equal(limited.limit, 2);
+  assert.equal(limited.truncated, true);
+  assert.equal(limited.matches.length, 2);
+
+  // w675 F2 fixed: an empty HTTP scope value fails closed (scope.invalid) instead of widening.
+  const blankRes = await app.request('http://localhost/api/v1/help/search?q=theme&locale=en&screen=');
+  assert.equal(blankRes.status, 200);
+  const blank = await blankRes.json();
+  assert.equal(blank.total, 0);
+  assert.equal(blank.scope.invalid, true);
+  assert.deepEqual(blank.scope.invalidKeys, ['screen']);
+
   const emptyRes = await app.request('http://localhost/api/v1/help/context');
   assert.equal(emptyRes.status, 200);
   assert.equal((await emptyRes.json()).total, 0);
@@ -625,7 +685,7 @@ test('AUDIT-07 HTTP /api/v1/help/search scoping and /api/v1/help/context stay re
   const index = await (await app.request('http://localhost/api/v1/help')).json();
   assert.equal(index.readOnly, true);
   assert.equal(index.noAction, true);
-  assert.ok(index.routes.some((route) => route.method === 'GET' && route.path.startsWith('/api/v1/help/context')));
+  assert.ok(index.routes.some((route) => route.method === 'GET' && route.path.startsWith('/api/v1/help/context') && route.path.includes('locale=&limit=')));
   assert.ok(index.routes.some((route) => route.path.startsWith('/api/v1/help/search') && route.path.includes('screen=&helpId=&articleId=&anchor=')));
   assert.equal(index.routes.some((route) => route.path.startsWith('/api/v1/help/context') && route.method !== 'GET'), false);
 });
@@ -634,12 +694,12 @@ test('AUDIT-07 HTTP /api/v1/help/search scoping and /api/v1/help/context stay re
 // 6. Bundle parity: fresh in-memory build matches the runtime + pinned digest.
 // ---------------------------------------------------------------------------
 
-test('AUDIT-08 buildHelpBundle(source) + runtime bundle digest match the pinned post-correction values and stay unreviewed', () => {
+test('AUDIT-08 buildHelpBundle(source) + runtime bundle digest match the pinned w675-fixed values and stay unreviewed', () => {
   const bundle = buildHelpBundle(HELP);
   const exportDigest = computeHelpBundleExportDigest(bundle);
-  assert.equal(exportDigest, 'd8e45efa32008c6c0e89d54696cb308a1e74262392aa4382d44d622fd56d069b');
+  assert.equal(exportDigest, '4a939a0a4c8604055ff821bd8dfbf7580bb385e6b90bb6783324fc2a8f6a96a8');
   assert.equal(bundle.manifest.exportDigest, exportDigest);
-  assert.equal(bundle.manifest.sourceHash, '350d966b9662e48376d05e590cce83b0473d48f1ba4d989c51e0964d41e3ca4f');
+  assert.equal(bundle.manifest.sourceHash, '69918ba749109a5060b9083e829e07fbf7aad2b2717912c1c337747cd817a0ea');
   assert.equal(bundle.manifest.sourceHash, helpSourceHash(HELP));
   assert.equal(bundle.review?.reviewed ?? false, false);
   assert.equal(bundle.coverage?.ok, false);
@@ -660,14 +720,43 @@ test('AUDIT-08 buildHelpBundle(source) + runtime bundle digest match the pinned 
 });
 
 // ---------------------------------------------------------------------------
-// 7. Independent LOW findings — observed behaviour recorded as sentinels.
+// 7. Former LOW findings — retested against the w667 top-up c4f8a668 (all fixed).
 // ---------------------------------------------------------------------------
 
-test('AUDIT-FINDING F1 (Low): advertised limits.maxContextMatches=50 is never enforced — with 60 extra synthetic entries context returns 65', () => {
-  // Not a product edit: an isolated temp source copy with 60 extra
-  // interactiveEntries for an existing article/anchor. Bundle validation ignores
-  // interactiveEntries, so the runtime loads it and the advertised cap is tested.
+test('AUDIT-FIXED F1: context limit is enforced (default & max 50), clamps 1..50 and reports truthful total/returned/truncated', () => {
   assert.equal(HELP_RUNTIME_LIMITS.maxContextMatches, 50);
+  const runtime = createHelpRuntime();
+
+  const full = runtime.context({ screen: 'settings', locale: 'en' });
+  assert.equal(full.limit, 50);
+  assert.equal(full.total, 33);
+  assert.equal(full.returned, 33);
+  assert.equal(full.truncated, false);
+  assert.equal(full.matches.length, 33);
+
+  const page = runtime.context({ screen: 'settings', locale: 'en', limit: 5 });
+  assert.equal(page.limit, 5);
+  assert.equal(page.total, 33, 'total is the full count, not the page size');
+  assert.equal(page.returned, 5);
+  assert.equal(page.truncated, true);
+  assert.equal(page.matches.length, 5);
+  assert.deepEqual(page.matches, full.matches.slice(0, 5));
+  assert.deepEqual(page.articles, full.articles, 'scope-level article metadata is not paged');
+
+  const capped = runtime.context({ screen: 'settings', locale: 'en', limit: 999 });
+  assert.equal(capped.limit, 50, 'limit clamps to maxContextMatches');
+  assert.equal(capped.returned, 33);
+  assert.equal(capped.truncated, false);
+  const zero = runtime.context({ screen: 'settings', locale: 'en', limit: 0 });
+  assert.equal(zero.limit, 1, 'limit clamps to at least 1');
+  assert.equal(zero.returned, 1);
+  assert.equal(zero.truncated, true);
+  const junk = runtime.context({ screen: 'settings', locale: 'en', limit: 'not-a-number' });
+  assert.equal(junk.limit, 50, 'non-numeric limit falls back to the default (max)');
+  assert.equal(junk.returned, 33);
+
+  // Proof at scale: an isolated temp source copy with 60 extra synthetic entries
+  // reports total 65 but returns only the enforced page (default 50).
   const clone = structuredClone(HELP);
   const template = clone.interactiveEntries.find((entry) => entry.helpId === 'workspace.tree');
   for (let n = 0; n < 60; n += 1) clone.interactiveEntries.push({ ...template, helpId: `audit.extra.${n}` });
@@ -675,46 +764,113 @@ test('AUDIT-FINDING F1 (Low): advertised limits.maxContextMatches=50 is never en
   try {
     const file = join(dir, 'shall-help.v1.json');
     writeFileSync(file, JSON.stringify(clone));
-    const runtime = createHelpRuntime({ sourcePath: file });
-    const status = runtime.getStatus();
-    assert.equal(status.available, true);
-    assert.equal(status.limits.maxContextMatches, 50);
-    const ctx = runtime.context({ articleId: 'workspace-tree', locale: 'en' });
-    assert.ok(ctx.total > 50, `advertised cap not applied (total ${ctx.total})`);
-    assert.equal(ctx.total, 65);
-    assert.equal(ctx.matches.length, 65);
-    assert.equal(ctx.matches[64].helpId, 'audit.extra.59');
+    const big = createHelpRuntime({ sourcePath: file });
+    assert.equal(big.getStatus().limits.maxContextMatches, 50);
+    const all65 = big.context({ articleId: 'workspace-tree', locale: 'en' });
+    assert.equal(all65.total, 65, 'total reports the full match count');
+    assert.equal(all65.limit, 50);
+    assert.equal(all65.returned, 50);
+    assert.equal(all65.truncated, true);
+    assert.equal(all65.matches.length, 50, 'matches is the enforced page');
+    assert.equal(all65.matches[0].helpId, 'workspace.tree');
+    assert.equal(all65.matches.some((row) => row.helpId === 'audit.extra.59'), false);
+    assert.equal(all65.articles.length, 1, 'the scope article list is not paged');
+
+    const small = big.context({ articleId: 'workspace-tree', locale: 'en', limit: 7 });
+    assert.equal(small.total, 65);
+    assert.equal(small.limit, 7);
+    assert.equal(small.returned, 7);
+    assert.equal(small.truncated, true);
+    assert.equal(small.matches.length, 7);
+    assert.deepEqual(small.matches, all65.matches.slice(0, 7));
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
 });
 
-test('AUDIT-FINDING F3 (Low): scoped search can trigger locale fallback the unscoped search would not — the "restricted unscoped list" claim is conditional', () => {
+test('AUDIT-FIXED F2: blank/whitespace/non-string/array scope fails closed in search AND context — never unscoped widening', () => {
   const runtime = createHelpRuntime();
-  const wide = runtime.search({ q: 'steer', locale: 'ar', limit: 50 });
-  assert.equal(wide.locale, 'ar');
-  assert.ok(wide.total > 0);
-  assert.equal(wide.results.some((row) => row.articleId === 'queue-actions'), false);
+  const unscoped = runtime.search({ q: 'theme', locale: 'en' });
+  assert.ok(unscoped.total > 20, 'sanity: the unscoped corpus has many theme hits');
+
+  const invalidValues = ['   ', '\t', '', ['workspaces'], ['settings'], { screen: 'settings' }, 123, true, false, null];
+  for (const value of invalidValues) {
+    for (const key of ['screen', 'helpId', 'articleId', 'anchor']) {
+      const q = runtime.search({ q: 'theme', locale: 'en', [key]: value });
+      assert.equal(q.total, 0, `search ${key}=${JSON.stringify(value)} total`);
+      assert.deepEqual(q.results, []);
+      assert.equal(q.scope.invalid, true);
+      assert.deepEqual(q.scope.invalidKeys, [key]);
+      assert.deepEqual(q.scope.articleIds, []);
+      assert.equal(q.scope.articleCount, 0);
+
+      const c = runtime.context({ [key]: value, locale: 'en' });
+      assert.equal(c.total, 0);
+      assert.deepEqual(c.matches, []);
+      assert.equal(c.scopeInvalid, true);
+      assert.deepEqual(c.invalidScopeKeys, [key]);
+    }
+  }
+
+  // Valid + invalid key: the whole request fails closed (AND with an invalid filter is invalid).
+  const mixed = runtime.search({ q: 'theme', locale: 'en', screen: 'workspaces', helpId: '   ' });
+  assert.equal(mixed.total, 0);
+  assert.equal(mixed.scope.invalid, true);
+  assert.deepEqual(mixed.scope.invalidKeys, ['helpId']);
+  const mixedCtx = runtime.context({ screen: 'workspaces', helpId: '   ', locale: 'en' });
+  assert.equal(mixedCtx.total, 0);
+  assert.equal(mixedCtx.scopeInvalid, true);
+
+  // Only absent (undefined) is the unscoped case for search; context still never widens.
+  const absent = runtime.search({ q: 'theme', locale: 'en', screen: undefined });
+  assert.equal('scope' in absent, false);
+  assert.equal(absent.total, unscoped.total);
+  assert.equal(runtime.context({ screen: undefined }).total, 0);
+
+  // A valid but unknown string still returns zero WITHOUT being "invalid".
+  const unknown = runtime.search({ q: 'theme', locale: 'en', screen: '__w675_unknown__' });
+  assert.equal(unknown.total, 0);
+  assert.equal(unknown.scope.invalid, false);
+  assert.deepEqual(unknown.scope.invalidKeys, []);
+  assert.deepEqual(unknown.scope.articleIds, []);
+});
+
+test('AUDIT-FIXED F3: scoped locale fallback is conditional and explicit — requested-locale hits first, same scope, localeFallback:false disables it', () => {
+  const runtime = createHelpRuntime();
+
+  // Requested-locale scoped hit: no fallback (ar query, ar result inside the scope).
+  const native = runtime.search({ q: 'الطابور', locale: 'ar', helpId: 'queue.edit', limit: 50 });
+  assert.equal(native.locale, 'ar');
+  assert.equal(native.fallback.used, false);
+  assert.ok(native.total > 0);
+  assert.ok(native.results.every((row) => native.scope.articleIds.includes(row.articleId)));
+
+  // Zero requested-locale scoped hits: explicit fallback to the fallback locale,
+  // still inside the SAME scope; it is not a fallback to the unscoped corpus.
   const scoped = runtime.search({ q: 'steer', locale: 'ar', limit: 50, helpId: 'queue.edit' });
   assert.equal(scoped.locale, 'en');
   assert.equal(scoped.fallback.used, true);
   assert.equal(scoped.fallback.reason, 'no-results');
+  assert.equal(scoped.fallback.requestedLocale, 'ar');
+  assert.equal(scoped.fallback.resultLocale, 'en');
   assert.deepEqual(scoped.results.map((row) => row.articleId), ['queue-actions']);
-  // The unscoped English list restricted to the same scope *does* equal the scoped list:
+  assert.deepEqual(scoped.scope.articleIds, ['queue-actions']);
+  assert.ok(scoped.results.every((row) => scoped.scope.articleIds.includes(row.articleId)));
+
+  // Opt-out: no fallback, zero results, still in the requested locale.
+  const noFallback = runtime.search({ q: 'steer', locale: 'ar', limit: 50, helpId: 'queue.edit', localeFallback: false });
+  assert.equal(noFallback.total, 0);
+  assert.equal(noFallback.fallback.used, false);
+  assert.equal(noFallback.locale, 'ar');
+
+  // Within the RETURNED locale (en), the scoped list equals the unscoped list restricted to the scope.
   const baseline = runtime.search({ q: 'steer', locale: 'en', limit: 50 });
   assert.deepEqual(scoped.results.map((row) => row.articleId), baseline.results.filter((row) => row.articleId === 'queue-actions').map((row) => row.articleId));
-});
 
-test('AUDIT-FINDING F2 (Low): whitespace-only scope is treated as absent by search (unscoped) while context returns 0', () => {
-  const runtime = createHelpRuntime();
-  const unscoped = runtime.search({ q: 'theme', locale: 'en' });
-  const whitespace = runtime.search({ q: 'theme', locale: 'en', screen: '   ' });
-  assert.ok(unscoped.total > 0);
-  assert.equal('scope' in whitespace, false, 'search widens to the unscoped corpus for a whitespace-only screen');
-  assert.equal(whitespace.total, unscoped.total);
-  assert.equal(runtime.context({ screen: '   ' }).total, 0, 'context treats the same blank scope as no-match');
-  // Same widening for non-string values (reachable via direct runtime calls;
-  // c.req.query() on the HTTP route only yields strings).
-  const arrayScope = runtime.search({ q: 'theme', locale: 'en', screen: ['workspaces'] });
-  assert.equal(arrayScope.total, unscoped.total);
+  // Unknown locale fallback is still explicit (unsupported-locale) and stays scoped.
+  const unsupported = runtime.search({ q: 'theme', locale: 'fr', screen: 'workspaces' });
+  assert.equal(unsupported.locale, 'en');
+  assert.equal(unsupported.fallback.used, true);
+  assert.equal(unsupported.fallback.reason, 'unsupported-locale');
+  assert.ok(unsupported.results.every((row) => unsupported.scope.articleIds.includes(row.articleId)));
 });
