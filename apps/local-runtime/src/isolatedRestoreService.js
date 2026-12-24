@@ -849,6 +849,7 @@ export const ISOLATED_RESTORE_HARDENING_TABLES = Object.freeze([
   'handoff_packages',
   'worktrees',
   'watchdog_recovery_checkpoints',
+  'preview_sessions',
 ]);
 
 const HARDENING_REASON = 'isolated restore: pending owner reconciliation';
@@ -1066,6 +1067,30 @@ const HARDENING_RULES = Object.freeze([
     sql: "UPDATE watchdog_recovery_checkpoints SET status = 'lost', result_json = ?, result_digest = ?, completed_at = COALESCE(completed_at, ?), updated_at = ?, owner_worker = NULL, fence_epoch = fence_epoch + 1 WHERE status = 'open'",
     params: (at, atMs) => [HARDENING_WATCHDOG_RESULT_JSON, HARDENING_WATCHDOG_RESULT_DIGEST, atMs, atMs],
     invariant: "SELECT COUNT(*) AS c FROM watchdog_recovery_checkpoints WHERE status = 'open'",
+  },
+  {
+    // Managed preview/computer-use control state. The preview service gates
+    // agent operation on status='active' AND control_owner='agent', and
+    // gates owner capture/actions on status IN ('active','owner_control');
+    // 'paused' resumes back to one of those. A restored open session must
+    // therefore be revoked so no status transition can re-enable it without
+    // an explicit owner reconciliation. 'ended'/'revoked' are terminal and
+    // keep their history. Child preview_* tables carry append-only event
+    // history, terminal action/script outcomes and owner review annotations;
+    // none is an operable session state and all are preserved unchanged.
+    table: 'preview_sessions',
+    columns: ['status', 'control_owner', 'current_operation', 'ended_at', 'ended_reason', 'updated_at'],
+    description: 'active/owner_control/paused preview sessions are revoked with control_owner=owner, current_operation cleared, ended_at/ended_reason set (existing values preserved) and updated_at stamped; ended/revoked terminal history is preserved',
+    sql: `UPDATE preview_sessions SET
+        status = 'revoked',
+        control_owner = 'owner',
+        current_operation = NULL,
+        ended_at = COALESCE(ended_at, ?),
+        ended_reason = COALESCE(ended_reason, ?),
+        updated_at = ?
+      WHERE status IN ('active', 'owner_control', 'paused')`,
+    params: (at) => [at, HARDENING_REASON, at],
+    invariant: "SELECT COUNT(*) AS c FROM preview_sessions WHERE status IN ('active', 'owner_control', 'paused')",
   },
 ]);
 
@@ -3648,6 +3673,7 @@ export function restoreFullDatabaseBackup({
         autopilotRuns: 'autopilot_runs open/drafted/correcting/verifying become stopped with stopped_reason; verified/stopped history is preserved',
         claims: 'agent_assignments assigned becomes released; handoff_packages ready/claimed becomes revoked with revoked_at/reason; worktrees active becomes abandoned with released_at',
         watchdogRecovery: 'runtime-created watchdog_recovery_checkpoints open rows become lost with a canonical result digest, completed_at set, owner_worker cleared and fence_epoch bumped; receipts and completed/lost history are preserved',
+        previewSessions: 'active/owner_control/paused preview_sessions become revoked with control_owner=owner, current_operation NULL, ended_at/ended_reason filled with COALESCE and updated_at stamped; ended/revoked rows keep their history; preview_events/captures/annotations/actions/script_runs are preserved as evidence and are not operable state',
         blockingControls: 'createApp emergency_stops/freeze_scopes/stop_targets/stop_events and stop_control_gates are safety barriers, not work: restored rows are preserved fail-closed and sealed as runtime.blockingControls counts (restore never lifts a stop)',
       },
     };

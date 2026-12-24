@@ -123,6 +123,7 @@ const EXPECTED_TRANSFORMATION_COUNTS = Object.freeze([
   ['handoff_packages', 2],
   ['worktrees', 1],
   ['watchdog_recovery_checkpoints', 1],
+  ['preview_sessions', 0],
 ]);
 
 const EXPECTED_BLOCKING_CONTROL_COUNTS = Object.freeze({
@@ -429,7 +430,7 @@ test('SW-582/R02: restore neutralises every durable job/lease/claim table, clear
     [
       'prompt_runs', 'goals', 'compute_leases', 'task_leases', 'game_build_jobs',
       'autopilot_runs', 'agent_assignments', 'handoff_packages', 'worktrees',
-      'watchdog_recovery_checkpoints',
+      'watchdog_recovery_checkpoints', 'preview_sessions',
     ],
   );
   assert.equal(ISOLATED_RESTORE_DURABLE_JOB_COLLECTIONS.length, 12);
