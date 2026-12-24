@@ -4017,7 +4017,7 @@ function renderQueueView() {
     <div class="row" style="margin-top:6px;"><span class="muted small">${esc((row.created_at || row.createdAt) ? fmtTime(row.created_at || row.createdAt) : '')}</span><span class="growth"></span><button class="btn small ghost" data-open-progress="${esc(row.id)}">Progress &amp; evidence</button></div>
   </article>`).join('');
   const empty = `<div class="empty"><h3>Nothing in the queue</h3><p>Prompts that are running, queued or waiting for local capacity appear here. Use the chat composer's inline queue tray to add, edit, pause or send work.</p></div>`;
-  $('#v3-view').innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>${esc(viewMetaFor('queue')[0])}</h2><p>${esc(queueCountsText(state.queueCounts))} in this project. The queue is the same durable scheduler the chat tray reads.</p></div><button class="btn small" data-view="chat">Open chat composer</button></div>${cards || empty}</div>`;
+  $('#v3-view').innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>${esc(viewMetaFor('queue')[0])}</h2><p>${queueCountsHtml(state.queueCounts)} in this project. The queue is the same durable scheduler the chat tray reads.</p></div><button class="btn small" data-view="chat">Open chat composer</button></div>${cards || empty}</div>`;
 }
 
 async function loadKnowledgeView() {
@@ -4865,6 +4865,10 @@ function queueCountsText(counts) {
   if (waiting > 0) parts.push(`${waiting} waiting`);
   return parts.join(' · ');
 }
+// The counts sentence mixes digits and Latin words. In an RTL (Arabic) paragraph
+// bidi reordering turns "1 running · 1 queued · 1 waiting" into
+// "running · 1 queued · 1 waiting 1"; isolate the whole phrase as one LTR run.
+function queueCountsHtml(counts) { return `<bdi dir="ltr">${esc(queueCountsText(counts))}</bdi>`; }
 function queueTitle(row) {
   const t = row?.title || String(row?.prompt_text || '').trim().split('\n')[0] || row?.id || 'Prompt';
   return String(t).slice(0, 140);
@@ -4953,7 +4957,7 @@ function goalProgressHtml(progress, { label = 'Goal verified progress', compact 
   const measured = goalMeasuredPercent(progress);
   const real = measured !== null;
   const value = real ? measured : 0;
-  return `<div class="goal-progress${compact ? ' compact' : ''}"><div class="progress-bar" role="progressbar" aria-label="${esc(label)}" aria-valuemin="0" aria-valuemax="100"${real ? ` aria-valuenow="${value}"` : ''}${progress?.assessing ? ' aria-valuetext="Assessing scope"' : (!real ? ` aria-valuetext="${progress ? 'Progress unavailable' : 'Progress not loaded'}"` : '')}><i style="width:${value}%"></i></div>${showText ? `<span class="muted small">${esc(goalPercentText(progress))}</span>` : ''}</div>`;
+  return `<div class="goal-progress${compact ? ' compact' : ''}"><div class="progress-bar" role="progressbar" aria-label="${esc(label)}" aria-valuemin="0" aria-valuemax="100"${real ? ` aria-valuenow="${value}"` : ''}${progress?.assessing ? ' aria-valuetext="Assessing scope"' : (!real ? ` aria-valuetext="${progress ? 'Progress unavailable' : 'Progress not loaded'}"` : '')}><i style="width:${value}%"></i></div>${showText ? `<span class="muted small"><bdi dir="ltr">${esc(goalPercentText(progress))}</bdi></span>` : ''}</div>`;
 }
 // Compact, collapsed-by-default verified progress for goal strips/cards. The
 // summary is the only visible percentage; opening it reuses the accessible
@@ -4964,7 +4968,9 @@ function goalProgressDetailsHtml(goal, { label = 'Goal verified progress' } = {}
   const total = Number(progress?.criteriaTotal);
   const criteria = Number.isFinite(total) && total > 0 && Number.isFinite(verified) ? `${verified} / ${total} criteria verified` : '';
   const facts = [criteria, `Owner ${goalOwnerLabel(goal)}`].filter(Boolean).join(' · ');
-  return `<details class="goal-strip-progress"><summary class="muted small goal-strip-progress-summary" title="Show verified goal progress">${esc(goalPercentText(progress))}</summary>${goalProgressHtml(progress, { label, compact: true, showText: false })}${facts ? `<div class="muted small">${esc(facts)}</div>` : ''}</details>`;
+  // "0% verified" and "0 / 1 criteria verified · Owner …" each mix a number with
+  // Latin words; isolate them so RTL does not display "verified 0%".
+  return `<details class="goal-strip-progress"><summary class="muted small goal-strip-progress-summary" title="Show verified goal progress"><bdi dir="ltr">${esc(goalPercentText(progress))}</bdi></summary>${goalProgressHtml(progress, { label, compact: true, showText: false })}${facts ? `<div class="muted small"><bdi dir="ltr">${esc(facts)}</bdi></div>` : ''}</details>`;
 }
 // Archived, deleted, cancelled and completed goals must never become the Goal
 // for new prompt work: the goal service would hold every such prompt. Archived
@@ -5234,7 +5240,7 @@ function queueRowHtml(row, index) {
       <button type="button" class="queue-row-toggle" data-queue-expand="${esc(row.id)}" aria-expanded="${expanded ? 'true' : 'false'}" aria-controls="queue-detail-${esc(row.id)}" title="Show prompt details"><span class="queue-row-title">${esc(queueTitle(row))}</span></button>
       <span class="queue-row-model muted small">${esc(queueModelLabel(row))}</span>
       <span class="queue-row-owner muted small" title="Action owner">Owner · ${esc(queueOwnerLabel(row))}</span>
-      ${row.toolSelection ? `<span class="queue-row-tools muted small" data-queue-tools-count="${row.toolSelection.invalid === true ? 'invalid' : (Array.isArray(row.toolSelection.allowedTools) ? row.toolSelection.allowedTools.length : 0)}" title="${esc(queueToolSelectionText(row.toolSelection))}">Tools · ${row.toolSelection.invalid === true ? 'invalid' : (Array.isArray(row.toolSelection.allowedTools) ? row.toolSelection.allowedTools.length : 0)}</span>` : ''}
+      ${row.toolSelection ? `<span class="queue-row-tools muted small" data-queue-tools-count="${row.toolSelection.invalid === true ? 'invalid' : (Array.isArray(row.toolSelection.allowedTools) ? row.toolSelection.allowedTools.length : 0)}" title="${esc(queueToolSelectionText(row.toolSelection))}"><bdi dir="ltr">Tools · ${row.toolSelection.invalid === true ? 'invalid' : (Array.isArray(row.toolSelection.allowedTools) ? row.toolSelection.allowedTools.length : 0)}</bdi></span>` : ''}
     </div>
     <div class="queue-row-preview" dir="auto">${esc(queuePreview(row))}</div>
     <div class="queue-row-actions">
@@ -5265,7 +5271,7 @@ function queueTrayHtml() {
   return `<section class="queue-tray" aria-label="Live prompt queue">
     <button type="button" class="queue-tray-toggle" data-queue-toggle aria-expanded="${open ? 'true' : 'false'}" aria-controls="v3-queue-rows">
       <span class="queue-tray-kicker">Queue</span>
-      <span class="queue-tray-counts" role="status" aria-live="polite">${esc(queueCountsText(state.queueCounts))}</span>
+      <span class="queue-tray-counts" role="status" aria-live="polite">${queueCountsHtml(state.queueCounts)}</span>
       <span class="queue-tray-chevron" aria-hidden="true">${open ? '▾' : '▸'}</span>
     </button>
     ${queueUndoHtml()}${queueNoticeHtml()}

@@ -1,0 +1,1914 @@
+{
+  "kind": "v10-ux-mobile-polish",
+  "task": "UX-MOBILE-POLISH",
+  "phase": "before",
+  "generatedAt": "2026-12-24T10:05:35.350Z",
+  "finishedAt": "2026-12-24T10:05:42.515Z",
+  "ok": true,
+  "envGated": true,
+  "defaultSkipped": true,
+  "workingTree": {
+    "head": "6ba089262e8bb3c3205af3728b501619950d9251",
+    "branch": "swarm/ux-mobile-polish"
+  },
+  "environment": {
+    "mode": "real createApp + dynamic loopback HTTP server + temp in-memory SQLite + fresh temp dataDir + gated loopback test IdP + real /v3 in headless Chromium",
+    "syntheticOnly": true,
+    "outboundNetwork": "guarded at the browser context: only the dynamic runtime origin and its loopback test IdP origin are allowed; other HTTP(S) requests are aborted and recorded",
+    "modelCalls": 0,
+    "realAccounts": 0,
+    "keychain": "not used",
+    "browser": "161.0.8219.4",
+    "port": 61679
+  },
+  "fixtures": {
+    "projectName": "UX Live Evidence Project",
+    "conversationTitle": "UX Live Evidence Conversation",
+    "goalTitle": "UX Live Goal",
+    "queuedTitle": "UX Live Pending Synthetic Prompt",
+    "runningTitle": "Streaming snapshot",
+    "workspaceId": "w_3a18375f6442be99",
+    "projectId": "p_18a59fa3",
+    "conversationId": "conv_2cc1c342-4bb",
+    "goalId": "goal_cc60831bb64b06f5be",
+    "runningPromptId": "pr_3d42d873",
+    "queuedPromptId": "pr_5de2ee9c"
+  },
+  "screenshots": [
+    {
+      "file": "before-mobile-light-en.png",
+      "path": "reports/evidence/v10-ux-mobile-polish/before-mobile-light-en.png",
+      "sha256": "63c8b1d3f9e7b066b7038eb745088fc72e0198ebcf3bad278a74bb5522c09f22",
+      "bytes": 81811,
+      "theme": "light",
+      "locale": "en",
+      "direction": "ltr",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "docOverflow": 0,
+      "docScrollWidth": 390,
+      "rootClientWidth": 390,
+      "viewOverflow": 0,
+      "lang": "en",
+      "dir": "ltr",
+      "topbar": {
+        "x": 0,
+        "y": 0,
+        "w": 390,
+        "h": 57,
+        "right": 390,
+        "bottom": 57
+      },
+      "title": {
+        "text": "Chat",
+        "x": 112.7,
+        "y": 9,
+        "w": 12.3,
+        "h": 38.1,
+        "right": 125,
+        "bottom": 47,
+        "lineCount": 4,
+        "lines": [
+          {
+            "x": 113,
+            "y": 8,
+            "w": 12,
+            "h": 20
+          },
+          {
+            "x": 113,
+            "y": 27,
+            "w": 11,
+            "h": 20
+          },
+          {
+            "x": 113,
+            "y": 27,
+            "w": 11,
+            "h": 20
+          },
+          {
+            "x": 113,
+            "y": 46,
+            "w": 10,
+            "h": 20
+          },
+          {
+            "x": 113,
+            "y": 65,
+            "w": 6,
+            "h": 20
+          }
+        ],
+        "font": "600 17px / 19.04px Georgia, \"Times New Roman\", serif",
+        "lineHeight": "19.04px",
+        "overflowWrap": "anywhere",
+        "scrollWidth": 27,
+        "clientWidth": 12,
+        "trackWidth": 12.3,
+        "overlapsControls": false,
+        "trackRight": 125,
+        "controlsLeft": 132
+      },
+      "topbarControls": [
+        {
+          "id": "v3-menu",
+          "w": 44,
+          "h": 44
+        },
+        {
+          "id": "v3-emergency-open",
+          "w": 33,
+          "h": 32
+        },
+        {
+          "id": "help-q",
+          "w": 24,
+          "h": 24
+        },
+        {
+          "id": "v3-project-select",
+          "w": 84,
+          "h": 44
+        },
+        {
+          "id": "v3-palette-open",
+          "w": 44,
+          "h": 44
+        },
+        {
+          "id": "v3-help-open-header",
+          "w": 44,
+          "h": 44
+        }
+      ],
+      "topbarLogoVisible": true,
+      "helpHeaderVisible": true,
+      "headerHelpQVisible": true,
+      "projectSelect": {
+        "x": 200,
+        "y": 6,
+        "w": 84,
+        "h": 44,
+        "right": 284,
+        "bottom": 50,
+        "value": "p_18a59fa3",
+        "label": "UX Live Evidence Project",
+        "direction": "ltr",
+        "visible": true,
+        "labelText": "Project"
+      },
+      "controls": {
+        "visible": 6,
+        "under24": 0,
+        "under44": [
+          "v3-emergency-open",
+          "help-q"
+        ]
+      },
+      "chips": {
+        "queueCounts": {
+          "text": "1 running · 1 queued · 1 waiting",
+          "direction": "ltr",
+          "bdiDir": null,
+          "bdiDirection": null,
+          "x": 69.1,
+          "y": 260,
+          "w": 186.3,
+          "h": 22,
+          "right": 255.4,
+          "bottom": 282
+        },
+        "goalProgress": [
+          {
+            "text": "0% verified",
+            "direction": "ltr",
+            "bdiDir": null,
+            "bdiDirection": null,
+            "x": 204.6,
+            "y": 343.8,
+            "w": 76.9,
+            "h": 22,
+            "right": 281.5,
+            "bottom": 365.8
+          },
+          {
+            "text": "0% verified",
+            "direction": "ltr",
+            "bdiDir": null,
+            "bdiDirection": null,
+            "x": 204.6,
+            "y": 751.5,
+            "w": 76.9,
+            "h": 22,
+            "right": 281.5,
+            "bottom": 773.5
+          },
+          {
+            "text": "0% verified",
+            "direction": "ltr",
+            "bdiDir": null,
+            "bdiDirection": null,
+            "x": 20,
+            "y": 109,
+            "w": 76.9,
+            "h": 22,
+            "right": 96.9,
+            "bottom": 131
+          },
+          {
+            "text": "0% verified",
+            "direction": "ltr",
+            "bdiDir": null,
+            "bdiDirection": null,
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0,
+            "right": 0,
+            "bottom": 0
+          },
+          {
+            "text": "0% verified",
+            "direction": "ltr",
+            "bdiDir": null,
+            "bdiDirection": null,
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0,
+            "right": 0,
+            "bottom": 0
+          }
+        ],
+        "toolsBadge": {
+          "text": "0 of 0 available",
+          "direction": "ltr",
+          "unicodeBidi": "normal",
+          "x": 81.1,
+          "y": 606.2,
+          "w": 102.7,
+          "h": 19.6,
+          "right": 183.8,
+          "bottom": 625.8
+        }
+      },
+      "composer": {
+        "box": {
+          "x": 8,
+          "y": 641,
+          "w": 374,
+          "h": 208,
+          "right": 382,
+          "bottom": 849
+        },
+        "bar": {
+          "x": 21,
+          "y": 714,
+          "w": 348,
+          "h": 126,
+          "right": 369,
+          "bottom": 840
+        },
+        "left": {
+          "x": 21,
+          "y": 714,
+          "w": 348,
+          "h": 78,
+          "right": 369,
+          "bottom": 792
+        },
+        "right": {
+          "x": 292,
+          "y": 796,
+          "w": 77,
+          "h": 44,
+          "right": 369,
+          "bottom": 840
+        },
+        "placeholder": "Message Shall…  / for commands, ⇧↵ for a new line",
+        "placeholderLines": 2,
+        "selects": [
+          {
+            "sel": "#v3-mode",
+            "text": "Ask Think Plan Execute Review Research Discuss Autonomous",
+            "x": 53,
+            "y": 716,
+            "w": 102,
+            "h": 40,
+            "right": 155,
+            "bottom": 756,
+            "direction": "ltr",
+            "visible": true
+          },
+          {
+            "sel": "#v3-permission",
+            "text": "Auto Manual Full Admin Access",
+            "x": 188,
+            "y": 716,
+            "w": 133,
+            "h": 40,
+            "right": 321,
+            "bottom": 756,
+            "direction": "ltr",
+            "visible": true
+          },
+          {
+            "sel": "#v3-goal-button",
+            "text": "◎ Goal",
+            "x": 21,
+            "y": 760,
+            "w": 58.1,
+            "h": 32,
+            "right": 79.1,
+            "bottom": 792,
+            "direction": "ltr",
+            "visible": true
+          }
+        ],
+        "goalButton": {
+          "text": "◎ Goal",
+          "w": 58,
+          "h": 32
+        },
+        "goalDirection": "ltr"
+      },
+      "queueText": "QUEUE 1 running · 1 queued · 1 waiting ▾ #1 In Progress Streaming snapshot AUTO Owner · UX Mobile Polish Synthetic Owner Stream a synthetic markdown response one chunk at a time. Edit ? Send now ? Delete ? Running — never edited in place. #2 Pending UX Live Pending Synthetic Prompt AUTO Owner · UX Mobile Polish Synthetic Owner Synthetic queued prompt for the inline queue Edit ? Steer… ? Send now ? Delete ?"
+    },
+    {
+      "file": "before-mobile-dark-en.png",
+      "path": "reports/evidence/v10-ux-mobile-polish/before-mobile-dark-en.png",
+      "sha256": "37a175bd1962f87c8a4a7521dc200f639cebbbc5b3251febd682dc4c826f057d",
+      "bytes": 83146,
+      "theme": "dark",
+      "locale": "en",
+      "direction": "ltr",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "docOverflow": 0,
+      "docScrollWidth": 390,
+      "rootClientWidth": 390,
+      "viewOverflow": 0,
+      "lang": "en",
+      "dir": "ltr",
+      "topbar": {
+        "x": 0,
+        "y": 0,
+        "w": 390,
+        "h": 57,
+        "right": 390,
+        "bottom": 57
+      },
+      "title": {
+        "text": "Chat",
+        "x": 112.7,
+        "y": 9,
+        "w": 12.3,
+        "h": 38.1,
+        "right": 125,
+        "bottom": 47,
+        "lineCount": 4,
+        "lines": [
+          {
+            "x": 113,
+            "y": 8,
+            "w": 12,
+            "h": 20
+          },
+          {
+            "x": 113,
+            "y": 27,
+            "w": 11,
+            "h": 20
+          },
+          {
+            "x": 113,
+            "y": 27,
+            "w": 11,
+            "h": 20
+          },
+          {
+            "x": 113,
+            "y": 46,
+            "w": 10,
+            "h": 20
+          },
+          {
+            "x": 113,
+            "y": 65,
+            "w": 6,
+            "h": 20
+          }
+        ],
+        "font": "600 17px / 19.04px Georgia, \"Times New Roman\", serif",
+        "lineHeight": "19.04px",
+        "overflowWrap": "anywhere",
+        "scrollWidth": 27,
+        "clientWidth": 12,
+        "trackWidth": 12.3,
+        "overlapsControls": false,
+        "trackRight": 125,
+        "controlsLeft": 132
+      },
+      "topbarControls": [
+        {
+          "id": "v3-menu",
+          "w": 44,
+          "h": 44
+        },
+        {
+          "id": "v3-emergency-open",
+          "w": 33,
+          "h": 32
+        },
+        {
+          "id": "help-q",
+          "w": 24,
+          "h": 24
+        },
+        {
+          "id": "v3-project-select",
+          "w": 84,
+          "h": 44
+        },
+        {
+          "id": "v3-palette-open",
+          "w": 44,
+          "h": 44
+        },
+        {
+          "id": "v3-help-open-header",
+          "w": 44,
+          "h": 44
+        }
+      ],
+      "topbarLogoVisible": true,
+      "helpHeaderVisible": true,
+      "headerHelpQVisible": true,
+      "projectSelect": {
+        "x": 200,
+        "y": 6,
+        "w": 84,
+        "h": 44,
+        "right": 284,
+        "bottom": 50,
+        "value": "p_18a59fa3",
+        "label": "UX Live Evidence Project",
+        "direction": "ltr",
+        "visible": true,
+        "labelText": "Project"
+      },
+      "controls": {
+        "visible": 6,
+        "under24": 0,
+        "under44": [
+          "v3-emergency-open",
+          "help-q"
+        ]
+      },
+      "chips": {
+        "queueCounts": {
+          "text": "1 running · 1 queued · 1 waiting",
+          "direction": "ltr",
+          "bdiDir": null,
+          "bdiDirection": null,
+          "x": 69.1,
+          "y": 260,
+          "w": 186.3,
+          "h": 22,
+          "right": 255.4,
+          "bottom": 282
+        },
+        "goalProgress": [
+          {
+            "text": "0% verified",
+            "direction": "ltr",
+            "bdiDir": null,
+            "bdiDirection": null,
+            "x": 204.6,
+            "y": 343.8,
+            "w": 76.9,
+            "h": 22,
+            "right": 281.5,
+            "bottom": 365.8
+          },
+          {
+            "text": "0% verified",
+            "direction": "ltr",
+            "bdiDir": null,
+            "bdiDirection": null,
+            "x": 204.6,
+            "y": 751.5,
+            "w": 76.9,
+            "h": 22,
+            "right": 281.5,
+            "bottom": 773.5
+          },
+          {
+            "text": "0% verified",
+            "direction": "ltr",
+            "bdiDir": null,
+            "bdiDirection": null,
+            "x": 20,
+            "y": 109,
+            "w": 76.9,
+            "h": 22,
+            "right": 96.9,
+            "bottom": 131
+          },
+          {
+            "text": "0% verified",
+            "direction": "ltr",
+            "bdiDir": null,
+            "bdiDirection": null,
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0,
+            "right": 0,
+            "bottom": 0
+          },
+          {
+            "text": "0% verified",
+            "direction": "ltr",
+            "bdiDir": null,
+            "bdiDirection": null,
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0,
+            "right": 0,
+            "bottom": 0
+          }
+        ],
+        "toolsBadge": {
+          "text": "0 of 0 available",
+          "direction": "ltr",
+          "unicodeBidi": "normal",
+          "x": 81.1,
+          "y": 606.2,
+          "w": 102.7,
+          "h": 19.6,
+          "right": 183.8,
+          "bottom": 625.8
+        }
+      },
+      "composer": {
+        "box": {
+          "x": 8,
+          "y": 641,
+          "w": 374,
+          "h": 208,
+          "right": 382,
+          "bottom": 849
+        },
+        "bar": {
+          "x": 21,
+          "y": 714,
+          "w": 348,
+          "h": 126,
+          "right": 369,
+          "bottom": 840
+        },
+        "left": {
+          "x": 21,
+          "y": 714,
+          "w": 348,
+          "h": 78,
+          "right": 369,
+          "bottom": 792
+        },
+        "right": {
+          "x": 292,
+          "y": 796,
+          "w": 77,
+          "h": 44,
+          "right": 369,
+          "bottom": 840
+        },
+        "placeholder": "Message Shall…  / for commands, ⇧↵ for a new line",
+        "placeholderLines": 2,
+        "selects": [
+          {
+            "sel": "#v3-mode",
+            "text": "Ask Think Plan Execute Review Research Discuss Autonomous",
+            "x": 53,
+            "y": 716,
+            "w": 102,
+            "h": 40,
+            "right": 155,
+            "bottom": 756,
+            "direction": "ltr",
+            "visible": true
+          },
+          {
+            "sel": "#v3-permission",
+            "text": "Auto Manual Full Admin Access",
+            "x": 188,
+            "y": 716,
+            "w": 133,
+            "h": 40,
+            "right": 321,
+            "bottom": 756,
+            "direction": "ltr",
+            "visible": true
+          },
+          {
+            "sel": "#v3-goal-button",
+            "text": "◎ Goal",
+            "x": 21,
+            "y": 760,
+            "w": 58.1,
+            "h": 32,
+            "right": 79.1,
+            "bottom": 792,
+            "direction": "ltr",
+            "visible": true
+          }
+        ],
+        "goalButton": {
+          "text": "◎ Goal",
+          "w": 58,
+          "h": 32
+        },
+        "goalDirection": "ltr"
+      },
+      "queueText": "QUEUE 1 running · 1 queued · 1 waiting ▾ #1 In Progress Streaming snapshot AUTO Owner · UX Mobile Polish Synthetic Owner Stream a synthetic markdown response one chunk at a time. Edit ? Send now ? Delete ? Running — never edited in place. #2 Pending UX Live Pending Synthetic Prompt AUTO Owner · UX Mobile Polish Synthetic Owner Synthetic queued prompt for the inline queue Edit ? Steer… ? Send now ? Delete ?"
+    },
+    {
+      "file": "before-mobile-light-ar.png",
+      "path": "reports/evidence/v10-ux-mobile-polish/before-mobile-light-ar.png",
+      "sha256": "0f5cb5095e53ea8e4a29fa45b32ba6580a9f0e20c941a1e15654852438288b4f",
+      "bytes": 81596,
+      "theme": "light",
+      "locale": "ar",
+      "direction": "rtl",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "docOverflow": 0,
+      "docScrollWidth": 390,
+      "rootClientWidth": 390,
+      "viewOverflow": 0,
+      "lang": "ar",
+      "dir": "rtl",
+      "topbar": {
+        "x": 0,
+        "y": 0,
+        "w": 390,
+        "h": 57,
+        "right": 390,
+        "bottom": 57
+      },
+      "title": {
+        "text": "المحادثة",
+        "x": 265,
+        "y": 9,
+        "w": 12.3,
+        "h": 38.1,
+        "right": 277.3,
+        "bottom": 47,
+        "lineCount": 5,
+        "lines": [
+          {
+            "x": 270,
+            "y": 8,
+            "w": 8,
+            "h": 20
+          },
+          {
+            "x": 270,
+            "y": 27,
+            "w": 7,
+            "h": 20
+          },
+          {
+            "x": 270,
+            "y": 27,
+            "w": 7,
+            "h": 20
+          },
+          {
+            "x": 268,
+            "y": 46,
+            "w": 9,
+            "h": 20
+          },
+          {
+            "x": 267,
+            "y": 65,
+            "w": 10,
+            "h": 20
+          },
+          {
+            "x": 266,
+            "y": 84,
+            "w": 12,
+            "h": 20
+          }
+        ],
+        "font": "600 17px / 19.04px Georgia, \"Times New Roman\", serif",
+        "lineHeight": "19.04px",
+        "overflowWrap": "anywhere",
+        "scrollWidth": 23,
+        "clientWidth": 12,
+        "trackWidth": 12.3,
+        "overlapsControls": false,
+        "trackRight": 277.3,
+        "controlsLeft": 12
+      },
+      "topbarControls": [
+        {
+          "id": "v3-menu",
+          "w": 44,
+          "h": 44
+        },
+        {
+          "id": "v3-emergency-open",
+          "w": 33,
+          "h": 32
+        },
+        {
+          "id": "help-q",
+          "w": 24,
+          "h": 24
+        },
+        {
+          "id": "v3-project-select",
+          "w": 84,
+          "h": 44
+        },
+        {
+          "id": "v3-palette-open",
+          "w": 44,
+          "h": 44
+        },
+        {
+          "id": "v3-help-open-header",
+          "w": 44,
+          "h": 44
+        }
+      ],
+      "topbarLogoVisible": true,
+      "helpHeaderVisible": true,
+      "headerHelpQVisible": true,
+      "projectSelect": {
+        "x": 106,
+        "y": 6,
+        "w": 84,
+        "h": 44,
+        "right": 190,
+        "bottom": 50,
+        "value": "p_18a59fa3",
+        "label": "UX Live Evidence Project",
+        "direction": "rtl",
+        "visible": true,
+        "labelText": "Project"
+      },
+      "controls": {
+        "visible": 6,
+        "under24": 0,
+        "under44": [
+          "v3-emergency-open",
+          "help-q"
+        ]
+      },
+      "chips": {
+        "queueCounts": {
+          "text": "1 running · 1 queued · 1 waiting",
+          "direction": "rtl",
+          "bdiDir": null,
+          "bdiDirection": null,
+          "x": 134.6,
+          "y": 260,
+          "w": 186.3,
+          "h": 22,
+          "right": 320.9,
+          "bottom": 282
+        },
+        "goalProgress": [
+          {
+            "text": "0% verified",
+            "direction": "rtl",
+            "bdiDir": null,
+            "bdiDirection": null,
+            "x": 104.4,
+            "y": 343.8,
+            "w": 77,
+            "h": 22,
+            "right": 181.4,
+            "bottom": 365.8
+          },
+          {
+            "text": "0% verified",
+            "direction": "rtl",
+            "bdiDir": null,
+            "bdiDirection": null,
+            "x": 104.4,
+            "y": 751.5,
+            "w": 77,
+            "h": 22,
+            "right": 181.4,
+            "bottom": 773.5
+          },
+          {
+            "text": "0% verified",
+            "direction": "rtl",
+            "bdiDir": null,
+            "bdiDirection": null,
+            "x": 293,
+            "y": 109,
+            "w": 77,
+            "h": 22,
+            "right": 370,
+            "bottom": 131
+          },
+          {
+            "text": "0% verified",
+            "direction": "rtl",
+            "bdiDir": null,
+            "bdiDirection": null,
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0,
+            "right": 0,
+            "bottom": 0
+          },
+          {
+            "text": "0% verified",
+            "direction": "rtl",
+            "bdiDir": null,
+            "bdiDirection": null,
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0,
+            "right": 0,
+            "bottom": 0
+          }
+        ],
+        "toolsBadge": {
+          "text": "0 of 0 available",
+          "direction": "rtl",
+          "unicodeBidi": "normal",
+          "x": 206.2,
+          "y": 606.2,
+          "w": 102.7,
+          "h": 19.6,
+          "right": 308.9,
+          "bottom": 625.8
+        }
+      },
+      "composer": {
+        "box": {
+          "x": 8,
+          "y": 641,
+          "w": 374,
+          "h": 185,
+          "right": 382,
+          "bottom": 826
+        },
+        "bar": {
+          "x": 21,
+          "y": 691,
+          "w": 348,
+          "h": 126,
+          "right": 369,
+          "bottom": 817
+        },
+        "left": {
+          "x": 21,
+          "y": 691,
+          "w": 348,
+          "h": 78,
+          "right": 369,
+          "bottom": 769
+        },
+        "right": {
+          "x": 21,
+          "y": 773,
+          "w": 77,
+          "h": 44,
+          "right": 98,
+          "bottom": 817
+        },
+        "placeholder": "راسل Shall…  / للأوامر، ⇧↵ لسطر جديد",
+        "placeholderLines": 1,
+        "selects": [
+          {
+            "sel": "#v3-mode",
+            "text": "Ask Think Plan Execute Review Research Discuss Autonomous",
+            "x": 235,
+            "y": 693,
+            "w": 102,
+            "h": 40,
+            "right": 337,
+            "bottom": 733,
+            "direction": "rtl",
+            "visible": true
+          },
+          {
+            "sel": "#v3-permission",
+            "text": "Auto Manual Full Admin Access",
+            "x": 69,
+            "y": 693,
+            "w": 133,
+            "h": 40,
+            "right": 202,
+            "bottom": 733,
+            "direction": "rtl",
+            "visible": true
+          },
+          {
+            "sel": "#v3-goal-button",
+            "text": "◎ Goal",
+            "x": 310.9,
+            "y": 737,
+            "w": 58.1,
+            "h": 32,
+            "right": 369,
+            "bottom": 769,
+            "direction": "rtl",
+            "visible": true
+          }
+        ],
+        "goalButton": {
+          "text": "◎ Goal",
+          "w": 58,
+          "h": 32
+        },
+        "goalDirection": "rtl"
+      },
+      "queueText": "QUEUE 1 running · 1 queued · 1 waiting ▾ #1 In Progress Streaming snapshot AUTO Owner · UX Mobile Polish Synthetic Owner Stream a synthetic markdown response one chunk at a time. Edit ? Send now ? Delete ? Running — never edited in place. #2 Pending UX Live Pending Synthetic Prompt AUTO Owner · UX Mobile Polish Synthetic Owner Synthetic queued prompt for the inline queue Edit ? توجيه… ? Send now ? Delete ?"
+    },
+    {
+      "file": "before-mobile-dark-ar.png",
+      "path": "reports/evidence/v10-ux-mobile-polish/before-mobile-dark-ar.png",
+      "sha256": "d2a6ce0df81a7165eea421514640b6f75252f968930fba1ce990080dfc8896ec",
+      "bytes": 82016,
+      "theme": "dark",
+      "locale": "ar",
+      "direction": "rtl",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "docOverflow": 0,
+      "docScrollWidth": 390,
+      "rootClientWidth": 390,
+      "viewOverflow": 0,
+      "lang": "ar",
+      "dir": "rtl",
+      "topbar": {
+        "x": 0,
+        "y": 0,
+        "w": 390,
+        "h": 57,
+        "right": 390,
+        "bottom": 57
+      },
+      "title": {
+        "text": "المحادثة",
+        "x": 265,
+        "y": 9,
+        "w": 12.3,
+        "h": 38.1,
+        "right": 277.3,
+        "bottom": 47,
+        "lineCount": 5,
+        "lines": [
+          {
+            "x": 270,
+            "y": 8,
+            "w": 8,
+            "h": 20
+          },
+          {
+            "x": 270,
+            "y": 27,
+            "w": 7,
+            "h": 20
+          },
+          {
+            "x": 270,
+            "y": 27,
+            "w": 7,
+            "h": 20
+          },
+          {
+            "x": 268,
+            "y": 46,
+            "w": 9,
+            "h": 20
+          },
+          {
+            "x": 267,
+            "y": 65,
+            "w": 10,
+            "h": 20
+          },
+          {
+            "x": 266,
+            "y": 84,
+            "w": 12,
+            "h": 20
+          }
+        ],
+        "font": "600 17px / 19.04px Georgia, \"Times New Roman\", serif",
+        "lineHeight": "19.04px",
+        "overflowWrap": "anywhere",
+        "scrollWidth": 23,
+        "clientWidth": 12,
+        "trackWidth": 12.3,
+        "overlapsControls": false,
+        "trackRight": 277.3,
+        "controlsLeft": 12
+      },
+      "topbarControls": [
+        {
+          "id": "v3-menu",
+          "w": 44,
+          "h": 44
+        },
+        {
+          "id": "v3-emergency-open",
+          "w": 33,
+          "h": 32
+        },
+        {
+          "id": "help-q",
+          "w": 24,
+          "h": 24
+        },
+        {
+          "id": "v3-project-select",
+          "w": 84,
+          "h": 44
+        },
+        {
+          "id": "v3-palette-open",
+          "w": 44,
+          "h": 44
+        },
+        {
+          "id": "v3-help-open-header",
+          "w": 44,
+          "h": 44
+        }
+      ],
+      "topbarLogoVisible": true,
+      "helpHeaderVisible": true,
+      "headerHelpQVisible": true,
+      "projectSelect": {
+        "x": 106,
+        "y": 6,
+        "w": 84,
+        "h": 44,
+        "right": 190,
+        "bottom": 50,
+        "value": "p_18a59fa3",
+        "label": "UX Live Evidence Project",
+        "direction": "rtl",
+        "visible": true,
+        "labelText": "Project"
+      },
+      "controls": {
+        "visible": 6,
+        "under24": 0,
+        "under44": [
+          "v3-emergency-open",
+          "help-q"
+        ]
+      },
+      "chips": {
+        "queueCounts": {
+          "text": "1 running · 1 queued · 1 waiting",
+          "direction": "rtl",
+          "bdiDir": null,
+          "bdiDirection": null,
+          "x": 134.6,
+          "y": 260,
+          "w": 186.3,
+          "h": 22,
+          "right": 320.9,
+          "bottom": 282
+        },
+        "goalProgress": [
+          {
+            "text": "0% verified",
+            "direction": "rtl",
+            "bdiDir": null,
+            "bdiDirection": null,
+            "x": 104.4,
+            "y": 343.8,
+            "w": 77,
+            "h": 22,
+            "right": 181.4,
+            "bottom": 365.8
+          },
+          {
+            "text": "0% verified",
+            "direction": "rtl",
+            "bdiDir": null,
+            "bdiDirection": null,
+            "x": 104.4,
+            "y": 751.5,
+            "w": 77,
+            "h": 22,
+            "right": 181.4,
+            "bottom": 773.5
+          },
+          {
+            "text": "0% verified",
+            "direction": "rtl",
+            "bdiDir": null,
+            "bdiDirection": null,
+            "x": 293,
+            "y": 109,
+            "w": 77,
+            "h": 22,
+            "right": 370,
+            "bottom": 131
+          },
+          {
+            "text": "0% verified",
+            "direction": "rtl",
+            "bdiDir": null,
+            "bdiDirection": null,
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0,
+            "right": 0,
+            "bottom": 0
+          },
+          {
+            "text": "0% verified",
+            "direction": "rtl",
+            "bdiDir": null,
+            "bdiDirection": null,
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0,
+            "right": 0,
+            "bottom": 0
+          }
+        ],
+        "toolsBadge": {
+          "text": "0 of 0 available",
+          "direction": "rtl",
+          "unicodeBidi": "normal",
+          "x": 206.2,
+          "y": 606.2,
+          "w": 102.7,
+          "h": 19.6,
+          "right": 308.9,
+          "bottom": 625.8
+        }
+      },
+      "composer": {
+        "box": {
+          "x": 8,
+          "y": 641,
+          "w": 374,
+          "h": 185,
+          "right": 382,
+          "bottom": 826
+        },
+        "bar": {
+          "x": 21,
+          "y": 691,
+          "w": 348,
+          "h": 126,
+          "right": 369,
+          "bottom": 817
+        },
+        "left": {
+          "x": 21,
+          "y": 691,
+          "w": 348,
+          "h": 78,
+          "right": 369,
+          "bottom": 769
+        },
+        "right": {
+          "x": 21,
+          "y": 773,
+          "w": 77,
+          "h": 44,
+          "right": 98,
+          "bottom": 817
+        },
+        "placeholder": "راسل Shall…  / للأوامر، ⇧↵ لسطر جديد",
+        "placeholderLines": 1,
+        "selects": [
+          {
+            "sel": "#v3-mode",
+            "text": "Ask Think Plan Execute Review Research Discuss Autonomous",
+            "x": 235,
+            "y": 693,
+            "w": 102,
+            "h": 40,
+            "right": 337,
+            "bottom": 733,
+            "direction": "rtl",
+            "visible": true
+          },
+          {
+            "sel": "#v3-permission",
+            "text": "Auto Manual Full Admin Access",
+            "x": 69,
+            "y": 693,
+            "w": 133,
+            "h": 40,
+            "right": 202,
+            "bottom": 733,
+            "direction": "rtl",
+            "visible": true
+          },
+          {
+            "sel": "#v3-goal-button",
+            "text": "◎ Goal",
+            "x": 310.9,
+            "y": 737,
+            "w": 58.1,
+            "h": 32,
+            "right": 369,
+            "bottom": 769,
+            "direction": "rtl",
+            "visible": true
+          }
+        ],
+        "goalButton": {
+          "text": "◎ Goal",
+          "w": 58,
+          "h": 32
+        },
+        "goalDirection": "rtl"
+      },
+      "queueText": "QUEUE 1 running · 1 queued · 1 waiting ▾ #1 In Progress Streaming snapshot AUTO Owner · UX Mobile Polish Synthetic Owner Stream a synthetic markdown response one chunk at a time. Edit ? Send now ? Delete ? Running — never edited in place. #2 Pending UX Live Pending Synthetic Prompt AUTO Owner · UX Mobile Polish Synthetic Owner Synthetic queued prompt for the inline queue Edit ? توجيه… ? Send now ? Delete ?"
+    },
+    {
+      "file": "before-narrow-light-en.png",
+      "path": "reports/evidence/v10-ux-mobile-polish/before-narrow-light-en.png",
+      "sha256": "4f7334ca0e6a90f3a25a0cc1d9f0906dc534de75661bc295e09258a73fd1550d",
+      "bytes": 54126,
+      "theme": "light",
+      "locale": "en",
+      "direction": "ltr",
+      "viewportName": "narrow",
+      "viewport": {
+        "width": 320,
+        "height": 700
+      },
+      "docOverflow": 0,
+      "docScrollWidth": 320,
+      "rootClientWidth": 320,
+      "viewOverflow": 0,
+      "lang": "en",
+      "dir": "ltr",
+      "topbar": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 57,
+        "right": 320,
+        "bottom": 57
+      },
+      "title": {
+        "text": "Chat",
+        "x": 78,
+        "y": 9,
+        "w": 11.8,
+        "h": 38.1,
+        "right": 89.8,
+        "bottom": 47,
+        "lineCount": 4,
+        "lines": [
+          {
+            "x": 78,
+            "y": 8,
+            "w": 12,
+            "h": 20
+          },
+          {
+            "x": 78,
+            "y": 27,
+            "w": 11,
+            "h": 20
+          },
+          {
+            "x": 78,
+            "y": 27,
+            "w": 11,
+            "h": 20
+          },
+          {
+            "x": 78,
+            "y": 46,
+            "w": 10,
+            "h": 20
+          },
+          {
+            "x": 78,
+            "y": 65,
+            "w": 6,
+            "h": 20
+          }
+        ],
+        "font": "600 17px / 19.04px Georgia, \"Times New Roman\", serif",
+        "lineHeight": "19.04px",
+        "overflowWrap": "anywhere",
+        "scrollWidth": 27,
+        "clientWidth": 12,
+        "trackWidth": 0,
+        "overlapsControls": true,
+        "trackRight": 78,
+        "controlsLeft": 85
+      },
+      "topbarControls": [
+        {
+          "id": "v3-menu",
+          "w": 44,
+          "h": 44
+        },
+        {
+          "id": "v3-emergency-open",
+          "w": 33,
+          "h": 32
+        },
+        {
+          "id": "help-q",
+          "w": 24,
+          "h": 24
+        },
+        {
+          "id": "v3-project-select",
+          "w": 84,
+          "h": 44
+        },
+        {
+          "id": "v3-palette-open",
+          "w": 44,
+          "h": 44
+        },
+        {
+          "id": "v3-help-open-header",
+          "w": 44,
+          "h": 44
+        }
+      ],
+      "topbarLogoVisible": false,
+      "helpHeaderVisible": true,
+      "headerHelpQVisible": true,
+      "projectSelect": {
+        "x": 153,
+        "y": 6,
+        "w": 84,
+        "h": 44,
+        "right": 237,
+        "bottom": 50,
+        "value": "p_18a59fa3",
+        "label": "UX Live Evidence Project",
+        "direction": "ltr",
+        "visible": true,
+        "labelText": "Project"
+      },
+      "controls": {
+        "visible": 6,
+        "under24": 0,
+        "under44": [
+          "v3-emergency-open",
+          "help-q"
+        ]
+      },
+      "chips": {
+        "queueCounts": {
+          "text": "1 running · 1 queued · 1 waiting",
+          "direction": "ltr",
+          "bdiDir": null,
+          "bdiDirection": null,
+          "x": 69.1,
+          "y": 346,
+          "w": 186.3,
+          "h": 22,
+          "right": 255.4,
+          "bottom": 368
+        },
+        "goalProgress": [
+          {
+            "text": "0% verified",
+            "direction": "ltr",
+            "bdiDir": null,
+            "bdiDirection": null,
+            "x": 204.6,
+            "y": 343.8,
+            "w": 76.9,
+            "h": 22,
+            "right": 281.5,
+            "bottom": 365.8
+          },
+          {
+            "text": "0% verified",
+            "direction": "ltr",
+            "bdiDir": null,
+            "bdiDirection": null,
+            "x": 204.6,
+            "y": 831.5,
+            "w": 76.9,
+            "h": 22,
+            "right": 281.5,
+            "bottom": 853.5
+          },
+          {
+            "text": "0% verified",
+            "direction": "ltr",
+            "bdiDir": null,
+            "bdiDirection": null,
+            "x": 20,
+            "y": 109,
+            "w": 76.9,
+            "h": 22,
+            "right": 96.9,
+            "bottom": 131
+          },
+          {
+            "text": "0% verified",
+            "direction": "ltr",
+            "bdiDir": null,
+            "bdiDirection": null,
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0,
+            "right": 0,
+            "bottom": 0
+          },
+          {
+            "text": "0% verified",
+            "direction": "ltr",
+            "bdiDir": null,
+            "bdiDirection": null,
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0,
+            "right": 0,
+            "bottom": 0
+          }
+        ],
+        "toolsBadge": {
+          "text": "0 of 0 available",
+          "direction": "ltr",
+          "unicodeBidi": "normal",
+          "x": 81.1,
+          "y": 644.2,
+          "w": 102.7,
+          "h": 19.6,
+          "right": 183.8,
+          "bottom": 663.8
+        }
+      },
+      "composer": {
+        "box": {
+          "x": 8,
+          "y": 679,
+          "w": 304,
+          "h": 216,
+          "right": 312,
+          "bottom": 895
+        },
+        "bar": {
+          "x": 21,
+          "y": 752,
+          "w": 278,
+          "h": 134,
+          "right": 299,
+          "bottom": 886
+        },
+        "left": {
+          "x": 21,
+          "y": 752,
+          "w": 278,
+          "h": 86,
+          "right": 299,
+          "bottom": 838
+        },
+        "right": {
+          "x": 222,
+          "y": 842,
+          "w": 77,
+          "h": 44,
+          "right": 299,
+          "bottom": 886
+        },
+        "placeholder": "Message Shall…  / for commands, ⇧↵ for a new line",
+        "placeholderLines": 2,
+        "selects": [
+          {
+            "sel": "#v3-mode",
+            "text": "Ask Think Plan Execute Review Research Discuss Autonomous",
+            "x": 53,
+            "y": 754,
+            "w": 102,
+            "h": 40,
+            "right": 155,
+            "bottom": 794,
+            "direction": "ltr",
+            "visible": true
+          },
+          {
+            "sel": "#v3-permission",
+            "text": "Auto Manual Full Admin Access",
+            "x": 21,
+            "y": 798,
+            "w": 133,
+            "h": 40,
+            "right": 154,
+            "bottom": 838,
+            "direction": "ltr",
+            "visible": true
+          },
+          {
+            "sel": "#v3-goal-button",
+            "text": "◎ Goal",
+            "x": 187,
+            "y": 802,
+            "w": 58.1,
+            "h": 32,
+            "right": 245.1,
+            "bottom": 834,
+            "direction": "ltr",
+            "visible": true
+          }
+        ],
+        "goalButton": {
+          "text": "◎ Goal",
+          "w": 58,
+          "h": 32
+        },
+        "goalDirection": "ltr"
+      },
+      "queueText": "QUEUE 1 running · 1 queued · 1 waiting ▾ #1 In Progress Streaming snapshot AUTO Owner · UX Mobile Polish Synthetic Owner Stream a synthetic markdown response one chunk at a time. Edit ? Send now ? Delete ? Running — never edited in place. #2 Pending UX Live Pending Synthetic Prompt AUTO Owner · UX Mobile Polish Synthetic Owner Synthetic queued prompt for the inline queue Edit ? Steer… ? Send now ? Delete ?"
+    },
+    {
+      "file": "before-narrow-dark-ar.png",
+      "path": "reports/evidence/v10-ux-mobile-polish/before-narrow-dark-ar.png",
+      "sha256": "b0601e3b7216156829e6580f66dbe8a1f1dec4364ce2a434ced26cc6fc525d40",
+      "bytes": 54836,
+      "theme": "dark",
+      "locale": "ar",
+      "direction": "rtl",
+      "viewportName": "narrow",
+      "viewport": {
+        "width": 320,
+        "height": 700
+      },
+      "docOverflow": 0,
+      "docScrollWidth": 320,
+      "rootClientWidth": 320,
+      "viewOverflow": 0,
+      "lang": "ar",
+      "dir": "rtl",
+      "topbar": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 57,
+        "right": 320,
+        "bottom": 57
+      },
+      "title": {
+        "text": "المحادثة",
+        "x": 233.1,
+        "y": 9,
+        "w": 8.9,
+        "h": 38.1,
+        "right": 242,
+        "bottom": 47,
+        "lineCount": 7,
+        "lines": [
+          {
+            "x": 234,
+            "y": 8,
+            "w": 8,
+            "h": 20
+          },
+          {
+            "x": 235,
+            "y": 27,
+            "w": 7,
+            "h": 20
+          },
+          {
+            "x": 235,
+            "y": 27,
+            "w": 7,
+            "h": 20
+          },
+          {
+            "x": 233,
+            "y": 46,
+            "w": 9,
+            "h": 20
+          },
+          {
+            "x": 238,
+            "y": 65,
+            "w": 4,
+            "h": 20
+          },
+          {
+            "x": 236,
+            "y": 84,
+            "w": 6,
+            "h": 20
+          },
+          {
+            "x": 237,
+            "y": 103,
+            "w": 5,
+            "h": 20
+          },
+          {
+            "x": 235,
+            "y": 122,
+            "w": 7,
+            "h": 20
+          }
+        ],
+        "font": "600 17px / 19.04px Georgia, \"Times New Roman\", serif",
+        "lineHeight": "19.04px",
+        "overflowWrap": "anywhere",
+        "scrollWidth": 23,
+        "clientWidth": 9,
+        "trackWidth": 0,
+        "overlapsControls": true,
+        "trackRight": 242,
+        "controlsLeft": -11
+      },
+      "topbarControls": [
+        {
+          "id": "v3-menu",
+          "w": 44,
+          "h": 44
+        },
+        {
+          "id": "v3-emergency-open",
+          "w": 33,
+          "h": 32
+        },
+        {
+          "id": "help-q",
+          "w": 24,
+          "h": 24
+        },
+        {
+          "id": "v3-project-select",
+          "w": 84,
+          "h": 44
+        },
+        {
+          "id": "v3-palette-open",
+          "w": 44,
+          "h": 44
+        },
+        {
+          "id": "v3-help-open-header",
+          "w": 44,
+          "h": 44
+        }
+      ],
+      "topbarLogoVisible": false,
+      "helpHeaderVisible": true,
+      "headerHelpQVisible": true,
+      "projectSelect": {
+        "x": 83,
+        "y": 6,
+        "w": 84,
+        "h": 44,
+        "right": 167,
+        "bottom": 50,
+        "value": "p_18a59fa3",
+        "label": "UX Live Evidence Project",
+        "direction": "rtl",
+        "visible": true,
+        "labelText": "Project"
+      },
+      "controls": {
+        "visible": 6,
+        "under24": 0,
+        "under44": [
+          "v3-emergency-open",
+          "help-q"
+        ]
+      },
+      "chips": {
+        "queueCounts": {
+          "text": "1 running · 1 queued · 1 waiting",
+          "direction": "rtl",
+          "bdiDir": null,
+          "bdiDirection": null,
+          "x": 64.6,
+          "y": 346,
+          "w": 186.3,
+          "h": 22,
+          "right": 250.9,
+          "bottom": 368
+        },
+        "goalProgress": [
+          {
+            "text": "0% verified",
+            "direction": "rtl",
+            "bdiDir": null,
+            "bdiDirection": null,
+            "x": 34.4,
+            "y": 343.8,
+            "w": 77,
+            "h": 22,
+            "right": 111.4,
+            "bottom": 365.8
+          },
+          {
+            "text": "0% verified",
+            "direction": "rtl",
+            "bdiDir": null,
+            "bdiDirection": null,
+            "x": 34.4,
+            "y": 831.5,
+            "w": 77,
+            "h": 22,
+            "right": 111.4,
+            "bottom": 853.5
+          },
+          {
+            "text": "0% verified",
+            "direction": "rtl",
+            "bdiDir": null,
+            "bdiDirection": null,
+            "x": 223,
+            "y": 109,
+            "w": 77,
+            "h": 22,
+            "right": 300,
+            "bottom": 131
+          },
+          {
+            "text": "0% verified",
+            "direction": "rtl",
+            "bdiDir": null,
+            "bdiDirection": null,
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0,
+            "right": 0,
+            "bottom": 0
+          },
+          {
+            "text": "0% verified",
+            "direction": "rtl",
+            "bdiDir": null,
+            "bdiDirection": null,
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0,
+            "right": 0,
+            "bottom": 0
+          }
+        ],
+        "toolsBadge": {
+          "text": "0 of 0 available",
+          "direction": "rtl",
+          "unicodeBidi": "normal",
+          "x": 136.2,
+          "y": 644.2,
+          "w": 102.7,
+          "h": 19.6,
+          "right": 238.9,
+          "bottom": 663.8
+        }
+      },
+      "composer": {
+        "box": {
+          "x": 8,
+          "y": 679,
+          "w": 304,
+          "h": 193,
+          "right": 312,
+          "bottom": 872
+        },
+        "bar": {
+          "x": 21,
+          "y": 729,
+          "w": 278,
+          "h": 134,
+          "right": 299,
+          "bottom": 863
+        },
+        "left": {
+          "x": 21,
+          "y": 729,
+          "w": 278,
+          "h": 86,
+          "right": 299,
+          "bottom": 815
+        },
+        "right": {
+          "x": 21,
+          "y": 819,
+          "w": 77,
+          "h": 44,
+          "right": 98,
+          "bottom": 863
+        },
+        "placeholder": "راسل Shall…  / للأوامر، ⇧↵ لسطر جديد",
+        "placeholderLines": 1,
+        "selects": [
+          {
+            "sel": "#v3-mode",
+            "text": "Ask Think Plan Execute Review Research Discuss Autonomous",
+            "x": 165,
+            "y": 731,
+            "w": 102,
+            "h": 40,
+            "right": 267,
+            "bottom": 771,
+            "direction": "rtl",
+            "visible": true
+          },
+          {
+            "sel": "#v3-permission",
+            "text": "Auto Manual Full Admin Access",
+            "x": 166,
+            "y": 775,
+            "w": 133,
+            "h": 40,
+            "right": 299,
+            "bottom": 815,
+            "direction": "rtl",
+            "visible": true
+          },
+          {
+            "sel": "#v3-goal-button",
+            "text": "◎ Goal",
+            "x": 74.9,
+            "y": 779,
+            "w": 58.1,
+            "h": 32,
+            "right": 133,
+            "bottom": 811,
+            "direction": "rtl",
+            "visible": true
+          }
+        ],
+        "goalButton": {
+          "text": "◎ Goal",
+          "w": 58,
+          "h": 32
+        },
+        "goalDirection": "rtl"
+      },
+      "queueText": "QUEUE 1 running · 1 queued · 1 waiting ▾ #1 In Progress Streaming snapshot AUTO Owner · UX Mobile Polish Synthetic Owner Stream a synthetic markdown response one chunk at a time. Edit ? Send now ? Delete ? Running — never edited in place. #2 Pending UX Live Pending Synthetic Prompt AUTO Owner · UX Mobile Polish Synthetic Owner Synthetic queued prompt for the inline queue Edit ? توجيه… ? Send now ? Delete ?"
+    }
+  ],
+  "metrics": {
+    "screenshots": 6,
+    "viewports": [
+      "390x844",
+      "320x700"
+    ],
+    "after": false
+  },
+  "errors": {
+    "pageErrors": [],
+    "consoleErrors": [],
+    "failedRequests": [],
+    "serverErrors": []
+  },
+  "requestOrigins": {
+    "allowedOrigins": [
+      "http://127.0.0.1:61679",
+      "http://127.0.0.1:61680"
+    ],
+    "counts": {
+      "http://127.0.0.1:61679": 377,
+      "http://127.0.0.1:61680": 1
+    },
+    "externalBlocked": []
+  },
+  "limits": [
+    "No full npm test, parallel browser suite, real account, live credential, external network, deployment, Kiorly access or spend.",
+    "No live model/provider/Ollama call: prompt output/status is a synthetic temp-SQLite update after real prompt creation.",
+    "CSS viewport emulation only (390×844); no physical phone, OS text scale, screen reader or axe pass is claimed.",
+    "Arabic enables the shipped locale/RTL shell; detailed UI/form copy remains English by the app’s existing foundation."
+  ]
+}
