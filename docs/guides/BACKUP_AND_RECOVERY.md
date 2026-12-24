@@ -16,7 +16,7 @@ Backups were written under `~/Library/Application Support/shall-control-center/b
 - SQLite `integrity_check` ok on source and target; identical table counts before migration; 56 tables.
 - 33 attachment files (7,984 bytes) copied and SHA-256 verified.
 - Applied migration `0011_safe_execution`; target manifest at `.../data/data-migration-manifest.json`.
-- Legacy source files were not modified or deleted. Rollback: stop runtime and set `SHALL_DATA_DIR` to the legacy data dir (or restore the verified snapshot), then restart.
+- Legacy source files were not modified or deleted. Rollback: stop runtime and point the data directory at the legacy data dir — CLI runs use canonical `VANTHOR_DATA_DIR` (legacy fallback `SHALL_DATA_DIR`); a directly launched server uses `SHALL_DATA_DIR` — or restore the verified snapshot, then restart.
 - Pre-0012 snapshot saved at `.../backups/pre-maturation-2026-12-21T064500Z/shall-control-center-before-0012.sqlite`.
 - Idempotent workspace script then applied `0012_agent_discovery_handoff` to the target.
 

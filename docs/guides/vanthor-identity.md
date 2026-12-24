@@ -102,32 +102,62 @@ name, label it “legacy name (compatibility alias)” in the same sentence.
 Historical records are preserved, not rewritten. Add a new forward-dated note
 or workstream when status changes instead of editing an old dated record.
 
-## Stable identifiers that must not change
+## Identifiers: canonical names and stable compatibility names
 
-Renaming the product does not rename packages, commands, routes, environment
-variables, headers, data, storage paths, bundle identifiers or wire formats.
-These names remain exactly as written in code and existing configuration:
+The rename does not justify a blind global replacement. A small set of
+compatibility-facing command and CLI-configuration names now has a canonical
+Vanthor spelling with a legacy fallback; everything else stays exactly as
+written in code and existing configuration.
 
-| Area | Stable identifiers (unchanged) |
+### Canonical now, legacy form still accepted
+
+| Canonical | Legacy compatibility form | Rule |
+|---|---|---|
+| `vanthor` | `shall-control-center` (deprecated alias); `node scripts/shall.mjs …` (still works) | `vanthor` is the command shown by `--help`. The alias runs the same launcher and command set and prints a deprecation notice to stderr (suppressed with `--json`). |
+| `VANTHOR_DATA_DIR` | `SHALL_DATA_DIR` | Data directory override. |
+| `VANTHOR_STATE_DIR` | `SHALL_STATE_DIR` | Base for `data/`, `run/`, `logs/` when DATA_DIR is not set. |
+| `VANTHOR_RUN_DIR` | `SHALL_RUN_DIR` | Explicit run directory (PID + lock files). |
+| `VANTHOR_LOG_DIR` | `SHALL_LOG_DIR` | Explicit log directory. |
+| `VANTHOR_HOST` | `SHALL_HOST` | Default loopback host. |
+| `VANTHOR_PROFILE_CONFIG` | `SHALL_PROFILE_CONFIG` | Runtime profile config path. |
+
+`VANTHOR_*` wins when it is present, **even when its value is the empty
+string**; the legacy `SHALL_*` name applies only when the canonical variable is
+absent. **Only these six CLI configuration variables are aliased.** Other
+`SHALL_*` names stay legacy-only, including secret/selector variables
+(`SHALL_API_TOKEN`, `SHALL_ALLOW_REMOTE`, `SHALL_BACKUP_PASSPHRASE`,
+`SHALL_GOOGLE_CLIENT_*`), `SHALL_COCKPIT_AUTOSTART`, `PORT` and the profile-file
+keys `SHALL_ROOT`, `SHALL_NODE_BIN`, `SHALL_PORT`. No `VANTHOR_*` spellings for
+those are implemented.
+
+The root package name is `vanthor`; its `bin` exposes both `vanthor`
+(canonical) and `shall-control-center` (deprecated alias). The CLI passes
+resolved values to the child runtime under its unchanged legacy variable names
+(`SHALL_DATA_DIR`, `SHALL_HOST`, `PORT`, `SHALL_COCKPIT_AUTOSTART`).
+
+### Stable identifiers unchanged
+
+| Area | Stable identifiers |
 |---|---|
-| Packages and imports | `@shall/*`, `packages/shall-*` (e.g. `@shall/shall-store`, `packages/shall-providers/src/discovery.js`) |
-| Commands and scripts | `scripts/shall.mjs`, `scripts/ensure-shall-workspace.mjs`, `make start`/`make stop`/`make status`/`make doctor` |
-| Security and configuration environment variables | `SHALL_API_TOKEN`, `SHALL_ALLOW_REMOTE`, `SHALL_BACKUP_PASSPHRASE`, `SHALL_DATA_DIR`, `SHALL_ROOT`, `SHALL_HOST`, `SHALL_PORT`, `SHALL_NODE_BIN`, `SHALL_AGENT_ADAPTERS_FILE` and the other `SHALL_*` variables |
-| Security headers and trust boundary | `x-shall-token`, `X-Shall-Api-Token` (header name `x-shall-token`), `x-shall-runtime` |
+| Workspace packages and imports | `@shall/*`, `packages/shall-*` (e.g. `@shall/shall-store`, `packages/shall-providers/src/discovery.js`) |
+| Script paths | `scripts/shall.mjs`, `scripts/ensure-shall-workspace.mjs`, and the `make start`/`make stop`/`make status`/`make doctor` targets that call them |
+| Security and secret-bearing identifiers | `SHALL_API_TOKEN`, `SHALL_ALLOW_REMOTE`, `SHALL_BACKUP_PASSPHRASE`, `x-shall-token`, `X-Shall-Api-Token` (header name `x-shall-token`), `x-shall-runtime`; `SHALL_GOOGLE_CLIENT_ID`/`_SECRET`/`_REDIRECT_URI` and other secret/selector names remain legacy-only |
+| Legacy-only runtime/config names | `SHALL_ROOT`, `SHALL_NODE_BIN`, `SHALL_PORT` (profile file keys), `PORT`, `SHALL_COCKPIT_AUTOSTART`, and the child-process `SHALL_DATA_DIR`/`SHALL_HOST` contract |
+| Other environment variables | all non-aliased `SHALL_*` names, including `SHALL_MARKETPLACE`, `SHALL_AGENT_ADAPTERS_FILE`, `SHALL_WORKTREE_ROOT` and the scheduler/resource variables |
 | Routes and API surface | all `/api/v1/...` routes; API request/response field names |
 | Data, storage and formats | `~/Library/Application Support/shall-control-center/`, `~/Library/Logs/Shall Control Center/`, `shall.v3.*` browser keys, `shall-handoff-v1`, `shall-context-package`, `shall-control-center.db` |
 | App and bundle identity | bundle id `com.shall.controlcenter.personal`, host `ShallHost`, `Shall.icns`, the currently installed `Shall Control Center.app` bundle name |
 | Repository, flags and skills | repository `mshall/shall-control-center`, the `SHALL_MARKETPLACE` feature flag, the installed skill id `shall-marketplace` (display name: Vanthor Marketplace) |
-| Runtime health identifier | the health `app` field value `Shall Control Center` |
+| Runtime health identifier | the health `app` field: the CLI accepts canonical `Vanthor` and the legacy `Shall Control Center` channel value |
 
-**Security identifiers are explicitly unchanged.** In particular
-`SHALL_API_TOKEN`, `SHALL_ALLOW_REMOTE`, `x-shall-token` /
-`X-Shall-Api-Token`, `x-shall-runtime`, `SHALL_BACKUP_PASSPHRASE`,
-`SHALL_DATA_DIR` and `SHALL_ROOT` keep their existing names, spelling and
-meaning. Changing any of them is a breaking configuration/security migration
-that needs its own reviewed dual-read/deprecation plan — not a documentation
-rename. The security policy is in
-[`SECURITY.md`](../../SECURITY.md) and
+**Security identifiers are explicitly unchanged and are not aliased.** In
+particular `SHALL_API_TOKEN`, `SHALL_ALLOW_REMOTE`, `x-shall-token` /
+`X-Shall-Api-Token`, `x-shall-runtime` and `SHALL_BACKUP_PASSPHRASE` keep their
+existing names, spelling and meaning. No `VANTHOR_*` security alias exists.
+Changing any of them is a breaking
+configuration/security migration that needs its own reviewed
+dual-read/deprecation plan — not a documentation rename. The security policy is
+in [`SECURITY.md`](../../SECURITY.md) and
 [`SECURITY_AND_PRIVACY.md`](SECURITY_AND_PRIVACY.md).
 
 ## Migration guidance
@@ -137,8 +167,10 @@ rename. The security policy is in
    literal identifiers, commands and links intact.
 2. **Do not run a blind global replacement.** A find/replace of “Shall” would
    corrupt `SHALL_*` variables, `@shall/*` imports, `scripts/shall.mjs`,
-   storage paths, routes, headers and wire formats. Replace visible product
-   names in prose only, with review.
+   storage paths, routes, headers and wire formats; a blanket `SHALL_` →
+   `VANTHOR_` rename is also wrong because only the six CLI configuration
+   variables in `OPERATIONS_CLI.md` are aliased. Replace visible product names
+   in prose only, with review.
 3. **No data migration is needed for the name change.** Do not move or rename
    the data directory, database, logs, localStorage keys, session cookies or
    any stored value. Existing installs and configuration keep working.

@@ -1,6 +1,6 @@
 # Vanthor security and privacy — current controls
 
-> **Naming:** Vanthor is the product name (Arabic **فانثور**); the legacy name “Shall Control Center” is a compatibility alias only. The security identifiers below — including `SHALL_API_TOKEN`, `SHALL_ALLOW_REMOTE`, `x-shall-token` / `X-Shall-Api-Token` and `x-shall-runtime` — are unchanged and must not be renamed. See [Vanthor identity and RTL usage](vanthor-identity.md).
+> **Naming:** Vanthor is the product name (Arabic **فانثور**); the legacy name “Shall Control Center” is a compatibility alias only. The security identifiers below — including `SHALL_API_TOKEN`, `SHALL_ALLOW_REMOTE`, `x-shall-token` / `X-Shall-Api-Token` and `x-shall-runtime` — are unchanged, legacy-only and must not be renamed. The CLI's six configuration overrides use canonical `VANTHOR_*` names with legacy `SHALL_*` fallback (see [Operations CLI](OPERATIONS_CLI.md)); secret-bearing names and headers are never aliased. See [Vanthor identity and RTL usage](vanthor-identity.md).
 
 ## Implemented and verified
 

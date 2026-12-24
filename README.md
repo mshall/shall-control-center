@@ -86,21 +86,25 @@ make test     # automated tests (all suites)
 make backup   # encrypted backup (set SHALL_BACKUP_PASSPHRASE first)
 ```
 
-Mutable SQLite/WAL, attachments and logs live at `~/Library/Application Support/shall-control-center/data/` by default (`SHALL_DATA_DIR` overrides). Legacy `data/` files were left untouched by the verified migration.
+The canonical direct CLI is `vanthor` (`vanthor --help`, `vanthor status`, `vanthor start`, …); `shall-control-center` is its deprecated compatibility alias and `node scripts/shall.mjs …` still works. See [Operations CLI](docs/guides/OPERATIONS_CLI.md).
+
+Mutable SQLite/WAL, attachments and logs live at `~/Library/Application Support/shall-control-center/data/` by default (`VANTHOR_DATA_DIR` overrides for CLI-managed runs; legacy fallback `SHALL_DATA_DIR`; a directly launched server reads `SHALL_DATA_DIR`). Legacy `data/` files were left untouched by the verified migration.
 
 ## Naming and compatibility
 
 **Vanthor** is the current product name; **فانثور** is the Arabic-localized name. Legacy names — **“Shall Control Center”**, **“Shall”**, and legacy surface names such as “Shall Marketplace” or “Shall Design System” — are **compatibility aliases only**, retained for historical records and stable technical identifiers. They are not current product names.
 
-The name change does not rename code, configuration, data, routes or security boundaries. These remain unchanged:
+The naming migration uses canonical `vanthor` spellings for the CLI and its six CLI configuration variables, with the legacy forms kept as fallback. It does not rename data, routes or security boundaries:
 
-- packages and imports: `@shall/*`, `packages/shall-*`
-- commands and scripts: `scripts/shall.mjs`, `scripts/ensure-shall-workspace.mjs`
-- environment variables, including security controls: `SHALL_API_TOKEN`, `SHALL_ALLOW_REMOTE`, `SHALL_DATA_DIR`, `SHALL_BACKUP_PASSPHRASE`, `SHALL_ROOT`, `SHALL_PORT`
-- security headers and trust boundary: `x-shall-token` / `X-Shall-Api-Token`, `x-shall-runtime`
+- canonical command: `vanthor` (the command shown by `--help`); `shall-control-center` is a deprecated compatibility alias and `node scripts/shall.mjs …` still works. Script paths `scripts/shall.mjs` and `scripts/ensure-shall-workspace.mjs` are unchanged.
+- canonical CLI configuration variables (legacy fallback): `VANTHOR_DATA_DIR` → `SHALL_DATA_DIR`, `VANTHOR_STATE_DIR` → `SHALL_STATE_DIR`, `VANTHOR_RUN_DIR` → `SHALL_RUN_DIR`, `VANTHOR_LOG_DIR` → `SHALL_LOG_DIR`, `VANTHOR_HOST` → `SHALL_HOST`, `VANTHOR_PROFILE_CONFIG` → `SHALL_PROFILE_CONFIG`. A canonical variable wins when present, even when empty; the legacy fallback applies only when the canonical variable is absent. These six are the only aliased variables.
+- security identifiers, explicitly unchanged and legacy-only: `SHALL_API_TOKEN`, `SHALL_ALLOW_REMOTE`, `SHALL_BACKUP_PASSPHRASE`, `x-shall-token` / `X-Shall-Api-Token`, `x-shall-runtime`. No `VANTHOR_*` security aliases are implemented.
+- legacy-only config/profile names: `SHALL_ROOT`, `SHALL_NODE_BIN`, `SHALL_PORT` (profile file keys), `PORT`, `SHALL_COCKPIT_AUTOSTART`, and the other non-aliased `SHALL_*` variables (e.g. `SHALL_MARKETPLACE`, `SHALL_AGENT_ADAPTERS_FILE`).
+- workspace packages and imports: `@shall/*`, `packages/shall-*`; the root package name is `vanthor`, with `bin` names `vanthor` and deprecated `shall-control-center`
 - storage and formats: `~/Library/Application Support/shall-control-center/`, `shall.v3.*` browser keys, `shall-handoff-v1`, `shall-context-package`
 - app identity: `Shall Control Center.app`, `ShallHost`, `Shall.icns`, bundle id `com.shall.controlcenter.personal`
 - repository, flags and skill ids: `mshall/shall-control-center`, `SHALL_MARKETPLACE`, `shall-marketplace` (display name Vanthor Marketplace)
+- runtime health `app` field: the CLI accepts canonical `Vanthor` and the legacy `Shall Control Center` channel value
 
 No database or data migration is required for the name change: the data directory, database name, localStorage keys and wire formats stay as they are. Historical records (dated audits, evidence, changelog and archived workstreams) are preserved verbatim. Full rules, language/RTL guidance and the legacy asset boundary: [`docs/guides/vanthor-identity.md`](docs/guides/vanthor-identity.md).
 

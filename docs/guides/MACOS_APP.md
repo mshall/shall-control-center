@@ -6,7 +6,7 @@
 
 - **Installed app:** `~/Applications/Shall Control Center.app` (native AppKit + WKWebView host `ShallHost`, bundle id `com.shall.controlcenter.personal`, version 3.1.0, legacy 53B icon as a compatibility asset, local ad-hoc signature verified by `codesign --verify --deep --strict`).
 - **Runtime profile:** `~/Applications/Shall Control Center.app/Contents/Resources/runtime-config` — `SHALL_ROOT` points to the active development checkout `~/Documents/Peraonal/Work/ShallControlCenter`, Node `/usr/local/bin/node`, port `3995`.
-- **Runtime authority:** `scripts/shall.mjs`; profile precedence explicit `--port` > profile `SHALL_PORT` > env `PORT` > generic 3985. A healthy managed runtime is reused; starting again with 3985 while profile runtime 3995 is healthy returns `alreadyRunning` (exit 3, actual 3995) and does not spawn another runtime.
+- **Runtime authority:** canonical `vanthor` CLI (implementation path `scripts/shall.mjs`; `shall-control-center` is the deprecated compatibility alias); profile precedence explicit `--port` > profile `SHALL_PORT` > env `PORT` > generic 3985. A healthy managed runtime is reused; starting again with 3985 while profile runtime 3995 is healthy returns `alreadyRunning` (exit 3, actual 3995) and does not spawn another runtime.
 - **Previous install preserved:** `~/Applications/.Shall Control Center.app.backup-20261221-221907-63853` (old browser-wrapper bundle). A generic rollback is: quit the current app, move the installed bundle aside, move the chosen backup back to `~/Applications/Shall Control Center.app`, and relaunch. Nothing outside ~/Applications or the separate old Chrome PWA was modified.
 - **Old Chrome shortcut:** `~/Applications/Chrome Apps.localized/Shall Control Center.app` and its existing Dock pin were left in place as rollback; the Dock pin still targets the Chrome shortcut. The native app is not yet the pinned Dock target.
 - **Logs:** `~/Library/Logs/Shall Control Center/native-host.log` (host) and `~/Library/Application Support/shall-control-center/logs/local-runtime.log` (runtime).
@@ -36,6 +36,7 @@ The actual pinned Dock icon is still the old Chrome app shortcut. To finish the 
 
 - Rebuild native host: `bash scripts/build-macos-native-host.sh` (outputs ad-hoc staging under `packaging/macos/native/build`).
 - Reinstall/upgrade safely: `bash scripts/install-macos-app.sh` (stages and validates before replacing; backup created; no deletion of unrelated apps).
-- CLI status: `node scripts/shall.mjs status --profile-config "$HOME/Applications/Shall Control Center.app/Contents/Resources/runtime-config" --json`.
-- Stop only the verified profile runtime: `node scripts/shall.mjs stop --profile-config "$HOME/Applications/Shall Control Center.app/Contents/Resources/runtime-config" --json`.
+- CLI status: `vanthor status --profile-config "$HOME/Applications/Shall Control Center.app/Contents/Resources/runtime-config" --json`.
+- Stop only the verified profile runtime: `vanthor stop --profile-config "$HOME/Applications/Shall Control Center.app/Contents/Resources/runtime-config" --json`.
+- The equivalent legacy invocation `node scripts/shall.mjs …` accepts the same arguments. The profile-path variable is canonical `VANTHOR_PROFILE_CONFIG` with legacy `SHALL_PROFILE_CONFIG` fallback; the profile file’s `SHALL_ROOT`, `SHALL_NODE_BIN` and `SHALL_PORT` keys remain the unchanged legacy format.
 - If node/checkout move, update profile values via the installer or edit `runtime-config` using the documented `SHALL_ROOT='…'`, `SHALL_NODE_BIN='…'`, `SHALL_PORT='3995'` format; the host rejects malformed/unknown values and safe-expands nothing.

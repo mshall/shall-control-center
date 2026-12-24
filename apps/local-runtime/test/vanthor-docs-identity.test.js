@@ -17,7 +17,7 @@ const TAGLINE = 'Intelligence. Under Your Command.';
 const LEGACY_VISIBLE = /\bShall\b/;
 const COMPAT_CONTEXT = /\b(?:legacy|compatib\w*|migrat\w*|historical|formerly|previously|previous|deprecated|renam\w*|replacement|replaced|alias(?:es)?)\b/i;
 
-const OWNED_TOP = ['README.md', 'SECURITY.md', 'CONTRIBUTING.md', 'CODE_OF_CONDUCT.md', 'DELIVERY.md'];
+const OWNED_TOP = ['AGENTS.md', 'README.md', 'SECURITY.md', 'CONTRIBUTING.md', 'CODE_OF_CONDUCT.md', 'DELIVERY.md'];
 const OWNED_GUIDES = readdirSync(join(ROOT, 'docs', 'guides'))
   .filter((name) => name.endsWith('.md'))
   .sort()
@@ -170,11 +170,56 @@ test('compatibility section keeps legacy names as aliases only and stable securi
   }
 });
 
+test('CLI identity documents canonical vanthor command and VANTHOR_* config vars with legacy fallback', () => {
+  const CLI_ENV = ['DATA_DIR', 'STATE_DIR', 'RUN_DIR', 'LOG_DIR', 'HOST', 'PROFILE_CONFIG'];
+  const cli = read('docs/guides/OPERATIONS_CLI.md');
+  const identity = read('docs/guides/vanthor-identity.md');
+  const readme = read('README.md');
+  const agents = read('AGENTS.md');
+  assert.match(cli, /Deprecated compatibility alias.*shall-control-center/i);
+  assert.match(cli, /present always wins.*even when its value is the empty string/i);
+  assert.match(cli, /Only these six CLI configuration variables are aliased/);
+  for (const suffix of CLI_ENV) {
+    const canonical = `VANTHOR_${suffix}`;
+    const legacy = `SHALL_${suffix}`;
+    for (const [file, text] of [['OPERATIONS_CLI.md', cli], ['vanthor-identity.md', identity], ['README.md', readme], ['AGENTS.md', agents]]) {
+      assert.ok(text.includes(canonical), `${file} missing canonical ${canonical}`);
+      assert.ok(text.includes(legacy), `${file} missing legacy fallback ${legacy}`);
+    }
+  }
+  for (const file of ['README.md', 'AGENTS.md', 'docs/guides/vanthor-identity.md', 'docs/guides/OPERATIONS_CLI.md', 'docs/guides/OWNER_QUICK_START.md', 'docs/guides/MACOS_APP.md']) {
+    const text = read(file);
+    assert.ok(text.includes('vanthor'), `${file} missing canonical vanthor command`);
+    assert.ok(text.includes('shall-control-center'), `${file} missing deprecated compatibility alias`);
+  }
+  // Only the six implemented CLI configuration aliases may be documented as VANTHOR_* names.
+  const tokens = new Set([...OWNED_DOCS.map(read).join('\n').matchAll(/\bVANTHOR_[A-Z0-9_]+\b/g)].map((m) => m[0]));
+  for (const token of tokens) {
+    assert.ok(CLI_ENV.map((suffix) => `VANTHOR_${suffix}`).includes(token), `unimplemented VANTHOR_* alias documented: ${token}`);
+  }
+  assert.deepEqual([...tokens].sort(), CLI_ENV.map((suffix) => `VANTHOR_${suffix}`).sort());
+  // Secret-bearing / selector / profile-format identifiers stay legacy-only and unchanged.
+  for (const token of ['SHALL_API_TOKEN', 'SHALL_ALLOW_REMOTE', 'SHALL_BACKUP_PASSPHRASE', 'SHALL_ROOT', 'SHALL_NODE_BIN', 'SHALL_PORT', 'PORT', 'SHALL_COCKPIT_AUTOSTART', 'SHALL_MARKETPLACE']) {
+    assert.ok(cli.includes(token), `OPERATIONS_CLI.md missing legacy-only identifier ${token}`);
+  }
+  assert.match(cli, /no such aliases are implemented/i);
+  assert.match(identity, /No `VANTHOR_\*` security alias exists/);
+});
+
 test('no destructive global replacement: stable identifiers, legacy assets and historical records survive', () => {
   for (const rel of ['scripts/shall.mjs', 'scripts/ensure-shall-workspace.mjs', 'packages/shall-store/package.json', 'apps/local-runtime/src/brand.js', 'brand/shall-53B/manifest.json', 'brand/shall-53B/shall-53B-mark.svg', 'brand/shall-logo/index.html', 'reports/evidence/v61-branding-qa-2026-12-21.json', 'docs/implementation/CURRENT_CHECKPOINT.md', 'CHANGELOG.md']) {
     assert.ok(has(rel), `stable or historical path was removed: ${rel}`);
   }
-  assert.equal(JSON.parse(read('package.json')).name, 'shall-control-center');
+  const rootPkg = JSON.parse(read('package.json'));
+  assert.equal(rootPkg.name, 'vanthor');
+  assert.equal(rootPkg.bin.vanthor, 'apps/local-runtime/bin/vanthor.mjs');
+  assert.equal(rootPkg.bin['shall-control-center'], 'apps/local-runtime/bin/vanthor.mjs');
+  const runtimePkg = JSON.parse(read('apps/local-runtime/package.json'));
+  assert.equal(runtimePkg.name, '@shall/local-runtime');
+  assert.equal(runtimePkg.bin.vanthor, './bin/vanthor.mjs');
+  assert.equal(runtimePkg.bin['shall-control-center'], './bin/vanthor.mjs');
+  assert.ok(has('apps/local-runtime/bin/vanthor.mjs'), 'missing canonical CLI launcher');
+  assert.ok(has('apps/local-runtime/src/vanthorIdentity.js'), 'missing canonical identity helper');
   assert.equal(JSON.parse(read('packages/shall-store/package.json')).name, '@shall/shall-store');
   const owned = OWNED_DOCS.map(read).join('\n');
   for (const bad of ['Vanthor_API_TOKEN', 'VANTHOR_API_TOKEN', 'Vanthor_DATA_DIR', 'x-vanthor-token', 'X-Vanthor-Token', 'x-vanthor-runtime', 'scripts/vanthor.mjs', '@vanthor/', 'packages/vanthor-', 'com.vanthor.', 'vanthor-control-center.db', 'Vanthor Control Center']) {
