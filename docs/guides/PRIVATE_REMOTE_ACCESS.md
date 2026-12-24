@@ -1,6 +1,6 @@
 # Private Remote Access — V3.0
 
-Access the same Shall workspace from a phone/tablet over a private network. **No public ports, no AWS, no paid relay and no paid domain are required.** The Mac remains the execution host.
+Access the same Vanthor workspace from a phone/tablet over a private network. **No public ports, no AWS, no paid relay and no paid domain are required.** The Mac remains the execution host.
 
 ## Architecture (implemented in this slice)
 
@@ -21,17 +21,17 @@ Choose the path that is authorized and costs nothing additional for your situati
 1. **Local network (LAN):** bind the relay to this Mac's private LAN address while the phone is on trusted Wi-Fi. No port forwarding.
 2. **Private mesh:** NetBird Free or Tailscale where your specific use qualifies under their current terms. Free plans may restrict commercial use — verify current terms before relying on one for commercial workloads.
 3. **Owner-managed overlay:** compatible WireGuard/VPN infrastructure you already operate.
-4. **Self-hosted optional:** existing authorized infrastructure; Shall does not provision billable resources.
+4. **Self-hosted optional:** existing authorized infrastructure; Vanthor does not provision billable resources.
 
 The relay refuses public binds (`assertPrivateBind`): loopback, RFC1918 LAN and Tailscale CGNAT ranges are accepted.
 
 ## Pairing journey
 
-1. On the Mac, start the runtime (`node scripts/shall.mjs start --port 3995` or `make start`) and start the relay:
+1. On the Mac, start the runtime (`vanthor start --port 3995` — legacy invocation path: `node scripts/shall.mjs start --port 3995` — or `make start`) and start the relay:
    ```
    SHALL_BIND=<private-ip-or-tailnet-ip> SHALL_RUNTIME_PORT=3995 npm --workspace @shall/remote-relay start
    ```
-   The relay reads the same local store as the runtime (`SHALL_DATA_DIR` or the platform app-support default).
+   The relay reads the same local store as the runtime (`SHALL_DATA_DIR` or the platform app-support default; CLI-managed runs can use canonical `VANTHOR_DATA_DIR` with legacy `SHALL_DATA_DIR` fallback).
 2. In the V3 workspace open **Remote Control** (`/v3#remote`), enter the relay address the phone can reach, choose a permission profile, and press **New pairing code**.
 3. Scan the QR (short-lived `/pair?code=…` URL) or enter the 8-character code on the phone.
 4. Confirm device name/profile. The code is single-use and expires after 15 minutes; the browser receives only the HttpOnly session cookie. There is no long-lived secret in the QR/URL.

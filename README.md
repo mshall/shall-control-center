@@ -1,13 +1,26 @@
-# Shall Control Center
+# Vanthor
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="brand/shall-53B/shall-53B-logo-dark.svg" />
-  <img src="brand/shall-53B/shall-53B-logo-light.svg" alt="Shall" width="238" height="76" />
+  <source media="(prefers-color-scheme: dark)" srcset="brand/vanthor/svg/vanthor-horizontal-dark.svg" />
+  <img src="brand/vanthor/svg/vanthor-horizontal-light.svg" alt="Vanthor — Collective symbol and Custom Futuristic wordmark" width="320" height="84" />
 </picture>
 
-**Personal AI Engineering Operating System** — multi-provider AI engineering · hybrid local/cloud intelligence · virtual engineering organizations · secure remote device execution · multi-cloud management · persistent project intelligence · technology-aware benchmarking · disaster recovery · safe self-development.
+**The Unified AI Operating Platform**
+
+**Intelligence. Under Your Command.**
+
+Vanthor is the unified AI operating platform for multi-provider AI engineering · hybrid local/cloud intelligence · virtual engineering organizations · secure remote device execution · multi-cloud management · persistent project intelligence · technology-aware benchmarking · disaster recovery · safe self-development.
 
 Local-first, provider-agnostic, model-agnostic, $0-additional-spending by default. Built on the MIT-licensed [Cezar](https://github.com/open-mercato/cezar) foundation (vendored, pinned — see `NOTICE`).
+
+**العربية:** **فانثور** — the Arabic product name. See [Vanthor identity and RTL usage](docs/guides/vanthor-identity.md).
+
+## Brand and identity
+
+- **Name:** Vanthor · **Arabic:** فانثور · **Positioning:** The Unified AI Operating Platform · **Tagline:** Intelligence. Under Your Command.
+- **Symbol:** the [Collective symbol](brand/vanthor/svg/vanthor-symbol.svg) · **Wordmark:** the [Custom Futuristic wordmark](brand/vanthor/svg/vanthor-wordmark.svg). Horizontal/vertical lockups, light/dark variants and app icons live under [`brand/vanthor/`](brand/vanthor/README.md).
+- **Authority:** visuals and placement rules are defined in [`brand/vanthor/brand-guidelines.md`](brand/vanthor/brand-guidelines.md); approved palette and semantic tokens are defined once in [`brand/vanthor/design-tokens.json`](brand/vanthor/design-tokens.json). Do not duplicate or override those values in docs.
+- **Language/RTL and compatibility:** see [`docs/guides/vanthor-identity.md`](docs/guides/vanthor-identity.md). English **Vanthor**; Arabic-localized copy **فانثور**; legacy names are compatibility aliases only; stable identifiers (including security settings) are unchanged.
 
 ## Status
 
@@ -44,8 +57,9 @@ See:
 - `docs/implementation/V6_IMPLEMENTATION_ROADMAP.md` — V6 phases and current partial status
 - `docs/implementation/V6_ACCEPTANCE_REGISTER.md` — 45 V6 acceptance/branding rows with scoped status and caveats (latest snapshot in the owner report)
 - `docs/guides/PRIVATE_REMOTE_ACCESS.md` — phone/tablet access setup
-- `brand/shall-53B/` — owner-approved 53B logo originals, versioned manifest, shared ShallLogo component and deterministic icon derivatives
-- `docs/guides/BRANDING.md` — sanitized branding guide, placement matrix, build command, evidence and rollback
+- [`brand/vanthor/`](brand/vanthor/README.md) — canonical Vanthor identity: Collective symbol, Custom Futuristic wordmark, lockups, palette tokens (`design-tokens.json`), guidelines and app icons
+- [`docs/guides/vanthor-identity.md`](docs/guides/vanthor-identity.md) — canonical name, Arabic/RTL usage, compatibility and migration rules
+- [`docs/guides/BRANDING.md`](docs/guides/BRANDING.md) — Vanthor branding guide and legacy asset boundary
 - `docs/guides/V6_PERMISSIONS.md` — Auto/Manual/Full Admin grant enforcement, expiry/revocation/audit and explicit model selection boundaries
 - `docs/guides/V6_GAME_STUDIO_FOUNDATION.md` — GDD approval/traceability, isolated design workspace, creative catalogue and non-charging budget/cost checks
 - `docs/guides/V6_REFERENCE_GAME.md` — playable Lantern Meadows web slice: controls, levels, save/restore, audio, EN/AR, variants, offline/FPS evidence and build boundaries
@@ -72,12 +86,32 @@ make test     # automated tests (all suites)
 make backup   # encrypted backup (set SHALL_BACKUP_PASSPHRASE first)
 ```
 
-Mutable SQLite/WAL, attachments and logs live at `~/Library/Application Support/shall-control-center/data/` by default (`SHALL_DATA_DIR` overrides). Legacy `data/` files were left untouched by the verified migration.
+The canonical direct CLI is `vanthor` (`vanthor --help`, `vanthor status`, `vanthor start`, …); `shall-control-center` is its deprecated compatibility alias and `node scripts/shall.mjs …` still works. See [Operations CLI](docs/guides/OPERATIONS_CLI.md).
+
+Mutable SQLite/WAL, attachments and logs live at `~/Library/Application Support/shall-control-center/data/` by default (`VANTHOR_DATA_DIR` overrides for CLI-managed runs; legacy fallback `SHALL_DATA_DIR`; a directly launched server reads `SHALL_DATA_DIR`). Legacy `data/` files were left untouched by the verified migration.
+
+## Naming and compatibility
+
+**Vanthor** is the current product name; **فانثور** is the Arabic-localized name. Legacy names — **“Shall Control Center”**, **“Shall”**, and legacy surface names such as “Shall Marketplace” or “Shall Design System” — are **compatibility aliases only**, retained for historical records and stable technical identifiers. They are not current product names.
+
+The naming migration uses canonical `vanthor` spellings for the CLI and its six CLI configuration variables, with the legacy forms kept as fallback. It does not rename data, routes or security boundaries:
+
+- canonical command: `vanthor` (the command shown by `--help`); `shall-control-center` is a deprecated compatibility alias and `node scripts/shall.mjs …` still works. Script paths `scripts/shall.mjs` and `scripts/ensure-shall-workspace.mjs` are unchanged.
+- canonical CLI configuration variables (legacy fallback): `VANTHOR_DATA_DIR` → `SHALL_DATA_DIR`, `VANTHOR_STATE_DIR` → `SHALL_STATE_DIR`, `VANTHOR_RUN_DIR` → `SHALL_RUN_DIR`, `VANTHOR_LOG_DIR` → `SHALL_LOG_DIR`, `VANTHOR_HOST` → `SHALL_HOST`, `VANTHOR_PROFILE_CONFIG` → `SHALL_PROFILE_CONFIG`. A canonical variable wins when present, even when empty; the legacy fallback applies only when the canonical variable is absent. These six are the only aliased variables.
+- security identifiers, explicitly unchanged and legacy-only: `SHALL_API_TOKEN`, `SHALL_ALLOW_REMOTE`, `SHALL_BACKUP_PASSPHRASE`, `x-shall-token` / `X-Shall-Api-Token`, `x-shall-runtime`. No `VANTHOR_*` security aliases are implemented.
+- legacy-only config/profile names: `SHALL_ROOT`, `SHALL_NODE_BIN`, `SHALL_PORT` (profile file keys), `PORT`, `SHALL_COCKPIT_AUTOSTART`, and the other non-aliased `SHALL_*` variables (e.g. `SHALL_MARKETPLACE`, `SHALL_AGENT_ADAPTERS_FILE`).
+- workspace packages and imports: `@shall/*`, `packages/shall-*`; the root package name is `vanthor`, with `bin` names `vanthor` and deprecated `shall-control-center`
+- storage and formats: `~/Library/Application Support/shall-control-center/`, `shall.v3.*` browser keys, `shall-handoff-v1`, `shall-context-package`
+- app identity: `Shall Control Center.app`, `ShallHost`, `Shall.icns`, bundle id `com.shall.controlcenter.personal`
+- repository, flags and skill ids: `mshall/shall-control-center`, `SHALL_MARKETPLACE`, `shall-marketplace` (display name Vanthor Marketplace)
+- runtime health `app` field: the CLI accepts canonical `Vanthor` and the legacy `Shall Control Center` channel value
+
+No database or data migration is required for the name change: the data directory, database name, localStorage keys and wire formats stay as they are. Historical records (dated audits, evidence, changelog and archived workstreams) are preserved verbatim. Full rules, language/RTL guidance and the legacy asset boundary: [`docs/guides/vanthor-identity.md`](docs/guides/vanthor-identity.md).
 
 ## Principles (non-negotiable)
 
 - **$0.00 additional spending** — paid APIs, cloud AI platforms, cloud workers and cloud GPU are disabled until explicitly authorized through a scoped, expiring confirmation.
 - **Local-first** — fully operational standalone; AWS relay and private networking are optional remote-access modes.
-- **Provider independence** — Kimi, Claude, Cursor, Codex, OpenCode and local models are replaceable execution engines; authoritative state lives in Shall Control Center.
+- **Provider independence** — Kimi, Claude, Cursor, Codex, OpenCode and local models are replaceable execution engines; authoritative state lives in Vanthor.
 - **No fabrication** — nothing is reported complete without verification evidence.
 - **Privacy** — private, invitation-only; tenant/project isolation enforced in the data layer, not the frontend.

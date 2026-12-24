@@ -30,8 +30,10 @@ absolute-path disclosures; `workspaceRef` is relative to the data directory.
 `GET/POST /api/v1/game-studio/creative-providers` exposes categories and truthful
 connection state:
 
-- **available locally:** Shall procedural canvas kit and Shall WebAudio
-  synthesis — original local code; no third-party assets or network.
+- **available locally:** the procedural canvas kit (`prov_shall_canvas`) and
+  WebAudio synthesis (`prov_shall_webaudio`) — original local code; no
+  third-party assets or network. Provider IDs and stored labels are stable
+  compatibility identifiers.
 - **catalog_only:** Owner-supplied asset import (not implemented) and
   owner-registered entries (recorded for planning; never presented connected).
 - **disabled:** external creative marketplace — no account, terms review or paid

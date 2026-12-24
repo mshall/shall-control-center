@@ -1,46 +1,77 @@
-# Shall Control Center — Operations CLI
+# Vanthor — Operations CLI
 
-`scripts/shall.mjs` is a user-space operations CLI for the local runtime. It can
-report status, start a detached runtime, stop the managed runtime, restart it,
-run read-only diagnostics, and tail the runtime log. It deliberately refuses
-broad process-name kills and only signals a PID from its own metadata file after
-checking that the PID's command line and health response belong to the runtime
-server in this checkout.
+> **Canonical command:** `vanthor` · **Deprecated compatibility alias:** `shall-control-center` · **Legacy invocation path (still works):** `node scripts/shall.mjs …`
+>
+> **Canonical CLI configuration variables:** `VANTHOR_DATA_DIR`, `VANTHOR_STATE_DIR`, `VANTHOR_RUN_DIR`, `VANTHOR_LOG_DIR`, `VANTHOR_HOST`, `VANTHOR_PROFILE_CONFIG`. Each accepts the legacy `SHALL_*` name as fallback — see [Command name and environment compatibility](#command-name-and-environment-compatibility). Product copy is **Vanthor** (Arabic **فانثور**). See [Vanthor identity and RTL usage](vanthor-identity.md).
 
-The CLI is standalone. It does not change existing `Makefile`, `package.json`,
-or runtime entry-point behavior.
+`vanthor` is the canonical user-space operations CLI for the local runtime; its
+implementation path stays `scripts/shall.mjs`. It can report status, start a
+detached runtime, stop the managed runtime, restart it, run read-only diagnostics,
+and tail the runtime log. It deliberately refuses broad process-name kills and
+only signals a PID from its own metadata file after checking that the PID's
+command line and health response belong to the runtime server in this checkout.
+
+`shall-control-center` is a deprecated compatibility alias for the same launcher
+and command set. `node scripts/shall.mjs …` also keeps working. All three accept
+the same commands, flags and exit codes described below.
 
 ## Quick start
 
 Run these from the repository root:
 
 ```bash
-node scripts/shall.mjs --help
-node scripts/shall.mjs doctor
-node scripts/shall.mjs status
-node scripts/shall.mjs start
-node scripts/shall.mjs status
-node scripts/shall.mjs logs --lines 50
-node scripts/shall.mjs stop
+vanthor --help
+vanthor doctor
+vanthor status
+vanthor start
+vanthor status
+vanthor logs --lines 50
+vanthor stop
 ```
 
+`vanthor` is the installed canonical bin (`package.json` → `apps/local-runtime/bin/vanthor.mjs`).
+From an unlinked checkout, use `node apps/local-runtime/bin/vanthor.mjs …` or the
+compatible implementation path `node scripts/shall.mjs …` with the same arguments.
+
 `start` prints the launch URL, for example `http://127.0.0.1:3985/`. The default
-host is `127.0.0.1`, and the preferred port comes from `--port`, then `PORT`,
-then `3985`. If the preferred port is busy, the server selects a later free port
-(up to 19 attempts) without terminating anything; the CLI records the actual
-bound port and reports it.
+host is `127.0.0.1`, and the preferred port comes from `--port`, then the
+profile's `SHALL_PORT`, then `PORT`, then `3985`. If the preferred port is busy,
+the server selects a later free port (up to 19 attempts) without terminating
+anything; the CLI records the actual bound port and reports it.
 
 Useful variations:
 
 ```bash
-node scripts/shall.mjs start --port 3990
-node scripts/shall.mjs start --host 127.0.0.1 --port 3990 --json
-node scripts/shall.mjs restart --port 3990
-node scripts/shall.mjs start --cockpit-autostart
-node scripts/shall.mjs stop --timeout 15000
-node scripts/shall.mjs doctor --port 3990
-node scripts/shall.mjs logs --lines 100
+vanthor start --port 3990
+vanthor start --host 127.0.0.1 --port 3990 --json
+vanthor restart --port 3990
+vanthor start --cockpit-autostart
+vanthor stop --timeout 15000
+vanthor doctor --port 3990
+vanthor logs --lines 100
 ```
+
+## Command name and environment compatibility
+
+Use the canonical `vanthor` command in new scripts and docs.
+
+| Name / variable | Status |
+| --- | --- |
+| `vanthor` | Canonical command, shown by `--help`. `--version` prints `Vanthor operations CLI <version>`; human messages use the `Vanthor` name and a `vanthor:` error prefix. |
+| `shall-control-center` | Deprecated compatibility alias for the same launcher and command set. Human invocations print a deprecation notice to stderr (suppressed with `--json`); stdout and exit codes are identical. |
+| `node scripts/shall.mjs …` | Legacy invocation path; still works and behaves the same. The file is also the implementation path. |
+| `VANTHOR_DATA_DIR` / `SHALL_DATA_DIR` | Data directory override. |
+| `VANTHOR_STATE_DIR` / `SHALL_STATE_DIR` | Base for `data/`, `run/`, `logs/` when DATA_DIR is not set. |
+| `VANTHOR_RUN_DIR` / `SHALL_RUN_DIR` | Explicit run directory (PID + lock files). |
+| `VANTHOR_LOG_DIR` / `SHALL_LOG_DIR` | Explicit log directory. |
+| `VANTHOR_HOST` / `SHALL_HOST` | Default loopback host. |
+| `VANTHOR_PROFILE_CONFIG` / `SHALL_PROFILE_CONFIG` | Runtime profile config path. |
+
+- `VANTHOR_*` is canonical and is checked first; the legacy `SHALL_*` fallback applies only when the canonical variable is absent. A canonical variable that is present always wins, **even when its value is the empty string**; explicit empty never falls through to the legacy name.
+- Only these six CLI configuration variables are aliased. Other `SHALL_*` names — including security and secret-bearing variables such as `SHALL_API_TOKEN`, `SHALL_ALLOW_REMOTE` and `SHALL_BACKUP_PASSPHRASE`, `SHALL_MARKETPLACE`, `SHALL_AGENT_ADAPTERS_FILE`, plus the headers `x-shall-token` / `X-Shall-Api-Token` / `x-shall-runtime` — are unchanged and stay legacy-only. Do not add `VANTHOR_*` spellings for them; no such aliases are implemented.
+- `PORT` is unchanged. The profile file's keys `SHALL_ROOT`, `SHALL_NODE_BIN`, `SHALL_PORT` remain the legacy profile format; only the profile-path environment variable has the `VANTHOR_PROFILE_CONFIG` alias. Port precedence is explicit `--port` > profile `SHALL_PORT` > `$PORT` > `3985`.
+- The child runtime still receives the resolved `SHALL_DATA_DIR` and `SHALL_HOST` variable names plus `PORT` and `SHALL_COCKPIT_AUTOSTART` — the existing child-process contract. `VANTHOR_DATA_DIR` and `VANTHOR_HOST` work through the CLI; a directly invoked server keeps using the runtime's legacy variable names.
+- `@shall/*` workspace package scopes stay unchanged. The root package name is `vanthor`; `package.json` exposes both bin names (`vanthor` canonical, `shall-control-center` deprecated) pointing at the same launcher, `apps/local-runtime/bin/vanthor.mjs`.
 
 ## Commands and exit codes
 
@@ -58,14 +89,15 @@ Global options:
 
 | Option | Meaning |
 | --- | --- |
-| `--port <n>` | Preferred port; `0` lets the OS assign one. Default: `$PORT` or `3985`. |
-| `--host <loopback>` | Loopback host to bind: `127.0.0.1`, `localhost`, `::1`, or another `127.x.x.x` address. Default: `$SHALL_HOST` or `127.0.0.1`. Non-loopback values are rejected. |
+| `--port <n>` | Preferred port; `0` lets the OS assign one. Precedence: `--port` > profile `SHALL_PORT` > `$PORT` > `3985`. |
+| `--host <loopback>` | Loopback host to bind: `127.0.0.1`, `localhost`, `::1`, or another `127.x.x.x` address. Default: `$VANTHOR_HOST`, then `$SHALL_HOST`, then `127.0.0.1`. Non-loopback values are rejected. |
+| `--profile-config <path>` | Runtime profile file. Default: `$VANTHOR_PROFILE_CONFIG`, then `$SHALL_PROFILE_CONFIG`. Its allowed keys are the legacy-format `SHALL_ROOT`, `SHALL_NODE_BIN`, `SHALL_PORT`. |
 | `--timeout <ms>` | Start health wait or stop wait in milliseconds (`100`–`300000`). Defaults: `30000` for start (slow iCloud/disk cold reads), `10000` for stop; restart uses the same value for both halves unless a function caller supplies separate values. |
 | `--cockpit-autostart` | `start`/`restart`: allow the runtime to auto-start the Cezar cockpit. Without this flag the child always gets `SHALL_COCKPIT_AUTOSTART=0`, even if the parent environment sets another value. |
 | `--force` | `stop`/`restart`: allow stopping when the health probe fails, provided the PID metadata and process command line still verify. It never bypasses command or metadata checks. It never broadens which PID can be signalled. |
 | `--lines <n>` | `logs`: trailing line count (`0`–`10000`, default `50`). |
 | `--json` | Print one machine-readable JSON object on stdout. Secrets from the environment are never dumped. |
-| `--version`, `-h`, `--help` | Print the CLI version or help and exit `0`. |
+| `--version`, `-h`, `--help` | Print the CLI version (`Vanthor operations CLI <version>`) or help and exit `0`. |
 
 Exit codes are `0` ok, `1` not running or check/start/stop failed, `2` usage or
 configuration error, `3` already running (duplicate `start` refusal), and `4`
@@ -87,24 +119,28 @@ Path overrides:
 
 | Variable | Effect |
 | --- | --- |
-| `SHALL_DATA_DIR` | Same override the runtime uses for its SQLite data and attachments. When set alone, it also contains `run/` and `logs/` so an isolated data directory gets an isolated PID file and log. |
-| `SHALL_STATE_DIR` | Base directory for `data/`, `run/`, and `logs/` when `SHALL_DATA_DIR` is not set; also acts as the base for run/log files when `SHALL_DATA_DIR` is set. |
-| `SHALL_RUN_DIR` | Explicit directory for the metadata and lock files. |
-| `SHALL_LOG_DIR` | Explicit directory for `local-runtime.log`. |
+| `VANTHOR_DATA_DIR` (fallback `SHALL_DATA_DIR`) | Same override the runtime uses for its SQLite data and attachments. When set alone, it also contains `run/` and `logs/` so an isolated data directory gets an isolated PID file and log. |
+| `VANTHOR_STATE_DIR` (fallback `SHALL_STATE_DIR`) | Base directory for `data/`, `run/`, and `logs/` when `DATA_DIR` is not set; also acts as the base for run/log files when `DATA_DIR` is set. |
+| `VANTHOR_RUN_DIR` (fallback `SHALL_RUN_DIR`) | Explicit directory for the metadata and lock files. |
+| `VANTHOR_LOG_DIR` (fallback `SHALL_LOG_DIR`) | Explicit directory for `local-runtime.log`. |
 | `PORT` | Preferred port when `--port` is not supplied. |
-| `SHALL_HOST` | Default loopback host when `--host` is not supplied. A non-loopback value is rejected by this CLI. |
+| `VANTHOR_HOST` (fallback `SHALL_HOST`) | Default loopback host when `--host` is not supplied. A non-loopback value is rejected by this CLI. |
+| `VANTHOR_PROFILE_CONFIG` (fallback `SHALL_PROFILE_CONFIG`) | Runtime profile file path. |
 
-Precedence for run/log locations is explicit `SHALL_RUN_DIR` / `SHALL_LOG_DIR`,
-then `SHALL_STATE_DIR`, then an explicit `SHALL_DATA_DIR`, then the platform
+Each canonical `VANTHOR_*` variable wins when it is present, even if empty; the
+legacy `SHALL_*` name is used only when the canonical variable is absent (see
+[Command name and environment compatibility](#command-name-and-environment-compatibility)).
+Precedence for run/log locations is explicit `VANTHOR_RUN_DIR` / `VANTHOR_LOG_DIR`,
+then `VANTHOR_STATE_DIR`, then an explicit `VANTHOR_DATA_DIR`, then the platform
 app-support root. The child process receives the resolved `SHALL_DATA_DIR`,
 `SHALL_HOST`, and `PORT`, so its database matches what the CLI reports.
 
 Isolated example:
 
 ```bash
-SHALL_DATA_DIR=/tmp/shall-ops-demo/data node scripts/shall.mjs start --port 3990
-SHALL_DATA_DIR=/tmp/shall-ops-demo/data node scripts/shall.mjs status
-SHALL_DATA_DIR=/tmp/shall-ops-demo/data node scripts/shall.mjs stop
+VANTHOR_DATA_DIR=/tmp/vanthor-ops-demo/data vanthor start --port 3990
+VANTHOR_DATA_DIR=/tmp/vanthor-ops-demo/data vanthor status
+VANTHOR_DATA_DIR=/tmp/vanthor-ops-demo/data vanthor stop
 ```
 
 Directories are created lazily by `start` (and by the lock for stop/restart),
@@ -119,9 +155,10 @@ never by `status`, `logs`, or `doctor`.
    `apps/local-runtime/src/server.js` is refused with exit `4`; nothing is
    signalled and the file is left untouched.
 3. If the recorded PID is alive, its command line matches, and
-   `GET /api/v1/health` returns the Shall health payload at the recorded port,
-   `start` refuses with exit `3`. It does not spawn a second server. A live but
-   unhealthy recorded process also refuses with exit `4`.
+   `GET /api/v1/health` returns a healthy runtime payload (`status: "ok"`;
+   `app` may be canonical `Vanthor` or the legacy `Shall Control Center` channel
+   value) at the recorded port, `start` refuses with exit `3`. It does not spawn
+   a second server. A live but unhealthy recorded process also refuses with exit `4`.
 4. Replaces metadata only for a dead-PID stale file (reported in the result),
    then spawns a detached child from this checkout with:
 
@@ -132,15 +169,17 @@ never by `status`, `logs`, or `doctor`.
    The child runs with the repository root as cwd. Its environment inherits the
    caller's environment plus resolved `SHALL_DATA_DIR`, `SHALL_HOST`, `PORT`, and
    either `SHALL_COCKPIT_AUTOSTART=0` (default) or `1` with
-   `--cockpit-autostart`.
+   `--cockpit-autostart`. The child variable names stay legacy even when the CLI
+   was given the canonical `VANTHOR_DATA_DIR` / `VANTHOR_HOST` names.
 5. Redirects child stdout/stderr to `logs/local-runtime.log` (append, mode
    `0600`) and writes metadata atomically (same-directory temp file, `fsync`,
    rename, mode `0600`) with `state: "starting"` and `port: null`.
 6. Reads the server's startup line from the new log bytes to learn the actual
    bound port (important when the preferred port was busy), waits for
-   `/api/v1/health` to report `status: "ok"` and
-   `app: "Shall Control Center"` up to the timeout, then atomically rewrites the
-   metadata with `state: "running"`, `port`, and `url` and prints the launch URL.
+   `/api/v1/health` to report `status: "ok"` and an accepted `app` (`Vanthor` or
+   the legacy `Shall Control Center` channel value) up to the timeout, then
+   atomically rewrites the metadata with `state: "running"`, `port`, and `url`
+   and prints the launch URL.
 7. On an early exit or timeout, terminates only the freshly spawned PID
    (SIGTERM, then SIGKILL for that exact PID after the grace period), removes the
    metadata only if it still names that PID, and exits `1` with the log path.
@@ -232,10 +271,11 @@ No provider credentials are read.
 
 - **No macOS launcher, menu-bar app, Dock integration, login item, or launchd
   service is included.** This is a command-line operations tool only.
-- The existing `Makefile` targets are unchanged. In particular, the old
-  `make stop` uses a broad process pattern; prefer
-  `node scripts/shall.mjs stop` for PID-verified stopping.
-- **Loopback only.** The CLI rejects non-loopback `--host`/`SHALL_HOST` values.
+- The existing `Makefile` targets call `node scripts/shall.mjs …` (the legacy
+  invocation path) and behave like the same `vanthor` commands; `make stop` is
+  the PID-verified stop, never a broad process kill.
+- **Loopback only.** The CLI rejects non-loopback `--host` / `VANTHOR_HOST` /
+  `SHALL_HOST` values.
   Remote binding via the server's token/opt-in path is out of scope for this CLI.
 - **POSIX process inspection is required.** The CLI checks command lines with
   `ps`; macOS and Linux are supported. Windows process inspection is not
@@ -245,9 +285,10 @@ No provider credentials are read.
   with `make`/`npm` has no such file and will not be stopped or counted as a
   managed duplicate. If it occupies the preferred port, a managed `start`
   selects the next free port.
-- **Metadata is per run/data directory.** Two different `SHALL_DATA_DIR` or
-  `SHALL_STATE_DIR` values have independent PID files and logs and can each run
-  a managed instance; they do not coordinate with each other.
+- **Metadata is per run/data directory.** Two different `VANTHOR_DATA_DIR` or
+  `VANTHOR_STATE_DIR` values (or their `SHALL_*` fallbacks) have independent PID
+  files and logs and can each run a managed instance; they do not coordinate
+  with each other.
 - **Unhealthy processes require `--force` to stop.** If a managed process is
   alive but health fails, plain `stop` refuses. `--force` still requires the
   recorded PID, matching metadata and command line, and still uses SIGTERM then
@@ -256,17 +297,17 @@ No provider credentials are read.
   refuse rather than overwrite or signal a live process whose relationship to
   this checkout cannot be established. Remove the file manually only after
   checking what owns that PID.
-- `restart` uses `--port`/`PORT`/default `3985` for the new instance, not the
-  previous instance's fallback port. It refuses to start if its stop half is
-  refused.
+- `restart` uses `--port` / profile `SHALL_PORT` / `PORT` / default `3985` for
+  the new instance, not the previous instance's fallback port. It refuses to
+  start if its stop half is refused.
 - The lock serializes this CLI's mutating commands only; other tools that write
   the same metadata directory can still race it.
 - No launch URL is opened in a browser automatically.
 
 ## Verification
 
-The CLI test suite uses temporary `SHALL_DATA_DIR`/run/log directories, dynamic
-high loopback ports, and cleans up its children in `finally` blocks:
+The CLI test suite uses temporary data/run/log directories, dynamic high
+loopback ports, and cleans up its children in `finally` blocks:
 
 ```bash
 node --test apps/local-runtime/test/ops-cli.test.js
