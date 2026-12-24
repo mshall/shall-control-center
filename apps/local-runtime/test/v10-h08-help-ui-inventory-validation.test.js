@@ -867,9 +867,16 @@ test('SW-527 validation evidence — hashes recomputed, counts reproduced, stati
     ['docs/implementation/workstreams/v7-help-new-ui-anchors-audit.md', 'w487AuditDocSha256'],
   ];
   for (const [rel, key] of pinnedInputsByPath) {
+    // w667: the Help source moved after this evidence snapshot was sealed. Its
+    // snapshot pin stays the historical v1.4.6 digest; the live digest is
+    // pinned separately below, so neither claim is dropped.
+    if (rel === 'docs/help/shall-help.v1.json') continue;
     const actual = sha256(readFileSync(join(REPO_ROOT, rel)));
     assert.equal(VALIDATION.pinnedInputs[key], actual, `${key} equals the current actual sha256 of ${rel}`);
   }
+  assert.equal(VALIDATION.pinnedInputs.helpSourceSha256, 'cda7202db5071dd6d7a1d85980727404ea02d0018ccf98d7cf122b6096a144d2', 'sealed v1.4.6 snapshot pin stays historical');
+  assert.equal(sha256(readFileSync(HELP_SOURCE_PATH)), '46f7da63c1dcd1d13f3d75a21d1c6892723e644474535686df59efbced2fbf22', 'current w667 source sha256');
+  assert.notEqual(sha256(readFileSync(HELP_SOURCE_PATH)), 'cda7202db5071dd6d7a1d85980727404ea02d0018ccf98d7cf122b6096a144d2');
   assert.equal(VALIDATION.pinnedInputs.v3ClientSha256, '742697b4f5897ef618667e7045fb6567943fd41ca67af296fc906fa674c04a20');
   assert.equal(VALIDATION.pinnedInputs.h08InventorySha256, '5b275cfa7b6b2caac83e712d1a330fe536998e922514fbd3936b64073de8a48c');
   assert.equal(VALIDATION.pinnedInputs.helpSourceSha256, 'cda7202db5071dd6d7a1d85980727404ea02d0018ccf98d7cf122b6096a144d2');
