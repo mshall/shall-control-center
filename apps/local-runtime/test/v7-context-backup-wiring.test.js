@@ -13,6 +13,7 @@ import { createApp } from '../src/app.js';
 import {
   V7_CONTEXT_STATE_KEY, V7_BACKUP_STATE_KEY, V7_CONTEXT_STATE_SCHEMA, V7_BACKUP_STATE_SCHEMA,
   V7_BACKUP_STAGING_DIR, V7_BACKUP_RESTORE_DIR, V7_BACKUP_ARCHIVE_DIR,
+  V7_BACKUP_APP,
 } from '../src/v7ContextBackup.js';
 import { startLoopbackTestIdentityProvider } from '../../../packages/shall-product/src/authIdentity.js';
 import { AccountMigrationService } from '../../../packages/shall-product/src/accountMigration.js';
@@ -223,6 +224,10 @@ function createSecondAccount(runtime) {
 // ---------------------------------------------------------------------------
 // 1. C3 — lifecycle + validation + redaction + durable state + restart
 // ---------------------------------------------------------------------------
+
+test('V7 C4 backup app metadata carries the canonical Vanthor name at the unchanged 7.0.0 version', () => {
+  assert.deepEqual(V7_BACKUP_APP, { name: 'Vanthor', version: '7.0.0' });
+});
 
 test('V7 C3 context wiring: validated lifecycle, server-derived actor/owner, redaction, retrieve filtering, durable state and fail-closed tamper', async () => {
   const ctx = makeRuntime();

@@ -463,7 +463,7 @@ test('V6.5 A06 D3: two accounts connect per-account through loopback IdP+provide
     assert.equal(aCb.status, 200, aCb.text);
     assert.match(aCb.headers.get('content-type') ?? '', /text\/html/);
     assert.match(aCb.text, /Account connected/);
-    assert.match(aCb.text, /Return to Shall Control Center/);
+    assert.match(aCb.text, /Return to Vanthor/);
     assert.equal(aCb.headers.get('cache-control'), 'no-store');
     assert.equal(oauth.state.tokenRequests.length, 1, 'binding-cookie callback completed one PKCE exchange');
     assert.equal(oauth.state.tokenRequests[0].hasVerifier, true);

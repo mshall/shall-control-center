@@ -421,7 +421,7 @@ test('V6.5 sidebar UI VM: grouped sidebar renders the exact IA from sidebarModel
   const brandAnchor = h.document.querySelector('#v3-sidebar .brand');
   assert.equal(brandAnchor.getAttribute('data-sidebar-id'), 'brand');
   assert.equal(brandAnchor.getAttribute('href'), '/v3');
-  assert.equal(brandAnchor.getAttribute('aria-label'), 'Shall Control Center');
+  assert.equal(brandAnchor.getAttribute('aria-label'), 'Vanthor');
   const account = model.entries.find((e) => e.id === 'account');
   assert.ok(account && account.kind === 'account' && account.action.type === 'openAccountMenu');
   const accountButton = h.getElement('#v3-account-button');

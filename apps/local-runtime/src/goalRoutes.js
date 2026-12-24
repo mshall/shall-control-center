@@ -1,4 +1,4 @@
-// Shall Control Center — Goals HTTP routes (V7.1 P0-01 extraction).
+// Vanthor — Goals HTTP routes (V7.1 P0-01 extraction).
 //
 // Thin transport adapters only: parse the request body/params, derive the
 // verified session actor (via the composition-root adapter), call a Goals use

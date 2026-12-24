@@ -1,4 +1,4 @@
-// Shall Control Center — prompt queue use cases (V7.1 P0-01 extraction, V7.1
+// Vanthor — prompt queue use cases (V7.1 P0-01 extraction, V7.1
 // P0-02 SQL split).
 //
 // Domain orchestration for the prompt queue boundary: queue/Goal dispatch

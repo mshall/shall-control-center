@@ -804,12 +804,12 @@ test('V6.5 connections live E2E — real Chromium + gated loopback auth IdP + ga
     const successCallbackParsed = new URL(successCallbackUrl);
     assert.equal(successCallbackParsed.searchParams.get('state'), beginState);
     assert.equal(successCallbackParsed.searchParams.get('code'), loop.state.issuedCodes[0]);
-    assert.equal(await page.title(), 'Account connected — Shall Control Center');
+    assert.equal(await page.title(), 'Account connected — Vanthor');
     const callbackHeading = (await page.locator('h1').innerText()).trim();
     assert.equal(callbackHeading, 'Account connected');
     const callbackText = await page.locator('body').innerText();
     assert.match(callbackText, /Connected — connected as Fixture Loopback User\./);
-    const returnLink = page.getByRole('link', { name: 'Return to Shall Control Center' });
+    const returnLink = page.getByRole('link', { name: 'Return to Vanthor' });
     assert.equal(await returnLink.count(), 1);
     const returnHref = await returnLink.getAttribute('href');
     const returnUrl = new URL(returnHref, base);
@@ -882,7 +882,7 @@ test('V6.5 connections live E2E — real Chromium + gated loopback auth IdP + ga
     evidence.checks.callbackPage = {
       status: 200, heading: callbackHeading,
       message: 'Connected — connected as Fixture Loopback User.',
-      returnLinkText: 'Return to Shall Control Center',
+      returnLinkText: 'Return to Vanthor',
       returnLinkPath: returnUrl.pathname,
       returnLinkIncludesPluginConnectionMarker: true,
       returnLinkIncludesProvider: true,
@@ -1004,12 +1004,12 @@ test('V6.5 connections live E2E — real Chromium + gated loopback auth IdP + ga
     assert.equal(await replayPage.locator('h1').innerText(), 'Connection not completed');
     const replayBodyText = await replayPage.locator('body').innerText();
     assert.match(replayBodyText, /Error code: attempt_replayed/);
-    assert.equal(await replayPage.title(), 'Connection not completed — Shall Control Center');
+    assert.equal(await replayPage.title(), 'Connection not completed — Vanthor');
     assert.equal(loop.state.tokenRequests.length, 1, 'browser replay did not re-exchange the code');
     const replayHtml = await replayPage.content();
     const replaySecretsLeak = [...secrets].some((s) => replayHtml.includes(s));
     assert.equal(replaySecretsLeak, false, 'replay HTML contains no secret value');
-    const replayReturnHref = await replayPage.getByRole('link', { name: 'Return to Shall Control Center' }).getAttribute('href');
+    const replayReturnHref = await replayPage.getByRole('link', { name: 'Return to Vanthor' }).getAttribute('href');
     assert.equal(new URL(replayReturnHref, base).searchParams.get('pluginConnection'), 'return');
     assert.equal(new URL(replayReturnHref, base).searchParams.get('pluginConnectionCode'), 'attempt_replayed');
     await replayPage.close();
@@ -1103,7 +1103,7 @@ test('V6.5 connections live E2E — real Chromium + gated loopback auth IdP + ga
     t.diagnostic(`denied callback request cookies: session=${deniedCallbackReq.hasSessionCookie} binding=${deniedCallbackReq.hasBindingCookie}`);
     await shot('denied-callback', { fullPage: true });
     await recordDomSample('denied-callback');
-    const deniedReturnLink = page.getByRole('link', { name: 'Return to Shall Control Center' });
+    const deniedReturnLink = page.getByRole('link', { name: 'Return to Vanthor' });
     const deniedReturnHref = await deniedReturnLink.getAttribute('href');
     const deniedReturnParams = new URL(deniedReturnHref, base).searchParams;
     assert.equal(deniedReturnParams.get('pluginConnection'), 'return');
@@ -1173,7 +1173,7 @@ test('V6.5 connections live E2E — real Chromium + gated loopback auth IdP + ga
     assert.match(wrongText, /Error code: state_mismatch/);
     assert.equal(loop.state.tokenRequests.length, 1, 'wrong state attempts no token exchange');
     assert.equal(vaultStore.size, 0);
-    const wrongReturnHref = await wrongPage.getByRole('link', { name: 'Return to Shall Control Center' }).getAttribute('href');
+    const wrongReturnHref = await wrongPage.getByRole('link', { name: 'Return to Vanthor' }).getAttribute('href');
     assert.equal(new URL(wrongReturnHref, base).searchParams.get('pluginConnectionCode'), 'state_mismatch',
       'the error HTML return link carries the allow-listed state_mismatch outcome code');
     await wrongPage.close();

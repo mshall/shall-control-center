@@ -54,7 +54,7 @@ export const V7_BACKUP_ARCHIVE_DIR = 'v7-backups';
 export const V7_BACKUP_STAGING_DIR = 'v7-backup-staging';
 export const V7_BACKUP_RESTORE_DIR = 'v7-backup-restore';
 export const V7_CONTEXT_ACTOR = 'owner';
-export const V7_BACKUP_APP = Object.freeze({ name: 'Shall Control Center', version: '7.0.0' });
+export const V7_BACKUP_APP = Object.freeze({ name: 'Vanthor', version: '7.0.0' });
 export const V7_BACKUP_STAGING_ID_RE = /^stg_[a-f0-9]{20}$/;
 
 export const V7_BACKUP_SOURCE_DEFS = Object.freeze([

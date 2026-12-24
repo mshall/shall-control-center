@@ -1,4 +1,4 @@
-// Shall Control Center — prompt queue HTTP routes (V7.1 P0-01 extraction,
+// Vanthor — prompt queue HTTP routes (V7.1 P0-01 extraction,
 // V7.1 P0-02 thin-transport split).
 //
 // The 22 prompt route registrations live here. This file is ONLY transport:
