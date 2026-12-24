@@ -7,8 +7,8 @@ name: ci
 # a hosted workload. Do not dispatch it until the owner confirms closure and
 # explicitly requests final qualification. The jobs, checks, admission and
 # train tooling below are preserved dormant for that later authorized
-# transition. See
-# docs/implementation/workstreams/v10-local-first-workflow-transition.md.
+# transition. Rollback is a single revert of this commit.
+# Local transition notes: docs/implementation/workstreams/v10-local-first-workflow-transition.md
 on:
   workflow_dispatch:
 

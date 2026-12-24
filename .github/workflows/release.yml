@@ -34,6 +34,16 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  approval-required:
+    name: approval-required
+    if: ${{ inputs.approval != 'APPROVED-FROZEN-RELEASE-QUALIFICATION' || inputs.approved_sha != github.sha }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Refuse unapproved frozen-release verification
+        run: |
+          echo "::error::release verification refused: explicit frozen-release approval and a matching approved_sha are required"
+          exit 1
   verify:
     name: verify
     if: ${{ inputs.approval == 'APPROVED-FROZEN-RELEASE-QUALIFICATION' }}
