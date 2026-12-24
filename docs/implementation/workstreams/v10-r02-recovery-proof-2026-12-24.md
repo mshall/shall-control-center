@@ -12,6 +12,11 @@
 `11f90ecbcee6b10e9b398b0608d044b86f965766` (local-first candidate with W581-F3 value scan,
 W581-F4 preview hardening + independent audit)
 **Worktree:** `.worktrees/worker-670-r02-recovery-proof` · **As of:** 2026-12-24 (Asia/Dubai)
+**Audit follow-up:** independent audit `w676` on `7374f4d1` = `PASS_WITH_FINDINGS` (Low/Info
+only). This revision applies its corrections in a follow-up commit on the same branch
+(`W676-F1` silent-add seam wording/test, `W676-F2` report-only rewrite boundary, `W676-F3`
+evidence JSON secret-scan/diff-check fields, `W676-F4` receipt `manifestSealDigest` mirror).
+The candidate base is unchanged; only this worker's new test/doc/evidence are edited.
 **Scope guard:** local-only; no push/PR/merge/fetch/remote/gh writes; no Keychain/SecureStore,
 credentials, live devices, network, deploy or spend; synthetic temp SQLite profiles only; no full
 `npm test`.
@@ -25,9 +30,9 @@ requires and marks exactly what is still not proven:
 | Required claim | New independent result | Evidence label |
 |---|---|---|
 | Authenticated restore; encrypted archive; wrong passphrase refused; no plaintext leak | **PASS** — AES-256-GCM envelope `SHALLENC1`; archive bytes contain no `SQLite format 3` header and none of 3 plaintext sentinels or the passphrase; wrong passphrase / last-byte tamper / truncation all throw typed `ERR_BACKUP_*` with **no target**; correct passphrase restores; live source + archive unchanged; report/receipts contain no passphrase | `VERIFIED_TEST` |
-| W581-F2 metadata integrity boundary | **PASS (boundary reproduced; still OPEN, not fixed)** — raw report claim, receipt, stale manifest seal, re-sealed facts vs DB, and post-seal DB changes are caught (`ERR_RESTORE_AUDIT_TAMPERED` / `ERR_RESTORE_RUNTIME_MANIFEST_TAMPERED`). A **fully consistent rewrite of DB facts + manifest summary + SHA-256 seal + report bytes + receipt hash chain is accepted** by `verifyRestoreRuntimeManifest`, `verifyRestoreAuditChain` and `verifyRestoreAccountEvidence` | `VERIFIED_TEST` (open limit) |
+| W581-F2 metadata integrity boundary | **PASS (boundary reproduced; still OPEN, not fixed)** — unlinked report/receipt edits, stale manifest seal, re-sealed facts vs DB, and post-seal DB changes are caught (`ERR_RESTORE_AUDIT_TAMPERED` / `ERR_RESTORE_RUNTIME_MANIFEST_TAMPERED`). A **fully consistent rewrite of DB facts + manifest summary + SHA-256 seal + report bytes + receipt hash chain is accepted** by `verifyRestoreRuntimeManifest`, `verifyRestoreAuditChain` and `verifyRestoreAccountEvidence`. Also a **report-only `dataComparison.dataLoss` rewrite** (records unintended loss with no DB change), once re-linked into the report/receipt chain, **passes `verifyRestoreRuntimeManifest` + `evaluateServiceRestoreEvidence` (verdict pass, 0 blockers)** | `VERIFIED_TEST` (open limit) |
 | Legacy/missing-account rejection | **PASS** — current-schema account-free archive restores, `accountEvidence=null`, restoreDrill **blocked with exactly 2 `account_manifest_missing` blockers** (2 total blockers, 0 others); genuine product-db account ledger restores, `verifyRestoreAccountEvidence` ok, restoreDrill **pass / 0 blockers** | `VERIFIED_TEST` |
-| Wrong key / tamper (report, manifest, audit) | **PASS** — wrong key / tamper / truncation refused with zero target; report claim tamper and receipt tamper -> `ERR_RESTORE_AUDIT_TAMPERED`; manifest tamper -> `ERR_RESTORE_RUNTIME_MANIFEST_TAMPERED` | `VERIFIED_TEST` |
+| Wrong key / tamper (report, manifest, audit) | **PASS (unlinked tamper)** — wrong key / tamper / truncation refused with zero target; unlinked report claim tamper and receipt tamper -> `ERR_RESTORE_AUDIT_TAMPERED`; manifest tamper -> `ERR_RESTORE_RUNTIME_MANIFEST_TAMPERED` (re-linked report-only claim rewrite is the open boundary above) | `VERIFIED_TEST` |
 | Revocation / cross-user / cross-workspace denial | **PASS** — post-backup revoked account refused (`ERR_RESTORE_ACCOUNT_SECURITY_REVOKED`, no target); wrong `accountId` scope refused (`ERR_RESTORE_ACCOUNT_SECURITY_SCOPE_MISMATCH`, no target); on the **restored DB** real `PrincipalAuthorizationService` denies A->B and B->A workspace/project reads and execution targets with `authz/not-found` (404) while own scope is allowed | `VERIFIED_TEST` |
 | Interrupted migration / rollback | **PASS** — a callback that writes a partial table + row + `schema_migrations` and throws -> `ERR_RESTORE_MIGRATION_FAILED`, target directory removed, live dir + archive unchanged; clean retry at the same path is ok/complete/up_to_date and the partial table is absent | `VERIFIED_TEST` |
 | Duplicate / uncertain effects prevention | **PASS (bounded scope)** — restored outbox rows are `pending` with `needs_reconcile=1`, `next_attempt_at=NULL`, leases NULL; counts `entries=2, pending=2, inflight=0, leased=0, dispatchable=0`; a running prompt run is `cancelled`, `cancel_requested=1`, lease columns NULL, sealed record `pending_reconciliation/active:false/inFlight:false/replayable:false`; second restore into the existing target -> `ERR_RESTORE_TARGET_EXISTS` and target byte-identical; replay of a consumed single-use preview digest -> `409 restore/preview-required` and target byte-identical | `VERIFIED_TEST` |
@@ -84,16 +89,25 @@ ledger, clean restore verified: audit chain ok, runtime manifest ok, account evi
 | Report + receipt re-hashed so the **audit chain is internally consistent**, manifest `restoredState.rowCount += 1`, **seal not recomputed** | chain ok; `verifyRestoreRuntimeManifest` -> `ERR_RESTORE_RUNTIME_MANIFEST_TAMPERED` (digest mismatch) |
 | Same but **seal recomputed** over the changed facts while the actual DB is unchanged | chain ok; `verifyRestoreRuntimeManifest` -> `ERR_RESTORE_RUNTIME_MANIFEST_TAMPERED` (re-derived facts disagree) |
 | Restored DB row changed (`projects.name`) with report/manifest unchanged | `verifyRestoreRuntimeManifest` -> `ERR_RESTORE_RUNTIME_MANIFEST_TAMPERED` |
-| **Fully consistent rewrite**: DB project name changed to a same-byte-length value; table summary (rows/bytes/SHA-256 per table, counts, tables digest) recomputed exactly from the DB; manifest facts + SHA-256 seal + report bytes + receipt artifact hash/bytes + receipt hash recomputed | `verifyRestoreAuditChain.ok=true`, `verifyRestoreRuntimeManifest.ok=true`, `verifyRestoreAccountEvidence.ok=true`; the rewritten DB value is what the sealed manifest now claims |
+| **Fully consistent rewrite**: DB project name changed to a same-byte-length value; table summary (rows/bytes/SHA-256 per table, counts, tables digest) recomputed exactly from the DB; manifest facts + SHA-256 seal + report bytes + receipt artifact hash/bytes + receipt hash recomputed; `receipts[1].runtime.manifestSealDigest` mirror updated too (`W676-F4`) | `verifyRestoreAuditChain.ok=true`, `verifyRestoreRuntimeManifest.ok=true`, `verifyRestoreAccountEvidence.ok=true`; the rewritten DB value is what the sealed manifest now claims |
+| **Report-only claim rewrite (`W676-F2`)**: `dataComparison.dataLoss.rows = intentionalRows + 7`, `unintendedRows = 7`; report hash in receipt + receipt hash re-linked; **DB untouched** | `verifyRestoreAuditChain.ok=true`; `verifyRestoreRuntimeManifest.ok=true`; `evaluateServiceRestoreEvidence` -> **verdict `pass`, 0 blockers** with no actual row loss; report fields outside the sealed runtime manifest are not re-derived |
 
-Why the last row matters: the seals are **unkeyed** `sha256(canonicalJson(payload))` (runtime
+Why these rows matter: the seals are **unkeyed** `sha256(canonicalJson(payload))` (runtime
 manifest `seal.algorithm='sha256'`, receipt `receiptHash`, report SHA-256 in the receipt artifact,
 account manifest v2 `seal`). They detect **accidental corruption and inconsistent/partial edits**
-(and `verifyRestoreRuntimeManifest` re-derives every table/file/runtime fact from the target DB and
-files, so a report/manifest edit must be paired with a matching DB change). They are **not a
-signature / host-authenticated evidence**: an attacker with write access to the target directory
-can recompute every digest and re-link the chain. This is the documented `W581-F2` open limit,
-not a new finding. No signed/keyed seal code exists in the candidate.
+(and `verifyRestoreRuntimeManifest` re-derives the runtime-manifest facts from the target DB and
+files). **It does not re-derive report-only fields outside that manifest** — e.g.
+`dataComparison.dataLoss` can claim unintended loss with no DB change once the report hash and
+receipt hash are re-linked (the `W676-F2` observation; test 2(g)). Therefore do **not** read the
+previous wording as "a report edit must be paired with a matching DB change": the open
+`W581-F2` boundary is **broader than the DB-consistent rewrite and includes report-only claim
+rewrites**. They are **not a signature / host-authenticated evidence**: an attacker with write
+access to the target directory can recompute every digest and re-link the chain. This is the
+documented `W581-F2` open limit, not a new finding. No signed/keyed seal code exists in the
+candidate. Note also that `receipts[1].runtime.manifestSealDigest` is a mirror field the
+verifiers do not compare; the first revision (`7374f4d1`) left it stale after the consistent
+rewrite, `W676-F4` noted this, and the test now shows the stale mirror still verifies then
+updates it (and re-hashes the receipt) for a truly consistent rewrite.
 
 #### Keyed authentication feasibility (assessment only; NOT implemented)
 
@@ -169,6 +183,12 @@ it requires product edits.**
   Clean retry into the same path: `ok=true`, `complete=true`, `schema.status='up_to_date'`,
   `applied=[]`, audit chain + runtime manifest ok, `schema_migrations` count =
   `EXPECTED_SCHEMA_VERSION`, probe table absent.
+- **Silent-add migration callback (`W676-F1`):** at the current candidate a callback that does
+  `CREATE TABLE w670_silent_add_probe` and returns `[]` (no `schema_migrations` row) is
+  **refused** with `ERR_RESTORE_SCHEMA_MISMATCH` ("migration callback added tables without
+  recording any schema_migrations row"); `details.addedTables=['w670_silent_add_probe']`;
+  target dir removed; live dir + archive unchanged. This supersedes the older pre-w574 w563
+  seam note: at 11f90ecb the silent add is not accepted.
 - **Outbox uncertainty/duplicate prevention:** 2 seeded rows (one `pending` with
   `needs_reconcile=0`, one `inflight` with lease token/expiry). After restore both are `pending`,
   `needs_reconcile=1`, `next_attempt_at IS NULL`, `lease_token IS NULL`,
@@ -203,26 +223,33 @@ All commands from the worktree; candidate base unchanged; synthetic temp dirs on
 The 3 skipped tests in the default R02 matrix are exactly the env-gated opt-in files which pass
 with the flags above. The 3 Chromium/account-security validation files were not run
 (keychain/browser scope outside this steer). No full `npm test` was run.
-`node scripts/secret-scan.mjs` and `git diff --check` results are recorded in the final report
-and the optional evidence JSON.
+- `node scripts/secret-scan.mjs` -> **passed: 2366 tracked text files, 0 findings** (current
+  tree only).
+- `git diff --cached --check` -> **clean** (no whitespace errors).
+Both results are recorded in the optional evidence JSON (`secretScan`, `diffCheck`; `W676-F3`).
 
 ## 5. Remaining gaps / blockers (not closed by this work)
 
-1. **W581-F2 remains OPEN.** The unkeyed SHA-256 boundary is reproduced by test 2. A keyed MAC
-   design using the existing backup passphrase is proposed above but **not implemented**
-   (product edits required). Do not treat any "ok" verifier result as host-authenticated evidence
-   or non-repudiation.
+1. **W581-F2 remains OPEN (broader than a DB-consistent rewrite).** The unkeyed SHA-256 boundary
+   is reproduced by test 2: a fully consistent DB+manifest+seal+report+receipt rewrite is
+   accepted, **and** a report-only `dataComparison.dataLoss` rewrite re-linked into the
+   report/receipt chain passes the evaluator with no DB change (`W676-F2`; report fields outside
+   the sealed runtime manifest are not re-derived). A keyed MAC design using the existing backup
+   passphrase is proposed above but **not implemented** (product edits required). Do not treat
+   any "ok" verifier result as host-authenticated evidence or non-repudiation.
 2. **W581-F4 remains OPEN as a whole.** This worker only re-verified the legacy/missing-account
    outcomes; the `preview_sessions` slice was fixed by w659 and audited by w661. Other
    stateful/session-like rows outside the 20-table hardening policy (`device_policies`,
    `project_devices`, `goal_approvals`, etc.) are still copied verbatim; not audited here.
 3. **No R02/C4 qualification, acceptance or GO.** No production release claim.
 4. **Bounded negative probes only.** The interrupted-migration probe is a synchronous thrown
-   callback, not a process crash/kill/power loss mid-write; same for the rollback timing. The
-   existing w563 record notes a seam limitation: a custom migration callback that adds a table
-   but returns `[]`/records no `schema_migrations` row is accepted because added tables are
-   allowed and `schema_migrations` is unchanged; the canonical migration runner is the safe
-   path. This worker did not re-probe that seam.
+   callback, not a process crash/kill/power loss mid-write; same for the rollback timing.
+   **Corrected per `W676-F1`:** the earlier statement that a custom migration callback adding a
+   table with `return []` is accepted was from the pre-w574 w563 record and is not current
+   behaviour. At this candidate (11f90ecb) it is **refused** with
+   `ERR_RESTORE_SCHEMA_MISMATCH` and target removal (isolatedRestoreService
+   `migrations && applied.length === 0` added-table check); test 4 now probes this directly.
+   The canonical migration runner remains the safe path.
 5. **Single-threaded / sequential only.** No concurrency, two-writer, cross-process or crash
    recovery tests; no filesystem failure injection (disk full/timeout) beyond the existing
    suites.
@@ -231,8 +258,26 @@ and the optional evidence JSON.
    SQLite store with fresh local accounts/sessions; it is not an HTTP route or Chromium UI test.
    Account identity/session rows remain excluded from the archive (restored `shall_accounts` is
    empty by design; only the account-security ledger tombstone is retained).
-7. **RTO/RPO:** one local sample service `recoveryTime.elapsedMs=154ms` with measured
-   unintentional loss 0 and intentional excluded rows 0 in the small fixture; not an SLO and not
-   a production performance claim.
+7. **RTO/RPO:** one local sample service `recoveryTime.elapsedMs=154ms` in the `7374f4d1` run
+   (re-run samples 95-168 ms) with measured unintentional loss 0 and intentional excluded rows 0
+   in the small fixture; not an SLO and not a production performance claim.
 8. **No Keychain/SecureStore/credentials/live-device/network/deploy/spend.** The 3 excluded
    Chromium/account-security files and any full-suite/live path were intentionally not run.
+
+## 6. Independent audit follow-up — w676 (Low/Info only)
+
+`w676` audited `7374f4d1` and returned `PASS_WITH_FINDINGS` (Low/Info only; not R02/C4
+acceptance, no GO). This follow-up edits only the three files added by this worker; candidate
+base `11f90ecb` and all product/audit/other files are untouched.
+
+| Finding | Resolution in this follow-up |
+|---|---|
+| `W676-F1` | Corrected stale pre-w574 seam wording: at the current candidate a migration callback that adds a table with `return []` is **refused** with `ERR_RESTORE_SCHEMA_MISMATCH` and target removal (see §3.4 and test 4's new silent-add case). |
+| `W676-F2` | Amended the W581-F2 wording: a **report-only** `dataComparison.dataLoss` rewrite, re-linked into report/receipt hashes, passes `verifyRestoreRuntimeManifest` and `evaluateServiceRestoreEvidence` (pass, 0 blockers) with **no DB change**. Test 2(g) now demonstrates this; report fields outside the sealed runtime manifest are not re-derived. |
+| `W676-F3` | Evidence JSON now carries `secretScan` and `diffCheck` results, and §4 states them explicitly. |
+| `W676-F4` | The consistent-rewrite test now notes that `receipts[1].runtime.manifestSealDigest` is an unchecked mirror that was left stale at `7374f4d1`; it first shows the stale mirror still verifies, then updates the mirror and re-hashes the receipt for a truly fully consistent rewrite. |
+
+Re-verification after these edits: `node --test test/v10-r02-recovery-proof-current.test.js`
+**4 tests / 4 pass / 0 fail / 0 skipped**; keychain-free R02 matrix **147 / 144 pass / 3 skipped
+/ 0 fail**; secret-scan **2366 tracked text files / 0 findings**; `git diff --cached --check`
+clean. The follow-up commit SHA is reported to the Lead.
