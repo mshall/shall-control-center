@@ -233,6 +233,8 @@ test('canonical digest is deterministic: repeated assembly, reordered keys, and 
 
   assert.equal(SOURCE_TO_BUILD_CHANNELS.includes('stable'), true);
   assert.equal(SOURCE_TO_BUILD_CHANNELS.includes('development'), true);
+  assert.equal(SOURCE_TO_BUILD_CHANNEL_PLAN.stable.appName, 'Vanthor');
+  assert.equal(SOURCE_TO_BUILD_CHANNEL_PLAN.development.appName, 'Vanthor Dev');
   assert.deepEqual(SOURCE_TO_BUILD_CHANNEL_PLAN.stable.port, 3995);
   assert.deepEqual(SOURCE_TO_BUILD_CHANNEL_PLAN.development.port, 3996);
   assert.ok(SOURCE_TO_BUILD_SIGNING_MODES.includes('ad-hoc'));

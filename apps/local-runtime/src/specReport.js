@@ -7,7 +7,7 @@ const text = (v) => esc(v).replace(/\n/g, '<br>');
 
 export function renderSpecReportHtml(spec, { brand = {}, generatedAt = new Date().toISOString() } = {}) {
   const accent = /^#[0-9a-fA-F]{3,8}$/.test(brand?.colors?.light?.accent || '') ? brand.colors.light.accent : '#FF6B35';
-  const name = esc(brand?.appName || 'Shall Control Center'); const organization = esc(brand?.organizationName || 'Shall');
+  const name = esc(brand?.appName || 'Vanthor'); const organization = esc(brand?.organizationName || 'Shall');
   const requirements = (spec.requirements || []).map((r) => `<li><span class="badge">${esc(r.classification)}</span> <strong>${esc(r.key)}</strong>${r.section ? ` <span class="muted">(${esc(r.section)})</span>` : ''}: ${text(r.wording)}</li>`).join('') || '<li>No requirements recorded.</li>';
   const counts = (spec.classificationCounts || {});
   const countItems = Object.entries(counts).map(([k, v]) => `<div class="stat"><strong>${esc(v)}</strong><span>${esc(k)}</span></div>`).join('');

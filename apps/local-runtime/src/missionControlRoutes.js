@@ -1,4 +1,4 @@
-// Shall Control Center — Mission Control / morning report / actionable
+// Vanthor — Mission Control / morning report / actionable
 // approval HTTP routes (V7.1 P0-02 extraction).
 //
 // Thin transport adapters moved verbatim out of app.js: the registrations,

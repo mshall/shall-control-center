@@ -1,4 +1,4 @@
-// Shall Control Center — prompt queue HTTP presenter (V7.1 P0-02 extraction).
+// Vanthor — prompt queue HTTP presenter (V7.1 P0-02 extraction).
 //
 // Explicit adapter for the HTTP response shaping that used to live inside
 // promptQueueUseCases.js (queueErrorResponse, queueReplayResponse). It only

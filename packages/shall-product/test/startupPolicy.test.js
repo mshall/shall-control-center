@@ -322,6 +322,7 @@ test('login intent is compared with every actual OS registration status', () => 
       if (['register', 'approve', 'unregister', 'cancel-registration'].includes(needsAction)) {
         assert.equal(typeof result.manualStep, 'string', label);
         assert.ok(result.manualStep.length > 0, label);
+        assert.match(result.manualStep, /Vanthor/, label);
       } else {
         assert.equal(result.manualStep, null, label);
       }

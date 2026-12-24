@@ -494,18 +494,18 @@
     },
     {
       "path": "packages/shall-store/src/migrate.js",
-      "bytes": 1903,
-      "sha256": "109885dd74e989ee73e4980aeda0e2de83713654e7f086ed939568689151fa9e"
+      "bytes": 1890,
+      "sha256": "a15f16e9c5a996a4d8c3ad11a5593c082f026347b23f77ad1eb640c2c80d1867"
     },
     {
       "path": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
-      "bytes": 76342,
-      "sha256": "92f665dbd1be1fbcad9f1070144fedee6c01031181a029caa5a418587c4e715e"
+      "bytes": 77355,
+      "sha256": "40984640448d5a9b4e4bc7012a0c313e33ce02656cbed1cc3ef71505e664b648"
     },
     {
       "path": "reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json",
-      "bytes": 70773,
-      "sha256": "45345aafcbadf5ef54f2a636c91581897fc646b3c0eff63c2644d633a437a551"
+      "bytes": 72181,
+      "sha256": "6fdf97b22bf25691e52140dd49ca44e0e4395581a5a642584a30fc0a2d118afb"
     }
   ],
   "verification": {
@@ -607,8 +607,8 @@
           "sha256": "4c5e9fd446c582af64ebd9473eb6c36e04f48c29b13f33d540c4bc5bbe577896"
         },
         "after": {
-          "bytes": 76342,
-          "sha256": "92f665dbd1be1fbcad9f1070144fedee6c01031181a029caa5a418587c4e715e"
+          "bytes": 77355,
+          "sha256": "40984640448d5a9b4e4bc7012a0c313e33ce02656cbed1cc3ef71505e664b648"
         }
       },
       {
@@ -618,8 +618,8 @@
           "sha256": "36037ff7ca8df63798513e149415192a055f692f7662ccff57f1088e4384ce91"
         },
         "after": {
-          "bytes": 70773,
-          "sha256": "45345aafcbadf5ef54f2a636c91581897fc646b3c0eff63c2644d633a437a551"
+          "bytes": 72181,
+          "sha256": "6fdf97b22bf25691e52140dd49ca44e0e4395581a5a642584a30fc0a2d118afb"
         }
       }
     ],
@@ -709,6 +709,23 @@
       "baseCommit": "d60fef1ed2d3c5766842548502f9ae2cc90a9ebc",
       "reason": "Re-pinned the current W617 refresh block in place after the Vanthor rebrand integration changed app.js 16290→16370 lines / 1004369→1009925 bytes / 6fee0fef→b6aedd4e and cascaded through R05 tests/evidence; prior W627/W678Final/W678Marketplace after values preserved; facts, counts, digests and fail verdict unchanged.",
       "changedPaths": [
+        "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+        "reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json"
+      ],
+      "changedAfterPaths": [
+        "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+        "reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json"
+      ]
+    },
+    "reconciledByW678VanthorWave2": {
+      "by": "w678-current-pins-vanthor-wave2",
+      "task": "CURRENT-PINS-UX",
+      "branch": "swarm/current-validation-pins-ux",
+      "worktree": ".worktrees/worker-678-current-pins",
+      "baseCommit": "52d36c7a89680347a9200545a340975c485ffc75",
+      "reason": "Re-pinned the current W617 refresh block in place after Vanthor wave2 (52d36c7a) changed app.js 16370 lines / 1009925→1009935 bytes / b6aedd4e→fdc3d186 and source labels in migrate.js/promptQueueOperations.js, cascading through the R05 tests and evidence; earlier W627/W678Final/W678Marketplace/W678VanthorRebrand after values preserved; facts, counts, digests and fail verdict unchanged.",
+      "changedPaths": [
+        "packages/shall-store/src/migrate.js",
         "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
         "reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json"
       ],

@@ -1,4 +1,4 @@
-// Shall Control Center — deterministic policy engine (ADR-004, spec §42–47).
+// Vanthor — deterministic policy engine (ADR-004, spec §42–47).
 // Financial controls are enforced HERE, in code — never by LLM prompts.
 import { randomBytes, createHash } from 'node:crypto';
 

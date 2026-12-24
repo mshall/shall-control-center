@@ -336,7 +336,7 @@ const unresolved = CATALOG_ENTRIES.filter((entry) => !manifest.some((icon) => ic
 
 const iconPack = {
   schemaVersion: 1,
-  name: 'Shall Control Center V6.5 plugin icon pack',
+  name: 'Vanthor V6.5 plugin icon pack',
   catalogVersion: CATALOG_VERSION,
   asOf: AS_OF,
   bundled: true,

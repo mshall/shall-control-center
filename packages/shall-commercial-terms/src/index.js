@@ -1,4 +1,4 @@
-// Shall Control Center — Business commercial terms (founder D-Y; w333 request).
+// Vanthor — Business commercial terms (founder D-Y; w333 request).
 // The pure-module contract on the Clinic side reads ONE block: featureDefaults.kiorlyBilling.commercialTerms.
 // Strict validation: unknown keys refused at every level; an invalid block makes the engine fall back to the neutral values.
 

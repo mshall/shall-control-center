@@ -1,4 +1,4 @@
-// Shall Control Center — V6.2 canonical settings registry (pure module).
+// Vanthor — V6.2 canonical settings registry (pure module).
 //
 // This file has no imports and performs no I/O. It can be imported by the local
 // runtime, by the v3 browser client (once served as a module) and by tests.

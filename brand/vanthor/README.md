@@ -19,10 +19,14 @@ The canonical Phase 1 VANTHOR identity package: approved SVG geometry, light/dar
 | Centred/stacked lockup | `svg/vanthor-vertical.svg` | 360 × 200; includes the **outlined** tagline |
 | Small/quiet vertical lockup | `svg/vanthor-vertical-no-tagline.svg` | same 360 × 200 canvas for swap-in parity |
 | App icon | `app-icons/svg/vanthor-app-icon-{dark,light}.svg` or `app-icons/png/vanthor-app-icon-{dark,light}-1024.png` | approved rounded-square directive, `rx=224`, symbol `translate(218 218) scale(7)` |
-| Platform icon | `app-icons/macos/Vanthor.icns`, `app-icons/windows/Vanthor.ico`, `app-icons/linux/vanthor-{256,512}.png` | from the approved dark app icon |
+| Platform icon — desktop | `app-icons/macos/Vanthor.icns` + iconset, `app-icons/windows/Vanthor.ico`, `app-icons/linux/vanthor-{256,512}.png` | from the approved dark app icon |
+| Android app icon | `app-icons/android/res/**` | adaptive icon XML (`mipmap-anydpi-v26`), colour background, foreground + monochrome themed layers, legacy PNGs |
+| iOS app icon | `app-icons/ios/AppIcon.appiconset/Contents.json` + 13 PNGs | 18 catalogue entries (iPhone/iPad/App Store), opaque RGB, full-bleed |
+| Windows Store / MSIX | `app-icons/windows-store/Assets/**` | square/wide/splash tiles, StoreLogo, targetsize + altform taskbar glyphs, BadgeLogo |
 | PWA / touch / favicon | `app-icons/pwa/*`, `favicon/*` | see table below |
 | Social / Open Graph | `social/og-1200x630.png` | Obsidian field + ivory vertical lockup with tagline |
-| Tray | `tray/tray-light-{16,24,32,48}.png` / `tray/tray-dark-{16,24,32,48}.png` | `-light` = Obsidian ink for light surfaces; `-dark` = Warm Ivory ink for dark surfaces |
+| Tray — in-app | `tray/tray-light-{16,24,32,48}.png` / `tray/tray-dark-{16,24,32,48}.png` | `-light` = Obsidian ink for light surfaces; `-dark` = Warm Ivory ink for dark surfaces |
+| Tray — macOS template | `tray/macos/*Template.png`, `*Template@2x.png` | black + alpha NSImage templates, 16/18 pt @1x/@2x |
 | Splash | `splash/splash-{1080x1920,1920x1080}-{light,dark}.png` | flat approved field + centred outlined vertical lockup |
 
 ## Logo assets (`svg/`)
@@ -72,9 +76,69 @@ The no-tagline variant and the outlined-tagline variant share `0 0 360 200`; see
 | `favicon/favicon-{16,32,48}.png` | 16, 32, 48 | same artwork, optimised at source size by sips |
 | `social/og-1200x630.png` | 1200×630 | Obsidian field; ivory vertical lockup `translate(150 65) scale(2.5)` incl. tagline |
 | `tray/tray-{light,dark}-{16,24,32,48}.png` | 16, 24, 32, 48 | transparent symbol-only; Obsidian ink for light surfaces / Warm Ivory ink for dark surfaces |
+| `tray/macos/vanthor-tray-{16,18}Template.png` + `@2x` | 16/32 px, 18/36 px | macOS NSImage templates: pure black + alpha, symbol-only (see below) |
+| `app-icons/android/res/**` | 108 dp layers: 108, 162, 216, 324, 432 px; legacy 48 dp: 48, 72, 96, 144, 192 px | adaptive XML, colour background, foreground/monochrome/legacy layers (see below) |
+| `app-icons/ios/AppIcon.appiconset/Contents.json` + `AppIcon-*.png` | 13 unique sizes, 20–1024 px | 18 catalogue entries; opaque RGB full-bleed touch derivative (see below) |
+| `app-icons/windows-store/Assets/**` | 44–620 px, 25 files | MSIX square/wide/splash tiles, StoreLogo, taskbar targetsize/altform glyphs, BadgeLogo (see below) |
 | `splash/splash-{1080x1920,1920x1080}-{light,dark}.png` | 1080×1920, 1920×1080 | flat Obsidian or Warm Ivory field; centred outlined vertical lockup |
 
-All rasterised files are listed with `width`, `height`, `surface`, `ink`, `role`, byte count and SHA-256 in [`manifest.json`](manifest.json) (63 generated files at `VANTHOR-1`).
+All rasterised files are listed with `width`, `height`, `surface`, `ink`, `role`, byte count and SHA-256 in [`manifest.json`](manifest.json) (124 generated files at `VANTHOR-1`).
+
+### Platform icon sets — Android, iOS, Windows Store, macOS templates
+
+These sets are static brand deliverables produced by the same single generator and covered by the same deterministic `--check`. They are **not wired into an app project** by this slice, and no Android build/launcher, Xcode asset-catalogue compile, MSIX package or macOS status-item build was run.
+
+#### Android — `app-icons/android/res/`
+
+A mirror of Android module `src/main/res/` entries for the integration owner to copy. Both `mipmap-anydpi-v26/ic_launcher.xml` and `ic_launcher_round.xml` reference `@color/ic_launcher_background`, `@mipmap/ic_launcher_foreground` and `@mipmap/ic_launcher_monochrome` (for `android:icon` / `android:roundIcon`).
+
+| Resource | Files | Geometry |
+|---|---|---|
+| Background | `values/ic_launcher_background.xml` | flat Obsidian `#141614` colour resource, full bleed |
+| Foreground | `mipmap-{mdpi,hdpi,xhdpi,xxhdpi,xxxhdpi}/ic_launcher_foreground.png` | transparent 108 dp layer; Warm Ivory symbol with the existing maskable safe-zone transform `translate(260 260) scale(6)` in the 1024 viewBox |
+| Monochrome (Android 13+ themed icon) | `mipmap-{…}/ic_launcher_monochrome.png` | the same silhouette as a single-ink Warm Ivory alpha layer; the launcher applies its own tint |
+| Legacy fallback (pre-API 26) | `mipmap-{…}/ic_launcher.png` | 48 dp approved rounded dark app icon master (`rx=224`, `translate(218 218) scale(7)`) |
+
+Density pixel sizes — layers: mdpi 108, hdpi 162, xhdpi 216, xxhdpi 324, xxxhdpi 432; legacy: mdpi 48, hdpi 72, xhdpi 96, xxhdpi 144, xxxhdpi 192.
+
+- **Safe area:** the foreground reuses the existing maskable derivative; its farthest artwork point is 292.191/1024 units = **30.82 dp** from centre on the 108 dp canvas, inside the 66 dp safe circle (33 dp radius) and the 72 dp visible viewport. No new geometry was drawn.
+- **No double-masking:** the adaptive background is a flat colour resource and the foreground is transparent glyph-only. Do **not** put the rounded `rx=224` 1024 app-icon master in the adaptive layers and do not add another mask or padding — the launcher supplies the mask, shrink and parallax. The legacy fallback PNGs intentionally keep the approved rounded master corners because no launcher mask is applied there.
+- The XML is a standard `<adaptive-icon>` with `<background>`, `<foreground>` and `<monochrome>` children; `<monochrome>` is the Android 13+ themed-icon hook. Splitting it for an older toolchain is the consuming Android project's build decision and is not done here.
+
+#### iOS — `app-icons/ios/AppIcon.appiconset/`
+
+`Contents.json` (`author: xcode`, `version: 1`) declares the classic 18-entry iPhone/iPad/App Store matrix (20–1024 pt), mapping to 13 unique PNG pixel sizes: **20, 29, 40, 58, 60, 76, 80, 87, 120, 152, 167, 180, 1024**. Copy the directory as the target's `AppIcon` asset set.
+
+- **Opaque RGB PNGs, no alpha channel** (IHDR colour type 2): alpha was losslessly removed after proving every source pixel alpha is 255. App Store icons must not be transparent or contain an alpha channel.
+- **Full-bleed Obsidian square**, Warm Ivory symbol at the approved app-icon transform `translate(218 218) scale(7)`. No `rx=224` rounding and no transparent corners are baked in: iOS applies its own mask, and placing the rounded master here would double-round.
+- iOS 18 dark/tinted alternate icon appearances are not generated; only the standard appearance is. Not verified: Xcode asset-catalogue compile and on-device install.
+
+#### Windows Store / MSIX — `app-icons/windows-store/Assets/`
+
+25 standard base-size assets for `uap:VisualElements`, `uap:DefaultTile` and `uap:SplashScreen`. `StoreLogo`, `Square44x44Logo`, `Square71x71Logo`, `Square150x150Logo`, `Wide310x150Logo`, `Square310x310Logo`, `SplashScreen` and `BadgeLogo` are the usual manifest asset names.
+
+| Asset(s) | Size(s) | Artwork / geometry |
+|---|---|---|
+| `Square{71x71,89x89,107x107,142x142,150x150,284x284,310x310}Logo.png` | as named | full-bleed opaque Obsidian plate, Warm Ivory symbol `translate(218 218) scale(7)` (same composition as the touch derivative); no baked rounding |
+| `Wide310x150Logo.png` | 310×150 | full-bleed Obsidian field, Warm Ivory symbol `translate(92 12) scale(1.5)` (centred by geometry) |
+| `SplashScreen.png` | 620×300 | full-bleed Obsidian field, Warm Ivory symbol `translate(226 66) scale(2)` |
+| `StoreLogo.png`, `Square44x44Logo.png` | 50×50, 44×44 | approved rounded dark app-icon master (`rx=224`) |
+| `Square44x44Logo.targetsize-{16,24,32,48,256}.png` | 16, 24, 32, 48, 256 | approved rounded dark app-icon master |
+| `Square44x44Logo.altform-unplated_targetsize-{16,24,32,48}.png` | 16, 24, 32, 48 | transparent glyph-only Warm Ivory symbol (dark taskbars), full 84-unit symbol viewBox |
+| `Square44x44Logo.altform-lightunplated_targetsize-{16,24,32,48}.png` | 16, 24, 32, 48 | transparent glyph-only Obsidian symbol (light taskbars), same viewBox |
+| `BadgeLogo.png` | 24×24 | white `#FFFFFF` + alpha single-colour badge glyph (platform-mandated monochrome mask) |
+
+- Square/wide/splash plates are **full-bleed opaque** with no transparent margins or rounded corners; Windows may apply its own tile treatment, so no mask is baked in (no double-masking). The 44 px/Store/target-size assets are the self-contained rounded app icon, and the unplated altforms are glyph-only on transparent with no plate or mask.
+- All files are 100%-scale base assets. Scale-qualified names (`*.scale-125.png`, etc.) are produced by the MSIX toolchain from these masters and are not generated here; the `Package.appxmanifest` is owned by packaging and not shipped in this slice.
+- Not verified: `MakeAppx`/MSIX packaging and actual Start, taskbar or Store rendering (no Windows host).
+
+#### macOS tray template images — `tray/macos/`
+
+`vanthor-tray-16Template.png` (16 px = 16 pt @1x), `vanthor-tray-16Template@2x.png` (32 px), `vanthor-tray-18Template.png` (18 px), `vanthor-tray-18Template@2x.png` (36 px).
+
+- **Pure black RGB `#000000` + alpha only** — every RGB byte is 0, the field is transparent, the symbol is opaque and edges are anti-aliased alpha. Symbol-only, transparent outside the approved 84-unit symbol viewBox. macOS recolours the alpha mask for light/dark/vibrancy; never pass the coloured tray PNGs where an `NSImage` template is expected.
+- The name ends in `Template` before `.png`, with `@2x` after the Template token. Set `isTemplate = true` on the `NSImage` and pair 16/18 pt with the matching `@2x` raster. No tray consumer is wired here.
+- Not verified: real macOS menu bar / `NSStatusItem` rendering.
 
 ### Integration examples
 
@@ -118,14 +182,14 @@ node scripts/branding/generate-brand-assets.mjs --check
 node --test apps/local-runtime/test/vanthor-brand-assets.test.js
 ```
 
-`--check` rebuilds the exact 63 generated files and `manifest.json` in a temp directory and compares SHA-256-identical bytes; it fails on any missing or changed output. It requires the same local toolchain (macOS sips/iconutil) — a different OS/tool version is not claimed byte-identical; regenerate the manifest on the canonical builder instead of hand-editing hashes. The generator never adds timestamps, absolute host paths, host names or random values.
+`--check` rebuilds the exact 124 generated files and `manifest.json` in a temp directory and compares SHA-256-identical bytes; it fails on any missing or changed output. It requires the same local toolchain (macOS sips/iconutil) — a different OS/tool version is not claimed byte-identical; regenerate the manifest on the canonical builder instead of hand-editing hashes. The generator never adds timestamps, absolute host paths, host names or random values.
 
 **Do not hand-edit** generated SVG/raster output or `manifest.json`; change the geometry constants/inputs and rerun the generator, then update the focused tests. `design-tokens.json` and `tagline-outlines.json` are audited inputs (their hashes are recorded in `manifest.json`).
 
 ## Determinism, manifests and local-only evidence
 
 - `manifest.json` (`schema: vanthor-brand-manifest/1`, `assetVersion: VANTHOR-1`, `ownerApproved: true`) records: palette, surface naming, exact geometry (symbol rects/path, wordmark paths, transforms, tagline path SHA-256), derivative notes, input hashes, and every generated file's role, dimensions/sizes, byte length and SHA-256.
-- `app-icons/pwa/manifest.webmanifest` is the only other manifest: sample PWA metadata with relative icon URLs.
+- `app-icons/pwa/manifest.webmanifest` is the other web manifest (sample PWA metadata with relative icon URLs); `app-icons/ios/AppIcon.appiconset/Contents.json` is the Xcode asset-catalogue index for the 18-entry iOS matrix.
 - No network, credentials, Keychain access, live data, deployment or paid dependency is used. No pre-existing brand asset is modified.
 - All generation/verification in this phase is local; nothing was pushed or published.
 
@@ -139,15 +203,16 @@ node --test apps/local-runtime/test/vanthor-brand-assets.test.js
 | Linux PNG | yes | dimensions + pixel/colour sampling | desktop-theme install and launcher test unverified |
 | PWA `any` + `maskable` + touch | yes | manifest references all 4 icons; dimensions; opaque full-bleed for maskable/touch; safe-zone geometry checked | PWA install, service worker, runtime meta and real-device masking unverified; runtime wiring owned elsewhere |
 | Favicon ICO + PNGs | yes | ICO 16/32/48 entries; dimensions | browser-tab rendering unverified |
-| Tray PNGs | yes | dimensions + approved inks | no runtime tray consumer; macOS template-image (`*Template`) naming/registration not generated — **pending** |
+| Tray PNGs | yes | dimensions + approved inks | no runtime tray consumer |
+| macOS tray template images (`*Template`, `*Template@2x`) | yes | black + alpha only, template naming, 16/18 pt pairs, pixel dimensions | real menu bar / `NSStatusItem` rendering unverified |
 | OG/social PNG | yes | 1200×630, deterministic, approved composition | external crawler/social card rendering unverified (no network) |
 | Splash PNGs | yes | dimensions + deterministic, approved composition | no runtime splash consumer; PWA auto-splash not exercised |
-| Android adaptive icon (`mipmap-anydpi-v26` XML/foreground/background) | **pending** | — | not generated; needs Android project integration |
-| iOS `AppIcon.appiconset` / `Contents.json` | **pending** | — | not generated; 1024 PNG source is available for the asset catalog owner |
-| Windows Store/MSIX tile logos | **pending** | — | not generated; needs Store packaging owner |
+| Android adaptive icon (`mipmap-anydpi-v26` XML, colour background, foreground, monochrome, legacy PNGs) | yes | XML layer references + colour resource; 5-density 108 dp layers and 48 dp legacy; transparent corners; 66 dp safe circle fits at 30.82 dp; deterministic rebuild | Android build/resource compile, launcher mask/parallax and themed-icon appearance unverified; project wiring owned elsewhere |
+| iOS `AppIcon.appiconset` / `Contents.json` | yes | 18-entry matrix maps to 13 opaque RGB PNGs (no alpha, IHDR colour type 2), exact dimensions, full-bleed pixels, approved transform | Xcode asset-catalogue compile and on-device masking unverified; iOS 18 dark/tinted appearances not generated |
+| Windows Store/MSIX tile logos | yes | 25 assets, named dimensions, opaque full-bleed plates, transparent unplated glyphs, white alpha badge, manifest geometry references | MSIX packaging (`MakeAppx`), `Package.appxmanifest` integration and Windows shell rendering unverified (no Windows host) |
 | Font-dependent tagline variant | intentionally not shipped | production path-based outline variant only | do not use `<text>`/font-family; approved wording is unchanged |
 
-**Rule for pending items:** report the missing format; do not fabricate a binary or draw a substitute mark. Everything listed as present exists in this directory and is hashed in `manifest.json`.
+**Rule for missing formats:** report the gap; do not fabricate a binary or draw a substitute mark. Everything listed as present exists in this directory and is hashed in `manifest.json`. Real-device, store and OS-shell validation is explicitly **not** claimed for the platform sets above.
 
 ## Related
 

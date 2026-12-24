@@ -28,7 +28,7 @@ export const EXPERIENCE_META = Object.freeze({
     description: 'Original games from concept to playable builds',
   }),
   marketplace: Object.freeze({
-    id: 'marketplace', label: 'Marketplace', accessibleLabel: 'Shall Marketplace experience',
+    id: 'marketplace', label: 'Marketplace', accessibleLabel: 'Marketplace experience',
     description: 'Discover and reuse approved assets, templates and skills',
   }),
 });

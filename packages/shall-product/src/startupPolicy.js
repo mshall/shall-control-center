@@ -5,7 +5,7 @@
 //   - no imports, no I/O, no timers, no OS calls and no credential storage;
 //   - every exported function returns plain JSON-serialisable data;
 //   - the actual OS login-item registration and runtime lifecycle stay in the
-//     desktop host. Shall only models the owner's intent, the last observed OS
+//     desktop host. Vanthor only models the owner's intent, the last observed OS
 //     status and the actions the host should take next.
 //
 // Key distinctions encoded here:
@@ -104,7 +104,7 @@ const RAW_SETTING_DEFINITIONS = [
   {
     key: 'startRuntimeOnOpen',
     title: 'Start Runtime Automatically on Open',
-    description: 'Opening Shall starts the one authoritative local runtime and waits for readiness. If it is off, the window still opens and the runtime must be started explicitly.',
+    description: 'Opening Vanthor starts the one authoritative local runtime and waits for readiness. If it is off, the window still opens and the runtime must be started explicitly.',
     type: 'boolean',
     defaultValue: true,
   },
@@ -462,23 +462,23 @@ export function evaluateLoginStatus(policy, actualStatus) {
     } else if (actualStatus === 'disabled') {
       outcome = 'registration-required'; intentSatisfied = false; needsAction = 'register';
       message = 'Launch at Login is on, but the OS reports the login item as disabled. Registration has not happened yet.';
-      manualStep = 'Register Shall Control Center as a login item (or enable it in System Settings → General → Login Items), then re-read the OS status.';
+      manualStep = 'Register Vanthor as a login item (or enable it in System Settings → General → Login Items), then re-read the OS status.';
     } else if (actualStatus === 'approval-required') {
       outcome = 'approval-required'; intentSatisfied = false; needsAction = 'approve';
       message = 'Launch at Login is on, but macOS still requires approval. No login launch happens until the OS reports enabled.';
-      manualStep = 'Approve Shall Control Center in System Settings → General → Login Items, then re-read the OS status.';
+      manualStep = 'Approve Vanthor in System Settings → General → Login Items, then re-read the OS status.';
     } else {
       outcome = 'unsupported'; intentSatisfied = false; needsAction = 'unsupported';
-      message = 'Launch at Login is on in Shall, but this system does not support login-item registration, so the intent cannot take effect here.';
+      message = 'Launch at Login is on in Vanthor, but this system does not support login-item registration, so the intent cannot take effect here.';
     }
   } else if (actualStatus === 'enabled') {
     outcome = 'stale-registration'; intentSatisfied = false; needsAction = 'unregister';
-    message = 'Launch at Login is off in Shall, but macOS still reports the login item as enabled. Remove the registration so login does not launch the app against the owner’s intent.';
-    manualStep = 'Remove Shall Control Center from System Settings → General → Login Items, then re-read the OS status.';
+    message = 'Launch at Login is off in Vanthor, but macOS still reports the login item as enabled. Remove the registration so login does not launch the app against the owner’s intent.';
+    manualStep = 'Remove Vanthor from System Settings → General → Login Items, then re-read the OS status.';
   } else if (actualStatus === 'approval-required') {
     outcome = 'stale-pending-registration'; intentSatisfied = false; needsAction = 'cancel-registration';
-    message = 'Launch at Login is off in Shall, but a login-item registration is still pending macOS approval. Cancel it; do not approve it.';
-    manualStep = 'Cancel/remove the pending Shall Control Center login item in System Settings → General → Login Items.';
+    message = 'Launch at Login is off in Vanthor, but a login-item registration is still pending macOS approval. Cancel it; do not approve it.';
+    manualStep = 'Cancel/remove the pending Vanthor login item in System Settings → General → Login Items.';
   } else if (actualStatus === 'disabled') {
     outcome = 'off'; intentSatisfied = true; needsAction = 'none';
     message = 'Launch at Login is off and the OS reports no active login item.';
@@ -533,7 +533,7 @@ function launchResult({
 /**
  * Decide what a launch trigger should do.
  *
- * - `explicit`: app icon, Dock click or "Open Shall". ALWAYS shows a window
+ * - `explicit`: app icon, Dock click or "Open Vanthor". ALWAYS shows a window
  *   (never minimized by the login-only setting) and starts the runtime only
  *   when "Start Runtime Automatically on Open" is on and none is already running.
  * - `login`: only active when Launch at Login intent is on AND the OS reports

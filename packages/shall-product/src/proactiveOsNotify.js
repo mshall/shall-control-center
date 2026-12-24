@@ -29,7 +29,7 @@ export class ProactiveOsNotifier {
     const auditId = `posn_${createHash('sha256').update(String(finding.id)).digest('hex').slice(0, 24)}`;
     if (this.db.prepare('SELECT id FROM audit_events WHERE id = ?').get(auditId)) return { delivered: false, skipped: true, reason: 'already_delivered', auditId };
     const at = this.now().toISOString();
-    const notification = { title: `Shall proactive finding: ${String(finding.title ?? '').slice(0, 120)}`, body: `${String(finding.severity ?? '').toUpperCase()} · ${String(finding.category ?? '')} · ${String(finding.summary ?? '').slice(0, 160)}`.trim() };
+    const notification = { title: `Vanthor proactive finding: ${String(finding.title ?? '').slice(0, 120)}`, body: `${String(finding.severity ?? '').toUpperCase()} · ${String(finding.category ?? '')} · ${String(finding.summary ?? '').slice(0, 160)}`.trim() };
     if (dryRun) return { delivered: false, dryRun: true, auditId: null, notification };
     try {
       const result = await this.sender(notification);

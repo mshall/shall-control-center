@@ -1291,7 +1291,7 @@ export function renderVanthorSymbol(options = {}) {
   const geometry = VANTHOR_LOGO_GEOMETRY.symbol;
   const className = vanthorClassName('vanthor-logo vanthor-logo--symbol', options.className);
   const a11y = vanthorA11y(title, decorative, 'symbol');
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${geometry.viewBox}" class="${className}" fill="currentColor" ${a11y} focusable="false" data-vanthor-logo="symbol">${vanthorTitleTag(title, decorative)}${vanthorSymbolRects(geometry.rects, geometry.rectSize)}<path d="${geometry.path}"/></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" dir="ltr" viewBox="${geometry.viewBox}" class="${className}" fill="currentColor" ${a11y} focusable="false" data-vanthor-logo="symbol">${vanthorTitleTag(title, decorative)}${vanthorSymbolRects(geometry.rects, geometry.rectSize)}<path d="${geometry.path}"/></svg>`;
 }
 
 /** The Custom Futuristic VANTHOR wordmark stroke paths on their own. */
@@ -1301,7 +1301,7 @@ export function renderVanthorWordmark(options = {}) {
   const geometry = VANTHOR_LOGO_GEOMETRY.wordmark;
   const className = vanthorClassName('vanthor-logo vanthor-logo--wordmark', options.className);
   const a11y = vanthorA11y(title, decorative, 'wordmark');
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${geometry.viewBox}" class="${className}" fill="none" stroke="currentColor" stroke-width="${geometry.strokeWidth}" stroke-linecap="${geometry.strokeLinecap}" stroke-linejoin="${geometry.strokeLinejoin}" ${a11y} focusable="false" data-vanthor-logo="wordmark">${vanthorTitleTag(title, decorative)}${vanthorWordmarkMarks()}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" dir="ltr" viewBox="${geometry.viewBox}" class="${className}" fill="none" stroke="currentColor" stroke-width="${geometry.strokeWidth}" stroke-linecap="${geometry.strokeLinecap}" stroke-linejoin="${geometry.strokeLinejoin}" ${a11y} focusable="false" data-vanthor-logo="wordmark">${vanthorTitleTag(title, decorative)}${vanthorWordmarkMarks()}</svg>`;
 }
 
 /**
@@ -1321,12 +1321,12 @@ export function renderVanthorLockup(options = {}) {
     const symbol = `<g transform="${v.symbolTransform}" fill="currentColor">${vanthorSymbolRects(v.symbolRects, v.rectSize)}<path d="${v.symbolPath}"/></g>`;
     const word = `<g transform="${v.wordmarkTransform}" fill="none" stroke="currentColor" stroke-width="${w.strokeWidth}" stroke-linecap="${w.strokeLinecap}" stroke-linejoin="${w.strokeLinejoin}">${vanthorWordmarkMarks()}</g>`;
     const tagline = `<text x="${v.taglineX}" y="${v.taglineY}" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="11" font-weight="600" letter-spacing="1.2" fill="currentColor">${VANTHOR_BRAND.logoTagline}</text>`;
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${v.viewBox}" class="${className}" fill="none" ${a11y} focusable="false" data-vanthor-logo="vertical">${vanthorTitleTag(title, decorative)}${symbol}${word}${tagline}</svg>`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" dir="ltr" viewBox="${v.viewBox}" class="${className}" fill="none" ${a11y} focusable="false" data-vanthor-logo="vertical">${vanthorTitleTag(title, decorative)}${symbol}${word}${tagline}</svg>`;
   }
   const h = VANTHOR_LOGO_GEOMETRY.horizontal;
   const symbol = `<g fill="currentColor">${vanthorSymbolRects(VANTHOR_LOGO_GEOMETRY.symbol.rects, VANTHOR_LOGO_GEOMETRY.symbol.rectSize)}<path d="${VANTHOR_LOGO_GEOMETRY.symbol.path}"/></g>`;
   const word = `<g transform="${h.wordmarkTransform}" fill="none" stroke="currentColor" stroke-width="${w.strokeWidth}" stroke-linecap="${w.strokeLinecap}" stroke-linejoin="${w.strokeLinejoin}">${vanthorWordmarkMarks()}</g>`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${h.viewBox}" class="${className}" fill="none" ${a11y} focusable="false" data-vanthor-logo="horizontal">${vanthorTitleTag(title, decorative)}${symbol}${word}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" dir="ltr" viewBox="${h.viewBox}" class="${className}" fill="none" ${a11y} focusable="false" data-vanthor-logo="horizontal">${vanthorTitleTag(title, decorative)}${symbol}${word}</svg>`;
 }
 
 /**
@@ -1335,7 +1335,7 @@ export function renderVanthorLockup(options = {}) {
  */
 export function vanthorBrandCss() {
   return `/* Vanthor brand lockups — currentColor only; no gradients or shadows. */
-.vanthor-logo { display: block; width: auto; max-width: 100%; color: currentColor; flex: 0 0 auto; overflow: visible; }
+.vanthor-logo { display: block; width: auto; max-width: 100%; color: currentColor; flex: 0 0 auto; overflow: visible; direction: ltr; }
 .brand-wordmark .vanthor-logo--horizontal { height: 34px; width: auto; max-width: 100%; }
 .brand-compact .vanthor-logo--symbol { height: 28px; width: 28px; }
 .topbar-mobile-logo .vanthor-logo--symbol { height: 28px; width: 28px; }

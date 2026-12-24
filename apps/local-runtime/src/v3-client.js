@@ -53,12 +53,12 @@ const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '
 function vanthorSymbolSvg(options = {}) {
   if (typeof renderVanthorSymbol === 'function') return renderVanthorSymbol(options);
   if (typeof renderShallLogo === 'function') return renderShallLogo({ variant: 'mark', height: 44, decorative: options.decorative === true });
-  return '<svg data-vanthor-logo="symbol" aria-hidden="true"></svg>';
+  return '<svg dir="ltr" data-vanthor-logo="symbol" aria-hidden="true"></svg>';
 }
 function vanthorLockupSvg(options = {}) {
   if (typeof renderVanthorLockup === 'function') return renderVanthorLockup(options);
   if (typeof renderShallLogo === 'function') return renderShallLogo({ variant: 'full', size: 'md', height: 30 });
-  return '<svg data-vanthor-logo="horizontal" aria-hidden="true"></svg>';
+  return '<svg dir="ltr" data-vanthor-logo="horizontal" aria-hidden="true"></svg>';
 }
 function vanthorBrandTagline() {
   return typeof VANTHOR_BRAND !== 'undefined' && VANTHOR_BRAND && typeof VANTHOR_BRAND.tagline === 'string'

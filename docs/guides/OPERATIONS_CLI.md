@@ -106,14 +106,17 @@ refused because the managed state could not be safely verified.
 ## Paths and environment overrides
 
 Default macOS locations (the data directory matches the runtime's own
-`resolveDataDir()` implementation):
+`resolveDataDir()` implementation). The base is the stable legacy
+application-support directory
+`~/Library/Application Support/shall-control-center/` (a compatibility
+identifier, not current branding); the rows give the default path under it:
 
-| Purpose | Default path |
+| Purpose | Default path (under the base) |
 | --- | --- |
-| Data directory | `~/Library/Application Support/shall-control-center/data` |
-| PID/port metadata | `~/Library/Application Support/shall-control-center/run/local-runtime.json` |
-| Operations lock | `~/Library/Application Support/shall-control-center/run/local-runtime.lock` |
-| Runtime log | `~/Library/Application Support/shall-control-center/logs/local-runtime.log` |
+| Data directory | `data/` |
+| PID/port metadata | `run/local-runtime.json` |
+| Operations lock | `run/local-runtime.lock` |
+| Runtime log | `logs/local-runtime.log` |
 
 Path overrides:
 
@@ -176,8 +179,8 @@ never by `status`, `logs`, or `doctor`.
    rename, mode `0600`) with `state: "starting"` and `port: null`.
 6. Reads the server's startup line from the new log bytes to learn the actual
    bound port (important when the preferred port was busy), waits for
-   `/api/v1/health` to report `status: "ok"` and an accepted `app` (`Vanthor` or
-   the legacy `Shall Control Center` channel value) up to the timeout, then
+   `/api/v1/health` to report `status: "ok"` and an accepted `app` (canonical
+   `Vanthor` or a legacy channel name; exactly as in step 3) up to the timeout, then
    atomically rewrites the metadata with `state: "running"`, `port`, and `url`
    and prints the launch URL.
 7. On an early exit or timeout, terminates only the freshly spawned PID

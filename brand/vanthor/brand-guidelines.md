@@ -102,6 +102,18 @@ For required UI boundaries choose `borderStrong` (Obsidian on light, Platinum on
 - **Splash** (`splash/splash-{1080x1920,1920x1080}-{light,dark}.png`): flat Obsidian or Warm Ivory field with the centred approved vertical lockup at the documented transform (see manifest). Static launch artwork only.
 - No extra border, shelf, background shape, noise, gloss, drop shadow or rounded-corner treatment may be added to any icon derivative.
 
+### 6.1 Platform icon sets (generated from the approved masters)
+
+| Platform set | Location | What it uses | Masking / safe-area rule |
+|---|---|---|---|
+| Android adaptive | `app-icons/android/res/` | `values/ic_launcher_background.xml` = Obsidian `#141614`; `mipmap-anydpi-v26/ic_launcher.xml` + `ic_launcher_round.xml`; `ic_launcher_foreground.png` + `ic_launcher_monochrome.png` at 108 dp (108–432 px); legacy `ic_launcher.png` at 48 dp (48–192 px) | Foreground is transparent with the Warm Ivory symbol at the existing maskable safe-zone transform **`translate(260 260) scale(6)`** — farthest artwork point 30.82 dp from centre, inside the 66 dp safe circle. Background is a flat colour layer. **No baked `rx=224` rounded field and no extra padding in the adaptive layers — the launcher masks.** The monochrome layer is a single-ink alpha mask the launcher tints. Legacy PNGs use the approved rounded dark app icon (its own corners). |
+| iOS `AppIcon.appiconset` | `app-icons/ios/AppIcon.appiconset/` | `Contents.json` (18 entries: iPhone / iPad / App Store) → 13 opaque RGB PNGs, 20–1024 px | Full-bleed Obsidian square, Warm Ivory symbol at **`translate(218 218) scale(7)`**, **no alpha channel and no baked `rx=224` rounding** — iOS applies its mask. Never place the rounded 1024 master in this set. |
+| Windows Store / MSIX | `app-icons/windows-store/Assets/` | 25 base-scale assets: square/wide/splash tiles, `StoreLogo`, `Square44x44Logo` + `targetsize-*`, `altform-*` glyphs, `BadgeLogo` | Square/wide/splash plates are full-bleed opaque with no baked corners or mask. `StoreLogo`, `Square44x44Logo` and `targetsize-*` use the approved rounded dark app icon. `altform-unplated_*` = transparent Warm Ivory glyph for dark taskbars; `altform-lightunplated_*` = transparent Obsidian glyph for light taskbars; **no plate, no mask**. `BadgeLogo` is white `#FFFFFF` + alpha only (system-tinted). |
+| macOS tray templates | `tray/macos/` | `vanthor-tray-16Template.png` + `@2x` (16/32 px); `vanthor-tray-18Template.png` + `@2x` (18/36 px) | **Pure black `#000000` + alpha only**, symbol-only. Name ends in `Template` (the `@2x` suffix follows it); set `isTemplate = true` and the 16/18 pt logical size. Never use the coloured `tray/tray-*` PNGs as templates — macOS recolours the alpha mask. |
+
+- These sets are static deliverables generated with the rest of the package. No Android build/launcher, Xcode asset-catalogue compile, MSIX package or macOS status-item rendering has been verified; do not cite them as device-tested.
+- `BadgeLogo` white, the Android monochrome layer and the macOS template black are platform-consumed alpha-mask values, not brand inks. Do not reuse them as artwork colours.
+
 ## 7. Accessibility
 
 - The approved SVGs already carry `role="img"` and `aria-labelledby` pointing at a `<title>` (`Vanthor` / `VANTHOR`). Keep these attributes and the title text intact.
@@ -126,4 +138,4 @@ Do **not**:
 - use status colours as brand colours, or use brand colours to replace status feedback;
 - edit canonical SVG geometry by hand, optimise/rewrite the path data, or embed scripts/links/external references. Regenerate and re-test through the generator instead.
 
-If an implementation needs a mark that these assets cannot cover, report it as **pending** rather than drawing a substitute. Pending formats for this phase are listed in [`README.md`](README.md#platform-and-format-status-phase-1).
+If an implementation needs a mark or platform format that these assets cannot cover, report the gap rather than drawing a substitute. Current coverage and unverified claims are listed in [`README.md`](README.md#platform-and-format-status-phase-1).

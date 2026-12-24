@@ -1,4 +1,4 @@
-// Shall Control Center — prompt queue repository (V7.1 P0-02 extraction).
+// Vanthor — prompt queue repository (V7.1 P0-02 extraction).
 //
 // The ONLY module for the prompt-queue boundary that executes SQL against the
 // local SQLite database. It is an explicit adapter over the same statements

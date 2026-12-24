@@ -1,4 +1,4 @@
-// Shall Control Center — Mission Control HTTP presenter (V7.1 P0-02 extraction).
+// Vanthor — Mission Control HTTP presenter (V7.1 P0-02 extraction).
 //
 // Thin HTTP-shaped helpers that used to sit in app.js beside the Mission
 // Control routes: v7 orchestration query normalization, the v7 orchestration

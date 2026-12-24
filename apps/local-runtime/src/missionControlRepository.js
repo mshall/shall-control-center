@@ -1,4 +1,4 @@
-// Shall Control Center — Mission Control / approvals SQL repository
+// Vanthor — Mission Control / approvals SQL repository
 // (V7.1 P0-02 extraction).
 //
 // ALL SQL for the Mission Control + actionable approvals family lives here:

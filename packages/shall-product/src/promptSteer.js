@@ -1,4 +1,4 @@
-// Shall Control Center — owner-only prompt steering backend (V10 R05).
+// Vanthor — owner-only prompt steering backend (V10 R05).
 //
 // Steer is the instruction-level change of pending prompt work. This module is
 // the minimal real backend semantic; V10 R05 SW-583 wires it into the live

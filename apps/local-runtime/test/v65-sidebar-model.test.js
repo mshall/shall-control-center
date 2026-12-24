@@ -87,7 +87,7 @@ function build(overrides = {}) {
     conversations: CONVERSATIONS,
     counts: COUNTS,
     account: ACCOUNT,
-    brand: { name: 'Shall Control Center', href: '/v3' },
+    brand: { name: 'Vanthor Dev', href: '/v3' },
     ...overrides,
   });
 }
@@ -155,7 +155,7 @@ test('V6.5 sidebar model: groups render in the exact IA order and modes/work/too
   assert.equal(model.groups.at(-1).id, 'account');
   assert.deepEqual(model.groups.map((g) => g.role), ['banner', 'region', 'navigation', 'group', 'navigation', 'navigation', 'navigation', 'navigation', 'navigation', 'navigation', 'contentinfo']);
 
-  assert.equal(group(model, 'brand').label, 'Shall Control Center');
+  assert.equal(group(model, 'brand').label, 'Vanthor Dev');
   assert.equal(group(model, 'context').label, 'Workspace');
   assert.equal(group(model, 'context').ariaLabel, 'Current workspace and project');
   assert.equal(group(model, 'modes').label, 'Modes');
@@ -1065,7 +1065,7 @@ test('V6.5 sidebar model: absent ids never crash, and the model has no side tabl
   assert.equal(entry(odd, 'project:p1').label, 'p1');
   assert.deepEqual(ids(group(odd, 'recents').items), ['conversation:c']);
   assert.equal(entry(odd, 'conversation:c').label, 'Untitled conversation');
-  assert.equal(group(odd, 'brand').label, 'Shall Control Center');
+  assert.equal(group(odd, 'brand').label, 'Vanthor');
   assert.equal(entry(odd, 'brand').href, '/v3');
 
   const a = build();
@@ -1114,6 +1114,9 @@ test('w701 sidebar model: marketplace quick actions are marketplace-specific, lo
   // Arabic labels/aria/tooltips are display-only: ids, commands, routes and
   // the single active destination stay byte-identical.
   const ar = build({ route: marketplaceRoute, locale: 'ar' });
+  assert.equal(group(ar, 'brand').label, 'فانثور');
+  assert.equal(entry(ar, 'brand').label, 'فانثور');
+  assert.equal(entry(ar, 'brand').accessibleLabel, 'فانثور');
   const arItems = group(ar, 'quickActions').items;
   assert.deepEqual(labels(arItems), ['تسجيل أصل', 'الأصول المفضّلة', 'المزوّدون']);
   assert.deepEqual(ids(arItems), ids(items));

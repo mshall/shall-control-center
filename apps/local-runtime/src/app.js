@@ -1,4 +1,4 @@
-// Shall Control Center — local runtime app (Hono).
+// Vanthor — local runtime app (Hono).
 // Serves the branded shell, brand config, health/readiness, and exposes
 // verified platform state (never fabricated) from the canonical store.
 import { Hono } from 'hono';
@@ -6175,7 +6175,7 @@ export function createApp({
           pushStep(run.id, 'Context Manager', `${promptContext.metadata.entryCount} approved context item(s) injected as non-authoritative data · revision ${promptContext.metadata.revision}`);
         }
         const messages = [
-          { role: 'system', content: 'You are Shall Control Center, a local-first engineering assistant. Answer clearly and concisely. This is conversation mode: do not claim to have changed files or executed commands.' + (approvedMemory?.text ?? '') + promptContextText },
+          { role: 'system', content: `You are ${brand.appName}, a local-first engineering assistant. Answer clearly and concisely. This is conversation mode: do not claim to have changed files or executed commands.` + (approvedMemory?.text ?? '') + promptContextText },
           { role: 'user', content: `Mode: ${run.mode}\n\n${run.prompt_text}` },
         ];
         const v7ChatPolicyBlocked = v7PolicyFinalGate(run, { id: 'local:ollama', locality: 'local' });
@@ -10328,7 +10328,7 @@ export function createApp({
   });
 
   // --- Engineering knowledge (spec §86–§88): provider-independent, versioned,
-  // portable project context. Applies to Shall Control Center itself. ---
+  // portable project context. Applies to Vanthor itself. ---
   app.get('/api/v1/knowledge/categories', (c) => c.json({ categories: CONTEXT_CATEGORIES }));
 
   app.get('/api/v1/knowledge/coverage', (c) => {
@@ -12721,10 +12721,10 @@ export function createApp({
     c.header('content-security-policy', "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'");
     return c.html(`<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${pluginConnectionEscape(title)} — Shall Control Center</title>
+<title>${pluginConnectionEscape(title)} — ${pluginConnectionEscape(brand.appName)}</title>
 <style>body{font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;margin:0;padding:40px 16px;background:#f6f6f4;color:#1c1c1a}main{max-width:560px;margin:0 auto;background:#fff;border:1px solid #ddd;border-radius:14px;padding:28px}h1{font-size:20px;margin:0 0 12px}a{color:#0a5bd3}</style>
 </head><body><main><h1>${pluginConnectionEscape(title)}</h1><p>${pluginConnectionEscape(message)}</p><p>${pluginConnectionEscape(detail)}</p>
-<p><a href="${pluginConnectionEscape(safeRoute)}">Return to Shall Control Center</a></p></main></body></html>`, httpStatus);
+<p><a href="${pluginConnectionEscape(safeRoute)}">Return to ${pluginConnectionEscape(brand.appName)}</a></p></main></body></html>`, httpStatus);
   };
 
   app.get('/api/v1/plugins/connections', async (c) => {

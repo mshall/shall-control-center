@@ -1,5 +1,5 @@
 #!/bin/bash
-# Install the lightweight personal macOS app wrapper for the one local Shall runtime.
+# Install the lightweight personal macOS app wrapper for the one local Vanthor runtime.
 set -euo pipefail
 SCRIPT_PATH="$0"
 while [ -L "$SCRIPT_PATH" ]; do
@@ -194,7 +194,7 @@ else
 fi
 [ -x "$STAGE_APP/Contents/MacOS/$EXECUTABLE_NAME" ] || die "staged launcher is not executable"
 [ -f "$CONFIG_FILE" ] && [ -r "$CONFIG_FILE" ] || die "staged runtime-config is missing or unreadable"
-is_our_bundle "$STAGE_APP" || die "staged bundle identity does not match Shall Control Center"
+is_our_bundle "$STAGE_APP" || die "staged bundle identity does not match Vanthor"
 
 BACKUP=""
 if [ "$HAD_PREVIOUS" -eq 1 ]; then

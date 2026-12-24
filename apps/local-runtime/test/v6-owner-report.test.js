@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createApp } from '../src/app.js';
+import { renderOwnerReportHtml } from '../src/ownerReport.js';
+import { renderSpecReportHtml } from '../src/specReport.js';
 
 test('branded owner report is a print-ready HTML snapshot using approved logo and live counts', async () => {
   const runtime = createApp({ dbPath: ':memory:', autoStartScheduler: false }); try {
@@ -28,4 +30,13 @@ test('Smart Spec print report is branded, escaped, print-ready HTML and refuses 
     assert.match(html, /Acceptance Criteria/); assert.match(html, /Plans change without losing data/); assert.match(html, /Objective/); assert.match(html, /Recurring billing/);
     assert.equal((await call(`/api/v1/specs/${spec.id}/export?format=pdf`)).status, 400); assert.equal((await call('/api/v1/specs/missing-spec/export?format=html')).status, 404); assert.equal((await call(`/api/v1/specs/${spec.id}/export?format=md`)).status, 200);
   } finally { await runtime.scheduler.stop?.(); runtime.db.close(); }
+});
+
+test('report generators fall back to the canonical Vanthor display name without a brand override', () => {
+  const owner = renderOwnerReportHtml({ counts: {} });
+  assert.match(owner, /<title>Vanthor — owner report<\/title>/);
+  assert.match(owner, /<h1>Vanthor — owner report<\/h1>/);
+  const spec = renderSpecReportHtml({ title: 'Fixture' });
+  assert.match(spec, /<title>Vanthor — Fixture — specification<\/title>/);
+  assert.equal(/Control Center/.test(owner) || /Control Center/.test(spec), false);
 });

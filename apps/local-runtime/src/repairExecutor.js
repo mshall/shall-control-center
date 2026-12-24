@@ -1,4 +1,4 @@
-// Shall Control Center — V6.4 O03: safe repair collector + executor for the
+// Vanthor — V6.4 O03: safe repair collector + executor for the
 // pure repair planner (repairPlanner.js).
 //
 // The planner proposes; this module is the host that:

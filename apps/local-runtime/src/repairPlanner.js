@@ -1,4 +1,4 @@
-// Shall Control Center — V6.4 O03: pure "safe repair planner" for diagnostics.
+// Vanthor — V6.4 O03: pure "safe repair planner" for diagnostics.
 //
 // This module is intentionally dependency-free and performs no I/O: no
 // filesystem, network, process, clock or environment access. A host collector

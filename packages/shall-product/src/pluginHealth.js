@@ -1,4 +1,4 @@
-// Shall Control Center — V10 P1-06: pure, deterministic Plugin Health evaluator.
+// Vanthor — V10 P1-06: pure, deterministic Plugin Health evaluator.
 //
 // This module is deliberately dependency-free and performs no I/O and reads no
 // clock, environment, filesystem or network. A host gathers the catalog (all 40

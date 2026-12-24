@@ -1,4 +1,4 @@
-# Shall Control Center — operational commands (spec §161)
+# Vanthor — operational commands (spec §161)
 SHELL := /bin/bash
 
 .PHONY: doctor setup dev start stop restart status logs test test-cezar lint build cockpit \
@@ -50,6 +50,7 @@ build: ## Production build
 	cd vendor/cezar && npm run build
 
 # --- Local inference (Phase 7) ---
+# These Ollama paths keep the stable app-support location used by existing installs.
 OLLAMA := $(HOME)/Library/Application Support/shall-control-center/tools/ollama/ollama
 OLLAMA_HOME_DIR ?= $(HOME)/Library/Application Support/shall-control-center/tools/ollama-home
 OLLAMA_MODELS_DIR ?= $(HOME)/.ollama/models

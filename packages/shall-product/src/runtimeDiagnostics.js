@@ -1,4 +1,4 @@
-// Shall Control Center — V6.3 Diagnose Shall: pure runtime diagnostics evaluator.
+// Vanthor — V6.3 Diagnose Vanthor: pure runtime diagnostics evaluator.
 //
 // This module is intentionally dependency-free and performs no I/O: no
 // filesystem, network, process, clock or environment access. A host collector
@@ -366,8 +366,8 @@ const REMEDIATION_GROUPS = [
     summary: 'Start or verify the one managed runtime for this profile.',
     steps: [
       'Run `node scripts/shall.mjs status --json` to confirm whether the runtime is running and healthy; this is read-only.',
-      'If it is not running, start it once with `node scripts/shall.mjs start` or reopen the installed Shall app from its icon.',
-      'Re-run Diagnose Shall after health is ok; do not start a second runtime or kill processes by PID.',
+      'If it is not running, start it once with `node scripts/shall.mjs start` or reopen the installed Vanthor app from its icon.',
+      'Re-run Diagnose Vanthor after health is ok; do not start a second runtime or kill processes by PID.',
     ],
     issues: ['runtime-not-running', 'not-listening', 'endpoint-unreachable'],
   },
@@ -390,7 +390,7 @@ const REMEDIATION_GROUPS = [
     summary: 'Wait for the runtime to finish starting, then diagnose again.',
     steps: [
       'Run `node scripts/shall.mjs status --json` and wait until it reports running and healthy.',
-      'Re-run Diagnose Shall; do not start another runtime while this one is starting.',
+      'Re-run Diagnose Vanthor; do not start another runtime while this one is starting.',
     ],
     issues: ['runtime-starting'],
   },
@@ -399,7 +399,7 @@ const REMEDIATION_GROUPS = [
     summary: 'A runtime is alive without verifiable CLI metadata; do not trust or duplicate it.',
     steps: [
       'Quit that instance from its own menu or app window; diagnostics does not signal processes.',
-      'Launch the installed Shall app once (or run `node scripts/shall.mjs start`) so the managed runtime owns the profile.',
+      'Launch the installed Vanthor app once (or run `node scripts/shall.mjs start`) so the managed runtime owns the profile.',
       'Re-run diagnostics only after the managed runtime is the single live runtime.',
     ],
     issues: ['unmanaged-runtime'],
@@ -420,9 +420,9 @@ const REMEDIATION_GROUPS = [
   },
   {
     code: 'wait-for-lock',
-    summary: 'Another shall operation holds the lock; wait for it to finish.',
+    summary: 'Another Vanthor operation holds the lock; wait for it to finish.',
     steps: [
-      'Wait for the active shall command to finish; do not delete its lock file.',
+      'Wait for the active Vanthor command to finish; do not delete its lock file.',
       'Run `node scripts/shall.mjs status --json` to confirm it completed, then re-run diagnostics.',
     ],
     issues: ['lock-busy'],
@@ -432,7 +432,7 @@ const REMEDIATION_GROUPS = [
     summary: 'A stale operations lock should be cleared by the CLI, not by hand.',
     steps: [
       'Re-run the operation; the operations CLI removes a lock whose owning process is confirmed dead.',
-      'If a lock remains while no shall command is running, run `node scripts/shall.mjs status --json` and then stop/start via the CLI.',
+      'If a lock remains while no Vanthor command is running, run `node scripts/shall.mjs status --json` and then stop/start via the CLI.',
     ],
     issues: ['stale-lock', 'lock-unobserved'],
   },
@@ -441,7 +441,7 @@ const REMEDIATION_GROUPS = [
     summary: 'Resolve the port conflict without killing unrelated processes.',
     steps: [
       'Inspect the holder with `lsof -nP -iTCP:<port> -sTCP:LISTEN`; do not kill a process you do not own.',
-      'Point Shall at another free loopback port in its profile, or close the unrelated application.',
+      'Point Vanthor at another free loopback port in its profile, or close the unrelated application.',
       'Restart only the managed runtime from the installed app (or `node scripts/shall.mjs restart --port <port>`), then re-run diagnostics.',
     ],
     issues: ['port-conflict', 'port-holder-unknown', 'port-in-use-unidentified', 'non-loopback-listener', 'non-loopback-port-host'],
@@ -468,7 +468,7 @@ const REMEDIATION_GROUPS = [
     code: 'match-runtime-version',
     summary: 'Make the running runtime match the version installed for this profile.',
     steps: [
-      'Quit every running Shall instance from the menu bar, then reopen the installed app once.',
+      'Quit every running Vanthor instance from the menu bar, then reopen the installed app once.',
       'Confirm the expected version comes from the installed package metadata; do not claim version readiness from a stale process.',
       'Re-run diagnostics; if it persists, reinstall the staged bundle.',
     ],
@@ -546,7 +546,7 @@ const REMEDIATION_GROUPS = [
   },
   {
     code: 'verify-endpoint-identity',
-    summary: 'Do not trust an HTTP 200 alone; verify the endpoint is Shall and matches this profile.',
+    summary: 'Do not trust an HTTP 200 alone; verify the endpoint is Vanthor and matches this profile.',
     steps: [
       'Use the loopback `/api/v1/health` URL for this profile and verify app, version, status and data profile, not just the HTTP status.',
       'If the responder is foreign, redirected or unhealthy, find its listener (`lsof -nP -iTCP:<port> -sTCP:LISTEN`), leave processes you do not own alone, and choose another loopback port in the profile.',
@@ -599,7 +599,7 @@ const REMEDIATION_GROUPS = [
     code: 'align-login-item',
     summary: 'Make Launch at Login registration match the in-app preference, then verify with a real sign-in.',
     steps: [
-      'Open System Settings → General → Login Items and enable, disable or approve Shall Control Center to match the Startup & Background preference.',
+      'Open System Settings → General → Login Items and enable, disable or approve Vanthor to match the Startup & Background preference.',
       'Registration status alone does not prove login launch; sign out and back in once to verify it.',
     ],
     issues: ['login-item-mismatch', 'login-item-approval', 'startup-preference-invalid'],
@@ -645,9 +645,9 @@ const REMEDIATION_GROUPS = [
     code: 'remove-duplicate-runtime',
     summary: 'Keep exactly one authoritative runtime for this profile; do not kill PIDs blindly.',
     steps: [
-      'Quit extra Shall windows or runtimes (including old checkouts) from their own menu; keep only the installed app runtime.',
+      'Quit extra Vanthor windows or runtimes (including old checkouts) from their own menu; keep only the installed app runtime.',
       'Run `node scripts/shall.mjs status --json` to confirm metadata matches the single live runtime.',
-      'Re-run diagnostics; if a duplicate persists, quit all Shall apps and reopen the installed app once.',
+      'Re-run diagnostics; if a duplicate persists, quit all Vanthor apps and reopen the installed app once.',
     ],
     issues: ['duplicate-runtime', 'runtime-pid-mismatch'],
   },
@@ -655,7 +655,7 @@ const REMEDIATION_GROUPS = [
     code: 'remove-duplicate-scheduler',
     summary: 'Let the single runtime start exactly one authoritative scheduler.',
     steps: [
-      'Quit all Shall runtimes, then reopen the installed app once so its runtime starts one scheduler.',
+      'Quit all Vanthor runtimes, then reopen the installed app once so its runtime starts one scheduler.',
       'Confirm background work is enabled in Settings → General → Startup & Background and that the scheduler reports the verified runtime PID.',
       'Do not start a second task engine or edit scheduler state by hand; re-run diagnostics afterwards.',
     ],
@@ -669,7 +669,7 @@ const REMEDIATION_GROUPS = [
 
 const FALLBACK_REMEDIATION = Object.freeze({
   code: 'review-diagnostics',
-  summary: 'Review this check, re-collect the snapshot and re-run Diagnose Shall.',
+  summary: 'Review this check, re-collect the snapshot and re-run Diagnose Vanthor.',
   steps: Object.freeze([
     'Read the check summary and collect any missing observations.',
     'If the problem persists, resolve it manually using the repository recovery guide; nothing is repaired automatically.',
@@ -903,15 +903,15 @@ function checkRuntimeOwnership(facts) {
     const busy = lock.ownerAlive === true && !stale;
     if (stale) {
       details.lockStale = true;
-      warn('stale-lock', `A stale operations lock remains${ownerPid ? ` (pid ${ownerPid})` : ''}; the next shall command removes it automatically.`);
+      warn('stale-lock', `A stale operations lock remains${ownerPid ? ` (pid ${ownerPid})` : ''}; the next Vanthor command removes it automatically.`);
     } else if (busy) {
       details.lockBusy = true;
-      warn('lock-busy', `Another shall command holds the operations lock${ownerPid ? ` (pid ${ownerPid})` : ''}; wait for it to finish, then re-run diagnostics.`);
+      warn('lock-busy', `Another Vanthor command holds the operations lock${ownerPid ? ` (pid ${ownerPid})` : ''}; wait for it to finish, then re-run diagnostics.`);
     } else {
       const createdAt = parseIsoTimestamp(lock.createdAt);
       if (createdAt !== null && facts.capturedAtMs - createdAt >= 5000) {
         details.lockStale = true;
-        warn('stale-lock', `A stale operations lock remains${ownerPid ? ` (pid ${ownerPid})` : ''}; the next shall command removes it automatically.`);
+        warn('stale-lock', `A stale operations lock remains${ownerPid ? ` (pid ${ownerPid})` : ''}; the next Vanthor command removes it automatically.`);
       } else {
         unknown('lock-unobserved', 'The operations lock exists but its owner or age could not be determined; retry shortly.');
       }
@@ -1433,15 +1433,15 @@ function checkEndpoint(facts) {
   }
   const body = isPlainObject(endpoint.body) ? endpoint.body : null;
   if (!body) {
-    fail('foreign-service', 'The endpoint returned HTTP success but not a Shall Control Center JSON health document; treat it as an unrelated service.');
+    fail('foreign-service', 'The endpoint returned HTTP success but not a Vanthor JSON health document; treat it as an unrelated service.');
     return finishCheck('endpoint_identity', issues, details, '');
   }
   const rawAppName = typeof expected.appName === 'string' ? expected.appName.trim() : '';
-  const expectedAppName = rawAppName || 'Shall Control Center';
-  const displayAppName = rawAppName && rawAppName.length <= 80 && !PATH_CONTROL.test(rawAppName) ? rawAppName : 'Shall Control Center';
+  const expectedAppName = rawAppName || 'Vanthor';
+  const displayAppName = rawAppName && rawAppName.length <= 80 && !PATH_CONTROL.test(rawAppName) ? rawAppName : 'Vanthor';
   const appMatches = typeof body.app === 'string' && body.app === expectedAppName;
   details.appMatches = appMatches;
-  if (!appMatches) fail('foreign-service', 'The endpoint answered with HTTP success but its application identity is not Shall Control Center; treat the service on this port as unrelated.');
+  if (!appMatches) fail('foreign-service', 'The endpoint answered with HTTP success but its application identity is not Vanthor; treat the service on this port as unrelated.');
   const statusOk = body.status === 'ok';
   details.statusOk = statusOk;
   if (!statusOk) fail('endpoint-unhealthy', 'The health endpoint reports that the runtime is not ok.');
@@ -1786,10 +1786,10 @@ function checkSingleRuntimeScheduler(facts) {
     details.liveRuntimes = byPid.size;
     const pids = [...byPid.keys()].sort((a, b) => a - b);
     if (byPid.size === 0) {
-      if (expectRunning) unknown('runtime-inventory-empty', 'No live Shall runtime was listed; duplicate runtime detection is untested.');
+      if (expectRunning) unknown('runtime-inventory-empty', 'No live Vanthor runtime was listed; duplicate runtime detection is untested.');
     } else if (byPid.size > 1) {
       details.duplicateRuntimes = byPid.size - 1;
-      fail('duplicate-runtime', `${byPid.size} live Shall local runtimes were reported; only one authoritative runtime is allowed.`);
+      fail('duplicate-runtime', `${byPid.size} live Vanthor local runtimes were reported; only one authoritative runtime is allowed.`);
     } else if (runtimePid !== null && pids[0] !== runtimePid) {
       warn('runtime-pid-mismatch', 'The live runtime process does not match the recorded runtime metadata PID.');
     }

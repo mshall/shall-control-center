@@ -605,7 +605,7 @@ function collectSourceFiles(dir) {
   return out;
 }
 
-test('W653 static contract: exact key/schema, sealed catalog counts, scanner reuse, replay/verify, no injection, five-core gate, five-core UI copy, W652 historical pins, W678VanthorRebrand current pin', () => {
+test('W653 static contract: exact key/schema, sealed catalog counts, scanner reuse, replay/verify, no injection, five-core gate, five-core UI copy, W652 historical pins, W678VanthorWave2 current pin', () => {
   assert.equal(KEY, 'v7.qualification.faultLab.v1');
   assert.equal(SCHEMA, 'shall.v7QualificationFaultLabInput.v1');
   assert.equal(V7_QUALIFICATION_FAULT_LAB_INPUT_VERSION, 1);
@@ -730,8 +730,8 @@ test('W653 static contract: exact key/schema, sealed catalog counts, scanner reu
 
   // Current v3-client identity + five-core copy (w678 VanthorRebrand pin aaf0c7c0…).
   const actualSha = createHash('sha256').update(CLIENT_BUFFER).digest('hex');
-  assert.equal(actualSha, 'aaf0c7c0623b13b8823940bb8476bd9a64b92f0020c0f624e1a8dcdb000115fc');
-  assert.equal(CLIENT_BUFFER.length, 2881078);
+  assert.equal(actualSha, '0c1c2b896dc008bb21f55c7d4bf3255bdcc4ecf83fe571d628ee886c0573a2f5');
+  assert.equal(CLIENT_BUFFER.length, 2881098);
   assert.equal((CLIENT_TEXT.match(/\n/g) ?? []).length, 33954);
   assert.ok(CLIENT_TEXT.includes("const V7_QE_WIRED_CORE_IDS = ['evidenceGate', 'ownerReadinessReport', 'verificationDossier', 'permissionRehearsal', 'faultLab'];"));
   assert.ok(CLIENT_TEXT.includes('faultLab over the persisted v7.qualification.faultLab.v1 bundle'));
@@ -961,13 +961,13 @@ test('W653 static contract: exact key/schema, sealed catalog counts, scanner reu
   assert.equal(w678Vanthor.baseCommit, 'd60fef1ed2d3c5766842548502f9ae2cc90a9ebc');
   assert.deepEqual(w678Vanthor.changedPins, ['v3ClientSha256']);
   assert.equal(w678Vanthor.v3Client.beforeSha256, w678Quick.v3Client.afterSha256);
-  assert.equal(w678Vanthor.v3Client.afterSha256, actualSha);
+  assert.equal(w678Vanthor.v3Client.afterSha256, 'aaf0c7c0623b13b8823940bb8476bd9a64b92f0020c0f624e1a8dcdb000115fc');
+  assert.notEqual(w678Vanthor.v3Client.afterSha256, actualSha,
+    'the historical w678 Vanthor rebrand pin was superseded by the wave2 refresh');
   assert.equal(w678Vanthor.v3Client.beforeBytes, 2879345);
   assert.equal(w678Vanthor.v3Client.bytes, 2881078);
-  assert.equal(w678Vanthor.v3Client.bytes, CLIENT_BUFFER.length);
   assert.equal(w678Vanthor.v3Client.beforeLines, 33929);
   assert.equal(w678Vanthor.v3Client.lines, 33954);
-  assert.equal(w678Vanthor.v3Client.lines, (CLIENT_TEXT.match(/\n/g) ?? []).length);
   assert.deepEqual(w678Vanthor.unchangedInputs, w678Quick.unchangedInputs);
   assert.equal(w678Vanthor.helpContentEdited, false);
   assert.equal(w678Vanthor.noUiHookChanges, true);
@@ -977,6 +977,32 @@ test('W653 static contract: exact key/schema, sealed catalog counts, scanner reu
   assert.equal(w678Vanthor.reviewUnchanged.coverageGate, 'RED');
   assert.equal(w678Vanthor.noGoClaimed, true);
   assert.equal(pin.verdict.pinsRefreshedByW678VanthorRebrand, 'w678-current-pins-vanthor-rebrand');
+  // W678 Vanthor wave2 re-pin at 52d36c7a: only the current v3-client identity
+  // moved; Help content/review and the H08 inventory hold.
+  const w678Wave2 = pin.pinRefreshW678VanthorWave2;
+  assert.equal(w678Wave2.by, 'w678-current-pins-vanthor-wave2');
+  assert.equal(w678Wave2.task, 'CURRENT-PINS-UX');
+  assert.equal(w678Wave2.branch, 'swarm/current-validation-pins-ux');
+  assert.equal(w678Wave2.worktree, '.worktrees/worker-678-current-pins');
+  assert.equal(w678Wave2.baseCommit, '52d36c7a89680347a9200545a340975c485ffc75');
+  assert.deepEqual(w678Wave2.changedPins, ['v3ClientSha256']);
+  assert.equal(w678Wave2.v3Client.beforeSha256, w678Vanthor.v3Client.afterSha256);
+  assert.equal(w678Wave2.v3Client.afterSha256, actualSha);
+  assert.equal(w678Wave2.v3Client.beforeBytes, 2881078);
+  assert.equal(w678Wave2.v3Client.bytes, 2881098);
+  assert.equal(w678Wave2.v3Client.bytes, CLIENT_BUFFER.length);
+  assert.equal(w678Wave2.v3Client.beforeLines, 33954);
+  assert.equal(w678Wave2.v3Client.lines, 33954);
+  assert.equal(w678Wave2.v3Client.lines, (CLIENT_TEXT.match(/\n/g) ?? []).length);
+  assert.deepEqual(w678Wave2.unchangedInputs, w678Vanthor.unchangedInputs);
+  assert.equal(w678Wave2.helpContentEdited, false);
+  assert.equal(w678Wave2.noUiHookChanges, true);
+  assert.equal(w678Wave2.h08InventoryUnchanged, true);
+  assert.equal(w678Wave2.reviewUnchanged.reviewed, false);
+  assert.equal(w678Wave2.reviewUnchanged.criticalSafetyArticles, 18);
+  assert.equal(w678Wave2.reviewUnchanged.coverageGate, 'RED');
+  assert.equal(w678Wave2.noGoClaimed, true);
+  assert.equal(pin.verdict.pinsRefreshedByW678VanthorWave2, 'w678-current-pins-vanthor-wave2');
   assert.equal(pin.verdict.pinsRefreshedByW649, 'w649-permission-rehearsal');
   assert.equal(pin.verdict.helpReviewed, false);
 

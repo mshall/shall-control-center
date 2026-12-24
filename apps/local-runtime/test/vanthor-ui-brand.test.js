@@ -130,6 +130,7 @@ test('Collective symbol — exact 84×84 geometry, currentColor, accessible and 
   assert.equal(attrs.fill, 'currentColor');
   assert.equal(attrs.role, 'img');
   assert.equal(attrs['aria-label'], 'Vanthor');
+  assert.equal(attrs.dir, 'ltr', 'brand artwork is explicitly LTR even in RTL documents');
   assert.match(markup, /^<svg\b[^>]*><title>Vanthor<\/title>/);
   assert.deepEqual(rectAttrs(markup), SYMBOL_RECTS, 'three rounded rects: (2,2) (44,2) (2,44), 38×38 rx19');
   assert.deepEqual(pathDs(markup), ['M44 44 H82 V63 A19 19 0 0 1 44 63 Z'], 'flat-top rounded-bottom fourth shape path');
@@ -160,6 +161,7 @@ test('Custom Futuristic wordmark — exact stroke paths, viewBox, round caps and
   assert.equal(attrs['stroke-linejoin'], 'round');
   assert.equal(attrs.role, 'img');
   assert.equal(attrs['aria-label'], 'VANTHOR');
+  assert.equal(attrs.dir, 'ltr', 'wordmark svg root declares dir=ltr');
   assert.match(markup, /^<svg\b[^>]*><title>VANTHOR<\/title>/);
   assert.deepEqual(pathDs(markup), [...WORDMARK_PATHS]);
   assert.deepEqual(rectAttrs(markup), [{ x: '185', y: '123', width: '19', height: '22', rx: '7' }], 'the O is the rounded rect');
@@ -174,6 +176,7 @@ test('horizontal and vertical lockups place the exact approved geometry and the 
   assert.equal(attrsOf(svgRoot(horizontal).tag).viewBox, '0 0 320 84');
   assert.equal(attrsOf(svgRoot(horizontal).tag).role, 'img');
   assert.equal(attrsOf(svgRoot(horizontal).tag)['aria-label'], 'Vanthor');
+  assert.equal(attrsOf(svgRoot(horizontal).tag).dir, 'ltr', 'horizontal lockup svg root declares dir=ltr');
   assert.ok(horizontal.includes('<g fill="currentColor">'));
   assert.ok(horizontal.includes('<g transform="translate(76 -92)" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">'));
   assert.deepEqual(rectAttrs(horizontal).slice(0, 3), SYMBOL_RECTS);
@@ -184,6 +187,7 @@ test('horizontal and vertical lockups place the exact approved geometry and the 
 
   const vertical = renderVanthorLockup({ layout: 'vertical' });
   assert.equal(attrsOf(svgRoot(vertical).tag).viewBox, '0 0 360 200');
+  assert.equal(attrsOf(svgRoot(vertical).tag).dir, 'ltr', 'vertical lockup svg root declares dir=ltr');
   assert.ok(vertical.includes('<g transform="translate(60 0)" fill="currentColor">'));
   assert.ok(vertical.includes('<g transform="translate(45 8)" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">'));
   assert.deepEqual(rectAttrs(vertical), [
@@ -304,6 +308,7 @@ test('v3 shell: canonical Vanthor metadata, theme-aware colour, RTL and the appr
 
   // Brand CSS is scoped and flat; colours come from currentColor, never fixed hex.
   const brandCss = vanthorBrandCss();
+  assert.match(brandCss, /\.vanthor-logo \{[^}]*direction:\s*ltr;/, 'brand CSS pins computed direction to ltr inside RTL documents');
   assert.ok(html.includes(brandCss));
   assert.doesNotMatch(brandCss, /#[0-9a-f]{3,8}\b/i);
   assert.doesNotMatch(brandCss, /(?:linear|radial)-gradient\(|box-shadow\s*:|filter\s*:|drop-shadow\(/i);

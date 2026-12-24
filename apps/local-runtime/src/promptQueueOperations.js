@@ -1,4 +1,4 @@
-// Shall Control Center — prompt queue operations (V7.1 P0-02 extraction).
+// Vanthor — prompt queue operations (V7.1 P0-02 extraction).
 //
 // Application/use-case layer for the 21 prompt routes: the route bodies that
 // used to live in promptQueueRoutes.js (request-shaped validation, queue

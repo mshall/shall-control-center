@@ -76,7 +76,7 @@ function modeViewGroupLabel(label) {
 // ---------------------------------------------------------------------------
 
 export const SIDEBAR_GROUPS = deepFreeze([
-  { id: 'brand', label: 'Shall Control Center', ariaLabel: 'Shall Control Center', kind: 'brand', role: 'banner', collapsible: false, headingLevel: null },
+  { id: 'brand', label: 'Vanthor', ariaLabel: 'Vanthor', kind: 'brand', role: 'banner', collapsible: false, headingLevel: null },
   { id: 'context', label: 'Workspace', ariaLabel: 'Current workspace and project', kind: 'context', role: 'region', collapsible: false, headingLevel: 2 },
   { id: 'modes', label: 'Modes', ariaLabel: 'Modes', kind: 'modes', role: 'navigation', collapsible: false, headingLevel: 2 },
   { id: 'quickActions', label: 'Quick actions', ariaLabel: 'Quick actions', kind: 'quickActions', role: 'group', collapsible: false, headingLevel: 2 },
@@ -206,7 +206,7 @@ export const DEFAULT_SIDEBAR_LIST_LIMITS = Object.freeze({ pinned: 20, projects:
  */
 export const SIDEBAR_LABELS_AR = deepFreeze({
   groups: {
-    brand: { label: 'Shall Control Center', ariaLabel: 'Shall Control Center' },
+    brand: { label: 'فانثور', ariaLabel: 'فانثور' },
     context: { label: 'مساحة العمل', ariaLabel: 'مساحة العمل والمشروع الحالية' },
     modes: { label: 'الأوضاع', ariaLabel: 'الأوضاع' },
     quickActions: { label: 'إجراءات سريعة', ariaLabel: 'إجراءات سريعة' },
@@ -312,7 +312,12 @@ export function localizeSidebarModel(model, locale = 'en') {
       group.ariaLabel = group.label;
     }
     for (const item of group.items || []) {
-      if (group.id === 'modes') {
+      if (group.id === 'brand') {
+        if (item.id === 'brand') {
+          item.label = ar.groups.brand.label;
+          item.accessibleLabel = ar.groups.brand.ariaLabel;
+        }
+      } else if (group.id === 'modes') {
         const mode = ar.modes[item.experience];
         if (mode) {
           item.label = mode.label;
@@ -749,7 +754,7 @@ export function createSidebarModel(input = {}) {
   const activeWorkspace = workspaces.find((workspace) => workspace.id === route.workspaceId) || null;
   const activeProject = scopedProjects.find((project) => project.id === route.projectId) || null;
 
-  const brandName = cleanText(isRecord(input.brand) ? input.brand.name : null, 'Shall Control Center');
+  const brandName = cleanText(isRecord(input.brand) ? input.brand.name : null, 'Vanthor');
   const brandHref = cleanText(isRecord(input.brand) ? input.brand.href : null, '/v3');
 
   const groupBuilders = {};

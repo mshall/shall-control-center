@@ -1,4 +1,4 @@
-// Shall Marketplace — fixture provider adapter (Phase 2 contract test only; NO network).
+// Vanthor Marketplace — fixture provider adapter (Phase 2 contract test only; NO network).
 // Same structural interface an MCP-backed adapter must satisfy: list/get/preview/fetch.
 
 export function createFixtureAdapter(items = []) {
