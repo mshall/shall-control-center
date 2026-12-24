@@ -21,3 +21,16 @@ test('adapter shape is enforced and registry is explicit', () => {
   assert.equal(reg.quota('21st').remaining, 0);
   assert.equal(reg.get('ui8'), null);
 });
+
+test('fixture adapter satisfies the contract (no network)', async () => {
+  const { createFixtureAdapter } = await import('../src/fixture-adapter.js');
+  const reg = new ProviderRegistry();
+  const a = createFixtureAdapter([{ id: 'x1', name: 'Glass pricing card' }, { id: 'x2', name: 'Hero' }]);
+  reg.register('21st', a);
+  const got = await reg.get('21st').list({ query: 'glass' });
+  assert.equal(got.length, 1); assert.equal(got[0].id, 'x1');
+  assert.equal((await a.get('x2')).name, 'Hero');
+  assert.equal(await a.get('nope'), null);
+  assert.equal((await a.preview('x1')).kind, 'fixture');
+  assert.deepEqual(await a.fetch('x1'), { id: 'x1', cached: false });
+});
