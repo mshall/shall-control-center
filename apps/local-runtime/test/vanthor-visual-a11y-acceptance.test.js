@@ -14,8 +14,9 @@
 //      surfaces (welcome/auth, Chat light+dark EN, Chat AR/RTL desktop+mobile
 //      390, Code, Game Studio, Progress, Goals, Queue, Remote Control/Devices,
 //      Marketplace, Settings, Help, Agents & Models, reduced motion, mobile
-//      remote page, 1024 px topbar finding) and the approved app icon rendered
-//      from the brand/vanthor SVG master. It measures computed colours/tokens,
+//      remote page, 1024/1280 px topbar fit incl. the long Remote Control
+//      title) and the approved app icon rendered from the brand/vanthor SVG
+//      master. It measures computed colours/tokens,
 //      rendered SVG geometry, text contrast, keyboard focus visibility,
 //      labels/landmarks, RTL direction, 390 px overflow, reduced-motion
 //      behaviour, semantic status labels, the PWA manifest and the synthetic
@@ -37,6 +38,13 @@
 // real keyboard input. It is NOT a VoiceOver/NVDA screen-reader pass, not a
 // human visual review, not a physical-phone/WKWebView pass, and does not claim
 // full WCAG conformance.
+//
+// Re-audit: the first run (commit f6590729, base 6b9a4100) reported
+// PASS_WITH_FINDINGS with findings VVA-F1..F4. w715 fixed them in 5d867afe,
+// merged at d045dbaa; this branch fast-forwarded there and re-ran the live
+// acceptance. The four findings are now regression assertions (topbar:*,
+// a11y:noLegacyBrandInAccessibleNamesOrTitleAttributes, rtl:brandLockupExplicitLtrDirection,
+// plus 3 deterministic regressions). Verdict after the re-run: PASS, 92/92.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -771,7 +779,10 @@ test('VANTHOR-VISUAL-A11Y live: real Chromium against a synthetic temp runtime +
     task: 'VANTHOR-VISUAL-A11Y',
     worker: 'w713-vanthor-visual-a11y',
     branch: 'swarm/vanthor-visual-a11y',
-    baseCommit: '6b9a410003aa75172e3852b7235c0bcdc6a0eaf1',
+    baseCommit: 'd045dbaa6e7cb8a751ecc196430a0aca4fe0bf42',
+    reauditOf: 'VVA-F1..F4 fixed in 5d867afe, merged at d045dbaa (VANTHOR-VVA-FIXES)',
+    previousAcceptanceCommit: 'f6590729b7231c87a6fc2f38a09de1288f5d6880',
+    previousAcceptanceBase: '6b9a410003aa75172e3852b7235c0bcdc6a0eaf1',
     worktree: '.worktrees/worker-713-vanthor-visual-a11y',
     optIn: 'SHALL_VANTHOR_VISUAL_A11Y=1',
     command: 'SHALL_VANTHOR_VISUAL_A11Y=1 node --test apps/local-runtime/test/vanthor-visual-a11y-acceptance.test.js',
