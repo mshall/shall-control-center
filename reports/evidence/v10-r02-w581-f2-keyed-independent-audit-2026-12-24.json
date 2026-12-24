@@ -1,0 +1,148 @@
+{
+  "schema": "shall.v10-r02-w581-f2-keyed-independent-audit.v1",
+  "task": "R02-W581-F2-AUDIT",
+  "worker": "w686-r02-f2-audit",
+  "asOf": "2026-12-24",
+  "verdict": "PASS_WITH_FINDINGS",
+  "acceptance": "NOT_R02_C4_ACCEPTANCE_NOT_A_GO",
+  "w581F2StillOpen": true,
+  "subject": {
+    "commit": "ff666e9f0751ae8e5d0b38510f8f4de4cddb97ed",
+    "base": "6ba089262e8bb3c3205af3728b501619950d9251",
+    "branch": "swarm/r02-f2-keyed",
+    "summary": "R02 W581-F2: add keyed restore-evidence authenticity"
+  },
+  "audit": {
+    "branch": "swarm/r02-f2-keyed-audit",
+    "worktree": ".worktrees/worker-686-r02-f2-audit",
+    "localOnly": true,
+    "keychainFree": true,
+    "syntheticTempFixturesOnly": true,
+    "networkUsed": false,
+    "productSourceEdited": false,
+    "existingTestsEdited": false
+  },
+  "construction": {
+    "kdf": "HKDF-SHA256",
+    "kdfInfo": "shall.restore-evidence.authenticity.hmac-sha256.v1",
+    "mac": "HMAC-SHA256",
+    "saltBytes": 32,
+    "keyBytes": 32,
+    "domain": "shall.isolated-full-restore.authenticity",
+    "descriptorSchema": "shall.isolated-full-restore.authenticity.v1",
+    "tagComparison": "timingSafeEqual after lowercase-hex-64 validation",
+    "passphraseStorage": "none",
+    "derivedKeyStorage": "none",
+    "receiptPlacement": "tip (chainEpoch 2) only; receiptHash covers the tag"
+  },
+  "claimsCovered": [
+    "unsigned tip receipt (all fields except receiptHash/authenticity)",
+    "previousReceiptHash",
+    "archiveSha256",
+    "backupId",
+    "exact report sha256 over actual report bytes (all report facts)",
+    "runtimeManifestDigest (receipt mirror, cross-checked to report.runtimeManifest.seal.digest)",
+    "accountEvidenceSha256 (canonicalJson of report.accountEvidence)"
+  ],
+  "findings": [
+    {
+      "id": "W686-F2-F1",
+      "severity": "Low",
+      "type": "residual downgrade boundary (documented)",
+      "summary": "No-passphrase keyed evidence returns ok:true, authenticated:false; a stripped claim is legacy-unkeyed and evaluator without passphrase returns pass (labelled unauthenticated). v7 apply always passes the passphrase and blocks."
+    },
+    {
+      "id": "W686-F2-F2",
+      "severity": "Info",
+      "type": "API semantics/naming",
+      "summary": "ok:true is unkeyed consistency, not authentication; in-repo callers were all updated, but consumers that only read ok could misread keyed-without-key evidence. Prefer 'backup-passphrase verified' wording over host 'authenticated'."
+    },
+    {
+      "id": "W686-F2-F3",
+      "severity": "Info",
+      "type": "symmetric-MAC boundary (documented, confirmed)",
+      "summary": "A passphrase holder can re-tag a report-only dataLoss lie; the forgery verifies keyed-verified and the evaluator returns pass/0 blockers. No OS-held key, non-repudiation or host attestation."
+    },
+    {
+      "id": "W686-F2-F4",
+      "severity": "Info",
+      "type": "hardening nit",
+      "summary": "verifyRestoreEvidenceAuthenticity reads the chain then re-reads receipts/report and compares only receipt count; a concurrent writer could make returned receiptTipHash differ from the HMAC-verified tip. Cannot forge a tag; target write access already assumed."
+    },
+    {
+      "id": "W686-F2-F5",
+      "severity": "Info",
+      "type": "password-verifier observation",
+      "summary": "HKDF-SHA256 is fast, so once evidence is held the public tag is an offline passphrase check at native HMAC speed (archive scrypt remains the slow path); existing minimum passphrase policy applies; no claim of online-guess resistance."
+    }
+  ],
+  "checks": {
+    "independentHkdfHmacRecomputeEqualsStoredTag": true,
+    "everyDocumentedClaimPresent": true,
+    "claimSensitivityArchiveSha": true,
+    "claimSensitivityBackupId": true,
+    "claimSensitivityPreviousReceiptHash": true,
+    "claimSensitivityRuntimeManifestDigest": true,
+    "claimSensitivityTipDataLoss": true,
+    "claimSensitivityExtraUnsignedReceiptField": true,
+    "claimSensitivityDeletedReceiptField": true,
+    "claimSensitivityAccountEvidenceDigest": true,
+    "claimSensitivityExactReportBytes": true,
+    "fresh32ByteSaltPerRestore": true,
+    "distinctTagsForThreeRestores": true,
+    "domainSeparationOtherHkdfInfo": true,
+    "rawPassphraseHmacIsNotUsed": true,
+    "descriptorWrongInfoRejectedTampered": true,
+    "descriptorExtraKeyRejectedTampered": true,
+    "saltSwapRejectedFailed": true,
+    "verificationSideEffectFree": true,
+    "noPassphraseKeyedKeyRequired": true,
+    "noPassphraseNeverAuthenticated": true,
+    "wrongPassphrasesRejectedFailed": true,
+    "emptyPassphraseRejectedInvalidInput": true,
+    "nonStringPassphrasesRejectedInvalidInput": true,
+    "evaluatorBlocksEmptyNumberNullPassphrase": true,
+    "reportOnlyDataLossRewriteRefusedByKeyFailed": true,
+    "reportOnlyDataLossRewriteEvaluatorBlocked": true,
+    "reportOnlyDataLossRewriteUnkeyedConsistencyStillOk": true,
+    "fullyConsistentRewriteRefusedByKeyFailed": true,
+    "fullyConsistentRewriteEvaluatorBlockedAndDataRowHashMismatch": true,
+    "receipt1FactsBoundThroughPreviousHash": true,
+    "archiveShaAndBackupIdBound": true,
+    "extraUnsignedTipFieldRefused": true,
+    "crossTargetAuthenticityReplayRefused": true,
+    "strippedClaimLegacyUnkeyedLabelled": true,
+    "strippedClaimWithPassphraseRefusedUnkeyed": true,
+    "strippedClaimEvaluatorBlockedWithPassphrase": true,
+    "legacyNoPassphraseEvaluatorCompatibilityDocumented": true,
+    "adapterRuntimeNoKeyBlockedAndOmitted": true,
+    "adapterAccountNoKeyBlockedAndOmitted": true,
+    "v7WiringPassesPassphraseToVerifyAccountEvaluate": true,
+    "v7ErrorCodesSafeMessagesAnd409": true,
+    "noPassphraseDerivedKeyOrTagEcho": true,
+    "timingSafeEqualUsed": true,
+    "symmetricMacPassphraseHolderCanForgeAndEvaluatorPasses": true,
+    "oldCallersUpdated": true
+  },
+  "tests": {
+    "independentAudit": { "tests": 5, "pass": 5, "fail": 0, "skipped": 0 },
+    "w684WorkerFocused": { "tests": 4, "pass": 4, "fail": 0, "skipped": 0, "includedInMatrix": true },
+    "r02KeychainFreeMatrix": { "files": 32, "tests": 164, "pass": 161, "fail": 0, "skipped": 3 },
+    "r02OptInEnvGated": { "files": 3, "tests": 3, "pass": 3, "fail": 0 },
+    "shallBackup": { "tests": 65, "pass": 65, "fail": 0 },
+    "restoreDrill": { "tests": 42, "pass": 42, "fail": 0 }
+  },
+  "secretScan": { "findings": 0, "trackedTextFiles": 2412, "command": "node scripts/secret-scan.mjs" },
+  "diffCheck": "clean",
+  "filesAdded": [
+    "apps/local-runtime/test/v10-r02-w581-f2-keyed-independent-audit.test.js",
+    "docs/implementation/workstreams/v10-r02-w581-f2-keyed-independent-audit.md",
+    "reports/evidence/v10-r02-w581-f2-keyed-independent-audit-2026-12-24.json"
+  ],
+  "limits": [
+    "W581-F2 remains OPEN",
+    "No R02/C4 acceptance, qualification or GO",
+    "Symmetric MAC from the owner backup passphrase; no OS/hardware key or host attestation",
+    "No full suite, browser, Keychain, live data, device, network or deploy"
+  ]
+}
