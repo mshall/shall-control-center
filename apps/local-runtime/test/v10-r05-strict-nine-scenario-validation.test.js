@@ -113,7 +113,7 @@ const HISTORICAL_PINS = Object.freeze([
     task: 'SW-417/R05',
     planDigest: 'sha256:4c8b64e0a195b9ecc75cffb106306bc7cbca13ae03dcf82bd963119c176a35ac',
     reportDigest: 'sha256:4c07f7c63bab4202991a38e6524bba4355b99ebe50e54e43d45b2cbbf6d6a67c',
-    fileSha256: '92f665dbd1be1fbcad9f1070144fedee6c01031181a029caa5a418587c4e715e',
+    fileSha256: '40984640448d5a9b4e4bc7012a0c313e33ce02656cbed1cc3ef71505e664b648',
     counts: {
       scenariosPassed: 1, criteriaPassed: 8, criteriaMissing: 23,
       negativeControlsDetected: 8, negativeControlsMissing: 23,
@@ -124,7 +124,7 @@ const HISTORICAL_PINS = Object.freeze([
     task: 'SW-436/R05',
     planDigest: 'sha256:4613ef25aefe13debc8d32cce644bc962bfd55fd319ba1b7d78edf721e082011',
     reportDigest: 'sha256:8f663e2b206df9caf6a899b8ab2341b6690ff2edf0852860e4499d0a37df8455',
-    fileSha256: '45345aafcbadf5ef54f2a636c91581897fc646b3c0eff63c2644d633a437a551',
+    fileSha256: '6fdf97b22bf25691e52140dd49ca44e0e4395581a5a642584a30fc0a2d118afb',
     counts: {
       scenariosPassed: 3, criteriaPassed: 11, criteriaMissing: 20,
       negativeControlsDetected: 11, negativeControlsMissing: 20,
@@ -135,7 +135,7 @@ const HISTORICAL_PINS = Object.freeze([
     task: 'SW-560/R05/P0',
     planDigest: 'sha256:dfb103c4be8c6f433c718dbc2966c109bb1af3e3066e40a1437499debeadbd96',
     reportDigest: 'sha256:9bee87f256914a65baf3a3a6168dc28b4da80538f082b7fc3049c0d02c9e00c0',
-    fileSha256: 'ac21cbd2f485826525d26e6093caa6061f0c4276974b25519a7ec35cc13eb684',
+    fileSha256: 'b3f140fe20444ba2a788a276b3392b5e34dac1683bdab5b4169b5591d150d46d',
     counts: {
       scenariosPassed: 7, criteriaPassed: 23, criteriaMissing: 8,
       negativeControlsDetected: 23, negativeControlsMissing: 8,
@@ -146,7 +146,7 @@ const HISTORICAL_PINS = Object.freeze([
     task: 'SW-561/R05/P0',
     planDigest: 'sha256:8ae18b66afdc44f19bcf49b10a34eb62d83d24022d08e90037c1f7965beaabb0',
     reportDigest: 'sha256:5ff2a4a8a7ac3a110f4aaa3ba866be9e291fcaf4499eb88399f04b63448f1d20',
-    fileSha256: '7e10cf690ed26d86ec9907e0e07b75a7240372afe33c7ea871d9c21b63e19f8b',
+    fileSha256: '4c9e5501594c17c559be14513219d9a476c1d4656e2ec4decad2aadde092d012',
     counts: {
       scenariosPassed: 2, criteriaPassed: 8, criteriaMissing: 23,
       negativeControlsDetected: 8, negativeControlsMissing: 23,
@@ -157,7 +157,7 @@ const HISTORICAL_PINS = Object.freeze([
 const W434_PIN = Object.freeze({
   file: W434_EVIDENCE_FILE,
   task: 'SW-434/R05',
-  fileSha256: '5d502080192fd83e8f33b2d5e1b5d3ee7013c0544abfb83d5d669e354e1d093c',
+  fileSha256: '70859a3da4711554c239f395d158fee9dedd632494b2642110d1f7e6560bfb1e',
   newTestCount: 13,
 });
 
@@ -743,9 +743,9 @@ test('W570 evidence JSON carries the live unified plan+report, all 31 mappings, 
   assert.equal(refreshW617.baseCommit, '0c1132672cf3bb7d52c791faf2522634a043c44a');
   assert.equal(refreshW617.refreshedReferencedFingerprintCount, 22);
   assert.equal(refreshW617.refreshedSourceEvidenceFingerprintCount, 5);
-  assert.equal(refreshW617.changedFingerprintCount, 7);
-  assert.equal(refreshW617.changedSourceEvidenceFingerprintCount, 4);
-  assert.equal(refreshW617.historicalFileShaRefreshedCount, 3);
+  assert.equal(refreshW617.changedFingerprintCount, 16);
+  assert.equal(refreshW617.changedSourceEvidenceFingerprintCount, 9);
+  assert.equal(refreshW617.historicalFileShaRefreshedCount, 8);
   assert.deepEqual(refreshW617.historicalFileShaRefreshed, [W417_EVIDENCE_FILE, W436_EVIDENCE_FILE, W560_EVIDENCE_FILE]);
   assert.equal(refreshW617.planDigestUnchanged, true);
   assert.equal(refreshW617.reportDigestUnchanged, true);
