@@ -67,7 +67,9 @@
     "legacyAccountFreeAccountEvidence": null,
     "legacyRestoreDrillVerdict": "blocked",
     "legacyRestoreDrillBlockerCount": 2,
-    "legacyRestoreDrillBlockerCounts": { "account_manifest_missing": 2 },
+    "legacyRestoreDrillBlockerCounts": {
+      "account_manifest_missing": 2
+    },
     "genuineLedgerRestoreOk": true,
     "genuineLedgerAccountId": "acc_w670",
     "genuineLedgerAccountEvidenceVerified": true,
@@ -95,7 +97,17 @@
     "duplicateRestoreTargetUnchanged": true,
     "previewDigestReplayRefused": "restore/preview-required (409)",
     "previewDigestReplayTargetUnchanged": true,
-    "w581F4OverallStillOpen": true
+    "w581F4OverallStillOpen": true,
+    "reportOnlyDataLossRewriteAcceptedByRuntimeVerifier": true,
+    "reportOnlyDataLossRewriteAcceptedByEvaluatorWithNoDbChange": true,
+    "reportOnlyDataLossRewriteBlockers": 0,
+    "receiptManifestSealDigestMirrorStaleAcceptedByVerifiers": true,
+    "receiptManifestSealDigestMirrorUpdatedAfterStaleProof": true,
+    "silentAddMigrationCallbackRefused": "ERR_RESTORE_SCHEMA_MISMATCH",
+    "silentAddMigrationTargetRemoved": true,
+    "silentAddMigrationAddedTables": [
+      "w670_silent_add_probe"
+    ]
   },
   "tests": [
     {
@@ -144,12 +156,36 @@
     }
   ],
   "remainingGaps": [
-    "W581-F2 remains OPEN — unkeyed SHA-256 consistency seals, fully consistent rewrite is not detectable; keyed MAC design is a proposal only.",
+    "W581-F2 remains OPEN — unkeyed SHA-256 consistency seals; fully consistent DB+manifest+seal+report+receipt rewrite is accepted, and a report-only dataComparison.dataLoss rewrite re-linked into report/receipt passes verifyRestoreRuntimeManifest + evaluateServiceRestoreEvidence (pass, 0 blockers) with no DB change; keyed MAC design is a proposal only.",
     "W581-F4 remains OPEN as a whole — only preview_sessions slice fixed by w659; other stateful/session-like rows outside the 20-table policy remain verbatim.",
     "No R02/C4 qualification, acceptance or release GO.",
-    "Interrupted-migration probe is a synchronous thrown callback, not a process crash/kill/power-loss test; pre-existing silent custom-migration seam not re-probed.",
+    "Interrupted-migration probe is a synchronous thrown callback, not a process crash/kill/power-loss test. W676-F1 correction: at 11f90ecb a silent-add migration callback (adds a table + returns []) is refused with ERR_RESTORE_SCHEMA_MISMATCH and target removal (test 4 probes this); the pre-w574 w563 seam note is not current behaviour.",
     "No concurrency/race, disk-full/timeout, HTTP or Chromium coverage in this new file.",
-    "RTO/RPO is one local synthetic sample (154 ms service recovery, unintended loss 0), not an SLO.",
+    "RTO/RPO is one local synthetic sample (154 ms service recovery in the 7374f4d1 run; re-run samples 95-168 ms; unintended loss 0), not an SLO.",
     "No Keychain/SecureStore/credentials/live device/network/deploy/spend."
-  ]
+  ],
+  "independentAuditFollowUp": {
+    "auditor": "w676",
+    "auditedCommit": "7374f4d190676a854851fe93ab2286624d21003c",
+    "verdict": "PASS_WITH_FINDINGS",
+    "severity": "Low/Info only",
+    "resolved": [
+      "W676-F1",
+      "W676-F2",
+      "W676-F3",
+      "W676-F4"
+    ],
+    "scope": "only this worker's new test/doc/evidence edited; candidate base 11f90ecb unchanged"
+  },
+  "secretScan": {
+    "command": "node scripts/secret-scan.mjs",
+    "result": "passed",
+    "trackedTextFiles": 2366,
+    "findings": 0
+  },
+  "diffCheck": {
+    "command": "git diff --cached --check",
+    "result": "clean",
+    "whitespaceErrors": 0
+  }
 }

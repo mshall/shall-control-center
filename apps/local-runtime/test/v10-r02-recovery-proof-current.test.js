@@ -624,7 +624,7 @@ test('R02-RECOVERY-PROOF 2/4 — W581-F2 boundary: report/receipt/manifest/DB ta
       summary = databaseSummaryFromDb(db);
     } finally { db.close(); }
 
-    mutateReportAndRepack(dir, (report) => {
+    const rewrittenReport = mutateReportAndRepack(dir, (report) => {
       const state = report.runtimeManifest.restoredState;
       state.tableCount = summary.tableCount;
       state.rowCount = summary.rowCount;
@@ -634,6 +634,26 @@ test('R02-RECOVERY-PROOF 2/4 — W581-F2 boundary: report/receipt/manifest/DB ta
       resealManifest(report.runtimeManifest);
       report.runtimeSnapshot.sealDigest = report.runtimeManifest.seal.digest;
     });
+
+    // W676-F4: receipts[1].runtime.manifestSealDigest is a mirror that the
+    // verifiers do not compare. The first revision of this test left it stale;
+    // show that the stale mirror still verifies, then update it (and re-hash
+    // the receipt) so the rewrite is fully consistent including that mirror.
+    assert.notEqual(readReceipts(dir)[1].runtime.manifestSealDigest, rewrittenReport.runtimeManifest.seal.digest);
+    assert.equal(verifyRestoreRuntimeManifest({ targetDir: dir }).ok, true,
+      'receipt runtime.manifestSealDigest mirror is not part of the verifier checks');
+    {
+      const receiptsPath = join(dir, ...ISOLATED_RESTORE_RECEIPTS_PATH.split('/'));
+      const receipts = readReceipts(dir);
+      receipts[1].runtime.manifestSealDigest = rewrittenReport.runtimeManifest.seal.digest;
+      const { receiptHash: oldMirrorReceiptHash, ...unsignedMirror } = receipts[1];
+      void oldMirrorReceiptHash;
+      receipts[1].receiptHash = sha256Hex(canonicalJson(unsignedMirror));
+      writeFileSync(receiptsPath, `${receipts.map((row) => JSON.stringify(row)).join('\n')}\n`);
+    }
+    assert.equal(readReceipts(dir)[1].runtime.manifestSealDigest, rewrittenReport.runtimeManifest.seal.digest);
+    assert.equal(verifyRestoreAuditChain({ targetDir: dir }).ok, true,
+      'audit chain verifies after updating the receipt manifestSealDigest mirror and re-hashing');
 
     assert.equal(verifyRestoreAuditChain({ targetDir: dir }).ok, true,
       'consistent unkeyed chain verifies after rewrite');
@@ -662,7 +682,45 @@ test('R02-RECOVERY-PROOF 2/4 — W581-F2 boundary: report/receipt/manifest/DB ta
   assert.equal(evaluation.report.verdict, 'pass');
   assert.equal(evaluation.report.blockers.length, 0);
 
-  t.diagnostic('R02 proof 2: raw report/receipt tamper=AUDIT_TAMPERED; stale seal/facts/DB tamper=RUNTIME_MANIFEST_TAMPERED; fully consistent DB+seal+chain rewrite accepted (W581-F2 open)');
+  // (g) REPORT-ONLY claim rewrite (W676-F2): dataComparison.dataLoss lives
+  //     outside the sealed runtime manifest and is not re-derived from the DB.
+  //     Re-link the report hash + receipt hash and the evaluator accepts the
+  //     false loss claim with NO DB change. This mutates the original target
+  //     path in place (after all copy-based cases) so the evaluator's sealed
+  //     target profile path still matches the directory being evaluated.
+  {
+    const dir = targetDir;
+    const reportAfter = mutateReportAndRepack(dir, (report) => {
+      const loss = report.dataComparison.dataLoss;
+      loss.rows = loss.intentionalRows + 7;
+      loss.unintendedRows = 7;
+    });
+    const tamperedLoss = reportAfter.dataComparison.dataLoss;
+    assert.equal(tamperedLoss.unintendedRows, 7);
+    assert.equal(tamperedLoss.rows, tamperedLoss.intentionalRows + 7);
+    assert.equal(tamperedLoss.intentionalRows + tamperedLoss.unintendedRows, tamperedLoss.rows);
+    assert.equal(verifyRestoreAuditChain({ targetDir: dir }).ok, true);
+    assert.equal(verifyRestoreRuntimeManifest({ targetDir: dir }).ok, true,
+      'runtime-manifest verifier does not re-derive report-only dataLoss fields');
+    const reportOnlyEvaluation = evaluateRestoredDrill({
+      fixture,
+      verified: verifiedBackup,
+      restored,
+      sourceBefore,
+      planId: 'w670-f2-report-only-loss-tamper',
+    });
+    assert.equal(reportOnlyEvaluation.report.verdict, 'pass');
+    assert.equal(reportOnlyEvaluation.report.blockers.length, 0);
+
+    // The DB is untouched: the report-only loss claim is not backed by any
+    // actual source-vs-target difference in the restored DB.
+    const untouchedDb = new DatabaseSync(join(dir, 'shall-control-center.db'), { readOnly: true });
+    try {
+      assert.equal(untouchedDb.prepare('SELECT name FROM projects WHERE id = ?').get('p_w670_a').name, PROJECT_NAME);
+    } finally { untouchedDb.close(); }
+  }
+
+  t.diagnostic('R02 proof 2: unlinked report/receipt tamper=AUDIT_TAMPERED; stale seal/facts/DB tamper=RUNTIME_MANIFEST_TAMPERED; fully consistent DB+seal+chain rewrite accepted AND report-only dataLoss rewrite accepted by evaluator with no DB change (W581-F2 open)');
 });
 
 // ---------------------------------------------------------------------------
@@ -845,6 +903,21 @@ test('R02-RECOVERY-PROOF 4/4 — interrupted migration rolls back and retry succ
   assert.deepEqual(treeFingerprint(fixture.live), liveBefore, 'failed migration must not change live data');
   assert.deepEqual(readFileSync(archive.archivePath), archiveBytes, 'failed migration must not change the archive');
 
+  // (a2) W676-F1: a migration callback that adds a table but records no
+  // schema_migrations row is REFUSED at the current candidate, not accepted.
+  const silentAddTarget = join(fixture.root, 'silent-add-migration-target');
+  const silentAddError = expectCode(() => restoreArchive(fixture, archive.archivePath, silentAddTarget, {
+    migrations: (db) => {
+      db.exec('CREATE TABLE w670_silent_add_probe (id TEXT PRIMARY KEY)');
+      return [];
+    },
+  }), E.SCHEMA_MISMATCH, 'silent-add migration callback');
+  assert.match(silentAddError.message, /added tables without recording any schema_migrations row/);
+  assert.deepEqual(silentAddError.details?.addedTables, ['w670_silent_add_probe']);
+  assert.equal(existsSync(silentAddTarget), false, 'silent-add target directory must be removed');
+  assert.deepEqual(treeFingerprint(fixture.live), liveBefore, 'refused silent-add must not change live data');
+  assert.deepEqual(readFileSync(archive.archivePath), archiveBytes, 'refused silent-add must not change the archive');
+
   // Clean retry into the same path: succeeds, no partial probe, current schema.
   const retry = restoreArchive(fixture, archive.archivePath, failedTarget);
   assert.equal(retry.ok, true);
@@ -946,5 +1019,5 @@ test('R02-RECOVERY-PROOF 4/4 — interrupted migration rolls back and retry succ
   assert.deepEqual(treeFingerprint(coordinatorTarget), coordinatorBeforeReplay,
     'preview-digest replay must not change the already-restored target');
 
-  t.diagnostic('R02 proof 4: interrupted migration -> ERR_RESTORE_MIGRATION_FAILED + target removed + retry ok; outbox dispatchable=0/inflight=0/leased=0; prompt run replayable=false; duplicate restore TARGET_EXISTS; preview replay 409');
+  t.diagnostic('R02 proof 4: interrupted migration -> ERR_RESTORE_MIGRATION_FAILED + target removed; silent-add callback -> ERR_RESTORE_SCHEMA_MISMATCH + target removed; retry ok; outbox dispatchable=0/inflight=0/leased=0; prompt run replayable=false; duplicate restore TARGET_EXISTS; preview replay 409');
 });
