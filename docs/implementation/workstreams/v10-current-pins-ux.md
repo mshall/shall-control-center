@@ -4,6 +4,7 @@
 > **Task:** `CURRENT-PINS-UX` (w678) · **Branch:** `swarm/current-validation-pins-ux` · **Base:** `b0e012c80f5b7696b3faa1f4844214f53fe8f65a`
 > **Worktree:** `.worktrees/worker-678-current-pins` · **As of:** 2026-12-24 (Asia/Dubai) · Node v24.15.0 · macOS arm64
 > **Scope:** local-only; no push/PR/merge/remote/fetch/gh writes; zero spend; synthetic only.
+> **W678Final update:** re-pinned at **e144ba0316d21ef4791cf78ab659a2472a0a4ddc** — v3-client **33,520 lines · 2,847,906 bytes · `7a472df9…`**; see §6.
 
 ## 1. Current facts at b0e012c8
 
@@ -105,3 +106,51 @@ Also verified after the c120691e validator exact-gate fix: `v10-local-workflow-t
 - Historical W652 and earlier pin blocks, docs and frozen evidence snapshots untouched. Only the live
   pin fields named in §2 changed.
 - Help stays RED / reviewed:false / 18 critical pending / 0/18 independent; no qualification or release GO claimed.
+
+
+## 6. W678Final — post-integration re-pin at e144ba03
+
+After the lead integrated w684 keyed restore-evidence authenticity + w686 audit, w685 mobile polish,
+w680 F4 remainder and w682 live UX evidence, the current-validation pins were re-measured and re-pinned
+at **e144ba0316d21ef4791cf78ab659a2472a0a4ddc**. The W678 block stays frozen at b0e012c8.
+
+- v3-client **33,520 lines · 2,847,906 bytes** · SHA-256
+  `7a472df9b36bb0d98c23a4d7f814282426f6014f5cf22baf48c65a6055bf4073`
+  (was 33,514 / 2,847,346 / `c6b45e87…`). Only ef724b7b (w685 mobile polish: compact phone
+  topbar/composer, isolate RTL numeric chips) moved v3-client since b0e012c8.
+- app.js unchanged 16,284 / 1,003,917 / `bcfa2169…`; live Help source unchanged 622,186 B /
+  `b424d19d…` (v1.4.6, reviewed:false) with sealed snapshot pin `cda7202d…` retained;
+  H08 inventory hash `5b275cfa…`, counts 1039/997/42/95.96% RED / 164 triggers, hook table
+  384/132/176 and review state unchanged.
+- H08 validation evidence: `pinnedInputs.v3ClientSha256` `c6b45e87…` → `7a472df9…`; added
+  `pinRefreshW678Final` (by `w678-current-pins-final`, task `CURRENT-PINS-UX`, baseCommit
+  `e144ba03…`, `changedPins: ['v3ClientSha256']`, before 33,514 / 2,847,346 / `c6b45e87…`,
+  after 33,520 / 2,847,906 / `7a472df9…`, `helpContentEdited:false`, `noUiHookChanges:true`,
+  `h08InventoryUnchanged:true`, `noGoClaimed:true`) and `verdict.pinsRefreshedByW678Final`.
+- Tests re-pinned (6 files): `v10-h08-help-ui-inventory-validation`, `v10-help-new-ui-triggers`,
+  `v10-help-pwr-v145-independent`, `v7-help-pwr-v144`, `v10-qa01-faultlab-wiring-independent-audit`,
+  `v10-qa01-permission-rehearsal-wiring-independent-audit`; W678 pins kept historical and asserted
+  `!=` live; W678Final block asserted end-to-end. `v10-ux-help-search-independent-audit` needed no
+  change at e144ba03.
+- R01 real-source manifest regenerated once from the final candidate after this doc's commit
+  (`--channel stable`); gate stays blocked / releaseReady:false; `v10-r01-real-source-manifest.test.js`
+  6/6 pass; exact file count / bytes / digest are in the evidence file.
+
+### Verification at e144ba03 (targeted, keychain-free)
+
+| Check | Result |
+|---|---:|
+| Modified-file focused rerun (6 test files) | 67 tests · 66 pass · 0 fail · 1 opt-in skip |
+| Help + H08 | 128 tests · 121 pass · 0 fail · 7 skip |
+| QA01 | 91 tests · 91 pass · 0 fail |
+| UX (`v10-ux-*`, incl. w685 mobile polish + w682 live evidence) | 96 tests · 91 pass · 0 fail · 5 skip |
+| R05 | 108 tests · 105 pass · 0 fail · 3 skip |
+| R02 (incl. w684 keyed authenticity) | 186 tests · 171 pass · 0 fail · 15 skip |
+| R03 | 34 tests · 34 pass · 0 fail |
+| Broad `*validation*.test.js` | 638 tests · 614 pass · 1 env-only fail · 23 skip |
+| `*independent*` + `*audit*` | 342 tests · 337 pass · 0 fail · 5 skip |
+| pwr/stop-control/p012/a1-06 group | 204 tests · 186 pass · 1 env-only fail · 17 skip |
+| local pipeline + workflow triggers + ledger + r01 | 54 tests · 53 pass · 0 fail · 1 opt-in skip (after R01 refresh) |
+
+Residual failures are the same environment-only two documented in §5 (W518 temp-child node_modules,
+SW-586 host CSS worktree node_modules path); no pin failures remain. No product logic edits, no push.
