@@ -367,7 +367,7 @@ function createHarness(options = {}) {
     'attachGoalToConversation', 'attachGoalToPrompt', 'detachGoal', 'goalAction', 'openGoalDetailModal', 'openGoalProgressModal',
     'openGoalEditModal', 'saveGoalEdit', 'openGoalCreateModal', 'createGoalFromModal', 'deleteGoal', 'sendPrompt', 'renderChat',
     'renderMessage', 'openConversationMenuForPrompt', 'conversationGoals', 'goalsForMessage', 'selectedGoal', 'applyRouteChange',
-    'queueRowHtml', 'queueRowDetailHtml', 'goalProgressHtml', 'goalProgressDetailsHtml',
+    'queueRowHtml', 'queueRowDetailHtml', 'goalProgressHtml', 'goalProgressDetailsHtml', 'goalMeasuredPercent', 'goalPercentText',
     'goalSelectableForPrompt', 'goalSelectionBlockedText', 'queueOwnerLabel', 'goalOwnerLabel',
     'conversationGoalHeaderHtml', 'composerGoalStripHtml', 'navigateAction', 'setView',
   ];

@@ -1,6 +1,6 @@
 # V10 UX composer sync (UX-COMPOSER-SYNC, w668)
 
-**Status:** BUILT + FIXTURE_TESTED locally on `swarm/ux-composer-sync` at base `11f90ecbcee6b10e9b398b0608d044b86f965766`. No push, PR, merge, remote, fetch, network, credentials, Keychain, live device, spend or deploy. Screenshots were **not** captured (blocker in "Screenshots" below).
+**Status:** BUILT + FIXTURE_TESTED locally on `swarm/ux-composer-sync` at base `11f90ecbcee6b10e9b398b0608d044b86f965766`, first commit `fbd10c83`, followed by the audit-w671 F1-F3 fixes. No push, PR, merge, remote, fetch, network, credentials, Keychain, live device, spend or deploy. Screenshots were **not** captured (blocker in "Screenshots" below).
 
 **Owned slice:** `apps/local-runtime/src/v3-client.js`; `apps/local-runtime/test/v10-ux-composer-sync.test.js`; shared VM helper `apps/local-runtime/test/_v3-client-harness.js`; focused update to `apps/local-runtime/test/v65-queue-goals-ui.test.js`; this document. `v3-style.css`, `v3-shell.js`, `workspaceTree*.js`, `rich*.js`, help files, `package.json`, workflows, ledger/CP/R01 were not edited.
 
@@ -40,18 +40,25 @@
 - `selectedGoal()`, `conversationGoals()`, `conversationGoalHeaderHtml()`, `queueTrayHtml()`, `queueRowHtml()` names remain; only additive branches/options were added.
 - No new CSS, help hook ids, `data-*` action hooks, credentials, storage keys or live side effects. No raw hex colours introduced.
 
+## Audit w671 follow-up (F1-F3)
+
+- **F1:** `goalMeasuredPercent(progress)` is now the single strict reader for measured values. It rejects `null`/`undefined`/blank strings/booleans/non-number objects/arrays and non-finite numbers, so `Number(percent)` can no longer turn them into a fake finite 0. Only an actual number or a non-empty numeric string is a real percent. `{ assessing: false, percent: null }` now renders "Progress unavailable" with no `aria-valuenow`; `{ assessing: true }` keeps "Assessing scope" and its existing behaviour; a real numeric `0` remains `aria-valuenow="0"`.
+- **F2:** `goalPercentText()` now uses the strict reader and returns "Progress unavailable" for non-finite/NaN/Infinity/missing measured values instead of `NaN%`/`Infinity%`.
+- **F3:** `goalOwnerLabel()` only uses the signed-in display name when a non-blank `ownerUserId` matches the signed-in principal id/userId/accountId. Missing or blank `ownerUserId` falls back to plain "Owner"; another owner id is shown as the runtime id, never replaced by the signed-in name.
+- Regression coverage was added to the owned `v10-ux-composer-sync.test.js` (now 7 tests). The w671 audit file/pins are outside this worktree and were not edited; R01/pins may need the Lead's batch refresh.
+
 ## Tests (keychain-free, deterministic, synthetic fixtures)
 
 All run from `apps/local-runtime` in this worktree with Node's test runner; no server/browser/Keychain/network.
 
 | Command | Result |
 | --- | --- |
-| `node --test test/v10-ux-composer-sync.test.js` | **6 tests, 6 pass** (static contract + VM flows: single Goal copy across Chat/Code/Game, empty Chat CTA + hidden tray, collapsed honest progress, archived Goal guard, owner naming + Steer eligibility) |
+| `node --test test/v10-ux-composer-sync.test.js` | **7 tests, 7 pass** (static contract + VM flows: single Goal copy across Chat/Code/Game, empty Chat CTA + hidden tray, collapsed honest progress, audit w671 malformed-percentage/owner regressions, archived Goal guard, owner naming + Steer eligibility) |
 | `node --test test/v65-queue-goals-ui.test.js test/v65-goals-lifecycle.test.js` | **24 tests, 24 pass** (existing queue/Goal UI + lifecycle VM/HTTP coverage, with one updated assertion for the single-homed conversation Goal strip) |
 | `node --test test/v10-h05-a11y-residual.test.js` | **2 tests, 2 pass** |
 | `node --test test/v10-help-hooks-expansion.test.js test/v10-help-hooks-remaining.test.js` | **13 tests: 11 pass, 2 opt-in live tests skipped** |
 | `node --check src/v3-client.js` (and both test JS files) | pass |
-| `node scripts/secret-scan.mjs` | **passed: 2365 tracked text files, 0 findings** |
+| `node scripts/secret-scan.mjs` | **passed: 2366 tracked text files, 0 findings** |
 | `git diff --check` | clean |
 
 The new test file includes a shared VM helper (`_v3-client-harness.js`, extracted from the existing v65 harness) that loads the real `v3-client.js` with imports stripped, a DOM shim and mocked `fetch`; no production code is replaced by the tests.

@@ -33,9 +33,13 @@ test('V10 UX composer sync: static wiring — one sticky-composer Goal copy, col
   const emptyCta = sliceBetween('function conversationGoalEmptyCtaHtml()', 'function messageGoalChipsHtml(m)');
   assert.ok(emptyCta.includes('conversationGoals().length > 0'), 'the chat call to action disappears once the composer owns an attached Goal');
 
+  const measured = sliceBetween('function goalMeasuredPercent(', 'function goalPercentText(');
+  assert.ok(measured.includes("typeof raw === 'boolean'") && measured.includes("typeof raw === 'string' && raw.trim() === ''"), 'strict measured percent rejects null/undefined/blank/boolean coercion into 0');
+  assert.ok(measured.includes("typeof raw !== 'number' && typeof raw !== 'string'") && measured.includes('Number.isFinite(pct)'), 'only actual numbers and numeric non-empty strings can be a real percent');
   const progress = sliceBetween('function goalProgressHtml(', 'function goalProgressDetailsHtml(');
-  assert.ok(progress.includes('const real = Boolean(progress) && !progress.assessing && Number.isFinite(pct);'), 'a real percentage requires a measured, non-assessing numeric weight');
+  assert.ok(progress.includes('const measured = goalMeasuredPercent(progress);') && progress.includes('const real = measured !== null;'), 'a real percentage comes only from the strict measured reader');
   assert.ok(progress.includes('${real ? ` aria-valuenow="${value}"` : \'\'}'), 'aria-valuenow is emitted only for a real percentage');
+  assert.ok(progress.includes("progress ? 'Progress unavailable' : 'Progress not loaded'"), 'malformed and unloaded progress use neutral aria-valuetext, never a fabricated 0');
   const details = sliceBetween('function goalProgressDetailsHtml(', '// Archived, deleted, cancelled and completed goals');
   assert.ok(details.includes('<details class="goal-strip-progress">'), 'collapsed native disclosure');
   assert.ok(details.includes('<summary') && details.includes('goalPercentText(progress)'), 'summary shows the runtime percentage text');
@@ -131,6 +135,44 @@ test('V10 UX composer sync VM: collapsed Goal progress shows measured % and an a
   assert.ok(real.includes('aria-valuenow="0"'), 'a measured 0% is still a real aria-valuenow');
   const legacy = h.api.goalProgressHtml({ assessing: false, percent: 100 });
   assert.ok(legacy.includes('aria-valuenow="100"') && legacy.includes('100% verified'), 'existing default API keeps its visible text');
+});
+
+// ---------------------------------------------------------------------------
+// Audit w671 regressions: malformed percentages and owner identity
+// ---------------------------------------------------------------------------
+test('V10 audit w671 regression: malformed percentages never become a fake 0/NaN; owner name requires a verified id match', () => {
+  const h = createHarness();
+  h.setState('auth', { ...h.api.state.auth, user: { name: 'Ada Owner', id: 'u_ada' } });
+
+  for (const bad of [null, undefined, '', '   ', false, true, NaN, Infinity, -Infinity, 'NaN', 'Infinity', {}, []]) {
+    const progress = { assessing: false, percent: bad, criteriaVerified: 0, criteriaTotal: 2 };
+    const text = h.api.goalPercentText(progress);
+    assert.equal(text, 'Progress unavailable', `neutral text for ${String(bad)}`);
+    assert.ok(!/NaN|Infinity|undefined|null|%/.test(text), `no fake numeric wording for ${String(bad)}`);
+    const html = h.api.goalProgressHtml(progress, { showText: true });
+    assert.ok(!html.includes('aria-valuenow='), `no fake aria-valuenow for ${String(bad)}`);
+    assert.ok(html.includes('aria-valuetext="Progress unavailable"'), `neutral aria-valuetext for ${String(bad)}`);
+    assert.ok(!/%\s*verified/.test(html), `no fake percentage text for ${String(bad)}`);
+    const details = h.api.goalProgressDetailsHtml({ id: 'g_malformed', progress });
+    assert.ok(!details.includes('aria-valuenow=') && details.includes('Progress unavailable'), 'collapsed summary is neutral too');
+  }
+
+  const numericString = h.api.goalProgressHtml({ assessing: false, percent: '50' });
+  assert.ok(numericString.includes('aria-valuenow="50"') && numericString.includes('50% verified'), 'a non-empty numeric string stays a real percentage');
+  const measuredZero = h.api.goalProgressHtml({ assessing: false, percent: 0 });
+  assert.ok(measuredZero.includes('aria-valuenow="0"') && measuredZero.includes('0% verified'), 'an actual numeric 0 stays a real measured zero');
+  const assessing = h.api.goalProgressHtml({ assessing: true, percent: null });
+  assert.ok(assessing.includes('aria-valuetext="Assessing scope"') && !assessing.includes('aria-valuenow='), 'assessing behavior is unchanged and has no fake value');
+  assert.equal(h.api.goalPercentText({ assessing: true, percent: null }), 'Assessing scope', 'assessing wording is unchanged');
+  assert.equal(h.api.goalPercentText({ assessing: false, percent: 66.67 }), '66.67% verified', 'finite decimal percentages keep their real value');
+
+  // Audit w671 F3: signed-in name is only used when the owner id actually matches.
+  assert.equal(h.api.goalOwnerLabel({}), 'Owner', 'missing owner id falls back to Owner, not the signed-in user');
+  assert.equal(h.api.goalOwnerLabel({ ownerUserId: '   ' }), 'Owner', 'blank owner id falls back to Owner');
+  assert.equal(h.api.goalOwnerLabel({ ownerUserId: 'u_someone_else' }), 'u_someone_else', 'another owner id is kept as-is and never replaced by the signed-in name');
+  assert.equal(h.api.goalOwnerLabel({ ownerUserId: 'u_ada' }), 'Ada Owner', 'verified id match may show the display name');
+  const noOwner = h.api.goalProgressDetailsHtml({ id: 'g_no_owner', progress: { assessing: false, percent: 50 } });
+  assert.ok(noOwner.includes('Owner Owner') && !noOwner.includes('Ada Owner'), 'missing ownerUserId never claims the signed-in user as the Goal owner');
 });
 
 // ---------------------------------------------------------------------------

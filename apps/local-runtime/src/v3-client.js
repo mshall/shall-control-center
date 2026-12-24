@@ -4755,18 +4755,33 @@ function goalBadgeHtml(goalOrState) {
   const state = typeof goalOrState === 'string' ? goalOrState : goalOrState?.state;
   return `<span class="status st-${goalStateCategory(goalOrState)}" data-goal-state="${esc(state || 'unknown')}" title="Goal status">${esc(goalStateText(goalOrState))}</span>`;
 }
+// Strict measured-percentage reader. Number() alone turns null/''/false into
+// a finite 0; only an actual number or a non-empty numeric string may be a
+// real percentage. Assessing and malformed payloads return null (never 0).
+function goalMeasuredPercent(progress) {
+  if (!progress || progress.assessing) return null;
+  const raw = progress.percent;
+  if (typeof raw === 'boolean' || raw === null || raw === undefined) return null;
+  if (typeof raw !== 'number' && typeof raw !== 'string') return null;
+  if (typeof raw === 'string' && raw.trim() === '') return null;
+  const pct = Number(raw);
+  if (!Number.isFinite(pct)) return null;
+  return Math.max(0, Math.min(100, pct));
+}
 function goalPercentText(progress) {
   if (!progress) return 'Progress not loaded';
-  if (progress.assessing || progress.percent === null || progress.percent === undefined) return 'Assessing scope';
-  return `${Number(progress.percent)}% verified`;
+  if (progress.assessing) return 'Assessing scope';
+  const measured = goalMeasuredPercent(progress);
+  if (measured === null) return 'Progress unavailable';
+  return `${measured}% verified`;
 }
 function goalProgressHtml(progress, { label = 'Goal verified progress', compact = false, showText = true } = {}) {
-  const pct = Number(progress?.percent);
-  // A real percentage needs a non-assessing numeric weight. Never publish a
-  // fabricated 0 when the runtime has not measured progress yet.
-  const real = Boolean(progress) && !progress.assessing && Number.isFinite(pct);
-  const value = real ? Math.max(0, Math.min(100, pct)) : 0;
-  return `<div class="goal-progress${compact ? ' compact' : ''}"><div class="progress-bar" role="progressbar" aria-label="${esc(label)}" aria-valuemin="0" aria-valuemax="100"${real ? ` aria-valuenow="${value}"` : ''}${progress?.assessing ? ' aria-valuetext="Assessing scope"' : (!real ? ' aria-valuetext="Progress not loaded"' : '')}><i style="width:${value}%"></i></div>${showText ? `<span class="muted small">${esc(goalPercentText(progress))}</span>` : ''}</div>`;
+  // A real percentage needs a non-assessing number/non-empty numeric string.
+  // Never publish a fabricated 0 or NaN/Infinity when progress is malformed.
+  const measured = goalMeasuredPercent(progress);
+  const real = measured !== null;
+  const value = real ? measured : 0;
+  return `<div class="goal-progress${compact ? ' compact' : ''}"><div class="progress-bar" role="progressbar" aria-label="${esc(label)}" aria-valuemin="0" aria-valuemax="100"${real ? ` aria-valuenow="${value}"` : ''}${progress?.assessing ? ' aria-valuetext="Assessing scope"' : (!real ? ` aria-valuetext="${progress ? 'Progress unavailable' : 'Progress not loaded'}"` : '')}><i style="width:${value}%"></i></div>${showText ? `<span class="muted small">${esc(goalPercentText(progress))}</span>` : ''}</div>`;
 }
 // Compact, collapsed-by-default verified progress for goal strips/cards. The
 // summary is the only visible percentage; opening it reuses the accessible
@@ -4796,10 +4811,11 @@ function goalSelectionBlockedText(goal) {
 // person. Falls back to the runtime id or a plain "Owner" label.
 function goalOwnerLabel(goal) {
   const id = String(goal?.ownerUserId || '').trim();
+  if (!id) return 'Owner';
   const me = state.auth && state.auth.user ? state.auth.user : null;
   const meName = String(me?.name || me?.displayName || me?.email || '').trim();
-  if (id && me && (me.id === id || me.userId === id || me.accountId === id)) return meName || id;
-  return id || meName || 'Owner';
+  if (me && (me.id === id || me.userId === id || me.accountId === id)) return meName || id;
+  return id;
 }
 function selectedGoal() { const sel = (state.goals || []).find((g) => g.id === state.goalSelectionId); return sel && goalSelectableForPrompt(sel) ? sel : null; }
 function conversationGoals() {
