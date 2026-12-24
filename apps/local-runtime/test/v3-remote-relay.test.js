@@ -99,7 +99,7 @@ test('V3 remote relay proxies to the single authoritative runtime and shares ses
     const shell = await jsonRequest(relay, '/', { headers: cookieHeaders });
     assert.equal(shell.res.status, 200);
     assert.equal(shell.res.headers.get('x-shall-runtime'), 'authoritative-proxy');
-    assert.match(shell.text, /Shall Control Center/);
+    assert.match(shell.text, /Vanthor/);
     const remoteGame = await jsonRequest(relay, '/game/', { headers: cookieHeaders }); assert.equal(remoteGame.res.status, 200, remoteGame.text); assert.match(remoteGame.text, /Lantern Meadows/); assert.equal(remoteGame.res.headers.get('x-shall-runtime'), 'authoritative-proxy');
     const remoteGameScript = await jsonRequest(relay, '/game/game.js', { headers: cookieHeaders }); assert.equal(remoteGameScript.res.status, 200); assert.match(remoteGameScript.text, /window\.__shallGame/);
     const unauthGame = await jsonRequest(relay, '/game/'); assert.equal(unauthGame.res.status, 401);

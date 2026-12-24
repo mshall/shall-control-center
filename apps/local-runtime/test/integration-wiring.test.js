@@ -261,7 +261,7 @@ test('shell accessibility hardening: modal semantics/focus trap and WCAG-safe st
   assert.ok(html.includes("if (e.key === 'Escape')"));
   assert.ok(html.includes("box.setAttribute('aria-labelledby'"));
   assert.ok(html.includes("app.inert = true"));
-  assert.ok(html.includes('--accent-strong:#345fd0'));
+  assert.match(html, /--accent-strong:#(141614|292B32)/);
   assert.ok(html.includes('--ok:#57d58d'));
   assert.ok(html.includes('.btn.primary { background: var(--accent-strong);'));
   assert.ok(html.includes('.badge.warn { color: var(--warn);'));
