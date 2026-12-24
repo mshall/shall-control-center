@@ -2351,3 +2351,41 @@ html[dir="rtl"] .settings-switch.is-on .settings-switch-thumb { transform: trans
   .topbar-controls { gap: 3px; }
   .topbar-controls #v3-project-select { max-width: 84px; }
 }
+
+/* ==========================================================================
+   V10 UX-MOBILE-POLISH — phone-only topbar room + bidi-safe numeric chips.
+   Scoped by a container query on the header (not a new @media: the historical
+   responsive block pins its two max-width media queries). Logical properties
+   and existing theme tokens only; no colour, motion or fixed height added.
+   ========================================================================== */
+#v3-header { container-type: inline-size; }
+
+@container (max-width: 620px) {
+  /* Give the title track room to render a real title. The mobile logo is a
+     decorative duplicate of the drawer brand; the topbar Help opener and the
+     project-select contextual '?' duplicate entry points still present in the
+     drawer (Help Center / project selector). Without this the 17px h1 was
+     crushed to ~12px and "Chat" painted one glyph per line. */
+  #v3-header .topbar-mobile-logo,
+  #v3-header #v3-help-open-header,
+  #v3-header .topbar-controls .help-q { display: none; }
+  #v3-header .topbar-title { flex: 1 1 auto; min-inline-size: 2.5rem; }
+  #v3-header .topbar-controls { gap: 2px; }
+
+  /* Stop the long project name clipping mid-letter: cap by the inline axis and
+     let the native select ellipsize it instead of losing the trailing word. */
+  #v3-header .topbar-controls #v3-project-select { max-inline-size: 96px; field-sizing: content; text-overflow: ellipsis; }
+}
+
+/* The composer toolbar selects were as wide as their longest option ("Autonomous",
+   "Full Admin Access"), so "Ask" sat far from its chevron and the row wrapped three
+   times at 390px. Size them to the chosen option inside the phone-width composer. */
+#v3-composer { container-type: inline-size; }
+
+@container (max-width: 620px) {
+  #v3-composer .plain-select { field-sizing: content; }
+}
+
+/* The Tools count badge is a short LTR sentence in an otherwise RTL picker:
+   isolate it so "0 of 0 available" no longer renders as "of 0 available 0". */
+#v3-tools-picker .shall-pd-badge { direction: ltr; unicode-bidi: isolate; }
