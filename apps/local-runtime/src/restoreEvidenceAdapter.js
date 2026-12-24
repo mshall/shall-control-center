@@ -33,6 +33,7 @@ import {
   ISOLATED_RESTORE_HARDENING_SCHEMA,
   ISOLATED_RESTORE_HARDENING_TABLES,
   ISOLATED_RESTORE_RUNTIME_MANIFEST_SCHEMA,
+  verifyRestoreEvidenceAuthenticity,
   verifyRestoreAccountEvidence,
   verifyRestoreRuntimeManifest,
 } from './isolatedRestoreService.js';
@@ -269,7 +270,7 @@ function isPlainRecord(value) {
  * Any problem returns ok:false and runtime:null, so the adapter omits the
  * runtime evidence and restoreDrill blocks with runtime_manifest_missing.
  */
-export function verifyServiceRuntimeManifest(manifest, { targetAfter, targetDir } = {}) {
+export function verifyServiceRuntimeManifest(manifest, { targetAfter, targetDir, passphrase } = {}) {
   const problems = [];
   if (!isPlainRecord(manifest)) return { ok: false, problems: ['runtime_manifest_missing'], runtime: null };
   if (manifest.schema !== ISOLATED_RESTORE_RUNTIME_MANIFEST_SCHEMA || manifest.version !== 1) {
@@ -471,14 +472,24 @@ export function verifyServiceRuntimeManifest(manifest, { targetAfter, targetDir 
     : (typeof targetAfter?.profile?.path === 'string' && targetAfter.profile.path.length > 0
       ? targetAfter.profile.path
       : null);
+  let authenticity = null;
   if (actualTargetDir === null) {
     problems.push('runtime_manifest_authoritative_target_required');
   } else {
     let authoritative = null;
     try {
-      authoritative = verifyRestoreRuntimeManifest({ targetDir: actualTargetDir });
+      authoritative = verifyRestoreRuntimeManifest({
+        targetDir: actualTargetDir,
+        ...(passphrase === undefined ? {} : { passphrase }),
+      });
     } catch {
       problems.push('runtime_manifest_authoritative_verification_failed');
+    }
+    if (authoritative !== null) {
+      authenticity = authoritative.authenticity ?? null;
+      if (authenticity?.keyed === true && authenticity.authenticated !== true) {
+        problems.push('runtime_manifest_authenticity_unverified');
+      }
     }
     if (authoritative !== null && isPlainRecord(restoredState)) {
       if (restoredState.schemaVersion !== authoritative.schemaVersion
@@ -531,6 +542,7 @@ export function verifyServiceRuntimeManifest(manifest, { targetAfter, targetDir 
   return {
     ok: unique.length === 0,
     problems: unique,
+    authenticity,
     runtime: unique.length === 0 ? collections : null,
     durableJobs: unique.length === 0 && isPlainRecord(durableJobs)
       ? { collections: durableJobs.collections, counts: durableJobs.counts }
@@ -754,6 +766,7 @@ export function mapServiceRestoreToDrillInput({
   targetBefore,
   targetAfter,
   targetDir,
+  passphrase,
   targetProfileId,
 } = {}) {
   if (!report || typeof report !== 'object') throw new Error('mapServiceRestoreToDrillInput requires the recovery report');
@@ -811,7 +824,7 @@ export function mapServiceRestoreToDrillInput({
   // evaluator keeps reporting runtime_manifest_missing.
   let targetAfterOut = targetAfter;
   if (report.runtimeManifest !== undefined && report.runtimeManifest !== null) {
-    const verifiedRuntime = verifyServiceRuntimeManifest(report.runtimeManifest, { targetAfter, targetDir });
+    const verifiedRuntime = verifyServiceRuntimeManifest(report.runtimeManifest, { targetAfter, targetDir, passphrase });
     if (verifiedRuntime.ok) {
       targetAfterOut = { ...targetAfter, runtime: verifiedRuntime.runtime };
       if (verifiedRuntime.durableJobs !== null) {
@@ -838,6 +851,7 @@ export function mapServiceRestoreToDrillInput({
       sourceAfter,
       targetAfter,
       targetDir,
+      passphrase,
     });
     if (verifiedAccount.ok) {
       sourceBeforeOut = { ...sourceBeforeOut, account: verifiedAccount.sourceAccount };
@@ -921,6 +935,7 @@ export function evaluateServiceRestoreEvidence({
   targetBefore,
   targetAfter,
   targetDir,
+  passphrase,
   sourceProfileId,
   targetProfileId,
   planId,
@@ -938,11 +953,75 @@ export function evaluateServiceRestoreEvidence({
     ...mapServiceRestoreToDrillInput({
       report, receipts, verifiedBackup,
       sourceBefore, sourceAfter, targetBefore, targetAfter, targetDir,
-      targetProfileId,
+      passphrase, targetProfileId,
     }),
   };
   const evaluated = evaluateRestoreRehearsal(input, options);
-  return { plan, input, report: evaluated };
+  // W581-F2 keyed authenticity. With keyed evidence (or when a passphrase was
+  // supplied) the evaluator verdict may only pass when the HMAC tag verified.
+  // A legacy unkeyed report without a supplied passphrase keeps its historical
+  // consistency-only result, but is explicitly labelled `legacy-unkeyed` and
+  // `authenticated:false`; it is never claimed as authenticated evidence.
+  const actualTargetDir = typeof targetDir === 'string' && targetDir.length > 0
+    ? targetDir
+    : (typeof targetAfter?.profile?.path === 'string' && targetAfter.profile.path.length > 0
+      ? targetAfter.profile.path
+      : (typeof report?.target?.canonicalPath === 'string' && report.target.canonicalPath.length > 0
+        ? report.target.canonicalPath
+        : null));
+  let authenticity;
+  if (actualTargetDir === null) {
+    const receiptsDeclareKeyed = Array.isArray(receipts)
+      && receipts.some((receipt) => isPlainRecord(receipt)
+        && Object.prototype.hasOwnProperty.call(receipt, 'authenticity'));
+    authenticity = receiptsDeclareKeyed
+      ? {
+        ok: false, keyed: true, authenticated: false, status: 'key-required',
+        note: 'keyed restore evidence: an authoritative targetDir and the backup passphrase are required to verify the authenticity tag',
+      }
+      : {
+        ok: false, keyed: false, authenticated: false, status: 'unavailable',
+        note: 'no target directory was supplied; keyed authenticity could not be checked',
+      };
+  } else {
+    try {
+      authenticity = verifyRestoreEvidenceAuthenticity({
+        targetDir: actualTargetDir,
+        ...(passphrase === undefined ? {} : { passphrase }),
+      });
+    } catch (error) {
+      authenticity = {
+        ok: false,
+        keyed: error?.code !== 'ERR_RESTORE_AUTHENTICITY_UNKEYED',
+        authenticated: false,
+        status: 'failed',
+        errorCode: typeof error?.code === 'string' ? error.code : null,
+        note: 'keyed restore evidence authenticity verification failed; no pass is claimed',
+      };
+    }
+  }
+  const passphraseSupplied = passphrase !== undefined && passphrase !== null;
+  const requiresVerification = authenticity.keyed === true || passphraseSupplied;
+  let finalReport = evaluated;
+  if (requiresVerification && authenticity.authenticated !== true) {
+    const blocker = {
+      code: 'restore_authenticity_unverified',
+      message: authenticity.keyed === false
+        ? 'restore evidence is legacy unkeyed SHA-256 consistency-only; keyed authenticity could not be verified'
+        : 'keyed restore evidence authenticity is not verified (supply the backup passphrase; wrong key or tampered evidence is refused)',
+    };
+    finalReport = {
+      ...evaluated,
+      verdict: 'blocked',
+      ok: false,
+      blockers: Array.isArray(evaluated.blockers) ? [...evaluated.blockers, blocker] : [blocker],
+      diff: { ...evaluated.diff, identical: false },
+      authenticity,
+    };
+  } else {
+    finalReport = { ...evaluated, authenticity };
+  }
+  return { plan, input, report: finalReport, authenticity };
 }
 
 // ---------------------------------------------------------------------------
@@ -1276,6 +1355,7 @@ export function verifyServiceAccountEvidence(report, {
   sourceAfter,
   targetAfter,
   targetDir,
+  passphrase,
 } = {}) {
   if (!isPlainRecord(report) || !isPlainRecord(report.accountEvidence)) {
     return { ok: false, problems: ['account_evidence_missing'], accountId: null, sourceAccount: null, targetAccount: null };
@@ -1289,12 +1369,24 @@ export function verifyServiceAccountEvidence(report, {
   }
   let verified;
   try {
-    verified = verifyRestoreAccountEvidence({ targetDir: actualTargetDir });
+    verified = verifyRestoreAccountEvidence({
+      targetDir: actualTargetDir,
+      ...(passphrase === undefined ? {} : { passphrase }),
+    });
   } catch (error) {
     return {
       ok: false,
       problems: [`account_evidence_authoritative_verification_failed:${error?.code ?? 'unknown'}`],
       errorCode: error?.code ?? null,
+      accountId: null,
+      sourceAccount: null,
+      targetAccount: null,
+    };
+  }
+  if (verified.authenticity?.keyed === true && verified.authenticity.authenticated !== true) {
+    return {
+      ok: false,
+      problems: ['account_evidence_authenticity_unverified'],
       accountId: null,
       sourceAccount: null,
       targetAccount: null,
@@ -1356,5 +1448,6 @@ export function verifyServiceAccountEvidence(report, {
     sourceAccount,
     targetAccount,
     evidence: verified,
+    authenticity: verified.authenticity ?? null,
   };
 }

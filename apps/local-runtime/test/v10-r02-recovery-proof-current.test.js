@@ -11,12 +11,13 @@
 //   1. Authenticated encrypted archive: correct passphrase only; wrong key,
 //      tampered last byte and truncation fail closed with no target; the
 //      archive carries no SQLite header / profile / DB / passphrase plaintext.
-//   2. W581-F2 metadata-integrity BOUNDARY (still OPEN, not fixed here):
-//      single-field report/receipt tamper, manifest content tamper, and a
-//      restored-DB change are caught; a FULLY CONSISTENT rewrite of DB +
-//      runtime-manifest facts + unkeyed SHA-256 seals + report bytes + receipt
-//      hash chain is accepted by the same verifiers (this is the documented
-//      open limit, not a new finding).
+//   2. W581-F2 metadata-integrity boundary: single-field report/receipt tamper,
+//      manifest content tamper, and a restored-DB change are caught; a FULLY
+//      CONSISTENT rewrite of DB + runtime-manifest facts + unkeyed SHA-256
+//      seals + report bytes + receipt hash chain still passes the UNKEYED
+//      consistency checks but is REFUSED by the additive keyed authenticity
+//      only when the backup passphrase is supplied. Without the passphrase the
+//      evidence is explicitly unverified (`key-required`), never authenticated.
 //   3. W581-F4 legacy/missing-account + genuine-account outcomes and scope
 //      gating: account-free archive restores but restoreDrill is blocked with
 //      exactly 2 account_manifest_missing blockers; a genuine product-db
@@ -412,6 +413,7 @@ function evaluateRestoredDrill({ fixture, verified, restored, sourceBefore, plan
     planId,
     expectedSchema: expectedSchema(),
     targetDir: restored.targetDir,
+    passphrase: PASSPHRASE,
   }, { now: EVAL_NOW });
 }
 
@@ -519,7 +521,7 @@ test('R02-RECOVERY-PROOF 1/4 — authenticated encrypted restore: correct passph
 // 2. W581-F2 metadata integrity boundary
 // ---------------------------------------------------------------------------
 
-test('R02-RECOVERY-PROOF 2/4 — W581-F2 boundary: report/receipt/manifest/DB tamper is caught; a fully consistent unkeyed-SHA-256 rewrite is accepted (OPEN limit)', {
+test('R02-RECOVERY-PROOF 2/4 — W581-F2 boundary: unkeyed consistency tamper is caught; a fully consistent SHA-256 rewrite is refused by the keyed HMAC when the backup passphrase is supplied', {
   timeout: 300_000,
 }, (t) => {
   const fixture = createFixture(t, { ledger: true, label: 'f2' });
@@ -603,8 +605,10 @@ test('R02-RECOVERY-PROOF 2/4 — W581-F2 boundary: report/receipt/manifest/DB ta
   }
 
   // (f) FULLY CONSISTENT REWRITE: DB value + manifest facts + seal + report bytes +
-  //     receipt hash chain are all recomputed. Every verifier accepts it.
-  //     This is exactly the OPEN W581-F2 unkeyed-SHA-256 boundary.
+  //     receipt hash chain are all recomputed. The UNKEYED consistency
+  //     verifiers accept it; the additive keyed HMAC refuses it when the
+  //     backup passphrase is supplied (and without a passphrase it is
+  //     explicitly unverified: key-required).
   {
     const dir = copyTarget();
     const dbPath = join(dir, 'shall-control-center.db');
@@ -635,13 +639,15 @@ test('R02-RECOVERY-PROOF 2/4 — W581-F2 boundary: report/receipt/manifest/DB ta
       report.runtimeSnapshot.sealDigest = report.runtimeManifest.seal.digest;
     });
 
-    // W676-F4: receipts[1].runtime.manifestSealDigest is a mirror that the
-    // verifiers do not compare. The first revision of this test left it stale;
-    // show that the stale mirror still verifies, then update it (and re-hash
-    // the receipt) so the rewrite is fully consistent including that mirror.
+    // W676-F4 mirror: with the keyed authenticity claim the tip receipt's
+    // runtime.manifestSealDigest is now explicitly bound to the recovery
+    // report. Rewriting the report but leaving the mirror stale is rejected as
+    // AUTHENTICITY_TAMPERED; update it (and re-hash the receipt) so the
+    // rewrite is fully consistent including that mirror before demonstrating
+    // that the HMAC still refuses it.
     assert.notEqual(readReceipts(dir)[1].runtime.manifestSealDigest, rewrittenReport.runtimeManifest.seal.digest);
-    assert.equal(verifyRestoreRuntimeManifest({ targetDir: dir }).ok, true,
-      'receipt runtime.manifestSealDigest mirror is not part of the verifier checks');
+    expectCode(() => verifyRestoreRuntimeManifest({ targetDir: dir }), E.AUTHENTICITY_TAMPERED,
+      'the keyed authenticity claim binds the receipt runtime.manifestSealDigest mirror to the report');
     {
       const receiptsPath = join(dir, ...ISOLATED_RESTORE_RECEIPTS_PATH.split('/'));
       const receipts = readReceipts(dir);
@@ -659,9 +665,17 @@ test('R02-RECOVERY-PROOF 2/4 — W581-F2 boundary: report/receipt/manifest/DB ta
       'consistent unkeyed chain verifies after rewrite');
     const afterRewrite = verifyRestoreRuntimeManifest({ targetDir: dir });
     assert.equal(afterRewrite.ok, true,
-      'fully consistent rewrite of DB facts + manifest SHA-256 seal + report + receipt chain verifies');
+      'the unkeyed SHA-256 consistency checks alone still accept the fully consistent rewrite');
+    assert.equal(afterRewrite.authenticated, false);
+    assert.equal(afterRewrite.authenticity.status, 'key-required');
+    expectCode(() => verifyRestoreRuntimeManifest({ targetDir: dir, passphrase: PASSPHRASE }),
+      E.AUTHENTICITY_FAILED,
+      'the keyed HMAC authenticity tag refuses the fully consistent rewrite when the backup passphrase is supplied');
     assert.equal(verifyRestoreAccountEvidence({ targetDir: dir }).ok, true,
-      'the same unkeyed boundary applies to account evidence when unrelated data is rewritten');
+      'the unkeyed account-evidence consistency check is unchanged without a passphrase');
+    expectCode(() => verifyRestoreAccountEvidence({ targetDir: dir, passphrase: PASSPHRASE }),
+      E.AUTHENTICITY_FAILED,
+      'the keyed HMAC also refuses account evidence alongside the rewritten report');
 
     const evidence = JSON.parse(readFileSync(
       join(dir, ...ISOLATED_RESTORE_REPORT_PATH.split('/')), 'utf8',
@@ -700,8 +714,14 @@ test('R02-RECOVERY-PROOF 2/4 — W581-F2 boundary: report/receipt/manifest/DB ta
     assert.equal(tamperedLoss.rows, tamperedLoss.intentionalRows + 7);
     assert.equal(tamperedLoss.intentionalRows + tamperedLoss.unintendedRows, tamperedLoss.rows);
     assert.equal(verifyRestoreAuditChain({ targetDir: dir }).ok, true);
-    assert.equal(verifyRestoreRuntimeManifest({ targetDir: dir }).ok, true,
-      'runtime-manifest verifier does not re-derive report-only dataLoss fields');
+    const consistencyAfterLie = verifyRestoreRuntimeManifest({ targetDir: dir });
+    assert.equal(consistencyAfterLie.ok, true,
+      'the unkeyed runtime-manifest consistency verifier still does not re-derive report-only dataLoss fields');
+    assert.equal(consistencyAfterLie.authenticated, false);
+    assert.equal(consistencyAfterLie.authenticity.status, 'key-required');
+    expectCode(() => verifyRestoreRuntimeManifest({ targetDir: dir, passphrase: PASSPHRASE }),
+      E.AUTHENTICITY_FAILED,
+      'the keyed HMAC rejects a re-linked report-only dataLoss rewrite with no DB change');
     const reportOnlyEvaluation = evaluateRestoredDrill({
       fixture,
       verified: verifiedBackup,
@@ -709,8 +729,9 @@ test('R02-RECOVERY-PROOF 2/4 — W581-F2 boundary: report/receipt/manifest/DB ta
       sourceBefore,
       planId: 'w670-f2-report-only-loss-tamper',
     });
-    assert.equal(reportOnlyEvaluation.report.verdict, 'pass');
-    assert.equal(reportOnlyEvaluation.report.blockers.length, 0);
+    assert.equal(reportOnlyEvaluation.report.verdict, 'blocked');
+    assert.ok(reportOnlyEvaluation.report.blockers.some((blocker) => blocker.code === 'restore_authenticity_unverified'),
+      'the evaluator blocks the keyed report-only rewrite instead of passing it');
 
     // The DB is untouched: the report-only loss claim is not backed by any
     // actual source-vs-target difference in the restored DB.
@@ -720,7 +741,7 @@ test('R02-RECOVERY-PROOF 2/4 — W581-F2 boundary: report/receipt/manifest/DB ta
     } finally { untouchedDb.close(); }
   }
 
-  t.diagnostic('R02 proof 2: unlinked report/receipt tamper=AUDIT_TAMPERED; stale seal/facts/DB tamper=RUNTIME_MANIFEST_TAMPERED; fully consistent DB+seal+chain rewrite accepted AND report-only dataLoss rewrite accepted by evaluator with no DB change (W581-F2 open)');
+  t.diagnostic('R02 proof 2: unlinked report/receipt tamper=AUDIT_TAMPERED; stale seal/facts/DB tamper=RUNTIME_MANIFEST_TAMPERED; fully consistent DB+seal+chain rewrite passes UNKEYED consistency but is refused by keyed HMAC (ERR_RESTORE_AUTHENTICITY_FAILED) and blocks without a passphrase; report-only dataLoss rewrite is rejected/blocked (W581-F2 keyed advance; independent audit still required)');
 });
 
 // ---------------------------------------------------------------------------

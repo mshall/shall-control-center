@@ -556,6 +556,7 @@ test('W581-F4 remaining hardening: 26-table policy neutralises device/project au
     sourceProfileId: 'w680-source', targetProfileId: 'w680-target',
     planId: 'w680-v10-r02-w581-f4-remaining-hardening',
     expectedSchema: expectedSchema(), targetDir,
+    passphrase: PASSPHRASE,
   }, { now: EVAL_NOW });
   assert.equal(evaluation.report.verdict, 'pass', JSON.stringify(evaluation.report.blockers));
   assert.equal(evaluation.report.ok, true);

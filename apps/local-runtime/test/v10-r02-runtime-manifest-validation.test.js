@@ -633,11 +633,13 @@ test('SW-414/R02/R05 independent validation: sealed restored-runtime manifest bi
       targetProfileId: TARGET_PROFILE_ID,
       planId: 'w414-v10-r02-runtime-manifest-validation',
       expectedSchema,
+      targetDir: restored.targetDir,
+      passphrase: PASSPHRASE,
     }, { now: EVAL_NOW });
 
     const baseline = evaluateWith(report);
     const drill = baseline.report;
-    assert.equal(verifyServiceRuntimeManifest(manifest, { targetAfter }).ok, true);
+    assert.equal(verifyServiceRuntimeManifest(manifest, { targetAfter, passphrase: PASSPHRASE }).ok, true);
     assert.deepEqual(baseline.input.targetAfter.runtime, manifest.runtime.collections);
     assert.equal(baseline.input.sourceBefore.runtime, undefined, 'no source runtime proof is fabricated');
     assert.equal(drill.checks.runtime.ok, true);
@@ -756,7 +758,7 @@ test('SW-414/R02/R05 independent validation: sealed restored-runtime manifest bi
     {
       const tampered = structuredClone(report);
       tampered.runtimeManifest.runtime.collections.devices.find((device) => device.id === 'd2').active = true;
-      const verification = verifyServiceRuntimeManifest(tampered.runtimeManifest, { targetAfter });
+      const verification = verifyServiceRuntimeManifest(tampered.runtimeManifest, { targetAfter, passphrase: PASSPHRASE });
       assert.equal(verification.ok, false);
       assert.ok(verification.problems.includes('runtime_manifest_seal_mismatch'));
       assert.equal(verification.runtime, null);
@@ -787,7 +789,7 @@ test('SW-414/R02/R05 independent validation: sealed restored-runtime manifest bi
       const active = structuredClone(report);
       active.runtimeManifest.runtime.collections.devices.find((device) => device.id === 'd2').active = true;
       resealRuntimeManifest(active.runtimeManifest);
-      const activeVerify = verifyServiceRuntimeManifest(active.runtimeManifest, { targetAfter });
+      const activeVerify = verifyServiceRuntimeManifest(active.runtimeManifest, { targetAfter, passphrase: PASSPHRASE });
       assert.equal(activeVerify.ok, true, 'seal is recomputable: adapter validator is structural');
       const activeDrill = evaluateWith(active).report;
       assert.equal(activeDrill.verdict, 'blocked');
@@ -802,7 +804,7 @@ test('SW-414/R02/R05 independent validation: sealed restored-runtime manifest bi
       const trusted = structuredClone(report);
       trusted.runtimeManifest.runtime.collections.devices.find((device) => device.id === 'd2').trusted = true;
       resealRuntimeManifest(trusted.runtimeManifest);
-      assert.equal(verifyServiceRuntimeManifest(trusted.runtimeManifest, { targetAfter }).ok, true);
+      assert.equal(verifyServiceRuntimeManifest(trusted.runtimeManifest, { targetAfter, passphrase: PASSPHRASE }).ok, true);
       const trustedDrill = evaluateWith(trusted).report;
       assert.equal(trustedDrill.verdict, 'blocked');
       assert.ok((countBlockers(trustedDrill).device_trusted ?? 0) >= 1);
@@ -828,7 +830,7 @@ test('SW-414/R02/R05 independent validation: sealed restored-runtime manifest bi
       const wrongCounts = structuredClone(report);
       wrongCounts.runtimeManifest.runtime.counts.devices += 1;
       resealRuntimeManifest(wrongCounts.runtimeManifest);
-      const verification = verifyServiceRuntimeManifest(wrongCounts.runtimeManifest, { targetAfter });
+      const verification = verifyServiceRuntimeManifest(wrongCounts.runtimeManifest, { targetAfter, passphrase: PASSPHRASE });
       assert.equal(verification.ok, false);
       assert.ok(verification.problems.includes('runtime_manifest_count_mismatch'));
       const blocked = evaluateWith(wrongCounts).report;
@@ -843,7 +845,7 @@ test('SW-414/R02/R05 independent validation: sealed restored-runtime manifest bi
       droppedRecord.runtimeManifest.runtime.collections.devices.pop();
       droppedRecord.runtimeManifest.runtime.counts.devices = droppedRecord.runtimeManifest.runtime.collections.devices.length;
       resealRuntimeManifest(droppedRecord.runtimeManifest);
-      const droppedVerify = verifyServiceRuntimeManifest(droppedRecord.runtimeManifest, { targetAfter });
+      const droppedVerify = verifyServiceRuntimeManifest(droppedRecord.runtimeManifest, { targetAfter, passphrase: PASSPHRASE });
       assert.equal(droppedVerify.ok, false);
       assert.ok(droppedVerify.problems.includes('runtime_manifest_target_table_mismatch'));
       const droppedBlocked = evaluateWith(droppedRecord).report;
@@ -857,7 +859,7 @@ test('SW-414/R02/R05 independent validation: sealed restored-runtime manifest bi
       const wrongRows = structuredClone(report);
       wrongRows.runtimeManifest.restoredState.rowCount += 1;
       resealRuntimeManifest(wrongRows.runtimeManifest);
-      const rowsVerify = verifyServiceRuntimeManifest(wrongRows.runtimeManifest, { targetAfter });
+      const rowsVerify = verifyServiceRuntimeManifest(wrongRows.runtimeManifest, { targetAfter, passphrase: PASSPHRASE });
       assert.equal(rowsVerify.ok, false);
       assert.ok(rowsVerify.problems.includes('runtime_manifest_row_count_mismatch'));
       const rowsBlocked = evaluateWith(wrongRows).report;
@@ -924,7 +926,7 @@ test('SW-414/R02/R05 independent validation: sealed restored-runtime manifest bi
         profileId: TARGET_PROFILE_ID, profilePath: restored.targetDir, dbPath: targetDbPath,
         rootDir: restored.targetDir, filePaths: profilePaths, isolated: true,
       });
-      const adapter = verifyServiceRuntimeManifest(manifest, { targetAfter: mutatedTargetAfter });
+      const adapter = verifyServiceRuntimeManifest(manifest, { targetAfter: mutatedTargetAfter, passphrase: PASSPHRASE });
       const drillAfter = evaluateWith(report, mutatedTargetAfter).report;
       assert.equal(drillAfter.verdict, 'blocked');
       assert.equal(drillAfter.checks.data.ok, false);
@@ -953,7 +955,7 @@ test('SW-414/R02/R05 independent validation: sealed restored-runtime manifest bi
         profileId: TARGET_PROFILE_ID, profilePath: restored.targetDir, dbPath: targetDbPath,
         rootDir: restored.targetDir, filePaths: profilePaths, isolated: true,
       });
-      const adapter = verifyServiceRuntimeManifest(manifest, { targetAfter: mutatedTargetAfter });
+      const adapter = verifyServiceRuntimeManifest(manifest, { targetAfter: mutatedTargetAfter, passphrase: PASSPHRASE });
       assert.equal(adapter.ok, false);
       const drillAfter = evaluateWith(report, mutatedTargetAfter).report;
       assert.equal(drillAfter.verdict, 'blocked');
@@ -979,7 +981,7 @@ test('SW-414/R02/R05 independent validation: sealed restored-runtime manifest bi
         profileId: TARGET_PROFILE_ID, profilePath: restored.targetDir, dbPath: targetDbPath,
         rootDir: restored.targetDir, filePaths: profilePaths, isolated: true,
       });
-      const adapter = verifyServiceRuntimeManifest(manifest, { targetAfter: mutatedTargetAfter });
+      const adapter = verifyServiceRuntimeManifest(manifest, { targetAfter: mutatedTargetAfter, passphrase: PASSPHRASE });
       assert.equal(adapter.ok, false);
       const drillAfter = evaluateWith(report, mutatedTargetAfter).report;
       assert.equal(drillAfter.verdict, 'blocked');
@@ -1006,7 +1008,7 @@ test('SW-414/R02/R05 independent validation: sealed restored-runtime manifest bi
         profileId: TARGET_PROFILE_ID, profilePath: restored.targetDir, dbPath: targetDbPath,
         rootDir: restored.targetDir, filePaths: profilePaths, isolated: true,
       });
-      const adapterContent = verifyServiceRuntimeManifest(manifest, { targetAfter: afterContent });
+      const adapterContent = verifyServiceRuntimeManifest(manifest, { targetAfter: afterContent, passphrase: PASSPHRASE });
       assert.equal(adapterContent.ok, false);
       assert.ok(adapterContent.problems.includes('runtime_manifest_profile_files_mismatch'));
       writeFileSync(brandPath, originalBrand);
@@ -1019,7 +1021,7 @@ test('SW-414/R02/R05 independent validation: sealed restored-runtime manifest bi
         profileId: TARGET_PROFILE_ID, profilePath: restored.targetDir, dbPath: targetDbPath,
         rootDir: restored.targetDir, filePaths: profilePaths, isolated: true,
       });
-      const adapterMode = verifyServiceRuntimeManifest(manifest, { targetAfter: afterMode });
+      const adapterMode = verifyServiceRuntimeManifest(manifest, { targetAfter: afterMode, passphrase: PASSPHRASE });
       assert.equal(adapterMode.ok, false);
       assert.ok(adapterMode.problems.includes('runtime_manifest_profile_files_mismatch'));
       chmodSync(brandPath, 0o640);
@@ -1106,6 +1108,8 @@ test('SW-414/R02/R05 independent validation: sealed restored-runtime manifest bi
         targetProfileId: TARGET_PROFILE_ID,
         planId: 'w414-v10-r02-runtime-manifest-validation-pending',
         expectedSchema,
+        targetDir: pending.targetDir,
+        passphrase: PASSPHRASE,
       }, { now: EVAL_NOW });
       const pendingDrill = pendingEval.report;
       assert.equal(pendingDrill.verdict, 'blocked');
@@ -1247,7 +1251,7 @@ test('SW-414/R02/R05 independent validation: sealed restored-runtime manifest bi
       const clone = structuredClone(report);
       mutate(clone.runtimeManifest);
       resealRuntimeManifest(clone.runtimeManifest);
-      const adapter = verifyServiceRuntimeManifest(clone.runtimeManifest, { targetAfter });
+      const adapter = verifyServiceRuntimeManifest(clone.runtimeManifest, { targetAfter, passphrase: PASSPHRASE });
       const probeDrill = evaluateWith(clone).report;
       rewriteReportAndChain(clone);
       let service;
@@ -1319,13 +1323,20 @@ test('SW-414/R02/R05 independent validation: sealed restored-runtime manifest bi
       assert.equal(p.adapter.ok, false, 'FIXED by SW-420: adapter verifies restoredState.databaseFile against the actual target');
     }
     {
-      // Metadata only (generatedAt): neither verifier treats it as a contract field.
+      // Metadata only (generatedAt): the adapter's in-memory field comparison
+      // still accepts a resealed clone, but rewriting the on-disk report and
+      // re-linking the unkeyed chain leaves the tip receipt's keyed
+      // manifestSealDigest mirror stale, so the service verifier refuses it as
+      // AUTHENTICITY_TAMPERED. The keyed HMAC also binds the whole report
+      // bytes, so with a passphrase the rewrite is AUTHENTICITY_FAILED.
       const p = probeResealedManifest('generatedAtChanged', (m) => {
         m.generatedAt = '2099-01-01T00:00:00.000Z';
       });
-      assert.equal(p.service.threw, false, 'generatedAt is not bound to report.recoveryTime by the service verifier');
+      assert.equal(p.service.threw, true, 'the rewritten report no longer matches the tip receipt authenticity binding');
+      assert.equal(p.service.code, E.AUTHENTICITY_TAMPERED,
+        'the keyed authenticity claim binds the receipt manifestSealDigest mirror to the resealed report');
       assert.equal(p.adapter.ok, true);
-      gapProbes.generatedAtChanged.note = 'generatedAt/versions are informational metadata; not cross-checked against report timing';
+      gapProbes.generatedAtChanged.note = 'generatedAt is bound by the keyed authenticity claim over the report bytes and the receipt mirror; the adapter in-memory field comparison still ignores it, but a rewritten on-disk report is refused by the service verifier';
     }
 
     // Do the gap-probe relabeling with the actual adapter results. The six

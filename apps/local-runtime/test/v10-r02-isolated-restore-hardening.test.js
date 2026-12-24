@@ -470,6 +470,7 @@ test('SW-574/R02 G1/G4/G5: restore transactionally neutralises runtime/credentia
     planId: 'w574-v10-r02-isolated-restore-hardening',
     expectedSchema: expectedSchema(),
     targetDir,
+    passphrase: PASSPHRASE,
   }, { now: EVAL_NOW });
   const drill = evaluation.report;
   assert.equal(drill.verdict, 'pass');
@@ -516,6 +517,7 @@ test('SW-574/R02 G1/G4/G5: restore transactionally neutralises runtime/credentia
     sourceProfileId: 'w574-source', targetProfileId: 'w574-target',
     planId: 'w574-v10-r02-isolated-restore-hardening-tampered',
     expectedSchema: expectedSchema(), targetDir,
+    passphrase: PASSPHRASE,
   }, { now: EVAL_NOW });
   assert.equal(tamperedEval.report.verdict, 'blocked');
   assert.equal(tamperedEval.report.checks.data.ok, false);
@@ -530,6 +532,7 @@ test('SW-574/R02 G1/G4/G5: restore transactionally neutralises runtime/credentia
     sourceProfileId: 'w574-source', targetProfileId: 'w574-target',
     planId: 'w574-v10-r02-isolated-restore-hardening-missing',
     expectedSchema: expectedSchema(), targetDir,
+    passphrase: PASSPHRASE,
   }, { now: EVAL_NOW });
   assert.equal(missingEval.report.verdict, 'blocked');
   assert.equal(missingEval.report.checks.data.ok, false);
@@ -559,6 +562,7 @@ test('SW-574/R02 G1/G4/G5: restore transactionally neutralises runtime/credentia
     sourceProfileId: 'w574-source', targetProfileId: 'w574-target-tampered',
     planId: 'w574-v10-r02-isolated-restore-hardening-row-tamper',
     expectedSchema: expectedSchema(), targetDir: tamperDir,
+    passphrase: PASSPHRASE,
   }, { now: EVAL_NOW });
   assert.equal(evaluatedTamperedRow.report.verdict, 'blocked');
   assert.equal(evaluatedTamperedRow.report.checks.data.ok, false);

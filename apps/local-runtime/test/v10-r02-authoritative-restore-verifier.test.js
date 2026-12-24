@@ -260,6 +260,7 @@ test('SW-420/R02 authoritative restore verifier: adapter anchors restoredState t
     planId: 'w420-v10-r02-authoritative-restore-verifier',
     expectedSchema,
     targetDir,
+    passphrase: PASSPHRASE,
   };
   const evaluateWith = (overrides = {}) => evaluateServiceRestoreEvidence(
     { ...evaluateArgs, ...overrides },
@@ -281,12 +282,16 @@ test('SW-420/R02 authoritative restore verifier: adapter anchors restoredState t
   assert.deepEqual(authoritative.profileFiles, manifest.restoredState.profileFiles);
   assert.deepEqual(authoritative.runtimeCounts, manifest.runtime.counts);
 
-  const baselineVerify = verifyServiceRuntimeManifest(manifest, { targetAfter, targetDir });
+  const baselineVerify = verifyServiceRuntimeManifest(manifest, { targetAfter, targetDir, passphrase: PASSPHRASE });
   assert.equal(baselineVerify.ok, true);
   assert.deepEqual(baselineVerify.runtime, manifest.runtime.collections);
   // Caller-collected targetAfter.profile.path is accepted as the target
-  // context when targetDir is omitted (backward-compatible callers).
-  assert.equal(verifyServiceRuntimeManifest(manifest, { targetAfter }).ok, true);
+  // context when targetDir is omitted (backward-compatible callers). Keyed
+  // evidence still needs the backup passphrase for the HMAC check.
+  assert.equal(verifyServiceRuntimeManifest(manifest, { targetAfter, passphrase: PASSPHRASE }).ok, true);
+  const noKeyAdapter = verifyServiceRuntimeManifest(manifest, { targetAfter });
+  assert.equal(noKeyAdapter.ok, false, 'keyed runtime evidence is not a pass without the passphrase');
+  assert.ok(noKeyAdapter.problems.includes('runtime_manifest_authenticity_unverified'));
 
   const baseline = evaluateWith();
   const drill = baseline.report;
@@ -363,7 +368,7 @@ test('SW-420/R02 authoritative restore verifier: adapter anchors restoredState t
     const clone = structuredClone(report);
     f1Case.mutate(clone.runtimeManifest);
     resealRuntimeManifest(clone.runtimeManifest);
-    const verification = verifyServiceRuntimeManifest(clone.runtimeManifest, { targetAfter, targetDir });
+    const verification = verifyServiceRuntimeManifest(clone.runtimeManifest, { targetAfter, targetDir, passphrase: PASSPHRASE });
     assert.equal(verification.ok, false, f1Case.label);
     assert.equal(verification.runtime, null, f1Case.label);
     assert.ok(verification.problems.includes(f1Case.problem),
@@ -414,6 +419,7 @@ test('SW-420/R02 authoritative restore verifier: adapter anchors restoredState t
     const adapter = verifyServiceRuntimeManifest(manifest, {
       targetAfter: mutatedTargetAfter,
       targetDir,
+      passphrase: PASSPHRASE,
     });
     assert.equal(adapter.ok, false);
     assert.equal(adapter.runtime, null);
@@ -446,7 +452,7 @@ test('SW-420/R02 authoritative restore verifier: adapter anchors restoredState t
     assert.equal(extra.threw, true);
     assert.equal(extra.code, E.RUNTIME_MANIFEST_TAMPERED);
 
-    const extraVerify = verifyServiceRuntimeManifest(manifest, { targetAfter, targetDir });
+    const extraVerify = verifyServiceRuntimeManifest(manifest, { targetAfter, targetDir, passphrase: PASSPHRASE });
     assert.equal(extraVerify.ok, false);
     assert.equal(extraVerify.runtime, null);
     assert.ok(extraVerify.problems.includes('runtime_manifest_authoritative_verification_failed'));
@@ -472,7 +478,7 @@ test('SW-420/R02 authoritative restore verifier: adapter anchors restoredState t
     try {
       assert.equal(verifyRestoreRuntimeManifest({ targetDir }).ok, true,
         'restore-audit files + DB/WAL sidecars are allowed by the inventory');
-      const withSidecars = verifyServiceRuntimeManifest(manifest, { targetAfter, targetDir });
+      const withSidecars = verifyServiceRuntimeManifest(manifest, { targetAfter, targetDir, passphrase: PASSPHRASE });
       assert.equal(withSidecars.ok, true);
     } finally {
       for (const name of allowedSidecars) rmSync(join(targetDir, name), { force: true });
@@ -489,7 +495,7 @@ test('SW-420/R02 authoritative restore verifier: adapter anchors restoredState t
     const active = structuredClone(report);
     active.runtimeManifest.runtime.collections.devices.find((device) => device.id === 'd2').active = true;
     resealRuntimeManifest(active.runtimeManifest);
-    const activeVerify = verifyServiceRuntimeManifest(active.runtimeManifest, { targetAfter, targetDir });
+    const activeVerify = verifyServiceRuntimeManifest(active.runtimeManifest, { targetAfter, targetDir, passphrase: PASSPHRASE });
     assert.equal(activeVerify.ok, true, 'adapter remains structural for runtime semantics');
     const activeDrill = evaluateWith({ report: active }).report;
     assert.equal(activeDrill.verdict, 'blocked');

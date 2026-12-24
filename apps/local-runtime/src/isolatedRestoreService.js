@@ -26,7 +26,7 @@
 // must test its own copy of shall-backup/shall-store, not a parent checkout's
 // node_modules link.
 
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash, createHmac, hkdfSync, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import {
   chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync,
   readdirSync, realpathSync, renameSync, rmSync, statfsSync, statSync, utimesSync, writeFileSync,
@@ -76,6 +76,17 @@ export const ISOLATED_RESTORE_META_PATH = 'restore-meta/manifest.json';
 export const ISOLATED_RESTORE_ARCHIVED_DB_PATH = 'restore-meta/database.sqlite';
 export const ISOLATED_RESTORE_HARDENING_SCHEMA = 'shall.isolated-full-restore.hardening.v1';
 export const ISOLATED_RESTORE_HARDENING_POLICY = 'shall.isolated-full-restore.hardening-policy.v1';
+// Keyed restore-evidence authenticity (W581-F2). This is an ADDITIVE HMAC
+// layer over the existing unkeyed SHA-256 consistency seals. Its key is derived
+// from the SAME owner-supplied backup passphrase via HKDF-SHA256 with a fresh
+// public salt per restore and a fixed domain-separation label. Neither the
+// passphrase nor the derived key is stored anywhere; only the public salt,
+// label and HMAC tag are written into the final receipt.
+export const ISOLATED_RESTORE_AUTHENTICITY_SCHEMA = 'shall.isolated-full-restore.authenticity.v1';
+export const ISOLATED_RESTORE_AUTHENTICITY_INFO = 'shall.restore-evidence.authenticity.hmac-sha256.v1';
+export const ISOLATED_RESTORE_AUTHENTICITY_DOMAIN = 'shall.isolated-full-restore.authenticity';
+const ISOLATED_RESTORE_AUTHENTICITY_SALT_BYTES = 32;
+const ISOLATED_RESTORE_AUTHENTICITY_KEY_BYTES = 32;
 
 /**
  * Rows in these tables are never included in an archive. The schema stays so
@@ -160,6 +171,9 @@ export const ISOLATED_RESTORE_ERROR_CODES = Object.freeze({
   PROFILE_MISMATCH: 'ERR_RESTORE_PROFILE_MISMATCH',
   AUDIT_TAMPERED: 'ERR_RESTORE_AUDIT_TAMPERED',
   RUNTIME_MANIFEST_TAMPERED: 'ERR_RESTORE_RUNTIME_MANIFEST_TAMPERED',
+  AUTHENTICITY_FAILED: 'ERR_RESTORE_AUTHENTICITY_FAILED',
+  AUTHENTICITY_TAMPERED: 'ERR_RESTORE_AUTHENTICITY_TAMPERED',
+  AUTHENTICITY_UNKEYED: 'ERR_RESTORE_AUTHENTICITY_UNKEYED',
   HARDENING_FAILED: 'ERR_RESTORE_HARDENING_FAILED',
   CREDENTIAL_COLUMN_UNHANDLED: 'ERR_RESTORE_CREDENTIAL_COLUMN_UNHANDLED',
   CREDENTIAL_VALUE_DETECTED: 'ERR_RESTORE_CREDENTIAL_VALUE_DETECTED',
@@ -199,6 +213,165 @@ const AUDIT_DIR = ISOLATED_RESTORE_AUDIT_DIRECTORY;
 
 function sha256Hex(value) {
   return createHash('sha256').update(value).digest('hex');
+}
+
+// ---------------------------------------------------------------------------
+// W581-F2 — keyed restore-evidence authenticity (additive HMAC layer)
+// ---------------------------------------------------------------------------
+//
+// The existing unkeyed SHA-256 seals answer "are these bytes internally
+// consistent?" but anyone who can write the target can recompute them. This
+// layer adds an HMAC-SHA256 tag keyed by an HKDF-SHA256 subkey derived from the
+// SAME backup passphrase the owner already supplies for the encrypted archive.
+// Domain separation: fixed HKDF info label + per-restore random salt stored
+// (public) only in the final receipt. The passphrase and derived key are never
+// stored; there is no key-check value; the tag is public like any MAC.
+//
+// The tag lives on the final (tip) receipt and covers:
+//   - every field of that unsigned receipt (except receiptHash/authenticity),
+//   - the previous receipt's hash (so receipt 1 "backup-verified" is bound),
+//   - the archive sha256 + backupId,
+//   - the recovery report's exact SHA-256 bytes (all report facts, including
+//     dataComparison.dataLoss, runtimeManifest and accountEvidence),
+//   - the runtime-manifest seal digest mirror and the account-evidence digest.
+// `receiptHash` then covers the receipt including the tag, so editing any fact
+// or the tip itself invalidates either the tag or the chain.
+
+const AUTHENTICITY_HEX64 = /^[0-9a-f]{64}$/;
+const AUTHENTICITY_DESCRIPTOR_KEYS = Object.freeze([
+  'algorithm', 'canonicalization', 'info', 'kdf', 'salt', 'schema', 'tag', 'version',
+]);
+
+function isAuthenticityHex64(value) {
+  return typeof value === 'string' && AUTHENTICITY_HEX64.test(value);
+}
+
+function deriveRestoreEvidenceAuthenticityKey(passphrase, saltHex) {
+  if (typeof passphrase !== 'string' || passphrase.length === 0) {
+    throw new IsolatedRestoreError(E.INVALID_INPUT, 'evidence passphrase must be a non-empty string');
+  }
+  if (!isAuthenticityHex64(saltHex)) {
+    throw new IsolatedRestoreError(E.AUTHENTICITY_TAMPERED, 'restore evidence authenticity salt is not 32 hex-encoded bytes');
+  }
+  const derived = hkdfSync(
+    'sha256',
+    Buffer.from(passphrase, 'utf8'),
+    Buffer.from(saltHex, 'hex'),
+    Buffer.from(ISOLATED_RESTORE_AUTHENTICITY_INFO, 'utf8'),
+    ISOLATED_RESTORE_AUTHENTICITY_KEY_BYTES,
+  );
+  return Buffer.from(derived);
+}
+
+// The exact canonical object the HMAC commits to. Reconstructed identically at
+// signing and verification time from the unsigned tip receipt and the actual
+// report bytes.
+function restoreEvidenceAuthenticityClaims({ receipt, report, reportSha256 } = {}) {
+  if (!isPlainObject(receipt)) {
+    throw new IsolatedRestoreError(E.AUTHENTICITY_TAMPERED, 'restore evidence authenticity requires the unsigned tip receipt');
+  }
+  const {
+    receiptHash: ignoredReceiptHash,
+    authenticity: ignoredAuthenticity,
+    ...unsignedReceipt
+  } = receipt;
+  void ignoredReceiptHash;
+  void ignoredAuthenticity;
+  return {
+    schema: ISOLATED_RESTORE_AUTHENTICITY_SCHEMA,
+    version: 1,
+    domain: ISOLATED_RESTORE_AUTHENTICITY_DOMAIN,
+    algorithm: 'hmac-sha256',
+    kdf: 'hkdf-sha256',
+    info: ISOLATED_RESTORE_AUTHENTICITY_INFO,
+    archiveSha256: unsignedReceipt.archive?.sha256 ?? null,
+    backupId: unsignedReceipt.archive?.backupId ?? null,
+    previousReceiptHash: unsignedReceipt.previousHash ?? null,
+    reportSha256: typeof reportSha256 === 'string' ? reportSha256 : null,
+    runtimeManifestDigest: unsignedReceipt.runtime?.manifestSealDigest ?? null,
+    accountEvidenceSha256: report?.accountEvidence
+      ? sha256Hex(canonicalJson(report.accountEvidence))
+      : null,
+    receipt: unsignedReceipt,
+  };
+}
+
+function computeRestoreEvidenceAuthenticityTag({ passphrase, saltHex, receipt, report, reportSha256 }) {
+  const key = deriveRestoreEvidenceAuthenticityKey(passphrase, saltHex);
+  try {
+    return createHmac('sha256', key)
+      .update(canonicalJson(restoreEvidenceAuthenticityClaims({ receipt, report, reportSha256 })), 'utf8')
+      .digest('hex');
+  } finally {
+    key.fill(0);
+  }
+}
+
+function buildRestoreEvidenceAuthenticity({ passphrase, receipt, report, reportSha256, saltHex }) {
+  const salt = typeof saltHex === 'string' ? saltHex : randomBytes(ISOLATED_RESTORE_AUTHENTICITY_SALT_BYTES).toString('hex');
+  const tag = computeRestoreEvidenceAuthenticityTag({ passphrase, saltHex: salt, receipt, report, reportSha256 });
+  return {
+    schema: ISOLATED_RESTORE_AUTHENTICITY_SCHEMA,
+    version: 1,
+    algorithm: 'hmac-sha256',
+    kdf: 'hkdf-sha256',
+    info: ISOLATED_RESTORE_AUTHENTICITY_INFO,
+    canonicalization: 'canonicalJson',
+    salt,
+    tag,
+  };
+}
+
+function assertRestoreEvidenceAuthenticityDescriptor(authenticity) {
+  if (!isPlainObject(authenticity)) {
+    throw new IsolatedRestoreError(E.AUTHENTICITY_TAMPERED, 'restore evidence carries a malformed authenticity claim');
+  }
+  const keys = Object.keys(authenticity).sort();
+  if (canonicalJson(keys) !== canonicalJson([...AUTHENTICITY_DESCRIPTOR_KEYS])) {
+    throw new IsolatedRestoreError(E.AUTHENTICITY_TAMPERED, 'restore evidence authenticity claim has an unexpected shape');
+  }
+  if (authenticity.schema !== ISOLATED_RESTORE_AUTHENTICITY_SCHEMA
+    || authenticity.version !== 1
+    || authenticity.algorithm !== 'hmac-sha256'
+    || authenticity.kdf !== 'hkdf-sha256'
+    || authenticity.info !== ISOLATED_RESTORE_AUTHENTICITY_INFO
+    || authenticity.canonicalization !== 'canonicalJson'
+    || !isAuthenticityHex64(authenticity.salt)
+    || !isAuthenticityHex64(authenticity.tag)) {
+    throw new IsolatedRestoreError(E.AUTHENTICITY_TAMPERED, 'restore evidence authenticity claim has unexpected scheme, kdf or encoding fields');
+  }
+}
+
+function readRestoreEvidenceArtifacts(root) {
+  const receiptsPath = join(root, ...ISOLATED_RESTORE_RECEIPTS_PATH.split('/'));
+  const reportPath = join(root, ...ISOLATED_RESTORE_REPORT_PATH.split('/'));
+  let receiptLines;
+  try {
+    receiptLines = readFileSync(receiptsPath, 'utf8').split('\n').filter((line) => line.trim().length > 0);
+  } catch {
+    throw new IsolatedRestoreError(E.AUDIT_TAMPERED, 'restore audit receipts are missing or unreadable');
+  }
+  const receipts = [];
+  for (let index = 0; index < receiptLines.length; index += 1) {
+    try {
+      receipts.push(JSON.parse(receiptLines[index]));
+    } catch {
+      throw new IsolatedRestoreError(E.AUDIT_TAMPERED, `restore audit receipt ${index + 1} is not valid JSON`);
+    }
+  }
+  let reportBytes;
+  try {
+    reportBytes = readFileSync(reportPath);
+  } catch {
+    throw new IsolatedRestoreError(E.RUNTIME_MANIFEST_TAMPERED, 'restore recovery report is missing or unreadable');
+  }
+  let report;
+  try {
+    report = JSON.parse(reportBytes.toString('utf8'));
+  } catch {
+    throw new IsolatedRestoreError(E.RUNTIME_MANIFEST_TAMPERED, 'restore recovery report is not valid JSON');
+  }
+  return { receipts, report, reportBytes, reportSha256: sha256Hex(reportBytes) };
 }
 
 function quoteIdent(name) {
@@ -2958,6 +3131,145 @@ export function verifyRestoreAuditChain({ targetDir } = {}) {
 }
 
 /**
+ * Verify the ADDITIVE keyed authenticity claim over the restore evidence.
+ *
+ * The HMAC-SHA256 tag lives on the final receipt and is keyed by an
+ * HKDF-SHA256 subkey derived from the SAME backup passphrase that decrypts the
+ * archive. It covers the whole unsigned tip receipt, the previous receipt hash,
+ * the archive sha256/backupId, the exact recovery-report SHA-256 (hence every
+ * report fact: dataLoss, runtime manifest, account evidence) and the
+ * runtime-manifest/account-evidence digests.
+ *
+ * Statuses (never a false pass):
+ *   - `keyed-verified`  : tag matched with the supplied passphrase (`ok:true`).
+ *   - `key-required`    : keyed evidence exists but no passphrase was supplied
+ *                         (`ok:false`, `authenticated:false`).
+ *   - `legacy-unkeyed`  : historical evidence with no keyed claim at all; only
+ *                         the old SHA-256 consistency check applies
+ *                         (`ok:false`, `authenticated:false`, `keyed:false`).
+ * A supplied passphrase that does not match the tag throws
+ * ERR_RESTORE_AUTHENTICITY_FAILED; malformed/detached keyed claims throw
+ * ERR_RESTORE_AUTHENTICITY_TAMPERED. The passphrase and derived key are never
+ * stored or returned, and comparison uses timingSafeEqual.
+ */
+export function verifyRestoreEvidenceAuthenticity({ targetDir, passphrase } = {}) {
+  requireString(targetDir, 'targetDir');
+  const root = resolve(targetDir);
+  const chain = verifyRestoreAuditChain({ targetDir: root });
+  const { receipts, report, reportBytes, reportSha256 } = readRestoreEvidenceArtifacts(root);
+  if (receipts.length !== chain.count) {
+    throw new IsolatedRestoreError(E.AUDIT_TAMPERED, 'restore audit receipt chain changed while reading it');
+  }
+  const keyedIndexes = [];
+  for (let index = 0; index < receipts.length; index += 1) {
+    if (Object.prototype.hasOwnProperty.call(receipts[index], 'authenticity')) keyedIndexes.push(index);
+  }
+  const shared = {
+    receiptTipHash: chain.tipHash,
+    receiptEpoch: null,
+    reportSha256,
+    scheme: null,
+    kdf: null,
+    info: null,
+    salt: null,
+    tag: null,
+  };
+  if (keyedIndexes.length === 0) {
+    return {
+      ok: false,
+      keyed: false,
+      authenticated: false,
+      status: 'legacy-unkeyed',
+      ...shared,
+      note: 'legacy unkeyed restore evidence: SHA-256 consistency only; no keyed authenticity claim is present',
+    };
+  }
+  const tipIndex = receipts.length - 1;
+  if (keyedIndexes.length !== 1 || keyedIndexes[0] !== tipIndex) {
+    throw new IsolatedRestoreError(E.AUTHENTICITY_TAMPERED, 'keyed authenticity must be present exactly once on the receipt-chain tip');
+  }
+  const tip = receipts[tipIndex];
+  const authenticity = tip.authenticity;
+  assertRestoreEvidenceAuthenticityDescriptor(authenticity);
+  const artifact = tip.artifacts?.recoveryReport;
+  if (!isPlainObject(artifact)
+    || artifact.sha256 !== reportSha256
+    || artifact.bytes !== reportBytes.length) {
+    throw new IsolatedRestoreError(E.AUTHENTICITY_TAMPERED, 'keyed authenticity claim is not bound to the recovery-report artifact');
+  }
+  const declaredManifestDigest = tip.runtime?.manifestSealDigest ?? null;
+  const reportManifestDigest = report?.runtimeManifest?.seal?.digest ?? null;
+  if (declaredManifestDigest !== reportManifestDigest) {
+    throw new IsolatedRestoreError(E.AUTHENTICITY_TAMPERED, 'keyed authenticity claim manifest digest mirror does not match the recovery report');
+  }
+  const declared = {
+    keyed: true,
+    scheme: authenticity.algorithm,
+    kdf: authenticity.kdf,
+    info: authenticity.info,
+    salt: authenticity.salt,
+    tag: authenticity.tag,
+    receiptEpoch: tip.chainEpoch,
+    receiptTipHash: chain.tipHash,
+    reportSha256,
+  };
+  if (passphrase === undefined || passphrase === null) {
+    return {
+      ok: false,
+      authenticated: false,
+      status: 'key-required',
+      ...declared,
+      note: 'keyed restore evidence: supply the backup passphrase to verify the HMAC authenticity tag',
+    };
+  }
+  const expectedTagHex = computeRestoreEvidenceAuthenticityTag({
+    passphrase,
+    saltHex: authenticity.salt,
+    receipt: tip,
+    report,
+    reportSha256,
+  });
+  const suppliedTag = Buffer.from(authenticity.tag, 'hex');
+  const expectedTag = Buffer.from(expectedTagHex, 'hex');
+  if (suppliedTag.length !== expectedTag.length || !timingSafeEqual(suppliedTag, expectedTag)) {
+    throw new IsolatedRestoreError(
+      E.AUTHENTICITY_FAILED,
+      'keyed restore evidence authenticity tag did not verify (wrong passphrase or tampered evidence)',
+    );
+  }
+  return {
+    ok: true,
+    authenticated: true,
+    status: 'keyed-verified',
+    ...declared,
+  };
+}
+
+/**
+ * Run keyed authenticity from an authoritative verifier. When the caller
+ * supplied a passphrase, a legacy (no keyed claim) result is refused too: the
+ * caller asked for keyed verification and this evidence cannot provide it.
+ * Without a passphrase, the structured unverified result is returned so the
+ * caller can decide (the evaluator blocks keyed evidence without a key).
+ */
+function verifyRestoreEvidenceAuthenticityForVerifier(root, passphrase) {
+  const authenticity = verifyRestoreEvidenceAuthenticity({ targetDir: root, passphrase });
+  if (passphrase !== undefined && passphrase !== null && authenticity.authenticated !== true) {
+    if (authenticity.keyed !== true) {
+      throw new IsolatedRestoreError(
+        E.AUTHENTICITY_UNKEYED,
+        'restore evidence is legacy unkeyed SHA-256 consistency-only; keyed authenticity cannot be verified with a passphrase',
+      );
+    }
+    throw new IsolatedRestoreError(
+      E.AUTHENTICITY_FAILED,
+      'keyed restore evidence could not be authenticated with the supplied passphrase',
+    );
+  }
+  return authenticity;
+}
+
+/**
  * Verify the sealed restored-runtime manifest embedded in the recovery report.
  *
  * 1. verifyRestoreAuditChain binds the report bytes into the receipt hash chain;
@@ -2967,10 +3279,14 @@ export function verifyRestoreAuditChain({ targetDir } = {}) {
  *    count/bytes/digest, profile hashes/modes) and the sealed runtime
  *    collections are recomputed from the actual restored runtime tables.
  *
- * Any difference throws ERR_RESTORE_RUNTIME_MANIFEST_TAMPERED. The seal is an
- * evidence integrity check, not a signature or secret-key authentication.
+ * Any difference throws ERR_RESTORE_RUNTIME_MANIFEST_TAMPERED. The seal itself
+ * is an evidence consistency check, not a signature or secret-key
+ * authentication. When a backup passphrase is supplied, the additive keyed
+ * authenticity claim is also verified (ERR_RESTORE_AUTHENTICITY_FAILED on a
+ * wrong key/tamper, ERR_RESTORE_AUTHENTICITY_UNKEYED for legacy evidence);
+ * without a passphrase `authenticity.authenticated` is false.
  */
-export function verifyRestoreRuntimeManifest({ targetDir } = {}) {
+export function verifyRestoreRuntimeManifest({ targetDir, passphrase } = {}) {
   requireString(targetDir, 'targetDir');
   const root = resolve(targetDir);
   verifyRestoreAuditChain({ targetDir: root });
@@ -3206,8 +3522,11 @@ export function verifyRestoreRuntimeManifest({ targetDir } = {}) {
   if (actualActiveInvariantViolations.length > 0) {
     tampered(`restored target still contains ${actualActiveInvariantViolations.length} active/unsafe hardening table(s): ${actualActiveInvariantViolations.map((entry) => `${entry.table}:${entry.count}`).join(', ')}`);
   }
+  const authenticity = verifyRestoreEvidenceAuthenticityForVerifier(root, passphrase);
   return {
     ok: true,
+    authenticated: authenticity.authenticated,
+    authenticity,
     schema: manifest.schema,
     sealDigest: seal.digest,
     manifest,
@@ -3251,8 +3570,10 @@ export function verifyRestoreRuntimeManifest({ targetDir } = {}) {
  * Any mismatch throws ERR_RESTORE_ACCOUNT_EVIDENCE_TAMPERED (or a more
  * specific account-security error). The seal is an unkeyed consistency check,
  * not a signature; actual row re-derivation is what anchors the values.
+ * When a backup passphrase is supplied the additive keyed authenticity claim
+ * must verify as well; without it `authenticity.authenticated` is false.
  */
-export function verifyRestoreAccountEvidence({ targetDir } = {}) {
+export function verifyRestoreAccountEvidence({ targetDir, passphrase } = {}) {
   requireString(targetDir, 'targetDir');
   const root = resolve(targetDir);
   verifyRestoreAuditChain({ targetDir: root });
@@ -3358,8 +3679,11 @@ export function verifyRestoreAccountEvidence({ targetDir } = {}) {
         `the ${label} account consent is not granted`, { accountId: evidence.accountId });
     }
   }
+  const authenticity = verifyRestoreEvidenceAuthenticityForVerifier(root, passphrase);
   return {
     ok: true,
+    authenticated: authenticity.authenticated,
+    authenticity,
     schema: evidence.schema,
     accountId: evidence.accountId,
     databaseFile: evidence.databaseFile,
@@ -4101,7 +4425,7 @@ export function restoreFullDatabaseBackup({
     const reportForHash = { ...reportBase };
     const reportBytes = Buffer.from(JSON.stringify(reportForHash, null, 2), 'utf8');
     const reportSha256 = sha256Hex(reportBytes);
-    const receipt2 = {
+    const receipt2Unsigned = {
       schema: receiptSchema,
       chainEpoch: 2,
       kind: 'isolated-restore',
@@ -4170,14 +4494,33 @@ export function restoreFullDatabaseBackup({
         },
       },
     };
+    // W581-F2: add the keyed HMAC authenticity claim over the unsigned tip
+    // receipt + report SHA-256 + archive binding. The tag is computed before
+    // `receiptHash` (which covers the tag) and stores only public descriptor
+    // fields (scheme, HKDF info, random salt, tag) — never the passphrase or
+    // derived key.
+    const authenticity = buildRestoreEvidenceAuthenticity({
+      passphrase,
+      receipt: receipt2Unsigned,
+      report: reportForHash,
+      reportSha256,
+    });
+    const receipt2 = { ...receipt2Unsigned, authenticity };
     receipt2.receiptHash = hashReceipt(receipt2);
 
     writeReceiptChain(target, [receipt1, receipt2], reportBytes);
     const chain = verifyRestoreAuditChain({ targetDir: target });
+    const keyedAuthenticity = verifyRestoreEvidenceAuthenticity({ targetDir: target, passphrase });
+    if (keyedAuthenticity.ok !== true || keyedAuthenticity.authenticated !== true) {
+      throw new IsolatedRestoreError(
+        E.AUTHENTICITY_FAILED,
+        'the restore could not authenticate its own keyed evidence with the supplied backup passphrase',
+      );
+    }
     // Fail closed: the manifest must verify against the state actually written
     // before the restore reports success (re-derives schema, tables, files and
     // runtime collections from the target).
-    if (runtimeManifest !== null) verifyRestoreRuntimeManifest({ targetDir: target });
+    if (runtimeManifest !== null) verifyRestoreRuntimeManifest({ targetDir: target, passphrase });
     return {
       ok: true,
       outcome: reportBase.outcome,

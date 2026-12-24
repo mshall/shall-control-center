@@ -22,9 +22,13 @@
 //      verifiers. The restoreDrill evaluator (with the original sourceBefore
 //      baseline) still blocks with data_row_hash_mismatch. A report-only claim
 //      rewrite that needs NO DB change (dataLoss unintendedRows 0→7 with a
-//      balanced breakdown) is accepted by all three verifiers AND the full
-//      evaluator. Both are the open unkeyed-SHA-256 W581-F2 boundary.
-//      No keyed MAC (HMAC/HKDF/sealKeyed/evidencePassphrase) exists in source.
+//      balanced breakdown) is accepted by the unkeyed SHA-256 consistency
+//      verifiers AND the full evaluator only when no key is supplied. After
+//      the W581-F2 keyed-authenticity advance an additive HMAC-SHA256/HKDF
+//      layer (same backup passphrase) is present: with the correct passphrase
+//      both rewrites are refused (ERR_RESTORE_AUTHENTICITY_FAILED) and the
+//      evaluator blocks the report-only rewrite instead of passing it. Without
+//      a key the result is explicitly `key-required`, never authenticated.
 //   3. Account gates: account-free -> blocked exactly 2 account_manifest_missing;
 //      genuine ledger -> pass 0 blockers; post-backup revocation and wrong scope
 //      refused with no target; two-account archive needs explicit accountId;
@@ -462,6 +466,7 @@ function evaluateRestoredDrill({
     planId,
     expectedSchema: expectedSchema(),
     targetDir,
+    passphrase: PASSPHRASE,
   }, { now: EVAL_NOW });
 }
 
@@ -600,7 +605,7 @@ test('W676 independent audit 1/4 — archive envelope tamper matrix fails closed
 // 2. W581-F2 fully consistent unkeyed rewrite + report-only claim rewrite
 // ---------------------------------------------------------------------------
 
-test('W676 independent audit 2/4 — W581-F2 OPEN: a truly consistent unkeyed rewrite including receipt.runtime.manifestSealDigest is accepted by all 3 service verifiers (evaluator blocks on source diff); a report-only dataLoss lie needs no DB change and passes verifiers AND evaluator', {
+test('W676 independent audit 2/4 — W581-F2 keyed advance: unkeyed consistency still accepts a truly consistent rewrite, but the keyed HMAC refuses it and the evaluator blocks a report-only dataLoss lie with the backup passphrase', {
   timeout: 300_000,
 }, (t) => {
   const fixture = createFixture(t, { ledger: true, label: 'f2' });
@@ -627,12 +632,15 @@ test('W676 independent audit 2/4 — W581-F2 OPEN: a truly consistent unkeyed re
   assert.equal(cleanReport.accountEvidence.source.seal.algorithm, 'sha256');
   assert.equal(cleanReport.accountEvidence.target.seal.algorithm, 'sha256');
 
-  // No keyed-MAC implementation exists in the recovery source (proposal only).
-  const serviceSource = readFileSync(new URL('../src/isolatedRestoreService.js', import.meta.url), 'utf8');
-  for (const identifier of ['createHmac', 'hkdf', 'HKDF', 'sealKeyed', 'evidencePassphrase']) {
-    assert.equal(serviceSource.includes(identifier), false,
-      `no keyed-evidence implementation may exist in the recovery service (${identifier})`);
-  }
+  // The additive keyed-authenticity claim is on the tip receipt; the original
+  // unkeyed SHA-256 seals remain for consistency and legacy compatibility.
+  const cleanReceipts = readReceipts(targetDir);
+  assert.equal(cleanReceipts.length, 2);
+  assert.equal(cleanReceipts[1].authenticity.schema, 'shall.isolated-full-restore.authenticity.v1');
+  assert.equal(cleanReceipts[1].authenticity.algorithm, 'hmac-sha256');
+  assert.equal(cleanReceipts[1].authenticity.kdf, 'hkdf-sha256');
+  assert.match(cleanReceipts[1].authenticity.tag, /^[0-9a-f]{64}$/);
+  assert.match(cleanReceipts[1].authenticity.salt, /^[0-9a-f]{64}$/);
 
   // (a) TRULY consistent rewrite: restored DB fact + manifest facts + seal +
   //     report bytes + receipt artifact/hash + receipt.runtime.manifestSealDigest.
@@ -668,10 +676,19 @@ test('W676 independent audit 2/4 — W581-F2 OPEN: a truly consistent unkeyed re
     'the fully consistent rewrite must update receipt.runtime.manifestSealDigest too');
 
   assert.equal(verifyRestoreAuditChain({ targetDir }).ok, true, 'unkeyed chain verifies after rewrite');
-  assert.equal(verifyRestoreRuntimeManifest({ targetDir }).ok, true,
-    'consistent DB+manifest+seal+report+receipt rewrite is accepted by the runtime-manifest verifier');
+  const rewrittenManifestVerify = verifyRestoreRuntimeManifest({ targetDir });
+  assert.equal(rewrittenManifestVerify.ok, true,
+    'consistent DB+manifest+seal+report+receipt rewrite is accepted by the unkeyed consistency checker');
+  assert.equal(rewrittenManifestVerify.authenticated, false);
+  assert.equal(rewrittenManifestVerify.authenticity.status, 'key-required');
+  expectCode(() => verifyRestoreRuntimeManifest({ targetDir, passphrase: PASSPHRASE }),
+    E.AUTHENTICITY_FAILED,
+    'the keyed HMAC refuses the consistent rewrite when the correct backup passphrase is supplied');
   assert.equal(verifyRestoreAccountEvidence({ targetDir }).ok, true,
-    'account-evidence verifier also accepts the consistent rewrite');
+    'unkeyed account-evidence consistency also accepts the consistent rewrite');
+  expectCode(() => verifyRestoreAccountEvidence({ targetDir, passphrase: PASSPHRASE }),
+    E.AUTHENTICITY_FAILED,
+    'the keyed account-evidence check refuses it too');
 
   const rewritten = new DatabaseSync(join(targetDir, 'shall-control-center.db'), { readOnly: true });
   try {
@@ -688,6 +705,8 @@ test('W676 independent audit 2/4 — W581-F2 OPEN: a truly consistent unkeyed re
     'the full evaluator retains a source baseline and must block the rewritten row');
   assert.ok(rewrittenEvaluation.report.blockers.some((blocker) => blocker.code === 'restoreDrill/data_row_hash_mismatch'),
     `expected data_row_hash_mismatch, got ${JSON.stringify(countBlockers(rewrittenEvaluation.report))}`);
+  assert.ok(rewrittenEvaluation.report.blockers.some((blocker) => blocker.code === 'restore_authenticity_unverified'),
+    'the evaluator also records the keyed authenticity refusal');
 
   // (b) Report-ONLY claim rewrite needing NO DB change: dataLoss unintendedRows
   //     0 -> 7 with a balanced breakdown (rows +7, intentional unchanged).
@@ -708,20 +727,27 @@ test('W676 independent audit 2/4 — W581-F2 OPEN: a truly consistent unkeyed re
     liedReport.dataComparison.dataLoss.intentionalBytes + liedReport.dataComparison.dataLoss.unintendedBytes);
 
   assert.equal(verifyRestoreAuditChain({ targetDir: liedTarget }).ok, true);
-  assert.equal(verifyRestoreRuntimeManifest({ targetDir: liedTarget }).ok, true,
-    'verifyRestoreRuntimeManifest does not re-derive self-reported dataLoss claims');
+  const liedConsistency = verifyRestoreRuntimeManifest({ targetDir: liedTarget });
+  assert.equal(liedConsistency.ok, true,
+    'the unkeyed verifyRestoreRuntimeManifest still does not re-derive self-reported dataLoss claims');
+  assert.equal(liedConsistency.authenticated, false);
+  assert.equal(liedConsistency.authenticity.status, 'key-required');
+  expectCode(() => verifyRestoreRuntimeManifest({ targetDir: liedTarget, passphrase: PASSPHRASE }),
+    E.AUTHENTICITY_FAILED,
+    'the keyed HMAC rejects a re-linked report-only dataLoss lie');
   assert.equal(verifyRestoreAccountEvidence({ targetDir: liedTarget }).ok, true);
 
   const liedEvaluation = evaluateRestoredDrill({
     fixture, verified, restored: liedRestored, sourceBefore, planId: 'w676-f2-report-lie',
   });
-  assert.equal(liedEvaluation.report.verdict, 'pass',
-    'a rehashed report-only false loss claim is accepted by the full evaluator');
-  assert.equal(liedEvaluation.report.blockers.length, 0);
+  assert.equal(liedEvaluation.report.verdict, 'blocked',
+    'the keyed evaluator blocks a rehashed report-only false loss claim');
+  assert.ok(liedEvaluation.report.blockers.some((blocker) => blocker.code === 'restore_authenticity_unverified'),
+    'the evaluator records restore_authenticity_unverified for the report-only lie');
   const measured = liedEvaluation.report.measurements?.dataLoss ?? liedEvaluation.report.dataLoss;
   assert.equal(measured.unintendedRows, 7, 'the evaluator reports the forged unintended-loss number as measured');
 
-  t.diagnostic(`W676 audit 2: truly consistent rewrite accepted by chain/manifest/account verifiers; evaluator blocked=${JSON.stringify(countBlockers(rewrittenEvaluation.report))}; report-only forged unintendedRows=7 accepted by verifiers AND evaluator (W581-F2 OPEN)`);
+  t.diagnostic(`W676 audit 2: unkeyed consistency still accepts the consistent rewrite; keyed HMAC refuses it (ERR_RESTORE_AUTHENTICITY_FAILED); evaluator blocked=${JSON.stringify(countBlockers(rewrittenEvaluation.report))}; report-only forged unintendedRows=7 BLOCKED by evaluator and refused by keyed verifier (W581-F2 keyed advance)`);
 });
 
 // ---------------------------------------------------------------------------

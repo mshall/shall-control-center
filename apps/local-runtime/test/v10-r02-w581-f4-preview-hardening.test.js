@@ -334,6 +334,7 @@ test('W581-F4: isolated restore revokes open preview_sessions (active/owner_cont
     sourceProfileId: 'w659-source', targetProfileId: 'w659-target',
     planId: 'w659-v10-r02-w581-f4-preview-hardening',
     expectedSchema: expectedSchema(), targetDir,
+    passphrase: PASSPHRASE,
   }, { now: EVAL_NOW });
   assert.equal(evaluation.report.verdict, 'pass', JSON.stringify(evaluation.report.blockers));
   assert.equal(evaluation.report.ok, true);

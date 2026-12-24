@@ -732,6 +732,7 @@ test('W581-F4 independent audit: 26-table policy binds preview_sessions end to e
     planId: 'w661-v10-r02-w581-f4-independent-audit-preview-hardening',
     expectedSchema: expectedSchema(),
     targetDir,
+    passphrase: PASSPHRASE,
   }, { now: EVAL_NOW });
   assert.equal(evaluation.report.verdict, 'pass', JSON.stringify(evaluation.report.blockers));
   assert.equal(evaluation.report.ok, true);
