@@ -81,3 +81,15 @@ test('collections hold assets and reject unknown ones', () => {
   assert.throws(() => reg.addToCollection('nope', a.id), /collection not found/);
   assert.throws(() => reg.addToCollection(c.id, 'nope'), /asset not found/);
 });
+
+test('stats returns real counts only', () => {
+  const reg = setup();
+  reg.register({ name: 'a', category: 'ui_component', sourceProvider: '21st', visibilityScope: 'global' });
+  reg.register({ name: 'b', category: 'ui_component', sourceProvider: 'internal' });
+  const s = reg.stats();
+  assert.equal(s.total, 2);
+  assert.equal(s.byCategory.ui_component, 2);
+  assert.equal(s.byProvider['21st'], 1);
+  assert.equal(s.byStatus.candidate, 2);
+  assert.equal(s.favorites, 0); assert.equal(s.collections, 0);
+});
