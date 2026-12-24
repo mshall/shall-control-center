@@ -3840,13 +3840,14 @@ function sidebarProjectRequiredHtml(title, body) {
 async function loadMarketplaceView() {
   const el = $('#v3-view'); if (!el) return;
   try {
-    const data = await api('/api/v1/marketplace/assets?scope=global&limit=200');
+    const q = state.marketplaceQuery || '';
+    const data = await api('/api/v1/marketplace/assets?scope=global&limit=200' + (q ? '&q=' + encodeURIComponent(q) : ''));
     if (!authContentAllowed()) return;
     const items = Array.isArray(data?.items) ? data.items : [];
     const cards = items.length
       ? items.map((it) => `<article class="card" data-marketplace-asset="${esc(it.id)}"><h3>${esc(it.name)}</h3><p>${esc(it.description || '')}</p><p><small>${esc(it.category)} · ${esc(it.source_provider)} · v${esc(it.version)}</small></p></article>`).join('')
       : '<div class="empty"><h3>No assets yet</h3><p>Register an asset through the marketplace API to see it here.</p></div>';
-    el.innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>${esc(viewMetaFor('marketplace')[0])}</h2><p>${esc(viewMetaFor('marketplace')[1])}</p></div></div>${cards}</div>`;
+    el.innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>${esc(viewMetaFor('marketplace')[0])}</h2><p>${esc(viewMetaFor('marketplace')[1])}</p></div></div><form id="v3-marketplace-search-form" class="row"><input id="v3-marketplace-search" name="q" value="${esc(q)}" placeholder="Search assets" aria-label="Search assets"><button class="btn small" type="submit">Search</button></form>${cards}</div>`;
   } catch (error) {
     el.innerHTML = sidebarViewEmptyHtml('Marketplace', 'The marketplace API is not enabled in this build (set SHALL_MARKETPLACE=1) or could not be reached.');
   }
@@ -31057,6 +31058,13 @@ function bindStatic() {
     }
   });
   viewEl.addEventListener('submit', (e) => {
+    if (state.view === 'marketplace' && e.target && e.target.id === 'v3-marketplace-search-form') {
+      if (typeof e.preventDefault === 'function') e.preventDefault();
+      const inp = $('#v3-marketplace-search');
+      state.marketplaceQuery = inp ? String(inp.value || '').trim() : '';
+      loadMarketplaceView().catch(() => {});
+      return;
+    }
     if (state.view === 'settings' && e.target && e.target.id === 'v3-v7-limit-form') {
       if (typeof e.preventDefault === 'function') e.preventDefault();
       saveSettingsV7Limit().catch(() => {});
