@@ -7,7 +7,7 @@
 //   SHALL_V7_MOBILE_COMMANDS_E2E_EVIDENCE=reports/evidence/v7-mobile-commands-live-e2e.json \
 //   node --test --test-reporter=spec apps/local-runtime/test/v7-mobile-commands-live-e2e.test.js
 //
-// Real temp runtime (in-memory SQLite through all 68 migrations + temp dataDir
+// Real temp runtime (in-memory SQLite through all 70 migrations + temp dataDir
 // + dynamic loopback port + loopback IdP owner). The owner signs in through
 // the real auth landing, opens Settings → Remote Control, selects a project
 // and clicks Execute once (confirm dialog) / Reject with reason on two real
@@ -153,7 +153,7 @@ test('V7 mobile command inbox live E2E — owner Settings Command inbox: select 
   const evidence = {
     kind: 'v7-mobile-commands-live-e2e', startedAt, finishedAt: null, ok: false,
     envGated: true, defaultSkipped: true,
-    runtime: { mode: 'temp in-memory SQLite through 68 migrations + temp dataDir + dynamic loopback port', port: null, schedulerStarted: false },
+    runtime: { mode: 'temp in-memory SQLite through 70 migrations + temp dataDir + dynamic loopback port', port: null, schedulerStarted: false },
     auth: 'loopback IdP owner through the real sign-in route; owner session cookie added to the Chromium context',
     checks: {}, screenshots: [], dialogs: [],
     consoleErrors: [], pageErrors: [], serverErrors: [], requestFailures: [],

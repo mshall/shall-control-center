@@ -3,7 +3,7 @@
 // checks, terminal decisions and the w223 Mission Control / morning report
 // integration.
 //
-// Every runtime below uses a temp SQLite FILE through all 68 migrations, a
+// Every runtime below uses a temp SQLite FILE through all 70 migrations, a
 // temp dataDir and the gated loopback test identity provider. No real owner
 // data, network provider, paid API or approval executor is involved.
 import { test } from 'node:test';
@@ -330,7 +330,7 @@ test('V7 approvals: owner creates/reads/decides authenticated step + criterion a
   try {
     await withApprovalRuntime(provider, async (runtime) => {
       const { app, db, bootstrap } = runtime;
-      assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 68, 'all 68 migrations applied');
+      assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 70, 'all 70 migrations applied');
       const accounts = await prepareAccounts(runtime);
       const { projectId, goal } = await seedOwnerProjectAndGoal(runtime, accounts.owner.cookie);
 

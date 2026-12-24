@@ -3,11 +3,11 @@
 //
 // VALIDATION ONLY. This file is NEW and edits no source. Every fixture is
 // synthetic, lives in a fresh temp SQLite file migrated with the real
-// shall-store schema (68 migrations), and is deleted afterwards. No owner
+// shall-store schema (70 migrations), and is deleted afterwards. No owner
 // database, real account, provider, network, route or scheduler is touched.
 //
 // What it independently exercises through the REAL adapter entry points:
-//   - temp SQLite: 68 real migrations, synthetic persisted lifecycle docs and
+//   - temp SQLite: 70 real migrations, synthetic persisted lifecycle docs and
 //     integration state inserted into workforce_settings;
 //   - read-only: DB file SHA-256/bytes, directory entries, table row counts and
 //     workforce_settings rows are unchanged; a read-only handle refuses writes;
@@ -546,10 +546,10 @@ after(() => {
 // 1. Real schema, exports, unwired
 // ---------------------------------------------------------------------------
 
-test('real 68-migration temp SQLite schema, adapter surface and unwired boundary', () => {
-  evaluate('schema', 'the real shall-store schema applies all 68 migrations to a fresh temp SQLite file', () => {
-    assert.equal(clean.migrationFiles.length, 68);
-    assert.equal(clean.applied.length, 68);
+test('real 70-migration temp SQLite schema, adapter surface and unwired boundary', () => {
+  evaluate('schema', 'the real shall-store schema applies all 70 migrations to a fresh temp SQLite file', () => {
+    assert.equal(clean.migrationFiles.length, 70);
+    assert.equal(clean.applied.length, 70);
     assert.deepEqual(clean.applied, clean.migrationFiles);
     assert.equal(clean.migrationFiles[0], '0001_init');
     assert.equal(clean.migrationFiles[66], '0067_v66_schedules');
@@ -573,7 +573,7 @@ test('real 68-migration temp SQLite schema, adapter surface and unwired boundary
     ].sort());
     assert.equal(keys.length, 5);
     assert.ok(tables.includes('workforce_settings'));
-    assert.deepEqual(tables.filter((name) => /scorecard/i.test(name)), [], 'the 68 migrations persist no scorecard receipt/outcome table');
+    assert.deepEqual(tables.filter((name) => /scorecard/i.test(name)), [], 'the 70 migrations persist no scorecard receipt/outcome table');
     return { settingsKeys: keys.length, tableCount: tables.length, scorecardTables: [] };
   });
 
@@ -1418,9 +1418,9 @@ test('validation evidence summary: every recorded evaluation passed (validation 
     },
     limits: [
       'Independent validation only: no source file, wiring, route, UI, scheduler, migration, package export or provider was changed. The adapter remains imported by no runtime source (asserted by the unwired evaluation).',
-      'Synthetic fixtures only: 4 synthetic shall.v7Lifecycle.run.v1 docs + 1 synthetic integration state in a fresh temp SQLite file with the real 68 shall-store migrations; no real owner DB, account, network or credential was used and all temp dirs were removed.',
+      'Synthetic fixtures only: 4 synthetic shall.v7Lifecycle.run.v1 docs + 1 synthetic integration state in a fresh temp SQLite file with the real 70 shall-store migrations; no real owner DB, account, network or credential was used and all temp dirs were removed.',
       'This is record verification of a sanitized projection, not proof that a real review, git ref, artifact or lifecycle digest is valid; reviewer identity comparison is not proof of independence and userAcceptance stays unknown.',
-      'Cost receipts exist only as explicit caller input (no scorecard cost receipt table exists after 68 migrations); absent stays unpriced/null and is never zero. No FX, estimation or summing logic was tested because none exists.',
+      'Cost receipts exist only as explicit caller input (no scorecard cost receipt table exists after 70 migrations); absent stays unpriced/null and is never zero. No FX, estimation or summing logic was tested because none exists.',
       'Read-only byte-unchanged proof is on a WAL-free (journal_mode=DELETE) temp database; a WAL-mode database would have SQLite-managed -wal/-shm sidecars. A caller-supplied database handle is trusted read-only.',
       'Finding probes record observed issues without editing source: F1 caller label/policy objects are frozen in place; F2 redaction-changed runIds fail closed and lose binding corroboration (already a documented limit, with an inaccurate "very long runId" example); F3 a present integration row with a non-string (BLOB) value_json is treated as absent rather than invalid.',
       'The validation test default run writes nothing to the repository; evidence JSON is written only when SHALL_W421_SCORECARD_SQLITE_VALIDATION_EVIDENCE is set. No self-certification or release-ready claim is made.',

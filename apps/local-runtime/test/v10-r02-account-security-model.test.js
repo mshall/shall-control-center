@@ -380,11 +380,11 @@ test('SW-562/R02 migration 0069: additive ledger, not_recorded backfill, monoton
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const dbPath = join(root, 'shall-control-center.db');
   const db = openStore(dbPath);
-  migrateUpTo(db, MIGRATION_FILES.length - 1);
+  migrateUpTo(db, MIGRATION_FILES.findIndex((file) => file.startsWith('0069_')));
   assert.equal(hasAccountSecurityLedgerSchema(db), false, 'pre-0069 schema has no account security ledger');
   seedDatabase(db);
   const ran = migrate(db);
-  assert.deepEqual(ran, ['0069_v10_account_security']);
+  assert.deepEqual(ran, ['0069_v10_account_security', '0070_v8_marketplace_assets', '0071_v8_marketplace_favorites_collections']);
   assert.equal(hasAccountSecurityLedgerSchema(db), true);
 
   const states = db.prepare('SELECT * FROM shall_account_security_state ORDER BY account_id').all();
@@ -833,7 +833,7 @@ test('SW-562/R02 legacy/account-free archives keep the honest 2-blocker verdict;
   // Archive built at the previous head (no 0069 ledger). Restore migrates it:
   // shall_accounts is excluded/empty in the archive, so 0069 backfills no
   // state rows; no account evidence is emitted and both blockers remain.
-  const fixture = createFixture(t, { migrationsUpTo: MIGRATION_FILES.length - 1 });
+  const fixture = createFixture(t, { migrationsUpTo: MIGRATION_FILES.findIndex((file) => file.startsWith('0069_')) });
   {
     const checkDb = openDb(fixture.dbPath);
     try { assert.equal(hasAccountSecurityLedgerSchema(checkDb), false); } finally { checkDb.close(); }
@@ -870,7 +870,7 @@ test('SW-562/R02 legacy/account-free archives keep the honest 2-blocker verdict;
     targetDir: restored.targetDir,
     passphrase: PASSPHRASE,
   }, { now: EVAL_NOW });
-  // Older archive/source schema (68 migrations) cannot pass the current plan;
+  // Older archive/source schema (pre-0069, 67 migrations) cannot pass the current plan;
   // the two account blockers are still present (not silently zeroed).
   assert.ok(evaluated.report.blockers.some((blocker) => blocker.code === 'restoreDrill/account_manifest_missing'));
   const counts = countBlockers(evaluated.report);
@@ -880,7 +880,7 @@ test('SW-562/R02 legacy/account-free archives keep the honest 2-blocker verdict;
 
   // An old archive restored into a source that has since migrated and gained
   // a real ledger is refused as missing ledger evidence.
-  const fixture2 = createFixture(t, { migrationsUpTo: MIGRATION_FILES.length - 1 });
+  const fixture2 = createFixture(t, { migrationsUpTo: MIGRATION_FILES.findIndex((file) => file.startsWith('0069_')) });
   const backup2 = createBackup(fixture2);
   mutations(fixture2.dbPath, (db) => {
     migrate(db);

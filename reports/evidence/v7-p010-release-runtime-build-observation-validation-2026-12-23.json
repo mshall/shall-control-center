@@ -29,13 +29,13 @@
     "runtimeBuildInfoSha256": "f1ab1e3e312ddaebdd54a4fdebd0a871d4a3c5b6a017536851a5757bebb267a9",
     "releaseProvenanceAdapterSha256": "6b4785d19263f76307c3115db6557637e352d0f1a72f513eff98f0325ac09b2f",
     "releaseRouteSha256": "1a256ce52921164cb062bcae352bb6da477eba481304476e1fdb314a5a447bd7",
-    "appJsSha256": "a89be03e3380dbea66401cbfe78dbf2fb62ad80286dba4e509a6ef1d3dd53f00",
-    "appJsBytes": 1004096,
+    "appJsSha256": "6fee0feff7844616b10e0c5c22e8e1a966ea8f0a3ff44d0483d9bf4d2e6920e9",
+    "appJsBytes": 1004369,
     "appJsLines": 16284,
     "releaseProvenanceCoreSha256": "c1e6acb265d8ddf93314ddb953378ace80409c714f3fe96b13e44f412cee88d8",
     "w549TestSha256": "51d04c86cd4804f52a64bbc71318cc64070718cb5b89ec394e9f52cb10d3d36e",
     "w549DocSha256": "2de513580cce78f2586630c3025d8976fb9cecaaf0529030c26f442d24a30784",
-    "thisValidationTestSha256": "f6f5b4b6981b7ab68314c5cad129785cf2e666f1c71b87a123baa667712e755b",
+    "thisValidationTestSha256": "9debdde2bfd84fe8efeabaf23683ceb9d87ba23bd614ec6a21ec5b80ff708b55",
     "thisValidationDocSha256": "0136741f34b1ad9f75c62709f24c339bf20b6a28353b9a4755482d9dfaaac92f",
     "preFixAdapterSha256": "70b073d996a28ea9a306feec2a10eb327e98b47dd1fba74373536a0f21e0d336",
     "preFixRouteSha256": "643ba203518963ef2e78af82516446f3103e673ae364ac31c91db5c937eddd9e",
@@ -408,7 +408,7 @@
         "field": "appJsSha256",
         "path": "apps/local-runtime/src/app.js",
         "before": "b364e7870e70419e47bdcced0e05e4d54b342349a8bead37eaf83fee4faac185",
-        "after": "a89be03e3380dbea66401cbfe78dbf2fb62ad80286dba4e509a6ef1d3dd53f00",
+        "after": "6fee0feff7844616b10e0c5c22e8e1a966ea8f0a3ff44d0483d9bf4d2e6920e9",
         "priorAfterAtW617": "4aa56885b82d037a95a74b84209a944c89b5ec6cee5e81a9c6929dd230142d52"
       },
       {
@@ -427,7 +427,7 @@
         "field": "thisValidationTestSha256",
         "path": "apps/local-runtime/test/v7-p010-release-runtime-build-observation-validation.test.js",
         "before": "2a703a79c2f4ba9047ab21753180b41d67603f8c7b3f940f00d58a8e2122083f",
-        "after": "f6f5b4b6981b7ab68314c5cad129785cf2e666f1c71b87a123baa667712e755b",
+        "after": "9debdde2bfd84fe8efeabaf23683ceb9d87ba23bd614ec6a21ec5b80ff708b55",
         "priorAfterAtW617": "71b8079d33728ee2547a214e5d09aa979459ba3c4396715c543aaa30a63b4bcc"
       }
     ],
@@ -465,6 +465,14 @@
       ],
       "priorAppJsSha256": "bcfa21697721e42b9d0e3e816f2d14371d85460c646019494ed539d1f1b56d51",
       "priorThisValidationTestSha256": "a513176508b6565f45f604cfbb6484b4abeb08c068625c272bfd641bd55227ca"
+    },
+    "reconciledByW678Marketplace": {
+      "by": "w678-current-pins-marketplace",
+      "task": "CURRENT-PINS-UX",
+      "branch": "swarm/current-validation-pins-ux",
+      "worktree": ".worktrees/worker-678-current-pins",
+      "baseCommit": "4a70983db5efd73e6de5e7ee4fa19740ddacfe2e",
+      "reason": "Re-pinned the current W617 underTest snapshot after the marketplace/commercial integration changed app.js 1004096→1004369 bytes and 16284→16290 lines and this validation test changed. 14 tests, findings, checks, counts and verdict unchanged."
     }
   }
 }

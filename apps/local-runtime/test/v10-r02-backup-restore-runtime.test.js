@@ -10,7 +10,7 @@
 // Independent validation only: no source file is edited by this slice.
 //
 // What runs (all synthetic, all temp):
-//   - a temp local runtime with a temp SQLite file through all 68 migrations,
+//   - a temp local runtime with a temp SQLite file through all 70 migrations,
 //     a temp dataDir and the real loopback test IdP owner sign-in flow;
 //   - synthetic owner state: a project, a redacted context entry, owner profile
 //     files with distinct modes, secret-named attachments, a device row,
@@ -1467,7 +1467,7 @@ test('V10 R02 / V7 C4 runtime encrypted-backup restore drill — temp SQLite/dat
     ];
 
     evidence.limits = [
-      'Synthetic temp-only drill: temp SQLite file (68 migrations), temp dataDir, loopback test IdP owner, synthetic constants; no real account, owner runtime, Kiorly data, network provider or real secret.',
+      'Synthetic temp-only drill: temp SQLite file (70 migrations), temp dataDir, loopback test IdP owner, synthetic constants; no real account, owner runtime, Kiorly data, network provider or real secret.',
       'In-process app.request + loopback IdP only (no browser, no OS-level firewall, no packaged app, no restart of the host process).',
       'One observed run: recovery timings are single-sample host measurements, not performance guarantees.',
       'restoreDrill evidence is harness-built from actual receipts; audit hashes are sha256(row JSON) because audit_events has no hash columns; account consentEpoch has no runtime counterpart and was set to 0; revocationEpoch was mapped to security.epochs.device.',

@@ -292,7 +292,7 @@ test('SW-362 independent: loopback IdP owner lifecycle via real routes; non-owne
     }, async () => {
       const ctx = makeRuntime({ extraOptions: { authTestIdp: provider } });
       try {
-        assert.equal(ctx.db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 68);
+        assert.equal(ctx.db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 70);
 
         // Signed-out access is honest: 401, nothing queued or created.
         let res = await api(ctx, '/api/v1/schedules');

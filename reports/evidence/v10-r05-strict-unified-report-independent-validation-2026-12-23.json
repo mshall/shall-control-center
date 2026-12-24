@@ -31,17 +31,17 @@
   },
   "underTest": {
     "evidenceFile": "reports/evidence/v10-r05-strict-nine-scenario-validation-2026-12-23.json",
-    "evidenceFileSha256": "2c03971b52c886a8dfc3e9cfcb6b0cdc82b7a1711a67211829bfa64169bbb5d5",
+    "evidenceFileSha256": "f0bbbbcbdebd20dd49a8f6c6d3c81df57a1f908e074cc789098371148ad9dbd6",
     "files": [
       {
         "path": "reports/evidence/v10-r05-strict-nine-scenario-validation-2026-12-23.json",
-        "bytes": 163449,
-        "sha256": "2c03971b52c886a8dfc3e9cfcb6b0cdc82b7a1711a67211829bfa64169bbb5d5"
+        "bytes": 165463,
+        "sha256": "f0bbbbcbdebd20dd49a8f6c6d3c81df57a1f908e074cc789098371148ad9dbd6"
       },
       {
         "path": "apps/local-runtime/test/v10-r05-strict-nine-scenario-validation.test.js",
         "bytes": 43153,
-        "sha256": "f1e574e5246883aaadb14c001805ce34d856c740c9db45bd2d123bbc4154346f"
+        "sha256": "979482d8b1a78690c8c9d88b4d014b0d6175f4552a6b72e66ac92f26434493a4"
       },
       {
         "path": "docs/implementation/workstreams/v10-r05-strict-nine-scenario-report.md",
@@ -224,8 +224,8 @@
       "key": "w417",
       "file": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
       "task": "SW-417/R05",
-      "bytes": 74484,
-      "sha256": "e1f4de171585714a1500c9cbc853d0a1493c8b64126ad9f6bf90d87f64101588",
+      "bytes": 75394,
+      "sha256": "db6fee2a57ec47dbf7c618c9eabe561ddc76a2e00131ca19c4dafc4ed42c4f11",
       "planDigest": "sha256:4c8b64e0a195b9ecc75cffb106306bc7cbca13ae03dcf82bd963119c176a35ac",
       "reportDigest": "sha256:4c07f7c63bab4202991a38e6524bba4355b99ebe50e54e43d45b2cbbf6d6a67c",
       "counts": {
@@ -256,8 +256,8 @@
       "key": "w436",
       "file": "reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json",
       "task": "SW-436/R05",
-      "bytes": 69075,
-      "sha256": "6f0044c6c2e5ebe9fb101f0f5d4cfdfc2211a272a706f3eb151a23a744c94b8e",
+      "bytes": 69905,
+      "sha256": "e9f66685f6d08e184561c6d88a507236c85289175b62a96e0a550c40d587e0be",
       "planDigest": "sha256:4613ef25aefe13debc8d32cce644bc962bfd55fd319ba1b7d78edf721e082011",
       "reportDigest": "sha256:8f663e2b206df9caf6a899b8ab2341b6690ff2edf0852860e4499d0a37df8455",
       "counts": {
@@ -288,8 +288,8 @@
       "key": "w560",
       "file": "reports/evidence/v10-r05-watchdog-stall-exhaustion-evidence-2026-12-23.json",
       "task": "SW-560/R05/P0",
-      "bytes": 31356,
-      "sha256": "0dd8f6f7960bffaf0a787be22f79de80b37956fe15deaaf9468b5d917013bfca",
+      "bytes": 32362,
+      "sha256": "6af64353bd0cb2f868e17060fb6637abb1dfb51536790095f4a1ca05faf110af",
       "planDigest": "sha256:dfb103c4be8c6f433c718dbc2966c109bb1af3e3066e40a1437499debeadbd96",
       "reportDigest": "sha256:9bee87f256914a65baf3a3a6168dc28b4da80538f082b7fc3049c0d02c9e00c0",
       "counts": {
@@ -610,6 +610,14 @@
         "w436",
         "w560"
       ]
+    },
+    "reconciledByW678Marketplace": {
+      "by": "w678-current-pins-marketplace",
+      "task": "CURRENT-PINS-UX",
+      "branch": "swarm/current-validation-pins-ux",
+      "worktree": ".worktrees/worker-678-current-pins",
+      "baseCommit": "4a70983db5efd73e6de5e7ee4fa19740ddacfe2e",
+      "reason": "Re-pinned the current underTest/historicalEvidence file hashes after the marketplace/commercial integration changed app.js and cascaded through the w570 evidence/test and w417/w436/w560 evidence bytes; sealed w570 plan/report digests, counts, findings and verdict unchanged."
     }
   }
 }

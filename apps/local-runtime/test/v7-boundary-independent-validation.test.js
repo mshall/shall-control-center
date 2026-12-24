@@ -5,7 +5,7 @@
 //
 // Independent black-box negative-control tests against the CURRENT app, driven
 // through the real opt-in flag SHALL_V7_BOUNDARY_FACADE=1:
-//   * temp SQLite FILE through all 68 migrations + temp dataDir + temp
+//   * temp SQLite FILE through all 70 migrations + temp dataDir + temp
 //     synthetic git repo;
 //   * gated loopback IdP with an owner and a second, non-owner verified user;
 //   * fixed v7 clock, real DurablePromptScheduler, fake local model;
@@ -326,7 +326,7 @@ async function withValidationHarness(run) {
       };
       try {
         const { app, db, bootstrap } = runtime;
-        assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 68, 'all 68 migrations applied on the temp SQLite file');
+        assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 70, 'all 70 migrations applied on the temp SQLite file');
         assert.ok(runtime.v7Boundary, 'SHALL_V7_BOUNDARY_FACADE=1 must activate the boundary facade');
         await linkIdentity(runtime, { subject: OWNER_USER.sub });
         const owner = await signIn(app);
@@ -1380,7 +1380,7 @@ test('V7.1 independent boundary validation: a confidential work-item classificat
 // The harness below is deliberately separate from the w298 prompt-boundary
 // harness: it creates a runtime with the real env flag SHALL_V7_BOUNDARY_FACADE
 // (OFF by default — no createApp option), a loopback IdP owner, a second
-// verified non-owner, temp SQLite through all 68 migrations, temp dataDir,
+// verified non-owner, temp SQLite through all 70 migrations, temp dataDir,
 // temp repair roots, a capture origin, a synthetic git adapter stub, a fake
 // model-installer spawn and a temp managed-update root. No real provider,
 // network, owner data or secret is used.
@@ -1518,7 +1518,7 @@ async function withSinkValidationHarness(options, run) {
       };
       try {
         const { app, db, bootstrap } = runtime;
-        assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 68, 'all 68 migrations applied on the temp SQLite file');
+        assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 70, 'all 70 migrations applied on the temp SQLite file');
         await linkIdentity(runtime, { subject: OWNER_USER.sub });
         const owner = await signIn(app);
         const request = async (method, path, { body, cookie = owner.cookie } = {}) => {
@@ -2667,7 +2667,7 @@ test('V7.1 sink boundary validation (SW-353/SW-355): fresh-DB bootstrap and reop
     runtime = makeRuntime();
     let db = runtime.db;
     let api = apiFor(runtime.app);
-    assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 68);
+    assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 70);
     assert.equal(runtime.bootstrap.created, true, 'fresh DB is a first bootstrap');
     assert.equal(db.prepare('SELECT COUNT(*) AS c FROM projects').get().c, 0, 'fresh DB has zero projects');
     const orgId = runtime.bootstrap.orgId;

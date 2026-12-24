@@ -632,7 +632,7 @@ test('SW-563/R02 legacy no-ledger clean restore at post-0069: backup -> verify -
   assert.equal(verified.ok, true);
   assert.equal(verified.schema.version, EXPECTED_SCHEMA_VERSION);
   assert.equal(verified.summary.db.schemaVersion, EXPECTED_SCHEMA_VERSION);
-  assert.equal(verified.summary.db.tableCount, 171);
+  assert.equal(verified.summary.db.tableCount, 175);
   assert.equal(verified.summary.profileFileCount, PROFILE.length);
   assert.equal(verified.summary.excludedFileCount, 4);
   assert.deepEqual(verified.manifest.excluded.map((entry) => entry.path).sort(),
@@ -975,7 +975,7 @@ test('SW-563/R02 genuine account ledger clean restore: product-db account eviden
   const verifyWallMs = performance.now() - verifyStart;
   assert.equal(verified.ok, true);
   assert.equal(verified.schema.version, EXPECTED_SCHEMA_VERSION);
-  assert.equal(verified.summary.db.tableCount, 171);
+  assert.equal(verified.summary.db.tableCount, 175);
   const snapshotRows = (name) => verified.meta.db.snapshot.tables.find((row) => row.name === name)?.rows ?? null;
   assert.equal(snapshotRows('shall_account_security_state'), 1, 'archive carries the account security state row');
   assert.equal(snapshotRows('shall_account_security_audit'), 1, 'archive carries the consent audit row');

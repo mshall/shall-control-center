@@ -31,7 +31,7 @@
 //     bootstrap: the policy adapter needs an existing project scope; gating the
 //     first project create would deadlock a fresh instance).
 //
-// Everything is a temp SQLite file through all 68 migrations + a temp dataDir,
+// Everything is a temp SQLite file through all 70 migrations + a temp dataDir,
 // legacy local-instance owner mode (the IdP/session path for the same facade
 // gate is covered by w331's suite). No network, no live provider, no owner data.
 import { test } from 'node:test';
@@ -82,7 +82,7 @@ async function withHarness(options, run) {
   });
   try {
     const { app, db, bootstrap } = runtime;
-    assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 68);
+    assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 70);
     const api = async (method, path, body, headers = {}) => {
       const init = { method, headers: { ...headers } };
       if (body !== undefined) { init.headers['content-type'] = 'application/json'; init.body = JSON.stringify(body); }

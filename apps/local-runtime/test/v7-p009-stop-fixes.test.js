@@ -5,7 +5,7 @@
 //   W356-D3 task scope keyed by prompt-run id never a false Stopped/resume
 //   W356-D4 tamper fails closed at claim time without any route call
 //
-// Black-box: real createApp, temp SQLite through all 68 migrations, real
+// Black-box: real createApp, temp SQLite through all 70 migrations, real
 // DurablePromptScheduler and the real stop-control routes. The worker is the
 // same deterministic abort-signal-following worker style as W356; no model,
 // provider, network, pid or OS kill exists here.

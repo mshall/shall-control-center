@@ -17,7 +17,7 @@
 //   4. the direct-execute denial is ledgered with the authoritative
 //      classification and no provider/context/checkpoint/audit work starts.
 //
-// Real createApp + temp SQLite FILE through all 68 migrations + temp dataDir +
+// Real createApp + temp SQLite FILE through all 70 migrations + temp dataDir +
 // synthetic fixture repo + fake execution runner (counts calls). No IdP is
 // needed: this runtime is the auth-unconfigured local instance owner path.
 import { test } from 'node:test';
@@ -76,7 +76,7 @@ async function withHarness({ facade }, run) {
   };
   try {
     const { app, db, bootstrap } = runtime;
-    assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 68, 'all 68 migrations applied');
+    assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 70, 'all 70 migrations applied');
     db.prepare("UPDATE providers SET auth_status='authenticated', eligibility_json='{\"unattendedEligible\":true}' WHERE kind='codex'").run();
 
     const request = async (method, path, body) => {

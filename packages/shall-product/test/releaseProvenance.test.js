@@ -65,7 +65,7 @@ function candidate(overrides = {}) {
     channel: STABLE.channel,
     artifactSha256: ARTIFACT_A,
     packageManifest: { sha256: MANIFEST_A },
-    databaseMigrationVersion: '0069_v10_account_security.sql',
+    databaseMigrationVersion: '0071_v8_marketplace_favorites_collections.sql',
     effectiveFlags: { ...FLAGS },
     signing: { ...SIGNED_NOTARIZED },
     bundleId: STABLE.bundleId,
@@ -430,27 +430,27 @@ test('a database migration mismatch is Mismatched; an artifact-vs-database expec
   assert.ok(check(expectedReport, 'database').findings.some((entry) => entry.code === 'database_schema_mismatch'));
 });
 
-test('migration head and applied count are distinct: head 0069 with 68 applied rows stays Verified; a wrong head or stale count is Mismatched', () => {
-  // Post-0069 schema: 68 migration files, head 0069 (0068 is unused), ordinal 69.
+test('migration head and applied count are distinct: head 0071 with 70 applied rows stays Verified; a wrong head or stale count is Mismatched', () => {
+  // Post-0071 schema: 70 migration files, head 0071 (0068 is unused), ordinal 71.
   const current = baseInput();
-  setAll(current, { databaseMigrationCount: 68 });
+  setAll(current, { databaseMigrationCount: 70 });
   const currentReport = reportOf(current);
   assert.equal(currentReport.status, 'Verified');
   assert.equal(currentReport.verified, true);
-  assert.equal(currentReport.candidate.databaseMigrationOrdinal, 69);
-  assert.equal(currentReport.candidate.databaseMigrationCount, 68);
+  assert.equal(currentReport.candidate.databaseMigrationOrdinal, 71);
+  assert.equal(currentReport.candidate.databaseMigrationCount, 70);
 
   // schema_migrations.version has no ".sql" suffix; manifest-style attestations
   // may carry it. Both spellings are the same head.
   const suffix = baseInput();
-  setAll(suffix, { databaseMigrationCount: 68 });
-  suffix.running.databaseMigrationVersion = '0069_v10_account_security';
+  setAll(suffix, { databaseMigrationCount: 70 });
+  suffix.running.databaseMigrationVersion = '0071_v8_marketplace_favorites_collections';
   assert.equal(reportOf(suffix).status, 'Verified');
 
   // The same spelling of the head but a stale applied-row count is mismatch.
   const staleCount = baseInput();
-  setAll(staleCount, { databaseMigrationCount: 68 });
-  staleCount.running.databaseMigrationCount = 67;
+  setAll(staleCount, { databaseMigrationCount: 70 });
+  staleCount.running.databaseMigrationCount = 69;
   const staleReport = reportOf(staleCount);
   assert.equal(staleReport.status, 'Mismatched');
   assert.equal(staleReport.verified, false);
@@ -465,7 +465,7 @@ test('migration head and applied count are distinct: head 0069 with 68 applied r
 
   // A stale/other head is still a head mismatch even when the count matches.
   const otherHead = baseInput();
-  setAll(otherHead, { databaseMigrationCount: 68 });
+  setAll(otherHead, { databaseMigrationCount: 70 });
   otherHead.running.databaseMigrationVersion = '0068_other_head.sql';
   const otherHeadReport = reportOf(otherHead);
   assert.equal(otherHeadReport.status, 'Mismatched');
@@ -475,9 +475,9 @@ test('migration head and applied count are distinct: head 0069 with 68 applied r
       && entry.fields.includes('databaseMigrationVersion'),
   ));
 
-  // 70 applied rows with head ordinal 69 is impossible and never Verified.
+  // 72 applied rows with head ordinal 71 is impossible and never Verified.
   const impossible = baseInput();
-  setAll(impossible, { databaseMigrationCount: 70 });
+  setAll(impossible, { databaseMigrationCount: 72 });
   const impossibleReport = reportOf(impossible);
   assert.equal(impossibleReport.status, 'Mismatched');
   assert.equal(impossibleReport.verified, false);
@@ -487,8 +487,8 @@ test('migration head and applied count are distinct: head 0069 with 68 applied r
 
   // Expected head comparison is canonical too (same migration with/without .sql).
   const expected = baseInput();
-  setAll(expected, { databaseMigrationCount: 68 });
-  expected.installed.expectedDatabaseMigrationVersion = '0069_v10_account_security';
+  setAll(expected, { databaseMigrationCount: 70 });
+  expected.installed.expectedDatabaseMigrationVersion = '0071_v8_marketplace_favorites_collections';
   assert.equal(reportOf(expected).status, 'Verified');
 });
 
@@ -526,7 +526,7 @@ test('a compatible forward upgrade is Limited pending exact-candidate packaged U
     commit: COMMIT_B,
     artifactSha256: ARTIFACT_B,
     packageManifest: { sha256: MANIFEST_B },
-    databaseMigrationVersion: '0070_v71_new.sql',
+    databaseMigrationVersion: '0072_v71_new.sql',
   });
   const report = reportOf(input);
   const update = check(report, 'update');

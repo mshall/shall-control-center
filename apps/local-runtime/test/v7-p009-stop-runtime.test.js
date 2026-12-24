@@ -1,6 +1,6 @@
 // V7.1 P0-09 — stop / pause / drain / cancel / emergency RUNTIME wiring.
 //
-// Every integration test uses a temp SQLite FILE through all 68 migrations, a
+// Every integration test uses a temp SQLite FILE through all 70 migrations, a
 // temp dataDir, an injected fixed v7 clock and a deterministic gated prompt
 // worker (no model/network/provider call). The auth test uses the gated
 // loopback IdP. The stop-control ledger claims are real: the unmodified
@@ -534,7 +534,7 @@ test('V7.1 P0-09 stop runtime: restart restores the durable ledger; stale previe
     await closeRuntime(runtime);
     runtime = makeRuntime({ dir, clock, gated });
     api = apiFor(runtime.app);
-    assert.equal(runtime.db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 68);
+    assert.equal(runtime.db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 70);
 
     // Restart restores the barrier, tasks, acks and unresolved effect.
     const restored = await api.get('/api/v1/v7/stop-control/status');
@@ -837,7 +837,7 @@ test('V7.1 P0-09 stop runtime: stop-control routes are instance-owner-only (401 
       const gated = createGatedWorker();
       const runtime = makeRuntime({ dir, clock, gated, authTestIdp: provider });
       try {
-        assert.equal(runtime.db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 68);
+        assert.equal(runtime.db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 70);
 
         // Signed-out: 401 from the central auth gate on every stop-control route.
         assert.equal((await runtime.app.request('http://localhost/api/v1/v7/stop-control/status')).status, 401);

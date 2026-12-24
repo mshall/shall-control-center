@@ -892,7 +892,7 @@ test('SW-435-F1 fixed: a nonexistent or empty source root returns the exact cont
         now,
         runtimeRoot: root,
         health: () => ({ status: 'ok', app: 'shall-control-center', version: '0.1.0' }),
-        databaseReadiness: () => ({ ready: true, migrations: Array.from({ length: 68 }, (_v, index) => index + 1) }),
+        databaseReadiness: () => ({ ready: true, migrations: Array.from({ length: 70 }, (_v, index) => index + 1) }),
         readinessLatest: () => null,
         runtimeVersion: '0.1.0', packageVersion: '0.1.0',
       });
@@ -943,14 +943,14 @@ test('SW-435-F2 fixed: a throwing observation source returns the exact content-f
     ['health', {
       now, runtimeRoot: REPO,
       health: () => { throw new Error(`/Users/private/${SENTINEL} boom`); },
-      databaseReadiness: () => ({ ready: true, migrations: Array.from({ length: 68 }, (_v, index) => index + 1) }),
+      databaseReadiness: () => ({ ready: true, migrations: Array.from({ length: 70 }, (_v, index) => index + 1) }),
       readinessLatest: () => null,
       runtimeVersion: '0.1.0', packageVersion: '0.1.0',
     }],
     ['readinessLatest', {
       now, runtimeRoot: REPO,
       health: () => ({ status: 'ok', app: 'shall-control-center', version: '0.1.0' }),
-      databaseReadiness: () => ({ ready: true, migrations: Array.from({ length: 68 }, (_v, index) => index + 1) }),
+      databaseReadiness: () => ({ ready: true, migrations: Array.from({ length: 70 }, (_v, index) => index + 1) }),
       readinessLatest: () => { throw new Error(`/Users/private/${SENTINEL} boom`); },
       runtimeVersion: '0.1.0', packageVersion: '0.1.0',
     }],

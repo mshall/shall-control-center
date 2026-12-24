@@ -1,7 +1,7 @@
 // V7 runtime claim-time enforcement (w219) — C1 budget reservations, C2
 // hardware effective concurrency, B4 advisory escalation admission hold.
 //
-// Every runtime uses a temp SQLite FILE through all 68 migrations, a fake v7
+// Every runtime uses a temp SQLite FILE through all 70 migrations, a fake v7
 // clock, injected host facts and a fake scheduler worker. No provider, paid
 // API, real host probe, or real Ollama call is made. Default (no opt-in flag)
 // scheduling behavior is asserted to be unchanged.
@@ -126,7 +126,7 @@ test('V7 enforcement: hardware effective cap limits concurrent real scheduler cl
     },
   });
   try {
-    assert.equal(runtime.db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 68, 'temp SQLite runs all 68 migrations');
+    assert.equal(runtime.db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 70, 'temp SQLite runs all 70 migrations');
     const projectId = await createProject(runtime);
     for (let i = 0; i < 5; i += 1) await submitPrompt(runtime, projectId, `hardware cap prompt ${i}`);
 

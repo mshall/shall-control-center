@@ -32,7 +32,7 @@
 // write zero state under a deny rule; after revoke the full promote -> rollback
 // flow succeeds and writes allow audit rows.
 //
-// Harness: temp SQLite file through all 68 migrations + temp dataDir, fixed
+// Harness: temp SQLite file through all 70 migrations + temp dataDir, fixed
 // v7Now clock, legacy local-instance owner (auth off), injected Ollama runtime
 // stub and a stubbed globalThis.fetch (never a real network call). No network,
 // no real ollama process, no real model, no owner data, no secret.
@@ -133,7 +133,7 @@ async function withHarness(options, run) {
   });
   try {
     const { app, db, bootstrap } = runtime;
-    assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 68);
+    assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 70);
     const api = async (method, path, body) => {
       const init = { method, headers: {} };
       if (body !== undefined) { init.headers['content-type'] = 'application/json'; init.body = JSON.stringify(body); }

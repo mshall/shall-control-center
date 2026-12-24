@@ -1,6 +1,6 @@
 // V7.1 P0-12 — durable owner-controlled qualification runtime tests.
 //
-// REAL createApp routes against a temp SQLite DB (the full 68 migrations are
+// REAL createApp routes against a temp SQLite DB (the full 70 migrations are
 // applied by createApp), a fake v7Now clock, a loopback IdP owner session and
 // deterministic host/backup fixtures. Pure qualificationRunner time rules are
 // exercised through the runtime; no real qualification day is ever claimed.

@@ -75,7 +75,7 @@ function candidate(overrides = {}) {
     ...PLACEMENT,
     artifactSha256: ARTIFACT,
     packageManifest: { sha256: MANIFEST },
-    databaseMigrationVersion: '0069_v10_account_security.sql',
+    databaseMigrationVersion: '0071_v8_marketplace_favorites_collections.sql',
     effectiveFlags: { SHALL_V7_HARDWARE_ENFORCEMENT: true, SHALL_V7_EGRESS_ENFORCEMENT: false },
     signing: teamSigned(),
     observedAt: OBSERVED_AT,
@@ -195,7 +195,7 @@ function canonicalObservations(team = TEAM_A, signer = SIGNER_A) {
     diagnostics: {
       capturedAt: OBSERVED_AT,
       runtimeVersion: { status: 'ok', observedRuntime: '3.1.0', observedPackage: '3.1.0' },
-      database: { status: 'ok', migrations: 68, migrationHead: '0069_v10_account_security', ready: true },
+      database: { status: 'ok', migrations: 70, migrationHead: '0071_v8_marketplace_favorites_collections', ready: true },
     },
     readiness: {
       evaluatedAt: OBSERVED_AT,

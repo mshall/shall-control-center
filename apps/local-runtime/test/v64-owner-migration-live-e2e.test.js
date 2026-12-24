@@ -388,7 +388,7 @@ test('V6.4 owner migration live E2E — real Chromium + temp auth-gated runtime 
     });
 
     const migrationVersions = runtime.db.prepare('SELECT version FROM schema_migrations ORDER BY version').all().map((row) => row.version);
-    assert.equal(migrationVersions.at(-1), '0069_v10_account_security', '0067 must be the applied head migration');
+    assert.equal(migrationVersions.at(-1), '0071_v8_marketplace_favorites_collections', '0067 must be the applied head migration');
     assert.ok(migrationVersions.includes('0062_v64_accounts_identity'), 'the accounts/identity/migration migration must be applied');
     const migrationTables = runtime.db.prepare(`SELECT name FROM sqlite_master WHERE type = 'table' AND name IN
       ('shall_accounts','shall_account_identities','shall_account_migration_claims','shall_account_owner_proofs',

@@ -2,7 +2,7 @@
 // owner approval lifecycle, source-classification derivation, external
 // webhook telemetry adapter and the remaining shared outbound channels.
 //
-// Every integration test runs a temp SQLite FILE through all 68 migrations, a
+// Every integration test runs a temp SQLite FILE through all 70 migrations, a
 // temp dataDir, the gated loopback IdP owner session, a fixed v7 clock, a
 // fake local model call and a controlled remote sink (an injected
 // executionRunner / webhook fetch that only counts calls). No real provider,
@@ -194,7 +194,7 @@ async function withEgressHarness(options, run) {
       });
       try {
         const { app, db, bootstrap } = runtime;
-        assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 68);
+        assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 70);
         await linkIdentity(runtime, { subject: OWNER_USER.sub });
         const owner = await signIn(app);
         // The real provider CLI route is eligible once its provider row is authenticated.
