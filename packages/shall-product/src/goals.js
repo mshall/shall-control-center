@@ -677,11 +677,20 @@ export class GoalService {
    * the owner must append a fresh decision after the restore. A never-restored
    * database has user_version = 0, so every existing approval stays eligible and
    * normal behaviour is unchanged.
+   *
+   * A value outside SQLite's non-negative 32-bit user_version range is corrupt
+   * metadata, never "never restored": fail closed (no approval is eligible)
+   * instead of coercing a negative number to 0 and re-enabling stale decisions.
    */
   #approvalEpoch() {
     const row = this.db.prepare('PRAGMA user_version').get();
-    const value = Number(row?.user_version ?? 0);
-    return Number.isSafeInteger(value) && value > 0 ? value : 0;
+    const value = Number(row?.user_version);
+    if (!Number.isSafeInteger(value) || value < 0 || value > 0x7fffffff) {
+      fail('goals/integrity', 'the goal approval restore epoch (PRAGMA user_version) is corrupt', 500, {
+        userVersion: Number.isFinite(value) ? value : null,
+      });
+    }
+    return value;
   }
 
   #latestApproval(goalId, revisionHash, scope) {

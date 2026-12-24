@@ -173,6 +173,13 @@ append-only triggers intact):
   non-restored behavior and a second-generation restore. `restoreDrill.test.js` covers epoch
   validation. The pre-W696 independent audit's old-approval-acceptance assertions now fail by
   design and need independent re-audit; worker tests were updated.
+- **W697-F1 (Low) hardening:** both epoch readers now fail closed instead of coercing a negative
+  `PRAGMA user_version` to 0 ("never restored"). `GoalService.#approvalEpoch()` throws
+  `goals/integrity`; `readRestoreApprovalEpoch()` throws (so
+  `verifyRestoreRuntimeManifest` reports tamper). Values outside SQLite's non-negative 32-bit
+  `user_version` range are treated as corrupt metadata — no approval is eligible. The restore
+  writer already rejected such values; fresh-approval semantics are unchanged. Covered by the
+  W697-F1 test in `v10-r02-restore-reapproval.test.js`.
 
 ## 3. Rules added (exact SQL / invariants)
 
@@ -362,18 +369,20 @@ never mutated by the test probes (service-denial probes use a copied DB).
 
 ### 5.4 W696 verification (targeted, keychain-free, synthetic temp fixtures)
 
-- `node --test apps/local-runtime/test/v10-r02-restore-reapproval.test.js` — **2 tests · 2 pass**:
+- `node --test apps/local-runtime/test/v10-r02-restore-reapproval.test.js` — **3 tests · 3 pass**:
   every restored state (draft/paused/resume+dispatch/archived/deleted/completed/cancelled/
   verifying→complete/hardened-active), blocked stale approval, fresh explicit approval for every
   scope, untouched append-only ledger + triggers, sealed `restoreEpoch`/manifest re-derivation,
-  unchanged non-restored behaviour, and a second-generation restore that raises the epoch again.
+  unchanged non-restored behaviour, a second-generation restore that raises the epoch again, and
+  W697-F1: negative/out-of-range `PRAGMA user_version` is corrupt in both readers, the writer
+  rejects the source and the sealed manifest rejects the tampered target.
 - `node --test packages/shall-product/test/goals.test.js` — 18 pass.
 - `node --test packages/shall-product/test/restoreDrill.test.js` — 45 pass (incl. new epoch
   validation/required-shape tests).
 - `node --test apps/local-runtime/test/v65-goals-lifecycle.test.js`,
   `v65-goals-lifecycle-e2e.test.js`, `v7-p002-queue-goals-characterization.test.js` — 12 pass,
   1 opt-in browser test skipped.
-- targeted R02 suite (3 browser/terminal-RTL files excluded): 190 tests · **185 pass** · 3 skipped
+- targeted R02 suite (3 browser/terminal-RTL files excluded): 191 tests · **186 pass** · 3 skipped
   (opt-in) · **2 fail**. The two failures are the pre-W696 independent audit assertions
   `v10-r02-w581-f4-residual-independent-audit.test.js:749/755` and `:907` that explicitly require
   the fixed vulnerability (`dryRunResume` eligible / `claimDispatch` allowed with the old

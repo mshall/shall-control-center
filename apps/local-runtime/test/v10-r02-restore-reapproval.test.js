@@ -16,7 +16,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  chmodSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync,
+  chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -26,6 +26,7 @@ import { fileURLToPath } from 'node:url';
 import { openStore, migrate } from '../../../packages/shall-store/src/index.js';
 import {
   ISOLATED_RESTORE_GOAL_APPROVAL_EPOCH_SCHEMA,
+  ISOLATED_RESTORE_ERROR_CODES,
   createFullDatabaseBackup,
   readRestoredGoalApprovalReconciliation,
   restoreFullDatabaseBackup,
@@ -581,4 +582,143 @@ test('R02-RESTORE-REAPPROVAL: non-restored GoalService approval behavior is unch
   goals.approve({ goalId: goal.id, actorId: 'u1', scope: 'dispatch', decision: 'approved' });
   assert.equal(goals.checkDispatch({ goalId: goal.id, actorId: 'u1' }).allowed, true);
   db.close();
+});
+
+// W697-F1 (Low, defense-in-depth): a negative/out-of-range PRAGMA user_version
+// is corrupt metadata, never "never restored". Both readers used to coerce it
+// to 0, which re-enabled every pre-restore approval. They now fail closed; the
+// restore writer already rejects the value and the sealed manifest rejects a
+// tampered target. Fresh-approval semantics are untouched.
+test('R02-RESTORE-REAPPROVAL W697-F1: negative/out-of-range PRAGMA user_version is corrupt — both epoch readers fail closed, no old approval is eligible, writer and sealed manifest reject', {
+  timeout: 300_000,
+}, async (t) => {
+  const fixture = createFixture(t);
+  const { ids } = fixture;
+
+  const archive = createFullDatabaseBackup({
+    dbPath: fixture.dbPath, dataDir: fixture.live, outDir: fixture.outDir,
+    passphrase: PASSPHRASE, security: SECURITY, now: new Date(BACKUP_ISO),
+  });
+  assert.equal(verifyFullDatabaseBackup({ archivePath: archive.archivePath, passphrase: PASSPHRASE }).ok, true);
+  const targetDir = join(fixture.root, 'w697-f1-target');
+  const restored = restoreFullDatabaseBackup({
+    archivePath: archive.archivePath, passphrase: PASSPHRASE, targetDir,
+    liveDataDir: fixture.live, confirm: true, currentSecurity: SECURITY, now: new Date(RESTORE_ISO),
+  });
+  assert.equal(restored.ok, true);
+  const targetDbPath = join(targetDir, 'shall-control-center.db');
+  assert.equal(verifyRestoreRuntimeManifest({ targetDir, passphrase: PASSPHRASE }).ok, true);
+
+  // --- real negative user_version on a probe copy: both readers fail closed ---
+  const probePath = join(fixture.root, 'w697-f1-probe.sqlite');
+  copyFileSync(targetDbPath, probePath);
+  const probe = new DatabaseSync(probePath);
+  try {
+    // Sanity with the valid restoreEpoch: the pre-restore approval is stale.
+    const healthy = new GoalService(probe, { now: () => new Date(EVAL_NOW), maxOngoingGoals: 100 });
+    assert.equal(healthy.get({ goalId: ids.pausedResume, actorId: 'u1' }).state, 'paused');
+    assert.equal(healthy.dryRunResume({ goalId: ids.pausedResume, actorId: 'u1' }).eligible, false);
+
+    probe.exec('PRAGMA user_version = -1');
+    assert.equal(probe.prepare('PRAGMA user_version').get().user_version, -1);
+    const goals = new GoalService(probe, { now: () => new Date(EVAL_NOW), maxOngoingGoals: 100 });
+    const attempts = [
+      () => goals.get({ goalId: ids.pausedResume, actorId: 'u1' }),
+      () => goals.get({ goalId: ids.draftDispatch, actorId: 'u1' }),
+      () => goals.dryRunResume({ goalId: ids.draftDispatch, actorId: 'u1' }),
+      () => goals.resume({ goalId: ids.pausedResume, actorId: 'u1' }),
+      () => goals.checkDispatch({ goalId: ids.draftDispatch, actorId: 'u1' }),
+      () => goals.claimDispatch({ goalId: ids.draftDispatch, actorId: 'u1' }),
+      () => goals.approve({ goalId: ids.pausedResume, actorId: 'u1', scope: 'resume', decision: 'approved' }),
+    ];
+    for (const attempt of attempts) {
+      assert.throws(attempt, (error) => error?.code === 'goals/integrity'
+        && /goal approval restore epoch \(PRAGMA user_version\) is corrupt/.test(error.message));
+    }
+    assert.equal(Number(probe.prepare('SELECT COUNT(*) AS c FROM goal_approvals').get().c), fixture.sourceApprovals.length,
+      'the failed approve() transaction rolled back: no approval row was appended');
+
+    // ReadRestoredGoalApprovalReconciliation (the other reader) rejects too.
+    assert.throws(() => readRestoredGoalApprovalReconciliation(probe),
+      /goal approval restore epoch \(PRAGMA user_version\) is corrupt/);
+
+    // Out-of-range/non-integer values the signed 32-bit column cannot express
+    // (or a mocked driver could return) are also rejected by both readers.
+    for (const bad of [2147483648, Number.MAX_SAFE_INTEGER, 1.5, Number.NaN]) {
+      const wrapped = {
+        prepare(sql) {
+          if (String(sql).trim() === 'PRAGMA user_version') return { get: () => ({ user_version: bad }) };
+          return probe.prepare(sql);
+        },
+        exec(sql) { return probe.exec(sql); },
+        get isTransaction() { return probe.isTransaction; },
+      };
+      const wrappedGoals = new GoalService(wrapped, { now: () => new Date(EVAL_NOW), maxOngoingGoals: 100 });
+      assert.throws(() => wrappedGoals.get({ goalId: ids.pausedResume, actorId: 'u1' }),
+        (error) => error?.code === 'goals/integrity', `GoalService must reject corrupt epoch ${String(bad)}`);
+      assert.throws(() => readRestoredGoalApprovalReconciliation(wrapped),
+        /goal approval restore epoch \(PRAGMA user_version\) is corrupt/, `reader must reject corrupt epoch ${String(bad)}`);
+    }
+  } finally {
+    probe.close();
+  }
+
+  // --- the sealed runtime manifest still rejects a corrupt target epoch ---
+  const tamperDb = new DatabaseSync(targetDbPath);
+  try {
+    tamperDb.exec('PRAGMA user_version = -1');
+  } finally {
+    tamperDb.close();
+  }
+  assert.throws(() => verifyRestoreRuntimeManifest({ targetDir, passphrase: PASSPHRASE }),
+    (error) => error?.code === ISOLATED_RESTORE_ERROR_CODES.RUNTIME_MANIFEST_TAMPERED
+      && /goal approval restore epoch \(PRAGMA user_version\) is corrupt/.test(error.message));
+
+  // --- the restore writer rejects a source with a corrupt epoch, with no target ---
+  const badLive = join(fixture.root, 'w697-f1-bad-epoch-live');
+  mkdirSync(badLive, { mode: 0o700 });
+  for (const file of PROFILE) writeProfileFile(badLive, file.path, file.bytes, file.mode);
+  const badDbPath = join(badLive, 'shall-control-center.db');
+  copyFileSync(fixture.dbPath, badDbPath);
+  const badDb = new DatabaseSync(badDbPath);
+  try {
+    badDb.exec('PRAGMA user_version = -1');
+  } finally {
+    badDb.close();
+  }
+  const badArchive = createFullDatabaseBackup({
+    dbPath: badDbPath, dataDir: badLive, outDir: fixture.outDir,
+    passphrase: PASSPHRASE, security: SECURITY, now: new Date(BACKUP_ISO),
+  });
+  assert.equal(verifyFullDatabaseBackup({ archivePath: badArchive.archivePath, passphrase: PASSPHRASE }).ok, true);
+  const badTargetDir = join(fixture.root, 'w697-f1-bad-epoch-target');
+  let writerError = null;
+  try {
+    restoreFullDatabaseBackup({
+      archivePath: badArchive.archivePath, passphrase: PASSPHRASE, targetDir: badTargetDir,
+      liveDataDir: fixture.live, confirm: true, currentSecurity: SECURITY, now: new Date(RESTORE_ISO),
+    });
+  } catch (error) {
+    writerError = error;
+  }
+  assert.equal(writerError?.code, 'ERR_RESTORE_HARDENING_FAILED');
+  assert.match(writerError.message, /goal approval restore epoch/);
+  assert.equal(existsSync(badTargetDir), false, 'the writer rejects before publishing a target');
+
+  // Fresh-approval semantics on a healthy target are unchanged by this hardening:
+  // re-verify the original restored target's fresh approval path on a clean copy.
+  const freshProbePath = join(fixture.root, 'w697-f1-fresh-probe.sqlite');
+  copyFileSync(targetDbPath, freshProbePath);
+  const freshProbe = new DatabaseSync(freshProbePath);
+  try {
+    // Undo only the tamper on this separate copy to prove a valid epoch still permits fresh approvals.
+    freshProbe.exec(`PRAGMA user_version = ${fixture.sourceMaxRowid}`);
+    const freshGoals = new GoalService(freshProbe, { now: () => new Date(EVAL_NOW), maxOngoingGoals: 100 });
+    assert.equal(freshGoals.dryRunResume({ goalId: ids.pausedResume, actorId: 'u1' }).eligible, false);
+    freshGoals.approve({ goalId: ids.pausedResume, actorId: 'u1', scope: 'resume', decision: 'approved', note: 'SYNTH_W697_FRESH' });
+    assert.equal(freshGoals.dryRunResume({ goalId: ids.pausedResume, actorId: 'u1' }).eligible, true);
+    assert.equal(freshGoals.resume({ goalId: ids.pausedResume, actorId: 'u1' }).state, 'active');
+  } finally {
+    freshProbe.close();
+  }
 });

@@ -163,7 +163,9 @@ Manifest shape (both the source and restored manifests, and `sourceAfter`):
   watermark the restore hardening pass persisted in `PRAGMA user_version` (the highest
   `goal_approvals.rowid` at restore time): `GoalService` accepts only approvals with a later
   rowid, so pre-restore approved decisions no longer satisfy a gate and a fresh explicit owner
-  approval is required. `pendingOwnerReconciliation` is true when the latest
+  approval is required. When present, `restoreEpoch` must be a non-negative safe integer; a
+  malformed value (including negative) is invalid evidence and blocks.
+  `pendingOwnerReconciliation` is true when the latest
   `approved` decision for any `(goal_id, current revision content_hash, scope)` is still
   present for ANY goal state (draft, paused, archived, deleted, completed, cancelled — GoalService
   `activate()`, `archive()` and `restore()` transitions can reach an approval-gated action).

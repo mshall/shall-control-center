@@ -824,10 +824,15 @@ export const ISOLATED_RESTORE_GOAL_APPROVAL_EPOCH_SCHEMA = 'shall.isolated-full-
  * is inert until the owner appends a fresh approval. A never-restored database
  * keeps the SQLite default 0 and all existing approvals stay eligible.
  */
+const GOAL_APPROVAL_EPOCH_MAX = 0x7fffffff;
+
 function readRestoreApprovalEpoch(db) {
   const row = db.prepare('PRAGMA user_version').get();
-  const value = Number(row?.user_version ?? 0);
-  return Number.isSafeInteger(value) && value >= 0 ? value : 0;
+  const value = Number(row?.user_version);
+  if (!Number.isSafeInteger(value) || value < 0 || value > GOAL_APPROVAL_EPOCH_MAX) {
+    throw new Error('goal approval restore epoch (PRAGMA user_version) is corrupt: expected an integer in [0, 2147483647]');
+  }
+  return value;
 }
 
 /**
@@ -2349,7 +2354,7 @@ function applyRestoreGoalApprovalEpoch(db, existingTables) {
   if (!existingTables.has('goal_approvals')) return null;
   const previousRow = db.prepare('PRAGMA user_version').get();
   const previousEpoch = Number(previousRow?.user_version ?? 0);
-  if (!Number.isSafeInteger(previousEpoch) || previousEpoch < 0 || previousEpoch > 0x7fffffff) {
+  if (!Number.isSafeInteger(previousEpoch) || previousEpoch < 0 || previousEpoch > GOAL_APPROVAL_EPOCH_MAX) {
     throw new Error('goal approval restore epoch (PRAGMA user_version) is not a non-negative 32-bit integer');
   }
   const row = db.prepare('SELECT COALESCE(MAX(rowid), 0) AS max_rowid, COUNT(*) AS approvals FROM goal_approvals').get();
@@ -2358,7 +2363,7 @@ function applyRestoreGoalApprovalEpoch(db, existingTables) {
   if (!Number.isSafeInteger(approvalRows) || !Number.isSafeInteger(maxRowid) || maxRowid < 0) {
     throw new Error('goal_approvals rowid watermark is not a non-negative safe integer');
   }
-  if (maxRowid > 0x7fffffff) throw new Error('goal_approvals rowid watermark exceeds SQLite user_version range');
+  if (maxRowid > GOAL_APPROVAL_EPOCH_MAX) throw new Error('goal_approvals rowid watermark exceeds SQLite user_version range');
   const epoch = Math.max(previousEpoch, maxRowid);
   if (epoch !== previousEpoch) db.exec(`PRAGMA user_version = ${epoch}`);
   const invalidatedApprovals = epoch > previousEpoch
