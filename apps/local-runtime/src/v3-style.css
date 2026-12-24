@@ -2432,3 +2432,49 @@ html[dir="rtl"] .settings-switch.is-on .settings-switch-thumb { transform: trans
 /* The Tools count badge is a short LTR sentence in an otherwise RTL picker:
    isolate it so "0 of 0 available" no longer renders as "of 0 available 0". */
 #v3-tools-picker .shall-pd-badge { direction: ltr; unicode-bidi: isolate; }
+
+/* ==========================================================================
+   VVA-F1/F2 — topbar title/subtitle fitting + compact desktop controls.
+   Appended after the V10 block so that block's pinned contract (two @media
+   queries, token-only values, logical properties, no fixed container heights)
+   stays intact. Container queries only; no colour, motion, custom properties
+   or fixed block heights are introduced.
+   ========================================================================== */
+
+/* The view title is content-sized, never a shrink-to-overflow box: the h1
+   keeps its full text width and may wrap inside the track (overflow-wrap) when
+   its own text is wider. The subtitle is the only elastic track (min-inline
+   size 0 + ellipsis, as before) and drops to its own wrapped line when the
+   title row no longer has room for both. The old rule let both tracks shrink
+   proportionally, so nowrap glyphs painted over the subtitle. */
+#v3-header .topbar-title { flex-wrap: wrap; column-gap: 12px; row-gap: 2px; }
+#v3-header .topbar-title h1 { flex: 0 0 auto; max-inline-size: 100%; white-space: normal; overflow-wrap: anywhere; }
+#v3-header .topbar-title .subtitle { flex: 0 1 auto; min-inline-size: 0; max-inline-size: 100%; white-space: normal; overflow-wrap: anywhere; }
+#v3-header .topbar-controls { flex: 0 0 auto; }
+
+/* Compact desktop topbar (also covers an open context panel, which narrows the
+   header container): drop exactly the three non-essential controls the <=980
+   shell already removes — experience mode, agent override, context panel
+   toggle. The project select, emergency trigger, command palette and Help
+   opener stay in place and inside the header at 1024 and 1280. */
+@container (max-width: 1100px) {
+  #v3-header #v3-mode-select,
+  #v3-header #v3-agent-select,
+  #v3-header #v3-panel-toggle { display: none; }
+}
+
+/* Their sr-only labels add 1px tracks + gaps when the selects disappear.
+   Phone-width behaviour (<=620 container) is deliberately left untouched. */
+@container (min-width: 621px) and (max-width: 1100px) {
+  #v3-header label.sr-only[for="v3-mode-select"],
+  #v3-header label.sr-only[for="v3-agent-select"] { display: none; }
+}
+
+/* Sub-620 desktop-ish containers (a 1024 header with the context panel open is
+   ~382px wide) cannot hold the title plus the remaining Help duplicates. The
+   phone shell already hides both Help entry points; mirror that here by
+   container width instead of viewport so the topbar never leaves the viewport. */
+@container (max-width: 560px) {
+  #v3-header #v3-help-open-header,
+  #v3-header .topbar-controls .help-q { display: none; }
+}
