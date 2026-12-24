@@ -84,7 +84,7 @@ function createBase(overrides = {}) {
     randomBytes: deterministicRandom(7),
     accountId: 'acct_test',
     schema: { version: 3 },
-    app: { name: 'Shall Control Center', version: '7.0.0-test' },
+    app: { name: 'Vanthor', version: '7.0.0-test' },
     runtime: baseRuntime(),
     security: baseSecurity(),
     ...overrides,

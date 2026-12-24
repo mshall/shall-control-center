@@ -1118,6 +1118,8 @@ test('lock-screen copy is generic and never contains candidate, goal, project or
   assert.equal(out.notifications.length, 1);
   const notification = out.notifications[0];
   assert.deepEqual(notification.lockScreen, MISSION_CONTROL_LOCK_SCREEN_COPY);
+  assert.equal(MISSION_CONTROL_LOCK_SCREEN_COPY.title, 'Vanthor');
+  assert.equal(MISSION_CONTROL_LOCK_SCREEN_COPY.body, 'Open Vanthor to review.');
   assert.deepEqual(Object.keys(notification.lockScreen).sort(), ['body', 'title']);
   const lockText = JSON.stringify(notification.lockScreen);
   for (const forbidden of ['Orion', 'Jane Doe', 'patient', 'Approve', 'goal-1', 'ws-1', 'p-1']) {

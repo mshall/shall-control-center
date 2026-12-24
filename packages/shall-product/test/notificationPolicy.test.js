@@ -898,7 +898,7 @@ test('digest channel queues instead of delivering desktop immediately and flushe
   assert.equal(digest.count, 1);
   assert.deepEqual(digest.countsByType, { completed_work: 1 });
   assert.deepEqual(digest.notificationIds, [accepted.notification.id]);
-  assert.deepEqual(digest.copy, { title: '1 update ready', body: 'Open Shall Control Center to review.' });
+  assert.deepEqual(digest.copy, { title: '1 update ready', body: 'Open Vanthor to review.' });
   assert.equal(flushed.state.notifications.length, 1);
   assert.equal(accepted.state.digestItems.length, 1); // input state not mutated
   assert.doesNotThrow(() => validateNotificationState(flushed.state));

@@ -1,4 +1,4 @@
-// V5 Shall Design Studio — design systems, tokens, component inventory and
+// V5 Vanthor Design Studio — design systems, tokens, component inventory and
 // visual annotations with explicit review checks (no auto code changes).
 import { randomUUID } from 'node:crypto';
 

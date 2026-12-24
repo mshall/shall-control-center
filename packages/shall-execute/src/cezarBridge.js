@@ -93,7 +93,7 @@ const STEP_BUILD =
   'Prepare the Cezar server in vendor/cezar (npm ci && npm run build:server, or start a prepared cockpit process); ' +
   'the package bin is dist/index.js and a fresh submodule checkout has no node_modules or packages/cezar/dist.';
 const STEP_MAPPING =
-  'Add an explicit Shall project → Cezar project mapping: read the Cezar project registry (~/.cezar/config.json), ' +
+  'Add an explicit Vanthor project → Cezar project mapping: read the Cezar project registry (~/.cezar/config.json), ' +
   'match repositories.local_path to a registered root, persist the selected Cezar project id, and refuse to delegate ' +
   "when the mapping is missing (the unscoped /api/v1/runs route binds to Cezar's boot project).";
 const STEP_ADAPTER =
@@ -103,7 +103,7 @@ const STEP_ADAPTER =
 const STEP_OWNERSHIP =
   'Decide the single claim owner before changing any worker: DurablePromptScheduler (lease + heartbeat over ' +
   'prompt_runs) still executes every prompt locally, so routing the same prompt to Cezar without cutting that ' +
-  "worker over would run it twice. Never write Cezar's .ai/cezar/runs.json directly from Shall.";
+  "worker over would run it twice. Never write Cezar's .ai/cezar/runs.json directly from Vanthor.";
 const STEP_VERIFY =
   'Add offline mock-HTTP contract tests and a flag-gated live smoke against a running loopback Cezar (no provider ' +
   'spend); keep available=false until delegation, status mapping, crash/retry reconciliation, and rollback are proven.';
@@ -183,7 +183,7 @@ function requiredStepsFor(reasonCode) {
  * and `vendor.missingSignals` to report why.
  *
  * @param {{ repoRoot?: string, vendorDir?: string }} [options]
- *   repoRoot defaults to the Shall repository containing this module.
+ *   repoRoot defaults to the Vanthor repository containing this module.
  *   vendorDir overrides `<repoRoot>/vendor/cezar`.
  */
 export function probeCezar({ repoRoot = REPO_ROOT, vendorDir } = {}) {

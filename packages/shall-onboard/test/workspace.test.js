@@ -34,7 +34,7 @@ test('ensureShallWorkspace reuses and moves the legacy repo-linked project, idem
   assert.equal(first.movedProject, true);
   assert.equal(first.renamedProject, true);
   assert.equal(first.project.id, 'p_legacy'); // same project, no duplicate
-  assert.equal(first.project.name, 'Shall Control Center');
+  assert.equal(first.project.name, 'Vanthor');
   assert.equal(first.project.workspace_id, first.workspace.id);
   assert.equal(db.prepare("SELECT COUNT(*) c FROM workspaces WHERE name='Shall'").get().c, 1);
   assert.equal(db.prepare('SELECT COUNT(*) c FROM repositories WHERE local_path = ?').get(root).c, 1);
@@ -57,5 +57,5 @@ test('ensureShallWorkspace creates one project when none is linked, then no-ops'
   const again = ensureShallWorkspace(db, { repoPath: root });
   assert.equal(again.changed, false);
   assert.equal(again.project.id, first.project.id);
-  assert.equal(db.prepare("SELECT COUNT(*) c FROM projects WHERE name='Shall Control Center'").get().c, 1);
+  assert.equal(db.prepare("SELECT COUNT(*) c FROM projects WHERE name='Vanthor'").get().c, 1);
 });

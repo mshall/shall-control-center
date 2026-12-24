@@ -1823,7 +1823,7 @@ function renderReportMarkdown(report) {
   const lines = [];
   const unknown = OWNER_READINESS_UNKNOWN;
 
-  lines.push('# Shall Control Center — تقرير جاهزية المالك | Owner Readiness Report');
+  lines.push('# Vanthor — تقرير جاهزية المالك | Owner Readiness Report');
   lines.push('');
   lines.push(`**Report ID:** ${mdCode(report.reportId)} · **As of:** ${report.asOf === null ? unknown : mdCode(report.asOf)} · **Schema:** ${mdCode(report.schema)}`);
   lines.push('');

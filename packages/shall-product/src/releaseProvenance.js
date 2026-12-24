@@ -55,10 +55,9 @@ export const RELEASE_CHANNELS = Object.freeze(['stable', 'beta', 'development'])
 
 /**
  * Channel isolation is data. Stable and development mirror the real V6.4
- * packaging plan (scripts/v64-package-helpers.mjs CHANNELS):
- *   stable:      com.shall.controlcenter.personal / shall-control-center / 3995
- *   development: com.shall.controlcenter.dev      / shall-control-center-dev / 3996
- *   beta:        com.shall.controlcenter.beta     / shall-control-center-beta / 3999
+ * packaging plan (scripts/v64-package-helpers.mjs CHANNELS): each channel keeps
+ * its own legacy profileName (a stable application-support path, not a display
+ * label) and port — stable 3995, development 3996, beta 3999.
  *
  * The update center accepts stable|beta|development, so the evaluator models
  * all three. Beta has its own bundle/profile/port and never shares another

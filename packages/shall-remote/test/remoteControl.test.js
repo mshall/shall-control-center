@@ -1187,7 +1187,7 @@ test('redaction: secrets are removed from logs, events, stored payloads and push
   assert.equal(push.redacted, true);
 
   const locked = redactPushNotification({ title: 'Result ready', body: 'Sensitive result body here' }, { lockScreen: true });
-  assert.equal(locked.body, 'Open Shall Control Center to view this update.');
+  assert.equal(locked.body, 'Open Vanthor to view this update.');
   assert.equal(locked.contentHidden, true);
   assert.equal(JSON.stringify(locked).includes('Sensitive result body'), false);
 

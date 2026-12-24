@@ -143,7 +143,7 @@ export const HARDWARE_INTELLIGENCE_POLICY = Object.freeze({
   reductionsApplyImmediately: true,
   relaxationsRequireCooldownAndSustainedRecovery: true,
   missingFactsFailSafe: true,
-  note: 'Advisory limits only. This evaluator never terminates or signals a process, never overrides OS thermal controls, never changes power or sleep settings, never unloads a model that is not owned/managed by Shall and proven idle, and never shifts a private workload to a cloud provider. Unsupported metrics are reported unavailable; missing or malformed required facts hold new work and releases until a complete snapshot is supplied.',
+  note: 'Advisory limits only. This evaluator never terminates or signals a process, never overrides OS thermal controls, never changes power or sleep settings, never unloads a model that is not owned/managed by Vanthor and proven idle, and never shifts a private workload to a cloud provider. Unsupported metrics are reported unavailable; missing or malformed required facts hold new work and releases until a complete snapshot is supplied.',
 });
 
 // Memory estimates (bytes) used when a job does not declare its own estimate.
@@ -1281,7 +1281,7 @@ function selectModelReleases({
   }
 
   const candidates = loadedModels.filter((model) => {
-    if (model.managed !== true) return false; // only Shall-managed / owned models
+    if (model.managed !== true) return false; // only Vanthor-managed / owned models
     if (model.busy || model.pinned) return false;
     if (model.state !== 'loaded') return false;
     if (!modelIsProvenIdle(model, profile)) return false;
@@ -1322,7 +1322,7 @@ function selectModelReleases({
       bytes: model.bytes,
       idleMs: model.idleMs,
       reasonCodes: [reasonCode],
-      message: `Idle Shall-managed model ${model.id} is eligible for release (loaded ${loadedModels.length} > budget ${modelBudget}; idle ${idleText}).`,
+      message: `Idle Vanthor-managed model ${model.id} is eligible for release (loaded ${loadedModels.length} > budget ${modelBudget}; idle ${idleText}).`,
     });
     const entry = lifecycle[model.id] ?? { lastReleaseAtMs: null, lastLoadStartedAtMs: null, awaitingUnload: false, releaseCount: 0 };
     entry.awaitingUnload = true;
@@ -1612,7 +1612,7 @@ export function evaluateHardwareIntelligence(snapshot = {}, options = {}) {
       code: 'model-budget-unmet',
       kind: 'info',
       severity: 'caution',
-      message: `Loaded models (${modelSelection.loadedCount}) exceed the budget (${modelSelection.budget}) but no idle Shall-managed model can be released; busy, pinned, foreign, unknown or not-yet-idle models are never touched.`,
+      message: `Loaded models (${modelSelection.loadedCount}) exceed the budget (${modelSelection.budget}) but no idle Vanthor-managed model can be released; busy, pinned, foreign, unknown or not-yet-idle models are never touched.`,
     });
   }
   for (const blocked of modelSelection.blockedReasons) {

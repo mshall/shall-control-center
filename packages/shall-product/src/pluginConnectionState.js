@@ -1,4 +1,4 @@
-// Shall Control Center — V10 P1-06 / SW-408: pure canonical plugin connection-state derivation.
+// Vanthor — V10 P1-06 / SW-408: pure canonical plugin connection-state derivation.
 //
 // This module is the shared contract the plugin Health Center (v3-client) and
 // the Plugin Health evaluator can both use to turn ONE persisted OAuth

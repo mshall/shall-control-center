@@ -2,7 +2,7 @@
   "name": "@shall/shall-store",
   "version": "0.1.0",
   "private": true,
-  "description": "Canonical SQLite (WAL) store for Shall Control Center — identity, tenancy, devices, models, approvals, financial governance, knowledge, audit. See docs/architecture/DATABASE.md.",
+  "description": "Canonical SQLite (WAL) store for Vanthor — identity, tenancy, devices, models, approvals, financial governance, knowledge, audit. See docs/architecture/DATABASE.md.",
   "license": "UNLICENSED",
   "type": "module",
   "exports": {

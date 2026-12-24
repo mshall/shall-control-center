@@ -56,14 +56,14 @@ export const SOURCE_TO_BUILD_CHANNELS = Object.freeze(['stable', 'development'])
 export const SOURCE_TO_BUILD_CHANNEL_PLAN = Object.freeze({
   stable: Object.freeze({
     channel: 'stable',
-    appName: 'Shall Control Center',
+    appName: 'Vanthor',
     bundleId: 'com.shall.controlcenter.personal',
     profileName: 'shall-control-center',
     port: 3995,
   }),
   development: Object.freeze({
     channel: 'development',
-    appName: 'Shall Control Center Dev',
+    appName: 'Vanthor Dev',
     bundleId: 'com.shall.controlcenter.dev',
     profileName: 'shall-control-center-dev',
     port: 3996,

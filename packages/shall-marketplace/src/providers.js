@@ -1,4 +1,4 @@
-// Shall Marketplace — Phase 2 provider adapter layer (directive 2026-12-24).
+// Vanthor Marketplace — Phase 2 provider adapter layer (directive 2026-12-24).
 // Structural interface only: NO network calls here. An adapter is contributed by the DSH
 // MCP session/owner; this module records the six verified providers and enforces the shape.
 // source_provider stays an open string in the schema so future providers need no change.

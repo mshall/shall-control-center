@@ -2,7 +2,7 @@
   "name": "@shall/shall-device",
   "version": "0.1.0",
   "private": true,
-  "description": "Shall Device Agent core — secure enrollment, heartbeats, capability registry, device-local policy enforcement, task leases, revocation (spec §20–26).",
+  "description": "Vanthor Device Agent core — secure enrollment, heartbeats, capability registry, device-local policy enforcement, task leases, revocation (spec §20–26).",
   "license": "UNLICENSED",
   "type": "module",
   "exports": { ".": "./src/index.js" },

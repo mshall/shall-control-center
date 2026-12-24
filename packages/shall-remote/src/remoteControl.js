@@ -324,7 +324,7 @@ export function redactPushNotification(notification = {}, options = {}) {
   const lockScreen = options.lockScreen === true || notification.lockScreen === true;
   const title = redactSecrets(String(notification.title ?? '')).slice(0, 120);
   const rawBody = redactSecrets(String(notification.body ?? ''));
-  const body = lockScreen ? 'Open Shall Control Center to view this update.' : rawBody.slice(0, 240);
+  const body = lockScreen ? 'Open Vanthor to view this update.' : rawBody.slice(0, 240);
   const data = notification.data === undefined ? {} : redactForLog(notification.data, { maxStringLength: 240, maxArrayLength: 20, maxDepth: 4 });
   return {
     title,

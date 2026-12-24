@@ -285,7 +285,7 @@ export class ExecutionService {
     const execId = `ex_${randomUUID().slice(0, 8)}`;
     const effectiveTimeout = Math.min(timeoutMs ?? ctx.executionPolicy.timeoutMs, ctx.executionPolicy.timeoutMs);
     const prompt = [
-      `You are working on Shall Control Center work item ${item.id} in project ${ctx.projectId}.`,
+      `You are working on Vanthor work item ${item.id} in project ${ctx.projectId}.`,
       `Repository: ${target.repository.name}; worktree: ${target.directory}; branch: ${target.branch ?? 'unknown'}.`,
       `Title: ${item.title}`, '', item.description ?? '', '',
       'Produce the implementation in the authorized working directory. Run the relevant tests and report the exact commands and results.',

@@ -63,8 +63,8 @@ export const MISSION_CONTROL_DEFAULTS = Object.freeze({
   timezone: 'UTC',
 });
 export const MISSION_CONTROL_LOCK_SCREEN_COPY = Object.freeze({
-  title: 'Shall Control Center',
-  body: 'Open Shall Control Center to review.',
+  title: 'Vanthor',
+  body: 'Open Vanthor to review.',
 });
 
 const TERMINAL_GOAL_STATES = new Set(['completed', 'cancelled', 'archived', 'failed']);
