@@ -611,7 +611,7 @@ test('V6.4 Development app + DMG builds in temp, starts via bundled Node on an i
     assert.equal(helpStatus.available, true);
     assert.equal(helpStatus.reviewed, false);
     assert.equal(helpStatus.pendingReview, 18);
-    assert.equal(helpStatus.pendingReviewArticles, 29);
+    assert.equal(helpStatus.pendingReviewArticles, 30);
     assert.equal(helpStatus.releaseReady, false);
     assert.equal(helpStatus.coverageOk, false);
     assert.equal(helpStatus.generatedBundleHash, manifest.help.bundle.exportDigest);

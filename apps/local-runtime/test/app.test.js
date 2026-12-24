@@ -30,7 +30,7 @@ test('shell renders with brand identity and no fabricated metrics', async () => 
   const res = await app.request('/classic');
   assert.equal(res.status, 200);
   const html = await res.text();
-  assert.match(html, /Shall Control Center/);
+  assert.match(html, /Vanthor/);
   assert.match(html, /api\/v1\/state\/summary/); // metrics loaded from verified state
   assert.match(html, /data-theme="dark"/); // dark is the default theme
   assert.match(html, /stored \?\? 'dark'/); // stored choice wins, dark fallback
@@ -41,7 +41,7 @@ test('health and readiness endpoints', async () => {
   const { app, bootstrap } = setup();
   const health = await (await app.request('/api/v1/health')).json();
   assert.equal(health.status, 'ok');
-  assert.equal(health.app, 'Shall Control Center');
+  assert.equal(health.app, 'Vanthor');
   const readiness = await (await app.request('/api/v1/readiness')).json();
   assert.equal(readiness.ready, true);
   assert.deepEqual(readiness.migrations, ['0001_init', '0002_device', '0003_discovery', '0004_soft_delete', '0005_routing', '0006_notifications', '0007_project_repo', '0008_attachments', '0009_workforce', '0010_prompt_runs', '0011_safe_execution', '0012_agent_discovery_handoff', '0013_knowledge_governance', '0014_v3_product', '0015_plugin_artifacts', '0016_command_idempotency', '0017_v4_governance', '0018_proactive_intelligence', '0019_missions', '0020_reality_engine', '0021_prompt_autopilot', '0022_session_handoff', '0023_personal_memory', '0024_smart_specs', '0025_context_graph', '0026_challenger', '0027_startup_templates', '0028_model_evolution', '0029_variants', '0030_synthetic_personas', '0031_outcome_economics', '0032_product_intelligence', '0033_design_studio', '0034_preview_sessions', '0035_compute_network', '0036_commercial_readiness', '0037_preview_captures', '0038_preview_annotations', '0039_preview_annotation_actions', '0040_preview_browser_actions', '0041_preview_script_runs', '0042_preview_blocked_requests', '0043_proactive_scan_runs', '0044_proactive_scan_controls', '0045_proactive_finding_actions', '0046_compute_worker_tokens', '0047_v6_game_studio', '0048_v6_permissions', '0049_v6_game_production', '0050_v6_manual_proposals', '0051_v6_creative_studios', '0052_v6_game_monetization', '0053_v6_game_build_jobs', '0054_v6_game_play_defaults', '0055_v6_audio_cinematic_studios', '0056_v6_game_workforce', '0057_v6_play_audio_cinematic_defaults', '0058_v6_workforce_agent_link', '0059_v6_godot_project_scaffold', '0060_v6_godot_web_export', '0061_v6_godot_web_build_target', '0062_v64_accounts_identity', '0063_v65_goals', '0064_v64_resource_shares', '0065_v64_ownership_columns', '0066_v64_template_ownership', '0067_v66_schedules', '0069_v10_account_security', '0070_v8_marketplace_assets', '0071_v8_marketplace_favorites_collections']);
