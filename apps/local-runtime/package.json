@@ -27,7 +27,7 @@
     "@shall/shall-cloud": "*",
     "@shall/shall-policy": "*",
     "@shall/shall-store": "*",
-    "hono": "^5.0.3",
+    "hono": "^5.0.5",
     "@shall/shall-workforce": "*",
     "@shall/shall-collab": "*"
   },
