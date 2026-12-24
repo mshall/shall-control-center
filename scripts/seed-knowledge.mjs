@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Seed Shall Control Center's own engineering context package from the real
-// docs in this repo (spec §86: the principle applies to Shall Control Center
+// Seed Vanthor's own engineering context package from the real
+// docs in this repo (spec §86: the principle applies to Vanthor
 // itself). Source-backed records only; verification status set with evidence.
 import { openStore, migrate } from '@shall/shall-store';
 import { KnowledgeService } from '@shall/shall-knowledge';

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Vanthor (formerly Shall Control Center) — user-space operations CLI for the
+// Vanthor — user-space operations CLI for the
 // local runtime. `shall-control-center` remains a deprecated alias of the
 // `vanthor` command (see apps/local-runtime/bin/vanthor.mjs).
 //
