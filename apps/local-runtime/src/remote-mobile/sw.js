@@ -1,7 +1,7 @@
-// Shall Remote — offline shell service worker (scope: /remote/).
+// Vanthor Remote — offline shell service worker (scope: /remote/).
 // Only the static shell is cached. /api/ responses are NEVER cached or served
 // offline: a phone must not be able to show a stale "executed" receipt.
-const CACHE = 'shall-remote-shell-v1';
+const CACHE = 'vanthor-remote-shell-v2';
 const SHELL = ['/remote/', '/remote/app.js', '/remote/style.css', '/remote/manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {
@@ -11,7 +11,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((key) => key.startsWith('shall-remote-shell-') && key !== CACHE).map((key) => caches.delete(key))))
+      .then((keys) => Promise.all(keys.filter((key) => (key.startsWith('shall-remote-shell-') || key.startsWith('vanthor-remote-shell-')) && key !== CACHE).map((key) => caches.delete(key))))
       .then(() => self.clients.claim()),
   );
 });
@@ -35,7 +35,7 @@ self.addEventListener('fetch', (event) => {
       if (hit) return hit;
       const shell = await caches.match('/remote/');
       if (shell) return shell;
-      return new Response('Offline — the Shall Remote shell is not cached yet.', {
+      return new Response('Offline — the Vanthor Remote shell is not cached yet.', {
         status: 503, headers: { 'content-type': 'text/plain; charset=utf-8' },
       });
     }),

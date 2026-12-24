@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Shall Control Center - Windows portable launcher.
+  Vanthor - Windows portable launcher.
 
 .DESCRIPTION
   Starts (or reuses) the one loopback runtime for this channel and opens the
@@ -35,7 +35,7 @@ function Write-LauncherLog {
 
 function Stop-WithError {
     param([string]$Message)
-    Write-Host ('Shall Control Center: ' + $Message) -ForegroundColor Red
+    Write-Host ('Vanthor: ' + $Message) -ForegroundColor Red
     Write-LauncherLog ('ERROR: ' + $Message)
     if (-not $NoPause -and $Host.Name -eq 'ConsoleHost') {
         try { [void](Read-Host 'Press Enter to close') } catch { }
@@ -48,7 +48,9 @@ function Get-RuntimeHealth {
     try {
         $uri = 'http://127.0.0.1:{0}/api/v1/health' -f $HealthPort
         $health = Invoke-RestMethod -Uri $uri -Method Get -TimeoutSec 2 -UseBasicParsing -ErrorAction Stop
-        if ($health -and $health.status -eq 'ok' -and $health.app -like 'Shall Control Center*') { return $health }
+        # VANTHOR channel names are canonical; the previous product prefix is
+        # accepted only so a runtime started before the rename is still reused.
+        if ($health -and $health.status -eq 'ok' -and ($health.app -like 'Vanthor*' -or $health.app -like 'Shall Control Center*')) { return $health }
     } catch { }
     return $null
 }
@@ -174,7 +176,7 @@ try {
     try {
         try { $mutexHeld = $mutex.WaitOne(30000) }
         catch [System.Threading.AbandonedMutexException] { $mutexHeld = $true }
-        if (-not $mutexHeld) { throw 'another Shall Control Center launcher is still starting (mutex timeout)' }
+        if (-not $mutexHeld) { throw 'another Vanthor launcher is still starting (mutex timeout)' }
 
         $reused = $false
         if (Test-Path -LiteralPath $MetadataPath -PathType Leaf) {

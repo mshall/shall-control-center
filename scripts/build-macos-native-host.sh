@@ -1,5 +1,5 @@
 #!/bin/bash
-# Build the native Shall Control Center macOS host (AppKit + WKWebView) with
+# Build the native Vanthor macOS host (AppKit + WKWebView) with
 # swiftc into a local, ad-hoc-signed staging .app. No paid signing is used.
 set -euo pipefail
 
@@ -53,13 +53,15 @@ fi
 SOURCE="$ROOT/packaging/macos/native/ShallHost.swift"
 TEMPLATE="$ROOT/packaging/macos/Shall Control Center.app"
 ICON_SRC="$TEMPLATE/Contents/Resources/Shall.icns"
-BRAND_ICON="$ROOT/brand/shall-53B/derivatives/macos/Shall.icns"
+BRAND_ICON="$ROOT/brand/vanthor/app-icons/macos/Vanthor.icns"
+# Transitional fallback while the approved w702 icon master is not present.
+[ -f "$BRAND_ICON" ] || BRAND_ICON="$ROOT/brand/shall-53B/derivatives/macos/Shall.icns"
 
 [ -f "$SOURCE" ] || { echo "Host source missing: $SOURCE" >&2; exit 1; }
 [ -f "$ICON_SRC" ] || { echo "Approved icon resource missing: $ICON_SRC" >&2; exit 1; }
-[ -f "$BRAND_ICON" ] || { echo "Approved brand icon missing: $BRAND_ICON" >&2; exit 1; }
+[ -f "$BRAND_ICON" ] || { echo "Approved Vanthor brand icon missing: $BRAND_ICON" >&2; exit 1; }
 if ! cmp -s "$ICON_SRC" "$BRAND_ICON"; then
-  echo "The app-template icon does not match the approved brand icon." >&2
+  echo "The app-template icon does not match the approved Vanthor brand icon." >&2
   exit 1
 fi
 
@@ -116,12 +118,12 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 <plist version="1.0">
 <dict>
   <key>CFBundleDevelopmentRegion</key><string>en</string>
-  <key>CFBundleDisplayName</key><string>Shall Control Center</string>
+  <key>CFBundleDisplayName</key><string>Vanthor</string>
   <key>CFBundleExecutable</key><string>ShallHost</string>
   <key>CFBundleIconFile</key><string>Shall.icns</string>
   <key>CFBundleIdentifier</key><string>com.shall.controlcenter.personal</string>
   <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
-  <key>CFBundleName</key><string>Shall Control Center</string>
+  <key>CFBundleName</key><string>Vanthor</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>3.1.0</string>
   <key>CFBundleVersion</key><string>301</string>

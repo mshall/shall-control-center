@@ -138,8 +138,9 @@ test('macOS icon manifest records the white rounded tile, matching hashes, and u
   const icns = readFileSync(ICNS_PATH);
   assert.equal(files['macos/Shall.icns'].sha256, sha(icns)); assert.equal(files['macos/Shall.icns'].bytes, icns.length);
   assert.equal(files['macos/Shall.icns'].background, '#FFFFFF');
-  // The packaged app template carries exactly the regenerated ICNS.
-  assert.deepEqual(readFileSync(TEMPLATE_ICNS), icns);
+  // The 53B derivative stays byte-intact, while the packaged app template now
+  // carries the approved VANTHOR master under its stable technical filename.
+  assert.deepEqual(readFileSync(TEMPLATE_ICNS), readFileSync(join(ROOT, 'brand', 'vanthor', 'app-icons', 'macos', 'Vanthor.icns')));
   // Web favicons, maskable icons and apple-touch icons are untouched by the macOS-only tile.
   for (const [rel, expected] of Object.entries(UNCHANGED_WEB_SHA256)) {
     assert.equal(files[rel].sha256, expected, `${rel} unchanged`); assert.equal(sha(readFileSync(join(DERIVATIVES, rel))), expected, `${rel} bytes unchanged`);

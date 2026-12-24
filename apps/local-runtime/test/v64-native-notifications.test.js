@@ -128,7 +128,7 @@ test('a denied permission is never auto-requested again; the owner is sent to Sy
   assert.doesNotMatch(menuAction, /requestAuthorization|requestNativeNotificationAuthorization/);
   assert.match(swift, /URL\(string: "x-apple\.systempreferences:com\.apple\.Notifications-Settings\.extension"\)/);
   assert.match(notificationSection, /NSWorkspace\.shared\.open\(url\)/);
-  assert.match(notificationSection, /alert\.informativeText = "Turn on notifications for Shall Control Center in System Settings\. Shall will not ask again automatically\."/);
+  assert.match(notificationSection, /alert\.informativeText = "Turn on notifications for Vanthor in System Settings\. Vanthor will not ask again automatically\."/);
   // The in-flight guard stops a second click from issuing a second prompt.
   assert.match(enableAction, /guard !nativeNotificationRequestInFlight else \{ return \}/);
   assert.match(requestPermission, /guard !nativeNotificationRequestInFlight else \{ return \}/);
@@ -168,7 +168,7 @@ test('native notifications reuse the single window, single WebView and the singl
 });
 
 test('the OS payload is generic, title-only, silent and never contains in-app notification content', () => {
-  assert.match(notificationSection, /private static let nativeNotificationTitle = "New activity in Shall"/);
+  assert.match(notificationSection, /private static let nativeNotificationTitle = "New activity in Vanthor"/);
   assert.match(notificationSection, /private static let nativeNotificationGenericKind = "generic"/);
   assert.match(deliver, /content\.title = Self\.nativeNotificationTitle/);
   assert.match(deliver, /content\.body = ""/);

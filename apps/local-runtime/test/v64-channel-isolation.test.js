@@ -810,7 +810,8 @@ test('V6.4 Stable + Development staged apps run side by side in one temp HOME wi
 
     const v3 = await apiJson(ch.port, '/v3');
     assert.equal(v3.status, 200);
-    assert.ok(v3.text.includes(`<title>${ch.plan.appName} — Workspace</title>`), `${ch.role}: /v3 title must carry its channel brand`);
+    const expectedTitle = ch.plan.appName === 'Vanthor' ? '<title>Vanthor</title>' : `<title>${ch.plan.appName} — Workspace</title>`;
+    assert.ok(v3.text.includes(expectedTitle), `${ch.role}: /v3 title must carry its channel brand`);
 
     const hostLogText = await waitFor(() => {
       if (!existsSync(ch.hostLog)) return '';

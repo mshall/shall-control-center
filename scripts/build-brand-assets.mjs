@@ -3,7 +3,8 @@
 // iconutil packages the ICNS; ICO is written as a PNG-in-ICO container in Node.
 // Usage: node scripts/build-brand-assets.mjs [--check]
 // --check builds into a temp directory and verifies the result matches the committed
-// manifest.json hashes and the macOS app-template ICNS (no files are written in the repo).
+// manifest.json hashes and that the macOS app-template ICNS is the approved VANTHOR
+// master (no files are written in the repo).
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, cpSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
@@ -92,8 +93,10 @@ try {
   const windowsIco = pngInIco(windowsPngs); const windowsIcoPath = join(CHECK ? tmp : OUT, 'windows/Shall.ico'); mkdirSync(dirname(windowsIcoPath), { recursive: true }); writeFileSync(windowsIcoPath, windowsIco);
   generated.set('windows/Shall.ico', { file: 'windows/Shall.ico', format: 'ico', sizes: windowsSizes, background: '#FFFFFF', source: 'shall-53B-mark.svg', bytes: windowsIco.length, sha256: sha(windowsIco) });
   if (!CHECK) {
-    // Packaging: copy the generated ICNS to the existing macOS app bundle template.
-    const dst = join(ROOT, 'packaging', 'macos', 'Shall Control Center.app', 'Contents', 'Resources', 'Shall.icns'); mkdirSync(dirname(dst), { recursive: true }); writeFileSync(dst, icnsBytes);
+    // The macOS app-template ICNS is the approved VANTHOR master
+    // (brand/vanthor/app-icons/macos/Vanthor.icns), copied under its stable
+    // technical filename. This legacy 53B derivative generator must never
+    // overwrite it.
     manifest.derivatives = { ...(manifest.derivatives || {}), markSource: 'shall-53B-mark.svg', generatedBy: 'scripts/build-brand-assets.mjs', toolchain: 'Node + macOS sips + iconutil; PNG-in-ICO assembled in Node', macOSIconTreatment: 'white rounded-square tile (8/112 safe margin, 22/112 corner radius, 76/112 mark width), transparent corners; mark colors unchanged', windowsIconTreatment: 'white rounded-square tile (8/112 safe margin, 22/112 corner radius, 76/112 mark width), transparent corners; PNG-in-ICO at 16/24/32/48/64/128/256 px; mark colors unchanged', files: Object.fromEntries([...generated.entries()].sort(([a], [b]) => a.localeCompare(b))) };
     writeFileSync(MANIFEST, JSON.stringify(manifest, null, 2) + '\n');
     console.log(`Built ${generated.size} brand derivatives from ${manifest.originals.mark.fileName} (version ${manifest.assetVersion}).`);
@@ -103,7 +106,10 @@ try {
       if (!recorded || recorded.bytes !== asset.bytes || recorded.sha256 !== asset.sha256) throw new Error(`Brand derivative out of date: ${name} — run node scripts/build-brand-assets.mjs`);
     }
     const templateIcon = join(ROOT, 'packaging', 'macos', 'Shall Control Center.app', 'Contents', 'Resources', 'Shall.icns');
-    if (!readFileSync(templateIcon).equals(icnsBytes)) throw new Error('macOS app-template Shall.icns does not match the freshly generated ICNS — run node scripts/build-brand-assets.mjs');
-    console.log(`Checked build produced ${generated.size} derivatives in temporary directory; all match manifest.json and the macOS app template.`);
+    const vanthorIcon = join(ROOT, 'brand', 'vanthor', 'app-icons', 'macos', 'Vanthor.icns');
+    if (!existsSync(vanthorIcon) || !readFileSync(templateIcon).equals(readFileSync(vanthorIcon))) {
+      throw new Error('macOS app-template Shall.icns does not match the approved VANTHOR master brand/vanthor/app-icons/macos/Vanthor.icns');
+    }
+    console.log(`Checked build produced ${generated.size} derivatives in temporary directory; all match manifest.json and the approved VANTHOR macOS app template.`);
   }
 } finally { rmSync(tmp, { recursive: true, force: true }); }

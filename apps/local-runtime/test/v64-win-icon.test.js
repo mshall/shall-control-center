@@ -1,50 +1,24 @@
-// V6.4 Windows icon regression: the bundled Windows shortcut icon is the same opaque
-// white rounded-square tile behind the approved 53B mark as the macOS app icon,
-// rendered at the seven standard Windows icon sizes as PNG-in-ICO. The web favicons
-// and the approved SVG masters stay byte-identical, and the Windows builder must
-// source the white-tiled derivative (not the transparent web favicon).
+// VANTHOR Windows icon regression: the bundled Windows shortcut icon is the
+// approved brand/vanthor ICO (Obsidian field, ivory symbol), embedded as the
+// seven-size PNG-in-ICO by the portable builder. The legacy 53B derivative
+// remains on disk as a rollback/legacy fallback and is not overwritten.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { inflateSync } from 'node:zlib';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ICON_SOURCE_RELATIVE, WINDOWS_ICON_SIZES, inspectIco } from '../../../scripts/build-windows-portable.mjs';
+import {
+  ICON_SOURCE_RELATIVE, LEGACY_ICON_SOURCE_RELATIVE, WINDOWS_ICON_SIZES, inspectIco,
+} from '../../../scripts/build-windows-portable.mjs';
 
 const ROOT = resolve(fileURLToPath(new URL('../../../', import.meta.url)));
-const BRAND = join(ROOT, 'brand', 'shall-53B');
-const DERIVATIVES = join(BRAND, 'derivatives');
-const WINDOWS_DIR = join(DERIVATIVES, 'windows');
-const ICO_PATH = join(WINDOWS_DIR, 'Shall.ico');
-const MAC_ICONSET = join(DERIVATIVES, 'macos', 'Shall.iconset');
+const VANTHOR = join(ROOT, 'brand', 'vanthor');
+const ICO_PATH = join(VANTHOR, 'app-icons', 'windows', 'Vanthor.ico');
 const sha = (bytes) => createHash('sha256').update(bytes).digest('hex');
-
 const EXPECTED_SIZES = Object.freeze([16, 24, 32, 48, 64, 128, 256]);
-// Windows ICO payloads at sizes shared with the macOS tiled iconset must be the same
-// PNG bytes: the white-tile render is literally the macOS w203 rasterisation.
-const MACOS_SHARED_PNG = Object.freeze({
-  16: 'icon_16x16.png',
-  32: 'icon_16x16@2x.png',
-  64: 'icon_32x32@2x.png',
-  128: 'icon_128x128.png',
-  256: 'icon_128x128@2x.png',
-});
-// Non-Windows derivatives were not part of the white-tile change. Pin the web hashes
-// (the transparent favicons remain the browser/PWA icons) and the macOS ICNS.
-const UNCHANGED_WEB_SHA256 = Object.freeze({
-  'web/apple-touch-icon-180.png': '60acc3f6ebb7a31a5c3a973617469d3b79c10a43cd10ef12b01773e0c6897954',
-  'web/favicon-16.png': '1db9b10b3317f6f36ab95c16201227ca79564c17e84c87cbe4fa4dd6ab51e354',
-  'web/favicon-32.png': 'fb07393124d2d28e801ae0c3805c2820a87e13da3d97b5b916958adcfdb398a8',
-  'web/favicon-48.png': 'fa4ffc273a2abdfc23478d4b5f853592ba2d5bb79a0d4619b5c647e7846346a3',
-  'web/favicon.ico': '9e80b9d5920eedb605889d1d2b28c3ed6093058b912873a4c432314d2edae904',
-  'web/icon-192.png': '0015e8697420b80482648e3b37d36a0e84e3e12684f07c6d2a0aa0348b6e6b0f',
-  'web/icon-512.png': '948b9dcfe9defa0cc5a4997e28c16a65ec44c0273d4351bf030a004660c1f5f8',
-  'web/icon-maskable-192.png': 'fa93db532b2190a3c0a49020152b96742e12552ed328bf2bf8031d2ca4d34bd8',
-  'web/icon-maskable-512.png': '503bbe9fd2d8452edf5c3b11a2f2839e5c49858be92b3cd58e0e0e37796a7286',
-});
-const UNCHANGED_MACOS_ICNS = 'd2e0451c260e6c72bdd8d6b84b8c8a2e6830a736ecbc7858a9c2b5735c63484c';
 
 // Minimal PNG decoder for the sips-generated 8-bit non-interlaced RGBA images.
 function decodePng(bytes) {
@@ -101,71 +75,32 @@ function readIcoEntries(bytes) {
   return entries;
 }
 
-// Signed distance to the rounded-square tile (negative inside, positive outside), in
-// pixels: 96/112 of the canvas is tile, inset 8/112 on every side, corner radius 22/112.
-function tileSdf(size, px, py) {
-  const half = size / 2; const halfTile = (size * 96 / 112) / 2; const radius = size * 22 / 112;
-  const qx = Math.abs(px - half) - (halfTile - radius); const qy = Math.abs(py - half) - (halfTile - radius);
-  return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - radius;
-}
-
-function assertWhiteTiledIcon(decoded, label, expectedSize) {
-  const { width: w, height: h, data } = decoded;
-  assert.deepEqual({ width: w, height: h }, { width: expectedSize, height: expectedSize }, `${label} dimensions`);
-  const at = (x, y) => { const i = (y * w + x) * 4; return [data[i], data[i + 1], data[i + 2], data[i + 3]]; };
-  for (const [x, y] of [[0, 0], [w - 1, 0], [0, h - 1], [w - 1, h - 1]]) assert.equal(at(x, y)[3], 0, `${label} corner (${x},${y}) transparent`);
-  for (const [fx, fy] of [[0.5, 0.13], [0.13, 0.5], [0.5, 0.87], [0.87, 0.5]]) {
-    assert.deepEqual(at(Math.floor(w * fx), Math.floor(h * fy)), [255, 255, 255, 255], `${label} opaque white tile background at (${fx},${fy})`);
-  }
-  let whiteOpaque = 0, orange = 0, foreignHue = 0; let topPill = false, bottomPill = false;
-  let minX = w, minY = h, maxX = -1, maxY = -1;
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const [r, g, b, a] = at(x, y); const d = tileSdf(w, x + 0.5, y + 0.5);
-    if (d > 1.6) assert.equal(a, 0, `${label} pixel (${x},${y}) outside the rounded tile is transparent`);
-    if (d < -1.6) assert.equal(a, 255, `${label} pixel (${x},${y}) inside the rounded tile is opaque`);
-    if (a === 255 && r === 255 && g === 255 && b === 255) whiteOpaque++;
-    if (a === 0) continue;
-    if (r > g + 20 && r > 150) orange++;
-    if (g > r + 8 || b > r + 8) foreignHue++;
-    if (a === 255 && r === 255 && g === 107 && b === 53) topPill = true; // approved #FF6B35
-    if (a === 255 && r === 194 && g === 65 && b === 12) bottomPill = true; // approved #C2410C
-    if (!(r === 255 && g === 255 && b === 255)) { minX = Math.min(minX, x); minY = Math.min(minY, y); maxX = Math.max(maxX, x); maxY = Math.max(maxY, y); }
-  }
-  assert.equal(at(w >> 1, h >> 1)[3], 255, `${label} centre alpha opaque`);
-  assert.ok(whiteOpaque >= w * h * 0.30, `${label} has a substantial opaque white background (${whiteOpaque}/${w * h})`);
-  assert.ok(orange >= w * h * 0.05, `${label} keeps visible approved-orange artwork (${orange}/${w * h})`);
-  assert.equal(foreignHue, 0, `${label} uses only the approved orange/rust hues blended onto white`);
-  assert.ok(topPill && bottomPill, `${label} keeps exact approved #FF6B35 and #C2410C fill pixels`);
-  assert.ok(maxX >= minX && maxY >= minY, `${label} artwork present`);
-  const cx = (minX + maxX + 1) / 2, cy = (minY + maxY + 1) / 2;
-  assert.ok(Math.abs(cx - w / 2) <= 0.75, `${label} artwork horizontally centred (${cx} vs ${w / 2})`);
-  assert.ok(Math.abs(cy - h / 2) <= 0.75, `${label} artwork vertically centred (${cy} vs ${h / 2})`);
-  assert.ok(maxX - minX + 1 <= w * 0.65 && maxY - minY + 1 <= h * 0.65, `${label} artwork stays inside the tile with a safe margin`);
-}
-
-test('manifest records the white-tiled Windows ICO and leaves web and macOS derivatives unchanged', () => {
-  const manifest = JSON.parse(readFileSync(join(BRAND, 'manifest.json'), 'utf8'));
-  assert.equal(manifest.assetVersion, '53B-1');
-  assert.equal(manifest.originals.mark.sha256, 'fc8dbc7c50646b50aa88040dae04c7ad33dbfc5e60d20f8c24afea13a5782351');
-  assert.match(manifest.derivatives.windowsIconTreatment, /white rounded-square tile/i);
-  assert.match(manifest.derivatives.windowsIconTreatment, /transparent corners/i);
-  assert.match(manifest.derivatives.windowsIconTreatment, /PNG-in-ICO/);
-  const entry = manifest.derivatives.files['windows/Shall.ico'];
+test('manifest records the VANTHOR Windows ICO and the builder sources it (legacy fallback kept)', () => {
+  const manifest = JSON.parse(readFileSync(join(VANTHOR, 'manifest.json'), 'utf8'));
+  assert.equal(manifest.assetVersion, 'VANTHOR-1');
+  const entry = manifest.files['app-icons/windows/Vanthor.ico'];
+  assert.ok(entry, 'app-icons/windows/Vanthor.ico in the brand manifest');
+  assert.equal(entry.kind, 'ico'); assert.equal(entry.role, 'windows-app-icon'); assert.equal(entry.container, 'PNG-in-ICO');
+  assert.deepEqual(entry.sizes, EXPECTED_SIZES);
   const bytes = readFileSync(ICO_PATH);
-  assert.ok(entry, 'windows/Shall.ico in manifest');
-  assert.equal(entry.file, 'windows/Shall.ico'); assert.equal(entry.format, 'ico');
-  assert.deepEqual(entry.sizes, EXPECTED_SIZES); assert.equal(entry.background, '#FFFFFF');
-  assert.equal(entry.source, 'shall-53B-mark.svg'); assert.equal(entry.bytes, bytes.length); assert.equal(entry.sha256, sha(bytes));
-  assert.deepEqual(readdirSync(WINDOWS_DIR), ['Shall.ico']);
+  assert.equal(entry.bytes, bytes.length); assert.equal(entry.sha256, sha(bytes));
   assert.deepEqual(WINDOWS_ICON_SIZES, EXPECTED_SIZES);
-  for (const [rel, expected] of Object.entries(UNCHANGED_WEB_SHA256)) {
-    assert.equal(manifest.derivatives.files[rel].sha256, expected, `${rel} manifest unchanged`);
-    assert.equal(sha(readFileSync(join(DERIVATIVES, rel))), expected, `${rel} bytes unchanged`);
-  }
-  assert.equal(sha(readFileSync(join(DERIVATIVES, 'macos', 'Shall.icns'))), UNCHANGED_MACOS_ICNS, 'macOS ICNS unchanged');
+
+  assert.equal(ICON_SOURCE_RELATIVE, 'brand/vanthor/app-icons/windows/Vanthor.ico');
+  assert.equal(LEGACY_ICON_SOURCE_RELATIVE, 'brand/shall-53B/derivatives/windows/Shall.ico');
+  assert.ok(existsSync(join(ROOT, ICON_SOURCE_RELATIVE)));
+  assert.ok(existsSync(join(ROOT, LEGACY_ICON_SOURCE_RELATIVE)), 'legacy icon stays intact for rollback/compat');
+  const builder = readFileSync(join(ROOT, 'scripts', 'build-windows-portable.mjs'), 'utf8');
+  assert.ok(builder.includes("export const ICON_SOURCE_RELATIVE = 'brand/vanthor/app-icons/windows/Vanthor.ico';"));
+  assert.ok(builder.includes("export const LEGACY_ICON_SOURCE_RELATIVE = 'brand/shall-53B/derivatives/windows/Shall.ico';"));
+  assert.match(builder, /file: plan\.iconFile/);
+  assert.match(builder, /PNG-in-ICO at 16\/24\/32\/48\/64\/128\/256 px/);
+  const readme = readFileSync(join(ROOT, 'packaging', 'windows', 'README.md'), 'utf8');
+  assert.match(readme, /`Vanthor\.ico`/);
+  assert.doesNotMatch(readme, /white-tiled 53B|Shall Control Center/);
 });
 
-test('Windows ICO has seven PNG-in-ICO sizes; shared sizes equal the macOS white-tiled PNGs', () => {
+test('Vanthor Windows ICO has seven PNG-in-ICO sizes and the transparent web favicon stays separate', () => {
   const bytes = readFileSync(ICO_PATH);
   const inspected = inspectIco(bytes);
   assert.equal(inspected.ok, true, JSON.stringify(inspected.problems));
@@ -175,37 +110,34 @@ test('Windows ICO has seven PNG-in-ICO sizes; shared sizes equal the macOS white
   for (const { size, payload } of entries) {
     const decoded = decodePng(payload);
     assert.equal(decoded.width, size); assert.equal(decoded.height, size);
-    const macName = MACOS_SHARED_PNG[size];
-    if (macName) assert.deepEqual(payload, readFileSync(join(MAC_ICONSET, macName)), `${size}px PNG is byte-identical to the macOS w203 tile`);
   }
-  // The old transparent favicon must be rejected: it has only 16/32/48 and is not the white tile.
-  const webIco = readFileSync(join(DERIVATIVES, 'web', 'favicon.ico'));
-  assert.equal(inspectIco(webIco).ok, false);
+  const webFavicon = readFileSync(join(VANTHOR, 'favicon', 'favicon.ico'));
+  assert.equal(inspectIco(webFavicon).ok, false);
 });
 
-test('all seven Windows ICO sizes are opaque white rounded tiles with transparent corners and centred 53B artwork', () => {
+test('Vanthor Windows ICO pixels use the approved Obsidian field and ivory artwork', () => {
   const entries = readIcoEntries(readFileSync(ICO_PATH));
-  for (const { size, payload } of entries) assertWhiteTiledIcon(decodePng(payload), `windows Shall.ico ${size}px`, size);
+  for (const { size, payload } of entries) {
+    const { width, height, data } = decodePng(payload);
+    assert.equal(width, size); assert.equal(height, size);
+    let obsidian = 0, ivory = 0, opaque = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      const [r, g, b, a] = [data[i], data[i + 1], data[i + 2], data[i + 3]];
+      if (a !== 255) continue;
+      opaque += 1;
+      if (r === 20 && g === 22 && b === 20) obsidian += 1;
+      if (r === 244 && g === 243 && b === 239) ivory += 1;
+    }
+    assert.ok(opaque > size * size * 0.5, `${size}px: opaque field dominates`);
+    assert.ok(obsidian > size * size * 0.25, `${size}px: approved Obsidian #141614 field`);
+    assert.ok(ivory > 0, `${size}px: approved ivory #F4F3EF symbol`);
+    assert.equal(data[((size >> 1) * size + (size >> 1)) * 4 + 3], 255, `${size}px centre opaque`);
+  }
 });
 
-test('Windows builder sources the white-tiled ICO and its manifest/README notes describe it', () => {
-  assert.equal(ICON_SOURCE_RELATIVE, 'brand/shall-53B/derivatives/windows/Shall.ico');
-  assert.ok(existsSync(join(ROOT, ICON_SOURCE_RELATIVE)));
-  const builder = readFileSync(join(ROOT, 'scripts', 'build-windows-portable.mjs'), 'utf8');
-  assert.doesNotMatch(builder, /pending from w203/);
-  assert.doesNotMatch(builder, /Existing brand favicon\.ico/);
-  assert.doesNotMatch(builder, /white-background icon variant/i);
-  assert.match(builder, /White rounded-square 53B tile/);
-  assert.match(builder, /PNG-in-ICO at 16\/24\/32\/48\/64\/128\/256 px/);
-  const readme = readFileSync(join(ROOT, 'packaging', 'windows', 'README.md'), 'utf8');
-  assert.match(readme, /white-tiled 53B brand icon/);
-  assert.match(readme, /16\/24\/32\/48\/64\/128\/256 px PNG-in-ICO/);
-  assert.match(readme, /transparent corners/);
-});
-
-test('brand generator --check passes with the Windows ICO included (macOS sips)', { skip: process.platform !== 'darwin' || !existsSync('/usr/bin/sips') }, () => {
+test('build-brand-assets --check keeps the VANTHOR macOS app template icon and legacy 53B derivatives', { skip: process.platform !== 'darwin' || !existsSync('/usr/bin/sips') }, () => {
   const result = spawnSync(process.execPath, [join(ROOT, 'scripts', 'build-brand-assets.mjs'), '--check'], { cwd: ROOT, encoding: 'utf8', timeout: 180_000 });
   assert.equal(result.status, 0, `${result.stderr}\n${result.stdout}`);
   assert.match(result.stdout, /Checked build produced 21 derivatives/);
-  assert.match(result.stdout, /all match manifest\.json/);
+  assert.match(result.stdout, /approved VANTHOR macOS app template/);
 });

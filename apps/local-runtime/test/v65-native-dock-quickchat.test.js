@@ -50,7 +50,7 @@ test('Dock application menu exposes the requested destinations with explicit act
     'Remote Control',
     'Settings…',
     'Quick Chat…',
-    'Quit Shall Control Center',
+    'Quit Vanthor',
   ]) {
     assert.ok(dockMenu.includes(`"${title}"`), `Dock menu must contain ${title}`);
   }
@@ -75,7 +75,7 @@ test('Dock application menu exposes the requested destinations with explicit act
   // The real CLI has no pause/resume verb, so no new CLI verb is invented here.
   assert.doesNotMatch(dockMenu, /runCLI\(|Process\(/);
   const quit = between('@objc private func dockQuitShall', '/// Navigate the one existing WKWebView');
-  assert.match(quit, /HostLog\.shared\.write\("dock menu Quit Shall Control Center requested"\)/);
+  assert.match(quit, /HostLog\.shared\.write\("dock menu Quit Vanthor requested"\)/);
   assert.match(quit, /NSApp\.terminate\(nil\)/);
   assert.doesNotMatch(quit, /runCLI|beginStop|Process\(|reply\(toApplicationShouldTerminate/);
 });
@@ -131,7 +131,7 @@ test('recent projects and account are fail-closed: only /auth/status signedIn th
   for (let i = 1; i < order.length; i++) {
     assert.ok(order[i] > order[i - 1] && order[i - 1] >= 0, 'auth gate must precede the gated read');
   }
-  assert.match(context, /guard signedIn else \{\s*self\.finishQuickChatContext\(\s*account: \.signedOut,\s*projects: \[\],\s*note: "Sign in through Shall to use Quick Chat"\s*\)/);
+  assert.match(context, /guard signedIn else \{\s*self\.finishQuickChatContext\(\s*account: \.signedOut,\s*projects: \[\],\s*note: "Sign in through Vanthor to use Quick Chat"\s*\)/);
   assert.match(context, /let json = self\.quickChatJSON\(response\.data\),\s*let signedIn = self\.quickChatJSONFlag\(json\["signedIn"\]\)/);
   assert.match(context, /let principal = me\["principal"\] as\? \[String: Any\]/);
   assert.match(context, /\/api\/v1\/auth\/status/);
@@ -144,7 +144,7 @@ test('recent projects and account are fail-closed: only /auth/status signedIn th
 
   // The derived menu content only renders project names in the signedIn case.
   assert.match(recentMenu, /switch quickChatAccount \{/);
-  assert.match(recentMenu, /case \.signedOut:\s*menu\.addItem\(disabledDockItem\("Sign in to Shall to see recent projects"\)\)/);
+  assert.match(recentMenu, /case \.signedOut:\s*menu\.addItem\(disabledDockItem\("Sign in to Vanthor to see recent projects"\)\)/);
   assert.match(recentMenu, /case \.signedIn:[\s\S]*?for project in quickChatProjects/);
   const signedOutBranch = recentMenu.slice(recentMenu.indexOf('case .signedOut:'), recentMenu.indexOf('case .unavailable:'));
   assert.doesNotMatch(signedOutBranch, /quickChatProjects/);
@@ -180,7 +180,7 @@ test('Quick Chat panel is a lightweight floating NSPanel with the full owner-con
     ['Paste', 'pasteIntoQuickChat'],
     ['Status', 'refreshQuickChatPromptStatus'],
     ['Pause', 'pauseQuickChatPrompt'],
-    ['Open in Shall', 'openQuickChatTargetInShall'],
+    ['Open in Vanthor', 'openQuickChatTargetInShall'],
   ];
   for (const [title, selector] of controls) {
     assert.ok(
@@ -190,7 +190,7 @@ test('Quick Chat panel is a lightweight floating NSPanel with the full owner-con
     assert.ok(swift.includes(`@objc private func ${selector}(_ sender: Any?)`), `panel action ${selector}`);
   }
   assert.match(panelBuild, /queueButton\.keyEquivalent = "\\r"\s*queueButton\.keyEquivalentModifierMask = \[\.command\]/);
-  assert.match(panelBuild, /input\.setAccessibilityLabel\("Question for Shall"\)/);
+  assert.match(panelBuild, /input\.setAccessibilityLabel\("Question for Vanthor"\)/);
 
   // Honest account/target readout; signed-out is neutral.
   assert.match(panelRefresh, /accountText = "Account: Checking…"/);
@@ -209,7 +209,7 @@ test('prompt input is bounded, owner-initiated, and only goes to loopback runtim
   assert.match(panelActions, /let text = \(quickChatInput\?\.string \?\? ""\)\.trimmingCharacters\(in: \.whitespacesAndNewlines\)/);
   assert.match(panelActions, /guard text\.count <= Self\.quickChatPromptCharacterLimit else/);
   assert.match(panelActions, /quickChatInput\?\.string = String\(combined\.prefix\(Self\.quickChatPromptCharacterLimit\)\)/);
-  assert.match(panelActions, /guard case \.signedIn = quickChatAccount else \{\s*quickChatStatusMessage = "Sign in through Shall before queueing a question\."/);
+  assert.match(panelActions, /guard case \.signedIn = quickChatAccount else \{\s*quickChatStatusMessage = "Sign in through Vanthor before queueing a question\."/);
   assert.match(panelActions, /guard let target = quickChatTarget else/);
   assert.match(panelActions, /"projectId": target\.id/);
   assert.match(panelActions, /"promptText": text/);
@@ -304,7 +304,7 @@ test('Quick Chat hotkey is opt-in, configurable, Carbon-registered, and has no g
 test('existing single-window menus, status item, Cmd+Q/Cmd+W and the no-JS-bridge boundary are preserved', () => {
   assert.match(swift, /final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,\s*\n\s*WKNavigationDelegate, WKUIDelegate, NSMenuDelegate/);
   assert.equal((swift.match(/NSStatusBar\.system\.statusItem\(/g) || []).length, 1, 'one NSStatusItem');
-  assert.match(swift, /withTitle: "Quit Shall Control Center",\s*action: #selector\(NSApplication\.terminate\(_:\)\),\s*keyEquivalent: "q"/);
+  assert.match(swift, /withTitle: "Quit Vanthor",\s*action: #selector\(NSApplication\.terminate\(_:\)\),\s*keyEquivalent: "q"/);
   assert.match(swift, /withTitle: "Close Window",\s*action: #selector\(NSWindow\.performClose\(_:\)\),\s*keyEquivalent: "w"/);
   assert.match(swift, /NSApp\.mainMenu = mainMenu/);
   assert.match(swift, /applicationShouldTerminateAfterLastWindowClosed[\s\S]*?false/);

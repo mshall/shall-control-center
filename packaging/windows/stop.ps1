@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Shall Control Center - Windows portable clean stop.
+  Vanthor - Windows portable clean stop.
 
 .DESCRIPTION
   Verifies the recorded runtime process (PID + command line) and asks the
@@ -59,7 +59,7 @@ try {
     $LockPath = Join-Path $RunDir 'runtime.lock'
 
     if (-not (Test-Path -LiteralPath $MetadataPath -PathType Leaf)) {
-        Stop-WithMessage 0 'Shall Control Center is not running (no runtime metadata).'
+        Stop-WithMessage 0 'Vanthor is not running (no runtime metadata).'
     }
     $meta = Get-Content -LiteralPath $MetadataPath -Raw -Encoding UTF8 | ConvertFrom-Json
     if (-not $meta -or -not $meta.pid -or -not $meta.controlPort -or -not $meta.token) {
@@ -73,7 +73,7 @@ try {
             $lock = Get-Content -LiteralPath $LockPath -Raw -Encoding UTF8 | ConvertFrom-Json
             if ($lock -and [int]$lock.pid -eq $targetPid) { Remove-Item -LiteralPath $LockPath -Force -ErrorAction SilentlyContinue }
         } catch { }
-        Stop-WithMessage 0 'Shall Control Center is not running (stale runtime metadata removed).'
+        Stop-WithMessage 0 'Vanthor is not running (stale runtime metadata removed).'
     }
 
     $cim = $null
@@ -89,7 +89,7 @@ try {
     }
     if (-not $identityOk) {
         Remove-Item -LiteralPath $MetadataPath -Force -ErrorAction SilentlyContinue
-        Stop-WithMessage 1 ("Refusing to stop PID {0}: its command line is not the Shall Control Center launcher host. Stale metadata was removed." -f $targetPid)
+        Stop-WithMessage 1 ("Refusing to stop PID {0}: its command line is not the Vanthor launcher host. Stale metadata was removed." -f $targetPid)
     }
 
     $requested = $false
@@ -121,7 +121,7 @@ try {
                 if ($lock -and [int]$lock.pid -eq $targetPid) { Remove-Item -LiteralPath $LockPath -Force -ErrorAction SilentlyContinue }
             } catch { }
         }
-        Stop-WithMessage 0 ('Shall Control Center stopped (pid {0}). Logs and data were preserved: {1}' -f $targetPid, $StateRoot)
+        Stop-WithMessage 0 ('Vanthor stopped (pid {0}). Logs and data were preserved: {1}' -f $targetPid, $StateRoot)
     }
 
     if (-not $Force) {
@@ -133,7 +133,7 @@ try {
     $commandLine = ''
     if ($cim) { $commandLine = [string]$cim.CommandLine }
     if (-not $commandLine -or $commandLine.IndexOf('launcher-host.mjs', [System.StringComparison]::OrdinalIgnoreCase) -lt 0) {
-        Stop-WithMessage 1 ("Refusing to force-stop PID {0}: its command line changed and it is no longer the Shall Control Center launcher host." -f $targetPid)
+        Stop-WithMessage 1 ("Refusing to force-stop PID {0}: its command line changed and it is no longer the Vanthor launcher host." -f $targetPid)
     }
     Stop-Process -Id $targetPid -Force -ErrorAction Stop
     Start-Sleep -Milliseconds 800
@@ -141,5 +141,5 @@ try {
     Remove-Item -LiteralPath $LockPath -Force -ErrorAction SilentlyContinue
     Stop-WithMessage 0 ("PID {0} did not stop gracefully and was force-terminated after re-checking its identity. The SQLite WAL is recovered on next start; logs and data were preserved." -f $targetPid)
 } catch {
-    Stop-WithMessage 1 ('Shall Control Center stop failed: ' + $_.Exception.Message)
+    Stop-WithMessage 1 ('Vanthor stop failed: ' + $_.Exception.Message)
 }
