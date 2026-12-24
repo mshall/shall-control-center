@@ -1,0 +1,2627 @@
+{
+  "schema": "shall.evidence.v1",
+  "id": "v10-help-ui-scope-independent-live-audit-2026-12-24",
+  "kind": "v10-help-ui-scope-independent-live-audit",
+  "workstream": "V10 UX-HELP-UI-SCOPE independent live audit (w695 wiring on latest candidate)",
+  "task": "HELP-UI-LIVE-AUDIT",
+  "worker": "w699-help-ui-a11y",
+  "branch": "swarm/help-ui-live-audit",
+  "baseCommit": "314e0471cd92708639e2bb4819e7040c747de2a8",
+  "worktree": ".worktrees/worker-699-help-ui-a11y",
+  "independent": true,
+  "sourceEdits": false,
+  "existingTestsOrPinsEdited": false,
+  "startedAt": "2026-12-24T17:59:10.906Z",
+  "finishedAt": "2026-12-24T17:59:30.425Z",
+  "ok": true,
+  "verdict": "PASS_WITH_FINDINGS",
+  "optInEnv": "SHALL_V10_HELP_UI_SCOPE_AUDIT_LIVE=1",
+  "browser": {
+    "engine": "chromium",
+    "headless": true,
+    "version": "161.0.8219.4",
+    "viewports": [
+      "1440x900 light",
+      "390x844 light",
+      "390x844 dark"
+    ],
+    "locales": [
+      "en",
+      "ar (rtl)"
+    ]
+  },
+  "runtime": {
+    "port": 60143,
+    "db": "temp SQLite file (real migrations)",
+    "dbIsTemp": true,
+    "dataDirIsTemp": true,
+    "schedulerStarted": false,
+    "auth": "gated loopback test IdP only; real Google never contacted",
+    "helpSource": "docs/help/shall-help.v1.json served by the owner-only read-only GET /api/v1/help/* routes"
+  },
+  "owner": {
+    "name": "W699 Help Scope Audit Owner",
+    "email": "w699-help-scope-audit-owner@example.invalid",
+    "subject": "google-sub-w699-help-scope-audit-owner"
+  },
+  "fixture": {
+    "syntheticOnly": true,
+    "projectId": "prj_w699_synthetic_help_scope_audit",
+    "projectName": "W699 Synthetic Help Scope Audit Project",
+    "goalOrPromptSeeded": false,
+    "seededVia": "synthetic runtime.db project row"
+  },
+  "checks": {
+    "signedInOwnerThroughLoopbackIdP": true,
+    "principalIsTheSyntheticOwnerOnly": true,
+    "chatContextRuntimeAnswerHasOneLocalizedMatch": true,
+    "delayedContextShowsLoadingStateWithContextTitleAndStatusNote": true,
+    "chatContextRequestSendsHelpIdWithoutGuessedScreen": true,
+    "contextualRendersLocalizedRuntimeSectionBeforeEmbeddedAnswer": true,
+    "contextualHeadingIsTheLocalizedPureAnswerTitle": true,
+    "lateContextLoadReturnsFocusToContextTitle": true,
+    "contextPersistsEmbeddedAnswer": true,
+    "contextScopeBarNamesHelpIdNoScreenRoleGroup": true,
+    "screenLessScopeBarDoesNotMentionAScreen": true,
+    "dialogIsNamedModalWithDescriptionAndBackgroundInert": true,
+    "contextLoadedAnnouncementInPoliteStatusLiveRegion": true,
+    "helpCenterDomHasNoExternalResourceReferencesOrActiveEmbeds": true,
+    "honestyMatchesLiveStatusReviewedFalse18PendingRedNotPackaged": true,
+    "honestyCopyVisibleAndNeverClaimsFullyReviewed": true,
+    "contextualDeepLinkOpensExactArticleSectionWithFocus": true,
+    "backRestoresContextualScopeAndDataWithoutRefetch": true,
+    "backLeavesFocusOnTheDialogTitleInsideTheModal": true,
+    "escapeClosesClearsAndReturnsFocusToExactComposerTrigger": true,
+    "settingsRouteIsTheCurrentViewForTheAudit": true,
+    "settingsContextRequestCarriesVerifiedScreenSettings": true,
+    "settingsContextScopeBarShowsBothHelpIdAndScreen": true,
+    "settingsContextRendersLocalizedBoundariesSectionFirst": true,
+    "englishContextualAt390LightHasNoHorizontalOverflowOrClipping": true,
+    "runtimeSearchScopeEchoIsPresentAndNarrowerThanUnscoped": true,
+    "scopedSearchSendsHelpIdAndScreenAndRendersOnlyScopedRuntimeRows": true,
+    "scopedSearchKeepsFocusInSearchInputAndAnnouncesCount": true,
+    "clearScopeRerunsSameQueryUnscopedAndRemovesScopeBar": true,
+    "clearScopeAnnouncesScopeCleared": true,
+    "escapeAfterScopedSearchReturnsFocusToTheSettingsTrigger": true,
+    "missingScopeEchoFailsClosedWithhelpScopeMissingAndNoRows": true,
+    "mismatchedScopeEchoFailsClosedWithhelpScopeMismatchAndNoRows": true,
+    "retryAfterMismatchRecoversInTheSameScope": true,
+    "search503ShowsRetryableAlertWithNoRowsAndKeepsTheScope": true,
+    "search503RetryRunsInTheSameScopeAndRecoversRows": true,
+    "invalidSearchScopeEchoShowsNamedAlertWithKeysAndZeroRows": true,
+    "clearScopeFromInvalidSearchRestoresUnscopedSearch": true,
+    "context503ShowsStructuredAlertWithFocusAndKeepsEmbeddedAnswer": true,
+    "context503AnnouncesAssertively": true,
+    "context503RequestStillCarriesTheScopedScreen": true,
+    "contextRetryAfter503LoadsTheLocalizedMatchAndRefocusesTitleInSameScope": true,
+    "invalidContextScopeShowsExplicitAlertWithKeysAndNoInventedMatch": true,
+    "hostileUnknownHashHelpIdRendersAsTextWithNoXssAndEmptyFailClosedState": true,
+    "unknownHashHelpIdSendsOneContextLookupAndNoAutoSearchWidening": true,
+    "clearingScopeFromEmptyContextLeavesNoWideningSearchRequest": true,
+    "unknownValidScopeSearchIsScopedEmptyWithNoWidenedRowsOrRecoveryChips": true,
+    "clearScopeFromScopedEmptyResultsRestoresUnscopedRows": true,
+    "hostileContextPayloadIsFullyEscapedAndNeverExecutes": true,
+    "tabOrderStaysInsideTheDialogCoversEveryStopAndWraps": true,
+    "shiftTabStepsBackwardsAndWrapsFromFirstToLastInsideDialog": true,
+    "escapeAfterKeyboardTabCycleReturnsFocusToSettingsTrigger": true,
+    "arabicContextRequestIsLocalizedAndScreenScoped": true,
+    "arabicContextIsRtlLocalizedFromRuntimeSource": true,
+    "arabicContextDirectionalAttributesAndLocalizedScopeNames": true,
+    "arabicContextAnnouncementIsLocalizedInPoliteLiveRegion": true,
+    "arabicRtlDesktopHasNoHorizontalOverflowOrClipping": true,
+    "arabicRtlContextualAt390LightHasNoHorizontalOverflowOrClipping": true,
+    "arabicScopedSearchSendsBothScopeParamsAndRendersLocalizedRuntimeRows": true,
+    "arabicRtlScopedSearchAt390LightHasNoHorizontalOverflowOrClipping": true,
+    "darkThemeChangesSurfaceTokenAndStillHasNoOverflowOrClippingAt390": true,
+    "arabicDarkHonestyStillReviewedFalse18PendingRedNotPackaged": true,
+    "onlyGetHelpTrafficAndAllFiveReadOnlyHelpPathsExercised": true,
+    "noExternalOriginsContactedDuringTheWholeAudit": true,
+    "noMutatingRequestsAfterHelpUsageStarted": true,
+    "zeroUncaughtPageErrors": true,
+    "noUnexpectedConsoleErrors": true,
+    "helpCenterClearedFromDomAfterFinalClose": true,
+    "blankHashHelpIdObservationRecorded": true
+  },
+  "checkLog": [
+    {
+      "name": "signedInOwnerThroughLoopbackIdP",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "principalIsTheSyntheticOwnerOnly",
+      "ok": true,
+      "detail": "{\"email\":\"w699-help-scope-audit-owner@example.invalid\",\"platformRole\":\"org_owner\"}"
+    },
+    {
+      "name": "chatContextRuntimeAnswerHasOneLocalizedMatch",
+      "ok": true,
+      "detail": "{\"total\":1,\"deepLink\":\"full-admin-access#what\"}"
+    },
+    {
+      "name": "delayedContextShowsLoadingStateWithContextTitleAndStatusNote",
+      "ok": true,
+      "detail": "{\"state\":\"loading\",\"heading\":\"Permission mode\",\"activeId\":null,\"activeInDialog\":false,\"loadingNote\":{\"text\":\"Loading the localized help section…\",\"role\":\"status\"},\"scopeBarPresent\":true,\"scopeHelpId\":\"settings.permissions.mode\",\"scopeScreen\":\"\"}"
+    },
+    {
+      "name": "chatContextRequestSendsHelpIdWithoutGuessedScreen",
+      "ok": true,
+      "detail": "[{\"p\":\"/api/v1/help/context\",\"q\":\"?helpId=settings.permissions.mode&locale=en\"}]"
+    },
+    {
+      "name": "contextualRendersLocalizedRuntimeSectionBeforeEmbeddedAnswer",
+      "ok": true,
+      "detail": "{\"articleTitle\":\"Full Admin Access: what the grant allows and what it never overrides\",\"sectionHeading\":\"The three permission modes\",\"sectionText\":\"There are three permission modes. Auto is policy-bounded and is the default; the server ignores client-supplied escalation. Manual is read/plan/proposal only: state-changing execute prompts become a waiting action proposal. Full Admin Access is an explicit owner-issued grant scoped to one project for a limited time (60 seconds up to 30 days); the server derives the owner identity and binds the grant to the user and project.\",\"deepLinkAttr\":\"full-admin-access#what\",\"articleId\":\"full-admin-access\",\"headingDir\":\"auto\",\"textDir\":\"auto\"}"
+    },
+    {
+      "name": "contextualHeadingIsTheLocalizedPureAnswerTitle",
+      "ok": true,
+      "detail": "{\"heading\":\"Permission mode\",\"expected\":\"Permission mode\"}"
+    },
+    {
+      "name": "lateContextLoadReturnsFocusToContextTitle",
+      "ok": true,
+      "detail": "{\"active\":\"help-context-title\"}"
+    },
+    {
+      "name": "contextPersistsEmbeddedAnswer",
+      "ok": true,
+      "detail": "{\"answerPresent\":true}"
+    },
+    {
+      "name": "contextScopeBarNamesHelpIdNoScreenRoleGroup",
+      "ok": true,
+      "detail": "{\"role\":\"group\",\"ariaLabel\":\"Scope\",\"helpId\":\"settings.permissions.mode\",\"screen\":\"\",\"text\":\"Search is limited to this context · Scope:\\nhelpId settings.permissions.mode\\nSearch all help\",\"clearText\":\"Search all help\",\"clearTag\":\"BUTTON\",\"clearVisible\":true,\"direction\":\"ltr\",\"codeDirs\":[\"ltr\"]}"
+    },
+    {
+      "name": "screenLessScopeBarDoesNotMentionAScreen",
+      "ok": true,
+      "detail": "Search is limited to this context · Scope:\nhelpId settings.permissions.mode\nSearch all help"
+    },
+    {
+      "name": "dialogIsNamedModalWithDescriptionAndBackgroundInert",
+      "ok": true,
+      "detail": "{\"role\":\"dialog\",\"ariaModal\":\"true\",\"labelledby\":\"v3-help-title\",\"labelText\":\"Help Center\",\"describedby\":\"v3-help-honesty\",\"describedExists\":true,\"hostDir\":\"ltr\",\"hostLang\":\"en\"}"
+    },
+    {
+      "name": "contextLoadedAnnouncementInPoliteStatusLiveRegion",
+      "ok": true,
+      "detail": "{\"text\":\"Contextual help loaded: The three permission modes\",\"role\":\"status\",\"live\":\"polite\",\"atomic\":\"true\"}"
+    },
+    {
+      "name": "helpCenterDomHasNoExternalResourceReferencesOrActiveEmbeds",
+      "ok": true,
+      "detail": "{\"refs\":[],\"activeResourceEls\":0}"
+    },
+    {
+      "name": "honestyMatchesLiveStatusReviewedFalse18PendingRedNotPackaged",
+      "ok": true,
+      "detail": "{\"honestyReviewed\":\"false\",\"liveReviewed\":false}"
+    },
+    {
+      "name": "honestyCopyVisibleAndNeverClaimsFullyReviewed",
+      "ok": true,
+      "detail": "Unreviewed baseline\n18 critical articles pending review\nCoverage red\nNot offline-packaged\nv1.4.6"
+    },
+    {
+      "name": "contextualDeepLinkOpensExactArticleSectionWithFocus",
+      "ok": true,
+      "detail": "{\"slug\":\"full-admin-access\",\"target\":\"what\",\"targetId\":\"help-section-full-admin-access-what\",\"activeId\":\"help-section-full-admin-access-what\",\"hash\":\"#help=full-admin-access%23what\",\"heading\":\"Full Admin Access: what the grant allows and what it never overrides\",\"text\":\"The three permission modesThere are three permission modes. Auto is policy-bounded and is the default; the server ignores client-supplied escalation. Manual is read/plan/proposal only: state-changing \"}"
+    },
+    {
+      "name": "backRestoresContextualScopeAndDataWithoutRefetch",
+      "ok": true,
+      "detail": "{\"activeId\":\"v3-help-title\",\"state\":\"ready\",\"scope\":{\"helpId\":\"settings.permissions.mode\",\"screen\":\"\"},\"resolvedBeforeAnswer\":true}"
+    },
+    {
+      "name": "backLeavesFocusOnTheDialogTitleInsideTheModal",
+      "ok": true,
+      "detail": "{\"active\":\"v3-help-title\"}"
+    },
+    {
+      "name": "escapeClosesClearsAndReturnsFocusToExactComposerTrigger",
+      "ok": true,
+      "detail": "{\"hidden\":true,\"hostHtmlLength\":0,\"appInert\":false,\"activeId\":null,\"activeTrigger\":\"settings.permissions.mode\",\"activeInComposer\":true}"
+    },
+    {
+      "name": "settingsRouteIsTheCurrentViewForTheAudit",
+      "ok": true,
+      "detail": "{\"title\":\"Settings\",\"hasPermissionsSection\":true}"
+    },
+    {
+      "name": "settingsContextRequestCarriesVerifiedScreenSettings",
+      "ok": true,
+      "detail": "[\"?helpId=settings.permissions.full-admin&locale=en&screen=settings\"]"
+    },
+    {
+      "name": "settingsContextScopeBarShowsBothHelpIdAndScreen",
+      "ok": true,
+      "detail": "{\"role\":\"group\",\"ariaLabel\":\"Scope\",\"helpId\":\"settings.permissions.full-admin\",\"screen\":\"settings\",\"text\":\"Search is limited to this context · Scope:\\nhelpId settings.permissions.full-admin\\nscreen settings\\nSearch all help\",\"clearText\":\"Search all help\",\"clearTag\":\"BUTTON\",\"clearVisible\":true,\"direction\":\"ltr\",\"codeDirs\":[\"ltr\",\"ltr\"]}"
+    },
+    {
+      "name": "settingsContextRendersLocalizedBoundariesSectionFirst",
+      "ok": true,
+      "detail": "{\"heading\":\"Hard boundaries that remain\",\"deep\":\"full-admin-access#boundaries\"}"
+    },
+    {
+      "name": "englishContextualAt390LightHasNoHorizontalOverflowOrClipping",
+      "ok": true,
+      "detail": "{\"doc\":{\"scrollWidth\":390,\"clientWidth\":390,\"scrollHeight\":25507,\"clientHeight\":844},\"dialog\":{\"left\":0,\"right\":390,\"top\":0,\"bottom\":844,\"width\":390,\"height\":844},\"content\":{\"clientWidth\":390,\"scrollWidth\":390,\"clientHeight\":432,\"scrollHeight\":796},\"scope\":{\"clientWidth\":362,\"scrollWidth\":362,\"clientHeight\":92,\"scrollHeight\":92},\"offenders\":0,\"clipped\":0}"
+    },
+    {
+      "name": "runtimeSearchScopeEchoIsPresentAndNarrowerThanUnscoped",
+      "ok": true,
+      "detail": "{\"scoped\":1,\"unscoped\":3}"
+    },
+    {
+      "name": "scopedSearchSendsHelpIdAndScreenAndRendersOnlyScopedRuntimeRows",
+      "ok": true,
+      "detail": "{\"total\":1,\"rows\":1,\"links\":[\"full-admin-access#what\"],\"titles\":[\"Full Admin Access: what the grant allows and what it never overrides\"],\"scopeBar\":true,\"scopeHelpId\":\"settings.permissions.full-admin\",\"scopeScreen\":\"settings\",\"activeId\":\"v3-help-search\",\"announce\":\"1 results for admin\"}"
+    },
+    {
+      "name": "scopedSearchKeepsFocusInSearchInputAndAnnouncesCount",
+      "ok": true,
+      "detail": "{\"active\":\"v3-help-search\",\"announce\":\"1 results for admin\"}"
+    },
+    {
+      "name": "clearScopeRerunsSameQueryUnscopedAndRemovesScopeBar",
+      "ok": true,
+      "detail": "{\"total\":3,\"rows\":3,\"scopeBar\":false,\"scopeHostText\":\"\",\"activeId\":null,\"activeTag\":\"BODY\",\"activeIsSearch\":false,\"queryInput\":\"admin\",\"announce\":\"3 results for admin\",\"announcements\":[\"Scope cleared — searching all help\",\"3 results for admin\"]}"
+    },
+    {
+      "name": "clearScopeAnnouncesScopeCleared",
+      "ok": true,
+      "detail": "[\"Scope cleared — searching all help\",\"3 results for admin\"]"
+    },
+    {
+      "name": "escapeAfterScopedSearchReturnsFocusToTheSettingsTrigger",
+      "ok": true,
+      "detail": "settings.permissions.full-admin"
+    },
+    {
+      "name": "missingScopeEchoFailsClosedWithhelpScopeMissingAndNoRows",
+      "ok": true,
+      "detail": "{\"status\":\"200\",\"code\":\"help/scope-missing\",\"role\":\"alert\",\"text\":\"Search failed\\n\\nThe scoped help search response did not include its scope; results were withheld.\\n\\nRemedy: Try again. If the problem continues, check the runtime logs.\\n\\nRetry\",\"rows\":0,\"resultsList\":false,\"scopeBar\":true,\"retry\":true,\"announce\":\"Help could not be loaded\"}"
+    },
+    {
+      "name": "mismatchedScopeEchoFailsClosedWithhelpScopeMismatchAndNoRows",
+      "ok": true,
+      "detail": "{\"status\":\"200\",\"code\":\"help/scope-mismatch\",\"role\":\"alert\",\"text\":\"Search failed\\n\\nThe scoped help search response did not confirm the requested scope; results were withheld.\\n\\nRemedy: Try again. If the problem continues, check the runtime logs.\\n\\nRetry\",\"rows\":0,\"resultsList\":false,\"scopeBar\":true,\"retry\":true}"
+    },
+    {
+      "name": "retryAfterMismatchRecoversInTheSameScope",
+      "ok": true,
+      "detail": "{\"total\":1,\"rows\":1,\"scopeHelpId\":\"settings.permissions.full-admin\",\"scopeScreen\":\"settings\"}"
+    },
+    {
+      "name": "search503ShowsRetryableAlertWithNoRowsAndKeepsTheScope",
+      "ok": true,
+      "detail": "{\"status\":\"503\",\"code\":\"help/source-unavailable\",\"role\":\"alert\",\"text\":\"Search failed\\n\\nhelp source unavailable\\n\\nRemedy: Restore the help source file (docs/help/shall-help.v1.json) in the runtime checkout, restart the local runtime, then retry.\\n\\nRetry\",\"rows\":0,\"resultsList\":false,\"retry\":true,\"scopeBar\":true,\"scopeHelpId\":\"settings.permissions.full-admin\",\"scopeScreen\":\"settings\"}"
+    },
+    {
+      "name": "search503RetryRunsInTheSameScopeAndRecoversRows",
+      "ok": true,
+      "detail": "{\"total\":1,\"rows\":1,\"scopeHelpId\":\"settings.permissions.full-admin\",\"scopeScreen\":\"settings\",\"query\":\"grant\"}"
+    },
+    {
+      "name": "invalidSearchScopeEchoShowsNamedAlertWithKeysAndZeroRows",
+      "ok": true,
+      "detail": "{\"role\":\"alert\",\"text\":\"This help scope is not valid\\n\\nThe requested help scope was rejected. Nothing was searched outside that scope.\\n\\nInvalid scope keys: helpId\\n\\nSearch all help\",\"invalidKeysVisible\":true,\"rows\":0,\"resultsList\":false,\"clearButton\":true,\"scopeBar\":true}"
+    },
+    {
+      "name": "clearScopeFromInvalidSearchRestoresUnscopedSearch",
+      "ok": true,
+      "detail": "{\"total\":20,\"scopeBar\":false,\"activeId\":null}"
+    },
+    {
+      "name": "context503ShowsStructuredAlertWithFocusAndKeepsEmbeddedAnswer",
+      "ok": true,
+      "detail": "{\"status\":\"503\",\"code\":\"help/source-unavailable\",\"active\":true,\"state\":\"error\"}"
+    },
+    {
+      "name": "context503AnnouncesAssertively",
+      "ok": true,
+      "detail": "{\"role\":\"alert\",\"live\":\"assertive\",\"text\":\"Help is unavailable\"}"
+    },
+    {
+      "name": "context503RequestStillCarriesTheScopedScreen",
+      "ok": true,
+      "detail": "[\"?helpId=settings.permissions.full-admin&locale=en&screen=settings\"]"
+    },
+    {
+      "name": "contextRetryAfter503LoadsTheLocalizedMatchAndRefocusesTitleInSameScope",
+      "ok": true,
+      "detail": "{\"active\":\"help-context-title\",\"state\":\"ready\",\"req\":2}"
+    },
+    {
+      "name": "invalidContextScopeShowsExplicitAlertWithKeysAndNoInventedMatch",
+      "ok": true,
+      "detail": "{\"state\":\"invalid\",\"role\":\"alert\",\"text\":\"The runtime rejected the help scope; nothing was widened to all help.\\n\\nInvalid scope keys: helpId\\n\\nSearch all help\",\"invalidKeysVisible\":true,\"matchExists\":false,\"embeddedAnswer\":true,\"scopeBar\":true,\"clearInContext\":true,\"heading\":\"Full Admin hard boundaries\"}"
+    },
+    {
+      "name": "hostileUnknownHashHelpIdRendersAsTextWithNoXssAndEmptyFailClosedState",
+      "ok": true,
+      "detail": "{\"state\":\"empty\",\"helpIdAttr\":\"<img src=x onerror=window.__w699HashXss=1>\",\"heading\":\"No help topic is mapped to this control yet.\",\"emptyText\":\"No help topic is mapped to this control yet. The scope was not widened to all help.\",\"matchExists\":false,\"scopeBar\":true,\"scopeCodeText\":\"<img src=x onerror=window.__w699HashXss=1>\",\"scopeHelpId\":\"<img src=x onerror=window.__w699HashXss=1>\",\"scopeCodeIsHostileLiteral\":true,\"imgOrScriptCount\":0,\"hashXssFlag\":null,\"clearInContext\":true,\"dialogDir\":\"ltr\"}"
+    },
+    {
+      "name": "unknownHashHelpIdSendsOneContextLookupAndNoAutoSearchWidening",
+      "ok": true,
+      "detail": "\"?helpId=%3Cimg+src%3Dx+onerror%3Dwindow.__w699HashXss%3D1%3E&locale=en\""
+    },
+    {
+      "name": "clearingScopeFromEmptyContextLeavesNoWideningSearchRequest",
+      "ok": true,
+      "detail": "no search request issued with empty query"
+    },
+    {
+      "name": "unknownValidScopeSearchIsScopedEmptyWithNoWidenedRowsOrRecoveryChips",
+      "ok": true,
+      "detail": "{\"text\":\"No help in this scope\\n\\nThis context has no matching help. The search was not widened to all help — clear the scope to search everything. admin\\n\\nScope: helpId=<img src=x onerror=window.__w699HashXss=1>\\n\\nSearch all help\",\"emptyScope\":true,\"resultsList\":false,\"rows\":0,\"recoveryChips\":0,\"recoveryRelated\":0,\"clear\":true,\"scopeBar\":true}"
+    },
+    {
+      "name": "clearScopeFromScopedEmptyResultsRestoresUnscopedRows",
+      "ok": true,
+      "detail": "{\"total\":3,\"rows\":3,\"scopeBar\":false,\"activeId\":null}"
+    },
+    {
+      "name": "hostileContextPayloadIsFullyEscapedAndNeverExecutes",
+      "ok": true,
+      "detail": "{\"xssFlag\":null,\"imgCount\":0,\"articleTitleText\":\"<img src=x onerror=\\\"window.__w699Xss=1\\\">Evil Article\",\"headingText\":\"<script>window.__w699Xss=2</script>Evil Heading\",\"sectionText\":\"<b onmouseover=\\\"window.__w699Xss=3\\\">Evil Body</b>\",\"deepLinkAttr\":\"evil#\\\"><img src=x onerror=\\\"window.__w699Xss=4\\\">\",\"linkAttr\":\"evil#\\\"><img src=x onerror=\\\"window.__w699Xss=4\\\">\",\"resolvedExists\":true}"
+    },
+    {
+      "name": "tabOrderStaysInsideTheDialogCoversEveryStopAndWraps",
+      "ok": true,
+      "detail": "{\"count\":37,\"indices\":[35,36,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36],\"wrapsForward\":true,\"coversAllStops\":true}"
+    },
+    {
+      "name": "shiftTabStepsBackwardsAndWrapsFromFirstToLastInsideDialog",
+      "ok": true,
+      "detail": "{\"shiftTab\":{\"idx\":35,\"inDialog\":true,\"tag\":\"BUTTON\"},\"shiftTabWrap\":{\"idx\":36,\"inDialog\":true,\"tag\":\"BUTTON\"},\"count\":37}"
+    },
+    {
+      "name": "escapeAfterKeyboardTabCycleReturnsFocusToSettingsTrigger",
+      "ok": true,
+      "detail": "{\"trigger\":\"settings.permissions.full-admin\",\"inDialog\":false}"
+    },
+    {
+      "name": "arabicContextRequestIsLocalizedAndScreenScoped",
+      "ok": true,
+      "detail": "[\"?helpId=settings.permissions.full-admin&locale=ar&screen=settings\"]"
+    },
+    {
+      "name": "arabicContextIsRtlLocalizedFromRuntimeSource",
+      "ok": true,
+      "detail": "{\"heading\":\"حدود الوصول الكامل Admin\",\"dir\":\"rtl\"}"
+    },
+    {
+      "name": "arabicContextDirectionalAttributesAndLocalizedScopeNames",
+      "ok": true,
+      "detail": "{\"scopeDir\":\"rtl\",\"label\":\"النطاق\",\"dirs\":[\"ltr\",\"ltr\"]}"
+    },
+    {
+      "name": "arabicContextAnnouncementIsLocalizedInPoliteLiveRegion",
+      "ok": true,
+      "detail": "{\"text\":\"تم تحميل المساعدة السياقية: الحدود الصارمة الباقية\",\"role\":\"status\",\"live\":\"polite\",\"atomic\":\"true\"}"
+    },
+    {
+      "name": "arabicRtlDesktopHasNoHorizontalOverflowOrClipping",
+      "ok": true,
+      "detail": "{\"doc\":{\"scrollWidth\":1440,\"clientWidth\":1440,\"scrollHeight\":15572,\"clientHeight\":900},\"offenders\":0,\"clipped\":0}"
+    },
+    {
+      "name": "arabicRtlContextualAt390LightHasNoHorizontalOverflowOrClipping",
+      "ok": true,
+      "detail": "{\"doc\":{\"scrollWidth\":390,\"clientWidth\":390,\"scrollHeight\":25463,\"clientHeight\":844},\"dialog\":{\"left\":0,\"right\":390,\"top\":0,\"bottom\":844,\"width\":390,\"height\":844},\"offenders\":0,\"clipped\":0}"
+    },
+    {
+      "name": "arabicScopedSearchSendsBothScopeParamsAndRendersLocalizedRuntimeRows",
+      "ok": true,
+      "detail": "{\"total\":1,\"rows\":1,\"titles\":[\"صلاحية الأدمن الكامل: اللي بتسمح بيه واللي عمرها ما تتجاوزه\"],\"links\":[\"full-admin-access#what\"],\"scopeBar\":true,\"text\":\"1 نتيجة عن “admin”\\n\\nصلاحية الأدمن الكامل: اللي بتسمح بيه واللي عمرها ما تتجاوزه\\nالأمان والحدود › أوضاع الصلاحية الثلاثة\\n\\n…تغيّر الحالة بتتحول لاقتراح إجراء في waiting. الأدمن الكامل (Full Admin Access) اعتماد صريح من المالك، محدود بمشروع واحد ولمدة محدودة (من 60 ثانية لحد 30 يوم)؛ السيرفر بيجيب هوية\",\"announce\":\"1 نتيجة عن admin\"}"
+    },
+    {
+      "name": "arabicRtlScopedSearchAt390LightHasNoHorizontalOverflowOrClipping",
+      "ok": true,
+      "detail": "{\"doc\":{\"scrollWidth\":390,\"clientWidth\":390,\"scrollHeight\":25463,\"clientHeight\":844},\"dialog\":{\"left\":0,\"right\":390,\"top\":0,\"bottom\":844,\"width\":390,\"height\":844},\"content\":{\"clientWidth\":390,\"scrollWidth\":390,\"clientHeight\":430,\"scrollHeight\":430},\"scope\":{\"clientWidth\":362,\"scrollWidth\":362,\"clientHeight\":92,\"scrollHeight\":92},\"offenders\":0,\"clipped\":0}"
+    },
+    {
+      "name": "darkThemeChangesSurfaceTokenAndStillHasNoOverflowOrClippingAt390",
+      "ok": true,
+      "detail": "{\"lightDialogBg\":\"rgb(255, 253, 248)\",\"darkDialogBg\":\"rgb(33, 30, 26)\",\"offenders\":0,\"clipped\":0}"
+    },
+    {
+      "name": "arabicDarkHonestyStillReviewedFalse18PendingRedNotPackaged",
+      "ok": true,
+      "detail": "{\"reviewed\":\"false\",\"pending\":\"18\",\"coverage\":\"red\",\"offline\":\"false\",\"text\":\"أساس غير مُراجع\\n18 مقالاً حرجاً بانتظار المراجعة\\nالتغطية حمراء\\nغير مُضمَّن للعمل دون اتصال\\nv1.4.6\"}"
+    },
+    {
+      "name": "onlyGetHelpTrafficAndAllFiveReadOnlyHelpPathsExercised",
+      "ok": true,
+      "detail": "{\"total\":52,\"methods\":[\"GET\"],\"paths\":[\"/api/v1/help/article\",\"/api/v1/help/bundle\",\"/api/v1/help/context\",\"/api/v1/help/search\",\"/api/v1/help/status\"],\"contextRequests\":15,\"searchRequests\":15}"
+    },
+    {
+      "name": "noExternalOriginsContactedDuringTheWholeAudit",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "noMutatingRequestsAfterHelpUsageStarted",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "zeroUncaughtPageErrors",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "noUnexpectedConsoleErrors",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "helpCenterClearedFromDomAfterFinalClose",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "blankHashHelpIdObservationRecorded",
+      "ok": true,
+      "detail": "{\"state\":\"loading\",\"heading\":\"جارٍ تحميل المساعدة…\",\"loadingNote\":\"جارٍ تحميل قسم المساعدة المترجم…\",\"scopeBar\":false,\"retryButton\":false,\"errorBlock\":false,\"clearButton\":false,\"activeId\":\"help-context-title\"}"
+    }
+  ],
+  "findings": [
+    {
+      "id": "W699-SCOPE-AUDIT-F1",
+      "severity": "low",
+      "area": "keyboard focus after \"Search all help\" clear with an active query",
+      "title": "Clearing the scope with an active query drops focus to <body> instead of the search input",
+      "detail": "After clicking the scope-bar \"Search all help\" while \"admin\" was in the search box and results were showing, document.activeElement was BODY (not #v3-help-search). The bar disappears and the unscoped request/result render work; the clicked clear button is removed with the scope host innerHTML, and the query branch of helpClearScope() returns helpRunSearch(query) without a helpFocus('#v3-help-search') call (the no-query branch does focus it).",
+      "observed": {
+        "total": 3,
+        "rows": 3,
+        "scopeBar": false,
+        "scopeHostText": "",
+        "activeId": null,
+        "activeTag": "BODY",
+        "activeIsSearch": false,
+        "queryInput": "admin",
+        "announce": "3 results for admin",
+        "announcements": [
+          "Scope cleared — searching all help",
+          "3 results for admin"
+        ]
+      },
+      "lineRefs": [
+        "apps/local-runtime/src/v3-client.js:32681-32691 (helpClearScope; query branch returns helpRunSearch without focus)",
+        "apps/local-runtime/src/v3-client.js:32328-32329 (helpRefresh replaces scopeHost.innerHTML)"
+      ],
+      "expected": "Documented in docs/implementation/workstreams/v10-ux-help-ui-scope.md: \"Clearing re-runs the current query unscoped; focus goes to the search input; the bar disappears.\"",
+      "remedy": "After the clear-scope query branch completes (or immediately after helpRefresh), call helpFocus(\"#v3-help-search\") so keyboard focus is not lost to <body> when the clear button it was on is removed."
+    },
+    {
+      "id": "W699-SCOPE-AUDIT-F2",
+      "severity": "medium",
+      "area": "contextual invalid/empty/error \"Search all help\" clear-scope action",
+      "title": "In contextual invalid-scope state, \"Search all help\" clears only the scope: the invalid alert remains, the scope bar disappears, and the remaining clear button is inert",
+      "detail": "After clicking the in-context \"Search all help\" button (scope null; query empty) the dialog stayed data-help-context-state=\"invalid\" with the invalid alert still visible; the scope bar is gone and one data-help-scope-clear button remains, but a second click changed nothing and issued no request (helpClearScope returns early when !s.scope). Observed after first click: {\"state\":\"invalid\",\"scopeBar\":false,\"invalidBlock\":true,\"text\":\"Contextual help — read only\\n\\nFull Admin hard boundaries\\n\\nThe runtime rejected the help scope; nothing was widened to all help.\\n\\nInvalid scope keys: helpId\\n\\nSearch all help\\n\\nFull Admin is an explicit, time-bound grant for\",\"clearButtons\":1,\"activeId\":\"v3-help-search\",\"activeTag\":\"INPUT\"}; after second click: {\"state\":\"invalid\",\"scopeBar\":false,\"invalidBlock\":true,\"clearButtons\":1}; requests after clicks: [].",
+      "observed": {
+        "afterFirstClick": {
+          "state": "invalid",
+          "scopeBar": false,
+          "invalidBlock": true,
+          "text": "Contextual help — read only\n\nFull Admin hard boundaries\n\nThe runtime rejected the help scope; nothing was widened to all help.\n\nInvalid scope keys: helpId\n\nSearch all help\n\nFull Admin is an explicit, time-bound grant for",
+          "clearButtons": 1,
+          "activeId": "v3-help-search",
+          "activeTag": "INPUT"
+        },
+        "afterSecondClick": {
+          "state": "invalid",
+          "scopeBar": false,
+          "invalidBlock": true,
+          "clearButtons": 1
+        }
+      },
+      "lineRefs": [
+        "apps/local-runtime/src/v3-client.js:32681-32691 (helpClearScope: only sets scope=null and refresh when query is empty)",
+        "apps/local-runtime/src/v3-client.js:32238-32245 (contextual invalid branch keeps rendering on contextData.scopeInvalid)",
+        "apps/local-runtime/src/v3-client.js:32174 (clear-scope button in context error offers the same data-help-scope-clear action)",
+        "apps/local-runtime/src/v3-client.js:32237 (empty contextual state clear-scope action)"
+      ],
+      "expected": "The button is labelled \"Search all help\" (helpT clearScope) in the invalid/empty/error contextual states. It should produce a usable all-help state (e.g. unscoped home/search resets contextData/contextError, clears the invalid block) or the action should be distinct/unavailable; a second click should not be a silent no-op.",
+      "remedy": "Treat clear-scope without a query from contextual invalid/empty/error as leaving the contextual state: reset contextData/contextError, set view home (or rerun an unscoped search if query is non-empty), refresh and focus the search input/dialog title. Or make the in-context action run an unscoped home/search instead of only nulling scope."
+    },
+    {
+      "id": "W699-SCOPE-AUDIT-F2-empty",
+      "severity": "medium",
+      "area": "contextual empty \"Search all help\" clear-scope action",
+      "title": "In the contextual empty state, \"Search all help\" only removes the scope bar; the \"No help topic is mapped\" empty card remains and the remaining clear button is inert",
+      "detail": "Unknown helpId via #help-id= opened data-help-context-state=\"empty\" with a \"Search all help\" button. Clicking it removed the scope bar but the empty card persisted ({\"state\":\"empty\",\"scopeBar\":false,\"emptyBlock\":true,\"clearButtons\":1,\"activeId\":\"v3-help-search\"}); with no query helpClearScope() only nulls scope and refreshes. The same in-context button then early-returns until a search query is typed.",
+      "observed": {
+        "state": "empty",
+        "scopeBar": false,
+        "emptyBlock": true,
+        "clearButtons": 1,
+        "activeId": "v3-help-search"
+      },
+      "lineRefs": [
+        "apps/local-runtime/src/v3-client.js:32681-32691 (helpClearScope)",
+        "apps/local-runtime/src/v3-client.js:32230-32237 (empty contextual branch)"
+      ],
+      "expected": "The action labelled \"Search all help\" should take the user to a usable unscoped all-help state (home or an unscoped search), not leave an empty scoped-mode card with a different label.",
+      "remedy": "On clear-scope from contextual empty/invalid/error, leave the contextual view and reset contextData/contextError (or rerun an unscoped search when a query exists) so the UI offers all help; then focus the search input."
+    },
+    {
+      "id": "W699-SCOPE-AUDIT-F3",
+      "severity": "low",
+      "area": "invalid (whitespace-only) #help-id= never resolves",
+      "title": "A whitespace-only #help-id= lands in a permanent contextual \"loading\" state with no request, no error and no Retry",
+      "detail": "Opening http://127.0.0.1:60143/v3?workspaceId=w_356524b3881ae026&projectId=prj_w699_synthetic_help_scope_audit&experience=chat&view=chat&audit=blank#help-id=%20%20 left data-help-context-state=\"loading\" after 1.5 s, with the loading note \"جارٍ تحميل قسم المساعدة المترجم…\", no scope bar, no error and no Retry; no /api/v1/help/context request was made (delta 0). helpScopeForHelpId trims a blank id to null, anyway openHelpCenter set contextLoading=true, and loadHelpContext's trimmed empty id returns before issuing a request or clearing the loading flag.",
+      "observed": {
+        "state": "loading",
+        "heading": "جارٍ تحميل المساعدة…",
+        "loadingNote": "جارٍ تحميل قسم المساعدة المترجم…",
+        "scopeBar": false,
+        "retryButton": false,
+        "errorBlock": false,
+        "clearButton": false,
+        "activeId": "help-context-title",
+        "contextRequestsDelta": 0
+      },
+      "lineRefs": [
+        "apps/local-runtime/src/v3-client.js:32822 (openHelpCenter sets contextLoading=true for any truthy helpId)",
+        "apps/local-runtime/src/v3-client.js:32521-32525 (loadHelpContext: const id=trim(); if(!id) return before loading reset)",
+        "apps/local-runtime/src/v3-client.js:31917-31920 (helpScopeForHelpId trims a blank id to null)"
+      ],
+      "expected": "A supplied-but-invalid (blank) scope should fail closed with an explicit invalid/empty state and a recovery action (like the invalid scope echo), never a stranded loading state.",
+      "remedy": "In openHelpCenter (or loadHelpContext), trim-and-validate the helpId before setting contextLoading; for a blank value render the invalid-scope error with clear-scope, or ignore the hash open entirely."
+    }
+  ],
+  "sections": {
+    "contextLoading": {
+      "state": "loading",
+      "heading": "Permission mode",
+      "activeId": null,
+      "activeInDialog": false,
+      "loadingNote": {
+        "text": "Loading the localized help section…",
+        "role": "status"
+      },
+      "scopeBarPresent": true,
+      "scopeHelpId": "settings.permissions.mode",
+      "scopeScreen": ""
+    },
+    "contextualChat": {
+      "hostHidden": false,
+      "state": "ready",
+      "helpIdAttr": "settings.permissions.mode",
+      "heading": "Permission mode",
+      "headingTag": "H2",
+      "activeId": "help-context-title",
+      "activeTag": "H2",
+      "activeInDialog": true,
+      "activeIsContextError": false,
+      "resolved": {
+        "articleTitle": "Full Admin Access: what the grant allows and what it never overrides",
+        "sectionHeading": "The three permission modes",
+        "sectionText": "There are three permission modes. Auto is policy-bounded and is the default; the server ignores client-supplied escalation. Manual is read/plan/proposal only: state-changing execute prompts become a waiting action proposal. Full Admin Access is an explicit owner-issued grant scoped to one project for a limited time (60 seconds up to 30 days); the server derives the owner identity and binds the grant to the user and project.",
+        "deepLinkAttr": "full-admin-access#what",
+        "articleId": "full-admin-access",
+        "headingDir": "auto",
+        "textDir": "auto"
+      },
+      "resolvedBeforeAnswer": true,
+      "answerText": "Permission mode sets the widest actions an agent may take without asking. Manual permits reading, planning and proposals; Auto allows policy-bounded actions.",
+      "answerPresent": true,
+      "linkAttr": "full-admin-access#what",
+      "scope": {
+        "role": "group",
+        "ariaLabel": "Scope",
+        "helpId": "settings.permissions.mode",
+        "screen": "",
+        "text": "Search is limited to this context · Scope:\nhelpId settings.permissions.mode\nSearch all help",
+        "clearText": "Search all help",
+        "clearTag": "BUTTON",
+        "clearVisible": true,
+        "direction": "ltr",
+        "codeDirs": [
+          "ltr"
+        ]
+      },
+      "announce": {
+        "text": "Contextual help loaded: The three permission modes",
+        "role": "status",
+        "live": "polite",
+        "atomic": "true"
+      },
+      "dialog": {
+        "role": "dialog",
+        "ariaModal": "true",
+        "labelledby": "v3-help-title",
+        "labelText": "Help Center",
+        "describedby": "v3-help-honesty",
+        "describedExists": true,
+        "hostDir": "ltr",
+        "hostLang": "en"
+      },
+      "appInert": true,
+      "imgOrScriptCount": 0,
+      "xssFlags": {
+        "xss": null,
+        "hashXss": null
+      }
+    },
+    "helpDomExternal": {
+      "refs": [],
+      "activeResourceEls": 0
+    },
+    "honesty": {
+      "liveStatus": {
+        "reviewed": false,
+        "pendingReview": 18,
+        "coverageStatus": "red",
+        "offlinePackaged": false
+      },
+      "honestyUi": {
+        "textBook": "Unreviewed baseline\n18 critical articles pending review\nCoverage red\nNot offline-packaged\nv1.4.6",
+        "reviewed": "false",
+        "pending": "18",
+        "coverage": "red",
+        "offline": "false",
+        "hidden": false,
+        "dialogText": "?\nHelp Center\n\nLocal, read-only guide for this runtime — it never runs an action.\n\nAll help\n✕\nUnreviewed baseline\n18 critical articles pending review\nCoverage red\nNot offline-packaged\nv1.4.6\nDATA AND RECOVERY\nBackup, verify and restore safely\n●\nContext Quality: read persisted state, never auto-apply"
+      }
+    },
+    "deepLink": {
+      "slug": "full-admin-access",
+      "target": "what",
+      "targetId": "help-section-full-admin-access-what",
+      "activeId": "help-section-full-admin-access-what",
+      "hash": "#help=full-admin-access%23what",
+      "heading": "Full Admin Access: what the grant allows and what it never overrides",
+      "text": "The three permission modesThere are three permission modes. Auto is policy-bounded and is the default; the server ignores client-supplied escalation. Manual is read/plan/proposal only: state-changing "
+    },
+    "backToContext": {
+      "activeId": "v3-help-title",
+      "state": "ready",
+      "scope": {
+        "helpId": "settings.permissions.mode",
+        "screen": ""
+      },
+      "resolvedBeforeAnswer": true
+    },
+    "escape": {
+      "hidden": true,
+      "hostHtmlLength": 0,
+      "appInert": false,
+      "activeId": null,
+      "activeTrigger": "settings.permissions.mode",
+      "activeInComposer": true
+    },
+    "contextualSettings": {
+      "hostHidden": false,
+      "state": "ready",
+      "helpIdAttr": "settings.permissions.full-admin",
+      "heading": "Full Admin hard boundaries",
+      "headingTag": "H2",
+      "activeId": "help-context-title",
+      "activeTag": "H2",
+      "activeInDialog": true,
+      "activeIsContextError": false,
+      "resolved": {
+        "articleTitle": "Full Admin Access: what the grant allows and what it never overrides",
+        "sectionHeading": "Hard boundaries that remain",
+        "sectionText": "Full Admin Access is not a universal override. It does not disable spending authorization, provider policy, data classification and the guard for RESTRICTED content, explicit model constraints, project isolation, or production deployment gates. Re-checks happen before the run, before dispatch and at local model turns. Remote Control scopes never include Full Admin. If a boundary blocks the work, grant or change only that specific thing within policy; do not expect Full Admin to bypass it.",
+        "deepLinkAttr": "full-admin-access#boundaries",
+        "articleId": "full-admin-access",
+        "headingDir": "auto",
+        "textDir": "auto"
+      },
+      "resolvedBeforeAnswer": true,
+      "answerText": "Full Admin is an explicit, time-bound grant for specific non-governance actions inside one workspace or project. It never crosses a boundary, never grants governance, and never bypasses approvals, spending rules or policy.",
+      "answerPresent": true,
+      "linkAttr": "full-admin-access#boundaries",
+      "scope": {
+        "role": "group",
+        "ariaLabel": "Scope",
+        "helpId": "settings.permissions.full-admin",
+        "screen": "settings",
+        "text": "Search is limited to this context · Scope:\nhelpId settings.permissions.full-admin\nscreen settings\nSearch all help",
+        "clearText": "Search all help",
+        "clearTag": "BUTTON",
+        "clearVisible": true,
+        "direction": "ltr",
+        "codeDirs": [
+          "ltr",
+          "ltr"
+        ]
+      },
+      "announce": {
+        "text": "Contextual help loaded: Hard boundaries that remain",
+        "role": "status",
+        "live": "polite",
+        "atomic": "true"
+      },
+      "dialog": {
+        "role": "dialog",
+        "ariaModal": "true",
+        "labelledby": "v3-help-title",
+        "labelText": "Help Center",
+        "describedby": "v3-help-honesty",
+        "describedExists": true,
+        "hostDir": "ltr",
+        "hostLang": "en"
+      },
+      "appInert": true,
+      "imgOrScriptCount": 0,
+      "xssFlags": {
+        "xss": null,
+        "hashXss": null
+      }
+    },
+    "mobileEnContextual": {
+      "viewport": {
+        "w": 390,
+        "h": 844
+      },
+      "doc": {
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "scrollHeight": 25507,
+        "clientHeight": 844
+      },
+      "dialogRect": {
+        "left": 0,
+        "right": 390,
+        "top": 0,
+        "bottom": 844,
+        "width": 390,
+        "height": 844
+      },
+      "dialog": {
+        "clientWidth": 390,
+        "scrollWidth": 390,
+        "clientHeight": 844,
+        "scrollHeight": 844
+      },
+      "content": {
+        "clientWidth": 390,
+        "scrollWidth": 390,
+        "clientHeight": 432,
+        "scrollHeight": 796
+      },
+      "scope": {
+        "clientWidth": 362,
+        "scrollWidth": 362,
+        "clientHeight": 92,
+        "scrollHeight": 92
+      },
+      "offenders": [],
+      "offenderCount": 0,
+      "clipped": [],
+      "clippedCount": 0
+    },
+    "scopedSearch": {
+      "ui": {
+        "total": 1,
+        "rows": 1,
+        "links": [
+          "full-admin-access#what"
+        ],
+        "titles": [
+          "Full Admin Access: what the grant allows and what it never overrides"
+        ],
+        "scopeBar": true,
+        "scopeHelpId": "settings.permissions.full-admin",
+        "scopeScreen": "settings",
+        "activeId": "v3-help-search",
+        "announce": "1 results for admin"
+      },
+      "requests": [
+        "?q=admin&locale=en&limit=8&helpId=settings.permissions.full-admin&screen=settings"
+      ],
+      "expectedLinks": [
+        "full-admin-access#what"
+      ],
+      "expectedTitles": [
+        "Full Admin Access: what the grant allows and what it never overrides"
+      ]
+    },
+    "clearScopeAfterQuery": {
+      "ui": {
+        "total": 3,
+        "rows": 3,
+        "scopeBar": false,
+        "scopeHostText": "",
+        "activeId": null,
+        "activeTag": "BODY",
+        "activeIsSearch": false,
+        "queryInput": "admin",
+        "announce": "3 results for admin",
+        "announcements": [
+          "Scope cleared — searching all help",
+          "3 results for admin"
+        ]
+      },
+      "requests": [
+        "?q=admin&locale=en&limit=8"
+      ]
+    },
+    "scopeMissing": {
+      "status": "200",
+      "code": "help/scope-missing",
+      "role": "alert",
+      "text": "Search failed\n\nThe scoped help search response did not include its scope; results were withheld.\n\nRemedy: Try again. If the problem continues, check the runtime logs.\n\nRetry",
+      "rows": 0,
+      "resultsList": false,
+      "scopeBar": true,
+      "retry": true,
+      "announce": "Help could not be loaded"
+    },
+    "scopeMismatch": {
+      "status": "200",
+      "code": "help/scope-mismatch",
+      "role": "alert",
+      "text": "Search failed\n\nThe scoped help search response did not confirm the requested scope; results were withheld.\n\nRemedy: Try again. If the problem continues, check the runtime logs.\n\nRetry",
+      "rows": 0,
+      "resultsList": false,
+      "scopeBar": true,
+      "retry": true
+    },
+    "scopeMismatchRetry": {
+      "ui": {
+        "total": 1,
+        "rows": 1,
+        "scopeHelpId": "settings.permissions.full-admin",
+        "scopeScreen": "settings"
+      },
+      "requests": [
+        "?q=admin&locale=en&limit=8&helpId=settings.permissions.full-admin&screen=settings"
+      ]
+    },
+    "search503": {
+      "status": "503",
+      "code": "help/source-unavailable",
+      "role": "alert",
+      "text": "Search failed\n\nhelp source unavailable\n\nRemedy: Restore the help source file (docs/help/shall-help.v1.json) in the runtime checkout, restart the local runtime, then retry.\n\nRetry",
+      "rows": 0,
+      "resultsList": false,
+      "retry": true,
+      "scopeBar": true,
+      "scopeHelpId": "settings.permissions.full-admin",
+      "scopeScreen": "settings"
+    },
+    "search503Retry": {
+      "ui": {
+        "total": 1,
+        "rows": 1,
+        "scopeHelpId": "settings.permissions.full-admin",
+        "scopeScreen": "settings",
+        "query": "grant"
+      },
+      "requests": [
+        "?q=grant&locale=en&limit=8&helpId=settings.permissions.full-admin&screen=settings"
+      ]
+    },
+    "scopeInvalidSearch": {
+      "role": "alert",
+      "text": "This help scope is not valid\n\nThe requested help scope was rejected. Nothing was searched outside that scope.\n\nInvalid scope keys: helpId\n\nSearch all help",
+      "invalidKeysVisible": true,
+      "rows": 0,
+      "resultsList": false,
+      "clearButton": true,
+      "scopeBar": true
+    },
+    "scopeInvalidSearchClear": {
+      "ui": {
+        "total": 20,
+        "scopeBar": false,
+        "activeId": null
+      },
+      "requests": [
+        "?q=settings&locale=en&limit=8"
+      ]
+    },
+    "context503": {
+      "state": "error",
+      "status": "503",
+      "code": "help/source-unavailable",
+      "reason": "source-missing",
+      "role": "alert",
+      "text": "The contextual help lookup failed\n\nhelp source unavailable\n\nHTTP\n503\nCode\nhelp/source-unavailable\nReason\nsource-missing\n\nRemedy: Restore the help source file (docs/help/shall-help.v1.json) in the runtime checkout, restart the local runtime, then retry.\n\nRetry\nSearch all help",
+      "tabindex": "-1",
+      "activeIsError": true,
+      "activeId": null,
+      "embeddedAnswer": true,
+      "matchExists": false,
+      "scopeBar": true,
+      "scopeHelpId": "settings.permissions.full-admin",
+      "scopeScreen": "settings",
+      "retry": true,
+      "clearScope": true,
+      "announce": {
+        "role": "alert",
+        "live": "assertive",
+        "text": "Help is unavailable"
+      },
+      "rows": 0
+    },
+    "context503Retry": {
+      "hostHidden": false,
+      "state": "ready",
+      "helpIdAttr": "settings.permissions.full-admin",
+      "heading": "Full Admin hard boundaries",
+      "headingTag": "H2",
+      "activeId": "help-context-title",
+      "activeTag": "H2",
+      "activeInDialog": true,
+      "activeIsContextError": false,
+      "resolved": {
+        "articleTitle": "Full Admin Access: what the grant allows and what it never overrides",
+        "sectionHeading": "Hard boundaries that remain",
+        "sectionText": "Full Admin Access is not a universal override. It does not disable spending authorization, provider policy, data classification and the guard for RESTRICTED content, explicit model constraints, project isolation, or production deployment gates. Re-checks happen before the run, before dispatch and at local model turns. Remote Control scopes never include Full Admin. If a boundary blocks the work, grant or change only that specific thing within policy; do not expect Full Admin to bypass it.",
+        "deepLinkAttr": "full-admin-access#boundaries",
+        "articleId": "full-admin-access",
+        "headingDir": "auto",
+        "textDir": "auto"
+      },
+      "resolvedBeforeAnswer": true,
+      "answerText": "Full Admin is an explicit, time-bound grant for specific non-governance actions inside one workspace or project. It never crosses a boundary, never grants governance, and never bypasses approvals, spending rules or policy.",
+      "answerPresent": true,
+      "linkAttr": "full-admin-access#boundaries",
+      "scope": {
+        "role": "group",
+        "ariaLabel": "Scope",
+        "helpId": "settings.permissions.full-admin",
+        "screen": "settings",
+        "text": "Search is limited to this context · Scope:\nhelpId settings.permissions.full-admin\nscreen settings\nSearch all help",
+        "clearText": "Search all help",
+        "clearTag": "BUTTON",
+        "clearVisible": true,
+        "direction": "ltr",
+        "codeDirs": [
+          "ltr",
+          "ltr"
+        ]
+      },
+      "announce": {
+        "text": "Contextual help loaded: Hard boundaries that remain",
+        "role": "status",
+        "live": "polite",
+        "atomic": "true"
+      },
+      "dialog": {
+        "role": "dialog",
+        "ariaModal": "true",
+        "labelledby": "v3-help-title",
+        "labelText": "Help Center",
+        "describedby": "v3-help-honesty",
+        "describedExists": true,
+        "hostDir": "ltr",
+        "hostLang": "en"
+      },
+      "appInert": true,
+      "imgOrScriptCount": 0,
+      "xssFlags": {
+        "xss": null,
+        "hashXss": null
+      }
+    },
+    "contextInvalidScope": {
+      "state": "invalid",
+      "role": "alert",
+      "text": "The runtime rejected the help scope; nothing was widened to all help.\n\nInvalid scope keys: helpId\n\nSearch all help",
+      "invalidKeysVisible": true,
+      "matchExists": false,
+      "embeddedAnswer": true,
+      "scopeBar": true,
+      "clearInContext": true,
+      "heading": "Full Admin hard boundaries"
+    },
+    "contextInvalidScopeClear": {
+      "afterFirstClick": {
+        "state": "invalid",
+        "scopeBar": false,
+        "invalidBlock": true,
+        "text": "Contextual help — read only\n\nFull Admin hard boundaries\n\nThe runtime rejected the help scope; nothing was widened to all help.\n\nInvalid scope keys: helpId\n\nSearch all help\n\nFull Admin is an explicit, time-bound grant for",
+        "clearButtons": 1,
+        "activeId": "v3-help-search",
+        "activeTag": "INPUT"
+      },
+      "afterSecondClick": {
+        "state": "invalid",
+        "scopeBar": false,
+        "invalidBlock": true,
+        "clearButtons": 1
+      },
+      "requestsAfterClick": []
+    },
+    "unknownContextEmpty": {
+      "state": "empty",
+      "helpIdAttr": "<img src=x onerror=window.__w699HashXss=1>",
+      "heading": "No help topic is mapped to this control yet.",
+      "emptyText": "No help topic is mapped to this control yet. The scope was not widened to all help.",
+      "matchExists": false,
+      "scopeBar": true,
+      "scopeCodeText": "<img src=x onerror=window.__w699HashXss=1>",
+      "scopeHelpId": "<img src=x onerror=window.__w699HashXss=1>",
+      "scopeCodeIsHostileLiteral": true,
+      "imgOrScriptCount": 0,
+      "hashXssFlag": null,
+      "clearInContext": true,
+      "dialogDir": "ltr"
+    },
+    "unknownContextAfterClear": {
+      "state": "empty",
+      "scopeBar": false,
+      "emptyBlock": true,
+      "clearButtons": 1,
+      "activeId": "v3-help-search"
+    },
+    "unknownScopedSearch": {
+      "ui": {
+        "text": "No help in this scope\n\nThis context has no matching help. The search was not widened to all help — clear the scope to search everything. admin\n\nScope: helpId=<img src=x onerror=window.__w699HashXss=1>\n\nSearch all help",
+        "emptyScope": true,
+        "resultsList": false,
+        "rows": 0,
+        "recoveryChips": 0,
+        "recoveryRelated": 0,
+        "clear": true,
+        "scopeBar": true
+      },
+      "requests": [
+        "?q=admin&locale=en&limit=8&helpId=%3Cimg+src%3Dx+onerror%3Dwindow.__w699HashXss%3D1%3E"
+      ]
+    },
+    "unknownScopedSearchClear": {
+      "ui": {
+        "total": 3,
+        "rows": 3,
+        "scopeBar": false,
+        "activeId": null
+      },
+      "requests": [
+        "?q=admin&locale=en&limit=8"
+      ]
+    },
+    "xssContextPayload": {
+      "xssFlag": null,
+      "imgCount": 0,
+      "articleTitleText": "<img src=x onerror=\"window.__w699Xss=1\">Evil Article",
+      "headingText": "<script>window.__w699Xss=2</script>Evil Heading",
+      "sectionText": "<b onmouseover=\"window.__w699Xss=3\">Evil Body</b>",
+      "deepLinkAttr": "evil#\"><img src=x onerror=\"window.__w699Xss=4\">",
+      "linkAttr": "evil#\"><img src=x onerror=\"window.__w699Xss=4\">",
+      "resolvedExists": true
+    },
+    "keyboard": {
+      "tabSetup": {
+        "count": 37,
+        "labels": [
+          {
+            "i": 0,
+            "tag": "BUTTON",
+            "id": null,
+            "text": "All help",
+            "trigger": null,
+            "scopeClear": false
+          },
+          {
+            "i": 1,
+            "tag": "BUTTON",
+            "id": null,
+            "text": "Close Help Center (Escape)",
+            "trigger": null,
+            "scopeClear": false
+          },
+          {
+            "i": 2,
+            "tag": "BUTTON",
+            "id": null,
+            "text": "Backup, verify and restore safely●",
+            "trigger": null,
+            "scopeClear": false
+          },
+          {
+            "i": 3,
+            "tag": "BUTTON",
+            "id": null,
+            "text": "Context Quality: read persisted state, never aut",
+            "trigger": null,
+            "scopeClear": false
+          },
+          {
+            "i": 4,
+            "tag": "BUTTON",
+            "id": null,
+            "text": "Knowledge and Memory: project context, owned pre",
+            "trigger": null,
+            "scopeClear": false
+          },
+          {
+            "i": 5,
+            "tag": "BUTTON",
+            "id": null,
+            "text": "Code workspace, Game Studio and Files: where wor",
+            "trigger": null,
+            "scopeClear": false
+          },
+          {
+            "i": 6,
+            "tag": "BUTTON",
+            "id": null,
+            "text": "Home and Chat: briefing, sending prompts, attach",
+            "trigger": null,
+            "scopeClear": false
+          },
+          {
+            "i": 7,
+            "tag": "BUTTON",
+            "id": null,
+            "text": "Launch from the Dock, close the window, or quit",
+            "trigger": null,
+            "scopeClear": false
+          },
+          {
+            "i": 8,
+            "tag": "BUTTON",
+            "id": null,
+            "text": "Rich responses: list tables, per-block views, ex",
+            "trigger": null,
+            "scopeClear": false
+          },
+          {
+            "i": 9,
+            "tag": "BUTTON",
+            "id": null,
+            "text": "Create a workspace: explicit organization, uniqu",
+            "trigger": null,
+            "scopeClear": false
+          },
+          {
+            "i": 10,
+            "tag": "BUTTON",
+            "id": null,
+            "text": "Unified Workspace tree: one tree, smart views, a",
+            "trigger": null,
+            "scopeClear": false
+          },
+          {
+            "i": 11,
+            "tag": "BUTTON",
+            "id": null,
+            "text": "Discover and enable local models: Ollama detecti",
+            "trigger": null,
+            "scopeClear": false
+          },
+          {
+            "i": 12,
+            "tag": "BUTTON",
+            "id": null,
+            "text": "Models, destination, privacy and budget●",
+            "trigger": null,
+            "scopeClear": false
+          },
+          {
+            "i": 13,
+            "tag": "BUTTON",
+            "id": null,
+            "text": "Agents, artifacts and sharing: availability, ver",
+            "trigger": null,
+            "scopeClear": false
+          },
+          {
+            "i": 14,
+            "tag": "BUTTON",
+            "id": null,
+            "text": "Plugins and connected accounts: permissions, OAu",
+            "trigger": null,
+            "scopeClear": false
+          },
+          {
+            "i": 15,
+            "tag": "BUTTON",
+            "id": null,
+            "text": "Update and roll back a plugin without bypassing ",
+            "trigger": null,
+            "scopeClear": false
+          },
+          {
+            "i": 16,
+            "tag": "BUTTON",
+            "id": null,
+            "text": "Device Power & Recovery: read-only readiness, ho",
+            "trigger": null,
+            "scopeClear": false
+          },
+          {
+            "i": 17,
+            "tag": "BUTTON",
+            "id": null,
+            "text": "Lost phone or remote device: revoke access and r",
+            "trigger": null,
+            "scopeClear": false
+          },
+          {
+            "i": 18,
+            "tag": "BUTTON",
+            "id": null,
+            "text": "Automations and Schedules: one-time scheduled pr",
+            "trigger": null,
+            "scopeClear": false
+          },
+          {
+            "i": 19,
+            "tag": "BUTTON",
+            "id": null,
+            "text": "Backlog, Progress and Action Required: plan, ver",
+            "trigger": null,
+            "scopeClear": false
+          },
+          {
+            "i": 20,
+            "tag": "BUTTON",
+            "id": null,
+            "text": "Create a Goal and verify its criteria without se",
+            "trigger": null,
+            "scopeClear": false
+          },
+          {
+            "i": 21,
+            "tag": "BUTTON",
+            "id": null,
+            "text": "Goals: pause, resume, delete and restore●",
+            "trigger": null,
+            "scopeClear": false
+          },
+          {
+            "i": 22,
+            "tag": "BUTTON",
+            "id": null,
+            "text": "Missions: scope, lifecycle, $0 authorization and",
+            "trigger": null,
+            "scopeClear": false
+          },
+          {
+            "i": 23,
+            "tag": "BUTTON",
+            "id": null,
+            "text": "Project Health: read the server report for one p",
+            "trigger": null,
+            "scopeClear": false
+          },
+          {
+            "i": 24,
+            "tag": "BUTTON",
+            "id": null,
+            "text": "Queue actions: Edit, Delete with Undo, and Send ",
+            "trigger": null,
+            "scopeClear": false
+          },
+          {
+            "i": 25,
+            "tag": "BUTTON",
+            "id": null,
+            "text": "Steer vs Queue: submission, delivery, incorporat",
+            "trigger": null,
+            "scopeClear": false
+          },
+          {
+            "i": 26,
+            "tag": "BUTTON",
+            "id": null,
+            "text": "Account security: consent, revoke and delete",
+            "trigger": null,
+            "scopeClear": false
+          },
+          {
+            "i": 27,
+            "tag": "BUTTON",
+            "id": null,
+            "text": "Emergency stop: freeze new work first, then reco",
+            "trigger": null,
+            "scopeClear": false
+          },
+          {
+            "i": 28,
+            "tag": "BUTTON",
+            "id": null,
+            "text": "Full Admin Access: what the grant allows and wha",
+            "trigger": null,
+            "scopeClear": false
+          },
+          {
+            "i": 29,
+            "tag": "BUTTON",
+            "id": null,
+            "text": "Release Provenance: read the server verdict and ",
+            "trigger": null,
+            "scopeClear": false
+          },
+          {
+            "i": 30,
+            "tag": "BUTTON",
+            "id": null,
+            "text": "Deleting a Workspace and what it keeps●",
+            "trigger": null,
+            "scopeClear": false
+          },
+          {
+            "i": 31,
+            "tag": "BUTTON",
+            "id": null,
+            "text": "Errors and troubleshooting: read the code, then ",
+            "trigger": null,
+            "scopeClear": false
+          },
+          {
+            "i": 32,
+            "tag": "INPUT",
+            "id": "v3-help-search",
+            "text": "",
+            "trigger": null,
+            "scopeClear": false
+          },
+          {
+            "i": 33,
+            "tag": "SELECT",
+            "id": "v3-help-category",
+            "text": "All categoriesData and recovery (3)Launch and li",
+            "trigger": null,
+            "scopeClear": false
+          },
+          {
+            "i": 34,
+            "tag": "BUTTON",
+            "id": null,
+            "text": "Search all help",
+            "trigger": null,
+            "scopeClear": true
+          },
+          {
+            "i": 35,
+            "tag": "BUTTON",
+            "id": null,
+            "text": "Read the exact article section →",
+            "trigger": null,
+            "scopeClear": false
+          },
+          {
+            "i": 36,
+            "tag": "BUTTON",
+            "id": null,
+            "text": "Close help",
+            "trigger": null,
+            "scopeClear": false
+          }
+        ]
+      },
+      "tabPresses": [
+        {
+          "idx": 35,
+          "inDialog": true,
+          "tag": "BUTTON",
+          "id": null
+        },
+        {
+          "idx": 36,
+          "inDialog": true,
+          "tag": "BUTTON",
+          "id": null
+        },
+        {
+          "idx": 0,
+          "inDialog": true,
+          "tag": "BUTTON",
+          "id": null
+        },
+        {
+          "idx": 1,
+          "inDialog": true,
+          "tag": "BUTTON",
+          "id": null
+        },
+        {
+          "idx": 2,
+          "inDialog": true,
+          "tag": "BUTTON",
+          "id": null
+        },
+        {
+          "idx": 3,
+          "inDialog": true,
+          "tag": "BUTTON",
+          "id": null
+        },
+        {
+          "idx": 4,
+          "inDialog": true,
+          "tag": "BUTTON",
+          "id": null
+        },
+        {
+          "idx": 5,
+          "inDialog": true,
+          "tag": "BUTTON",
+          "id": null
+        },
+        {
+          "idx": 6,
+          "inDialog": true,
+          "tag": "BUTTON",
+          "id": null
+        },
+        {
+          "idx": 7,
+          "inDialog": true,
+          "tag": "BUTTON",
+          "id": null
+        },
+        {
+          "idx": 8,
+          "inDialog": true,
+          "tag": "BUTTON",
+          "id": null
+        },
+        {
+          "idx": 9,
+          "inDialog": true,
+          "tag": "BUTTON",
+          "id": null
+        },
+        {
+          "idx": 10,
+          "inDialog": true,
+          "tag": "BUTTON",
+          "id": null
+        },
+        {
+          "idx": 11,
+          "inDialog": true,
+          "tag": "BUTTON",
+          "id": null
+        },
+        {
+          "idx": 12,
+          "inDialog": true,
+          "tag": "BUTTON",
+          "id": null
+        },
+        {
+          "idx": 13,
+          "inDialog": true,
+          "tag": "BUTTON",
+          "id": null
+        },
+        {
+          "idx": 14,
+          "inDialog": true,
+          "tag": "BUTTON",
+          "id": null
+        },
+        {
+          "idx": 15,
+          "inDialog": true,
+          "tag": "BUTTON",
+          "id": null
+        },
+        {
+          "idx": 16,
+          "inDialog": true,
+          "tag": "BUTTON",
+          "id": null
+        },
+        {
+          "idx": 17,
+          "inDialog": true,
+          "tag": "BUTTON",
+          "id": null
+        },
+        {
+          "idx": 18,
+          "inDialog": true,
+          "tag": "BUTTON",
+          "id": null
+        },
+        {
+          "idx": 19,
+          "inDialog": true,
+          "tag": "BUTTON",
+          "id": null
+        },
+        {
+          "idx": 20,
+          "inDialog": true,
+          "tag": "BUTTON",
+          "id": null
+        },
+        {
+          "idx": 21,
+          "inDialog": true,
+          "tag": "BUTTON",
+          "id": null
+        },
+        {
+          "idx": 22,
+          "inDialog": true,
+          "tag": "BUTTON",
+          "id": null
+        },
+        {
+          "idx": 23,
+          "inDialog": true,
+          "tag": "BUTTON",
+          "id": null
+        },
+        {
+          "idx": 24,
+          "inDialog": true,
+          "tag": "BUTTON",
+          "id": null
+        },
+        {
+          "idx": 25,
+          "inDialog": true,
+          "tag": "BUTTON",
+          "id": null
+        },
+        {
+          "idx": 26,
+          "inDialog": true,
+          "tag": "BUTTON",
+          "id": null
+        },
+        {
+          "idx": 27,
+          "inDialog": true,
+          "tag": "BUTTON",
+          "id": null
+        },
+        {
+          "idx": 28,
+          "inDialog": true,
+          "tag": "BUTTON",
+          "id": null
+        },
+        {
+          "idx": 29,
+          "inDialog": true,
+          "tag": "BUTTON",
+          "id": null
+        },
+        {
+          "idx": 30,
+          "inDialog": true,
+          "tag": "BUTTON",
+          "id": null
+        },
+        {
+          "idx": 31,
+          "inDialog": true,
+          "tag": "BUTTON",
+          "id": null
+        },
+        {
+          "idx": 32,
+          "inDialog": true,
+          "tag": "INPUT",
+          "id": "v3-help-search"
+        },
+        {
+          "idx": 33,
+          "inDialog": true,
+          "tag": "SELECT",
+          "id": "v3-help-category"
+        },
+        {
+          "idx": 34,
+          "inDialog": true,
+          "tag": "BUTTON",
+          "id": null
+        },
+        {
+          "idx": 35,
+          "inDialog": true,
+          "tag": "BUTTON",
+          "id": null
+        },
+        {
+          "idx": 36,
+          "inDialog": true,
+          "tag": "BUTTON",
+          "id": null
+        }
+      ],
+      "wrapsForward": true,
+      "coversAllStops": true,
+      "shiftTab": {
+        "idx": 35,
+        "inDialog": true,
+        "tag": "BUTTON"
+      },
+      "shiftTabWrap": {
+        "idx": 36,
+        "inDialog": true,
+        "tag": "BUTTON"
+      },
+      "afterKeyboardEscape": {
+        "trigger": "settings.permissions.full-admin",
+        "inDialog": false
+      }
+    },
+    "arabicContext": {
+      "hostHidden": false,
+      "state": "ready",
+      "helpIdAttr": "settings.permissions.full-admin",
+      "heading": "حدود الوصول الكامل Admin",
+      "headingTag": "H2",
+      "activeId": "help-context-title",
+      "activeTag": "H2",
+      "activeInDialog": true,
+      "activeIsContextError": false,
+      "resolved": {
+        "articleTitle": "صلاحية الأدمن الكامل: اللي بتسمح بيه واللي عمرها ما تتجاوزه",
+        "sectionHeading": "الحدود الصارمة الباقية",
+        "sectionText": "الأدمن الكامل مش تجاوز شامل. هو ما بيلغيش تصريح الصرف ولا سياسة المزود ولا تصنيف البيانات والحماية بتاعة المحتوى RESTRICTED ولا قيود الموديل الصريح ولا عزل المشاريع ولا بوابات نشر الإنتاج. إعادة الفحص بتحصل قبل التشغيل وقبل الإرسال وعند جولات الموديل المحلي. نطاقات التحكم عن بُعد عمرها ما بتشمل الأدمن الكامل. لو حد من الحدود واقف قدام الشغل، اسمح بالحاجة المحددة دي في حدود السياسة؛ ما تتوقعش إن الأدمن الكامل يتخطاها.",
+        "deepLinkAttr": "full-admin-access#boundaries",
+        "articleId": "full-admin-access",
+        "headingDir": "auto",
+        "textDir": "auto"
+      },
+      "resolvedBeforeAnswer": true,
+      "answerText": "الوصول الكامل Admin منحة صريحة محدودة الزمن لأفعال محددة غير إدارية داخل مساحة عمل أو مشروع واحد. لا يتجاوز أي حد، ولا يمنح الحوكمة، ولا يتخطى الموافقات أو قواعد الإنفاق أو السياسة.",
+      "answerPresent": true,
+      "linkAttr": "full-admin-access#boundaries",
+      "scope": {
+        "role": "group",
+        "ariaLabel": "النطاق",
+        "helpId": "settings.permissions.full-admin",
+        "screen": "settings",
+        "text": "البحث محصور في هذا السياق · النطاق:\nhelpId settings.permissions.full-admin\nscreen settings\nابحث في كل المساعدة",
+        "clearText": "ابحث في كل المساعدة",
+        "clearTag": "BUTTON",
+        "clearVisible": true,
+        "direction": "rtl",
+        "codeDirs": [
+          "ltr",
+          "ltr"
+        ]
+      },
+      "announce": {
+        "text": "تم تحميل المساعدة السياقية: الحدود الصارمة الباقية",
+        "role": "status",
+        "live": "polite",
+        "atomic": "true"
+      },
+      "dialog": {
+        "role": "dialog",
+        "ariaModal": "true",
+        "labelledby": "v3-help-title",
+        "labelText": "مركز المساعدة",
+        "describedby": "v3-help-honesty",
+        "describedExists": true,
+        "hostDir": "rtl",
+        "hostLang": "ar"
+      },
+      "appInert": true,
+      "imgOrScriptCount": 0,
+      "xssFlags": {
+        "xss": null,
+        "hashXss": null
+      }
+    },
+    "arabicDesktopLayout": {
+      "viewport": {
+        "w": 1440,
+        "h": 900
+      },
+      "doc": {
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "scrollHeight": 15572,
+        "clientHeight": 900
+      },
+      "dialogRect": {
+        "left": 200,
+        "right": 1240,
+        "top": 54,
+        "bottom": 846,
+        "width": 1040,
+        "height": 792
+      },
+      "dialog": {
+        "clientWidth": 1038,
+        "scrollWidth": 1038,
+        "clientHeight": 790,
+        "scrollHeight": 790
+      },
+      "content": {
+        "clientWidth": 788,
+        "scrollWidth": 788,
+        "clientHeight": 474,
+        "scrollHeight": 560
+      },
+      "scope": {
+        "clientWidth": 748,
+        "scrollWidth": 748,
+        "clientHeight": 54,
+        "scrollHeight": 54
+      },
+      "offenders": [],
+      "offenderCount": 0,
+      "clipped": [],
+      "clippedCount": 0
+    },
+    "mobileArContextual": {
+      "viewport": {
+        "w": 390,
+        "h": 844
+      },
+      "doc": {
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "scrollHeight": 25463,
+        "clientHeight": 844
+      },
+      "dialogRect": {
+        "left": 0,
+        "right": 390,
+        "top": 0,
+        "bottom": 844,
+        "width": 390,
+        "height": 844
+      },
+      "dialog": {
+        "clientWidth": 390,
+        "scrollWidth": 390,
+        "clientHeight": 844,
+        "scrollHeight": 844
+      },
+      "content": {
+        "clientWidth": 390,
+        "scrollWidth": 390,
+        "clientHeight": 432,
+        "scrollHeight": 708
+      },
+      "scope": {
+        "clientWidth": 362,
+        "scrollWidth": 362,
+        "clientHeight": 92,
+        "scrollHeight": 92
+      },
+      "offenders": [],
+      "offenderCount": 0,
+      "clipped": [],
+      "clippedCount": 0
+    },
+    "arabicScopedSearch": {
+      "ui": {
+        "total": 1,
+        "rows": 1,
+        "titles": [
+          "صلاحية الأدمن الكامل: اللي بتسمح بيه واللي عمرها ما تتجاوزه"
+        ],
+        "links": [
+          "full-admin-access#what"
+        ],
+        "scopeBar": true,
+        "text": "1 نتيجة عن “admin”\n\nصلاحية الأدمن الكامل: اللي بتسمح بيه واللي عمرها ما تتجاوزه\nالأمان والحدود › أوضاع الصلاحية الثلاثة\n\n…تغيّر الحالة بتتحول لاقتراح إجراء في waiting. الأدمن الكامل (Full Admin Access) اعتماد صريح من المالك، محدود بمشروع واحد ولمدة محدودة (من 60 ثانية لحد 30 يوم)؛ السيرفر بيجيب هوية",
+        "announce": "1 نتيجة عن admin"
+      },
+      "requests": [
+        "?q=admin&locale=ar&limit=8&helpId=settings.permissions.full-admin&screen=settings"
+      ],
+      "expectedTitles": [
+        "صلاحية الأدمن الكامل: اللي بتسمح بيه واللي عمرها ما تتجاوزه"
+      ]
+    },
+    "mobileArScopedSearch": {
+      "viewport": {
+        "w": 390,
+        "h": 844
+      },
+      "doc": {
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "scrollHeight": 25463,
+        "clientHeight": 844
+      },
+      "dialogRect": {
+        "left": 0,
+        "right": 390,
+        "top": 0,
+        "bottom": 844,
+        "width": 390,
+        "height": 844
+      },
+      "dialog": {
+        "clientWidth": 390,
+        "scrollWidth": 390,
+        "clientHeight": 844,
+        "scrollHeight": 844
+      },
+      "content": {
+        "clientWidth": 390,
+        "scrollWidth": 390,
+        "clientHeight": 430,
+        "scrollHeight": 430
+      },
+      "scope": {
+        "clientWidth": 362,
+        "scrollWidth": 362,
+        "clientHeight": 92,
+        "scrollHeight": 92
+      },
+      "offenders": [],
+      "offenderCount": 0,
+      "clipped": [],
+      "clippedCount": 0
+    },
+    "mobileArDark": {
+      "lightDialogBg": "rgb(255, 253, 248)",
+      "theme": "dark",
+      "dialogBg": "rgb(33, 30, 26)",
+      "text": "rgb(241, 233, 220)",
+      "layout": {
+        "viewport": {
+          "w": 390,
+          "h": 844
+        },
+        "doc": {
+          "scrollWidth": 390,
+          "clientWidth": 390,
+          "scrollHeight": 25463,
+          "clientHeight": 844
+        },
+        "dialogRect": {
+          "left": 0,
+          "right": 390,
+          "top": 0,
+          "bottom": 844,
+          "width": 390,
+          "height": 844
+        },
+        "dialog": {
+          "clientWidth": 390,
+          "scrollWidth": 390,
+          "clientHeight": 844,
+          "scrollHeight": 844
+        },
+        "content": {
+          "clientWidth": 390,
+          "scrollWidth": 390,
+          "clientHeight": 430,
+          "scrollHeight": 430
+        },
+        "scope": {
+          "clientWidth": 362,
+          "scrollWidth": 362,
+          "clientHeight": 92,
+          "scrollHeight": 92
+        },
+        "offenders": [],
+        "offenderCount": 0,
+        "clipped": [],
+        "clippedCount": 0
+      }
+    },
+    "arabicDarkHonesty": {
+      "reviewed": "false",
+      "pending": "18",
+      "coverage": "red",
+      "offline": "false",
+      "text": "أساس غير مُراجع\n18 مقالاً حرجاً بانتظار المراجعة\nالتغطية حمراء\nغير مُضمَّن للعمل دون اتصال\nv1.4.6"
+    },
+    "blankHashHelpId": {
+      "state": "loading",
+      "heading": "جارٍ تحميل المساعدة…",
+      "loadingNote": "جارٍ تحميل قسم المساعدة المترجم…",
+      "scopeBar": false,
+      "retryButton": false,
+      "errorBlock": false,
+      "clearButton": false,
+      "activeId": "help-context-title",
+      "contextRequestsDelta": 0
+    }
+  },
+  "helpRequests": [
+    {
+      "method": "GET",
+      "path": "/api/v1/help/context",
+      "query": "?helpId=settings.permissions.mode&locale=en",
+      "params": {
+        "helpId": "settings.permissions.mode",
+        "locale": "en"
+      },
+      "at": 1798135152688
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/help/status",
+      "query": "",
+      "params": {},
+      "at": 1798135153118
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/help/bundle",
+      "query": "?locale=en",
+      "params": {
+        "locale": "en"
+      },
+      "at": 1798135153118
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/help/context",
+      "query": "?helpId=settings.permissions.mode&locale=en",
+      "params": {
+        "helpId": "settings.permissions.mode",
+        "locale": "en"
+      },
+      "at": 1798135153130
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/help/status",
+      "query": "",
+      "params": {},
+      "at": 1798135154229
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/help/article",
+      "query": "?slug=full-admin-access&locale=en",
+      "params": {
+        "slug": "full-admin-access",
+        "locale": "en"
+      },
+      "at": 1798135154265
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/help/context",
+      "query": "?helpId=settings.permissions.full-admin&locale=en&screen=settings",
+      "params": {
+        "helpId": "settings.permissions.full-admin",
+        "locale": "en",
+        "screen": "settings"
+      },
+      "at": 1798135156018
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/help/status",
+      "query": "",
+      "params": {},
+      "at": 1798135156039
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/help/bundle",
+      "query": "?locale=en",
+      "params": {
+        "locale": "en"
+      },
+      "at": 1798135156039
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/help/context",
+      "query": "?helpId=settings.permissions.full-admin&locale=en&screen=settings",
+      "params": {
+        "helpId": "settings.permissions.full-admin",
+        "locale": "en",
+        "screen": "settings"
+      },
+      "at": 1798135156048
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/help/search",
+      "query": "?q=admin&locale=en&limit=8&helpId=settings.permissions.full-admin&screen=settings",
+      "params": {
+        "q": "admin",
+        "locale": "en",
+        "limit": "8",
+        "helpId": "settings.permissions.full-admin",
+        "screen": "settings"
+      },
+      "at": 1798135156995
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/help/search",
+      "query": "?q=admin&locale=en&limit=8",
+      "params": {
+        "q": "admin",
+        "locale": "en",
+        "limit": "8"
+      },
+      "at": 1798135156999
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/help/search",
+      "query": "?q=admin&locale=en&limit=8&helpId=settings.permissions.full-admin&screen=settings",
+      "params": {
+        "q": "admin",
+        "locale": "en",
+        "limit": "8",
+        "helpId": "settings.permissions.full-admin",
+        "screen": "settings"
+      },
+      "at": 1798135157212
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/help/search",
+      "query": "?q=admin&locale=en&limit=8",
+      "params": {
+        "q": "admin",
+        "locale": "en",
+        "limit": "8"
+      },
+      "at": 1798135157533
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/help/status",
+      "query": "",
+      "params": {},
+      "at": 1798135158120
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/help/bundle",
+      "query": "?locale=en",
+      "params": {
+        "locale": "en"
+      },
+      "at": 1798135158120
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/help/context",
+      "query": "?helpId=settings.permissions.full-admin&locale=en&screen=settings",
+      "params": {
+        "helpId": "settings.permissions.full-admin",
+        "locale": "en",
+        "screen": "settings"
+      },
+      "at": 1798135158130
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/help/search",
+      "query": "?q=admin&locale=en&limit=8&helpId=settings.permissions.full-admin&screen=settings",
+      "params": {
+        "q": "admin",
+        "locale": "en",
+        "limit": "8",
+        "helpId": "settings.permissions.full-admin",
+        "screen": "settings"
+      },
+      "at": 1798135158475
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/help/search",
+      "query": "?q=admin&locale=en&limit=8&helpId=settings.permissions.full-admin&screen=settings",
+      "params": {
+        "q": "admin",
+        "locale": "en",
+        "limit": "8",
+        "helpId": "settings.permissions.full-admin",
+        "screen": "settings"
+      },
+      "at": 1798135158764
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/help/search",
+      "query": "?q=admin&locale=en&limit=8&helpId=settings.permissions.full-admin&screen=settings",
+      "params": {
+        "q": "admin",
+        "locale": "en",
+        "limit": "8",
+        "helpId": "settings.permissions.full-admin",
+        "screen": "settings"
+      },
+      "at": 1798135158999
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/help/search",
+      "query": "?q=grant&locale=en&limit=8&helpId=settings.permissions.full-admin&screen=settings",
+      "params": {
+        "q": "grant",
+        "locale": "en",
+        "limit": "8",
+        "helpId": "settings.permissions.full-admin",
+        "screen": "settings"
+      },
+      "at": 1798135159236
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/help/search",
+      "query": "?q=grant&locale=en&limit=8&helpId=settings.permissions.full-admin&screen=settings",
+      "params": {
+        "q": "grant",
+        "locale": "en",
+        "limit": "8",
+        "helpId": "settings.permissions.full-admin",
+        "screen": "settings"
+      },
+      "at": 1798135159534
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/help/search",
+      "query": "?q=settings&locale=en&limit=8&helpId=settings.permissions.full-admin&screen=settings",
+      "params": {
+        "q": "settings",
+        "locale": "en",
+        "limit": "8",
+        "helpId": "settings.permissions.full-admin",
+        "screen": "settings"
+      },
+      "at": 1798135159870
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/help/search",
+      "query": "?q=settings&locale=en&limit=8",
+      "params": {
+        "q": "settings",
+        "locale": "en",
+        "limit": "8"
+      },
+      "at": 1798135160176
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/help/status",
+      "query": "",
+      "params": {},
+      "at": 1798135160422
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/help/bundle",
+      "query": "?locale=en",
+      "params": {
+        "locale": "en"
+      },
+      "at": 1798135160422
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/help/context",
+      "query": "?helpId=settings.permissions.full-admin&locale=en&screen=settings",
+      "params": {
+        "helpId": "settings.permissions.full-admin",
+        "locale": "en",
+        "screen": "settings"
+      },
+      "at": 1798135160431
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/help/context",
+      "query": "?helpId=settings.permissions.full-admin&locale=en&screen=settings",
+      "params": {
+        "helpId": "settings.permissions.full-admin",
+        "locale": "en",
+        "screen": "settings"
+      },
+      "at": 1798135160705
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/help/status",
+      "query": "",
+      "params": {},
+      "at": 1798135161171
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/help/bundle",
+      "query": "?locale=en",
+      "params": {
+        "locale": "en"
+      },
+      "at": 1798135161171
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/help/context",
+      "query": "?helpId=settings.permissions.full-admin&locale=en&screen=settings",
+      "params": {
+        "helpId": "settings.permissions.full-admin",
+        "locale": "en",
+        "screen": "settings"
+      },
+      "at": 1798135161182
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/help/status",
+      "query": "",
+      "params": {},
+      "at": 1798135162615
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/help/bundle",
+      "query": "?locale=en",
+      "params": {
+        "locale": "en"
+      },
+      "at": 1798135162615
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/help/context",
+      "query": "?helpId=%3Cimg+src%3Dx+onerror%3Dwindow.__w699HashXss%3D1%3E&locale=en",
+      "params": {
+        "helpId": "<img src=x onerror=window.__w699HashXss=1>",
+        "locale": "en"
+      },
+      "at": 1798135162621
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/help/status",
+      "query": "",
+      "params": {},
+      "at": 1798135163473
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/help/bundle",
+      "query": "?locale=en",
+      "params": {
+        "locale": "en"
+      },
+      "at": 1798135163473
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/help/context",
+      "query": "?helpId=%3Cimg+src%3Dx+onerror%3Dwindow.__w699HashXss%3D1%3E&locale=en",
+      "params": {
+        "helpId": "<img src=x onerror=window.__w699HashXss=1>",
+        "locale": "en"
+      },
+      "at": 1798135163484
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/help/search",
+      "query": "?q=admin&locale=en&limit=8&helpId=%3Cimg+src%3Dx+onerror%3Dwindow.__w699HashXss%3D1%3E",
+      "params": {
+        "q": "admin",
+        "locale": "en",
+        "limit": "8",
+        "helpId": "<img src=x onerror=window.__w699HashXss=1>"
+      },
+      "at": 1798135163878
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/help/search",
+      "query": "?q=admin&locale=en&limit=8",
+      "params": {
+        "q": "admin",
+        "locale": "en",
+        "limit": "8"
+      },
+      "at": 1798135164213
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/help/context",
+      "query": "?helpId=settings.permissions.mode&locale=en",
+      "params": {
+        "helpId": "settings.permissions.mode",
+        "locale": "en"
+      },
+      "at": 1798135164455
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/help/status",
+      "query": "",
+      "params": {},
+      "at": 1798135164499
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/help/bundle",
+      "query": "?locale=en",
+      "params": {
+        "locale": "en"
+      },
+      "at": 1798135164499
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/help/context",
+      "query": "?helpId=settings.permissions.mode&locale=en",
+      "params": {
+        "helpId": "settings.permissions.mode",
+        "locale": "en"
+      },
+      "at": 1798135164512
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/help/status",
+      "query": "",
+      "params": {},
+      "at": 1798135165625
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/help/bundle",
+      "query": "?locale=en",
+      "params": {
+        "locale": "en"
+      },
+      "at": 1798135165626
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/help/context",
+      "query": "?helpId=settings.permissions.full-admin&locale=en&screen=settings",
+      "params": {
+        "helpId": "settings.permissions.full-admin",
+        "locale": "en",
+        "screen": "settings"
+      },
+      "at": 1798135165633
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/help/context",
+      "query": "?helpId=settings.permissions.full-admin&locale=ar&screen=settings",
+      "params": {
+        "helpId": "settings.permissions.full-admin",
+        "locale": "ar",
+        "screen": "settings"
+      },
+      "at": 1798135166882
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/help/status",
+      "query": "",
+      "params": {},
+      "at": 1798135166910
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/help/bundle",
+      "query": "?locale=ar",
+      "params": {
+        "locale": "ar"
+      },
+      "at": 1798135166910
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/help/context",
+      "query": "?helpId=settings.permissions.full-admin&locale=ar&screen=settings",
+      "params": {
+        "helpId": "settings.permissions.full-admin",
+        "locale": "ar",
+        "screen": "settings"
+      },
+      "at": 1798135166917
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/help/search",
+      "query": "?q=admin&locale=ar&limit=8&helpId=settings.permissions.full-admin&screen=settings",
+      "params": {
+        "q": "admin",
+        "locale": "ar",
+        "limit": "8",
+        "helpId": "settings.permissions.full-admin",
+        "screen": "settings"
+      },
+      "at": 1798135167543
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/help/search",
+      "query": "?q=admin&locale=ar&limit=8&helpId=settings.permissions.full-admin&screen=settings",
+      "params": {
+        "q": "admin",
+        "locale": "ar",
+        "limit": "8",
+        "helpId": "settings.permissions.full-admin",
+        "screen": "settings"
+      },
+      "at": 1798135167753
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/help/status",
+      "query": "",
+      "params": {},
+      "at": 1798135168866
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/help/bundle",
+      "query": "?locale=ar",
+      "params": {
+        "locale": "ar"
+      },
+      "at": 1798135168866
+    }
+  ],
+  "helpRequestIndex": {
+    "total": 54,
+    "methods": [
+      "GET"
+    ],
+    "paths": [
+      "/api/v1/help/article",
+      "/api/v1/help/bundle",
+      "/api/v1/help/context",
+      "/api/v1/help/search",
+      "/api/v1/help/status"
+    ],
+    "contextRequests": 15,
+    "searchRequests": 15
+  },
+  "externalRequests": [],
+  "mutatingRequestsAfterHelpStart": [],
+  "diagnostics": {
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+      "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+      "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+      "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    ],
+    "pageErrors": [],
+    "httpErrors": [
+      "503 GET /api/v1/updates/status",
+      "503 GET /api/v1/help/search",
+      "503 GET /api/v1/help/context",
+      "503 GET /api/v1/updates/status"
+    ],
+    "unexpectedConsoleErrors": []
+  },
+  "screenshots": [
+    {
+      "slug": "context-loading-chat-en",
+      "filename": "w699-help-scope-audit-01-context-loading-chat-en.png"
+    },
+    {
+      "slug": "context-ready-chat-en",
+      "filename": "w699-help-scope-audit-02-context-ready-chat-en.png"
+    },
+    {
+      "slug": "contextual-article-target-en",
+      "filename": "w699-help-scope-audit-03-contextual-article-target-en.png"
+    },
+    {
+      "slug": "context-ready-settings-scoped-en",
+      "filename": "w699-help-scope-audit-04-context-ready-settings-scoped-en.png"
+    },
+    {
+      "slug": "context-mobile-390-en-light",
+      "filename": "w699-help-scope-audit-05-context-mobile-390-en-light.png"
+    },
+    {
+      "slug": "scoped-search-en-settings",
+      "filename": "w699-help-scope-audit-06-scoped-search-en-settings.png"
+    },
+    {
+      "slug": "scope-cleared-unscoped-en",
+      "filename": "w699-help-scope-audit-07-scope-cleared-unscoped-en.png"
+    },
+    {
+      "slug": "scope-echo-missing-fail-closed",
+      "filename": "w699-help-scope-audit-08-scope-echo-missing-fail-closed.png"
+    },
+    {
+      "slug": "scope-echo-mismatch-fail-closed",
+      "filename": "w699-help-scope-audit-09-scope-echo-mismatch-fail-closed.png"
+    },
+    {
+      "slug": "search-503-fail-closed",
+      "filename": "w699-help-scope-audit-10-search-503-fail-closed.png"
+    },
+    {
+      "slug": "scope-invalid-fail-closed",
+      "filename": "w699-help-scope-audit-11-scope-invalid-fail-closed.png"
+    },
+    {
+      "slug": "context-503-error-en",
+      "filename": "w699-help-scope-audit-12-context-503-error-en.png"
+    },
+    {
+      "slug": "context-503-retry-recovered-en",
+      "filename": "w699-help-scope-audit-13-context-503-retry-recovered-en.png"
+    },
+    {
+      "slug": "context-invalid-scope-alert-en",
+      "filename": "w699-help-scope-audit-14-context-invalid-scope-alert-en.png"
+    },
+    {
+      "slug": "unknown-help-id-empty-fail-closed",
+      "filename": "w699-help-scope-audit-15-unknown-help-id-empty-fail-closed.png"
+    },
+    {
+      "slug": "unknown-scope-search-empty-fail-closed",
+      "filename": "w699-help-scope-audit-16-unknown-scope-search-empty-fail-closed.png"
+    },
+    {
+      "slug": "xss-context-payload-escaped",
+      "filename": "w699-help-scope-audit-17-xss-context-payload-escaped.png"
+    },
+    {
+      "slug": "context-ar-rtl-desktop",
+      "filename": "w699-help-scope-audit-18-context-ar-rtl-desktop.png"
+    },
+    {
+      "slug": "context-ar-rtl-mobile-390-light",
+      "filename": "w699-help-scope-audit-19-context-ar-rtl-mobile-390-light.png"
+    },
+    {
+      "slug": "scoped-search-ar-rtl-mobile-390-light",
+      "filename": "w699-help-scope-audit-20-scoped-search-ar-rtl-mobile-390-light.png"
+    },
+    {
+      "slug": "scoped-search-ar-rtl-mobile-390-dark",
+      "filename": "w699-help-scope-audit-21-scoped-search-ar-rtl-mobile-390-dark.png"
+    }
+  ],
+  "limits": [
+    "Headless Chromium only: automated DOM/computed-style/keyboard evidence. No physical screen reader (VoiceOver/NVDA) announcement test, no native WKWebView, no physical device, no axe-core/WCAG conformance certification.",
+    "Arabic and mobile checks cover the w695-added contextual card, scope bar and scoped search; translation completeness and full WCAG 2.5.8 spacing-exception evaluation are out of scope.",
+    "503 and scope-echo faults are injected by intercepting the real /api/v1/help/* requests in the browser; the real owner-gate and helper auth boundaries are covered by existing Help runtime tests.",
+    "XSS is exercised by intercepting a real /context payload plus a hostile #help-id= hash; a full fuzz of every escaped field remains covered by the existing w695 VM scope test (HELP-SCOPE-08).",
+    "Synthetic fixture only: one project row in a temp SQLite DB, a gated loopback test IdP owner, scheduler off; no goal/prompt/queue seeded, no real account, model, network, deploy, credential, Keychain or live data.",
+    "Help content is the unreviewed baseline: reviewed:false, 18 critical articles pending review, coverage red, offlinePackaged:false. This audit does not certify review readiness.",
+    "Verdict PASS/PASS_WITH_FINDINGS/FAIL is about the w695 scope-wiring audit only; any finding above is reported to the Lead and was not fixed in product code."
+  ],
+  "allowedLoopbackOrigins": [
+    "http://127.0.0.1:60143",
+    "http://127.0.0.1:60154"
+  ],
+  "counts": {
+    "checks": 69,
+    "passed": 69,
+    "failed": 0,
+    "findings": 4,
+    "screenshots": 21,
+    "helpRequests": 54
+  },
+  "findingsBySeverity": {
+    "low": 2,
+    "medium": 2
+  },
+  "summary": {
+    "verdict": "PASS_WITH_FINDINGS",
+    "checks": 69,
+    "passed": 69,
+    "findings": 4,
+    "bySeverity": {
+      "low": 2,
+      "medium": 2
+    },
+    "note": "A node:test pass means the audit ran to completion; read evidence.verdict and evidence.findings. PASS_WITH_FINDINGS is not a product green light: Help stays reviewed:false, 18 pending, coverage red. No human/screen-reader certification."
+  },
+  "tests": {
+    "file": "apps/local-runtime/test/v10-help-ui-scope-independent-live-audit.test.js",
+    "optIn": true,
+    "defaultRun": "static W699-SCOPE-STATIC facts test runs; live Chromium audit is skipped unless SHALL_V10_HELP_UI_SCOPE_AUDIT_LIVE=1",
+    "thisRun": "live Chromium audit (SHALL_V10_HELP_UI_SCOPE_AUDIT_LIVE=1)"
+  }
+}
