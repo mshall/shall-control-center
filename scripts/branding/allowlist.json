@@ -20,6 +20,1986 @@
       "risk": "Documentation only; a historical migration record that is not presented as runtime product identity.",
       "migrationStrategy": "Preserve as migration evidence; new prose and UI use Vanthor only and this record is retired with the workstream archive.",
       "reviewCondition": "Re-review when the VANTHOR-BRAND-GUARD migration closes or the workstream archive is pruned."
+    },
+    {
+      "id": "BG-003",
+      "path": "docs/implementation/LIVE_LOCAL_AGENT_EVIDENCE.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated audit or evidence record under docs/implementation; records the retired product identity as the name in force when the snapshot was written. Preserved unchanged; not current identity, specification, register or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-004",
+      "path": "docs/implementation/MATURITY_BASELINE.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated audit or evidence record under docs/implementation; records the retired product identity as the name in force when the snapshot was written. Preserved unchanged; not current identity, specification, register or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-005",
+      "path": "docs/implementation/TEST_EVIDENCE.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated audit or evidence record under docs/implementation; records the retired product identity as the name in force when the snapshot was written. Preserved unchanged; not current identity, specification, register or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-006",
+      "path": "docs/implementation/V5_QA_REPORT.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated audit or evidence record under docs/implementation; records the retired product identity as the name in force when the snapshot was written. Preserved unchanged; not current identity, specification, register or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-007",
+      "path": "docs/implementation/V6_ACCEPTANCE_AUDIT_2026-12-22.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated audit or evidence record under docs/implementation; records the retired product identity as the name in force when the snapshot was written. Preserved unchanged; not current identity, specification, register or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-008",
+      "path": "docs/implementation/V6_FINAL_GAP_REVIEW_2026-12-22.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated audit or evidence record under docs/implementation; records the retired product identity as the name in force when the snapshot was written. Preserved unchanged; not current identity, specification, register or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-009",
+      "path": "docs/implementation/V6_FINAL_GAP_REVIEW_2026-12-22_ROUND67.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated audit or evidence record under docs/implementation; records the retired product identity as the name in force when the snapshot was written. Preserved unchanged; not current identity, specification, register or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-010",
+      "path": "docs/implementation/V6_FINAL_GAP_REVIEW_2026-12-22_ROUND69.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated audit or evidence record under docs/implementation; records the retired product identity as the name in force when the snapshot was written. Preserved unchanged; not current identity, specification, register or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-011",
+      "path": "docs/implementation/V6_FINAL_GAP_REVIEW_2026-12-22_ROUND72.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated audit or evidence record under docs/implementation; records the retired product identity as the name in force when the snapshot was written. Preserved unchanged; not current identity, specification, register or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-012",
+      "path": "docs/implementation/V6_FINAL_GAP_REVIEW_2026-12-22_ROUND75.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated audit or evidence record under docs/implementation; records the retired product identity as the name in force when the snapshot was written. Preserved unchanged; not current identity, specification, register or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-013",
+      "path": "docs/implementation/V6_FINAL_GAP_REVIEW_2026-12-22_ROUND79.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated audit or evidence record under docs/implementation; records the retired product identity as the name in force when the snapshot was written. Preserved unchanged; not current identity, specification, register or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-014",
+      "path": "docs/implementation/V6_FINAL_GAP_REVIEW_2026-12-22_ROUND80.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated audit or evidence record under docs/implementation; records the retired product identity as the name in force when the snapshot was written. Preserved unchanged; not current identity, specification, register or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-015",
+      "path": "docs/implementation/V6_FINAL_GAP_REVIEW_2026-12-22_ROUND81.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated audit or evidence record under docs/implementation; records the retired product identity as the name in force when the snapshot was written. Preserved unchanged; not current identity, specification, register or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-016",
+      "path": "docs/implementation/V6_FINAL_GAP_REVIEW_2026-12-22_ROUND82.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated audit or evidence record under docs/implementation; records the retired product identity as the name in force when the snapshot was written. Preserved unchanged; not current identity, specification, register or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-017",
+      "path": "docs/implementation/V6_FINAL_GAP_REVIEW_2026-12-22_ROUND83.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated audit or evidence record under docs/implementation; records the retired product identity as the name in force when the snapshot was written. Preserved unchanged; not current identity, specification, register or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-018",
+      "path": "docs/implementation/V6_FINAL_GAP_REVIEW_2026-12-22_ROUND85.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated audit or evidence record under docs/implementation; records the retired product identity as the name in force when the snapshot was written. Preserved unchanged; not current identity, specification, register or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-019",
+      "path": "docs/implementation/V6_FINAL_GAP_REVIEW_2026-12-22_ROUND92.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated audit or evidence record under docs/implementation; records the retired product identity as the name in force when the snapshot was written. Preserved unchanged; not current identity, specification, register or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-020",
+      "path": "docs/implementation/V6_REGISTER_RECONCILIATION_2026-12-22_ROUND51.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated audit or evidence record under docs/implementation; records the retired product identity as the name in force when the snapshot was written. Preserved unchanged; not current identity, specification, register or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-021",
+      "path": "docs/implementation/V6_REGISTER_RECONCILIATION_2026-12-22_ROUND56.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated audit or evidence record under docs/implementation; records the retired product identity as the name in force when the snapshot was written. Preserved unchanged; not current identity, specification, register or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-022",
+      "path": "docs/implementation/V6_REGISTER_RECONCILIATION_2026-12-22_ROUND60.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated audit or evidence record under docs/implementation; records the retired product identity as the name in force when the snapshot was written. Preserved unchanged; not current identity, specification, register or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-023",
+      "path": "docs/implementation/V6_REGISTER_RECONCILIATION_2026-12-22_ROUND64.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated audit or evidence record under docs/implementation; records the retired product identity as the name in force when the snapshot was written. Preserved unchanged; not current identity, specification, register or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-024",
+      "path": "docs/implementation/workstreams/v10-ci-metrics-baseline-after.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-025",
+      "path": "docs/implementation/workstreams/v10-ci-train-independent-audit.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-026",
+      "path": "docs/implementation/workstreams/v10-ci-train-revalidation.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-027",
+      "path": "docs/implementation/workstreams/v10-h01-help-package.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-028",
+      "path": "docs/implementation/workstreams/v10-h01-packaged-help-provenance.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-029",
+      "path": "docs/implementation/workstreams/v10-h07-packaged-help-search.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-030",
+      "path": "docs/implementation/workstreams/v10-r01-package-version-alignment.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-031",
+      "path": "docs/implementation/workstreams/v10-r01-packaged-release-adapter-validation.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-032",
+      "path": "docs/implementation/workstreams/v10-r01-source-build-manifest.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-033",
+      "path": "docs/implementation/workstreams/v10-r02-isolated-restore.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-034",
+      "path": "docs/implementation/workstreams/v10-r02-runtime-manifest-proof.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-035",
+      "path": "docs/implementation/workstreams/v10-r02-w581-f2-keyed-independent-audit.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-036",
+      "path": "docs/implementation/workstreams/v10-r02-w581-f4-independent-audit.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-037",
+      "path": "docs/implementation/workstreams/v10-r08-owner-readiness-report.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-038",
+      "path": "docs/implementation/workstreams/v10-ux-workspace-hierarchy.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-039",
+      "path": "docs/implementation/workstreams/v63-diagnostics.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-040",
+      "path": "docs/implementation/workstreams/v63-installer.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-041",
+      "path": "docs/implementation/workstreams/v63-native-host.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-042",
+      "path": "docs/implementation/workstreams/v63-native-menubar.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-043",
+      "path": "docs/implementation/workstreams/v64-account-providers.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-044",
+      "path": "docs/implementation/workstreams/v64-app-bundle-update.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-045",
+      "path": "docs/implementation/workstreams/v64-app-bundle-updater.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-046",
+      "path": "docs/implementation/workstreams/v64-appbundle-refuse.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-047",
+      "path": "docs/implementation/workstreams/v64-auth-core.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-048",
+      "path": "docs/implementation/workstreams/v64-bundle-status.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-049",
+      "path": "docs/implementation/workstreams/v64-channel-isolation.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-050",
+      "path": "docs/implementation/workstreams/v64-dmg-package.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-051",
+      "path": "docs/implementation/workstreams/v64-final-dmg.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-052",
+      "path": "docs/implementation/workstreams/v64-final-dmg10.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-053",
+      "path": "docs/implementation/workstreams/v64-final-dmg11.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-054",
+      "path": "docs/implementation/workstreams/v64-final-dmg12.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-055",
+      "path": "docs/implementation/workstreams/v64-final-dmg13.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-056",
+      "path": "docs/implementation/workstreams/v64-final-dmg14.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-057",
+      "path": "docs/implementation/workstreams/v64-final-dmg15.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-058",
+      "path": "docs/implementation/workstreams/v64-final-dmg2.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-059",
+      "path": "docs/implementation/workstreams/v64-final-dmg3.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-060",
+      "path": "docs/implementation/workstreams/v64-final-dmg4.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-061",
+      "path": "docs/implementation/workstreams/v64-final-dmg5.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-062",
+      "path": "docs/implementation/workstreams/v64-final-dmg6.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-063",
+      "path": "docs/implementation/workstreams/v64-final-dmg7.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-064",
+      "path": "docs/implementation/workstreams/v64-final-dmg8.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-065",
+      "path": "docs/implementation/workstreams/v64-final-dmg9.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-066",
+      "path": "docs/implementation/workstreams/v64-icon-white.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-067",
+      "path": "docs/implementation/workstreams/v64-keychain-channel.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-068",
+      "path": "docs/implementation/workstreams/v64-multiwindow.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-069",
+      "path": "docs/implementation/workstreams/v64-multiwindow2.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-070",
+      "path": "docs/implementation/workstreams/v64-native-notifications.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-071",
+      "path": "docs/implementation/workstreams/v64-native-startup.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-072",
+      "path": "docs/implementation/workstreams/v64-notification-policy.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-073",
+      "path": "docs/implementation/workstreams/v64-provider-ui-live-e2e.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-074",
+      "path": "docs/implementation/workstreams/v64-restart-recovery.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-075",
+      "path": "docs/implementation/workstreams/v64-stable-package-qa.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-076",
+      "path": "docs/implementation/workstreams/v64-updater-cli.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-077",
+      "path": "docs/implementation/workstreams/v64-win-icon.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-078",
+      "path": "docs/implementation/workstreams/v64-windows.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-079",
+      "path": "docs/implementation/workstreams/v65-connection-ui.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-080",
+      "path": "docs/implementation/workstreams/v65-connections-live.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-081",
+      "path": "docs/implementation/workstreams/v65-icon-e2e.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-082",
+      "path": "docs/implementation/workstreams/v65-icon-integration.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-083",
+      "path": "docs/implementation/workstreams/v65-keychain-vault.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-084",
+      "path": "docs/implementation/workstreams/v65-native-dock-quickchat.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-085",
+      "path": "docs/implementation/workstreams/v65-plugin-connection-api.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-086",
+      "path": "docs/implementation/workstreams/v65-provider-callback.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-087",
+      "path": "docs/implementation/workstreams/v65-provider-persist.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-088",
+      "path": "docs/implementation/workstreams/v65-rtl-settings-ui.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-089",
+      "path": "docs/implementation/workstreams/v7-a1-06-workspace-tree-runtime-ui-validation.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-090",
+      "path": "docs/implementation/workstreams/v7-boundary-d1-fix.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-091",
+      "path": "docs/implementation/workstreams/v7-cp344-round130-ci-help.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-092",
+      "path": "docs/implementation/workstreams/v7-encrypted-backup.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-093",
+      "path": "docs/implementation/workstreams/v7-exact-tip-artifacts.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-094",
+      "path": "docs/implementation/workstreams/v7-final-artifacts-1efe.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-095",
+      "path": "docs/implementation/workstreams/v7-final-artifacts-ac1.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-096",
+      "path": "docs/implementation/workstreams/v7-final-dmg-tip.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-097",
+      "path": "docs/implementation/workstreams/v7-final-dmg.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-098",
+      "path": "docs/implementation/workstreams/v7-final-windows-tip.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-099",
+      "path": "docs/implementation/workstreams/v7-final-windows.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-100",
+      "path": "docs/implementation/workstreams/v7-help-workspace-rich-hooks-scroll.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-101",
+      "path": "docs/implementation/workstreams/v7-high-findings-ledger-followup-8.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-102",
+      "path": "docs/implementation/workstreams/v7-mission-control.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-103",
+      "path": "docs/implementation/workstreams/v7-mobile-replay.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-104",
+      "path": "docs/implementation/workstreams/v7-nightshift.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-105",
+      "path": "docs/implementation/workstreams/v7-p010-release-provenance-beta-channel-validation.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-106",
+      "path": "docs/implementation/workstreams/v7-p010-release-provenance-beta-channel.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-107",
+      "path": "docs/implementation/workstreams/v7-p010-release-provenance-runtime.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-108",
+      "path": "docs/implementation/workstreams/v71-p010-release-provenance.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-109",
+      "path": "docs/implementation/workstreams/vanthor-data-compat.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-110",
+      "path": "docs/implementation/workstreams/vanthor-desktop-mobile-brand.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-111",
+      "path": "docs/implementation/workstreams/vanthor-docs-localization.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-112",
+      "path": "docs/implementation/workstreams/vanthor-runtime-identity.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-113",
+      "path": "docs/implementation/workstreams/vanthor-ui-brand.md",
+      "category": "historical-evidence",
+      "reason": "Historical dated workstream record under docs/implementation/workstreams; records the retired product identity as the name in force when the work was reported. Preserved unchanged; not current identity, status or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-114",
+      "path": "reports/DELIVERY_REPORT.md",
+      "category": "historical-evidence",
+      "reason": "Dated historical report under reports/; records the retired product identity as the name in force at the time of the assessment. Preserved unchanged as historical evidence; not current identity, guidance or product copy.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-115",
+      "path": "reports/WORKFORCE_DELIVERY_REPORT.md",
+      "category": "historical-evidence",
+      "reason": "Dated historical report under reports/; records the retired product identity as the name in force at the time of the assessment. Preserved unchanged as historical evidence; not current identity, guidance or product copy.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-116",
+      "path": "reports/aws-cost-assessment-2026-11-26.md",
+      "category": "historical-evidence",
+      "reason": "Dated historical report under reports/; records the retired product identity as the name in force at the time of the assessment. Preserved unchanged as historical evidence; not current identity, guidance or product copy.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-117",
+      "path": "reports/environment-discovery.md",
+      "category": "historical-evidence",
+      "reason": "Dated historical report under reports/; records the retired product identity as the name in force at the time of the assessment. Preserved unchanged as historical evidence; not current identity, guidance or product copy.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-118",
+      "path": "reports/evidence/a11y-perf-baseline-2026-12-21.json",
+      "category": "historical-evidence",
+      "reason": "Historical machine-readable evidence artifact under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-119",
+      "path": "reports/evidence/backup-restore-full-state-2026-12-21.json",
+      "category": "historical-evidence",
+      "reason": "Historical machine-readable evidence artifact under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-120",
+      "path": "reports/evidence/backup-restore-full-state-2026-12-21.md",
+      "category": "historical-evidence",
+      "reason": "Historical narrative evidence record under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-121",
+      "path": "reports/evidence/godot-reference-keyboard-qa.json",
+      "category": "historical-evidence",
+      "reason": "Historical machine-readable evidence artifact under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-122",
+      "path": "reports/evidence/local-agent-live-ollama-2026-12-21-run2.json",
+      "category": "historical-evidence",
+      "reason": "Historical machine-readable evidence artifact under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-123",
+      "path": "reports/evidence/local-agent-live-ollama-2026-12-21.json",
+      "category": "historical-evidence",
+      "reason": "Historical machine-readable evidence artifact under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-124",
+      "path": "reports/evidence/local-agent-live-ollama-2026-12-21.md",
+      "category": "historical-evidence",
+      "reason": "Historical narrative evidence record under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-125",
+      "path": "reports/evidence/v10-device-enrollment-incorporation-2026-12-23.json",
+      "category": "historical-evidence",
+      "reason": "Historical machine-readable evidence artifact under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-126",
+      "path": "reports/evidence/v10-h01-help-package-2026-12-23.json",
+      "category": "historical-evidence",
+      "reason": "Historical machine-readable evidence artifact under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-127",
+      "path": "reports/evidence/v10-h05-a11y-after-sw406-2026-12-23.json",
+      "category": "historical-evidence",
+      "reason": "Historical machine-readable evidence artifact under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-128",
+      "path": "reports/evidence/v10-h05-a11y-before-sw406-2026-12-23.json",
+      "category": "historical-evidence",
+      "reason": "Historical machine-readable evidence artifact under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-129",
+      "path": "reports/evidence/v10-h05-accessibility-audit-2026-12-23.json",
+      "category": "historical-evidence",
+      "reason": "Historical machine-readable evidence artifact under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-130",
+      "path": "reports/evidence/v10-h05-full-a11y-reaudit-2026-12-23.json",
+      "category": "historical-evidence",
+      "reason": "Historical machine-readable evidence artifact under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-131",
+      "path": "reports/evidence/v10-h05-full-a11y-reaudit-refresh-2026-12-23.json",
+      "category": "historical-evidence",
+      "reason": "Historical machine-readable evidence artifact under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-132",
+      "path": "reports/evidence/v10-h05-full-a11y-reaudit-w368-2026-12-23.json",
+      "category": "historical-evidence",
+      "reason": "Historical machine-readable evidence artifact under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-133",
+      "path": "reports/evidence/v10-h05-stop-and-ui-a11y-refresh-2026-12-23.json",
+      "category": "historical-evidence",
+      "reason": "Historical machine-readable evidence artifact under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-134",
+      "path": "reports/evidence/v10-h07-packaged-help-search-2026-12-23.json",
+      "category": "historical-evidence",
+      "reason": "Historical machine-readable evidence artifact under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-135",
+      "path": "reports/evidence/v10-h08-help-ui-inventory-2026-12-23.json",
+      "category": "historical-evidence",
+      "reason": "Historical machine-readable evidence artifact under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-136",
+      "path": "reports/evidence/v10-help-release-incorporation-2026-12-23.json",
+      "category": "historical-evidence",
+      "reason": "Historical machine-readable evidence artifact under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-137",
+      "path": "reports/evidence/v10-high-findings-remediation-ledger-2026-12-23.json",
+      "category": "historical-evidence",
+      "reason": "Historical machine-readable evidence artifact under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-138",
+      "path": "reports/evidence/v10-my-devices-incorporation-2026-12-23.json",
+      "category": "historical-evidence",
+      "reason": "Historical machine-readable evidence artifact under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-139",
+      "path": "reports/evidence/v10-power-recovery-incorporation-2026-12-23.json",
+      "category": "historical-evidence",
+      "reason": "Historical machine-readable evidence artifact under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-140",
+      "path": "reports/evidence/v10-r01-packaged-release-adapter-validation-2026-12-23.json",
+      "category": "historical-evidence",
+      "reason": "Historical machine-readable evidence artifact under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-141",
+      "path": "reports/evidence/v10-r01-real-source-manifest-2026-12-23.json",
+      "category": "historical-evidence",
+      "reason": "Historical machine-readable evidence artifact under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-142",
+      "path": "reports/evidence/v10-r02-backup-restore-runtime-2026-12-23.json",
+      "category": "historical-evidence",
+      "reason": "Historical machine-readable evidence artifact under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-143",
+      "path": "reports/evidence/v10-r05-synthetic-runtime-journey-2026-12-23.json",
+      "category": "historical-evidence",
+      "reason": "Historical machine-readable evidence artifact under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-144",
+      "path": "reports/evidence/v5-preview-actions-2026-12-21.json",
+      "category": "historical-evidence",
+      "reason": "Historical machine-readable evidence artifact under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-145",
+      "path": "reports/evidence/v6-br09-native-install-2026-12-21.json",
+      "category": "historical-evidence",
+      "reason": "Historical machine-readable evidence artifact under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-146",
+      "path": "reports/evidence/v6-owner-report-qa-2026-12-21.json",
+      "category": "historical-evidence",
+      "reason": "Historical machine-readable evidence artifact under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-147",
+      "path": "reports/evidence/v6-pwa-installability-qa-2026-12-21.json",
+      "category": "historical-evidence",
+      "reason": "Historical machine-readable evidence artifact under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-148",
+      "path": "reports/evidence/v6-real-ollama-qa-2026-12-21.json",
+      "category": "historical-evidence",
+      "reason": "Historical machine-readable evidence artifact under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-149",
+      "path": "reports/evidence/v64-app-bundle-update-e2e-2026-12-22.json",
+      "category": "historical-evidence",
+      "reason": "Historical machine-readable evidence artifact under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-150",
+      "path": "reports/evidence/v64-app-bundle-updater-2026-12-22.json",
+      "category": "historical-evidence",
+      "reason": "Historical machine-readable evidence artifact under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-151",
+      "path": "reports/evidence/v64-backup-recovery-2026-12-22.json",
+      "category": "historical-evidence",
+      "reason": "Historical machine-readable evidence artifact under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-152",
+      "path": "reports/evidence/v64-channel-isolation-2026-12-21.json",
+      "category": "historical-evidence",
+      "reason": "Historical machine-readable evidence artifact under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-153",
+      "path": "reports/evidence/v64-final-dmg-2026-12-22.json",
+      "category": "historical-evidence",
+      "reason": "Historical machine-readable evidence artifact under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-154",
+      "path": "reports/evidence/v64-final-dmg10-2026-12-22.json",
+      "category": "historical-evidence",
+      "reason": "Historical machine-readable evidence artifact under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-155",
+      "path": "reports/evidence/v64-final-dmg11-2026-12-22.json",
+      "category": "historical-evidence",
+      "reason": "Historical machine-readable evidence artifact under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-156",
+      "path": "reports/evidence/v64-final-dmg12-2026-12-22.json",
+      "category": "historical-evidence",
+      "reason": "Historical machine-readable evidence artifact under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-157",
+      "path": "reports/evidence/v64-final-dmg13-2026-12-22.json",
+      "category": "historical-evidence",
+      "reason": "Historical machine-readable evidence artifact under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-158",
+      "path": "reports/evidence/v64-final-dmg14-2026-12-22.json",
+      "category": "historical-evidence",
+      "reason": "Historical machine-readable evidence artifact under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-159",
+      "path": "reports/evidence/v64-final-dmg15-2026-12-22.json",
+      "category": "historical-evidence",
+      "reason": "Historical machine-readable evidence artifact under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-160",
+      "path": "reports/evidence/v64-final-dmg2-2026-12-22.json",
+      "category": "historical-evidence",
+      "reason": "Historical machine-readable evidence artifact under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-161",
+      "path": "reports/evidence/v64-final-dmg3-2026-12-22.json",
+      "category": "historical-evidence",
+      "reason": "Historical machine-readable evidence artifact under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-162",
+      "path": "reports/evidence/v64-final-dmg4-2026-12-22.json",
+      "category": "historical-evidence",
+      "reason": "Historical machine-readable evidence artifact under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-163",
+      "path": "reports/evidence/v64-final-dmg5-2026-12-22.json",
+      "category": "historical-evidence",
+      "reason": "Historical machine-readable evidence artifact under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-164",
+      "path": "reports/evidence/v64-final-dmg6-2026-12-22.json",
+      "category": "historical-evidence",
+      "reason": "Historical machine-readable evidence artifact under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-165",
+      "path": "reports/evidence/v64-final-dmg7-2026-12-22.json",
+      "category": "historical-evidence",
+      "reason": "Historical machine-readable evidence artifact under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-166",
+      "path": "reports/evidence/v64-final-dmg8-2026-12-22.json",
+      "category": "historical-evidence",
+      "reason": "Historical machine-readable evidence artifact under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-167",
+      "path": "reports/evidence/v64-final-dmg9-2026-12-22.json",
+      "category": "historical-evidence",
+      "reason": "Historical machine-readable evidence artifact under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-168",
+      "path": "reports/evidence/v64-owner-pre-migration-backup-2026-12-21.json",
+      "category": "historical-evidence",
+      "reason": "Historical machine-readable evidence artifact under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-169",
+      "path": "reports/evidence/v64-provider-ui-live-e2e-2026-12-22.json",
+      "category": "historical-evidence",
+      "reason": "Historical machine-readable evidence artifact under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-170",
+      "path": "reports/evidence/v64-stable-package-cold-2026-12-21.json",
+      "category": "historical-evidence",
+      "reason": "Historical machine-readable evidence artifact under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-171",
+      "path": "reports/evidence/v65-connections-live-e2e-2026-12-22.json",
+      "category": "historical-evidence",
+      "reason": "Historical machine-readable evidence artifact under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-172",
+      "path": "reports/evidence/v65-optin-r60-2026-12-22.json",
+      "category": "historical-evidence",
+      "reason": "Historical machine-readable evidence artifact under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-173",
+      "path": "reports/evidence/v65-optin-r65-2026-12-22.json",
+      "category": "historical-evidence",
+      "reason": "Historical machine-readable evidence artifact under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-174",
+      "path": "reports/evidence/v65-optin-r68-2026-12-22.json",
+      "category": "historical-evidence",
+      "reason": "Historical machine-readable evidence artifact under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-175",
+      "path": "reports/evidence/v65-optin-r69-2026-12-22.json",
+      "category": "historical-evidence",
+      "reason": "Historical machine-readable evidence artifact under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-176",
+      "path": "reports/evidence/v65-optin-r71-2026-12-22.json",
+      "category": "historical-evidence",
+      "reason": "Historical machine-readable evidence artifact under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-177",
+      "path": "reports/evidence/v65-optin-r73-2026-12-22.json",
+      "category": "historical-evidence",
+      "reason": "Historical machine-readable evidence artifact under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-178",
+      "path": "reports/evidence/v65-optin-r76-2026-12-22.json",
+      "category": "historical-evidence",
+      "reason": "Historical machine-readable evidence artifact under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-179",
+      "path": "reports/evidence/v65-optin-r79-2026-12-22.json",
+      "category": "historical-evidence",
+      "reason": "Historical machine-readable evidence artifact under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-180",
+      "path": "reports/evidence/v65-optin-r80-2026-12-22.json",
+      "category": "historical-evidence",
+      "reason": "Historical machine-readable evidence artifact under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-181",
+      "path": "reports/evidence/v65-optin-r81-2026-12-22.json",
+      "category": "historical-evidence",
+      "reason": "Historical machine-readable evidence artifact under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-182",
+      "path": "reports/evidence/v65-optin-r82-2026-12-22.json",
+      "category": "historical-evidence",
+      "reason": "Historical machine-readable evidence artifact under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-183",
+      "path": "reports/evidence/v65-optin-r83-2026-12-22.json",
+      "category": "historical-evidence",
+      "reason": "Historical machine-readable evidence artifact under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-184",
+      "path": "reports/evidence/v65-optin-r93-2026-12-22.json",
+      "category": "historical-evidence",
+      "reason": "Historical machine-readable evidence artifact under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-185",
+      "path": "reports/evidence/v7-1-rebaseline-baseline.json",
+      "category": "historical-evidence",
+      "reason": "Historical machine-readable evidence artifact under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-186",
+      "path": "reports/evidence/v7-exact-tip-artifacts-2026-12-22.json",
+      "category": "historical-evidence",
+      "reason": "Historical machine-readable evidence artifact under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-187",
+      "path": "reports/evidence/v7-exact-tip-optin-sweep-2026-12-22.json",
+      "category": "historical-evidence",
+      "reason": "Historical machine-readable evidence artifact under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-188",
+      "path": "reports/evidence/v7-final-artifacts-1efe-2026-12-22.json",
+      "category": "historical-evidence",
+      "reason": "Historical machine-readable evidence artifact under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-189",
+      "path": "reports/evidence/v7-final-artifacts-ac1-2026-12-22.json",
+      "category": "historical-evidence",
+      "reason": "Historical machine-readable evidence artifact under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-190",
+      "path": "reports/evidence/v7-final-dmg-2026-12-22.json",
+      "category": "historical-evidence",
+      "reason": "Historical machine-readable evidence artifact under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-191",
+      "path": "reports/evidence/v7-final-dmg-tip-2026-12-22.json",
+      "category": "historical-evidence",
+      "reason": "Historical machine-readable evidence artifact under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-192",
+      "path": "reports/evidence/v7-final-optin-sweep-1efe-2026-12-22.json",
+      "category": "historical-evidence",
+      "reason": "Historical machine-readable evidence artifact under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-193",
+      "path": "reports/evidence/v7-final-windows-2026-12-22.json",
+      "category": "historical-evidence",
+      "reason": "Historical machine-readable evidence artifact under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-194",
+      "path": "reports/evidence/v7-final-windows-tip-2026-12-22.json",
+      "category": "historical-evidence",
+      "reason": "Historical machine-readable evidence artifact under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-195",
+      "path": "reports/evidence/v7-full-suite-baseline-audit-2026-12-23.json",
+      "category": "historical-evidence",
+      "reason": "Historical machine-readable evidence artifact under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-196",
+      "path": "reports/evidence/v7-optin-sweep-2026-12-22.json",
+      "category": "historical-evidence",
+      "reason": "Historical machine-readable evidence artifact under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-197",
+      "path": "reports/evidence/v7-p010-release-provenance-beta-channel-validation-2026-12-23.json",
+      "category": "historical-evidence",
+      "reason": "Historical machine-readable evidence artifact under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-198",
+      "path": "reports/evidence/v7-p010-release-provenance-runtime-2026-12-23.json",
+      "category": "historical-evidence",
+      "reason": "Historical machine-readable evidence artifact under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-199",
+      "path": "reports/evidence/v7-p012-update-signing-cli-engine-parity-validation-2026-12-23.json",
+      "category": "historical-evidence",
+      "reason": "Historical machine-readable evidence artifact under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-200",
+      "path": "reports/screenshots/phase2-visual-qa.json",
+      "category": "historical-evidence",
+      "reason": "Historical dated visual-QA evidence JSON (2026-12-21) under reports/screenshots; records the retired product identity as the name in force when the screenshots were captured. Preserved unchanged; not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
     }
   ]
 }
