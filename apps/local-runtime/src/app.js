@@ -41,6 +41,7 @@ import { createPromptQueueOperations } from './promptQueueOperations.js';
 import { createGoalPromptWorker } from './goalPromptWorker.js';
 import { createGoalUseCases } from './goalUseCases.js';
 import { registerGoalRoutes } from './goalRoutes.js';
+import { registerMarketplaceRoutes } from './marketplaceRoutes.js';
 import { registerPromptQueueRoutes } from './promptQueueRoutes.js'; import { createV7PromptSteerRuntime } from './promptSteerRuntime.js';
 import { createMissionControlRepository } from './missionControlRepository.js';
 import { createMissionControlUseCases } from './missionControlUseCases.js';
@@ -11485,6 +11486,11 @@ export function createApp({
     useCases: goalUseCases, actorFor: goalActorFor, errorResponse: promptQueuePresenter.queueErrorResponse,
     accessibleGoalIds: (authContext) => authzAccessibleIds(authContext, 'goal', 'read'),
   });
+
+  // Shall Marketplace — Phase 1 asset registry routes, flag-gated OFF by default.
+  if (process.env.SHALL_MARKETPLACE === '1') {
+    registerMarketplaceRoutes(app, { db, actorFor: goalActorFor });
+  }
 
   // =========================================================================
   // V6.6 B1 — persistent schedules HTTP API (owner-scoped, additive).
