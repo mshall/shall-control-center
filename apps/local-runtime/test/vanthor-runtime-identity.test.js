@@ -10,9 +10,9 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  arabic, canonicalIdentity, cliCommands, cliInvokedAs, cliVersionText, displayName, envAliases,
-  envPrefix, legacyAliasNotice, legacyAliases, legacyEnvPrefix, machineId, oldName, productName,
-  resolveEnv, resolveEnvEntry, tagline, uppercase, userAgent,
+  arabic, canonicalIdentity, cliCommands, cliInvokedAs, cliVersionText, descriptor, displayName,
+  envAliases, envPrefix, legacyAliasNotice, legacyAliases, legacyEnvPrefix, machineId, oldName,
+  positioning, productName, resolveEnv, resolveEnvEntry, tagline, uppercase, userAgent,
 } from '../src/vanthorIdentity.js';
 import {
   VERSION, resolveHost, resolvePaths, resolveProfile,
@@ -56,8 +56,10 @@ test('canonical identity is Vanthor with legacy aliases kept for compatibility',
   assert.equal(machineId, 'vanthor');
   assert.equal(arabic, 'فانثور');
   assert.equal(oldName, 'Shall Control Center');
-  assert.equal(typeof tagline, 'string');
-  assert.ok(tagline.length > 0, 'canonical tagline must be present');
+  assert.equal(tagline, 'Intelligence. Under Your Command.');
+  assert.equal(positioning, 'The Unified AI Operating Platform');
+  assert.equal(descriptor, 'Personal AI Engineering Operating System');
+  assert.notEqual(tagline, descriptor, 'the former descriptor is not the canonical tagline');
 
   assert.ok(Object.isFrozen(canonicalIdentity));
   assert.deepEqual({ ...canonicalIdentity }, {
@@ -67,6 +69,8 @@ test('canonical identity is Vanthor with legacy aliases kept for compatibility',
     machineId: 'vanthor',
     arabic: 'فانثور',
     tagline,
+    positioning,
+    descriptor,
     oldName: 'Shall Control Center',
   });
 
@@ -294,6 +298,9 @@ test('help text is canonical Vanthor and documents the deprecated alias and env 
   assert.equal(help.status, 0, help.stderr);
   assert.equal(help.stderr, '');
   assert.match(help.stdout, /^Vanthor operations CLI/);
+  assert.ok(help.stdout.includes(tagline), 'help must print the canonical tagline');
+  assert.ok(help.stdout.includes(positioning), 'help must print the canonical positioning');
+  assert.equal(help.stdout.includes(descriptor), false, 'help must not print the former descriptor as the tagline');
   assert.ok(help.stdout.includes('vanthor <command> [options]'));
   assert.ok(help.stdout.includes('shall-control-center'));
   assert.match(help.stdout, /deprecated/i);

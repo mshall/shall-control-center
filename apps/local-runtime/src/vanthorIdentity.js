@@ -22,7 +22,11 @@ export const displayName = 'Vanthor';
 export const uppercase = 'VANTHOR';
 export const machineId = 'vanthor';
 export const arabic = 'فانثور';
-export const tagline = 'Personal AI Engineering Operating System';
+export const tagline = 'Intelligence. Under Your Command.';
+export const positioning = 'The Unified AI Operating Platform';
+// Former descriptor, kept as a separate compatibility value. It is not the
+// canonical tagline and must not be printed as one.
+export const descriptor = 'Personal AI Engineering Operating System';
 export const oldName = 'Shall Control Center';
 
 export const canonicalIdentity = Object.freeze({
@@ -32,6 +36,8 @@ export const canonicalIdentity = Object.freeze({
   machineId,
   arabic,
   tagline,
+  positioning,
+  descriptor,
   oldName,
 });
 

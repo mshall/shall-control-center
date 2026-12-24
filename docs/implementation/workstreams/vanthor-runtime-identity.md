@@ -32,9 +32,11 @@ runtime branding modules (`brand.js`/`branding.js`/`app.js`/`server.js`), `docs/
 | `uppercase` | `VANTHOR` |
 | `machineId` | `vanthor` |
 | `arabic` | `فانثور` |
-| `tagline` | `Personal AI Engineering Operating System` (existing tagline, preserved) |
+| `tagline` | `Intelligence. Under Your Command.` (founder-approved canonical tagline) |
+| `positioning` | `The Unified AI Operating Platform` (canonical positioning) |
+| `descriptor` | `Personal AI Engineering Operating System` (former descriptor kept separately; not the canonical tagline) |
 | `oldName` | `Shall Control Center` |
-| `canonicalIdentity` | frozen object of the seven values above |
+| `canonicalIdentity` | frozen object containing the identity values above (productName … oldName) |
 | `legacyAliases` | frozen `{ oldName, command: 'shall-control-center', packageName: 'shall-control-center', envPrefix: 'SHALL_', packageScope: '@shall/*' }` |
 | `cliCommands` | frozen `['vanthor', 'shall-control-center']` |
 | `envPrefix` / `legacyEnvPrefix` | `VANTHOR_` / `SHALL_` |
@@ -72,7 +74,9 @@ runtime branding modules (`brand.js`/`branding.js`/`app.js`/`server.js`), `docs/
   `apps/local-runtime/bin/vanthor.mjs`. `node scripts/shall.mjs ...` keeps working and is
   itself canonicalized.
 - `--version` → `Vanthor operations CLI 0.1.0`.
-- `--help` / `help [command]` → `Vanthor operations CLI`; usage lines use `vanthor`;
+- `--help` / `help [command]` → `Vanthor operations CLI` plus the canonical tagline
+  `Intelligence. Under Your Command.` and positioning `The Unified AI Operating Platform`;
+  usage lines use `vanthor`;
   documents `VANTHOR_*` first, `SHALL_*` fallback, that explicit empty canonical wins,
   the deprecated alias, and the untouched legacy paths.
 - Invoking through the legacy bin alias prints the deprecation notice to **stderr**

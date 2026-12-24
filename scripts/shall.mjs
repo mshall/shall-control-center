@@ -28,6 +28,8 @@ import {
   legacyAliases,
   machineId,
   oldName,
+  positioning,
+  tagline,
   cliVersionText,
   userAgent,
   resolveEnv,
@@ -1799,6 +1801,8 @@ function validateCommandFlags(parsed) {
 const envDoc = (suffix) => envAliases(suffix).join(' or ');
 
 const GLOBAL_HELP = `${displayName} operations CLI
+${tagline}
+${positioning}
 
 Usage:
   ${machineId} <command> [options]
