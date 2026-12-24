@@ -10,12 +10,13 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  arabic, canonicalIdentity, cliCommands, cliInvokedAs, cliVersionText, descriptor, displayName,
-  envAliases, envPrefix, legacyAliasNotice, legacyAliases, legacyEnvPrefix, machineId, oldName,
-  positioning, productName, resolveEnv, resolveEnvEntry, tagline, uppercase, userAgent,
+  acceptedHealthAppNames, arabic, canonicalIdentity, channelAppNames, cliCommands, cliInvokedAs,
+  cliVersionText, descriptor, displayName, envAliases, envPrefix, isAcceptedHealthAppName,
+  legacyAliasNotice, legacyAliases, legacyEnvPrefix, machineId, oldName, positioning, productName,
+  resolveEnv, resolveEnvEntry, tagline, uppercase, userAgent,
 } from '../src/vanthorIdentity.js';
 import {
-  VERSION, resolveHost, resolvePaths, resolveProfile,
+  VERSION, parsePortFromServerLog, resolveHost, resolvePaths, resolveProfile,
 } from '../../../scripts/shall.mjs';
 import { resolveDataDir } from '../src/brand.js';
 
@@ -410,9 +411,43 @@ test('packaging Development-channel health rewrite stays applicable (single lega
   const needle = "body.app !== 'Shall Control Center'";
   assert.equal(source.split(needle).length - 1, 1,
     'scripts/v64-package-helpers.mjs rewrites exactly one occurrence of the health predicate literal');
-  assert.ok(source.includes("(body.app !== 'Shall Control Center' && body.app !== displayName)"),
-    'base source accepts the legacy app name and the canonical displayName');
+  assert.ok(source.includes("(!isAcceptedHealthAppName(body.app) && body.app !== 'Shall Control Center')"),
+    'base source accepts the canonical/legacy allowlist and keeps the single legacy literal');
+  assert.equal(source.includes('Shall Control Center Dev'), false,
+    'the stable CLI source must not carry the Development legacy literal');
   const devSource = source.replace(needle, "body.app !== 'Vanthor Dev'");
-  assert.ok(devSource.includes("(body.app !== 'Vanthor Dev' && body.app !== displayName)"),
-    'after the existing Development rewrite the staged CLI accepts Vanthor Dev and Vanthor');
+  assert.ok(devSource.includes("(!isAcceptedHealthAppName(body.app) && body.app !== 'Vanthor Dev')"),
+    'after the existing Development rewrite the staged CLI still accepts Vanthor Dev and Vanthor');
+});
+
+test('health app-name compatibility accepts canonical channel variants and legacy names only', () => {
+  assert.deepEqual([...channelAppNames], ['Vanthor', 'Vanthor Dev', 'Vanthor Beta']);
+  assert.deepEqual([...acceptedHealthAppNames], [
+    'Vanthor', 'Vanthor Dev', 'Vanthor Beta',
+    'Shall Control Center', 'Shall Control Center Dev', 'Shall Control Center Beta',
+  ]);
+  for (const name of acceptedHealthAppNames) assert.equal(isAcceptedHealthAppName(name), true, name);
+  for (const name of ['', 'VanthorX', 'Vanthor Dev Extra', 'Shall Control CenterX', 'Other App', null, undefined, 42]) {
+    assert.equal(isAcceptedHealthAppName(name), false, `must not accept ${JSON.stringify(name)}`);
+  }
+});
+
+test('server startup/shutdown log identity follows brand.appName; CLI log port parser accepts all families', () => {
+  const serverSource = readFileSync(join(RUNTIME_ROOT, 'src', 'server.js'), 'utf8');
+  assert.match(serverSource, /const \{ app, scheduler, db, brand \} = createApp\(\);/);
+  assert.ok(serverSource.includes('console.log(`${brand.appName} → http://${displayHost}:${info.port}/ (bound ${HOST})`);'));
+  assert.ok(serverSource.includes('console.log(`${brand.appName} received ${signal}; pausing active runs for recovery…`);'));
+  assert.equal(serverSource.includes("Shall Control Center'} → http://"), false,
+    'the startup log must not hard-code the legacy display label');
+
+  for (const [label, port] of [
+    ['Vanthor', 3985],
+    ['Vanthor Dev', 3996],
+    ['Vanthor Beta', 3999],
+    ['Shall Control Center', 3985],
+    ['Shall Control Center Dev', 3996],
+  ]) {
+    assert.equal(parsePortFromServerLog(`${label} → http://localhost:${port}/ (bound 127.0.0.1)`), port, label);
+  }
+  assert.equal(parsePortFromServerLog('Unrelated Server → http://localhost:1234/ (bound 127.0.0.1)'), null);
 });

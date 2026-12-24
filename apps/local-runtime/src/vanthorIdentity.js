@@ -55,6 +55,23 @@ export const legacyAliases = Object.freeze({
 export const cliCommands = Object.freeze([machineId, legacyAliases.command]);
 
 // ---------------------------------------------------------------------------
+// Health-label compatibility
+// ---------------------------------------------------------------------------
+
+// App names the local /api/v1/health payload may carry. The channel plans use
+// `Vanthor` (stable), `Vanthor Dev` and `Vanthor Beta`; the legacy
+// `Shall Control Center` family stays accepted while installations upgrade.
+// These are display labels only: ownership checks continue to rely on PID
+// metadata, process command lines and loopback health probes.
+export const channelAppNames = Object.freeze([displayName, `${displayName} Dev`, `${displayName} Beta`]);
+export const legacyChannelAppNames = Object.freeze([oldName, `${oldName} Dev`, `${oldName} Beta`]);
+export const acceptedHealthAppNames = Object.freeze([...channelAppNames, ...legacyChannelAppNames]);
+
+export function isAcceptedHealthAppName(value) {
+  return typeof value === 'string' && acceptedHealthAppNames.includes(value);
+}
+
+// ---------------------------------------------------------------------------
 // Environment prefix resolution
 // ---------------------------------------------------------------------------
 

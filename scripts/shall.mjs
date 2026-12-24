@@ -31,6 +31,7 @@ import {
   positioning,
   tagline,
   cliVersionText,
+  isAcceptedHealthAppName,
   userAgent,
   resolveEnv,
 } from '../apps/local-runtime/src/vanthorIdentity.js';
@@ -742,11 +743,12 @@ export async function probeHealth({ host, port, timeoutMs = DEFAULT_PROBE_TIMEOU
     });
     if (!res.ok) return { ok: false, reason: `HTTP ${res.status}` };
     const body = await res.json();
-    // The canonical display name is accepted alongside the channel app name.
-    // The health predicate below keeps the legacy app-name literal in the
-    // exact shape the macOS packaging helper rewrites for the Development
-    // channel; do not refactor it into a set/helper.
-    if (!body || body.status !== 'ok' || (body.app !== 'Shall Control Center' && body.app !== displayName)) {
+    // Accept the canonical Vanthor family (Vanthor, Vanthor Dev, Vanthor Beta)
+    // and the legacy Shall Control Center family during the upgrade. The last
+    // legacy literal is kept exactly once because the macOS packaging helper
+    // rewrites it for the Development channel; it is redundant with the
+    // allowlist but preserves that packaging contract.
+    if (!body || body.status !== 'ok' || (!isAcceptedHealthAppName(body.app) && body.app !== 'Shall Control Center')) {
       return { ok: false, reason: 'unexpected health payload' };
     }
     return { ok: true, version: typeof body.version === 'string' ? body.version : null };
@@ -938,7 +940,7 @@ function readLogSlice(logFile, offset) {
   }
 }
 
-function parsePortFromServerLog(text) {
+export function parsePortFromServerLog(text) {
   let found = null;
   for (const line of String(text).split(/\r?\n/)) {
     // Runtime logs already written by older builds say "Shall Control Center";
