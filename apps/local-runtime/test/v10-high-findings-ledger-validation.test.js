@@ -918,6 +918,10 @@ test('negative controls: count flips, post-base ancestry, missing artifacts, mis
   assert.ok(refreshWave2, 'W678VanthorWave2 input-pin refresh block present');
   assert.equal(refreshWave2.changedInputs.length, 3);
   assert.equal(refreshWave2.unchangedInputCount, 8);
+  const refreshWave3 = audit.inputPinRefreshW678VanthorWave3;
+  assert.ok(refreshWave3, 'W678VanthorWave3 input-pin refresh block present');
+  assert.equal(refreshWave3.changedInputs.length, 3);
+  assert.equal(refreshWave3.unchangedInputCount, 8);
   for (const change of refresh.changedInputs) {
     // W678Final re-pinned the three R05 evidence inputs after the W632
     // snapshot: W632.after stays recorded as history and the W678Final block
@@ -970,12 +974,25 @@ test('negative controls: count flips, post-base ancestry, missing artifacts, mis
     assert.equal(change.before.bytes, prior.after.bytes);
   }
   for (const change of refreshWave2.changedInputs) {
-    assert.equal(pins.get(change.path).bytes, change.after.bytes);
-    assert.equal(pins.get(change.path).sha256, change.after.sha256);
+    // W678VanthorWave3 re-pinned the three R05 evidence inputs after the
+    // W678VanthorWave2 snapshot; W678VanthorWave2.after stays as history.
+    const supersededByWave3 = refreshWave3.changedInputs.find((c) => c.path === change.path);
+    assert.equal(change.after.bytes, supersededByWave3 ? supersededByWave3.before.bytes : pins.get(change.path).bytes);
+    assert.equal(change.after.sha256, supersededByWave3 ? supersededByWave3.before.sha256 : pins.get(change.path).sha256);
     assert.notEqual(change.after.sha256, change.before.sha256, `${change.path}: digest changed`);
     assert.notEqual(change.after.bytes, change.before.bytes, `${change.path}: byte length changed`);
     const prior = refreshVanthor.changedInputs.find((c) => c.path === change.path);
     assert.ok(prior, `${change.path}: W678VanthorWave2 path must follow the W678VanthorRebrand pin`);
+    assert.equal(change.before.sha256, prior.after.sha256);
+    assert.equal(change.before.bytes, prior.after.bytes);
+  }
+  for (const change of refreshWave3.changedInputs) {
+    assert.equal(pins.get(change.path).bytes, change.after.bytes);
+    assert.equal(pins.get(change.path).sha256, change.after.sha256);
+    assert.notEqual(change.after.sha256, change.before.sha256, `${change.path}: digest changed`);
+    assert.notEqual(change.after.bytes, change.before.bytes, `${change.path}: byte length changed`);
+    const prior = refreshWave2.changedInputs.find((c) => c.path === change.path);
+    assert.ok(prior, `${change.path}: W678VanthorWave3 path must follow the W678VanthorWave2 pin`);
     assert.equal(change.before.sha256, prior.after.sha256);
     assert.equal(change.before.bytes, prior.after.bytes);
   }

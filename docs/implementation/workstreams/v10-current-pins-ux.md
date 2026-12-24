@@ -625,3 +625,63 @@ Pin/evidence refresh:
 | local pipeline + workflow + ledger + r01 | 57 tests · 56 pass · 0 fail · 1 skip (after R01 refresh) |
 
 No residual failures. No push.
+
+## 15. Vanthor wave3 help-source + app-copy pin refresh at a79aab92
+
+Integration a79aab92 = base fee003af + w716 current docs/help JSON migration + w717 app copy + w718
+data CLI + docs follow-up. Current pins:
+- **app.js -> 16,370 lines / 1,009,957 bytes / `060ea506f1685aa5d214fbffe27ae12c6d544d4fc33d22891b68785a8ceb1277`**
+  (was 16,370 / 1,009,935 / fdc3d186…)
+- **v3-client unchanged** 33,954 / 2,881,098 / 0c1c2b89…; v3-style unchanged.
+- **Help source -> 622,215 bytes / `cf0573beb2ad698f9bbe3577dd1dcca125df1a60de7787708103aa89eceaf923`**
+  / semantic **`4a83f0ee1181cf30b16a6b6c4e8af2aa312709d0320ea075ba349198d649e285`**
+  (was 622,186 / b424d19d… / semantic 69918ba7…); version 1.4.6, updatedAt 2026-12-23,
+  30 articles / 18 critical / 160+160 sections / 60 examples / 101 entries / 72 error codes /
+  20 flags / 262 queries unchanged; reviewed:false / RED unchanged.
+- Rebuilt help artifacts (w716, builder --now 2026-12-23T00:00:00Z): bundle 2,411,514 B /
+  `f46dc7f158de2ee1164902a8c8b7165686f7d998feafce1486f82ab29cb11ffb`, exportDigest
+  `362ff216fdbb9cfa458afe6741c728d7013d331d4f9def4a1e7e9a586b8a69ac`; static manifest
+  `350f24bd…` (2,942 B); en 486,785 B / `be46e9e4…`; ar 610,022 B / `8baaaf16…`;
+  help-package.json 5,386 B / `1b406455…`.
+- Help structural digest: benchmark subtree now `40f3004016714f9d468471bab7cdec11c2144826aafe41304d6926ed65471e96`
+  (the only changed structural digest; interactiveEntries/reviewQueue/errorCodes/flags/
+  localeDirections unchanged); H08 inventory hash 5b275cfa… and counts 1039/997/42/95.96% RED
+  unchanged (no live H08 rerun).
+
+Refresh:
+- `pinnedInputs`/current Help identity constants updated in 7 Help test files (10 hash/size
+  failures) plus bundle/static expected artifacts in v10-help-new-ui-content-validation and the
+  ux-help-search independent audit. H08 evidence `pinRefreshW678.helpSource.liveSha256/liveBytes`
+  / `liveSemanticHash` refreshed (sealed snapshot pin cda7202d… and all historical blocks stay
+  frozen); `helpSourceLiveRefreshW678VanthorWave3` documents the reconciled live mirror.
+- v7-help-pwr-v146 evidence domHooks.appJs → 16370 / 1009957 / 060ea506 (historical source fields
+  stay sealed); build-observation evidence underTest appJsSha256/appJsBytes (thisValidationTestSha256)
+  and graph evidence app digest refreshed with reconciledByW678VanthorWave3.
+- R05: wave3 app copy change cascaded through w417/w434/w436/w480/w560/w570/w573; current
+  fingerprints and changedFingerprint after values updated with reconciledByW678VanthorWave3;
+  w570/w573 HISTORICAL_PINS updated (w417 562c62ea…, w436 ec29b7c7…, w560 f5002c88…, w434 quota
+  ea5d50ad…; w561 unchanged 4c9e5501…). w570 counts left at the wave2 reconciled 16/9/8.
+- Ledger accuracy audit: 3/11 R05 inputs refreshed + `inputPinRefreshW678VanthorWave3`; ledger
+  validation chain extended through W678VanthorWave3; newFilesSha256 updated; ledger rows unchanged.
+- R01 regenerated once after this doc commit.
+
+### Verification at a79aab92 + pins (targeted, keychain-free)
+
+| Check | Result |
+|---|---:|
+| Broad `*validation*.test.js` | 638 tests · 615 pass · 0 fail · 23 skip |
+| `*independent*` + `*audit*` | 362 tests · 356 pass · 0 fail · 6 skip |
+| Help + H08 | 143 tests · 135 pass · 0 fail · 8 skip |
+| QA01 | 91 tests · 91 pass · 0 fail |
+| UX | 96 tests · 91 pass · 0 fail · 5 skip |
+| R05 | 108 tests · 105 pass · 0 fail · 3 skip |
+| R02 | 216 tests · 201 pass · 0 fail · 15 skip |
+| R03 | 34 tests · 34 pass · 0 fail |
+| pwr/stop-control/p012/a1-06 group | 204 tests · 187 pass · 0 fail · 17 skip |
+| 9 wave3-range changed test files | 101 tests · 100 pass · 0 fail · 1 skip |
+| union of 108 rebrand-range changed test files | 1142 tests · 1127 pass · 1 fail* · 14 skip |
+| v64-package isolated re-run after the flake | 6 tests · 6 pass · 0 fail |
+| local pipeline + workflow + ledger + r01 | 57 tests · 56 pass · 0 fail · 1 skip (after R01 refresh) |
+
+\* Concurrent union run hit `hdiutil: create failed - Resource busy` in v64-package's real DMG
+build; it passes 6/6 when run isolated (no pin change involved). No residual failures.

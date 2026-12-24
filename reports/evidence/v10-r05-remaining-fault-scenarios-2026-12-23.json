@@ -714,8 +714,8 @@
     },
     {
       "path": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
-      "bytes": 77355,
-      "sha256": "40984640448d5a9b4e4bc7012a0c313e33ce02656cbed1cc3ef71505e664b648"
+      "bytes": 78224,
+      "sha256": "562c62ea77bac1a0feb494787e5bff9162980a55654a180a2df792548f487ba3"
     },
     {
       "path": "apps/local-runtime/test/v7-e3-fixes.test.js",
@@ -1353,8 +1353,8 @@
           "sha256": "4c5e9fd446c582af64ebd9473eb6c36e04f48c29b13f33d540c4bc5bbe577896"
         },
         "after": {
-          "bytes": 77355,
-          "sha256": "40984640448d5a9b4e4bc7012a0c313e33ce02656cbed1cc3ef71505e664b648"
+          "bytes": 78224,
+          "sha256": "562c62ea77bac1a0feb494787e5bff9162980a55654a180a2df792548f487ba3"
         }
       },
       {
@@ -1458,6 +1458,18 @@
       ],
       "changedAfterPaths": [
         "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json"
+      ]
+    },
+    "reconciledByW678VanthorWave3": {
+      "by": "w678-current-pins-vanthor-wave3",
+      "task": "CURRENT-PINS-UX",
+      "branch": "swarm/current-validation-pins-ux",
+      "worktree": ".worktrees/worker-678-current-pins",
+      "baseCommit": "a79aab924c645e768df5387f0a4231ef383da591",
+      "reason": "Re-pinned the current W617 refresh block in place after Vanthor wave3 changed app.js copy to 16370 lines / 1009957 bytes / 060ea506 and Help source; the R05 tests and evidence were cascaded as a consequence; earlier blocks and sealed digests/counts/fail verdicts unchanged.",
+      "changedPaths": [
+        "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+        "after:reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json"
       ]
     }
   }

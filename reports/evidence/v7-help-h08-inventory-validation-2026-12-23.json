@@ -2262,9 +2262,9 @@
     "helpSource": {
       "snapshotPinRetained": true,
       "snapshotSha256": "cda7202db5071dd6d7a1d85980727404ea02d0018ccf98d7cf122b6096a144d2",
-      "liveSha256": "b424d19daec06aeba08fe58a70e5f59c6b29616c6deee3d656d3f21231f1edba",
-      "liveBytes": 622186,
-      "liveSemanticHash": "69918ba749109a5060b9083e829e07fbf7aad2b2717912c1c337747cd817a0ea",
+      "liveSha256": "cf0573beb2ad698f9bbe3577dd1dcca125df1a60de7787708103aa89eceaf923",
+      "liveBytes": 622215,
+      "liveSemanticHash": "4a83f0ee1181cf30b16a6b6c4e8af2aa312709d0320ea075ba349198d649e285",
       "version": "1.4.6",
       "reviewed": false,
       "note": "w667 + w675 edited the live Help source after this snapshot was sealed; the sealed pinnedInputs.helpSourceSha256 (cda7202d…) is retained as history and the live digest is pinned separately in tests."
@@ -2617,5 +2617,11 @@
     "noUiHookChanges": true,
     "h08InventoryUnchanged": true,
     "noGoClaimed": true
+  },
+  "helpSourceLiveRefreshW678VanthorWave3": {
+    "by": "w678-current-pins-vanthor-wave3",
+    "task": "CURRENT-PINS-UX",
+    "baseCommit": "a79aab924c645e768df5387f0a4231ef383da591",
+    "reason": "Vanthor wave3 / w716 moved the live Help source 622186→622215 bytes / b424d19d→cf0573be / semantic 69918ba7→4a83f0ee; only the plain live mirror fields inside the historical pinRefreshW678.helpSource block were refreshed. The sealed snapshot pin cda7202d…, H08 inventory hash 5b275cfa…, counts and review state are unchanged."
   }
 }
