@@ -69,7 +69,7 @@
     "h08InventoryDoc": "docs/implementation/workstreams/v10-h08-help-ui-inventory.md"
   },
   "pinnedInputs": {
-    "v3ClientSha256": "6c3bc6b6732c7b780fd0ec83a10387a33f8029efbf98bb74f1a001255bf61c9e",
+    "v3ClientSha256": "742697b4f5897ef618667e7045fb6567943fd41ca67af296fc906fa674c04a20",
     "helpSourceSha256": "cda7202db5071dd6d7a1d85980727404ea02d0018ccf98d7cf122b6096a144d2",
     "h08InventorySha256": "5b275cfa7b6b2caac83e712d1a330fe536998e922514fbd3936b64073de8a48c",
     "w487AuditEvidenceSha256": "45fb5aaecf73bffbf4fad36cb29c4fa41d6d94c9178947654d3513a9839a1d09",
@@ -265,7 +265,10 @@
     "pinsRefreshedByW621": "w621-pwr-help",
     "pinsRefreshedByW627": "w627-pwr-live-help-pins",
     "pinsRefreshedByW633": "w633-pwr-help-v145",
-    "pinsRefreshedByW635": "w635-help-v146-fixes"
+    "pinsRefreshedByW635": "w635-help-v146-fixes",
+    "pinsRefreshedByW648": "w648-qualification-ui-copy",
+    "pinsRefreshedByW649": "w649-permission-rehearsal",
+    "pinsRefreshedByW652": "w652-faultlab-wiring"
   },
   "recomputedCounts": {
     "totalControls": 1039,
@@ -721,7 +724,7 @@
     "releaseReady": false,
     "selfReviewedByThisValidation": false,
     "verifiedAtSetByThisValidation": 0,
-    "note": "Read-only validation only; no help content or review state was changed. v1.4.4 source identity refreshed by w621 (PWR-10 Help slice); v1.4.5 content-only refresh by w633 (PWR Help wording + regenerated embed; H08 inventory unchanged). v1.4.6 documentation-accuracy fixes by w635 (W634-F1/F2/F3 wording + regenerated embed; H08 inventory unchanged)."
+    "note": "Read-only validation only; no help content or review state was changed. v1.4.4 source identity refreshed by w621 (PWR-10 Help slice); v1.4.5 content-only refresh by w633 (PWR Help wording + regenerated embed; H08 inventory unchanged). v1.4.6 documentation-accuracy fixes by w635 (W634-F1/F2/F3 wording + regenerated embed; H08 inventory unchanged). W648 qualification-evidence UI copy only (three wired cores named; no Help source/content or H08 hook change; current v3-client pin refreshed, Help source version unchanged). W649 permissionRehearsal wiring + qualification-evidence UI copy updated to four wired cores (no Help source/content or H08 hook change; current v3-client pin refreshed, Help source version unchanged)."
   },
   "newUiHelpContent": {
     "helpSourceMentionsNewUi": true,
@@ -2100,6 +2103,129 @@
       "benchmarkReviewed": false
     },
     "helpContentEdited": true,
+    "noUiHookChanges": true,
+    "h08InventoryUnchanged": true,
+    "noGoClaimed": true
+  },
+  "pinRefreshW648": {
+    "by": "w648-qualification-ui-copy",
+    "task": "QA01-DOSSIER-O2-UI-COPY",
+    "branch": "swarm/v10-qa01-dossier-ui-copy",
+    "worktree": ".worktrees/worker-648-qualification-ui-copy",
+    "baseCommit": "b38f0102a38b993a8035d4eb03e61e14764f3d7b",
+    "asOf": "2026-12-24",
+    "reason": "W646-O2 qualification UI copy only in v3-client.js: the evidence panel intro and honesty note now name the three wired pure cores (evidenceGate via lifecycleEvidenceAdapter over persisted lifecycle runs, ownerReadinessReport over verified persisted qualification state, verificationDossier over the persisted v7.qualification.dossier.v1 bundle), note that an absent dossier bundle is not_run / not wired in that response, keep permissionRehearsal and faultLab unwired, and state that a pass requires all three wired cores evaluated and pass and is never a QA-01/R04/R05/R07 pass or a release qualification. The pass status label is now derived from the response cores instead of saying lifecycle evidence gate only. No runtime behavior, route, auth, schema, Help source/content, hook table or H08 inventory change; help source version stays 1.4.6 and review stays RED.",
+    "changedPins": [
+      "v3ClientSha256"
+    ],
+    "v3Client": {
+      "beforeSha256": "6c3bc6b6732c7b780fd0ec83a10387a33f8029efbf98bb74f1a001255bf61c9e",
+      "afterSha256": "df8708fc38d29bc5cf8b85d85aa9a837600cde0bd0251f40bfb54da6c8f8eac3",
+      "beforeBytes": 2829343,
+      "bytes": 2830838,
+      "beforeLines": 33229,
+      "lines": 33239,
+      "summary": "Qualification-evidence UI copy only: three-core introduction/honesty text, data-driven pass label from response cores, W646-O2 fixed; no runtime route/auth/behavior change."
+    },
+    "unchangedInputs": [
+      "helpSourceSha256",
+      "h08InventorySha256",
+      "w487AuditEvidenceSha256",
+      "h08RefreshDocSha256",
+      "h08InventoryDocSha256",
+      "w487AuditDocSha256",
+      "helpSourceVersion"
+    ],
+    "reviewUnchanged": {
+      "reviewed": false,
+      "criticalSafetyArticles": 18,
+      "independentReview": "0/18",
+      "coverageGate": "RED",
+      "benchmarkReviewed": false
+    },
+    "helpContentEdited": false,
+    "noUiHookChanges": true,
+    "h08InventoryUnchanged": true,
+    "noGoClaimed": true
+  },
+  "pinRefreshW649": {
+    "by": "w649-permission-rehearsal",
+    "task": "QA01-PERMISSION-REHEARSAL-WIRING",
+    "branch": "swarm/v10-qa01-permission-rehearsal-wiring",
+    "worktree": ".worktrees/worker-649-permission-rehearsal",
+    "baseCommit": "99ce37f15c3ef1a85b67d5867069b8f81c8475ae",
+    "asOf": "2026-12-24",
+    "reason": "W649 wires the fourth pure core permissionRehearsal into the existing owner-only read-only qualification evidence reader/route and updates the v3-client qualification-evidence UI copy from three to four wired cores: permissionRehearsal is wired over the persisted v7.qualification.permissionRehearsal.v1 bundle (absent = not_run / not wired in that response), faultLab remains unwired, and a pass requires all four wired cores evaluated and pass. No Help source/content, hook table or H08 inventory change; help source version stays 1.4.6 and review stays RED.",
+    "changedPins": [
+      "v3ClientSha256"
+    ],
+    "v3Client": {
+      "beforeSha256": "df8708fc38d29bc5cf8b85d85aa9a837600cde0bd0251f40bfb54da6c8f8eac3",
+      "afterSha256": "0654995c52de51cb975fe2998fc9d6cc411dfbc5d72712e84aeb6e9a18dc2c16",
+      "beforeBytes": 2830838,
+      "bytes": 2831267,
+      "beforeLines": 33239,
+      "lines": 33240,
+      "summary": "Qualification-evidence UI copy and data-driven pass label updated for the fourth wired pure core permissionRehearsal; the read-only qualification evidence wiring adds the persisted v7.qualification.permissionRehearsal.v1 bundle evaluation. No app.js route/auth change and no Help source/content or hook-table change."
+    },
+    "unchangedInputs": [
+      "helpSourceSha256",
+      "h08InventorySha256",
+      "w487AuditEvidenceSha256",
+      "h08RefreshDocSha256",
+      "h08InventoryDocSha256",
+      "w487AuditDocSha256",
+      "helpSourceVersion"
+    ],
+    "reviewUnchanged": {
+      "reviewed": false,
+      "criticalSafetyArticles": 18,
+      "independentReview": "0/18",
+      "coverageGate": "RED",
+      "benchmarkReviewed": false
+    },
+    "helpContentEdited": false,
+    "noUiHookChanges": true,
+    "h08InventoryUnchanged": true,
+    "noGoClaimed": true
+  },
+  "pinRefreshW652": {
+    "by": "w652-faultlab-wiring",
+    "task": "QA01-FAULTLAB-WIRING",
+    "branch": "swarm/v10-qa01-faultlab-wiring",
+    "worktree": ".worktrees/worker-652-faultlab-wiring",
+    "baseCommit": "72a6e2d67b5372d29a56319c9ed86ac3a304a743",
+    "asOf": "2026-12-24",
+    "reason": "W652 wires the fifth pure core faultLab into the existing owner-only read-only qualification evidence reader/route and updates the v3-client qualification-evidence UI copy from four to five wired cores: faultLab is wired over the persisted v7.qualification.faultLab.v1 bundle (absent = not_run / not wired in that response), no pure core is left unwired, and a pass requires all five wired cores evaluated and pass with full sealed-catalog coverage for permissionRehearsal and faultLab. No Help source/content, hook table or H08 inventory change; help source version stays 1.4.6 and review stays RED.",
+    "changedPins": [
+      "v3ClientSha256"
+    ],
+    "v3Client": {
+      "beforeSha256": "0654995c52de51cb975fe2998fc9d6cc411dfbc5d72712e84aeb6e9a18dc2c16",
+      "afterSha256": "742697b4f5897ef618667e7045fb6567943fd41ca67af296fc906fa674c04a20",
+      "beforeBytes": 2831267,
+      "bytes": 2831781,
+      "beforeLines": 33240,
+      "lines": 33241,
+      "summary": "Qualification-evidence UI copy and data-driven pass label updated for the fifth wired pure core faultLab; the read-only qualification evidence wiring adds the persisted v7.qualification.faultLab.v1 bundle evaluation with full sealed-catalog coverage gating. No app.js route/auth change and no Help source/content or hook-table change."
+    },
+    "unchangedInputs": [
+      "helpSourceSha256",
+      "h08InventorySha256",
+      "w487AuditEvidenceSha256",
+      "h08RefreshDocSha256",
+      "h08InventoryDocSha256",
+      "w487AuditDocSha256",
+      "helpSourceVersion"
+    ],
+    "reviewUnchanged": {
+      "reviewed": false,
+      "criticalSafetyArticles": 18,
+      "independentReview": "0/18",
+      "coverageGate": "RED",
+      "benchmarkReviewed": false
+    },
+    "helpContentEdited": false,
     "noUiHookChanges": true,
     "h08InventoryUnchanged": true,
     "noGoClaimed": true

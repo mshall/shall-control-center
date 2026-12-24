@@ -88,9 +88,10 @@ const V144_EVIDENCE_PATH = 'reports/evidence/v7-help-pwr-v144-2026-12-23.json';
 const SOURCE_BYTES = 607089;
 const SOURCE_SHA = 'cda7202db5071dd6d7a1d85980727404ea02d0018ccf98d7cf122b6096a144d2';
 const SOURCE_SEMANTIC = 'dd7342f607b9070cba8fb2b2e9fd8b2b3943d5df982e830592a76cff62762afa';
-const V3_SHA = '6c3bc6b6732c7b780fd0ec83a10387a33f8029efbf98bb74f1a001255bf61c9e';
-const V3_BYTES = 2829343;
-const V3_LINES = 33229;
+const V3_SHA = '742697b4f5897ef618667e7045fb6567943fd41ca67af296fc906fa674c04a20';
+const V3_BYTES = 2831781;
+const V3_LINES = 33241;
+const V146_V3_SHA = '6c3bc6b6732c7b780fd0ec83a10387a33f8029efbf98bb74f1a001255bf61c9e';
 const APP_SHA = 'bcfa21697721e42b9d0e3e816f2d14371d85460c646019494ed539d1f1b56d51';
 const H08_INVENTORY_SHA = '5b275cfa7b6b2caac83e712d1a330fe536998e922514fbd3936b64073de8a48c';
 const H08_TOTAL = 1039;
@@ -246,7 +247,9 @@ test('AUDIT-01 source identity is Help v1.4.6: bytes / raw sha / semantic hash a
   assert.equal(HELP.flags.length, 20);
   assert.equal(HELP.benchmark.queries.length, 262);
 
-  // The two client artifacts the claims depend on are the pinned v1.4.6 ones.
+  // The current client identity after the W652 faultLab wiring + UI
+  // pin refresh; the
+  // v1.4.6 Help evidence snapshot below keeps its own frozen v3-client identity.
   assert.equal(Buffer.byteLength(CLIENT), V3_BYTES);
   assert.equal(lineCount(CLIENT), V3_LINES);
   assert.equal(sha256(CLIENT), V3_SHA);
@@ -572,7 +575,7 @@ test('AUDIT-10 the v1.4.6 evidence JSON pins the same identity, wiring counts, H
   assert.equal(V146_EVIDENCE.domHooks.pwrHookSpecs, 60);
   assert.equal(V146_EVIDENCE.domHooks.pwrTriggerSpecs, 37);
   assert.equal(V146_EVIDENCE.domHooks.pwrDistinctHelpIds, 36);
-  assert.equal(V146_EVIDENCE.domHooks.v3Client.sha256, sha256(CLIENT));
+  assert.equal(V146_EVIDENCE.domHooks.v3Client.sha256, V146_V3_SHA);
   assert.equal(V146_EVIDENCE.domHooks.appJs.sha256, sha256(APP));
   assert.equal(V146_EVIDENCE.h08.totalControls, H08_TOTAL);
   assert.equal(V146_EVIDENCE.h08.withHelpHook, H08_HOOKED);
@@ -595,7 +598,7 @@ test('AUDIT-10 the v1.4.6 evidence JSON pins the same identity, wiring counts, H
   assert.equal(V146_EVIDENCE.pinRefreshW635.helpSource.beforeVersion, '1.4.5');
   assert.equal(V146_EVIDENCE.pinRefreshW635.helpSource.version, '1.4.6');
   assert.equal(V146_EVIDENCE.pinRefreshW635.helpSource.afterSha256, SOURCE_SHA);
-  assert.equal(V146_EVIDENCE.pinRefreshW635.v3Client.afterSha256, V3_SHA);
+  assert.equal(V146_EVIDENCE.pinRefreshW635.v3Client.afterSha256, V146_V3_SHA);
   assert.equal(V146_EVIDENCE.sourceBefore.version, '1.4.5');
 
   // The v1.4.5 audit evidence snapshot was not rewritten by this v1.4.6 pass.
