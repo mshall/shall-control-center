@@ -1,0 +1,14 @@
+{
+  "name": "@shall/shall-marketplace",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Shall Marketplace — asset registry foundation (Phase 1): categories, metadata, visibility scopes, duplicate detection, search",
+  "main": "src/index.js",
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "@shall/shall-store": "*"
+  }
+}
