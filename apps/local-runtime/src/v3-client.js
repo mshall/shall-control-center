@@ -3858,7 +3858,7 @@ async function loadMarketplaceView() {
     const cards = items.length
       ? items.map((it) => `<button type="button" class="card" data-marketplace-detail="${esc(it.id)}"><h3>${esc(it.name)}</h3><p>${esc(it.description || '')}</p><p><small>${esc(it.category)} · ${esc(it.source_provider)} · v${esc(it.version)}</small></p></button>`).join('')
       : '<div class="empty"><h3>No assets yet</h3><p>Register an asset through the marketplace API to see it here.</p></div>';
-    el.innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>${esc(viewMetaFor('marketplace')[0])}</h2><p>${esc(viewMetaFor('marketplace')[1])}</p></div></div><form id="v3-marketplace-search-form" class="row"><input id="v3-marketplace-search" name="q" value="${esc(q)}" placeholder="Search assets" aria-label="Search assets"><select id="v3-marketplace-category" name="category" aria-label="Filter by category"><option value="">All categories</option>${['ui_component','website_template','mobile_template','3d_asset','motion_vfx','game_asset','design_system','code_library','project_starter','ai_skill','workflow','plugin_integration','ai_development'].map((c) => `<option value="${c}"${cat===c?' selected':''}>${c}</option>`).join('')}</select><button class="btn small" type="submit">Search</button></form>${cards}</div>`;
+    el.innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>${esc(viewMetaFor('marketplace')[0])}</h2><p>${esc(viewMetaFor('marketplace')[1])}</p></div></div><form id="v3-marketplace-search-form" class="row"><input id="v3-marketplace-search" name="q" value="${esc(q)}" placeholder="Search assets" aria-label="Search assets"><select id="v3-marketplace-category" name="category" aria-label="Filter by category"><option value="">All categories</option>${['ui_component','website_template','mobile_template','3d_asset','motion_vfx','game_asset','design_system','code_library','project_starter','ai_skill','workflow','plugin_integration','ai_development'].map((c) => `<option value="${c}"${cat===c?' selected':''}>${c}</option>`).join('')}</select><button class="btn small" type="submit">Search</button></form><form id="v3-marketplace-register-form" class="row"><input name="name" placeholder="Asset name" required aria-label="Asset name"><select name="category" aria-label="Asset category">${['ui_component','website_template','mobile_template','3d_asset','motion_vfx','game_asset','design_system','code_library','project_starter','ai_skill','workflow','plugin_integration','ai_development'].map((c) => `<option value="${c}">${c}</option>`).join('')}</select><input name="description" placeholder="Description" aria-label="Description"><select name="visibility" aria-label="Visibility"><option value="private">private</option><option value="project">project</option><option value="workspace">workspace</option><option value="shared">shared</option><option value="global">global</option></select><button class="btn small" type="submit">Register</button></form>${cards}</div>`;
   } catch (error) {
     el.innerHTML = sidebarViewEmptyHtml('Marketplace', 'The marketplace API is not enabled in this build (set SHALL_MARKETPLACE=1) or could not be reached.');
   }
@@ -31070,6 +31070,14 @@ function bindStatic() {
     }
   });
   viewEl.addEventListener('submit', (e) => {
+    if (state.view === 'marketplace' && e.target && e.target.id === 'v3-marketplace-register-form') {
+      if (typeof e.preventDefault === 'function') e.preventDefault();
+      const f = e.target.elements;
+      const body = { name: String(f.name?.value || '').trim(), category: String(f.category?.value || ''), description: String(f.description?.value || ''), visibilityScope: String(f.visibility?.value || 'private') };
+      if (body.visibilityScope === 'project' || body.visibilityScope === 'workspace') body.scopeId = state.projectId || state.workspaceId || '';
+      api('/api/v1/marketplace/assets', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).then(() => loadMarketplaceView()).catch(() => {});
+      return;
+    }
     if (state.view === 'marketplace' && e.target && e.target.id === 'v3-marketplace-search-form') {
       if (typeof e.preventDefault === 'function') e.preventDefault();
       const inp = $('#v3-marketplace-search');
