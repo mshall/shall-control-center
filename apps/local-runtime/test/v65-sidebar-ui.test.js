@@ -364,9 +364,9 @@ test('V6.5 sidebar UI VM: grouped sidebar renders the exact IA from sidebarModel
   assert.ok(!html.includes('data-sidebar-group="brand"'), 'brand stays in the existing side-head, not a duplicate link');
   assert.ok(!html.includes('data-sidebar-group="account"'), 'account footer is the separate #v3-sidebar-footer');
 
-  for (const id of ['mode:chat', 'mode:code', 'mode:game']) assert.ok(html.includes(`data-sidebar-id="${id}"`), `mode ${id}`);
-  assert.equal(count(html, 'data-sidebar-id="mode:'), 3, 'exactly Chat / Code / Game Studio');
-  assert.ok(html.includes('>Chat<') && html.includes('>Code<') && html.includes('>Game Studio<'));
+  for (const id of ['mode:chat', 'mode:code', 'mode:game', 'mode:marketplace']) assert.ok(html.includes(`data-sidebar-id="${id}"`), `mode ${id}`);
+  assert.equal(count(html, 'data-sidebar-id="mode:'), 4, 'exactly Chat / Code / Game Studio / Marketplace');
+  assert.ok(html.includes('>Chat<') && html.includes('>Code<') && html.includes('>Game Studio<') && html.includes('>Marketplace<'));
   assert.ok(html.includes('data-sidebar-command="newCodeTask"') && html.includes('Search code'), 'contextual Code quick actions');
   for (const id of ['work:goals', 'work:queue', 'work:backlog', 'work:progress', 'work:needsAction']) assert.ok(html.includes(`data-sidebar-id="${id}"`), `work ${id}`);
   assert.ok(html.includes('Needs action'), 'Needs action label is exact');

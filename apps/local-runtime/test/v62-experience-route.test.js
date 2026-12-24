@@ -55,8 +55,8 @@ function expectRouteError(fn, code) {
 }
 
 test('V6.2 route: one authoritative experience, exactly one active tab and accessible labels', () => {
-  assert.deepEqual(EXPERIENCES, ['chat', 'code', 'game']);
-  assert.deepEqual(EXPERIENCE_HOME_VIEW, { chat: 'chat', code: 'code', game: 'game' });
+  assert.deepEqual(EXPERIENCES, ['chat', 'code', 'game', 'marketplace']);
+  assert.deepEqual(EXPERIENCE_HOME_VIEW, { chat: 'chat', code: 'code', game: 'game', marketplace: 'marketplace' });
   assert.equal(EXPERIENCE_META.game.label, 'Game Studio');
   assert.equal(EXPERIENCE_META.game.accessibleLabel, 'Game Studio experience');
   assert.equal(SNAPSHOT_VERSION, 1);
@@ -75,7 +75,7 @@ test('V6.2 route: one authoritative experience, exactly one active tab and acces
   const state = initialState(auth);
   assert.equal(selectActiveExperience(state), 'chat');
   const tabs = selectExperienceTabs(state);
-  assert.equal(tabs.length, 3);
+  assert.equal(tabs.length, EXPERIENCES.length);
   assert.equal(tabs.filter((tab) => tab.active).length, 1);
   assert.deepEqual(tabs.filter((tab) => tab.ariaCurrent === 'page').map((tab) => tab.id), ['chat']);
   assert.equal(tabs.find((tab) => tab.active).accessibleLabel, 'Chat experience');
@@ -95,7 +95,7 @@ test('V6.2 route: one authoritative experience, exactly one active tab and acces
   assert.equal(ACCESSIBILITY_LABELS.historyBack, 'Go back');
   const labels = selectAccessibleLabels(state, auth);
   for (const [key, value] of Object.entries(ACCESSIBILITY_LABELS)) assert.equal(labels[key], value);
-  assert.equal(labels.experienceTabs.length, 3);
+  assert.equal(labels.experienceTabs.length, EXPERIENCES.length);
   assert.equal(labels.currentLocation, 'Chat experience, panel chat, project Alpha Project, workspace Alpha Workspace, conversation c1, folder f1');
   assert.match(describeRoute(state.route), /project p1/);
   assert.match(describeRoute(state.route), /workspace w1/);
