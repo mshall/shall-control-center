@@ -891,7 +891,7 @@ test('SW-527 validation evidence — hashes recomputed, counts reproduced, stati
   assert.equal(VALIDATION.pinnedInputs.helpSourceSha256, 'cda7202db5071dd6d7a1d85980727404ea02d0018ccf98d7cf122b6096a144d2', 'sealed v1.4.6 snapshot pin stays historical');
   assert.equal(sha256(readFileSync(HELP_SOURCE_PATH)), 'b424d19daec06aeba08fe58a70e5f59c6b29616c6deee3d656d3f21231f1edba', 'current w667 source sha256');
   assert.notEqual(sha256(readFileSync(HELP_SOURCE_PATH)), 'cda7202db5071dd6d7a1d85980727404ea02d0018ccf98d7cf122b6096a144d2');
-  assert.equal(VALIDATION.pinnedInputs.v3ClientSha256, 'b23bc57d2bc2f23bfe765a213013db15a4439bd7c51f84a8d882f1e111f88677');
+  assert.equal(VALIDATION.pinnedInputs.v3ClientSha256, 'e2399455d8d15b1dcb10a267095e996510029428b1ed9b101b5f43573d49ca92');
   assert.equal(VALIDATION.pinnedInputs.h08InventorySha256, '5b275cfa7b6b2caac83e712d1a330fe536998e922514fbd3936b64073de8a48c');
   assert.equal(VALIDATION.pinnedInputs.helpSourceSha256, 'cda7202db5071dd6d7a1d85980727404ea02d0018ccf98d7cf122b6096a144d2');
   assert.equal(VALIDATION.pinnedInputs.helpSourceVersion, '1.4.6');
@@ -1432,13 +1432,12 @@ test('SW-527 validation evidence — hashes recomputed, counts reproduced, stati
   assert.equal(w678Market.v3Client.beforeSha256, '906baa7656529a7c60d96d847ea0c17a46411fb2b8e4ebf3f2c827972f5c4f36');
   assert.equal(w678Market.v3Client.beforeSha256, w678Fixes.v3Client.afterSha256);
   assert.equal(w678Market.v3Client.afterSha256, 'b23bc57d2bc2f23bfe765a213013db15a4439bd7c51f84a8d882f1e111f88677');
-  assert.equal(w678Market.v3Client.afterSha256, VALIDATION.pinnedInputs.v3ClientSha256);
+  assert.notEqual(w678Market.v3Client.afterSha256, VALIDATION.pinnedInputs.v3ClientSha256,
+    'the historical w678 marketplace pin was superseded by the w678 marketplace UI pin refresh');
   assert.equal(w678Market.v3Client.beforeBytes, 2865675);
   assert.equal(w678Market.v3Client.bytes, 2871868);
-  assert.equal(w678Market.v3Client.bytes, Buffer.byteLength(CLIENT));
   assert.equal(w678Market.v3Client.beforeLines, 33802);
   assert.equal(w678Market.v3Client.lines, 33853);
-  assert.equal(w678Market.v3Client.lines, CLIENT.split('\n').length - 1);
   assert.deepEqual(w678Market.unchangedInputs, w678Fixes.unchangedInputs);
   assert.equal(w678Market.helpContentEdited, false);
   assert.equal(w678Market.noUiHookChanges, true);
@@ -1450,6 +1449,38 @@ test('SW-527 validation evidence — hashes recomputed, counts reproduced, stati
   assert.equal(w678Market.reviewUnchanged.benchmarkReviewed, false);
   assert.equal(w678Market.noGoClaimed, true);
   assert.equal(VALIDATION.verdict.pinsRefreshedByW678Marketplace, 'w678-current-pins-marketplace');
+
+  // W678 marketplace UI/skill docs re-pin at ea403fed: only the current
+  // v3-client identity moved; Help source/content, H08 inventory and RED
+  // review state are unchanged from the previous snapshot.
+  const w678MarketUi = VALIDATION.pinRefreshW678MarketplaceUi;
+  assert.equal(w678MarketUi.by, 'w678-current-pins-marketplace-ui');
+  assert.equal(w678MarketUi.task, 'CURRENT-PINS-UX');
+  assert.equal(w678MarketUi.branch, 'swarm/current-validation-pins-ux');
+  assert.equal(w678MarketUi.worktree, '.worktrees/worker-678-current-pins');
+  assert.equal(w678MarketUi.baseCommit, 'ea403fed9a9045157a76ca81fdf72bd1ca62746c');
+  assert.deepEqual(w678MarketUi.changedPins, ['v3ClientSha256']);
+  assert.equal(w678MarketUi.v3Client.beforeSha256, 'b23bc57d2bc2f23bfe765a213013db15a4439bd7c51f84a8d882f1e111f88677');
+  assert.equal(w678MarketUi.v3Client.beforeSha256, w678Market.v3Client.afterSha256);
+  assert.equal(w678MarketUi.v3Client.afterSha256, 'e2399455d8d15b1dcb10a267095e996510029428b1ed9b101b5f43573d49ca92');
+  assert.equal(w678MarketUi.v3Client.afterSha256, VALIDATION.pinnedInputs.v3ClientSha256);
+  assert.equal(w678MarketUi.v3Client.beforeBytes, 2871868);
+  assert.equal(w678MarketUi.v3Client.bytes, 2877143);
+  assert.equal(w678MarketUi.v3Client.bytes, Buffer.byteLength(CLIENT));
+  assert.equal(w678MarketUi.v3Client.beforeLines, 33853);
+  assert.equal(w678MarketUi.v3Client.lines, 33892);
+  assert.equal(w678MarketUi.v3Client.lines, CLIENT.split('\n').length - 1);
+  assert.deepEqual(w678MarketUi.unchangedInputs, w678Market.unchangedInputs);
+  assert.equal(w678MarketUi.helpContentEdited, false);
+  assert.equal(w678MarketUi.noUiHookChanges, true);
+  assert.equal(w678MarketUi.h08InventoryUnchanged, true);
+  assert.equal(w678MarketUi.reviewUnchanged.reviewed, false);
+  assert.equal(w678MarketUi.reviewUnchanged.criticalSafetyArticles, 18);
+  assert.equal(w678MarketUi.reviewUnchanged.independentReview, '0/18');
+  assert.equal(w678MarketUi.reviewUnchanged.coverageGate, 'RED');
+  assert.equal(w678MarketUi.reviewUnchanged.benchmarkReviewed, false);
+  assert.equal(w678MarketUi.noGoClaimed, true);
+  assert.equal(VALIDATION.verdict.pinsRefreshedByW678MarketplaceUi, 'w678-current-pins-marketplace-ui');
 
   // Historical w522 pins remain as recorded, not silently re-pinned.
   const final = VALIDATION.pinRefreshFinal;
