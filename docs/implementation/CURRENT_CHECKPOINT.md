@@ -1,5 +1,16 @@
 # Current Checkpoint
 
+## CP-2026-12-25-349 — Vanthor identity wave 2 merged at main `fee003af`; latest local L4 green at `b3c473ed`; R01 `e7079fdb…`; no GO
+
+**Status: active; main `fee003af` (PR #42, `mshall/vanthor`); latest local L4 green `b3c473ed`; R01 `sha256:e7079fdb…` blocked; no release GO; 0 real qualification days; opt-in flags default OFF.**
+
+- **Identity:** canonical product name **Vanthor** (Arabic **فانثور**) — *The Unified AI Operating Platform* · *Intelligence. Under Your Command.* Repository `mshall/vanthor` (remote renamed from `mshall/shall-control-center`; historical records keep the old slug). Stable compatibility identifiers stay: `SHALL_*` env keys/headers, `@shall/*` package names, DB/schema ids, bundle ids (`com.shall.controlcenter.personal`), the `shall-control-center` CLI alias and `~/Applications/Shall Control Center.app`.
+- **Wave 2 merged at `fee003af` (PR #42, branch `local-first/2026-12-24-steer`, head `b3c473ed`):** runtime/package display copy, docs localization, UI brand, data-compat helpers + migration executor, legacy-brand guard, reviewed historical-evidence allowlist (200 entries; 198 historical-evidence + 2 pre-existing), desktop/mobile/PWA identity assets, independent visual/a11y acceptance PASS (12/12 tests, 92/92 live checks, 20 surface states, 27 screenshots, 0 open findings; VVA-F1..F4 fixed), CURRENT-PINS-UX wave2 pin refresh, R01 refresh.
+- **Tests:** latest local **L4 green on `b3c473ed` — 5,958 tests · 5,797 pass · 0 fail · 161 skip · 456,728 ms**. No full L4 was run for this docs-only checkpoint.
+- **R01 real-source manifest:** 2,206 files / 68,993,085 B / `sha256:e7079fdb7d44ebce0c61e767f6f4600ac6058d5b0195dee511d8b244c75b26e7`; digest valid; gate **valid:false / blocked / releaseReady:false** — 5 errors / 3 pending / 8 blocks (6 block codes); all six effective flags false; no artifacts, signing unknown.
+- **Vanthor progress / remaining baseline (pre-docs-slice):** identity wave 1+2 delivered (brand assets, UI, runtime, packages, docs, data-compat, guard, allowlist, mobile/PWA assets, a11y PASS). Remaining: legacy-brand guard 1,117 unallowed findings in 280 files across app/package/script/packaging/root docs (this docs slice reduces the docs part only); **Help RED** (`reviewed:false`, 18 critical pending, 0/18 independent human review, H08 1,039 controls / 997 hooked / 42 missing / 95.96% / 164 `?` triggers); R02/C4 not qualified (W581-F2/W581-F4 open); R05 evidence-level only; ledger snapshot `580ab2c7` unchanged: 70 rows — 66 FIXED_VERIFIED / 4 PARTIAL / 0 OPEN (PARTIAL High `W378-G1/G2`, Medium `W378-G4`, `SW-357-F2`); no production keys/signing/producer/beta artifact; **0 real qualification days; no GO.**
+- **This docs slice (w716, docs-only):** rebrands the active current implementation registers/specs/roadmaps and docs/help UI copy to the canonical Vanthor identity. Prior checkpoints and historical evidence below are preserved as written.
+
 ## CP-2026-12-24-348 — local-first integrated candidate `c86fe5cb`; W581-F4 epoch/39-table + Help UI scope + live UX evidence; last full L4 green `1b20f10f`; L4 on `c86fe5cb` pending under host contention; no GO
 
 **Status: active; main `b5d7d019` (manual-only workflows transition); local candidate `c86fe5cb` (unpushed); no release GO; 0 real qualification days; Keychain STOP; zero spend; no Kiorly access.**

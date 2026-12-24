@@ -1,4 +1,4 @@
-# Shall Control Center — V7.0 baseline and consolidated progress matrix (w263 docs refresh at `ef32679`; final w260 artifacts and w261 sweep at `1efe84b`)
+# Vanthor — V7.0 baseline and consolidated progress matrix (w263 docs refresh at `ef32679`; final w260 artifacts and w261 sweep at `1efe84b`)
 
 **As of:** 2026-12-22 (Asia/Dubai) · **Branch:** `swarm/v7-final-register-ef3` · **Refresh base (w263 docs HEAD):** `ef32679d213f1e5a8e512e49a9cb3aa9c620ce23` (`ef32679`) · **Prior docs bases:** `1efe84b2b664ca84c95c9283946b754bc89307f0` (`1efe84b`, w262) · `ac1f434843feb38dcbbc033322fbdb72312d989d` (`ac1f434`, w258) · **Final built artifacts:** `1efe84b` (w260, merged through `ef32679`; Stable DMG **108,350,890 B** sha `474b37fd…`, Dev DMG **101,531,169 B** sha `690a6af4…`; 1,479 files / 30 symlinks / 67 migrations; ad-hoc, no GUI smoke; Windows ZIPs **46,909,378 / 46,923,632 B**, 1,772 entries, static verified, runtime UNVERIFIED) · **Final full opt-in sweep:** `1efe84b` (w261: 42 gates + probe; 42/43 first-pass green, settings-ux timing failure reran 3/3; 90/90 tests; 240 screenshots; default npm test 2472/2428/0/44) · **Original baseline:** `cc1fc6214b05cf52642c8e990c3cd1c75ff2eed9` (`cc1fc62`, w206) · **Prior w250 base:** `5e0408d` · **Worktree:** `.worktrees/worker-263-final-register`
 
@@ -14,7 +14,7 @@
 |---|---|---|
 | Repository / worktree | `ShallControlCenter`; verified worktree `.worktrees/worker-263-final-register` | `git rev-parse --show-toplevel` (this pass) |
 | Branch / HEAD / base | `swarm/v7-final-register-ef3`; docs base HEAD `ef32679d213f1e5a8e512e49a9cb3aa9c620ce23`; baseline `cc1fc62`; **137 commits through `ef32679`** (112 to `0946eb3`; 123 to `ac1f434`; 131 to `1efe84b`; 6 more through `ef32679`; these w263 docs commits add one → 138); migrations 67 | `git rev-parse`, `git rev-list --count cc1fc62..HEAD` |
-| Remote / upstream | `origin` = `git@github.com:mshall/shall-control-center.git`; this branch has no upstream (not pushed) | `git remote -v`, `git for-each-ref` |
+| Remote / upstream | `origin` = `git@github.com:mshall/shall-control-center.git` (since renamed `mshall/vanthor`); this branch has no upstream (not pushed) | `git remote -v`, `git for-each-ref` |
 | Working tree at capture | clean before these three docs | `git status --porcelain` |
 | Migrations | **67**, head `0067_v66_schedules.sql` (+ `schedules`/`schedule_occurrences`/`schedule_runs`/`schedule_events`) — w259 added none | `packages/shall-store/migrations` |
 | Default suite at `1efe84b` (w259 core / w261 npm; this pass did not run tests) | **core suite: 2459 tests / 2415 pass / 0 fail / 44 skipped** (exit 0; README line 16; CP-309) · w259 `v7-hardware-unload.test.js` **12/12** · **root `npm test` 2472 tests / 2428 pass / 0 fail / 44 skipped** (exit 0; 26 workspaces; w261) — different invocations, not combined | w259 core run and w261 npm run at `1efe84b`; README line 16; CP-309; `workstreams/v7-final-optin-sweep-1efe.md` |

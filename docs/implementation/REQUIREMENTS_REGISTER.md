@@ -12,7 +12,7 @@ Reconciled against evidence on 2026-11-27 (CP-023). Sources: IMPLEMENTATION_PROG
 | REQ-001 | §1–6 | Mission, personal-use, multi-user-capable architecture | all | 🔄 | single-owner bootstrap live; multi-user pilot §155 pending |
 | REQ-002 | §7–11 | Cezar foundation, evaluation, licensing, upstream strategy | 0 | ✅ | docs/evaluation/OPEN_SOURCE_EVALUATION.md; vendor patch protocol in patches/ |
 | REQ-003 | §12 | Automated environment discovery + doctor | 1 | ✅ | reports/environment-discovery.md, scripts/doctor.sh |
-| REQ-004 | §13 | Independent private GitHub repo + push rules | 1 | ✅ | github.com/mshall/shall-control-center (private), 15+ commits, never force-pushed |
+| REQ-004 | §13 | Independent private GitHub repo + push rules | 1 | ✅ | github.com/mshall/vanthor (private; originally mshall/shall-control-center), 15+ commits, never force-pushed |
 | REQ-005 | §14 | Persistent implementation records | 1 | ✅ | docs/implementation/* maintained through CP-023 |
 | REQ-006 | §15–16 | Six-layer architecture + stack | 2 | ✅ | ADR-001/002; layers live: shell → runtime → packages → store → devices/providers |
 | REQ-007 | §17 | Application identity & branding | 6 | ✅ | branded shell, logo, 5 themes, dark default (apps/local-runtime/src/shell.js) |
