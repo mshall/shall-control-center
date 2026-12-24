@@ -52,9 +52,9 @@ const SOURCE_BYTES = 607089;
 const CURRENT_SOURCE_SHA = 'b424d19daec06aeba08fe58a70e5f59c6b29616c6deee3d656d3f21231f1edba';
 const CURRENT_SOURCE_SEMANTIC = '69918ba749109a5060b9083e829e07fbf7aad2b2717912c1c337747cd817a0ea';
 const CURRENT_SOURCE_BYTES = 622186;
-const V3_SHA = '7a472df9b36bb0d98c23a4d7f814282426f6014f5cf22baf48c65a6055bf4073';
-const V3_BYTES = 2847906;
-const V3_LINES = 33520;
+const V3_SHA = '7e311674e4cc24cdd175875810efd8f6bef4f930b255055d243f3cc4e7eac4b0';
+const V3_BYTES = 2864743;
+const V3_LINES = 33786;
 const V146_V3_SHA = '6c3bc6b6732c7b780fd0ec83a10387a33f8029efbf98bb74f1a001255bf61c9e';
 const V146_V3_BYTES = 2829343;
 const V146_V3_LINES = 33229;
@@ -107,7 +107,7 @@ test('v1.4.6 source identity — 622186 bytes / b424d19d…, semantic 69918ba7�
   assert.equal(HELP.benchmark.queries.length, 262);
 });
 
-test('current v3-client identity after W678Final — 33520 lines / 2847906 B / 7a472df9…; app.js unchanged', () => {
+test('current v3-client identity after W678HelpUiScope — 33786 lines / 2864743 B / 7e311674…; app.js unchanged', () => {
   assert.equal(Buffer.byteLength(CLIENT), V3_BYTES);
   assert.equal(lineCount(CLIENT), V3_LINES);
   assert.equal(sha256(CLIENT), V3_SHA);

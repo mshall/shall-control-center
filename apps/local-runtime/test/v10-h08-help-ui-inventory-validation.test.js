@@ -44,6 +44,10 @@
 //     33520 lines / 2847906 bytes / 7a472df9…; Help source, H08 inventory,
 //     counts, hook table and RED review state unchanged.
 //
+//   * SW-678 Help UI scope re-pin at 8eb2ade0 (w695): v3-client moves to
+//     33786 lines / 2864743 bytes / 7e311674…; Help source, H08 inventory,
+//     counts, hook table and RED review state unchanged.
+//
 // Truth that must NOT change: reviewed:false, 18 critical / 0 independent,
 // coverage RED (18 missing-critical-verification), benchmark unreviewed,
 // releaseReady false, 0 verifiedAt. Never a release claim.
@@ -887,7 +891,7 @@ test('SW-527 validation evidence — hashes recomputed, counts reproduced, stati
   assert.equal(VALIDATION.pinnedInputs.helpSourceSha256, 'cda7202db5071dd6d7a1d85980727404ea02d0018ccf98d7cf122b6096a144d2', 'sealed v1.4.6 snapshot pin stays historical');
   assert.equal(sha256(readFileSync(HELP_SOURCE_PATH)), 'b424d19daec06aeba08fe58a70e5f59c6b29616c6deee3d656d3f21231f1edba', 'current w667 source sha256');
   assert.notEqual(sha256(readFileSync(HELP_SOURCE_PATH)), 'cda7202db5071dd6d7a1d85980727404ea02d0018ccf98d7cf122b6096a144d2');
-  assert.equal(VALIDATION.pinnedInputs.v3ClientSha256, '7a472df9b36bb0d98c23a4d7f814282426f6014f5cf22baf48c65a6055bf4073');
+  assert.equal(VALIDATION.pinnedInputs.v3ClientSha256, '7e311674e4cc24cdd175875810efd8f6bef4f930b255055d243f3cc4e7eac4b0');
   assert.equal(VALIDATION.pinnedInputs.h08InventorySha256, '5b275cfa7b6b2caac83e712d1a330fe536998e922514fbd3936b64073de8a48c');
   assert.equal(VALIDATION.pinnedInputs.helpSourceSha256, 'cda7202db5071dd6d7a1d85980727404ea02d0018ccf98d7cf122b6096a144d2');
   assert.equal(VALIDATION.pinnedInputs.helpSourceVersion, '1.4.6');
@@ -1335,13 +1339,12 @@ test('SW-527 validation evidence — hashes recomputed, counts reproduced, stati
   assert.equal(w678Final.v3Client.beforeSha256, 'c6b45e87041078b604d5cb7aa545373c101d872afc005d9423abcca7964f5168');
   assert.equal(w678Final.v3Client.beforeSha256, w678.v3Client.afterSha256);
   assert.equal(w678Final.v3Client.afterSha256, '7a472df9b36bb0d98c23a4d7f814282426f6014f5cf22baf48c65a6055bf4073');
-  assert.equal(w678Final.v3Client.afterSha256, VALIDATION.pinnedInputs.v3ClientSha256);
+  assert.notEqual(w678Final.v3Client.afterSha256, VALIDATION.pinnedInputs.v3ClientSha256,
+    'the historical w678-final pin was superseded by the w678 Help UI scope pin refresh');
   assert.equal(w678Final.v3Client.beforeBytes, 2847346);
   assert.equal(w678Final.v3Client.bytes, 2847906);
-  assert.equal(w678Final.v3Client.bytes, Buffer.byteLength(CLIENT));
   assert.equal(w678Final.v3Client.beforeLines, 33514);
   assert.equal(w678Final.v3Client.lines, 33520);
-  assert.equal(w678Final.v3Client.lines, CLIENT.split('\n').length - 1);
   assert.deepEqual(w678Final.unchangedInputs, w678.unchangedInputs);
   assert.equal(w678Final.helpContentEdited, false);
   assert.equal(w678Final.noUiHookChanges, true);
@@ -1353,6 +1356,38 @@ test('SW-527 validation evidence — hashes recomputed, counts reproduced, stati
   assert.equal(w678Final.reviewUnchanged.benchmarkReviewed, false);
   assert.equal(w678Final.noGoClaimed, true);
   assert.equal(VALIDATION.verdict.pinsRefreshedByW678Final, 'w678-current-pins-final');
+
+  // W678 Help UI scope re-pin at 8eb2ade0 (w695): only the current v3-client
+  // identity moved; Help source/content, H08 inventory and RED review state
+  // are unchanged from the previous W678Final snapshot.
+  const w678Scope = VALIDATION.pinRefreshW678HelpUiScope;
+  assert.equal(w678Scope.by, 'w678-current-pins-scope');
+  assert.equal(w678Scope.task, 'CURRENT-PINS-UX');
+  assert.equal(w678Scope.branch, 'swarm/current-validation-pins-ux');
+  assert.equal(w678Scope.worktree, '.worktrees/worker-678-current-pins');
+  assert.equal(w678Scope.baseCommit, '8eb2ade03182299c0d885f3128e3324d765119d3');
+  assert.deepEqual(w678Scope.changedPins, ['v3ClientSha256']);
+  assert.equal(w678Scope.v3Client.beforeSha256, '7a472df9b36bb0d98c23a4d7f814282426f6014f5cf22baf48c65a6055bf4073');
+  assert.equal(w678Scope.v3Client.beforeSha256, w678Final.v3Client.afterSha256);
+  assert.equal(w678Scope.v3Client.afterSha256, '7e311674e4cc24cdd175875810efd8f6bef4f930b255055d243f3cc4e7eac4b0');
+  assert.equal(w678Scope.v3Client.afterSha256, VALIDATION.pinnedInputs.v3ClientSha256);
+  assert.equal(w678Scope.v3Client.beforeBytes, 2847906);
+  assert.equal(w678Scope.v3Client.bytes, 2864743);
+  assert.equal(w678Scope.v3Client.bytes, Buffer.byteLength(CLIENT));
+  assert.equal(w678Scope.v3Client.beforeLines, 33520);
+  assert.equal(w678Scope.v3Client.lines, 33786);
+  assert.equal(w678Scope.v3Client.lines, CLIENT.split('\n').length - 1);
+  assert.deepEqual(w678Scope.unchangedInputs, w678Final.unchangedInputs);
+  assert.equal(w678Scope.helpContentEdited, false);
+  assert.equal(w678Scope.noUiHookChanges, true);
+  assert.equal(w678Scope.h08InventoryUnchanged, true);
+  assert.equal(w678Scope.reviewUnchanged.reviewed, false);
+  assert.equal(w678Scope.reviewUnchanged.criticalSafetyArticles, 18);
+  assert.equal(w678Scope.reviewUnchanged.independentReview, '0/18');
+  assert.equal(w678Scope.reviewUnchanged.coverageGate, 'RED');
+  assert.equal(w678Scope.reviewUnchanged.benchmarkReviewed, false);
+  assert.equal(w678Scope.noGoClaimed, true);
+  assert.equal(VALIDATION.verdict.pinsRefreshedByW678HelpUiScope, 'w678-current-pins-scope');
 
   // Historical w522 pins remain as recorded, not silently re-pinned.
   const final = VALIDATION.pinRefreshFinal;

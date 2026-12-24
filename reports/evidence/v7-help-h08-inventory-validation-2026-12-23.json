@@ -69,7 +69,7 @@
     "h08InventoryDoc": "docs/implementation/workstreams/v10-h08-help-ui-inventory.md"
   },
   "pinnedInputs": {
-    "v3ClientSha256": "7a472df9b36bb0d98c23a4d7f814282426f6014f5cf22baf48c65a6055bf4073",
+    "v3ClientSha256": "7e311674e4cc24cdd175875810efd8f6bef4f930b255055d243f3cc4e7eac4b0",
     "helpSourceSha256": "cda7202db5071dd6d7a1d85980727404ea02d0018ccf98d7cf122b6096a144d2",
     "h08InventorySha256": "5b275cfa7b6b2caac83e712d1a330fe536998e922514fbd3936b64073de8a48c",
     "w487AuditEvidenceSha256": "45fb5aaecf73bffbf4fad36cb29c4fa41d6d94c9178947654d3513a9839a1d09",
@@ -270,7 +270,8 @@
     "pinsRefreshedByW649": "w649-permission-rehearsal",
     "pinsRefreshedByW652": "w652-faultlab-wiring",
     "pinsRefreshedByW678": "w678-current-pins",
-    "pinsRefreshedByW678Final": "w678-current-pins-final"
+    "pinsRefreshedByW678Final": "w678-current-pins-final",
+    "pinsRefreshedByW678HelpUiScope": "w678-current-pins-scope"
   },
   "recomputedCounts": {
     "totalControls": 1039,
@@ -2302,6 +2303,47 @@
       "beforeLines": 33514,
       "lines": 33520,
       "summary": "w685 mobile polish moved only the v3-client identity among the pinned inputs: compact phone topbar/composer and RTL numeric-chip isolation (ef724b7b). No app.js, Help source/content, hook table, H08 inventory or review-state change."
+    },
+    "unchangedInputs": [
+      "helpSourceSha256",
+      "h08InventorySha256",
+      "w487AuditEvidenceSha256",
+      "h08RefreshDocSha256",
+      "h08InventoryDocSha256",
+      "w487AuditDocSha256",
+      "helpSourceVersion"
+    ],
+    "reviewUnchanged": {
+      "reviewed": false,
+      "criticalSafetyArticles": 18,
+      "independentReview": "0/18",
+      "coverageGate": "RED",
+      "benchmarkReviewed": false
+    },
+    "helpContentEdited": false,
+    "noUiHookChanges": true,
+    "h08InventoryUnchanged": true,
+    "noGoClaimed": true
+  },
+  "pinRefreshW678HelpUiScope": {
+    "by": "w678-current-pins-scope",
+    "task": "CURRENT-PINS-UX",
+    "branch": "swarm/current-validation-pins-ux",
+    "worktree": ".worktrees/worker-678-current-pins",
+    "baseCommit": "8eb2ade03182299c0d885f3128e3324d765119d3",
+    "asOf": "2026-12-24",
+    "reason": "Post-integration current-validation re-pin at 8eb2ade0 after w695 Help UI scope wiring (768e53f5: contextual ? opens GET /api/v1/help/context with helpId + verified screen, renders localized section/deep-link first, scopes Help search by helpId/screen with clear-scope and fail-closed invalid/zero state) moved apps/local-runtime/src/v3-client.js to 33,786 lines / 2,864,743 bytes / 7e311674…. The same integration adds w696 restore epoch fresh-approval + w697 audit (PASS) and W581-F4 residual hardening. docs/help/shall-help.v1.json is unchanged (622,186 bytes / b424d19d…, v1.4.6, reviewed:false) and the sealed helpSourceSha256 snapshot pin stays cda7202d…. The rendered H08 UI inventory, hook table (384 expanded specs / 132 trigger specs / 176 distinct helpIds), counts (1039 controls / 997 hooked / 42 missing / 95.96% RED / 164 ? triggers) and review state (reviewed:false, 18 critical pending, 0/18 independent, coverage RED, benchmark unreviewed) are unchanged; no live H08 browser re-run was performed. Pin refresh only: no product source edit and no release claim.",
+    "changedPins": [
+      "v3ClientSha256"
+    ],
+    "v3Client": {
+      "beforeSha256": "7a472df9b36bb0d98c23a4d7f814282426f6014f5cf22baf48c65a6055bf4073",
+      "afterSha256": "7e311674e4cc24cdd175875810efd8f6bef4f930b255055d243f3cc4e7eac4b0",
+      "beforeBytes": 2847906,
+      "bytes": 2864743,
+      "beforeLines": 33520,
+      "lines": 33786,
+      "summary": "w695 Help UI scope wiring moved only the v3-client identity among the pinned inputs: contextual help now calls the scoped /api/v1/help/context endpoint and Help Center search is scoped by helpId/screen with clear-scope and fail-closed invalid/zero states. No app.js, Help source/content, hook table, H08 inventory or review-state change."
     },
     "unchangedInputs": [
       "helpSourceSha256",
