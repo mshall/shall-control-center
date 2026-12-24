@@ -3860,14 +3860,14 @@ function renderGoalsView() {
     return parts.join('');
   };
   const cards = goals.map((g) => `<article class="card" style="margin-bottom:8px;padding:12px;">
-    <div class="row">${goalBadgeHtml(g)}<strong style="flex:1;min-width:0;">${esc(g.title || 'Untitled goal')}</strong><span class="muted small">${esc(goalPercentText(g.progress))}</span></div>
+    <div class="row">${goalBadgeHtml(g)}<strong style="flex:1;min-width:0;">${esc(g.title || 'Untitled goal')}</strong>${goalProgressDetailsHtml(g)}</div>
     ${g.objective ? `<p class="muted small" style="margin:6px 0;white-space:pre-wrap;">${esc(g.objective)}</p>` : ''}
-    <div class="muted small">${Array.isArray(g.acceptanceCriteria) ? `${g.acceptanceCriteria.length} acceptance criteria` : 'Acceptance criteria not recorded'} · priority ${esc(g.priority || 'normal')}${g.deadlineAt ? ` · due ${esc(fmtTime(g.deadlineAt))}` : ''}</div>
+    <div class="muted small">${Array.isArray(g.acceptanceCriteria) ? `${g.acceptanceCriteria.length} acceptance criteria` : 'Acceptance criteria not recorded'} · priority ${esc(g.priority || 'normal')} · owner ${esc(goalOwnerLabel(g))}${g.deadlineAt ? ` · due ${esc(fmtTime(g.deadlineAt))}` : ''}</div>
     <div class="row" style="margin-top:8px;">${cardActions(g)}</div>
   </article>`).join('');
   const deleted = state.deletedGoals || [];
   const deletedCards = deleted.map((g) => `<article class="card" style="margin-bottom:8px;padding:12px;">
-    <div class="row">${goalBadgeHtml(g)}<strong style="flex:1;min-width:0;">${esc(g.title || 'Untitled goal')}</strong><span class="muted small">${esc(goalPercentText(g.progress))}</span></div>
+    <div class="row">${goalBadgeHtml(g)}<strong style="flex:1;min-width:0;">${esc(g.title || 'Untitled goal')}</strong>${goalProgressDetailsHtml(g)}</div>
     <div class="muted small">${g.deletedAt ? `Deleted ${esc(fmtTime(g.deletedAt))}` : 'Deleted'}${g.deleteReason ? ` · ${esc(g.deleteReason)}` : ''} — history, revisions and evidence are preserved.</div>
     <div class="row" style="margin-top:8px;"><button class="btn small" data-goal-restore="${esc(g.id)}">Restore…</button><button class="btn small ghost" data-goal-history="${esc(g.id)}">History</button><button class="btn small ghost" data-goal-open="${esc(g.id)}">Open goal</button></div>
   </article>`).join('');
@@ -4466,7 +4466,7 @@ function renderChat({ forceBottom = false } = {}) {
     }
   }
   richDestroyChatControllers();
-  el.innerHTML = `<div class="chat-shell" data-rich-chat="${richResponsesAvailable() ? '1' : '0'}" data-chat-key="${esc(chatKey)}">${conversationGoalHeaderHtml()}${body}</div>`;
+  el.innerHTML = `<div class="chat-shell" data-rich-chat="${richResponsesAvailable() ? '1' : '0'}" data-chat-key="${esc(chatKey)}">${conversationGoalEmptyCtaHtml()}${body}</div>`;
   if (richResponsesAvailable()) { richRememberChatShell(el, chatKey); richBindChatOutputs(el); }
   if (forceBottom || nearBottom) el.scrollTop = el.scrollHeight;
   else setTranscriptScroll(el, scrollBefore);
@@ -4708,6 +4708,18 @@ function queueModelLabel(row) {
   const name = row.requested_model_id || capacity?.modelIdentifier || capacity?.identifier || capacity?.modelId || null;
   return name ? String(name) : 'AUTO';
 }
+// Named owner of the queued action. The runtime stores a requested role slug
+// (or none for automatic routing); resolve it against the loaded roles and
+// fall back to the signed-in principal, then to the plain accountable owner.
+function queueOwnerLabel(row) {
+  const role = String(row?.requested_role ?? row?.requestedRole ?? '').trim();
+  if (role) {
+    const match = (state.roles || []).find((r) => r && (r.slug === role || r.id === role));
+    return String(match?.name || role);
+  }
+  const user = state.auth && state.auth.user ? state.auth.user : null;
+  return String(user?.name || user?.displayName || user?.email || 'Owner').trim() || 'Owner';
+}
 function queueAttachmentsHtml(row) {
   const atts = Array.isArray(row?.attachments) ? row.attachments : [];
   if (!atts.length) return '<span class="muted small">None</span>';
@@ -4748,12 +4760,48 @@ function goalPercentText(progress) {
   if (progress.assessing || progress.percent === null || progress.percent === undefined) return 'Assessing scope';
   return `${Number(progress.percent)}% verified`;
 }
-function goalProgressHtml(progress, { label = 'Goal verified progress', compact = false } = {}) {
+function goalProgressHtml(progress, { label = 'Goal verified progress', compact = false, showText = true } = {}) {
   const pct = Number(progress?.percent);
-  const value = Number.isFinite(pct) ? Math.max(0, Math.min(100, pct)) : 0;
-  return `<div class="goal-progress${compact ? ' compact' : ''}"><div class="progress-bar" role="progressbar" aria-label="${esc(label)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Number.isFinite(pct) ? value : 0}"${progress?.assessing ? ' aria-valuetext="Assessing scope"' : ''}><i style="width:${value}%"></i></div><span class="muted small">${esc(goalPercentText(progress))}</span></div>`;
+  // A real percentage needs a non-assessing numeric weight. Never publish a
+  // fabricated 0 when the runtime has not measured progress yet.
+  const real = Boolean(progress) && !progress.assessing && Number.isFinite(pct);
+  const value = real ? Math.max(0, Math.min(100, pct)) : 0;
+  return `<div class="goal-progress${compact ? ' compact' : ''}"><div class="progress-bar" role="progressbar" aria-label="${esc(label)}" aria-valuemin="0" aria-valuemax="100"${real ? ` aria-valuenow="${value}"` : ''}${progress?.assessing ? ' aria-valuetext="Assessing scope"' : (!real ? ' aria-valuetext="Progress not loaded"' : '')}><i style="width:${value}%"></i></div>${showText ? `<span class="muted small">${esc(goalPercentText(progress))}</span>` : ''}</div>`;
 }
-function selectedGoal() { return (state.goals || []).find((g) => g.id === state.goalSelectionId) || null; }
+// Compact, collapsed-by-default verified progress for goal strips/cards. The
+// summary is the only visible percentage; opening it reuses the accessible
+// progress bar (aria-valuenow only when the runtime sent a real percentage).
+function goalProgressDetailsHtml(goal, { label = 'Goal verified progress' } = {}) {
+  const progress = goal?.progress || null;
+  const verified = Number(progress?.criteriaVerified);
+  const total = Number(progress?.criteriaTotal);
+  const criteria = Number.isFinite(total) && total > 0 && Number.isFinite(verified) ? `${verified} / ${total} criteria verified` : '';
+  const facts = [criteria, `Owner ${goalOwnerLabel(goal)}`].filter(Boolean).join(' · ');
+  return `<details class="goal-strip-progress"><summary class="muted small goal-strip-progress-summary" title="Show verified goal progress">${esc(goalPercentText(progress))}</summary>${goalProgressHtml(progress, { label, compact: true, showText: false })}${facts ? `<div class="muted small">${esc(facts)}</div>` : ''}</details>`;
+}
+// Archived, deleted, cancelled and completed goals must never become the Goal
+// for new prompt work: the goal service would hold every such prompt. Archived
+// and deleted Goals are restored first; completed/cancelled are terminal.
+const GOAL_SELECTION_BLOCKED = new Set(['archived', 'deleted', 'cancelled', 'completed']);
+function goalSelectableForPrompt(goal) { return Boolean(goal && goal.id) && !GOAL_SELECTION_BLOCKED.has(goal.state); }
+function goalSelectionBlockedText(goal) {
+  if (goal?.state === 'archived') return 'Archived — restore and resume this goal before attaching it to new work.';
+  if (goal?.state === 'deleted') return 'Deleted — restore this goal before attaching it to new work.';
+  if (goal?.state === 'cancelled') return 'Cancelled goals are terminal and cannot receive new work.';
+  if (goal?.state === 'completed') return 'Completed goals do not receive new work.';
+  return 'This goal cannot be attached to new work.';
+}
+// Named owner for Goal actions: the runtime returns ownerUserId; show the
+// signed-in display name when that is the same principal, never an invented
+// person. Falls back to the runtime id or a plain "Owner" label.
+function goalOwnerLabel(goal) {
+  const id = String(goal?.ownerUserId || '').trim();
+  const me = state.auth && state.auth.user ? state.auth.user : null;
+  const meName = String(me?.name || me?.displayName || me?.email || '').trim();
+  if (id && me && (me.id === id || me.userId === id || me.accountId === id)) return meName || id;
+  return id || meName || 'Owner';
+}
+function selectedGoal() { const sel = (state.goals || []).find((g) => g.id === state.goalSelectionId); return sel && goalSelectableForPrompt(sel) ? sel : null; }
 function conversationGoals() {
   if (!state.conversationId) return [];
   return (state.goals || []).filter((g) => (Array.isArray(g.attachments) ? g.attachments : []).some((a) => a && a.conversationId === state.conversationId && !a.detachedAt));
@@ -4789,7 +4837,7 @@ function goalConversationStripHtml(goal) {
     <span class="goal-strip-kicker">Conversation goal</span>
     ${goalBadgeHtml(goal)}
     <button type="button" class="goal-strip-title" data-goal-open="${esc(goal.id)}" title="Open goal details">${esc(goal.title)}</button>
-    <span class="muted small goal-strip-progress">${esc(goalPercentText(goal.progress))}</span>
+    ${goalProgressDetailsHtml(goal)}
     ${goalQuickStateButtonHtml(goal)}
     ${goalStripLifecycleButtonsHtml(goal)}
     <button type="button" class="btn small ghost" data-goal-progress="${esc(goal.id)}">Progress &amp; proof</button>
@@ -4805,28 +4853,42 @@ function composerGoalStripHtml() {
     <span class="goal-strip-kicker">Next prompt goal</span>
     ${goalBadgeHtml(sel)}
     <button type="button" class="goal-strip-title" data-goal-open="${esc(sel.id)}" title="Open goal details">${esc(sel.title)}</button>
-    <span class="muted small goal-strip-progress">${esc(goalPercentText(sel.progress))}</span>
+    ${goalProgressDetailsHtml(sel)}
     ${goalQuickStateButtonHtml(sel)}
     ${goalStripLifecycleButtonsHtml(sel)}
     <button type="button" class="btn small ghost" data-goal-pick="next">Change</button>
     <button type="button" class="btn small ghost" data-goal-clear>Clear</button>
     <span class="muted small goal-strip-hint">This prompt only — not carried over.</span>
   </div>`);
-  for (const goal of conversationGoals()) parts.push(goalConversationStripHtml(goal));
+  // The sticky composer is the single home for conversation Goal controls in
+  // Chat, Code and Game Studio. Chat's empty state keeps only the "Set a goal
+  // for this conversation…" call to action (conversationGoalEmptyCtaHtml);
+  // attached Goals and "Add another goal" live here, never in the thread.
+  const conv = conversationGoals();
+  if (state.conversationId && (conv.length > 0 || state.view !== 'chat')) parts.push(conversationGoalHeaderHtml());
   return parts.join('');
+}
+function conversationGoalSetButtonHtml(conv = conversationGoals()) {
+  return `<button type="button" class="btn small ghost goal-header-set" data-goal-pick="conversation">${conv.length ? 'Add another goal…' : '◎ Set a goal for this conversation…'}</button>`;
 }
 function conversationGoalHeaderHtml() {
   if (!state.conversationId) return '';
   const conv = conversationGoals();
   return `<div class="conversation-goal-header" role="group" aria-label="Conversation goal">
     ${conv.map(goalConversationStripHtml).join('')}
-    <button type="button" class="btn small ghost goal-header-set" data-goal-pick="conversation">${conv.length ? 'Add another goal…' : '◎ Set a goal for this conversation…'}</button>
+    ${conversationGoalSetButtonHtml(conv)}
   </div>`;
+}
+// Chat's empty-state call to action only. Once a goal is attached, the single
+// conversation Goal strip above the composer (Code/Game too) takes over.
+function conversationGoalEmptyCtaHtml() {
+  if (!state.conversationId || conversationGoals().length > 0) return '';
+  return `<div class="conversation-goal-header" role="group" aria-label="Conversation goal">${conversationGoalSetButtonHtml([])}</div>`;
 }
 function messageGoalChipsHtml(m) {
   const goals = goalsForMessage(m);
   if (!goals.length) return '';
-  return goals.map((g) => `<span class="prompt-goal-chip">${goalBadgeHtml(g)}<button type="button" class="goal-chip-title" data-goal-open="${esc(g.id)}" title="Open goal details">◎ ${esc(g.title)}</button><span class="muted small">${esc(goalPercentText(g.progress))}</span></span>`).join('');
+  return goals.map((g) => `<span class="prompt-goal-chip">${goalBadgeHtml(g)}<button type="button" class="goal-chip-title" data-goal-open="${esc(g.id)}" title="Open goal details">◎ ${esc(g.title)}</button>${goalProgressDetailsHtml(g)}</span>`).join('');
 }
 
 // --- Composer-adjacent UI: injection + delegated events ---------------------
@@ -4949,7 +5011,7 @@ function handleModalGoalClick(e) {
 function queueRowDetailHtml(row) {
   const goals = Array.isArray(row.goals) ? row.goals : [];
   const goalHtml = goals.length
-    ? goals.map((g) => `<div class="queue-goal-row">${goalBadgeHtml(g)} <button type="button" class="goal-strip-title" data-goal-open="${esc(g.id)}">${esc(g.title)}</button> <span class="muted small">${esc(goalPercentText(g.progress))}</span> ${goalQuickStateButtonHtml(g)} <button type="button" class="btn small ghost" data-goal-detach-prompt="${esc(g.id)}" data-prompt-id="${esc(row.id)}">Detach</button></div>`).join('')
+    ? goals.map((g) => `<div class="queue-goal-row">${goalBadgeHtml(g)} <button type="button" class="goal-strip-title" data-goal-open="${esc(g.id)}">${esc(g.title)}</button> ${goalProgressDetailsHtml(g)} ${goalQuickStateButtonHtml(g)} <button type="button" class="btn small ghost" data-goal-detach-prompt="${esc(g.id)}" data-prompt-id="${esc(row.id)}">Detach</button></div>`).join('')
     : '<span class="muted small">No Goal attached.</span>';
   const blockers = ['queued', 'waiting'].includes(row.status) ? (row.blockedReasons || []) : [];
   return `<div class="queue-row-detail" id="queue-detail-${esc(row.id)}"${state.queueExpanded.has(row.id) ? '' : ' hidden'}>
@@ -4959,6 +5021,7 @@ function queueRowDetailHtml(row) {
       <div><dt>Attachments</dt><dd>${queueAttachmentsHtml(row)}</dd></div>
       <div><dt>Goal</dt><dd>${goalHtml}</dd></div>
       <div><dt>Model</dt><dd>${esc(queueModelLabel(row))}</dd></div>
+      <div><dt>Owner</dt><dd>${esc(queueOwnerLabel(row))}</dd></div>
       <div><dt>Mode</dt><dd>${esc(row.mode || '—')}${row.permission_mode ? ` · ${esc(row.permission_mode)}` : ''}</dd></div>
       <div><dt>Revision</dt><dd>${esc(row.version ?? 1)}</dd></div>
     </dl>
@@ -4972,13 +5035,17 @@ function queueRowHtml(row, index) {
   if (state.queueEdit && state.queueEdit.id === row.id) return `<li class="queue-row queue-row-editing" data-queue-row="${esc(row.id)}">${queueEditHtml()}</li>`;
   const expanded = state.queueExpanded.has(row.id);
   const canMutate = row.status !== 'running';
-  const canSteer = ['queued', 'waiting'].includes(row.status);
+  // Steer is an immediate, distinct control on rows the runtime still accepts
+  // Steer for: queued/waiting, not tombstoned and not already cancelling. The
+  // same predicate gates the modal, so the button never offers a dead action.
+  const canSteer = queueRowSteerable(row);
   return `<li class="queue-row" data-queue-row="${esc(row.id)}" data-queue-status="${esc(row.status)}">
     <div class="queue-row-head">
       <span class="queue-order" aria-label="Queue position ${index + 1}">#${index + 1}</span>
       ${queueStatusBadge(row.status)}
       <button type="button" class="queue-row-toggle" data-queue-expand="${esc(row.id)}" aria-expanded="${expanded ? 'true' : 'false'}" aria-controls="queue-detail-${esc(row.id)}" title="Show prompt details"><span class="queue-row-title">${esc(queueTitle(row))}</span></button>
       <span class="queue-row-model muted small">${esc(queueModelLabel(row))}</span>
+      <span class="queue-row-owner muted small" title="Action owner">Owner · ${esc(queueOwnerLabel(row))}</span>
       ${row.toolSelection ? `<span class="queue-row-tools muted small" data-queue-tools-count="${row.toolSelection.invalid === true ? 'invalid' : (Array.isArray(row.toolSelection.allowedTools) ? row.toolSelection.allowedTools.length : 0)}" title="${esc(queueToolSelectionText(row.toolSelection))}">Tools · ${row.toolSelection.invalid === true ? 'invalid' : (Array.isArray(row.toolSelection.allowedTools) ? row.toolSelection.allowedTools.length : 0)}</span>` : ''}
     </div>
     <div class="queue-row-preview" dir="auto">${esc(queuePreview(row))}</div>
@@ -5091,7 +5158,10 @@ async function loadGoals({ silent = true } = {}) {
     if (!authContentAllowed() || state.projectId !== projectId) return;
     state.goals = Array.isArray(data?.items) ? data.items : [];
     state.goalsLoaded = true;
-    if (state.goalSelectionId && !state.goals.some((g) => g.id === state.goalSelectionId)) state.goalSelectionId = null;
+    if (state.goalSelectionId) {
+      const chosen = state.goals.find((g) => g.id === state.goalSelectionId);
+      if (!chosen || !goalSelectableForPrompt(chosen)) state.goalSelectionId = null;
+    }
     if (!state.queueEdit) renderQueueUi(); else renderGoalButton();
     if (state.view === 'chat') renderChat();
   } catch (error) {
@@ -5532,13 +5602,15 @@ async function openGoalPickerModal(context = { mode: 'next' }) {
     || (mode === 'conversation' && ctx.conversationId && (g.attachments || []).some((a) => a && a.conversationId === ctx.conversationId && !a.detachedAt))
     || (mode === 'prompt' && ctx.promptRunId && (g.attachments || []).some((a) => a && a.promptRunId === ctx.promptRunId && !a.detachedAt));
   const rows = (state.goals || []).length ? state.goals.map((g) => {
-    const chosen = isChosen(g);
+    const selectable = goalSelectableForPrompt(g);
+    const chosen = selectable && isChosen(g);
     const attr = mode === 'conversation' ? `data-goal-attach-conversation="${esc(g.id)}"` : mode === 'prompt' ? `data-goal-attach-prompt="${esc(g.id)}" data-prompt-id="${esc(ctx.promptRunId || '')}"` : `data-goal-use="${esc(g.id)}"`;
     return `<div class="goal-pick-row">
-      <div class="goal-pick-head">${goalBadgeHtml(g)}<strong class="goal-pick-title">${esc(g.title)}</strong><span class="muted small">${esc(goalPercentText(g.progress))}</span></div>
+      <div class="goal-pick-head">${goalBadgeHtml(g)}<strong class="goal-pick-title">${esc(g.title)}</strong>${goalProgressDetailsHtml(g)}</div>
       <div class="muted small goal-pick-objective">${esc(String(g.objective || '').slice(0, 200))}</div>
+      ${selectable ? '' : `<div class="muted small goal-pick-blocked">${esc(goalSelectionBlockedText(g))}</div>`}
       <div class="row goal-pick-actions">
-        <button type="button" class="btn small ${chosen ? 'primary' : ''}" ${attr}>${chosen ? 'Selected — ' : ''}${actionLabel}</button>
+        <button type="button" class="btn small ${chosen ? 'primary' : ''}" ${attr}${selectable ? '' : ' disabled aria-disabled="true"'}>${selectable ? `${chosen ? 'Selected — ' : ''}${actionLabel}` : 'Unavailable'}</button>
         <button type="button" class="btn small ghost" data-goal-open="${esc(g.id)}">Details</button>
       </div>
     </div>`;
@@ -5556,6 +5628,7 @@ async function openGoalPickerModal(context = { mode: 'next' }) {
 }
 function chooseGoalForNextPrompt(id) {
   const goal = id ? (state.goals || []).find((g) => g.id === id) : null;
+  if (goal && !goalSelectableForPrompt(goal)) { toast(goalSelectionBlockedText(goal)); return; }
   state.goalSelectionId = goal ? goal.id : null;
   closeModal();
   renderQueueUi();
@@ -5563,6 +5636,12 @@ function chooseGoalForNextPrompt(id) {
 }
 async function attachGoalToConversation(goalId, { silent = false, keepModal = false } = {}) {
   if (!state.conversationId) { if (!silent) toast('Open a conversation before attaching a conversation Goal.'); return false; }
+  const goal = (state.goals || []).find((g) => g.id === goalId);
+  if (goal && !goalSelectableForPrompt(goal)) {
+    state.queueNotice = { tone: 'error', text: goalSelectionBlockedText(goal) };
+    if (!silent) toast(goalSelectionBlockedText(goal)); else renderQueueUi();
+    return false;
+  }
   try {
     const res = await post(`/api/v1/goals/${encodeURIComponent(goalId)}/attach`, { conversationId: state.conversationId });
     if (!keepModal) closeModal();
@@ -5579,6 +5658,12 @@ async function attachGoalToConversation(goalId, { silent = false, keepModal = fa
 }
 async function attachGoalToPrompt(goalId, promptRunId, { silent = false, keepModal = false } = {}) {
   if (!promptRunId) { if (!silent) toast('No prompt selected.'); return false; }
+  const goal = (state.goals || []).find((g) => g.id === goalId);
+  if (goal && !goalSelectableForPrompt(goal)) {
+    state.queueNotice = { tone: 'error', text: goalSelectionBlockedText(goal) };
+    if (!silent) toast(goalSelectionBlockedText(goal)); else renderQueueUi();
+    return false;
+  }
   try {
     const res = await post(`/api/v1/goals/${encodeURIComponent(goalId)}/attach`, { promptRunId });
     if (!keepModal) closeModal();
@@ -31154,7 +31239,7 @@ function renderContextPanel() {
 function openConversationMenuForPrompt(id) {
   const m = state.messages.find((x) => x.id === id); if (!m) return;
   const goals = goalsForMessage(m);
-  const goalRows = goals.map((g) => `<div class="row prompt-detail-goal-row">${goalBadgeHtml(g)}<strong>${esc(g.title)}</strong><span class="muted small">${esc(goalPercentText(g.progress))}</span><button type="button" class="btn small ghost" data-goal-open="${esc(g.id)}">Open goal</button><button type="button" class="btn small ghost" data-goal-detach-prompt="${esc(g.id)}" data-prompt-id="${esc(id)}">Detach</button></div>`).join('') || '<div class="muted small">No Goal is attached to this prompt.</div>';
+  const goalRows = goals.map((g) => `<div class="row prompt-detail-goal-row">${goalBadgeHtml(g)}<strong>${esc(g.title)}</strong>${goalProgressDetailsHtml(g)}<button type="button" class="btn small ghost" data-goal-open="${esc(g.id)}">Open goal</button><button type="button" class="btn small ghost" data-goal-detach-prompt="${esc(g.id)}" data-prompt-id="${esc(id)}">Detach</button></div>`).join('') || '<div class="muted small">No Goal is attached to this prompt.</div>';
   openModal(`<h2 id="v3-modal-title">${esc(m.title || m.prompt_text.slice(0, 90))}</h2><p>${esc(fmtTime(m.created_at))} · ${esc(m.status)}</p>
     <div class="prompt-detail-goals" role="group" aria-label="Prompt goal"><strong>Goal</strong>${goalRows}
       <div class="row" style="margin-top:7px;"><button type="button" class="btn small" data-goal-pick="prompt" data-prompt-id="${esc(id)}">${goals.length ? 'Set another Goal…' : 'Set a Goal for this prompt…'}</button></div>
