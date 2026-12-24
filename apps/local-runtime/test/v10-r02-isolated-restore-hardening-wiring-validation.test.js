@@ -1404,17 +1404,17 @@ test('W581 independent validation — interrupted migration (partial schema writ
 //          workforce_settings.value_json is detected by JSON path, preview
 //          reports the refusal without echoing the value, and no target DB is
 //          published. After removing the probe the remaining preview_sessions
-//          row is hardened by the (now 20-table) policy: the restored open
+//          row is hardened by the (now 26-table) policy: the restored open
 //          session is revoked and no longer operable.
 // ---------------------------------------------------------------------------
 
-test('W581-F3 fixed — a credential-shaped JSON value is refused fail-closed by preview/restore with a redacted table/column/path report and never published; 20-table hardening revokes the restored preview session', {
+test('W581-F3 fixed — a credential-shaped JSON value is refused fail-closed by preview/restore with a redacted table/column/path report and never published; 26-table hardening revokes the restored preview session', {
   timeout: 300_000,
 }, (t) => {
   const fixture = createCoordinatorFixture(t, { ledgerState: 'granted' });
   const SECRET_SHAPED_VALUE = 'W581_JSON_COLUMN_SECRET_SHAPED_MARKER_0000000000000000000000000000000000';
   mutateDb(fixture.dbPath, (db) => {
-    // A real active preview session (not in EXCLUDED_TABLE_ROWS, not in the
+    // A real active preview session (not in EXCLUDED_TABLE_ROWS; it IS in the
     // hardening policy) and a token-shaped string inside a JSON column.
     db.prepare(`INSERT INTO preview_sessions(id,project_id,title,preview_kind,environment,last_activity_at,status)
       VALUES (?,?,?,?,?,?,?)`).run('preview_w581_active', 'p_w581', 'W581 active preview', 'browser', 'synthetic', AT, 'active');
@@ -1461,7 +1461,7 @@ test('W581-F3 fixed — a credential-shaped JSON value is refused fail-closed by
 
   // Remove only the credential-shaped probe. The clean archive must restore,
   // the preview_sessions row is now covered by the hardening policy, and the
-  // 20-table policy reports it alongside the w582 tables.
+  // 26-table policy reports it alongside the w582 tables.
   mutateDb(fixture.dbPath, (db) => db.prepare('DELETE FROM workforce_settings WHERE key = ?').run('w581.json_secret_probe'));
   const liveAfterProbeRemoved = logicalDbFingerprint(fixture.dbPath);
   const firstArchivePath = fixture.archivePath;

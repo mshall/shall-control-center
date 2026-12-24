@@ -15,7 +15,9 @@
 //     rejected, terminal-goal, old-revision) is unchanged by restore;
 //   - permission_proposals: pending + approved-unconsumed become rejected;
 //     consumed/rejected history stays;
-//   - proactive_scan_settings: restored scheduler flag disabled;
+//   - proactive_scan_settings: a PRESENT restored scheduler flag is disabled;
+//     the ABSENT-row fallback is a documented residual (app.js defaults to
+//     interval>0 and auto-arms) and is reproduced by a second test;
 //   - agent_handoffs: ready manual handoffs cancelled, terminal history stays;
 //   - plugins: enabled plugins disabled, installed/disabled/suspended untouched.
 
@@ -132,7 +134,7 @@ function goalInput(title, overrides = {}) {
   };
 }
 
-function createFixture(t) {
+function createFixture(t, { withProactiveScanSettings = true } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'shall-w680-f4-remaining-hardening-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const live = join(root, 'live-data');
@@ -191,7 +193,10 @@ function createFixture(t) {
     }
 
     // Proactive scanner preference: restored enabled=1 would re-arm at boot.
-    db.prepare("INSERT INTO proactive_scan_settings(id,enabled,interval_ms,updated_at) VALUES ('default',1,60000,?)").run(AT);
+    // The absent-row fixture (F1 residual test) skips this insert entirely.
+    if (withProactiveScanSettings) {
+      db.prepare("INSERT INTO proactive_scan_settings(id,enabled,interval_ms,updated_at) VALUES ('default',1,60000,?)").run(AT);
+    }
 
     // Manual agent handoff rows: ready (cancelled by hardening), imported and
     // cancelled (history preserved).
@@ -436,8 +441,13 @@ test('W581-F4 remaining hardening: 26-table policy neutralises device/project au
     assert.equal(target.proactive_scan_settings[0].enabled, 0);
     assert.equal(target.proactive_scan_settings[0].interval_ms, 60000);
     assert.equal(target.proactive_scan_settings[0].updated_at, RESTORE_ISO);
+    // app.js line 969 formula for a PRESENT row: enabled=false -> no auto-arm.
+    assert.equal(Boolean(target.proactive_scan_settings[0].enabled), false);
 
-    // agent_handoffs: ready cancelled, imported/cancelled unchanged.
+    // agent_handoffs: ready cancelled, imported/cancelled unchanged. F2:
+    // cancellation is not an access control — the cancelled row is still
+    // owner-readable/exportable (exportMarkdown has no status gate); only
+    // importResult refuses a cancelled row.
     const handoffs = byId(target.agent_handoffs);
     assert.equal(handoffs.ah_ready.status, 'cancelled');
     assert.equal(handoffs.ah_ready.updated_at, RESTORE_ISO);
@@ -557,4 +567,67 @@ test('W581-F4 remaining hardening: 26-table policy neutralises device/project au
     ['agent_handoffs', 'device_policies', 'devices', 'permission_proposals',
       'plugins', 'proactive_scan_settings', 'project_devices'],
   );
+});
+
+test('W581-F4 F1 residual (honest gap): restore cannot insert a proactive_scan_settings row; an absent row leaves app.js interval>0 fallback auto-enabling the scheduler', {
+  timeout: 300_000,
+}, async (t) => {
+  // The hardening engine requires unchanged row counts and restoreDrill treats
+  // an added row as an unexpected-row blocker, so a missing default row cannot
+  // be synthesised by this rule. This test pins the exact residual so the
+  // documentation is not allowed to overstate the protection.
+  const fixture = createFixture(t, { withProactiveScanSettings: false });
+  const sourceDb = new DatabaseSync(fixture.dbPath, { readOnly: true });
+  try {
+    assert.equal(sourceDb.prepare("SELECT * FROM proactive_scan_settings WHERE id = 'default'").get(), undefined,
+      'the source fixture intentionally has no proactive_scan_settings row');
+  } finally {
+    sourceDb.close();
+  }
+
+  const archive = createFullDatabaseBackup({
+    dbPath: fixture.dbPath, dataDir: fixture.live, outDir: fixture.outDir,
+    passphrase: PASSPHRASE, security: SECURITY, now: new Date(BACKUP_ISO),
+  });
+  assert.equal(verifyFullDatabaseBackup({ archivePath: archive.archivePath, passphrase: PASSPHRASE }).ok, true);
+  const targetDir = join(fixture.root, 'restore-target-f1-absent');
+  const restored = restoreFullDatabaseBackup({
+    archivePath: archive.archivePath, passphrase: PASSPHRASE, targetDir,
+    liveDataDir: fixture.live, confirm: true, currentSecurity: SECURITY, now: new Date(RESTORE_ISO),
+  });
+  assert.equal(restored.ok, true);
+  assert.equal(restored.complete, true);
+
+  const report = readReport(targetDir);
+  const transform = report.hardening.transformations.find((entry) => entry.table === 'proactive_scan_settings');
+  assert.ok(transform, 'the policy table is still reported');
+  assert.equal(transform.present, true, 'the table exists (created by migration 0044)');
+  assert.equal(transform.changedCount, 0);
+  assert.deepEqual(transform.changedRows, []);
+  assert.match(report.hardening.schemaNotes.proactiveScanSettings, /absent/i);
+  assert.match(report.hardening.schemaNotes.proactiveScanSettings, /NOT hardened/i);
+  assert.match(transform.rule, /ABSENT ROW/);
+
+  const targetDb = new DatabaseSync(join(targetDir, 'shall-control-center.db'), { readOnly: true });
+  try {
+    const saved = targetDb.prepare("SELECT * FROM proactive_scan_settings WHERE id = 'default'").get();
+    assert.equal(saved, undefined, 'restore did not insert a disabled row (row-count invariant stays enforced)');
+    assert.equal(targetDb.prepare('SELECT COUNT(*) AS c FROM proactive_scan_settings').get().c, 0);
+  } finally {
+    targetDb.close();
+  }
+
+  // Reproduce the exact app.js boot fallback (lines 966-969). The source text
+  // is asserted too so a future app.js change makes this residual test visible.
+  const appSource = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  assert.match(appSource,
+    /const savedProactiveSchedule = db\.prepare\("SELECT \* FROM proactive_scan_settings WHERE id = 'default'"\)\.get\(\);/);
+  assert.match(appSource,
+    /proactiveScheduleInitiallyEnabled = savedProactiveSchedule \? Boolean\(savedProactiveSchedule\.enabled\) : Number\(effectiveProactiveInterval\) > 0;/);
+  assert.match(appSource, /proactiveScanIntervalMs = Number\(process\.env\.SHALL_PROACTIVE_SCAN_MS \?\? 300000\)/);
+  const saved = undefined; // just confirmed in the restored DB above
+  const effectiveProactiveInterval = saved?.interval_ms ?? Number(300000);
+  const proactiveScheduleInitiallyEnabled = saved ? Boolean(saved.enabled) : Number(effectiveProactiveInterval) > 0;
+  assert.equal(proactiveScheduleInitiallyEnabled, true,
+    'F1 residual: absent row + default interval>0 makes app.js initially-enable the restored proactive scheduler');
 });
