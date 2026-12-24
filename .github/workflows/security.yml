@@ -1,11 +1,12 @@
 name: security
 
-# Mandatory PR/main secret scanning lives in ci.yml (job: secret-scan) so it
-# runs exactly once per relevant ref. This workflow is the low-frequency
-# scheduled/manual independent check and never duplicates PR/main runs.
+# LOCAL-FIRST · DORMANT MANUAL MODE (owner steer 2026-12-24)
+# The local equivalent security pipeline (node scripts/secret-scan.mjs and the
+# local test suite) is the primary check during development. Hosted scanning
+# is suspended: the former weekly independent check is workflow_dispatch only
+# and must not be dispatched until the owner confirms closure and explicitly
+# requests final qualification.
 on:
-  schedule:
-    - cron: '17 3 * * 1'
   workflow_dispatch:
 
 permissions:

@@ -295,7 +295,7 @@ test('ci.yml: sequential changes -> secret-scan -> admission -> test -> release-
   assert.equal((ciText.match(/run: node scripts\/secret-scan\.mjs/g) || []).length, 1, 'single secret scan');
 });
 
-test('admission policy math matches workflow timeouts; the release workflow is untouched and never cancels', () => {
+test('admission policy math matches workflow timeouts; the release workflow never cancels and stays manual-only', () => {
   assert.equal(LEASE_POLICY.windowMinutes, 45);
   assert.equal(LEASE_POLICY.minRemainingMinutes, 30);
   assert.equal(LEASE_POLICY.heavyJobTimeoutMinutes, 25);
@@ -310,7 +310,10 @@ test('admission policy math matches workflow timeouts; the release workflow is u
 
   assert.match(releaseText, /concurrency:\n {2}group: release-\$\{\{ github\.ref \}\}\n {2}cancel-in-progress: false/);
   assert.doesNotMatch(releaseText, /cancel-in-progress: \$\{\{/);
-  assert.match(read('.github/workflows/security.yml'), /schedule:/);
+  assert.match(releaseText, /^on:\n {2}workflow_dispatch:/m);
+  assert.doesNotMatch(releaseText, /^ {2}push:/m);
+  assert.match(read('.github/workflows/security.yml'), /^on:\n {2}workflow_dispatch:/m);
+  assert.doesNotMatch(read('.github/workflows/security.yml'), /^ {2}schedule:/m);
 });
 
 // ---------------------------------------------------------------------------
