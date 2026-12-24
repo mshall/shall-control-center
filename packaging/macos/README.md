@@ -1,4 +1,4 @@
-# Shall Control Center — interim macOS browser wrapper
+# Vanthor — interim macOS browser wrapper
 
 This directory contains the **interim personal-install macOS app wrapper**, not a second application and not the V6.3 native host:
 
@@ -9,6 +9,8 @@ This directory contains the **interim personal-install macOS app wrapper**, not 
 - No paid signing, notarization, distribution service, Docker or Tauri build toolchain is required for personal installation.
 
 The **V6.3 native Swift/WKWebView host** is a separate implementation and is not built or installed by this script. This wrapper is the browser-hosted interim option; starting this app does not launch or embed the native host.
+
+> **Compatibility path:** the bundle directory, executable and icon filename keep their original technical names (`Shall Control Center.app`, `Contents/MacOS/Shall`, `Shall.icns`) so existing install, update and launcher scripts keep working. Finder, the Dock, menus, windows and alerts show **Vanthor** through `CFBundleDisplayName`/`CFBundleName` and the native host strings. Renaming those technical paths needs a coordinated installer/updater migration.
 
 ## Install locally
 

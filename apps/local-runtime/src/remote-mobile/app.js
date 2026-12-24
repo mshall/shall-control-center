@@ -1,4 +1,4 @@
-/* Shall Remote — paired-device phone page (vanilla JS, no build step).
+/* Vanthor Remote — paired-device phone page (vanilla JS, no build step).
  *
  * Security posture:
  *   - every request uses credentials:'omit' so the owner session cookie is

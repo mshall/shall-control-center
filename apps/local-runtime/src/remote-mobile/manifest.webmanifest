@@ -1,17 +1,21 @@
 {
-  "name": "Shall Remote — paired device",
-  "short_name": "Shall Remote",
-  "description": "Paired-device remote for a local Shall Control Center host. Same-origin loopback/LAN HTTP only; no cloud relay or public exposure.",
+  "id": "/remote/",
+  "name": "Vanthor Remote — paired device",
+  "short_name": "Vanthor Remote",
+  "description": "Vanthor — The Unified AI Operating Platform",
+  "tagline": "Intelligence. Under Your Command.",
+  "lang": "en",
+  "dir": "ltr",
   "start_url": "/remote/",
   "scope": "/remote/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0b1220",
-  "theme_color": "#0b1220",
+  "background_color": "#141614",
+  "theme_color": "#141614",
   "icons": [
-    { "src": "/assets/brand/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/assets/brand/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "/assets/brand/icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
-    { "src": "/assets/brand/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "/assets/vanthor/app-icons/pwa/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/assets/vanthor/app-icons/pwa/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/assets/vanthor/app-icons/pwa/maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/assets/vanthor/app-icons/pwa/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

@@ -69,7 +69,7 @@ test('one factory is the single NSWindow/WKWebView construction site; the primar
   assert.match(createWindow, /let surface = makeWorkspaceSurface\(/);
   assert.match(createWindow, /autosaveName: "ShallControlCenterNativeHostWindow"/);
   assert.match(createWindow, /primary: true/);
-  assert.match(swift, /window\.title = "Shall Control Center"/);
+  assert.match(swift, /window\.title = "Vanthor"/);
   assert.match(createWindow, /workspaceWindows\[ObjectIdentifier\(window\)\] = surface/);
 
   const launch = between('func applicationDidFinishLaunching', 'func applicationWillTerminate');
@@ -126,7 +126,7 @@ test('explicit File, Dock and per-window toolbar actions open a New Window or a 
     dockMenu,
     /title: "Open Project in New Window",[\s\S]*?submenu = buildProjectNewWindowMenu\(\)/
   );
-  for (const title of ['New Chat', 'New Coding Session', 'New Game', 'Recent Projects', 'Quick Chat…', 'Quit Shall Control Center']) {
+  for (const title of ['New Chat', 'New Coding Session', 'New Game', 'Recent Projects', 'Quick Chat…', 'Quit Vanthor']) {
     assert.ok(dockMenu.includes(`"${title}"`), `existing Dock entry ${title} preserved`);
   }
 
@@ -191,7 +191,7 @@ test('the project target route is built only from the verified signed-in project
   assert.match(populate, /case \.checking:\s*menu\.addItem\(disabledDockItem\("Checking account…"\)\)/);
   assert.match(
     populate,
-    /case \.signedOut:\s*menu\.addItem\(disabledDockItem\("Sign in to Shall to open a project in a new window"\)\)/
+    /case \.signedOut:\s*menu\.addItem\(disabledDockItem\("Sign in to Vanthor to open a project in a new window"\)\)/
   );
   assert.match(populate, /case \.unavailable:\s*menu\.addItem\(disabledDockItem\("Account status unavailable"\)\)/);
   assert.match(populate, /quickChatProjects/);
@@ -339,7 +339,7 @@ test('the single host, single runtime server and single lifecycle machinery are 
   // One deliberate Quit/Stop path still owns the one runtime for all windows.
   assert.match(swift, /func applicationShouldTerminate\(_ sender: NSApplication\) -> NSApplication\.TerminateReply/);
   assert.match(swift, /if operationToken != nil \|\| activeCLI != nil \{\s*pendingTermination = true/);
-  assert.match(swift, /withTitle: "Quit Shall Control Center",\s*action: #selector\(NSApplication\.terminate\(_:\)\),\s*keyEquivalent: "q"/);
+  assert.match(swift, /withTitle: "Quit Vanthor",\s*action: #selector\(NSApplication\.terminate\(_:\)\),\s*keyEquivalent: "q"/);
   assert.match(swift, /withTitle: "Close Window",\s*action: #selector\(NSWindow\.performClose\(_:\)\),\s*keyEquivalent: "w"/);
   assert.match(swift, /NSApp\.windowsMenu = windowMenu/);
 });

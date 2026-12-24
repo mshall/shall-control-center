@@ -113,8 +113,8 @@ test('V6.4 channel plan separates Stable and Development identity, profile, port
 
   assert.equal(stable.bundleId, 'com.shall.controlcenter.personal');
   assert.equal(development.bundleId, 'com.shall.controlcenter.dev');
-  assert.equal(stable.appName, 'Shall Control Center');
-  assert.equal(development.appName, 'Shall Control Center Dev');
+  assert.equal(stable.appName, 'Vanthor');
+  assert.equal(development.appName, 'Vanthor Dev');
   assert.equal(stable.windowTitle, stable.appName);
   assert.equal(development.windowTitle, development.appName);
   assert.equal(stable.profileName, 'shall-control-center');
@@ -125,8 +125,8 @@ test('V6.4 channel plan separates Stable and Development identity, profile, port
   assert.equal(development.hostLogDirName, 'Shall Control Center Dev');
   assert.equal(stable.appFileName, 'Shall Control Center.app');
   assert.equal(development.appFileName, 'Shall Control Center Dev.app');
-  assert.equal(stable.dmgFileName, `Shall-Control-Center-${RUNTIME_VERSION}.dmg`);
-  assert.equal(development.dmgFileName, `Shall-Control-Center-Dev-${RUNTIME_VERSION}.dmg`);
+  assert.equal(stable.dmgFileName, `Vanthor-${RUNTIME_VERSION}.dmg`);
+  assert.equal(development.dmgFileName, `Vanthor-Dev-${RUNTIME_VERSION}.dmg`);
   assert.equal(stable.version, RUNTIME_VERSION);
   assert.equal(development.version, RUNTIME_VERSION);
   assert.notEqual(stable.volumeName, development.volumeName);
@@ -139,7 +139,7 @@ test('V6.4 channel plan separates Stable and Development identity, profile, port
   assert.equal(custom.version, RUNTIME_VERSION);
   assert.equal(custom.build, '640');
   assert.equal(custom.port, 41234);
-  assert.equal(custom.dmgFileName, `Shall-Control-Center-Dev-${RUNTIME_VERSION}.dmg`);
+  assert.equal(custom.dmgFileName, `Vanthor-Dev-${RUNTIME_VERSION}.dmg`);
   const mismatchedVersion = RUNTIME_VERSION === '9.9.9' ? '8.8.8' : '9.9.9';
   assert.throws(
     () => channelPlan('development', { version: mismatchedVersion }),
@@ -201,21 +201,22 @@ test('V6.4 Development transformation changes host brand/lifecycle identity; Sta
   const devTransform = hostSourceTransform(source, development);
   assert.equal(devTransform.transform, 'development-app-name');
   assert.ok(devTransform.replaced >= 10, 'the whole host identity surface is renamed, not only the window title');
-  assert.equal(devTransform.text, source.split('Shall Control Center').join('Shall Control Center Dev'));
   for (const expected of [
-    'window.title = "Shall Control Center Dev"',
-    'NSMenu(title: "Shall Control Center Dev")',
-    'withTitle: "About Shall Control Center Dev"',
-    'withTitle: "Hide Shall Control Center Dev"',
-    'withTitle: "Quit Shall Control Center Dev"',
+    'window.title = "Vanthor Dev"',
+    'NSMenu(title: "Vanthor Dev")',
+    'withTitle: "About Vanthor Dev"',
+    'withTitle: "Hide Vanthor Dev"',
+    'withTitle: "Quit Vanthor Dev"',
     'appendingPathComponent("Library/Logs/Shall Control Center Dev", isDirectory: true)',
-    'dictionary["app"] as? String == "Shall Control Center Dev"',
+    '"Vanthor", "Vanthor Dev", "Vanthor Beta",',
+    'Self.acceptedHealthAppNames.contains(appName)',
   ]) {
     assert.ok(devTransform.text.includes(expected), `missing Development host line: ${expected}`);
   }
-  assert.ok(!devTransform.text.includes('dictionary["app"] as? String == "Shall Control Center"'));
+  assert.ok(!devTransform.text.includes('Vanthor Dev Dev'), 'health allowlist must not be rewritten twice');
+  assert.ok(devTransform.text.includes('"Vanthor", "Vanthor Dev", "Vanthor Beta",'), 'canonical health allowlist stays intact');
   assert.throws(
-    () => hostSourceTransform('window.title = "Shall Control Center"', development),
+    () => hostSourceTransform('window.title = "Vanthor"', development),
     /refusing an under-patched Development host/,
   );
 });
@@ -223,8 +224,8 @@ test('V6.4 Development transformation changes host brand/lifecycle identity; Sta
 test('V6.4 channel plist and launcher metadata differ per channel without touching the built host identity', () => {
   const built = {
     CFBundleIdentifier: 'com.shall.controlcenter.personal',
-    CFBundleDisplayName: 'Shall Control Center',
-    CFBundleName: 'Shall Control Center',
+    CFBundleDisplayName: 'Vanthor',
+    CFBundleName: 'Vanthor',
     CFBundleExecutable: 'ShallHost',
     CFBundleShortVersionString: '3.1.0',
     CFBundleVersion: '301',
@@ -242,10 +243,10 @@ test('V6.4 channel plist and launcher metadata differ per channel without touchi
 
   assert.equal(stableInfo.CFBundleIdentifier, 'com.shall.controlcenter.personal');
   assert.equal(devInfo.CFBundleIdentifier, 'com.shall.controlcenter.dev');
-  assert.equal(stableInfo.CFBundleDisplayName, 'Shall Control Center');
-  assert.equal(devInfo.CFBundleDisplayName, 'Shall Control Center Dev');
-  assert.equal(stableInfo.CFBundleName, 'Shall Control Center');
-  assert.equal(devInfo.CFBundleName, 'Shall Control Center Dev');
+  assert.equal(stableInfo.CFBundleDisplayName, 'Vanthor');
+  assert.equal(devInfo.CFBundleDisplayName, 'Vanthor Dev');
+  assert.equal(stableInfo.CFBundleName, 'Vanthor');
+  assert.equal(devInfo.CFBundleName, 'Vanthor Dev');
   assert.equal(stableInfo.CFBundleExecutable, 'Shall');
   assert.equal(devInfo.CFBundleExecutable, 'Shall');
   assert.equal(stableInfo.CFBundleShortVersionString, RUNTIME_VERSION);
@@ -271,11 +272,11 @@ test('V6.4 channel plist and launcher metadata differ per channel without touchi
   const stableLauncher = buildLauncher(stablePlan);
   const devLauncher = buildLauncher(devPlan);
   assert.ok(stableLauncher.includes("CHANNEL='stable'"));
-  assert.ok(stableLauncher.includes("APP_NAME='Shall Control Center'"));
+  assert.ok(stableLauncher.includes("APP_NAME='Vanthor'"));
   assert.ok(stableLauncher.includes("PROFILE_NAME='shall-control-center'"));
   assert.ok(stableLauncher.includes("DEFAULT_PORT='3995'"));
   assert.ok(devLauncher.includes("CHANNEL='development'"));
-  assert.ok(devLauncher.includes("APP_NAME='Shall Control Center Dev'"));
+  assert.ok(devLauncher.includes("APP_NAME='Vanthor Dev'"));
   assert.ok(devLauncher.includes("PROFILE_NAME='shall-control-center-dev'"));
   assert.ok(devLauncher.includes("DEFAULT_PORT='3996'"));
   assert.ok(devLauncher.includes('exec "$HOST_BIN" --config "$CONFIG_PATH" "$@"'));
@@ -356,7 +357,7 @@ test('V6.4 Development app + DMG builds in temp, starts via bundled Node on an i
   assert.equal(packagedPackageJson.version, manifest.version, 'bundled runtime package.json version must equal package-manifest.json version');
   assert.equal(manifest.version, RUNTIME_VERSION, 'default package metadata must equal the runtime source version');
   assert.equal(manifest.channel, 'development');
-  assert.equal(manifest.appName, 'Shall Control Center Dev');
+  assert.equal(manifest.appName, 'Vanthor Dev');
   assert.equal(manifest.bundleId, 'com.shall.controlcenter.dev');
   assert.equal(manifest.port, port);
   assert.equal(manifest.profileName, 'shall-control-center-dev');
@@ -451,8 +452,8 @@ test('V6.4 Development app + DMG builds in temp, starts via bundled Node on an i
   // ---- Info.plist + signature + bundled payload sanity ----
   const plistPath = join(app, 'Contents/Info.plist');
   assert.equal(plistRaw(plistPath, 'CFBundleIdentifier'), 'com.shall.controlcenter.dev');
-  assert.equal(plistRaw(plistPath, 'CFBundleDisplayName'), 'Shall Control Center Dev');
-  assert.equal(plistRaw(plistPath, 'CFBundleName'), 'Shall Control Center Dev');
+  assert.equal(plistRaw(plistPath, 'CFBundleDisplayName'), 'Vanthor Dev');
+  assert.equal(plistRaw(plistPath, 'CFBundleName'), 'Vanthor Dev');
   assert.equal(plistRaw(plistPath, 'CFBundleExecutable'), 'Shall');
   assert.equal(plistRaw(plistPath, 'CFBundleShortVersionString'), manifest.version);
   assert.equal(plistRaw(plistPath, 'CFBundleVersion'), '301');
@@ -484,9 +485,9 @@ test('V6.4 Development app + DMG builds in temp, starts via bundled Node on an i
   assert.ok(!realNode.startsWith(`${REPO}${sep}`), 'bundled node must not be the checkout/system node path');
 
   const devBrand = readFileSync(join(bundledRuntime, 'apps/local-runtime/src/brand.js'), 'utf8');
-  assert.match(devBrand, /appName: 'Shall Control Center Dev',/);
+  assert.match(devBrand, /appName: 'Vanthor Dev',/);
   const devCli = readFileSync(join(bundledRuntime, 'scripts/shall.mjs'), 'utf8');
-  assert.ok(devCli.includes("body.app !== 'Shall Control Center Dev'"));
+  assert.ok(devCli.includes("body.app !== 'Vanthor Dev'"));
 
   // ---- launcher writes a per-user profile with bundle-relative absolute paths ----
   const home = join(base, 'home');
@@ -562,7 +563,7 @@ test('V6.4 Development app + DMG builds in temp, starts via bundled Node on an i
 
     const health = await (await fetch(`http://127.0.0.1:${port}/api/v1/health`, { redirect: 'error' })).json();
     assert.equal(health.status, 'ok');
-    assert.equal(health.app, 'Shall Control Center Dev');
+    assert.equal(health.app, 'Vanthor Dev');
     assert.equal(health.version, manifest.version, 'packaged runtime health version must equal package metadata');
     assert.equal(health.version, RUNTIME_VERSION);
     assert.equal(health.dataProfile.dataDir, join(stateDir, 'data'));
@@ -598,7 +599,7 @@ test('V6.4 Development app + DMG builds in temp, starts via bundled Node on an i
     );
 
     const brand = await (await fetch(`http://127.0.0.1:${port}/api/v1/brand`)).json();
-    assert.equal(brand.appName, 'Shall Control Center Dev');
+    assert.equal(brand.appName, 'Vanthor Dev');
 
     // The w324 help runtime resolves its default ../../../docs/help path from
     // its own file inside this temp app; a 200 here proves it found the
@@ -622,7 +623,7 @@ test('V6.4 Development app + DMG builds in temp, starts via bundled Node on an i
     const shellResponse = await fetch(`http://127.0.0.1:${port}/v3`);
     assert.equal(shellResponse.status, 200);
     const shellHtml = await shellResponse.text();
-    assert.ok(shellHtml.includes('Shall Control Center Dev'), 'the web workspace must use the Development app name');
+    assert.ok(shellHtml.includes('Vanthor Dev'), 'the web workspace must use the Development app name');
 
     for (const assetPath of ['/v3/client.js', '/v3/style.css', '/assets/brand/icon-192.png', '/assets/brand/logo-light.svg', '/game/']) {
       const response = await fetch(`http://127.0.0.1:${port}${assetPath}`);
@@ -694,7 +695,7 @@ test('V6.4 Development app + DMG builds in temp, starts via bundled Node on an i
     assert.equal(readlinkSync(join(mountPoint, 'Applications')), '/Applications');
     const volumeInfo = run('/usr/sbin/diskutil', ['info', mountPoint]);
     assert.equal(volumeInfo.status, 0);
-    assert.match(volumeInfo.stdout, /Shall Control Center Dev/);
+    assert.match(volumeInfo.stdout, /Vanthor Dev/);
   } finally {
     const detach = run('/usr/bin/hdiutil', ['detach', mountPoint], { timeout: 60_000 });
     assert.equal(detach.status, 0, `hdiutil detach failed: ${detach.stderr}`);
@@ -755,7 +756,7 @@ test('V6.4 Stable staging app keeps the personal bundle id, profile and port 399
   const app = join(outputDir, stable.appFileName);
   const manifest = JSON.parse(readFileSync(join(outputDir, 'package-manifest.json'), 'utf8'));
   assert.equal(manifest.channel, 'stable');
-  assert.equal(manifest.appName, 'Shall Control Center');
+  assert.equal(manifest.appName, 'Vanthor');
   assert.equal(manifest.bundleId, 'com.shall.controlcenter.personal');
   assert.equal(manifest.profileName, 'shall-control-center');
   assert.equal(manifest.port, 3995);
@@ -775,21 +776,21 @@ test('V6.4 Stable staging app keeps the personal bundle id, profile and port 399
 
   const plistPath = join(app, 'Contents/Info.plist');
   assert.equal(plistRaw(plistPath, 'CFBundleIdentifier'), 'com.shall.controlcenter.personal');
-  assert.equal(plistRaw(plistPath, 'CFBundleDisplayName'), 'Shall Control Center');
-  assert.equal(plistRaw(plistPath, 'CFBundleName'), 'Shall Control Center');
+  assert.equal(plistRaw(plistPath, 'CFBundleDisplayName'), 'Vanthor');
+  assert.equal(plistRaw(plistPath, 'CFBundleName'), 'Vanthor');
   assert.equal(plistRaw(plistPath, 'CFBundleExecutable'), 'Shall');
   assert.equal(plistRaw(plistPath, 'ShallChannel'), 'stable');
   assert.equal(plistRaw(plistPath, 'ShallProfileName'), 'shall-control-center');
   assert.equal(plistRaw(plistPath, 'ShallDefaultPort'), '3995');
 
   const stableBrand = readFileSync(join(app, 'Contents/Resources/runtime/apps/local-runtime/src/brand.js'), 'utf8');
-  assert.match(stableBrand, /appName: 'Shall Control Center',/);
+  assert.match(stableBrand, /appName: 'Vanthor',/);
   const stableCli = readFileSync(join(app, 'Contents/Resources/runtime/scripts/shall.mjs'), 'utf8');
   assert.ok(stableCli.includes("body.app !== 'Shall Control Center'"));
   assert.ok(!stableCli.includes('Shall Control Center Dev'));
   const hostBinary = readFileSync(join(app, 'Contents/MacOS/ShallHost'));
-  assert.ok(hostBinary.includes(Buffer.from('Shall Control Center\x00', 'utf8')) || hostBinary.includes(Buffer.from('Shall Control Center')), 'stable host keeps the stable title');
-  assert.ok(!hostBinary.includes(Buffer.from('Shall Control Center Dev')), 'stable host must not carry the Development window title');
+  assert.ok(hostBinary.includes(Buffer.from('Vanthor')), 'stable host carries Vanthor display strings');
+  assert.ok(!hostBinary.includes(Buffer.from('About Vanthor Dev')), 'stable host must not carry the Development menu title');
 
   const codesign = run('/usr/bin/codesign', ['--verify', '--deep', '--strict', app]);
   assert.equal(codesign.status, 0, codesign.stderr);

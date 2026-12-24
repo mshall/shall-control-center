@@ -36,7 +36,7 @@ test('one NSStatusItem menu bar is created at launch and enabled by default over
   );
 
   const build = between('private func buildStatusItem()', 'private func startMenuBarHealthRefreshTimer()');
-  assert.match(build, /let menu = NSMenu\(title: "Shall Control Center"\)/);
+  assert.match(build, /let menu = NSMenu\(title: "Vanthor"\)/);
   assert.match(build, /menu\.autoenablesItems = false/);
   assert.match(build, /menu\.delegate = self/);
   assert.match(build, /statusMenu = menu\s*[\s\S]*?statusItem = item\s*[\s\S]*?refreshMenuBarPresentation\(\)/);
@@ -44,14 +44,14 @@ test('one NSStatusItem menu bar is created at launch and enabled by default over
   assert.match(swift, /func menuWillOpen\(_ menu: NSMenu\)/);
 });
 
-test('menu bar presents Open Shall, runtime state, Restart Shall, both logs and Quit Shall with explicit actions', () => {
+test('menu bar presents Open Vanthor, runtime state, Restart Vanthor, both logs and Quit Vanthor with explicit actions', () => {
   const build = between('private func buildStatusItem()', 'private func startMenuBarHealthRefreshTimer()');
   const items = [
-    ['Open Shall', 'openShallFromMenuBar'],
-    ['Restart Shall', 'restartShallFromMenuBar'],
+    ['Open Vanthor', 'openShallFromMenuBar'],
+    ['Restart Vanthor', 'restartShallFromMenuBar'],
     ['Open Host Log', 'openHostLogFromMenuBar'],
     ['Open Runtime Log', 'openRuntimeLogFromMenuBar'],
-    ['Quit Shall', 'quitShallFromMenuBar'],
+    ['Quit Vanthor', 'quitShallFromMenuBar'],
   ];
   for (const [title, selector] of items) {
     const menuItem = new RegExp(
@@ -66,7 +66,7 @@ test('menu bar presents Open Shall, runtime state, Restart Shall, both logs and 
   assert.match(build, /let stateItem = NSMenuItem\([\s\S]*?isEnabled = false/);
 
   const open = between('@objc private func openShallFromMenuBar', '@objc private func restartShallFromMenuBar');
-  assert.match(open, /HostLog\.shared\.write\("menu bar Open Shall requested"\)/);
+  assert.match(open, /HostLog\.shared\.write\("menu bar Open Vanthor requested"\)/);
   assert.match(open, /showMainWindow\(\)[\s\S]*?guard !alertIsVisible, phase != \.ensuring else \{ return \}\s*beginEnsure\(reloadConfiguration: false\)/);
 
   const restart = between('@objc private func restartShallFromMenuBar', '@objc private func openHostLogFromMenuBar');
@@ -142,7 +142,7 @@ test('menu state refreshes are non-blocking main-thread updates and the one UI t
 
   const refresh = between('private func refreshMenuBarPresentation()', '// MARK: - Menu bar actions');
   assert.match(refresh, /statusStateItem\?\.title = statusText/);
-  assert.match(refresh, /statusItem\.button\?\.toolTip = "Shall Control Center — \\\(statusText\)"/);
+  assert.match(refresh, /statusItem\.button\?\.toolTip = "Vanthor — \\\(statusText\)"/);
   assert.doesNotMatch(refresh, /runCLI|Process|sleep|Semaphore|waitUntilExit|synchronous/);
 
   const willOpen = between('func menuWillOpen(_ menu: NSMenu)', 'private func currentRuntimeReadout()');
@@ -212,7 +212,7 @@ test('menu actions follow host lifecycle state and Quit Shall uses the existing 
   assert.match(restartFlow, /guard canRestartRuntime, !isStopping, !pendingTermination,\s*\n\s*!allowTermination, !alertIsVisible, operationToken == nil else \{ return \}/);
 
   const quit = between('@objc private func quitShallFromMenuBar', 'private func openMenuBarLog');
-  assert.match(quit, /HostLog\.shared\.write\("menu bar Quit Shall requested"\)/);
+  assert.match(quit, /HostLog\.shared\.write\("menu bar Quit Vanthor requested"\)/);
   assert.match(quit, /NSApp\.terminate\(nil\)/);
   assert.doesNotMatch(quit, /runCLI|beginStop|Process\(|reply\(toApplicationShouldTerminate/);
 
@@ -230,8 +230,8 @@ test('existing standard app/window menus, single WKWebView, Cmd+W background, pr
   assert.equal((swift.match(/NSWindow\(\s*contentRect:/g) || []).length, 1, 'exactly one NSWindow is constructed');
   assert.match(swift, /NSApp\.mainMenu = mainMenu/);
   assert.match(swift, /NSApp\.windowsMenu = windowMenu/);
-  assert.match(swift, /withTitle: "About Shall Control Center"/);
-  assert.match(swift, /withTitle: "Quit Shall Control Center",\s*action: #selector\(NSApplication\.terminate\(_:\)\),\s*keyEquivalent: "q"/);
+  assert.match(swift, /withTitle: "About Vanthor"/);
+  assert.match(swift, /withTitle: "Quit Vanthor",\s*action: #selector\(NSApplication\.terminate\(_:\)\),\s*keyEquivalent: "q"/);
   assert.match(swift, /withTitle: "Close Window",\s*action: #selector\(NSWindow\.performClose\(_:\)\),\s*keyEquivalent: "w"/);
   assert.match(swift, /withTitle: "Minimize",\s*action: #selector\(NSWindow\.performMiniaturize\(_:\)\),\s*keyEquivalent: "m"/);
   assert.match(swift, /withTitle: "Bring All to Front"/);

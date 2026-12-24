@@ -1,13 +1,13 @@
-/* Shall Remote — paired-device page. No external assets, no hex brand copies. */
+/* Vanthor Remote — paired-device page. No external assets, no hex brand copies. */
 :root {
   color-scheme: dark;
-  --bg: #0b1220;
-  --bg-soft: #101a2e;
-  --card: #131f36;
-  --card-2: #182742;
-  --line: rgba(148, 163, 184, 0.22);
-  --text: #e7eefb;
-  --muted: #9aabc6;
+  --bg: #141614;
+  --bg-soft: #1b1e1b;
+  --card: #202420;
+  --card-2: #272c27;
+  --line: rgba(244, 243, 239, 0.14);
+  --text: #f4f3ef;
+  --muted: #a9b0a7;
   --accent: #5eead4;
   --accent-ink: #052e2b;
   --danger: #fb7185;
@@ -19,13 +19,13 @@
 @media (prefers-color-scheme: light) {
   :root {
     color-scheme: light;
-    --bg: #f3f6fb;
-    --bg-soft: #e9eef8;
+    --bg: #f4f3ef;
+    --bg-soft: #eae8e1;
     --card: #ffffff;
-    --card-2: #f2f6fd;
-    --line: rgba(15, 23, 42, 0.14);
-    --text: #0f1b30;
-    --muted: #52627d;
+    --card-2: #f7f5f0;
+    --line: rgba(20, 22, 20, 0.14);
+    --text: #141614;
+    --muted: #5d635d;
     --accent: #0f766e;
     --accent-ink: #ecfdf5;
     --danger: #be123c;
