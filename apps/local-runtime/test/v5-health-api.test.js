@@ -18,7 +18,7 @@ test('V5 Diagnose Shall HTTP: live checks, repair suggestions and project scope 
     assert.ok(['healthy','attention','critical'].includes(result.body.status));
     const integrity = result.body.checks.find((c) => c.id === 'database_integrity');
     assert.equal(integrity.status, 'ok');
-    assert.equal(result.body.facts.migrations, 68);
+    assert.equal(result.body.facts.migrations, 70);
     assert.ok(result.body.checks.some((c) => c.id === 'backup'));
     assert.ok(Array.isArray(result.body.repairs));
     assert.ok(result.body.checks.some((c) => c.id === 'scheduler'));

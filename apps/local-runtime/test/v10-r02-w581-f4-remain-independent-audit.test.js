@@ -398,7 +398,7 @@ function normalizeTransformationCounts(hardening) {
     .map((entry) => [entry.table, entry.changedCount]));
 }
 
-test('W581-F4 remainder independent audit: 39-table policy; 120 classified remainders; exact counts, digests and no collateral change; real services deny on the restored target', {
+test('W581-F4 remainder independent audit: 39-table policy; 124 classified remainders; exact counts, digests and no collateral change; real services deny on the restored target', {
   timeout: 300_000,
 }, async (t) => {
   // --- Static policy/classification claims, WITHOUT trusting the worker doc ---
@@ -428,10 +428,10 @@ test('W581-F4 remainder independent audit: 39-table policy; 120 classified remai
       const names = schemaDb.prepare(
         "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name",
       ).all().map((row) => row.name);
-      assert.equal(names.length, 172, 'fresh migrate: schema_migrations + 171 data tables');
+      assert.equal(names.length, 176, 'fresh migrate: schema_migrations + 175 data tables');
       assert.equal(names.includes('schema_migrations'), true);
       const dataNames = names.filter((name) => name !== 'schema_migrations');
-      assert.equal(dataNames.length, 171);
+      assert.equal(dataNames.length, 175);
       const policy = new Set(ISOLATED_RESTORE_HARDENING_TABLES);
       const excluded = new Set(EXCLUDED_TABLE_ROWS);
       assert.equal(EXCLUDED_TABLE_ROWS.length, 14);
@@ -440,18 +440,18 @@ test('W581-F4 remainder independent audit: 39-table policy; 120 classified remai
       assert.deepEqual(ISOLATED_RESTORE_HARDENING_TABLES.filter((name) => !names.includes(name)).sort(),
         ['shall_offline_outbox', 'watchdog_recovery_checkpoints']);
       const remaining = dataNames.filter((name) => !policy.has(name) && !excluded.has(name));
-      assert.equal(remaining.length, 120, 'every migration table not in policy/excluded is classified');
+      assert.equal(remaining.length, 124, 'every migration table not in policy/excluded is classified');
 
       const doc = readFileSync(new URL(
         '../../../docs/implementation/workstreams/v10-r02-w581-f4-remaining.md', import.meta.url), 'utf8');
       const classified = [...doc.matchAll(/^\| `([^`]+)` \| ([HPCRIAF]) \|/gm)].map((m) => ({ name: m[1], cls: m[2] }));
-      assert.equal(classified.length, 120, 'classification appendix has exactly 120 rows');
-      assert.equal(new Set(classified.map((row) => row.name)).size, 120, 'no table appears twice');
+      assert.equal(classified.length, 124, 'classification appendix has exactly 124 rows');
+      assert.equal(new Set(classified.map((row) => row.name)).size, 124, 'no table appears twice');
       assert.deepEqual(classified.map((row) => row.name).sort(), remaining.slice().sort(),
         'classification names equal the fresh-schema remainder exactly');
       const counts = {};
       for (const row of classified) counts[row.cls] = (counts[row.cls] ?? 0) + 1;
-      assert.deepEqual(counts, { H: 51, P: 42, C: 18, I: 5, A: 3, F: 1 });
+      assert.deepEqual(counts, { H: 51, P: 42, C: 22, I: 5, A: 3, F: 1 });
       assert.deepEqual(classified.filter((row) => row.cls === 'R').map((row) => row.name).sort(), [],
         'no residual live-ish authority table is left unclassified');
       for (const name of [...ADDED_TABLES, 'agent_definitions', 'agent_integrations', 'feature_overrides',

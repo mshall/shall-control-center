@@ -11,7 +11,7 @@
 // (v7NowFn), so a 60s V6 grant and a 1h manual proposal expire at the exact
 // injected-clock boundary, not on the wall clock.
 //
-// Every test uses a fresh temp SQLite FILE through all 68 migrations, a temp
+// Every test uses a fresh temp SQLite FILE through all 70 migrations, a temp
 // dataDir, the gated loopback test IdP (verified owner + verified non-owner),
 // a fixed injected clock, a fake local model/agent and the real HTTP routes.
 // No real provider, network, model, owner data or secret is touched.
@@ -155,7 +155,7 @@ function fixedEstimate(estimatedMaxMinor) {
   });
 }
 
-/** Temp SQLite (68 migrations) + temp dataDir + loopback IdP owner/non-owner +
+/** Temp SQLite (70 migrations) + temp dataDir + loopback IdP owner/non-owner +
  *  fixed clock + fake local model/agent. `facade` toggles the ONE execution
  *  boundary facade; every other input is identical for ON and OFF. */
 async function withPermissionAdminHarness({ facade }, run) {
@@ -190,7 +190,7 @@ async function withPermissionAdminHarness({ facade }, run) {
       });
       try {
         const { app, db, bootstrap } = runtime;
-        assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 68, 'all 68 migrations on the temp SQLite file');
+        assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 70, 'all 70 migrations on the temp SQLite file');
         await linkIdentity(runtime, { subject: OWNER_USER.sub });
         const second = createSecondAccount(runtime);
         await linkIdentity(runtime, { subject: SECOND_USER.sub, ownerUserId: second.userId });

@@ -9,7 +9,7 @@
 //   node --test --test-reporter=spec apps/local-runtime/test/v7-approvals-ui-live-e2e.test.js
 //
 // Uses the real /v3 shell + signed-in owner auth, temp in-memory SQLite (all
-// 68 migrations), a fresh data dir, dynamic loopback port, real HTTP approval
+// 70 migrations), a fresh data dir, dynamic loopback port, real HTTP approval
 // routes, and the real w223 Mission Control + morning-report routes. No paid
 // provider, external network or approval executor is involved.
 import { test } from 'node:test';
@@ -185,7 +185,7 @@ test('V7 approvals UI live E2E — real Chromium + temp runtime + loopback IdP +
         checks: ['awake', 'power', 'disk', 'runtime'].map((name) => ({ name, ok: true })),
       }),
     });
-    assert.equal(runtime.db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 68, 'all 68 migrations applied');
+    assert.equal(runtime.db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 70, 'all 70 migrations applied');
     server = serve({ fetch: runtime.app.fetch, port, hostname: '127.0.0.1' });
     await once(server, 'listening');
     await signInApp(runtime, { subject: OWNER_USER.sub });

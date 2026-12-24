@@ -40,7 +40,7 @@ const DMG_SHA = 'b'.repeat(64);
 const SENTINEL = 'SENTINEL-CONTENT-MUST-NEVER-LEAK-386';
 // schema_migrations.version of the 69th migration. Migration 0068 is unused, so
 // the applied-row count is 68 while the head ordinal is 69.
-const MIGRATION_HEAD = '0069_v10_account_security';
+const MIGRATION_HEAD = '0071_v8_marketplace_favorites_collections';
 
 const CHANNEL_PLANS = {
   stable: {
@@ -226,7 +226,7 @@ function runtimeFacts(fx, overrides = {}) {
   const capturedAt = overrides.capturedAt ?? NOW_ISO;
   const healthVersion = overrides.healthVersion ?? fx.healthVersion;
   const observedPackage = overrides.observedPackage ?? fx.packageJsonVersion;
-  const migrations = overrides.migrations ?? 68;
+  const migrations = overrides.migrations ?? 70;
   const migrationHead = overrides.migrationHead ?? MIGRATION_HEAD;
 
   const health = {
@@ -436,7 +436,7 @@ test('source checkout route facts stay Unknown: build/commit/channel/artifact/ma
         details: { observedRuntime: pkgVersion, observedPackage: pkgVersion, match: true },
         findings: [],
       },
-      { id: 'database', status: 'pass', details: { migrations: 68, migrationHead: MIGRATION_HEAD, ready: true }, findings: [] },
+      { id: 'database', status: 'pass', details: { migrations: 70, migrationHead: MIGRATION_HEAD, ready: true }, findings: [] },
       { id: 'bundle', status: 'untested', details: {}, findings: [] },
     ],
   };
@@ -455,7 +455,7 @@ test('source checkout route facts stay Unknown: build/commit/channel/artifact/ma
   assert.equal(obs.runtimeKind, 'source-checkout');
   assert.equal(obs.readiness.flags.flagOne, false);
   assert.equal(obs.readiness.flags.flagTwo, true);
-  assert.equal(obs.diagnostics.database.migrations, 68);
+  assert.equal(obs.diagnostics.database.migrations, 70);
 
   const mapped = mapReleaseProvenanceInput(obs, { now: NOW });
   assert.equal(mapped.input.installed, undefined, 'no installed packaged candidate exists in a source checkout');
@@ -466,7 +466,7 @@ test('source checkout route facts stay Unknown: build/commit/channel/artifact/ma
   ]);
   assert.equal(mapped.input.running.version, pkgVersion);
   assert.equal(mapped.input.running.databaseMigrationVersion, MIGRATION_HEAD);
-  assert.equal(mapped.input.running.databaseMigrationCount, 68);
+  assert.equal(mapped.input.running.databaseMigrationCount, 70);
   assert.equal(mapped.input.running.effectiveFlags.flagOne, false);
   assert.equal('build' in mapped.input.running, false);
   assert.equal('signing' in mapped.input.running, false);
@@ -550,7 +550,7 @@ test('synthetic packaged Developer ID + notarized + verified needs explicit comp
   assert.equal(evOnly.report.roles.installed.artifactSha256, DMG_SHA);
   assert.equal(evOnly.report.roles.installed.packageManifestSha256, observationsOnly.packageManifestSha256);
   assert.equal(evOnly.report.roles.running.databaseMigrationVersion, MIGRATION_HEAD);
-  assert.equal(evOnly.report.roles.running.databaseMigrationCount, 68);
+  assert.equal(evOnly.report.roles.running.databaseMigrationCount, 70);
 
   const { ev, mapped } = completeEvaluation(fx);
   assert.deepEqual(mapped.contradictions, []);
@@ -1000,14 +1000,14 @@ test('validation and determinism: bad clock throws, fallback is capturedAt (neve
 // 18. W602 — diagnostics applied-row COUNT vs schema_migrations HEAD
 // ---------------------------------------------------------------------------
 
-test('W602: applied migration count 68 with head 0069 is not a mismatch; wrong head or count is Mismatched', (t) => {
+test('W602: applied migration count 70 with head 0071 is not a mismatch; wrong head or count is Mismatched', (t) => {
   const fx = packagedFixture(t);
   const { mapped, ev } = completeEvaluation(fx);
   assert.equal(mapped.input.installed.databaseMigrationVersion, MIGRATION_HEAD);
-  assert.equal(ev.report.roles.installed.databaseMigrationOrdinal, 69);
-  assert.equal(mapped.input.installed.databaseMigrationCount, 68);
+  assert.equal(ev.report.roles.installed.databaseMigrationOrdinal, 71);
+  assert.equal(mapped.input.installed.databaseMigrationCount, 70);
   assert.equal(mapped.input.running.databaseMigrationVersion, MIGRATION_HEAD);
-  assert.equal(mapped.input.running.databaseMigrationCount, 68);
+  assert.equal(mapped.input.running.databaseMigrationCount, 70);
   assert.equal(ev.status, 'Verified');
   assert.equal(ev.verified, true);
 
@@ -1041,14 +1041,14 @@ test('W602: applied migration count 68 with head 0069 is not a mismatch; wrong h
   assert.equal(evaluateReleaseProvenanceFromObservations(suffixObs, { now: NOW }).status, 'Verified');
 
   // Same head, stale applied-row count: Mismatched, never Verified.
-  const staleObs = withTested({ databaseMigrationCount: 67 });
+  const staleObs = withTested({ databaseMigrationCount: 69 });
   const stale = evaluateReleaseProvenanceFromObservations(staleObs, { now: NOW });
   assert.equal(stale.status, 'Mismatched');
   assert.equal(stale.verified, false);
   const staleDatabase = stale.report.checks.find((entry) => entry.id === 'database');
   assert.ok(staleDatabase.findings.some((finding) => finding.code === 'database_migration_mismatch'
     && finding.fields.includes('databaseMigrationCount')));
-  assert.equal(stale.report.roles.tested.databaseMigrationCount, 67);
+  assert.equal(stale.report.roles.tested.databaseMigrationCount, 69);
 
   // Another head with the same count is still a head mismatch.
   const otherHeadObs = withTested({ databaseMigrationVersion: '0068_other_head.sql' });
@@ -1061,7 +1061,7 @@ test('W602: applied migration count 68 with head 0069 is not a mismatch; wrong h
   ));
 
   // A count above the head ordinal is impossible and never accepted.
-  const impossibleObs = withTested({ databaseMigrationCount: 70 });
+  const impossibleObs = withTested({ databaseMigrationCount: 72 });
   const impossible = evaluateReleaseProvenanceFromObservations(impossibleObs, { now: NOW });
   assert.equal(impossible.status, 'Mismatched');
   assert.ok(impossible.report.checks.find((entry) => entry.id === 'database').findings.some(

@@ -1,6 +1,6 @@
 // V7 D1 Mission Control / morning report + C1 Night Shift runtime wiring.
 //
-// Every runtime below uses a temp SQLite FILE through all 68 migrations, a
+// Every runtime below uses a temp SQLite FILE through all 70 migrations, a
 // temp dataDir and (for the auth cases) the loopback test IdP. The clock and
 // host-readiness seams are injected; no real host probe, provider, paid API,
 // external tool, process kill or scheduler claim happens here.
@@ -136,7 +136,7 @@ test('V7 D1 wiring: Mission Control + morning report are built from real goal/pr
   const runtime = ctx.runtime;
   const { app, db, bootstrap } = runtime;
   try {
-    assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 68);
+    assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 70);
     const projectId = await createProject(runtime, 'Mission Control Project');
 
     // Goal A: 2 of 3 weighted units verified; one rejected criterion; one

@@ -467,15 +467,15 @@ test('R02-W581-F4-RESIDUAL independent audit: registries are the same 39 unique 
     assert.equal(EXCLUDED_TABLE_ROWS.includes(table), false, `${table} must not also be a row-excluded table`);
   }
 
-  // The worker doc's classification claim: 120 remaining, class R empty, 39 policy.
+  // The worker doc's classification claim: 124 remaining, class R empty, 39 policy.
   const doc = readFileSync(new URL('../../../docs/implementation/workstreams/v10-r02-w581-f4-remaining.md', import.meta.url), 'utf8');
   const classified = [...doc.matchAll(/^\| `([^`]+)` \| ([HPCRIAF]) \|/gm)].map((m) => ({ name: m[1], cls: m[2] }));
-  assert.equal(classified.length, 120, 'classification appendix lists the 120 remaining tables');
-  assert.equal(new Set(classified.map((row) => row.name)).size, 120);
+  assert.equal(classified.length, 124, 'classification appendix lists the 124 remaining tables');
+  assert.equal(new Set(classified.map((row) => row.name)).size, 124);
   assert.deepEqual(classified.filter((row) => row.cls === 'R').map((row) => row.name), [], 'class R is empty');
   const counts = {};
   for (const row of classified) counts[row.cls] = (counts[row.cls] ?? 0) + 1;
-  assert.deepEqual(counts, { H: 51, P: 42, C: 18, I: 5, A: 3, F: 1 });
+  assert.deepEqual(counts, { H: 51, P: 42, C: 22, I: 5, A: 3, F: 1 });
   assert.equal(classified.some((row) => NEW_POLICY_TABLES.includes(row.name)), false,
     'the 13 hardened tables are not also classified as remaining');
   for (const name of NEW_POLICY_TABLES) assert.equal(ISOLATED_RESTORE_HARDENING_TABLES.includes(name), true);

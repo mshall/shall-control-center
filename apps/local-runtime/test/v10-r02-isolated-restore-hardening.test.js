@@ -710,7 +710,7 @@ test('SW-574/R02 createApp-created tables: outbox lease token scrubbed, entries 
   timeout: 300_000,
 }, async (t) => {
   // Regression for the real runtime schema: createApp adds shall_offline_outbox
-  // (and other runtime tables) beyond the 68 migrations. A migrate-only
+  // (and other runtime tables) beyond the 70 migrations. A migrate-only
   // fixture cannot see shall_offline_outbox.lease_token.
   const root = mkdtempSync(join(tmpdir(), 'shall-w574-createapp-outbox-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));

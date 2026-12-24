@@ -45,7 +45,7 @@ function candidate(overrides = {}) {
   return {
     version: '3.1.0', build: '301', commit: COMMIT, ...PLACEMENT,
     artifactSha256: ARTIFACT, packageManifest: { sha256: MANIFEST },
-    databaseMigrationVersion: '0069_v10_account_security.sql',
+    databaseMigrationVersion: '0071_v8_marketplace_favorites_collections.sql',
     effectiveFlags: { SHALL_V7_HARDWARE_ENFORCEMENT: true, SHALL_V7_EGRESS_ENFORCEMENT: false },
     signing: { ...SIGNED, teamIdentifier: TEAM_A, signerId: SIGNER_A },
     observedAt: new Date(NOW - 60_000).toISOString(),

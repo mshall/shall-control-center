@@ -11,7 +11,7 @@
 > **Later update — R02-W581-F4-RESIDUAL (worker `w693-r02-f4-residual`, 2026-12-24):** the policy
 > is now **39 tables** (13 more hardened) and the immutable `goal_approvals` residual is now an
 > explicit `restoreDrill/goal_approvals_pending_owner_reconciliation` blocker. The classification
-> counts/appendix in §2.2/§2.3/§6 were updated to the 39-table state (120 remaining, class R = 0).
+> counts/appendix in §2.2/§2.3/§6 were updated to the 39-table state (124 remaining after the marketplace migrations 0070/0071, class R = 0).
 > The rest of this document is the historical w680/w691 26-table handoff; see
 > `v10-r02-w581-f4-residual.md` for the current slice. W581-F4 is still not claimed closed without
 > an independent audit.
@@ -159,10 +159,10 @@ guessed.
 
 ### 2.2 Classification of the rest of the schema (why not all tables are mutated)
 
-Fresh `migrate()` creates **172** tables = `schema_migrations` + 171 data tables (two more policy
+Fresh `migrate()` creates **176** tables = `schema_migrations` + 175 data tables (two more policy
 tables are runtime-created: `shall_offline_outbox`, `watchdog_recovery_checkpoints`). At the
 current **39-table** policy: **39** hardening-policy tables (37 migration + 2 runtime) + **14**
-row-excluded tables + **120** remaining tables classified below. Classification method: all 120
+row-excluded tables + **124** remaining tables classified below. Classification method: all 124
 names were read from a fresh migrated schema and each is listed once.
 
 Class codes (counts are current after the w693 residual slice):
@@ -175,7 +175,7 @@ Class codes (counts are current after the w693 residual slice):
   records; not a restore-time execution authority. `work_items` is P (stage is workflow metadata
   only; no runtime execution gate or candidate query reads it; the policy columns are constraints,
   not live grants).
-- **C — configuration / catalogue / template / preference (18)**: describes options or plans, not
+- **C — configuration / catalogue / template / preference (22)**: describes options or plans, not
   a live grant; preserved.
 - **R — residual live-ish authority / economic metadata (0)**: **empty**. The 13 former class-R
   tables were hardened by w693 (see `v10-r02-w581-f4-residual.md`); the other two were reclassified
@@ -341,7 +341,7 @@ product server or the restore API route flow.
   not run (keychain/browser scope). No real Keychain/SecureStore/account/device/network/deployment
   was used. The 3 env-gated R02 files passed separately with temp evidence paths, not committed.
 
-## 6. Classification appendix — all 120 remaining tables (current 39-table policy)
+## 6. Classification appendix — all 124 remaining tables (current 39-table policy)
 
 Generated from a fresh `migrate()` schema minus the 39 policy tables and 14 `EXCLUDED_TABLE_ROWS`
 tables (current after the w693 residual slice). Every remaining table is listed exactly once;
@@ -469,3 +469,7 @@ class reasons are in §2.2.
 | `shall_account_security_audit` | A | account-security evidence/state — retained fail-closed by design (unchanged) |
 | `shall_account_security_state` | A | account-security evidence/state — retained fail-closed by design (unchanged) |
 | `fencing_counters` | F | monotonic fencing counter — preserved by design (task_leases rule relies on it) |
+| `marketplace_assets` | C | configuration / catalogue / template / preference — marketplace registry content, not a live grant |
+| `marketplace_favorites` | C | configuration / catalogue / template / preference — owner favourite preference, not a live grant |
+| `marketplace_collections` | C | configuration / catalogue / template / preference — owner collection metadata, not a live grant |
+| `marketplace_collection_items` | C | configuration / catalogue / template / preference — collection membership content, not a live grant |

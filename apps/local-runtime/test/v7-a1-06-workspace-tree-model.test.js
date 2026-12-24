@@ -389,7 +389,7 @@ test('sidebar model exposes the tree additively and gates disabled modes without
   assert.equal(byExperience.chat.enabled, true);
   assert.equal(byExperience.game.enabled, true);
   assert.equal(gated.route.experience, 'code', 'the current route is never silently switched');
-  assert.equal(gated.groups.find((group) => group.id === 'modes').items.length, 3);
+  assert.equal(gated.groups.find((group) => group.id === 'modes').items.length, 4);
 });
 
 // ---------------------------------------------------------------------------

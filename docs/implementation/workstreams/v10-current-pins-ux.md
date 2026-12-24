@@ -317,3 +317,71 @@ own separate live audit evidence).
 
 Residual failures are the same two environment-only worktree node_modules cases (W518, SW-586);
 no pin failures remain. No product logic edits, no push.
+
+
+## 10. Marketplace/commercial integration pin batch at 4a70983d
+
+Integration 4a70983d merges remote main 94caa706 (marketplace/commercial terms; Favorites list toggle,
+commercial terms wiring) locally. It adds marketplace migrations 0070/0071 so a fresh `migrate()` is
+**70 applied rows**, head **`0071_v8_marketplace_favorites_collections`**, and **175 data tables
+(+ schema_migrations = 176)**. It also moves:
+- **app.js** -> **16,290 lines / 1,004,369 bytes / `6fee0feff7844616b10e0c5c22e8e1a966ea8f0a3ff44d0483d9bf4d2e6920e9`**
+  (was 16,284 / 1,004,096 / `a89be03e…`)
+- **v3-client** -> **33,853 lines / 2,871,868 bytes / `b23bc57d2bc2f23bfe765a213013db15a4439bd7c51f84a8d882f1e111f88677`**
+  (was 33,802 / 2,865,675 / `906baa76…`)
+
+Live Help source is unchanged (622,186 B / `b424d19d…` v1.4.6, sealed pin `cda7202d…`); H08 inventory
+hash `5b275cfa…`, counts 1039/997/42/95.96% RED / 164 triggers, hook table 384/132/176 and
+reviewed:false / 18 critical pending / 0/18 independent are unchanged (no live H08 browser re-run).
+
+### Pin updates (current-provenance + migration-count pins only; no product logic edits)
+
+- Migration-count sweep (94 test files / 252 lines): `68`→`70` applied rows, current migration-head
+  references `0069_v10_account_security`→`0071_v8_marketplace_favorites_collections`, plus
+  table-count pins 171→175 data tables / 172→176 with schema_migrations, and appended the two
+  marketplace migrations in the per-test `ran` arrays. Head/index/ordinal fixtures updated
+  (`databaseMigrationOrdinal` 69→71, pre-0069 fixtures use migration index 67 instead of
+  `MIGRATION_FILES.length - 1`, impossible-count fixtures adjusted to 72, stale-count fixture 69).
+- W581-F4 classification docs: added the 4 marketplace tables (`marketplace_assets`,
+  `marketplace_favorites`, `marketplace_collections`, `marketplace_collection_items`) as class C
+  (catalogue/preference content, not live grants); counts 120→124, class C 18→22, total 171→175
+  data tables. The 2 independent W581-F4 audit tests updated to the same counts.
+- Help/QA pins: H08 validation evidence `pinnedInputs.v3ClientSha256` 906baa76…→b23bc57d… with new
+  `pinRefreshW678Marketplace` block + `verdict.pinsRefreshedByW678Marketplace`; prior blocks frozen.
+  6 test files re-pinned (h08 validation, triggers, pwr v144/v145, QA01 faultlab/permission).
+  `v7-help-pwr-v146` evidence `domHooks.appJs` updated to 16,290 / 1,004,369 / 6fee0fef….
+- app.js pins: current line/bytes/SHA constants in the affected validation/guard tests updated
+  (16284→16290, 16285→16291 gate, 1004096→1004369, a89be03e…→6fee0fef…); build-observation validation
+  evidence underTest (appJsSha256/appJsBytes/thisValidationTestSha256) and graph validation evidence
+  (`observed.source.baseSourceDigests`, `appLines`) updated with `reconciledByW678Marketplace` blocks.
+- R05 chain: w417/w434/w436/w480/w560/w570/w573 current fingerprints re-pinned for app.js + changed
+  test/evidence bytes (W617 blocks re-pinned in place, W627/W678Final after values preserved in
+  `reconciledByW678Marketplace`; W601 and earlier/sealed digests/counts/fail verdicts untouched);
+  w570 test HISTORICAL_PINS + W434_PIN hashes updated; w573 underTest/historicalEvidence hashes
+  updated. Ledger accuracy audit: 3/11 inputs refreshed + `inputPinRefreshW678Marketplace`; ledger
+  validation test chains W632 → W678Final → W678Marketplace → current pins; `newFilesSha256` updated.
+  Ledger rows unchanged (70 rows · 66 FIXED_VERIFIED / 4 PARTIAL / 0 OPEN).
+- Help re-audit/view meta count: 47→48 VIEW_META keys, 22→23 unmapped (F-006 remains open);
+  AUDIT-04 `EXPERIENCES` literal now includes `'marketplace'`; workspace-tree sidebar modes 3→4.
+  `v10-r02-w683-f1-proactive-restore-failsafe.md` app line pin 16284→16290.
+- R01 real-source manifest regenerated once from the final candidate after this doc's commit.
+
+### Verification at 4a70983d (targeted, keychain-free)
+
+| Check | Result |
+|---|---:|
+| All 141 modified test files together | 1213 tests · 1202 pass · 0 fail · 11 skip |
+| Broad `*validation*.test.js` | 638 tests · 615 pass · 0 fail · 23 skip |
+| `*independent*` + `*audit*` | 362 tests · 356 pass · 0 fail · 6 skip |
+| Help + H08 | 143 tests · 135 pass · 0 fail · 8 skip |
+| QA01 | 91 tests · 91 pass · 0 fail |
+| UX | 96 tests · 91 pass · 0 fail · 5 skip |
+| R05 | 108 tests · 105 pass · 0 fail · 3 skip |
+| R02 | 216 tests · 201 pass · 0 fail · 15 skip |
+| R03 | 34 tests · 34 pass · 0 fail |
+| pwr/stop-control/p012/a1-06 group | 204 tests · 187 pass · 0 fail · 17 skip |
+| local pipeline + workflow + ledger + r01 | 56 tests · 55 pass · 0 fail · 1 skip (after R01 refresh) |
+
+The worktree-local `node_modules` (untracked, removed before commit) was needed for the new
+`@shall/shall-marketplace` workspace package and made the previously env-only W518 (and SW-586) runs
+pass. No product logic edits; no push. R01 gate stays blocked / releaseReady:false.

@@ -810,11 +810,11 @@ test('benchmark after remediation: 262/262 top-1 and top-3, 30/30 critical first
 test('F-006 / F-010 remain open at their original severities; F-009 is fixed in v1.4.3', (t) => {
   // F-006 (medium): the 27-row screen inventory is still partial relative to VIEW_META.
   const keys = viewMetaKeys(read('apps/local-runtime/src/v3-client.js'));
-  assert.equal(keys.length, 47);
+  assert.equal(keys.length, 48);
   const inventoryIds = new Set(HELP.inventory.screens.map((row) => row.id));
   const alias = (key) => (key === 'code-files' ? 'files' : key.startsWith('game-') ? 'game' : key);
   const unmapped = keys.filter((key) => !inventoryIds.has(alias(key)));
-  assert.equal(unmapped.length, 22, 'F-006 unmapped view count changed; update the finding');
+  assert.equal(unmapped.length, 23, 'F-006 unmapped view count changed; update the finding');
   assert.ok(unmapped.includes('intelligence') && unmapped.includes('traceability'));
   assert.equal(HELP.inventory.screens.find((row) => row.id === 'backup-recovery').labels.en, 'Backup & recovery');
   t.diagnostic(`OPEN F-006 medium: ${unmapped.length} VIEW_META views still have no inventory row`);

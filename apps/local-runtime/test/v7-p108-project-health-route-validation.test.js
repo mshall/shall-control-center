@@ -3,7 +3,7 @@
 // VALIDATION ONLY: no source edits. This file exercises the real route module
 // (apps/local-runtime/src/projectHealthRoute.js) and the real adapter
 // (apps/local-runtime/src/projectHealthAdapter.js) at base f93819de against a
-// temp SQLite file built with the real 68 migrations and synthetic rows.
+// temp SQLite file built with the real 70 migrations and synthetic rows.
 // Auth contexts are frozen fake objects in the shape the server-derived auth
 // gate stores on the request; no server, cookie/session lifecycle, network,
 // provider or real owner data is involved.
@@ -59,7 +59,7 @@ const NOW_ISO = new Date(NOW).toISOString();
 const RECENT = new Date(NOW - 2 * HOUR).toISOString();
 const RECENT_DAY = new Date(NOW - 1 * DAY).toISOString();
 const SEEDED_AT = '2026-12-01T00:00:00.000Z';
-const MIGRATION_COUNT = 68;
+const MIGRATION_COUNT = 70;
 
 const TENANT = 'tenant-w447';
 const FOREIGN_TENANT = 'tenant-foreign-w447';
@@ -327,7 +327,7 @@ function get(handler, authContext, projectId = PROJECT_ID, extra = {}) {
 // 1. Real fixture + happy path
 // ---------------------------------------------------------------------------
 
-test('fixture: real 68-migration temp SQLite with real project/membership/role rows, read-only handle refuses writes', (t) => {
+test('fixture: real 70-migration temp SQLite with real project/membership/role rows, read-only handle refuses writes', (t) => {
   const path = makeFixture(t);
   assert.deepEqual(readdirSync(join(path, '..')), ['health.sqlite']);
   const db = new DatabaseSync(path, { readOnly: true });

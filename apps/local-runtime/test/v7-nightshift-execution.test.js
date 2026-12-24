@@ -1,7 +1,7 @@
 // V7 C1 Night Shift execution — persisted NightShiftController session ->
 // real prompt_runs rows claimed by the existing DurablePromptScheduler.
 //
-// Every runtime below uses a temp SQLite FILE through all 68 migrations, a
+// Every runtime below uses a temp SQLite FILE through all 70 migrations, a
 // temp dataDir and an injected deterministic prompt worker / fake clock. The
 // auth cases use the loopback test IdP. No model, provider, paid API, network
 // or external tool call is made; no real prompt worker is invoked.
@@ -182,7 +182,7 @@ test('V7 night shift execution: execute materializes one real prompt row/run for
   const { runtime } = ctx;
   try {
     const { db } = runtime;
-    assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 68);
+    assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 70);
     const projectId = await createProject(runtime);
 
     // Before any explicit start nothing dispatches and nothing is created.

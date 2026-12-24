@@ -304,7 +304,8 @@ test('AUDIT-04 composer, inline queue, one-route experiences, rich bidi copy mat
   assert.match(clientSrc, /function draftKey\(tab = state\.primaryTab \|\| 'chat', projectId = state\.projectId, conversationId = state\.conversationId\) \{ return `shall\.v3\.draft\.\$\{projectId \|\| 'none'\}\.\$\{conversationId \|\| 'new'\}\.\$\{tab\}`; \}/);
   assert.match(clientSrc, /ta\.style\.height = Math\.min\(210, Math\.max\(27, ta\.scrollHeight\)\) \+ 'px';/);
   assert.match(clientSrc, /if \(EXPERIENCE_IDS\.includes\(view\)\) restoreDraft\(next\.experience\);/);
-  assert.match(routeSrc, /export const EXPERIENCES = Object\.freeze\(\['chat', 'code', 'game'\]\);/);
+  // marketplace (commercial integration) is now the fourth experience.
+  assert.match(routeSrc, /export const EXPERIENCES = Object\.freeze\(\['chat', 'code', 'game', 'marketplace'\]\);/);
   assert.match(routeSrc, /function switchExperience\(state, action, auth\) \{/);
   assert.match(routeSrc, /workspaceId: state\.route\.workspaceId,\n\s+experience,\n\s+projectId: state\.route\.projectId,/);
   assert.match(routeSrc, /const validated = repairRetainedCandidate\(candidate, \{/);

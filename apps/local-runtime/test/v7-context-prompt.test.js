@@ -2,7 +2,7 @@
 // prompt execution only for the run's immutable project/workspace and the
 // destination the worker actually dispatches to.
 //
-// Every runtime uses a temp SQLite FILE through all 68 migrations, a temp
+// Every runtime uses a temp SQLite FILE through all 70 migrations, a temp
 // dataDir, the gated loopback IdP for the owner session and a fake local model
 // call. No real model, provider, network or owner data is touched.
 import { test } from 'node:test';
@@ -209,7 +209,7 @@ test('V7 C3 prompt context: approved scoped entries reach the real worker prompt
       });
       try {
         const { app, db, bootstrap } = runtime;
-        assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 68);
+        assert.equal(db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c, 70);
         assert.ok(bootstrap.workspaceId);
 
         // Owner session via the gated loopback IdP.
