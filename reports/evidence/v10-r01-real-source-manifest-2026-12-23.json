@@ -3,20 +3,20 @@
   "kind": "v10-r01-real-source-manifest",
   "title": "V10 R01 real checkout source-to-build manifest evidence",
   "task": "SW-404/R01",
-  "generatedAt": "2026-12-24T21:45:12.000Z",
+  "generatedAt": "2026-12-24T22:37:00.000Z",
   "evidenceLabel": "BUILT · REAL_CHECKOUT_HASHED · BLOCKED — not release-ready",
   "manifest": {
     "schema": "shall.sourceToBuildManifest.v1",
     "version": 1,
     "candidate": {
-      "id": "v10-r01-source-checkout-b14a2e0f6fc2",
+      "id": "v10-r01-source-checkout-b2b988233cc1",
       "version": "0.1.0",
-      "build": "b14a2e0f6fc2"
+      "build": "b2b988233cc1"
     },
     "repo": {
-      "commit": "b14a2e0f6fc29c1b5a1829b20dd5e6afed0b6d70",
-      "tree": "6c833f9e288a5d26d96d94706800e467ab90a8cb",
-      "branch": "local-first/2026-12-24-steer",
+      "commit": "b2b988233cc1a49141e88868bc25771a4f2427f6",
+      "tree": "0013ad07180fb8b3b47d83d13d570e935f825270",
+      "branch": "swarm/current-validation-pins-ux",
       "channel": "stable"
     },
     "channelPlacement": null,
@@ -24,7 +24,7 @@
       "instructions": [
         {
           "step": "checkout",
-          "command": "git checkout b14a2e0f6fc29c1b5a1829b20dd5e6afed0b6d70"
+          "command": "git checkout b2b988233cc1a49141e88868bc25771a4f2427f6"
         },
         {
           "step": "install",
@@ -572,8 +572,8 @@
       "SHALL_V7_WATCHDOG_ADMISSION_BLOCK": false
     },
     "source": {
-      "fileCount": 2141,
-      "totalBytes": 68408169,
+      "fileCount": 2206,
+      "totalBytes": 68993085,
       "files": [
         {
           "path": ".github/ci-budget.json",
@@ -617,8 +617,8 @@
         },
         {
           "path": "AGENTS.md",
-          "size": 4186,
-          "sha256": "7ccee72efc7a059ff1436f928ed39a5c2f4eb21533cf9c7cf4b9ae2c950cea05"
+          "size": 4167,
+          "sha256": "96ed9d9f2e205f6f4c80f079cd6bad30cb61dec5babe74a2f18d7aa84d08b18f"
         },
         {
           "path": "CHANGELOG.md",
@@ -647,8 +647,8 @@
         },
         {
           "path": "Makefile",
-          "size": 4377,
-          "sha256": "0c600121d9d7ab777b053553e3151c4b835ca09685571106654cd1fd7b1845a0"
+          "size": 4449,
+          "sha256": "4653f63da8d5b9ed14da00c465ed0714434e7f47f2dbfc49317933c73fbf280c"
         },
         {
           "path": "NOTICE",
@@ -677,8 +677,8 @@
         },
         {
           "path": "apps/local-runtime/src/app.js",
-          "size": 1009925,
-          "sha256": "b6aedd4e1a45196cd9d3d31677bc953d749a714a427425a30ba42b25321b79ea"
+          "size": 1009935,
+          "sha256": "fdc3d186480258dd1fed31bf364f36077bf3a0210d70ae26bf9c4d6bbd56ffc5"
         },
         {
           "path": "apps/local-runtime/src/boundarySinks.js",
@@ -742,8 +742,8 @@
         },
         {
           "path": "apps/local-runtime/src/experienceRoute.js",
-          "size": 50648,
-          "sha256": "3692ec0da0197fe2fa1e673a7cbba984c2266462b4d6ca04d18b3f4a103b8edf"
+          "size": 50642,
+          "sha256": "fe4957d672657c1455530c1922a33aeff82c6b8451831e0bed77ff819bb5c2da"
         },
         {
           "path": "apps/local-runtime/src/gameReference.js",
@@ -752,18 +752,18 @@
         },
         {
           "path": "apps/local-runtime/src/goalPromptWorker.js",
-          "size": 27613,
-          "sha256": "a51100d323f657c5843abd06b36d5cf01c80711b6fe4385e4b6e1fc0f4acf99f"
+          "size": 27600,
+          "sha256": "b6da42a50b68fdbdc9ce35f7b8caf7e94700f6c3c61cd7ffce35d4d653730551"
         },
         {
           "path": "apps/local-runtime/src/goalRoutes.js",
-          "size": 7238,
-          "sha256": "effd06ac4a09ffa84bd86a409b55d4f6a1b12ef51b3633ccbccf01ddee871f4d"
+          "size": 7225,
+          "sha256": "493f54ee8e26e0e9abbd715914f5fedc1ff55645e7cd37e8250df1537f386b67"
         },
         {
           "path": "apps/local-runtime/src/goalUseCases.js",
-          "size": 10361,
-          "sha256": "42ba9aa84bb6efc88419f1af10eef6062c2862eb8156f3672106f60ef90fef74"
+          "size": 10348,
+          "sha256": "818ee2f5d8cf9281e828a5cb18d435894a18f915715e10558ff11405d72baaf3"
         },
         {
           "path": "apps/local-runtime/src/helpPackagedProvenance.js",
@@ -827,8 +827,8 @@
         },
         {
           "path": "apps/local-runtime/src/logoMotion.js",
-          "size": 60272,
-          "sha256": "f42853a33b82e601ef20a1c76eb32874a4a1d8ed913e1af2c4f70c3aca12903b"
+          "size": 60328,
+          "sha256": "b8db6f5d963d9216a448b63399572aecdf86f8e3145549e51e0bc6d64d0e778b"
         },
         {
           "path": "apps/local-runtime/src/marketplaceRoutes.js",
@@ -837,23 +837,23 @@
         },
         {
           "path": "apps/local-runtime/src/missionControlPresenter.js",
-          "size": 2132,
-          "sha256": "c1597a67e75ed298aed06fd2ce7b02345e12a74827e56a15f3248c35560405e6"
+          "size": 2119,
+          "sha256": "8600f27c3c6318c9dfe55fc6fd55e6eb85e6927007e70647d90a9f3f43fff400"
         },
         {
           "path": "apps/local-runtime/src/missionControlRepository.js",
-          "size": 2446,
-          "sha256": "8e9c6747f609d2146b7a10b880a3a654a5339daa8d0f8da3c6f0f6b747b41afa"
+          "size": 2433,
+          "sha256": "1dc272255eed3b15e21feee5d14ab8b8bd369e8293de6b1b95ba0f7e20de4c7d"
         },
         {
           "path": "apps/local-runtime/src/missionControlRoutes.js",
-          "size": 3448,
-          "sha256": "808a6704bf0ce7d4ab1220ae674b68f12350441e46bece0a44f6ae95719c17fc"
+          "size": 3435,
+          "sha256": "5f5124d60734f909ed78e1ec09e6d0889c92767ab42bd019b9eaefd338c48fd6"
         },
         {
           "path": "apps/local-runtime/src/missionControlUseCases.js",
-          "size": 27724,
-          "sha256": "6e6729580fd5db1095439c23a06f20b169a8372fa73268376525e54d6a04bca4"
+          "size": 27711,
+          "sha256": "c8efdb60b9324e5c4049719e3ce7625cd32646b3d362ba51b3ff1716ef0e88e9"
         },
         {
           "path": "apps/local-runtime/src/modelMarketplace.js",
@@ -872,8 +872,8 @@
         },
         {
           "path": "apps/local-runtime/src/ownerReport.js",
-          "size": 5587,
-          "sha256": "f16655bf66a5e677f939307c0702e06e27003ba36ea9d997165888c85c75ffc1"
+          "size": 5574,
+          "sha256": "aae4782f87cba47fefe9e13185e43eb2b8f022e181b17f90c9651fcf2e8c1ed9"
         },
         {
           "path": "apps/local-runtime/src/pluginActionBoundary.js",
@@ -882,8 +882,8 @@
         },
         {
           "path": "apps/local-runtime/src/pluginDiscover.js",
-          "size": 100056,
-          "sha256": "8fbf1cc04de869054137f7a32f045ca96050b22bed90ed8483601b34591a8993"
+          "size": 100043,
+          "sha256": "b38e7c497b7e5efb284ebec7f7976766c0d6e1279175133e2de4acb56db631ed"
         },
         {
           "path": "apps/local-runtime/src/pluginHealthAdapter.js",
@@ -917,28 +917,28 @@
         },
         {
           "path": "apps/local-runtime/src/promptQueueOperations.js",
-          "size": 66598,
-          "sha256": "ec09c13087175398042a50a75c99019a1e24775855678bbe3dbd31bf69a76beb"
+          "size": 66585,
+          "sha256": "daec2a01582094873d566bd8bbad8f2177b4daf734a02a3f787556615b2c2104"
         },
         {
           "path": "apps/local-runtime/src/promptQueuePresenter.js",
-          "size": 2587,
-          "sha256": "70d8c2de1ff3b3fea8cdf15a38c6b2c8f94a58dadeca6e36c478d1dc5549f8ff"
+          "size": 2574,
+          "sha256": "890ed3d81be5efb59c08319a2b5fe206b9a4d319be9f7398ee9c734613d7dbcf"
         },
         {
           "path": "apps/local-runtime/src/promptQueueRepository.js",
-          "size": 15787,
-          "sha256": "11f21dfa7df89f52c04f3d00ffc1244b41ec404c6dab235d6838b9445a659f99"
+          "size": 15774,
+          "sha256": "1bfc56c2181338b9f9159fd25b513a669a588da026798601da511dbb2c813fed"
         },
         {
           "path": "apps/local-runtime/src/promptQueueRoutes.js",
-          "size": 12011,
-          "sha256": "a6c54e24f0cf0e9ad757e1602b8d454bf41cc95a013946fa43ffac35412e4c94"
+          "size": 11998,
+          "sha256": "411cd9097c0a5e34f4f5201cb955dfb66cb891964cb1cc0714ad5bcfadb4fc04"
         },
         {
           "path": "apps/local-runtime/src/promptQueueUseCases.js",
-          "size": 38139,
-          "sha256": "d4252f439d7d5092c064bc0cb09d72e4fdfbc58b91fa62793dee15236487ef93"
+          "size": 38126,
+          "sha256": "fde57cb6555316031bbe799442a3e3c2315036b85b2cf945a7ed2a5b02d15b4b"
         },
         {
           "path": "apps/local-runtime/src/promptSteerRuntime.js",
@@ -997,13 +997,13 @@
         },
         {
           "path": "apps/local-runtime/src/repairExecutor.js",
-          "size": 63265,
-          "sha256": "0396ba282da5f0651e8367297b9b038e85af8d85da8aabfb24b4fca09f544da2"
+          "size": 63252,
+          "sha256": "a429d55a43fa092f65c91b25187a6601498afa3fe3200a248fafda13370771e5"
         },
         {
           "path": "apps/local-runtime/src/repairPlanner.js",
-          "size": 104384,
-          "sha256": "113a0e1fc2fc6814b59492a0e27af2880b34a061a52981bd167325a602842900"
+          "size": 104371,
+          "sha256": "6d17a642340c847f19cbfae10a35d961e56af5f5ee26f3fd179b56f3a47dab46"
         },
         {
           "path": "apps/local-runtime/src/resourceSchedulerAdapter.js",
@@ -1052,8 +1052,8 @@
         },
         {
           "path": "apps/local-runtime/src/settingsRegistry.js",
-          "size": 115582,
-          "sha256": "f15650cad9ba1e8ceb1beb9e652cadb8e723ecee130d17ef1937dd76eb7bba6f"
+          "size": 115569,
+          "sha256": "cf5e5043d9d563ae4b725f04f35659f9e721ebb4db0662a4e829361b7be1a7e5"
         },
         {
           "path": "apps/local-runtime/src/shell.js",
@@ -1067,13 +1067,13 @@
         },
         {
           "path": "apps/local-runtime/src/sidebarModel.js",
-          "size": 63424,
-          "sha256": "0d19975981660cc09b4f59e45299fba0d550c8b0a140b1f6d229b19d6371fa9c"
+          "size": 63561,
+          "sha256": "7413df4fbb1c9e4f6b055b872496a983cdbbce26bf71ad89965c9f761adc9a22"
         },
         {
           "path": "apps/local-runtime/src/specReport.js",
-          "size": 5831,
-          "sha256": "8f012927653027747947827173ca82f94356fd9acd6cb5ea20a31ff68a636ac1"
+          "size": 5818,
+          "sha256": "c79d236c0499d5aad6b865fb0f973b1df6c817d9c1e47c596f5fb716a4679b60"
         },
         {
           "path": "apps/local-runtime/src/spendingRuntime.js",
@@ -1092,8 +1092,8 @@
         },
         {
           "path": "apps/local-runtime/src/updateCenter.js",
-          "size": 114405,
-          "sha256": "bf0fdfb4bd9708d9e5feeef6882e6bec7029c46d98da10ecf2a4f968aecb013a"
+          "size": 114392,
+          "sha256": "21ad9bc358ffd2cf0e4d17dc908ffb053eae806ae8027eb1c0217048576833ca"
         },
         {
           "path": "apps/local-runtime/src/updateSigningGate.js",
@@ -1102,8 +1102,8 @@
         },
         {
           "path": "apps/local-runtime/src/v3-client.js",
-          "size": 2881078,
-          "sha256": "aaf0c7c0623b13b8823940bb8476bd9a64b92f0020c0f624e1a8dcdb000115fc"
+          "size": 2881098,
+          "sha256": "0c1c2b896dc008bb21f55c7d4bf3255bdcc4ecf83fe571d628ee886c0573a2f5"
         },
         {
           "path": "apps/local-runtime/src/v3-shell.js",
@@ -1112,8 +1112,8 @@
         },
         {
           "path": "apps/local-runtime/src/v3-style.css",
-          "size": 200668,
-          "sha256": "125df459aaf6274884e15fb0d84afd96367916ef550508cf73e20127480909a1"
+          "size": 203311,
+          "sha256": "972a5c1ac5ea15930cb8dc9f0bab50a59a0dbc875efcfd7203ae0ee2819960de"
         },
         {
           "path": "apps/local-runtime/src/v7AccountSecurityWiring.js",
@@ -1122,8 +1122,8 @@
         },
         {
           "path": "apps/local-runtime/src/v7ContextBackup.js",
-          "size": 69263,
-          "sha256": "e8cecdf30e0e73531e6a52801efd651b8250bafb3a94c990fd141c3dea461482"
+          "size": 69250,
+          "sha256": "8096f11f4dc19bbc4e45c6ecd6d20674ce63158591fd4d26bb5004364568c468"
         },
         {
           "path": "apps/local-runtime/src/v7ContextQualityWiring.js",
@@ -1402,8 +1402,8 @@
         },
         {
           "path": "apps/local-runtime/test/v10-h08-help-ui-inventory-validation.test.js",
-          "size": 111501,
-          "sha256": "9b665494302d043d7c11fe0ef1fcd3554701aaf62e3041e001da7e2690b5cd1d"
+          "size": 113536,
+          "sha256": "80bc55d2f1d7c34c507073db04929245be656defa89f8188d44e6219f1618a5d"
         },
         {
           "path": "apps/local-runtime/test/v10-h08-help-ui-inventory.test.js",
@@ -1447,8 +1447,8 @@
         },
         {
           "path": "apps/local-runtime/test/v10-help-new-ui-triggers.test.js",
-          "size": 44503,
-          "sha256": "5f1a02afd62b397e4ab25baab8cc53e7c84dbd485157fc97b937b5bcb9f993c8"
+          "size": 46538,
+          "sha256": "0d86adcfefadae357b3edc8940a6718e6c2d0d0ba5910b0767e257a663f39a66"
         },
         {
           "path": "apps/local-runtime/test/v10-help-package.test.js",
@@ -1458,7 +1458,7 @@
         {
           "path": "apps/local-runtime/test/v10-help-pwr-v145-independent.test.js",
           "size": 59705,
-          "sha256": "3dc08dd95aae7b8a31f814463d636d3a4e4c060049f0a4a0c4fe01b10f8705b1"
+          "sha256": "f7d78253385bf6e827ab0467005fad9704bd38f1fe45dc11b2195c9ec0bcf19c"
         },
         {
           "path": "apps/local-runtime/test/v10-help-ui-scope-independent-live-audit.test.js",
@@ -1477,8 +1477,8 @@
         },
         {
           "path": "apps/local-runtime/test/v10-high-findings-ledger-validation.test.js",
-          "size": 58384,
-          "sha256": "51ac289a9824cf3cfe672a9c9a27322bd100fbffd7a20316a9035805c7cd5cba"
+          "size": 59684,
+          "sha256": "7c7beec36295b13c7a7d1d243456ce3ce5f950ba1965fa08f00b3b0ac706afe7"
         },
         {
           "path": "apps/local-runtime/test/v10-high-findings-ledger.test.js",
@@ -1642,8 +1642,8 @@
         },
         {
           "path": "apps/local-runtime/test/v10-qa01-faultlab-wiring-independent-audit.test.js",
-          "size": 141221,
-          "sha256": "ffce3eff874dd796a5cf1b1367f43904a198d200eb8028e4e914bf957a908ab0"
+          "size": 142935,
+          "sha256": "7600c35724651dda6a5900b04b2e9efe05f9f700e5ac1d50e6bfad53fb5079ac"
         },
         {
           "path": "apps/local-runtime/test/v10-qa01-faultlab-wiring.test.js",
@@ -1652,8 +1652,8 @@
         },
         {
           "path": "apps/local-runtime/test/v10-qa01-permission-rehearsal-wiring-independent-audit.test.js",
-          "size": 128744,
-          "sha256": "ca4823c2b1e63d42e837f646c9ad140bc2c4779b68c9951d75c825c3e7253587"
+          "size": 130454,
+          "sha256": "8b2e534d5f700b3b0313c6e26c19d433b91a763dd48bca22c5e299a2c4cf9d9b"
         },
         {
           "path": "apps/local-runtime/test/v10-qa01-permission-rehearsal-wiring.test.js",
@@ -1923,7 +1923,7 @@
         {
           "path": "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
           "size": 106337,
-          "sha256": "c653475edd4d303b849dddcb95edac16485ed206179f93a13c295bdb17b5e687"
+          "sha256": "12746cc1d03ee31ea209436031593f449ef52fb6193ad1bc5156655c56ffe05c"
         },
         {
           "path": "apps/local-runtime/test/v10-r05-evidence-chain-validation.test.js",
@@ -1947,8 +1947,8 @@
         },
         {
           "path": "apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js",
-          "size": 113104,
-          "sha256": "8b7a73ed8e6d36b3dce659c297c178b00b5f9bba09320e28fe945282e84662dc"
+          "size": 113158,
+          "sha256": "e375551a5102eb1031bc6c5cdfd114056707a9e096e45d9dfd3b9aebc1976447"
         },
         {
           "path": "apps/local-runtime/test/v10-r05-steer-browser-e2e.test.js",
@@ -1967,13 +1967,13 @@
         },
         {
           "path": "apps/local-runtime/test/v10-r05-strict-nine-scenario-validation.test.js",
-          "size": 43153,
-          "sha256": "5ed956406e23029a0dfcc6c83e85edc443c4c552b3ce024ea09a1928b28c950f"
+          "size": 43154,
+          "sha256": "81f173d7b6264a1f440fa9ca3783638bb78874b84169f56483ae9b5217e0cc8e"
         },
         {
           "path": "apps/local-runtime/test/v10-r05-strict-unified-report-independent-validation.test.js",
           "size": 49030,
-          "sha256": "61cffce1f64df1a2592a7bf3800377c6de8d372df84a409e1149d39b3f72deac"
+          "sha256": "53adcb1322d29030e2520a909189cc97d454bd2b9d2f5b42a0e9056608aa1095"
         },
         {
           "path": "apps/local-runtime/test/v10-r05-synthetic-runtime-journey.test.js",
@@ -1983,7 +1983,7 @@
         {
           "path": "apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js",
           "size": 88645,
-          "sha256": "1f294347596d71ff3d9825db810679a9ad4abc69b2f6c2ebca57a92eebc521a4"
+          "sha256": "0ea4a26b0ac3e31514bfd083df09d5a5119bc774ac1f6568aa8e4ffc73e0d133"
         },
         {
           "path": "apps/local-runtime/test/v10-r05-watchdog-recovery-low-fixes.test.js",
@@ -2202,8 +2202,8 @@
         },
         {
           "path": "apps/local-runtime/test/v5-proactive-os-notify.test.js",
-          "size": 4421,
-          "sha256": "b131347c5fc75c7c08735c7727795cb62b1aee48c4882138bd5f5f245ba5842d"
+          "size": 4423,
+          "sha256": "b73424a0a51a1c04f9320348686eec6d173e45f75423294e623035d8f4b0a573"
         },
         {
           "path": "apps/local-runtime/test/v5-proactive-webhook-api.test.js",
@@ -2307,8 +2307,8 @@
         },
         {
           "path": "apps/local-runtime/test/v6-owner-report.test.js",
-          "size": 4632,
-          "sha256": "ae5496b0ee9753b854fdd3bd449cc373f1edbd33bdfbb98030a0bd41d80b7db7"
+          "size": 5273,
+          "sha256": "7a6c1ee9661ee98dcd148c1c7d17e0789f4bbe97aa895f8f5a4ccf2db843e7f3"
         },
         {
           "path": "apps/local-runtime/test/v6-permissions.test.js",
@@ -2317,8 +2317,8 @@
         },
         {
           "path": "apps/local-runtime/test/v62-experience-route.test.js",
-          "size": 33079,
-          "sha256": "abc0a287db6aa158063cda6a22817341f71abbb36c2b56e2aac4f8f79a1fe355"
+          "size": 33463,
+          "sha256": "9947623c593e3401518afa7f1b6df387ae0aae87f2124d6f554e1ad830f33a4b"
         },
         {
           "path": "apps/local-runtime/test/v62-explicit-workspace.test.js",
@@ -2382,8 +2382,8 @@
         },
         {
           "path": "apps/local-runtime/test/v64-account-providers.test.js",
-          "size": 54794,
-          "sha256": "9af662cd572e343a1ba44b6e451ac85f0cfef74515549019400b1164be972cd4"
+          "size": 54781,
+          "sha256": "dd8e4ffe3bb0327712426aece86aeaa8e0d5eb145d6c0340af0e0d9a842176df"
         },
         {
           "path": "apps/local-runtime/test/v64-account-ui.test.js",
@@ -2617,8 +2617,8 @@
         },
         {
           "path": "apps/local-runtime/test/v64-provider-ui-live-e2e.test.js",
-          "size": 95447,
-          "sha256": "15b6a72c2d3f9821de34365241594e346818fdebe7af67bf60e3d971060c7166"
+          "size": 95395,
+          "sha256": "94e7636d4b7c38a145787607a6aca102ed1ecde9294df07366312feaac56ef0f"
         },
         {
           "path": "apps/local-runtime/test/v64-repair-api.test.js",
@@ -2752,8 +2752,8 @@
         },
         {
           "path": "apps/local-runtime/test/v65-connections-live-e2e.test.js",
-          "size": 83354,
-          "sha256": "cbc8fc8a957d68fa4e76368298de655ea586e4fada5d67598efe3b68cf00c99a"
+          "size": 83263,
+          "sha256": "bea1878916f4e69d320d0081c2656bd8a9338a2cc4432eebb337b0fee71f9484"
         },
         {
           "path": "apps/local-runtime/test/v65-draft-live-e2e.test.js",
@@ -2822,8 +2822,8 @@
         },
         {
           "path": "apps/local-runtime/test/v65-plugin-connection-api.test.js",
-          "size": 74008,
-          "sha256": "865415c67081353565b35c1a53bbaef9834eac22b1c96e5ee7087fa2426c67fc"
+          "size": 74273,
+          "sha256": "f0f537089431d0488313debba21b78ba793aed191644e6040e48745c397fbfa7"
         },
         {
           "path": "apps/local-runtime/test/v65-plugin-update-api.test.js",
@@ -2897,13 +2897,13 @@
         },
         {
           "path": "apps/local-runtime/test/v65-sidebar-model.test.js",
-          "size": 65676,
-          "sha256": "86b5667f83ce13bd258f147db48e233d9c2c46b235e98804fb0740e391e3ac19"
+          "size": 65829,
+          "sha256": "8bbe7615caa245ea01d9a9c4a85ba3bdd5e3c10e1599634a6164856782984be8"
         },
         {
           "path": "apps/local-runtime/test/v65-sidebar-ui.test.js",
-          "size": 60355,
-          "sha256": "96c9a756298ad6f65f9b0f1431a94d7d931666144e4f6863fa22e7c222a8f6d1"
+          "size": 60342,
+          "sha256": "090a6bb8a539f5201e60f7eaaa274ad580b73c1366cf6fd6ec1a77bc060aea32"
         },
         {
           "path": "apps/local-runtime/test/v65-tool-restrictions.test.js",
@@ -3057,8 +3057,8 @@
         },
         {
           "path": "apps/local-runtime/test/v7-context-backup-wiring.test.js",
-          "size": 73694,
-          "sha256": "cd26799f16bf59381bf2dfee7a9d176830909bc6377b93145845544149a3f39e"
+          "size": 73898,
+          "sha256": "3fdf0af650f1fc7280ac8b14f5b3ff251f79a0037b879202b4e4269251b66157"
         },
         {
           "path": "apps/local-runtime/test/v7-context-prompt.test.js",
@@ -3107,8 +3107,8 @@
         },
         {
           "path": "apps/local-runtime/test/v7-help-pwr-v144.test.js",
-          "size": 29000,
-          "sha256": "fa6c525b15f4ec7af089301dded87472271474bc04c0207656b900808c0b932c"
+          "size": 28996,
+          "sha256": "d4ea8ff4cedbcd16329b55dcf2d5fe0fd2a66ba801bdf7bc515ab76851df773a"
         },
         {
           "path": "apps/local-runtime/test/v7-help-s614-live-embeds-terminal-lows.test.js",
@@ -3408,7 +3408,7 @@
         {
           "path": "apps/local-runtime/test/v7-p010-release-runtime-build-observation-validation.test.js",
           "size": 59385,
-          "sha256": "58077ef8782a11565f44a85c94be41bb9854858c6c5c3889833adaed82e7fae8"
+          "sha256": "803e5a8f3eecaffb7093ca321b78fa7d8b17ef00205f431c112d875b60f8988e"
         },
         {
           "path": "apps/local-runtime/test/v7-p010-release-runtime-build-observation.test.js",
@@ -3643,7 +3643,7 @@
         {
           "path": "apps/local-runtime/test/v7-p108-project-graph-route-wired-validation.test.js",
           "size": 123449,
-          "sha256": "8dee2beff50295aa6431093edee07d2024efce386a7b5910cc90d592083712c4"
+          "sha256": "3427a739cdb8b4ab4fe2e8b405d2ba470523060e4cc0ebf3bd85b0ae3a6cd069"
         },
         {
           "path": "apps/local-runtime/test/v7-p108-project-graph-route-wired.test.js",
@@ -3782,8 +3782,8 @@
         },
         {
           "path": "apps/local-runtime/test/vanthor-brand-assets.test.js",
-          "size": 32256,
-          "sha256": "9d37444e4e6affe505da8f3c1b9bd74eb28e19a7c89463fa682160149a3af8e8"
+          "size": 50115,
+          "sha256": "b15e6e616c8885e7249b0be345ff7d7df8f9748ddd7e95896f286227d4970966"
         },
         {
           "path": "apps/local-runtime/test/vanthor-brand-guard.test.js",
@@ -3801,6 +3801,11 @@
           "sha256": "55cc6779a7744b7b43acf472e48f9ab79593ab9a1bfb03a0ba66dbfcc201cb1d"
         },
         {
+          "path": "apps/local-runtime/test/vanthor-historical-allowlist.test.js",
+          "size": 7511,
+          "sha256": "fe0a9278fb059f700c8e04c6e47e5d847d0b2f14bcf780393262bf464100dd4b"
+        },
+        {
           "path": "apps/local-runtime/test/vanthor-packaging-identity.test.js",
           "size": 20344,
           "sha256": "4f4357e62aa20b91b7dd7b7d77f915dacf9c9e8d0e4b11403733503585f6329a"
@@ -3812,8 +3817,13 @@
         },
         {
           "path": "apps/local-runtime/test/vanthor-ui-brand.test.js",
-          "size": 30294,
-          "sha256": "6923126b095fe04799949c04cd9fb3259e877cb2d7775734ec57202ccecd1760"
+          "size": 30803,
+          "sha256": "0843a0f1a6df4e5b8074f07093f85918d69f2f3634d00760eb73d3e2be98622e"
+        },
+        {
+          "path": "apps/local-runtime/test/vanthor-visual-a11y-acceptance.test.js",
+          "size": 109871,
+          "sha256": "7dc10b40d1e104b85d5f63891f034a2e6d3ece0c7d7b2bb370c455ee04230950"
         },
         {
           "path": "apps/local-runtime/test/worktree-api.test.js",
@@ -4102,8 +4112,168 @@
         },
         {
           "path": "brand/vanthor/README.md",
-          "size": 15532,
-          "sha256": "1ff82c6887f58a39f3992901e501449472a729b6ce60ed1c04654893019b6a83"
+          "size": 24402,
+          "sha256": "e903e72ce6b3d144a37a75e741dee1e984afb65d43b96770a752255440657f72"
+        },
+        {
+          "path": "brand/vanthor/app-icons/android/res/mipmap-anydpi-v26/ic_launcher.xml",
+          "size": 337,
+          "sha256": "5bef67e3eba5c56f6ca0f96173c76e654977bce5ea91f0161fce94c5f52bbef7"
+        },
+        {
+          "path": "brand/vanthor/app-icons/android/res/mipmap-anydpi-v26/ic_launcher_round.xml",
+          "size": 337,
+          "sha256": "5bef67e3eba5c56f6ca0f96173c76e654977bce5ea91f0161fce94c5f52bbef7"
+        },
+        {
+          "path": "brand/vanthor/app-icons/android/res/mipmap-hdpi/ic_launcher.png",
+          "size": 2101,
+          "sha256": "820ad8463f68fd76106ed262a644cd8a11d9542d59fc26ccf0265791627ad1ea"
+        },
+        {
+          "path": "brand/vanthor/app-icons/android/res/mipmap-hdpi/ic_launcher_foreground.png",
+          "size": 3456,
+          "sha256": "f185cef809244b3e9007ec131f07e7ddc9c5cced3bf686500f879331fc1c21ef"
+        },
+        {
+          "path": "brand/vanthor/app-icons/android/res/mipmap-hdpi/ic_launcher_monochrome.png",
+          "size": 3456,
+          "sha256": "f185cef809244b3e9007ec131f07e7ddc9c5cced3bf686500f879331fc1c21ef"
+        },
+        {
+          "path": "brand/vanthor/app-icons/android/res/mipmap-mdpi/ic_launcher.png",
+          "size": 1482,
+          "sha256": "7f8b27f1ea68d7bbc280e7847bb3e968ecd4825268b52e1a84fb7aa5a044c089"
+        },
+        {
+          "path": "brand/vanthor/app-icons/android/res/mipmap-mdpi/ic_launcher_foreground.png",
+          "size": 2177,
+          "sha256": "afcd3d9720fdb39bb64e4bde4dc002b64ba7d41253cb0c93f9e4d4e566f58c53"
+        },
+        {
+          "path": "brand/vanthor/app-icons/android/res/mipmap-mdpi/ic_launcher_monochrome.png",
+          "size": 2177,
+          "sha256": "afcd3d9720fdb39bb64e4bde4dc002b64ba7d41253cb0c93f9e4d4e566f58c53"
+        },
+        {
+          "path": "brand/vanthor/app-icons/android/res/mipmap-xhdpi/ic_launcher.png",
+          "size": 2979,
+          "sha256": "ac25e88fa84ef5aa21939826c52c7860cff9163584051d1feb7ff7b7306c2ec6"
+        },
+        {
+          "path": "brand/vanthor/app-icons/android/res/mipmap-xhdpi/ic_launcher_foreground.png",
+          "size": 5012,
+          "sha256": "1a273fbfc7f47769ae807e122aa47e4c854901084b56380490fb145879ce37c9"
+        },
+        {
+          "path": "brand/vanthor/app-icons/android/res/mipmap-xhdpi/ic_launcher_monochrome.png",
+          "size": 5012,
+          "sha256": "1a273fbfc7f47769ae807e122aa47e4c854901084b56380490fb145879ce37c9"
+        },
+        {
+          "path": "brand/vanthor/app-icons/android/res/mipmap-xxhdpi/ic_launcher.png",
+          "size": 4818,
+          "sha256": "6b5adb3e744b2d9760a3aff86d0e676c681d2d63a63d213f460692a488abe0ec"
+        },
+        {
+          "path": "brand/vanthor/app-icons/android/res/mipmap-xxhdpi/ic_launcher_foreground.png",
+          "size": 8257,
+          "sha256": "218aff538c91535d376097c02df34663046669667c71bde8be87a9bf4e4d0c7c"
+        },
+        {
+          "path": "brand/vanthor/app-icons/android/res/mipmap-xxhdpi/ic_launcher_monochrome.png",
+          "size": 8257,
+          "sha256": "218aff538c91535d376097c02df34663046669667c71bde8be87a9bf4e4d0c7c"
+        },
+        {
+          "path": "brand/vanthor/app-icons/android/res/mipmap-xxxhdpi/ic_launcher.png",
+          "size": 6615,
+          "sha256": "80a1ba668c1c145f8af7d6825a6b8eebc7419ce91b6b383b5734ee7513b23f87"
+        },
+        {
+          "path": "brand/vanthor/app-icons/android/res/mipmap-xxxhdpi/ic_launcher_foreground.png",
+          "size": 12197,
+          "sha256": "6f69067e25398edbdface9eaf4e25e8580efc2d3d0ed67617ce18a1b58946301"
+        },
+        {
+          "path": "brand/vanthor/app-icons/android/res/mipmap-xxxhdpi/ic_launcher_monochrome.png",
+          "size": 12197,
+          "sha256": "6f69067e25398edbdface9eaf4e25e8580efc2d3d0ed67617ce18a1b58946301"
+        },
+        {
+          "path": "brand/vanthor/app-icons/android/res/values/ic_launcher_background.xml",
+          "size": 121,
+          "sha256": "6c94bedbeaf585db6725691ffb3bb20353bef3e7ac05143db85af94da919ae6d"
+        },
+        {
+          "path": "brand/vanthor/app-icons/ios/AppIcon.appiconset/AppIcon-1024.png",
+          "size": 14593,
+          "sha256": "b5d8ac0f95488b8629ede0960cc22c9e83d455b32cb0c4e9660477d09bb3310a"
+        },
+        {
+          "path": "brand/vanthor/app-icons/ios/AppIcon.appiconset/AppIcon-120.png",
+          "size": 1361,
+          "sha256": "3a55ceef3ccb17395bf7aed5ef96a5782815f3a07ae81fac6893a0c687353657"
+        },
+        {
+          "path": "brand/vanthor/app-icons/ios/AppIcon.appiconset/AppIcon-152.png",
+          "size": 1972,
+          "sha256": "16d0c6d2549ba1315da2ee0866d27c0ad0a66bc6354d0e862eb8bc0cf958002d"
+        },
+        {
+          "path": "brand/vanthor/app-icons/ios/AppIcon.appiconset/AppIcon-167.png",
+          "size": 2241,
+          "sha256": "4f3d1b23e7ddc489cb30c8748816e73d183387397fbc5c38744c1d5934da0a0f"
+        },
+        {
+          "path": "brand/vanthor/app-icons/ios/AppIcon.appiconset/AppIcon-180.png",
+          "size": 2586,
+          "sha256": "1482c941030e09598af7e0378aff672a8947cf4109676d9212dec6f41900a18b"
+        },
+        {
+          "path": "brand/vanthor/app-icons/ios/AppIcon.appiconset/AppIcon-20.png",
+          "size": 280,
+          "sha256": "274c145d10deb014d0cc6ea91145be8fc992409942a11c0a0f0fff3364e4a258"
+        },
+        {
+          "path": "brand/vanthor/app-icons/ios/AppIcon.appiconset/AppIcon-29.png",
+          "size": 374,
+          "sha256": "d3acb7a94717fbf20575348b45785a00de0cc7e106d9c98b187e6d6261cc45c8"
+        },
+        {
+          "path": "brand/vanthor/app-icons/ios/AppIcon.appiconset/AppIcon-40.png",
+          "size": 492,
+          "sha256": "f2daa1fed59be4e4be00ab579d42e2c9eebd95fbc69ff6f004d22d4582ef7d7a"
+        },
+        {
+          "path": "brand/vanthor/app-icons/ios/AppIcon.appiconset/AppIcon-58.png",
+          "size": 655,
+          "sha256": "20907928d658f13e9aa89351edf616173f82ad56e588b1161dceaa62d9f47d93"
+        },
+        {
+          "path": "brand/vanthor/app-icons/ios/AppIcon.appiconset/AppIcon-60.png",
+          "size": 657,
+          "sha256": "bf3db29b9fe1bf9179ab71b1dfde374db36c0dc90604f05cb9b7e68ed2e56deb"
+        },
+        {
+          "path": "brand/vanthor/app-icons/ios/AppIcon.appiconset/AppIcon-76.png",
+          "size": 851,
+          "sha256": "1fd699feacc51c487616783ccb6797ed7dc38d89ac5e3a2d3f35262dccf0b125"
+        },
+        {
+          "path": "brand/vanthor/app-icons/ios/AppIcon.appiconset/AppIcon-80.png",
+          "size": 883,
+          "sha256": "92debc1d28511c89f4b30bb0fa301cb97d2f15665256e0acfad2c9a66bcc8c7b"
+        },
+        {
+          "path": "brand/vanthor/app-icons/ios/AppIcon.appiconset/AppIcon-87.png",
+          "size": 911,
+          "sha256": "e561f4ea21bda44f6f811f22cd0e06b11bb4fa2d15fba85b7a2f13a43b8e8a74"
+        },
+        {
+          "path": "brand/vanthor/app-icons/ios/AppIcon.appiconset/Contents.json",
+          "size": 2188,
+          "sha256": "5bf7833ec6bbacf60215bd99ba7f0b24a476113c738f41ed33d026ddd0d2ede0"
         },
         {
           "path": "brand/vanthor/app-icons/linux/vanthor-256.png",
@@ -4231,14 +4401,139 @@
           "sha256": "4237791832dc8e3b95fbe50b8e092e7a690d74427877d9875fd582bcd76594f0"
         },
         {
+          "path": "brand/vanthor/app-icons/windows-store/Assets/BadgeLogo.png",
+          "size": 451,
+          "sha256": "c3f7b9eeda15839dc41e654dd0f04715d04f19d995cb473c09f18215cc888376"
+        },
+        {
+          "path": "brand/vanthor/app-icons/windows-store/Assets/SplashScreen.png",
+          "size": 8704,
+          "sha256": "7a5b4875bdd8536ef8cd4bcb0dbc30db4b29fded665b05b9d1bbaa3c0d6c8173"
+        },
+        {
+          "path": "brand/vanthor/app-icons/windows-store/Assets/Square107x107Logo.png",
+          "size": 2368,
+          "sha256": "c657c46e78a4c1475f643920e3a22f7f9c13be73d4d0de49ba40e560faaf2129"
+        },
+        {
+          "path": "brand/vanthor/app-icons/windows-store/Assets/Square142x142Logo.png",
+          "size": 3451,
+          "sha256": "fa68b8bc64c81fc849c23b2db863cbf1541c40f85c476a5a7f7f35c117fdab99"
+        },
+        {
+          "path": "brand/vanthor/app-icons/windows-store/Assets/Square150x150Logo.png",
+          "size": 3495,
+          "sha256": "095d9c2c9aa6ff9e7609982ad758d2971aacc45a33dcb04a44d06a8887bdc02d"
+        },
+        {
+          "path": "brand/vanthor/app-icons/windows-store/Assets/Square284x284Logo.png",
+          "size": 7831,
+          "sha256": "91c09c9c98943f9b03ce812b03dc14139d47fddb0696749b40c4c8ee9cc91524"
+        },
+        {
+          "path": "brand/vanthor/app-icons/windows-store/Assets/Square310x310Logo.png",
+          "size": 8207,
+          "sha256": "813753486c053c8a6dfc012f26aaba6dddcb174e3c51ab864d762794dc787c0e"
+        },
+        {
+          "path": "brand/vanthor/app-icons/windows-store/Assets/Square44x44Logo.altform-lightunplated_targetsize-16.png",
+          "size": 378,
+          "sha256": "91c9990574ee37864f91a6e5ae872c38cb9770a89957bab331129fac85902398"
+        },
+        {
+          "path": "brand/vanthor/app-icons/windows-store/Assets/Square44x44Logo.altform-lightunplated_targetsize-24.png",
+          "size": 515,
+          "sha256": "30eed6c9ff682035ac71c66b67f5c620ba30debaa361317be15ba0b9340b36ba"
+        },
+        {
+          "path": "brand/vanthor/app-icons/windows-store/Assets/Square44x44Logo.altform-lightunplated_targetsize-32.png",
+          "size": 703,
+          "sha256": "9ae9196c43847b8619ddd12c265b29e2a3aa2bd45ef287317417ccd99ad0cbf6"
+        },
+        {
+          "path": "brand/vanthor/app-icons/windows-store/Assets/Square44x44Logo.altform-lightunplated_targetsize-48.png",
+          "size": 942,
+          "sha256": "1bb1dda34c4bf318cac468811eaadff3493dd3ecab7b140e78908317d8bbc983"
+        },
+        {
+          "path": "brand/vanthor/app-icons/windows-store/Assets/Square44x44Logo.altform-unplated_targetsize-16.png",
+          "size": 375,
+          "sha256": "44236020e55a775c260e496e188f226f11582cdfb0096451dbe29dae9e6d3e39"
+        },
+        {
+          "path": "brand/vanthor/app-icons/windows-store/Assets/Square44x44Logo.altform-unplated_targetsize-24.png",
+          "size": 532,
+          "sha256": "2ad3158381e04a4a2f7cb548ce27c489e48a91b9de67b3272d752641285ecf54"
+        },
+        {
+          "path": "brand/vanthor/app-icons/windows-store/Assets/Square44x44Logo.altform-unplated_targetsize-32.png",
+          "size": 666,
+          "sha256": "a5c14be640b88e12237d41be8da65aaaeee81a264ee15f2b3ab4ba4a0e84aeb8"
+        },
+        {
+          "path": "brand/vanthor/app-icons/windows-store/Assets/Square44x44Logo.altform-unplated_targetsize-48.png",
+          "size": 965,
+          "sha256": "5cf41ae43f3bf4ea1cac33909bc38917301d9c43bcd5606b3cc097861c5c324b"
+        },
+        {
+          "path": "brand/vanthor/app-icons/windows-store/Assets/Square44x44Logo.png",
+          "size": 1385,
+          "sha256": "4c18996f284f859fb3578162cc90ceef0ac5536230186ef130ab070b3cee9eb8"
+        },
+        {
+          "path": "brand/vanthor/app-icons/windows-store/Assets/Square44x44Logo.targetsize-16.png",
+          "size": 578,
+          "sha256": "ebcec0406c02fc03d90a5c543d826c1fbb140c6cd4e551e91bfc5d671890dc10"
+        },
+        {
+          "path": "brand/vanthor/app-icons/windows-store/Assets/Square44x44Logo.targetsize-24.png",
+          "size": 760,
+          "sha256": "2d8b093ac14731aaedfa396a2515c3183ac2785ad4b45cffa6739d63c0af7edb"
+        },
+        {
+          "path": "brand/vanthor/app-icons/windows-store/Assets/Square44x44Logo.targetsize-256.png",
+          "size": 9142,
+          "sha256": "d6322755cdf1a97dfe81ca33a54508b8db120e1eb12255fab7ee819927336cb8"
+        },
+        {
+          "path": "brand/vanthor/app-icons/windows-store/Assets/Square44x44Logo.targetsize-32.png",
+          "size": 1035,
+          "sha256": "7feaae58782b55eb927895d5d2a56d69af3a45db8f28ab6f216722cbbb72d017"
+        },
+        {
+          "path": "brand/vanthor/app-icons/windows-store/Assets/Square44x44Logo.targetsize-48.png",
+          "size": 1482,
+          "sha256": "7f8b27f1ea68d7bbc280e7847bb3e968ecd4825268b52e1a84fb7aa5a044c089"
+        },
+        {
+          "path": "brand/vanthor/app-icons/windows-store/Assets/Square71x71Logo.png",
+          "size": 1631,
+          "sha256": "73f31825f4650b427eec67933692f25febf43e362634d92c7617cc98018df66d"
+        },
+        {
+          "path": "brand/vanthor/app-icons/windows-store/Assets/Square89x89Logo.png",
+          "size": 1938,
+          "sha256": "ab34dc4340ada9bd207e4351d223e6efef1dcfc4435a64f36f53704ffef1572a"
+        },
+        {
+          "path": "brand/vanthor/app-icons/windows-store/Assets/StoreLogo.png",
+          "size": 1493,
+          "sha256": "3ae5fb99b6a61bf9d64e3eeb7f5b58857981e01b0285cec30bab2f1d513a3ec8"
+        },
+        {
+          "path": "brand/vanthor/app-icons/windows-store/Assets/Wide310x150Logo.png",
+          "size": 4270,
+          "sha256": "59d3e4e3763150597c6dd9941579358cfda57bf718e6bdf0e0708d4648ff6870"
+        },
+        {
           "path": "brand/vanthor/app-icons/windows/Vanthor.ico",
           "size": 18973,
           "sha256": "dfda001b45c4f9b4f050b188555aab2def56bde6ea2ea7499bf39f90c7de4992"
         },
         {
           "path": "brand/vanthor/brand-guidelines.md",
-          "size": 13802,
-          "sha256": "13d8b8decd4f92b0fb8db38efbfa0ed0af53049cf591ac8854c7d3bf1ae15a75"
+          "size": 16542,
+          "sha256": "df4438243225454d4702526712009bb03de812704fe1956d622871c361ff2e9c"
         },
         {
           "path": "brand/vanthor/design-tokens.json",
@@ -4267,8 +4562,8 @@
         },
         {
           "path": "brand/vanthor/manifest.json",
-          "size": 24868,
-          "sha256": "caa2ee838e8c4629244ec708cc80ab14f26191768fd9026b438eef2da06e19e8"
+          "size": 63550,
+          "sha256": "e651f31978779a4697c79673642139bb8e952d30bb2d9fc98493d16fa5c9d109"
         },
         {
           "path": "brand/vanthor/social/og-1200x630.png",
@@ -4401,6 +4696,26 @@
           "sha256": "8541b50b88a69d1a3f3cad631b060bed77b5b6be53eda22e3c127c070dfe1391"
         },
         {
+          "path": "brand/vanthor/tray/macos/vanthor-tray-16Template.png",
+          "size": 314,
+          "sha256": "87037faa3924cd18f411c3667b55ee280740fbbf47ebb850f28b4e00489d07c5"
+        },
+        {
+          "path": "brand/vanthor/tray/macos/vanthor-tray-16Template@2x.png",
+          "size": 522,
+          "sha256": "ff4565e93209ed6efb19bca92c3994355db3f954840bf2fd4a8b01537684a76c"
+        },
+        {
+          "path": "brand/vanthor/tray/macos/vanthor-tray-18Template.png",
+          "size": 363,
+          "sha256": "5c1fc3c296418d3456ca1a86658bec69514fcf37bb13cb7faef6a335ea5d6c67"
+        },
+        {
+          "path": "brand/vanthor/tray/macos/vanthor-tray-18Template@2x.png",
+          "size": 614,
+          "sha256": "16ee7fe9a4846b2585398ba210fd0f5f260f4e09374017edb0b4b87a391c276c"
+        },
+        {
           "path": "brand/vanthor/tray/tray-dark-16.png",
           "size": 375,
           "sha256": "44236020e55a775c260e496e188f226f11582cdfb0096451dbe29dae9e6d3e39"
@@ -4447,8 +4762,8 @@
         },
         {
           "path": "docs/brand/README.md",
-          "size": 2457,
-          "sha256": "5fb367cc81a10c976b4ac6e50008dd469820ce08c3e23313e58c9ef2c43a9f49"
+          "size": 3273,
+          "sha256": "1e9c5eea089fadd65a0353f446423b1faa4fa2c5d74bb29fc0bc70d930635b39"
         },
         {
           "path": "docs/evaluation/OPEN_SOURCE_EVALUATION.md",
@@ -4542,8 +4857,8 @@
         },
         {
           "path": "docs/guides/OPERATIONS_CLI.md",
-          "size": 20363,
-          "sha256": "78c261d1fd3d4eb471cc84ea184a3118b45a46d63ace716eb1f1ae98a13ede18"
+          "size": 20390,
+          "sha256": "33c0201f2f4f54f7d8c445a9a0fbd2b3730700577423bc18b1ae4c6db0d01eb7"
         },
         {
           "path": "docs/guides/OWNER_QUICK_START.md",
@@ -4667,8 +4982,8 @@
         },
         {
           "path": "docs/guides/vanthor-identity.md",
-          "size": 12871,
-          "sha256": "ffeacf87a7f5722e45ae6e03f5fcf5fd9c923f785e720685d65ad655f2d9c6f3"
+          "size": 12864,
+          "sha256": "ff706f45cd1246784e4144b00d58a51a3b959326a7b6edb82bf98c43f8f61e0b"
         },
         {
           "path": "docs/help/shall-help.v1.json",
@@ -5172,8 +5487,8 @@
         },
         {
           "path": "docs/implementation/workstreams/v10-current-pins-ux.md",
-          "size": 41035,
-          "sha256": "5821a6d0a4af3f5e038c4cc19bc2acd9fd8cf713a9023af40f1591a4fb568388"
+          "size": 44833,
+          "sha256": "14bfc77ab97f883ac5880cbed09e9c23ade115f3af28a5fd7eb853dcf2ac8558"
         },
         {
           "path": "docs/implementation/workstreams/v10-h01-h04-help-ui-controller.md",
@@ -8217,8 +8532,8 @@
         },
         {
           "path": "docs/implementation/workstreams/vanthor-brand-guard.md",
-          "size": 15129,
-          "sha256": "01cf196ce39e16b9f95175e1cbbef781076e40b06d9e323899630c12f8c87ef4"
+          "size": 17132,
+          "sha256": "52dd935077885abaf74013539ddf4622bc27cc9b7b5af263fa32ac7443a93090"
         },
         {
           "path": "docs/implementation/workstreams/vanthor-data-compat.md",
@@ -8236,6 +8551,11 @@
           "sha256": "1b9393d9289260771902e8eb3e87da7691f45836326cdfe7a940515ec8982ccb"
         },
         {
+          "path": "docs/implementation/workstreams/vanthor-historical-allowlist-policy.md",
+          "size": 11514,
+          "sha256": "a34775852e56f236bafb9d48c6247f2eeaf2a38ed328e6db9e463b0f27b1e74c"
+        },
+        {
           "path": "docs/implementation/workstreams/vanthor-runtime-identity.md",
           "size": 15066,
           "sha256": "c8784cf24a477ac5c8b085ae90135117cda0e68b823db8979d1b092ea729c96e"
@@ -8244,6 +8564,11 @@
           "path": "docs/implementation/workstreams/vanthor-ui-brand.md",
           "size": 18308,
           "sha256": "dc91fc3396600fc675d3f8c848e46a8ff2cbcceb747436f4a5c90f7200c8f361"
+        },
+        {
+          "path": "docs/implementation/workstreams/vanthor-visual-a11y-acceptance.md",
+          "size": 21770,
+          "sha256": "c5a247278dcedbfabab89c498288553eb115ef222e9ce53553a2579ec4046d6d"
         },
         {
           "path": "docs/implementation/workstreams/variants-preview.md",
@@ -8532,8 +8857,8 @@
         },
         {
           "path": "packages/shall-backup/src/index.js",
-          "size": 25235,
-          "sha256": "c88465e637f2e661087a34e09043c867eaebc2a95bf58a4eb7dccce7cbb9aef0"
+          "size": 25222,
+          "sha256": "8fbe85444e10bd9c57c0d93bfb607a522d24998eaae1ef41b15d3665e4a07277"
         },
         {
           "path": "packages/shall-backup/test/app-state-roundtrip.test.js",
@@ -8557,8 +8882,8 @@
         },
         {
           "path": "packages/shall-backup/test/encryptedBackup.test.js",
-          "size": 48179,
-          "sha256": "4901efc2f4fc78b9fccfef8db180249a23dd9d21ccc810770254da9042df1d1f"
+          "size": 48166,
+          "sha256": "84cb4ae6114cfe4bb58f2679d2c82d19c9e66f8a67aa1808aff528a00c22b6e9"
         },
         {
           "path": "packages/shall-benchmarks/package.json",
@@ -8632,13 +8957,13 @@
         },
         {
           "path": "packages/shall-commercial-terms/package.json",
-          "size": 379,
-          "sha256": "7e713978caca51b84e67dd46b8ca9f01da043890466381a3a9ad93d2095014ea"
+          "size": 366,
+          "sha256": "592749d8484afb04b9af417ba0131d69936a9f870597c070274b4c011367488b"
         },
         {
           "path": "packages/shall-commercial-terms/src/index.js",
-          "size": 3656,
-          "sha256": "10402f8e08d9a9f449138f39b51a54069bcf06168fd9397e70d2e557f84a6015"
+          "size": 3643,
+          "sha256": "566fcdd3823110daa0f1c5acb2a2c499a122c8462e508187944ba73a44f17ab6"
         },
         {
           "path": "packages/shall-commercial-terms/test/commercial-terms.test.js",
@@ -8647,13 +8972,13 @@
         },
         {
           "path": "packages/shall-device/package.json",
-          "size": 478,
-          "sha256": "943b416eb0b87a057373599e6b0909e27eb5ab499fd63a376bdacef51c0379f4"
+          "size": 480,
+          "sha256": "f4ad24f65f53ab8269026966371e35753ef950080a5940caf6668d418da369b7"
         },
         {
           "path": "packages/shall-device/src/index.js",
-          "size": 11023,
-          "sha256": "2fa100889b2b9e8f1702786fe3f961b390ebda91369f1e970ec5cce88f321307"
+          "size": 11025,
+          "sha256": "7ed3c0c0e247b193c003eb137193f98a0f5b592587000724522962b2e8a36e11"
         },
         {
           "path": "packages/shall-device/test/device.test.js",
@@ -8667,8 +8992,8 @@
         },
         {
           "path": "packages/shall-execute/src/cezarBridge.js",
-          "size": 11852,
-          "sha256": "254ea8d10869b0c844f97c17232d5390179d7dc1fe73eb8f15ac6229dfabccc4"
+          "size": 11858,
+          "sha256": "2fdb78e4f85d1454b08ea3e6b09005100d615b2b31d142586a85b0e6bc8b2f01"
         },
         {
           "path": "packages/shall-execute/src/codingAgent.js",
@@ -8687,8 +9012,8 @@
         },
         {
           "path": "packages/shall-execute/src/index.js",
-          "size": 22772,
-          "sha256": "64a17d0075b81e6f8c10203b9988f74767cfacde4ea0d2c3d1d2ec6b79251972"
+          "size": 22759,
+          "sha256": "fd9b09f638bc9244f6b22a0579d38f6adf2d8d7e2462ae5869724985cad3f697"
         },
         {
           "path": "packages/shall-execute/src/resources.js",
@@ -8807,13 +9132,13 @@
         },
         {
           "path": "packages/shall-identity/package.json",
-          "size": 429,
-          "sha256": "78cadf102c1be6a312999cd7398225c6bd534428f2688b46dc3a5c203bf8e903"
+          "size": 416,
+          "sha256": "5e2f1ddcb801979ee0193d053a93d31ccbf5a8582039153a929afd1707fefd25"
         },
         {
           "path": "packages/shall-identity/src/index.js",
-          "size": 6943,
-          "sha256": "53731ef0ff2adca832f69c89ac23f9eb3d036701b816509bfd2bc58e254697c5"
+          "size": 6930,
+          "sha256": "bc40fec5b8c515e157ae4800759f335a745da81112550a6c916b7d2edc0bfa72"
         },
         {
           "path": "packages/shall-identity/test/identity.test.js",
@@ -8872,13 +9197,13 @@
         },
         {
           "path": "packages/shall-marketplace/package.json",
-          "size": 392,
-          "sha256": "b84680a9f30d6768564f57a0cac955f215a22d02f64754ac6942ea0a6e16047e"
+          "size": 394,
+          "sha256": "40830f73449545769544c46bc8a37bf62b905fce9e2a85be94395914e5ac5ab8"
         },
         {
           "path": "packages/shall-marketplace/src/fixture-adapter.js",
-          "size": 735,
-          "sha256": "0443bf1678330ac51e953d5307032cf0557600fba0995d8f47814765ac66db23"
+          "size": 737,
+          "sha256": "437d1fcc93c0e371476f39602193a28454778b4e4db2e8fee5d06a33c6f097f3"
         },
         {
           "path": "packages/shall-marketplace/src/index.js",
@@ -8887,8 +9212,8 @@
         },
         {
           "path": "packages/shall-marketplace/src/providers.js",
-          "size": 3177,
-          "sha256": "6070fbe98dbcbc272722496fbf40077a1695e0bdfcf37edd0192cc5e621a7f59"
+          "size": 3179,
+          "sha256": "706346d7a09b24f164db3fbe16feb341e70c2e4a695bb2c393368ee012a6a2de"
         },
         {
           "path": "packages/shall-marketplace/test/marketplace.test.js",
@@ -8907,8 +9232,8 @@
         },
         {
           "path": "packages/shall-model-discovery/src/index.js",
-          "size": 15882,
-          "sha256": "6bde144f790537630fdafbab336419f97bf09352bb4ac3d4b16480a2835ec82e"
+          "size": 15856,
+          "sha256": "c1a172a538ff4e27d0cd52737b0035b91f4e857911702535a98e98c3fa47ef1c"
         },
         {
           "path": "packages/shall-model-discovery/test/discovery.test.js",
@@ -8922,8 +9247,8 @@
         },
         {
           "path": "packages/shall-onboard/src/index.js",
-          "size": 13351,
-          "sha256": "da6dbb2f83e065c55fdff42bec01c045540d996e39b328c19ab41d46ec7cfd16"
+          "size": 13365,
+          "sha256": "95f60a65357919e667ea93631807ba10c36716fb1dcd28b4683d5f534b56c0ab"
         },
         {
           "path": "packages/shall-onboard/test/onboard.test.js",
@@ -8932,8 +9257,8 @@
         },
         {
           "path": "packages/shall-onboard/test/workspace.test.js",
-          "size": 3235,
-          "sha256": "a0ab726ca1adab8f165be895cabd008ec3e6795ff31b61daf0a91ee0d71a7afb"
+          "size": 3209,
+          "sha256": "36caff5daac396a69828858cfcc09d37e388bb8ad627c932567e5b38de8b0813"
         },
         {
           "path": "packages/shall-outcomes/package.json",
@@ -8997,8 +9322,8 @@
         },
         {
           "path": "packages/shall-plugins/assets/icons/build.mjs",
-          "size": 23674,
-          "sha256": "5306abf90f37b9c677a64e688a8b6e9fc347ecdc42d056f9b7b5fcc25382eef8"
+          "size": 23661,
+          "sha256": "f8631906483d4af42ce1c9702a749a6035f7cdd8fec70369d5a09b2fc8d9038d"
         },
         {
           "path": "packages/shall-plugins/assets/icons/circleci.svg",
@@ -9192,8 +9517,8 @@
         },
         {
           "path": "packages/shall-plugins/src/catalog.js",
-          "size": 86786,
-          "sha256": "ca9a645f1a4aa933bdc8a87dfa8da0cd144193843a857c1c27b8030c9bca8044"
+          "size": 86806,
+          "sha256": "2df07bd150e1c197d14ba65a6116aa2ed770440bcf4e43b3f4ad52ac3ed89157"
         },
         {
           "path": "packages/shall-plugins/src/connection-lifecycle.js",
@@ -9207,8 +9532,8 @@
         },
         {
           "path": "packages/shall-plugins/src/icon-manifest.js",
-          "size": 35921,
-          "sha256": "a33e36efedaba50b8d7e60241499400f1394f4edf5813d5b3784439431bdd794"
+          "size": 35908,
+          "sha256": "7dd08134498f73b050a6e1ee42c021a99fc7ac580bb878964ef9e15c7a6714b2"
         },
         {
           "path": "packages/shall-plugins/src/index.js",
@@ -9277,8 +9602,8 @@
         },
         {
           "path": "packages/shall-policy/src/index.js",
-          "size": 10398,
-          "sha256": "162aaaabe0dc52298a92eda2154082d57222aa39632016546f5158e348e0666d"
+          "size": 10385,
+          "sha256": "c10321fe1e0386a4ae1ca595e9a3cd624092ac92b58cce214250d199e4e012bb"
         },
         {
           "path": "packages/shall-policy/test/approvals.test.js",
@@ -9332,8 +9657,8 @@
         },
         {
           "path": "packages/shall-product/src/capturePolicy.js",
-          "size": 60887,
-          "sha256": "b3ea5c520b271141beec2f645740dc781d561da25c5ea99eed1c1607ad584216"
+          "size": 60901,
+          "sha256": "f0760bdca5e3830941d2daa1a81c14859a19f54ad494cf2b066b924ad3fbf7b8"
         },
         {
           "path": "packages/shall-product/src/challenger.js",
@@ -9372,8 +9697,8 @@
         },
         {
           "path": "packages/shall-product/src/designStudio.js",
-          "size": 58374,
-          "sha256": "a7111af2916d71e9d255a75945971fd03d18d12faa47f26f7a120553a2a9a3b2"
+          "size": 58376,
+          "sha256": "ccec73adcbd18847cfc300cad5fbdbb5923b45dbbc2168d97554b70909555d0d"
         },
         {
           "path": "packages/shall-product/src/designSystemTokens.js",
@@ -9427,8 +9752,8 @@
         },
         {
           "path": "packages/shall-product/src/gameStudio.js",
-          "size": 76164,
-          "sha256": "1f92cfa255de4976a9439269265e1a67902b51021f7ee7552d8dcc554d7d01fb"
+          "size": 76144,
+          "sha256": "f4b884759b80bf6f25462fa06f4a079bbfd33a7344af59e67c72e5e717ce76f3"
         },
         {
           "path": "packages/shall-product/src/goals.js",
@@ -9437,8 +9762,8 @@
         },
         {
           "path": "packages/shall-product/src/godotReference.js",
-          "size": 46545,
-          "sha256": "114b168c9b036d0422381da6ade966ee250faa038fb0955d916c32fc0d86c432"
+          "size": 46532,
+          "sha256": "e78bad5bc022950a9e7558b5130f099c4d63f237e5a0815b81631b1b2aa710f8"
         },
         {
           "path": "packages/shall-product/src/godotReferenceExternalVerify.js",
@@ -9467,8 +9792,8 @@
         },
         {
           "path": "packages/shall-product/src/hardwareIntelligence.js",
-          "size": 79491,
-          "sha256": "744c0ff750c94722319ed727f9f3e01f0bb7e624b3a40be6228d4804c2c89e87"
+          "size": 79499,
+          "sha256": "ed06a5924b04174e7aeb6adb45a8ca73f914f071ac6edf6727eb357e5a86700b"
         },
         {
           "path": "packages/shall-product/src/health.js",
@@ -9517,8 +9842,8 @@
         },
         {
           "path": "packages/shall-product/src/missionControl.js",
-          "size": 91788,
-          "sha256": "8217c660a9b2301ceb74e5de329d14c4d5f33975bf20afa9bbb1051d6abb5fc6"
+          "size": 91762,
+          "sha256": "77e9768c532e7572fc8de72aed6094694a45bcc4077c583acdb7408d54df8c57"
         },
         {
           "path": "packages/shall-product/src/missions.js",
@@ -9537,8 +9862,8 @@
         },
         {
           "path": "packages/shall-product/src/notificationPolicy.js",
-          "size": 65294,
-          "sha256": "b4916cafe7cef3849a4d0922994265d26f0bba8f0c47adfde78faca0a4815102"
+          "size": 65166,
+          "sha256": "1d0c276b2e02bda518a6b49bdb51073e9ff6b1444c96eaebf42a436417f55c6b"
         },
         {
           "path": "packages/shall-product/src/offlineOutbox.js",
@@ -9557,8 +9882,8 @@
         },
         {
           "path": "packages/shall-product/src/ownerReadinessReport.js",
-          "size": 94799,
-          "sha256": "ada247d5e6ab874c39e50c2f92e88c4fa97db93ab97856bdb3710cc6cc851c26"
+          "size": 94786,
+          "sha256": "4210c6fcd5e124c378e245bc5dc851d81f68c837b2fb7380c72bd3136364de0d"
         },
         {
           "path": "packages/shall-product/src/performanceEvidence.js",
@@ -9577,8 +9902,8 @@
         },
         {
           "path": "packages/shall-product/src/pluginConnectionState.js",
-          "size": 23622,
-          "sha256": "6ee0dbd359cc3e4cb621faf2f7db5d4949adc55bc766e3f0b41754442949d0f2"
+          "size": 23609,
+          "sha256": "671d47404a734c443146b23e80a4dce171d3d5957a0fa4c642c9332b3ba61eca"
         },
         {
           "path": "packages/shall-product/src/pluginEgressClassification.js",
@@ -9587,8 +9912,8 @@
         },
         {
           "path": "packages/shall-product/src/pluginHealth.js",
-          "size": 59309,
-          "sha256": "bde44633e359ad966d6f338e5116f57d242e4c7fb077db8aca0ac9954bb03c3c"
+          "size": 59296,
+          "sha256": "3d9dec65ffb88e5691ea517e898cb4c71fbb44c540949500b62ce51c881664cb"
         },
         {
           "path": "packages/shall-product/src/powerRecovery.js",
@@ -9612,8 +9937,8 @@
         },
         {
           "path": "packages/shall-product/src/proactiveOsNotify.js",
-          "size": 3408,
-          "sha256": "1356fa417ce34e6d9ecfafce77c4bfe969b772c35082f3dab57a5b0c646e5c91"
+          "size": 3410,
+          "sha256": "f40a778feb663a337a00fb06354df5d7372836276fa4c62ff7d63ee52a066b1b"
         },
         {
           "path": "packages/shall-product/src/proactiveWebhook.js",
@@ -9647,8 +9972,8 @@
         },
         {
           "path": "packages/shall-product/src/promptSteer.js",
-          "size": 15725,
-          "sha256": "d95f3d090da3bad726023a08e95ae0f17d81d93064b664a9ceab9e6bda4fb478"
+          "size": 15712,
+          "sha256": "7d950c2ee6eb0bf83429e77d3df13b46dd185572bbd188a6277feb1e16553c3d"
         },
         {
           "path": "packages/shall-product/src/providerEvidence.js",
@@ -9677,13 +10002,13 @@
         },
         {
           "path": "packages/shall-product/src/releaseProvenance.js",
-          "size": 88001,
-          "sha256": "7a935ecb0a0dacbd96f385becb43efe068c6e5153d7df930192ed93947d0e279"
+          "size": 87913,
+          "sha256": "19245b4bafc055af24e484fb8c993fefa09a929337218a62ba50ce880bfed894"
         },
         {
           "path": "packages/shall-product/src/resourceProfiles.js",
-          "size": 53538,
-          "sha256": "4d4ece437c7e03956918aab51cfee75dc2c503a719c348bc3786651d6c51631d"
+          "size": 53544,
+          "sha256": "138ef03416d794488b1130e3e500ffcef43cfdbfa2afabd5d25e2550bebb9a81"
         },
         {
           "path": "packages/shall-product/src/resourceShares.js",
@@ -9697,8 +10022,8 @@
         },
         {
           "path": "packages/shall-product/src/runtimeDiagnostics.js",
-          "size": 110208,
-          "sha256": "8cba977b992cdc47bd2506c22bd09fd54ddf61556212c27673bbed92e09cb567"
+          "size": 110170,
+          "sha256": "2e2c816e05ad27bda2752b84591391bfc97ec5d1ebec9b113d10621f6372d016"
         },
         {
           "path": "packages/shall-product/src/sandboxWalkthrough.js",
@@ -9712,13 +10037,13 @@
         },
         {
           "path": "packages/shall-product/src/sourceToBuildManifest.js",
-          "size": 78217,
-          "sha256": "dfbd317fcd0e5a9eeac00c35a5841e1161ee03caab69a97ee7bb3cf33ba4f992"
+          "size": 78191,
+          "sha256": "948a8571503ffd9db242776bb28a5052cbf269130a0f564bfdd3dd6dd8fa4ea2"
         },
         {
           "path": "packages/shall-product/src/specs.js",
-          "size": 16170,
-          "sha256": "98e5b883fcc9de23e50a5cb307ad89dcca70b2ac5b85bd70a17e300b035000e0"
+          "size": 16157,
+          "sha256": "303d9a233ebc0d26d15f6a6e3347ee9d3d90a1a852db7fac306209901213395f"
         },
         {
           "path": "packages/shall-product/src/spendingAuthority.js",
@@ -9727,8 +10052,8 @@
         },
         {
           "path": "packages/shall-product/src/startupPolicy.js",
-          "size": 60238,
-          "sha256": "69611c22d86b965c10a3d4fae094f06b5a33e25e42e5a1f9dac86a9a04985f93"
+          "size": 60198,
+          "sha256": "cad72bb0e7c0d63e613a09b4c1d7abf8c38bda5c866f9a4c306ee4fb26ece47c"
         },
         {
           "path": "packages/shall-product/src/stopControl.js",
@@ -9827,8 +10152,8 @@
         },
         {
           "path": "packages/shall-product/test/capturePolicy.test.js",
-          "size": 67647,
-          "sha256": "173d260b6f2f5a8718cf719582d41a28b1bf1655c72ff5d25eb7359072b17ce4"
+          "size": 67651,
+          "sha256": "48bafdd4e4dc6f2aae3388a49d71e314d9800103de2279421c852d47f48bcecc"
         },
         {
           "path": "packages/shall-product/test/challenger.test.js",
@@ -9997,8 +10322,8 @@
         },
         {
           "path": "packages/shall-product/test/missionControl.test.js",
-          "size": 61659,
-          "sha256": "e365a247c9f8b7a5edd4ac15281b3fdbf0996547868f8cef535813763e035bbf"
+          "size": 61808,
+          "sha256": "5b01f15041eec268a20bb99e501f3bbdf0fc39d0faebaca6f99ca9fcce098fa6"
         },
         {
           "path": "packages/shall-product/test/missions.test.js",
@@ -10017,8 +10342,8 @@
         },
         {
           "path": "packages/shall-product/test/notificationPolicy.test.js",
-          "size": 68917,
-          "sha256": "299ed3d5b50a4fb314b08b263d57ab6415f056e7137a01013301c060b05450df"
+          "size": 68904,
+          "sha256": "f33df56bb6c24589d136c2ba0b4dcb36104691a9d5632dfd62c2629583853f70"
         },
         {
           "path": "packages/shall-product/test/offlineOutbox.test.js",
@@ -10147,8 +10472,8 @@
         },
         {
           "path": "packages/shall-product/test/releaseProvenance.test.js",
-          "size": 39547,
-          "sha256": "bb308218cdf983c62c0f7eaf2dce10703f79ba3071dce3bcf521820ad109c8a5"
+          "size": 39751,
+          "sha256": "c9f6762668e9b461124ef5416bdbcc5b234fc8ce984b5909d4c5ac46a90c5cd4"
         },
         {
           "path": "packages/shall-product/test/resourceProfiles.test.js",
@@ -10167,8 +10492,8 @@
         },
         {
           "path": "packages/shall-product/test/runtimeDiagnostics.test.js",
-          "size": 76643,
-          "sha256": "6564e17d2783beea3bb497d1f355d9b214460a4aae92267473169b7c51c7c49c"
+          "size": 77365,
+          "sha256": "f82c91f4169803cd96239356af9e6e8650c84c11cb9e992c95c8271804488f92"
         },
         {
           "path": "packages/shall-product/test/sandboxWalkthrough.test.js",
@@ -10177,8 +10502,8 @@
         },
         {
           "path": "packages/shall-product/test/sourceToBuildManifest.test.js",
-          "size": 51022,
-          "sha256": "abeb53732a27c4af9a681ee3c9894256a2483a2e838db3f041ae1a8540bf55e2"
+          "size": 51175,
+          "sha256": "5f36e742e0b70db213a7e5cc6ca0103bdb8c23de72bfc6bf59c8c0715c5d9660"
         },
         {
           "path": "packages/shall-product/test/specs.test.js",
@@ -10192,8 +10517,8 @@
         },
         {
           "path": "packages/shall-product/test/startupPolicy.test.js",
-          "size": 60956,
-          "sha256": "c8a178c0ea0cbdc7eda82e9fe1a5d5410df5cc2103a6fe626cdea06563129618"
+          "size": 61015,
+          "sha256": "23f301a6020d2f7c22c9721da6b3a92482672fe992f116017e226f9802c02a21"
         },
         {
           "path": "packages/shall-product/test/stopControl.test.js",
@@ -10277,13 +10602,13 @@
         },
         {
           "path": "packages/shall-providers/src/discovery.js",
-          "size": 33104,
-          "sha256": "593a7f19e43fdba622312ff58bfb4dbd3bff181c8c5b0d46a932f0646bb23f95"
+          "size": 33080,
+          "sha256": "c78b3a4d076f582a98905a4cabbe2d0a45862a60ec587f78bb1d169fd3805fba"
         },
         {
           "path": "packages/shall-providers/src/index.js",
-          "size": 7963,
-          "sha256": "ff2fe5aca0a303264afff0f8c3ed6cb596406ed9bda45348d1b2b134ffc49c23"
+          "size": 7965,
+          "sha256": "2d111cfcaf926fa0043427e68aa46776c30c25c0165eeba7e040aaed51707dcd"
         },
         {
           "path": "packages/shall-providers/test/customAdapters.test.js",
@@ -10312,8 +10637,8 @@
         },
         {
           "path": "packages/shall-remote/src/remoteControl.js",
-          "size": 120969,
-          "sha256": "0bc657b988ec4b600b6ab4ebf478b1bd06d16c7f4623a0d358aae0fa1fe0ee83"
+          "size": 120956,
+          "sha256": "83126406fc122f4f3a4481059ed92df4676e4e163c16a4812171ea9998006cb1"
         },
         {
           "path": "packages/shall-remote/test/remote.test.js",
@@ -10322,8 +10647,8 @@
         },
         {
           "path": "packages/shall-remote/test/remoteControl.test.js",
-          "size": 77604,
-          "sha256": "10af9fda86578c05aa9d13bd355cd8ad13b2447a39a49daafb854801f51a1d33"
+          "size": 77591,
+          "sha256": "492def762347e0d8f29f7045b49eca9515337d3218f5041d27aaf1ff1fae0462"
         },
         {
           "path": "packages/shall-remote/test/session.test.js",
@@ -10852,18 +11177,18 @@
         },
         {
           "path": "packages/shall-store/package.json",
-          "size": 509,
-          "sha256": "49c9f7c061d25cde4d23f282737e090940b386f8e91dff9b777ca86fa9d6f2ce"
+          "size": 496,
+          "sha256": "e25f1a4ffeacf4deb511c64eb042b5d9baad6373b230c94280b422c094c2cd53"
         },
         {
           "path": "packages/shall-store/src/index.js",
-          "size": 123,
-          "sha256": "b2c18a4f60ef9e77794b698f14e696ec47553c45be54c6ffaf422c609b24c2bc"
+          "size": 110,
+          "sha256": "e87db0faa1dbf8be9b93ae11ae0e6765dd66df5d0bb1fab877c4c4b02df28225"
         },
         {
           "path": "packages/shall-store/src/migrate.js",
-          "size": 1903,
-          "sha256": "109885dd74e989ee73e4980aeda0e2de83713654e7f086ed939568689151fa9e"
+          "size": 1890,
+          "sha256": "a15f16e9c5a996a4d8c3ad11a5593c082f026347b23f77ad1eb640c2c80d1867"
         },
         {
           "path": "packages/shall-store/test/store.test.js",
@@ -10877,8 +11202,8 @@
         },
         {
           "path": "packages/shall-workforce/src/catalogue.js",
-          "size": 17913,
-          "sha256": "9bf3207b8a988abc4ef064311a5f64c56bd20a5a260fa4e13f56e08c75b79996"
+          "size": 17900,
+          "sha256": "ff9cfab40dc66d50fdc76930af601bb371dea06cd1f30e2a70059659df9b002f"
         },
         {
           "path": "packages/shall-workforce/src/index.js",
@@ -10892,8 +11217,8 @@
         },
         {
           "path": "packaging/macos/README.md",
-          "size": 4505,
-          "sha256": "60f85dc3f2811913369b2db68e7b78375b8a7abb9184ae28378ea2594a786c71"
+          "size": 4475,
+          "sha256": "05d05b323904c2753b308cd9b2dfc9a6de61b75bb2506f3e0901f5f71a6be72d"
         },
         {
           "path": "packaging/macos/Shall Control Center.app/Contents/Info.plist",
@@ -10917,8 +11242,8 @@
         },
         {
           "path": "packaging/windows/README.md",
-          "size": 7889,
-          "sha256": "50e3fa5314a63080b313bf30facb7b60b9a9c07242d1f072d3d20b64f83fce82"
+          "size": 8066,
+          "sha256": "a9751bc293a27935c1d623768feb09fffa6674840fe2005b154c9b0a5b99e2f9"
         },
         {
           "path": "packaging/windows/launch.cmd",
@@ -10967,8 +11292,8 @@
         },
         {
           "path": "scripts/branding/allowlist.json",
-          "size": 1569,
-          "sha256": "f1170570ffff849fb5616d2f22e2db31750392416d23a0f911d20ec772755fed"
+          "size": 148513,
+          "sha256": "a0787ba6925aeadfd94a402a308d462517380e8c02a9ecde40cdfba8742e1ef3"
         },
         {
           "path": "scripts/branding/check-legacy-branding.mjs",
@@ -10977,8 +11302,8 @@
         },
         {
           "path": "scripts/branding/generate-brand-assets.mjs",
-          "size": 27859,
-          "sha256": "6f3bce2adfe34cb789e3aa6eb52dbeaaa347e0d5e778c00518f268eccae1469b"
+          "size": 49907,
+          "sha256": "aaff0a1a864c86588445ba55e1eba2360b6c517a0b7df7bd9ca49e6c2d48434e"
         },
         {
           "path": "scripts/build-brand-assets.mjs",
@@ -11097,13 +11422,13 @@
         },
         {
           "path": "scripts/install-macos-app.sh",
-          "size": 9317,
-          "sha256": "4602efea40e7d5d7440f544baa60a3b789a20932c0a2a77b2e6c811c09b6a79f"
+          "size": 9306,
+          "sha256": "2dc78b4d8a94e7c63154724a89e61659a46f231c76a8a15931e11c8218729f49"
         },
         {
           "path": "scripts/local/README.md",
-          "size": 21651,
-          "sha256": "d0f765ccb0b41ea1fd54385430699aef3c0e5cef95870cef1a721a6ffce7a405"
+          "size": 21669,
+          "sha256": "aaa5dff6c85b2b2a4a8a5181b50a0510bb41e29d62b36b6c7303aee5539eae7a"
         },
         {
           "path": "scripts/local/l4-container.sh",
@@ -11142,8 +11467,8 @@
         },
         {
           "path": "scripts/package-macos-dmg.sh",
-          "size": 12842,
-          "sha256": "ae203147ef3da9debb233756d8ffc5858dbde2790ccf5d3cda9f38d0768eaca8"
+          "size": 12895,
+          "sha256": "e58443a1518db0f01177fdf2bddde2e30d0beb948ded4345d0b3f0728d4afebf"
         },
         {
           "path": "scripts/pilot-extended.mjs",
@@ -11334,7 +11659,7 @@
         "evidence": null
       }
     ],
-    "assembledAt": "2026-12-24T21:45:12.000Z",
+    "assembledAt": "2026-12-24T22:37:00.000Z",
     "releaseGate": {
       "status": "blocked",
       "blocks": [
@@ -11396,14 +11721,14 @@
         }
       ]
     },
-    "digest": "sha256:2d08868eb3eaa67d1763ce50c2fb768e2ff593afdf646f7588e55e981f7c72a2"
+    "digest": "sha256:e7079fdb7d44ebce0c61e767f6f4600ac6058d5b0195dee511d8b244c75b26e7"
   },
   "validation": {
     "schema": "shall.sourceToBuildManifest.validation.v1",
     "version": 1,
     "manifestSchema": "shall.sourceToBuildManifest.v1",
-    "manifestDigest": "sha256:2d08868eb3eaa67d1763ce50c2fb768e2ff593afdf646f7588e55e981f7c72a2",
-    "recomputedDigest": "sha256:2d08868eb3eaa67d1763ce50c2fb768e2ff593afdf646f7588e55e981f7c72a2",
+    "manifestDigest": "sha256:e7079fdb7d44ebce0c61e767f6f4600ac6058d5b0195dee511d8b244c75b26e7",
+    "recomputedDigest": "sha256:e7079fdb7d44ebce0c61e767f6f4600ac6058d5b0195dee511d8b244c75b26e7",
     "digestValid": true,
     "valid": false,
     "gateStatus": "blocked",
@@ -11533,8 +11858,8 @@
   },
   "summary": {
     "manifestSchema": "shall.sourceToBuildManifest.v1",
-    "manifestDigest": "sha256:2d08868eb3eaa67d1763ce50c2fb768e2ff593afdf646f7588e55e981f7c72a2",
-    "recomputedDigest": "sha256:2d08868eb3eaa67d1763ce50c2fb768e2ff593afdf646f7588e55e981f7c72a2",
+    "manifestDigest": "sha256:e7079fdb7d44ebce0c61e767f6f4600ac6058d5b0195dee511d8b244c75b26e7",
+    "recomputedDigest": "sha256:e7079fdb7d44ebce0c61e767f6f4600ac6058d5b0195dee511d8b244c75b26e7",
     "digestValid": true,
     "valid": false,
     "gateStatus": "blocked",
@@ -11567,14 +11892,14 @@
       "node_modules/",
       "reports/"
     ],
-    "trackedPathCount": 3495,
+    "trackedPathCount": 3588,
     "excludedTrackedFileCounts": {
-      "reports": 1353,
+      "reports": 1381,
       "node_modules": 0,
       "dotGit": 0
     },
-    "includedFileCount": 2141,
-    "includedTotalBytes": 68408169,
+    "includedFileCount": 2206,
+    "includedTotalBytes": 68993085,
     "skippedNonRegular": [
       {
         "path": "vendor/cezar",
