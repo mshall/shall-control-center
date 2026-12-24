@@ -4,6 +4,7 @@
 > **Scope:** `scripts/branding/check-legacy-branding.mjs`, `scripts/branding/allowlist.json`, `apps/local-runtime/test/vanthor-brand-guard.test.js`, this record; integration edits only in `scripts/local/pipeline.mjs` and `apps/local-runtime/test/v10-local-pipeline.test.js`.
 > **Isolation:** local-only; no push, PR, merge, fetch, GitHub call, Kiorly, network, credentials, Keychain, live data, deploy or spend. Base `ceec52326149c96ffb39345fc14c515e673fa40d`, branch `swarm/vanthor-brand-guard`, worktree `.worktrees/worker-707-brand-guard`.
 > **Headline:** a dependency-free local guard now detects the retired product identity in tracked text files, requires reviewed exact-path exceptions, and reports the real baseline — **4060 findings in 527 files: 4024 unallowed, 36 allowlisted**. The guard exits 1 on this repository; migration is intentionally incomplete and no broad allowlist was added.
+> **Follow-up (2026-12-25):** `VANTHOR-HISTORICAL-ALLOWLIST` added 198 reviewed historical-evidence entries (BG-003..BG-200) under [vanthor-historical-allowlist-policy.md](./vanthor-historical-allowlist-policy.md). Current guard result: exit 1, 4,125 findings — 2,891 allowlisted, 1,234 unallowed in 326 files; 200 entries, 0 errors, 0 unused. The baseline below is the original build snapshot and is superseded for counts.
 
 ## What was added
 
@@ -178,3 +179,19 @@ Combined run of both focused test files: **24 tests, 24 pass, 0 fail**. The base
 - **Exception scope:** an allowlist entry is exact-file (+ optional variant shape), not line-range scoped; reviewers must prefer migration and should never allowlist a whole large file to hide partial migration.
 - **No auto-fix**, no baseline write, no CI workflow change, no push/PR/merge, no network/credentials/Keychain/live data/deploy/spend.
 - Promotion of the advisory L0 step to a blocking gate is intentionally deferred until the baseline is drained; `--check` is the strict local gate available now.
+
+## Follow-up — VANTHOR-HISTORICAL-ALLOWLIST (2026-12-25)
+
+Reviewed historical-evidence entries were added under [vanthor-historical-allowlist-policy.md](./vanthor-historical-allowlist-policy.md). The baseline above is the original build snapshot; the current ledger is:
+
+| Measure | After follow-up |
+|---|---:|
+| allowlist entries | 200 (BG-001, BG-002 preserved; BG-003..BG-200 historical-evidence) |
+| matched / unused / errors / expired | 200 / 0 / 0 / 0 |
+| findings / allowlisted / unallowed | 4,125 / 2,891 / 1,234 |
+| files with unallowed findings | 326 |
+| guard exit code | 1 |
+
+- **New scope (198 files / 2,855 findings):** `reports/evidence/**` (82 files), `reports/*.md` (4), `reports/screenshots/phase2-visual-qa.json` (1, lead-approved), 21 dated `docs/implementation/*.md` audit/evidence snapshots (56 findings), and 90 historical `docs/implementation/workstreams/*.md` logs (624 findings). All are `category: historical-evidence`, `owner: Lead`, low-risk wording, `migrationStrategy: preserve historical evidence; do not rewrite`, exact path only, no variant/expires.
+- **Kept unallowed:** 38 current/uncertain implementation docs (167 findings) plus guides/help/evaluation, product/source/tests/scripts/packaging/root metadata. In particular `CURRENT_CHECKPOINT.md` and `MASTER_SPECIFICATION.md` are NOT allowlisted and still need migration. Full exclusions are listed in the policy record.
+- No guard-script or schema change was required; no product, guide or source file was allowlisted. Verification and residual bucket counts are in the policy record.
