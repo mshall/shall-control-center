@@ -52,6 +52,7 @@ export const RESTORE_DRILL_RUNTIME_STATES = Object.freeze([
   'dropped_replay',
 ]);
 export const RESTORE_DRILL_HARDENING_SCHEMA = 'shall.isolated-full-restore.hardening.v1';
+export const RESTORE_DRILL_GOAL_APPROVAL_RECONCILIATION_SCHEMA = 'shall.isolated-full-restore.goal-approval-reconciliation.v1';
 export const RESTORE_DRILL_HARDENING_TABLES = Object.freeze([
   'schedules',
   'schedule_runs',
@@ -268,6 +269,8 @@ const ISSUE_SUFFIXES = Object.freeze({
   RUNTIME_STATE_INVALID: 'runtime_state_invalid',
   HARDENING_EVIDENCE_INVALID: 'hardening_evidence_invalid',
   GOAL_APPROVALS_PENDING_OWNER_RECONCILIATION: 'goal_approvals_pending_owner_reconciliation',
+  GOAL_APPROVAL_RECONCILIATION_MISSING: 'goal_approval_reconciliation_missing',
+  GOAL_APPROVAL_RECONCILIATION_INVALID: 'goal_approval_reconciliation_invalid',
   SCHEDULE_ENABLED: 'schedule_enabled',
   SCHEDULE_NEXT_RUN: 'schedule_next_run',
   DEVICE_TRUSTED: 'device_trusted',
@@ -2151,17 +2154,18 @@ function checkRuntime(input, add) {
 /**
  * goal_approvals is append-only by schema triggers (no restore mutation).
  * The service verifier re-derives this reconciliation fact from the restored
- * DB and seals it in the runtime manifest. When the latest decision for any
- * (goal, revision_hash, scope) of a PAUSED goal's CURRENT revision is
- * 'approved', an explicit owner resume/complete would still satisfy the
- * GoalService approval gate: the drill must block instead of claiming pass.
+ * DB and seals it in the runtime manifest. The fact is REQUIRED evidence:
+ * omitting or malforming it adds an explicit blocker (fail closed). When the
+ * latest decision for any (goal, revision_hash, scope) of ANY goal's CURRENT
+ * revision is 'approved', an explicit owner transition could still satisfy the
+ * GoalService approval gate (draft activate, archive/restore, paused resume,
+ * verifying complete): the drill must block instead of claiming pass.
  */
 function checkGoalApprovalReconciliation(input, add) {
   const facts = isPlainObject(input) ? input.goalApprovalReconciliation : undefined;
   if (facts === undefined || facts === null) {
-    // Direct/older evaluator inputs do not carry the sealed reconciliation
-    // facts; the service adapter forwards them whenever the verified runtime
-    // manifest is present. No goal-approval claim is made here in that case.
+    add(I.GOAL_APPROVAL_RECONCILIATION_MISSING,
+      'goalApprovalReconciliation evidence is required; a restore without the verified goal-approval reconciliation fact cannot pass', {});
     return {
       evaluated: false,
       pendingOwnerReconciliation: null,
@@ -2169,11 +2173,18 @@ function checkGoalApprovalReconciliation(input, add) {
       pendingGoalIds: [],
     };
   }
+  const validPendingGoals = Array.isArray(facts?.pendingGoals)
+    && facts.pendingGoals.every((entry) => isPlainObject(entry)
+      && isNonEmptyString(entry.goalId)
+      && (entry.scopes === undefined
+        || (Array.isArray(entry.scopes) && entry.scopes.every((scope) => isNonEmptyString(scope)))))
   if (!isPlainObject(facts)
+    || facts.schema !== RESTORE_DRILL_GOAL_APPROVAL_RECONCILIATION_SCHEMA
     || typeof facts.pendingOwnerReconciliation !== 'boolean'
     || !isSafeNonNegativeInteger(facts.pendingDecisions)
-    || !Array.isArray(facts.pendingGoals)) {
-    add(I.GOAL_APPROVALS_PENDING_OWNER_RECONCILIATION,
+    || !Array.isArray(facts.pendingGoals)
+    || !validPendingGoals) {
+    add(I.GOAL_APPROVAL_RECONCILIATION_INVALID,
       'goal-approval reconciliation facts are malformed; no pass is claimed', {});
     return {
       evaluated: false,
@@ -2193,7 +2204,7 @@ function checkGoalApprovalReconciliation(input, add) {
     || facts.pendingDecisions > 0 || pendingGoalIds.length > 0;
   if (pending) {
     add(I.GOAL_APPROVALS_PENDING_OWNER_RECONCILIATION,
-      `restored append-only goal_approvals still hold approved decision(s) for the current revision of ${pendingGoalIds.length} paused goal(s); explicit owner reconciliation is required before this restore can pass`, {
+      `restored append-only goal_approvals still hold approved decision(s) for the current revision of ${pendingGoalIds.length} goal(s); explicit owner reconciliation is required before this restore can pass`, {
         pendingDecisions: facts.pendingDecisions,
         pendingGoalIds,
       });

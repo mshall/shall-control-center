@@ -131,7 +131,11 @@ function rowsFrom(db, table) {
   return db.prepare(`SELECT * FROM "${table}"`).all().map((row) => ({ ...row }));
 }
 
-function createFixture(t, { withPendingApproval = true } = {}) {
+function createFixture(t, {
+  withPendingApproval = true,
+  withDraftDispatchApproval = false,
+  terminalApprovalDecision = 'approved',
+} = {}) {
   const root = mkdtempSync(join(tmpdir(), 'shall-w693-f4-residual-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const live = join(root, 'live-data');
@@ -280,9 +284,11 @@ function createFixture(t, { withPendingApproval = true } = {}) {
   assert.equal(new GameStudioService(db).getMonetization('gp1').sandboxEnabled, true, 'source sandbox is enabled');
   assert.equal(gatherCandidates(db).providers.length, 1, 'source has one authenticated provider candidate');
 
-  // Goals: one paused goal with an approved current-revision resume approval
-  // (the blocker case); plus rejected, terminal and old-revision approvals that
-  // are inert and must NOT be flagged.
+  // Goals: paused approved resume (blocker), draft approved dispatch
+  // (W694-F1: GoalService.activate() skips the approval preflight), a terminal
+  // goal with an approved decision reachable via archive()/restore()/resume(),
+  // a rejected decision, and an approved decision on an OLD revision (hash
+  // mismatch — still inert).
   const goals = new GoalService(db, { now: () => AT });
   let gated = null;
   if (withPendingApproval) {
@@ -290,6 +296,16 @@ function createFixture(t, { withPendingApproval = true } = {}) {
     goals.activate({ goalId: gated.id, actorId: 'u1' });
     goals.pause({ goalId: gated.id, actorId: 'u1' });
     goals.approve({ goalId: gated.id, actorId: 'u1', scope: 'resume', decision: 'approved', note: 'SYNTH_W693_PRIOR_APPROVAL_NOTE' });
+  }
+  let draftGoal = null;
+  if (withDraftDispatchApproval) {
+    draftGoal = goals.create(goalInput('Synthetic draft dispatch-gated goal', {
+      approvalPolicy: { mode: 'owner', approvers: [], requiredFor: ['dispatch'] },
+    }));
+    goals.approve({
+      goalId: draftGoal.id, actorId: 'u1', scope: 'dispatch', decision: 'approved',
+      note: 'SYNTH_W694_DRAFT_DISPATCH',
+    });
   }
   const rejectedGoal = goals.create(goalInput('Synthetic rejected-approval goal'));
   goals.activate({ goalId: rejectedGoal.id, actorId: 'u1' });
@@ -299,7 +315,7 @@ function createFixture(t, { withPendingApproval = true } = {}) {
   const terminalGoal = goals.create(goalInput('Synthetic terminal-goal approval'));
   goals.activate({ goalId: terminalGoal.id, actorId: 'u1' });
   goals.pause({ goalId: terminalGoal.id, actorId: 'u1' });
-  goals.approve({ goalId: terminalGoal.id, actorId: 'u1', scope: 'resume', decision: 'approved', note: 'SYNTH_W693_TERMINAL' });
+  goals.approve({ goalId: terminalGoal.id, actorId: 'u1', scope: 'resume', decision: terminalApprovalDecision, note: 'SYNTH_W693_TERMINAL' });
   db.prepare("UPDATE goals SET state = 'completed' WHERE id = ?").run(terminalGoal.id);
 
   const oldRevisionGoal = goals.create(goalInput('Synthetic old-revision approval'));
@@ -321,7 +337,8 @@ function createFixture(t, { withPendingApproval = true } = {}) {
   db.close();
   return {
     root, live, outDir, dbPath, sourceAll, sourceApprovalsBefore, sourceTriggers,
-    gated: gated ? gated.id : null, rejectedGoal: rejectedGoal.id, terminalGoal: terminalGoal.id,
+    gated: gated ? gated.id : null, draftGoal: draftGoal ? draftGoal.id : null,
+    rejectedGoal: rejectedGoal.id, terminalGoal: terminalGoal.id,
     oldRevisionGoal: oldRevisionGoal.id,
   };
 }
@@ -358,7 +375,13 @@ test('R02-W581-F4-RESIDUAL: 39-table policy hardens the 13 residual authority/cl
     'append-only goal_approvals must never be in the hardening policy');
   assert.equal(RESTORE_DRILL_HARDENING_TABLES.includes('goal_approvals'), false);
 
-  const fixture = createFixture(t);
+  const fixture = createFixture(t, { withDraftDispatchApproval: true });
+  const expectedPendingIds = [fixture.gated, fixture.draftGoal, fixture.terminalGoal].sort();
+  const expectedPendingGoals = [
+    { goalId: fixture.gated, scopes: ['resume'] },
+    { goalId: fixture.draftGoal, scopes: ['dispatch'] },
+    { goalId: fixture.terminalGoal, scopes: ['resume'] },
+  ].sort((a, b) => (a.goalId < b.goalId ? -1 : a.goalId > b.goalId ? 1 : 0));
   const sourceBefore = prepareManifest(fixture, {
     profileId: 'w693-source', path: realpathSync(fixture.live), dbPath: fixture.dbPath, isolated: false,
   });
@@ -537,7 +560,7 @@ test('R02-W581-F4-RESIDUAL: 39-table policy hardens the 13 residual authority/cl
     // --- goal_approvals is append-only and byte-identical -------------------------
     assert.deepEqual(after.goal_approvals, fixture.sourceAll.goal_approvals);
     assert.equal(after.goal_approvals.length, fixture.sourceApprovalsBefore);
-    assert.equal(after.goal_approvals.length, 4);
+    assert.equal(after.goal_approvals.length, 5);
     assert.equal(targetDb.prepare(
       "SELECT COUNT(*) AS c FROM sqlite_master WHERE type='trigger' AND tbl_name='goal_approvals'",
     ).get().c, fixture.sourceTriggers);
@@ -553,6 +576,15 @@ test('R02-W581-F4-RESIDUAL: 39-table policy hardens the 13 residual authority/cl
       row.goal_id === fixture.gated && row.version === gatedGoal.current_revision);
     assert.equal(gatedRevision.content_hash,
       after.goal_approvals.find((row) => row.goal_id === fixture.gated).revision_hash);
+    // W694-F1: the draft goal stays draft after restore and its approved
+    // dispatch decision is current for the draft's current revision.
+    const draftGoal = after.goals.find((row) => row.id === fixture.draftGoal);
+    assert.equal(draftGoal.state, 'draft');
+    const draftRevision = after.goal_revisions.find((row) =>
+      row.goal_id === fixture.draftGoal && row.version === draftGoal.current_revision);
+    assert.equal(draftRevision.content_hash,
+      after.goal_approvals.find((row) => row.goal_id === fixture.draftGoal).revision_hash);
+    assert.equal(after.goals.find((row) => row.id === fixture.terminalGoal).state, 'completed');
   } finally {
     targetDb.close();
   }
@@ -561,9 +593,9 @@ test('R02-W581-F4-RESIDUAL: 39-table policy hardens the 13 residual authority/cl
   const reconciliation = report.goalApprovalReconciliation;
   assert.equal(reconciliation.schema, ISOLATED_RESTORE_GOAL_APPROVAL_RECONCILIATION_SCHEMA);
   assert.equal(reconciliation.pendingOwnerReconciliation, true);
-  assert.equal(reconciliation.pendingDecisions, 1);
-  assert.deepEqual(reconciliation.pendingGoals, [{ goalId: fixture.gated, scopes: ['resume'] }]);
-  assert.equal(report.runtimeManifest.goalApprovalReconciliation.pendingDecisions, 1);
+  assert.equal(reconciliation.pendingDecisions, 3);
+  assert.deepEqual(reconciliation.pendingGoals, expectedPendingGoals);
+  assert.equal(report.runtimeManifest.goalApprovalReconciliation.pendingDecisions, 3);
   const readOnlyDb = new DatabaseSync(targetDbPath, { readOnly: true });
   try {
     const derived = readRestoredGoalApprovalReconciliation(readOnlyDb);
@@ -616,12 +648,28 @@ test('R02-W581-F4-RESIDUAL: 39-table policy hardens the 13 residual authority/cl
 
     // This proves WHY the restore-drill blocker is required: the immutable
     // approved decision still satisfies the goal approval gate after an explicit
-    // owner resume (mutating only this probe copy, never the sealed target).
+    // owner transition (mutating only this probe copy, never the sealed target).
     const restoredGoals = new GoalService(probe, { now: () => new Date(EVAL_NOW) });
+    // W694-F1 draft path: activate() does not run the approval preflight and
+    // claimDispatch() then accepts the old approved dispatch decision.
+    assert.equal(restoredGoals.get({ goalId: fixture.draftGoal, actorId: 'u1' }).state, 'draft');
+    assert.equal(restoredGoals.activate({ goalId: fixture.draftGoal, actorId: 'u1' }).state, 'active');
+    const draftClaim = restoredGoals.claimDispatch({ goalId: fixture.draftGoal, actorId: 'u1' });
+    assert.equal(draftClaim.claimed, true, 'residual: a draft activates and claims with the old approval');
+    // Paused path.
     assert.equal(restoredGoals.get({ goalId: fixture.gated, actorId: 'u1' }).state, 'paused');
     const dry = restoredGoals.dryRunResume({ goalId: fixture.gated, actorId: 'u1' });
     assert.equal(dry.eligible, true, 'residual: the approved decision still satisfies the resume gate');
     assert.equal(restoredGoals.resume({ goalId: fixture.gated, actorId: 'u1' }).state, 'active');
+    // Completed path: archive() accepts any non-deleted state, restore() lands
+    // in paused, then resume() accepts the old approved resume decision.
+    assert.equal(restoredGoals.get({ goalId: fixture.terminalGoal, actorId: 'u1' }).state, 'completed');
+    restoredGoals.archive({ goalId: fixture.terminalGoal, actorId: 'u1' });
+    restoredGoals.restore({ goalId: fixture.terminalGoal, actorId: 'u1' });
+    assert.equal(restoredGoals.get({ goalId: fixture.terminalGoal, actorId: 'u1' }).state, 'paused');
+    const terminalDry = restoredGoals.dryRunResume({ goalId: fixture.terminalGoal, actorId: 'u1' });
+    assert.equal(terminalDry.eligible, true, 'residual: a completed goal can archive/restore and reuse its approval');
+    assert.equal(restoredGoals.resume({ goalId: fixture.terminalGoal, actorId: 'u1' }).state, 'active');
   } finally {
     probe.close();
   }
@@ -646,12 +694,12 @@ test('R02-W581-F4-RESIDUAL: 39-table policy hardens the 13 residual authority/cl
   assert.equal(evaluation.report.verdict, 'blocked');
   assert.equal(evaluation.report.ok, false);
   assert.deepEqual(evaluation.report.blockers.map((blocker) => blocker.code), [PENDING_BLOCKER_CODE]);
-  assert.equal(evaluation.report.blockers[0].details.pendingDecisions, 1);
-  assert.deepEqual(evaluation.report.blockers[0].details.pendingGoalIds, [fixture.gated]);
+  assert.equal(evaluation.report.blockers[0].details.pendingDecisions, 3);
+  assert.deepEqual(evaluation.report.blockers[0].details.pendingGoalIds, expectedPendingIds);
   assert.equal(evaluation.report.checks.goalApprovals.ok, false);
   assert.equal(evaluation.report.checks.goalApprovals.evaluated, true);
-  assert.equal(evaluation.report.checks.goalApprovals.pendingDecisions, 1);
-  assert.deepEqual(evaluation.report.checks.goalApprovals.pendingGoalIds, [fixture.gated]);
+  assert.equal(evaluation.report.checks.goalApprovals.pendingDecisions, 3);
+  assert.deepEqual(evaluation.report.checks.goalApprovals.pendingGoalIds, expectedPendingIds);
   assert.equal(evaluation.input.goalApprovalReconciliation.pendingOwnerReconciliation, true);
   assert.equal(evaluation.report.checks.data.hardening.rowsChanged, 20);
   assert.equal(evaluation.input.hardening.transformations.length, 14);
@@ -678,10 +726,10 @@ test('R02-W581-F4-RESIDUAL: 39-table policy hardens the 13 residual authority/cl
   assert.equal(tamperCheck.goalApprovalReconciliation, null);
 });
 
-test('R02-W581-F4-RESIDUAL: rejected / terminal / old-revision goal approvals do not block; a clean drill passes with goalApprovals evaluated and zero pending', {
+test('R02-W581-F4-RESIDUAL: rejected and old-revision goal approvals do not block; a clean drill passes with goalApprovals evaluated and zero pending', {
   timeout: 300_000,
 }, async (t) => {
-  const fixture = createFixture(t, { withPendingApproval: false });
+  const fixture = createFixture(t, { withPendingApproval: false, terminalApprovalDecision: 'rejected' });
   assert.equal(fixture.gated, null);
   const sourceBefore = prepareManifest(fixture, {
     profileId: 'w693-passer-source', path: realpathSync(fixture.live), dbPath: fixture.dbPath, isolated: false,
@@ -702,7 +750,7 @@ test('R02-W581-F4-RESIDUAL: rejected / terminal / old-revision goal approvals do
   assert.equal(report.goalApprovalReconciliation.pendingDecisions, 0);
   assert.deepEqual(report.goalApprovalReconciliation.pendingGoals, []);
   assert.equal(report.hardening.totals.tablesInPolicy, 39);
-  // The rejected/terminal/old-revision approval rows still exist untouched.
+  // The rejected (paused + terminal) and old-revision approval rows still exist untouched.
   assert.equal(fixture.sourceApprovalsBefore, 3);
 
   const receipts = readReceipts(targetDir);
@@ -756,6 +804,101 @@ test('R02-W581-F4-RESIDUAL: rejected / terminal / old-revision goal approvals do
     assert.equal(entry.changedCount, 0, `${entry.table} is idempotent on the second generation`);
   }
   assert.equal(second.hardening.byteDelta, 0);
+});
+
+test('W694-F1: a draft goal with an approved current-revision dispatch decision blocks the restore drill; activate + claimDispatch would otherwise succeed', {
+  timeout: 300_000,
+}, async (t) => {
+  const fixture = createFixture(t, {
+    withPendingApproval: false, withDraftDispatchApproval: true, terminalApprovalDecision: 'rejected',
+  });
+  assert.equal(fixture.gated, null);
+  const sourceBefore = prepareManifest(fixture, {
+    profileId: 'w694-draft-source', path: realpathSync(fixture.live), dbPath: fixture.dbPath, isolated: false,
+  });
+  const archive = createFullDatabaseBackup({
+    dbPath: fixture.dbPath, dataDir: fixture.live, outDir: fixture.outDir,
+    passphrase: PASSPHRASE, security: SECURITY, now: new Date(BACKUP_ISO),
+  });
+  const verifiedBackup = verifyFullDatabaseBackup({ archivePath: archive.archivePath, passphrase: PASSPHRASE });
+  assert.equal(verifiedBackup.ok, true);
+  const targetDir = join(fixture.root, 'restore-target-draft');
+  const restored = restoreFullDatabaseBackup({
+    archivePath: archive.archivePath, passphrase: PASSPHRASE, targetDir,
+    liveDataDir: fixture.live, confirm: true, currentSecurity: SECURITY, now: new Date(RESTORE_ISO),
+  });
+  assert.equal(restored.ok, true);
+  const report = readReport(targetDir);
+  assert.equal(report.goalApprovalReconciliation.pendingOwnerReconciliation, true);
+  assert.equal(report.goalApprovalReconciliation.pendingDecisions, 1);
+  assert.deepEqual(report.goalApprovalReconciliation.pendingGoals,
+    [{ goalId: fixture.draftGoal, scopes: ['dispatch'] }]);
+  assert.deepEqual(report.runtimeManifest.goalApprovalReconciliation, report.goalApprovalReconciliation);
+
+  const targetDbPath = join(targetDir, 'shall-control-center.db');
+  const readOnly = new DatabaseSync(targetDbPath, { readOnly: true });
+  try {
+    const draft = readOnly.prepare('SELECT state FROM goals WHERE id = ?').get(fixture.draftGoal);
+    assert.equal(draft.state, 'draft', 'the goals hardening rule leaves draft goals untouched');
+    const approval = readOnly.prepare(
+      "SELECT decision, scope, revision_hash FROM goal_approvals WHERE goal_id = ? ORDER BY rowid DESC LIMIT 1",
+    ).get(fixture.draftGoal);
+    assert.equal(approval.decision, 'approved');
+    assert.equal(approval.scope, 'dispatch');
+    const revision = readOnly.prepare(
+      `SELECT r.content_hash FROM goal_revisions r JOIN goals g ON g.id = r.goal_id
+       WHERE g.id = ? AND r.version = g.current_revision`,
+    ).get(fixture.draftGoal);
+    assert.equal(approval.revision_hash, revision.content_hash, 'the approved decision is current for the draft');
+  } finally {
+    readOnly.close();
+  }
+
+  const receipts = readReceipts(targetDir);
+  const sourceAfter = prepareManifest(fixture, {
+    profileId: 'w694-draft-source', path: realpathSync(fixture.live), dbPath: fixture.dbPath, isolated: false,
+  });
+  const targetAfter = prepareManifest(fixture, {
+    profileId: 'w694-draft-target', path: realpathSync(targetDir), dbPath: targetDbPath, isolated: true,
+  });
+  const evaluation = evaluateServiceRestoreEvidence({
+    report, receipts, verifiedBackup, sourceBefore, sourceAfter,
+    targetBefore: {
+      profile: { profileId: 'w694-draft-target', path: realpathSync(targetDir) },
+      isolated: true, files: [], data: { tables: [] },
+    },
+    targetAfter,
+    sourceProfileId: 'w694-draft-source', targetProfileId: 'w694-draft-target',
+    planId: 'w694-v10-r02-w581-f4-draft-approval',
+    expectedSchema: expectedSchema(), targetDir, passphrase: PASSPHRASE,
+  }, { now: EVAL_NOW });
+  assert.equal(evaluation.report.verdict, 'blocked', JSON.stringify(evaluation.report.blockers));
+  assert.equal(evaluation.report.ok, false);
+  assert.deepEqual(evaluation.report.blockers.map((blocker) => blocker.code), [PENDING_BLOCKER_CODE]);
+  assert.equal(evaluation.report.blockers[0].details.pendingDecisions, 1);
+  assert.deepEqual(evaluation.report.blockers[0].details.pendingGoalIds, [fixture.draftGoal]);
+  assert.equal(evaluation.report.checks.goalApprovals.evaluated, true);
+  assert.equal(evaluation.report.checks.goalApprovals.ok, false);
+  assert.equal(evaluation.report.checks.goalApprovals.pendingDecisions, 1);
+  assert.deepEqual(evaluation.report.checks.goalApprovals.pendingGoalIds, [fixture.draftGoal]);
+  assert.equal(evaluation.input.goalApprovalReconciliation.pendingOwnerReconciliation, true);
+
+  // On a writable copy (never the sealed target): GoalService.activate() does
+  // not run the approval preflight, then claimDispatch() accepts the old
+  // approved dispatch decision — why the drill must block this draft restore.
+  const probePath = join(fixture.root, 'draft-probe.sqlite');
+  copyFileSync(targetDbPath, probePath);
+  const probe = new DatabaseSync(probePath);
+  try {
+    const goals = new GoalService(probe, { now: () => new Date(EVAL_NOW) });
+    assert.equal(goals.get({ goalId: fixture.draftGoal, actorId: 'u1' }).state, 'draft');
+    assert.equal(goals.activate({ goalId: fixture.draftGoal, actorId: 'u1' }).state, 'active');
+    const claim = goals.claimDispatch({ goalId: fixture.draftGoal, actorId: 'u1' });
+    assert.equal(claim.claimed, true, 'residual: draft activate + claimDispatch succeeds with the old approval');
+    assert.equal(claim.round, 1);
+  } finally {
+    probe.close();
+  }
 });
 
 test('R02-W581-F4-RESIDUAL: a new-rule SQL abort and an invariant re-open both fail closed, roll back and publish no target', {

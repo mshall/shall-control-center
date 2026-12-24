@@ -9,6 +9,10 @@
 > unchanged; ledger/CP/R01/UX/help/pins untouched; no GO / R02-C4 qualification.
 > No full `npm test`, no browser, no Keychain/SecureStore/credentials, no real account/device/
 > network/deployment/spend was used.
+>
+> **Audit follow-up (W694):** independent audit of `80934839` = `PASS_WITH_FINDINGS` — W694-F1
+> (Medium) and W694-F2 (Low) are fixed on top of it in this same branch/worktree; W581-F4 stays
+> OPEN pending re-audit. See §2.1/§2.2/§5.3.
 
 **Task:** `R02-W581-F4-RESIDUAL` · **Worker:** `w693-r02-f4-residual`
 **Branch:** `swarm/r02-f4-residual-residual` · **Base:** `c55aa2f493db8e9d8ea074167ade044482f08704`
@@ -66,13 +70,25 @@ the latest decision for `(goal_id, revision_hash, scope)`).
 `readRestoredGoalApprovalReconciliation(db)` in `isolatedRestoreService.js` (schema
 `shall.isolated-full-restore.goal-approval-reconciliation.v1`) mirrors that gate exactly:
 
-- a paused goal (`goals.state='paused'`) whose current revision row
+- **ANY goal state** (no state filter) whose current revision row
   (`goal_revisions.version = goals.current_revision`) has a `goal_approvals.revision_hash` equal
   to its `content_hash`;
 - for each `(goal_id, revision_hash, scope)`, only the **latest** decision by `rowid` is read
   (same ordering as `GoalService.#latestApproval`);
-- only `decision='approved'` rows count. A latest rejection, an old-revision approval (hash
-  mismatch), or a terminal goal's approval does not.
+- only `decision='approved'` rows count. A latest rejection or an old-revision approval (hash
+  mismatch) does not.
+
+**W694-F1 (Medium) fix — no state filter.** The first revision filtered `goals.state='paused'`.
+The audit showed a **draft** goal can legally hold an approved current-revision `dispatch`
+decision (approve() accepts any non-terminal goal); after restore it stays draft, the fact
+reported 0, the drill passed, and on a writable copy `GoalService.activate()` (which does not
+run the approval preflight) followed by `claimDispatch()` succeeded with the old approval. The
+same reachability exists from every other state: `archive()` accepts any non-deleted state,
+`restore()` returns archived/deleted goals to paused, and `resume()` then accepts a current
+approved resume decision. The query is therefore state-independent; pendingGoals/goalIds now
+report draft/paused/completed/etc. goals alike. The probe copy in the main test still proves the
+old approval would satisfy `activate()→claimDispatch()` (draft) and
+`archive()→restore()→resume()` (completed) — which is exactly why the restore-drill blocks them.
 
 The deterministic fact object carries
 `{ schema, pendingOwnerReconciliation: boolean, pendingDecisions: number,
@@ -93,6 +109,15 @@ pendingGoals: [{ goalId, scopes }], policy }` (no approver PII).
   non-zero) it adds issue code
   `restoreDrill/goal_approvals_pending_owner_reconciliation`, so the evaluator report is
   `verdict: 'blocked'`, `ok: false` — not a silent pass.
+- **W694-F2 (Low) fix — the fact is REQUIRED evidence.** A bare `evaluateRestoreRehearsal(input)`
+  that omitted `goalApprovalReconciliation` used to evaluate `evaluated:false, ok:true` and could
+  pass. Now omission/null adds `restoreDrill/goal_approval_reconciliation_missing`, wrong schema
+  or malformed shape adds `restoreDrill/goal_approval_reconciliation_invalid` (the fact must
+  carry the schema string, boolean `pendingOwnerReconciliation`, safe-integer `pendingDecisions`
+  and a valid `pendingGoals` array). All direct-evaluator test inputs now pass an explicit zero
+  fact; missing/unknown runtime manifests lose the adapter-forwarded fact and therefore get the
+  missing blocker on top of `runtime_manifest_missing`. The field is documented in
+  `v10-r02-restore-drill.md` §3.3/§3.4/§3.6.
 - The blocked report records `details: { pendingDecisions, pendingGoalIds }`.
 
 The blocker is not a security rewrite: the approval rows stay byte-identical and the owner can
@@ -179,11 +204,13 @@ UPDATE tenant_plans SET status = 'suspended', updated_at = ? WHERE status = 'act
 |---|---|
 | `apps/local-runtime/src/isolatedRestoreService.js` | 13 policy entries + 13 rules/invariants; `idColumn` fixes for the new PKs; `readRestoredGoalApprovalReconciliation` + schema constant; manifest/report field; `verifyRestoreRuntimeManifest` re-derivation; `schemaNotes` |
 | `apps/local-runtime/src/restoreEvidenceAdapter.js` | `verifyServiceRuntimeManifest` validates/forwards the reconciliation fact; `mapServiceRestoreToDrillInput` carries `goalApprovalReconciliation` |
-| `packages/shall-product/src/restoreDrill.js` | 13 names in `RESTORE_DRILL_HARDENING_TABLES`; new issue code + `checkGoalApprovalReconciliation` check/category `goalApprovals`; `diff.identical` includes it |
-| `apps/local-runtime/test/v10-r02-w581-f4-residual-hardening.test.js` | **NEW** 3 focused tests: 13-table transitions + real-service denial + `goal_approvals` blocker; negative approval cases + clean pass + second-generation idempotence; new-rule SQL-abort/invariant fail-closed |
+| `packages/shall-product/src/restoreDrill.js` | 13 names in `RESTORE_DRILL_HARDENING_TABLES`; new issue codes + `checkGoalApprovalReconciliation` check/category `goalApprovals`; `diff.identical` includes it; W694-F2 required-fact validation (missing/invalid blockers) |
+| `packages/shall-product/test/restoreDrill.test.js` | W694-F2 tests: required fact, malformed/wrong-schema invalid, pending blocks, clean explicit-zero pass; all shared evidence now carries the fact |
+| `apps/local-runtime/test/v10-r02-w581-f4-residual-hardening.test.js` | **NEW** 4 focused tests: 13-table transitions + real-service denial + all-state `goal_approvals` blocker; clean pass + second-generation idempotence; W694-F1 draft→activate/claim blocker; new-rule SQL-abort/invariant fail-closed |
 | existing R02 hardening/audit tests | 26→39 counts, `invariantsChecked` +13, durable-jobs expected table list/rowsChanged, and the two old "pass with live paused-goal approval" assertions now expect the explicit blocker |
 | `docs/implementation/workstreams/v10-r02-w581-f4-remaining.md` | supersession note; classification counts (120 remainders, class R 0) + appendix rows updated |
-| this doc | **NEW** handoff |
+| `docs/implementation/workstreams/v10-r02-restore-drill.md` | §3.3 required `goalApprovalReconciliation` field + shape/reachability; §3.4 `checks.goalApprovals`; §3.6 blocker codes |
+| this doc | **NEW** handoff (W694-F1/F2 follow-up included) |
 
 **Not touched:** ledger rows, `CURRENT_CHECKPOINT.md`, `README`, R01, Help/UX, migration SQL,
 dependencies, UI/help source, historical evidence JSON, pins. No remote, fetch, push, PR, merge,
@@ -194,10 +221,10 @@ never mutated by the test probes (service-denial probes use a copied DB).
 
 | Command (cwd `apps/local-runtime` unless noted) | Result |
 |---|---|
-| `node --test test/v10-r02-w581-f4-residual-hardening.test.js` | **3 tests · 3 pass · 0 fail** |
-| `node --test $(ls test/v10-r02-*.test.js \| grep -v -E 'account-security-browser-e2e\|account-security-runtime-ui-validation\|account-terminal-rtl-validation')` | **182 tests · 179 pass · 3 skipped (opt-in env-gated) · 0 fail** |
+| `node --test test/v10-r02-w581-f4-residual-hardening.test.js` | **4 tests · 4 pass · 0 fail** |
+| `node --test $(ls test/v10-r02-*.test.js \| grep -v -E 'account-security-browser-e2e\|account-security-runtime-ui-validation\|account-terminal-rtl-validation')` | **183 tests · 180 pass · 3 skipped (opt-in env-gated) · 0 fail** |
 | the same 3 opt-in files with `SHALL_V10_R02_BACKUP_DRILL=1`, `SHALL_V10_R02_RESTORE_DRILL_RECEIPTS=1`, `SHALL_V10_R02_RUNTIME_MANIFEST_VALIDATION=1` + temp evidence paths | **3 tests · 3 pass · 0 fail** |
-| `node --test ../../packages/shall-product/test/restoreDrill.test.js` (from `apps/local-runtime`) | **42 tests · 42 pass · 0 fail** |
+| `node --test ../../packages/shall-product/test/restoreDrill.test.js` (from `apps/local-runtime`) | **44 tests · 44 pass · 0 fail** |
 | `node scripts/secret-scan.mjs` (repo root, current staged+untracked tree before commit) | **passed: 2427 tracked text files, 0 findings** (current tree only) |
 | `git diff --check` | clean |
 
@@ -212,13 +239,14 @@ never mutated by the test probes (service-denial probes use a copied DB).
   kept, mission suspended with status blocked and draft/terminal/suspended rows untouched,
   availability disabled with mapping kept, provider gates cleared, tenant plan suspended with
   edition/assignment history kept.
-- **`goal_approvals`**: all 4 source decisions byte-identical (approved current-revision, rejected,
-  terminal-goal approved, old-revision approved), both triggers intact, never a hardening
-  transformation. The restored goal is paused and the approved current-revision resume decision
-  is still current.
+- **`goal_approvals`**: all 5 source decisions in the main fixture byte-identical (paused
+  current-revision approved resume, draft current-revision approved dispatch, rejected,
+  completed-goal approved resume, old-revision approved), both triggers intact, never a hardening
+  transformation. The restored paused/draft/completed states and current-revision hashes are
+  asserted.
 - **Sealed + re-derived blocker fact**: report/manifest facts have `pendingOwnerReconciliation=true`,
-  `pendingDecisions=1`, `pendingGoals=[{goalId, scopes:['resume']}]`; a read-only re-derivation on
-  the target DB equals the report exactly.
+  `pendingDecisions=3`, `pendingGoals` = paused(resume) + draft(dispatch) + completed(resume); a
+  read-only re-derivation on the target DB equals the report exactly.
 - **Real services deny** (on a writable copy): `AgentOrg.assign` throws paused; `listAgentInventory`
   shows enabled/selected false and `setAgentEnabled` refuses; `CommercialReadinessService` plan is
   suspended and, after re-activating the plan in the probe copy, the disabled override still
@@ -227,15 +255,24 @@ never mutated by the test probes (service-denial probes use a copied DB).
   .authorizeExecution` refuses the suspended mission; `gatherCandidates` has no authenticated
   provider candidate.
 - **The residual is real**: on the probe copy, `dryRunResume` reports `eligible=true` and
-  `GoalService.resume` succeeds — proving the immutable approval still satisfies the gate and
-  why the restore-drill must block.
+  `GoalService.resume` succeeds (paused); `activate()→claimDispatch()` succeeds (draft, W694-F1)
+  and `archive()→restore()→resume()` succeeds (completed) — proving the immutable approvals still
+  satisfy the gates and why the restore-drill must block.
 - **Evaluator**: `evaluateServiceRestoreEvidence` → `verdict:'blocked'`, `ok:false`, exactly the
   `restoreDrill/goal_approvals_pending_owner_reconciliation` blocker, `checks.goalApprovals`
-  records `evaluated:true`, `pendingDecisions:1`, the goal id in `pendingGoalIds`; data hardening
-  check still passes with `rowsChanged=20` / 14 changed tables (`devices` + 13 new).
-- **Negative control**: a fixture with rejected / terminal-goal / old-revision approvals only has
-  `pendingOwnerReconciliation=false`, `pendingDecisions=0`, and the evaluator **passes** with no
-  blockers while still `checks.goalApprovals.evaluated=true`.
+  records `evaluated:true`, `pendingDecisions:3`, the three goal ids in `pendingGoalIds`; data
+  hardening check still passes with `rowsChanged=20` / 14 changed tables (`devices` + 13 new).
+- **W694-F1 dedicated draft test**: a fixture whose only pending approval is a draft goal's
+  approved current-revision `dispatch` decision reports `pendingDecisions=1`,
+  `pendingGoals=[{goalId,scopes:['dispatch']}]`, and the evaluator blocks with that goal id; on a
+  writable copy `activate()` then `claimDispatch()` returns `claimed:true` (the block is the
+  restore-drill verdict).
+- **Negative control**: a fixture with rejected (paused + terminal-goal) and old-revision
+  approvals only has `pendingOwnerReconciliation=false`, `pendingDecisions=0`, and the evaluator
+  **passes** with no blockers while still `checks.goalApprovals.evaluated=true`.
+- **W694-F2**: `restoreDrill` unit tests prove omission/null → `goal_approval_reconciliation_missing`;
+  wrong schema / non-integer count / bad pendingGoals entries → `goal_approval_reconciliation_invalid`;
+  pending → `goal_approvals_pending_owner_reconciliation`; clean explicit-zero → pass.
 - **Tamper**: resealing a forged manifest that claims zero pending approvals is rejected by
   `verifyServiceRuntimeManifest` with `runtime_manifest_goal_approval_reconciliation_mismatch`
   (the authoritative DB re-derivation wins).
@@ -257,19 +294,39 @@ never mutated by the test probes (service-denial probes use a copied DB).
   row) unchanged; its test passed in the suite.
 - `goal_approvals` append-only triggers are untouched and no INSERT/UPDATE/DELETE is attempted.
 
+### 5.3 W694 follow-up (fixed on top of 80934839)
+
+- **W694-F1 (Medium, fixed):** `readRestoredGoalApprovalReconciliation` no longer filters
+  `goals.state='paused'`; any state with an approved latest decision for the current revision is
+  pending (draft→activate→claimDispatch and archived/deleted/completed→archive→restore→resume
+  are reachable without an approval preflight). New dedicated test `W694-F1` reproduces the draft
+  case, blocks it (`restoreDrill/goal_approvals_pending_owner_reconciliation`), and proves on a
+  writable probe copy that the old approval would satisfy `activate()` + `claimDispatch()`.
+- **W694-F2 (Low, fixed):** `goalApprovalReconciliation` is required evaluator evidence; omission
+  adds `restoreDrill/goal_approval_reconciliation_missing`, malformed/wrong schema adds
+  `restoreDrill/goal_approval_reconciliation_invalid`. `makeEvidence()` in the pure restoreDrill
+  tests now supplies an explicit zero fact; new unit tests cover missing/invalid/pending/clean.
+  Documented in `v10-r02-restore-drill.md` §3.3/§3.4/§3.6. Existing R02 exact-blocker tests that
+  omit the runtime manifest now include the additional missing-fact blocker.
+
 ## 6. Honest limits / remaining gaps
 
-- **W581-F4 is NOT closed.** This is a local-first worktree commit awaiting independent audit and
-  Lead integration. Ledger/CP/R01/README/Help/pins deliberately not flipped.
+- **W581-F4 is NOT closed.** This is a local-first worktree commit awaiting independent re-audit
+  and Lead integration. Ledger/CP/R01/README/Help/pins deliberately not flipped.
 - **W581-F2 (unkeyed SHA-256 seals) remains OPEN** — unchanged.
 - **W581-F3 (content-aware credential scan) unaffected** — unchanged.
 - **R02/C4 is not qualified/accepted; no GO.**
-- **Owner reconciliation for goal approvals is not implemented**: a restore with any paused goal
-  whose current-revision latest approval is `approved` stays `blocked` (by design) until an owner
+- **Owner reconciliation for goal approvals is not implemented**: a restore with ANY goal whose
+  current-revision latest approval is `approved` (draft, paused, archived/deleted, or terminal
+  history reachable through GoalService transitions) stays `blocked` by design until an owner
   reconciliation design changes the state (e.g. revising the goal invalidates approvals, or an
   explicit owner reconciliation flow). The blocker is evidence-level and does not rewrite the
   append-only decision history; the owner can still explicitly resume the goal, as the probe copy
   demonstrates.
+- **W694-F2 boundary**: any direct caller of `evaluateRestoreRehearsal` must supply
+  `goalApprovalReconciliation` (schema + booleans/counts as documented); callers that omit it
+  now block. The service adapter forwards it only after verifying the sealed runtime-manifest
+  fact.
 - **`goal_approvals` remains immutable history** and readable; the restore target itself is still
   produced (`restoreFullDatabaseBackup` succeeds and seals the pending fact). Only the restore-drill
   evaluator blocks. Callers that only call `restoreFullDatabaseBackup` and ignore the drill do not

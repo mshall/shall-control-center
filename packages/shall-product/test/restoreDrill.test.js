@@ -11,6 +11,7 @@ import {
   RESTORE_DRILL_ERROR_CODES as E,
   RESTORE_DRILL_REQUIRED_STEPS,
   RESTORE_DRILL_EXCLUSION_CATEGORIES,
+  RESTORE_DRILL_GOAL_APPROVAL_RECONCILIATION_SCHEMA,
   RestoreDrillError,
   canonicalJson,
   createRestoreDrillPlan,
@@ -169,6 +170,12 @@ function makeEvidence(plan = makePlan()) {
   const source = sourceManifest();
   return {
     plan,
+    goalApprovalReconciliation: {
+      schema: RESTORE_DRILL_GOAL_APPROVAL_RECONCILIATION_SCHEMA,
+      pendingOwnerReconciliation: false,
+      pendingDecisions: 0,
+      pendingGoals: [],
+    },
     sourceBefore: source,
     sourceAfter: clone(source),
     targetBefore: {
@@ -1150,4 +1157,81 @@ test('evaluating malformed evidence blocks instead of throwing', () => {
     () => evaluateRestoreRehearsal(null, NOW1),
     (error) => error instanceof RestoreDrillError && error.code === E.INVALID_INPUT,
   );
+});
+
+test('W694-F2: goalApprovalReconciliation is required evidence; omission and malformed facts fail closed', () => {
+  // Omission must not silently evaluate as ok/pass.
+  const missing = makeEvidence();
+  delete missing.goalApprovalReconciliation;
+  const missingReport = evaluateRestoreRehearsal(missing, NOW1);
+  assertBlocked(missingReport, I.GOAL_APPROVAL_RECONCILIATION_MISSING);
+  assert.equal(missingReport.checks.goalApprovals.ok, false);
+  assert.equal(missingReport.checks.goalApprovals.evaluated, false);
+  assert.equal(missingReport.checks.goalApprovals.pendingOwnerReconciliation, null);
+  assert.equal(missingReport.verdict, 'blocked');
+
+  const nulled = makeEvidence();
+  nulled.goalApprovalReconciliation = null;
+  assertBlocked(evaluateRestoreRehearsal(nulled, NOW1), I.GOAL_APPROVAL_RECONCILIATION_MISSING);
+
+  // A wrong schema or malformed shape is an invalid, blocking fact.
+  const wrongSchema = makeEvidence();
+  wrongSchema.goalApprovalReconciliation.schema = 'shall.something-else.v1';
+  assertBlocked(evaluateRestoreRehearsal(wrongSchema, NOW1), I.GOAL_APPROVAL_RECONCILIATION_INVALID);
+
+  const badCount = makeEvidence();
+  badCount.goalApprovalReconciliation.pendingDecisions = '0';
+  assertBlocked(evaluateRestoreRehearsal(badCount, NOW1), I.GOAL_APPROVAL_RECONCILIATION_INVALID);
+
+  const badGoals = makeEvidence();
+  badGoals.goalApprovalReconciliation.pendingGoals = [{ goalId: 42, scopes: ['dispatch'] }];
+  assertBlocked(evaluateRestoreRehearsal(badGoals, NOW1), I.GOAL_APPROVAL_RECONCILIATION_INVALID);
+
+  const badScopes = makeEvidence();
+  badScopes.goalApprovalReconciliation.pendingGoals = [{ goalId: 'goal-1', scopes: [7] }];
+  assertBlocked(evaluateRestoreRehearsal(badScopes, NOW1), I.GOAL_APPROVAL_RECONCILIATION_INVALID);
+});
+
+test('W694: pending approved goal_approvals reconciliation blocks the drill; zero pending explicit evidence passes', () => {
+  const clean = evaluateRestoreRehearsal(makeEvidence(), NOW1);
+  assert.equal(clean.verdict, 'pass');
+  assert.deepEqual(clean.blockers, []);
+  assert.equal(clean.checks.goalApprovals.evaluated, true);
+  assert.equal(clean.checks.goalApprovals.ok, true);
+  assert.equal(clean.checks.goalApprovals.pendingOwnerReconciliation, false);
+  assert.equal(clean.checks.goalApprovals.pendingDecisions, 0);
+  assert.deepEqual(clean.checks.goalApprovals.pendingGoalIds, []);
+
+  const pending = makeEvidence();
+  pending.goalApprovalReconciliation = {
+    schema: RESTORE_DRILL_GOAL_APPROVAL_RECONCILIATION_SCHEMA,
+    pendingOwnerReconciliation: true,
+    pendingDecisions: 2,
+    pendingGoals: [
+      { goalId: 'goal-draft', scopes: ['dispatch'] },
+      { goalId: 'goal-paused', scopes: ['resume', 'complete'] },
+    ],
+  };
+  const report = evaluateRestoreRehearsal(pending, NOW1);
+  assertBlocked(report, I.GOAL_APPROVALS_PENDING_OWNER_RECONCILIATION);
+  assert.equal(report.checks.goalApprovals.ok, false);
+  assert.equal(report.checks.goalApprovals.evaluated, true);
+  assert.equal(report.checks.goalApprovals.pendingOwnerReconciliation, true);
+  assert.equal(report.checks.goalApprovals.pendingDecisions, 2);
+  assert.deepEqual(report.checks.goalApprovals.pendingGoalIds, ['goal-draft', 'goal-paused']);
+  const blocker = report.blockers.find((entry) => entry.code === I.GOAL_APPROVALS_PENDING_OWNER_RECONCILIATION);
+  assert.equal(blocker.details.pendingDecisions, 2);
+  assert.deepEqual(blocker.details.pendingGoalIds, ['goal-draft', 'goal-paused']);
+
+  // Even a contradictory fact fails closed: no pending flag but non-zero counts.
+  const contradictory = makeEvidence();
+  contradictory.goalApprovalReconciliation = {
+    schema: RESTORE_DRILL_GOAL_APPROVAL_RECONCILIATION_SCHEMA,
+    pendingOwnerReconciliation: false,
+    pendingDecisions: 1,
+    pendingGoals: [{ goalId: 'goal-x', scopes: ['resume'] }],
+  };
+  const contradictoryReport = evaluateRestoreRehearsal(contradictory, NOW1);
+  assertBlocked(contradictoryReport, I.GOAL_APPROVALS_PENDING_OWNER_RECONCILIATION);
+  assert.equal(contradictoryReport.checks.goalApprovals.pendingOwnerReconciliation, true);
 });

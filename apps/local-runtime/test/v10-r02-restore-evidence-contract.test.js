@@ -641,11 +641,13 @@ test('SW-372/R02 real isolated restore evidence maps into restoreDrill: 27 -> 3 
     assert.equal(pendingCounts.restore_step_skipped, 1);
     assert.equal(pendingCounts.account_manifest_missing, 2);
     assert.equal(pendingCounts.runtime_manifest_missing, 1);
+    assert.equal(pendingCounts.goal_approval_reconciliation_missing, 1,
+      'a pending restore without the verified reconciliation fact fails closed');
     assert.equal(pendingDrill.checks.restore.allRequiredStepsOk, false);
     assert.equal(pendingDrill.checks.restore.outcome, 'restored_schema_pending');
     assert.deepEqual(pendingDrill.checks.data.ok, true);
     assert.equal(pendingDrill.checks.space.ok, true);
-    assert.equal(pendingDrill.blockers.length, 5);
+    assert.equal(pendingDrill.blockers.length, 6);
   }
 
   t.diagnostic(`baseline restoreDrill verdict: ${drill.verdict} (${drill.blockers.length} blockers: ${JSON.stringify(countBlockers(drill))})`);

@@ -713,7 +713,7 @@ test('SW-414/R02/R05 independent validation: sealed restored-runtime manifest bi
     delete missing.runtimeManifest;
     const missingEval = evaluateWith(missing);
     assert.equal(missingEval.report.verdict, 'blocked');
-    assert.deepEqual(countBlockers(missingEval.report), { account_manifest_missing: 2, runtime_manifest_missing: 1 });
+    assert.deepEqual(countBlockers(missingEval.report), { account_manifest_missing: 2, runtime_manifest_missing: 1, goal_approval_reconciliation_missing: 1 });
     assert.equal(missingEval.report.checks.runtime.ok, false);
     assert.equal(missingEval.input.targetAfter.runtime, undefined);
     assert.ok(missingEval.report.blockers.some((blocker) => blocker.code === 'restoreDrill/runtime_manifest_missing'));
@@ -764,7 +764,7 @@ test('SW-414/R02/R05 independent validation: sealed restored-runtime manifest bi
       assert.equal(verification.runtime, null);
       const blocked = evaluateWith(tampered).report;
       assert.equal(blocked.verdict, 'blocked');
-      assert.deepEqual(countBlockers(blocked), { account_manifest_missing: 2, runtime_manifest_missing: 1 });
+      assert.deepEqual(countBlockers(blocked), { account_manifest_missing: 2, runtime_manifest_missing: 1, goal_approval_reconciliation_missing: 1 });
       assert.equal(blocked.checks.runtime.ok, false);
 
       rewriteReportAndChain(tampered);
@@ -835,7 +835,7 @@ test('SW-414/R02/R05 independent validation: sealed restored-runtime manifest bi
       assert.ok(verification.problems.includes('runtime_manifest_count_mismatch'));
       const blocked = evaluateWith(wrongCounts).report;
       assert.equal(blocked.verdict, 'blocked');
-      assert.deepEqual(countBlockers(blocked), { account_manifest_missing: 2, runtime_manifest_missing: 1 });
+      assert.deepEqual(countBlockers(blocked), { account_manifest_missing: 2, runtime_manifest_missing: 1, goal_approval_reconciliation_missing: 1 });
       rewriteReportAndChain(wrongCounts);
       const caught = captureThrow(() => verifyRestoreRuntimeManifest({ targetDir: restored.targetDir }));
       assert.equal(caught.code, E.RUNTIME_MANIFEST_TAMPERED);
@@ -1118,9 +1118,11 @@ test('SW-414/R02/R05 independent validation: sealed restored-runtime manifest bi
       assert.equal(pendingCounts.account_manifest_missing, 2);
       assert.equal(pendingCounts.restore_incomplete, 1);
       assert.equal(pendingCounts.restore_step_skipped, 1);
-      assert.equal(pendingDrill.blockers.length, 5);
+      assert.equal(pendingCounts.goal_approval_reconciliation_missing, 1);
+      assert.equal(pendingDrill.blockers.length, 6);
       assert.deepEqual(pendingCounts, {
         restore_incomplete: 1, restore_step_skipped: 1, account_manifest_missing: 2, runtime_manifest_missing: 1,
+        goal_approval_reconciliation_missing: 1,
       });
       assert.equal(pendingDrill.checks.runtime.ok, false);
       assert.equal(pendingEval.input.targetAfter.runtime, undefined);

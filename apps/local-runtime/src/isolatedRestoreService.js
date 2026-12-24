@@ -821,11 +821,19 @@ export const ISOLATED_RESTORE_GOAL_APPROVAL_RECONCILIATION_SCHEMA = 'shall.isola
  * goal_approvals is append-only by schema triggers (BEFORE UPDATE/DELETE
  * abort), so restore MUST NOT rewrite it. Instead the restored target is
  * reported as pending explicit owner reconciliation when the LATEST decision
- * for any (goal, revision_hash, scope) of a PAUSED goal's CURRENT revision is
+ * for any (goal, revision_hash, scope) of ANY goal's CURRENT revision is
  * 'approved': GoalService.#approvalPolicyBlockers reads exactly that row and
- * would accept it after an explicit owner resume/complete. A rejected latest
- * decision, an old-revision approval (hash mismatch) or a terminal goal's
- * approval is not pending reconciliation.
+ * would accept it after an explicit owner transition.
+ *
+ * Every goal state is considered (not only paused):
+ *   - draft -> GoalService.activate() does NOT run the approval preflight and
+ *     then claimDispatch()/complete() would accept a prior approved decision;
+ *   - archived/deleted -> GoalService.restore() returns the goal to paused
+ *     with no approval preflight, then resume() accepts the old approval;
+ *   - completed/cancelled -> GoalService.archive() accepts any non-deleted
+ *     state, then restore() -> paused -> resume() reaches the same gate.
+ * So no state filter is applied: a rejected latest decision or an
+ * old-revision approval (hash mismatch) is still not pending reconciliation.
  *
  * This returns deterministic facts only (no PII); the restore-drill evaluator
  * adds the explicit `goal_approvals_pending_owner_reconciliation` blocker.
@@ -836,7 +844,7 @@ export function readRestoredGoalApprovalReconciliation(db) {
     pendingOwnerReconciliation: false,
     pendingDecisions: 0,
     pendingGoals: [],
-    policy: 'goal_approvals is append-only by schema triggers (no INSERT/UPDATE/DELETE by restore); approved decisions for the current revision of a paused goal require explicit owner reconciliation before the restore-drill can pass',
+    policy: 'goal_approvals is append-only by schema triggers (no INSERT/UPDATE/DELETE by restore); approved latest decisions for the current revision of ANY goal state require explicit owner reconciliation before the restore-drill can pass (draft activate, archive/restore and terminal history are all reachable via GoalService transitions)',
   };
   const existing = new Set(databaseTableNames(db));
   if (!existing.has('goal_approvals') || !existing.has('goals') || !existing.has('goal_revisions')) return empty;
@@ -845,8 +853,7 @@ export function readRestoredGoalApprovalReconciliation(db) {
     FROM goal_approvals a
     JOIN goals g ON g.id = a.goal_id
     JOIN goal_revisions r ON r.goal_id = g.id AND r.version = g.current_revision
-    WHERE g.state = 'paused'
-      AND a.decision = 'approved'
+    WHERE a.decision = 'approved'
       AND a.revision_hash = r.content_hash
       AND a.rowid = (
         SELECT b.rowid FROM goal_approvals b

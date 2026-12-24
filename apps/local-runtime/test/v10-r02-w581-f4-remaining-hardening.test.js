@@ -563,8 +563,10 @@ test('W581-F4 remaining hardening: 39-table policy neutralises device/project au
   assert.deepEqual(evaluation.report.blockers.map((blocker) => blocker.code),
     ['restoreDrill/goal_approvals_pending_owner_reconciliation']);
   assert.equal(evaluation.report.checks.goalApprovals.evaluated, true);
-  assert.equal(evaluation.report.checks.goalApprovals.pendingDecisions, 1);
-  assert.deepEqual(evaluation.report.checks.goalApprovals.pendingGoalIds, [fixture.gated.id]);
+  assert.equal(evaluation.report.checks.goalApprovals.pendingDecisions, 2,
+    'paused gated goal + the completed goal whose approved decision is still reachable via archive/restore');
+  assert.deepEqual(evaluation.report.checks.goalApprovals.pendingGoalIds,
+    [fixture.gated.id, fixture.terminalGoal.id].sort());
   assert.equal(evaluation.input.goalApprovalReconciliation.pendingOwnerReconciliation, true);
   assert.equal(report.goalApprovalReconciliation.pendingOwnerReconciliation, true);
   assert.equal(report.runtimeManifest.goalApprovalReconciliation.pendingOwnerReconciliation, true);

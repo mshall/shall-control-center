@@ -907,7 +907,7 @@ test('SW-367/R02 restoreDrill against real isolatedRestoreService receipts — t
     const report = evaluateRestoreRehearsal(evalInput, { now: EVAL_NOW });
     const drillSummary = summarizeDrillReport(report);
     const blockerCounts = drillSummary.blockerCounts;
-    const expectedBlockers = restored.dataLoss.intentionalRows + 7 + 1 + 1 + 2 + 1;
+    const expectedBlockers = restored.dataLoss.intentionalRows + 7 + 1 + 1 + 2 + 1 + 1;
 
     assert.equal(report.verdict, 'blocked');
     assert.equal(report.ok, false);
@@ -919,6 +919,7 @@ test('SW-367/R02 restoreDrill against real isolatedRestoreService receipts — t
       space_unknown: 1,
       account_manifest_missing: 2,
       runtime_manifest_missing: 1,
+      goal_approval_reconciliation_missing: 1,
     });
     assert.equal(report.checks.isolation.ok, true);
     assert.equal(report.checks.isolation.isolated, true);

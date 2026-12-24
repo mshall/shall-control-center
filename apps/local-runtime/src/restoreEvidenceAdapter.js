@@ -30,6 +30,7 @@ import { canonicalJson } from '../../../packages/shall-backup/src/encryptedBacku
 import {
   ISOLATED_RESTORE_DURABLE_JOB_ACTIVE_STATUSES,
   ISOLATED_RESTORE_DURABLE_JOB_TABLES,
+  ISOLATED_RESTORE_GOAL_APPROVAL_RECONCILIATION_SCHEMA,
   ISOLATED_RESTORE_HARDENING_SCHEMA,
   ISOLATED_RESTORE_HARDENING_TABLES,
   ISOLATED_RESTORE_RUNTIME_MANIFEST_SCHEMA,
@@ -413,6 +414,7 @@ export function verifyServiceRuntimeManifest(manifest, { targetAfter, targetDir,
   }
   const goalApprovalReconciliation = manifest.goalApprovalReconciliation;
   if (!isPlainRecord(goalApprovalReconciliation)
+    || goalApprovalReconciliation.schema !== ISOLATED_RESTORE_GOAL_APPROVAL_RECONCILIATION_SCHEMA
     || typeof goalApprovalReconciliation.pendingOwnerReconciliation !== 'boolean'
     || !Number.isSafeInteger(goalApprovalReconciliation.pendingDecisions)
     || !Array.isArray(goalApprovalReconciliation.pendingGoals)) {
