@@ -478,3 +478,180 @@ test('HELP-SCOPE-09 embedded-only helpIds keep their local answer with an explic
     assert.ok(HELP_BLOCK.includes(route), `Help UI calls ${route}`);
   }
 });
+
+// ---------------------------------------------------------------------------
+// w699 live-a11y follow-up regressions (F1, F2, F2-empty, F3)
+// ---------------------------------------------------------------------------
+
+const sleep = (ms) => new Promise((resolveSleep) => setTimeout(resolveSleep, ms));
+async function waitFor(predicate, label, timeout = 2000) {
+  const deadline = Date.now() + timeout;
+  for (;;) {
+    let ok = false;
+    try { ok = await predicate(); } catch { ok = false; }
+    if (ok) return;
+    if (Date.now() > deadline) throw new Error(`timed out waiting for ${label}`);
+    await sleep(10);
+  }
+}
+
+// The default VM document has no queryable elements. Install just the focus
+// targets helpFocus() needs and record which element received focus.
+function installFocusStub(context) {
+  const doc = context.document;
+  const elements = {};
+  const make = (key, id) => ({ id, focus: () => { doc.activeElement = elements[key]; } });
+  for (const [key, id] of [['#v3-help-search', 'v3-help-search'], ['#v3-help-title', 'v3-help-title'], ['#help-context-title', 'help-context-title']]) {
+    elements[key] = make(key, id);
+  }
+  elements['[data-help-context-error]'] = make('[data-help-context-error]', 'help-context-error');
+  doc.querySelector = (selector) => elements[selector] || null;
+  return { doc, elements };
+}
+
+test('HELP-SCOPE-10 invalid contextual scope: Search all help exits the dead-end to normal unscoped Help with usable search', async () => {
+  const fetchImpl = runtimeFetch({
+    override: (call) => {
+      if (call.path !== '/api/v1/help/context') return undefined;
+      return { status: 200, body: { schema: 'shall.help.runtime.context.v1', matches: [], total: 0, returned: 0, truncated: false, articles: [], scopeInvalid: true, invalidScopeKeys: ['helpId'] } };
+    },
+  });
+  const context = createClientVm(fetchImpl);
+  const s = context.__state;
+  await context.openHelpCenter({ helpId: 'queue.send-now' });
+  const invalid = context.helpContextualHtml();
+  assert.equal(invalid.includes('data-help-scope-invalid="1"'), true);
+  assert.equal(s.view, 'contextual');
+
+  // The audit's dead-end: clearing only the scope left the invalid alert and
+  // an inert clear button behind. "Search all help" must now reset the whole
+  // contextual state and land on the ordinary unscoped Help home.
+  await context.helpClearScope();
+  assert.equal(s.view, 'home');
+  assert.equal(s.contextual, null);
+  assert.equal(s.contextData, null);
+  assert.equal(s.contextError, null);
+  assert.equal(s.contextLoading, false);
+  assert.equal(s.scope, null);
+  assert.equal(context.helpContextualHtml(), '', 'no invalid contextual card remains');
+  assert.equal(context.helpScopeBarHtml(), '', 'scope bar is gone with the scope');
+  assert.equal(context.helpHomeHtml().includes('data-help-view="home"'), true, 'normal Help home is the initial state');
+  assert.equal(context.helpHomeHtml().includes('data-help-scope-invalid'), false);
+  assert.equal(callsTo(fetchImpl, '/api/v1/help/search').length, 0, 'no search is sent until the user searches');
+
+  // Recovery is a real, unscoped search: no helpId/screen params and rows come back.
+  await context.helpRunSearch('backup');
+  const last = callsTo(fetchImpl, '/api/v1/help/search').at(-1);
+  assert.deepEqual(json(last.params), { q: 'backup', locale: 'en', limit: '8' });
+  assert.equal(s.view, 'search');
+  assert.equal(s.scope, null);
+  assert.ok(s.search.results.length > 0, 'unscoped search works after leaving the invalid context');
+  assert.equal(s.search.scope, undefined);
+});
+
+test('HELP-SCOPE-11 unknown contextual helpId empty state: Search all help resets the context and allows unscoped search', async () => {
+  const fetchImpl = runtimeFetch();
+  const context = createClientVm(fetchImpl);
+  const s = context.__state;
+  await context.openHelpCenter({ helpId: 'no.such.help' });
+  assert.equal(s.view, 'contextual');
+  assert.equal(s.contextData.total, 0);
+  assert.equal(context.helpContextualHtml().includes('data-help-context-empty="1"'), true);
+
+  await context.helpClearScope();
+  assert.equal(s.view, 'home');
+  assert.equal(s.contextual, null);
+  assert.equal(s.contextData, null);
+  assert.equal(s.contextError, null);
+  assert.equal(s.contextLoading, false);
+  assert.equal(s.scope, null);
+  assert.equal(context.helpContextualHtml(), '', 'no stuck empty contextual card remains');
+  assert.equal(context.helpScopeBarHtml(), '');
+  assert.equal(callsTo(fetchImpl, '/api/v1/help/search').length, 0);
+
+  // The scope-less home controls are live: searching now returns the normal corpus.
+  await context.helpRunSearch('backup');
+  const last = callsTo(fetchImpl, '/api/v1/help/search').at(-1);
+  assert.deepEqual(json(last.params), { q: 'backup', locale: 'en', limit: '8' });
+  assert.equal(s.view, 'search');
+  assert.ok(s.search.results.length > 0);
+  assert.equal(s.search.scope, undefined);
+
+  // A second clear on an already unscoped view is a harmless no-op (no throw, no request).
+  const before = fetchImpl.calls.length;
+  await context.helpClearScope();
+  assert.equal(fetchImpl.calls.length, before);
+  assert.equal(s.view, 'search');
+});
+
+test('HELP-SCOPE-12 clear scope with an active query restores focus to #v3-help-search', async () => {
+  const fetchImpl = runtimeFetch();
+  const context = createClientVm(fetchImpl);
+  setRouteView(context, 'queue');
+  await context.openHelpCenter({ helpId: 'queue.send-now' });
+  await context.helpRunSearch('send');
+  const { doc, elements } = installFocusStub(context);
+  doc.activeElement = null; // the rerender drops focus to BODY before the fix
+  await context.helpClearScope();
+  assert.equal(doc.activeElement, elements['#v3-help-search'], 'focus lands on the search input');
+  assert.equal(doc.activeElement.id, 'v3-help-search');
+  assert.equal(context.__state.scope, null);
+  assert.equal(context.__state.view, 'search');
+  const last = callsTo(fetchImpl, '/api/v1/help/search').at(-1);
+  assert.deepEqual(json(last.params), { q: 'send', locale: 'en', limit: '8' });
+
+  // The contextual "Search all help" path also lands on the search input.
+  const ctxFetch = runtimeFetch();
+  const ctx = createClientVm(ctxFetch);
+  await ctx.openHelpCenter({ helpId: 'no.such.help' });
+  const focus = installFocusStub(ctx);
+  focus.doc.activeElement = null;
+  await ctx.helpClearScope();
+  assert.equal(focus.doc.activeElement, focus.elements['#v3-help-search']);
+  assert.equal(ctx.__state.view, 'home');
+});
+
+test('HELP-SCOPE-13 whitespace-only #help-id normalizes to a non-loading unscoped home (no forever loading state)', async () => {
+  const fetchImpl = runtimeFetch();
+  const context = createClientVm(fetchImpl);
+  const s = context.__state;
+  context.openHelpFromLocationHash('#help-id=%20%20');
+  await waitFor(() => s.open && !s.loading, 'blank-hash Help to finish loading');
+  await sleep(30);
+  assert.equal(s.view, 'home', 'blank helpId never enters the contextual loading view');
+  assert.equal(s.contextual, null);
+  assert.equal(s.scope, null);
+  assert.equal(s.contextLoading, false);
+  assert.equal(s.error, null);
+  assert.equal(s.contextData, null);
+  assert.equal(s.contextError, null);
+  assert.equal(context.helpContextualHtml(), '');
+  assert.equal(callsTo(fetchImpl, '/api/v1/help/context').length, 0, 'no /context request for an empty helpId');
+  assert.equal(Array.isArray(s.navigation) && s.navigation.length > 0, true, 'the ordinary Help bundle still loaded');
+  assert.equal(context.helpHomeHtml().includes('data-help-view="home"'), true);
+
+  // Direct callers are normalized the same way, and the whitespace contextual
+  // entry point cannot create a loading card either.
+  const f2 = runtimeFetch();
+  const direct = createClientVm(f2);
+  await direct.openHelpCenter({ helpId: '   ' });
+  assert.equal(direct.__state.view, 'home');
+  assert.equal(direct.__state.contextLoading, false);
+  assert.equal(callsTo(f2, '/api/v1/help/context').length, 0);
+  direct.__state.open = true;
+  direct.openHelpContextual('   ');
+  assert.equal(direct.__state.view, 'home');
+  assert.equal(direct.__state.contextLoading, false);
+  assert.equal(callsTo(f2, '/api/v1/help/context').length, 0);
+
+  // The loading state itself remains reachable when a real lookup is pending
+  // and falls back to a non-loading empty state if it is cancelled without data.
+  const pending = createClientVm(runtimeFetch());
+  pending.__state.open = true; pending.__state.locale = 'en'; pending.__state.view = 'contextual';
+  pending.__state.contextual = { helpId: 'queue.send-now', entry: pending.helpContextualEntry('queue.send-now') };
+  pending.__state.scope = { helpId: 'queue.send-now', screen: '' };
+  pending.__state.contextData = null; pending.__state.contextError = null; pending.__state.contextLoading = true;
+  assert.match(pending.helpContextualHtml(), /data-help-context-state="loading"/);
+  pending.__state.contextLoading = false;
+  assert.match(pending.helpContextualHtml(), /data-help-context-state="empty"/, 'no data + not loading is never a loading loop');
+});
