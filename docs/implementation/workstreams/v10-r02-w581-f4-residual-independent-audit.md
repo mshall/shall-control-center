@@ -1,7 +1,9 @@
 # V10 R02 — W581-F4 residual hardening independent audit (w694), re-audited for R02-RESTORE-REAPPROVAL (w697)
 
-> **Status:** `PASS_WITH_FINDINGS` — w697 re-audit of **`415019289c090ab4d2e38cb8fbb94ddff03dde6b`** (w696
-> `R02-RESTORE-REAPPROVAL`) against base `1b20f10f`. Every w696 claim reproduces on independent
+> **Status:** `PASS` — w697 re-audit of **`415019289c090ab4d2e38cb8fbb94ddff03dde6b`** (w696
+> `R02-RESTORE-REAPPROVAL`) against base `1b20f10f`, re-audited after the W697-F1 fix
+> **`39aa3a0941c4fb4157afa8c0875648047cb7228c`** (direct child of `41501928`, temporarily overlaid
+> and then reset). Every w696 claim reproduces on independent
 > synthetic fixtures: `PRAGMA user_version` is the restore epoch (highest pre-restore
 > `goal_approvals.rowid`, written inside the `BEGIN IMMEDIATE` hardening transaction, monotonic,
 > sealed in the report/manifest), `GoalService` accepts only `rowid > epoch` for
@@ -11,21 +13,21 @@
 > COMMIT failure after the epoch write rolls it back. The 39-table policy, invariants, row counts
 > and digests are unchanged (`goal_approvals` byte-identical, triggers intact).
 >
-> **One new Low finding (`W697-F1`, defense-in-depth):** a negative `PRAGMA user_version` is
-> coerced to `0` ("never restored") by `GoalService.#approvalEpoch()` and by
-> `readRestoreApprovalEpoch()`; after a sealed restore, `PRAGMA user_version = -1` makes
-> pre-restore approvals eligible again and makes the derived reconciliation clean. The sealed
-> runtime-manifest re-derivation rejects the target (`ERR_RESTORE_RUNTIME_MANIFEST_TAMPERED`), so
-> this is not a path to a restore-drill pass; it is a fail-closed gap in the service reader only.
-> Details in §1.2.
+> **`W697-F1` (Low, defense-in-depth) was reported by the first w697 pass and is FIXED in
+> `39aa3a09`:** `GoalService.#approvalEpoch()` now throws `goals/integrity`, and
+> `readRestoreApprovalEpoch()` throws (the sealed verifier converts it to
+> `ERR_RESTORE_RUNTIME_MANIFEST_TAMPERED`) for a negative / out-of-range / non-integer
+> `PRAGMA user_version`; no old approval is eligible and no approval row is appended. The writer
+> already rejected such values and still does. Details in §1.2.
 >
 > **W581-F4 remains OPEN pending Lead acceptance/integration; W581-F2 (symmetric/unkeyed
 > SHA-256 evidence boundary) remains OPEN; W581-F3/W581-F1 behaviour unaffected. This is NOT
 > R02/C4 acceptance or qualification and NOT a GO.**
 >
 > **Task:** `R02-RESTORE-REAPPROVAL` audit · **Worker:** `w697-reapproval-audit`
-> **Subject (read-only):** `415019289c090ab4d2e38cb8fbb94ddff03dde6b` (w696), parent
-> `1b20f10f` (w694 re-audit commit).
+> **Subject (read-only):** `415019289c090ab4d2e38cb8fbb94ddff03dde6b` (w696) plus
+> `39aa3a0941c4fb4157afa8c0875648047cb7228c` (W697-F1 fix, a direct child of `41501928`), whose
+> base is `1b20f10f` (w694 re-audit commit).
 > **Audit branch:** `swarm/restore-reapproval-audit` · **Worktree:**
 > `.worktrees/worker-697-reapproval-audit` · **As of:** 2026-12-24 (Asia/Dubai) · Node v24.15.0.
 > **Local-first:** local-only; no push/PR/merge/remote/fetch/gh; no Kiorly; zero spend; no
@@ -33,13 +35,14 @@
 > only; no browser, no full suite. w697 edited **only** the two w694 independent-audit files
 > (this document and `apps/local-runtime/test/v10-r02-w581-f4-residual-independent-audit.test.js`)
 > to supersede the two assertions that pinned the now-fixed old-approval acceptance; no product,
-> worker-test, ledger or pin was touched.
+> worker-test, ledger or pin was touched or committed. `39aa3a09` was temporarily overlaid (the
+> five files it changes) to run the fix re-audit and then reset to the audit commit's versions.
 
 ## 1. Verdict and finding disposition
 
-**Verdict: `PASS_WITH_FINDINGS` (one Low, defense-in-depth; no security regression of w696's stated
-claims).** The independent audit test is **8/8 pass**; focused R02 matrix **193 tests · 190 pass ·
-3 skipped (opt-in) · 0 fail**; `goals.test.js` **18/18**; `restoreDrill.test.js` **45/45**;
+**Verdict: `PASS` after the W697-F1 fix (`39aa3a09`).** The independent audit test is **8/8
+pass**; focused R02 matrix (with the fix overlay and its added worker test) **194 tests · 191
+pass · 3 skipped (opt-in) · 0 fail**; `goals.test.js` **18/18**; `restoreDrill.test.js` **45/45**;
 focused goals lifecycle/queue **23 tests · 22 pass · 1 skipped · 0 fail**; secret scan **0
 findings**; `git diff --check` clean.
 
@@ -49,7 +52,7 @@ findings**; `git diff --check` clean.
 |---|---|
 | `PRAGMA user_version` is the restore epoch = `MAX(prev, MAX(goal_approvals.rowid))` inside the `BEGIN IMMEDIATE` hardening transaction | `applyRestoreGoalApprovalEpoch` is called inside `applyRestoreHardening`'s try block after all 39 rules, before `COMMIT`; it refuses negative/out-of-range `previousEpoch` and rowids > `0x7fffffff`. Restore target reads `user_version == source MAX(rowid)` (12 in the main independent fixture; 11 in the w696 fixture). `hardening.goalApprovalEpoch` reports `{schema: shall.isolated-full-restore.goal-approval-epoch.v1, previousEpoch, epoch, changed, approvalRows, invalidatedApprovals}` and equals the sealed `goalApprovalReconciliation.restoreEpoch`. |
 | Epoch is sealed in the report, runtimeManifest and audit chain | `report.hardening.goalApprovalEpoch`, `report.runtimeManifest.goalApprovalReconciliation.restoreEpoch` and `report.goalApprovalReconciliation.restoreEpoch` are present and equal. `verifyRestoreAuditChain` is `ok:true`; the report SHA is bound in the receipt (and the keyed authenticity covers the report). `verifyRestoreRuntimeManifest({targetDir,passphrase})` re-derives the fact from the DB and is `ok:true`. A resealed manifest claiming `pendingOwnerReconciliation:false/0/[]` is rejected with `runtime_manifest_goal_approval_reconciliation_mismatch`. |
-| Tamper re-derivation: lowering/raising the epoch is detected | On a clean fixture where pending is `false` before and after (`restoreEpoch=2`), `PRAGMA user_version = 0` still fails `verifyRestoreRuntimeManifest` with `ERR_RESTORE_RUNTIME_MANIFEST_TAMPERED` / `goal-approval reconciliation facts do not match` — isolating the epoch anchor. On the pending fixture `user_version = sealed+7` keeps pending identical (only `restoreEpoch` differs) and is rejected; `user_version = -1` is also rejected. `verifyServiceRuntimeManifest` returns `ok:false` (includes `runtime_manifest_authoritative_verification_failed`) and forwards `goalApprovalReconciliation:null`. |
+| Tamper re-derivation: lowering/raising the epoch is detected | On a clean fixture where pending is `false` before and after (`restoreEpoch=2`), `PRAGMA user_version = 0` still fails `verifyRestoreRuntimeManifest` with `ERR_RESTORE_RUNTIME_MANIFEST_TAMPERED` / `goal-approval reconciliation facts do not match` — isolating the epoch anchor. On the pending fixture `user_version = sealed+7` keeps pending identical (only `restoreEpoch` differs) and is rejected; after the W697-F1 fix `user_version = -1` is rejected through the corrupt-epoch read, converted to `RUNTIME_MANIFEST_TAMPERED` with the corrupt-epoch message. `verifyServiceRuntimeManifest` returns `ok:false` (includes `runtime_manifest_authoritative_verification_failed`) and forwards `goalApprovalReconciliation:null`. |
 | `GoalService` accepts only `rowid > epoch` for `#latestApproval` / `#approvalViews` / impact / proof | Code review: the four approval reads in `goals.js` all add `rowid > this.#approvalEpoch()` (`#latestApproval`, `#approvalViews`, revise's `previousApprovals`, and `proof()` maps `eligible`). `view.approvals` hides pre-epoch rows; `proof()` keeps the immutable history and marks `eligible:false`; `proof.approvalEpoch` equals the epoch; `approve()` never moves the epoch. |
 | Strict boundary, never-restored DB unchanged | Independent boundary test: approval rowid `R`; `user_version=R` → `dryRunResume.eligible:false` (`approval_required`), `pendingDecisions>0`; `user_version=R-1` → eligible; `user_version=0` → eligible. After restore a fresh approval has `rowid=epoch+1` and works. w696's independent-of-restore test also passes. |
 | Old approvals blocked in every goal state; fresh approval works for all scopes | Independent fixture: paused (stale resume blocked → fresh resume resumes); completed → archive → restore → paused (stale resume blocked → fresh works); archived → restore → paused (same); draft → activate succeeds but stale dispatch `checkDispatch.allowed:false` / `claimDispatch` throws `goals/dispatch-blocked` → fresh dispatch unlocks; paused multiScope with stale dispatch+complete: fresh resume works but stale dispatch still blocked, verification is reached, stale complete is refused (`goals/approval-required`), fresh complete completes. `proof()` shows pre-epoch rows `eligible:false`. w696's own all-state test is 2/2 pass. |
@@ -58,12 +61,13 @@ findings**; `git diff --check` clean.
 | No schema/table/row change; 39 tables/invariants/digests exact | Main independent fixture: `tablesInPolicy 39`, `transformations 39`, `invariantsChecked 37`, `tablesChanged 14`, `rowsChanged 20` unchanged; no `goal_approvals` transformation; rows deep-equal source for `goal_approvals`, `goal_revisions`, `goal_events`, `work_items`, `game_sandbox_ledger`, `models`; both append-only triggers intact; `verifyServiceRestoreHardening` `ok:true`; `PRAGMA integrity_check ok`, `foreign_key_check []`. `user_version` is the only non-row state written (databaseSummary excludes the header). |
 | restoreDrill validates `restoreEpoch` and keeps blocking stale approvals | `checkGoalApprovalReconciliation` accepts optional non-negative-safe-integer and returns it as `checks.goalApprovals.restoreEpoch`; malicious values (`-1`, `1.5`, `'7'`, `null`, `>MAX_SAFE_INTEGER`) add `goal_approval_reconciliation_invalid` and `evaluated:false` (restoreDrill.test.js 45/45). Pending facts still block with `goal_approvals_pending_owner_reconciliation`; adapter forwards the verified fact with `restoreEpoch`. |
 | Adapter validation | `verifyServiceRuntimeManifest` validates `restoreEpoch` when present, and its authoritative comparison covers the whole `goalApprovalReconciliation` object (epoch included); a tampered DB drops the runtime evidence (`ok:false`, reconciliation `null`). A missing field in a forged manifest is caught by the canonical comparison because the authoritative derivation always includes it. |
+| `W697-F1` fixed — corrupt `user_version` fails closed in both readers | `39aa3a09` adds `GOAL_APPROVAL_EPOCH_MAX = 0x7fffffff` and validates a safe integer in `[0, 0x7fffffff]` in `GoalService.#approvalEpoch()` (throws `goals/integrity`) and `readRestoreApprovalEpoch()` (throws corrupt-epoch). Independent evidence: with `PRAGMA user_version=-1`, `goals.get` / `dryRunResume` / `checkDispatch` / `resume` / `approve` all throw `goals/integrity` with the corrupt-epoch message and no approval row is appended; `readRestoredGoalApprovalReconciliation` throws the same corrupt-epoch error. Out-of-range/non-integer values mocked at the driver (`2147483648`, `MAX_SAFE_INTEGER`, `1.5`, `NaN`, `undefined`) are rejected by both readers; `0` and `0x7fffffff` remain valid boundaries. The sealed `verifyRestoreRuntimeManifest` throws `ERR_RESTORE_RUNTIME_MANIFEST_TAMPERED` with the corrupt-epoch message; the writer rejects a negative source epoch with `ERR_RESTORE_HARDENING_FAILED` and no target. Healthy fresh approvals still work. |
 
 ### 1.2 Findings
 
 | ID | Severity | Status | Finding / evidence |
 |---|---|---|---|
-| `W697-F1` | **Low** (defense-in-depth) | **OPEN** | `GoalService.#approvalEpoch()` (`Number.isSafeInteger(value) && value > 0 ? value : 0`) and `readRestoreApprovalEpoch()` (`... && value >= 0 ? value : 0`) coerce a negative `PRAGMA user_version` to `0` = "never restored". Independent fixture: approval at rowid `R`; `PRAGMA user_version=-1` → `dryRunResume.eligible:true` (the old resume approval is accepted) and `readRestoredGoalApprovalReconciliation` → `{restoreEpoch:0, pendingOwnerReconciliation:false}`. `applyRestoreGoalApprovalEpoch` itself rejects a negative previous epoch (so a later restore does not launder it) and `restoreDrill` rejects negative `restoreEpoch`, so only the service/reader read path is fail-open. The sealed runtime-manifest re-derivation still rejects the target for `-1` with `ERR_RESTORE_RUNTIME_MANIFEST_TAMPERED` (verified), so there is no restore-drill pass and no change to W581-F2's boundary. Fix suggestion: fail closed in both reader helpers on out-of-range/negative values (return an invalid sentinel / throw / make the drill fact invalid) as the writer already does. |
+| `W697-F1` | **Low** (defense-in-depth) | **FIXED** (`39aa3a09`) | First pass: `GoalService.#approvalEpoch()` and `readRestoreApprovalEpoch()` coerced a negative `PRAGMA user_version` to `0` ("never restored"), so `user_version=-1` made an old resume approval eligible again and the derived reconciliation clean (seal still detected it). Fix: both readers now validate a safe integer in `[0, 0x7fffffff]`; `GoalService` throws `goals/integrity` and the reconciliation reader throws a corrupt-epoch error; the sealed re-derivation converts that to `ERR_RESTORE_RUNTIME_MANIFEST_TAMPERED`. w697 independently reproduced the fail-closed behavior for negative, out-of-range and non-integer values, no approval appended, writer rejection, and the unchanged healthy fresh-approval path (8/8 audit tests). |
 | `W694-F1` | Medium | **FIXED** (w694 `a726ad21`), runtime-reuse part superseded by w696 | Draft/any-state pending reconciliation still blocks; w697 additionally confirms the old approval no longer satisfies `claimDispatch` after `activate()` (fresh approval required). |
 | `W694-F2` | Low | **FIXED** (w694 `a726ad21`) | Required/valid reconciliation fact unchanged: omitted → `goal_approval_reconciliation_missing`, malformed → `goal_approval_reconciliation_invalid`; clean explicit zero still passes. |
 | `W581-F2` | Boundary | **OPEN (unchanged)** | Symmetric/unkeyed SHA-256 seal surface. The epoch inherits this boundary: `verifyRestoreRuntimeManifest.ok` is true only with keyed authenticity (`authenticated===true`) when a passphrase is supplied; without it the test reports `consistencyOk` but not `ok`. No new keying claim is made by w696. |
@@ -99,8 +103,26 @@ epoch-specific tests (§3). No product/worker-test edit was made.
 - No schema migration, no new table, no goal_approvals rewrite/trigger change, no policy-table
   change (39 tables unchanged).
 
-w697 changed only the two independent-audit files named in the status header (+427/−21 in the
-test; this document rewritten).
+### 2.1 W697-F1 fix re-audit (`39aa3a09` vs `41501928`)
+
+`git diff --shortstat 41501928..39aa3a09` = **5 files changed, +176 / −11** — no schema, table,
+policy or approval-row change:
+
+- `apps/local-runtime/src/isolatedRestoreService.js` (+9/−4): `GOAL_APPROVAL_EPOCH_MAX = 0x7fffffff`;
+  `readRestoreApprovalEpoch` now requires `Number.isSafeInteger(value) && 0 <= value <= MAX`,
+  else throws `goal approval restore epoch (PRAGMA user_version) is corrupt`; the writer's range
+  checks use the same constant.
+- `packages/shall-product/src/goals.js` (+11/−2): `#approvalEpoch()` applies the same range check
+  and calls `fail('goals/integrity', 'the goal approval restore epoch (PRAGMA user_version) is
+  corrupt', 500, ...)` instead of coercing to 0.
+- `apps/local-runtime/test/v10-r02-restore-reapproval.test.js` (+141/−1): one new W697-F1 test
+  (worker tests 2→3) covering the two readers, mocked out-of-range values, the sealed manifest
+  and the writer; two docs (+3/−1, +12/−3) update the wording.
+
+w697 committed only the two independent-audit files named in the status header (first audit
+commit `c137aecf`, then this fix re-audit commit on top). `39aa3a09` was temporarily overlaid for
+the fix run — its five files were reset to the audit commit's versions before committing; no
+product/worker-test edit was committed.
 
 ## 3. What w697 independently verified (own fixtures; no import of worker tests)
 
@@ -124,7 +146,13 @@ projects/providers/games/goals in a temp SQLite store; no Keychain, no network).
    epoch tamper (pending stays `false` after `user_version=0`, seal still rejects because
    `restoreEpoch` changed).
 5–8. w694's abort/invariant rollback test unchanged; new W697 tests:
-   - never-restored epoch 0 + strict boundary + negative-user_version coercion (finding W697-F1);
+   - never-restored epoch 0 + strict boundary + **W697-F1 fixed** (negative/out-of-range/non-integer
+     `user_version` → `goals/integrity` from GoalService, corrupt-epoch error from the reconciliation
+     reader, no approval appended; `0` and `0x7fffffff` stay valid; mocked `2147483648`,
+     `MAX_SAFE_INTEGER`, `1.5`, `NaN`, `undefined` reject in both readers; the writer rejects a
+     negative source with `ERR_RESTORE_HARDENING_FAILED` and publishes no target; the sealed
+     `verifyRestoreRuntimeManifest` converts the corrupt read to `ERR_RESTORE_RUNTIME_MANIFEST_TAMPERED`
+     with the corrupt-epoch message);
    - second restore monotonic (previous 12 → 13), `invalidatedApprovals:1`, fresh-after-restore-1
      approval stale, new fresh works, ordered ledger slice byte-identical, sealed target verifies;
    - deferred-FK COMMIT failure after epoch write: manual transaction rollback restores
@@ -143,8 +171,8 @@ target is promoted (outside this service).
 | Command (cwd = repo/worktree root unless noted) | Result |
 |---|---|
 | `node --test apps/local-runtime/test/v10-r02-w581-f4-residual-independent-audit.test.js` | **8 tests · 8 pass · 0 fail** |
-| `node --test apps/local-runtime/test/v10-r02-restore-reapproval.test.js` (worker test, unchanged) | **2 tests · 2 pass · 0 fail** |
-| `node --test $(ls apps/local-runtime/test/v10-r02-*.test.js \| grep -v -E 'account-security-browser-e2e\|account-security-runtime-ui-validation\|account-terminal-rtl-validation')` | **193 tests · 190 pass · 3 skipped (opt-in) · 0 fail** |
+| `node --test apps/local-runtime/test/v10-r02-restore-reapproval.test.js` (worker test, with `39aa3a09` overlay) | **3 tests · 3 pass · 0 fail** (its new W697-F1 test passes) |
+| `node --test $(ls apps/local-runtime/test/v10-r02-*.test.js \| grep -v -E 'account-security-browser-e2e\|account-security-runtime-ui-validation\|account-terminal-rtl-validation')` (with overlay; includes the worker W697-F1 test) | **194 tests · 191 pass · 3 skipped (opt-in) · 0 fail** |
 | `node --test packages/shall-product/test/goals.test.js` | **18 tests · 18 pass · 0 fail** |
 | `node --test packages/shall-product/test/restoreDrill.test.js` | **45 tests · 45 pass · 0 fail** |
 | `node --test apps/local-runtime/test/v65-goals-lifecycle.test.js apps/local-runtime/test/v65-goals-lifecycle-e2e.test.js apps/local-runtime/test/v65-goals-queue-api.test.js apps/local-runtime/test/v7-p002-queue-goals-characterization.test.js` | **23 tests · 22 pass · 1 skipped · 0 fail** |
@@ -158,12 +186,16 @@ with no failure; w696 does not touch their scanners.
 ## 5. How to reproduce
 
 ```sh
-# from the audit worktree at 41501928 + the w697 audit commit:
+# from the audit worktree at 41501928 + the w697 audit commits:
+# temporarily overlay the fix without committing it:
+git checkout 39aa3a09 -- $(git diff --name-only 41501928..39aa3a09)
 node --test apps/local-runtime/test/v10-r02-w581-f4-residual-independent-audit.test.js
 node --test apps/local-runtime/test/v10-r02-restore-reapproval.test.js
 node --test packages/shall-product/test/goals.test.js packages/shall-product/test/restoreDrill.test.js
 git diff --check
 node scripts/secret-scan.mjs
+# reset the overlay (audit files are untouched by 39aa3a09):
+git checkout HEAD -- $(git diff --name-only 41501928..39aa3a09)
 ```
 
 The audit test builds its own temp SQLite fixtures; no environment variables, keys or network are
@@ -175,9 +207,10 @@ only inside the temp fixture and never in product code.
 
 - **W581-F4 remains OPEN** pending Lead acceptance/integration; w697 closes only the independent
   audit of `R02-RESTORE-REAPPROVAL`, not the program.
-- **W697-F1 (Low) is OPEN**, defense-in-depth; the sealed manifest still detects the tampered
-  header and no drill pass is claimed. A direct `GoalService` caller that skips the sealed
-  verification is uncovered, exactly as it is for any DB-header tamper (including lowering to 0).
+- **W697-F1 (Low) is FIXED in `39aa3a09`** and independently re-verified: negative,
+  out-of-range and non-integer `user_version` make both readers fail closed; the sealed manifest
+  converts the corrupt read to `ERR_RESTORE_RUNTIME_MANIFEST_TAMPERED`; the healthy fresh-approval
+  path is unchanged. No open finding remains on this slice.
 - **W581-F2** (unkeyed/symmetric SHA-256 evidence surface) is unchanged and OPEN; the epoch seal
   inherits that boundary. The keyed authenticity path (`passphrase`) was used for every `ok:true`
   runtime-manifest check in this audit.

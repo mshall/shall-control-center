@@ -32,6 +32,10 @@
 //     resume / complete, second restore invalidates post-first-restore approvals,
 //     lowered / raised / negative epoch detected by the sealed re-derivation, and
 //     a COMMIT failure after the epoch write rolls the transaction back.
+//   - W697-F1 fixed in 39aa3a09 (re-audited here): negative / out-of-range /
+//     non-integer `PRAGMA user_version` is corrupt metadata — both epoch readers
+//     fail closed (`goals/integrity`, corrupt-epoch error), the restore writer
+//     rejects such a source and the sealed manifest reports RUNTIME_MANIFEST_TAMPERED.
 //
 // Targeted, keychain-free only: synthetic temp SQLite fixtures; no Keychain /
 // SecureStore / credential module; no real account/device/network/deployment;
@@ -957,13 +961,15 @@ test('R02-W581-F4-RESIDUAL independent audit: 13 new UPDATE rules restore into d
   assert.equal(tamperedService.ok, false);
   assert.ok(tamperedService.problems.includes('runtime_manifest_authoritative_verification_failed'));
   assert.equal(tamperedService.goalApprovalReconciliation, null);
+  let raisedError = null;
   for (const value of [sealedEpoch + 7, -1]) {
     setUserVersion(value);
-    let raisedError = null;
     try { verifyRestoreRuntimeManifest({ targetDir, passphrase: PASSPHRASE }); } catch (error) { raisedError = error; }
     assert.equal(raisedError?.code, 'ERR_RESTORE_RUNTIME_MANIFEST_TAMPERED',
       `user_version=${value} must be detected as tampered`);
   }
+  assert.match(String(raisedError?.message), /goal approval restore epoch \(PRAGMA user_version\) is corrupt/,
+    'W697-F1 fix: a negative user_version is corrupt metadata, not a clean re-derivation');
 });
 
 // ===========================================================================
@@ -1210,10 +1216,10 @@ test('R02-W581-F4-RESIDUAL independent audit: a new-rule SQL abort (providers) a
 
 // ===========================================================================
 // 6. W697 R02-RESTORE-REAPPROVAL: never-restored epoch 0, strict rowid > epoch
-//    boundary, and the negative-user_version coercion (defense-in-depth note).
+//    boundary, and W697-F1 fixed (39aa3a09): corrupt user_version fails closed.
 // ===========================================================================
-test('R02-RESTORE-REAPPROVAL independent audit W697: a never-restored DB (user_version=0) keeps approvals; the epoch boundary is strictly rowid > epoch; a negative user_version is coerced to 0 (Low defense-in-depth note)', {
-  timeout: 120_000,
+test('R02-RESTORE-REAPPROVAL independent audit W697: never-restored epoch 0 unchanged; boundary is strictly rowid > epoch; W697-F1 fixed: negative/out-of-range/non-integer user_version throws goals/integrity and a corrupt-epoch error', {
+  timeout: 180_000,
 }, (t) => {
   const fixture = createFixture(t, { withPausedPending: true, withDraftDispatchApproval: true });
   const db = new DatabaseSync(fixture.dbPath);
@@ -1242,24 +1248,84 @@ test('R02-RESTORE-REAPPROVAL independent audit W697: a never-restored DB (user_v
     db.exec(`PRAGMA user_version = ${approvalRowid - 1}`);
     assert.equal(goals.dryRunResume({ goalId: fixture.gated, actorId: 'u1' }).eligible, true);
 
-    // SQLite accepts a negative user_version. Both GoalService.#approvalEpoch and
-    // readRestoreApprovalEpoch coerce any non-positive/non-safe value to 0, i.e. to
-    // "never restored", so pre-restore approvals become eligible again and the
-    // derived reconciliation no longer reports them pending. The sealed runtime
-    // manifest still detects the header change (test W697 in section 2). This is
-    // recorded as a Low defense-in-depth finding: fail closed instead of coercing.
+    // The maximum valid non-negative 32-bit value is accepted (and makes all
+    // normal rowids stale), i.e. the boundary is inclusive at 0x7fffffff.
+    db.exec('PRAGMA user_version = 2147483647');
+    assert.equal(goals.dryRunResume({ goalId: fixture.gated, actorId: 'u1' }).eligible, false);
+    facts = readRestoredGoalApprovalReconciliation(db);
+    assert.equal(facts.restoreEpoch, 2147483647);
+    assert.equal(facts.pendingOwnerReconciliation, true);
+    db.exec('PRAGMA user_version = 0');
+    assert.equal(goals.dryRunResume({ goalId: fixture.gated, actorId: 'u1' }).eligible, true);
+
+    // W697-F1 fixed: SQLite accepts a negative user_version; it is corrupt
+    // metadata, never "never restored". Both readers now fail closed; no approval
+    // becomes eligible and no approval row is appended by the failed attempt.
     db.exec('PRAGMA user_version = -1');
     assert.equal(db.prepare('PRAGMA user_version').get().user_version, -1);
-    assert.equal(goals.dryRunResume({ goalId: fixture.gated, actorId: 'u1' }).eligible, true);
-    facts = readRestoredGoalApprovalReconciliation(db);
-    assert.equal(facts.restoreEpoch, 0);
-    assert.equal(facts.pendingOwnerReconciliation, false);
+    const corruptAttempts = [
+      () => goals.get({ goalId: fixture.gated, actorId: 'u1' }),
+      () => goals.dryRunResume({ goalId: fixture.gated, actorId: 'u1' }),
+      () => goals.checkDispatch({ goalId: fixture.draftDispatch, actorId: 'u1' }),
+      () => goals.resume({ goalId: fixture.gated, actorId: 'u1' }),
+      () => goals.approve({ goalId: fixture.gated, actorId: 'u1', scope: 'resume', decision: 'approved' }),
+    ];
+    for (const attempt of corruptAttempts) {
+      assert.throws(attempt, (error) => error?.code === 'goals/integrity'
+        && /goal approval restore epoch \(PRAGMA user_version\) is corrupt/.test(error.message),
+      'GoalService must fail closed on a negative user_version');
+    }
+    assert.equal(Number(db.prepare('SELECT COUNT(*) AS c FROM goal_approvals').get().c),
+      fixture.sourceAll.goal_approvals.length, 'no approval row is appended while the epoch is corrupt');
+    assert.throws(() => readRestoredGoalApprovalReconciliation(db),
+      /goal approval restore epoch \(PRAGMA user_version\) is corrupt/,
+      'the reconciliation reader must fail closed on a negative user_version');
+
+    // Out-of-range / non-integer values the signed 32-bit column cannot hold (or
+    // a mocked SQLite driver could return) are rejected by both readers too.
+    for (const bad of [2147483648, Number.MAX_SAFE_INTEGER, 1.5, Number.NaN, undefined]) {
+      const wrapped = {
+        prepare(sql) {
+          if (String(sql).trim() === 'PRAGMA user_version') return { get: () => ({ user_version: bad }) };
+          return db.prepare(sql);
+        },
+        exec(sql) { return db.exec(sql); },
+        get isTransaction() { return db.isTransaction; },
+      };
+      const wrappedGoals = new GoalService(wrapped, { now: () => new Date(EVAL_NOW), maxOngoingGoals: 100 });
+      assert.throws(() => wrappedGoals.dryRunResume({ goalId: fixture.gated, actorId: 'u1' }),
+        (error) => error?.code === 'goals/integrity', `GoalService must reject corrupt epoch ${String(bad)}`);
+      assert.throws(() => readRestoredGoalApprovalReconciliation(wrapped),
+        /goal approval restore epoch \(PRAGMA user_version\) is corrupt/,
+        `reader must reject corrupt epoch ${String(bad)}`);
+    }
 
     db.exec('PRAGMA user_version = 0');
     assert.equal(goals.dryRunResume({ goalId: fixture.gated, actorId: 'u1' }).eligible, true);
   } finally {
     db.close();
   }
+
+  // Writer: a negative source epoch is rejected at hardening, with no target
+  // published (it was already rejected before W697-F1; re-checked for regression).
+  const corruptSource = new DatabaseSync(fixture.dbPath);
+  try { corruptSource.exec('PRAGMA user_version = -1'); } finally { corruptSource.close(); }
+  const badArchive = createFullDatabaseBackup({
+    dbPath: fixture.dbPath, dataDir: fixture.live, outDir: fixture.outDir,
+    passphrase: PASSPHRASE, security: SECURITY, now: new Date(BACKUP_ISO),
+  });
+  assert.equal(verifyFullDatabaseBackup({ archivePath: badArchive.archivePath, passphrase: PASSPHRASE }).ok, true);
+  const badTarget = join(fixture.root, 'w697-f1-corrupt-source-target');
+  let writerError = null;
+  try {
+    restoreFullDatabaseBackup({
+      archivePath: badArchive.archivePath, passphrase: PASSPHRASE, targetDir: badTarget,
+      liveDataDir: fixture.live, confirm: true, currentSecurity: SECURITY, now: new Date(RESTORE_ISO),
+    });
+  } catch (error) { writerError = error; }
+  assert.equal(writerError?.code, 'ERR_RESTORE_HARDENING_FAILED');
+  assert.match(String(writerError?.message), /goal approval restore epoch/);
+  assert.equal(existsSync(badTarget), false, 'a corrupt-epoch source publishes no target');
 });
 
 // ===========================================================================
