@@ -1,0 +1,4259 @@
+{
+  "schema": "shall.evidence.v1",
+  "id": "vanthor-visual-a11y-acceptance-2026-12-25",
+  "kind": "vanthor-visual-a11y-acceptance",
+  "title": "VANTHOR-VISUAL-A11Y — rendered visual + automated accessibility acceptance",
+  "task": "VANTHOR-VISUAL-A11Y",
+  "worker": "w713-vanthor-visual-a11y",
+  "branch": "swarm/vanthor-visual-a11y",
+  "baseCommit": "6b9a410003aa75172e3852b7235c0bcdc6a0eaf1",
+  "worktree": ".worktrees/worker-713-vanthor-visual-a11y",
+  "optIn": "SHALL_VANTHOR_VISUAL_A11Y=1",
+  "command": "SHALL_VANTHOR_VISUAL_A11Y=1 node --test apps/local-runtime/test/vanthor-visual-a11y-acceptance.test.js",
+  "startedAt": "2026-12-24T22:11:46.207Z",
+  "finishedAt": "2026-12-24T22:12:16.194Z",
+  "ok": true,
+  "verdict": "PASS_WITH_FINDINGS",
+  "node": "v24.15.0",
+  "optInDetail": "real local headless Chromium; one in-process temporary runtime on a dynamic 127.0.0.1 port; gated loopback test IdP only; temp SQLite; synthetic project/goal/prompt fixture; no real accounts/models/network/credentials/live data",
+  "browser": {
+    "engine": "chromium",
+    "headless": true,
+    "version": "161.0.8219.4",
+    "playwright": "1.66.1",
+    "primaryViewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "mobileViewport": {
+      "width": 390,
+      "height": 844
+    }
+  },
+  "runtime": {
+    "port": 59260,
+    "base": "http://127.0.0.1:59260",
+    "loopbackOnly": true,
+    "db": "temp SQLite file (real migrations) in a temp dir",
+    "dataDirIsTemp": true,
+    "schedulerStarted": false,
+    "updateRoot": "temp initialized 1.0.0 install",
+    "marketplace": "SHALL_MARKETPLACE=1",
+    "auth": "gated loopback test IdP only; no real Google account or external request",
+    "installedVersion": "1.0.0"
+  },
+  "fixture": {
+    "syntheticOnly": true,
+    "workspace": "Default",
+    "projectId": "prj_w713_vanthor_a11y",
+    "projectName": "Vanthor Synthetic Atlas",
+    "goalStatus": 201,
+    "goalId": "goal_79fc157c258a003915",
+    "activateStatus": 200,
+    "promptStatus": 201,
+    "promptId": "pr_dc6f4655",
+    "promptRunStatus": "queued",
+    "seededVia": "same-origin fetch with the signed-in loopback-IdP owner session"
+  },
+  "shell": null,
+  "summary": {
+    "checkCount": 80,
+    "passed": 80,
+    "failed": 0,
+    "surfaces": 18,
+    "screenshots": 26,
+    "contrastPairsChecked": 4510,
+    "contrastExcludedDisabled": 2,
+    "findings": 4,
+    "navClicks": 9
+  },
+  "checks": [
+    {
+      "id": "auth:signedOutLandingVisible",
+      "ok": true,
+      "detail": "{\"title\":\"Welcome\"}"
+    },
+    {
+      "id": "auth:signedOutDocumentTitleVanthor",
+      "ok": true,
+      "detail": "Vanthor"
+    },
+    {
+      "id": "brand:signedOutWelcomeSymbolHasFourCanonicalShapes",
+      "ok": true,
+      "detail": "[\"symbol\"]"
+    },
+    {
+      "id": "auth:signedOutAccountSettingsShowsNotSignedInWithout401",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "id": "auth:signedInOwnerThroughLoopbackIdP",
+      "ok": true,
+      "detail": "{\"status\":200,\"role\":\"org_owner\"}"
+    },
+    {
+      "id": "fixture:syntheticGoalActive",
+      "ok": true,
+      "detail": "{\"goalStatus\":201,\"activateStatus\":200}"
+    },
+    {
+      "id": "fixture:syntheticQueuedPrompt",
+      "ok": true,
+      "detail": "{\"promptStatus\":201,\"promptStatusAfter\":\"queued\"}"
+    },
+    {
+      "id": "chat:lightLandingRendered",
+      "ok": true,
+      "detail": "{\"title\":\"Chat\",\"bg\":\"rgb(244, 243, 239)\",\"color\":\"rgb(20, 22, 20)\"}"
+    },
+    {
+      "id": "chat:exactlyOneRouteDerivedAriaCurrent",
+      "ok": true,
+      "detail": "[\"mode:chat\"]"
+    },
+    {
+      "id": "chat:darkThemeAppliedWithCanonicalCanvas",
+      "ok": true,
+      "detail": "{\"theme\":\"dark\",\"bg\":\"rgb(20, 22, 20)\",\"color\":\"rgb(244, 243, 239)\"}"
+    },
+    {
+      "id": "rtl:documentDirRtlLangAr",
+      "ok": true,
+      "detail": "{\"dir\":\"rtl\",\"lang\":\"ar\"}"
+    },
+    {
+      "id": "rtl:arabicViewHeading",
+      "ok": true,
+      "detail": "المحادثة"
+    },
+    {
+      "id": "rtl:sidebarMovesToRightEdge",
+      "ok": true,
+      "detail": "{\"left\":1164,\"right\":1440}"
+    },
+    {
+      "id": "rtl:brandLockupIsNotMirrored",
+      "ok": true,
+      "detail": "none"
+    },
+    {
+      "id": "mobile390:closedDrawerIsInertAndAriaHidden",
+      "ok": true,
+      "detail": "{\"inert\":true,\"ariaHidden\":\"true\",\"menuExpanded\":\"false\",\"menuVisible\":true,\"overflow\":390,\"innerWidth\":390}"
+    },
+    {
+      "id": "mobile390:arabicRtlNoHorizontalOverflow",
+      "ok": true,
+      "detail": "{\"doc\":390,\"view\":390,\"client\":390,\"off\":0,\"offenders\":[]}"
+    },
+    {
+      "id": "mobile390:drawerOpensInsideViewportAndTakesFocus",
+      "ok": true,
+      "detail": "{\"inert\":false,\"left\":98,\"right\":390,\"innerWidth\":390,\"mainInert\":true,\"sidebarHasFocusable\":59}"
+    },
+    {
+      "id": "mobile390:closingDrawerRestoresInert",
+      "ok": true,
+      "detail": "{\"inert\":true,\"ariaHidden\":\"true\"}"
+    },
+    {
+      "id": "mobile390:englishChatNoHorizontalOverflow",
+      "ok": true,
+      "detail": "{\"dir\":\"ltr\",\"doc\":390,\"view\":390,\"client\":390,\"off\":0}"
+    },
+    {
+      "id": "nav:click:mode:code",
+      "ok": true,
+      "detail": "{\"view\":\"code\",\"ariaCurrent\":[\"mode:code\"]}"
+    },
+    {
+      "id": "nav:title:mode:code",
+      "ok": true,
+      "detail": "{\"viewTitle\":\"Code\",\"h1s\":[\"Code\"]}"
+    },
+    {
+      "id": "nav:click:mode:game",
+      "ok": true,
+      "detail": "{\"view\":\"game\",\"ariaCurrent\":[\"mode:game\"]}"
+    },
+    {
+      "id": "nav:title:mode:game",
+      "ok": true,
+      "detail": "{\"viewTitle\":\"Game Studio\",\"h1s\":[\"Game Studio\"]}"
+    },
+    {
+      "id": "nav:click:mode:marketplace",
+      "ok": true,
+      "detail": "{\"view\":\"marketplace\",\"ariaCurrent\":[\"mode:marketplace\"]}"
+    },
+    {
+      "id": "nav:title:mode:marketplace",
+      "ok": true,
+      "detail": "{\"viewTitle\":\"Marketplace\",\"h1s\":[\"Marketplace\"]}"
+    },
+    {
+      "id": "nav:click:mode:chat",
+      "ok": true,
+      "detail": "{\"view\":\"chat\",\"ariaCurrent\":[\"mode:chat\"]}"
+    },
+    {
+      "id": "nav:click:work:goals",
+      "ok": true,
+      "detail": "{\"view\":\"goals\",\"ariaCurrent\":[\"work:goals\"]}"
+    },
+    {
+      "id": "nav:title:work:goals",
+      "ok": true,
+      "detail": "{\"viewTitle\":\"Goals\",\"h1s\":[\"Goals\"]}"
+    },
+    {
+      "id": "nav:click:work:queue",
+      "ok": true,
+      "detail": "{\"view\":\"queue\",\"ariaCurrent\":[\"work:queue\"]}"
+    },
+    {
+      "id": "nav:title:work:queue",
+      "ok": true,
+      "detail": "{\"viewTitle\":\"Queue\",\"h1s\":[\"Queue\"]}"
+    },
+    {
+      "id": "nav:click:work:progress",
+      "ok": true,
+      "detail": "{\"view\":\"progress\",\"ariaCurrent\":[\"work:progress\"]}"
+    },
+    {
+      "id": "nav:title:work:progress",
+      "ok": true,
+      "detail": "{\"viewTitle\":\"Progress\",\"h1s\":[\"Progress\"]}"
+    },
+    {
+      "id": "nav:click:tool:agents",
+      "ok": true,
+      "detail": "{\"view\":\"agents\",\"ariaCurrent\":[\"tool:agents\"]}"
+    },
+    {
+      "id": "nav:title:tool:agents",
+      "ok": true,
+      "detail": "{\"viewTitle\":\"Agents\",\"h1s\":[\"Agents\"]}"
+    },
+    {
+      "id": "nav:click:mode:chat",
+      "ok": true,
+      "detail": "{\"view\":\"chat\",\"ariaCurrent\":[\"mode:chat\"]}"
+    },
+    {
+      "id": "nav:title:mode:chat",
+      "ok": true,
+      "detail": "{\"viewTitle\":\"Chat\",\"h1s\":[\"Chat\"]}"
+    },
+    {
+      "id": "settings:rendersWithBrandHeaderAndWithoutErrors",
+      "ok": true,
+      "detail": "{\"title\":\"Settings\"}"
+    },
+    {
+      "id": "help:F1OpensModalDialogWithFocusInside",
+      "ok": true,
+      "detail": "{\"exists\":true,\"role\":\"dialog\",\"ariaModal\":\"true\",\"labelText\":\"Help Center\",\"describedExists\":true,\"appInert\":true,\"activeInDialog\":true,\"navItems\":30,\"documentTitle\":\"Vanthor\"}"
+    },
+    {
+      "id": "help:dialogHasAccessibleNameAndContent",
+      "ok": true,
+      "detail": "{\"labelText\":\"Help Center\",\"navItems\":30}"
+    },
+    {
+      "id": "help:EscapeClosesDialog",
+      "ok": true,
+      "detail": "v3-help-center hidden after Escape"
+    },
+    {
+      "id": "devices:remoteControlShowsTrustedDevicesAndPowerRecovery",
+      "ok": true,
+      "detail": "{\"title\":\"Remote Control\"}"
+    },
+    {
+      "id": "reducedMotion:prefersReducedMotionMatches",
+      "ok": true,
+      "detail": "true"
+    },
+    {
+      "id": "reducedMotion:noTransitionsOrAnimationsOver50ms",
+      "ok": true,
+      "detail": "{\"transitions\":0,\"animations\":0,\"smooth\":0}"
+    },
+    {
+      "id": "reducedMotion:contentStillVisible",
+      "ok": true,
+      "detail": "true"
+    },
+    {
+      "id": "remoteMobile:brandedVanthorRemotePage",
+      "ok": true,
+      "detail": "{\"title\":\"Vanthor Remote — paired device\",\"h1\":\"Pair this phone\"}"
+    },
+    {
+      "id": "remoteMobile:390NoHorizontalOverflow",
+      "ok": true,
+      "detail": "{\"scrollWidth\":390}"
+    },
+    {
+      "id": "pwa:manifestNamesVanthor",
+      "ok": true,
+      "detail": "{\"name\":\"Vanthor\",\"theme\":\"#141614\",\"background\":\"#F4F3EF\"}"
+    },
+    {
+      "id": "pwa:allManifestIconsResolve",
+      "ok": true,
+      "detail": "[{\"src\":\"/assets/vanthor/favicon/favicon-32.png\",\"status\":200,\"bytes\":1035},{\"src\":\"/assets/vanthor/app-icons/pwa/apple-touch-icon-180.png\",\"status\":200,\"bytes\":4536},{\"src\":\"/assets/vanthor/app-icons/pwa/icon-192.png\",\"status\":200,\"bytes\":6615},{\"src\":\"/assets/vanthor/app-icons/pwa/icon-512.png\",\"status\":200,\"bytes\":19826},{\"src\":\"/assets/vanthor/app-icons/pwa/maskable-192.png\",\"status\":200,\"bytes\":4339},{\"src\":\"/assets/vanthor/app-icons/pwa/maskable-512.png\",\"status\":200,\"bytes\":13496}]"
+    },
+    {
+      "id": "focus:everyTabStopShowsVisibleFocusIndicator",
+      "ok": true,
+      "detail": "{\"stops\":60,\"noRing\":0}"
+    },
+    {
+      "id": "focus:skipLinkIsTheFirstTabStop",
+      "ok": true,
+      "detail": "{\"tag\":\"a\",\"id\":null,\"cls\":\"skip-link\",\"outlineStyle\":\"solid\",\"outlineWidth\":\"2px\",\"outlineColor\":\"rgb(20, 22, 20)\",\"boxShadow\":\"none\",\"inViewport\":true,\"text\":\"Skip to content\"}"
+    },
+    {
+      "id": "focus:tabStopsAreOnScreen",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "id": "appIcon:svgMasterGeometryIsTheApproved1024Artwork",
+      "ok": true,
+      "detail": "{\"viewBox\":\"0 0 1024 1024\",\"role\":\"img\",\"ariaLabel\":\"Vanthor application icon\",\"tile\":{\"w\":\"1024\",\"h\":\"1024\",\"rx\":\"224\",\"fill\":\"#141614\"},\"groupFill\":\"#F4F3EF\",\"groupTransform\":\"translate(218 218) scale(7)\",\"symbolRects\":[\"2,2,38,38,19\",\"44,2,38,38,19\",\"2,44,38,38,19\"],\"symbolPaths\":[\"M44 44 H82 V63 A19 19 0 0 1 44 63 Z\"]}"
+    },
+    {
+      "id": "appIcon:renderedFromMasterIsA1024x1024Png",
+      "ok": true,
+      "detail": "{\"darkBytes\":29894,\"lightBytes\":29563}"
+    },
+    {
+      "id": "appIcon:renderedSvgIsPixelEquivalentToApprovedMasterPng",
+      "ok": true,
+      "detail": "{\"width\":1024,\"height\":1024,\"meanAbsDiff\":0.072,\"maxDiff\":69,\"pixelsOver16\":1790,\"fractionOver16\":0.0017}"
+    },
+    {
+      "id": "surfaces:documentTitleIsVanthorOnEverySurface",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "id": "surfaces:noVisibleLegacyBrandText",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "id": "surfaces:exactlyOneH1OnEveryAcceptanceSurface",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "id": "surfaces:welcomeHasExactlyOneH1",
+      "ok": true,
+      "detail": "[\"Welcome\"]"
+    },
+    {
+      "id": "a11y:noSkippedHeadingLevels",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "id": "a11y:everyVisibleControlHasAName",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "id": "a11y:everyVisibleFormFieldIsLabelled",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "id": "a11y:mainLandmarkOnEverySignedInSurface",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "id": "a11y:navigationLandmarkOnEverySignedInSurface",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "id": "a11y:noDuplicateElementIds",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "id": "tokens:lightSemanticMapMatchesCanonical",
+      "ok": true,
+      "detail": "{\"mismatches\":[],\"bg\":\"rgb(244, 243, 239)\",\"color\":\"rgb(20, 22, 20)\"}"
+    },
+    {
+      "id": "tokens:darkSemanticMapMatchesCanonical",
+      "ok": true,
+      "detail": "{\"mismatches\":[],\"bg\":\"rgb(20, 22, 20)\",\"color\":\"rgb(244, 243, 239)\"}"
+    },
+    {
+      "id": "brand:sidebarHorizontalLockupMatchesApprovedGeometry",
+      "ok": true,
+      "detail": "{\"viewBox\":\"0 0 320 84\",\"rects\":4,\"paths\":12,\"transform\":[\"translate(76 -92)\"],\"textCount\":0,\"fill\":\"none\"}"
+    },
+    {
+      "id": "brand:horizontalLockupAccessibleNameIsVanthor",
+      "ok": true,
+      "detail": "{\"role\":\"img\",\"ariaLabel\":\"Vanthor\",\"title\":\"Vanthor\"}"
+    },
+    {
+      "id": "brand:chatSymbolIsTheExactThreeRectsPlusKeystone",
+      "ok": true,
+      "detail": "[\"horizontal\",\"symbol\"]"
+    },
+    {
+      "id": "contrast:sampledEnabledTextMeetsWcagAA",
+      "ok": true,
+      "detail": "{\"checked\":4510,\"excludedDisabled\":2,\"failures\":[]}"
+    },
+    {
+      "id": "layout:1440x900NoHorizontalOverflowAcrossSurfaces",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "id": "layout:390x844NoHorizontalOverflowAcrossSurfaces",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "id": "status:semanticStatusesCarryTextLabelsNotColourAlone",
+      "ok": true,
+      "detail": "{\"count\":12,\"bad\":[]}"
+    },
+    {
+      "id": "status:statusesCarrySemanticTokenOrIcon",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "id": "nav:allSidebarClicksResolveAndMatchTheRoute",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "id": "diagnostics:noUncaughtPageErrors",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "id": "diagnostics:noConsoleErrors",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "id": "diagnostics:noUnexpectedHttpErrors",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "id": "localOnly:noExternalNetworkRequests",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "id": "evidence:screenshotsCapturedAtLeast18",
+      "ok": true,
+      "detail": "26"
+    }
+  ],
+  "screenshots": [
+    {
+      "file": "screenshots/01-welcome-auth-signed-out-1440x900.png",
+      "width": 1440,
+      "height": 900,
+      "bytes": 74549,
+      "sha256": "b400c1e04a63b64d54f71cbe0247549d309787417a6628414f37c5cfdb411b0b",
+      "surface": "welcome-signed-out",
+      "theme": "light",
+      "locale": "en"
+    },
+    {
+      "file": "screenshots/02-account-login-settings-signed-out-1440x900.png",
+      "width": 1440,
+      "height": 900,
+      "bytes": 135352,
+      "sha256": "80d5a450787976462635f45e10ffd2ef4b325875e82295cdffc177558b96facc",
+      "surface": "unauth-account-settings",
+      "theme": "light",
+      "locale": "en"
+    },
+    {
+      "file": "screenshots/03-chat-light-en-1440x900.png",
+      "width": 1440,
+      "height": 900,
+      "bytes": 161406,
+      "sha256": "133567ffca03b35adaccccccaacb369494d5df1af43bdce152074ce8bc0121f6",
+      "surface": "chat-light-en-1440",
+      "theme": "light",
+      "locale": "en"
+    },
+    {
+      "file": "screenshots/04-chat-dark-en-1440x900.png",
+      "width": 1440,
+      "height": 900,
+      "bytes": 160621,
+      "sha256": "1917cf4e0cf5f7852b5b8bd197634751663c3a4147172c24b63927b256790a87",
+      "surface": "chat-dark-en-1440",
+      "theme": "dark",
+      "locale": "en"
+    },
+    {
+      "file": "screenshots/05-chat-ar-rtl-1440x900.png",
+      "width": 1440,
+      "height": 900,
+      "bytes": 158790,
+      "sha256": "8b4b8e2f16f08332d1cfaa57c203cde1e77aabc15407e4cb558a2eaf258321e1",
+      "surface": "chat-ar-rtl-1440",
+      "theme": "light",
+      "locale": "ar"
+    },
+    {
+      "file": "screenshots/06-chat-ar-rtl-390x844.png",
+      "width": 390,
+      "height": 844,
+      "bytes": 70036,
+      "sha256": "bc3019e169cee223a18879dab19ad870194a677da28cd6538b1a5c8f188fe5d7",
+      "surface": "chat-ar-rtl-390",
+      "theme": "light",
+      "locale": "ar"
+    },
+    {
+      "file": "screenshots/07-mobile-drawer-ar-rtl-390x844.png",
+      "width": 390,
+      "height": 844,
+      "bytes": 61982,
+      "sha256": "65b40c74105d6af13c3b9e29c777dc4103bc4a6b8d0215c84e48b78444769ba7",
+      "surface": "mobile-drawer-ar",
+      "theme": "light",
+      "locale": "ar"
+    },
+    {
+      "file": "screenshots/08-chat-en-390x844.png",
+      "width": 390,
+      "height": 844,
+      "bytes": 71180,
+      "sha256": "bd54edd6ab3277064282a8f78dcce73ca852879f85a847910bf9cfd0686c11bd",
+      "surface": "chat-en-390",
+      "theme": "light",
+      "locale": "en"
+    },
+    {
+      "file": "screenshots/09-code-1440x900.png",
+      "width": 1440,
+      "height": 900,
+      "bytes": 180023,
+      "sha256": "487972f66e655e993f4c84c54b42412341875518acc4e6cd11bd5c83f49c19ce",
+      "surface": "code-light-en-1440",
+      "theme": "light",
+      "locale": "en"
+    },
+    {
+      "file": "screenshots/10-game-studio-1440x900.png",
+      "width": 1440,
+      "height": 900,
+      "bytes": 192048,
+      "sha256": "0b7a15994101cef5ea1f7362fc9057340f1e1f6e6da4b738d50424fd3bde5757",
+      "surface": "game-studio-light-en-1440",
+      "theme": "light",
+      "locale": "en"
+    },
+    {
+      "file": "screenshots/11-marketplace-1440x900.png",
+      "width": 1440,
+      "height": 900,
+      "bytes": 149319,
+      "sha256": "bb4e90c6b2e4f448d7aa47735cb6981cacccfe47c0e3c3b1ea798abf61c693cf",
+      "surface": "marketplace-light-en-1440",
+      "theme": "light",
+      "locale": "en"
+    },
+    {
+      "file": "screenshots/12-goals-1440x900.png",
+      "width": 1440,
+      "height": 900,
+      "bytes": 105673,
+      "sha256": "2becb3de7cb380cf5e1c147bdcc96000239deb324540722fb933b31ea6f591b2",
+      "surface": "goals-light-en-1440",
+      "theme": "light",
+      "locale": "en"
+    },
+    {
+      "file": "screenshots/13-queue-1440x900.png",
+      "width": 1440,
+      "height": 900,
+      "bytes": 95959,
+      "sha256": "bcf9ad52a4c938973afba5aaec53197a8106cfcc2d5e8657162eb9b6a519af0f",
+      "surface": "queue-light-en-1440",
+      "theme": "light",
+      "locale": "en"
+    },
+    {
+      "file": "screenshots/14-progress-1440x900.png",
+      "width": 1440,
+      "height": 900,
+      "bytes": 103742,
+      "sha256": "99fe0ceff3d995dda640fa0240fae3cf4a62345ba899666d72bf2544e009329b",
+      "surface": "progress-light-en-1440",
+      "theme": "light",
+      "locale": "en"
+    },
+    {
+      "file": "screenshots/15-agents-models-1440x900.png",
+      "width": 1440,
+      "height": 900,
+      "bytes": 92014,
+      "sha256": "39ab1c72e371f6652c3b314febc1f84b846b4ee502b801f3bbd89b20eb241ba5",
+      "surface": "agents-light-en-1440",
+      "theme": "light",
+      "locale": "en"
+    },
+    {
+      "file": "screenshots/15b-chat-return-1440x900.png",
+      "width": 1440,
+      "height": 900,
+      "bytes": 160915,
+      "sha256": "a51bf2348226bb9646a6ab23a806425d378c7a96ffd9e748546829b85be4522e",
+      "surface": "chat-return-light-en-1440",
+      "theme": "light",
+      "locale": "en"
+    },
+    {
+      "file": "screenshots/16-settings-account-login-scrolled-1440x900.png",
+      "width": 1440,
+      "height": 900,
+      "bytes": 173010,
+      "sha256": "b9672f14e8901bc2d7866fd1e428267874e68de95213d4d730f8fff49737aac6",
+      "surface": "settings-light-en-1440",
+      "theme": "light",
+      "locale": "en"
+    },
+    {
+      "file": "screenshots/16-settings-1440x900.png",
+      "width": 1440,
+      "height": 900,
+      "bytes": 188026,
+      "sha256": "e3a1e820a302cd3f1e5aa83fb61e3521b595c79350a489e710b2c67e7d410515",
+      "surface": "settings-light-en-1440",
+      "theme": "light",
+      "locale": "en"
+    },
+    {
+      "file": "screenshots/17-help-dialog-1440x900.png",
+      "width": 1440,
+      "height": 900,
+      "bytes": 288119,
+      "sha256": "8ca0a9187deccdeff2116110e496f4ae0a42cb5f330db516f280bc90207f723f",
+      "surface": "help-dialog",
+      "theme": "light",
+      "locale": "en"
+    },
+    {
+      "file": "screenshots/18-remote-control-devices-1440x900.png",
+      "width": 1440,
+      "height": 900,
+      "bytes": 220005,
+      "sha256": "2e729d6bfe1d80f9faa7b332a28406a6557cb1a250dc8995d7bb317438c62459",
+      "surface": "remote-control-light-en-1440",
+      "theme": "light",
+      "locale": "en"
+    },
+    {
+      "file": "screenshots/18b-remote-control-devices-section-1440x900.png",
+      "width": 1440,
+      "height": 900,
+      "bytes": 212369,
+      "sha256": "ae4e47d3c74760e95c85a233de6ec4a54ae0770202c1cca54f1362f3801dfda9",
+      "surface": "remote-control-devices-section",
+      "theme": "light",
+      "locale": "en"
+    },
+    {
+      "file": "screenshots/19-chat-reduced-motion-1440x900.png",
+      "width": 1440,
+      "height": 900,
+      "bytes": 161406,
+      "sha256": "133567ffca03b35adaccccccaacb369494d5df1af43bdce152074ce8bc0121f6",
+      "surface": "chat-reduced-motion",
+      "theme": "light",
+      "locale": "en"
+    },
+    {
+      "file": "screenshots/20-remote-mobile-390x844.png",
+      "width": 390,
+      "height": 844,
+      "bytes": 68124,
+      "sha256": "9322d41c6089e9de90c0c9bcd34ded92c9115f7508f4a4512747062474a0ef9d",
+      "surface": "remote-mobile-390",
+      "theme": "light",
+      "locale": "en"
+    },
+    {
+      "file": "screenshots/21-chat-1024x700-topbar-finding.png",
+      "width": 1024,
+      "height": 700,
+      "bytes": 125882,
+      "sha256": "b2c9c95f4f07822131eefecc9dc5e75b12346a08b262a918834ad325dae9d29a",
+      "surface": "chat-1024x700-finding",
+      "theme": "light",
+      "locale": "en"
+    },
+    {
+      "file": "screenshots/22-vanthor-app-icon-dark-1024.png",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 29894,
+      "sha256": "a3d046486e9d9dad9d0c5c854b5f4587af917213079c3b75553d5e421fa4e3a7",
+      "surface": "vanthor-app-icon-rendered-dark",
+      "theme": "dark"
+    },
+    {
+      "file": "screenshots/23-vanthor-app-icon-light-1024.png",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 29563,
+      "sha256": "f489b86e80e4f2e9ea48765b2dfc707fcdbda5616fb216cb0241393fb589f24f",
+      "surface": "vanthor-app-icon-rendered-light",
+      "theme": "light"
+    }
+  ],
+  "findings": [
+    {
+      "id": "VVA-F1",
+      "severity": "medium",
+      "confidence": "measured",
+      "preexisting": true,
+      "introducedByThisAcceptanceSlice": false,
+      "area": "visual / desktop 1440×900 topbar title layout",
+      "title": "At 1440×900 the view-title h1 is flex-shrunk below its text width for longer titles and paints over the subtitle",
+      "detail": "Measured h1 clientWidth vs scrollWidth at 1440×900: Code 43/47; Game Studio 111/121; Marketplace 95/117; Goals 44/53; Progress 71/83; Remote Control 104/149. .topbar-title is a flex row and the h1 has min-width:0 with white-space:nowrap and no clipping, so glyphs overflow the 12px gap into the subtitle (visible in the captured screenshots). Short titles (Chat/Settings/Queue/Agents) are unaffected; 0 other 1440 light-EN surfaces show this.",
+      "measurements": [
+        {
+          "surface": "code-light-en-1440",
+          "clientWidth": 43,
+          "scrollWidth": 47,
+          "over": 4,
+          "title": "Code",
+          "subClientWidth": 305,
+          "subScrollWidth": 335
+        },
+        {
+          "surface": "game-studio-light-en-1440",
+          "clientWidth": 111,
+          "scrollWidth": 121,
+          "over": 10,
+          "title": "Game Studio",
+          "subClientWidth": 237,
+          "subScrollWidth": 257
+        },
+        {
+          "surface": "marketplace-light-en-1440",
+          "clientWidth": 95,
+          "scrollWidth": 117,
+          "over": 22,
+          "title": "Marketplace",
+          "subClientWidth": 253,
+          "subScrollWidth": 312
+        },
+        {
+          "surface": "goals-light-en-1440",
+          "clientWidth": 44,
+          "scrollWidth": 53,
+          "over": 9,
+          "title": "Goals",
+          "subClientWidth": 305,
+          "subScrollWidth": 367
+        },
+        {
+          "surface": "progress-light-en-1440",
+          "clientWidth": 71,
+          "scrollWidth": 83,
+          "over": 12,
+          "title": "Progress",
+          "subClientWidth": 277,
+          "subScrollWidth": 323
+        },
+        {
+          "surface": "remote-control-light-en-1440",
+          "clientWidth": 104,
+          "scrollWidth": 149,
+          "over": 45,
+          "title": "Remote Control",
+          "subClientWidth": 244,
+          "subScrollWidth": 349
+        }
+      ],
+      "refs": [
+        "apps/local-runtime/src/v3-style.css:410-412 (.topbar-title flex; .topbar h1 white-space:nowrap)",
+        "apps/local-runtime/src/v3-style.css:2347-2348 (.topbar-title h1 min-width:0)"
+      ],
+      "evidenceScreenshots": [
+        "screenshots/09-code-1440x900.png",
+        "screenshots/10-game-studio-1440x900.png",
+        "screenshots/11-marketplace-1440x900.png",
+        "screenshots/12-goals-1440x900.png",
+        "screenshots/14-progress-1440x900.png",
+        "screenshots/18-remote-control-devices-1440x900.png"
+      ],
+      "productSourceChanged": false
+    },
+    {
+      "id": "VVA-F2",
+      "severity": "high",
+      "confidence": "measured",
+      "preexisting": true,
+      "introducedByThisAcceptanceSlice": false,
+      "area": "layout / desktop topbar at 1024×700 (also 981–1100)",
+      "title": "Desktop topbar squeezes the view title to 0 px and pushes right-hand controls off-screen at 1024×700 (title still shrunk at 1280×700)",
+      "detail": "At 1024×700: #v3-view-title clientWidth=0px, scrollWidth=43px; subtitle clientWidth=0px. Visible off-viewport topbar elements: [{\"tag\":\"div\",\"id\":null,\"cls\":\"topbar-controls\",\"left\":312,\"right\":1056},{\"tag\":\"button\",\"id\":\"v3-help-open-header\",\"cls\":\"icon-btn help-header-open\",\"left\":1024,\"right\":1056},{\"tag\":\"span\",\"id\":null,\"cls\":\"\",\"left\":1036,\"right\":1044}]. documentElement.scrollWidth stays 1024 because .main is overflow:hidden, so a scrollWidth-only check would miss the clipping. At 1280×700 the h1 clientWidth=26px vs scrollWidth=43px. This is the pre-existing \"1024 topbar overflow\" recorded by the Lead; it is NOT fixed here (product source out of scope).",
+      "measurements": {
+        "at1024": {
+          "headerClip": {
+            "clientWidth": 0,
+            "scrollWidth": 43,
+            "over": 43,
+            "title": "Chat",
+            "subClientWidth": 0,
+            "subScrollWidth": 269
+          },
+          "overflow": {
+            "innerWidth": 1024,
+            "docScrollWidth": 1024,
+            "bodyScrollWidth": 1024,
+            "viewScrollWidth": 748,
+            "viewClientWidth": 748,
+            "offViewportCount": 3,
+            "offViewport": [
+              {
+                "tag": "div",
+                "id": null,
+                "cls": "topbar-controls",
+                "left": 312,
+                "right": 1056
+              },
+              {
+                "tag": "button",
+                "id": "v3-help-open-header",
+                "cls": "icon-btn help-header-open",
+                "left": 1024,
+                "right": 1056
+              },
+              {
+                "tag": "span",
+                "id": null,
+                "cls": "",
+                "left": 1036,
+                "right": 1044
+              }
+            ],
+            "inertSkipped": 0
+          },
+          "topbarControls": {
+            "tag": "div",
+            "id": null,
+            "cls": "topbar-controls",
+            "left": 312,
+            "right": 1056
+          }
+        },
+        "at1280": {
+          "headerClip": {
+            "clientWidth": 26,
+            "scrollWidth": 43,
+            "over": 17,
+            "title": "Chat",
+            "subClientWidth": 162,
+            "subScrollWidth": 269
+          },
+          "overflow": {
+            "innerWidth": 1280,
+            "docScrollWidth": 1280,
+            "bodyScrollWidth": 1280,
+            "viewScrollWidth": 1004,
+            "viewClientWidth": 1004,
+            "offViewportCount": 0,
+            "offViewport": [],
+            "inertSkipped": 0
+          }
+        }
+      },
+      "refs": [
+        "apps/local-runtime/src/v3-style.css:409-413 (.topbar / .topbar-title / .topbar-controls)",
+        "apps/local-runtime/src/v3-style.css:2347-2348",
+        "apps/local-runtime/src/v3-style.css:2357 (≤980px wrap rule does not apply at 1024)"
+      ],
+      "evidenceScreenshots": [
+        "screenshots/21-chat-1024x700-topbar-finding.png"
+      ],
+      "productSourceChanged": false
+    },
+    {
+      "id": "VVA-F3",
+      "severity": "medium",
+      "confidence": "measured",
+      "preexisting": true,
+      "introducedByThisAcceptanceSlice": false,
+      "area": "accessibility / legacy brand names in accessible names (DOM attributes)",
+      "title": "Legacy brand names remain in accessible names: sidebar brand link aria-label \"Shall Control Center\" and Marketplace mode aria-label/title \"Shall Marketplace experience\"",
+      "detail": "Visible text is clean on every surface (innerText scan = 0 hits), but the accessibility tree still announces legacy brand names: a[aria-label=\"Shall Control Center\"], button[aria-label=\"Shall Marketplace experience\"], button[title=\"Shall Marketplace experience\"]. The sidebar brand anchor is set from the sidebar model brand.label (no brand.name override is passed by createSidebarModel at v3-client.js:3022), and the Marketplace mode's accessibleLabel/title comes from EXPERIENCE_META.marketplace.accessibleLabel. This is a legacy-name leak in aria/title (not a documented compatibility id).",
+      "observedAttributes": [
+        {
+          "attr": "aria-label",
+          "value": "Shall Control Center",
+          "tag": "a",
+          "id": null
+        },
+        {
+          "attr": "aria-label",
+          "value": "Shall Marketplace experience",
+          "tag": "button",
+          "id": null
+        },
+        {
+          "attr": "title",
+          "value": "Shall Marketplace experience",
+          "tag": "button",
+          "id": null
+        }
+      ],
+      "refs": [
+        "apps/local-runtime/src/sidebarModel.js:79",
+        "apps/local-runtime/src/sidebarModel.js:209",
+        "apps/local-runtime/src/sidebarModel.js:752",
+        "apps/local-runtime/src/v3-client.js:2960 (sets aria-label from brand.label)",
+        "apps/local-runtime/src/v3-client.js:3022-3036 (createSidebarModel called without brand override)",
+        "apps/local-runtime/src/experienceRoute.js:31 (accessibleLabel: \"Shall Marketplace experience\")",
+        "apps/local-runtime/src/v3-client.js:2836 (aria-label/title from entry.accessibleLabel || entry.label)"
+      ],
+      "productSourceChanged": false
+    },
+    {
+      "id": "VVA-F4",
+      "severity": "low",
+      "confidence": "measured",
+      "preexisting": true,
+      "introducedByThisAcceptanceSlice": false,
+      "area": "accessibility / bidi direction on brand artwork in RTL",
+      "title": "Brand lockup inherits direction:rtl in Arabic (no explicit dir=\"ltr\" on the artwork) although its paths are not mirrored",
+      "detail": "document.documentElement.dir=rtl and getComputedStyle(sidebar horizontal lockup svg).direction=rtl; the approved brand guidance says to keep artwork dir=\"ltr\" and not mirror it in RTL. getComputedStyle(svg).transform is \"none\" and screenshot 05 shows the wordmark reading VANTHOR left-to-right (the lockup has no live text; path/viewBox geometry is unchanged), so no visual mirroring was observed — this is the strict dir=\"ltr\" attribute gap only.",
+      "refs": [
+        "brand/vanthor/brand-guidelines.md §7 Accessibility (keep artwork dir=\"ltr\")",
+        "apps/local-runtime/src/logoMotion.js:1291-1330 (renderVanthorLockup emits no dir attribute on the svg)",
+        "apps/local-runtime/src/v3-shell.js:122 (brand-wordmark emits the lockup in place)"
+      ],
+      "evidenceScreenshots": [
+        "screenshots/05-chat-ar-rtl-1440x900.png"
+      ],
+      "productSourceChanged": false
+    }
+  ],
+  "observations": {
+    "unauthAccountSettings": {
+      "path": "signed-out welcome → Account & Login settings",
+      "viewTitle": "Settings",
+      "showsNotSignedIn": true,
+      "httpErrorsAdded": [],
+      "has401": false,
+      "excerpt": "Settings Account & Login and connection diagnostics. ← Back Account & Login Not signed in No Google account is connected in this browser. Sign in with your verified Google account to open your own projects, conversations and results. Van"
+    },
+    "settingsGearScroll": {
+      "windowScrollY": 61,
+      "docScrollTop": 61,
+      "viewScrollTop": 53
+    },
+    "settingsAriaCurrent": [],
+    "swarmSurface": {
+      "requested": "Swarm",
+      "status": "not present in this base — no view, route, label or nav entry named Swarm exists",
+      "searchedSources": [
+        "apps/local-runtime/src/v3-client.js",
+        "apps/local-runtime/src/v3-shell.js",
+        "apps/local-runtime/src/sidebarModel.js",
+        "apps/local-runtime/src/experienceRoute.js"
+      ],
+      "nearestExistingSurfacesCovered": [
+        "tool:agents → Agents & Models / Agents view (screenshot 15)",
+        "Game Studio → Workforce (sidebar modeViews; not separately screenshot)"
+      ]
+    },
+    "unauthSettings401": {
+      "reproduced": false,
+      "checkedPaths": [
+        "signed-out welcome → \"Account & Login settings\" button (shows \"Not signed in\", 0 HTTP errors)",
+        "signed-out GET /v3?view=settings (falls back to the Welcome landing)"
+      ],
+      "note": "The pre-existing \"unauth Settings 401\" blocker did not reproduce in this synthetic fixture; no 401 was observed on these paths."
+    },
+    "blockersNotReproducedOrOutOfScope": [
+      "No push/PR/merge/fetch/gh; no Kiroly; no real accounts/models/network/credentials/Keychain/live data/deploy; no full L4; no product source edits."
+    ]
+  },
+  "surfaces": {
+    "welcome-signed-out": {
+      "view": "welcome",
+      "theme": "light",
+      "locale": "en",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "loc": "/v3",
+      "title": "Vanthor",
+      "lang": "en",
+      "dir": "ltr",
+      "viewTitle": "Welcome",
+      "tokens": {
+        "--shall-color-bg": "#F4F3EF",
+        "--shall-color-surface": "#DADCE5",
+        "--shall-color-text": "#141614",
+        "--shall-color-muted": "#292B32",
+        "--shall-color-border-control": "#292B32",
+        "--shall-color-accent": "#141614",
+        "--shall-color-accent-ink": "#F4F3EF",
+        "--shall-focus-color": "#141614",
+        "--shall-focus-ring": "2px solid #141614",
+        "bodyBg": "rgb(244, 243, 239)",
+        "bodyColor": "rgb(20, 22, 20)",
+        "alias--bg": "#F4F3EF",
+        "alias--surface": "#DADCE5",
+        "alias--text": "#141614",
+        "alias--muted": "#292B32",
+        "alias--accent": "#141614",
+        "alias--accent-ink": "#F4F3EF"
+      },
+      "logos": [
+        {
+          "kind": "symbol",
+          "viewBox": "0 0 84 84",
+          "role": null,
+          "ariaLabel": null,
+          "ariaHidden": "true",
+          "title": null,
+          "rects": [
+            "2,2,38,38,19",
+            "44,2,38,38,19",
+            "2,44,38,38,19"
+          ],
+          "paths": [
+            "M44 44 H82 V63 A19 19 0 0 1 44 63 Z"
+          ],
+          "textCount": 0,
+          "transforms": [],
+          "fill": "currentColor",
+          "stroke": null,
+          "strokeWidth": null,
+          "strokeLinecap": null,
+          "strokeLinejoin": null
+        }
+      ],
+      "headingCount": 2,
+      "headingSkips": 0,
+      "h1s": [
+        "Welcome"
+      ],
+      "unnamedControls": [],
+      "unlabelledFields": [],
+      "fieldCount": 0,
+      "controlCount": 7,
+      "landmarks": {
+        "main": 1,
+        "nav": 1,
+        "header": 1,
+        "footer": 1
+      },
+      "duplicateIds": [],
+      "ariaCurrent": [],
+      "overflow": {
+        "innerWidth": 1440,
+        "docScrollWidth": 1440,
+        "bodyScrollWidth": 1440,
+        "viewScrollWidth": 1164,
+        "viewClientWidth": 1164,
+        "offViewportCount": 0,
+        "offViewport": [],
+        "inertSkipped": 0
+      },
+      "headerClip": {
+        "clientWidth": 88,
+        "scrollWidth": 88,
+        "over": 0,
+        "title": "Welcome",
+        "subClientWidth": 212,
+        "subScrollWidth": 212
+      },
+      "contrast": {
+        "checked": 20,
+        "failures": [],
+        "excludedDisabled": 0,
+        "excludedDisabledSamples": []
+      },
+      "statuses": [],
+      "legacy": {
+        "visibleText": false,
+        "attrHits": []
+      }
+    },
+    "chat-light-en-1440": {
+      "view": "chat",
+      "experience": "chat",
+      "theme": "light",
+      "locale": "en",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "loc": "/v3?workspaceId=w_2b1ec3fd7cd63ff9&experience=chat&view=chat&projectId=prj_w713_vanthor_a11y",
+      "title": "Vanthor",
+      "lang": "en",
+      "dir": "ltr",
+      "viewTitle": "Chat",
+      "tokens": {
+        "--shall-color-bg": "#F4F3EF",
+        "--shall-color-surface": "#DADCE5",
+        "--shall-color-text": "#141614",
+        "--shall-color-muted": "#292B32",
+        "--shall-color-border-control": "#292B32",
+        "--shall-color-accent": "#141614",
+        "--shall-color-accent-ink": "#F4F3EF",
+        "--shall-focus-color": "#141614",
+        "--shall-focus-ring": "2px solid #141614",
+        "bodyBg": "rgb(244, 243, 239)",
+        "bodyColor": "rgb(20, 22, 20)",
+        "alias--bg": "#F4F3EF",
+        "alias--surface": "#DADCE5",
+        "alias--text": "#141614",
+        "alias--muted": "#292B32",
+        "alias--accent": "#141614",
+        "alias--accent-ink": "#F4F3EF"
+      },
+      "logos": [
+        {
+          "kind": "horizontal",
+          "viewBox": "0 0 320 84",
+          "role": "img",
+          "ariaLabel": "Vanthor",
+          "ariaHidden": null,
+          "title": "Vanthor",
+          "rects": [
+            "2,2,38,38,19",
+            "44,2,38,38,19",
+            "2,44,38,38,19",
+            "185,123,19,22,7"
+          ],
+          "paths": [
+            "M44 44 H82 V63 A19 19 0 0 1 44 63 Z",
+            "M32 123 L43 145 L54 123",
+            "M62 145 L73 123 L84 145",
+            "M66 137 H80",
+            "M94 145 V123 L113 145 V123",
+            "M123 123 H145",
+            "M134 123 V145",
+            "M155 123 V145",
+            "M174 123 V145",
+            "M155 134 H174",
+            "M215 145 V123 H227 Q237 123 237 130 Q237 137 227 137 H215",
+            "M226 137 L237 145"
+          ],
+          "textCount": 0,
+          "transforms": [
+            "translate(76 -92)"
+          ],
+          "fill": "none",
+          "stroke": null,
+          "strokeWidth": null,
+          "strokeLinecap": null,
+          "strokeLinejoin": null
+        },
+        {
+          "kind": "symbol",
+          "viewBox": "0 0 84 84",
+          "role": null,
+          "ariaLabel": null,
+          "ariaHidden": "true",
+          "title": null,
+          "rects": [
+            "2,2,38,38,19",
+            "44,2,38,38,19",
+            "2,44,38,38,19"
+          ],
+          "paths": [
+            "M44 44 H82 V63 A19 19 0 0 1 44 63 Z"
+          ],
+          "textCount": 0,
+          "transforms": [],
+          "fill": "currentColor",
+          "stroke": null,
+          "strokeWidth": null,
+          "strokeLinecap": null,
+          "strokeLinejoin": null
+        }
+      ],
+      "headingCount": 2,
+      "headingSkips": 0,
+      "h1s": [
+        "Chat"
+      ],
+      "unnamedControls": [],
+      "unlabelledFields": [],
+      "fieldCount": 11,
+      "controlCount": 80,
+      "landmarks": {
+        "main": 1,
+        "nav": 4,
+        "header": 1,
+        "footer": 1
+      },
+      "duplicateIds": [],
+      "ariaCurrent": [
+        "mode:chat"
+      ],
+      "overflow": {
+        "innerWidth": 1440,
+        "docScrollWidth": 1440,
+        "bodyScrollWidth": 1440,
+        "viewScrollWidth": 1164,
+        "viewClientWidth": 1164,
+        "offViewportCount": 0,
+        "offViewport": [],
+        "inertSkipped": 0
+      },
+      "headerClip": {
+        "clientWidth": 43,
+        "scrollWidth": 43,
+        "over": 0,
+        "title": "Chat",
+        "subClientWidth": 269,
+        "subScrollWidth": 269
+      },
+      "contrast": {
+        "checked": 145,
+        "failures": [],
+        "excludedDisabled": 0,
+        "excludedDisabledSamples": []
+      },
+      "statuses": [],
+      "legacy": {
+        "visibleText": false,
+        "attrHits": [
+          {
+            "attr": "aria-label",
+            "value": "Shall Control Center",
+            "tag": "a",
+            "id": null
+          },
+          {
+            "attr": "aria-label",
+            "value": "Shall Marketplace experience",
+            "tag": "button",
+            "id": null
+          },
+          {
+            "attr": "title",
+            "value": "Shall Marketplace experience",
+            "tag": "button",
+            "id": null
+          }
+        ]
+      }
+    },
+    "chat-dark-en-1440": {
+      "view": "chat",
+      "experience": "chat",
+      "theme": "dark",
+      "locale": "en",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "loc": "/v3?workspaceId=w_2b1ec3fd7cd63ff9&experience=chat&view=chat&projectId=prj_w713_vanthor_a11y",
+      "title": "Vanthor",
+      "lang": "en",
+      "dir": "ltr",
+      "viewTitle": "Chat",
+      "tokens": {
+        "--shall-color-bg": "#141614",
+        "--shall-color-surface": "#292B32",
+        "--shall-color-text": "#F4F3EF",
+        "--shall-color-muted": "#DADCE5",
+        "--shall-color-border-control": "#DADCE5",
+        "--shall-color-accent": "#F4F3EF",
+        "--shall-color-accent-ink": "#141614",
+        "--shall-focus-color": "#F4F3EF",
+        "--shall-focus-ring": "2px solid #F4F3EF",
+        "bodyBg": "rgb(20, 22, 20)",
+        "bodyColor": "rgb(244, 243, 239)",
+        "alias--bg": "#141614",
+        "alias--surface": "#292B32",
+        "alias--text": "#F4F3EF",
+        "alias--muted": "#DADCE5",
+        "alias--accent": "#F4F3EF",
+        "alias--accent-ink": "#141614"
+      },
+      "logos": [
+        {
+          "kind": "horizontal",
+          "viewBox": "0 0 320 84",
+          "role": "img",
+          "ariaLabel": "Vanthor",
+          "ariaHidden": null,
+          "title": "Vanthor",
+          "rects": [
+            "2,2,38,38,19",
+            "44,2,38,38,19",
+            "2,44,38,38,19",
+            "185,123,19,22,7"
+          ],
+          "paths": [
+            "M44 44 H82 V63 A19 19 0 0 1 44 63 Z",
+            "M32 123 L43 145 L54 123",
+            "M62 145 L73 123 L84 145",
+            "M66 137 H80",
+            "M94 145 V123 L113 145 V123",
+            "M123 123 H145",
+            "M134 123 V145",
+            "M155 123 V145",
+            "M174 123 V145",
+            "M155 134 H174",
+            "M215 145 V123 H227 Q237 123 237 130 Q237 137 227 137 H215",
+            "M226 137 L237 145"
+          ],
+          "textCount": 0,
+          "transforms": [
+            "translate(76 -92)"
+          ],
+          "fill": "none",
+          "stroke": null,
+          "strokeWidth": null,
+          "strokeLinecap": null,
+          "strokeLinejoin": null
+        },
+        {
+          "kind": "symbol",
+          "viewBox": "0 0 84 84",
+          "role": null,
+          "ariaLabel": null,
+          "ariaHidden": "true",
+          "title": null,
+          "rects": [
+            "2,2,38,38,19",
+            "44,2,38,38,19",
+            "2,44,38,38,19"
+          ],
+          "paths": [
+            "M44 44 H82 V63 A19 19 0 0 1 44 63 Z"
+          ],
+          "textCount": 0,
+          "transforms": [],
+          "fill": "currentColor",
+          "stroke": null,
+          "strokeWidth": null,
+          "strokeLinecap": null,
+          "strokeLinejoin": null
+        }
+      ],
+      "headingCount": 2,
+      "headingSkips": 0,
+      "h1s": [
+        "Chat"
+      ],
+      "unnamedControls": [],
+      "unlabelledFields": [],
+      "fieldCount": 11,
+      "controlCount": 80,
+      "landmarks": {
+        "main": 1,
+        "nav": 4,
+        "header": 1,
+        "footer": 1
+      },
+      "duplicateIds": [],
+      "ariaCurrent": [
+        "mode:chat"
+      ],
+      "overflow": {
+        "innerWidth": 1440,
+        "docScrollWidth": 1440,
+        "bodyScrollWidth": 1440,
+        "viewScrollWidth": 1164,
+        "viewClientWidth": 1164,
+        "offViewportCount": 0,
+        "offViewport": [],
+        "inertSkipped": 0
+      },
+      "headerClip": {
+        "clientWidth": 43,
+        "scrollWidth": 43,
+        "over": 0,
+        "title": "Chat",
+        "subClientWidth": 269,
+        "subScrollWidth": 269
+      },
+      "contrast": {
+        "checked": 145,
+        "failures": [],
+        "excludedDisabled": 0,
+        "excludedDisabledSamples": []
+      },
+      "statuses": [],
+      "legacy": {
+        "visibleText": false,
+        "attrHits": [
+          {
+            "attr": "aria-label",
+            "value": "Shall Control Center",
+            "tag": "a",
+            "id": null
+          },
+          {
+            "attr": "aria-label",
+            "value": "Shall Marketplace experience",
+            "tag": "button",
+            "id": null
+          },
+          {
+            "attr": "title",
+            "value": "Shall Marketplace experience",
+            "tag": "button",
+            "id": null
+          }
+        ]
+      }
+    },
+    "chat-ar-rtl-1440": {
+      "view": "chat",
+      "experience": "chat",
+      "theme": "light",
+      "locale": "ar",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "loc": "/v3?workspaceId=w_2b1ec3fd7cd63ff9&experience=chat&view=chat&projectId=prj_w713_vanthor_a11y",
+      "title": "Vanthor",
+      "lang": "ar",
+      "dir": "rtl",
+      "viewTitle": "المحادثة",
+      "tokens": {
+        "--shall-color-bg": "#F4F3EF",
+        "--shall-color-surface": "#DADCE5",
+        "--shall-color-text": "#141614",
+        "--shall-color-muted": "#292B32",
+        "--shall-color-border-control": "#292B32",
+        "--shall-color-accent": "#141614",
+        "--shall-color-accent-ink": "#F4F3EF",
+        "--shall-focus-color": "#141614",
+        "--shall-focus-ring": "2px solid #141614",
+        "bodyBg": "rgb(244, 243, 239)",
+        "bodyColor": "rgb(20, 22, 20)",
+        "alias--bg": "#F4F3EF",
+        "alias--surface": "#DADCE5",
+        "alias--text": "#141614",
+        "alias--muted": "#292B32",
+        "alias--accent": "#141614",
+        "alias--accent-ink": "#F4F3EF"
+      },
+      "logos": [
+        {
+          "kind": "horizontal",
+          "viewBox": "0 0 320 84",
+          "role": "img",
+          "ariaLabel": "Vanthor",
+          "ariaHidden": null,
+          "title": "Vanthor",
+          "rects": [
+            "2,2,38,38,19",
+            "44,2,38,38,19",
+            "2,44,38,38,19",
+            "185,123,19,22,7"
+          ],
+          "paths": [
+            "M44 44 H82 V63 A19 19 0 0 1 44 63 Z",
+            "M32 123 L43 145 L54 123",
+            "M62 145 L73 123 L84 145",
+            "M66 137 H80",
+            "M94 145 V123 L113 145 V123",
+            "M123 123 H145",
+            "M134 123 V145",
+            "M155 123 V145",
+            "M174 123 V145",
+            "M155 134 H174",
+            "M215 145 V123 H227 Q237 123 237 130 Q237 137 227 137 H215",
+            "M226 137 L237 145"
+          ],
+          "textCount": 0,
+          "transforms": [
+            "translate(76 -92)"
+          ],
+          "fill": "none",
+          "stroke": null,
+          "strokeWidth": null,
+          "strokeLinecap": null,
+          "strokeLinejoin": null
+        },
+        {
+          "kind": "symbol",
+          "viewBox": "0 0 84 84",
+          "role": null,
+          "ariaLabel": null,
+          "ariaHidden": "true",
+          "title": null,
+          "rects": [
+            "2,2,38,38,19",
+            "44,2,38,38,19",
+            "2,44,38,38,19"
+          ],
+          "paths": [
+            "M44 44 H82 V63 A19 19 0 0 1 44 63 Z"
+          ],
+          "textCount": 0,
+          "transforms": [],
+          "fill": "currentColor",
+          "stroke": null,
+          "strokeWidth": null,
+          "strokeLinecap": null,
+          "strokeLinejoin": null
+        }
+      ],
+      "headingCount": 2,
+      "headingSkips": 0,
+      "h1s": [
+        "المحادثة"
+      ],
+      "unnamedControls": [],
+      "unlabelledFields": [],
+      "fieldCount": 11,
+      "controlCount": 80,
+      "landmarks": {
+        "main": 1,
+        "nav": 4,
+        "header": 1,
+        "footer": 1
+      },
+      "duplicateIds": [],
+      "ariaCurrent": [
+        "mode:chat"
+      ],
+      "overflow": {
+        "innerWidth": 1440,
+        "docScrollWidth": 1440,
+        "bodyScrollWidth": 1440,
+        "viewScrollWidth": 1164,
+        "viewClientWidth": 1164,
+        "offViewportCount": 0,
+        "offViewport": [],
+        "inertSkipped": 0
+      },
+      "headerClip": {
+        "clientWidth": 50,
+        "scrollWidth": 50,
+        "over": 0,
+        "title": "المحادثة",
+        "subClientWidth": 207,
+        "subScrollWidth": 207
+      },
+      "contrast": {
+        "checked": 145,
+        "failures": [],
+        "excludedDisabled": 0,
+        "excludedDisabledSamples": []
+      },
+      "statuses": [],
+      "legacy": {
+        "visibleText": false,
+        "attrHits": [
+          {
+            "attr": "aria-label",
+            "value": "Shall Control Center",
+            "tag": "a",
+            "id": null
+          }
+        ]
+      }
+    },
+    "chat-ar-rtl-390": {
+      "view": "chat",
+      "experience": "chat",
+      "theme": "light",
+      "locale": "ar",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "loc": "/v3?workspaceId=w_2b1ec3fd7cd63ff9&experience=chat&view=chat&projectId=prj_w713_vanthor_a11y",
+      "title": "Vanthor",
+      "lang": "ar",
+      "dir": "rtl",
+      "viewTitle": "المحادثة",
+      "tokens": {
+        "--shall-color-bg": "#F4F3EF",
+        "--shall-color-surface": "#DADCE5",
+        "--shall-color-text": "#141614",
+        "--shall-color-muted": "#292B32",
+        "--shall-color-border-control": "#292B32",
+        "--shall-color-accent": "#141614",
+        "--shall-color-accent-ink": "#F4F3EF",
+        "--shall-focus-color": "#141614",
+        "--shall-focus-ring": "2px solid #141614",
+        "bodyBg": "rgb(244, 243, 239)",
+        "bodyColor": "rgb(20, 22, 20)",
+        "alias--bg": "#F4F3EF",
+        "alias--surface": "#DADCE5",
+        "alias--text": "#141614",
+        "alias--muted": "#292B32",
+        "alias--accent": "#141614",
+        "alias--accent-ink": "#F4F3EF"
+      },
+      "logos": [
+        {
+          "kind": "horizontal",
+          "viewBox": "0 0 320 84",
+          "role": "img",
+          "ariaLabel": "Vanthor",
+          "ariaHidden": null,
+          "title": "Vanthor",
+          "rects": [
+            "2,2,38,38,19",
+            "44,2,38,38,19",
+            "2,44,38,38,19",
+            "185,123,19,22,7"
+          ],
+          "paths": [
+            "M44 44 H82 V63 A19 19 0 0 1 44 63 Z",
+            "M32 123 L43 145 L54 123",
+            "M62 145 L73 123 L84 145",
+            "M66 137 H80",
+            "M94 145 V123 L113 145 V123",
+            "M123 123 H145",
+            "M134 123 V145",
+            "M155 123 V145",
+            "M174 123 V145",
+            "M155 134 H174",
+            "M215 145 V123 H227 Q237 123 237 130 Q237 137 227 137 H215",
+            "M226 137 L237 145"
+          ],
+          "textCount": 0,
+          "transforms": [
+            "translate(76 -92)"
+          ],
+          "fill": "none",
+          "stroke": null,
+          "strokeWidth": null,
+          "strokeLinecap": null,
+          "strokeLinejoin": null
+        },
+        {
+          "kind": "symbol",
+          "viewBox": "0 0 84 84",
+          "role": null,
+          "ariaLabel": null,
+          "ariaHidden": "true",
+          "title": null,
+          "rects": [
+            "2,2,38,38,19",
+            "44,2,38,38,19",
+            "2,44,38,38,19"
+          ],
+          "paths": [
+            "M44 44 H82 V63 A19 19 0 0 1 44 63 Z"
+          ],
+          "textCount": 0,
+          "transforms": [],
+          "fill": "currentColor",
+          "stroke": null,
+          "strokeWidth": null,
+          "strokeLinecap": null,
+          "strokeLinejoin": null
+        }
+      ],
+      "headingCount": 2,
+      "headingSkips": 0,
+      "h1s": [
+        "المحادثة"
+      ],
+      "unnamedControls": [],
+      "unlabelledFields": [],
+      "fieldCount": 8,
+      "controlCount": 77,
+      "landmarks": {
+        "main": 1,
+        "nav": 4,
+        "header": 1,
+        "footer": 1
+      },
+      "duplicateIds": [],
+      "ariaCurrent": [
+        "mode:chat"
+      ],
+      "overflow": {
+        "innerWidth": 390,
+        "docScrollWidth": 390,
+        "bodyScrollWidth": 390,
+        "viewScrollWidth": 390,
+        "viewClientWidth": 390,
+        "offViewportCount": 0,
+        "offViewport": [],
+        "inertSkipped": 233
+      },
+      "headerClip": {
+        "clientWidth": 45,
+        "scrollWidth": 45,
+        "over": 0,
+        "title": "المحادثة",
+        "subClientWidth": 0,
+        "subScrollWidth": 0
+      },
+      "contrast": {
+        "checked": 38,
+        "failures": [],
+        "excludedDisabled": 0,
+        "excludedDisabledSamples": []
+      },
+      "statuses": [],
+      "legacy": {
+        "visibleText": false,
+        "attrHits": [
+          {
+            "attr": "aria-label",
+            "value": "Shall Control Center",
+            "tag": "a",
+            "id": null
+          }
+        ]
+      }
+    },
+    "chat-en-390": {
+      "view": "chat",
+      "experience": "chat",
+      "theme": "light",
+      "locale": "en",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "loc": "/v3?workspaceId=w_2b1ec3fd7cd63ff9&experience=chat&view=chat&projectId=prj_w713_vanthor_a11y",
+      "title": "Vanthor",
+      "lang": "en",
+      "dir": "ltr",
+      "viewTitle": "Chat",
+      "tokens": {
+        "--shall-color-bg": "#F4F3EF",
+        "--shall-color-surface": "#DADCE5",
+        "--shall-color-text": "#141614",
+        "--shall-color-muted": "#292B32",
+        "--shall-color-border-control": "#292B32",
+        "--shall-color-accent": "#141614",
+        "--shall-color-accent-ink": "#F4F3EF",
+        "--shall-focus-color": "#141614",
+        "--shall-focus-ring": "2px solid #141614",
+        "bodyBg": "rgb(244, 243, 239)",
+        "bodyColor": "rgb(20, 22, 20)",
+        "alias--bg": "#F4F3EF",
+        "alias--surface": "#DADCE5",
+        "alias--text": "#141614",
+        "alias--muted": "#292B32",
+        "alias--accent": "#141614",
+        "alias--accent-ink": "#F4F3EF"
+      },
+      "logos": [
+        {
+          "kind": "horizontal",
+          "viewBox": "0 0 320 84",
+          "role": "img",
+          "ariaLabel": "Vanthor",
+          "ariaHidden": null,
+          "title": "Vanthor",
+          "rects": [
+            "2,2,38,38,19",
+            "44,2,38,38,19",
+            "2,44,38,38,19",
+            "185,123,19,22,7"
+          ],
+          "paths": [
+            "M44 44 H82 V63 A19 19 0 0 1 44 63 Z",
+            "M32 123 L43 145 L54 123",
+            "M62 145 L73 123 L84 145",
+            "M66 137 H80",
+            "M94 145 V123 L113 145 V123",
+            "M123 123 H145",
+            "M134 123 V145",
+            "M155 123 V145",
+            "M174 123 V145",
+            "M155 134 H174",
+            "M215 145 V123 H227 Q237 123 237 130 Q237 137 227 137 H215",
+            "M226 137 L237 145"
+          ],
+          "textCount": 0,
+          "transforms": [
+            "translate(76 -92)"
+          ],
+          "fill": "none",
+          "stroke": null,
+          "strokeWidth": null,
+          "strokeLinecap": null,
+          "strokeLinejoin": null
+        },
+        {
+          "kind": "symbol",
+          "viewBox": "0 0 84 84",
+          "role": null,
+          "ariaLabel": null,
+          "ariaHidden": "true",
+          "title": null,
+          "rects": [
+            "2,2,38,38,19",
+            "44,2,38,38,19",
+            "2,44,38,38,19"
+          ],
+          "paths": [
+            "M44 44 H82 V63 A19 19 0 0 1 44 63 Z"
+          ],
+          "textCount": 0,
+          "transforms": [],
+          "fill": "currentColor",
+          "stroke": null,
+          "strokeWidth": null,
+          "strokeLinecap": null,
+          "strokeLinejoin": null
+        }
+      ],
+      "headingCount": 2,
+      "headingSkips": 0,
+      "h1s": [
+        "Chat"
+      ],
+      "unnamedControls": [],
+      "unlabelledFields": [],
+      "fieldCount": 8,
+      "controlCount": 77,
+      "landmarks": {
+        "main": 1,
+        "nav": 4,
+        "header": 1,
+        "footer": 1
+      },
+      "duplicateIds": [],
+      "ariaCurrent": [
+        "mode:chat"
+      ],
+      "overflow": {
+        "innerWidth": 390,
+        "docScrollWidth": 390,
+        "bodyScrollWidth": 390,
+        "viewScrollWidth": 390,
+        "viewClientWidth": 390,
+        "offViewportCount": 0,
+        "offViewport": [],
+        "inertSkipped": 233
+      },
+      "headerClip": {
+        "clientWidth": 39,
+        "scrollWidth": 39,
+        "over": 0,
+        "title": "Chat",
+        "subClientWidth": 0,
+        "subScrollWidth": 0
+      },
+      "contrast": {
+        "checked": 38,
+        "failures": [],
+        "excludedDisabled": 0,
+        "excludedDisabledSamples": []
+      },
+      "statuses": [],
+      "legacy": {
+        "visibleText": false,
+        "attrHits": [
+          {
+            "attr": "aria-label",
+            "value": "Shall Control Center",
+            "tag": "a",
+            "id": null
+          },
+          {
+            "attr": "aria-label",
+            "value": "Shall Marketplace experience",
+            "tag": "button",
+            "id": null
+          },
+          {
+            "attr": "title",
+            "value": "Shall Marketplace experience",
+            "tag": "button",
+            "id": null
+          }
+        ]
+      }
+    },
+    "code-light-en-1440": {
+      "view": "code",
+      "experience": "code",
+      "theme": "light",
+      "locale": "en",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "reachedBy": "sidebar-click",
+      "loc": "/v3?workspaceId=w_2b1ec3fd7cd63ff9&experience=code&view=code&projectId=prj_w713_vanthor_a11y",
+      "title": "Vanthor",
+      "lang": "en",
+      "dir": "ltr",
+      "viewTitle": "Code",
+      "tokens": {
+        "--shall-color-bg": "#F4F3EF",
+        "--shall-color-surface": "#DADCE5",
+        "--shall-color-text": "#141614",
+        "--shall-color-muted": "#292B32",
+        "--shall-color-border-control": "#292B32",
+        "--shall-color-accent": "#141614",
+        "--shall-color-accent-ink": "#F4F3EF",
+        "--shall-focus-color": "#141614",
+        "--shall-focus-ring": "2px solid #141614",
+        "bodyBg": "rgb(244, 243, 239)",
+        "bodyColor": "rgb(20, 22, 20)",
+        "alias--bg": "#F4F3EF",
+        "alias--surface": "#DADCE5",
+        "alias--text": "#141614",
+        "alias--muted": "#292B32",
+        "alias--accent": "#141614",
+        "alias--accent-ink": "#F4F3EF"
+      },
+      "logos": [
+        {
+          "kind": "horizontal",
+          "viewBox": "0 0 320 84",
+          "role": "img",
+          "ariaLabel": "Vanthor",
+          "ariaHidden": null,
+          "title": "Vanthor",
+          "rects": [
+            "2,2,38,38,19",
+            "44,2,38,38,19",
+            "2,44,38,38,19",
+            "185,123,19,22,7"
+          ],
+          "paths": [
+            "M44 44 H82 V63 A19 19 0 0 1 44 63 Z",
+            "M32 123 L43 145 L54 123",
+            "M62 145 L73 123 L84 145",
+            "M66 137 H80",
+            "M94 145 V123 L113 145 V123",
+            "M123 123 H145",
+            "M134 123 V145",
+            "M155 123 V145",
+            "M174 123 V145",
+            "M155 134 H174",
+            "M215 145 V123 H227 Q237 123 237 130 Q237 137 227 137 H215",
+            "M226 137 L237 145"
+          ],
+          "textCount": 0,
+          "transforms": [
+            "translate(76 -92)"
+          ],
+          "fill": "none",
+          "stroke": null,
+          "strokeWidth": null,
+          "strokeLinecap": null,
+          "strokeLinejoin": null
+        }
+      ],
+      "headingCount": 2,
+      "headingSkips": 0,
+      "h1s": [
+        "Code"
+      ],
+      "unnamedControls": [],
+      "unlabelledFields": [],
+      "fieldCount": 11,
+      "controlCount": 90,
+      "landmarks": {
+        "main": 1,
+        "nav": 5,
+        "header": 1,
+        "footer": 1
+      },
+      "duplicateIds": [],
+      "ariaCurrent": [
+        "mode:code"
+      ],
+      "overflow": {
+        "innerWidth": 1440,
+        "docScrollWidth": 1440,
+        "bodyScrollWidth": 1440,
+        "viewScrollWidth": 1164,
+        "viewClientWidth": 1164,
+        "offViewportCount": 0,
+        "offViewport": [],
+        "inertSkipped": 0
+      },
+      "headerClip": {
+        "clientWidth": 43,
+        "scrollWidth": 47,
+        "over": 4,
+        "title": "Code",
+        "subClientWidth": 305,
+        "subScrollWidth": 335
+      },
+      "contrast": {
+        "checked": 171,
+        "failures": [],
+        "excludedDisabled": 0,
+        "excludedDisabledSamples": []
+      },
+      "statuses": [],
+      "legacy": {
+        "visibleText": false,
+        "attrHits": [
+          {
+            "attr": "aria-label",
+            "value": "Shall Control Center",
+            "tag": "a",
+            "id": null
+          },
+          {
+            "attr": "aria-label",
+            "value": "Shall Marketplace experience",
+            "tag": "button",
+            "id": null
+          },
+          {
+            "attr": "title",
+            "value": "Shall Marketplace experience",
+            "tag": "button",
+            "id": null
+          }
+        ]
+      }
+    },
+    "game-studio-light-en-1440": {
+      "view": "game",
+      "experience": "game",
+      "theme": "light",
+      "locale": "en",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "reachedBy": "sidebar-click",
+      "loc": "/v3?workspaceId=w_2b1ec3fd7cd63ff9&experience=game&view=game&projectId=prj_w713_vanthor_a11y",
+      "title": "Vanthor",
+      "lang": "en",
+      "dir": "ltr",
+      "viewTitle": "Game Studio",
+      "tokens": {
+        "--shall-color-bg": "#F4F3EF",
+        "--shall-color-surface": "#DADCE5",
+        "--shall-color-text": "#141614",
+        "--shall-color-muted": "#292B32",
+        "--shall-color-border-control": "#292B32",
+        "--shall-color-accent": "#141614",
+        "--shall-color-accent-ink": "#F4F3EF",
+        "--shall-focus-color": "#141614",
+        "--shall-focus-ring": "2px solid #141614",
+        "bodyBg": "rgb(244, 243, 239)",
+        "bodyColor": "rgb(20, 22, 20)",
+        "alias--bg": "#F4F3EF",
+        "alias--surface": "#DADCE5",
+        "alias--text": "#141614",
+        "alias--muted": "#292B32",
+        "alias--accent": "#141614",
+        "alias--accent-ink": "#F4F3EF"
+      },
+      "logos": [
+        {
+          "kind": "horizontal",
+          "viewBox": "0 0 320 84",
+          "role": "img",
+          "ariaLabel": "Vanthor",
+          "ariaHidden": null,
+          "title": "Vanthor",
+          "rects": [
+            "2,2,38,38,19",
+            "44,2,38,38,19",
+            "2,44,38,38,19",
+            "185,123,19,22,7"
+          ],
+          "paths": [
+            "M44 44 H82 V63 A19 19 0 0 1 44 63 Z",
+            "M32 123 L43 145 L54 123",
+            "M62 145 L73 123 L84 145",
+            "M66 137 H80",
+            "M94 145 V123 L113 145 V123",
+            "M123 123 H145",
+            "M134 123 V145",
+            "M155 123 V145",
+            "M174 123 V145",
+            "M155 134 H174",
+            "M215 145 V123 H227 Q237 123 237 130 Q237 137 227 137 H215",
+            "M226 137 L237 145"
+          ],
+          "textCount": 0,
+          "transforms": [
+            "translate(76 -92)"
+          ],
+          "fill": "none",
+          "stroke": null,
+          "strokeWidth": null,
+          "strokeLinecap": null,
+          "strokeLinejoin": null
+        }
+      ],
+      "headingCount": 3,
+      "headingSkips": 0,
+      "h1s": [
+        "Game Studio"
+      ],
+      "unnamedControls": [],
+      "unlabelledFields": [],
+      "fieldCount": 11,
+      "controlCount": 87,
+      "landmarks": {
+        "main": 1,
+        "nav": 5,
+        "header": 1,
+        "footer": 1
+      },
+      "duplicateIds": [],
+      "ariaCurrent": [
+        "mode:game"
+      ],
+      "overflow": {
+        "innerWidth": 1440,
+        "docScrollWidth": 1440,
+        "bodyScrollWidth": 1440,
+        "viewScrollWidth": 1164,
+        "viewClientWidth": 1164,
+        "offViewportCount": 0,
+        "offViewport": [],
+        "inertSkipped": 0
+      },
+      "headerClip": {
+        "clientWidth": 111,
+        "scrollWidth": 121,
+        "over": 10,
+        "title": "Game Studio",
+        "subClientWidth": 237,
+        "subScrollWidth": 257
+      },
+      "contrast": {
+        "checked": 192,
+        "failures": [],
+        "excludedDisabled": 0,
+        "excludedDisabledSamples": []
+      },
+      "statuses": [
+        {
+          "text": "available locally",
+          "data": "done",
+          "ariaLabel": null,
+          "hasSvg": false,
+          "cls": "status st-done"
+        },
+        {
+          "text": "available locally",
+          "data": "done",
+          "ariaLabel": null,
+          "hasSvg": false,
+          "cls": "status st-done"
+        },
+        {
+          "text": "not connected",
+          "data": "pending",
+          "ariaLabel": null,
+          "hasSvg": false,
+          "cls": "status st-pending"
+        },
+        {
+          "text": "not connected",
+          "data": "pending",
+          "ariaLabel": null,
+          "hasSvg": false,
+          "cls": "status st-pending"
+        }
+      ],
+      "legacy": {
+        "visibleText": false,
+        "attrHits": [
+          {
+            "attr": "aria-label",
+            "value": "Shall Control Center",
+            "tag": "a",
+            "id": null
+          },
+          {
+            "attr": "aria-label",
+            "value": "Shall Marketplace experience",
+            "tag": "button",
+            "id": null
+          },
+          {
+            "attr": "title",
+            "value": "Shall Marketplace experience",
+            "tag": "button",
+            "id": null
+          }
+        ]
+      }
+    },
+    "marketplace-light-en-1440": {
+      "view": "marketplace",
+      "experience": "marketplace",
+      "theme": "light",
+      "locale": "en",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "reachedBy": "sidebar-click",
+      "loc": "/v3?workspaceId=w_2b1ec3fd7cd63ff9&experience=marketplace&view=marketplace&projectId=prj_w713_vanthor_a11y",
+      "title": "Vanthor",
+      "lang": "en",
+      "dir": "ltr",
+      "viewTitle": "Marketplace",
+      "tokens": {
+        "--shall-color-bg": "#F4F3EF",
+        "--shall-color-surface": "#DADCE5",
+        "--shall-color-text": "#141614",
+        "--shall-color-muted": "#292B32",
+        "--shall-color-border-control": "#292B32",
+        "--shall-color-accent": "#141614",
+        "--shall-color-accent-ink": "#F4F3EF",
+        "--shall-focus-color": "#141614",
+        "--shall-focus-ring": "2px solid #141614",
+        "bodyBg": "rgb(244, 243, 239)",
+        "bodyColor": "rgb(20, 22, 20)",
+        "alias--bg": "#F4F3EF",
+        "alias--surface": "#DADCE5",
+        "alias--text": "#141614",
+        "alias--muted": "#292B32",
+        "alias--accent": "#141614",
+        "alias--accent-ink": "#F4F3EF"
+      },
+      "logos": [
+        {
+          "kind": "horizontal",
+          "viewBox": "0 0 320 84",
+          "role": "img",
+          "ariaLabel": "Vanthor",
+          "ariaHidden": null,
+          "title": "Vanthor",
+          "rects": [
+            "2,2,38,38,19",
+            "44,2,38,38,19",
+            "2,44,38,38,19",
+            "185,123,19,22,7"
+          ],
+          "paths": [
+            "M44 44 H82 V63 A19 19 0 0 1 44 63 Z",
+            "M32 123 L43 145 L54 123",
+            "M62 145 L73 123 L84 145",
+            "M66 137 H80",
+            "M94 145 V123 L113 145 V123",
+            "M123 123 H145",
+            "M134 123 V145",
+            "M155 123 V145",
+            "M174 123 V145",
+            "M155 134 H174",
+            "M215 145 V123 H227 Q237 123 237 130 Q237 137 227 137 H215",
+            "M226 137 L237 145"
+          ],
+          "textCount": 0,
+          "transforms": [
+            "translate(76 -92)"
+          ],
+          "fill": "none",
+          "stroke": null,
+          "strokeWidth": null,
+          "strokeLinecap": null,
+          "strokeLinejoin": null
+        }
+      ],
+      "headingCount": 3,
+      "headingSkips": 0,
+      "h1s": [
+        "Marketplace"
+      ],
+      "unnamedControls": [],
+      "unlabelledFields": [],
+      "fieldCount": 17,
+      "controlCount": 82,
+      "landmarks": {
+        "main": 1,
+        "nav": 4,
+        "header": 1,
+        "footer": 1
+      },
+      "duplicateIds": [],
+      "ariaCurrent": [
+        "mode:marketplace"
+      ],
+      "overflow": {
+        "innerWidth": 1440,
+        "docScrollWidth": 1440,
+        "bodyScrollWidth": 1440,
+        "viewScrollWidth": 1164,
+        "viewClientWidth": 1164,
+        "offViewportCount": 0,
+        "offViewport": [],
+        "inertSkipped": 0
+      },
+      "headerClip": {
+        "clientWidth": 95,
+        "scrollWidth": 117,
+        "over": 22,
+        "title": "Marketplace",
+        "subClientWidth": 253,
+        "subScrollWidth": 312
+      },
+      "contrast": {
+        "checked": 147,
+        "failures": [],
+        "excludedDisabled": 0,
+        "excludedDisabledSamples": []
+      },
+      "statuses": [],
+      "legacy": {
+        "visibleText": false,
+        "attrHits": [
+          {
+            "attr": "aria-label",
+            "value": "Shall Control Center",
+            "tag": "a",
+            "id": null
+          },
+          {
+            "attr": "aria-label",
+            "value": "Shall Marketplace experience",
+            "tag": "button",
+            "id": null
+          },
+          {
+            "attr": "title",
+            "value": "Shall Marketplace experience",
+            "tag": "button",
+            "id": null
+          }
+        ]
+      }
+    },
+    "goals-light-en-1440": {
+      "view": "goals",
+      "experience": "chat",
+      "theme": "light",
+      "locale": "en",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "reachedBy": "sidebar-click",
+      "loc": "/v3?workspaceId=w_2b1ec3fd7cd63ff9&experience=chat&view=goals&projectId=prj_w713_vanthor_a11y",
+      "title": "Vanthor",
+      "lang": "en",
+      "dir": "ltr",
+      "viewTitle": "Goals",
+      "tokens": {
+        "--shall-color-bg": "#F4F3EF",
+        "--shall-color-surface": "#DADCE5",
+        "--shall-color-text": "#141614",
+        "--shall-color-muted": "#292B32",
+        "--shall-color-border-control": "#292B32",
+        "--shall-color-accent": "#141614",
+        "--shall-color-accent-ink": "#F4F3EF",
+        "--shall-focus-color": "#141614",
+        "--shall-focus-ring": "2px solid #141614",
+        "bodyBg": "rgb(244, 243, 239)",
+        "bodyColor": "rgb(20, 22, 20)",
+        "alias--bg": "#F4F3EF",
+        "alias--surface": "#DADCE5",
+        "alias--text": "#141614",
+        "alias--muted": "#292B32",
+        "alias--accent": "#141614",
+        "alias--accent-ink": "#F4F3EF"
+      },
+      "logos": [
+        {
+          "kind": "horizontal",
+          "viewBox": "0 0 320 84",
+          "role": "img",
+          "ariaLabel": "Vanthor",
+          "ariaHidden": null,
+          "title": "Vanthor",
+          "rects": [
+            "2,2,38,38,19",
+            "44,2,38,38,19",
+            "2,44,38,38,19",
+            "185,123,19,22,7"
+          ],
+          "paths": [
+            "M44 44 H82 V63 A19 19 0 0 1 44 63 Z",
+            "M32 123 L43 145 L54 123",
+            "M62 145 L73 123 L84 145",
+            "M66 137 H80",
+            "M94 145 V123 L113 145 V123",
+            "M123 123 H145",
+            "M134 123 V145",
+            "M155 123 V145",
+            "M174 123 V145",
+            "M155 134 H174",
+            "M215 145 V123 H227 Q237 123 237 130 Q237 137 227 137 H215",
+            "M226 137 L237 145"
+          ],
+          "textCount": 0,
+          "transforms": [
+            "translate(76 -92)"
+          ],
+          "fill": "none",
+          "stroke": null,
+          "strokeWidth": null,
+          "strokeLinecap": null,
+          "strokeLinejoin": null
+        }
+      ],
+      "headingCount": 2,
+      "headingSkips": 0,
+      "h1s": [
+        "Goals"
+      ],
+      "unnamedControls": [],
+      "unlabelledFields": [],
+      "fieldCount": 7,
+      "controlCount": 67,
+      "landmarks": {
+        "main": 1,
+        "nav": 4,
+        "header": 1,
+        "footer": 1
+      },
+      "duplicateIds": [],
+      "ariaCurrent": [
+        "work:goals"
+      ],
+      "overflow": {
+        "innerWidth": 1440,
+        "docScrollWidth": 1440,
+        "bodyScrollWidth": 1440,
+        "viewScrollWidth": 1164,
+        "viewClientWidth": 1164,
+        "offViewportCount": 0,
+        "offViewport": [],
+        "inertSkipped": 0
+      },
+      "headerClip": {
+        "clientWidth": 44,
+        "scrollWidth": 53,
+        "over": 9,
+        "title": "Goals",
+        "subClientWidth": 305,
+        "subScrollWidth": 367
+      },
+      "contrast": {
+        "checked": 125,
+        "failures": [],
+        "excludedDisabled": 0,
+        "excludedDisabledSamples": []
+      },
+      "statuses": [
+        {
+          "text": "Active",
+          "data": "in_progress",
+          "ariaLabel": null,
+          "hasSvg": false,
+          "cls": "status st-in_progress"
+        }
+      ],
+      "legacy": {
+        "visibleText": false,
+        "attrHits": [
+          {
+            "attr": "aria-label",
+            "value": "Shall Control Center",
+            "tag": "a",
+            "id": null
+          },
+          {
+            "attr": "aria-label",
+            "value": "Shall Marketplace experience",
+            "tag": "button",
+            "id": null
+          },
+          {
+            "attr": "title",
+            "value": "Shall Marketplace experience",
+            "tag": "button",
+            "id": null
+          }
+        ]
+      }
+    },
+    "queue-light-en-1440": {
+      "view": "queue",
+      "experience": "chat",
+      "theme": "light",
+      "locale": "en",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "reachedBy": "sidebar-click",
+      "loc": "/v3?workspaceId=w_2b1ec3fd7cd63ff9&experience=chat&view=queue&projectId=prj_w713_vanthor_a11y",
+      "title": "Vanthor",
+      "lang": "en",
+      "dir": "ltr",
+      "viewTitle": "Queue",
+      "tokens": {
+        "--shall-color-bg": "#F4F3EF",
+        "--shall-color-surface": "#DADCE5",
+        "--shall-color-text": "#141614",
+        "--shall-color-muted": "#292B32",
+        "--shall-color-border-control": "#292B32",
+        "--shall-color-accent": "#141614",
+        "--shall-color-accent-ink": "#F4F3EF",
+        "--shall-focus-color": "#141614",
+        "--shall-focus-ring": "2px solid #141614",
+        "bodyBg": "rgb(244, 243, 239)",
+        "bodyColor": "rgb(20, 22, 20)",
+        "alias--bg": "#F4F3EF",
+        "alias--surface": "#DADCE5",
+        "alias--text": "#141614",
+        "alias--muted": "#292B32",
+        "alias--accent": "#141614",
+        "alias--accent-ink": "#F4F3EF"
+      },
+      "logos": [
+        {
+          "kind": "horizontal",
+          "viewBox": "0 0 320 84",
+          "role": "img",
+          "ariaLabel": "Vanthor",
+          "ariaHidden": null,
+          "title": "Vanthor",
+          "rects": [
+            "2,2,38,38,19",
+            "44,2,38,38,19",
+            "2,44,38,38,19",
+            "185,123,19,22,7"
+          ],
+          "paths": [
+            "M44 44 H82 V63 A19 19 0 0 1 44 63 Z",
+            "M32 123 L43 145 L54 123",
+            "M62 145 L73 123 L84 145",
+            "M66 137 H80",
+            "M94 145 V123 L113 145 V123",
+            "M123 123 H145",
+            "M134 123 V145",
+            "M155 123 V145",
+            "M174 123 V145",
+            "M155 134 H174",
+            "M215 145 V123 H227 Q237 123 237 130 Q237 137 227 137 H215",
+            "M226 137 L237 145"
+          ],
+          "textCount": 0,
+          "transforms": [
+            "translate(76 -92)"
+          ],
+          "fill": "none",
+          "stroke": null,
+          "strokeWidth": null,
+          "strokeLinecap": null,
+          "strokeLinejoin": null
+        }
+      ],
+      "headingCount": 2,
+      "headingSkips": 0,
+      "h1s": [
+        "Queue"
+      ],
+      "unnamedControls": [],
+      "unlabelledFields": [],
+      "fieldCount": 7,
+      "controlCount": 62,
+      "landmarks": {
+        "main": 1,
+        "nav": 4,
+        "header": 1,
+        "footer": 1
+      },
+      "duplicateIds": [],
+      "ariaCurrent": [
+        "work:queue"
+      ],
+      "overflow": {
+        "innerWidth": 1440,
+        "docScrollWidth": 1440,
+        "bodyScrollWidth": 1440,
+        "viewScrollWidth": 1164,
+        "viewClientWidth": 1164,
+        "offViewportCount": 0,
+        "offViewport": [],
+        "inertSkipped": 0
+      },
+      "headerClip": {
+        "clientWidth": 61,
+        "scrollWidth": 61,
+        "over": 0,
+        "title": "Queue",
+        "subClientWidth": 272,
+        "subScrollWidth": 272
+      },
+      "contrast": {
+        "checked": 120,
+        "failures": [],
+        "excludedDisabled": 0,
+        "excludedDisabledSamples": []
+      },
+      "statuses": [
+        {
+          "text": "Pending",
+          "data": "pending",
+          "ariaLabel": null,
+          "hasSvg": false,
+          "cls": "status st-pending"
+        }
+      ],
+      "legacy": {
+        "visibleText": false,
+        "attrHits": [
+          {
+            "attr": "aria-label",
+            "value": "Shall Control Center",
+            "tag": "a",
+            "id": null
+          },
+          {
+            "attr": "aria-label",
+            "value": "Shall Marketplace experience",
+            "tag": "button",
+            "id": null
+          },
+          {
+            "attr": "title",
+            "value": "Shall Marketplace experience",
+            "tag": "button",
+            "id": null
+          }
+        ]
+      }
+    },
+    "progress-light-en-1440": {
+      "view": "progress",
+      "experience": "chat",
+      "theme": "light",
+      "locale": "en",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "reachedBy": "sidebar-click",
+      "loc": "/v3?workspaceId=w_2b1ec3fd7cd63ff9&experience=chat&view=progress&projectId=prj_w713_vanthor_a11y",
+      "title": "Vanthor",
+      "lang": "en",
+      "dir": "ltr",
+      "viewTitle": "Progress",
+      "tokens": {
+        "--shall-color-bg": "#F4F3EF",
+        "--shall-color-surface": "#DADCE5",
+        "--shall-color-text": "#141614",
+        "--shall-color-muted": "#292B32",
+        "--shall-color-border-control": "#292B32",
+        "--shall-color-accent": "#141614",
+        "--shall-color-accent-ink": "#F4F3EF",
+        "--shall-focus-color": "#141614",
+        "--shall-focus-ring": "2px solid #141614",
+        "bodyBg": "rgb(244, 243, 239)",
+        "bodyColor": "rgb(20, 22, 20)",
+        "alias--bg": "#F4F3EF",
+        "alias--surface": "#DADCE5",
+        "alias--text": "#141614",
+        "alias--muted": "#292B32",
+        "alias--accent": "#141614",
+        "alias--accent-ink": "#F4F3EF"
+      },
+      "logos": [
+        {
+          "kind": "horizontal",
+          "viewBox": "0 0 320 84",
+          "role": "img",
+          "ariaLabel": "Vanthor",
+          "ariaHidden": null,
+          "title": "Vanthor",
+          "rects": [
+            "2,2,38,38,19",
+            "44,2,38,38,19",
+            "2,44,38,38,19",
+            "185,123,19,22,7"
+          ],
+          "paths": [
+            "M44 44 H82 V63 A19 19 0 0 1 44 63 Z",
+            "M32 123 L43 145 L54 123",
+            "M62 145 L73 123 L84 145",
+            "M66 137 H80",
+            "M94 145 V123 L113 145 V123",
+            "M123 123 H145",
+            "M134 123 V145",
+            "M155 123 V145",
+            "M174 123 V145",
+            "M155 134 H174",
+            "M215 145 V123 H227 Q237 123 237 130 Q237 137 227 137 H215",
+            "M226 137 L237 145"
+          ],
+          "textCount": 0,
+          "transforms": [
+            "translate(76 -92)"
+          ],
+          "fill": "none",
+          "stroke": null,
+          "strokeWidth": null,
+          "strokeLinecap": null,
+          "strokeLinejoin": null
+        }
+      ],
+      "headingCount": 2,
+      "headingSkips": 0,
+      "h1s": [
+        "Progress"
+      ],
+      "unnamedControls": [],
+      "unlabelledFields": [],
+      "fieldCount": 8,
+      "controlCount": 71,
+      "landmarks": {
+        "main": 1,
+        "nav": 4,
+        "header": 1,
+        "footer": 1
+      },
+      "duplicateIds": [],
+      "ariaCurrent": [
+        "work:progress"
+      ],
+      "overflow": {
+        "innerWidth": 1440,
+        "docScrollWidth": 1440,
+        "bodyScrollWidth": 1440,
+        "viewScrollWidth": 1164,
+        "viewClientWidth": 1164,
+        "offViewportCount": 0,
+        "offViewport": [],
+        "inertSkipped": 0
+      },
+      "headerClip": {
+        "clientWidth": 71,
+        "scrollWidth": 83,
+        "over": 12,
+        "title": "Progress",
+        "subClientWidth": 277,
+        "subScrollWidth": 323
+      },
+      "contrast": {
+        "checked": 135,
+        "failures": [],
+        "excludedDisabled": 0,
+        "excludedDisabledSamples": []
+      },
+      "statuses": [
+        {
+          "text": "In Progress",
+          "data": "in_progress",
+          "ariaLabel": null,
+          "hasSvg": false,
+          "cls": "status st-in_progress"
+        },
+        {
+          "text": "Done",
+          "data": "done",
+          "ariaLabel": null,
+          "hasSvg": false,
+          "cls": "status st-done"
+        },
+        {
+          "text": "Blocked",
+          "data": "blocked",
+          "ariaLabel": null,
+          "hasSvg": false,
+          "cls": "status st-blocked"
+        },
+        {
+          "text": "Pending",
+          "data": "pending",
+          "ariaLabel": null,
+          "hasSvg": false,
+          "cls": "status st-pending"
+        },
+        {
+          "text": "Needs action",
+          "data": "needs_action",
+          "ariaLabel": null,
+          "hasSvg": false,
+          "cls": "status st-action_required"
+        },
+        {
+          "text": "Pending",
+          "data": "pending",
+          "ariaLabel": null,
+          "hasSvg": false,
+          "cls": "status st-pending"
+        }
+      ],
+      "legacy": {
+        "visibleText": false,
+        "attrHits": [
+          {
+            "attr": "aria-label",
+            "value": "Shall Control Center",
+            "tag": "a",
+            "id": null
+          },
+          {
+            "attr": "aria-label",
+            "value": "Shall Marketplace experience",
+            "tag": "button",
+            "id": null
+          },
+          {
+            "attr": "title",
+            "value": "Shall Marketplace experience",
+            "tag": "button",
+            "id": null
+          }
+        ]
+      }
+    },
+    "agents-light-en-1440": {
+      "view": "agents",
+      "experience": "chat",
+      "theme": "light",
+      "locale": "en",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "reachedBy": "sidebar-click",
+      "loc": "/v3?workspaceId=w_2b1ec3fd7cd63ff9&experience=chat&view=agents&projectId=prj_w713_vanthor_a11y",
+      "title": "Vanthor",
+      "lang": "en",
+      "dir": "ltr",
+      "viewTitle": "Agents",
+      "tokens": {
+        "--shall-color-bg": "#F4F3EF",
+        "--shall-color-surface": "#DADCE5",
+        "--shall-color-text": "#141614",
+        "--shall-color-muted": "#292B32",
+        "--shall-color-border-control": "#292B32",
+        "--shall-color-accent": "#141614",
+        "--shall-color-accent-ink": "#F4F3EF",
+        "--shall-focus-color": "#141614",
+        "--shall-focus-ring": "2px solid #141614",
+        "bodyBg": "rgb(244, 243, 239)",
+        "bodyColor": "rgb(20, 22, 20)",
+        "alias--bg": "#F4F3EF",
+        "alias--surface": "#DADCE5",
+        "alias--text": "#141614",
+        "alias--muted": "#292B32",
+        "alias--accent": "#141614",
+        "alias--accent-ink": "#F4F3EF"
+      },
+      "logos": [
+        {
+          "kind": "horizontal",
+          "viewBox": "0 0 320 84",
+          "role": "img",
+          "ariaLabel": "Vanthor",
+          "ariaHidden": null,
+          "title": "Vanthor",
+          "rects": [
+            "2,2,38,38,19",
+            "44,2,38,38,19",
+            "2,44,38,38,19",
+            "185,123,19,22,7"
+          ],
+          "paths": [
+            "M44 44 H82 V63 A19 19 0 0 1 44 63 Z",
+            "M32 123 L43 145 L54 123",
+            "M62 145 L73 123 L84 145",
+            "M66 137 H80",
+            "M94 145 V123 L113 145 V123",
+            "M123 123 H145",
+            "M134 123 V145",
+            "M155 123 V145",
+            "M174 123 V145",
+            "M155 134 H174",
+            "M215 145 V123 H227 Q237 123 237 130 Q237 137 227 137 H215",
+            "M226 137 L237 145"
+          ],
+          "textCount": 0,
+          "transforms": [
+            "translate(76 -92)"
+          ],
+          "fill": "none",
+          "stroke": null,
+          "strokeWidth": null,
+          "strokeLinecap": null,
+          "strokeLinejoin": null
+        }
+      ],
+      "headingCount": 3,
+      "headingSkips": 0,
+      "h1s": [
+        "Agents"
+      ],
+      "unnamedControls": [],
+      "unlabelledFields": [],
+      "fieldCount": 7,
+      "controlCount": 62,
+      "landmarks": {
+        "main": 1,
+        "nav": 4,
+        "header": 1,
+        "footer": 1
+      },
+      "duplicateIds": [],
+      "ariaCurrent": [
+        "tool:agents"
+      ],
+      "overflow": {
+        "innerWidth": 1440,
+        "docScrollWidth": 1440,
+        "bodyScrollWidth": 1440,
+        "viewScrollWidth": 1164,
+        "viewClientWidth": 1164,
+        "offViewportCount": 0,
+        "offViewport": [],
+        "inertSkipped": 0
+      },
+      "headerClip": {
+        "clientWidth": 64,
+        "scrollWidth": 64,
+        "over": 0,
+        "title": "Agents",
+        "subClientWidth": 235,
+        "subScrollWidth": 235
+      },
+      "contrast": {
+        "checked": 117,
+        "failures": [],
+        "excludedDisabled": 0,
+        "excludedDisabledSamples": []
+      },
+      "statuses": [],
+      "legacy": {
+        "visibleText": false,
+        "attrHits": [
+          {
+            "attr": "aria-label",
+            "value": "Shall Control Center",
+            "tag": "a",
+            "id": null
+          },
+          {
+            "attr": "aria-label",
+            "value": "Shall Marketplace experience",
+            "tag": "button",
+            "id": null
+          },
+          {
+            "attr": "title",
+            "value": "Shall Marketplace experience",
+            "tag": "button",
+            "id": null
+          }
+        ]
+      }
+    },
+    "chat-return-light-en-1440": {
+      "view": "chat",
+      "experience": "chat",
+      "theme": "light",
+      "locale": "en",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "reachedBy": "sidebar-click",
+      "loc": "/v3?workspaceId=w_2b1ec3fd7cd63ff9&experience=chat&view=chat&projectId=prj_w713_vanthor_a11y",
+      "title": "Vanthor",
+      "lang": "en",
+      "dir": "ltr",
+      "viewTitle": "Chat",
+      "tokens": {
+        "--shall-color-bg": "#F4F3EF",
+        "--shall-color-surface": "#DADCE5",
+        "--shall-color-text": "#141614",
+        "--shall-color-muted": "#292B32",
+        "--shall-color-border-control": "#292B32",
+        "--shall-color-accent": "#141614",
+        "--shall-color-accent-ink": "#F4F3EF",
+        "--shall-focus-color": "#141614",
+        "--shall-focus-ring": "2px solid #141614",
+        "bodyBg": "rgb(244, 243, 239)",
+        "bodyColor": "rgb(20, 22, 20)",
+        "alias--bg": "#F4F3EF",
+        "alias--surface": "#DADCE5",
+        "alias--text": "#141614",
+        "alias--muted": "#292B32",
+        "alias--accent": "#141614",
+        "alias--accent-ink": "#F4F3EF"
+      },
+      "logos": [
+        {
+          "kind": "horizontal",
+          "viewBox": "0 0 320 84",
+          "role": "img",
+          "ariaLabel": "Vanthor",
+          "ariaHidden": null,
+          "title": "Vanthor",
+          "rects": [
+            "2,2,38,38,19",
+            "44,2,38,38,19",
+            "2,44,38,38,19",
+            "185,123,19,22,7"
+          ],
+          "paths": [
+            "M44 44 H82 V63 A19 19 0 0 1 44 63 Z",
+            "M32 123 L43 145 L54 123",
+            "M62 145 L73 123 L84 145",
+            "M66 137 H80",
+            "M94 145 V123 L113 145 V123",
+            "M123 123 H145",
+            "M134 123 V145",
+            "M155 123 V145",
+            "M174 123 V145",
+            "M155 134 H174",
+            "M215 145 V123 H227 Q237 123 237 130 Q237 137 227 137 H215",
+            "M226 137 L237 145"
+          ],
+          "textCount": 0,
+          "transforms": [
+            "translate(76 -92)"
+          ],
+          "fill": "none",
+          "stroke": null,
+          "strokeWidth": null,
+          "strokeLinecap": null,
+          "strokeLinejoin": null
+        },
+        {
+          "kind": "symbol",
+          "viewBox": "0 0 84 84",
+          "role": null,
+          "ariaLabel": null,
+          "ariaHidden": "true",
+          "title": null,
+          "rects": [
+            "2,2,38,38,19",
+            "44,2,38,38,19",
+            "2,44,38,38,19"
+          ],
+          "paths": [
+            "M44 44 H82 V63 A19 19 0 0 1 44 63 Z"
+          ],
+          "textCount": 0,
+          "transforms": [],
+          "fill": "currentColor",
+          "stroke": null,
+          "strokeWidth": null,
+          "strokeLinecap": null,
+          "strokeLinejoin": null
+        }
+      ],
+      "headingCount": 2,
+      "headingSkips": 0,
+      "h1s": [
+        "Chat"
+      ],
+      "unnamedControls": [],
+      "unlabelledFields": [],
+      "fieldCount": 11,
+      "controlCount": 80,
+      "landmarks": {
+        "main": 1,
+        "nav": 4,
+        "header": 1,
+        "footer": 1
+      },
+      "duplicateIds": [],
+      "ariaCurrent": [
+        "mode:chat"
+      ],
+      "overflow": {
+        "innerWidth": 1440,
+        "docScrollWidth": 1440,
+        "bodyScrollWidth": 1440,
+        "viewScrollWidth": 1164,
+        "viewClientWidth": 1164,
+        "offViewportCount": 0,
+        "offViewport": [],
+        "inertSkipped": 0
+      },
+      "headerClip": {
+        "clientWidth": 43,
+        "scrollWidth": 43,
+        "over": 0,
+        "title": "Chat",
+        "subClientWidth": 269,
+        "subScrollWidth": 269
+      },
+      "contrast": {
+        "checked": 146,
+        "failures": [],
+        "excludedDisabled": 0,
+        "excludedDisabledSamples": []
+      },
+      "statuses": [],
+      "legacy": {
+        "visibleText": false,
+        "attrHits": [
+          {
+            "attr": "aria-label",
+            "value": "Shall Control Center",
+            "tag": "a",
+            "id": null
+          },
+          {
+            "attr": "aria-label",
+            "value": "Shall Marketplace experience",
+            "tag": "button",
+            "id": null
+          },
+          {
+            "attr": "title",
+            "value": "Shall Marketplace experience",
+            "tag": "button",
+            "id": null
+          }
+        ]
+      }
+    },
+    "settings-light-en-1440": {
+      "view": "settings",
+      "experience": "chat",
+      "theme": "light",
+      "locale": "en",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "reachedBy": "account-gear click",
+      "loc": "/v3?workspaceId=w_2b1ec3fd7cd63ff9&experience=chat&view=settings&projectId=prj_w713_vanthor_a11y",
+      "title": "Vanthor",
+      "lang": "en",
+      "dir": "ltr",
+      "viewTitle": "Settings",
+      "tokens": {
+        "--shall-color-bg": "#F4F3EF",
+        "--shall-color-surface": "#DADCE5",
+        "--shall-color-text": "#141614",
+        "--shall-color-muted": "#292B32",
+        "--shall-color-border-control": "#292B32",
+        "--shall-color-accent": "#141614",
+        "--shall-color-accent-ink": "#F4F3EF",
+        "--shall-focus-color": "#141614",
+        "--shall-focus-ring": "2px solid #141614",
+        "bodyBg": "rgb(244, 243, 239)",
+        "bodyColor": "rgb(20, 22, 20)",
+        "alias--bg": "#F4F3EF",
+        "alias--surface": "#DADCE5",
+        "alias--text": "#141614",
+        "alias--muted": "#292B32",
+        "alias--accent": "#141614",
+        "alias--accent-ink": "#F4F3EF"
+      },
+      "logos": [
+        {
+          "kind": "horizontal",
+          "viewBox": "0 0 320 84",
+          "role": "img",
+          "ariaLabel": "Vanthor",
+          "ariaHidden": null,
+          "title": "Vanthor",
+          "rects": [
+            "2,2,38,38,19",
+            "44,2,38,38,19",
+            "2,44,38,38,19",
+            "185,123,19,22,7"
+          ],
+          "paths": [
+            "M44 44 H82 V63 A19 19 0 0 1 44 63 Z",
+            "M32 123 L43 145 L54 123",
+            "M62 145 L73 123 L84 145",
+            "M66 137 H80",
+            "M94 145 V123 L113 145 V123",
+            "M123 123 H145",
+            "M134 123 V145",
+            "M155 123 V145",
+            "M174 123 V145",
+            "M155 134 H174",
+            "M215 145 V123 H227 Q237 123 237 130 Q237 137 227 137 H215",
+            "M226 137 L237 145"
+          ],
+          "textCount": 0,
+          "transforms": [
+            "translate(76 -92)"
+          ],
+          "fill": "none",
+          "stroke": null,
+          "strokeWidth": null,
+          "strokeLinecap": null,
+          "strokeLinejoin": null
+        },
+        {
+          "kind": "horizontal",
+          "viewBox": "0 0 320 84",
+          "role": "img",
+          "ariaLabel": "Vanthor",
+          "ariaHidden": null,
+          "title": "Vanthor",
+          "rects": [
+            "2,2,38,38,19",
+            "44,2,38,38,19",
+            "2,44,38,38,19",
+            "185,123,19,22,7"
+          ],
+          "paths": [
+            "M44 44 H82 V63 A19 19 0 0 1 44 63 Z",
+            "M32 123 L43 145 L54 123",
+            "M62 145 L73 123 L84 145",
+            "M66 137 H80",
+            "M94 145 V123 L113 145 V123",
+            "M123 123 H145",
+            "M134 123 V145",
+            "M155 123 V145",
+            "M174 123 V145",
+            "M155 134 H174",
+            "M215 145 V123 H227 Q237 123 237 130 Q237 137 227 137 H215",
+            "M226 137 L237 145"
+          ],
+          "textCount": 0,
+          "transforms": [
+            "translate(76 -92)"
+          ],
+          "fill": "none",
+          "stroke": null,
+          "strokeWidth": null,
+          "strokeLinecap": null,
+          "strokeLinejoin": null
+        }
+      ],
+      "headingCount": 109,
+      "headingSkips": 0,
+      "h1s": [
+        "Settings"
+      ],
+      "unnamedControls": [],
+      "unlabelledFields": [],
+      "fieldCount": 147,
+      "controlCount": 284,
+      "landmarks": {
+        "main": 1,
+        "nav": 5,
+        "header": 2,
+        "footer": 1
+      },
+      "duplicateIds": [],
+      "ariaCurrent": [],
+      "overflow": {
+        "innerWidth": 1440,
+        "docScrollWidth": 1440,
+        "bodyScrollWidth": 1440,
+        "viewScrollWidth": 1164,
+        "viewClientWidth": 1164,
+        "offViewportCount": 0,
+        "offViewport": [],
+        "inertSkipped": 0
+      },
+      "headerClip": {
+        "clientWidth": 75,
+        "scrollWidth": 75,
+        "over": 0,
+        "title": "Settings",
+        "subClientWidth": 226,
+        "subScrollWidth": 226
+      },
+      "contrast": {
+        "checked": 2207,
+        "failures": [],
+        "excludedDisabled": 2,
+        "excludedDisabledSamples": [
+          {
+            "text": "Withdraw consent",
+            "tag": "button",
+            "cls": "btn small",
+            "opacity": "0.55"
+          },
+          {
+            "text": "Refresh",
+            "tag": "button",
+            "cls": "btn small",
+            "opacity": "0.55"
+          }
+        ]
+      },
+      "statuses": [],
+      "legacy": {
+        "visibleText": false,
+        "attrHits": [
+          {
+            "attr": "aria-label",
+            "value": "Shall Control Center",
+            "tag": "a",
+            "id": null
+          },
+          {
+            "attr": "aria-label",
+            "value": "Shall Marketplace experience",
+            "tag": "button",
+            "id": null
+          },
+          {
+            "attr": "title",
+            "value": "Shall Marketplace experience",
+            "tag": "button",
+            "id": null
+          }
+        ]
+      }
+    },
+    "remote-control-light-en-1440": {
+      "view": "remote",
+      "experience": "chat",
+      "theme": "light",
+      "locale": "en",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "loc": "/v3?workspaceId=w_2b1ec3fd7cd63ff9&experience=chat&view=remote&projectId=prj_w713_vanthor_a11y",
+      "title": "Vanthor",
+      "lang": "en",
+      "dir": "ltr",
+      "viewTitle": "Remote Control",
+      "tokens": {
+        "--shall-color-bg": "#F4F3EF",
+        "--shall-color-surface": "#DADCE5",
+        "--shall-color-text": "#141614",
+        "--shall-color-muted": "#292B32",
+        "--shall-color-border-control": "#292B32",
+        "--shall-color-accent": "#141614",
+        "--shall-color-accent-ink": "#F4F3EF",
+        "--shall-focus-color": "#141614",
+        "--shall-focus-ring": "2px solid #141614",
+        "bodyBg": "rgb(244, 243, 239)",
+        "bodyColor": "rgb(20, 22, 20)",
+        "alias--bg": "#F4F3EF",
+        "alias--surface": "#DADCE5",
+        "alias--text": "#141614",
+        "alias--muted": "#292B32",
+        "alias--accent": "#141614",
+        "alias--accent-ink": "#F4F3EF"
+      },
+      "logos": [
+        {
+          "kind": "horizontal",
+          "viewBox": "0 0 320 84",
+          "role": "img",
+          "ariaLabel": "Vanthor",
+          "ariaHidden": null,
+          "title": "Vanthor",
+          "rects": [
+            "2,2,38,38,19",
+            "44,2,38,38,19",
+            "2,44,38,38,19",
+            "185,123,19,22,7"
+          ],
+          "paths": [
+            "M44 44 H82 V63 A19 19 0 0 1 44 63 Z",
+            "M32 123 L43 145 L54 123",
+            "M62 145 L73 123 L84 145",
+            "M66 137 H80",
+            "M94 145 V123 L113 145 V123",
+            "M123 123 H145",
+            "M134 123 V145",
+            "M155 123 V145",
+            "M174 123 V145",
+            "M155 134 H174",
+            "M215 145 V123 H227 Q237 123 237 130 Q237 137 227 137 H215",
+            "M226 137 L237 145"
+          ],
+          "textCount": 0,
+          "transforms": [
+            "translate(76 -92)"
+          ],
+          "fill": "none",
+          "stroke": null,
+          "strokeWidth": null,
+          "strokeLinecap": null,
+          "strokeLinejoin": null
+        }
+      ],
+      "headingCount": 11,
+      "headingSkips": 0,
+      "h1s": [
+        "Remote Control"
+      ],
+      "unnamedControls": [],
+      "unlabelledFields": [],
+      "fieldCount": 9,
+      "controlCount": 101,
+      "landmarks": {
+        "main": 1,
+        "nav": 4,
+        "header": 1,
+        "footer": 1
+      },
+      "duplicateIds": [],
+      "ariaCurrent": [],
+      "overflow": {
+        "innerWidth": 1440,
+        "docScrollWidth": 1440,
+        "bodyScrollWidth": 1440,
+        "viewScrollWidth": 1164,
+        "viewClientWidth": 1164,
+        "offViewportCount": 0,
+        "offViewport": [],
+        "inertSkipped": 0
+      },
+      "headerClip": {
+        "clientWidth": 104,
+        "scrollWidth": 149,
+        "over": 45,
+        "title": "Remote Control",
+        "subClientWidth": 244,
+        "subScrollWidth": 349
+      },
+      "contrast": {
+        "checked": 331,
+        "failures": [],
+        "excludedDisabled": 0,
+        "excludedDisabledSamples": []
+      },
+      "statuses": [],
+      "legacy": {
+        "visibleText": false,
+        "attrHits": [
+          {
+            "attr": "aria-label",
+            "value": "Shall Control Center",
+            "tag": "a",
+            "id": null
+          },
+          {
+            "attr": "aria-label",
+            "value": "Shall Marketplace experience",
+            "tag": "button",
+            "id": null
+          },
+          {
+            "attr": "title",
+            "value": "Shall Marketplace experience",
+            "tag": "button",
+            "id": null
+          }
+        ]
+      }
+    },
+    "chat-1024x700-finding": {
+      "view": "chat",
+      "theme": "light",
+      "locale": "en",
+      "viewport": {
+        "width": 1024,
+        "height": 700
+      },
+      "loc": "/v3?workspaceId=w_2b1ec3fd7cd63ff9&experience=chat&view=chat&projectId=prj_w713_vanthor_a11y",
+      "title": "Vanthor",
+      "lang": "en",
+      "dir": "ltr",
+      "viewTitle": "Chat",
+      "tokens": {
+        "--shall-color-bg": "#F4F3EF",
+        "--shall-color-surface": "#DADCE5",
+        "--shall-color-text": "#141614",
+        "--shall-color-muted": "#292B32",
+        "--shall-color-border-control": "#292B32",
+        "--shall-color-accent": "#141614",
+        "--shall-color-accent-ink": "#F4F3EF",
+        "--shall-focus-color": "#141614",
+        "--shall-focus-ring": "2px solid #141614",
+        "bodyBg": "rgb(244, 243, 239)",
+        "bodyColor": "rgb(20, 22, 20)",
+        "alias--bg": "#F4F3EF",
+        "alias--surface": "#DADCE5",
+        "alias--text": "#141614",
+        "alias--muted": "#292B32",
+        "alias--accent": "#141614",
+        "alias--accent-ink": "#F4F3EF"
+      },
+      "logos": [
+        {
+          "kind": "horizontal",
+          "viewBox": "0 0 320 84",
+          "role": "img",
+          "ariaLabel": "Vanthor",
+          "ariaHidden": null,
+          "title": "Vanthor",
+          "rects": [
+            "2,2,38,38,19",
+            "44,2,38,38,19",
+            "2,44,38,38,19",
+            "185,123,19,22,7"
+          ],
+          "paths": [
+            "M44 44 H82 V63 A19 19 0 0 1 44 63 Z",
+            "M32 123 L43 145 L54 123",
+            "M62 145 L73 123 L84 145",
+            "M66 137 H80",
+            "M94 145 V123 L113 145 V123",
+            "M123 123 H145",
+            "M134 123 V145",
+            "M155 123 V145",
+            "M174 123 V145",
+            "M155 134 H174",
+            "M215 145 V123 H227 Q237 123 237 130 Q237 137 227 137 H215",
+            "M226 137 L237 145"
+          ],
+          "textCount": 0,
+          "transforms": [
+            "translate(76 -92)"
+          ],
+          "fill": "none",
+          "stroke": null,
+          "strokeWidth": null,
+          "strokeLinecap": null,
+          "strokeLinejoin": null
+        },
+        {
+          "kind": "symbol",
+          "viewBox": "0 0 84 84",
+          "role": null,
+          "ariaLabel": null,
+          "ariaHidden": "true",
+          "title": null,
+          "rects": [
+            "2,2,38,38,19",
+            "44,2,38,38,19",
+            "2,44,38,38,19"
+          ],
+          "paths": [
+            "M44 44 H82 V63 A19 19 0 0 1 44 63 Z"
+          ],
+          "textCount": 0,
+          "transforms": [],
+          "fill": "currentColor",
+          "stroke": null,
+          "strokeWidth": null,
+          "strokeLinecap": null,
+          "strokeLinejoin": null
+        }
+      ],
+      "headingCount": 1,
+      "headingSkips": 0,
+      "h1s": [],
+      "unnamedControls": [],
+      "unlabelledFields": [],
+      "fieldCount": 11,
+      "controlCount": 80,
+      "landmarks": {
+        "main": 1,
+        "nav": 4,
+        "header": 1,
+        "footer": 1
+      },
+      "duplicateIds": [],
+      "ariaCurrent": [
+        "mode:chat"
+      ],
+      "overflow": {
+        "innerWidth": 1024,
+        "docScrollWidth": 1024,
+        "bodyScrollWidth": 1024,
+        "viewScrollWidth": 748,
+        "viewClientWidth": 748,
+        "offViewportCount": 3,
+        "offViewport": [
+          {
+            "tag": "div",
+            "id": null,
+            "cls": "topbar-controls",
+            "left": 312,
+            "right": 1056
+          },
+          {
+            "tag": "button",
+            "id": "v3-help-open-header",
+            "cls": "icon-btn help-header-open",
+            "left": 1024,
+            "right": 1056
+          },
+          {
+            "tag": "span",
+            "id": null,
+            "cls": "",
+            "left": 1036,
+            "right": 1044
+          }
+        ],
+        "inertSkipped": 0
+      },
+      "headerClip": {
+        "clientWidth": 0,
+        "scrollWidth": 43,
+        "over": 43,
+        "title": "Chat",
+        "subClientWidth": 0,
+        "subScrollWidth": 269
+      },
+      "contrast": {
+        "checked": 143,
+        "failures": [],
+        "excludedDisabled": 0,
+        "excludedDisabledSamples": []
+      },
+      "statuses": [],
+      "legacy": {
+        "visibleText": false,
+        "attrHits": [
+          {
+            "attr": "aria-label",
+            "value": "Shall Control Center",
+            "tag": "a",
+            "id": null
+          },
+          {
+            "attr": "aria-label",
+            "value": "Shall Marketplace experience",
+            "tag": "button",
+            "id": null
+          },
+          {
+            "attr": "title",
+            "value": "Shall Marketplace experience",
+            "tag": "button",
+            "id": null
+          }
+        ]
+      }
+    },
+    "chat-1280x700-finding": {
+      "view": "chat",
+      "theme": "light",
+      "locale": "en",
+      "viewport": {
+        "width": 1280,
+        "height": 700
+      },
+      "loc": "/v3?workspaceId=w_2b1ec3fd7cd63ff9&experience=chat&view=chat&projectId=prj_w713_vanthor_a11y",
+      "title": "Vanthor",
+      "lang": "en",
+      "dir": "ltr",
+      "viewTitle": "Chat",
+      "tokens": {
+        "--shall-color-bg": "#F4F3EF",
+        "--shall-color-surface": "#DADCE5",
+        "--shall-color-text": "#141614",
+        "--shall-color-muted": "#292B32",
+        "--shall-color-border-control": "#292B32",
+        "--shall-color-accent": "#141614",
+        "--shall-color-accent-ink": "#F4F3EF",
+        "--shall-focus-color": "#141614",
+        "--shall-focus-ring": "2px solid #141614",
+        "bodyBg": "rgb(244, 243, 239)",
+        "bodyColor": "rgb(20, 22, 20)",
+        "alias--bg": "#F4F3EF",
+        "alias--surface": "#DADCE5",
+        "alias--text": "#141614",
+        "alias--muted": "#292B32",
+        "alias--accent": "#141614",
+        "alias--accent-ink": "#F4F3EF"
+      },
+      "logos": [
+        {
+          "kind": "horizontal",
+          "viewBox": "0 0 320 84",
+          "role": "img",
+          "ariaLabel": "Vanthor",
+          "ariaHidden": null,
+          "title": "Vanthor",
+          "rects": [
+            "2,2,38,38,19",
+            "44,2,38,38,19",
+            "2,44,38,38,19",
+            "185,123,19,22,7"
+          ],
+          "paths": [
+            "M44 44 H82 V63 A19 19 0 0 1 44 63 Z",
+            "M32 123 L43 145 L54 123",
+            "M62 145 L73 123 L84 145",
+            "M66 137 H80",
+            "M94 145 V123 L113 145 V123",
+            "M123 123 H145",
+            "M134 123 V145",
+            "M155 123 V145",
+            "M174 123 V145",
+            "M155 134 H174",
+            "M215 145 V123 H227 Q237 123 237 130 Q237 137 227 137 H215",
+            "M226 137 L237 145"
+          ],
+          "textCount": 0,
+          "transforms": [
+            "translate(76 -92)"
+          ],
+          "fill": "none",
+          "stroke": null,
+          "strokeWidth": null,
+          "strokeLinecap": null,
+          "strokeLinejoin": null
+        },
+        {
+          "kind": "symbol",
+          "viewBox": "0 0 84 84",
+          "role": null,
+          "ariaLabel": null,
+          "ariaHidden": "true",
+          "title": null,
+          "rects": [
+            "2,2,38,38,19",
+            "44,2,38,38,19",
+            "2,44,38,38,19"
+          ],
+          "paths": [
+            "M44 44 H82 V63 A19 19 0 0 1 44 63 Z"
+          ],
+          "textCount": 0,
+          "transforms": [],
+          "fill": "currentColor",
+          "stroke": null,
+          "strokeWidth": null,
+          "strokeLinecap": null,
+          "strokeLinejoin": null
+        }
+      ],
+      "headingCount": 2,
+      "headingSkips": 0,
+      "h1s": [
+        "Chat"
+      ],
+      "unnamedControls": [],
+      "unlabelledFields": [],
+      "fieldCount": 11,
+      "controlCount": 80,
+      "landmarks": {
+        "main": 1,
+        "nav": 4,
+        "header": 1,
+        "footer": 1
+      },
+      "duplicateIds": [],
+      "ariaCurrent": [
+        "mode:chat"
+      ],
+      "overflow": {
+        "innerWidth": 1280,
+        "docScrollWidth": 1280,
+        "bodyScrollWidth": 1280,
+        "viewScrollWidth": 1004,
+        "viewClientWidth": 1004,
+        "offViewportCount": 0,
+        "offViewport": [],
+        "inertSkipped": 0
+      },
+      "headerClip": {
+        "clientWidth": 26,
+        "scrollWidth": 43,
+        "over": 17,
+        "title": "Chat",
+        "subClientWidth": 162,
+        "subScrollWidth": 269
+      },
+      "contrast": {
+        "checked": 145,
+        "failures": [],
+        "excludedDisabled": 0,
+        "excludedDisabledSamples": []
+      },
+      "statuses": [],
+      "legacy": {
+        "visibleText": false,
+        "attrHits": [
+          {
+            "attr": "aria-label",
+            "value": "Shall Control Center",
+            "tag": "a",
+            "id": null
+          },
+          {
+            "attr": "aria-label",
+            "value": "Shall Marketplace experience",
+            "tag": "button",
+            "id": null
+          },
+          {
+            "attr": "title",
+            "value": "Shall Marketplace experience",
+            "tag": "button",
+            "id": null
+          }
+        ]
+      }
+    }
+  },
+  "contrast": {
+    "checked": 4510,
+    "excludedDisabled": 2,
+    "excludedDisabledSamples": [
+      {
+        "surface": "settings-light-en-1440",
+        "text": "Withdraw consent",
+        "tag": "button",
+        "cls": "btn small",
+        "opacity": "0.55"
+      },
+      {
+        "surface": "settings-light-en-1440",
+        "text": "Refresh",
+        "tag": "button",
+        "cls": "btn small",
+        "opacity": "0.55"
+      }
+    ],
+    "failures": [],
+    "method": "every visible element with direct text nodes: computed color × inherited opacity composited over the alpha-composited ancestor background chain; WCAG relative-luminance ratio vs 4.5:1 (normal) / 3:1 (large ≥24px or ≥18.66px @700+). Disabled controls (disabled/aria-disabled, e.g. opacity-reduced inactive buttons) are WCAG 1.4.3 inactive-control exempt and counted separately (see excludedDisabledSamples), not silently passed.",
+    "nonText": {
+      "focusRingLight": 16.38,
+      "focusRingDark": 16.38,
+      "controlBoundaryLight": 12.73,
+      "controlBoundaryDark": 13.29,
+      "threshold": 3
+    }
+  },
+  "focus": {
+    "stops": 60,
+    "noRingCount": 0,
+    "noRingSamples": [],
+    "firstStops": [
+      {
+        "tag": "a",
+        "id": null,
+        "cls": "skip-link",
+        "outlineStyle": "solid",
+        "outlineWidth": "2px",
+        "outlineColor": "rgb(20, 22, 20)",
+        "boxShadow": "none",
+        "inViewport": true,
+        "text": "Skip to content"
+      },
+      {
+        "tag": "button",
+        "id": "v3-quick-theme",
+        "cls": "icon-btn brand-quick",
+        "outlineStyle": "solid",
+        "outlineWidth": "2px",
+        "outlineColor": "rgb(20, 22, 20)",
+        "boxShadow": "none",
+        "inViewport": true,
+        "text": "Theme: Light. Activate to swit"
+      },
+      {
+        "tag": "button",
+        "id": "v3-quick-locale",
+        "cls": "icon-btn brand-quick",
+        "outlineStyle": "solid",
+        "outlineWidth": "2px",
+        "outlineColor": "rgb(20, 22, 20)",
+        "boxShadow": "none",
+        "inViewport": true,
+        "text": "Language: English. Activate to"
+      },
+      {
+        "tag": "button",
+        "id": "v3-collapse",
+        "cls": "icon-btn",
+        "outlineStyle": "solid",
+        "outlineWidth": "2px",
+        "outlineColor": "rgb(20, 22, 20)",
+        "boxShadow": "none",
+        "inViewport": true,
+        "text": "Collapse sidebar (⇤)"
+      }
+    ],
+    "outlineColors": [
+      "rgb(20, 22, 20)"
+    ],
+    "allStopsInViewport": true
+  },
+  "reducedMotion": {
+    "reduceMatches": true,
+    "transitionsOver50ms": 0,
+    "animationsOver50ms": 0,
+    "smoothScrollElements": 0,
+    "samples": [],
+    "contentVisible": true,
+    "emulated": "reducedMotion: reduce",
+    "toggleViaCssOnly": "no content is display:none under reduce"
+  },
+  "rtl": {
+    "sidebarLeft": 1164,
+    "sidebarRight": 1440,
+    "sidebarOnRight": true,
+    "lockupTransform": "none",
+    "lockupDirection": "rtl",
+    "heading": "المحادثة",
+    "requestedLocale": "ar",
+    "dir": "rtl",
+    "lang": "ar",
+    "wcagRef": "WCAG 1.3.2/3.3.2 direction; visual geometry inspected for the approved artwork only"
+  },
+  "mobile": null,
+  "keyboard": {
+    "F1OpensHelp": true,
+    "escapeCloses": true,
+    "dialog": {
+      "exists": true,
+      "role": "dialog",
+      "ariaModal": "true",
+      "labelText": "Help Center",
+      "describedExists": true,
+      "appInert": true,
+      "activeInDialog": true,
+      "navItems": 30,
+      "documentTitle": "Vanthor"
+    }
+  },
+  "nav": {
+    "clicks": [
+      {
+        "id": "mode:code",
+        "title": "Code",
+        "view": "code",
+        "ariaCurrent": [
+          "mode:code"
+        ],
+        "ok": true
+      },
+      {
+        "id": "mode:game",
+        "title": "Game Studio",
+        "view": "game",
+        "ariaCurrent": [
+          "mode:game"
+        ],
+        "ok": true
+      },
+      {
+        "id": "mode:marketplace",
+        "title": "Marketplace",
+        "view": "marketplace",
+        "ariaCurrent": [
+          "mode:marketplace"
+        ],
+        "ok": true
+      },
+      {
+        "id": "mode:chat",
+        "title": "Chat",
+        "view": "chat",
+        "ariaCurrent": [
+          "mode:chat"
+        ],
+        "ok": true
+      },
+      {
+        "id": "work:goals",
+        "title": "Goals",
+        "view": "goals",
+        "ariaCurrent": [
+          "work:goals"
+        ],
+        "ok": true
+      },
+      {
+        "id": "work:queue",
+        "title": "Queue",
+        "view": "queue",
+        "ariaCurrent": [
+          "work:queue"
+        ],
+        "ok": true
+      },
+      {
+        "id": "work:progress",
+        "title": "Progress",
+        "view": "progress",
+        "ariaCurrent": [
+          "work:progress"
+        ],
+        "ok": true
+      },
+      {
+        "id": "tool:agents",
+        "title": "Agents",
+        "view": "agents",
+        "ariaCurrent": [
+          "tool:agents"
+        ],
+        "ok": true
+      },
+      {
+        "id": "mode:chat",
+        "title": "Chat",
+        "view": "chat",
+        "ariaCurrent": [
+          "mode:chat"
+        ],
+        "ok": true
+      }
+    ],
+    "sidebarIds": [
+      "brand",
+      "mode:chat",
+      "mode:code",
+      "mode:game",
+      "mode:marketplace",
+      "quick:new",
+      "quick:search",
+      "work:goals",
+      "work:queue",
+      "work:backlog",
+      "work:progress",
+      "work:needsAction",
+      "tool:agents",
+      "tool:plugins",
+      "tool:automations",
+      "tool:knowledge",
+      "tool:artifacts",
+      "account"
+    ]
+  },
+  "remote": {
+    "title": "Vanthor Remote — paired device",
+    "innerWidth": 390,
+    "scrollWidth": 390,
+    "hasWordmark": true,
+    "legacyVisible": false,
+    "h1": "Pair this phone",
+    "excerpt": "Skip to content V Vanthor Remote Not paired Pair this phone Enter the short-lived pairing challenge created on the desk"
+  },
+  "pwa": {
+    "status": 200,
+    "name": "Vanthor",
+    "short_name": "Vanthor",
+    "start_url": "/",
+    "theme_color": "#141614",
+    "background_color": "#F4F3EF",
+    "display": "standalone",
+    "icons": [
+      {
+        "src": "/assets/vanthor/favicon/favicon-32.png",
+        "status": 200,
+        "bytes": 1035
+      },
+      {
+        "src": "/assets/vanthor/app-icons/pwa/apple-touch-icon-180.png",
+        "status": 200,
+        "bytes": 4536
+      },
+      {
+        "src": "/assets/vanthor/app-icons/pwa/icon-192.png",
+        "status": 200,
+        "bytes": 6615
+      },
+      {
+        "src": "/assets/vanthor/app-icons/pwa/icon-512.png",
+        "status": 200,
+        "bytes": 19826
+      },
+      {
+        "src": "/assets/vanthor/app-icons/pwa/maskable-192.png",
+        "status": 200,
+        "bytes": 4339
+      },
+      {
+        "src": "/assets/vanthor/app-icons/pwa/maskable-512.png",
+        "status": 200,
+        "bytes": 13496
+      }
+    ]
+  },
+  "appIcon": {
+    "renderedFrom": "brand/vanthor/app-icons/svg/vanthor-app-icon-dark.svg (and -light.svg) via Chromium",
+    "svgGeometry": {
+      "viewBox": "0 0 1024 1024",
+      "role": "img",
+      "ariaLabel": "Vanthor application icon",
+      "tile": {
+        "w": "1024",
+        "h": "1024",
+        "rx": "224",
+        "fill": "#141614"
+      },
+      "groupFill": "#F4F3EF",
+      "groupTransform": "translate(218 218) scale(7)",
+      "symbolRects": [
+        "2,2,38,38,19",
+        "44,2,38,38,19",
+        "2,44,38,38,19"
+      ],
+      "symbolPaths": [
+        "M44 44 H82 V63 A19 19 0 0 1 44 63 Z"
+      ]
+    },
+    "renderedDark": {
+      "file": "screenshots/22-vanthor-app-icon-dark-1024.png",
+      "sha256": "a3d046486e9d9dad9d0c5c854b5f4587af917213079c3b75553d5e421fa4e3a7",
+      "width": 1024,
+      "height": 1024
+    },
+    "renderedLight": {
+      "file": "screenshots/23-vanthor-app-icon-light-1024.png",
+      "sha256": "f489b86e80e4f2e9ea48765b2dfc707fcdbda5616fb216cb0241393fb589f24f",
+      "width": 1024,
+      "height": 1024
+    },
+    "masterDarkPng": {
+      "file": "brand/vanthor/app-icons/png/vanthor-app-icon-dark-1024.png",
+      "sha256": "0092e5dbc74c34630f0390e3dff4611ff2fa026fc3ffd9cfad14bc6e9b0f9f16"
+    },
+    "comparisonToMaster": {
+      "width": 1024,
+      "height": 1024,
+      "meanAbsDiff": 0.072,
+      "maxDiff": 69,
+      "pixelsOver16": 1790,
+      "fractionOver16": 0.0017
+    }
+  },
+  "diagnostics": {
+    "consoleErrors": [],
+    "pageErrors": [],
+    "httpErrors": [],
+    "reducedMotionPage": {
+      "consoleErrors": [],
+      "pageErrors": [],
+      "httpErrors": []
+    },
+    "externalRequests": [],
+    "expected": []
+  },
+  "limits": [
+    "Automated headless Chromium only: no VoiceOver/NVDA screen-reader pass, no human visual review, no physical phone, no native WKWebView/iOS/Android pass.",
+    "Synthetic temp runtime: temp SQLite DB, temp data dir, temp initialized update root, gated loopback test IdP, one synthetic project + goal + queued prompt. No real account, model, network, credential, Keychain or live data.",
+    "Contrast is an automated computed-colour sample of visible text (disabled controls excluded as WCAG inactive-control exempt); it is not a certified WCAG conformance audit. Hover/active/focus text states and non-text component states are only partially covered (focus ring + control-boundary tokens measured).",
+    "The \"Swarm\" surface named in the brief does not exist in this base; nearest existing surfaces covered are Agents & Models (tool:agents) and Game Studio → Workforce.",
+    "The pre-existing \"unauth Settings 401\" blocker did not reproduce on the signed-out settings paths exercised; recorded as not reproduced, not as a pass for any other path.",
+    "The pre-existing 1024 px topbar blocker IS reproduced and recorded as finding VVA-F2 (not fixed here; product source is out of scope).",
+    "PWA install prompt (beforeinstallprompt) did not fire in headless Chromium; PWA evidence is the live /manifest.webmanifest + its icon fetches, not an install prompt.",
+    "No full L4 run, no all-suite test run, no push/PR/merge/fetch, no product source edits."
+  ],
+  "status": {
+    "count": 12,
+    "samples": [
+      {
+        "surface": "game-studio-light-en-1440",
+        "text": "available locally",
+        "data": "done",
+        "ariaLabel": null,
+        "hasSvg": false,
+        "cls": "status st-done"
+      },
+      {
+        "surface": "game-studio-light-en-1440",
+        "text": "available locally",
+        "data": "done",
+        "ariaLabel": null,
+        "hasSvg": false,
+        "cls": "status st-done"
+      },
+      {
+        "surface": "game-studio-light-en-1440",
+        "text": "not connected",
+        "data": "pending",
+        "ariaLabel": null,
+        "hasSvg": false,
+        "cls": "status st-pending"
+      },
+      {
+        "surface": "game-studio-light-en-1440",
+        "text": "not connected",
+        "data": "pending",
+        "ariaLabel": null,
+        "hasSvg": false,
+        "cls": "status st-pending"
+      },
+      {
+        "surface": "goals-light-en-1440",
+        "text": "Active",
+        "data": "in_progress",
+        "ariaLabel": null,
+        "hasSvg": false,
+        "cls": "status st-in_progress"
+      },
+      {
+        "surface": "queue-light-en-1440",
+        "text": "Pending",
+        "data": "pending",
+        "ariaLabel": null,
+        "hasSvg": false,
+        "cls": "status st-pending"
+      },
+      {
+        "surface": "progress-light-en-1440",
+        "text": "In Progress",
+        "data": "in_progress",
+        "ariaLabel": null,
+        "hasSvg": false,
+        "cls": "status st-in_progress"
+      },
+      {
+        "surface": "progress-light-en-1440",
+        "text": "Done",
+        "data": "done",
+        "ariaLabel": null,
+        "hasSvg": false,
+        "cls": "status st-done"
+      },
+      {
+        "surface": "progress-light-en-1440",
+        "text": "Blocked",
+        "data": "blocked",
+        "ariaLabel": null,
+        "hasSvg": false,
+        "cls": "status st-blocked"
+      },
+      {
+        "surface": "progress-light-en-1440",
+        "text": "Pending",
+        "data": "pending",
+        "ariaLabel": null,
+        "hasSvg": false,
+        "cls": "status st-pending"
+      },
+      {
+        "surface": "progress-light-en-1440",
+        "text": "Needs action",
+        "data": "needs_action",
+        "ariaLabel": null,
+        "hasSvg": false,
+        "cls": "status st-action_required"
+      },
+      {
+        "surface": "progress-light-en-1440",
+        "text": "Pending",
+        "data": "pending",
+        "ariaLabel": null,
+        "hasSvg": false,
+        "cls": "status st-pending"
+      }
+    ]
+  },
+  "verdictPolicy": "ok=true iff the live flow completed and every entry in checks[] is ok. verdict PASS_WITH_FINDINGS = all acceptance checks passed and pre-existing product defects are listed in findings[] (not waived, not fixed here). FAIL = any acceptance check failed or the flow errored."
+}
