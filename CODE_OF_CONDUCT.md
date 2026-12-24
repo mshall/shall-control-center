@@ -1,6 +1,6 @@
-# Code of Conduct
+# Vanthor Code of Conduct
 
-This private engineering workspace expects professional, direct and respectful collaboration.
+Vanthor is a private engineering workspace and expects professional, direct and respectful collaboration.
 
 - Treat others with respect; no harassment, discrimination, threats or doxxing.
 - Protect privacy: do not share credentials, customer/patient data, private project contents, personal conversations or internal screenshots.

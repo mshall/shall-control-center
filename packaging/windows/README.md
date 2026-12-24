@@ -1,7 +1,7 @@
-# Shall Control Center - Windows x64 portable package
+# Vanthor - Windows x64 portable package
 
 This ZIP is a **portable, per-channel Windows x64 build**: the bundled Node.js
-runtime plus the unchanged Shall Control Center local runtime, started by a
+runtime plus the unchanged Vanthor local runtime, started by a
 PowerShell launcher and shown in an Edge/Chrome app window. There is no
 installer, no Windows service, no registry writes and no admin requirement.
 
@@ -15,9 +15,9 @@ installer, no Windows service, no registry writes and no admin requirement.
 ## Start
 
 1. Extract the whole ZIP (keep the folder structure) to a folder you can write
-   to, for example `D:\Apps\Shall Control Center`.
-2. Double-click **`Shall Control Center.cmd`** (Development builds use
-   `Shall Control Center Dev.cmd`).
+   to, for example `D:\Apps\Vanthor`.
+2. Double-click **`Vanthor.cmd`** (Development builds use
+   `Vanthor Dev.cmd`).
 
 The launcher:
 
@@ -36,8 +36,8 @@ running). Use the Stop launcher to stop it.
 
 ## Stop
 
-Double-click **`Stop Shall Control Center.cmd`** (or
-`Stop Shall Control Center Dev.cmd`).
+Double-click **`Stop Vanthor.cmd`** (or
+`Stop Vanthor Dev.cmd`).
 
 The stop script verifies the recorded PID and command line, then asks the
 launcher host over its token-protected loopback control endpoint to shut down.
@@ -50,8 +50,8 @@ re-check. Logs and user data are never deleted by the stop script.
 
 | Channel | Start launcher | Loopback port | State directory under `%LOCALAPPDATA%` |
 | --- | --- | --- | --- |
-| Stable | `Shall Control Center.cmd` | `3997` | `ShallControlCenter\shall-control-center` |
-| Development | `Shall Control Center Dev.cmd` | `3998` | `ShallControlCenter\shall-control-center-dev` |
+| Stable | `Vanthor.cmd` | `3997` | `ShallControlCenter\shall-control-center` |
+| Development | `Vanthor Dev.cmd` | `3998` | `ShallControlCenter\shall-control-center-dev` |
 
 Each channel has its own port, state directory, runtime log, runtime metadata
 and browser profile. A ZIP contains exactly one channel; build or download the
@@ -64,13 +64,13 @@ Inside the extracted package:
 
 | Path | Purpose |
 | --- | --- |
-| `Shall Control Center.cmd`, `Stop Shall Control Center.cmd` | double-click launchers |
+| `Vanthor.cmd`, `Stop Vanthor.cmd` | double-click launchers |
 | `packaging\windows\launch.ps1`, `stop.ps1` | launcher / clean-stop logic |
 | `packaging\windows\launcher-host.mjs` | Node host: single instance, logging, control endpoint, runtime import |
 | `runtime\node\node.exe`, `runtime\node\LICENSE` | bundled official Node.js win-x64 runtime |
 | `app\` | unchanged runtime payload (local runtime source, packages, brand assets, production `node_modules`) |
 | `windows-channel.json` | channel defaults used by the launchers (name, profile, port) |
-| `Shall Control Center.ico` | bundled white-tiled 53B brand icon for shortcuts, 16/24/32/48/64/128/256 px PNG-in-ICO with transparent corners (the `.cmd` files themselves cannot show a custom icon) |
+| `Vanthor.ico` | bundled Vanthor app icon for shortcuts (the `.cmd` files themselves cannot show a custom icon) |
 | `package-manifest.json`, `SHA256SUMS.txt` | file hashes, Node source/checksums, build metadata |
 
 Under `%LOCALAPPDATA%\ShallControlCenter\<profile>` (never the install folder):
@@ -101,10 +101,8 @@ data and logs.
   may warn on first launch; this build does not claim a trusted publisher.
 - No installer, auto-update, Start-menu/desktop shortcut, file association,
   URL scheme or launch-at-login is registered. The `.ico` is provided for
-  shortcuts you create yourself: it is the opaque white rounded-square 53B
-  tile behind the approved mark, with transparent corners, matching the macOS
-  app-icon treatment. The in-app browser/PWA favicons remain the original
-  transparent web derivatives.
+  shortcuts you create yourself. The in-app browser/PWA icons and favicons
+  come from the approved `brand/vanthor` artwork.
 - The runtime stays browser-hosted (Edge/Chrome `--app` window); there is no
   native Windows window, tray icon or native notifications integration.
 - No admin rights are required; nothing is written outside `%LOCALAPPDATA%`
@@ -146,7 +144,7 @@ From the source repository (Node.js >= 22.5, network for the Node runtime and
 ```bash
 node scripts/build-windows-portable.mjs --channel stable
 node scripts/build-windows-portable.mjs --channel development
-node scripts/build-windows-portable.mjs --verify artifacts/windows/Shall-Control-Center-<version>-windows-x64-portable.zip
+node scripts/build-windows-portable.mjs --verify artifacts/windows/Vanthor-<version>-windows-x64-portable.zip
 ```
 
 The builder downloads the pinned official `node-v<version>-win-x64.zip`,

@@ -1,4 +1,6 @@
-# Shall Control Center — Owner Quick Start
+# Vanthor — Owner Quick Start
+
+> **Vanthor identity:** product copy uses **Vanthor** (Arabic **فانثور**). The canonical command is `vanthor` (`shall-control-center` remains a deprecated compatibility alias; `node scripts/shall.mjs …` keeps working); CLI configuration variables use canonical `VANTHOR_*` names with `SHALL_*` fallbacks. Security variables, storage paths, stored workspace/project names and health identifiers keep their stable legacy names — compatibility identifiers, not current branding. See [Vanthor identity and RTL usage](vanthor-identity.md) and the [Operations CLI](OPERATIONS_CLI.md).
 
 ## Start, stop, status
 
@@ -14,7 +16,7 @@ Open `http://localhost:3985/`. The server binds `127.0.0.1` by default and choos
 Preferred managed lifecycle (detached, PID/command/health verified; never kills unrelated processes):
 
 ```bash
-make start     # node scripts/shall.mjs start
+make start     # vanthor start (equivalent path: node scripts/shall.mjs start)
 make status    # pid/health state; exit 0 only when healthy
 make logs      # recent runtime log, best-effort secret redaction
 make restart   # stop + start
@@ -22,12 +24,14 @@ make stop      # only the CLI-managed, verified PID
 make doctor    # read-only environment diagnostics
 ```
 
-Mutable data now lives at `~/Library/Application Support/shall-control-center/data/`. Override only for isolated tests/restores with `SHALL_DATA_DIR=/absolute/path`.
+The direct equivalent is `vanthor start` / `vanthor status` / `vanthor logs` / `vanthor restart` / `vanthor stop` / `vanthor doctor`; from an unlinked checkout use `node scripts/shall.mjs …`.
+
+Mutable data now lives at `~/Library/Application Support/shall-control-center/data/`. For CLI-managed isolated tests/restores override it with `VANTHOR_DATA_DIR=/absolute/path` (legacy fallback `SHALL_DATA_DIR`; a directly launched server reads `SHALL_DATA_DIR`).
 
 ## Workspaces and projects
 
-- DSH workspace **Shall**: `/Users/shall/Documents/Peraonal/Work/Shall`; project reference `Projects/Shall Control Center` is a symlink to the existing checkout.
-- Control Center: `make`/runtime creates or verifies `Shall` and reuses the repo-linked project:
+- DSH workspace stored under the compatibility name `Shall`: `/Users/shall/Documents/Peraonal/Work/Shall`; project reference `Projects/Shall Control Center` is a symlink to the existing checkout.
+- Workspace bootstrap: `make`/runtime creates or verifies the stored `Shall` workspace (compatibility name) and reuses the repo-linked project:
 
 ```bash
 node scripts/ensure-shall-workspace.mjs

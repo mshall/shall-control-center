@@ -1,4 +1,6 @@
-// Shall Control Center — V6.5 §8 living 53B mascot.
+// Vanthor — legacy 53B mascot motion module (pure exports retained for
+// compatibility and tests; the Vanthor shell renders the approved static
+// Collective symbol + Custom Futuristic wordmark from the section at the end).
 //
 // Pure ESM (no Node built-ins, no DOM access at import time, no network/CDN).
 // Server shell, browser client and tests can all import this file directly.
@@ -452,7 +454,7 @@ export function logoMotionCss() {
     .filter(([direction]) => direction !== 'center')
     .map(([direction, [x, y]]) => `.shall-logo-motion[data-lm-glance="${direction}"] .shall-lm-pupil { transform: translate(${n(x)}px, ${n(y)}px); }`)
     .join('\n');
-  return `/* Shall Control Center V6.5 — living 53B mascot. Deterministic, local-only CSS. */
+  return `/* Vanthor legacy 53B mascot motion — deterministic, local-only CSS. */
 .shall-logo-motion { display: block; width: auto; height: var(--shall-logo-height, 30px); max-width: 100%; overflow: visible; }
 .shall-logo-motion .shall-lm-mascot { transform-box: fill-box; transform-origin: 50% 100%; animation: shall-lm-breathe ${n(t.breathDurationSeconds)}s ease-in-out infinite; }
 @keyframes shall-lm-breathe { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(${n(t.breathScaleX)}, ${n(t.breathScaleY)}); } }
@@ -493,7 +495,7 @@ export function logoMotionVariantCss() {
   const hide = '.shall-logo-motion[data-logo-motion-variant="light"],\n.shall-logo-motion[data-logo-motion-variant="dark"] { display: none; }';
   const lightShow = `${LOGO_MOTION_LIGHT_THEMES.map((theme) => `html[data-theme="${theme}"] .shall-logo-motion[data-logo-motion-variant="light"]`).join(',\n')} { display: block; }`;
   const darkShow = `${LOGO_MOTION_DARK_THEMES.map((theme) => `html[data-theme="${theme}"] .shall-logo-motion[data-logo-motion-variant="dark"]`).join(',\n')} { display: block; }`;
-  return `/* Shall Control Center V6.5 — 53B light/dark variant visibility (mark always visible). */
+  return `/* Vanthor legacy 53B light/dark variant visibility (mark always visible). */
 ${hide}
 ${lightShow}
 ${darkShow}
@@ -747,7 +749,7 @@ export function quickControlState(options = {}) {
 const LOGO_MOTION_TEXT = Object.freeze({
   en: Object.freeze({
     label: 'Logo motion',
-    description: 'Gentle mascot breathing and blinking. System follows your device’s reduced-motion setting.',
+    description: 'Legacy mascot animation preference. Vanthor uses a static brand mark; your saved choice is preserved.',
     options: Object.freeze([
       Object.freeze({ value: 'system', label: 'System', accessibleLabel: 'Logo motion: System (follows device reduced-motion setting)' }),
       Object.freeze({ value: 'on', label: 'On', accessibleLabel: 'Logo motion: On (always animate, including when the device requests reduced motion)' }),
@@ -756,7 +758,7 @@ const LOGO_MOTION_TEXT = Object.freeze({
   }),
   ar: Object.freeze({
     label: 'حركة الشعار',
-    description: 'تنفّس ورمش لطيفان لتميمة Shall. «النظام» يتبع إعداد تقليل الحركة في جهازك.',
+    description: 'تفضيل حركة التميمة القديمة. يستخدم فانثور علامة تجارية ثابتة؛ يبقى اختيارك المحفوظ كما هو.',
     options: Object.freeze([
       Object.freeze({ value: 'system', label: 'النظام', accessibleLabel: 'حركة الشعار: النظام (يتبع إعداد تقليل الحركة في الجهاز)' }),
       Object.freeze({ value: 'on', label: 'تشغيل', accessibleLabel: 'حركة الشعار: تشغيل (تحريك دائم، حتى عندما يطلب الجهاز تقليل الحركة)' }),
@@ -1167,4 +1169,182 @@ export function installLogoMotion(global) {
 /** Deterministic IIFE source that installs the browser runtime on `window`. */
 export function logoMotionClientScript() {
   return `(${installLogoMotion.toString()})(typeof window !== 'undefined' ? window : globalThis);\n`;
+}
+
+// ---------------------------------------------------------------------------
+// Vanthor brand lockups.
+//
+// The approved Collective symbol and Custom Futuristic wordmark are inlined
+// here (self-contained, no runtime dependency on generated asset workbooks).
+// Geometry is exact: three rounded rects + a flat-top rounded-bottom fourth
+// shape for the symbol, and stroke paths for the wordmark. Both use
+// `currentColor` only — no gradients, shadows, filters or outline effects.
+// The product shell renders these with the existing theme tokens (see
+// v3-style.css); no parallel colour theme is introduced.
+// ---------------------------------------------------------------------------
+
+export const VANTHOR_BRAND = Object.freeze({
+  name: 'Vanthor',
+  nameAr: 'فانثور',
+  tagline: 'Intelligence. Under Your Command.',
+  logoTagline: 'INTELLIGENCE. UNDER YOUR COMMAND.',
+  productLine: 'Vanthor — The Unified AI Operating Platform',
+});
+
+export const VANTHOR_PALETTE = Object.freeze({
+  obsidian: '#141614',
+  warmIvory: '#F4F3EF',
+  graphite: '#292B32',
+  platinum: '#DADCE5',
+});
+
+/**
+ * Exact approved geometry. Tests and renderers share these constants so the
+ * symbol, wordmark and both lockups can never drift from the directive.
+ */
+export const VANTHOR_LOGO_GEOMETRY = Object.freeze({
+  symbol: Object.freeze({
+    viewBox: '0 0 84 84',
+    rects: Object.freeze([
+      Object.freeze({ x: 2, y: 2 }),
+      Object.freeze({ x: 44, y: 2 }),
+      Object.freeze({ x: 2, y: 44 }),
+    ]),
+    rectSize: Object.freeze({ width: 38, height: 38, rx: 19 }),
+    path: 'M44 44 H82 V63 A19 19 0 0 1 44 63 Z',
+  }),
+  wordmark: Object.freeze({
+    viewBox: '28 119 214 30',
+    strokeWidth: '3.5',
+    strokeLinecap: 'round',
+    strokeLinejoin: 'round',
+    paths: Object.freeze([
+      'M32 123 L43 145 L54 123',
+      'M62 145 L73 123 L84 145',
+      'M66 137 H80',
+      'M94 145 V123 L113 145 V123',
+      'M123 123 H145',
+      'M134 123 V145',
+      'M155 123 V145',
+      'M174 123 V145',
+      'M155 134 H174',
+      'M215 145 V123 H227 Q237 123 237 130 Q237 137 227 137 H215',
+      'M226 137 L237 145',
+    ]),
+    rect: Object.freeze({ x: 185, y: 123, width: 19, height: 22, rx: 7 }),
+  }),
+  horizontal: Object.freeze({
+    viewBox: '0 0 320 84',
+    wordmarkTransform: 'translate(76 -92)',
+  }),
+  vertical: Object.freeze({
+    viewBox: '0 0 360 200',
+    symbolTransform: 'translate(60 0)',
+    symbolRects: Object.freeze([
+      Object.freeze({ x: 80, y: 22 }),
+      Object.freeze({ x: 122, y: 22 }),
+      Object.freeze({ x: 80, y: 64 }),
+    ]),
+    rectSize: Object.freeze({ width: 38, height: 38, rx: 19 }),
+    symbolPath: 'M122 64 H160 V83 A19 19 0 0 1 122 83 Z',
+    wordmarkTransform: 'translate(45 8)',
+    taglineX: 180,
+    taglineY: 182,
+  }),
+});
+
+function escapeVanthorText(value) {
+  return String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+}
+
+function vanthorClassName(base, extra) {
+  const cleaned = typeof extra === 'string' ? extra.replace(/[^A-Za-z0-9 _-]/g, '').trim() : '';
+  return cleaned ? `${base} ${cleaned}` : base;
+}
+
+function vanthorTitleTag(title, decorative) {
+  return decorative ? '' : `<title>${escapeVanthorText(title)}</title>`;
+}
+
+function vanthorA11y(title, decorative, kind) {
+  if (decorative) return 'aria-hidden="true"';
+  return `role="img" aria-label="${escapeVanthorText(title)}" data-vanthor-logo-role="${kind}"`;
+}
+
+function vanthorSymbolRects(rects, size) {
+  return rects.map((r) => `<rect x="${r.x}" y="${r.y}" width="${size.width}" height="${size.height}" rx="${size.rx}"/>`).join('');
+}
+
+function vanthorWordmarkMarks() {
+  const w = VANTHOR_LOGO_GEOMETRY.wordmark;
+  const r = w.rect;
+  return `${w.paths.map((d) => `<path d="${d}"/>`).join('')}<rect x="${r.x}" y="${r.y}" width="${r.width}" height="${r.height}" rx="${r.rx}"/>`;
+}
+
+/**
+ * The Collective symbol on its own (84×84). Use the symbol-only form when the
+ * rendered mark is small (collapsed rail, mobile header, favicon-like slots).
+ */
+export function renderVanthorSymbol(options = {}) {
+  const title = options.title === undefined ? VANTHOR_BRAND.name : String(options.title);
+  const decorative = options.decorative === true;
+  const geometry = VANTHOR_LOGO_GEOMETRY.symbol;
+  const className = vanthorClassName('vanthor-logo vanthor-logo--symbol', options.className);
+  const a11y = vanthorA11y(title, decorative, 'symbol');
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${geometry.viewBox}" class="${className}" fill="currentColor" ${a11y} focusable="false" data-vanthor-logo="symbol">${vanthorTitleTag(title, decorative)}${vanthorSymbolRects(geometry.rects, geometry.rectSize)}<path d="${geometry.path}"/></svg>`;
+}
+
+/** The Custom Futuristic VANTHOR wordmark stroke paths on their own. */
+export function renderVanthorWordmark(options = {}) {
+  const title = options.title === undefined ? 'VANTHOR' : String(options.title);
+  const decorative = options.decorative === true;
+  const geometry = VANTHOR_LOGO_GEOMETRY.wordmark;
+  const className = vanthorClassName('vanthor-logo vanthor-logo--wordmark', options.className);
+  const a11y = vanthorA11y(title, decorative, 'wordmark');
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${geometry.viewBox}" class="${className}" fill="none" stroke="currentColor" stroke-width="${geometry.strokeWidth}" stroke-linecap="${geometry.strokeLinecap}" stroke-linejoin="${geometry.strokeLinejoin}" ${a11y} focusable="false" data-vanthor-logo="wordmark">${vanthorTitleTag(title, decorative)}${vanthorWordmarkMarks()}</svg>`;
+}
+
+/**
+ * Approved horizontal (default) or vertical lockup. The vertical lockup carries
+ * the official uppercase English logo tagline; it is the only place the
+ * tagline appears in artwork. Product copy uses VANTHOR_BRAND.tagline instead.
+ */
+export function renderVanthorLockup(options = {}) {
+  const layout = options.layout === 'vertical' ? 'vertical' : 'horizontal';
+  const title = options.title === undefined ? VANTHOR_BRAND.name : String(options.title);
+  const decorative = options.decorative === true;
+  const className = vanthorClassName(`vanthor-logo vanthor-logo--${layout}`, options.className);
+  const a11y = vanthorA11y(title, decorative, layout);
+  const w = VANTHOR_LOGO_GEOMETRY.wordmark;
+  if (layout === 'vertical') {
+    const v = VANTHOR_LOGO_GEOMETRY.vertical;
+    const symbol = `<g transform="${v.symbolTransform}" fill="currentColor">${vanthorSymbolRects(v.symbolRects, v.rectSize)}<path d="${v.symbolPath}"/></g>`;
+    const word = `<g transform="${v.wordmarkTransform}" fill="none" stroke="currentColor" stroke-width="${w.strokeWidth}" stroke-linecap="${w.strokeLinecap}" stroke-linejoin="${w.strokeLinejoin}">${vanthorWordmarkMarks()}</g>`;
+    const tagline = `<text x="${v.taglineX}" y="${v.taglineY}" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="11" font-weight="600" letter-spacing="1.2" fill="currentColor">${VANTHOR_BRAND.logoTagline}</text>`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${v.viewBox}" class="${className}" fill="none" ${a11y} focusable="false" data-vanthor-logo="vertical">${vanthorTitleTag(title, decorative)}${symbol}${word}${tagline}</svg>`;
+  }
+  const h = VANTHOR_LOGO_GEOMETRY.horizontal;
+  const symbol = `<g fill="currentColor">${vanthorSymbolRects(VANTHOR_LOGO_GEOMETRY.symbol.rects, VANTHOR_LOGO_GEOMETRY.symbol.rectSize)}<path d="${VANTHOR_LOGO_GEOMETRY.symbol.path}"/></g>`;
+  const word = `<g transform="${h.wordmarkTransform}" fill="none" stroke="currentColor" stroke-width="${w.strokeWidth}" stroke-linecap="${w.strokeLinecap}" stroke-linejoin="${w.strokeLinejoin}">${vanthorWordmarkMarks()}</g>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${h.viewBox}" class="${className}" fill="none" ${a11y} focusable="false" data-vanthor-logo="horizontal">${vanthorTitleTag(title, decorative)}${symbol}${word}</svg>`;
+}
+
+/**
+ * Deterministic CSS for the brand lockups. Colours always come from
+ * `currentColor` / existing theme tokens — never fixed palette hex here.
+ */
+export function vanthorBrandCss() {
+  return `/* Vanthor brand lockups — currentColor only; no gradients or shadows. */
+.vanthor-logo { display: block; width: auto; max-width: 100%; color: currentColor; flex: 0 0 auto; overflow: visible; }
+.brand-wordmark .vanthor-logo--horizontal { height: 34px; width: auto; max-width: 100%; }
+.brand-compact .vanthor-logo--symbol { height: 28px; width: 28px; }
+.topbar-mobile-logo .vanthor-logo--symbol { height: 28px; width: 28px; }
+.welcome-mark .vanthor-logo--symbol { height: 56px; width: 56px; }
+.auth-mark .vanthor-logo--symbol { height: 44px; width: 44px; }
+.settings-view-inner .view-title-row .vanthor-logo--horizontal { height: 30px; }
+.vanthor-tagline { margin: 3px 0 0; color: var(--muted); font-size: 12px; letter-spacing: .02em; }
+.settings-view-inner .vanthor-tagline { margin-top: 6px; }
+@media (max-width: 420px) { .brand-wordmark .vanthor-logo--horizontal { height: 28px; } }
+@media (prefers-reduced-motion: reduce) { .vanthor-logo { animation: none !important; transition: none !important; } }
+`;
 }

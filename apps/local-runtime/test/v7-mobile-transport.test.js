@@ -826,7 +826,8 @@ test('V7 mobile transport: manual claim lock/rate limit, page+PWA static contrac
     assert.equal(r.body.start_url, '/remote/');
     assert.equal(r.body.scope, '/remote/');
     assert.equal(r.body.display, 'standalone');
-    assert.ok(r.body.icons.length >= 2 && r.body.icons.every((i) => i.src.startsWith('/assets/brand/')));
+    assert.equal(r.body.short_name, 'Vanthor Remote');
+    assert.ok(r.body.icons.length >= 2 && r.body.icons.every((i) => i.src.startsWith('/assets/vanthor/')));
     r = await request(app, 'GET', '/remote/sw.js');
     assert.match(r.text, /if \(url\.pathname\.startsWith\('\/api\/'\)\) return;/);
     assert.match(r.text, /caches\.match\('\/remote\/'\)/);

@@ -123,6 +123,12 @@ function a11yPageMetrics() {
   const sidebarInViewport = Boolean(sidebarRect && sidebarRect.right > 1 && sidebarRect.left < vw - 1 && sidebarRect.width > 0);
   const menuEl = document.querySelector('#v3-menu');
   const collapseEl = document.querySelector('#v3-collapse');
+  // Two independent roving composites live in this aside:
+  //   1. the sidebar navigation model ([data-sidebar-roving] controls), and
+  //   2. the nested workspace tree/list ([data-tree-pane] row targets).
+  // Count each scope separately; a generic [tabindex="0"] count mixes them.
+  const sidebarRovingStops = [...document.querySelectorAll('#v3-sidebar [data-sidebar-roving][tabindex="0"]')];
+  const treeRovingStops = [...document.querySelectorAll('#v3-sidebar [data-tree-pane] [data-tree-row-target][tabindex="0"]')];
   const sidebar = {
     inViewport: sidebarInViewport,
     rect: sidebarRect,
@@ -139,7 +145,8 @@ function a11yPageMetrics() {
     modesVisible: [...document.querySelectorAll('#v3-sidebar [data-sidebar-kind="mode"]')].filter(inViewport).length,
     modeLabels: [...document.querySelectorAll('#v3-sidebar [data-sidebar-kind="mode"] .sidebar-label')].map((e) => (e.textContent || '').trim()),
     entriesVisible: [...document.querySelectorAll('#v3-sidebar [data-sidebar-id]')].filter(inViewport).length,
-    tabStopIds: [...document.querySelectorAll('#v3-sidebar [tabindex="0"]')].map((e) => e.id || e.dataset.sidebarId || e.dataset.sidebarSelect || null),
+    tabStopIds: sidebarRovingStops.map((e) => e.id || e.dataset.sidebarId || (e.dataset.sidebarToggle ? `toggle:${e.dataset.sidebarToggle}` : null) || e.dataset.sidebarSelect || null),
+    treeTabStopIds: treeRovingStops.map((e) => e.dataset.treeRowTarget || null),
     skipLinkInert: Boolean(document.querySelector('.skip-link')?.hasAttribute('inert')),
   };
 
@@ -287,39 +294,49 @@ async function activeSnapshot(page) {
 
 async function tabSweep(page) {
   const stops = [];
-  const seen = new Set();
-  for (let i = 0; i < 70; i++) {
-    await page.keyboard.press('Tab');
-    const info = await page.evaluate(() => {
-      const a = document.activeElement;
-      if (!a) return { isBody: true };
-      const cs = getComputedStyle(a);
-      const r = a.getBoundingClientRect();
-      const body = a === document.body;
-      let indicator = cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) >= 2;
-      if (!indicator && a.id === 'v3-input') {
-        const c = a.closest('.composer');
-        if (c) { const cc = getComputedStyle(c); if (cc.boxShadow !== 'none' && cc.boxShadow.includes('0px 0px 0px 3px')) indicator = true; }
-      }
-      if (!indicator && a.matches(':focus-visible')) {
-        const p = a.parentElement;
-        if (p && p.matches(':focus-within')) { const pc = getComputedStyle(p); if (pc.boxShadow !== 'none' && pc.boxShadow.includes('0px 0px 0px')) indicator = true; }
-      }
-      const aria = (a.getAttribute('aria-label') || '').trim();
-      const name = aria || (a.innerText || a.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 60) || (a.getAttribute('title') || '');
-      const key = body ? 'BODY' : (a.id ? `${a.tagName}#${a.id}` : (a.dataset?.sidebarId ? `${a.tagName}[${a.dataset.sidebarId}]` : `${a.tagName}|${(aria || a.innerText || '').replace(/\s+/g, ' ').slice(0, 50)}`));
-      return {
-        key, tag: a.tagName.toLowerCase(), id: a.id || null, sidebarId: a.dataset?.sidebarId || null,
-        inSidebar: Boolean(a.closest('#v3-sidebar')), inModal: Boolean(a.closest('#v3-modal-box')),
-        visible: r.width > 0 && r.height > 0 && r.right > 1 && r.bottom > 1 && r.left < innerWidth - 1 && r.top < innerHeight - 1 && !a.closest('[inert]') && cs.display !== 'none' && cs.visibility !== 'hidden',
-        indicator, name: name.trim(), isBody: body,
-      };
-    });
-    if (info.isBody) continue;
-    if (seen.has(info.key)) break;
-    seen.add(info.key);
-    stops.push(info);
-    if (stops.length >= 70) break;
+  // Several workspace-tree controls legitimately share the same accessible
+  // name ("Help: Unified Workspace tree"). Track element identity, not the
+  // display key, so repeated names do not end the sweep before the composer.
+  await page.evaluate(() => { window.__a11yTabSweepSeen = new WeakSet(); });
+  try {
+    for (let i = 0; i < 70; i++) {
+      await page.keyboard.press('Tab');
+      const info = await page.evaluate(() => {
+        const a = document.activeElement;
+        if (!a) return { isBody: true };
+        const body = a === document.body;
+        if (body) return { isBody: true };
+        const seen = window.__a11yTabSweepSeen;
+        if (seen.has(a)) return { cycle: true };
+        seen.add(a);
+        const cs = getComputedStyle(a);
+        const r = a.getBoundingClientRect();
+        let indicator = cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) >= 2;
+        if (!indicator && a.id === 'v3-input') {
+          const c = a.closest('.composer');
+          if (c) { const cc = getComputedStyle(c); if (cc.boxShadow !== 'none' && cc.boxShadow.includes('0px 0px 0px 3px')) indicator = true; }
+        }
+        if (!indicator && a.matches(':focus-visible')) {
+          const p = a.parentElement;
+          if (p && p.matches(':focus-within')) { const pc = getComputedStyle(p); if (pc.boxShadow !== 'none' && pc.boxShadow.includes('0px 0px 0px')) indicator = true; }
+        }
+        const aria = (a.getAttribute('aria-label') || '').trim();
+        const name = aria || (a.innerText || a.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 60) || (a.getAttribute('title') || '');
+        const key = a.id ? `${a.tagName}#${a.id}` : (a.dataset?.sidebarId ? `${a.tagName}[${a.dataset.sidebarId}]` : `${a.tagName}|${(aria || a.innerText || '').replace(/\s+/g, ' ').slice(0, 50)}`);
+        return {
+          key, tag: a.tagName.toLowerCase(), id: a.id || null, sidebarId: a.dataset?.sidebarId || null,
+          inSidebar: Boolean(a.closest('#v3-sidebar')), inModal: Boolean(a.closest('#v3-modal-box')),
+          visible: r.width > 0 && r.height > 0 && r.right > 1 && r.bottom > 1 && r.left < innerWidth - 1 && r.top < innerHeight - 1 && !a.closest('[inert]') && cs.display !== 'none' && cs.visibility !== 'hidden',
+          indicator, name: name.trim(), isBody: body,
+        };
+      });
+      if (info.isBody) continue;
+      if (info.cycle) break;
+      stops.push(info);
+      if (stops.length >= 70) break;
+    }
+  } finally {
+    await page.evaluate(() => { delete window.__a11yTabSweepSeen; }).catch(() => {});
   }
   return stops;
 }
@@ -687,6 +704,7 @@ test('V6.5 §8 accessibility matrix — headless Chromium, 7 viewports × light/
       const errors = [];
       page.on('pageerror', (err) => errors.push(`pageerror: ${err.message}`));
       page.on('console', (msg) => { if (msg.type() === 'error') errors.push(`console: ${msg.text()}`); });
+      page.on('response', (res) => { if (res.status() >= 400) errors.push(`http ${res.status()}: ${res.url()}`); });
       await page.goto(chatUrl, { waitUntil: 'domcontentloaded' });
       await waitBoot(page);
       return { ctx, page, errors };
@@ -739,6 +757,8 @@ test('V6.5 §8 accessibility matrix — headless Chromium, 7 viewports × light/
               assert.deepEqual(m.sidebar.modeLabels, expectModes, `${label}: localized mode labels`);
             }
             assert.equal(m.sidebar.tabStopIds.length, 1, `${label}: exactly one roving sidebar tab stop`);
+            assert.deepEqual(m.sidebar.treeTabStopIds.length, 1, `${label}: the workspace tree keeps its own single roving tab stop`);
+            assert.ok(m.sidebar.treeTabStopIds[0], `${label}: the workspace tree roving stop is a real row target`);
 
             // ----- aria-current exactly one (page).
             const pageCurrent = m.ariaCurrent.filter((c) => c.value === 'page');

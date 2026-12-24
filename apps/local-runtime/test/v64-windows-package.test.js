@@ -110,7 +110,7 @@ async function pollHealth(port, child, timeoutMs = 45_000) {
       });
       if (response.ok) {
         const body = await response.json();
-        if (body && body.status === 'ok' && String(body.app).startsWith('Shall Control Center')) {
+        if (body && body.status === 'ok' && (String(body.app).startsWith('Vanthor') || String(body.app).startsWith('Shall Control Center'))) {
           return { ok: true, body };
         }
         lastReason = `unexpected payload ${JSON.stringify(body).slice(0, 120)}`;
@@ -135,8 +135,8 @@ test('Windows channel plans isolate Stable and Development on ports 3997/3998', 
 
   assert.equal(stable.channel, 'stable');
   assert.equal(development.channel, 'development');
-  assert.equal(stable.appName, 'Shall Control Center');
-  assert.equal(development.appName, 'Shall Control Center Dev');
+  assert.equal(stable.appName, 'Vanthor');
+  assert.equal(development.appName, 'Vanthor Dev');
   assert.equal(stable.port, 3997);
   assert.equal(development.port, 3998);
   assert.deepEqual(WINDOWS_CHANNEL_PORTS, { stable: 3997, development: 3998 });
@@ -145,10 +145,10 @@ test('Windows channel plans isolate Stable and Development on ports 3997/3998', 
   assert.notEqual(stable.profileName, development.profileName);
   assert.notEqual(stable.mutexName, development.mutexName);
   assert.match(stable.mutexName, /^Local\\ShallControlCenter-stable$/);
-  assert.equal(stable.launcherFile, 'Shall Control Center.cmd');
-  assert.equal(stable.stopLauncherFile, 'Stop Shall Control Center.cmd');
-  assert.equal(development.launcherFile, 'Shall Control Center Dev.cmd');
-  assert.equal(stable.iconFile, 'Shall Control Center.ico');
+  assert.equal(stable.launcherFile, 'Vanthor.cmd');
+  assert.equal(stable.stopLauncherFile, 'Stop Vanthor.cmd');
+  assert.equal(development.launcherFile, 'Vanthor Dev.cmd');
+  assert.equal(stable.iconFile, 'Vanthor.ico');
   assert.match(stable.artifactBase, /-windows-x64-portable$/);
   assert.equal(stable.rootDirectory, stable.artifactBase);
   assert.equal(stable.zipFileName, `${stable.artifactBase}.zip`);
@@ -328,9 +328,9 @@ test('verifyWindowsZip rejects an archive that only contains a partial manifest'
   const temporary = mkdtempSync(join(tmpdir(), 'shall-windows-verify-'));
   try {
     const manifest = {
-      schema: 1, channel: 'stable', appName: 'Shall Control Center', version: '0.0.0', port: 3997,
+      schema: 1, channel: 'stable', appName: 'Vanthor', version: '0.0.0', port: 3997,
       artifact: { rootDirectory: 'root', fileName: 'x.zip', size: null, sha256: null },
-      executable: { launcher: 'Shall Control Center.cmd', stopLauncher: 'Stop Shall Control Center.cmd', icon: 'Shall Control Center.ico' },
+      executable: { launcher: 'Vanthor.cmd', stopLauncher: 'Stop Vanthor.cmd', icon: 'Vanthor.ico' },
       files: [], fileCount: 0, totalBytes: 0,
     };
     const zipPath = join(temporary, 'partial.zip');
@@ -367,7 +367,7 @@ test('launcher-host config validation and bearer authorization are strict', () =
   assert.equal(isAuthorized(`Bearer ${'b'.repeat(64)}`, token), false);
 
   const valid = {
-    schema: 1, channel: 'stable', appName: 'Shall Control Center', profileName: 'shall-control-center', version: '0.1.0', port: 3997,
+    schema: 1, channel: 'stable', appName: 'Vanthor', profileName: 'shall-control-center', version: '0.1.0', port: 3997,
     installRoot: '/tmp/x', runtimeRoot: '/tmp/x/app', stateDir: '/tmp/state', dataDir: '/tmp/state/data',
     logDir: '/tmp/state/logs', runDir: '/tmp/state/run', configPath: '/tmp/state/runtime-config.json',
     logFile: '/tmp/state/logs/runtime.log', browserProfileDir: '/tmp/state/browser-profile',
@@ -380,8 +380,12 @@ test('launcher-host config validation and bearer authorization are strict', () =
   assert.throws(() => validateRuntimeConfig({ ...valid, port: 0 }), /port is invalid/);
   assert.throws(() => validateRuntimeConfig({ ...valid, stateDir: 'relative\\state' }), /absolute path/);
   assert.throws(() => validateRuntimeConfig({ ...valid, serverEntry: '/tmp/x/app/server.js' }), /serverEntry/);
-  const development = { ...valid, channel: 'development', appName: 'Shall Control Center Dev', profileName: 'shall-control-center-dev', port: 3998 };
+  const development = { ...valid, channel: 'development', appName: 'Vanthor Dev', profileName: 'shall-control-center-dev', port: 3998 };
   assert.equal(validateRuntimeConfig(development).channel, 'development');
+  // In-place upgrade fallback: an old per-user runtime-config.json name label is
+  // accepted for the same channel only; a foreign label is still refused.
+  assert.equal(validateRuntimeConfig({ ...valid, appName: 'Shall Control Center' }).channel, 'stable');
+  assert.throws(() => validateRuntimeConfig({ ...valid, appName: 'Shall Control Center Dev' }), /does not match channel/);
 });
 
 // ---------------------------------------------------------------------------
@@ -395,7 +399,7 @@ test('launcher-host starts the runtime on loopback, enforces single instance and
   const config = {
     schema: 1,
     channel: 'stable',
-    appName: 'Shall Control Center',
+    appName: 'Vanthor',
     profileName: 'shall-control-center',
     version: 'test',
     port,
@@ -436,7 +440,9 @@ test('launcher-host starts the runtime on loopback, enforces single instance and
       const log = existsSync(config.logFile) ? readFileSync(config.logFile, 'utf8').slice(-4000) : '(no log file)';
       assert.fail(`runtime did not become healthy: ${health.reason}\n${childOutput}\n${log}`);
     }
-    assert.ok(String(health.body.app).startsWith('Shall Control Center'));
+    // Canonical Vanthor after the brand/CLI merge; the pre-rename health name is
+    // accepted only while the earlier runtime is still being upgraded in place.
+    assert.ok(String(health.body.app).startsWith('Vanthor') || String(health.body.app).startsWith('Shall Control Center'));
     assert.equal(existsSync(ambientDataDir), false, 'ambient SHALL_DATA_DIR must be ignored');
 
     const metadataPath = join(stateDir, 'run', 'runtime.json');

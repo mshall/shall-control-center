@@ -171,7 +171,7 @@ test('synthetic full application state: encrypted backup → verify → isolated
     assert.equal(app.instantiated, true);
     assert.equal(app.health.status, 200);
     assert.equal(app.health.bodyStatus, 'ok');
-    assert.equal(app.health.app, 'Shall Control Center');
+    assert.equal(app.health.app, 'Vanthor');
     assert.equal(app.readiness.status, 200);
     assert.equal(app.readiness.ready, true);
     assert.equal(app.readiness.migrations.length, evidence.fixture.migrationCount);

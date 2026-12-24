@@ -1,0 +1,843 @@
+{
+  "schema": "vanthor-brand-manifest/1",
+  "name": "Vanthor brand assets",
+  "assetVersion": "VANTHOR-1",
+  "ownerApproved": true,
+  "approval": "Founder-approved VANTHOR Phase 1 identity steer; original SVG geometry is authoritative.",
+  "scope": "brand/vanthor only; local-only generation, no network, credentials, keychain or external downloads.",
+  "directory": "brand/vanthor",
+  "generatedBy": "scripts/branding/generate-brand-assets.mjs",
+  "command": "node scripts/branding/generate-brand-assets.mjs",
+  "checkCommand": "node scripts/branding/generate-brand-assets.mjs --check",
+  "determinism": "No timestamps, host paths or random values; rerun --check to rebuild in a temp dir and compare every byte.",
+  "palette": {
+    "obsidian": "#141614",
+    "warmIvory": "#F4F3EF",
+    "graphite": "#292B32",
+    "platinum": "#DADCE5"
+  },
+  "surfaceInk": {
+    "light": "#141614",
+    "dark": "#F4F3EF"
+  },
+  "surfaceConvention": "`-light` = artwork FOR a light surface (Obsidian ink #141614); `-dark` = artwork FOR a dark surface (Warm Ivory ink #F4F3EF). Canonical unsuffixed SVGs use currentColor.",
+  "semanticTokens": "design-tokens.json",
+  "geometry": {
+    "symbol": {
+      "viewBox": "0 0 84 84",
+      "fill": "currentColor",
+      "rects": [
+        {
+          "type": "rect",
+          "x": 2,
+          "y": 2,
+          "width": 38,
+          "height": 38,
+          "rx": 19
+        },
+        {
+          "type": "rect",
+          "x": 44,
+          "y": 2,
+          "width": 38,
+          "height": 38,
+          "rx": 19
+        },
+        {
+          "type": "rect",
+          "x": 2,
+          "y": 44,
+          "width": 38,
+          "height": 38,
+          "rx": 19
+        }
+      ],
+      "path": "M44 44 H82 V63 A19 19 0 0 1 44 63 Z"
+    },
+    "wordmark": {
+      "viewBox": "28 119 214 30",
+      "fill": "none",
+      "stroke": "currentColor",
+      "strokeWidth": 3.5,
+      "strokeLinecap": "round",
+      "strokeLinejoin": "round",
+      "shapes": [
+        {
+          "type": "path",
+          "d": "M32 123 L43 145 L54 123"
+        },
+        {
+          "type": "path",
+          "d": "M62 145 L73 123 L84 145"
+        },
+        {
+          "type": "path",
+          "d": "M66 137 H80"
+        },
+        {
+          "type": "path",
+          "d": "M94 145 V123 L113 145 V123"
+        },
+        {
+          "type": "path",
+          "d": "M123 123 H145"
+        },
+        {
+          "type": "path",
+          "d": "M134 123 V145"
+        },
+        {
+          "type": "path",
+          "d": "M155 123 V145"
+        },
+        {
+          "type": "path",
+          "d": "M174 123 V145"
+        },
+        {
+          "type": "path",
+          "d": "M155 134 H174"
+        },
+        {
+          "type": "rect",
+          "x": 185,
+          "y": 123,
+          "width": 19,
+          "height": 22,
+          "rx": 7
+        },
+        {
+          "type": "path",
+          "d": "M215 145 V123 H227 Q237 123 237 130 Q237 137 227 137 H215"
+        },
+        {
+          "type": "path",
+          "d": "M226 137 L237 145"
+        }
+      ]
+    },
+    "horizontal": {
+      "viewBox": "0 0 320 84",
+      "wordmarkTransform": "translate(76 -92)"
+    },
+    "vertical": {
+      "viewBox": "0 0 360 200",
+      "symbolTransform": "translate(60 0)",
+      "symbolLocalShapes": [
+        {
+          "type": "rect",
+          "x": 80,
+          "y": 22,
+          "width": 38,
+          "height": 38,
+          "rx": 19
+        },
+        {
+          "type": "rect",
+          "x": 122,
+          "y": 22,
+          "width": 38,
+          "height": 38,
+          "rx": 19
+        },
+        {
+          "type": "rect",
+          "x": 80,
+          "y": 64,
+          "width": 38,
+          "height": 38,
+          "rx": 19
+        },
+        {
+          "type": "path",
+          "d": "M122 64 H160 V83 A19 19 0 0 1 122 83 Z"
+        }
+      ],
+      "wordmarkTransform": "translate(45 8)",
+      "tagline": {
+        "text": "INTELLIGENCE. UNDER YOUR COMMAND.",
+        "fill": "currentColor",
+        "opacity": 0.65,
+        "glyphCount": 30,
+        "pathSha256": "efad42ffedf7e909f9e550675098af85f23000e26bb4d04cd527fc99340909d8"
+      },
+      "noTaglineVariant": "svg/vanthor-vertical-no-tagline.svg keeps the same 360x200 canvas for swap-in parity."
+    },
+    "appIcon": {
+      "viewBox": "0 0 1024 1024",
+      "cornerRadius": 224,
+      "symbolTransform": "translate(218 218) scale(7)",
+      "dark": {
+        "background": "#141614",
+        "ink": "#F4F3EF"
+      },
+      "light": {
+        "background": "#F4F3EF",
+        "ink": "#141614"
+      }
+    },
+    "maskableDerivative": {
+      "note": "Generated derivative, not part of the founder-specified 1024 icon: full-bleed Obsidian field, symbol scale(6) at translate(260 260) so artwork fits the 80% safe circle.",
+      "viewBox": "0 0 1024 1024",
+      "background": "#141614",
+      "ink": "#F4F3EF",
+      "symbolTransform": "translate(260 260) scale(6)"
+    },
+    "touchDerivative": {
+      "note": "Generated derivative: opaque full-bleed Obsidian 1024-viewBox square, approved app-icon symbol transform, rasterised at 180.",
+      "viewBox": "0 0 1024 1024",
+      "background": "#141614",
+      "ink": "#F4F3EF",
+      "symbolTransform": "translate(218 218) scale(7)"
+    },
+    "social": {
+      "width": 1200,
+      "height": 630,
+      "background": "#141614",
+      "ink": "#F4F3EF",
+      "transform": "translate(150 65) scale(2.5)",
+      "tagline": true
+    },
+    "splash": [
+      {
+        "name": "splash-1080x1920",
+        "width": 1080,
+        "height": 1920,
+        "transform": "translate(0 660) scale(3)",
+        "tagline": true
+      },
+      {
+        "name": "splash-1920x1080",
+        "width": 1920,
+        "height": 1080,
+        "transform": "translate(384 220) scale(3.2)",
+        "tagline": true
+      }
+    ]
+  },
+  "inputs": {
+    "design-tokens.json": {
+      "sha256": "0979c885467ff34f1d3a9c6766100aedabc4ffcb0086a24a2d5999fe118377ce",
+      "bytes": 2199
+    },
+    "tagline-outlines.json": {
+      "sha256": "8541b50b88a69d1a3f3cad631b060bed77b5b6be53eda22e3c127c070dfe1391",
+      "bytes": 11664
+    }
+  },
+  "files": {
+    "app-icons/linux/vanthor-256.png": {
+      "sha256": "d6322755cdf1a97dfe81ca33a54508b8db120e1eb12255fab7ee819927336cb8",
+      "bytes": 9142,
+      "kind": "png",
+      "width": 256,
+      "height": 256,
+      "role": "linux-app-icon",
+      "surface": "dark"
+    },
+    "app-icons/linux/vanthor-512.png": {
+      "sha256": "17c9c66ee97ee391775ef480287d26965c6c2c5111c053a50c510f4eac66c3f6",
+      "bytes": 19826,
+      "kind": "png",
+      "width": 512,
+      "height": 512,
+      "role": "linux-app-icon",
+      "surface": "dark"
+    },
+    "app-icons/macos/Vanthor.icns": {
+      "sha256": "c2abfb624ba25fa9a6abc42ee5c3a123fe103d2645109fe61d6a25a9f852fc6c",
+      "bytes": 117766,
+      "kind": "icns",
+      "role": "macos-app-icon",
+      "surface": "dark",
+      "sizes": [
+        16,
+        32,
+        64,
+        128,
+        256,
+        512,
+        1024
+      ]
+    },
+    "app-icons/macos/Vanthor.iconset/icon_128x128.png": {
+      "sha256": "283abb5eab92b6de61279b4979ea0a668c80551f642498982f7237eb6fb13df1",
+      "bytes": 3988,
+      "kind": "png",
+      "width": 128,
+      "height": 128,
+      "role": "macos-iconset",
+      "surface": "dark"
+    },
+    "app-icons/macos/Vanthor.iconset/icon_128x128@2x.png": {
+      "sha256": "d6322755cdf1a97dfe81ca33a54508b8db120e1eb12255fab7ee819927336cb8",
+      "bytes": 9142,
+      "kind": "png",
+      "width": 256,
+      "height": 256,
+      "role": "macos-iconset",
+      "surface": "dark"
+    },
+    "app-icons/macos/Vanthor.iconset/icon_16x16.png": {
+      "sha256": "ebcec0406c02fc03d90a5c543d826c1fbb140c6cd4e551e91bfc5d671890dc10",
+      "bytes": 578,
+      "kind": "png",
+      "width": 16,
+      "height": 16,
+      "role": "macos-iconset",
+      "surface": "dark"
+    },
+    "app-icons/macos/Vanthor.iconset/icon_16x16@2x.png": {
+      "sha256": "7feaae58782b55eb927895d5d2a56d69af3a45db8f28ab6f216722cbbb72d017",
+      "bytes": 1035,
+      "kind": "png",
+      "width": 32,
+      "height": 32,
+      "role": "macos-iconset",
+      "surface": "dark"
+    },
+    "app-icons/macos/Vanthor.iconset/icon_256x256.png": {
+      "sha256": "d6322755cdf1a97dfe81ca33a54508b8db120e1eb12255fab7ee819927336cb8",
+      "bytes": 9142,
+      "kind": "png",
+      "width": 256,
+      "height": 256,
+      "role": "macos-iconset",
+      "surface": "dark"
+    },
+    "app-icons/macos/Vanthor.iconset/icon_256x256@2x.png": {
+      "sha256": "17c9c66ee97ee391775ef480287d26965c6c2c5111c053a50c510f4eac66c3f6",
+      "bytes": 19826,
+      "kind": "png",
+      "width": 512,
+      "height": 512,
+      "role": "macos-iconset",
+      "surface": "dark"
+    },
+    "app-icons/macos/Vanthor.iconset/icon_32x32.png": {
+      "sha256": "7feaae58782b55eb927895d5d2a56d69af3a45db8f28ab6f216722cbbb72d017",
+      "bytes": 1035,
+      "kind": "png",
+      "width": 32,
+      "height": 32,
+      "role": "macos-iconset",
+      "surface": "dark"
+    },
+    "app-icons/macos/Vanthor.iconset/icon_32x32@2x.png": {
+      "sha256": "40c8cde8c83e37a865cecc223fc736675b41d12ec963115cfdfeb2c8338cc2ec",
+      "bytes": 1870,
+      "kind": "png",
+      "width": 64,
+      "height": 64,
+      "role": "macos-iconset",
+      "surface": "dark"
+    },
+    "app-icons/macos/Vanthor.iconset/icon_512x512.png": {
+      "sha256": "17c9c66ee97ee391775ef480287d26965c6c2c5111c053a50c510f4eac66c3f6",
+      "bytes": 19826,
+      "kind": "png",
+      "width": 512,
+      "height": 512,
+      "role": "macos-iconset",
+      "surface": "dark"
+    },
+    "app-icons/macos/Vanthor.iconset/icon_512x512@2x.png": {
+      "sha256": "0092e5dbc74c34630f0390e3dff4611ff2fa026fc3ffd9cfad14bc6e9b0f9f16",
+      "bytes": 50734,
+      "kind": "png",
+      "width": 1024,
+      "height": 1024,
+      "role": "macos-iconset",
+      "surface": "dark"
+    },
+    "app-icons/png/vanthor-app-icon-dark-1024.png": {
+      "sha256": "0092e5dbc74c34630f0390e3dff4611ff2fa026fc3ffd9cfad14bc6e9b0f9f16",
+      "bytes": 50734,
+      "kind": "png",
+      "width": 1024,
+      "height": 1024,
+      "role": "app-icon-master",
+      "surface": "dark",
+      "background": "#141614",
+      "ink": "#F4F3EF"
+    },
+    "app-icons/png/vanthor-app-icon-light-1024.png": {
+      "sha256": "8231c4bee1fe1a030cc4b43f4c723a5040d3ffaf3269c3a7b7fc5d7e05695c5e",
+      "bytes": 50341,
+      "kind": "png",
+      "width": 1024,
+      "height": 1024,
+      "role": "app-icon-master",
+      "surface": "light",
+      "background": "#F4F3EF",
+      "ink": "#141614"
+    },
+    "app-icons/pwa/apple-touch-icon-180.png": {
+      "sha256": "80a83881d812e7b7c933b7391317e3be503b564d52b54ecd4267826b89a9d12f",
+      "bytes": 4536,
+      "kind": "png",
+      "width": 180,
+      "height": 180,
+      "role": "apple-touch-icon",
+      "surface": "dark"
+    },
+    "app-icons/pwa/icon-192.png": {
+      "sha256": "80a1ba668c1c145f8af7d6825a6b8eebc7419ce91b6b383b5734ee7513b23f87",
+      "bytes": 6615,
+      "kind": "png",
+      "width": 192,
+      "height": 192,
+      "role": "pwa-icon-any",
+      "surface": "dark"
+    },
+    "app-icons/pwa/icon-512.png": {
+      "sha256": "17c9c66ee97ee391775ef480287d26965c6c2c5111c053a50c510f4eac66c3f6",
+      "bytes": 19826,
+      "kind": "png",
+      "width": 512,
+      "height": 512,
+      "role": "pwa-icon-any",
+      "surface": "dark"
+    },
+    "app-icons/pwa/manifest.webmanifest": {
+      "sha256": "dcfb80fc22f63baa4945a7f2981784dbfb24d6dde572da7991f5995ea330a4c2",
+      "bytes": 752,
+      "kind": "webmanifest",
+      "role": "pwa-manifest",
+      "note": "icon src paths are relative to brand/vanthor/app-icons/pwa/"
+    },
+    "app-icons/pwa/maskable-192.png": {
+      "sha256": "3c4059e9235ccb3d805af61c0341a2ba6df0c0b61b7cd2f2a5057e1c560fa4b7",
+      "bytes": 4339,
+      "kind": "png",
+      "width": 192,
+      "height": 192,
+      "role": "pwa-icon-maskable",
+      "surface": "dark"
+    },
+    "app-icons/pwa/maskable-512.png": {
+      "sha256": "8f2d792c5e4647f862bb1bfa681ca7a214455417c3dab430ed08a326b2c23abc",
+      "bytes": 13496,
+      "kind": "png",
+      "width": 512,
+      "height": 512,
+      "role": "pwa-icon-maskable",
+      "surface": "dark"
+    },
+    "app-icons/svg/vanthor-app-icon-dark.svg": {
+      "sha256": "3d90021e44e1eb400177870c8b04da670eb99dd16e733cbf6d64a2289d231a8c",
+      "bytes": 469,
+      "kind": "svg",
+      "role": "app-icon-dark",
+      "viewBox": "0 0 1024 1024",
+      "background": "#141614",
+      "ink": "#F4F3EF"
+    },
+    "app-icons/svg/vanthor-app-icon-light.svg": {
+      "sha256": "9f35371bf7cfef4d9718c83b0c999e95b457905e32113be25b8aa5938b6e24cc",
+      "bytes": 469,
+      "kind": "svg",
+      "role": "app-icon-light",
+      "viewBox": "0 0 1024 1024",
+      "background": "#F4F3EF",
+      "ink": "#141614"
+    },
+    "app-icons/svg/vanthor-app-icon-touch.svg": {
+      "sha256": "f246a3d3eff24980251cb6f9082f45b195306b5219ee0812053230ab749f345a",
+      "bytes": 460,
+      "kind": "svg",
+      "role": "app-icon-touch",
+      "viewBox": "0 0 1024 1024",
+      "background": "#141614",
+      "ink": "#F4F3EF"
+    },
+    "app-icons/svg/vanthor-maskable.svg": {
+      "sha256": "4237791832dc8e3b95fbe50b8e092e7a690d74427877d9875fd582bcd76594f0",
+      "bytes": 460,
+      "kind": "svg",
+      "role": "app-icon-maskable",
+      "viewBox": "0 0 1024 1024",
+      "background": "#141614",
+      "ink": "#F4F3EF"
+    },
+    "app-icons/windows/Vanthor.ico": {
+      "sha256": "dfda001b45c4f9b4f050b188555aab2def56bde6ea2ea7499bf39f90c7de4992",
+      "bytes": 18973,
+      "kind": "ico",
+      "role": "windows-app-icon",
+      "sizes": [
+        16,
+        24,
+        32,
+        48,
+        64,
+        128,
+        256
+      ],
+      "container": "PNG-in-ICO"
+    },
+    "favicon/favicon-16.png": {
+      "sha256": "ebcec0406c02fc03d90a5c543d826c1fbb140c6cd4e551e91bfc5d671890dc10",
+      "bytes": 578,
+      "kind": "png",
+      "width": 16,
+      "height": 16,
+      "role": "favicon",
+      "surface": "dark"
+    },
+    "favicon/favicon-32.png": {
+      "sha256": "7feaae58782b55eb927895d5d2a56d69af3a45db8f28ab6f216722cbbb72d017",
+      "bytes": 1035,
+      "kind": "png",
+      "width": 32,
+      "height": 32,
+      "role": "favicon",
+      "surface": "dark"
+    },
+    "favicon/favicon-48.png": {
+      "sha256": "7f8b27f1ea68d7bbc280e7847bb3e968ecd4825268b52e1a84fb7aa5a044c089",
+      "bytes": 1482,
+      "kind": "png",
+      "width": 48,
+      "height": 48,
+      "role": "favicon",
+      "surface": "dark"
+    },
+    "favicon/favicon.ico": {
+      "sha256": "0d5fb7d2cc0ad4813c5c443229010029286582af9a2d1573ba2be8db2d60ed7c",
+      "bytes": 3149,
+      "kind": "ico",
+      "role": "favicon-multi",
+      "sizes": [
+        16,
+        32,
+        48
+      ],
+      "container": "PNG-in-ICO"
+    },
+    "social/og-1200x630.png": {
+      "sha256": "11c24284395edb206f8e1a3b266a3aa862722868b60d9e6779676fcf9b8a20c9",
+      "bytes": 37084,
+      "kind": "png",
+      "width": 1200,
+      "height": 630,
+      "role": "social-open-graph",
+      "surface": "dark"
+    },
+    "splash/splash-1080x1920-dark.png": {
+      "sha256": "b6748c3525c2b5a575fac2c3f2a0265406211ebf4161148f35efa6cc6a5edc53",
+      "bytes": 67786,
+      "kind": "png",
+      "width": 1080,
+      "height": 1920,
+      "role": "splash",
+      "surface": "dark",
+      "ink": "#F4F3EF"
+    },
+    "splash/splash-1080x1920-light.png": {
+      "sha256": "98df8599972fe615bd1a66bf98f800010cb75b9b4d94770d41407dba7d8ce13e",
+      "bytes": 67560,
+      "kind": "png",
+      "width": 1080,
+      "height": 1920,
+      "role": "splash",
+      "surface": "light",
+      "ink": "#141614"
+    },
+    "splash/splash-1920x1080-dark.png": {
+      "sha256": "7f01802768d7246bca367f46133571c47766007a2894de23b584f4c97520e960",
+      "bytes": 71815,
+      "kind": "png",
+      "width": 1920,
+      "height": 1080,
+      "role": "splash",
+      "surface": "dark",
+      "ink": "#F4F3EF"
+    },
+    "splash/splash-1920x1080-light.png": {
+      "sha256": "b89ab14a77df9f0a2a75a67b2dd57261265265c3b80d2653573856baf90493e4",
+      "bytes": 71265,
+      "kind": "png",
+      "width": 1920,
+      "height": 1080,
+      "role": "splash",
+      "surface": "light",
+      "ink": "#141614"
+    },
+    "svg/mono/vanthor-horizontal-mono.svg": {
+      "sha256": "0468c6c408ea56876c70b8117886f1d584f372d8e26782e3fe9b78abb8fe2c2a",
+      "bytes": 1040,
+      "kind": "svg",
+      "role": "mono-currentColor",
+      "viewBox": "0 0 320 84",
+      "ink": "currentColor",
+      "aliasOf": "svg/vanthor-horizontal.svg",
+      "tagline": false
+    },
+    "svg/mono/vanthor-symbol-mono.svg": {
+      "sha256": "19020b567ee8c3a2525872ede83bc93f3848dd82ff9050f4b703eeabc5402875",
+      "bytes": 400,
+      "kind": "svg",
+      "role": "mono-currentColor",
+      "viewBox": "0 0 84 84",
+      "ink": "currentColor",
+      "aliasOf": "svg/vanthor-symbol.svg",
+      "tagline": false
+    },
+    "svg/mono/vanthor-vertical-mono.svg": {
+      "sha256": "0f6798402331b6f22e5fba3fc0067530530c2cce9b5746edf727da649be4edec",
+      "bytes": 10475,
+      "kind": "svg",
+      "role": "mono-currentColor",
+      "viewBox": "0 0 360 200",
+      "ink": "currentColor",
+      "aliasOf": "svg/vanthor-vertical.svg",
+      "tagline": true
+    },
+    "svg/mono/vanthor-vertical-no-tagline-mono.svg": {
+      "sha256": "96211f109adc9f3aec9d50580b36d38c7437ab4a980f0b0284ab9395b0a45b73",
+      "bytes": 1071,
+      "kind": "svg",
+      "role": "mono-currentColor",
+      "viewBox": "0 0 360 200",
+      "ink": "currentColor",
+      "aliasOf": "svg/vanthor-vertical-no-tagline.svg",
+      "tagline": false
+    },
+    "svg/mono/vanthor-wordmark-mono.svg": {
+      "sha256": "9e83b1ab004a654937be1d711f26e9218130af9b915965d8bcad168cd001c636",
+      "bytes": 720,
+      "kind": "svg",
+      "role": "mono-currentColor",
+      "viewBox": "28 119 214 30",
+      "ink": "currentColor",
+      "aliasOf": "svg/vanthor-wordmark.svg",
+      "tagline": false
+    },
+    "svg/vanthor-horizontal-dark.svg": {
+      "sha256": "dced2617e567f0949c508c1843dea0e4e053a3b568555d710817ff7621ea99b0",
+      "bytes": 1030,
+      "kind": "svg",
+      "role": "logo-horizontal-dark",
+      "viewBox": "0 0 320 84",
+      "ink": "#F4F3EF",
+      "surface": "dark",
+      "tagline": false
+    },
+    "svg/vanthor-horizontal-light.svg": {
+      "sha256": "bac431c25eb0cd37a2a1f0f2749067d565cf38bac809c2108ad33cfa7449d85c",
+      "bytes": 1030,
+      "kind": "svg",
+      "role": "logo-horizontal-light",
+      "viewBox": "0 0 320 84",
+      "ink": "#141614",
+      "surface": "light",
+      "tagline": false
+    },
+    "svg/vanthor-horizontal.svg": {
+      "sha256": "0468c6c408ea56876c70b8117886f1d584f372d8e26782e3fe9b78abb8fe2c2a",
+      "bytes": 1040,
+      "kind": "svg",
+      "role": "logo-horizontal",
+      "viewBox": "0 0 320 84",
+      "ink": "currentColor",
+      "tagline": false
+    },
+    "svg/vanthor-symbol-dark.svg": {
+      "sha256": "f99162c1226e35fcfe1b73c483f4169f626e85f59684ca7802047e55ceb91ca3",
+      "bytes": 395,
+      "kind": "svg",
+      "role": "logo-symbol-dark",
+      "viewBox": "0 0 84 84",
+      "ink": "#F4F3EF",
+      "surface": "dark",
+      "tagline": false
+    },
+    "svg/vanthor-symbol-light.svg": {
+      "sha256": "b41ef8156138744c6d4c628cb206a68a4a250de394ac92e08740b39371f8a1cb",
+      "bytes": 395,
+      "kind": "svg",
+      "role": "logo-symbol-light",
+      "viewBox": "0 0 84 84",
+      "ink": "#141614",
+      "surface": "light",
+      "tagline": false
+    },
+    "svg/vanthor-symbol.svg": {
+      "sha256": "19020b567ee8c3a2525872ede83bc93f3848dd82ff9050f4b703eeabc5402875",
+      "bytes": 400,
+      "kind": "svg",
+      "role": "logo-symbol",
+      "viewBox": "0 0 84 84",
+      "ink": "currentColor",
+      "tagline": false
+    },
+    "svg/vanthor-vertical-dark.svg": {
+      "sha256": "90fbbadb277a0e3ccd376d97c9ecd023016bc8f1d209ba98f88fcf8b17d5378d",
+      "bytes": 10460,
+      "kind": "svg",
+      "role": "logo-vertical-tagline-dark",
+      "viewBox": "0 0 360 200",
+      "ink": "#F4F3EF",
+      "surface": "dark",
+      "tagline": true
+    },
+    "svg/vanthor-vertical-light.svg": {
+      "sha256": "061e35b6a22934c4a83f824fd46e4088f8c9675ceae071b277de8c9c57f2a399",
+      "bytes": 10460,
+      "kind": "svg",
+      "role": "logo-vertical-tagline-light",
+      "viewBox": "0 0 360 200",
+      "ink": "#141614",
+      "surface": "light",
+      "tagline": true
+    },
+    "svg/vanthor-vertical-no-tagline-dark.svg": {
+      "sha256": "017eadca23fac53c7ba83d27bedac37bf97a05b856cbe68cded57796d4289e60",
+      "bytes": 1061,
+      "kind": "svg",
+      "role": "logo-vertical-dark",
+      "viewBox": "0 0 360 200",
+      "ink": "#F4F3EF",
+      "surface": "dark",
+      "tagline": false
+    },
+    "svg/vanthor-vertical-no-tagline-light.svg": {
+      "sha256": "9c934e8cb80b9205c3799e6859264114389da7823df8f382bfed7df2ea891b56",
+      "bytes": 1061,
+      "kind": "svg",
+      "role": "logo-vertical-light",
+      "viewBox": "0 0 360 200",
+      "ink": "#141614",
+      "surface": "light",
+      "tagline": false
+    },
+    "svg/vanthor-vertical-no-tagline.svg": {
+      "sha256": "96211f109adc9f3aec9d50580b36d38c7437ab4a980f0b0284ab9395b0a45b73",
+      "bytes": 1071,
+      "kind": "svg",
+      "role": "logo-vertical",
+      "viewBox": "0 0 360 200",
+      "ink": "currentColor",
+      "tagline": false
+    },
+    "svg/vanthor-vertical.svg": {
+      "sha256": "0f6798402331b6f22e5fba3fc0067530530c2cce9b5746edf727da649be4edec",
+      "bytes": 10475,
+      "kind": "svg",
+      "role": "logo-vertical-tagline",
+      "viewBox": "0 0 360 200",
+      "ink": "currentColor",
+      "tagline": true
+    },
+    "svg/vanthor-wordmark-dark.svg": {
+      "sha256": "e48f4817de83e9d360da5b90cd27f02f99e67c37c8f55fa694a25e525f0e6dbd",
+      "bytes": 715,
+      "kind": "svg",
+      "role": "logo-wordmark-dark",
+      "viewBox": "28 119 214 30",
+      "ink": "#F4F3EF",
+      "surface": "dark",
+      "tagline": false
+    },
+    "svg/vanthor-wordmark-light.svg": {
+      "sha256": "093f0259cead5dee5eb28930a87d53bcc38f8c34e45df5460b1e2adc9353b19e",
+      "bytes": 715,
+      "kind": "svg",
+      "role": "logo-wordmark-light",
+      "viewBox": "28 119 214 30",
+      "ink": "#141614",
+      "surface": "light",
+      "tagline": false
+    },
+    "svg/vanthor-wordmark.svg": {
+      "sha256": "9e83b1ab004a654937be1d711f26e9218130af9b915965d8bcad168cd001c636",
+      "bytes": 720,
+      "kind": "svg",
+      "role": "logo-wordmark",
+      "viewBox": "28 119 214 30",
+      "ink": "currentColor",
+      "tagline": false
+    },
+    "tray/tray-dark-16.png": {
+      "sha256": "44236020e55a775c260e496e188f226f11582cdfb0096451dbe29dae9e6d3e39",
+      "bytes": 375,
+      "kind": "png",
+      "width": 16,
+      "height": 16,
+      "role": "tray-symbol",
+      "surface": "dark",
+      "ink": "#F4F3EF"
+    },
+    "tray/tray-dark-24.png": {
+      "sha256": "2ad3158381e04a4a2f7cb548ce27c489e48a91b9de67b3272d752641285ecf54",
+      "bytes": 532,
+      "kind": "png",
+      "width": 24,
+      "height": 24,
+      "role": "tray-symbol",
+      "surface": "dark",
+      "ink": "#F4F3EF"
+    },
+    "tray/tray-dark-32.png": {
+      "sha256": "a5c14be640b88e12237d41be8da65aaaeee81a264ee15f2b3ab4ba4a0e84aeb8",
+      "bytes": 666,
+      "kind": "png",
+      "width": 32,
+      "height": 32,
+      "role": "tray-symbol",
+      "surface": "dark",
+      "ink": "#F4F3EF"
+    },
+    "tray/tray-dark-48.png": {
+      "sha256": "5cf41ae43f3bf4ea1cac33909bc38917301d9c43bcd5606b3cc097861c5c324b",
+      "bytes": 965,
+      "kind": "png",
+      "width": 48,
+      "height": 48,
+      "role": "tray-symbol",
+      "surface": "dark",
+      "ink": "#F4F3EF"
+    },
+    "tray/tray-light-16.png": {
+      "sha256": "91c9990574ee37864f91a6e5ae872c38cb9770a89957bab331129fac85902398",
+      "bytes": 378,
+      "kind": "png",
+      "width": 16,
+      "height": 16,
+      "role": "tray-symbol",
+      "surface": "light",
+      "ink": "#141614"
+    },
+    "tray/tray-light-24.png": {
+      "sha256": "30eed6c9ff682035ac71c66b67f5c620ba30debaa361317be15ba0b9340b36ba",
+      "bytes": 515,
+      "kind": "png",
+      "width": 24,
+      "height": 24,
+      "role": "tray-symbol",
+      "surface": "light",
+      "ink": "#141614"
+    },
+    "tray/tray-light-32.png": {
+      "sha256": "9ae9196c43847b8619ddd12c265b29e2a3aa2bd45ef287317417ccd99ad0cbf6",
+      "bytes": 703,
+      "kind": "png",
+      "width": 32,
+      "height": 32,
+      "role": "tray-symbol",
+      "surface": "light",
+      "ink": "#141614"
+    },
+    "tray/tray-light-48.png": {
+      "sha256": "1bb1dda34c4bf318cac468811eaadff3493dd3ecab7b140e78908317d8bbc983",
+      "bytes": 942,
+      "kind": "png",
+      "width": 48,
+      "height": 48,
+      "role": "tray-symbol",
+      "surface": "light",
+      "ink": "#141614"
+    }
+  }
+}

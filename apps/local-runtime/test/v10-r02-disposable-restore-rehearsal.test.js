@@ -870,8 +870,10 @@ test('SW-563/R02 legacy no-ledger clean restore at post-0069: backup -> verify -
     const wiring = wiringFacts();
     const resourcesAfter = process.getActiveResourcesInfo();
     // w575 (merged after this rehearsal) wires the service/adapter through
-    // v7RestoreWiring.js; this rehearsal's own scope is unchanged.
-    assert.deepEqual(wiring.sourceFilesReferencingEitherModule, ['v7RestoreWiring.js']);
+    // v7RestoreWiring.js; this rehearsal's own scope is unchanged. Vanthor
+    // data-compat (d60fef1e) also names both module paths in its compatibility
+    // inventory (text references only, no import/wiring change).
+    assert.deepEqual(wiring.sourceFilesReferencingEitherModule, ['v7RestoreWiring.js', 'vanthorDataCompat.js']);
     assert.equal(wiring.serviceImportsChildProcessOrWorker, false);
     assert.equal(wiring.adapterImportsChildProcessOrWorker, false);
     assert.ok(wiring.sourceJsFilesScanned > 10);

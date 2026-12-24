@@ -3,12 +3,12 @@
 <plist version="1.0">
 <dict>
   <key>CFBundleDevelopmentRegion</key><string>en</string>
-  <key>CFBundleDisplayName</key><string>Shall Control Center</string>
+  <key>CFBundleDisplayName</key><string>Vanthor</string>
   <key>CFBundleExecutable</key><string>Shall</string>
   <key>CFBundleIconFile</key><string>Shall.icns</string>
   <key>CFBundleIdentifier</key><string>com.shall.controlcenter.personal</string>
   <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
-  <key>CFBundleName</key><string>Shall Control Center</string>
+  <key>CFBundleName</key><string>Vanthor</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>3.0.0</string>
   <key>CFBundleVersion</key><string>300</string>

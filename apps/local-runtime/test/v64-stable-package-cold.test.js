@@ -188,7 +188,7 @@ test('V6.4 Stable app + DMG cold-launches via LaunchServices, serves /v3, and Ap
     const app = join(outputDir, stable.appFileName);
     const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
     assert.equal(manifest.channel, 'stable');
-    assert.equal(manifest.appName, 'Shall Control Center');
+    assert.equal(manifest.appName, 'Vanthor');
     assert.equal(manifest.bundleId, 'com.shall.controlcenter.personal');
     assert.equal(manifest.profileName, 'shall-control-center');
     assert.equal(manifest.port, port);
@@ -272,7 +272,7 @@ test('V6.4 Stable app + DMG cold-launches via LaunchServices, serves /v3, and Ap
       }, { timeoutMs: 90_000, intervalMs: 300, label: 'packaged runtime health' });
 
       assert.equal(health.status, 'ok');
-      assert.equal(health.app, 'Shall Control Center');
+      assert.equal(health.app, 'Vanthor');
       assert.equal(health.version, '0.1.0');
       assert.equal(health.dataProfile?.id, 'data');
       assert.equal(
@@ -316,8 +316,8 @@ test('V6.4 Stable app + DMG cold-launches via LaunchServices, serves /v3, and Ap
       };
 
       const v3 = await fetchText('/v3');
-      assert.match(v3.text, /<title>Shall Control Center — Workspace<\/title>/);
-      assert.ok(v3.text.includes('Shall Control Center'));
+      assert.match(v3.text, /<title>Vanthor<\/title>/);
+      assert.ok(v3.text.includes('Vanthor'));
 
       const client = await fetchText('/v3/client.js');
       assert.equal(client.text, readFileSync(join(coldApp, 'Contents/Resources/runtime/apps/local-runtime/src/v3-client.js'), 'utf8'));

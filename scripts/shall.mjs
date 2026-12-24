@@ -1,5 +1,7 @@
 #!/usr/bin/env node
-// Shall Control Center — user-space operations CLI for the local runtime.
+// Vanthor (formerly Shall Control Center) — user-space operations CLI for the
+// local runtime. `shall-control-center` remains a deprecated alias of the
+// `vanthor` command (see apps/local-runtime/bin/vanthor.mjs).
 //
 // Safety model:
 // - loopback-only management (127.0.0.1 / localhost / ::1);
@@ -19,6 +21,20 @@ import { homedir } from 'node:os';
 import { basename, delimiter, dirname, isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { resolveDataDir } from '../apps/local-runtime/src/brand.js';
+import {
+  displayName,
+  envAliases,
+  legacyAliasNotice,
+  legacyAliases,
+  machineId,
+  oldName,
+  positioning,
+  tagline,
+  cliVersionText,
+  isAcceptedHealthAppName,
+  userAgent,
+  resolveEnv,
+} from '../apps/local-runtime/src/vanthorIdentity.js';
 
 const SCRIPT_FILE = realpathSync(fileURLToPath(import.meta.url));
 export const REPO_ROOT = realpathSync(resolve(dirname(SCRIPT_FILE), '..'));
@@ -60,28 +76,38 @@ const sleep = (ms) => new Promise((resolvePromise) => setTimeout(resolvePromise,
 // ---------------------------------------------------------------------------
 
 /**
- * Resolve runtime state paths. Data-dir resolution delegates to the app's own
- * brand.js so SHALL_DATA_DIR and the platform default always match the server.
+ * Resolve runtime state paths. The platform default matches the server's own
+ * data-dir resolver; `VANTHOR_DATA_DIR` is the canonical override and the
+ * legacy `SHALL_DATA_DIR` keeps working as a fallback (see vanthorIdentity.js).
  *
  * Precedence for the base of run/log paths:
- *   SHALL_STATE_DIR > explicit SHALL_DATA_DIR > platform app-support root.
- * An explicit SHALL_DATA_DIR contains run/ and logs/ by default so an isolated
- * data directory also gets an isolated PID file and log.
+ *   VANTHOR_STATE_DIR > explicit VANTHOR_DATA_DIR > platform app-support root.
+ * An explicit data dir contains run/ and logs/ by default so an isolated data
+ * directory also gets an isolated PID file and log.
+ *
+ * A canonical variable that is present always wins, even when empty: an
+ * explicitly empty VANTHOR_DATA_DIR therefore yields the platform default and
+ * never falls through to a legacy SHALL_DATA_DIR.
  */
 export function resolvePaths(env = process.env) {
-  const explicitData = env.SHALL_DATA_DIR ? resolveDataDir(env) : null;
+  const explicitDataValue = resolveEnv(env, 'DATA_DIR');
+  const explicitData = explicitDataValue ? resolve(explicitDataValue) : null;
   const envWithoutData = { ...env };
   delete envWithoutData.SHALL_DATA_DIR;
+  delete envWithoutData.VANTHOR_DATA_DIR;
   const defaultSupport = dirname(resolveDataDir(envWithoutData));
 
+  const stateValue = resolveEnv(env, 'STATE_DIR');
   let stateRoot;
-  if (env.SHALL_STATE_DIR) stateRoot = resolve(env.SHALL_STATE_DIR);
+  if (stateValue) stateRoot = resolve(stateValue);
   else if (explicitData) stateRoot = explicitData;
   else stateRoot = defaultSupport;
 
+  const runValue = resolveEnv(env, 'RUN_DIR');
+  const logValue = resolveEnv(env, 'LOG_DIR');
   const dataDir = explicitData ?? join(stateRoot, 'data');
-  const runDir = env.SHALL_RUN_DIR ? resolve(env.SHALL_RUN_DIR) : join(stateRoot, 'run');
-  const logDir = env.SHALL_LOG_DIR ? resolve(env.SHALL_LOG_DIR) : join(stateRoot, 'logs');
+  const runDir = runValue ? resolve(runValue) : join(stateRoot, 'run');
+  const logDir = logValue ? resolve(logValue) : join(stateRoot, 'logs');
   return {
     dataDir,
     stateRoot,
@@ -108,7 +134,8 @@ export function isLoopbackHost(host) {
 }
 
 export function resolveHost(hostFlag, env = process.env) {
-  const raw = hostFlag ?? (env.SHALL_HOST ? env.SHALL_HOST : DEFAULT_HOST);
+  const envHost = resolveEnv(env, 'HOST');
+  const raw = hostFlag ?? (envHost ? envHost : DEFAULT_HOST);
   const host = normalizeHost(raw);
   if (!isLoopbackHost(host)) {
     throw new CliError(EXIT_CODES.usage,
@@ -172,6 +199,8 @@ function entryFor(repoRoot) {
 // are recognized; unknown/duplicate keys and malformed lines are rejected with
 // bounded reason codes instead of being ignored.
 
+// Legacy name kept for compatibility; resolution accepts VANTHOR_PROFILE_CONFIG
+// first and falls back to this SHALL_ name (see resolveProfile / envAliases).
 export const PROFILE_CONFIG_ENV = 'SHALL_PROFILE_CONFIG';
 export const PROFILE_KEYS = Object.freeze(['SHALL_ROOT', 'SHALL_NODE_BIN', 'SHALL_PORT']);
 const PROFILE_MAX_BYTES = 64 * 1024;
@@ -479,13 +508,16 @@ export function resolveProfilePort(raw) {
 
 /**
  * Resolve the active runtime profile, if any. An explicit --profile-config path
- * wins over SHALL_PROFILE_CONFIG. Relative SHALL_ROOT / SHALL_NODE_BIN values
- * resolve against the profile config file's directory; '~' is not expanded.
+ * wins over VANTHOR_PROFILE_CONFIG (legacy fallback: SHALL_PROFILE_CONFIG).
+ * Relative SHALL_ROOT / SHALL_NODE_BIN values resolve against the profile
+ * config file's directory; '~' is not expanded. The profile file's own keys
+ * (SHALL_ROOT, SHALL_NODE_BIN, SHALL_PORT) are a data format and stay legacy.
  */
 export function resolveProfile({ profileConfig, env = process.env, cwd = process.cwd() } = {}) {
   const flagValue = typeof profileConfig === 'string' ? profileConfig : undefined;
-  const envValue = typeof env[PROFILE_CONFIG_ENV] === 'string' && env[PROFILE_CONFIG_ENV].trim() !== ''
-    ? env[PROFILE_CONFIG_ENV]
+  const envConfig = resolveEnv(env, 'PROFILE_CONFIG');
+  const envValue = typeof envConfig === 'string' && envConfig.trim() !== ''
+    ? envConfig
     : undefined;
   const source = flagValue !== undefined ? 'flag' : (envValue !== undefined ? 'env' : null);
   if (source === null) return null;
@@ -706,12 +738,17 @@ export async function probeHealth({ host, port, timeoutMs = DEFAULT_PROBE_TIMEOU
     const res = await fetchImpl(url, {
       method: 'GET',
       redirect: 'error',
-      headers: { accept: 'application/json' },
+      headers: { accept: 'application/json', 'user-agent': userAgent(VERSION, 'operations-cli') },
       signal: AbortSignal.timeout(Math.max(1, Math.floor(timeoutMs))),
     });
     if (!res.ok) return { ok: false, reason: `HTTP ${res.status}` };
     const body = await res.json();
-    if (!body || body.status !== 'ok' || body.app !== 'Shall Control Center') {
+    // Accept the canonical Vanthor family (Vanthor, Vanthor Dev, Vanthor Beta)
+    // and the legacy Shall Control Center family during the upgrade. The last
+    // legacy literal is kept exactly once because the macOS packaging helper
+    // rewrites it for the Development channel; it is redundant with the
+    // allowlist but preserves that packaging contract.
+    if (!body || body.status !== 'ok' || (!isAcceptedHealthAppName(body.app) && body.app !== 'Shall Control Center')) {
       return { ok: false, reason: 'unexpected health payload' };
     }
     return { ok: true, version: typeof body.version === 'string' ? body.version : null };
@@ -757,7 +794,7 @@ function acquireLock(paths) {
       if (owner && Number.isInteger(owner.pid) && owner.pid > 0) {
         if (isPidAlive(owner.pid)) {
           throw new CliError(EXIT_CODES.refused,
-            `Another shall command is already in progress (pid ${owner.pid}); retry when it finishes.`);
+            `Another ${displayName} command is already in progress (pid ${owner.pid}); retry when it finishes.`);
         }
         try { unlinkSync(lockPath); } catch (err) { if (err.code !== 'ENOENT') throw err; }
         continue;
@@ -766,7 +803,7 @@ function acquireLock(paths) {
       try { ageMs = Date.now() - statSync(lockPath).mtimeMs; } catch { /* vanished */ }
       if (ageMs < 5000) {
         throw new CliError(EXIT_CODES.refused,
-          `Another shall command appears to be starting (lock file ${lockPath}); retry shortly.`);
+          `Another ${displayName} command appears to be starting (lock file ${lockPath}); retry shortly.`);
       }
       try { unlinkSync(lockPath); } catch (err) { if (err.code !== 'ENOENT') throw err; }
     }
@@ -860,17 +897,17 @@ function statusResult(status) {
   let text;
   if (status.state === 'running') {
     text = [
-      'Shall Control Center: running (healthy)',
+      `${displayName}: running (healthy)`,
       `  pid: ${status.pid}`,
       `  url: ${status.url}`,
       `  pid file: ${status.pidFile}`,
       `  health: ok${status.health?.version ? ` (version ${status.health.version})` : ''}`,
     ].join('\n');
   } else if (status.state === 'not-managed') {
-    text = `Shall Control Center: not managed (no PID file at ${status.pidFile})`;
+    text = `${displayName}: not managed (no PID file at ${status.pidFile})`;
   } else {
     text = [
-      `Shall Control Center: ${status.state} - ${status.reason}`,
+      `${displayName}: ${status.state} - ${status.reason}`,
       `  pid file: ${status.pidFile}`,
       ...(status.pid ? [`  pid: ${status.pid}`] : []),
       ...(status.url ? [`  expected url: ${status.url}`] : []),
@@ -903,10 +940,12 @@ function readLogSlice(logFile, offset) {
   }
 }
 
-function parsePortFromServerLog(text) {
+export function parsePortFromServerLog(text) {
   let found = null;
   for (const line of String(text).split(/\r?\n/)) {
-    if (!line.includes('Shall Control Center') || !line.includes('(bound ')) continue;
+    // Runtime logs already written by older builds say "Shall Control Center";
+    // newer ones say "Vanthor". Both are the same local-runtime startup line.
+    if ((!line.includes(displayName) && !line.includes(oldName)) || !line.includes('(bound ')) continue;
     const match = line.match(/https?:\/\/\S+:(\d+)\//);
     if (match) found = Number(match[1]);
   }
@@ -989,7 +1028,7 @@ async function startCore({
         return {
           code: EXIT_CODES.alreadyRunning,
           stream: 'stderr',
-          text: `Shall Control Center is already running (pid ${meta.pid}) at ${url}. Refusing to start a second managed instance.`,
+          text: `${displayName} is already running (pid ${meta.pid}) at ${url}. Refusing to start a second managed instance.`,
           json: {
             ok: false, command: 'start', code: EXIT_CODES.alreadyRunning, state: 'running', alreadyRunning: true,
             reused: true, pid: meta.pid, port: meta.port, actualPort: meta.port, requestedPort: port,
@@ -1141,7 +1180,7 @@ async function startCore({
 
   const lines = [];
   if (replacedStalePid !== null) lines.push(`Replaced stale PID file from pid ${replacedStalePid} (process was not running).`);
-  lines.push(`Shall Control Center started (pid ${child.pid}).`);
+  lines.push(`${displayName} started (pid ${child.pid}).`);
   lines.push(`Launch URL: ${url}`);
   if (port === 0) lines.push(`OS-assigned port: ${actualPort}.`);
   else if (actualPort !== port) lines.push(`Requested port ${port} was busy; the runtime selected ${actualPort} (nothing was terminated).`);
@@ -1196,7 +1235,7 @@ async function stopCore({
     return {
       code: EXIT_CODES.ok,
       stream: 'stdout',
-      text: `Shall Control Center is not managed (no PID file at ${paths.pidFile}); nothing to stop.`,
+      text: `${displayName} is not managed (no PID file at ${paths.pidFile}); nothing to stop.`,
       json: {
         ok: true, command: 'stop', code: EXIT_CODES.ok, state: 'not-managed',
         stopped: false, removedStale: false, pidFile: paths.pidFile, reasonCode: 'no-pid-file',
@@ -1324,7 +1363,7 @@ async function stopCore({
   }
 
   const forced = !health.ok;
-  let text = `Shall Control Center stopped (pid ${meta.pid}${hardKilled ? '; SIGTERM timed out, SIGKILL sent to verified pid' : ''}).`;
+  let text = `${displayName} stopped (pid ${meta.pid}${hardKilled ? '; SIGTERM timed out, SIGKILL sent to verified pid' : ''}).`;
   if (forced) text += ' Stopped with --force after health verification failed.';
   if (alreadyGone) text = `Managed process pid ${meta.pid} was already gone; removed PID file.`;
 
@@ -1566,7 +1605,7 @@ export async function doctorRuntime({
   const infoCount = checks.filter((check) => check.status === 'info').length;
   const ok = failed.length === 0;
   const code = ok ? EXIT_CODES.ok : EXIT_CODES.error;
-  const lines = ['Shall Control Center doctor (read-only)'];
+  const lines = [`${displayName} doctor (read-only)`];
   for (const check of checks) lines.push(`[${check.status}] ${check.name}: ${check.detail}`);
   lines.push(`Summary: ${ok ? 'OK' : 'FAILED'} - ${failed.length} basic failure(s), ${warned.length} warning(s), ${infoCount} optional item(s) not found`);
 
@@ -1761,12 +1800,16 @@ function validateCommandFlags(parsed) {
   }
 }
 
-const GLOBAL_HELP = `Shall Control Center operations CLI
+const envDoc = (suffix) => envAliases(suffix).join(' or ');
+
+const GLOBAL_HELP = `${displayName} operations CLI
+${tagline}
+${positioning}
 
 Usage:
-  node scripts/shall.mjs <command> [options]
-  node scripts/shall.mjs --help
-  node scripts/shall.mjs help [command]
+  ${machineId} <command> [options]
+  ${machineId} --help
+  ${machineId} help [command]
 
 Commands:
   status              Show managed runtime state (exit 0 only when running and healthy)
@@ -1780,9 +1823,11 @@ Commands:
 Options:
   --port <n>            Preferred port; 0 lets the OS choose. Precedence: --port >
                         profile SHALL_PORT > $PORT > 3985
-  --host <loopback>     Loopback host to bind (default: $SHALL_HOST or 127.0.0.1)
+  --host <loopback>     Loopback host to bind (default: $VANTHOR_HOST, then
+                        $SHALL_HOST, then 127.0.0.1)
   --profile-config <path>
-                        Runtime profile file (default: $SHALL_PROFILE_CONFIG)
+                        Runtime profile file (default: $VANTHOR_PROFILE_CONFIG,
+                        then $SHALL_PROFILE_CONFIG)
   --timeout <ms>        Health-wait / stop timeout in ms (defaults: 30000 start, 10000 stop)
   --cockpit-autostart   Allow the runtime to auto-start the Cezar cockpit (default: off)
   --force               stop/restart: allow stopping a command+metadata verified PID
@@ -1793,17 +1838,28 @@ Options:
   -h, --help            Show help
 
 Paths:
-  Defaults on macOS:
+  Defaults on macOS (unchanged for compatibility):
     data     ~/Library/Application Support/shall-control-center/data
     PID file ~/Library/Application Support/shall-control-center/run/local-runtime.json
     log      ~/Library/Application Support/shall-control-center/logs/local-runtime.log
-  Overrides:
-    SHALL_DATA_DIR   data directory (same variable the runtime uses)
-    SHALL_STATE_DIR  base for data/run/logs when SHALL_DATA_DIR is not set
-    SHALL_RUN_DIR    explicit run directory (PID + lock files)
-    SHALL_LOG_DIR    explicit log directory
-  An explicit SHALL_DATA_DIR keeps run/ and logs/ inside that directory unless
-  SHALL_STATE_DIR, SHALL_RUN_DIR, or SHALL_LOG_DIR overrides them.
+  Overrides (VANTHOR_* is canonical; SHALL_* keeps working as fallback):
+    ${envDoc('DATA_DIR')}   data directory
+    ${envDoc('STATE_DIR')}  base for data/run/logs when DATA_DIR is not set
+    ${envDoc('RUN_DIR')}    explicit run directory (PID + lock files)
+    ${envDoc('LOG_DIR')}    explicit log directory
+  A canonical variable that is present always wins, even when it is empty;
+  legacy fallback applies only when the canonical variable is absent. An
+  explicit data dir keeps run/ and logs/ inside it unless STATE_DIR, RUN_DIR,
+  or LOG_DIR overrides them.
+  Only these CLI configuration variables are aliased. Other SHALL_* names
+  (Keychain channel, profile name, channel, OAuth client settings, API
+  tokens and other secrets) stay legacy-only.
+
+Compatibility:
+  ${legacyAliasNotice()}
+  The legacy command runs the same launcher and command set. ${legacyAliases.packageScope}
+  package scopes and the legacy ${legacyAliases.envPrefix}* prefix stay accepted; they are not
+  renamed in this release.
 
 Profile config:
   One KEY=VALUE per line; allowed keys: SHALL_ROOT, SHALL_NODE_BIN, SHALL_PORT.
@@ -1825,14 +1881,14 @@ signalled. Servers started outside this CLI are never adopted or killed.
 Full guide: docs/guides/OPERATIONS_CLI.md`;
 
 const COMMAND_HELP = {
-  status: `Usage: node scripts/shall.mjs status [--profile-config <path>] [--json]
+  status: `Usage: vanthor status [--profile-config <path>] [--json]
 
 Read the managed PID/metadata file, verify that the PID is alive, that its command
 line is this checkout's local-runtime server, and probe /api/v1/health.
 Exit 0 only when the managed runtime is running and healthy; otherwise exit 1.
 Status never creates or edits files and never signals a process.
 --json emits the same facts as one JSON object on stdout.`,
-  start: `Usage: node scripts/shall.mjs start [--port <n>] [--host <loopback>] [--profile-config <path>] [--timeout <ms>] [--cockpit-autostart] [--json]
+  start: `Usage: vanthor start [--port <n>] [--host <loopback>] [--profile-config <path>] [--timeout <ms>] [--cockpit-autostart] [--json]
 
 Refuses to start if a managed instance is already alive and healthy (exit 3), or
 if the PID file/process cannot be verified (exit 4). The spawned runtime is
@@ -1847,14 +1903,15 @@ the actual launch URL. On timeout or startup exit, only the freshly spawned PID
 is terminated and its metadata is removed.
 --json emits {ok, pid, port, requestedPort, host, url, pidFile, logFile, ...}.
 
---profile-config <path> (or SHALL_PROFILE_CONFIG) selects SHALL_ROOT, SHALL_NODE_BIN
+--profile-config <path> (or VANTHOR_PROFILE_CONFIG; legacy SHALL_PROFILE_CONFIG)
+selects SHALL_ROOT, SHALL_NODE_BIN
 and SHALL_PORT from a parsed KEY=VALUE file. Port precedence is explicit --port,
 then profile SHALL_PORT, then $PORT, then 3985. An already-running verified
 managed instance on the same data profile is never duplicated: start exits 3 and
 reports its actual port/url even if a different preferred port was requested.
 --json includes state, pid, port, actualPort, requestedPort, root/repoRoot and
 profile diagnostics.`,
-  stop: `Usage: node scripts/shall.mjs stop [--profile-config <path>] [--timeout <ms>] [--force] [--json]
+  stop: `Usage: vanthor stop [--profile-config <path>] [--timeout <ms>] [--force] [--json]
 
 Stops only the PID listed in this run directory's PID file after verifying:
   1. metadata belongs to this checkout's local-runtime entry;
@@ -1867,7 +1924,7 @@ file is removed only after the process is confirmed gone. No broad pkill.
 With no PID file, stop reports "not managed" and exits 0; a dead-PID stale file
 is removed. A file that references a live, non-runtime PID is left untouched
 and stop exits 4.`,
-  restart: `Usage: node scripts/shall.mjs restart [--port <n>] [--host <loopback>] [--profile-config <path>] [--timeout <ms>] [--cockpit-autostart] [--force] [--json]
+  restart: `Usage: vanthor restart [--port <n>] [--host <loopback>] [--profile-config <path>] [--timeout <ms>] [--cockpit-autostart] [--force] [--json]
 
 Runs stop then start while holding the operations lock. The port comes from
 --port, the profile SHALL_PORT, $PORT, or the default 3985 (not from the previous instance's metadata),
@@ -1875,7 +1932,7 @@ so a restart after a port-conflict fallback returns to the preferred port when
 it is free. --force applies only to the stop half; --timeout applies to both
 halves when separate start/stop timeouts are not supplied. If stop is refused,
 start is not attempted.`,
-  doctor: `Usage: node scripts/shall.mjs doctor [--port <n>] [--host <loopback>] [--profile-config <path>] [--json]
+  doctor: `Usage: vanthor doctor [--port <n>] [--host <loopback>] [--profile-config <path>] [--json]
 
 Strictly read-only. Checks the Node version, local-runtime entry presence, ps
 availability, data/run/log directory usability (no directories are created),
@@ -1883,13 +1940,13 @@ preferred port availability, PID-file state, and optional provider CLIs
 (ollama, codex, claude, cursor-agent, kimi, opencode) on PATH and documented
 app-support tool directories. Optional providers never affect the exit code.
 Exit 0 when all basic checks are ok, otherwise exit 1.`,
-  logs: `Usage: node scripts/shall.mjs logs [--profile-config <path>] [--lines <n>] [--json]
+  logs: `Usage: vanthor logs [--profile-config <path>] [--lines <n>] [--json]
 
 Print trailing lines from the runtime log (default 50, max 10000). Missing log
 file is reported without error. Values of secret-named environment variables
 and Bearer tokens are redacted from printed lines as a best-effort safeguard;
 the log file itself is not encrypted and should still be reviewed before sharing.`,
-  help: 'Usage: node scripts/shall.mjs help [command]\n\nShow global help or help for start, stop, restart, status, doctor, logs, or help.',
+  help: 'Usage: vanthor help [command]\n\nShow global help or help for start, stop, restart, status, doctor, logs, or help.',
 };
 
 export function formatHelp(command) {
@@ -1910,8 +1967,8 @@ function emitError(error, { wantsJson, stdout, stderr, command = null, includeHe
     if (reasonCode) payload.reasonCode = reasonCode;
     stdout.write(`${JSON.stringify(payload)}\n`);
   } else {
-    stderr.write(`shall: ${message}\n`);
-    if (includeHelp) stderr.write("Run 'node scripts/shall.mjs --help' for usage.\n");
+    stderr.write(`${machineId}: ${message}\n`);
+    if (includeHelp) stderr.write(`Run '${machineId} --help' for usage.\n`);
   }
   return code;
 }
@@ -1929,7 +1986,7 @@ export async function runCli(
   }
 
   if (parsed.version && !parsed.command) {
-    stdout.write(`Shall Control Center operations CLI ${VERSION}\n`);
+    stdout.write(`${cliVersionText(VERSION)}\n`);
     return EXIT_CODES.ok;
   }
   if (parsed.help) {
@@ -1948,7 +2005,7 @@ export async function runCli(
     if (wantsJson) {
       stdout.write(`${JSON.stringify({ ok: false, command: null, code: EXIT_CODES.usage, error: 'missing command' })}\n`);
     } else {
-      stderr.write('shall: missing command\n\n');
+      stderr.write(`${machineId}: missing command\n\n`);
       stderr.write(`${GLOBAL_HELP}\n`);
     }
     return EXIT_CODES.usage;
@@ -2059,7 +2116,7 @@ if (INVOKED_DIRECTLY) {
   runCli(process.argv.slice(2))
     .then((code) => { process.exitCode = code; })
     .catch((error) => {
-      process.stderr.write(`shall: ${error?.message ?? String(error)}\n`);
+      process.stderr.write(`${machineId}: ${error?.message ?? String(error)}\n`);
       process.exitCode = EXIT_CODES.error;
     });
 }

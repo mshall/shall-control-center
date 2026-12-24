@@ -1,5 +1,5 @@
 #!/bin/bash
-# Shall Control Center local macOS launcher (interim browser wrapper).
+# Vanthor local macOS launcher (interim browser wrapper).
 # It starts/reuses the one detached runtime, then opens the V3 workspace in the
 # default browser. Closing the browser window does NOT stop background tasks.
 # This wrapper owns no duplicate frontend or backend.
@@ -13,7 +13,7 @@ export PATH
 SCRIPT_PATH="${BASH_SOURCE[0]}"
 while [ -L "$SCRIPT_PATH" ]; do
   LINK_TARGET="$(readlink "$SCRIPT_PATH")" || {
-    printf 'Shall Control Center: cannot resolve launcher symlink: %s\n' "$SCRIPT_PATH" >&2
+    printf 'Vanthor: cannot resolve launcher symlink: %s\n' "$SCRIPT_PATH" >&2
     exit 1
   }
   case "$LINK_TARGET" in
@@ -22,24 +22,24 @@ while [ -L "$SCRIPT_PATH" ]; do
   esac
 done
 SCRIPT_DIR="$(cd -P "$(dirname "$SCRIPT_PATH")" && pwd)" || {
-  printf 'Shall Control Center: cannot resolve launcher directory.\n' >&2
+  printf 'Vanthor: cannot resolve launcher directory.\n' >&2
   exit 1
 }
 APP_ROOT="$(cd -P "$SCRIPT_DIR/../.." && pwd)" || {
-  printf 'Shall Control Center: cannot resolve application bundle root.\n' >&2
+  printf 'Vanthor: cannot resolve application bundle root.\n' >&2
   exit 1
 }
 case "$SCRIPT_DIR" in
   "$APP_ROOT"/Contents/MacOS) ;;
   *)
-    printf 'Shall Control Center: launcher is not inside a Contents/MacOS bundle directory.\n' >&2
+    printf 'Vanthor: launcher is not inside a Contents/MacOS bundle directory.\n' >&2
     exit 1
     ;;
 esac
 case "$(basename "$APP_ROOT")" in
   *.app) ;;
   *)
-    printf 'Shall Control Center: application bundle root does not end in .app.\n' >&2
+    printf 'Vanthor: application bundle root does not end in .app.\n' >&2
     exit 1
     ;;
 esac
@@ -53,13 +53,13 @@ fi
 if ! mkdir -p "$LOG_DIR" 2>/dev/null; then
   LOG_DIR="$APP_ROOT/Contents/Resources/Logs"
   mkdir -p "$LOG_DIR" || {
-    printf 'Shall Control Center: cannot create a launcher log directory.\n' >&2
+    printf 'Vanthor: cannot create a launcher log directory.\n' >&2
     exit 1
   }
 fi
 LOG_FILE="$LOG_DIR/launcher.log"
 if ! : >> "$LOG_FILE" 2>/dev/null; then
-  printf 'Shall Control Center: cannot write launcher log: %s\n' "$LOG_FILE" >&2
+  printf 'Vanthor: cannot write launcher log: %s\n' "$LOG_FILE" >&2
   exit 1
 fi
 log_line() {
@@ -71,7 +71,7 @@ show_alert() {
   fi
   if [ -x /usr/bin/osascript ]; then
     if ! /usr/bin/osascript -e 'on run argv' \
-      -e 'display alert "Shall Control Center" message (item 1 of argv) as critical' \
+      -e 'display alert "Vanthor" message (item 1 of argv) as critical' \
       -e 'end run' "$1" >> "$LOG_FILE" 2>&1; then
       log_line "WARN: osascript alert was not displayed."
     fi
@@ -82,7 +82,7 @@ show_alert() {
 fail() {
   log_line "ERROR: $1"
   show_alert "$1 (Log: $LOG_FILE)"
-  printf 'Shall Control Center: %s (log: %s)\n' "$1" "$LOG_FILE" >&2
+  printf 'Vanthor: %s (log: %s)\n' "$1" "$LOG_FILE" >&2
   exit 1
 }
 
@@ -203,7 +203,7 @@ RESOLVED_RESOURCES="$(cd -P "$RESOURCES_DIR" && pwd)" || fail "The application b
 [ "$RESOLVED_RESOURCES" = "$RESOURCES_DIR" ] || fail "Refusing to read a Resources directory outside the application bundle."
 CONFIG="$RESOURCES_DIR/runtime-config"
 [ -f "$CONFIG" ] && [ ! -L "$CONFIG" ] && [ -r "$CONFIG" ] || fail "The app is not configured. Run scripts/install-macos-app.sh first. (Missing bundle config: $CONFIG)"
-log_line "Launching Shall Control Center from $APP_ROOT"
+log_line "Launching Vanthor from $APP_ROOT"
 
 # Parse the trusted bundle config as data, never as shell code.
 CONFIG_ROOT=""
@@ -319,4 +319,4 @@ if ! "$OPEN_BIN" "$URL" >> "$LOG_FILE" 2>&1; then
   fail "Could not open the workspace URL: $URL"
 fi
 log_line "Opened $URL"
-printf 'Shall Control Center is running at %s\n' "$URL"
+printf 'Vanthor is running at %s\n' "$URL"

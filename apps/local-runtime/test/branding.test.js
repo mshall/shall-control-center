@@ -74,16 +74,19 @@ test('branding routes, derivative dimensions, manifest, packaging and missing-so
   const sizes = { 'web/favicon-16.png': [16,16], 'web/favicon-32.png': [32,32], 'web/favicon-48.png': [48,48], 'web/apple-touch-icon-180.png': [180,180], 'web/icon-192.png': [192,192], 'web/icon-512.png': [512,512], 'web/icon-maskable-192.png': [192,192], 'web/icon-maskable-512.png': [512,512], 'macos/Shall.iconset/icon_512x512@2x.png': [1024,1024] };
   for (const [rel, [w,h]] of Object.entries(sizes)) { const s = pngSize(readFileSync(join(BRAND, 'derivatives', rel))); assert.deepEqual(s, { width: w, height: h }, rel); assert.equal(manifest.derivatives.files[rel].sha256, sha(readFileSync(join(BRAND, 'derivatives', rel)))); }
   const ico = readFileSync(join(BRAND, 'derivatives/web/favicon.ico')); assert.equal(ico.readUInt16LE(2), 1); assert.equal(ico.readUInt16LE(4), 3);
-  const icns = readFileSync(join(BRAND, 'derivatives/macos/Shall.icns')); assert.equal(icns.subarray(0,4).toString(), 'icns');
+  // The packaged template icon is the approved VANTHOR master under its stable
+  // technical filename; before w702 lands, the pre-rename derivative is the only source.
+  const vanthorIcns = join(ROOT, 'brand', 'vanthor', 'app-icons', 'macos', 'Vanthor.icns');
+  const icns = existsSync(vanthorIcns) ? readFileSync(vanthorIcns) : readFileSync(join(BRAND, 'derivatives/macos/Shall.icns')); assert.equal(icns.subarray(0,4).toString(), 'icns');
   const plist = readFileSync(join(ROOT, 'packaging/macos/Shall Control Center.app/Contents/Info.plist'), 'utf8'); assert.match(plist, /<key>CFBundleIconFile<\/key><string>Shall\.icns<\/string>/); assert.deepEqual(readFileSync(join(ROOT, 'packaging/macos/Shall Control Center.app/Contents/Resources/Shall.icns')), icns);
   const runtime = createApp({ dbPath: ':memory:', autoStartScheduler: false }); try {
     const mark = await runtime.app.request('/icon.svg'); assert.match(mark.headers.get('content-type'), /^image\/svg\+xml/); assert.deepEqual(Buffer.from(await mark.arrayBuffer()), readFileSync(join(BRAND, 'shall-53B-mark.svg')));
     const logo = await runtime.app.request('/assets/brand/logo-dark.svg'); assert.deepEqual(Buffer.from(await logo.arrayBuffer()), readFileSync(join(BRAND, 'shall-53B-logo-dark.svg')));
     const png = await runtime.app.request('/assets/brand/icon-512.png'); assert.deepEqual(pngSize(Buffer.from(await png.arrayBuffer())), { width: 512, height: 512 });
-    for (const path of ['/', '/classic']) { const html = await (await runtime.app.request(path)).text(); assert.match(html, /\/assets\/brand\/logo-light\.svg/, path); assert.doesNotMatch(html, /M20 40 L32 18|brand\.logoSvg/, path); }
+    for (const path of ['/', '/classic']) { const html = await (await runtime.app.request(path)).text(); assert.match(html, /data-vanthor-logo="horizontal"/, path); assert.match(html, /viewBox="0 0 320 84"/, path); assert.match(html, /<title>Vanthor<\/title>/, path); assert.doesNotMatch(html, /shall-53B-logo|\/assets\/brand\/logo-light\.svg|M20 40 L32 18|brand\.logoSvg/, path); }
     const brandRes = await (await runtime.app.request('/api/v1/brand')).json(); assert.equal(brandRes.logoSvg, undefined); assert.equal(brandRes.logo.version, SHALL_LOGO_VERSION);
     const manifestRes = await (await runtime.app.request('/manifest.webmanifest')).json(); assert.equal(manifestRes.start_url, '/'); assert.ok(manifestRes.icons.some((i) => i.purpose === 'maskable' && i.sizes === '512x512'));
-    const sw = await (await runtime.app.request('/sw.js')).text(); assert.match(sw, /shall-shell-v6-brand-53B-icons/); assert.match(sw, /k\.startsWith\('shall-shell-'\)/);
+    const sw = await (await runtime.app.request('/sw.js')).text(); assert.match(sw, /vanthor-shell-v7-brand/); assert.match(sw, /k\.startsWith\('shall-shell-'\)/);
   } finally { runtime.db.close(); }
   const tmp = mkdtempSync(join(tmpdir(), 'shall-brand-missing-')); try { cpSync(BRAND, tmp, { recursive: true }); rmSync(join(tmp, 'shall-53B-mark.svg')); assert.throws(() => loadBranding(tmp), /shall-53B-mark\.svg/); } finally { rmSync(tmp, { recursive: true, force: true }); }
   const tmp2 = mkdtempSync(join(tmpdir(), 'shall-brand-mismatch-')); try { cpSync(BRAND, tmp2, { recursive: true }); const f = join(tmp2, 'derivatives/web/icon-512.png'); writeFileSync(f, Buffer.concat([readFileSync(f), Buffer.from([0])])); assert.throws(() => loadBranding(tmp2), /icon-512\.png/); } finally { rmSync(tmp2, { recursive: true, force: true }); }

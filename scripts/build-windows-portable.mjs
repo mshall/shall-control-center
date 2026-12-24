@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// V6.4 - reproducible Windows x64 portable ZIP builder for Shall Control Center.
+// V6.4 - reproducible Windows x64 portable ZIP builder for Vanthor.
 //
 // Cross-platform on purpose: the archive writer, ZIP reader, Node win-x64
 // extraction and PE32+ check are implemented with Node built-ins only, so the
@@ -48,7 +48,9 @@ export const NODE_CHECKSUMS = Object.freeze({
 export const NODE_DIST_BASE = 'https://nodejs.org/dist';
 export const ZIP_EPOCH = new Date('2026-01-01T00:00:00Z');
 export const STATE_ROOT_PREFIX = 'ShallControlCenter';
-export const ICON_SOURCE_RELATIVE = 'brand/shall-53B/derivatives/windows/Shall.ico';
+export const ICON_SOURCE_RELATIVE = 'brand/vanthor/app-icons/windows/Vanthor.ico';
+// Transitional fallback only while the approved w702 icon master is not present.
+export const LEGACY_ICON_SOURCE_RELATIVE = 'brand/shall-53B/derivatives/windows/Shall.ico';
 export const WINDOWS_ICON_SIZES = Object.freeze([16, 24, 32, 48, 64, 128, 256]);
 const TEMPLATE_DIR_RELATIVE = 'packaging/windows';
 const MANIFEST_NAME = 'package-manifest.json';
@@ -65,7 +67,7 @@ const WINDOWS_LIMITS = [
   'The archive is not code-signed: Windows SmartScreen may warn on first launch. No installer, auto-update, file association, URL scheme or Start-menu registration is included.',
   'portable ZIP only: runtime config/data/logs go under %LOCALAPPDATA%\\ShallControlCenter\\<profile>, never the install directory.',
   'Windows requires 64-bit Windows 10/11 with Windows PowerShell 5.1, Microsoft Edge or Google Chrome for the app-window mode (an installed WebView2 runtime alone does not provide an app window), or the documented default-browser fallback.',
-  'The bundled shortcut icon is the white rounded-square 53B tile behind the approved mark (PNG-in-ICO at 16/24/32/48/64/128/256 px, transparent corners). The .cmd launchers cannot show a custom Explorer icon; the .ico is for shortcuts the user creates. The web favicon derivatives stay transparent.',
+  'The bundled shortcut icon is the Vanthor app icon (PNG-in-ICO at 16/24/32/48/64/128/256 px). The .cmd launchers cannot show a custom Explorer icon; the .ico is for shortcuts the user creates.',
   'The runtime stays browser-hosted (Edge/Chrome --app window). No WinUI/WebView2 native shell is included.',
 ];
 
@@ -161,8 +163,8 @@ export function walkFiles(root) {
 /**
  * Inspect a Windows ICO container: ICONDIR + 32-bit ICONDIRENTRY per image,
  * PNG-in-ICO payloads whose embedded PNG dimensions match their entries. The
- * bundled shortcut icon must carry the seven standard sizes of the white-tiled
- * 53B derivative (16/24/32/48/64/128/256 px).
+ * bundled shortcut icon must carry the seven standard sizes of the Vanthor
+ * app icon (16/24/32/48/64/128/256 px).
  */
 export function inspectIco(buffer) {
   const sizes = [];
@@ -586,6 +588,8 @@ export function stageWindowsPackage({ plan, stagingRoot, node, repoRoot = REPO_R
   // The shared payload carries the macOS .icns derivative; a Windows package
   // must not ship macOS-only assets (validated again by verifyPackageContents).
   rmSync(join(runtimeRoot, 'brand', 'shall-53B', 'derivatives', 'macos'), { recursive: true, force: true });
+  // Vanthor brand masters add a second macOS-only icon tree; exclude it from Windows too.
+  rmSync(join(runtimeRoot, 'brand', 'vanthor', 'app-icons', 'macos'), { recursive: true, force: true });
   let helpMetadata;
   try {
     helpMetadata = buildHelpPayloadInto(runtimeRoot, { repoRoot });
@@ -621,10 +625,13 @@ export function stageWindowsPackage({ plan, stagingRoot, node, repoRoot = REPO_R
   };
   writeText(join(root, 'windows-channel.json'), `${JSON.stringify(channelInfo, null, 2)}\n`);
 
-  const iconSource = join(repoRoot, ICON_SOURCE_RELATIVE);
-  if (!existsSync(iconSource)) fail(`brand icon is missing: ${ICON_SOURCE_RELATIVE}`);
+  const iconSourceRelative = existsSync(join(repoRoot, ICON_SOURCE_RELATIVE))
+    ? ICON_SOURCE_RELATIVE
+    : LEGACY_ICON_SOURCE_RELATIVE;
+  const iconSource = join(repoRoot, iconSourceRelative);
+  if (!existsSync(iconSource)) fail(`brand icon is missing: ${iconSourceRelative}`);
   copyFileSync(iconSource, join(root, plan.iconFile));
-  const icon = { file: plan.iconFile, source: ICON_SOURCE_RELATIVE, sha256: sha256File(iconSource), bytes: statSync(iconSource).size };
+  const icon = { file: plan.iconFile, source: iconSourceRelative, sha256: sha256File(iconSource), bytes: statSync(iconSource).size };
 
   const nodeDir = join(root, 'runtime', 'node');
   mkdirSync(nodeDir, { recursive: true });
@@ -816,7 +823,7 @@ export function writePackageManifest(root, { plan, node, icon, templateHashes = 
       format: 'ico',
       sizes: [...WINDOWS_ICON_SIZES],
       background: '#FFFFFF',
-      note: 'White rounded-square 53B tile behind the approved mark, PNG-in-ICO at 16/24/32/48/64/128/256 px (transparent corners; mark colors unchanged). Provided for shortcuts the user creates; the .cmd launchers cannot show a custom Explorer icon.',
+      note: 'Vanthor app icon, PNG-in-ICO at 16/24/32/48/64/128/256 px. Provided for shortcuts the user creates; the .cmd launchers cannot show a custom Explorer icon.',
     },
     help: helpMetadata,
     files,
@@ -984,15 +991,17 @@ export function verifyPackageContents({ files, manifest }) {
     if (manifest.node?.version !== undefined && !String(manifest.node.version).startsWith('v')) problems.push('manifest node.version is not v-prefixed');
   }
 
-  // Bundled shortcut icon: white-tiled 53B PNG-in-ICO at the seven standard sizes,
-  // byte-identical to the manifest's recorded brand derivative.
+  // Bundled shortcut icon: Vanthor PNG-in-ICO at the seven standard sizes,
+  // byte-identical to the manifest's recorded approved source.
   const iconBuffer = files.get(plan.iconFile);
   if (!manifest.icon || typeof manifest.icon !== 'object') problems.push('manifest icon metadata is missing');
   if (iconBuffer) {
     const ico = inspectIco(iconBuffer);
     if (!ico.ok) problems.push(`bundled icon is not a valid 7-size PNG-in-ICO: ${ico.problems.slice(0, 4).join('; ')}`);
     if (manifest.icon?.file !== plan.iconFile) problems.push('manifest icon.file does not match executable.icon');
-    if (manifest.icon?.source !== ICON_SOURCE_RELATIVE) problems.push(`manifest icon.source is not ${ICON_SOURCE_RELATIVE}`);
+    if (manifest.icon?.source !== ICON_SOURCE_RELATIVE && manifest.icon?.source !== LEGACY_ICON_SOURCE_RELATIVE) {
+      problems.push(`manifest icon.source is not ${ICON_SOURCE_RELATIVE}`);
+    }
     if (manifest.icon?.sha256 !== sha256Buffer(iconBuffer)) problems.push('manifest icon.sha256 does not match the bundled icon');
     if (manifest.icon?.bytes !== undefined && manifest.icon.bytes !== iconBuffer.length) problems.push('manifest icon.bytes does not match the bundled icon');
   }

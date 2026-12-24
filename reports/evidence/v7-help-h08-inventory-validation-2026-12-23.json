@@ -69,7 +69,7 @@
     "h08InventoryDoc": "docs/implementation/workstreams/v10-h08-help-ui-inventory.md"
   },
   "pinnedInputs": {
-    "v3ClientSha256": "e2399455d8d15b1dcb10a267095e996510029428b1ed9b101b5f43573d49ca92",
+    "v3ClientSha256": "aaf0c7c0623b13b8823940bb8476bd9a64b92f0020c0f624e1a8dcdb000115fc",
     "helpSourceSha256": "cda7202db5071dd6d7a1d85980727404ea02d0018ccf98d7cf122b6096a144d2",
     "h08InventorySha256": "5b275cfa7b6b2caac83e712d1a330fe536998e922514fbd3936b64073de8a48c",
     "w487AuditEvidenceSha256": "45fb5aaecf73bffbf4fad36cb29c4fa41d6d94c9178947654d3513a9839a1d09",
@@ -274,7 +274,9 @@
     "pinsRefreshedByW678HelpUiScope": "w678-current-pins-scope",
     "pinsRefreshedByW678HelpUiFixes": "w678-current-pins-fixes",
     "pinsRefreshedByW678Marketplace": "w678-current-pins-marketplace",
-    "pinsRefreshedByW678MarketplaceUi": "w678-current-pins-marketplace-ui"
+    "pinsRefreshedByW678MarketplaceUi": "w678-current-pins-marketplace-ui",
+    "pinsRefreshedByW678MarketplaceQuickActions": "w678-current-pins-quick-actions",
+    "pinsRefreshedByW678VanthorRebrand": "w678-current-pins-vanthor-rebrand"
   },
   "recomputedCounts": {
     "totalControls": 1039,
@@ -2470,6 +2472,88 @@
       "beforeLines": 33853,
       "lines": 33892,
       "summary": "Marketplace Phase 2 UI/skill docs moved only the v3-client identity among the pinned inputs: Providers view toggle + six provider cards, fixture provider adapter contract, Collections/Validate UI, shall-marketplace skill docs. No app.js, Help source/content, hook table, H08 inventory or review-state change."
+    },
+    "unchangedInputs": [
+      "helpSourceSha256",
+      "h08InventorySha256",
+      "w487AuditEvidenceSha256",
+      "h08RefreshDocSha256",
+      "h08InventoryDocSha256",
+      "w487AuditDocSha256",
+      "helpSourceVersion"
+    ],
+    "reviewUnchanged": {
+      "reviewed": false,
+      "criticalSafetyArticles": 18,
+      "independentReview": "0/18",
+      "coverageGate": "RED",
+      "benchmarkReviewed": false
+    },
+    "helpContentEdited": false,
+    "noUiHookChanges": true,
+    "h08InventoryUnchanged": true,
+    "noGoClaimed": true
+  },
+  "pinRefreshW678MarketplaceQuickActions": {
+    "by": "w678-current-pins-quick-actions",
+    "task": "CURRENT-PINS-UX",
+    "branch": "swarm/current-validation-pins-ux",
+    "worktree": ".worktrees/worker-678-current-pins",
+    "baseCommit": "246d1bcb76d1f0b6937262a63e666c00f99ce48f",
+    "asOf": "2026-12-25",
+    "reason": "Current-validation re-pin at 246d1bcb (main 6318ee6f + w701 marketplace quick actions + sidebar roving tab-stop scope) moved apps/local-runtime/src/v3-client.js to 33,929 lines / 2,879,345 bytes / 5cbff0c1…. app.js unchanged 16,290 lines / 1,004,369 bytes / 6fee0fef…; docs/help/shall-help.v1.json unchanged (622,186 bytes / b424d19d…, v1.4.6, reviewed:false); sealed helpSourceSha256 pin cda7202d… and H08 inventory (1039/997/42/95.96% RED/164, hook table 384/132/176, review state) unchanged; no live H08 browser re-run performed. Pin refresh only: no product source edit and no release claim.",
+    "changedPins": [
+      "v3ClientSha256"
+    ],
+    "v3Client": {
+      "beforeSha256": "e2399455d8d15b1dcb10a267095e996510029428b1ed9b101b5f43573d49ca92",
+      "afterSha256": "5cbff0c1ebef8a865d553f2c727fa80ce54bdebb24bc0a2959b0d44f56e9ce75",
+      "beforeBytes": 2877143,
+      "bytes": 2879345,
+      "beforeLines": 33892,
+      "lines": 33929,
+      "summary": "w701 marketplace quick actions + sidebar roving tab-stop scope moved only the v3-client identity among the pinned inputs (sidebarModel.js also changed but is not a pinned input). No app.js, Help source/content, hook table, H08 inventory or review-state change."
+    },
+    "unchangedInputs": [
+      "helpSourceSha256",
+      "h08InventorySha256",
+      "w487AuditEvidenceSha256",
+      "h08RefreshDocSha256",
+      "h08InventoryDocSha256",
+      "w487AuditDocSha256",
+      "helpSourceVersion"
+    ],
+    "reviewUnchanged": {
+      "reviewed": false,
+      "criticalSafetyArticles": 18,
+      "independentReview": "0/18",
+      "coverageGate": "RED",
+      "benchmarkReviewed": false
+    },
+    "helpContentEdited": false,
+    "noUiHookChanges": true,
+    "h08InventoryUnchanged": true,
+    "noGoClaimed": true
+  },
+  "pinRefreshW678VanthorRebrand": {
+    "by": "w678-current-pins-vanthor-rebrand",
+    "task": "CURRENT-PINS-UX",
+    "branch": "swarm/current-validation-pins-ux",
+    "worktree": ".worktrees/worker-678-current-pins",
+    "baseCommit": "d60fef1ed2d3c5766842548502f9ae2cc90a9ebc",
+    "asOf": "2026-12-25",
+    "reason": "Current-validation re-pin at d60fef1e after the Vanthor rebrand integration (base ceec5232 + 7 Vanthor workstreams + 2 integration test fixes): apps/local-runtime/src/v3-client.js -> 33,954 lines / 2,881,078 bytes / aaf0c7c0… and apps/local-runtime/src/app.js -> 16,370 lines / 1,009,925 bytes / b6aedd4e…. docs/help/shall-help.v1.json unchanged (622,186 bytes / b424d19d…, v1.4.6, reviewed:false); sealed helpSourceSha256 pin cda7202d… and H08 inventory (1039/997/42/95.96% RED/164, hook table 384/132/176, review state) unchanged; no live H08 browser re-run performed. Pin refresh only: no product source edit and no release claim.",
+    "changedPins": [
+      "v3ClientSha256"
+    ],
+    "v3Client": {
+      "beforeSha256": "5cbff0c1ebef8a865d553f2c727fa80ce54bdebb24bc0a2959b0d44f56e9ce75",
+      "afterSha256": "aaf0c7c0623b13b8823940bb8476bd9a64b92f0020c0f624e1a8dcdb000115fc",
+      "beforeBytes": 2879345,
+      "bytes": 2881078,
+      "beforeLines": 33929,
+      "lines": 33954,
+      "summary": "Vanthor rebrand moved the v3-client identity among the pinned inputs (brand copy, VANTHOR labels, identity data-compat). app.js also moved but is not a pinned input of this H08 evidence; Help source/content, hook table, H08 inventory and review state are unchanged."
     },
     "unchangedInputs": [
       "helpSourceSha256",

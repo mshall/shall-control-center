@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Shall Control Center - Windows portable launcher host.
+// Vanthor - Windows portable launcher host.
 //
 // launch.ps1 starts the bundled Windows node.exe with this script after it has
 // resolved the package root, channel profile and per-user state directory.
@@ -34,8 +34,25 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 export const HOST_SCHEMA = 1;
 export const LOOPBACK = '127.0.0.1';
 export const EXPECTED_APP_NAMES = Object.freeze({
+  stable: 'Vanthor',
+  development: 'Vanthor Dev',
+  beta: 'Vanthor Beta',
+});
+// /api/v1/health `app` values this host accepts. Canonical VANTHOR channel
+// names come first; the previous names are upgrade-only fallback so a runtime
+// that was already running before the rename can still be reused. Request
+// shape, loopback address and token fences below are unchanged.
+export const ACCEPTED_HEALTH_APP_NAMES = Object.freeze([
+  'Vanthor', 'Vanthor Dev', 'Vanthor Beta',
+  'Shall Control Center', 'Shall Control Center Dev', 'Shall Control Center Beta',
+]);
+// A per-user runtime-config.json written by a pre-rename package can survive
+// an in-place upgrade. The host accepts that old display-name label only for
+// the same channel; the canonical Vanthor name is always what it writes.
+export const LEGACY_CONFIG_APP_NAMES = Object.freeze({
   stable: 'Shall Control Center',
   development: 'Shall Control Center Dev',
+  beta: 'Shall Control Center Beta',
 });
 export const MAX_SHUTDOWN_GRACE_MS = 12_000;
 
@@ -93,7 +110,11 @@ export function validateRuntimeConfig(config) {
   if (!config || typeof config !== 'object' || Array.isArray(config)) fail('runtime config must be a JSON object');
   if (config.schema !== HOST_SCHEMA) fail(`runtime config schema ${config.schema} is not supported (expected ${HOST_SCHEMA})`);
   if (typeof config.channel !== 'string' || !(config.channel in EXPECTED_APP_NAMES)) fail(`unknown channel in runtime config: ${config.channel}`);
-  if (config.appName !== EXPECTED_APP_NAMES[config.channel]) fail(`runtime config appName "${config.appName}" does not match channel "${config.channel}"`);
+  const expectedAppName = EXPECTED_APP_NAMES[config.channel];
+  const legacyAppName = LEGACY_CONFIG_APP_NAMES[config.channel];
+  if (config.appName !== expectedAppName && config.appName !== legacyAppName) {
+    fail(`runtime config appName "${config.appName}" does not match channel "${config.channel}"`);
+  }
   if (!Number.isInteger(config.port) || config.port < 1 || config.port > 65535) fail(`runtime config port is invalid: ${config.port}`);
   const pathKeys = [
     'installRoot', 'runtimeRoot', 'stateDir', 'dataDir', 'logDir', 'runDir', 'configPath',
@@ -147,7 +168,7 @@ export async function probeRuntimeHealth(port, timeoutMs = 1500, fetchImpl = fet
     });
     if (!response.ok) return { ok: false, reason: `HTTP ${response.status}` };
     const body = await response.json();
-    if (!body || body.status !== 'ok' || typeof body.app !== 'string' || !body.app.startsWith('Shall Control Center')) {
+    if (!body || body.status !== 'ok' || !ACCEPTED_HEALTH_APP_NAMES.includes(body.app)) {
       return { ok: false, reason: 'unexpected health payload' };
     }
     return { ok: true, app: body.app, version: typeof body.version === 'string' ? body.version : null };

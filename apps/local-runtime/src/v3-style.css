@@ -1,4 +1,5 @@
-/* Shall Control Center V3.0 — original warm-neutral workspace design system. */
+/* Vanthor V3.0 — original workspace design system, re-pointed to the approved
+   monochrome brand palette through the existing theme tokens. */
 
 /* ===== BEGIN GENERATED design-token bridge (designTokenCss.js from DESIGN_TOKENS; SW-394/SW-406) — DO NOT EDIT BY HAND ===== */
 /* Generated from DESIGN_TOKENS by designTokenCss.js. Do not edit by hand. */
@@ -299,6 +300,48 @@
   --warm: var(--shall-color-warm); --green: var(--shall-color-green); --red: var(--shall-color-red); --orange: var(--shall-color-orange); --blue: var(--shall-color-blue);
   --shadow-sm: var(--shall-elevation-sm);
   --shadow-md: var(--shall-elevation-md);
+}
+
+/* Vanthor monochrome brand palette — re-points the SAME generated theme tokens
+   (no parallel theme system). Semantic status tokens (--shall-status-*) and
+   semantic signal colours (warm/green/red/orange/blue) stay exactly as designed
+   above. Light: Warm Ivory canvas + Obsidian ink, Platinum surfaces. Dark:
+   Obsidian canvas + Warm Ivory ink, Graphite surfaces. Focus rings use the
+   foreground colour in each theme (Obsidian on Warm Ivory / Warm Ivory on
+   Obsidian) — both exceed the 3:1 non-text contrast requirement. */
+:root:not([data-theme="dark"]):not([data-theme="midnight"]):not([data-theme="high-contrast"]) {
+  --shall-color-bg: #F4F3EF;
+  --shall-color-surface: #DADCE5;
+  --shall-color-surface-2: color-mix(in srgb, #DADCE5 88%, #141614);
+  --shall-color-surface-3: color-mix(in srgb, #DADCE5 78%, #141614);
+  --shall-color-text: #141614;
+  --shall-color-muted: #292B32;
+  --shall-color-line: color-mix(in srgb, #292B32 20%, #F4F3EF);
+  --shall-color-line-strong: color-mix(in srgb, #292B32 42%, #F4F3EF);
+  --shall-color-border-control: #292B32;
+  --shall-color-accent: #141614;
+  --shall-color-accent-hover: #292B32;
+  --shall-color-accent-ink: #F4F3EF;
+  --shall-color-accent-soft: #DADCE5;
+  --shall-focus-color: #141614;
+  --shall-focus-ring: 2px solid #141614;
+}
+:root[data-theme="dark"] {
+  --shall-color-bg: #141614;
+  --shall-color-surface: #292B32;
+  --shall-color-surface-2: color-mix(in srgb, #292B32 88%, #DADCE5);
+  --shall-color-surface-3: color-mix(in srgb, #292B32 78%, #DADCE5);
+  --shall-color-text: #F4F3EF;
+  --shall-color-muted: #DADCE5;
+  --shall-color-line: color-mix(in srgb, #DADCE5 20%, #292B32);
+  --shall-color-line-strong: color-mix(in srgb, #DADCE5 45%, #292B32);
+  --shall-color-border-control: #DADCE5;
+  --shall-color-accent: #F4F3EF;
+  --shall-color-accent-hover: #DADCE5;
+  --shall-color-accent-ink: #141614;
+  --shall-color-accent-soft: #292B32;
+  --shall-focus-color: #F4F3EF;
+  --shall-focus-ring: 2px solid #F4F3EF;
 }
 * { box-sizing: border-box; }
 html, body { height: 100%; }

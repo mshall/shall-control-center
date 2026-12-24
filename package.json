@@ -1,10 +1,15 @@
 {
-  "name": "shall-control-center",
+  "name": "vanthor",
   "version": "0.1.0",
+  "displayName": "Vanthor",
   "private": true,
-  "description": "Personal AI Engineering Operating System — local-first, provider-agnostic, zero-additional-spend by default.",
+  "description": "Vanthor — Intelligence. Under Your Command. The Unified AI Operating Platform (formerly Shall Control Center). Local-first, provider-agnostic, zero-additional-spend by default.",
   "license": "UNLICENSED",
   "type": "module",
+  "bin": {
+    "vanthor": "apps/local-runtime/bin/vanthor.mjs",
+    "shall-control-center": "apps/local-runtime/bin/vanthor.mjs"
+  },
   "workspaces": [
     "packages/*",
     "apps/*"

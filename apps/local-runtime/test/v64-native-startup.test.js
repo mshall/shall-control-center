@@ -278,7 +278,7 @@ test('recovery is bounded to three canonical start attempts with 2 s / 4 s / 8 s
   assert.match(attemptFailed, /guard automaticRecoveryFailures < Self\.automaticRecoveryMaxAttempts else \{/);
   assert.match(attemptFailed, /automaticRecoveryExhausted = true/);
   assert.match(attemptFailed, /automaticRecoveryWaiting = false/);
-  assert.match(attemptFailed, /showOverlay\(\s*\n\s*"Automatic recovery stopped after \\\(Self\.automaticRecoveryMaxAttempts\) attempts\. " \+\s*\n\s*"Use Restart Shall or Open Shall from the menu bar to try again\.",\s*\n\s*busy: false\s*\n\s*\)/);
+  assert.match(attemptFailed, /showOverlay\(\s*\n\s*"Automatic recovery stopped after \\\(Self\.automaticRecoveryMaxAttempts\) attempts\. " \+\s*\n\s*"Use Restart Vanthor or Open Vanthor from the menu bar to try again\.",\s*\n\s*busy: false\s*\n\s*\)/);
   assert.ok(
     attemptFailed.indexOf('automaticRecoveryExhausted = true') < attemptFailed.lastIndexOf('armAutomaticRecovery()'),
     'the exhausted branch returns before the next arm'
@@ -347,7 +347,7 @@ test('recovery reuses the one ensure flow and never spawns a duplicate runtime, 
   // instead of bypassing the counter.
   assert.match(
     beginEnsureBlock,
-    /if automaticRecoveryWaiting \{\s*\n\s*\/\/ An explicit Open Shall \/ activation during backoff runs the\s*\n\s*\/\/ pending attempt now; the same bounded budget still applies\.\s*\n\s*automaticRecoveryGeneration \+= 1\s*\n\s*automaticRecoveryWaiting = false\s*\n\s*automaticRecoveryInFlight = true/
+    /if automaticRecoveryWaiting \{\s*\n\s*\/\/ An explicit Open Vanthor \/ activation during backoff runs the\s*\n\s*\/\/ pending attempt now; the same bounded budget still applies\.\s*\n\s*automaticRecoveryGeneration \+= 1\s*\n\s*automaticRecoveryWaiting = false\s*\n\s*automaticRecoveryInFlight = true/
   );
   assert.match(beginEnsureBlock, /else if !automaticRecoveryInFlight \{\s*\n\s*resetAutomaticRecoveryForManualEnsure\(\)/);
   assert.match(
@@ -432,7 +432,7 @@ test('recovery state is visible in the overlay and the status-bar menu, and the 
   assert.match(presentation, /statusRecoveryItem\?\.title = recoveryTitle \?\? ""/);
   assert.match(presentation, /statusRecoveryItem\?\.isHidden = recoveryTitle == nil/);
 
-  assert.match(recoveryTitle, /if automaticRecoveryExhausted \{\s*\n\s*return "Recovery: stopped after \\\(Self\.automaticRecoveryMaxAttempts\) attempts — use Restart Shall"/);
+  assert.match(recoveryTitle, /if automaticRecoveryExhausted \{\s*\n\s*return "Recovery: stopped after \\\(Self\.automaticRecoveryMaxAttempts\) attempts — use Restart Vanthor"/);
   assert.match(recoveryTitle, /return "Recovery: paused while the session is locked"/);
   assert.match(recoveryTitle, /return "Recovery: attempt \\\(automaticRecoveryFailures \+ 1\) of " \+\s*\n\s*"\\\(Self\.automaticRecoveryMaxAttempts\) scheduled…"/);
   assert.match(recoveryTitle, /return "Recovery: attempt \\\(automaticRecoveryFailures \+ 1\) of " \+\s*\n\s*"\\\(Self\.automaticRecoveryMaxAttempts\) in progress…"/);
@@ -441,12 +441,12 @@ test('recovery state is visible in the overlay and the status-bar menu, and the 
   // Overlay copy for scheduled, paused and stopped states (no alert sheet).
   assert.match(armRecovery, /showOverlay\(\s*\n\s*"The local runtime is unavailable\. Automatic recovery attempt " \+\s*\n\s*"\\\(automaticRecoveryFailures \+ 1\) of \\\(Self\.automaticRecoveryMaxAttempts\) " \+\s*\n\s*"starts in \\\(Int\(delay\)\) seconds…",\s*\n\s*busy: false\s*\n\s*\)/);
   assert.match(attemptFailed, /Automatic recovery stopped after/);
-  assert.match(attemptFailed, /Use Restart Shall or Open Shall from the menu bar to try again/);
+  assert.match(attemptFailed, /Use Restart Vanthor or Open Vanthor from the menu bar to try again/);
 
   // Existing status-bar items/actions are unchanged.
-  assert.match(statusBuild, /let openItem = NSMenuItem\(\s*title: "Open Shall",/);
-  assert.match(statusBuild, /let restartItem = NSMenuItem\(\s*title: "Restart Shall",/);
-  assert.match(statusBuild, /let quitItem = NSMenuItem\(\s*title: "Quit Shall",/);
+  assert.match(statusBuild, /let openItem = NSMenuItem\(\s*title: "Open Vanthor",/);
+  assert.match(statusBuild, /let restartItem = NSMenuItem\(\s*title: "Restart Vanthor",/);
+  assert.match(statusBuild, /let quitItem = NSMenuItem\(\s*title: "Quit Vanthor",/);
   assert.match(swift, /@objc private func restartShallFromMenuBar\(_ sender: Any\?\)/);
   assert.match(swift, /@objc private func quitShallFromMenuBar\(_ sender: Any\?\)/);
 

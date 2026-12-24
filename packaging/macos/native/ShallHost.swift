@@ -4,7 +4,7 @@ import Carbon
 import UserNotifications
 import ServiceManagement
 
-// Shall Control Center — native macOS host.
+// Vanthor — native macOS host.
 //
 // This process owns one AppKit window with one WKWebView. It never starts the
 // runtime server directly: every lifecycle transition goes through the
@@ -243,7 +243,7 @@ struct RuntimeConfig {
         let runtimeEntry = root.appendingPathComponent("apps/local-runtime/src/server.js", isDirectory: false)
         guard manager.fileExists(atPath: cliURL.path), manager.fileExists(atPath: runtimeEntry.path) else {
             throw HostFailure(
-                "SHALL_ROOT does not look like a Shall Control Center checkout: \(root.path). " +
+                "SHALL_ROOT does not look like a Vanthor checkout: \(root.path). " +
                 "Expected scripts/shall.mjs and apps/local-runtime/src/server.js."
             )
         }
@@ -984,13 +984,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
 
     private func createWindow() {
         let surface = makeWorkspaceSurface(
-            title: "Shall Control Center",
+            title: "Vanthor",
             autosaveName: "ShallControlCenterNativeHostWindow",
             primary: true
         )
         let window = surface.window
         let webView = surface.webView
-        window.title = "Shall Control Center"
+        window.title = "Vanthor"
 
         guard let content = window.contentView else { return }
 
@@ -1008,7 +1008,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         spinner.isDisplayedWhenStopped = false
         spinner.translatesAutoresizingMaskIntoConstraints = false
 
-        let statusLabel = NSTextField(labelWithString: "Starting Shall Control Center…")
+        let statusLabel = NSTextField(labelWithString: "Starting Vanthor…")
         statusLabel.font = NSFont.systemFont(ofSize: 15, weight: .medium)
         statusLabel.textColor = .secondaryLabelColor
         statusLabel.alignment = .center
@@ -1047,16 +1047,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
 
         let appItem = NSMenuItem()
         mainMenu.addItem(appItem)
-        let appMenu = NSMenu(title: "Shall Control Center")
+        let appMenu = NSMenu(title: "Vanthor")
         appItem.submenu = appMenu
         appMenu.addItem(
-            withTitle: "About Shall Control Center",
+            withTitle: "About Vanthor",
             action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)),
             keyEquivalent: ""
         )
         appMenu.addItem(.separator())
         appMenu.addItem(
-            withTitle: "Hide Shall Control Center",
+            withTitle: "Hide Vanthor",
             action: #selector(NSApplication.hide(_:)),
             keyEquivalent: "h"
         )
@@ -1079,7 +1079,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         NSApp.servicesMenu = servicesMenu
         appMenu.addItem(.separator())
         let quit = appMenu.addItem(
-            withTitle: "Quit Shall Control Center",
+            withTitle: "Quit Vanthor",
             action: #selector(NSApplication.terminate(_:)),
             keyEquivalent: "q"
         )
@@ -1169,7 +1169,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
     // MARK: - Menu bar status item (one NSStatusItem over the same host state)
 
     private func buildStatusItem() {
-        let menu = NSMenu(title: "Shall Control Center")
+        let menu = NSMenu(title: "Vanthor")
         // Enabled state below follows the host's actual lifecycle phase.
         // AppKit must not guess it from whether a selector target exists.
         menu.autoenablesItems = false
@@ -1196,7 +1196,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         menu.addItem(.separator())
 
         let openItem = NSMenuItem(
-            title: "Open Shall",
+            title: "Open Vanthor",
             action: #selector(openShallFromMenuBar(_:)),
             keyEquivalent: ""
         )
@@ -1204,7 +1204,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         menu.addItem(openItem)
 
         let restartItem = NSMenuItem(
-            title: "Restart Shall",
+            title: "Restart Vanthor",
             action: #selector(restartShallFromMenuBar(_:)),
             keyEquivalent: ""
         )
@@ -1254,7 +1254,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         menu.addItem(.separator())
 
         let quitItem = NSMenuItem(
-            title: "Quit Shall",
+            title: "Quit Vanthor",
             action: #selector(quitShallFromMenuBar(_:)),
             keyEquivalent: ""
         )
@@ -1272,12 +1272,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
             item.button?.imagePosition = .imageOnly
         } else if let symbol = NSImage(
             systemSymbolName: "circle.fill",
-            accessibilityDescription: "Shall Control Center"
+            accessibilityDescription: "Vanthor"
         ) {
             item.button?.image = symbol
             item.button?.imagePosition = .imageOnly
         } else {
-            item.button?.title = "Shall"
+            item.button?.title = "Vanthor"
         }
 
         statusMenu = menu
@@ -1373,8 +1373,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         let statusText = readout.statusText
         statusStateItem?.title = statusText
         statusStateItem?.isEnabled = false
-        statusItem.button?.toolTip = "Shall Control Center — \(statusText)"
-        statusItem.button?.setAccessibilityLabel("Shall Control Center — \(statusText)")
+        statusItem.button?.toolTip = "Vanthor — \(statusText)"
+        statusItem.button?.setAccessibilityLabel("Vanthor — \(statusText)")
         statusOpenItem?.isEnabled = !allowTermination && !pendingTermination && !isStopping
         statusRestartItem?.isEnabled = canRestartRuntime
         statusHostLogItem?.isEnabled = !allowTermination
@@ -1402,7 +1402,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
 
     @objc private func openShallFromMenuBar(_ sender: Any?) {
         guard didFinishLaunching, !allowTermination, !pendingTermination, !isStopping else { return }
-        HostLog.shared.write("menu bar Open Shall requested")
+        HostLog.shared.write("menu bar Open Vanthor requested")
         showMainWindow()
         guard !alertIsVisible, phase != .ensuring else { return }
         beginEnsure(reloadConfiguration: false)
@@ -1423,7 +1423,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
     }
 
     @objc private func quitShallFromMenuBar(_ sender: Any?) {
-        HostLog.shared.write("menu bar Quit Shall requested")
+        HostLog.shared.write("menu bar Quit Vanthor requested")
         // Same deliberate termination path as Cmd+Q: applicationShouldTerminate
         // performs the canonical stop and the bounded health confirmation.
         NSApp.terminate(nil)
@@ -1671,6 +1671,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         }
     }
 
+    /// Accepted `/api/v1/health` `app` values. Canonical VANTHOR channel names
+    /// come first; the previous product names remain accepted only so a
+    /// pre-rename runtime that is still running can be reused during upgrade.
+    /// This does not change any request/response field or loopback check.
+    private static let acceptedHealthAppNames: Set<String> = [
+        "Vanthor", "Vanthor Dev", "Vanthor Beta",
+        "Shall Control Center", "Shall Control Center Dev", "Shall Control Center Beta",
+    ]
+
     private func validateHealth(data: Data?, http: HTTPURLResponse, config: RuntimeConfig) -> HealthResult {
         guard http.statusCode == 200 else {
             return .unhealthy(reason: "health endpoint returned HTTP \(http.statusCode)")
@@ -1695,8 +1704,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         guard dictionary["status"] as? String == "ok" else {
             return .unhealthy(reason: "health payload did not report status ok")
         }
-        guard dictionary["app"] as? String == "Shall Control Center" else {
-            return .unhealthy(reason: "health payload did not identify Shall Control Center")
+        guard let appName = dictionary["app"] as? String,
+              Self.acceptedHealthAppNames.contains(appName) else {
+            return .unhealthy(reason: "health payload did not identify Vanthor")
         }
         guard let version = dictionary["version"] as? String, !version.isEmpty else {
             return .unhealthy(reason: "health payload did not include an app version")
@@ -1711,7 +1721,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         guard phase != .ensuring, !alertIsVisible else { return }
         resetQuickChatContextReads()
         if automaticRecoveryWaiting {
-            // An explicit Open Shall / activation during backoff runs the
+            // An explicit Open Vanthor / activation during backoff runs the
             // pending attempt now; the same bounded budget still applies.
             automaticRecoveryGeneration += 1
             automaticRecoveryWaiting = false
@@ -1883,7 +1893,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
     ) -> String {
         let output = clipped(cliResult.output)
         var message =
-            "Shall Control Center could not start or verify its local runtime at " +
+            "Vanthor could not start or verify its local runtime at " +
             "http://127.0.0.1:\(config.port).\n\(cliResult.summary).\n" +
             "Last health check: \(lastHealthReason)."
         if !output.isEmpty {
@@ -2074,7 +2084,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
                     self.finishStopFailure(
                         "The canonical stop command exited 0, but " +
                         "http://127.0.0.1:\(config.port)/api/v1/health still reports " +
-                        "Shall Control Center \(version). Another process may own the port. " +
+                        "Vanthor \(version). Another process may own the port. " +
                         "The app will stay open and will not signal an unverified process."
                     )
                 }
@@ -2138,7 +2148,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
 
         let alert = NSAlert()
         alert.alertStyle = .critical
-        alert.messageText = "Shall Control Center could not start"
+        alert.messageText = "Vanthor could not start"
         alert.informativeText = message + "\n\n" + logPathsForAlert()
         alert.addButton(withTitle: "Retry")
         alert.addButton(withTitle: "Show Logs")
@@ -2372,7 +2382,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         completionHandler: @escaping () -> Void
     ) {
         let alert = NSAlert()
-        alert.messageText = "Shall Control Center"
+        alert.messageText = "Vanthor"
         alert.informativeText = message
         alert.addButton(withTitle: "OK")
         alert.runModal()
@@ -2386,7 +2396,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         completionHandler: @escaping (Bool) -> Void
     ) {
         let alert = NSAlert()
-        alert.messageText = "Shall Control Center"
+        alert.messageText = "Vanthor"
         alert.informativeText = message
         alert.addButton(withTitle: "OK")
         alert.addButton(withTitle: "Cancel")
@@ -2401,7 +2411,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         completionHandler: @escaping (String?) -> Void
     ) {
         let alert = NSAlert()
-        alert.messageText = "Shall Control Center"
+        alert.messageText = "Vanthor"
         alert.informativeText = prompt
         alert.addButton(withTitle: "OK")
         alert.addButton(withTitle: "Cancel")
@@ -2423,7 +2433,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
     }
 
     private func buildDockMenu() -> NSMenu {
-        let menu = NSMenu(title: "Shall Control Center")
+        let menu = NSMenu(title: "Vanthor")
         menu.autoenablesItems = false
         let navigationReady = didFinishLaunching && !allowTermination && !isStopping
             && !pendingTermination && !alertIsVisible && phase == .ready && hasLoadedWorkspace
@@ -2515,7 +2525,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         menu.addItem(.separator())
 
         let quitItem = NSMenuItem(
-            title: "Quit Shall Control Center",
+            title: "Quit Vanthor",
             action: #selector(dockQuitShall(_:)),
             keyEquivalent: ""
         )
@@ -2532,7 +2542,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         case .checking:
             menu.addItem(disabledDockItem("Checking account…"))
         case .signedOut:
-            menu.addItem(disabledDockItem("Sign in to Shall to see recent projects"))
+            menu.addItem(disabledDockItem("Sign in to Vanthor to see recent projects"))
         case .unavailable:
             menu.addItem(disabledDockItem("Account status unavailable"))
         case .signedIn:
@@ -2628,7 +2638,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
     }
 
     @objc private func dockQuitShall(_ sender: Any?) {
-        HostLog.shared.write("dock menu Quit Shall Control Center requested")
+        HostLog.shared.write("dock menu Quit Vanthor requested")
         // Same deliberate termination path as Cmd+Q: applicationShouldTerminate
         // performs the canonical stop and the bounded confirmation.
         NSApp.terminate(nil)
@@ -2736,7 +2746,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
                     self.finishQuickChatContext(
                         account: .signedOut,
                         projects: [],
-                        note: "Sign in through Shall to use Quick Chat"
+                        note: "Sign in through Vanthor to use Quick Chat"
                     )
                     return
                 }
@@ -3266,7 +3276,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         input.isAutomaticSpellingCorrectionEnabled = false
         input.isContinuousSpellCheckingEnabled = false
         input.isGrammarCheckingEnabled = false
-        input.setAccessibilityLabel("Question for Shall")
+        input.setAccessibilityLabel("Question for Vanthor")
         input.setAccessibilityHelp("Type a new question for the selected project. Nothing is sent until you choose Queue Next.")
         input.onEscape = { [weak self] in self?.closeQuickChatPanel(restoreFocus: true) }
         scroll.documentView = input
@@ -3291,7 +3301,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         secondaryRow.spacing = 6
         let statusButton = NSButton(title: "Status", target: self, action: #selector(refreshQuickChatPromptStatus(_:)))
         let pauseButton = NSButton(title: "Pause", target: self, action: #selector(pauseQuickChatPrompt(_:)))
-        let openButton = NSButton(title: "Open in Shall", target: self, action: #selector(openQuickChatTargetInShall(_:)))
+        let openButton = NSButton(title: "Open in Vanthor", target: self, action: #selector(openQuickChatTargetInShall(_:)))
         secondaryRow.addArrangedSubview(statusButton)
         secondaryRow.addArrangedSubview(pauseButton)
         secondaryRow.addArrangedSubview(openButton)
@@ -3396,12 +3406,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         guard didFinishLaunching, phase == .ready, !quickChatBusy, !isStopping,
               !pendingTermination, !allowTermination else { return }
         guard case .signedIn = quickChatAccount else {
-            quickChatStatusMessage = "Sign in through Shall before queueing a question."
+            quickChatStatusMessage = "Sign in through Vanthor before queueing a question."
             refreshQuickChatPanel()
             return
         }
         guard let target = quickChatTarget else {
-            quickChatStatusMessage = "No authorized project is loaded. Open Shall to choose one."
+            quickChatStatusMessage = "No authorized project is loaded. Open Vanthor to choose one."
             refreshQuickChatPanel()
             return
         }
@@ -3524,7 +3534,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
                 if response.status == 200, let json = self.quickChatJSON(response.data) {
                     let status = (json["status"] as? String) ?? "waiting"
                     self.quickChatLastPromptStatus = status
-                    self.quickChatStatusMessage = "Paused \(id) · \(status). Resume it in Shall when ready."
+                    self.quickChatStatusMessage = "Paused \(id) · \(status). Resume it in Vanthor when ready."
                     HostLog.shared.write("quick chat prompt paused id=\(id) status=\(status)")
                 } else {
                     let message = self.quickChatJSON(response.data)?["error"] as? String
@@ -3706,7 +3716,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         case .checking:
             menu.addItem(disabledDockItem("Checking account…"))
         case .signedOut:
-            menu.addItem(disabledDockItem("Sign in to Shall to open a project in a new window"))
+            menu.addItem(disabledDockItem("Sign in to Vanthor to open a project in a new window"))
         case .unavailable:
             menu.addItem(disabledDockItem("Account status unavailable"))
         case .signedIn:
@@ -3780,7 +3790,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         }
         return openWorkspaceWindow(
             url: url,
-            title: "\(String(project.name.prefix(80))) — Shall Control Center",
+            title: "\(String(project.name.prefix(80))) — Vanthor",
             autosaveName: workspaceWindowAutosaveName(
                 workspaceId: project.workspaceId,
                 projectId: project.id
@@ -3809,8 +3819,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         let projectName = projectId.flatMap { id in
             quickChatProjects.first(where: { $0.id == id })?.name
         }
-        let title = projectName.map { "\(String($0.prefix(80))) — Shall Control Center" }
-            ?? "Shall Control Center — New Window"
+        let title = projectName.map { "\(String($0.prefix(80))) — Vanthor" }
+            ?? "Vanthor — New Window"
         let autosaveName: String
         if let projectId, !projectId.isEmpty {
             autosaveName = workspaceWindowAutosaveName(workspaceId: workspaceId ?? "", projectId: projectId)
@@ -4176,7 +4186,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
     // performs the read-only unread check, and only once the owner opted in
     // and the OS authorization already allows delivery.
     private static let nativeNotificationsOptInDefaultsKey = "shall.nativeNotifications.optIn"
-    private static let nativeNotificationTitle = "New activity in Shall"
+    private static let nativeNotificationTitle = "New activity in Vanthor"
     private static let nativeNotificationGenericKind = "generic"
 
     /// Runs at launch: loads the stored opt-in, installs the delegate and does
@@ -4275,7 +4285,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         let alert = NSAlert()
         alert.alertStyle = .informational
         alert.messageText = "Native notifications are turned off"
-        alert.informativeText = "Turn on notifications for Shall Control Center in System Settings. Shall will not ask again automatically."
+        alert.informativeText = "Turn on notifications for Vanthor in System Settings. Vanthor will not ask again automatically."
         alert.addButton(withTitle: "Open System Settings…")
         alert.addButton(withTitle: "Not Now")
         if alert.runModal() == .alertFirstButtonReturn {
@@ -4548,7 +4558,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
     /// Honest status-bar readout: nil keeps the item hidden.
     private func automaticRecoveryMenuTitle() -> String? {
         if automaticRecoveryExhausted {
-            return "Recovery: stopped after \(Self.automaticRecoveryMaxAttempts) attempts — use Restart Shall"
+            return "Recovery: stopped after \(Self.automaticRecoveryMaxAttempts) attempts — use Restart Vanthor"
         }
         if automaticRecoveryPausedBySession && !automaticRecoveryInFlight {
             return "Recovery: paused while the session is locked"
@@ -4652,7 +4662,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
             phase = .failed
             showOverlay(
                 "Automatic recovery stopped after \(Self.automaticRecoveryMaxAttempts) attempts. " +
-                "Use Restart Shall or Open Shall from the menu bar to try again.",
+                "Use Restart Vanthor or Open Vanthor from the menu bar to try again.",
                 busy: false
             )
             HostLog.shared.write("automatic recovery stopped after the bounded attempt limit")

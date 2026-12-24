@@ -1,0 +1,65 @@
+{
+  "name": "Vanthor",
+  "version": "1.0.0",
+  "assetVersion": "VANTHOR-1",
+  "description": "Founder-approved VANTHOR Phase 1 colour tokens: four palette inks, light/dark semantic roles built only from those inks, and an independent status palette that is never used in brand artwork.",
+  "color": {
+    "palette": {
+      "obsidian": "#141614",
+      "warmIvory": "#F4F3EF",
+      "graphite": "#292B32",
+      "platinum": "#DADCE5"
+    },
+    "semantic": {
+      "light": {
+        "background": "#F4F3EF",
+        "surface": "#F4F3EF",
+        "surfaceAlt": "#DADCE5",
+        "border": "#DADCE5",
+        "borderStrong": "#292B32",
+        "text": "#141614",
+        "textMuted": "#292B32",
+        "accent": "#141614",
+        "onAccent": "#F4F3EF",
+        "focusRing": "#141614",
+        "inverseBackground": "#141614",
+        "inverseText": "#F4F3EF"
+      },
+      "dark": {
+        "background": "#141614",
+        "surface": "#141614",
+        "surfaceAlt": "#292B32",
+        "border": "#292B32",
+        "borderStrong": "#DADCE5",
+        "text": "#F4F3EF",
+        "textMuted": "#DADCE5",
+        "accent": "#F4F3EF",
+        "onAccent": "#141614",
+        "focusRing": "#F4F3EF",
+        "inverseBackground": "#F4F3EF",
+        "inverseText": "#141614"
+      }
+    }
+  },
+  "status": {
+    "independent": true,
+    "note": "Reserved semantic feedback colours. They are NOT brand palette colours and must never colour the VANTHOR symbol, wordmark, lockups, app icons or favicons. Preserve them independently of brand token changes. Light success/warning/danger mirror the existing runtime light theme; dark mirrors the existing runtime dark theme; info adds the missing independent feedback role.",
+    "light": {
+      "success": "#06703A",
+      "warning": "#995000",
+      "danger": "#B0172A",
+      "info": "#2452C7"
+    },
+    "dark": {
+      "success": "#57D58D",
+      "warning": "#F0A44A",
+      "danger": "#FF8B95",
+      "info": "#8FB7FF"
+    }
+  },
+  "identity": {
+    "wordmark": "VANTHOR",
+    "tagline": "INTELLIGENCE. UNDER YOUR COMMAND.",
+    "brandAccent": "monochrome — logo artwork uses only Obsidian, Warm Ivory or currentColor; no chromatic brand accent"
+  }
+}

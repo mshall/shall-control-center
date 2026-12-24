@@ -40,24 +40,28 @@ const HOST_PROFILE_KEYS = Object.freeze(['SHALL_ROOT', 'SHALL_NODE_BIN', 'SHALL_
 export const CHANNELS = Object.freeze({
   stable: Object.freeze({
     channel: 'stable',
-    appName: 'Shall Control Center',
+    appName: 'Vanthor',
     bundleId: 'com.shall.controlcenter.personal',
     profileName: 'shall-control-center',
     defaultPort: STAGING_PORT_BASE,
+    // Stable technical bundle path (Option 3-safe); the visible app name is Vanthor.
+    appFileName: 'Shall Control Center.app',
+    // Stable on-disk native-host log directory — preserved so existing logs stay readable.
     hostLogDirName: 'Shall Control Center',
-    volumeName: 'Shall Control Center',
-    dmgBaseName: 'Shall-Control-Center',
+    volumeName: 'Vanthor',
+    dmgBaseName: 'Vanthor',
     developmentBrand: false,
   }),
   development: Object.freeze({
     channel: 'development',
-    appName: 'Shall Control Center Dev',
+    appName: 'Vanthor Dev',
     bundleId: 'com.shall.controlcenter.dev',
     profileName: 'shall-control-center-dev',
     defaultPort: STAGING_PORT_BASE + 1,
+    appFileName: 'Shall Control Center Dev.app',
     hostLogDirName: 'Shall Control Center Dev',
-    volumeName: 'Shall Control Center Dev',
-    dmgBaseName: 'Shall-Control-Center-Dev',
+    volumeName: 'Vanthor Dev',
+    dmgBaseName: 'Vanthor-Dev',
     developmentBrand: true,
   }),
 });
@@ -266,7 +270,7 @@ export function channelPlan(channel, { version, build = '301', port } = {}) {
     version: resolvedVersion,
     build: String(build),
     port: resolvedPort,
-    appFileName: `${definition.appName}.app`,
+    appFileName: definition.appFileName,
     windowTitle: definition.appName,
     healthAppName: definition.appName,
     dmgFileName: `${definition.dmgBaseName}-${resolvedVersion}.dmg`,
@@ -288,19 +292,33 @@ export function hostSourceTransform(source, plan) {
   if (!plan.developmentBrand) {
     return { text: source, replaced: 0, transform: 'identity' };
   }
-  const needle = 'Shall Control Center';
-  const replacement = plan.appName;
-  const replaced = source.split(needle).length - 1;
+  // The host reads canonical VANTHOR health names from an allowlist that
+  // already contains "Vanthor Dev". Only the visible product strings and the
+  // channel-specific log directory are transformed; the allowlist line stays
+  // byte-identical so Stable/Dev runtime health names remain accepted.
+  const healthAllowlistLine = '"Vanthor", "Vanthor Dev", "Vanthor Beta",';
+  let replaced = 0;
+  const lines = source.split('\n').map((line) => {
+    if (line.trim() === healthAllowlistLine) return line;
+    let next = line.split('Vanthor').join(plan.appName);
+    if (next !== line) replaced += 1;
+    if (next.includes('Library/Logs/Shall Control Center')) {
+      next = next.replace('Library/Logs/Shall Control Center', `Library/Logs/${plan.hostLogDirName}`);
+      replaced += 1;
+    }
+    return next;
+  });
   if (replaced < 10) {
-    fail(`expected at least 10 "${needle}" literals in the native host source, found ${replaced}; refusing an under-patched Development host`);
+    fail(`expected at least 10 Development host identity literals, found ${replaced}; refusing an under-patched Development host`);
   }
-  const text = source.split(needle).join(replacement);
+  const text = lines.join('\n');
   for (const expected of [
-    `window.title = "${replacement}"`,
-    `NSMenu(title: "${replacement}")`,
-    `withTitle: "About ${replacement}"`,
-    `appendingPathComponent("Library/Logs/${replacement}", isDirectory: true)`,
-    `dictionary["app"] as? String == "${replacement}"`,
+    `window.title = "${plan.appName}"`,
+    `NSMenu(title: "${plan.appName}")`,
+    `withTitle: "About ${plan.appName}"`,
+    `appendingPathComponent("Library/Logs/${plan.hostLogDirName}", isDirectory: true)`,
+    healthAllowlistLine,
+    'Self.acceptedHealthAppNames.contains(appName)',
   ]) {
     if (!text.includes(expected)) fail(`Development host patch did not produce the expected line: ${expected}`);
   }
@@ -317,12 +335,16 @@ function prepareHost(options) {
   mkdirSync(join(builder, 'scripts'), { recursive: true });
   mkdirSync(join(builder, 'packaging/macos/native'), { recursive: true });
   mkdirSync(join(builder, 'packaging/macos/Shall Control Center.app/Contents/Resources'), { recursive: true });
-  mkdirSync(join(builder, 'brand/shall-53B/derivatives/macos'), { recursive: true });
+  mkdirSync(join(builder, 'brand/vanthor/app-icons/macos'), { recursive: true });
 
   const buildScriptSource = join(REPO_ROOT, 'scripts/build-macos-native-host.sh');
   const swiftSource = join(REPO_ROOT, 'packaging/macos/native/ShallHost.swift');
   const templateIcon = join(REPO_ROOT, 'packaging/macos/Shall Control Center.app/Contents/Resources/Shall.icns');
-  const brandIcon = join(REPO_ROOT, 'brand/shall-53B/derivatives/macos/Shall.icns');
+  const canonicalBrandIcon = join(REPO_ROOT, 'brand/vanthor/app-icons/macos/Vanthor.icns');
+  // Transitional fallback only while the approved w702 master is not present.
+  const brandIcon = existsSync(canonicalBrandIcon)
+    ? canonicalBrandIcon
+    : join(REPO_ROOT, 'brand/shall-53B/derivatives/macos/Shall.icns');
   for (const requiredFile of [buildScriptSource, swiftSource, templateIcon, brandIcon]) {
     if (!existsSync(requiredFile)) fail(`required native host input missing: ${relative(REPO_ROOT, requiredFile)}`);
   }
@@ -333,7 +355,7 @@ function prepareHost(options) {
   chmodSync(builderScript, 0o755);
   writeFileSync(join(builder, 'packaging/macos/native/ShallHost.swift'), transform.text, { mode: 0o644 });
   copyFileSync(templateIcon, join(builder, 'packaging/macos/Shall Control Center.app/Contents/Resources/Shall.icns'));
-  copyFileSync(brandIcon, join(builder, 'brand/shall-53B/derivatives/macos/Shall.icns'));
+  copyFileSync(brandIcon, join(builder, 'brand/vanthor/app-icons/macos/Vanthor.icns'));
 
   const outputDir = join(work, 'host-build');
   const built = run('/bin/bash', [builderScript, '--output', outputDir]);
@@ -496,7 +518,7 @@ export function buildLauncher(plan) {
     .replaceAll('__DEFAULT_PORT__', String(plan.port));
   // Bash template: every `${...}` below is escaped for the JS template literal.
   return replaceConstants(`#!/bin/bash
-# Shall Control Center channel launcher (generated by scripts/package-macos-dmg.sh).
+# Vanthor channel launcher (generated by scripts/package-macos-dmg.sh).
 # The app bundle is relocatable: this launcher resolves bundle-relative runtime
 # paths at launch, writes the per-user native-host profile into Application
 # Support, and execs the ad-hoc-signed native host with it. It never starts a
@@ -852,9 +874,11 @@ function assembleApp(options) {
   if (plan.developmentBrand) {
     const brandPath = join(runtimeRoot, 'apps/local-runtime/src/brand.js');
     const before = readFileSync(brandPath, 'utf8');
-    const needle = "appName: 'Shall Control Center',";
-    const occurrences = before.split(needle).length - 1;
-    if (occurrences !== 1) fail(`expected exactly one brand appName literal, found ${occurrences}`);
+    // Canonical VANTHOR default first; the previous literal is accepted only so
+    // staging still works when the brand owner's rename has not merged yet.
+    const needle = ["appName: 'Vanthor',", "appName: 'Shall Control Center',"]
+      .find((candidate) => before.split(candidate).length - 1 === 1);
+    if (!needle) fail('expected exactly one brand appName literal (Vanthor default)');
     writeFileSync(brandPath, before.replace(needle, `appName: '${plan.appName}',`), { mode: 0o644 });
 
     // The operations CLI independently verifies the health payload's app name
@@ -883,7 +907,7 @@ function assembleApp(options) {
   const git = gitInfo(REPO_ROOT);
   const packageInfo = {
     schema: 1,
-    product: 'Shall Control Center',
+    product: 'Vanthor',
     channel: plan.channel,
     appName: plan.appName,
     bundleId: plan.bundleId,
@@ -904,7 +928,7 @@ function assembleApp(options) {
   writeFileSync(join(appDir, 'Contents/Resources/package-info.json'), `${JSON.stringify(packageInfo, null, 2)}\n`, { mode: 0o644 });
 
   const notices = [
-    '# Shall Control Center — staging package notice',
+    '# Vanthor — staging package notice',
     '',
     `Channel: ${plan.channel} · app: ${plan.appName} · bundle id: ${plan.bundleId}`,
     `Version ${plan.version} (build ${plan.build}) · source commit ${git.commit ?? 'unknown'}`,

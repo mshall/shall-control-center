@@ -350,7 +350,7 @@ test('V6.4 A08 VM: a reload with the w54 locked status shows the lock overlay wi
   assert.equal(h.api.getNav(), null);
   assert.ok(h.sessionStorage.getItem('shall.v3.accountHint'), 'the per-tab display hint survives the lock');
   const lock = h.elements.get('#v3-lock-screen');
-  assert.ok(lock && lock.innerHTML.includes('Shall is locked'));
+  assert.ok(lock && lock.innerHTML.includes('Vanthor is locked'));
   assert.ok(lock.innerHTML.includes('Unlock with Google'));
   assert.ok(lock.innerHTML.includes(USER_NAME) && lock.innerHTML.includes(USER_EMAIL));
   assert.ok(lock.innerHTML.includes('Last verified account in this browser tab'));
@@ -412,7 +412,7 @@ test('V6.4 A08 VM: status signed-in then a 401 session/locked from /me hydrates 
   assert.equal(a.lockSession.idTail, 'aabbccdd');
   assert.equal(a.reauth.start, '/api/v1/auth/google/start');
   const lock = h.elements.get('#v3-lock-screen');
-  assert.ok(lock.innerHTML.includes('Shall is locked'));
+  assert.ok(lock.innerHTML.includes('Vanthor is locked'));
   assert.ok(lock.innerHTML.includes('Locked session …aabbccdd'));
   assert.ok(lock.innerHTML.includes(USER_NAME));
   assert.ok(!h.fetchCalls.includes('/api/v1/workspaces'));
@@ -450,7 +450,7 @@ test('V6.4 A08 VM: a 423 data response turns the in-memory verified view into th
   assert.ok(a.epoch > 4, 'the auth epoch bumps at the 423 boundary');
   assert.equal(h.api.state.workspaces.length, 0); assert.equal(h.api.state.projects.length, 0); assert.equal(h.api.state.messages.length, 0);
   assert.equal(h.elements.get('#v3-view').innerHTML, '', 'the old workspace DOM is cleared');
-  assert.ok(h.elements.get('#v3-lock-screen').innerHTML.includes('Shall is locked'));
+  assert.ok(h.elements.get('#v3-lock-screen').innerHTML.includes('Vanthor is locked'));
   assert.equal(h.elements.get('#v3-app').inert, true);
   assert.ok(h.elements.get('#v3-lock-screen').innerHTML.includes(USER_NAME));
   assert.equal(a.lockSession.idTail, 'aabbccdd');
@@ -516,7 +516,7 @@ test('V6.4 A08 VM: a view loader that swallows its 423 cannot paint a stale Queu
   assert.equal(a.lockMode, 'server');
   assert.equal(h.api.getNav(), null);
   assert.equal(h.elements.get('#v3-view').innerHTML, '', 'loadCurrentView clears any loader paint after the auth boundary');
-  assert.ok(h.elements.get('#v3-lock-screen').innerHTML.includes('Shall is locked'));
+  assert.ok(h.elements.get('#v3-lock-screen').innerHTML.includes('Vanthor is locked'));
   assert.ok(!h.elements.get('#v3-view').innerHTML.includes('Progress'));
   assert.ok(!h.elements.get('#v3-view').innerHTML.includes('Could not load this view'));
 });
@@ -626,7 +626,7 @@ test('V6.4 A08 VM: the sessions modal lists the real w54 tails, revokes a non-cu
   await h.api.handleAuthAction('sessions');
   assert.equal(h.api.state.auth.locked, true);
   assert.equal(h.api.state.auth.phase, 'locked');
-  assert.ok(h.elements.get('#v3-lock-screen').innerHTML.includes('Shall is locked'));
+  assert.ok(h.elements.get('#v3-lock-screen').innerHTML.includes('Vanthor is locked'));
 });
 
 test('V6.4 A08 VM: revoking the current session and a session/revoked list answer both land on the signed-out screen', async () => {
@@ -1049,7 +1049,7 @@ test('V6.4 A08 live E2E — real Chromium + temp auth runtime + loopback IdP two
     assert.equal(prompt423Res.status(), 423, 'the Queue nav click made the protected prompt read that returned 423');
     await pageA.waitForSelector('#v3-lock-screen', { state: 'visible', timeout: 20000 });
     const lockAfter423 = await pageA.locator('#v3-lock-screen').innerText();
-    assert.match(squash(lockAfter423), /Shall is locked/);
+    assert.match(squash(lockAfter423), /Vanthor is locked/);
     assert.match(squash(lockAfter423), /The runtime confirmed this session is locked/);
     assert.ok((await pageA.locator('#v3-account-button').innerText()).includes('Locked'));
     assert.equal(await pageA.locator('#v3-app').evaluate((el) => el.inert), true);
@@ -1149,7 +1149,7 @@ test('V6.4 A08 live E2E — real Chromium + temp auth runtime + loopback IdP two
     assert.ok(reloadRequests.some((r) => r.path === '/api/v1/auth/status'), 'the reload calls only the auth status probe');
     assert.ok(!reloadRequests.some((r) => r.path === '/api/v1/auth/me'), 'locked status does not call /me for identity');
     const lockedOverlayText = squash(await pageA.locator('#v3-lock-screen').innerText());
-    assert.match(lockedOverlayText, /Shall is locked/);
+    assert.match(lockedOverlayText, /Vanthor is locked/);
     assert.match(lockedOverlayText, /The runtime confirmed this session is locked/);
     assert.ok(lockedOverlayText.includes(E2E_OWNER.name) && lockedOverlayText.includes(E2E_OWNER.email), 'the tab hint names the locked account after reload');
     assert.match(lockedOverlayText, /Last verified account in this browser tab/);

@@ -11,7 +11,7 @@ const SWIFT_PATH = resolve(ROOT, 'packaging/macos/native/ShallHost.swift');
 const BUILD_PATH = resolve(ROOT, 'scripts/build-macos-native-host.sh');
 const DOC_PATH = resolve(ROOT, 'docs/implementation/workstreams/v63-native-host.md');
 const TEMPLATE_ICON = resolve(ROOT, 'packaging/macos/Shall Control Center.app/Contents/Resources/Shall.icns');
-const BRAND_ICON = resolve(ROOT, 'brand/shall-53B/derivatives/macos/Shall.icns');
+const BRAND_ICON = resolve(ROOT, 'brand/vanthor/app-icons/macos/Vanthor.icns');
 const swift = readFileSync(SWIFT_PATH, 'utf8');
 const build = readFileSync(BUILD_PATH, 'utf8');
 const doc = readFileSync(DOC_PATH, 'utf8');
@@ -28,7 +28,7 @@ test('V6.3 native host is one AppKit window with one WKWebView and standard nati
   assert.match(swift, /webView\.uiDelegate = self/);
   assert.match(swift, /window\.delegate = self/);
   assert.match(swift, /window\.isReleasedWhenClosed = false/);
-  assert.match(swift, /window\.title = "Shall Control Center"/);
+  assert.match(swift, /window\.title = "Vanthor"/);
   assert.match(swift, /webView\.translatesAutoresizingMaskIntoConstraints = false/);
   assert.match(swift, /NSApp\.applicationIconImage = icon/);
   assert.match(swift, /Bundle\.main\.url\(forResource: "Shall", withExtension: "icns"\)/);
@@ -45,9 +45,9 @@ test('V6.3 native host is one AppKit window with one WKWebView and standard nati
 
   assert.match(swift, /NSApp\.mainMenu = mainMenu/);
   assert.match(swift, /NSApp\.windowsMenu = windowMenu/);
-  assert.match(swift, /withTitle: "About Shall Control Center"/);
-  assert.match(swift, /withTitle: "Hide Shall Control Center"/);
-  assert.match(swift, /withTitle: "Quit Shall Control Center",\s*action: #selector\(NSApplication\.terminate\(_:\)\),\s*keyEquivalent: "q"/);
+  assert.match(swift, /withTitle: "About Vanthor"/);
+  assert.match(swift, /withTitle: "Hide Vanthor"/);
+  assert.match(swift, /withTitle: "Quit Vanthor",\s*action: #selector\(NSApplication\.terminate\(_:\)\),\s*keyEquivalent: "q"/);
   assert.match(swift, /withTitle: "Close Window",\s*action: #selector\(NSWindow\.performClose\(_:\)\),\s*keyEquivalent: "w"/);
   assert.match(swift, /withTitle: "Minimize",\s*action: #selector\(NSWindow\.performMiniaturize\(_:\)\),\s*keyEquivalent: "m"/);
   assert.match(swift, /withTitle: "Zoom",\s*action: #selector\(NSWindow\.performZoom\(_:\)\)/);
@@ -114,7 +114,8 @@ test('health identity is verified at the fixed loopback origin before /v3 is loa
   assert.match(swift, /components\.path == "\/api\/v1\/health"/);
   assert.match(swift, /http\.statusCode == 200/);
   assert.match(swift, /dictionary\["status"\] as\? String == "ok"/);
-  assert.match(swift, /dictionary\["app"\] as\? String == "Shall Control Center"/);
+  assert.match(swift, /guard let appName = dictionary\["app"\] as\? String,\s*Self\.acceptedHealthAppNames\.contains\(appName\)/);
+  assert.match(swift, /private static let acceptedHealthAppNames: Set<String> = \[[\s\S]*?"Vanthor", "Vanthor Dev", "Vanthor Beta",[\s\S]*?"Shall Control Center", "Shall Control Center Dev", "Shall Control Center Beta",/);
   assert.match(swift, /dictionary\["version"\] as\? String/);
   assert.match(swift, /data\.count <= 64 \* 1024/);
 
@@ -209,7 +210,7 @@ test('Cmd+Q stops the verified profile through the canonical CLI, confirms healt
 
 test('startup failure and stop failure alerts show Retry/Logs paths and keep the app open when stop cannot be confirmed', () => {
   assert.match(swift, /private func presentStartupFailure/);
-  assert.match(swift, /alert\.messageText = "Shall Control Center could not start"/);
+  assert.match(swift, /alert\.messageText = "Vanthor could not start"/);
   assert.match(swift, /alert\.addButton\(withTitle: "Retry"\)/);
   assert.match(swift, /alert\.addButton\(withTitle: "Show Logs"\)/);
   assert.match(swift, /alert\.addButton\(withTitle: "Quit"\)/);
@@ -252,7 +253,7 @@ test('build script stages the approved icon and Info.plist with an ad-hoc signed
   assert.match(build, /<key>NSExceptionAllowsInsecureHTTPLoads<\/key><true\/>/);
   assert.match(build, /<key>LSMinimumSystemVersion<\/key><string>13\.0<\/string>/);
   assert.match(build, /ICON_SRC="\$TEMPLATE\/Contents\/Resources\/Shall\.icns"/);
-  assert.match(build, /BRAND_ICON="\$ROOT\/brand\/shall-53B\/derivatives\/macos\/Shall\.icns"/);
+  assert.match(build, /BRAND_ICON="\$ROOT\/brand\/vanthor\/app-icons\/macos\/Vanthor\.icns"/);
   assert.match(build, /cmp -s "\$ICON_SRC" "\$BRAND_ICON"/);
   assert.match(build, /cp "\$ICON_SRC" "\$APP\/Contents\/Resources\/Shall\.icns"/);
   assert.match(build, /install -m 600 "\$CONFIG_SRC" "\$APP\/Contents\/Resources\/runtime-config"/);

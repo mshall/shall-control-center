@@ -1,4 +1,6 @@
-# Delivery Record — Shall Control Center
+# Vanthor — Delivery Record
+
+> **Historical record (2026-11-26, CP-2026-11-26-015).** This delivery record is preserved from the legacy documentation set. Its dated verification results, repository names and identifiers are unchanged; the legacy name appears only as a compatibility alias for stable identifiers and historical records. Current naming, language usage and compatibility rules are in [`docs/guides/vanthor-identity.md`](docs/guides/vanthor-identity.md).
 
 **Date:** 2026-11-26 · **Checkpoint:** CP-2026-11-26-015 · **Repo:** https://github.com/mshall/shall-control-center (private)
 

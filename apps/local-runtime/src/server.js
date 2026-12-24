@@ -1,4 +1,6 @@
-// Shall Control Center — local runtime entry point (spec §161). Default port 3985.
+// Vanthor (formerly Shall Control Center) — local runtime entry point (spec §161).
+// Startup/shutdown log labels follow brand.appName (Vanthor, or the channel
+// variant such as Vanthor Dev); they are display identity only.
 import { serve } from '@hono/node-server';
 import { createApp } from './app.js';
 import { createServer } from 'node:net';
@@ -34,10 +36,10 @@ function portFree(port, hostname) {
 let port = PREFERRED_PORT;
 for (let i = 0; i < 20 && !(await portFree(port, HOST)); i++) port++;
 
-const { app, scheduler, db } = createApp();
+const { app, scheduler, db, brand } = createApp();
 const server = serve({ fetch: app.fetch, port, hostname: HOST }, (info) => {
   const displayHost = HOST === '127.0.0.1' ? 'localhost' : HOST === '::1' ? '[::1]' : HOST;
-  console.log(`${'Shall Control Center'} → http://${displayHost}:${info.port}/ (bound ${HOST})`);
+  console.log(`${brand.appName} → http://${displayHost}:${info.port}/ (bound ${HOST})`);
   if (info.port !== PREFERRED_PORT) console.log(`(port ${PREFERRED_PORT} was busy — using ${info.port} instead; nothing was terminated)`);
 
   // Auto-start the Cezar cockpit with the shell (owner preference 2026-11-27):
@@ -59,7 +61,7 @@ let shuttingDown = false;
 async function shutdown(signal) {
   if (shuttingDown) return;
   shuttingDown = true;
-  console.log(`Shall Control Center received ${signal}; pausing active runs for recovery…`);
+  console.log(`${brand.appName} received ${signal}; pausing active runs for recovery…`);
   try { await scheduler.stop({ timeoutMs: 5_000 }); } catch { /* best effort */ }
   server.close(() => {
     try { db.close(); } catch { /* already closed */ }

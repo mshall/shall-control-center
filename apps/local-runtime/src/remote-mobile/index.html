@@ -3,19 +3,38 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b1220">
+<meta name="theme-color" content="#141614" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F4F3EF" media="(prefers-color-scheme: light)">
 <meta name="color-scheme" content="dark light">
-<meta name="description" content="Paired-device remote for a local Shall Control Center host. Same-origin loopback/LAN only.">
-<title>Shall Remote — paired device</title>
+<meta name="description" content="Vanthor — The Unified AI Operating Platform">
+<meta name="tagline" content="Intelligence. Under Your Command.">
+<meta name="application-name" content="Vanthor Remote">
+<meta name="apple-mobile-web-app-title" content="Vanthor Remote">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Vanthor">
+<meta property="og:title" content="Vanthor Remote">
+<meta property="og:description" content="Intelligence. Under Your Command.">
+<meta property="og:image" content="/assets/vanthor/social/og-1200x630.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Vanthor — The Unified AI Operating Platform">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Vanthor Remote">
+<meta name="twitter:description" content="Intelligence. Under Your Command.">
+<meta name="twitter:image" content="/assets/vanthor/social/og-1200x630.png">
+<title>Vanthor Remote — paired device</title>
 <link rel="manifest" href="/remote/manifest.webmanifest">
-<link rel="icon" href="/assets/brand/favicon-32.png">
-<link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon-180.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/vanthor/favicon/favicon-32.png">
+<link rel="icon" href="/assets/vanthor/favicon/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" sizes="180x180" href="/assets/vanthor/app-icons/pwa/apple-touch-icon-180.png">
 <link rel="stylesheet" href="/remote/style.css">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="topbar">
-  <div class="brand"><span class="brand-mark" aria-hidden="true">S</span><span>Shall <b>Remote</b></span></div>
+  <div class="brand"><span class="brand-mark" aria-hidden="true">V</span><span>Vanthor <b>Remote</b></span></div>
   <span id="conn-badge" class="badge badge-idle" role="status" aria-live="polite">Checking…</span>
 </header>
 <div id="offline-banner" class="banner" role="status" hidden>Offline — commands stay on this device and are never shown as executed.</div>
@@ -159,7 +178,7 @@
     </section>
   </section>
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
-  <noscript><p class="card">Shall Remote needs JavaScript to talk to the local desktop runtime.</p></noscript>
+  <noscript><p class="card">Vanthor Remote needs JavaScript to talk to the local desktop runtime.</p></noscript>
 </main>
 <script src="/remote/app.js" defer></script>
 </body>

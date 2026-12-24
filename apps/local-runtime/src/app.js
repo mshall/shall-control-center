@@ -370,6 +370,59 @@ const REMOTE_MOBILE_PAGE_CSS = readFileSync(new URL('./remote-mobile/style.css',
 const REMOTE_MOBILE_MANIFEST = readFileSync(new URL('./remote-mobile/manifest.webmanifest', import.meta.url), 'utf8');
 const REMOTE_MOBILE_SW = readFileSync(new URL('./remote-mobile/sw.js', import.meta.url), 'utf8');
 
+// VANTHOR installable identity (PWA + social + browser icons). The visual
+// masters are owned by brand/vanthor (w702). This module only maps those
+// canonical files to public routes; it never copies or regenerates artwork.
+export const VANTHOR_IDENTITY = Object.freeze({
+  name: 'Vanthor',
+  remoteName: 'Vanthor Remote',
+  description: 'Vanthor — The Unified AI Operating Platform',
+  tagline: 'Intelligence. Under Your Command.',
+  colors: Object.freeze({ dark: '#141614', light: '#F4F3EF' }),
+  socialImage: '/assets/vanthor/social/og-1200x630.png',
+});
+// Public route -> canonical repository source (brand/vanthor/... -> /assets/vanthor/...).
+// `compatRoute` is an interim serving fallback until the approved w702 masters
+// land; it is never a second visual source once brand/vanthor exists.
+export const VANTHOR_ASSET_ROUTES = Object.freeze({
+  '/assets/vanthor/app-icons/pwa/icon-192.png': Object.freeze({ source: 'brand/vanthor/app-icons/pwa/icon-192.png', contentType: 'image/png', compatRoute: '/assets/brand/icon-192.png' }),
+  '/assets/vanthor/app-icons/pwa/icon-512.png': Object.freeze({ source: 'brand/vanthor/app-icons/pwa/icon-512.png', contentType: 'image/png', compatRoute: '/assets/brand/icon-512.png' }),
+  '/assets/vanthor/app-icons/pwa/maskable-192.png': Object.freeze({ source: 'brand/vanthor/app-icons/pwa/maskable-192.png', contentType: 'image/png', compatRoute: '/assets/brand/icon-maskable-192.png' }),
+  '/assets/vanthor/app-icons/pwa/maskable-512.png': Object.freeze({ source: 'brand/vanthor/app-icons/pwa/maskable-512.png', contentType: 'image/png', compatRoute: '/assets/brand/icon-maskable-512.png' }),
+  '/assets/vanthor/app-icons/pwa/apple-touch-icon-180.png': Object.freeze({ source: 'brand/vanthor/app-icons/pwa/apple-touch-icon-180.png', contentType: 'image/png', compatRoute: '/assets/brand/apple-touch-icon-180.png' }),
+  '/assets/vanthor/favicon/favicon.ico': Object.freeze({ source: 'brand/vanthor/favicon/favicon.ico', contentType: 'image/x-icon', compatRoute: '/assets/brand/favicon.ico' }),
+  '/assets/vanthor/favicon/favicon-32.png': Object.freeze({ source: 'brand/vanthor/favicon/favicon-32.png', contentType: 'image/png', compatRoute: '/assets/brand/favicon-32.png' }),
+  '/assets/vanthor/social/og-1200x630.png': Object.freeze({ source: 'brand/vanthor/social/og-1200x630.png', contentType: 'image/png', compatRoute: null }),
+});
+// Old browser asset URLs stay fetchable. They are registered below only when
+// the branding module no longer publishes the legacy route itself.
+export const VANTHOR_COMPAT_ALIASES = Object.freeze({
+  '/assets/brand/icon-192.png': '/assets/vanthor/app-icons/pwa/icon-192.png',
+  '/assets/brand/icon-512.png': '/assets/vanthor/app-icons/pwa/icon-512.png',
+  '/assets/brand/icon-maskable-192.png': '/assets/vanthor/app-icons/pwa/maskable-192.png',
+  '/assets/brand/icon-maskable-512.png': '/assets/vanthor/app-icons/pwa/maskable-512.png',
+  '/assets/brand/apple-touch-icon-180.png': '/assets/vanthor/app-icons/pwa/apple-touch-icon-180.png',
+  '/assets/brand/favicon.ico': '/assets/vanthor/favicon/favicon.ico',
+  '/assets/brand/favicon-32.png': '/assets/vanthor/favicon/favicon-32.png',
+  '/favicon.ico': '/assets/vanthor/favicon/favicon.ico',
+  '/favicon-32.png': '/assets/vanthor/favicon/favicon-32.png',
+  '/apple-touch-icon.png': '/assets/vanthor/app-icons/pwa/apple-touch-icon-180.png',
+  '/apple-touch-icon-180.png': '/assets/vanthor/app-icons/pwa/apple-touch-icon-180.png',
+  '/icon-192.png': '/assets/vanthor/app-icons/pwa/icon-192.png',
+  '/icon-512.png': '/assets/vanthor/app-icons/pwa/icon-512.png',
+  '/icon-maskable-192.png': '/assets/vanthor/app-icons/pwa/maskable-192.png',
+  '/icon-maskable-512.png': '/assets/vanthor/app-icons/pwa/maskable-512.png',
+});
+const VANTHOR_SW_ASSETS = Object.freeze([
+  '/manifest.webmanifest',
+  '/assets/vanthor/favicon/favicon-32.png',
+  '/assets/vanthor/app-icons/pwa/apple-touch-icon-180.png',
+  '/assets/vanthor/app-icons/pwa/icon-192.png',
+  '/assets/vanthor/app-icons/pwa/icon-512.png',
+  '/assets/vanthor/app-icons/pwa/maskable-192.png',
+  '/assets/vanthor/app-icons/pwa/maskable-512.png',
+]);
+
 // V6.5 plugin icons — the generated manifest is the complete allowlist.
 // Request input is only ever used as a Map key; it never reaches path.join /
 // resolve / readFile. Each manifest file is resolved once under the packaged
@@ -1363,7 +1416,7 @@ export function createApp({
     '/v3/style.css', '/v3/client.js', '/v3/experienceRoute.js', '/v3/sidebarModel.js', '/v3/workspaceTree.js', '/v3/workspaceTreeUi.js', '/v3/settingsRegistry.js',
     '/v3/shortcuts.js', '/v3/pluginDiscover.js', '/v3/updateCenter.js', '/v3/logoMotion.js', ...RICH_RESPONSE_STATIC_PATHS,
     '/game/icon.svg', '/game/icon-192.png', '/game/icon-512.png',
-    ...branding.assets.keys(), ...gameReference.files.keys(),
+    ...branding.assets.keys(), ...Object.keys(VANTHOR_ASSET_ROUTES), ...Object.keys(VANTHOR_COMPAT_ALIASES), ...gameReference.files.keys(),
   ]);
   // The DB account of the legacy bootstrap owner is the instance owner account.
   // Never derived from a request field; the auth callback only links identities
@@ -16125,26 +16178,53 @@ export function createApp({
     return c.body(icon.bytes, 200, headers);
   });
   app.get('/manifest.webmanifest', (c) => c.json({
-    name: brand.appName,
-    short_name: brand.appName,
-    description: brand.tagline,
+    id: '/',
+    name: VANTHOR_IDENTITY.name,
+    short_name: VANTHOR_IDENTITY.name,
+    description: VANTHOR_IDENTITY.description,
+    tagline: VANTHOR_IDENTITY.tagline,
+    lang: 'en',
+    dir: 'ltr',
     start_url: '/',
     display: 'standalone',
-    background_color: brand.colors.light.background,
-    theme_color: brand.colors.light.accent,
+    background_color: VANTHOR_IDENTITY.colors.light,
+    theme_color: VANTHOR_IDENTITY.colors.dark,
     icons: [
-      { src: '/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
-      { src: '/assets/brand/favicon-32.png', sizes: '32x32', type: 'image/png' },
-      { src: '/assets/brand/apple-touch-icon-180.png', sizes: '180x180', type: 'image/png' },
-      { src: '/assets/brand/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
-      { src: '/assets/brand/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
-      { src: '/assets/brand/icon-maskable-192.png', sizes: '192x192', type: 'image/png', purpose: 'maskable' },
-      { src: '/assets/brand/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+      { src: '/assets/vanthor/favicon/favicon-32.png', sizes: '32x32', type: 'image/png', purpose: 'any' },
+      { src: '/assets/vanthor/app-icons/pwa/apple-touch-icon-180.png', sizes: '180x180', type: 'image/png', purpose: 'any' },
+      { src: '/assets/vanthor/app-icons/pwa/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+      { src: '/assets/vanthor/app-icons/pwa/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+      { src: '/assets/vanthor/app-icons/pwa/maskable-192.png', sizes: '192x192', type: 'image/png', purpose: 'maskable' },
+      { src: '/assets/vanthor/app-icons/pwa/maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
     ],
   }));
 
+  // VANTHOR canonical installable identity assets (brand/vanthor masters).
+  // The map key is the only URL input; no request path ever reaches the fs.
+  const serveVanthorAsset = (c, route) => {
+    const asset = VANTHOR_ASSET_ROUTES[route];
+    if (!asset) return c.json({ error: 'not found' }, 404);
+    let bytes = null;
+    try {
+      const absolute = resolve(SOURCE_ROOT, asset.source);
+      if (statSync(absolute).isFile()) bytes = readFileSync(absolute);
+    } catch { /* approved master not generated yet — fall through to compat */ }
+    if (!bytes && asset.compatRoute) bytes = branding.assets.get(asset.compatRoute)?.bytes ?? null;
+    if (!bytes) return c.json({ error: 'not found' }, 404);
+    return c.body(bytes, 200, { 'content-type': asset.contentType, 'cache-control': 'no-cache' });
+  };
+  // Legacy icon URLs are compatibility aliases to the VANTHOR artwork. They
+  // are registered before the branding module's route loop: Hono matches the
+  // first registered route, so old bookmarks/embeds never show pre-rename
+  // icons. SVG logos and /icon.svg stay owned by the branding module.
+  for (const [legacyRoute, canonicalRoute] of Object.entries(VANTHOR_COMPAT_ALIASES)) {
+    app.get(legacyRoute, (c) => serveVanthorAsset(c, canonicalRoute));
+  }
   for (const [route, asset] of branding.assets) {
     app.get(route, (c) => c.body(asset.bytes, 200, { 'content-type': asset.contentType, 'cache-control': 'no-cache' }));
+  }
+  for (const route of Object.keys(VANTHOR_ASSET_ROUTES)) {
+    app.get(route, (c) => serveVanthorAsset(c, route));
   }
   // Locally exported minimal Godot Web scaffold artifacts (data dir only; no path traversal).
   app.get('/godot-web/:gameId/:file', (c) => {
@@ -16163,14 +16243,14 @@ export function createApp({
     app.get(route, (c) => c.body(asset.bytes, 200, { 'content-type': asset.contentType, 'cache-control': 'no-cache' }));
   }
 
-  app.get('/sw.js', (c) => c.text(`// Shall Control Center service worker — offline fallback, NETWORK-FIRST.
+  app.get('/sw.js', (c) => c.text(`// Vanthor service worker — offline fallback, NETWORK-FIRST.
 // The shell must never serve a stale UI: pages always try the network first and
 // fall back to cache only when offline. Bump CACHE on every shell change.
-const CACHE = 'shall-shell-v6-brand-53B-icons';
-const ASSETS = ['/manifest.webmanifest', '/icon.svg', '/assets/brand/favicon-32.png', '/assets/brand/apple-touch-icon-180.png', '/assets/brand/icon-192.png', '/assets/brand/icon-512.png', '/assets/brand/icon-maskable-192.png', '/assets/brand/icon-maskable-512.png'];
+const CACHE = 'vanthor-shell-v7-brand';
+const ASSETS = ${JSON.stringify(VANTHOR_SW_ASSETS)};
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS))); self.skipWaiting(); });
 self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith('shall-shell-') && k !== CACHE).map((k) => caches.delete(k)))).then(() => clients.claim()));
+  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => (k.startsWith('shall-shell-') || k.startsWith('vanthor-shell-')) && k !== CACHE).map((k) => caches.delete(k)))).then(() => clients.claim()));
 });
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);

@@ -277,8 +277,8 @@
     },
     {
       "path": "apps/local-runtime/src/app.js",
-      "bytes": 1004369,
-      "sha256": "6fee0feff7844616b10e0c5c22e8e1a966ea8f0a3ff44d0483d9bf4d2e6920e9"
+      "bytes": 1009925,
+      "sha256": "b6aedd4e1a45196cd9d3d31677bc953d749a714a427425a30ba42b25321b79ea"
     },
     {
       "path": "packages/shall-execute/test/runWatchdog.quotaRetry.test.js",
@@ -293,12 +293,12 @@
     {
       "path": "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
       "bytes": 106337,
-      "sha256": "48acc055b4a4198ef984761c24dad2115145d32030484008d47234a69732f1df"
+      "sha256": "c653475edd4d303b849dddcb95edac16485ed206179f93a13c295bdb17b5e687"
     },
     {
       "path": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
-      "bytes": 75394,
-      "sha256": "db6fee2a57ec47dbf7c618c9eabe561ddc76a2e00131ca19c4dafc4ed42c4f11"
+      "bytes": 76342,
+      "sha256": "92f665dbd1be1fbcad9f1070144fedee6c01031181a029caa5a418587c4e715e"
     },
     {
       "path": "docs/implementation/workstreams/v10-r05-additional-fault-evidence.md",
@@ -313,7 +313,7 @@
     {
       "path": "apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js",
       "bytes": 88645,
-      "sha256": "163f57c85259b7ed51d8347fd6359eb25e83410d9d4c24406af6f8fbe8d58f0d"
+      "sha256": "1f294347596d71ff3d9825db810679a9ad4abc69b2f6c2ebca57a92eebc521a4"
     },
     {
       "path": "docs/implementation/workstreams/v10-r05-watchdog-quota-validation.md",
@@ -1101,8 +1101,8 @@
           "sha256": "b364e7870e70419e47bdcced0e05e4d54b342349a8bead37eaf83fee4faac185"
         },
         "after": {
-          "bytes": 1004369,
-          "sha256": "6fee0feff7844616b10e0c5c22e8e1a966ea8f0a3ff44d0483d9bf4d2e6920e9"
+          "bytes": 1009925,
+          "sha256": "b6aedd4e1a45196cd9d3d31677bc953d749a714a427425a30ba42b25321b79ea"
         }
       },
       {
@@ -1113,7 +1113,7 @@
         },
         "after": {
           "bytes": 106337,
-          "sha256": "48acc055b4a4198ef984761c24dad2115145d32030484008d47234a69732f1df"
+          "sha256": "c653475edd4d303b849dddcb95edac16485ed206179f93a13c295bdb17b5e687"
         }
       },
       {
@@ -1123,8 +1123,8 @@
           "sha256": "4c5e9fd446c582af64ebd9473eb6c36e04f48c29b13f33d540c4bc5bbe577896"
         },
         "after": {
-          "bytes": 75394,
-          "sha256": "db6fee2a57ec47dbf7c618c9eabe561ddc76a2e00131ca19c4dafc4ed42c4f11"
+          "bytes": 76342,
+          "sha256": "92f665dbd1be1fbcad9f1070144fedee6c01031181a029caa5a418587c4e715e"
         }
       },
       {
@@ -1135,7 +1135,7 @@
         },
         "after": {
           "bytes": 88645,
-          "sha256": "163f57c85259b7ed51d8347fd6359eb25e83410d9d4c24406af6f8fbe8d58f0d"
+          "sha256": "1f294347596d71ff3d9825db810679a9ad4abc69b2f6c2ebca57a92eebc521a4"
         }
       }
     ],
@@ -1234,6 +1234,26 @@
       "worktree": ".worktrees/worker-678-current-pins",
       "baseCommit": "4a70983db5efd73e6de5e7ee4fa19740ddacfe2e",
       "reason": "Re-pinned the current W617 refresh block in place after the marketplace/commercial integration changed app.js 16284→16290 lines / 1004096→1004369 bytes and cascaded through R05 tests/evidence; prior W627/W678Final after values preserved; facts, counts, digests and fail verdict unchanged.",
+      "changedPaths": [
+        "apps/local-runtime/src/app.js",
+        "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+        "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+        "apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js"
+      ],
+      "changedAfterPaths": [
+        "apps/local-runtime/src/app.js",
+        "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+        "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+        "apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js"
+      ]
+    },
+    "reconciledByW678VanthorRebrand": {
+      "by": "w678-current-pins-vanthor-rebrand",
+      "task": "CURRENT-PINS-UX",
+      "branch": "swarm/current-validation-pins-ux",
+      "worktree": ".worktrees/worker-678-current-pins",
+      "baseCommit": "d60fef1ed2d3c5766842548502f9ae2cc90a9ebc",
+      "reason": "Re-pinned the current W617 refresh block in place after the Vanthor rebrand integration changed app.js 16290→16370 lines / 1004369→1009925 bytes / 6fee0fef→b6aedd4e and cascaded through R05 tests/evidence; prior W627/W678Final/W678Marketplace after values preserved; facts, counts, digests and fail verdict unchanged.",
       "changedPaths": [
         "apps/local-runtime/src/app.js",
         "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",

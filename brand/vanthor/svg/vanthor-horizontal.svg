@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 84" role="img" aria-labelledby="vanthor-horizontal-title">
+  <title id="vanthor-horizontal-title">Vanthor</title>
+  <g fill="currentColor">
+    <rect x="2" y="2" width="38" height="38" rx="19"/>
+    <rect x="44" y="2" width="38" height="38" rx="19"/>
+    <rect x="2" y="44" width="38" height="38" rx="19"/>
+    <path d="M44 44 H82 V63 A19 19 0 0 1 44 63 Z"/>
+  </g>
+  <g transform="translate(76 -92)" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M32 123 L43 145 L54 123"/>
+    <path d="M62 145 L73 123 L84 145"/>
+    <path d="M66 137 H80"/>
+    <path d="M94 145 V123 L113 145 V123"/>
+    <path d="M123 123 H145"/>
+    <path d="M134 123 V145"/>
+    <path d="M155 123 V145"/>
+    <path d="M174 123 V145"/>
+    <path d="M155 134 H174"/>
+    <rect x="185" y="123" width="19" height="22" rx="7"/>
+    <path d="M215 145 V123 H227 Q237 123 237 130 Q237 137 227 137 H215"/>
+    <path d="M226 137 L237 145"/>
+  </g>
+</svg>

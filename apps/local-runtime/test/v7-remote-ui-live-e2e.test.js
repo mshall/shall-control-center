@@ -381,7 +381,7 @@ test('V7 Remote Control UI live E2E — real Chromium + temp runtime + loopback 
       const text = await res.text();
       return {
         status: res.status,
-        hasTitle: text.includes('<title>Shall Remote — paired device</title>'),
+        hasTitle: text.includes('<title>Vanthor Remote — paired device</title>'),
         hasPairForm: text.includes('id="pair-form"'),
       };
     });

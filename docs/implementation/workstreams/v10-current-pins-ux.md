@@ -434,3 +434,138 @@ pending / 0/18 independent unchanged. No live H08 browser re-run performed.
 | local pipeline + workflow + ledger + r01 | 56 tests · 55 pass · 0 fail · 1 skip (after R01 refresh) |
 
 No failures remain; no product logic edits, no push. R01 gate stays blocked / releaseReady:false.
+
+
+## 12. W678MarketplaceQuickActions v3-client pin refresh at 246d1bcb
+
+Integration 246d1bcb = main 6318ee6f + w701 marketplace quick actions + sidebar roving tab-stop
+scope. **v3-client** is now **33,929 lines / 2,879,345 bytes / SHA-256
+`5cbff0c1ebef8a865d553f2c727fa80ce54bdebb24bc0a2959b0d44f56e9ce75`** (was 33,892 / 2,877,143 /
+`e2399455…`). `sidebarModel.js` changed too (23+ lines; roving tab-stop scope) but is not a pinned
+input; the w701 + v65 a11y/rtl/sidebar/quick-actions tests pass unmodified. app.js unchanged
+16,290 / 1,004,369 / `6fee0fef…`; Help source unchanged 622,186 B / `b424d19d…` v1.4.6 (sealed pin
+`cda7202d…`); H08 inventory hash `5b275cfa…` unchanged, counts 1039/997/42/95.96% RED / 164
+triggers, hook table 384/132/176, reviewed:false / 18 critical pending / 0/18 independent
+unchanged. No live H08 browser re-run performed.
+
+- H08 validation evidence: `pinnedInputs.v3ClientSha256` `e2399455…` → `5cbff0c1…`; added
+  `pinRefreshW678MarketplaceQuickActions` (by `w678-current-pins-quick-actions`, task
+  `CURRENT-PINS-UX`, baseCommit `246d1bcb…`, `changedPins: ['v3ClientSha256']`, before
+  33,892 / 2,877,143 / `e2399455…`, after 33,929 / 2,879,345 / `5cbff0c1…`,
+  `helpContentEdited:false`, `noUiHookChanges:true`, `h08InventoryUnchanged:true`,
+  `noGoClaimed:true`) and `verdict.pinsRefreshedByW678MarketplaceQuickActions`.
+  All prior blocks (W678 … W678MarketplaceUi) stay frozen.
+- Six test files re-pinned: `v10-h08-help-ui-inventory-validation`, `v10-help-new-ui-triggers`,
+  `v10-help-pwr-v145-independent`, `v7-help-pwr-v144`, `v10-qa01-faultlab-wiring-independent-audit`,
+  `v10-qa01-permission-rehearsal-wiring-independent-audit`; previous W678MarketplaceUi block kept
+  historical and asserted != live; new W678MarketplaceQuickActions block asserted end-to-end.
+  No app.js/R05/ledger evidence change.
+- R01 real-source manifest regenerated once from the final candidate after this doc's commit
+  (`--channel stable`); gate stays blocked / releaseReady:false; R01 manifest test 6/6 pass.
+
+### Verification at 246d1bcb (targeted, keychain-free)
+
+| Check | Result |
+|---|---:|
+| Modified-file focused (6 test files) | 67 tests · 66 pass · 0 fail · 1 opt-in skip |
+| All 5 integration-range changed test files | 37 tests · 36 pass · 0 fail · 1 skip |
+| Help + H08 | 143 tests · 135 pass · 0 fail · 8 skip |
+| QA01 | 91 tests · 91 pass · 0 fail |
+| UX | 96 tests · 91 pass · 0 fail · 5 skip |
+| Broad `*validation*.test.js` | 638 tests · 615 pass · 0 fail · 23 skip |
+| `*independent*` + `*audit*` | 362 tests · 356 pass · 0 fail · 6 skip |
+| R05 | 108 tests · 105 pass · 0 fail · 3 skip |
+| R02 | 216 tests · 201 pass · 0 fail · 15 skip |
+| R03 | 34 tests · 34 pass · 0 fail |
+| pwr/stop-control/p012/a1-06 group | 204 tests · 187 pass · 0 fail · 17 skip |
+| local pipeline + workflow + ledger + r01 | 56 tests · 55 pass · 0 fail · 1 skip (after R01 refresh) |
+
+No failures remain; no product logic edits, no push. R01 gate stays blocked / releaseReady:false.
+
+## 13. Vanthor rebrand integration pin + baseline refresh at d60fef1e
+
+Integration d60fef1e = base ceec5232 + 7 Vanthor workstreams + 2 integration test fixes. Read the
+current pins from the tree:
+- **app.js -> 16,370 lines / 1,009,925 bytes / `b6aedd4e1a45196cd9d3d31677bc953d749a714a427425a30ba42b25321b79ea`**
+  (was 16,290 / 1,004,369 / 6fee0fef…)
+- **v3-client -> 33,954 lines / 2,881,078 bytes / `aaf0c7c0623b13b8823940bb8476bd9a64b92f0020c0f624e1a8dcdb000115fc`**
+  (was 33,929 / 2,879,345 / 5cbff0c1…). This is the final sha after the authorized
+  theme-color map fix below (the pre-fix rebrand value was 43c90c26… at the same size).
+- v3-shell.js / brand.js / v3-style.css / logoMotion.js / server.js / shell.js also changed by the
+  rebrand; Help source is unchanged (622,186 B / b424d19d… v1.4.6, sealed cda7202d…), H08 inventory
+  hash 5b275cfa… and counts 1039/997/42/95.96% RED/164, hook table 384/132/176, reviewed:false /
+  18 / 0-of-18 unchanged (no live H08 browser rerun).
+- **Token audit baseline (SW-422 independent):** raw-hex occurrences 143→181, unique 111→115,
+  lines 110→140, in-theme 130→168, in-theme unique 102→106; outside-theme 13/13/7 unchanged;
+  client 52/41/23 unchanged. This matches the w703 conformance baseline of 181/168.
+- **UX responsive-shell independent audit:** rebased to the Vanthor CSS. The appended V10 block is
+  still the exact tail; the rebranded prefix hash is
+  `fb53a9b06954d3fe534d70e49f79dd2231765fd7e224605da76dcb774b9f364f` (historical 11f90 base hash
+  4d5da520… kept). Raw-hex 181 (was 143) and custom-property definitions 316 (was 286) are pinned;
+  the Vanthor palette accounts for +38 hex and +30 properties. theme-color metas are the two
+  `media=(prefers-color-scheme)` light `#F4F3EF` / dark `#141614` tags, and the inline bootstrap
+  and client applyTheme both use the same map (midnight #0b1020 / high-contrast #000000 preserved).
+
+### Authorized source fixes (kept minimal; no masking)
+
+1. `packages/shall-product/src/releaseProvenance.js` `RELEASE_CHANNEL_PLAN` appNames match the
+   canonical Vanthor channel labels: stable `Vanthor`, development `Vanthor Dev`, beta
+   `Vanthor Beta`; ids/bundle/profile/port untouched. Tests asserting the old literals updated
+   (beta-channel validation/beta-channel/runtime).
+2. `apps/local-runtime/src/v3-client.js` `applyTheme` theme-color map aligned to the inline v3-shell
+   bootstrap: `midnight #0b1020`, `high-contrast #000000`, `dark #141614`, light `#F4F3EF`.
+   Old `#171512/#f6f2eb` literals removed. This is why the final v3 sha is aaf0c7c0….
+3. `scripts/build-windows-portable.mjs` `stageWindowsPackage` now also removes
+   `brand/vanthor/app-icons/macos` (alongside legacy `brand/shall-53B/derivatives/macos`) so the
+   Windows payload contains no macOS-only artifact. No other staging script needed the new path.
+4. `v10-ux-responsive-shell-independent-audit.test.js` rebased as described above; behavioral
+   assertions retained and historical 11f90 constants/hashes preserved.
+5. `v10-r02-disposable-restore-rehearsal.test.js`: `sourceFilesReferencingEitherModule` now includes
+   `vanthorDataCompat.js` (compat inventory text references only; no import/wiring change).
+
+### Pin/evidence refresh
+
+- app.js numeric/sha pins: 16290→16370, 16291→16371 (line gates), 1004369→1009925,
+  6fee0fef→b6aedd4e across the 23 affected test files and the build-observation, graph, R05,
+  ledger and v146 evidence.
+- H08 validation evidence: pinnedInputs.v3ClientSha256 → aaf0c7c0…; added
+  `pinRefreshW678VanthorRebrand` / verdict `pinsRefreshedByW678VanthorRebrand` (before 5cbff0c1…,
+  after aaf0c7c0…, bytes 2881078, lines 33954); all prior blocks frozen.
+- six Help/QA01 pin tests re-pinned: v10-h08-help-ui-inventory-validation, v10-help-new-ui-triggers,
+  v10-help-pwr-v145-independent, v7-help-pwr-v144, both QA01 independent audits. Previous
+  W678QuickActions block kept historical; new W678VanthorRebrand block asserted end-to-end.
+  v7-help-pwr-v146 evidence domHooks.appJs -> 16370 / 1009925 / b6aedd4e.
+- R05 chain: w417/w434/w436/w480/w560/w570/w573 current fingerprints re-pinned for app.js plus the
+  changed test/evidence bytes (W617 blocks in place; W627/W678Final/W678Marketplace after values
+  preserved via reconciledByW678VanthorRebrand; sealed plan/report digests, counts and fail verdicts
+  unchanged). w570/w573 test HISTORICAL_PINS updated.
+- Ledger accuracy audit: 3/11 R05 evidence inputs refreshed; added
+  `inputPinRefreshW678VanthorRebrand`; ledger validation chains W632→W678Final→W678Marketplace→
+  W678VanthorRebrand→current; newFilesSha256 for the ledger validation test updated. Ledger rows
+  unchanged (70 rows · 66 FIXED_VERIFIED / 4 PARTIAL / 0 OPEN).
+- R02 w683 independent audit doc line pin updated (16290→16370) in
+  v10-r02-w683-f1-proactive-restore-failsafe.md. v7-p010 runtime/build observation evidence
+  underTest (appJsSha256/appJsBytes/appJsLines, releaseProvenanceCoreSha256 because of fix 1,
+  w549TestSha256, thisValidationTestSha256) refreshed with reconciledByW678VanthorRebrand; graph
+  evidence observed.source.appLines/baseSourceDigests + W617 digest refreshed with the same block.
+- R01 regenerated once from this candidate after the doc commit.
+
+### Verification at d60fef1e + fixes (targeted, keychain-free)
+
+| Check | Result |
+|---|---:|
+| Broad `*validation*.test.js` | 638 tests · 615 pass · 0 fail · 23 skip |
+| `*independent*` + `*audit*` | 362 tests · 356 pass · 0 fail · 6 skip |
+| Help + H08 | 143 tests · 135 pass · 0 fail · 8 skip |
+| QA01 | 91 tests · 91 pass · 0 fail |
+| UX | 96 tests · 91 pass · 0 fail · 5 skip |
+| R05 | 108 tests · 105 pass · 0 fail · 3 skip |
+| R02 | 216 tests · 201 pass · 0 fail · 15 skip |
+| R03 | 34 tests · 34 pass · 0 fail |
+| pwr/stop-control/p012/a1-06 group | 204 tests · 187 pass · 0 fail · 17 skip |
+| All 36 rebrand-range changed test files | 307 tests · 300 pass · 0 fail · 7 skip |
+| releaseProvenance package | 34 tests · 34 pass |
+| Windows staging referenced tests | 41 tests · 40 pass · 0 fail · 1 skip |
+| local pipeline + workflow + ledger + r01 | 57 tests · 56 pass · 0 fail · 1 skip (after R01 refresh) |
+
+No residual failures after these fixes. No push; the worktree-local untracked node_modules remained.

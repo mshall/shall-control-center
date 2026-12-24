@@ -29,13 +29,13 @@
     "runtimeBuildInfoSha256": "f1ab1e3e312ddaebdd54a4fdebd0a871d4a3c5b6a017536851a5757bebb267a9",
     "releaseProvenanceAdapterSha256": "6b4785d19263f76307c3115db6557637e352d0f1a72f513eff98f0325ac09b2f",
     "releaseRouteSha256": "1a256ce52921164cb062bcae352bb6da477eba481304476e1fdb314a5a447bd7",
-    "appJsSha256": "6fee0feff7844616b10e0c5c22e8e1a966ea8f0a3ff44d0483d9bf4d2e6920e9",
-    "appJsBytes": 1004369,
-    "appJsLines": 16284,
-    "releaseProvenanceCoreSha256": "c1e6acb265d8ddf93314ddb953378ace80409c714f3fe96b13e44f412cee88d8",
-    "w549TestSha256": "51d04c86cd4804f52a64bbc71318cc64070718cb5b89ec394e9f52cb10d3d36e",
+    "appJsSha256": "b6aedd4e1a45196cd9d3d31677bc953d749a714a427425a30ba42b25321b79ea",
+    "appJsBytes": 1009925,
+    "appJsLines": 16370,
+    "releaseProvenanceCoreSha256": "7a935ecb0a0dacbd96f385becb43efe068c6e5153d7df930192ed93947d0e279",
+    "w549TestSha256": "8a1973f0152ce18582f38449f78b39fef160131c72ca08cd4558d1e18db48b7c",
     "w549DocSha256": "2de513580cce78f2586630c3025d8976fb9cecaaf0529030c26f442d24a30784",
-    "thisValidationTestSha256": "9debdde2bfd84fe8efeabaf23683ceb9d87ba23bd614ec6a21ec5b80ff708b55",
+    "thisValidationTestSha256": "58077ef8782a11565f44a85c94be41bb9854858c6c5c3889833adaed82e7fae8",
     "thisValidationDocSha256": "0136741f34b1ad9f75c62709f24c339bf20b6a28353b9a4755482d9dfaaac92f",
     "preFixAdapterSha256": "70b073d996a28ea9a306feec2a10eb327e98b47dd1fba74373536a0f21e0d336",
     "preFixRouteSha256": "643ba203518963ef2e78af82516446f3103e673ae364ac31c91db5c937eddd9e",
@@ -408,32 +408,32 @@
         "field": "appJsSha256",
         "path": "apps/local-runtime/src/app.js",
         "before": "b364e7870e70419e47bdcced0e05e4d54b342349a8bead37eaf83fee4faac185",
-        "after": "6fee0feff7844616b10e0c5c22e8e1a966ea8f0a3ff44d0483d9bf4d2e6920e9",
+        "after": "b6aedd4e1a45196cd9d3d31677bc953d749a714a427425a30ba42b25321b79ea",
         "priorAfterAtW617": "4aa56885b82d037a95a74b84209a944c89b5ec6cee5e81a9c6929dd230142d52"
       },
       {
         "field": "releaseProvenanceCoreSha256",
         "path": "packages/shall-product/src/releaseProvenance.js",
         "before": "b279b6637c5cdd8a23242373a9ec0df7e7ddb5deae82b1b8b763a5a47261ba17",
-        "after": "c1e6acb265d8ddf93314ddb953378ace80409c714f3fe96b13e44f412cee88d8"
+        "after": "7a935ecb0a0dacbd96f385becb43efe068c6e5153d7df930192ed93947d0e279"
       },
       {
         "field": "w549TestSha256",
         "path": "apps/local-runtime/test/v7-p010-release-runtime-build-observation.test.js",
         "before": "e95eee68f39ee98644837e1147438ffc250a85e353f4adc1e3435f1f278238a5",
-        "after": "51d04c86cd4804f52a64bbc71318cc64070718cb5b89ec394e9f52cb10d3d36e"
+        "after": "8a1973f0152ce18582f38449f78b39fef160131c72ca08cd4558d1e18db48b7c"
       },
       {
         "field": "thisValidationTestSha256",
         "path": "apps/local-runtime/test/v7-p010-release-runtime-build-observation-validation.test.js",
         "before": "2a703a79c2f4ba9047ab21753180b41d67603f8c7b3f940f00d58a8e2122083f",
-        "after": "9debdde2bfd84fe8efeabaf23683ceb9d87ba23bd614ec6a21ec5b80ff708b55",
+        "after": "58077ef8782a11565f44a85c94be41bb9854858c6c5c3889833adaed82e7fae8",
         "priorAfterAtW617": "71b8079d33728ee2547a214e5d09aa979459ba3c4396715c543aaa30a63b4bcc"
       }
     ],
     "appJsBytesBefore": 1001927,
-    "appJsBytesAfter": 1003465,
-    "appJsLines": 16284,
+    "appJsBytesAfter": 1009925,
+    "appJsLines": 16370,
     "testsUnchanged": true,
     "findingsChanged": false,
     "countsChanged": false,
@@ -473,6 +473,14 @@
       "worktree": ".worktrees/worker-678-current-pins",
       "baseCommit": "4a70983db5efd73e6de5e7ee4fa19740ddacfe2e",
       "reason": "Re-pinned the current W617 underTest snapshot after the marketplace/commercial integration changed app.js 1004096→1004369 bytes and 16284→16290 lines and this validation test changed. 14 tests, findings, checks, counts and verdict unchanged."
+    },
+    "reconciledByW678VanthorRebrand": {
+      "by": "w678-current-pins-vanthor-rebrand",
+      "task": "CURRENT-PINS-UX",
+      "branch": "swarm/current-validation-pins-ux",
+      "worktree": ".worktrees/worker-678-current-pins",
+      "baseCommit": "d60fef1ed2d3c5766842548502f9ae2cc90a9ebc",
+      "reason": "Re-pinned the current underTest snapshot after the Vanthor rebrand integration changed app.js to 16370 lines / 1009925 bytes / b6aedd4e..., and after the rebrand follow-up source fixes changed releaseProvenance.js channel-plan appNames and (for the validation test only) the refreshed numeric pins. Findings, checks, counts and verdict unchanged."
     }
   }
 }
