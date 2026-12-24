@@ -1,6 +1,6 @@
-# Shall Marketplace — navigation entry decision memo (Phase 1 slice 3)
+# Vanthor Marketplace — navigation entry decision memo (Phase 1 slice 3)
 
-Status: DECISION NEEDED (owner DeepSeek; default proposal below). Evidence: CODE-READ shall-control-center main `2149ee09`.
+Status: DECISION NEEDED (owner DeepSeek; default proposal below). Evidence: CODE-READ `mshall/vanthor` main `2149ee09`.
 
 ## Facts
 - `apps/local-runtime/src/experienceRoute.js` exports a frozen `EXPERIENCES = ['chat','code','game']`, `EXPERIENCE_META`, `EXPERIENCE_HOME_VIEW`, and is consumed throughout `sidebarModel.js` (1412 lines) and the experience routing/normalize code (EXPERIENCES iterated in ~6 places) plus tests that assume exactly 3.

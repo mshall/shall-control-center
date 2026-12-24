@@ -4,7 +4,7 @@
 
 ## 1. P0 scope and precedence
 
-- Only `mshall/shall-control-center`. **Kiorly has absolute priority on local and hosted resources; no Kiorly access, code, settings, accounts or patient data.**
+- Only `mshall/vanthor` (formerly `mshall/shall-control-center`). **Kiorly has absolute priority on local and hosted resources; no Kiorly access, code, settings, accounts or patient data.**
 - Preserve FR-01, existing safety stops and zero spend. No new credentials, live account/device actions, system/network changes, deployment, publication, releases or tags.
 - Keychain STOP remains: **no full macOS suite, secure-store prompts, or indirect access by workers**; only verified Keychain-free targeted native tests until cleared; synthetic disposable profiles only.
 - Propagate this steer into every worker prompt and handoff; preserve local history and unfinished work.

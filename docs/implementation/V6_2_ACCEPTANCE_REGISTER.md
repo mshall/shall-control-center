@@ -1,4 +1,4 @@
-# Shall Control Center V6.2 — Acceptance Register
+# Vanthor V6.2 — Acceptance Register
 
 Baseline: branch `maturation/safety-foundation-2026-12-21`, HEAD `57cd51b`. Statuses follow the V6.2 brief; proof means observed test/UI/evidence, not documentation or builds alone.
 

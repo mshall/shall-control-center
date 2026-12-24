@@ -1,4 +1,4 @@
-# Shall Control Center — unified product architecture (V5 + V6.0)
+# Vanthor — unified product architecture (V5 + V6.0)
 
 ## One platform, three experiences
 

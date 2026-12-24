@@ -9,7 +9,7 @@
 | 2026-11-26 | Cezar cloned & source-inspected (0.21.0, MIT, c5385ca4) | `docs/evaluation/OPEN_SOURCE_EVALUATION.md` |
 | 2026-11-26 | ADR-001..004 (foundation, stack, mode order, zero-spend) | `docs/implementation/ARCHITECTURE_DECISIONS.md` |
 | 2026-11-26 | Vendored Cezar 0.21.0 as pinned submodule (c5385ca4) | `.gitmodules`, `NOTICE` |
-| 2026-11-26 | Private GitHub repo created + pushed | https://github.com/mshall/shall-control-center (private) |
+| 2026-11-26 | Private GitHub repo created + pushed | https://github.com/mshall/vanthor (private; originally mshall/shall-control-center) |
 | 2026-11-26 | User-space gh CLI 2.106.0 (no admin) authenticated as mshall (repo scope) | `gh auth status` |
 | 2026-11-26 | Cezar deps installed (537 pkgs), `npm run build` ✅ (1817 files, web/dist present) | build log |
 | 2026-11-26 | Phase 4 smoke: dev server cockpit HTTP 200 at :4321, health API live, provider discovery ran | curl evidence (server stopped after verification) |
@@ -36,7 +36,7 @@
 | 2026-11-26 | Command Center v1: TipTap composer, classification-guarded initiative submission, PWA (manifest + service worker + icon) — live curl verified | `apps/local-runtime` |
 | 2026-11-26 | Provider eligibility: codex verified (ChatGPT login + unattended exec probe → READY); claude login incomplete; recorded in providers table | `providers.eligibility_json`, BLOCKERS.md BLK-003 |
 | 2026-11-26 | shall-knowledge: §87 context packages, lineage versioning, verified-only evidence, portable export/import with integrity — 6/6 tests; runtime knowledge API — 11/11 runtime tests | `packages/shall-knowledge` |
-| 2026-11-26 | Shall Control Center's own context package seeded from real repo docs (6 categories verified) | `scripts/seed-knowledge.mjs` |
+| 2026-11-26 | Vanthor's own context package seeded from real repo docs (6 categories verified) | `scripts/seed-knowledge.mjs` |
 | 2026-11-26 | shall-flow: guarded Kanban transitions (evidence gates, reopen rules, no silent jumps) + runtime flow API — 5/5 + 12/12 tests | `packages/shall-flow` |
 | 2026-11-26 | shall-execute: 3-gate dispatch (classification → provider eligibility → spending), durable checkpoints with output hash; real codex run executed in test — 6/6 + runtime 13/13 | `packages/shall-execute` |
 | 2026-11-26 | Onboarding status API + shell checklist (verified evidence per item) — live: complete=true | `apps/local-runtime` |

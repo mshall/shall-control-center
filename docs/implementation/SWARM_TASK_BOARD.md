@@ -1,4 +1,4 @@
-# Shall Control Center — Shared Swarm Task & Dependency Board
+# Vanthor — Shared Swarm Task & Dependency Board
 
 **Owner/Lead coordinator:** Lead agent · **Active goal:** `goal-598fc364-edae-4346-adb4-4cc2e2ba2281` revision 18 · **Governing directives:** V7.1–V8.0, Agent Studio V8.1–V8.5 (G0–G6), V9–V10 final scope (FR-01 freeze), V10 Help & Release (H01–H08 / R01–R08).
 **Concurrency strategy:** owner directive requests up to 20 concurrent workers. Harness reports **Subagent capacity limit = 8**. We keep **8/8 active** where safe; requested target **8 / 20**, harness ceiling **8 / 8**. Do not bypass limits or incur spend. On each completion, capture handoff, review/merge or return, immediately refill a free slot with next independent ready task.

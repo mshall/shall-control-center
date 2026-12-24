@@ -1,4 +1,4 @@
-# Shall Control Center V6.0 — mandatory acceptance register
+# Vanthor V6.0 — mandatory acceptance register
 
 All 35 V6 end-to-end tests are tracked here. Current statuses are honest.
 CP-097 delivers a playable web reference slice; native engine/mobile/store and

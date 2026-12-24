@@ -1,4 +1,4 @@
-# Shall Control Center V6.4 — Native macOS, Google sign-in and private user workspaces
+# Vanthor V6.4 — Native macOS, Google sign-in and private user workspaces
 
 **Status:** active program merged at integration `f5e00a6` (after CP-199), branch `maturation/safety-foundation-2026-12-21`. V6.4 supersedes the single-owner runtime assumption; compatible V2–V6.3 work, owner data and ongoing workers are preserved. Private paths/prompt text are excluded from this distributable summary.
 

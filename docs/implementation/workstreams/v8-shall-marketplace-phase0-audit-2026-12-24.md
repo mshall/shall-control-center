@@ -1,6 +1,6 @@
-# Shall Marketplace — Phase 0 audit and roadmap (2026-12-24)
+# Vanthor Marketplace — Phase 0 audit and roadmap (2026-12-24)
 
-Owner: DeepSeek (Shall Control Center is DeepSeek-owned). Status: Phase 0 audit DRAFT — no code, no provider calls. Evidence label: CODE-READ on shall-control-center main `e5c0628d` + the creative-integrations completion report (24 Dec 2026, 17:47 GST, 6/6 MCP verified live).
+Owner: DeepSeek (Vanthor is DeepSeek-owned). Status: Phase 0 audit DRAFT — no code, no provider calls. Evidence label: CODE-READ on `mshall/vanthor` main `e5c0628d` + the creative-integrations completion report (24 Dec 2026, 17:47 GST, 6/6 MCP verified live).
 
 ## 1. Existing infrastructure (measured in the repo)
 - Layout: `packages/shall-*` (agents, artifacts, backlog, backup, benchmarks, classification, cloud, collab, device, execute, flow, identity, inference, knowledge, model-discovery, onboard, outcomes, plugins, policy, product, providers, remote, render, router, store, workforce) + `apps/local-runtime`, `apps/remote-relay`; tests in `packages/*/test` and `apps/local-runtime/test`; CI `ci.yml`, `ci-hygiene`.
@@ -9,7 +9,7 @@ Owner: DeepSeek (Shall Control Center is DeepSeek-owned). Status: Phase 0 audit 
 - `packages/shall-knowledge` — knowledge governance module.
 - `packages/shall-artifacts`, `shall-store` — storage-related building blocks.
 - NO asset registry, NO template registry, NO MCP registry, NO skill registry, NO marketplace UI, NO download/import pipeline found in this pass.
-- Creative integrations exist at the DSH level (6/6 hosted MCP + local Skills); NOT inside Shall Control Center.
+- Creative integrations exist at the DSH level (6/6 hosted MCP + local Skills); NOT inside Vanthor.
 
 ## 2. Gaps (Phase 1–4)
 | Capability | Today | Needs |

@@ -1,4 +1,4 @@
-# Shall Control Center — V7.1 authoritative requirements crosswalk
+# Vanthor — V7.1 authoritative requirements crosswalk
 **Base:** `bba100e10d0d9fa86712e82448f02d3567ebd39d` (`bba100e`) · **Branch:** `swarm/v7-rebaseline-crosswalk` · **Worktree:** `.worktrees/worker-284-authoritative-crosswalk` · **As of:** 2026-12-23 (Asia/Dubai) · **Pass:** w284, docs-only — no test run, no new evidence created
 **Governing directive read in full (628 lines):** `Shall_V7.1_to_V8.0_Consolidated_DeepSeek_Prompt.md` (private; not copied here) · **New criteria read:** `V7_1_TO_V8_REQUIREMENTS_REGISTER.md`
 **Scope:** NEW `docs/implementation/V7_1_AUTHORITATIVE_CROSSWALK.md` only. `V7_REQUIREMENTS_REGISTER.md`, `V7_1_TO_V8_REQUIREMENTS_REGISTER.md`, the matrix, the handover, checkpoints and every V2–V6.5 register are read-only inputs and are not rewritten or re-numbered.

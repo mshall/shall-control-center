@@ -6,7 +6,7 @@ Priority order. Each item: estimate in agent-sessions. Phases per spec §160.
 1. [ ] Vendor Cezar at pinned commit c5385ca4 into `vendor/cezar` (full history, `upstream` remote)
 2. [ ] Root scaffold: README, LICENSE note, NOTICE, AGENTS.md, .gitignore, Makefile (doctor/setup/dev/test/lint/build)
 3. [ ] Git init + repo-local identity + initial commit
-4. [ ] Create private GitHub repo `mshall/shall-control-center` + push (never force-push)
+4. [ ] Create private GitHub repo `mshall/vanthor` (originally `mshall/shall-control-center`) + push (never force-push)
 5. [ ] CI skeleton: .github/workflows/ci.yml (lint, typecheck, unit tests; mock providers only)
 
 ## Next (Phase 2 — Foundational Architecture)
@@ -21,7 +21,7 @@ Priority order. Each item: estimate in agent-sessions. Phases per spec §160.
 
 ## Phase 4 — Local Runtime Vertical Slice
 12. [ ] Cezar server + web build & run at localhost:3000 on this machine
-13. [ ] Shall Control Center branding shell (name, logo, themes)
+13. [ ] Vanthor branding shell (name, logo, themes)
 14. [ ] Task create → agent execute → persist → live events → outcome record (synthetic repo)
 
 ## Later phases (5–25) — see REQUIREMENTS_REGISTER.md mapping

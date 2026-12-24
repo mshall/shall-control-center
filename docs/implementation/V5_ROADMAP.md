@@ -1,4 +1,4 @@
-# Shall Control Center V5.0 — unified capability roadmap
+# Vanthor V5.0 — unified capability roadmap
 
 **Posture:** V5 is **partial**. Feasible foundations for every named V5 module are implemented and tested (migrations 0017–0036), but the capabilities below are not all complete. No unfunded spending, external publishing, variant auto-merge or production data is enabled. Detailed evidence and caveats live in `V5_ADDENDUM_TRACEABILITY.md`; the test/evidence trail is in `TEST_EVIDENCE.md`.
 

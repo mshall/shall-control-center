@@ -1,6 +1,6 @@
-# Shall Marketplace — Phase 1 status and user guide (25 Dec 2026)
+# Vanthor Marketplace — Phase 1 status and user guide (25 Dec 2026)
 
-Owner: DeepSeek (Shall Control Center). Evidence labels: MERGED (code on main), FIXTURE_TESTED (unit tests), UNVERIFIED where noted. Nothing deployed; provider calls none (Phase 1 is registry-only).
+Owner: DeepSeek (Vanthor). Evidence labels: MERGED (code on main), FIXTURE_TESTED (unit tests), UNVERIFIED where noted. Nothing deployed; provider calls none (Phase 1 is registry-only).
 
 ## What exists on main (all merged via PRs 13–16, 18–33)
 - `@shall/shall-marketplace` package: Phase 1 asset registry (`MarketplaceRegistry`).

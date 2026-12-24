@@ -11,7 +11,7 @@ Per spec §163: no requirement is "passed" without evidence. Status: ⬜ pending
 | Foundation | Cezar evaluated | ✅ | docs/evaluation/OPEN_SOURCE_EVALUATION.md |
 | Foundation | Architecture justified | ✅ | docs/implementation/ARCHITECTURE_DECISIONS.md ADR-001 |
 | Foundation | Licensing preserved | ✅ | MIT verified in vendor/cezar-eval/LICENSE; NOTICE pending in repo root |
-| Foundation | Private repository created | ✅ | https://github.com/mshall/shall-control-center (private, main) |
+| Foundation | Private repository created | ✅ | https://github.com/mshall/vanthor (private, main; originally mshall/shall-control-center) |
 | Foundation | Source pushed | ✅ | commits 7841d08…755dc0f on main |
 | Foundation | App runs locally | ✅ | local-runtime shell HTTP 200 at :3000; Cezar cockpit HTTP 200 at :4321 (smoke) |
 | Foundation | Branding applied | ✅ | Shell branded (name/logo/themes, runtime brand.json), PWA manifest + service worker + icon live-verified; cockpit rebrand deferred (upstream vendor app) |

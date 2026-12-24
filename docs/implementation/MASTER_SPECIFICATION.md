@@ -1,8 +1,12 @@
-# SHALL CONTROL CENTER
+# VANTHOR
+
+**The Unified AI Operating Platform** · **Intelligence. Under Your Command.** · **فانثور**
+
+> **Identity note (2026-12-25):** This specification was authored under the working name "Shall Control Center" (the legacy product name); the current product name is **Vanthor**. The legacy name is retained here only as a historical / compatibility reference. Stable compatibility identifiers are unchanged: `SHALL_*` environment keys and headers, `@shall/*` package names, persistent database/schema ids, bundle ids (`com.shall.controlcenter.personal`), the `shall-control-center` CLI alias and the installed app-bundle path. The GitHub repository was renamed from `mshall/shall-control-center` to `mshall/vanthor`.
 
 ## FINAL MASTER PRODUCT SPECIFICATION AND AUTONOMOUS IMPLEMENTATION MANDATE
 
-### Personal AI Engineering Operating System
+### The Unified AI Operating Platform
 
 **Multi-provider AI engineering · Hybrid local and cloud intelligence · Virtual engineering organizations · Secure remote device execution · Multi-cloud management · Persistent project intelligence · Technology-aware benchmarking · Complete software delivery · Disaster recovery · Autonomous self-development**
 
@@ -16,7 +20,7 @@ You are Kimi Code, operating through my confirmed Kimi Pro subscription.
 
 You are responsible for leading the complete implementation of a new independent software product named:
 
-**Shall Control Center**
+**Vanthor**
 
 Act as my:
 
@@ -36,13 +40,13 @@ Act as my:
 - FinOps Architect.
 - Autonomous engineering implementation coordinator.
 
-Your assignment is to design, implement, install, configure, integrate, test, secure, document and deliver Shall Control Center as a complete, production-quality, local-first AI Engineering Operating System.
+Your assignment is to design, implement, install, configure, integrate, test, secure, document and deliver Vanthor as a complete, production-quality, local-first AI Engineering Operating System.
 
 The platform will become my primary interface for managing software engineering across multiple independent software products, projects, organizations, repositories and technology ecosystems.
 
 I want to establish a virtual engineering organization composed of specialized AI engineering agents powered by different AI providers, coding-agent frameworks and locally hosted LLMs.
 
-I should be able to submit a comprehensive engineering requirement through a sophisticated web or mobile interface and have Shall Control Center coordinate the complete applicable engineering lifecycle.
+I should be able to submit a comprehensive engineering requirement through a sophisticated web or mobile interface and have Vanthor coordinate the complete applicable engineering lifecycle.
 
 I should also be able to remotely control engineering execution on my connected laptops from my mobile device, regardless of my physical location, provided the selected execution machine is online and available.
 
@@ -87,7 +91,7 @@ However, the completed platform must never permanently depend on Kimi or any ind
 
 # 2. PERSONAL-USE PRODUCT OBJECTIVE
 
-Shall Control Center is initially intended for my personal use.
+Vanthor is initially intended for my personal use.
 
 I do not currently intend to commercialize it.
 
@@ -113,8 +117,8 @@ Do not introduce unnecessary commercial SaaS functionality, including:
 - Public registration by default.
 - Customer acquisition systems.
 - Commercial pricing plans.
-- Subscription billing for Shall Control Center.
-- Payment processing for Shall Control Center.
+- Subscription billing for Vanthor.
+- Payment processing for Vanthor.
 - Marketing websites.
 - Customer CRM.
 - Enterprise sales functionality.
@@ -265,13 +269,13 @@ Existing subscriptions are already paid for and should be utilized efficiently t
 
 # 5. GENERIC PLATFORM SCOPE AND EXISTING PROJECTS
 
-Shall Control Center must be completely generic.
+Vanthor must be completely generic.
 
 I already have software products that are implemented to varying degrees and actively under development across multiple GitHub repositories.
 
 Some projects contain persistent AI-generated engineering context and memory files maintained by previous coding agents.
 
-These existing projects are not part of Shall Control Center's initial implementation scope.
+These existing projects are not part of Vanthor's initial implementation scope.
 
 You do not need to know:
 
@@ -283,7 +287,7 @@ You do not need to know:
 - Their functional requirements.
 - Their current development status.
 
-I will introduce them later through Shall Control Center's UI or natural-language Command Center.
+I will introduce them later through Vanthor's UI or natural-language Command Center.
 
 During bootstrap:
 
@@ -298,7 +302,7 @@ During bootstrap:
 
 Use public open-source repositories and isolated synthetic projects for implementation and validation.
 
-Shall Control Center must be fully operational even when no external projects are registered.
+Vanthor must be fully operational even when no external projects are registered.
 
 The platform's own repository may be registered for controlled self-development testing.
 
@@ -306,7 +310,7 @@ The platform's own repository may be registered for controlled self-development 
 
 # 6. NON-NEGOTIABLE ARCHITECTURAL PRINCIPLES
 
-Shall Control Center must be:
+Vanthor must be:
 
 - Provider agnostic.
 - Model agnostic.
@@ -335,7 +339,7 @@ Shall Control Center must be:
 
 AI providers and LLMs are replaceable execution engines.
 
-Authoritative ownership of project context, task state, engineering knowledge, permissions, approvals, budgets, decisions, communication and release state must remain within Shall Control Center and its documented authoritative data stores.
+Authoritative ownership of project context, task state, engineering knowledge, permissions, approvals, budgets, decisions, communication and release state must remain within Vanthor and its documented authoritative data stores.
 
 Security, financial controls and workflow state must be enforced deterministically outside the LLM.
 
@@ -522,7 +526,7 @@ Evaluate:
 
 A. Extend Cezar directly.
 
-B. Reuse Cezar's core with a customized Shall Control Center frontend.
+B. Reuse Cezar's core with a customized Vanthor frontend.
 
 C. Extend Cezar with selected compatible open-source modules.
 
@@ -574,7 +578,7 @@ Preserve required:
 
 Create an independent private derivative repository where permitted.
 
-Do not create a public fork containing proprietary Shall Control Center extensions.
+Do not create a public fork containing proprietary Vanthor extensions.
 
 Maintain an upstream strategy supporting:
 
@@ -588,7 +592,7 @@ Maintain an upstream strategy supporting:
 - Regression testing.
 - Rollback.
 
-Isolate Shall Control Center extensions from upstream internals wherever practical.
+Isolate Vanthor extensions from upstream internals wherever practical.
 
 Never automatically replace the running application with unverified upstream code.
 
@@ -661,7 +665,7 @@ Create a reusable environment diagnostics command and report.
 
 Create an independent private GitHub repository named:
 
-**shall-control-center**
+**vanthor**
 
 Discover the correct authenticated GitHub owner.
 
@@ -678,7 +682,7 @@ Never force-push.
 
 Do not create unrelated remote repositories.
 
-Shall Control Center must not become a production runtime dependency of any managed software product.
+Vanthor must not become a production runtime dependency of any managed software product.
 
 Push:
 
@@ -891,7 +895,7 @@ Maintain one authoritative engineering scheduler per project or initiative.
 
 The official default application name is:
 
-**Shall Control Center**
+**Vanthor**
 
 Use this identity throughout:
 
@@ -1098,7 +1102,7 @@ Support:
 
 Typical workflow:
 
-1. User logs into Shall Control Center.
+1. User logs into Vanthor.
 2. User opens My Devices.
 3. User selects Connect Device.
 4. Platform generates a short-lived pairing authorization.
@@ -1566,7 +1570,7 @@ Do not automatically provision:
 
 These services may still be supported by the Cloud Operations Center for managing authorized existing environments.
 
-They must not automatically become dependencies of Shall Control Center.
+They must not automatically become dependencies of Vanthor.
 
 Use SQLite or another suitable local database for engineering state.
 
@@ -1588,7 +1592,7 @@ Before deploying AWS infrastructure:
 6. Determine credit expiration.
 7. Determine existing account-wide consumption where accessible.
 8. Determine regional pricing.
-9. Estimate Shall Control Center's incremental usage.
+9. Estimate Vanthor's incremental usage.
 10. Estimate potential costs when allowances are exceeded.
 11. Assess security and abuse-related financial exposure.
 12. Compare alternative architectures.
@@ -1596,7 +1600,7 @@ Before deploying AWS infrastructure:
 
 Do not assume my AWS account qualifies for introductory offers.
 
-Do not assume all available allowances belong exclusively to Shall Control Center.
+Do not assume all available allowances belong exclusively to Vanthor.
 
 Consider consumption by existing projects.
 
@@ -1684,7 +1688,7 @@ Do not expose public laptop ports.
 
 Do not expose Ollama or other local inference endpoints directly to the internet.
 
-Allow me to access Shall Control Center from my mobile over the authorized private network.
+Allow me to access Vanthor from my mobile over the authorized private network.
 
 The local application must remain fully operational regardless of AWS availability.
 
@@ -2006,7 +2010,7 @@ Configure the following defaults.
 
 Use native Auto Model functionality where officially supported.
 
-Otherwise implement automatic selection in Shall Control Center.
+Otherwise implement automatic selection in Vanthor.
 
 Agent Mode does not imply unrestricted permissions.
 
@@ -2781,7 +2785,7 @@ Investigate reliable sources including:
 - LiveCodeBench.
 - Aider benchmarks.
 - Verified independent evaluations.
-- Internal Shall Control Center benchmarks.
+- Internal Vanthor benchmarks.
 
 Use supported public APIs and feeds.
 
@@ -3934,7 +3938,7 @@ Activate after applicable validation.
 
 I have previously instructed AI coding agents to maintain persistent context and memory files.
 
-Shall Control Center must reuse them.
+Vanthor must reuse them.
 
 Do not require a particular filename.
 
@@ -3970,7 +3974,7 @@ Import from authorized:
 - GitHub repositories.
 - Google Drive.
 - Uploaded archives.
-- Previous Shall Control Center exports.
+- Previous Vanthor exports.
 
 Exclude authentication material, secrets, tokens and unrelated personal data.
 
@@ -4106,7 +4110,7 @@ Engineering memory is not merely chat history.
 
 It must be structured, portable, versioned, validated and recoverable.
 
-Apply this principle to every project, including Shall Control Center.
+Apply this principle to every project, including Vanthor.
 
 ---
 
@@ -6241,7 +6245,7 @@ Do not fabricate hidden model reasoning.
 
 # 131. ENGINEERING OUTCOMES CENTER
 
-Every meaningful result must be available within Shall Control Center.
+Every meaningful result must be available within Vanthor.
 
 Display:
 
@@ -6375,7 +6379,7 @@ Record:
 
 Do not falsely mark providers as privacy verified.
 
-Kimi Code may process Shall Control Center's implementation source and technical context within the approved bootstrap scope.
+Kimi Code may process Vanthor's implementation source and technical context within the approved bootstrap scope.
 
 This does not authorize accessing unrelated existing projects.
 
@@ -6558,7 +6562,7 @@ Explicitly authorized within bootstrap:
 
 - Public open-source evaluation.
 - Environment inspection.
-- Creating Shall Control Center locally.
+- Creating Vanthor locally.
 - Extending Cezar.
 - Installing verified free dependencies.
 - Installing OpenCode.
@@ -6576,7 +6580,7 @@ Explicitly authorized within bootstrap:
 - Developing AWS deployment definitions.
 - Running local builds and tests.
 - Independent reviews.
-- Creating the private shall-control-center repository.
+- Creating the private vanthor repository.
 - Committing and pushing authorized source.
 - Starting local services.
 - Opening the completed application.
@@ -6840,7 +6844,7 @@ If off-device backups or recoverable key management are unavailable, explicitly 
 
 Maintain:
 
-- Shall Control Center version.
+- Vanthor version.
 - Cezar version.
 - Upstream SHA.
 - Required runtimes.
@@ -6868,7 +6872,7 @@ Do not embed credentials.
 
 Provide a workflow to:
 
-1. Clone shall-control-center.
+1. Clone vanthor.
 2. Verify source integrity.
 3. Install verified dependencies.
 4. Rebuild the runtime.
@@ -6936,9 +6940,9 @@ Renew approvals when scope materially changes.
 
 # PART XXV — SELF-DEVELOPMENT AND EXTENSIBILITY
 
-# 148. SHALL CONTROL CENTER SELF-DEVELOPMENT
+# 148. VANTHOR SELF-DEVELOPMENT
 
-Allow Shall Control Center to manage its own repository as an engineering project.
+Allow Vanthor to manage its own repository as an engineering project.
 
 I should be able to request:
 
@@ -7036,7 +7040,7 @@ Clearly separate:
 Potential logical modules:
 
 ```text
-shall-control-center/
+vanthor/
   apps/
     web/
     local-runtime/
@@ -8201,7 +8205,7 @@ Document decisions made independently and their rationale.
 
 Commit the report to the private repository.
 
-Make it accessible through Shall Control Center.
+Make it accessible through Vanthor.
 
 ---
 
@@ -8211,7 +8215,7 @@ Make it accessible through Shall Control Center.
 
 After delivery, I should be able to:
 
-1. Open Shall Control Center.
+1. Open Vanthor.
 2. Authenticate as the owner.
 3. Inspect the Dashboard.
 4. Inspect connected AI subscriptions.
@@ -8222,7 +8226,7 @@ After delivery, I should be able to:
 9. Open My Devices.
 10. Enroll or inspect my MacBook.
 11. Configure secure remote access.
-12. Open Shall Control Center from my mobile.
+12. Open Vanthor from my mobile.
 13. Select the connected MacBook.
 14. Create an engineering request.
 15. Monitor remote execution.
@@ -8258,7 +8262,7 @@ Do not unnecessarily reimplement existing software.
 
 I should be able to:
 
-1. Open Shall Control Center from my laptop or mobile.
+1. Open Vanthor from my laptop or mobile.
 2. Select a project.
 3. Select a connected machine or leave Device on Auto.
 4. Compose a formatted requirement.
@@ -8363,7 +8367,7 @@ Disclose any unrecoverable progress.
 
 # 171. SELF-DEVELOPMENT EXPERIENCE
 
-I should be able to request improvements to Shall Control Center through its own Command Center.
+I should be able to request improvements to Vanthor through its own Command Center.
 
 For example:
 
@@ -8379,7 +8383,7 @@ The active runtime must remain protected from uncontrolled self-modification.
 
 This is the complete standalone implementation assignment for:
 
-**Shall Control Center**
+**Vanthor**
 
 Do not rely on previous discussions or prior knowledge of my existing software products.
 
@@ -8504,9 +8508,9 @@ Complete all authorized and unblocked development, integration, installation, co
 
 Where authentication, permissions, provider restrictions, hardware limitations, financial restrictions or other genuine blockers prevent completion, accurately record them and continue all remaining unblocked work.
 
-The final deliverable must be a functioning, tested, premium Shall Control Center running locally on my MacBook Pro M5 with 64 GB unified memory, supporting secure remote mobile control, with complete authorized source code, tests, documentation, infrastructure definitions and implementation evidence pushed to its independent private GitHub repository:
+The final deliverable must be a functioning, tested, premium Vanthor running locally on my MacBook Pro M5 with 64 GB unified memory, supporting secure remote mobile control, with complete authorized source code, tests, documentation, infrastructure definitions and implementation evidence pushed to its independent private GitHub repository:
 
-**shall-control-center**
+**vanthor**
 
 I will onboard my actual software products after the platform is operational.
 

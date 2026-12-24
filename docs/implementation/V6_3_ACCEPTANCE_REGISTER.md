@@ -1,4 +1,4 @@
-# Shall Control Center V6.3 — Acceptance Register (18 scenarios)
+# Vanthor V6.3 — Acceptance Register (18 scenarios)
 
 Baseline: `maturation/safety-foundation-2026-12-21`, integration `0046b9b`; no V6.3 scenario Passed yet.
 
