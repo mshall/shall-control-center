@@ -69,7 +69,7 @@
     "h08InventoryDoc": "docs/implementation/workstreams/v10-h08-help-ui-inventory.md"
   },
   "pinnedInputs": {
-    "v3ClientSha256": "b23bc57d2bc2f23bfe765a213013db15a4439bd7c51f84a8d882f1e111f88677",
+    "v3ClientSha256": "e2399455d8d15b1dcb10a267095e996510029428b1ed9b101b5f43573d49ca92",
     "helpSourceSha256": "cda7202db5071dd6d7a1d85980727404ea02d0018ccf98d7cf122b6096a144d2",
     "h08InventorySha256": "5b275cfa7b6b2caac83e712d1a330fe536998e922514fbd3936b64073de8a48c",
     "w487AuditEvidenceSha256": "45fb5aaecf73bffbf4fad36cb29c4fa41d6d94c9178947654d3513a9839a1d09",
@@ -273,7 +273,8 @@
     "pinsRefreshedByW678Final": "w678-current-pins-final",
     "pinsRefreshedByW678HelpUiScope": "w678-current-pins-scope",
     "pinsRefreshedByW678HelpUiFixes": "w678-current-pins-fixes",
-    "pinsRefreshedByW678Marketplace": "w678-current-pins-marketplace"
+    "pinsRefreshedByW678Marketplace": "w678-current-pins-marketplace",
+    "pinsRefreshedByW678MarketplaceUi": "w678-current-pins-marketplace-ui"
   },
   "recomputedCounts": {
     "totalControls": 1039,
@@ -2428,6 +2429,47 @@
       "beforeLines": 33802,
       "lines": 33853,
       "summary": "Marketplace/commercial integration moved the v3-client identity: Favorites list toggle + commercial terms wiring. No Help source/content, hook table, H08 inventory or review-state change."
+    },
+    "unchangedInputs": [
+      "helpSourceSha256",
+      "h08InventorySha256",
+      "w487AuditEvidenceSha256",
+      "h08RefreshDocSha256",
+      "h08InventoryDocSha256",
+      "w487AuditDocSha256",
+      "helpSourceVersion"
+    ],
+    "reviewUnchanged": {
+      "reviewed": false,
+      "criticalSafetyArticles": 18,
+      "independentReview": "0/18",
+      "coverageGate": "RED",
+      "benchmarkReviewed": false
+    },
+    "helpContentEdited": false,
+    "noUiHookChanges": true,
+    "h08InventoryUnchanged": true,
+    "noGoClaimed": true
+  },
+  "pinRefreshW678MarketplaceUi": {
+    "by": "w678-current-pins-marketplace-ui",
+    "task": "CURRENT-PINS-UX",
+    "branch": "swarm/current-validation-pins-ux",
+    "worktree": ".worktrees/worker-678-current-pins",
+    "baseCommit": "ea403fed9a9045157a76ca81fdf72bd1ca62746c",
+    "asOf": "2026-12-24",
+    "reason": "Post-integration current-validation re-pin at ea403fed after merging remote main 2276f2ef marketplace UI/skill docs (Providers view + six provider descriptors, fixture provider adapter, marketplace collections/validate UI, global shall-marketplace agent skill docs) moved apps/local-runtime/src/v3-client.js to 33,892 lines / 2,877,143 bytes / e2399455…. app.js unchanged 16,290 lines / 1,004,369 bytes / 6fee0fef…; docs/help/shall-help.v1.json unchanged (622,186 bytes / b424d19d…, v1.4.6, reviewed:false); sealed helpSourceSha256 pin cda7202d… and H08 inventory (1039/997/42/95.96% RED/164, hook table 384/132/176, review state) unchanged; no live H08 browser re-run performed. Pin refresh only: no product source edit and no release claim.",
+    "changedPins": [
+      "v3ClientSha256"
+    ],
+    "v3Client": {
+      "beforeSha256": "b23bc57d2bc2f23bfe765a213013db15a4439bd7c51f84a8d882f1e111f88677",
+      "afterSha256": "e2399455d8d15b1dcb10a267095e996510029428b1ed9b101b5f43573d49ca92",
+      "beforeBytes": 2871868,
+      "bytes": 2877143,
+      "beforeLines": 33853,
+      "lines": 33892,
+      "summary": "Marketplace Phase 2 UI/skill docs moved only the v3-client identity among the pinned inputs: Providers view toggle + six provider cards, fixture provider adapter contract, Collections/Validate UI, shall-marketplace skill docs. No app.js, Help source/content, hook table, H08 inventory or review-state change."
     },
     "unchangedInputs": [
       "helpSourceSha256",

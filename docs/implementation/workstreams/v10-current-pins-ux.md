@@ -385,3 +385,52 @@ reviewed:false / 18 critical pending / 0/18 independent are unchanged (no live H
 The worktree-local `node_modules` (untracked, removed before commit) was needed for the new
 `@shall/shall-marketplace` workspace package and made the previously env-only W518 (and SW-586) runs
 pass. No product logic edits; no push. R01 gate stays blocked / releaseReady:false.
+
+
+## 11. W678MarketplaceUi v3-client pin refresh at ea403fed
+
+Integration ea403fed merges remote main 2276f2ef marketplace UI/skill docs on top of the Phase 2
+slices (Providers view + six provider descriptors, fixture provider adapter contract, Collections
+and Validate UI, global shall-marketplace agent skill docs). **v3-client** is now
+**33,892 lines / 2,877,143 bytes / SHA-256
+`e2399455d8d15b1dcb10a267095e996510029428b1ed9b101b5f43573d49ca92`** (was 33,853 / 2,871,868 /
+`b23bc57d…`). app.js unchanged 16,290 / 1,004,369 / `6fee0fef…`; live Help source unchanged
+622,186 B / `b424d19d…` v1.4.6 (sealed pin `cda7202d…`); H08 inventory hash `5b275cfa…` unchanged,
+counts 1039/997/42/95.96% RED / 164 triggers, hook table 384/132/176, reviewed:false / 18 critical
+pending / 0/18 independent unchanged. No live H08 browser re-run performed.
+
+- H08 validation evidence: `pinnedInputs.v3ClientSha256` `b23bc57d…` → `e2399455…`; added
+  `pinRefreshW678MarketplaceUi` (by `w678-current-pins-marketplace-ui`, task `CURRENT-PINS-UX`,
+  baseCommit `ea403fed…`, `changedPins: ['v3ClientSha256']`, before 33,853 / 2,871,868 / `b23bc57d…`,
+  after 33,892 / 2,877,143 / `e2399455…`, `helpContentEdited:false`, `noUiHookChanges:true`,
+  `h08InventoryUnchanged:true`, `noGoClaimed:true`) and `verdict.pinsRefreshedByW678MarketplaceUi`.
+  Prior W678/W678Final/W678HelpUiScope/W678HelpUiFixes/W678Marketplace blocks stay frozen.
+- Six test files re-pinned: `v10-h08-help-ui-inventory-validation`, `v10-help-new-ui-triggers`,
+  `v10-help-pwr-v145-independent`, `v7-help-pwr-v144`, `v10-qa01-faultlab-wiring-independent-audit`,
+  `v10-qa01-permission-rehearsal-wiring-independent-audit`; prior pins kept historical and asserted
+  `!=` live; new block asserted end-to-end. No app.js/Help evidence change.
+- No code/lock edit was needed for the icon provenance test: the worktree-local untracked
+  `node_modules` had `@iconify-json/tabler` 1.2.53 while package-lock now pins 1.2.54; a local copy
+  of the locked 1.2.54 (from the already-installed lead worktree) was placed in the untracked
+  worktree `node_modules` only. All integration-range changed tests then passed.
+- R01 real-source manifest regenerated once from the final candidate after this doc's commit
+  (`--channel stable`); gate stays blocked / releaseReady:false; R01 manifest test 6/6 pass.
+
+### Verification at ea403fed (targeted, keychain-free)
+
+| Check | Result |
+|---|---:|
+| Modified-file focused (6 test files) | 67 tests · 66 pass · 0 fail · 1 opt-in skip |
+| All 17 integration-range changed test files | 136 tests · 134 pass · 0 fail · 2 skip |
+| Help + H08 | 143 tests · 135 pass · 0 fail · 8 skip |
+| QA01 | 91 tests · 91 pass · 0 fail |
+| UX | 96 tests · 91 pass · 0 fail · 5 skip |
+| Broad `*validation*.test.js` | 638 tests · 615 pass · 0 fail · 23 skip |
+| `*independent*` + `*audit*` | 362 tests · 356 pass · 0 fail · 6 skip |
+| R05 | 108 tests · 105 pass · 0 fail · 3 skip |
+| R02 | 216 tests · 201 pass · 0 fail · 15 skip |
+| R03 | 34 tests · 34 pass · 0 fail |
+| pwr/stop-control/p012/a1-06 group | 204 tests · 187 pass · 0 fail · 17 skip |
+| local pipeline + workflow + ledger + r01 | 56 tests · 55 pass · 0 fail · 1 skip (after R01 refresh) |
+
+No failures remain; no product logic edits, no push. R01 gate stays blocked / releaseReady:false.
