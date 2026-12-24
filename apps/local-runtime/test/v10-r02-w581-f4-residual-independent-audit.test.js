@@ -1,5 +1,6 @@
 // V10 R02 / W581-F4 residual hardening — INDEPENDENT audit (w694) of w693 R02-W581-F4-RESIDUAL,
-// re-audited after the W694-F1/F2 fix commit a726ad21cfa72340e4664d3567426e44ab0c71ca.
+// re-audited after the W694-F1/F2 fix commit a726ad21cfa72340e4664d3567426e44ab0c71ca and
+// re-audited (w697) after the R02-RESTORE-REAPPROVAL fix 41501928 (on base 1b20f10f).
 //
 // First audited commit: 8093483971b254a3d48a6d77e2b9ca4815f54bac on base
 // c55aa2f493db8e9d8ea074167ade044482f08704. Fix commit a726ad21 (on top of 80934839)
@@ -18,11 +19,19 @@
 //   - new-rule abort / invariant rollback;
 //   - the two previously reported findings now FIXED:
 //       (a) W694-F1: a DRAFT goal with an approved current-revision decision is
-//           flagged (no goal-state filter), blocks the drill, and the old approval
-//           still satisfies claimDispatch on the probe copy after owner activate;
+//           flagged (no goal-state filter) and blocks the drill. W697 update: the
+//           old approval NO LONGER satisfies claimDispatch after owner activate —
+//           the restore epoch (PRAGMA user_version = highest pre-restore
+//           goal_approvals.rowid) makes it inert until a fresh explicit approve();
 //       (b) W694-F2: a bare evaluateRestoreRehearsal input with the
 //           goalApprovalReconciliation fact omitted/malformed is blocked
 //           (missing/invalid) while a clean explicit-zero fact passes.
+//   - W697 R02-RESTORE-REAPPROVAL independent checks: epoch in user_version == MAX
+//     rowid, strict `rowid > epoch` boundary, never-restored epoch 0 unchanged,
+//     old approvals inert in every goal state, fresh approvals for dispatch /
+//     resume / complete, second restore invalidates post-first-restore approvals,
+//     lowered / raised / negative epoch detected by the sealed re-derivation, and
+//     a COMMIT failure after the epoch write rolls the transaction back.
 //
 // Targeted, keychain-free only: synthetic temp SQLite fixtures; no Keychain /
 // SecureStore / credential module; no real account/device/network/deployment;
@@ -45,6 +54,7 @@ import {
 } from '../../../packages/shall-product/src/restoreDrill.js';
 import {
   EXCLUDED_TABLE_ROWS,
+  ISOLATED_RESTORE_GOAL_APPROVAL_EPOCH_SCHEMA,
   ISOLATED_RESTORE_GOAL_APPROVAL_RECONCILIATION_SCHEMA,
   ISOLATED_RESTORE_HARDENING_TABLES,
   createFullDatabaseBackup,
@@ -376,10 +386,11 @@ function createFixture(t, {
   const sourceTriggers = db.prepare(
     "SELECT name FROM sqlite_master WHERE type='trigger' AND tbl_name='goal_approvals' ORDER BY name",
   ).all().map((row) => row.name);
+  const sourceMaxApprovalRowid = Number(db.prepare('SELECT COALESCE(MAX(rowid), 0) AS m FROM goal_approvals').get().m);
   db.exec('PRAGMA wal_checkpoint(TRUNCATE);');
   db.close();
   return {
-    root, live, outDir, dbPath, sourceAll, sourceTriggers, ...goalIds,
+    root, live, outDir, dbPath, sourceAll, sourceTriggers, sourceMaxApprovalRowid, ...goalIds,
   };
 }
 
@@ -487,6 +498,7 @@ test('R02-W581-F4-RESIDUAL independent audit: 13 new UPDATE rules restore into d
   const fixture = createFixture(t, { withPausedPending: true });
   const flow = backupAndRestore(t, fixture, 'restore-target');
   const { report, receipts, targetDbPath, targetDir, sourceBefore, targetAfter } = flow;
+  assert.equal(fixture.sourceMaxApprovalRowid, 12, 'the main fixture carries 12 immutable approval rows');
 
   // --- reports / receipts / policy shape ---------------------------------
   const hardening = report.hardening;
@@ -643,6 +655,8 @@ test('R02-W581-F4-RESIDUAL independent audit: 13 new UPDATE rules restore into d
     ).all().map((row) => row.name);
     assert.deepEqual(targetTriggers, fixture.sourceTriggers);
     assert.equal(targetTriggers.length, 2);
+    assert.equal(targetDb.prepare('PRAGMA user_version').get().user_version, fixture.sourceMaxApprovalRowid,
+      'W697: user_version is the highest pre-restore goal_approvals.rowid');
   } finally {
     targetDb.close();
   }
@@ -650,6 +664,13 @@ test('R02-W581-F4-RESIDUAL independent audit: 13 new UPDATE rules restore into d
   // --- sealed reconciliation fact re-derives from the restored DB ----------
   const reconciliation = report.goalApprovalReconciliation;
   assert.equal(reconciliation.schema, ISOLATED_RESTORE_GOAL_APPROVAL_RECONCILIATION_SCHEMA);
+  assert.equal(reconciliation.restoreEpoch, fixture.sourceMaxApprovalRowid);
+  assert.equal(report.hardening.goalApprovalEpoch.schema, ISOLATED_RESTORE_GOAL_APPROVAL_EPOCH_SCHEMA);
+  assert.equal(report.hardening.goalApprovalEpoch.epoch, fixture.sourceMaxApprovalRowid);
+  assert.equal(report.hardening.goalApprovalEpoch.previousEpoch, 0);
+  assert.equal(report.hardening.goalApprovalEpoch.changed, true);
+  assert.equal(report.hardening.goalApprovalEpoch.approvalRows, fixture.sourceAll.goal_approvals.length);
+  assert.equal(report.hardening.goalApprovalEpoch.invalidatedApprovals, fixture.sourceAll.goal_approvals.length);
   assert.equal(reconciliation.pendingOwnerReconciliation, true);
   assert.equal(reconciliation.pendingDecisions, 7, JSON.stringify(reconciliation));
   // W694-F1 fixed: no goal-state filter. paused + approvedAfterRejected + multiScope(2) +
@@ -738,22 +759,97 @@ test('R02-W581-F4-RESIDUAL independent audit: 13 new UPDATE rules restore into d
     assert.equal(championIdentifiers.every((identifier) => modelIdentifiers.has(identifier)), false);
     assert.equal(championIdentifiers.every((identifier) => identifier === CHAMPION_SENTINEL), true);
 
-    // W694-F1 rationale (probe copy only): a completed goal's old resume approval is still
-    // reachable via archive() -> restore() (lands in paused) -> resume(); an archived goal via
-    // restore() -> resume(). This is why the state-independent pending fact is not a false alert.
+    // W697 R02-RESTORE-REAPPROVAL (probe copy only): PRAGMA user_version is the restore
+    // epoch and GoalService accepts only goal_approvals.rowid > epoch. Every pre-restore
+    // decision is inert for gates, while proof() still shows the immutable history and
+    // marks it eligible:false. A fresh explicit owner approve() unlocks the gate.
     const restoredGoals = new GoalService(probe, { now: () => new Date(EVAL_NOW) });
+    const restoredEpoch = reconciliation.restoreEpoch;
+    assert.equal(probe.prepare('PRAGMA user_version').get().user_version, restoredEpoch);
+    const assertResumeBlockedByStaleApproval = (goalId) => {
+      const dry = restoredGoals.dryRunResume({ goalId, actorId: 'u1' });
+      assert.equal(dry.eligible, false, `${goalId}: stale pre-restore approval must not satisfy resume`);
+      assert.ok(dry.blockers.some((blocker) => blocker.code === 'approval_required' && blocker.scope === 'resume'));
+      assert.throws(() => restoredGoals.resume({ goalId, actorId: 'u1' }),
+        (error) => error?.code === 'goals/resume-blocked');
+      const view = restoredGoals.get({ goalId, actorId: 'u1' });
+      assert.equal(view.approvals.length, 0, 'the view hides pre-epoch approvals');
+      const proof = restoredGoals.proof({ goalId, actorId: 'u1' });
+      assert.equal(proof.approvalEpoch, restoredEpoch);
+      assert.ok(proof.approvals.length >= 1, 'the immutable approval history is still complete in proof()');
+      assert.ok(proof.approvals.every((approval) => approval.eligible === false));
+    };
+
+    // paused: the old resume approval is stale; a fresh owner approval resumes.
+    assert.equal(restoredGoals.get({ goalId: fixture.gated, actorId: 'u1' }).state, 'paused');
+    assertResumeBlockedByStaleApproval(fixture.gated);
+    restoredGoals.approve({
+      goalId: fixture.gated, actorId: 'u1', scope: 'resume', decision: 'approved', note: 'SYNTH_W697_GATED_FRESH',
+    });
+    assert.equal(restoredGoals.dryRunResume({ goalId: fixture.gated, actorId: 'u1' }).eligible, true);
+    assert.equal(restoredGoals.resume({ goalId: fixture.gated, actorId: 'u1' }).state, 'active');
+
+    // completed -> archive -> restore -> paused: the old approved resume is stale.
     assert.equal(restoredGoals.get({ goalId: fixture.terminal, actorId: 'u1' }).state, 'completed');
     restoredGoals.archive({ goalId: fixture.terminal, actorId: 'u1' });
     restoredGoals.restore({ goalId: fixture.terminal, actorId: 'u1' });
     assert.equal(restoredGoals.get({ goalId: fixture.terminal, actorId: 'u1' }).state, 'paused');
-    assert.equal(restoredGoals.dryRunResume({ goalId: fixture.terminal, actorId: 'u1' }).eligible, true,
-      'the completed goal\'s old approved resume decision still satisfies the gate after archive/restore');
+    assertResumeBlockedByStaleApproval(fixture.terminal);
+    restoredGoals.approve({
+      goalId: fixture.terminal, actorId: 'u1', scope: 'resume', decision: 'approved', note: 'SYNTH_W697_TERMINAL_FRESH',
+    });
     assert.equal(restoredGoals.resume({ goalId: fixture.terminal, actorId: 'u1' }).state, 'active');
+
+    // archived -> restore -> paused: the old approved resume is stale.
     assert.equal(restoredGoals.get({ goalId: fixture.archived, actorId: 'u1' }).state, 'archived');
     restoredGoals.restore({ goalId: fixture.archived, actorId: 'u1' });
     assert.equal(restoredGoals.get({ goalId: fixture.archived, actorId: 'u1' }).state, 'paused');
-    assert.equal(restoredGoals.dryRunResume({ goalId: fixture.archived, actorId: 'u1' }).eligible, true,
-      'the archived goal\'s old approved resume decision still satisfies the gate after restore');
+    assertResumeBlockedByStaleApproval(fixture.archived);
+    restoredGoals.approve({
+      goalId: fixture.archived, actorId: 'u1', scope: 'resume', decision: 'approved', note: 'SYNTH_W697_ARCHIVED_FRESH',
+    });
+    assert.equal(restoredGoals.resume({ goalId: fixture.archived, actorId: 'u1' }).state, 'active');
+
+    // draft: activate() still skips the approval preflight, but the old dispatch approval
+    // no longer satisfies checkDispatch/claimDispatch until a fresh explicit approval.
+    restoredGoals.activate({ goalId: fixture.draftDispatch, actorId: 'u1' });
+    let draftCheck = restoredGoals.checkDispatch({ goalId: fixture.draftDispatch, actorId: 'u1' });
+    assert.equal(draftCheck.allowed, false);
+    assert.ok(draftCheck.reasons.some((reason) => reason.code === 'approval_required' && reason.scope === 'dispatch'));
+    assert.throws(() => restoredGoals.claimDispatch({ goalId: fixture.draftDispatch, actorId: 'u1' }),
+      (error) => error?.code === 'goals/dispatch-blocked');
+    restoredGoals.approve({
+      goalId: fixture.draftDispatch, actorId: 'u1', scope: 'dispatch', decision: 'approved', note: 'SYNTH_W697_DRAFT_FRESH',
+    });
+    assert.equal(restoredGoals.checkDispatch({ goalId: fixture.draftDispatch, actorId: 'u1' }).allowed, true);
+    assert.equal(restoredGoals.claimDispatch({ goalId: fixture.draftDispatch, actorId: 'u1', resultKey: 'w697-draft' }).claimed, true);
+
+    // multiScope: a fresh resume approval must not unlock a stale dispatch approval,
+    // and a fresh complete approval is required after restore.
+    restoredGoals.approve({
+      goalId: fixture.multiScope, actorId: 'u1', scope: 'resume', decision: 'approved', note: 'SYNTH_W697_MS_RESUME_FRESH',
+    });
+    assert.equal(restoredGoals.resume({ goalId: fixture.multiScope, actorId: 'u1' }).state, 'active');
+    const msCheck = restoredGoals.checkDispatch({ goalId: fixture.multiScope, actorId: 'u1' });
+    assert.equal(msCheck.allowed, false, 'a fresh resume approval must not unlock a stale dispatch approval');
+    assert.ok(msCheck.reasons.some((reason) => reason.code === 'approval_required' && reason.scope === 'dispatch'));
+    const msEvidence = restoredGoals.addEvidence({
+      goalId: fixture.multiScope, actorId: 'u1', criterionId: 'crit_1', kind: 'test',
+      title: 'synthetic w697 criterion evidence',
+    });
+    restoredGoals.verifyCriterion({
+      goalId: fixture.multiScope, actorId: 'u1', criterionId: 'crit_1', evidenceId: msEvidence.id,
+    });
+    restoredGoals.transition({ goalId: fixture.multiScope, actorId: 'u1', to: 'waiting' });
+    restoredGoals.transition({ goalId: fixture.multiScope, actorId: 'u1', to: 'verifying' });
+    assert.throws(() => restoredGoals.complete({ goalId: fixture.multiScope, actorId: 'u1' }),
+      (error) => error?.code === 'goals/approval-required');
+    restoredGoals.approve({
+      goalId: fixture.multiScope, actorId: 'u1', scope: 'complete', decision: 'approved', note: 'SYNTH_W697_MS_COMPLETE_FRESH',
+    });
+    assert.equal(restoredGoals.complete({
+      goalId: fixture.multiScope, actorId: 'u1', note: 'synthetic w697 complete after fresh approval',
+    }).state, 'completed');
   } finally {
     probe.close();
   }
@@ -832,14 +928,50 @@ test('R02-W581-F4-RESIDUAL independent audit: 13 new UPDATE rules restore into d
   assert.equal(malformed.verdict, 'blocked');
   assert.deepEqual(malformed.blockers.map((blocker) => blocker.code),
     ['restoreDrill/goal_approval_reconciliation_invalid']);
+
+  // --- W697: the sealed epoch anchors PRAGMA user_version. Lowering it (old
+  //     approvals would become eligible again), raising it, or a negative value
+  //     is rejected by the authoritative runtime-manifest re-derivation. --------
+  const sealedEpoch = reconciliation.restoreEpoch;
+  const setUserVersion = (value) => {
+    const raw = new DatabaseSync(targetDbPath);
+    try { raw.exec(`PRAGMA user_version = ${value}`); } finally { raw.close(); }
+  };
+  setUserVersion(0);
+  let loweredError = null;
+  try { verifyRestoreRuntimeManifest({ targetDir, passphrase: PASSPHRASE }); } catch (error) { loweredError = error; }
+  assert.equal(loweredError?.code, 'ERR_RESTORE_RUNTIME_MANIFEST_TAMPERED');
+  assert.match(String(loweredError?.message), /goal-approval reconciliation facts do not match/);
+  const loweredRead = new DatabaseSync(targetDbPath, { readOnly: true });
+  try {
+    const loweredFacts = readRestoredGoalApprovalReconciliation(loweredRead);
+    assert.equal(loweredFacts.restoreEpoch, 0);
+    assert.equal(loweredFacts.pendingOwnerReconciliation, false,
+      'the derived fact alone trusts the lowered header; only the sealed manifest anchors the epoch');
+  } finally {
+    loweredRead.close();
+  }
+  const tamperedService = verifyServiceRuntimeManifest(report.runtimeManifest, {
+    targetAfter, targetDir, passphrase: PASSPHRASE,
+  });
+  assert.equal(tamperedService.ok, false);
+  assert.ok(tamperedService.problems.includes('runtime_manifest_authoritative_verification_failed'));
+  assert.equal(tamperedService.goalApprovalReconciliation, null);
+  for (const value of [sealedEpoch + 7, -1]) {
+    setUserVersion(value);
+    let raisedError = null;
+    try { verifyRestoreRuntimeManifest({ targetDir, passphrase: PASSPHRASE }); } catch (error) { raisedError = error; }
+    assert.equal(raisedError?.code, 'ERR_RESTORE_RUNTIME_MANIFEST_TAMPERED',
+      `user_version=${value} must be detected as tampered`);
+  }
 });
 
 // ===========================================================================
 // 3. W694-F1 fixed: a DRAFT goal with an approved dispatch decision is now
-//    pending reconciliation; the old approval still satisfies claimDispatch
-//    on an explicit owner activate (which is why the drill must block).
+//    pending reconciliation. W697: the old approval no longer satisfies
+//    claimDispatch after owner activate; a fresh explicit approve() does.
 // ===========================================================================
-test('R02-W581-F4-RESIDUAL independent audit W694-F1 fixed: a DRAFT goal carrying an approved current-revision dispatch decision blocks the restore drill; the restored approval still satisfies claimDispatch after owner activate', {
+test('R02-W581-F4-RESIDUAL independent audit W694-F1 fixed: a DRAFT goal carrying an approved current-revision dispatch decision blocks the restore drill; W697: the restored approval is stale and a fresh approval unlocks claimDispatch', {
   timeout: 300_000,
 }, async (t) => {
   const fixture = createFixture(t, {
@@ -890,9 +1022,10 @@ test('R02-W581-F4-RESIDUAL independent audit W694-F1 fixed: a DRAFT goal carryin
   assert.deepEqual(evaluation.report.checks.goalApprovals.pendingGoalIds, [fixture.draftDispatch]);
   assert.deepEqual(evaluation.input.goalApprovalReconciliation, report.goalApprovalReconciliation);
 
-  // On a writable copy of this drill-blocked target, the restored owner can still activate the
-  // draft and claim a dispatch using ONLY the pre-restore approval (no new approval row inserted):
-  // this is why the evidence-level blocker (not a GoalService rewrite) is required.
+  // W697: on a writable copy of this drill-blocked target, the restored owner can
+  // still activate the draft, but the pre-restore dispatch approval is stale
+  // (rowid <= PRAGMA user_version) and checkDispatch/claimDispatch reject it. A
+  // fresh explicit approve() is the only thing that unlocks the dispatch.
   const probePath = join(fixture.root, 'draft-gap-probe.sqlite');
   copyFileSync(targetDbPath, probePath);
   const probe = new DatabaseSync(probePath);
@@ -903,12 +1036,23 @@ test('R02-W581-F4-RESIDUAL independent audit W694-F1 fixed: a DRAFT goal carryin
     const approvalsBefore = probe.prepare('SELECT COUNT(*) AS c FROM goal_approvals WHERE goal_id = ?').get(fixture.draftDispatch).c;
     const activated = goals.activate({ goalId: fixture.draftDispatch, actorId: 'u1' });
     assert.equal(activated.state, 'active');
+    const dispatchBlocked = goals.checkDispatch({ goalId: fixture.draftDispatch, actorId: 'u1' });
+    assert.equal(dispatchBlocked.allowed, false, JSON.stringify(dispatchBlocked.reasons));
+    assert.ok(dispatchBlocked.reasons.some((reason) => reason.code === 'approval_required' && reason.scope === 'dispatch'));
+    assert.throws(() => goals.claimDispatch({ goalId: fixture.draftDispatch, actorId: 'u1', resultKey: 'w697-draft-gap' }),
+      (error) => error?.code === 'goals/dispatch-blocked');
+    assert.equal(probe.prepare('SELECT COUNT(*) AS c FROM goal_approvals WHERE goal_id = ?').get(fixture.draftDispatch).c, approvalsBefore,
+      'blocked claimDispatch never appends an approval');
+    assert.equal(goals.proof({ goalId: fixture.draftDispatch, actorId: 'u1' }).approvals.every((approval) => approval.eligible === false), true);
+    goals.approve({
+      goalId: fixture.draftDispatch, actorId: 'u1', scope: 'dispatch', decision: 'approved', note: 'SYNTH_W697_DRAFT_GAP_FRESH',
+    });
     const dispatch = goals.checkDispatch({ goalId: fixture.draftDispatch, actorId: 'u1' });
     assert.equal(dispatch.allowed, true, JSON.stringify(dispatch.reasons));
-    const claim = goals.claimDispatch({ goalId: fixture.draftDispatch, actorId: 'u1', resultKey: 'w694-draft-gap' });
+    const claim = goals.claimDispatch({ goalId: fixture.draftDispatch, actorId: 'u1', resultKey: 'w697-draft-gap' });
     assert.equal(claim.claimed, true);
-    assert.equal(probe.prepare('SELECT COUNT(*) AS c FROM goal_approvals WHERE goal_id = ?').get(fixture.draftDispatch).c, approvalsBefore,
-      'claimDispatch used the pre-restore approval; no new approval row was created');
+    assert.equal(probe.prepare('SELECT COUNT(*) AS c FROM goal_approvals WHERE goal_id = ?').get(fixture.draftDispatch).c,
+      approvalsBefore + 1, 'exactly one explicit approval row was appended');
 
     // Control: the same draft goal shape WITHOUT an approval cannot dispatch after activation.
     const blocked = goals.create(goalInput('Synthetic no-approval draft control'));
@@ -933,7 +1077,7 @@ test('R02-W581-F4-RESIDUAL independent audit W694-F2 fixed: clean explicit-zero 
   });
   assert.equal(fixture.draftDispatch, undefined);
   const flow = backupAndRestore(t, fixture, 'restore-target-clean-zero');
-  const { report, receipts, targetDir, targetAfter, sourceBefore } = flow;
+  const { report, receipts, targetDir, targetDbPath, targetAfter, sourceBefore } = flow;
 
   assert.equal(report.goalApprovalReconciliation.pendingOwnerReconciliation, false,
     JSON.stringify(report.goalApprovalReconciliation));
@@ -969,6 +1113,26 @@ test('R02-W581-F4-RESIDUAL independent audit W694-F2 fixed: clean explicit-zero 
     ['restoreDrill/goal_approval_reconciliation_missing']);
   assert.equal(omitted.checks.goalApprovals.evaluated, false);
   assert.equal(omitted.checks.goalApprovals.ok, false);
+
+  // W697: this clean fixture keeps pendingOwnerReconciliation=false both before
+  // and after lowering user_version, so the seal failure below isolates the
+  // restoreEpoch anchor itself (not the pending flag) as the detected change.
+  assert.ok(report.goalApprovalReconciliation.restoreEpoch > 0);
+  const raw = new DatabaseSync(targetDbPath);
+  try { raw.exec('PRAGMA user_version = 0'); } finally { raw.close(); }
+  let epochTamper = null;
+  try { verifyRestoreRuntimeManifest({ targetDir, passphrase: PASSPHRASE }); } catch (error) { epochTamper = error; }
+  assert.equal(epochTamper?.code, 'ERR_RESTORE_RUNTIME_MANIFEST_TAMPERED');
+  assert.match(String(epochTamper?.message), /goal-approval reconciliation facts do not match/);
+  const loweredDb = new DatabaseSync(targetDbPath, { readOnly: true });
+  try {
+    const loweredFacts = readRestoredGoalApprovalReconciliation(loweredDb);
+    assert.equal(loweredFacts.restoreEpoch, 0);
+    assert.equal(loweredFacts.pendingOwnerReconciliation, false,
+      'pending stays false after lowering (clean fixture): only restoreEpoch identifies the tamper');
+  } finally {
+    loweredDb.close();
+  }
 });
 
 // ===========================================================================
@@ -1042,4 +1206,246 @@ test('R02-W581-F4-RESIDUAL independent audit: a new-rule SQL abort (providers) a
   assert.equal(report.goalApprovalReconciliation.pendingOwnerReconciliation, true);
   assert.equal(report.goalApprovalReconciliation.pendingDecisions, 7);
   assert.equal(verifyRestoreRuntimeManifest({ targetDir: clean.targetDir, passphrase: PASSPHRASE }).ok, true);
+});
+
+// ===========================================================================
+// 6. W697 R02-RESTORE-REAPPROVAL: never-restored epoch 0, strict rowid > epoch
+//    boundary, and the negative-user_version coercion (defense-in-depth note).
+// ===========================================================================
+test('R02-RESTORE-REAPPROVAL independent audit W697: a never-restored DB (user_version=0) keeps approvals; the epoch boundary is strictly rowid > epoch; a negative user_version is coerced to 0 (Low defense-in-depth note)', {
+  timeout: 120_000,
+}, (t) => {
+  const fixture = createFixture(t, { withPausedPending: true, withDraftDispatchApproval: true });
+  const db = new DatabaseSync(fixture.dbPath);
+  try {
+    assert.equal(db.prepare('PRAGMA user_version').get().user_version, 0);
+    const goals = new GoalService(db, { now: () => new Date(EVAL_NOW) });
+    const approvalRowid = Number(db.prepare(
+      "SELECT rowid AS r FROM goal_approvals WHERE goal_id = ? ORDER BY rowid DESC LIMIT 1",
+    ).get(fixture.gated).r);
+    assert.ok(approvalRowid > 0);
+
+    // Never restored: epoch 0 means every positive rowid is eligible (unchanged).
+    assert.equal(goals.dryRunResume({ goalId: fixture.gated, actorId: 'u1' }).eligible, true);
+    assert.equal(db.prepare('PRAGMA user_version').get().user_version, 0,
+      'reading the epoch never writes it');
+
+    // Boundary: an approval at rowid == epoch is NOT eligible (strict >).
+    db.exec(`PRAGMA user_version = ${approvalRowid}`);
+    const boundary = goals.dryRunResume({ goalId: fixture.gated, actorId: 'u1' });
+    assert.equal(boundary.eligible, false);
+    assert.ok(boundary.blockers.some((blocker) => blocker.code === 'approval_required' && blocker.scope === 'resume'));
+    let facts = readRestoredGoalApprovalReconciliation(db);
+    assert.equal(facts.restoreEpoch, approvalRowid);
+    assert.ok(facts.pendingDecisions > 0);
+    // One below the approval rowid: rowid > epoch, so it is eligible again.
+    db.exec(`PRAGMA user_version = ${approvalRowid - 1}`);
+    assert.equal(goals.dryRunResume({ goalId: fixture.gated, actorId: 'u1' }).eligible, true);
+
+    // SQLite accepts a negative user_version. Both GoalService.#approvalEpoch and
+    // readRestoreApprovalEpoch coerce any non-positive/non-safe value to 0, i.e. to
+    // "never restored", so pre-restore approvals become eligible again and the
+    // derived reconciliation no longer reports them pending. The sealed runtime
+    // manifest still detects the header change (test W697 in section 2). This is
+    // recorded as a Low defense-in-depth finding: fail closed instead of coercing.
+    db.exec('PRAGMA user_version = -1');
+    assert.equal(db.prepare('PRAGMA user_version').get().user_version, -1);
+    assert.equal(goals.dryRunResume({ goalId: fixture.gated, actorId: 'u1' }).eligible, true);
+    facts = readRestoredGoalApprovalReconciliation(db);
+    assert.equal(facts.restoreEpoch, 0);
+    assert.equal(facts.pendingOwnerReconciliation, false);
+
+    db.exec('PRAGMA user_version = 0');
+    assert.equal(goals.dryRunResume({ goalId: fixture.gated, actorId: 'u1' }).eligible, true);
+  } finally {
+    db.close();
+  }
+});
+
+// ===========================================================================
+// 7. W697 R02-RESTORE-REAPPROVAL: a second restore is monotonic and
+//    invalidates the approvals that were fresh after the first restore.
+// ===========================================================================
+test('R02-RESTORE-REAPPROVAL independent audit W697: a second restore raises the epoch monotonically and invalidates approvals that were fresh after the first restore; a second fresh approval is required', {
+  timeout: 300_000,
+}, (t) => {
+  const fixture = createFixture(t, { withPausedPending: true, withDraftDispatchApproval: true });
+  const flow = backupAndRestore(t, fixture, 'w697-second-restore-target-1');
+  const epoch1 = flow.report.goalApprovalReconciliation.restoreEpoch;
+  assert.equal(epoch1, fixture.sourceMaxApprovalRowid);
+  assert.equal(epoch1, 12);
+
+  // One fresh approval after the first restore: it is eligible now and resumes.
+  const probePath = join(fixture.root, 'w697-second-restore-probe.sqlite');
+  copyFileSync(flow.targetDbPath, probePath);
+  const probe = new DatabaseSync(probePath);
+  let freshRowid;
+  try {
+    const goals = new GoalService(probe, { now: () => new Date(EVAL_NOW) });
+    assert.equal(goals.dryRunResume({ goalId: fixture.gated, actorId: 'u1' }).eligible, false,
+      'the pre-restore approval is stale after restore 1');
+    goals.approve({
+      goalId: fixture.gated, actorId: 'u1', scope: 'resume', decision: 'approved', note: 'SYNTH_W697_BETWEEN_RESTORES',
+    });
+    freshRowid = Number(probe.prepare('SELECT MAX(rowid) AS m FROM goal_approvals').get().m);
+    assert.ok(freshRowid > epoch1);
+    assert.equal(freshRowid, 13);
+    assert.equal(probe.prepare('PRAGMA user_version').get().user_version, epoch1,
+      'appending an approval never moves the epoch');
+    assert.equal(goals.get({ goalId: fixture.gated, actorId: 'u1' }).approvals.length, 1);
+    assert.equal(goals.dryRunResume({ goalId: fixture.gated, actorId: 'u1' }).eligible, true);
+    assert.equal(goals.resume({ goalId: fixture.gated, actorId: 'u1' }).state, 'active');
+  } finally {
+    probe.close();
+  }
+
+  // Back up and restore that post-restore state a second time.
+  const secondLive = join(fixture.root, 'w697-second-live');
+  mkdirSync(secondLive, { mode: 0o700 });
+  for (const file of PROFILE) writeProfileFile(secondLive, file.path, file.bytes, file.mode);
+  const secondLiveDbPath = join(secondLive, 'shall-control-center.db');
+  copyFileSync(probePath, secondLiveDbPath);
+  const secondArchive = createFullDatabaseBackup({
+    dbPath: secondLiveDbPath, dataDir: secondLive, outDir: fixture.outDir,
+    passphrase: PASSPHRASE, security: SECURITY, now: new Date('2026-12-23T11:00:00.000Z'),
+  });
+  assert.equal(verifyFullDatabaseBackup({ archivePath: secondArchive.archivePath, passphrase: PASSPHRASE }).ok, true);
+  const secondTargetDir = join(fixture.root, 'w697-second-restore-target-2');
+  const secondRestored = restoreFullDatabaseBackup({
+    archivePath: secondArchive.archivePath, passphrase: PASSPHRASE, targetDir: secondTargetDir,
+    liveDataDir: secondLive, confirm: true, currentSecurity: SECURITY, now: new Date('2026-12-23T11:30:00.000Z'),
+  });
+  assert.equal(secondRestored.ok, true);
+  const secondReport = readReport(secondTargetDir);
+  assert.equal(secondReport.hardening.goalApprovalEpoch.previousEpoch, epoch1);
+  assert.equal(secondReport.hardening.goalApprovalEpoch.epoch, freshRowid);
+  assert.equal(secondReport.hardening.goalApprovalEpoch.changed, true);
+  assert.equal(secondReport.hardening.goalApprovalEpoch.invalidatedApprovals, 1,
+    'exactly the one fresh-after-restore-1 approval is invalidated by restore 2');
+  assert.equal(secondReport.goalApprovalReconciliation.restoreEpoch, freshRowid);
+  assert.equal(secondReport.goalApprovalReconciliation.pendingOwnerReconciliation, true);
+  assert.ok(secondReport.goalApprovalReconciliation.pendingGoals.some(
+    (entry) => entry.goalId === fixture.gated && entry.scopes.includes('resume'),
+  ), 'the fresh approval from restore 1 is now pending reapproval');
+  assert.equal(verifyRestoreRuntimeManifest({ targetDir: secondTargetDir, passphrase: PASSPHRASE }).ok, true,
+    'the sealed second target re-derives exactly before any post-restore probe mutation');
+
+  const secondProbePath = join(fixture.root, 'w697-second-restore-probe-2.sqlite');
+  copyFileSync(join(secondTargetDir, 'shall-control-center.db'), secondProbePath);
+  const secondDb = new DatabaseSync(secondProbePath);
+  try {
+    assert.equal(secondDb.prepare('PRAGMA user_version').get().user_version, freshRowid);
+    assert.deepEqual(rowsFrom(secondDb, 'goal_approvals').slice(0, fixture.sourceAll.goal_approvals.length),
+      fixture.sourceAll.goal_approvals, 'pre-restore ledger rows stay immutable across both restores');
+    const goals = new GoalService(secondDb, { now: () => new Date(EVAL_NOW) });
+    assert.equal(goals.get({ goalId: fixture.gated, actorId: 'u1' }).state, 'paused');
+    assert.equal(goals.dryRunResume({ goalId: fixture.gated, actorId: 'u1' }).eligible, false,
+      'the approval that was fresh after restore 1 is stale after restore 2');
+    assert.throws(() => goals.resume({ goalId: fixture.gated, actorId: 'u1' }),
+      (error) => error?.code === 'goals/resume-blocked');
+    goals.approve({
+      goalId: fixture.gated, actorId: 'u1', scope: 'resume', decision: 'approved', note: 'SYNTH_W697_AFTER_SECOND_RESTORE',
+    });
+    assert.equal(goals.dryRunResume({ goalId: fixture.gated, actorId: 'u1' }).eligible, true);
+    assert.equal(goals.resume({ goalId: fixture.gated, actorId: 'u1' }).state, 'active');
+  } finally {
+    secondDb.close();
+  }
+  assert.equal(verifyRestoreRuntimeManifest({ targetDir: secondTargetDir, passphrase: PASSPHRASE }).ok, true,
+    'the sealed second target was not mutated by the probe copy');
+});
+
+// ===========================================================================
+// 8. W697 R02-RESTORE-REAPPROVAL: the epoch write is inside the BEGIN IMMEDIATE
+//    hardening transaction; a COMMIT failure after it rolls user_version back.
+// ===========================================================================
+test('R02-RESTORE-REAPPROVAL independent audit W697: a COMMIT failure after the epoch write rolls PRAGMA user_version back, the failed target is removed, and a clean retry restores', {
+  timeout: 300_000,
+}, (t) => {
+  const fixture = createFixture(t, { withPausedPending: true });
+  const withLiveDb = (fn) => {
+    const db = new DatabaseSync(fixture.dbPath);
+    try { db.exec('PRAGMA foreign_keys = ON;'); fn(db); } finally { db.close(); }
+  };
+  const addDeferredFk = (db) => {
+    db.exec('CREATE UNIQUE INDEX w697_fo_id_enabled ON feature_overrides(id, enabled)');
+    db.exec(`CREATE TABLE w697_deferred_fk_probe (
+      id TEXT PRIMARY KEY,
+      w697_parent_id TEXT NOT NULL,
+      w697_parent_enabled INTEGER NOT NULL,
+      FOREIGN KEY (w697_parent_id, w697_parent_enabled)
+        REFERENCES feature_overrides(id, enabled) DEFERRABLE INITIALLY DEFERRED
+    )`);
+    db.exec("INSERT INTO w697_deferred_fk_probe(id, w697_parent_id, w697_parent_enabled) VALUES ('w697-child', 'fo_on', 1)");
+    assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(), [],
+      'the source fixture is FK-consistent before hardening changes feature_overrides.enabled');
+  };
+  const dropDeferredFk = (db) => {
+    db.exec('DROP TABLE w697_deferred_fk_probe');
+    db.exec('DROP INDEX w697_fo_id_enabled');
+  };
+
+  // (a) Exact statement order the hardening transaction uses, on a copy: a
+  // deferred-FK COMMIT failure rolls PRAGMA user_version back with the rows.
+  const semanticsPath = join(fixture.root, 'w697-txn-semantics.sqlite');
+  copyFileSync(fixture.dbPath, semanticsPath);
+  const semantics = new DatabaseSync(semanticsPath);
+  try {
+    semantics.exec('PRAGMA foreign_keys = ON;');
+    addDeferredFk(semantics);
+    assert.equal(semantics.prepare('PRAGMA user_version').get().user_version, 0);
+    semantics.exec('BEGIN IMMEDIATE');
+    semantics.exec("UPDATE feature_overrides SET enabled = 0 WHERE id = 'fo_on'");
+    semantics.exec('PRAGMA user_version = 7');
+    assert.equal(semantics.prepare('PRAGMA user_version').get().user_version, 7);
+    assert.throws(() => semantics.exec('COMMIT'), /FOREIGN KEY constraint failed/);
+    semantics.exec('ROLLBACK');
+    assert.equal(semantics.prepare('PRAGMA user_version').get().user_version, 0,
+      'ROLLBACK restored the pre-transaction user_version');
+    assert.equal(semantics.prepare("SELECT enabled FROM feature_overrides WHERE id = 'fo_on'").get().enabled, 1);
+  } finally {
+    semantics.close();
+  }
+
+  // (b) The same deferred FK in the live source makes the real restore fail at
+  // COMMIT, after applyRestoreGoalApprovalEpoch ran inside the transaction.
+  withLiveDb(addDeferredFk);
+  const badArchive = createFullDatabaseBackup({
+    dbPath: fixture.dbPath, dataDir: fixture.live, outDir: fixture.outDir,
+    passphrase: PASSPHRASE, security: SECURITY, now: new Date(BACKUP_ISO),
+  });
+  assert.equal(verifyFullDatabaseBackup({ archivePath: badArchive.archivePath, passphrase: PASSPHRASE }).ok, true);
+  const badTarget = join(fixture.root, 'w697-commit-failure-target');
+  let failure = null;
+  try {
+    restoreFullDatabaseBackup({
+      archivePath: badArchive.archivePath, passphrase: PASSPHRASE, targetDir: badTarget,
+      liveDataDir: fixture.live, confirm: true, currentSecurity: SECURITY, now: new Date(RESTORE_ISO),
+    });
+  } catch (caught) { failure = caught; }
+  assert.ok(failure, 'the deferred FK must fail the restore');
+  assert.equal(failure.code, 'ERR_RESTORE_HARDENING_FAILED');
+  assert.match(failure.message, /restored target hardening failed and was rolled back/);
+  assert.match(failure.message, /FOREIGN KEY constraint failed/);
+  assert.equal(existsSync(badTarget), false, 'a rolled-back restore leaves no target behind');
+  withLiveDb(dropDeferredFk);
+
+  // (c) Clean retry: epoch goes 0 -> highest rowid and the sealed manifest verifies.
+  const cleanArchive = createFullDatabaseBackup({
+    dbPath: fixture.dbPath, dataDir: fixture.live, outDir: fixture.outDir,
+    passphrase: PASSPHRASE, security: SECURITY, now: new Date('2026-12-23T10:30:00.000Z'),
+  });
+  assert.equal(verifyFullDatabaseBackup({ archivePath: cleanArchive.archivePath, passphrase: PASSPHRASE }).ok, true);
+  const cleanTarget = join(fixture.root, 'w697-commit-clean-retry');
+  const restored = restoreFullDatabaseBackup({
+    archivePath: cleanArchive.archivePath, passphrase: PASSPHRASE, targetDir: cleanTarget,
+    liveDataDir: fixture.live, confirm: true, currentSecurity: SECURITY, now: new Date('2026-12-23T11:00:00.000Z'),
+  });
+  assert.equal(restored.ok, true);
+  const report = readReport(cleanTarget);
+  assert.equal(report.hardening.goalApprovalEpoch.previousEpoch, 0);
+  assert.equal(report.hardening.goalApprovalEpoch.epoch, fixture.sourceMaxApprovalRowid);
+  assert.equal(report.hardening.goalApprovalEpoch.changed, true);
+  assert.equal(report.goalApprovalReconciliation.restoreEpoch, fixture.sourceMaxApprovalRowid);
+  assert.equal(verifyRestoreRuntimeManifest({ targetDir: cleanTarget, passphrase: PASSPHRASE }).ok, true);
 });
