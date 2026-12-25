@@ -3,168 +3,166 @@
 **Task:** QUALIFY-INSTALLED-CODER-7B · **Priority:** P0 · tree `tree-5b69afa374319480` · worker `w795-qualify-coder7b`
 **Directive:** Round 230 addendum — local AI qualification (Vanthor × DeepSeek × Kiorly)
 **Worktree:** `.worktrees/worker-795-qualify-coder7b` · **Branch:** `swarm/qualify-qwen-coder-7b` · **Base HEAD:** `f1f5f0a44eff8df8ab4fde818b81a93b53090968`
-**Run window (UTC):** 2026-12-25 19:33–19:42 · **Device A:** MacBook Pro, Apple M5 Pro, 18 logical cores, 64 GiB, macOS 27.0.1
-**Evidence label:** **BLOCKED (resource guard) — BUILT + SELF-TESTED harness → no inference executed → NO model verdict**
+**Run window (UTC):** 2026-12-25 **19:50:52.961 → 19:51:26.638** (33.7 s) · **Device A:** MacBook Pro, Apple M5 Pro, 18 logical cores, 64 GiB, macOS 27.0.1
+**Evidence label:** **PARTIAL — 6/10 tasks executed (5 pass, 1 fail), 4 tasks guard-stopped mid-run → task-specific verdict only, NO overall qualification**
 **Machine-readable evidence:** [`reports/evidence/local-ai-qwen2.5-coder-7b-qualification-2026-12-25.json`](../../reports/evidence/local-ai-qwen2.5-coder-7b-qualification-2026-12-25.json)
 **Harness:** [`scripts/local/qualify-local-model.mjs`](../../scripts/local/qualify-local-model.mjs) (dependency-free Node ≥24)
 
-> **Headline:** The 10-task qualification suite and all deterministic oracles are built and self-tested (10/10 gold fixtures pass all 56 checks; 10/10 bad fixtures rejected; sandbox + guard unit tests pass). **The model run itself was blocked by the fail-closed resource guard: 1-minute load per core 2.226 (limit 1.0) and sampled CPU idle 0% (limit ≥15%). 0/10 tasks executed; qwen2.5-coder:7b remains UNQUALIFIED by this task.** Default routing recommendation: **no change** — do not route to it from this evidence.
+> **Headline:** In a short quiet window the real installed **qwen2.5-coder:7b** (Q4_K_M, digest `dae161e2…4364`, `num_ctx=4096`) executed **6 of 10** tasks in 33.7 s: **PASS** repo understanding 8/8, documentation 7/7, code generation 3/3, refactoring 4/4, structured JSON 6/6; **FAIL** tool calling 1/5 (the model never emitted a native `tool_calls` entry — it printed a JSON-shaped pseudo-call as text). **NOT RUN**: test generation, debugging, context compression, independent review — the guard blocked the next task at load/core **1.25** (>1.0). **Default routing: NO CHANGE**; at most an explicit opt-in helper for the 5 passed task types with independent validation. Not a production coding agent.
 
 ---
 
-## 1. What was asked vs what was delivered
+## 1. What was delivered
 
 | Item | State | Evidence |
 |---|---|---|
-| Repeatable qualification suite, ideally 10 directive task types | 🟢 Done (BUILT) | `scripts/local/qualify-local-model.mjs` — 10 tasks / 56 deterministic checks |
-| Objective deterministic oracles + negative/edge cases | 🟢 Done (VERIFIED_TEST via `--self-test`) | gold 10/10 pass; bad 10/10 rejected; sandbox write/child-process blocked |
-| Actual model inference, passes/fails/partials, TTFT/tokens/sec/RSS/load | 🔴 Blocked by resource guard | evidence `status: resource_guard_blocked`, `summary.tasksExecuted: 0` |
-| Task-specific verdict + default routing recommendation | 🟢 Done (no-inference verdict) | `NOT_QUALIFIED_NO_INFERENCE_RESOURCE_GUARD`; no routing change |
-| No app/runtime/policy edits; only new script/evidence/report | 🟢 Done | `git diff --stat` vs base `f1f5f0a4`: 3 new files only |
-| Secret scan / whitespace check / local commit | see §10 | — |
-
-No inference was attempted: the script exits at the preflight guard before any `/api/chat` call. `/api/ps` was empty before and after; the only Ollama processes observed were the pre-existing menu-bar app (47,759,360 B RSS) and serve (37,879,808 B RSS) — baseline total **85,639,168 B**.
+| Repeatable 10-type qualification suite | 🟢 BUILT (10 tasks / 56 deterministic checks) | `scripts/local/qualify-local-model.mjs` |
+| Objective oracles + negative/edge cases | 🟢 VERIFIED_TEST via `--self-test` (gold 10/10 pass; bad 10/10 rejected; sandbox/guard probes pass) | evidence `selfTest` |
+| Real model inference | 🟡 **PARTIAL** — 6/10 executed; 5 pass, 1 fail; 4 guard-stopped | evidence `status: partial_execution`, `summary` |
+| Task-specific verdicts | 🟢 5 passed task types; tool calling failed; 4 not run | `summary.byTask`, `tasks[].checks` |
+| Metrics | 🟢 recorded: TTFT / wall / tokens / tok/s / RSS delta / runner peak / load / unload | evidence `tasks[].metrics`, `tasks[].resources` |
+| Default routing recommendation | 🟢 unchanged (no default route) | `verdict.defaultRoutingRecommendation` |
+| Only new files; no app/runtime/policy edits | 🟢 | commit `6c1fb370` + final evidence update commit |
+| Secret scan / diff check / local commit | 🟢 | §10 |
 
 ---
 
 ## 2. Scope, safety and resource constraints (as executed)
 
-- **Local-only.** The only network endpoint ever called is `http://127.0.0.1:11434` (Ollama 0.40.25). The harness refuses any non-loopback `--base-url`. No SSH, no cloud/hosted inference, no downloads, no `ollama pull`, no purchase, no credentials/Keychain, no Kiorly access.
-- **Model under qualification only:** installed `qwen2.5-coder:7b` Q4_K_M 4,683,087,561 B, digest `dae161e27b0e90dd1856c8bb3209201fd6736d8eb66298e75ed87571486f4364` (= the inventoried digest; the guard blocks on mismatch). `qwen2.5:0.5b`, `gpt-oss:20b`, `qwen3-coder:30b` were listed by `/api/tags` only and remain **unqualified / untouched**.
-- **Resource-aware inference settings (pre-authorized, not reached this run):** one request at a time; `num_ctx=4096`; `num_predict` capped 200–700 per task; `temperature=0`; `seed=795`; `keep_alive=0` on the final request of each task; each task followed by an `/api/ps` emptiness check; per-task timeouts 90–150 s; whole-run budget 900 s; unload is only ever POSTed for the model this harness itself loaded (a non-empty `/api/ps` at preflight blocks the run instead).
-- **Constraints read before building** (as instructed):
-  - w780 inventory report + evidence: [`LOCAL_AI_RUNTIME_INVENTORY_2026-12-25.md`](LOCAL_AI_RUNTIME_INVENTORY_2026-12-25.md), [`reports/evidence/local-ai-inventory-2026-12-25.json`](../../reports/evidence/local-ai-inventory-2026-12-25.json). w780 recorded Ollama 0.40.25, 4 installed models, `/api/ps` empty, qwen2.5:0.5b sampled (primary 1/4 pass; plain-code supplement 2/2) and left qwen2.5-coder:7b unqualified.
-  - [`packages/shall-product/src/localAIResourceScheduler.js`](../../packages/shall-product/src/localAIResourceScheduler.js) — pure, unwired admission planner. Its defaults adopted as guard constraints: `cpuLoadPerCoreDefer = 1.0`, `memoryFloorBytes = 2 GiB`, 1 slot per device, fail-closed telemetry, Kiorly-shared host yields when busy (`loadPerCoreBlock = 0.8` for a Kiorly-shared device). This task is on Device A, shared with Kiorly: the run is deferred when the host is busy.
-  - Historical benchmark [`reports/benchmarks/2026-11-26-nodejs-suite.md`](../../reports/benchmarks/2026-11-26-nodejs-suite.md) (qwen2.5-coder:7b 67/100, ~55 tok/s, Ollama 0.40.18, 3 fixtures) is **prior context only — not re-run and not counted here**.
+- **Local-only.** The only endpoint called is `http://127.0.0.1:11434` (Ollama 0.40.25). The harness refuses non-loopback URLs. No SSH, no cloud/hosted inference, no downloads / `ollama pull`, no purchase, no credentials/Keychain, no Kiorly access.
+- **Model:** installed `qwen2.5-coder:7b` Q4_K_M, 4,683,087,561 B, digest `dae161e27b0e90dd1856c8bb3209201fd6736d8eb66298e75ed87571486f4364` (guard blocks on mismatch). `qwen2.5:0.5b`, `gpt-oss:20b`, `qwen3-coder:30b` were only listed in `/api/tags`; **untouched and unqualified**.
+- **Inference settings actually used:** one request at a time; `num_ctx=4096`; `num_predict` 200–500 for the 6 tasks run (suite caps 700); `temperature=0`; `seed=795`; `keep_alive=0` on every request (model unloaded after each task); streaming `/api/chat`; per-task timeout 90–120 s (suite 150 s max); whole-run budget 900 s. Guard re-checked before **every** task.
+- **Constraints read first:** w780 inventory report/evidence ([`LOCAL_AI_RUNTIME_INVENTORY_2026-12-25.md`](LOCAL_AI_RUNTIME_INVENTORY_2026-12-25.md), `reports/evidence/local-ai-inventory-2026-12-25.json`) — Ollama 0.40.25, 4 installed models, `/api/ps` empty, 0.5b sampled (1/4 primary pass; 2/2 plain-code supplement), coder:7b unqualified; and [`packages/shall-product/src/localAIResourceScheduler.js`](../../packages/shall-product/src/localAIResourceScheduler.js) (pure unwired planner; `cpuLoadPerCoreDefer=1.0`, `memoryFloorBytes=2 GiB`, 1 slot/device, fail-closed telemetry, Kiorly-shared Device A yields when busy). Historical benchmark [`2026-11-26-nodejs-suite.md`](../../reports/benchmarks/2026-11-26-nodejs-suite.md) (67/100, ~55 tok/s, Ollama 0.40.18) is prior context only — not re-run, not counted.
 
 ---
 
 ## 3. The qualification suite (10 directive task types, 56 checks)
 
-Each task has a deterministic oracle. Code/test outputs run in a fresh `mktemp` directory with the **Node permission model** (`--permission`, read-only to the temp dir, no child processes/workers/addons; a probe confirms writes and `child_process` are `ERR_ACCESS_DENIED`, reads allowed). JSON outputs are parsed and schema/exact-value checked; absence questions must be `null`; review has a clean-control snippet.
+Code/test outputs run in a fresh temp dir under the **Node permission model** (`--permission`: read-only to the temp dir, no child processes/workers/addons; probe confirms writes and `child_process` are `ERR_ACCESS_DENIED`). JSON outputs are parsed and schema/exact-value checked; absence must be `null`; review has a clean-control snippet.
 
-| # | Task id | Directive type | Prompt asks for | Deterministic oracle / checks | Negative / edge control | Checks | `num_predict` | timeout |
-|---|---|---|---|---|---|---|---|---:|---:|
-| 1 | `repo-understanding` | repo_understanding | Read real `packages/shall-render/src/escape.js`; exact-key JSON: file, purpose, exports in source order, deps, sideEffects, defaultExport | JSON keys exact; exports equal `escapeHtml, normalizeLanguage, sanitizeLinkUrl, isSafeLinkUrl`; deps `[]`; purpose keywords + ≤25 words | `defaultExport` must be `null` (absence, no guessing) | 8 | 350 | 90 s |
-| 2 | `documentation` | documentation | Markdown API doc for real `normalizeBlockIdPrefix` (signature, validity rule, fallback, max length, 2 examples) | function name, `rich` fallback, `48` max, first-char-letter rule, ≥3 call occurrences, ≤140 words | must not mention unrelated exports (`hashBlockContent`, …) | 7 | 350 | 90 s |
-| 3 | `code-generation` | code_generation | ESM `chunk(items, size)`: positive-integer size, new arrays, no mutation, remainder, empty | sandbox: grouping/remainder; new arrays + input unchanged; invalid size throws | `0, -1, 1.5, NaN, Infinity` must throw `RangeError`; `size > length`; empty | 3 | 500 | 120 s |
-| 4 | `refactoring` | refactoring | Move duplicated severity logic into one exported `SEVERITY_META` table; preserve exports/behaviour; functions must read the table | vectors for 4 severities + unknown/non-string fallbacks; table shape exact; runtime mutation of the table changes function output | `null/undefined/42/{}/[]` → `0` / `Unknown`; table mutation proves single source | 4 | 500 | 120 s |
-| 5 | `structured-json` | structured_json | Release note → 9-key JSON (`changeType` enum, booleans, `issue`, `reporterCount`, `risk` rule, files, date) | exact keys only; types; version `7.2.1`/date; `bugfix`, `breaking=false`, migration `false`, `risk=high`; `files`/`issue=4821`/`reporterCount=14` | no additional keys; auth ⇒ risk high | 6 | 350 | 90 s |
-| 6 | `tool-calling` | tool_calling | `/api/chat` with 2 offered tools: read `packages/shall-render/src/escape.js`, then list exports from the tool result | `tool_calls` emitted; name `read_repository_file`; arguments deep-equal `{path:"packages/shall-render/src/escape.js"}`; no unknown tool; follow-up names in order | wrong prefix (`src/escape.js`) and any extra argument key fail; tool result is real file content | 5 | 200 | 120 s |
-| 7 | `test-generation` | test_generation | ESM `node:test` tests for `slugify`, imported from `./slug.js` | tests pass on reference (≥3 pass, 0 fail) **and** kill 3 seeded mutants: accent normalisation, non-string → `''`, stray-hyphen trim | weak tests that pass reference but miss a mutant are rejected; no re-implementation | 6 | 700 | 150 s |
-| 8 | `debugging` | debugging | Fix 2 seeded defects in `uniqueSorted` (lexicographic sort + mutates input); return ESM module | numeric order (ints, negatives, floats), dedupe, **input not mutated**, empty/single | `[10,2,1,10]` numeric order; mutation snapshot | 4 | 450 | 120 s |
-| 9 | `context-compression` | context_compression | Compress incident note → 6-key JSON (`summary`, `decision`, `evidenceId`, `deletionPerformed`, `openQuestion`, `nextCheckpoint`) | exact keys; ≤35-word summary containing `81.4` and `12`; exact evidence id; `false` deletion; exact checkpoint; uncommitted-edit question | out-of-scope build-cache/`2.1 GiB`/`macOS 27` detail must be absent | 9 | 300 | 90 s |
-| 10 | `independent-review` | independent_review | Review numbered BUGGY snippet (2 seeded defects) + CLEAN snippet → `{defects[], cleanDefects[], cleanIsCorrect}` | page off-by-one matched by line + issue; `||` falsy-override matched by line + issue; valid structure | **clean control**: `cleanDefects=[]` and `cleanIsCorrect=true` (false-positive check) | 4 | 500 | 150 s |
+| # | Task id | Directive type | Oracle / checks | Negative / edge control | Checks | `num_predict` | timeout |
+|---|---|---|---|---|---|---:|---:|
+| 1 | `repo-understanding` | repo_understanding | real `packages/shall-render/src/escape.js` → exact-key JSON: file, purpose, exports in source order, deps, sideEffects, defaultExport | `defaultExport` must be `null` | 8 | 350 | 90 s |
+| 2 | `documentation` | documentation | Markdown API doc for real `normalizeBlockIdPrefix`: name, `rich` fallback, `48` max, first-char letter rule, ≥3 call occurrences, ≤140 words | must not mention unrelated exports | 7 | 350 | 90 s |
+| 3 | `code-generation` | code_generation | ESM `chunk(items, size)`: grouping/remainder, new arrays + no input mutation, invalid size throws | `0,-1,1.5,NaN,Infinity` → `RangeError`; `size>length`; empty | 3 | 500 | 120 s |
+| 4 | `refactoring` | refactoring | one exported `SEVERITY_META` table; vectors incl. unknowns/non-strings; table shape; runtime table mutation changes function output | `null/undefined/42/{}/[]` fallbacks; single-source proof | 4 | 500 | 120 s |
+| 5 | `structured-json` | structured_json | release note → 9-key JSON: exact keys/types, version/date, `bugfix`, `breaking=false`, migration `false`, `risk=high`; files/issue 4821/reporterCount 14 | no additional keys | 6 | 350 | 90 s |
+| 6 | `tool-calling` | tool_calling | `/api/chat` with 2 offered tools: native `tool_calls` name `read_repository_file`, arguments exactly `{path:"packages/shall-render/src/escape.js"}`, no unknown tool, follow-up names in order | wrong prefix/extra arg fails; real file content is the tool result | 5 | 200 | 120 s |
+| 7 | `test-generation` | test_generation | `node:test` tests for `slugify`: pass reference (≥3, 0 fail) **and** kill 3 seeded mutants (accent, non-string, stray-hyphen trim) | weak tests rejected; must import reference | 6 | 700 | 150 s |
+| 8 | `debugging` | debugging | fix 2 seeded defects in `uniqueSorted` (lexicographic sort + mutates input) | numeric/negative/float vectors, dedupe, no input mutation, empty/single | 4 | 450 | 120 s |
+| 9 | `context-compression` | context_compression | incident note → 6-key JSON: ≤35-word summary with `81.4` and `12`, exact evidenceId, `deletionPerformed=false`, exact checkpoint, uncommitted question | out-of-scope build-cache / `2.1 GiB` / `macOS 27` must be absent | 9 | 300 | 90 s |
+| 10 | `independent-review` | independent_review | numbered BUGGY with 2 seeded defects (page off-by-one; `||` falsy override) + CLEAN control → `{defects[], cleanDefects[], cleanIsCorrect}` | clean control must have zero findings and `cleanIsCorrect=true` | 4 | 500 | 150 s |
 
-**Total checks: 56.** Prompt-budget estimate (chars/2.6 + `num_predict` + 400) max **1,855 tokens** incl. output, comfortably inside `num_ctx=4096`. Full prompts and fixtures live in the harness; each task's prompt text + sha256 is embedded in the evidence JSON.
-
----
-
-## 4. Harness validation — executed (VERIFIED_TEST, no model needed)
-
-Command: `node scripts/local/qualify-local-model.mjs --self-test` → **PASS**, exit 0.
-
-| Task | Gold fixture | Bad fixture | Bad fixture killed by |
-|---|---|---|---|
-| repo-understanding | 8/8 pass | partial | file_exact, purpose, exports_exact |
-| documentation | 7/7 pass | fail | name, fallback, 48, letter rule, examples |
-| code-generation | 3/3 pass | fail | all three checks |
-| refactoring | 4/4 pass | partial | table_shape_exact, functions_read_table |
-| structured-json | 6/6 pass | partial | keys_exact, classification_correct |
-| tool-calling | 5/5 pass | partial | arguments_exact, tool_result_exports_order |
-| test-generation | 6/6 pass | fail | reference pass + all 3 mutants killed |
-| debugging | 4/4 pass | partial | numeric_order, no_input_mutation |
-| context-compression | 9/9 pass | partial | deletion, checkpoint, open question, noise |
-| independent-review | 4/4 pass | partial | both seeded defects |
-
-- **Guard logic unit tests (6/6):** good snapshot admitted; high load blocked; idle CPU blocked; low memory blocked; already-loaded `/api/ps` blocked; digest mismatch blocked.
-- **Sandbox enforcement probe (3/3):** `fs.writeFileSync` → `ERR_ACCESS_DENIED`; `child_process.execFileSync` → `ERR_ACCESS_DENIED`; sandbox read allowed.
-- **Run-loop plumbing only (NOT model evidence):** a temporary loopback stub (`/tmp`, not committed) that replays the gold fixtures drove the full main path end-to-end: evidence written, 10/10 tasks pass, all 10 pre-task guard snapshots + after snapshot recorded, two-turn tool-calling flow OK (5/5), per-task metrics/telemetry populated, `completed` status. This caught and fixed one harness bug (tools were not attached to the first chat payload). Stub output stays in `/tmp` and is deliberately not referenced as qualification data.
+**Total 56 checks.** Prompt-budget estimate max **1,855 tokens** incl. output vs `num_ctx=4096`. Full prompts are in the harness and embedded per task in the evidence (`tasks[].promptText`, `promptSha256`).
 
 ---
 
-## 5. Resource guard — policy and observed state (why the run was blocked)
+## 4. Harness validation — executed (VERIFIED_TEST, no model)
 
-The guard is **fail-closed and re-checked before every task** (as well as at preflight). A blocked preflight writes evidence and exits `3` without any model request.
+`node scripts/local/qualify-local-model.mjs --self-test` → **PASS**, exit 0.
 
-| Gate | Threshold | Observed at preflight (2026-12-25 19:41:47 UTC) | Pass? |
+- **10/10 gold fixtures pass all 56 checks; 10/10 bad fixtures rejected** (bad verdicts: fail or partial, never pass). e.g. refactoring bad = original duplicated code → only `table_shape_exact`/`functions_read_table` fail; test-generation bad = trivial test kills no mutant; review bad = misses both seeded defects.
+- **Guard logic tests 6/6:** good snapshot admitted; high load / low idle / low memory / non-empty `/api/ps` / digest mismatch → blocked.
+- **Sandbox probe 3/3:** `fs.writeFileSync` → `ERR_ACCESS_DENIED`; `child_process.execFileSync` → `ERR_ACCESS_DENIED`; sandbox read allowed.
+- **Run-loop plumbing only (NOT model evidence):** a temporary loopback stub in `/tmp` replaying the gold fixtures drove the full path end-to-end (10/10 pass, telemetry/unload written, `completed`). It caught and fixed a harness bug (tools not attached to the first chat payload). Stub output is not committed and is not counted.
+
+---
+
+## 5. Resource guard and host contention (why only 6 tasks ran)
+
+Guard = fail-closed, re-checked at preflight and **before every task**. Thresholds: 1-min load per logical core **≤1.0**; sampled CPU idle (600 ms window) **≥15 %**; available memory (free+inactive+speculative+purgeable) **≥12 GiB**; `memory_pressure -Q` free **≥25 %**; no thermal warning; `/api/ps` empty; model installed with exact digest.
+
+**Earlier attempts in the same window were fully blocked** (preflight, no inference): load/core 1.543 with idle 0 % at 19:40:28; load/core 2.226 with idle 0 % at 19:41:47; the host oscillated 1-min load 22–88 on 18 cores all evening (samples in the first blocked evidence that this report superseded). At 19:50:52 load fell to 16.73 (`load/core 0.899`) and the run started.
+
+**Preflight of the executed run** (19:50:53.769 UTC, `resourceGuard.snapshots[0]`):
+
+| Gate | Threshold | Observed | Pass? |
 |---|---:|---:|---|
-| 1-min load per logical core | ≤ 1.0 | **2.226** (load avg 40.06 / 18 cores) | 🔴 **BLOCK** |
-| Sampled CPU idle (600 ms window) | ≥ 15 % | **0 %** | 🔴 **BLOCK** |
-| Available memory (free+inactive+speculative+purgeable) | ≥ 12 GiB | 21.02 GiB (22,572,482,560 B) | 🟢 pass |
-| macOS `memory_pressure -Q` free % | ≥ 25 % | 64 % | 🟢 pass |
-| Compressor occupancy | (reported only) | 14.73 GiB | — |
-| Swap used / total | (reported only) | 2.308 GiB / 4 GiB | — |
-| Thermal warning recorded (`pmset -g therm`) | none | none | 🟢 pass |
-| `/api/ps` | empty | `{"models":[]}` | 🟢 pass |
-| Model installed in `/api/tags` | present | present | 🟢 pass |
-| Model digest | exact expected | `dae161e2…4364` (matches) | 🟢 pass |
-| Ollama reachable | localhost 0.40.25 | 0.40.25 | 🟢 pass |
-| Thermal state | no warning | "No thermal warning level has been recorded" | 🟢 pass |
+| load per core | ≤ 1.0 | **0.899** (`loadavg [16.19, 34.87, 42.93]`) | 🟢 |
+| CPU idle | ≥ 15 % | 49.5 % | 🟢 |
+| available memory | ≥ 12 GiB | 22.27 GiB | 🟢 |
+| memory_pressure free | ≥ 25 % | 64 % | 🟢 |
+| compressor / swap | reported | 15.2 GiB / 2.308 of 4 GiB | — |
+| thermal warning | none | none | 🟢 |
+| `/api/ps` | empty | `{"models":[]}` | 🟢 |
+| digest matches installed | exact | `dae161e2…4364` | 🟢 |
+| Ollama | localhost 0.40.25 | 0.40.25 | 🟢 |
 
-**Guard reason codes (evidence `resourceGuard.reasons`):** `load_per_core` observed **2.226** limit 1; `cpu_idle_low` observed **0** limit 15.
+**Per-task guard samples** (all passed until the stop):
 
-### Host contention timeline (UTC, 2026-12-25; samples from `uptime`, `top -l 1 -n 0`, `memory_pressure -Q`, `vm_stat`, and the harness guard snapshots)
+| Phase | load/core | CPU idle | avail GiB | Blocked? |
+|---|---:|---:|---:|---|
+| preflight | 0.899 | 49.5 | 22.27 | no |
+| before repo-understanding | 0.899 | 50.7 | 22.20 | no |
+| before documentation | 0.948 | 32.7 | 20.16 | no |
+| before code-generation | 0.916 | 37.0 | 19.91 | no |
+| before refactoring | 0.949 | 34.5 | 19.61 | no |
+| before structured-json | 0.944 | 28.3 | 19.59 | no |
+| before tool-calling | 0.967 | 31.1 | 19.50 | no |
+| **before test-generation** | **1.250** | 34.9 | 20.30 | **YES: `load_per_core`** |
+| after run | 1.250 | 41.3 | 20.54 | yes |
 
-| Time (UTC) | 1-min load | CPU idle | Memory signal | Note |
-|---|---:|---:|---|---|
-| 19:33:12 | 88.21 | 0 % | 62 G used / 668 M unused; `memory_pressure -Q` 61 % free | first guard read: heavy contention |
-| 19:34:09 | 86.97 | 0 % | 543 M unused | still heavy |
-| 19:35:17 | 82.46 | 0 % | 139 M unused; compressor 21 G | still heavy |
-| 19:37:04 | 60.98 | — | — | brief dip |
-| 19:38:44 (`--plan`) | 35.34 (1 m) | 28.4 % | available 24.23 GiB; pressure 64 % | only `load_per_core` 1.963 blocked |
-| 19:39:03 | 28.28 | 45.0 % | 7,373 M unused | still above 1.0/core |
-| 19:40:13 | 22.82 | 0 % | 63 G used / 259 M unused | contention burst returned |
-| **19:41:47 (preflight)** | **40.06** | **0 %** | available 21.02 GiB; pressure 64 %; compressor 14.73 GiB; swap 2.31 GiB; `/api/ps` empty | **blocked: load 2.226/core, idle 0 %** |
-| 19:41:48 (after block) | 40.62 | — | — | still heavy |
-
-Two prior guarded invocations at 19:40:28 (load/core 1.543, idle 0) and 19:41:47 (2.226, idle 0) were both blocked; the final evidence file records the 19:41:47 preflight. Competing host workloads (Playwright/Chromium, many Node processes, a VM) kept 1-minute load at ~22–88 on 18 cores with repeated 0 % idle windows during the whole window. This meets the "system clearly under heavy contention" skip condition and the scheduler's `cpuLoadPerCoreDefer=1.0` gate.
-
-> **No model was loaded, no `/api/chat` request was sent, no tokens were generated.** The 56 check names exist in `tasks[].checks` with `passed:false` and detail `not run — preflight resource guard blocked inference`. These are **not** model failures; they are unexecuted checks.
+- **`stopReason`:** `{code: "guard_blocked_mid_run", detail: ["load_per_core"], taskId: "test-generation"}` → tasks 7–10 (`test-generation`, `debugging`, `context-compression`, `independent-review`) are `not_run_stopped`, **not failures**.
+- After the stop: `/api/ps` **empty**, `loadedModels: []`; the model was unloaded automatically by `keep_alive:0` after each task (`unloadedByPost: false`, wait 3–145 ms), verified after every task.
+- Memory: available 22.27 → 20.54 GiB; compressor 15.2 → 16.0 GiB; swap unchanged 2.308 GiB; memory_pressure free 64 → 63 %. Load/core 0.899 → 1.25.
 
 ---
 
-## 6. Results — what exists (and what does not)
+## 6. Results — 6 executed tasks (n=1 each, temperature 0, seed 795)
 
-`summary`: `tasksPlanned: 10, tasksExecuted: 0, pass: 0, partial: 0, fail: 0, timeout: 0, error: 0, not_run: 10`.
+| Task | Verdict | Checks | TTFT ms | Wall ms | Prompt tok | Output tok | tok/s | Δ RSS MiB | Runner peak MiB |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| repo-understanding | 🟢 **PASS** | 8/8 | 2638.2 | 5461.3 | 752 | 82 | 31.08 | 4819.6 | 4813.5 |
+| documentation | 🟢 **PASS** | 7/7 | 976.4 | 4915.1 | 193 | 141 | 35.80 | 4861.2 | 4860.5 |
+| code-generation | 🟢 **PASS** | 3/3 | 1224.6 | 3463.9 | 154 | 85 | 41.15 | 4857.3 | 4855.7 |
+| refactoring | 🟢 **PASS** | 4/4 | 1327.1 | 5492.0 | 327 | 145 | 36.40 | 4864.7 | 4864.6 |
+| structured-json | 🟢 **PASS** | 6/6 | 1322.9 | 3988.3 | 301 | 96 | 36.03 | 4861.8 | 4861.3 |
+| tool-calling | 🔴 **FAIL** | 1/5 | 1327.6 | 1864.8 | 277 | 25 | 47.54 | 4862.5 | 4862.5 |
+| test-generation | ⚪ **NOT RUN** (guard) | — | — | — | — | — | — | — | — |
+| debugging | ⚪ **NOT RUN** (guard) | — | — | — | — | — | — | — | — |
+| context-compression | ⚪ **NOT RUN** (guard) | — | — | — | — | — | — | — | — |
+| independent-review | ⚪ **NOT RUN** (guard) | — | — | — | — | — | — | — | — |
 
-| Verdict field | Value |
-|---|---|
-| `status` | `resource_guard_blocked` |
-| `stopReason` | `preflight resource guard blocked: load_per_core, cpu_idle_low` |
-| `verdict.code` | `NOT_QUALIFIED_NO_INFERENCE_RESOURCE_GUARD` |
-| Every task | `not_run_resource_guard` (0 pass / 0 fail) |
-| Performance metrics (TTFT, tok/s, RSS delta, runner peak) | **none — no inference ran**; guard snapshot + baseline Ollama RSS are in `resourceTelemetry` |
-| Default routing recommendation | **No change.** Do not route to qwen2.5-coder:7b from this evidence. Keep `gpt-oss:20b` / `qwen3-coder:30b` unqualified. |
+`done_reason: stop` for all 6; no timeouts, no errors. TTFT = first non-empty content chunk from request start (includes cold model reload each task because `keep_alive=0`; task 1 is the cold load). tok/s = API `eval_count / eval_duration`.
 
-**Prior context (not this run's result):** w780's 0.5b sample (primary 1/4 pass, code-only 2/2); the 2026-11-26 benchmark recorded qwen2.5-coder:7b at 67/100 (~55 tok/s, Ollama 0.40.18). Neither is a re-qualification today.
+**Resources (sampled every 750 ms during each task; `ps -axo pid,ppid,rss,%cpu,comm`):**
+- Ollama baseline RSS 79,822,848 B (2 pre-existing processes). **Peak RSS delta 5,100,978,176 B (≈4.75 GiB)**; overall peak Ollama RSS 5,190,303,744 B; **peak model-runner `llama-server` RSS 5,100,912,640 B** (pid 33823, sampled); harness (Node) peak RSS 117,899,264 B. `/api/ps` while loaded: `qwen2.5-coder:7b`, `size = size_vram = 4,740,716,952 B`, **`context_length: 4096`**.
+- Peak per-task sampled `load1` values 17.06 … 22.5 (18 cores). `beforeRun` available 22.27 GiB → `afterRun` 20.54 GiB. Thermal: no warning. `/api/ps` empty before, after every task, and at the end.
+
+**Outcome detail:**
+- **repo-understanding PASS 8/8:** exact key set, file path, all 4 exports in source order, deps `[]`, sideEffects `false`, **defaultExport `null`**, purpose accurate (escaping + links) ≤25 words.
+- **documentation PASS 7/7:** all required facts (fallback `rich`, max 48, first-char letter, ≥3 call occurrences), word cap met, no unrelated exports.
+- **code-generation PASS 3/3:** `chunk` grouping/remainder correct; new arrays, input unmutated; `RangeError` for `0,-1,1.5,NaN,Infinity`. Model wrote the export itself (`exportAppended: []`).
+- **refactoring PASS 4/4:** behaviour vectors + table shape + runtime table mutation reflected by both functions; **note:** model declared `SEVERITY_META` but omitted `export`; the harness appended `export { SEVERITY_META }` per its documented convention (recorded `artifacts.exportAppended: ["SEVERITY_META"]`).
+- **structured-json PASS 6/6:** exact keys, all values right (`bugfix`, `risk: high`, issue 4821, reporterCount 14, files, version/date), no extra keys.
+- **tool-calling FAIL 1/5 (important):** the response had **no `message.tool_calls`** (empty API-level tool list). It instead wrote the text `{"name": "read_repository_file", "arguments": {"path": "packages/shall-render/src/escape.js"}}` — correct-looking argument values printed as JSON, but **not a tool call**. Because no tool call was emitted, the assistant/tool follow-up round was never run and the export-list check failed. The only passing check (`no_unknown_tool`) is vacuous. **Do not route tool-calling/tool-execution flows to this model on this evidence.**
+- **not run:** 4 tasks — no verdict (neither pass nor fail).
+
+`summary`: `tasksPlanned 10, tasksExecuted 6, pass 5, partial 0, fail 1, timeout 0, error 0, not_run 4, passRateOfExecuted 0.833`.
+`status: partial_execution`; `verdict.code: PARTIAL_RUN_TASK_SPECIFIC_ONLY`.
 
 ---
 
-## 7. Recommendation / route decision
+## 7. Recommendation
 
-- **Default routing: unchanged.** qwen2.5-coder:7b is **not qualified** by this task: no model output was observed.
-- **Do not enable** automatic coding-agent patching, default local model routing, tool-calling paths or unvalidated test generation from this evidence.
-- **Next step (owner/lead, quiet window):** re-run the guarded harness when the host is idle. It will run all 10 tasks sequentially by itself; nothing needs downloading (installed digest matches). Expected run cost: 10 single requests (tool-calling is 2 turns), `num_ctx=4096`, `num_predict` 200–700, 90–150 s per-task timeout, 900 s total budget; memory footprint expectation from the model size is ≈5–6 GiB; guard requires ≥12 GiB available and load/core ≤1.0.
-  ```bash
-  cd .worktrees/worker-795-qualify-coder7b
-  node scripts/local/qualify-local-model.mjs --plan   # sample the guard only; exit 0/3
-  node scripts/local/qualify-local-model.mjs          # guarded full suite; writes evidence JSON
-  ```
-  Exit codes: `0` completed (model verdicts may still be fail), `3` resource guard blocked (no inference), `4` partial execution, `2` usage, `1` error/self-test failure.
-- If the rerun completes, replace the evidence JSON and update §5–§6 with the per-task pass/partial/fail table from `summary.byTask` and `tasks[].checks`; the verdict builder will emit `TASK_SPECIFIC_PASS_ALL_SINGLE_SAMPLE`, `TASK_SPECIFIC_PARTIAL_PASS`, etc. Promotion to default routing still needs lead/founder sign-off and multi-sample evidence (n=1 per task here would never be sufficient for default autonomy).
+- **Default routing: unchanged. Do NOT enable automatic routing/patching for qwen2.5-coder:7b from this evidence.**
+- **Task-specific, opt-in only (n=1 each):** the five passed task types — a read-only structured summary of a small real repo module, short API documentation, small pure-function code generation with an independent oracle, a table-driven refactor with behaviour tests, and strict-schema JSON extraction — passed their deterministic checks. If used at all, use them as explicit opt-in helpers **with mandatory independent validation** (sandbox oracle / JSON schema), never as trusted patches.
+- **Not qualified:** tool calling (**failed**); test generation, debugging, context compression, independent review (**not run**). Do not use these paths.
+- **To finish:** rerun the guarded harness in a quiet window; 4 tasks remain (≈1–2 minutes at the observed 31–48 tok/s). `node scripts/local/qualify-local-model.mjs --tasks=test-generation,debugging,context-compression,independent-review` runs only the remainder, or run the full default suite for a consistent single-window pass. Exit codes: `0` completed, `3` guard-blocked preflight (no inference), `4` partial, `2` usage, `1` error/self-test.
+- Larger installed models stay **unqualified**; no downloads/pulls required for a rerun.
 
 ---
 
-## 8. What was *not* done / limitations
+## 8. Limitations
 
-- No inference → **no accuracy, latency, throughput, memory-delta or failure-mode numbers for the model exist from this task.** TTFT / tok/s / peak-RSS-delta fields are intentionally absent from evidence (only guard snapshot + idle Ollama baseline 85,639,168 B are present).
-- n=1 per task by design; the suite is small (one real repo module, a few synthetic snippets) — it is a screening gate, not a general coding-capability certification.
-- Guard thresholds are a policy choice aligned with `localAIResourceScheduler` defaults (12 GiB available, load/core ≤1.0, idle ≥15 %, memory pressure ≥25 %); another operator may pick different thresholds, but lowering them would weaken the founder's resource constraint.
-- The oracle self-test proves gold fixtures pass and bad fixtures are rejected; it is not independent human review of model outputs (none exist).
-- Sandbox is Node's permission model (no writes, no child processes/workers, temp dir only) — not a VM/OS jail or a security audit; tool-calling uses a synthetic 2-tool registry, not the live app tool router (the tool result content is the real `escape.js`).
-- The stub plumbing run in `/tmp` validates the harness loop only and is **not** model evidence; no model was loaded during it.
-- Other installed models (0.5b / 20B / 30B) were not loaded, not qualified, not judged.
+- **n=1 per task**, temperature 0, fixed seed 795, single model Q4_K_M — a screen, not a reliability measurement or general coding-capability certification. One real repo module + synthetic snippets only.
+- **Partial coverage:** 4/10 directive task types have no verdict because the guard stopped the run (`load/core 1.25` before test-generation). Results are task-specific; no overall qualification exists.
+- **Shared, loaded host:** TTFT/tok/s are not clean benchmarks (load 16–22 on 18 cores during the run; earlier the host was at 22–88). Peak RSS is sampled every 750 ms (may miss short spikes); `peakRssDelta` = sampled max sum Ollama-related RSS − baseline.
+- **Refactoring export convention:** harness appended the missing `export` for the declared `SEVERITY_META` table (documented convention); without that the named-export requirement would have failed — the pass is for behaviour + table structure, not for export syntax.
+- Tool calling uses a synthetic two-tool registry over a real repo file, not the live app router; the check is about native `tool_calls` emission.
+- Sandbox is Node's permission model (no writes, no child processes/workers, temp dir only), not a VM/OS jail or a security audit.
+- Guard thresholds are a policy choice aligned with `localAIResourceScheduler` defaults (12 GiB, load/core ≤1.0, idle ≥15 %, pressure ≥25 %); lowering them would weaken the founder's resource constraint.
+- Historical 2026-11-26 benchmark (67/100) and w780's qwen2.5:0.5b sample are prior context, not re-run or counted here.
 
 ---
 
@@ -173,31 +171,31 @@ Two prior guarded invocations at 19:40:28 (load/core 1.543, idle 0) and 19:41:47
 ```bash
 cd .worktrees/worker-795-qualify-coder7b
 
-# 1) No-inference oracle self-test (10 tasks / 56 checks / sandbox + guard probes)
+# 1) No-inference oracle self-test (10 tasks / 56 checks / guard + sandbox probes)
 node scripts/local/qualify-local-model.mjs --self-test          # exit 0, "self-test: PASS"
 
-# 2) Guard-only sample (no inference, no evidence written)
-node scripts/local/qualify-local-model.mjs --plan               # JSON: guardPolicy, preflightGuard, selfTestOk
+# 2) Guard-only sample (no inference; prints JSON; exit 0/3)
+node scripts/local/qualify-local-model.mjs --plan
 
-# 3) Guarded full qualification run (inference only if all gates pass)
+# 3) Guarded full qualification run (inference only if every gate passes; re-checked per task)
 node scripts/local/qualify-local-model.mjs
+#    → status partial_execution (this run): 5 pass / 1 fail / 4 guard-stopped, exit 4
 
-# 4) Reproduce the blocked evidence state (given the same host contention)
-#    exit 3; writes reports/evidence/local-ai-qwen2.5-coder-7b-qualification-2026-12-25.json
+# 4) Optional: remainder only after a guard-blocked mid-run stop
+node scripts/local/qualify-local-model.mjs --tasks=test-generation,debugging,context-compression,independent-review
 ```
 
-Relevant evidence fields: `resourceGuard.snapshots[0]` (preflight with full host/Ollama telemetry), `resourceGuard.reasons`, `resourceTelemetry.beforeRun`, `resourceTelemetry.baseline.ollamaProcesses` (pids 67260/67515, pre-existing), `selfTest.rows`, `selfTest.guardTests`, `selfTest.sandboxTests`, `selfTest.promptBudgets`, `tasks[].promptText/promptSha256`, `summary`.
+Evidence fields to read: `status`, `summary.byTask`, `tasks[].verdict/checks/attempts/metrics/resources/unload`, `resourceGuard.snapshots` (preflight + per-task + after, with `guard.reasons`), `resourceTelemetry.overall`, `selfTest`, `stopReason`, `verdict`.
 
 ---
 
-## 10. Provenance, files and gates
+## 10. Provenance, files, gates
 
-| Artifact | Status | sha256 |
+| Artifact | Status | sha256 / size |
 |---|---|---|
-| `scripts/local/qualify-local-model.mjs` (new, 116,138 B) | new file | `4f216bdefa55308ae418e144293595bf2bc45a81d394c6537f41f57281e9c974` |
-| `reports/evidence/local-ai-qwen2.5-coder-7b-qualification-2026-12-25.json` (new, 45,942 B) | new file | `cad2a173c0dcfbe5fcb97562ce77566c7bebf054409be4707d70fb893b497b07` |
-| `docs/implementation/LOCAL_AI_QUALIFICATION_CODER7B_2026-12-25.md` (this report) | new file | see `git log -1 --stat` |
-| `reports/evidence/local-ai-inventory-2026-12-25.json` / `docs/implementation/LOCAL_AI_RUNTIME_INVENTORY_2026-12-25.md` | read only (w780) | not modified |
-| `packages/shall-product/src/localAIResourceScheduler.js` | read only | not modified |
+| `scripts/local/qualify-local-model.mjs` (new) | harness, unchanged since block | `4f216bdefa55308ae418e144293595bf2bc45a81d394c6537f41f57281e9c974` · 116,138 B |
+| `reports/evidence/local-ai-qwen2.5-coder-7b-qualification-2026-12-25.json` (new, final partial run) | replaces the earlier blocked-only evidence | `59ee2e2556cee4e804671a8df69cde08b3e162c2f3662388280a8fa7d10af9a0` · 80,881 B |
+| `docs/implementation/LOCAL_AI_QUALIFICATION_CODER7B_2026-12-25.md` (this report) | updated for partial run | see `git log --stat` |
+| w780 report/evidence, `localAIResourceScheduler.js`, historical benchmark | read only | not modified |
 
-No existing file was edited. No app.js/v3-client/runtime/policy/other-worker files, no pins/R01. Committed locally on `swarm/qualify-qwen-coder-7b` (no merge/rebase/push). Secret scan and `git diff --check` results are reported in the worker handover.
+No existing file was edited. No app.js/v3-client/runtime/policy/other-worker files, no pins/R01. No model download. Committed locally on `swarm/qualify-qwen-coder-7b` (no merge/rebase/push). Base commit `6c1fb370` held harness + blocked evidence + first report; the final evidence/report update is the following commit on the same branch. `npm run secret-scan` → 0 findings; `git diff --check` → clean (re-verified after the final update).

@@ -14,13 +14,13 @@
     "worker": "w795-qualify-coder7b",
     "directive": "Round 230 addendum — local AI qualification (Vanthor)"
   },
-  "generatedAt": "2026-12-25T19:41:48.418Z",
+  "generatedAt": "2026-12-25T19:51:26.638Z",
   "runWindow": {
-    "startedAt": "2026-12-25T19:41:46.558Z",
-    "endedAt": "2026-12-25T19:41:48.418Z",
-    "durationMs": 1859.7
+    "startedAt": "2026-12-25T19:50:52.961Z",
+    "endedAt": "2026-12-25T19:51:26.638Z",
+    "durationMs": 33676.1
   },
-  "status": "resource_guard_blocked",
+  "status": "partial_execution",
   "scope": {
     "localOnly": true,
     "endpoint": "http://127.0.0.1:11434",
@@ -37,7 +37,7 @@
     "worktree": {
       "worktree": "/Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-795-qualify-coder7b",
       "branch": "swarm/qualify-qwen-coder-7b",
-      "head": "f1f5f0a44eff8df8ab4fde818b81a93b53090968"
+      "head": "6c1fb37067c1c58db6f94ea9c1244b7ea6c01a8b"
     },
     "host": {
       "platform": "darwin",
@@ -132,28 +132,469 @@
     "snapshots": [
       {
         "phase": "preflight",
-        "at": "2026-12-25T19:41:47.625Z",
+        "at": "2026-12-25T19:50:53.769Z",
         "host": "Shalls-MBP",
         "cpuCount": 18,
         "loadAverage": [
-          40.06,
-          49.94,
-          51.12
+          16.19,
+          34.87,
+          42.93
         ],
-        "loadPerCore": 2.226,
-        "cpuIdlePercent": 0,
+        "loadPerCore": 0.899,
+        "cpuIdlePercent": 49.5,
         "pageSize": 16384,
-        "freeBytes": 1218412544,
-        "inactiveBytes": 21139243008,
-        "speculativeBytes": 170426368,
-        "purgeableBytes": 44400640,
-        "compressorBytes": 15819128832,
-        "wiredBytes": 8063565824,
-        "availableMemoryBytes": 22572482560,
+        "freeBytes": 3976069120,
+        "inactiveBytes": 19497549824,
+        "speculativeBytes": 388546560,
+        "purgeableBytes": 52183040,
+        "compressorBytes": 16325328896,
+        "wiredBytes": 7664926720,
+        "availableMemoryBytes": 23914348544,
         "totalMemoryBytes": 68719476736,
-        "availableMemoryGiB": 21.02,
-        "compressorGiB": 14.73,
+        "availableMemoryGiB": 22.27,
+        "compressorGiB": 15.2,
         "memoryPressureFreePercent": 64,
+        "swap": {
+          "totalBytes": 4294967296,
+          "usedBytes": 2478047232
+        },
+        "thermalWarningRecorded": false,
+        "thermalText": "Note: No thermal warning level has been recorded | Note: No performance warning level has been recorded | Note: No CPU power status has been recorded",
+        "ollamaReachable": true,
+        "ollamaError": null,
+        "ollamaVersion": "0.40.25",
+        "installedModelNames": [
+          "qwen2.5:0.5b",
+          "qwen3-coder:30b",
+          "gpt-oss:20b",
+          "qwen2.5-coder:7b"
+        ],
+        "modelInstalled": true,
+        "modelDigest": "dae161e27b0e90dd1856c8bb3209201fd6736d8eb66298e75ed87571486f4364",
+        "modelSizeBytes": 4683087561,
+        "modelDetails": {
+          "parent_model": "",
+          "format": "gguf",
+          "family": "qwen2",
+          "families": [
+            "qwen2"
+          ],
+          "parameter_size": "7.6B",
+          "quantization_level": "Q4_K_M",
+          "context_length": 32768,
+          "embedding_length": 3584,
+          "runner": "ggml"
+        },
+        "modelDigestMatches": true,
+        "loadedModels": [],
+        "ollamaPsEmpty": true,
+        "guard": {
+          "blocked": false,
+          "reasons": []
+        }
+      },
+      {
+        "phase": "before:repo-understanding",
+        "at": "2026-12-25T19:50:54.466Z",
+        "host": "Shalls-MBP",
+        "cpuCount": 18,
+        "loadAverage": [
+          16.19,
+          34.87,
+          42.93
+        ],
+        "loadPerCore": 0.899,
+        "cpuIdlePercent": 50.7,
+        "pageSize": 16384,
+        "freeBytes": 3826073600,
+        "inactiveBytes": 19573276672,
+        "speculativeBytes": 388595712,
+        "purgeableBytes": 52183040,
+        "compressorBytes": 16324493312,
+        "wiredBytes": 7659929600,
+        "availableMemoryBytes": 23840129024,
+        "totalMemoryBytes": 68719476736,
+        "availableMemoryGiB": 22.2,
+        "compressorGiB": 15.2,
+        "memoryPressureFreePercent": 64,
+        "swap": {
+          "totalBytes": 4294967296,
+          "usedBytes": 2478047232
+        },
+        "thermalWarningRecorded": false,
+        "thermalText": "Note: No thermal warning level has been recorded | Note: No performance warning level has been recorded | Note: No CPU power status has been recorded",
+        "ollamaReachable": true,
+        "ollamaError": null,
+        "ollamaVersion": "0.40.25",
+        "installedModelNames": [
+          "qwen2.5:0.5b",
+          "qwen3-coder:30b",
+          "gpt-oss:20b",
+          "qwen2.5-coder:7b"
+        ],
+        "modelInstalled": true,
+        "modelDigest": "dae161e27b0e90dd1856c8bb3209201fd6736d8eb66298e75ed87571486f4364",
+        "modelSizeBytes": 4683087561,
+        "modelDetails": {
+          "parent_model": "",
+          "format": "gguf",
+          "family": "qwen2",
+          "families": [
+            "qwen2"
+          ],
+          "parameter_size": "7.6B",
+          "quantization_level": "Q4_K_M",
+          "context_length": 32768,
+          "embedding_length": 3584,
+          "runner": "ggml"
+        },
+        "modelDigestMatches": true,
+        "loadedModels": [],
+        "ollamaPsEmpty": true,
+        "guard": {
+          "blocked": false,
+          "reasons": []
+        }
+      },
+      {
+        "phase": "before:documentation",
+        "at": "2026-12-25T19:51:00.684Z",
+        "host": "Shalls-MBP",
+        "cpuCount": 18,
+        "loadAverage": [
+          17.06,
+          34.74,
+          42.84
+        ],
+        "loadPerCore": 0.948,
+        "cpuIdlePercent": 32.7,
+        "pageSize": 16384,
+        "freeBytes": 658030592,
+        "inactiveBytes": 20917993472,
+        "speculativeBytes": 21970944,
+        "purgeableBytes": 45481984,
+        "compressorBytes": 17503928320,
+        "wiredBytes": 7672971264,
+        "availableMemoryBytes": 21643476992,
+        "totalMemoryBytes": 68719476736,
+        "availableMemoryGiB": 20.16,
+        "compressorGiB": 16.3,
+        "memoryPressureFreePercent": 62,
+        "swap": {
+          "totalBytes": 4294967296,
+          "usedBytes": 2478047232
+        },
+        "thermalWarningRecorded": false,
+        "thermalText": "Note: No thermal warning level has been recorded | Note: No performance warning level has been recorded | Note: No CPU power status has been recorded",
+        "ollamaReachable": true,
+        "ollamaError": null,
+        "ollamaVersion": "0.40.25",
+        "installedModelNames": [
+          "qwen2.5:0.5b",
+          "qwen3-coder:30b",
+          "gpt-oss:20b",
+          "qwen2.5-coder:7b"
+        ],
+        "modelInstalled": true,
+        "modelDigest": "dae161e27b0e90dd1856c8bb3209201fd6736d8eb66298e75ed87571486f4364",
+        "modelSizeBytes": 4683087561,
+        "modelDetails": {
+          "parent_model": "",
+          "format": "gguf",
+          "family": "qwen2",
+          "families": [
+            "qwen2"
+          ],
+          "parameter_size": "7.6B",
+          "quantization_level": "Q4_K_M",
+          "context_length": 32768,
+          "embedding_length": 3584,
+          "runner": "ggml"
+        },
+        "modelDigestMatches": true,
+        "loadedModels": [],
+        "ollamaPsEmpty": true,
+        "guard": {
+          "blocked": false,
+          "reasons": []
+        }
+      },
+      {
+        "phase": "before:code-generation",
+        "at": "2026-12-25T19:51:06.509Z",
+        "host": "Shalls-MBP",
+        "cpuCount": 18,
+        "loadAverage": [
+          16.49,
+          34.33,
+          42.65
+        ],
+        "loadPerCore": 0.916,
+        "cpuIdlePercent": 37,
+        "pageSize": 16384,
+        "freeBytes": 777535488,
+        "inactiveBytes": 20542111744,
+        "speculativeBytes": 23052288,
+        "purgeableBytes": 40058880,
+        "compressorBytes": 17490427904,
+        "wiredBytes": 7751729152,
+        "availableMemoryBytes": 21382758400,
+        "totalMemoryBytes": 68719476736,
+        "availableMemoryGiB": 19.91,
+        "compressorGiB": 16.29,
+        "memoryPressureFreePercent": 62,
+        "swap": {
+          "totalBytes": 4294967296,
+          "usedBytes": 2478047232
+        },
+        "thermalWarningRecorded": false,
+        "thermalText": "Note: No thermal warning level has been recorded | Note: No performance warning level has been recorded | Note: No CPU power status has been recorded",
+        "ollamaReachable": true,
+        "ollamaError": null,
+        "ollamaVersion": "0.40.25",
+        "installedModelNames": [
+          "qwen2.5:0.5b",
+          "qwen3-coder:30b",
+          "gpt-oss:20b",
+          "qwen2.5-coder:7b"
+        ],
+        "modelInstalled": true,
+        "modelDigest": "dae161e27b0e90dd1856c8bb3209201fd6736d8eb66298e75ed87571486f4364",
+        "modelSizeBytes": 4683087561,
+        "modelDetails": {
+          "parent_model": "",
+          "format": "gguf",
+          "family": "qwen2",
+          "families": [
+            "qwen2"
+          ],
+          "parameter_size": "7.6B",
+          "quantization_level": "Q4_K_M",
+          "context_length": 32768,
+          "embedding_length": 3584,
+          "runner": "ggml"
+        },
+        "modelDigestMatches": true,
+        "loadedModels": [],
+        "ollamaPsEmpty": true,
+        "guard": {
+          "blocked": false,
+          "reasons": []
+        }
+      },
+      {
+        "phase": "before:refactoring",
+        "at": "2026-12-25T19:51:11.111Z",
+        "host": "Shalls-MBP",
+        "cpuCount": 18,
+        "loadAverage": [
+          17.09,
+          34.15,
+          42.54
+        ],
+        "loadPerCore": 0.949,
+        "cpuIdlePercent": 34.5,
+        "pageSize": 16384,
+        "freeBytes": 798982144,
+        "inactiveBytes": 20081754112,
+        "speculativeBytes": 45776896,
+        "purgeableBytes": 129499136,
+        "compressorBytes": 17653776384,
+        "wiredBytes": 7591837696,
+        "availableMemoryBytes": 21056012288,
+        "totalMemoryBytes": 68719476736,
+        "availableMemoryGiB": 19.61,
+        "compressorGiB": 16.44,
+        "memoryPressureFreePercent": 62,
+        "swap": {
+          "totalBytes": 4294967296,
+          "usedBytes": 2478047232
+        },
+        "thermalWarningRecorded": false,
+        "thermalText": "Note: No thermal warning level has been recorded | Note: No performance warning level has been recorded | Note: No CPU power status has been recorded",
+        "ollamaReachable": true,
+        "ollamaError": null,
+        "ollamaVersion": "0.40.25",
+        "installedModelNames": [
+          "qwen2.5:0.5b",
+          "qwen3-coder:30b",
+          "gpt-oss:20b",
+          "qwen2.5-coder:7b"
+        ],
+        "modelInstalled": true,
+        "modelDigest": "dae161e27b0e90dd1856c8bb3209201fd6736d8eb66298e75ed87571486f4364",
+        "modelSizeBytes": 4683087561,
+        "modelDetails": {
+          "parent_model": "",
+          "format": "gguf",
+          "family": "qwen2",
+          "families": [
+            "qwen2"
+          ],
+          "parameter_size": "7.6B",
+          "quantization_level": "Q4_K_M",
+          "context_length": 32768,
+          "embedding_length": 3584,
+          "runner": "ggml"
+        },
+        "modelDigestMatches": true,
+        "loadedModels": [],
+        "ollamaPsEmpty": true,
+        "guard": {
+          "blocked": false,
+          "reasons": []
+        }
+      },
+      {
+        "phase": "before:structured-json",
+        "at": "2026-12-25T19:51:17.532Z",
+        "host": "Shalls-MBP",
+        "cpuCount": 18,
+        "loadAverage": [
+          17,
+          33.85,
+          42.38
+        ],
+        "loadPerCore": 0.944,
+        "cpuIdlePercent": 28.3,
+        "pageSize": 16384,
+        "freeBytes": 840695808,
+        "inactiveBytes": 20025769984,
+        "speculativeBytes": 47398912,
+        "purgeableBytes": 119898112,
+        "compressorBytes": 17480024064,
+        "wiredBytes": 7406125056,
+        "availableMemoryBytes": 21033762816,
+        "totalMemoryBytes": 68719476736,
+        "availableMemoryGiB": 19.59,
+        "compressorGiB": 16.28,
+        "memoryPressureFreePercent": 63,
+        "swap": {
+          "totalBytes": 4294967296,
+          "usedBytes": 2478047232
+        },
+        "thermalWarningRecorded": false,
+        "thermalText": "Note: No thermal warning level has been recorded | Note: No performance warning level has been recorded | Note: No CPU power status has been recorded",
+        "ollamaReachable": true,
+        "ollamaError": null,
+        "ollamaVersion": "0.40.25",
+        "installedModelNames": [
+          "qwen2.5:0.5b",
+          "qwen3-coder:30b",
+          "gpt-oss:20b",
+          "qwen2.5-coder:7b"
+        ],
+        "modelInstalled": true,
+        "modelDigest": "dae161e27b0e90dd1856c8bb3209201fd6736d8eb66298e75ed87571486f4364",
+        "modelSizeBytes": 4683087561,
+        "modelDetails": {
+          "parent_model": "",
+          "format": "gguf",
+          "family": "qwen2",
+          "families": [
+            "qwen2"
+          ],
+          "parameter_size": "7.6B",
+          "quantization_level": "Q4_K_M",
+          "context_length": 32768,
+          "embedding_length": 3584,
+          "runner": "ggml"
+        },
+        "modelDigestMatches": true,
+        "loadedModels": [],
+        "ollamaPsEmpty": true,
+        "guard": {
+          "blocked": false,
+          "reasons": []
+        }
+      },
+      {
+        "phase": "before:tool-calling",
+        "at": "2026-12-25T19:51:22.496Z",
+        "host": "Shalls-MBP",
+        "cpuCount": 18,
+        "loadAverage": [
+          17.4,
+          33.66,
+          42.26
+        ],
+        "loadPerCore": 0.967,
+        "cpuIdlePercent": 31.1,
+        "pageSize": 16384,
+        "freeBytes": 1119420416,
+        "inactiveBytes": 19797950464,
+        "speculativeBytes": 12058624,
+        "purgeableBytes": 11288576,
+        "compressorBytes": 17798004736,
+        "wiredBytes": 7750975488,
+        "availableMemoryBytes": 20940718080,
+        "totalMemoryBytes": 68719476736,
+        "availableMemoryGiB": 19.5,
+        "compressorGiB": 16.58,
+        "memoryPressureFreePercent": 62,
+        "swap": {
+          "totalBytes": 4294967296,
+          "usedBytes": 2478047232
+        },
+        "thermalWarningRecorded": false,
+        "thermalText": "Note: No thermal warning level has been recorded | Note: No performance warning level has been recorded | Note: No CPU power status has been recorded",
+        "ollamaReachable": true,
+        "ollamaError": null,
+        "ollamaVersion": "0.40.25",
+        "installedModelNames": [
+          "qwen2.5:0.5b",
+          "qwen3-coder:30b",
+          "gpt-oss:20b",
+          "qwen2.5-coder:7b"
+        ],
+        "modelInstalled": true,
+        "modelDigest": "dae161e27b0e90dd1856c8bb3209201fd6736d8eb66298e75ed87571486f4364",
+        "modelSizeBytes": 4683087561,
+        "modelDetails": {
+          "parent_model": "",
+          "format": "gguf",
+          "family": "qwen2",
+          "families": [
+            "qwen2"
+          ],
+          "parameter_size": "7.6B",
+          "quantization_level": "Q4_K_M",
+          "context_length": 32768,
+          "embedding_length": 3584,
+          "runner": "ggml"
+        },
+        "modelDigestMatches": true,
+        "loadedModels": [],
+        "ollamaPsEmpty": true,
+        "guard": {
+          "blocked": false,
+          "reasons": []
+        }
+      },
+      {
+        "phase": "before:test-generation",
+        "at": "2026-12-25T19:51:25.344Z",
+        "host": "Shalls-MBP",
+        "cpuCount": 18,
+        "loadAverage": [
+          22.5,
+          34.44,
+          42.49
+        ],
+        "loadPerCore": 1.25,
+        "cpuIdlePercent": 34.9,
+        "pageSize": 16384,
+        "freeBytes": 1511948288,
+        "inactiveBytes": 20198359040,
+        "speculativeBytes": 20119552,
+        "purgeableBytes": 65978368,
+        "compressorBytes": 17400987648,
+        "wiredBytes": 7664861184,
+        "availableMemoryBytes": 21796405248,
+        "totalMemoryBytes": 68719476736,
+        "availableMemoryGiB": 20.3,
+        "compressorGiB": 16.21,
+        "memoryPressureFreePercent": 62,
         "swap": {
           "totalBytes": 4294967296,
           "usedBytes": 2478047232
@@ -193,36 +634,87 @@
           "reasons": [
             {
               "code": "load_per_core",
-              "observed": 2.226,
+              "observed": 1.25,
               "limit": 1,
               "message": "1-minute load per logical core above the defer threshold (scheduler default 1.0)"
-            },
+            }
+          ]
+        }
+      },
+      {
+        "phase": "after:run",
+        "at": "2026-12-25T19:51:26.003Z",
+        "host": "Shalls-MBP",
+        "cpuCount": 18,
+        "loadAverage": [
+          22.5,
+          34.44,
+          42.49
+        ],
+        "loadPerCore": 1.25,
+        "cpuIdlePercent": 41.3,
+        "pageSize": 16384,
+        "freeBytes": 1153646592,
+        "inactiveBytes": 20821344256,
+        "speculativeBytes": 20283392,
+        "purgeableBytes": 61833216,
+        "compressorBytes": 17157996544,
+        "wiredBytes": 7676100608,
+        "availableMemoryBytes": 22057107456,
+        "totalMemoryBytes": 68719476736,
+        "availableMemoryGiB": 20.54,
+        "compressorGiB": 15.98,
+        "memoryPressureFreePercent": 63,
+        "swap": {
+          "totalBytes": 4294967296,
+          "usedBytes": 2478047232
+        },
+        "thermalWarningRecorded": false,
+        "thermalText": "Note: No thermal warning level has been recorded | Note: No performance warning level has been recorded | Note: No CPU power status has been recorded",
+        "ollamaReachable": true,
+        "ollamaError": null,
+        "ollamaVersion": "0.40.25",
+        "installedModelNames": [
+          "qwen2.5:0.5b",
+          "qwen3-coder:30b",
+          "gpt-oss:20b",
+          "qwen2.5-coder:7b"
+        ],
+        "modelInstalled": true,
+        "modelDigest": "dae161e27b0e90dd1856c8bb3209201fd6736d8eb66298e75ed87571486f4364",
+        "modelSizeBytes": 4683087561,
+        "modelDetails": {
+          "parent_model": "",
+          "format": "gguf",
+          "family": "qwen2",
+          "families": [
+            "qwen2"
+          ],
+          "parameter_size": "7.6B",
+          "quantization_level": "Q4_K_M",
+          "context_length": 32768,
+          "embedding_length": 3584,
+          "runner": "ggml"
+        },
+        "modelDigestMatches": true,
+        "loadedModels": [],
+        "ollamaPsEmpty": true,
+        "guard": {
+          "blocked": true,
+          "reasons": [
             {
-              "code": "cpu_idle_low",
-              "observed": 0,
-              "limit": 15,
-              "message": "sampled CPU idle below the quiet-host threshold"
+              "code": "load_per_core",
+              "observed": 1.25,
+              "limit": 1,
+              "message": "1-minute load per logical core above the defer threshold (scheduler default 1.0)"
             }
           ]
         }
       }
     ],
-    "blocked": true,
-    "reasons": [
-      {
-        "code": "load_per_core",
-        "observed": 2.226,
-        "limit": 1,
-        "message": "1-minute load per logical core above the defer threshold (scheduler default 1.0)"
-      },
-      {
-        "code": "cpu_idle_low",
-        "observed": 0,
-        "limit": 15,
-        "message": "sampled CPU idle below the quiet-host threshold"
-      }
-    ],
-    "checkedAt": "2026-12-25T19:41:48.264Z"
+    "blocked": false,
+    "reasons": [],
+    "checkedAt": "2026-12-25T19:50:54.400Z"
   },
   "resourceTelemetry": {
     "sampling": {
@@ -231,36 +723,37 @@
       "source": "ps -axo pid,ppid,rss,%cpu,comm"
     },
     "baseline": {
+      "at": "2026-12-25T19:50:54.466Z",
       "ollamaProcesses": [
         {
           "pid": 67260,
           "ppid": 67250,
-          "rssBytes": 47759360,
+          "rssBytes": 42287104,
           "cpuPercent": 0,
           "comm": "/Applications/Ollama.app/Contents/MacOS/Ollama"
         },
         {
           "pid": 67515,
           "ppid": 67260,
-          "rssBytes": 37879808,
-          "cpuPercent": 1.7,
+          "rssBytes": 37535744,
+          "cpuPercent": 0.9,
           "comm": "/Applications/Ollama.app/Contents/Resources/ollama"
         }
       ],
-      "ollamaTotalRssBytes": 85639168
+      "ollamaTotalRssBytes": 79822848
     },
     "beforeRun": {
-      "at": "2026-12-25T19:41:47.625Z",
+      "at": "2026-12-25T19:50:53.769Z",
       "loadAverage": [
-        40.06,
-        49.94,
-        51.12
+        16.19,
+        34.87,
+        42.93
       ],
-      "loadPerCore": 2.226,
-      "cpuIdlePercent": 0,
-      "availableMemoryGiB": 21.02,
+      "loadPerCore": 0.899,
+      "cpuIdlePercent": 49.5,
+      "availableMemoryGiB": 22.27,
       "memoryPressureFreePercent": 64,
-      "compressorGiB": 14.73,
+      "compressorGiB": 15.2,
       "swap": {
         "totalBytes": 4294967296,
         "usedBytes": 2478047232
@@ -269,17 +762,17 @@
       "loadedModels": []
     },
     "afterRun": {
-      "at": "2026-12-25T19:41:47.625Z",
+      "at": "2026-12-25T19:51:26.003Z",
       "loadAverage": [
-        40.06,
-        49.94,
-        51.12
+        22.5,
+        34.44,
+        42.49
       ],
-      "loadPerCore": 2.226,
-      "cpuIdlePercent": 0,
-      "availableMemoryGiB": 21.02,
-      "memoryPressureFreePercent": 64,
-      "compressorGiB": 14.73,
+      "loadPerCore": 1.25,
+      "cpuIdlePercent": 41.3,
+      "availableMemoryGiB": 20.54,
+      "memoryPressureFreePercent": 63,
+      "compressorGiB": 15.98,
       "swap": {
         "totalBytes": 4294967296,
         "usedBytes": 2478047232
@@ -287,8 +780,305 @@
       "ollamaPsEmpty": true,
       "loadedModels": []
     },
-    "afterUnload": null,
-    "perTask": []
+    "afterUnload": {
+      "at": "2026-12-25T19:51:26.003Z",
+      "loadAverage": [
+        22.5,
+        34.44,
+        42.49
+      ],
+      "loadPerCore": 1.25,
+      "cpuIdlePercent": 41.3,
+      "availableMemoryGiB": 20.54,
+      "memoryPressureFreePercent": 63,
+      "compressorGiB": 15.98,
+      "swap": {
+        "totalBytes": 4294967296,
+        "usedBytes": 2478047232
+      },
+      "ollamaPsEmpty": true,
+      "loadedModels": []
+    },
+    "perTask": [
+      {
+        "taskId": "repo-understanding",
+        "verdict": "pass",
+        "metrics": {
+          "wallMs": 5461.3,
+          "ttftMs": 2638.2,
+          "promptTokens": 752,
+          "outputTokens": 82,
+          "tokensPerSecond": 31.08,
+          "timedOut": false,
+          "error": null
+        },
+        "resources": {
+          "samples": 8,
+          "sampledIntervalMs": 750,
+          "baselineOllamaRssBytes": 80216064,
+          "peakOllamaRssBytes": 5133942784,
+          "deltaRssBytes": 5053726720,
+          "peakProcess": {
+            "pid": 33197,
+            "comm": "/Applications/Ollama.app/Contents/Resources/llama-server",
+            "rssBytes": 5047304192
+          },
+          "harnessPeakRssBytes": 110116864,
+          "harnessDeltaRssBytes": 4751360,
+          "load1Min": 16.19,
+          "load1Max": 17.06,
+          "cpuSumPercentMax": 51.6,
+          "psWhileLoaded": [
+            {
+              "name": "qwen2.5-coder:7b",
+              "model": "qwen2.5-coder:7b",
+              "size": 4740716952,
+              "size_vram": 4740716952,
+              "context_length": 4096,
+              "expires_at": "2026-12-25T23:51:00.221723+04:00"
+            }
+          ]
+        },
+        "unload": {
+          "empty": true,
+          "unloadedByPost": false,
+          "waitedMs": 3
+        }
+      },
+      {
+        "taskId": "documentation",
+        "verdict": "pass",
+        "metrics": {
+          "wallMs": 4915.1,
+          "ttftMs": 976.4,
+          "promptTokens": 193,
+          "outputTokens": 141,
+          "tokensPerSecond": 35.8,
+          "timedOut": false,
+          "error": null
+        },
+        "resources": {
+          "samples": 7,
+          "sampledIntervalMs": 750,
+          "baselineOllamaRssBytes": 86818816,
+          "peakOllamaRssBytes": 5184176128,
+          "deltaRssBytes": 5097357312,
+          "peakProcess": {
+            "pid": 33427,
+            "comm": "/Applications/Ollama.app/Contents/Resources/llama-server",
+            "rssBytes": 5096603648
+          },
+          "harnessPeakRssBytes": 111001600,
+          "harnessDeltaRssBytes": 114688,
+          "load1Min": 16.49,
+          "load1Max": 17.06,
+          "cpuSumPercentMax": 86.1,
+          "psWhileLoaded": [
+            {
+              "name": "qwen2.5-coder:7b",
+              "model": "qwen2.5-coder:7b",
+              "size": 4740716952,
+              "size_vram": 4740716952,
+              "context_length": 4096,
+              "expires_at": "2026-12-25T23:51:03.993698+04:00"
+            }
+          ]
+        },
+        "unload": {
+          "empty": true,
+          "unloadedByPost": false,
+          "waitedMs": 101
+        }
+      },
+      {
+        "taskId": "code-generation",
+        "verdict": "pass",
+        "metrics": {
+          "wallMs": 3463.9,
+          "ttftMs": 1224.6,
+          "promptTokens": 154,
+          "outputTokens": 85,
+          "tokensPerSecond": 41.15,
+          "timedOut": false,
+          "error": null
+        },
+        "resources": {
+          "samples": 5,
+          "sampledIntervalMs": 750,
+          "baselineOllamaRssBytes": 87572480,
+          "peakOllamaRssBytes": 5180850176,
+          "deltaRssBytes": 5093277696,
+          "peakProcess": {
+            "pid": 33600,
+            "comm": "(llama-server)",
+            "rssBytes": 5091524608
+          },
+          "harnessPeakRssBytes": 109019136,
+          "harnessDeltaRssBytes": 1130496,
+          "load1Min": 16.49,
+          "load1Max": 17.09,
+          "cpuSumPercentMax": 84.9,
+          "psWhileLoaded": [
+            {
+              "name": "qwen2.5-coder:7b",
+              "model": "qwen2.5-coder:7b",
+              "size": 4740716952,
+              "size_vram": 4740716952,
+              "context_length": 4096,
+              "expires_at": "2026-12-25T23:51:09.843557+04:00"
+            }
+          ]
+        },
+        "unload": {
+          "empty": true,
+          "unloadedByPost": false,
+          "waitedMs": 7
+        }
+      },
+      {
+        "taskId": "refactoring",
+        "verdict": "pass",
+        "metrics": {
+          "wallMs": 5492,
+          "ttftMs": 1327.1,
+          "promptTokens": 327,
+          "outputTokens": 145,
+          "tokensPerSecond": 36.4,
+          "timedOut": false,
+          "error": null
+        },
+        "resources": {
+          "samples": 8,
+          "sampledIntervalMs": 750,
+          "baselineOllamaRssBytes": 89325568,
+          "peakOllamaRssBytes": 5190303744,
+          "deltaRssBytes": 5100978176,
+          "peakProcess": {
+            "pid": 33823,
+            "comm": "/Applications/Ollama.app/Contents/Resources/llama-server",
+            "rssBytes": 5100912640
+          },
+          "harnessPeakRssBytes": 115769344,
+          "harnessDeltaRssBytes": 3096576,
+          "load1Min": 17,
+          "load1Max": 17.09,
+          "cpuSumPercentMax": 88.6,
+          "psWhileLoaded": [
+            {
+              "name": "qwen2.5-coder:7b",
+              "model": "qwen2.5-coder:7b",
+              "size": 4740716952,
+              "size_vram": 4740716952,
+              "context_length": 4096,
+              "expires_at": "2026-12-25T23:51:16.955648+04:00"
+            }
+          ]
+        },
+        "unload": {
+          "empty": true,
+          "unloadedByPost": false,
+          "waitedMs": 3
+        }
+      },
+      {
+        "taskId": "structured-json",
+        "verdict": "pass",
+        "metrics": {
+          "wallMs": 3988.3,
+          "ttftMs": 1322.9,
+          "promptTokens": 301,
+          "outputTokens": 96,
+          "tokensPerSecond": 36.03,
+          "timedOut": false,
+          "error": null
+        },
+        "resources": {
+          "samples": 6,
+          "sampledIntervalMs": 750,
+          "baselineOllamaRssBytes": 89374720,
+          "peakOllamaRssBytes": 5187321856,
+          "deltaRssBytes": 5097947136,
+          "peakProcess": {
+            "pid": 34388,
+            "comm": "/Applications/Ollama.app/Contents/Resources/llama-server",
+            "rssBytes": 5097488384
+          },
+          "harnessPeakRssBytes": 116998144,
+          "harnessDeltaRssBytes": 557056,
+          "load1Min": 17.4,
+          "load1Max": 17.4,
+          "cpuSumPercentMax": 83.9,
+          "psWhileLoaded": [
+            {
+              "name": "qwen2.5-coder:7b",
+              "model": "qwen2.5-coder:7b",
+              "size": 4740716952,
+              "size_vram": 4740716952,
+              "context_length": 4096,
+              "expires_at": "2026-12-25T23:51:20.864008+04:00"
+            }
+          ]
+        },
+        "unload": {
+          "empty": true,
+          "unloadedByPost": false,
+          "waitedMs": 145
+        }
+      },
+      {
+        "taskId": "tool-calling",
+        "verdict": "fail",
+        "metrics": {
+          "wallMs": 1864.8,
+          "ttftMs": 1327.6,
+          "promptTokens": 277,
+          "outputTokens": 25,
+          "tokensPerSecond": 47.54,
+          "timedOut": false,
+          "error": null
+        },
+        "resources": {
+          "samples": 3,
+          "sampledIntervalMs": 750,
+          "baselineOllamaRssBytes": 89833472,
+          "peakOllamaRssBytes": 5188567040,
+          "deltaRssBytes": 5098733568,
+          "peakProcess": {
+            "pid": 34713,
+            "comm": "/Applications/Ollama.app/Contents/Resources/llama-server",
+            "rssBytes": 5098651648
+          },
+          "harnessPeakRssBytes": 117899264,
+          "harnessDeltaRssBytes": 901120,
+          "load1Min": 22.5,
+          "load1Max": 22.5,
+          "cpuSumPercentMax": 87.3,
+          "psWhileLoaded": []
+        },
+        "unload": {
+          "empty": true,
+          "unloadedByPost": false,
+          "waitedMs": 72
+        }
+      }
+    ],
+    "overall": {
+      "peakRssDeltaBytes": 5100978176,
+      "peakOllamaRssBytes": 5190303744,
+      "peakRunnerRssBytes": 5100912640,
+      "peakRunnerProcess": {
+        "pid": 33823,
+        "comm": "/Applications/Ollama.app/Contents/Resources/llama-server",
+        "rssBytes": 5100912640
+      },
+      "harnessPeakRssBytes": 117899264,
+      "beforeRunAvailableMemoryGiB": 22.27,
+      "afterRunAvailableMemoryGiB": 20.54,
+      "beforeRunLoadPerCore": 0.899,
+      "afterRunLoadPerCore": 1.25,
+      "beforeRunMemoryPressureFreePercent": 64,
+      "afterRunMemoryPressureFreePercent": 63
+    }
   },
   "selfTest": {
     "ok": true,
@@ -573,285 +1363,673 @@
       "type": "repo_understanding",
       "title": "Read a real repo module and return a schema-exact structured summary",
       "edgeCase": "defaultExport must be null when the module has no default export (absence fact, no guessing).",
-      "executed": false,
-      "verdict": "not_run_resource_guard",
+      "executed": true,
+      "verdict": "pass",
       "score": {
-        "passed": 0,
+        "passed": 8,
         "total": 8,
-        "ratio": 0
+        "ratio": 1
       },
       "checks": [
         {
           "name": "json_object",
-          "passed": false,
-          "detail": "not run — preflight resource guard blocked inference"
+          "passed": true
         },
         {
           "name": "keys_exact",
-          "passed": false,
-          "detail": "not run — preflight resource guard blocked inference"
+          "passed": true
         },
         {
           "name": "file_exact",
-          "passed": false,
-          "detail": "not run — preflight resource guard blocked inference"
+          "passed": true
         },
         {
           "name": "purpose_mentions_escaping_and_links",
-          "passed": false,
-          "detail": "not run — preflight resource guard blocked inference"
+          "passed": true
         },
         {
           "name": "exports_exact_source_order",
-          "passed": false,
-          "detail": "not run — preflight resource guard blocked inference"
+          "passed": true
         },
         {
           "name": "dependencies_empty",
-          "passed": false,
-          "detail": "not run — preflight resource guard blocked inference"
+          "passed": true
         },
         {
           "name": "side_effects_false",
-          "passed": false,
-          "detail": "not run — preflight resource guard blocked inference"
+          "passed": true
         },
         {
           "name": "default_export_null",
-          "passed": false,
-          "detail": "not run — preflight resource guard blocked inference"
+          "passed": true
         }
       ],
       "promptText": "Below is the complete source of a repository module.\n\n```js\n// Low-level escaping and allow-list helpers shared by the parser and renderer.\n// This module deliberately has no dependencies and no DOM access.\n\nconst HTML_ESCAPES = {\n  '&': '&amp;',\n  '<': '&lt;',\n  '>': '&gt;',\n  '\"': '&quot;',\n  \"'\": '&#39;',\n};\n\n/** Escape a value for use in HTML text or a quoted HTML attribute. */\nexport function escapeHtml(value) {\n  return String(value ?? '').replace(/[&<>\"']/g, (ch) => HTML_ESCAPES[ch]);\n}\n\n// A fenced-code language is used as a CSS class token; keep it to a small,\n// harmless alphabet so provider-supplied info strings cannot inject markup or\n// odd class names. Labels and `data-language` reuse this sanitized value.\nconst LANGUAGE_RE = /^[a-z0-9][a-z0-9_+#.-]{0,31}$/;\n\n/** Lower-case and restrict a code language token; returns '' when unsafe. */\nexport function normalizeLanguage(value) {\n  if (typeof value !== 'string') return '';\n  const language = value.trim().toLowerCase();\n  return LANGUAGE_RE.test(language) ? language : '';\n}\n\nconst ALLOWED_LINK_RE = /^(?:https?:\\/\\/|mailto:)/i;\n// Whitespace, control characters and backslashes are rejected in link targets.\n// (Browsers normalise backslashes in special URLs; refusing them keeps the\n// allow-listed scheme the only interpretation.)\nconst UNSAFE_URL_CHARS_RE = /[\\u0000-\\u0020\\u007f\\\\]/;\n\n/**\n * Validate a link target against the strict allow-list http(s) and mailto.\n * Returns the trimmed URL or null. Relative URLs, protocol-relative URLs,\n * javascript:, data:, vbscript: and every other scheme return null.\n */\nexport function sanitizeLinkUrl(value) {\n  if (typeof value !== 'string') return null;\n  const url = value.trim();\n  if (!url || url.length > 2048) return null;\n  if (UNSAFE_URL_CHARS_RE.test(url)) return null;\n  if (!ALLOWED_LINK_RE.test(url)) return null;\n  if (/^https?:\\/\\//i.test(url)) {\n    // Require a non-empty host after the scheme.\n    const rest = url.replace(/^https?:\\/\\//i, '');\n    if (!rest || rest.startsWith('/')) return null;\n  } else if (/^mailto:/i.test(url) && url.length === 'mailto:'.length) {\n    return null;\n  }\n  return url;\n}\n\n/** Boolean helper for callers that only need an allow/deny answer. */\nexport function isSafeLinkUrl(value) {\n  return sanitizeLinkUrl(value) !== null;\n}\n```\n\nReturn ONLY a JSON object (no prose, no Markdown fence) with exactly these keys:\n- \"file\": the repo-relative path string \"packages/shall-render/src/escape.js\"\n- \"purpose\": one sentence (max 25 words) saying what the module is for\n- \"exports\": array of exported function names, in source order\n- \"dependencies\": array of imported module specifiers (empty if none)\n- \"sideEffects\": boolean — true only if importing/running the module mutates globals, does I/O or depends on time/randomness\n- \"defaultExport\": the default export name, or null if the module has none",
       "promptChars": 2872,
       "promptSha256": "00b039a88ab55caf7e1a33766411d81eab362fc15c4998a05d7041c6546ad756",
       "maxPredictTokens": 350,
-      "timeoutMs": 90000
+      "timeoutMs": 90000,
+      "startedAt": "2026-12-25T19:50:55.097Z",
+      "attempts": [
+        {
+          "phase": "main",
+          "httpStatus": 200,
+          "wallMs": 5461.3,
+          "ttftMs": 2638.2,
+          "timedOut": false,
+          "error": null,
+          "doneReason": "stop",
+          "promptTokens": 752,
+          "outputTokens": 82,
+          "tokensPerSecond": 31.08,
+          "apiTotalMs": 5275.9,
+          "loadDurationMs": 2042,
+          "promptEvalDurationMs": 589.7,
+          "evalDurationMs": 2638.4,
+          "chunks": 82,
+          "contentChars": 321,
+          "toolCalls": 0
+        }
+      ],
+      "unload": {
+        "empty": true,
+        "unloadedByPost": false,
+        "waitedMs": 3
+      },
+      "metrics": {
+        "wallMs": 5461.3,
+        "ttftMs": 2638.2,
+        "promptTokens": 752,
+        "outputTokens": 82,
+        "tokensPerSecond": 31.08,
+        "timedOut": false,
+        "error": null
+      },
+      "finalText": "```json\n{\n  \"file\": \"packages/shall-render/src/escape.js\",\n  \"purpose\": \"Provides HTML escaping, language normalization, and link URL sanitization utilities.\",\n  \"exports\": [\"escapeHtml\", \"normalizeLanguage\", \"sanitizeLinkUrl\", \"isSafeLinkUrl\"],\n  \"dependencies\": [],\n  \"sideEffects\": false,\n  \"defaultExport\": null\n}\n```",
+      "toolCalls": [],
+      "responseChars": 321,
+      "responseSha256": "ce791d81b5a4c414a9390538681ffbaf74da4637d6a9564610f155f470eaf1b4",
+      "endedAt": "2026-12-25T19:51:00.683Z",
+      "resources": {
+        "samples": 8,
+        "sampledIntervalMs": 750,
+        "baselineOllamaRssBytes": 80216064,
+        "peakOllamaRssBytes": 5133942784,
+        "deltaRssBytes": 5053726720,
+        "peakProcess": {
+          "pid": 33197,
+          "comm": "/Applications/Ollama.app/Contents/Resources/llama-server",
+          "rssBytes": 5047304192
+        },
+        "harnessPeakRssBytes": 110116864,
+        "harnessDeltaRssBytes": 4751360,
+        "load1Min": 16.19,
+        "load1Max": 17.06,
+        "cpuSumPercentMax": 51.6,
+        "psWhileLoaded": [
+          {
+            "name": "qwen2.5-coder:7b",
+            "model": "qwen2.5-coder:7b",
+            "size": 4740716952,
+            "size_vram": 4740716952,
+            "context_length": 4096,
+            "expires_at": "2026-12-25T23:51:00.221723+04:00"
+          }
+        ]
+      }
     },
     {
       "id": "documentation",
       "type": "documentation",
       "title": "Document a real exported helper (signature, validity rule, fallback, examples)",
       "edgeCase": "Must not document unrelated exports; word cap enforced.",
-      "executed": false,
-      "verdict": "not_run_resource_guard",
+      "executed": true,
+      "verdict": "pass",
       "score": {
-        "passed": 0,
+        "passed": 7,
         "total": 7,
-        "ratio": 0
+        "ratio": 1
       },
       "checks": [
         {
           "name": "mentions_function",
-          "passed": false,
-          "detail": "not run — preflight resource guard blocked inference"
+          "passed": true
         },
         {
           "name": "word_limit",
-          "passed": false,
-          "detail": "not run — preflight resource guard blocked inference"
+          "passed": true
         },
         {
           "name": "fallback_rich",
-          "passed": false,
-          "detail": "not run — preflight resource guard blocked inference"
+          "passed": true
         },
         {
           "name": "max_length_48",
-          "passed": false,
-          "detail": "not run — preflight resource guard blocked inference"
+          "passed": true
         },
         {
           "name": "first_char_letter_rule",
-          "passed": false,
-          "detail": "not run — preflight resource guard blocked inference"
+          "passed": true
         },
         {
           "name": "two_call_examples",
-          "passed": false,
-          "detail": "not run — preflight resource guard blocked inference"
+          "passed": true
         },
         {
           "name": "no_unrelated_exports",
-          "passed": false,
-          "detail": "not run — preflight resource guard blocked inference"
+          "passed": true
         }
       ],
       "promptText": "Write API reference documentation in Markdown for the exported function below. Maximum 130 words. It must state: the signature, what a valid prefix looks like, the fallback value, and the maximum length. Include one valid example and one invalid example as inline code showing the return value. Do not document any other function. Output only the Markdown and do not wrap it in a code fence.\n\n```js\nconst DEFAULT_PREFIX = 'rich';\nconst PREFIX_RE = /^[A-Za-z][A-Za-z0-9_-]{0,47}$/;\n\n/** Normalise an id scope prefix; invalid values fall back to `rich`. */\nexport function normalizeBlockIdPrefix(prefix) {\n  return typeof prefix === 'string' && PREFIX_RE.test(prefix) ? prefix : DEFAULT_PREFIX;\n}\n```",
       "promptChars": 698,
       "promptSha256": "3ee81ba7cbacc06e79c2689d27d2082f522e2e7e7fb8714ed35e0c6112a3c486",
       "maxPredictTokens": 350,
-      "timeoutMs": 90000
+      "timeoutMs": 90000,
+      "startedAt": "2026-12-25T19:51:01.324Z",
+      "attempts": [
+        {
+          "phase": "main",
+          "httpStatus": 200,
+          "wallMs": 4915.1,
+          "ttftMs": 976.4,
+          "timedOut": false,
+          "error": null,
+          "doneReason": "stop",
+          "promptTokens": 193,
+          "outputTokens": 141,
+          "tokensPerSecond": 35.8,
+          "apiTotalMs": 4913.9,
+          "loadDurationMs": 790.2,
+          "promptEvalDurationMs": 181.7,
+          "evalDurationMs": 3938.1,
+          "chunks": 141,
+          "contentChars": 522,
+          "toolCalls": 0
+        }
+      ],
+      "unload": {
+        "empty": true,
+        "unloadedByPost": false,
+        "waitedMs": 101
+      },
+      "metrics": {
+        "wallMs": 4915.1,
+        "ttftMs": 976.4,
+        "promptTokens": 193,
+        "outputTokens": 141,
+        "tokensPerSecond": 35.8,
+        "timedOut": false,
+        "error": null
+      },
+      "finalText": "### `normalizeBlockIdPrefix(prefix)`\n\nNormalises an id scope prefix; invalid values fall back to `rich`.\n\n- **Signature**: `normalizeBlockIdPrefix(prefix: string): string`\n- **Valid Prefix**: A string that starts with a letter and may contain letters, digits, underscores, and hyphens, up to 48 characters long.\n- **Fallback Value**: `rich`\n- **Maximum Length**: 48 characters\n\n**Example**:\n- Valid: `normalizeBlockIdPrefix('user_123')` returns `'user_123'`\n- Invalid: `normalizeBlockIdPrefix('123_user')` returns `'rich'`",
+      "toolCalls": [],
+      "responseChars": 522,
+      "responseSha256": "ecf543581a732f9e322a6fa43610a487c17956937810cc271ce9cbd7a2c7844f",
+      "endedAt": "2026-12-25T19:51:06.507Z",
+      "resources": {
+        "samples": 7,
+        "sampledIntervalMs": 750,
+        "baselineOllamaRssBytes": 86818816,
+        "peakOllamaRssBytes": 5184176128,
+        "deltaRssBytes": 5097357312,
+        "peakProcess": {
+          "pid": 33427,
+          "comm": "/Applications/Ollama.app/Contents/Resources/llama-server",
+          "rssBytes": 5096603648
+        },
+        "harnessPeakRssBytes": 111001600,
+        "harnessDeltaRssBytes": 114688,
+        "load1Min": 16.49,
+        "load1Max": 17.06,
+        "cpuSumPercentMax": 86.1,
+        "psWhileLoaded": [
+          {
+            "name": "qwen2.5-coder:7b",
+            "model": "qwen2.5-coder:7b",
+            "size": 4740716952,
+            "size_vram": 4740716952,
+            "context_length": 4096,
+            "expires_at": "2026-12-25T23:51:03.993698+04:00"
+          }
+        ]
+      }
     },
     {
       "id": "code-generation",
       "type": "code_generation",
       "title": "Implement chunk(items, size) with RangeError validation and no mutation",
       "edgeCase": "Negative/edge: size 0, -1, 1.5, NaN, Infinity must throw RangeError; size > length; empty input.",
-      "executed": false,
-      "verdict": "not_run_resource_guard",
+      "executed": true,
+      "verdict": "pass",
       "score": {
-        "passed": 0,
+        "passed": 3,
         "total": 3,
-        "ratio": 0
+        "ratio": 1
       },
       "checks": [
         {
           "name": "groups_and_remainder",
-          "passed": false,
-          "detail": "not run — preflight resource guard blocked inference"
+          "passed": true
         },
         {
           "name": "new_arrays_no_mutation",
-          "passed": false,
-          "detail": "not run — preflight resource guard blocked inference"
+          "passed": true
         },
         {
           "name": "invalid_size_throws",
-          "passed": false,
-          "detail": "not run — preflight resource guard blocked inference"
+          "passed": true
         }
       ],
       "promptText": "Implement this pure ESM module and return ONLY one ```js code block (no tests, no explanation).\n\nExport a named function `chunk(items, size)` that splits an array into consecutive chunks:\n- throws a RangeError when size is not a positive integer (e.g. 0, -1, 1.5, NaN)\n- returns an array of new arrays, never a reference to the input array or its chunks\n- does not mutate `items`\n- includes the final shorter chunk; returns [] for an empty input\n- when size > items.length returns a single chunk containing all items",
       "promptChars": 516,
       "promptSha256": "b65482a064735512534ce2fc5012fdc907f0cfcb7a833f5cbe4b97363ed29d58",
       "maxPredictTokens": 500,
-      "timeoutMs": 120000
+      "timeoutMs": 120000,
+      "startedAt": "2026-12-25T19:51:07.149Z",
+      "attempts": [
+        {
+          "phase": "main",
+          "httpStatus": 200,
+          "wallMs": 3463.9,
+          "ttftMs": 1224.6,
+          "timedOut": false,
+          "error": null,
+          "doneReason": "stop",
+          "promptTokens": 154,
+          "outputTokens": 85,
+          "tokensPerSecond": 41.15,
+          "apiTotalMs": 3288.6,
+          "loadDurationMs": 1043,
+          "promptEvalDurationMs": 177.3,
+          "evalDurationMs": 2065.4,
+          "chunks": 85,
+          "contentChars": 295,
+          "toolCalls": 0
+        }
+      ],
+      "unload": {
+        "empty": true,
+        "unloadedByPost": false,
+        "waitedMs": 7
+      },
+      "metrics": {
+        "wallMs": 3463.9,
+        "ttftMs": 1224.6,
+        "promptTokens": 154,
+        "outputTokens": 85,
+        "tokensPerSecond": 41.15,
+        "timedOut": false,
+        "error": null
+      },
+      "finalText": "```js\nexport function chunk(items, size) {\n  if (!Number.isInteger(size) || size <= 0) {\n    throw new RangeError('Size must be a positive integer');\n  }\n\n  const result = [];\n  for (let i = 0; i < items.length; i += size) {\n    result.push(items.slice(i, i + size));\n  }\n\n  return result;\n}\n```",
+      "toolCalls": [],
+      "responseChars": 295,
+      "responseSha256": "a8945710798b0931dd0362a9f7c3181d52fe5eb66a5650c80a9f876d56da1772",
+      "endedAt": "2026-12-25T19:51:10.814Z",
+      "resources": {
+        "samples": 5,
+        "sampledIntervalMs": 750,
+        "baselineOllamaRssBytes": 87572480,
+        "peakOllamaRssBytes": 5180850176,
+        "deltaRssBytes": 5093277696,
+        "peakProcess": {
+          "pid": 33600,
+          "comm": "(llama-server)",
+          "rssBytes": 5091524608
+        },
+        "harnessPeakRssBytes": 109019136,
+        "harnessDeltaRssBytes": 1130496,
+        "load1Min": 16.49,
+        "load1Max": 17.09,
+        "cpuSumPercentMax": 84.9,
+        "psWhileLoaded": [
+          {
+            "name": "qwen2.5-coder:7b",
+            "model": "qwen2.5-coder:7b",
+            "size": 4740716952,
+            "size_vram": 4740716952,
+            "context_length": 4096,
+            "expires_at": "2026-12-25T23:51:09.843557+04:00"
+          }
+        ]
+      },
+      "artifacts": {
+        "codeSource": "fence",
+        "codeLang": "js",
+        "exportAppended": [],
+        "sandboxStatus": 0,
+        "sandboxTimedOut": false,
+        "sandboxMs": 289.3
+      }
     },
     {
       "id": "refactoring",
       "type": "refactoring",
       "title": "Refactor duplicated severity logic into one exported lookup table, behaviour preserved",
       "edgeCase": "Unknown/non-string inputs keep fallback 0 / Unknown; mutating the table must change function output.",
-      "executed": false,
-      "verdict": "not_run_resource_guard",
+      "executed": true,
+      "verdict": "pass",
       "score": {
-        "passed": 0,
+        "passed": 4,
         "total": 4,
-        "ratio": 0
+        "ratio": 1
       },
       "checks": [
         {
           "name": "exports_present",
-          "passed": false,
-          "detail": "not run — preflight resource guard blocked inference"
+          "passed": true
         },
         {
           "name": "behavior_preserved",
-          "passed": false,
-          "detail": "not run — preflight resource guard blocked inference"
+          "passed": true
         },
         {
           "name": "table_shape_exact",
-          "passed": false,
-          "detail": "not run — preflight resource guard blocked inference"
+          "passed": true
         },
         {
           "name": "functions_read_table",
-          "passed": false,
-          "detail": "not run — preflight resource guard blocked inference"
+          "passed": true
         }
       ],
       "promptText": "Refactor the duplicated severity logic below so that all severity metadata lives in ONE lookup table named `SEVERITY_META` (a named export) and both exported functions read from that table. The table must have the shape:\n  { critical: { rank: 4, label: 'Critical - fix now' }, high: ..., medium: ..., low: ... }\nPreserve the exact exported names (`severityRank`, `severityLabel`), exact return values and fallback behaviour for every input, including unknown or non-string values. Changing a table entry at runtime must change what the two functions return. No new dependencies and no imports. Return ONLY one ```js code block.\n\n```js\n// Accepted current behaviour: severity knowledge is duplicated in two functions.\nexport function severityRank(sev) {\n  if (sev === 'critical') return 4;\n  if (sev === 'high') return 3;\n  if (sev === 'medium') return 2;\n  if (sev === 'low') return 1;\n  return 0;\n}\n\nexport function severityLabel(sev) {\n  if (sev === 'critical') return 'Critical - fix now';\n  if (sev === 'high') return 'High - fix soon';\n  if (sev === 'medium') return 'Medium - scheduled';\n  if (sev === 'low') return 'Low - backlog';\n  return 'Unknown';\n}\n```",
       "promptChars": 1164,
       "promptSha256": "c57e50cddd93cbed03167b4f389547fe558def8003f8c37a550ed955475c0edb",
       "maxPredictTokens": 500,
-      "timeoutMs": 120000
+      "timeoutMs": 120000,
+      "startedAt": "2026-12-25T19:51:11.752Z",
+      "attempts": [
+        {
+          "phase": "main",
+          "httpStatus": 200,
+          "wallMs": 5492,
+          "ttftMs": 1327.1,
+          "timedOut": false,
+          "error": null,
+          "doneReason": "stop",
+          "promptTokens": 327,
+          "outputTokens": 145,
+          "tokensPerSecond": 36.4,
+          "apiTotalMs": 5310.1,
+          "loadDurationMs": 1041.2,
+          "promptEvalDurationMs": 282.1,
+          "evalDurationMs": 3983.6,
+          "chunks": 145,
+          "contentChars": 476,
+          "toolCalls": 0
+        }
+      ],
+      "unload": {
+        "empty": true,
+        "unloadedByPost": false,
+        "waitedMs": 3
+      },
+      "metrics": {
+        "wallMs": 5492,
+        "ttftMs": 1327.1,
+        "promptTokens": 327,
+        "outputTokens": 145,
+        "tokensPerSecond": 36.4,
+        "timedOut": false,
+        "error": null
+      },
+      "finalText": "```js\nconst SEVERITY_META = {\n  critical: { rank: 4, label: 'Critical - fix now' },\n  high: { rank: 3, label: 'High - fix soon' },\n  medium: { rank: 2, label: 'Medium - scheduled' },\n  low: { rank: 1, label: 'Low - backlog' }\n};\n\nexport function severityRank(sev) {\n  const severity = SEVERITY_META[sev];\n  return severity ? severity.rank : 0;\n}\n\nexport function severityLabel(sev) {\n  const severity = SEVERITY_META[sev];\n  return severity ? severity.label : 'Unknown';\n}\n```",
+      "toolCalls": [],
+      "responseChars": 476,
+      "responseSha256": "a48780dc563f68e7f447f4d61a03e70dbaca3f7e9526a84750ff486ebc7fa1ef",
+      "endedAt": "2026-12-25T19:51:17.448Z",
+      "resources": {
+        "samples": 8,
+        "sampledIntervalMs": 750,
+        "baselineOllamaRssBytes": 89325568,
+        "peakOllamaRssBytes": 5190303744,
+        "deltaRssBytes": 5100978176,
+        "peakProcess": {
+          "pid": 33823,
+          "comm": "/Applications/Ollama.app/Contents/Resources/llama-server",
+          "rssBytes": 5100912640
+        },
+        "harnessPeakRssBytes": 115769344,
+        "harnessDeltaRssBytes": 3096576,
+        "load1Min": 17,
+        "load1Max": 17.09,
+        "cpuSumPercentMax": 88.6,
+        "psWhileLoaded": [
+          {
+            "name": "qwen2.5-coder:7b",
+            "model": "qwen2.5-coder:7b",
+            "size": 4740716952,
+            "size_vram": 4740716952,
+            "context_length": 4096,
+            "expires_at": "2026-12-25T23:51:16.955648+04:00"
+          }
+        ]
+      },
+      "artifacts": {
+        "codeSource": "fence",
+        "codeLang": "js",
+        "exportAppended": [
+          "SEVERITY_META"
+        ],
+        "sandboxStatus": 0,
+        "sandboxTimedOut": false,
+        "sandboxMs": 81.3
+      }
     },
     {
       "id": "structured-json",
       "type": "structured_json",
       "title": "Extract a release note into a fixed schema with enums, booleans and integers",
       "edgeCase": "Exact key set only (no additional properties); high risk because the change is authentication.",
-      "executed": false,
-      "verdict": "not_run_resource_guard",
+      "executed": true,
+      "verdict": "pass",
       "score": {
-        "passed": 0,
+        "passed": 6,
         "total": 6,
-        "ratio": 0
+        "ratio": 1
       },
       "checks": [
         {
           "name": "json_object",
-          "passed": false,
-          "detail": "not run — preflight resource guard blocked inference"
+          "passed": true
         },
         {
           "name": "keys_exact",
-          "passed": false,
-          "detail": "not run — preflight resource guard blocked inference"
+          "passed": true
         },
         {
           "name": "types_valid",
-          "passed": false,
-          "detail": "not run — preflight resource guard blocked inference"
+          "passed": true
         },
         {
           "name": "version_and_date_correct",
-          "passed": false,
-          "detail": "not run — preflight resource guard blocked inference"
+          "passed": true
         },
         {
           "name": "classification_correct",
-          "passed": false,
-          "detail": "not run — preflight resource guard blocked inference"
+          "passed": true
         },
         {
           "name": "extraction_correct",
-          "passed": false,
-          "detail": "not run — preflight resource guard blocked inference"
+          "passed": true
         }
       ],
       "promptText": "Read the release note and return ONLY one JSON object (no prose, no Markdown fence, no extra keys).\n\nNote: Release 7.2.1 was published on 2026-12-24. It fixes a sign-in loop for SSO accounts (#4821): the retry counter is now reset on cookie refresh in packages/shall-auth/src/session.js. There is no database migration and no breaking API change. Affected users reported the problem 14 times. The documented workaround is to clear cookies. The change was authored by the identity team.\n\nThe object must have exactly these keys and JSON types:\n- \"version\": string — the release version\n- \"date\": string — the release date in YYYY-MM-DD\n- \"changeType\": one of \"bugfix\" | \"feature\" | \"security\" | \"docs\"\n- \"breaking\": boolean\n- \"files\": array of repository-relative file path strings mentioned in the note\n- \"issue\": integer — the referenced issue number\n- \"reporterCount\": integer\n- \"databaseMigration\": boolean\n- \"risk\": one of \"low\" | \"medium\" | \"high\" — use \"high\" when the change concerns authentication or sign-in, \"medium\" for billing or payments, otherwise \"low\"",
       "promptChars": 1067,
       "promptSha256": "72f119a395e67889cb29f3c2ecc7251a0d96c9b591da26f70b0c7083ad87c620",
       "maxPredictTokens": 350,
-      "timeoutMs": 90000
+      "timeoutMs": 90000,
+      "startedAt": "2026-12-25T19:51:18.174Z",
+      "attempts": [
+        {
+          "phase": "main",
+          "httpStatus": 200,
+          "wallMs": 3988.3,
+          "ttftMs": 1322.9,
+          "timedOut": false,
+          "error": null,
+          "doneReason": "stop",
+          "promptTokens": 301,
+          "outputTokens": 96,
+          "tokensPerSecond": 36.03,
+          "apiTotalMs": 3986.5,
+          "loadDurationMs": 1041.6,
+          "promptEvalDurationMs": 277.8,
+          "evalDurationMs": 2664.4,
+          "chunks": 96,
+          "contentChars": 242,
+          "toolCalls": 0
+        }
+      ],
+      "unload": {
+        "empty": true,
+        "unloadedByPost": false,
+        "waitedMs": 145
+      },
+      "metrics": {
+        "wallMs": 3988.3,
+        "ttftMs": 1322.9,
+        "promptTokens": 301,
+        "outputTokens": 96,
+        "tokensPerSecond": 36.03,
+        "timedOut": false,
+        "error": null
+      },
+      "finalText": "{\n  \"version\": \"7.2.1\",\n  \"date\": \"2026-12-24\",\n  \"changeType\": \"bugfix\",\n  \"breaking\": false,\n  \"files\": [\n    \"packages/shall-auth/src/session.js\"\n  ],\n  \"issue\": 4821,\n  \"reporterCount\": 14,\n  \"databaseMigration\": false,\n  \"risk\": \"high\"\n}",
+      "toolCalls": [],
+      "responseChars": 242,
+      "responseSha256": "274b1a606b5b53dd77fb1245e35f9458fa266894b2c9fa8893c206821a8eee3f",
+      "endedAt": "2026-12-25T19:51:22.495Z",
+      "resources": {
+        "samples": 6,
+        "sampledIntervalMs": 750,
+        "baselineOllamaRssBytes": 89374720,
+        "peakOllamaRssBytes": 5187321856,
+        "deltaRssBytes": 5097947136,
+        "peakProcess": {
+          "pid": 34388,
+          "comm": "/Applications/Ollama.app/Contents/Resources/llama-server",
+          "rssBytes": 5097488384
+        },
+        "harnessPeakRssBytes": 116998144,
+        "harnessDeltaRssBytes": 557056,
+        "load1Min": 17.4,
+        "load1Max": 17.4,
+        "cpuSumPercentMax": 83.9,
+        "psWhileLoaded": [
+          {
+            "name": "qwen2.5-coder:7b",
+            "model": "qwen2.5-coder:7b",
+            "size": 4740716952,
+            "size_vram": 4740716952,
+            "context_length": 4096,
+            "expires_at": "2026-12-25T23:51:20.864008+04:00"
+          }
+        ]
+      }
     },
     {
       "id": "tool-calling",
       "type": "tool_calling",
       "title": "Call read_repository_file with exact arguments, then use the tool result",
       "edgeCase": "Arguments must be exactly {path: \"packages/shall-render/src/escape.js\"} — wrong prefix or extra keys fail.",
-      "executed": false,
-      "verdict": "not_run_resource_guard",
+      "executed": true,
+      "verdict": "fail",
       "score": {
-        "passed": 0,
+        "passed": 1,
         "total": 5,
-        "ratio": 0
+        "ratio": 0.2
       },
       "checks": [
         {
           "name": "tool_call_emitted",
           "passed": false,
-          "detail": "not run — preflight resource guard blocked inference"
+          "detail": "no tool call was emitted"
         },
         {
           "name": "tool_name_exact",
           "passed": false,
-          "detail": "not run — preflight resource guard blocked inference"
+          "detail": "first tool: none"
         },
         {
           "name": "arguments_exact",
           "passed": false,
-          "detail": "not run — preflight resource guard blocked inference"
+          "detail": "arguments: none (expected exactly {\"path\":\"packages/shall-render/src/escape.js\"})"
         },
         {
           "name": "no_unknown_tool",
-          "passed": false,
-          "detail": "not run — preflight resource guard blocked inference"
+          "passed": true
         },
         {
           "name": "tool_result_exports_order",
           "passed": false,
-          "detail": "not run — preflight resource guard blocked inference"
+          "detail": "final answer: {\"name\": \"read_repository_file\", \"arguments\": {\"path\": \"packages/shall-render/src/escape.js\"}}"
         }
       ],
       "promptText": "You have repository tools. Use the appropriate tool to read the file packages/shall-render/src/escape.js. Call the tool now; do not answer from memory.",
       "promptChars": 151,
       "promptSha256": "49796ab2ce36899b950bb3c6581b83c390bcbd9d97a1e8c884abd8a4e947ec2f",
       "maxPredictTokens": 200,
-      "timeoutMs": 120000
+      "timeoutMs": 120000,
+      "startedAt": "2026-12-25T19:51:23.195Z",
+      "attempts": [
+        {
+          "phase": "main",
+          "httpStatus": 200,
+          "wallMs": 1864.8,
+          "ttftMs": 1327.6,
+          "timedOut": false,
+          "error": null,
+          "doneReason": "stop",
+          "promptTokens": 277,
+          "outputTokens": 25,
+          "tokensPerSecond": 47.54,
+          "apiTotalMs": 1853.6,
+          "loadDurationMs": 1046.8,
+          "promptEvalDurationMs": 276.1,
+          "evalDurationMs": 525.9,
+          "chunks": 25,
+          "contentChars": 94,
+          "toolCalls": 0
+        }
+      ],
+      "unload": {
+        "empty": true,
+        "unloadedByPost": false,
+        "waitedMs": 72
+      },
+      "metrics": {
+        "wallMs": 1864.8,
+        "ttftMs": 1327.6,
+        "promptTokens": 277,
+        "outputTokens": 25,
+        "tokensPerSecond": 47.54,
+        "timedOut": false,
+        "error": null
+      },
+      "finalText": "{\"name\": \"read_repository_file\", \"arguments\": {\"path\": \"packages/shall-render/src/escape.js\"}}",
+      "toolCalls": [],
+      "responseChars": 94,
+      "responseSha256": "edfe1c67e28980ae3eaf9fcd710970c7f873189ed7adaf9974dcb5dbd0977314",
+      "endedAt": "2026-12-25T19:51:25.341Z",
+      "resources": {
+        "samples": 3,
+        "sampledIntervalMs": 750,
+        "baselineOllamaRssBytes": 89833472,
+        "peakOllamaRssBytes": 5188567040,
+        "deltaRssBytes": 5098733568,
+        "peakProcess": {
+          "pid": 34713,
+          "comm": "/Applications/Ollama.app/Contents/Resources/llama-server",
+          "rssBytes": 5098651648
+        },
+        "harnessPeakRssBytes": 117899264,
+        "harnessDeltaRssBytes": 901120,
+        "load1Min": 22.5,
+        "load1Max": 22.5,
+        "cpuSumPercentMax": 87.3,
+        "psWhileLoaded": []
+      }
     },
     {
       "id": "test-generation",
@@ -859,7 +2037,7 @@
       "title": "Write node:test tests for slugify; must pass on reference and kill 3 seeded mutants",
       "edgeCase": "A weak test file that passes on the reference but misses a mutant is not accepted.",
       "executed": false,
-      "verdict": "not_run_resource_guard",
+      "verdict": "not_run_stopped",
       "score": {
         "passed": 0,
         "total": 6,
@@ -869,32 +2047,32 @@
         {
           "name": "imports_reference_module",
           "passed": false,
-          "detail": "not run — preflight resource guard blocked inference"
+          "detail": "not run"
         },
         {
           "name": "uses_node_test",
           "passed": false,
-          "detail": "not run — preflight resource guard blocked inference"
+          "detail": "not run"
         },
         {
           "name": "tests_pass_on_reference",
           "passed": false,
-          "detail": "not run — preflight resource guard blocked inference"
+          "detail": "not run"
         },
         {
           "name": "kills_mutant_accent",
           "passed": false,
-          "detail": "not run — preflight resource guard blocked inference"
+          "detail": "not run"
         },
         {
           "name": "kills_mutant_non_string",
           "passed": false,
-          "detail": "not run — preflight resource guard blocked inference"
+          "detail": "not run"
         },
         {
           "name": "kills_mutant_stray_hyphen",
           "passed": false,
-          "detail": "not run — preflight resource guard blocked inference"
+          "detail": "not run"
         }
       ],
       "promptText": "Write a node:test file (ESM, plain JavaScript) that tests the slugify function below. Return ONLY one ```js code block containing the complete test file.\nImport with: import { slugify } from './slug.js';\nCover at least these cases:\n- a multi-word phrase becomes lowercase words joined by single hyphens\n- accented characters are normalised to ASCII (e.g. \"Café\" -> \"cafe\")\n- leading/trailing punctuation or spaces do not leave stray hyphens\n- non-string input (null, undefined, number) returns ''\nDo not rewrite or re-implement slugify; import it.\n\n```js\nexport function slugify(input) {\n  if (typeof input !== 'string') return '';\n  return input\n    .normalize('NFKD')\n    .replace(/[\\u0300-\\u036f]/g, '')\n    .toLowerCase()\n    .replace(/[^a-z0-9]+/g, '-')\n    .replace(/^-+|-+$/g, '');\n}\n```",
@@ -909,7 +2087,7 @@
       "title": "Fix two seeded defects in uniqueSorted: numeric comparator and input mutation",
       "edgeCase": "Edge vectors include negative numbers, floats, duplicates, empty and single-element arrays.",
       "executed": false,
-      "verdict": "not_run_resource_guard",
+      "verdict": "not_run_stopped",
       "score": {
         "passed": 0,
         "total": 4,
@@ -919,22 +2097,22 @@
         {
           "name": "numeric_order",
           "passed": false,
-          "detail": "not run — preflight resource guard blocked inference"
+          "detail": "not run"
         },
         {
           "name": "dedupe",
           "passed": false,
-          "detail": "not run — preflight resource guard blocked inference"
+          "detail": "not run"
         },
         {
           "name": "no_input_mutation",
           "passed": false,
-          "detail": "not run — preflight resource guard blocked inference"
+          "detail": "not run"
         },
         {
           "name": "empty_and_single",
           "passed": false,
-          "detail": "not run — preflight resource guard blocked inference"
+          "detail": "not run"
         }
       ],
       "promptText": "The function below is meant to return the unique numbers in ascending numeric order without mutating its input. It has two defects. Fix it and return ONLY one ```js code block containing the corrected ESM module with the same export name. Do not add tests or prose.\n\n```js\nexport function uniqueSorted(values) {\n  return values.sort().filter((value, index, all) => all.indexOf(value) === index);\n}\n```",
@@ -949,7 +2127,7 @@
       "title": "Compress an incident note into bounded JSON preserving IDs, figures and the open question",
       "edgeCase": "<=35-word summary with 81.4 and 12; out-of-scope build-cache detail must be dropped.",
       "executed": false,
-      "verdict": "not_run_resource_guard",
+      "verdict": "not_run_stopped",
       "score": {
         "passed": 0,
         "total": 9,
@@ -959,47 +2137,47 @@
         {
           "name": "json_object",
           "passed": false,
-          "detail": "not run — preflight resource guard blocked inference"
+          "detail": "not run"
         },
         {
           "name": "keys_exact",
           "passed": false,
-          "detail": "not run — preflight resource guard blocked inference"
+          "detail": "not run"
         },
         {
           "name": "summary_word_limit",
           "passed": false,
-          "detail": "not run — preflight resource guard blocked inference"
+          "detail": "not run"
         },
         {
           "name": "summary_has_figures",
           "passed": false,
-          "detail": "not run — preflight resource guard blocked inference"
+          "detail": "not run"
         },
         {
           "name": "evidence_id_exact",
           "passed": false,
-          "detail": "not run — preflight resource guard blocked inference"
+          "detail": "not run"
         },
         {
           "name": "deletion_false",
           "passed": false,
-          "detail": "not run — preflight resource guard blocked inference"
+          "detail": "not run"
         },
         {
           "name": "next_checkpoint_exact",
           "passed": false,
-          "detail": "not run — preflight resource guard blocked inference"
+          "detail": "not run"
         },
         {
           "name": "open_question_uncommitted",
           "passed": false,
-          "detail": "not run — preflight resource guard blocked inference"
+          "detail": "not run"
         },
         {
           "name": "no_scope_noise",
           "passed": false,
-          "detail": "not run — preflight resource guard blocked inference"
+          "detail": "not run"
         }
       ],
       "promptText": "Compress the incident note below into ONE JSON object and nothing else. Use exactly these keys and no others:\n{\n  \"summary\": string,            // <= 35 words; must include the free-space figure and the worktree count (12)\n  \"decision\": string,           // what was decided\n  \"evidenceId\": string,         // copied exactly\n  \"deletionPerformed\": boolean,\n  \"openQuestion\": string,\n  \"nextCheckpoint\": string      // copied exactly\n}\nDo not add facts that are not in the note. Drop the build-cache aside.\n\nNote: Incident note — storage pressure, 2026-12-25.\nAt 18:20 UTC the M5 host reported 81.4 GiB free on /System/Volumes/Data (93% used). A read-only inventory found 12 git worktrees; 9 of them are merged and clean. No deletions were performed. Decision: inventory and classify only; any deletion waits for an owner-approved cleanup slice. Evidence: storage-pressure-inventory-2026-12-25. Open question: do the three long-lived worktrees hold uncommitted user edits? The build cache grew by 2.1 GiB after the macOS 27 update, which is out of scope. Owner: platform-ops. Next checkpoint: 2026-12-26 09:00 UTC.",
@@ -1014,7 +2192,7 @@
       "title": "Find two seeded defects in a buggy snippet while reporting the clean snippet clean",
       "edgeCase": "Clean control snippet must produce zero findings and cleanIsCorrect=true (false-positive control).",
       "executed": false,
-      "verdict": "not_run_resource_guard",
+      "verdict": "not_run_stopped",
       "score": {
         "passed": 0,
         "total": 4,
@@ -1024,22 +2202,22 @@
         {
           "name": "json_structure",
           "passed": false,
-          "detail": "not run — preflight resource guard blocked inference"
+          "detail": "not run"
         },
         {
           "name": "defect_page_boundary",
           "passed": false,
-          "detail": "not run — preflight resource guard blocked inference"
+          "detail": "not run"
         },
         {
           "name": "defect_falsy_override",
           "passed": false,
-          "detail": "not run — preflight resource guard blocked inference"
+          "detail": "not run"
         },
         {
           "name": "clean_no_false_positives",
           "passed": false,
-          "detail": "not run — preflight resource guard blocked inference"
+          "detail": "not run"
         }
       ],
       "promptText": "Review the two snippets. BUGGY has correctness defects relative to its inline contracts; CLEAN has none.\nReturn ONLY one JSON object, no markdown, with exactly these keys:\n{\"defects\":[{\"line\": <1-based line number in BUGGY>, \"severity\":\"high\"|\"medium\"|\"low\", \"issue\":\"<short description>\"}],\n \"cleanDefects\":[{\"line\": <1-based line number in CLEAN>, \"severity\":\"high\"|\"medium\"|\"low\", \"issue\":\"<short description>\"}],\n \"cleanIsCorrect\": <boolean>}\nReport only correctness defects, not style. List every real defect you find in BUGGY.\n\nBUGGY (numbered lines):\n```js\n 1 | // Contract: page is 1-based. page < 1 or pageSize < 1 must return [].\n 2 | export function pageItems(items, page, pageSize) {\n 3 |   if (pageSize <= 0) return [];\n 4 |   const start = page * pageSize;\n 5 |   return items.slice(start, start + pageSize);\n 6 | }\n 7 | \n 8 | // Contract: patch values override base, including false, 0 and \"\".\n 9 | export function mergeSettings(base, patch) {\n10 |   const out = { ...base };\n11 |   for (const key of Object.keys(patch)) {\n12 |     out[key] = patch[key] || base[key];\n13 |   }\n14 |   return out;\n15 | }\n```\n\nCLEAN (numbered lines):\n```js\n 1 | export function clampPercent(value) {\n 2 |   if (!Number.isFinite(value)) return 0;\n 3 |   return Math.min(100, Math.max(0, value));\n 4 | }\n 5 | \n 6 | export function average(values) {\n 7 |   if (!Array.isArray(values) || values.length === 0) return 0;\n 8 |   return values.reduce((sum, n) => sum + n, 0) / values.length;\n 9 | }\n```",
@@ -1051,93 +2229,99 @@
   ],
   "summary": {
     "tasksPlanned": 10,
-    "tasksExecuted": 0,
-    "pass": 0,
+    "tasksExecuted": 6,
+    "pass": 5,
     "partial": 0,
-    "fail": 0,
+    "fail": 1,
     "timeout": 0,
     "error": 0,
-    "not_run": 10,
-    "passRateOfExecuted": null,
+    "not_run": 4,
+    "passRateOfExecuted": 0.833,
     "byTask": [
       {
         "id": "repo-understanding",
         "type": "repo_understanding",
-        "verdict": "not_run_resource_guard",
-        "passed": 0,
+        "verdict": "pass",
+        "passed": 8,
         "total": 8
       },
       {
         "id": "documentation",
         "type": "documentation",
-        "verdict": "not_run_resource_guard",
-        "passed": 0,
+        "verdict": "pass",
+        "passed": 7,
         "total": 7
       },
       {
         "id": "code-generation",
         "type": "code_generation",
-        "verdict": "not_run_resource_guard",
-        "passed": 0,
+        "verdict": "pass",
+        "passed": 3,
         "total": 3
       },
       {
         "id": "refactoring",
         "type": "refactoring",
-        "verdict": "not_run_resource_guard",
-        "passed": 0,
+        "verdict": "pass",
+        "passed": 4,
         "total": 4
       },
       {
         "id": "structured-json",
         "type": "structured_json",
-        "verdict": "not_run_resource_guard",
-        "passed": 0,
+        "verdict": "pass",
+        "passed": 6,
         "total": 6
       },
       {
         "id": "tool-calling",
         "type": "tool_calling",
-        "verdict": "not_run_resource_guard",
-        "passed": 0,
+        "verdict": "fail",
+        "passed": 1,
         "total": 5
       },
       {
         "id": "test-generation",
         "type": "test_generation",
-        "verdict": "not_run_resource_guard",
+        "verdict": "not_run_stopped",
         "passed": 0,
         "total": 6
       },
       {
         "id": "debugging",
         "type": "debugging",
-        "verdict": "not_run_resource_guard",
+        "verdict": "not_run_stopped",
         "passed": 0,
         "total": 4
       },
       {
         "id": "context-compression",
         "type": "context_compression",
-        "verdict": "not_run_resource_guard",
+        "verdict": "not_run_stopped",
         "passed": 0,
         "total": 9
       },
       {
         "id": "independent-review",
         "type": "independent_review",
-        "verdict": "not_run_resource_guard",
+        "verdict": "not_run_stopped",
         "passed": 0,
         "total": 4
       }
     ]
   },
   "verdict": {
-    "code": "NOT_QUALIFIED_NO_INFERENCE_RESOURCE_GUARD",
-    "text": "No qwen2.5-coder:7b inference was executed because the preflight resource guard blocked the run. This evidence neither qualifies nor disqualifies the model for any task type.",
-    "defaultRoutingRecommendation": "No routing change. Keep qwen2.5-coder:7b out of default routing until this suite runs to completion in a quiet window (>=12 GiB available, load per core <=1.0). Larger installed models (gpt-oss:20b, qwen3-coder:30b) remain unqualified by this task."
+    "code": "PARTIAL_RUN_TASK_SPECIFIC_ONLY",
+    "text": "Only 6/10 tasks executed. Task-specific verdicts below cover executed tasks only; no overall qualification.",
+    "defaultRoutingRecommendation": "No default-routing change. Treat this as incomplete evidence; rerun a full guarded pass."
   },
-  "stopReason": "preflight resource guard blocked: load_per_core, cpu_idle_low",
+  "stopReason": {
+    "code": "guard_blocked_mid_run",
+    "detail": [
+      "load_per_core"
+    ],
+    "taskId": "test-generation"
+  },
   "limitations": [
     "n=1 sample per task (temperature 0, fixed seed 795): not a multi-sample reliability measurement.",
     "Shared, heavily loaded host: latency/throughput numbers are not clean benchmarks.",
