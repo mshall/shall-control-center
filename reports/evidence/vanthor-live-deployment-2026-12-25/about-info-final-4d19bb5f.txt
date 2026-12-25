@@ -1,0 +1,12 @@
+about: package-info
+appName=Vanthor Dev
+versionLine=Version 0.1.0 (301)
+fullCommit=4d19bb5fd5bcc09d9dc60fdd61d87166cc8877d8
+shortCommit=4d19bb5f
+build=301
+channel=development
+branch=local-first/2026-12-24-steer
+creditLine=Commit 4d19bb5fd5bcc09d9dc60fdd61d87166cc8877d8
+creditLine=4d19bb5f · Build 301 · development
+creditLine=Product Vanthor
+creditLine=Branch local-first/2026-12-24-steer

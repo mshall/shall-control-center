@@ -1,5 +1,13 @@
 # Current Checkpoint
 
+## CP-2026-12-25-351 — Final runtime screenshots captured after desktop unlock; P0 deployment evidence complete; CP-350's screenshot-pending limitation resolved
+
+**Status: active; main `6a5f05eb`; Dev running `Vanthor Dev` 0.1.0 (301) commit `4d19bb5fd5bcc09d9dc60fdd61d87166cc8877d8`; local L4 green `7be08137`; R01 refreshed below; no release GO; 0 real qualification days.**
+
+- Desktop unlocked (`sessionLocked:false` on 2026-12-25 ~08:33 GST); actual running window captured (Vanthor Dev Code view, Collective/VANTHOR lockup, dark palette) and actual About dialog captured from new host showing Version 0.1.0 (301), full commit `4d19bb5fd5bcc09d9dc60fdd61d87166cc8877d8`, `4d19bb5f · Build 301 · development`, Product Vanthor, and approved app icon. Earlier dark/light running windows, Dock icon and TCC-limited captures remain; the new final evidence is committed under `reports/evidence/vanthor-live-deployment-2026-12-25/`.
+- This resolves CP-350's only P0 evidence limitation. No product/runtime source changed in this record; the running Dev and installed Stable remain commit 4d19bb5f; guard clean/blocking L0; main status and acceptance limitations unchanged.
+- Honest remaining: W581-F2 symmetric/legacy OPEN; W581-F4 acceptance OPEN; Help RED reviewed:false/18 pending human review; human/screen-reader/native/Windows qualification + 14-day stay 0; cleanup 477 worktrees pending owner; no production signing/notarization; L5/final qualification requires explicit closure approval — GO: NO-GO. Prior checkpoints preserved.
+
 ## CP-2026-12-25-350 — Vanthor deployed on founder's Mac; guard clean and blocking in L0; latest local L4 green on 7be08137; R01 20c80424…; final About screenshot pending screen unlock; no GO
 
 **Status: active; main `d1745e05` (PR #47; repo `mshall/vanthor`); runtime deployed Dev+Stable `Vanthor Dev`/`Vanthor` 0.1.0 (301) commit `4d19bb5fd5bcc09d9dc60fdd61d87166cc8877d8`; local L4 green `7be08137`; R01 `sha256:20c804248050e1b8ed927a539a9bb45d895469222abf3cd4379fa31d1cb718ff` blocked; no release GO; 0 real qualification days.**
