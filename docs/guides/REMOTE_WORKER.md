@@ -24,11 +24,11 @@ controller process, one active job, one device, no scheduler.
 | `scripts/local/vanthor-remote-job-runner.mjs` | Standalone remote runner installed on the device at `~/vanthor/worker/vanthor-remote-job-runner.mjs` (sha256-pinned on upload). Executes the fixed workload detached and writes remote evidence. |
 | `scripts/local/vanthor-remote-worker-daemon.mjs` | Pure persistent-daemon policy: tick delay (retry-at / exhausted cooldown / bounded error backoff), operator-blocked classification, halt sentinel (`daemon.halt`) helpers. |
 | `scripts/local/vanthor-remote-worker-log.mjs` | Size-rotating, sanitising log sink (`--log-file`); redacts token-shaped material before it reaches a log. |
-| `scripts/local/vanthor-remote-worker-service.mjs` | User-level launchd service manager: `plist`, `install`, `status`, `uninstall`, `resume`. No sudo. |
+| `scripts/local/vanthor-remote-worker-service.mjs` | User-level launchd service manager: `plist`, `install`, `status`, `uninstall`, `resume`. Portable plist XML + LaunchAgent structure validation; `plutil -lint` additionally when available. No sudo. |
 | `packages/shall-product/test/remoteWorkerState.test.js` | 19 pure tests (classification, backoff, probe/heartbeat, idempotency, reconciliation, secret hygiene). |
 | `packages/shall-product/test/remoteWorkerDurability.test.js` | 8 temp-file tests (store round-trip, reload/resume, corrupt-state fail-closed, append-only journal, secret rejection). |
 | `packages/shall-product/test/remoteWorkerRunner.test.js` | 3 local integration tests of the standalone runner (temp source tree: real detached test run, duplicate start adoption, traversal rejection, timeout). |
-| `packages/shall-product/test/remoteWorkerDaemon.test.js` | 19 tests: daemon policy, rotating log, halt sentinel, plist escaping/lint, temp-dir install/uninstall, fake-ssh + loopback-API daemon loop (heartbeat-only, TTL, offline recovery, SIGTERM, single instance, corrupt state, operator-blocked, no false online). |
+| `packages/shall-product/test/remoteWorkerDaemon.test.js` | 23 tests: daemon policy, rotating log, halt sentinel, portable plist XML structure/escaping negative controls, temp-dir install/uninstall, fake-ssh + loopback-API daemon loop (heartbeat-only, TTL, offline recovery, SIGTERM, single instance, corrupt state, operator-blocked, no false online). The real `/usr/bin/plutil` lint/-convert integration test is gated on that macOS binary and skipped where it is absent (Linux/L4). |
 | `reports/evidence/remote-worker-resilience-2026-12-25/` | Real-run evidence (state/journal snapshots, remote markers/results, heartbeats, verification). |
 | `reports/evidence/remote-worker-persistent-2026-12-25/` | Persistent-daemon evidence: real heartbeat-only 3-tick run, temp-label launchctl test, generated plist, verification.json, README. |
 
@@ -456,8 +456,11 @@ next `resume`/`run` reconciles it safely.
 
 Logs live under
 `~/Library/Application Support/shall-control-center-dev/remote-workers/logs/`.
-XML text is escaped (`& < > " '`) and the written plist is checked with
-`plutil -lint` before `launchctl bootstrap`.
+XML text is escaped (`& < > " '`). The written plist is parsed and structurally
+checked by the built-in portable XML validator (label, absolute
+`ProgramArguments`, `RunAtLoad`, `KeepAlive`, `ThrottleInterval`, environment,
+no token-shaped values); when `plutil` is available it is additionally checked
+with `plutil -lint` before `launchctl bootstrap`.
 
 After merge, from the merged checkout (not from a worker worktree):
 
