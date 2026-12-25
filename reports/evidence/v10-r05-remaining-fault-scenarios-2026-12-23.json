@@ -714,8 +714,8 @@
     },
     {
       "path": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
-      "bytes": 84406,
-      "sha256": "5b76b0c1c98f23cc3aadca8e3a6888e8bba343fe84b89143939ced63a4020c05"
+      "bytes": 85316,
+      "sha256": "4a8311800e9686daf86268dda538cb63bea94bf038854baa2f127211e8b92dc8"
     },
     {
       "path": "apps/local-runtime/test/v7-e3-fixes.test.js",
@@ -1353,8 +1353,8 @@
           "sha256": "4c5e9fd446c582af64ebd9473eb6c36e04f48c29b13f33d540c4bc5bbe577896"
         },
         "after": {
-          "bytes": 84406,
-          "sha256": "5b76b0c1c98f23cc3aadca8e3a6888e8bba343fe84b89143939ced63a4020c05"
+          "bytes": 85316,
+          "sha256": "4a8311800e9686daf86268dda538cb63bea94bf038854baa2f127211e8b92dc8"
         }
       },
       {
@@ -1551,6 +1551,18 @@
       "worktree": ".worktrees/worker-678-current-pins",
       "baseCommit": "9baf753b2df61b1509313f38b95eb0084726f4b9",
       "reason": "Re-pinned the current W617 refresh block in place after w733 C1 governance diagnostics made same-line app.js edits (16374 lines unchanged, 1011233→1011573 bytes, a881d488→ac85c832) and cascaded through R05 tests/evidence; earlier blocks and sealed digests/counts/fail verdicts unchanged.",
+      "changedPaths": [
+        "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+        "after:reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json"
+      ]
+    },
+    "reconciledByW678C3ContextGovernance": {
+      "by": "w678-current-pins-c3-context-governance",
+      "task": "CURRENT-PINS-UX",
+      "branch": "swarm/current-validation-pins-ux",
+      "worktree": ".worktrees/worker-678-current-pins",
+      "baseCommit": "aee5a7b94d142a14a065f85af082eaa3611e2f1c",
+      "reason": "Re-pinned the current W617 refresh block in place after w734 C3 context governance diagnostics made same-line app.js edits (16374 lines unchanged, 1011573→1011928 bytes, ac85c832→d4d284c2) and cascaded through R05 tests/evidence; earlier blocks and sealed digests/counts/fail verdicts unchanged.",
       "changedPaths": [
         "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
         "after:reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json"
