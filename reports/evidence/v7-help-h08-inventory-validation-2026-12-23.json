@@ -69,7 +69,7 @@
     "h08InventoryDoc": "docs/implementation/workstreams/v10-h08-help-ui-inventory.md"
   },
   "pinnedInputs": {
-    "v3ClientSha256": "5c9922ddaea6bf157f2fa2a4937bedc7127ec41a896be815c12004604b6eaa55",
+    "v3ClientSha256": "7e6430b4f5cb7eda86e4155db3d7a1c9958e6a6f3ebdc26fa5afc705b19e051a",
     "helpSourceSha256": "cda7202db5071dd6d7a1d85980727404ea02d0018ccf98d7cf122b6096a144d2",
     "h08InventorySha256": "5b275cfa7b6b2caac83e712d1a330fe536998e922514fbd3936b64073de8a48c",
     "w487AuditEvidenceSha256": "45fb5aaecf73bffbf4fad36cb29c4fa41d6d94c9178947654d3513a9839a1d09",
@@ -2811,6 +2811,55 @@
       "beforeLines": 33954,
       "lines": 34805,
       "summary": "STEER S-02 approval panel + Help prep changed v3-client identity (new approvals view 49 keys / 24 unmapped; H03 expectation legitimately updated)."
+    },
+    "unchangedInputs": [
+      "helpSourceSha256",
+      "h08InventorySha256",
+      "w487AuditEvidenceSha256",
+      "h08RefreshDocSha256",
+      "h08InventoryDocSha256",
+      "w487AuditDocSha256",
+      "helpSourceVersion"
+    ],
+    "reviewUnchanged": {
+      "reviewed": false,
+      "criticalSafetyArticles": 18,
+      "independentReview": "0/18",
+      "coverageGate": "RED",
+      "benchmarkReviewed": false
+    },
+    "helpContentEdited": false,
+    "noUiHookChanges": false,
+    "h08InventoryUnchanged": true,
+    "noGoClaimed": true
+  },
+  "pinRefreshW678W766SteerUiFixes": {
+    "by": "w678-current-pins-w766-steer-ui-fixes",
+    "task": "CURRENT-PINS-UX",
+    "branch": "swarm/current-validation-pins-ux",
+    "worktree": ".worktrees/worker-678-current-pins",
+    "baseCommit": "2b51c6ff0bd3e966e1f7b26c6c5ff4aaf5fddfea",
+    "asOf": "2026-12-25",
+    "reason": "2b51c6ff integrated w759 grid approval UI, w760 live S02 tests/screenshots, w764 v3-client/v3-style fixes, F4 richPatch and w766 browser drift updates. v3-client.js -> 35,363 lines / 2,973,482 bytes / 7e6430b4… (was 34,805 / 2,937,681 / 5c9922dd…); v3-style.css -> 2,512 lines / 205,083 bytes / b4a40f98… (was 2,480 / 203,311 / 972a5c1a…). app.js unchanged 16,374 / 1,015,407 / 4cf7faef…. Help source, shell and H08 count snapshot unchanged; new UI view changes recorded via noUiHookChanges:false.",
+    "changedPins": [
+      "v3ClientSha256"
+    ],
+    "v3Client": {
+      "beforeSha256": "5c9922ddaea6bf157f2fa2a4937bedc7127ec41a896be815c12004604b6eaa55",
+      "afterSha256": "7e6430b4f5cb7eda86e4155db3d7a1c9958e6a6f3ebdc26fa5afc705b19e051a",
+      "beforeBytes": 2937681,
+      "bytes": 2973482,
+      "beforeLines": 34805,
+      "lines": 35363,
+      "summary": "w759/w764/F4 v3-client UI fixes and browser drift updates; app.js and Help source unchanged."
+    },
+    "v3Style": {
+      "beforeSha256": "972a5c1ac5ea15930cb8dc9f0bab50a59a0dbc875efcfd7203ae0ee2819960de",
+      "afterSha256": "b4a40f9859bde3ca24c2e94cb613a937a368186199bf25f87878c0dc8d4a466c",
+      "beforeBytes": 203311,
+      "bytes": 205083,
+      "beforeLines": 2480,
+      "lines": 2512
     },
     "unchangedInputs": [
       "helpSourceSha256",

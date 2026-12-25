@@ -1588,3 +1588,51 @@ allowlist change: all pins equal e00f7add (app 16,374/1,015,407/4cf7faef…, v3-
 The only evidence dependency is R01's built-in track of this test's new hash; R01 regenerated once
 after this doc commit. Focused `v65-tool-restrictions` 8/8 pass; validation 638 · 615 pass and
 audit 380 · 374 pass unchanged. No residual failures. No push.
+
+## 42. 2b51c6ff W759 grid approval UI / W764 v3 fixes / F4 richPatch / W766 browser drift pin refresh
+
+Head 2b51c6ff = STEER ancestry (6287effa included) + w762 packaged adapter harness, w759 grid
+approval UI, w760 live S02 tests/screenshots, low chip focus fix, w763 disk audit docs, w761
+browser report, w765 F5 fixture test, w764 F1–F3 v3-client/v3-style fixes, F4 richPatch product
+fix, w766 20 browser-test drift updates. Final pins:
+- **v3-client -> 35,363 lines / 2,973,482 bytes / `7e6430b4f5cb7eda86e4155db3d7a1c9958e6a6f3ebdc26fa5afc705b19e051a`**
+  (STEER was 34,805 / 2,937,681 / 5c9922dd…; w766 interim was 00ca2662…/2,971,133/35,333)
+- **v3-style.css -> 2,512 lines / 205,083 bytes / `b4a40f9859bde3ca24c2e94cb613a937a368186199bf25f87878c0dc8d4a466c`**
+  (was 2,480 / 203,311 / 972a5c1a…)
+- app.js unchanged 16,374 / 1,015,407 / 4cf7faef…; Help source 624,421 / 0258c2a9… semantic
+  d6a55877…; shell 199,742 / c6846d53…; allowlist untouched (475 entries).
+
+Refresh: all old v3-client hash/byte/line pins replaced in six Help/QA tests; historical blocks
+stay literal (STEER 5c9922dd…/2937681/34805, earlier blocks as recorded) and new
+`pinRefreshW678W766SteerUiFixes` block carries the current pin from 5c9922dd…/2937681/34805 →
+7e6430b4…/2973482/35363 plus the v3-style before/after hashes. H08 validation evidence
+`pinnedInputs.v3ClientSha256` → 7e6430b4…; removed the W761-F8 v3 skip so pinnedInputs is checked
+against actual again, and updated w766's interim CURRENT_V3_CLIENT block from 00ca2662…/2971133/
+35333 to the final 7e6430b4…/2973482/35363. No R05/ledger/build-observation/graph/v146 input moved
+because app.js is unchanged.
+
+**Pre-existing integration issue (not introduced or edited here):** guard exits 1 at 2b51c6ff with
+19 unallowed legacy-brand findings in 3 changed integration paths
+(`apps/local-runtime/test/v10-w761-owner-only-load-gating.test.js` 1,
+`docs/implementation/DISK_PRESSURE_AUDIT_2026-12-25.md` 5,
+`reports/evidence/disk-pressure-audit-2026-12-25.json` 13). Consequently the two allowlist policy
+tests fail 4 of 14. Allowlist and its expectations were not altered at all.
+
+### Verification at 2b51c6ff + pins (targeted, keychain-free)
+
+| Check | Result |
+|---|---:|
+| Broad `*validation*.test.js` | 638 tests · 615 pass · 0 fail · 23 skip |
+| `*independent*` + `*audit*` | 380 tests · 374 pass · 0 fail · 6 skip |
+| Help + H08 + H03 | 170 tests · 162 pass · 0 fail · 8 skip |
+| 2b51c6ff-range changed tests (28 files) | 130 tests · 103 pass · 0 fail · 27 skip |
+| UX | 96 tests · 91 pass · 0 fail · 5 skip |
+| R05 | 108 tests · 105 pass · 0 fail · 3 skip |
+| R02 | 216 tests · 201 pass · 0 fail · 15 skip |
+| R03 | 34 tests · 34 pass · 0 fail |
+| pwr/stop-control/p012/a1-06 group | 204 tests · 187 pass · 0 fail · 17 skip |
+| allowlist policy tests | 14 tests · 10 pass · **4 fail (pre-existing 19 unallowed)** |
+| local pipeline + workflow + ledger + r01 | 59 tests · 58 pass · 0 fail · 1 skip (after R01 refresh) |
+
+Pin suites have no residual failures. The only residual failures are the pre-existing allowlist
+policy/guard findings in the 2b51c6ff integration content (not modified by this pin refresh). No push.
