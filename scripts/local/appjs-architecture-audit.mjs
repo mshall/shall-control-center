@@ -1311,10 +1311,93 @@ function buildFindings(ev) {
   ];
 }
 
+// ---------------------------------------------------------------------------
+// Extraction-aware effective route contract (--expand-route-module)
+// ---------------------------------------------------------------------------
+//
+// The default audit counts only app.js-local `app.<method>('literal')` calls.
+// After a mechanical extraction those calls live in a registrar module and
+// the local count drops by design. With --expand-route-module the module's
+// routes are parsed and re-inserted at the registrar's app.js call line, so
+// --compare can still enforce the original route set, method counts, domain
+// totals and order-sensitive digest across app.js + the moved module.
+function expandRouteModuleContract(evidence, moduleRel) {
+  const moduleAbs = path.isAbsolute(moduleRel) ? moduleRel : path.join(ROOT, moduleRel);
+  const moduleSrc = fs.readFileSync(moduleAbs, 'utf8');
+  const moduleLineOf = makeLineIndex(moduleSrc).lineOf;
+  const { tokens: moduleTokens, finalDepth: moduleDepth } = tokenize(moduleSrc);
+  if (moduleDepth.bd !== 0 || moduleDepth.pd !== 0 || moduleDepth.brd !== 0) {
+    throw new Error(`tokenizer ended unbalanced for route module: ${moduleRel}`);
+  }
+  const { pair: moduleParenPair, unmatched: moduleParenUnmatched } = buildPairs(moduleTokens, '(', ')');
+  if (moduleParenUnmatched) throw new Error(`unmatched parens in route module: ${moduleRel}`);
+  const { routes: moduleRoutes } = collectRouteCalls({
+    src: moduleSrc, tokens: moduleTokens, lineOf: moduleLineOf, parenPair: moduleParenPair,
+  });
+  if (moduleRoutes.length === 0) throw new Error(`no route registrations found in ${moduleRel}`);
+  if (moduleRoutes.some((route) => route.path === null)) throw new Error(`non-literal route path in ${moduleRel}`);
+  const registrarName = /export\s+function\s+(register\w+)\s*\(/.exec(moduleSrc)?.[1];
+  if (!registrarName) throw new Error(`no exported register* function in ${moduleRel}`);
+  const registrarCall = evidence.structure.routes.registrarCalls.find((call) => call.name === registrarName);
+  if (!registrarCall) throw new Error(`${registrarName} is not called from app.js`);
+
+  const appSrc = read(SOURCE_REL);
+  const appLineOf = makeLineIndex(appSrc).lineOf;
+  const { tokens: appTokens } = tokenize(appSrc);
+  const { pair: appParenPair, unmatched: appParenUnmatched } = buildPairs(appTokens, '(', ')');
+  if (appParenUnmatched) throw new Error('unmatched parens in app.js tokenizer');
+  const { routes: appRoutes } = collectRouteCalls({
+    src: appSrc, tokens: appTokens, lineOf: appLineOf, parenPair: appParenPair,
+  });
+  const firstAfter = appRoutes.findIndex((route) => route.line > registrarCall.line);
+  const insertAt = firstAfter < 0 ? appRoutes.length : firstAfter;
+  const effective = [...appRoutes.slice(0, insertAt), ...moduleRoutes, ...appRoutes.slice(insertAt)];
+
+  const keys = effective.map((route) => `${route.method} ${route.path}`);
+  const distinctKeys = new Set(keys);
+  const byMethod = {};
+  for (const route of effective) byMethod[route.method] = (byMethod[route.method] ?? 0) + 1;
+  const domainTotals = new Map();
+  for (const route of effective) {
+    const domain = domainOfRoute(route.path);
+    domainTotals.set(domain, (domainTotals.get(domain) ?? 0) + 1);
+  }
+  const routeDomains = [...domainTotals].map(([name, total]) => ({ name, total }))
+    .sort((a, b) => b.total - a.total || a.name.localeCompare(b.name));
+  const previous = evidence.contractSnapshot;
+  const detail = {
+    option: '--expand-route-module',
+    module: moduleRel,
+    registrar: registrarName,
+    registrarCallLine: registrarCall.line,
+    appDirectRouteCount: appRoutes.length,
+    moduleRouteCount: moduleRoutes.length,
+    effectiveRouteCount: effective.length,
+    nextDirectRouteLine: appRoutes[insertAt]?.line ?? null,
+    appDirectContract: {
+      routeTableDigest: previous.routeTableDigest,
+      routeTableOrderDigest: previous.routeTableOrderDigest,
+      routeMethodPathCount: previous.routeMethodPathCount,
+      routeByMethod: previous.routeByMethod,
+      routeDomains: previous.routeDomains,
+    },
+  };
+  return {
+    detail,
+    contract: {
+      routeTableDigest: sha256([...distinctKeys].sort().join('\n')),
+      routeTableOrderDigest: sha256(keys.join('\n')),
+      routeMethodPathCount: distinctKeys.size,
+      routeByMethod: byMethod,
+      routeDomains,
+    },
+  };
+}
+
 function main() {
   const args = process.argv.slice(2);
   if (args.includes('--help') || args.includes('-h')) {
-    process.stdout.write('Usage: node scripts/local/appjs-architecture-audit.mjs [--out <json-path>] [--compare <baseline-evidence.json>]\n');
+    process.stdout.write('Usage: node scripts/local/appjs-architecture-audit.mjs [--out <json-path>] [--compare <baseline-evidence.json>] [--expand-route-module <module-path>]\n');
     return;
   }
   let outRel = OUTPUT_REL;
@@ -1323,6 +1406,9 @@ function main() {
   const compareIdx = args.indexOf('--compare');
   const comparePath = compareIdx >= 0 ? args[compareIdx + 1] : null;
   if (compareIdx >= 0 && !comparePath) throw new Error('--compare requires a baseline evidence JSON path');
+  const expandIdx = args.indexOf('--expand-route-module');
+  const expandModule = expandIdx >= 0 ? args[expandIdx + 1] : null;
+  if (expandIdx >= 0 && !expandModule) throw new Error('--expand-route-module requires a route-module path');
 
   const gitInfo = analyzeGit();
   const app = analyzeApp();
@@ -1373,6 +1459,15 @@ function main() {
       routeDomains: structure.routes.domainRows.map((d) => ({ name: d.name, total: d.total })),
     },
   };
+  // Optional extraction-aware contract: app.js local route counters fall when
+  // routes move to a registrar module, so expand the called module's routes
+  // back in at the registrar's app.js call line before comparing. Default
+  // (no flag) output is unchanged: every number is app.js-local.
+  if (expandModule) {
+    const expansion = expandRouteModuleContract(evidence, expandModule);
+    evidence.contractSnapshot = { ...evidence.contractSnapshot, ...expansion.contract };
+    evidence.extractedRouteExpansion = expansion.detail;
+  }
   evidence.findings = buildFindings(evidence);
 
   let contractCheck = null;
