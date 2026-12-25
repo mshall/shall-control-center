@@ -55,7 +55,7 @@ import {
 import { createV7Orchestration, V7_NIGHT_SHIFT_STATE_KEY, V7_NIGHT_SHIFT_ACTOR } from './v7Orchestration.js';
 import { createV7RemoteRuntime, V7RemoteRuntimeError, v7CommandInboxPromptCommandId } from './v7RemoteRuntime.js';
 import { createV7RemoteMobile, RemoteMobileError } from './remoteMobile.js';
-import { createV7RoutingTeamRuntime, v7RoutingTeamErrorStatus } from './v7RoutingTeamRuntime.js';
+import { createV7RoutingTeamRuntime, v7RoutingTeamErrorStatus } from './v7RoutingTeamRuntime.js'; import { registerAutoTeamExplainRoute } from './autoTeamExplain.js'; // B3-SLICE GET-only read-only Auto Team explain
 import { createV7LifecycleRuntime, v7LifecycleErrorStatus, V7LifecycleError, lifecycleLinkFromRun } from './lifecycleRuntime.js';
 import { createV7LifecycleIntegration, v7IntegrationErrorStatus, LifecycleIntegrationError } from './lifecycleIntegration.js';
 import { createV7EgressRuntime } from './egressRuntime.js';
@@ -9978,7 +9978,7 @@ export function createApp({
   app.post('/api/v1/v7/team/reviews/:reviewId/findings', (c) => v7RtPost(c, (body) => v7RoutingTeam.addReviewFinding(c.req.param('reviewId'), body)));
   app.post('/api/v1/v7/team/reviews/:reviewId/findings/:findingId/resolve', (c) => v7RtPost(c, (body) => v7RoutingTeam.resolveReviewFinding(c.req.param('reviewId'), c.req.param('findingId'), body)));
   app.post('/api/v1/v7/team/reviews/:reviewId/resubmit', (c) => v7RtPost(c, (body) => v7RoutingTeam.resubmitReview(c.req.param('reviewId'), body)));
-  app.post('/api/v1/v7/team/reviews/:reviewId/decision', (c) => v7RtPost(c, (body) => v7RoutingTeam.decideReview(c.req.param('reviewId'), body)));
+  app.post('/api/v1/v7/team/reviews/:reviewId/decision', (c) => v7RtPost(c, (body) => v7RoutingTeam.decideReview(c.req.param('reviewId'), body))); registerAutoTeamExplainRoute(app); // B3-SLICE GET-only read-only plan/eligibility explanation; owner gate, no state
 
   // =========================================================================
   // V7.1 P0-01 — lifecycle coordinator owner HTTP surface.
