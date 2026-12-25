@@ -29,12 +29,16 @@
 //     evidence, and that every artefact path is under a temp root;
 //   - reopens the same temp DB with SHALL_V7_BOUNDARY_FACADE=1 (the OFF->ON
 //     comparison) and separately boots a FRESH DB with the facade ON to
-//     reproduce the documented fresh-install workspace_create project_missing
-//     gap (SW-357/F1) and its ungated POST /api/v1/projects workaround;
+//     check the documented fresh-install workspace_create project_missing
+//     gap (SW-357/F1; fixed by SW-355 on this base) and its ungated
+//     POST /api/v1/projects workaround;
 //   - tabulates what the pure evidenceGate / verificationDossier / faultLab /
 //     permissionRehearsal / ownerReadinessReport modules promise versus what
 //     this runtime journey actually produced, with a source scan proving the
-//     runtime does not import/invoke them (SW-357/F2).
+//     only runtime importer of the pure cores and the lifecycleEvidenceAdapter
+//     is the approved read-only v7QualificationWiring.js module registered in
+//     app.js (SW-357/F2 wiring), plus a live owner-only status read. Wired
+//     evidence status is not a qualification verdict.
 //
 // Independent validation only: NO source file is edited by this workstream.
 //
@@ -974,37 +978,119 @@ test('V10 R05 synthetic runtime journey — loopback IdP owner/nonowner, queue p
           tablesScanned: tables, clientSecretHits: 0, sessionTokenHits: 0,
         });
 
-        // --- 10. source scan: pure qualification modules are not wired ------
+        // --- 10. source scan: pure qualification modules are wired only -----
+        // through the approved read-only qualification-evidence module -------
         const runtimeSrc = (f) => readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8');
-        const runtimeAppSource = runtimeSrc('app.js');
-        const runtimeServerSource = runtimeSrc('server.js');
-        const runtimeClientSource = runtimeSrc('v3-client.js');
-        const adapterSource = runtimeSrc('lifecycleEvidenceAdapter.js');
-        const runtimeSourceText = `${runtimeAppSource}\n${runtimeServerSource}\n${runtimeClientSource}`;
-        const pureModules = ['evidenceGate', 'verificationDossier', 'faultLab', 'permissionRehearsal', 'ownerReadinessReport'];
+        const runtimeSrcFiles = readdirSync(new URL('../src/', import.meta.url))
+          .filter((f) => f.endsWith('.js'))
+          .sort();
+        const runtimeSourceByFile = Object.fromEntries(runtimeSrcFiles.map((f) => [f, runtimeSrc(f)]));
+        const runtimeAppSource = runtimeSourceByFile['app.js'];
+        const adapterSource = runtimeSourceByFile['lifecycleEvidenceAdapter.js'];
+        const wiringSource = runtimeSourceByFile['v7QualificationWiring.js'];
+        const legacyRuntimeFiles = ['app.js', 'server.js', 'v3-client.js'];
+        const pureModules = ['evidenceGate', 'verificationDossier', 'ownerReadinessReport', 'permissionRehearsal', 'faultLab'];
+        // Only real module specifiers count. v3-client.js mentions the adapter
+        // in comments/UI copy ("lifecycleEvidenceAdapter over ..."), it does
+        // not import it; scanning raw text for the bare identifier (the old
+        // check) counted that mention as an importer.
+        const moduleSpecifiers = (source) => [...source.matchAll(/(?:\bfrom\s*|\bimport\s*\(\s*)['"]([^'"]+)['"]/g)].map((m) => m[1]);
+        const importsModule = (source, moduleName) => moduleSpecifiers(source)
+          .some((specifier) => specifier === `./${moduleName}.js` || specifier.endsWith(`/${moduleName}.js`));
         const imports = {};
-        for (const name of pureModules) imports[name] = runtimeSourceText.includes(`${name}.js`);
-        // The evidenceGate adapter exists and imports evidenceGate, but no
-        // runtime module imports the adapter.
-        const otherRuntimeSrc = readdirSync(new URL('../src/', import.meta.url))
-          .filter((f) => f.endsWith('.js') && f !== 'lifecycleEvidenceAdapter.js')
-          .map((f) => readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8'));
-        const adapterImporters = otherRuntimeSrc.filter((s) => s.includes('lifecycleEvidenceAdapter'));
-        assert.equal(imports.evidenceGate, false);
-        assert.equal(imports.verificationDossier, false);
-        assert.equal(imports.faultLab, false);
-        assert.equal(imports.permissionRehearsal, false);
-        assert.equal(imports.ownerReadinessReport, false);
-        assert.equal(adapterImporters.length, 0);
-        assert.equal(adapterSource.includes("evidenceGate.js"), true, 'the unwired adapter itself imports evidenceGate');
-        evidence.checks.pureQualificationModulesNotImportedByRuntime = true;
+        for (const name of pureModules) {
+          imports[name] = legacyRuntimeFiles.some((f) => importsModule(runtimeSourceByFile[f], name));
+        }
+        // SW-357/F2 was closed by V10 QA-01: the five pure cores and the
+        // lifecycleEvidenceAdapter are no longer imported by tests only. The
+        // supported runtime wiring is v7QualificationWiring.js, loaded by
+        // app.js and ownerReadinessDiagnostics.js. Assert the importer set
+        // exactly: no orphan, unapproved or direct runtime importer is allowed.
+        const pureCoreImporters = {};
+        for (const name of pureModules) {
+          pureCoreImporters[name] = runtimeSrcFiles.filter((f) => importsModule(runtimeSourceByFile[f], name));
+        }
+        const adapterImporters = runtimeSrcFiles.filter((f) => importsModule(runtimeSourceByFile[f], 'lifecycleEvidenceAdapter'));
+        const adapterMentioners = runtimeSrcFiles.filter((f) => runtimeSourceByFile[f].includes('lifecycleEvidenceAdapter'));
+        const wiringModuleImporters = runtimeSrcFiles.filter((f) => importsModule(runtimeSourceByFile[f], 'v7QualificationWiring'));
+        const wiringRouteRegistrations = (runtimeAppSource.match(/registerV7QualificationEvidenceRoute\(/g) ?? []).length;
+        for (const name of pureModules) assert.equal(imports[name], false, `${name} must not be directly imported by app/server/v3-client`);
+        assert.deepEqual(adapterImporters, ['v7QualificationWiring.js'],
+          'the only runtime importer of lifecycleEvidenceAdapter must be the approved v7QualificationWiring module');
+        assert.equal(adapterMentioners.includes('v3-client.js'), true, 'v3-client.js copy mentions the adapter without importing it');
+        assert.equal(adapterImporters.includes('v3-client.js'), false);
+        assert.deepEqual(pureCoreImporters.evidenceGate, ['lifecycleEvidenceAdapter.js', 'v7QualificationWiring.js'],
+          'evidenceGate is imported only by its adapter and the approved wiring module');
+        for (const name of ['verificationDossier', 'faultLab', 'permissionRehearsal', 'ownerReadinessReport']) {
+          assert.deepEqual(pureCoreImporters[name], ['v7QualificationWiring.js'],
+            `${name} must be imported only by the approved v7QualificationWiring module`);
+        }
+        assert.deepEqual(wiringModuleImporters, ['app.js', 'ownerReadinessDiagnostics.js']);
+        assert.equal(wiringRouteRegistrations, 1, 'app.js must register the qualification evidence route exactly once');
+        assert.equal(runtimeAppSource.includes("from './v7QualificationWiring.js'"), true);
+        assert.equal(runtimeAppSource.includes('registerV7QualificationEvidenceRoute(app, { db, now: v7NowFn, isOwner: authIsInstanceOwner });'), true);
+        assert.equal(wiringSource.includes('evaluateLifecycleEvidenceGate'), true, 'the wiring module must call the adapter evaluator');
+        assert.equal(adapterSource.includes('evidenceGate.js'), true, 'the adapter itself imports evidenceGate');
+
+        // Live proof that the wiring module is actually reached by this runtime
+        // (not just imported): the owner-only, read-only status route answers.
+        // This fresh synthetic DB persists no lifecycle runs, qualification
+        // plans, dossier/rehearsal/faultLab bundles, so every core is honestly
+        // listed as not_run / wired=false and no pass may be claimed.
+        const qualEvidence = await api(base, 'GET', '/api/v1/v7/qualification/evidence', { cookie: ownerCookie });
+        assert.equal(qualEvidence.status, 200, qualEvidence.text);
+        assert.equal(qualEvidence.data.readOnly, true);
+        assert.equal(qualEvidence.data.autoApply, false);
+        assert.equal(qualEvidence.data.route.method, 'GET');
+        assert.equal(qualEvidence.data.route.path, '/api/v1/v7/qualification/evidence');
+        const qualEvidenceBody = qualEvidence.data.evidence;
+        const qualCoreIds = qualEvidenceBody.cores.map((c) => c.id);
+        assert.deepEqual(qualCoreIds, pureModules, 'the live route must list exactly the five wired pure cores');
+        const qualEvidenceGateCore = qualEvidenceBody.cores.find((c) => c.id === 'evidenceGate');
+        assert.equal(qualEvidenceGateCore.via, 'lifecycleEvidenceAdapter.evaluateLifecycleEvidenceGate');
+        assert.equal(qualEvidenceGateCore.wired, false, 'no lifecycle run is persisted in this fresh DB, so no gate was evaluated');
+        assert.equal(qualEvidenceGateCore.status, 'not_run');
+        assert.equal(qualEvidenceGateCore.evaluatedRunCount, 0);
+        assert.equal(qualEvidenceBody.readOnly, true);
+        assert.equal(qualEvidenceBody.autoApply, false);
+        assert.notEqual(qualEvidenceBody.status, 'pass', 'an empty persisted store must never produce a qualification pass');
+        assert.equal(qualEvidenceBody.status, 'not_run');
+        const qualEvidenceSignedOut = await api(base, 'GET', '/api/v1/v7/qualification/evidence');
+        assert.equal(qualEvidenceSignedOut.status, 401, 'qualification evidence must be owner-only (signed out 401)');
+        const qualEvidenceNonOwner = await api(base, 'GET', '/api/v1/v7/qualification/evidence', { cookie: nonOwnerCookie });
+        assert.equal(qualEvidenceNonOwner.status, 403, 'qualification evidence must be owner-only (non-owner 403)');
+        const qualEvidenceRouteObserved = {
+          ownerStatus: qualEvidence.status,
+          signedOutStatus: qualEvidenceSignedOut.status,
+          nonOwnerStatus: qualEvidenceNonOwner.status,
+          schema: qualEvidence.data.schema ?? null,
+          readOnly: qualEvidence.data.readOnly,
+          autoApply: qualEvidence.data.autoApply,
+          evidenceStatus: qualEvidenceBody.status,
+          evidenceStatusReasons: qualEvidenceBody.statusReasons,
+          coreIds: qualCoreIds,
+          evidenceGate: {
+            wired: qualEvidenceGateCore.wired,
+            status: qualEvidenceGateCore.status,
+            via: qualEvidenceGateCore.via,
+            evaluatedRunCount: qualEvidenceGateCore.evaluatedRunCount,
+            passingRunCount: qualEvidenceGateCore.passingRunCount,
+          },
+        };
+        evidence.checks.qualificationCoresWiredOnlyThroughApprovedReadOnlyRoute = true;
         evidence.pureModules = {
           runtimeSourceScan: {
-            filesScanned: ['apps/local-runtime/src/app.js', 'apps/local-runtime/src/server.js', 'apps/local-runtime/src/v3-client.js'],
-            imports,
-            lifecycleEvidenceAdapterImportedByRuntime: false,
+            filesScanned: runtimeSrcFiles.map((f) => `apps/local-runtime/src/${f}`),
+            directImportersAmongLegacyRuntimeFiles: imports,
+            pureCoreImporters,
+            adapterImporters,
+            adapterTextMentioners: adapterMentioners,
+            wiringModuleImporters,
+            wiringRouteRegistrations,
             adapterImportsEvidenceGate: true,
+            approvedRoute: 'GET /api/v1/v7/qualification/evidence',
           },
+          liveRoute: qualEvidenceRouteObserved,
           promiseSizes: {
             evidenceGateDomains: EVIDENCE_GATE_DOMAINS.length,
             evidenceGateBindingFields: EVIDENCE_GATE_BINDING_FIELDS.length,
@@ -1018,13 +1104,14 @@ test('V10 R05 synthetic runtime journey — loopback IdP owner/nonowner, queue p
             ownerReadinessVerdicts: OWNER_READINESS_VERDICTS,
           },
         };
+        record('qualification-evidence-wired', 'SW-357/F2 source-scan gap is closed: lifecycleEvidenceAdapter and the five pure cores are imported only by the approved v7QualificationWiring.js (loaded by app.js, route registered once). The live owner-only read-only GET /api/v1/v7/qualification/evidence returns all five cores; with no persisted lifecycle run the evidenceGate core is wired=false/not_run and the bundle status is not_run, never pass; signed-out 401, non-owner 403.', qualEvidenceRouteObserved);
         evidence.findings.push({
-          id: 'SW-357/F2', severity: 'medium', status: 'OPEN',
-          title: 'Pure qualification cores (evidenceGate/verificationDossier/faultLab/permissionRehearsal/ownerReadinessReport) are not auto-run by the runtime; this journey cannot produce a qualification verdict',
-          actual: 'A source scan of app.js/server.js/v3-client.js finds no import of these pure modules. lifecycleEvidenceAdapter.js imports evidenceGate but no runtime module imports the adapter (only tests do). The journey produced HTTP receipts only: no sealed plan, bound evidence, independent review/attestation, negative control or dossier report.',
+          id: 'SW-357/F2', severity: 'medium', status: 'WIRED_READ_ONLY (source-scan gap closed; no qualification verdict from this journey)',
+          title: 'SW-357/F2 source-scan gap closed: the pure qualification cores are wired read-only behind the owner-only GET /api/v1/v7/qualification/evidence; this synthetic journey still produces no qualification verdict',
+          actual: 'A static import-specifier scan of every runtime src file finds lifecycleEvidenceAdapter imported only by v7QualificationWiring.js; evidenceGate only by lifecycleEvidenceAdapter.js and v7QualificationWiring.js; verificationDossier, faultLab, permissionRehearsal and ownerReadinessReport only by v7QualificationWiring.js; v3-client.js mentions the adapter in copy only (not an import). app.js imports v7QualificationWiring.js and registers the route once. Live owner GET /api/v1/v7/qualification/evidence is 200 readOnly/autoApply=false with all five cores listed and evidenceGate via lifecycleEvidenceAdapter.evaluateLifecycleEvidenceGate; with zero persisted lifecycle runs the evidenceGate core is wired=false/status=not_run and bundle status=not_run (not pass); signed-out 401, non-owner 403. This journey produced HTTP receipts only: no sealed plan, bound evidence, independent review/attestation, negative control or dossier report.',
           expected: 'evidenceGate: stated gate is pass only with sealed predeclaration, exact candidate binding, independent review and mandatory negative controls; verificationDossier: GO/LIMITED/NO-GO needs candidate hash-bound evidence + independent attestations across 10 areas.',
-          remedy: 'Separate scoped wiring of the adapters/cores into lifecycle/runtime receipts and independent validation on the exact candidate; keep QA-01/R04/R05/R07 and release status Deferred/LIMITED until then. Do not call this journey a qualification pass.',
-          evidence: 'source scan + pureModules.promiseSizes',
+          remedy: 'Keep the qualification evidence wiring read-only and owner-only and keep absent persisted inputs not_run (never invent facts or claim pass). The lifecycle run -> adapter -> evidenceGate evaluation path is covered separately by v10-qa01-qualification-evidence-wiring.test.js; this journey still does not produce a qualification verdict. Keep QA-01/R04/R05/R07 and release status Deferred/LIMITED until independent validation on the exact candidate.',
+          evidence: 'source scan + pureModules.liveRoute',
         });
 
         // --- 11. actual vs promised table ------------------------------------
@@ -1075,35 +1162,35 @@ test('V10 R05 synthetic runtime journey — loopback IdP owner/nonowner, queue p
             area: 'R05 controlled-failure catalog (faultLab)',
             promisedBy: 'packages/shall-product/src/faultLab.js (pure)',
             promised: '9 scenarios × 31 critical invariants (process loss, network, disk, timeout, exhaustion, duplicates, stalled tool, partial backup, concurrent pause), each with a negative control.',
-            actual: 'Only the pause_workspace barrier path was exercised. No process kill, network partition, disk pressure, worker timeout, model exhaustion, duplicate event, stalled tool or partial-backup fault was injected; no faultLab plan/negative-control/report exists; runtime does not import faultLab.',
+            actual: 'Only the pause_workspace barrier path was exercised. No process kill, network partition, disk pressure, worker timeout, model exhaustion, duplicate event, stalled tool or partial-backup fault was injected; no faultLab plan/negative-control/report exists. faultLab is wired read-only in v7QualificationWiring.js, but this journey persisted no v7.qualification.faultLab.v1 bundle, so the live qualification evidence route lists it not_run/wired=false.',
             verdict: 'GAP — not auto-run; R05 NOT COMPLETE',
           },
           {
             area: 'QA-01 / P0-08 evidence gate',
             promisedBy: 'packages/shall-product/src/evidenceGate.js + lifecycleEvidenceAdapter.js (pure)',
             promised: 'Sealed predeclaration, exact candidate binding across 7 fields, independent review, mandatory negative controls, pass only with zero blockers; verdicts pass|blocked.',
-            actual: 'No evidenceGate plan/evidence/review/report was produced or evaluated by the runtime. The adapter imports evidenceGate but nothing imports the adapter; app.js/server.js/v3-client.js do not import either.',
-            verdict: 'GAP — not wired; no QA-01 pass claim',
+            actual: 'The adapter -> evidenceGate path is wired read-only via v7QualificationWiring.js and GET /api/v1/v7/qualification/evidence. This fresh DB persists zero lifecycle runs, so the live route lists evidenceGate wired=false/status=not_run and produces no gate plan/evidence/review/report. No QA-01 pass claim.',
+            verdict: 'WIRED READ-ONLY — no run evaluated here; no QA-01 pass claim',
           },
           {
             area: 'R07 independent verification dossier',
             promisedBy: 'packages/shall-product/src/verificationDossier.js (pure)',
             promised: '10 areas, candidate build/hash binding, independent attestations, prior-finding rechecks; NO-GO|LIMITED|GO for a scope.',
-            actual: 'No dossier plan,evaluation,attestation or candidate hash binding exists; runtime does not import verificationDossier. No independent review occurred in this workstream (independent validation by one worker only).',
-            verdict: 'GAP — not wired; R07 remains Deferred',
+            actual: 'verificationDossier is wired read-only by v7QualificationWiring.js; this journey persisted no v7.qualification.dossier.v1 bundle, so the live route lists it not_run/wired=false. No dossier plan, evaluation, attestation or candidate hash binding exists in this journey. No independent review occurred in this workstream (independent validation by one worker only).',
+            verdict: 'WIRED READ-ONLY, no persisted bundle — no R07 verdict; R07 remains Deferred',
           },
           {
             area: 'R04 permission rehearsal',
             promisedBy: 'packages/shall-product/src/permissionRehearsal.js (pure)',
             promised: '68-scenario matrix, live evidence + scoped timed authorization + receipts + detected negative controls; pending/blocked never pass.',
-            actual: 'One synthetic owner approve_once proposal was exercised. No permissionRehearsal plan/authorization/report or negative-control matrix exists; runtime does not import permissionRehearsal.',
-            verdict: 'GAP — not a live rehearsal',
+            actual: 'permissionRehearsal is wired read-only by v7QualificationWiring.js; this journey persisted no v7.qualification.permissionRehearsal.v1 bundle, so the live route lists it not_run/wired=false. One synthetic owner approve_once proposal was exercised; no permissionRehearsal plan/authorization/report or negative-control matrix exists.',
+            verdict: 'WIRED READ-ONLY, no persisted bundle — not a live rehearsal',
           },
           {
             area: 'Owner readiness report / unattended readiness',
             promisedBy: 'ownerReadinessReport.js (pure) + /api/v1/v7/readiness',
             promised: 'Readiness only from verified facts; unknown stays pending; unattended needs required controls.',
-            actual: 'v7 readiness reports supervisedReady=true, unattendedAllowed=false, reasonCode=required_controls_disabled with all enforcement flags disabled. No ownerReadinessReport composed; runtime does not import it.',
+            actual: 'v7 readiness reports supervisedReady=true, unattendedAllowed=false, reasonCode=required_controls_disabled with all enforcement flags disabled. No ownerReadinessReport composed by /readiness; ownerReadinessReport is wired read-only in v7QualificationWiring.js, but this journey persisted no v7.qualification.state.v1 plan, so the qualification evidence route lists it not_run/wired=false.',
             verdict: 'LIMITED — supervised synthetic only',
           },
           {
@@ -1207,7 +1294,15 @@ test('V10 R05 synthetic runtime journey — loopback IdP owner/nonowner, queue p
         evidence.checks.facadeOnReopenedActivatedAndDataPersisted = reopenBoundary.data.enabled === true
           && reopenWorkspace.status === 200 && reopenProjects.status === 200 && reopenDefaultProjects.status === 200;
         evidence.checks.facadeOnReopenedGapReproduced = reopenFacet.gapReproduced;
-        record('facade-on-reopened', 'Reopened the same temp DB with SHALL_V7_BOUNDARY_FACADE=1: facade enabled (policy/spending/egress true), prior workspace/projects persisted, bootstrap.created=false; workspace_create still 403 project_missing because bootstrap.workspaceId is absent on reopen (facet of SW-357/F1).', {
+        if (!reopenFacet.gapReproduced && reopenWsCreate.status === 201) {
+          evidence.checks.facadeOnReopenedGapFixedInBase = true;
+        }
+        evidence.facade.onReopened.gapFacet = reopenFacet.gapReproduced
+          ? evidence.facade.onReopened.gapFacet
+          : null;
+        record('facade-on-reopened', reopenFacet.gapReproduced
+          ? 'Reopened the same temp DB with SHALL_V7_BOUNDARY_FACADE=1: facade enabled (policy/spending/egress true), prior workspace/projects persisted, bootstrap.created=false; workspace_create still 403 project_missing because bootstrap.workspaceId is absent on reopen (facet of SW-357/F1).'
+          : 'Reopened the same temp DB with SHALL_V7_BOUNDARY_FACADE=1: facade enabled (policy/spending/egress true), prior workspace/projects persisted, bootstrap.created=false; workspace_create returned 201 and project create 201 — the reopened facet of SW-357/F1 is fixed by SW-355 on this base.', {
           enabled: true, priorDataPersisted: true, workspaceCreateStatus: reopenWsCreate.status,
           workspaceCreateCode: reopenFacet.workspaceCreateCode,
           bootstrapCreated: reopenRuntime.bootstrap.created,
@@ -1345,13 +1440,32 @@ test('V10 R05 synthetic runtime journey — loopback IdP owner/nonowner, queue p
         if (!freshWorkspaceGapReproduced && onFreshWorkspace.status === 201) {
           evidence.checks.facadeOnFreshGapFixedInBase = true;
         }
-        record('facade-on-fresh', 'Fresh temp DB with SHALL_V7_BOUNDARY_FACADE=1 + loopback IdP sign-in: boundary enabled; default workspace exists; first workspace_create 403 project_missing (gap); ungated default-workspace project create 201; then workspace create 201 and project create 201.', {
+        record('facade-on-fresh', freshWorkspaceGapReproduced
+          ? 'Fresh temp DB with SHALL_V7_BOUNDARY_FACADE=1 + loopback IdP sign-in: boundary enabled; default workspace exists; first workspace_create 403 project_missing (gap); ungated default-workspace project create 201; then workspace create 201 and project create 201.'
+          : 'Fresh temp DB with SHALL_V7_BOUNDARY_FACADE=1 + loopback IdP sign-in: boundary enabled; default workspace exists; first workspace_create with zero projects returned 201 — the fresh facet of SW-357/F1 is fixed by SW-355 on this base; project/workspace creates after that also 201.', {
           firstWorkspaceCreate: onFreshWorkspace.status,
           firstWorkspaceCreateCode: onFreshWorkspace.data?.code ?? null,
           defaultWorkspaceProjectCreate: onDefaultProject.status,
           workspaceCreateAfterProject: onWorkspaceAfterProject.status,
           gapReproduced: freshWorkspaceGapReproduced,
         });
+
+        // Section 11 is filled before the facade-ON observations exist; record
+        // here whether the SW-357/F1 gap reproduced or the SW-355 fix holds.
+        const facadeFreshRow = evidence.actualVsPromised.find((r) => r.area === 'Facade ON on a fresh DB — workspace_create bootstrap');
+        facadeFreshRow.actual = freshWorkspaceGapReproduced
+          ? 'REPRODUCED: fresh DB, after signed-in default workspace/org, POST /api/v1/workspaces -> 403 project_missing (no project exists yet). POST /api/v1/projects is intentionally not gated and succeeds in the bootstrap default workspace (201); a second POST /workspaces then succeeds (201).'
+          : `FIXED on this base: fresh DB, signed-in default workspace/org, zero projects: POST /api/v1/workspaces -> ${onFreshWorkspace.status}; then POST /api/v1/projects -> ${onDefaultProject.status}, POST /api/v1/workspaces -> ${onWorkspaceAfterProject.status}, POST /api/v1/projects -> ${onProjectAfterWorkspace.status}; no 403 project_missing and no SW-357/F1 finding.`;
+        facadeFreshRow.verdict = freshWorkspaceGapReproduced
+          ? 'GAP (SW-357/F1, high)'
+          : 'FIXED (SW-355/w355) — workspace_create 201 with zero projects';
+        const facadeReopenRow = evidence.actualVsPromised.find((r) => r.area === 'Facade ON after reopening the same DB (project exists)');
+        facadeReopenRow.actual = reopenFacet.gapReproduced
+          ? 'REPRODUCED: reopened the same DB with SHALL_V7_BOUNDARY_FACADE=1, bootstrap.created=false and bootstrap.workspaceId absent; POST /api/v1/workspaces -> 403 project_missing even though projects exist in the bootstrap default workspace.'
+          : `FIXED on this base: reopened the same DB with SHALL_V7_BOUNDARY_FACADE=1; boundary.status enabled=true flagEnabled=true policy/spending/egress=true; prior workspace/project persisted; bootstrap.created=false; POST /api/v1/workspaces -> ${reopenWsCreate.status} and POST /api/v1/projects -> ${reopenProject?.status ?? 'n/a'} without needing a pre-existing project in the new workspace.`;
+        facadeReopenRow.verdict = reopenFacet.gapReproduced
+          ? 'GAP (SW-357/F1 reopened facet, high)'
+          : 'MATCHES after reopen (SW-357/F1 reopen facet fixed by SW-355)';
 
         // Final DB secret scan also covers the facade-ON DB.
         assert.deepEqual(scanAllTablesFor(onRuntime.db, onSignIn.sessionToken), []);
@@ -1402,8 +1516,21 @@ test('V10 R05 synthetic runtime journey — loopback IdP owner/nonowner, queue p
     });
 
     if (failure === null) {
-      assert.equal(evidence.findings.some((f) => f.id === 'SW-357/F1'), true,
-        'the fresh-DB facade-ON workspace_create gap should be reproduced on this base');
+      // SW-357/F1 was fixed by SW-355 on this base. Either outcome is valid,
+      // but it must be recorded consistently: reproduced => finding present;
+      // fixed => both workspace_create paths returned 201 and no finding.
+      const f1Finding = evidence.findings.find((f) => f.id === 'SW-357/F1');
+      const f1Reproduced = evidence.checks.facadeOnFreshGapReproduced === true
+        || evidence.checks.facadeOnReopenedGapReproduced === true;
+      if (f1Reproduced) {
+        assert.ok(f1Finding, 'a reproduced SW-357/F1 gap must be recorded as a finding');
+      } else {
+        assert.equal(f1Finding, undefined, 'no SW-357/F1 finding is recorded when the gap is not reproduced');
+        assert.equal(evidence.checks.facadeOnFreshGapFixedInBase, true);
+        assert.equal(evidence.checks.facadeOnReopenedGapFixedInBase, true);
+        assert.equal(evidence.facade.onFresh.workspaceCreateWithZeroProjects.status, 201);
+        assert.equal(evidence.facade.onReopened.workspaceCreateStatus, 201);
+      }
     }
   } catch (error) {
     failure = error;
@@ -1420,11 +1547,13 @@ test('V10 R05 synthetic runtime journey — loopback IdP owner/nonowner, queue p
       'No browser/Playwright/UI run (the opt-in journey is HTTP/API-only); UI wiring is covered by other suites.',
       'R05 controlled-failure catalogue (faultLab: 9 scenarios × 31 invariants/negative controls) is only exercised for pause_workspace + queue preserved + barrier + resume; process loss, network, disk, timeout, model exhaustion, duplicate events, stalled tool, partial backup, concurrent pause/cancel/steer are NOT injected here.',
       'R04 permission rehearsal: only one owner approve_once manual proposal; not the 68-scenario live matrix and no negative controls.',
-      'QA-01 evidenceGate, R07 verificationDossier, R08 ownerReadinessReport and R04 permissionRehearsal are pure/unwired and not auto-run; no qualification verdict, sealed plan, bound evidence, independent attestation or dossier is produced.',
+      'QA-01 evidenceGate, R07 verificationDossier, R08 ownerReadinessReport, R04 permissionRehearsal and R05 faultLab are wired read-only by v7QualificationWiring.js behind the owner-only GET /api/v1/v7/qualification/evidence; this journey persists no lifecycle runs or dossier/rehearsal/faultLab/qualification-plan bundles, so the route lists the cores not_run/wired=false and no qualification verdict, sealed plan, bound evidence, independent attestation or dossier is produced.',
       'The audit receipt "/api/v1/prompts/:id/events" is progress-scope events only (empty until a criterion is added); queue step trail was read from prompt.steps (steps_json).',
       'v7 readiness reports unattendedAllowed=false / required_controls_disabled with default-off enforcement flags. supervisedReady=true is not an unattended or release qualification.',
       'Help content status is unreviewed: reviewed=false, coverageStatus=red, releaseReady=false; search/read function only.',
-      'The fresh-DB facade-ON workspace_create gap (SW-357/F1) is recorded, not fixed; w355 fix is not in this base. POST /api/v1/projects is intentionally ungated and was used as the workaround.',
+      (evidence.checks.facadeOnFreshGapReproduced === true || evidence.checks.facadeOnReopenedGapReproduced === true)
+        ? 'The fresh-DB/reopen facade-ON workspace_create gap (SW-357/F1) is recorded, not fixed in this base; POST /api/v1/projects is intentionally ungated and was used as the workaround.'
+        : 'The fresh-DB/reopen facade-ON workspace_create gap (SW-357/F1) did not reproduce on this base: workspace_create returned 201 with zero persisted projects (fixed by SW-355/w355) and no F1 finding is recorded. POST /api/v1/projects remains intentionally ungated.',
       'Loopback IdP redirect URIs match the dynamic test ports on 127.0.0.1 only; no TLS, LAN, remote phone or production path is tested.',
     ];
     if (evidence.findings.length === 0) {
