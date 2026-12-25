@@ -3,19 +3,19 @@
   "kind": "v10-r01-real-source-manifest",
   "title": "V10 R01 real checkout source-to-build manifest evidence",
   "task": "SW-404/R01",
-  "generatedAt": "2026-12-25T08:05:00.000Z",
+  "generatedAt": "2026-12-25T08:26:00.000Z",
   "evidenceLabel": "BUILT · REAL_CHECKOUT_HASHED · BLOCKED — not release-ready",
   "manifest": {
     "schema": "shall.sourceToBuildManifest.v1",
     "version": 1,
     "candidate": {
-      "id": "v10-r01-source-checkout-137b83c0e3eb",
+      "id": "v10-r01-source-checkout-950a514c7f7f",
       "version": "0.1.0",
-      "build": "137b83c0e3eb"
+      "build": "950a514c7f7f"
     },
     "repo": {
-      "commit": "137b83c0e3eb8c6065c3e4ccae5e1d2abafb762c",
-      "tree": "8145dbadb42eb5367697caebb96f374b471ddb25",
+      "commit": "950a514c7f7f92952b222ea72cc8d3ef73448459",
+      "tree": "63cc4b5a3fd521f42a8d68a04b51838d12658fb1",
       "branch": "swarm/current-validation-pins-ux",
       "channel": "stable"
     },
@@ -24,7 +24,7 @@
       "instructions": [
         {
           "step": "checkout",
-          "command": "git checkout 137b83c0e3eb8c6065c3e4ccae5e1d2abafb762c"
+          "command": "git checkout 950a514c7f7f92952b222ea72cc8d3ef73448459"
         },
         {
           "step": "install",
@@ -572,8 +572,8 @@
       "SHALL_V7_WATCHDOG_ADMISSION_BLOCK": false
     },
     "source": {
-      "fileCount": 2238,
-      "totalBytes": 70311393,
+      "fileCount": 2243,
+      "totalBytes": 70379326,
       "files": [
         {
           "path": ".github/ci-budget.json",
@@ -851,6 +851,11 @@
           "sha256": "ddcb9bea0e331094095ed04b1978d7c309ad70c70409868e5fe4f6ae89f2b043"
         },
         {
+          "path": "apps/local-runtime/src/missionControlNotificationPlanRoutes.js",
+          "size": 8259,
+          "sha256": "721e87b9a4655674bcf7fee62017218c7b200cbe321902312e5cf1745305f7a7"
+        },
+        {
           "path": "apps/local-runtime/src/missionControlPresenter.js",
           "size": 2119,
           "sha256": "8600f27c3c6318c9dfe55fc6fd55e6eb85e6927007e70647d90a9f3f43fff400"
@@ -862,8 +867,8 @@
         },
         {
           "path": "apps/local-runtime/src/missionControlRoutes.js",
-          "size": 3435,
-          "sha256": "5f5124d60734f909ed78e1ec09e6d0889c92767ab42bd019b9eaefd338c48fd6"
+          "size": 3841,
+          "sha256": "b40a73bbf92a993b501d5df1cb0cdee72ce3a35913b93559292d9ae7f9d96557"
         },
         {
           "path": "apps/local-runtime/src/missionControlUseCases.js",
@@ -1162,8 +1167,8 @@
         },
         {
           "path": "apps/local-runtime/src/v7Orchestration.js",
-          "size": 51341,
-          "sha256": "2782c4fd61f35fa5753dd95f28228286c9121c79cc418923a1211a4b9b299154"
+          "size": 52408,
+          "sha256": "15671c63ef2d9258e7ac18bd33c452597f54dda230131f0851b63ffc647ea227"
         },
         {
           "path": "apps/local-runtime/src/v7OutboxHttpWiring.js",
@@ -3164,6 +3169,11 @@
           "path": "apps/local-runtime/test/v7-help-s614-live-embeds-terminal-lows.test.js",
           "size": 28210,
           "sha256": "2cc61b1f6997f83d8a47dd83e203de40ece7e69d09527dda2b933700e20fbdb2"
+        },
+        {
+          "path": "apps/local-runtime/test/v7-mission-notification-plan.test.js",
+          "size": 20950,
+          "sha256": "f03f5934002939849d2ac9774cc9cbaaf560b24b3d45ae7a74bf67c3fbe49e98"
         },
         {
           "path": "apps/local-runtime/test/v7-mission-ui-live-e2e.test.js",
@@ -5587,8 +5597,8 @@
         },
         {
           "path": "docs/implementation/workstreams/v10-current-pins-ux.md",
-          "size": 75362,
-          "sha256": "f467451d4f90b3627688a48c2e53fafcc7f31a7f990da8b8445d0adcdb419dfc"
+          "size": 77548,
+          "sha256": "5c128e6043798f6de7def536f118cc866cc51212b84bc766b274ccb334a428bb"
         },
         {
           "path": "docs/implementation/workstreams/v10-h01-h04-help-ui-controller.md",
@@ -7724,6 +7734,11 @@
           "path": "docs/implementation/workstreams/v7-ledger-validation-pins-last.md",
           "size": 10122,
           "sha256": "45e23cb49058b1c96b5b85428febaf6115f8732cdbfacb097a1650033dd3ab52"
+        },
+        {
+          "path": "docs/implementation/workstreams/v7-mission-control-notification-plan.md",
+          "size": 8709,
+          "sha256": "e1e679ff1683d77713b00b1a310d555c11df07933ee717626c1e632f4ce31dd9"
         },
         {
           "path": "docs/implementation/workstreams/v7-mission-control.md",
@@ -9996,6 +10011,11 @@
           "sha256": "77e9768c532e7572fc8de72aed6094694a45bcc4077c583acdb7408d54df8c57"
         },
         {
+          "path": "packages/shall-product/src/missionControlNotificationPlan.js",
+          "size": 13049,
+          "sha256": "257b80b19c370d8405a9e1943c86b45bf4b084ad8c446ac0edf99c199a675bfb"
+        },
+        {
           "path": "packages/shall-product/src/missions.js",
           "size": 48956,
           "sha256": "153b617e3aef46397c93dc60381fe416704a3ab6ab086030e93d79b52fed004e"
@@ -10474,6 +10494,11 @@
           "path": "packages/shall-product/test/missionControl.test.js",
           "size": 61808,
           "sha256": "5b01f15041eec268a20bb99e501f3bbdf0fc39d0faebaca6f99ca9fcce098fa6"
+        },
+        {
+          "path": "packages/shall-product/test/missionControlNotificationPlan.test.js",
+          "size": 13307,
+          "sha256": "5b48eb45a1c969484fe6893d38267f445393ae5835444180de4c716fb1cd6449"
         },
         {
           "path": "packages/shall-product/test/missions.test.js",
@@ -11819,7 +11844,7 @@
         "evidence": null
       }
     ],
-    "assembledAt": "2026-12-25T08:05:00.000Z",
+    "assembledAt": "2026-12-25T08:26:00.000Z",
     "releaseGate": {
       "status": "blocked",
       "blocks": [
@@ -11881,14 +11906,14 @@
         }
       ]
     },
-    "digest": "sha256:69f5d1a91a7627dd53e47731f36679db34229a6546b042521131e0dc5877d279"
+    "digest": "sha256:04cf58222e308ac6bc5801f081753fbd2cb279af56901a0ed0894059bc0842e4"
   },
   "validation": {
     "schema": "shall.sourceToBuildManifest.validation.v1",
     "version": 1,
     "manifestSchema": "shall.sourceToBuildManifest.v1",
-    "manifestDigest": "sha256:69f5d1a91a7627dd53e47731f36679db34229a6546b042521131e0dc5877d279",
-    "recomputedDigest": "sha256:69f5d1a91a7627dd53e47731f36679db34229a6546b042521131e0dc5877d279",
+    "manifestDigest": "sha256:04cf58222e308ac6bc5801f081753fbd2cb279af56901a0ed0894059bc0842e4",
+    "recomputedDigest": "sha256:04cf58222e308ac6bc5801f081753fbd2cb279af56901a0ed0894059bc0842e4",
     "digestValid": true,
     "valid": false,
     "gateStatus": "blocked",
@@ -12018,8 +12043,8 @@
   },
   "summary": {
     "manifestSchema": "shall.sourceToBuildManifest.v1",
-    "manifestDigest": "sha256:69f5d1a91a7627dd53e47731f36679db34229a6546b042521131e0dc5877d279",
-    "recomputedDigest": "sha256:69f5d1a91a7627dd53e47731f36679db34229a6546b042521131e0dc5877d279",
+    "manifestDigest": "sha256:04cf58222e308ac6bc5801f081753fbd2cb279af56901a0ed0894059bc0842e4",
+    "recomputedDigest": "sha256:04cf58222e308ac6bc5801f081753fbd2cb279af56901a0ed0894059bc0842e4",
     "digestValid": true,
     "valid": false,
     "gateStatus": "blocked",
@@ -12052,14 +12077,14 @@
       "node_modules/",
       "reports/"
     ],
-    "trackedPathCount": 3629,
+    "trackedPathCount": 3634,
     "excludedTrackedFileCounts": {
       "reports": 1390,
       "node_modules": 0,
       "dotGit": 0
     },
-    "includedFileCount": 2238,
-    "includedTotalBytes": 70311393,
+    "includedFileCount": 2243,
+    "includedTotalBytes": 70379326,
     "skippedNonRegular": [
       {
         "path": "vendor/cezar",
