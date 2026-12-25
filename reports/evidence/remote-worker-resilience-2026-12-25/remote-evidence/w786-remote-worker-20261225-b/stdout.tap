@@ -1,0 +1,448 @@
+TAP version 13
+# Subtest: compute nodes advertise capabilities, enforce heartbeat/classification/capacity, and keep workers separate from remote devices
+ok 1 - compute nodes advertise capabilities, enforce heartbeat/classification/capacity, and keep workers separate from remote devices
+  ---
+  duration_ms: 209.608226
+  type: 'test'
+  ...
+# Subtest: compute lease expiry, stale heartbeats, pause/revoke and recovery never duplicate ownership
+ok 2 - compute lease expiry, stale heartbeats, pause/revoke and recovery never duplicate ownership
+  ---
+  duration_ms: 171.971309
+  type: 'test'
+  ...
+# Subtest: lease claim requires configured worker auth, bound worker, active unexpired lease and fresh heartbeat; repeat claims are idempotent
+ok 3 - lease claim requires configured worker auth, bound worker, active unexpired lease and fresh heartbeat; repeat claims are idempotent
+  ---
+  duration_ms: 172.702295
+  type: 'test'
+  ...
+# Subtest: worker execution receipts validate input, transition the lease, persist evidence and remain immutable/idempotent
+ok 4 - worker execution receipts validate input, transition the lease, persist evidence and remain immutable/idempotent
+  ---
+  duration_ms: 169.988418
+  type: 'test'
+  ...
+# Subtest: failed/cancelled receipts release capacity, late receipts cannot complete expired leases, and legacy or cross-node tokens cannot bypass auth
+ok 5 - failed/cancelled receipts release capacity, late receipts cannot complete expired leases, and legacy or cross-node tokens cannot bypass auth
+  ---
+  duration_ms: 175.35652
+  type: 'test'
+  ...
+# Subtest: worker token verification fails closed for null, empty and malformed hashes; rotation restores access with bounded issued/expires metadata
+ok 6 - worker token verification fails closed for null, empty and malformed hashes; rotation restores access with bounded issued/expires metadata
+  ---
+  duration_ms: 165.337148
+  type: 'test'
+  ...
+# Subtest: worker token max age is finite and bounded: expired and future-issued tokens refuse; invalid options throw
+ok 7 - worker token max age is finite and bounded: expired and future-issued tokens refuse; invalid options throw
+  ---
+  duration_ms: 164.629756
+  type: 'test'
+  ...
+# Subtest: predeclares a sealed immutable plan strictly before dispatch
+ok 8 - predeclares a sealed immutable plan strictly before dispatch
+  ---
+  duration_ms: 4.580181
+  type: 'test'
+  ...
+# Subtest: requires a mandatory criterion for every declared quality domain and critical criteria mandatory
+ok 9 - requires a mandatory criterion for every declared quality domain and critical criteria mandatory
+  ---
+  duration_ms: 0.435077
+  type: 'test'
+  ...
+# Subtest: passes only after verified threshold evidence and independent review
+ok 10 - passes only after verified threshold evidence and independent review
+  ---
+  duration_ms: 4.320122
+  type: 'test'
+  ...
+# Subtest: rejects implementer self-review and does not verify without an independent reviewer
+ok 11 - rejects implementer self-review and does not verify without an independent reviewer
+  ---
+  duration_ms: 1.745948
+  type: 'test'
+  ...
+# Subtest: implementer cannot self-approve or waive a mandatory failing criterion
+ok 12 - implementer cannot self-approve or waive a mandatory failing criterion
+  ---
+  duration_ms: 2.84856
+  type: 'test'
+  ...
+# Subtest: waives only non-mandatory criteria with qualified independent authority and excludes their weight
+ok 13 - waives only non-mandatory criteria with qualified independent authority and excludes their weight
+  ---
+  duration_ms: 2.959757
+  type: 'test'
+  ...
+# Subtest: invalidates evidence on every relevant binding edit and names the changed fields
+ok 14 - invalidates evidence on every relevant binding edit and names the changed fields
+  ---
+  duration_ms: 6.169915
+  type: 'test'
+  ...
+# Subtest: invalidates wrong predeclared test command or test version
+ok 15 - invalidates wrong predeclared test command or test version
+  ---
+  duration_ms: 1.664316
+  type: 'test'
+  ...
+# Subtest: expires evidence using the injected clock and explicit expiry
+ok 16 - expires evidence using the injected clock and explicit expiry
+  ---
+  duration_ms: 2.000382
+  type: 'test'
+  ...
+# Subtest: surfaces skipped, flaky, unsupported and missing evidence and never verifies it
+ok 17 - surfaces skipped, flaky, unsupported and missing evidence and never verifies it
+  ---
+  duration_ms: 2.557459
+  type: 'test'
+  ...
+# Subtest: blocks mandatory criteria with no evidence at all
+ok 18 - blocks mandatory criteria with no evidence at all
+  ---
+  duration_ms: 0.480573
+  type: 'test'
+  ...
+# Subtest: mandatory negative controls must actually fail; passing, skipped or absent controls block
+ok 19 - mandatory negative controls must actually fail; passing, skipped or absent controls block
+  ---
+  duration_ms: 3.929172
+  type: 'test'
+  ...
+# Subtest: declared changed files must equal the actual integrated diff
+ok 20 - declared changed files must equal the actual integrated diff
+  ---
+  duration_ms: 1.936356
+  type: 'test'
+  ...
+# Subtest: requires evidence against the exact integrated candidate, not a pre-integration run
+ok 21 - requires evidence against the exact integrated candidate, not a pre-integration run
+  ---
+  duration_ms: 2.250866
+  type: 'test'
+  ...
+# Subtest: a failing integrated contract blocks despite green units and a high aggregate score
+ok 22 - a failing integrated contract blocks despite green units and a high aggregate score
+  ---
+  duration_ms: 1.238957
+  type: 'test'
+  ...
+# Subtest: a budget breach or failed restore blocks even when other criteria are green
+ok 23 - a budget breach or failed restore blocks even when other criteria are green
+  ---
+  duration_ms: 1.792004
+  type: 'test'
+  ...
+# Subtest: counts weights only for verified outcomes and keeps optional failures as warnings
+ok 24 - counts weights only for verified outcomes and keeps optional failures as warnings
+  ---
+  duration_ms: 1.518671
+  type: 'test'
+  ...
+# Subtest: report is explainable, deterministic, JSON-safe and bound to its digest
+ok 25 - report is explainable, deterministic, JSON-safe and bound to its digest
+  ---
+  duration_ms: 2.021863
+  type: 'test'
+  ...
+# Subtest: rejects a tampered plan and malformed evidence fails closed
+ok 26 - rejects a tampered plan and malformed evidence fails closed
+  ---
+  duration_ms: 1.361605
+  type: 'test'
+  ...
+# Subtest: reviews must bind to the evidence digest, candidate digest and follow the observation
+ok 27 - reviews must bind to the evidence digest, candidate digest and follow the observation
+  ---
+  duration_ms: 3.117135
+  type: 'test'
+  ...
+# Subtest: uses the latest attempt and surfaces superseded skipped or flaky runs in history
+ok 28 - uses the latest attempt and surfaces superseded skipped or flaky runs in history
+  ---
+  duration_ms: 1.619908
+  type: 'test'
+  ...
+# Subtest: threshold comparators behave deterministically
+ok 29 - threshold comparators behave deterministically
+  ---
+  duration_ms: 5.74154
+  type: 'test'
+  ...
+# Subtest: pure core never mutates inputs, reads a wall clock or uses randomness
+ok 30 - pure core never mutates inputs, reads a wall clock or uses randomness
+  ---
+  duration_ms: 2.570417
+  type: 'test'
+  ...
+# Subtest: createEvidenceGate binds an injected clock and remains stateless between calls
+ok 31 - createEvidenceGate binds an injected clock and remains stateless between calls
+  ---
+  duration_ms: 1.35279
+  type: 'test'
+  ...
+# Subtest: published constants and common export helpers are stable
+ok 32 - published constants and common export helpers are stable
+  ---
+  duration_ms: 0.18879
+  type: 'test'
+  ...
+# Subtest: action/category matrix is complete, frozen and fails closed for unknown actions
+ok 33 - action/category matrix is complete, frozen and fails closed for unknown actions
+  ---
+  duration_ms: 2.032112
+  type: 'test'
+  ...
+# Subtest: the same decision core serves all eight execution boundaries
+ok 34 - the same decision core serves all eight execution boundaries
+  ---
+  duration_ms: 4.299413
+  type: 'test'
+  ...
+# Subtest: owner/editor/viewer role matrix admits only the role capabilities inside the workspace
+ok 35 - owner/editor/viewer role matrix admits only the role capabilities inside the workspace
+  ---
+  duration_ms: 1.811795
+  type: 'test'
+  ...
+# Subtest: full_admin is a time-bound scoped grant inside the actual membership and never crosses workspace/project
+ok 36 - full_admin is a time-bound scoped grant inside the actual membership and never crosses workspace/project
+  ---
+  duration_ms: 2.1252
+  type: 'test'
+  ...
+# Subtest: revoking a scoped grant invalidates queued / pending work on the next boundary evaluation
+ok 37 - revoking a scoped grant invalidates queued / pending work on the next boundary evaluation
+  ---
+  duration_ms: 0.804421
+  type: 'test'
+  ...
+# Subtest: approval is required for privileged actions and is bound to the exact operation, account, revision and expiry
+ok 38 - approval is required for privileged actions and is bound to the exact operation, account, revision and expiry
+  ---
+  duration_ms: 1.211596
+  type: 'test'
+  ...
+# Subtest: issued approval lookup and revocation invalidate approved pending work; old snapshots cannot bypass
+ok 39 - issued approval lookup and revocation invalidate approved pending work; old snapshots cannot bypass
+  ---
+  duration_ms: 0.76444
+  type: 'test'
+  ...
+# Subtest: an approval is single-use: consuming it invalidates the next attempt
+ok 40 - an approval is single-use: consuming it invalidates the next attempt
+  ---
+  duration_ms: 0.881387
+  type: 'test'
+  ...
+# Subtest: account switching clears grants and approvals; old grants/approvals fail closed
+ok 41 - account switching clears grants and approvals; old grants/approvals fail closed
+  ---
+  duration_ms: 0.816583
+  type: 'test'
+  ...
+# Subtest: conflicting policy layers resolve to the most restrictive effect and unknown effects fail closed
+ok 42 - conflicting policy layers resolve to the most restrictive effect and unknown effects fail closed
+  ---
+  duration_ms: 1.537736
+  type: 'test'
+  ...
+# Subtest: a disabled plugin/tool blocks queued work; tool scope and expiry are enforced
+ok 43 - a disabled plugin/tool blocks queued work; tool scope and expiry are enforced
+  ---
+  duration_ms: 1.336467
+  type: 'test'
+  ...
+# Subtest: cost ceiling, paid permission and unpriced fail-closed behavior
+ok 44 - cost ceiling, paid permission and unpriced fail-closed behavior
+  ---
+  duration_ms: 0.981699
+  type: 'test'
+  ...
+# Subtest: unattended execution requires protections, stronger approval and rejects unbounded / risky work
+ok 45 - unattended execution requires protections, stronger approval and rejects unbounded / risky work
+  ---
+  duration_ms: 1.292043
+  type: 'test'
+  ...
+# Subtest: data classification and destination/provider facts gate the decision
+ok 46 - data classification and destination/provider facts gate the decision
+  ---
+  duration_ms: 0.859885
+  type: 'test'
+  ...
+# Subtest: state-changing operations require live resource claims held by the same operation scope
+ok 47 - state-changing operations require live resource claims held by the same operation scope
+  ---
+  duration_ms: 0.822391
+  type: 'test'
+  ...
+# Subtest: unknown and missing facts fail closed with specific reasons
+ok 48 - unknown and missing facts fail closed with specific reasons
+  ---
+  duration_ms: 1.832233
+  type: 'test'
+  ...
+# Subtest: operation digest is deterministic, changes with every bound fact and never leaks operation details
+ok 49 - operation digest is deterministic, changes with every bound fact and never leaks operation details
+  ---
+  duration_ms: 0.970337
+  type: 'test'
+  ...
+# Subtest: pure core: no wall clock / IO / randomness, frozen state and decisions, no input mutation, deterministic
+ok 50 - pure core: no wall clock / IO / randomness, frozen state and decisions, no input mutation, deterministic
+  ---
+  duration_ms: 2.683596
+  type: 'test'
+  ...
+# Subtest: reconstructs the complete ordered timeline and all lifecycle stages, with a deterministic digest
+ok 51 - reconstructs the complete ordered timeline and all lifecycle stages, with a deterministic digest
+  ---
+  duration_ms: 25.495384
+  type: 'test'
+  ...
+# Subtest: read-only capability flags are all false and the viewer exposes only replay()
+ok 52 - read-only capability flags are all false and the viewer exposes only replay()
+  ---
+  duration_ms: 4.184746
+  type: 'test'
+  ...
+# Subtest: replaying twice cannot consume approvals or budget and cannot mutate the input ledger
+ok 53 - replaying twice cannot consume approvals or budget and cannot mutate the input ledger
+  ---
+  duration_ms: 3.163797
+  type: 'test'
+  ...
+# Subtest: out-of-order input is canonicalised by seq and surfaced; canonical stage state is unchanged
+ok 54 - out-of-order input is canonicalised by seq and surfaced; canonical stage state is unchanged
+  ---
+  duration_ms: 4.185608
+  type: 'test'
+  ...
+# Subtest: a later seq with an earlier timestamp is surfaced
+ok 55 - a later seq with an earlier timestamp is surfaced
+  ---
+  duration_ms: 1.570092
+  type: 'test'
+  ...
+# Subtest: exact duplicate events collapse; conflicting duplicates at one seq are surfaced and never silently chosen
+ok 56 - exact duplicate events collapse; conflicting duplicates at one seq are surfaced and never silently chosen
+  ---
+  duration_ms: 2.710314
+  type: 'test'
+  ...
+# Subtest: sequence gaps are surfaced, stop trust, and a gapped success claim cannot be confirmed
+ok 57 - sequence gaps are surfaced, stop trust, and a gapped success claim cannot be confirmed
+  ---
+  duration_ms: 1.440031
+  type: 'test'
+  ...
+# Subtest: unknown event types are shown in the timeline but not applied and not treated as success
+ok 58 - unknown event types are shown in the timeline but not applied and not treated as success
+  ---
+  duration_ms: 1.548638
+  type: 'test'
+  ...
+# Subtest: unknown event status falls back to the type default and is surfaced
+ok 59 - unknown event status falls back to the type default and is surfaced
+  ---
+  duration_ms: 1.749492
+  type: 'test'
+  ...
+# Subtest: inconsistent stage transitions are surfaced and prevent a confirmed success
+ok 60 - inconsistent stage transitions are surfaced and prevent a confirmed success
+  ---
+  duration_ms: 1.132687
+  type: 'test'
+  ...
+# Subtest: illegal and unknown runStatus transitions are surfaced
+ok 61 - illegal and unknown runStatus transitions are surfaced
+  ---
+  duration_ms: 2.670592
+  type: 'test'
+  ...
+# Subtest: stale attempt evidence is surfaced, not applied, and cannot downgrade the current attempt state
+ok 62 - stale attempt evidence is surfaced, not applied, and cannot downgrade the current attempt state
+  ---
+  duration_ms: 1.48696
+  type: 'test'
+  ...
+# Subtest: a plan edit resets the attempt high-water mark so a fresh attempt 1 is not stale
+ok 63 - a plan edit resets the attempt high-water mark so a fresh attempt 1 is not stale
+  ---
+  duration_ms: 0.800452
+  type: 'test'
+  ...
+# Subtest: missing, ambiguous, contradicting and mismatched receipts are uncertain, never inferred success
+ok 64 - missing, ambiguous, contradicting and mismatched receipts are uncertain, never inferred success
+  ---
+  duration_ms: 5.763057
+  type: 'test'
+  ...
+# Subtest: orphan and unlinked receipts cannot confirm an event
+ok 65 - orphan and unlinked receipts cannot confirm an event
+  ---
+  duration_ms: 1.294379
+  type: 'test'
+  ...
+# Subtest: an authorization that references a missing or ungranted approval is uncertain
+ok 66 - an authorization that references a missing or ungranted approval is uncertain
+  ---
+  duration_ms: 2.344908
+  type: 'test'
+  ...
+# Subtest: stop state: pending stop is stopping, resolved stop is stopped, and late success is not applied
+ok 67 - stop state: pending stop is stopping, resolved stop is stopped, and late success is not applied
+  ---
+  duration_ms: 3.06744
+  type: 'test'
+  ...
+# Subtest: redaction removes secrets, tokens and raw content from the DTO before hashing
+ok 68 - redaction removes secrets, tokens and raw content from the DTO before hashing
+  ---
+  duration_ms: 1.772632
+  type: 'test'
+  ...
+# Subtest: invalid artifact hashes are surfaced as null hashes and never treated as content
+ok 69 - invalid artifact hashes are surfaced as null hashes and never treated as content
+  ---
+  duration_ms: 1.557313
+  type: 'test'
+  ...
+# Subtest: fresh execution needs a new operationId and fresh authorization outside replay
+ok 70 - fresh execution needs a new operationId and fresh authorization outside replay
+  ---
+  duration_ms: 1.681284
+  type: 'test'
+  ...
+# Subtest: the digest is canonical over key order, changes with meaningful data, and recomputes from the DTO
+ok 71 - the digest is canonical over key order, changes with meaningful data, and recomputes from the DTO
+  ---
+  duration_ms: 4.08083
+  type: 'test'
+  ...
+# Subtest: empty and malformed inputs are handled without throwing except for non-object input
+ok 72 - empty and malformed inputs are handled without throwing except for non-object input
+  ---
+  duration_ms: 0.740385
+  type: 'test'
+  ...
+# Subtest: out-of-scope records are excluded and counted, and ambiguous scopes throw
+ok 73 - out-of-scope records are excluded and counted, and ambiguous scopes throw
+  ---
+  duration_ms: 1.116515
+  type: 'test'
+  ...
+1..73
+# tests 73
+# suites 0
+# pass 73
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1400.232331

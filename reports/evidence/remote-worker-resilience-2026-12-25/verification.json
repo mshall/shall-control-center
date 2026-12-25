@@ -1,0 +1,124 @@
+{
+  "schema": "shall.remote-worker.evidence-verification.v1",
+  "verifiedAt": "2026-12-25T18:40:07.439Z",
+  "statePath": "/Users/shall/Library/Application Support/shall-control-center-dev/remote-workers/vanthor-intel-worker/state.json",
+  "journalEntries": 28,
+  "checks": {
+    "stateValidates": true,
+    "stateMode600": true,
+    "stateDirOutsideRepo": true,
+    "stateStatusCompleted": true,
+    "stateActiveJobId": "w786-remote-worker-20261225-b",
+    "recordedEvidenceRefsPresent": true,
+    "jobARecord": {
+      "status": "completed",
+      "attempts": 1,
+      "matchesRemoteResult": true
+    },
+    "jobBRecord": {
+      "status": "completed",
+      "attempts": 2,
+      "maxAttempts": 3,
+      "needsReconciliation": false,
+      "reconciliation": {
+        "action": "adopted",
+        "at": "2026-12-25T18:37:57.295Z"
+      }
+    },
+    "runA": {
+      "status": "completed",
+      "attempt": 1,
+      "tests": 73,
+      "pass": 73,
+      "fail": 0,
+      "durationMs": 1522.456,
+      "sourceCommitObserved": "a26c2ad258c0018c6a1c99fca828ade510cfb399",
+      "sourceCommitMatches": true,
+      "device": {
+        "hostname": "Mohameds-MBP",
+        "arch": "x64",
+        "osVersion": "26.5.2",
+        "nodeVersion": "v24.15.0",
+        "nodeExecPath": "/usr/local/bin/node"
+      },
+      "stdoutShaMatches": true,
+      "stderrShaMatches": true,
+      "attemptEvents": [
+        "started:1",
+        "finished:1"
+      ],
+      "startedAttempts": [
+        1
+      ],
+      "files": [
+        "attempts.ndjson",
+        "marker.json",
+        "request.json",
+        "result.json",
+        "stderr.txt",
+        "stdout.tap"
+      ]
+    },
+    "runB": {
+      "status": "completed",
+      "attempt": 2,
+      "tests": 73,
+      "pass": 73,
+      "fail": 0,
+      "durationMs": 1489.336,
+      "sourceCommitObserved": "a26c2ad258c0018c6a1c99fca828ade510cfb399",
+      "sourceCommitMatches": true,
+      "device": {
+        "hostname": "Mohameds-MBP",
+        "arch": "x64",
+        "osVersion": "26.5.2",
+        "nodeVersion": "v24.15.0",
+        "nodeExecPath": "/usr/local/bin/node"
+      },
+      "stdoutShaMatches": true,
+      "stderrShaMatches": true,
+      "attemptEvents": [
+        "started:2",
+        "finished:2"
+      ],
+      "startedAttempts": [
+        2
+      ],
+      "files": [
+        "attempts.ndjson",
+        "marker.json",
+        "request.json",
+        "result.json",
+        "stderr.txt",
+        "stdout.tap"
+      ]
+    },
+    "runBOnlyOneRemoteExecution": true,
+    "stateAttemptsBWasTwoButRemoteExecutedOnce": true,
+    "heartbeatsAdvanced": {
+      "beforeFirstHeartbeat": "2026-12-25T18:20:11.549Z",
+      "afterFirstHeartbeat": "2026-12-25T18:36:34.330Z",
+      "afterRunB": [
+        "2026-12-25T18:37:20.759Z",
+        "2026-12-25T18:37:53.206Z"
+      ],
+      "afterHeartbeatCommand": "2026-12-25T18:38:19.807Z",
+      "afterDaemonOnce": "2026-12-25T18:39:23.150Z",
+      "afterDuplicateInvoke": "2026-12-25T18:39:26.008Z",
+      "allDistinctAndIncreasing": true
+    },
+    "duplicateInvoke": {
+      "duplicateInvoke": true,
+      "ranNewAttempt": false,
+      "status": "completed",
+      "attempts": 2
+    },
+    "daemonOnceExit": 200,
+    "nodeAtEndOnline": true,
+    "stateHeartbeatLastVerifiedAt": "2026-12-25T18:39:26.008Z",
+    "stateRunnerShaMatchesLocal": true,
+    "secretScanHits": [],
+    "noSecretHits": true,
+    "allChecksPassed": true
+  }
+}

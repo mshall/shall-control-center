@@ -1,0 +1,69 @@
+{
+  "schema": "shall.remote-worker.result.v1",
+  "jobId": "w786-remote-worker-20261225-a",
+  "idempotencyKey": "w786-remote-worker-20261225-a-key1",
+  "commit": "a26c2ad258c0018c6a1c99fca828ade510cfb399",
+  "attempt": 1,
+  "status": "completed",
+  "startedAt": "2026-12-25T18:36:40.109Z",
+  "finishedAt": "2026-12-25T18:36:41.632Z",
+  "durationMs": 1522.456,
+  "exitCode": 0,
+  "signal": null,
+  "timedOut": false,
+  "spawnError": null,
+  "failureReasons": [],
+  "summary": {
+    "tests": 73,
+    "suites": 0,
+    "pass": 73,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0,
+    "durationMs": 1420.228575,
+    "passed": true
+  },
+  "config": {
+    "nodeBin": "/usr/local/bin/node",
+    "args": [
+      "--test",
+      "--test-reporter=tap",
+      "packages/shall-product/test/computeNetwork.test.js",
+      "packages/shall-product/test/evidenceGate.test.js",
+      "packages/shall-product/test/executionPolicy.test.js",
+      "packages/shall-product/test/executionReplay.test.js"
+    ],
+    "files": [
+      "packages/shall-product/test/computeNetwork.test.js",
+      "packages/shall-product/test/evidenceGate.test.js",
+      "packages/shall-product/test/executionPolicy.test.js",
+      "packages/shall-product/test/executionReplay.test.js"
+    ],
+    "timeoutMs": 120000,
+    "cwd": "/Users/shall/vanthor/work/vanthor-a26c2ad258c0018c6a1c99fca828ade510cfb399",
+    "path": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+  },
+  "sourceCommitObserved": "a26c2ad258c0018c6a1c99fca828ade510cfb399",
+  "sourceCommitMatches": true,
+  "device": {
+    "hostname": "Mohameds-MBP",
+    "arch": "x64",
+    "platform": "darwin",
+    "osVersion": "26.5.2",
+    "nodeVersion": "v24.15.0",
+    "nodeExecPath": "/usr/local/bin/node",
+    "runnerVersion": "1.0.0"
+  },
+  "logDigests": {
+    "stdoutSha256": "1514b2a1d7f68ed038ae2f9508c9e20297adc8368ecc21d42a3ad2cd78d29483",
+    "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "combinedSha256": "d701ad861eb4a63139fac19e3a3bee83254b95f2d17566a9cd36d85ec99f3ba2"
+  },
+  "logs": {
+    "stdoutFile": "stdout.tap",
+    "stderrFile": "stderr.txt",
+    "stdoutBytes": 17448,
+    "stderrBytes": 0
+  }
+}
