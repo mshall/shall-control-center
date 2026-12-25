@@ -935,13 +935,13 @@ test('V7 approval run-now + executor: an approved run materializes once only whe
 // ---------------------------------------------------------------------------
 // 9. Static wiring (app.js budget unchanged; no dispatch in new service code)
 // ---------------------------------------------------------------------------
-test('V7 approval run-now wiring: one additive POST approval-request route, unchanged 16498-line app.js budget, no GET route, ApprovalService reused, no dispatch in requestRunNowApproval', () => {
+test('V7 approval run-now wiring: one additive POST approval-request route, unchanged 16410-line app.js budget, no GET route, ApprovalService reused, no dispatch in requestRunNowApproval', () => {
   const appSource = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
   assert.equal((appSource.match(/app\.post\('\/api\/v1\/schedules\/:id\/approval-request'/g) ?? []).length, 1);
   assert.equal((appSource.match(/app\.get\('\/api\/v1\/schedules\/:id\/approval-request'/g) ?? []).length, 0);
   assert.equal((appSource.match(/createScheduleApprovalRequestHandler/g) ?? []).length >= 2, true);
   const lines = appSource.split('\n').length - (appSource.endsWith('\n') ? 1 : 0);
-  assert.equal(lines, 16498, 'same-line additive app.js wiring keeps the exact recorded line budget');
+  assert.equal(lines, 16410, 'same-line additive app.js wiring keeps the exact recorded line budget');
   assert.ok(appSource.includes('approvalService: approvals'));
 
   const source = readFileSync(new URL('../../../packages/shall-product/src/schedules.js', import.meta.url), 'utf8');

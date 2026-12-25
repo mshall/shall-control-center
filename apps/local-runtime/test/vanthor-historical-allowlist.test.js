@@ -216,9 +216,27 @@ test('the round 230 historical-evidence block is BG-504..BG-515 dated docs and r
 
 
 test('the final round 230 historical-evidence entry BG-517 is the dated device-B gate integration result', () => {
-  const finalRound230 = historical.filter((entry) => Number(entry.id.split('-')[1]) >= 517);
+  const finalRound230 = historical.filter((entry) => {
+    const n = Number(entry.id.split('-')[1]);
+    return n >= 517 && n <= 517;
+  });
   assert.equal(finalRound230.length, 1);
   assert.equal(finalRound230[0].id, 'BG-517');
   assert.equal(finalRound230[0].path, 'reports/evidence/device-b-git-gate-2026-12-25/integration-result.json');
   assert.equal(finalRound230[0].category, 'historical-evidence');
+});
+
+
+test('the round 231 historical-evidence block is BG-518..BG-521 dated Device B CI placement/gate records', () => {
+  const round231 = historical.filter((entry) => Number(entry.id.split('-')[1]) >= 518);
+  assert.equal(round231.length, 4);
+  assert.deepEqual(round231.map((entry) => entry.id), round231.map((_, index) => `BG-${String(518 + index)}`));
+  assert.deepEqual(
+    round231.map((entry) => entry.path),
+    [...round231.map((entry) => entry.path)].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)),
+  );
+  for (const entry of round231) {
+    assert.ok(entry.path.startsWith('reports/evidence/device-b-'), entry.id);
+    assert.equal(entry.category, 'historical-evidence', entry.id);
+  }
 });

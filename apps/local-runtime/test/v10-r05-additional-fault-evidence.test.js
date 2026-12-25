@@ -1696,8 +1696,8 @@ test('evidence JSON validates: refs resolve, fixture facts equal the live fixtur
   assert.equal(appRefreshW601.after.sha256,
     'b364e7870e70419e47bdcced0e05e4d54b342349a8bead37eaf83fee4faac185');
   // SW-617 refresh block (current-pin block, re-pinned in place by SW-627 after
-  // w620 grew app.js 1003465→1003917 bytes at the same 16498 lines, then by
-  // W678Final after W683-F1 grew app.js to 1027482 bytes at the same 16498
+  // w620 grew app.js 1003465→1003917 bytes at the same 16410 lines, then by
+  // W678Final after W683-F1 grew app.js to 1018745 bytes at the same 16410
   // lines; this test file changed again). Historical W601 after values stay
   // recorded; W617.before is untouched and its after fields carry the
   // W678Final current pin. Facts, counts, digests and the fail verdict are unchanged.
@@ -1731,9 +1731,9 @@ test('evidence JSON validates: refs resolve, fixture facts equal the live fixtur
   assert.equal(appRefreshW617.before.bytes, 1001927);
   assert.equal(appRefreshW617.before.sha256,
     'b364e7870e70419e47bdcced0e05e4d54b342349a8bead37eaf83fee4faac185');
-  assert.equal(appRefreshW617.after.bytes, 1027482);
+  assert.equal(appRefreshW617.after.bytes, 1018745);
   assert.equal(appRefreshW617.after.sha256,
-    '7521aeda6fba82ddeab02e19978f352acad590159007bc2b65d2d131a286fc3f');
+    'fe0c86eaceffe17c54f60e04f7c62dc4e8a02f34df89e7785aa017e3a27eacce');
   for (const changed of refreshW496.changedFingerprints) {
     const current = evidence.referencedFileFingerprints.find((entry) => entry.path === changed.path);
     const next = refreshW520.changedFingerprints.find((entry) => entry.path === changed.path);

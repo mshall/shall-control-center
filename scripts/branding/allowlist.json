@@ -5170,6 +5170,46 @@
       "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
       "migrationStrategy": "preserve historical evidence; do not rewrite",
       "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-518",
+      "path": "reports/evidence/device-b-dev-r231-ci-placement/evidence.json",
+      "category": "historical-evidence",
+      "reason": "Dated 2026-12-25 round 231 device-B CI placement evidence records the local coordination worktree path in localCoordinationWorktree; historical machine-path metadata from the local-only Device B run.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-519",
+      "path": "reports/evidence/device-b-git-gate-2026-12-25-r231/arm64/host-facts.json",
+      "category": "historical-evidence",
+      "reason": "Dated 2026-12-25 round 231 Device B gate arm64 host-facts evidence records a host node_modules path under the lead worktree; historical machine-path metadata from the local-only gate capture.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-520",
+      "path": "reports/evidence/device-b-git-gate-2026-12-25-r231/integration-result.json",
+      "category": "historical-evidence",
+      "reason": "Dated 2026-12-25 round 231 Device B gate integration result records the host repository common directory path in replicaCommonDir; historical machine-path metadata from the local-only replica gate run.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-521",
+      "path": "reports/evidence/device-b-git-gate-2026-12-25-r231/x86_64/raw/evidence.json",
+      "category": "historical-evidence",
+      "reason": "Dated 2026-12-25 round 231 Device B gate x86_64 raw evidence records the local coordination worktree path in localCoordinationWorktree; historical machine-path metadata from the local-only run.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
     }
   ]
 }

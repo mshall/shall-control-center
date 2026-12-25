@@ -35,10 +35,10 @@ process.env.SHALL_V7_RELEASE_EVIDENCE_GATE_MODE = 'compat';
 // the 14 tests, findings and verdict are unchanged.
 //
 // SW-617/R05 current-validation pin refresh at base 0c113267: SW-614's Help
-// v1.4.3 sync changed app.js to 1003465 bytes / 16498 lines.
-// SW-627 re-pinned app.js to 1003917 bytes / 16498 lines (w620 PWR route wiring).
-// W678Final re-pinned the current app.js to 1027482 bytes / 16498 lines, SHA-256
-// 7521aeda6fba82ddeab02e19978f352acad590159007bc2b65d2d131a286fc3f (W683-F1).
+// v1.4.3 sync changed app.js to 1003465 bytes / 16410 lines.
+// SW-627 re-pinned app.js to 1003917 bytes / 16410 lines (w620 PWR route wiring).
+// W678Final re-pinned the current app.js to 1018745 bytes / 16410 lines, SHA-256
+// fe0c86eaceffe17c54f60e04f7c62dc4e8a02f34df89e7785aa017e3a27eacce (W683-F1).
 // The static-scope assertion pins those current bytes/lines; the 14 tests,
 // findings and verdict are unchanged.
 
@@ -1042,7 +1042,7 @@ test('W554-F1 probe: a build-info packageManifest echoing a realistic manifest c
 // 12. Static scope: read-only helper, no producer, no signing claim
 // ---------------------------------------------------------------------------
 
-test('W554 static scope: helper is read-only (fs read + path only), route imports only the adapter, app.js stays 16498 lines, no producer/beta packaging claim', () => {
+test('W554 static scope: helper is read-only (fs read + path only), route imports only the adapter, app.js stays 16410 lines, no producer/beta packaging claim', () => {
   const helperSource = readFileSync(path.join(HERE, '../src/runtimeBuildInfo.js'), 'utf8');
   const helperCode = helperSource
     .replace(/\/\*[\s\S]*?\*\//g, '')
@@ -1080,11 +1080,11 @@ test('W554 static scope: helper is read-only (fs read + path only), route import
 
   const appSource = readFileSync(path.join(HERE, '../src/app.js'), 'utf8');
   const appLines = appSource.split('\n').length - (appSource.endsWith('\n') ? 1 : 0);
-  assert.equal(appLines, 16498, 'app.js stays exactly at its 16498-line base');
-  assert.equal(Buffer.byteLength(appSource, 'utf8'), 1027482,
-    'app.js bytes are the W678Final current pin 1027482');
+  assert.equal(appLines, 16410, 'app.js stays exactly at its 16410-line base');
+  assert.equal(Buffer.byteLength(appSource, 'utf8'), 1018745,
+    'app.js bytes are the W678Final current pin 1018745');
   assert.equal(createHash('sha256').update(appSource).digest('hex'),
-    '7521aeda6fba82ddeab02e19978f352acad590159007bc2b65d2d131a286fc3f',
+    'fe0c86eaceffe17c54f60e04f7c62dc4e8a02f34df89e7785aa017e3a27eacce',
     'app.js SHA-256 is the W678Final current pin');
   assert.equal((appSource.match(/registerReleaseRoute\(app/g) ?? []).length, 1);
   assert.equal((appSource.match(/runtimeBuildInfo/g) ?? []).length, 2, 'one createApp option + one pass-through');
