@@ -191,49 +191,67 @@ test('deterministic: rendered shell head carries the canonical Vanthor title, me
   assert.ok(custom.includes('<title>My Runtime — Workspace</title>'), 'custom runtime brand keeps the Workspace suffix');
 });
 
-test('deterministic: approved four-ink palette is the only colour family used by the VANTHOR semantic token map (light + dark)', () => {
+test('deterministic: approved four-ink palette drives the generated VANTHOR semantic token map (light + dark)', async () => {
+  const { DESIGN_TOKENS: RUNTIME_TOKENS, BRAND_PALETTE } = await import('../../../packages/shall-product/src/designSystemTokens.js');
   assert.deepEqual(DESIGN_TOKENS.color.palette, {
     obsidian: '#141614', warmIvory: '#F4F3EF', graphite: '#292B32', platinum: '#DADCE5',
   });
+  assert.deepEqual(BRAND_PALETTE, DESIGN_TOKENS.color.palette);
+  // P0-BRAND-TOKENS: the brand JSON mirrors the canonical runtime palette
+  // exactly (no surface/surfaceAlt drift); its semantic role keys are the
+  // runtime role names so a drift is impossible to hide behind a synonym.
+  assert.deepEqual(DESIGN_TOKENS.color.semantic, RUNTIME_TOKENS.colors);
   for (const theme of ['light', 'dark']) {
-    for (const [role, value] of Object.entries(DESIGN_TOKENS.color.semantic[theme])) {
-      assert.ok(PALETTE_HEXES.has(String(value).toUpperCase()), `design-tokens ${theme}.${role}=${value} is an approved palette ink`);
+    for (const [role, value] of Object.entries(RUNTIME_TOKENS.colors[theme])) {
+      assert.match(value, /^#[0-9A-F]{6}$/, `${theme}.${role} is a hex colour`);
+      if (['surface2', 'surface3', 'line', 'lineStrong', 'warm', 'green', 'red', 'orange', 'blue'].includes(role)) continue;
+      assert.ok(PALETTE_HEXES.has(value), `${theme}.${role} brand role uses an approved palette ink`);
     }
   }
-  for (const theme of ['light', 'dark']) {
-    for (const [token, expected] of Object.entries(UI_TOKENS[theme])) {
-      assert.ok(expected.includes(theme === 'light' ? '#141614' : '#F4F3EF') || PALETTE_HEXES.has(expected.toUpperCase()) || expected === UI_TOKENS[theme]['--shall-focus-ring'], `UI token ${theme} ${token} uses approved inks`);
-    }
+  for (const [token, expected] of Object.entries(UI_TOKENS.light)) {
+    assert.ok(expected.toUpperCase().includes('#141614') || PALETTE_HEXES.has(expected.toUpperCase()) || expected.includes('solid #141614'), `UI token light ${token} uses approved inks`);
+  }
+  for (const [token, expected] of Object.entries(UI_TOKENS.dark)) {
+    assert.ok(expected.toUpperCase().includes('#F4F3EF') || PALETTE_HEXES.has(expected.toUpperCase()) || expected.includes('solid #F4F3EF'), `UI token dark ${token} uses approved inks`);
   }
 
-  // Parse the two VANTHOR block-layer selectors out of the shipped stylesheet.
-  // Anchor on the VANTHOR palette comment so the earlier base-theme dark block
-  // (:root[data-theme="dark"] with the old warm colours) is not matched.
-  const VANTHOR_LAYER = STYLE_SOURCE.indexOf('Vanthor monochrome brand palette');
-  assert.ok(VANTHOR_LAYER > 0, 'VANTHOR token layer comment present');
+  // Parse the two generated theme blocks (the only runtime palette definition).
+  // The old hand-written Vanthor override block was removed by P0-BRAND-TOKENS:
+  // designSystemTokens.js -> designTokenCss.js -> the embedded bridge is the
+  // single source, and the legacy short names alias these generated vars.
+  const BRIDGE_START = STYLE_SOURCE.indexOf('/* ===== BEGIN GENERATED design-token bridge');
+  assert.ok(BRIDGE_START >= 0, 'generated design-token bridge present');
   const extractBlock = (selectorStart) => {
-    const i = STYLE_SOURCE.indexOf(selectorStart, VANTHOR_LAYER);
+    const i = STYLE_SOURCE.indexOf(selectorStart, BRIDGE_START);
     assert.ok(i >= 0, `stylesheet contains ${selectorStart}`);
     const open = STYLE_SOURCE.indexOf('{', i);
     const close = STYLE_SOURCE.indexOf('}', open);
     assert.ok(open > 0 && close > open, `block ${selectorStart} is closed`);
     return STYLE_SOURCE.slice(open + 1, close);
   };
-  const lightBlock = extractBlock(':root:not([data-theme="dark"]):not([data-theme="midnight"]):not([data-theme="high-contrast"])');
-  const darkBlock = extractBlock(':root[data-theme="dark"]');
+  const lightBlock = extractBlock('\n:root {');
+  const darkBlock = extractBlock('\n:root[data-theme="dark"] {');
   const readVar = (block, name) => {
     const m = new RegExp(`${name.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&')}\\s*:\\s*([^;]+);`).exec(block);
     return m ? m[1].trim() : null;
   };
+  const kebab = (role) => role.replace(/([a-z0-9])([A-Z])/g, '$1-$2').replace(/([a-zA-Z])(\d)/g, '$1-$2').toLowerCase();
   for (const theme of ['light', 'dark']) {
     const block = theme === 'light' ? lightBlock : darkBlock;
     for (const [name, expected] of Object.entries(UI_TOKENS[theme])) {
       assert.equal(readVar(block, name), expected, `${theme} stylesheet token ${name}`);
     }
+    // All 18 canonical palette roles reach the runtime as their generated vars.
+    for (const [role, value] of Object.entries(RUNTIME_TOKENS.colors[theme])) {
+      assert.equal(readVar(block, `--shall-color-${kebab(role)}`), value, `${theme} generated palette role ${role}`);
+    }
     const literals = [...block.matchAll(/#[0-9a-fA-F]{6}\b/g)].map((m) => m[0].toUpperCase());
-    assert.ok(literals.length >= 4, `${theme} block declares palette literals`);
-    for (const lit of literals) assert.ok(PALETTE_HEXES.has(lit), `${theme} block literal ${lit} is one of the four approved inks`);
+    for (const ink of Object.values(PALETTE)) assert.ok(literals.includes(ink), `${theme} block includes approved ink ${ink}`);
   }
+  // No duplicate palette override may re-declare the generated colour tokens:
+  // outside the generated theme blocks no --shall-color-* literal is allowed.
+  const afterBridge = STYLE_SOURCE.slice(STYLE_SOURCE.indexOf('/* ===== END GENERATED design-token bridge'));
+  assert.equal(/--shall-color-(?:bg|surface|text|muted|accent)\s*:\s*#/i.test(afterBridge), false, 'no hand-written palette override after the generated bridge');
   // Status feedback tokens must stay independent of the brand palette.
   assert.ok(!/--shall-status-[a-z-]+\s*:\s*#(?:141614|F4F3EF|292B32|DADCE5)\b/i.test(STYLE_SOURCE), 'semantic status tokens are not recoloured with brand inks');
 });

@@ -58,7 +58,7 @@ Residual low: 44px advisory still widely unmet (unchanged severity; not a 24px f
 /* ===== END GENERATED design-token bridge (regenerate from designTokenCss.js; drift test: v10-p101-token-integration.test.js) ===== */
 ```
 
-- Exact w394 artifact: **9,123 chars**, `cssSha256 b80ff02d08b7e7cd92b5a4d67aa736bf84bbe42982f30da445b7f0d2aebe6e44`, `digest ad9712977bc07f045d91fe0598d4e9fde7d8df53064aa969245a24327f8171ea` — 144 variables, 204 declarations (186 token leaves, 7 derived, 11 reduced-motion), 9 statuses.
+- Exact w394 artifact (P0-BRAND-TOKENS canonical-palette rebaseline, 25 Dec 2026): **9,123 chars**, `cssSha256 c0c3b44af6a11d55556bde7e5903df685eb5f44070d476c53db1e74c43838613`, `digest 30283dfb00704c775fee243a754b7836ae6f349e809db4ddc2a9f462913d91b7` — 144 variables, 204 declarations (186 token leaves, 7 derived, 11 reduced-motion), 9 statuses. The earlier pre-Vanthor snapshot (`b80ff02d…` / `ad971297…`) is historical; the generator output now follows the canonical `COLOR_PALETTES`.
 - **Drift gate (`v10-p101-token-integration.test.js`, test 1):** the embedded block must equal `generateDesignTokenCss().css` **byte-for-byte** and `verifyDesignTokenCssArtifact(...)` must be `ok`. Regenerate with:
 
 ```bash

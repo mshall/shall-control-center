@@ -28,7 +28,7 @@ import {
   verifyDesignTokenCssArtifact,
   DESIGN_TOKEN_CSS_PREFIX,
 } from '../../../packages/shall-product/src/designTokenCss.js';
-import { DESIGN_TOKENS, STATUS_SEMANTICS, STATUS_COLORS, auditDesignSystem } from '../../../packages/shall-product/src/designSystemTokens.js';
+import { DESIGN_TOKENS, STATUS_SEMANTICS, STATUS_COLORS, auditDesignSystem, focusRing } from '../../../packages/shall-product/src/designSystemTokens.js';
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const CSS_PATH = resolve(REPO_ROOT, 'apps/local-runtime/src/v3-style.css');
@@ -138,8 +138,8 @@ test('SW-406 token bridge: every generated token reference resolves and the core
   const focusRule = ruleFor(css, ':focus-visible');
   assert.match(focusRule, /outline:\s*var\(--shall-focus-ring\);/);
   assert.match(focusRule, /outline-offset:\s*var\(--shall-focus-ring-offset\);/);
-  assert.ok(artifact.css.includes('--shall-focus-ring: 2px solid #963d1e;'));
-  assert.ok(artifact.css.includes('--shall-focus-ring: 2px solid #e08a61;'));
+  assert.ok(artifact.css.includes(`--shall-focus-ring: ${focusRing('light').outline};`));
+  assert.ok(artifact.css.includes(`--shall-focus-ring: ${focusRing('dark').outline};`));
 });
 
 test('SW-406 W387-F2: the 9 token status states, their borders, labels and per-state icon DOM are wired', () => {

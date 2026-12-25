@@ -204,22 +204,24 @@ test('horizontal and vertical lockups place the exact approved geometry and the 
   assert.match(renderVanthorLockup({ layout: 'horizontal', title: 'فانثور' }), /aria-label="فانثور"/);
 });
 
-test('Vanthor palette is applied through the existing light/dark theme tokens; status colours and focus remain accessible', () => {
-  const start = css.indexOf('/* Vanthor monochrome brand palette');
-  assert.ok(start > 0, 'Vanthor palette override block exists in v3-style.css');
-  const end = css.indexOf('* { box-sizing: border-box; }', start);
-  assert.ok(end > start);
-  const block = css.slice(start, end);
-  assert.ok(block.includes(':root:not([data-theme="dark"]):not([data-theme="midnight"]):not([data-theme="high-contrast"]) {'));
-  assert.ok(block.includes(':root[data-theme="dark"] {'));
-  assert.ok(block.includes('.vanthor') === false, 'palette belongs to the shared theme layer, not a Vanthor-only theme');
-
-  const lightStart = block.indexOf(':root:not(');
-  const lightEnd = block.indexOf('\n}', lightStart);
-  const darkStart = block.indexOf(':root[data-theme="dark"] {');
-  const darkEnd = block.indexOf('\n}', darkStart);
-  const light = block.slice(lightStart, lightEnd);
-  const dark = block.slice(darkStart, darkEnd);
+test('Vanthor palette is the generated light/dark theme tokens; status colours and focus remain accessible', async () => {
+  const { DESIGN_TOKENS } = await import('../../../packages/shall-product/src/designSystemTokens.js');
+  // P0-BRAND-TOKENS: the palette is no longer re-pointed by a hand-written
+  // Vanthor override block. DESIGN_TOKENS.colors (single canonical definition)
+  // is emitted by designTokenCss.js into the embedded generated bridge below.
+  const bridgeStart = css.indexOf('/* ===== BEGIN GENERATED design-token bridge');
+  const bridgeEnd = css.indexOf('/* ===== END GENERATED design-token bridge', bridgeStart);
+  assert.ok(bridgeStart >= 0 && bridgeEnd > bridgeStart, 'generated DESIGN_TOKENS bridge exists in v3-style.css');
+  const bridge = css.slice(bridgeStart, bridgeEnd);
+  assert.ok(bridge.includes('.vanthor') === false, 'palette belongs to the shared theme layer, not a Vanthor-only theme');
+  const lightStart = bridge.indexOf('\n:root {');
+  assert.ok(lightStart >= 0, 'generated light token block exists');
+  const lightEnd = bridge.indexOf('\n}', lightStart);
+  const darkStart = bridge.indexOf('\n:root[data-theme="dark"] {');
+  assert.ok(darkStart > lightStart, 'generated dark token block exists after the light block');
+  const darkEnd = bridge.indexOf('\n}', darkStart);
+  const light = bridge.slice(lightStart, lightEnd);
+  const dark = bridge.slice(darkStart, darkEnd);
 
   assert.equal(declarationValue(light, '--shall-color-bg'), PALETTE.warmIvory);
   assert.equal(declarationValue(light, '--shall-color-surface'), PALETTE.platinum);
@@ -245,15 +247,23 @@ test('Vanthor palette is applied through the existing light/dark theme tokens; s
   assert.equal(declarationValue(dark, '--shall-focus-color'), PALETTE.warmIvory);
   assert.equal(declarationValue(dark, '--shall-focus-ring'), `2px solid ${PALETTE.warmIvory}`);
 
-  // No parallel colour-token system and no semantic-status rewrite: only the
-  // existing --shall-color-* / --shall-focus-* names are re-pointed.
-  const declared = [...block.matchAll(/^\s*(--[a-z0-9-]+)\s*:/gm)].map((match) => match[1]);
-  assert.ok(declared.length >= 30);
-  for (const name of declared) {
-    assert.ok(/^--shall-(?:color-(?:bg|surface(?:-2|-3)?|text|muted|line(?:-strong)?|border-control|accent(?:-hover|-ink|-soft)?)|focus-(?:color|ring))$/.test(name), `unexpected palette override token: ${name}`);
+  // All 18 generated colour roles equal the canonical palette, in both themes.
+  const kebab = (role) => role.replace(/([a-z0-9])([A-Z])/g, '$1-$2').replace(/([a-zA-Z])(\d)/g, '$1-$2').toLowerCase();
+  for (const theme of ['light', 'dark']) {
+    const block = theme === 'light' ? light : dark;
+    for (const [role, value] of Object.entries(DESIGN_TOKENS.colors[theme])) {
+      assert.equal(declarationValue(block, `--shall-color-${kebab(role)}`), value, `${theme} generated ${role}`);
+    }
+    // Status feedback tokens are generated from STATUS_COLORS and are never
+    // recoloured with the four brand inks (independent functional semantics).
+    assert.doesNotMatch(block, /--shall-status-[a-z-]+\s*:\s*#(?:141614|F4F3EF|292B32|DADCE5)\b/i, 'semantic status tokens are not recoloured with brand inks');
   }
-  assert.doesNotMatch(block, /^\s*--shall-status-/m, 'semantic status colours are not overridden');
-  assert.doesNotMatch(block, /^\s*--shall-color-(?:green|red|orange|blue|warm)\s*:/m, 'semantic signal colours are not overridden');
+
+  // Single-source proof: after the generated bridge there is no second
+  // hand-written copy of the palette (the Vanthor override block was removed).
+  const afterBridge = css.slice(bridgeEnd);
+  assert.equal(/--shall-color-[a-z0-9-]+\s*:\s*#/i.test(afterBridge), false, 'no palette literal override after the generated bridge');
+  assert.equal((css.match(/--shall-color-bg\s*:/g) || []).length, 2, 'exactly two --shall-color-bg definitions: generated light + generated dark');
   assert.ok(css.includes('--shall-status-done-foreground: #166534;'), 'frozen semantic status light token remains in the generated bridge');
   assert.ok(css.includes('--shall-status-done-foreground: #b8f4cd;'), 'frozen semantic status dark token remains');
   assert.ok(css.includes('@media (prefers-reduced-motion: reduce)'), 'reduced-motion policy survives the palette change');

@@ -113,24 +113,24 @@
   --shall-status-verifying-tone: teal;
 
   /* Color palette (light) */
-  --shall-color-bg: #f5f1e9;
-  --shall-color-surface: #fffdf8;
-  --shall-color-surface-2: #eee8dd;
-  --shall-color-surface-3: #e5ddcf;
-  --shall-color-text: #29231c;
-  --shall-color-muted: #6b6055;
-  --shall-color-line: #e2d8c9;
-  --shall-color-line-strong: #cfc2af;
-  --shall-color-border-control: #877763;
-  --shall-color-accent: #963d1e;
-  --shall-color-accent-hover: #7f3217;
-  --shall-color-accent-ink: #fffaf5;
-  --shall-color-accent-soft: #f2ded2;
-  --shall-color-warm: #d7a25c;
-  --shall-color-green: #0b6b3a;
-  --shall-color-red: #a11d1d;
-  --shall-color-orange: #9a4a0c;
-  --shall-color-blue: #075985;
+  --shall-color-bg: #F4F3EF;
+  --shall-color-surface: #DADCE5;
+  --shall-color-surface-2: #C2C4CC;
+  --shall-color-surface-3: #AEB0B7;
+  --shall-color-text: #141614;
+  --shall-color-muted: #292B32;
+  --shall-color-line: #CBCBC9;
+  --shall-color-line-strong: #9F9FA0;
+  --shall-color-border-control: #292B32;
+  --shall-color-accent: #141614;
+  --shall-color-accent-hover: #292B32;
+  --shall-color-accent-ink: #F4F3EF;
+  --shall-color-accent-soft: #DADCE5;
+  --shall-color-warm: #D7A25C;
+  --shall-color-green: #0F4529;
+  --shall-color-red: #621A19;
+  --shall-color-orange: #5E3310;
+  --shall-color-blue: #0D3B52;
 
   /* Elevation (light) */
   --shall-elevation-none: none;
@@ -167,31 +167,31 @@
   --shall-status-verifying-border: #115e59;
 
   /* Focus ring (light) */
-  --shall-focus-color: #963d1e;
-  --shall-focus-ring: 2px solid #963d1e;
+  --shall-focus-color: #141614;
+  --shall-focus-ring: 2px solid #141614;
   --shall-focus-ring-offset: 2px;
 }
 
 :root[data-theme="dark"] {
   /* Color palette (dark) */
-  --shall-color-bg: #171512;
-  --shall-color-surface: #211e1a;
-  --shall-color-surface-2: #2a2620;
-  --shall-color-surface-3: #353028;
-  --shall-color-text: #f1e9dc;
-  --shall-color-muted: #b5a796;
-  --shall-color-line: #373129;
-  --shall-color-line-strong: #4b4339;
-  --shall-color-border-control: #948a7d;
-  --shall-color-accent: #e08a61;
-  --shall-color-accent-hover: #ee9b74;
-  --shall-color-accent-ink: #1b110b;
-  --shall-color-accent-soft: #34261f;
-  --shall-color-warm: #e8b779;
-  --shall-color-green: #8fdfac;
-  --shall-color-red: #ffb1b1;
-  --shall-color-orange: #ffc091;
-  --shall-color-blue: #b7e4ff;
+  --shall-color-bg: #141614;
+  --shall-color-surface: #292B32;
+  --shall-color-surface-2: #3E4047;
+  --shall-color-surface-3: #505259;
+  --shall-color-text: #F4F3EF;
+  --shall-color-muted: #DADCE5;
+  --shall-color-line: #4C4E56;
+  --shall-color-line-strong: #797B83;
+  --shall-color-border-control: #DADCE5;
+  --shall-color-accent: #F4F3EF;
+  --shall-color-accent-hover: #DADCE5;
+  --shall-color-accent-ink: #141614;
+  --shall-color-accent-soft: #292B32;
+  --shall-color-warm: #E8B779;
+  --shall-color-green: #8FDFAC;
+  --shall-color-red: #FFB1B1;
+  --shall-color-orange: #FFC091;
+  --shall-color-blue: #B7E4FF;
 
   /* Elevation (dark) */
   --shall-elevation-none: none;
@@ -228,8 +228,8 @@
   --shall-status-verifying-border: #a7f3e4;
 
   /* Focus ring (dark) */
-  --shall-focus-color: #e08a61;
-  --shall-focus-ring: 2px solid #e08a61;
+  --shall-focus-color: #F4F3EF;
+  --shall-focus-ring: 2px solid #F4F3EF;
   --shall-focus-ring-offset: 2px;
 }
 
@@ -302,47 +302,14 @@
   --shadow-md: var(--shall-elevation-md);
 }
 
-/* Vanthor monochrome brand palette — re-points the SAME generated theme tokens
-   (no parallel theme system). Semantic status tokens (--shall-status-*) and
-   semantic signal colours (warm/green/red/orange/blue) stay exactly as designed
-   above. Light: Warm Ivory canvas + Obsidian ink, Platinum surfaces. Dark:
-   Obsidian canvas + Warm Ivory ink, Graphite surfaces. Focus rings use the
-   foreground colour in each theme (Obsidian on Warm Ivory / Warm Ivory on
-   Obsidian) — both exceed the 3:1 non-text contrast requirement. */
-:root:not([data-theme="dark"]):not([data-theme="midnight"]):not([data-theme="high-contrast"]) {
-  --shall-color-bg: #F4F3EF;
-  --shall-color-surface: #DADCE5;
-  --shall-color-surface-2: color-mix(in srgb, #DADCE5 88%, #141614);
-  --shall-color-surface-3: color-mix(in srgb, #DADCE5 78%, #141614);
-  --shall-color-text: #141614;
-  --shall-color-muted: #292B32;
-  --shall-color-line: color-mix(in srgb, #292B32 20%, #F4F3EF);
-  --shall-color-line-strong: color-mix(in srgb, #292B32 42%, #F4F3EF);
-  --shall-color-border-control: #292B32;
-  --shall-color-accent: #141614;
-  --shall-color-accent-hover: #292B32;
-  --shall-color-accent-ink: #F4F3EF;
-  --shall-color-accent-soft: #DADCE5;
-  --shall-focus-color: #141614;
-  --shall-focus-ring: 2px solid #141614;
-}
-:root[data-theme="dark"] {
-  --shall-color-bg: #141614;
-  --shall-color-surface: #292B32;
-  --shall-color-surface-2: color-mix(in srgb, #292B32 88%, #DADCE5);
-  --shall-color-surface-3: color-mix(in srgb, #292B32 78%, #DADCE5);
-  --shall-color-text: #F4F3EF;
-  --shall-color-muted: #DADCE5;
-  --shall-color-line: color-mix(in srgb, #DADCE5 20%, #292B32);
-  --shall-color-line-strong: color-mix(in srgb, #DADCE5 45%, #292B32);
-  --shall-color-border-control: #DADCE5;
-  --shall-color-accent: #F4F3EF;
-  --shall-color-accent-hover: #DADCE5;
-  --shall-color-accent-ink: #141614;
-  --shall-color-accent-soft: #292B32;
-  --shall-focus-color: #F4F3EF;
-  --shall-focus-ring: 2px solid #F4F3EF;
-}
+/* VANTHOR palette — Warm Ivory canvas + Obsidian ink, Platinum surfaces (light);
+   Obsidian canvas + Warm Ivory ink, Graphite surfaces (dark). These values are
+   NOT repeated here: the generated bridge above is the only runtime palette
+   definition (source: packages/shall-product/src/designSystemTokens.js
+   COLOR_PALETTES; single-source map:
+   docs/implementation/workstreams/p0-brand-token-single-source.md). Semantic
+   status tokens (--shall-status-*) and the functional signal roles
+   (warm/green/red/orange/blue) are defined in that same canonical source. */
 * { box-sizing: border-box; }
 html, body { height: 100%; }
 body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--shall-typography-family-sans); font-size: var(--shall-typography-body-font-size); line-height: var(--shall-typography-body-line-height); font-weight: var(--shall-typography-body-font-weight); -webkit-font-smoothing: antialiased; }
@@ -2484,11 +2451,13 @@ html[dir="rtl"] .settings-switch.is-on .settings-switch-thumb { transform: trans
    The approved Vanthor Platinum light surface is darker than the original
    warm-white surface, so a 10% signal tint plus the raw signal ink fell below
    WCAG AA 4.5:1 for small chip text (badge.green 4.22, badge.orange 4.01,
-   help honesty chips 3.3-3.6, blue/red on surface-2). Keep the approved
-   tokens, the tinted surface and the signal hue; only deepen the light-theme
-   chip ink locally by mixing it with the theme text ink. Dark, midnight and
-   high-contrast already pass and keep the raw signal inks. No new custom
-   properties and no literal colours are introduced here.
+   help honesty chips 3.3-3.6, blue/red on surface-2). Keep the tinted surface
+   and the signal hue; only deepen the light-theme chip ink locally by mixing it
+   with the theme text ink. P0-BRAND-TOKENS additionally deepened the canonical
+   light signal inks (55% signal + 45% Obsidian) so token-level pairs pass AA on
+   surface-2/-3. Dark, midnight and high-contrast already pass and keep the raw
+   signal inks. No new custom properties and no literal colours are introduced
+   here.
    ========================================================================== */
 :root:not([data-theme="dark"]):not([data-theme="midnight"]):not([data-theme="high-contrast"]) :is(
   .badge.green,

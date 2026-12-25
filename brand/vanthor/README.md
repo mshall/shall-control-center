@@ -160,12 +160,12 @@ The `/assets/vanthor/...` routes above are examples: routing is **not** added by
 
 ## Design tokens
 
-[`design-tokens.json`](design-tokens.json) is the token source for this identity:
+[`design-tokens.json`](design-tokens.json) is the brand-facing mirror of the runtime palette. The single canonical runtime definition lives in `packages/shall-product/src/designSystemTokens.js` (`BRAND_PALETTE` + `COLOR_PALETTES`); `apps/local-runtime/src/v3-style.css` embeds the generated bridge from it. See [`p0-brand-token-single-source.md`](../../docs/implementation/workstreams/p0-brand-token-single-source.md) for the full source map.
 
 - **`color.palette`** — exactly the four approved inks: Obsidian `#141614`, Warm Ivory `#F4F3EF`, Graphite `#292B32`, Platinum `#DADCE5`.
-- **`color.semantic.light` / `.dark`** — background, surface, surfaceAlt, border, borderStrong, text, textMuted, accent, onAccent, focusRing, inverseBackground, inverseText. Every value is one of the four inks; there are no extra brand colours.
-- **`status.light` / `.dark`** — independent, reserved feedback roles (success, warning, danger, info). They are **not** brand palette colours, are never used in brand artwork, and should be preserved when brand tokens change. Light success/warning/danger mirror the existing runtime light theme and dark mirrors the runtime dark theme; info is the added independent role. The file is hashed in `manifest.json`.
-- The JSON is plain light/dark maps (no build tooling required). Existing runtime themes are untouched by this package.
+- **`color.semantic.light` / `.dark`** — exact mirror of the 18 runtime palette roles (`bg`, `surface`, `surface2`, `surface3`, `text`, `muted`, `line`, `lineStrong`, `borderControl`, `accent`, `accentHover`, `accentInk`, `accentSoft`, `warm`, `green`, `red`, `orange`, `blue`). Brand roles are the four inks or sRGB ink mixes; `warm` and the light `green`/`red`/`orange`/`blue` signal inks are functional semantics (not brand artwork colours), deepened with Obsidian so every text pair stays AA on the Platinum-derived surfaces.
+- **`status.light` / `.dark`** — independent, reserved feedback roles (success, warning, danger, info). They are **not** brand palette colours, are never used in brand artwork, and should be preserved when brand tokens change. They carry the classic shell's feedback values (not the 9 workflow `STATUS_COLORS` of the v3 runtime).
+- **`canonicalSource`** names the token core. The JSON is plain light/dark maps (no build tooling required); a drift test enforces the mirror. The file is hashed in `manifest.json`.
 
 ## Regenerate and verify
 

@@ -51,7 +51,7 @@ import {
   auditDesignSystem,
 } from '../src/designSystemTokens.js';
 
-const HEX = /^#[0-9a-f]{6}$/;
+const HEX = /^#[0-9a-fA-F]{6}$/;
 
 const VALID_CONTRACT = Object.freeze({
   name: 'button.primary',
@@ -179,7 +179,11 @@ test('chosen light/dark palette pairs pass WCAG 2.2 AA (4.5 text / 3 non-text)',
   // Chosen samples (body text, accent focus ring, status labels in both themes).
   const bodyText = audit.results.find((entry) => entry.id === 'light.text.color-text.on.color-surface');
   assert.ok(bodyText);
-  assert.ok(bodyText.ratio >= 15);
+  // Approved VANTHOR light: Obsidian #141614 on Platinum surface #DADCE5 = 13.29:1
+  // (Warm Ivory body bg is 16.38:1). Pin the new canonical value exactly rather
+  // than the old warm-white surface's >= 15; it still clears AAA (7:1).
+  assert.equal(bodyText.ratio, 13.29);
+  assert.ok(bodyText.ratio >= 7);
   for (const theme of DESIGN_SYSTEM_THEMES) {
     const ring = audit.results.find((entry) => entry.theme === theme && entry.kind === 'nonText'
       && entry.foreground === 'color.accent' && entry.background === 'color.surface');
@@ -472,9 +476,9 @@ test('reduced-motion fallback collapses durations and disables transition/animat
 });
 
 test('token references resolve per theme and focus rings use accessible tokens', () => {
-  assert.equal(resolveToken('color.text', { theme: 'light' }), '#29231c');
-  assert.equal(resolveToken('color.text', { theme: 'dark' }), '#f1e9dc');
-  assert.equal(resolveToken('color.surface'), '#fffdf8');
+  assert.equal(resolveToken('color.text', { theme: 'light' }), '#141614');
+  assert.equal(resolveToken('color.text', { theme: 'dark' }), '#F4F3EF');
+  assert.equal(resolveToken('color.surface'), '#DADCE5');
   assert.equal(resolveToken('space.4'), 16);
   assert.equal(resolveToken('radius.md'), 10);
   assert.equal(resolveToken('motion.duration.fast'), 120);
@@ -497,7 +501,7 @@ test('token references resolve per theme and focus rings use accessible tokens',
   assert.equal(tokenCssValue('focus.offset'), '2px');
   assert.equal(tokenCssValue('typography.body.lineHeight'), '22px');
   assert.equal(tokenCssValue('typography.body.fontWeight'), '400');
-  assert.equal(tokenCssValue('color.text'), '#29231c');
+  assert.equal(tokenCssValue('color.text'), '#141614');
   assert.equal(tokenCssValue('touch.minimum'), '24px');
   assert.equal(resolveToken('typography.body').fontSize, 14);
   assert.throws(() => tokenCssValue('typography.body'), (error) => error.code === 'composite_token');
