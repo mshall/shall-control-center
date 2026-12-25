@@ -747,7 +747,7 @@ function collectUnifiedSpending(v7Spending) {
 }
 
 function collectStopControl(v7StopControl) {
-  if (!v7StopControl || typeof v7StopControl.status !== 'function') return { available: false, code: 'governance/not-configured' };
+  if (!v7StopControl || typeof v7StopControl.statusReadOnly !== 'function') return { available: false, code: 'governance/not-configured' };
   try {
     // isCorrupt() is a read-only raw check. It keeps this diagnostics GET from
     // triggering the existing fail-closed-gate write that status() performs
@@ -755,7 +755,9 @@ function collectStopControl(v7StopControl) {
     if (typeof v7StopControl.isCorrupt === 'function' && v7StopControl.isCorrupt()) {
       return { available: false, code: 'stop_control/state_corrupt' };
     }
-    return { available: true, status: v7StopControl.status() };
+    // statusReadOnly() re-checks corrupt/missing/diverged state without the
+    // status() fail-closed gate write. A diagnostics GET is never a write.
+    return { available: true, status: v7StopControl.statusReadOnly() };
   } catch (error) {
     return { available: false, code: safeCode(error?.code, 'stop_control/unavailable') };
   }

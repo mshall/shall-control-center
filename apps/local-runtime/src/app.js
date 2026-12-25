@@ -9904,7 +9904,7 @@ export function createApp({
     return c.json({ error: error?.message ?? 'v7 routing/team error', code }, v7RoutingTeamErrorStatus(error));
   };
   const v7RtGet = (c, fn) => {
-    try { return c.json(fn()); } catch (error) { return v7RtError(c, error); }
+    try { c.header('cache-control', 'no-store'); return c.json(fn()); } catch (error) { return v7RtError(c, error); }
   };
   const v7RtPost = async (c, fn) => {
     const parsed = await v7JsonBody(c);
@@ -11663,11 +11663,11 @@ export function createApp({
   app.delete('/api/v1/schedules/:id', scheduleDeleteHandler);
   app.post('/api/v1/schedules/:id/delete', scheduleDeleteHandler);
   app.get('/api/v1/schedules/:id/history', (c) => {
-    try {
+    try { c.header('cache-control', 'no-store');
       return c.json(schedules.history({ scheduleId: c.req.param('id'), actorId: scheduleActorFor(c), query: new URL(c.req.url).searchParams }));
     } catch (error) { return scheduleErrorResponse(c, error); }
   });
-  app.get('/api/v1/schedules/:id/delivery', (c) => { try { return c.json(schedules.delivery({ scheduleId: c.req.param('id'), actorId: scheduleActorFor(c), query: new URL(c.req.url).searchParams, executorEnabled: autoRunSchedules === true, executorTimerActive: Boolean(scheduleTickTimer) })); } catch (error) { return scheduleErrorResponse(c, error); } });
+  app.get('/api/v1/schedules/:id/delivery', (c) => { try { c.header('cache-control', 'no-store'); return c.json(schedules.delivery({ scheduleId: c.req.param('id'), actorId: scheduleActorFor(c), query: new URL(c.req.url).searchParams, executorEnabled: autoRunSchedules === true, executorTimerActive: Boolean(scheduleTickTimer) })); } catch (error) { return scheduleErrorResponse(c, error); } });
 
   app.get('/api/v1/progress', (c) => {
     const projectId = c.req.query('projectId') ?? null;

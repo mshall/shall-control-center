@@ -41,7 +41,7 @@ export async function parseScheduleRunNowRequest(c) {
     if (!isRecord(parsed)) fail('schedules/invalid-body', 'the run-now request body must be a JSON object');
     for (const key of Object.keys(parsed)) {
       if (!ALLOWED_FIELDS.has(key)) {
-        fail('schedules/invalid-input', 'the run-now body only accepts idempotencyKey and reason', 400, { field: key.slice(0, 64) });
+        fail('schedules/invalid-input', 'the run-now body only accepts idempotencyKey and reason', 400);
       }
     }
     if (parsed.idempotencyKey !== undefined && typeof parsed.idempotencyKey !== 'string') {
@@ -81,6 +81,7 @@ export function createScheduleRunNowHandler({ schedules, actorFor, errorResponse
   }
   return async (c) => {
     try {
+      c.header('cache-control', 'no-store');
       const body = await parseScheduleRunNowRequest(c);
       if (typeof admitGate === 'function') {
         const blocked = await admitGate(c, body);
