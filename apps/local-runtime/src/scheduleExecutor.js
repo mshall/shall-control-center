@@ -29,7 +29,8 @@ import { randomUUID } from 'node:crypto';
 import { enumerateOccurrenceSlots, isRunNowOccurrenceId } from '../../../packages/shall-product/src/schedules.js';
 import { promptDestinationArchiveState } from '../../../packages/shall-product/src/promptDestinationArchive.js';
 import {
-  SCHEDULE_RUN_APPROVAL_CONSUMED_EVENT, scheduleRunApprovalConsumedState,
+  SCHEDULE_RUN_APPROVAL_CONSUMED_EVENT, SCHEDULE_GRID_RUN_APPROVAL_REQUESTED_EVENT,
+  scheduleRunApprovalConsumedState,
 } from '../../../packages/shall-product/src/scheduleApproval.js';
 
 export const SCHEDULE_EXECUTOR_COMMAND_PREFIX = 'schedule-executor:';
@@ -468,16 +469,20 @@ export class ScheduleExecutor {
         this.db.exec('COMMIT');
         return false;
       }
+      // A requires_approval run is eligible ONLY when a single-use owner
+      // approval covers THIS exact run and the approval plan still matches the
+      // CURRENT schedule snapshot and has not expired. A DB-level
+      // requires_approval=1 flag without that approval is never self-authorizing.
+      let needsGridApprovalConsumption = false;
       if (Number(run.requires_approval) === 1) {
-        // A requires_approval run is eligible ONLY when a single-use owner
-        // approval was consumed for THIS exact run (admission marker) and the
-        // approval plan still matches the CURRENT schedule snapshot and has not
-        // expired. A DB-level requires_approval=1 flag without that marker is
-        // never self-authorizing.
         const approvalState = scheduleRunApprovalConsumedState(this.db, run, schedule, nowMs);
         if (!approvalState.valid) {
-          if (approvalState.reason === 'not-consumed') { this.db.exec('COMMIT'); return false; }
-          if (approvalState.reason === 'approval-expired') {
+          if (approvalState.reason === 'not-consumed') {
+            // S-01: a grid-created run has no marker yet. Consumption is
+            // attempted below, immediately before the claim and AFTER the
+            // archive gate, so a deferred/archived run cannot burn an approval.
+            needsGridApprovalConsumption = true;
+          } else if (approvalState.reason === 'approval-expired') {
             // w742 F1: an approval that expired after admission cannot authorize
             // execution. Cancel the queued run once, with a fixed reason and
             // additive counter, and never materialize a prompt.
@@ -487,15 +492,16 @@ export class ScheduleExecutor {
             }, nowMs, summary)) summary.approvalExpiredCancelled += 1;
             this.db.exec('COMMIT');
             return false;
+          } else {
+            // A consumed approval whose binding no longer validates (schedule
+            // edited after admission, tampered approval row) must never execute.
+            if (this.#finish(run.id, {
+              status: 'cancelled',
+              error: 'schedule changed after approval; the consumed approval plan no longer matches',
+            }, nowMs, summary)) summary.approvalStaleCancelled += 1;
+            this.db.exec('COMMIT');
+            return false;
           }
-          // A consumed approval whose binding no longer validates (schedule
-          // edited after admission, tampered approval row) must never execute.
-          if (this.#finish(run.id, {
-            status: 'cancelled',
-            error: 'schedule changed after approval; the consumed approval plan no longer matches',
-          }, nowMs, summary)) summary.approvalStaleCancelled += 1;
-          this.db.exec('COMMIT');
-          return false;
         }
       } else if (schedule.action_safety !== 'safe') {
         // Defence in depth: an unflagged run on an external_write schedule is
@@ -514,6 +520,21 @@ export class ScheduleExecutor {
         summary.archivedDeferred += 1;
         this.db.exec('COMMIT');
         return false;
+      }
+
+      if (needsGridApprovalConsumption) {
+        // Consume the registered owner-approved plan bound to THIS exact run
+        // in the same BEGIN IMMEDIATE transaction as the claim + materialization
+        // below (and only after the archive gate). A rollback refunds the
+        // approval; a commit makes it single-use via the marker PRIMARY KEY.
+        if (typeof this.schedules.consumeQueuedRunApproval !== 'function') {
+          this.db.exec('COMMIT');
+          return false;
+        }
+        const consumed = this.schedules.consumeQueuedRunApproval({ runId: run.id, now: nowMs });
+        if (!consumed || consumed.consumed !== true) { this.db.exec('COMMIT'); return false; }
+        const approvalState = scheduleRunApprovalConsumedState(this.db, run, schedule, nowMs);
+        if (!approvalState.valid) { this.db.exec('COMMIT'); return false; }
       }
 
       const commandId = scheduleRunCommandId(run);
@@ -646,8 +667,18 @@ export class ScheduleExecutor {
           AND ((r.requires_approval = 0 AND s.action_safety = 'safe')
                OR (r.requires_approval = 1 AND EXISTS (
                      SELECT 1 FROM schedule_events e
-                     WHERE e.run_id = r.id AND e.type = ?)))
-        ORDER BY r.queued_at ASC, r.rowid ASC LIMIT ?`).all(nowIso, SCHEDULE_RUN_APPROVAL_CONSUMED_EVENT, limit);
+                     WHERE e.run_id = r.id AND e.type = ?))
+               OR (r.requires_approval = 1 AND EXISTS (
+                     SELECT 1 FROM schedule_events e
+                     JOIN approvals a ON a.id = json_extract(e.detail_json, '$.approvalId')
+                     WHERE e.run_id = r.id AND e.type = ?
+                       AND json_extract(e.detail_json, '$.mode') = 'grid_run'
+                       AND a.kind = 'schedule.run_now' AND a.scope = 'project' AND a.scope_id = s.project_id
+                       AND a.status = 'approved' AND a.requested_by = s.owner_user_id AND a.decided_by = s.owner_user_id
+                       AND a.expires_at > ? AND a.payload_hash = json_extract(e.detail_json, '$.approvalPayloadHash')
+                   )))
+        ORDER BY r.queued_at ASC, r.rowid ASC LIMIT ?`)
+        .all(nowIso, SCHEDULE_RUN_APPROVAL_CONSUMED_EVENT, SCHEDULE_GRID_RUN_APPROVAL_REQUESTED_EVENT, nowIso, limit);
       summary.queuedScanned = candidates.length;
       let kick = false;
       for (const candidate of candidates) {
