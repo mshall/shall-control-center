@@ -730,8 +730,8 @@ test('W653 static contract: exact key/schema, sealed catalog counts, scanner reu
 
   // Current v3-client identity + five-core copy (w678 VanthorRebrand pin aaf0c7c0…).
   const actualSha = createHash('sha256').update(CLIENT_BUFFER).digest('hex');
-  assert.equal(actualSha, '87ab60f9476e8d1cb3341d1707b63d30801a98cf31c996f803501ca1905efd69');
-  assert.equal(CLIENT_BUFFER.length, 2881701);
+  assert.equal(actualSha, '51a6a020a2ecd9c6c66cfbd62faa43c5aefcf007ee3ee336ab1fe5730bc262bf');
+  assert.equal(CLIENT_BUFFER.length, 2882080);
   assert.equal((CLIENT_TEXT.match(/\n/g) ?? []).length, 33954);
   assert.ok(CLIENT_TEXT.includes("const V7_QE_WIRED_CORE_IDS = ['evidenceGate', 'ownerReadinessReport', 'verificationDossier', 'permissionRehearsal', 'faultLab'];"));
   assert.ok(CLIENT_TEXT.includes('faultLab over the persisted v7.qualification.faultLab.v1 bundle'));
@@ -1011,13 +1011,26 @@ test('W653 static contract: exact key/schema, sealed catalog counts, scanner reu
   assert.equal(w743ApprovalReview.baseCommit, 'f94d7265a0d3d47f9635c19b4c4c5b5d98aa8cab');
   assert.deepEqual(w743ApprovalReview.changedPins, ['v3ClientSha256']);
   assert.equal(w743ApprovalReview.v3Client.beforeSha256, w741Copy.v3Client.afterSha256);
-  assert.equal(w743ApprovalReview.v3Client.afterSha256, actualSha);
-  assert.equal(w743ApprovalReview.v3Client.afterSha256, pin.pinnedInputs.v3ClientSha256);
+  assert.equal(w743ApprovalReview.v3Client.afterSha256, '87ab60f9476e8d1cb3341d1707b63d30801a98cf31c996f803501ca1905efd69');
   assert.equal(w743ApprovalReview.v3Client.beforeBytes, w741Copy.v3Client.bytes);
   assert.equal(w743ApprovalReview.v3Client.bytes, 2881701);
-  assert.equal(w743ApprovalReview.v3Client.bytes, CLIENT_BUFFER.length);
   assert.equal(w743ApprovalReview.v3Client.lines, 33954);
   assert.equal(w743ApprovalReview.noUiHookChanges, true);
+  // W678 w745 F6 owner-hardening pin at 95cc6838: the w743 block stays
+  // historical and this block carries the chain to the current v3-client pin.
+  const w745OwnerHardening = pin.pinRefreshW678W745OwnerHardening;
+  assert.equal(w745OwnerHardening.by, 'w678-current-pins-w745-owner-hardening');
+  assert.equal(w745OwnerHardening.task, 'CURRENT-PINS-UX');
+  assert.equal(w745OwnerHardening.baseCommit, '95cc6838a5d21436cca1c880e0bf0f54d6f39ede');
+  assert.deepEqual(w745OwnerHardening.changedPins, ['v3ClientSha256']);
+  assert.equal(w745OwnerHardening.v3Client.beforeSha256, w743ApprovalReview.v3Client.afterSha256);
+  assert.equal(w745OwnerHardening.v3Client.afterSha256, actualSha);
+  assert.equal(w745OwnerHardening.v3Client.afterSha256, pin.pinnedInputs.v3ClientSha256);
+  assert.equal(w745OwnerHardening.v3Client.beforeBytes, w743ApprovalReview.v3Client.bytes);
+  assert.equal(w745OwnerHardening.v3Client.bytes, 2882080);
+  assert.equal(w745OwnerHardening.v3Client.bytes, CLIENT_BUFFER.length);
+  assert.equal(w745OwnerHardening.v3Client.lines, 33954);
+  assert.equal(w745OwnerHardening.noUiHookChanges, true);
   assert.equal(w678Wave2.v3Client.beforeLines, 33954);
   assert.equal(w678Wave2.v3Client.lines, 33954);
   assert.equal(w678Wave2.v3Client.lines, (CLIENT_TEXT.match(/\n/g) ?? []).length);

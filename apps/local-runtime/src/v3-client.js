@@ -24151,7 +24151,7 @@ function v7SchedulesUiError(error, label) {
     return { kind: 'owner', status, code, message: 'Owner-only: sign in with the instance owner account to read or change schedules.' };
   }
   if (status === 403) {
-    return { kind: 'owner', status, code, message: 'Owner-only: this signed-in account is not the instance owner. Schedules require the owner account.' };
+    return { kind: 'owner', status, code, message: 'Owner-only: only the account that owns a schedule can change or run it. Other workspace/project members can read it; the schedule owner must make this change.' };
   }
   if (status === 404) {
     return { kind: 'unsupported', status, code, message: `${label} is not supported by this runtime (404). No schedule state is shown.` };
@@ -24418,9 +24418,9 @@ function settingsSchedulesBodyHtml() {
 }
 function settingsSchedulesHtml(filter = filterSettingsSections(settingsSearchQuery)) {
   return `<section class="card setting-card settings-v7-card" id="v3-settings-schedules" data-settings-card="schedules"${settingsPanelHiddenAttr('schedules', filter)} aria-labelledby="v3-settings-schedules-title">
-      <div class="v7-head"><div><h3 id="v3-settings-schedules-title">Schedules</h3><p class="muted small">Owner-only recurring schedules from the live runtime: create daily/weekly schedules, preview the next 3 dates without writing, pause/resume/skip, edit with an optimistic revision check, read history and soft-delete. The schedule API has no webhook field.</p></div></div>
+      <div class="v7-head"><div><h3 id="v3-settings-schedules-title">Schedules</h3><p class="muted small">Recurring schedules from the live runtime: create daily/weekly schedules, preview the next 3 dates without writing, pause/resume/skip, edit with an optimistic revision check, read history and soft-delete. Only a schedule's owning account can change it (owner-only; other members can read). The schedule API has no webhook field.</p></div></div>
       <p class="v7-owner-note muted small" data-schedules-executor-note="1"><strong>Execution is opt-in and OFF by default.</strong> The runtime's ScheduleExecutor ticks from the existing schedule timer only when <code>SHALL_SCHEDULE_EXECUTOR=1</code> (there is no UI toggle). When enabled, eligible safe queued runs become ordinary prompt runs, and approval-required manual runs with an explicit owner approval may proceed; unapproved <code>external_write</code> and approval-required runs stay queued. Nothing on this page sends an external write; an owner-approved external_write manual run can proceed when the executor is on.</p>
-      <p class="v7-owner-note muted small" data-schedules-owner-note="1"><strong>Owner-only.</strong> Only the instance owner can read or change schedules. Other signed-in accounts are shown the owner-only block and no request is sent once the account is identified as a non-owner; server 401/403 responses clear all schedule state.</p>
+      <p class="v7-owner-note muted small" data-schedules-owner-note="1"><strong>Owner-only changes.</strong> Only the schedule owner (ownerUserId === the signed-in user) can update, pause, resume, skip, delete or run a schedule; other workspace/project members can still read it and get 403 schedules/owner-only on any change. This Settings panel is restricted to the instance owner: other signed-in accounts see this block and send no schedule request; server 401/403 responses clear all schedule state.</p>
       <div id="v3-settings-schedules-body" class="v7-body" aria-live="polite">${settingsSchedulesBodyHtml()}</div>
     </section>`;
 }
@@ -24475,7 +24475,7 @@ async function loadSettingsSchedules(options = {}) {
   const ui = settingsSchedulesUi;
   if (!ownerOnlyUiAllowed()) {
     ui.loading = false; ui.loaded = true;
-    v7SchedulesApplyBlocked('This account is signed in but is not the instance owner. Schedules cannot be read or changed; no request was sent.');
+    v7SchedulesApplyBlocked('This account is signed in but is not the instance owner. This Settings panel is instance-owner-only and no request was sent; schedule changes are always restricted to the schedule owner.');
     paintSettingsSchedulesPanel();
     return false;
   }

@@ -2482,11 +2482,11 @@ export function createApp({
     }
 
     // ---- V6.6 B1 persistent schedules --------------------------------------
-    // Schedules have no w58 resource type of their own: access is derived from
-    // their owning workspace and (when project-bound) the project. List/create
-    // scope comes from the explicit query/body ids; by-id routes resolve the
-    // persisted row and authorize its project (or workspace). Preview is a
-    // read-only calculation over the requested scope. Nothing bypasses w58.
+    // Schedules have no w58 resource type of their own: read access is derived
+    // from the owning workspace/project. List/preview scope comes from the
+    // explicit query/body ids; by-id routes resolve the persisted row and
+    // authorize its project (or workspace) with read. Mutations are owner-only
+    // in ScheduleService (fixed 403 schedules/owner-only; non-members keep 404).
     if (path === '/api/v1/schedules' || path === '/api/v1/schedules/preview') {
       const preview = path === '/api/v1/schedules/preview';
       if (read) {
@@ -2524,13 +2524,13 @@ export function createApp({
       const sub = scheduleMatch[2] ?? '';
       const scheduleRow = db.prepare('SELECT id, workspace_id, project_id FROM schedules WHERE id = ?').get(scheduleId);
       if (!scheduleRow) return authGateDeny(c, 404, 'authz/not-found', 'schedule not found for this principal');
-      const action = read ? 'read'
-        : (method === 'DELETE' || sub === 'delete' ? 'delete' : 'write');
-      const target = scheduleRow.project_id != null
-        ? { type: 'project', id: scheduleRow.project_id, action }
-        : { type: 'workspace', id: scheduleRow.workspace_id, action };
+      // Route gate keeps the w58 action rule; an owner-only mutation is then re-checked in ScheduleService.
+      const action = read ? 'read' : (method === 'DELETE' || sub === 'delete' ? 'delete' : 'write');
+      const target = scheduleRow.project_id != null ? { type: 'project', id: scheduleRow.project_id, action } : { type: 'workspace', id: scheduleRow.workspace_id, action };
       const denied = authzRequire(c, ctx, target);
-      if (denied) return denied;
+      if (denied) return (!read && principalAuthz.check(ctx, { ...target, action: 'read' }).allowed === true) ? authGateDeny(c, 403, 'schedules/owner-only', 'only the schedule owner may change this schedule', { details: { scheduleId } }) : denied;
+      // A readable but non-writable non-owner gets the fixed 403 above; a writer is re-checked by
+      // ScheduleService owner_user_id for update/pause/resume/skip/delete (run-now/approval-request already do).
       return null;
     }
 
