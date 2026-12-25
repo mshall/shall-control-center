@@ -202,6 +202,14 @@ path.
 Final combined focused run on the committed tree (all seven files above plus
 `vanthor-packaging-identity.test.js`): **55 tests, 55 pass, 0 fail**.
 
+Cross-platform runs: the two pure source/model About tests are
+hardware-independent. On non-darwin the real Swift host build test (AppKit /
+WKWebView) and all 8 `VANTHOR DEPLOY` tests skip with explicit reasons, because
+the fixtures spawn `/usr/bin/plutil`, `codesign`, `defaults` and the macOS
+`open` bundle path; no assertion is changed or removed. A simulated non-darwin
+run (`process.platform` override via `--import`) reports **2 pass, 9 skipped,
+0 fail**; darwin reports **11 pass, 0 skipped, 0 fail**.
+
 Real staging integration (no install, no live app):
 
 ```bash

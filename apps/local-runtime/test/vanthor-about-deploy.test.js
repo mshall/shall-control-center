@@ -27,6 +27,13 @@ const DEV_APP_FILE = 'Shall Control Center Dev.app';
 const OLD_COMMIT = 'a'.repeat(40);
 const OLD_VERSION = '0.0.9';
 
+// The deploy tests drive a macOS toolchain (fixtures use /usr/bin/plutil,
+// codesign, defaults, lsregister and the `open` bundle path), and the real
+// Swift host build needs AppKit/WKWebView. Both skip cleanly on Linux; the
+// pure source/model About tests stay cross-platform.
+const MACOS_DEPLOY_SKIP = process.platform === 'darwin' ? false : 'macOS-only deploy tooling: fixtures use /usr/bin/plutil, codesign and macOS app bundles';
+const MACOS_NATIVE_BUILD_SKIP = process.platform === 'darwin' ? false : 'macOS-only native Swift host build (AppKit/WKWebView)';
+
 function run(command, args, options = {}) {
   const result = spawnSync(command, args, {
     encoding: 'utf8',
@@ -501,7 +508,7 @@ test('VANTHOR ABOUT: Development host transform keeps the About action and produ
   assert.ok(dev.text.includes('"Vanthor", "Vanthor Dev", "Vanthor Beta",'));
 });
 
-test('VANTHOR ABOUT: built Swift host renders app name, version/build, full+short commit, channel and falls back safely', () => {
+test('VANTHOR ABOUT: built Swift host renders app name, version/build, full+short commit, channel and falls back safely', { skip: MACOS_NATIVE_BUILD_SKIP }, () => {
   const tmp = mkdtempSync(join(tmpdir(), 'vanthor-about-native-'));
   try {
     const built = run('bash', [join(ROOT, 'scripts/build-macos-native-host.sh'), '--output', join(tmp, 'build')], { timeout: 300_000 });
@@ -566,7 +573,7 @@ test('VANTHOR ABOUT: built Swift host renders app name, version/build, full+shor
 // Deploy script static contract
 // ---------------------------------------------------------------------------
 
-test('VANTHOR DEPLOY: script parses, helper compiles, and required safe-deploy options are present', () => {
+test('VANTHOR DEPLOY: script parses, helper compiles, and required safe-deploy options are present', { skip: MACOS_DEPLOY_SKIP }, () => {
   const syntax = run('/bin/bash', ['-n', DEPLOY_SCRIPT]);
   assert.equal(syntax.status, 0, syntax.stderr);
   const helperSyntax = run(process.execPath, ['--check', DEPLOY_HELPER]);
@@ -609,7 +616,7 @@ test('VANTHOR DEPLOY: script parses, helper compiles, and required safe-deploy o
 // Deploy guards (fixture repos, fake bundles, loopback stub servers only)
 // ---------------------------------------------------------------------------
 
-test('VANTHOR DEPLOY: a dirty or untracked worktree is refused before build, stop or backup', async () => {
+test('VANTHOR DEPLOY: a dirty or untracked worktree is refused before build, stop or backup', { skip: MACOS_DEPLOY_SKIP }, async () => {
   const world = await makeWorld();
   try {
     const untracked = join(world.repo, 'apps/local-runtime/untracked-note.txt');
@@ -638,7 +645,7 @@ test('VANTHOR DEPLOY: a dirty or untracked worktree is refused before build, sto
   }
 });
 
-test('VANTHOR DEPLOY: local L4 evidence must contain the verified marker and name HEAD; --skip-l4-check warns loudly', async () => {
+test('VANTHOR DEPLOY: local L4 evidence must contain the verified marker and name HEAD; --skip-l4-check warns loudly', { skip: MACOS_DEPLOY_SKIP }, async () => {
   const world = await makeWorld();
   try {
     const noLog = deployResult(world, ['--dry-run']);
@@ -678,7 +685,7 @@ test('VANTHOR DEPLOY: local L4 evidence must contain the verified marker and nam
   }
 });
 
-test('VANTHOR DEPLOY: --dry-run writes nothing, signals nobody, and a running app refuses without --restart', async () => {
+test('VANTHOR DEPLOY: --dry-run writes nothing, signals nobody, and a running app refuses without --restart', { skip: MACOS_DEPLOY_SKIP }, async () => {
   let world = await makeWorld();
   try {
     const before = readFileSync(join(world.app, 'Contents/Resources/package-info.json'));
@@ -725,7 +732,7 @@ test('VANTHOR DEPLOY: --dry-run writes nothing, signals nobody, and a running ap
   }
 });
 
-test('VANTHOR DEPLOY: an active running prompt run refuses before build; queued/waiting are only reported', async () => {
+test('VANTHOR DEPLOY: an active running prompt run refuses before build; queued/waiting are only reported', { skip: MACOS_DEPLOY_SKIP }, async () => {
   const world = await makeWorld({
     rows: [
       { id: 'done', status: 'completed' },
@@ -763,7 +770,7 @@ test('VANTHOR DEPLOY: an active running prompt run refuses before build; queued/
   }
 });
 
-test('VANTHOR DEPLOY: a live child model process or a foreign app on the port refuses the deployment', async () => {
+test('VANTHOR DEPLOY: a live child model process or a foreign app on the port refuses the deployment', { skip: MACOS_DEPLOY_SKIP }, async () => {
   const world = await makeWorld({ running: true, startEnv: { FAKE_MODEL_CHILD: '1' } });
   try {
     const oldPid = JSON.parse(readFileSync(join(world.stateRoot, 'run/local-runtime.json'), 'utf8')).pid;
@@ -811,7 +818,7 @@ test('VANTHOR DEPLOY: a live child model process or a foreign app on the port re
   }
 });
 
-test('VANTHOR DEPLOY: verified deploy backs up, stops old via SIGTERM, swaps bundle, updates Dock, relaunches and checks health/title/commit', async () => {
+test('VANTHOR DEPLOY: verified deploy backs up, stops old via SIGTERM, swaps bundle, updates Dock, relaunches and checks health/title/commit', { skip: MACOS_DEPLOY_SKIP }, async () => {
   const world = await makeWorld({ running: true, rows: [{ id: 'done', status: 'completed' }, { id: 'q', status: 'queued' }] });
   try {
     const oldPid = JSON.parse(readFileSync(join(world.stateRoot, 'run/local-runtime.json'), 'utf8')).pid;
@@ -893,7 +900,7 @@ test('VANTHOR DEPLOY: verified deploy backs up, stops old via SIGTERM, swaps bun
   }
 });
 
-test('VANTHOR DEPLOY: failed health/title verification rolls back the old app, data and Dock, relaunches it, and keeps the failed build', async () => {
+test('VANTHOR DEPLOY: failed health/title verification rolls back the old app, data and Dock, relaunches it, and keeps the failed build', { skip: MACOS_DEPLOY_SKIP }, async () => {
   const world = await makeWorld({ running: true });
   try {
     const oldPid = JSON.parse(readFileSync(join(world.stateRoot, 'run/local-runtime.json'), 'utf8')).pid;
