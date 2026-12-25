@@ -582,8 +582,7 @@ export function createV7StopControlRuntime({
 
   // ------------------------------------------------------------------ owner operations
 
-  function status() {
-    expectHealthy();
+  function statusPayload() {
     const view = controller.getView();
     return {
       ...view,
@@ -598,6 +597,40 @@ export function createV7StopControlRuntime({
       integrity: { algorithm: 'sha256', tamperEvident: true },
       transport: { kind: 'scheduler.cancel', killsProcesses: false, signalsOsProcesses: false },
     };
+  }
+
+  function status() {
+    expectHealthy();
+    return statusPayload();
+  }
+
+  /**
+   * Strictly read-only health validation: the same fail-closed errors and codes
+   * as expectHealthy(), but it never installs or repairs stop_control_gates.
+   */
+  function expectHealthyReadOnly() {
+    const read = readRaw();
+    if (read.corrupt) {
+      failRuntime('stop_control/state_corrupt',
+        'the persisted stop-control state failed integrity validation; stop-control routes and admission fail closed', 503);
+    }
+    const snapshot = controller.snapshot();
+    if (!read.present) {
+      if (snapshot.revision !== 0) {
+        failRuntime('stop_control/state_corrupt', 'the persisted stop-control state is missing; fail closed', 503);
+      }
+      return;
+    }
+    if (read.doc.state.revision !== snapshot.revision
+      || stableStringify(read.doc.state) !== stableStringify(snapshot)) {
+      failRuntime('stop_control/state_corrupt', 'the persisted stop-control state diverged from the live ledger; fail closed', 503);
+    }
+  }
+
+  /** Same payload as status() behind a strictly read-only health validation. */
+  function statusReadOnly() {
+    expectHealthyReadOnly();
+    return statusPayload();
   }
 
   function snapshot() {
@@ -1056,6 +1089,7 @@ export function createV7StopControlRuntime({
     stateKey: V7_STOP_CONTROL_STATE_KEY,
     workerId: V7_STOP_CONTROL_WORKER_ID,
     status,
+    statusReadOnly,
     snapshot,
     requestStop,
     recordAck,

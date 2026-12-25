@@ -196,7 +196,7 @@ export function parseRoutingExplainQuery(query) {
 
   for (const [field, raw] of entries) {
     if (!QUERY_FIELD_SET.has(field)) {
-      fail('routing_explain/unknown_query_field', `unsupported query parameter: ${field.slice(0, 80)}`);
+      fail('routing_explain/unknown_query_field', 'unsupported query parameter');
     }
     if (seen.has(field)) {
       fail('routing_explain/duplicate_query_field', `${field} must not be repeated`);
