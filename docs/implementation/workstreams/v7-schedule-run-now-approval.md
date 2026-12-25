@@ -5,6 +5,7 @@
 **Timeline:** tree `tree-5b69afa374319480` · leaf `b1-durable` · this slice `B1-APPROVAL`
 **As of:** 2026-12-25 (Asia/Dubai), Node v24.15.0, macOS arm64
 **Commit:** the local commit containing this handoff (SHA reported by the worker)
+**Review fixes:** w742 F1–F5 applied for w743 (see §9); F6 documented only and not changed.
 
 Closes the w738 residual "no approval workflow for requires_approval": an owner can now
 request and decide an approval for one explicit schedule run-now intent, and `run-now`
@@ -76,6 +77,12 @@ observer, 404 cross-tenant), then `ScheduleService` re-checks owner + membership
   event); it never approves, queues, consumes, ticks or executes.
 * Decision: existing `POST /api/v1/approvals/:id/decide` (owner cookie/session, project
   `approve`). The approval is project-visible in `GET /api/v1/approvals` for the owner.
+  **w742 F2:** for `kind='schedule.run_now'` only the requester (the schedule owner) may decide.
+  `approvalCapability`/`canDecide` is false for any other account, and `decideApproval` refuses a
+  non-requester with **403 `approval/owner-only`** before any status, `decided_by`/`decided_at`
+  or audit write. The approval stays `pending` and can still be decided by the owner, then
+  consumed by one owner run-now. Other approval kinds are unchanged. Project `approve` remains
+  necessary but is not sufficient for schedule.run_now.
 
 ### `POST /api/v1/schedules/:id/run-now` (existing route, one new optional body field)
 
@@ -135,24 +142,46 @@ old approvals become stale (a new request is required after resume).
   `(requires_approval=0 AND action_safety='safe')` (unchanged) OR
   `(requires_approval=1 AND a run_now_approval_consumed marker exists for that run)`.
   Inside `#consumeQueued` a `requires_approval=1` run must pass
-  `scheduleRunApprovalConsumedState(db, run, schedule)`: kind/scope/project/owner/decider,
-  `status='approved'`, the marker's approval hash + revision == the CURRENT plan hash.
+  `scheduleRunApprovalConsumedState(db, run, schedule, nowMs)`: kind/scope/project/owner/decider,
+  `status='approved'`, **`expires_at > nowMs`**, the marker's approval hash + revision == the
+  CURRENT plan hash.
   A DB-injected `requires_approval=1` (or foreign marker) is not self-authorizing; a
   consumed approval whose plan no longer validates is **cancelled** (`approvalStaleCancelled`)
-  and never materialized. Approval expiry is enforced at consumption, not re-checked at
-  claim (a consumed single-use approval covers that one run). Failure retries remain
-  suppressed for `external_write` (existing `finishRun` rule) → no replay after a failed run.
+  and never materialized.
+  **w742 F1:** expiry is re-checked at claim (the `nowMs` argument is required, so a caller
+  cannot opt out by omission). An expired consumed approval cancels the queued run with the
+  fixed `run.error = 'schedule run approval expired before execution'` and the additive
+  `approvalExpiredCancelled` tick counter; `claimed` and `promptCreated` stay 0 and no prompt
+  or worker call happens. The approval stays consumed (expiry never refunds it). A same-key
+  replay is still 200 `idempotent:true` and shows the run's current status (`cancelled` after
+  the tick); it never re-queues or re-arms. A new admission key with the same approval is
+  409 `schedules/approval-consumed`.
+  Failure retries remain suppressed (w742 F4): `finishRun` suppresses retry when the CURRENT
+  schedule is `external_write` **or** `Number(run.requires_approval) === 1`. An owner-approved
+  external_write run that fails after the schedule is edited to safe therefore never inserts a
+  `requires_approval=0` retry run. The `retry_suppressed` event reason is `approval_required`
+  when the schedule is now safe (the existing `external_write` reason is unchanged).
+  **w742 F5:** `requestRunNowApproval` records content-free inbox context through the injected
+  `recordApprovalContext` (wired in `app.js` to Mission Control): an `approval.context` audit
+  row with `operationDetail` (`Schedule run-now · schedule <id> · revision <n>`) and a binding
+  of `scheduleId`, `revision`, `promptSha256`, `titleSha256`, `expiresAt`. `decorateApprovalRow`
+  renders `operationDetail`, `scheduleId` and `revision`; no raw prompt text or title is stored
+  or returned. The context is display-only, never an authorization input, and a recorder
+  failure cannot fail or change the approval request.
 * Delivery projection: `approval_required` is still reported for any
   `requires_approval=1`/external_write run WITHOUT a valid consumed approval; it is no
-  longer reported once a valid consumed approval + current plan matches. Vocabulary
+  longer reported once a valid consumed approval + current plan matches. **w742 F1:** validity
+  includes `expires_at > nowMs`, so a consumed approval that expires while the run is queued is
+  reported as `approval_required` again until the executor tick cancels the run. Vocabulary
   unchanged; no new blocker code.
 * No new outbound/network path: the approved run is materialized exactly like a safe
   schedule run into the ordinary `prompt_runs` queue (`ask`, existing scheduler gates).
 
 ## 6. Tests
 
-`node --test apps/local-runtime/test/v7-schedule-run-now-approval.test.js` → **9 pass / 0 fail**
-(~1.5 s). Temp SQLite through all migrations, real `createApp`/ScheduleService/
+`node --test apps/local-runtime/test/v7-schedule-run-now-approval.test.js` → w741: 9 pass /
+0 fail; after the w742 fixes (w743): **12 pass / 0 fail** (~1.5 s). Temp SQLite through all
+migrations, real `createApp`/ScheduleService/
 ScheduleExecutor, loopback IdP for auth, injected deterministic worker.
 
 1. Request → existing decide → run-now consumes once; approval payload/response content-free;
@@ -175,8 +204,10 @@ ScheduleExecutor, loopback IdP for auth, injected deterministic worker.
    same-key replays → all 200 idempotent, same run.
 7. Loopback IdP auth: signed-out 401 both routes, observer/engineer 403, cross-tenant 404,
    owner 201/decide 200/run-now 202, non-owner writer 403 `schedules/owner-only` and never
-   consumes; another account allowed to decide (org_admin) produces a `decided_by` mismatch
-   → 409 `schedules/approval-invalid`, not consumed.
+   consumes. **w742 F2 (updated):** an org_admin (project approve) who is not the schedule
+   owner gets 403 `approval/owner-only` at decide, the row stays pending with no decider/
+   timestamp, its GET approvals row has `canDecide:false`, and the owner then decides 200
+   and consumes the untouched approval with one 202 run-now.
 8. Executor opt-in tick consumes an approved run once into one prompt, worker called once,
    later ticks create nothing; a post-admission schedule edit → `claimed:0`,
    `approvalStaleCancelled:1`, run cancelled, no prompt/worker; delivery loses
@@ -184,6 +215,17 @@ ScheduleExecutor, loopback IdP for auth, injected deterministic worker.
 9. Static wiring: one new POST route, zero GET, app.js `16374` lines, `approvalService:
    approvals`, requestRunNowApproval has no tick/kick/fetch/prompt_runs/dispatch SQL and
    calls `this.approvalService.request`.
+10. **w742 F1:** a consumed approval that expires while the run is queued is reported
+    `approval_required` by delivery, then cancelled at the next executor tick with
+    `approvalExpiredCancelled:1`, `claimed:0`, `promptCreated:0`, no prompt/worker; same-key
+    replay stays 200 idempotent and shows `cancelled`, a new key is 409 approval-consumed.
+11. **w742 F4:** an approved external_write run that fails after the schedule is edited to
+    safe produces no `requires_approval=0` retry run; `retry_suppressed` reason is
+    `approval_required`, no prompt/worker on the next tick.
+12. **w742 F5:** `GET /api/v1/approvals` renders content-free schedule context
+    (`contextRecorded:true`, `scheduleId`, `revision:1`, `operationDetail`, binding hashes/
+    expiresAt) and contains no raw prompt or title sentinel; the approval.context audit row
+    is stored and `canDecide` is still true for the owner.
 
 Related suites re-run on the change (all pass):
 - `v66-schedules.test.js`, `v7-schedule-executor.test.js`,
@@ -239,8 +281,19 @@ branch; no pin/R01 file was edited here.
   `audit_events`). `GET /api/v1/approvals?status=approved` still lists a consumed approval.
   Rejection/expiry/invalidated decisions keep their existing terminal semantics.
 - Approval rows are `scope='project'`; a schedule owner must hold project `approve` to
-  decide through the existing route (instance owner/org_owner does). Any different decider
-  is refused at run-now (`schedules/approval-invalid`), never consumed.
+  decide through the existing route (instance owner/org_owner does). Since w742 F2 a
+  different decider is refused at decide with 403 `approval/owner-only` before any state
+  change and `canDecide` is false for that account; other approval kinds are unchanged.
+  If such a decision were persisted directly, run-now still refuses it
+  (`schedules/approval-invalid`), never consumed.
+- **F6 pre-existing residual — NOT changed in w743:** schedule mutation routes
+  (PATCH/update, pause, resume, skip, delete) authorize by project/workspace `write` (or
+  `delete`) through the central route gate and `ScheduleService.#accessible`; they do not
+  require the actor to be `owner_user_id`. A non-owner project writer can therefore edit or
+  pause another owner's schedule today. This predates PR #65 and is not introduced by the
+  approval-gated run-now path; it was deliberately left unchanged in this minimal fix set.
+  Follow-up: decide and enforce the intended schedule-owner-only mutation rule (including
+  what a project writer may legitimately do) in a separate change with its own tests.
 - Executor remains default OFF (no new flag); enabling it is the existing owner opt-in.
   With it ON, approved manual external_write runs now materialize like safe runs. No new
   outbound/network capability was added; the prompt is the same ask-mode prompt as a safe
@@ -249,3 +302,75 @@ branch; no pin/R01 file was edited here.
   stress/load measurement. Concurrency test is in-process `Promise.all`.
 - No full local suite / full L4 / UI live Chrome run. No push/PR/merge/fetch/gh/Kiorly/
   credentials/Keychain/live data/deploy/network operations were performed.
+
+## 9. w742 independent-review fixes (w743, local-only)
+
+**Branch:** `swarm/approval-review-fixes` · **Base:** `ad46add32aadd528d6edb1d0c8a0e4e848456fee`
+· **Worktree:** `.worktrees/worker-743-approval-fixes` · **Timeline:** tree
+`tree-5b69afa374319480` / task APPROVAL-REVIEW-FIXES. F1–F5 fixed minimally; F6 documented
+only. No push/PR/merge/fetch/gh/network/Kiorly/credentials/Keychain/live data/spend, no full
+L4, and no pin/R01 edit.
+
+| # | Finding | Minimal fix |
+|---|---|---|
+| F1 | Approval TTL not rechecked after admission | `scheduleRunApprovalConsumedState(db, run, schedule, nowMs)` now requires a finite `nowMs` and rejects `status='expired'` or `expires_at <= nowMs` as `approval-expired`; `delivery()` and `#consumeQueued` pass their injected clock. At claim the expired consumed run is cancelled with fixed `run.error='schedule run approval expired before execution'`, additive tick counter `approvalExpiredCancelled`, `claimed:0`, `promptCreated:0`, no prompt/worker. Same-key replay stays 200 `idempotent:true` showing `cancelled`; a new key is 409 `schedules/approval-consumed`. Expiry never refunds consumption. Delivery reports `approval_required` again for an expired consumed run until that tick cancels it (vocabulary unchanged, no new blocker code). |
+| F2 | Non-owner project approver could burn a schedule.run_now approval | `approvalCapability` returns `canDecide:false` for a non-requester (`ctx.principal.userId !== row.requested_by`); GET approvals/Mission Control/morning-report rows reflect it. `decideApproval` returns **403 `approval/owner-only`** before any status/expiry/digest/audit write, so the approval stays pending and usable. Only `kind='schedule.run_now'` is affected; the owner then decides 200 and one run-now 202 succeeds. Test 7 updated accordingly. |
+| F3 | Schedules copy/test stale claims + body error micro-nit | `v3-client.js` settings note: `Nothing on this page sends an external write; an owner-approved external_write manual run can proceed when the executor is on.` `HELP_EXTRA_ENTRIES['schedules.executor']` EN+AR now say unapproved external_write stays queued and an owner-approved manual run with an explicit approvalId can proceed when the executor is on. H03 copy assertions now require the `unapproved` wording and the new sentence and reject the old sentence. `parseScheduleRunNowRequest` unknown-field message and header comment include `approvalId`. No pin edited. |
+| F4 | Retry suppression keyed only on mutable `schedule.action_safety` | `finishRun` suppresses retry when `schedule.action_safety === 'external_write'` **or** `Number(run.requires_approval) === 1`; when the schedule was edited to safe the `retry_suppressed` reason is `approval_required` (existing `external_write` reason unchanged). No `requires_approval=0` retry run is inserted for an approved run that fails after the edit. |
+| F5 | Approval inbox blind to schedule/run context | New optional `ScheduleService` option `recordApprovalContext`, wired in `app.js` (same line, line budget 16374) to `missionControlUseCases.recordApprovalContext`. `requestRunNowApproval` records one content-free `approval.context` audit row: `operationDetail='Schedule run-now · schedule <id> · revision <n>'`, binding `{scheduleId, revision, promptSha256, titleSha256, expiresAt}`; no raw prompt/title. `decorateApprovalRow` exposes `operationDetail`, `scheduleId`, `revision` (also added to the v7 mission/morning display). Recorder failure is swallowed; context is display-only. |
+| F6 | Pre-existing project-writer schedule mutation authz | **Not changed** (out of this minimal fix set): schedule PATCH/pause/resume/skip/delete still authorize by project/workspace `write`/`delete` and `#accessible`, not by `owner_user_id`. Documented in §8 as a pre-existing residual and separate follow-up. |
+
+**Focused verification (w743, local):**
+- `node --test apps/local-runtime/test/v7-schedule-run-now-approval.test.js` → **12 pass / 0 fail**
+  (w741 9 tests, updated F2 test 7, new F1/F4/F5 tests).
+- Core schedule/approval suites (`v66-schedules`, `v7-schedule-executor`,
+  `v7-schedules-delivery-projection`, `v7-schedules-executor-independent`,
+  `v7-schedules-defect-fixes`, `v7-schedules-history-pagination`, `v7-schedule-run-now`,
+  `v7-approvals`) → **79 pass / 0 fail**.
+- Mission Control / approval UI (`v7-p002-mission-extraction`, `v7-mission-notification-plan`,
+  `v7-mission-ui`, `v7-approvals-ui`, `missionControl.test.js`,
+  `missionControlNotificationPlan.test.js`) → **52 pass / 0 fail**.
+- Security/boundary (`v10-w740-review-fixes`, `v7-p003-egress-approval-consume-once`,
+  `v64-security-matrix`, `v7-boundary-sink-coverage`, `v7-boundary-independent-validation`,
+  `v10-r02-restore-reapproval`) → **55 pass / 0 fail**.
+- `v7-schedules-ui.test.js`, `v64-spec-approval.test.js` → **10 pass / 0 fail**.
+- `v7-p003-egress-consume-once-validation.test.js` → 8 pass / 1 env-only fail (same
+  pre-existing temp-tree `@shall/*` resolution limitation documented in §6).
+- H03/UI-copy group (`v10-h03-ui-copy-accuracy` 6/6 pass; `v10-h03-help-reaudit`,
+  `v10-help-ui-wire`, `v10-help-new-ui-triggers`, `v10-h08-help-ui-inventory`,
+  `v10-h08-help-ui-inventory-validation`) → 49 tests: **44 pass / 2 fail / 3 skipped**; both
+  failures are expected v3-client sha pins (`v10-h08-help-ui-inventory-validation` 1,
+  `v10-help-new-ui-triggers` 1).
+- Help hooks/pin group (`v10-help-hooks-expansion`, `v10-help-hooks-remaining`,
+  `v10-help-pwr-v145-independent`) → **27 pass / 3 fail / 2 skipped**; all 3 failures are
+  expected identity/sha pins caused by the app.js and v3-client edits.
+- Known app.js pin suites (`v10-r01-real-source-manifest`, `v10-r05-additional-fault-evidence`,
+  `v10-r05-watchdog-quota-validation`, `v7-help-pwr-v144`, `v7-p010-release-runtime-build-observation-validation`,
+  `v7-p108-project-graph-route-wired-validation`) → 65 tests: **57 pass / 8 fail** (expected
+  app.js bytes/sha/line-pin updates; line-budget assertions still pass).
+- `node --check` on all changed JS files: OK. `git diff --check`: clean. `node scripts/secret-scan.mjs`: PASSED (0 findings; see commit report).
+- No full local suite / full L4 / live Chrome run.
+
+**Stats after w743 (before → after):**
+
+| File | Lines | Bytes | sha256 before → after |
+|---|---|---|---|
+| `apps/local-runtime/src/app.js` | 16374 → 16374 | 1,013,945 → 1,014,068 (+123) | `b8f1520ffb13b2406f558b1f4c03097f9b1766f8672a614fbcb86c12cc0af8c1` → `93b3e5001cc4b650ac5f30221debe24b5445794d96e1500505a114d1e1af0480` |
+| `apps/local-runtime/src/v3-client.js` | 33954 → 33954 | 2,881,330 → 2,881,701 (+371) | `a55b41a22240e7d5bfea8161184dcd87da835bc9330cc0cc63ab054234ae35d0` → `87ab60f9476e8d1cb3341d1707b63d30801a98cf31c996f803501ca1905efd69` |
+
+**Expected pin failures (13 tests across 9 files; no pin/R01 edited here):**
+
+| File | Failing tests |
+|---|---|
+| `v10-help-pwr-v145-independent.test.js` | 3 |
+| `v10-h08-help-ui-inventory-validation.test.js` | 1 |
+| `v10-help-new-ui-triggers.test.js` | 1 |
+| `v10-r01-real-source-manifest.test.js` | 1 |
+| `v10-r05-additional-fault-evidence.test.js` | 1 |
+| `v10-r05-watchdog-quota-validation.test.js` | 1 |
+| `v7-help-pwr-v144.test.js` | 2 |
+| `v7-p010-release-runtime-build-observation-validation.test.js` | 1 |
+| `v7-p108-project-graph-route-wired-validation.test.js` | 2 |
+
+These are the normal app.js bytes/sha + v3-client sha/help identity pin refreshes for w678;
+all non-pin assertions in those files that ran still pass.

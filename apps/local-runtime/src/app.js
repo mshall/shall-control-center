@@ -1096,7 +1096,7 @@ export function createApp({
   // shares are admitted through the same default-off adapter as goals.
   const schedules = new ScheduleService(db, {
     clock: typeof scheduleNow === 'function' ? scheduleNow : undefined,
-    lateGraceMs: scheduleLateGraceMs, approvalService: approvals,
+    lateGraceMs: scheduleLateGraceMs, approvalService: approvals, recordApprovalContext: (approval, body, binding) => missionControlUseCases.recordApprovalContext(approval, body, binding),
     authorizeSharedActor: (input) => goalSharedActorAccess(input),
   });
   // Register the fresh bootstrap workspace as its organization's explicit

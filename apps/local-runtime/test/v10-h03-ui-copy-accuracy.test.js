@@ -79,10 +79,11 @@ function assertNoStaleScheduleClaim(source) {
     'a queued run stays queued',
     'The API has no executor',
     'recurring automations are not claimed yet',
+    'Nothing here sends an external write',
   ]) assert.equal(source.includes(stale), false, `stale schedule claim removed: ${stale}`);
 }
 
-test('F-001 rendered Schedules card: opt-in ScheduleExecutor, default OFF, no UI toggle, approval runs stay queued', () => {
+test('F-001 rendered Schedules card: opt-in ScheduleExecutor, default OFF, no UI toggle, unapproved runs stay queued, owner-approved manual runs may proceed', () => {
   const context = createClientVm();
   const card = context.settingsSchedulesHtml();
   for (const needle of [
@@ -94,7 +95,8 @@ test('F-001 rendered Schedules card: opt-in ScheduleExecutor, default OFF, no UI
     'there is no UI toggle',
     'eligible safe queued runs',
     'external_write',
-    'approval-required runs stay queued',
+    'unapproved <code>external_write</code> and approval-required runs stay queued',
+    'Nothing on this page sends an external write; an owner-approved external_write manual run can proceed when the executor is on.',
     'no webhook field',
   ]) assert.ok(card.includes(needle), `Schedules card states: ${needle}`);
 
@@ -108,7 +110,7 @@ test('F-001 rendered Schedules card: opt-in ScheduleExecutor, default OFF, no UI
   const body = context.settingsSchedulesBodyHtml();
   assert.ok(body.includes('The ScheduleExecutor is opt-in and OFF by default'));
   assert.ok(body.includes('no UI toggle'));
-  assert.ok(body.includes('external_write and approval-required runs stay queued'));
+  assert.ok(body.includes('unapproved external_write and approval-required runs stay queued'));
 
   // Empty runs history no longer claims the runtime never executes schedule runs.
   ui.historyId = 'sched_1';
@@ -116,8 +118,15 @@ test('F-001 rendered Schedules card: opt-in ScheduleExecutor, default OFF, no UI
   const history = context.v7SchedulesHistoryPanelHtml();
   assert.ok(history.includes('data-schedules-history-runs-empty="1"'));
   assert.ok(history.includes('opt-in ScheduleExecutor is enabled'));
-  assert.ok(history.includes('external_write and approval-required runs stay queued'));
+  assert.ok(history.includes('unapproved external_write and approval-required runs stay queued'));
   assert.equal(history.includes('does not execute schedule runs'), false);
+
+  // The schedules.executor contextual help answer must not claim every
+  // external_write run waits when an owner-approved manual run may proceed.
+  const executorHelp = binding(context, 'HELP_EXTRA_ENTRIES["schedules.executor"].en.answer');
+  assert.ok(executorHelp.includes('unapproved external_write stays queued for approval'));
+  assert.ok(executorHelp.includes('An owner-approved manual run with an explicit approvalId can proceed once the executor is on.'));
+  assert.equal(executorHelp.includes('; external_write stays queued for approval.'), false);
 
   assertNoStaleScheduleClaim(CLIENT);
   // The Automations empty state points at the real recurring-schedules surface.

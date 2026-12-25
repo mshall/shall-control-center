@@ -98,8 +98,9 @@ export function scheduleRunApprovalPlan(schedule) {
 /**
  * Validate one approval row against the CURRENT schedule snapshot.
  * Returns null when it may authorize exactly this run-now, otherwise a fixed
- * `{ code, message }` refusal. Pure; the caller checks consumption and expiry
- * time source (nowMs is the ScheduleService's injected clock).
+ * `{ code, message }` refusal. Pure; nowMs is the ScheduleService's injected
+ * clock. The same expiry rule is re-applied at claim and by the delivery
+ * projection through scheduleRunApprovalConsumedState (w742 F1).
  */
 export function scheduleRunApprovalRefusal(approval, schedule, nowMs) {
   const invalid = () => ({
@@ -128,19 +129,23 @@ export function scheduleRunApprovalRefusal(approval, schedule, nowMs) {
 
 /**
  * Read-only: is the queued run covered by exactly one consumed owner approval
- * whose plan still matches the CURRENT schedule snapshot?
+ * whose plan still matches the CURRENT schedule snapshot AND whose expires_at
+ * is strictly after `nowMs`?
  *
  * The consumption row is `schedule_events(type='run_now_approval_consumed')`
  * for this run. It is created only by ScheduleService.runNow inside the same
  * transaction as the queued run; a missing/mismatched marker means the run is
- * NOT approved. Approval expiry is deliberately not re-checked here: expiry
- * (and every binding rule) is enforced when the approval is consumed; once
- * consumed, the run carries that single-use approval.
+ * NOT approved. Expiry is re-checked here on every read (w742 F1): a consumed
+ * approval that has expired is no longer authorization, so the delivery
+ * projection stops counting it as settled and the executor cancels the queued
+ * run without materializing a prompt. `nowMs` is required so no caller can opt
+ * out of the expiry check by omission.
  *
  * Never writes; returns {valid:false, reason} on any inconsistency.
  */
-export function scheduleRunApprovalConsumedState(db, run, schedule) {
+export function scheduleRunApprovalConsumedState(db, run, schedule, nowMs) {
   const no = (reason) => ({ valid: false, reason });
+  if (!Number.isFinite(nowMs)) return no('clock-missing');
   if (!run || !schedule) return no('missing-run-or-schedule');
   if (!run.id || run.schedule_id !== schedule.id) return no('run-schedule-mismatch');
   let marker;
@@ -165,6 +170,10 @@ export function scheduleRunApprovalConsumedState(db, run, schedule) {
     || approval.scope_id !== schedule.project_id) return no('approval-target-mismatch');
   if (approval.requested_by !== schedule.owner_user_id || approval.decided_by !== schedule.owner_user_id) {
     return no('approval-owner-mismatch');
+  }
+  const expiresMs = typeof approval.expires_at === 'string' ? Date.parse(approval.expires_at) : NaN;
+  if (approval.status === 'expired' || !Number.isFinite(expiresMs) || expiresMs <= nowMs) {
+    return no('approval-expired');
   }
   if (approval.status !== 'approved') return no('approval-not-approved');
   const payloadHash = scheduleRunApprovalPayloadHash(schedule);
