@@ -80,10 +80,18 @@ function initRepo(label) {
   return { dir, baseSha: git(dir, ['rev-parse', 'HEAD']), cleanup: () => rmSync(dir, { recursive: true, force: true }) };
 }
 
+// Default candidate file written by addCandidateCommit. The path is
+// case-sensitive: on Linux CI `A.txt` and `a.txt` are different files, while
+// macOS APFS would silently resolve the wrong case. Assertions must use this
+// helper (or an explicit `files` map) instead of retyping the path.
+function candidateFile(id) {
+  return `${id}.txt`;
+}
+
 function addCandidateCommit(repo, id, { files, message } = {}) {
   const branch = `feat/${id}`;
   git(repo.dir, ['checkout', '--quiet', '-b', branch, repo.baseSha]);
-  for (const [name, content] of Object.entries(files ?? { [`${id}.txt`]: `candidate ${id}\n` })) {
+  for (const [name, content] of Object.entries(files ?? { [candidateFile(id)]: `candidate ${id}\n` })) {
     writeFileSync(join(repo.dir, name), content);
   }
   git(repo.dir, ['add', '-A']);
@@ -274,6 +282,11 @@ async function runTrain(repo, candidates, overrides = {}) {
 function assertWorktreesClean(repo) {
   assert.equal(worktreeCount(repo.dir), 1, 'no leftover disposable worktrees');
   assert.equal(git(repo.dir, ['status', '--porcelain']), '', 'workspace is clean');
+  assert.equal(
+    git(repo.dir, ['rev-parse', 'HEAD']),
+    git(repo.dir, ['rev-parse', 'main']),
+    'checked-out worktree HEAD still equals the target ref (no update-ref/worktree drift)',
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -393,9 +406,15 @@ test('real git: dependency order is honoured and an unmet dependency defers with
     && entry.reasons.some((reason) => reason.code === 'dependency_unmet')));
   assert.equal(existsSync(join(repo.dir, 'd.txt')), false, 'unmet dependency candidate was not merged');
   assert.equal(git(repo.dir, ['rev-parse', 'feat/D']), candidates[3].commitSha, 'deferred commit stays on its own branch');
-  assert.equal(readFileSync(join(repo.dir, 'a.txt'), 'utf8'), 'candidate A\n');
-  assert.equal(readFileSync(join(repo.dir, 'b.txt'), 'utf8'), 'candidate B\n');
-  assert.equal(readFileSync(join(repo.dir, 'c.txt'), 'utf8'), 'candidate C\n');
+  assert.equal(git(repo.dir, ['rev-parse', 'main']), result.tipShaAfter, 'target ref equals the merged train tip');
+  assert.deepEqual(
+    git(repo.dir, ['ls-tree', '--name-only', 'main']).split('\n').sort(),
+    [candidateFile('A'), candidateFile('B'), candidateFile('C'), 'README.md', 'feature.mjs', 'shared.txt'],
+    'merged tree stores the exact-case candidate paths the helper wrote (Linux is case-sensitive)',
+  );
+  assert.equal(readFileSync(join(repo.dir, candidateFile('A')), 'utf8'), 'candidate A\n');
+  assert.equal(readFileSync(join(repo.dir, candidateFile('B')), 'utf8'), 'candidate B\n');
+  assert.equal(readFileSync(join(repo.dir, candidateFile('C')), 'utf8'), 'candidate C\n');
   assertWorktreesClean(repo);
 });
 
@@ -471,7 +490,7 @@ test('real git: an ineligible candidate is deferred and never blocks unrelated e
   assert.ok(result.deferred.some((entry) => entry.candidateId === 'N'
     && entry.reasons.some((reason) => reason.code === 'not_reviewed')));
   assert.equal(existsSync(join(repo.dir, 'N.txt')), false);
-  assert.equal(readFileSync(join(repo.dir, 'A.txt'), 'utf8'), 'candidate A\n');
+  assert.equal(readFileSync(join(repo.dir, candidateFile('A')), 'utf8'), 'candidate A\n');
   assertWorktreesClean(repo);
 });
 
@@ -571,11 +590,17 @@ test('real git: CI failure on one candidate isolates it, preserves failure evide
   assert.ok(mergedAttempts.every((attempt) => attempt.gateDecision.decision === 'pass'));
   assert.equal(git(repo.dir, ['rev-parse', 'main']), mergedAttempts[1].mergedSha);
   assert.equal(git(repo.dir, ['rev-parse', 'main~2']), repo.baseSha);
+  assert.equal(result.tipShaAfter, mergedAttempts[1].mergedSha);
+  assert.deepEqual(
+    git(repo.dir, ['ls-tree', '--name-only', 'main']).split('\n').sort(),
+    [candidateFile('A'), candidateFile('C'), 'README.md', 'feature.mjs', 'shared.txt'],
+    'merged tree contains only the passing candidates with their exact-case paths',
+  );
 
   // Failing change is NOT on main and its branch commit survives untouched.
   assert.equal(existsSync(join(repo.dir, 'b.txt')), false);
-  assert.equal(readFileSync(join(repo.dir, 'a.txt'), 'utf8'), 'candidate A\n');
-  assert.equal(readFileSync(join(repo.dir, 'c.txt'), 'utf8'), 'candidate C\n');
+  assert.equal(readFileSync(join(repo.dir, candidateFile('A')), 'utf8'), 'candidate A\n');
+  assert.equal(readFileSync(join(repo.dir, candidateFile('C')), 'utf8'), 'candidate C\n');
   assert.equal(git(repo.dir, ['rev-parse', 'feat/B']), candidates[1].commitSha);
   assertWorktreesClean(repo);
 
@@ -653,7 +678,7 @@ test('real git: transient CI failure exhausts bounded retries and isolates the c
   assert.equal(isolated.ciAttempts[2].retryReason, 'transient_retry_limit_reached');
   assert.equal(gateCalls.length, 0, 'no gate evaluation without a CI pass');
   assert.equal(git(repo.dir, ['rev-parse', 'main']), repo.baseSha, 'target untouched');
-  assert.equal(existsSync(join(repo.dir, 'B.txt')), false);
+  assert.equal(existsSync(join(repo.dir, candidateFile('B'))), false);
   assertWorktreesClean(repo);
 });
 
@@ -736,7 +761,7 @@ test('real git: target moving before the ref update rejects the stale candidate 
   assert.equal(git(repo.dir, ['rev-parse', 'main~1']), racedTip, 'owner commit preserved as the parent');
   assert.equal(git(repo.dir, ['rev-parse', 'main~2']), repo.baseSha);
   assert.equal(readFileSync(join(repo.dir, 'owner-race.txt'), 'utf8'), 'owner race change\n');
-  assert.equal(readFileSync(join(repo.dir, 'A.txt'), 'utf8'), 'candidate A\n');
+  assert.equal(readFileSync(join(repo.dir, candidateFile('A')), 'utf8'), 'candidate A\n');
   assert.equal(git(repo.dir, ['rev-list', '--count', `${repo.baseSha}..main`]), '2', 'owner commit + one rebuilt candidate commit');
   assert.equal(gate.calls.length, 2);
   assert.equal(gate.calls[0].commitSha, stale.commitSha);
@@ -797,7 +822,7 @@ test('real git: target moving during CI rejects the stale candidate at the gate 
   assert.equal(result.tipShaAfter, fresh.gateDecision.binding.commitSha);
   assert.equal(git(repo.dir, ['rev-parse', 'main~1']), racedTip);
   assert.equal(readFileSync(join(repo.dir, 'owner-race-ci.txt'), 'utf8'), 'owner race during CI\n');
-  assert.equal(readFileSync(join(repo.dir, 'A.txt'), 'utf8'), 'candidate A\n');
+  assert.equal(readFileSync(join(repo.dir, candidateFile('A')), 'utf8'), 'candidate A\n');
   assert.equal(gate.calls.length, 2);
   assert.equal(gate.calls[0].baseSha, repo.baseSha);
   assert.equal(gate.calls[1].baseSha, racedTip);
@@ -882,7 +907,7 @@ test('real git: evidence bound to the wrong candidate SHA is rejected — nothin
   assert.ok(isolated.evidenceSet.length === 2, 'rejected evidence records are preserved on the isolation record');
   assert.equal(isolated.ciResult.status, 'pass');
   assert.equal(git(repo.dir, ['rev-parse', 'main']), repo.baseSha, 'no ref movement without a gate pass');
-  assert.equal(existsSync(join(repo.dir, 'A.txt')), false);
+  assert.equal(existsSync(join(repo.dir, candidateFile('A'))), false);
   assert.equal(git(repo.dir, ['rev-parse', 'feat/A']), aSha);
   assert.equal(gate.calls.length, 1);
   assert.notEqual(gate.calls[0].commitSha, aSha, 'the composed commit differs from the source commit');
@@ -913,7 +938,7 @@ test('real git: a candidate whose declared tree hash does not match git is rejec
   assert.equal(result.isolated[0].commitSha, null, 'nothing was composed for a mismatched candidate');
   assert.equal(result.attempts[0].mismatch.candidateId, 'A');
   assert.equal(git(repo.dir, ['rev-parse', 'main']), repo.baseSha);
-  assert.equal(existsSync(join(repo.dir, 'A.txt')), false);
+  assert.equal(existsSync(join(repo.dir, candidateFile('A'))), false);
   assertWorktreesClean(repo);
 });
 
@@ -1011,7 +1036,7 @@ test('real git: a dirty target worktree blocks the merge, preserves owner edits 
   assert.equal(gateCalls.length, 1);
   assert.equal(git(repo.dir, ['rev-parse', 'main']), repo.baseSha, 'target ref untouched');
   assert.equal(readFileSync(join(repo.dir, 'README.md'), 'utf8'), 'owner is editing this\n', 'owner uncommitted file preserved byte-for-byte');
-  assert.equal(existsSync(join(repo.dir, 'A.txt')), false);
+  assert.equal(existsSync(join(repo.dir, candidateFile('A'))), false);
   assert.match(git(repo.dir, ['status', '--porcelain']), /README\.md/);
   assert.equal(worktreeCount(repo.dir), 1, 'disposable train worktree cleaned up');
   assert.equal(existsSync(result.attempts[0].workspacePath), false);
