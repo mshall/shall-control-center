@@ -879,18 +879,18 @@ export function createApp({
   // Test seam for the real proactive-webhook remote adapter only; when null
   // the guarded global fetch is used. Never supplied by an HTTP request.
   v7EgressWebhookFetch = null,
-  // V7.1 P0-03 unified execution policy runtime. OPT-IN and DEFAULT OFF:
-  // SHALL_V7_EXECUTION_POLICY=1 (or this option) enforces the merged pure
-  // executionPolicy core at prompt admission and again immediately before
-  // dispatch/retry; an owner write through /api/v1/v7/policy/* also activates
-  // the persisted state. Default OFF keeps every existing flow unchanged.
-  v7ExecutionPolicy = process.env.SHALL_V7_EXECUTION_POLICY === '1',
-  // V7.1 P0-02 execution boundary facade. OPT-IN and DEFAULT OFF: when ON the
-  // three component runtimes are activated and driven through ONE facade
-  // (policy -> spending -> egress) with one effective classification snapshot
-  // and one decision per phase. With it OFF every existing flow/flag is
-  // unchanged. See docs/implementation/workstreams/v7-execution-boundary-facade.md.
-  v7BoundaryFacade = process.env.SHALL_V7_BOUNDARY_FACADE === '1',
+  // IMM-03 unified execution policy runtime: DEFAULT ON. The merged pure
+  // executionPolicy core is enforced at prompt admission and again immediately
+  // before dispatch/retry (and mobile); explicit opt-out SHALL_V7_EXECUTION_POLICY=0
+  // (or this option false) restores the legacy transparent flow; an owner write
+  // through /api/v1/v7/policy/* also activates the persisted state.
+  v7ExecutionPolicy = !['0', 'false', 'off'].includes(String(process.env.SHALL_V7_EXECUTION_POLICY ?? '').trim().toLowerCase()),
+  // IMM-03 execution boundary facade: DEFAULT ON (policy layer). Optional egress
+  // and unified-spending layers stay opt-in; explicit SHALL_V7_BOUNDARY_FACADE=1
+  // (or this option true) keeps the legacy all-three-runtimes meaning
+  // (policy -> spending -> egress). Default-on uses the same ONE facade, one
+  // classification snapshot, one decision per phase: docs/implementation/workstreams/imm03-policy-authority.md.
+  v7BoundaryFacade = !['0', 'false', 'off'].includes(String(process.env.SHALL_V7_BOUNDARY_FACADE ?? '').trim().toLowerCase()),
   // V7.1 P0-12 real wall-time qualification runner. Auto-tick is OPT-IN and
   // DEFAULT OFF (SHALL_V7_QUALIFICATION_TICK=1 or this createApp option). It
   // runs ONLY inside the existing schedule tick timer — no new timer — and
@@ -936,10 +936,9 @@ export function createApp({
     } catch { return Date.now(); }
   })();
   const v7ReadinessCapturedAt = new Date(v7ReadinessCapturedAtMs).toISOString();
-  // V7.1 P0-02: activating the facade activates the three component runtimes
-  // it composes (policy, unified spending, egress) — one flag, one order.
-  // It is DEFAULT OFF: none of the existing flags/flows change without it.
-  const v7BoundaryFacadeOn = v7BoundaryFacade === true;
+  // IMM-03: unified execution policy + boundary facade are ON by default; explicit opt-out restores the legacy flow (docs/implementation/workstreams/imm03-policy-authority.md). Egress + unified spending stay opt-in; explicit facade=true keeps the legacy all-three-on meaning.
+  const v7Authority = (() => { const o = (() => { try { const r = arguments[0]; return r && typeof r === 'object' ? r : {}; } catch { return {}; } })(); const p = o.v7ExecutionPolicy !== undefined ? o.v7ExecutionPolicy === true : (process.env.SHALL_V7_EXECUTION_POLICY !== undefined && String(process.env.SHALL_V7_EXECUTION_POLICY).trim() !== '' ? v7ExecutionPolicy === true : null); const f = o.v7BoundaryFacade !== undefined ? o.v7BoundaryFacade === true : (process.env.SHALL_V7_BOUNDARY_FACADE !== undefined && String(process.env.SHALL_V7_BOUNDARY_FACADE).trim() !== '' ? v7BoundaryFacade === true : null); const policyOn = p !== null ? p : (f !== null ? f : true); const facadeOn = f !== null ? f : policyOn; return { policyExplicit: p, facadeExplicit: f, policyOn: facadeOn ? true : policyOn, facadeOn, explicitFacadeOn: f === true }; })();
+  const v7BoundaryFacadeOn = v7Authority.facadeOn; const v7ExecutionPolicyOn = v7Authority.policyOn; const v7BoundaryFacadeExplicit = v7Authority.explicitFacadeOn;
   let v7Boundary = null;
 
   // Unit tests use an in-memory store; keep their attachment bytes in a
@@ -955,7 +954,7 @@ export function createApp({
   const v7Egress = createV7EgressRuntime({
     db,
     now: () => (typeof v7Now === 'function' ? v7Now() : Date.now()),
-    enabled: v7EgressEnforcement === true || v7BoundaryFacadeOn,
+    enabled: v7EgressEnforcement === true || v7BoundaryFacadeExplicit,
     region: v7EgressRegion,
   });
   // V6.4 O01 durable offline outbox. Constructing the service ensures its four
@@ -1453,11 +1452,12 @@ export function createApp({
   const v7Policy = createV7ExecutionPolicyRuntime({
     db,
     now: () => (typeof v7Now === 'function' ? v7Now() : Date.now()),
-    enabled: v7ExecutionPolicy === true || v7BoundaryFacadeOn,
+    enabled: v7ExecutionPolicyOn === true || v7BoundaryFacadeOn,
     ownerUserId: bootstrap.owner.id,
     ownerAccountId: () => authInstanceOwnerAccountId(),
     authGateEnabled: () => authRouteGateEnabled,
-  });
+    legacyFullAdminCompat: !(v7Authority.policyExplicit === true || v7Authority.facadeExplicit === true), nightShiftCompat: !(v7Authority.policyExplicit === true || v7Authority.facadeExplicit === true),
+  }); if (v7Authority.policyExplicit !== true && v7Authority.facadeExplicit !== true && v7Policy.isEnforced() && !v7Policy._readRaw().present) { try { v7Policy.seedDefaultPolicyState(); } catch { /* fail closed at evaluation */ } }
 
   // ---------------------------------------------------------------------------
   // V7.1 P0-02 extraction: Mission Control / morning report / actionable
@@ -6761,7 +6761,7 @@ export function createApp({
       type: 'local_model', identifier: model.identifier, modelId: model.id, modelIdentifier: model.identifier,
     } : null;
     const metadata = {
-      commandId,
+      commandId, v7ExecutionPolicy: { device: { kind: 'server' } }, // IMM-03: trusted server-materialized device fact (admission route overwrites caller metadata with its own server-derived marker)
       schedule: {
         version: 1, runId: run.id, scheduleId: schedule.id,
         occurrenceId: run.occurrence_id, attempt: run.attempt, catchUp: Boolean(run.catch_up),
@@ -6876,7 +6876,7 @@ export function createApp({
   // workforce_settings untouched. State is tamper-evident (sha256 envelope)
   // and reloaded here at boot; a tampered/unreadable row fails closed (503 on
   // routes, prompt budget gate holds instead of dispatching).
-  v7UnifiedSpendingOn = v7UnifiedSpending === true || v7BoundaryFacadeOn;
+  v7UnifiedSpendingOn = v7UnifiedSpending === true || v7BoundaryFacadeExplicit;
   v7Spending = createSpendingRuntime({
     db,
     now: v7NowFn,
@@ -6960,7 +6960,7 @@ export function createApp({
   const v7BoundarySinks = createBoundarySinkGate({
     db,
     boundary: v7Boundary,
-    enabled: v7BoundaryFacadeOn,
+    enabled: v7BoundaryFacadeExplicit, // IMM-03: legacy owner-global sink gates stay OPT-IN (project-less fresh-DB setup has no scope); prompt admission/claim/side-effect stay default-on through the same facade
     now: () => (typeof v7Now === 'function' ? v7Now() : Date.now()),
     ownerUserId: bootstrap.owner.id,
     defaultWorkspaceId: bootstrap.workspaceId ?? (db.prepare(`SELECT w.id FROM workspaces w JOIN organizations o ON o.id = w.org_id JOIN org_members m ON m.org_id = o.id WHERE m.user_id = ? ORDER BY w.created_at ASC, w.id ASC LIMIT 1`).get(bootstrap.owner.id)?.id ?? null),
@@ -7055,7 +7055,7 @@ export function createApp({
       // protections / forbidden actions (fail closed until those protections
       // are wired to runtime evidence).
       executionPolicy: { unattended: true },
-      v7ExecutionBoundary: { boundary: 'night_shift', source: 'night_shift_materializer' },
+      v7ExecutionBoundary: { boundary: 'night_shift', source: 'night_shift_materializer' }, v7ExecutionPolicy: { device: { kind: 'server' } },
       nightShift: {
         version: 1,
         sessionId: session.id,
@@ -8602,7 +8602,7 @@ export function createApp({
     const code = typeof error?.code === 'string' ? error.code : 'execution_policy/error';
     let status = Number.isInteger(error?.status) ? error.status : null;
     if (status === null) {
-      if (code === 'execution_policy/state_corrupt') status = 503;
+      if (code === 'execution_policy/state_corrupt' || code === 'execution_policy/history_corrupt') status = 503;
       else if (code.endsWith('_not_found')) status = 404;
       else if (code.endsWith('_exists')) status = 409;
       else if (/(policy_|grant_|approval_|invalid_|operation_|role_|unattended_|cost_|classification_|destination_|tool_|provider_|account_|membership_|device_|boundary_|resource_|project_|workspace_)/.test(code)) status = 400;
@@ -8610,14 +8610,14 @@ export function createApp({
     }
     return c.json({
       error: error?.message ?? 'execution policy runtime error', code,
-      ...(code === 'execution_policy/state_corrupt' ? { corrupt: true } : {}),
+      ...((code === 'execution_policy/state_corrupt' || code === 'execution_policy/history_corrupt') ? { corrupt: true } : {}),
     }, status);
   };
 
   app.get('/api/v1/v7/policy/status', (c) => {
     const actor = v7PolActor(c); if (!actor) return v7PolDenyOwner(c);
     try { return c.json(v7Policy.status()); } catch (error) { return v7PolError(c, error); }
-  });
+  }); app.get('/api/v1/v7/policy/history', (c) => { const actor = v7PolActor(c); if (!actor) return v7PolDenyOwner(c); try { return c.json(v7Policy.history({ limit: c.req.query('limit'), order: c.req.query('order') })); } catch (error) { return v7PolError(c, error); } });
   app.get('/api/v1/v7/policy/rules', (c) => {
     const actor = v7PolActor(c); if (!actor) return v7PolDenyOwner(c);
     try { return c.json(v7Policy.listRules()); } catch (error) { return v7PolError(c, error); }
@@ -8625,7 +8625,7 @@ export function createApp({
   app.post('/api/v1/v7/policy/rules', async (c) => {
     const actor = v7PolActor(c); if (!actor) return v7PolDenyOwner(c);
     const parsed = await v7JsonBody(c); if (!parsed.ok) return v7BadBody(c);
-    try { return c.json(v7Policy.addRule(parsed.body), 201); } catch (error) { return v7PolError(c, error); }
+    try { return c.json(v7Policy.addRule(parsed.body, { ...actor, source: 'api' }), 201); } catch (error) { return v7PolError(c, error); }
   });
   app.get('/api/v1/v7/policy/grants', (c) => {
     const actor = v7PolActor(c); if (!actor) return v7PolDenyOwner(c);
@@ -8634,7 +8634,7 @@ export function createApp({
   app.post('/api/v1/v7/policy/grants', async (c) => {
     const actor = v7PolActor(c); if (!actor) return v7PolDenyOwner(c);
     const parsed = await v7JsonBody(c); if (!parsed.ok) return v7BadBody(c);
-    try { return c.json(v7Policy.createGrant(parsed.body), 201); } catch (error) { return v7PolError(c, error); }
+    try { return c.json(v7Policy.createGrant(parsed.body, { ...actor, source: 'api' }), 201); } catch (error) { return v7PolError(c, error); }
   });
   app.get('/api/v1/v7/policy/approvals', (c) => {
     const actor = v7PolActor(c); if (!actor) return v7PolDenyOwner(c);
@@ -8643,23 +8643,23 @@ export function createApp({
   app.post('/api/v1/v7/policy/approvals', async (c) => {
     const actor = v7PolActor(c); if (!actor) return v7PolDenyOwner(c);
     const parsed = await v7JsonBody(c); if (!parsed.ok) return v7BadBody(c);
-    try { return c.json(v7Policy.createApproval(parsed.body), 201); } catch (error) { return v7PolError(c, error); }
+    try { return c.json(v7Policy.createApproval(parsed.body, { ...actor, source: 'api' }), 201); } catch (error) { return v7PolError(c, error); }
   });
   app.post('/api/v1/v7/policy/revoke', async (c) => {
     const actor = v7PolActor(c); if (!actor) return v7PolDenyOwner(c);
     const parsed = await v7JsonBody(c); if (!parsed.ok) return v7BadBody(c);
-    try { return c.json(v7Policy.revoke(parsed.body)); } catch (error) { return v7PolError(c, error); }
+    try { return c.json(v7Policy.revoke(parsed.body, { ...actor, source: 'api' })); } catch (error) { return v7PolError(c, error); }
   });
   app.post('/api/v1/v7/policy/account/switch', async (c) => {
     const actor = v7PolActor(c); if (!actor) return v7PolDenyOwner(c);
     const parsed = await v7JsonBody(c); if (!parsed.ok) return v7BadBody(c);
-    try { return c.json(v7Policy.switchOwnerAccount(parsed.body)); } catch (error) { return v7PolError(c, error); }
+    try { return c.json(v7Policy.switchOwnerAccount(parsed.body, { ...actor, source: 'api' })); } catch (error) { return v7PolError(c, error); }
   });
   app.post('/api/v1/v7/policy/reset', async (c) => {
     const actor = v7PolActor(c); if (!actor) return v7PolDenyOwner(c);
     const parsed = await v7JsonBody(c); if (!parsed.ok) return v7BadBody(c);
     if (parsed.body?.confirm !== true) return c.json({ error: 'reset requires confirm:true', code: 'execution_policy/reset_confirmation_required' }, 400);
-    try { return c.json(v7Policy.reset()); } catch (error) { return v7PolError(c, error); }
+    try { return c.json(v7Policy.reset({ ...actor, source: 'api' })); } catch (error) { return v7PolError(c, error); }
   });
   // V7.1 P0-02 execution boundary facade — owner-only read-only status.
   app.get('/api/v1/v7/boundary/status', (c) => {
@@ -12048,7 +12048,7 @@ export function createApp({
       }
     };
 
-    return runV7PluginActionWiring({ enabled: v7BoundaryFacadeOn, c, pluginId: id, actionId, params: params ?? {}, hostMetadata: pluginActionHostMetadata, v7SinkGate, v7Boundary, v7SinkBlocked, invoke: invokeExistingAction });
+    return runV7PluginActionWiring({ enabled: v7BoundaryFacadeExplicit, c, pluginId: id, actionId, params: params ?? {}, hostMetadata: pluginActionHostMetadata, v7SinkGate, v7Boundary, v7SinkBlocked, invoke: invokeExistingAction });
   });
 
   // --- V6.5 §6 plugin connection lifecycle + Keychain-backed credential vault --

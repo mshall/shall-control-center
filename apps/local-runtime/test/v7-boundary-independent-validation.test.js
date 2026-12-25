@@ -1468,7 +1468,11 @@ async function withSinkValidationHarness(options, run) {
       SHALL_GOOGLE_REDIRECT_URI: REDIRECT_URI,
       SHALL_AUTH_TEST_IDP: '1', SHALL_AUTH_TEST_DATA: '1',
       // The ONLY activation switch under validation: the real env flag.
+      // IMM-03: default-on is explicit here — facade OFF means the documented
+      // both-switches opt-out (SHALL_V7_EXECUTION_POLICY=0), preserving the
+      // pre-default-on transparent flow this pin describes.
       SHALL_V7_BOUNDARY_FACADE: options.facade === true ? '1' : undefined,
+      SHALL_V7_EXECUTION_POLICY: options.facade === true ? undefined : '0',
     }, async () => {
       const dir = mkdtempSync(join(tmpdir(), 'shall-w353-sink-'));
       const repo = fixtureRepo();

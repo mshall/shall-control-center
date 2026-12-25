@@ -208,7 +208,10 @@ export function createGoalPromptWorker(env) {
       if (v7BudgetGate && v7BudgetGate.allowed === true) {
         try { clearPromptSpendingHold(restored); } catch { /* metadata cleanup only */ }
       }
-    } else if (!(v7BoundaryFacadeOn && v7Boundary)) {
+    } else if (!v7UnifiedSpendingOn) {
+      // IMM-03: the default-on facade composes the policy layer only; the
+      // optional unified spending authority is still OFF unless explicitly
+      // enabled. Keep the legacy v7 budget gate active in that case.
       try { v7BudgetGate = v7Runtime?.reservePromptBudget?.(restored) ?? null; } catch (error) {
         v7BudgetGate = { allowed: false, code: 'budget_gate_error', reason: error?.message ?? String(error) };
       }
