@@ -890,3 +890,40 @@ regenerated once after this doc commit.
 | local pipeline + workflow + ledger + r01 | 59 tests · 58 pass · 0 fail · 1 skip (after R01 refresh) |
 
 No residual failures. No push.
+
+## 24. w729 B1 schedule delivery projection app.js pin refresh at 7e1d02bd
+
+Head 7e1d02bd = main d25dff36 + w729 B1 read-only schedule delivery/blocker projection (new
+schedules.js method, app.js +2 lines). Current pins:
+- **app.js -> 16,374 lines / 1,010,622 bytes / `af7a80b79c30f8679dc3d506b2a88db2e581e6ac4fc5329dc7bd4b77f7b7530a`**
+  (was 16,372 / 1,010,177 / a54f6ce8…)
+- v3-client 33,954 / 2,881,098 / 0c1c2b89…, Help 622,215 / cf0573be… semantic 4a83f0ee…,
+  H08 unchanged. New v7-schedules-delivery-projection test passes 6/6.
+
+Refresh: app line pins 16372→16374, budgets 16373→16375, bytes 1010177→1010622, sha
+a54f6ce8→af7a80b7 across 30 test files. R05 w417/w434/w436/w480/w560/w570/w573 fingerprints and
+changed afters re-pinned (`reconciledByW678B1Schedule`); HISTORICAL_PINS updated (w417 2b8b778d…,
+w436 62359f83…, w560 a38b94e0…, w434 quota 081d2ca3…). Ledger accuracy audit
+`inputPinRefreshW678B1Schedule` (3/11 inputs) + validation chain extended beyond
+W678B2UpdatesPlan; newFilesSha256 updated. build-observation underTest appJsSha256/appJsBytes/
+appJsLines 16374/w549TestSha256/thisValidationTestSha256 and graph evidence app digest refreshed
+with `reconciledByW678B1Schedule`; v146 domHooks.appJs → 16374 / 1010622 / af7a80b7. R02 w683 doc
+line pin 16372→16374. R01 regenerated once after this doc commit.
+
+### Verification at 7e1d02bd + pins (targeted, keychain-free)
+
+| Check | Result |
+|---|---:|
+| Broad `*validation*.test.js` | 638 tests · 615 pass · 0 fail · 23 skip |
+| `*independent*` + `*audit*` | 380 tests · 374 pass · 0 fail · 6 skip |
+| Help + H08 | 143 tests · 135 pass · 0 fail · 8 skip |
+| QA01 | 91 tests · 91 pass · 0 fail |
+| UX | 96 tests · 91 pass · 0 fail · 5 skip |
+| R05 | 108 tests · 105 pass · 0 fail · 3 skip |
+| R02 | 216 tests · 201 pass · 0 fail · 15 skip |
+| R03 | 34 tests · 34 pass · 0 fail |
+| pwr/stop-control/p012/a1-06 group | 204 tests · 187 pass · 0 fail · 17 skip |
+| new v7-schedules-delivery-projection test | 6 tests · 6 pass · 0 fail |
+| local pipeline + workflow + ledger + r01 | 59 tests · 58 pass · 0 fail · 1 skip (after R01 refresh) |
+
+No residual failures. No push.

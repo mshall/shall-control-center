@@ -274,15 +274,15 @@ async function withRuntime(options, run) {
 // ===========================================================================
 // 1. Static wiring guard + app.js line gate.
 // ===========================================================================
-test('W481 static: one plugin-action route calls the flag-aware wiring helper, app.js stays 16372 lines, no legacy gate or direct boundary call remains', () => {
+test('W481 static: one plugin-action route calls the flag-aware wiring helper, app.js stays 16374 lines, no legacy gate or direct boundary call remains', () => {
   const appSource = readFileSync(APP_PATH, 'utf8');
   const helperSource = readFileSync(HELPER_PATH, 'utf8');
   const wiredTestSource = readFileSync(WIRED_TEST_PATH, 'utf8');
   const wiredDocSource = readFileSync(WIRED_DOC_PATH, 'utf8');
   const lineCount = appSource.endsWith('\n')
     ? appSource.split('\n').length - 1 : appSource.split('\n').length;
-  assert.equal(lineCount, 16372, 'app.js remains at its documented 16,290-line base');
-  assert.ok(lineCount < 16373, 'app.js line budget gate (<16,291) holds');
+  assert.equal(lineCount, 16374, 'app.js remains at its documented 16,290-line base');
+  assert.ok(lineCount < 16375, 'app.js line budget gate (<16,291) holds');
 
   assert.equal(appSource.split("app.post('/api/v1/plugins/:id/action'").length - 1, 1,
     'exactly one plugin action route registration');

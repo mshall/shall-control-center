@@ -11559,6 +11559,7 @@ export function createApp({
   //   POST   /api/v1/schedules/:id/skip         skip exactly one occurrenceId (idempotent)
   //   DELETE /api/v1/schedules/:id              soft delete (POST …/delete alias)
   //   GET    /api/v1/schedules/:id/history      append-only events + occurrence/run ledger
+  //   GET    /api/v1/schedules/:id/delivery     read-only queued-run blocker projection
   // The actor is always the verified session principal (legacy bootstrap owner
   // when auth is unconfigured); body actorId/ownerUserId/tenantId are ignored.
   // w58 access is authorized in the central route gate (see schedules block
@@ -11666,6 +11667,7 @@ export function createApp({
       return c.json(schedules.history({ scheduleId: c.req.param('id'), actorId: scheduleActorFor(c) }));
     } catch (error) { return scheduleErrorResponse(c, error); }
   });
+  app.get('/api/v1/schedules/:id/delivery', (c) => { try { return c.json(schedules.delivery({ scheduleId: c.req.param('id'), actorId: scheduleActorFor(c), query: new URL(c.req.url).searchParams, executorEnabled: autoRunSchedules === true, executorTimerActive: Boolean(scheduleTickTimer) })); } catch (error) { return scheduleErrorResponse(c, error); } });
 
   app.get('/api/v1/progress', (c) => {
     const projectId = c.req.query('projectId') ?? null;
