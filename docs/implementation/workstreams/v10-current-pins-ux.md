@@ -721,3 +721,35 @@ the fresh manifest.
 | local pipeline + workflow + ledger + r01 | 57 tests · 56 pass · 0 fail · 1 skip (after R01 refresh) |
 
 No residual failures. No push.
+
+## 17. Vanthor wave5 About build provenance + guarded deploy pin refresh at 13786c48
+
+Integration 13786c48 = base 075e5344 (wave4 + security-audit test fix) + w724 About build SHA +
+guarded deploy script/tests/docs. Product app/v3/Help are unchanged: app.js 16,370 / 1,009,957 /
+060ea506…, v3-client 33,954 / 2,881,098 / 0c1c2b89…, Help 622,215 / cf0573be… semantic 4a83f0ee…,
+H08 counts unchanged. `packaging/macos/native/ShallHost.swift`, `scripts/deploy-macos-dev.sh`,
+`scripts/local/deploy-macos-dev-helpers.mjs`, the About/deploy tests and docs changed.
+
+No current pin/audit/policy test failed and no R05/ledger fingerprint source moved. Evidence scan
+found only R01 still contained old hashes for the wave5-changed Swift file, the security-audit test
+and the security-audit doc; R01 was regenerated once after this doc commit, replacing those hashes
+and refreshing the whole manifest to the current tree. All other evidence hashes were already
+current or historical by design.
+
+### Verification at 13786c48 + pins (targeted, keychain-free)
+
+| Check | Result |
+|---|---:|
+| Broad `*validation*.test.js` | 638 tests · 615 pass · 0 fail · 23 skip |
+| `*independent*` + `*audit*` | 380 tests · 374 pass · 0 fail · 6 skip |
+| wave5 changed tests (about-deploy + security audit) | 29 tests · 29 pass · 0 fail |
+| Help + H08 | 143 tests · 135 pass · 0 fail · 8 skip |
+| QA01 | 91 tests · 91 pass · 0 fail |
+| UX | 96 tests · 91 pass · 0 fail · 5 skip |
+| R05 | 108 tests · 105 pass · 0 fail · 3 skip |
+| R02 | 216 tests · 201 pass · 0 fail · 15 skip |
+| R03 | 34 tests · 34 pass · 0 fail |
+| pwr/stop-control/p012/a1-06 group | 204 tests · 187 pass · 0 fail · 17 skip |
+| local pipeline + workflow + ledger + r01 | 57 tests · 56 pass · 0 fail · 1 skip (after R01 refresh) |
+
+No residual failures. No push.
