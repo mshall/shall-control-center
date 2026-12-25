@@ -5160,6 +5160,16 @@
       "risk": "low: historical documentation/evidence or stable technical compatibility identifier; not current product display copy.",
       "migrationStrategy": "Preserve the stable data-directory path until a migration renames it in code, guide and tests.",
       "reviewCondition": "Re-review when the referenced path migrates or this script changes."
+    },
+    {
+      "id": "BG-517",
+      "path": "reports/evidence/device-b-git-gate-2026-12-25/integration-result.json",
+      "category": "historical-evidence",
+      "reason": "Dated 2026-12-25 device-B git-gate integration result records the local host repository common directory path in replicaCommonDir; historical machine-path evidence from the local-only replica gate run, not current guidance or runtime identity.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
     }
   ]
 }

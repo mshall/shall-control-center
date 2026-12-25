@@ -46,7 +46,11 @@ const finalIntegrationFollowUp = allowlist.entries.filter((entry) => {
   const n = Number(entry.id.split('-')[1]);
   return n >= 486 && n <= 503;
 });
-const round230FollowUp = allowlist.entries.filter((entry) => Number(entry.id.split('-')[1]) >= 504);
+const round230FollowUp = allowlist.entries.filter((entry) => {
+  const n = Number(entry.id.split('-')[1]);
+  return n >= 504 && n <= 516;
+});
+const finalRound230FollowUp = allowlist.entries.filter((entry) => Number(entry.id.split('-')[1]) >= 517);
 
 function lineAt(filePath, line) {
   return readFileSync(path.join(ROOT, filePath), 'utf8').split('\n')[line - 1] ?? '';
@@ -387,4 +391,20 @@ test('the round 230 allowlist block is exact-path, reviewed, contiguous BG-504..
       `${entry.id}: ${entry.path}`,
     );
   }
+});
+
+
+test('the final round 230 allowlist entry is exact-path, reviewed and matched (BG-517)', () => {
+  const { report } = evaluateGuard({ root: ROOT });
+  assert.equal(finalRound230FollowUp.length, 1);
+  assert.equal(finalRound230FollowUp[0].id, 'BG-517');
+  assert.equal(finalRound230FollowUp[0].path, 'reports/evidence/device-b-git-gate-2026-12-25/integration-result.json');
+  assert.equal(finalRound230FollowUp[0].category, 'historical-evidence');
+  assert.equal(finalRound230FollowUp[0].owner, 'Lead');
+  assert.equal(finalRound230FollowUp[0].variant, undefined);
+  assert.equal(finalRound230FollowUp[0].expires, undefined);
+  assert.match(finalRound230FollowUp[0].risk, /^low\b/i);
+  const findings = report.findings.filter((finding) => finding.path === finalRound230FollowUp[0].path);
+  assert.ok(findings.length > 0);
+  assert.ok(findings.every((finding) => finding.allowlisted && finding.allowlistId === 'BG-517'));
 });

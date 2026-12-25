@@ -1789,3 +1789,44 @@ count remains 159.
 | legacy-brand guard | exit 0 · 4,090 findings all allowlisted · 516 entries |
 
 No residual failures. R01 regenerated once from this candidate. No push.
+
+## 46. Final round 230 head f5cc7598 — app.js 16,499, w799 crash recovery, w800 identity, w798 case fix
+
+Final round 230 head f5cc7598 = 7632f1dd ancestry + gated Device B commit 53fc1c32
+(ApprovalService clock fix + evidence), w799 crash recovery, w800 service XML/docs identity and
+w798 case-sensitive test fix. Actual final pins:
+- **app.js -> 16,499 lines / 1,027,618 bytes / `c7a4a39e429473d0830bdd1ce5b5adc041bc99d1510c92707b8a3378b2f6dabe`**
+  (was 16,498 / 1,027,413 / 82e07076…)
+- v3-client 35,363 / 2,973,343 / bcb37fbc…; v3-style 2,481 / 203,802 / 5b331da7…; Help
+  624,421 / 0258c2a9… semantic d6a55877…; shell 199,742 / c6846d53… — all unchanged.
+
+Refresh: app line pins 16498→16499 and tight budgets 16499→16500 across 35 test files (the older
+16,500-line extraction caps stay valid since 16499 < 16500); app bytes/sha refreshed; R05
+w417/w434/w436/w480/w560/w570/w573 + HISTORICAL_PINS via `reconciledByW678Round230Final`; ledger
+`inputPinRefreshW678Round230Final` chain extended; build-observation appJsBytes 1027618/appJsLines
+16499 + w549/this test sha, graph digest, v146 domHooks.appJs and w683 doc line pin →16499
+refreshed. No product source edit this round.
+
+Allowlist: at entry guard exit 1 with one unallowed finding —
+`reports/evidence/device-b-git-gate-2026-12-25/integration-result.json:8:61` recorded host repo
+path in replicaCommonDir. Added reviewed exact-path **BG-517** (historical-evidence; dated
+2026-12-25 local replica gate result). Guard now exit 0: 4,091 findings / 4,091 allowlisted /
+0 unallowed / 517 entries / 0 unused/errors/expired. Allowlist policy tests bounded previous
+BG-504..516 batch and added BG-517 assertions (24/24 pass).
+
+### Verification at f5cc7598 + pins (targeted, keychain-free)
+
+| Check | Result |
+|---|---:|
+| Broad `*validation*.test.js` | 638 tests · 615 pass · 0 fail · 23 skip |
+| `*independent*` + `*audit*` | 380 tests · 374 pass · 0 fail · 6 skip |
+| Help + H08 + H03 | 170 tests · 162 pass · 0 fail · 8 skip |
+| f5cc7598-range changed tests (5 files) | 66 tests · 66 pass · 0 fail |
+| UX | 96 tests · 91 pass · 0 fail · 5 skip |
+| R02 | 216 tests · 201 pass · 0 fail · 15 skip |
+| R03 | 34 tests · 34 pass · 0 fail |
+| pwr/stop-control/p012/a1-06 group | 204 tests · 187 pass · 0 fail · 17 skip |
+| allowlist policy tests | 24 tests · 24 pass |
+| legacy-brand guard | exit 0 · 4,091 findings all allowlisted · 517 entries |
+
+No residual failures. R01 regenerated once from this candidate. No push.
