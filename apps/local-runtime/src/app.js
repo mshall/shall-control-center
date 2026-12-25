@@ -26,7 +26,7 @@ import {
   toolPolicyFromMetadata, describeToolPolicy,
 } from '@shall/shall-execute';
 import { AgentOrg } from '@shall/shall-agents';
-import { DeviceService } from '@shall/shall-device';
+import { DeviceService } from '@shall/shall-device'; import { verifyDeviceRequest, createDeviceReplayGuard } from '@shall/shall-remote';
 import { loadBrand, DATA_DIR } from './brand.js';
 import { loadBranding } from './branding.js';
 import { loadGameReference } from './gameReference.js';
@@ -109,7 +109,7 @@ import {
   BriefingService, InboxService, TraceabilityService, ObjectiveService, VerificationService,
   ProactiveService, ProactiveScanScheduler, ProactivePolicyRunner, ProactiveWebhookDeliverer, ProactiveOsNotifier, MissionService, STATUS_CATEGORIES, ownerCategoryFor,
   RealityService,
-  AutopilotService, SessionHandoffService, MemoryService, MEMORY_EXPORT_LIMITS, SpecService, ContextGraphService, ChallengerService, TemplateService, ModelEvolutionService, HealthService, VariantService, SyntheticUserService, OutcomeEconomicsService, ProductIntelligenceService, DesignStudioService, PreviewService, ComputeNetworkService, CommercialReadinessService, GameStudioService, PermissionService, GameBuildService, GAME_CREATIVE_CATEGORIES, GAME_COST_CLASSES, GAME_BUILD_TARGETS,
+  AutopilotService, SessionHandoffService, MemoryService, MEMORY_EXPORT_LIMITS, SpecService, ContextGraphService, ChallengerService, TemplateService, ModelEvolutionService, HealthService, VariantService, SyntheticUserService, OutcomeEconomicsService, ProductIntelligenceService, DesignStudioService, PreviewService, ComputeNetworkService, CommercialReadinessService, GameStudioService, PermissionService, GameBuildService, GAME_CREATIVE_CATEGORIES, GAME_COST_CLASSES, GAME_BUILD_TARGETS, DEFAULT_WORKER_TOKEN_MAX_AGE_MS,
   GoalService, GoalError, criterionHash,
 } from '@shall/shall-product';
 // V6.6 B1 persistent schedules (migration 0067). Direct source import keeps the
@@ -731,7 +731,7 @@ export function createApp({
   proactiveWebhookSecret = process.env.SHALL_PROACTIVE_WEBHOOK_SECRET ?? null,
   backupPassphrase = process.env.SHALL_BACKUP_PASSPHRASE ?? null,
   backupDir = process.env.SHALL_BACKUP_DIR ?? null,
-  computeWorkerTokenMaxAgeMs = process.env.SHALL_COMPUTE_WORKER_TOKEN_MAX_AGE_MS === undefined ? null : Number(process.env.SHALL_COMPUTE_WORKER_TOKEN_MAX_AGE_MS),
+  computeWorkerTokenMaxAgeMs = process.env.SHALL_COMPUTE_WORKER_TOKEN_MAX_AGE_MS === undefined ? DEFAULT_WORKER_TOKEN_MAX_AGE_MS : Number(process.env.SHALL_COMPUTE_WORKER_TOKEN_MAX_AGE_MS),
   proactiveOsSender = null,
   // V6.5 inline queue: short Undo window for a tombstoned waiting prompt and
   // the upper bound for waiting on a cooperative cancel acknowledgement.
@@ -979,7 +979,7 @@ export function createApp({
     environmentTempRoot: join(runtimeDataDir, 'execution-env'), spending: v7ExecutionSpending,
   }));
   const agentOrg = new AgentOrg(db);
-  const devices = new DeviceService(db);
+  const devices = new DeviceService(db); const deviceReplayGuard = createDeviceReplayGuard();
   const integrations = new IntegrationsService(db, integrationsRunner ? { runner: integrationsRunner } : {});
   const workforce = new WorkforceService(db);
   const collab = new CollabService(db);
@@ -3730,7 +3730,7 @@ export function createApp({
         || path === '/api/v1/remote-mobile' || path.startsWith('/api/v1/remote-mobile/');
       const isPublicPath = authPublicPaths.has(path) || authPublicApiPaths.has(path) || isAuthRoute
         || PLUGIN_ICON_PUBLIC_PATHS.has(path) || isRemoteMobilePath;
-      if (!isPublicPath) {
+      if (!isPublicPath && !(c.req.method === 'POST' && /^\/api\/v1\/devices\/[^/]+\/heartbeat$/.test(path) && c.req.header('x-device-id') && c.req.header('x-device-timestamp') && c.req.header('x-device-signature'))) {
         const token = getCookie(c, AUTH_SESSION_COOKIE);
         let context = null;
         let sessionFailure = token ? null : { status: 401, code: 'auth/not-signed-in', message: 'not signed in' };
@@ -5629,12 +5629,12 @@ export function createApp({
   });
 
   app.post('/api/v1/devices/:id/heartbeat', async (c) => {
-    const body = await c.req.json().catch(() => ({}));
-    try {
-      return c.json(devices.heartbeat({ deviceId: c.req.param('id'), state: body.state, telemetry: body.telemetry }));
-    } catch (err) {
-      return c.json({ error: err.message }, 403);
-    }
+    const rawBody = await c.req.text(); let body = {}; try { body = rawBody.trim() ? JSON.parse(rawBody) : {}; } catch { return c.json({ error: 'invalid JSON body' }, 400); }
+    const verified = verifyDeviceRequest(db, { deviceId: c.req.header('x-device-id'), signature: c.req.header('x-device-signature'), timestamp: c.req.header('x-device-timestamp'), method: c.req.method, path: c.req.path, body: rawBody, replayGuard: deviceReplayGuard });
+    if (!verified.ok) return c.json({ error: `device auth failed: ${verified.reason}` }, 401);
+    if (verified.deviceId !== c.req.param('id')) return c.json({ error: 'device auth failed: signed device does not match this heartbeat' }, 401);
+    // Device signature (method/path/timestamp/sha256(body)) verified above; the replay guard consumed it once.
+    try { return c.json(devices.heartbeat({ deviceId: c.req.param('id'), state: body.state, telemetry: body.telemetry })); } catch (err) { return c.json({ error: err.message }, 403); }
   });
 
   app.post('/api/v1/devices/:id/revoke', async (c) => {

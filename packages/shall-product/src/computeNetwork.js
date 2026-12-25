@@ -10,6 +10,9 @@ const LEASE_CLAIM_ACTION = 'compute.lease_claim';
 const LEASE_RECEIPT_ACTION = 'compute.lease_receipt';
 const RECEIPT_LIMITS = Object.freeze({ summaryMaxChars: 4000, evidenceMaxItems: 50, evidenceMaxChars: 1000, artifactRefsMaxItems: 100, artifactRefMaxChars: 1000 });
 const HEARTBEAT_STALE_MS = 5 * 60 * 1000;
+export const DEFAULT_WORKER_TOKEN_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+const MAX_WORKER_TOKEN_MAX_AGE_MS = 365 * 24 * 60 * 60 * 1000;
+const WORKER_TOKEN_HASH_RE = /^[0-9a-f]{64}$/;
 const issueToken = () => `wt_${randomBytes(24).toString('hex')}`;
 const hashToken = (token) => createHash('sha256').update(String(token)).digest('hex');
 const text = (value, name, max = 4000, required = false) => {
@@ -54,14 +57,14 @@ const inTransaction = (db, fn) => {
 };
 
 export class ComputeNetworkService {
-  constructor(db, { workerTokenMaxAgeMs = null } = {}) {
-    if (workerTokenMaxAgeMs !== null && (!Number.isInteger(workerTokenMaxAgeMs) || workerTokenMaxAgeMs <= 0 || workerTokenMaxAgeMs > 31536000000)) throw new Error('workerTokenMaxAgeMs must be a positive integer no larger than one year or null');
+  constructor(db, { workerTokenMaxAgeMs = DEFAULT_WORKER_TOKEN_MAX_AGE_MS } = {}) {
+    if (!Number.isInteger(workerTokenMaxAgeMs) || workerTokenMaxAgeMs <= 0 || workerTokenMaxAgeMs > MAX_WORKER_TOKEN_MAX_AGE_MS) throw new Error('workerTokenMaxAgeMs must be a positive integer no larger than one year');
     this.db = db; this.workerTokenMaxAgeMs = workerTokenMaxAgeMs;
   }
   #nodeRow(id) { return this.db.prepare('SELECT * FROM compute_nodes WHERE id = ?').get(id) ?? null; }
   #nodeView(r) {
     if (!r) return null;
-    return { id: r.id, ownerUserId: r.owner_user_id, name: r.name, os: r.os, arch: r.arch, cpuCores: r.cpu_cores ?? null, memoryGb: r.memory_gb ?? null, gpu: r.gpu ?? null, localRuntimes: JSON.parse(r.local_runtimes_json || '[]'), installedModels: JSON.parse(r.installed_models_json || '[]'), supportedTools: JSON.parse(r.supported_tools_json || '[]'), availableStorageGb: r.available_storage_gb ?? null, networkHealth: r.network_health, supportedClassifications: JSON.parse(r.supported_classifications_json || '[]'), executionPermissions: JSON.parse(r.execution_permissions_json || '{}'), availabilitySchedule: r.availability_schedule ?? null, maxConcurrentLeases: r.max_concurrent_leases, status: r.status, workerAuthConfigured: Boolean(r.worker_token_hash), workerTokenIssuedAt: r.worker_token_issued_at ?? null, lastHeartbeatAt: r.last_heartbeat_at, createdAt: r.created_at, updatedAt: r.updated_at };
+    return { id: r.id, ownerUserId: r.owner_user_id, name: r.name, os: r.os, arch: r.arch, cpuCores: r.cpu_cores ?? null, memoryGb: r.memory_gb ?? null, gpu: r.gpu ?? null, localRuntimes: JSON.parse(r.local_runtimes_json || '[]'), installedModels: JSON.parse(r.installed_models_json || '[]'), supportedTools: JSON.parse(r.supported_tools_json || '[]'), availableStorageGb: r.available_storage_gb ?? null, networkHealth: r.network_health, supportedClassifications: JSON.parse(r.supported_classifications_json || '[]'), executionPermissions: JSON.parse(r.execution_permissions_json || '{}'), availabilitySchedule: r.availability_schedule ?? null, maxConcurrentLeases: r.max_concurrent_leases, status: r.status, workerAuthConfigured: typeof r.worker_token_hash === 'string' && WORKER_TOKEN_HASH_RE.test(r.worker_token_hash), workerTokenIssuedAt: r.worker_token_issued_at ?? null, workerTokenExpiresAt: typeof r.worker_token_hash === 'string' && WORKER_TOKEN_HASH_RE.test(r.worker_token_hash) && Number.isFinite(Date.parse(r.worker_token_issued_at ?? '')) ? new Date(Date.parse(r.worker_token_issued_at) + this.workerTokenMaxAgeMs).toISOString() : null, workerTokenMaxAgeMs: this.workerTokenMaxAgeMs, lastHeartbeatAt: r.last_heartbeat_at, createdAt: r.created_at, updatedAt: r.updated_at };
   }
   registerNode({ ownerUserId, name, os, arch, cpuCores = null, memoryGb = null, gpu = null, localRuntimes = [], installedModels = [], supportedTools = [], availableStorageGb = null, supportedClassifications = ['project_internal'], executionPermissions = {}, availabilitySchedule = null, maxConcurrentLeases = 1 } = {}) {
     if (!ownerUserId || !this.db.prepare('SELECT id FROM users WHERE id = ?').get(ownerUserId)) throw new Error('owner user not found');
@@ -76,11 +79,18 @@ export class ComputeNetworkService {
   getNode(id) { return this.#nodeView(this.#nodeRow(id)); }
   verifyNodeToken(id, token) {
     const row = this.#nodeRow(id); if (!row) return false;
-    if (!row.worker_token_hash) return true;
+    // Fail closed: a legacy pre-0046 row with no hash, a cleared hash, or a
+    // malformed stored hash is never authorized; owner rotation is required.
+    if (typeof row.worker_token_hash !== 'string' || !WORKER_TOKEN_HASH_RE.test(row.worker_token_hash)) return false;
     if (typeof token !== 'string' || !token) return false;
     const actual = Buffer.from(hashToken(token), 'hex'); const expected = Buffer.from(row.worker_token_hash, 'hex');
     if (!(actual.length === expected.length && timingSafeEqual(actual, expected))) return false;
-    if (this.workerTokenMaxAgeMs !== null) { const issued = Date.parse(row.worker_token_issued_at ?? ''); if (!Number.isFinite(issued) || Date.now() - issued >= this.workerTokenMaxAgeMs) return false; }
+    // Every token carries a parseable, non-future issue time and expires after
+    // the bounded max age. Missing issue time (legacy null metadata) refuses.
+    const maxAge = this.workerTokenMaxAgeMs;
+    if (!Number.isInteger(maxAge) || maxAge <= 0) return false;
+    const issued = Date.parse(row.worker_token_issued_at ?? ''); const at = Date.now();
+    if (!Number.isFinite(issued) || issued > at || at - issued >= maxAge) return false;
     return true;
   }
   rotateNodeToken(id) {

@@ -15,11 +15,23 @@ test('V5 compute worker token max-age: old token is refused and rotation restore
     assert.equal((await req(app, `/api/v1/compute/nodes/${node.body.id}/heartbeat`, { method: 'POST', body: { networkHealth: 'online' }, headers: { 'x-compute-worker-token': rotated.body.workerToken } })).status, 200);
   } finally { db.close(); }
 });
-test('V5 compute worker token expiry remains opt-in when max age is null', async () => {
+test('V5 compute worker token expiry is finite by default and missing legacy metadata fails closed', async () => {
   const runtime = createApp({ dbPath: ':memory:', autoStartScheduler: false }); const { app, db } = runtime; try {
-    await req(app, '/api/v1/projects', { method: 'POST', body: { workspaceId: runtime.bootstrap.workspaceId, name: 'No expiry project' } });
-    const node = await req(app, '/api/v1/compute/nodes', { method: 'POST', body: { ...nodeBody, name: 'No expiry node' } }); const token = node.body.workerToken;
+    await req(app, '/api/v1/projects', { method: 'POST', body: { workspaceId: runtime.bootstrap.workspaceId, name: 'Default expiry project' } });
+    const node = await req(app, '/api/v1/compute/nodes', { method: 'POST', body: { ...nodeBody, name: 'Default expiry node' } });
+    assert.equal(node.status, 201, JSON.stringify(node.body)); const token = node.body.workerToken;
+    assert.ok(Number.isFinite(Date.parse(node.body.workerTokenIssuedAt)));
+    assert.ok(Number.isFinite(Date.parse(node.body.workerTokenExpiresAt)));
+    assert.ok(Date.parse(node.body.workerTokenExpiresAt) > Date.parse(node.body.workerTokenIssuedAt));
+    const beat = () => req(app, `/api/v1/compute/nodes/${node.body.id}/heartbeat`, { method: 'POST', body: { networkHealth: 'online' }, headers: { 'x-compute-worker-token': token } });
+    assert.equal((await beat()).status, 200);
     db.prepare("UPDATE compute_nodes SET worker_token_issued_at = '2020-01-01T00:00:00.000Z' WHERE id = ?").run(node.body.id);
-    assert.equal((await req(app, `/api/v1/compute/nodes/${node.body.id}/heartbeat`, { method: 'POST', body: { networkHealth: 'online' }, headers: { 'x-compute-worker-token': token } })).status, 200);
+    assert.equal((await beat()).status, 401);
+    db.prepare('UPDATE compute_nodes SET worker_token_issued_at = NULL WHERE id = ?').run(node.body.id);
+    assert.equal((await beat()).status, 401, 'legacy token rows without issue metadata need owner rotation');
+    const rotated = await req(app, `/api/v1/compute/nodes/${node.body.id}/token`, { method: 'POST', body: {} });
+    assert.equal(rotated.status, 200); assert.ok(Number.isFinite(Date.parse(rotated.body.workerTokenExpiresAt)));
+    assert.equal((await req(app, `/api/v1/compute/nodes/${node.body.id}/heartbeat`, { method: 'POST', body: { networkHealth: 'online' }, headers: { 'x-compute-worker-token': rotated.body.workerToken } })).status, 200);
+    assert.equal((await beat()).status, 401, 'old token stays refused after rotation');
   } finally { db.close(); }
 });

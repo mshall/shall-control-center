@@ -5,10 +5,11 @@
 // Enrollment requires a one-time pairing code from the shell (never stored in
 // this repo; written to the device-local state dir with 0600 permissions).
 
-import { generateKeyPairSync, sign } from 'node:crypto';
+import { generateKeyPairSync } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync, existsSync, chmodSync } from 'node:fs';
 import { join } from 'node:path';
 import { hostname, platform, arch, totalmem, loadavg, freemem } from 'node:os';
+import { signRequest } from '../packages/shall-remote/src/index.js';
 
 const AGENT_VERSION = '0.1.0';
 const STATE_DIR = process.env.SHALL_DEVICE_HOME
@@ -55,10 +56,17 @@ async function heartbeatLoop(intervalMs = 60_000) {
       agentVersion: AGENT_VERSION, at: new Date().toISOString(),
     };
     const payload = JSON.stringify({ state: 'online', telemetry });
-    const signature = sign(null, Buffer.from(payload), state.privateKeyPem).toString('base64');
+    const path = `/api/v1/devices/${state.deviceId}/heartbeat`;
+    const signed = signRequest(state.privateKeyPem, { method: 'POST', path, body: payload });
     try {
-      const res = await fetch(`${RUNTIME}/api/v1/devices/${state.deviceId}/heartbeat`, {
-        method: 'POST', headers: { 'content-type': 'application/json', 'x-device-signature': signature },
+      const res = await fetch(`${RUNTIME}${path}`, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'x-device-id': state.deviceId,
+          'x-device-timestamp': signed.timestamp,
+          'x-device-signature': signed.signature,
+        },
         body: payload,
       });
       if (!res.ok) console.error(`heartbeat rejected: HTTP ${res.status}`);

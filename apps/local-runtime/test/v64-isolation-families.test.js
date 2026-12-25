@@ -23,6 +23,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { createApp } from '../src/app.js';
+import { signRequest } from '@shall/shall-remote';
 import { AccountMigrationService } from '../../../packages/shall-product/src/accountMigration.js';
 import { startLoopbackTestIdentityProvider } from '../../../packages/shall-product/src/authIdentity.js';
 
@@ -1110,11 +1111,20 @@ test('V6.4 A05 isolation: devices are user-owned only and org_admin gets no cros
       }
       assert.equal(db.prepare('SELECT state FROM devices WHERE id = ?').get(ownerDevice.deviceId).state !== 'revoked', true);
 
-      const ownHeartbeat = await requestWithCookie(runtime.app, 'POST',
-        `/api/v1/devices/${ownerDevice.deviceId}/heartbeat`, {
-          cookie: accounts.owner.cookie, body: { state: 'busy' },
-        });
+      const heartbeatPath = `/api/v1/devices/${ownerDevice.deviceId}/heartbeat`;
+      const signedHeartbeat = (bodyObj) => {
+        const raw = JSON.stringify(bodyObj);
+        const signed = signRequest(ownerDevice.privateKeyPem, { method: 'POST', path: heartbeatPath, body: raw });
+        return { body: bodyObj, headers: { 'x-device-id': ownerDevice.deviceId, 'x-device-timestamp': signed.timestamp, 'x-device-signature': signed.signature } };
+      };
+      const ownHeartbeat = await requestWithCookie(runtime.app, 'POST', heartbeatPath, {
+        cookie: accounts.owner.cookie, ...signedHeartbeat({ state: 'busy' }),
+      });
       assert.equal(ownHeartbeat.status, 200, await ownHeartbeat.clone().text());
+      // A valid enrolled-device signature is device auth on its own: the auth
+      // gate admits it without an owner session, and the route still verifies it.
+      const signedNoSession = await requestWithCookie(runtime.app, 'POST', heartbeatPath, signedHeartbeat({ state: 'online' }));
+      assert.equal(signedNoSession.status, 200, await signedNoSession.clone().text());
 
       // An explicit read share on a device does not turn the list into a
       // cross-user listing (devices are user-owned only).
