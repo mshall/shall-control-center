@@ -41,6 +41,11 @@ import {
   scheduleGridRunApprovalLiveApproval, scheduleGridRunApprovalOutstandingRequest,
   scheduleRunApprovalReadiness,
 } from './scheduleApproval.js';
+import {
+  SCHEDULE_RETRY_EVENTS, normalizeScheduleRetryPolicy,
+  classifyScheduleFailure, retryDeadLetterReasonForClassification, computeRetryDelayMs,
+  circuitBreakerState,
+} from './scheduleRetry.js';
 
 export const SCHEDULE_FREQUENCIES = Object.freeze(['hourly', 'daily', 'weekly', 'monthly']);
 export const SCHEDULE_ACTION_SAFETY = Object.freeze(['safe', 'external_write']);
@@ -79,6 +84,7 @@ export const SCHEDULE_DELIVERY_MAX_LIMIT = 50;
 export const SCHEDULE_DELIVERY_BLOCKER_CODES = Object.freeze([
   'executor_disabled',
   'executor_timer_inactive',
+  'retry_backoff',
   'approval_required',
   'schedule_deleted',
   'schedule_paused',
@@ -693,6 +699,16 @@ export class ScheduleService {
     if (!Number.isFinite(lateGrace) || lateGrace < 0) {
       fail('schedules/invalid-option', 'lateGraceMs must be a non-negative finite number', 500);
     }
+    // S-03: conservative retry policy defaults (exponential base 30s,
+    // multiplier 2, max delay 15m, 20% downward jitter, 10 retries/hour budget,
+    // breaker after 5 consecutive failures with a 5m cooldown). A per-schedule
+    // `retryPolicy` override is persisted as an append-only schedule_events row.
+    let retryPolicy;
+    try { retryPolicy = normalizeScheduleRetryPolicy(options.retryPolicy ?? null); }
+    catch (error) { fail('schedules/invalid-option', error?.message ?? 'invalid retryPolicy option', 500); }
+    if (options.retryRandom != null && typeof options.retryRandom !== 'function') {
+      fail('schedules/invalid-option', 'retryRandom must be a function', 500);
+    }
     this.db = db;
     this.authorizeSharedActor = options.authorizeSharedActor ?? null;
     this.approvalService = options.approvalService ?? null;
@@ -701,6 +717,8 @@ export class ScheduleService {
     // path; it is content-free and never an authorization input.
     this.recordApprovalContext = options.recordApprovalContext ?? null;
     this.lateGraceMs = Math.floor(lateGrace);
+    this.retryPolicy = retryPolicy;
+    this.retryRandom = typeof options.retryRandom === 'function' ? options.retryRandom : Math.random;
     const clock = typeof options.clock === 'function' ? options.clock
       : (typeof options.now === 'function' ? options.now : () => Date.now());
     this.clock = clock;
@@ -717,6 +735,139 @@ export class ScheduleService {
   }
 
   #newId(prefix) { return `${prefix}_${randomBytes(12).toString('hex')}`; }
+
+  // ----- S-03 retry state helpers (persisted in append-only schedule_events) ----
+
+  /** Validate an input `retryPolicy`; returns a normalized policy or null. */
+  #retryPolicyInput(raw) {
+    if (raw === undefined || raw === null) return null;
+    try { return normalizeScheduleRetryPolicy(raw, this.retryPolicy); }
+    catch (error) {
+      fail('schedules/invalid-input', error?.message ?? 'retryPolicy is invalid', 400, {
+        field: 'retryPolicy', ...(error?.field ? { retryPolicyField: error.field } : {}),
+      });
+    }
+  }
+
+  /** Effective retry policy for one schedule (latest stored override or service default). */
+  #retryPolicyFor(scheduleId) {
+    const row = this.db.prepare(`SELECT detail_json FROM schedule_events
+      WHERE schedule_id = ? AND type = ? ORDER BY rowid DESC LIMIT 1`)
+      .get(scheduleId, SCHEDULE_RETRY_EVENTS.policySet);
+    if (!row) return this.retryPolicy;
+    try {
+      const detail = JSON.parse(row.detail_json ?? '{}');
+      return normalizeScheduleRetryPolicy(detail?.policy, this.retryPolicy);
+    } catch { return this.retryPolicy; }
+  }
+
+  /**
+   * The persisted nextRetryAt gate for a retry attempt run, or null when the
+   * run is not a scheduled retry. An unreadable gate fails CLOSED (infinite
+   * wait) so a corrupted row can never turn into an immediate retry.
+   */
+  #retryGateForRun(runId) {
+    let row;
+    try {
+      row = this.db.prepare(`SELECT detail_json FROM schedule_events
+        WHERE run_id = ? AND type = ? ORDER BY rowid ASC LIMIT 1`)
+        .get(runId, SCHEDULE_RETRY_EVENTS.scheduled);
+    } catch { return null; }
+    if (!row) return null;
+    let detail = null;
+    try { detail = JSON.parse(row.detail_json ?? '{}'); } catch { detail = null; }
+    const ms = detail ? Date.parse(detail.nextRetryAt) : NaN;
+    if (!detail || !Number.isFinite(ms)) {
+      return { nextRetryAtMs: Number.POSITIVE_INFINITY, nextRetryAt: null, detail: detail ?? {}, invalid: true };
+    }
+    return { nextRetryAtMs: ms, nextRetryAt: detail.nextRetryAt, detail, invalid: false };
+  }
+
+  /**
+   * Circuit breaker projection from persisted events + the consecutive failed
+   * run streak. 'closed' (retries admitted), 'open' (cooldown: retries denied),
+   * 'half_open' (cooldown elapsed: the next retry is a single probe).
+   */
+  #circuitState(scheduleId, nowMs) {
+    const last = this.db.prepare(`SELECT type, detail_json FROM schedule_events
+      WHERE schedule_id = ? AND type IN (?, ?) ORDER BY rowid DESC LIMIT 1`)
+      .get(scheduleId, SCHEDULE_RETRY_EVENTS.breakerOpened, SCHEDULE_RETRY_EVENTS.breakerClosed);
+    let openedUntilMs = null;
+    if (last?.type === SCHEDULE_RETRY_EVENTS.breakerOpened) {
+      try {
+        const detail = JSON.parse(last.detail_json ?? '{}');
+        openedUntilMs = Date.parse(detail?.openedUntil);
+      } catch { openedUntilMs = null; }
+    }
+    const derived = circuitBreakerState({
+      lastEventType: last?.type ?? null,
+      openedUntilMs: Number.isFinite(openedUntilMs) ? openedUntilMs : Number.NaN,
+      nowMs,
+    });
+    let consecutiveFailures = 0;
+    try {
+      consecutiveFailures = Number(this.db.prepare(`SELECT COUNT(*) AS n FROM schedule_runs
+        WHERE schedule_id = ? AND status = 'failed'
+          AND rowid > COALESCE((SELECT MAX(rowid) FROM schedule_runs WHERE schedule_id = ? AND status = 'succeeded'), 0)`)
+        .get(scheduleId, scheduleId)?.n ?? 0);
+    } catch { consecutiveFailures = 0; }
+    return {
+      state: derived.state,
+      openedUntil: Number.isFinite(openedUntilMs) ? iso(openedUntilMs) : null,
+      consecutiveFailures,
+    };
+  }
+
+  /** Rolling per-schedule retry budget usage for the policy window. */
+  #retryBudget(scheduleId, nowMs, policy) {
+    const windowStart = iso(nowMs - policy.windowMs);
+    const used = Number(this.db.prepare(`SELECT COUNT(*) AS n FROM schedule_events
+      WHERE schedule_id = ? AND type = ? AND created_at >= ?`)
+      .get(scheduleId, SCHEDULE_RETRY_EVENTS.scheduled, windowStart)?.n ?? 0);
+    return {
+      used, windowStart,
+      remaining: Math.max(0, policy.maxRetriesPerWindow - used),
+    };
+  }
+
+  /** Reason vocabulary for a retry attempt cancelled by another lifecycle path. */
+  #retryCancelReason(errorText) {
+    const text = String(errorText ?? '').toLowerCase();
+    if (text.includes('expired')) return 'schedule_expired';
+    if (text.includes('rule changed')) return 'rule_changed';
+    if (text.includes('supersed')) return 'superseded';
+    if (text.includes('deleted')) return 'schedule_deleted';
+    if (text.includes('paused')) return 'paused';
+    return 'cancelled';
+  }
+
+  /**
+   * Cancel every still-queued retry attempt of this schedule that is waiting
+   * on its persisted nextRetryAt gate. The occurrence returns to the terminal
+   * `failed` state (completed_at set) unless another queued/running attempt
+   * still owns it. Caller supplies the transaction and audit actor.
+   */
+  #cancelPendingRetries(schedule, reason, actorId, nowIso) {
+    const rows = this.db.prepare(`SELECT r.id, r.occurrence_id, r.attempt FROM schedule_runs r
+      WHERE r.schedule_id = ? AND r.status = 'queued'
+        AND EXISTS (SELECT 1 FROM schedule_events e WHERE e.run_id = r.id AND e.type = ?)
+      ORDER BY r.rowid ASC`).all(schedule.id, SCHEDULE_RETRY_EVENTS.scheduled);
+    let cancelled = 0;
+    for (const run of rows) {
+      const updated = this.db.prepare(`UPDATE schedule_runs SET status = 'cancelled', finished_at = ?, error = ?
+        WHERE id = ? AND status = 'queued'`).run(nowIso, `retry cancelled: ${reason}`, run.id);
+      if (Number(updated.changes) !== 1) continue;
+      this.db.prepare(`UPDATE schedule_occurrences SET status = 'failed', completed_at = ?, updated_at = ?
+        WHERE id = ? AND status = 'queued'
+          AND NOT EXISTS (SELECT 1 FROM schedule_runs WHERE occurrence_id = ? AND status IN ('queued', 'running'))`)
+        .run(nowIso, nowIso, run.occurrence_id, run.occurrence_id);
+      this.#event(schedule, SCHEDULE_RETRY_EVENTS.cancelled, {
+        runId: run.id, attempt: run.attempt, reason,
+      }, actorId, run.occurrence_id, run.id, nowIso);
+      cancelled += 1;
+    }
+    return cancelled;
+  }
 
   #transaction(work) {
     if (this.db.isTransaction === true) return work();
@@ -971,6 +1122,7 @@ export class ScheduleService {
       quietHours: parsed.quietHours,
       actionSafety: row.action_safety, overlapPolicy: row.overlap_policy,
       failurePolicy: row.failure_policy, failureMaxRetries: row.failure_max_retries,
+      retryPolicy: this.#retryPolicyFor(row.id),
       missedRunPolicy: row.missed_run_policy, state: row.state,
       status,
       pausedAt: row.paused_at ?? null, pausedBy: row.paused_by ?? null, pauseReason: row.pause_reason ?? null,
@@ -1066,6 +1218,8 @@ export class ScheduleService {
     if (!Number.isInteger(failureMaxRetries) || failureMaxRetries < 0 || failureMaxRetries > 10) {
       fail('schedules/invalid-input', 'failureMaxRetries must be an integer between 0 and 10', 400, { field: 'failureMaxRetries' });
     }
+    // S-03: optional per-schedule backoff/jitter/budget/breaker override.
+    const retryPolicyOverride = this.#retryPolicyInput(input.retryPolicy);
     const missedRunPolicy = enumField(input.missedRunPolicy, 'missedRunPolicy', SCHEDULE_MISSED_RUN_POLICIES, 'catch_up_once');
     if (actionSafety === 'external_write' && overlapPolicy === 'replace') {
       fail('schedules/unsafe-policy', 'overlapPolicy "replace" is only allowed for safe tasks', 400, { field: 'overlapPolicy' });
@@ -1086,6 +1240,9 @@ export class ScheduleService {
         revision: 1, title, timezone, actionSafety, overlapPolicy, missedRunPolicy,
         startsAt: row.starts_at, expiresAt: row.expires_at ?? null,
       }, actorId, null, null, nowIso);
+      if (retryPolicyOverride) {
+        this.#event(row, SCHEDULE_RETRY_EVENTS.policySet, { policy: retryPolicyOverride }, actorId, null, null, nowIso);
+      }
       this.#ensureUpcoming(row, nowMs);
       return { ...this.#view(this.#row(scheduleId), nowMs), deduplicated: false };
     });
@@ -1187,7 +1344,7 @@ export class ScheduleService {
     const nowIso = iso(nowMs);
     const has = (key) => hasOwn(input, key) && input[key] !== undefined;
     const updatable = ['title', 'instructions', 'timezone', 'recurrence', 'startsAt', 'expiresAt', 'quietHours',
-      'actionSafety', 'overlapPolicy', 'failurePolicy', 'failureMaxRetries', 'missedRunPolicy'];
+      'actionSafety', 'overlapPolicy', 'failurePolicy', 'failureMaxRetries', 'retryPolicy', 'missedRunPolicy'];
     if (!updatable.some(has)) fail('schedules/invalid-input', 'no updatable field was provided', 400);
     const parsed = this.#parsed(row);
     const title = has('title') ? textField(input.title, 'title', { required: true, max: 200 }) : row.title;
@@ -1215,6 +1372,10 @@ export class ScheduleService {
     if (!Number.isInteger(failureMaxRetries) || failureMaxRetries < 0 || failureMaxRetries > 10) {
       fail('schedules/invalid-input', 'failureMaxRetries must be an integer between 0 and 10', 400, { field: 'failureMaxRetries' });
     }
+    // A later `retryPolicy: null` resets to the service-level default.
+    const retryPolicyUpdate = has('retryPolicy')
+      ? (input.retryPolicy === null ? this.retryPolicy : this.#retryPolicyInput(input.retryPolicy))
+      : undefined;
     const missedRunPolicy = has('missedRunPolicy')
       ? enumField(input.missedRunPolicy, 'missedRunPolicy', SCHEDULE_MISSED_RUN_POLICIES, 'catch_up_once')
       : row.missed_run_policy;
@@ -1240,6 +1401,17 @@ export class ScheduleService {
       let updated = this.#row(row.id);
       if (shapeChanged) this.#reconcilePending(updated, nowMs);
       updated = this.#row(row.id);
+      if (retryPolicyUpdate) {
+        this.#event(updated, SCHEDULE_RETRY_EVENTS.policySet, { policy: retryPolicyUpdate }, actorId, null, null, nowIso);
+      }
+      // A waiting retry belongs to the old rule/policy/action class: cancel it
+      // so a paused/retargeted/approval-required schedule can never burn through
+      // a stale backoff or auto-replay under a changed safety class.
+      if (shapeChanged || actionSafety !== row.action_safety
+        || failurePolicy !== row.failure_policy
+        || failureMaxRetries !== row.failure_max_retries) {
+        this.#cancelPendingRetries(updated, 'schedule_changed', actorId, nowIso);
+      }
       this.#ensureUpcoming(updated, nowMs);
       this.#event(updated, 'updated', {
         revision: updated.revision,
@@ -1267,6 +1439,9 @@ export class ScheduleService {
       if (Number(result.changes) !== 1) fail('schedules/stale-revision', 'the schedule changed since it was read', 409, { scheduleId: row.id });
       const updated = this.#row(row.id);
       this.#event(updated, 'paused', { revision: updated.revision, reason }, actorId, null, null, nowIso);
+      // S-03: pause cancels waiting retries (they never resume automatically).
+      // Ordinary queued runs keep the existing pause/resume freeze semantics.
+      this.#cancelPendingRetries(updated, 'paused', actorId, nowIso);
       return this.#view(updated, nowMs);
     });
   }
@@ -1324,6 +1499,15 @@ export class ScheduleService {
     }
     return this.#transaction(() => {
       if (occurrence.status === 'queued') {
+        const queuedRuns = this.db.prepare(`SELECT id, attempt FROM schedule_runs
+          WHERE occurrence_id = ? AND status = 'queued'`).all(occurrenceId);
+        for (const queuedRun of queuedRuns) {
+          if (this.#retryGateForRun(queuedRun.id)) {
+            this.#event(row, SCHEDULE_RETRY_EVENTS.cancelled, {
+              runId: queuedRun.id, attempt: queuedRun.attempt, reason: 'occurrence_skipped_by_owner',
+            }, actorId, occurrenceId, queuedRun.id, nowIso);
+          }
+        }
         this.db.prepare(`UPDATE schedule_runs SET status = 'cancelled', finished_at = ?, error = ?
           WHERE occurrence_id = ? AND status = 'queued'`).run(nowIso, 'occurrence skipped by owner', occurrenceId);
       }
@@ -1357,6 +1541,15 @@ export class ScheduleService {
       const cancellable = this.db.prepare(`SELECT * FROM schedule_occurrences
         WHERE schedule_id = ? AND status IN ('pending', 'queued') ORDER BY scheduled_for ASC`).all(row.id);
       for (const occurrence of cancellable) {
+        const queuedRuns = this.db.prepare(`SELECT id, attempt FROM schedule_runs
+          WHERE occurrence_id = ? AND status = 'queued'`).all(occurrence.id);
+        for (const queuedRun of queuedRuns) {
+          if (this.#retryGateForRun(queuedRun.id)) {
+            this.#event(updated, SCHEDULE_RETRY_EVENTS.cancelled, {
+              runId: queuedRun.id, attempt: queuedRun.attempt, reason: 'schedule_deleted',
+            }, actorId, occurrence.id, queuedRun.id, nowIso);
+          }
+        }
         this.db.prepare(`UPDATE schedule_runs SET status = 'cancelled', finished_at = ?, error = ?
           WHERE occurrence_id = ? AND status = 'queued'`).run(nowIso, 'schedule deleted', occurrence.id);
         this.db.prepare(`UPDATE schedule_occurrences SET status = 'cancelled', completed_at = ?, updated_at = ?
@@ -1522,6 +1715,11 @@ export class ScheduleService {
       const blockerCodes = [];
       if (!executorEnabled) blockerCodes.push('executor_disabled');
       else if (!executorTimerActive) blockerCodes.push('executor_timer_inactive');
+      // S-03: a queued retry with a persisted nextRetryAt in the future is
+      // waiting on exponential backoff; the executor will not claim it early.
+      const retryGate = this.#retryGateForRun(run.id);
+      const nextRetryAt = retryGate?.nextRetryAt ?? null;
+      if (retryGate && retryGate.nextRetryAtMs > nowMs) blockerCodes.push('retry_backoff');
       // S-01: a registered live owner approval for this exact grid run is
       // approval-settled even before the executor claim consumes it (the claim
       // and the deterministic consumed marker share one transaction).
@@ -1538,7 +1736,7 @@ export class ScheduleService {
       return {
         runId: run.id, occurrenceId: run.occurrence_id, attempt: run.attempt,
         catchUp: Boolean(run.catch_up), requiresApproval: Boolean(run.requires_approval),
-        queuedAt: run.queued_at, blockerCodes, blocked: blockerCodes.length > 0,
+        queuedAt: run.queued_at, nextRetryAt, blockerCodes, blocked: blockerCodes.length > 0,
       };
     });
 
@@ -1696,6 +1894,15 @@ export class ScheduleService {
       }
       if (schedule.overlap_policy === 'replace') {
         for (const blocking of open) {
+          const replacedRuns = this.db.prepare(`SELECT id, attempt FROM schedule_runs
+            WHERE occurrence_id = ? AND status = 'queued'`).all(blocking.id);
+          for (const replacedRun of replacedRuns) {
+            if (this.#retryGateForRun(replacedRun.id)) {
+              this.#event(schedule, SCHEDULE_RETRY_EVENTS.cancelled, {
+                runId: replacedRun.id, attempt: replacedRun.attempt, reason: 'superseded',
+              }, null, blocking.id, replacedRun.id, nowIso);
+            }
+          }
           this.db.prepare(`UPDATE schedule_runs SET status = 'cancelled', finished_at = ?, error = ?
             WHERE occurrence_id = ? AND status IN ('queued', 'running')`)
             .run(nowIso, 'superseded by overlap policy', blocking.id);
@@ -1756,6 +1963,14 @@ export class ScheduleService {
       if (occurrence.status !== 'queued') {
         fail('schedules/invalid-run-transition', `an occurrence in status "${occurrence.status}" cannot start`, 409, { occurrenceId: occurrence.id, status: occurrence.status });
       }
+      // S-03: a retry attempt carries a persisted nextRetryAt gate. No caller
+      // (executor, direct service call, restart recovery) can start it early.
+      const retryGate = this.#retryGateForRun(runId);
+      if (retryGate && retryGate.nextRetryAtMs > nowMs) {
+        fail('schedules/retry-not-due', 'this retry is gated until its persisted nextRetryAt', 409, {
+          runId, attempt: run.attempt, nextRetryAt: retryGate.nextRetryAt,
+        });
+      }
       const updated = this.db.prepare(`UPDATE schedule_runs SET status = 'running', started_at = ?
         WHERE id = ? AND status = 'queued'`).run(nowIso, runId);
       if (Number(updated.changes) !== 1) fail('schedules/invalid-run-transition', 'run could not be started', 409, { runId });
@@ -1767,6 +1982,148 @@ export class ScheduleService {
         occurrence: this.#occurrenceView(this.db.prepare('SELECT * FROM schedule_occurrences WHERE id = ?').get(occurrence.id)),
       };
     });
+  }
+
+  /**
+   * S-03 failure-policy decision for one failed attempt of a 'retry' schedule.
+   *
+   * Never throws for classification/budget outcomes: it records an audit event
+   * and leaves the occurrence in the terminal 'failed' state (dead letter) or
+   * creates the next queued attempt with a persisted `nextRetryAt` gate.
+   *
+   * Order (each step fails CLOSED, never auto-retries):
+   *   1. external_write / a run that required approval -> retry_suppressed
+   *   2. deleted / paused schedule -> retry_suppressed
+   *   3. auth / approval / validation / permanent classification -> dead letter
+   *   4. per-occurrence attempt budget (failureMaxRetries) -> retries_exhausted
+   *   5. circuit breaker OPEN -> dead letter (cooldown)
+   *   6. half-open probe failure -> re-open breaker + dead letter
+   *   7. closed breaker at threshold -> open breaker + dead letter
+   *   8. per-schedule/window retry budget -> dead letter
+   *   9. otherwise queue attempt N+1 gated at now + exponential/jitter/Retry-After
+   */
+  #applyFailureRetryPolicy(schedule, run, occurrence, errorText, nowMs, nowIso) {
+    const policy = this.#retryPolicyFor(schedule.id);
+    const classification = classifyScheduleFailure(errorText ?? 'failed', { nowMs });
+    const baseDetail = {
+      runId: run.id, attempt: run.attempt,
+      classification: classification.classification, retryable: classification.retryable,
+    };
+    const deadLetter = (reason, extra = {}) => this.#event(schedule, SCHEDULE_RETRY_EVENTS.deadLettered, {
+      ...baseDetail, reason, ...extra,
+    }, null, occurrence.id, run.id, nowIso);
+
+    if (schedule.action_safety === 'external_write' || Number(run.requires_approval) === 1) {
+      // Never auto-replay an external side effect after a failure, and never
+      // create an unapproved retry for a run that needed approval (w742 F4:
+      // the schedule may have been edited to safe after the approved run was
+      // admitted). The S-01 per-run approval binds run + attempt, so it can
+      // never authorize a retry attempt either.
+      const reason = schedule.action_safety === 'external_write' ? 'external_write' : 'approval_required';
+      this.#event(schedule, SCHEDULE_RETRY_EVENTS.suppressed, {
+        runId: run.id, attempt: run.attempt, reason,
+      }, null, occurrence.id, run.id, nowIso);
+      deadLetter(reason);
+      return;
+    }
+    if (schedule.deleted_at || schedule.state !== 'active') {
+      // Pause/delete freezes retries too; a deleted schedule never resurrects work.
+      this.#event(schedule, SCHEDULE_RETRY_EVENTS.suppressed, {
+        runId: run.id, attempt: run.attempt, reason: schedule.deleted_at ? 'deleted' : 'paused',
+      }, null, occurrence.id, run.id, nowIso);
+      return;
+    }
+    if (!classification.retryable) {
+      const reason = retryDeadLetterReasonForClassification(classification.classification);
+      this.#event(schedule, SCHEDULE_RETRY_EVENTS.suppressed, {
+        runId: run.id, attempt: run.attempt, reason, classification: classification.classification,
+      }, null, occurrence.id, run.id, nowIso);
+      deadLetter(reason);
+      return;
+    }
+    if (run.attempt > schedule.failure_max_retries) {
+      // Legacy event kept for existing operators/tests; dead-letter is the
+      // canonical terminal record.
+      this.#event(schedule, SCHEDULE_RETRY_EVENTS.exhausted, {
+        runId: run.id, attempt: run.attempt,
+      }, null, occurrence.id, run.id, nowIso);
+      deadLetter('attempts_exhausted', { maxAttempts: schedule.failure_max_retries + 1 });
+      return;
+    }
+
+    const breaker = this.#circuitState(schedule.id, nowMs);
+    if (breaker.state === 'open') {
+      deadLetter('circuit_breaker_open', {
+        openedUntil: breaker.openedUntil, consecutiveFailures: breaker.consecutiveFailures,
+      });
+      return;
+    }
+    if (breaker.state === 'half_open') {
+      const wasProbe = this.db.prepare(`SELECT 1 AS hit FROM schedule_events WHERE run_id = ? AND type = ? LIMIT 1`)
+        .get(run.id, SCHEDULE_RETRY_EVENTS.breakerHalfOpen);
+      if (wasProbe) {
+        // The single half-open probe failed: re-open the breaker for another
+        // cooldown and dead-letter this occurrence (no new attempt now).
+        const openedUntil = iso(nowMs + policy.circuitBreakerCooldownMs);
+        this.#event(schedule, SCHEDULE_RETRY_EVENTS.breakerOpened, {
+          consecutiveFailures: breaker.consecutiveFailures, openedUntil,
+          cooldownMs: policy.circuitBreakerCooldownMs, reopened: true,
+        }, null, occurrence.id, run.id, nowIso);
+        deadLetter('circuit_breaker_open', {
+          openedUntil, consecutiveFailures: breaker.consecutiveFailures, reopened: true,
+        });
+        return;
+      }
+    } else if (breaker.consecutiveFailures >= policy.circuitBreakerThreshold) {
+      const openedUntil = iso(nowMs + policy.circuitBreakerCooldownMs);
+      this.#event(schedule, SCHEDULE_RETRY_EVENTS.breakerOpened, {
+        consecutiveFailures: breaker.consecutiveFailures, openedUntil,
+        cooldownMs: policy.circuitBreakerCooldownMs,
+      }, null, occurrence.id, run.id, nowIso);
+      deadLetter('circuit_breaker_open', {
+        openedUntil, consecutiveFailures: breaker.consecutiveFailures,
+      });
+      return;
+    }
+
+    const budget = this.#retryBudget(schedule.id, nowMs, policy);
+    if (budget.used >= policy.maxRetriesPerWindow) {
+      deadLetter('retry_budget_exhausted', {
+        retriesInWindow: budget.used, maxRetriesPerWindow: policy.maxRetriesPerWindow,
+        windowMs: policy.windowMs, windowStart: budget.windowStart,
+      });
+      return;
+    }
+
+    const computed = computeRetryDelayMs({
+      failedAttempt: run.attempt, policy, rng: this.retryRandom,
+      retryAfterMs: classification.retryAfterMs,
+    });
+    const nextRetryAt = iso(nowMs + computed.delayMs);
+    const attempt = run.attempt + 1;
+    const retryRunId = this.#newId('srun');
+    this.db.prepare(`INSERT INTO schedule_runs
+        (id, schedule_id, occurrence_id, attempt, status, idempotency_key, catch_up, requires_approval, queued_at)
+        VALUES (?, ?, ?, ?, 'queued', ?, ?, 0, ?)`)
+      .run(retryRunId, schedule.id, occurrence.id, attempt, `${occurrence.id}:attempt:${attempt}`,
+        occurrence.catch_up ?? 0, nowIso);
+    this.db.prepare(`UPDATE schedule_occurrences SET status = 'queued', completed_at = NULL, updated_at = ?
+      WHERE id = ? AND status = 'failed'`).run(nowIso, occurrence.id);
+    this.#event(schedule, SCHEDULE_RETRY_EVENTS.queued, {
+      runId: retryRunId, attempt, nextRetryAt,
+    }, null, occurrence.id, retryRunId, nowIso);
+    this.#event(schedule, SCHEDULE_RETRY_EVENTS.scheduled, {
+      failedRunId: run.id, retryRunId, attempt, failedAttempt: run.attempt,
+      delayMs: computed.delayMs, nextRetryAt,
+      exponentialMs: computed.exponentialMs, jitterRatio: policy.jitterRatio,
+      classification: classification.classification, retryAfterMs: computed.retryAfterMs,
+      cappedByMaxDelay: computed.cappedByMaxDelay,
+    }, null, occurrence.id, retryRunId, nowIso);
+    if (breaker.state === 'half_open') {
+      this.#event(schedule, SCHEDULE_RETRY_EVENTS.breakerHalfOpen, {
+        probeRunId: retryRunId, attempt, openedUntil: breaker.openedUntil ?? null,
+      }, null, occurrence.id, retryRunId, nowIso);
+    }
   }
 
   /**
@@ -1797,41 +2154,31 @@ export class ScheduleService {
         this.db.prepare(`UPDATE schedule_occurrences SET status = 'cancelled', completed_at = ?, updated_at = ?
           WHERE id = ? AND status IN ('queued', 'running')`).run(nowIso, nowIso, occurrence.id);
         this.#event(schedule, 'run_cancelled', { runId, attempt: run.attempt }, null, occurrence.id, runId, nowIso);
+        if (this.#retryGateForRun(runId)) {
+          // Executor-driven cancellation of a waiting retry (schedule expiry,
+          // stale rule, explicit cancel): record it in the retry audit trail.
+          this.#event(schedule, SCHEDULE_RETRY_EVENTS.cancelled, {
+            runId, attempt: run.attempt, reason: this.#retryCancelReason(errorText),
+          }, null, occurrence.id, runId, nowIso);
+        }
       } else if (status === 'succeeded') {
         this.db.prepare(`UPDATE schedule_occurrences SET status = 'succeeded', completed_at = ?, updated_at = ?
           WHERE id = ? AND status = 'running'`).run(nowIso, nowIso, occurrence.id);
         this.#event(schedule, 'run_succeeded', { runId, attempt: run.attempt }, null, occurrence.id, runId, nowIso);
+        const breaker = this.#circuitState(schedule.id, nowMs);
+        if (breaker.state !== 'closed') {
+          // A successful attempt (including a manual-recovery probe) closes an
+          // open/half-open breaker so future failures may retry again.
+          this.#event(schedule, SCHEDULE_RETRY_EVENTS.breakerClosed, {
+            previousState: breaker.state, runId, attempt: run.attempt,
+          }, null, occurrence.id, runId, nowIso);
+        }
       } else {
         this.db.prepare(`UPDATE schedule_occurrences SET status = 'failed', completed_at = ?, updated_at = ?
           WHERE id = ? AND status = 'running'`).run(nowIso, nowIso, occurrence.id);
         this.#event(schedule, 'run_failed', { runId, attempt: run.attempt, error: errorText ?? 'failed' }, null, occurrence.id, runId, nowIso);
         if (schedule.failure_policy === 'retry') {
-          if (schedule.action_safety === 'external_write' || Number(run.requires_approval) === 1) {
-            // Never auto-replay an external side effect after a failure, and
-            // never create an unapproved retry for a run that needed approval
-            // (w742 F4: the schedule may have been edited to safe after the
-            // approved run was admitted).
-            const reason = schedule.action_safety === 'external_write' ? 'external_write' : 'approval_required';
-            this.#event(schedule, 'retry_suppressed', { runId, attempt: run.attempt, reason }, null, occurrence.id, runId, nowIso);
-          } else if (schedule.deleted_at || schedule.state !== 'active') {
-            // Pause freezes retries too; a deleted schedule never resurrects work.
-            this.#event(schedule, 'retry_suppressed', {
-              runId, attempt: run.attempt, reason: schedule.deleted_at ? 'deleted' : 'paused',
-            }, null, occurrence.id, runId, nowIso);
-          } else if (run.attempt <= schedule.failure_max_retries) {
-            const attempt = run.attempt + 1;
-            const retryRunId = this.#newId('srun');
-            this.db.prepare(`INSERT INTO schedule_runs
-                (id, schedule_id, occurrence_id, attempt, status, idempotency_key, catch_up, requires_approval, queued_at)
-                VALUES (?, ?, ?, ?, 'queued', ?, ?, 0, ?)`)
-              .run(retryRunId, schedule.id, occurrence.id, attempt, `${occurrence.id}:attempt:${attempt}`,
-                occurrence.catch_up ?? 0, nowIso);
-            this.db.prepare(`UPDATE schedule_occurrences SET status = 'queued', completed_at = NULL, updated_at = ?
-              WHERE id = ? AND status = 'failed'`).run(nowIso, occurrence.id);
-            this.#event(schedule, 'retry_queued', { runId: retryRunId, attempt }, null, occurrence.id, retryRunId, nowIso);
-          } else {
-            this.#event(schedule, 'retries_exhausted', { runId, attempt: run.attempt }, null, occurrence.id, runId, nowIso);
-          }
+          this.#applyFailureRetryPolicy(schedule, run, occurrence, errorText, nowMs, nowIso);
         } else if (schedule.failure_policy === 'pause' && !schedule.deleted_at) {
           const paused = this.db.prepare(`UPDATE schedules SET state = 'paused', paused_at = ?, paused_by = NULL,
               pause_reason = 'failure_policy', revision = revision + 1, updated_at = ?
@@ -2322,6 +2669,188 @@ export class ScheduleService {
       fail('schedules/approval-invalid', 'the approval cannot be revoked in its current state', 409, {
         scheduleId: current.id, runId, approvalId, status: approval.status,
       });
+    });
+  }
+
+  // ----- S-03: read-only retry observability + explicit owner manual recovery ---
+
+  /**
+   * Read-only S-03 observability projection for one schedule: effective retry
+   * policy, circuit breaker state, rolling retry budget, waiting retry
+   * attempts, dead letters and retry event counters. Never ticks or writes.
+   */
+  retryStatus(input = {}) {
+    if (!isRecord(input)) fail('schedules/invalid-input', 'retryStatus input must be an object');
+    const actorId = idField(input.actorId, 'actorId');
+    const row = this.#requireSchedule(input.scheduleId);
+    this.#accessible(row, actorId);
+    const nowMs = this.#clockMs();
+    const nowIso = iso(nowMs);
+    const policy = this.#retryPolicyFor(row.id);
+    const breaker = this.#circuitState(row.id, nowMs);
+    const budget = this.#retryBudget(row.id, nowMs, policy);
+    const counterTypes = [...new Set(Object.values(SCHEDULE_RETRY_EVENTS))];
+    const counters = {};
+    for (const type of counterTypes) counters[type] = 0;
+    const placeholders = counterTypes.map(() => '?').join(', ');
+    for (const entry of this.db.prepare(`SELECT type, COUNT(*) AS n FROM schedule_events
+      WHERE schedule_id = ? AND type IN (${placeholders}) GROUP BY type`).all(row.id, ...counterTypes)) {
+      if (hasOwn(counters, entry.type)) counters[entry.type] = Number(entry.n) || 0;
+    }
+    const pendingRetries = this.db.prepare(`SELECT r.id AS run_id, r.occurrence_id, r.attempt, r.queued_at, e.detail_json
+      FROM schedule_runs r JOIN schedule_events e ON e.run_id = r.id AND e.type = ?
+      WHERE r.schedule_id = ? AND r.status = 'queued' ORDER BY r.rowid ASC`)
+      .all(SCHEDULE_RETRY_EVENTS.scheduled, row.id).map((entry) => {
+        let detail = {};
+        try { detail = JSON.parse(entry.detail_json ?? '{}') ?? {}; } catch { detail = {}; }
+        const nextMs = typeof detail.nextRetryAt === 'string' ? Date.parse(detail.nextRetryAt) : NaN;
+        return {
+          runId: entry.run_id, occurrenceId: entry.occurrence_id, attempt: entry.attempt,
+          queuedAt: entry.queued_at, nextRetryAt: detail.nextRetryAt ?? null,
+          delayMs: detail.delayMs ?? null, classification: detail.classification ?? null,
+          due: Number.isFinite(nextMs) && nextMs <= nowMs,
+        };
+      });
+    const deadLetterTotal = counters[SCHEDULE_RETRY_EVENTS.deadLettered] ?? 0;
+    const deadLetters = this.db.prepare(`SELECT occurrence_id, run_id, detail_json, created_at FROM schedule_events
+      WHERE schedule_id = ? AND type = ? ORDER BY rowid DESC LIMIT 20`)
+      .all(row.id, SCHEDULE_RETRY_EVENTS.deadLettered).map((entry) => {
+        let detail = {};
+        try { detail = JSON.parse(entry.detail_json ?? '{}') ?? {}; } catch { detail = {}; }
+        return {
+          occurrenceId: entry.occurrence_id ?? null, runId: entry.run_id ?? null,
+          attempt: detail.attempt ?? null, reason: detail.reason ?? null,
+          classification: detail.classification ?? null, createdAt: entry.created_at,
+        };
+      });
+    return {
+      readOnly: true, scheduleId: row.id, generatedAt: nowIso, policy,
+      circuit: {
+        state: breaker.state, openedUntil: breaker.openedUntil,
+        consecutiveFailures: breaker.consecutiveFailures,
+        opens: counters[SCHEDULE_RETRY_EVENTS.breakerOpened] ?? 0,
+      },
+      budget: {
+        windowMs: policy.windowMs, maxRetriesPerWindow: policy.maxRetriesPerWindow,
+        usedInWindow: budget.used, remainingInWindow: budget.remaining, windowStart: budget.windowStart,
+      },
+      pendingRetries,
+      deadLetters: {
+        total: deadLetterTotal, limit: 20, returned: deadLetters.length,
+        truncated: deadLetterTotal > deadLetters.length, items: deadLetters,
+      },
+      counters,
+    };
+  }
+
+  /**
+   * Owner-only EXPLICIT manual recovery for one terminal failed occurrence.
+   *
+   * It does NOT tick or execute anything: it queues exactly ONE new attempt on
+   * the SAME occurrence (attempt = max+1). It is owner-authorized, active/
+   * unexpired-schedule, overlap/archived-destination/stop-control checked via
+   * the same admissibility rule as run-now, and it refuses an occurrence that
+   * is not currently in the terminal 'failed' state (idempotent by state).
+   *
+   * Approval-required operations stay suspended: if the schedule is
+   * external_write or the last attempt required approval, the recovered run
+   * stores requires_approval=1 and can only execute after the S-01 per-run
+   * owner approval is requested, approved and consumed. A manual run-now
+   * occurrence with approval cannot be recovered in place (run-now uses the
+   * schedule-level approval without a runId) and must be re-admitted with a
+   * fresh run-now approval.
+   */
+  recoverOccurrence(input = {}) {
+    if (!isRecord(input)) fail('schedules/invalid-input', 'retry recovery input must be an object');
+    const actorId = idField(input.actorId, 'actorId');
+    const scheduleId = idField(input.scheduleId, 'scheduleId');
+    const occurrenceIdInput = input.occurrenceId === undefined || input.occurrenceId === null
+      ? null : idField(input.occurrenceId, 'occurrenceId', { max: 200 });
+    const runIdInput = input.runId === undefined || input.runId === null
+      ? null : idField(input.runId, 'runId');
+    if (!occurrenceIdInput && !runIdInput) {
+      fail('schedules/invalid-input', 'occurrenceId or runId is required', 400, { field: 'occurrenceId' });
+    }
+    if (occurrenceIdInput && runIdInput) {
+      fail('schedules/invalid-input', 'provide only one of occurrenceId and runId', 400, { field: 'occurrenceId' });
+    }
+    const reason = input.reason === undefined || input.reason === null
+      ? null : textField(input.reason, 'reason', { max: 500 });
+    const nowMs = this.#clockMs();
+    const nowIso = iso(nowMs);
+    const row = this.#requireSchedule(scheduleId);
+    this.#accessible(row, actorId);
+    if (row.owner_user_id !== actorId) {
+      fail('schedules/owner-only', 'only the schedule owner may recover a failed occurrence', 403, { scheduleId: row.id });
+    }
+    return this.#transaction(() => {
+      const current = this.#row(scheduleId);
+      if (!current) fail('schedules/not-found', 'schedule not found', 404, { scheduleId });
+      if (!this.#membership(actorId, current.workspace_id, current.project_id ?? null)) {
+        fail('schedules/not-found', 'schedule not found', 404, { scheduleId });
+      }
+      if (current.owner_user_id !== actorId) {
+        fail('schedules/owner-only', 'only the schedule owner may recover a failed occurrence', 403, { scheduleId: current.id });
+      }
+      if (current.deleted_at) fail('schedules/deleted', 'a deleted schedule cannot recover an occurrence', 409, { scheduleId: current.id });
+      if (current.state !== 'active') {
+        fail('schedules/paused', 'a paused schedule cannot recover an occurrence', 409, { scheduleId: current.id, state: current.state });
+      }
+      if (current.expires_at && nowMs >= Date.parse(current.expires_at)) {
+        fail('schedules/expired', 'an expired schedule cannot recover an occurrence', 409, { scheduleId: current.id });
+      }
+      let occurrence = null;
+      if (occurrenceIdInput) {
+        occurrence = this.db.prepare('SELECT * FROM schedule_occurrences WHERE id = ? AND schedule_id = ?')
+          .get(occurrenceIdInput, current.id) ?? null;
+      } else {
+        const referenced = this.db.prepare('SELECT * FROM schedule_runs WHERE id = ? AND schedule_id = ?')
+          .get(runIdInput, current.id) ?? null;
+        if (referenced) {
+          occurrence = this.db.prepare('SELECT * FROM schedule_occurrences WHERE id = ? AND schedule_id = ?')
+            .get(referenced.occurrence_id, current.id) ?? null;
+        }
+      }
+      if (!occurrence) fail('schedules/occurrence-not-found', 'occurrence not found for this schedule', 404, { scheduleId: current.id });
+      if (occurrence.status !== 'failed') {
+        fail('schedules/occurrence-not-failed', 'only a failed occurrence can be manually recovered', 409, {
+          occurrenceId: occurrence.id, status: occurrence.status,
+        });
+      }
+      const latest = this.db.prepare(`SELECT * FROM schedule_runs WHERE occurrence_id = ?
+        ORDER BY attempt DESC, rowid DESC LIMIT 1`).get(occurrence.id);
+      if (!latest || latest.status !== 'failed') {
+        fail('schedules/occurrence-not-failed', 'the occurrence has no terminal failed attempt to recover from', 409, {
+          occurrenceId: occurrence.id,
+        });
+      }
+      const approvalBound = current.action_safety === 'external_write' || Number(latest.requires_approval) === 1;
+      if (approvalBound && isRunNowOccurrenceId(occurrence.id)) {
+        fail('schedules/approval-required', 'a manual run-now occurrence with approval cannot be recovered in place; admit a new run-now with a fresh owner approval', 409, {
+          scheduleId: current.id, occurrenceId: occurrence.id,
+        });
+      }
+      this.#assertManualRunTarget(current);
+      const nextAttempt = Number(this.db.prepare('SELECT MAX(attempt) AS max_attempt FROM schedule_runs WHERE occurrence_id = ?')
+        .get(occurrence.id)?.max_attempt ?? 0) + 1;
+      const requiresApproval = approvalBound ? 1 : 0;
+      const runId = this.#newId('srun');
+      this.db.prepare(`INSERT INTO schedule_runs
+          (id, schedule_id, occurrence_id, attempt, status, idempotency_key, catch_up, requires_approval, queued_at)
+          VALUES (?, ?, ?, ?, 'queued', ?, ?, ?, ?)`)
+        .run(runId, current.id, occurrence.id, nextAttempt, `${occurrence.id}:attempt:${nextAttempt}`,
+          occurrence.catch_up ?? 0, requiresApproval, nowIso);
+      this.db.prepare(`UPDATE schedule_occurrences SET status = 'queued', completed_at = NULL, updated_at = ?
+        WHERE id = ? AND status = 'failed'`).run(nowIso, occurrence.id);
+      this.#event(current, SCHEDULE_RETRY_EVENTS.recovered, {
+        runId, attempt: nextAttempt, previousRunId: latest.id,
+        ...(reason ? { reason } : {}), requiresApproval: Boolean(requiresApproval), manual: true,
+      }, actorId, occurrence.id, runId, nowIso);
+      return {
+        scheduleId: current.id, occurrenceId: occurrence.id, runId, attempt: nextAttempt,
+        status: 'queued', requiresApproval: Boolean(requiresApproval), recovered: true,
+        previousRunId: latest.id, manual: true,
+      };
     });
   }
 

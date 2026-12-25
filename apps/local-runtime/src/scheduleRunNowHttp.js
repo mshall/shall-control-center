@@ -247,3 +247,75 @@ export function createScheduleApprovalRevokeHandler({ schedules, actorFor, error
     }
   };
 }
+
+// ---------------------------------------------------------------------------
+// S-03 — explicit owner manual recovery for ONE terminal failed occurrence:
+// POST /api/v1/schedules/:id/retry  { occurrenceId | runId, reason? }.
+// Strict body (max 4096 bytes, JSON object, only these fields). The decision,
+// owner check, approval suspension and single-attempt admission all live in
+// ScheduleService.recoverOccurrence; this transport never executes anything.
+
+export const SCHEDULE_RETRY_BODY_MAX_BYTES = 4096;
+export const SCHEDULE_RETRY_ALLOWED_FIELDS = Object.freeze(['occurrenceId', 'runId', 'reason']);
+
+export async function parseScheduleRetryBody(c) {
+  const contentTypeHeader = c.req.header('content-type') ?? '';
+  const mediaType = contentTypeHeader.split(';')[0].trim().toLowerCase();
+  let raw = '';
+  try { raw = await c.req.text(); } catch { fail('schedules/invalid-body', 'the retry recovery body could not be read'); }
+  if (typeof raw !== 'string') raw = '';
+  if (raw.length > SCHEDULE_RETRY_BODY_MAX_BYTES) {
+    fail('schedules/body-too-large', 'the retry recovery body is too large', 413);
+  }
+  let body = {};
+  if (raw.trim().length > 0) {
+    if (mediaType !== 'application/json') {
+      fail('schedules/invalid-content-type', 'retry recovery requires a JSON body with Content-Type application/json', 415);
+    }
+    let parsed;
+    try { parsed = JSON.parse(raw); } catch { fail('schedules/invalid-json', 'the retry recovery body must be valid JSON'); }
+    if (!isRecord(parsed)) fail('schedules/invalid-body', 'the retry recovery body must be a JSON object');
+    for (const key of Object.keys(parsed)) {
+      if (!SCHEDULE_RETRY_ALLOWED_FIELDS.includes(key)) {
+        fail('schedules/invalid-input', 'the retry recovery body only accepts occurrenceId, runId and reason', 400);
+      }
+    }
+    for (const field of ['occurrenceId', 'runId']) {
+      if (parsed[field] !== undefined
+        && (typeof parsed[field] !== 'string' || parsed[field].trim().length === 0 || parsed[field].length > 200)) {
+        fail('schedules/invalid-input', `${field} must be non-empty text of at most 200 characters`, 400, { field });
+      }
+    }
+    if (parsed.reason !== undefined && (typeof parsed.reason !== 'string' || parsed.reason.length > 500)) {
+      fail('schedules/invalid-input', 'reason must be text of at most 500 characters', 400, { field: 'reason' });
+    }
+    body = parsed;
+  } else if (mediaType && mediaType !== 'application/json') {
+    fail('schedules/invalid-content-type', 'retry recovery requires Content-Type application/json when a body is sent', 415);
+  }
+  if (body.occurrenceId === undefined && body.runId === undefined) {
+    fail('schedules/invalid-input', 'occurrenceId or runId is required', 400, { field: 'occurrenceId' });
+  }
+  return body;
+}
+
+export function createScheduleRetryHandler({ schedules, actorFor, errorResponse } = {}) {
+  if (!schedules || typeof schedules.recoverOccurrence !== 'function') {
+    throw new Error('createScheduleRetryHandler requires ScheduleService.recoverOccurrence');
+  }
+  if (typeof actorFor !== 'function' || typeof errorResponse !== 'function') {
+    throw new Error('createScheduleRetryHandler requires actorFor and errorResponse');
+  }
+  return async (c) => {
+    try {
+      c.header('cache-control', 'no-store');
+      const body = await parseScheduleRetryBody(c);
+      const result = schedules.recoverOccurrence({
+        ...body, scheduleId: c.req.param('id'), actorId: actorFor(c),
+      });
+      return c.json(result, 202);
+    } catch (error) {
+      return errorResponse(c, error);
+    }
+  };
+}

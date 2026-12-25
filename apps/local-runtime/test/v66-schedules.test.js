@@ -665,6 +665,13 @@ test('V6.6 schedules: failure policies — bounded retry, pause on failure, skip
     const retryRun = history.runs.find((entry) => entry.status === 'queued');
     assert.equal(retryRun.attempt, 2);
     assert.ok(history.events.some((event) => event.type === 'retry_queued' && event.detail.attempt === 2));
+    // S-03: the retry carries a persisted nextRetryAt gate and cannot start before it.
+    const scheduled = history.events.find((event) => event.type === 'retry_scheduled' && event.detail.retryRunId === retryRun.id);
+    assert.ok(scheduled, 'retry_scheduled records the backoff gate');
+    assert.ok(Date.parse(scheduled.detail.nextRetryAt) > ctx.clock.now, 'the retry is not immediate');
+    expectScheduleError(() => ctx.svc.beginRun({ runId: retryRun.id, now: ctx.clock.now }),
+      'schedules/retry-not-due', 409);
+    ctx.clock.now = Date.parse(scheduled.detail.nextRetryAt);
     ctx.svc.beginRun({ runId: retryRun.id, now: ctx.clock.now });
     finished = ctx.svc.finishRun({ runId: retryRun.id, status: 'failed', error: 'second synthetic failure', now: ctx.clock.now });
     assert.equal(finished.occurrence.status, 'failed');

@@ -24,6 +24,10 @@
 //     because a stale queued occurrence was still open are reinstated and queued;
 //   * W362-F4: cancellation reasons are persisted on the schedule run row so
 //     history shows why a run was cancelled (for example `schedule expired`).
+//   * S-03: a queued retry attempt is gated by its persisted `nextRetryAt`
+//     (`retry_scheduled` schedule_events detail). The candidate query and the
+//     claim re-check both refuse to start it before that instant, so backoff
+//     survives restarts and an immediate retry is never claimed.
 
 import { randomUUID } from 'node:crypto';
 import { enumerateOccurrenceSlots, isRunNowOccurrenceId } from '../../../packages/shall-product/src/schedules.js';
@@ -32,6 +36,7 @@ import {
   SCHEDULE_RUN_APPROVAL_CONSUMED_EVENT, SCHEDULE_GRID_RUN_APPROVAL_REQUESTED_EVENT,
   scheduleRunApprovalConsumedState,
 } from '../../../packages/shall-product/src/scheduleApproval.js';
+import { SCHEDULE_RETRY_EVENTS } from '../../../packages/shall-product/src/scheduleRetry.js';
 
 export const SCHEDULE_EXECUTOR_COMMAND_PREFIX = 'schedule-executor:';
 export const SCHEDULE_EXECUTOR_DEFAULT_LIMIT = 50;
@@ -460,6 +465,16 @@ export class ScheduleExecutor {
     try {
       const run = this.db.prepare('SELECT * FROM schedule_runs WHERE id = ?').get(runId);
       if (!run || run.status !== 'queued') { this.db.exec('COMMIT'); return false; }
+      // S-03 defence in depth: never claim a retry gated by nextRetryAt. The
+      // candidate query already excludes it; an unreadable gate fails closed.
+      const retryGate = this.db.prepare(`SELECT detail_json FROM schedule_events
+        WHERE run_id = ? AND type = ? ORDER BY rowid ASC LIMIT 1`).get(run.id, SCHEDULE_RETRY_EVENTS.scheduled);
+      if (retryGate) {
+        let gateDetail = null;
+        try { gateDetail = JSON.parse(retryGate.detail_json ?? '{}'); } catch { gateDetail = null; }
+        const nextMs = gateDetail ? Date.parse(gateDetail.nextRetryAt) : NaN;
+        if (!Number.isFinite(nextMs) || nextMs > nowMs) { this.db.exec('COMMIT'); return false; }
+      }
       const schedule = this.db.prepare('SELECT * FROM schedules WHERE id = ?').get(run.schedule_id);
       if (!schedule || schedule.deleted_at) { this.db.exec('COMMIT'); return false; }
       if (schedule.state !== 'active') { this.db.exec('COMMIT'); return false; }
@@ -650,7 +665,7 @@ export class ScheduleExecutor {
       now: nowIso, queuedScanned: 0, claimed: 0, promptCreated: 0, promptReused: 0,
       reconciled: 0, staleClaimsFailed: 0, expiredCancelled: 0, promptsCancelled: 0,
       barrierDeferred: 0, ruleStaleCancelled: 0, overlapRequeued: 0,
-      archivedDeferred: 0,
+      archivedDeferred: 0, retryDeferred: 0,
       failures: 0, skippedPaused: 0, skippedDeleted: 0, skippedApproval: 0, approvalStaleCancelled: 0,
       approvalExpiredCancelled: 0, errors: [],
     };
@@ -664,6 +679,11 @@ export class ScheduleExecutor {
         WHERE r.status = 'queued'
           AND s.deleted_at IS NULL AND s.state = 'active'
           AND (s.expires_at IS NULL OR s.expires_at > ?)
+          AND NOT EXISTS (
+                SELECT 1 FROM schedule_events rg
+                WHERE rg.run_id = r.id AND rg.type = ?
+                  AND (json_extract(rg.detail_json, '$.nextRetryAt') IS NULL
+                       OR json_extract(rg.detail_json, '$.nextRetryAt') > ?))
           AND ((r.requires_approval = 0 AND s.action_safety = 'safe')
                OR (r.requires_approval = 1 AND EXISTS (
                      SELECT 1 FROM schedule_events e
@@ -678,7 +698,8 @@ export class ScheduleExecutor {
                        AND a.expires_at > ? AND a.payload_hash = json_extract(e.detail_json, '$.approvalPayloadHash')
                    )))
         ORDER BY r.queued_at ASC, r.rowid ASC LIMIT ?`)
-        .all(nowIso, SCHEDULE_RUN_APPROVAL_CONSUMED_EVENT, SCHEDULE_GRID_RUN_APPROVAL_REQUESTED_EVENT, nowIso, limit);
+        .all(nowIso, SCHEDULE_RETRY_EVENTS.scheduled, nowIso,
+          SCHEDULE_RUN_APPROVAL_CONSUMED_EVENT, SCHEDULE_GRID_RUN_APPROVAL_REQUESTED_EVENT, nowIso, limit);
       summary.queuedScanned = candidates.length;
       let kick = false;
       for (const candidate of candidates) {
@@ -694,6 +715,10 @@ export class ScheduleExecutor {
         summary.skippedApproval = Number(rest?.approval ?? 0);
         summary.skippedDeleted = Number(rest?.deleted ?? 0);
         summary.skippedPaused = Number(rest?.paused ?? 0);
+        summary.retryDeferred = Number(this.db.prepare(`SELECT COUNT(*) AS n FROM schedule_runs r
+          WHERE r.status = 'queued' AND EXISTS (SELECT 1 FROM schedule_events e
+            WHERE e.run_id = r.id AND e.type = ? AND json_extract(e.detail_json, '$.nextRetryAt') > ?)`)
+          .get(SCHEDULE_RETRY_EVENTS.scheduled, nowIso)?.n ?? 0);
       } catch { /* summary-only */ }
       if (kick) {
         try { this.scheduler.kick(); } catch (error) {
