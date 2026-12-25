@@ -1548,7 +1548,7 @@ export function createV7LifecycleRuntime({
    * pass requires the adapter verdict "pass" (zero adapter blockers and pure
    * gate verdict pass). Any adapter error is fail-closed (allowed:false).
    */
-  const evaluateDeliveryEvidenceGate = (doc, delivery, at, explicitOptions = undefined) => {
+  const evaluateDeliveryEvidenceGate = (doc, delivery, at, explicitOptions = undefined, integrationStateOverride = undefined) => {
     let gateOptions = {};
     let optionsSource = 'none';
     if (explicitOptions !== undefined && explicitOptions !== null) {
@@ -1578,7 +1578,7 @@ export function createV7LifecycleRuntime({
     try {
       bundle = evaluateLifecycleEvidenceGate(next, {
         ...gateOptions,
-        integrationState: readIntegrationStateSnapshot(),
+        integrationState: integrationStateOverride !== undefined ? integrationStateOverride : readIntegrationStateSnapshot(),
         now: at,
       });
     } catch (error) {
@@ -1614,14 +1614,14 @@ export function createV7LifecycleRuntime({
    * target ref so a blocked gate cannot leave the branch advanced while the
    * run stays undelivered.
    */
-  const checkDeliveryEvidenceGate = (runId, { delivery, evidenceGate } = {}) => {
+  const checkDeliveryEvidenceGate = (runId, { delivery, evidenceGate, integrationState } = {}) => {
     if (!isRecord(delivery)) fail('lifecycle/invalid-delivery', 'a delivery object is required', 400);
     if (!isFullCommitSha(delivery.integratedSha)) fail('lifecycle/invalid-delivery', 'delivery.integratedSha must be a full commit id', 400);
     if (!nonEmptyString(delivery.repository) || !nonEmptyString(delivery.targetBranch)) fail('lifecycle/invalid-delivery', 'delivery needs repository and targetBranch', 400);
     const doc = loadRun(runId);
     if (doc.status !== 'ready_for_integration') fail('lifecycle/not-ready-for-integration', `the run must be ready_for_integration (current: ${doc.status})`, 409, { status: doc.status });
     if (!isRecord(doc.integration) || !nonEmptyString(doc.integration.candidateId)) fail('lifecycle/not-enqueued', 'the run has no enqueued integration candidate', 409);
-    const summary = evaluateDeliveryEvidenceGate(doc, delivery, nowIso(), evidenceGate);
+    const summary = evaluateDeliveryEvidenceGate(doc, delivery, nowIso(), evidenceGate, integrationState);
     return { schema: V7_LIFECYCLE_EVIDENCE_GATE_SCHEMA, runId, ...summary };
   };
 

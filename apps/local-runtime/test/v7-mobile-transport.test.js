@@ -360,8 +360,22 @@ test('V7 mobile transport: loopback-IdP owner boundary, phone pairing + one-time
         r = await request(app, 'POST', '/api/v1/projects', { cookie: owner.cookie, body: { name: 'W243 mobile project', workspaceId: ws } });
         assert.equal(r.status, 201, r.text);
         const projectId = r.body.project.id;
+        // IMM-03 stricter default (IMM-02 residual 4b): a credential-like
+        // prompt text is now classified unknown/restricted and DENIED at
+        // admission, before any prompt row exists. The old expectation (the
+        // prompt was stored, then only redacted in the mobile preview) is gone.
         r = await request(app, 'POST', '/api/v1/prompts', {
           cookie: owner.cookie, body: { projectId, promptText: 'Prepare the release checklist token=ghp_w243mobilefixture0123456789012345' },
+        });
+        assert.equal(r.status, 403, r.text);
+        assert.equal(r.body.code, 'classification_unknown');
+        assert.equal(r.body.promptCreated, false, 'policy-denied prompt is not created');
+        assert.equal(runtime.db.prepare("SELECT COUNT(*) AS c FROM prompt_runs WHERE prompt_text LIKE '%ghp_w243mobilefixture%'").get().c, 0,
+          'the restricted prompt text never reaches prompt_runs');
+        // The transport/snapshot wiring is exercised with an allowed
+        // representative prompt (same project, owner, queue path).
+        r = await request(app, 'POST', '/api/v1/prompts', {
+          cookie: owner.cookie, body: { projectId, promptText: 'Prepare the release checklist for the mobile transport sk-w243syntheticabcdef.' },
         });
         assert.equal(r.status, 201, r.text);
         const promptId = r.body.id;
@@ -385,6 +399,8 @@ test('V7 mobile transport: loopback-IdP owner boundary, phone pairing + one-time
         assert.ok(mobileView.queue.counts.queued >= 1);
         assert.ok(mobileView.queue.items.some((item) => item.id === promptId));
         assert.ok(!JSON.stringify(mobileView.queue.items).includes('ghp_w243mobilefixture0123456789012345'), 'prompt preview is secret-redacted');
+        assert.ok(!JSON.stringify(mobileView.queue.items).includes('sk-w243syntheticabcdef'), 'snapshot preview redacts the admitted sk- key shape');
+        assert.ok(JSON.stringify(mobileView.queue.items).includes('[REDACTED:api_key]'), 'snapshot preview uses the real redaction marker');
         assert.ok(mobileView.goals.items.some((item) => item.id === goal.id && item.state === 'active'));
         assert.equal(typeof mobileView.goals.items.find((item) => item.id === goal.id).progressPercent, 'number');
         assert.equal(mobileView.readOnly, true);
@@ -866,12 +882,28 @@ test('V7 mobile transport: manual claim lock/rate limit, page+PWA static contrac
       r = await request(app, 'POST', '/api/v1/projects', { body: { name: 'Redaction project', workspaceId: runtime.bootstrap.workspaceId } });
       projectId = r.body.project.id;
     }
+    // IMM-03 stricter default (IMM-02 residual 4b): the credential-like
+    // prompt text is denied at admission with classification_unknown and NO
+    // prompt row is stored — a stronger invariant than later preview redaction.
     r = await request(app, 'POST', '/api/v1/prompts', { body: { projectId, promptText: `Queue item with password=${secretThree} and token=${secretOne}` } });
+    assert.equal(r.status, 403, r.text);
+    assert.equal(r.body.code, 'classification_unknown');
+    assert.equal(r.body.promptCreated, false);
+    assert.equal(runtime.db.prepare("SELECT COUNT(*) AS c FROM prompt_runs WHERE prompt_text LIKE ?").get(`%${secretOne}%`).c, 0,
+      'the restricted prompt is never persisted (redaction is not silently relied on as the first boundary)');
+    // Snapshot preview coverage with an allowed representative prompt. An
+    // `sk-` key SHAPE is not caught by the policy classifier (no restricted
+    // keyword) so it is admitted, and the snapshot preview's own redaction
+    // must still replace it — the redaction assertion stays meaningful.
+    const allowedPreviewKey = 'sk-w243syntheticabcdef';
+    r = await request(app, 'POST', '/api/v1/prompts', { body: { projectId, promptText: `Queue item safe preview ${allowedPreviewKey} for the redacted mobile snapshot.` } });
     assert.equal(r.status, 201, r.text);
     r = await request(app, 'GET', `/api/v1/remote-mobile/snapshot?connectionId=${phone.connectionId}&refresh=1`, { token: phone.credential });
     assert.equal(r.status, 200, r.text);
     const snapshotText = JSON.stringify(r.body.data.mobileView);
     assert.ok(!snapshotText.includes(secretOne) && !snapshotText.includes(secretThree), 'snapshot preview never leaks prompt secrets');
+    assert.equal(snapshotText.includes(allowedPreviewKey), false, 'snapshot preview redacts an admitted sk- key shape');
+    assert.ok(snapshotText.includes('[REDACTED:api_key]'), 'snapshot preview uses the real redaction marker');
     assert.ok(r.body.data.mobileView.queue.items.length >= 1);
   } finally {
     closeRuntime(ctx);

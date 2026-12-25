@@ -18,7 +18,7 @@ import {
   createV7LifecycleRuntime,
   V7_LIFECYCLE_EVIDENCE_GATE_SCHEMA,
 } from '../src/lifecycleRuntime.js';
-import { createV7LifecycleIntegration } from '../src/lifecycleIntegration.js';
+import { createV7LifecycleIntegration, LifecycleIntegrationError } from '../src/lifecycleIntegration.js';
 import {
   lifecycleEvidenceCriterionId,
   readLifecycleEvidenceGateOptions,
@@ -340,4 +340,122 @@ test('IMM-02 lifecycle: explicit compat mode keeps legacy delivery without a gat
     assert.equal(view.status, 'blocked');
     assert.equal(view.blockReason.code, 'lifecycle/self-review-refused');
   } finally { db.close(); }
+});
+
+// ---------------------------------------------------------------------------
+// IMM-02 hook: the governed precondition is evaluated BEFORE updateTargetRef.
+// A blocked gate must leave the target branch ref and the run untouched, and
+// the same-token retry resumes once valid gate inputs exist. Explicit compat
+// keeps the pre-IMM-02 integration flow (no gate evaluation).
+// ---------------------------------------------------------------------------
+
+function realIntegrationRepo(root) {
+  const base = join(root, 'base');
+  execFileSync('git', ['init', '-q', '-b', 'main', base]);
+  writeFileSync(join(base, 'package.json'), JSON.stringify({ name: 'imm02-fixture', private: true, type: 'module' }));
+  writeFileSync(join(base, 'feature.mjs'), 'export function double(x) { return x; }\n');
+  const git = (dir, args) => execFileSync('git', ['-C', dir, ...args], { encoding: 'utf8' }).trim();
+  for (const dir of [base]) {
+    git(dir, ['config', 'user.email', 'imm02@shall.invalid']);
+    git(dir, ['config', 'user.name', 'IMM02 Fixture']);
+    git(dir, ['config', 'commit.gpgsign', 'false']);
+    git(dir, ['add', '.']); git(dir, ['commit', '-qm', 'fixture baseline']);
+  }
+  const workspace = join(root, 'workspace');
+  const target = join(root, 'target');
+  execFileSync('git', ['clone', '-q', base, workspace]);
+  execFileSync('git', ['clone', '-q', base, target]);
+  for (const dir of [workspace, target]) {
+    git(dir, ['config', 'user.email', 'imm02@shall.invalid']);
+    git(dir, ['config', 'user.name', 'IMM02 Fixture']);
+    git(dir, ['config', 'commit.gpgsign', 'false']);
+  }
+  writeFileSync(join(workspace, 'feature.mjs'), GOOD_FEATURE);
+  writeFileSync(join(workspace, 'test.mjs'), TEST_JS);
+  const ref = () => git(target, ['rev-parse', 'refs/heads/main']);
+  return { base, workspace, target, git, ref };
+}
+
+test('IMM-02 lifecycle hook: governed blocked precondition leaves target ref unadvanced and run ready_for_integration; compat still integrates without a gate', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'shall-imm02-hook-'));
+  const db = new DatabaseSync(':memory:');
+  const compatRoot = mkdtempSync(join(tmpdir(), 'shall-imm02-hook-compat-'));
+  const compatDb = new DatabaseSync(':memory:');
+  try {
+    const harness = createHarness(db);
+    assert.equal(harness.runtime.evidenceGatePolicy, 'governed');
+    const { runId } = await buildReady(db, harness);
+    const repos = realIntegrationRepo(root);
+    const baseRef = repos.ref();
+    const integration = createV7LifecycleIntegration({
+      db, ownerUserId: OWNER_ID, lifecycle: harness.runtime, now: harness.clock,
+      resolveWorkspace: () => ({ directory: repos.workspace }),
+      runCommand: (argv) => ({ exitCode: 0, timedOut: false, denied: false, durationMs: 1, output: `fixture check ${argv.join(' ')} passed` }),
+    });
+    const enqueued = integration.enqueue(runId, { repository: repos.target, targetBranch: 'main', writerId: 'writer-imm02' }, { actor: ACTOR });
+    const docBefore = harness.runtime.getRun(runId);
+
+    // No gate inputs recorded yet: the governed precondition must refuse
+    // BEFORE the target branch ref is updated.
+    assert.throws(
+      () => integration.integrate(runId, { writerId: 'writer-imm02', token: enqueued.ownershipToken }, { actor: ACTOR }),
+      (error) => error instanceof LifecycleIntegrationError
+        && error.code === 'integration/evidence-gate-blocked'
+        && error.status === 409
+        && error.details?.refUpdated === false
+        && error.details?.verdict === 'blocked'
+        && Array.isArray(error.details?.blockerCodes),
+    );
+    assert.equal(repos.ref(), baseRef, 'the target branch ref was NOT advanced by the blocked gate');
+    const afterBlocked = harness.runtime.getRun(runId);
+    assert.equal(afterBlocked.status, 'ready_for_integration');
+    assert.equal(afterBlocked.delivery, null);
+    assert.equal(afterBlocked.evidenceGate, undefined);
+    assert.equal(afterBlocked.events.some((event) => event.type === 'integration_delivered'), false,
+      'the blocked gate never records an integration_delivered event');
+    assert.ok(afterBlocked.revision >= docBefore.revision);
+
+    // Still blocked on a same-token retry with no gate inputs (no ref move).
+    assert.throws(
+      () => integration.integrate(runId, { writerId: 'writer-imm02', token: enqueued.ownershipToken }, { actor: ACTOR }),
+      (error) => error.code === 'integration/evidence-gate-blocked' && error.status === 409,
+    );
+    assert.equal(repos.ref(), baseRef);
+
+    // Now record the valid gate inputs: the same-token retry resumes the
+    // persisted integrating claim, passes the precondition, advances the ref
+    // and records the pass summary on the delivered run.
+    writeLifecycleEvidenceGateOptions(db, runId, gateOptionsFor(harness.runtime.getRun(runId)), { now: Date.now() });
+    const integrated = integration.integrate(runId, { writerId: 'writer-imm02', token: enqueued.ownershipToken }, { actor: ACTOR });
+    assert.equal(integrated.integrationStatus, 'integrated');
+    assert.notEqual(repos.ref(), baseRef, 'the ref advances only after the gate allowed');
+    assert.equal(repos.ref(), integrated.integratedSha);
+    const delivered = harness.runtime.getRun(runId);
+    assert.equal(delivered.status, 'delivered');
+    assert.equal(delivered.evidenceGate.verdict, 'pass');
+    assert.equal(delivered.delivery.integratedSha, repos.ref());
+
+    // Explicit compat: no gate evaluation, legacy integration succeeds.
+    const compat = createHarness(compatDb, { evidenceGatePolicy: 'compat' });
+    assert.equal(compat.runtime.evidenceGatePolicy, 'compat');
+    const builtCompat = await buildReady(compatDb, compat);
+    const compatRepos = realIntegrationRepo(compatRoot);
+    const compatIntegration = createV7LifecycleIntegration({
+      db: compatDb, ownerUserId: OWNER_ID, lifecycle: compat.runtime, now: compat.clock,
+      resolveWorkspace: () => ({ directory: compatRepos.workspace }),
+      runCommand: (argv) => ({ exitCode: 0, timedOut: false, denied: false, durationMs: 1, output: `fixture check ${argv.join(' ')} passed` }),
+    });
+    const compatEnqueued = compatIntegration.enqueue(builtCompat.runId, { repository: compatRepos.target, targetBranch: 'main', writerId: 'writer-imm02' }, { actor: ACTOR });
+    const compatIntegrated = compatIntegration.integrate(builtCompat.runId, { writerId: 'writer-imm02', token: compatEnqueued.ownershipToken }, { actor: ACTOR });
+    assert.equal(compatIntegrated.integrationStatus, 'integrated');
+    const compatDelivered = compat.runtime.getRun(builtCompat.runId);
+    assert.equal(compatDelivered.status, 'delivered');
+    assert.equal(compatDelivered.evidenceGate, undefined, 'compat does not record a gate summary');
+    assert.equal(compatRepos.ref(), compatIntegrated.integratedSha);
+  } finally {
+    db.close();
+    compatDb.close();
+    rmSync(root, { recursive: true, force: true });
+    rmSync(compatRoot, { recursive: true, force: true });
+  }
 });

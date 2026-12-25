@@ -1,3 +1,10 @@
+// IMM-02 legacy compatibility: this suite pins the pre-gate release provenance
+// response shape (source-checkout Unknown / legacy helper contract). The
+// production default is the governed evidence-gate precondition; it explicitly
+// opts out here with the documented compat mode env (IMM-02 hook tests cover
+// the governed missing/stale/mismatched -> Blocked path).
+process.env.SHALL_V7_RELEASE_EVIDENCE_GATE_MODE = 'compat';
+
 // SW-554 / P0-10 / W378-G4 phase 2 / R05 — INDEPENDENT validation of the
 // server-owned runtime build observation slice (w549 / 122640b9).
 //
@@ -1055,7 +1062,9 @@ test('W554 static scope: helper is read-only (fs read + path only), route import
     'the helper reads no env/request/query/header input');
 
   const route = readFileSync(path.join(HERE, '../src/releaseRoute.js'), 'utf8');
-  assert.equal((route.match(/^import\b/gm) ?? []).length, 1, 'releaseRoute has only its adapter import');
+  assert.equal((route.match(/^import\b/gm) ?? []).length, 2, 'releaseRoute imports only the adapter + IMM-02 gate precondition');
+  assert.deepEqual([...route.matchAll(/from '([^']+)';/g)].map((m) => m[1]).sort(),
+    ['./evidenceGateReleasePrecondition.js', './releaseProvenanceAdapter.js']);
   assert.equal(/\bbeta\b/i.test(route), false, 'the route names no channel');
   assert.ok(route.includes('runtimeBuildInfo'));
   assert.ok(route.includes('observedBuild'));

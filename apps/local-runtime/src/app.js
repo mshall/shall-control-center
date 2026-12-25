@@ -40,7 +40,7 @@ import { createPromptQueuePresenter } from './promptQueuePresenter.js';
 import { createPromptQueueOperations } from './promptQueueOperations.js';
 import { createGoalPromptWorker } from './goalPromptWorker.js';
 import { createGoalUseCases } from './goalUseCases.js';
-import { registerGoalRoutes } from './goalRoutes.js';
+import { registerGoalRoutes } from './goalRoutes.js'; import { registerGoalEvidenceGateRoutes } from './goalEvidenceGateRoutes.js';
 import { registerMarketplaceRoutes } from './marketplaceRoutes.js';
 import { registerPromptQueueRoutes } from './promptQueueRoutes.js'; import { createV7PromptSteerRuntime } from './promptSteerRuntime.js';
 import { createMissionControlRepository } from './missionControlRepository.js';
@@ -905,7 +905,7 @@ export function createApp({
   // V10 H01/H06 SW-324: test-only source-path override for the read-only help
   // runtime. Production and every HTTP request use the module-relative
   // docs/help/shall-help.v1.json path; request fields are never a path input.
-  helpSourcePath = null, runtimeBuildInfo = null,
+  helpSourcePath = null, runtimeBuildInfo = null, v7ReleaseEvidenceGateMode = undefined,
 } = {}) {
   // V7.1 P0-07 — capture the provenance of the six readiness flags ONCE, at
   // the moment the destructured option values (with their env-var defaults)
@@ -11556,7 +11556,7 @@ export function createApp({
   registerGoalRoutes(app, {
     useCases: goalUseCases, actorFor: goalActorFor, errorResponse: promptQueuePresenter.queueErrorResponse,
     accessibleGoalIds: (authContext) => authzAccessibleIds(authContext, 'goal', 'read'),
-  });
+  }); registerGoalEvidenceGateRoutes(app, { db, goals, actorFor: goalActorFor, isInstanceOwner: authIsInstanceOwner, authGateEnabled: () => authRouteGateEnabled, now: v7NowFn });
 
   // Vanthor Marketplace — Phase 1 asset registry routes, flag-gated OFF by default.
   if (process.env.SHALL_MARKETPLACE === '1') {
@@ -16372,7 +16372,7 @@ self.addEventListener('fetch', (e) => {
   registerReleaseRoute(app, {
     now: () => new Date().toISOString(), runtimeRoot: SOURCE_ROOT, health: runtimeHealthIdentity,
     databaseReadiness: readDatabaseReadiness, readinessLatest: () => v7Readiness.latest(),
-    runtimeVersion: SHALL_RUNTIME_VERSION, packageVersion: APP_PACKAGE_VERSION, runtimeBuildInfo,
+    runtimeVersion: SHALL_RUNTIME_VERSION, packageVersion: APP_PACKAGE_VERSION, runtimeBuildInfo, db, releaseEvidenceGateMode: v7ReleaseEvidenceGateMode,
   });
   return {
     app, db, identity, policy, approvals, devices, agentOrg, brand, bootstrap, scheduler, modelRelease, executor, workflow, knowledge, workspaceLifecycle,
