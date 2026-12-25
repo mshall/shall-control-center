@@ -1,0 +1,217 @@
+{
+  "schema": "w806.device-b-context-planner.evidence.v1",
+  "recordedAt": "2026-12-25T21:55:08Z",
+  "task": "DEVICE-B-CONTEXT-COMPRESSION-PLANNER",
+  "timelineTree": "tree-5b69afa374319480",
+  "worker": "w806-device-b-context-planner",
+  "delegatedBy": "lead",
+  "status": "device_b_built_tested_committed_awaiting_lead_gate",
+  "evidenceLabels": [
+    "BUILT_ON_DEVICE_B",
+    "TESTED_ON_DEVICE_B",
+    "NOT_INTEGRATED",
+    "AUTHORED_VIA_SSH"
+  ],
+  "resultSummary": "New pure contextCompressionPlanner.js + 52-test suite authored via SSH, syntax-checked, tested and committed on Device B at 64764fbf985be414ace8bca89c9eb3f53888295a (parent bb5af912798225b39a50c0f2a54aebc153eff105). No local product files edited; no integration; local coordination change is this evidence directory only.",
+  "base": {
+    "commit": "bb5af912798225b39a50c0f2a54aebc153eff105",
+    "tree": "f78f8b9f094f1613319fa7a1cc090da82b21fcb5",
+    "subject": "Merge pull request #78 from mshall/local-first/2026-12-24-steer",
+    "localBundleFile": "/tmp/vanthor-r232-bb5af912.bundle",
+    "localBundleBytes": 214104488,
+    "localBundleSha256": "f69aa8cdec153afe8eba72daff97b6444c137d44f4d70be47233164fdc8f4f60",
+    "deviceBUploadedBundle": "~/vanthor/repos/vanthor-r232.bundle",
+    "deviceBBareRepo": "~/vanthor/repos/vanthor.git",
+    "deviceBRemoteRef": "refs/remotes/origin/local-first/2026-12-24-steer",
+    "deviceBRemoteRefAfterFetch": "bb5af912798225b39a50c0f2a54aebc153eff105"
+  },
+  "deviceB": {
+    "sshAlias": "vanthor-intel-worker",
+    "host": "Mohameds-MBP",
+    "user": "shall",
+    "os": "Darwin Mohameds-MBP 25.5.0 Darwin Kernel Version 25.5.0 ... x86_64",
+    "node": "/usr/local/bin/node v24.15.0",
+    "git": "git version 2.50.1 (Apple Git-155)",
+    "worktree": "/Users/shall/vanthor/work/device-b-context-planner",
+    "branch": "swarm/device-b-context-compression-planner",
+    "headAtStart": "bb5af912798225b39a50c0f2a54aebc153eff105",
+    "worktreeAfterCommit": "clean (git status --porcelain empty)",
+    "siblingWorktreesUntouched": [
+      "~/vanthor/work/device-b-ci-placement @ 714a5952d4e5c7f2c2fae3d65e99609c7d2c96fb (clean)",
+      "~/vanthor/work/device-b-c1-clock @ 53fc1c32b60beef71ec26212c169576b06bfa0ef (clean)"
+    ]
+  },
+  "commit": {
+    "sha": "64764fbf985be414ace8bca89c9eb3f53888295a",
+    "tree": "e7369f0a8b021305474ffcec9d256e7a2fb1bc24",
+    "parent": "bb5af912798225b39a50c0f2a54aebc153eff105",
+    "subject": "feat(context): deterministic dedupe and version-bound compression planner",
+    "message": "feat(context): deterministic dedupe and version-bound compression planner",
+    "author": "vanthor-intel-worker <vanthor-intel-worker@local>",
+    "committer": "vanthor-intel-worker <vanthor-intel-worker@local>",
+    "authorDate": "2026-12-26T01:54:10+04:00",
+    "commitDate": "2026-12-26T01:54:10+04:00",
+    "diffstat": "2 files changed, 3343 insertions(+)",
+    "filesChanged": 2,
+    "insertions": 3343,
+    "deletions": 0
+  },
+  "changedFiles": [
+    {
+      "path": "packages/shall-product/src/contextCompressionPlanner.js",
+      "status": "A",
+      "lines": 2208,
+      "bytes": 98302,
+      "sha256": "04100c839698086dbc4450c8834c9dc1b4b8e3db916f27e82eda876b8f72cfd1"
+    },
+    {
+      "path": "packages/shall-product/test/contextCompressionPlanner.test.js",
+      "status": "A",
+      "lines": 1135,
+      "bytes": 58669,
+      "sha256": "ec45106aa802110ea0cc61a56a4777f52e9cef7e8aa5df026e7370888db6f855"
+    }
+  ],
+  "tests": {
+    "command": "/usr/local/bin/node --test packages/shall-product/test/contextCompressionPlanner.test.js",
+    "cwd": "/Users/shall/vanthor/work/device-b-context-planner",
+    "executedOn": "Device B (vanthor-intel-worker), post-commit",
+    "exitCode": 0,
+    "tests": 52,
+    "suites": 0,
+    "pass": 52,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0,
+    "durationMs": 180.027614,
+    "passedTestMarkers": 52,
+    "stdoutFile": "test-stdout.txt",
+    "stdoutBytes": 5133,
+    "stdoutSha256": "c17c0ab77eca9d1b9a1b823507c7806365fea07bb979249b4770996e6a8821ce",
+    "preCommitRunObserved": {
+      "pass": 52,
+      "fail": 0,
+      "durationMs": 217.637767,
+      "exitCode": 0
+    },
+    "note": "The same 52 tests also passed in a pre-commit run (duration_ms 217.637767); the captured stdout is the post-commit run on the identical committed blobs."
+  },
+  "syntaxCheck": {
+    "command": "/usr/local/bin/node --check packages/shall-product/src/contextCompressionPlanner.js && /usr/local/bin/node --check packages/shall-product/test/contextCompressionPlanner.test.js",
+    "executedOn": "Device B",
+    "exitCode": 0,
+    "file": "node-check.txt",
+    "bytes": 120,
+    "sha256": "643e3e933bf162bf2fa2fb3d37af6a0ebe10847fdad6bf48e36cdf09bb3e5ac8"
+  },
+  "staticPurityCheck": {
+    "executedOn": "Device B via /usr/local/bin/node --input-type=module reading packages/shall-product/src/contextCompressionPlanner.js",
+    "forbiddenCodeHits": 0,
+    "patternsChecked": 22,
+    "commentOnlyLinesExcluded": 180,
+    "sideEffectsFalseLiteral": "present",
+    "purityOk": true,
+    "file": "purity-check.txt",
+    "bytes": 440,
+    "sha256": "7751cbbb6b0ceedb558cf79b3c49f7bf58c3e78c3e0aaacccc7f456732a41d9c"
+  },
+  "bundle": {
+    "file": "device-b-context-planner.bundle",
+    "bytes": 35238,
+    "sha256": "308c7b0383576f093c130ba96283c9e9849a1fede199242ffb6122a41933ef0d",
+    "containsRef": "refs/heads/swarm/device-b-context-compression-planner",
+    "containsCommit": "64764fbf985be414ace8bca89c9eb3f53888295a",
+    "requires": "bb5af912798225b39a50c0f2a54aebc153eff105",
+    "thin": true,
+    "sourceOnDeviceB": "~/vanthor/repos/w806-device-b-context-planner-r232.bundle",
+    "gitBundleVerify": "okay"
+  },
+  "localVerification": {
+    "bundleVerify": "okay (contains 64764fbf\u2026, requires bb5af912\u2026 present locally)",
+    "verificationRef": "refs/w806-verify/device-b-context-compression-planner",
+    "verificationRefCommit": "64764fbf985be414ace8bca89c9eb3f53888295a",
+    "verificationRefTree": "e7369f0a8b021305474ffcec9d256e7a2fb1bc24",
+    "verificationRefParent": "bb5af912798225b39a50c0f2a54aebc153eff105",
+    "diffNameStatus": [
+      "A packages/shall-product/src/contextCompressionPlanner.js",
+      "A packages/shall-product/test/contextCompressionPlanner.test.js"
+    ],
+    "diffNumstat": {
+      "packages/shall-product/src/contextCompressionPlanner.js": {
+        "insertions": 2208,
+        "deletions": 0
+      },
+      "packages/shall-product/test/contextCompressionPlanner.test.js": {
+        "insertions": 1135,
+        "deletions": 0
+      }
+    },
+    "committedBlobSha256ViaGitShow": [
+      "04100c839698086dbc4450c8834c9dc1b4b8e3db916f27e82eda876b8f72cfd1",
+      "ec45106aa802110ea0cc61a56a4777f52e9cef7e8aa5df026e7370888db6f855"
+    ],
+    "localCoordinationHeadAfterVerify": "bb5af912798225b39a50c0f2a54aebc153eff105",
+    "localBranchAfterVerify": "swarm/device-b-context-compression-planner",
+    "mergedIntoLocalBranch": false,
+    "logFile": "local-verify.txt"
+  },
+  "notDone": [
+    "Not integrated into packages/shall-product/src/index.js, apps/local-runtime or any runtime route/queue.",
+    "No package-wide test suite was run; only the new test file and node --check on the two new files.",
+    "No push, PR, merge, origin fetch or gh call was made."
+  ],
+  "limitations": [
+    "SSH-coordinated authoring; the captured syntax, purity and 52-test runs were executed on Device B. Local work was authoring/iteration on temp files, transfer and evidence coordination only.",
+    "Pure library module only and intentionally unwired; the lead/w807 gate and integrate.",
+    "No provider tokenizer was called. All plan token numbers are estimates: caller tokenEstimate, a flagged deterministic character heuristic, or a caller-supplied summary tokenCount whose provenance is preserved but not upgraded.",
+    "Near-duplicate detection is deterministic token similarity (token-set Jaccard / token-bigram Dice), not semantic equivalence; exclusions only inside a same scope/project/kind/trust bucket, never protected, and require review.",
+    "Summaries are trusted only through version/commitSha and covered content hash checks; hash checks can be disabled by policy only with hashVerified:false plus review flags.",
+    "Policy model gating is declarative: allowed AND qualified are required, and no model or cloud call is ever attempted (model.attempted/invoked/executed false, invocation null).",
+    "No redaction is performed or claimed; the report always warns to use contextManager.redactSensitive and not compress secrets.",
+    "retention.maxSelectedItems counts plan items (a selected summary is one item); retention.maxSummaryAgeMs expires summaries; no segment-age expiry is implemented.",
+    "Synthetic fixtures with injected now only; no real Device B telemetry or benchmark."
+  ],
+  "evidenceFiles": [
+    {
+      "path": "README.md",
+      "bytes": 15866,
+      "sha256": "ba395b5d5c91b181be5f3e9dfcc607b6cb0ef36a4782d5672561cb9a6f263fe1"
+    },
+    {
+      "path": "device-b-commit.txt",
+      "bytes": 1605,
+      "sha256": "e3ede2d046928bd48536b619f87bac62ac4e7977a03cff668759a40f10e426dd"
+    },
+    {
+      "path": "device-b-context-planner.bundle",
+      "bytes": 35238,
+      "sha256": "308c7b0383576f093c130ba96283c9e9849a1fede199242ffb6122a41933ef0d"
+    },
+    {
+      "path": "device-b-context-planner.diff",
+      "bytes": 160872,
+      "sha256": "c84dff407036f3cf05aa1316e2d43f610ed2c6d16ff7859c198f743a734ff9b3"
+    },
+    {
+      "path": "local-verify.txt",
+      "bytes": 1285,
+      "sha256": "832375519cc9fa43899fa7b5fcef69cfea7c294a41f3e5ffe70efc3d972799b9"
+    },
+    {
+      "path": "node-check.txt",
+      "bytes": 120,
+      "sha256": "643e3e933bf162bf2fa2fb3d37af6a0ebe10847fdad6bf48e36cdf09bb3e5ac8"
+    },
+    {
+      "path": "purity-check.txt",
+      "bytes": 440,
+      "sha256": "7751cbbb6b0ceedb558cf79b3c49f7bf58c3e78c3e0aaacccc7f456732a41d9c"
+    },
+    {
+      "path": "test-stdout.txt",
+      "bytes": 5133,
+      "sha256": "c17c0ab77eca9d1b9a1b823507c7806365fea07bb979249b4770996e6a8821ce"
+    }
+  ]
+}

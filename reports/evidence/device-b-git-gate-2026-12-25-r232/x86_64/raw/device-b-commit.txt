@@ -1,0 +1,33 @@
+=== COMMIT ===
+sha=64764fbf985be414ace8bca89c9eb3f53888295a
+tree=e7369f0a8b021305474ffcec9d256e7a2fb1bc24
+parent=bb5af912798225b39a50c0f2a54aebc153eff105
+author=vanthor-intel-worker <vanthor-intel-worker@local>
+authorDate=2026-12-26T01:54:10+04:00
+committer=vanthor-intel-worker <vanthor-intel-worker@local>
+commitDate=2026-12-26T01:54:10+04:00
+subject=feat(context): deterministic dedupe and version-bound compression planner
+body=
+=== BRANCH / WORKTREE ===
+branch=swarm/device-b-context-compression-planner
+worktree=/Users/shall/vanthor/work/device-b-context-planner
+=== NUMSTAT ===
+2208	0	packages/shall-product/src/contextCompressionPlanner.js
+1135	0	packages/shall-product/test/contextCompressionPlanner.test.js
+=== STATUS ===
+(end status)
+=== LOG ===
+64764fbf9 feat(context): deterministic dedupe and version-bound compression planner
+bb5af9127 Merge pull request #78 from mshall/local-first/2026-12-24-steer
+a76d714b9 chore(v10): refresh R01 after CP-362
+=== ENV ===
+Darwin Mohameds-MBP 25.5.0 Darwin Kernel Version 25.5.0: Tue Jun  9 22:26:23 PDT 2026; root:xnu-12377.121.10~1/RELEASE_X86_64 x86_64
+v24.15.0
+git version 2.50.1 (Apple Git-155)
+=== FILES ===
+    2208   98302 packages/shall-product/src/contextCompressionPlanner.js
+    1135   58669 packages/shall-product/test/contextCompressionPlanner.test.js
+    3343  156971 total
+=== HASHES ===
+04100c839698086dbc4450c8834c9dc1b4b8e3db916f27e82eda876b8f72cfd1  packages/shall-product/src/contextCompressionPlanner.js
+ec45106aa802110ea0cc61a56a4777f52e9cef7e8aa5df026e7370888db6f855  packages/shall-product/test/contextCompressionPlanner.test.js

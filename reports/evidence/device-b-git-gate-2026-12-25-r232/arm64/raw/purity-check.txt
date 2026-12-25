@@ -1,0 +1,11 @@
+w807 independent purity static check (comments stripped before matching)
+file: packages/shall-product/src/contextCompressionPlanner.js
+sha256: 04100c839698086dbc4450c8834c9dc1b4b8e3db916f27e82eda876b8f72cfd1
+forbidden patterns checked: import declaration, dynamic import, require(), Date.now, no-arg new Date(), Math.random, timer API, fetch(), process, child_process, node I/O builtin specifier
+hits: 0
+hit names: NONE
+sideEffects_false_literal: present
+plan_export: present
+default_export: present
+result: PASS
+note: comments (including the module-header purity documentation) are excluded; deterministic conversions from the injected now (Date.parse(value), new Date(nowMs).toISOString()) are allowed, not clock reads.

@@ -1,0 +1,29 @@
+{
+  "schema": "w807.device-b-context-gate.host-facts.v1",
+  "collectedAt": "2026-12-25T21:56:54.878Z",
+  "deviceId": "m5-controller",
+  "hostname": "Shalls-MBP",
+  "uname": "Darwin Shalls-MBP 27.0.0 Darwin Kernel Version 27.0.0: Tue Aug 11 21:06:40 PDT 2026; root:xnu-13432.1.9~1/RELEASE_ARM64_T6050 arm64",
+  "unameMachine": "arm64",
+  "osProductVersion": "27.0.1",
+  "osBuildVersion": "26A434",
+  "node": "v24.15.0",
+  "nodeProcessArch": "arm64",
+  "nodePlatform": "darwin",
+  "git": "git version 2.54.0 (Apple Git-157)",
+  "candidate": {
+    "sha": "64764fbf985be414ace8bca89c9eb3f53888295a",
+    "tree": "e7369f0a8b021305474ffcec9d256e7a2fb1bc24",
+    "parent": "bb5af912798225b39a50c0f2a54aebc153eff105",
+    "baseTree": "f78f8b9f094f1613319fa7a1cc090da82b21fcb5"
+  },
+  "candidateWorktree": "/tmp/w807-candidate-arm64",
+  "nodeModules": {
+    "path": "/Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/lead-local-first/node_modules",
+    "symlink": true,
+    "source": "lead-local-first (ignored, no install)"
+  },
+  "statusUntracked": [
+    "?? node_modules"
+  ]
+}

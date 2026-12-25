@@ -1,0 +1,146 @@
+{
+  "schema": "w807.device-b-context-gate.gate-evaluation.v1",
+  "evaluatedAt": "2026-12-25T21:58:00.000Z",
+  "now": "2026-12-25T21:58:00.000Z",
+  "decision": "pass",
+  "allowed": true,
+  "code": "local_ci_merge_gate/passed",
+  "findingCodes": [],
+  "findings": [],
+  "acceptedEvidenceIds": [
+    "ev-64764fbf-arm64-m5-controller",
+    "ev-64764fbf-x86_64-vanthor-intel-worker"
+  ],
+  "coverage": {
+    "arm64": {
+      "evidence": 1,
+      "tests": {
+        "context-compression-planner-unit": true
+      },
+      "security": {
+        "secret-scan": true,
+        "syntax-check": true
+      },
+      "architecture": {
+        "native-architecture-confirmed": true
+      }
+    },
+    "x86_64": {
+      "evidence": 1,
+      "tests": {
+        "context-compression-planner-unit": true
+      },
+      "security": {
+        "secret-scan": true,
+        "syntax-check": true
+      },
+      "architecture": {
+        "native-architecture-confirmed": true
+      }
+    }
+  },
+  "binding": {
+    "repoId": "sha256:84b3d7ef8198fc0d71c33d492916ac58f60c289a401942dee8dd3acb48e04ae0",
+    "branch": "swarm/device-b-context-compression-planner",
+    "candidateId": "cand-device-b-context-compression-planner-64764fbf",
+    "mergeTrainId": null,
+    "commitSha": "64764fbf985be414ace8bca89c9eb3f53888295a",
+    "treeHash": "e7369f0a8b021305474ffcec9d256e7a2fb1bc24",
+    "baseSha": "bb5af912798225b39a50c0f2a54aebc153eff105",
+    "targetTipSha": "bb5af912798225b39a50c0f2a54aebc153eff105",
+    "configDigest": "sha256:acd2c0f744affbe8344562438ca5327075e521bf0ac4814d17ebb726806eb20a",
+    "lockfileDigest": "sha256:c268710d3ba8b193875bf9fe215fbca90dfae180e52898c8628da1a6751a4466",
+    "runtimeDigest": "sha256:13b26721bb947fa8ba2f97d96a04ae0432a21e78b6c884b6316f8e217e938256",
+    "toolchainDigest": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+    "policyDigest": "sha256:62c8a1a5550c78bda50ef49493aa97c2b414d183e3e86381bc6e204a02fc58a8",
+    "evidenceDigest": "sha256:5257b7f54aed375f1a1e0b28fa56b65760b91953120dcacd4fd55ccf598911c3",
+    "suites": [
+      "device-b-context-planner-arm64-w807",
+      "device-b-context-planner-x86_64"
+    ],
+    "architectures": [
+      "arm64",
+      "x86_64"
+    ]
+  },
+  "policyDigest": "sha256:62c8a1a5550c78bda50ef49493aa97c2b414d183e3e86381bc6e204a02fc58a8",
+  "candidateDigest": "sha256:751a1bb236d3b4ea752563d6e70a6a464faa67a09de051221c497a5592a6972a",
+  "evidenceDigest": "sha256:5257b7f54aed375f1a1e0b28fa56b65760b91953120dcacd4fd55ccf598911c3",
+  "bindingDigest": "sha256:cafc0b12d0a6527d420cdc49786f8ffe84fd9af3b0c95f1746790fa56bbbf743",
+  "evidenceDigests": {
+    "x86_64": "sha256:60f5d34bd343de9eaf843a1c84e4010dc76fec39737250179073b6965fa16460",
+    "arm64": "sha256:e7ef6cb1b183a1d8a11938b48d08900d39e8263cf356eed42901b807c59fbac8"
+  },
+  "evidenceLogDigests": {
+    "x86_64": "sha256:c17c0ab77eca9d1b9a1b823507c7806365fea07bb979249b4770996e6a8821ce",
+    "arm64": "sha256:a1a4f858e1b8ad5e77fc3301c174a9d3b2314e43ea5703ddd17d140a81af53f0"
+  },
+  "evidenceFacts": {
+    "x86_64": {
+      "deviceId": "vanthor-intel-worker",
+      "os": "macOS (Darwin x86_64; host Mohameds-MBP)",
+      "node": "v24.15.0",
+      "tests": 52,
+      "pass": 52,
+      "fail": 0,
+      "durationMs": 180.027614,
+      "secretScannedFiles": 2968,
+      "secretFindings": 0,
+      "startedAt": "2026-12-25T21:54:10.000Z",
+      "endedAt": "2026-12-25T21:55:42Z"
+    },
+    "arm64": {
+      "deviceId": "m5-controller",
+      "os": "macOS 27.0.1",
+      "node": "v24.15.0",
+      "tests": 52,
+      "pass": 52,
+      "fail": 0,
+      "durationMs": 56.14175,
+      "secretScannedFiles": 2968,
+      "secretFindings": 0,
+      "startedAt": "2026-12-25T21:56:54.879Z",
+      "endedAt": "2026-12-25T21:56:55.665Z"
+    }
+  },
+  "x86TimestampBasis": {
+    "startedAt": "2026-12-25T21:54:10.000Z",
+    "endedAt": "2026-12-25T21:55:42Z",
+    "note": "Device B original stdout has no explicit wall-clock start/end. startedAt is the actual Device B commit timestamp (w806 device-b-commit.txt commitDate; the unit/syntax runs completed before the commit). endedAt is END_UTC from the Lead-run Device B secret-scan raw output (the last x86 check; START_UTC 2026-12-25T21:55:41Z). This is a documented bracket of actual recorded anchors, not exact per-command wall-clock times. Node reports duration_ms 180.027614; the secret scan ran 21:55:41Z..21:55:42Z."
+  },
+  "policyScope": {
+    "requiredTests": [
+      "context-compression-planner-unit"
+    ],
+    "requiredSecurityChecks": [
+      "secret-scan",
+      "syntax-check"
+    ],
+    "requiredArchitectureChecks": [
+      "native-architecture-confirmed"
+    ],
+    "requiredArchitectures": [
+      "arm64",
+      "x86_64"
+    ],
+    "requiredSuites": [
+      "device-b-context-planner-arm64-w807",
+      "device-b-context-planner-x86_64"
+    ],
+    "extraEvidenceChecksNotRequiredByPolicy": [
+      "purity-static"
+    ],
+    "excludedFromPolicy": [
+      "full L4 suite (not run; task instruction says no full L4)",
+      "line-pin/static tests (not run; candidate adds two new files only, no existing tracked file changed)",
+      "runtime/API wiring tests (module is a new pure standalone library, not imported by runtime code)",
+      "package-wide test suites (not run; w806 and w807 ran only the new test file)"
+    ]
+  },
+  "notes": [
+    "Policy coverage is per declared required checks only; the gate PASS is not a full-suite green claim.",
+    "w806 Device B evidence covered context-compression-planner-unit (52/52), node --check both files and purity; Lead supplied the actual Device B secret-scan rerun at the exact candidate/tree 2026-12-25T21:55:41Z..21:55:42Z (2968 files, 0 findings, sha256 2a6ab9da…).",
+    "Reviews/authorization are explicit local synthetic records: reviewer w807-independent-verifier (modeled independent arm64 verification, not a human) and local owner actor local-owner-w807; not external identities, not signatures.",
+    "Evidence digest proves self-consistency only (no hardware/device signature)."
+  ]
+}

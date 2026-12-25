@@ -1,0 +1,13 @@
+{
+  "schema": "w807.device-b-context-gate.evidence-validation.v1",
+  "x86_64": {
+    "valid": true,
+    "code": "evidence/valid",
+    "digest": "sha256:60f5d34bd343de9eaf843a1c84e4010dc76fec39737250179073b6965fa16460"
+  },
+  "arm64": {
+    "valid": true,
+    "code": "evidence/valid",
+    "digest": "sha256:e7ef6cb1b183a1d8a11938b48d08900d39e8263cf356eed42901b807c59fbac8"
+  }
+}

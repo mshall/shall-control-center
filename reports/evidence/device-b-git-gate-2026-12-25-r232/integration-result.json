@@ -1,0 +1,151 @@
+{
+  "schema": "w807.device-b-context-gate.integration-result.v1",
+  "generatedAt": "2026-12-25T21:57:57.719Z",
+  "localOnly": true,
+  "network": "none (no remote was used or fetched; replica origin remote removed; clone --shared from local common object dir)",
+  "gateNow": "2026-12-25T21:58:00.000Z",
+  "replicaRoot": "/tmp/w807-localci-replica",
+  "replicaCommonDir": "/Users/shall/Documents/Peraonal/Work/ShallControlCenter/.git",
+  "targetRef": "refs/heads/swarm/device-b-context-compression-planner",
+  "branch": "swarm/device-b-context-compression-planner",
+  "candidate": {
+    "sha": "64764fbf985be414ace8bca89c9eb3f53888295a",
+    "tree": "e7369f0a8b021305474ffcec9d256e7a2fb1bc24",
+    "base": "bb5af912798225b39a50c0f2a54aebc153eff105",
+    "baseTree": "f78f8b9f094f1613319fa7a1cc090da82b21fcb5",
+    "candidateId": "cand-device-b-context-compression-planner-64764fbf"
+  },
+  "before": {
+    "sha": "bb5af912798225b39a50c0f2a54aebc153eff105",
+    "tree": "f78f8b9f094f1613319fa7a1cc090da82b21fcb5",
+    "head": "bb5af912798225b39a50c0f2a54aebc153eff105"
+  },
+  "after": {
+    "sha": "64764fbf985be414ace8bca89c9eb3f53888295a",
+    "tree": "e7369f0a8b021305474ffcec9d256e7a2fb1bc24",
+    "head": "64764fbf985be414ace8bca89c9eb3f53888295a",
+    "worktreeClean": true
+  },
+  "fastForward": {
+    "isDescendant": true,
+    "commitsInRange": 1
+  },
+  "updatedVia": "ff-merge",
+  "result": {
+    "status": "merged",
+    "merged": true,
+    "candidateId": "cand-device-b-context-compression-planner-64764fbf",
+    "candidateSha": "64764fbf985be414ace8bca89c9eb3f53888295a",
+    "mergedSha": "64764fbf985be414ace8bca89c9eb3f53888295a",
+    "mergedTreeHash": "e7369f0a8b021305474ffcec9d256e7a2fb1bc24",
+    "candidateTreeHash": "e7369f0a8b021305474ffcec9d256e7a2fb1bc24",
+    "treeMatchesCandidate": true,
+    "fastForward": true,
+    "targetRef": "refs/heads/swarm/device-b-context-compression-planner",
+    "targetShaBefore": "bb5af912798225b39a50c0f2a54aebc153eff105",
+    "targetShaAfter": "64764fbf985be414ace8bca89c9eb3f53888295a",
+    "updatedVia": "ff-merge",
+    "gateDecision": {
+      "schema": "shall.localCI.mergeGateDecision.v1",
+      "version": 1,
+      "decision": "pass",
+      "allowed": true,
+      "code": "local_ci_merge_gate/passed",
+      "candidateId": "cand-device-b-context-compression-planner-64764fbf",
+      "evaluatedAt": "2026-12-25T21:58:00.000Z",
+      "findings": [],
+      "findingCodes": [],
+      "policyDigest": "sha256:62c8a1a5550c78bda50ef49493aa97c2b414d183e3e86381bc6e204a02fc58a8",
+      "candidateDigest": "sha256:751a1bb236d3b4ea752563d6e70a6a464faa67a09de051221c497a5592a6972a",
+      "evidenceDigest": "sha256:5257b7f54aed375f1a1e0b28fa56b65760b91953120dcacd4fd55ccf598911c3",
+      "acceptedEvidenceIds": [
+        "ev-64764fbf-arm64-m5-controller",
+        "ev-64764fbf-x86_64-vanthor-intel-worker"
+      ],
+      "coverage": {
+        "arm64": {
+          "evidence": 1,
+          "tests": {
+            "context-compression-planner-unit": true
+          },
+          "security": {
+            "secret-scan": true,
+            "syntax-check": true
+          },
+          "architecture": {
+            "native-architecture-confirmed": true
+          }
+        },
+        "x86_64": {
+          "evidence": 1,
+          "tests": {
+            "context-compression-planner-unit": true
+          },
+          "security": {
+            "secret-scan": true,
+            "syntax-check": true
+          },
+          "architecture": {
+            "native-architecture-confirmed": true
+          }
+        }
+      },
+      "binding": {
+        "repoId": "sha256:84b3d7ef8198fc0d71c33d492916ac58f60c289a401942dee8dd3acb48e04ae0",
+        "branch": "swarm/device-b-context-compression-planner",
+        "candidateId": "cand-device-b-context-compression-planner-64764fbf",
+        "mergeTrainId": null,
+        "commitSha": "64764fbf985be414ace8bca89c9eb3f53888295a",
+        "treeHash": "e7369f0a8b021305474ffcec9d256e7a2fb1bc24",
+        "baseSha": "bb5af912798225b39a50c0f2a54aebc153eff105",
+        "targetTipSha": "bb5af912798225b39a50c0f2a54aebc153eff105",
+        "configDigest": "sha256:acd2c0f744affbe8344562438ca5327075e521bf0ac4814d17ebb726806eb20a",
+        "lockfileDigest": "sha256:c268710d3ba8b193875bf9fe215fbca90dfae180e52898c8628da1a6751a4466",
+        "runtimeDigest": "sha256:13b26721bb947fa8ba2f97d96a04ae0432a21e78b6c884b6316f8e217e938256",
+        "toolchainDigest": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+        "policyDigest": "sha256:62c8a1a5550c78bda50ef49493aa97c2b414d183e3e86381bc6e204a02fc58a8",
+        "evidenceDigest": "sha256:5257b7f54aed375f1a1e0b28fa56b65760b91953120dcacd4fd55ccf598911c3",
+        "suites": [
+          "device-b-context-planner-arm64-w807",
+          "device-b-context-planner-x86_64"
+        ],
+        "architectures": [
+          "arm64",
+          "x86_64"
+        ]
+      },
+      "bindingDigest": "sha256:cafc0b12d0a6527d420cdc49786f8ffe84fd9af3b0c95f1746790fa56bbbf743"
+    },
+    "gateBindingDigest": "sha256:cafc0b12d0a6527d420cdc49786f8ffe84fd9af3b0c95f1746790fa56bbbf743"
+  },
+  "durableRef": {
+    "ref": "refs/heads/swarm/device-b-context-planner-gated",
+    "action": "created",
+    "before": null,
+    "after": "64764fbf985be414ace8bca89c9eb3f53888295a",
+    "tree": "e7369f0a8b021305474ffcec9d256e7a2fb1bc24",
+    "sharedHeadBefore": "bb5af912798225b39a50c0f2a54aebc153eff105",
+    "sharedHeadAfter": "bb5af912798225b39a50c0f2a54aebc153eff105",
+    "sharedBranchBefore": "swarm/device-b-context-planner-gate",
+    "sharedBranchAfter": "swarm/device-b-context-planner-gate"
+  },
+  "sharedRefs": {
+    "candidateBranch": {
+      "ref": "refs/heads/swarm/device-b-context-compression-planner",
+      "shaBefore": "bc3501d1c7d85d07d87fa6c95d4111439f7046e5",
+      "shaAfter": "bc3501d1c7d85d07d87fa6c95d4111439f7046e5",
+      "note": "pre-existing at the w806 evidence commit (parent bb5af912); NOT moved by this gate (the /tmp replica only resets its own local branch to base)"
+    },
+    "verifyRef": {
+      "ref": "refs/w807-verify/device-b-context-compression-planner",
+      "sha": "64764fbf985be414ace8bca89c9eb3f53888295a",
+      "note": "local verification ref created by the w807 bundle fetch (no checkout)"
+    },
+    "leadHead": {
+      "shaBefore": "bb5af912798225b39a50c0f2a54aebc153eff105",
+      "shaAfter": "bb5af912798225b39a50c0f2a54aebc153eff105",
+      "branchBefore": "swarm/device-b-context-planner-gate",
+      "branchAfter": "swarm/device-b-context-planner-gate"
+    }
+  }
+}
