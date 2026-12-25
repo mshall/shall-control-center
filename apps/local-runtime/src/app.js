@@ -129,7 +129,7 @@ import { createSpendingRuntime, SpendingRuntimeError, V7_LEGACY_BUDGET_SCOPE_KEY
 // V7.1 P0-07 execution readiness runtime adapter (owner-only GET/recheck).
 import { createExecutionReadinessRuntime, buildReadinessEffectiveConfig } from './readinessRuntime.js';
 import { createV7ReadinessPolicy, v7HostReadinessObservation, v7AnnotateHardwareReport, v7BudgetReadinessFlag, readV7BudgetLimitState, v7ReadinessBackupObservation, readinessIso as v7ReadinessIso } from './v7ReadinessWiring.js';
-import { createV7ReadinessHistory, createV7ReadinessHistoryRuntime } from './v7ReadinessHistory.js'; import { registerV7PowerRecoveryRoute } from './v7PowerRecoveryWiring.js'; // V10 PWR-01/03/05/09 read-only owner route
+import { createV7ReadinessHistory, createV7ReadinessHistoryRuntime } from './v7ReadinessHistory.js'; import { registerV7PowerRecoveryRoute } from './v7PowerRecoveryWiring.js'; import { registerV7ReliabilityDiagnosticsRoute } from './reliabilityDiagnostics.js'; // V10 PWR-01/03/05/09 read-only owner route; B4 read-only reliability diagnostics
 // V10 H01/H06/H08 read-only local help backend (SW-324): versioned source →
 // validateHelpBundle → cached in-memory helpCenter index → GET-only owner routes.
 import { createHelpRuntime, registerHelpRoutes } from './helpRuntime.js';
@@ -8376,7 +8376,7 @@ export function createApp({
   // the existing owner retry operation); it never kills/reassigns anything.
   app.post('/api/v1/v7/watchdog/prompt-runs/:id/ack-escalation', (c) => {
     try { return c.json({ acknowledgement: v7Runtime.acknowledgeWatchdogEscalation(c.req.param('id')) }); } catch (error) { return v7ErrorResponse(c, error); }
-  });
+  }); registerV7ReliabilityDiagnosticsRoute(app, { db, v7Runtime, now: v7NowFn }); // B4-SLICE GET-only read-only diagnostics; central owner gate; no automatic action
 
   // ---- C2 hardware intelligence routes -------------------------------------
   // GET evaluation is read-only. POST /evaluate (and the explicit profile

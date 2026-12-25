@@ -751,7 +751,7 @@
         "apps/local-runtime/src/projectGraphRoute.js": "bef78cf9de2ef1b4878b3ceb1992cf5b7090389aab9438bdec88375a712d7698",
         "apps/local-runtime/src/projectGraphAdapter.js": "b72369ce64ffa4ff8a40be16bc575474d9e1728e83cf6dbe14eaef44bcf5761a",
         "packages/shall-product/src/projectDependencyGraph.js": "7940bd6f52c0c6052bcc389a959a8657a5bc5a3e2d67150d196a89036181ab9b",
-        "apps/local-runtime/src/app.js": "adb170e1bc2ed30ecac455427fe834788445d5dc0b854294f6aca937cbf120e4"
+        "apps/local-runtime/src/app.js": "6356f2829ecca8ff9d4acabee31f244adec32b2b8aaefc8b1f5fe73e97d3bd3f"
       }
     }
   },
@@ -978,7 +978,7 @@
       {
         "path": "apps/local-runtime/src/app.js",
         "before": "b364e7870e70419e47bdcced0e05e4d54b342349a8bead37eaf83fee4faac185",
-        "after": "adb170e1bc2ed30ecac455427fe834788445d5dc0b854294f6aca937cbf120e4",
+        "after": "6356f2829ecca8ff9d4acabee31f244adec32b2b8aaefc8b1f5fe73e97d3bd3f",
         "priorAfterAtW617": "4aa56885b82d037a95a74b84209a944c89b5ec6cee5e81a9c6929dd230142d52"
       }
     ],
@@ -1071,6 +1071,14 @@
       "worktree": ".worktrees/worker-678-current-pins",
       "baseCommit": "7c7c6f1069a4b9fe8f947793506dfc33d00d6cb2",
       "reason": "Re-pinned current W617 app.js digest after w730 schedule history pagination made same-line app.js edits (16374 lines / 1010714 bytes / adb170e1). Graph wiring, 64 evaluations, findings, counts and verdict unchanged."
+    },
+    "reconciledByW678B4Reliability": {
+      "by": "w678-current-pins-b4-reliability",
+      "task": "CURRENT-PINS-UX",
+      "branch": "swarm/current-validation-pins-ux",
+      "worktree": ".worktrees/worker-678-current-pins",
+      "baseCommit": "e23b11393ce750f1037d96120003ffc1354f2657",
+      "reason": "Re-pinned current W617 app.js digest after w731 reliability diagnostics made same-line app.js edits (16374 lines / 1010998 bytes / 6356f282). Graph wiring, 64 evaluations, findings, counts and verdict unchanged."
     }
   }
 }
