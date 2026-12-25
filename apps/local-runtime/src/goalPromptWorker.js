@@ -220,6 +220,111 @@ export function createGoalPromptWorker(env) {
         return { status: 'waiting', error: `budget hold: ${v7BudgetGate.code ?? 'budget_blocked'} — ${v7BudgetGate.reason ?? ''}`.slice(0, 1000) };
       }
     }
+    // -----------------------------------------------------------------------
+    // P0-GLOBAL-SWARM-ADMISSION (W794). Acquire the authoritative global lease
+    // after the claim-time pause/stop/lifecycle/watchdog/policy/budget gates
+    // and BEFORE the watchdog checkpoint, the Goal dispatch claim and any
+    // innerWorker / model / network / tool side effect. A denial never calls
+    // innerWorker and never fails the prompt: it returns a retryable (queued)
+    // outcome and the composition root records a bounded scheduled_for delay.
+    // Identity is server-owned: the prompt run id, its persisted work_item_id
+    // and the configured device id; role is always 'worker', priority 'normal'
+    // (run.priority/role/requested_role and metadata_json are never trusted).
+    // -----------------------------------------------------------------------
+    const swarmGate = env.swarmAdmission ?? null;
+    let swarmLease = null;
+    let swarmRenewTimer = null;
+    const stopSwarmRenewal = () => {
+      if (swarmRenewTimer) { clearInterval(swarmRenewTimer); swarmRenewTimer = null; }
+    };
+    const releaseSwarmLease = () => {
+      stopSwarmRenewal();
+      if (!swarmLease) return;
+      const held = swarmLease;
+      swarmLease = null;
+      try {
+        const released = swarmGate.admission.release({
+          leaseId: held.leaseId, fencingToken: held.fencingToken, agentId: held.agentId,
+          reason: 'prompt-dispatch-finished',
+        });
+        if (released && released.released !== true) {
+          try { pushStep(run.id, 'Swarm admission', `lease release refused: ${released.reasonCode ?? released.decision ?? 'not-released'}`.slice(0, 1000)); } catch { /* audit is best effort */ }
+        }
+      } catch { /* a release failure must never mask the worker outcome */ }
+    };
+    const releaseSwarmReservation = (reason) => {
+      if (v7BoundaryFacadeOn && v7Boundary) {
+        try { v7Boundary.releasePromptClaim(restored.id, { reason }); spendingMutated(); } catch { /* best effort */ }
+      } else if (v7UnifiedSpendingOn && v7Spending) {
+        try { v7Spending.releasePromptDispatch(restored.id, { reason }); spendingMutated(); } catch { /* best effort */ }
+      } else {
+        try { v7Runtime?.releasePromptBudget?.(restored.id, { reason }); } catch { /* best effort */ }
+      }
+    };
+    if (swarmGate && swarmGate.admission && typeof swarmGate.admission.acquire === 'function') {
+      let swarmDecision = null;
+      try {
+        const swarmRequest = typeof swarmGate.requestForRun === 'function'
+          ? swarmGate.requestForRun(restored)
+          : {
+            agentId: `prompt-run:${restored.id}`,
+            deviceId: swarmGate.deviceId,
+            role: 'worker',
+            priority: 'normal',
+            taskId: restored.work_item_id ?? null,
+            idempotencyKey: `prompt-dispatch:${restored.id}:${Number(restored.attempts ?? 0) || 0}`,
+          };
+        swarmDecision = swarmGate.admission.acquire(swarmRequest);
+      } catch (error) {
+        swarmDecision = {
+          admitted: false, decision: 'denied', reasonCode: 'admission-error', lease: null,
+          details: { error: String(error?.code ?? 'swarm-admission/error').slice(0, 100) },
+        };
+      }
+      if (!swarmDecision || swarmDecision.admitted !== true || !swarmDecision.lease) {
+        const reasonCode = String(swarmDecision?.reasonCode ?? 'admission-error').slice(0, 80);
+        const attempts = Number(restored.attempts ?? 0) || 0;
+        let delayMs = 1000;
+        try {
+          if (typeof swarmGate.retryDelayMs === 'function') delayMs = Number(swarmGate.retryDelayMs(attempts));
+        } catch { delayMs = 1000; }
+        if (!Number.isFinite(delayMs) || delayMs < 1) delayMs = 1000;
+        delayMs = Math.min(300000, Math.max(1, Math.floor(delayMs)));
+        releaseSwarmReservation('swarm admission deferred before dispatch');
+        if (typeof swarmGate.deferRetry === 'function') {
+          try { swarmGate.deferRetry(restored, delayMs); } catch { /* the scheduler poll still retries the queued row */ }
+        }
+        try { pushStep(run.id, 'Swarm admission', `deferred: ${reasonCode} · retry in ${delayMs}ms`.slice(0, 1000)); } catch { /* audit is best effort */ }
+        return {
+          status: 'queued',
+          error: `swarm admission deferred: ${reasonCode}`.slice(0, 1000),
+          code: 'swarm_admission/deferred',
+          retryAfterMs: delayMs,
+          swarmAdmission: { admitted: false, reasonCode },
+        };
+      }
+      swarmLease = swarmDecision.lease;
+      if (Number.isFinite(Number(swarmGate.renewEveryMs)) && Number(swarmGate.renewEveryMs) > 0
+          && typeof swarmGate.admission.renew === 'function') {
+        const held = swarmLease;
+        swarmRenewTimer = setInterval(() => {
+          try {
+            const renewRequest = { leaseId: held.leaseId, fencingToken: held.fencingToken, agentId: held.agentId };
+            if (swarmGate.ttlMs !== undefined && swarmGate.ttlMs !== null) renewRequest.ttlMs = swarmGate.ttlMs;
+            const renewed = swarmGate.admission.renew(renewRequest);
+            if (!renewed || renewed.renewed !== true) {
+              stopSwarmRenewal();
+              try { pushStep(run.id, 'Swarm admission', `lease renewal refused: ${String(renewed?.reasonCode ?? 'renew-refused')}`.slice(0, 1000)); } catch { /* audit is best effort */ }
+            }
+          } catch (error) {
+            stopSwarmRenewal();
+            try { pushStep(run.id, 'Swarm admission', `lease renewal error: ${String(error?.code ?? 'renew-error')}`.slice(0, 1000)); } catch { /* audit is best effort */ }
+          }
+        }, Math.max(1, Math.floor(Number(swarmGate.renewEveryMs))));
+        swarmRenewTimer.unref?.();
+      }
+    }
+    try {
     // V10 R05 / SW-568 — durable watchdog-recovery boundary. Acquire a
     // verified checkpoint + monotonic fence epoch BEFORE the first durable
     // dispatch effect (Goal round claim) and the unsafe innerWorker call.
@@ -436,6 +541,12 @@ export function createGoalPromptWorker(env) {
     // left open for a later claim while paused/queued/waiting).
     settleWatchdogRecovery(outcome);
     return outcome;
+    } finally {
+      // Every exit after a successful acquire (return, policy/goal block, throw,
+      // or a thrown innerWorker) releases the fenced lease. Release failures
+      // are swallowed so they can never mask the real worker outcome.
+      releaseSwarmLease();
+    }
 
   };
 }
