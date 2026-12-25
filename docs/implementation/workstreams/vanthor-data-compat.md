@@ -6,18 +6,20 @@
 - `apps/local-runtime/test/vanthor-data-compat.test.js` — focused synthetic-fixture tests
 - `docs/implementation/workstreams/vanthor-data-compat.md` — this document
 
+**Follow-up `VANTHOR-VSA-FIXES` (branch `swarm/vanthor-vsa-fixes`, base `070265cf`):** corrected the migration secret-exclusion wording (VSA-F1), serialized stale-lock reclaim with a guard + dev/ino recheck (VSA-F2), and shared the env-suffix classifier with the now default-deny `vanthorIdentity` allowlist (VSA-F3). Details in §4.2/§7/§8 and the security-audit addendum.
+
 **Boundaries held:** local-only; no push/PR/merge/fetch/gh; no Kiorly; zero spend; no credentials/Keychain/live data/network/deploy; no bundle/signing/OAuth identifier change; no pins/R01/ledger/other tests touched.
 
 ## Outcome
 
-Vanthor's new identity is prepared **as an additive compatibility layer**, not a rename of anything on disk or in the schema. The module is a pure, wiring-ready library built on Node built-ins plus the existing `shall-backup` secret-path denylist:
+Vanthor's new identity is prepared **as an additive compatibility layer**, not a rename of anything on disk or in the schema. The module is a pure, wiring-ready library built on Node built-ins, the shared `vanthorIdentity` env-suffix classifier and the existing `shall-backup` secret-path denylist:
 
 - **Canonical app/data dir `vanthor`** (`<base>/vanthor/data`) with discovery of the actual legacy names found in the repo: `shall-control-center` (stable), `shall-control-center-dev`, `shall-control-center-beta`, and the Windows `%LOCALAPPDATA%\ShallControlCenter\<profile>` vendor layout.
 - **Env aliases:** `VANTHOR_<SUFFIX>` wins whenever the own property is present (even `''` — matching w704 `vanthorIdentity.resolveEnv`), else `SHALL_<SUFFIX>`, else the caller fallback. Stable-identity and secret-like suffixes stay legacy-only and reports never carry values.
 - **Config namespace:** client preference/config keys move to `vanthor.<stem>` (from `shall.<stem>`) with **read-only** legacy fallback; writes go to the canonical key only; legacy values are never copied or deleted by a read; descriptors never include values.
-- **Migration:** side-effect-free plan → verified staging copy (size + sha256 + mode) → source re-verification → **atomic rename** onto an absent/empty canonical target. The legacy dir is never written, renamed or deleted. Foreign non-empty targets are refused. Symlinks, special files and traversal-shaped paths block the plan; secret-named entries are excluded before any read. Journal + staging make partial failures resumable; an exclusive lock (stale-pid reclaim) stops concurrent runs.
+- **Migration:** side-effect-free plan → verified staging copy (size + sha256 + mode) → source re-verification → **atomic rename** onto an absent/empty canonical target. The legacy dir is never written, renamed or deleted. Foreign non-empty targets are refused. Symlinks, special files and traversal-shaped paths block the plan. Secret exclusion is by **relative path name only** (the existing `shall-backup` secret-path denylist, not content scanning): matching entries are excluded before any read, while every other regular file is read, hashed and copied byte-for-byte into the local target even if its content looks secret. Journal + staging make partial failures resumable; an exclusive `wx` lock with serialized, inode-checked stale-pid reclaim stops concurrent runs.
 - **Stable identifiers:** explicit, frozen `STABLE_IDENTITY_EXCEPTIONS` / `STABLE_IDENTITY_EXCEPTION_MAP` with reason / owner / risk / migrationStrategy / reviewCondition for every listed bundle id, signing identity, Keychain service/access group/channel, OAuth client/callback, device pairing identifier, DB schema/table/filename and security-audit identifier.
-- **Focused tests:** **30 / 30 pass** with synthetic temp-dir fixtures only; repo **secret-scan: 0 findings**; `git diff --check` clean. Exact evidence is in §7.
+- **Focused tests:** **33 / 33 pass** (after the VSA follow-up) with synthetic temp-dir fixtures only; repo **secret-scan: 0 findings**; `git diff --check` clean. Exact evidence is in §7.
 
 > **Note:** The helper is deliberately **not** wired into `brand.js`, `app.js`, `scripts/shall.mjs`, `v3-client.js`, launcher configs or the DB in this slice. Lead integration is required (checklist in §6). Until wired, runtime behaviour is unchanged.
 
@@ -59,7 +61,8 @@ Vanthor's new identity is prepared **as an additive compatibility layer**, not a
 
 - **Only `aliasable` suffixes may read `VANTHOR_*`.** Stable-identity suffixes (which select the Keychain service channel/profile and the OAuth client/callback) and secret-like suffixes are read from `SHALL_*` only; a `VANTHOR_*` variant is ignored by construction. Those env names are listed in the stable-identity map.
 - `suffix` is the part after the prefix (e.g. `PORT`, `DATA_DIR`); a suffix that already starts with `VANTHOR_`/`SHALL_` is rejected with a `TypeError` to prevent double prefixing.
-- **No secret value is ever logged, copied, aliased or returned by a descriptor.** Secret-like suffixes get no length/presence metadata beyond `present`.
+- **Shared classifier (VSA-F3):** `vanthorIdentity.js` now owns `STABLE_IDENTITY_ENV_SUFFIXES`, `isSecretEnvSuffix` and the classification used here. `vanthorIdentity.envAliases`/`resolveEnv*` are **default-deny**: only the six explicit `SAFE_ENV_ALIAS_SUFFIXES` literals (`DATA_DIR`, `STATE_DIR`, `RUN_DIR`, `LOG_DIR`, `HOST`, `PROFILE_CONFIG`) are accepted; secret-like, stable-identity and unlisted suffixes throw `TypeError` before any env object is read. `resolveEnvCompat` keeps its documented contract (any classified `aliasable` suffix) for an explicitly chosen suffix.
+- **No environment value is ever logged, copied, aliased or returned by an env descriptor.** Secret-like suffixes get no length/presence metadata beyond `present`.
 
 ## 3. Config namespace (`vanthor.*` + legacy read fallback)
 
@@ -95,28 +98,30 @@ Inputs: `sourceDir`/`targetDir` optional (absolute or resolved against cwd), els
 ### 4.2 Executor — `executeVanthorDataMigration(plan, options)` (structured, never throws for expected FS outcomes)
 
 Work files live beside the target (same filesystem for atomic rename), tagged by target-path hash:
-`<dirname(target)>/.vanthor-data-compat.<tag>.{journal.json,staging,lock}` via `vanthorCompatWorkPaths(targetDir)`.
-Journal = non-secret JSON (`schema`, `version`, `planId`, dirs, phase, manifest entries, `progress`, attempts, timestamps). Journal mode `0o600`, staging mode `0o700`, new work dir `0o700`; an existing work dir's mode is not changed.
+`<dirname(target)>/.vanthor-data-compat.<tag>.{journal.json,staging,lock}` via `vanthorCompatWorkPaths(targetDir)`, plus a short-lived `<lock>.reclaim` guard while a stale lock is being reclaimed.
+Journal = metadata-only JSON (`schema`, `version`, `planId`, dirs, phase, manifest entries, `progress`, attempts, timestamps; no file bytes or env values). Journal mode `0o600`, staging mode `0o700`, new work dir `0o700`; an existing work dir's mode is not changed.
 
 Flow (phases `preflight → staging → verify → commit → complete`):
 
 1. Validate plan shape/version/plan integrity (`ERR_PLAN_INTEGRITY` for tampered/rehashed traversal entries), paths, overlap.
-2. Require source root = real directory (not symlink). Read journal if present; for the same plan `planId`/dirs/manifest must match (`JOURNAL_MISMATCH`/`JOURNAL_CORRUPT`, journal never overwritten/deleted on refusal). If a **new** plan (different `planId`) supersedes an abandoned **uncommitted** journal while the target is absent/empty, our own staging+journal are renamed aside to `*.stale-<pid>-<rand>` (quarantine, never deleted) and the new plan starts clean; a completed journal or a non-empty target still refuses `JOURNAL_MISMATCH`. Stale-pid lock reclaim; live lock → `status:'locked'`, `ERR_MIGRATION_LOCKED`.
+2. Require source root = real directory (not symlink). Read journal if present; for the same plan `planId`/dirs/manifest must match (`JOURNAL_MISMATCH`/`JOURNAL_CORRUPT`, journal never overwritten/deleted on refusal). If a **new** plan (different `planId`) supersedes an abandoned **uncommitted** journal while the target is absent/empty, our own staging+journal are renamed aside to `*.stale-<pid>-<rand>` (quarantine, never deleted) and the new plan starts clean; a completed journal or a non-empty target still refuses `JOURNAL_MISMATCH`. A live, malformed, symlink or foreign lock (or an existing reclaim guard) → `status:'locked'`, `ERR_MIGRATION_LOCKED`.
 3. Target checks: symlink/non-dir → `TARGET_UNSAFE`; non-empty and not matching manifest → `TARGET_NOT_EMPTY` (nothing written); existing matching manifest → `already-migrated` (verified no-op, no files rewritten); empty dir is allowed (later `rmdir` of the empty dir only, then rename).
 4. Staging: create/reuse only when a journal proves it is ours (`STAGING_CONFLICT`/`STAGING_UNSAFE` refuse otherwise). Directories first (mode preserved); files: skip if staged and sha256+size+mode already match (counts `verifiedExisting`), else `copyFileSync` into staging (only regular staging files), `chmod` to source mode, then verify size + sha256 + mode; journal progress persisted after each file.
 5. Full staging manifest verification, then **source re-verification** against the manifest (`SOURCE_CHANGED` blocks; lineage preserved). Mark journal `staged`.
 6. Commit: re-check target; absent/empty → journal `committing` → **`renameSync(stagingDir, targetDir)`** (atomic, same FS). If a previous run already renamed (target matches) → recovered as `already-migrated` and journal completed. Verify target manifest again; mark journal `complete`.
 7. Finally: lock released. Staging is gone (renamed); source untouched (byte/mode/mtime identical in tests).
 
+**Lock and stale-lock reclaim (VSA-F2).** Lock creation is atomic `openSync(lockPath, 'wx', 0o600)` with `chmod 0o600`; the owner document carries `pid`, `planId`, `at`. A lock whose documented pid is confirmed dead is reclaimed only by the holder of the sibling guard `<lock>.reclaim` (also created atomically with `wx`, mode `0o600`). Under that guard the reclaimer re-observes the lock, compares `lstat` dev/ino identity **immediately before the single unlink** of exactly the stale inode, then retries the normal `wx` creation. A second reclaimer that finds the guard fails closed (`status:'locked'`); if it acquires the guard after the first released it, it re-observes the winner's fresh live lock (or races the atomic `wx`) and never unlinks a live lock. Exactly one reclaimer can enter `runLocked`. A guard left behind by a crashed reclaimer is fail-closed and needs operator cleanup only after confirming no migration is running. `hooks.beforeLockReclaim` is called after observing a stale lock and before taking the guard; it exists only for deterministic concurrency tests.
+
 Guarantees / refusals:
 - Legacy source is **never** written, renamed or deleted; it is the retained backup and is re-verified before commit. No additional backup copy is made (that would only duplicate the same bytes).
-- Only `class:'safe'` manifest entries are staged; secret-named entries are never read or copied.
+- Only `class:'safe'` manifest entries are staged. `safe` is a path-name decision only: entries whose relative name matches the `shall-backup` secret-path denylist are never read or copied, but the contents of all other regular files are read, hashed and copied byte-for-byte **without content scanning**.
 - No destructive overwrite: foreign non-empty target refused; no recursive delete anywhere; the only removed directory is an **empty** target dir right before rename; only our own temp/journal/lock/staging files are written/unlinked.
 - File/dir permission bits are preserved; `0o000` secret files do not block (proved never opened).
 - Interrupted runs resume: journal + staging retained; already-verified staged files are not recopied; tampered staging is detected and recopied from source; crash after rename but before journal completion recovers via manifest verification. A new plan after a source change quarantines the abandoned uncommitted staging/journal (when the target is still absent/empty) and migrates afresh; a diverged/foreign non-empty target is refused.
 - Unverified target drift after completion → `TARGET_VERIFY_FAILED`, never overwritten; an unowned staging dir with no journal → `STAGING_CONFLICT`, never deleted.
-- Hooks (`options.hooks.beforeCopy/afterCopy/beforeCommit/afterCommit`) exist **only** for deterministic failure-injection tests.
-- Result (JSON): `{ schema:'vanthor.data-compat.execution.v1', version:1, ok, status, code?, planId, sourceDir, targetDir, phase, migrated, verified?, resumable?, counts:{entries,directories,files,bytes,copied,verifiedExisting,excluded}, journalPath?, detailCode? }` — relative paths/counts/hashes/codes only, never file contents, env values or secrets. Error paths do not include thrown messages.
+- Hooks (`options.hooks.beforeCopy/afterCopy/beforeCommit/afterCommit`, `beforeLockReclaim`) exist **only** for deterministic failure-injection/concurrency tests.
+- Result (JSON): `{ schema:'vanthor.data-compat.execution.v1', version:1, ok, status, code?, planId, sourceDir, targetDir, phase, migrated, verified?, resumable?, counts:{entries,directories,files,bytes,copied,verifiedExisting,excluded}, journalPath?, detailCode? }` — relative paths/counts/hashes/codes only, never file contents or env values. Error paths do not include thrown messages.
 
 Executor statuses: `migrated` · `already-migrated` · `no-legacy-source` · `no-safe-entries` · `explicit-data-dir-in-use` · `blocked` · `invalid-plan` · `failed` · `locked`.
 `VANTHOR_COMPAT_CODES` = 25 stable error codes (`ERR_SYMLINK_REFUSED`, `ERR_TRAVERSAL_REFUSED`, `ERR_TARGET_NOT_EMPTY`, `ERR_TARGET_UNSAFE`, `ERR_JOURNAL_MISMATCH`, `ERR_COPY_VERIFY_FAILED`, `ERR_TARGET_VERIFY_FAILED`, `ERR_MIGRATION_LOCKED`, …).
@@ -167,23 +172,25 @@ A test (`exception map identifies the exact identifiers that exist in the reposi
 
 ```
 node --test apps/local-runtime/test/vanthor-data-compat.test.js
-  30 tests / 30 pass / 0 fail   (run 3× consecutively, stable)
+  33 tests / 33 pass / 0 fail   (VSA follow-up; run 3× consecutively, stable)
 node --test --experimental-test-coverage apps/local-runtime/test/vanthor-data-compat.test.js
-  vanthorDataCompat.js: 94.93% lines / 75.51% branches / 98.77% functions
+  vanthorDataCompat.js: 96.05% lines / 77.94% branches / 98.81% functions
 node scripts/secret-scan.mjs
-  secret scan passed: 2457 tracked text files, 0 findings (current tree only)
+  secret scan passed: 0 findings (current tree only)
 git diff --check
   clean (before commit; no whitespace errors in the new files)
 ```
 
-Test coverage (30 focused tests, synthetic temp-dir files only):
+Test coverage (33 focused tests, synthetic temp-dir files only):
 - versioned schema constants, frozen exception map fields/categories, exception identifiers still present in repo source (read-only);
 - platform path model (darwin/win32/linux), `resolveDataDirCompat` precedence incl. explicit-empty canonical blocking legacy, discovery states/symlinks/env override read-only, auto-plan default, env override left alone;
 - `resolveEnvCompat` canonical/legacy/empty/fallback, stable-identity + secret suffixes legacy-only and value-free descriptors;
 - config namespace canonical/legacy read fallback read-only, canonical-only writes, secret-like descriptors value-free, explicit legacy alias (`shall-theme`);
 - path classification (safe/secret/unsafe) and plan refusals (traversal, overlap, equal, root, tampered manifest re-hash, backslash name);
-- fresh install (no writes), full migration (legacy preserved byte/mode/mtime, secrets never copied/read, verified hashes/modes, 0o700/0o600 work files, journal non-secret, lock released), idempotent re-run + lost-journal rebuild without copying, existing canonical target untouched / empty target allowed / target with extra post-migration data already-migrated, symlink refusals (entry/source/target), unreadable secret files excluded before read;
+- fresh install (no writes), full migration (legacy preserved byte/mode/mtime, denylisted secret-named entries never copied/read while ordinary-named content is copied byte-for-byte (VSA-F1 characterisation), verified hashes/modes, 0o700/0o600 work files, metadata-only journal, lock released), idempotent re-run + lost-journal rebuild without copying, existing canonical target untouched / empty target allowed / target with extra post-migration data already-migrated, symlink refusals (entry/source/target), unreadable secret files excluded before read;
 - partial copy failure → journal/staging retained → resume recopies only missing files, no partial target visible, no secret/hook message leaked in error result; tampered staging re-copied; before-commit and after-rename crashes recovered; staging symlink refused; live lock blocks + dead-pid stale lock reclaimed; journal mismatch/corrupt refused; existing work-dir mode not widened;
+- VSA-F2 concurrency: three child-process reclaimers released together at a filesystem barrier inside the stale-observation hook → exactly one `migrated` winner, two `locked`/`ERR_MIGRATION_LOCKED`, one `enter` event, fresh lock mode 0600, no reclaim guard left, target manifest verified; replacing a stale lock with a fresh live lock before the guard is taken leaves the fresh lock untouched (`locked`); an existing `.reclaim` guard blocks reclaim, is not deleted by a loser, and reclaim succeeds after it is removed;
+- VSA-F3 consistency: `vanthorDataCompat` classification equals `vanthorIdentity` classification across safe/secret/stable-identity names; only the six `SAFE_ENV_ALIAS_SUFFIXES` alias in `envAliases`; unlisted/secret/stable-identity suffixes are refused;
 - source changed after plan → `COPY_VERIFY_FAILED` with no target visible → fresh plan quarantines stale staging/journal (renamed, not deleted) and migrates the new manifest; target divergence after completion → `TARGET_VERIFY_FAILED` without overwrite; unowned staging without journal → `STAGING_CONFLICT` without deletion.
 
 Local commit on `swarm/vanthor-data-compat` (parent report records the commit SHA; branch HEAD after this commit).
@@ -196,8 +203,8 @@ Local commit on `swarm/vanthor-data-compat` (parent report records the commit SH
 - **Not a DB migration.** DB/WAL/SHM are copied byte-for-byte (hash-verified) as files while the runtime is stopped; the helper does not open SQLite, checkpoint WAL or validate schema. Stop the runtime before migrating; a live writer can cause `SOURCE_CHANGED`/`COPY_VERIFY_FAILED` or a failed commit — the helper fails closed and remains resumable, but does not coordinate with the app.
 - **Backup = the untouched legacy dir + verified staging copy.** No second backup copy is made. After a successful migration the legacy dir stays as-is for rollback; the helper never deletes it.
 - **If the completed target is later deleted/corrupted while the journal says `complete`,** the executor refuses with `TARGET_VERIFY_FAILED` rather than silently recopying over a target it did not verify (manual: remove the journal, then re-plan from the intact legacy dir). External deletion is not a supported migration state.
-- **Secret-named entries are not migrated** (path + rule are reported; no bytes read/copied). This relies on the existing `shall-backup` denylist; files not matching it (e.g. a generic `.txt` containing a password) are treated as data. Secrets are not logged, but the helper cannot classify arbitrary file content.
-- **Lock concurrency is single-writer** with stale-pid reclaim; PID-reuse races and cross-host/NFS runs are not defended. No `fsync` of the containing directory after rename (file-level fsync before journal rename only); power-loss durability of directory entries is best-effort.
-- **Env alias contract is intentionally narrower than a blanket `SHALL_→VANTHOR_` rename:** stable-identity and secret-like suffixes are legacy-only; operational suffix aliasing is provided by `resolveEnvCompat` for Lead to wire where needed. w704's `vanthorIdentity.resolveEnv` is matched for own-property/empty semantics; this module is self-contained on its branch (no import of w704's file).
+- **Secret exclusion is path-name based, not content scanning (VSA-F1).** Entries whose relative name matches the existing `shall-backup` secret-path denylist are not migrated (path + rule reported; no bytes read/copied). Any other regular file — e.g. a generic `.txt` containing a password — is read, hashed and copied byte-for-byte into the local target by design. File bytes and env values are not printed into plan/result/journal metadata, but the helper cannot classify arbitrary file content: operators must review and back up before migrating.
+- **Lock concurrency is single-writer** with a serialized (`<lock>.reclaim` guard), dev/ino-checked stale-pid reclaim; PID-reuse races, a guard left by a crashed reclaimer (fail-closed) and cross-host/NFS runs are not defended. No `fsync` of the containing directory after rename (file-level fsync before journal rename only); power-loss durability of directory entries is best-effort.
+- **Env alias contract is intentionally narrower than a blanket `SHALL_→VANTHOR_` rename:** stable-identity and secret-like suffixes are legacy-only; operational suffix aliasing is provided by `resolveEnvCompat` for Lead to wire where needed. w704's `vanthorIdentity.resolveEnv` is matched for own-property/empty semantics and now default-denies every suffix outside its six-name `SAFE_ENV_ALIAS_SUFFIXES`; the suffix classifier and stable-identity list are imported from `vanthorIdentity` (single definition), while `resolveEnvCompat` keeps its stricter no-prefix validation.
 - **Exception map scope:** it lists the concrete high-risk identifiers found by read-only repo inspection (plus a representative set of table names and the statement that no schema/table renames occur at all). It is not a byte-complete dump of every one of the repo's ~168 tables; no schema/table/action value changes in this workstream. Adding a new stable identifier later means adding an entry (idempotent, additive).
 - **No config value migration is performed:** only read-fallback + canonical write helpers. Existing localStorage `shall.*` entries remain until clients write new keys; no bulk rewrite or deletion.

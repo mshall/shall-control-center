@@ -3,6 +3,8 @@
 Evidence labels: **BUILT** (local commit only), **FIXTURE_TESTED** (local Node tests).
 No push, PR, merge, fetch, network call, credential, deploy or live data in this slice.
 
+**Follow-up `VANTHOR-VSA-FIXES` (branch `swarm/vanthor-vsa-fixes`, base `070265cf`):** VSA-F3 defence-in-depth — `envAliases`/`resolveEnv*` are now default-deny via the explicit `SAFE_ENV_ALIAS_SUFFIXES` allowlist, and the secret/stable-identity classifier is shared with `vanthorDataCompat`. See the security-audit addendum and the env section below.
+
 - Workstream: `VANTHOR-RUNTIME-IDENTITY` (w704)
 - Branch: `swarm/vanthor-runtime-identity`
 - Base: `ceec52326149c96ffb39345fc14c515e673fa40d`
@@ -20,7 +22,7 @@ No push, PR, merge, fetch, network call, credential, deploy or live data in this
 | `package-lock.json` | Regenerated metadata only with `npm install --package-lock-only --ignore-scripts --offline --no-audit --no-fund`: root name + the two `bin` records. Dependencies, versions and workspace links unchanged. |
 | `apps/local-runtime/src/server.js` | Integration follow-up (lead-authorized): startup and shutdown log labels print `brand.appName` from `createApp()` (Vanthor, Vanthor Dev or the legacy equivalent) instead of hard-coded `Shall Control Center`. Log/display identity only — env identifiers, loopback rule, port fallback and shutdown remain untouched. |
 | `apps/local-runtime/test/ops-cli.test.js` | Direct CLI test update (reported): the health `app` assertion now compares to `loadBrand(dataDir).appName`, so it holds before and after the UI-brand slice sets `brand.appName='Vanthor'`. |
-| `apps/local-runtime/test/vanthor-runtime-identity.test.js` | NEW. 13 focused tests (see below). |
+| `apps/local-runtime/test/vanthor-runtime-identity.test.js` | NEW. 14 focused tests after the VSA-F3 follow-up (see below). |
 | `docs/implementation/workstreams/vanthor-runtime-identity.md` | NEW. This record. |
 
 Not touched by this workstream: pins, R01 evidence/ledger files, `v3-client`, sidebar, `scripts/v64-package-helpers.mjs`,
@@ -46,6 +48,9 @@ Not touched by this workstream: pins, R01 evidence/ledger files, `v3-client`, si
 | `cliVersionText(version)` | `Vanthor operations CLI <version>` |
 | `legacyAliasNotice()` | `shall-control-center is a deprecated compatibility alias for Vanthor; use vanthor instead.` |
 | `userAgent(version, comment?)` | `Vanthor/<version>` e.g. `Vanthor/0.1.0 (operations-cli)`; CR/LF/parentheses stripped |
+| `SAFE_ENV_ALIAS_SUFFIXES` | frozen six-suffix allowlist for `envAliases`: `DATA_DIR`, `STATE_DIR`, `RUN_DIR`, `LOG_DIR`, `HOST`, `PROFILE_CONFIG` |
+| `STABLE_IDENTITY_ENV_SUFFIXES` | frozen stable-identity selectors (`KEYCHAIN_CHANNEL`, `PROFILE_NAME`, `CHANNEL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`); shared with `vanthorDataCompat` |
+| `isSecretEnvSuffix(spec)` / `classifyEnvSuffix(spec)` | name-only `secret` / `stable-identity` / `aliasable` classification shared with `vanthorDataCompat`; accepts a bare or prefixed suffix and never reads an env value |
 
 ## Environment prefix resolution
 
@@ -62,9 +67,14 @@ Not touched by this workstream: pins, R01 evidence/ledger files, `v3-client`, si
   `DATA_DIR`, `STATE_DIR`, `RUN_DIR`, `LOG_DIR`, `HOST`, `PROFILE_CONFIG`.
 - **Not aliased (legacy-only):** `SHALL_KEYCHAIN_CHANNEL`, `SHALL_PROFILE_NAME`,
   `SHALL_CHANNEL`, `SHALL_GOOGLE_CLIENT_ID` / `_SECRET` / `_REDIRECT_URI`, and any
-  secret-bearing name (`API_TOKEN`, `PASSWORD`, `SECRET`, …). The generic pure helper
-  can resolve any suffix, but the CLI never calls it for these. `PORT` and the profile
-  file keys (`SHALL_ROOT`, `SHALL_NODE_BIN`, `SHALL_PORT`) are unchanged legacy formats.
+  secret-bearing name (`API_TOKEN`, `PASSWORD`, `SECRET`, …).
+- **Default-deny allowlist (VSA-F3):** `envAliases` / `resolveEnv` / `resolveEnvEntry`
+  refuse with a `TypeError` (before touching any env object or value) every suffix
+  outside the explicit frozen `SAFE_ENV_ALIAS_SUFFIXES` allowlist — exactly the six CLI
+  suffixes above. `isSecretEnvSuffix` / `classifyEnvSuffix` provide the name-only
+  classifier shared with `vanthorDataCompat`; `envAliases` additionally gates on the
+  allowlist. `PORT` and the profile file keys (`SHALL_ROOT`, `SHALL_NODE_BIN`,
+  `SHALL_PORT`) are unchanged legacy formats and are not aliasable through this helper.
 - The CLI passes the resolved data dir/host to the child runtime as the legacy
   `SHALL_DATA_DIR` / `SHALL_HOST` variables (existing contract) so `vanthor start` with
   `VANTHOR_DATA_DIR` isolates the same way.
@@ -149,7 +159,7 @@ channel variants while keeping legacy labels accepted during upgrade:
 
 ## Tests and verification (local)
 
-New test file: `apps/local-runtime/test/vanthor-runtime-identity.test.js` (13 tests, all pass):
+New test file: `apps/local-runtime/test/vanthor-runtime-identity.test.js` (14 tests after the VSA-F3 follow-up, all pass):
 
 1. canonical identity constants + legacy aliases; 2. root/runtime package metadata,
 root+workspace `bin` targets are the same launcher file, workspaces present, all
@@ -168,6 +178,9 @@ rewritten predicate accept `Vanthor Dev` + `Vanthor`; 12. the health app-name al
 accepts canonical channel variants + legacy names and rejects unknown values;
 13. `server.js` log lines use `brand.appName` and the exported CLI log-port parser
 accepts all canonical/legacy families.
+14. (VSA-F3) `envAliases` default-deny: exactly the six `SAFE_ENV_ALIAS_SUFFIXES` alias;
+secret-like and stable-identity suffixes throw `TypeError`; unlisted non-secret suffixes
+throw; refusal happens before any env object/value is read (Proxy read counter = 0).
 
 Focused run (27 pass, 0 fail; plus 7 R01 tests = 34 pass in the 5-file run):
 

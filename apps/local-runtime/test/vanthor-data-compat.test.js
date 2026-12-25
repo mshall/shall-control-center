@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import {
   chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync,
   rmSync, statSync, symlinkSync, writeFileSync,
@@ -25,6 +25,13 @@ import {
   executeVanthorDataMigration, STABLE_IDENTITY_EXCEPTIONS, STABLE_IDENTITY_EXCEPTION_MAP,
   STABLE_IDENTITY_CATEGORIES, findStableIdentityException,
 } from '../src/vanthorDataCompat.js';
+import {
+  SAFE_ENV_ALIAS_SUFFIXES,
+  STABLE_IDENTITY_ENV_SUFFIXES as IDENTITY_STABLE_IDENTITY_ENV_SUFFIXES,
+  classifyEnvSuffix as classifyIdentityEnvSuffix,
+  envAliases as identityEnvAliases,
+  isSecretEnvSuffix as identityIsSecretEnvSuffix,
+} from '../src/vanthorIdentity.js';
 
 const REPO_ROOT = resolve(fileURLToPath(new URL('../../../', import.meta.url)));
 const sha256 = (value) => createHash('sha256').update(value).digest('hex');
@@ -77,6 +84,23 @@ function snapshot(root, includeMtime = true) {
   };
   walk(root, '');
   return out;
+}
+
+/** Async child runner so several reclaimer processes can contend at once. */
+function runNodeAsync(args) {
+  return new Promise((resolvePromise, rejectPromise) => {
+    const child = spawn(process.execPath, args, {
+      cwd: REPO_ROOT,
+      stdio: ['ignore', 'pipe', 'pipe'],
+      env: { PATH: process.env.PATH ?? '', HOME: process.env.HOME ?? tmpdir() },
+    });
+    let stdout = '';
+    let stderr = '';
+    child.stdout.setEncoding('utf8').on('data', (chunk) => { stdout += chunk; });
+    child.stderr.setEncoding('utf8').on('data', (chunk) => { stderr += chunk; });
+    child.on('error', rejectPromise);
+    child.on('close', (code, signal) => resolvePromise({ code, signal, stdout, stderr }));
+  });
 }
 
 /**
@@ -370,6 +394,38 @@ test('stable-identity and secret-like env suffixes are legacy-only: canonical al
   assert.equal(isSecretEnvSuffix('PORT'), false);
   assert.equal(isSecretEnvSuffix('DATA_DIR'), false);
   assert.equal(classifyEnvSuffix('PORT'), 'aliasable');
+});
+
+test('vanthorIdentity and vanthorDataCompat share one consistent suffix classification and safe allowlist', () => {
+  assert.deepEqual(
+    [...IDENTITY_STABLE_IDENTITY_ENV_SUFFIXES].sort(),
+    [...STABLE_IDENTITY_ENV_SUFFIXES].sort(),
+  );
+  assert.deepEqual(
+    [...SAFE_ENV_ALIAS_SUFFIXES].sort(),
+    ['DATA_DIR', 'HOST', 'LOG_DIR', 'PROFILE_CONFIG', 'RUN_DIR', 'STATE_DIR'],
+  );
+  const suffixes = [
+    'DATA_DIR', 'STATE_DIR', 'RUN_DIR', 'LOG_DIR', 'HOST', 'PROFILE_CONFIG', 'PORT',
+    'API_TOKEN', 'TOKEN', 'DB_PASSWORD', 'PASSWORD', 'PASSWD', 'PASSPHRASE', 'PWD',
+    'SIGNING_SECRET', 'SECRET', 'KEY', 'API_KEY', 'PRIVATE_KEY', 'CREDENTIALS', 'AUTH',
+    'COOKIE', 'KEYCHAIN_CHANNEL', 'PROFILE_NAME', 'CHANNEL', 'GOOGLE_CLIENT_ID',
+    'GOOGLE_CLIENT_SECRET', 'GOOGLE_REDIRECT_URI',
+  ];
+  for (const suffix of suffixes) {
+    assert.equal(classifyEnvSuffix(suffix), classifyIdentityEnvSuffix(suffix), `${suffix} classification`);
+    assert.equal(isSecretEnvSuffix(suffix), identityIsSecretEnvSuffix(suffix), `${suffix} secret flag`);
+  }
+  for (const suffix of SAFE_ENV_ALIAS_SUFFIXES) {
+    assert.equal(classifyEnvSuffix(suffix), 'aliasable', suffix);
+    assert.deepEqual(identityEnvAliases(suffix), [`VANTHOR_${suffix}`, `SHALL_${suffix}`]);
+  }
+  // Classification alone does not grant an alias: vanthorIdentity is default-deny.
+  assert.equal(classifyIdentityEnvSuffix('PORT'), 'aliasable');
+  assert.throws(() => identityEnvAliases('PORT'), TypeError);
+  for (const suffix of suffixes.filter((name) => classifyEnvSuffix(name) !== 'aliasable')) {
+    assert.throws(() => identityEnvAliases(suffix), TypeError, `${suffix} must be refused by vanthorIdentity.envAliases`);
+  }
 });
 
 test('describeEnvCompat is value-free metadata for non-secret suffixes too', () => {
@@ -1024,6 +1080,151 @@ test('exclusive lock: live holder blocks; dead-pid stale lock is reclaimed', (t)
   const stale = executeVanthorDataMigration(plan);
   assert.equal(stale.ok, true);
   assert.equal(stale.status, 'migrated');
+  assert.equal(existsSync(work.lockPath), false);
+  assert.equal(verifyTreeManifest(targetDir, plan.entries, { checkMode: true }).ok, true);
+});
+
+test('stale-lock reclaim is serialized: concurrent reclaimers yield one winner and never unlink a fresh lock', async (t) => {
+  const fixture = legacyFixture(t, 'lock-race');
+  const targetDir = join(fixture.root, 'canonical', 'vanthor', 'data');
+  const plan = legacyPlan(fixture);
+  const work = vanthorCompatWorkPaths(targetDir);
+  mkdirAt(work.workDir, '', 0o700);
+  const dead = spawnSync(process.execPath, ['-e', '0']);
+  assert.ok(Number.isInteger(dead.pid) && dead.pid > 0);
+  writeFileSync(
+    work.lockPath,
+    JSON.stringify({ pid: dead.pid, planId: plan.planId, at: new Date().toISOString() }),
+    { mode: 0o600 },
+  );
+
+  const planPath = join(fixture.root, 'race-plan.json');
+  writeFileSync(planPath, JSON.stringify(plan));
+  const barrierDir = join(fixture.root, 'race-barrier');
+  const eventDir = join(fixture.root, 'race-events');
+  const resultDir = join(fixture.root, 'race-results');
+  mkdirSync(barrierDir);
+  mkdirSync(eventDir);
+  mkdirSync(resultDir);
+  const REAPERS = 3;
+  const compatUrl = new URL('../src/vanthorDataCompat.js', import.meta.url).href;
+  const driverPath = join(fixture.root, 'race-driver.mjs');
+  writeFileSync(driverPath, [
+    "import { appendFileSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';",
+    "import { join } from 'node:path';",
+    "const [planPath, barrierDir, id, total, eventDir, resultDir] = process.argv.slice(2);",
+    `const { executeVanthorDataMigration, vanthorCompatWorkPaths } = await import(${JSON.stringify(compatUrl)});`,
+    "const plan = JSON.parse(readFileSync(planPath, 'utf8'));",
+    "const work = vanthorCompatWorkPaths(plan.targetDir);",
+    "const sleep = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);",
+    "const events = join(eventDir, `events-${id}.jsonl`);",
+    "const record = (entry) => appendFileSync(events, JSON.stringify({ id: Number(id), ...entry }) + '\\n');",
+    "let barrierReleased = false;",
+    "const barrier = () => {",
+    "  if (barrierReleased) return;",
+    "  writeFileSync(join(barrierDir, `arrived-${id}`), '1');",
+    "  const deadline = Date.now() + 40000;",
+    "  while (Date.now() < deadline) {",
+    "    if (readdirSync(barrierDir).filter((name) => name.startsWith('arrived-')).length >= Number(total)) { barrierReleased = true; return; }",
+    "    sleep(2);",
+    "  }",
+    "  throw new Error('race barrier timeout');",
+    "};",
+    "let entered = false;",
+    "let result;",
+    "try {",
+    "  result = executeVanthorDataMigration(plan, {",
+    "    hooks: {",
+    "      beforeLockReclaim() { record({ event: 'observed-stale' }); barrier(); record({ event: 'released' }); },",
+    "      beforeCopy() {",
+    "        if (entered) return;",
+    "        entered = true;",
+    "        const lockStat = statSync(work.lockPath);",
+    "        record({ event: 'enter', lockMode: lockStat.mode & 0o777, lockIno: lockStat.ino });",
+    "        sleep(120);",
+    "      },",
+    "    },",
+    "  });",
+    "} catch (error) {",
+    "  result = { thrown: String(error && error.message ? error.message : error) };",
+    "}",
+    "writeFileSync(join(resultDir, `result-${id}.json`), JSON.stringify({ id: Number(id), result }));",
+  ].join('\n'));
+
+  const completed = await Promise.all(Array.from({ length: REAPERS }, (_, i) => runNodeAsync([
+    driverPath, planPath, barrierDir, String(i), String(REAPERS), eventDir, resultDir,
+  ])));
+  for (const [i, child] of completed.entries()) assert.equal(child.code, 0, `reclaimer ${i}: ${child.stderr}`);
+
+  const results = Array.from({ length: REAPERS }, (_, i) => JSON.parse(readFileSync(join(resultDir, `result-${i}.json`), 'utf8')).result);
+  const winners = results.filter((result) => result && (result.status === 'migrated' || result.status === 'already-migrated'));
+  assert.equal(winners.length, 1, 'exactly one concurrent reclaimer may own the migration');
+  const blocked = results.filter((result) => result && result.status === 'locked');
+  assert.equal(blocked.length, REAPERS - 1, 'every losing reclaimer fails closed');
+  for (const result of blocked) assert.equal(result.code, VANTHOR_COMPAT_CODES.LOCKED);
+
+  const enters = [];
+  for (let i = 0; i < REAPERS; i += 1) {
+    const file = join(eventDir, `events-${i}.jsonl`);
+    if (!existsSync(file)) continue;
+    for (const line of readFileSync(file, 'utf8').split('\n').filter(Boolean)) {
+      const event = JSON.parse(line);
+      if (event.event === 'enter') enters.push(event);
+    }
+  }
+  assert.equal(enters.length, 1, 'only one reclaimer entered the locked migration body');
+  assert.equal(enters[0].lockMode, 0o600, 'the freshly reclaimed lock is private (0600)');
+  assert.equal(existsSync(work.lockPath), false, 'winner released its lock');
+  assert.deepEqual(readdirSync(work.workDir).filter((name) => name.endsWith('.reclaim')), [], 'no reclaim guard left behind');
+  assert.equal(verifyTreeManifest(targetDir, plan.entries, { checkMode: true }).ok, true);
+});
+
+test('stale-lock reclaim re-observes under the guard: a fresh live lock is untouched and an existing guard blocks reclaim', (t) => {
+  const fixture = legacyFixture(t, 'lock-guard');
+  const targetDir = join(fixture.root, 'canonical', 'vanthor', 'data');
+  const plan = legacyPlan(fixture);
+  const work = vanthorCompatWorkPaths(targetDir);
+  mkdirAt(work.workDir, '', 0o700);
+  const dead = spawnSync(process.execPath, ['-e', '0']);
+  assert.ok(Number.isInteger(dead.pid) && dead.pid > 0);
+  const staleDocument = JSON.stringify({ pid: dead.pid, planId: plan.planId, at: new Date().toISOString() });
+  const freshDocument = JSON.stringify({ pid: process.pid, planId: plan.planId, at: new Date().toISOString() });
+
+  // Another process replaces the stale lock after we observed it: the reclaimer
+  // must re-observe under the guard and leave the fresh live lock untouched.
+  writeFileSync(work.lockPath, staleDocument, { mode: 0o600 });
+  const replaced = executeVanthorDataMigration(plan, {
+    hooks: {
+      beforeLockReclaim() {
+        rmSync(work.lockPath);
+        writeFileSync(work.lockPath, freshDocument, { mode: 0o600 });
+      },
+    },
+  });
+  assert.equal(replaced.ok, false);
+  assert.equal(replaced.status, 'locked');
+  assert.equal(replaced.code, VANTHOR_COMPAT_CODES.LOCKED);
+  assert.equal(readFileSync(work.lockPath, 'utf8'), freshDocument, 'a fresh live lock must not be removed or rewritten');
+  assert.equal(existsSync(targetDir), false, 'no migration may start');
+  assert.equal(existsSync(`${work.lockPath}.reclaim`), false, 'the reclaim guard was released');
+
+  // An existing reclaim guard blocks every other reclaimer; the guard is never
+  // deleted by a loser and the stale lock stays exactly as it was.
+  rmSync(work.lockPath);
+  writeFileSync(work.lockPath, staleDocument, { mode: 0o600 });
+  writeFileSync(`${work.lockPath}.reclaim`, JSON.stringify({ pid: process.pid, at: new Date().toISOString() }), { mode: 0o600 });
+  const blockedByGuard = executeVanthorDataMigration(plan);
+  assert.equal(blockedByGuard.ok, false);
+  assert.equal(blockedByGuard.status, 'locked');
+  assert.equal(blockedByGuard.code, VANTHOR_COMPAT_CODES.LOCKED);
+  assert.equal(readFileSync(work.lockPath, 'utf8'), staleDocument, 'stale lock untouched while another reclaimer holds the guard');
+  assert.equal(existsSync(`${work.lockPath}.reclaim`), true, 'a losing reclaimer never deletes a foreign guard');
+  rmSync(`${work.lockPath}.reclaim`);
+
+  // Once the guard is gone the same stale lock can be reclaimed.
+  const reclaimed = executeVanthorDataMigration(plan);
+  assert.equal(reclaimed.ok, true);
+  assert.equal(reclaimed.status, 'migrated');
   assert.equal(existsSync(work.lockPath), false);
   assert.equal(verifyTreeManifest(targetDir, plan.entries, { checkMode: true }).ok, true);
 });
