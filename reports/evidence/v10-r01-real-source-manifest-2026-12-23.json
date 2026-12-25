@@ -3,19 +3,19 @@
   "kind": "v10-r01-real-source-manifest",
   "title": "V10 R01 real checkout source-to-build manifest evidence",
   "task": "SW-404/R01",
-  "generatedAt": "2026-12-25T01:04:00.000Z",
+  "generatedAt": "2026-12-25T01:23:00.000Z",
   "evidenceLabel": "BUILT · REAL_CHECKOUT_HASHED · BLOCKED — not release-ready",
   "manifest": {
     "schema": "shall.sourceToBuildManifest.v1",
     "version": 1,
     "candidate": {
-      "id": "v10-r01-source-checkout-f2dbc8aca4c0",
+      "id": "v10-r01-source-checkout-f0e3b49d23d9",
       "version": "0.1.0",
-      "build": "f2dbc8aca4c0"
+      "build": "f0e3b49d23d9"
     },
     "repo": {
-      "commit": "f2dbc8aca4c0ece3d7d32e2f059e6f06515e524b",
-      "tree": "cefa9593d441c125c70cb60093a719d2c9d98323",
+      "commit": "f0e3b49d23d9dc28a191afef81dd19a596e74433",
+      "tree": "ab593f170a77df51985c5e63af6d0290c0228417",
       "branch": "swarm/current-validation-pins-ux",
       "channel": "stable"
     },
@@ -24,7 +24,7 @@
       "instructions": [
         {
           "step": "checkout",
-          "command": "git checkout f2dbc8aca4c0ece3d7d32e2f059e6f06515e524b"
+          "command": "git checkout f0e3b49d23d9dc28a191afef81dd19a596e74433"
         },
         {
           "step": "install",
@@ -572,8 +572,8 @@
       "SHALL_V7_WATCHDOG_ADMISSION_BLOCK": false
     },
     "source": {
-      "fileCount": 2219,
-      "totalBytes": 69573600,
+      "fileCount": 2220,
+      "totalBytes": 69679201,
       "files": [
         {
           "path": ".github/ci-budget.json",
@@ -3812,8 +3812,8 @@
         },
         {
           "path": "apps/local-runtime/test/vanthor-historical-allowlist.test.js",
-          "size": 8538,
-          "sha256": "eb65ef3625e0907e55578b5c635bc8967d0721165a409cc981bc20bd60403788"
+          "size": 6557,
+          "sha256": "dfd66dc135946ed8eb45f0e8da67b465150619da73f7ab7f481569a2e7f2946a"
         },
         {
           "path": "apps/local-runtime/test/vanthor-migration-e2e.test.js",
@@ -3837,8 +3837,8 @@
         },
         {
           "path": "apps/local-runtime/test/vanthor-tests-compat-policy.test.js",
-          "size": 5762,
-          "sha256": "4937b5e2355e7a99301131349f93309094945d51fd3010f4776aae735265b8c8"
+          "size": 8697,
+          "sha256": "3b6fa4d10622dc4f2b5805f670280feaf700e1166856a65752e3bfa6cb49d832"
         },
         {
           "path": "apps/local-runtime/test/vanthor-ui-brand.test.js",
@@ -5517,8 +5517,8 @@
         },
         {
           "path": "docs/implementation/workstreams/v10-current-pins-ux.md",
-          "size": 55060,
-          "sha256": "567e543c8b0b0287179cded6225ed48799516372e74a62b27b9a334081cf8ede"
+          "size": 56104,
+          "sha256": "d4dede2be7ca6e49e00e0f7fb14ac3d37354dfddbb11db42a19b055090764a4d"
         },
         {
           "path": "docs/implementation/workstreams/v10-h01-h04-help-ui-controller.md",
@@ -8566,9 +8566,14 @@
           "sha256": "a976ea20843c7d41b89a9efec703193a3b0f123a9942f272f8e273a61afdfeff"
         },
         {
+          "path": "docs/implementation/workstreams/vanthor-baseline-allowlist.md",
+          "size": 8119,
+          "sha256": "df7f2ed0eba2ee73192fad6867e8a2c6c73ec551a28512926d9c849c8dc97fb7"
+        },
+        {
           "path": "docs/implementation/workstreams/vanthor-brand-guard.md",
-          "size": 20849,
-          "sha256": "684a8169133446d4cba5da4dff9b7c50ac7c3022d7d3445fd7d2d5d71dec7d8f"
+          "size": 22080,
+          "sha256": "f44067bc404da93efb7b99aae33f9fdf2de6bb49db5803b36f461358149fb63e"
         },
         {
           "path": "docs/implementation/workstreams/vanthor-data-cli.md",
@@ -8612,8 +8617,8 @@
         },
         {
           "path": "docs/implementation/workstreams/vanthor-tests-compat.md",
-          "size": 17710,
-          "sha256": "0aa6786a20a1e6135e32b4323bd7e4cd060b13432322bf7adedb91f7209803de"
+          "size": 18873,
+          "sha256": "d67bdac108b3399945712cd5caea3eb19ae086a653f87e08e03eb6b4ef7c7687"
         },
         {
           "path": "docs/implementation/workstreams/vanthor-ui-brand.md",
@@ -11347,8 +11352,8 @@
         },
         {
           "path": "scripts/branding/allowlist.json",
-          "size": 278233,
-          "sha256": "5a22715c1e7357849ad3110e328766466bf2ac49fd5cddd5df96139b001dc0f3"
+          "size": 371323,
+          "sha256": "a54f43592ca7eaaddf8bb983fc730a69c81a325b9293b8ba94f9c074894c20ca"
         },
         {
           "path": "scripts/branding/check-legacy-branding.mjs",
@@ -11724,7 +11729,7 @@
         "evidence": null
       }
     ],
-    "assembledAt": "2026-12-25T01:04:00.000Z",
+    "assembledAt": "2026-12-25T01:23:00.000Z",
     "releaseGate": {
       "status": "blocked",
       "blocks": [
@@ -11786,14 +11791,14 @@
         }
       ]
     },
-    "digest": "sha256:47214526fae3b373105196aad3a89027faa1172732d33ea15a884060ff7d2fe3"
+    "digest": "sha256:a489ae72193b7a35dca0e5e9235adbe6fbd50a02378796bfecd3bea74148da08"
   },
   "validation": {
     "schema": "shall.sourceToBuildManifest.validation.v1",
     "version": 1,
     "manifestSchema": "shall.sourceToBuildManifest.v1",
-    "manifestDigest": "sha256:47214526fae3b373105196aad3a89027faa1172732d33ea15a884060ff7d2fe3",
-    "recomputedDigest": "sha256:47214526fae3b373105196aad3a89027faa1172732d33ea15a884060ff7d2fe3",
+    "manifestDigest": "sha256:a489ae72193b7a35dca0e5e9235adbe6fbd50a02378796bfecd3bea74148da08",
+    "recomputedDigest": "sha256:a489ae72193b7a35dca0e5e9235adbe6fbd50a02378796bfecd3bea74148da08",
     "digestValid": true,
     "valid": false,
     "gateStatus": "blocked",
@@ -11923,8 +11928,8 @@
   },
   "summary": {
     "manifestSchema": "shall.sourceToBuildManifest.v1",
-    "manifestDigest": "sha256:47214526fae3b373105196aad3a89027faa1172732d33ea15a884060ff7d2fe3",
-    "recomputedDigest": "sha256:47214526fae3b373105196aad3a89027faa1172732d33ea15a884060ff7d2fe3",
+    "manifestDigest": "sha256:a489ae72193b7a35dca0e5e9235adbe6fbd50a02378796bfecd3bea74148da08",
+    "recomputedDigest": "sha256:a489ae72193b7a35dca0e5e9235adbe6fbd50a02378796bfecd3bea74148da08",
     "digestValid": true,
     "valid": false,
     "gateStatus": "blocked",
@@ -11957,14 +11962,14 @@
       "node_modules/",
       "reports/"
     ],
-    "trackedPathCount": 3603,
+    "trackedPathCount": 3604,
     "excludedTrackedFileCounts": {
       "reports": 1383,
       "node_modules": 0,
       "dotGit": 0
     },
-    "includedFileCount": 2219,
-    "includedTotalBytes": 69573600,
+    "includedFileCount": 2220,
+    "includedTotalBytes": 69679201,
     "skippedNonRegular": [
       {
         "path": "vendor/cezar",
