@@ -1,0 +1,60 @@
+{
+  "schema": "shall.device-provisioning.heartbeat.v1",
+  "observedAt": "2026-12-25T18:20:11.572Z",
+  "apiUrl": "http://127.0.0.1:3996",
+  "nodeId": "cn_3bda8b13-1cc",
+  "via": "ssh-reverse-loopback-tunnel",
+  "tunnel": {
+    "host": "vanthor-intel-worker",
+    "remoteLoopbackPort": 50370,
+    "localPort": 3996,
+    "hostKeyChecking": "strict",
+    "agentForwarding": false
+  },
+  "httpStatus": 200,
+  "requestBody": {
+    "networkHealth": "online",
+    "availableStorageGb": 282.8
+  },
+  "previousLastHeartbeatAt": "2026-12-25T18:15:30.058Z",
+  "node": {
+    "id": "cn_3bda8b13-1cc",
+    "ownerUserId": "u_827745df0f5d1f13",
+    "name": "vanthor-intel-worker",
+    "os": "macOS 26.5.2 (25F84)",
+    "arch": "x64",
+    "cpuCores": 12,
+    "memoryGb": 16,
+    "gpu": "Intel UHD Graphics 630 1536 MB (shared) + AMD Radeon Pro 5300M 4 GB",
+    "localRuntimes": [],
+    "installedModels": [],
+    "supportedTools": [
+      "git",
+      "python3",
+      "node",
+      "npm",
+      "clang",
+      "swiftc"
+    ],
+    "availableStorageGb": 282.8,
+    "networkHealth": "online",
+    "supportedClassifications": [
+      "project_internal"
+    ],
+    "executionPermissions": {},
+    "availabilitySchedule": null,
+    "maxConcurrentLeases": 1,
+    "status": "enrolled",
+    "workerAuthConfigured": true,
+    "workerTokenIssuedAt": "2026-12-25T18:20:08.743Z",
+    "workerTokenExpiresAt": "2027-01-24T18:20:08.743Z",
+    "workerTokenMaxAgeMs": 2592000000,
+    "lastHeartbeatAt": "2026-12-25T18:20:11.549Z",
+    "createdAt": "2026-12-25T18:15:30.058Z",
+    "updatedAt": "2026-12-25T18:20:11.549Z"
+  },
+  "verified": {
+    "networkHealthOnline": true,
+    "lastHeartbeatAdvanced": true
+  }
+}

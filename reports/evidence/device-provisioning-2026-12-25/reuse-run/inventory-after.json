@@ -1,0 +1,167 @@
+{
+  "schema": "shall.device-inventory.v1",
+  "collectedAt": "2026-12-25T18:19:56.172411Z",
+  "home": "~",
+  "hostname": "Mohameds-MBP",
+  "platform": "darwin",
+  "arch": "x86_64",
+  "os": {
+    "name": "macOS",
+    "version": "26.5.2",
+    "build": "25F84",
+    "kernel": "25.5.0"
+  },
+  "model": "MacBookPro16,1",
+  "cpu": {
+    "brand": "Intel(R) Core(TM) i7-9750H CPU @ 2.60GHz",
+    "physicalCores": 6,
+    "logicalCores": 12
+  },
+  "memoryBytes": 17179869184,
+  "memoryGb": 16,
+  "storage": {
+    "path": "~",
+    "availableBytes": 303651045376,
+    "availableGb": 282.8,
+    "totalBytes": 499963174912,
+    "totalGb": 465.6
+  },
+  "power": {
+    "source": "ac",
+    "percent": 100,
+    "state": "charged",
+    "charging": true
+  },
+  "gpu": [
+    {
+      "model": "Intel UHD Graphics 630",
+      "vendor": "Intel",
+      "vram": "1536 MB",
+      "sharedMemory": true,
+      "metal": "spdisplays_metal3"
+    },
+    {
+      "model": "AMD Radeon Pro 5300M",
+      "vendor": "sppci_vendor_amd",
+      "vram": "4 GB",
+      "sharedMemory": false,
+      "metal": "spdisplays_metal3"
+    }
+  ],
+  "gpuSummary": "Intel UHD Graphics 630 1536 MB (shared) + AMD Radeon Pro 5300M 4 GB",
+  "loadAverage": [
+    4.35,
+    3.97,
+    3.49
+  ],
+  "uptimeSeconds": 2230443,
+  "memoryStats": {
+    "pageSizeBytes": 4096,
+    "freePages": 61526,
+    "activePages": 1448779,
+    "inactivePages": 1448124,
+    "wiredPages": 968546,
+    "compressorPages": 1184612
+  },
+  "processes": {
+    "count": 826,
+    "cpuPercentSum": 263.1,
+    "rssBytesSum": 10147463168
+  },
+  "cpuUsage": {
+    "userPercent": 23.35,
+    "sysPercent": 10.91,
+    "idlePercent": 65.73
+  },
+  "tools": {
+    "git": {
+      "path": "/usr/bin/git",
+      "version": "git version 2.50.1 (Apple Git-155)"
+    },
+    "python3": {
+      "path": "/usr/bin/python3",
+      "version": "Python 3.9.6"
+    },
+    "clang": {
+      "path": "/usr/bin/clang",
+      "version": "Apple clang version 21.0.0 (clang-2100.1.1.101)"
+    },
+    "swiftc": {
+      "path": "/usr/bin/swiftc",
+      "version": "Apple Swift version 6.3.2 (swiftlang-6.3.2.1.108 clang-2100.1.1.101)"
+    },
+    "curl": {
+      "path": "/usr/bin/curl",
+      "version": "curl 8.7.1 (x86_64-apple-darwin25.0) libcurl/8.7.1 (SecureTransport) LibreSSL/3.3.6 zlib/1.2.12 nghttp2/1.68.1"
+    },
+    "tar": {
+      "path": "/usr/bin/tar",
+      "version": "bsdtar 3.5.3 - libarchive 3.7.4 zlib/1.2.12 liblzma/5.4.3 bz2lib/1.0.8"
+    },
+    "shasum": {
+      "path": "/usr/bin/shasum",
+      "version": "6.02"
+    },
+    "ssh": {
+      "path": "/usr/bin/ssh",
+      "version": null
+    },
+    "node": null,
+    "npm": null,
+    "pnpm": null,
+    "brew": null,
+    "gh": null,
+    "ollama": null,
+    "docker": null,
+    "rustc": null,
+    "cargo": null
+  },
+  "nodeCandidates": [
+    {
+      "path": "/usr/local/bin/node",
+      "resolvedPath": "/usr/local/bin/node",
+      "version": "v24.15.0",
+      "arch": "x64",
+      "npmPath": "/usr/local/bin/npm",
+      "npmVersion": "11.12.1"
+    }
+  ],
+  "loginShellPath": "/usr/local/bin:/System/Cryptexes/App/usr/bin:/usr/bin:/bin:/usr/sbin:/sbin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/local/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/appleinternal/bin:/pkg/env/global/bin",
+  "network": {
+    "ipv4": {
+      "en0": "192.168.1.196"
+    }
+  },
+  "provisioning": {
+    "rootExists": true,
+    "directories": {
+      "~/vanthor": true,
+      "~/vanthor/toolchains": true,
+      "~/vanthor/work": true,
+      "~/vanthor/logs": true,
+      "~/vanthor/evidence": true,
+      "~/vanthor/tmp": true
+    },
+    "currentTarget": null,
+    "node": null,
+    "toolchainDirs": [],
+    "tmpFiles": [
+      "node-v24.15.0-darwin-x64.tar.gz",
+      "vanthor-a26c2ad258c0018c6a1c99fca828ade510cfb399.tar.gz"
+    ],
+    "workEntries": [
+      {
+        "name": "vanthor-a26c2ad258c0018c6a1c99fca828ade510cfb399",
+        "sourceCommit": "a26c2ad258c0018c6a1c99fca828ade510cfb399"
+      }
+    ],
+    "workloads": [
+      {
+        "file": "workload-a26c2ad258c0018c6a1c99fca828ade510cfb399.json",
+        "commit": "a26c2ad258c0018c6a1c99fca828ade510cfb399",
+        "passed": true,
+        "exitCode": 0
+      }
+    ]
+  }
+}

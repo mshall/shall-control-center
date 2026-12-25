@@ -1,0 +1,92 @@
+{
+  "schema": "shall.device-provisioning.resource-baseline.v1",
+  "recordedAt": "2026-12-25T18:21:26.407595Z",
+  "note": "Sampled snapshots around provisioning, not a benchmark: top/ps/load sampling includes unrelated activity and our own test run. Disk delta includes Node archive (52,642,127 B), tracked-source archive (184.5 MB), extracted tracked source and the ~/vanthor evidence, minus the removed duplicate Node toolchain.",
+  "before": {
+    "collectedAt": "2026-12-25T18:14:33.602605Z",
+    "availableStorageGb": 283.9,
+    "loadAverage": [
+      3.99,
+      2.67,
+      2.82
+    ],
+    "cpuUsage": {
+      "userPercent": 33.99,
+      "sysPercent": 10.67,
+      "idlePercent": 55.33
+    },
+    "processCount": 819,
+    "processCpuPercentSum": 476.9,
+    "processRssBytesSum": 9751638016,
+    "memoryGb": 16,
+    "freeMemoryPages": 133851,
+    "pageSizeBytes": 4096,
+    "power": {
+      "source": "ac",
+      "percent": 100,
+      "state": "charged",
+      "charging": true
+    },
+    "uptimeSeconds": 2230121
+  },
+  "afterArchiveInstall": {
+    "collectedAt": "2026-12-25T18:15:24.309629Z",
+    "availableStorageGb": 283.2,
+    "loadAverage": [
+      9.54,
+      4.27,
+      3.39
+    ],
+    "cpuUsage": {
+      "userPercent": 34.35,
+      "sysPercent": 14.1,
+      "idlePercent": 51.63
+    },
+    "processCount": 829,
+    "processCpuPercentSum": 471.4,
+    "processRssBytesSum": 10044538880,
+    "memoryGb": 16,
+    "freeMemoryPages": 66599,
+    "pageSizeBytes": 4096,
+    "power": {
+      "source": "ac",
+      "percent": 100,
+      "state": "charged",
+      "charging": true
+    },
+    "uptimeSeconds": 2230172
+  },
+  "afterReuseFinal": {
+    "collectedAt": "2026-12-25T18:19:56.172411Z",
+    "availableStorageGb": 282.8,
+    "loadAverage": [
+      4.35,
+      3.97,
+      3.49
+    ],
+    "cpuUsage": {
+      "userPercent": 23.35,
+      "sysPercent": 10.91,
+      "idlePercent": 65.73
+    },
+    "processCount": 826,
+    "processCpuPercentSum": 263.1,
+    "processRssBytesSum": 10147463168,
+    "memoryGb": 16,
+    "freeMemoryPages": 61526,
+    "pageSizeBytes": 4096,
+    "power": {
+      "source": "ac",
+      "percent": 100,
+      "state": "charged",
+      "charging": true
+    },
+    "uptimeSeconds": 2230443
+  },
+  "deltas": {
+    "availableStorageGbBeforeToArchiveAfter": -0.7,
+    "availableStorageGbBeforeToFinal": -1.1,
+    "processCountBeforeToFinal": 7,
+    "processRssBytesBeforeToFinal": 395825152
+  }
+}

@@ -1,0 +1,269 @@
+{
+  "schema": "shall.device-provisioning.plan.v1",
+  "device": {
+    "hostname": "Mohameds-MBP",
+    "platform": "darwin",
+    "arch": "x64"
+  },
+  "remoteRoot": "~/vanthor",
+  "directories": [
+    "~/vanthor",
+    "~/vanthor/toolchains",
+    "~/vanthor/work",
+    "~/vanthor/logs",
+    "~/vanthor/evidence",
+    "~/vanthor/tmp"
+  ],
+  "paths": {
+    "root": "~/vanthor",
+    "toolchainsRoot": "~/vanthor/toolchains",
+    "workRoot": "~/vanthor/work",
+    "logsRoot": "~/vanthor/logs",
+    "evidenceRoot": "~/vanthor/evidence",
+    "tmpRoot": "~/vanthor/tmp",
+    "toolchainDirName": "node-v24.15.0-darwin-x64",
+    "toolchainDir": "~/vanthor/toolchains/node-v24.15.0-darwin-x64",
+    "currentLink": "~/vanthor/toolchains/current",
+    "archivePath": "~/vanthor/tmp/node-v24.15.0-darwin-x64.tar.gz",
+    "sourceDir": "~/vanthor/work/vanthor-a26c2ad258c0018c6a1c99fca828ade510cfb399",
+    "sourceCommitFile": "~/vanthor/work/vanthor-a26c2ad258c0018c6a1c99fca828ade510cfb399/SOURCE_COMMIT",
+    "sourceArchivePath": "~/vanthor/tmp/vanthor-a26c2ad258c0018c6a1c99fca828ade510cfb399.tar.gz",
+    "workloadTap": "~/vanthor/evidence/workload-a26c2ad258c0018c6a1c99fca828ade510cfb399.tap",
+    "workloadSummary": "~/vanthor/evidence/workload-a26c2ad258c0018c6a1c99fca828ade510cfb399.json"
+  },
+  "release": {
+    "version": "v24.15.0",
+    "platform": "darwin",
+    "arch": "x64",
+    "archiveName": "node-v24.15.0-darwin-x64.tar.gz",
+    "url": "https://nodejs.org/dist/v24.15.0/node-v24.15.0-darwin-x64.tar.gz",
+    "checksumsUrl": "https://nodejs.org/dist/v24.15.0/SHASUMS256.txt",
+    "sha256": "ffd5ee293467927f3ee731a553eb88fd1f48cf74eebc2d74a6babe4af228673b"
+  },
+  "nodeSource": {
+    "mode": "reuse-existing",
+    "path": "/usr/local/bin/node",
+    "npmPath": "/usr/local/bin/npm",
+    "version": "v24.15.0",
+    "arch": "x64",
+    "npmVersion": "11.12.1"
+  },
+  "source": {
+    "commit": "a26c2ad258c0018c6a1c99fca828ade510cfb399",
+    "workDir": "~/vanthor/work/vanthor-a26c2ad258c0018c6a1c99fca828ade510cfb399",
+    "sourceCommitFile": "~/vanthor/work/vanthor-a26c2ad258c0018c6a1c99fca828ade510cfb399/SOURCE_COMMIT",
+    "archivePath": "~/vanthor/tmp/vanthor-a26c2ad258c0018c6a1c99fca828ade510cfb399.tar.gz"
+  },
+  "workload": {
+    "commit": "a26c2ad258c0018c6a1c99fca828ade510cfb399",
+    "testFiles": [
+      "packages/shall-product/test/computeNetwork.test.js",
+      "packages/shall-product/test/designSystemTokens.test.js",
+      "packages/shall-product/test/designTokenCss.test.js",
+      "packages/shall-product/test/evidenceGate.test.js",
+      "packages/shall-product/test/executionPolicy.test.js",
+      "packages/shall-product/test/executionReadiness.test.js",
+      "packages/shall-product/test/executionReplay.test.js",
+      "packages/shall-product/test/resourceProfiles.test.js",
+      "packages/shall-product/test/hardwareIntelligence.test.js",
+      "packages/shall-product/test/budgetLedger.test.js",
+      "packages/shall-product/test/faultLab.test.js",
+      "packages/shall-product/test/providerEvidence.test.js",
+      "packages/shall-product/test/performanceEvidence.test.js",
+      "packages/shall-product/test/ownerReadinessReport.test.js",
+      "apps/local-runtime/test/v7-schedule-retry-policy.test.js",
+      "apps/local-runtime/test/v10-p101-brand-token-single-source.test.js",
+      "apps/local-runtime/test/v10-p101-token-integration.test.js",
+      "apps/local-runtime/test/v10-ci-governance.test.js",
+      "apps/local-runtime/test/v10-ci-metrics.test.js",
+      "apps/local-runtime/test/v10-ci-train-admission.test.js"
+    ],
+    "workspaceLinks": [
+      {
+        "path": "node_modules/@shall/shall-store",
+        "target": "packages/shall-store"
+      }
+    ],
+    "tapLog": "~/vanthor/evidence/workload-a26c2ad258c0018c6a1c99fca828ade510cfb399.tap",
+    "summary": "~/vanthor/evidence/workload-a26c2ad258c0018c6a1c99fca828ade510cfb399.json"
+  },
+  "compatibility": {
+    "ok": true,
+    "checks": [
+      {
+        "id": "platform",
+        "ok": true,
+        "blocking": true,
+        "detail": "platform darwin required darwin"
+      },
+      {
+        "id": "arch",
+        "ok": true,
+        "blocking": true,
+        "detail": "arch x86_64 required one of x64"
+      },
+      {
+        "id": "cpu-logical",
+        "ok": true,
+        "blocking": true,
+        "detail": "logical CPU cores 12 required >= 4"
+      },
+      {
+        "id": "memory",
+        "ok": true,
+        "blocking": true,
+        "detail": "memory 16 GB required >= 8 GB"
+      },
+      {
+        "id": "storage",
+        "ok": true,
+        "blocking": true,
+        "detail": "available storage 282.8 GB required >= 20 GB"
+      },
+      {
+        "id": "power-ac",
+        "ok": true,
+        "blocking": true,
+        "detail": "power source ac required ac"
+      },
+      {
+        "id": "tool:git",
+        "ok": true,
+        "blocking": true,
+        "detail": "required tool git present (git version 2.50.1 (Apple Git-155))"
+      },
+      {
+        "id": "tool:python3",
+        "ok": true,
+        "blocking": true,
+        "detail": "required tool python3 present (Python 3.9.6)"
+      },
+      {
+        "id": "tool:curl",
+        "ok": true,
+        "blocking": true,
+        "detail": "required tool curl present (curl 8.7.1 (x86_64-apple-darwin25.0) libcurl/8.7.1 (SecureTransport) LibreSSL/3.3.6 zlib/1.2.12 nghttp2/1.68.1)"
+      },
+      {
+        "id": "tool:clang",
+        "ok": true,
+        "blocking": true,
+        "detail": "required tool clang present (Apple clang version 21.0.0 (clang-2100.1.1.101))"
+      },
+      {
+        "id": "tool:swiftc",
+        "ok": true,
+        "blocking": true,
+        "detail": "required tool swiftc present (Apple Swift version 6.3.2 (swiftlang-6.3.2.1.108 clang-2100.1.1.101))"
+      }
+    ],
+    "blockers": [],
+    "warnings": []
+  },
+  "preflight": {
+    "requiresSudo": false,
+    "systemWideChanges": false,
+    "credentialMaterialIncluded": false,
+    "sshHostVerification": "strict",
+    "agentForwarding": false
+  },
+  "steps": [
+    {
+      "id": "create-directories",
+      "phase": "provision",
+      "title": "Create the user-owned Vanthor directory structure",
+      "mutatesRemote": true,
+      "idempotency": "all-directories-exist",
+      "details": {
+        "directories": [
+          "~/vanthor",
+          "~/vanthor/toolchains",
+          "~/vanthor/work",
+          "~/vanthor/logs",
+          "~/vanthor/evidence",
+          "~/vanthor/tmp"
+        ]
+      }
+    },
+    {
+      "id": "install-node-toolchain",
+      "phase": "toolchain",
+      "title": "Reuse existing compatible Node v24.15.0 (darwin-x64)",
+      "mutatesRemote": false,
+      "idempotency": "matching-existing-node",
+      "details": {
+        "mode": "reuse-existing",
+        "existingNodePath": "/usr/local/bin/node",
+        "npmPath": "/usr/local/bin/npm",
+        "download": false,
+        "installWithoutSudo": true
+      }
+    },
+    {
+      "id": "verify-node-toolchain",
+      "phase": "verify",
+      "title": "Verify the reused Node version, architecture and npm",
+      "mutatesRemote": false,
+      "idempotency": "toolchain-verified",
+      "details": {
+        "nodeBin": "/usr/local/bin/node",
+        "expectedVersion": "v24.15.0",
+        "expectedArch": "x64"
+      }
+    },
+    {
+      "id": "sync-source",
+      "phase": "source",
+      "title": "Sync tracked source at a26c2ad258c0018c6a1c99fca828ade510cfb399 (no .git history)",
+      "mutatesRemote": true,
+      "idempotency": "source-commit-marker-matches",
+      "details": {
+        "commit": "a26c2ad258c0018c6a1c99fca828ade510cfb399",
+        "sourceDir": "~/vanthor/work/vanthor-a26c2ad258c0018c6a1c99fca828ade510cfb399",
+        "sourceArchivePath": "~/vanthor/tmp/vanthor-a26c2ad258c0018c6a1c99fca828ade510cfb399.tar.gz",
+        "sourceCommitFile": "~/vanthor/work/vanthor-a26c2ad258c0018c6a1c99fca828ade510cfb399/SOURCE_COMMIT",
+        "trackedFilesOnly": true
+      }
+    },
+    {
+      "id": "run-workload",
+      "phase": "workload",
+      "title": "Run 20 representative Vanthor test files with the installed Node",
+      "mutatesRemote": false,
+      "idempotency": "passing-workload-evidence-for-commit",
+      "details": {
+        "commit": "a26c2ad258c0018c6a1c99fca828ade510cfb399",
+        "testFiles": [
+          "packages/shall-product/test/computeNetwork.test.js",
+          "packages/shall-product/test/designSystemTokens.test.js",
+          "packages/shall-product/test/designTokenCss.test.js",
+          "packages/shall-product/test/evidenceGate.test.js",
+          "packages/shall-product/test/executionPolicy.test.js",
+          "packages/shall-product/test/executionReadiness.test.js",
+          "packages/shall-product/test/executionReplay.test.js",
+          "packages/shall-product/test/resourceProfiles.test.js",
+          "packages/shall-product/test/hardwareIntelligence.test.js",
+          "packages/shall-product/test/budgetLedger.test.js",
+          "packages/shall-product/test/faultLab.test.js",
+          "packages/shall-product/test/providerEvidence.test.js",
+          "packages/shall-product/test/performanceEvidence.test.js",
+          "packages/shall-product/test/ownerReadinessReport.test.js",
+          "apps/local-runtime/test/v7-schedule-retry-policy.test.js",
+          "apps/local-runtime/test/v10-p101-brand-token-single-source.test.js",
+          "apps/local-runtime/test/v10-p101-token-integration.test.js",
+          "apps/local-runtime/test/v10-ci-governance.test.js",
+          "apps/local-runtime/test/v10-ci-metrics.test.js",
+          "apps/local-runtime/test/v10-ci-train-admission.test.js"
+        ],
+        "workspaceLinks": [
+          {
+            "path": "node_modules/@shall/shall-store",
+            "target": "packages/shall-store"
+          }
+        ],
+        "tapLog": "~/vanthor/evidence/workload-a26c2ad258c0018c6a1c99fca828ade510cfb399.tap",
+        "summary": "~/vanthor/evidence/workload-a26c2ad258c0018c6a1c99fca828ade510cfb399.json"
+      }
+    }
+  ]
+}
