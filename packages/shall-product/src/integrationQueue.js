@@ -1613,9 +1613,21 @@ function requireShaOrNull(value) {
  *   runCombinedChecks({workspaceId,candidateId,candidateSha,baseSha,integratedSha,requiredChecks,attempt,token,writerId})
  *     -> {candidateSha,baseSha,integratedSha,passed,checks:[{name,passed,message?}],diagnostics?}
  *   disposeWorkspace({workspaceId,candidateId,attempt,token,writerId}) -> void | {disposed:true}
+ *
+ * P0-CI-MERGE-GATE optional hook: `mergeGate` is a caller-supplied function
+ * invoked after the combined checks pass and BEFORE the candidate is marked
+ * `integrated` / the target base advances. It receives a frozen view
+ * `{candidate, repository, targetBranch, baseSha, integratedSha, checks,
+ * requiredChecks, now, writerId, token, attempt}` and must explicitly return
+ * `{allowed: true}`. Any other result (missing/false/rejected decision or a
+ * thrown error) blocks the candidate with
+ * `outcome.kind === 'local_ci_merge_gate_rejected'` and leaves the target base
+ * unchanged. Omitting `mergeGate` preserves the historical behaviour for
+ * existing callers; the real-git controlled integrator in
+ * apps/local-runtime/src/localCIMergeGateIntegrator.js always supplies it.
  */
 export function integrateCandidate({
-  state, repository, targetBranch, writerId, token, candidateId, now, operations, requiredChecks,
+  state, repository, targetBranch, writerId, token, candidateId, now, operations, requiredChecks, mergeGate = null,
 } = {}) {
   const checked = requireState(state);
   const nowMs = requireNow(now);
@@ -1624,6 +1636,9 @@ export function integrateCandidate({
   const tokenValue = normalizeToken(token);
   const ops = requireOperations(operations);
   const required = normalizeRequiredChecks(requiredChecks);
+  if (mergeGate !== null && typeof mergeGate !== 'function') {
+    fail('integration_queue/invalid_merge_gate', 'mergeGate must be a function when supplied');
+  }
   const { queue: existing, key, repository: canonicalRepo, targetBranch: canonicalBranch } =
     requireQueue(checked, repository, targetBranch);
   assertCurrentLease(existing, { writerId: writer, token: tokenValue, nowMs });
@@ -1909,49 +1924,116 @@ export function integrateCandidate({
           blockCandidateMutable(queue, candidate, diagnostic, at, validation);
           outcome = { status: 'blocked', kind: 'combined_check_failed', candidateId: candidate.id, diagnostic };
         } else {
-          const previousBaseSha = queue.baseSha;
-          candidate.integrated = {
-            candidateSha: candidate.candidateSha,
-            baseSha: previousBaseSha,
-            integratedSha,
-            checks,
-            verifiedAt: at,
-            writerId: writer,
-            token: tokenValue,
-            attempt: attemptNumber,
-          };
-          candidate.validation = {
-            status: 'passed', at,
-            candidateSha: candidate.candidateSha, baseSha: previousBaseSha, integratedSha, checks,
-          };
-          candidate.status = 'integrated';
-          candidate.conflict = null;
-          candidate.activeAttempt = null;
-          candidate.updatedAt = at;
-          candidate.needsRebase = false;
-          clearLeaseCandidateSlot(queue, candidate.id);
-          appendEvent(queue, 'candidate_integrated', at, {
-            candidateId: candidate.id,
-            attempt: attemptNumber,
-            token: tokenValue,
-            writerId: writer,
-            candidateSha: candidate.candidateSha,
-            previousBaseSha,
-            integratedSha,
-            checks: checks.map((check) => ({ name: check.name, passed: check.passed })),
-          });
-          advanceBaseMutable(queue, integratedSha, at, 'integration');
-          outcome = {
-            status: 'integrated',
-            candidateId: candidate.id,
-            candidateSha: candidate.candidateSha,
-            baseShaBefore: previousBaseSha,
-            integratedSha,
-            checks,
-            attempt: attemptNumber,
-            token: tokenValue,
-            writerId: writer,
-          };
+          // P0-CI-MERGE-GATE hook: a caller-supplied Local CI merge gate must
+          // explicitly allow this exact candidate/base/integrated-commit before
+          // the candidate can be marked integrated or the base can advance.
+          if (typeof mergeGate === 'function') {
+            const gateInput = Object.freeze({
+              candidate: Object.freeze({
+                candidateId: candidate.id,
+                candidateSha: candidate.candidateSha,
+                baseSha: queue.baseSha,
+                integratedSha,
+                changedFiles: Object.freeze([...candidate.changedFiles]),
+                requiredChecks: Object.freeze([...required]),
+                checks: Object.freeze(checks.map((check) => Object.freeze({ name: check.name, passed: check.passed }))),
+                attempt: attemptNumber,
+              }),
+              repository: canonicalRepo,
+              targetBranch: canonicalBranch,
+              baseSha: queue.baseSha,
+              integratedSha,
+              checks: Object.freeze(checks.map((check) => Object.freeze({ ...check }))),
+              requiredChecks: Object.freeze([...required]),
+              now: at,
+              writerId: writer,
+              token: tokenValue,
+              attempt: attemptNumber,
+            });
+            let gateResult = null;
+            try {
+              gateResult = mergeGate(gateInput);
+            } catch (error) {
+              gateResult = {
+                allowed: false,
+                code: 'local_ci_merge_gate/error',
+                findings: [{ code: 'local_ci_merge_gate/error', message: error instanceof Error ? error.message : String(error) }],
+              };
+            }
+            if (!isRecord(gateResult) || gateResult.allowed !== true) {
+              const gateFindings = isRecord(gateResult) && Array.isArray(gateResult.findings) ? gateResult.findings : [];
+              const gateFindingCodes = [];
+              for (const finding of gateFindings) {
+                if (isRecord(finding) && typeof finding.code === 'string' && !gateFindingCodes.includes(finding.code)) {
+                  gateFindingCodes.push(finding.code);
+                }
+                if (gateFindingCodes.length >= 100) break;
+              }
+              const gateSummary = {
+                allowed: false,
+                code: isRecord(gateResult) && typeof gateResult.code === 'string' ? gateResult.code : 'local_ci_merge_gate/rejected',
+                findingCodes: gateFindingCodes,
+                bindingDigest: isRecord(gateResult) && typeof gateResult.bindingDigest === 'string' ? gateResult.bindingDigest : null,
+              };
+              const diagnostic = buildConflictDiagnostic(queue, candidate, at, {
+                code: 'local_ci_merge_gate_rejected',
+                message: `Local CI merge gate rejected candidate "${candidate.id}" on base ${queue.baseSha}`,
+                checks,
+                extra: { integratedSha, semantic: true, combined: true, mergeGate: gateSummary },
+              });
+              blockCandidateMutable(queue, candidate, diagnostic, at, {
+                status: 'failed', stage: 'local_ci_merge_gate', at,
+                candidateSha: candidate.candidateSha, baseSha: queue.baseSha, integratedSha,
+                mergeGate: gateSummary,
+              });
+              outcome = { status: 'blocked', kind: 'local_ci_merge_gate_rejected', candidateId: candidate.id, diagnostic };
+            }
+          }
+          if (!outcome) {
+            const previousBaseSha = queue.baseSha;
+            candidate.integrated = {
+              candidateSha: candidate.candidateSha,
+              baseSha: previousBaseSha,
+              integratedSha,
+              checks,
+              verifiedAt: at,
+              writerId: writer,
+              token: tokenValue,
+              attempt: attemptNumber,
+            };
+            candidate.validation = {
+              status: 'passed', at,
+              candidateSha: candidate.candidateSha, baseSha: previousBaseSha, integratedSha, checks,
+            };
+            candidate.status = 'integrated';
+            candidate.conflict = null;
+            candidate.activeAttempt = null;
+            candidate.updatedAt = at;
+            candidate.needsRebase = false;
+            clearLeaseCandidateSlot(queue, candidate.id);
+            appendEvent(queue, 'candidate_integrated', at, {
+              candidateId: candidate.id,
+              attempt: attemptNumber,
+              token: tokenValue,
+              writerId: writer,
+              candidateSha: candidate.candidateSha,
+              previousBaseSha,
+              integratedSha,
+              checks: checks.map((check) => ({ name: check.name, passed: check.passed })),
+            });
+            advanceBaseMutable(queue, integratedSha, at, 'integration');
+            outcome = {
+              status: 'integrated',
+              candidateId: candidate.id,
+              candidateSha: candidate.candidateSha,
+              baseShaBefore: previousBaseSha,
+              integratedSha,
+              checks,
+              attempt: attemptNumber,
+              token: tokenValue,
+              writerId: writer,
+            };
+          }
         }
       }
     }
