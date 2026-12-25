@@ -1,3 +1,7 @@
+// IMM-02 legacy compatibility: these tests exercise pre-existing goal behaviour that
+// predates governed evidence-gate enforcement; the production default stays 'governed'.
+process.env.SHALL_GOAL_EVIDENCE_GATE_MODE = 'compat';
+
 // V10 R02 / W581-F4 residual hardening — INDEPENDENT audit (w694) of w693 R02-W581-F4-RESIDUAL,
 // re-audited after the W694-F1/F2 fix commit a726ad21cfa72340e4664d3567426e44ab0c71ca and
 // re-audited (w697) after the R02-RESTORE-REAPPROVAL fix 41501928 (on base 1b20f10f).

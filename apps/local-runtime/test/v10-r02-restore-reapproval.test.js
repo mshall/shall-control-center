@@ -1,3 +1,7 @@
+// IMM-02 legacy compatibility: these tests exercise pre-existing goal behaviour that
+// predates governed evidence-gate enforcement; the production default stays 'governed'.
+process.env.SHALL_GOAL_EVIDENCE_GATE_MODE = 'compat';
+
 // V10 R02 / W581-F4 follow-up — R02-RESTORE-REAPPROVAL.
 //
 // A restored goal whose append-only goal_approvals row approved its current

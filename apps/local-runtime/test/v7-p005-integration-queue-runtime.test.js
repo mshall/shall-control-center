@@ -1,3 +1,7 @@
+// IMM-02 legacy compatibility: these tests exercise pre-existing lifecycle delivery that
+// predates governed evidence-gate enforcement; the production default stays 'governed'.
+process.env.SHALL_V7_LIFECYCLE_EVIDENCE_GATE_MODE = 'compat';
+
 // SW-359 / V7.1 P0-05 — independent validation of the lifecycle -> local git
 // integration queue runtime, its real queue APIs, authorization and audit.
 //

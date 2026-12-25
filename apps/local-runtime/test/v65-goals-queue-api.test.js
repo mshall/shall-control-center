@@ -1,3 +1,7 @@
+// IMM-02 legacy compatibility: these tests exercise pre-existing goal behaviour that
+// predates governed evidence-gate enforcement; the production default stays 'governed'.
+process.env.SHALL_GOAL_EVIDENCE_GATE_MODE = 'compat';
+
 // V6.5 §3/§4 — Goals HTTP API + inline prompt-queue backend slice.
 //
 // Real in-memory SQLite store + real migrations, real Hono app routes and the

@@ -1,3 +1,7 @@
+// IMM-02 legacy compatibility: these tests exercise pre-existing goal behaviour that
+// predates governed evidence-gate enforcement; the production default stays 'governed'.
+process.env.SHALL_GOAL_EVIDENCE_GATE_MODE = 'compat';
+
 // V7.1 P0-01/P0-02/P1-02 — Queue + Goals characterization contract.
 //
 // These tests record the CURRENT observable behaviour of the 21 prompt routes

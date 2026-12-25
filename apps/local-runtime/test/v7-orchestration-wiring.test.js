@@ -1,3 +1,7 @@
+// IMM-02 legacy compatibility: these tests exercise pre-existing goal behaviour that
+// predates governed evidence-gate enforcement; the production default stays 'governed'.
+process.env.SHALL_GOAL_EVIDENCE_GATE_MODE = 'compat';
+
 // V7 D1 Mission Control / morning report + C1 Night Shift runtime wiring.
 //
 // Every runtime below uses a temp SQLite FILE through all 70 migrations, a
