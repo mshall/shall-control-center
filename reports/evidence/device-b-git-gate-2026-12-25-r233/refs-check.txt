@@ -1,0 +1,24 @@
+recordedAt=2026-12-25T22:39:35Z
+workerHead=3b1a9711345012051f69f26cd3ddb6799babdef3
+workerBranch=swarm/device-b-change-impact-gate
+gatedRef=refs/heads/swarm/device-b-change-impact-gated
+gatedRefSha=81035bf0c7baee3bab464322489255ac1abb0bcc
+gatedRefTree=d15cfe923c977c11f5cc7ccb39c422c2aad87b86
+gatedRefParent=3b1a9711345012051f69f26cd3ddb6799babdef3
+candidateBranch=refs/heads/swarm/device-b-change-impact-planner
+candidateBranchSha=7c30f10224cbc2c857523c4cff3eb5ce141329d0
+verifyRefSha=81035bf0c7baee3bab464322489255ac1abb0bcc
+leadWorktreeHead=3b1a9711345012051f69f26cd3ddb6799babdef3
+leadWorktreeBranch=local-first/2026-12-24-steer
+--- gated commit ---
+81035bf0c7baee3bab464322489255ac1abb0bcc
+d15cfe923c977c11f5cc7ccb39c422c2aad87b86
+3b1a9711345012051f69f26cd3ddb6799babdef3
+2026-12-26T02:34:13+04:00
+2026-12-26T02:34:13+04:00
+feat(git): deterministic change-impact and conflict prediction planner
+--- replica ---
+81035bf0c7baee3bab464322489255ac1abb0bcc
+d15cfe923c977c11f5cc7ccb39c422c2aad87b86
+replicaWorktreeClean=yes (porcelain lines: 0)
+replicaRemotes=0

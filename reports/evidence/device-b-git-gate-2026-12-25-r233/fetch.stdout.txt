@@ -1,0 +1,2 @@
+From ../worker-810-device-b-change-impact/reports/evidence/device-b-dev-r233-change-impact/device-b-change-impact.bundle
+ * [new branch]        swarm/device-b-change-impact-planner -> refs/w811-verify/device-b-change-impact-planner

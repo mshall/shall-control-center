@@ -5230,6 +5230,56 @@
       "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
       "migrationStrategy": "preserve historical evidence; do not rewrite",
       "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-524",
+      "path": "apps/local-runtime/test/w808-merge-train-provider.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Test-only env-probe fixture assertion that the sanitised CI HOME does not include the host repository name; a negative path-leak check, not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only fixture assertion; not current product display copy.",
+      "migrationStrategy": "Keep the negative env-sanitisation assertion with the provider test; update only with the test.",
+      "reviewCondition": "Re-review when the provider test or env-sanitisation contract changes."
+    },
+    {
+      "id": "BG-525",
+      "path": "reports/evidence/device-b-dev-r233-change-impact/local-verify.txt",
+      "category": "historical-evidence",
+      "reason": "Dated 2026-12-25 round 233 change-impact evidence local-verify output records host worktree paths and bundle verification text; historical machine-path evidence from the local-only Device B run.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-526",
+      "path": "reports/evidence/device-b-git-gate-2026-12-25-r233/arm64/host-facts.json",
+      "category": "historical-evidence",
+      "reason": "Dated 2026-12-25 round 233 Device B gate arm64 host-facts evidence records the host node_modules path under the lead worktree; historical machine-path metadata from the local-only gate capture.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-527",
+      "path": "reports/evidence/device-b-git-gate-2026-12-25-r233/integration-result.json",
+      "category": "historical-evidence",
+      "reason": "Dated 2026-12-25 round 233 Device B gate integration result records the host repository common directory path in replicaCommonDir; historical machine-path metadata from the local-only replica gate run.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-528",
+      "path": "reports/evidence/device-b-git-gate-2026-12-25-r233/x86_64/raw/local-verify.txt",
+      "category": "historical-evidence",
+      "reason": "Dated 2026-12-25 round 233 Device B gate x86_64 raw local-verify output records host worktree paths and bundle verification text; historical machine-path evidence from the local-only run.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
     }
   ]
 }

@@ -1960,3 +1960,51 @@ bounded BG-518..521 and added BG-522..523 block assertions.
 | legacy-brand guard | exit 0 · 4,097 findings all allowlisted · 523 entries |
 
 No residual failures. R01 regenerated once from this candidate. No push.
+
+## 50. Round 233 head bea9805d — w808 production merge-train provider; app.js 16,459, 1,022,101 B
+
+Round 233 head bea9805d = ceef3038 ancestry + gated fourth Device B commit 81035bf0
+(changeImpactPlanner new module/tests) + w810/w811 evidence and w808 production merge-train
+provider (mergeTrainProviderRuntime/Routes, lifecycleIntegration/app changed; fail-closed provider,
+no product/UI change). Actual pins:
+- **app.js -> 16,459 lines / 1,022,101 bytes / `bff77bcf68a67d90bd2cf55f63accdae6759271479e0af5aeb51ddf235a95058`**
+  (was 16,459 / 1,021,865 / 2518abc4…; line count unchanged)
+- v3-client 35,363 / 2,973,343 / bcb37fbc…; v3-style 2,481 / 203,802 / 5b331da7…; Help
+  624,421 / 0258c2a9… semantic d6a55877…; shell 199,742 / c6846d53… unchanged.
+
+Refresh: app bytes/sha across six tests; app line pins 16459, tight gates 16460, strict
+v7-p002-queue-goals-extraction `<16500` gate and w801 route-table baseline (795 direct / 850
+effective) verified unchanged after w808 explicitly restored the app gate. R05
+w417/w434/w436/w480/w560/w570/w573 + HISTORICAL_PINS via `reconciledByW678Round233`; ledger
+`inputPinRefreshW678Round233` chain extended; build-observation appJsBytes 1022101/appJsLines
+16459 + w549/this test sha, graph digest, v146 domHooks.appJs refreshed. No product source edit.
+
+Allowlist: at entry guard exit 1 with **9** unallowed findings across **5** files: one test
+fixture assertion in `apps/local-runtime/test/w808-merge-train-provider.test.js` (negative
+HOME-path probe; compatibility-fixture) and host-worktree paths in four round-233 evidence files
+(`device-b-dev-r233-change-impact/local-verify.txt` ×3, `device-b-git-gate-2026-12-25-r233/arm64/host-facts.json`,
+`.../r233/integration-result.json`, `.../r233/x86_64/raw/local-verify.txt` ×3; historical-evidence).
+Added reviewed exact-path **BG-524** (1 compatibility-fixture) and **BG-525..BG-528**
+(4 historical-evidence). Guard now exit 0: 4,106 findings / 4,106 allowlisted / 0 unallowed /
+528 entries / 0 unused/errors/expired. Compatibility count 159→160. Policy tests bounded prior
+BG-522..523 batch and added BG-524..528 block assertions.
+
+### Verification at bea9805d + pins (targeted, keychain-free)
+
+| Check | Result |
+|---|---:|
+| Broad `*validation*.test.js` | 638 tests · 615 pass · 0 fail · 23 skip |
+| `*independent*` + `*audit*` | 380 tests · 374 pass · 0 fail · 6 skip |
+| Help + H08 + H03 | 170 tests · 162 pass · 0 fail · 8 skip |
+| round-233 changed tests (4 files) | 61 tests · 61 pass · 0 fail |
+| all 11 modified/affected tests | 135 tests · 135 pass · 0 fail |
+| `v7-routing-team-extraction` (795/850 baseline) | 5 tests · 5 pass |
+| `v7-p002-queue-goals-extraction` (strict <16500 gate) | 6 tests · 6 pass |
+| UX | 96 tests · 91 pass · 0 fail · 5 skip |
+| R02 | 216 tests · 201 pass · 0 fail · 15 skip |
+| R03 | 34 tests · 34 pass · 0 fail |
+| pwr/stop-control/p012/a1-06 group | 204 tests · 187 pass · 0 fail · 17 skip |
+| allowlist policy tests | 30 tests · 30 pass |
+| legacy-brand guard | exit 0 · 4,106 findings all allowlisted · 528 entries |
+
+No residual failures. R01 regenerated once from this candidate. No push.
