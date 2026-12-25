@@ -14,8 +14,10 @@
 import { ScheduleError } from '../../../packages/shall-product/src/schedules.js';
 
 export const SCHEDULE_RUN_NOW_BODY_MAX_BYTES = 4096;
-export const SCHEDULE_RUN_NOW_ALLOWED_FIELDS = Object.freeze(['idempotencyKey', 'reason']);
+export const SCHEDULE_RUN_NOW_ALLOWED_FIELDS = Object.freeze(['idempotencyKey', 'reason', 'approvalId']);
 const ALLOWED_FIELDS = new Set(SCHEDULE_RUN_NOW_ALLOWED_FIELDS);
+export const SCHEDULE_APPROVAL_BODY_MAX_BYTES = 4096;
+export const SCHEDULE_APPROVAL_ALLOWED_FIELDS = Object.freeze(['ttlMs']);
 
 const fail = (code, message, status = 400, details = {}) => { throw new ScheduleError(code, message, status, details); };
 const isRecord = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -49,6 +51,9 @@ export async function parseScheduleRunNowRequest(c) {
     }
     if (parsed.reason !== undefined && typeof parsed.reason !== 'string') {
       fail('schedules/invalid-input', 'reason must be text', 400, { field: 'reason' });
+    }
+    if (parsed.approvalId !== undefined && typeof parsed.approvalId !== 'string') {
+      fail('schedules/invalid-input', 'approvalId must be text', 400, { field: 'approvalId' });
     }
     body = parsed;
   } else if (mediaType && mediaType !== 'application/json') {
@@ -91,6 +96,69 @@ export function createScheduleRunNowHandler({ schedules, actorFor, errorResponse
         ...body, scheduleId: c.req.param('id'), actorId: actorFor(c),
       });
       return c.json(result, result.idempotent ? 200 : 202);
+    } catch (error) {
+      return errorResponse(c, error);
+    }
+  };
+}
+
+/** Strict body for POST /api/v1/schedules/:id/approval-request: only optional integer ttlMs. */
+export async function parseScheduleApprovalRequestBody(c) {
+  const contentTypeHeader = c.req.header('content-type') ?? '';
+  const mediaType = contentTypeHeader.split(';')[0].trim().toLowerCase();
+  let raw = '';
+  try { raw = await c.req.text(); } catch { fail('schedules/invalid-body', 'the approval request body could not be read'); }
+  if (typeof raw !== 'string') raw = '';
+  if (raw.length > SCHEDULE_APPROVAL_BODY_MAX_BYTES) {
+    fail('schedules/body-too-large', 'the approval request body is too large', 413);
+  }
+  let body = {};
+  if (raw.trim().length > 0) {
+    if (mediaType !== 'application/json') {
+      fail('schedules/invalid-content-type', 'the approval request requires a JSON body with Content-Type application/json', 415);
+    }
+    let parsed;
+    try { parsed = JSON.parse(raw); } catch { fail('schedules/invalid-json', 'the approval request body must be valid JSON'); }
+    if (!isRecord(parsed)) fail('schedules/invalid-body', 'the approval request body must be a JSON object');
+    for (const key of Object.keys(parsed)) {
+      if (!SCHEDULE_APPROVAL_ALLOWED_FIELDS.includes(key)) {
+        fail('schedules/invalid-input', 'the approval request body only accepts ttlMs', 400);
+      }
+    }
+    if (parsed.ttlMs !== undefined && !Number.isInteger(parsed.ttlMs)) {
+      fail('schedules/invalid-input', 'ttlMs must be an integer number of milliseconds', 400, { field: 'ttlMs' });
+    }
+    body = parsed;
+  } else if (mediaType && mediaType !== 'application/json') {
+    fail('schedules/invalid-content-type', 'the approval request requires Content-Type application/json when a body is sent', 415);
+  }
+  return body;
+}
+
+/**
+ * Build the Hono handler for POST /api/v1/schedules/:id/approval-request.
+ * It only creates a pending ApprovalService row for the verified schedule
+ * owner; it never queues, approves, consumes or executes anything.
+ */
+export function createScheduleApprovalRequestHandler({ schedules, actorFor, errorResponse, admitGate = null } = {}) {
+  if (!schedules || typeof schedules.requestRunNowApproval !== 'function') {
+    throw new Error('createScheduleApprovalRequestHandler requires ScheduleService.requestRunNowApproval');
+  }
+  if (typeof actorFor !== 'function' || typeof errorResponse !== 'function') {
+    throw new Error('createScheduleApprovalRequestHandler requires actorFor and errorResponse');
+  }
+  return async (c) => {
+    try {
+      c.header('cache-control', 'no-store');
+      const body = await parseScheduleApprovalRequestBody(c);
+      if (typeof admitGate === 'function') {
+        const blocked = await admitGate(c, body);
+        if (blocked) return blocked;
+      }
+      const result = schedules.requestRunNowApproval({
+        ...body, scheduleId: c.req.param('id'), actorId: actorFor(c),
+      });
+      return c.json(result, 201);
     } catch (error) {
       return errorResponse(c, error);
     }
