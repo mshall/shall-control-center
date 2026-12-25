@@ -1577,3 +1577,14 @@ view: VIEW_META keys 48→49 and unmapped 23→24 (per w750 note); H08 inventory
 | local pipeline + workflow + ledger + r01 | 59 tests · 58 pass · 0 fail · 1 skip (after R01 refresh) |
 
 No residual failures. No push.
+
+## 41. Post-STEER L4 follow-up: VM stub in v65-tool-restrictions at 694565f4
+
+Head 694565f4 = e00f7add + one test-only change: `apps/local-runtime/test/v65-tool-restrictions.test.js`
+now supplies `stopApprovalsPolling() {},` in its isolated resetWorkspaceMemory VM context (S-02
+top-level cleanup was absent there; real runtime unaffected). No product/app/v3-client/Help/shell/
+allowlist change: all pins equal e00f7add (app 16,374/1,015,407/4cf7faef…, v3-client
+34,805/2,937,681/5c9922dd…, Help 624,421/0258c2a9… semantic d6a55877…, shell 199,742/c6846d53…).
+The only evidence dependency is R01's built-in track of this test's new hash; R01 regenerated once
+after this doc commit. Focused `v65-tool-restrictions` 8/8 pass; validation 638 · 615 pass and
+audit 380 · 374 pass unchanged. No residual failures. No push.
