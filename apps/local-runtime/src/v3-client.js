@@ -132,6 +132,7 @@ const VIEW_META = {
   backlog: ['Backlog', 'Every prompt has a home, an owner and a next state'],
   progress: ['Progress', 'Evidence-based completion across every execution prompt'],
   actions: ['Action Required', 'Decisions only you can make — grouped and actionable'],
+  approvals: ['Approvals', 'Review approval requests, statuses, scope and recorded decision context'],
   intelligence: ['Proactive', 'Detected findings with evidence, deduplication and explicit response policy'],
   missions: ['Missions', 'Long-running strategic objectives with lifecycle, bounded autonomy and immutable history'],
   reality: ['Engineering Reality', 'Capability evidence across requirements, implementation, integration, runtime, journey, business and operations'],
@@ -182,6 +183,7 @@ const VIEW_META_AR = {
   backlog: ['قائمة العمل', 'لكل طلب مكان ومالك وحالة تالية'],
   progress: ['التقدّم', 'إكمال قائم على الأدلة لكل طلب تنفيذ'],
   actions: ['يتطلب إجراءً', 'قرارات لا يستطيع اتخاذها غيرك — مجمّعة وقابلة للتنفيذ'],
+  approvals: ['الموافقات', 'راجع طلبات الموافقة وحالاتها ونطاقها وسياق القرار المسجّل'],
   intelligence: ['الاستباقية', 'نتائج مكتشفة بأدلة، مع منع التكرار وسياسة استجابة واضحة'],
   missions: ['المهام', 'أهداف استراتيجية طويلة الأمد بدورة حياة واستقلالية محدودة وسجل غير قابل للتغيير'],
   reality: ['واقع الهندسة', 'أدلة القدرات عبر المتطلبات والتنفيذ والتكامل والتشغيل والرحلات والأعمال والعمليات'],
@@ -213,6 +215,7 @@ const VIEW_META_AR = {
 };
 const NAV_LABELS_AR = {
   home: 'الرئيسية', chat: 'المحادثة', backlog: 'قائمة العمل', progress: 'التقدّم', actions: 'يتطلب إجراءً',
+  approvals: 'الموافقات',
   intelligence: 'الاستباقية', missions: 'المهام', reality: 'واقع الهندسة', autopilot: 'الطيار الآلي',
   handoffs: 'تسليم السياق', memory: 'الذاكرة', specs: 'بناء المواصفات', graph: 'رسم السياق',
   challenger: 'المتحدّي', templates: 'القوالب', modelevolution: 'تطوّر النماذج', variants: 'البدائل',
@@ -568,6 +571,7 @@ const NAV = [
   { id: 'backlog', label: 'Backlog', icon: '☰' },
   { id: 'progress', label: 'Progress', icon: '◔' },
   { id: 'actions', label: 'Action Required', icon: '◉', badge: 'actions' },
+  { id: 'approvals', label: 'Approvals', icon: '✓' },
   { id: 'intelligence', label: 'Proactive', icon: '◈', secondary: true },
   { id: 'missions', label: 'Missions', icon: '▷', secondary: true },
   { id: 'reality', label: 'Reality', icon: '◆', secondary: true },
@@ -610,8 +614,8 @@ const MODE_META = {
   command: { label: 'Command Center', description: 'Executive view with objectives, verification and traceability.' },
 };
 const MODE_VISIBLE = {
-  simple: new Set(['home', 'chat', 'code', 'game', 'backlog', 'progress', 'actions', 'settings']),
-  professional: new Set(['home', 'chat', 'code', 'game', 'backlog', 'progress', 'actions', 'intelligence', 'agents', 'plugins', 'artifacts', 'automations', 'memory', 'specs', 'templates', 'modelevolution', 'variants', 'synthetic', 'outcomes', 'market', 'design', 'previews', 'compute', 'commercial', 'remote', 'settings']),
+  simple: new Set(['home', 'chat', 'code', 'game', 'backlog', 'progress', 'actions', 'approvals', 'settings']),
+  professional: new Set(['home', 'chat', 'code', 'game', 'backlog', 'progress', 'actions', 'approvals', 'intelligence', 'agents', 'plugins', 'artifacts', 'automations', 'memory', 'specs', 'templates', 'modelevolution', 'variants', 'synthetic', 'outcomes', 'market', 'design', 'previews', 'compute', 'commercial', 'remote', 'settings']),
   command: new Set([...NAV.map((item) => item.id), 'code', 'game']),
 };
 // The V6.5 unified sidebar IA exposes these views regardless of the legacy
@@ -639,6 +643,10 @@ const state = {
   progressDetails: {}, progressExpanded: new Set(JSON.parse(localStorage.getItem('shall.v3.expanded') || '[]')),
   progressFilters: new Set(), progressQuery: '', progressTimer: null,
   actions: [], actionCounts: 0,
+  approvals: [], approvalsLoaded: false, approvalsLoading: false, approvalsError: null, approvalsNotice: null,
+  approvalsStale: false, approvalsLoadedAt: null, approvalsStatus: 'all', approvalsQuery: '',
+  approvalsWorkspace: 'all', approvalsScope: 'all', approvalsTimer: null, approvalsSeq: 0,
+  approvalsBusy: null, approvalsDetailId: null, approvalsConfirm: null, approvalsDecisionError: null,
   agents: [], plugins: [], artifacts: [], devices: [], remotePair: null,
   pendingFiles: [], draftTimer: null, progressDetailLoading: new Set(),
   projectRuns: [], queueItems: [], queueCounts: { running: 0, queued: 0, waiting: 0 }, queueOpen: true,
@@ -4227,8 +4235,9 @@ async function loadGameSubView(view) {
 async function loadCurrentView() {
   const el = $('#v3-view'); if (!el) return;
   if (!authContentAllowed()) return;
-  // Polling belongs to the Settings view only; leaving it stops the timer.
+  // Polling belongs to Settings and Approvals; leaving either stops its timer.
   if (state.view !== 'settings') stopSettingsV7Polling();
+  if (state.view !== 'approvals') stopApprovalsPolling();
   el.innerHTML = '<div class="view-inner"><div class="empty"><h3>Loading…</h3><p>Reading the authoritative runtime state.</p></div></div>';
   try {
     if (state.view === 'home') await loadHome();
@@ -4247,6 +4256,7 @@ async function loadCurrentView() {
     else if (state.view === 'backlog') await loadBacklog();
     else if (state.view === 'progress') await loadProgress();
     else if (state.view === 'actions') await loadActions();
+    else if (state.view === 'approvals') await loadApprovalsView();
     else if (state.view === 'agents') await loadAgents();
     else if (state.view === 'plugins') await loadPlugins();
     else if (state.view === 'artifacts') await loadArtifacts();
@@ -5309,6 +5319,7 @@ function handleGoalActionClick(t) {
 function handleModalGoalClick(e) {
   const target = e.target;
   const t = target && target.closest ? target.closest('button') : null; if (!t) return;
+  if (handleApprovalModalClick(t)) return;
   const d = t.dataset || {};
   if (d.goalUse !== undefined) { chooseGoalForNextPrompt(d.goalUse || null); return; }
   if (d.goalAttachConversation) { attachGoalToConversation(d.goalAttachConversation).catch(() => {}); return; }
@@ -6910,22 +6921,24 @@ function renderActions() {
       <div class="action-detail">${esc(a.detail || 'The agent needs your decision to continue safely.')}</div>
       <div class="backlog-meta"><span class="badge orange">${esc(a.source === 'manual_proposal' ? 'manual approval' : a.source === 'approval' ? 'approval' : a.kind)}</span>${a.promptTitle ? `<span>${esc(a.promptTitle)}</span>` : ''}<span>from ${esc(a.requestedBy || 'agent')}</span>${a.createdAt ? `<span>${esc(fmtTime(a.createdAt))}</span>` : ''}${a.expiresAt ? `<span>expires ${esc(fmtTime(a.expiresAt))}</span>` : ''}${a.requiresReauthentication ? '<span class="badge red">reauthentication required</span>' : ''}</div>
       ${(a.options || []).length ? `<div class="muted small" style="margin-top:7px;">Options: ${a.options.map((o) => esc(typeof o === 'string' ? o : o.label || o.value || JSON.stringify(o))).join(' · ')}</div>` : ''}
-      <div class="row" style="margin-top:10px;"><button class="btn small primary" data-resolve-action="${esc(a.id)}" data-status="resolved">Approve / Resolve</button><button class="btn small" data-resolve-action="${esc(a.id)}" data-status="rejected">Reject</button>${a.source === 'approval' ? '' : `<button class="btn small ghost" data-resolve-action="${esc(a.id)}" data-status="deferred">Defer</button>`}${a.promptId ? `<button class="btn small ghost" data-open-progress="${esc(a.promptId)}">View progress</button>` : ''}</div>
+      ${a.source === 'approval'
+        ? `<div class="row" style="margin-top:10px;flex-wrap:wrap;"><button type="button" class="btn small primary" data-approval-review="${esc(a.refId || '')}">Review in Approvals</button><span class="muted small">Status, expiry and canDecide are checked in the dedicated Approvals panel.</span>${a.promptId ? `<button class="btn small ghost" data-open-progress="${esc(a.promptId)}">View progress</button>` : ''}</div>`
+        : `<div class="row" style="margin-top:10px;"><button class="btn small primary" data-resolve-action="${esc(a.id)}" data-status="resolved">Approve / Resolve</button><button class="btn small" data-resolve-action="${esc(a.id)}" data-status="rejected">Reject</button><button class="btn small ghost" data-resolve-action="${esc(a.id)}" data-status="deferred">Defer</button>${a.promptId ? `<button class="btn small ghost" data-open-progress="${esc(a.promptId)}">View progress</button>` : ''}</div>`}
     </div></article>`).join('') : `<div class="empty"><h3>Nothing needs your decision</h3><p>Routine engineering decisions are handled within approved policy. New approvals, clarifications and sensitive requests will appear here with context.</p></div>`;
   $('#v3-view').innerHTML = `<div class="view-inner">
-    <div class="view-title-row"><div><h2>Action Required</h2><p>${items.length ? `${items.length} open decision${items.length === 1 ? '' : 's'} waiting for the owner` : 'You are clear — no open owner decisions'}</p></div><button class="btn small" data-view="chat">Back to chat</button></div>
+    <div class="view-title-row"><div><h2>Action Required</h2><p>${items.length ? `${items.length} open decision${items.length === 1 ? '' : 's'} waiting for the owner` : 'You are clear — no open owner decisions'}</p></div><div class="row"><button class="btn small primary" data-view="approvals">Approval inbox</button><button class="btn small" data-view="chat">Back to chat</button></div></div>
     <div class="filters"><span class="chip active"><span class="status st-action_required" style="border:0;background:transparent;padding:0;">Needs action</span><span class="n">${items.length}</span></span></div>${html}</div>`;
 }
 async function resolveAction(id, status) {
   const item = state.actions.find((a) => a.id === id); if (!item) return;
+  // Approval decisions live in the dedicated capability-checked inbox only.
+  // Never post a bare decision from this summary row.
+  if (item.source === 'approval') { await reviewApprovalFromInbox(item.refId); return; }
   const label = status === 'resolved' ? 'Approve / resolve' : status === 'rejected' ? 'Reject' : 'Defer';
   if (!confirm(`${label} this action?\n\n${item.title}`)) return;
   if (item.requiresReauthentication && !confirm('This is a sensitive action. Confirm that you have reauthenticated as the owner to continue.')) return;
   try {
-    if (item.source === 'approval') {
-      const decision = status === 'resolved' ? 'approved' : 'rejected';
-      await post(`/api/v1/approvals/${encodeURIComponent(item.refId)}/decide`, { decision, decidedBy: 'owner' });
-    } else if (item.source === 'manual_proposal') {
+    if (item.source === 'manual_proposal') {
       await post(`/api/v1/permission-proposals/${encodeURIComponent(item.refId)}/decide`, { decision: status === 'resolved' ? 'approve_once' : 'reject', note: status === 'resolved' ? 'Approved once from Action Required' : 'Rejected from Action Required' });
     } else {
       await post(`/api/v1/action-items/${encodeURIComponent(item.refId)}/resolve`, { status, resolvedBy: 'owner', reauthenticated: item.requiresReauthentication ? true : undefined, resolution: { decision: status, by: 'owner' } });
@@ -6933,6 +6946,827 @@ async function resolveAction(id, status) {
     toast('Action ' + status + '. The authoritative state has been updated.');
     await loadActions(); await refreshBadges();
   } catch (error) { toast(error.message); }
+}
+
+// ---------------------------------------------------------------------------
+// S-02 dedicated approval management panel (view: approvals)
+//
+// Existing backend contract only (no new endpoints, no client-side authority):
+//   GET  /api/v1/approvals             → { approvals: [...decorated rows] }
+//   POST /api/v1/approvals/:id/decide  → { decision: 'approved'|'rejected',
+//                                           digest?, reason?, revision?, ... }
+// The runtime's canDecide is a read-only capability hint for this account.
+// Hiding a control here never grants permission: the backend re-checks auth,
+// expiry, finality and the exact binding on every submit. Raw payload fields
+// are never returned by the list route and are never requested or rendered.
+// ---------------------------------------------------------------------------
+const APPROVALS_PATH = '/api/v1/approvals';
+const APPROVALS_POLL_MS = 15000;
+const APPROVAL_FILTER_ORDER = Object.freeze(['all', 'pending', 'approved', 'rejected', 'expired', 'invalidated']);
+const APPROVAL_STATUS_LABEL = Object.freeze({ all: 'All', pending: 'Pending', approved: 'Approved', rejected: 'Rejected', expired: 'Expired', invalidated: 'Invalidated' });
+const APPROVAL_STATUS_BADGE = Object.freeze({ pending: 'orange', approved: 'green', rejected: 'red', expired: 'red', invalidated: 'neutral' });
+const APPROVAL_PANEL_CSS = `
+.v3-approvals .v3-ap-toolbar { display: grid; grid-template-columns: minmax(220px, 2fr) repeat(2, minmax(160px, 1fr)); gap: 10px 12px; align-items: end; margin: 0 0 12px; }
+.v3-approvals .v3-ap-toolbar .form-row { margin: 0; min-width: 0; }
+.v3-approvals .v3-ap-filters { margin-bottom: 8px; }
+.v3-approvals .v3-ap-chip-unsupported { border-style: dashed; opacity: .86; }
+.v3-approvals .chip[disabled] { cursor: not-allowed; }
+.v3-approvals .v3-ap-list { display: grid; gap: 10px; min-width: 0; }
+.v3-approvals .v3-ap-card { display: grid; gap: 8px; margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.v3-approvals .v3-ap-card-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-width: 0; }
+.v3-approvals .v3-ap-card-title { margin: 0; font-size: 15px; line-height: 1.35; overflow-wrap: anywhere; }
+.v3-approvals .v3-ap-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 6px 12px; margin: 0; min-width: 0; }
+.v3-approvals .v3-ap-facts > div { min-width: 0; }
+.v3-approvals .v3-ap-facts dt { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; }
+.v3-approvals .v3-ap-facts dd { margin: 2px 0 0; font-size: 12.5px; overflow-wrap: anywhere; }
+.v3-approvals .v3-ap-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.v3-approvals .v3-ap-banner { margin: 0 0 12px; overflow-wrap: anywhere; }
+.v3-approvals .v3-ap-banner-error { border-color: var(--red); color: var(--red); }
+.v3-approvals .v3-ap-meta { margin: 0 0 10px; }
+.v3-approvals .v3-ap-note { margin: 0 0 12px; }
+.v3-ap-detail, .v3-ap-confirm { min-width: 0; overflow-wrap: anywhere; }
+.v3-ap-detail .v3-ap-section { margin-top: 14px; min-width: 0; }
+.v3-ap-detail .v3-ap-section h3 { margin: 0 0 6px; font-size: 14px; }
+.v3-ap-detail .v7-dl, .v3-ap-confirm .v7-dl { grid-template-columns: minmax(140px, max-content) minmax(0, 1fr); }
+.v3-ap-detail .v3-ap-timeline { margin: 6px 0 0; padding-inline-start: 20px; display: grid; gap: 6px; font-size: 12.5px; }
+.v3-ap-detail .v3-ap-timeline li { min-width: 0; }
+.v3-ap-detail .v3-ap-timeline li span { display: block; color: var(--muted); overflow-wrap: anywhere; }
+.v3-ap-detail .v3-ap-timeline-note { margin-top: 6px; }
+.v3-ap-detail .v3-ap-section p { margin: 5px 0; }
+.v3-ap-detail .v3-ap-decision { border-top: 1px solid var(--line); padding-top: 10px; }
+.v3-ap-detail .v3-ap-decision .form-actions { justify-content: flex-start; flex-wrap: wrap; }
+.v3-ap-confirm .v3-ap-warning { border: 1px solid var(--line-strong); border-radius: var(--shall-radius-md); padding: 8px 10px; margin: 8px 0; background: var(--surface-2); }
+.v3-ap-confirm .form-actions { flex-wrap: wrap; }
+.v3-approvals button:focus-visible, .v3-ap-detail button:focus-visible, .v3-ap-detail textarea:focus-visible, .v3-approvals input:focus-visible, .v3-approvals select:focus-visible, .v3-ap-confirm button:focus-visible { outline: var(--shall-focus-width) var(--shall-focus-style) var(--shall-focus-color); outline-offset: var(--shall-focus-offset); }
+@media (max-width: 720px) {
+  .v3-approvals .v3-ap-toolbar { grid-template-columns: minmax(0, 1fr); }
+  .v3-ap-detail .v7-dl, .v3-ap-confirm .v7-dl { grid-template-columns: minmax(0, 1fr); }
+  .v3-approvals .v3-ap-actions .btn, .v3-ap-detail .v3-ap-decision .btn, .v3-ap-confirm .form-actions .btn { min-height: 38px; }
+}
+`;
+let approvalsLiveBound = false;
+
+function approvalsEnsureCss() {
+  if (typeof document === 'undefined' || typeof document.createElement !== 'function') return;
+  try {
+    if (typeof document.getElementById === 'function' && document.getElementById('v3-approvals-style')) return;
+    const style = document.createElement('style');
+    style.id = 'v3-approvals-style';
+    style.textContent = APPROVAL_PANEL_CSS;
+    const host = document.head || document.documentElement;
+    if (host && typeof host.appendChild === 'function') host.appendChild(style);
+  } catch { /* CSS enhancement is best effort; semantic markup still works */ }
+}
+
+// Redact credentials and emails in free-text operator context before it is
+// rendered or searched. The raw payload itself is never part of a list row.
+function approvalRedactText(value) {
+  if (value === undefined || value === null) return '';
+  let text = String(value);
+  text = text.replace(/-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z0-9 ]*PRIVATE KEY-----|$)/gi, '[redacted private key]');
+  text = text.replace(/\bauthorization\s*:\s*(?:bearer|basic)\s+[^\s,;]+/gi, 'authorization: [redacted credential]');
+  text = text.replace(/\b(?:bearer|basic)\s+[A-Za-z0-9._~+\/=-]{6,}/gi, '[redacted credential]');
+  text = text.replace(/\b(password|passwd|pwd|passcode|secret|client[ _-]?secret|api[ _-]?key|apikey|access[ _-]?token|refresh[ _-]?token|auth[ _-]?token|token|private[ _-]?key)\b(\s*[:=]\s*)("[^"]*"|'[^']*'|[^\s,;]+)/gi, (_match, key, separator) => `${key}${separator}[redacted]`);
+  text = text.replace(/([?&](?:token|api_key|apikey|key|secret|sig|signature|password|auth|code)=)[^&#\s]+/gi, '$1[redacted]');
+  text = text.replace(/\b(?:sk|pk|rk|ghp|gho|ghu|ghs|ghr|github_pat|xox[baprs]|glpat|AKIA|ASIA)[A-Za-z0-9_-]{8,}\b/g, '[redacted token]');
+  text = text.replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi, '[redacted email]');
+  return text;
+}
+function approvalSafeText(value, max = 2000) {
+  const redacted = approvalRedactText(value).trim();
+  if (!redacted) return '';
+  return redacted.length > max ? `${redacted.slice(0, max)}…` : redacted;
+}
+function approvalPrimitiveText(value) {
+  if (value === undefined || value === null) return '';
+  if (typeof value === 'string') return value.trim();
+  if (typeof value === 'number' || typeof value === 'boolean') return String(value);
+  return '';
+}
+function approvalValidDigest(value) {
+  return typeof value === 'string' && /^[0-9a-f]{64}$/i.test(value);
+}
+function normalizeApprovalRow(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const id = approvalPrimitiveText(raw.id);
+  if (!id) return null;
+  const pick = (...values) => {
+    for (const value of values) {
+      const text = approvalPrimitiveText(value);
+      if (text) return text;
+    }
+    return null;
+  };
+  const revision = raw.revision;
+  return {
+    id,
+    kind: pick(raw.kind, raw.operation) || 'approval',
+    status: (pick(raw.status) || 'unknown').toLowerCase(),
+    scope: pick(raw.scope) || 'not recorded',
+    scopeId: pick(raw.scopeId, raw.scope_id),
+    payloadHash: pick(raw.payloadHash, raw.payload_hash),
+    requestedBy: pick(raw.requestedBy, raw.requested_by),
+    decidedBy: pick(raw.decidedBy, raw.decided_by),
+    decidedAt: pick(raw.decidedAt, raw.decided_at),
+    expiresAt: pick(raw.expiresAt, raw.expires_at),
+    createdAt: pick(raw.createdAt, raw.created_at),
+    operationDetail: pick(raw.operationDetail, raw.operation_detail),
+    impact: pick(raw.impact),
+    cost: pick(raw.cost, raw.estimatedCost, raw.costDetail),
+    alternatives: pick(raw.alternatives),
+    rollback: pick(raw.rollback),
+    environment: pick(raw.environment),
+    workspaceId: pick(raw.workspaceId, raw.workspace_id),
+    highImpact: raw.highImpact === true ? true : raw.highImpact === false ? false : null,
+    contextRecorded: raw.contextRecorded === true,
+    canDecide: raw.canDecide === true,
+    decisionBlockedReason: pick(raw.decisionBlockedReason),
+    goalId: pick(raw.goalId),
+    stepId: pick(raw.stepId),
+    scheduleId: pick(raw.scheduleId),
+    revision: typeof revision === 'number' || typeof revision === 'string' ? revision : null,
+    criterionHash: pick(raw.criterionHash),
+    expiredFlag: raw.expired === true,
+  };
+}
+function approvalEffectiveStatus(row, now = Date.now()) {
+  const status = String(row?.status || 'unknown').toLowerCase();
+  if (status !== 'pending') return status;
+  if (row.expiredFlag === true) return 'expired';
+  const expiry = Date.parse(String(row.expiresAt || ''));
+  if (Number.isFinite(expiry) && expiry <= now) return 'expired';
+  return 'pending';
+}
+function approvalIsActionable(row, now = Date.now()) {
+  return Boolean(row) && row.canDecide === true && approvalEffectiveStatus(row, now) === 'pending';
+}
+function approvalDecisionGateReason(row, now = Date.now()) {
+  const status = approvalEffectiveStatus(row, now);
+  if (status === 'expired') return 'Expired — no decision is offered. The runtime will refuse a decision on an expired approval.';
+  if (status !== 'pending') return `This approval is ${status} — decisions are final and no further action is offered.`;
+  if (row.canDecide !== true) {
+    return `No decision is offered: ${approvalSafeText(row.decisionBlockedReason || 'the runtime did not report this row as decidable for this account', 500)}.`;
+  }
+  return '';
+}
+function approvalWorkspaceKey(row) {
+  const explicit = row?.workspaceId || (row?.scope === 'workspace' ? row.scopeId : '') || '';
+  return `workspace|${explicit}`;
+}
+function approvalWorkspaceIdFromKey(key) { return String(key || '').startsWith('workspace|') ? String(key).slice('workspace|'.length) : ''; }
+function approvalWorkspaceLabel(row) {
+  const id = approvalWorkspaceIdFromKey(approvalWorkspaceKey(row));
+  if (!id) return 'Workspace not recorded';
+  const workspace = (Array.isArray(state.workspaces) ? state.workspaces : []).find((entry) => entry && entry.id === id);
+  const name = approvalSafeText(workspace && workspace.name, 120);
+  const safeId = approvalSafeText(id, 160);
+  return name ? `${name} (${safeId})` : `Workspace ${safeId}`;
+}
+function approvalScopeKey(row) {
+  return `scope|${approvalSafeText(row?.scope, 80)}|${approvalSafeText(row?.scopeId, 200)}`;
+}
+function approvalScopeLabel(row) {
+  return `${approvalSafeText(row?.scope, 80) || 'not recorded'} · ${approvalSafeText(row?.scopeId, 200) || 'not recorded'}`;
+}
+function approvalRiskLabel(row) {
+  if (row?.highImpact === true) return 'High impact';
+  if (row?.highImpact === false) return 'Not flagged high impact';
+  return 'not recorded';
+}
+function approvalStatusBadgeHtml(status) {
+  const key = String(status || 'unknown');
+  const label = APPROVAL_STATUS_LABEL[key] || approvalSafeText(key, 60) || 'unknown';
+  return `<span class="badge ${APPROVAL_STATUS_BADGE[key] || 'neutral'}" data-approval-status-badge="${esc(key)}">${esc(label)}</span>`;
+}
+function approvalTimeHtml(iso) {
+  if (!iso) return '<span>not recorded</span>';
+  const raw = String(iso);
+  if (!Number.isFinite(Date.parse(raw))) return '<span>not recorded (unreadable timestamp)</span>';
+  return `<time datetime="${esc(raw)}" title="${esc(raw)}">${esc(fmtTime(raw))}</time>`;
+}
+function approvalExpiryHtml(row, status) {
+  if (!row?.expiresAt) return '<span>not recorded</span>';
+  const raw = String(row.expiresAt);
+  if (!Number.isFinite(Date.parse(raw))) return '<span>not recorded (unreadable timestamp)</span>';
+  return `${approvalTimeHtml(raw)}${status === 'expired' ? ' · expired' : ''}`;
+}
+function approvalSearchHaystack(row) {
+  return [
+    row.id, row.kind, row.scope, row.scopeId, row.status,
+    row.operationDetail, row.impact, row.cost, row.alternatives, row.rollback, row.environment,
+    row.requestedBy, row.decidedBy, row.workspaceId, row.goalId, row.stepId, row.scheduleId,
+    row.criterionHash, row.payloadHash, row.decisionBlockedReason,
+  ].map((value) => approvalRedactText(value)).join(' ').toLowerCase();
+}
+function approvalMatchesQuery(row, query) {
+  const tokens = String(query || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
+  if (!tokens.length) return true;
+  const haystack = approvalSearchHaystack(row);
+  return tokens.every((token) => haystack.includes(token));
+}
+function approvalCurrentFilters() {
+  return { status: state.approvalsStatus || 'all', query: state.approvalsQuery || '', workspace: state.approvalsWorkspace || 'all', scope: state.approvalsScope || 'all' };
+}
+function approvalPassesNonStatusFilters(row, filters = {}) {
+  if (filters.workspace && filters.workspace !== 'all' && approvalWorkspaceKey(row) !== filters.workspace) return false;
+  if (filters.scope && filters.scope !== 'all' && approvalScopeKey(row) !== filters.scope) return false;
+  return approvalMatchesQuery(row, filters.query || '');
+}
+function approvalRowsForDisplay(rows, filters = {}, now = Date.now()) {
+  const status = filters.status && filters.status !== 'all' ? String(filters.status) : '';
+  return (Array.isArray(rows) ? rows : []).filter((row) => {
+    if (!approvalPassesNonStatusFilters(row, filters)) return false;
+    return !status || approvalEffectiveStatus(row, now) === status;
+  });
+}
+function approvalStatusCounts(rows, filters = {}, now = Date.now()) {
+  const counts = { all: 0, pending: 0, approved: 0, rejected: 0, expired: 0, invalidated: 0, other: 0 };
+  for (const row of Array.isArray(rows) ? rows : []) {
+    if (!approvalPassesNonStatusFilters(row, filters)) continue;
+    counts.all += 1;
+    const status = approvalEffectiveStatus(row, now);
+    if (Object.prototype.hasOwnProperty.call(counts, status) && status !== 'other') counts[status] += 1;
+    else counts.other += 1;
+  }
+  return counts;
+}
+function approvalRowById(id) {
+  return (Array.isArray(state.approvals) ? state.approvals : []).find((row) => row && row.id === id) || null;
+}
+function approvalModalOpen() {
+  try { const modal = $('#v3-modal'); return Boolean(modal && !modal.hidden); } catch { return false; }
+}
+
+function approvalStatusFiltersHtml(counts) {
+  let html = APPROVAL_FILTER_ORDER.map((status) => {
+    const active = state.approvalsStatus === status;
+    const label = APPROVAL_STATUS_LABEL[status] || status;
+    return `<button type="button" id="v3-approvals-status-${esc(status)}" class="chip${active ? ' active' : ''}" data-approval-status="${esc(status)}" aria-pressed="${active ? 'true' : 'false'}">${esc(label)} <span class="n" data-approval-count="${esc(status)}">${Number(counts[status]) || 0}</span></button>`;
+  }).join('');
+  if (Number(counts.other) > 0) html += `<span class="muted small" data-approval-other-count="${Number(counts.other) || 0}">Other statuses: ${Number(counts.other) || 0}</span>`;
+  html += `<button type="button" class="chip v3-ap-chip-unsupported" data-approval-status="revoked" disabled aria-disabled="true" title="Revoked is not a status returned by GET /api/v1/approvals. The recorded terminal statuses are approved, rejected, expired and invalidated.">Revoked — not recorded</button>`;
+  return html;
+}
+
+function approvalsSummaryHtml(rows, now, actionable) {
+  const counts = approvalStatusCounts(rows, {}, now);
+  const kpi = (key, label, value, extra = '') => `<div class="v7-kpi" data-approval-kpi="${esc(key)}"><span class="muted small">${esc(label)}</span><strong data-approval-kpi-value="${esc(key)}">${Number(value) || 0}</strong>${extra ? `<span class="muted small">${esc(extra)}</span>` : ''}</div>`;
+  return `<div class="v7-kpi-grid" data-approvals-summary="1">
+    ${kpi('all', 'All approvals', counts.all)}
+    ${kpi('actionable', 'Ready for your decision', actionable, 'runtime canDecide === true and not expired')}
+    ${kpi('pending', 'Pending', counts.pending)}
+    ${kpi('approved', 'Approved', counts.approved)}
+    ${kpi('rejected', 'Rejected', counts.rejected)}
+    ${kpi('expired', 'Expired', counts.expired)}
+    ${kpi('invalidated', 'Invalidated', counts.invalidated)}
+  </div>`;
+}
+
+function approvalsToolbarHtml(rows, filters, filtersActive) {
+  const workspaces = new Map();
+  const scopes = new Map();
+  for (const row of rows) {
+    const workspaceKey = approvalWorkspaceKey(row);
+    if (!workspaces.has(workspaceKey)) workspaces.set(workspaceKey, approvalWorkspaceLabel(row));
+    const scopeKey = approvalScopeKey(row);
+    if (!scopes.has(scopeKey)) scopes.set(scopeKey, approvalScopeLabel(row));
+  }
+  const workspaceOptions = ['<option value="all">All workspaces</option>', ...[...workspaces.entries()].map(([key, label]) => `<option value="${esc(key)}"${filters.workspace === key ? ' selected' : ''}>${esc(label)}</option>`)].join('');
+  const scopeOptions = ['<option value="all">All scopes and targets</option>', ...[...scopes.entries()].map(([key, label]) => `<option value="${esc(key)}"${filters.scope === key ? ' selected' : ''}>${esc(label)}</option>`)].join('');
+  return `<div class="v3-ap-toolbar" role="search" aria-label="Filter approvals">
+    <div class="form-row">
+      <label for="v3-approvals-q">Search approvals</label>
+      <input class="input" id="v3-approvals-q" type="search" autocomplete="off" spellcheck="false" maxlength="200" placeholder="ID, kind, scope, requester, context…" value="${esc(filters.query)}" />
+    </div>
+    <div class="form-row">
+      <label for="v3-approvals-workspace">Workspace</label>
+      <select class="select" id="v3-approvals-workspace" data-approval-filter="workspace">${workspaceOptions}</select>
+    </div>
+    <div class="form-row">
+      <label for="v3-approvals-scope">Scope / target</label>
+      <select class="select" id="v3-approvals-scope" data-approval-filter="scope">${scopeOptions}</select>
+    </div>
+  </div>
+  <div class="row v3-ap-actions" style="margin-bottom:12px;flex-wrap:wrap;">
+    <span class="muted small">${filtersActive ? 'Filters are active.' : 'Search covers IDs, operation text, scope, requester and recorded context. Emails and credentials are redacted.'}</span>
+    <button type="button" class="btn small ghost" data-approval-clear="1"${filtersActive ? '' : ' disabled'}>Clear filters</button>
+  </div>`;
+}
+
+function approvalRowHtml(row, now) {
+  const status = approvalEffectiveStatus(row, now);
+  const title = approvalSafeText(row.operationDetail || row.kind, 240) || 'Approval request';
+  const requester = approvalSafeText(row.requestedBy, 160) || 'not recorded';
+  const kind = approvalSafeText(row.kind, 160) || 'approval';
+  const gate = approvalDecisionGateReason(row, now);
+  const ready = !gate;
+  const readyText = ready
+    ? 'Ready for your decision — open to review and confirm.'
+    : (status === 'pending' ? 'Pending — this account cannot decide it.' : `Closed — ${status}.`);
+  return `<article class="card v3-ap-card" data-approval-row="${esc(row.id)}" data-approval-status="${esc(status)}" aria-labelledby="v3-approval-title-${esc(row.id)}">
+    <div class="v3-ap-card-head">
+      ${approvalStatusBadgeHtml(status)}
+      ${row.highImpact === true ? '<span class="badge red" data-approval-high-impact="1">High impact</span>' : ''}
+      <span class="badge neutral">${esc(kind)}</span>
+    </div>
+    <h3 class="v3-ap-card-title" id="v3-approval-title-${esc(row.id)}">${esc(title)}</h3>
+    <dl class="v3-ap-facts">
+      <div><dt>Requested by</dt><dd data-approval-field="requestedBy">${esc(requester)}</dd></div>
+      <div><dt>Workspace</dt><dd data-approval-field="workspace">${esc(approvalWorkspaceLabel(row))}</dd></div>
+      <div><dt>Exact operation scope</dt><dd data-approval-field="scope"><code>${esc(approvalScopeLabel(row))}</code></dd></div>
+      <div><dt>Expires</dt><dd data-approval-field="expires">${approvalExpiryHtml(row, status)}</dd></div>
+      <div><dt>Risk classification</dt><dd data-approval-field="risk">${esc(approvalRiskLabel(row))}</dd></div>
+    </dl>
+    <div class="v3-ap-actions">
+      <button type="button" class="btn small primary" id="v3-approval-open-${esc(row.id)}" data-approval-open="${esc(row.id)}" aria-label="Review approval ${esc(approvalSafeText(row.id, 120))}: ${esc(title)}">Review approval</button>
+      <span class="muted small" data-approval-ready="${ready ? 'true' : 'false'}">${esc(readyText)}</span>
+    </div>
+  </article>`;
+}
+
+function approvalsResultsHtml(rows, now) {
+  const total = Array.isArray(rows) ? rows.length : 0;
+  const filters = approvalCurrentFilters();
+  const shown = approvalRowsForDisplay(rows, filters, now);
+  if (!total) {
+    return `<div class="empty" data-approvals-empty="1"><h3>No approvals recorded yet</h3><p>When an agent or the runtime requests a gated action, it appears here with its status, scope and expiry.</p><button type="button" class="btn" data-view="actions">Open Action Required</button></div>`;
+  }
+  if (!shown.length) {
+    return `<div class="empty" data-approvals-no-match="1"><h3>No approvals match these filters</h3><p>The loaded approval inbox has ${total} row${total === 1 ? '' : 's'}, but none match the current status, search, workspace and scope filters.</p><button type="button" class="btn small" data-approval-clear="1">Clear filters</button></div>`;
+  }
+  return `<p class="muted small" data-approvals-count="1">Showing ${shown.length} of ${total} approvals.</p>
+    <div class="v3-ap-list" data-approvals-list="1">${shown.map((row) => approvalRowHtml(row, now)).join('')}</div>`;
+}
+
+function approvalTimelineHtml(row, status) {
+  const requestedAt = row.createdAt ? approvalTimeHtml(row.createdAt) : '<span>not recorded by GET /api/v1/approvals</span>';
+  const decision = (row.decidedBy || row.decidedAt)
+    ? `Decision recorded: ${esc(approvalSafeText(status, 60))} by ${esc(approvalSafeText(row.decidedBy, 160) || 'not recorded')} at ${row.decidedAt ? approvalTimeHtml(row.decidedAt) : '<span>not recorded</span>'}.`
+    : (status === 'pending'
+      ? 'Awaiting a decision — no decision actor or decision time is recorded.'
+      : `No decision actor or decision time was recorded; the terminal status is ${esc(approvalSafeText(status, 60))}.`);
+  const expiry = row.expiresAt
+    ? `Expires ${approvalTimeHtml(row.expiresAt)}${status === 'expired' ? ' · expired' : ''}.`
+    : 'Expiry not recorded.';
+  return `<section class="v3-ap-section" aria-labelledby="v3-approvals-timeline-title">
+    <h3 id="v3-approvals-timeline-title">Approval timeline</h3>
+    <ol class="v3-ap-timeline" data-approval-timeline="1">
+      <li><strong>Request recorded</strong><span>Kind ${esc(approvalSafeText(row.kind, 160))} · requested by ${esc(approvalSafeText(row.requestedBy, 160) || 'not recorded')} · requested at ${requestedAt}</span></li>
+      <li><strong>Request context</strong><span>${row.contextRecorded ? 'An approval.context audit record is associated with this approval; the recorded context above comes from it.' : 'No approval.context audit record was reported for this approval; context fields show not recorded.'}</span></li>
+      <li><strong>Decision</strong><span>${decision}</span></li>
+      <li><strong>Expiry</strong><span>${expiry}</span></li>
+    </ol>
+    <p class="muted small v3-ap-timeline-note">Timeline built only from fields returned by GET /api/v1/approvals. No separate audit endpoint was queried; unrecorded steps are shown as not recorded.</p>
+  </section>`;
+}
+
+function approvalDecisionSectionHtml(row, now) {
+  const gate = approvalDecisionGateReason(row, now);
+  if (gate) {
+    return `<section class="v3-ap-section v3-ap-decision" aria-labelledby="v3-approvals-decision-title">
+      <h3 id="v3-approvals-decision-title">Decision</h3>
+      <p class="muted small" data-approval-nondecidable="1">${esc(gate)}</p>
+    </section>`;
+  }
+  return `<section class="v3-ap-section v3-ap-decision" aria-labelledby="v3-approvals-decision-title">
+    <h3 id="v3-approvals-decision-title">Decision</h3>
+    <p class="muted small">The runtime reported this row as decidable for this account. The backend re-checks authorization, expiry, finality and the request binding when you submit; this panel never grants authority.</p>
+    <div class="form-row">
+      <label for="v3-approval-reason">Rejection reason / decision note (optional)</label>
+      <textarea id="v3-approval-reason" class="input" rows="3" maxlength="2000" aria-describedby="v3-approval-reason-help" placeholder="Why is this request being rejected?"></textarea>
+    </div>
+    <p id="v3-approval-reason-help" class="muted small">The existing decide endpoint accepts a reason (max 2000 characters) for approve or reject and audits it. Leave it blank if none. A confirmation naming the scope, expiry and digest follows before anything is sent.</p>
+    <div class="form-actions">
+      <button type="button" class="btn primary" data-approval-decide="approved" data-approval-id="${esc(row.id)}">Approve…</button>
+      <button type="button" class="btn danger" data-approval-decide="rejected" data-approval-id="${esc(row.id)}">Reject…</button>
+    </div>
+  </section>`;
+}
+
+function approvalDetailHtml(row, { error = '' } = {}) {
+  const now = Date.now();
+  const status = approvalEffectiveStatus(row, now);
+  const digestOk = approvalValidDigest(row.payloadHash);
+  const digestHtml = digestOk ? `<code data-approval-digest="1">${esc(row.payloadHash)}</code>` : 'not recorded';
+  const bindingParts = [];
+  if (row.goalId) bindingParts.push(`goal ${esc(approvalSafeText(row.goalId, 160))}`);
+  if (row.stepId) bindingParts.push(`step ${esc(approvalSafeText(row.stepId, 160))}`);
+  if (row.scheduleId) bindingParts.push(`schedule ${esc(approvalSafeText(row.scheduleId, 160))}`);
+  const bindingText = bindingParts.length ? bindingParts.join(' · ') : 'not recorded';
+  return `<h2 id="v3-modal-title">Approval ${esc(approvalSafeText(row.id, 160))}</h2>
+    <div class="v3-ap-detail" data-approval-detail="${esc(row.id)}" data-approval-detail-status="${esc(status)}">
+      <div class="row" style="flex-wrap:wrap;">
+        ${approvalStatusBadgeHtml(status)}
+        <span class="badge neutral">${esc(approvalSafeText(row.kind, 160))}</span>
+        ${row.highImpact === true ? '<span class="badge red" data-approval-high-impact="1">High impact</span>' : ''}
+      </div>
+      ${error ? `<div class="card v3-ap-banner v3-ap-banner-error" role="alert" data-approval-decision-error="1">${esc(approvalSafeText(error, 600))}</div>` : ''}
+      <section class="v3-ap-section" aria-labelledby="v3-approvals-operation-title">
+        <h3 id="v3-approvals-operation-title">Operation &amp; scope</h3>
+        <dl class="v7-dl">
+          <dt>Operation detail</dt><dd data-approval-field="operationDetail">${esc(approvalSafeText(row.operationDetail, 1000) || 'not recorded')}</dd>
+          <dt>Kind / action</dt><dd data-approval-field="kind"><code>${esc(approvalSafeText(row.kind, 160) || 'not recorded')}</code></dd>
+          <dt>Requesting agent / requester</dt><dd data-approval-field="requestedBy">${esc(approvalSafeText(row.requestedBy, 160) || 'not recorded')}</dd>
+          <dt>Workspace</dt><dd data-approval-field="workspace">${esc(approvalWorkspaceLabel(row))}</dd>
+          <dt>Scope</dt><dd data-approval-field="scopeType">${esc(approvalSafeText(row.scope, 80) || 'not recorded')}</dd>
+          <dt>Scope target</dt><dd data-approval-field="scopeId"><code>${esc(approvalSafeText(row.scopeId, 200) || 'not recorded')}</code></dd>
+          <dt>Exact operation scope</dt><dd data-approval-field="scope"><code>${esc(approvalScopeLabel(row))}</code></dd>
+          <dt>Requested permission</dt><dd data-approval-field="requestedPermission">not recorded — the request records kind, scope and target only</dd>
+          <dt>Risk classification</dt><dd data-approval-field="risk">${esc(approvalRiskLabel(row))}</dd>
+        </dl>
+      </section>
+      <section class="v3-ap-section" aria-labelledby="v3-approvals-impact-title">
+        <h3 id="v3-approvals-impact-title">Execution context &amp; expected impact</h3>
+        <dl class="v7-dl">
+          <dt>Execution source</dt><dd data-approval-field="executionSource">not recorded — GET /api/v1/approvals does not return an execution-source field</dd>
+          <dt>Execution environment</dt><dd data-approval-field="environment">${esc(approvalSafeText(row.environment, 500) || 'not recorded')}</dd>
+          <dt>Affected external system / target</dt><dd data-approval-field="externalTarget">not recorded — the exact scope target is ${esc(approvalScopeLabel(row))}</dd>
+          <dt>Relevant parameters</dt><dd data-approval-field="parameters">not recorded — raw payload content is not returned; only its payload SHA-256 digest and recorded operator context are shown</dd>
+          <dt>Expected impact</dt><dd data-approval-field="impact">${esc(approvalSafeText(row.impact, 1000) || 'not recorded')}</dd>
+          <dt>Estimated cost</dt><dd data-approval-field="cost">${esc(approvalSafeText(row.cost, 500) || 'not recorded')}</dd>
+          <dt>Alternatives</dt><dd data-approval-field="alternatives">${esc(approvalSafeText(row.alternatives, 1000) || 'not recorded')}</dd>
+          <dt>Rollback</dt><dd data-approval-field="rollback">${esc(approvalSafeText(row.rollback, 1000) || 'not recorded')}</dd>
+        </dl>
+      </section>
+      <section class="v3-ap-section" aria-labelledby="v3-approvals-binding-title">
+        <h3 id="v3-approvals-binding-title">Timing &amp; binding</h3>
+        <dl class="v7-dl">
+          <dt>Status</dt><dd>${esc(APPROVAL_STATUS_LABEL[status] || approvalSafeText(status, 60))}</dd>
+          <dt>Requested at</dt><dd data-approval-field="createdAt">${row.createdAt ? approvalTimeHtml(row.createdAt) : 'not recorded'}</dd>
+          <dt>Expires</dt><dd data-approval-field="expires">${approvalExpiryHtml(row, status)}</dd>
+          <dt>Decided by</dt><dd data-approval-field="decidedBy">${esc(approvalSafeText(row.decidedBy, 160) || 'not recorded')}</dd>
+          <dt>Decided at</dt><dd data-approval-field="decidedAt">${row.decidedAt ? approvalTimeHtml(row.decidedAt) : 'not recorded'}</dd>
+          <dt>Payload sha256</dt><dd data-approval-field="digest">${digestHtml}</dd>
+          <dt>Goal / step / schedule binding</dt><dd data-approval-field="binding">${bindingText}</dd>
+          <dt>Bound revision</dt><dd data-approval-field="revision">${row.revision !== null && row.revision !== undefined ? esc(String(row.revision)) : 'not recorded'}</dd>
+          <dt>Criterion hash</dt><dd data-approval-field="criterionHash">${esc(approvalSafeText(row.criterionHash, 160) || 'not recorded')}</dd>
+          <dt>Request context audit</dt><dd data-approval-field="contextRecorded">${row.contextRecorded ? 'recorded (approval.context)' : 'not recorded'}</dd>
+        </dl>
+      </section>
+      ${approvalTimelineHtml(row, status)}
+      ${approvalDecisionSectionHtml(row, now)}
+      <div class="form-actions">
+        <button type="button" class="btn" id="v3-approval-detail-close" data-approval-close="1">Close</button>
+      </div>
+    </div>`;
+}
+
+function approvalConfirmHtml(row, decision, reason, error) {
+  const verb = decision === 'approved' ? 'Approve' : 'Reject';
+  const status = approvalEffectiveStatus(row, Date.now());
+  const digestOk = approvalValidDigest(row.payloadHash);
+  const safeReason = approvalSafeText(reason, 2000);
+  return `<h2 id="v3-modal-title">${verb} approval ${esc(approvalSafeText(row.id, 160))}?</h2>
+    <div class="v3-ap-confirm" data-approval-confirm="${esc(decision)}" data-approval-confirm-id="${esc(row.id)}">
+      <p>Confirm this decision against the live row. The runtime is the authority and may refuse if the row changed, expired or is not decidable for this account.</p>
+      <div class="v3-ap-warning" role="note"><strong>This decision is final.</strong> ${decision === 'approved' ? 'Approval is single-use and unlocks the operation named below only for its exact scope, binding and expiry.' : 'Rejection closes this request; the reason recorded below is stored in the approval audit trail.'}</div>
+      <dl class="v7-dl">
+        <dt>Operation</dt><dd>${esc(approvalSafeText(row.operationDetail, 1000) || approvalSafeText(row.kind, 160))}</dd>
+        <dt>Kind / action</dt><dd><code>${esc(approvalSafeText(row.kind, 160))}</code></dd>
+        <dt>Exact scope</dt><dd><code>${esc(approvalScopeLabel(row))}</code></dd>
+        <dt>Requested by</dt><dd>${esc(approvalSafeText(row.requestedBy, 160) || 'not recorded')}</dd>
+        <dt>Workspace</dt><dd>${esc(approvalWorkspaceLabel(row))}</dd>
+        <dt>Expires</dt><dd>${approvalExpiryHtml(row, status)}</dd>
+        <dt>Risk classification</dt><dd>${esc(approvalRiskLabel(row))}</dd>
+        <dt>Payload sha256</dt><dd>${digestOk ? `<code data-approval-digest="1">${esc(row.payloadHash)}</code>` : 'not recorded'}</dd>
+        ${row.revision !== null && row.revision !== undefined ? `<dt>Bound revision</dt><dd>${esc(String(row.revision))}</dd>` : ''}
+        <dt>Reason</dt><dd data-approval-confirm-reason="1">${safeReason ? esc(safeReason) : 'none entered'}</dd>
+      </dl>
+      ${error ? `<div class="card v3-ap-banner v3-ap-banner-error" role="alert" data-approval-confirm-error="1">${esc(approvalSafeText(error, 600))}</div>` : ''}
+      <p class="muted small">Submitting sends POST /api/v1/approvals/${esc(approvalSafeText(row.id, 160))}/decide with decision "${esc(decision)}"${digestOk ? ', the displayed payload digest' : ''}${safeReason ? ', and the reason shown above' : ''}. No actor or client-side authority is sent; the server derives the actor and re-checks everything.</p>
+      <div class="form-actions">
+        <button type="button" class="btn" data-approval-back="${esc(row.id)}">Back to details</button>
+        <button type="button" class="btn ${decision === 'approved' ? 'primary' : 'danger'}" id="v3-approval-confirm-submit" data-approval-confirm-submit="1">Confirm ${decision === 'approved' ? 'approve' : 'reject'}</button>
+      </div>
+    </div>`;
+}
+
+function renderApprovalsView({ preserveFocus = true } = {}) {
+  const el = $('#v3-view'); if (!el) return;
+  approvalsEnsureCss();
+  let activeId = null; let selStart = null; let selEnd = null;
+  try {
+    const active = typeof document !== 'undefined' ? document.activeElement : null;
+    if (preserveFocus && active && typeof active.id === 'string' && active.id) {
+      activeId = active.id;
+      if (typeof active.selectionStart === 'number') { selStart = active.selectionStart; selEnd = active.selectionEnd; }
+    }
+  } catch { /* focus restoration is best effort */ }
+  const priorScroll = el && typeof el.scrollTop === 'number' ? el.scrollTop : 0;
+  const now = Date.now();
+  const rows = Array.isArray(state.approvals) ? state.approvals : [];
+  const filters = approvalCurrentFilters();
+  const loaded = state.approvalsLoaded === true;
+  const actionable = rows.filter((row) => approvalIsActionable(row, now)).length;
+  const counts = approvalStatusCounts(rows, filters, now);
+  const filtersActive = filters.status !== 'all' || String(filters.query || '').trim() !== '' || filters.workspace !== 'all' || filters.scope !== 'all';
+  const header = `<div class="view-title-row">
+      <div><h2 id="v3-approvals-title" tabindex="-1">Approvals</h2><p>Review approval requests from the runtime's authoritative inbox. Status, scope, expiry and decisions come from GET /api/v1/approvals; the backend enforces every decision.</p></div>
+      <div class="row">
+        <button type="button" class="btn small" id="v3-approvals-refresh" data-approval-refresh="1"${state.approvalsLoading ? ' disabled aria-busy="true"' : ''}>${state.approvalsLoading ? 'Refreshing…' : 'Refresh'}</button>
+        <button type="button" class="btn small ghost" data-view="actions">Action Required</button>
+      </div>
+    </div>`;
+  if (!loaded && state.approvalsError) {
+    el.innerHTML = `<div class="view-inner wide v3-approvals" data-v3-approvals-view="1" aria-labelledby="v3-approvals-title">${header}
+      <div class="empty" data-approvals-error="1"><h3>Approvals could not be loaded</h3><p role="alert">${esc(approvalSafeText(state.approvalsError, 500))}</p><button type="button" class="btn primary" data-approval-refresh="1">Try again</button></div>
+    </div>`;
+    return;
+  }
+  const errorBanner = state.approvalsError ? `<div class="card v3-ap-banner v3-ap-banner-error" role="alert" data-approval-error="1"><strong>Approvals could not be refreshed.</strong> ${esc(approvalSafeText(state.approvalsError, 500))}${state.approvalsStale ? ' Showing rows from the last successful read.' : ''}</div>` : '';
+  const decisionErrorBanner = state.approvalsDecisionError ? `<div class="card v3-ap-banner v3-ap-banner-error" role="alert" data-approval-decision-error="1"><strong>Decision not recorded.</strong> ${esc(approvalSafeText(state.approvalsDecisionError, 500))}</div>` : '';
+  const noticeBanner = state.approvalsNotice ? `<div class="card v3-ap-banner" role="status" data-approval-notice="1">${esc(approvalSafeText(state.approvalsNotice, 500))}</div>` : '';
+  const meta = `<p class="muted small v3-ap-meta" data-approval-meta="1" role="status" aria-live="polite">${state.approvalsLoading ? 'Refreshing approvals from the runtime…' : state.approvalsLoadedAt ? `Last updated ${esc(fmtTime(new Date(state.approvalsLoadedAt).toISOString()))}.` : 'Not loaded yet.'} Polls GET /api/v1/approvals every 15 seconds only while this view is open and the page is visible; polling stops when hidden or on unload.</p>`;
+  const revokedNote = `<p class="muted small v3-ap-note" data-approval-revoked-note="1">Revoked is not a status returned by GET /api/v1/approvals. Recorded terminal statuses are approved, rejected, expired and invalidated; invalidated rows are shown as invalidated, never relabelled as revoked.</p>`;
+  el.innerHTML = `<div class="view-inner wide v3-approvals" data-v3-approvals-view="1" aria-labelledby="v3-approvals-title">
+    ${header}
+    ${errorBanner}${decisionErrorBanner}${noticeBanner}
+    ${approvalsSummaryHtml(rows, now, actionable)}
+    ${meta}
+    <div class="filters v3-ap-filters" role="group" aria-label="Approval status filters" data-approval-status-filters="1">${approvalStatusFiltersHtml(counts)}</div>
+    ${revokedNote}
+    ${approvalsToolbarHtml(rows, filters, filtersActive)}
+    <div id="v3-approvals-results" data-approvals-results="1" aria-live="polite" aria-busy="${state.approvalsLoading ? 'true' : 'false'}">${approvalsResultsHtml(rows, now)}</div>
+  </div>`;
+  if (typeof el.scrollTop === 'number') el.scrollTop = priorScroll;
+  if (activeId) {
+    try {
+      const next = typeof document !== 'undefined' && typeof document.getElementById === 'function' ? document.getElementById(activeId) : null;
+      if (next && typeof next.focus === 'function') {
+        next.focus({ preventScroll: true });
+        if (selStart !== null && typeof next.setSelectionRange === 'function') next.setSelectionRange(selStart, selEnd);
+      }
+    } catch { /* focus restoration is best effort */ }
+  }
+}
+
+async function loadApprovalsView() {
+  approvalsEnsureCss();
+  approvalsBindLiveUpdates();
+  state.approvalsNotice = null;
+  state.approvalsDecisionError = null;
+  const el = $('#v3-view');
+  if (el) el.innerHTML = `<div class="view-inner wide v3-approvals" data-v3-approvals-view="1"><div class="empty" role="status" aria-live="polite" data-approvals-loading="1"><h3>Loading approvals…</h3><p>Reading GET /api/v1/approvals from the authoritative runtime.</p></div></div>`;
+  await loadApprovals({ reason: 'view' });
+  if (state.view === 'approvals') scheduleApprovalsPolling();
+}
+
+async function loadApprovals({ silent = false, reason = 'view' } = {}) {
+  if (!authContentAllowed()) return false;
+  const seq = ++state.approvalsSeq;
+  state.approvalsLoading = true;
+  if (!silent && state.view === 'approvals' && state.approvalsLoaded && !approvalModalOpen()) renderApprovalsView({ preserveFocus: true });
+  try {
+    const data = await api(APPROVALS_PATH);
+    if (seq !== state.approvalsSeq) return false;
+    if (!authContentAllowed()) return false;
+    if (!data || !Array.isArray(data.approvals)) throw new Error('The runtime returned an unexpected approvals payload.');
+    state.approvals = data.approvals.map(normalizeApprovalRow).filter(Boolean);
+    state.approvalsLoaded = true;
+    state.approvalsError = null;
+    state.approvalsStale = false;
+    state.approvalsLoadedAt = Date.now();
+  } catch (error) {
+    if (seq !== state.approvalsSeq) return false;
+    if (!authContentAllowed()) return false;
+    state.approvalsError = error && error.message ? String(error.message) : 'Could not load approvals.';
+    state.approvalsStale = state.approvalsLoaded === true;
+    if (!state.approvalsLoaded) state.approvals = [];
+  } finally {
+    if (seq === state.approvalsSeq) state.approvalsLoading = false;
+  }
+  if (seq !== state.approvalsSeq) return false;
+  if (state.view === 'approvals' && !approvalModalOpen()) renderApprovalsView({ preserveFocus: true });
+  return !state.approvalsError;
+}
+
+function stopApprovalsPolling() {
+  if (state.approvalsTimer !== null && state.approvalsTimer !== undefined) {
+    try { clearTimeout(state.approvalsTimer); } catch { /* no-op */ }
+  }
+  state.approvalsTimer = null;
+}
+function scheduleApprovalsPolling() {
+  stopApprovalsPolling();
+  if (!authContentAllowed() || state.view !== 'approvals' || typeof setTimeout !== 'function') return;
+  try { if (typeof document !== 'undefined' && document.hidden === true) return; } catch { /* ignore */ }
+  state.approvalsTimer = setTimeout(() => {
+    state.approvalsTimer = null;
+    if (state.view !== 'approvals' || !authContentAllowed()) return undefined;
+    try { if (typeof document !== 'undefined' && document.hidden === true) return undefined; } catch { /* ignore */ }
+    return loadApprovals({ reason: 'poll', silent: true }).catch(() => false).then((result) => {
+      if (state.view === 'approvals') scheduleApprovalsPolling();
+      return result;
+    });
+  }, APPROVALS_POLL_MS);
+  if (state.approvalsTimer && typeof state.approvalsTimer.unref === 'function') state.approvalsTimer.unref();
+}
+function approvalsBindLiveUpdates() {
+  if (approvalsLiveBound) return;
+  approvalsLiveBound = true;
+  try {
+    if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+      document.addEventListener('visibilitychange', () => {
+        if (state.view !== 'approvals') { stopApprovalsPolling(); return; }
+        if (typeof document !== 'undefined' && document.hidden === true) { stopApprovalsPolling(); return; }
+        loadApprovals({ reason: 'visibility', silent: true }).catch(() => false).then(() => {
+          if (state.view === 'approvals' && !(typeof document !== 'undefined' && document.hidden === true)) scheduleApprovalsPolling();
+        });
+      });
+    }
+    if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+      window.addEventListener('pagehide', stopApprovalsPolling);
+      window.addEventListener('beforeunload', stopApprovalsPolling);
+    }
+  } catch { /* listeners are an enhancement; manual refresh remains */ }
+}
+
+function selectApprovalStatus(status) {
+  if (!APPROVAL_FILTER_ORDER.includes(status)) return false;
+  state.approvalsStatus = status;
+  if (state.view === 'approvals') renderApprovalsView({ preserveFocus: true });
+  return true;
+}
+function clearApprovalFilters() {
+  state.approvalsStatus = 'all'; state.approvalsQuery = ''; state.approvalsWorkspace = 'all'; state.approvalsScope = 'all';
+  if (state.view === 'approvals') renderApprovalsView({ preserveFocus: true });
+}
+function handleApprovalsInput(target) {
+  if (state.view !== 'approvals' || !target) return false;
+  if (target.id === 'v3-approvals-q') {
+    state.approvalsQuery = String(target.value ?? '');
+    renderApprovalsView({ preserveFocus: true });
+    return true;
+  }
+  return false;
+}
+function handleApprovalsChange(target) {
+  if (state.view !== 'approvals' || !target) return false;
+  const filter = target.dataset && target.dataset.approvalFilter;
+  if (filter === 'workspace') { state.approvalsWorkspace = target.value || 'all'; renderApprovalsView({ preserveFocus: true }); return true; }
+  if (filter === 'scope') { state.approvalsScope = target.value || 'all'; renderApprovalsView({ preserveFocus: true }); return true; }
+  return false;
+}
+function handleApprovalsKeydown(e) {
+  if (state.view !== 'approvals' || !e || !e.key) return false;
+  const target = e.target || {};
+  if (target.id === 'v3-approvals-q' && e.key === 'Escape' && state.approvalsQuery) {
+    state.approvalsQuery = '';
+    renderApprovalsView({ preserveFocus: true });
+    const q = $('#v3-approvals-q');
+    if (q && typeof q.focus === 'function') { try { q.focus(); } catch { /* best effort */ } }
+    if (typeof e.preventDefault === 'function') e.preventDefault();
+    return true;
+  }
+  if (target.dataset && target.dataset.approvalStatus !== undefined
+    && ['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(e.key)) {
+    let index = APPROVAL_FILTER_ORDER.indexOf(state.approvalsStatus);
+    if (index < 0) index = 0;
+    if (e.key === 'ArrowRight') index = (index + 1) % APPROVAL_FILTER_ORDER.length;
+    else if (e.key === 'ArrowLeft') index = (index - 1 + APPROVAL_FILTER_ORDER.length) % APPROVAL_FILTER_ORDER.length;
+    else if (e.key === 'Home') index = 0;
+    else index = APPROVAL_FILTER_ORDER.length - 1;
+    if (typeof e.preventDefault === 'function') e.preventDefault();
+    selectApprovalStatus(APPROVAL_FILTER_ORDER[index]);
+    const next = $('#v3-approvals-status-' + APPROVAL_FILTER_ORDER[index]);
+    if (next && typeof next.focus === 'function') { try { next.focus(); } catch { /* best effort */ } }
+    return true;
+  }
+  return false;
+}
+function refreshApprovalsFromUi() {
+  if (state.view !== 'approvals') return Promise.resolve(false);
+  return loadApprovals({ reason: 'manual' }).catch((error) => { toast(error.message || 'Could not refresh approvals.'); return false; });
+}
+
+function openApprovalDetail(id, { error = '' } = {}) {
+  const row = approvalRowById(id);
+  if (!row) {
+    toast('That approval is not in the loaded list. Refresh and try again — nothing was sent.');
+    return false;
+  }
+  state.approvalsDetailId = id;
+  state.approvalsConfirm = null;
+  openModal(approvalDetailHtml(row, { error }));
+  return true;
+}
+function approvalReasonValue() {
+  try {
+    const el = typeof document !== 'undefined' && typeof document.getElementById === 'function' ? document.getElementById('v3-approval-reason') : null;
+    return el && typeof el.value === 'string' ? el.value : '';
+  } catch { return ''; }
+}
+function openApprovalConfirm(id, decision, reason = '') {
+  if (decision !== 'approved' && decision !== 'rejected') return false;
+  const row = approvalRowById(id);
+  if (!row) { toast('That approval is not in the loaded list. Refresh and try again — nothing was sent.'); return false; }
+  const now = Date.now();
+  if (!approvalIsActionable(row, now)) {
+    const gate = approvalDecisionGateReason(row, now) || 'That approval is no longer decidable.';
+    openApprovalDetail(id, { error: `${gate} Nothing was sent.` });
+    return false;
+  }
+  const text = String(reason ?? '').trim();
+  if (text.length > 2000) {
+    openApprovalDetail(id, { error: 'The reason is too long (max 2000 characters). Nothing was sent.' });
+    return false;
+  }
+  state.approvalsConfirm = { id, decision, reason: text };
+  openModal(approvalConfirmHtml(row, decision, text, ''));
+  return true;
+}
+async function submitApprovalDecision(id, decision, reason = '') {
+  if (state.approvalsBusy) return false;
+  if (decision !== 'approved' && decision !== 'rejected') return false;
+  const row = approvalRowById(id);
+  if (!row) {
+    closeModal();
+    state.approvalsDecisionError = 'That approval is not in the loaded list. Refresh and try again.';
+    toast(state.approvalsDecisionError);
+    await loadApprovals({ reason: 'after-decision-missing', silent: true });
+    return false;
+  }
+  const now = Date.now();
+  if (!approvalIsActionable(row, now)) {
+    const gate = approvalDecisionGateReason(row, now) || 'That approval is no longer decidable.';
+    openApprovalDetail(id, { error: `${gate} Nothing was sent; the list will refresh.` });
+    await loadApprovals({ reason: 'after-decision-gate', silent: true });
+    if (state.view === 'approvals') renderApprovalsView({ preserveFocus: false });
+    return false;
+  }
+  const text = String(reason ?? '').trim();
+  if (text.length > 2000) {
+    openApprovalDetail(id, { error: 'The reason is too long (max 2000 characters). Nothing was sent.' });
+    return false;
+  }
+  state.approvalsBusy = `${id}:${decision}`;
+  state.approvalsDecisionError = null;
+  try {
+    const body = { decision };
+    if (approvalValidDigest(row.payloadHash)) body.digest = row.payloadHash;
+    if (row.revision !== null && row.revision !== undefined) body.revision = row.revision;
+    if (row.goalId) body.goalId = row.goalId;
+    if (row.stepId) body.stepId = row.stepId;
+    if (row.criterionHash) body.criterionHash = row.criterionHash;
+    if (text) body.reason = text;
+    const result = await post(`${APPROVALS_PATH}/${encodeURIComponent(id)}/decide`, body);
+    if (!result || typeof result !== 'object' || typeof result.status !== 'string') {
+      throw new Error('The runtime returned an unexpected approval decision payload.');
+    }
+    state.approvalsNotice = `Decision recorded for ${id}: ${decision} → ${result.status}. Live state re-read from the runtime.`;
+    state.approvalsDecisionError = null;
+    state.approvalsConfirm = null;
+    state.approvalsBusy = null;
+    closeModal();
+    await loadApprovals({ reason: 'after-decision' });
+    if (state.view === 'approvals') {
+      try {
+        const target = typeof document !== 'undefined' && typeof document.getElementById === 'function' ? document.getElementById('v3-approval-open-' + id) : null;
+        if (target && typeof target.focus === 'function') target.focus({ preventScroll: true });
+        else { const heading = $('#v3-approvals-title'); if (heading && typeof heading.focus === 'function') heading.focus({ preventScroll: true }); }
+      } catch { /* best effort */ }
+    }
+    try { await refreshBadges(); } catch { /* badge refresh is best effort */ }
+    toast(`Approval ${id} ${decision} recorded.`);
+    return true;
+  } catch (error) {
+    const message = error && error.message ? String(error.message) : 'Approval decision failed.';
+    state.approvalsDecisionError = message;
+    state.approvalsConfirm = null;
+    state.approvalsBusy = null;
+    await loadApprovals({ reason: 'after-decision-error', silent: true });
+    if (state.view === 'approvals') {
+      renderApprovalsView({ preserveFocus: false });
+      if (approvalRowById(id)) openApprovalDetail(id, { error: `${message} Nothing was assumed; this list was re-read from the runtime.` });
+      else { closeModal(); }
+    } else { toast(message); }
+    return false;
+  } finally {
+    state.approvalsBusy = null;
+  }
+}
+function handleApprovalModalClick(t) {
+  if (!t || !t.dataset) return false;
+  const d = t.dataset;
+  if (d.approvalClose !== undefined) { closeModal(); return true; }
+  if (d.approvalOpen) { openApprovalDetail(d.approvalOpen); return true; }
+  if (d.approvalDecide) {
+    openApprovalConfirm(d.approvalId || state.approvalsDetailId, d.approvalDecide, approvalReasonValue());
+    return true;
+  }
+  if (d.approvalBack) { openApprovalDetail(d.approvalBack); return true; }
+  if (d.approvalConfirmSubmit !== undefined) {
+    const pending = state.approvalsConfirm;
+    if (pending) submitApprovalDecision(pending.id, pending.decision, pending.reason).catch((error) => toast(error.message || 'Approval decision failed.'));
+    return true;
+  }
+  return false;
+}
+async function reviewApprovalFromInbox(id) {
+  if (state.view !== 'approvals') await setView('approvals');
+  if (state.view !== 'approvals') return false;
+  if (id) return openApprovalDetail(id);
+  return true;
 }
 
 // ---------------------------------------------------------------------------
@@ -23304,6 +24138,7 @@ function v7MissionRuntimeApprovalsHtml(runtime) {
       <div class="v7-kpi"><span class="muted small">Pending approvals</span><strong data-v7m-approvals-pending="1">${v7FmtInt(approvals.pendingCount)}</strong><span class="muted small">${v7FmtInt(approvals.expiredCount)} expired</span></div>
       <div class="v7-kpi"><span class="muted small">Linked to an exact step</span><strong>${v7FmtInt(approvals.linkedCount)}</strong><span class="muted small">unlinked ${v7FmtInt(approvals.unlinkedCount)} (never widened)</span></div>
     </div>
+    <div class="row" style="margin-top:9px;flex-wrap:wrap;"><button type="button" class="btn small" data-view="approvals">Open the dedicated Approvals inbox</button><span class="muted small">Full status filters, detailed context and reason-supported decisions live there.</span></div>
     <div class="v7-list" data-v7m-runtime-approvals="1">${rows}</div>`;
 }
 function v7MissionRuntimeHtml(runtime) {
@@ -28085,6 +28920,13 @@ function resetWorkspaceMemory() {
   state.auth.epoch += 1;
   clearTimeout(state.chatTimer); clearTimeout(state.progressTimer); clearTimeout(state.draftTimer); clearTimeout(state.queueTimer);
   state.chatTimer = null; state.progressTimer = null; state.draftTimer = null; state.queueTimer = null;
+  stopApprovalsPolling();
+  state.approvalsSeq += 1;
+  state.approvals = []; state.approvalsLoaded = false; state.approvalsLoading = false;
+  state.approvalsError = null; state.approvalsNotice = null; state.approvalsStale = false;
+  state.approvalsLoadedAt = null; state.approvalsStatus = 'all'; state.approvalsQuery = '';
+  state.approvalsWorkspace = 'all'; state.approvalsScope = 'all'; state.approvalsBusy = null;
+  state.approvalsDetailId = null; state.approvalsConfirm = null; state.approvalsDecisionError = null;
   draftPendingKey = null;
   resetEmergencyState();
   // The previous account's queued-action metadata must never flash after a
@@ -30347,6 +31189,7 @@ function buildPaletteItems() {
   for (const [mode, meta] of Object.entries(MODE_META)) items.push({ label: `Switch to ${meta.label} mode`, kind: 'experience', run: () => changeMode(mode) });
   items.push({ label: 'Show blocked work', kind: 'filter', run: async () => { state.progressFilters = new Set(['blocked']); await setView('progress'); } });
   items.push({ label: 'Show items waiting for my decision', kind: 'filter', run: () => setView('actions') });
+  items.push({ label: 'Open Approvals — full approval inbox', kind: 'filter', run: () => setView('approvals') });
   items.push({ label: 'Connect a phone (Remote Control)', kind: 'action', run: () => setView('remote') });
   items.push({ label: 'Toggle theme', kind: 'action', run: () => { applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'); if (state.view === 'settings') renderSettings(); } });
   for (const p of state.projects) items.push({ label: `Switch project — ${p.name}`, kind: 'project', run: () => selectProject(p.id) });
@@ -30394,6 +31237,11 @@ function handleViewClick(e) {
     dispatchAuthAction(t.dataset.authAction); return;
   }
   if (state.auth.blocked) return;
+  if (t.dataset.approvalRefresh !== undefined) { refreshApprovalsFromUi(); return; }
+  if (t.dataset.approvalStatus !== undefined) { selectApprovalStatus(t.dataset.approvalStatus); return; }
+  if (t.dataset.approvalOpen) { openApprovalDetail(t.dataset.approvalOpen); return; }
+  if (t.dataset.approvalClear !== undefined) { clearApprovalFilters(); return; }
+  if (t.dataset.approvalReview) { reviewApprovalFromInbox(t.dataset.approvalReview).catch(() => {}); return; }
   if (t.dataset.marketplaceDetail) { openMarketplaceDetail(t.dataset.marketplaceDetail).catch(() => {}); return; }
   if (t.dataset.marketplaceCollectionOpen) { state.marketplaceCollectionId = t.dataset.marketplaceCollectionOpen; state.marketplaceCollectionsView = false; loadMarketplaceView().catch(() => {}); return; }
   if (t.dataset.marketplaceCollectionBack) { state.marketplaceCollectionId = null; state.marketplaceCollectionsView = true; loadMarketplaceView().catch(() => {}); return; }
@@ -30917,6 +31765,7 @@ function handleViewClick(e) {
 }
 function handleViewChange(e) {
   const t = e.target;
+  if (state.view === 'approvals' && handleApprovalsChange(t)) return;
   if (state.view === 'plugins' && handlePluginHealthChange(e)) return;
   if (state.view === 'settings' && handleSettingsV7FieldInput(t)) return;
   if (state.view === 'settings' && handleSettingsV7ProjectHealthChange(t)) return;
@@ -31404,6 +32253,7 @@ function bindStatic() {
   viewEl.addEventListener('click', handleViewClick);
   viewEl.addEventListener('change', handleViewChange);
   viewEl.addEventListener('keydown', (e) => {
+    if (state.view === 'approvals' && handleApprovalsKeydown(e)) return;
     if (handleShareTabKeydown(e)) return;
     if (handlePluginHealthKeydown(e)) return;
     if (handlePluginDiscoverKeydown(e)) return;
@@ -31411,6 +32261,7 @@ function bindStatic() {
     if (state.view === 'settings' && updatesController && e.key === 'Escape' && updatesController.handleKey(e.key)) e.preventDefault();
   });
   viewEl.addEventListener('input', (e) => {
+    if (state.view === 'approvals' && handleApprovalsInput(e.target)) return;
     if (state.view === 'settings' && handleSettingsV7FieldInput(e.target)) return;
     if (state.view === 'settings' && handleSettingsV7DataFieldInput(e.target)) return;
     if (state.view === 'settings' && handleSettingsV7MissionInput(e.target)) return;
