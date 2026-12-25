@@ -2272,7 +2272,7 @@ export function createApp({
     // preview/consent/state changes, read for lookups) and scope list/audit to
     // previews this account created. Do not fall through to the instance-owner
     // default deny, or an explicitly shared workspace member could never preview.
-    if (path === '/api/v1/capture' || path.startsWith('/api/v1/capture/')) return null;
+    if (path === '/api/v1/capture' || path.startsWith('/api/v1/capture/')) return null; if (path === '/api/v1/marketplace' || path.startsWith('/api/v1/marketplace/')) return null; // V8 marketplace: handlers re-derive actor + per-resource visibility from the verified session (never query/body)
 
     // ---- V6.4 O03 repair preview/apply/audit -------------------------------
     // These routes observe profile directories and mutate allow-listed files;
@@ -11544,7 +11544,7 @@ export function createApp({
 
   // Vanthor Marketplace — Phase 1 asset registry routes, flag-gated OFF by default.
   if (process.env.SHALL_MARKETPLACE === '1') {
-    registerMarketplaceRoutes(app, { db, actorFor: goalActorFor });
+    registerMarketplaceRoutes(app, { db, actorFor: goalActorFor, authGateEnabled: () => authRouteGateEnabled, instanceOwnerUserId: bootstrap.owner.id });
   }
 
   // =========================================================================
