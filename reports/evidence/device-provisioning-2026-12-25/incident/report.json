@@ -1,0 +1,67 @@
+{
+  "schema": "shall.device-provisioning.incident.v1",
+  "recordedAt": "2026-12-25T18:20:56.337545Z",
+  "device": "vanthor-intel-worker (Mohameds-MBP, 192.168.1.196)",
+  "windowLocal": "2026-12-25T22:04:00+04:00..2026-12-25T22:16:00+04:00",
+  "symptom": "SSH and ICMP to Device B timed out for roughly 22:09-22:14 +04:00; SSH returned alive again on the next probe after that window.",
+  "facts": {
+    "reboot": false,
+    "bootTime": "Mon Nov 30 02:45:50 2026 (+04:00)",
+    "uptime": "25 days, 19:34 (sampled 22:20:18 +04:00)",
+    "power": {
+      "source": "AC",
+      "percent": 100,
+      "state": "charged"
+    },
+    "sleepSetting": 0,
+    "displaySleepSetting": 10,
+    "powernap": 0,
+    "womp": 1,
+    "tcpkeepalive": 1,
+    "lid": "open (AppleClamshellState = No)",
+    "wifiPower": "On (Wi-Fi Power (en0): On)",
+    "sleepOrWakeEventsInWindow": 0,
+    "displayEvents": {
+      "displayOff": "22:09:18",
+      "idleDisplaySleepPreventerReleased": "22:09:32",
+      "displayOn": "22:10:07"
+    },
+    "maintenanceWake": "22:14:06 (PowerUIAgent MaintenanceWake com.apple.obc; also 22:05:54)",
+    "wifiLink": {
+      "firstNotAssociated": "2026-12-25 22:09:35.990",
+      "lastNotAssociated": "2026-12-25 22:14:01.521",
+      "notAssociatedTransitions": 17,
+      "linkRecoveryStarted": 12,
+      "linkRecoverySucceeded": 7,
+      "linkRecoveryExpired": 5,
+      "deauthReasonMentions": 0,
+      "associatedTransitionLines": 0
+    }
+  },
+  "assessment": {
+    "excluded": [
+      "system sleep (0 Sleep/Wake events in pmset window; sleep setting 0; IODisplayWrangler idle-sleep preventer active)",
+      "reboot (uptime 25 days; boot 30 Nov)",
+      "power/battery (AC 100%)",
+      "lid closed (AppleClamshellState=No)",
+      "Wi-Fi radio off (en0 power On)"
+    ],
+    "consistentWith": "Wi-Fi link loss and repeated reassociation on en0 (17 not-associated transitions, 12 link-recovery starts, 7 successes, 5 expiries between 22:09:35.990 and 22:14:01.521 +04:00). This starts 35 seconds after the display turned off; no sleep/wake event accompanies it.",
+    "notProven": "The logs do not contain a deauthentication reason code or AP/router evidence, so the underlying trigger (AP, RF, router) is not proven. Collect the router/AP log or a Wi-Fi diagnostic capture if it recurs."
+  },
+  "sources": [
+    "pmset -g",
+    "pmset -g batt",
+    "pmset -g assertions",
+    "pmset -g log",
+    "sysctl -n kern.boottime",
+    "ioreg -r -k AppleClamshellState -d 4",
+    "networksetup -getairportpower en0",
+    "/usr/bin/log show (airportd/WiFi/wifi subsystem)"
+  ],
+  "files": [
+    "incident/pmset-excerpt.txt",
+    "incident/wifi-excerpt.txt",
+    "incident/facts.txt"
+  ]
+}

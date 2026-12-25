@@ -1,0 +1,68 @@
+{
+  "schema": "shall.device-provisioning.workload.v1",
+  "host": "vanthor-intel-worker",
+  "commit": "a26c2ad258c0018c6a1c99fca828ade510cfb399",
+  "observedAt": "2026-12-25T18:19:52.925Z",
+  "node": {
+    "version": "v24.15.0",
+    "arch": "x64",
+    "platform": "darwin",
+    "npmVersion": "11.12.1"
+  },
+  "nodeSource": {
+    "mode": "reuse-existing",
+    "path": "/usr/local/bin/node"
+  },
+  "startedAt": "2026-12-25T18:19:48.105Z",
+  "finishedAt": "2026-12-25T18:19:52.653Z",
+  "durationMs": 4548,
+  "wallDurationMs": 5017,
+  "exitCode": 0,
+  "summary": {
+    "tests": 373,
+    "suites": 0,
+    "pass": 373,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0,
+    "durationMs": 4301.632094,
+    "passed": true
+  },
+  "passed": true,
+  "testFiles": [
+    "packages/shall-product/test/computeNetwork.test.js",
+    "packages/shall-product/test/designSystemTokens.test.js",
+    "packages/shall-product/test/designTokenCss.test.js",
+    "packages/shall-product/test/evidenceGate.test.js",
+    "packages/shall-product/test/executionPolicy.test.js",
+    "packages/shall-product/test/executionReadiness.test.js",
+    "packages/shall-product/test/executionReplay.test.js",
+    "packages/shall-product/test/resourceProfiles.test.js",
+    "packages/shall-product/test/hardwareIntelligence.test.js",
+    "packages/shall-product/test/budgetLedger.test.js",
+    "packages/shall-product/test/faultLab.test.js",
+    "packages/shall-product/test/providerEvidence.test.js",
+    "packages/shall-product/test/performanceEvidence.test.js",
+    "packages/shall-product/test/ownerReadinessReport.test.js",
+    "apps/local-runtime/test/v7-schedule-retry-policy.test.js",
+    "apps/local-runtime/test/v10-p101-brand-token-single-source.test.js",
+    "apps/local-runtime/test/v10-p101-token-integration.test.js",
+    "apps/local-runtime/test/v10-ci-governance.test.js",
+    "apps/local-runtime/test/v10-ci-metrics.test.js",
+    "apps/local-runtime/test/v10-ci-train-admission.test.js"
+  ],
+  "testFileCount": 20,
+  "workspaceLinks": [
+    {
+      "path": "node_modules/@shall/shall-store",
+      "target": "packages/shall-store"
+    }
+  ],
+  "tapLog": "~/vanthor/evidence/workload-a26c2ad258c0018c6a1c99fca828ade510cfb399.tap",
+  "tapLocal": "workload.tap",
+  "tapSha256": "a0af59d4d1a9f7148d0e9fb6e719f4dd3435e5a23560ed2ba7a0585775878335",
+  "stderrLocal": "workload.stderr.log",
+  "command": "node --test --test-reporter=tap packages/shall-product/test/computeNetwork.test.js packages/shall-product/test/designSystemTokens.test.js packages/shall-product/test/designTokenCss.test.js packages/shall-product/test/evidenceGate.test.js packages/shall-product/test/executionPolicy.test.js packages/shall-product/test/executionReadiness.test.js packages/shall-product/test/executionReplay.test.js packages/shall-product/test/resourceProfiles.test.js packages/shall-product/test/hardwareIntelligence.test.js packages/shall-product/test/budgetLedger.test.js packages/shall-product/test/faultLab.test.js packages/shall-product/test/providerEvidence.test.js packages/shall-product/test/performanceEvidence.test.js packages/shall-product/test/ownerReadinessReport.test.js apps/local-runtime/test/v7-schedule-retry-policy.test.js apps/local-runtime/test/v10-p101-brand-token-single-source.test.js apps/local-runtime/test/v10-p101-token-integration.test.js apps/local-runtime/test/v10-ci-governance.test.js apps/local-runtime/test/v10-ci-metrics.test.js apps/local-runtime/test/v10-ci-train-admission.test.js",
+  "isolation": "env -i, no credentials, no network dependency, temp dirs only"
+}

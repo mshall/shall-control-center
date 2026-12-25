@@ -1,0 +1,41 @@
+{
+  "schema": "shall.device-provisioning.rollback.v1",
+  "dryRun": true,
+  "remoteRoot": "~/vanthor",
+  "actions": [
+    {
+      "op": "remove-directory",
+      "path": "~/vanthor/work/vanthor-a26c2ad258c0018c6a1c99fca828ade510cfb399",
+      "recursive": true,
+      "requireCommitMarker": "a26c2ad258c0018c6a1c99fca828ade510cfb399",
+      "reason": "remove the synced source directory only when SOURCE_COMMIT still matches this plan"
+    },
+    {
+      "op": "remove-file",
+      "path": "~/vanthor/tmp/node-v24.15.0-darwin-x64.tar.gz",
+      "reason": "remove the downloaded Node archive"
+    },
+    {
+      "op": "remove-file",
+      "path": "~/vanthor/tmp/vanthor-a26c2ad258c0018c6a1c99fca828ade510cfb399.tar.gz",
+      "reason": "remove the transferred source archive"
+    }
+  ],
+  "preserved": [
+    "~/vanthor/logs",
+    "~/vanthor/evidence"
+  ],
+  "note": "Rollback never removes the root, logs or evidence; it only reverses artifacts named in created.",
+  "created": {
+    "nodeToolchain": false,
+    "sourceDirectory": true,
+    "archive": true,
+    "sourceArchive": true
+  },
+  "host": "vanthor-intel-worker",
+  "commit": "a26c2ad258c0018c6a1c99fca828ade510cfb399",
+  "node": {
+    "version": "v24.15.0",
+    "arch": "x64"
+  }
+}

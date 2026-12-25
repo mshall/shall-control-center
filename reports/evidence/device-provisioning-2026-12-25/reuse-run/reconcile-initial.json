@@ -1,0 +1,13 @@
+{
+  "schema": "shall.device-provisioning.reconcile.v1",
+  "complete": false,
+  "pending": [
+    "verify-node-toolchain",
+    "run-workload"
+  ],
+  "skipped": [
+    "create-directories",
+    "install-node-toolchain",
+    "sync-source"
+  ]
+}

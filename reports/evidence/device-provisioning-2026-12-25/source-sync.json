@@ -1,0 +1,18 @@
+{
+  "schema": "shall.device-provisioning.source-sync.v1",
+  "observedAt": "2026-12-25T18:15:15.863Z",
+  "host": "vanthor-intel-worker",
+  "commit": "a26c2ad258c0018c6a1c99fca828ade510cfb399",
+  "archive": {
+    "path": "~/vanthor/tmp/vanthor-a26c2ad258c0018c6a1c99fca828ade510cfb399.tar.gz",
+    "bytes": 184543982,
+    "sha256": "5b1b303e6d121638fb9d61dd4e823890682ef3e1616f8265b2910d910f0bf2f1",
+    "verifiedRemote": true
+  },
+  "workDir": "~/vanthor/work/vanthor-a26c2ad258c0018c6a1c99fca828ade510cfb399",
+  "sourceCommitFile": "~/vanthor/work/vanthor-a26c2ad258c0018c6a1c99fca828ade510cfb399/SOURCE_COMMIT",
+  "fileCount": 3737,
+  "archiveFileCount": 3736,
+  "trackedOnly": true,
+  "gitHistoryIncluded": false
+}

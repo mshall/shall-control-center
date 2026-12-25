@@ -1,0 +1,38 @@
+# Read-only Device B power/network facts captured at 2026-12-25 22:20 +04:00
+Fri Dec 25 22:20:18 +04 2026
+22:20  up 25 days, 19:34, 3 users, load averages: 4.95 4.13 3.56
+---boot
+{ sec = 1795992350, usec = 77841 } Mon Nov 30 02:45:50 2026
+---batt
+Now drawing from 'AC Power'
+ -InternalBattery-0 (id=7340131)	100%; charged; 0:00 remaining present: true
+---settings
+ hibernatemode        3
+ powernap             0
+ displaysleep         10
+ womp                 1
+ sleep                0 (sleep prevented by nsurlsessiond, nsurlsessiond, nsurlsessiond, nsurlsessiond, nsurlsessiond, nsurlsessiond, sharingd, systemmigrationd)
+ tcpkeepalive         1
+ displaysleep         60
+ sleep                1
+ displaysleep         10
+ sleep                0
+---wifi
+Wi-Fi Power (en0): On
+---lid
+  |   "AppleClamshellState" = No
+---assertions
+2026-12-25 22:20:18 +0400
+Assertion status system-wide:
+   BackgroundTask                 1
+   ApplePushServiceTask           0
+   UserIsActive                   1
+   PreventUserIdleDisplaySleep    0
+   SoftwareUpdateTask             0
+   PreventSystemSleep             0
+   ExternalMedia                  0
+   PreventUserIdleSystemSleep     1
+   NetworkClientActive            0
+Listed by owning process:
+   pid 37463(WindowServer): [0x00028cb30009a1b1] 00:00:33 UserIsActive named: "com.apple.iohideventsystem.queue.tickle serviceID:1002d5f9b service:AppleMultitouchDevice product:Apple Internal Keyboard / Trackpad eventType:11"
+	Timeout will fire in 566 secs Action=TimeoutActionRelease

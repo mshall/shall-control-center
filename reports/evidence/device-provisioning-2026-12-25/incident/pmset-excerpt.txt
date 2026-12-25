@@ -1,0 +1,12 @@
+# pmset -g log excerpt, Device B (vanthor-intel-worker), 2026-12-25 22:04..22:16 +04:00
+# Filter: Display is turned off/on, IODisplayWrangler, MaintenanceWake.
+2026-12-25 22:05:54 +0400 Assertions          	PID 226(PowerUIAgent) Created MaintenanceWake "com.apple.obc" 00:00:00  id:0x0xd00009fec [System: PrevIdle DeclUser SRPrevSleep kCPU kDisp]
+2026-12-25 22:05:54 +0400 Assertions          	PID 226(PowerUIAgent) Released MaintenanceWake "com.apple.obc" 00:00:00  id:0x0xd00009fec [System: PrevIdle DeclUser kDisp]
+2026-12-25 22:09:18 +0400 Notification        	Display is turned off
+2026-12-25 22:09:32 +0400 Assertions          	PID 0(kernel_task) Released Idle Sleep Preventer "IODisplayWrangler"  id:0x0x0 [System: PrevIdle]
+2026-12-25 22:10:07 +0400 Notification        	Display is turned on
+2026-12-25 22:10:07 +0400 Assertions          	Kernel Idle sleep preventers: IODisplayWrangler
+2026-12-25 22:14:06 +0400 Assertions          	PID 226(PowerUIAgent) Created MaintenanceWake "com.apple.obc" 00:00:00  id:0x0xd0000a31f [System: PrevIdle DeclUser SRPrevSleep NetAcc kCPU kDisp]
+2026-12-25 22:14:06 +0400 Assertions          	PID 226(PowerUIAgent) Released MaintenanceWake "com.apple.obc" 00:00:00  id:0x0xd0000a31f [System: PrevIdle DeclUser NetAcc kCPU kDisp]
+2026-12-25 22:15:06 +0400 Assertions          	PID 226(PowerUIAgent) Created MaintenanceWake "com.apple.obc" 00:00:00  id:0x0xd0000a341 [System: PrevIdle DeclUser SRPrevSleep kCPU kDisp]
+2026-12-25 22:15:06 +0400 Assertions          	PID 226(PowerUIAgent) Released MaintenanceWake "com.apple.obc" 00:00:00  id:0x0xd0000a341 [System: PrevIdle DeclUser kDisp]
