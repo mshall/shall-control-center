@@ -8,7 +8,7 @@ Reproducible, dependency-free local checks for Vanthor. Every level is one comma
 
 | Level | One command | Purpose |
 | --- | --- | --- |
-| L0 | `npm run local:l0` | Fast syntax, manifest JSON, workflow trigger validator (if present), secret scan, advisory privacy scan |
+| L0 | `npm run local:l0` | Fast syntax, manifest JSON, workflow trigger validator (if present), secret scan, advisory privacy scan, blocking legacy-brand guard (when present) |
 | L1 | `npm run local:l1 -- --test-files apps/local-runtime/test/<target>.test.js` | Targeted/affected unit tests selected explicitly |
 | L2 | `npm run local:l2 -- --test-files apps/local-runtime/test/<target>.test.js` | Per-worker module/contract tests inside your linked worktree with per-run isolated HOME/data/state |
 | L3 | `npm run local:l3 -- --sha "$(git rev-parse HEAD)" --since <base-sha>` | Combined local batch against the integrated SHA: security, targeted tests, temp-DB migrations, available build script, browser E2E only with prerequisites |
@@ -45,6 +45,7 @@ L4 `--plan` exits `0` with `status: "plan-only"`, `executed: false`, `verified: 
 - JSON syntax for `package.json`, `package-lock.json`, `.github/ci-budget.json` and workspace `package.json` manifests.
 - Workflow trigger validator: **additive detection** — if `scripts/ci/verify-workflow-triggers.mjs` exists it is run (`node scripts/ci/verify-workflow-triggers.mjs`). If absent it is recorded in `missingPrerequisites` + `skips` and L0 is **not verified** (exit `3`). This pipeline never edits workflows or the validator.
 - Blocking: `node scripts/secret-scan.mjs`.
+- Blocking when present: `node scripts/branding/check-legacy-branding.mjs --json`. Exit `0` (no unallowed legacy-brand findings; reviewed allowlisted findings may remain) passes and adds `branding-guard` to `verifiedChecks`. Exit `1` (unallowed findings) and exit `2` (invalid, expired or unreadable allowlist) are L0 failures (`report.failures` carries `stepId: "branding-guard"` and the guard exit code). `report.brandGuard` exposes `status` (`clean|findings|error|unavailable`) and the findings/allowlist counts. A minimal/external fixture repository without the guard records a non-blocking skip (never verified); the production repository ships the guard, so there L0 is blocking. `--no-privacy` never disables this gate.
 - Advisory: `node scripts/privacy-scan.mjs --json --no-gh` (current tree only, no GitHub lookup). Its pre-existing personal-path, identity, manual-review and other findings are reported with counts and exit code but are **advisory, never a clean bill**. Use `--no-privacy` to skip for speed (recorded as a non-blocking skip).
 - Lint/format/type checks run only when the root `package.json` actually defines `lint`, `lint:local`, `format:check`, `format`, `typecheck`, `typecheck:local`, `types` or `check:types` scripts. This repository currently defines none: they appear under `notApplicable` and are not counted as verified. No external dependencies are installed or required.
 
@@ -154,9 +155,11 @@ Top-level fields on every `--json` report:
 | `notApplicable` | Checks that cannot apply here (e.g. no lint script, no build script, no browser tests selected) — never counted as verified |
 | `verifiedChecks` | Only checks that executed and passed; skipped/missing/notApplicable items are excluded |
 | `notRequestedSteps` | L3 steps not requested via `--steps` |
-| `isolation`, `privacyScan`, `security`, `plan`, `planValidation`, `resources` | Level-specific detail (L4 also reports `budgetSeconds`, `budget` and `plan.budgetSeconds` / `resources.budgetSeconds`) |
+| `isolation`, `privacyScan`, `brandGuard`, `security`, `plan`, `planValidation`, `resources` | Level-specific detail (L4 also reports `budgetSeconds`, `budget` and `plan.budgetSeconds` / `resources.budgetSeconds`) |
 
 `verified: true` iff `status === "passed"` (no failures, no blocking missing prerequisite, no blocking skip). It never means an optional/advisory/notApplicable check was verified. `--json` stdout is pure JSON; child stdout/stderr is not mixed into it (failed steps carry bounded tails).
+
+L0 brand guard detail: `report.brandGuard` is `{ blocking, status, exitCode, schema, findings, allowlisted, unallowed, filesScanned, allowlistEntries, allowlistUnusedEntries, allowlistErrors, expiredEntries }`. `status` is `clean` (guard exit 0, `blocking: true`), `findings` (guard exit 1: unallowed findings, L0 fails), `error` (guard exit 2 / allowlist errors, L0 fails), `unavailable` (guard failed without a usable JSON summary, L0 fails), or `skipped` (guard script absent from a minimal fixture; `blocking: false`, listed under `skips`, never in `verifiedChecks`). The same counts are on the `branding-guard` step and command record.
 
 ## Shared with CI (no duplicated rules)
 

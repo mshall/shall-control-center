@@ -57,7 +57,7 @@ export class UsageError extends Error {}
 
 export function levelList() {
   return [
-    { level: 'L0', summary: 'Fast syntax, package-manifest JSON, workflow-trigger validator (if present), secret scan, advisory privacy scan and advisory legacy-brand guard (if present)' },
+    { level: 'L0', summary: 'Fast syntax, package-manifest JSON, workflow-trigger validator (if present), secret scan, advisory privacy scan and blocking legacy-brand guard (when present)' },
     { level: 'L1', summary: 'Targeted/affected unit tests selected explicitly with --test-files/--files or --since <sha>' },
     { level: 'L2', summary: 'Per-worker module/contract tests inside the caller\'s linked worktree with per-run isolated HOME/data/state' },
     { level: 'L3', summary: 'Combined local batch: security, targeted tests, temp-DB migrations, available build script, browser E2E only with verified prerequisites' },
@@ -957,9 +957,12 @@ async function runL0(opts, started) {
     addSkip(report, 'privacy-scan', 'optional scanner not present', false);
   }
 
-  // 6. Additive advisory legacy-brand guard (VANTHOR-BRAND-GUARD). Report-only:
-  // it never joins verifiedChecks and findings never fail L0 while the baseline
-  // migration is in progress. Strict use is the guard's standalone --check.
+  // 6. Blocking legacy-brand regression guard (VANTHOR-BRAND-GUARD /
+  // VANTHOR-GUARD-BLOCKING). When the candidate checkout ships the guard it is
+  // an enforced L0 gate: exit 0 passes (reviewed allowlisted findings may
+  // remain), while exit 1 (unallowed findings) and exit 2 (invalid/expired
+  // allowlist) fail L0 through the normal failures list. Minimal fixture
+  // repositories without the guard keep the non-blocking, never-verified skip.
   const brandGuardScript = 'scripts/branding/check-legacy-branding.mjs';
   if (existsSync(path.join(root, brandGuardScript))) {
     const argv = [process.execPath, brandGuardScript, '--json'];
@@ -967,27 +970,41 @@ async function runL0(opts, started) {
     let data = null;
     try { data = JSON.parse(result.stdout); } catch { data = null; }
     const decision = data && typeof data.summary === 'object' && data.summary !== null ? data.summary : null;
-    const configError = Boolean(data && Array.isArray(data.errors) && data.errors.length > 0);
-    const clean = result.exitCode === 0 && decision !== null && decision.unallowed === 0 && !configError;
+    const configError = result.exitCode === 2 || Boolean(data && Array.isArray(data.errors) && data.errors.length > 0);
+    const passed = result.exitCode === 0;
+    const allowlistErrors = decision?.allowlistErrors ?? (data && Array.isArray(data.errors) ? data.errors.length : null);
     const step = makeStep('branding-guard', argv, result, {
       group: 'branding-guard',
-      advisory: true,
-      status: clean ? 'passed' : 'reported',
+      blocking: true,
       schema: data?.schema ?? null,
       findings: decision?.findings ?? null,
       allowlisted: decision?.allowlisted ?? null,
       unallowed: decision?.unallowed ?? null,
       filesScanned: decision?.filesScanned ?? null,
       allowlistEntries: decision?.allowlistEntries ?? null,
-      allowlistErrors: decision?.allowlistErrors ?? null,
+      allowlistUnusedEntries: decision?.allowlistUnusedEntries ?? null,
+      allowlistErrors,
+      expiredEntries: decision?.expiredEntries ?? null,
     });
-    if (!data) step.message = 'legacy-brand guard did not return JSON (advisory; run the standalone script for details)';
-    else if (configError) step.message = `legacy-brand guard allowlist invalid (${decision?.allowlistErrors ?? data.errors.length} error(s)); advisory only`;
-    else if (!clean) step.message = `${decision?.unallowed ?? 0} unallowed legacy-brand finding(s) remain (advisory while migration is in progress)`;
+    if (passed) {
+      step.message = decision
+        ? `legacy-brand guard passed: ${decision.findings} finding(s), ${decision.allowlisted} allowlisted, ${decision.unallowed} unallowed`
+        : 'legacy-brand guard exited 0 (JSON report unavailable)';
+    } else if (configError) {
+      step.message = `legacy-brand guard allowlist invalid or expired (${allowlistErrors ?? 'unknown'} error(s)); blocking`;
+    } else if (decision && Number(decision.unallowed) > 0) {
+      step.message = `${decision.unallowed} unallowed legacy-brand finding(s) remain; blocking`;
+    } else if (!data) {
+      step.message = `legacy-brand guard did not return JSON (exit ${result.exitCode}); blocking`;
+    } else if (result.spawnFailed) {
+      step.message = `legacy-brand guard could not start: ${result.error ?? 'spawn failed'}; blocking`;
+    } else {
+      step.message = `legacy-brand guard exited ${result.exitCode}; blocking`;
+    }
     recordStep(report, step);
     report.brandGuard = {
-      advisory: true,
-      status: clean ? 'clean' : (configError ? 'error' : (data && decision ? 'findings' : 'unavailable')),
+      blocking: true,
+      status: passed ? 'clean' : (configError ? 'error' : (decision && Number(decision.unallowed) > 0 ? 'findings' : 'unavailable')),
       exitCode: result.exitCode,
       schema: data?.schema ?? null,
       findings: decision?.findings ?? null,
@@ -995,10 +1012,26 @@ async function runL0(opts, started) {
       unallowed: decision?.unallowed ?? null,
       filesScanned: decision?.filesScanned ?? null,
       allowlistEntries: decision?.allowlistEntries ?? null,
-      allowlistErrors: configError ? data.errors.length : 0,
+      allowlistUnusedEntries: decision?.allowlistUnusedEntries ?? null,
+      allowlistErrors,
+      expiredEntries: decision?.expiredEntries ?? null,
     };
   } else {
-    addSkip(report, 'branding-guard', 'scripts/branding/check-legacy-branding.mjs not present; optional advisory legacy-brand guard skipped', false);
+    report.brandGuard = {
+      blocking: false,
+      status: 'skipped',
+      exitCode: null,
+      schema: null,
+      findings: null,
+      allowlisted: null,
+      unallowed: null,
+      filesScanned: null,
+      allowlistEntries: null,
+      allowlistUnusedEntries: null,
+      allowlistErrors: null,
+      expiredEntries: null,
+    };
+    addSkip(report, 'branding-guard', 'scripts/branding/check-legacy-branding.mjs not present; optional legacy-brand guard skipped (non-blocking; never counted as verified)', false);
   }
 
   // 7. Lint/format/type scripts: only when the repository actually defines them.
@@ -1736,6 +1769,14 @@ export function renderHuman(report) {
   }
   if (report.privacyScan) {
     lines.push(`  privacy scan (advisory): ${report.privacyScan.findings ?? '?'} findings (credential ${report.privacyScan.credentialFindings ?? 0}), ${report.privacyScan.filesScanned ?? '?'} files scanned`);
+  }
+  if (report.brandGuard) {
+    const guard = report.brandGuard;
+    if (guard.status === 'skipped') {
+      lines.push('  legacy-brand guard: skipped (guard script not present; non-blocking, not verified)');
+    } else {
+      lines.push(`  legacy-brand guard (blocking): ${guard.status === 'clean' ? 'PASS' : 'FAIL'} — ${guard.findings ?? '?'} findings, ${guard.allowlisted ?? '?'} allowlisted, ${guard.unallowed ?? '?'} unallowed; ${guard.allowlistEntries ?? '?'} allowlist entries, ${guard.allowlistErrors ?? '?'} errors, ${guard.expiredEntries ?? '?'} expired`);
+    }
   }
   if (report.security?.privacy?.tree) {
     lines.push(`  security wrapper: secret-scan ${report.security.secretScan?.status ?? '?'}; privacy tree ${report.security.privacy.tree.findings ?? '?'} findings (credential ${report.security.privacy.tree.credentialFindings ?? 0})`);
