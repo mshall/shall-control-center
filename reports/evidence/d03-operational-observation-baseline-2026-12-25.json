@@ -1,0 +1,493 @@
+{
+  "schema": "shall.operationalObservation.baselineEvidence.v1",
+  "label": "DEVELOPMENT_OBSERVATION_NOT_FORMAL_RC_QUALIFICATION",
+  "kind": "development-observation",
+  "generatedAt": "2026-12-25T14:15:49.258Z",
+  "task": "D-03",
+  "timelineTree": "tree-5b69afa374319480",
+  "branch": "swarm/operational-observation",
+  "baseCommit": "4bb6d9cbc32d44c57feff49fcc11dda4b4eb0eae",
+  "formalQualification": {
+    "started": false,
+    "candidateFrozen": false,
+    "daysObserved": 0,
+    "note": "NOT formal 14-day release-candidate qualification. Development observation only; formal qualification must start later on an identified stable, frozen RC."
+  },
+  "observationStart": "2026-12-25T14:14:35.536Z",
+  "lastObservedAt": "2026-12-25T14:14:58.118Z",
+  "elapsedObservationSeconds": 22.582,
+  "sampleIds": [
+    "2026-12-25T14:14:35.536Z",
+    "2026-12-25T14:14:46.863Z",
+    "2026-12-25T14:14:58.118Z"
+  ],
+  "evidenceLocation": "~/Library/Application Support/shall-control-center-dev/operational-observation",
+  "evidenceFiles": {
+    "samples": {
+      "file": "samples.jsonl",
+      "lines": 3,
+      "bytes": 37435,
+      "sha256": "f17577083ede687b299faac108533851871735a804eed9ca44cfe1e57158c4d7"
+    },
+    "summary": {
+      "file": "summary.json",
+      "bytes": 10152,
+      "sha256": "c235a61d88f9403621e0efd02be760a16633dea11233be9a067f838d7db5bbd6"
+    },
+    "note": "Hashes identify the 3-sample baseline snapshot only. A later continuous loop appends samples.jsonl and rewrites summary.json."
+  },
+  "candidate": {
+    "source": "Contents/Resources/package-info.json",
+    "available": true,
+    "observedAt": "2026-12-25T14:14:58.119Z",
+    "status": "OBSERVED",
+    "note": "Packaged app metadata only; source-tracked dirty, signing, notarization and developerId are metadata claims, not re-verified here.",
+    "appName": "Vanthor Dev",
+    "product": "Vanthor",
+    "channel": "development",
+    "bundleId": "com.shall.controlcenter.dev",
+    "version": "0.1.0",
+    "build": "301",
+    "sourceCommit": "1e87ea34209ec01ed5470bbb586fbc1c61597ed2",
+    "sourceCommitShort": "1e87ea34209e",
+    "sourceBranch": "local-first/2026-12-24-steer",
+    "sourceTrackedDirty": false,
+    "bundledNodeVersion": "v24.15.0",
+    "bundledNodePlatform": "darwin arm64",
+    "profileName": "shall-control-center-dev",
+    "port": 3996,
+    "staging": true,
+    "signing": "ad-hoc",
+    "notarized": false,
+    "developerId": false,
+    "packageInfoSha256": "121b4285120571a77742e199eb049894e666796894e49894044bc9b471096304",
+    "packageInfoMtime": "2026-12-25T12:36:49.035Z",
+    "identityFormatValid": true
+  },
+  "environment": {
+    "platform": "darwin",
+    "arch": "arm64",
+    "osVersion": "27.0.1",
+    "osBuild": "26A434",
+    "machineModel": "Mac17,9",
+    "cpuModel": "Apple M5 Pro",
+    "timeZone": "Asia/Dubai",
+    "totalMemoryBytes": 68719476736,
+    "freeMemoryBytes": 9389539328,
+    "collectorNodeVersion": "v24.15.0",
+    "loadAverage": [
+      8.493,
+      11.344,
+      13.5
+    ]
+  },
+  "health": {
+    "reachableSamples": 3,
+    "unreachableSamples": 0,
+    "httpStatus": 200,
+    "status": "ok",
+    "latencyMsSamples": [
+      3.08,
+      1.04,
+      1.16
+    ],
+    "checks": {
+      "appMatchesCandidate": true,
+      "versionMatchesCandidate": true,
+      "profileIdMatchesDataDirBasename": true,
+      "healthStatusOk": true
+    },
+    "note": "All loopback GET /api/v1/health responses were HTTP 200 status ok; candidate metadata is from packaged package-info.json."
+  },
+  "processes": {
+    "runtimePid": 46439,
+    "hostPid": 46420,
+    "runtimeInstancesObservedEachSample": [
+      1,
+      1,
+      1
+    ],
+    "hostInstancesObservedEachSample": [
+      1,
+      1,
+      1
+    ],
+    "portListenerPidsFoundEachSample": [
+      1,
+      1,
+      1
+    ],
+    "processRestartsObserved": 0,
+    "runtimeAbsentSamples": 0,
+    "uptimeSecondsSamples": [
+      5861,
+      5873,
+      5884
+    ],
+    "approxStartedAtRange": [
+      "2026-12-25T12:36:54.000Z",
+      "2026-12-25T12:36:55.000Z"
+    ],
+    "startupTimeNote": "ps elapsed is whole-second resolution; derived startedAt can differ by about one second between samples. Process identity comparison uses PID, not derived startedAt."
+  },
+  "baseline": {
+    "memory": {
+      "hostRssBytes": 84606976,
+      "runtimeRssBytesFirst": 93995008,
+      "runtimeRssBytesLast": 94306304,
+      "combinedRssBytesFirst": 178601984,
+      "combinedRssBytesLast": 178913280,
+      "peakCombinedRssBytes": 178913280,
+      "peakCombinedMiB": 170.63,
+      "percentOfTotalRam": 0.26,
+      "caveat": "Sum of process RSS; shared pages can double-count and this is not a physical-footprint measurement."
+    },
+    "cpu": {
+      "hostCpuSecondsFirst": 12.39,
+      "hostCpuSecondsLast": 12.42,
+      "runtimeCpuSecondsFirst": 9.02,
+      "runtimeCpuSecondsLast": 9.05,
+      "psCpuPercentRange": {
+        "host": [
+          0,
+          0.1
+        ],
+        "runtime": [
+          0.1,
+          0.3
+        ]
+      },
+      "intervals": [
+        {
+          "fromSampleId": "2026-12-25T14:14:35.536Z",
+          "toSampleId": "2026-12-25T14:14:46.863Z",
+          "wallSeconds": 11.327,
+          "hostCpuDeltaSeconds": 0.02,
+          "runtimeCpuDeltaSeconds": 0.01,
+          "hostPercent": 0.18,
+          "runtimePercent": 0.09,
+          "combinedPercent": 0.26
+        },
+        {
+          "fromSampleId": "2026-12-25T14:14:46.863Z",
+          "toSampleId": "2026-12-25T14:14:58.118Z",
+          "wallSeconds": 11.255,
+          "hostCpuDeltaSeconds": 0.01,
+          "runtimeCpuDeltaSeconds": 0.02,
+          "hostPercent": 0.09,
+          "runtimePercent": 0.18,
+          "combinedPercent": 0.27
+        }
+      ],
+      "peakCombinedIntervalCpuPercent": 0.27,
+      "caveat": "Short 10-second observation burst; raw ps %cpu is not a long-run CPU utilization claim."
+    },
+    "disk": {
+      "totalBytes": 994610155520,
+      "usedPercentSamples": [
+        95.86,
+        95.87,
+        95.64
+      ],
+      "dfCapacityPercentSamples": [
+        96,
+        96,
+        96
+      ],
+      "availableGiBSamples": [
+        37.12,
+        37.06,
+        39.1
+      ],
+      "usedGiBSamples": [
+        859.73,
+        859.79,
+        857.75
+      ],
+      "minAvailableBytes": 39789531136,
+      "latestAvailableBytes": 41985187840,
+      "peakUsedBytes": 923196788736,
+      "latestUsedBytes": 921001132032,
+      "directoryBytesFirstSample": {
+        "dataDir": {
+          "exists": true,
+          "bytes": 14983168,
+          "errorCode": null
+        },
+        "logsDir": {
+          "exists": true,
+          "bytes": 12288,
+          "errorCode": null
+        },
+        "runDir": {
+          "exists": true,
+          "bytes": 4096,
+          "errorCode": null
+        },
+        "appBundle": {
+          "exists": true,
+          "bytes": 288870400,
+          "errorCode": null
+        },
+        "evidenceDir": {
+          "exists": true,
+          "bytes": 8192,
+          "errorCode": null
+        }
+      },
+      "attention": "above 90% collector threshold; available space changed by about 2 GiB during the 22.6-second baseline. No cleanup performed."
+    },
+    "worktrees": {
+      "firstRegisteredWorktrees": 741,
+      "latestRegisteredWorktrees": 741,
+      "deltaRegisteredWorktrees": 0,
+      "peakRegisteredWorktrees": 741,
+      "firstWorktreeDirectoryEntries": 738,
+      "latestWorktreeDirectoryEntries": 738,
+      "deltaWorktreeDirectoryEntries": 0,
+      "branchWorktrees": 739,
+      "detachedWorktrees": 2,
+      "lockedWorktrees": 0,
+      "prunableWorktrees": 0,
+      "underRepoWorktreesDirectory": 738,
+      "bytesMeasured": false
+    },
+    "activeUsageProxy": {
+      "available": true,
+      "method": "auth-session request timestamps (created_at minute buckets, 24h lookback)",
+      "interpretation": "Request-activity proxy only: these rows are legacy emergency-route per-request auth sessions, not proof of human attention or of user prompts. Do not count as formal qualification.",
+      "humanUsageProven": false,
+      "lookbackHours": 24,
+      "activeMinutes": 1012,
+      "activePeriods": 1,
+      "longestActivePeriodMinutes": 1012,
+      "currentActivePeriodMinutes": 1012,
+      "firstBucketAt": "2026-12-24T21:23:00.000Z",
+      "lastBucketAt": "2026-12-25T14:14:00.000Z",
+      "requestActivityObservedInLast15m": true,
+      "sessionsCreatedLast15m": 57,
+      "sessionsLastSeenLast15m": 57,
+      "sessionRecordsTotal": 15690,
+      "sessionRecordsRevoked": 15690,
+      "latestSessionCreatedAt": "2026-12-25T14:14:56.660Z",
+      "latestSessionLastSeenAt": "2026-12-25T14:14:56.660Z",
+      "byRevokedReason": {
+        "legacy-local-emergency-request": 15690
+      }
+    },
+    "crashes": {
+      "latestCandidateReportsSince": 0,
+      "peakCandidateReportsSince": 0,
+      "latestTotalReportsSince": 0,
+      "scan": {
+        "available": true,
+        "directoryLabel": "~/Library/Logs/DiagnosticReports",
+        "scope": "top-level *.ips/*.crash metadata only",
+        "candidatePrefixes": [
+          "node",
+          "ShallHost",
+          "Vanthor",
+          "controlcenter"
+        ],
+        "since": "2026-12-25T12:36:54.000Z",
+        "totalReportsSince": 0,
+        "candidateReportsSince": 0,
+        "latestCandidateReportAt": null,
+        "attribution": "Filename + mtime heuristic only. A node report may be unrelated; a candidate report is not proven to be this app. No report content is read."
+      },
+      "caveat": "DiagnosticReports metadata scan only since earliest app process start; filename/mtime heuristic, no report content read. Zero observed is not absolute proof; process restarts were checked only across these samples."
+    },
+    "dataIntegrity": {
+      "integrityCheck": "ok",
+      "foreignKeyViolations": 0,
+      "sqliteErrors": 0,
+      "journalMode": "wal",
+      "pageCountFirst": 2519,
+      "pageCountLast": 2520,
+      "freelistCount": 0,
+      "schemaMigrations": {
+        "total": 70,
+        "latestVersion": "0071_v8_marketplace_favorites_collections"
+      },
+      "dbFileBytes": 10276864,
+      "walBytesLast": 4136512,
+      "shmBytesLast": 32768,
+      "caveat": "SQLite structural checks only; not logical consistency or restore integrity."
+    },
+    "zeroRowOperationalTables": {
+      "goals": 0,
+      "goalRevisions": 0,
+      "goalEvents": 0,
+      "goalCheckpointEvents": 0,
+      "goalApprovals": 0,
+      "workItems": 0,
+      "promptRuns": 0,
+      "schedules": 0,
+      "scheduleRuns": 0,
+      "scheduleOccurrences": 0,
+      "approvals": 0,
+      "permissionEvents": 0,
+      "permissionGrants": 0,
+      "permissionProposals": 0,
+      "routingDecisions": 0,
+      "agentEvents": 0,
+      "agentHandoffs": 0,
+      "agentAssignments": 0,
+      "devices": 0,
+      "deviceTelemetry": 0,
+      "remoteSessions": 0,
+      "projectDevices": 0,
+      "recoveryTests": 0,
+      "sessions": 0,
+      "conversations": 0,
+      "auditEvents": 0,
+      "accountSecurityAudit": 0,
+      "emergencyStops": 0,
+      "emergencyStopEvents": 0
+    },
+    "nonzeroOperationalTables": {
+      "shallAccountSessions": 15690,
+      "proactiveScanRuns": 100,
+      "schemaMigrations": 70,
+      "accountSecurityStateActive": 1
+    },
+    "proactiveScanRuns": {
+      "total": 100,
+      "firstStartedAt": "2026-12-23T21:53:30.085Z",
+      "lastStartedAt": "2026-12-24T23:53:57.011Z",
+      "lastFinishedAt": "2026-12-24T23:53:57.012Z",
+      "byStatus": {
+        "completed": 100
+      }
+    },
+    "security": {
+      "observedIncidentCount": 0,
+      "coverage": "No dedicated security-incident table/classifier in this collector. Related log counts are reported; no incident record is invented. Absence of an observed record is not proof that no incident occurred.",
+      "relatedLogRows": {
+        "auditEvents": 0,
+        "accountSecurityAudit": 0,
+        "permissionEvents": 0,
+        "emergencyStops": 0,
+        "emergencyStopEvents": 0
+      }
+    }
+  },
+  "fieldStatuses": [
+    {
+      "id": "application_uptime",
+      "status": "OBSERVED",
+      "note": "runtime elapsed 5884s; host elapsed 5884s; health ok"
+    },
+    {
+      "id": "active_usage_periods",
+      "status": "PARTIAL",
+      "note": "request-activity proxy: 1012 active minutes / 1 periods in 24h (current 1012m); 57 auth-session records in last 15m. Human usage NOT proven; not qualification time."
+    },
+    {
+      "id": "agent_execution_reliability",
+      "status": "NOT_EXERCISED",
+      "note": "0 prompt_runs, 0 agent_events, 0 agent_assignments; no execution outcome to assess"
+    },
+    {
+      "id": "agent_recovery",
+      "status": "NOT_EXERCISED",
+      "note": "0 prompt_runs/retries; no recovery outcome exists to assess"
+    },
+    {
+      "id": "session_recovery",
+      "status": "UNAVAILABLE",
+      "note": "No dedicated session-recovery telemetry; sessions=0, conversations=0 (not recovery evidence). Auth-session churn is not session recovery."
+    },
+    {
+      "id": "queue_persistence",
+      "status": "NOT_EXERCISED",
+      "note": "0 prompt_runs and 0 schedule_runs; queue persistence not exercised"
+    },
+    {
+      "id": "goal_persistence",
+      "status": "NOT_EXERCISED",
+      "note": "0 goals recorded; goal persistence not exercised; this is not a success"
+    },
+    {
+      "id": "application_crashes",
+      "status": "PARTIAL",
+      "note": "0 candidate DiagnosticReports since process start; absence from heuristic scan is not proof; compare process IDs/uptime across samples for restarts"
+    },
+    {
+      "id": "memory_consumption",
+      "status": "OBSERVED",
+      "note": "host RSS=84606976 B, runtime RSS=94306304 B, sum=178913280 B (shared pages may double-count)"
+    },
+    {
+      "id": "cpu_consumption",
+      "status": "OBSERVED",
+      "note": "host cpuSeconds=12.42, runtime cpuSeconds=9.05; ps %cpu host=0, runtime=0.2; interval deltas appear from the second sample"
+    },
+    {
+      "id": "disk_consumption",
+      "status": "OBSERVED",
+      "note": "volume used=95.64% (921001132032B/994610155520B), available=41985187840B; dataDir=14983168B, evidenceDir=45056B"
+    },
+    {
+      "id": "worktree_growth",
+      "status": "PARTIAL",
+      "note": "registeredWorktrees=741, .worktrees entries=738; count growth only, worktree bytes not measured"
+    },
+    {
+      "id": "model_routing_failures",
+      "status": "NOT_EXERCISED",
+      "note": "0 routing_decisions; no routing outcome to assess"
+    },
+    {
+      "id": "device_connectivity",
+      "status": "NOT_EXERCISED",
+      "note": "0 paired devices and 0 heartbeats; connectivity not exercised"
+    },
+    {
+      "id": "remote_execution_reliability",
+      "status": "NOT_EXERCISED",
+      "note": "0 remote_sessions, 0 agent_assignments, 0 devices; no remote execution outcome to assess"
+    },
+    {
+      "id": "approval_enforcement",
+      "status": "NOT_EXERCISED",
+      "note": "0 approvals, 0 permission_events, 0 goal_approvals; enforcement not exercised"
+    },
+    {
+      "id": "recovery_drill_outcomes",
+      "status": "NOT_EXERCISED",
+      "note": "0 recovery_tests rows; no recovery drill outcome recorded"
+    },
+    {
+      "id": "data_integrity",
+      "status": "OBSERVED",
+      "note": "PRAGMA integrity_check=ok; foreignKeyViolationRows=0; structural SQLite checks only, not logical or restore integrity"
+    },
+    {
+      "id": "security_incidents",
+      "status": "UNAVAILABLE",
+      "note": "observedIncidentCount=0 from available telemetry; no dedicated incident feed/classifier, so 0 observed is not a clean bill"
+    }
+  ],
+  "attentionSignals": [
+    {
+      "id": "disk_used_percent_high",
+      "value": 95.64,
+      "availableBytes": 41985187840,
+      "thresholdPercent": 90
+    }
+  ],
+  "committedEvidence": {
+    "report": "docs/implementation/workstreams/d03-operational-observation-start.md",
+    "collector": "scripts/local/operational-observation.mjs",
+    "thisFile": "reports/evidence/d03-operational-observation-baseline-2026-12-25.json"
+  },
+  "limits": [
+    "Development observation only. Formal 14-day release-candidate qualification has not started and remains 0 days.",
+    "Dev 0.1.0 (301) at sourceCommit 1e87ea34209ec01ed5470bbb586fbc1c61597ed2 is not a frozen release candidate.",
+    "Zero-row operational tables mean NOT_EXERCISED, never PASS for agent reliability, recovery, approval enforcement, routing or devices.",
+    "Active usage is only a request-activity proxy; human usage is not proven.",
+    "Security incidents observed = 0, but no dedicated incident feed exists; absence is not assurance.",
+    "Worktree byte size is not measured; only registered count and directory-entry count growth are tracked."
+  ]
+}
