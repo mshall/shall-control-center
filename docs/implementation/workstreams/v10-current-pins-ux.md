@@ -796,3 +796,20 @@ Guard on the committed tree: `node scripts/branding/check-legacy-branding.mjs --
 3,604 files listed / 2,533 scanned, 3,921 findings all allowlisted (0 unallowed), 466 allowlist
 entries all matched, 0 unused/errors/expired. Verification: R01 manifest test 6/6; local
 pipeline+workflow+ledger+r01 57 · 56 pass · 0 fail · 1 skip. No residual failures; no push.
+
+## 21. Blocking branding guard L0 pin check at 17021080
+
+Head 17021080 = main 7193a20e + w726 blocking branding guard L0 (pipeline/test/docs). `scripts/local/pipeline.mjs`
+now treats the legacy-brand guard as a blocking L0 verified check when present (exit 0 passes, exit 1
+unallowed and exit 2 invalid/expired allowlist fail L0); the local pipeline test, `scripts/local/README.md`
+and the brand-guard workstream doc were updated. Product pins are unchanged (app 16,370 / 1,009,957 /
+060ea506…, v3 33,954 / 2,881,098 / 0c1c2b89…, Help 622,215 / cf0573be… semantic 4a83f0ee…, H08 unchanged).
+Validation 638 (615 pass) and audit 380 (374 pass) pass; wave9 pipeline/policy tests pass 31/31.
+
+Guard verification on the committed tree: `node scripts/branding/check-legacy-branding.mjs --json` exit 0
+(3,921 findings / 3,921 allowlisted / 0 unallowed; 466/466 entries matched; 0 errors/expired) and
+`node scripts/local/pipeline.mjs L0` **PASSED (verified), exit 0** — the blocking `branding-guard` step
+PASSED with 3921 findings / 3921 allowlisted / 0 unallowed; 466 entries, 0 errors, 0 expired; all
+syntax/manifest/workflow-trigger/secret-scan/branding-guard verified checks passed. Evidence scan:
+only R01 still had old hashes for the four wave9-changed files; R01 was regenerated once after this
+doc commit. No residual failures; no push.

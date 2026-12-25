@@ -1,10 +1,11 @@
 # VANTHOR-BRAND-GUARD — automated legacy-brand regression guard
 
-> **Status:** BUILT (committed locally) · FIXTURE_TESTED (guard 7/7, local pipeline 17/17) · **baseline NOT clean**
+> **Status:** BUILT (committed locally) · FIXTURE_TESTED (guard 7/7, local pipeline 19/19) · **L0 blocking gate active** (guard exit 0: 3,921 findings, all reviewed allowlisted, 0 unallowed)
 > **Scope:** `scripts/branding/check-legacy-branding.mjs`, `scripts/branding/allowlist.json`, `apps/local-runtime/test/vanthor-brand-guard.test.js`, this record; integration edits only in `scripts/local/pipeline.mjs` and `apps/local-runtime/test/v10-local-pipeline.test.js`.
 > **Isolation:** local-only; no push, PR, merge, fetch, GitHub call, Kiorly, network, credentials, Keychain, live data, deploy or spend. Base `ceec52326149c96ffb39345fc14c515e673fa40d`, branch `swarm/vanthor-brand-guard`, worktree `.worktrees/worker-707-brand-guard`.
 > **Headline:** a dependency-free local guard now detects the retired product identity in tracked text files, requires reviewed exact-path exceptions, and reports the real baseline — **4060 findings in 527 files: 4024 unallowed, 36 allowlisted**. The guard exits 1 on this repository; migration is intentionally incomplete and no broad allowlist was added.
 > **Follow-up (2026-12-25):** `VANTHOR-HISTORICAL-ALLOWLIST` added 198 reviewed historical-evidence entries (BG-003..BG-200) under [vanthor-historical-allowlist-policy.md](./vanthor-historical-allowlist-policy.md). `VANTHOR-TESTS-COMPAT` added reviewed test-only `compatibility-fixture` entries (153 originally BG-201..BG-353; after the w722/w723 sync at lead head 592ee201: 154 entries BG-201..BG-354; after the w724 sync at lead head c47ff84c: 155 entries BG-201..BG-355) and migrated 18 test files to canonical Vanthor copy under [vanthor-tests-compat.md](./vanthor-tests-compat.md), leaving 0 unallowed findings under `apps/**/test` + `packages/**/test`. Current guard result after VANTHOR-BASELINE-ALLOWLIST at lead head 26c05f7f: **exit 0**, 3,921 findings — 3,921 allowlisted (466 entries: historical-evidence 224, migration 86, compatibility-fixture 155, guard-self-test 1), **0 unallowed in 0 files**; 0 errors, 0 unused. The baseline below is the original build snapshot and is superseded for counts.
+> **Follow-up (2026-12-25) — VANTHOR-GUARD-BLOCKING:** the guard is now an enforced **blocking L0 gate** whenever `scripts/branding/check-legacy-branding.mjs` is present in the candidate checkout (the production repository). Guard exit 0 → verified L0 pass; exit 1 (unallowed findings) and exit 2 (invalid/expired allowlist) → blocking L0 failure. Minimal fixture repositories without the guard keep the non-blocking, never-verified skip. See "Local pipeline integration — blocking L0 gate" below.
 
 ## What was added
 
@@ -14,8 +15,8 @@
 | `scripts/branding/allowlist.json` | NEW | Only reviewed, exact-path exceptions (self-artifacts needed by this workstream); schema `shall.legacy-branding-allowlist.v1`. |
 | `apps/local-runtime/test/vanthor-brand-guard.test.js` | NEW | 7 offline temp-directory tests: all six variants, false-positive boundaries, reviewed exception categories, broad-wildcard rejection, metadata/expiry fail-closed, tracked-only scan, binary/symlink/walk safety, deterministic JSON. |
 | `docs/implementation/workstreams/vanthor-brand-guard.md` | NEW | This evidence and policy record. |
-| `scripts/local/pipeline.mjs` | integration only | L0 runs the guard when present as an **advisory, report-only** step (`branding-guard`); no L0–L4 definition or required security gate was changed. |
-| `apps/local-runtime/test/v10-local-pipeline.test.js` | integration only | One test: advisory findings do not fail L0, a clean fixture reports clean, and the step never joins `verifiedChecks`. |
+| `scripts/local/pipeline.mjs` | integration only | L0 runs the guard when present as a **blocking** step (`branding-guard`): exit 0 passes into `verifiedChecks`, exit 1/2 fail through `failures` and populate `report.brandGuard`; no L0–L4 definition or other required gate was changed. |
+| `apps/local-runtime/test/v10-local-pipeline.test.js` | integration only | Three tests: unallowed fixture findings fail L0; a reviewed allowlist entry makes guard exit 0 and passes L0; expired/malformed allowlist (exit 2) fails L0; a fixture without the guard keeps the non-blocking skip. |
 
 No generated brand assets, UI source, other workstream docs, pins, R01, ledger or package manifest were edited.
 
@@ -84,12 +85,18 @@ node scripts/branding/check-legacy-branding.mjs --root <dir> --allowlist <path>
 
 JSON top-level: `schema` (`shall.legacy-branding-guard.v1`), `scan` (`source`, `trackedOnly`, `listed`, `scanned`, `skipped`), `summary` (counts, `variants`, `allowlistedByVariant`, allowlist totals/categories), `allowlist` (`path`, `sha256`, counts, unused ids, errors), `findings` (`path`, 1-based `line`/`column`, `variant`, `match`, `allowlisted`, `allowlistId`), `errors`. Findings are sorted by path, line, column, variant, match; keys are constructed in fixed order; output contains no clock timestamp and no absolute root path. A repeated run and a second identical temp tree were byte-identical in tests. `--json` includes all findings (not a sample).
 
-## Local pipeline integration — additive and advisory only
+## Local pipeline integration — blocking L0 gate (VANTHOR-GUARD-BLOCKING)
 
-- **Stage:** L0 (the cheap fast stage), step id `branding-guard`, after secret-scan/privacy-scan and before lint/type detection. It runs only when `scripts/branding/check-legacy-branding.mjs` exists; existing fixture repositories without it get a non-blocking skip, preserving current behavior.
-- **Advisory contract:** the step has `advisory: true`; it never enters `verifiedChecks`; findings set step status `reported` (never `failed`) and populate `report.brandGuard` and `report.advisory`. L0 exit/status is unchanged by guard findings, proven by temp-fixture test (1 unallowed finding, L0 exit 0/passed; after reviewed fixture entry, `report.brandGuard.status = "clean"` and still not verified). No L0–L4 definition, required gate or security wrapper was altered.
-- **Why advisory now:** there are thousands of legacy occurrences; making this a new blocking gate before migration would make every L0 fail. Strict enforcement exists today via the standalone `--check`. Promoting the L0 step to blocking is intentionally left out and must wait for the baseline to be drained.
-- **Failure visibility:** a config error on the real repo would set the step to `reported` with `report.brandGuard.status = "error"` and exit code 2 in the command record (still advisory exit semantics). It is never labelled clean.
+- **Stage:** L0 (the cheap fast stage), step id `branding-guard`, after secret-scan/privacy-scan and before lint/type detection. It runs whenever the candidate checkout ships `scripts/branding/check-legacy-branding.mjs` (the production repository does).
+- **Blocking contract (enforced since VANTHOR-GUARD-BLOCKING):** the step is a normal, non-advisory L0 check. It is no longer in `report.advisory`; its command record has `advisory: false`.
+  - guard exit `0` (no unallowed findings; reviewed allowlisted findings may remain) → step `passed`, `branding-guard` enters `verifiedChecks`, `report.brandGuard` has `blocking: true`, `status: "clean"`.
+  - guard exit `1` (unallowed findings) → step `failed`, a `report.failures` entry `{ stepId: "branding-guard", exitCode: 1, message: "<n> unallowed legacy-brand finding(s) remain; blocking" }`, L0 exits `1`.
+  - guard exit `2` (invalid, expired or unreadable allowlist) → step `failed`, the same blocking failure with exit code `2`, `report.brandGuard.status = "error"` with `allowlistErrors` / `expiredEntries` exposed; L0 exits `1`.
+  - any other non-zero exit (spawn error, crash, missing JSON) is also a blocking `failed` step with an explicit message.
+- **Machine fields:** `report.brandGuard` exists on every L0 report: `{ blocking, status, exitCode, schema, findings, allowlisted, unallowed, filesScanned, allowlistEntries, allowlistUnusedEntries, allowlistErrors, expiredEntries }`. `status` is `clean | findings | error | unavailable | skipped`. The same counts are on the `branding-guard` step.
+- **Missing guard (minimal/external fixture repositories):** no guard file → no step, `report.brandGuard = { blocking: false, status: "skipped", ... }`, and a non-blocking `skips` entry (`blocking: false`). It is never in `verifiedChecks` and never counted as verified. The production repository ships the guard, so its L0 is blocking; the skip path exists only for minimal fixtures.
+- **Read-only/offline:** the same `node scripts/branding/check-legacy-branding.mjs --json` command; no network, credentials, Keychain, interactive prompt or live data. The guard only reads tracked files and validates the allowlist.
+- **No other gates changed:** L0 syntax/manifest/workflow/secret/privacy checks and L1–L4 definitions, flags and exit semantics are untouched; the privacy scan stays advisory. `--no-privacy` never skips the brand guard.
 - No `package.json` npm script was added (not in granted ownership); invoke the script directly or via the L0 step.
 
 ## Baseline (honest, NOT clean)
@@ -173,12 +180,14 @@ Combined run of both focused test files: **24 tests, 24 pass, 0 fail**. The base
 
 ## Residual / explicit non-claims
 
+> **Historical snapshot (initial build).** The counts in this section predate the reviewed baseline allowlist; the current ledger is in the follow-up sections below.
+
 - **Not migrated:** 4024 unallowed legacy-brand occurrences remain; the guard is not clean and no claim of brand completion is made.
 - **No abbreviation rule:** `SCC` and bare `Shall` are deliberately not flagged; see boundaries above.
 - **Text-only and tracked-only:** binary assets and untracked files are outside scope; skipped counts are reported. The non-git fallback walk is for synthetic fixtures only (`trackedOnly:false`).
 - **Exception scope:** an allowlist entry is exact-file (+ optional variant shape), not line-range scoped; reviewers must prefer migration and should never allowlist a whole large file to hide partial migration.
 - **No auto-fix**, no baseline write, no CI workflow change, no push/PR/merge, no network/credentials/Keychain/live data/deploy/spend.
-- Promotion of the advisory L0 step to a blocking gate is intentionally deferred until the baseline is drained; `--check` is the strict local gate available now.
+- Promotion of the L0 step to a blocking gate was deferred at that point until the baseline was drained; it is now done by VANTHOR-GUARD-BLOCKING (below). `--check` remains the standalone strict gate.
 
 ## Follow-up — VANTHOR-HISTORICAL-ALLOWLIST (2026-12-25)
 
@@ -233,3 +242,40 @@ Test-suite compatibility pass recorded in [vanthor-tests-compat.md](./vanthor-te
 - Guard now exits **0**: 3,921 findings — 3,921 allowlisted, 0 unallowed, 0 files with unallowed findings; 466 entries matched; 0 unused/errors/expired. Categories: historical-evidence 224, migration 86, compatibility-fixture 155, guard-self-test 1.
 - Policy tests updated: zero-unallowed baseline, baseline block BG-356..BG-466 sorted/contiguous with 85 migration + 26 historical-evidence, original 198 historical block unchanged; allowlist raw text self-scans clean (the one stable bundle launcher path is JSON-escaped in its reviewed path field).
 - Focused verification: guard 7/7, historical policy 5/5, tests-compat policy 7/7, docs identity 9/9 → 28/28. No product source/guidance edit was required; no pin/R01/evidence change.
+
+## Follow-up — VANTHOR-GUARD-BLOCKING (2026-12-25)
+
+Local-only promotion of the existing guard to a blocking L0 gate after VANTHOR-BASELINE-ALLOWLIST made the repository guard exit 0. No guard or allowlist policy was weakened or edited; the allowlist still has 466 reviewed exact-file entries.
+
+| Path | Change |
+|---|---|
+| `scripts/local/pipeline.mjs` | L0 `branding-guard` step is now a normal blocking step (no `advisory: true`); blocking failures/messages, `brandGuard` JSON fields, human summary line, L0 level description updated. |
+| `apps/local-runtime/test/v10-local-pipeline.test.js` | Advisory test replaced by three blocking tests (unallowed findings fail; reviewed allowlist passes and joins `verifiedChecks`; expired + malformed allowlist fail; missing guard fixture stays a non-blocking skip). |
+| `scripts/local/README.md` | L0 contract, JSON `brandGuard` fields and human-summary semantics updated. |
+| `docs/implementation/workstreams/vanthor-brand-guard.md` | This record. |
+
+- **Unchanged:** `scripts/branding/check-legacy-branding.mjs`, `scripts/branding/allowlist.json`, all L0 syntax/manifest/workflow/secret/privacy checks and L1–L4 definitions/flags; `--no-privacy` never skips the brand guard.
+- **Branch/base:** `swarm/vanthor-guard-blocking` in `.worktrees/worker-726-guard-blocking` from `7193a20e92e5b53e88d611ae68921845e27d405a`; local commit only (no push/PR/merge/fetch).
+
+Verification on the worktree:
+
+```bash
+node --test apps/local-runtime/test/v10-local-pipeline.test.js apps/local-runtime/test/vanthor-brand-guard.test.js
+# 26 tests, 26 pass, 0 fail (19 pipeline + 7 guard)
+
+node scripts/local/pipeline.mjs L0 --json --no-privacy
+# exit 0 · status passed · verified true · failures []
+# verifiedChecks includes branding-guard and secret-scan; advisory []
+# brandGuard = { blocking:true, status:"clean", exitCode:0, schema:"shall.legacy-branding-guard.v1",
+#   findings:3921, allowlisted:3921, unallowed:0, filesScanned:2533,
+#   allowlistEntries:466, allowlistUnusedEntries:0, allowlistErrors:0, expiredEntries:0 }
+# branding-guard step: status passed, exitCode 0, blocking true; command record advisory false
+
+node scripts/secret-scan.mjs
+# secret scan passed: 2531 tracked text files, 0 findings (current tree only); exit 0
+
+git diff --check
+# exit 0
+```
+
+Fixture coverage (synthetic temp repos, no network/live data): unallowed legacy string → guard exit 1 → L0 exit 1, `failures[].stepId = "branding-guard"` and `report.brandGuard.status = "findings"` (1 finding / 0 allowlisted / 1 unallowed); reviewed exact-file allowlist entry → guard exit 0 → L0 exit 0 and `branding-guard` in `verifiedChecks` (1 finding / 1 allowlisted / 0 unallowed); expired allowlist and malformed allowlist JSON → guard exit 2 → L0 exit 1, `brandGuard.status = "error"`; fixture without the guard → non-blocking `skips` entry, `brandGuard.status = "skipped"`, never in `verifiedChecks`.
