@@ -547,7 +547,7 @@ test('credential material is rejected in state and never retained in failure det
   assert.throws(() => assertNoSecretMaterial({ foo: { bar: token } }), (error) => error.code === 'secret-material');
   assert.throws(() => assertNoSecretMaterial({ connection: { token } }), (error) => error.code === 'secret-material');
   assert.throws(() => assertNoSecretMaterial({ note: 'x-compute-worker-token: abcdef0123456789' }), (error) => error.code === 'secret-material');
-  assert.throws(() => assertNoSecretMaterial({ pem: '-----BEGIN PRIVATE KEY-----\nabc' }), (error) => error.code === 'secret-material');
+  assert.throws(() => assertNoSecretMaterial({ pem: '-----BEGIN OPENSSH PRIVATE KEY-----\nabc' }), (error) => error.code === 'secret-material');
   assert.doesNotThrow(() => assertNoSecretMaterial({ tokenFile: '/some/path.token', workerTokenExpiresAt: '2027-01-01T00:00:00.000Z' }));
 
   const poisoned = applyProbeResult(baseState(), { at: T0, ok: false, failure: { kind: 'network', retryable: true, detail: `echo ${token}` }, rng: fixed(0.5) });

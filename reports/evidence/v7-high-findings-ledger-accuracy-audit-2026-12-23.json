@@ -425,18 +425,18 @@
     },
     {
       "path": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
-      "bytes": 93496,
-      "sha256": "bea136d4d4d14219161791fe616c410e29e976b4b193746d4a55c95e662d8ee4"
+      "bytes": 94557,
+      "sha256": "b4dea965cd3db6447dd28984bd5ccd4a86ca2c00d9197b8ca817241018d28611"
     },
     {
       "path": "reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json",
-      "bytes": 86774,
-      "sha256": "19af6f82d7feca8e8e0cb5f845a0eaa8f0627c78072ed2d3a95d441fb130a17b"
+      "bytes": 87749,
+      "sha256": "70596c86204f0909af97f86a5d77e7254e21f2509af16d9faf5cd8ce9c971c1b"
     },
     {
       "path": "reports/evidence/v10-r05-evidence-chain-validation-2026-12-23.json",
-      "bytes": 110934,
-      "sha256": "57f753d15d67881607f629a4b3eb94b77a2f65ccb45436cd1ad0083d5a126417"
+      "bytes": 112553,
+      "sha256": "b55744906be1b530f8e330c5ded432c8997bfb2bf76b985d9c2f0ac19c1bf4f5"
     },
     {
       "path": "reports/evidence/v10-r02-runtime-manifest-validation-2026-12-23.json",
@@ -465,7 +465,7 @@
     }
   ],
   "newFilesSha256": {
-    "apps/local-runtime/test/v10-high-findings-ledger-validation.test.js": "73748d3275e1718c282b07cc0a7d2ff624510fc1f995cef8cfc8ec9db6bdfbde",
+    "apps/local-runtime/test/v10-high-findings-ledger-validation.test.js": "98d3564babe9d797c6fe34e24fecce3aaf0d7854636a94c97ce335c8a69b3b39",
     "docs/implementation/workstreams/v7-high-findings-ledger-accuracy-audit.md": "77ffa1c65f07fa7ae738518e59113c5d6273e9fdfd9099ad2cf7bd28ecf12ac6",
     "docs/implementation/workstreams/v7-ledger-validation-pins-last.md": "45e23cb49058b1c96b5b85428febaf6115f8732cdbfacb097a1650033dd3ab52",
     "docs/implementation/workstreams/v7-ledger-validation-input-pins-final.md": "c2ab38fd904fd65ca64f279d3ce0a1e1ee052b27ac4e816c6bedb2bc74957247",
@@ -3266,6 +3266,53 @@
         "after": {
           "bytes": 110934,
           "sha256": "57f753d15d67881607f629a4b3eb94b77a2f65ccb45436cd1ad0083d5a126417"
+        }
+      }
+    ],
+    "unchangedInputCount": 8,
+    "doc": "docs/implementation/workstreams/v10-current-pins-ux.md"
+  },
+  "inputPinRefreshW678Final9ec22706": {
+    "task": "CURRENT-PINS-UX",
+    "worker": "w678-current-pins-final-9ec22706",
+    "branch": "swarm/current-validation-pins-ux",
+    "worktree": ".worktrees/worker-678-current-pins",
+    "baseCommit": "9ec22706f9ff78ec4a12e4c272563e225df66b9c",
+    "refreshedAt": "2026-12-25T22:50:00+04:00",
+    "cause": "Integrated head 9ec22706 (w776–w786) moved app.js via w784 to 16407 lines / 1021695 bytes / 61d58149… (was 16407 / 1018785 / 3a2ec0a6) and cascaded through the R05 w417/w436/w480 evidence JSONs after the 3b39769a pins. Ledger MD/JSON/consistency test unchanged (70 rows 66/4/0, 0 flips); the other 8 audit inputs unchanged.",
+    "method": "Minimal current-input pin refresh: updated the 3 changed R05 evidence JSON byte/SHA-256 inputs and added inputPinRefreshW678Final9ec22706. Ledger rows, counts, verdicts and all historical blocks unchanged.",
+    "changedInputs": [
+      {
+        "path": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+        "before": {
+          "bytes": 93496,
+          "sha256": "bea136d4d4d14219161791fe616c410e29e976b4b193746d4a55c95e662d8ee4"
+        },
+        "after": {
+          "bytes": 94557,
+          "sha256": "b4dea965cd3db6447dd28984bd5ccd4a86ca2c00d9197b8ca817241018d28611"
+        }
+      },
+      {
+        "path": "reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json",
+        "before": {
+          "bytes": 86774,
+          "sha256": "19af6f82d7feca8e8e0cb5f845a0eaa8f0627c78072ed2d3a95d441fb130a17b"
+        },
+        "after": {
+          "bytes": 87749,
+          "sha256": "70596c86204f0909af97f86a5d77e7254e21f2509af16d9faf5cd8ce9c971c1b"
+        }
+      },
+      {
+        "path": "reports/evidence/v10-r05-evidence-chain-validation-2026-12-23.json",
+        "before": {
+          "bytes": 110934,
+          "sha256": "57f753d15d67881607f629a4b3eb94b77a2f65ccb45436cd1ad0083d5a126417"
+        },
+        "after": {
+          "bytes": 112553,
+          "sha256": "b55744906be1b530f8e330c5ded432c8997bfb2bf76b985d9c2f0ac19c1bf4f5"
         }
       }
     ],

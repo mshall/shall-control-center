@@ -1689,3 +1689,52 @@ Allowlist and tests were not altered for this. Audit: 380 tests · 373 pass · 1
 
 All pin/Help/validation suites pass. The single residual failure is the pre-existing dependency
 change caught by the independent rebrand security audit above. No push.
+
+## 44. 9ec22706 MASTER DIRECTIVE final integration — app.js w784, w778 design-token single source, allowlist BG-486..503
+
+Head 9ec22706 = 3b39769a ancestry + w776 IMM-02, w777 IMM-03, w778 brand tokens, w779
+provisioning, w780 local AI docs, w781 CI gate, w782 global admission, w783 connectivity, w784
+IMM-02 hooks and w786 remote worker. Final actual pins:
+- **app.js -> 16,407 lines / 1,021,695 bytes / `61d58149b5dcf24aa53bdec107389d2b4c9e023e1ec72ab0424bf923373458b1`**
+  (was 16,407 / 1,018,785 / 3a2ec0a6…; w784 changed bytes/sha only)
+- v3-client unchanged 35,363 / 2,973,343 / bcb37fbc…
+- **v3-style.css -> 2,481 lines / 203,802 bytes / `5b331da713cdaa97b33a6297676ed7e6f4d0fb448caee91b6b2d124866a2bcef`**
+  (was 2,512 / 205,083 / b4a40f98…) after w778 single-source design tokens removed the duplicated
+  palette override; generated bridge is now `09737c8619cad20f4d87e4b3e86bbb8d02a818807d942e7659148504c3a87b19`,
+  prefix `9b77c0401d9eb42d81fea8546c4bc8e942388da5e1be9c15fdf22f97536247ea`, raw hex 143 / custom
+  properties 286 (back to base). Help source 624,421 / 0258c2a9… semantic d6a55877… and shell
+  199,742 / c6846d53… unchanged.
+
+Refresh: app bytes/sha across six tests and R05 w417/w434/w436/w480/w560/w570/w573 +
+HISTORICAL_PINS via `reconciledByW678Final9ec22706`; ledger `inputPinRefreshW678Final9ec22706`
+chain extended; build-observation underTest appJsSha256/appJsBytes 1021695, graph digest and v146
+domHooks.appJs updated. UX independent audit token bridge/prefix hashes and raw-hex/custom-property
+baselines refreshed to the w778 single-source state. The secret scanner flagged a synthetic
+private-key literal in the new `remoteWorkerState.test.js`; switched it to the existing
+secret-scan-allowlisted synthetic `BEGIN OPENSSH PRIVATE KEY` fixture (test still requires
+`secret-material` rejection; no rule weakened).
+
+Allowlist: added reviewed exact-path entries **BG-486..BG-503** (18 files: 3 compatibility fixtures,
+5 migration guides/scripts, 10 dated evidence files) for 27 new technical path occurrences; guard
+now exit 0 (4,033 findings / 4,033 allowlisted / 0 unallowed / 503 entries / 0 errors).
+Allowlist policy tests updated legitimately: compatibility count 156→159, capability-gap filters
+bounded to BG-479..485 and new block assertions added for BG-486..503 (same batch checks). No
+allowlist edit excludes a test; fixture count grows by 3 real new test files.
+
+### Verification at 9ec22706 + pins (targeted, keychain-free)
+
+| Check | Result |
+|---|---:|
+| Broad `*validation*.test.js` | 638 tests · 615 pass · 0 fail · 23 skip |
+| `*independent*` + `*audit*` | 380 tests · 374 pass · 0 fail · 6 skip |
+| Help + H08 + H03 | 170 tests · 162 pass · 0 fail · 8 skip |
+| 9ec22706-range changed tests (57 files) | 491 tests · 483 pass · 0 fail · 8 skip |
+| UX | 96 tests · 91 pass · 0 fail · 5 skip |
+| R05 | 108 tests · 105 pass · 0 fail · 3 skip |
+| R02 | 216 tests · 201 pass · 0 fail · 15 skip |
+| R03 | 34 tests · 34 pass · 0 fail |
+| pwr/stop-control/p012/a1-06 group | 204 tests · 187 pass · 0 fail · 17 skip |
+| allowlist policy + new BG-486..503 block | 20 tests · 20 pass |
+| legacy-brand guard | exit 0 · 4,033 findings all allowlisted · 503 entries |
+
+No residual failures. R01 regenerated once from this candidate. No push.

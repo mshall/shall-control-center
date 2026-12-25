@@ -119,7 +119,10 @@ test('the disk-pressure audit historical-evidence entries are dated docs and rep
 });
 
 test('the capability-gap audit historical-evidence block is dated docs records from 2026-12-25', () => {
-  const capabilityGap = historical.filter((entry) => Number(entry.id.split('-')[1]) >= 479);
+  const capabilityGap = historical.filter((entry) => {
+    const n = Number(entry.id.split('-')[1]);
+    return n >= 479 && n <= 485;
+  });
   assert.equal(capabilityGap.length, 7);
   assert.deepEqual(
     capabilityGap.map((entry) => entry.id),
@@ -172,5 +175,20 @@ test('all reports evidence and reviewed historical records are covered by their 
     const findings = report.findings.filter((finding) => finding.path === filePath);
     assert.ok(findings.length > 0, `${filePath} expected to remain covered as a historical record`);
     assert.ok(findings.every((finding) => finding.allowlisted && finding.allowlistId === entry.id), filePath);
+  }
+});
+
+
+test('the 9ec22706 integration historical-evidence block is BG-491..BG-500 dated reports records from 2026-12-25', () => {
+  const finalIntegration = historical.filter((entry) => Number(entry.id.split('-')[1]) >= 486);
+  assert.equal(finalIntegration.length, 10);
+  assert.deepEqual(finalIntegration.map((entry) => entry.id), finalIntegration.map((_, index) => `BG-${String(491 + index)}`));
+  assert.deepEqual(
+    finalIntegration.map((entry) => entry.path),
+    [...finalIntegration.map((entry) => entry.path)].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)),
+  );
+  for (const entry of finalIntegration) {
+    assert.ok(entry.path.startsWith('reports/evidence/'), entry.id);
+    assert.equal(entry.category, 'historical-evidence', entry.id);
   }
 });

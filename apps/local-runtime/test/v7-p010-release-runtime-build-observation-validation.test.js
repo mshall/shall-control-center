@@ -37,8 +37,8 @@ process.env.SHALL_V7_RELEASE_EVIDENCE_GATE_MODE = 'compat';
 // SW-617/R05 current-validation pin refresh at base 0c113267: SW-614's Help
 // v1.4.3 sync changed app.js to 1003465 bytes / 16407 lines.
 // SW-627 re-pinned app.js to 1003917 bytes / 16407 lines (w620 PWR route wiring).
-// W678Final re-pinned the current app.js to 1018785 bytes / 16407 lines, SHA-256
-// 3a2ec0a60b179af7a1a796546cdcb080282683003428ccbcd4568f5b92d5df94 (W683-F1).
+// W678Final re-pinned the current app.js to 1021695 bytes / 16407 lines, SHA-256
+// 61d58149b5dcf24aa53bdec107389d2b4c9e023e1ec72ab0424bf923373458b1 (W683-F1).
 // The static-scope assertion pins those current bytes/lines; the 14 tests,
 // findings and verdict are unchanged.
 
@@ -1081,10 +1081,10 @@ test('W554 static scope: helper is read-only (fs read + path only), route import
   const appSource = readFileSync(path.join(HERE, '../src/app.js'), 'utf8');
   const appLines = appSource.split('\n').length - (appSource.endsWith('\n') ? 1 : 0);
   assert.equal(appLines, 16407, 'app.js stays exactly at its 16407-line base');
-  assert.equal(Buffer.byteLength(appSource, 'utf8'), 1018785,
-    'app.js bytes are the W678Final current pin 1018785');
+  assert.equal(Buffer.byteLength(appSource, 'utf8'), 1021695,
+    'app.js bytes are the W678Final current pin 1021695');
   assert.equal(createHash('sha256').update(appSource).digest('hex'),
-    '3a2ec0a60b179af7a1a796546cdcb080282683003428ccbcd4568f5b92d5df94',
+    '61d58149b5dcf24aa53bdec107389d2b4c9e023e1ec72ab0424bf923373458b1',
     'app.js SHA-256 is the W678Final current pin');
   assert.equal((appSource.match(/registerReleaseRoute\(app/g) ?? []).length, 1);
   assert.equal((appSource.match(/runtimeBuildInfo/g) ?? []).length, 2, 'one createApp option + one pass-through');
