@@ -795,7 +795,20 @@ test('SW-351 H04/H08 live — remaining hooks render, disabled ? uses the .disab
       if (levels.filter((l) => l === 1).length !== 1) issues.push('h1-count:' + levels.filter((l) => l === 1).length);
       if (levels[0] !== 1) issues.push('first:' + levels[0]);
       for (let i = 1; i < levels.length; i += 1) if (levels[i] > levels[i - 1] + 1) issues.push(`skip:${levels[i - 1]}->${levels[i]}`);
-      const parse = (s) => (s.match(/[\d.]+/g) || []).map(Number).slice(0, 3);
+      // W761-F1: color-mix() and the Vanthor surface-2 token compute to the
+      // CSS Color 4 `color(srgb 0..1 0..1 0..1)` form; read its 0..1 channels
+      // as 0..255 so the contrast math measures the real colours (previously
+      // those numbers were read as 0..255, reporting a bogus ratio ~1 after
+      // the light badge-ink fix).
+      const parse = (s) => {
+        const str = String(s || '');
+        const m = str.match(/color\(srgb\s+([^)]+)\)/);
+        if (m) {
+          const parts = m[1].split(/[ /]+/).filter(Boolean).map(Number);
+          if (parts.length >= 3) return parts.slice(0, 3).map((v) => v * 255);
+        }
+        return (str.match(/[\d.]+/g) || []).map(Number).slice(0, 3);
+      };
       const lin = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
       const lum = (rgb) => 0.2126 * lin(rgb[0]) + 0.7152 * lin(rgb[1]) + 0.0722 * lin(rgb[2]);
       const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };

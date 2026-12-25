@@ -2478,3 +2478,35 @@ html[dir="rtl"] .settings-switch.is-on .settings-switch-thumb { transform: trans
   #v3-header #v3-help-open-header,
   #v3-header .topbar-controls .help-q { display: none; }
 }
+
+/* ==========================================================================
+   W761-F1 — Vanthor light status-chip ink.
+   The approved Vanthor Platinum light surface is darker than the original
+   warm-white surface, so a 10% signal tint plus the raw signal ink fell below
+   WCAG AA 4.5:1 for small chip text (badge.green 4.22, badge.orange 4.01,
+   help honesty chips 3.3-3.6, blue/red on surface-2). Keep the approved
+   tokens, the tinted surface and the signal hue; only deepen the light-theme
+   chip ink locally by mixing it with the theme text ink. Dark, midnight and
+   high-contrast already pass and keep the raw signal inks. No new custom
+   properties and no literal colours are introduced here.
+   ========================================================================== */
+:root:not([data-theme="dark"]):not([data-theme="midnight"]):not([data-theme="high-contrast"]) :is(
+  .badge.green,
+  .help-honesty-chip.ok,
+  .ph-state--ok,
+  .plugin-connection-badge--connected
+) { color: color-mix(in srgb, var(--green) 70%, var(--shall-color-text)); }
+:root:not([data-theme="dark"]):not([data-theme="midnight"]):not([data-theme="high-contrast"]) :is(
+  .badge.red,
+  .ph-state--bad,
+  .plugin-connection-badge--reconnect
+) { color: color-mix(in srgb, var(--red) 70%, var(--shall-color-text)); }
+:root:not([data-theme="dark"]):not([data-theme="midnight"]):not([data-theme="high-contrast"]) :is(
+  .badge.orange,
+  .help-honesty-chip.warn,
+  .ph-state--warn,
+  .plugin-connection-badge--limited
+) { color: color-mix(in srgb, var(--orange) 70%, var(--shall-color-text)); }
+:root:not([data-theme="dark"]):not([data-theme="midnight"]):not([data-theme="high-contrast"]) :is(
+  .badge.blue
+) { color: color-mix(in srgb, var(--blue) 70%, var(--shall-color-text)); }

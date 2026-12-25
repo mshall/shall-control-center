@@ -201,6 +201,13 @@ function createHarness(options = {}) {
   const api = context.__sidebar;
   api.state.auth.blocked = false;
   api.state.auth.locked = false;
+  // W761-F2: the account-security loader now reads only after a verified
+  // signed-in owner session exists (local/legacy/pending must not call the
+  // owner-only route). This harness exercises the real owner path, so give it
+  // the same positive /auth/status + /auth/me outcome the browser has.
+  api.state.auth.phase = 'signed_in';
+  api.state.auth.configured = true;
+  api.state.auth.user = { name: 'Owner', email: 'owner@shall.test', method: 'google', isInstanceOwner: true };
   api.ensureShellNavigation();
   api.ensureAccountUi();
   api.ensureQueueUi();
@@ -348,7 +355,10 @@ test('SW-592 UI: Account security card renders accessible owner-only copy with N
   const settingsHtml = h.document.getElementById('v3-view').innerHTML;
   assert.ok(settingsHtml.includes('id="v3-settings-account-security"'), 'renderSettings renders the account security card');
   assert.ok(settingsHtml.includes('id="v3-account-security-body"'));
-  assert.deepEqual(h.fetchCalls, [], 'rendering Settings does not call account security');
+  // A signed-in owner also loads the unrelated account-migration status on
+  // render (W761-F2 harness uses the real signed-in phase), so scope this to
+  // the account-security routes: rendering Settings must not read them.
+  assert.deepEqual(securityRequests(h), [], 'rendering Settings does not call account security');
 
   // Only the loader issues a GET; it never post anything.
   server.setView(statusPayload());
