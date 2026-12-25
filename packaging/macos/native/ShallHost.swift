@@ -680,6 +680,131 @@ private extension NSToolbarItem.Identifier {
     static let shallOpenProject = NSToolbarItem.Identifier(rawValue: "shall.workspace.openProjectInNewWindow")
 }
 
+/// Read-only build metadata for the native About panel.
+///
+/// The only source is the installed bundle's Contents/Resources/package-info.json
+/// (written by scripts/package-macos-dmg.sh). Missing, unreadable or malformed
+/// metadata makes `installed(in:)` return nil so the caller can show the stock
+/// AppKit About panel. Nothing here uses the network, starts a process or writes
+/// to disk.
+private struct AboutPackageInfo: Equatable {
+    let appName: String?
+    let product: String?
+    let version: String?
+    let build: String?
+    let sourceCommit: String?
+    let sourceBranch: String?
+    let channel: String?
+
+    static let metadataResource = "package-info"
+    static let metadataExtension = "json"
+    static let maximumMetadataBytes = 256 * 1024
+
+    static func installed(in bundle: Bundle = .main) -> AboutPackageInfo? {
+        guard let url = bundle.url(forResource: metadataResource, withExtension: metadataExtension) else { return nil }
+        return load(from: url)
+    }
+
+    static func load(from url: URL) -> AboutPackageInfo? {
+        guard let data = try? Data(contentsOf: url),
+              !data.isEmpty,
+              data.count <= maximumMetadataBytes,
+              let object = try? JSONSerialization.jsonObject(with: data, options: []),
+              let dictionary = object as? [String: Any] else { return nil }
+        let rawCommit = text(dictionary["sourceCommit"], maximum: 64)?.lowercased()
+        let commit: String?
+        if let rawCommit, rawCommit.range(of: "^[0-9a-f]{7,64}$", options: .regularExpression) != nil {
+            commit = rawCommit
+        } else {
+            commit = nil
+        }
+        return AboutPackageInfo(
+            appName: text(dictionary["appName"], maximum: 80),
+            product: text(dictionary["product"], maximum: 80),
+            version: text(dictionary["version"], maximum: 64),
+            build: text(dictionary["build"], maximum: 32),
+            sourceCommit: commit,
+            sourceBranch: text(dictionary["sourceBranch"], maximum: 200),
+            channel: text(dictionary["channel"], maximum: 32)
+        )
+    }
+
+    private static func text(_ raw: Any?, maximum: Int) -> String? {
+        let value: String
+        if let string = raw as? String {
+            value = string
+        } else if let number = raw as? NSNumber {
+            value = number.stringValue
+        } else {
+            return nil
+        }
+        let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+        return String(trimmed.prefix(maximum))
+    }
+
+    var shortCommit: String? {
+        guard let sourceCommit, sourceCommit.count >= 7 else { return nil }
+        return String(sourceCommit.prefix(8))
+    }
+}
+
+/// Pure About panel content shared by the menu action and the read-only
+/// `--about-info` diagnostic. Fields missing from package-info.json fall back
+/// to the bundle Info.plist.
+private struct AboutPresentation {
+    let appName: String
+    let version: String
+    let build: String
+    let product: String?
+    let sourceCommit: String?
+    let shortCommit: String?
+    let sourceBranch: String?
+    let channel: String?
+
+    init?(info: AboutPackageInfo?, bundle: Bundle = .main) {
+        guard let info else { return nil }
+        func bundleString(_ key: String) -> String? {
+            guard let raw = bundle.object(forInfoDictionaryKey: key) as? String else { return nil }
+            let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            return trimmed.isEmpty ? nil : trimmed
+        }
+        let fallbackName = bundleString("CFBundleDisplayName") ?? bundleString("CFBundleName") ?? ProcessInfo.processInfo.processName
+        appName = info.appName ?? fallbackName
+        version = info.version ?? bundleString("CFBundleShortVersionString") ?? ""
+        build = info.build ?? bundleString("CFBundleVersion") ?? ""
+        product = info.product
+        sourceCommit = info.sourceCommit
+        shortCommit = info.shortCommit
+        sourceBranch = info.sourceBranch
+        channel = info.channel
+    }
+
+    var versionLine: String {
+        var line = "Version"
+        if !version.isEmpty { line += " \(version)" }
+        if !build.isEmpty { line += " (\(build))" }
+        return line
+    }
+
+    var creditLines: [String] {
+        var lines: [String] = []
+        var identity: [String] = []
+        if let shortCommit { identity.append(shortCommit) }
+        if !build.isEmpty { identity.append("Build \(build)") }
+        if let channel { identity.append(channel) }
+        if let sourceCommit {
+            lines.append("Commit \(sourceCommit)")
+            if !identity.isEmpty { lines.append(identity.joined(separator: " · ")) }
+        } else if !identity.isEmpty {
+            lines.append(identity.joined(separator: " · "))
+        }
+        if let product, product != appName { lines.append("Product \(product)") }
+        if let sourceBranch { lines.append("Branch \(sourceBranch)") }
+        return lines
+    }
+}
+
 final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
     WKNavigationDelegate, WKUIDelegate, NSMenuDelegate, WKHTTPCookieStoreObserver,
     UNUserNotificationCenterDelegate, NSToolbarDelegate, NSToolbarItemValidation {
@@ -1042,6 +1167,39 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         workspaceWindows[ObjectIdentifier(window)] = surface
     }
 
+    /// Native About panel: installed-bundle metadata only (no network, no CLI).
+    /// package-info.json wins over Info.plist; when it is absent or malformed
+    /// the stock AppKit panel remains the fallback.
+    @objc private func showAboutPanel(_ sender: Any?) {
+        guard let presentation = AboutPresentation(info: AboutPackageInfo.installed()) else {
+            NSApp.orderFrontStandardAboutPanel(nil)
+            return
+        }
+        var options: [NSApplication.AboutPanelOptionKey: Any] = [
+            .applicationName: presentation.appName,
+        ]
+        if !presentation.version.isEmpty {
+            options[.applicationVersion] = presentation.version
+        }
+        if !presentation.build.isEmpty {
+            options[.version] = presentation.build
+        }
+        if !presentation.creditLines.isEmpty {
+            let paragraph = NSMutableParagraphStyle()
+            paragraph.alignment = .center
+            paragraph.lineSpacing = 2
+            options[.credits] = NSAttributedString(
+                string: presentation.creditLines.joined(separator: "\n"),
+                attributes: [
+                    .font: NSFont.systemFont(ofSize: 11),
+                    .foregroundColor: NSColor.secondaryLabelColor,
+                    .paragraphStyle: paragraph,
+                ]
+            )
+        }
+        NSApp.orderFrontStandardAboutPanel(options: options)
+    }
+
     private func buildMainMenu() {
         let mainMenu = NSMenu()
 
@@ -1049,11 +1207,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         mainMenu.addItem(appItem)
         let appMenu = NSMenu(title: "Vanthor")
         appItem.submenu = appMenu
-        appMenu.addItem(
+        let aboutItem = appMenu.addItem(
             withTitle: "About Vanthor",
-            action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)),
+            action: #selector(showAboutPanel(_:)),
             keyEquivalent: ""
         )
+        aboutItem.target = self
         appMenu.addItem(.separator())
         appMenu.addItem(
             withTitle: "Hide Vanthor",
@@ -4780,6 +4939,34 @@ if CommandLine.arguments.contains("--check-config") {
         FileHandle.standardError.write(Data(line.utf8))
         exit(2)
     }
+}
+
+// --about-info is a read-only diagnostic over the same AboutPresentation the
+// native panel uses. With a path it reads that package-info.json fixture;
+// without one it reads the installed bundle. Missing or malformed metadata
+// reports the stock-panel fallback and exits without opening a window.
+if let aboutIndex = CommandLine.arguments.firstIndex(of: "--about-info") {
+    let candidate = aboutIndex + 1 < CommandLine.arguments.count ? CommandLine.arguments[aboutIndex + 1] : nil
+    let info: AboutPackageInfo?
+    if let candidate, !candidate.isEmpty, !candidate.hasPrefix("--") {
+        info = AboutPackageInfo.load(from: URL(fileURLWithPath: candidate))
+    } else {
+        info = AboutPackageInfo.installed()
+    }
+    if let presentation = AboutPresentation(info: info) {
+        print("about: package-info")
+        print("appName=\(presentation.appName)")
+        print("versionLine=\(presentation.versionLine)")
+        if let commit = presentation.sourceCommit { print("fullCommit=\(commit)") }
+        if let short = presentation.shortCommit { print("shortCommit=\(short)") }
+        if !presentation.build.isEmpty { print("build=\(presentation.build)") }
+        if let channel = presentation.channel { print("channel=\(channel)") }
+        if let branch = presentation.sourceBranch { print("branch=\(branch)") }
+        for line in presentation.creditLines { print("creditLine=\(line)") }
+    } else {
+        print("about: standard fallback")
+    }
+    exit(0)
 }
 
 let application = NSApplication.shared
