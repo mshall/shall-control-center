@@ -11,11 +11,25 @@ IdP. **`createApp` now builds the default provider from a trusted server-side CI
 synthetic temp git/loopback IdP/tests only, no full L4, no pins/R01 edits.
 
 **Files changed:** `apps/local-runtime/src/mergeTrainProviderRuntime.js` (NEW provider module),
+`apps/local-runtime/src/mergeTrainProviderRoutes.js` (NEW app.js extraction: provider setup
++ shared 16 KiB merge-train body reader + the new W808 review route registrar),
 `apps/local-runtime/src/lifecycleIntegration.js`, `apps/local-runtime/src/app.js`;
+app.js is **exactly 16459 physical lines** after the bounded extraction follow-up (same as
+the 3b1a9711 base count: strict v7-p002 `<16500` gate and all exact-16459-line pins pass;
+was 16519 with the first W808 commit);
 new tests `apps/local-runtime/test/w808-merge-train-provider.test.js` (6) and
 `apps/local-runtime/test/w808-merge-train-provider-app.test.js` (3); this document.
 No other source file was edited; there is **no migration, no pins/R01 edit, no adapter/gate/
 lifecycleRuntime edit**.
+
+**Extraction follow-up:** `createMergeTrainProviderSetup(...)`, the shared
+`readMergeTrainBody(c)` reader and `registerMergeTrainReviewRoute(app, { integration, actorFor,
+errorFor })` live in `mergeTrainProviderRoutes.js`. app.js calls the setup at the original
+composition point and the review registrar between the original W805 run and status route
+literals (those two stay in app.js to preserve the exact 795-direct/850-effective route-table
+pin). Behaviour, route order, 16 KiB body limits, central auth, actor source and error mapping
+are unchanged. `v7-p002-queue-goals-extraction`, `v7-routing-team-extraction` and the W808 +
+W805 suites pass after the extraction.
 
 ---
 

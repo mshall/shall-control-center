@@ -62,9 +62,7 @@ import { createV7LifecycleIntegration, v7IntegrationErrorStatus, LifecycleIntegr
 import {
   createLocalCIEvidenceStore, createLocalCIGateProvider, registerLocalCIEvidenceRoutes, resolveLocalCIMergeGateMode,
 } from './localCIEvidenceStore.js';
-import {
-  normalizeMergeTrainCiConfig, readMergeTrainCiConfigFile, createMergeTrainProviderRuntime,
-} from './mergeTrainProviderRuntime.js';
+import { createMergeTrainProviderSetup, registerMergeTrainReviewRoute, readMergeTrainBody } from './mergeTrainProviderRoutes.js';
 import { createGlobalSwarmAdmissionRuntime, createPromptSwarmAdmissionGate, registerGlobalSwarmAdmissionRoutes, resolveGlobalSwarmAdmissionMode } from './globalSwarmAdmissionRuntime.js';
 import { createV7EgressRuntime } from './egressRuntime.js';
 import { outboxStorageFullHttpBody } from './v7OutboxHttpWiring.js';
@@ -7299,40 +7297,14 @@ export function createApp({
   const v7LocalCIGateMode = resolveLocalCIMergeGateMode(v7LocalCIMergeGateMode);
   const v7LocalCIEvidenceStore = createLocalCIEvidenceStore({ db, now: v7NowFn, mode: v7LocalCIGateMode });
   const v7LocalCIGateProvider = createLocalCIGateProvider({ store: v7LocalCIEvidenceStore, mode: v7LocalCIGateMode });
-  // W808 — real default merge-train provider. Built ONLY when the owner has
-  // supplied a trusted server-side CI suite config (createApp option or the
-  // SHALL_V7_MERGE_TRAIN_CI_CONFIG file path). The explicit
-  // v7MergeTrainProvider option still wins (W805 tests inject their provider).
-  // No config => provider stays null => W805 fail-closed provider_unconfigured.
-  let v7MergeTrainCiConfigResolved = null;
-  let v7MergeTrainCiConfigError = null;
-  let v7MergeTrainDefaultProvider = null;
-  if (v7MergeTrainProvider === null) {
-    try {
-      if (v7MergeTrainCiConfig !== null && v7MergeTrainCiConfig !== undefined) {
-        v7MergeTrainCiConfigResolved = normalizeMergeTrainCiConfig(v7MergeTrainCiConfig);
-      } else {
-        const configPath = typeof v7MergeTrainCiConfigPath === 'string' && v7MergeTrainCiConfigPath.trim()
-          ? v7MergeTrainCiConfigPath.trim()
-          : (typeof process.env.SHALL_V7_MERGE_TRAIN_CI_CONFIG === 'string' && process.env.SHALL_V7_MERGE_TRAIN_CI_CONFIG.trim()
-            ? process.env.SHALL_V7_MERGE_TRAIN_CI_CONFIG.trim() : null);
-        if (configPath) v7MergeTrainCiConfigResolved = readMergeTrainCiConfigFile(configPath);
-      }
-    } catch (error) {
-      v7MergeTrainCiConfigResolved = null;
-      v7MergeTrainCiConfigError = typeof error?.code === 'string' && error.code ? error.code : 'merge_train/ci_config_invalid';
-    }
-    if (v7MergeTrainCiConfigResolved) {
-      v7MergeTrainDefaultProvider = createMergeTrainProviderRuntime({
-        getIntegrationDoc: () => v7Integration._loadDoc(),
-        lifecycle: v7Lifecycle,
-        evidenceStore: v7LocalCIEvidenceStore,
-        ciConfig: v7MergeTrainCiConfigResolved,
-        now: v7NowFn,
-      });
-    }
-  }
-  const v7MergeTrainProviderEffective = v7MergeTrainProvider ?? v7MergeTrainDefaultProvider;
+  const v7MergeTrainSetup = createMergeTrainProviderSetup({
+    explicitProvider: v7MergeTrainProvider, ciConfig: v7MergeTrainCiConfig, ciConfigPath: v7MergeTrainCiConfigPath,
+    env: process.env, evidenceStore: v7LocalCIEvidenceStore, lifecycle: v7Lifecycle, now: v7NowFn,
+    getIntegrationDoc: () => v7Integration._loadDoc(),
+  });
+  const v7MergeTrainProviderEffective = v7MergeTrainSetup.provider;
+  const v7MergeTrainCiConfigResolved = v7MergeTrainSetup.config;
+  const v7MergeTrainCiConfigError = v7MergeTrainSetup.error;
   v7Integration = createV7LifecycleIntegration({
     db,
     ownerUserId: bootstrap.owner.id,
@@ -10196,46 +10168,15 @@ export function createApp({
   // target + the CURRENT queue writer lease; policy, evidence, reviews,
   // authorization, commands and runner are server-side provider inputs only.
   // =========================================================================
-  const V7_MERGE_TRAIN_BODY_MAX_BYTES = 16 * 1024;
-  const v7MergeTrainReadBody = async (c) => {
-    const declared = Number(c.req.header('content-length'));
-    if (Number.isFinite(declared) && declared > V7_MERGE_TRAIN_BODY_MAX_BYTES) {
-      return { error: true, status: 413, code: 'local_ci/body_too_large', message: 'the request body exceeds the merge-train limit' };
-    }
-    const raw = await c.req.text().catch(() => '');
-    if (Buffer.byteLength(raw, 'utf8') > V7_MERGE_TRAIN_BODY_MAX_BYTES) {
-      return { error: true, status: 413, code: 'local_ci/body_too_large', message: 'the request body exceeds the merge-train limit' };
-    }
-    if (!raw.trim()) return { error: true, status: 400, code: 'merge_train/invalid_body', message: 'a JSON object body is required' };
-    let parsed;
-    try { parsed = JSON.parse(raw); }
-    catch { return { error: true, status: 400, code: 'merge_train/invalid_json', message: 'the request body is not valid JSON' }; }
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-      return { error: true, status: 400, code: 'merge_train/invalid_body', message: 'a JSON object body is required' };
-    }
-    return { body: parsed };
-  };
   app.post('/api/v1/v7/local-ci/merge-train/run', async (c) => {
     const actor = v7LcActor(c);
     if (!actor) return c.json({ error: 'instance owner required', code: 'authz/route-not-wired' }, 403);
-    const parsed = await v7MergeTrainReadBody(c);
+    const parsed = await readMergeTrainBody(c);
     if (parsed.error) return c.json({ error: parsed.message, code: parsed.code }, parsed.status);
     try { return c.json(await v7Integration.runLocalMergeTrain(parsed.body, { actor })); }
     catch (error) { return v7IntError(c, error); }
   });
-  // W808 — owner explicit composed-candidate review authorization. The owner
-  // reviews the exact currently queued change set (queueDigest + writer lease
-  // + confirm:true) before the train may compose/merge it. The reviewer is the
-  // verified session owner (never a request field); no reviewer/command/policy
-  // override exists in the body.
-  app.post('/api/v1/v7/local-ci/merge-train/review', async (c) => {
-    const actor = v7LcActor(c);
-    if (!actor) return c.json({ error: 'instance owner required', code: 'authz/route-not-wired' }, 403);
-    const parsed = await v7MergeTrainReadBody(c);
-    if (parsed.error) return c.json({ error: parsed.message, code: parsed.code }, parsed.status);
-    try { return c.json(v7Integration.reviewMergeTrain(parsed.body, { actor })); }
-    catch (error) { return v7IntError(c, error); }
-  });
+  registerMergeTrainReviewRoute(app, { integration: v7Integration, actorFor: v7LcActor, errorFor: v7IntError });
   app.get('/api/v1/v7/local-ci/merge-train/status', (c) => {
     const actor = v7LcActor(c);
     if (!actor) return c.json({ error: 'instance owner required', code: 'authz/route-not-wired' }, 403);
@@ -16487,8 +16428,7 @@ self.addEventListener('fetch', (e) => {
     schedules, scheduleTickTimer, scheduleExecutor,
     v7Runtime, v7Spending, v7WatchdogTimer, v7ContextBackup, v7Orchestration, v7RemoteRuntime, v7RemoteMobile, v7RoutingTeam, v7Lifecycle, v7Integration,
     v7LocalCIGateMode, v7LocalCIEvidenceStore, v7LocalCIGateProvider,
-    v7MergeTrainProvider: v7MergeTrainProviderEffective, v7MergeTrainCiConfig: v7MergeTrainCiConfigResolved,
-    v7MergeTrainCiConfigError,
+    v7MergeTrainProvider: v7MergeTrainProviderEffective, v7MergeTrainCiConfig: v7MergeTrainCiConfigResolved, v7MergeTrainCiConfigError,
     v7GlobalSwarmAdmissionMode, v7GlobalSwarmAdmission, v7GlobalSwarmAdmissionDeviceId,
     globalSwarmAdmission: v7GlobalSwarmAdmission,
     v7Egress,
