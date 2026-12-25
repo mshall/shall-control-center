@@ -28,10 +28,40 @@ export function isTailscaleAddress(host) {
 export const SIGNATURE_WINDOW_MS = 5 * 60 * 1000;
 
 /**
+ * Bounded in-process single-use guard for device signatures. The timestamp
+ * window alone lets an identical signed request be replayed until it expires;
+ * this consumes each signature once. Entries expire at timestamp + window and
+ * the map is capped (oldest eviction) so a caller cannot grow it without bound.
+ */
+export function createDeviceReplayGuard({ windowMs = SIGNATURE_WINDOW_MS, maxEntries = 10000, now = () => Date.now() } = {}) {
+  if (!Number.isInteger(windowMs) || windowMs <= 0) throw new Error('windowMs must be a positive integer');
+  if (!Number.isInteger(maxEntries) || maxEntries <= 0) throw new Error('maxEntries must be a positive integer');
+  const seen = new Map();
+  return {
+    consume({ deviceId, signature, timestamp }) {
+      if (!signature || !timestamp) return false;
+      const parsedTimestamp = Date.parse(timestamp);
+      if (!Number.isFinite(parsedTimestamp)) return false;
+      const at = now(); const expiresAt = parsedTimestamp + windowMs + 1000; // 1s grace covers the inclusive verify boundary
+      for (const [key, expiry] of seen) if (expiry <= at) seen.delete(key);
+      // Key on the decoded signature bytes so alternate base64 spellings,
+      // padding or whitespace of the same signature cannot dodge the guard.
+      const key = createHash('sha256').update(`${deviceId ?? ''}\n`).update(Buffer.from(String(signature), 'base64')).digest('hex');
+      if (seen.has(key)) return false;
+      if (seen.size >= maxEntries) seen.delete(seen.keys().next().value);
+      seen.set(key, expiresAt);
+      return true;
+    },
+    size() { return seen.size; },
+  };
+}
+
+/**
  * Verify a device signature over `${method}\n${path}\n${timestamp}\n${sha256(body)}`.
+ * Pass `replayGuard` (from createDeviceReplayGuard) to also consume the signature once.
  * Returns { ok, deviceId?, reason? }.
  */
-export function verifyDeviceRequest(db, { deviceId, signature, timestamp, method, path, body = '' }) {
+export function verifyDeviceRequest(db, { deviceId, signature, timestamp, method, path, body = '', replayGuard = null }) {
   if (!deviceId || !signature || !timestamp) return { ok: false, reason: 'missing device credentials' };
   const ts = Date.parse(timestamp);
   if (Number.isNaN(ts) || Math.abs(Date.now() - ts) > SIGNATURE_WINDOW_MS) {
@@ -49,11 +79,13 @@ export function verifyDeviceRequest(db, { deviceId, signature, timestamp, method
   } catch {
     return { ok: false, reason: 'malformed signature' };
   }
-  return ok ? { ok: true, deviceId } : { ok: false, reason: 'signature verification failed' };
+  if (!ok) return { ok: false, reason: 'signature verification failed' };
+  if (replayGuard && !replayGuard.consume({ deviceId, signature, timestamp })) return { ok: false, reason: 'replayed device request' };
+  return { ok: true, deviceId };
 }
 
 /** Hono middleware enforcing device-signature auth on every request. */
-export function deviceAuth(db) {
+export function deviceAuth(db, { replayGuard = null } = {}) {
   return async (c, next) => {
     const body = c.req.method === 'GET' || c.req.method === 'HEAD' ? '' : await c.req.text();
     const result = verifyDeviceRequest(db, {
@@ -63,6 +95,7 @@ export function deviceAuth(db) {
       method: c.req.method,
       path: c.req.path,
       body,
+      replayGuard,
     });
     if (!result.ok) return c.json({ error: `device auth failed: ${result.reason}` }, 401);
     c.set('deviceId', result.deviceId);

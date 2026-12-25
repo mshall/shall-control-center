@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { openStore, migrate } from '@shall/shall-store';
-import { ComputeNetworkService } from '../src/index.js';
+import { ComputeNetworkService, DEFAULT_WORKER_TOKEN_MAX_AGE_MS } from '../src/index.js';
 
 function setup() {
   const db = openStore(':memory:'); migrate(db);
@@ -204,4 +204,48 @@ test('failed/cancelled receipts release capacity, late receipts cannot complete 
   assert.equal(svc.submitLeaseReceipt(owned.id, { workerId: 'worker-5', workerToken: token, outcome: 'succeeded', summary: 'Owned work finished.' }).outcome, 'succeeded');
   const summary = svc.summary(); assert.equal(summary.receipts, 3); assert.deepEqual(summary.byReceiptOutcome, { failed: 1, cancelled: 1, succeeded: 1 }); assert.equal(summary.activeLeases, 0);
   assert.equal(svc.listLeaseReceipts({ nodeId: n.id }).length, 3); assert.equal(svc.listLeaseReceipts({ limit: 1 }).length, 1);
+});
+
+test('worker token verification fails closed for null, empty and malformed hashes; rotation restores access with bounded issued/expires metadata', () => {
+  const db = setup(); const svc = new ComputeNetworkService(db);
+  assert.equal(svc.workerTokenMaxAgeMs, DEFAULT_WORKER_TOKEN_MAX_AGE_MS);
+  assert.equal(DEFAULT_WORKER_TOKEN_MAX_AGE_MS, 30 * 24 * 60 * 60 * 1000);
+  const n = svc.registerNode(nodeInput);
+  assert.equal(svc.verifyNodeToken(n.id, n.workerToken), true);
+  assert.equal(svc.verifyNodeToken(n.id, 'wt_wrong'), false);
+  assert.equal(svc.verifyNodeToken(n.id, ''), false);
+  assert.equal(svc.verifyNodeToken('missing', n.workerToken), false);
+  assert.ok(Number.isFinite(Date.parse(n.workerTokenIssuedAt)));
+  assert.ok(Number.isFinite(Date.parse(n.workerTokenExpiresAt)));
+  assert.equal(Date.parse(n.workerTokenExpiresAt) - Date.parse(n.workerTokenIssuedAt), svc.workerTokenMaxAgeMs);
+  for (const bad of [null, '', 'not-a-hash', 'a'.repeat(63), 'g'.repeat(64), 'A'.repeat(64)]) {
+    db.prepare('UPDATE compute_nodes SET worker_token_hash = ? WHERE id = ?').run(bad, n.id);
+    assert.equal(svc.verifyNodeToken(n.id, n.workerToken), false, `stored hash ${String(bad).slice(0, 12)} must fail closed`);
+    assert.equal(svc.verifyNodeToken(n.id, String(bad)), false);
+    assert.equal(svc.getNode(n.id).workerAuthConfigured, false);
+  }
+  const rotated = svc.rotateNodeToken(n.id);
+  assert.equal(svc.getNode(n.id).workerAuthConfigured, true);
+  assert.equal(svc.verifyNodeToken(n.id, rotated.workerToken), true);
+  assert.equal(svc.verifyNodeToken(n.id, n.workerToken), false);
+  assert.ok(Number.isFinite(Date.parse(rotated.workerTokenExpiresAt)));
+  db.prepare('UPDATE compute_nodes SET worker_token_issued_at = NULL WHERE id = ?').run(n.id);
+  assert.equal(svc.verifyNodeToken(n.id, rotated.workerToken), false, 'missing legacy issued-at metadata must refuse');
+  assert.equal(svc.getNode(n.id).workerTokenExpiresAt, null);
+});
+
+test('worker token max age is finite and bounded: expired and future-issued tokens refuse; invalid options throw', () => {
+  const db = setup(); const svc = new ComputeNetworkService(db, { workerTokenMaxAgeMs: 60_000 });
+  const n = svc.registerNode(nodeInput);
+  assert.equal(svc.verifyNodeToken(n.id, n.workerToken), true);
+  db.prepare('UPDATE compute_nodes SET worker_token_issued_at = ? WHERE id = ?').run(new Date(Date.now() - 60_001).toISOString(), n.id);
+  assert.equal(svc.verifyNodeToken(n.id, n.workerToken), false, 'expired token refused');
+  const rotated = svc.rotateNodeToken(n.id);
+  assert.equal(svc.verifyNodeToken(n.id, rotated.workerToken), true);
+  db.prepare('UPDATE compute_nodes SET worker_token_issued_at = ? WHERE id = ?').run(new Date(Date.now() + 60_000).toISOString(), n.id);
+  assert.equal(svc.verifyNodeToken(n.id, rotated.workerToken), false, 'future-issued token refused');
+  for (const bad of [null, Number.NaN, 0, -1, 1.5, 365 * 24 * 60 * 60 * 1000 + 1, Infinity]) {
+    assert.throws(() => new ComputeNetworkService(db, { workerTokenMaxAgeMs: bad }), /workerTokenMaxAgeMs must be a positive integer/);
+  }
+  assert.doesNotThrow(() => new ComputeNetworkService(db));
 });
