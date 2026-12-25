@@ -1267,3 +1267,43 @@ manifest for app.js/scheduleExecutor.js/schedules.js.
 | local pipeline + workflow + ledger + r01 | 59 tests · 58 pass · 0 fail · 1 skip (after R01 refresh) |
 
 No residual failures. No push.
+
+## 34. w740 review fixes app.js byte/sha pin refresh at ea4c14c4
+
+Head ea4c14c4 = main 09040a38 + w740 review fixes (schedules.js, stopControlRuntime.js,
+governanceDiagnostics.js, providerRoutingExplain.js, scheduleRunNowHttp.js, same-line app.js
+edits, new regression test). app.js line count stays **16,374 lines**; bytes/sha move:
+- **app.js -> 16,374 lines / 1,013,296 bytes / `a49d29e0a2a2babeff3931547e20625fde11ce34daa22fb18684ff65b24ef6a5`**
+  (was 16,374 / 1,013,179 / de6669c3…)
+- v3-client 33,954 / 2,881,098 / 0c1c2b89…, Help 622,215 / cf0573be… semantic 4a83f0ee…,
+  H08 unchanged. New v10-w740-review-fixes test passes 6/6.
+
+Refresh: app bytes 1013179→1013296 and sha de6669c3→a49d29e0 across the 6 tests pinning them
+(lines/budgets 16374/16375 unchanged). R05 w417/w434/w436/w480/w560/w570/w573 fingerprints and
+changed afters re-pinned (`reconciledByW678W740Review`); HISTORICAL_PINS updated (w417 6b255270…,
+w436 05cced5b…, w560 d246ea27…, w434 quota ac494de2…). Ledger accuracy audit
+`inputPinRefreshW678W740Review` (3/11 inputs) + validation chain extended beyond W678B1RunNow;
+newFilesSha256 updated. build-observation underTest appJsSha256/appJsBytes/appJsLines 16374/
+w549TestSha256/thisValidationTestSha256 and graph evidence app digest refreshed with
+`reconciledByW678W740Review`; v146 domHooks.appJs → 16374 / 1013296 / a49d29e0. Evidence scan:
+only R01 held old hashes for app.js/governanceDiagnostics.js/providerRoutingExplain.js/
+scheduleRunNowHttp.js/stopControlRuntime.js/schedules.js; R01 regenerated once after this doc
+commit.
+
+### Verification at ea4c14c4 + pins (targeted, keychain-free)
+
+| Check | Result |
+|---|---:|
+| Broad `*validation*.test.js` | 638 tests · 615 pass · 0 fail · 23 skip |
+| `*independent*` + `*audit*` | 380 tests · 374 pass · 0 fail · 6 skip |
+| Help + H08 | 143 tests · 135 pass · 0 fail · 8 skip |
+| QA01 | 91 tests · 91 pass · 0 fail |
+| UX | 96 tests · 91 pass · 0 fail · 5 skip |
+| R05 | 108 tests · 105 pass · 0 fail · 3 skip |
+| R02 | 216 tests · 201 pass · 0 fail · 15 skip |
+| R03 | 34 tests · 34 pass · 0 fail |
+| pwr/stop-control/p012/a1-06 group | 204 tests · 187 pass · 0 fail · 17 skip |
+| new v10-w740-review-fixes test | 6 tests · 6 pass · 0 fail |
+| local pipeline + workflow + ledger + r01 | 59 tests · 58 pass · 0 fail · 1 skip (after R01 refresh) |
+
+No residual failures. No push.
