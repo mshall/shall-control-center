@@ -1111,6 +1111,15 @@ test('SW-362 independent: bounded retry creates attempt 2/3 and exhausts at fail
     assert.equal(ctx.workerState.calls.length, 1);
     assert.equal(promptRows(ctx, projectId).length, 1);
 
+    // S-03: attempt 2 is gated until its persisted nextRetryAt; an early tick
+    // claims nothing and only the due tick consumes it.
+    const retryGate = () => {
+      const row = ctx.db.prepare("SELECT detail_json FROM schedule_events WHERE schedule_id = ? AND type = 'retry_scheduled' ORDER BY rowid DESC LIMIT 1").get(schedule.id);
+      return Date.parse(JSON.parse(row.detail_json).nextRetryAt);
+    };
+    assert.ok(retryGate() > ctx.clock.now, 'retry 2 backoff is in the future');
+    assert.equal(ctx.runtime.scheduleExecutor.tick().claimed, 0, 'no claim before nextRetryAt');
+    ctx.clock.now = retryGate();
     assert.equal(ctx.runtime.scheduleExecutor.tick().claimed, 1);
     await waitForRuns(ctx, schedule.id, 3, 1, 'attempt 3 queued after second failure');
     await waitFor(() => promptRows(ctx, projectId)[1]?.status === 'failed', 'attempt 2 prompt failed');
@@ -1118,6 +1127,9 @@ test('SW-362 independent: bounded retry creates attempt 2/3 and exhausts at fail
     assert.deepEqual(runs.map((row) => row.status), ['failed', 'failed', 'queued']);
     assert.equal(ctx.workerState.calls.length, 2);
 
+    assert.ok(retryGate() > ctx.clock.now, 'retry 3 backoff is in the future');
+    assert.equal(ctx.runtime.scheduleExecutor.tick().claimed, 0, 'no claim before nextRetryAt');
+    ctx.clock.now = retryGate();
     assert.equal(ctx.runtime.scheduleExecutor.tick().claimed, 1);
     await waitFor(() => {
       const rr = runRows(ctx, schedule.id);

@@ -371,8 +371,12 @@ test('V7 schedule executor: a thrown worker error is caught and retried once (fa
     assert.match(prompts[0].error, /worker exploded/);
     assert.equal(prompts[0].metadata_json.includes('attempt'), true);
 
-    // Next executor tick consumes the retry (attempt 2). It fails again and the
-    // bounded policy exhausts (maxRetries=1 => initial attempt + one retry).
+    // S-03: the retry is gated by the persisted nextRetryAt. A tick before that
+    // instant claims nothing; the tick at/after it consumes attempt 2.
+    const gate = JSON.parse(ctx.db.prepare("SELECT detail_json FROM schedule_events WHERE schedule_id = ? AND type = 'retry_scheduled' ORDER BY rowid DESC LIMIT 1").get(schedule.id).detail_json);
+    assert.ok(Date.parse(gate.nextRetryAt) > ctx.clock.now, 'retry backoff is in the future');
+    assert.equal(ctx.runtime.scheduleExecutor.tick().claimed, 0, 'no immediate retry claim before nextRetryAt');
+    ctx.clock.now = Date.parse(gate.nextRetryAt);
     const second = ctx.runtime.scheduleExecutor.tick();
     assert.equal(second.claimed, 1);
     assert.equal(second.promptCreated, 1);
@@ -628,8 +632,15 @@ test('V7 schedule executor: restart reconciles a terminal prompt and fails a sta
     assert.equal(rows.length, 2);
     assert.equal(rows[0].status, 'failed');
     assert.match(rows[0].error, /stale schedule run claim/);
-    assert.equal(rows[1].status, 'running', 'the retry attempt was claimed in the same tick');
+    assert.equal(rows[1].status, 'queued', 'S-03: the retry is queued behind its persisted nextRetryAt gate');
     assert.equal(rows[1].attempt, 2);
+    const gate = JSON.parse(staleCtx.db.prepare("SELECT detail_json FROM schedule_events WHERE run_id = ? AND type = 'retry_scheduled'").get(rows[1].id).detail_json);
+    assert.ok(Date.parse(gate.nextRetryAt) > staleCtx.clock.now, 'stale-claim retry is not immediate');
+    assert.equal(staleCtx.runtime.scheduleExecutor.tick().claimed, 0, 'no retry claim before nextRetryAt');
+    staleCtx.clock.now = Date.parse(gate.nextRetryAt);
+    assert.equal(staleCtx.runtime.scheduleExecutor.tick().claimed, 1, 'retry becomes claimable only at nextRetryAt');
+    rows = runRows(staleCtx, schedule.id);
+    assert.equal(rows[1].status, 'running', 'the retry attempt was claimed after the backoff elapsed');
     let prompts = promptRows(staleCtx, projectId);
     assert.equal(prompts.length, 1);
     assert.equal(JSON.parse(prompts[0].metadata_json).schedule.attempt, 2);
@@ -687,10 +698,10 @@ test('V7 schedule executor: an expired-lease running prompt is requeued on resta
 });
 
 // ---------------------------------------------------------------------------
-// 11. Workspace-only schedule (no project target) fails closed, bounded retry
+// 11. Workspace-only schedule (no project target) fails closed as a non-retryable validation dead letter
 // ---------------------------------------------------------------------------
 
-test('V7 schedule executor: a schedule without a project target fails closed through bounded retry', async () => {
+test('V7 schedule executor: a schedule without a project target fails closed as a non-retryable validation dead letter', async () => {
   const ctx = makeRuntime();
   try {
     const schedule = makeSchedule(ctx, null, {
@@ -706,21 +717,24 @@ test('V7 schedule executor: a schedule without a project target fails closed thr
     assert.equal(first.promptCreated, 0);
     assert.equal(first.failures, 1);
     let rows = runRows(ctx, schedule.id);
-    assert.equal(rows.length, 2);
+    assert.equal(rows.length, 1, 'S-03: missing project target is a permanent validation failure — no auto retry');
     assert.equal(rows[0].status, 'failed');
     assert.match(rows[0].error, /no project target/i);
-    assert.equal(rows[1].status, 'queued');
     assert.equal(ctx.db.prepare('SELECT COUNT(*) AS c FROM prompt_runs').get().c, 0);
-
-    const second = ctx.runtime.scheduleExecutor.tick();
-    assert.equal(second.claimed, 1);
-    assert.equal(second.failures, 1);
-    rows = runRows(ctx, schedule.id);
-    assert.equal(rows.length, 2, 'bounded retry exhausted after one retry');
     assert.ok(rows.every((row) => row.status === 'failed'));
     assert.equal(ctx.db.prepare('SELECT status FROM schedule_occurrences WHERE id = ?').get(rows[0].occurrence_id).status, 'failed');
     assert.equal(ctx.db.prepare('SELECT COUNT(*) AS c FROM prompt_runs').get().c, 0);
+    const dead = ctx.db.prepare("SELECT detail_json FROM schedule_events WHERE schedule_id = ? AND type = 'retry_dead_lettered' ORDER BY rowid DESC LIMIT 1").get(schedule.id);
+    assert.equal(JSON.parse(dead.detail_json).reason, 'non_retryable_validation');
     assert.equal(ctx.runtime.schedules.get({ scheduleId: schedule.id, actorId: ctx.actorId }).state, 'active');
+    // Next scheduled occurrence may still attempt once (normal grid); the
+    // failed occurrence itself is never retried automatically.
+    ctx.clock.now = T(NEXT_DUE);
+    assert.equal(ctx.runtime.schedules.tick().runsQueued, 1);
+    const next = ctx.runtime.scheduleExecutor.tick();
+    assert.equal(next.claimed, 1);
+    assert.equal(next.promptCreated, 0);
+    assert.equal(runRows(ctx, schedule.id).length, 2);
     assert.equal(ctx.runtime.scheduleExecutor.tick().claimed, 0);
   } finally {
     await closeRuntime(ctx);
