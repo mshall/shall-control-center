@@ -301,7 +301,70 @@ export function createPromptSwarmAdmissionGate({
       }
       return buildPromptRunSwarmAdmissionRequest(run, { deviceId: resolvedDeviceId, parentLeaseId });
     },
+    // W799: a scheduler RE-CLAIM (attempts > 1) of the same prompt run can
+    // inherit an admission lease still marked active by the crashed previous
+    // attempt. See reclaimOrphanedPromptSwarmLease below.
+    reclaimOrphanedLease(run, request, decision) {
+      return reclaimOrphanedPromptSwarmLease({
+        admission: service, request, decision, attempts: Number(run?.attempts ?? 0) || 0,
+      });
+    },
   });
+}
+
+/**
+ * W799 crash-restart reconciliation for one prompt run.
+ *
+ * A process can die after acquiring the durable W794 admission lease and before
+ * its `finally` releases it. The scheduler then re-claims the expired run for
+ * the next attempt (attempts is incremented by the claim) and the worker asks
+ * for a fresh lease with the new attempt's idempotency key. The old lease is
+ * still `active` (default TTL 120s) and owns the unique active-agent slot, so
+ * acquire answers `duplicate` and the recovered run cannot dispatch until the
+ * TTL lapses. Waiting out the TTL is not acceptable recovery latency.
+ *
+ * The scheduler's new claim is the ownership hand-off: only that re-claim
+ * (attempts > 1) may reclaim the same agent's still-active lease. Reclamation is
+ * a real revocation followed by a fresh acquire — never an idempotent replay:
+ *   - the old lease becomes terminal (`revoked`), so its fencing token can no
+ *     longer renew/release/verify and an old process cannot keep holding it;
+ *   - the new lease gets a new leaseId and a fresh monotonic fencing token;
+ *   - capacity is still enforced by the normal acquire path (the slot is
+ *     released by the revoke and must be re-won), so the cap is never bypassed.
+ * Anything that is not exactly this same-run duplicate (wrong agent, inactive
+ * lease, attempt 1, another denial reason) is left untouched and returns null,
+ * so a live holder cannot be displaced by an unrelated caller.
+ *
+ * Returns null when not applicable, otherwise { reclaimed: true, revokedLeaseId,
+ * decision } where decision is the fresh acquire result (which may still deny
+ * for capacity/other reasons).
+ */
+export function reclaimOrphanedPromptSwarmLease({ admission, request, decision, attempts } = {}) {
+  if (!admission || typeof admission.acquire !== 'function'
+      || typeof admission.revoke !== 'function' || typeof admission.getLease !== 'function') return null;
+  const attempt = Number(attempts ?? 0) || 0;
+  if (!Number.isInteger(attempt) || attempt <= 1) return null;
+  if (!decision || decision.admitted === true || decision.reasonCode !== 'duplicate') return null;
+  if (!isPlainObject(request) || typeof request.agentId !== 'string' || !request.agentId.trim()) return null;
+  const activeLeaseId = decision.details?.activeLeaseId;
+  if (typeof activeLeaseId !== 'string' || !activeLeaseId.trim()) return null;
+  let existing;
+  try { existing = admission.getLease(activeLeaseId); } catch { return null; }
+  if (!existing || existing.state !== 'active') return null;
+  // The duplicate must be this exact prompt run's own agent lease (and the
+  // same server-owned device/role/priority) — never another agent's lease.
+  if (existing.agentId !== request.agentId) return null;
+  if (existing.deviceId !== request.deviceId) return null;
+  if (existing.role !== (request.role ?? 'worker')) return null;
+  if (existing.priority !== (request.priority ?? 'normal')) return null;
+  let revoked;
+  try {
+    revoked = admission.revoke(activeLeaseId, { reason: `prompt-reclaimed-attempt-${attempt}` });
+  } catch { return null; }
+  if (!revoked || revoked.revoked !== true) return null;
+  let next = null;
+  try { next = admission.acquire(request); } catch { next = null; }
+  return { reclaimed: true, revokedLeaseId: activeLeaseId, decision: next };
 }
 
 function assertParentLease(parentLease) {

@@ -275,6 +275,26 @@ export function createGoalPromptWorker(env) {
             idempotencyKey: `prompt-dispatch:${restored.id}:${Number(restored.attempts ?? 0) || 0}`,
           };
         swarmDecision = swarmGate.admission.acquire(swarmRequest);
+        // W799 crash-restart: if the scheduler has re-claimed this run for a
+        // new attempt (attempts > 1) and the crashed attempt's admission lease
+        // is still active, acquire answers `duplicate`. Reclaim that orphaned
+        // same-run lease via the gate (revoke + fresh fenced acquire); without
+        // this the recovered run would stay deferred until the old TTL lapses.
+        // Attempt 1 / any other denial is never displaced (no lease stealing).
+        if ((!swarmDecision || swarmDecision.admitted !== true)
+            && typeof swarmGate.reclaimOrphanedLease === 'function') {
+          try {
+            const reclaimed = swarmGate.reclaimOrphanedLease(restored, swarmRequest, swarmDecision);
+            if (reclaimed && reclaimed.decision) {
+              swarmDecision = reclaimed.decision;
+              if (swarmDecision.admitted === true && swarmDecision.lease) {
+                try {
+                  pushStep(run.id, 'Swarm admission', `reclaimed orphaned lease ${reclaimed.revokedLeaseId ?? 'unknown'} for attempt ${Number(restored.attempts ?? 0) || 0}; fresh fenced lease acquired`.slice(0, 1000));
+                } catch { /* audit is best effort */ }
+              }
+            }
+          } catch { /* reconciliation is best effort; the original denial still defers */ }
+        }
       } catch (error) {
         swarmDecision = {
           admitted: false, decision: 'denied', reasonCode: 'admission-error', lease: null,
