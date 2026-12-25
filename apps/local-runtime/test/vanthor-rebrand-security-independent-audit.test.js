@@ -18,7 +18,7 @@ import {
   readlinkSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, parse, resolve } from 'node:path';
+import { dirname, isAbsolute, join, parse, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import {
@@ -226,7 +226,20 @@ test('audit subject: pre-rebrand base is an ancestor of the audited head and git
   assert.equal(Number(git(['rev-list', '--count', `${BASE}..${AUDITED_HEAD}`]).stdout.trim()), 55);
   assert.equal(git(['cat-file', '-e', `${AUDITED_HEAD}^{commit}`]).status, 0);
   const origin = git(['config', '--get', 'remote.origin.url']).stdout.trim();
-  assert.match(origin, /(?:^|[/:])mshall\/vanthor\.git$/, 'origin should be the renamed repository');
+  assert.ok(origin, 'origin remote must be configured');
+  if (/^(?:git@github\.com:|(?:https?|ssh|git):\/\/github\.com\/)/i.test(origin)) {
+    assert.match(origin, /(?:^|[/:])mshall\/vanthor\.git$/, 'origin should be the renamed repository');
+  } else {
+    // L4 clean-container runs validate a disposable local clone: its origin is
+    // an absolute local path, and the pipeline checks out the exact SHA on the
+    // non-detached `l4-candidate` branch. Accept a local-path origin only for
+    // that validated clone contract — never for an ordinary working checkout.
+    assert.equal(isAbsolute(origin), true, `non-GitHub origin must be an absolute local path: ${origin}`);
+    const branch = git(['branch', '--show-current']).stdout.trim();
+    assert.equal(branch, 'l4-candidate', `local-path origin is only accepted for the validated L4 clean clone, got branch ${branch || '(detached)'}`);
+    assert.equal(git(['merge-base', '--is-ancestor', AUDITED_HEAD, 'HEAD']).status, 0,
+      'the L4 clean clone must descend from the audited head');
+  }
 });
 
 test('all GitHub workflows remain manual-only and the audited range changed no workflow file', () => {
