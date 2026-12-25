@@ -69,7 +69,7 @@
     "h08InventoryDoc": "docs/implementation/workstreams/v10-h08-help-ui-inventory.md"
   },
   "pinnedInputs": {
-    "v3ClientSha256": "0c1c2b896dc008bb21f55c7d4bf3255bdcc4ecf83fe571d628ee886c0573a2f5",
+    "v3ClientSha256": "a55b41a22240e7d5bfea8161184dcd87da835bc9330cc0cc63ab054234ae35d0",
     "helpSourceSha256": "cda7202db5071dd6d7a1d85980727404ea02d0018ccf98d7cf122b6096a144d2",
     "h08InventorySha256": "5b275cfa7b6b2caac83e712d1a330fe536998e922514fbd3936b64073de8a48c",
     "w487AuditEvidenceSha256": "45fb5aaecf73bffbf4fad36cb29c4fa41d6d94c9178947654d3513a9839a1d09",
@@ -2623,5 +2623,46 @@
     "task": "CURRENT-PINS-UX",
     "baseCommit": "a79aab924c645e768df5387f0a4231ef383da591",
     "reason": "Vanthor wave3 / w716 moved the live Help source 622186→622215 bytes / b424d19d→cf0573be / semantic 69918ba7→4a83f0ee; only the plain live mirror fields inside the historical pinRefreshW678.helpSource block were refreshed. The sealed snapshot pin cda7202d…, H08 inventory hash 5b275cfa…, counts and review state are unchanged."
+  },
+  "pinRefreshW678W741Copy": {
+    "by": "w678-current-pins-w741-copy",
+    "task": "CURRENT-PINS-UX",
+    "branch": "swarm/current-validation-pins-ux",
+    "worktree": ".worktrees/worker-678-current-pins",
+    "baseCommit": "cfdb2745d744ee7eb6d8272d4b093017d3cac654",
+    "asOf": "2026-12-25",
+    "reason": "cfdb2745 (w741 B1 on top of 4834698c) aligned ScheduleExecutor copy in apps/local-runtime/src/v3-client.js with owner-approved manual runs and updated v10-h03-ui-copy-accuracy assertions. v3-client.js -> 33,954 lines / 2,881,330 bytes / a55b41a2… (was 33,954 / 2,881,098 / 0c1c2b89…); app.js unchanged; Help source/content, hook table, H08 inventory counts and review state unchanged; no live browser re-run; no release claim.",
+    "changedPins": [
+      "v3ClientSha256"
+    ],
+    "v3Client": {
+      "beforeSha256": "0c1c2b896dc008bb21f55c7d4bf3255bdcc4ecf83fe571d628ee886c0573a2f5",
+      "afterSha256": "a55b41a22240e7d5bfea8161184dcd87da835bc9330cc0cc63ab054234ae35d0",
+      "beforeBytes": 2881098,
+      "bytes": 2881330,
+      "beforeLines": 33954,
+      "lines": 33954,
+      "summary": "w741 ScheduleExecutor help copy + F-001 guard assertion wording only; app.js pin stays unchanged."
+    },
+    "unchangedInputs": [
+      "helpSourceSha256",
+      "h08InventorySha256",
+      "w487AuditEvidenceSha256",
+      "h08RefreshDocSha256",
+      "h08InventoryDocSha256",
+      "w487AuditDocSha256",
+      "helpSourceVersion"
+    ],
+    "reviewUnchanged": {
+      "reviewed": false,
+      "criticalSafetyArticles": 18,
+      "independentReview": "0/18",
+      "coverageGate": "RED",
+      "benchmarkReviewed": false
+    },
+    "helpContentEdited": false,
+    "noUiHookChanges": true,
+    "h08InventoryUnchanged": true,
+    "noGoClaimed": true
   }
 }

@@ -1353,3 +1353,38 @@ pin/test claim changed. Evidence scan: only R01 held old hashes for changed app.
 | local pipeline + workflow + ledger + r01 | 59 tests · 58 pass · 0 fail · 1 skip (after R01 refresh) |
 
 No residual failures. No push.
+
+## 36. cfdb2745 w741 follow-up ScheduleExecutor copy + H03 assertion pin refresh
+
+Head cfdb2745 = 4834698c + w741 follow-up that aligned the Schedules executor copy in
+`v3-client.js` with owner-approved manual runs and updated `v10-h03-ui-copy-accuracy` assertions.
+v3-client.js moves to **33,954 lines / 2,881,330 bytes / `a55b41a22240e7d5bfea8161184dcd87da835bc9330cc0cc63ab054234ae35d0`**
+(was 33,954 / 2,881,098 / 0c1c2b89…). app.js is unchanged at 16,374 / 1,013,945 / b8f1520f…;
+Help source 622,215 / cf0573be… unchanged. Both H03 tests pass 26/26.
+
+Refresh: current v3-client hash/bytes replaced in six tests (v10-h08-help-ui-inventory-validation,
+v10-help-new-ui-triggers, v10-help-pwr-v145-independent, v7-help-pwr-v144,
+v10-qa01-faultlab-wiring-independent-audit, v10-qa01-permission-rehearsal-wiring-independent-audit).
+H08 validation evidence `pinnedInputs.v3ClientSha256` → a55b41a2…; added
+`pinRefreshW678W741Copy` (before 0c1c2b89…/2881098, after a55b41a2…/2881330, lines 33954,
+unchanged inputs held). The historical `pinRefreshW678VanthorWave2` block stays frozen at
+0c1c2b89…/2881098; tests now chain Wave2 → W741Copy → pinnedInputs instead of equating the
+historical wave2 bytes/hash to the new current source. No R05, build-observation or ledger input
+moved (app unchanged). R01 regenerated once after this doc commit.
+
+### Verification at cfdb2745 + pins (targeted, keychain-free)
+
+| Check | Result |
+|---|---:|
+| Broad `*validation*.test.js` | 638 tests · 615 pass · 0 fail · 23 skip |
+| `*independent*` + `*audit*` | 380 tests · 374 pass · 0 fail · 6 skip |
+| Help + H08 + H03 | 169 tests · 161 pass · 0 fail · 8 skip |
+| H03 copy accuracy alone | 26 tests · 26 pass · 0 fail |
+| UX | 96 tests · 91 pass · 0 fail · 5 skip |
+| R05 | 108 tests · 105 pass · 0 fail · 3 skip |
+| R02 | 216 tests · 201 pass · 0 fail · 15 skip |
+| R03 | 34 tests · 34 pass · 0 fail |
+| pwr/stop-control/p012/a1-06 group | 204 tests · 187 pass · 0 fail · 17 skip |
+| local pipeline + workflow + ledger + r01 | 59 tests · 58 pass · 0 fail · 1 skip (after R01 refresh) |
+
+No residual failures. No push.

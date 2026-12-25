@@ -891,7 +891,7 @@ test('SW-527 validation evidence — hashes recomputed, counts reproduced, stati
   assert.equal(VALIDATION.pinnedInputs.helpSourceSha256, 'cda7202db5071dd6d7a1d85980727404ea02d0018ccf98d7cf122b6096a144d2', 'sealed v1.4.6 snapshot pin stays historical');
   assert.equal(sha256(readFileSync(HELP_SOURCE_PATH)), 'cf0573beb2ad698f9bbe3577dd1dcca125df1a60de7787708103aa89eceaf923', 'current w667 source sha256');
   assert.notEqual(sha256(readFileSync(HELP_SOURCE_PATH)), 'cda7202db5071dd6d7a1d85980727404ea02d0018ccf98d7cf122b6096a144d2');
-  assert.equal(VALIDATION.pinnedInputs.v3ClientSha256, '0c1c2b896dc008bb21f55c7d4bf3255bdcc4ecf83fe571d628ee886c0573a2f5');
+  assert.equal(VALIDATION.pinnedInputs.v3ClientSha256, 'a55b41a22240e7d5bfea8161184dcd87da835bc9330cc0cc63ab054234ae35d0');
   assert.equal(VALIDATION.pinnedInputs.h08InventorySha256, '5b275cfa7b6b2caac83e712d1a330fe536998e922514fbd3936b64073de8a48c');
   assert.equal(VALIDATION.pinnedInputs.helpSourceSha256, 'cda7202db5071dd6d7a1d85980727404ea02d0018ccf98d7cf122b6096a144d2');
   assert.equal(VALIDATION.pinnedInputs.helpSourceVersion, '1.4.6');
@@ -1555,10 +1555,28 @@ test('SW-527 validation evidence — hashes recomputed, counts reproduced, stati
   assert.equal(w678Wave2.v3Client.beforeSha256, 'aaf0c7c0623b13b8823940bb8476bd9a64b92f0020c0f624e1a8dcdb000115fc');
   assert.equal(w678Wave2.v3Client.beforeSha256, w678Vanthor.v3Client.afterSha256);
   assert.equal(w678Wave2.v3Client.afterSha256, '0c1c2b896dc008bb21f55c7d4bf3255bdcc4ecf83fe571d628ee886c0573a2f5');
-  assert.equal(w678Wave2.v3Client.afterSha256, VALIDATION.pinnedInputs.v3ClientSha256);
   assert.equal(w678Wave2.v3Client.beforeBytes, 2881078);
   assert.equal(w678Wave2.v3Client.bytes, 2881098);
-  assert.equal(w678Wave2.v3Client.bytes, Buffer.byteLength(CLIENT));
+  // W678 w741 copy refresh at cfdb2745: v3-client copy moved again; the wave2
+  // block stays historical and the new block carries the chain to the current pin.
+  const w741Copy = VALIDATION.pinRefreshW678W741Copy;
+  assert.equal(w741Copy.by, 'w678-current-pins-w741-copy');
+  assert.equal(w741Copy.task, 'CURRENT-PINS-UX');
+  assert.equal(w741Copy.branch, 'swarm/current-validation-pins-ux');
+  assert.equal(w741Copy.worktree, '.worktrees/worker-678-current-pins');
+  assert.equal(w741Copy.baseCommit, 'cfdb2745d744ee7eb6d8272d4b093017d3cac654');
+  assert.deepEqual(w741Copy.changedPins, ['v3ClientSha256']);
+  assert.equal(w741Copy.v3Client.beforeSha256, w678Wave2.v3Client.afterSha256);
+  assert.equal(w741Copy.v3Client.afterSha256, VALIDATION.pinnedInputs.v3ClientSha256);
+  assert.equal(w741Copy.v3Client.afterSha256, 'a55b41a22240e7d5bfea8161184dcd87da835bc9330cc0cc63ab054234ae35d0');
+  assert.equal(w741Copy.v3Client.beforeBytes, w678Wave2.v3Client.bytes);
+  assert.equal(w741Copy.v3Client.bytes, 2881330);
+  assert.equal(w741Copy.v3Client.bytes, Buffer.byteLength(CLIENT));
+  assert.equal(w741Copy.v3Client.lines, CLIENT.split('\n').length - 1);
+  assert.equal(w741Copy.helpContentEdited, false);
+  assert.equal(w741Copy.noUiHookChanges, true);
+  assert.equal(w741Copy.h08InventoryUnchanged, true);
+  assert.equal(w741Copy.noGoClaimed, true);
   assert.equal(w678Wave2.v3Client.beforeLines, 33954);
   assert.equal(w678Wave2.v3Client.lines, 33954);
   assert.equal(w678Wave2.v3Client.lines, CLIENT.split('\n').length - 1);
