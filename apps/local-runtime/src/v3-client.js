@@ -7773,7 +7773,10 @@ function handleApprovalsKeydown(e) {
   }
   if (target.dataset && target.dataset.approvalStatus !== undefined
     && ['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(e.key)) {
-    let index = APPROVAL_FILTER_ORDER.indexOf(state.approvalsStatus);
+    // Start from the chip that actually owns focus, not the active filter.
+    const focusedStatus = target.dataset ? target.dataset.approvalStatus : undefined;
+    let index = APPROVAL_FILTER_ORDER.indexOf(focusedStatus);
+    if (index < 0) index = APPROVAL_FILTER_ORDER.indexOf(state.approvalsStatus);
     if (index < 0) index = 0;
     if (e.key === 'ArrowRight') index = (index + 1) % APPROVAL_FILTER_ORDER.length;
     else if (e.key === 'ArrowLeft') index = (index - 1 + APPROVAL_FILTER_ORDER.length) % APPROVAL_FILTER_ORDER.length;
