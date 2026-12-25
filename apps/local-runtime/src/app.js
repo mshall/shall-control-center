@@ -983,7 +983,8 @@ export function createApp({
   };
   const identity = new IdentityService(db);
   const policy = new PolicyEngine(db);
-  const approvals = new ApprovalService(db);
+  // Inject createApp's deterministic clock (v7Now) so approval TTL/decisions do not depend on wall time; no v7Now keeps real Date.now.
+  const approvals = new ApprovalService(db, { now: () => (typeof v7Now === 'function' ? v7Now() : Date.now()) });
   const knowledge = new KnowledgeService(db);
   const workflow = new WorkflowService(db);
   // V6.4 A09 env + V7.1 P0-11 egress final gate (wrapExecutor turns a denied attempt into the
