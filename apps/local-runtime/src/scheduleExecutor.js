@@ -2,10 +2,12 @@
 // them as ordinary prompt_runs rows for the existing DurablePromptScheduler.
 //
 // Safety boundaries (see docs/implementation/workstreams/v7-schedule-executor.md):
-//   * only `status = 'queued'`, `requires_approval = 0`, safe runs of an active,
-//     non-deleted, non-expired schedule are consumed;
-//   * external_write runs stay queued pending explicit owner approval — this
-//     module has no approval path and never dispatches them;
+//   * only `status = 'queued'` runs of an active, non-deleted, non-expired
+//     schedule are consumed: safe runs without an approval flag, or runs that
+//     carry a consumed single-use owner approval whose plan still matches the
+//     current schedule snapshot and whose approval has not expired;
+//   * an unapproved external_write run stays queued; a consumed approval that
+//     expired or no longer matches is cancelled without a prompt (w742 F1);
 //   * claim + prompt materialization happen in one SQLite transaction, with the
 //     schedule run's unique idempotency key as the prompt commandId;
 //   * lifecycle transitions always go through ScheduleService.beginRun/finishRun
@@ -469,11 +471,23 @@ export class ScheduleExecutor {
       if (Number(run.requires_approval) === 1) {
         // A requires_approval run is eligible ONLY when a single-use owner
         // approval was consumed for THIS exact run (admission marker) and the
-        // approval plan still matches the CURRENT schedule snapshot. A DB-level
-        // requires_approval=1 flag without that marker is never self-authorizing.
-        const approvalState = scheduleRunApprovalConsumedState(this.db, run, schedule);
+        // approval plan still matches the CURRENT schedule snapshot and has not
+        // expired. A DB-level requires_approval=1 flag without that marker is
+        // never self-authorizing.
+        const approvalState = scheduleRunApprovalConsumedState(this.db, run, schedule, nowMs);
         if (!approvalState.valid) {
           if (approvalState.reason === 'not-consumed') { this.db.exec('COMMIT'); return false; }
+          if (approvalState.reason === 'approval-expired') {
+            // w742 F1: an approval that expired after admission cannot authorize
+            // execution. Cancel the queued run once, with a fixed reason and
+            // additive counter, and never materialize a prompt.
+            if (this.#finish(run.id, {
+              status: 'cancelled',
+              error: 'schedule run approval expired before execution',
+            }, nowMs, summary)) summary.approvalExpiredCancelled += 1;
+            this.db.exec('COMMIT');
+            return false;
+          }
           // A consumed approval whose binding no longer validates (schedule
           // edited after admission, tampered approval row) must never execute.
           if (this.#finish(run.id, {
@@ -616,7 +630,8 @@ export class ScheduleExecutor {
       reconciled: 0, staleClaimsFailed: 0, expiredCancelled: 0, promptsCancelled: 0,
       barrierDeferred: 0, ruleStaleCancelled: 0, overlapRequeued: 0,
       archivedDeferred: 0,
-      failures: 0, skippedPaused: 0, skippedDeleted: 0, skippedApproval: 0, approvalStaleCancelled: 0, errors: [],
+      failures: 0, skippedPaused: 0, skippedDeleted: 0, skippedApproval: 0, approvalStaleCancelled: 0,
+      approvalExpiredCancelled: 0, errors: [],
     };
     try {
       this.#reconcileRunning(nowMs, summary, limit);

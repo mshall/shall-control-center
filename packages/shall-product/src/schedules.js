@@ -680,6 +680,9 @@ export class ScheduleService {
       && (typeof options.approvalService !== 'object' || typeof options.approvalService.request !== 'function')) {
       fail('schedules/invalid-option', 'approvalService must expose request()', 500);
     }
+    if (options.recordApprovalContext != null && typeof options.recordApprovalContext !== 'function') {
+      fail('schedules/invalid-option', 'recordApprovalContext must be a function', 500);
+    }
     const lateGrace = options.lateGraceMs ?? SCHEDULE_DEFAULT_LATE_GRACE_MS;
     if (!Number.isFinite(lateGrace) || lateGrace < 0) {
       fail('schedules/invalid-option', 'lateGraceMs must be a non-negative finite number', 500);
@@ -687,6 +690,10 @@ export class ScheduleService {
     this.db = db;
     this.authorizeSharedActor = options.authorizeSharedActor ?? null;
     this.approvalService = options.approvalService ?? null;
+    // Additive display context for schedule.run_now approvals (w742 F5): the
+    // runtime wires this to the Mission Control recordApprovalContext audit
+    // path; it is content-free and never an authorization input.
+    this.recordApprovalContext = options.recordApprovalContext ?? null;
     this.lateGraceMs = Math.floor(lateGrace);
     const clock = typeof options.clock === 'function' ? options.clock
       : (typeof options.now === 'function' ? options.now : () => Date.now());
@@ -1432,7 +1439,9 @@ export class ScheduleService {
    *  - approval_required: run.requires_approval=1 or actionSafety=external_write
    *    WITHOUT a valid consumed owner approval bound to this exact run/plan
    *    (see scheduleApproval.js; a consumed approval whose plan still matches
-   *    the current schedule is not reported as approval_required).
+   *    the current schedule AND whose expires_at is after now is not reported
+   *    as approval_required. An expired consumed approval is reported again
+   *    until the executor tick cancels that queued run).
    *  - schedule_deleted / schedule_paused / schedule_expired.
    *  - no_project_target: the executor would claim and fail the run (workspace-
    *    only schedules fail closed).
@@ -1493,7 +1502,7 @@ export class ScheduleService {
       if (!executorEnabled) blockerCodes.push('executor_disabled');
       else if (!executorTimerActive) blockerCodes.push('executor_timer_inactive');
       const approvalSettled = Number(run.requires_approval) === 1
-        && scheduleRunApprovalConsumedState(this.db, run, row).valid === true;
+        && scheduleRunApprovalConsumedState(this.db, run, row, nowMs).valid === true;
       if ((Number(run.requires_approval) === 1 || row.action_safety === 'external_write') && !approvalSettled) blockerCodes.push('approval_required');
       if (row.deleted_at) blockerCodes.push('schedule_deleted');
       if (row.state !== 'active') blockerCodes.push('schedule_paused');
@@ -1773,9 +1782,13 @@ export class ScheduleService {
           WHERE id = ? AND status = 'running'`).run(nowIso, nowIso, occurrence.id);
         this.#event(schedule, 'run_failed', { runId, attempt: run.attempt, error: errorText ?? 'failed' }, null, occurrence.id, runId, nowIso);
         if (schedule.failure_policy === 'retry') {
-          if (schedule.action_safety === 'external_write') {
-            // Never auto-replay an external side effect after a failure.
-            this.#event(schedule, 'retry_suppressed', { runId, attempt: run.attempt, reason: 'external_write' }, null, occurrence.id, runId, nowIso);
+          if (schedule.action_safety === 'external_write' || Number(run.requires_approval) === 1) {
+            // Never auto-replay an external side effect after a failure, and
+            // never create an unapproved retry for a run that needed approval
+            // (w742 F4: the schedule may have been edited to safe after the
+            // approved run was admitted).
+            const reason = schedule.action_safety === 'external_write' ? 'external_write' : 'approval_required';
+            this.#event(schedule, 'retry_suppressed', { runId, attempt: run.attempt, reason }, null, occurrence.id, runId, nowIso);
           } else if (schedule.deleted_at || schedule.state !== 'active') {
             // Pause freezes retries too; a deleted schedule never resurrects work.
             this.#event(schedule, 'retry_suppressed', {
@@ -1948,6 +1961,23 @@ export class ScheduleService {
       const approvalRow = this.db.prepare('SELECT * FROM approvals WHERE id = ?').get(created.id);
       if (!approvalRow || approvalRow.status !== 'pending') {
         fail('schedules/approval-unavailable', 'the approval request could not be created', 503, { scheduleId: current.id });
+      }
+      if (this.recordApprovalContext) {
+        // w742 F5: content-free inbox context (schedule id/revision + hashes).
+        // This is display-only and must never fail or change the request.
+        try {
+          this.recordApprovalContext({
+            id: created.id, kind: approvalRow.kind, scope: approvalRow.scope,
+            scopeId: approvalRow.scope_id, payloadHash: created.payloadHash,
+            expiresAt: approvalRow.expires_at,
+          }, {
+            operationDetail: `Schedule run-now · schedule ${current.id} · revision ${current.revision}`,
+          }, {
+            scheduleId: current.id, revision: current.revision,
+            promptSha256: plan.payload.promptSha256, titleSha256: plan.payload.titleSha256,
+            expiresAt: approvalRow.expires_at,
+          });
+        } catch { /* additive display context; the approval request already succeeded */ }
       }
       this.#event(current, SCHEDULE_RUN_APPROVAL_REQUESTED_EVENT, {
         approvalId: created.id, payloadHash: created.payloadHash,
