@@ -1,0 +1,7 @@
+=== git state ===
+53fc1c32b60beef71ec26212c169576b06bfa0ef
+swarm/device-b-c1-approval-clock
+=== node --check ===
+node --check packages/shall-policy/src/index.js rc=0
+node --check packages/shall-policy/test/approvals.test.js rc=0
+node --check apps/local-runtime/src/app.js rc=0

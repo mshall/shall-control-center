@@ -1,0 +1,48 @@
+✔ S-01 pure: grid-run payload binds exact run + schedule snapshot; manual v1 hash never matches; every material change moves the hash; refusal matrix (1.562667ms)
+✔ S-01 grid approval: owner request for one queued grid run → approve → executor tick consumes once and executes once (default OFF, no network) (145.728833ms)
+✔ S-01 grid approval withholding: rejected, expired and revoked approvals never execute; the queued run stays queued and a fresh declaration works (327.914458ms)
+✔ S-01 grid approval reuse: run A approval executes only run A; a copied/injected registration for run B cannot reuse it (108.341666ms)
+✔ S-01 grid approval binding tamper: wrong decided_by, requested_by or scope_id withholds the run; restoring them allows the one valid execution (98.56925ms)
+✔ S-01 grid approval bypass attempts: injected requires_approval flag, manual v1 approval and manual run-now admission cannot bypass the grid per-run approval (189.734542ms)
+✔ S-01 grid approval concurrency: Promise.all request replay returns one approval; Promise.all and a raced executor tick claim/materialize/consume exactly once (105.637167ms)
+✔ S-01 grid approval restart: persisted approval/marker survive restart; recovery tick and scheduler execute exactly once and post-consumption revoke stays refused (112.6035ms)
+✔ S-01 grid approval stale rule: a recurrence edit cancels the stale queued approved grid run (ruleStaleCancelled) without a prompt/consumption (91.508417ms)
+✔ S-01 grid approval resume: pause/resume leaves the queued run queued; the pre-pause approval is stale and a fresh approval on the current revision executes once (99.582584ms)
+✔ S-01 grid approval retry: an approved external_write grid run that fails suppresses retry (no second run/prompt/consumption) (153.948625ms)
+✔ S-01 grid approval invalidation: editing instructions/title/action safety after approval makes the plan stale (never consumed); fresh approval runs the new plan (235.932541ms)
+✔ S-01 grid approval guards: strict HTTP bodies, run/schedule state refusals, non-owner service actors and zero writes on refusal (117.030667ms)
+✖ S-01 grid approval wiring: app.js stays 16498 lines, one approval-revoke POST and the reused approval-request POST, no dispatch/network in new service methods, executor guard intact (2.042125ms)
+✔ S-01 grid approval auth matrix: signed-out 401, non-owner 403/404 on request/revoke, admin decide 403 owner-only, owner request/approve/revoke work and the run executes once (150.387917ms)
+✔ S-01 grid approval archive gate: an archived destination defers the approved grid run without burning the approval; restoring executes it once (95.876625ms)
+✔ W753 regression restart re-arm: autoStartScheduler with a persisted sendNowNext marker boots without ReferenceError and executes the marked prompt (109.888333ms)
+ℹ tests 17
+ℹ suites 0
+ℹ pass 16
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2315.000917
+
+✖ failing tests:
+
+test at apps/local-runtime/test/v7-schedule-grid-approval.test.js:1125:1
+✖ S-01 grid approval wiring: app.js stays 16498 lines, one approval-revoke POST and the reused approval-request POST, no dispatch/network in new service methods, executor guard intact (2.042125ms)
+  AssertionError [ERR_ASSERTION]: same-line additive app.js wiring keeps the exact recorded line budget
+  
+  16499 !== 16498
+  
+      at TestContext.<anonymous> (file:///private/tmp/w797-candidate-arm64/apps/local-runtime/test/v7-schedule-grid-approval.test.js:1128:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:831:18)
+      at Test.postRun (node:internal/test_runner/test:1330:19)
+      at Test.run (node:internal/test_runner/test:1258:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 16499,
+    expected: 16498,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

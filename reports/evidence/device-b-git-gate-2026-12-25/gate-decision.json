@@ -1,0 +1,69 @@
+{
+  "schema": "shall.localCI.mergeGateDecision.v1",
+  "version": 1,
+  "decision": "pass",
+  "allowed": true,
+  "code": "local_ci_merge_gate/passed",
+  "candidateId": "cand-device-b-c1-53fc1c32",
+  "evaluatedAt": "2026-12-25T20:30:03.000Z",
+  "findings": [],
+  "findingCodes": [],
+  "policyDigest": "sha256:11370467c77e253c409725540ff6cfbb2e1f093405102171b1dcd906a147d77c",
+  "candidateDigest": "sha256:8d7a31a374bfadbbb9222d27e93c87e3c2f37d835754a40ab6e872cabe37d72c",
+  "evidenceDigest": "sha256:d2ff258b243bd6bef2592c4430ae7fa4ede87ba9f3ce838ccb82d9ed8d4240a4",
+  "acceptedEvidenceIds": [
+    "ev-53fc1c32-arm64-m5-controller",
+    "ev-53fc1c32-x86_64-vanthor-intel-worker"
+  ],
+  "coverage": {
+    "arm64": {
+      "evidence": 1,
+      "tests": {
+        "policy-unit": true
+      },
+      "security": {
+        "syntax-check": true
+      },
+      "architecture": {
+        "native-architecture-confirmed": true
+      }
+    },
+    "x86_64": {
+      "evidence": 1,
+      "tests": {
+        "policy-unit": true
+      },
+      "security": {
+        "syntax-check": true
+      },
+      "architecture": {
+        "native-architecture-confirmed": true
+      }
+    }
+  },
+  "binding": {
+    "repoId": "sha256:84b3d7ef8198fc0d71c33d492916ac58f60c289a401942dee8dd3acb48e04ae0",
+    "branch": "swarm/device-b-c1-gated",
+    "candidateId": "cand-device-b-c1-53fc1c32",
+    "mergeTrainId": null,
+    "commitSha": "53fc1c32b60beef71ec26212c169576b06bfa0ef",
+    "treeHash": "0c4fd4e39898b336e7173abb2cec31837f71ad03",
+    "baseSha": "7632f1dd007fc3bf539d18186f7960f78cc8cde2",
+    "targetTipSha": "7632f1dd007fc3bf539d18186f7960f78cc8cde2",
+    "configDigest": "sha256:922b13a2e1fcf02c40741f2d2d418cae5f1a660546d8d1094673f90f0f2db42d",
+    "lockfileDigest": "sha256:c268710d3ba8b193875bf9fe215fbca90dfae180e52898c8628da1a6751a4466",
+    "runtimeDigest": "sha256:cfad5904e924ee2c0b0e1ba158729f2e615ea534ea35f7cbc74a693846cbb4be",
+    "toolchainDigest": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+    "policyDigest": "sha256:11370467c77e253c409725540ff6cfbb2e1f093405102171b1dcd906a147d77c",
+    "evidenceDigest": "sha256:d2ff258b243bd6bef2592c4430ae7fa4ede87ba9f3ce838ccb82d9ed8d4240a4",
+    "suites": [
+      "arm64-c1-approval-verification",
+      "policy-unit"
+    ],
+    "architectures": [
+      "arm64",
+      "x86_64"
+    ]
+  },
+  "bindingDigest": "sha256:6e6c5389950d82fe0ca8c4dc047aede1a39172ec21c315bb2ad859ffd9a5521d"
+}

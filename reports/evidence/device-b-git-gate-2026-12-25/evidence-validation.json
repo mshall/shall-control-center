@@ -1,0 +1,13 @@
+{
+  "schema": "w797.device-b-gate.evidence-validation.v1",
+  "x86_64": {
+    "valid": true,
+    "code": "evidence/valid",
+    "digest": "sha256:106432e6c3f25ec46b68a3b573a9118d003ef6e45ad3b47581af41125509666e"
+  },
+  "arm64": {
+    "valid": true,
+    "code": "evidence/valid",
+    "digest": "sha256:a8c700d42c01538339d257fed8dc39a60933e5a07c2025c00d287ab85eb298f3"
+  }
+}

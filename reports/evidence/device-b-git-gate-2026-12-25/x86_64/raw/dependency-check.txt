@@ -1,0 +1,40 @@
+=== dependency availability on Device B (no install performed) ===
+EXISTS /Users/shall/node_modules
+ABSENT /usr/local/lib/node_modules/hono
+ABSENT /usr/local/lib/node_modules/@hono/node-server
+ABSENT /usr/local/lib/node_modules/@shall
+ABSENT /Users/shall/vanthor/repos/node_modules
+--- top-level node_modules in this worktree (node_modules is gitignored):
+node_modules:
+total 0
+drwxr-xr-x   3 shall  staff    96 Dec 26 00:18 .
+drwxr-xr-x  32 shall  staff  1024 Dec 26 00:18 ..
+drwxr-xr-x   3 shall  staff    96 Dec 26 00:18 @shall
+
+node_modules/@shall:
+total 0
+drwxr-xr-x  3 shall  staff  96 Dec 26 00:18 .
+drwxr-xr-x  3 shall  staff  96 Dec 26 00:18 ..
+lrwxr-xr-x  1 shall  staff  26 Dec 26 00:18 shall-store -> ../../packages/shall-store
+--- hono import probe:
+hono missing: ERR_MODULE_NOT_FOUND
+--- @hono/node-server probe:
+@hono/node-server missing: ERR_MODULE_NOT_FOUND
+--- full node_modules outside worktree search (maxdepth 4 under ~/vanthor, and ~/node_modules):
+/Users/shall/vanthor/work/vanthor-a26c2ad258c0018c6a1c99fca828ade510cfb399/node_modules
+/Users/shall/vanthor/work/device-b-c1-clock/node_modules
+/Users/shall/node_modules
+=== targeted runtime C1 test attempt (expected to fail on missing hono; NOT installed) ===
+runtime C1 attempt rc=1
+node:internal/modules/package_json_reader:301
+  throw new ERR_MODULE_NOT_FOUND(packageName, fileURLToPath(base), null);
+        ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find package 'hono' imported from /Users/shall/vanthor/work/device-b-c1-clock/apps/local-runtime/src/app.js
+    at Object.getPackageJSONURL (node:internal/modules/package_json_reader:301:9)
+    at packageResolve (node:internal/modules/esm/resolve:764:81)
+    at moduleResolve (node:internal/modules/esm/resolve:855:18)
+    at defaultResolve (node:internal/modules/esm/resolve:988:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:697:20)
+    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:714:38)
+    at ModuleLoader.resolveSync (node:internal/modules/esm/loader:746:52)

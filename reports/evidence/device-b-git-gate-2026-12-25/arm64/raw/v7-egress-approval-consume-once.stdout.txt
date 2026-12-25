@@ -1,0 +1,11 @@
+✔ W374-O1 egress approval is consume-once by id+digest/operation at allow time: identical replay denied (deny_approval_consumed) and sink called exactly once (214.846292ms)
+✔ W374-O2 honest limit + policy approval unchanged: the execution-policy approval is still consume-once on the allowed local side effect (165.322083ms)
+✔ W374-O1 egress approval store: consume is bound to id+digest+channel, idempotent, and the default pure decision remains reusable (0.683458ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 563.663417

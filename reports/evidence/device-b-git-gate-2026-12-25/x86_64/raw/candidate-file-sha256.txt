@@ -1,0 +1,3 @@
+3d7be9956e45ab7681a094d362063a1a31941967b84b7ad01321e3fc8fbb80ba  packages/shall-policy/src/index.js
+9872dce29f01ed70b92035a24dbe7c51cc966c47bbd34aaa032e5f8edcf7437e  packages/shall-policy/test/approvals.test.js
+c7a4a39e429473d0830bdd1ce5b5adc041bc99d1510c92707b8a3378b2f6dabe  apps/local-runtime/src/app.js

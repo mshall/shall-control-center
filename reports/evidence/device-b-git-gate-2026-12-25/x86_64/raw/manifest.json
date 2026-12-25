@@ -1,0 +1,196 @@
+{
+  "schema": "device-b-c1-approval-clock-evidence/v1",
+  "task": "W796 Device B — inject an injectable clock into ApprovalService so createApp v7Now drives deterministic approvals (C1)",
+  "worker": "w796-device-b-c1",
+  "delegated_by": "lead",
+  "status": "REMOTE_COMMIT_AND_POLICY_TESTS_PASS; RUNTIME_C1_TEST_NOT_RUNNABLE_ON_B_MISSING_HONO; LEAD_A_TO_VERIFY_FULL_C1",
+  "device_access": "ssh alias vanthor-intel-worker (BatchMode=yes, strict host keys; no key copy/forwarding; no sudo/router/Kiorly; no network installs/downloads; writes only under ~/vanthor/)",
+  "host": {
+    "hostname": "Mohameds-MBP",
+    "os": "macOS 26.5.2 (25F84)",
+    "kernel": "Darwin 25.5.0 xnu-12377.121.10~1/RELEASE_X86_64",
+    "arch": "x86_64",
+    "node": "v24.15.0",
+    "node_platform": "darwin",
+    "node_arch": "x64",
+    "node_modules_version": "137",
+    "sqlite": "3.51.3",
+    "git": "2.50.1 (Apple Git-155)",
+    "user": "shall"
+  },
+  "paths_on_device_b": {
+    "bare_repo": "/Users/shall/vanthor/repos/vanthor.git",
+    "worktree": "/Users/shall/vanthor/work/device-b-c1-clock",
+    "evidence_dir": "/Users/shall/vanthor/evidence/device-b-dev-2026-12-25/c1-approval-clock"
+  },
+  "git": {
+    "branch": "swarm/device-b-c1-approval-clock",
+    "base_sha": "7632f1dd007fc3bf539d18186f7960f78cc8cde2",
+    "base_tree": "479b2aa0c48f5fc4138d14c57f7b7b9030823ffb",
+    "candidate_sha": "53fc1c32b60beef71ec26212c169576b06bfa0ef",
+    "candidate_tree": "0c4fd4e39898b336e7173abb2cec31837f71ad03",
+    "commit_parent": "7632f1dd007fc3bf539d18186f7960f78cc8cde2",
+    "author": "Shall <shall@localhost>",
+    "author_date": "2026-12-26T00:19:12+04:00",
+    "commit_date": "2026-12-26T00:20:36+04:00",
+    "subject": "fix(policy): inject clock into ApprovalService for deterministic approvals",
+    "changed_files": [
+      "apps/local-runtime/src/app.js",
+      "packages/shall-policy/src/index.js",
+      "packages/shall-policy/test/approvals.test.js"
+    ],
+    "diffstat": {
+      "files_changed": 3,
+      "insertions": 142,
+      "deletions": 9
+    },
+    "worktree_status_after_commit": "clean (git status --short empty; only gitignored node_modules/ symlink is present)",
+    "push": "not pushed (per assignment; single-integrator Lead model)",
+    "note": "Commit was amended once before reporting to fix test-side timing bounds in a new assertion (candidate 0d7f9321 -> 53fc1c32); final evidence refers only to 53fc1c32."
+  },
+  "changed_files_detail": [
+    {
+      "path": "packages/shall-policy/src/index.js",
+      "change": "modified",
+      "sha256_at_candidate": "3d7be9956e45ab7681a094d362063a1a31941967b84b7ad01321e3fc8fbb80ba",
+      "blob_sha1_at_candidate": "16253cec9ddb691823508fee66efe3a121c48b1f",
+      "what": "ApprovalService(db, { now }) optional clock; now() normalizes Date | epoch-ms number | ISO-8601 string to canonical ISO UTC and fails loudly on invalid readings; request TTL, decide expiry/decided_at, isApproved, list, sweepExpired all use this.now() (one reading per decision). Default remains real current time. Request/decide object fields are never consulted for time."
+    },
+    {
+      "path": "apps/local-runtime/src/app.js",
+      "change": "modified",
+      "sha256_at_candidate": "c7a4a39e429473d0830bdd1ce5b5adc041bc99d1510c92707b8a3378b2f6dabe",
+      "blob_sha1_at_candidate": "afcee090a988e3b08c78b6608fddd87150a8f3c2",
+      "what": "Line ~987: new ApprovalService(db, { now: () => (typeof v7Now === 'function' ? v7Now() : Date.now()) }); uses the createApp v7Now parameter directly (avoiding the later v7NowFn const TDZ); no v7Now -> real Date.now."
+    },
+    {
+      "path": "packages/shall-policy/test/approvals.test.js",
+      "change": "modified",
+      "sha256_at_candidate": "9872dce29f01ed70b92035a24dbe7c51cc966c47bbd34aaa032e5f8edcf7437e",
+      "blob_sha1_at_candidate": "5bd5e3e8eaa2080a856d268c052aad68f1a7bedf",
+      "what": "5 new regression tests (existing 4 untouched): fixed-T request TTL/decide/decided_at/isApproved; decide expiry/list/sweepExpired; Date/ms/ISO clock inputs; omitted clock still real time; invalid clock fails and request data cannot supply a clock."
+    }
+  ],
+  "diagnosis": {
+    "root_cause": "ApprovalService used module-level now() = new Date().toISOString() for decide/isApproved/list/sweepExpired and new Date(Date.now() + ttlMs) for request.expires_at, and app.js constructed new ApprovalService(db) ignoring createApp's injectable v7Now (== T=2026-12-25T18:00Z in C1 test). After real wall clock passed T+1h (L4 failed at 20:14Z), runtime.approvals.decide(apApproved) compared seeded expires_at=T+1h against real now and threw 'approval ... has expired'.",
+    "fix_seam": "Constructor option only: new ApprovalService(db, { now }) ; app passes v7Now expression. No request-supplied timestamp is honored."
+  },
+  "tests": [
+    {
+      "name": "syntax checks (node --check) on all 3 changed JS files",
+      "command": "/usr/local/bin/node --check packages/shall-policy/src/index.js && /usr/local/bin/node --check packages/shall-policy/test/approvals.test.js && /usr/local/bin/node --check apps/local-runtime/src/app.js",
+      "cwd": "/Users/shall/vanthor/work/device-b-c1-clock",
+      "exit_code": 0,
+      "result": "PASS (3/3)",
+      "evidence": [
+        "syntax-check.txt"
+      ]
+    },
+    {
+      "name": "policy package unit suite (post-commit, candidate 53fc1c32)",
+      "command": "/usr/local/bin/node --test packages/shall-policy/test/*.test.js",
+      "cwd": "/Users/shall/vanthor/work/device-b-c1-clock",
+      "exit_code": 0,
+      "result": "PASS",
+      "counts": {
+        "tests": 15,
+        "pass": 15,
+        "fail": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "duration_ms": 3678.522629,
+      "started_utc": "2026-12-25T20:20:40Z",
+      "finished_utc": "2026-12-25T20:20:44Z",
+      "evidence": [
+        "policy-test.stdout.txt",
+        "policy-test.stderr.txt"
+      ],
+      "setup_note": "No node_modules were installed. A local workspace symlink node_modules/@shall/shall-store -> ../../packages/shall-store (gitignored) was created so Node resolves the @shall/shall-store workspace import; no network or npm install. Before the link, the test could not resolve '@shall/shall-store' (ERR_MODULE_NOT_FOUND; evidence policy-test-without-workspace-link.stdout.txt)."
+    },
+    {
+      "name": "runtime C1 targeted test apps/local-runtime/test/v10-c1-governance-diagnostics.test.js",
+      "command": "/usr/local/bin/node --test apps/local-runtime/test/v10-c1-governance-diagnostics.test.js",
+      "cwd": "/Users/shall/vanthor/work/device-b-c1-clock",
+      "exit_code": 1,
+      "result": "NOT_RUN_MISSING_DEPS",
+      "error": "ERR_MODULE_NOT_FOUND: Cannot find package 'hono' imported from .../apps/local-runtime/src/app.js",
+      "notes": "Device B has no hono or @hono/node-server (dependency probes missing); ~/node_modules contains only unrelated packages; previous archive worktree node_modules has only @shall. No npm install/network attempt made. Lead/A are to run the full C1 runtime test independently in a dependency-complete environment.",
+      "evidence": [
+        "dependency-check.txt",
+        "runtime-c1-attempt.stdout.txt",
+        "runtime-c1-attempt.stderr.txt"
+      ]
+    },
+    {
+      "name": "base regression reproduction (new tests run against unpatched base src in a temp copy under ~/vanthor/tmp)",
+      "command": "/usr/local/bin/node --test <tmp>/packages/shall-policy/test/approvals.test.js",
+      "exit_code": 1,
+      "result": "EXPECTED_FAIL_ON_BASE (4 of 5 new tests fail; original 4 + omitted-clock default test pass)",
+      "counts": {
+        "tests": 9,
+        "pass": 5,
+        "fail": 4
+      },
+      "failing_tests": [
+        "injected clock anchors request TTL, decide, decided_at and isApproved (not wall clock)",
+        "injected clock: decide expiry check, list and sweepExpired follow the same clock",
+        "injected clock accepts Date, epoch milliseconds and ISO-8601 string",
+        "invalid injected clocks fail clearly; request data cannot supply or override the clock"
+      ],
+      "finished_utc": "2026-12-25T20:20:52Z",
+      "evidence": [
+        "base-regression-repro.stdout.txt",
+        "base-regression-repro-summary.txt",
+        "base-regression-repro.stderr.txt"
+      ]
+    }
+  ],
+  "static_grep": {
+    "evidence": "static-clock-grep.txt",
+    "findings": [
+      "ApprovalService class: no Date.now( and no bare new Date() outside the default clock parameter (line 9 constructor default).",
+      "All time reads in ApprovalService go through this.now() (5 call sites); no bare module-level now() calls remain inside the class.",
+      "request/decide signatures accept no clock field; request data cannot supply or override time.",
+      "app.js: line 987 ApprovalService receives the v7Now parameter expression; v7NowFn is declared later at ~1049 and is not referenced by the construction."
+    ]
+  },
+  "bundle": {
+    "file": "device-b-c1.bundle",
+    "sha256": "be64c566f4e5369f790b1381be6aa9ab96023a027288267d94b24861a928f0f0",
+    "ref": "refs/heads/swarm/device-b-c1-approval-clock -> 53fc1c32b60beef71ec26212c169576b06bfa0ef",
+    "requires_base": "7632f1dd007fc3bf539d18186f7960f78cc8cde2",
+    "verify": "ok (git bundle verify)",
+    "evidence": [
+      "bundle-verify.txt",
+      "bundle-heads.txt",
+      "bundle-sha256.txt",
+      "bundle-create.txt"
+    ]
+  },
+  "artifacts": [
+    "manifest.json",
+    "SHA256SUMS (sha256 of evidence files except itself; written on Device B)",
+    "device-b-c1.bundle",
+    "changes.diff (git diff base..candidate)",
+    "format-patch/0001-fix-policy-inject-clock-into-ApprovalService-for-det.patch",
+    "commit.txt, git-state.txt, changed-files.txt, changed blob SHA1 lists, candidate-file-sha256.txt",
+    "syntax-check.txt, policy-test.stdout.txt, policy-test.stderr.txt",
+    "dependency-check.txt, runtime-c1-attempt.stdout.txt, runtime-c1-attempt.stderr.txt",
+    "base-regression-repro.stdout.txt, base-regression-repro-summary.txt, base-regression-repro.stderr.txt",
+    "static-clock-grep.txt, ApprovalService-class.txt, host-info.txt",
+    "postcommit-run-started-utc.txt, postcommit-run-finished-utc.txt, evidence-collected-utc.txt, evidence-collection-finished-utc.txt, base-regression-repro-finished-utc.txt"
+  ],
+  "timestamps_utc": {
+    "commit_author_date": "2026-12-26T00:19:12+04:00",
+    "commit_date": "2026-12-26T00:20:36+04:00",
+    "postcommit_tests": "2026-12-25T20:20:40Z .. 2026-12-25T20:20:44Z",
+    "base_regression_repro_finished": "2026-12-25T20:20:52Z",
+    "manifest_written": "2026-12-25T20:21:30Z (approx)"
+  },
+  "limits_and_remaining_work": [
+    "Runtime C1 test was not executed on Device B: runtime external deps (hono, @hono/node-server) are not installed and network installs are prohibited by assignment. Policy unit tests + syntax + static grep cover the changed path. Lead/A must run the full runtime C1 test and full suites in a dependency-complete environment.",
+    "No local product files were edited; local coordination worktree only receives this evidence under reports/evidence/device-b-dev-2026-12-25/.",
+    "Lead is the single integrator: cherry-pick/merge 53fc1c32 (parent 7632f1dd) or apply device-b-c1.bundle."
+  ]
+}

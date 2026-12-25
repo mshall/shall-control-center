@@ -1,0 +1,88 @@
+{
+  "schema": "w797.device-b-gate.known-out-of-policy-failures.v1",
+  "recordedAt": "2026-12-25T20:29:30Z",
+  "candidateSha": "53fc1c32b60beef71ec26212c169576b06bfa0ef",
+  "candidateTree": "0c4fd4e39898b336e7173abb2cec31837f71ad03",
+  "baseSha": "7632f1dd007fc3bf539d18186f7960f78cc8cde2",
+  "scopeStatement": "Explicitly OUT of the owner Local CI policy coverage and NOT claimed as passing. These are exact app.js line-budget static pin failures only, caused by the candidate adding one comment line to apps/local-runtime/src/app.js (16498 -> 16499 lines). No behavioural assertion in either suite failed. Lead has accepted this as known pin-refresh debt and will refresh pins after all merges. No product/test files were edited by w797.",
+  "candidateAppJsLines": {
+    "base": 16498,
+    "candidate": 16499,
+    "change": "+1 line: one comment line added above the ApprovalService construction (code change itself is line-neutral: 1 line replaced by 1 line)."
+  },
+  "failures": [
+    {
+      "testFile": "apps/local-runtime/test/v7-schedule-grid-approval.test.js",
+      "suite": "S-01 grid approval wiring static test",
+      "command": "node --test apps/local-runtime/test/v7-schedule-grid-approval.test.js",
+      "tests": 17,
+      "pass": 16,
+      "fail": 1,
+      "exitCode": 1,
+      "failingTest": "S-01 grid approval wiring: app.js stays 16498 lines, one approval-revoke POST and the reused approval-request POST, no dispatch/network in new service methods, executor guard intact",
+      "assertion": "AssertionError [ERR_ASSERTION]: same-line additive app.js wiring keeps the exact recorded line budget — 16499 !== 16498",
+      "stdout": "arm64/raw/v7-schedule-grid-approval.stdout.txt",
+      "stderr": "arm64/raw/v7-schedule-grid-approval.stderr.txt",
+      "failureClass": "static line-budget pin only (not behavioural; all other 16 tests pass)"
+    },
+    {
+      "testFile": "apps/local-runtime/test/v7-schedule-run-now-approval.test.js",
+      "suite": "V7 approval run-now wiring static test",
+      "command": "node --test apps/local-runtime/test/v7-schedule-run-now-approval.test.js",
+      "tests": 12,
+      "pass": 11,
+      "fail": 1,
+      "exitCode": 1,
+      "failingTest": "V7 approval run-now wiring: one additive POST approval-request route, unchanged 16498-line app.js budget, no GET route, ApprovalService reused, no dispatch in requestRunNowApproval",
+      "assertion": "AssertionError [ERR_ASSERTION]: same-line additive app.js wiring keeps the exact recorded line budget — 16499 !== 16498",
+      "stdout": "arm64/raw/v7-schedule-run-now-approval.stdout.txt",
+      "stderr": "arm64/raw/v7-schedule-run-now-approval.stderr.txt",
+      "failureClass": "static line-budget pin only (not behavioural; all other 11 tests pass)"
+    }
+  ],
+  "likelyCascadeNotRun": {
+    "note": "`grep -rln 16498 apps/local-runtime/test/*.test.js` finds 29 test files that mention the 16498 line pin. Only the two files above were executed in this w797 gate; the remainder were NOT run here (no full L4). They may fail on the same pin until Lead refreshes them.",
+    "filesReferencing16498": [
+      "apps/local-runtime/test/v10-c4-recovery-diagnostics.test.js",
+      "apps/local-runtime/test/v10-e4-owner-readiness-diagnostics.test.js",
+      "apps/local-runtime/test/v10-help-pwr-v145-independent.test.js",
+      "apps/local-runtime/test/v10-high-findings-ledger-validation.test.js",
+      "apps/local-runtime/test/v10-pwr-readonly-wiring.test.js",
+      "apps/local-runtime/test/v10-r02-isolated-restore-wiring.test.js",
+      "apps/local-runtime/test/v10-r02-w683-f1-independent-audit.test.js",
+      "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+      "apps/local-runtime/test/v10-r05-evidence-chain-validation.test.js",
+      "apps/local-runtime/test/v10-r05-strict-nine-scenario-validation.test.js",
+      "apps/local-runtime/test/v10-r05-strict-unified-report-independent-validation.test.js",
+      "apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js",
+      "apps/local-runtime/test/v7-a1-06-rich-live-wiring.test.js",
+      "apps/local-runtime/test/v7-a1-06-workspace-tree-ui.test.js",
+      "apps/local-runtime/test/v7-offline-outbox-http-disk-validation.test.js",
+      "apps/local-runtime/test/v7-offline-outbox-http-disk.test.js",
+      "apps/local-runtime/test/v7-p002-goal-worker-extraction.test.js",
+      "apps/local-runtime/test/v7-p010-release-runtime-build-observation-validation.test.js",
+      "apps/local-runtime/test/v7-p010-release-runtime-build-observation.test.js",
+      "apps/local-runtime/test/v7-p011-plugin-action-boundary-wired.test.js",
+      "apps/local-runtime/test/v7-p011-plugin-action-boundary-wiring-validation.test.js",
+      "apps/local-runtime/test/v7-p012-update-signing-gate-validation.test.js",
+      "apps/local-runtime/test/v7-p106-plugin-health-route-wired.test.js",
+      "apps/local-runtime/test/v7-p108-project-graph-route-wired-validation.test.js",
+      "apps/local-runtime/test/v7-p108-project-graph-route-wired.test.js",
+      "apps/local-runtime/test/v7-p108-project-health-route-wired-validation.test.js",
+      "apps/local-runtime/test/v7-schedule-grid-approval.test.js",
+      "apps/local-runtime/test/v7-schedule-run-now-approval.test.js",
+      "apps/local-runtime/test/v7-schedule-run-now.test.js"
+    ]
+  },
+  "otherKnownUnrelated": [
+    {
+      "testFile": "apps/local-runtime/test/v7-p004-spending-runtime.test.js",
+      "status": "NOT RUN by w797; Lead noted it is currently failing from an unrelated w794 regression and must not be required by this candidate policy."
+    }
+  ],
+  "policyExclusions": [
+    "The w797 owner Local CI policy does NOT require v7-schedule-grid-approval or v7-schedule-run-now-approval, and the evidence records submitted to the gate do NOT include them as passing checks.",
+    "The gate PASS is a pass against the declared policy coverage only: per-architecture policy-unit + syntax-check + native-architecture-confirmed, arm64 c1-runtime and listed approval-focused suites. It is not a claim that the full suite is green.",
+    "No secret-scan result exists for x86_64/Device B; secret-scan is recorded only on arm64. requiredSecurityChecks therefore only requires syntax-check, which both devices actually ran."
+  ]
+}

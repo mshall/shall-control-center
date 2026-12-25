@@ -1,0 +1,11 @@
+✔ V6.4 A05 spec approval: w58 project approve allows a non-owner and records the session user; role matrix boundaries hold (193.431709ms)
+✔ V6.4 A05 spec approval: foreign project 404, read/write shares cannot approve, approve share can, owner sentinel unchanged (140.126167ms)
+✔ V6.4 A05 spec approval: unconfigured legacy runtime is unchanged and cannot be elevated by a body approval context (103.844083ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 613.794083

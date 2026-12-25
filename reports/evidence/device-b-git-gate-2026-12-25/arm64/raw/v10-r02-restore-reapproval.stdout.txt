@@ -1,0 +1,11 @@
+✔ R02-RESTORE-REAPPROVAL: restore raises the approval watermark; pre-restore approvals are inert for every goal state until the owner records a fresh explicit approval (864.496125ms)
+✔ R02-RESTORE-REAPPROVAL: non-restored GoalService approval behavior is unchanged (epoch 0) and a later restore epoch only invalidates approvals that existed at restore time (100.057708ms)
+✔ R02-RESTORE-REAPPROVAL W697-F1: negative/out-of-range PRAGMA user_version is corrupt — both epoch readers fail closed, no old approval is eligible, writer and sealed manifest reject (764.129959ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1783.071708

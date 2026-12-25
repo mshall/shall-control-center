@@ -1,0 +1,103 @@
+✔ request → approve → isApproved, fully audited (165.627621ms)
+✔ decisions are final; tampered payload invalidates the approval (152.998242ms)
+✔ expired approvals never authorize (151.693ms)
+✔ list and sweepExpired (153.075198ms)
+✖ injected clock anchors request TTL, decide, decided_at and isApproved (not wall clock) (150.438182ms)
+✖ injected clock: decide expiry check, list and sweepExpired follow the same clock (152.496625ms)
+✖ injected clock accepts Date, epoch milliseconds and ISO-8601 string (164.430649ms)
+✔ omitted clock keeps real current-time defaults (168.547046ms)
+✖ invalid injected clocks fail clearly; request data cannot supply or override the clock (162.770463ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 5
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1549.166217
+
+✖ failing tests:
+
+test at ../../tmp/w796-base-repro-final-57261/packages/shall-policy/test/approvals.test.js:62:1
+✖ injected clock anchors request TTL, decide, decided_at and isApproved (not wall clock) (150.438182ms)
+  AssertionError [ERR_ASSERTION]: request TTL must be anchored to the injected clock
+  + actual - expected
+  
+  + '2026-12-25T21:20:52.221Z'
+  - '2026-12-25T19:00:00.000Z'
+                ^
+  
+      at TestContext.<anonymous> (file:///Users/shall/vanthor/tmp/w796-base-repro-final-57261/packages/shall-policy/test/approvals.test.js:68:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:831:18)
+      at Test.postRun (node:internal/test_runner/test:1330:19)
+      at Test.run (node:internal/test_runner/test:1258:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: '2026-12-25T21:20:52.221Z',
+    expected: '2026-12-25T19:00:00.000Z',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at ../../tmp/w796-base-repro-final-57261/packages/shall-policy/test/approvals.test.js:81:1
+✖ injected clock: decide expiry check, list and sweepExpired follow the same clock (152.496625ms)
+  AssertionError [ERR_ASSERTION]: Missing expected exception.
+      at TestContext.<anonymous> (file:///Users/shall/vanthor/tmp/w796-base-repro-final-57261/packages/shall-policy/test/approvals.test.js:92:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:831:18)
+      at Test.postRun (node:internal/test_runner/test:1330:19)
+      at Test.run (node:internal/test_runner/test:1258:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /has expired/,
+    operator: 'throws',
+    diff: 'simple'
+  }
+
+test at ../../tmp/w796-base-repro-final-57261/packages/shall-policy/test/approvals.test.js:110:1
+✖ injected clock accepts Date, epoch milliseconds and ISO-8601 string (164.430649ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + '2026-12-25T21:20:52.538Z'
+  - '2026-12-25T19:00:00.000Z'
+                ^
+  
+      at TestContext.<anonymous> (file:///Users/shall/vanthor/tmp/w796-base-repro-final-57261/packages/shall-policy/test/approvals.test.js:115:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:831:18)
+      at Test.postRun (node:internal/test_runner/test:1330:19)
+      at Test.run (node:internal/test_runner/test:1258:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '2026-12-25T21:20:52.538Z',
+    expected: '2026-12-25T19:00:00.000Z',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at ../../tmp/w796-base-repro-final-57261/packages/shall-policy/test/approvals.test.js:138:1
+✖ invalid injected clocks fail clearly; request data cannot supply or override the clock (162.770463ms)
+  AssertionError [ERR_ASSERTION]: Missing expected exception.
+      at TestContext.<anonymous> (file:///Users/shall/vanthor/tmp/w796-base-repro-final-57261/packages/shall-policy/test/approvals.test.js:139:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:831:18)
+      at Test.postRun (node:internal/test_runner/test:1330:19)
+      at Test.run (node:internal/test_runner/test:1258:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /clock/i,
+    operator: 'throws',
+    diff: 'simple'
+  }

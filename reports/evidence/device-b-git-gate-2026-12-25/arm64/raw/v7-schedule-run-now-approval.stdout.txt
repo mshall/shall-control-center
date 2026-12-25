@@ -1,0 +1,43 @@
+✔ V7 approval run-now: request → owner approve → run-now consumes the approval once and queues one requires_approval run; approve alone queues nothing (198.841166ms)
+✔ V7 approval run-now: pending, rejected, unknown, malformed and mismatched-schedule/approver approvals are refused and never consumed (173.970042ms)
+✔ V7 approval run-now: a schedule edit after approval, another schedule/project, and expired approvals are refused without consuming (170.785542ms)
+✔ V7 approval run-now: stop-control, archived destination, overlap, pause and expiry still block a valid approval and never consume it (162.964542ms)
+✔ V7 approval run-now: safe schedules need no approval; request body/state guards and strict HTTP validation are fixed and content-free (148.706916ms)
+✔ V7 approval run-now: Promise.all with one approval and distinct keys consumes exactly once (one 202, the rest approval-consumed, one run/marker) (144.939042ms)
+✔ V7 approval run-now auth: signed-out 401, non-owner 403, observer 403, cross-tenant 404, and a different-account approval is refused as mismatched (207.812ms)
+✔ V7 approval run-now + executor: an approved run materializes once only when the opt-in tick runs; a post-admission schedule edit cancels the stale approved plan (327.025459ms)
+✖ V7 approval run-now wiring: one additive POST approval-request route, unchanged 16498-line app.js budget, no GET route, ApprovalService reused, no dispatch in requestRunNowApproval (2.93675ms)
+✔ W742 F1 approval expiry: a consumed approval that expires after admission is reported approval_required, is cancelled on the next tick without a prompt, and a same-key replay stays idempotent (179.433292ms)
+✔ W742 F4 retry suppression: an approved external_write run that fails after the schedule is edited to safe never creates an unapproved retry run (153.321833ms)
+✔ W742 F5 approval context: a schedule.run_now approval records and renders content-free schedule/revision/hash context with no raw prompt or title (141.369916ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 11
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2183.688875
+
+✖ failing tests:
+
+test at apps/local-runtime/test/v7-schedule-run-now-approval.test.js:938:1
+✖ V7 approval run-now wiring: one additive POST approval-request route, unchanged 16498-line app.js budget, no GET route, ApprovalService reused, no dispatch in requestRunNowApproval (2.93675ms)
+  AssertionError [ERR_ASSERTION]: same-line additive app.js wiring keeps the exact recorded line budget
+  
+  16499 !== 16498
+  
+      at TestContext.<anonymous> (file:///private/tmp/w797-candidate-arm64/apps/local-runtime/test/v7-schedule-run-now-approval.test.js:944:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:831:18)
+      at Test.postRun (node:internal/test_runner/test:1330:19)
+      at Test.run (node:internal/test_runner/test:1258:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 16499,
+    expected: 16498,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
