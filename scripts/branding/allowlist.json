@@ -4750,6 +4750,36 @@
       "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible legacy product display copy.",
       "migrationStrategy": "Preserve the stable path/alias/identifier; update only with the packaging/data/CI migration that renames it.",
       "reviewCondition": "Re-review when the referenced path/identifier is migrated or this script changes."
+    },
+    {
+      "id": "BG-476",
+      "path": "apps/local-runtime/test/v10-w761-owner-only-load-gating.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Test-only source parser anchor: the existing v3-client.js 'V3.0 browser shell' header comment literal is used to slice the client source for static checks. It matches the source comment, not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only parser anchor matching an existing source comment; never rendered, shipped or used as current product identity.",
+      "migrationStrategy": "Keep the anchor aligned with the v3-client.js source comment; update it together with any source-owned comment cleanup.",
+      "reviewCondition": "Re-review when the v3-client.js header comment changes, this test file is edited, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-477",
+      "path": "docs/implementation/DISK_PRESSURE_AUDIT_2026-12-25.md",
+      "category": "historical-evidence",
+      "reason": "Dated implementation record (disk-pressure audit, 2026-12-25); the legacy occurrences are the recorded host worktree path and workspace-root directory name, the Application Support profile directory name, and hidden app-version backup names under ~/Applications. Preserved filesystem path and artifact-name evidence in a historical audit, not current product guidance; the current identity is Vanthor.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-478",
+      "path": "reports/evidence/disk-pressure-audit-2026-12-25.json",
+      "category": "historical-evidence",
+      "reason": "Dated machine-readable evidence artifact under reports/evidence (disk-pressure audit, 2026-12-25); the legacy occurrences are recorded host worktree/workspace paths, top-level and Application Support directory names, hidden app-version backup names, and review-only recommendation text quoting those names. Preserved filesystem path and artifact-name evidence, not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
     }
   ]
 }
