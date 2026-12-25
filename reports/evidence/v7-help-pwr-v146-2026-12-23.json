@@ -107,8 +107,8 @@
       "lines": 33229
     },
     "appJs": {
-      "sha256": "a49d29e0a2a2babeff3931547e20625fde11ce34daa22fb18684ff65b24ef6a5",
-      "bytes": 1013296,
+      "sha256": "b8f1520ffb13b2406f558b1f4c03097f9b1766f8672a614fbcb86c12cc0af8c1",
+      "bytes": 1013945,
       "lines": 16374
     },
     "appJsUnchanged": true,
@@ -423,5 +423,13 @@
     "worktree": ".worktrees/worker-678-current-pins",
     "baseCommit": "ea4c14c4bf0055414fc6a5c070320f9f5f9de6c9",
     "reason": "Re-pinned only domHooks.appJs after w740 review fixes made same-line app.js edits (16374 lines / 1013296 bytes / a49d29e0). Help source identity, H08 counts, review state, findings and verdict unchanged."
+  },
+  "reconcileW678B1RunNowApproval": {
+    "by": "w678-current-pins-w741-run-now-approval",
+    "task": "CURRENT-PINS-UX",
+    "branch": "swarm/current-validation-pins-ux",
+    "worktree": ".worktrees/worker-678-current-pins",
+    "baseCommit": "9de23491be2f1058792924d410c4a26e1a9f790c",
+    "reason": "Re-pinned only domHooks.appJs after w741 B1 approval-gated external_write run-now made same-line app.js edits (16374 lines / 1013945 bytes / b8f1520f). Help source identity, H08 counts, review state, findings and verdict unchanged."
   }
 }

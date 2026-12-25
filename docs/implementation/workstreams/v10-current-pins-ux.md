@@ -1307,3 +1307,49 @@ commit.
 | local pipeline + workflow + ledger + r01 | 59 tests · 58 pass · 0 fail · 1 skip (after R01 refresh) |
 
 No residual failures. No push.
+
+## 35. w741 B1 approval-gated manual external_write run-now pin refresh at 9de23491
+
+Head 9de23491 = main 84bd46b6 + w741 B1 approval-gated manual external_write schedule run-now
+(new scheduleApproval.js, schedules.js, scheduleExecutor.js, scheduleRunNowHttp.js, same-line
+app.js edits, new test/doc). app.js line count stays **16,374 lines**; bytes/sha move:
+- **app.js -> 16,374 lines / 1,013,945 bytes / `b8f1520ffb13b2406f558b1f4c03097f9b1766f8672a614fbcb86c12cc0af8c1`**
+  (was 16,374 / 1,013,296 / a49d29e0…)
+- v3-client 33,954 / 2,881,098 / 0c1c2b89…, Help 622,215 / cf0573be… semantic 4a83f0ee…,
+  H08 unchanged. New v7-schedule-run-now-approval test passes 9/9.
+
+Refresh: app bytes 1013296→1013945 and sha a49d29e0→b8f1520f across the 6 tests pinning them
+(lines/budgets 16374/16375 unchanged). R05 w417/w434/w436/w480/w560/w570/w573 fingerprints and
+changed afters re-pinned (`reconciledByW678B1RunNowApproval`); HISTORICAL_PINS updated (w417
+b0274b6b…, w436 be079c8e…, w560 d8b04368…, w434 quota 30cf387d…). Ledger accuracy audit
+`inputPinRefreshW678B1RunNowApproval` (3/11 inputs) + validation chain extended beyond
+W678W740Review; newFilesSha256 updated. build-observation underTest appJsSha256/appJsBytes/
+appJsLines 16374/w549TestSha256/thisValidationTestSha256 and graph evidence app digest refreshed
+with `reconciledByW678B1RunNowApproval`; v146 domHooks.appJs → 16374 / 1013945 / b8f1520f.
+
+Source-derived assertion drift (only new audit failure): `v10-h03-help-reaudit.test.js` pinned the
+old safe-only SQL literal and `schedule.action_safety === 'external_write'`. w741 replaced the
+queued-candidate gate with `(r.requires_approval = 0 AND s.action_safety = 'safe') OR
+(r.requires_approval = 1 AND EXISTS schedule_events consumed marker)` and a defence-in-depth
+`else if (schedule.action_safety !== 'safe')` withhold. Those two runtime-facts assertions were
+updated to the new predicate; audit suite then passes 380 · 374 pass (unchanged counts). No other
+pin/test claim changed. Evidence scan: only R01 held old hashes for changed app.js/schedule files
+(or old H03 test hash); R01 regenerated once after this doc commit.
+
+### Verification at 9de23491 + pins (targeted, keychain-free)
+
+| Check | Result |
+|---|---:|
+| Broad `*validation*.test.js` | 638 tests · 615 pass · 0 fail · 23 skip |
+| `*independent*` + `*audit*` | 380 tests · 374 pass · 0 fail · 6 skip |
+| Help + H08 | 143 tests · 135 pass · 0 fail · 8 skip |
+| QA01 | 91 tests · 91 pass · 0 fail |
+| UX | 96 tests · 91 pass · 0 fail · 5 skip |
+| R05 | 108 tests · 105 pass · 0 fail · 3 skip |
+| R02 | 216 tests · 201 pass · 0 fail · 15 skip |
+| R03 | 34 tests · 34 pass · 0 fail |
+| pwr/stop-control/p012/a1-06 group | 204 tests · 187 pass · 0 fail · 17 skip |
+| new v7-schedule-run-now-approval test | 9 tests · 9 pass · 0 fail |
+| local pipeline + workflow + ledger + r01 | 59 tests · 58 pass · 0 fail · 1 skip (after R01 refresh) |
+
+No residual failures. No push.
