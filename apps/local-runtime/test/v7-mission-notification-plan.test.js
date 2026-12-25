@@ -108,7 +108,13 @@ function dbFootprint(runtime, dbPath) {
 // ---------------------------------------------------------------------------
 
 test('notification-plan projection: owner-only shape, deterministic output, strict query 400s, bounded lists, no writes and no raw secret echo', async () => {
-  const clock = { now: Date.now() };
+  // Deterministic midday UTC clock (next 12:00 UTC) so the 22:00–07:00 quiet-hours
+  // assertion never depends on the test wall-clock time of day.
+  const wallNow = Date.now();
+  const nextNoon = new Date(wallNow);
+  nextNoon.setUTCHours(12, 0, 0, 0);
+  const NOW = nextNoon.getTime() < wallNow ? nextNoon.getTime() + DAY : nextNoon.getTime();
+  const clock = { now: NOW };
   const ctx = makeRuntime({ clock });
   const runtime = ctx.runtime;
   const { app, db } = runtime;
@@ -118,7 +124,6 @@ test('notification-plan projection: owner-only shape, deterministic output, stri
       title: 'Synthetic W735 goal',
       priority: 'high',
     });
-    const NOW = Date.now();
     clock.now = NOW;
     insertGoalEvent(runtime, goal.id, 'gevt_w735_updated', 'updated', iso(NOW - 10 * 60_000), {
       note: 'Release update for owner@example.com password=supersecret123',
