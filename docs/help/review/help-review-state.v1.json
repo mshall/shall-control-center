@@ -1,0 +1,229 @@
+{
+  "schema": "shall.help.review-state.v1",
+  "version": 1,
+  "createdAt": "2026-12-25T00:00:00.000Z",
+  "updatedAt": "2026-12-25T00:00:00.000Z",
+  "helpSource": {
+    "path": "docs/help/shall-help.v1.json",
+    "schema": "shall.help.source.v1",
+    "version": "1.4.6",
+    "sha256": "0258c2a914bdf58a02e901e68b3069e568ca211ffe961d13bb095198418cff7f",
+    "semanticHash": "d6a558770c9cfb938c91cb6249436e29933f7ad33469ec823da8b3a21297f204",
+    "articleCount": 30,
+    "criticalCount": 18
+  },
+  "policy": {
+    "humanAttestationRequired": true,
+    "decisionRequiresHumanFlag": true,
+    "doesNotMutateHelpSource": true,
+    "staleDecisionRule": "A decision counts only while decision.articleDigest matches the current Help source article digest.",
+    "note": "This store is human review evidence input, not a release gate. It never sets reviewed:true, verifiedAt or verifiedBaseline."
+  },
+  "reviewerOrder": [
+    "emergency-stop",
+    "full-admin-access",
+    "workspace-deletion",
+    "backup-restore",
+    "remote-device-loss",
+    "plugin-permissions-oauth",
+    "automations-and-schedules",
+    "plugin-update-rollback",
+    "models-privacy-budget",
+    "model-discovery",
+    "goal-create-verify",
+    "goals-pause-resume-delete",
+    "agents-and-artifacts",
+    "missions-lifecycle",
+    "queue-actions",
+    "backlog-progress-actions",
+    "home-and-chat",
+    "knowledge-and-memory"
+  ],
+  "articles": {
+    "launch-close-quit": {
+      "criticalSafety": false,
+      "articleDigestAtInit": "79e875b299ee8862984f446e0b027b5f71cbd1a26e3fe9f1df4f8d6a2b742680",
+      "decision": null,
+      "comments": []
+    },
+    "emergency-stop": {
+      "criticalSafety": true,
+      "articleDigestAtInit": "53c500d24ea759ab32c58084c22e160b616543f57cb90e8cfc845b918b68aa60",
+      "decision": null,
+      "comments": []
+    },
+    "queue-actions": {
+      "criticalSafety": true,
+      "articleDigestAtInit": "50d2fd8ee38ec9b67d7b0dc12605c1f37dd3ff29207199ed78fcee15afd77d5b",
+      "decision": null,
+      "comments": []
+    },
+    "steer-and-delivery-lifecycle": {
+      "criticalSafety": false,
+      "articleDigestAtInit": "c5b630fe61c2633f3f8b152f878ba355345c36ffcd60acdc3ebeca305f4d5009",
+      "decision": null,
+      "comments": []
+    },
+    "goals-pause-resume-delete": {
+      "criticalSafety": true,
+      "articleDigestAtInit": "615bb45f839e9586f6f16a111af67485ff1e8d9c09ac3b17c41970104f8f40e8",
+      "decision": null,
+      "comments": []
+    },
+    "full-admin-access": {
+      "criticalSafety": true,
+      "articleDigestAtInit": "49e1444b6a0d9ce973ab5511bc5372d19e41ef0a5fdba8a11f8f50f39ea76022",
+      "decision": null,
+      "comments": []
+    },
+    "models-privacy-budget": {
+      "criticalSafety": true,
+      "articleDigestAtInit": "d9669c80a5cc66c9aa24e7d19ba178588b85303a6b22733212e466054bd5d16a",
+      "decision": null,
+      "comments": []
+    },
+    "plugin-permissions-oauth": {
+      "criticalSafety": true,
+      "articleDigestAtInit": "6337f505502c9c13366a8f74c64b853131009cf96f0d8c49187d2ad6fb1fba61",
+      "decision": null,
+      "comments": []
+    },
+    "workspace-deletion": {
+      "criticalSafety": true,
+      "articleDigestAtInit": "3fe352ac16d56a7426be136ecf04014882e8f4ab9a7a5cd051a8d9937fea318c",
+      "decision": null,
+      "comments": []
+    },
+    "backup-restore": {
+      "criticalSafety": true,
+      "articleDigestAtInit": "5083b5165065eaa9799bb8e3a1acb75e6d66ecd562787e403ac9107917c7e5ee",
+      "decision": null,
+      "comments": []
+    },
+    "remote-device-loss": {
+      "criticalSafety": true,
+      "articleDigestAtInit": "d28ed799f72c065f82dbb3617a77776835041219e4f71edd8e98693aeb9b6068",
+      "decision": null,
+      "comments": []
+    },
+    "errors-troubleshooting": {
+      "criticalSafety": false,
+      "articleDigestAtInit": "0dc2b3273cbd60e5c9dbc86ae92b240ed90f5e948567a7405d09ed29f2d5801a",
+      "decision": null,
+      "comments": []
+    },
+    "home-and-chat": {
+      "criticalSafety": true,
+      "articleDigestAtInit": "2a8be3d5d7646deef21772d9f9ed1ceff58e73562a67491d868e3edd0deba9b7",
+      "decision": null,
+      "comments": []
+    },
+    "code-game-files": {
+      "criticalSafety": false,
+      "articleDigestAtInit": "b51340ea1d50293c5ca811fd79578072ce2fa12daed99bb854d4587ddbc36ac8",
+      "decision": null,
+      "comments": []
+    },
+    "knowledge-and-memory": {
+      "criticalSafety": true,
+      "articleDigestAtInit": "3ce24ca6af2367a5d29bea673347348c382a7d4bf55db461f0d3b66bfb9759ff",
+      "decision": null,
+      "comments": []
+    },
+    "backlog-progress-actions": {
+      "criticalSafety": true,
+      "articleDigestAtInit": "cbb51c2aabe741beafd023a5081d2e4e600d4ef59826a08cf8b573db6b90e32d",
+      "decision": null,
+      "comments": []
+    },
+    "missions-lifecycle": {
+      "criticalSafety": true,
+      "articleDigestAtInit": "7f295354e14a76bc1e03b25d3cb3fc5eef0c7215e4fea1cdd05b327e7abb5928",
+      "decision": null,
+      "comments": []
+    },
+    "agents-and-artifacts": {
+      "criticalSafety": true,
+      "articleDigestAtInit": "cee63d21956df3b4c78bb0b1a58a9b1732c96efca206ad241c613e2f69794711",
+      "decision": null,
+      "comments": []
+    },
+    "automations-and-schedules": {
+      "criticalSafety": true,
+      "articleDigestAtInit": "4043d6bf5715eeb34e5f936df01ad99edecd69494e1705d6207a9b26dd22f703",
+      "decision": null,
+      "comments": []
+    },
+    "plugin-update-rollback": {
+      "criticalSafety": true,
+      "articleDigestAtInit": "fcd05d61d94982f63d8c7a39535efd5d630916d610e25ede47026193a067ed2d",
+      "decision": null,
+      "comments": []
+    },
+    "workspace-create": {
+      "criticalSafety": false,
+      "articleDigestAtInit": "fe148683bb1df12266f91573c704074bfdfc8b03ba659a2c806c1dbacfee313a",
+      "decision": null,
+      "comments": []
+    },
+    "model-discovery": {
+      "criticalSafety": true,
+      "articleDigestAtInit": "52408992364d9b2ae92395563a53eb4943101f2bd6a04fd372bc65521e956b29",
+      "decision": null,
+      "comments": []
+    },
+    "goal-create-verify": {
+      "criticalSafety": true,
+      "articleDigestAtInit": "31c8894a230417dbfe972d8b9aaa1ba65585a2d64b12eb4231e3f605c190fc68",
+      "decision": null,
+      "comments": []
+    },
+    "release-provenance": {
+      "criticalSafety": false,
+      "articleDigestAtInit": "909b7c5cdbfff11722654e107198a56bf46112c301970de834b1beaac3c65243",
+      "decision": null,
+      "comments": []
+    },
+    "context-quality": {
+      "criticalSafety": false,
+      "articleDigestAtInit": "cc202a668dd0cd479156849b7d42007ece9c0118b35f37a019569d9d168e4941",
+      "decision": null,
+      "comments": []
+    },
+    "project-health": {
+      "criticalSafety": false,
+      "articleDigestAtInit": "a71073650339571adb8c3fe183ce205991f55b698b4c9fa210ec70787fba7061",
+      "decision": null,
+      "comments": []
+    },
+    "workspace-tree": {
+      "criticalSafety": false,
+      "articleDigestAtInit": "93aafeef99632e78371223dd7d08edef57f73310084df7fddf47398db782a1cd",
+      "decision": null,
+      "comments": []
+    },
+    "rich-responses": {
+      "criticalSafety": false,
+      "articleDigestAtInit": "77b304cd267c06a48e7959b504c9c2b26eb5ccf0f69dadf4dddc30e8dcc7deb6",
+      "decision": null,
+      "comments": []
+    },
+    "account-security": {
+      "criticalSafety": false,
+      "articleDigestAtInit": "8b6efef194da57bb012523ba31cfd76fc0888f2d4455ac306abc0ecbe758cf37",
+      "decision": null,
+      "comments": []
+    },
+    "power-recovery": {
+      "criticalSafety": false,
+      "articleDigestAtInit": "9d7890a4b21aa869fe3655abd2c88bc8adf105abb21986961a50803c82db866c",
+      "decision": null,
+      "comments": []
+    }
+  },
+  "events": [],
+  "counters": {
+    "nextCommentId": 1,
+    "nextEventSeq": 1
+  }
+}
