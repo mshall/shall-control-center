@@ -13,7 +13,7 @@
 // owner database, real account, network or secret is touched.
 //
 // What runs:
-//   - a temp SQLite DB through all 70 real shall-store migrations, a temp
+//   - a temp SQLite DB through every real shall-store migration, a temp
 //     dataDir and synthetic profile files with distinct modes, secret-named
 //     files, a symlink and a synthetic security epoch set;
 //   - the real isolatedRestoreService: createFullDatabaseBackup,
@@ -29,7 +29,7 @@
 //   - negative controls: corrupted evaluator receipts fail; wrong passphrase,
 //     tampered archive, non-isolated target, missing confirm and stale security
 //     epoch leave the target absent and the live dataDir unchanged;
-//   - an independent 66 -> 70 migration fixture (migrated and honest-pending).
+//   - an independent pre-0069 -> current migration fixture (migrated and honest-pending).
 //
 // The restoreDrill verdict is expected to be `blocked` for this candidate: the
 // isolated service's receipts are real but are not shaped like the evaluator's
@@ -94,6 +94,11 @@ const MIGRATIONS_DIR = fileURLToPath(new URL('../../../packages/shall-store/migr
 const MIGRATION_FILES = readdirSync(MIGRATIONS_DIR).filter((file) => file.endsWith('.sql')).sort();
 const EXPECTED_MIGRATIONS = MIGRATION_FILES.map((file) => file.replace(/\.sql$/, ''));
 const EXPECTED_SCHEMA_VERSION = EXPECTED_MIGRATIONS.length;
+// The schema version is the count of applied migrations, not the filenames'
+// highest number. The migration filenames have a gap at 0068, so the fixture
+// must be pinned to 0069's index in the ACTUAL list: "count - 1" silently
+// moved past 0069 (taking 0070 with it) once later migrations landed.
+const PRE_0069_SCHEMA_VERSION = EXPECTED_MIGRATIONS.findIndex((version) => version.startsWith('0069_'));
 
 const PASSPHRASE = 'synthetic-w367-restore-drill-passphrase';
 const WRONG_PASSPHRASE = 'synthetic-w367-wrong-passphrase';
@@ -1108,9 +1113,13 @@ test('SW-367/R02 restoreDrill against real isolatedRestoreService receipts — t
     assert.equal(verifyRestoreAuditChain({ targetDir: restored.targetDir }).ok, true);
 
     // -----------------------------------------------------------------------
-    // 9. Independent migration fixture: previous head -> current head (0069 account security).
+    // 9. Independent migration fixture: the real schema prefix before 0069
+    //    (0067_v66_schedules is the last applied migration) -> current head.
+    //    Derived from the actual migration list, NOT from "count - 1": the
+    //    filenames have a gap at 0068, so count arithmetic skipped 0069.
     // -----------------------------------------------------------------------
-    const migrationFixture = createFixture(t, { migrationsUpTo: EXPECTED_SCHEMA_VERSION - 1 });
+    assert.ok(PRE_0069_SCHEMA_VERSION > 0, 'real migration list contains the 0069 account-security migration');
+    const migrationFixture = createFixture(t, { migrationsUpTo: PRE_0069_SCHEMA_VERSION });
     const migrationLiveBefore = treeFingerprint(migrationFixture.live);
     const migrationCreated = createFullDatabaseBackup({
       dbPath: migrationFixture.dbPath, dataDir: migrationFixture.live, outDir: migrationFixture.outDir,
@@ -1119,8 +1128,10 @@ test('SW-367/R02 restoreDrill against real isolatedRestoreService receipts — t
     const migrationVerified = verifyFullDatabaseBackup({
       archivePath: migrationCreated.archivePath, passphrase: PASSPHRASE,
     });
-    assert.equal(migrationVerified.schema.version, EXPECTED_SCHEMA_VERSION - 1);
-    const expectedApplied = [EXPECTED_MIGRATIONS[EXPECTED_MIGRATIONS.length - 1]];
+    assert.equal(migrationVerified.schema.version, PRE_0069_SCHEMA_VERSION);
+    const expectedApplied = EXPECTED_MIGRATIONS.slice(PRE_0069_SCHEMA_VERSION);
+    assert.ok(expectedApplied[0].startsWith('0069_'), 'fixture is the prefix immediately before 0069');
+    assert.ok(expectedApplied.length > 1, 'applied list covers 0069 plus every later migration, not just the last file');
 
     const migrationTarget = join(migrationFixture.root, 'w367-migrated-target');
     const migrated = restoreFullDatabaseBackup({
@@ -1134,7 +1145,7 @@ test('SW-367/R02 restoreDrill against real isolatedRestoreService receipts — t
     assert.equal(migrated.schema.status, 'migrated');
     assert.equal(migrated.schema.verified, true);
     assert.deepEqual(migrated.schema.applied, expectedApplied);
-    assert.equal(migrated.schema.migrationsBefore, EXPECTED_SCHEMA_VERSION - 1);
+    assert.equal(migrated.schema.migrationsBefore, PRE_0069_SCHEMA_VERSION);
     assert.equal(migrated.schema.migrationsAfter, EXPECTED_SCHEMA_VERSION);
     assert.equal(migrated.dataLoss.unintendedRows, 0);
     assert.equal(migrated.dataLoss.unintendedBytes, 0);
@@ -1146,7 +1157,11 @@ test('SW-367/R02 restoreDrill against real isolatedRestoreService receipts — t
     assert.equal(statSync(migrationDbPath).mode & 0o777, 0o640);
     const migrationDb = new DatabaseSync(migrationDbPath, { readOnly: true });
     let migratedDbChecks;
+    let migratedTableNames = [];
     try {
+      migratedTableNames = migrationDb.prepare(
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name",
+      ).all().map((row) => row.name);
       migratedDbChecks = {
         integrityCheck: migrationDb.prepare('PRAGMA integrity_check').all().map((row) => Object.values(row)[0]),
         foreignKeyViolations: migrationDb.prepare('PRAGMA foreign_key_check').all().length,
@@ -1171,6 +1186,29 @@ test('SW-367/R02 restoreDrill against real isolatedRestoreService receipts — t
     assert.equal(migratedDbChecks.securityStateTablePresent, true);
     assert.equal(migratedDbChecks.excludedTablesEmpty, true);
 
+    // The reported migration-added tables must be exactly the tables the
+    // applied migrations created — no missing table (e.g. a stale one-file
+    // expectation after new migrations land) and no fabricated entry.
+    // Immutable read: opening the live WAL database read-only would create
+    // -wal/-shm sidecars and change the live dataDir fingerprint.
+    const archivedDb = openImmutable(migrationFixture.dbPath);
+    let archivedTableNames;
+    try {
+      archivedTableNames = new Set(archivedDb.prepare(
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name <> 'schema_migrations'",
+      ).all().map((row) => row.name));
+    } finally {
+      archivedDb.close();
+    }
+    const actuallyAddedTables = sorted(migratedTableNames.filter(
+      (name) => name !== 'schema_migrations' && !archivedTableNames.has(name),
+    ));
+    assert.deepEqual(sorted(migrated.dataComparison.tablesAddedByMigration), actuallyAddedTables,
+      'tablesAddedByMigration equals the tables newly created by the applied migrations');
+    for (const addedTable of ['marketplace_assets', 'marketplace_favorites', 'marketplace_collections', 'marketplace_collection_items']) {
+      assert.ok(actuallyAddedTables.includes(addedTable), `${addedTable} added by the applied 0070/0071 migrations`);
+    }
+
     const migrationReceipts = readFileSync(join(migrated.targetDir, ...ISOLATED_RESTORE_RECEIPTS_PATH.split('/')), 'utf8')
       .split('\n').filter(Boolean).map((line) => JSON.parse(line));
     assert.equal(migrationReceipts[1].schemaResult.status, 'migrated');
@@ -1189,7 +1227,7 @@ test('SW-367/R02 restoreDrill against real isolatedRestoreService receipts — t
     assert.equal(pending.schema.status, 'pending');
     assert.equal(pending.schema.verified, false);
     assert.equal(pending.schema.pending, true);
-    assert.equal(pending.schema.migrationsAfter, EXPECTED_SCHEMA_VERSION - 1);
+    assert.equal(pending.schema.migrationsAfter, PRE_0069_SCHEMA_VERSION);
     const pendingDb = new DatabaseSync(join(pending.targetDir, 'shall-control-center.db'), { readOnly: true });
     let pendingSecurityStatePresent;
     let pendingMigrationCount;
@@ -1202,7 +1240,7 @@ test('SW-367/R02 restoreDrill against real isolatedRestoreService receipts — t
       pendingDb.close();
     }
     assert.equal(pendingSecurityStatePresent, false);
-    assert.equal(pendingMigrationCount, EXPECTED_SCHEMA_VERSION - 1);
+    assert.equal(pendingMigrationCount, PRE_0069_SCHEMA_VERSION);
     assert.equal(verifyRestoreAuditChain({ targetDir: pending.targetDir }).ok, true);
     assert.equal(pending.dataLoss.unintendedRows, 0);
 
@@ -1347,7 +1385,7 @@ test('SW-367/R02 restoreDrill against real isolatedRestoreService receipts — t
       mappedFromActualEvidence: {
         'plan.backup': 'created/verified backup id + archive sha256',
         'sourceBefore/targetAfter data': 'actual DB rows: id column or deterministic sorted-row key; sha256 + byte length of actual row JSON; schema_migrations excluded from data and carried in schema',
-        'schema': 'actual schema_migrations rows (70 version names)',
+        'schema': `actual schema_migrations rows (${EXPECTED_SCHEMA_VERSION} version names)`,
         'files': 'actual source/restored profile files (service allowlist), sha256/bytes/mode and actual stat owner/group',
         'audit': 'sha256 of each actual audit_events row, sequence ordered by ts,id; prevHash omitted because the store has none — structural digest, NOT a product chain',
         'restore.outcome': 'restored_and_schema_verified + ok + complete mapped to completed',
@@ -1422,12 +1460,12 @@ test('SW-367/R02 restoreDrill against real isolatedRestoreService receipts — t
       {
         id: 'W367-G5', kind: 'limit',
         title: 'A blocked evaluator verdict is not a failed restore or corrupt archive',
-        detail: 'The real service restored the full 70-migration DB into a brand-new isolated target with unintended loss 0, intentional exclusions accounted for, modes/hashes preserved, real migration and working tamper detection. The verdict reflects required evidence shape, not the correctness of restored bytes.',
+        detail: `The real service restored the full ${EXPECTED_SCHEMA_VERSION}-migration DB into a brand-new isolated target with unintended loss 0, intentional exclusions accounted for, modes/hashes preserved, real migration and working tamper detection. The verdict reflects required evidence shape, not the correctness of restored bytes.`,
       },
     ];
 
     evidence.limits = [
-      'Synthetic temp-only run: temp SQLite DB (70 migrations), temp dataDir, synthetic rows/files/modes/security epochs; no real owner runtime, Kiorly data, real account, network or secret.',
+      `Synthetic temp-only run: temp SQLite DB (${EXPECTED_SCHEMA_VERSION} migrations), temp dataDir, synthetic rows/files/modes/security epochs; no real owner runtime, Kiorly data, real account, network or secret.`,
       'The isolatedRestoreService is an additive library module, not runtime-wired: exercised by direct import only (no HTTP route, UI, browser, packaged app or host restart).',
       'One observed sample: recovery time is the service performance.now monotonic measurement; timings are not a performance guarantee.',
       'restoreDrill is an evidence evaluator; it cannot authenticate receipts or prove the host honoured isolation. Its verdict is a contract signal, not a qualification claim.',
@@ -1435,7 +1473,7 @@ test('SW-367/R02 restoreDrill against real isolatedRestoreService receipts — t
       'owner/group fields are harness-observed stat.uid/gid of actual files because the service manifest carries path/sha256/size/mode, not ownership.',
       'audit entries are harness sha256 row digests because audit_events has no sequence/hash columns; this is not an append-only product audit chain. The actual restore-audit receipt chain (2 epochs) is a different artifact and was verified separately.',
       'dataLoss receipt passed to restoreDrill is the service total including intentional policy exclusions; unintended rows/bytes are 0 and were independently recomputed.',
-      'The 66->70 migration fixture is separate from the evaluated 70-schema fixture; a migration-added table would otherwise appear as an extra data table to the evaluator.',
+      `The pre-0069 -> current migration fixture is separate from the evaluated ${EXPECTED_SCHEMA_VERSION}-schema fixture; a migration-added table would otherwise appear as an extra data table to the evaluator.`,
       'R02/C4 qualification remains pending: wiring, accepted evidence adapter and independent acceptance are outside this test-only slice.',
     ];
 
@@ -1454,7 +1492,7 @@ test('SW-367/R02 restoreDrill against real isolatedRestoreService receipts — t
       && independentlyRemovedRows === restored.dataLoss.intentionalRows
       && restored.profileFiles.restored === PROFILE.length,
       { unintendedRows: restored.dataLoss.unintendedRows, intentionalRows: restored.dataLoss.intentionalRows, restoredTables: targetAfterData.tables.length });
-    gate('service', 'real 66->70 migration and honest pending restore observed',
+    gate('service', `real pre-0069 (${PRE_0069_SCHEMA_VERSION}) -> current (${EXPECTED_SCHEMA_VERSION}) migration and honest pending restore observed`,
       migrated.schema.status === 'migrated' && pending.schema.status === 'pending' && pending.complete === false,
       { applied: migrated.schema.applied, after: migrated.schema.migrationsAfter });
     gate('service', 'restore-audit hash-chain and report-artifact tamper detection rejects all three tamper cases',
