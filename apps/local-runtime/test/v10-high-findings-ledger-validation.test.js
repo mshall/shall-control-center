@@ -950,6 +950,10 @@ test('negative controls: count flips, post-base ancestry, missing artifacts, mis
   assert.ok(refreshC1Governance, 'W678C1Governance input-pin refresh block present');
   assert.equal(refreshC1Governance.changedInputs.length, 3);
   assert.equal(refreshC1Governance.unchangedInputCount, 8);
+  const refreshC3ContextGovernance = audit.inputPinRefreshW678C3ContextGovernance;
+  assert.ok(refreshC3ContextGovernance, 'W678C3ContextGovernance input-pin refresh block present');
+  assert.equal(refreshC3ContextGovernance.changedInputs.length, 3);
+  assert.equal(refreshC3ContextGovernance.unchangedInputCount, 8);
   for (const change of refresh.changedInputs) {
     // W678Final re-pinned the three R05 evidence inputs after the W632
     // snapshot: W632.after stays recorded as history and the W678Final block
@@ -1106,12 +1110,25 @@ test('negative controls: count flips, post-base ancestry, missing artifacts, mis
     assert.equal(change.before.bytes, prior.after.bytes);
   }
   for (const change of refreshC1Governance.changedInputs) {
-    assert.equal(pins.get(change.path).bytes, change.after.bytes);
-    assert.equal(pins.get(change.path).sha256, change.after.sha256);
+    // W678C3ContextGovernance re-pinned the three R05 evidence inputs after w734
+    // made same-line app.js edits; W678C1Governance.after stays as history.
+    const supersededByC3 = refreshC3ContextGovernance.changedInputs.find((c) => c.path === change.path);
+    assert.equal(change.after.bytes, supersededByC3 ? supersededByC3.before.bytes : pins.get(change.path).bytes);
+    assert.equal(change.after.sha256, supersededByC3 ? supersededByC3.before.sha256 : pins.get(change.path).sha256);
     assert.notEqual(change.after.sha256, change.before.sha256, `${change.path}: digest changed`);
     assert.notEqual(change.after.bytes, change.before.bytes, `${change.path}: byte length changed`);
     const prior = refreshB3AutoTeam.changedInputs.find((c) => c.path === change.path);
     assert.ok(prior, `${change.path}: W678C1Governance path must follow the W678B3AutoTeam pin`);
+    assert.equal(change.before.sha256, prior.after.sha256);
+    assert.equal(change.before.bytes, prior.after.bytes);
+  }
+  for (const change of refreshC3ContextGovernance.changedInputs) {
+    assert.equal(pins.get(change.path).bytes, change.after.bytes);
+    assert.equal(pins.get(change.path).sha256, change.after.sha256);
+    assert.notEqual(change.after.sha256, change.before.sha256, `${change.path}: digest changed`);
+    assert.notEqual(change.after.bytes, change.before.bytes, `${change.path}: byte length changed`);
+    const prior = refreshC1Governance.changedInputs.find((c) => c.path === change.path);
+    assert.ok(prior, `${change.path}: W678C3ContextGovernance path must follow the W678C1Governance pin`);
     assert.equal(change.before.sha256, prior.after.sha256);
     assert.equal(change.before.bytes, prior.after.bytes);
   }
