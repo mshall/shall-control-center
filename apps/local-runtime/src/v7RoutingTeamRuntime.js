@@ -51,6 +51,9 @@ import {
   openReview as pureOpenReview, addFinding as pureAddFinding, resolveFinding as pureResolveFinding,
   resubmitReview as pureResubmitReview, decideReview as pureDecideReview,
 } from '../../../packages/shall-product/src/autoTeam.js';
+import {
+  ProviderRoutingExplainError, parseRoutingExplainQuery, explainProviderRouting,
+} from './providerRoutingExplain.js';
 
 export const V7_ROUTING_STATE_KEY = 'v7.routing.state.v1';
 export const V7_ROUTING_STATE_SCHEMA = 'shall.v7Routing.state.v1';
@@ -112,6 +115,7 @@ export function v7RoutingTeamErrorStatus(error) {
   }
   const code = typeof error?.code === 'string' ? error.code : '';
   if (error instanceof ProviderRoutingError || error?.name === 'ProviderRoutingError') return 400;
+  if (error instanceof ProviderRoutingExplainError || error?.name === 'ProviderRoutingExplainError') return 400;
   if (error instanceof AutoTeamError || error?.name === 'AutoTeamError') {
     if (code.includes('not-found')) return 404;
     if (code === 'plan/not-draft') return 409;
@@ -743,6 +747,22 @@ export function createV7RoutingTeamRuntime({
     });
   };
 
+  const explainRoute = (rawUrl) => {
+    assertRoutingHealthy();
+    let url;
+    try { url = new URL(rawUrl); } catch {
+      fail('routing_explain/invalid_url', 'a valid absolute request URL is required', 400);
+    }
+    const parsed = parseRoutingExplainQuery(url.search);
+    // Read-only: uses the persisted inventory/policy/runtime and the injected
+    // clock (unless the bounded query supplies an explicit deterministic now).
+    // Nothing is persisted and no provider is called.
+    return explainProviderRouting({
+      inventory: routing.inventory, policy: routing.policy, runtime: routing.runtime,
+      request: parsed.request, now: parsed.now === null ? nowIso() : parsed.now,
+    });
+  };
+
   const validateCheckpoint = (body) => {
     onlyKeys(body, new Set(['checkpoint', 'now']));
     const nowInput = body.now === undefined || body.now === null ? nowIso() : body.now;
@@ -1342,7 +1362,7 @@ export function createV7RoutingTeamRuntime({
     routingStatus, getRoutingInventory, getRoutingEntry, replaceRoutingInventory,
     putRoutingEntry, patchRoutingEntryState, getRoutingRuntime, putRoutingRuntime,
     recordRoutingOutcome, getRoutingPolicy, putRoutingPolicy, decideRoute,
-    validateCheckpoint, planProviderHandoff,
+    explainRoute, validateCheckpoint, planProviderHandoff,
     // B3 Auto Team
     teamStatus, listWorkspaces, getWorkspaceConfig, createWorkspaceConfig,
     updateWorkspaceConfig, deleteWorkspaceConfig, listAgents, putAgents,
