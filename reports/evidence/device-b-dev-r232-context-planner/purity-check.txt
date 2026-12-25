@@ -1,0 +1,10 @@
+planner_purity_check=v1
+file=packages/shall-product/src/contextCompressionPlanner.js
+bytes=98302 lines=2209
+forbidden_code_hits=NONE
+comment_only_lines_excluded=180
+comment_mention_documentation_only=//      service, a timer, the clock, randomness, the filesystem or the | //   - ZERO imports: no fs, child_process, net, timers, randomness, clock.
+sideEffects_false_literal=present
+plan_export=present
+default_export=present
+purity_ok=true
