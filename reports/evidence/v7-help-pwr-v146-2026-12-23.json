@@ -107,9 +107,9 @@
       "lines": 33229
     },
     "appJs": {
-      "sha256": "060ea506f1685aa5d214fbffe27ae12c6d544d4fc33d22891b68785a8ceb1277",
-      "bytes": 1009957,
-      "lines": 16370
+      "sha256": "a2777ee759bfb0d8d0f22ebdfab53b1406ac243e82d222aed36c32b70d54b883",
+      "bytes": 1010062,
+      "lines": 16371
     },
     "appJsUnchanged": true,
     "note": "Read-only owner GET /api/v1/v7/power-recovery/readiness route and Remote Control → Device Power & Recovery panel exist; GET on open, explicit Refresh, and current-view reload (project/workspace or route change, same-view re-entry), with no polling timer; facts server-injected only; absent input leaves all checks untested; no wake/power/lock/sleep/restart/shutdown action and no probe or real device/battery/relay/Intel execution."
@@ -327,5 +327,13 @@
     "task": "CURRENT-PINS-UX",
     "baseCommit": "a79aab924c645e768df5387f0a4231ef383da591",
     "reason": "Re-pinned only domHooks.appJs after wave3 changed app.js copy 1009935→1009957 bytes / fdc3d186→060ea506 at 16370 lines. Help source live identity is pinned by the w716 source constants; the sealed v146 evidence fields stay historical."
+  },
+  "reconcileW678B2Routing": {
+    "by": "w678-current-pins-b2-routing",
+    "task": "CURRENT-PINS-UX",
+    "branch": "swarm/current-validation-pins-ux",
+    "worktree": ".worktrees/worker-678-current-pins",
+    "baseCommit": "15bccf0708c82761fbc2dcb2e14481fbb1194f29",
+    "reason": "Re-pinned only domHooks.appJs after w727 routing explain added one app.js line (16371 lines / 1010062 bytes / a2777ee7). Help source identity, H08 counts, review state, findings and verdict unchanged."
   }
 }

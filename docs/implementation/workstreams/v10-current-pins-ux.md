@@ -813,3 +813,43 @@ PASSED with 3921 findings / 3921 allowlisted / 0 unallowed; 466 entries, 0 error
 syntax/manifest/workflow-trigger/secret-scan/branding-guard verified checks passed. Evidence scan:
 only R01 still had old hashes for the four wave9-changed files; R01 was regenerated once after this
 doc commit. No residual failures; no push.
+
+## 22. w727 B2 routing explain endpoint app.js pin refresh at 15bccf07
+
+Head 15bccf07 = main 0e5797ef + w727 B2 read-only provider-routing-explain endpoint (new
+providerRoutingExplain.js + v7RoutingTeamRuntime.js, app.js +1 line). Current pins:
+- **app.js -> 16,371 lines / 1,010,062 bytes / `a2777ee759bfb0d8d0f22ebdfab53b1406ac243e82d222aed36c32b70d54b883`**
+  (was 16,370 / 1,009,957 / 060ea506…)
+- v3-client 33,954 / 2,881,098 / 0c1c2b89…, Help 622,215 / cf0573be… semantic 4a83f0ee…,
+  H08 counts unchanged. New v7-routing-explain test passes 6/6.
+
+Refresh: app line pins 16370→16371 and budgets 16371→16372, bytes 1009957→1010062,
+sha 060ea506→a2777ee7 across 30 test files; v7-p010-build-observation-validation, graph
+validation, v146, R05 evidence and ledger evidence current hashes refreshed. R05
+w417/w434/w436/w480/w560/w570/w573 fingerprints + changed afters re-pinned with
+`reconciledByW678B2Routing`; HISTORICAL_PINS updated (w417 45125903…, w436 06823ee9…, w560
+f33c2e15…, w434 quota 675c2877…). Ledger accuracy audit: 3/11 R05 inputs +
+`inputPinRefreshW678B2Routing`, ledger validation chain extended beyond W678VanthorWave3;
+newFilesSha256 updated; ledger rows unchanged. Build-observation underTest appJsSha256/appJsBytes/
+appJsLines 16371/w549TestSha256/thisValidationTestSha256 and graph app digest refreshed with
+reconciledByW678B2Routing; v146 domHooks.appJs → 16371 / 1010062 / a2777ee7. R02 w683 doc line pin
+16370→16371 in v10-r02-w683-f1-proactive-restore-failsafe.md. R01 regenerated once after this
+doc commit.
+
+### Verification at 15bccf07 + pins (targeted, keychain-free)
+
+| Check | Result |
+|---|---:|
+| Broad `*validation*.test.js` | 638 tests · 615 pass · 0 fail · 23 skip |
+| `*independent*` + `*audit*` | 380 tests · 374 pass · 0 fail · 6 skip |
+| Help + H08 | 143 tests · 135 pass · 0 fail · 8 skip |
+| QA01 | 91 tests · 91 pass · 0 fail |
+| UX | 96 tests · 91 pass · 0 fail · 5 skip |
+| R05 | 108 tests · 105 pass · 0 fail · 3 skip |
+| R02 | 216 tests · 201 pass · 0 fail · 15 skip |
+| R03 | 34 tests · 34 pass · 0 fail |
+| pwr/stop-control/p012/a1-06 group | 204 tests · 187 pass · 0 fail · 17 skip |
+| new v7-routing-explain test | 6 tests · 6 pass · 0 fail |
+| local pipeline + workflow + ledger + r01 | 59 tests · 58 pass · 0 fail · 1 skip (after R01 refresh) |
+
+No residual failures. No push.

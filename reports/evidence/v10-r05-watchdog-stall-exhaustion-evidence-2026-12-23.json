@@ -499,13 +499,13 @@
     },
     {
       "path": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
-      "bytes": 78224,
-      "sha256": "562c62ea77bac1a0feb494787e5bff9162980a55654a180a2df792548f487ba3"
+      "bytes": 79095,
+      "sha256": "45125903cf00974d2e84b069d705c61af5a31095cdd48ea110cc9a73be22c146"
     },
     {
       "path": "reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json",
-      "bytes": 72964,
-      "sha256": "ec29b7c764ed7791f25155bbcef0e567f80ae0456d9af1a5580801da5ce64fa4"
+      "bytes": 73749,
+      "sha256": "06823ee9e07a8085c8a178e660455de6872b0513bc5cb504208e9c28419732b5"
     }
   ],
   "verification": {
@@ -607,8 +607,8 @@
           "sha256": "4c5e9fd446c582af64ebd9473eb6c36e04f48c29b13f33d540c4bc5bbe577896"
         },
         "after": {
-          "bytes": 78224,
-          "sha256": "562c62ea77bac1a0feb494787e5bff9162980a55654a180a2df792548f487ba3"
+          "bytes": 79095,
+          "sha256": "45125903cf00974d2e84b069d705c61af5a31095cdd48ea110cc9a73be22c146"
         }
       },
       {
@@ -618,8 +618,8 @@
           "sha256": "36037ff7ca8df63798513e149415192a055f692f7662ccff57f1088e4384ce91"
         },
         "after": {
-          "bytes": 72964,
-          "sha256": "ec29b7c764ed7791f25155bbcef0e567f80ae0456d9af1a5580801da5ce64fa4"
+          "bytes": 73749,
+          "sha256": "06823ee9e07a8085c8a178e660455de6872b0513bc5cb504208e9c28419732b5"
         }
       }
     ],
@@ -741,6 +741,20 @@
       "worktree": ".worktrees/worker-678-current-pins",
       "baseCommit": "a79aab924c645e768df5387f0a4231ef383da591",
       "reason": "Re-pinned the current W617 refresh block in place after Vanthor wave3 changed app.js copy to 16370 lines / 1009957 bytes / 060ea506 and Help source; the R05 tests and evidence were cascaded as a consequence; earlier blocks and sealed digests/counts/fail verdicts unchanged.",
+      "changedPaths": [
+        "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+        "reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json",
+        "after:reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+        "after:reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json"
+      ]
+    },
+    "reconciledByW678B2Routing": {
+      "by": "w678-current-pins-b2-routing",
+      "task": "CURRENT-PINS-UX",
+      "branch": "swarm/current-validation-pins-ux",
+      "worktree": ".worktrees/worker-678-current-pins",
+      "baseCommit": "15bccf0708c82761fbc2dcb2e14481fbb1194f29",
+      "reason": "Re-pinned the current W617 refresh block in place after w727 provider-routing-explain added +1 app.js line (16370→16371 lines, 1009957→1010062 bytes, 060ea506→a2777ee7) and cascaded through R05 tests/evidence; earlier blocks and sealed digests/counts/fail verdicts unchanged.",
       "changedPaths": [
         "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
         "reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json",
