@@ -2274,6 +2274,22 @@ export function createApp({
     // default deny, or an explicitly shared workspace member could never preview.
     if (path === '/api/v1/capture' || path.startsWith('/api/v1/capture/')) return null; if (path === '/api/v1/marketplace' || path.startsWith('/api/v1/marketplace/')) return null; // V8 marketplace: handlers re-derive actor + per-resource visibility from the verified session (never query/body)
 
+    // ---- V5 Managed Preview / Computer Use (explicit owner-only) -----------
+    // Preview sessions expose browser control, screenshot capture and review
+    // annotations. They are instance-owner-only: preview rows carry no account
+    // ownership column and the runtime has no authenticated agent principal,
+    // so every signed-in non-owner is refused HERE instead of relying on the
+    // generic instance-owner fallthrough at the end of this function. Owner
+    // sessions (local UI or remote through the same first-party session
+    // cookie) keep working. Agent-labelled operations (actor !== 'owner') are
+    // still checked per session by PreviewService.assertAgentCanOperate.
+    // Signed-out callers were already refused 401 by the session gate above.
+    if (path === '/api/v1/previews' || path.startsWith('/api/v1/previews/')) {
+      if (ctx && ctx.kind === 'session' && authIsInstanceOwner(ctx)) return null;
+      return authGateDeny(c, 403, 'authz/previews-owner-only',
+        'managed previews and browser control are restricted to the instance owner');
+    }
+
     // ---- V6.4 O03 repair preview/apply/audit -------------------------------
     // These routes observe profile directories and mutate allow-listed files;
     // they are strictly instance-owner-only. A signed-in non-owner is denied
@@ -15976,6 +15992,23 @@ export function createApp({
   });
 
   // --- V5.0 Managed Preview / Computer Use control state ----------------------
+  // Explicit owner gate AT ROUTE REGISTRATION (defence in depth next to the
+  // explicit authGateAuthorizeRequest branch): no preview route relies only on
+  // the generic instance-owner fallthrough. With auth unconfigured the legacy
+  // single-owner local runtime has no session principal and stays open
+  // exactly as before (all pre-V6.4 local tests depend on that).
+  const previewRouteOwnerOnly = async (c, next) => {
+    if (authRouteGateEnabled) {
+      const ctx = c.get('authContext') ?? null;
+      if (!ctx || ctx.kind !== 'session' || !authIsInstanceOwner(ctx)) {
+        return authGateDeny(c, 403, 'authz/previews-owner-only',
+          'managed previews and browser control are restricted to the instance owner');
+      }
+    }
+    await next();
+  };
+  app.use('/api/v1/previews', previewRouteOwnerOnly);
+  app.use('/api/v1/previews/*', previewRouteOwnerOnly);
   app.get('/api/v1/previews', (c) => {
     const projectId = c.req.query('projectId') ?? null;
     if (projectId && !db.prepare('SELECT id FROM projects WHERE id = ?').get(projectId)) return c.json({ error: 'project not found' }, 404);
