@@ -45,6 +45,15 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
+import { createUpdateSigningTestKit } from './updateSigningTestKit.js';
+
+// V7.1 P0-12 (SW-484): the update routes are behind the fail-closed signing
+// gate. Use the same synthetic per-process Ed25519 test kit as the other
+// update E2E files; the gate stays enforced (unsigned candidates 503).
+const TEST_SIGNING = createUpdateSigningTestKit({
+  keyId: 'w761-v65-live-ui-key', signerId: 'w761-v65-live-ui-publisher', teamId: 'TEAM-W761-V65-LIVE-UI',
+});
+const TEST_TRUST = TEST_SIGNING.updateSigningTrust;
 
 const RUN_LIVE = process.env.SHALL_V65_LIVE_UI_E2E === '1';
 const PLAYWRIGHT_CORE_PATH = process.env.SHALL_PLAYWRIGHT_CORE_PATH || '';
@@ -111,6 +120,8 @@ test('V6.5 live UI E2E — real headless Chromium against an isolated temp runti
       sha256: createHash('sha256').update(candidateBytes).digest('hex'), bytes: candidateBytes.length,
     }],
   }));
+  // Detached synthetic-key signature required by the route signing gate.
+  TEST_SIGNING.signCandidate(sourceRoot);
   process.env.SHALL_UPDATE_ROOT = installRoot;
   process.env.SHALL_UPDATE_SOURCE_DIR = sourceRoot;
 
@@ -146,7 +157,7 @@ test('V6.5 live UI E2E — real headless Chromium against an isolated temp runti
   };
 
   try {
-    runtime = createApp({ dbPath: ':memory:', dataDir, autoStartScheduler: false });
+    runtime = createApp({ dbPath: ':memory:', dataDir, autoStartScheduler: false, updateSigningTrust: TEST_TRUST });
     ws = runtime.bootstrap.workspaceId;
     server = serve({ fetch: runtime.app.fetch, port: 0, hostname: '127.0.0.1' });
     await once(server, 'listening');
@@ -222,12 +233,18 @@ test('V6.5 live UI E2E — real headless Chromium against an isolated temp runti
       const pageCurrent = [...document.querySelectorAll('[aria-current="page"]')].map((e) => ({
         sidebarId: e.dataset?.sidebarId || null, tag: e.tagName, id: e.id || null,
       }));
+      // W761-F6: with the unified tree active the conversation route's current
+      // marker lives on the tree row (data-tree-current), not on a hidden
+      // legacy sidebar conversation entry.
+      const treeCurrentKeys = [...document.querySelectorAll('#v3-workspace-tree-host [data-tree-current="true"]')]
+        .map((e) => e.dataset.treeOpen || e.dataset.treeKey || null);
       const sidebarIds = [...document.querySelectorAll('#v3-sidebar [data-sidebar-id]')].map((e) => e.dataset.sidebarId);
       const bottom = document.querySelector('#v3-bottom');
       return {
         sidebarModelClass: Boolean(sidebar?.classList.contains('sidebar-model')),
         sidebarHost: Boolean(document.querySelector('#v3-sidebar-groups[data-sidebar-model="v1"]')),
         groupIds: [...document.querySelectorAll('#v3-sidebar-groups [data-sidebar-group]')].map((g) => g.dataset.sidebarGroup),
+        treePane: Boolean(document.querySelector('#v3-workspace-tree-host .wt-pane[data-tree-pane="1"]')),
         modes: text('#v3-sidebar [data-sidebar-kind="mode"]'),
         modeIds: [...document.querySelectorAll('#v3-sidebar [data-sidebar-kind="mode"]')].map((e) => e.dataset.sidebarId),
         modeTabs: [...document.querySelectorAll('#v3-sidebar [data-sidebar-kind="mode"]')].map((e) => e.dataset.primaryTab),
@@ -239,6 +256,7 @@ test('V6.5 live UI E2E — real headless Chromium against an isolated temp runti
         modeViews: text('#v3-sidebar [data-sidebar-group="modeViews"] [data-sidebar-id]'),
         modeViewIds: [...document.querySelectorAll('#v3-sidebar [data-sidebar-group="modeViews"] [data-sidebar-id]')].map((e) => e.dataset.sidebarId),
         pageCurrent,
+        treeCurrentKeys,
         duplicateSidebarIds: sidebarIds.filter((id, i) => sidebarIds.indexOf(id) !== i),
         legacyStrips: ['#v3-primary-tabs', '#v3-nav', '#v3-header-tabs', '#v3-projects', '#v3-conversations', '#v3-new-chat', '#v3-search-open'].filter((sel) => document.querySelector(sel)),
         legacyTabElements: document.querySelectorAll('.primary-tab, .header-experience-tab, .header-tabs').length,
@@ -257,6 +275,8 @@ test('V6.5 live UI E2E — real headless Chromium against an isolated temp runti
     await page.goto(chatUrl(projectId), { waitUntil: 'domcontentloaded' });
     await waitBoot(page);
     await page.waitForFunction(() => document.querySelector('#shall-pd-tools-trigger')?.innerText.includes('0 of 0 available'), null, { timeout: 30000 });
+    // V7-A1-06: the unified workspace tree supersedes the pinned/projects/recents sidebar navigator groups.
+    await page.waitForSelector('#v3-workspace-tree-host .wt-pane[data-tree-pane="1"]', { state: 'visible', timeout: 30000 });
     evidence.checks.boot = { localWorkspaceFooter: true, composerVisible: await page.locator('#v3-input').isVisible(), goalButtonVisible: await page.locator('#v3-goal-button').isVisible() };
     assert.equal(evidence.checks.boot.composerVisible, true);
     assert.equal(evidence.checks.boot.goalButtonVisible, true);
@@ -266,7 +286,10 @@ test('V6.5 live UI E2E — real headless Chromium against an isolated temp runti
     let sidebar = await readSidebar();
     assert.equal(sidebar.sidebarModelClass, true, '#v3-sidebar carries sidebar-model');
     assert.equal(sidebar.sidebarHost, true, '#v3-sidebar-groups is the model host');
-    assert.deepEqual(sidebar.groupIds, ['context', 'modes', 'quickActions', 'work', 'projects', 'recents', 'tools'], 'group order on Chat home (pinned empty + Chat has no mode views)');
+    assert.equal(sidebar.treePane, true, 'the unified workspace tree pane is rendered and owns workspace navigation');
+    // W761-F6: workspaceTreeAdaptSidebarModel/renderSidebarGroupsHtml hide the
+    // retired pinned/projects/recents groups whenever the unified tree is on.
+    assert.deepEqual(sidebar.groupIds, ['context', 'modes', 'quickActions', 'work', 'tools'], 'group order on Chat home (unified tree supersedes projects/recents; pinned empty + Chat has no mode views)');
     assert.deepEqual(sidebar.modes, ['Chat', 'Code', 'Game Studio', 'Marketplace'], 'exactly the four mode entries, in order');
     assert.deepEqual(sidebar.modeIds, ['mode:chat', 'mode:code', 'mode:game', 'mode:marketplace']);
     assert.deepEqual(sidebar.modeTabs, ['chat', 'code', 'game', 'marketplace']);
@@ -295,7 +318,7 @@ test('V6.5 live UI E2E — real headless Chromium against an isolated temp runti
     await page.waitForFunction(() => ['experience', 'view'].every((k) => new URLSearchParams(location.search).get(k) === 'code'), null, { timeout: 15000 });
     await page.waitForFunction(() => document.querySelector('#v3-view h2')?.innerText.includes('evidence'), null, { timeout: 15000 });
     sidebar = await readSidebar();
-    assert.deepEqual(sidebar.groupIds, ['context', 'modes', 'quickActions', 'work', 'projects', 'recents', 'modeViews', 'tools'], 'mode views sit between recents and tools in Code');
+    assert.deepEqual(sidebar.groupIds, ['context', 'modes', 'quickActions', 'work', 'modeViews', 'tools'], 'mode views sit between work and tools in Code (projects/recents superseded by the unified tree)');
     assert.deepEqual(sidebar.modeViews, ['Files', 'Changes', 'Tests']);
     assert.deepEqual(sidebar.modeViewIds, ['modeView:code-files', 'modeView:code-changes', 'modeView:code-tests']);
     assert.deepEqual(sidebar.quick, ['New code task', 'Search code']);
@@ -323,7 +346,7 @@ test('V6.5 live UI E2E — real headless Chromium against an isolated temp runti
     await page.waitForSelector('#v3-input', { state: 'visible', timeout: 15000 });
     await page.waitForFunction(() => new URLSearchParams(location.search).get('view') === 'chat', null, { timeout: 15000 });
     sidebar = await readSidebar();
-    assert.deepEqual(sidebar.groupIds, ['context', 'modes', 'quickActions', 'work', 'projects', 'recents', 'tools'], 'the Chat mode-view group disappears again');
+    assert.deepEqual(sidebar.groupIds, ['context', 'modes', 'quickActions', 'work', 'tools'], 'the Chat mode-view group disappears again (projects/recents superseded by the unified tree)');
     assert.equal(sidebar.pageCurrent.length, 1);
     assert.equal(sidebar.pageCurrent[0].sidebarId, 'mode:chat');
 
@@ -355,7 +378,7 @@ test('V6.5 live UI E2E — real headless Chromium against an isolated temp runti
     await page.waitForTimeout(500);
     assert.equal(errorsA.updateStatusRequests.length, 1, 'one status request per Settings open (no duplicate active-task refresh)');
     assert.equal(errorsA.pageErrors.length, 0);
-    assert.equal(errorsA.consoleErrors.length, 0, 'configured-root Settings load has no console errors');
+    assert.equal(errorsA.consoleErrors.length, 0, `configured-root Settings load has no console errors: ${errorsA.consoleErrors.join(' | ').slice(0, 300)}; HTTP errors: ${errorsA.serverErrors.join(' | ').slice(0, 300)}`);
     sidebar = await readSidebar();
     assert.equal(sidebar.pageCurrent.length, 0, 'Settings is outside the model IA (w74 documents zero active entries, never more than one)');
     let updatesText = await page.locator('#v3-updates-mount').innerText();
@@ -404,18 +427,32 @@ test('V6.5 live UI E2E — real headless Chromium against an isolated temp runti
     const motionLabels = await page.locator('[data-logo-motion-set]').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')));
     assert.ok(motionLabels[1].includes('always animate, including when the device requests reduced motion'));
 
+    // VANTHOR-UI-BRAND (d7ed0561): Vanthor renders a static brand mark; the
+    // retained logo-motion preference is explicitly documented as a legacy
+    // mascot preference (storage key + controls still work). The old
+    // .shall-logo-motion/.shall-lm-mascot animation assertions are obsolete.
+    const motionSettingText = await page.locator('[data-logo-motion-setting]').innerText();
+    assert.match(motionSettingText, /Legacy mascot animation preference/i, 'the retained preference is labelled legacy after the Vanthor rebrand');
+    assert.match(motionSettingText, /static brand mark/i, 'the setting states Vanthor uses a static brand mark');
+    const legacyMascot = await page.evaluate(() => ({
+      brandRoots: document.querySelectorAll('.brand .shall-logo-motion, .brand [data-logo-motion-variant]').length,
+      mascots: document.querySelectorAll('.shall-lm-mascot').length,
+    }));
+    assert.equal(legacyMascot.brandRoots, 0, 'Vanthor renders a static brand mark: no legacy .shall-logo-motion root in the brand');
+    assert.equal(legacyMascot.mascots, 0, 'no legacy .shall-lm-mascot is rendered');
+
     let motion = await readMotion();
     assert.equal(motion.attr, 'system');
-    assert.equal(motion.animation, 'shall-lm-breathe');
+    assert.equal(motion.animation, 'no-mascot', 'the rebranded brand has no animated mascot');
     await page.locator('[data-logo-motion-set="off"]').click();
     await page.waitForTimeout(300);
     motion = await readMotion();
-    assert.equal(motion.attr, 'off'); assert.equal(motion.stored, 'off'); assert.equal(motion.animation, 'none');
+    assert.equal(motion.attr, 'off'); assert.equal(motion.stored, 'off'); assert.equal(motion.animation, 'no-mascot');
     assert.ok(motion.pressed.includes('off=true'));
     await page.locator('[data-logo-motion-set="on"]').click();
     await page.waitForTimeout(300);
     motion = await readMotion();
-    assert.equal(motion.attr, 'on'); assert.equal(motion.animation, 'shall-lm-breathe'); assert.equal(motion.paused, 'false');
+    assert.equal(motion.attr, 'on'); assert.equal(motion.stored, 'on'); assert.equal(motion.animation, 'no-mascot'); assert.equal(motion.paused, null);
 
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.waitForTimeout(300);
@@ -427,21 +464,23 @@ test('V6.5 live UI E2E — real headless Chromium against an isolated temp runti
     await page.locator('[data-logo-motion-set="system"]').click();
     await page.waitForTimeout(300);
     motion = await readMotion();
-    assert.equal(motion.animation, 'none', 'System follows prefers-reduced-motion: reduce');
-    assert.equal(motion.paused, 'true');
+    assert.equal(motion.attr, 'system');
+    assert.equal(motion.animation, 'no-mascot', 'System + reduced motion still has no legacy mascot to animate');
+    assert.equal(motion.paused, null);
     await page.locator('[data-logo-motion-set="on"]').click();
     await page.waitForTimeout(300);
     motion = await readMotion();
     assert.equal(motion.attr, 'on');
-    assert.equal(motion.animation, 'shall-lm-breathe', 'explicit On overrides device reduced motion (regression: blanket reduce rule used to win)');
-    assert.equal(motion.paused, 'false');
+    assert.equal(motion.animation, 'no-mascot', 'explicit On still shows the static Vanthor brand mark');
+    assert.equal(motion.paused, null);
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.locator('[data-logo-motion-set="system"]').click();
     await page.waitForTimeout(300);
     motion = await readMotion();
-    assert.equal(motion.animation, 'shall-lm-breathe');
+    assert.equal(motion.attr, 'system');
+    assert.equal(motion.animation, 'no-mascot');
     assert.ok((await page.locator('#v3-updates-mount').innerText()).includes('Ready to install'), 'logo-motion re-render keeps the update preview state');
-    evidence.checks.logoMotion = { options: ['system', 'on', 'off'], systemReduce: 'none', explicitOnWithReduce: 'shall-lm-breathe', off: 'none', reducedMotionSidebarTransitionDuration: reducedSidebar.transitionDuration, settingsRerenderKeptPreview: true };
+    evidence.checks.logoMotion = { options: ['system', 'on', 'off'], legacyMascotRoots: legacyMascot.brandRoots, legacyMascots: legacyMascot.mascots, descriptionIsLegacy: true, animation: 'no-mascot', reducedMotionSidebarTransitionDuration: reducedSidebar.transitionDuration, settingsRerenderKeptPreview: true };
 
     // --- Quick theme + language controls (immediate labels).
     const readQuick = () => page.evaluate(() => ({
@@ -606,7 +645,9 @@ test('V6.5 live UI E2E — real headless Chromium against an isolated temp runti
     assert.equal(await page.locator('#v3-input').inputValue(), '', 'composer cleared after send');
     assert.equal(await page.locator('.queue-row').count(), 1);
     const trayText1 = await page.locator('#v3-queue-ui').innerText();
-    assert.match(trayText1, /Queued/);
+    // SW-406 status semantics: a queued prompt renders the canonical Pending
+    // label (raw queued stays in data-status/data-queue-status).
+    assert.match(trayText1, /Pending/, 'the queue row badge uses the STATUS_SEMANTICS label for a queued prompt');
     assert.match(trayText1, /Live E2E: verify the composer/);
     const runs1 = await requestJson(`/api/v1/prompts?projectId=${encodeURIComponent(projectId)}&limit=50`);
     const firstRun = (runs1.body.runs || []).find((r) => r.prompt_text === promptWithGoal);
@@ -625,11 +666,28 @@ test('V6.5 live UI E2E — real headless Chromium against an isolated temp runti
     assert.equal(secondRun.goalId, null, 'no goal carryover to the next prompt');
     await page.waitForTimeout(400);
     sidebar = await readSidebar();
-    assert.equal(sidebar.pageCurrent.length, 1, 'after sending prompts there is still exactly one aria-current');
-    const activeAfterSend = sidebar.pageCurrent[0].sidebarId || '';
     const conversationAfterSend = await page.evaluate(() => new URLSearchParams(location.search).get('conversationId'));
-    assert.ok(activeAfterSend === 'mode:chat' || (conversationAfterSend && activeAfterSend === `conversation:${conversationAfterSend}`),
-      `the post-send aria-current follows the route truthfully: ${activeAfterSend}`);
+    if (sidebar.pageCurrent.length === 0 && (sidebar.treeCurrentKeys || []).length === 0 && conversationAfterSend) {
+      // W761-F6: a newly created conversation's tree row is under the project
+      // node, which may still be collapsed. Reveal it (normal tree toggle)
+      // and assert the tree marks exactly this conversation as current.
+      const projectExpanded = await page.evaluate((pid) => document.querySelector(`#v3-workspace-tree-host [data-tree-key="project:${pid}"]`)?.getAttribute('aria-expanded'), projectId);
+      if (projectExpanded !== 'true') await page.locator(`#v3-workspace-tree-host [data-tree-toggle="project:${projectId}"]`).click();
+      await page.waitForSelector(`#v3-workspace-tree-host [data-tree-open="chat:${conversationAfterSend}"][data-tree-current="true"]`, { state: 'attached', timeout: 15000 });
+      sidebar = await readSidebar();
+    }
+    // W761-F6: after the prompt creates a conversation, the visible current
+    // marker is the tree's data-tree-current row (the legacy sidebar
+    // conversation entries are hidden by the unified tree). Accept exactly one
+    // current marker tied to that conversation, or the sidebar model entry.
+    const activeAfterSend = sidebar.pageCurrent[0]?.sidebarId || sidebar.treeCurrentKeys?.[0] || '';
+    const sideMatchesConversation = sidebar.pageCurrent.length === 1
+      && (sidebar.pageCurrent[0].sidebarId === 'mode:chat'
+        || (conversationAfterSend && sidebar.pageCurrent[0].sidebarId === `conversation:${conversationAfterSend}`));
+    const treeMatchesConversation = Boolean(conversationAfterSend)
+      && sidebar.treeCurrentKeys?.length === 1 && sidebar.treeCurrentKeys[0] === `chat:${conversationAfterSend}`;
+    assert.ok(treeMatchesConversation || sideMatchesConversation,
+      `the post-send current marker follows the route truthfully: sidebar=${JSON.stringify(sidebar.pageCurrent)} tree=${JSON.stringify(sidebar.treeCurrentKeys)} conversation=${conversationAfterSend}`);
     evidence.checks.composerQueueGoal = { promptCreated: true, goalIdAttachedOnce: true, nextPromptGoalId: null, queueCounts: await page.locator('.queue-tray-counts').innerText(), goalButtonCleared: true, ariaCurrentAfterSend: activeAfterSend };
 
     // Screenshot the dark + light chat view later; enable git through the real API.
@@ -754,15 +812,27 @@ test('V6.5 live UI E2E — real headless Chromium against an isolated temp runti
     await pageC.waitForSelector('#v3-quick-theme', { state: 'visible', timeout: 15000 });
     await pageC.waitForFunction(() => document.querySelector('#v3-app').classList.contains('sidebar-open'), null, { timeout: 15000 });
     await pageC.waitForFunction(() => document.querySelector('#v3-sidebar').getBoundingClientRect().left >= -1, null, { timeout: 5000 });
+    await pageC.waitForSelector('#v3-workspace-tree-host .wt-pane[data-tree-pane="1"]', { state: 'attached', timeout: 30000 });
     assert.equal(await pageC.locator('#v3-quick-locale').isVisible(), true);
     const mobileSidebar = await readSidebar(pageC);
     assert.deepEqual(mobileSidebar.modes, ['Chat', 'Code', 'Game Studio', 'Marketplace'], 'mobile drawer renders the same four modes');
-    assert.deepEqual(mobileSidebar.groupIds, ['context', 'modes', 'quickActions', 'work', 'projects', 'recents', 'tools']);
-    assert.equal(mobileSidebar.pageCurrent.length, 1, 'mobile drawer: exactly one aria-current');
-    const mobileCurrent = mobileSidebar.pageCurrent[0].sidebarId || '';
+    assert.equal(mobileSidebar.treePane, true, 'the mobile drawer also renders the unified workspace tree');
+    assert.deepEqual(mobileSidebar.groupIds, ['context', 'modes', 'quickActions', 'work', 'tools'], 'mobile drawer group order after the unified tree supersedes projects/recents');
     const mobileConversationId = await pageC.evaluate(() => new URLSearchParams(location.search).get('conversationId'));
-    assert.ok(mobileCurrent === 'mode:chat' || (mobileConversationId && mobileCurrent === `conversation:${mobileConversationId}`),
-      `mobile aria-current matches the route after the prompt created a conversation: ${mobileCurrent}`);
+    if (mobileSidebar.pageCurrent.length === 0 && (mobileSidebar.treeCurrentKeys || []).length === 0 && mobileConversationId) {
+      const projectExpanded = await pageC.evaluate((pid) => document.querySelector(`#v3-workspace-tree-host [data-tree-key="project:${pid}"]`)?.getAttribute('aria-expanded'), mobileProjectId);
+      if (projectExpanded !== 'true') await pageC.locator(`#v3-workspace-tree-host [data-tree-toggle="project:${mobileProjectId}"]`).click();
+      await pageC.waitForSelector(`#v3-workspace-tree-host [data-tree-open="chat:${mobileConversationId}"][data-tree-current="true"]`, { state: 'attached', timeout: 15000 });
+      Object.assign(mobileSidebar, await readSidebar(pageC));
+    }
+    const mobileCurrent = mobileSidebar.pageCurrent[0]?.sidebarId || mobileSidebar.treeCurrentKeys?.[0] || '';
+    const mobileSideMatches = mobileSidebar.pageCurrent.length === 1
+      && (mobileSidebar.pageCurrent[0].sidebarId === 'mode:chat'
+        || (mobileConversationId && mobileSidebar.pageCurrent[0].sidebarId === `conversation:${mobileConversationId}`));
+    const mobileTreeMatches = Boolean(mobileConversationId)
+      && mobileSidebar.treeCurrentKeys?.length === 1 && mobileSidebar.treeCurrentKeys[0] === `chat:${mobileConversationId}`;
+    assert.ok(mobileTreeMatches || mobileSideMatches,
+      `mobile current marker matches the route after the prompt created a conversation: sidebar=${JSON.stringify(mobileSidebar.pageCurrent)} tree=${JSON.stringify(mobileSidebar.treeCurrentKeys)}`);
     assert.deepEqual(mobileSidebar.legacyStrips, [], 'mobile drawer has no legacy strips');
     const drawerLayout = await pageC.evaluate(() => {
       const rect = document.querySelector('#v3-sidebar').getBoundingClientRect();

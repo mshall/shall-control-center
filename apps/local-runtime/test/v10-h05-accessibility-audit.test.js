@@ -1639,8 +1639,15 @@ test('V10 H05 live — accessibility/keyboard/RTL/theming audit in real Chromium
     // Mobile 390×844 Help Center: min-24 targets + reflow.
     await page.setViewportSize({ width: 390, height: 844 });
     await sleep(400);
-    await page.locator('#v3-help-open-header').focus();
-    await page.keyboard.press('Enter');
+    // VVA-F1..F4 topbar fit: at a <=620px header container the header Help
+    // opener is display:none (v3-style.css @container rule). The drawer Help
+    // Center entry is the mobile opener: open the drawer and click it.
+    assert.equal(await page.locator('#v3-help-open-header').isVisible(), false,
+      'the header Help opener is hidden at 390 by the Vanthor topbar-fit container query');
+    await page.locator('#v3-menu').click();
+    await page.waitForFunction(() => document.querySelector('#v3-app').classList.contains('sidebar-open'), null, { timeout: 10000 });
+    await page.waitForSelector('#v3-help-open-nav', { state: 'visible', timeout: 10000 });
+    await page.locator('#v3-help-open-nav').click();
     await page.waitForSelector('#v3-help-center:not([hidden]) .help-home-article', { state: 'visible', timeout: 20000 });
     await sleep(300);
     const hcMobileAudit = await page.evaluate(collectPageAudit, { contrastRoots: ['#v3-help-center'] });
@@ -1648,6 +1655,9 @@ test('V10 H05 live — accessibility/keyboard/RTL/theming audit in real Chromium
     await captureShot(page, '22-helpcenter-mobile-390');
     await page.keyboard.press('Escape');
     await page.waitForSelector('#v3-help-center', { state: 'hidden', timeout: 5000 });
+    // Escape returned focus to the drawer opener; the drawer is still open.
+    await page.keyboard.press('Escape');
+    await sleep(200);
     await page.setViewportSize({ width: 1440, height: 900 });
     await sleep(350);
 

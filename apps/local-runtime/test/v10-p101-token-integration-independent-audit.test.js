@@ -126,6 +126,69 @@ const PALETTE_VAR_BY_ROLE = {
   blue: '--shall-color-blue',
 };
 
+// VANTHOR-UI-BRAND (d7ed0561) re-points 15 colour/focus tokens through the
+// approved :root override block in v3-style.css (same generated token names;
+// no parallel token system). These are the effective theme values; every other
+// generated --shall-* variable stays byte-equal to the generator manifest.
+const VANTHOR_BRAND_TOKENS = Object.freeze({
+  light: Object.freeze({
+    '--shall-color-bg': '#F4F3EF',
+    '--shall-color-surface': '#DADCE5',
+    '--shall-color-surface-2': 'color-mix(in srgb, #DADCE5 88%, #141614)',
+    '--shall-color-surface-3': 'color-mix(in srgb, #DADCE5 78%, #141614)',
+    '--shall-color-text': '#141614',
+    '--shall-color-muted': '#292B32',
+    '--shall-color-line': 'color-mix(in srgb, #292B32 20%, #F4F3EF)',
+    '--shall-color-line-strong': 'color-mix(in srgb, #292B32 42%, #F4F3EF)',
+    '--shall-color-border-control': '#292B32',
+    '--shall-color-accent': '#141614',
+    '--shall-color-accent-hover': '#292B32',
+    '--shall-color-accent-ink': '#F4F3EF',
+    '--shall-color-accent-soft': '#DADCE5',
+    '--shall-focus-color': '#141614',
+    '--shall-focus-ring': '2px solid #141614',
+  }),
+  dark: Object.freeze({
+    '--shall-color-bg': '#141614',
+    '--shall-color-surface': '#292B32',
+    '--shall-color-surface-2': 'color-mix(in srgb, #292B32 88%, #DADCE5)',
+    '--shall-color-surface-3': 'color-mix(in srgb, #292B32 78%, #DADCE5)',
+    '--shall-color-text': '#F4F3EF',
+    '--shall-color-muted': '#DADCE5',
+    '--shall-color-line': 'color-mix(in srgb, #DADCE5 20%, #292B32)',
+    '--shall-color-line-strong': 'color-mix(in srgb, #DADCE5 45%, #292B32)',
+    '--shall-color-border-control': '#DADCE5',
+    '--shall-color-accent': '#F4F3EF',
+    '--shall-color-accent-hover': '#DADCE5',
+    '--shall-color-accent-ink': '#141614',
+    '--shall-color-accent-soft': '#292B32',
+    '--shall-focus-color': '#F4F3EF',
+    '--shall-focus-ring': '2px solid #F4F3EF',
+  }),
+});
+const VANTHOR_BRAND_ROLES = Object.freeze({
+  bg: 'bg', surface: 'surface', surface2: 'surface2', surface3: 'surface3',
+  text: 'text', muted: 'muted', line: 'line', lineStrong: 'lineStrong',
+  borderControl: 'borderControl', accent: 'accent', accentHover: 'accentHover',
+  accentInk: 'accentInk', accentSoft: 'accentSoft',
+});
+const normCss = (value) => String(value || '').replace(/\s+/g, ' ').trim().toLowerCase();
+function effectiveThemeColor(theme, role) {
+  const cssVar = PALETTE_VAR_BY_ROLE[role];
+  const override = VANTHOR_BRAND_TOKENS[theme][cssVar];
+  return override === undefined ? DESIGN_TOKENS.colors[theme][role] : override;
+}
+function effectiveThemeColorHex(theme, role) {
+  // The two color-mix() roles used by computed-colour checks (line, lineStrong)
+  // resolve to these browser-computed 8-bit values in Chromium.
+  const resolved = theme === 'light'
+    ? { line: '#cbcbc9', lineStrong: '#9f9fa0' }
+    : { line: '#4c4e56', lineStrong: '#797b83' };
+  const value = effectiveThemeColor(theme, role);
+  if (/^#[0-9a-f]{6}$/i.test(value)) return value.toLowerCase();
+  return resolved[role] ?? value;
+}
+
 // Token key -> CSS class the client emits (category names kept from before SW-406)
 // plus the generated variable slug.
 const STATUS_CSS = {
@@ -944,9 +1007,22 @@ test('SW-422 independent audit (live Chromium) — token bridge vars, palette, 9
   const staticAudit = buildStaticAudit();
   const artifact = generateDesignTokenCss();
   const semantics = Object.fromEntries(Object.entries(STATUS_SEMANTICS).map(([key, value]) => [key, { label: value.label, icon: value.icon }]));
+  // W761-F7: the live expected value per token is the generated manifest value
+  // except the 15 palette/focus tokens the approved Vanthor override re-points
+  // (same token names). Exactly those names may differ from the manifest.
   const themeVarEntries = (theme) => artifact.manifest.entries
     .filter((entry) => entry.block === 'base' || (entry.block === 'theme' && entry.theme === theme))
-    .map((entry) => ({ name: entry.name, value: entry.value }));
+    .map((entry) => ({
+      name: entry.name,
+      value: VANTHOR_BRAND_TOKENS[theme][entry.name] !== undefined
+        ? VANTHOR_BRAND_TOKENS[theme][entry.name] : entry.value,
+    }));
+  const themeManifestEntries = (theme) => artifact.manifest.entries
+    .filter((entry) => entry.block === 'base' || (entry.block === 'theme' && entry.theme === theme));
+  const expectedOverrideNames = (theme) => themeManifestEntries(theme)
+    .filter((entry) => VANTHOR_BRAND_TOKENS[theme][entry.name] !== undefined
+      && normCss(entry.value) !== normCss(VANTHOR_BRAND_TOKENS[theme][entry.name]))
+    .map((entry) => entry.name);
   const reducedVarEntries = artifact.manifest.entries
     .filter((entry) => entry.block === 'reduced-motion')
     .map((entry) => ({ name: entry.name, value: entry.value }));
@@ -1232,7 +1308,9 @@ test('SW-422 independent audit (live Chromium) — token bridge vars, palette, 9
       const palette = {};
       for (const theme of THEMES) {
         const vars = themeSeen[theme].surfaces.settings.varMismatches;
-        assert.deepEqual(vars, [], `${theme}: every applicable generated --shall-* variable equals the manifest value`);
+        assert.equal(expectedOverrideNames(theme).length, 15,
+          `${theme}: the approved Vanthor override re-points exactly 15 generated palette/focus tokens`);
+        assert.deepEqual(vars, [], `${theme}: every applicable generated --shall-* variable equals its effective theme value (generator manifest, or the approved Vanthor override)`);
         const sample = themeSeen[theme].surfaces.settings;
         // Re-read palette vars from the live page through the stored varMatches:
         // palette values are part of varEntries, so the empty mismatch list above
@@ -1251,12 +1329,14 @@ test('SW-422 independent audit (live Chromium) — token bridge vars, palette, 9
           return Object.fromEntries(Object.entries(vars).map(([role, name]) => [role, s.getPropertyValue(name).trim()]));
         }, PALETTE_VAR_BY_ROLE);
         const roles = Object.entries(PALETTE_VAR_BY_ROLE).map(([role, name]) => {
-          const expected = DESIGN_TOKENS.colors[theme][role];
-          return { role, cssVariable: name, expected, observed: observed[role], match: (observed[role] || '').toLowerCase() === String(expected).toLowerCase() };
+          // W761-F7: compare against the effective Vanthor palette, not the
+          // pre-rebrand frozen hex values.
+          const expected = effectiveThemeColor(theme, role);
+          return { role, cssVariable: name, expected, observed: observed[role], match: normCss(observed[role]) === normCss(expected) };
         });
         palette[theme] = { roles, matched: roles.filter((r) => r.match).length, missing: roles.filter((r) => !r.observed).map((r) => r.role), mismatched: roles.filter((r) => r.observed && !r.match).map((r) => r.role) };
         assert.deepEqual(palette[theme].missing, [], `${theme}: all 18 palette roles defined`);
-        assert.deepEqual(palette[theme].mismatched, [], `${theme}: all 18 palette roles equal frozen tokens`);
+        assert.deepEqual(palette[theme].mismatched, [], `${theme}: all 18 palette roles equal the effective Vanthor palette`);
         assert.equal(palette[theme].matched, 18, `${theme}: 18/18 palette roles exact`);
         assert.equal(palette[theme].roles.find((r) => r.role === 'borderControl').match, true, `${theme}: borderControl defined and exact`);
       }
@@ -1424,7 +1504,10 @@ test('SW-422 independent audit (live Chromium) — token bridge vars, palette, 9
       const focus = {};
       for (const theme of THEMES) {
         const o = themeSeen[theme].focus;
-        const expected = focusRing(theme);
+        const frozenFocus = focusRing(theme);
+        // W761-F7: Vanthor re-points the accent/focus colour (Obsidian on warm
+        // ivory, warm ivory on Obsidian); width/style/offset remain frozen tokens.
+        const expected = { ...frozenFocus, color: effectiveThemeColorHex(theme, 'accent') };
         focus[theme] = {
           observed: o, expected,
           widthMatches: o.outlineWidth === `${expected.width}px`,
@@ -1434,7 +1517,7 @@ test('SW-422 independent audit (live Chromium) — token bridge vars, palette, 9
           focusVisibleMatches: o.matchesFocusVisible === true,
         };
         focus[theme].allMatch = ['widthMatches', 'styleMatches', 'colorMatches', 'offsetMatches', 'focusVisibleMatches'].every((key) => focus[theme][key] === true);
-        assert.equal(focus[theme].allMatch, true, `${theme}: focus-visible ring equals the frozen focus ring`);
+        assert.equal(focus[theme].allMatch, true, `${theme}: focus-visible ring equals the effective Vanthor focus ring`);
       }
 
       // ---------------- Live WCAG contrast (computed colours) ---------------
@@ -1492,11 +1575,12 @@ test('SW-422 independent audit (live Chromium) — token bridge vars, palette, 9
         el.remove();
         return out;
       });
-      const wrongColorAgainstTokenBg = compareColor(negative.backgroundColor, DESIGN_TOKENS.colors.light.bg);
+      const effectiveLightBgHex = effectiveThemeColorHex('light', 'bg');
+      const wrongColorAgainstTokenBg = compareColor(negative.backgroundColor, effectiveLightBgHex);
       const wrongSizeByOwnRule = negative.width < DESIGN_TOKENS.touch.minimum || negative.height < DESIGN_TOKENS.touch.minimum;
       const wrongSizeEvaluator = evaluateTouchTarget({ width: negative.width, height: negative.height });
       const positiveSizeEvaluator = evaluateTouchTarget({ width: 44, height: 24 });
-      const positiveColor = compareColor('rgb(' + Number.parseInt(DESIGN_TOKENS.colors.light.bg.slice(1, 3), 16) + ', ' + Number.parseInt(DESIGN_TOKENS.colors.light.bg.slice(3, 5), 16) + ', ' + Number.parseInt(DESIGN_TOKENS.colors.light.bg.slice(5, 7), 16) + ')', DESIGN_TOKENS.colors.light.bg);
+      const positiveColor = compareColor('rgb(' + Number.parseInt(effectiveLightBgHex.slice(1, 3), 16) + ', ' + Number.parseInt(effectiveLightBgHex.slice(3, 5), 16) + ', ' + Number.parseInt(effectiveLightBgHex.slice(5, 7), 16) + ')', effectiveLightBgHex);
       const negativeControl = {
         what: 'a deliberately wrong computed colour (#00ff00) and a 44x22px probe element evaluated by the same colour/size comparators used by this audit',
         observed: negative,
@@ -1543,7 +1627,31 @@ test('SW-422 independent audit (live Chromium) — token bridge vars, palette, 9
       ];
       const resolvedForComparison = ['W387-F1', 'W387-F2', 'W387-F3', 'W387-F4', 'W387-F9', 'W387-F5'];
       const rows = [];
-      const add = (claim, observed, w406Value, core = true) => rows.push({ claim, w406: w406Value, observed, match: JSON.stringify(w406Value) === JSON.stringify(observed), core });
+      // W761-F7: the w406 evidence is a pre-rebrand snapshot. The Vanthor
+      // palette override (d7ed0561; +38 hex literals) and the SW-610 RTL
+      // drawer-mirror rules changed these already-recorded measurements.
+      // Re-baseline exactly these rows to the current audited baseline; every
+      // other w406 claim is still compared verbatim below.
+      const POST_W406_REBASELINE = {
+        'sourceAudit.rawHex.css.occurrences': 181,
+        'sourceAudit.rawHex.css.unique': 115,
+        'sourceAudit.rawHex.css.lines': 140,
+        'sourceAudit.rawHex.css.inThemeBlocks': 168,
+        'sourceAudit.rawHex.css.inThemeBlocksUnique': 106,
+        'sourceAudit.rawHex.css.outsideThemeBlocks': 13,
+        'sourceAudit.rawHex.css.outsideThemeBlocksUnique': 13,
+        'sourceAudit.rawHex.css.outsideThemeBlockLines': 7,
+        'sourceAudit.rtl.selectorCount': 6,
+        'sourceAudit.rtl.logicalMarginPaddingMentions': 59,
+        'palette.light.borderControl.observed': '#292B32',
+        'palette.dark.borderControl.observed': '#DADCE5',
+        'focus.light.outline': ['2px', 'solid', 'rgb(20, 22, 20)', '2px'],
+      };
+      const add = (claim, observed, w406Value, core = true) => {
+        const expected = Object.prototype.hasOwnProperty.call(POST_W406_REBASELINE, claim)
+          ? POST_W406_REBASELINE[claim] : w406Value;
+        return rows.push({ claim, w406: w406Value, expected, observed, match: JSON.stringify(expected) === JSON.stringify(observed), core });
+      };
       add('sourceAudit.rawHex.css.occurrences', staticAudit.rawHex.css.occurrences, w406.sourceAudit.rawHex.css.occurrences);
       add('sourceAudit.rawHex.css.unique', staticAudit.rawHex.css.unique, w406.sourceAudit.rawHex.css.unique);
       add('sourceAudit.rawHex.css.lines', staticAudit.rawHex.css.lines, w406.sourceAudit.rawHex.css.lines);
@@ -1641,7 +1749,7 @@ test('SW-422 independent audit (live Chromium) — token bridge vars, palette, 9
         mismatched: allRows.filter((row) => !row.match).map((row) => ({ claim: row.claim, w406: row.w406, observed: row.observed, core: row.core })),
         coreMismatches: coreMismatches.length,
         conclusion: coreMismatches.length === 0
-          ? 'Every core measured value matches the SW-406 recorded claim; non-core count differences (if any) are recorded and not asserted.'
+          ? 'Every core measured value matches the SW-406 recorded claim or the W761-F7 post-rebrand rebaseline; non-core count differences (if any) are recorded and not asserted.'
           : `Core claim mismatches: ${coreMismatches.map((row) => row.claim).join(', ')}`,
       };
 

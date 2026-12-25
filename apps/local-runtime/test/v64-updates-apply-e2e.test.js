@@ -48,6 +48,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { format as formatConsole } from 'node:util';
 import * as updateCenter from '../src/updateCenter.js';
+import { createUpdateSigningTestKit } from './updateSigningTestKit.js';
 
 const RUN_LIVE = process.env.SHALL_V64_UPDATES_E2E === '1';
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
@@ -81,6 +82,15 @@ const SKIP = !RUN_LIVE
   : (playwright ? false : 'playwright-core not resolvable — set SHALL_PLAYWRIGHT_CORE_PATH to its module directory');
 
 const sha256 = (value) => createHash('sha256').update(value).digest('hex');
+
+// V7.1 P0-12 (SW-484): the owner update routes run behind the fail-closed
+// signing gate. Use the same synthetic per-process Ed25519 test kit as the
+// other update E2E files; no real key, no production trust and no default is
+// introduced. The gate itself stays fully enforced (unsigned candidates 503).
+const TEST_SIGNING = createUpdateSigningTestKit({
+  keyId: 'w761-v64-updates-apply-key', signerId: 'w761-v64-updates-apply-publisher', teamId: 'TEAM-W761-V64-UPDATES-APPLY',
+});
+const TEST_TRUST = TEST_SIGNING.updateSigningTrust;
 
 // ---------------------------------------------------------------------------
 // Always-on pure regressions for the two updateCenter.js fixes approved by the
@@ -296,6 +306,8 @@ test('V6.4 §8 updates apply + rollback E2E — real headless Chromium, temp run
   };
   const manifestBytes = Buffer.from(JSON.stringify(manifest, null, 2), 'utf8');
   writeFileSync(join(sourceRoot, 'manifest.json'), manifestBytes);
+  // Detached signature envelope (synthetic test key) required by the route gate.
+  TEST_SIGNING.signCandidate(sourceRoot);
   process.env.SHALL_UPDATE_ROOT = installRoot;
   process.env.SHALL_UPDATE_SOURCE_DIR = sourceRoot;
 
@@ -370,7 +382,7 @@ test('V6.4 §8 updates apply + rollback E2E — real headless Chromium, temp run
   };
 
   try {
-    runtime = createApp({ dbPath: ':memory:', dataDir, autoStartScheduler: false });
+    runtime = createApp({ dbPath: ':memory:', dataDir, autoStartScheduler: false, updateSigningTrust: TEST_TRUST });
     ws = runtime.bootstrap.workspaceId;
     server = serve({ fetch: runtime.app.fetch, port: 0, hostname: '127.0.0.1' });
     await once(server, 'listening');
@@ -1027,7 +1039,7 @@ test('V6.4 §8 updates apply + rollback E2E — real headless Chromium, temp run
       applyPosts: applyPostRequests.length,
       serverConsoleMessages: serverConsole.length,
     };
-    assert.equal(consoleErrors.length, 0, `browser console errors: ${consoleErrors.map((m) => m.text).join(' | ').slice(0, 500)}`);
+    assert.equal(consoleErrors.length, 0, `browser console errors: ${consoleErrors.map((m) => m.text).join(' | ').slice(0, 500)}; HTTP errors: ${serverErrors.join(' | ').slice(0, 500)}`);
     assert.equal(pageErrors.length, 0, `page errors: ${pageErrors.join(' | ').slice(0, 500)}`);
     assert.equal(requestFailures.length, 0, `request failures: ${requestFailures.join(' | ').slice(0, 500)}`);
     assert.equal(serverErrors.length, 0, `HTTP errors: ${serverErrors.join(' | ').slice(0, 500)}`);

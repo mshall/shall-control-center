@@ -7,7 +7,7 @@
 //   node --test --test-reporter=spec apps/local-runtime/test/v10-h01-help-static-browser.test.js
 //
 // What it does (no product/source edits; only temp files + evidence files):
-//   - renders the merged `docs/help/shall-help.v1.json` (v1.2.0) through the pure
+//   - renders the merged `docs/help/shall-help.v1.json` (v1.4.6) through the pure
 //     `helpStaticRenderer` module;
 //   - verifies `verifyHelpStaticExport`, then runs negative controls that modify
 //     exported HTML and confirm verification fails (hash detection, not authenticity);
@@ -65,6 +65,9 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HERE, '../../..');
 const SOURCE_PATH = path.join(REPO_ROOT, 'docs/help/shall-help.v1.json');
 const RENDERER_PATH = path.join(REPO_ROOT, 'packages/shall-product/src/helpStaticRenderer.js');
+// Current merged help source version (docs/help/shall-help.v1.json, updated
+// through v1.4.6; the W761-F8 lane found this pin still at 1.2.0).
+const EXPECTED_HELP_SOURCE_VERSION = '1.4.6';
 
 const RUN_LIVE = process.env.SHALL_V10_HELP_STATIC_BROWSER === '1';
 const EVIDENCE_PATH = process.env.SHALL_V10_HELP_STATIC_BROWSER_EVIDENCE
@@ -225,7 +228,7 @@ test('V10 H01/H05 static help export — real Chromium browser validation (opt-i
       bytes: Buffer.byteLength(testText, 'utf8'),
     };
 
-    must('sourceSchemaAndVersionV120', source.schema === 'shall.help.source.v1' && source.version === '1.2.0', {
+    must('sourceSchemaAndVersionV146', source.schema === 'shall.help.source.v1' && source.version === EXPECTED_HELP_SOURCE_VERSION, {
       schema: source.schema,
       version: source.version,
     });
@@ -396,11 +399,11 @@ test('V10 H01/H05 static help export — real Chromium browser validation (opt-i
       { counts: manifest.counts, source: evidence.source },
     );
     check(
-      'manifestPinsMergedSourceV120AndHash',
+      'manifestPinsMergedSourceV146AndHash',
       manifest.source?.schema === 'shall.help.source.v1'
-        && manifest.source?.version === '1.2.0'
+        && manifest.source?.version === EXPECTED_HELP_SOURCE_VERSION
         && manifest.source?.sourceHash === helpSourceHash(source)
-        && evidence.source.version === '1.2.0',
+        && evidence.source.version === EXPECTED_HELP_SOURCE_VERSION,
       { source: manifest.source },
     );
     check(
@@ -1626,7 +1629,8 @@ test('V10 H01/H05 static help export — real Chromium browser validation (opt-i
         rowCount: mobile.rowCount,
       });
       check(`mobile-${locale}-langDirAndArticlesStillRender`, mobile.lang === locale
-        && mobile.dir === (locale === 'ar' ? 'rtl' : 'ltr') && mobile.articles === 29
+        // W761-F8: the current merged source has 30 articles (was 29 in v1.2.0).
+        && mobile.dir === (locale === 'ar' ? 'rtl' : 'ltr') && mobile.articles === manifest.counts.articlesPerLocale[locale]
         && mobile.styleRuleCount > 50 && mobile.viewportMeta === 'width=device-width, initial-scale=1'
         && mobile.scrollingElementTag === 'HTML', {
         lang: mobile.lang, dir: mobile.dir, articles: mobile.articles,
@@ -1701,7 +1705,7 @@ test('V10 H01/H05 static help export — real Chromium browser validation (opt-i
       }));
       check(`offline-${locale}-reportsOfflineAndRendersLocale`, beforeSearch.onLine === false
         && beforeSearch.lang === locale && beforeSearch.dir === (locale === 'ar' ? 'rtl' : 'ltr')
-        && beforeSearch.articles === 29 && beforeSearch.styleRuleCount > 50, beforeSearch);
+        && beforeSearch.articles === manifest.counts.articlesPerLocale[locale] && beforeSearch.styleRuleCount > 50, beforeSearch);
       if (beforeSearch.cspViolations) {
         if (beforeSearch.cspViolations.length > 0) normalCspViolations.push({ scope: `offline-${locale}`, violations: beforeSearch.cspViolations });
         check(`offline-${locale}-noCspViolations`, beforeSearch.cspViolations.length === 0, { violations: beforeSearch.cspViolations });
