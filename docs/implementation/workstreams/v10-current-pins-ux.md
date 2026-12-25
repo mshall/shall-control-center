@@ -1435,3 +1435,48 @@ wave2 → w741Copy → w743ApprovalReview → pinnedInputs. R01 regenerated once
 | local pipeline + workflow + ledger + r01 | 59 tests · 58 pass · 0 fail · 1 skip (after R01 refresh) |
 
 No residual failures. No push.
+
+## 38. w744 approval recheck — live Help copy + classic Pending Approvals button gate at dc7beb28
+
+Head dc7beb28 = main ec52f6c9 + w744 approval-recheck fixes: docs/help/shall-help.v1.json EN/AR
+schedules/recovery + inventory note now say unapproved external_write stays queued and approved
+manual runs with valid unexpired single-use owner approval may materialize; shell.js classic
+Pending Approvals renders buttons only when a.canDecide === true and not expired; H03 assertions
+extended. Pins:
+- **Help source -> 623,098 bytes / `5f889b46016038dfd47dfd34f99262653845ce31763bd0e09534fb264ad811e0`**
+  / semantic **`d53eb4fdff3cb1d282f28da90b1f3fc62789e91c98f434b8791c10ae371d5246`**
+  (was 622,215 / cf0573be… / semantic 4a83f0ee…); version 1.4.6, updatedAt 2026-12-23, reviewed:false and 30/18/160+160/60/101 counts unchanged.
+- **shell.js -> 199,742 bytes / `c6846d530b523d76189c3020347dce9f9e35cc0fb4eeecbdea86fe4994e8447d`**
+  (was 199,440 / 595baf94…); app.js and v3-client unchanged from b33e1dea (93b3e500… / 87ab60f9…).
+- Rebuilt Help artifacts: bundle 2,416,313 B / `334af85842bf5db65636817b9372aaeabaf1f96af46aca4961cc17241bed12f0`,
+  exportDigest `31bbe6f79dd8295f28068118d5549163abda88db6b99a4161d84068954bba4f2`; static manifest
+  `3ab4192432f902e36485142220b61e89bf52064af80909cc3eaa2b5fb65e85d8`; en 487,445 B / `abb196ba…`;
+  ar 610,950 B / `f440c131…`; help-package 5,386 B / `d0ce6d11…`.
+
+Refresh: current Help source + rebuilt artifact hashes updated in 7 Help tests. H08 validation
+evidence `pinRefreshW678.helpSource` live mirror (liveSha256/liveBytes/liveSemanticHash) → new values
+and added `helpSourceLiveRefreshW678W744HelpCopy`; sealed snapshot `pinnedInputs.helpSourceSha256`
+cda7202d… and H08 counts remain frozen. Content-driven expectation drift fixed: Help API path
+inventory 23→24 (new `/api/v1/schedules/:id/approval-request` from the approved-run copy); EN
+`context quality` search total 14→15 (top score 369.2858 unchanged), via SEARCH_TOP_HITS +
+w667SearchRows override. No R05/ledger/build-observation/graph/v146 input moved (app unchanged).
+shell.js is included in regenerated R01; no other current shell hash evidence pin exists. R01
+regenerated once after this doc commit.
+
+### Verification at dc7beb28 + pins (targeted, keychain-free)
+
+| Check | Result |
+|---|---:|
+| Broad `*validation*.test.js` | 638 tests · 615 pass · 0 fail · 23 skip |
+| `*independent*` + `*audit*` | 380 tests · 374 pass · 0 fail · 6 skip |
+| Help + H08 + H03 | 170 tests · 162 pass · 0 fail · 8 skip |
+| H03 tests alone | 27 tests · 27 pass · 0 fail |
+| focused H03-copy/approval/classic suites | 24 tests · 23 pass · 0 fail · 1 skip |
+| UX | 96 tests · 91 pass · 0 fail · 5 skip |
+| R05 | 108 tests · 105 pass · 0 fail · 3 skip |
+| R02 | 216 tests · 201 pass · 0 fail · 15 skip |
+| R03 | 34 tests · 34 pass · 0 fail |
+| pwr/stop-control/p012/a1-06 group | 204 tests · 187 pass · 0 fail · 17 skip |
+| local pipeline + workflow + ledger + r01 | 59 tests · 58 pass · 0 fail · 1 skip (after R01 refresh) |
+
+No residual failures. No push.
