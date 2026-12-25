@@ -7,7 +7,8 @@
 // (3) maps the result to 202 (new) / 200 (idempotent replay).
 //
 // Strict body: at most 4096 bytes of JSON object containing ONLY the optional
-// string fields `idempotencyKey` (<= 160 chars) and `reason` (<= 500 chars).
+// string fields `idempotencyKey` (<= 160 chars), `reason` (<= 500 chars) and
+// `approvalId` (`ap_<16 hex>`, <= 80 chars; validated by ScheduleService).
 // Arrays, scalar bodies, unknown fields, non-JSON content types and malformed
 // JSON are rejected. Query/body identity or timing fields are never read: the
 // actor comes from the verified session and the clock from the runtime.
@@ -43,7 +44,7 @@ export async function parseScheduleRunNowRequest(c) {
     if (!isRecord(parsed)) fail('schedules/invalid-body', 'the run-now request body must be a JSON object');
     for (const key of Object.keys(parsed)) {
       if (!ALLOWED_FIELDS.has(key)) {
-        fail('schedules/invalid-input', 'the run-now body only accepts idempotencyKey and reason', 400);
+        fail('schedules/invalid-input', 'the run-now body only accepts idempotencyKey, reason and approvalId', 400);
       }
     }
     if (parsed.idempotencyKey !== undefined && typeof parsed.idempotencyKey !== 'string') {

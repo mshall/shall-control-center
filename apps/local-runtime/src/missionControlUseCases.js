@@ -228,6 +228,18 @@ export function createMissionControlUseCases({
   const approvalCapability = (row, context, ctx) => {
     if (row.status !== 'pending') return { canDecide: false, reason: `status ${row.status}` };
     if (row.expires_at && Date.parse(row.expires_at) <= now()) return { canDecide: false, reason: 'expired' };
+    // w742 F2: a schedule.run_now approval is an owner decision. Project
+    // approve authority alone must not burn a run-now approval the owner can
+    // never use (runNow requires requested_by = decided_by = schedule owner).
+    if (row.kind === 'schedule.run_now') {
+      const actorId = typeof ctx?.principal?.userId === 'string' ? ctx.principal.userId : null;
+      // ctx === null is the legacy single-owner/no-session path (the caller
+      // already is that owner). With a session, fail closed unless it is the
+      // requester (the schedule owner captured in the approval row).
+      if (ctx && (typeof row.requested_by !== 'string' || actorId !== row.requested_by)) {
+        return { canDecide: false, reason: 'only the schedule owner may decide this run-now approval' };
+      }
+    }
     if (ctx) {
       let check;
       try { check = checkApproval(ctx, row.id); }
@@ -260,6 +272,7 @@ export function createMissionControlUseCases({
       ...row,
       goalId: binding?.goalId ?? null,
       stepId: binding?.criterionId ?? (stepScoped ? row.scope_id : null),
+      scheduleId: binding?.scheduleId ?? null,
       revision: binding?.revision ?? null,
       criterionHash: binding?.criterionHash ?? null,
       binding,
@@ -316,6 +329,7 @@ export function createMissionControlUseCases({
           rollback: display.rollback,
           environment: display.environment,
           operationDetail: display.operationDetail,
+          scheduleId: display.binding?.scheduleId ?? null,
           revision: display.binding?.revision ?? null,
           criterionHash: display.binding?.criterionHash ?? null,
           binding: display.binding,
@@ -349,6 +363,7 @@ export function createMissionControlUseCases({
           rollback: display.rollback,
           environment: display.environment,
           operationDetail: display.operationDetail,
+          scheduleId: display.binding?.scheduleId ?? null,
           highImpact: display.highImpact,
           revision: display.binding?.revision ?? null,
           criterionHash: display.binding?.criterionHash ?? null,
@@ -432,6 +447,17 @@ export function createMissionControlUseCases({
     }
     const row = repository.approvalById(id);
     if (!row) return { status: 404, body: { error: `approval not found: ${id}`, code: 'approval/not-found' } };
+    // w742 F2: only the requester (the schedule owner at request time) may
+    // decide a schedule.run_now approval. Refuse BEFORE any status transition,
+    // expiry marking, digest check or audit write, so a project approver who
+    // is not the schedule owner cannot burn the approval.
+    if (row.kind === 'schedule.run_now'
+      && (typeof row.requested_by !== 'string' || row.requested_by !== actorId)) {
+      return {
+        status: 403,
+        body: { error: 'only the schedule owner may decide a schedule run-now approval', code: 'approval/owner-only' },
+      };
+    }
     if (row.status !== 'pending') {
       return {
         status: row.status === 'expired' ? 400 : 409,

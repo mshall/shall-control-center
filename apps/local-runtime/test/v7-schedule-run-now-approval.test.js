@@ -816,8 +816,9 @@ test('V7 approval run-now auth: signed-out 401, non-owner 403, observer 403, cro
         assert.equal(res.status, 202, JSON.stringify(res.body));
         assert.equal(markerCount(ctx), 1);
 
-        // A different account with project approve decides an approval → the
-        // owner's run-now refuses it as a mismatched approver (not consumed).
+        // w742 F2: a different account WITH project approve (org_admin) is not
+        // the schedule owner. The decide is refused before any status change
+        // (403 approval/owner-only) and the approval stays pending and usable.
         const schedule2 = await api(ctx.runtime, '/api/v1/schedules', {
           method: 'POST', cookie: owner.cookie,
           body: {
@@ -831,13 +832,29 @@ test('V7 approval run-now auth: signed-out 401, non-owner 403, observer 403, cro
         assert.equal(res.status, 201, JSON.stringify(res.body));
         const a2 = res.body.approvalId;
         res = await api(ctx.runtime, `/api/v1/approvals/${a2}/decide`, { method: 'POST', cookie: adminCookie, body: { decision: 'approved' } });
+        assert.equal(res.status, 403, JSON.stringify(res.body));
+        assert.equal(res.body.code, 'approval/owner-only');
+        let a2row = approvalRow(ctx, a2);
+        assert.equal(a2row.status, 'pending', 'a refused non-owner decision leaves the approval pending');
+        assert.equal(a2row.decided_by, null, 'no decider is recorded for a refused decision');
+        assert.equal(a2row.decided_at, null, 'no decision timestamp is recorded for a refused decision');
+        // The same non-owner inbox row is readable (project read) but cannot decide.
+        res = await api(ctx.runtime, '/api/v1/approvals?status=pending', { cookie: adminCookie });
         assert.equal(res.status, 200, JSON.stringify(res.body));
-        assert.equal(approvalRow(ctx, a2).decided_by, adminId);
+        const adminRow = res.body.approvals.find((entry) => entry.id === a2);
+        assert.ok(adminRow, 'project approver can read the project-scoped approval row');
+        assert.equal(adminRow.canDecide, false, 'non-owner GET approvals row cannot decide a run-now approval');
+        assert.equal(adminRow.status, 'pending');
+        // Owner still decides the untouched approval and can run once.
+        res = await api(ctx.runtime, `/api/v1/approvals/${a2}/decide`, { method: 'POST', cookie: owner.cookie, body: { decision: 'approved' } });
+        assert.equal(res.status, 200, JSON.stringify(res.body));
+        a2row = approvalRow(ctx, a2);
+        assert.equal(a2row.status, 'approved');
+        assert.equal(a2row.decided_by, ctx.actorId);
         res = await api(ctx.runtime, `/api/v1/schedules/${s2.id}/run-now`, { method: 'POST', cookie: owner.cookie, body: { approvalId: a2, idempotencyKey: 'auth-mismatched-approver' } });
-        assert.equal(res.status, 409, JSON.stringify(res.body));
-        assert.equal(res.body.code, 'schedules/approval-invalid');
-        assert.equal(markerCount(ctx), 1, 'mismatched approver approval was not consumed');
-        assert.equal(ctx.db.prepare('SELECT COUNT(*) AS c FROM schedule_runs WHERE schedule_id = ?').get(s2.id).c, 0);
+        assert.equal(res.status, 202, JSON.stringify(res.body));
+        assert.equal(markerCount(ctx), 2, 'the owner-approved run consumed the approval once');
+        assert.equal(ctx.db.prepare('SELECT COUNT(*) AS c FROM schedule_runs WHERE schedule_id = ?').get(s2.id).c, 1);
       } finally { await closeRuntime(ctx); }
     });
   } finally { await provider.close?.(); }
@@ -938,4 +955,172 @@ test('V7 approval run-now wiring: one additive POST approval-request route, unch
   assert.ok(method.includes('this.approvalService.request('), 'the request goes through the existing ApprovalService');
   assert.ok(method.includes("'schedules/approval-not-required'"));
   assert.ok(source.includes('scheduleRunApprovalMarkerId(approvalId)'));
+});
+
+// ---------------------------------------------------------------------------
+// 10. w742 F1: approval TTL is re-checked at claim and in delivery projection
+// ---------------------------------------------------------------------------
+test('W742 F1 approval expiry: a consumed approval that expires after admission is reported approval_required, is cancelled on the next tick without a prompt, and a same-key replay stays idempotent', async () => {
+  const ctx = makeRuntime();
+  try {
+    const projectId = addProject(ctx);
+    const schedule = makeSchedule(ctx, projectId, { title: 'W742 expired approval schedule' });
+    const made = await requestApproval(ctx, schedule.id, { ttlMs: 60_000 });
+    assert.equal(made.status, 201, JSON.stringify(made.body));
+    const approvalId = made.body.approvalId;
+    const expiresAt = Date.parse(made.body.expiresAt);
+    assert.ok(expiresAt > ctx.clock.now, 'the approval expiry is after admission time');
+    assert.equal((await decideApproval(ctx, approvalId, 'approved')).status, 200);
+    const admitted = await runNowWith(ctx, schedule.id, { approvalId, idempotencyKey: 'w742-f1-expiry' });
+    assert.equal(admitted.status, 202, JSON.stringify(admitted.body));
+    assert.equal(admitted.body.requiresApproval, true);
+
+    // Before expiry the consumed approval still settles the run for delivery.
+    let delivery = ctx.svc.delivery({
+      scheduleId: schedule.id, actorId: ctx.actorId,
+      executorEnabled: true, executorTimerActive: true,
+    });
+    assert.deepEqual(delivery.queuedRuns.items[0].blockerCodes, []);
+
+    // The approval expires while the run is still queued: delivery must stop
+    // reporting the consumed approval as valid (approval_required returns).
+    ctx.clock.now = expiresAt + 3_600_000;
+    delivery = ctx.svc.delivery({
+      scheduleId: schedule.id, actorId: ctx.actorId,
+      executorEnabled: true, executorTimerActive: true,
+    });
+    assert.equal(delivery.queuedRuns.total, 1);
+    assert.ok(delivery.queuedRuns.items[0].blockerCodes.includes('approval_required'),
+      JSON.stringify(delivery.queuedRuns.items[0]));
+    assert.equal(delivery.blockerCounts.approval_required, 1);
+
+    // At claim the expired consumed approval is cancelled: no claim, no prompt,
+    // no worker call, and the additive approvalExpiredCancelled counter fires.
+    const first = ctx.runtime.scheduleExecutor.tick();
+    assert.equal(first.claimed, 0, JSON.stringify(first.errors));
+    assert.equal(first.promptCreated, 0);
+    assert.equal(first.approvalExpiredCancelled, 1);
+    assert.equal(first.approvalStaleCancelled, 0);
+    const run = ctx.db.prepare('SELECT * FROM schedule_runs WHERE id = ?').get(admitted.body.runId);
+    assert.equal(run.status, 'cancelled');
+    assert.equal(run.error, 'schedule run approval expired before execution');
+    assert.equal(ctx.db.prepare('SELECT status FROM schedule_occurrences WHERE id = ?').get(admitted.body.occurrenceId).status, 'cancelled');
+    assert.equal(promptRows(ctx, projectId).length, 0);
+    assert.equal(ctx.workerState.calls.length, 0);
+    assert.equal(markerCount(ctx), 1, 'the approval stays consumed; expiry does not refund it');
+
+    // Further ticks do nothing and do not recount the cancellation.
+    const second = ctx.runtime.scheduleExecutor.tick();
+    assert.equal(second.claimed, 0);
+    assert.equal(second.approvalExpiredCancelled, 0);
+    assert.equal(promptRows(ctx, projectId).length, 0);
+
+    // Replay with the same admission key + approval stays 200 idempotent and
+    // shows the cancelled run; it never re-arms or re-queues anything.
+    const replay = await runNowWith(ctx, schedule.id, { approvalId, idempotencyKey: 'w742-f1-expiry' });
+    assert.equal(replay.status, 200, JSON.stringify(replay.body));
+    assert.equal(replay.body.idempotent, true);
+    assert.equal(replay.body.runId, admitted.body.runId);
+    assert.equal(replay.body.status, 'cancelled');
+    assert.equal(runRows(ctx, schedule.id).length, 1);
+    assert.equal(promptRows(ctx, projectId).length, 0);
+
+    // A new admission key cannot reuse the consumed (and expired) approval.
+    const reuse = await runNowWith(ctx, schedule.id, { approvalId, idempotencyKey: 'w742-f1-expiry-new-key' });
+    assert.equal(reuse.status, 409, JSON.stringify(reuse.body));
+    assert.equal(reuse.body.code, 'schedules/approval-consumed');
+    assert.equal(runRows(ctx, schedule.id).length, 1);
+  } finally { await closeRuntime(ctx); }
+});
+
+// ---------------------------------------------------------------------------
+// 11. w742 F4: retry suppression keys off requires_approval as well as action_safety
+// ---------------------------------------------------------------------------
+test('W742 F4 retry suppression: an approved external_write run that fails after the schedule is edited to safe never creates an unapproved retry run', async () => {
+  const ctx = makeRuntime();
+  try {
+    const projectId = addProject(ctx);
+    const schedule = makeSchedule(ctx, projectId, {
+      title: 'W742 retry approval schedule', failurePolicy: 'retry', failureMaxRetries: 2,
+    });
+    const made = await requestApproval(ctx, schedule.id);
+    assert.equal(made.status, 201, JSON.stringify(made.body));
+    const approvalId = made.body.approvalId;
+    assert.equal((await decideApproval(ctx, approvalId, 'approved')).status, 200);
+    const admitted = await runNowWith(ctx, schedule.id, { approvalId, idempotencyKey: 'w742-f4-retry' });
+    assert.equal(admitted.status, 202, JSON.stringify(admitted.body));
+    assert.equal(admitted.body.requiresApproval, true);
+
+    // The run is claimed while the external_write approval still matches, then
+    // the owner edits the schedule to safe before the attempt fails.
+    ctx.svc.beginRun({ runId: admitted.body.runId, now: ctx.clock.now });
+    const updated = ctx.svc.update({ actorId: ctx.actorId, scheduleId: schedule.id, actionSafety: 'safe' });
+    assert.equal(updated.actionSafety, 'safe');
+    assert.ok(updated.revision > 1);
+
+    const failed = ctx.svc.finishRun({
+      runId: admitted.body.runId, status: 'failed', error: 'synthetic approved run failure',
+      now: ctx.clock.now + 1000,
+    });
+    assert.equal(failed.run.status, 'failed');
+    assert.equal(failed.occurrence.status, 'failed');
+
+    // No new requires_approval=0 retry run may be queued for the approved run.
+    const runs = runRows(ctx, schedule.id);
+    assert.equal(runs.length, 1, 'no automatic retry run was inserted');
+    assert.equal(runs[0].id, admitted.body.runId);
+    assert.equal(runs[0].requires_approval, 1);
+    assert.equal(ctx.db.prepare("SELECT COUNT(*) AS c FROM schedule_events WHERE schedule_id = ? AND type = 'retry_queued'").get(schedule.id).c, 0);
+    const suppressed = ctx.db.prepare("SELECT detail_json FROM schedule_events WHERE schedule_id = ? AND type = 'retry_suppressed'").get(schedule.id);
+    assert.ok(suppressed, 'retry_suppressed event recorded');
+    assert.equal(JSON.parse(suppressed.detail_json).reason, 'approval_required');
+
+    // Nothing is left for the executor to claim as an unapproved safe retry.
+    const tick = ctx.runtime.scheduleExecutor.tick();
+    assert.equal(tick.claimed, 0);
+    assert.equal(promptRows(ctx, projectId).length, 0);
+    assert.equal(ctx.workerState.calls.length, 0);
+  } finally { await closeRuntime(ctx); }
+});
+
+// ---------------------------------------------------------------------------
+// 12. w742 F5: content-free approval inbox context for schedule.run_now
+// ---------------------------------------------------------------------------
+test('W742 F5 approval context: a schedule.run_now approval records and renders content-free schedule/revision/hash context with no raw prompt or title', async () => {
+  const ctx = makeRuntime();
+  try {
+    const projectId = addProject(ctx);
+    const titleSentinel = 'W742-TITLE-SENTINEL-DO-NOT-RETURN';
+    const schedule = makeSchedule(ctx, projectId, { title: titleSentinel });
+    const made = await requestApproval(ctx, schedule.id, { ttlMs: 300_000 });
+    assert.equal(made.status, 201, JSON.stringify(made.body));
+    const approvalId = made.body.approvalId;
+
+    const listed = await api(ctx.runtime, '/api/v1/approvals?status=pending');
+    assert.equal(listed.status, 200);
+    const row = listed.body.approvals.find((entry) => entry.id === approvalId);
+    assert.ok(row, 'approval inbox row exists');
+    assert.equal(row.contextRecorded, true, 'schedule.run_now records approval.context');
+    assert.equal(row.scheduleId, schedule.id);
+    assert.equal(row.revision, 1);
+    assert.equal(row.operationDetail, `Schedule run-now · schedule ${schedule.id} · revision 1`);
+    assert.equal(row.binding?.scheduleId, schedule.id);
+    assert.equal(row.binding?.revision, 1);
+    assert.equal(row.binding?.promptSha256, made.body.payload.promptSha256);
+    assert.equal(row.binding?.titleSha256, made.body.payload.titleSha256);
+    assert.equal(row.binding?.expiresAt, made.body.expiresAt);
+
+    // Content-free: no prompt text, no raw title, no title sentinel anywhere.
+    const raw = JSON.stringify(listed.body);
+    assert.equal(raw.includes(SENTINEL), false, 'raw prompt text is never echoed in the approval inbox');
+    assert.equal(raw.includes(titleSentinel), false, 'raw title is never echoed in the approval inbox');
+
+    const audit = ctx.db.prepare("SELECT payload_json FROM audit_events WHERE action = 'approval.context' AND json_extract(payload_json, '$.approvalId') = ?").get(approvalId);
+    assert.ok(audit, 'an approval.context audit row was recorded for schedule.run_now');
+    assert.equal(String(audit.payload_json).includes(SENTINEL), false);
+    assert.equal(String(audit.payload_json).includes(titleSentinel), false);
+
+    // The decision capability remains the owner's; the context never grants authority.
+    assert.equal(row.canDecide, true);
+  } finally { await closeRuntime(ctx); }
 });

@@ -714,8 +714,8 @@
     },
     {
       "path": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
-      "bytes": 89777,
-      "sha256": "b0274b6bbc73c1a794eef35c5f77f4b266802482c4af2191ef4caf81fe84167b"
+      "bytes": 90673,
+      "sha256": "043832e2a7e5a565a4d4dfde20da3b8c40048b85c3d54e7756c6709c43ba24f7"
     },
     {
       "path": "apps/local-runtime/test/v7-e3-fixes.test.js",
@@ -1353,8 +1353,8 @@
           "sha256": "4c5e9fd446c582af64ebd9473eb6c36e04f48c29b13f33d540c4bc5bbe577896"
         },
         "after": {
-          "bytes": 89777,
-          "sha256": "b0274b6bbc73c1a794eef35c5f77f4b266802482c4af2191ef4caf81fe84167b"
+          "bytes": 90673,
+          "sha256": "043832e2a7e5a565a4d4dfde20da3b8c40048b85c3d54e7756c6709c43ba24f7"
         }
       },
       {
@@ -1623,6 +1623,18 @@
       "worktree": ".worktrees/worker-678-current-pins",
       "baseCommit": "9de23491be2f1058792924d410c4a26e1a9f790c",
       "reason": "Re-pinned the current W617 refresh block in place after w741 B1 approval-gated manual external_write run-now made same-line app.js edits (16374 lines unchanged, 1013296→1013945 bytes, a49d29e0→b8f1520f) and cascaded through R05 tests/evidence; earlier blocks and sealed digests/counts/fail verdicts unchanged.",
+      "changedPaths": [
+        "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+        "after:reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json"
+      ]
+    },
+    "reconciledByW678W743ApprovalReview": {
+      "by": "w678-current-pins-w743-approval-review",
+      "task": "CURRENT-PINS-UX",
+      "branch": "swarm/current-validation-pins-ux",
+      "worktree": ".worktrees/worker-678-current-pins",
+      "baseCommit": "f94d7265a0d3d47f9635c19b4c4c5b5d98aa8cab",
+      "reason": "Re-pinned the current W617 refresh block in place after w743 approval review fixes made same-line app.js edits (16374 lines unchanged, 1013945→1014068 bytes, b8f1520f→93b3e500) and cascaded through R05 tests/evidence; earlier blocks and sealed digests/counts/fail verdicts unchanged.",
       "changedPaths": [
         "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
         "after:reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json"
