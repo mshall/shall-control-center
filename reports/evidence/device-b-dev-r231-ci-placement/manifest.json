@@ -1,0 +1,55 @@
+{
+  "schema": "w803.device-b-ci-placement.manifest.v1",
+  "task": "DEVICE-B-CI-PLACEMENT",
+  "timelineTree": "tree-5b69afa374319480",
+  "worker": "w803-device-b-ci-placement",
+  "recordedAt": "2026-12-25T21:22:22Z",
+  "deviceBCommit": "714a5952d4e5c7f2c2fae3d65e99609c7d2c96fb",
+  "deviceBTree": "f36194f1b7a5b42824d978d26600c37832b25774",
+  "baseCommit": "c1ad4c957323e105f76b256f680e71a8ce9ccf8b",
+  "bundleFile": "device-b-ci-placement.bundle",
+  "bundleSha256": "4c9cc795033644507caf17fbdcae756cce101b03f45091fa0887cfff48da1411",
+  "note": "sha256 inventory of every file in this directory except manifest.json itself (self hash not included).",
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 9141,
+      "sha256": "128b177125c267bb091e71d17991cb346a306e4adc2e5ed9fb5d6de6e4a156bd"
+    },
+    {
+      "path": "device-b-ci-placement.bundle",
+      "bytes": 22910,
+      "sha256": "4c9cc795033644507caf17fbdcae756cce101b03f45091fa0887cfff48da1411"
+    },
+    {
+      "path": "device-b-ci-placement.diff",
+      "bytes": 104317,
+      "sha256": "0cbb6b7db8ed231a26321025fe721b03ce20640244038b0c1a032c6d78b53115"
+    },
+    {
+      "path": "device-b-commit.txt",
+      "bytes": 1262,
+      "sha256": "ab462df66c2eea36d88799269ae59e04213bf6662640eabac8e09d48a9563d8f"
+    },
+    {
+      "path": "evidence.json",
+      "bytes": 8788,
+      "sha256": "317219f0fbc78a61324fe56941dd055614a091e59e1e9fc3dc68bd85ece0194f"
+    },
+    {
+      "path": "node-check.txt",
+      "bytes": 74,
+      "sha256": "b0b8e829ddfef7443807c250070e308b3be5e8894b4b8c312e80c0a218831aa2"
+    },
+    {
+      "path": "purity-check.txt",
+      "bytes": 188,
+      "sha256": "2f3b3579cb608954d2cb9985ce6f546a7cbc006139a5f51c63d4d22867f579f9"
+    },
+    {
+      "path": "test-stdout.txt",
+      "bytes": 5380,
+      "sha256": "3b57a9960f0cf669e9ea3d7cde52c95be6cb236c720b2550ffbd4ac38855665e"
+    }
+  ]
+}
