@@ -13,9 +13,13 @@
 //   the empty string. Explicit empty never falls through to the legacy name.
 // - Package scopes (`@shall/*`), data directories, bundle/profile identifiers
 //   and Keychain/selectors are NOT renamed here; they stay legacy-only.
-// - Secret-bearing variables are never aliased. `resolveEnv` is a generic
-//   pure helper; CLI wiring uses an explicit allowlist of configuration
-//   suffixes and never passes a token, password, secret or OAuth identifier.
+// - Secret-bearing and stable-identity variables are never aliased.
+//   `envAliases` / `resolveEnv*` default-deny via the explicit
+//   SAFE_ENV_ALIAS_SUFFIXES allowlist and refuse secret-like suffixes
+//   (classifyEnvSuffix / isSecretEnvSuffix). The CLI passes the six safe
+//   literal suffixes DATA_DIR, STATE_DIR, RUN_DIR, LOG_DIR, HOST and
+//   PROFILE_CONFIG. Helpers only return the value the caller asked for;
+//   they never log or copy any other environment value.
 
 export const productName = 'Vanthor';
 export const displayName = 'Vanthor';
@@ -78,6 +82,27 @@ export function isAcceptedHealthAppName(value) {
 export const envPrefix = `${uppercase}_`;
 export const legacyEnvPrefix = legacyAliases.envPrefix;
 
+/**
+ * VSA-F3 defence in depth: only suffixes explicitly listed here may be
+ * aliased to `VANTHOR_<SUFFIX>`. The list is the six configuration suffixes
+ * the operations CLI already uses. Adding a name is a reviewed source edit;
+ * callers can never pass a wildcard, caller-provided or secret-like suffix.
+ */
+export const SAFE_ENV_ALIAS_SUFFIXES = Object.freeze([
+  'DATA_DIR', 'STATE_DIR', 'RUN_DIR', 'LOG_DIR', 'HOST', 'PROFILE_CONFIG',
+]);
+
+/**
+ * Stable-identity selectors (Keychain channel / profile / OAuth client and
+ * callback). They are never aliased to VANTHOR_*; the same list is used by
+ * vanthorDataCompat's classification so both helpers stay consistent.
+ */
+export const STABLE_IDENTITY_ENV_SUFFIXES = Object.freeze([
+  'KEYCHAIN_CHANNEL', 'PROFILE_NAME', 'CHANNEL',
+  'GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'GOOGLE_REDIRECT_URI',
+]);
+
+const SECRET_ENV_TOKEN_RE = /(?:^|_)(?:SECRET|SECRETS|TOKEN|TOKENS|PASSWORD|PASSWD|PASSPHRASE|PWD|KEY|KEYS|APIKEY|API_KEY|CREDENTIAL|CREDENTIALS|COOKIE|COOKIES|AUTH|PRIVATE)(?:_|$)/i;
 const ENV_SUFFIX_PATTERN = /^[A-Z][A-Z0-9_]*$/;
 
 function normaliseEnvSuffix(spec) {
@@ -94,12 +119,39 @@ function normaliseEnvSuffix(spec) {
 }
 
 /**
- * The candidate environment variable names for a suffix, canonical first.
- * `envAliases('DATA_DIR')` and both full spellings return
- * `['VANTHOR_DATA_DIR', 'SHALL_DATA_DIR']`.
+ * True when the suffix name looks like secret-bearing material (name only:
+ * no environment object or value is read or printed).
+ */
+export function isSecretEnvSuffix(spec) {
+  return SECRET_ENV_TOKEN_RE.test(normaliseEnvSuffix(spec));
+}
+
+/**
+ * Default suffix classification, consistent with vanthorDataCompat:
+ *   'stable-identity' — Keychain channel/profile or OAuth selector
+ *   'secret'          — secret-like name (TOKEN, SECRET, PASSWORD, KEY, ...)
+ *   'aliasable'       — neither of the above (still gated by the allowlist)
+ */
+export function classifyEnvSuffix(spec) {
+  const suffix = normaliseEnvSuffix(spec);
+  if (STABLE_IDENTITY_ENV_SUFFIXES.includes(suffix)) return 'stable-identity';
+  if (SECRET_ENV_TOKEN_RE.test(suffix)) return 'secret';
+  return 'aliasable';
+}
+
+/**
+ * The candidate environment variable names for an explicitly allowlisted safe
+ * suffix, canonical first. `envAliases('DATA_DIR')` and both full spellings
+ * return `['VANTHOR_DATA_DIR', 'SHALL_DATA_DIR']`.
+ *
+ * Secret-like, stable-identity and unlisted suffixes are refused with a
+ * TypeError before any environment object or value is touched.
  */
 export function envAliases(spec) {
   const suffix = normaliseEnvSuffix(spec);
+  if (!SAFE_ENV_ALIAS_SUFFIXES.includes(suffix)) {
+    throw new TypeError(`envAliases: refusing non-allowlisted environment suffix ${JSON.stringify(suffix)}`);
+  }
   return Object.freeze([`${envPrefix}${suffix}`, `${legacyEnvPrefix}${suffix}`]);
 }
 
