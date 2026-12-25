@@ -1228,3 +1228,42 @@ regenerated once after this doc commit.
 | local pipeline + workflow + ledger + r01 | 59 tests · 58 pass · 0 fail · 1 skip (after R01 refresh) |
 
 No residual failures. No push.
+
+## 33. w738 B1 manual schedule run-now admission app.js byte/sha pin refresh at 2e7fa836
+
+Head 2e7fa836 = main d02478d0 + w738 B1 owner-only deduplicated manual schedule run-now admission
+(schedules.js, scheduleExecutor.js, new scheduleRunNowHttp.js, app.js +2 same-line edits). app.js
+line count stays **16,374 lines**; bytes/sha move:
+- **app.js -> 16,374 lines / 1,013,179 bytes / `de6669c37e8e2aa91dd25de1b661d7da4aa674538946bcdaf45587fc5569ac54`**
+  (was 16,374 / 1,012,364 / f421a967…)
+- v3-client 33,954 / 2,881,098 / 0c1c2b89…, Help 622,215 / cf0573be… semantic 4a83f0ee…,
+  H08 unchanged. New v7-schedule-run-now test passes 9/9.
+
+Refresh: app bytes 1012364→1013179 and sha f421a967→de6669c3 across the 6 tests pinning them
+(lines/budgets 16374/16375 unchanged). R05 w417/w434/w436/w480/w560/w570/w573 fingerprints and
+changed afters re-pinned (`reconciledByW678B1RunNow`); HISTORICAL_PINS updated (w417 5f0c5840…,
+w436 53463fff…, w560 e77fc055…, w434 quota 5ce494a6…). Ledger accuracy audit
+`inputPinRefreshW678B1RunNow` (3/11 inputs) + validation chain extended beyond
+W678E4OwnerReadiness; newFilesSha256 updated. build-observation underTest appJsSha256/appJsBytes/
+appJsLines 16374/w549TestSha256/thisValidationTestSha256 and graph evidence app digest refreshed
+with `reconciledByW678B1RunNow`; v146 domHooks.appJs → 16374 / 1013179 / de6669c3. R01 regenerated
+once after this doc commit. No other current evidence pin moved; R01 was the only stale source
+manifest for app.js/scheduleExecutor.js/schedules.js.
+
+### Verification at 2e7fa836 + pins (targeted, keychain-free)
+
+| Check | Result |
+|---|---:|
+| Broad `*validation*.test.js` | 638 tests · 615 pass · 0 fail · 23 skip |
+| `*independent*` + `*audit*` | 380 tests · 374 pass · 0 fail · 6 skip |
+| Help + H08 | 143 tests · 135 pass · 0 fail · 8 skip |
+| QA01 | 91 tests · 91 pass · 0 fail |
+| UX | 96 tests · 91 pass · 0 fail · 5 skip |
+| R05 | 108 tests · 105 pass · 0 fail · 3 skip |
+| R02 | 216 tests · 201 pass · 0 fail · 15 skip |
+| R03 | 34 tests · 34 pass · 0 fail |
+| pwr/stop-control/p012/a1-06 group | 204 tests · 187 pass · 0 fail · 17 skip |
+| new v7-schedule-run-now test | 9 tests · 9 pass · 0 fail |
+| local pipeline + workflow + ledger + r01 | 59 tests · 58 pass · 0 fail · 1 skip (after R01 refresh) |
+
+No residual failures. No push.
