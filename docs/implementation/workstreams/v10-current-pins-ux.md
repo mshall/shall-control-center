@@ -767,3 +767,18 @@ regenerated once after this doc commit.
 Verification: validation 638 · 615 pass · 23 skip; independent+audit 380 · 374 pass · 6 skip;
 changed tests (about-deploy + tests-compat policy) 16/16; R01 manifest test 6/6; local
 pipeline+workflow+ledger+r01 57 · 56 pass · 0 fail · 1 skip. No residual failures; no push.
+
+## 19. Vanthor VSA data-compat wording/env-alias fixes pin check at 4bd9afb3
+
+Head 4bd9afb3 = main 070265cf + w725 VSA-F1/F2/F3 fixes in `vanthorDataCompat.js` and
+`vanthorIdentity.js` (+ tests/docs). app.js 16,370 / 1,009,957 / 060ea506…, v3-client 33,954 /
+2,881,098 / 0c1c2b89…, Help 622,215 / cf0573be… semantic 4a83f0ee…, H08 counts all unchanged.
+No current pin/audit/policy test failed and R05/ledger/build-observation inputs did not move
+(all suites pass without edits). Evidence scan found only R01 still had old hashes for the eight
+wave7-changed files; R01 was regenerated once after this doc commit.
+
+Verification: validation 638 · 615 pass · 23 skip; independent+audit 380 · 374 pass · 6 skip;
+wave7 changed tests (data-compat + runtime identity) 47/47; Help 143 · 135 pass · 8 skip; QA01
+91/91; UX 96 · 91 pass · 5 skip; R05 108 · 105 pass · 3 skip; R02 216 · 201 pass · 15 skip; R03
+34/34; pwr/stop/p012/a1-06 204 · 187 pass · 17 skip; R01 6/6; local 57 · 56 pass · 0 fail · 1 skip.
+No residual failures; no push.
