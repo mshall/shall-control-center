@@ -22,25 +22,36 @@
 //        to the canonical key. No value is ever logged or included in a
 //        descriptor.
 //   4. Data-dir migration (plan -> verified staging copy -> atomic rename)
-//        The legacy directory is never modified or deleted. Only safe,
-//        non-secret paths (existing shall-backup secret-path denylist) are
-//        copied. Symlinks, special files and unsafe paths block the plan.
-//        The copy is hash/size/mode verified in staging, the source is
-//        re-verified, and only then is the staging dir renamed onto the
-//        canonical target (absent or empty). A foreign/non-empty target is
-//        refused. A journal + staging dir make an interrupted run resumable.
-//        Nothing is ever overwritten outside our own staging/journal.
+//        The legacy directory is never modified or deleted; it is preserved
+//        as the source/backup. Exclusion is by relative PATH NAME only: an
+//        entry matching the existing shall-backup secret-path denylist is
+//        skipped before any read. This is NOT content scanning. Every other
+//        regular file (including one under an ordinary name that contains
+//        secret material) is read, hashed and copied byte-for-byte into the
+//        local target by design. Symlinks, special files and unsafe paths
+//        block the plan. The copy is hash/size/mode verified in staging, the
+//        source is re-verified, and only then is the staging dir renamed onto
+//        the canonical target (absent or empty). A foreign/non-empty target
+//        is refused. A journal + staging dir make an interrupted run
+//        resumable. Nothing is ever overwritten outside our own
+//        staging/journal.
 //
 // Hard boundaries (see docs/implementation/workstreams/vanthor-data-compat.md):
-//   - pure Node built-ins + the read-only shall-backup secret-path denylist;
+//   - pure Node built-ins, the shared vanthorIdentity env-suffix classifier
+//     and the read-only shall-backup secret-path denylist;
 //   - no network, no credentials, no Keychain access, no shell, no signing,
 //     no OAuth, no DB access, no app wiring, no process/env mutation;
-//   - no secrets are read, printed, copied or put into plan/result/journal;
+//   - the path-name denylist is the ONLY secret exclusion: content is never
+//     scanned and no claim is made about secret material under an ordinary
+//     file name. Non-denylisted bytes are copied byte-for-byte to the local
+//     target; operators should review and back up before migrating. Plan,
+//     result and journal carry metadata only (relative paths, counts, hashes,
+//     codes) and never file contents or env values;
 //   - stable identifiers stay unchanged and are listed in
 //     STABLE_IDENTITY_EXCEPTIONS below.
 //
 // Compatibility contract: every result is JSON-serialisable, contains only
-// non-secret metadata (relative paths, counts, hashes, codes) and has a
+// metadata (relative paths, counts, hashes, codes) and has a
 // `schema`/`version` pair. Behaviour is deterministic for the same inputs
 // except for injected clock timestamps and filesystem state.
 
@@ -52,6 +63,11 @@ import {
 import { homedir } from 'node:os';
 import { dirname, isAbsolute, join, parse, relative, resolve } from 'node:path';
 import { isDefaultSecretPath } from '../../../packages/shall-backup/src/encryptedBackup.js';
+import {
+  STABLE_IDENTITY_ENV_SUFFIXES,
+  classifyEnvSuffix as classifyIdentityEnvSuffix,
+  isSecretEnvSuffix as isSecretEnvSuffixName,
+} from './vanthorIdentity.js';
 
 // ---------------------------------------------------------------------------
 // Version / schema constants
@@ -262,17 +278,12 @@ export function discoverLegacyDataSources({ platform = process.platform, env = p
 // 2. Environment aliases (values never appear in descriptors)
 // ---------------------------------------------------------------------------
 
-/**
- * Suffixes whose value selects a stable identity (Keychain service channel /
- * profile / OAuth client + callback). They are NEVER aliased to VANTHOR_*:
- * a new brand name must not be able to re-point them at another identity.
- */
-export const STABLE_IDENTITY_ENV_SUFFIXES = Object.freeze([
-  'KEYCHAIN_CHANNEL', 'PROFILE_NAME', 'CHANNEL',
-  'GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'GOOGLE_REDIRECT_URI',
-]);
+// The stable-identity list and the secret-suffix classification are shared
+// with vanthorIdentity (single definition; both helpers stay consistent).
+// These suffixes are NEVER aliased to VANTHOR_*: a new brand name must not be
+// able to re-point them at another identity.
+export { STABLE_IDENTITY_ENV_SUFFIXES };
 
-const SECRET_ENV_TOKEN_RE = /(?:^|_)(?:SECRET|SECRETS|TOKEN|TOKENS|PASSWORD|PASSWD|PASSPHRASE|PWD|KEY|KEYS|APIKEY|API_KEY|CREDENTIAL|CREDENTIALS|COOKIE|COOKIES|AUTH|PRIVATE)(?:_|$)/i;
 const ENV_SUFFIX_RE = /^[A-Z][A-Z0-9_]*$/;
 
 function assertEnvSuffix(suffix) {
@@ -283,10 +294,10 @@ function assertEnvSuffix(suffix) {
   return suffix;
 }
 
-/** True when the suffix name looks like secret-bearing material (never printed). */
+/** True when the suffix name looks like secret-bearing material (shared classifier; never printed). */
 export function isSecretEnvSuffix(suffix) {
   assertEnvSuffix(suffix);
-  return SECRET_ENV_TOKEN_RE.test(suffix);
+  return isSecretEnvSuffixName(suffix);
 }
 
 /**
@@ -297,9 +308,7 @@ export function isSecretEnvSuffix(suffix) {
  */
 export function classifyEnvSuffix(suffix) {
   assertEnvSuffix(suffix);
-  if (STABLE_IDENTITY_ENV_SUFFIXES.includes(suffix)) return 'stable-identity';
-  if (isSecretEnvSuffix(suffix)) return 'secret';
-  return 'aliasable';
+  return classifyIdentityEnvSuffix(suffix);
 }
 
 /** Names for a suffix. `canonical` is only consulted for aliasable suffixes. */
@@ -492,10 +501,12 @@ export function normaliseCompatRelativePath(input) {
 
 /**
  * Classify a relative path for migration.
- *   class:'safe'   — regular data, may be copied
- *   class:'secret' — matches the existing shall-backup default secret-path
- *                    denylist; never read or copied (only the path + rule id
- *                    are reported)
+ * Exclusion is by path name only; file content is never inspected.
+ *   class:'safe'   — path name allowed, may be copied (content is not vetted:
+ *                    any secret material inside is copied byte-for-byte)
+ *   class:'secret' — relative path name matches the existing shall-backup
+ *                    default secret-path denylist; never read or copied (only
+ *                    the path + rule id are reported)
  *   class:'unsafe' — would escape the root / is cross-platform dangerous;
  *                    blocks the whole plan
  */
@@ -544,7 +555,10 @@ function sha256FileSync(path) {
  * - sorted, deterministic paths;
  * - regular files carry size + sha256 + permission bits;
  * - directories carry permission bits;
- * - secret-named paths are excluded and never read;
+ * - paths whose relative name matches the shall-backup secret-path denylist
+ *   are excluded and never read (path-name based only; content is NOT scanned);
+ *   every other regular file is read, hashed and copied byte-for-byte whatever
+ *   its content contains;
  * - any symlink / special file / unsafe path is recorded in `blocked`
  *   (the plan then refuses to execute rather than silently dropping data).
  */
@@ -913,32 +927,122 @@ function readJournalIfExists(journalPath) {
   return { journal: parsed };
 }
 
-function acquireLock(lockPath, planId, clock) {
-  for (let attempt = 0; attempt < 2; attempt += 1) {
+function lockedResult() {
+  return { acquired: false, status: 'locked', code: VANTHOR_COMPAT_CODES.LOCKED };
+}
+
+/** Same filesystem object? dev+ino must both be present and equal (a zero ino fails closed). */
+function sameLockIdentity(left, right) {
+  return Boolean(left && right)
+    && left.dev === right.dev
+    && left.ino === right.ino
+    && left.ino !== 0;
+}
+
+/**
+ * Observe a lock without modifying it:
+ *   'missing' — no entry (released/never created): the caller may retry
+ *   'live'    — valid document whose pid is alive (EPERM counts as alive)
+ *   'stale'   — valid document whose pid is confirmed dead
+ *   'unsafe'  — symlink / non-file / malformed document / unreadable: fail closed
+ */
+function probeLock(lockPath) {
+  let stat;
+  try { stat = lstatOrNull(lockPath); } catch { return { state: 'unsafe' }; }
+  if (!stat) return { state: 'missing' };
+  if (stat.isSymbolicLink() || !stat.isFile()) return { state: 'unsafe' };
+  let document = null;
+  try { document = JSON.parse(readFileSync(lockPath, 'utf8')); } catch { document = null; }
+  if (!isRecord(document) || !Number.isInteger(document.pid) || document.pid <= 0) return { state: 'unsafe' };
+  let alive = true;
+  try { process.kill(document.pid, 0); } catch (probeError) { alive = Boolean(probeError && probeError.code === 'EPERM'); }
+  return { state: alive ? 'live' : 'stale', stat, document };
+}
+
+/**
+ * Acquire the exclusive migration lock.
+ *
+ * Fast path: create the lock atomically (`wx`, mode 0600) and write the owner
+ * document. A live, malformed, symlink or foreign lock fails closed.
+ *
+ * Stale reclaim (VSA-F2): only the holder of a separately created reclaim
+ * guard (`<lock>.reclaim`, `wx`, mode 0600) may remove a stale lock. Under
+ * the guard the lock is re-observed, its dev/ino identity is compared
+ * immediately before the single unlink of the exact stale inode, and only
+ * then is the normal `wx` creation retried. A second reclaimer that loses the
+ * guard race fails closed (`locked`) instead of unlinking a fresh live lock;
+ * on a retry it observes the winner's live lock and stays blocked. A guard
+ * left behind by a crashed reclaimer is fail-closed and needs operator
+ * cleanup only after confirming no migration is running.
+ *
+ * `hooks.beforeLockReclaim` (when supplied) runs after a stale lock was
+ * observed and before taking the reclaim guard. It exists only for
+ * deterministic concurrency tests.
+ */
+function acquireLock(lockPath, planId, clock, hooks = {}) {
+  const guardPath = `${lockPath}.reclaim`;
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    let lockFd = null;
     try {
-      const fd = openSync(lockPath, 'wx', 0o600);
-      try {
-        writeFileSync(fd, JSON.stringify({ pid: process.pid, planId, at: timestamp(clock) }));
-        fsyncSync(fd);
-      } finally { closeSync(fd); }
-      try { chmodSync(lockPath, 0o600); } catch { /* mode best-effort on platforms without chmod */ }
-      return { acquired: true };
+      lockFd = openSync(lockPath, 'wx', 0o600);
     } catch (error) {
       if (!error || error.code !== 'EEXIST') return { acquired: false, status: 'failed', code: VANTHOR_COMPAT_CODES.PREFLIGHT_FAILED };
-      const stat = lstatOrNull(lockPath);
-      if (!stat || stat.isSymbolicLink() || !stat.isFile()) return { acquired: false, status: 'locked', code: VANTHOR_COMPAT_CODES.LOCKED };
-      let document = null;
-      try { document = JSON.parse(readFileSync(lockPath, 'utf8')); } catch { document = null; }
-      if (!isRecord(document) || !Number.isInteger(document.pid) || document.pid <= 0) {
-        return { acquired: false, status: 'locked', code: VANTHOR_COMPAT_CODES.LOCKED };
+      lockFd = null;
+    }
+    if (lockFd !== null) {
+      try {
+        try {
+          writeFileSync(lockFd, JSON.stringify({ pid: process.pid, planId, at: timestamp(clock) }));
+          fsyncSync(lockFd);
+        } finally { closeSync(lockFd); }
+      } catch {
+        try { unlinkSync(lockPath); } catch { /* best-effort cleanup of our own new lock */ }
+        return { acquired: false, status: 'failed', code: VANTHOR_COMPAT_CODES.PREFLIGHT_FAILED };
       }
-      let alive = true;
-      try { process.kill(document.pid, 0); } catch (probeError) { alive = Boolean(probeError && probeError.code === 'EPERM'); }
-      if (alive) return { acquired: false, status: 'locked', code: VANTHOR_COMPAT_CODES.LOCKED };
-      try { unlinkSync(lockPath); } catch { return { acquired: false, status: 'locked', code: VANTHOR_COMPAT_CODES.LOCKED }; }
+      try { chmodSync(lockPath, 0o600); } catch { /* mode best-effort on platforms without chmod */ }
+      return { acquired: true };
+    }
+
+    const observed = probeLock(lockPath);
+    if (observed.state === 'missing') continue;
+    if (observed.state !== 'stale') return lockedResult();
+
+    if (typeof hooks.beforeLockReclaim === 'function') hooks.beforeLockReclaim({ lockPath });
+
+    let guardFd = null;
+    try {
+      guardFd = openSync(guardPath, 'wx', 0o600);
+    } catch (guardError) {
+      if (guardError && guardError.code === 'EEXIST') return lockedResult();
+      return { acquired: false, status: 'failed', code: VANTHOR_COMPAT_CODES.PREFLIGHT_FAILED };
+    }
+    try {
+      try {
+        writeFileSync(guardFd, JSON.stringify({ pid: process.pid, at: timestamp(clock) }));
+        fsyncSync(guardFd);
+      } catch { /* the guard exists; the re-observe below decides, and finally removes it */ }
+      try { chmodSync(guardPath, 0o600); } catch { /* best-effort */ }
+
+      // Re-observe UNDER the guard: the lock may have been replaced while we
+      // were racing another process. A fresh live lock is never unlinked.
+      const current = probeLock(lockPath);
+      if (current.state === 'missing') continue; // loop retries the atomic wx creation
+      if (current.state !== 'stale') return lockedResult();
+
+      // Recheck the identity immediately before the one unlink: only the exact
+      // stale dev/ino observed under the guard may be removed.
+      let confirm;
+      try { confirm = lstatSync(lockPath); } catch { return lockedResult(); }
+      if (confirm.isSymbolicLink() || !confirm.isFile() || !sameLockIdentity(confirm, current.stat)) return lockedResult();
+      try { unlinkSync(lockPath); } catch { return lockedResult(); }
+      // Next iteration creates our own lock with wx; if another process wins
+      // that creation we observe its live lock and return 'locked'.
+    } finally {
+      try { closeSync(guardFd); } catch { /* already closed */ }
+      try { unlinkSync(guardPath); } catch { /* our guard; best effort if already removed */ }
     }
   }
-  return { acquired: false, status: 'locked', code: VANTHOR_COMPAT_CODES.LOCKED };
+  return lockedResult();
 }
 
 function releaseLock(lockPath) {
@@ -1274,22 +1378,26 @@ function runLocked(plan, ctx) {
 /**
  * Execute a plan returned by planVanthorDataMigration.
  *
- * The returned object is structured, JSON-serialisable and non-secret:
+ * The returned object is structured, JSON-serialisable metadata only (paths,
+ * hashes, counts, codes); it never carries file bytes or environment values:
  *   { ok, status, code?, planId, sourceDir, targetDir, phase, migrated,
  *     verified?, resumable?, counts:{entries,directories,files,bytes,copied,
  *     verifiedExisting,excluded}, journalPath? }
  *
  * Guarantees:
  *   - legacy source is never written/deleted/renamed (verified again before commit);
- *   - only manifest entries (all class 'safe') are copied into a staging dir;
+ *   - only manifest entries whose path name class is 'safe' are copied into a
+ *     staging dir. The classification is a path-name denylist only: content is
+ *     not scanned and non-denylisted files are copied byte-for-byte;
  *   - every staged file is size + sha256 + mode verified; target is verified
  *     again after the atomic rename;
  *   - existing non-empty target is refused unless it already matches the manifest;
  *   - an interrupted run leaves the journal + staging dir and resumes on the
  *     next call (already-verified staged files are not re-copied);
- *   - an exclusive lock (stale-pid reclaim) prevents two concurrent runs;
- *   - `options.hooks` (beforeCopy/afterCopy/beforeCommit/afterCommit) exist
- *     ONLY for deterministic failure-injection tests.
+ *   - an exclusive wx lock with a serialized, inode-checked stale-pid reclaim
+ *     prevents two concurrent runs;
+ *   - `options.hooks` (beforeCopy/afterCopy/beforeCommit/afterCommit,
+ *     beforeLockReclaim) exist ONLY for deterministic failure/concurrency tests.
  */
 export function executeVanthorDataMigration(plan, options = {}) {
   if (!isRecord(options)) throw new TypeError('options must be an object');
@@ -1335,7 +1443,7 @@ export function executeVanthorDataMigration(plan, options = {}) {
   if (!workDirCheck.ok) {
     return { ...base, ok: false, status: 'blocked', code: workDirCheck.code, migrated: false };
   }
-  const lock = acquireLock(work.lockPath, plan.planId, clock);
+  const lock = acquireLock(work.lockPath, plan.planId, clock, hooks);
   if (!lock.acquired) {
     return { ...base, ok: false, status: lock.status || 'locked', code: lock.code, migrated: false, lockPath: work.lockPath };
   }

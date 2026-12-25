@@ -10,8 +10,10 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  acceptedHealthAppNames, arabic, canonicalIdentity, channelAppNames, cliCommands, cliInvokedAs,
+  SAFE_ENV_ALIAS_SUFFIXES, STABLE_IDENTITY_ENV_SUFFIXES, acceptedHealthAppNames, arabic,
+  canonicalIdentity, channelAppNames, classifyEnvSuffix, cliCommands, cliInvokedAs,
   cliVersionText, descriptor, displayName, envAliases, envPrefix, isAcceptedHealthAppName,
+  isSecretEnvSuffix,
   legacyAliasNotice, legacyAliases, legacyEnvPrefix, machineId, oldName, positioning, productName,
   resolveEnv, resolveEnvEntry, tagline, uppercase, userAgent,
 } from '../src/vanthorIdentity.js';
@@ -147,6 +149,53 @@ test('envAliases yields the canonical name first and accepts a bare suffix or ei
   for (const bad of ['', 'data dir', 'vanthor_data_dir', 'SHALL_', null, 42]) {
     assert.throws(() => envAliases(bad), TypeError, `invalid suffix ${JSON.stringify(bad)} must be rejected`);
   }
+});
+
+test('envAliases is default-deny: only the six explicit safe suffixes alias; secret-like and stable-identity suffixes refused', () => {
+  assert.ok(Object.isFrozen(SAFE_ENV_ALIAS_SUFFIXES));
+  assert.deepEqual([...SAFE_ENV_ALIAS_SUFFIXES].sort(), ['DATA_DIR', 'HOST', 'LOG_DIR', 'PROFILE_CONFIG', 'RUN_DIR', 'STATE_DIR']);
+  for (const suffix of SAFE_ENV_ALIAS_SUFFIXES) {
+    assert.deepEqual(envAliases(suffix), [`VANTHOR_${suffix}`, `SHALL_${suffix}`]);
+    assert.deepEqual(envAliases(`VANTHOR_${suffix}`), [`VANTHOR_${suffix}`, `SHALL_${suffix}`]);
+    assert.deepEqual(envAliases(`SHALL_${suffix}`), [`VANTHOR_${suffix}`, `SHALL_${suffix}`]);
+    assert.equal(classifyEnvSuffix(suffix), 'aliasable', suffix);
+    assert.equal(isSecretEnvSuffix(suffix), false, suffix);
+  }
+
+  assert.ok(Object.isFrozen(STABLE_IDENTITY_ENV_SUFFIXES));
+  for (const suffix of STABLE_IDENTITY_ENV_SUFFIXES) {
+    assert.equal(classifyEnvSuffix(suffix), 'stable-identity', suffix);
+    assert.throws(() => envAliases(suffix), TypeError, `${suffix} must be refused`);
+    assert.throws(() => envAliases(`SHALL_${suffix}`), TypeError, `${suffix} must be refused by full name too`);
+  }
+  assert.equal(isSecretEnvSuffix('GOOGLE_CLIENT_SECRET'), true);
+
+  const secretLike = [
+    'API_TOKEN', 'TOKEN', 'PASSWORD', 'PASSWD', 'PASSPHRASE', 'PWD', 'SECRET', 'KEY', 'API_KEY',
+    'APIKEY', 'CREDENTIALS', 'COOKIE', 'AUTH', 'PRIVATE_KEY', 'DB_PASSWORD', 'SIGNING_SECRET',
+    'AWS_SECRET_ACCESS_KEY',
+  ];
+  for (const suffix of secretLike) {
+    assert.equal(isSecretEnvSuffix(suffix), true, suffix);
+    assert.equal(classifyEnvSuffix(suffix), 'secret', suffix);
+    assert.throws(() => envAliases(suffix), TypeError, `${suffix} must be refused`);
+  }
+  // Default-deny applies to every name not explicitly allowlisted, even a harmless-looking one.
+  assert.equal(classifyEnvSuffix('PORT'), 'aliasable');
+  assert.throws(() => envAliases('PORT'), TypeError);
+
+  // Refusal happens before any environment object/value is touched.
+  let reads = 0;
+  const env = new Proxy({ VANTHOR_API_TOKEN: 'SYNTHETIC-sentinel', SHALL_API_TOKEN: 'SYNTHETIC-sentinel' }, {
+    get() { reads += 1; return undefined; },
+    has() { reads += 1; return false; },
+    ownKeys() { reads += 1; return []; },
+  });
+  for (const suffix of ['API_TOKEN', 'GOOGLE_CLIENT_SECRET', 'KEYCHAIN_CHANNEL', 'PORT']) {
+    assert.throws(() => resolveEnv(env, suffix), TypeError);
+    assert.throws(() => resolveEnvEntry(env, suffix), TypeError);
+  }
+  assert.equal(reads, 0, 'a refused suffix must not read any env value');
 });
 
 test('resolveEnv: canonical wins, legacy falls back, explicit empty never falls through', () => {

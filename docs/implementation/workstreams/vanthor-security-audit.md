@@ -6,6 +6,7 @@
 > **Subject:** pre-rebrand base `ceec52326149c96ffb39345fc14c515e673fa40d` → `origin/main` at assignment `5b545ebabad9eec435e2e1a1004b5deba920b3dd` (55 commits, 456 changed paths, 29,762 insertions / 2,130 deletions)
 > **Date:** 2026-12-25 (Asia/Dubai)
 > **Owned NEW files only:** this report, `reports/evidence/vanthor-security-audit/audit.json`, `apps/local-runtime/test/vanthor-rebrand-security-independent-audit.test.js`. No product source, existing test, pin, R01, ledger, workflow or allowlist was edited. No push/PR/merge/fetch/gh/Kiorly, network, credentials, Keychain, live data, deploy or spend; no full L4.
+> **Fix follow-up (VANTHOR-VSA-FIXES, 2026-12-25):** VSA-F1, VSA-F2 and VSA-F3 are fixed on branch `swarm/vanthor-vsa-fixes` (base `070265cf`) — see §9. This addendum keeps the original independent audit text and `audit.json` at `5b545eba` intact.
 
 ## 1. Verdict
 
@@ -40,6 +41,8 @@ The audit found no secret or credential in new docs, assets, evidence, screensho
 | 12 | Git history not rewritten (base ancestry intact) | **PASS** | `git merge-base --is-ancestor ceec5232… 5b545eba…` exit 0, merge-base equals base; 55 commits in range; repository not shallow; `git replace -l` empty. Base and audited head commits exist. |
 
 ## 4. Findings
+
+**Fix status after `VANTHOR-VSA-FIXES`:** all three findings below are addressed — see §9 for the changes and new regression evidence.
 
 ### VSA-F1 — Low — Migration "no secrets copied" wording is broader than the path-name denylist
 - **Where:** [`apps/local-runtime/src/vanthorDataCompat.js`](../../../apps/local-runtime/src/vanthorDataCompat.js) line 38 (header bullet "no secrets are read, printed, copied…"); classification at lines 508–517; [`docs/implementation/workstreams/vanthor-data-compat.md`](vanthor-data-compat.md) line 18 ("secret-named entries are excluded before any read"). The CLI guide at line 94 is accurate ("secret-named files/directories").
@@ -137,3 +140,30 @@ worktree (GitHub origin) **and** in a disposable local clone whose origin is a
 temp path on branch `l4-candidate` at that SHA: 18/18 tests pass in both.
 The original evidence JSON intentionally keeps the original audit's GitHub
 `originUrl` observation; this addendum records the L4 local-origin handle.
+
+## 9. Follow-up — VANTHOR-VSA-FIXES (branch `swarm/vanthor-vsa-fixes`, base `070265cf`, 2026-12-25)
+
+All three findings are fixed locally on top of the audited tree. The original
+finding text in §4 and `reports/evidence/vanthor-security-audit/audit.json`
+remain the independent audit record at `5b545eba` (not edited). No push, PR,
+merge, fetch, network, credentials, live data, deploy or full L4.
+
+| Finding | Fix | Regression evidence |
+| --- | --- | --- |
+| **VSA-F1** Low — migration "no secrets copied" wording | Source comments in `apps/local-runtime/src/vanthorDataCompat.js` (module header, `classifyCompatPath`/`scanVanthorTree`, `executeVanthorDataMigration` JSDoc) and the data-compat/data-CLI docs now state that exclusion is **relative path name only** via the existing shall-backup secret-path denylist — not content scanning. They state explicitly that the source is preserved (never deleted), that non-denylisted files are read, hashed and copied byte-for-byte into the local target even when their content looks secret, and that plan/result/journal carry metadata only (never file bytes or env values). No behaviour change; the VSA-F1 characterisation test is unchanged. | `vanthor-data-compat.test.js` 33/33, independent audit test 18/18 (VSA-F1 test unchanged). |
+| **VSA-F2** Low — stale-lock check-then-unlink TOCTOU | `acquireLock` still creates the lock atomically with `openSync(..., 'wx', 0o600)` + `chmod 0o600`. Stale reclaim now requires the exclusive sibling guard `<lock>.reclaim` (created `wx`, 0600). Under the guard the lock is re-observed; `lstat` dev+ino are compared **immediately before the single unlink** of the exact stale inode; then the normal `wx` creation is retried. A second reclaimer that loses the guard race returns `locked`/`ERR_MIGRATION_LOCKED`; if it gets the guard after release, it re-observes the winner's fresh live lock (or races the atomic `wx`) and never unlinks a live lock. The guard is removed in `finally`; a crashed reclaimer's leftover guard is fail-closed. `hooks.beforeLockReclaim` is a test-only stale-observation barrier point. | New deterministic child-process race test: 3 reclaimers held at a filesystem barrier inside `beforeLockReclaim` after all observed the same stale lock → exactly 1 `migrated`, 2 `locked`/`ERR_MIGRATION_LOCKED`, exactly 1 `enter` event, lock mode 0600, no guard left, target manifest verified. Second test: replacing the stale lock with a fresh live lock before the guard is taken → `locked`, fresh lock bytes/inode untouched, no target; an existing guard blocks reclaim and is not deleted by the loser, and reclaim succeeds after removal. |
+| **VSA-F3** Info — generic env helper has no built-in secret-suffix refusal | `vanthorIdentity.js` now exports the frozen `SAFE_ENV_ALIAS_SUFFIXES` allowlist (exactly DATA_DIR, STATE_DIR, RUN_DIR, LOG_DIR, HOST, PROFILE_CONFIG), `STABLE_IDENTITY_ENV_SUFFIXES`, `isSecretEnvSuffix` and `classifyEnvSuffix`. `envAliases` is **default-deny**: any suffix outside the allowlist (all secret-like names such as API_TOKEN / PASSWORD / SECRET / PASSPHRASE / TOKEN / KEY, all stable-identity selectors KEYCHAIN_CHANNEL / PROFILE_NAME / CHANNEL / GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET / GOOGLE_REDIRECT_URI, and unlisted names such as PORT) throws `TypeError` before any env object/value is read; `resolveEnv`/`resolveEnvEntry` go through `envAliases`. The six CLI call sites are unchanged. `vanthorDataCompat` now imports the same stable-identity list and classifier (single definition) while keeping its own no-prefix validation and aliasable contract. | `vanthor-runtime-identity.test.js` 14/14 (+1 default-deny test: allowlist exact, all secret-like/stable-identity/unlisted refused, Proxy proves 0 env reads); `vanthor-data-compat.test.js` +1 cross-module classification consistency test; CLI env tests unchanged and pass. |
+
+**Verification in this worktree (local, temp fixtures only).**
+
+- `node --test apps/local-runtime/test/vanthor-data-compat.test.js` → 33 tests / 33 pass (was 30: +2 concurrent-stale-reclaim tests, +1 shared-classifier consistency test).
+- `node --test apps/local-runtime/test/vanthor-runtime-identity.test.js` → 14 / 14 pass (+1 default-deny allowlist test).
+- `node --test apps/local-runtime/test/vanthor-data-cli.test.js` → 6 / 6 pass.
+- `node --test apps/local-runtime/test/vanthor-rebrand-security-independent-audit.test.js` → 18 / 18 pass, unchanged.
+- `node --test apps/local-runtime/test/vanthor-migration-e2e.test.js` → 2 / 2 pass after `npm ci --offline --ignore-scripts --no-audit --no-fund` in the worktree (node_modules is ignored; before dependencies existed the E2E failed at legacy runtime start — environment only).
+- `node scripts/secret-scan.mjs` → 0 findings; `git diff --check` → clean.
+
+**Residual lock limits (unchanged scope):** PID-reuse and cross-host/NFS races are not
+defended; a guard left behind by a crashed reclaimer fails closed and needs operator
+cleanup after confirming no migration is running. The shared guard is a cooperative
+local-filesystem protocol using only Node built-ins.
