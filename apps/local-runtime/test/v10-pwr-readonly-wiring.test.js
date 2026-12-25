@@ -372,7 +372,7 @@ test('W620 wiring module is inert: no POST/execute route, no process/fs/net impo
 test('W620 app.js wiring is minimal add-only: one import, one option defaulting null, one registration, exact recorded line budget', () => {
   const source = readFileSync(join(HERE, '../src/app.js'), 'utf8');
   const lines = source.split('\n').length - (source.endsWith('\n') ? 1 : 0);
-  assert.equal(lines, 16407, `app.js stays at the exact 16407-line budget (0 added lines, 3 same-line additive edits); got ${lines}`);
+  assert.equal(lines, 16498, `app.js stays at the exact 16498-line budget (0 added lines, 3 same-line additive edits); got ${lines}`);
   assert.equal((source.match(/from '\.\/v7PowerRecoveryWiring\.js'/g) ?? []).length, 1);
   assert.equal((source.match(/registerV7PowerRecoveryRoute\(app/g) ?? []).length, 1);
   assert.ok(source.includes('powerRecoveryInput = null,'));

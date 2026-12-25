@@ -5030,6 +5030,136 @@
       "risk": "low: historical documentation/evidence or stable technical compatibility identifier; not current product display copy.",
       "migrationStrategy": "Preserve the stable default paths until a data migration renames profiles; update CLI, store, guide and tests together.",
       "reviewCondition": "Re-review when the remote-worker paths migrate or this script changes."
+    },
+    {
+      "id": "BG-504",
+      "path": "docs/implementation/CLOUD_TOKEN_ACCOUNTING_2026-12-25.md",
+      "category": "historical-evidence",
+      "reason": "Dated 2026-12-25 cloud-token accounting audit record; legacy product-name occurrences are historical discussion of what the retired product/dev database does not store, plus the stable dev database path. Preserved as dated evidence, not current guidance; the current identity is Vanthor.",
+      "owner": "Lead",
+      "risk": "low: historical documentation/evidence or stable technical compatibility identifier; not current product display copy.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-505",
+      "path": "docs/implementation/STORAGE_PRESSURE_INVENTORY_2026-12-25.md",
+      "category": "historical-evidence",
+      "reason": "Dated 2026-12-25 storage-pressure inventory: legacy occurrences are the host repository path, the dev database/profile directory name, and the names of hidden older app-version backups it catalogues. Read-only dated evidence, not current product copy.",
+      "owner": "Lead",
+      "risk": "low: historical documentation/evidence or stable technical compatibility identifier; not current product display copy.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-506",
+      "path": "reports/evidence/cloud-token-accounting-2026-12-25.json",
+      "category": "historical-evidence",
+      "reason": "Dated 2026-12-25 cloud-token accounting evidence JSON: legacy occurrences are the historical product/dev-database references and stable dev/profile database paths in the read-only accounting snapshot.",
+      "owner": "Lead",
+      "risk": "low: historical documentation/evidence or stable technical compatibility identifier; not current product display copy.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-507",
+      "path": "reports/evidence/local-ai-qwen2.5-coder-7b-qualification-2026-12-25.json",
+      "category": "historical-evidence",
+      "reason": "Dated 2026-12-25 local-AI qualification evidence JSON: the legacy occurrence is the recorded host worktree path in its worktree field.",
+      "owner": "Lead",
+      "risk": "low: historical documentation/evidence or stable technical compatibility identifier; not current product display copy.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-508",
+      "path": "reports/evidence/remote-worker-persistent-2026-12-25/README.md",
+      "category": "historical-evidence",
+      "reason": "Dated 2026-12-25 persistent remote-worker evidence README: legacy occurrences are the recorded host checkout path and stable dev Application Support state/log directory paths.",
+      "owner": "Lead",
+      "risk": "low: historical documentation/evidence or stable technical compatibility identifier; not current product display copy.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-509",
+      "path": "reports/evidence/remote-worker-persistent-2026-12-25/generated-launchagent.plist",
+      "category": "historical-evidence",
+      "reason": "Dated 2026-12-25 persistent remote-worker evidence: generated launchd plist records the host worktree script path and stable dev Application Support state/log paths from the install exercise.",
+      "owner": "Lead",
+      "risk": "low: historical documentation/evidence or stable technical compatibility identifier; not current product display copy.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-510",
+      "path": "reports/evidence/remote-worker-persistent-2026-12-25/launchctl-test.plist",
+      "category": "historical-evidence",
+      "reason": "Dated 2026-12-25 persistent remote-worker evidence: launchctl test plist records host worktree script/working-directory paths from the test install exercise.",
+      "owner": "Lead",
+      "risk": "low: historical documentation/evidence or stable technical compatibility identifier; not current product display copy.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-511",
+      "path": "reports/evidence/remote-worker-persistent-2026-12-25/launchctl-test.print-after-bootstrap.txt",
+      "category": "historical-evidence",
+      "reason": "Dated 2026-12-25 persistent remote-worker evidence: launchctl print output after bootstrap records host worktree script/working-directory paths from the test service.",
+      "owner": "Lead",
+      "risk": "low: historical documentation/evidence or stable technical compatibility identifier; not current product display copy.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-512",
+      "path": "reports/evidence/remote-worker-persistent-2026-12-25/launchctl-test.print-running.txt",
+      "category": "historical-evidence",
+      "reason": "Dated 2026-12-25 persistent remote-worker evidence: launchctl print output of the running test service records host worktree script/working-directory paths.",
+      "owner": "Lead",
+      "risk": "low: historical documentation/evidence or stable technical compatibility identifier; not current product display copy.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-513",
+      "path": "reports/evidence/remote-worker-persistent-2026-12-25/service-status-before-install.json",
+      "category": "historical-evidence",
+      "reason": "Dated 2026-12-25 persistent remote-worker evidence: service status JSON records stable dev Application Support state/log paths and lockfile locations before install.",
+      "owner": "Lead",
+      "risk": "low: historical documentation/evidence or stable technical compatibility identifier; not current product display copy.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-514",
+      "path": "reports/evidence/storage-budget-plan-2026-12-25.json",
+      "category": "historical-evidence",
+      "reason": "Dated 2026-12-25 storage-budget plan evidence JSON records the host worktree repository root path in repoRoot; historical machine-path metadata.",
+      "owner": "Lead",
+      "risk": "low: historical documentation/evidence or stable technical compatibility identifier; not current product display copy.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-515",
+      "path": "reports/evidence/storage-inventory-2026-12-25.json",
+      "category": "historical-evidence",
+      "reason": "Dated 2026-12-25 storage inventory evidence JSON records host repository paths/labels, the hidden older app-version backup path pattern, and dev directory listing names; read-only dated machine inventory, not current guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation/evidence or stable technical compatibility identifier; not current product display copy.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-516",
+      "path": "scripts/local/vanthor-remote-worker-service.mjs",
+      "category": "migration",
+      "reason": "Persistent remote-worker service module defaults logs/state to the stable per-user dev Application Support directory and prints that path in help; existing data-directory compatibility identifier, not display copy.",
+      "owner": "Lead",
+      "risk": "low: historical documentation/evidence or stable technical compatibility identifier; not current product display copy.",
+      "migrationStrategy": "Preserve the stable data-directory path until a migration renames it in code, guide and tests.",
+      "reviewCondition": "Re-review when the referenced path migrates or this script changes."
     }
   ]
 }

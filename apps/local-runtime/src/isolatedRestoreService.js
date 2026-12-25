@@ -1193,6 +1193,8 @@ const HARDENING_NON_CREDENTIAL_SECRET_LIKE_COLUMNS = Object.freeze([
   'design_tokens.token_type',
   'execution_contexts.session_id',
   'fencing_counters.next_token',
+  'global_swarm_admission_leases.fencing_token',
+  'global_swarm_admission_state.last_fencing_token',
   'preview_actions.session_id',
   'preview_annotations.session_id',
   'preview_captures.session_id',

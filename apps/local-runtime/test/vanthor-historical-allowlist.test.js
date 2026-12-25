@@ -180,7 +180,10 @@ test('all reports evidence and reviewed historical records are covered by their 
 
 
 test('the 9ec22706 integration historical-evidence block is BG-491..BG-500 dated reports records from 2026-12-25', () => {
-  const finalIntegration = historical.filter((entry) => Number(entry.id.split('-')[1]) >= 486);
+  const finalIntegration = historical.filter((entry) => {
+    const n = Number(entry.id.split('-')[1]);
+    return n >= 486 && n <= 503;
+  });
   assert.equal(finalIntegration.length, 10);
   assert.deepEqual(finalIntegration.map((entry) => entry.id), finalIntegration.map((_, index) => `BG-${String(491 + index)}`));
   assert.deepEqual(
@@ -189,6 +192,21 @@ test('the 9ec22706 integration historical-evidence block is BG-491..BG-500 dated
   );
   for (const entry of finalIntegration) {
     assert.ok(entry.path.startsWith('reports/evidence/'), entry.id);
+    assert.equal(entry.category, 'historical-evidence', entry.id);
+  }
+});
+
+
+test('the round 230 historical-evidence block is BG-504..BG-515 dated docs and reports records from 2026-12-25', () => {
+  const round230 = historical.filter((entry) => Number(entry.id.split('-')[1]) >= 504);
+  assert.equal(round230.length, 12);
+  assert.deepEqual(round230.map((entry) => entry.id), round230.map((_, index) => `BG-${String(504 + index)}`));
+  assert.deepEqual(
+    round230.map((entry) => entry.path),
+    [...round230.map((entry) => entry.path)].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)),
+  );
+  for (const entry of round230) {
+    assert.ok(entry.path.startsWith('docs/implementation/') || entry.path.startsWith('reports/evidence/'), entry.id);
     assert.equal(entry.category, 'historical-evidence', entry.id);
   }
 });
