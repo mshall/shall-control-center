@@ -28,6 +28,7 @@
 //     paused; skip marks one occurrence; delete is a soft delete that cancels
 //     open work but keeps the ledger + append-only event history.
 import { createHash, randomBytes } from 'node:crypto';
+import { promptDestinationArchiveState } from './promptDestinationArchive.js';
 
 export const SCHEDULE_FREQUENCIES = Object.freeze(['hourly', 'daily', 'weekly', 'monthly']);
 export const SCHEDULE_ACTION_SAFETY = Object.freeze(['safe', 'external_write']);
@@ -51,6 +52,23 @@ export const SCHEDULE_MAX_MISSED_SCAN = 1_000;
 export const SCHEDULE_TABLES = Object.freeze([
   'schedules', 'schedule_occurrences', 'schedule_runs', 'schedule_events',
 ]);
+// Read-only delivery projection (see ScheduleService.delivery). The codes are a
+// closed, ordered vocabulary: every response reports a count for each of them.
+export const SCHEDULE_DELIVERY_DEFAULT_LIMIT = 20;
+export const SCHEDULE_DELIVERY_MAX_LIMIT = 50;
+export const SCHEDULE_DELIVERY_BLOCKER_CODES = Object.freeze([
+  'executor_disabled',
+  'executor_timer_inactive',
+  'approval_required',
+  'schedule_deleted',
+  'schedule_paused',
+  'schedule_expired',
+  'no_project_target',
+  'destination_archived',
+  'stop_control_barrier',
+]);
+const SCHEDULE_DELIVERY_QUERY_MAX_PAIRS = 4;
+const SCHEDULE_DELIVERY_QUERY_MAX_LENGTH = 512;
 
 const HOUR_MS = 3_600_000;
 const DAY_MS = 86_400_000;
@@ -446,6 +464,50 @@ const parseJsonOr = (text, fallback) => {
 };
 
 function jsonEqual(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
+
+/**
+ * Strict query parser for the read-only delivery projection: the only accepted
+ * parameter is a single `limit` (1..SCHEDULE_DELIVERY_MAX_LIMIT). Unknown,
+ * repeated, empty or oversized parameters fail with a 400 ScheduleError. Raw
+ * parameter values are never echoed back.
+ */
+function parseScheduleDeliveryQuery(query) {
+  let entries;
+  if (query === undefined || query === null) entries = [];
+  else if (query instanceof URLSearchParams) {
+    const raw = query.toString();
+    if (raw.length > SCHEDULE_DELIVERY_QUERY_MAX_LENGTH) {
+      fail('schedules/invalid-input', `query must be at most ${SCHEDULE_DELIVERY_QUERY_MAX_LENGTH} characters`, 400, { field: 'query' });
+    }
+    entries = [...query.entries()];
+  } else if (typeof query === 'string') {
+    const raw = query.startsWith('?') ? query.slice(1) : query;
+    if (raw.length > SCHEDULE_DELIVERY_QUERY_MAX_LENGTH) {
+      fail('schedules/invalid-input', `query must be at most ${SCHEDULE_DELIVERY_QUERY_MAX_LENGTH} characters`, 400, { field: 'query' });
+    }
+    entries = [...new URLSearchParams(raw).entries()];
+  } else {
+    fail('schedules/invalid-input', 'delivery query must be URLSearchParams or text', 400, { field: 'query' });
+  }
+  if (entries.length > SCHEDULE_DELIVERY_QUERY_MAX_PAIRS) {
+    fail('schedules/invalid-input', `query must contain at most ${SCHEDULE_DELIVERY_QUERY_MAX_PAIRS} parameters`, 400, { field: 'query' });
+  }
+  let limit = SCHEDULE_DELIVERY_DEFAULT_LIMIT;
+  const seen = new Set();
+  for (const [key, rawValue] of entries) {
+    if (key !== 'limit') {
+      fail('schedules/invalid-input', 'query contains an unsupported parameter', 400, { field: 'query' });
+    }
+    if (seen.has(key)) fail('schedules/invalid-input', 'limit must not be repeated', 400, { field: 'limit' });
+    seen.add(key);
+    const value = String(rawValue).trim();
+    if (!/^[1-9][0-9]{0,2}$/.test(value) || Number(value) > SCHEDULE_DELIVERY_MAX_LIMIT) {
+      fail('schedules/invalid-input', `limit must be an integer between 1 and ${SCHEDULE_DELIVERY_MAX_LIMIT}`, 400, { field: 'limit' });
+    }
+    limit = Number(value);
+  }
+  return { limit };
+}
 
 // ---------------------------------------------------------------------------
 // Service
@@ -1072,6 +1134,113 @@ export class ScheduleService {
     return {
       scheduleId: row.id, status: this.#statusOf(row, this.#clockMs()), revision: row.revision,
       events, occurrences, runs,
+    };
+  }
+
+  /**
+   * Read-only delivery projection for one schedule (owner-scoped read via the
+   * same workspace/project w58 membership check as get()/history()).
+   *
+   * It answers: which queued schedule_runs exist right now and which known
+   * conditions would keep the opt-in ScheduleExecutor from claiming them? It
+   * NEVER ticks, claims, approves, inserts, updates, deletes, calls a provider
+   * or opens a socket; the SQL below is SELECT-only and the injected clock
+   * supplies generatedAt.
+   *
+   * `executorEnabled` and `executorTimerActive` are server-derived status
+   * inputs from createApp (autoRunSchedules and the schedule tick timer). They
+   * cannot be supplied by an HTTP client: the route passes only the schedule
+   * id, the verified actor and the query string.
+   *
+   * Blocker vocabulary (SCHEDULE_DELIVERY_BLOCKER_CODES):
+   *  - executor_disabled: autoRunSchedules / SHALL_SCHEDULE_EXECUTOR is not on.
+   *  - executor_timer_inactive: executor opt-in is on but the runtime's
+   *    schedule tick timer is not running.
+   *  - approval_required: run.requires_approval=1 or actionSafety=external_write
+   *    (no approval route exists; the run stays queued).
+   *  - schedule_deleted / schedule_paused / schedule_expired.
+   *  - no_project_target: the executor would claim and fail the run (workspace-
+   *    only schedules fail closed).
+   *  - destination_archived: the project/workspace destination is archived.
+   *  - stop_control_barrier: a global, workspace or project stop-control gate
+   *    covers the schedule destination (task/agent/account-scoped gates are
+   *    evaluated by the prompt trigger at claim time and are not predicted).
+   *
+   * An empty blockerCodes list is not a guarantee of execution: it says only
+   * that none of these server-derived conditions was observed.
+   *
+   * queuedRuns.items is the oldest `limit` queued runs (queued_at, rowid ASC);
+   * queuedRuns.truncated is true when more queued runs exist. blockerCounts
+   * counts the codes of those returned items only, with a zero entry for every
+   * code in the fixed vocabulary.
+   */
+  delivery(input = {}) {
+    if (!isRecord(input)) fail('schedules/invalid-input', 'delivery input must be an object');
+    const actorId = idField(input.actorId, 'actorId');
+    const row = this.#requireSchedule(input.scheduleId);
+    this.#accessible(row, actorId);
+    const { limit } = parseScheduleDeliveryQuery(input.query);
+    const nowMs = this.#clockMs();
+    const nowIso = iso(nowMs);
+    const executorEnabled = input.executorEnabled === true;
+    const executorTimerActive = input.executorTimerActive === undefined
+      ? executorEnabled : input.executorTimerActive === true;
+
+    const counts = { queued: 0, running: 0, succeeded: 0, failed: 0, cancelled: 0 };
+    for (const entry of this.db.prepare('SELECT status, COUNT(*) AS count FROM schedule_runs WHERE schedule_id = ? GROUP BY status').all(row.id)) {
+      if (hasOwn(counts, entry.status)) counts[entry.status] = Number(entry.count) || 0;
+    }
+    const total = counts.queued;
+    const queued = total > 0
+      ? this.db.prepare(`SELECT * FROM schedule_runs WHERE schedule_id = ? AND status = 'queued'
+          ORDER BY queued_at ASC, rowid ASC LIMIT ?`).all(row.id, limit)
+      : [];
+
+    let destinationArchived = false;
+    if (typeof row.project_id === 'string' && row.project_id) {
+      destinationArchived = promptDestinationArchiveState(this.db, {
+        projectId: row.project_id, actorId: row.owner_user_id ?? row.created_by ?? null,
+      }).archived === true;
+    }
+    let stopControlBarrier = false;
+    try {
+      stopControlBarrier = Boolean(this.db.prepare(`SELECT 1 AS hit FROM stop_control_gates
+        WHERE scope_type = 'global'
+           OR (scope_type = 'project' AND scope_id = ?)
+           OR (scope_type = 'workspace' AND scope_id = ?) LIMIT 1`)
+        .get(row.project_id ?? '', row.workspace_id ?? ''));
+    } catch { stopControlBarrier = false; /* optional runtime projection table */ }
+
+    const blockerCounts = {};
+    for (const code of SCHEDULE_DELIVERY_BLOCKER_CODES) blockerCounts[code] = 0;
+    const items = queued.map((run) => {
+      const blockerCodes = [];
+      if (!executorEnabled) blockerCodes.push('executor_disabled');
+      else if (!executorTimerActive) blockerCodes.push('executor_timer_inactive');
+      if (Number(run.requires_approval) === 1 || row.action_safety === 'external_write') blockerCodes.push('approval_required');
+      if (row.deleted_at) blockerCodes.push('schedule_deleted');
+      if (row.state !== 'active') blockerCodes.push('schedule_paused');
+      if (row.expires_at && nowMs >= Date.parse(row.expires_at)) blockerCodes.push('schedule_expired');
+      if (!row.project_id) blockerCodes.push('no_project_target');
+      if (destinationArchived) blockerCodes.push('destination_archived');
+      if (stopControlBarrier) blockerCodes.push('stop_control_barrier');
+      for (const code of blockerCodes) blockerCounts[code] += 1;
+      return {
+        runId: run.id, occurrenceId: run.occurrence_id, attempt: run.attempt,
+        catchUp: Boolean(run.catch_up), requiresApproval: Boolean(run.requires_approval),
+        queuedAt: run.queued_at, blockerCodes, blocked: blockerCodes.length > 0,
+      };
+    });
+
+    return {
+      readOnly: true,
+      advisory: 'Read-only projection of queued schedule runs and known blockers; it does not dispatch, approve or change anything. A run with no listed blocker may still be deferred at tick time.',
+      scheduleId: row.id, status: this.#statusOf(row, nowMs), revision: row.revision,
+      generatedAt: nowIso,
+      executor: { enabled: executorEnabled, timerActive: executorTimerActive, optInEnv: 'SHALL_SCHEDULE_EXECUTOR' },
+      counts,
+      queuedRuns: { total, limit, returned: items.length, truncated: total > items.length, items },
+      blockerCounts,
     };
   }
 
