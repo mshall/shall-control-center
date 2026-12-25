@@ -129,7 +129,7 @@ import { createSpendingRuntime, SpendingRuntimeError, V7_LEGACY_BUDGET_SCOPE_KEY
 // V7.1 P0-07 execution readiness runtime adapter (owner-only GET/recheck).
 import { createExecutionReadinessRuntime, buildReadinessEffectiveConfig } from './readinessRuntime.js';
 import { createV7ReadinessPolicy, v7HostReadinessObservation, v7AnnotateHardwareReport, v7BudgetReadinessFlag, readV7BudgetLimitState, v7ReadinessBackupObservation, readinessIso as v7ReadinessIso } from './v7ReadinessWiring.js';
-import { createV7ReadinessHistory, createV7ReadinessHistoryRuntime } from './v7ReadinessHistory.js'; import { registerV7PowerRecoveryRoute } from './v7PowerRecoveryWiring.js'; import { registerV7ReliabilityDiagnosticsRoute } from './reliabilityDiagnostics.js'; import { registerV7GovernanceDiagnosticsRoute } from './governanceDiagnostics.js'; import { registerV7ContextGovernanceDiagnosticsRoute } from './contextGovernanceDiagnostics.js'; // V10 PWR-01/03/05/09 read-only owner route; B4 read-only reliability diagnostics; C1-SLICE read-only consolidated governance diagnostics; C3-SLICE read-only context provenance/revocation/redaction diagnostics
+import { createV7ReadinessHistory, createV7ReadinessHistoryRuntime } from './v7ReadinessHistory.js'; import { registerV7PowerRecoveryRoute } from './v7PowerRecoveryWiring.js'; import { registerV7ReliabilityDiagnosticsRoute } from './reliabilityDiagnostics.js'; import { registerV7GovernanceDiagnosticsRoute } from './governanceDiagnostics.js'; import { registerV7ContextGovernanceDiagnosticsRoute } from './contextGovernanceDiagnostics.js'; import { registerV7OwnerReadinessDiagnosticsRoute } from './ownerReadinessDiagnostics.js'; // V10 PWR-01/03/05/09 read-only owner route; B4 read-only reliability diagnostics; C1-SLICE read-only consolidated governance diagnostics; C3-SLICE read-only context provenance/revocation/redaction diagnostics; E4-SLICE owner-only read-only owner-readiness blocker diagnostics
 // V10 H01/H06/H08 read-only local help backend (SW-324): versioned source →
 // validateHelpBundle → cached in-memory helpCenter index → GET-only owner routes.
 import { createHelpRuntime, registerHelpRoutes } from './helpRuntime.js';
@@ -8494,7 +8494,7 @@ export function createApp({
     try { return c.json(v7ContextBackup.context.diagnostics()); } catch (error) { return v7CbError(c, error); }
   });
   // V7.1 P1-08 owner-only read-only Context Quality (central gate + handler both recheck owner).
-  registerV7ContextQualityRoute(app, { databasePath, db, now: v7NowFn, isOwner: authIsInstanceOwner }); registerV7PowerRecoveryRoute(app, { powerRecoveryInput, now: v7NowFn, isOwner: authIsInstanceOwner }); // V10 PWR-01/03/05/09 owner-only READ-ONLY trusted-input status route
+  registerV7ContextQualityRoute(app, { databasePath, db, now: v7NowFn, isOwner: authIsInstanceOwner }); registerV7PowerRecoveryRoute(app, { powerRecoveryInput, now: v7NowFn, isOwner: authIsInstanceOwner }); registerV7OwnerReadinessDiagnosticsRoute(app, { db, now: v7NowFn }); // V10 PWR-01/03/05/09 owner-only READ-ONLY trusted-input status route; E4-SLICE owner-only read-only owner-readiness blocker diagnostics
   registerV7ProjectHealthRoute(app, { databasePath, db, now: v7NowFn, principalAuthz });
   registerV7ProjectGraphRoute(app, { databasePath, db, now: v7NowFn, principalAuthz });
   // ---- V7.1 P0-11 egress runtime owner routes ------------------------------
