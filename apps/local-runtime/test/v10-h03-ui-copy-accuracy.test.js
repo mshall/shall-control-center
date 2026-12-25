@@ -131,9 +131,14 @@ test('F-001 copy matches the shipped default-OFF ScheduleExecutor wiring (app.js
   assert.ok(APP.includes('const scheduleExecutor = new ScheduleExecutor({'));
   assert.ok(APP.includes('scheduler.worker = scheduleExecutor.wrapWorker(scheduler.worker)'));
   assert.match(APP, /if \(autoRunSchedules === true\) \{[\s\S]{0,120}scheduleExecutor\.tick\(\)/);
-  // Only queued, non-approval safe runs are consumed; external_write stays queued.
-  assert.match(SCHEDULE_EXECUTOR, /r\.requires_approval = 0 AND s\.action_safety = 'safe'/);
-  assert.ok(SCHEDULE_EXECUTOR.includes("Number(run.requires_approval) === 1 || schedule.action_safety === 'external_write'"));
+  // Safe queued runs, plus approval-required runs carrying an explicit consumed owner approval marker, are consumed.
+  // Unapproved approval-required/external_write runs stay queued (no marker or no approval-bound event).
+  assert.ok(SCHEDULE_EXECUTOR.includes("(r.requires_approval = 0 AND s.action_safety = 'safe')"));
+  assert.ok(SCHEDULE_EXECUTOR.includes("OR (r.requires_approval = 1 AND EXISTS ("));
+  assert.ok(SCHEDULE_EXECUTOR.includes('WHERE e.run_id = r.id AND e.type = ?'));
+  assert.ok(SCHEDULE_EXECUTOR.includes('SCHEDULE_RUN_APPROVAL_CONSUMED_EVENT'));
+  assert.ok(SCHEDULE_EXECUTOR.includes("if (Number(run.requires_approval) === 1) {"));
+  assert.ok(SCHEDULE_EXECUTOR.includes("} else if (schedule.action_safety !== 'safe') {"));
 });
 
 test('F-003 rendered V7 Data & Memory copy: Apply to live profile… is profile-files only, two confirms, live DB refused', () => {

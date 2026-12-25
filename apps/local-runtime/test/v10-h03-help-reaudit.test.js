@@ -430,9 +430,14 @@ test('F-001 re-audit: en+ar schedules/recovery and flag/inventory now describe t
   assert.match(APP_SRC, /scheduleExecutor\.tick\(\)/);
   assert.match(APP_SRC, /SHALL_SCHEDULE_EXECUTOR === '1'/);
   const executor = read('apps/local-runtime/src/scheduleExecutor.js');
-  assert.ok(executor.includes("r.status = 'queued' AND r.requires_approval = 0 AND s.action_safety = 'safe'"));
+  // w741: a requires_approval=1 run is eligible only through the single-use
+  // owner approval admission marker; unflagged external_write runs stay withheld.
+  assert.ok(executor.includes("WHERE r.status = 'queued'"));
+  assert.ok(executor.includes("(r.requires_approval = 0 AND s.action_safety = 'safe')"));
+  assert.ok(executor.includes("r.requires_approval = 1 AND EXISTS"));
+  assert.ok(executor.includes("e.run_id = r.id AND e.type = ?"));
   assert.ok(executor.includes("s.deleted_at IS NULL AND s.state = 'active'"));
-  assert.ok(executor.includes("schedule.action_safety === 'external_write'"));
+  assert.ok(executor.includes("else if (schedule.action_safety !== 'safe')"));
 });
 
 // ---------------------------------------------------------------------------

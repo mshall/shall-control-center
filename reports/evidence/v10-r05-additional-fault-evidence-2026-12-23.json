@@ -882,7 +882,7 @@
     {
       "path": "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
       "bytes": 106337,
-      "sha256": "826133b4581bd8cc373fe44def4c2af1e367005eef000d1df7deaeb4c6f49238"
+      "sha256": "4c8400eafe6464bbec195705a7f85319da196f1a5eb095e6641c389a22fe48ed"
     },
     {
       "path": "packages/shall-product/src/faultLab.js",
@@ -906,8 +906,8 @@
     },
     {
       "path": "apps/local-runtime/src/app.js",
-      "bytes": 1013296,
-      "sha256": "a49d29e0a2a2babeff3931547e20625fde11ce34daa22fb18684ff65b24ef6a5"
+      "bytes": 1013945,
+      "sha256": "b8f1520ffb13b2406f558b1f4c03097f9b1766f8672a614fbcb86c12cc0af8c1"
     },
     {
       "path": "reports/evidence/v10-r05-faultlab-validation-2026-12-23.json",
@@ -1505,7 +1505,7 @@
         },
         "after": {
           "bytes": 106337,
-          "sha256": "826133b4581bd8cc373fe44def4c2af1e367005eef000d1df7deaeb4c6f49238"
+          "sha256": "4c8400eafe6464bbec195705a7f85319da196f1a5eb095e6641c389a22fe48ed"
         }
       },
       {
@@ -1515,8 +1515,8 @@
           "sha256": "b364e7870e70419e47bdcced0e05e4d54b342349a8bead37eaf83fee4faac185"
         },
         "after": {
-          "bytes": 1013296,
-          "sha256": "a49d29e0a2a2babeff3931547e20625fde11ce34daa22fb18684ff65b24ef6a5"
+          "bytes": 1013945,
+          "sha256": "b8f1520ffb13b2406f558b1f4c03097f9b1766f8672a614fbcb86c12cc0af8c1"
         }
       }
     ],
@@ -1799,6 +1799,20 @@
       "worktree": ".worktrees/worker-678-current-pins",
       "baseCommit": "ea4c14c4bf0055414fc6a5c070320f9f5f9de6c9",
       "reason": "Re-pinned the current W617 refresh block in place after w740 review fixes made same-line app.js edits (16374 lines unchanged, 1013179→1013296 bytes, de6669c3→a49d29e0) and cascaded through R05 tests/evidence; earlier blocks and sealed digests/counts/fail verdicts unchanged.",
+      "changedPaths": [
+        "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+        "apps/local-runtime/src/app.js",
+        "after:apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+        "after:apps/local-runtime/src/app.js"
+      ]
+    },
+    "reconciledByW678B1RunNowApproval": {
+      "by": "w678-current-pins-w741-run-now-approval",
+      "task": "CURRENT-PINS-UX",
+      "branch": "swarm/current-validation-pins-ux",
+      "worktree": ".worktrees/worker-678-current-pins",
+      "baseCommit": "9de23491be2f1058792924d410c4a26e1a9f790c",
+      "reason": "Re-pinned the current W617 refresh block in place after w741 B1 approval-gated manual external_write run-now made same-line app.js edits (16374 lines unchanged, 1013296→1013945 bytes, a49d29e0→b8f1520f) and cascaded through R05 tests/evidence; earlier blocks and sealed digests/counts/fail verdicts unchanged.",
       "changedPaths": [
         "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
         "apps/local-runtime/src/app.js",

@@ -499,13 +499,13 @@
     },
     {
       "path": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
-      "bytes": 88856,
-      "sha256": "6b255270c6054957cf24550b4d078bbf5a6ab7b31bb03a08a6a71b9d294da732"
+      "bytes": 89777,
+      "sha256": "b0274b6bbc73c1a794eef35c5f77f4b266802482c4af2191ef4caf81fe84167b"
     },
     {
       "path": "reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json",
-      "bytes": 82564,
-      "sha256": "05cced5b84cab326c5b09e365554336d10ba89c8aae5d4958c4d8d10031bd6e0"
+      "bytes": 83399,
+      "sha256": "be079c8edc87e5541a8d7d9a14605f395429cdbdf975ba0598e9248dc6217bec"
     }
   ],
   "verification": {
@@ -607,8 +607,8 @@
           "sha256": "4c5e9fd446c582af64ebd9473eb6c36e04f48c29b13f33d540c4bc5bbe577896"
         },
         "after": {
-          "bytes": 88856,
-          "sha256": "6b255270c6054957cf24550b4d078bbf5a6ab7b31bb03a08a6a71b9d294da732"
+          "bytes": 89777,
+          "sha256": "b0274b6bbc73c1a794eef35c5f77f4b266802482c4af2191ef4caf81fe84167b"
         }
       },
       {
@@ -618,8 +618,8 @@
           "sha256": "36037ff7ca8df63798513e149415192a055f692f7662ccff57f1088e4384ce91"
         },
         "after": {
-          "bytes": 82564,
-          "sha256": "05cced5b84cab326c5b09e365554336d10ba89c8aae5d4958c4d8d10031bd6e0"
+          "bytes": 83399,
+          "sha256": "be079c8edc87e5541a8d7d9a14605f395429cdbdf975ba0598e9248dc6217bec"
         }
       }
     ],
@@ -909,6 +909,20 @@
       "worktree": ".worktrees/worker-678-current-pins",
       "baseCommit": "ea4c14c4bf0055414fc6a5c070320f9f5f9de6c9",
       "reason": "Re-pinned the current W617 refresh block in place after w740 review fixes made same-line app.js edits (16374 lines unchanged, 1013179→1013296 bytes, de6669c3→a49d29e0) and cascaded through R05 tests/evidence; earlier blocks and sealed digests/counts/fail verdicts unchanged.",
+      "changedPaths": [
+        "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+        "reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json",
+        "after:reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+        "after:reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json"
+      ]
+    },
+    "reconciledByW678B1RunNowApproval": {
+      "by": "w678-current-pins-w741-run-now-approval",
+      "task": "CURRENT-PINS-UX",
+      "branch": "swarm/current-validation-pins-ux",
+      "worktree": ".worktrees/worker-678-current-pins",
+      "baseCommit": "9de23491be2f1058792924d410c4a26e1a9f790c",
+      "reason": "Re-pinned the current W617 refresh block in place after w741 B1 approval-gated manual external_write run-now made same-line app.js edits (16374 lines unchanged, 1013296→1013945 bytes, a49d29e0→b8f1520f) and cascaded through R05 tests/evidence; earlier blocks and sealed digests/counts/fail verdicts unchanged.",
       "changedPaths": [
         "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
         "reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json",

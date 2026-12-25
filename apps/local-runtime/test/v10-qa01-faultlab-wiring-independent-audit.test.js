@@ -730,8 +730,8 @@ test('W653 static contract: exact key/schema, sealed catalog counts, scanner reu
 
   // Current v3-client identity + five-core copy (w678 VanthorRebrand pin aaf0c7c0…).
   const actualSha = createHash('sha256').update(CLIENT_BUFFER).digest('hex');
-  assert.equal(actualSha, '0c1c2b896dc008bb21f55c7d4bf3255bdcc4ecf83fe571d628ee886c0573a2f5');
-  assert.equal(CLIENT_BUFFER.length, 2881098);
+  assert.equal(actualSha, 'a55b41a22240e7d5bfea8161184dcd87da835bc9330cc0cc63ab054234ae35d0');
+  assert.equal(CLIENT_BUFFER.length, 2881330);
   assert.equal((CLIENT_TEXT.match(/\n/g) ?? []).length, 33954);
   assert.ok(CLIENT_TEXT.includes("const V7_QE_WIRED_CORE_IDS = ['evidenceGate', 'ownerReadinessReport', 'verificationDossier', 'permissionRehearsal', 'faultLab'];"));
   assert.ok(CLIENT_TEXT.includes('faultLab over the persisted v7.qualification.faultLab.v1 bundle'));
@@ -987,10 +987,24 @@ test('W653 static contract: exact key/schema, sealed catalog counts, scanner reu
   assert.equal(w678Wave2.baseCommit, '52d36c7a89680347a9200545a340975c485ffc75');
   assert.deepEqual(w678Wave2.changedPins, ['v3ClientSha256']);
   assert.equal(w678Wave2.v3Client.beforeSha256, w678Vanthor.v3Client.afterSha256);
-  assert.equal(w678Wave2.v3Client.afterSha256, actualSha);
+  assert.equal(w678Wave2.v3Client.afterSha256, '0c1c2b896dc008bb21f55c7d4bf3255bdcc4ecf83fe571d628ee886c0573a2f5');
   assert.equal(w678Wave2.v3Client.beforeBytes, 2881078);
   assert.equal(w678Wave2.v3Client.bytes, 2881098);
-  assert.equal(w678Wave2.v3Client.bytes, CLIENT_BUFFER.length);
+  // W678 w741 copy refresh at cfdb2745: wave2 stays historical; the new block
+  // carries the chain to the current v3-client pin.
+  const w741Copy = pin.pinRefreshW678W741Copy;
+  assert.equal(w741Copy.by, 'w678-current-pins-w741-copy');
+  assert.equal(w741Copy.task, 'CURRENT-PINS-UX');
+  assert.equal(w741Copy.baseCommit, 'cfdb2745d744ee7eb6d8272d4b093017d3cac654');
+  assert.deepEqual(w741Copy.changedPins, ['v3ClientSha256']);
+  assert.equal(w741Copy.v3Client.beforeSha256, w678Wave2.v3Client.afterSha256);
+  assert.equal(w741Copy.v3Client.afterSha256, actualSha);
+  assert.equal(w741Copy.v3Client.afterSha256, pin.pinnedInputs.v3ClientSha256);
+  assert.equal(w741Copy.v3Client.beforeBytes, w678Wave2.v3Client.bytes);
+  assert.equal(w741Copy.v3Client.bytes, 2881330);
+  assert.equal(w741Copy.v3Client.bytes, CLIENT_BUFFER.length);
+  assert.equal(w741Copy.v3Client.lines, 33954);
+  assert.equal(w741Copy.noUiHookChanges, true);
   assert.equal(w678Wave2.v3Client.beforeLines, 33954);
   assert.equal(w678Wave2.v3Client.lines, 33954);
   assert.equal(w678Wave2.v3Client.lines, (CLIENT_TEXT.match(/\n/g) ?? []).length);
