@@ -1,3 +1,7 @@
+// IMM-02 legacy compatibility: these tests exercise pre-existing goal behaviour that
+// predates governed evidence-gate enforcement; the production default stays 'governed'.
+process.env.SHALL_GOAL_EVIDENCE_GATE_MODE = 'compat';
+
 // V7 Mission Control / Morning Report / Night Shift — opt-in live Chromium E2E
 // against an isolated temp runtime, its REAL owner-only w223 routes and the
 // gated loopback test identity provider.

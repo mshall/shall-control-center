@@ -1,3 +1,7 @@
+// IMM-02 legacy compatibility: these tests exercise pre-existing goal behaviour that
+// predates governed evidence-gate enforcement; the production default stays 'governed'.
+process.env.SHALL_GOAL_EVIDENCE_GATE_MODE = 'compat';
+
 // V7.1 P0-02 — characterization + extraction parity for the Mission Control
 // route family: GET /api/v1/v7/mission-control, GET /api/v1/v7/morning-report,
 // the pending-approval decoration they overlay, and the actionable approval

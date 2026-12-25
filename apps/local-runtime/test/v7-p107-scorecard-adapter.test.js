@@ -1,3 +1,7 @@
+// IMM-02 legacy compatibility: these tests exercise pre-existing lifecycle delivery that
+// predates governed evidence-gate enforcement; the production default stays 'governed'.
+process.env.SHALL_V7_LIFECYCLE_EVIDENCE_GATE_MODE = 'compat';
+
 // V7.1 P1-07 (SW-333) — lifecycle/integration evidence -> adaptive scorecard adapter.
 //
 // The lifecycle documents used here are produced by the REAL

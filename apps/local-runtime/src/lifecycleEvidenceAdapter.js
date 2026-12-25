@@ -1170,3 +1170,101 @@ export function evaluateLifecycleEvidenceFromSqlite(dbPath, runId, options = {})
     try { db.close(); } catch { /* best effort */ }
   }
 }
+
+// ---------------------------------------------------------------------------
+// IMM-02 — persisted evidence-gate options for the lifecycle delivery gate.
+//
+// The lifecycle run document records WHAT happened; the pure gate still needs
+// recorded facts the runtime never invents (dependency/dataset binding facts,
+// negative-control runs, supplier-recorded test versions, an explicit current
+// binding override). Those per-run facts live in ONE existing
+// workforce_settings KV row:
+//
+//   key   v7.lifecycle.evidenceGate.options.<runId>
+//   value { schema, version, runId, options }
+//
+// The time (now/clock) and the persisted integration state are NEVER taken
+// from this row: the runtime injects its own clock and reads the integration
+// state itself. The row is an input to the same pure derive/evaluate path,
+// not a verdict and not an authority bypass. A locally writable row can lie
+// about supplied facts exactly as any other locally supplied evidence can.
+// ---------------------------------------------------------------------------
+export const LIFECYCLE_EVIDENCE_GATE_OPTIONS_SCHEMA = 'shall.lifecycleEvidenceGate.options.v1';
+export const LIFECYCLE_EVIDENCE_GATE_OPTIONS_VERSION = 1;
+export const LIFECYCLE_EVIDENCE_GATE_OPTIONS_KEY_PREFIX = 'v7.lifecycle.evidenceGate.options.';
+export const LIFECYCLE_EVIDENCE_GATE_PERSISTED_OPTION_KEYS = Object.freeze([
+  'gateId', 'maxAgeMs', 'declaredChangedFiles', 'bindingFacts', 'currentBinding', 'testVersions', 'negativeControls',
+]);
+
+export function lifecycleEvidenceGateOptionsKey(runId) {
+  if (!nonEmptyString(runId)) fail('lifecycle_evidence/invalid_run_id', 'runId must be a non-empty string');
+  return `${LIFECYCLE_EVIDENCE_GATE_OPTIONS_KEY_PREFIX}${runId}`;
+}
+
+/**
+ * Persist the owner-recorded per-run gate inputs (upsert into the existing
+ * workforce_settings table). Only the non-time input options are accepted.
+ */
+export function writeLifecycleEvidenceGateOptions(db, runId, options, { now } = {}) {
+  if (!db || typeof db.prepare !== 'function') {
+    fail('lifecycle_evidence/invalid_db', 'writeLifecycleEvidenceGateOptions requires a SQLite database handle');
+  }
+  const key = lifecycleEvidenceGateOptionsKey(runId);
+  if (!isRecord(options)) fail('lifecycle_evidence/invalid_options', 'options must be a plain object');
+  for (const key_ of Object.keys(options)) {
+    if (key_ === 'now' || key_ === 'clock' || key_ === 'integrationState') {
+      fail('lifecycle_evidence/invalid_options', `option ${key_} cannot be persisted: the runtime injects it`);
+    }
+    if (!LIFECYCLE_EVIDENCE_GATE_PERSISTED_OPTION_KEYS.includes(key_)) {
+      fail('lifecycle_evidence/invalid_options', `unsupported persisted option: ${key_}`);
+    }
+  }
+  validateOptions({ ...options, now: 0 });
+  // No wall-clock call in this module: without an injected `now` the store's
+  // own timestamp expression supplies updated_at.
+  let atIso;
+  const atMs = parseTime(now);
+  if (atMs !== null) atIso = new Date(atMs).toISOString();
+  else {
+    try { atIso = db.prepare("SELECT strftime('%Y-%m-%dT%H:%M:%fZ','now') AS at").get()?.at ?? '1970-01-01T00:00:00.000Z'; }
+    catch { atIso = '1970-01-01T00:00:00.000Z'; }
+  }
+  const record = {
+    schema: LIFECYCLE_EVIDENCE_GATE_OPTIONS_SCHEMA,
+    version: LIFECYCLE_EVIDENCE_GATE_OPTIONS_VERSION,
+    runId,
+    options,
+  };
+  db.prepare(`INSERT INTO workforce_settings (key, value_json, updated_at) VALUES (?, ?, ?)
+    ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = excluded.updated_at`)
+    .run(key, JSON.stringify(record), atIso);
+  return { key, updatedAt: atIso };
+}
+
+/** Read the persisted per-run gate inputs (read-only SELECT). */
+export function readLifecycleEvidenceGateOptions(db, runId) {
+  if (!db || typeof db.prepare !== 'function') {
+    fail('lifecycle_evidence/invalid_db', 'readLifecycleEvidenceGateOptions requires a SQLite database handle');
+  }
+  const key = lifecycleEvidenceGateOptionsKey(runId);
+  let row = null;
+  try { row = db.prepare('SELECT value_json FROM workforce_settings WHERE key = ?').get(key) ?? null; }
+  catch { return { found: false, options: null, corrupt: false, unavailable: true }; }
+  if (!row) return { found: false, options: null, corrupt: false };
+  try {
+    const record = JSON.parse(row.value_json);
+    if (!isRecord(record) || record.schema !== LIFECYCLE_EVIDENCE_GATE_OPTIONS_SCHEMA
+      || record.version !== LIFECYCLE_EVIDENCE_GATE_OPTIONS_VERSION || record.runId !== runId
+      || !isRecord(record.options)) {
+      return { found: true, options: null, corrupt: true, reason: 'invalid_options_document' };
+    }
+    for (const optionKey of Object.keys(record.options)) {
+      if (!LIFECYCLE_EVIDENCE_GATE_PERSISTED_OPTION_KEYS.includes(optionKey)) {
+        return { found: true, options: null, corrupt: true, reason: 'unsupported_persisted_option' };
+      }
+    }
+    return { found: true, options: record.options, corrupt: false };
+  } catch {
+    return { found: true, options: null, corrupt: true, reason: 'invalid_json' };
+  }
+}

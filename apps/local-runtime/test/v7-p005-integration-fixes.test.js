@@ -1,3 +1,7 @@
+// IMM-02 legacy compatibility: these tests exercise pre-existing lifecycle delivery that
+// predates governed evidence-gate enforcement; the production default stays 'governed'.
+process.env.SHALL_V7_LIFECYCLE_EVIDENCE_GATE_MODE = 'compat';
+
 // SW-366 / V7.1 P0-05 — fixes for the w359 findings:
 //   F1 durable shared-resource conflict diagnostic/audit + owner release path,
 //   F2 real stable integrationQueueDigest in the status view,

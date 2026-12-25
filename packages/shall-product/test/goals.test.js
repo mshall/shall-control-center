@@ -100,7 +100,7 @@ function goalStore(t, options = {}) {
   seedLegacy(db);
   const ran = migrate(db);
   const clock = { now: FIXED_NOW };
-  const svc = new GoalService(db, { now: () => clock.now, ...options });
+  const svc = new GoalService(db, { now: () => clock.now, evidenceGatePolicy: 'compat', ...options });
   return { db, svc, clock, ran };
 }
 
@@ -524,7 +524,7 @@ test('a fresh service instance sees the persisted paused goal, its evidence and 
   svc.acceptResult({ goalId: goal.id, actorId: 'u_owner', resultKey: 'result-1' });
   svc.pause({ goalId: goal.id, actorId: 'u_owner', reason: 'before relaunch' });
 
-  const relaunched = new GoalService(db, { now: () => '2026-12-21T13:00:00.000Z' });
+  const relaunched = new GoalService(db, { now: () => '2026-12-21T13:00:00.000Z', evidenceGatePolicy: 'compat' });
   const view = relaunched.get({ goalId: goal.id, actorId: 'u_owner' });
   assert.equal(view.state, 'paused');
   assert.equal(view.progress.percent, 66.67);
@@ -545,6 +545,7 @@ test('resume revalidates owner membership and required credentials', (t) => {
   db.exec('CREATE TABLE test_credential_grants (ref TEXT PRIMARY KEY)');
   const checking = new GoalService(db, {
     now: () => clock.now,
+    evidenceGatePolicy: 'compat',
     credentialCheck: (ref) => Boolean(db.prepare('SELECT 1 AS ok FROM test_credential_grants WHERE ref = ?').get(ref)),
   });
 
@@ -651,7 +652,7 @@ test('resume revalidates policy approval, budget and predecessor completion', (t
 
 test('bounded ongoing-goal guard limits concurrent goals and the round bound survives resume', (t) => {
   const { db, clock, svc: defaultSvc } = goalStore(t);
-  const svc = new GoalService(db, { now: () => clock.now, maxOngoingGoals: 1 });
+  const svc = new GoalService(db, { now: () => clock.now, evidenceGatePolicy: 'compat', maxOngoingGoals: 1 });
   assert.equal(defaultSvc.maxOngoingGoals, GOAL_DEFAULT_MAX_ONGOING);
   assert.equal(GOAL_DEFAULT_MAX_ONGOING, 5);
 
