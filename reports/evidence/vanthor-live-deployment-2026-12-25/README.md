@@ -2,7 +2,7 @@
 
 Evidence from the founder's running macOS application, not a browser mock.
 
-- **Running build:** Vanthor Dev 0.1.0 (301), commit `4d19bb5fd5bcc09d9dc60fdd61d87166cc8877d8`, bundle id `com.shall.controlcenter.dev`, app path `/Users/shall/Applications/Shall Control Center Dev.app`, loopback `127.0.0.1:3996`.
+- **Running build:** Vanthor Dev 0.1.0 (301), commit `4d19bb5fd5bcc09d9dc60fdd61d87166cc8877d8`, bundle id `com.shall.controlcenter.dev`, installed Development bundle under `~/Applications` (stable technical filename preserved), loopback `127.0.0.1:3996`.
 - **Screenshots:**
   - `running-vanthor-dev-code-4d19bb5f.png` — final running window (Code view, approved Collective/VANTHOR lockup, dark palette) captured while desktop unlocked.
   - `about-vanthor-dev-4d19bb5f-commit.png` — final About dialog showing Version 0.1.0 (301), full commit `4d19bb5f…`, short commit/build/channel/product/branch.
