@@ -49,6 +49,14 @@ export const SCHEDULE_MAX_PREVIEW_COUNT = 10;
 export const SCHEDULE_PENDING_AHEAD = 3;
 export const SCHEDULE_MAX_SCAN_STEPS = 200_000;
 export const SCHEDULE_MAX_MISSED_SCAN = 1_000;
+// Explicit owner manual "run now" admission (see ScheduleService.runNow). The
+// synthetic occurrence id is deterministic so a repeated admission can never
+// create a second occurrence/run. Without an explicit Idempotency-Key the
+// admission is deduplicated per schedule inside this UTC epoch-ms window.
+export const SCHEDULE_RUN_NOW_OCCURRENCE_PREFIX = 'occ_now_';
+export const SCHEDULE_RUN_NOW_WINDOW_MS = 60_000;
+export const SCHEDULE_RUN_NOW_MAX_IDEMPOTENCY_KEY = 160;
+export const SCHEDULE_RUN_NOW_MAX_REASON = 500;
 export const SCHEDULE_TABLES = Object.freeze([
   'schedules', 'schedule_occurrences', 'schedule_runs', 'schedule_events',
 ]);
@@ -224,6 +232,25 @@ export function occurrenceIdFor(scheduleId, nominalAt) {
   }
   const digest = createHash('sha256').update(`${scheduleId}|${iso(ms)}`).digest('hex');
   return `occ_${digest.slice(0, 32)}`;
+}
+
+/**
+ * Deterministic id for one owner-admitted manual run. It uses a distinct
+ * `occ_now_` namespace so the recurrence grid (occurrenceIdFor, `occ_<hex32>`)
+ * can never collide with a manual admission. The admission key is hashed; the
+ * raw caller-supplied Idempotency-Key is never stored in the id.
+ */
+export function runNowOccurrenceIdFor(scheduleId, admissionKey) {
+  if (typeof scheduleId !== 'string' || !scheduleId || typeof admissionKey !== 'string' || !admissionKey) {
+    throw new ScheduleError('schedules/invalid-run-now-key', 'scheduleId and an admission key are required', 400);
+  }
+  const digest = createHash('sha256').update(`run-now|${scheduleId}|${admissionKey}`).digest('hex');
+  return `${SCHEDULE_RUN_NOW_OCCURRENCE_PREFIX}${digest.slice(0, 32)}`;
+}
+
+/** True only for the synthetic manual occurrence ids produced above. */
+export function isRunNowOccurrenceId(value) {
+  return typeof value === 'string' && /^occ_now_[0-9a-f]{32}$/.test(value);
 }
 
 function slotView(nominalMs, scheduledForMs, timeZone, scheduleId = null, quietHours = null) {
@@ -733,6 +760,69 @@ export class ScheduleService {
     const membership = this.#membership(actorId, scheduleRow.workspace_id, scheduleRow.project_id ?? null);
     if (!membership) fail('schedules/not-found', 'schedule not found', 404, { scheduleId: scheduleRow.id });
     return membership;
+  }
+
+  /**
+   * Conservative stop-control barrier projection for a manual admission. It
+   * mirrors the global/project/workspace rows the delivery projection reports
+   * and additionally fails closed for an account-scoped gate that could cover
+   * the schedule owner in this workspace. Task/agent-scoped gates cannot be
+   * known before a prompt exists and remain enforced by the prompt_runs DB
+   * triggers at materialization/claim time. A store without the optional
+   * runtime projection table (direct service use only) has no barrier rows.
+   */
+  #stopControlBarrier(row) {
+    if (!row || typeof row.workspace_id !== 'string' || !row.workspace_id) return false;
+    let accountId = null;
+    try {
+      accountId = this.db.prepare('SELECT id FROM shall_accounts WHERE user_id = ?').get(row.owner_user_id)?.id ?? null;
+    } catch { accountId = null; }
+    try {
+      const hit = this.db.prepare(`SELECT 1 AS hit FROM stop_control_gates g
+        WHERE g.scope_type = 'global'
+           OR (g.scope_type = 'project' AND g.scope_id = ?)
+           OR (g.scope_type = 'workspace' AND g.scope_id = ?)
+           OR (g.scope_type = 'account' AND (
+                (g.scope_id = ? AND ? IS NOT NULL)
+                OR EXISTS (SELECT 1 FROM shall_account_memberships am
+                           JOIN workspaces w ON w.org_id = am.organization_id
+                           WHERE am.account_id = g.scope_id AND am.status = 'active' AND w.id = ?)
+                OR (g.scope_id = ? AND EXISTS (
+                      SELECT 1 FROM org_members om JOIN workspaces w ON w.org_id = om.org_id
+                      WHERE om.user_id = ? AND w.id = ?))
+              ))
+        LIMIT 1`).get(
+        row.project_id ?? '', row.workspace_id,
+        accountId, accountId, row.workspace_id,
+        `acc_${row.owner_user_id}`, row.owner_user_id, row.workspace_id,
+      );
+      return Boolean(hit);
+    } catch (error) {
+      if (/no such table:\s*stop_control_gates/i.test(String(error?.message ?? ''))) return false;
+      throw error;
+    }
+  }
+
+  #runNowResult(schedule, occurrence, run, idempotent) {
+    return {
+      scheduleId: schedule.id,
+      occurrenceId: occurrence.id,
+      runId: run.id,
+      attempt: run.attempt,
+      status: run.status,
+      requiresApproval: Boolean(run.requires_approval),
+      queuedAt: run.queued_at,
+      idempotent: Boolean(idempotent),
+      executorInvoked: false,
+      // Deliberately not the full ledger view: omit idempotency_key, raw
+      // caller reason and any free-text run.error from this admission reply.
+      run: {
+        id: run.id, scheduleId: run.schedule_id, occurrenceId: run.occurrence_id,
+        attempt: run.attempt, status: run.status, requiresApproval: Boolean(run.requires_approval),
+        queuedAt: run.queued_at, startedAt: run.started_at ?? null, finishedAt: run.finished_at ?? null,
+      },
+      occurrence: this.#occurrenceView(occurrence),
+    };
   }
 
   #scopeForInput(input, actorId) {
@@ -1432,7 +1522,11 @@ export class ScheduleService {
         const parsed = this.#parsed(schedule);
         const startsAtMs = Date.parse(schedule.starts_at);
         const expiresAtMs = schedule.expires_at ? Date.parse(schedule.expires_at) : null;
-        const last = this.db.prepare('SELECT MAX(nominal_at) AS max_nominal FROM schedule_occurrences WHERE schedule_id = ?').get(schedule.id);
+        // Manual run-now occurrences use synthetic nominal instants and must not
+        // move the recurrence-grid scan watermark (id NOT GLOB excludes only the
+        // `occ_now_...` admission namespace; grid ids are `occ_<hex32>`).
+        const last = this.db.prepare(`SELECT MAX(nominal_at) AS max_nominal FROM schedule_occurrences
+          WHERE schedule_id = ? AND id NOT GLOB 'occ_now_*'`).get(schedule.id);
         const scanFromMs = last?.max_nominal ? Date.parse(last.max_nominal) : startsAtMs;
         // Find any not-yet-ledgered occurrences with nominal <= now (a long sleep
         // can pass more than the 3 pre-materialized pending occurrences).
@@ -1671,6 +1765,143 @@ export class ScheduleService {
         run: this.#runView(this.db.prepare('SELECT * FROM schedule_runs WHERE id = ?').get(runId)),
         occurrence: this.#occurrenceView(occurrence),
       };
+    });
+  }
+
+  // ----- explicit owner manual run-now admission --------------------------------
+
+  /**
+   * Owner-only manual run-now admission. It does NOT dispatch, tick, kick or
+   * call any provider/executor. In one BEGIN IMMEDIATE transaction it inserts
+   * ONE synthetic manual occurrence (id in the `occ_now_` namespace) and ONE
+   * queued schedule_runs row (`requires_approval=0`, `catch_up=0`) with the
+   * same deterministic idempotency key the executor would use for a grid run:
+   * `<occurrenceId>:attempt:1`. The existing opt-in ScheduleExecutor remains
+   * the only consumer; when it is disabled the row simply stays queued.
+   *
+   * Refusals (fixed codes, all 409 with no ledger write):
+   *   schedules/deleted, schedules/paused, schedules/expired,
+   *   schedules/no-project-target, schedules/project-target-invalid,
+   *   schedules/destination-archived, schedules/stop-control-barrier,
+   *   schedules/approval-required (any non-safe action safety),
+   *   schedules/overlap-active (an open queued/running occurrence exists and
+   *     overlapPolicy is not "queue" — a manual admission never cancels or
+   *     supersedes existing work).
+   *
+   * Identity: the actor is re-checked against the persisted owner_user_id and
+   * workspace membership inside the transaction. A non-owner member is 403
+   * `schedules/owner-only` (no existence leak for non-members: 404 first).
+   *
+   * Dedupe: an explicit idempotencyKey (or the HTTP Idempotency-Key header
+   * mapped to it) hashes to a deterministic occurrence id; without one the
+   * implicit key is the 60s UTC window of the injected clock. A repeated call
+   * with the same key returns the existing run with `idempotent: true` and
+   * performs no insert/update. The returned view carries only bounded ids,
+   * statuses and timestamps — never instructions, prompts or caller reason.
+   */
+  runNow(input = {}) {
+    if (!isRecord(input)) fail('schedules/invalid-input', 'run-now input must be an object');
+    const actorId = idField(input.actorId, 'actorId');
+    const scheduleId = idField(input.scheduleId, 'scheduleId');
+    const idempotencyKey = input.idempotencyKey === undefined || input.idempotencyKey === null
+      ? null : textField(input.idempotencyKey, 'idempotencyKey', { max: SCHEDULE_RUN_NOW_MAX_IDEMPOTENCY_KEY });
+    const reason = input.reason === undefined || input.reason === null
+      ? null : textField(input.reason, 'reason', { max: SCHEDULE_RUN_NOW_MAX_REASON });
+    const nowMs = this.#clockMs();
+    const nowIso = iso(nowMs);
+    const row = this.#requireSchedule(scheduleId);
+    this.#accessible(row, actorId);
+    if (row.owner_user_id !== actorId) {
+      fail('schedules/owner-only', 'only the schedule owner may admit a manual run-now', 403, { scheduleId: row.id });
+    }
+    const admissionKey = idempotencyKey != null
+      ? `idempotency:${idempotencyKey}`
+      : `window:${Math.floor(nowMs / SCHEDULE_RUN_NOW_WINDOW_MS)}`;
+    const occurrenceId = runNowOccurrenceIdFor(scheduleId, admissionKey);
+    return this.#transaction(() => {
+      // Re-read inside BEGIN IMMEDIATE: another connection may have changed the
+      // owner/membership/schedule or admitted the same key since the check above.
+      const current = this.#row(scheduleId);
+      if (!current) fail('schedules/not-found', 'schedule not found', 404, { scheduleId });
+      if (!this.#membership(actorId, current.workspace_id, current.project_id ?? null)) {
+        fail('schedules/not-found', 'schedule not found', 404, { scheduleId });
+      }
+      if (current.owner_user_id !== actorId) {
+        fail('schedules/owner-only', 'only the schedule owner may admit a manual run-now', 403, { scheduleId: current.id });
+      }
+      const existingOccurrence = this.db.prepare('SELECT * FROM schedule_occurrences WHERE id = ? AND schedule_id = ?')
+        .get(occurrenceId, scheduleId);
+      if (existingOccurrence) {
+        if (!isRunNowOccurrenceId(existingOccurrence.id)) {
+          fail('schedules/integrity', 'run-now admission id does not identify a manual occurrence', 500, { scheduleId });
+        }
+        const existingRun = this.db.prepare(`SELECT * FROM schedule_runs WHERE occurrence_id = ?
+          ORDER BY attempt DESC, rowid DESC LIMIT 1`).get(occurrenceId);
+        if (!existingRun) {
+          fail('schedules/integrity', 'the admitted manual occurrence has no run row', 500, { scheduleId, occurrenceId });
+        }
+        return this.#runNowResult(current, existingOccurrence, existingRun, true);
+      }
+      if (current.deleted_at) {
+        fail('schedules/deleted', 'a deleted schedule cannot admit a manual run-now', 409, { scheduleId: current.id });
+      }
+      if (current.state !== 'active') {
+        fail('schedules/paused', 'a paused schedule cannot admit a manual run-now', 409, { scheduleId: current.id, state: current.state });
+      }
+      if (current.expires_at && nowMs >= Date.parse(current.expires_at)) {
+        fail('schedules/expired', 'an expired schedule cannot admit a manual run-now', 409, { scheduleId: current.id });
+      }
+      if (current.action_safety !== 'safe') {
+        fail('schedules/approval-required', 'approval-required / external-write schedules cannot admit a manual run-now', 409, { scheduleId: current.id });
+      }
+      if (!current.project_id) {
+        fail('schedules/no-project-target', 'run-now requires a project target', 409, { scheduleId: current.id });
+      }
+      const project = this.db.prepare('SELECT id, workspace_id FROM projects WHERE id = ?').get(current.project_id);
+      if (!project || project.workspace_id !== current.workspace_id) {
+        fail('schedules/project-target-invalid', 'schedule target project is missing or outside the schedule workspace', 409, { scheduleId: current.id });
+      }
+      const destination = promptDestinationArchiveState(this.db, {
+        projectId: current.project_id, actorId: current.owner_user_id,
+      });
+      if (destination.archived) {
+        fail('schedules/destination-archived', 'the schedule destination is archived; restore it before run-now', 409, {
+          scheduleId: current.id, reason: destination.reason ?? null,
+        });
+      }
+      if (this.#stopControlBarrier(current)) {
+        fail('schedules/stop-control-barrier', 'a stop-control barrier covers the schedule destination', 409, { scheduleId: current.id });
+      }
+      const open = this.db.prepare(`SELECT id FROM schedule_occurrences
+        WHERE schedule_id = ? AND status IN ('queued', 'running') ORDER BY rowid ASC LIMIT 1`).get(current.id);
+      if (open && current.overlap_policy !== 'queue') {
+        fail('schedules/overlap-active', 'another run of this schedule is queued or running; a manual run-now will not skip, replace or overlap it', 409, {
+          scheduleId: current.id, blockingOccurrenceId: open.id,
+        });
+      }
+      // `nominal_at` has a UNIQUE(schedule_id, nominal_at) constraint shared
+      // with the recurrence grid. Start at the admission instant and step 1ms
+      // only if an existing grid/manual row already owns that exact instant.
+      let nominalMs = nowMs;
+      while (this.db.prepare('SELECT 1 AS hit FROM schedule_occurrences WHERE schedule_id = ? AND nominal_at = ?')
+        .get(current.id, iso(nominalMs))) nominalMs += 1;
+      this.db.prepare(`INSERT INTO schedule_occurrences
+          (id, schedule_id, nominal_at, scheduled_for, status, catch_up, created_at, updated_at, completed_at)
+          VALUES (?, ?, ?, ?, 'queued', 0, ?, ?, NULL)`)
+        .run(occurrenceId, current.id, iso(nominalMs), nowIso, nowIso, nowIso);
+      const runId = this.#newId('srun');
+      this.db.prepare(`INSERT INTO schedule_runs
+          (id, schedule_id, occurrence_id, attempt, status, idempotency_key, catch_up, requires_approval, queued_at)
+          VALUES (?, ?, ?, 1, 'queued', ?, 0, 0, ?)`)
+        .run(runId, current.id, occurrenceId, `${occurrenceId}:attempt:1`, nowIso);
+      this.#event(current, 'run_now_queued', {
+        runId, attempt: 1, catchUp: false, requiresApproval: false,
+        nominalAt: iso(nominalMs), scheduledFor: nowIso, manual: true,
+        ...(reason ? { reason } : {}),
+      }, actorId, occurrenceId, runId, nowIso);
+      const occurrence = this.db.prepare('SELECT * FROM schedule_occurrences WHERE id = ?').get(occurrenceId);
+      const run = this.db.prepare('SELECT * FROM schedule_runs WHERE id = ?').get(runId);
+      return this.#runNowResult(current, occurrence, run, false);
     });
   }
 }
