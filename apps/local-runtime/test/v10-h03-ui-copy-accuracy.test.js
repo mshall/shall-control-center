@@ -21,6 +21,8 @@ const CLIENT = readFileSync(new URL('../src/v3-client.js', import.meta.url), 'ut
 const APP = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
 const SCHEDULE_EXECUTOR = readFileSync(new URL('../src/scheduleExecutor.js', import.meta.url), 'utf8');
 const CONTEXT_BACKUP = readFileSync(new URL('../src/v7ContextBackup.js', import.meta.url), 'utf8');
+const HELP_SOURCE = readFileSync(new URL('../../../docs/help/shall-help.v1.json', import.meta.url), 'utf8');
+const CLASSIC_SHELL = readFileSync(new URL('../src/shell.js', import.meta.url), 'utf8');
 
 function createClientVm() {
   const noop = () => {};
@@ -132,6 +134,18 @@ test('F-001 rendered Schedules card: opt-in ScheduleExecutor, default OFF, no UI
   // The Automations empty state points at the real recurring-schedules surface.
   assert.ok(CLIENT.includes('Recurring schedules are owner-only in Settings → Schedules'));
   assert.ok(CLIENT.includes('their ScheduleExecutor is opt-in and OFF by default (SHALL_SCHEDULE_EXECUTOR=1)'));
+});
+
+test('F-001 Help Center source EN+AR and classic approvals disclose the approved-manual path and gate decision buttons', () => {
+  const help = JSON.parse(HELP_SOURCE);
+  const text = JSON.stringify(help);
+  assert.ok(text.includes('valid, unexpired, single-use owner approval'));
+  assert.ok(text.includes('unapproved external_write'));
+  assert.equal(text.includes('only queued, safe (requires_approval=0) runs'), false);
+  assert.equal(text.includes('only safe queued runs are materialized'), false);
+  assert.ok(text.includes('غير الموافق عليه من'));
+  assert.ok(CLASSIC_SHELL.includes("a.canDecide === true && !(a.expires_at && Date.parse(a.expires_at) <= Date.now())"));
+  assert.ok(CLASSIC_SHELL.includes('Waiting for the owner to decide.'));
 });
 
 test('F-001 copy matches the shipped default-OFF ScheduleExecutor wiring (app.js + scheduleExecutor.js)', () => {

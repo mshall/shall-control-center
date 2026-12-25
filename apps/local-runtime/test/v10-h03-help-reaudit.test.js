@@ -755,7 +755,7 @@ test('availability spot checks: Steer is shipped for queued/waiting prompts and 
       }
     }
   }
-  assert.equal(paths.size, 23, 'help API path inventory after v1.4.6 (v1.4.3 Steer + remote pairing + restore readiness + account security, plus the read-only PWR readiness path); re-audit');
+  assert.equal(paths.size, 24, 'help API path inventory after v1.4.6 + w744 (/api/v1/schedules/:id/approval-request was added by the approved manual run copy); re-audit');
   const missing = [...paths].filter((route) => !RUNTIME_SOURCE.includes(route));
   assert.deepEqual(missing, [], `help API paths missing from runtime source: ${missing.join(', ')}`);
   assert.ok(paths.has('/api/v1/prompts/:id/steer'));
