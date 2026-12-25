@@ -1,0 +1,1237 @@
+{
+  "schema": "shall.disk-pressure-audit.v1",
+  "task": "DISK-AUDIT",
+  "tree": "tree-5b69afa374319480",
+  "goal": "D-06 resource hygiene follow-up",
+  "generatedAt": "2026-12-25T15:40:35Z",
+  "generatedAtLocal": "2026-12-25T19:40:35+0400",
+  "host": {
+    "os": "macOS 27.0.1",
+    "build": "26A434",
+    "user": "shall",
+    "volume": "/dev/disk3s5",
+    "mount": "/System/Volumes/Data",
+    "volumeTotalKiB": 971298980,
+    "volumeTotalGiB": 926.3
+  },
+  "worktree": {
+    "path": "/Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-763-disk-audit",
+    "branch": "swarm/disk-pressure-audit",
+    "baseHead": "676ea6d4fc12d171b95a03b35113fcf3bfda35cc",
+    "originMain": "676ea6d4fc12d171b95a03b35113fcf3bfda35cc"
+  },
+  "readOnly": {
+    "cleanupExecuted": false,
+    "deletions": 0,
+    "moves": 0,
+    "dockerPrune": false,
+    "gitResetClean": false,
+    "worktreeRemoval": false,
+    "credentialAccess": false,
+    "mutations": "only two new evidence/report files committed on assigned branch",
+    "externalPublicDocReadsOnly": true,
+    "networkOrCredentialStateChanged": false
+  },
+  "method": {
+    "df": "df -k /Users/shall plus statfs from hygiene evidence",
+    "du": "/usr/bin/du -xk / -d 1 targeted roots; KiB block counts; APFS shared extents not deduplicated; snapshots taken 19:19-19:40 +0400",
+    "bounded": true,
+    "fullDiskScan": false,
+    "permissionDeniedSkipped": [
+      "~/.Trash (Operation not permitted)",
+      "Pictures/Photos Library.photoslibrary",
+      "some Library/Caches/com.apple.* entries",
+      "/private/var/folders/g5 (postgres user, permission denied)",
+      "some com.apple sandbox subpaths in C/"
+    ]
+  },
+  "dfSamples": [
+    {
+      "label": "pre-cleanup statfs (hygiene apply before)",
+      "at": "2026-12-25T14:15:26Z (generatedAt; before sample)",
+      "totalKiB": 971298980,
+      "usedKiB": 932378952,
+      "availableKiB": 38920028,
+      "capacityPct": 95,
+      "availableGiB": 37.12,
+      "usedGiB": 889.19
+    },
+    {
+      "label": "post-cleanup statfs (hygiene apply after)",
+      "at": "2026-12-25T14:21:11Z",
+      "totalKiB": 971298980,
+      "usedKiB": 845831596,
+      "availableKiB": 125467384,
+      "availableGiB": 119.66,
+      "usedGiB": 806.65
+    },
+    {
+      "label": "audit start df",
+      "at": "2026-12-25T15:19:40Z",
+      "totalKiB": 971298980,
+      "usedKiB": 892014440,
+      "availableKiB": 48401888,
+      "capacityPct": 95,
+      "availableGiB": 46.16,
+      "usedGiB": 850.69
+    },
+    {
+      "label": "audit mid df",
+      "at": "2026-12-25T15:37:11Z",
+      "totalKiB": 971298980,
+      "usedKiB": 900533176,
+      "availableKiB": 39883152,
+      "capacityPct": 96,
+      "availableGiB": 38.04,
+      "usedGiB": 858.82
+    },
+    {
+      "label": "audit end df",
+      "at": "2026-12-25T15:40:03Z",
+      "totalKiB": 971298980,
+      "usedKiB": 900606992,
+      "availableKiB": 39809336,
+      "capacityPct": 96,
+      "availableGiB": 37.97,
+      "usedGiB": 858.89
+    }
+  ],
+  "topConsumers": {
+    "measuredHomeAtLocal": "2026-12-25T19:23:26+0400",
+    "top15": [
+      {
+        "rank": 1,
+        "path": "$TMPDIR/../X/com.google.Chrome.code_sign_clone",
+        "kind": "Chrome code-sign clone cache",
+        "duKiB": 324753852,
+        "GiB": 309.71,
+        "count": 141,
+        "note": "du-accounted; APFS clone blocks may be shared/double-counted; see chromeCodeSignClone"
+      },
+      {
+        "rank": 2,
+        "path": "/Users/shall/Documents",
+        "kind": "home top-level",
+        "duKiB": 161077064,
+        "GiB": 153.62
+      },
+      {
+        "rank": 3,
+        "path": "$TMPDIR (per-user T)",
+        "kind": "macOS per-user temp",
+        "duKiB": 155521308,
+        "GiB": 148.32
+      },
+      {
+        "rank": 4,
+        "path": "/Users/shall/Library",
+        "kind": "home top-level",
+        "duKiB": 106059476,
+        "GiB": 101.15
+      },
+      {
+        "rank": 5,
+        "path": "/Users/shall/kx-mobile-build",
+        "kind": "unrelated user dir",
+        "duKiB": 42766020,
+        "GiB": 40.78
+      },
+      {
+        "rank": 6,
+        "path": "/private/tmp",
+        "kind": "system temp",
+        "duKiB": 40603616,
+        "GiB": 38.72
+      },
+      {
+        "rank": 7,
+        "path": "/Users/shall/Applications",
+        "kind": "home top-level; hidden app backups included",
+        "duKiB": 40049728,
+        "GiB": 38.19
+      },
+      {
+        "rank": 8,
+        "path": "/Users/shall/.ollama",
+        "kind": "unrelated app/model dir",
+        "duKiB": 36556956,
+        "GiB": 34.86
+      },
+      {
+        "rank": 9,
+        "path": "/Applications",
+        "kind": "system-wide apps",
+        "duKiB": 34985204,
+        "GiB": 33.36
+      },
+      {
+        "rank": 10,
+        "path": "/Users/shall/.claude",
+        "kind": "unrelated user dir",
+        "duKiB": 30133496,
+        "GiB": 28.74
+      },
+      {
+        "rank": 11,
+        "path": "/Users/shall/.local",
+        "kind": "unrelated user dir",
+        "duKiB": 11444856,
+        "GiB": 10.91
+      },
+      {
+        "rank": 12,
+        "path": "/Users/shall/.android",
+        "kind": "unrelated user dir",
+        "duKiB": 8612296,
+        "GiB": 8.21
+      },
+      {
+        "rank": 13,
+        "path": "/Users/shall/homebrew",
+        "kind": "unrelated user dir",
+        "duKiB": 7916056,
+        "GiB": 7.55
+      },
+      {
+        "rank": 14,
+        "path": "/Users/shall/kx-stf",
+        "kind": "unrelated user dir",
+        "duKiB": 6607132,
+        "GiB": 6.3
+      },
+      {
+        "rank": 15,
+        "path": "/Users/shall/.gradle",
+        "kind": "unrelated build cache",
+        "duKiB": 4848344,
+        "GiB": 4.62
+      }
+    ],
+    "top15SumGiB": 965.04,
+    "usedGiBAtAuditEnd": 858.89,
+    "sumMinusUsedGiB": 106.15,
+    "caveat": "Do NOT add du numbers as if they were reclaimable; top-level du sum exceeds used GiB (APFS shared extents/clones and overlapping snapshots). du -sk is block accounting per path, not unique physical blocks."
+  },
+  "homeTopLevel": {
+    "measuredAtLocal": "2026-12-25T19:23:26+0400",
+    "totalKiB": 475356328,
+    "totalGiB": 453.34,
+    "entries": [
+      {
+        "name": "Documents",
+        "kiB": 161077064,
+        "GiB": 153.62
+      },
+      {
+        "name": "Library",
+        "kiB": 106059476,
+        "GiB": 101.15
+      },
+      {
+        "name": "kx-mobile-build",
+        "kiB": 42766020,
+        "GiB": 40.78
+      },
+      {
+        "name": "Applications",
+        "kiB": 40049728,
+        "GiB": 38.19
+      },
+      {
+        "name": ".ollama",
+        "kiB": 36556956,
+        "GiB": 34.86
+      },
+      {
+        "name": ".claude",
+        "kiB": 30133496,
+        "GiB": 28.74
+      },
+      {
+        "name": ".local",
+        "kiB": 11444856,
+        "GiB": 10.91
+      },
+      {
+        "name": ".android",
+        "kiB": 8612296,
+        "GiB": 8.21
+      },
+      {
+        "name": "homebrew",
+        "kiB": 7916056,
+        "GiB": 7.55
+      },
+      {
+        "name": "kx-stf",
+        "kiB": 6607132,
+        "GiB": 6.3
+      },
+      {
+        "name": ".gradle",
+        "kiB": 4848344,
+        "GiB": 4.62
+      },
+      {
+        "name": ".grok",
+        "kiB": 3528540,
+        "GiB": 3.37
+      },
+      {
+        "name": ".cache",
+        "kiB": 2396404,
+        "GiB": 2.29
+      },
+      {
+        "name": ".npm",
+        "kiB": 2095328,
+        "GiB": 2.0
+      },
+      {
+        "name": ".dsh",
+        "kiB": 1743792,
+        "GiB": 1.66
+      },
+      {
+        "name": ".terraform.d",
+        "kiB": 1713564,
+        "GiB": 1.63
+      },
+      {
+        "name": ".codex",
+        "kiB": 1468404,
+        "GiB": 1.4
+      },
+      {
+        "name": ".cursor",
+        "kiB": 1371620,
+        "GiB": 1.31
+      },
+      {
+        "name": ".expo",
+        "kiB": 1046000,
+        "GiB": 1.0
+      },
+      {
+        "name": ".kiorex-tools",
+        "kiB": 784656,
+        "GiB": 0.75
+      },
+      {
+        "name": ".tofu-plugin-cache",
+        "kiB": 782444,
+        "GiB": 0.75
+      },
+      {
+        "name": "Downloads",
+        "kiB": 655436,
+        "GiB": 0.63
+      },
+      {
+        "name": "Movies",
+        "kiB": 490460,
+        "GiB": 0.47
+      },
+      {
+        "name": "Homebrew-pg",
+        "kiB": 439500,
+        "GiB": 0.42
+      },
+      {
+        "name": ".kimi-code",
+        "kiB": 262224,
+        "GiB": 0.25
+      },
+      {
+        "name": ".config",
+        "kiB": 115628,
+        "GiB": 0.11
+      },
+      {
+        "name": ".agents",
+        "kiB": 102128,
+        "GiB": 0.1
+      },
+      {
+        "name": ".kiorly-local-ci",
+        "kiB": 98796,
+        "GiB": 0.09
+      },
+      {
+        "name": ".gem",
+        "kiB": 56724,
+        "GiB": 0.05
+      },
+      {
+        "name": ".shall-control-center",
+        "kiB": 31756,
+        "GiB": 0.03
+      },
+      {
+        "name": "Desktop",
+        "kiB": 26840,
+        "GiB": 0.03
+      },
+      {
+        "name": ".bun",
+        "kiB": 24136,
+        "GiB": 0.02
+      },
+      {
+        "name": ".m2",
+        "kiB": 11660,
+        "GiB": 0.01
+      },
+      {
+        "name": ".kimi-work",
+        "kiB": 11268,
+        "GiB": 0.01
+      },
+      {
+        "name": ".kimi-webbridge",
+        "kiB": 9752,
+        "GiB": 0.01
+      },
+      {
+        "name": "node_modules",
+        "kiB": 9172,
+        "GiB": 0.01
+      },
+      {
+        "name": ".kiorly-mailbox",
+        "kiB": 2720,
+        "GiB": 0.0
+      },
+      {
+        "name": ".docker",
+        "kiB": 1708,
+        "GiB": 0.0
+      },
+      {
+        "name": ".cdk",
+        "kiB": 1420,
+        "GiB": 0.0
+      },
+      {
+        "name": "Music",
+        "kiB": 380,
+        "GiB": 0.0
+      },
+      {
+        "name": ".semgrep",
+        "kiB": 372,
+        "GiB": 0.0
+      },
+      {
+        "name": ".claude.json.backup",
+        "kiB": 296,
+        "GiB": 0.0
+      },
+      {
+        "name": ".claude.json",
+        "kiB": 296,
+        "GiB": 0.0
+      },
+      {
+        "name": ".zsh_sessions",
+        "kiB": 240,
+        "GiB": 0.0
+      },
+      {
+        "name": "kiorly-fi-evidence",
+        "kiB": 212,
+        "GiB": 0.0
+      },
+      {
+        "name": ".kiorly-evidence",
+        "kiB": 184,
+        "GiB": 0.0
+      },
+      {
+        "name": ".claude.json.bak-connect-apps",
+        "kiB": 176,
+        "GiB": 0.0
+      },
+      {
+        "name": ".matplotlib",
+        "kiB": 124,
+        "GiB": 0.0
+      },
+      {
+        "name": ".anydesk",
+        "kiB": 124,
+        "GiB": 0.0
+      },
+      {
+        "name": ".cagent",
+        "kiB": 100,
+        "GiB": 0.0
+      },
+      {
+        "name": "IdeaProjects",
+        "kiB": 80,
+        "GiB": 0.0
+      },
+      {
+        "name": ".cezar",
+        "kiB": 28,
+        "GiB": 0.0
+      },
+      {
+        "name": ".zsh_history",
+        "kiB": 16,
+        "GiB": 0.0
+      },
+      {
+        "name": ".ssh",
+        "kiB": 16,
+        "GiB": 0.0
+      },
+      {
+        "name": ".DS_Store",
+        "kiB": 16,
+        "GiB": 0.0
+      },
+      {
+        "name": "homebrew.stub-bak-20261126",
+        "kiB": 12,
+        "GiB": 0.0
+      },
+      {
+        "name": ".scan.log",
+        "kiB": 12,
+        "GiB": 0.0
+      },
+      {
+        "name": ".cocoapods",
+        "kiB": 12,
+        "GiB": 0.0
+      },
+      {
+        "name": ".aws",
+        "kiB": 12,
+        "GiB": 0.0
+      },
+      {
+        "name": "package-lock.json",
+        "kiB": 8,
+        "GiB": 0.0
+      },
+      {
+        "name": "kx-test-ci.policy.bak2.json",
+        "kiB": 8,
+        "GiB": 0.0
+      },
+      {
+        "name": "kx-test-ci.policy.bak.json",
+        "kiB": 8,
+        "GiB": 0.0
+      },
+      {
+        "name": ".kx-sessions",
+        "kiB": 8,
+        "GiB": 0.0
+      },
+      {
+        "name": "package.json",
+        "kiB": 4,
+        "GiB": 0.0
+      },
+      {
+        "name": "kx-test-ci.policy.new2.json",
+        "kiB": 4,
+        "GiB": 0.0
+      },
+      {
+        "name": "kx-test-ci.policy.new.json",
+        "kiB": 4,
+        "GiB": 0.0
+      },
+      {
+        "name": "ghaction-trust.new.json",
+        "kiB": 4,
+        "GiB": 0.0
+      },
+      {
+        "name": "ghaction-trust.bak.json",
+        "kiB": 4,
+        "GiB": 0.0
+      },
+      {
+        "name": "AGENTS.md",
+        "kiB": 4,
+        "GiB": 0.0
+      },
+      {
+        "name": ".zshrc.bak-20261126",
+        "kiB": 4,
+        "GiB": 0.0
+      },
+      {
+        "name": ".zshrc",
+        "kiB": 4,
+        "GiB": 0.0
+      },
+      {
+        "name": ".zprofile.bak-20261126",
+        "kiB": 4,
+        "GiB": 0.0
+      },
+      {
+        "name": ".zprofile",
+        "kiB": 4,
+        "GiB": 0.0
+      },
+      {
+        "name": ".scan.done",
+        "kiB": 4,
+        "GiB": 0.0
+      },
+      {
+        "name": ".redocly",
+        "kiB": 4,
+        "GiB": 0.0
+      },
+      {
+        "name": ".nchsoftware",
+        "kiB": 4,
+        "GiB": 0.0
+      },
+      {
+        "name": ".kiorly-branch-protection-backups",
+        "kiB": 4,
+        "GiB": 0.0
+      },
+      {
+        "name": ".kimi",
+        "kiB": 4,
+        "GiB": 0.0
+      },
+      {
+        "name": ".junie",
+        "kiB": 4,
+        "GiB": 0.0
+      },
+      {
+        "name": ".gh.json",
+        "kiB": 4,
+        "GiB": 0.0
+      },
+      {
+        "name": ".emulator_console_auth_token",
+        "kiB": 4,
+        "GiB": 0.0
+      },
+      {
+        "name": ".cups",
+        "kiB": 4,
+        "GiB": 0.0
+      },
+      {
+        "name": ".bashrc",
+        "kiB": 4,
+        "GiB": 0.0
+      },
+      {
+        "name": ".CFUserTextEncoding",
+        "kiB": 4,
+        "GiB": 0.0
+      },
+      {
+        "name": "Sites",
+        "kiB": 0,
+        "GiB": 0.0
+      },
+      {
+        "name": "Public",
+        "kiB": 0,
+        "GiB": 0.0
+      },
+      {
+        "name": "Pictures",
+        "kiB": 0,
+        "GiB": 0.0
+      },
+      {
+        "name": ".swiftpm",
+        "kiB": 0,
+        "GiB": 0.0
+      }
+    ]
+  },
+  "breakdowns": {
+    "work": {
+      "totalKiB": 158937148,
+      "GiB": 151.57,
+      "children": [
+        {
+          "name": "kiorex-v2",
+          "kiB": 55548928,
+          "GiB": 52.98
+        },
+        {
+          "name": "ShallControlCenter",
+          "kiB": 49846232,
+          "GiB": 47.54
+        },
+        {
+          "name": "_worktrees",
+          "kiB": 18436724,
+          "GiB": 17.58
+        },
+        {
+          "name": "kiorly-clinics-management",
+          "kiB": 9658572,
+          "GiB": 9.21
+        },
+        {
+          "name": "kx-depth",
+          "kiB": 5143188,
+          "GiB": 4.9
+        },
+        {
+          "name": "_private-findings",
+          "kiB": 3311644,
+          "GiB": 3.16
+        }
+      ]
+    },
+    "library": {
+      "totalKiB": 104888384,
+      "GiB": 100.03,
+      "children": [
+        {
+          "name": "Application Support",
+          "kiB": 46395524,
+          "GiB": 44.25
+        },
+        {
+          "name": "Containers",
+          "kiB": 28618344,
+          "GiB": 27.29
+        },
+        {
+          "name": "Developer",
+          "kiB": 17382220,
+          "GiB": 16.58
+        },
+        {
+          "name": "Caches",
+          "kiB": 10994864,
+          "GiB": 10.49
+        }
+      ]
+    },
+    "libraryApplicationSupport": [
+      {
+        "name": "Cursor",
+        "kiB": 22444452,
+        "GiB": 21.4
+      },
+      {
+        "name": "Claude",
+        "kiB": 17192228,
+        "GiB": 16.4
+      },
+      {
+        "name": "kimi-desktop",
+        "kiB": 2117552,
+        "GiB": 2.02
+      },
+      {
+        "name": "shall-control-center",
+        "kiB": 1040208,
+        "GiB": 0.99
+      }
+    ],
+    "libraryContainers": [
+      [
+        "com.docker.docker",
+        28593376
+      ]
+    ],
+    "libraryDeveloperCoreSimulatorGiB": 16.58,
+    "libraryCachesTop": [
+      {
+        "name": "ms-playwright",
+        "kiB": 2139092,
+        "GiB": 2.04
+      },
+      {
+        "name": "Google",
+        "kiB": 2117972,
+        "GiB": 2.02
+      },
+      {
+        "name": "Homebrew",
+        "kiB": 1765928,
+        "GiB": 1.68
+      },
+      {
+        "name": "Codex",
+        "kiB": 1182676,
+        "GiB": 1.13
+      },
+      {
+        "name": "com.anthropic.claudefordesktop.ShipIt",
+        "kiB": 725496,
+        "GiB": 0.69
+      }
+    ],
+    "privateTmpTop": [
+      {
+        "name": "claude-501",
+        "kiB": 14695828,
+        "GiB": 14.02
+      },
+      {
+        "name": "s-OOnzhw3X",
+        "kiB": 4294660,
+        "GiB": 4.1
+      },
+      {
+        "name": "psvc-clean",
+        "kiB": 1367528,
+        "GiB": 1.3
+      },
+      {
+        "name": "pw-browsers",
+        "kiB": 725220,
+        "GiB": 0.69
+      }
+    ],
+    "worktreesDuKiB": 49125060
+  },
+  "tempT": {
+    "path": "/private/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T",
+    "totalKiB": 155521308,
+    "totalGiB": 148.32,
+    "top": [
+      {
+        "name": "jest_dx",
+        "kiB": 13163888,
+        "GiB": 12.55,
+        "mtimeLocal": "2026-12-25T19:35:38+0400"
+      },
+      {
+        "name": "w541-cdk-w0wu0z",
+        "kiB": 4825948,
+        "GiB": 4.6,
+        "mtimeLocal": "2026-12-25T18:22:47+0400"
+      },
+      {
+        "name": "w541-cdk-v7CL5P",
+        "kiB": 4825948,
+        "GiB": 4.6,
+        "mtimeLocal": "2026-12-25T18:23:52+0400"
+      },
+      {
+        "name": "w541-cdk-suk4eE",
+        "kiB": 4825948,
+        "GiB": 4.6,
+        "mtimeLocal": "2026-12-25T18:24:02+0400"
+      },
+      {
+        "name": "w541-cdk-sj5oW4",
+        "kiB": 4825948,
+        "GiB": 4.6,
+        "mtimeLocal": "2026-12-25T18:23:27+0400"
+      },
+      {
+        "name": "w541-cdk-qxdXw0",
+        "kiB": 4825948,
+        "GiB": 4.6,
+        "mtimeLocal": "2026-12-25T18:22:58+0400"
+      },
+      {
+        "name": "w541-cdk-o7Ncp8",
+        "kiB": 4825948,
+        "GiB": 4.6,
+        "mtimeLocal": "2026-12-25T18:26:35+0400"
+      },
+      {
+        "name": "w541-cdk-bkHNHh",
+        "kiB": 4825948,
+        "GiB": 4.6,
+        "mtimeLocal": "2026-12-25T18:24:57+0400"
+      },
+      {
+        "name": "w541-cdk-PxYQWL",
+        "kiB": 4825948,
+        "GiB": 4.6,
+        "mtimeLocal": "2026-12-25T18:24:35+0400"
+      },
+      {
+        "name": "w541-cdk-HFGlWI",
+        "kiB": 4825948,
+        "GiB": 4.6,
+        "mtimeLocal": "2026-12-25T18:26:11+0400"
+      },
+      {
+        "name": "w541-cdk-GKeFOt",
+        "kiB": 4825948,
+        "GiB": 4.6,
+        "mtimeLocal": "2026-12-25T18:23:38+0400"
+      },
+      {
+        "name": "w541-cdk-zgJowZ",
+        "kiB": 4825680,
+        "GiB": 4.6,
+        "mtimeLocal": "2026-12-25T18:22:04+0400"
+      }
+    ],
+    "prefixTotals": {
+      "w541-cdk-": {
+        "count": 14,
+        "GiB": 64.43
+      },
+      "jest_dx": {
+        "count": 1,
+        "GiB": 12.55
+      },
+      "shall-v64": {
+        "count": 34,
+        "GiB": 13.31
+      },
+      "shall-v6": {
+        "count": 57,
+        "GiB": 13.35
+      },
+      "shall-v7": {
+        "count": 5,
+        "GiB": 3.59
+      },
+      "node-compile-cache": {
+        "count": 1,
+        "GiB": 1.72
+      },
+      "tsx-cache": {
+        "count": 1,
+        "GiB": 0.88
+      },
+      "swc-node": {
+        "count": 1,
+        "GiB": 0.87
+      },
+      "playwright": {
+        "count": 23,
+        "GiB": 0.03
+      },
+      "jsdom": {
+        "count": 0,
+        "GiB": 0.0
+      }
+    }
+  },
+  "chromeCodeSignClone": {
+    "path": "/private/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/X/com.google.Chrome.code_sign_clone",
+    "count": 141,
+    "duKiB": 324753852,
+    "duGiB": 309.71,
+    "byVersion": {
+      "159.0.8154.113": 40,
+      "159.0.8154.108": 38,
+      "159.0.8154.58": 35,
+      "158.0.8127.108": 28
+    },
+    "byMtimeDate": {
+      "2026-12-06": 1,
+      "2026-12-09": 1,
+      "2026-12-10": 26,
+      "2026-12-11": 32,
+      "2026-12-12": 3,
+      "2026-12-21": 40,
+      "2026-12-24": 8,
+      "2026-12-25": 30
+    },
+    "oldestLocal": "2026-12-06T10:52:20+0400",
+    "newestLocal": "2026-12-25T09:29:16+0400"
+  },
+  "postCleanupGrowth": {
+    "afterApplyAvailableKiB": 125467384,
+    "afterApplyAvailableGiB": 119.66,
+    "auditStartAvailableKiB": 48401888,
+    "auditStartAvailableGiB": 46.16,
+    "auditEndAvailableKiB": 39809336,
+    "auditEndAvailableGiB": 37.97,
+    "dropAfterApplyToAuditEndGiB": 81.69,
+    "dropAfterApplyToAuditStartGiB": 73.5,
+    "w541Cdk": {
+      "count": 14,
+      "duKiB": 67563272,
+      "GiB": 64.43,
+      "birthFirstLocal": "2026-12-25T18:21:38+0400",
+      "birthLastLocal": "2026-12-25T18:26:16+0400",
+      "birthSpanUtc": "2026-12-25T14:21:38Z..14:26:16Z",
+      "sampleContents": [
+        "kiorly-clinics-management-demo.template.json",
+        "kiorly-clinics-management-demo.assets.json",
+        "asset.<hash> dirs (two ~2.4GiB each per dir)"
+      ],
+      "openHandleCheck": "lsof -nP | grep w541-cdk/code_sign_clone/jest_dx returned no rows for w541-cdk at ~19:37; ps -Ao pid,etime,command | grep w541|cdk|jest showed only an active jest/node process unrelated to cdk"
+    },
+    "jestDx": {
+      "duKiB": 13163888,
+      "GiB": 12.55,
+      "mtimeLocal": "2026-12-25T19:35:38+0400",
+      "note": "Jest cache; active jest run observed 19:38"
+    },
+    "worktreesGrowth": {
+      "afterApplyKiB": 46254968,
+      "nowKiB": 49125060,
+      "deltaKiB": 2870092,
+      "deltaGiB": 2.74,
+      "afterApplyRegistered": 242,
+      "nowRegistered": 252,
+      "deltaRegistered": 10
+    },
+    "topLevelEntriesMtimeAfterCleanupCutoff": {
+      "count": 743,
+      "sumGiB": 77.08
+    },
+    "assessment": "The 81.7GiB free-space drop after cleanup is dominated by new temp output: 14 w541-cdk dirs (64.43GiB) born 14:21:38-14:26:16Z, jest_dx 12.55GiB active, and worktrees +2.74GiB. Not Docker and not the remaining old worktrees.",
+    "statfsCleanupGainGiB": 82.54
+  },
+  "docker": {
+    "cli": "docker 29.9.3 Docker Desktop",
+    "systemDf": {
+      "images": {
+        "total": 13,
+        "active": 2,
+        "size": "3.882GB",
+        "reclaimable": "2.883GB (74%)"
+      },
+      "containers": {
+        "total": 3,
+        "active": 3,
+        "size": "135.2kB",
+        "reclaimable": "0B"
+      },
+      "localVolumes": {
+        "total": 8,
+        "active": 3,
+        "size": "645.5MB",
+        "reclaimable": "353.5MB (54%)"
+      },
+      "buildCache": {
+        "total": 59,
+        "active": 0,
+        "size": "17.04GB",
+        "reclaimable": "14.24GB"
+      }
+    },
+    "containers": [
+      {
+        "name": "kiorly-clinics-management-postgres-1",
+        "image": "postgres:16-alpine",
+        "status": "Up 35 hours (healthy)"
+      },
+      {
+        "name": "kiorly-clinics-management-redis-1",
+        "image": "redis:7-alpine",
+        "status": "Up 35 hours"
+      },
+      {
+        "name": "ahmedclinic-redis-1",
+        "image": "redis:7-alpine",
+        "status": "Up 35 hours"
+      }
+    ],
+    "dockerRaw": {
+      "path": "/Users/shall/Library/Containers/com.docker.docker/Data/vms/0/data/Docker.raw",
+      "apparentSizeBytes": 994609987584,
+      "duKiBAt1922Local": 29723960,
+      "duKiBAt1937Local": 28550092,
+      "duGiBAt1937Local": 27.23,
+      "note": "apparent 926GiB sparse/allocated ~27GiB; not the main consumer"
+    },
+    "engineAccountedGB": 21.57,
+    "reclaimableEngineLabelGB": 17.48,
+    "note": "No prune, image/volume removal, or docker mutation was run. Containers all active; engine reclaimable label does not make volumes safe to delete."
+  },
+  "backups": {
+    "path": "/Users/shall/Applications",
+    "summary": {
+      "hiddenAppCopyEntries": 149,
+      "hiddenAppCopyGiB": 37.26,
+      "preStarEntries": 104,
+      "preStarGiB": 26.52,
+      "backupStarEntries": 43,
+      "backupStarGiB": 10.73,
+      "otherHiddenTiny": 4,
+      "otherHiddenGiB": 0.0,
+      "nonShallBackupNamedEntries": 1,
+      "nonShallBackupNamedKiB": 1708,
+      "additionalBackupDirs": {
+        ".dsh/backups_KiB": 84,
+        ".claude/backups_KiB": 1496
+      }
+    },
+    "top5Names": [
+      ".Shall Control Center.app.backup-vanthor-20261225-191727",
+      ".Shall Control Center.app.backup-vanthor-20261225-163749",
+      ".Shall Control Center Dev.app.backup-20261225-191619-8412",
+      ".Shall Control Center Dev.app.backup-20261225-163640-45687",
+      ".Shall Control Center.app.backup-vanthor-20261225-160904"
+    ],
+    "maxSingleMiB": 275.5,
+    "note": "App-version rollback copies created by local install/update flows (pre-r*, backup-vanthor-*, Dev.app.backup-*). Do not bulk delete without confirming current app is healthy and keeping the newest per app."
+  },
+  "worktrees": {
+    "apply": {
+      "finishedAt": "2026-12-25T14:21:11.979Z",
+      "beforeCount": 741,
+      "afterCount": 242,
+      "removed": 500,
+      "diskBeforeKiB": 126180052,
+      "diskAfterKiB": 46254968,
+      "reclaimedKiB": 79925084,
+      "reclaimedGiB": 76.22,
+      "statfsBeforeAvailableKiB": 38920028,
+      "statfsAfterAvailableKiB": 125467384,
+      "statfsBeforeGiB": 37.12,
+      "statfsAfterGiB": 119.66
+    },
+    "current": {
+      "registeredWorktrees": 252,
+      "worktreeDirsInDotWorktrees": 249,
+      "worktreesDuKiB": 49125060,
+      "worktreesDuGiB": 46.85,
+      "outsideWorktreesPaths": [
+        "/Users/shall/Documents/Peraonal/Work/ShallControlCenter",
+        "/private/tmp/shall-v7-release2",
+        "/private/tmp/shall-win-clean"
+      ],
+      "mainHead": "676ea6d4fc12d171b95a03b35113fcf3bfda35cc"
+    },
+    "freshPlan": {
+      "mode": "plan",
+      "dryRun": true,
+      "startedAt": "2026-12-25T15:37:53.579Z",
+      "finishedAt": "2026-12-25T15:38:27.704Z",
+      "eligible": 0,
+      "states": {
+        "active": 69,
+        "idle": 183,
+        "mergedEligible": 0,
+        "protected": 11,
+        "dirty": 167,
+        "unmerged": 5,
+        "stale": 0
+      },
+      "reasons": {
+        "main-checkout": 1,
+        "outside-worktrees-dir": 3,
+        "non-worker-name": 13,
+        "process-reference": 5,
+        "detached-head": 2,
+        "ignored-files": 212,
+        "branch-ref-missing": 2,
+        "active-owner-list": 9,
+        "recent-activity": 68,
+        "not-ancestor-of-main": 12,
+        "unique-commits": 12,
+        "untracked-files": 1
+      },
+      "summary": {
+        "preservedStateCounts": {
+          "active": 69,
+          "protected": 11,
+          "dirty": 167,
+          "unmerged": 5,
+          "stale": 0,
+          "merged-eligible": 0
+        },
+        "preservedReasonCounts": {
+          "main-checkout": 1,
+          "outside-worktrees-dir": 3,
+          "non-worker-name": 13,
+          "process-reference": 5,
+          "detached-head": 2,
+          "ignored-files": 212,
+          "branch-ref-missing": 2,
+          "active-owner-list": 9,
+          "recent-activity": 68,
+          "not-ancestor-of-main": 12,
+          "unique-commits": 12,
+          "untracked-files": 1
+        }
+      },
+      "outputPath": "/tmp/w763-hygiene-plan-current.json (written outside repo; not committed)"
+    },
+    "planScriptWritesReviewed": "only opts.out write at scripts/local/worktree-hygiene.mjs lines 1496-1500; --plan default writes nothing; audit directed output to /tmp"
+  },
+  "assessment": {
+    "currentRootCause": "Chrome code_sign_clone leaks (chronic, 309.71GiB du-accounted) plus post-cleanup CDK staging temp growth and Jest cache; not Docker and not remaining worktrees.",
+    "worktreePlanOutcome": "0 eligible of 252 registered (242 -> 252 since cleanup). Remaining worktrees are NOT currently safe-eligible."
+  },
+  "recommendations": [
+    {
+      "priority": 1,
+      "item": "w541-cdk-* temp dirs",
+      "duGiB": 64.43,
+      "reason": "created immediately after cleanup; not held open at audit time; CDK staging only. Verify a running CDK/build is not using them, then owner-approved removal of the 14 exact paths.",
+      "commandToReviewOnly": "ls -ld $TMPDIR/w541-cdk-*; lsof +D $TMPDIR/w541-cdk-<id> (per dir)",
+      "ownerApprovedCleanupDraft": "rm -rf -- \"$TMPDIR\"/w541-cdk-*  # after owner approval and confirming no active process"
+    },
+    {
+      "priority": 2,
+      "item": "Chrome code_sign_clone cache",
+      "duGiB": 309.71,
+      "reason": "141 leaked APFS clones from Chrome launches; accumulate across 4 versions. Only delete dirs not held open, after graceful Chrome shutdown; du may overstate unique blocks. Prefer Chrome for Testing/headless shell for automation so normal Chrome does not leak.",
+      "commandToReviewOnly": "CLONE_ROOT=\"$(getconf DARWIN_USER_TEMP_DIR)/../X/com.google.Chrome.code_sign_clone\"; du -sk \"$CLONE_ROOT\"/* | sort -rn | head; lsof +D \"$CLONE_ROOT\" | head",
+      "ownerApprovedCleanupDraft": "Close Chrome; confirm pgrep -fl \"Google Chrome\" is empty; list candidates older than N hours; then rm -rf -- \"$CLONE_ROOT\"/code_sign_clone.<verified-suffix>"
+    },
+    {
+      "priority": 3,
+      "item": "hidden ~/Applications app-version backups",
+      "duGiB": 37.26,
+      "reason": "149 .Shall Control Center* hidden copies (104 pre-* 26.52GiB, 43 backup-* 10.73GiB); keep newest good copy per app; owner-approved prune older.",
+      "commandToReviewOnly": "ls -ld ~/Applications/.Shall Control Center*; du -sk ~/Applications/.Shall Control Center* | sort -rn | head",
+      "ownerApprovedCleanupDraft": "Move/remove only named old backup directories after verifying current .app launches."
+    },
+    {
+      "priority": 4,
+      "item": "Docker engine caches (read-only scan)",
+      "duGiB": 16.28,
+      "reason": "docker system df reports 17.48GB reclaimable (images 2.883GB, volumes 353.5MB, build cache 14.24GB). 3 running containers must stay. Do NOT prune volumes blindly: they may hold DB data.",
+      "commandToReviewOnly": "docker system df; docker image ls; docker volume ls; docker builder du",
+      "ownerApprovedCleanupDraft": "docker builder prune  (only after owner approval; do not use --volumes or system prune --all without backup/confirmation)"
+    },
+    {
+      "priority": 5,
+      "item": "worktrees",
+      "duGiB": 46.85,
+      "reason": "Fresh read-only plan: 0 eligible of 252; 167 dirty, 5 unmerged, 11 protected, 69 active, 183 non-active. Do not force/remove. Wait for owners; rerun the plan later.",
+      "commandToReviewOnly": "node scripts/local/worktree-hygiene.mjs --plan --out /tmp/worktree-plan.json",
+      "ownerApprovedCleanupDraft": "If future --plan shows eligible >0 and owner approves: node scripts/local/worktree-hygiene.mjs --apply --yes --out /tmp/worktree-apply.json (not run now)"
+    },
+    {
+      "priority": 6,
+      "item": "jest_dx and other temp caches",
+      "duGiB": 12.55,
+      "reason": "Active Jest cache (jest running 19:38); do not delete while tests run. Allow tests to finish, then owner-approved cache cleanup.",
+      "commandToReviewOnly": "du -sk $TMPDIR/jest_dx $TMPDIR/tsx-cache-501 $TMPDIR/swc-node-501 $TMPDIR/node-compile-cache",
+      "ownerApprovedCleanupDraft": "after no jest processes: rm -rf -- \"$TMPDIR/jest_dx\"  (owner approval)"
+    }
+  ],
+  "caveats": [
+    "Disk is changing concurrently: available moved 46.16->38.00GiB during the audit; all figures are point-in-time snapshots.",
+    "du -xk reports per-path allocated blocks and does not deduplicate APFS shared extents (notably Chrome code_sign_clone). Top-level sums therefore exceed true used space and must not be treated as reclaimable.",
+    "Permission-denied paths were skipped; sizes for those are lower bounds."
+  ],
+  "externalReferences": [
+    {
+      "url": "https://chromium.googlesource.com/chromium/src/+/main/chrome/browser/mac/code_sign_clone_manager.mm",
+      "note": "Chromium CodeSignCloneManager: temporary copy-on-write clone of app bundle per launch; removed on normal destruction."
+    },
+    {
+      "url": "https://github.com/mvanhorn/agentcookie/pull/168",
+      "note": "Third-party report: macOS Chrome creates APFS clone under $TMPDIR/../X/com.google.Chrome.code_sign_clone at launch and only cleans up on normal shutdown; killed Chrome leaves clone behind."
+    },
+    {
+      "url": "https://github.com/vibheksoni/stealth-browser-mcp/issues/40",
+      "note": "Third-party report of macOS disk leak accumulating code_sign_clone directories."
+    }
+  ]
+}
