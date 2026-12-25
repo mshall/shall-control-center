@@ -1,0 +1,585 @@
+{
+  "schema": "shall.d01-w581-f2-f4-engineering-closure.v1",
+  "kind": "acceptance-closure-evidence-addendum",
+  "task": "D-01-REGISTER",
+  "tree": "tree-5b69afa374319480",
+  "worker": "w757-acceptance-register",
+  "branch": "swarm/acceptance-register-update",
+  "worktree": ".worktrees/worker-757-acceptance-register",
+  "asOf": "2026-12-25T18:33:12+04:00",
+  "integratedHead": {
+    "commit": "778aec5816a60981e25d26f58a94c6975040662b",
+    "short": "778aec58",
+    "subject": "test(r05): fix stale synthetic runtime journey adapter wiring assertions",
+    "integrationBranchThatContainsHead": "local-first/2026-12-24-steer"
+  },
+  "previousVerification": {
+    "worker": "w752-acceptance",
+    "commit": "4bb6d9cbc32d44c57feff49fcc11dda4b4eb0eae",
+    "report": "docs/implementation/STEER_ACCEPTANCE_REBRAND_NATIVE_STATUS_2026-12-25.md",
+    "checklist": "8 verified / 3 open (D01-9, D01-10, D01-11); 37 focused tests pass"
+  },
+  "verdict": "CONDITIONAL_ENGINEERING_CLOSURE_RECORDED",
+  "headline": "D-01 checklist at 778aec58: 8 VERIFIED (D01-1..8), 1 RECORDED (D01-10), 2 OPEN (D01-9 owner residual decision; D01-11 Lead/founder sign-off). No open W581 code defect.",
+  "checklistCounts": {
+    "verified": 8,
+    "recorded": 1,
+    "open": 2
+  },
+  "checklist": [
+    {
+      "id": "D01-1",
+      "status": "VERIFIED",
+      "note": "W581-F2 consistent-rewrite defect fixed in integrated code within the declared keyed boundary: keyed HKDF/HMAC-SHA256 authenticity; raw ok requires authenticated===true; adapters/evaluator reject authenticated!==true; rewrite variants refused."
+    },
+    {
+      "id": "D01-2",
+      "status": "VERIFIED",
+      "note": "W581-F2 regression + independent tests pass at HEAD: 15 tests / 4 files in the 37-test focused run."
+    },
+    {
+      "id": "D01-3",
+      "status": "VERIFIED (AI/static-fixture QA only)",
+      "note": "w686 PASS_WITH_FINDINGS; w690 PASS_WITH_FINDINGS; residuals are declared boundary items, not human QA."
+    },
+    {
+      "id": "D01-4",
+      "status": "VERIFIED (classified scope)",
+      "note": "W581-F4 copied-state defect fixed: 39-table UPDATE-only hardening, open preview sessions revoked, class R empty, 13 authority/economic tables neutralised; goal_approvals append-only with epoch."
+    },
+    {
+      "id": "D01-5",
+      "status": "VERIFIED",
+      "note": "W581-F4 regression + independent tests pass at HEAD: 19 tests / 6 files in the 37-test focused run, incl. w697 8/8 and 3 re-approval tests."
+    },
+    {
+      "id": "D01-6",
+      "status": "VERIFIED (AI/static-fixture QA only)",
+      "note": "w694 audit -> W694-F1/F2 fixed -> w696/w697 re-audit PASS after W697-F1 fix."
+    },
+    {
+      "id": "D01-7",
+      "status": "VERIFIED at HEAD for W581 scope",
+      "note": "W581/F2/F4 five source files unchanged since 39aa3a09; all fix/audit commits ancestors of HEAD; 37/37 focused tests pass at HEAD. w752 app.js/v3-client/pin hashes are historical after S-01/S-02; pins/R01 refresh is a separate Lead action."
+    },
+    {
+      "id": "D01-8",
+      "status": "VERIFIED WITH DOCUMENTED LIMITS",
+      "note": "F1-F6 fixes remain in HEAD (markers rechecked); fix commits ancestors. S-01 changed approval sources after w752 and its doc records approval group 113/0 and security group 64/0 after final changes. Fresh-worktree app-test rerun blocked by missing workspace node_modules. Remaining items are declared limits."
+    },
+    {
+      "id": "D01-9",
+      "status": "OPEN — owner decision required",
+      "note": "Residual boundaries: symmetric passphrase MAC/no host attestation; legacy-unkeyed indistinguishable and blocked; F4 classification of 124 remainders; fresh owner re-approval after restore without reconciliation UI/API. Not accepted by this record."
+    },
+    {
+      "id": "D01-10",
+      "status": "RECORDED by this change",
+      "note": "Delivery register addendum 2026-12-25; CP-2026-12-25-357; closure package; this evidence JSON. Frozen ledger 580ab2c7 not rewritten."
+    },
+    {
+      "id": "D01-11",
+      "status": "OPEN — not fabricated",
+      "note": "Exact sign-off line is in closure package section 7; founder decision register D-01 remains IN PROGRESS; this worker does not sign."
+    }
+  ],
+  "w581F2": {
+    "status": "ENGINEERING_VERIFIED_WITHIN_KEYED_BOUNDARY",
+    "keyedAuthenticity": "HKDF/HMAC-SHA256 covers report, receipt tip, runtime manifest and account evidence; raw ok requires authenticated===true; adapters/evaluator reject any authenticated!==true; correct passphrase passes with 0 blockers; no key persisted or echoed.",
+    "strictFailClosed": "keyed evidence without a key is key-required and blocked at raw/adapter/evaluator; stripped keyed claim is legacy-unkeyed and never a pass; fully consistent rewrite is refused by the keyed HMAC.",
+    "fixCommits": [
+      "ff666e9f0751ae8e5d0b38510f8f4de4cddb97ed",
+      "58cc08f396b1979243c7d31b958fe782b077562b"
+    ],
+    "independentAuditCommits": [
+      "93961471d37af37d4f48cd392e24df7ae592643c",
+      "c4753730f51186a5449d597d44c7e42c458c77f3"
+    ],
+    "testsInFocusedRun": {
+      "files": 4,
+      "tests": 15,
+      "pass": 15,
+      "fail": 0,
+      "skipped": 0
+    }
+  },
+  "w581F4": {
+    "status": "ENGINEERING_VERIFIED_WITHIN_CLASSIFIED_SCOPE",
+    "hardeningTables": 39,
+    "durableJobCollections": 12,
+    "classRRemainders": 0,
+    "classifiedRemainders": {
+      "total": 124,
+      "H": 51,
+      "P": 42,
+      "C": 22,
+      "I": 5,
+      "A": 3,
+      "F": 1
+    },
+    "goalApprovals": "append-only triggers intact; not in either policy list; PRAGMA user_version restore epoch ignores all pre-restore approvals for any goal state until a fresh explicit owner approval; negative/out-of-range/corrupt epoch fails closed in both readers; second restore raises epoch monotonically; failed COMMIT rolls back.",
+    "fixCommits": [
+      "03c7fb8856066bf62e4e47fec333b5cc29fd9780",
+      "cd2a2214cbafd86343b6961a101d24a160959668",
+      "ab6251287c9256b294c07398385bf1ab735baa7e",
+      "f8b8248710e18b3537cb6e81a5a53ba475f853c3",
+      "8093483971b254a3d48a6d77e2b9ca4815f54bac",
+      "a726ad21cfa72340e4664d3567426e44ab0c71ca",
+      "415019289c090ab4d2e38cb8fbb94ddff03dde6b",
+      "39aa3a0941c4fb4157afa8c0875648047cb7228c"
+    ],
+    "independentAuditCommits": [
+      "85ca759daf72d67547eac65c60d317a62dff0f57",
+      "75bca7a35adc3a02f47ae6354fcbe2f927372c57",
+      "014c65eccd00be1279f53e3bd8eb5f9e6ac84b2a",
+      "3a5974b31f7ab8951eb6f61b23d558775a9101e2",
+      "8121d2ed032c275fcbdc45317a1a873d594e696a",
+      "c137aecf835a9e19cf04bae53d5d60b5cd74fd89",
+      "035a6edd033ebb800dcbb95e879d46b299be6739"
+    ],
+    "testsInFocusedRun": {
+      "files": 6,
+      "tests": 19,
+      "pass": 19,
+      "fail": 0,
+      "skipped": 0
+    }
+  },
+  "f1ToF6": {
+    "status": "INCLUDED_AT_HEAD",
+    "fixCommits": [
+      "fe513cf87db975bb548ec04ac3c336382b950ebf",
+      "f94d7265a0d3d47f9635c19b4c4c5b5d98aa8cab",
+      "6e974e4e695d090426b0dd2e1443f68af4bd3ff2",
+      "95cc6838a5d21436cca1c880e0bf0f54d6f39ede"
+    ],
+    "markersAtHead": {
+      "F1": "apps/local-runtime/src/scheduleExecutor.js:492 approvalExpiredCancelled (stale-cancel path ~501)",
+      "F2": "apps/local-runtime/src/missionControlUseCases.js:458 approval/owner-only",
+      "F3": "3x 'unapproved external_write' in apps/local-runtime/src/v3-client.js and docs/help/shall-help.v1.json",
+      "F4": "apps/local-runtime/src/scheduleExecutor.js:477 requires_approval===1 eligibility guard",
+      "F5": "apps/local-runtime/src/app.js:1099 recordApprovalContext wiring",
+      "F6": "packages/shall-product/src/schedules.js #requireOwner calls at 1183/1256/1277/1309/1346"
+    },
+    "postW752Change": "S-01 f18d665b (merge 70243e40) changed approval sources; S-02 babf51a0 (merge b8cc43f3) changed v3-client; no commit after 70243e40 touched approval sources.",
+    "recordedAfterFinalChanges": {
+      "approvalGroup": {
+        "pass": 113,
+        "fail": 0
+      },
+      "securityGroup": {
+        "pass": 64,
+        "fail": 0
+      },
+      "source": "docs/implementation/workstreams/v7-schedule-grid-run-approval.md section 7 (S-01 worker record; includes v7-schedule-run-now-approval, v10-w745-schedule-owner-authz, v10-r02-restore-reapproval)"
+    },
+    "w757Rerun": "not claimed; app-level suites failed at module load (ERR_MODULE_NOT_FOUND @shall/shall-marketplace imported from apps/local-runtime/src/marketplaceRoutes.js); missing workspace node_modules in fresh worktree"
+  },
+  "ancestry": {
+    "allCheckedAreAncestorsOfHead": true,
+    "checked": [
+      {
+        "commit": "ff666e9f0751ae8e5d0b38510f8f4de4cddb97ed",
+        "short": "ff666e9f",
+        "role": "F2_keyed"
+      },
+      {
+        "commit": "93961471d37af37d4f48cd392e24df7ae592643c",
+        "short": "93961471",
+        "role": "F2_keyed_audit"
+      },
+      {
+        "commit": "58cc08f396b1979243c7d31b958fe782b077562b",
+        "short": "58cc08f3",
+        "role": "F2_strict"
+      },
+      {
+        "commit": "c4753730f51186a5449d597d44c7e42c458c77f3",
+        "short": "c4753730",
+        "role": "F2_strict_audit"
+      },
+      {
+        "commit": "03c7fb8856066bf62e4e47fec333b5cc29fd9780",
+        "short": "03c7fb88",
+        "role": "F4_preview"
+      },
+      {
+        "commit": "cd2a2214cbafd86343b6961a101d24a160959668",
+        "short": "cd2a2214",
+        "role": "F4_remaining"
+      },
+      {
+        "commit": "ab6251287c9256b294c07398385bf1ab735baa7e",
+        "short": "ab625128",
+        "role": "F4_audit_f1_f3"
+      },
+      {
+        "commit": "f8b8248710e18b3537cb6e81a5a53ba475f853c3",
+        "short": "f8b82487",
+        "role": "F4_proactive_failsafe"
+      },
+      {
+        "commit": "85ca759daf72d67547eac65c60d317a62dff0f57",
+        "short": "85ca759d",
+        "role": "F4_preview_audit"
+      },
+      {
+        "commit": "75bca7a35adc3a02f47ae6354fcbe2f927372c57",
+        "short": "75bca7a3",
+        "role": "F4_remaining_audit"
+      },
+      {
+        "commit": "014c65eccd00be1279f53e3bd8eb5f9e6ac84b2a",
+        "short": "014c65ec",
+        "role": "F4_proactive_audit"
+      },
+      {
+        "commit": "8093483971b254a3d48a6d77e2b9ca4815f54bac",
+        "short": "80934839",
+        "role": "F4_residual"
+      },
+      {
+        "commit": "a726ad21cfa72340e4664d3567426e44ab0c71ca",
+        "short": "a726ad21",
+        "role": "F4_residual_followup"
+      },
+      {
+        "commit": "415019289c090ab4d2e38cb8fbb94ddff03dde6b",
+        "short": "41501928",
+        "role": "F4_epoch"
+      },
+      {
+        "commit": "39aa3a0941c4fb4157afa8c0875648047cb7228c",
+        "short": "39aa3a09",
+        "role": "F4_epoch_corrupt_failclosed"
+      },
+      {
+        "commit": "3a5974b31f7ab8951eb6f61b23d558775a9101e2",
+        "short": "3a5974b3",
+        "role": "F4_residual_audit"
+      },
+      {
+        "commit": "8121d2ed032c275fcbdc45317a1a873d594e696a",
+        "short": "8121d2ed",
+        "role": "F4_residual_reaudit"
+      },
+      {
+        "commit": "c137aecf835a9e19cf04bae53d5d60b5cd74fd89",
+        "short": "c137aecf",
+        "role": "F4_epoch_audit"
+      },
+      {
+        "commit": "035a6edd033ebb800dcbb95e879d46b299be6739",
+        "short": "035a6edd",
+        "role": "F4_epoch_audit_w697"
+      },
+      {
+        "commit": "fe513cf87db975bb548ec04ac3c336382b950ebf",
+        "short": "fe513cf8",
+        "role": "F1_F5_fix_1"
+      },
+      {
+        "commit": "f94d7265a0d3d47f9635c19b4c4c5b5d98aa8cab",
+        "short": "f94d7265",
+        "role": "F1_F5_fix_2"
+      },
+      {
+        "commit": "6e974e4e695d090426b0dd2e1443f68af4bd3ff2",
+        "short": "6e974e4e",
+        "role": "F6_fix_1"
+      },
+      {
+        "commit": "95cc6838a5d21436cca1c880e0bf0f54d6f39ede",
+        "short": "95cc6838",
+        "role": "F6_fix_2"
+      },
+      {
+        "commit": "278b2ef629b4f62c6beb41928968883393c78848",
+        "short": "278b2ef6",
+        "role": "F1_F5_merge"
+      },
+      {
+        "commit": "73515bc75329efc807bdadfa374ab85cc51bb6ee",
+        "short": "73515bc7",
+        "role": "F6_merge"
+      },
+      {
+        "commit": "e2774f6c189b474c29b6a71986d3115e51f87e6e",
+        "short": "e2774f6c",
+        "role": "w752_verification_doc"
+      },
+      {
+        "commit": "f18d665bc13404c88d654dc9b4b9746b63842a6c",
+        "short": "f18d665b",
+        "role": "S01_grid_approval"
+      },
+      {
+        "commit": "70243e404b29a8940c1f4b06876b0647988e6ccd",
+        "short": "70243e40",
+        "role": "S01_merge"
+      },
+      {
+        "commit": "babf51a0a764ae6abf5b652774275f02ae0888fc",
+        "short": "babf51a0",
+        "role": "S02_approval_ui"
+      },
+      {
+        "commit": "b8cc43f3fbcc880cc2b5ace192652143a65b2e16",
+        "short": "b8cc43f3",
+        "role": "S02_merge"
+      }
+    ]
+  },
+  "w581ScopeUnchangedSince": {
+    "commit": "39aa3a0941c4fb4157afa8c0875648047cb7228c",
+    "diffNameOnlyOutputEmpty": true,
+    "files": [
+      {
+        "path": "apps/local-runtime/src/isolatedRestoreService.js",
+        "sha256": "aac83db461b0fbfe33139dd3e49cfa51e6850c57c8ede40cc90a1f34e12a5eb3"
+      },
+      {
+        "path": "apps/local-runtime/src/restoreEvidenceAdapter.js",
+        "sha256": "bf40fb572f1b329d340004ca6b9a0262b76faf0feae7fcade3d3270aa684de3e"
+      },
+      {
+        "path": "apps/local-runtime/src/v7RestoreWiring.js",
+        "sha256": "295aa646c5a05c67fb19baba0693851d65ae195431b3b2b6a294685cf894e710"
+      },
+      {
+        "path": "packages/shall-product/src/goals.js",
+        "sha256": "338f741290345ba4281c68300cb28b30a60e300d94c996a691a2e4e6ba862991"
+      },
+      {
+        "path": "packages/shall-product/src/restoreDrill.js",
+        "sha256": "f446585e52b1a650fdae5a5e094c62fe4bedcd18c04bf18c6660ebd2f4274317"
+      }
+    ]
+  },
+  "staticCountsAtHead": {
+    "isolatedRestoreHardeningTables": 39,
+    "restoreDrillHardeningTables": 39,
+    "bothListsUnique": true,
+    "listsEqualInOrder": true,
+    "isolatedRestoreDurableJobCollections": 12,
+    "goalApprovalsInEitherPolicyList": false,
+    "classificationAppendixRows": 124,
+    "classification": {
+      "H": 51,
+      "P": 42,
+      "C": 22,
+      "I": 5,
+      "A": 3,
+      "F": 1,
+      "R": 0
+    }
+  },
+  "testsRun": {
+    "by": "w757-acceptance-register",
+    "node": "v24.15.0",
+    "when": "2026-12-25T18:33:12+04:00",
+    "commands": [
+      "node --test <9 files: f2 keyed/strict + f4 preview/remaining/residual + residual independent audit + restore-reapproval>",
+      "node --test apps/local-runtime/test/v10-r02-w581-f4-independent-audit.test.js apps/local-runtime/test/v10-r02-w581-f4-remain-independent-audit.test.js"
+    ],
+    "files": 11,
+    "tests": 37,
+    "pass": 37,
+    "fail": 0,
+    "skipped": 0,
+    "todo": 0,
+    "runs": [
+      {
+        "tests": 33,
+        "pass": 33,
+        "fail": 0,
+        "skipped": 0,
+        "durationMs": 5628.337708
+      },
+      {
+        "tests": 4,
+        "pass": 4,
+        "fail": 0,
+        "skipped": 0,
+        "durationMs": 2385.263292
+      }
+    ]
+  },
+  "testsNotRun": {
+    "files": [
+      "apps/local-runtime/test/v7-schedule-run-now-approval.test.js",
+      "apps/local-runtime/test/v10-w745-schedule-owner-authz.test.js"
+    ],
+    "error": "ERR_MODULE_NOT_FOUND: Cannot find package '@shall/shall-marketplace' imported from apps/local-runtime/src/marketplaceRoutes.js",
+    "reason": "fresh worktree has no workspace node_modules; npm ci --offline previously failed ENOTCACHED (same as w752). Environment gap, not a product failure; no pass/fail claimed from this attempt."
+  },
+  "l4Evidence": {
+    "lastRecorded": {
+      "commit": "1e87ea34209ec01ed5470bbb586fbc1c61597ed2",
+      "tests": 6120,
+      "pass": 5950,
+      "fail": 0,
+      "skipped": 170,
+      "durationMs": 559595,
+      "result": "PASSED (verified)",
+      "environment": "Linux container local L4"
+    },
+    "atHead": "NOT_RUN — no L4 record for 778aec58 at this writing",
+    "note": "last L4 predates HEAD and the S-01/S-02 merges; Lead must run a batched local L4 on the integrated HEAD before calling D-01 closure final"
+  },
+  "residualBoundaries": [
+    {
+      "id": "D01-9-R1",
+      "area": "F2 symmetric MAC",
+      "limit": "Symmetric HKDF/HMAC from the owner backup passphrase: a passphrase holder can recompute a tag after a report-only lie and evaluate pass; no host/OS attestation, hardware key or non-repudiation; key stays in memory only.",
+      "disposition": "OPEN — owner decision required",
+      "acceptedByThisRecord": false
+    },
+    {
+      "id": "D01-9-R2",
+      "area": "F2 legacy",
+      "limit": "A stripped keyed claim and genuine historical no-key evidence are indistinguishable to a no-key verifier; both are legacy-unkeyed and blocked.",
+      "disposition": "OPEN — owner decision required",
+      "acceptedByThisRecord": false
+    },
+    {
+      "id": "D01-9-R3",
+      "area": "F4 goal_approvals",
+      "limit": "Append-only history is never rewritten; pre-restore approvals block restoreDrill as goal_approvals_pending_owner_reconciliation until a fresh explicit owner approval; no reconciliation UI/API; restoreFullDatabaseBackup still produces the target and callers ignoring the drill get no pass claim.",
+      "disposition": "OPEN — owner decision required",
+      "acceptedByThisRecord": false
+    },
+    {
+      "id": "D01-9-R4",
+      "area": "F4 classification",
+      "limit": "124 remainders classified, not hardened: H 51, P 42, C 22, I 5, A 3, F 1; sentinels are never-matching strings, not cryptographic guarantees; entitlements stay visible with owned:false; getPlanFeature can show a label while allowed:false; explicit owner resumeStop can in principle restore a prior agent status.",
+      "disposition": "OPEN — owner decision required",
+      "acceptedByThisRecord": false
+    },
+    {
+      "id": "D01-9-R5",
+      "area": "test boundary",
+      "limit": "Focused synthetic temp-fixture proof only; no full macOS suite, browser/Chromium, Keychain or live data; last L4 1e87ea34 predates HEAD; no L4 at HEAD; app-level approval tests could not load in fresh worktree.",
+      "disposition": "CONDITIONAL — Lead local L4 at HEAD",
+      "acceptedByThisRecord": false
+    }
+  ],
+  "signOff": {
+    "D01-9": "OPEN — owner decision required",
+    "D01-10": "RECORDED by this change",
+    "D01-11": "OPEN — not fabricated",
+    "requiredLine": "D-01 W581-F2/F4 — [ACCEPT / REJECT: reason] conditional engineering closure at integrated HEAD 778aec5816a60981e25d26f58a94c6975040662b, including residual-boundary disposition D01-9 [ACCEPT / REJECT: reason]. This is conditional engineering acceptance only — not human UX acceptance, not R02/C4 qualification, and not a commercial release; reviewed/releaseReady remain unchanged (releaseReady:false). Signed: [name / role], [YYYY-MM-DD HH:MM GST].",
+    "signatureFilled": false
+  },
+  "staleEvidenceForLead": {
+    "pinsOrR01RefreshedAfterS01S02": false,
+    "current": {
+      "appJs": {
+        "lines": 16374,
+        "bytes": 1015229,
+        "sha256": "2cc09eb143dde2207127ff8e0b583256a08b9ee3351243cdaf70ef5309dd8bf8"
+      },
+      "v3ClientJs": {
+        "lines": 34805,
+        "bytes": 2937681,
+        "sha256": "5c9922ddaea6bf157f2fa2a4937bedc7127ec41a896be815c12004604b6eaa55"
+      },
+      "helpSource": {
+        "lines": 12239,
+        "bytes": 624421,
+        "sha256": "0258c2a914bdf58a02e901e68b3069e568ca211ffe961d13bb095198418cff7f"
+      }
+    },
+    "stalePinExpectations": {
+      "oldAppJsSha256": {
+        "value": "34654e5c64dcc9337c3b21d12dd22564c92b0c44295ed820cb748a7497f595ea",
+        "referencingTestFiles": 6
+      },
+      "oldV3ClientSha256": {
+        "value": "51a6a020a2ecd9c6c66cfbd62faa43c5aefcf007ee3ee336ab1fe5730bc262bf",
+        "referencingTestFiles": 6
+      },
+      "oldHelpSha256": {
+        "value": "5f889b46016038dfd47dfd34f99262653845ce31763bd0e09534fb264ad811e0",
+        "referencingTestFiles": 7
+      }
+    },
+    "r01Manifest": {
+      "path": "reports/evidence/v10-r01-real-source-manifest-2026-12-23.json",
+      "generatedAt": "2026-12-25T12:37:50Z",
+      "candidate": "v10-r01-source-checkout-c1ae2ddffba2",
+      "digest": "sha256:e0a5fbf4325256f36930bd77cf4a103bf335b2b1fc2ea6d3ef23e88f26f67ebc",
+      "valid": false,
+      "gateStatus": "blocked",
+      "releaseReady": false,
+      "errors": 5,
+      "pending": 3,
+      "info": 0,
+      "blocks": 8,
+      "blockCodes": 6,
+      "includedFileCount": 2257,
+      "includedTotalBytes": 70890757,
+      "note": "predates HEAD; refresh needed after local L4; blocked either way"
+    }
+  },
+  "nonD01FindingsAtHead": {
+    "brandGuard": {
+      "command": "node scripts/branding/check-legacy-branding.mjs --json",
+      "exitCode": 1,
+      "atCleanHeadBeforeW757Edits": {
+        "filesListed": 3672,
+        "filesScanned": 2596,
+        "findings": 3951,
+        "allowlisted": 3926,
+        "unallowed": 25,
+        "filesWithUnallowedFindings": 9
+      },
+      "same25UnallowedAfterW757DocsStaged": true,
+      "newFindingsFromW757Files": 0,
+      "unallowedPaths": [
+        "docs/implementation/L4_SKIPPED_TEST_CLASSIFICATION_2026-12-25.md",
+        "docs/implementation/MACOS_NATIVE_SKIPPED_TEST_LANE_2026-12-25.md",
+        "docs/implementation/workstreams/d03-operational-observation-start.md",
+        "reports/evidence/d03-operational-observation-baseline-2026-12-25.json",
+        "reports/evidence/l4-skipped-test-classification-2026-12-25.json",
+        "reports/evidence/worktree-hygiene-2026-12-25.json",
+        "reports/evidence/worktree-hygiene-plan-2026-12-25.json",
+        "reports/help-review-prep-2026-12-25.md",
+        "scripts/local/operational-observation.mjs"
+      ],
+      "note": "introduced by post-4bb6d9cb merges; w752 at 4bb6d9cb had 0 unallowed; not fixed by w757 (outside D-01 docs scope); Lead/owner decision needed",
+      "finalStagedTree": {
+        "filesListed": 3674,
+        "filesScanned": 2598,
+        "findings": 3951,
+        "allowlisted": 3926,
+        "unallowed": 25,
+        "filesWithUnallowedFindings": 9
+      }
+    },
+    "secretScan": {
+      "command": "node scripts/secret-scan.mjs",
+      "exitCode": 0,
+      "result": "passed: 2596 tracked text files, 0 findings (current tree only; final staged tree)"
+    }
+  },
+  "releaseStatusUnchanged": {
+    "releaseReady": false,
+    "gateStatus": "blocked",
+    "r01Valid": false,
+    "commercialRelease": "NO-GO",
+    "humanUxAcceptance": "not performed / not claimed",
+    "reviewed": false,
+    "helpHumanReview": "reviewed:false — unchanged",
+    "note": "this record never sets releaseReady:true and claims no L5/commercial release"
+  },
+  "boundary": "docs/evidence only; no product, test, pin or R01 change; local only; no push/PR/fetch/gh/network/Kiorly/credentials/Keychain/live/model; no human UX acceptance.",
+  "documents": {
+    "closurePackage": "docs/implementation/D01_W581_F2_F4_ENGINEERING_CLOSURE_2026-12-25.md",
+    "deliveryRegisterAddendum": "docs/implementation/DELIVERY_REVIEW_ACCEPTANCE_REGISTER.md",
+    "checkpointEntry": "docs/implementation/CURRENT_CHECKPOINT.md (CP-2026-12-25-357; CP-2026-12-25-356 prose digest correction)",
+    "evidenceJson": "reports/evidence/d01-w581-f2-f4-engineering-closure-2026-12-25.json",
+    "w752Report": "docs/implementation/STEER_ACCEPTANCE_REBRAND_NATIVE_STATUS_2026-12-25.md",
+    "frozenLedger": "docs/implementation/HIGH_FINDINGS_REMEDIATION_LEDGER.md"
+  }
+}
