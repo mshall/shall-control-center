@@ -647,6 +647,8 @@ const state = {
   approvalsStale: false, approvalsLoadedAt: null, approvalsStatus: 'all', approvalsQuery: '',
   approvalsWorkspace: 'all', approvalsScope: 'all', approvalsTimer: null, approvalsSeq: 0,
   approvalsBusy: null, approvalsDetailId: null, approvalsConfirm: null, approvalsDecisionError: null,
+  approvalsRevokeConfirm: null, approvalsRevokeError: null, approvalsDetailError: '',
+  approvalsGridHistory: {},
   agents: [], plugins: [], artifacts: [], devices: [], remotePair: null,
   pendingFiles: [], draftTimer: null, progressDetailLoading: new Set(),
   projectRuns: [], queueItems: [], queueCounts: { running: 0, queued: 0, waiting: 0 }, queueOpen: true,
@@ -7058,6 +7060,9 @@ function normalizeApprovalRow(raw) {
     return null;
   };
   const revision = raw.revision;
+  const rawBinding = raw.binding && typeof raw.binding === 'object' && !Array.isArray(raw.binding) ? raw.binding : null;
+  const attemptRaw = rawBinding && rawBinding.attempt !== undefined ? rawBinding.attempt : raw.attempt;
+  const attempt = Number.isInteger(attemptRaw) ? attemptRaw : null;
   return {
     id,
     kind: pick(raw.kind, raw.operation) || 'approval',
@@ -7086,6 +7091,9 @@ function normalizeApprovalRow(raw) {
     scheduleId: pick(raw.scheduleId),
     revision: typeof revision === 'number' || typeof revision === 'string' ? revision : null,
     criterionHash: pick(raw.criterionHash),
+    runId: pick(rawBinding && rawBinding.runId, raw.runId),
+    occurrenceId: pick(rawBinding && rawBinding.occurrenceId, raw.occurrenceId),
+    attempt,
     expiredFlag: raw.expired === true,
   };
 }
@@ -7108,6 +7116,92 @@ function approvalDecisionGateReason(row, now = Date.now()) {
     return `No decision is offered: ${approvalSafeText(row.decisionBlockedReason || 'the runtime did not report this row as decidable for this account', 500)}.`;
   }
   return '';
+}
+function approvalIsScheduleApprovalId(value) {
+  return typeof value === 'string' && /^ap_[0-9a-f]{16}$/.test(value);
+}
+function approvalViewerMayActAsOwner(row) {
+  if (!ownerOnlyUiAllowed()) return false;
+  const a = state.auth || {};
+  if (a.phase === 'signed_in' && a.user) {
+    if (a.user.isInstanceOwner === false) return false;
+    const ids = [a.user.id, a.user.userId, a.user.accountId].filter((value) => typeof value === 'string' && value);
+    if (ids.length) return Boolean(row && row.requestedBy && ids.includes(String(row.requestedBy)));
+    return a.user.isInstanceOwner === true;
+  }
+  return true;
+}
+// A grid-run approval is a schedule.run_now approval whose additive approval
+// context records the exact run binding. Manual run-now approvals have the same
+// kind but no run id and never get the per-run revoke action.
+function approvalGridContext(row) {
+  return Boolean(row) && row.kind === 'schedule.run_now' && /scheduled run approval/i.test(String(row.operationDetail || ''));
+}
+function approvalGridBinding(row) {
+  if (!row || row.kind !== 'schedule.run_now') return null;
+  const scheduleId = approvalPrimitiveText(row.scheduleId);
+  const runId = approvalPrimitiveText(row.runId);
+  if (!scheduleId || !runId) return null;
+  const detail = String(row.operationDetail || '');
+  const detailSaysGrid = /scheduled run approval/i.test(detail);
+  const hasRunShape = Boolean(approvalPrimitiveText(row.occurrenceId)) && Number.isInteger(row.attempt);
+  if (!detailSaysGrid && !hasRunShape) return null;
+  return {
+    scheduleId,
+    runId,
+    occurrenceId: approvalPrimitiveText(row.occurrenceId) || null,
+    attempt: Number.isInteger(row.attempt) ? row.attempt : null,
+  };
+}
+function approvalGridHistoryEntry(scheduleId) {
+  if (!v7IsRecord(state.approvalsGridHistory)) state.approvalsGridHistory = {};
+  const key = String(scheduleId || '');
+  if (!key) return null;
+  const store = state.approvalsGridHistory;
+  if (!v7IsRecord(store[key])) store[key] = { loading: false, loaded: false, loadedAt: null, data: null, error: null, seq: 0 };
+  return store[key];
+}
+function approvalGridUsage(row) {
+  const binding = approvalGridBinding(row);
+  if (!binding) return { state: 'not-grid' };
+  if (!approvalIsScheduleApprovalId(row.id)) return { state: 'unavailable', reason: 'This approval id is not a schedule approval id; revoke is not offered.' };
+  const entry = state.approvalsGridHistory && v7IsRecord(state.approvalsGridHistory[binding.scheduleId])
+    ? state.approvalsGridHistory[binding.scheduleId] : null;
+  if (!entry) return { state: 'loading' };
+  if (entry.loading) return { state: 'loading' };
+  if (entry.error) return { state: 'error', message: approvalSafeText(entry.error.message || 'Schedule history could not be read.', 500) };
+  if (!entry.data) return { state: 'loading' };
+  const events = Array.isArray(entry.data.events) ? entry.data.events.filter(v7IsRecord) : [];
+  const matches = events.filter((event) => {
+    const detail = event && v7IsRecord(event.detail) ? event.detail : null;
+    if (!detail || detail.approvalId !== row.id) return false;
+    if (row.runId && event.runId && event.runId !== row.runId) return false;
+    return true;
+  });
+  if (matches.some((event) => event.type === 'run_now_approval_consumed')) return { state: 'consumed' };
+  if (matches.some((event) => event.type === 'run_approval_revoked')) return { state: 'revoked' };
+  return { state: 'unconsumed' };
+}
+function approvalGridRevokeGate(row, now = Date.now()) {
+  const binding = approvalGridBinding(row);
+  if (!binding) {
+    if (approvalGridContext(row)) return { ok: false, reason: 'The schedule/run binding is not recorded; revoke is not offered for this approval.' };
+    return { ok: false, reason: '' };
+  }
+  const status = String(row.status || '').toLowerCase();
+  if (status === 'invalidated') return { ok: false, reason: 'This approval is invalidated — revoke is not offered.' };
+  if (status === 'rejected' || status === 'expired') return { ok: false, reason: `This approval is ${status} — revoke is not offered.` };
+  if (status !== 'pending' && status !== 'approved') return { ok: false, reason: `This approval is ${status || 'unknown'} — revoke is not offered.` };
+  if (status === 'pending' && approvalEffectiveStatus(row, now) !== 'pending') return { ok: false, reason: 'Expired — no revoke is offered.' };
+  if (!approvalViewerMayActAsOwner(row)) return { ok: false, reason: 'Owner-only: only the schedule owner can revoke this approval.' };
+  if (!approvalIsScheduleApprovalId(row.id)) return { ok: false, reason: 'This approval id is not a schedule approval id — revoke is not offered.' };
+  const usage = approvalGridUsage(row);
+  if (usage.state === 'loading') return { ok: false, pending: true, reason: 'Checking schedule history to confirm this approval was not consumed…' };
+  if (usage.state === 'error') return { ok: false, reason: `Could not verify whether this approval was consumed: ${usage.message}. Revoke is not offered until the check succeeds.` };
+  if (usage.state === 'consumed') return { ok: false, reason: 'Consumed — this approval was already used by its run and cannot be revoked.' };
+  if (usage.state === 'revoked') return { ok: false, reason: 'Already revoked — revoke is not offered.' };
+  if (usage.state !== 'unconsumed') return { ok: false, reason: usage.reason || 'Revoke is not offered for this approval.' };
+  return { ok: true, reason: '' };
 }
 function approvalWorkspaceKey(row) {
   const explicit = row?.workspaceId || (row?.scope === 'workspace' ? row.scopeId : '') || '';
@@ -7155,6 +7249,7 @@ function approvalSearchHaystack(row) {
     row.id, row.kind, row.scope, row.scopeId, row.status,
     row.operationDetail, row.impact, row.cost, row.alternatives, row.rollback, row.environment,
     row.requestedBy, row.decidedBy, row.workspaceId, row.goalId, row.stepId, row.scheduleId,
+    row.runId, row.occurrenceId, row.attempt,
     row.criterionHash, row.payloadHash, row.decisionBlockedReason,
   ].map((value) => approvalRedactText(value)).join(' ').toLowerCase();
 }
@@ -7343,11 +7438,34 @@ function approvalDecisionSectionHtml(row, now) {
   </section>`;
 }
 
+function approvalGridRevokeSectionHtml(row, now) {
+  const binding = approvalGridBinding(row);
+  if (!binding && !approvalGridContext(row)) return '';
+  const gate = approvalGridRevokeGate(row, now);
+  const usage = approvalGridUsage(row);
+  let body;
+  if (gate.ok) {
+    body = `<p class="muted small" data-approval-grid-unconsumed="1">This approval is bound to one queued schedule run and the schedule history does not report it as consumed. Revoking moves it to the inert invalidated status; it does not cancel the queued run or execute anything.</p>
+      <div class="form-actions"><button type="button" class="btn danger" data-approval-revoke-open="${esc(row.id)}">Revoke approval…</button></div>`;
+  } else if (gate.pending || usage.state === 'error') {
+    body = `<p class="muted small" data-approval-grid-check="1" role="status">${esc(gate.reason)}</p>
+      ${usage.state === 'error' ? `<div class="form-actions"><button type="button" class="btn small" data-approval-grid-recheck="${esc(row.id)}">Check schedule history again</button></div>` : ''}`;
+  } else {
+    body = `<p class="muted small" data-approval-grid-revoke-blocked="1">${esc(gate.reason || 'Revoke is not offered for this approval.')}</p>`;
+  }
+  return `<section class="v3-ap-section v3-ap-revoke" aria-labelledby="v3-approvals-revoke-title" data-approval-revoke-section="${esc(row.id)}">
+    <h3 id="v3-approvals-revoke-title">Revoke scheduled run approval</h3>
+    ${body}
+    <p class="muted small">The backend re-checks ownership, the exact schedule/run binding, approval status and consumption when you submit.</p>
+  </section>`;
+}
+
 function approvalDetailHtml(row, { error = '' } = {}) {
   const now = Date.now();
   const status = approvalEffectiveStatus(row, now);
   const digestOk = approvalValidDigest(row.payloadHash);
   const digestHtml = digestOk ? `<code data-approval-digest="1">${esc(row.payloadHash)}</code>` : 'not recorded';
+  const gridBinding = approvalGridBinding(row);
   const bindingParts = [];
   if (row.goalId) bindingParts.push(`goal ${esc(approvalSafeText(row.goalId, 160))}`);
   if (row.stepId) bindingParts.push(`step ${esc(approvalSafeText(row.stepId, 160))}`);
@@ -7398,6 +7516,7 @@ function approvalDetailHtml(row, { error = '' } = {}) {
           <dt>Decided at</dt><dd data-approval-field="decidedAt">${row.decidedAt ? approvalTimeHtml(row.decidedAt) : 'not recorded'}</dd>
           <dt>Payload sha256</dt><dd data-approval-field="digest">${digestHtml}</dd>
           <dt>Goal / step / schedule binding</dt><dd data-approval-field="binding">${bindingText}</dd>
+          ${gridBinding ? `<dt>Scheduled run binding</dt><dd data-approval-field="gridBinding">schedule <code>${esc(approvalSafeText(gridBinding.scheduleId, 160))}</code> · run <code>${esc(approvalSafeText(gridBinding.runId, 160))}</code> · occurrence <code>${esc(approvalSafeText(gridBinding.occurrenceId || 'not recorded', 160))}</code> · attempt ${gridBinding.attempt === null ? 'not recorded' : esc(String(gridBinding.attempt))}</dd>` : ''}
           <dt>Bound revision</dt><dd data-approval-field="revision">${row.revision !== null && row.revision !== undefined ? esc(String(row.revision)) : 'not recorded'}</dd>
           <dt>Criterion hash</dt><dd data-approval-field="criterionHash">${esc(approvalSafeText(row.criterionHash, 160) || 'not recorded')}</dd>
           <dt>Request context audit</dt><dd data-approval-field="contextRecorded">${row.contextRecorded ? 'recorded (approval.context)' : 'not recorded'}</dd>
@@ -7405,6 +7524,7 @@ function approvalDetailHtml(row, { error = '' } = {}) {
       </section>
       ${approvalTimelineHtml(row, status)}
       ${approvalDecisionSectionHtml(row, now)}
+      ${approvalGridRevokeSectionHtml(row, now)}
       <div class="form-actions">
         <button type="button" class="btn" id="v3-approval-detail-close" data-approval-close="1">Close</button>
       </div>
@@ -7437,6 +7557,34 @@ function approvalConfirmHtml(row, decision, reason, error) {
       <div class="form-actions">
         <button type="button" class="btn" data-approval-back="${esc(row.id)}">Back to details</button>
         <button type="button" class="btn ${decision === 'approved' ? 'primary' : 'danger'}" id="v3-approval-confirm-submit" data-approval-confirm-submit="1">Confirm ${decision === 'approved' ? 'approve' : 'reject'}</button>
+      </div>
+    </div>`;
+}
+
+function approvalRevokeConfirmHtml(row) {
+  const binding = approvalGridBinding(row);
+  if (!binding) return '';
+  const status = approvalEffectiveStatus(row, Date.now());
+  const digestOk = approvalValidDigest(row.payloadHash);
+  return `<h2 id="v3-modal-title">Revoke approval ${esc(approvalSafeText(row.id, 160))}?</h2>
+    <div class="v3-ap-confirm" data-approval-revoke-confirm="${esc(row.id)}" data-approval-revoke-id="${esc(row.id)}">
+      <p>Confirm this revocation against the live approval row. The runtime is the authority and may refuse if the approval was consumed, changed or is not revocable for this account.</p>
+      <div class="v3-ap-warning" role="note"><strong>This withdraws the owner approval.</strong> The approval moves to the inert invalidated status. It does not cancel the queued run or execute anything; the queued run remains subject to the runtime's normal approval requirements.</div>
+      <dl class="v7-dl">
+        <dt>Operation</dt><dd>${esc(approvalSafeText(row.operationDetail, 1000) || approvalSafeText(row.kind, 160))}</dd>
+        <dt>Kind / action</dt><dd><code>${esc(approvalSafeText(row.kind, 160))}</code></dd>
+        <dt>Exact scope</dt><dd><code>${esc(approvalScopeLabel(row))}</code></dd>
+        <dt>Status</dt><dd>${esc(APPROVAL_STATUS_LABEL[status] || approvalSafeText(status, 60))}</dd>
+        <dt>Schedule</dt><dd><code>${esc(approvalSafeText(binding.scheduleId, 160))}</code></dd>
+        <dt>Run</dt><dd><code>${esc(approvalSafeText(binding.runId, 160))}</code></dd>
+        <dt>Occurrence</dt><dd><code>${esc(approvalSafeText(binding.occurrenceId || 'not recorded', 160))}</code></dd>
+        <dt>Attempt</dt><dd>${binding.attempt === null ? 'not recorded' : esc(String(binding.attempt))}</dd>
+        <dt>Payload sha256</dt><dd>${digestOk ? `<code data-approval-digest="1">${esc(row.payloadHash)}</code>` : 'not recorded'}</dd>
+      </dl>
+      <p class="muted small">Submitting sends POST /api/v1/schedules/${esc(approvalSafeText(binding.scheduleId, 160))}/approval-revoke with exactly the runId and approvalId shown above. No actor or client-side authority is sent; the server derives the actor and re-checks ownership, binding, status and consumption.</p>
+      <div class="form-actions">
+        <button type="button" class="btn" data-approval-back="${esc(row.id)}">Back to details</button>
+        <button type="button" class="btn danger" id="v3-approval-revoke-submit" data-approval-revoke-submit="1">Confirm revoke approval</button>
       </div>
     </div>`;
 }
@@ -7475,12 +7623,13 @@ function renderApprovalsView({ preserveFocus = true } = {}) {
   }
   const errorBanner = state.approvalsError ? `<div class="card v3-ap-banner v3-ap-banner-error" role="alert" data-approval-error="1"><strong>Approvals could not be refreshed.</strong> ${esc(approvalSafeText(state.approvalsError, 500))}${state.approvalsStale ? ' Showing rows from the last successful read.' : ''}</div>` : '';
   const decisionErrorBanner = state.approvalsDecisionError ? `<div class="card v3-ap-banner v3-ap-banner-error" role="alert" data-approval-decision-error="1"><strong>Decision not recorded.</strong> ${esc(approvalSafeText(state.approvalsDecisionError, 500))}</div>` : '';
+  const revokeErrorBanner = state.approvalsRevokeError ? `<div class="card v3-ap-banner v3-ap-banner-error" role="alert" data-approval-revoke-error="1"><strong>Revoke not recorded.</strong> ${esc(approvalSafeText(state.approvalsRevokeError, 500))}</div>` : '';
   const noticeBanner = state.approvalsNotice ? `<div class="card v3-ap-banner" role="status" data-approval-notice="1">${esc(approvalSafeText(state.approvalsNotice, 500))}</div>` : '';
   const meta = `<p class="muted small v3-ap-meta" data-approval-meta="1" role="status" aria-live="polite">${state.approvalsLoading ? 'Refreshing approvals from the runtime…' : state.approvalsLoadedAt ? `Last updated ${esc(fmtTime(new Date(state.approvalsLoadedAt).toISOString()))}.` : 'Not loaded yet.'} Polls GET /api/v1/approvals every 15 seconds only while this view is open and the page is visible; polling stops when hidden or on unload.</p>`;
   const revokedNote = `<p class="muted small v3-ap-note" data-approval-revoked-note="1">Revoked is not a status returned by GET /api/v1/approvals. Recorded terminal statuses are approved, rejected, expired and invalidated; invalidated rows are shown as invalidated, never relabelled as revoked.</p>`;
   el.innerHTML = `<div class="view-inner wide v3-approvals" data-v3-approvals-view="1" aria-labelledby="v3-approvals-title">
     ${header}
-    ${errorBanner}${decisionErrorBanner}${noticeBanner}
+    ${errorBanner}${decisionErrorBanner}${revokeErrorBanner}${noticeBanner}
     ${approvalsSummaryHtml(rows, now, actionable)}
     ${meta}
     <div class="filters v3-ap-filters" role="group" aria-label="Approval status filters" data-approval-status-filters="1">${approvalStatusFiltersHtml(counts)}</div>
@@ -7505,6 +7654,10 @@ async function loadApprovalsView() {
   approvalsBindLiveUpdates();
   state.approvalsNotice = null;
   state.approvalsDecisionError = null;
+  state.approvalsRevokeError = null;
+  state.approvalsRevokeConfirm = null;
+  state.approvalsDetailError = '';
+  state.approvalsGridHistory = {};
   const el = $('#v3-view');
   if (el) el.innerHTML = `<div class="view-inner wide v3-approvals" data-v3-approvals-view="1"><div class="empty" role="status" aria-live="polite" data-approvals-loading="1"><h3>Loading approvals…</h3><p>Reading GET /api/v1/approvals from the authoritative runtime.</p></div></div>`;
   await loadApprovals({ reason: 'view' });
@@ -7639,6 +7792,64 @@ function refreshApprovalsFromUi() {
   return loadApprovals({ reason: 'manual' }).catch((error) => { toast(error.message || 'Could not refresh approvals.'); return false; });
 }
 
+function approvalRepaintDetailIfCurrent() {
+  const id = state.approvalsDetailId;
+  if (!id || state.approvalsConfirm || state.approvalsRevokeConfirm) return false;
+  if (!approvalModalOpen()) return false;
+  const row = approvalRowById(id);
+  if (!row) return false;
+  const box = $('#v3-modal-box');
+  if (!box) return false;
+  let activeId = null;
+  try {
+    const active = typeof document !== 'undefined' ? document.activeElement : null;
+    if (active && typeof active.id === 'string' && active.id) activeId = active.id;
+  } catch { /* focus restoration is best effort */ }
+  box.innerHTML = approvalDetailHtml(row, { error: state.approvalsDetailError || '' });
+  let target = null;
+  if (activeId) { try { target = typeof document.getElementById === 'function' ? document.getElementById(activeId) : null; } catch { target = null; } }
+  if (target && typeof target.focus === 'function') { try { target.focus({ preventScroll: true }); } catch { /* best effort */ } }
+  else if (typeof box.focus === 'function') { try { box.focus({ preventScroll: true }); } catch { /* best effort */ } }
+  return true;
+}
+async function approvalLoadGridHistory(scheduleId, { force = false } = {}) {
+  if (!authContentAllowed()) return false;
+  if (!ownerOnlyUiAllowed()) { approvalRepaintDetailIfCurrent(); return false; }
+  const key = String(scheduleId || '');
+  if (!key) return false;
+  const entry = approvalGridHistoryEntry(key);
+  if (!entry) return false;
+  if (entry.loading && !force) return false;
+  const seq = ++entry.seq;
+  entry.loading = true;
+  entry.error = null;
+  approvalRepaintDetailIfCurrent();
+  let ok = false;
+  try {
+    const data = await api(`${V7_SCHEDULES.list}/${encodeURIComponent(key)}/history`);
+    if (seq !== entry.seq) return false;
+    if (!authContentAllowed()) return false;
+    if (!v7SchedulesHistoryValid(data) || data.scheduleId !== key) {
+      entry.data = null;
+      entry.error = v7SchedulesShapeError('Schedule history');
+    } else {
+      entry.data = data;
+      entry.error = null;
+      entry.loaded = true;
+      entry.loadedAt = Date.now();
+      ok = true;
+    }
+  } catch (error) {
+    if (seq !== entry.seq) return false;
+    const mapped = v7SchedulesUiError(error, 'Schedule history');
+    entry.data = null;
+    entry.error = mapped;
+  } finally {
+    if (seq === entry.seq) entry.loading = false;
+  }
+  approvalRepaintDetailIfCurrent();
+  return ok;
+}
 function openApprovalDetail(id, { error = '' } = {}) {
   const row = approvalRowById(id);
   if (!row) {
@@ -7646,8 +7857,12 @@ function openApprovalDetail(id, { error = '' } = {}) {
     return false;
   }
   state.approvalsDetailId = id;
+  state.approvalsDetailError = error || '';
   state.approvalsConfirm = null;
-  openModal(approvalDetailHtml(row, { error }));
+  state.approvalsRevokeConfirm = null;
+  openModal(approvalDetailHtml(row, { error: state.approvalsDetailError }));
+  const grid = approvalGridBinding(row);
+  if (grid) approvalLoadGridHistory(grid.scheduleId, { force: true }).catch(() => false);
   return true;
 }
 function approvalReasonValue() {
@@ -7672,8 +7887,106 @@ function openApprovalConfirm(id, decision, reason = '') {
     return false;
   }
   state.approvalsConfirm = { id, decision, reason: text };
+  state.approvalsRevokeConfirm = null;
   openModal(approvalConfirmHtml(row, decision, text, ''));
   return true;
+}
+function openApprovalRevokeConfirm(id) {
+  const row = approvalRowById(id);
+  if (!row) { toast('That approval is not in the loaded list. Refresh and try again — nothing was sent.'); return false; }
+  const now = Date.now();
+  const binding = approvalGridBinding(row);
+  const gate = approvalGridRevokeGate(row, now);
+  if (!binding || !gate.ok) {
+    openApprovalDetail(id, { error: `${gate.reason || 'Revoke is not offered for this approval.'} Nothing was sent.` });
+    return false;
+  }
+  state.approvalsConfirm = null;
+  state.approvalsRevokeConfirm = { id, scheduleId: binding.scheduleId, runId: binding.runId };
+  state.approvalsRevokeError = null;
+  state.approvalsDetailError = '';
+  openModal(approvalRevokeConfirmHtml(row));
+  return true;
+}
+async function submitApprovalRevoke(id = '') {
+  if (state.approvalsBusy) return false;
+  const pending = state.approvalsRevokeConfirm;
+  const targetId = id || (pending && pending.id) || '';
+  if (!pending || pending.id !== targetId) {
+    toast('Open the revocation confirmation again — nothing was sent.');
+    return false;
+  }
+  const row = approvalRowById(targetId);
+  const binding = row ? approvalGridBinding(row) : null;
+  if (!row || !binding || binding.scheduleId !== pending.scheduleId || binding.runId !== pending.runId) {
+    state.approvalsRevokeConfirm = null;
+    closeModal();
+    state.approvalsRevokeError = 'That approval is not in the loaded list. Refresh and try again.';
+    toast(state.approvalsRevokeError);
+    await loadApprovals({ reason: 'after-revoke-missing', silent: true });
+    return false;
+  }
+  const gate = approvalGridRevokeGate(row, Date.now());
+  if (!gate.ok) {
+    state.approvalsRevokeConfirm = null;
+    openApprovalDetail(targetId, { error: `${gate.reason || 'Revoke is not offered for this approval.'} Nothing was sent; the list will refresh.` });
+    await loadApprovals({ reason: 'after-revoke-gate', silent: true });
+    if (state.view === 'approvals') {
+      renderApprovalsView({ preserveFocus: false });
+      if (approvalRowById(targetId)) openApprovalDetail(targetId, { error: `${gate.reason || 'Revoke is not offered for this approval.'} Nothing was sent; the list was re-read from the runtime.` });
+    }
+    return false;
+  }
+  state.approvalsBusy = `${targetId}:revoke`;
+  state.approvalsRevokeError = null;
+  state.approvalsDecisionError = null;
+  try {
+    const result = await post(`${V7_SCHEDULES.list}/${encodeURIComponent(binding.scheduleId)}/approval-revoke`, {
+      runId: binding.runId, approvalId: targetId,
+    });
+    if (!v7IsRecord(result) || typeof result.revoked !== 'boolean' || typeof result.status !== 'string') {
+      throw new Error('The runtime returned an unexpected approval revoke payload.');
+    }
+    const revoked = result.revoked === true;
+    state.approvalsNotice = revoked
+      ? `Revocation recorded for ${targetId}: status ${result.status}. Live state re-read from the runtime.`
+      : `No active approval was revoked for ${targetId} (status ${result.status || 'not reported'}); the runtime reported revoked:false. Live state re-read from the runtime.`;
+    state.approvalsRevokeError = null;
+    state.approvalsRevokeConfirm = null;
+    state.approvalsBusy = null;
+    closeModal();
+    const historyEntry = state.approvalsGridHistory && v7IsRecord(state.approvalsGridHistory[binding.scheduleId])
+      ? state.approvalsGridHistory[binding.scheduleId] : null;
+    if (historyEntry) { historyEntry.loaded = false; historyEntry.data = null; }
+    await loadApprovals({ reason: 'after-revoke' });
+    if (settingsSchedulesUi.historyId === binding.scheduleId) {
+      try { await loadSchedulesHistory(binding.scheduleId); } catch { /* schedule panel refresh is best effort */ }
+    }
+    if (state.view === 'approvals') {
+      try {
+        const target = typeof document !== 'undefined' && typeof document.getElementById === 'function' ? document.getElementById('v3-approval-open-' + targetId) : null;
+        if (target && typeof target.focus === 'function') target.focus({ preventScroll: true });
+        else { const heading = $('#v3-approvals-title'); if (heading && typeof heading.focus === 'function') heading.focus({ preventScroll: true }); }
+      } catch { /* best effort */ }
+    }
+    try { await refreshBadges(); } catch { /* badge refresh is best effort */ }
+    toast(revoked ? `Approval ${targetId} revoked.` : `Approval ${targetId} was not active; nothing changed.`);
+    return true;
+  } catch (error) {
+    const message = error && error.message ? String(error.message) : 'Approval revoke failed.';
+    state.approvalsRevokeError = message;
+    state.approvalsRevokeConfirm = null;
+    state.approvalsBusy = null;
+    await loadApprovals({ reason: 'after-revoke-error', silent: true });
+    if (state.view === 'approvals') {
+      renderApprovalsView({ preserveFocus: false });
+      if (approvalRowById(targetId)) openApprovalDetail(targetId, { error: `${message} Nothing was assumed; this list was re-read from the runtime.` });
+      else { closeModal(); toast(message); }
+    } else { closeModal(); toast(message); }
+    return false;
+  } finally {
+    state.approvalsBusy = null;
+  }
 }
 async function submitApprovalDecision(id, decision, reason = '') {
   if (state.approvalsBusy) return false;
@@ -7754,10 +8067,22 @@ function handleApprovalModalClick(t) {
     openApprovalConfirm(d.approvalId || state.approvalsDetailId, d.approvalDecide, approvalReasonValue());
     return true;
   }
+  if (d.approvalRevokeOpen) { openApprovalRevokeConfirm(d.approvalRevokeOpen); return true; }
+  if (d.approvalGridRecheck) {
+    const row = approvalRowById(d.approvalGridRecheck);
+    const grid = row ? approvalGridBinding(row) : null;
+    if (grid) approvalLoadGridHistory(grid.scheduleId, { force: true }).catch(() => false);
+    return true;
+  }
   if (d.approvalBack) { openApprovalDetail(d.approvalBack); return true; }
   if (d.approvalConfirmSubmit !== undefined) {
     const pending = state.approvalsConfirm;
     if (pending) submitApprovalDecision(pending.id, pending.decision, pending.reason).catch((error) => toast(error.message || 'Approval decision failed.'));
+    return true;
+  }
+  if (d.approvalRevokeSubmit !== undefined) {
+    const pending = state.approvalsRevokeConfirm;
+    if (pending) submitApprovalRevoke(pending.id).catch((error) => toast(error.message || 'Approval revoke failed.'));
     return true;
   }
   return false;
@@ -24931,6 +25256,10 @@ const V7_SCHEDULES = Object.freeze({
   list: '/api/v1/schedules',
   preview: '/api/v1/schedules/preview',
 });
+const V7_SCHEDULES_APPROVAL_HARD_BLOCKERS = Object.freeze([
+  'schedule_deleted', 'schedule_paused', 'schedule_expired', 'no_project_target', 'destination_archived', 'stop_control_barrier',
+]);
+const V7_SCHEDULES_MANUAL_OCCURRENCE_RE = /^occ_now_[0-9a-f]{32}$/;
 const V7_SCHEDULES_ACTION_SAFETY = Object.freeze(['safe', 'external_write']);
 const V7_SCHEDULES_OVERLAP_POLICIES = Object.freeze(['skip', 'queue', 'replace']);
 const V7_SCHEDULES_FAILURE_POLICIES = Object.freeze(['retry', 'pause', 'skip']);
@@ -24960,7 +25289,7 @@ const settingsSchedulesUi = {
   items: null, total: 0, listError: null,
   busy: null, actionError: null, actionNotice: null,
   includeDeleted: false,
-  historyId: null, history: {},
+  historyId: null, history: {}, delivery: {},
   preview: null, previewInput: null,
   editingId: null, editingRevision: null,
   form: v7SchedulesBlankForm(),
@@ -25124,6 +25453,112 @@ function v7SchedulesListHtml() {
   }
   return `${heading}<div class="v7-list" data-schedules-list="1">${items.map(v7SchedulesItemHtml).join('')}</div>`;
 }
+function v7SchedulesDeliveryEntry(id) {
+  const ui = settingsSchedulesUi;
+  if (!v7IsRecord(ui.delivery)) ui.delivery = {};
+  if (!v7IsRecord(ui.delivery[id])) ui.delivery[id] = { loading: false, loaded: false, loadedAt: null, data: null, error: null, seq: 0 };
+  return ui.delivery[id];
+}
+function v7SchedulesDeliveryValid(raw) {
+  if (!v7IsRecord(raw) || typeof raw.scheduleId !== 'string' || !raw.scheduleId) return false;
+  if (!v7IsRecord(raw.queuedRuns) || !Array.isArray(raw.queuedRuns.items)) return false;
+  if (raw.queuedRuns.items.some((item) => !v7IsRecord(item) || typeof item.runId !== 'string' || !item.runId
+    || typeof item.requiresApproval !== 'boolean'
+    || !Array.isArray(item.blockerCodes) || item.blockerCodes.some((code) => typeof code !== 'string'))) return false;
+  return true;
+}
+function v7SchedulesHistoryNeedsDelivery(data) {
+  const runs = data && Array.isArray(data.runs) ? data.runs : [];
+  return runs.some((run) => v7IsRecord(run) && run.status === 'queued' && run.requiresApproval === true);
+}
+function v7SchedulesOwnerMayAct(item) {
+  if (!ownerOnlyUiAllowed()) return false;
+  const a = state.auth || {};
+  if (a.phase === 'signed_in' && a.user) {
+    if (a.user.isInstanceOwner === false) return false;
+    const ids = [a.user.id, a.user.userId, a.user.accountId].filter((value) => typeof value === 'string' && value);
+    if (ids.length) return Boolean(item && typeof item.ownerUserId === 'string' && ids.includes(item.ownerUserId));
+    return a.user.isInstanceOwner === true;
+  }
+  return true;
+}
+function v7SchedulesRunApprovalCandidate(item, run) {
+  if (!item || item.status !== 'active') return false;
+  if (!run || run.status !== 'queued' || run.requiresApproval !== true) return false;
+  if (typeof run.id !== 'string' || !run.id) return false;
+  if (typeof run.occurrenceId === 'string' && V7_SCHEDULES_MANUAL_OCCURRENCE_RE.test(run.occurrenceId)) return false;
+  return true;
+}
+function v7SchedulesRunApprovalGate(scheduleId, item, run) {
+  if (!v7SchedulesRunApprovalCandidate(item, run)) return { show: false, ok: false, reason: '' };
+  if (!v7SchedulesOwnerMayAct(item)) {
+    return { show: true, ok: false, reason: 'Only the schedule owner can request approval for this run; no owner action is offered for this account.' };
+  }
+  const ui = settingsSchedulesUi;
+  const entry = v7IsRecord(ui.delivery) && v7IsRecord(ui.delivery[scheduleId]) ? ui.delivery[scheduleId] : null;
+  if (!entry || (entry.loading && !entry.data)) {
+    return { show: true, ok: false, pending: true, reason: 'Checking the delivery projection before offering an approval request…' };
+  }
+  if (entry.error) return { show: true, ok: false, reason: 'Delivery blockers could not be read; approval request is not offered until that read succeeds.' };
+  if (!entry.data) return { show: true, ok: false, reason: 'Delivery blockers are not loaded; approval request is not offered.' };
+  const items = entry.data.queuedRuns && Array.isArray(entry.data.queuedRuns.items) ? entry.data.queuedRuns.items : [];
+  const deliveryRun = items.find((candidate) => v7IsRecord(candidate) && candidate.runId === run.id);
+  if (!deliveryRun) return { show: true, ok: false, reason: 'This run is not in the delivery projection window; approval request is not offered here.' };
+  const blockers = Array.isArray(deliveryRun.blockerCodes) ? deliveryRun.blockerCodes.filter((code) => typeof code === 'string') : [];
+  if (deliveryRun.requiresApproval !== true || !blockers.includes('approval_required')) {
+    return { show: true, ok: false, reason: 'The delivery projection no longer reports approval_required for this run.' };
+  }
+  const blocking = blockers.filter((code) => V7_SCHEDULES_APPROVAL_HARD_BLOCKERS.includes(code));
+  if (blocking.length) {
+    return { show: true, ok: false, reason: `Delivery reports ${blocking.join(', ')}; resolve that blocker before requesting an approval.` };
+  }
+  return { show: true, ok: true, reason: '' };
+}
+function v7SchedulesDeliveryBlockHtml(scheduleId) {
+  const ui = settingsSchedulesUi;
+  const entry = v7IsRecord(ui.delivery) && v7IsRecord(ui.delivery[scheduleId]) ? ui.delivery[scheduleId] : null;
+  if (!entry) return '';
+  if (entry.error) {
+    return `<div class="v7s-delivery" data-schedules-delivery-section="${esc(scheduleId)}">${v7SchedulesErrorBoxHtml(entry.error, `delivery:${scheduleId}`)}<p class="muted small" data-schedules-delivery-unavailable="1">Approval requests are not offered until the delivery projection can be read.</p></div>`;
+  }
+  if (entry.loading && !entry.data) {
+    return `<div class="v7-loading" role="status" data-schedules-delivery-loading="1">Loading delivery blockers from GET /api/v1/schedules/${esc(scheduleId)}/delivery?limit=50…</div>`;
+  }
+  if (!entry.data) return '';
+  const data = entry.data;
+  const queuedRuns = v7IsRecord(data.queuedRuns) ? data.queuedRuns : {};
+  const items = Array.isArray(queuedRuns.items) ? queuedRuns.items.filter(v7IsRecord) : [];
+  const executor = v7IsRecord(data.executor) ? data.executor : {};
+  const total = Number.isFinite(queuedRuns.total) ? queuedRuns.total : items.length;
+  const returned = Number.isFinite(queuedRuns.returned) ? queuedRuns.returned : items.length;
+  const rows = items.map((run) => {
+    const blockers = Array.isArray(run.blockerCodes) ? run.blockerCodes.filter((code) => typeof code === 'string') : [];
+    return `<li class="v7-event" data-schedules-delivery-run="${esc(run.runId || '')}" data-schedules-delivery-approval-required="${blockers.includes('approval_required') ? 'true' : 'false'}">
+        <div class="v7-row-head"><strong><code>${esc(run.runId || 'not reported')}</code></strong>${blockers.includes('approval_required') ? '<span class="badge orange">approval_required</span>' : ''}${blockers.length ? '' : '<span class="badge green">no known blocker</span>'}</div>
+        <div class="muted small">requires approval ${run.requiresApproval === true ? 'yes' : 'no'} · occurrence <code>${esc(run.occurrenceId || 'not reported')}</code> · attempt ${esc(String(run.attempt ?? 'not reported'))} · queued ${esc(v7FmtWhen(run.queuedAt))}</div>
+        <div class="muted small">blockers ${blockers.length ? `<code>${esc(blockers.join(', '))}</code>` : 'none reported'}</div>
+      </li>`;
+  }).join('');
+  return `<div class="v7s-delivery" data-schedules-delivery-section="${esc(scheduleId)}" data-schedules-delivery="1">
+      <div class="v7-subhead">Delivery blockers — read-only projection</div>
+      <p class="muted small" data-schedules-delivery-counts="1">GET /api/v1/schedules/${esc(scheduleId)}/delivery?limit=50 · queued ${v7FmtInt(total)} · returned ${v7FmtInt(returned)}${queuedRuns.truncated === true ? ' · truncated at the delivery limit' : ''} · executor ${executor.enabled === true ? 'enabled' : 'disabled'}${executor.timerActive === true ? ', timer active' : ', timer inactive'}. A run with no listed blocker may still be deferred at tick time; this projection never approves, queues or executes anything.</p>
+      ${items.length ? `<ul class="v7-event-list" data-schedules-delivery-runs="1">${rows}</ul>` : '<p class="muted small" data-schedules-delivery-empty="1">No queued runs were returned by the delivery projection.</p>'}
+    </div>`;
+}
+function v7SchedulesRunApprovalControlHtml(scheduleId, item, run) {
+  const gate = v7SchedulesRunApprovalGate(scheduleId, item, run);
+  if (!gate.show) return '';
+  if (gate.ok) {
+    const ui = settingsSchedulesUi;
+    const busy = Boolean(ui.busy || ui.loading);
+    const busyRun = ui.busy === `approval:${scheduleId}:${run.id}`;
+    return `<div class="v7-toolbar" data-schedules-run-approval="${esc(run.id)}">
+        <button type="button" class="btn small primary" data-schedules-approval-request="${esc(run.id)}" data-schedules-approval-schedule="${esc(scheduleId)}"${busy ? ' disabled' : ''}>${busyRun ? 'Requesting approval…' : 'Request approval'}</button>
+        <span class="muted small">POST /api/v1/schedules/${esc(scheduleId)}/approval-request — creates a pending owner approval bound to this exact run; it does not approve or execute it. Decide it in Approvals.</span>
+      </div>`;
+  }
+  return `<div class="v7-toolbar" data-schedules-run-approval-blocked="${esc(run.id)}"><span class="muted small" role="status">${esc(gate.reason)}</span></div>`;
+}
 function v7SchedulesHistoryPanelHtml() {
   const ui = settingsSchedulesUi;
   const id = ui.historyId;
@@ -25141,6 +25576,7 @@ function v7SchedulesHistoryPanelHtml() {
     const events = Array.isArray(data.events) ? data.events.filter(v7IsRecord) : [];
     const occurrences = Array.isArray(data.occurrences) ? data.occurrences.filter(v7IsRecord) : [];
     const runs = Array.isArray(data.runs) ? data.runs.filter(v7IsRecord) : [];
+    const deliveryHtml = v7SchedulesDeliveryBlockHtml(id);
     const eventShown = events.slice().reverse().slice(0, 20);
     const occurrenceShown = occurrences.slice().reverse().slice(0, 20);
     const runShown = runs.slice().reverse().slice(0, 20);
@@ -25162,9 +25598,11 @@ function v7SchedulesHistoryPanelHtml() {
           <div class="v7-row-head"><span class="badge ${v7SchedulesStatusBadgeClass(String(r.status || ''))}">${esc(String(r.status || 'status not reported'))}</span><strong>attempt ${esc(String(r.attempt ?? '?'))}</strong><code>${esc(String(r.id || ''))}</code></div>
           <div class="muted small">occurrence <code>${esc(String(r.occurrenceId || 'not reported'))}</code> · queued ${esc(v7FmtWhen(r.queuedAt))}${r.startedAt ? ` · started ${esc(v7FmtWhen(r.startedAt))}` : ''}${r.finishedAt ? ` · finished ${esc(v7FmtWhen(r.finishedAt))}` : ''}</div>
           <div class="muted small">${r.catchUp === true ? 'catch-up · ' : ''}requires approval ${r.requiresApproval === true ? 'yes' : 'no'} · idempotency <code>${esc(String(r.idempotencyKey || 'not reported'))}</code>${r.error ? ` · error ${esc(String(r.error))}` : ''}</div>
+          ${v7SchedulesRunApprovalControlHtml(id, item, r)}
         </li>`).join('')}</ul>`
       : '<p class="muted small" data-schedules-history-runs-empty="1">No runs have been queued for this schedule. Runs are consumed only when the opt-in ScheduleExecutor is enabled (SHALL_SCHEDULE_EXECUTOR=1, default OFF): eligible safe queued runs become ordinary prompts; owner-approved approval-required manual runs may proceed; unapproved external_write and approval-required runs stay queued.</p>';
     body = `<p class="muted small" data-schedules-history-counts="1">status ${esc(String(data.status || 'not reported'))} · revision ${esc(String(data.revision ?? 'not reported'))} · events ${v7FmtInt(events.length)} · occurrences ${v7FmtInt(occurrences.length)} · runs ${v7FmtInt(runs.length)} · loaded ${esc(v7FmtWhen(entry.loadedAt))}${events.length > 20 || occurrences.length > 20 || runs.length > 20 ? ' · newest first, first 20 of each shown' : ' · newest first'}</p>
+      ${deliveryHtml}
       <div class="v7-subhead">Events (${v7FmtInt(events.length)})</div>${eventsHtml}
       <div class="v7-subhead">Occurrences (${v7FmtInt(occurrences.length)})</div>${occurrencesHtml}
       <div class="v7-subhead">Runs (${v7FmtInt(runs.length)})</div>${runHtml}`;
@@ -25300,7 +25738,7 @@ function v7SchedulesApplyBlocked(message) {
   const ui = settingsSchedulesUi;
   ui.blocked = true; ui.blockedKind = 'owner'; ui.blockedMessage = message;
   ui.items = null; ui.total = 0; ui.listError = null;
-  ui.history = {}; ui.historyId = null;
+  ui.history = {}; ui.historyId = null; ui.delivery = {};
   ui.preview = null; ui.previewInput = null;
   ui.editingId = null; ui.editingRevision = null;
   ui.busy = null;
@@ -25365,6 +25803,32 @@ function v7SchedulesHistoryEntry(id) {
   if (!v7IsRecord(ui.history[id])) ui.history[id] = { loading: false, loaded: false, loadedAt: null, data: null, error: null, seq: 0 };
   return ui.history[id];
 }
+async function loadScheduleDelivery(id) {
+  const ui = settingsSchedulesUi;
+  if (!ownerOnlyUiAllowed()) return false;
+  if (typeof id !== 'string' || !id) return false;
+  const entry = v7SchedulesDeliveryEntry(id);
+  const seq = ++entry.seq;
+  entry.loading = true; entry.error = null;
+  paintSettingsSchedulesPanel();
+  try {
+    const data = await api(`${V7_SCHEDULES.list}/${encodeURIComponent(id)}/delivery?limit=50`);
+    if (seq !== entry.seq) return false;
+    if (!v7SchedulesDeliveryValid(data) || data.scheduleId !== id) {
+      entry.data = null; entry.error = v7SchedulesShapeError('Schedule delivery');
+    } else {
+      entry.data = data; entry.error = null;
+    }
+  } catch (error) {
+    if (seq !== entry.seq) return false;
+    const mapped = v7SchedulesUiError(error, 'Schedule delivery');
+    if (mapped.kind === 'owner') { v7SchedulesApplyBlocked(mapped.message); paintSettingsSchedulesPanel(); return false; }
+    entry.data = null; entry.error = mapped;
+  }
+  entry.loading = false; entry.loaded = true; entry.loadedAt = Date.now();
+  paintSettingsSchedulesPanel();
+  return entry.error === null && entry.data !== null;
+}
 async function loadSchedulesHistory(id) {
   const ui = settingsSchedulesUi;
   if (!ownerOnlyUiAllowed()) return false;
@@ -25386,6 +25850,10 @@ async function loadSchedulesHistory(id) {
   }
   entry.loading = false; entry.loaded = true; entry.loadedAt = Date.now();
   paintSettingsSchedulesPanel();
+  if (entry.error === null && entry.data !== null && v7SchedulesHistoryNeedsDelivery(entry.data)) {
+    await loadScheduleDelivery(id);
+    if (ui.blocked) return false;
+  }
   return entry.error === null && entry.data !== null;
 }
 function toggleScheduleHistory(id) {
@@ -25766,6 +26234,57 @@ async function deleteSchedule(id) {
   } finally { ui.busy = null; }
   await v7SchedulesAfterMutation(id);
   if (ok) { ui.actionNotice = `Schedule ${id} soft-deleted. It leaves the default list; history stays readable — tick Include soft-deleted to see it again.`; paintSettingsSchedulesPanel(); }
+  return ok;
+}
+
+async function requestScheduleRunApproval(scheduleId, runId) {
+  const ui = settingsSchedulesUi;
+  if (ui.loading || ui.busy) return false;
+  if (!ownerOnlyUiAllowed()) return v7SchedulesFormError('Owner-only: this account cannot request run approvals. Nothing was sent.');
+  if (typeof scheduleId !== 'string' || !scheduleId || typeof runId !== 'string' || !runId) {
+    return v7SchedulesFormError('Choose a queued run in the loaded history. Nothing was sent.');
+  }
+  const item = v7SchedulesFindItem(scheduleId);
+  if (!item) return v7SchedulesFormError('That schedule is not in the last real list read. Refresh and try again — nothing was sent.');
+  const entry = v7IsRecord(ui.history[scheduleId]) ? ui.history[scheduleId] : null;
+  const data = entry && v7IsRecord(entry.data) ? entry.data : null;
+  const runs = data && Array.isArray(data.runs) ? data.runs.filter(v7IsRecord) : [];
+  const run = runs.find((candidate) => candidate.id === runId) || null;
+  if (!run) return v7SchedulesFormError('That run is not in the loaded history. Refresh the history and try again — nothing was sent.');
+  const gate = v7SchedulesRunApprovalGate(scheduleId, item, run);
+  if (!gate.show) return v7SchedulesFormError('This run is not eligible for an approval request from this panel. Nothing was sent.');
+  if (!gate.ok) return v7SchedulesFormError(`${gate.reason} Nothing was sent.`);
+  ui.busy = `approval:${scheduleId}:${runId}`;
+  ui.actionError = null;
+  ui.actionNotice = `Requesting an owner approval for run ${runId}…`;
+  paintSettingsSchedulesPanel();
+  let ok = false;
+  let created = null;
+  try {
+    const result = await post(`${V7_SCHEDULES.list}/${encodeURIComponent(scheduleId)}/approval-request`, { runId });
+    if (!v7IsRecord(result) || typeof result.approvalId !== 'string' || !result.approvalId
+      || typeof result.status !== 'string' || !result.status
+      || (result.idempotent !== undefined && typeof result.idempotent !== 'boolean')) {
+      throw v7SchedulesUnexpected('The runtime returned an unexpected approval request payload.');
+    }
+    created = result;
+    ui.actionNotice = result.idempotent === true
+      ? `An existing approval request was returned for run ${runId}: ${result.approvalId} (status ${result.status}). No new approval was created. Re-reading live state…`
+      : `Approval request ${result.approvalId} created for run ${runId} (status ${result.status}). Review and decide it in Approvals. Re-reading live state…`;
+    ok = true;
+  } catch (error) {
+    ui.actionError = v7SchedulesUiError(error, 'Request run approval').message;
+    ui.actionNotice = null;
+  } finally {
+    ui.busy = null;
+  }
+  await v7SchedulesAfterMutation(scheduleId);
+  if (ok) {
+    ui.actionNotice = created.idempotent === true
+      ? `Existing approval request ${created.approvalId} returned for run ${runId} (status ${created.status}); no new approval was created.`
+      : `Approval request ${created.approvalId} created for run ${runId} (status ${created.status}). It is pending until the owner decides it in Approvals; nothing was approved or executed.`;
+    paintSettingsSchedulesPanel();
+  }
   return ok;
 }
 
@@ -28927,6 +29446,8 @@ function resetWorkspaceMemory() {
   state.approvalsLoadedAt = null; state.approvalsStatus = 'all'; state.approvalsQuery = '';
   state.approvalsWorkspace = 'all'; state.approvalsScope = 'all'; state.approvalsBusy = null;
   state.approvalsDetailId = null; state.approvalsConfirm = null; state.approvalsDecisionError = null;
+  state.approvalsRevokeConfirm = null; state.approvalsRevokeError = null; state.approvalsDetailError = '';
+  state.approvalsGridHistory = {};
   draftPendingKey = null;
   resetEmergencyState();
   // The previous account's queued-action metadata must never flash after a
@@ -31691,6 +32212,10 @@ function handleViewClick(e) {
     if (t.dataset && t.dataset.schedulesHistory) { toggleScheduleHistory(t.dataset.schedulesHistory).catch(() => {}); return; }
     if (t.dataset && t.dataset.schedulesHistoryRefresh) { loadSchedulesHistory(t.dataset.schedulesHistoryRefresh).catch(() => {}); return; }
     if (t.dataset && t.dataset.schedulesHistoryClose !== undefined) { settingsSchedulesUi.historyId = null; paintSettingsSchedulesPanel(); return; }
+    if (t.dataset && t.dataset.schedulesApprovalRequest) {
+      requestScheduleRunApproval(t.dataset.schedulesApprovalSchedule || settingsSchedulesUi.historyId || '', t.dataset.schedulesApprovalRequest).catch(() => {});
+      return;
+    }
     if (t.dataset && t.dataset.v7mRefresh !== undefined) { refreshSettingsV7Mission().catch(() => {}); return; }
     if (t.dataset && t.dataset.v7mFilterClear !== undefined) { settingsV7MissionUi.filters = { query: '', state: 'all', needsAction: false }; paintSettingsV7MissionPanel(); return; }
     if (t.dataset && t.dataset.v7mNightPreview !== undefined) { previewV7MissionNightShift().catch(() => {}); return; }
