@@ -199,6 +199,30 @@ placed below the `--check-config` block so the existing notification section
 slice (which forbids `print()`/`NSLog()`) stays clean; it has no window/timer
 path.
 
+Final combined focused run on the committed tree (all seven files above plus
+`vanthor-packaging-identity.test.js`): **55 tests, 55 pass, 0 fail**.
+
+Real staging integration (no install, no live app):
+
+```bash
+BASE=$(mktemp -d "${TMPDIR:-/tmp}/w724-real-dev.XXXXXX")
+scripts/package-macos-dmg.sh --channel development --output "$BASE/out" \
+  --port 3996 --build 301 --no-dmg
+node scripts/local/deploy-macos-dev-helpers.mjs verify-stage \
+  --manifest "$BASE/out/package-manifest.json" \
+  --app "$BASE/out/Shall Control Center Dev.app" \
+  --head "$(git rev-parse HEAD)" --port 3996 --build 301
+"$BASE/out/Shall Control Center Dev.app/Contents/MacOS/ShallHost" \
+  --about-info "$BASE/out/Shall Control Center Dev.app/Contents/Resources/package-info.json"
+```
+
+→ real packager exit 0 (1511 files, ad-hoc signed, development channel);
+`verify-stage` exit 0 with `sourceCommit` = committed HEAD; the real
+Development-transformed host prints `Vanthor Dev`, `Version 0.1.0 (301)`,
+full+short commit, `build=301`, `channel=development`, `Product Vanthor` and
+branch; its binary carries the transformed `About Vanthor Dev` title. The
+temp staging directory was removed afterwards.
+
 `vanthor-packaging-identity.test.js` initially could not load in the fresh
 worker worktree because its transitive runtime import (`marketplaceRoutes.js` →
 `@shall/shall-marketplace`) needed installed node_modules. After `npm ci
