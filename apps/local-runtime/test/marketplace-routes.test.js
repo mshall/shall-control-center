@@ -50,7 +50,7 @@ test('favorites and collections routes', async () => {
   const items = await routes['GET /api/v1/marketplace/collections/:id'](ctx({ id: coll.data.id }));
   assert.equal(items.data.items.length, 1);
   const missing = await routes['POST /api/v1/marketplace/collections/:id/items'](ctx({ id: 'nope' }, {}, { assetId: id }));
-  assert.equal(missing.status, 400);
+  assert.equal(missing.status, 404, 'missing and not-owned collections are an indistinct 404');
 });
 
 test('providers route lists the six providers read-only', async () => {
