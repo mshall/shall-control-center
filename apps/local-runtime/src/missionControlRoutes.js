@@ -22,6 +22,11 @@
 // Mission Control routes (2):
 //   GET  /api/v1/v7/mission-control
 //   GET  /api/v1/v7/morning-report
+// The GET-only notification-plan projection (below) lives in its own module
+// (missionControlNotificationPlanRoutes.js) and is registered here so app.js
+// keeps the single existing composition point and its pinned line count.
+
+import { registerMissionControlNotificationPlanRoute } from './missionControlNotificationPlanRoutes.js';
 
 export function registerApprovalRoutes(app, { useCases, actorFor }) {
   // --- Approval workflow (spec §45–§46). Pending items surface on the shell. ---
@@ -64,4 +69,5 @@ export function registerMissionControlRoutes(app, { useCases, presenter, orchest
   app.get('/api/v1/v7/morning-report', (c) => {
     try { return c.json(useCases.decorateV7MorningDecisions(orchestration.morningReport(presenter.v7OrchQuery(c)), c.get('authContext') ?? null)); } catch (error) { return presenter.v7OrchError(c, error); }
   });
+  registerMissionControlNotificationPlanRoute(app, { orchestration });
 }
