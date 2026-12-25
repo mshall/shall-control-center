@@ -1,0 +1,70 @@
+{
+  "schema": "w810.device-b-change-impact.manifest.v1",
+  "task": "DEVICE-B-CHANGE-IMPACT-PLANNER",
+  "timelineTree": "tree-5b69afa374319480",
+  "worker": "w810-device-b-change-impact",
+  "recordedAt": "2026-12-25T22:35:47Z",
+  "deviceBCommit": "81035bf0c7baee3bab464322489255ac1abb0bcc",
+  "deviceBTree": "d15cfe923c977c11f5cc7ccb39c422c2aad87b86",
+  "baseCommit": "3b1a9711345012051f69f26cd3ddb6799babdef3",
+  "bundleFile": "device-b-change-impact.bundle",
+  "bundleSha256": "179e392d14d048a961900ffbf09469b0d102ab791d9a38046b0c667670ccf0b8",
+  "note": "sha256 inventory of every file in this directory except manifest.json itself (self hash not included). The 214 MB base transfer bundle was a staging artifact and is intentionally not committed.",
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 17661,
+      "sha256": "2be81eb362f82a517db390a9087b532eaddf2d14fb373bd978b5d1438d0e37cd"
+    },
+    {
+      "path": "change-impact.diff",
+      "bytes": 177846,
+      "sha256": "9cb2da1f2346fdff1575698a8a8198739626e4a2cff0421e10a9e5d761486342"
+    },
+    {
+      "path": "device-b-change-impact.bundle",
+      "bytes": 36715,
+      "sha256": "179e392d14d048a961900ffbf09469b0d102ab791d9a38046b0c667670ccf0b8"
+    },
+    {
+      "path": "device-b-commit.txt",
+      "bytes": 577,
+      "sha256": "3ff39886bf591bed4c9437b2c64c5e94276e992fd6a85ad8606c266c8dee4313"
+    },
+    {
+      "path": "evidence.json",
+      "bytes": 12191,
+      "sha256": "f152a93ca579dd08e41ba4711dec30a239e7eb6f13972bea2bf99cc4e1717b6a"
+    },
+    {
+      "path": "exact-command-stdout.txt",
+      "bytes": 4513,
+      "sha256": "89fa50590e427653c3a7e28eaad16fe735fbeb0af5d5c8d753a02fa9cd5ed76a"
+    },
+    {
+      "path": "local-verify.txt",
+      "bytes": 2203,
+      "sha256": "5e970a23b69df1d41b330841adf4b2c4208c0a0879520bdd3997c6dcd44df846"
+    },
+    {
+      "path": "node-check.txt",
+      "bytes": 158,
+      "sha256": "35149d617f581a21bbdb2b3030d5a4bf3bb67b45efaf4eed72342b99759a51e0"
+    },
+    {
+      "path": "purity-check.txt",
+      "bytes": 259,
+      "sha256": "592393844132b94522b02943a5e4bfb27ce80f11ba65ce12243228a7ab7dcf55"
+    },
+    {
+      "path": "test-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "test-stdout.txt",
+      "bytes": 4508,
+      "sha256": "d50482630fd0d5fe667cae8bcff79ed817330711235cac5b1073bfb9febf2b04"
+    }
+  ]
+}

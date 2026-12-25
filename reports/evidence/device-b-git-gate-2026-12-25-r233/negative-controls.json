@@ -1,0 +1,69 @@
+{
+  "schema": "w811.device-b-change-impact-gate.negative-controls.v1",
+  "generatedAt": "2026-12-25T22:38:59.655Z",
+  "gateNow": "2026-12-25T22:38:41.000Z",
+  "allRejectedAsExpected": true,
+  "controls": [
+    {
+      "id": "stale-evidence",
+      "description": "same sealed evidence evaluated 25h later (beyond 24h maxEvidenceAgeMs)",
+      "now": "2026-12-26T23:38:41.000Z",
+      "decision": "reject",
+      "allowed": false,
+      "findingCodes": [
+        "authorization/expired",
+        "evidence/stale"
+      ],
+      "expectedIncludes": "evidence/stale"
+    },
+    {
+      "id": "wrong-commit-evidence",
+      "description": "arm64 evidence resealed (valid digest) against base commit/tree instead of candidate",
+      "decision": "reject",
+      "allowed": false,
+      "findingCodes": [
+        "evidence/architecture_missing",
+        "evidence/commit_mismatch",
+        "evidence/required_architecture_check_missing",
+        "evidence/required_security_missing",
+        "evidence/required_suite_missing",
+        "evidence/required_test_missing",
+        "evidence/tree_mismatch"
+      ],
+      "expectedIncludes": "evidence/commit_mismatch"
+    },
+    {
+      "id": "tampered-evidence-digest",
+      "description": "arm64 evidence.commitSha edited without resealing the digest",
+      "decision": "reject",
+      "allowed": false,
+      "findingCodes": [
+        "evidence/architecture_missing",
+        "evidence/digest_mismatch",
+        "evidence/required_architecture_check_missing",
+        "evidence/required_security_missing",
+        "evidence/required_suite_missing",
+        "evidence/required_test_missing"
+      ],
+      "expectedIncludes": "evidence/digest_mismatch"
+    },
+    {
+      "id": "target-moved-toctou",
+      "description": "target branch advanced between the first gate pass and the final live re-read (beforeRefUpdate hook); negative replica only",
+      "expectedStage": "toctou",
+      "status": "rejected",
+      "merged": false,
+      "stage": "toctou",
+      "reason": "target/base_moved",
+      "findingCodes": [
+        "target/base_moved"
+      ],
+      "targetShaBefore": "3b1a9711345012051f69f26cd3ddb6799babdef3",
+      "targetShaAfter": "519a3af283d6e781eab766859b80916b43da308f",
+      "finalTargetSha": "519a3af283d6e781eab766859b80916b43da308f",
+      "movedSha": "519a3af283d6e781eab766859b80916b43da308f",
+      "targetUnchangedByIntegrator": true,
+      "negativeReplica": "/tmp/w811-localci-negative-replica"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "schema": "w811.device-b-change-impact-gate.evidence-validation.v1",
+  "x86_64": {
+    "valid": true,
+    "code": "evidence/valid",
+    "digest": "sha256:462e4124eb0a0b61ac5c14153a455d926f1c2a93da217b38bea7b11c8ebcf0c6"
+  },
+  "arm64": {
+    "valid": true,
+    "code": "evidence/valid",
+    "digest": "sha256:12ff24619381c28c8d824cbd5f731683844baba7daf6ac5fb223deb15b943a93"
+  }
+}

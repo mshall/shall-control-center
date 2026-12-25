@@ -1,0 +1,62 @@
+{
+  "status": "merged",
+  "updatedVia": "ff-merge",
+  "targetRef": "refs/heads/swarm/device-b-change-impact-planner",
+  "targetShaBefore": "3b1a9711345012051f69f26cd3ddb6799babdef3",
+  "targetShaAfter": "81035bf0c7baee3bab464322489255ac1abb0bcc",
+  "mergedTreeHash": "d15cfe923c977c11f5cc7ccb39c422c2aad87b86",
+  "gateBindingDigest": "sha256:c1896f9ee78be93c8d083e6217aa25849b3ef4a0e53e0306831bbb11b1cc5346",
+  "durableRef": {
+    "ref": "refs/heads/swarm/device-b-change-impact-gated",
+    "action": "created",
+    "before": null,
+    "after": "81035bf0c7baee3bab464322489255ac1abb0bcc",
+    "tree": "d15cfe923c977c11f5cc7ccb39c422c2aad87b86",
+    "sharedHeadBefore": "3b1a9711345012051f69f26cd3ddb6799babdef3",
+    "sharedHeadAfter": "3b1a9711345012051f69f26cd3ddb6799babdef3",
+    "sharedBranchBefore": "swarm/device-b-change-impact-gate",
+    "sharedBranchAfter": "swarm/device-b-change-impact-gate"
+  },
+  "negativeControls": [
+    {
+      "id": "stale-evidence",
+      "outcome": "reject",
+      "codes": [
+        "authorization/expired",
+        "evidence/stale"
+      ]
+    },
+    {
+      "id": "wrong-commit-evidence",
+      "outcome": "reject",
+      "codes": [
+        "evidence/architecture_missing",
+        "evidence/commit_mismatch",
+        "evidence/required_architecture_check_missing",
+        "evidence/required_security_missing",
+        "evidence/required_suite_missing",
+        "evidence/required_test_missing",
+        "evidence/tree_mismatch"
+      ]
+    },
+    {
+      "id": "tampered-evidence-digest",
+      "outcome": "reject",
+      "codes": [
+        "evidence/architecture_missing",
+        "evidence/digest_mismatch",
+        "evidence/required_architecture_check_missing",
+        "evidence/required_security_missing",
+        "evidence/required_suite_missing",
+        "evidence/required_test_missing"
+      ]
+    },
+    {
+      "id": "target-moved-toctou",
+      "outcome": "rejected",
+      "codes": [
+        "target/base_moved"
+      ]
+    }
+  ]
+}
