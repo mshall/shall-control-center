@@ -667,12 +667,15 @@ test('update plan module static contract: only the pure providerUpdates import, 
   assert.ok(source.includes('advisoryOnly: true') && source.includes('liveInventoryObserved: false'));
 
   const appSource = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
-  const registrations = appSource.match(/app\.get\('\/api\/v1\/v7\/routing\/updates\/plan'/g) ?? [];
+  const routeSource = readFileSync(new URL('../src/v7RoutingTeamRoutes.js', import.meta.url), 'utf8');
+  const registrations = routeSource.match(/app\.get\('\/api\/v1\/v7\/routing\/updates\/plan'/g) ?? [];
   assert.equal(registrations.length, 1, 'the updates-plan route is registered exactly once');
-  assert.ok(appSource.includes(
+  assert.ok(routeSource.includes(
     "app.get('/api/v1/v7/routing/updates/plan', (c) => v7RtGet(c, () => v7RoutingTeam.explainUpdatePlan(c.req.url)));",
   ));
-  assert.equal((appSource.match(/explainUpdatePlan/g) ?? []).length, 1);
+  assert.equal((routeSource.match(/explainUpdatePlan/g) ?? []).length, 1);
+  assert.equal((appSource.match(/explainUpdatePlan/g) ?? []).length, 0);
+  assert.equal((appSource.match(/\bregisterV7RoutingTeamRoutes\(app, \{ v7RoutingTeam, v7JsonBody, v7BadBody \}\);/g) ?? []).length, 1);
   assert.ok(appSource.includes(
     "authGateDeny(c, 403, 'authz/route-not-wired', 'this route is restricted to the instance owner until per-principal authorization is wired')",
   ));

@@ -1,0 +1,4 @@
+code-line forbidden-pattern hits (comments excluded, expect none):
+NONE
+comment mention (documentation only):
+52://   - ZERO imports: no fs, child_process, net, timers, randomness, clock.

@@ -547,9 +547,13 @@ test('explain module static contract: only the pure routing import, no network/f
   assert.ok(source.includes('decideProviderRoute') && source.includes('normalizeInventoryEntry'));
 
   const appSource = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
-  const registrations = appSource.match(/app\.get\('\/api\/v1\/v7\/routing\/explain'/g) ?? [];
+  const routeSource = readFileSync(new URL('../src/v7RoutingTeamRoutes.js', import.meta.url), 'utf8');
+  const registrations = routeSource.match(/app\.get\('\/api\/v1\/v7\/routing\/explain'/g) ?? [];
   assert.equal(registrations.length, 1, 'the explain route is registered exactly once');
-  assert.ok(appSource.includes("app.get('/api/v1/v7/routing/explain', (c) => v7RtGet(c, () => v7RoutingTeam.explainRoute(c.req.url)));"));
+  assert.ok(routeSource.includes("app.get('/api/v1/v7/routing/explain', (c) => v7RtGet(c, () => v7RoutingTeam.explainRoute(c.req.url)));"));
+  // app.js keeps exactly one composition call and no duplicated route literal.
+  assert.equal((appSource.match(/\bregisterV7RoutingTeamRoutes\(app, \{ v7RoutingTeam, v7JsonBody, v7BadBody \}\);/g) ?? []).length, 1);
+  assert.equal(appSource.includes('/api/v1/v7/routing/explain'), false);
   // No new central auth-gate branch is needed: the existing owner-only default
   // deny keeps /api/v1/v7/* owner-only.
   const gate = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');

@@ -50,7 +50,11 @@ const round230FollowUp = allowlist.entries.filter((entry) => {
   const n = Number(entry.id.split('-')[1]);
   return n >= 504 && n <= 516;
 });
-const finalRound230FollowUp = allowlist.entries.filter((entry) => Number(entry.id.split('-')[1]) >= 517);
+const finalRound230FollowUp = allowlist.entries.filter((entry) => {
+  const n = Number(entry.id.split('-')[1]);
+  return n >= 517 && n <= 517;
+});
+const round231FollowUp = allowlist.entries.filter((entry) => Number(entry.id.split('-')[1]) >= 518);
 
 function lineAt(filePath, line) {
   return readFileSync(path.join(ROOT, filePath), 'utf8').split('\n')[line - 1] ?? '';
@@ -407,4 +411,28 @@ test('the final round 230 allowlist entry is exact-path, reviewed and matched (B
   const findings = report.findings.filter((finding) => finding.path === finalRound230FollowUp[0].path);
   assert.ok(findings.length > 0);
   assert.ok(findings.every((finding) => finding.allowlisted && finding.allowlistId === 'BG-517'));
+});
+
+
+test('the round 231 allowlist block is exact-path, reviewed, contiguous BG-518..BG-521 and fully matched', () => {
+  const { report } = evaluateGuard({ root: ROOT });
+  assert.equal(round231FollowUp.length, 4);
+  assert.deepEqual(round231FollowUp.map((entry) => entry.id), round231FollowUp.map((_, index) => `BG-${String(518 + index)}`));
+  assert.deepEqual(
+    round231FollowUp.map((entry) => entry.path),
+    [...round231FollowUp.map((entry) => entry.path)].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)),
+  );
+  for (const entry of round231FollowUp) {
+    assert.equal(entry.category, 'historical-evidence', entry.id);
+    assert.equal(entry.owner, 'Lead', entry.id);
+    assert.equal(entry.variant, undefined, entry.id);
+    assert.equal(entry.expires, undefined, entry.id);
+    assert.match(entry.risk, /^low\b/i, entry.id);
+    for (const field of ['reason', 'risk', 'migrationStrategy', 'reviewCondition']) {
+      assert.ok(typeof entry[field] === 'string' && entry[field].trim().length >= 8, `${entry.id}.${field}`);
+    }
+    const findings = report.findings.filter((finding) => finding.path === entry.path);
+    assert.ok(findings.length > 0, `${entry.id} has no finding: ${entry.path}`);
+    assert.ok(findings.every((finding) => finding.allowlisted && finding.allowlistId === entry.id), `${entry.id}: ${entry.path}`);
+  }
 });

@@ -1866,3 +1866,50 @@ edit this round.
 | legacy-brand guard | exit 0 · 4,091 findings all allowlisted · 517 entries |
 
 No residual failures. R01 regenerated once from this candidate. No push.
+
+## 48. Round 231 head e9e7dde2 — w801 app.js extraction to 16,410, w802 adapter, Device B r231 evidence
+
+Round 231 head e9e7dde2 = 11857eb2 ancestry + gated second Device B commit 714a5952, w803/w804
+evidence, w802 integration-queue merge-train adapter and w801 app.js routing/team extraction
+(55 routes to v7RoutingTeamRoutes; effective 848-route table/order digest unchanged per w801).
+Actual pins:
+- **app.js -> 16,410 lines / 1,018,745 bytes / `fe0c86eaceffe17c54f60e04f7c62dc4e8a02f34df89e7785aa017e3a27eacce`**
+  (was 16,498 / 1,027,482 / 7521aeda…)
+- v3-client 35,363 / 2,973,343 / bcb37fbc…; v3-style 2,481 / 203,802 / 5b331da7…; Help
+  624,421 / 0258c2a9… semantic d6a55877…; shell 199,742 / c6846d53… — all unchanged.
+
+Refresh: app line pins 16498→16410 and tight gates 16499→16411 across 36 test files; actual app
+bytes/sha refreshed; restored the w801 extraction test's historical
+`APP_LINES_BEFORE=16498` while `APP_LINES_AFTER=16410` (the 88-line extraction identity), after the
+global current-number replacement had overwritten both constants. Pre-existing strict
+`v7-p002-queue-goals-extraction` `<16500` gate left untouched (6/6). R05
+w417/w434/w436/w480/w560/w570/w573 + HISTORICAL_PINS via `reconciledByW678Round231`; ledger
+`inputPinRefreshW678Round231` chain extended; build-observation appJsBytes 1018745/appJsLines
+16410 + w549/this test sha, graph digest, v146 domHooks.appJs and w683 doc line pin →16410
+refreshed. No product source edit this round.
+
+Allowlist: at entry guard exit 1 with **4** unallowed findings in 4 new round-231 evidence files
+(`device-b-dev-r231-ci-placement/evidence.json`, `device-b-git-gate-2026-12-25-r231/arm64/host-facts.json`,
+`.../r231/integration-result.json`, `.../r231/x86_64/raw/evidence.json`) — all recorded host
+repository/worktree paths. Added reviewed exact-path **BG-518..BG-521** (historical-evidence).
+Guard now exit 0: 4,095 findings / 4,095 allowlisted / 0 unallowed / 521 entries / 0 unused/
+errors/expired. Policy tests bounded BG-517 batch and added BG-518..BG-521 block assertions.
+
+### Verification at e9e7dde2 + pins (targeted, keychain-free)
+
+| Check | Result |
+|---|---:|
+| Broad `*validation*.test.js` | 638 tests · 615 pass · 0 fail · 23 skip |
+| `*independent*` + `*audit*` | 380 tests · 374 pass · 0 fail · 6 skip |
+| Help + H08 + H03 | 170 tests · 162 pass · 0 fail · 8 skip |
+| round-231 changed tests (5 files) | 94 tests · 94 pass · 0 fail |
+| all 37 modified/affected tests | 370 tests · 370 pass · 0 fail |
+| `v7-p002-queue-goals-extraction` (strict <16500 gate) | 6 tests · 6 pass |
+| UX | 96 tests · 91 pass · 0 fail · 5 skip |
+| R02 | 216 tests · 201 pass · 0 fail · 15 skip |
+| R03 | 34 tests · 34 pass · 0 fail |
+| pwr/stop-control/p012/a1-06 group | 204 tests · 187 pass · 0 fail · 17 skip |
+| allowlist policy tests | 26 tests · 26 pass |
+| legacy-brand guard | exit 0 · 4,095 findings all allowlisted · 521 entries |
+
+No residual failures. R01 regenerated once from this candidate. No push.
