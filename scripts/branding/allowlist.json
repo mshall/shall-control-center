@@ -3550,6 +3550,1116 @@
       "risk": "low: test-only stable profile/data-directory identifier; not product display copy and not shipped runtime identity.",
       "migrationStrategy": "Preserve the profile/data-directory identifier until a data migration renames existing profiles.",
       "reviewCondition": "Re-review when the channel profile path is migrated or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-356",
+      "path": ".github/workflows/release.yml",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in .github/workflows/release.yml: stable release source-archive prefix and artifact name (legacy hyphenated repository slug) used by the manual release workflow; CI identifier only. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Preserve the CI archive/artifact identifier; rename only with a release-workflow migration.",
+      "reviewCondition": "Re-review when the release workflow artifact naming changes."
+    },
+    {
+      "id": "BG-357",
+      "path": "AGENTS.md",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in AGENTS.md: explicit Naming and compatibility section; legacy names/aliases and stable identifiers are documented as compatibility only. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Keep as an explicitly documented compatibility/stable-identifier reference; rewrite only when the corresponding alias/path is retired and the doc is re-reviewed.",
+      "reviewCondition": "Re-review when the compatibility alias/path policy changes or this guide is edited."
+    },
+    {
+      "id": "BG-358",
+      "path": "DELIVERY.md",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in DELIVERY.md: dated 2026-11-26 delivery record explicitly marked historical; legacy repository/backup identifiers preserved as written. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Keep as an explicitly documented compatibility/stable-identifier reference; rewrite only when the corresponding alias/path is retired and the doc is re-reviewed.",
+      "reviewCondition": "Re-review when the compatibility alias/path policy changes or this guide is edited."
+    },
+    {
+      "id": "BG-359",
+      "path": "Makefile",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in Makefile: shared legacy application-support tools paths for the installed Ollama binaries. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Preserve the stable path/alias/identifier; update only with the packaging/data/CI migration that renames it.",
+      "reviewCondition": "Re-review when the referenced path/identifier is migrated or this script changes."
+    },
+    {
+      "id": "BG-360",
+      "path": "README.md",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in README.md: explicit Naming and compatibility section with stable CLI/storage/bundle identifiers; current heading/product copy is canonical Vanthor. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Keep as an explicitly documented compatibility/stable-identifier reference; rewrite only when the corresponding alias/path is retired and the doc is re-reviewed.",
+      "reviewCondition": "Re-review when the compatibility alias/path policy changes or this guide is edited."
+    },
+    {
+      "id": "BG-361",
+      "path": "SECURITY.md",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in SECURITY.md: naming note explicitly declares legacy names compatibility aliases and the security identifiers unchanged. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Keep as an explicitly documented compatibility/stable-identifier reference; rewrite only when the corresponding alias/path is retired and the doc is re-reviewed.",
+      "reviewCondition": "Re-review when the compatibility alias/path policy changes or this guide is edited."
+    },
+    {
+      "id": "BG-362",
+      "path": "apps/local-runtime/bin/vanthor.mjs",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in apps/local-runtime/bin/vanthor.mjs: comment documents the deprecated CLI compatibility alias of the same launcher. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Preserve this stable runtime identifier/path for existing installs and data; rename only together with the owning data/packaging migration and its tests.",
+      "reviewCondition": "Re-review when the referenced identifier/path is migrated or this source file changes."
+    },
+    {
+      "id": "BG-363",
+      "path": "apps/local-runtime/package.json",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in apps/local-runtime/package.json: bin entry exposes the deprecated CLI compatibility alias beside canonical vanthor. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Preserve this stable runtime identifier/path for existing installs and data; rename only together with the owning data/packaging migration and its tests.",
+      "reviewCondition": "Re-review when the referenced identifier/path is migrated or this source file changes."
+    },
+    {
+      "id": "BG-364",
+      "path": "apps/local-runtime/src/app.js",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in apps/local-runtime/src/app.js: stable OLLAMA/app-support tool paths, Keychain channel profile ids and the legacy SQLite database basename. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Preserve this stable runtime identifier/path for existing installs and data; rename only together with the owning data/packaging migration and its tests.",
+      "reviewCondition": "Re-review when the referenced identifier/path is migrated or this source file changes."
+    },
+    {
+      "id": "BG-365",
+      "path": "apps/local-runtime/src/brand.js",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in apps/local-runtime/src/brand.js: default platform application-support data-dir paths (legacy directory name preserved for existing data). Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Preserve this stable runtime identifier/path for existing installs and data; rename only together with the owning data/packaging migration and its tests.",
+      "reviewCondition": "Re-review when the referenced identifier/path is migrated or this source file changes."
+    },
+    {
+      "id": "BG-366",
+      "path": "apps/local-runtime/src/integrations.js",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in apps/local-runtime/src/integrations.js: stable tool PATH entries, AWS budget-alarm name, backup-repository URL and the existing Drive backup folder name/URL. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Preserve this stable runtime identifier/path for existing installs and data; rename only together with the owning data/packaging migration and its tests.",
+      "reviewCondition": "Re-review when the referenced identifier/path is migrated or this source file changes."
+    },
+    {
+      "id": "BG-367",
+      "path": "apps/local-runtime/src/isolatedRestoreService.js",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in apps/local-runtime/src/isolatedRestoreService.js: stable legacy SQLite database basename used for restore path resolution. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Preserve this stable runtime identifier/path for existing installs and data; rename only together with the owning data/packaging migration and its tests.",
+      "reviewCondition": "Re-review when the referenced identifier/path is migrated or this source file changes."
+    },
+    {
+      "id": "BG-368",
+      "path": "apps/local-runtime/src/server.js",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in apps/local-runtime/src/server.js: entry-point header comment with an explicit formerly-naming compatibility note. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Preserve this stable runtime identifier/path for existing installs and data; rename only together with the owning data/packaging migration and its tests.",
+      "reviewCondition": "Re-review when the referenced identifier/path is migrated or this source file changes."
+    },
+    {
+      "id": "BG-369",
+      "path": "apps/local-runtime/src/shell.js",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in apps/local-runtime/src/shell.js: stable AWS budget-alarm name inside an operator-facing code tag and the stable backup-repository link. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Preserve this stable runtime identifier/path for existing installs and data; rename only together with the owning data/packaging migration and its tests.",
+      "reviewCondition": "Re-review when the referenced identifier/path is migrated or this source file changes."
+    },
+    {
+      "id": "BG-370",
+      "path": "apps/local-runtime/src/v3-client.js",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in apps/local-runtime/src/v3-client.js: v3.0 browser-shell header comment used as the static-test parser anchor; source marker, not visible product text. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Preserve this stable runtime identifier/path for existing installs and data; rename only together with the owning data/packaging migration and its tests.",
+      "reviewCondition": "Re-review when the referenced identifier/path is migrated or this source file changes."
+    },
+    {
+      "id": "BG-371",
+      "path": "apps/local-runtime/src/vanthorDataCompat.js",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in apps/local-runtime/src/vanthorDataCompat.js: the dedicated data-compat module: legacy profile dirs, Windows vendor dir, SQLite basename and the explicit stable-identity exception map (compatibility by design). Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Preserve this stable runtime identifier/path for existing installs and data; rename only together with the owning data/packaging migration and its tests.",
+      "reviewCondition": "Re-review when the referenced identifier/path is migrated or this source file changes."
+    },
+    {
+      "id": "BG-372",
+      "path": "apps/local-runtime/src/vanthorIdentity.js",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in apps/local-runtime/src/vanthorIdentity.js: the canonical identity module: oldName, deprecated CLI alias and legacy health-name fallback constants (compatibility by design). Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Preserve this stable runtime identifier/path for existing installs and data; rename only together with the owning data/packaging migration and its tests.",
+      "reviewCondition": "Re-review when the referenced identifier/path is migrated or this source file changes."
+    },
+    {
+      "id": "BG-373",
+      "path": "apps/remote-relay/src/server.js",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in apps/remote-relay/src/server.js: default remote-relay data-dir and legacy SQLite database basename paths. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Preserve this stable runtime identifier/path for existing installs and data; rename only together with the owning data/packaging migration and its tests.",
+      "reviewCondition": "Re-review when the referenced identifier/path is migrated or this source file changes."
+    },
+    {
+      "id": "BG-374",
+      "path": "brand/shall-53B/README.md",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in brand/shall-53B/README.md: legacy 53B brand asset directory README retained as rollback/legacy-asset history, not current branding. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Keep as an explicitly documented compatibility/stable-identifier reference; rewrite only when the corresponding alias/path is retired and the doc is re-reviewed.",
+      "reviewCondition": "Re-review when the compatibility alias/path policy changes or this guide is edited."
+    },
+    {
+      "id": "BG-375",
+      "path": "docs/guides/BACKUP_AND_RECOVERY.md",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in docs/guides/BACKUP_AND_RECOVERY.md: dated backup paths, snapshot filenames and stable application-support path in the recovery guide. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Keep as an explicitly documented compatibility/stable-identifier reference; rewrite only when the corresponding alias/path is retired and the doc is re-reviewed.",
+      "reviewCondition": "Re-review when the compatibility alias/path policy changes or this guide is edited."
+    },
+    {
+      "id": "BG-376",
+      "path": "docs/guides/HANDOFF_EXPORT.md",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in docs/guides/HANDOFF_EXPORT.md: explicit compatibility note for the legacy output text and stable handoff-format identifier. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Keep as an explicitly documented compatibility/stable-identifier reference; rewrite only when the corresponding alias/path is retired and the doc is re-reviewed.",
+      "reviewCondition": "Re-review when the compatibility alias/path policy changes or this guide is edited."
+    },
+    {
+      "id": "BG-377",
+      "path": "docs/guides/LOCAL_DEPLOYMENT.md",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in docs/guides/LOCAL_DEPLOYMENT.md: stable technical Dev bundle filename, profile/log/database paths and operator command examples. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Keep as an explicitly documented compatibility/stable-identifier reference; rewrite only when the corresponding alias/path is retired and the doc is re-reviewed.",
+      "reviewCondition": "Re-review when the compatibility alias/path policy changes or this guide is edited."
+    },
+    {
+      "id": "BG-378",
+      "path": "docs/guides/LOCAL_LLM_GUIDE.md",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in docs/guides/LOCAL_LLM_GUIDE.md: installed user-space Ollama tools path under the stable application-support directory. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Keep as an explicitly documented compatibility/stable-identifier reference; rewrite only when the corresponding alias/path is retired and the doc is re-reviewed.",
+      "reviewCondition": "Re-review when the compatibility alias/path policy changes or this guide is edited."
+    },
+    {
+      "id": "BG-379",
+      "path": "docs/guides/MACOS_APP.md",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in docs/guides/MACOS_APP.md: dated V6.3 installed-state guide: stable bundle/app/profile/log identifiers and an explicit compatibility note. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Keep as an explicitly documented compatibility/stable-identifier reference; rewrite only when the corresponding alias/path is retired and the doc is re-reviewed.",
+      "reviewCondition": "Re-review when the compatibility alias/path policy changes or this guide is edited."
+    },
+    {
+      "id": "BG-380",
+      "path": "docs/guides/MIGRATION_TEST_EVIDENCE.md",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in docs/guides/MIGRATION_TEST_EVIDENCE.md: dated migration test-evidence guide: legacy env/path fixtures and stable default data-dir references. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Keep as an explicitly documented compatibility/stable-identifier reference; rewrite only when the corresponding alias/path is retired and the doc is re-reviewed.",
+      "reviewCondition": "Re-review when the compatibility alias/path policy changes or this guide is edited."
+    },
+    {
+      "id": "BG-381",
+      "path": "docs/guides/OPERATIONS_CLI.md",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in docs/guides/OPERATIONS_CLI.md: canonical CLI doc: deprecated command alias plus stable env/storage identifiers. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Keep as an explicitly documented compatibility/stable-identifier reference; rewrite only when the corresponding alias/path is retired and the doc is re-reviewed.",
+      "reviewCondition": "Re-review when the compatibility alias/path policy changes or this guide is edited."
+    },
+    {
+      "id": "BG-382",
+      "path": "docs/guides/OWNER_QUICK_START.md",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in docs/guides/OWNER_QUICK_START.md: canonical identity note plus existing checkout/compatibility paths and stable data-dir identifiers. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Keep as an explicitly documented compatibility/stable-identifier reference; rewrite only when the corresponding alias/path is retired and the doc is re-reviewed.",
+      "reviewCondition": "Re-review when the compatibility alias/path policy changes or this guide is edited."
+    },
+    {
+      "id": "BG-383",
+      "path": "docs/guides/SECURITY_AND_PRIVACY.md",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in docs/guides/SECURITY_AND_PRIVACY.md: explicit naming note: legacy names are compatibility aliases; security identifiers unchanged. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Keep as an explicitly documented compatibility/stable-identifier reference; rewrite only when the corresponding alias/path is retired and the doc is re-reviewed.",
+      "reviewCondition": "Re-review when the compatibility alias/path policy changes or this guide is edited."
+    },
+    {
+      "id": "BG-384",
+      "path": "docs/guides/V6_ANDROID_WRAPPER.md",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in docs/guides/V6_ANDROID_WRAPPER.md: stable release-keystore/env and bundletool tools directory paths. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Keep as an explicitly documented compatibility/stable-identifier reference; rewrite only when the corresponding alias/path is retired and the doc is re-reviewed.",
+      "reviewCondition": "Re-review when the compatibility alias/path policy changes or this guide is edited."
+    },
+    {
+      "id": "BG-385",
+      "path": "docs/guides/VISUAL_QA_REPORT.md",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in docs/guides/VISUAL_QA_REPORT.md: dated visual QA report whose legacy occurrence is a tools path in recorded evidence. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Keep as an explicitly documented compatibility/stable-identifier reference; rewrite only when the corresponding alias/path is retired and the doc is re-reviewed.",
+      "reviewCondition": "Re-review when the compatibility alias/path policy changes or this guide is edited."
+    },
+    {
+      "id": "BG-386",
+      "path": "docs/guides/WORKTREE_OPERATIONS.md",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in docs/guides/WORKTREE_OPERATIONS.md: documented default worktree application-support path identifier. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Keep as an explicitly documented compatibility/stable-identifier reference; rewrite only when the corresponding alias/path is retired and the doc is re-reviewed.",
+      "reviewCondition": "Re-review when the compatibility alias/path policy changes or this guide is edited."
+    },
+    {
+      "id": "BG-387",
+      "path": "docs/guides/vanthor-identity.md",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in docs/guides/vanthor-identity.md: compatibility section lists legacy names as aliases and stable storage/bundle/security identifiers. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Keep as an explicitly documented compatibility/stable-identifier reference; rewrite only when the corresponding alias/path is retired and the doc is re-reviewed.",
+      "reviewCondition": "Re-review when the compatibility alias/path policy changes or this guide is edited."
+    },
+    {
+      "id": "BG-388",
+      "path": "docs/implementation/ACCEPTANCE_REGISTER.md",
+      "category": "historical-evidence",
+      "reason": "Historical implementation record (dated acceptance register (historical status marks); legacy occurrences are historical repo/backup/alarm identifiers). Legacy-identity strings are the then-current name or stable legacy paths/identifiers in a dated record, not current product guidance; the current identity is Vanthor.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-389",
+      "path": "docs/implementation/ARCHITECTURE_DECISIONS.md",
+      "category": "historical-evidence",
+      "reason": "Historical implementation record (dated ADR record; legacy references are accepted historical decisions and stable storage/bundle paths). Legacy-identity strings are the then-current name or stable legacy paths/identifiers in a dated record, not current product guidance; the current identity is Vanthor.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-390",
+      "path": "docs/implementation/CURRENT_CHECKPOINT.md",
+      "category": "historical-evidence",
+      "reason": "Historical implementation record (chronological checkpoint log; latest entry states canonical Vanthor and prior dated entries record the then-current product name, app paths and repo slug as history). Legacy-identity strings are the then-current name or stable legacy paths/identifiers in a dated record, not current product guidance; the current identity is Vanthor.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-391",
+      "path": "docs/implementation/HIGH_FINDINGS_REMEDIATION_LEDGER.md",
+      "category": "historical-evidence",
+      "reason": "Historical implementation record (dated remediation ledger; legacy occurrences are the beta channel/profileName identifiers). Legacy-identity strings are the then-current name or stable legacy paths/identifiers in a dated record, not current product guidance; the current identity is Vanthor.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-392",
+      "path": "docs/implementation/IMPLEMENTATION_BACKLOG.md",
+      "category": "historical-evidence",
+      "reason": "Historical implementation record (historical implementation backlog; legacy occurrence is the prior repository name in a repo-creation task). Legacy-identity strings are the then-current name or stable legacy paths/identifiers in a dated record, not current product guidance; the current identity is Vanthor.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-393",
+      "path": "docs/implementation/IMPLEMENTATION_PROGRESS.md",
+      "category": "historical-evidence",
+      "reason": "Historical implementation record (dated implementation progress log; legacy occurrences are historical repository and backup-repo identifiers). Legacy-identity strings are the then-current name or stable legacy paths/identifiers in a dated record, not current product guidance; the current identity is Vanthor.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-394",
+      "path": "docs/implementation/MASTER_SPECIFICATION.md",
+      "category": "historical-evidence",
+      "reason": "Historical implementation record (master specification authored under the legacy working name with an explicit 2026-12-25 identity note; legacy occurrences are historical naming/path references). Legacy-identity strings are the then-current name or stable legacy paths/identifiers in a dated record, not current product guidance; the current identity is Vanthor.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-395",
+      "path": "docs/implementation/NEXT_ACTIONS.md",
+      "category": "historical-evidence",
+      "reason": "Historical implementation record (dated next-actions record; legacy occurrence is the deployed budget-alarm identifier). Legacy-identity strings are the then-current name or stable legacy paths/identifiers in a dated record, not current product guidance; the current identity is Vanthor.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-396",
+      "path": "docs/implementation/REQUIREMENTS_REGISTER.md",
+      "category": "historical-evidence",
+      "reason": "Historical implementation record (requirements register (historical status marks); legacy occurrence is the prior repository slug in a repo-creation requirement). Legacy-identity strings are the then-current name or stable legacy paths/identifiers in a dated record, not current product guidance; the current identity is Vanthor.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-397",
+      "path": "docs/implementation/V3_ADDENDUM_TRACEABILITY.md",
+      "category": "historical-evidence",
+      "reason": "Historical implementation record (dated V3 traceability record; legacy occurrences are installed-app/checkout paths). Legacy-identity strings are the then-current name or stable legacy paths/identifiers in a dated record, not current product guidance; the current identity is Vanthor.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-398",
+      "path": "docs/implementation/V4_ADDENDUM_TRACEABILITY.md",
+      "category": "historical-evidence",
+      "reason": "Historical implementation record (dated V4 traceability record; legacy occurrence is the active checkout path). Legacy-identity strings are the then-current name or stable legacy paths/identifiers in a dated record, not current product guidance; the current identity is Vanthor.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-399",
+      "path": "docs/implementation/V5_ADDENDUM_TRACEABILITY.md",
+      "category": "historical-evidence",
+      "reason": "Historical implementation record (dated V5 traceability record; legacy occurrence is the historical private repo slug). Legacy-identity strings are the then-current name or stable legacy paths/identifiers in a dated record, not current product guidance; the current identity is Vanthor.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-400",
+      "path": "docs/implementation/V6_2_ROADMAP.md",
+      "category": "historical-evidence",
+      "reason": "Historical implementation record (dated V6.2 roadmap; legacy occurrence is the historical remote slug (since renamed)). Legacy-identity strings are the then-current name or stable legacy paths/identifiers in a dated record, not current product guidance; the current identity is Vanthor.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-401",
+      "path": "docs/implementation/V6_3_ROADMAP.md",
+      "category": "historical-evidence",
+      "reason": "Historical implementation record (dated V6.3 roadmap; legacy references are installed bundle/log paths and an explicitly dated name note). Legacy-identity strings are the then-current name or stable legacy paths/identifiers in a dated record, not current product guidance; the current identity is Vanthor.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-402",
+      "path": "docs/implementation/V6_4_ACCEPTANCE_REGISTER.md",
+      "category": "historical-evidence",
+      "reason": "Historical implementation record (dated V6.4 acceptance register; legacy occurrences are installed-app paths and historical state). Legacy-identity strings are the then-current name or stable legacy paths/identifiers in a dated record, not current product guidance; the current identity is Vanthor.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-403",
+      "path": "docs/implementation/V6_4_ROADMAP.md",
+      "category": "historical-evidence",
+      "reason": "Historical implementation record (dated V6.4 roadmap; legacy occurrence is the installed-app path). Legacy-identity strings are the then-current name or stable legacy paths/identifiers in a dated record, not current product guidance; the current identity is Vanthor.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-404",
+      "path": "docs/implementation/V6_ACCEPTANCE_REGISTER.md",
+      "category": "historical-evidence",
+      "reason": "Historical implementation record (dated V6 acceptance register; legacy occurrences are recorded historical evidence/path references). Legacy-identity strings are the then-current name or stable legacy paths/identifiers in a dated record, not current product guidance; the current identity is Vanthor.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-405",
+      "path": "docs/implementation/V6_OWNER_REPORT.md",
+      "category": "historical-evidence",
+      "reason": "Historical implementation record (dated V6 owner report round log; legacy occurrences are historical rounds and installed-app paths). Legacy-identity strings are the then-current name or stable legacy paths/identifiers in a dated record, not current product guidance; the current identity is Vanthor.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-406",
+      "path": "docs/implementation/V7_BASELINE_AND_PROGRESS_MATRIX.md",
+      "category": "historical-evidence",
+      "reason": "Historical implementation record (dated V7 baseline/progress matrix; legacy occurrences are historical repo/path references). Legacy-identity strings are the then-current name or stable legacy paths/identifiers in a dated record, not current product guidance; the current identity is Vanthor.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-407",
+      "path": "docs/implementation/V7_REQUIREMENTS_REGISTER.md",
+      "category": "historical-evidence",
+      "reason": "Historical implementation record (dated V7 requirements register; legacy occurrences are historical repo/path references and stable identifiers). Legacy-identity strings are the then-current name or stable legacy paths/identifiers in a dated record, not current product guidance; the current identity is Vanthor.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-408",
+      "path": "docs/implementation/WORKSPACE_ISOLATION.md",
+      "category": "historical-evidence",
+      "reason": "Historical implementation record (workspace isolation record; legacy occurrences are stable workspace/project/repo names and paths). Legacy-identity strings are the then-current name or stable legacy paths/identifiers in a dated record, not current product guidance; the current identity is Vanthor.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-409",
+      "path": "docs/implementation/workstreams/v10-local-first-steer-2026-12-24.md",
+      "category": "historical-evidence",
+      "reason": "Historical implementation record (dated steer record; legacy occurrence is the former repository slug in the scope statement). Legacy-identity strings are the then-current name or stable legacy paths/identifiers in a dated record, not current product guidance; the current identity is Vanthor.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-410",
+      "path": "docs/implementation/workstreams/vanthor-about-deploy.md",
+      "category": "historical-evidence",
+      "reason": "Historical implementation record (VANTHOR-ABOUT-DEPLOY record; legacy occurrences are stable Dev bundle/profile/log/database paths). Legacy-identity strings are the then-current name or stable legacy paths/identifiers in a dated record, not current product guidance; the current identity is Vanthor.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-411",
+      "path": "docs/implementation/workstreams/vanthor-data-cli.md",
+      "category": "historical-evidence",
+      "reason": "Historical implementation record (VANTHOR-DATA-CLI record; legacy occurrences are the deprecated CLI alias documented as compatibility). Legacy-identity strings are the then-current name or stable legacy paths/identifiers in a dated record, not current product guidance; the current identity is Vanthor.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-412",
+      "path": "docs/implementation/workstreams/vanthor-migration-e2e.md",
+      "category": "historical-evidence",
+      "reason": "Historical implementation record (VANTHOR-MIGRATION-E2E record; legacy occurrences are the legacy profile/database paths exercised by the migration test). Legacy-identity strings are the then-current name or stable legacy paths/identifiers in a dated record, not current product guidance; the current identity is Vanthor.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-413",
+      "path": "docs/implementation/workstreams/vanthor-visual-a11y-acceptance.md",
+      "category": "historical-evidence",
+      "reason": "Historical implementation record (VANTHOR-VISUAL-A11Y-ACCEPTANCE record; legacy occurrences are documented legacy accessible names and the measured legacy-text guard). Legacy-identity strings are the then-current name or stable legacy paths/identifiers in a dated record, not current product guidance; the current identity is Vanthor.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-414",
+      "path": "infrastructure/aws/relay/budget.tf",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in infrastructure/aws/relay/budget.tf: deployed AWS budget-alarm name (stable cloud resource identifier). Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Preserve the deployed cloud resource identifier; rename only with an infrastructure migration.",
+      "reviewCondition": "Re-review when the Terraform resource or cloud identifier changes."
+    },
+    {
+      "id": "BG-415",
+      "path": "infrastructure/aws/relay/main.tf",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in infrastructure/aws/relay/main.tf: AWS default project tag (stable cloud resource identifier). Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Preserve the deployed cloud resource identifier; rename only with an infrastructure migration.",
+      "reviewCondition": "Re-review when the Terraform resource or cloud identifier changes."
+    },
+    {
+      "id": "BG-416",
+      "path": "package-lock.json",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in package-lock.json: lockfile metadata records the deprecated CLI compatibility bin alias. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Preserve the root package compatibility metadata until the CLI alias retirement migration.",
+      "reviewCondition": "Re-review when the root package metadata or CLI alias policy changes."
+    },
+    {
+      "id": "BG-417",
+      "path": "package.json",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in package.json: description retains the explicit formerly-naming compatibility note and bin exposes the deprecated CLI alias. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Preserve the root package compatibility metadata until the CLI alias retirement migration.",
+      "reviewCondition": "Re-review when the root package metadata or CLI alias policy changes."
+    },
+    {
+      "id": "BG-418",
+      "path": "packages/shall-backup/src/index.js",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in packages/shall-backup/src/index.js: default legacy SQLite backup basename. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Preserve this stable runtime identifier/path for existing installs and data; rename only together with the owning data/packaging migration and its tests.",
+      "reviewCondition": "Re-review when the referenced identifier/path is migrated or this source file changes."
+    },
+    {
+      "id": "BG-419",
+      "path": "packages/shall-benchmarks/src/runner.js",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in packages/shall-benchmarks/src/runner.js: installed Go tool default path under the legacy application-support tools directory. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Preserve this stable runtime identifier/path for existing installs and data; rename only together with the owning data/packaging migration and its tests.",
+      "reviewCondition": "Re-review when the referenced identifier/path is migrated or this source file changes."
+    },
+    {
+      "id": "BG-420",
+      "path": "packages/shall-execute/src/index.js",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in packages/shall-execute/src/index.js: shared legacy application-support tools PATH prefix. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Preserve this stable runtime identifier/path for existing installs and data; rename only together with the owning data/packaging migration and its tests.",
+      "reviewCondition": "Re-review when the referenced identifier/path is migrated or this source file changes."
+    },
+    {
+      "id": "BG-421",
+      "path": "packages/shall-execute/src/worktrees.js",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in packages/shall-execute/src/worktrees.js: default worktree roots under legacy application-support paths. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Preserve this stable runtime identifier/path for existing installs and data; rename only together with the owning data/packaging migration and its tests.",
+      "reviewCondition": "Re-review when the referenced identifier/path is migrated or this source file changes."
+    },
+    {
+      "id": "BG-422",
+      "path": "packages/shall-onboard/src/index.js",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in packages/shall-onboard/src/index.js: stable onboarding project/repository id seeds derived from the legacy slug. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Preserve this stable runtime identifier/path for existing installs and data; rename only together with the owning data/packaging migration and its tests.",
+      "reviewCondition": "Re-review when the referenced identifier/path is migrated or this source file changes."
+    },
+    {
+      "id": "BG-423",
+      "path": "packages/shall-product/src/helpQuality.js",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in packages/shall-product/src/helpQuality.js: path-exclusion regex for the existing local development checkout path / QA fixture. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Preserve this stable runtime identifier/path for existing installs and data; rename only together with the owning data/packaging migration and its tests.",
+      "reviewCondition": "Re-review when the referenced identifier/path is migrated or this source file changes."
+    },
+    {
+      "id": "BG-424",
+      "path": "packages/shall-product/src/releaseProvenance.js",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in packages/shall-product/src/releaseProvenance.js: release channel plan profileName identifiers (stable application-support profile names). Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Preserve this stable runtime identifier/path for existing installs and data; rename only together with the owning data/packaging migration and its tests.",
+      "reviewCondition": "Re-review when the referenced identifier/path is migrated or this source file changes."
+    },
+    {
+      "id": "BG-425",
+      "path": "packages/shall-product/src/runtimeDiagnostics.js",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in packages/shall-product/src/runtimeDiagnostics.js: expected legacy SQLite database basename. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Preserve this stable runtime identifier/path for existing installs and data; rename only together with the owning data/packaging migration and its tests.",
+      "reviewCondition": "Re-review when the referenced identifier/path is migrated or this source file changes."
+    },
+    {
+      "id": "BG-426",
+      "path": "packages/shall-product/src/sourceToBuildManifest.js",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in packages/shall-product/src/sourceToBuildManifest.js: source-to-build channel plan profileName identifiers. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Preserve this stable runtime identifier/path for existing installs and data; rename only together with the owning data/packaging migration and its tests.",
+      "reviewCondition": "Re-review when the referenced identifier/path is migrated or this source file changes."
+    },
+    {
+      "id": "BG-427",
+      "path": "packages/shall-providers/src/discovery.js",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in packages/shall-providers/src/discovery.js: legacy application-support tools/discovery paths for local providers. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Preserve this stable runtime identifier/path for existing installs and data; rename only together with the owning data/packaging migration and its tests.",
+      "reviewCondition": "Re-review when the referenced identifier/path is migrated or this source file changes."
+    },
+    {
+      "id": "BG-428",
+      "path": "packages/shall-store/migrations/0001_init.sql",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in packages/shall-store/migrations/0001_init.sql: immutable historical schema-migration header comment; not visible product copy. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Preserve this stable runtime identifier/path for existing installs and data; rename only together with the owning data/packaging migration and its tests.",
+      "reviewCondition": "Re-review when the referenced identifier/path is migrated or this source file changes."
+    },
+    {
+      "id": "BG-429",
+      "path": "packages/shall-store/src/migrate.js",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in packages/shall-store/src/migrate.js: default legacy SQLite database path. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Preserve this stable runtime identifier/path for existing installs and data; rename only together with the owning data/packaging migration and its tests.",
+      "reviewCondition": "Re-review when the referenced identifier/path is migrated or this source file changes."
+    },
+    {
+      "id": "BG-430",
+      "path": "packaging/macos/README.md",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in packaging/macos/README.md: stable installed bundle path and launcher/log directory paths. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Preserve the stable packaging path/identifier and legacy upgrade fallback until a packaging migration retires it.",
+      "reviewCondition": "Re-review when the packaging path/layout or upgrade-fallback policy changes."
+    },
+    {
+      "id": "BG-431",
+      "path": "packaging/macos/\u0053hall Control Center.app/Contents/MacOS/Shall",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in the stable macOS app-bundle launcher: launcher log-directory path identifier inside the stable app bundle. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Preserve the stable packaging path/identifier and legacy upgrade fallback until a packaging migration retires it.",
+      "reviewCondition": "Re-review when the packaging path/layout or upgrade-fallback policy changes."
+    },
+    {
+      "id": "BG-432",
+      "path": "packaging/macos/native/ShallHost.swift",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in packaging/macos/native/ShallHost.swift: stable host log/app-support paths and accepted legacy health labels for upgrade fallback. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Preserve the stable packaging path/identifier and legacy upgrade fallback until a packaging migration retires it.",
+      "reviewCondition": "Re-review when the packaging path/layout or upgrade-fallback policy changes."
+    },
+    {
+      "id": "BG-433",
+      "path": "packaging/windows/README.md",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in packaging/windows/README.md: stable Windows state-root/profile directory identifiers. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Preserve the stable packaging path/identifier and legacy upgrade fallback until a packaging migration retires it.",
+      "reviewCondition": "Re-review when the packaging path/layout or upgrade-fallback policy changes."
+    },
+    {
+      "id": "BG-434",
+      "path": "packaging/windows/launch.ps1",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in packaging/windows/launch.ps1: Windows state root, single-instance mutex and legacy health-label upgrade fallback. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Preserve the stable packaging path/identifier and legacy upgrade fallback until a packaging migration retires it.",
+      "reviewCondition": "Re-review when the packaging path/layout or upgrade-fallback policy changes."
+    },
+    {
+      "id": "BG-435",
+      "path": "packaging/windows/launcher-host.mjs",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in packaging/windows/launcher-host.mjs: accepted legacy health app names and legacy config app-name map for same-channel upgrade fallback. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Preserve the stable packaging path/identifier and legacy upgrade fallback until a packaging migration retires it.",
+      "reviewCondition": "Re-review when the packaging path/layout or upgrade-fallback policy changes."
+    },
+    {
+      "id": "BG-436",
+      "path": "packaging/windows/stop.ps1",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in packaging/windows/stop.ps1: Windows state-root path identifier. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Preserve the stable packaging path/identifier and legacy upgrade fallback until a packaging migration retires it.",
+      "reviewCondition": "Re-review when the packaging path/layout or upgrade-fallback policy changes."
+    },
+    {
+      "id": "BG-437",
+      "path": "patches/0001-cezar-api-port-env.patch.md",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in patches/0001-cezar-api-port-env.patch.md: historical upstream patch record authored under the then-current name; reason note only. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Keep as an explicitly documented compatibility/stable-identifier reference; rewrite only when the corresponding alias/path is retired and the doc is re-reviewed.",
+      "reviewCondition": "Re-review when the compatibility alias/path policy changes or this guide is edited."
+    },
+    {
+      "id": "BG-438",
+      "path": "scripts/a11y-perf-audit.mjs",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in scripts/a11y-perf-audit.mjs: stable schema/kind identifier for the accessibility-performance baseline artifact. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Preserve the stable path/alias/identifier; update only with the packaging/data/CI migration that renames it.",
+      "reviewCondition": "Re-review when the referenced path/identifier is migrated or this script changes."
+    },
+    {
+      "id": "BG-439",
+      "path": "scripts/backup.mjs",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in scripts/backup.mjs: default legacy SQLite database basename path. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Preserve the stable path/alias/identifier; update only with the packaging/data/CI migration that renames it.",
+      "reviewCondition": "Re-review when the referenced path/identifier is migrated or this script changes."
+    },
+    {
+      "id": "BG-440",
+      "path": "scripts/build-brand-assets.mjs",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in scripts/build-brand-assets.mjs: stable template app-bundle icon path. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Preserve the stable path/alias/identifier; update only with the packaging/data/CI migration that renames it.",
+      "reviewCondition": "Re-review when the referenced path/identifier is migrated or this script changes."
+    },
+    {
+      "id": "BG-441",
+      "path": "scripts/build-lantern-android-aab.mjs",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in scripts/build-lantern-android-aab.mjs: stable legacy application-support release-env and bundletool tool paths. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Preserve the stable path/alias/identifier; update only with the packaging/data/CI migration that renames it.",
+      "reviewCondition": "Re-review when the referenced path/identifier is migrated or this script changes."
+    },
+    {
+      "id": "BG-442",
+      "path": "scripts/build-lantern-android-release.mjs",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in scripts/build-lantern-android-release.mjs: stable legacy application-support release-env path. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Preserve the stable path/alias/identifier; update only with the packaging/data/CI migration that renames it.",
+      "reviewCondition": "Re-review when the referenced path/identifier is migrated or this script changes."
+    },
+    {
+      "id": "BG-443",
+      "path": "scripts/build-macos-native-host.sh",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in scripts/build-macos-native-host.sh: stable app-bundle template and build output paths. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Preserve the stable path/alias/identifier; update only with the packaging/data/CI migration that renames it.",
+      "reviewCondition": "Re-review when the referenced path/identifier is migrated or this script changes."
+    },
+    {
+      "id": "BG-444",
+      "path": "scripts/build-windows-portable.mjs",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in scripts/build-windows-portable.mjs: stable Windows state-root prefix, state path and mutex-name identifiers. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Preserve the stable path/alias/identifier; update only with the packaging/data/CI migration that renames it.",
+      "reviewCondition": "Re-review when the referenced path/identifier is migrated or this script changes."
+    },
+    {
+      "id": "BG-445",
+      "path": "scripts/ci/stale-run-audit.mjs",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in scripts/ci/stale-run-audit.mjs: stable legacy repository slug used by the allowlist for this-repository CI-run audit. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Preserve the stable path/alias/identifier; update only with the packaging/data/CI migration that renames it.",
+      "reviewCondition": "Re-review when the referenced path/identifier is migrated or this script changes."
+    },
+    {
+      "id": "BG-446",
+      "path": "scripts/deploy-macos-dev.sh",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in scripts/deploy-macos-dev.sh: stable Dev profile name, bundle filename, SQLite basename and deploy/rollback backup paths. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Preserve the stable path/alias/identifier; update only with the packaging/data/CI migration that renames it.",
+      "reviewCondition": "Re-review when the referenced path/identifier is migrated or this script changes."
+    },
+    {
+      "id": "BG-447",
+      "path": "scripts/ensure-shall-workspace.mjs",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in scripts/ensure-shall-workspace.mjs: default legacy SQLite database basename path. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Preserve the stable path/alias/identifier; update only with the packaging/data/CI migration that renames it.",
+      "reviewCondition": "Re-review when the referenced path/identifier is migrated or this script changes."
+    },
+    {
+      "id": "BG-448",
+      "path": "scripts/install-device-agent.sh",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in scripts/install-device-agent.sh: stable legacy application-support device-agent log paths. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Preserve the stable path/alias/identifier; update only with the packaging/data/CI migration that renames it.",
+      "reviewCondition": "Re-review when the referenced path/identifier is migrated or this script changes."
+    },
+    {
+      "id": "BG-449",
+      "path": "scripts/install-macos-app.sh",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in scripts/install-macos-app.sh: stable app-bundle template/installation/staging/backup paths. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Preserve the stable path/alias/identifier; update only with the packaging/data/CI migration that renames it.",
+      "reviewCondition": "Re-review when the referenced path/identifier is migrated or this script changes."
+    },
+    {
+      "id": "BG-450",
+      "path": "scripts/local/README.md",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in scripts/local/README.md: documented stable CI container working-directory path. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Keep as an explicitly documented compatibility/stable-identifier reference; rewrite only when the corresponding alias/path is retired and the doc is re-reviewed.",
+      "reviewCondition": "Re-review when the compatibility alias/path policy changes or this guide is edited."
+    },
+    {
+      "id": "BG-451",
+      "path": "scripts/local/deploy-macos-dev-helpers.mjs",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in scripts/local/deploy-macos-dev-helpers.mjs: stable Dev profile name and bundle filename constants. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Preserve the stable path/alias/identifier; update only with the packaging/data/CI migration that renames it.",
+      "reviewCondition": "Re-review when the referenced path/identifier is migrated or this script changes."
+    },
+    {
+      "id": "BG-452",
+      "path": "scripts/local/l4-container.sh",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in scripts/local/l4-container.sh: stable CI container archive prefix/unpack path (legacy hyphenated repo slug). Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Preserve the stable path/alias/identifier; update only with the packaging/data/CI migration that renames it.",
+      "reviewCondition": "Re-review when the referenced path/identifier is migrated or this script changes."
+    },
+    {
+      "id": "BG-453",
+      "path": "scripts/local/l4.Dockerfile",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in scripts/local/l4.Dockerfile: stable CI container WORKDIR and chown path. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Preserve the stable path/alias/identifier; update only with the packaging/data/CI migration that renames it.",
+      "reviewCondition": "Re-review when the referenced path/identifier is migrated or this script changes."
+    },
+    {
+      "id": "BG-454",
+      "path": "scripts/local/pipeline.mjs",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in scripts/local/pipeline.mjs: assertions pinning the stable CI container WORKDIR/archive prefix path. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Preserve the stable path/alias/identifier; update only with the packaging/data/CI migration that renames it.",
+      "reviewCondition": "Re-review when the referenced path/identifier is migrated or this script changes."
+    },
+    {
+      "id": "BG-455",
+      "path": "scripts/macos-keychain-vault.mjs",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in scripts/macos-keychain-vault.mjs: stable Keychain channel profile-name identifiers in comments/docs. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Preserve the stable path/alias/identifier; update only with the packaging/data/CI migration that renames it.",
+      "reviewCondition": "Re-review when the referenced path/identifier is migrated or this script changes."
+    },
+    {
+      "id": "BG-456",
+      "path": "scripts/migrate-data-dir.mjs",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in scripts/migrate-data-dir.mjs: legacy SQLite source/target/staging basenames for the data migration script. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Preserve the stable path/alias/identifier; update only with the packaging/data/CI migration that renames it.",
+      "reviewCondition": "Re-review when the referenced path/identifier is migrated or this script changes."
+    },
+    {
+      "id": "BG-457",
+      "path": "scripts/package-macos-dmg.sh",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in scripts/package-macos-dmg.sh: stable staged app-bundle output path. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Preserve the stable path/alias/identifier; update only with the packaging/data/CI migration that renames it.",
+      "reviewCondition": "Re-review when the referenced path/identifier is migrated or this script changes."
+    },
+    {
+      "id": "BG-458",
+      "path": "scripts/pilot-multi-provider.mjs",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in scripts/pilot-multi-provider.mjs: default legacy SQLite database basename under the data directory. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Preserve the stable path/alias/identifier; update only with the packaging/data/CI migration that renames it.",
+      "reviewCondition": "Re-review when the referenced path/identifier is migrated or this script changes."
+    },
+    {
+      "id": "BG-459",
+      "path": "scripts/register-models.mjs",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in scripts/register-models.mjs: default legacy SQLite database basename under the data directory. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Preserve the stable path/alias/identifier; update only with the packaging/data/CI migration that renames it.",
+      "reviewCondition": "Re-review when the referenced path/identifier is migrated or this script changes."
+    },
+    {
+      "id": "BG-460",
+      "path": "scripts/run-benchmarks.mjs",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in scripts/run-benchmarks.mjs: default legacy SQLite database basename under the data directory. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Preserve the stable path/alias/identifier; update only with the packaging/data/CI migration that renames it.",
+      "reviewCondition": "Re-review when the referenced path/identifier is migrated or this script changes."
+    },
+    {
+      "id": "BG-461",
+      "path": "scripts/seed-knowledge.mjs",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in scripts/seed-knowledge.mjs: default legacy SQLite database basename under the data directory. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Preserve the stable path/alias/identifier; update only with the packaging/data/CI migration that renames it.",
+      "reviewCondition": "Re-review when the referenced path/identifier is migrated or this script changes."
+    },
+    {
+      "id": "BG-462",
+      "path": "scripts/shall-device-agent.mjs",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in scripts/shall-device-agent.mjs: stable legacy application-support device-agent state directory fallback. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Preserve the stable path/alias/identifier; update only with the packaging/data/CI migration that renames it.",
+      "reviewCondition": "Re-review when the referenced path/identifier is migrated or this script changes."
+    },
+    {
+      "id": "BG-463",
+      "path": "scripts/shall.mjs",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in scripts/shall.mjs: documented deprecated CLI alias, legacy health-name acceptance and stable data/run/log path help text. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Preserve the stable path/alias/identifier; update only with the packaging/data/CI migration that renames it.",
+      "reviewCondition": "Re-review when the referenced path/identifier is migrated or this script changes."
+    },
+    {
+      "id": "BG-464",
+      "path": "scripts/v64-package-helpers.mjs",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in scripts/v64-package-helpers.mjs: stable channel profile names, app-bundle/log directory names, packaging paths and legacy health-name needles. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Preserve the stable path/alias/identifier; update only with the packaging/data/CI migration that renames it.",
+      "reviewCondition": "Re-review when the referenced path/identifier is migrated or this script changes."
+    },
+    {
+      "id": "BG-465",
+      "path": "scripts/verify-backup-roundtrip.mjs",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in scripts/verify-backup-roundtrip.mjs: legacy SQLite database basename paths in backup-roundtrip checks. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Preserve the stable path/alias/identifier; update only with the packaging/data/CI migration that renames it.",
+      "reviewCondition": "Re-review when the referenced path/identifier is migrated or this script changes."
+    },
+    {
+      "id": "BG-466",
+      "path": "scripts/worktree.mjs",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in scripts/worktree.mjs: default legacy SQLite database basename path. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
+      "migrationStrategy": "Preserve the stable path/alias/identifier; update only with the packaging/data/CI migration that renames it.",
+      "reviewCondition": "Re-review when the referenced path/identifier is migrated or this script changes."
     }
   ]
 }
