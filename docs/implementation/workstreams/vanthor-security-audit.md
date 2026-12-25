@@ -110,3 +110,30 @@ The exact command outputs, hashes, counters and test names are in [`reports/evid
 - This findings report.
 
 **Status label:** BUILT + FIXTURE_TESTED, independent findings report only; **not merged, not pushed, not released, no full L4, no production qualification**.
+
+## 8. Follow-up — L4 clean-container origin handling (same task, 2026-12-25)
+
+The first real L4 local clean-container run failed the `audit subject` test's
+original origin assertion because the L4 pipeline creates a disposable
+`git clone --no-hardlinks --no-checkout` into a temp directory, whose
+`remote.origin.url` is the **local checkout path** (`/tmp/.../src`), not the
+GitHub URL. The failure was a test-environment assumption, not a product or
+history finding; ancestry, history and all security assertions were unchanged.
+
+The single `audit subject` test now accepts either:
+
+- a GitHub origin, which must still be the renamed repository
+  `mshall/vanthor.git`; or
+- an **absolute local-path** origin only when the checkout is the validated
+  L4 clean-clone contract: current branch is exactly `l4-candidate` (the
+  pipeline's non-detached clean checkout branch) and `HEAD` descends from the
+  audited head `5b545eba…`. An ordinary working checkout with a local path
+  origin, a non-local non-GitHub URL, or a non-`l4-candidate` branch still
+  fails the assertion.
+
+No other test, product source, pin, R01 or ledger file was changed. Revalidated
+on the synced lead head `1a6c8272652343365d14342575045cc247696691` in the normal
+worktree (GitHub origin) **and** in a disposable local clone whose origin is a
+temp path on branch `l4-candidate` at that SHA: 18/18 tests pass in both.
+The original evidence JSON intentionally keeps the original audit's GitHub
+`originUrl` observation; this addendum records the L4 local-origin handle.
