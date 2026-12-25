@@ -626,7 +626,7 @@ test('V6.5 follow-up regression: resetWorkspaceMemory clears the hidden Tools pi
   const state = { auth: { epoch: 0 }, outbox: null };
   const context = vm.createContext({
     state, $, document: { body: { style: {} } }, innerWidth: 1200,
-    clearTimeout() {}, resetEmergencyState() {}, renderOutboxIndicator() {}, sidebarModelAvailable: () => false,
+    clearTimeout() {}, resetEmergencyState() {}, stopApprovalsPolling() {}, renderOutboxIndicator() {}, sidebarModelAvailable: () => false,
     createSidebarDrawerState: () => ({}), console,
   });
   vm.runInContext(
