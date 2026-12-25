@@ -62,6 +62,9 @@ import { createV7LifecycleIntegration, v7IntegrationErrorStatus, LifecycleIntegr
 import {
   createLocalCIEvidenceStore, createLocalCIGateProvider, registerLocalCIEvidenceRoutes, resolveLocalCIMergeGateMode,
 } from './localCIEvidenceStore.js';
+import {
+  normalizeMergeTrainCiConfig, readMergeTrainCiConfigFile, createMergeTrainProviderRuntime,
+} from './mergeTrainProviderRuntime.js';
 import { createGlobalSwarmAdmissionRuntime, createPromptSwarmAdmissionGate, registerGlobalSwarmAdmissionRoutes, resolveGlobalSwarmAdmissionMode } from './globalSwarmAdmissionRuntime.js';
 import { createV7EgressRuntime } from './egressRuntime.js';
 import { outboxStorageFullHttpBody } from './v7OutboxHttpWiring.js';
@@ -859,6 +862,13 @@ export function createApp({
   // deterministic provider here; request data can never supply or override it.
   // Absent => the route fails closed with the exact missing producer list.
   v7MergeTrainProvider = null,
+  // W808 — trusted server-side Local Merge Train CI suite configuration for
+  // the REAL default provider. Supply the config object directly (tests/ops)
+  // or a path via v7MergeTrainCiConfigPath / SHALL_V7_MERGE_TRAIN_CI_CONFIG.
+  // Never request-supplied. No config => default provider stays null and the
+  // W805 fail-closed provider_unconfigured behaviour is preserved.
+  v7MergeTrainCiConfig = null,
+  v7MergeTrainCiConfigPath = null,
   // P0-GLOBAL-SWARM-ADMISSION (W794): governed DEFAULT (8 incl Lead, 1 Lead-reserved seat); compat = legacy-tests-only opt-out (SHALL_V7_GLOBAL_SWARM_ADMISSION_MODE=compat).
   globalSwarmAdmissionMode = undefined,
   globalSwarmAdmissionOptions = null,
@@ -7289,6 +7299,40 @@ export function createApp({
   const v7LocalCIGateMode = resolveLocalCIMergeGateMode(v7LocalCIMergeGateMode);
   const v7LocalCIEvidenceStore = createLocalCIEvidenceStore({ db, now: v7NowFn, mode: v7LocalCIGateMode });
   const v7LocalCIGateProvider = createLocalCIGateProvider({ store: v7LocalCIEvidenceStore, mode: v7LocalCIGateMode });
+  // W808 — real default merge-train provider. Built ONLY when the owner has
+  // supplied a trusted server-side CI suite config (createApp option or the
+  // SHALL_V7_MERGE_TRAIN_CI_CONFIG file path). The explicit
+  // v7MergeTrainProvider option still wins (W805 tests inject their provider).
+  // No config => provider stays null => W805 fail-closed provider_unconfigured.
+  let v7MergeTrainCiConfigResolved = null;
+  let v7MergeTrainCiConfigError = null;
+  let v7MergeTrainDefaultProvider = null;
+  if (v7MergeTrainProvider === null) {
+    try {
+      if (v7MergeTrainCiConfig !== null && v7MergeTrainCiConfig !== undefined) {
+        v7MergeTrainCiConfigResolved = normalizeMergeTrainCiConfig(v7MergeTrainCiConfig);
+      } else {
+        const configPath = typeof v7MergeTrainCiConfigPath === 'string' && v7MergeTrainCiConfigPath.trim()
+          ? v7MergeTrainCiConfigPath.trim()
+          : (typeof process.env.SHALL_V7_MERGE_TRAIN_CI_CONFIG === 'string' && process.env.SHALL_V7_MERGE_TRAIN_CI_CONFIG.trim()
+            ? process.env.SHALL_V7_MERGE_TRAIN_CI_CONFIG.trim() : null);
+        if (configPath) v7MergeTrainCiConfigResolved = readMergeTrainCiConfigFile(configPath);
+      }
+    } catch (error) {
+      v7MergeTrainCiConfigResolved = null;
+      v7MergeTrainCiConfigError = typeof error?.code === 'string' && error.code ? error.code : 'merge_train/ci_config_invalid';
+    }
+    if (v7MergeTrainCiConfigResolved) {
+      v7MergeTrainDefaultProvider = createMergeTrainProviderRuntime({
+        getIntegrationDoc: () => v7Integration._loadDoc(),
+        lifecycle: v7Lifecycle,
+        evidenceStore: v7LocalCIEvidenceStore,
+        ciConfig: v7MergeTrainCiConfigResolved,
+        now: v7NowFn,
+      });
+    }
+  }
+  const v7MergeTrainProviderEffective = v7MergeTrainProvider ?? v7MergeTrainDefaultProvider;
   v7Integration = createV7LifecycleIntegration({
     db,
     ownerUserId: bootstrap.owner.id,
@@ -7301,8 +7345,9 @@ export function createApp({
     resolveWorkspace: v7LcResolveIntegrationWorkspace,
     requireApproval: v7RequireIntegrationApproval === true,
     ...(typeof v7IntegrationRunCommand === 'function' ? { runCommand: v7IntegrationRunCommand } : {}),
-    // W805 — trusted merge-train provider (server option only; never request data).
-    mergeTrainProvider: v7MergeTrainProvider,
+    // W805/W808 — trusted merge-train provider (server option or the real
+    // default provider built from the trusted CI suite config; never request data).
+    mergeTrainProvider: v7MergeTrainProviderEffective,
   });
 
   // =========================================================================
@@ -10176,6 +10221,19 @@ export function createApp({
     const parsed = await v7MergeTrainReadBody(c);
     if (parsed.error) return c.json({ error: parsed.message, code: parsed.code }, parsed.status);
     try { return c.json(await v7Integration.runLocalMergeTrain(parsed.body, { actor })); }
+    catch (error) { return v7IntError(c, error); }
+  });
+  // W808 — owner explicit composed-candidate review authorization. The owner
+  // reviews the exact currently queued change set (queueDigest + writer lease
+  // + confirm:true) before the train may compose/merge it. The reviewer is the
+  // verified session owner (never a request field); no reviewer/command/policy
+  // override exists in the body.
+  app.post('/api/v1/v7/local-ci/merge-train/review', async (c) => {
+    const actor = v7LcActor(c);
+    if (!actor) return c.json({ error: 'instance owner required', code: 'authz/route-not-wired' }, 403);
+    const parsed = await v7MergeTrainReadBody(c);
+    if (parsed.error) return c.json({ error: parsed.message, code: parsed.code }, parsed.status);
+    try { return c.json(v7Integration.reviewMergeTrain(parsed.body, { actor })); }
     catch (error) { return v7IntError(c, error); }
   });
   app.get('/api/v1/v7/local-ci/merge-train/status', (c) => {
@@ -16429,6 +16487,8 @@ self.addEventListener('fetch', (e) => {
     schedules, scheduleTickTimer, scheduleExecutor,
     v7Runtime, v7Spending, v7WatchdogTimer, v7ContextBackup, v7Orchestration, v7RemoteRuntime, v7RemoteMobile, v7RoutingTeam, v7Lifecycle, v7Integration,
     v7LocalCIGateMode, v7LocalCIEvidenceStore, v7LocalCIGateProvider,
+    v7MergeTrainProvider: v7MergeTrainProviderEffective, v7MergeTrainCiConfig: v7MergeTrainCiConfigResolved,
+    v7MergeTrainCiConfigError,
     v7GlobalSwarmAdmissionMode, v7GlobalSwarmAdmission, v7GlobalSwarmAdmissionDeviceId,
     globalSwarmAdmission: v7GlobalSwarmAdmission,
     v7Egress,
