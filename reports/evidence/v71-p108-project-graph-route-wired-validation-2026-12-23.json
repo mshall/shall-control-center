@@ -742,7 +742,7 @@
       "staticNoNetworkImports": true
     },
     "source": {
-      "appLines": 16499,
+      "appLines": 16498,
       "graphRegistrations": 1,
       "graphGateBranches": 1,
       "graphPathInPublicApiPaths": false,
@@ -751,7 +751,7 @@
         "apps/local-runtime/src/projectGraphRoute.js": "bef78cf9de2ef1b4878b3ceb1992cf5b7090389aab9438bdec88375a712d7698",
         "apps/local-runtime/src/projectGraphAdapter.js": "b72369ce64ffa4ff8a40be16bc575474d9e1728e83cf6dbe14eaef44bcf5761a",
         "packages/shall-product/src/projectDependencyGraph.js": "7940bd6f52c0c6052bcc389a959a8657a5bc5a3e2d67150d196a89036181ab9b",
-        "apps/local-runtime/src/app.js": "c7a4a39e429473d0830bdd1ce5b5adc041bc99d1510c92707b8a3378b2f6dabe"
+        "apps/local-runtime/src/app.js": "7521aeda6fba82ddeab02e19978f352acad590159007bc2b65d2d131a286fc3f"
       }
     }
   },
@@ -978,7 +978,7 @@
       {
         "path": "apps/local-runtime/src/app.js",
         "before": "b364e7870e70419e47bdcced0e05e4d54b342349a8bead37eaf83fee4faac185",
-        "after": "c7a4a39e429473d0830bdd1ce5b5adc041bc99d1510c92707b8a3378b2f6dabe",
+        "after": "7521aeda6fba82ddeab02e19978f352acad590159007bc2b65d2d131a286fc3f",
         "priorAfterAtW617": "4aa56885b82d037a95a74b84209a944c89b5ec6cee5e81a9c6929dd230142d52"
       }
     ],
@@ -1199,6 +1199,14 @@
       "worktree": ".worktrees/worker-678-current-pins",
       "baseCommit": "f5cc7598993e33c97b17758013c278147a91143a",
       "reason": "Re-pinned current W617 app.js digest after f5cc7598 moved app.js (16499 lines / 1027618 bytes / c7a4a39e). Graph wiring, 64 evaluations, findings, counts and verdict unchanged."
+    },
+    "reconciledByW678Round230LineFix": {
+      "by": "w678-current-pins-round-230-line-fix",
+      "task": "CURRENT-PINS-UX",
+      "branch": "swarm/current-validation-pins-ux",
+      "worktree": ".worktrees/worker-678-current-pins",
+      "baseCommit": "6081f6ad19de8e1b0a5663881606727427cfacd2",
+      "reason": "Re-pinned current W617 app.js digest after lead L4 line-fix commit 6081f6ad removed one app.js comment line: app.js 16498 lines / 1027482 bytes / 7521aeda…. Graph wiring and findings unchanged."
     }
   }
 }

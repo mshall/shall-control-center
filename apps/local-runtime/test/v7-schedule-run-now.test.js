@@ -737,13 +737,13 @@ test('V7 run-now: a manual occurrence nominal past the pre-materialized grid doe
 //    no GET route, no tick/kick/provider call inside the admission method.
 // ---------------------------------------------------------------------------
 
-test('V7 run-now wiring: one additive POST route, unchanged 16499-line app.js budget, no GET route and no dispatch inside runNow', () => {
+test('V7 run-now wiring: one additive POST route, unchanged 16498-line app.js budget, no GET route and no dispatch inside runNow', () => {
   const appSource = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
   assert.equal((appSource.match(/app\.post\('\/api\/v1\/schedules\/:id\/run-now'/g) ?? []).length, 1);
   assert.equal((appSource.match(/app\.get\('\/api\/v1\/schedules\/:id\/run-now'/g) ?? []).length, 0);
   assert.equal((appSource.match(/from '\.\/scheduleRunNowHttp\.js'/g) ?? []).length, 1);
   const lines = appSource.split('\n').length - (appSource.endsWith('\n') ? 1 : 0);
-  assert.equal(lines, 16499, 'same-line additive app.js wiring keeps the exact recorded line budget');
+  assert.equal(lines, 16498, 'same-line additive app.js wiring keeps the exact recorded line budget');
 
   const source = readFileSync(new URL('../../../packages/shall-product/src/schedules.js', import.meta.url), 'utf8');
   const start = source.indexOf('  runNow(input = {}) {');

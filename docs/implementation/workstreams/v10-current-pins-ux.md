@@ -1830,3 +1830,39 @@ BG-504..516 batch and added BG-517 assertions (24/24 pass).
 | legacy-brand guard | exit 0 · 4,091 findings all allowlisted · 517 entries |
 
 No residual failures. R01 regenerated once from this candidate. No push.
+
+## 47. L4 follow-up 6081f6ad — remove one app.js comment line; restore 16,498-line pins
+
+Lead L4 follow-up 6081f6ad removed one redundant `app.js` ApprovalService comment line (no
+behavior change): `wc -l` is now **16,498**; actual **1,027,482 bytes** /
+`7521aeda6fba82ddeab02e19978f352acad590159007bc2b65d2d131a286fc3f`.
+The strict `v7-p002-queue-goals-extraction` gate remains **appLines < 16500** (its helper counts
+the trailing newline, so lines(APP)=16499 < 16500 passes); it was not relaxed by this refresh.
+
+Restored all app line exact pins from 16499→16498 and the corresponding tight gates
+(16500→16499) across the affected test files; kept the pre-existing strict extraction gate and
+other original 16,500 caps untouched. Actual app bytes/sha updated to 1027482/7521aeda… across the
+pin tests. R05 w417/w434/w436/w480/w560/w570/w573 + HISTORICAL_PINS cascaded via
+`reconciledByW678Round230LineFix`; ledger `inputPinRefreshW678Round230LineFix` chain extended;
+build-observation appJsBytes 1027482/appJsLines 16498 + w549/this test sha, graph digest, v146
+domHooks.appJs and w683 doc line pin →16498 refreshed. Comments in the affected pin files were
+brought back to 16498; v3-client/v3-style/Help/shell/allowlist are unchanged. No product source
+edit this round.
+
+### Verification at 6081f6ad + pins (targeted, keychain-free)
+
+| Check | Result |
+|---|---:|
+| Broad `*validation*.test.js` | 638 tests · 615 pass · 0 fail · 23 skip |
+| `*independent*` + `*audit*` | 380 tests · 374 pass · 0 fail · 6 skip |
+| Help + H08 + H03 | 170 tests · 162 pass · 0 fail · 8 skip |
+| line-pin + lead-changed tests (42 files) | 434 tests · 434 pass · 0 fail |
+| `v7-p002-queue-goals-extraction` (strict <16500 gate) | 6 tests · 6 pass |
+| UX | 96 tests · 91 pass · 0 fail · 5 skip |
+| R02 | 216 tests · 201 pass · 0 fail · 15 skip |
+| R03 | 34 tests · 34 pass · 0 fail |
+| pwr/stop-control/p012/a1-06 group | 204 tests · 187 pass · 0 fail · 17 skip |
+| allowlist policy tests | 24 tests · 24 pass |
+| legacy-brand guard | exit 0 · 4,091 findings all allowlisted · 517 entries |
+
+No residual failures. R01 regenerated once from this candidate. No push.

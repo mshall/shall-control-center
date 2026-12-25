@@ -882,7 +882,7 @@
     {
       "path": "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
       "bytes": 106337,
-      "sha256": "5bbe880702bb0f0a5714904ebd36fb7b61acbb6f5ad194feae4228e34b452226"
+      "sha256": "e09e75f6d17cdea85216efa593a7a5f3a3012326eda5285158bfc9085cee1afd"
     },
     {
       "path": "packages/shall-product/src/faultLab.js",
@@ -906,8 +906,8 @@
     },
     {
       "path": "apps/local-runtime/src/app.js",
-      "bytes": 1027618,
-      "sha256": "c7a4a39e429473d0830bdd1ce5b5adc041bc99d1510c92707b8a3378b2f6dabe"
+      "bytes": 1027482,
+      "sha256": "7521aeda6fba82ddeab02e19978f352acad590159007bc2b65d2d131a286fc3f"
     },
     {
       "path": "reports/evidence/v10-r05-faultlab-validation-2026-12-23.json",
@@ -1505,7 +1505,7 @@
         },
         "after": {
           "bytes": 106337,
-          "sha256": "5bbe880702bb0f0a5714904ebd36fb7b61acbb6f5ad194feae4228e34b452226"
+          "sha256": "e09e75f6d17cdea85216efa593a7a5f3a3012326eda5285158bfc9085cee1afd"
         }
       },
       {
@@ -1515,8 +1515,8 @@
           "sha256": "b364e7870e70419e47bdcced0e05e4d54b342349a8bead37eaf83fee4faac185"
         },
         "after": {
-          "bytes": 1027618,
-          "sha256": "c7a4a39e429473d0830bdd1ce5b5adc041bc99d1510c92707b8a3378b2f6dabe"
+          "bytes": 1027482,
+          "sha256": "7521aeda6fba82ddeab02e19978f352acad590159007bc2b65d2d131a286fc3f"
         }
       }
     ],
@@ -1911,6 +1911,20 @@
       "worktree": ".worktrees/worker-678-current-pins",
       "baseCommit": "f5cc7598993e33c97b17758013c278147a91143a",
       "reason": "Re-pinned the current W617 refresh block in place after final round 230 head f5cc7598 (gated Device B ApprovalService clock fix, w799 crash recovery, w800 XML/docs identity, w798 case-sensitive test fix) moved app.js to 16499 lines / 1027618 bytes / c7a4a39e… (was 16498 / 1027413 / 82e07076…) and cascaded through R05 tests/evidence; earlier blocks and sealed digests/counts/fail verdicts unchanged.",
+      "changedPaths": [
+        "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+        "apps/local-runtime/src/app.js",
+        "after:apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+        "after:apps/local-runtime/src/app.js"
+      ]
+    },
+    "reconciledByW678Round230LineFix": {
+      "by": "w678-current-pins-round-230-line-fix",
+      "task": "CURRENT-PINS-UX",
+      "branch": "swarm/current-validation-pins-ux",
+      "worktree": ".worktrees/worker-678-current-pins",
+      "baseCommit": "6081f6ad19de8e1b0a5663881606727427cfacd2",
+      "reason": "Re-pinned the current W617 refresh block in place after lead L4 line-fix commit 6081f6ad removed one redundant app.js comment line: app.js now 16498 lines / 1027482 bytes / 7521aeda… (was 16499 / 1027618 / c7a4a39e…). Line-pin tests restored to 16498; earlier blocks and sealed digests/counts/fail verdicts unchanged.",
       "changedPaths": [
         "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
         "apps/local-runtime/src/app.js",
