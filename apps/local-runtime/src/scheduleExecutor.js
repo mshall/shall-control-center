@@ -26,6 +26,9 @@
 import { randomUUID } from 'node:crypto';
 import { enumerateOccurrenceSlots, isRunNowOccurrenceId } from '../../../packages/shall-product/src/schedules.js';
 import { promptDestinationArchiveState } from '../../../packages/shall-product/src/promptDestinationArchive.js';
+import {
+  SCHEDULE_RUN_APPROVAL_CONSUMED_EVENT, scheduleRunApprovalConsumedState,
+} from '../../../packages/shall-product/src/scheduleApproval.js';
 
 export const SCHEDULE_EXECUTOR_COMMAND_PREFIX = 'schedule-executor:';
 export const SCHEDULE_EXECUTOR_DEFAULT_LIMIT = 50;
@@ -463,7 +466,26 @@ export class ScheduleExecutor {
         this.db.exec('COMMIT');
         return false;
       }
-      if (Number(run.requires_approval) === 1 || schedule.action_safety === 'external_write') {
+      if (Number(run.requires_approval) === 1) {
+        // A requires_approval run is eligible ONLY when a single-use owner
+        // approval was consumed for THIS exact run (admission marker) and the
+        // approval plan still matches the CURRENT schedule snapshot. A DB-level
+        // requires_approval=1 flag without that marker is never self-authorizing.
+        const approvalState = scheduleRunApprovalConsumedState(this.db, run, schedule);
+        if (!approvalState.valid) {
+          if (approvalState.reason === 'not-consumed') { this.db.exec('COMMIT'); return false; }
+          // A consumed approval whose binding no longer validates (schedule
+          // edited after admission, tampered approval row) must never execute.
+          if (this.#finish(run.id, {
+            status: 'cancelled',
+            error: 'schedule changed after approval; the consumed approval plan no longer matches',
+          }, nowMs, summary)) summary.approvalStaleCancelled += 1;
+          this.db.exec('COMMIT');
+          return false;
+        }
+      } else if (schedule.action_safety !== 'safe') {
+        // Defence in depth: an unflagged run on an external_write schedule is
+        // still withheld (only the approval-checked admission stores 1).
         this.db.exec('COMMIT');
         return false;
       }
@@ -594,7 +616,7 @@ export class ScheduleExecutor {
       reconciled: 0, staleClaimsFailed: 0, expiredCancelled: 0, promptsCancelled: 0,
       barrierDeferred: 0, ruleStaleCancelled: 0, overlapRequeued: 0,
       archivedDeferred: 0,
-      failures: 0, skippedPaused: 0, skippedDeleted: 0, skippedApproval: 0, errors: [],
+      failures: 0, skippedPaused: 0, skippedDeleted: 0, skippedApproval: 0, approvalStaleCancelled: 0, errors: [],
     };
     try {
       this.#reconcileRunning(nowMs, summary, limit);
@@ -603,10 +625,14 @@ export class ScheduleExecutor {
       // W362-F2: validate queued work against the current rule before claiming.
       this.#reconcileStaleQueued(nowMs, summary);
       const candidates = this.db.prepare(`SELECT r.id FROM schedule_runs r JOIN schedules s ON s.id = r.schedule_id
-        WHERE r.status = 'queued' AND r.requires_approval = 0 AND s.action_safety = 'safe'
+        WHERE r.status = 'queued'
           AND s.deleted_at IS NULL AND s.state = 'active'
           AND (s.expires_at IS NULL OR s.expires_at > ?)
-        ORDER BY r.queued_at ASC, r.rowid ASC LIMIT ?`).all(nowIso, limit);
+          AND ((r.requires_approval = 0 AND s.action_safety = 'safe')
+               OR (r.requires_approval = 1 AND EXISTS (
+                     SELECT 1 FROM schedule_events e
+                     WHERE e.run_id = r.id AND e.type = ?)))
+        ORDER BY r.queued_at ASC, r.rowid ASC LIMIT ?`).all(nowIso, SCHEDULE_RUN_APPROVAL_CONSUMED_EVENT, limit);
       summary.queuedScanned = candidates.length;
       let kick = false;
       for (const candidate of candidates) {

@@ -29,6 +29,12 @@
 //     open work but keeps the ledger + append-only event history.
 import { createHash, randomBytes } from 'node:crypto';
 import { promptDestinationArchiveState } from './promptDestinationArchive.js';
+import {
+  SCHEDULE_RUN_APPROVAL_DEFAULT_TTL_MS, SCHEDULE_RUN_APPROVAL_MIN_TTL_MS, SCHEDULE_RUN_APPROVAL_MAX_TTL_MS,
+  SCHEDULE_RUN_APPROVAL_CONSUMED_EVENT, SCHEDULE_RUN_APPROVAL_REQUESTED_EVENT,
+  isScheduleRunApprovalId, scheduleRunApprovalMarkerId, scheduleRunApprovalPlan,
+  scheduleRunApprovalRefusal, scheduleRunApprovalConsumedState,
+} from './scheduleApproval.js';
 
 export const SCHEDULE_FREQUENCIES = Object.freeze(['hourly', 'daily', 'weekly', 'monthly']);
 export const SCHEDULE_ACTION_SAFETY = Object.freeze(['safe', 'external_write']);
@@ -670,12 +676,17 @@ export class ScheduleService {
     if (options.authorizeSharedActor != null && typeof options.authorizeSharedActor !== 'function') {
       fail('schedules/invalid-option', 'authorizeSharedActor must be a function', 500);
     }
+    if (options.approvalService != null
+      && (typeof options.approvalService !== 'object' || typeof options.approvalService.request !== 'function')) {
+      fail('schedules/invalid-option', 'approvalService must expose request()', 500);
+    }
     const lateGrace = options.lateGraceMs ?? SCHEDULE_DEFAULT_LATE_GRACE_MS;
     if (!Number.isFinite(lateGrace) || lateGrace < 0) {
       fail('schedules/invalid-option', 'lateGraceMs must be a non-negative finite number', 500);
     }
     this.db = db;
     this.authorizeSharedActor = options.authorizeSharedActor ?? null;
+    this.approvalService = options.approvalService ?? null;
     this.lateGraceMs = Math.floor(lateGrace);
     const clock = typeof options.clock === 'function' ? options.clock
       : (typeof options.now === 'function' ? options.now : () => Date.now());
@@ -1419,7 +1430,9 @@ export class ScheduleService {
    *  - executor_timer_inactive: executor opt-in is on but the runtime's
    *    schedule tick timer is not running.
    *  - approval_required: run.requires_approval=1 or actionSafety=external_write
-   *    (no approval route exists; the run stays queued).
+   *    WITHOUT a valid consumed owner approval bound to this exact run/plan
+   *    (see scheduleApproval.js; a consumed approval whose plan still matches
+   *    the current schedule is not reported as approval_required).
    *  - schedule_deleted / schedule_paused / schedule_expired.
    *  - no_project_target: the executor would claim and fail the run (workspace-
    *    only schedules fail closed).
@@ -1479,7 +1492,9 @@ export class ScheduleService {
       const blockerCodes = [];
       if (!executorEnabled) blockerCodes.push('executor_disabled');
       else if (!executorTimerActive) blockerCodes.push('executor_timer_inactive');
-      if (Number(run.requires_approval) === 1 || row.action_safety === 'external_write') blockerCodes.push('approval_required');
+      const approvalSettled = Number(run.requires_approval) === 1
+        && scheduleRunApprovalConsumedState(this.db, run, row).valid === true;
+      if ((Number(run.requires_approval) === 1 || row.action_safety === 'external_write') && !approvalSettled) blockerCodes.push('approval_required');
       if (row.deleted_at) blockerCodes.push('schedule_deleted');
       if (row.state !== 'active') blockerCodes.push('schedule_paused');
       if (row.expires_at && nowMs >= Date.parse(row.expires_at)) blockerCodes.push('schedule_expired');
@@ -1830,19 +1845,149 @@ export class ScheduleService {
   // ----- explicit owner manual run-now admission --------------------------------
 
   /**
+   * Shared admissibility checks for a manual run-now intent (used by runNow and
+   * requestRunNowApproval): project target, archived destination, stop-control
+   * barrier and the overlap policy. `current` is the freshly re-read row inside
+   * the write transaction. Never writes.
+   */
+  #assertManualRunTarget(current) {
+    if (!current.project_id) {
+      fail('schedules/no-project-target', 'run-now requires a project target', 409, { scheduleId: current.id });
+    }
+    const project = this.db.prepare('SELECT id, workspace_id FROM projects WHERE id = ?').get(current.project_id);
+    if (!project || project.workspace_id !== current.workspace_id) {
+      fail('schedules/project-target-invalid', 'schedule target project is missing or outside the schedule workspace', 409, { scheduleId: current.id });
+    }
+    const destination = promptDestinationArchiveState(this.db, {
+      projectId: current.project_id, actorId: current.owner_user_id,
+    });
+    if (destination.archived) {
+      fail('schedules/destination-archived', 'the schedule destination is archived; restore it before run-now', 409, {
+        scheduleId: current.id, reason: destination.reason ?? null,
+      });
+    }
+    if (this.#stopControlBarrier(current)) {
+      fail('schedules/stop-control-barrier', 'a stop-control barrier covers the schedule destination', 409, { scheduleId: current.id });
+    }
+    const open = this.db.prepare(`SELECT id FROM schedule_occurrences
+      WHERE schedule_id = ? AND status IN ('queued', 'running') ORDER BY rowid ASC LIMIT 1`).get(current.id);
+    if (open && current.overlap_policy !== 'queue') {
+      fail('schedules/overlap-active', 'another run of this schedule is queued or running; a manual run-now will not skip, replace or overlap it', 409, {
+        scheduleId: current.id, blockingOccurrenceId: open.id,
+      });
+    }
+  }
+
+  /**
+   * Owner-only APPROVAL REQUEST for one explicit manual run-now intent.
+   *
+   * It creates exactly ONE pending ApprovalService row (kind `schedule.run_now`,
+   * scope `project` = the schedule's own project) whose payload_hash binds the
+   * current schedule snapshot (ids, owner, action safety, revision and the
+   * sha256 of the exact prompt text/title). It does NOT queue, approve,
+   * execute or consume anything: the owner must separately decide it through
+   * the existing POST /api/v1/approvals/:id/decide route.
+   *
+   * Refusals (fixed codes, all 409, no approval row created): the same
+   * admissibility checks as runNow (deleted, paused, expired, no/invalid
+   * project, archived destination, stop-control barrier, overlap-active) plus
+   * `schedules/approval-not-required` for a safe schedule (no approval needed)
+   * and `schedules/owner-only` (403) for any other actor.
+   * `schedules/approval-unavailable` (503) means no ApprovalService is wired.
+   *
+   * ttlMs is optional, an integer between 60s and 24h (default 24h).
+   */
+  requestRunNowApproval(input = {}) {
+    if (!isRecord(input)) fail('schedules/invalid-input', 'approval request input must be an object');
+    const actorId = idField(input.actorId, 'actorId');
+    const scheduleId = idField(input.scheduleId, 'scheduleId');
+    let ttlMs = SCHEDULE_RUN_APPROVAL_DEFAULT_TTL_MS;
+    if (input.ttlMs !== undefined && input.ttlMs !== null) {
+      if (!Number.isInteger(input.ttlMs)
+        || input.ttlMs < SCHEDULE_RUN_APPROVAL_MIN_TTL_MS || input.ttlMs > SCHEDULE_RUN_APPROVAL_MAX_TTL_MS) {
+        fail('schedules/invalid-input', `ttlMs must be an integer between ${SCHEDULE_RUN_APPROVAL_MIN_TTL_MS} and ${SCHEDULE_RUN_APPROVAL_MAX_TTL_MS}`, 400, { field: 'ttlMs' });
+      }
+      ttlMs = input.ttlMs;
+    }
+    const nowMs = this.#clockMs();
+    const nowIso = iso(nowMs);
+    const row = this.#requireSchedule(scheduleId);
+    this.#accessible(row, actorId);
+    if (row.owner_user_id !== actorId) {
+      fail('schedules/owner-only', 'only the schedule owner may request a run-now approval', 403, { scheduleId: row.id });
+    }
+    return this.#transaction(() => {
+      const current = this.#row(scheduleId);
+      if (!current) fail('schedules/not-found', 'schedule not found', 404, { scheduleId });
+      if (!this.#membership(actorId, current.workspace_id, current.project_id ?? null)) {
+        fail('schedules/not-found', 'schedule not found', 404, { scheduleId });
+      }
+      if (current.owner_user_id !== actorId) {
+        fail('schedules/owner-only', 'only the schedule owner may request a run-now approval', 403, { scheduleId: current.id });
+      }
+      if (current.deleted_at) fail('schedules/deleted', 'a deleted schedule cannot request a run-now approval', 409, { scheduleId: current.id });
+      if (current.state !== 'active') fail('schedules/paused', 'a paused schedule cannot request a run-now approval', 409, { scheduleId: current.id, state: current.state });
+      if (current.expires_at && nowMs >= Date.parse(current.expires_at)) {
+        fail('schedules/expired', 'an expired schedule cannot request a run-now approval', 409, { scheduleId: current.id });
+      }
+      if (current.action_safety === 'safe') {
+        fail('schedules/approval-not-required', 'a safe schedule does not require a run-now approval', 409, { scheduleId: current.id });
+      }
+      this.#assertManualRunTarget(current);
+      if (!this.approvalService || typeof this.approvalService.request !== 'function') {
+        fail('schedules/approval-unavailable', 'the approval store is not available', 503, { scheduleId: current.id });
+      }
+      const plan = scheduleRunApprovalPlan(current);
+      const created = this.approvalService.request({
+        kind: plan.kind, scope: plan.scope, scopeId: plan.scopeId,
+        payload: plan.payload, requestedBy: actorId, ttlMs,
+      });
+      if (!created || typeof created.id !== 'string' || created.payloadHash !== plan.payloadHash) {
+        fail('schedules/approval-unavailable', 'the approval request could not be created', 503, { scheduleId: current.id });
+      }
+      const approvalRow = this.db.prepare('SELECT * FROM approvals WHERE id = ?').get(created.id);
+      if (!approvalRow || approvalRow.status !== 'pending') {
+        fail('schedules/approval-unavailable', 'the approval request could not be created', 503, { scheduleId: current.id });
+      }
+      this.#event(current, SCHEDULE_RUN_APPROVAL_REQUESTED_EVENT, {
+        approvalId: created.id, payloadHash: created.payloadHash,
+        expiresAt: approvalRow.expires_at, revision: current.revision,
+      }, actorId, null, null, nowIso);
+      return {
+        approvalId: created.id, kind: approvalRow.kind, scope: approvalRow.scope,
+        scopeId: approvalRow.scope_id, status: approvalRow.status,
+        payloadHash: created.payloadHash, payload: plan.payload, expiresAt: approvalRow.expires_at,
+      };
+    });
+  }
+
+  /**
    * Owner-only manual run-now admission. It does NOT dispatch, tick, kick or
    * call any provider/executor. In one BEGIN IMMEDIATE transaction it inserts
    * ONE synthetic manual occurrence (id in the `occ_now_` namespace) and ONE
-   * queued schedule_runs row (`requires_approval=0`, `catch_up=0`) with the
-   * same deterministic idempotency key the executor would use for a grid run:
-   * `<occurrenceId>:attempt:1`. The existing opt-in ScheduleExecutor remains
-   * the only consumer; when it is disabled the row simply stays queued.
+   * queued schedule_runs row with the same deterministic idempotency key the
+   * executor would use for a grid run: `<occurrenceId>:attempt:1`.
+   *
+   * actionSafety 'safe' (no approvalId): requires_approval=0 (unchanged path).
+   * actionSafety 'external_write': an explicit `approvalId` of a live owner
+   * approval (kind schedule.run_now, scope project = this schedule's project,
+   * requested_by = decided_by = schedule.owner_user_id, status approved,
+   * unexpired, payload_hash = current plan hash) is REQUIRED. It is validated
+   * against the CURRENT schedule snapshot (revision + prompt hash) and consumed
+   * EXACTLY ONCE by inserting the deterministic schedule_events row
+   * `sevt_srac_<approvalId>` in the SAME transaction as the run. Successful
+   * admission stores requires_approval=1; the approval is never auto-created
+   * or auto-approved, and the ScheduleExecutor still needs its existing
+   * opt-in to consume (see scheduleApproval.js / scheduleExecutor.js).
    *
    * Refusals (fixed codes, all 409 with no ledger write):
    *   schedules/deleted, schedules/paused, schedules/expired,
    *   schedules/no-project-target, schedules/project-target-invalid,
    *   schedules/destination-archived, schedules/stop-control-barrier,
-   *   schedules/approval-required (any non-safe action safety),
+   *   schedules/approval-required (non-safe without an approvalId),
+   *   schedules/approval-not-required (approvalId on a safe schedule),
+   *   schedules/approval-invalid, schedules/approval-expired,
+   *   schedules/approval-plan-mismatch, schedules/approval-consumed,
    *   schedules/overlap-active (an open queued/running occurrence exists and
    *     overlapPolicy is not "queue" — a manual admission never cancels or
    *     supersedes existing work).
@@ -1855,7 +2000,10 @@ export class ScheduleService {
    * mapped to it) hashes to a deterministic occurrence id; without one the
    * implicit key is the 60s UTC window of the injected clock. A repeated call
    * with the same key returns the existing run with `idempotent: true` and
-   * performs no insert/update. The returned view carries only bounded ids,
+   * performs no insert/update. With an approvalId, an idempotent replay is
+   * only honoured for the run that the same approval consumed. Any new run
+   * (another key) with an already-consumed approval is refused
+   * `schedules/approval-consumed`. The returned view carries only bounded ids,
    * statuses and timestamps — never instructions, prompts or caller reason.
    */
   runNow(input = {}) {
@@ -1866,6 +2014,11 @@ export class ScheduleService {
       ? null : textField(input.idempotencyKey, 'idempotencyKey', { max: SCHEDULE_RUN_NOW_MAX_IDEMPOTENCY_KEY });
     const reason = input.reason === undefined || input.reason === null
       ? null : textField(input.reason, 'reason', { max: SCHEDULE_RUN_NOW_MAX_REASON });
+    const approvalId = input.approvalId === undefined || input.approvalId === null
+      ? null : textField(input.approvalId, 'approvalId', { max: 80 });
+    if (approvalId !== null && !isScheduleRunApprovalId(approvalId)) {
+      fail('schedules/approval-invalid', 'approvalId is not a schedule run-now approval id', 409, { scheduleId });
+    }
     const nowMs = this.#clockMs();
     const nowIso = iso(nowMs);
     const row = this.#requireSchedule(scheduleId);
@@ -1899,6 +2052,16 @@ export class ScheduleService {
         if (!existingRun) {
           fail('schedules/integrity', 'the admitted manual occurrence has no run row', 500, { scheduleId, occurrenceId });
         }
+        if (approvalId !== null) {
+          // An idempotent replay is only honoured for the exact run that this
+          // same single-use approval consumed. Presenting it with any other
+          // existing admission key is a reuse attempt, not a replay.
+          const marker = this.db.prepare('SELECT id, run_id FROM schedule_events WHERE id = ?')
+            .get(scheduleRunApprovalMarkerId(approvalId));
+          if (!marker || marker.run_id !== existingRun.id) {
+            fail('schedules/approval-consumed', 'this approval was already consumed and does not belong to the run for that idempotency key', 409, { scheduleId: current.id });
+          }
+        }
         return this.#runNowResult(current, existingOccurrence, existingRun, true);
       }
       if (current.deleted_at) {
@@ -1911,33 +2074,30 @@ export class ScheduleService {
         fail('schedules/expired', 'an expired schedule cannot admit a manual run-now', 409, { scheduleId: current.id });
       }
       if (current.action_safety !== 'safe') {
-        fail('schedules/approval-required', 'approval-required / external-write schedules cannot admit a manual run-now', 409, { scheduleId: current.id });
+        if (approvalId === null) {
+          fail('schedules/approval-required', 'approval-required / external-write schedules require an explicit owner approvalId for a manual run-now', 409, { scheduleId: current.id });
+        }
+      } else if (approvalId !== null) {
+        fail('schedules/approval-not-required', 'a safe schedule run-now does not accept an approval', 409, { scheduleId: current.id });
       }
-      if (!current.project_id) {
-        fail('schedules/no-project-target', 'run-now requires a project target', 409, { scheduleId: current.id });
+      let approval = null;
+      if (approvalId !== null) {
+        // Consume-once: the deterministic marker id is the PRIMARY KEY of one
+        // schedule_events row written below, in this same transaction. An
+        // existing marker means this exact approval already authorized a
+        // queued run and can never authorize another - checked BEFORE the
+        // overlap/stop/paused gates so a reuse attempt always reports
+        // schedules/approval-consumed, never a state-dependent blocker.
+        const markerId = scheduleRunApprovalMarkerId(approvalId);
+        const consumed = this.db.prepare('SELECT id FROM schedule_events WHERE id = ?').get(markerId);
+        if (consumed) {
+          fail('schedules/approval-consumed', 'this approval was already consumed; a new owner approval is required', 409, { scheduleId: current.id });
+        }
+        approval = this.db.prepare('SELECT * FROM approvals WHERE id = ?').get(approvalId) ?? null;
+        const refusal = scheduleRunApprovalRefusal(approval, current, nowMs);
+        if (refusal) fail(refusal.code, refusal.message, 409, { scheduleId: current.id });
       }
-      const project = this.db.prepare('SELECT id, workspace_id FROM projects WHERE id = ?').get(current.project_id);
-      if (!project || project.workspace_id !== current.workspace_id) {
-        fail('schedules/project-target-invalid', 'schedule target project is missing or outside the schedule workspace', 409, { scheduleId: current.id });
-      }
-      const destination = promptDestinationArchiveState(this.db, {
-        projectId: current.project_id, actorId: current.owner_user_id,
-      });
-      if (destination.archived) {
-        fail('schedules/destination-archived', 'the schedule destination is archived; restore it before run-now', 409, {
-          scheduleId: current.id, reason: destination.reason ?? null,
-        });
-      }
-      if (this.#stopControlBarrier(current)) {
-        fail('schedules/stop-control-barrier', 'a stop-control barrier covers the schedule destination', 409, { scheduleId: current.id });
-      }
-      const open = this.db.prepare(`SELECT id FROM schedule_occurrences
-        WHERE schedule_id = ? AND status IN ('queued', 'running') ORDER BY rowid ASC LIMIT 1`).get(current.id);
-      if (open && current.overlap_policy !== 'queue') {
-        fail('schedules/overlap-active', 'another run of this schedule is queued or running; a manual run-now will not skip, replace or overlap it', 409, {
-          scheduleId: current.id, blockingOccurrenceId: open.id,
-        });
-      }
+      this.#assertManualRunTarget(current);
       // `nominal_at` has a UNIQUE(schedule_id, nominal_at) constraint shared
       // with the recurrence grid. Start at the admission instant and step 1ms
       // until the instant is neither a grid nominal (materialized or not) nor
@@ -1953,15 +2113,36 @@ export class ScheduleService {
           VALUES (?, ?, ?, ?, 'queued', 0, ?, ?, NULL)`)
         .run(occurrenceId, current.id, iso(nominalMs), nowIso, nowIso, nowIso);
       const runId = this.#newId('srun');
+      const requiresApproval = approval ? 1 : 0;
       this.db.prepare(`INSERT INTO schedule_runs
           (id, schedule_id, occurrence_id, attempt, status, idempotency_key, catch_up, requires_approval, queued_at)
-          VALUES (?, ?, ?, 1, 'queued', ?, 0, 0, ?)`)
-        .run(runId, current.id, occurrenceId, `${occurrenceId}:attempt:1`, nowIso);
+          VALUES (?, ?, ?, 1, 'queued', ?, 0, ?, ?)`)
+        .run(runId, current.id, occurrenceId, `${occurrenceId}:attempt:1`, requiresApproval, nowIso);
       this.#event(current, 'run_now_queued', {
-        runId, attempt: 1, catchUp: false, requiresApproval: false,
+        runId, attempt: 1, catchUp: false, requiresApproval: Boolean(requiresApproval),
         nominalAt: iso(nominalMs), scheduledFor: nowIso, manual: true,
         ...(reason ? { reason } : {}),
+        ...(approval ? { approvalId: approval.id, approvalPayloadHash: approval.payload_hash } : {}),
       }, actorId, occurrenceId, runId, nowIso);
+      if (approval) {
+        // The single-use consumption marker: deterministic PRIMARY KEY derived
+        // from the approval id, inserted atomically with the queued run and
+        // mirrored into audit_events. Its existence is the consumed state.
+        const markerId = scheduleRunApprovalMarkerId(approval.id);
+        const detail = {
+          scheduleId: current.id, workspaceId: current.workspace_id,
+          occurrenceId, runId, approvalId: approval.id, approvalPayloadHash: approval.payload_hash,
+          revision: current.revision, consumedAt: nowIso,
+        };
+        this.db.prepare(`INSERT INTO schedule_events
+            (id, schedule_id, occurrence_id, run_id, type, actor_user_id, detail_json, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
+          .run(markerId, current.id, occurrenceId, runId, SCHEDULE_RUN_APPROVAL_CONSUMED_EVENT, actorId, JSON.stringify(detail), nowIso);
+        this.db.prepare(`INSERT INTO audit_events (id, ts, tenant_id, user_id, project_id, action, payload_json)
+            VALUES (?, ?, ?, ?, ?, ?, ?)`)
+          .run(markerId, nowIso, current.tenant_id, actorId, current.project_id ?? null,
+            `schedule.${SCHEDULE_RUN_APPROVAL_CONSUMED_EVENT}`, JSON.stringify(detail));
+      }
       const occurrence = this.db.prepare('SELECT * FROM schedule_occurrences WHERE id = ?').get(occurrenceId);
       const run = this.db.prepare('SELECT * FROM schedule_runs WHERE id = ?').get(runId);
       return this.#runNowResult(current, occurrence, run, false);
