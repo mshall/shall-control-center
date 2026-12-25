@@ -1,0 +1,5 @@
+[vanthor-remote-worker] 2026-12-25T19:15:28.301Z heartbeat TTL expired: connection demoted to offline
+[vanthor-remote-worker] 2026-12-25T19:15:28.583Z probe online
+[vanthor-remote-worker] 2026-12-25T19:15:28.629Z heartbeat verified (2026-12-25T18:00:00.000Z -> 2026-12-25T19:15:28.613Z)
+[vanthor-remote-worker] 2026-12-25T19:15:28.630Z daemon tick 1: status completed; heartbeat fresh; connection online; exit 0
+[vanthor-remote-worker] 2026-12-25T19:15:28.630Z daemon sleeping 30000ms (interval)

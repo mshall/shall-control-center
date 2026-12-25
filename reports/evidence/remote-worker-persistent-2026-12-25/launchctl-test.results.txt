@@ -1,0 +1,7 @@
+install_rc=0
+uninstall_rc=0
+print_after_bootout_rc=113
+real_label_print_rc=113
+plist_exists_after=no
+heartbeat_observed=1
+lingering_worker_processes=0

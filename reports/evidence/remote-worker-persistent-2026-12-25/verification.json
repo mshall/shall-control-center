@@ -1,0 +1,120 @@
+{
+  "schema": "shall.remote-worker.persistent-evidence-verification.v1",
+  "verifiedAt": "2026-12-25T19:17:49.035Z",
+  "task": "PERSISTENT-REMOTE-WORKER",
+  "tree": "tree-5b69afa374319480",
+  "nodeId": "cn_3bda8b13-1cc",
+  "realRun": {
+    "pid": 37926,
+    "startedAt": "2026-12-25T19:14:11Z",
+    "finishedAt": "2026-12-25T19:15:12Z",
+    "exitCode": 0,
+    "heartbeatAdvances": [
+      {
+        "from": "2026-12-25T18:39:26.008Z",
+        "to": "2026-12-25T19:14:11.721Z"
+      },
+      {
+        "from": "2026-12-25T19:14:11.721Z",
+        "to": "2026-12-25T19:15:12.025Z"
+      }
+    ],
+    "stateBefore": {
+      "lastHeartbeatAt": "2026-12-25T18:39:26.008Z",
+      "lastVerifiedAt": "2026-12-25T18:39:25.993Z"
+    },
+    "stateAfter": {
+      "lastHeartbeatAt": "2026-12-25T19:15:12.025Z",
+      "lastVerifiedAt": "2026-12-25T19:15:12.021Z",
+      "connection": "online",
+      "heartbeatState": "fresh"
+    }
+  },
+  "launchctlTempLabelTest": {
+    "label": "com.vanthor.remote-worker.test-55766",
+    "results": {
+      "install_rc": "0",
+      "uninstall_rc": "0",
+      "print_after_bootout_rc": "113",
+      "real_label_print_rc": "113",
+      "plist_exists_after": "no",
+      "heartbeat_observed": "1",
+      "lingering_worker_processes": "0"
+    },
+    "heartbeatLastHeartbeatAt": "2026-12-25T19:15:28.613Z",
+    "heartbeatVerifiedAt": "2026-12-25T19:15:28.583Z",
+    "tempStateHeartbeatBefore": "2026-12-25T18:00:00.000Z"
+  },
+  "fullSuite": {
+    "command": "cd packages/shall-product && node --test test/*.test.js",
+    "tests": 1722,
+    "pass": 1717,
+    "fail": 5,
+    "failures": [
+      "accountMigration.test.js (2)",
+      "resourceShares.test.js (2)",
+      "health.test.js (1)"
+    ],
+    "note": "5 failures are pre-existing at base HEAD 40b35a32 and unrelated (accountMigration/resourceShares/health); verified by git stash + rerun of those 3 files at HEAD: 36 tests, 31 pass, 5 fail. All 4 remote-worker test files pass 49/49."
+  },
+  "checks": {
+    "realRunExit0": true,
+    "realRunStderrEmpty": true,
+    "daemonPidRecorded": true,
+    "daemonPidNotAliveAfter": true,
+    "heartbeatAdvancedFrom183926008Z": true,
+    "heartbeatAdvancesMonotonic": true,
+    "heartbeatMatchesVerifiedAt": true,
+    "stateConnectionOnline": true,
+    "stateHeartbeatFresh": true,
+    "stateLastHeartbeatAtEqualsLog": true,
+    "stateLastHeartbeatAtEqualsNodeAfter": true,
+    "nodeHeartbeatAdvanced": true,
+    "nodeNetworkHealthOnline": true,
+    "nodeStatusEnrolled": true,
+    "jobsUnchanged": true,
+    "jobsStillCompleted": true,
+    "journalDelta": [
+      "heartbeat-expired",
+      "probe-online",
+      "heartbeat-verified",
+      "probe-online",
+      "heartbeat-verified"
+    ],
+    "journalDeltaExpected": true,
+    "controllerLockAbsent": true,
+    "daemonLockAbsent": true,
+    "liveStateEqualsStateAfter": true,
+    "liveStateMode600": true,
+    "launchctlTestInstallRc0": true,
+    "launchctlTestUninstallRc0": true,
+    "launchctlTestPrintAfterBootoutFailed": true,
+    "launchctlTestRealLabelNotLoaded": true,
+    "launchctlTestPlistRemoved": true,
+    "launchctlTestNoLingeringProcesses": true,
+    "launchctlTestHeartbeatObservedUnderLaunchd": true,
+    "launchctlTestTempDirRemoved": true,
+    "launchctlTestLabelTemporary": true,
+    "launchctlTestLogNoToken": true,
+    "launchctlTestPlistValid": true,
+    "launchctlTestTempStateOutsideRepo": true,
+    "permanentServicePlistAbsent": true,
+    "permanentServiceLabelNotLoaded": true,
+    "launchctlTestPlistTemporaryLabel": true,
+    "generatedPlistLintOk": true,
+    "testsLocal49Pass": true,
+    "secretScanHits0": true
+  },
+  "secretScanHits": [],
+  "allChecksPassed": true,
+  "baseHeadCheck": {
+    "files": [
+      "test/accountMigration.test.js",
+      "test/resourceShares.test.js",
+      "test/health.test.js"
+    ],
+    "tests": 36,
+    "pass": 31,
+    "fail": 5
+  }
+}

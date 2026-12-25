@@ -37,11 +37,13 @@ import {
   applyReconciliation,
   assertNoSecretMaterial,
   beginJobAttempt,
+  beginConnectionRetryWindow,
   classifySshFailure,
   computeBackoffDelayMs,
   createRemoteWorkerState,
   expireHeartbeatIfStale,
   heartbeatDue,
+  isConnectionExhausted,
   isOnline,
   normalizeWorkloadSpec,
   queueJob,
@@ -56,6 +58,20 @@ import {
   workloadDigest,
 } from '../../packages/shall-product/src/remoteWorkerState.js';
 import { RemoteWorkerStore, defaultRemoteWorkerStateDir } from './vanthor-remote-worker-store.mjs';
+import {
+  DEFAULT_DAEMON_ERROR_BACKOFF_MAX_MS,
+  DEFAULT_DAEMON_EXHAUSTED_COOLDOWN_MS,
+  DEFAULT_DAEMON_INTERVAL_MS,
+  MIN_DAEMON_INTERVAL_MS,
+  computeDaemonErrorBackoffMs,
+  computeDaemonTickDelay,
+  daemonHaltPath,
+  isOperatorBlocked,
+  readDaemonHalt,
+  shouldOpenConnectionRetryWindow,
+  writeDaemonHalt,
+} from './vanthor-remote-worker-daemon.mjs';
+import { DEFAULT_LOG_KEEP, DEFAULT_LOG_MAX_BYTES, createRotatingLogger } from './vanthor-remote-worker-log.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HERE, '../..');
@@ -77,7 +93,7 @@ const SSH_OPTIONS = [
   '-o', 'ServerAliveCountMax=3',
 ];
 
-const BOOLEAN_FLAGS = new Set(['help', 'json', 'once']);
+const BOOLEAN_FLAGS = new Set(['help', 'json', 'once', 'heartbeat-only', 'ignore-daemon-halt']);
 
 const HELP = `Vanthor remote worker controller (controller-side; SSH alias only)
 
@@ -95,15 +111,23 @@ Commands:
              [--api-url <url>] [--token-file <0600 file>] [--poll-interval-ms N]
              [--max-polls N] [--deadline-ms N] [--max-wait-ms N]
   resume     [--evidence-dir <dir>] (reconcile + continue the active job)
-  daemon     [--once] [--ticks N] [--daemon-interval-ms N]
-             (persistent heartbeat/resume loop; run it under your own
-              supervisor — this script never installs a service)
+  daemon     [--once] [--ticks N] [--heartbeat-only]
+             [--daemon-interval-ms N] [--daemon-exhausted-cooldown-ms N]
+             [--daemon-error-backoff-max-ms N] [--max-runtime-ms N]
+             [--log-file <abs path>] [--log-max-bytes N] [--log-keep N]
+             [--ignore-daemon-halt]
+             (persistent maintenance/job loop; --heartbeat-only refreshes a
+              due heartbeat and never advances a job; transient failures use
+              bounded backoff and the loop exits 5 on corrupt state)
 
 Common: [--state-dir <dir>] [--api-url <url>] [--token-file <0600 file>]
         [--remote-root ~/vanthor] [--json]
 
 Exit codes: 0 ok; 2 usage; 3 connection/heartbeat unavailable; 4 job failed
             or retries exhausted; 5 corrupt state (fail closed); 6 error.
+
+Service (user-level launchd, no sudo): see
+  scripts/local/vanthor-remote-worker-service.mjs install|status|uninstall
 
 The token is read from
   ~/Library/Application Support/shall-control-center-dev/compute-nodes/<node-name>.token
@@ -119,8 +143,15 @@ class RemoteTransportError extends Error {
   }
 }
 
+// When the daemon runs with --log-file, log lines go to the size-rotating log
+// sink instead of stderr (launchd would otherwise grow its capture file with no
+// bound). The token never reaches a log: every line is sanitised here and again
+// by the sink.
+let activeLogSink = null;
 function log(message) {
-  process.stderr.write(`[vanthor-remote-worker] ${sanitizeDetail(message, 600)}\n`);
+  const line = `[vanthor-remote-worker] ${new Date().toISOString()} ${sanitizeDetail(message, 600)}`;
+  if (activeLogSink) activeLogSink.write(line);
+  else process.stderr.write(`${line}\n`);
 }
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, Math.max(0, ms)));
@@ -439,25 +470,29 @@ async function remoteStart(state, opts) {
 
 // --- driver -------------------------------------------------------------------
 
-async function driveActiveJob(state, store, opts) {
+/**
+ * Maintenance-only loop: bring the controller to "connection online AND
+ * heartbeat fresh". It never reads or drives a job, so the heartbeat-only
+ * daemon tick can use it without running tests; driveActiveJob also calls it
+ * before job work. Bounded by deadline, step budget, --max-wait-ms and
+ * --max-heartbeat-failures.
+ */
+async function ensureOnlineMaintenance(state, store, opts, { forceMaintenance = false, heartbeatEvents = [] } = {}) {
   const rng = opts.rng ?? Math.random;
   const startedAtMs = Date.now();
   const deadlineMs = numOpt(opts, 'deadlineMs', 15 * 60 * 1000);
   const maxSteps = intOpt(opts, 'maxSteps', 400);
-  const maxPolls = intOpt(opts, 'maxPolls', 160);
-  const pollIntervalMs = intOpt(opts, 'pollIntervalMs', 500);
   const maxWaitMs = numOpt(opts, 'maxWaitMs', 90000);
   const maxHeartbeatFailures = intOpt(opts, 'maxHeartbeatFailures', 3);
-  const heartbeatEvents = [];
+  const reportOffline = opts.reportOffline !== 'false';
   let lastNode = null;
   let heartbeatFailures = 0;
-  let forceMaintenance = opts.forceMaintenance === true;
-  const reportOffline = opts.reportOffline !== 'false';
+  let force = forceMaintenance === true;
 
-  const result = (exitCode) => ({ state, exitCode, heartbeatEvents, lastNode });
+  const result = (ok) => ({ state, ok, exitCode: ok ? 0 : 3, lastNode });
 
   for (let step = 0; step < maxSteps; step += 1) {
-    if (Date.now() - startedAtMs > deadlineMs) { log(`deadline ${deadlineMs}ms exceeded`); return result(4); }
+    if (Date.now() - startedAtMs > deadlineMs) { log(`maintenance deadline ${deadlineMs}ms exceeded`); return result(false); }
     let at = new Date().toISOString();
     const expired = expireHeartbeatIfStale(state, { at });
     if (expired.expired) {
@@ -467,77 +502,113 @@ async function driveActiveJob(state, store, opts) {
     }
 
     const nowMs = Date.now();
-    if (forceMaintenance || !isOnline(state, nowMs) || heartbeatDue(state, nowMs)) {
-      const c = state.connection;
-      if (!isOnline(state, nowMs)) {
-        if (['auth-failed', 'host-key-failed', 'identity-mismatch'].includes(c.state)) {
-          log(`connection blocked (${c.state}); operator action required`);
-          return result(3);
+    if (!force && isOnline(state, nowMs) && !heartbeatDue(state, nowMs)) return result(true);
+
+    const c = state.connection;
+    if (!isOnline(state, nowMs)) {
+      if (['auth-failed', 'host-key-failed', 'identity-mismatch'].includes(c.state)) {
+        log(`connection blocked (${c.state}); operator action required`);
+        return result(false);
+      }
+      if (c.state === 'offline' && c.nextAttemptAt) {
+        const wait = Date.parse(c.nextAttemptAt) - Date.now();
+        if (wait > 0) {
+          if (wait > maxWaitMs) { log(`next retry ${c.nextAttemptAt} is beyond --max-wait-ms`); return result(false); }
+          log(`waiting ${wait}ms before reconnect probe (failure ${c.consecutiveFailures})`);
+          await sleep(wait);
+          continue;
         }
-        if (c.state === 'offline' && c.nextAttemptAt) {
-          const wait = Date.parse(c.nextAttemptAt) - Date.now();
-          if (wait > 0) {
-            if (wait > maxWaitMs) { log(`next retry ${c.nextAttemptAt} is beyond --max-wait-ms`); return result(3); }
-            log(`waiting ${wait}ms before reconnect probe (failure ${c.consecutiveFailures})`);
-            await sleep(wait);
-            continue;
+      } else if (c.state === 'offline' && c.nextAttemptAt === null && c.consecutiveFailures > 0) {
+        log('connection attempts exhausted; not probing again in this window');
+        return result(false);
+      }
+    }
+
+    const probe = await probeRemote(state, opts);
+    at = new Date().toISOString();
+    state = probe.ok
+      ? applyProbeResult(state, { at, ok: true, device: probe.device, rng })
+      : applyProbeResult(state, { at, ok: false, failure: probe.failure, rng });
+    store.save(state, { event: probe.ok ? 'probe-online' : 'probe-failed', at });
+    log(probe.ok ? 'probe online' : `probe failed: ${state.connection.lastFailure.kind}`);
+    if (!probe.ok) {
+      if (reportOffline && shouldReportNodeOffline(state)) {
+        // Only mark the node offline through the EXISTING heartbeat API, with
+        // networkHealth=offline, after consecutive classified failures.
+        try {
+          const token = readTokenFile(opts.tokenFile ?? defaultTokenFile(state.nodeName)).token;
+          const post = await apiRequest(apiUrlOf(opts), 'POST', `/api/v1/compute/nodes/${encodeURIComponent(state.nodeId)}/heartbeat`, { body: { networkHealth: 'offline' }, token });
+          if (post.status === 200) {
+            state = markNodeOfflineReported(state, { at: new Date().toISOString(), httpStatus: 200 });
+            store.save(state, { event: 'node-reported-offline', at: new Date().toISOString() });
+            log('compute node networkHealth reported offline via existing heartbeat API');
           }
-        } else if (c.state === 'offline' && c.nextAttemptAt === null && c.consecutiveFailures > 0) {
-          log('connection attempts exhausted; not probing again in this run');
-          return result(3);
-        }
+        } catch { /* token unavailable: keep local offline state only */ }
       }
+      continue;
+    }
 
-      const probe = await probeRemote(state, opts);
-      at = new Date().toISOString();
-      state = probe.ok
-        ? applyProbeResult(state, { at, ok: true, device: probe.device, rng })
-        : applyProbeResult(state, { at, ok: false, failure: probe.failure, rng });
-      store.save(state, { event: probe.ok ? 'probe-online' : 'probe-failed', at });
-      log(probe.ok ? 'probe online' : `probe failed: ${state.connection.lastFailure.kind}`);
-      if (!probe.ok) {
-        if (reportOffline && shouldReportNodeOffline(state)) {
-          // Only mark the node offline through the EXISTING heartbeat API, with
-          // networkHealth=offline, after consecutive classified failures.
-          try {
-            const token = readTokenFile(opts.tokenFile ?? defaultTokenFile(state.nodeName)).token;
-            const post = await apiRequest(apiUrlOf(opts), 'POST', `/api/v1/compute/nodes/${encodeURIComponent(state.nodeId)}/heartbeat`, { body: { networkHealth: 'offline' }, token });
-            if (post.status === 200) {
-              state = markNodeOfflineReported(state, { at: new Date().toISOString(), httpStatus: 200 });
-              store.save(state, { event: 'node-reported-offline', at: new Date().toISOString() });
-              log('compute node networkHealth reported offline via existing heartbeat API');
-            }
-          } catch { /* token unavailable: keep local offline state only */ }
-        }
-        continue;
-      }
+    const hb = await heartbeatAttempt(state, opts);
+    state = hb.state;
+    at = new Date().toISOString();
+    store.save(state, { event: hb.verified ? 'heartbeat-verified' : 'heartbeat-failed', at });
+    heartbeatEvents.push({
+      at, verified: hb.verified, httpStatus: hb.httpStatus,
+      previousHeartbeatAt: hb.previousHeartbeatAt ?? null,
+      lastHeartbeatAt: hb.node?.lastHeartbeatAt ?? state.heartbeat.lastHeartbeatAt ?? null,
+      networkHealth: hb.node?.networkHealth ?? null,
+    });
+    if (hb.node) lastNode = hb.node;
+    log(hb.verified
+      ? `heartbeat verified (${hb.previousHeartbeatAt ?? 'none'} -> ${hb.node?.lastHeartbeatAt})`
+      : `heartbeat not verified (${state.heartbeat.lastError?.kind ?? 'unknown'})`);
+    if (!hb.verified) {
+      heartbeatFailures += 1;
+      if (heartbeatFailures >= maxHeartbeatFailures) { log('heartbeat refresh failed repeatedly; stopping this tick'); return result(false); }
+      const delay = Math.min(maxWaitMs, computeBackoffDelayMs(heartbeatFailures, state.retryPolicy, rng));
+      await sleep(delay);
+      continue;
+    }
+    heartbeatFailures = 0;
+    force = false;
+  }
+  log(`maintenance step budget ${maxSteps} exhausted`);
+  return result(false);
+}
 
-      const hb = await heartbeatAttempt(state, opts);
-      state = hb.state;
-      at = new Date().toISOString();
-      store.save(state, { event: hb.verified ? 'heartbeat-verified' : 'heartbeat-failed', at });
-      heartbeatEvents.push({
-        at, verified: hb.verified, httpStatus: hb.httpStatus,
-        previousHeartbeatAt: hb.previousHeartbeatAt ?? null,
-        lastHeartbeatAt: hb.node?.lastHeartbeatAt ?? state.heartbeat.lastHeartbeatAt ?? null,
-        networkHealth: hb.node?.networkHealth ?? null,
-      });
-      if (hb.node) lastNode = hb.node;
-      log(hb.verified
-        ? `heartbeat verified (${hb.previousHeartbeatAt ?? 'none'} -> ${hb.node?.lastHeartbeatAt})`
-        : `heartbeat not verified (${state.heartbeat.lastError?.kind ?? 'unknown'})`);
-      if (!hb.verified) {
-        heartbeatFailures += 1;
-        if (heartbeatFailures >= maxHeartbeatFailures) { log('heartbeat refresh failed repeatedly; stopping'); return result(3); }
-        const delay = Math.min(maxWaitMs, computeBackoffDelayMs(heartbeatFailures, state.retryPolicy, rng));
-        await sleep(delay);
-        continue;
-      }
-      heartbeatFailures = 0;
+/** Heartbeat-only tick: refresh a due heartbeat, never touch a job. */
+async function runHeartbeatOnlyTick(state, store, opts) {
+  const heartbeatEvents = [];
+  const m = await ensureOnlineMaintenance(state, store, opts, { forceMaintenance: false, heartbeatEvents });
+  return { state: m.state, exitCode: m.ok ? 0 : 3, heartbeatEvents, lastNode: m.lastNode ?? null };
+}
+
+async function driveActiveJob(state, store, opts) {
+  const rng = opts.rng ?? Math.random;
+  const startedAtMs = Date.now();
+  const deadlineMs = numOpt(opts, 'deadlineMs', 15 * 60 * 1000);
+  const maxSteps = intOpt(opts, 'maxSteps', 400);
+  const maxPolls = intOpt(opts, 'maxPolls', 160);
+  const pollIntervalMs = intOpt(opts, 'pollIntervalMs', 500);
+  const heartbeatEvents = [];
+  let lastNode = null;
+  let forceMaintenance = opts.forceMaintenance === true;
+
+  const result = (exitCode) => ({ state, exitCode, heartbeatEvents, lastNode });
+
+  for (let step = 0; step < maxSteps; step += 1) {
+    if (Date.now() - startedAtMs > deadlineMs) { log(`deadline ${deadlineMs}ms exceeded`); return result(4); }
+    const nowMs = Date.now();
+    if (forceMaintenance || !isOnline(state, nowMs) || heartbeatDue(state, nowMs)) {
+      const m = await ensureOnlineMaintenance(state, store, opts, { forceMaintenance, heartbeatEvents });
+      state = m.state;
+      if (m.lastNode) lastNode = m.lastNode;
+      if (!m.ok) return result(m.exitCode);
       forceMaintenance = false;
       continue;
     }
 
+    let at;
     let job = activeJobOf(state);
     if (!job) return result(0);
     if (job.status === 'completed') return result(0);
@@ -694,29 +765,65 @@ function pidAlive(pid) {
   try { process.kill(pid, 0); return true; } catch (error) { return error.code === 'EPERM'; }
 }
 
-async function withControllerLock(store, fn) {
-  store.ensureDir();
-  const lockPath = path.join(store.dir, 'controller.lock');
-  let fd = null;
-  for (let attempt = 0; attempt < 2 && fd === null; attempt += 1) {
+class LockBusyError extends Error {
+  constructor(message, holderPid = null) {
+    super(message);
+    this.name = 'LockBusyError';
+    this.code = 'controller-lock-busy';
+    this.holderPid = holderPid;
+  }
+}
+
+function tryAcquireLockFile(lockPath) {
+  for (let attempt = 0; attempt < 2; attempt += 1) {
     try {
-      fd = fs.openSync(lockPath, 'wx', 0o600);
-      fs.writeFileSync(fd, `${process.pid}\n`);
+      const fd = fs.openSync(lockPath, 'wx', 0o600);
+      try { fs.writeFileSync(fd, `${process.pid}\n`); } finally { fs.closeSync(fd); }
+      return { acquired: true };
     } catch (error) {
       if (error.code !== 'EEXIST') throw error;
       let holder = NaN;
       try { holder = Number(fs.readFileSync(lockPath, 'utf8').trim()); } catch { holder = NaN; }
-      if (pidAlive(holder)) throw new Error(`another controller (pid ${holder}) holds ${lockPath}`);
+      if (pidAlive(holder)) return { acquired: false, holderPid: holder };
       try { fs.unlinkSync(lockPath); } catch { /* raced */ }
     }
   }
-  if (fd === null) throw new Error(`could not acquire controller lock ${lockPath}`);
-  try { fs.closeSync(fd); } catch { /* ignore */ }
+  return { acquired: false, holderPid: null };
+}
+
+/**
+ * File lock helper. `controller.lock` guards state mutations: one-shot
+ * commands wait a bounded time (operator command vs. a short daemon tick),
+ * while the daemon's own tick never waits. `daemon.lock` is held for the whole
+ * lifetime of a persistent daemon so a second daemon instance refuses to start;
+ * it is a separate file, so operator `run`/`resume`/`probe` still work while
+ * the service is alive (they only need the short-lived controller lock).
+ */
+async function withLockFile(store, lockName, fn, { waitMs = 0, pollMs = 100 } = {}) {
+  store.ensureDir();
+  const lockPath = path.join(store.dir, lockName);
+  const deadline = Date.now() + Math.max(0, waitMs);
+  while (true) {
+    const attempt = tryAcquireLockFile(lockPath);
+    if (attempt.acquired) break;
+    if (Date.now() >= deadline) {
+      throw new LockBusyError(`another controller (pid ${attempt.holderPid ?? 'unknown'}) holds ${lockPath}`, attempt.holderPid);
+    }
+    await sleep(pollMs);
+  }
   try {
     return await fn();
   } finally {
     try { fs.unlinkSync(lockPath); } catch { /* best effort */ }
   }
+}
+
+async function withControllerLock(store, fn, options = {}) {
+  return withLockFile(store, 'controller.lock', fn, options);
+}
+
+async function withDaemonLock(store, fn) {
+  return withLockFile(store, 'daemon.lock', fn, { waitMs: 0 });
 }
 
 // --- evidence -----------------------------------------------------------------
@@ -807,34 +914,38 @@ function cmdStatus(opts) {
 
 async function cmdProbe(opts) {
   const store = storeOf(opts);
-  let state = requireState(store);
-  const probe = await probeRemote(state, opts);
-  const at = new Date().toISOString();
-  state = probe.ok
-    ? applyProbeResult(state, { at, ok: true, device: probe.device })
-    : applyProbeResult(state, { at, ok: false, failure: probe.failure });
-  store.save(state, { event: probe.ok ? 'probe-online' : 'probe-failed', at });
-  printState(state, opts);
-  return probe.ok ? 0 : 3;
+  return withControllerLock(store, async () => {
+    let state = requireState(store);
+    const probe = await probeRemote(state, opts);
+    const at = new Date().toISOString();
+    state = probe.ok
+      ? applyProbeResult(state, { at, ok: true, device: probe.device })
+      : applyProbeResult(state, { at, ok: false, failure: probe.failure });
+    store.save(state, { event: probe.ok ? 'probe-online' : 'probe-failed', at });
+    printState(state, opts);
+    return probe.ok ? 0 : 3;
+  }, { waitMs: intOpt(opts, 'lockWaitMs', 15000) });
 }
 
 async function cmdHeartbeat(opts) {
   const store = storeOf(opts);
-  let state = requireState(store);
-  // Always attest reachability with a fresh probe before touching the API.
-  const probe = await probeRemote(state, opts);
-  let at = new Date().toISOString();
-  state = probe.ok
-    ? applyProbeResult(state, { at, ok: true, device: probe.device })
-    : applyProbeResult(state, { at, ok: false, failure: probe.failure });
-  store.save(state, { event: probe.ok ? 'probe-online' : 'probe-failed', at });
-  if (!probe.ok) { printState(state, opts); log(`probe failed: ${state.connection.lastFailure.kind}`); return 3; }
-  const hb = await heartbeatAttempt(state, opts);
-  state = hb.state;
-  at = new Date().toISOString();
-  store.save(state, { event: hb.verified ? 'heartbeat-verified' : 'heartbeat-failed', at });
-  printState(state, opts);
-  return hb.verified ? 0 : 3;
+  return withControllerLock(store, async () => {
+    let state = requireState(store);
+    // Always attest reachability with a fresh probe before touching the API.
+    const probe = await probeRemote(state, opts);
+    let at = new Date().toISOString();
+    state = probe.ok
+      ? applyProbeResult(state, { at, ok: true, device: probe.device })
+      : applyProbeResult(state, { at, ok: false, failure: probe.failure });
+    store.save(state, { event: probe.ok ? 'probe-online' : 'probe-failed', at });
+    if (!probe.ok) { printState(state, opts); log(`probe failed: ${state.connection.lastFailure.kind}`); return 3; }
+    const hb = await heartbeatAttempt(state, opts);
+    state = hb.state;
+    at = new Date().toISOString();
+    store.save(state, { event: hb.verified ? 'heartbeat-verified' : 'heartbeat-failed', at });
+    printState(state, opts);
+    return hb.verified ? 0 : 3;
+  }, { waitMs: intOpt(opts, 'lockWaitMs', 15000) });
 }
 
 function workloadFromOpts(opts) {
@@ -910,7 +1021,7 @@ async function cmdRun(opts) {
       evidenceDir: dir,
     }, null, 2)}\n`);
     return driven.exitCode;
-  });
+  }, { waitMs: intOpt(opts, 'lockWaitMs', 30000) });
 }
 
 async function cmdResume(opts) {
@@ -928,34 +1039,204 @@ async function cmdResume(opts) {
     const dir = writeRunEvidence(state, store, opts, { exitCode: driven.exitCode, heartbeatEvents: driven.heartbeatEvents, nodeAfter });
     process.stdout.write(`${JSON.stringify({ ...summarizeState(state), exitCode: driven.exitCode, heartbeatEvents: driven.heartbeatEvents, nodeAtEnd: publicNode(nodeAfter), evidenceDir: dir }, null, 2)}\n`);
     return driven.exitCode;
+  }, { waitMs: intOpt(opts, 'lockWaitMs', 30000) });
+}
+
+function daemonLogSinkFromOpts(opts) {
+  if (!opts.logFile) return null;
+  const filePath = resolveFromCwd(expandLocal(String(opts.logFile)));
+  if (!path.isAbsolute(filePath)) throw new UsageError('--log-file must resolve to an absolute path');
+  try {
+    return createRotatingLogger({
+      filePath,
+      maxBytes: intOpt(opts, 'logMaxBytes', DEFAULT_LOG_MAX_BYTES),
+      keep: intOpt(opts, 'logKeep', DEFAULT_LOG_KEEP),
+    });
+  } catch (error) {
+    throw new UsageError(`cannot use --log-file: ${error.message}`);
+  }
+}
+
+async function runDaemonOnce(store, opts, { heartbeatOnly }) {
+  return withControllerLock(store, async () => {
+    let state = requireState(store);
+    const outcome = heartbeatOnly
+      ? await runHeartbeatOnlyTick(state, store, opts)
+      : await driveActiveJob(state, store, opts);
+    state = outcome.state;
+    log(`daemon tick 1 (once${heartbeatOnly ? ', heartbeat-only' : ''}): status ${state.status}; heartbeat ${state.heartbeat.state}; connection ${state.connection.state}`);
+    process.stdout.write(`${JSON.stringify(summarizeState(state), null, 2)}\n`);
+    return outcome.exitCode;
+  }, { waitMs: intOpt(opts, 'lockWaitMs', 15000) });
+}
+
+/**
+ * Persistent daemon loop.
+ *
+ * Locks: `daemon.lock` for the whole lifetime (single instance) and
+ * `controller.lock` only while a tick loads/mutates/saves state. Operator
+ * commands (`run`, `resume`, `probe`, `heartbeat`) therefore still work while
+ * the service is alive; a tick that collides with one is skipped.
+ *
+ * Failure policy: transient probe/heartbeat failures use the persisted
+ * bounded backoff; after `maxConnectionAttempts` the loop waits
+ * `--daemon-exhausted-cooldown-ms` and opens a fresh retry window (so an
+ * offline device is eventually re-probed, without a tight loop); heartbeat /
+ * API failures back off exponentially to `--daemon-error-backoff-max-ms`.
+ * Operator-blocked states (auth/host-key/identity) exit 3 and launchd's
+ * KeepAlive restarts after ThrottleInterval. Corrupt state is fatal: halt
+ * sentinel + exit 5, bytes untouched. SIGTERM/SIGINT stop gracefully.
+ */
+async function runDaemonLoop(store, opts, { heartbeatOnly, interval }) {
+  const ticks = intOpt(opts, 'ticks', Infinity);
+  if (!(ticks === Infinity || (Number.isInteger(ticks) && ticks >= 1))) throw new UsageError('--ticks must be a positive integer');
+  const cooldownMs = intOpt(opts, 'daemonExhaustedCooldownMs', DEFAULT_DAEMON_EXHAUSTED_COOLDOWN_MS);
+  const maxErrorBackoffMs = intOpt(opts, 'daemonErrorBackoffMaxMs', DEFAULT_DAEMON_ERROR_BACKOFF_MAX_MS);
+  const maxRuntimeMs = intOpt(opts, 'maxRuntimeMs', 0);
+  const rng = opts.rng ?? Math.random;
+  if (!Number.isInteger(cooldownMs) || cooldownMs < 0) throw new UsageError('--daemon-exhausted-cooldown-ms must be a non-negative integer');
+  if (!Number.isInteger(maxErrorBackoffMs) || maxErrorBackoffMs < interval) throw new UsageError('--daemon-error-backoff-max-ms must be an integer >= --daemon-interval-ms');
+  if (!Number.isInteger(maxRuntimeMs) || maxRuntimeMs < 0) throw new UsageError('--max-runtime-ms must be a non-negative integer');
+
+  return withDaemonLock(store, async () => {
+    const halt = readDaemonHalt(store.dir);
+    if (halt && opts.ignoreDaemonHalt !== true) {
+      log(`daemon halted (${halt.reason ?? 'unknown'}${halt.at ? ` at ${halt.at}` : ''}); repair state and clear ${daemonHaltPath(store.dir)} (service clear-halt / install)`);
+      return 0;
+    }
+
+    const startedAt = Date.now();
+    let tick = 0;
+    let lastExitCode = 0;
+    let errorStreak = 0;
+    let state = null;
+    let stopRequested = false;
+    let stopSignal = null;
+    let wake = null;
+
+    const onSignal = (signal) => {
+      stopRequested = true;
+      stopSignal = signal;
+      if (wake) wake();
+    };
+    process.on('SIGTERM', onSignal);
+    process.on('SIGINT', onSignal);
+
+    const stoppableSleep = (ms) => new Promise((resolve) => {
+      if (stopRequested) return resolve('signal');
+      const timer = setTimeout(() => { wake = null; resolve('timer'); }, Math.max(0, ms));
+      wake = () => { clearTimeout(timer); wake = null; resolve('signal'); };
+    });
+
+    try {
+      while (!stopRequested && tick < ticks) {
+        if (maxRuntimeMs > 0 && Date.now() - startedAt >= maxRuntimeMs) break;
+        tick += 1;
+
+        let outcome = null;
+        let tickError = null;
+        try {
+          outcome = await withControllerLock(store, async () => {
+            let current = requireState(store);
+            if (isConnectionExhausted(current) && shouldOpenConnectionRetryWindow(current, Date.now(), cooldownMs)) {
+              const at = new Date().toISOString();
+              current = beginConnectionRetryWindow(current, { at });
+              store.save(current, { event: 'connection-retry-window', at });
+              log(`connection retry window reopened after ${cooldownMs}ms cooldown (failure counter reset)`);
+            }
+            return heartbeatOnly
+              ? await runHeartbeatOnlyTick(current, store, opts)
+              : await driveActiveJob(current, store, opts);
+          }, { waitMs: 0 });
+        } catch (error) {
+          if (error instanceof RemoteWorkerStateError && (error.code === 'corrupt-state' || error.code === 'secret-material')) {
+            try {
+              writeDaemonHalt(store.dir, { reason: error.code, message: error.message, at: new Date().toISOString(), pid: process.pid });
+            } catch { /* exit 5 below is still fail-closed; the state bytes were not touched */ }
+            log(`daemon stopping: ${error.code}; state left untouched; halt marker written for operator`);
+            throw error;
+          }
+          if (error instanceof UsageError) throw error;
+          if (error instanceof LockBusyError) {
+            log(`daemon tick ${tick} skipped: another controller is using the state lock`);
+          } else {
+            tickError = error;
+          }
+        }
+
+        if (tickError) {
+          errorStreak += 1;
+          lastExitCode = 6;
+          log(`daemon tick ${tick} error: ${sanitizeDetail(tickError?.message ?? String(tickError), 300)}`);
+          const delayMs = computeDaemonErrorBackoffMs(errorStreak, {
+            intervalMs: interval, maxErrorBackoffMs, retryPolicy: state?.retryPolicy, rng,
+          });
+          log(`daemon sleeping ${delayMs}ms after error (streak ${errorStreak})`);
+          if (tick < ticks && !stopRequested) await stoppableSleep(delayMs);
+          continue;
+        }
+
+        if (!outcome) {
+          // Controller lock busy: a skipped tick changes nothing.
+          errorStreak = 0;
+          lastExitCode = 0;
+          if (tick < ticks && !stopRequested) await stoppableSleep(interval);
+          continue;
+        }
+
+        state = outcome.state;
+        lastExitCode = outcome.exitCode;
+        if (lastExitCode === 0) errorStreak = 0;
+        else if (lastExitCode === 3) errorStreak += 1;
+
+        log(`daemon tick ${tick}: status ${state.status}; heartbeat ${state.heartbeat.state}; connection ${state.connection.state}; exit ${lastExitCode}`);
+
+        if (isOperatorBlocked(state)) {
+          log(`daemon stopping: connection blocked (${state.connection.state}); operator action required`);
+          process.stdout.write(`${JSON.stringify(summarizeState(state), null, 2)}\n`);
+          return 3;
+        }
+
+        if (tick >= ticks) break;
+        const delay = computeDaemonTickDelay({
+          state, exitCode: lastExitCode, nowMs: Date.now(), intervalMs: interval,
+          errorStreak, cooldownMs, maxErrorBackoffMs, retryPolicy: state.retryPolicy, rng,
+        });
+        log(`daemon sleeping ${delay.delayMs}ms (${delay.reason})`);
+        if (delay.delayMs > 0) await stoppableSleep(delay.delayMs);
+      }
+    } finally {
+      process.removeListener('SIGTERM', onSignal);
+      process.removeListener('SIGINT', onSignal);
+    }
+
+    if (stopRequested) log(`daemon stopped by ${stopSignal}; releasing daemon lock`);
+    // Re-read the authoritative checkpoint for the final summary: an operator
+    // command may have advanced it while this daemon was sleeping between ticks.
+    try { const latest = store.load(); if (latest) state = latest; } catch { /* keep last in-memory state */ }
+    if (state) process.stdout.write(`${JSON.stringify(summarizeState(state), null, 2)}\n`);
+    return stopRequested ? 0 : lastExitCode;
   });
 }
 
 async function cmdDaemon(opts) {
   const store = storeOf(opts);
-  const interval = intOpt(opts, 'daemonIntervalMs', 30000);
   const once = Boolean(opts.once);
-  const ticks = once ? 1 : intOpt(opts, 'ticks', Infinity);
-  return withControllerLock(store, async () => {
-    let state = requireState(store);
-    let tick = 0;
-    let lastExitCode = 0;
-    while (tick < ticks) {
-      tick += 1;
-      const driven = await driveActiveJob(state, store, opts);
-      state = driven.state;
-      lastExitCode = driven.exitCode;
-      log(`daemon tick ${tick}: status ${state.status}; heartbeat ${state.heartbeat.state}; connection ${state.connection.state}`);
-      if (driven.exitCode !== 0 && !once) {
-        // A terminal job failure is recorded; keep heartbeating. Offline or
-        // heartbeat exhaustion ends the loop (operator / supervisor restarts).
-        if (driven.exitCode === 3) { log('daemon stopping: connection or heartbeat unavailable'); return 3; }
-      }
-      if (tick < ticks) await sleep(interval);
-    }
-    process.stdout.write(`${JSON.stringify(summarizeState(state), null, 2)}\n`);
-    return lastExitCode;
-  });
+  const heartbeatOnly = opts.heartbeatOnly === true;
+  const interval = intOpt(opts, 'daemonIntervalMs', DEFAULT_DAEMON_INTERVAL_MS);
+  if (!Number.isInteger(interval) || interval < MIN_DAEMON_INTERVAL_MS) {
+    throw new UsageError(`--daemon-interval-ms must be an integer >= ${MIN_DAEMON_INTERVAL_MS}`);
+  }
+  const logger = daemonLogSinkFromOpts(opts);
+  const previousSink = activeLogSink;
+  if (logger) activeLogSink = logger;
+  try {
+    if (once) return await runDaemonOnce(store, opts, { heartbeatOnly });
+    return await runDaemonLoop(store, opts, { heartbeatOnly, interval });
+  } finally {
+    activeLogSink = previousSink;
+    if (logger) logger.close();
+  }
 }
 
 // --- entry --------------------------------------------------------------------
