@@ -1,0 +1,10 @@
+planner_purity_check=v1
+file=packages/shall-product/src/changeImpactPlanner.js
+bytes=123277 lines=2902
+comment_only_lines=165
+forbidden_code_hits=NONE
+sideEffects_false_literal=present
+plan_export=present
+default_export=present
+imports_found=0
+purity_ok=true

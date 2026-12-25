@@ -1,0 +1,257 @@
+{
+  "schema": "w810.device-b-change-impact.evidence.v1",
+  "recordedAt": "2026-12-25T22:35:23Z",
+  "task": "DEVICE-B-CHANGE-IMPACT-PLANNER",
+  "timelineTree": "tree-5b69afa374319480",
+  "worker": "w810-device-b-change-impact",
+  "delegatedBy": "lead",
+  "status": "device_b_built_tested_committed_awaiting_lead_gate",
+  "evidenceLabels": [
+    "BUILT_ON_DEVICE_B",
+    "TESTED_ON_DEVICE_B",
+    "NOT_INTEGRATED",
+    "AUTHORED_VIA_SSH"
+  ],
+  "resultSummary": "New pure changeImpactPlanner.js + 50-test suite authored via SSH, syntax-checked, tested and committed on Device B at 81035bf0c7baee3bab464322489255ac1abb0bcc (parent 3b1a9711345012051f69f26cd3ddb6799babdef3). No local product files edited; no integration; local coordination change is this evidence directory only.",
+  "base": {
+    "commit": "3b1a9711345012051f69f26cd3ddb6799babdef3",
+    "tree": "2f204a56b81b3ce30f0141116a54c964bf275438",
+    "subject": "Merge pull request #79 from mshall/local-first/2026-12-24-steer",
+    "localBaseBundleFile": "device-b-base-3b1a9711.bundle",
+    "localBaseBundleBytes": 214327373,
+    "localBaseBundleSha256": "ecc417e76e7a2ba82f271ae2c7e01250854ed7bdc52cc113270a7061c7097f12",
+    "localBaseBundleCommitted": false,
+    "localBaseBundleNote": "214 MB staging artifact kept outside the evidence commit (moved to /tmp/w810-change-impact/device-b-base-3b1a9711.bundle); transfer completed and hash-verified on Device B.",
+    "deviceBUploadedBundle": "~/vanthor/tmp/w810-change-impact/base.bundle",
+    "deviceBBareRepo": "~/vanthor/repos/vanthor.git",
+    "deviceBFetch": "git --git-dir=~/vanthor/repos/vanthor.git fetch ~/vanthor/tmp/w810-change-impact/base.bundle refs/heads/swarm/device-b-change-impact-planner:refs/heads/swarm/device-b-change-impact-planner",
+    "deviceBWorktreeAtBase": "~/vanthor/work/device-b-change-impact @ 3b1a9711345012051f69f26cd3ddb6799babdef3 (new independent worktree; sibling worktrees untouched)"
+  },
+  "deviceB": {
+    "sshAlias": "vanthor-intel-worker",
+    "host": "Mohameds-MBP",
+    "user": "shall",
+    "os": "Darwin Mohameds-MBP 25.5.0 Darwin Kernel Version 25.5.0: Tue Jun 9 22:26:23 PDT 2026; root:xnu-12377.121.10~1/RELEASE_X86_64 x86_64",
+    "node": "/usr/local/bin/node v24.15.0",
+    "git": "git version 2.50.1 (Apple Git-155)",
+    "worktree": "/Users/shall/vanthor/work/device-b-change-impact",
+    "branch": "swarm/device-b-change-impact-planner",
+    "headAtStart": "3b1a9711345012051f69f26cd3ddb6799babdef3",
+    "headAfterCommit": "81035bf0c7baee3bab464322489255ac1abb0bcc",
+    "worktreeAfterCommit": "clean (git status --porcelain empty)",
+    "siblingWorktreesUntouched": [
+      "device-b-c1-clock @ 53fc1c32b60beef71ec26212c169576b06bfa0ef (clean)",
+      "device-b-ci-placement @ 714a5952d4e5c7f2c2fae3d65e99609c7d2c96fb (clean)",
+      "device-b-context-planner @ 64764fbf985be414ace8bca89c9eb3f53888295a (clean)"
+    ],
+    "writesOnDeviceB": "only under ~/vanthor/ (worktree, ~/vanthor/tmp/w810-change-impact, bare repo fetch + worktree add)"
+  },
+  "commit": {
+    "sha": "81035bf0c7baee3bab464322489255ac1abb0bcc",
+    "tree": "d15cfe923c977c11f5cc7ccb39c422c2aad87b86",
+    "parent": "3b1a9711345012051f69f26cd3ddb6799babdef3",
+    "subject": "feat(git): deterministic change-impact and conflict prediction planner",
+    "message": "feat(git): deterministic change-impact and conflict prediction planner",
+    "author": "vanthor-intel-worker <vanthor-intel-worker@local>",
+    "committer": "vanthor-intel-worker <vanthor-intel-worker@local>",
+    "authorDate": "2026-12-26T02:34:13+04:00",
+    "commitDate": "2026-12-26T02:34:13+04:00",
+    "diffstat": "2 files changed, 4056 insertions(+)",
+    "filesChanged": 2,
+    "insertions": 4056,
+    "deletions": 0
+  },
+  "changedFiles": [
+    {
+      "path": "packages/shall-product/src/changeImpactPlanner.js",
+      "status": "A",
+      "lines": 2902,
+      "bytes": 123277,
+      "sha256": "e64e7ec41e3a9f3240aeb9464c4bf58a629d4cfc286f445ca871051d1995fe78"
+    },
+    {
+      "path": "packages/shall-product/test/changeImpactPlanner.test.js",
+      "status": "A",
+      "lines": 1154,
+      "bytes": 49991,
+      "sha256": "cbfe3650092e1d64adef54a8be032a39064ee185d55c2c7ac42f918b7da4bfd1"
+    }
+  ],
+  "tests": {
+    "command": "/usr/local/bin/node --test packages/shall-product/test/changeImpactPlanner.test.js",
+    "cwd": "/Users/shall/vanthor/work/device-b-change-impact",
+    "executedOn": "Device B (vanthor-intel-worker), post-commit",
+    "reporter": "spec",
+    "exitCode": 0,
+    "tests": 50,
+    "suites": 0,
+    "pass": 50,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0,
+    "durationMs": 166.948239,
+    "passedTestMarkers": 50,
+    "stdoutFile": "test-stdout.txt",
+    "stdoutBytes": 4508,
+    "stdoutSha256": "d50482630fd0d5fe667cae8bcff79ed817330711235cac5b1073bfb9febf2b04",
+    "stderrFile": "test-stderr.txt",
+    "stderrBytes": 0,
+    "sshWallSecondsObserved": 0.43,
+    "preCommitRunObserved": {
+      "pass": 50,
+      "fail": 0,
+      "durationMs": 204.167208,
+      "exitCode": 0,
+      "note": "Same 50 tests also passed in a pre-commit run on Device B on the identical blobs; the captured stdout is the post-commit run."
+    },
+    "localScratchRunObserved": {
+      "pass": 50,
+      "fail": 0,
+      "durationMs": 53.186709,
+      "exitCode": 0,
+      "note": "Draft copies of the identical bytes in /tmp/w810-change-impact/local were exercised locally before transfer; the authoritative run is on Device B."
+    },
+    "capturedStdoutCommandWithReporter": "/usr/local/bin/node --test --test-reporter=spec packages/shall-product/test/changeImpactPlanner.test.js",
+    "exactCommandRun": {
+      "command": "/usr/local/bin/node --test packages/shall-product/test/changeImpactPlanner.test.js",
+      "executedOn": "Device B, post-commit",
+      "exitCode": 0,
+      "tests": 50,
+      "pass": 50,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "durationMs": 157.337594,
+      "stdoutFile": "exact-command-stdout.txt",
+      "note": "Exact assignment command (no reporter flag) run post-commit on Device B; captured output is TAP-style."
+    }
+  },
+  "syntaxCheck": {
+    "command": "/usr/local/bin/node --check packages/shall-product/src/changeImpactPlanner.js && /usr/local/bin/node --check packages/shall-product/test/changeImpactPlanner.test.js",
+    "executedOn": "Device B, post-commit",
+    "exitCode": 0,
+    "outputFile": "node-check.txt",
+    "node": "v24.15.0"
+  },
+  "staticPurityCheck": {
+    "outputFile": "purity-check.txt",
+    "forbiddenCodeHits": "NONE",
+    "importsFound": 0,
+    "sideEffectsFalseLiteral": "present",
+    "planExport": "present",
+    "defaultExport": "present",
+    "purityOk": true
+  },
+  "bundle": {
+    "file": "device-b-change-impact.bundle",
+    "bytes": 36715,
+    "sha256": "179e392d14d048a961900ffbf09469b0d102ab791d9a38046b0c667670ccf0b8",
+    "containsRef": "refs/heads/swarm/device-b-change-impact-planner",
+    "containsCommit": "81035bf0c7baee3bab464322489255ac1abb0bcc",
+    "requires": "3b1a9711345012051f69f26cd3ddb6799babdef3",
+    "thin": true,
+    "sourceOnDeviceB": "~/vanthor/tmp/w810-change-impact/device-b-change-impact.bundle",
+    "gitBundleVerify": "okay"
+  },
+  "localVerification": {
+    "bundleVerify": "okay (contains 81035bf0\u2026; requires 3b1a9711\u2026 present locally)",
+    "verificationRef": "refs/w810-verify/device-b-change-impact-planner",
+    "verificationRefCommit": "81035bf0c7baee3bab464322489255ac1abb0bcc",
+    "verificationRefTree": "d15cfe923c977c11f5cc7ccb39c422c2aad87b86",
+    "verificationRefParent": "3b1a9711345012051f69f26cd3ddb6799babdef3",
+    "diffNameStatus": [
+      "A packages/shall-product/src/changeImpactPlanner.js",
+      "A packages/shall-product/test/changeImpactPlanner.test.js"
+    ],
+    "diffNumstat": {
+      "packages/shall-product/src/changeImpactPlanner.js": {
+        "insertions": 2902,
+        "deletions": 0
+      },
+      "packages/shall-product/test/changeImpactPlanner.test.js": {
+        "insertions": 1154,
+        "deletions": 0
+      }
+    },
+    "committedBlobSha256ViaGitShow": [
+      "e64e7ec41e3a9f3240aeb9464c4bf58a629d4cfc286f445ca871051d1995fe78",
+      "cbfe3650092e1d64adef54a8be032a39064ee185d55c2c7ac42f918b7da4bfd1"
+    ],
+    "localCoordinationHeadAfterVerify": "3b1a9711345012051f69f26cd3ddb6799babdef3",
+    "localBranchAfterVerify": "swarm/device-b-change-impact-planner",
+    "mergedIntoLocalBranch": false,
+    "localProductTreeEqualsBase": true,
+    "logFile": "local-verify.txt"
+  },
+  "notDone": [
+    "Not integrated into packages/shall-product/src/index.js, apps/local-runtime or any runtime route/queue.",
+    "No package-wide test suite was run; only the new test file and node --check on the two new files.",
+    "No push, PR, merge, origin fetch or gh call was made.",
+    "No local product edits were made; the local commit contains this evidence directory only."
+  ],
+  "limitations": [
+    "SSH-coordinated authoring; the captured syntax, purity and 50-test runs were executed on Device B. Local work was drafting in /tmp, transfer and evidence coordination only.",
+    "Pure advisory library module, intentionally unwired; lead / w811 gate and integrate.",
+    "Predictions use only caller-supplied graph, shared-component map, ownership snapshot and historical conflict rates; no repository inspection is performed. Missing or partial data is blocking (needs_verification / hold_for_verification), never silently zero.",
+    "Impact closure follows reverse dependency edges from declared/estimated files plus graph tests, interfaces, packages and declared schema/config/lockfile boundaries; forward dependencies are used only for ordering, and unreferenced files are not discovered.",
+    "Risk scores are additive policy-weighted relative indicators, not calibrated probabilities. Historical rates require caller-supplied rate (0..1) and samples >= 1; absent rates leave the factor unavailable (points null) and widen risk.ceiling, never zero.",
+    "Conflicts are predictions only: predictionOnly true, conflictObserved false on the plan, pairs and groups; no actual merge conflict is claimed.",
+    "No merge, assignment or mutation is authorized: all authorization flags are false and requiresHumanReview true; there is no approved field.",
+    "Dependency ordering derives from graph reverse-dependent overlap, dependsOnInterfaces, and explicit dependsOn / dependsOnFiles; same-file overlap is a conflict, not an ordering. Cycles are reported, not silently broken.",
+    "Test fixtures are synthetic with an injected now; no real Device B telemetry or benchmark was used."
+  ],
+  "evidenceFiles": [
+    {
+      "path": "README.md",
+      "bytes": 17267,
+      "sha256": "89519d99ba269595cf38353d99b3f9996d74543c41bcb811bcd417ab7ecfb66e"
+    },
+    {
+      "path": "change-impact.diff",
+      "bytes": 177846,
+      "sha256": "9cb2da1f2346fdff1575698a8a8198739626e4a2cff0421e10a9e5d761486342"
+    },
+    {
+      "path": "device-b-change-impact.bundle",
+      "bytes": 36715,
+      "sha256": "179e392d14d048a961900ffbf09469b0d102ab791d9a38046b0c667670ccf0b8"
+    },
+    {
+      "path": "device-b-commit.txt",
+      "bytes": 577,
+      "sha256": "3ff39886bf591bed4c9437b2c64c5e94276e992fd6a85ad8606c266c8dee4313"
+    },
+    {
+      "path": "local-verify.txt",
+      "bytes": 2203,
+      "sha256": "5e970a23b69df1d41b330841adf4b2c4208c0a0879520bdd3997c6dcd44df846"
+    },
+    {
+      "path": "node-check.txt",
+      "bytes": 158,
+      "sha256": "35149d617f581a21bbdb2b3030d5a4bf3bb67b45efaf4eed72342b99759a51e0"
+    },
+    {
+      "path": "purity-check.txt",
+      "bytes": 259,
+      "sha256": "592393844132b94522b02943a5e4bfb27ce80f11ba65ce12243228a7ab7dcf55"
+    },
+    {
+      "path": "test-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "test-stdout.txt",
+      "bytes": 4508,
+      "sha256": "d50482630fd0d5fe667cae8bcff79ed817330711235cac5b1073bfb9febf2b04"
+    },
+    {
+      "path": "exact-command-stdout.txt",
+      "bytes": 4513,
+      "sha256": "89fa50590e427653c3a7e28eaad16fe735fbeb0af5d5c8d753a02fa9cd5ed76a"
+    }
+  ]
+}
