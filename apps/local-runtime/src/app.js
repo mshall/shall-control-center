@@ -58,6 +58,9 @@ import { createV7RemoteMobile, RemoteMobileError } from './remoteMobile.js';
 import { createV7RoutingTeamRuntime, v7RoutingTeamErrorStatus } from './v7RoutingTeamRuntime.js'; import { registerAutoTeamExplainRoute } from './autoTeamExplain.js'; // B3-SLICE GET-only read-only Auto Team explain
 import { createV7LifecycleRuntime, v7LifecycleErrorStatus, V7LifecycleError, lifecycleLinkFromRun } from './lifecycleRuntime.js';
 import { createV7LifecycleIntegration, v7IntegrationErrorStatus, LifecycleIntegrationError } from './lifecycleIntegration.js';
+import {
+  createLocalCIEvidenceStore, createLocalCIGateProvider, registerLocalCIEvidenceRoutes, resolveLocalCIMergeGateMode,
+} from './localCIEvidenceStore.js';
 import { createV7EgressRuntime } from './egressRuntime.js';
 import { outboxStorageFullHttpBody } from './v7OutboxHttpWiring.js';
 import { createV7ExecutionPolicyRuntime } from './executionPolicyRuntime.js';
@@ -844,6 +847,11 @@ export function createApp({
   v7IntegrationRunCommand = null,
   // V7.1 P0-05 opt-in owner approval gate (default OFF); see v7-p005-integration-fixes.md.
   v7RequireIntegrationApproval = process.env.SHALL_V7_INTEGRATION_REQUIRE_APPROVAL === '1',
+  // W787 Local CI merge gate: SAFE GOVERNED BY DEFAULT. `compat` is an
+  // explicit, documented opt-out for legacy ungated-merge acceptance tests
+  // only (option or SHALL_V7_LOCAL_CI_MERGE_GATE_MODE=compat). A governed
+  // integration requires an owner PUT policy + exact-bound evidence.
+  v7LocalCIMergeGateMode = undefined,
   v7HardwareUnload = process.env.SHALL_V7_HARDWARE_UNLOAD === '1',
   v7HardwareUnloadTimeoutMs = Number(process.env.SHALL_V7_HARDWARE_UNLOAD_TIMEOUT_MS ?? 5000),
   v7HardwareUnloadCooldownMs = Number(process.env.SHALL_V7_HARDWARE_UNLOAD_COOLDOWN_MS ?? 30000),
@@ -2264,6 +2272,12 @@ export function createApp({
     if (path === '/api/v1/v7/release/provenance') {
       if (authIsInstanceOwner(ctx)) return null;
       return authGateDeny(c, 403, 'authz/route-not-wired', 'release provenance is restricted to the instance owner');
+    }
+
+    // ---- W787 Local CI evidence / policy (owner-only) ---------------------
+    if (path === '/api/v1/v7/local-ci' || path.startsWith('/api/v1/v7/local-ci/')) {
+      if (authIsInstanceOwner(ctx)) return null;
+      return authGateDeny(c, 403, 'authz/route-not-wired', 'Local CI evidence and merge policy are restricted to the instance owner');
     }
 
     // ---- V6.4 §9 U04 capture consent (explicit Finder/screenshot preview) ---
@@ -7217,11 +7231,21 @@ export function createApp({
       repositoryId: resolved.repositoryId, worktreeId: resolved.worktreeId,
     };
   };
+  // W787 — durable Local CI evidence + owner-configured policy store and the
+  // trusted gate provider injected into the lifecycle integration path. The
+  // store uses additive lazy tables only (no migration). Governed by
+  // default; no implicit policy => the gate fails closed.
+  const v7LocalCIGateMode = resolveLocalCIMergeGateMode(v7LocalCIMergeGateMode);
+  const v7LocalCIEvidenceStore = createLocalCIEvidenceStore({ db, now: v7NowFn, mode: v7LocalCIGateMode });
+  const v7LocalCIGateProvider = createLocalCIGateProvider({ store: v7LocalCIEvidenceStore, mode: v7LocalCIGateMode });
   v7Integration = createV7LifecycleIntegration({
     db,
     ownerUserId: bootstrap.owner.id,
     lifecycle: v7Lifecycle,
     now: v7NowFn,
+    localCIMergeGateMode: v7LocalCIGateMode,
+    localCIGateProvider: v7LocalCIGateProvider,
+    localCIEvidenceStore: v7LocalCIEvidenceStore,
     leaseMs: Number.isFinite(v7IntegrationLeaseMs) && v7IntegrationLeaseMs > 0 ? Math.floor(v7IntegrationLeaseMs) : 600000,
     resolveWorkspace: v7LcResolveIntegrationWorkspace,
     requireApproval: v7RequireIntegrationApproval === true,
@@ -10142,6 +10166,18 @@ export function createApp({
   app.post('/api/v1/v7/lifecycle/runs/:runId/integration/lease', v7IntPost((runId, body, actor) => v7Integration.lease(runId, body, { actor }))); app.post('/api/v1/v7/lifecycle/runs/:runId/integration/release-resources', v7IntPost((runId, body, actor) => v7Integration.releaseResources(runId, body, { actor })));
   app.post('/api/v1/v7/lifecycle/runs/:runId/integration/requeue', v7IntPost((runId, body, actor) => v7Integration.requeue(runId, body, { actor })));
   app.post('/api/v1/v7/lifecycle/runs/:runId/integration/reject', v7IntPost((runId, body, actor) => v7Integration.reject(runId, body, { actor })));
+
+  // =========================================================================
+  // W787 — owner-only Local CI evidence / policy / status HTTP surface.
+  // Central auth gate: signed-out 401, signed-in non-owner 403 (explicit
+  // branch above); handlers re-check the owner session principal and derive
+  // the actor from the session (never from the request body).
+  // =========================================================================
+  registerLocalCIEvidenceRoutes(app, {
+    store: v7LocalCIEvidenceStore, provider: v7LocalCIGateProvider,
+    isInstanceOwner: authIsInstanceOwner, ownerUserId: bootstrap.owner.id,
+    authGateEnabled: () => authRouteGateEnabled,
+  });
 
   // V7.1 P0-02 — prompt queue orchestration lives in promptQueueOperations.js
   // (no SQL/HTTP), SQL in promptQueueRepository.js and response shaping in
@@ -16379,6 +16415,7 @@ self.addEventListener('fetch', (e) => {
     goals,
     schedules, scheduleTickTimer, scheduleExecutor,
     v7Runtime, v7Spending, v7WatchdogTimer, v7ContextBackup, v7Orchestration, v7RemoteRuntime, v7RemoteMobile, v7RoutingTeam, v7Lifecycle, v7Integration,
+    v7LocalCIGateMode, v7LocalCIEvidenceStore, v7LocalCIGateProvider,
     v7Egress,
     v7Policy,
     v7Boundary,

@@ -52,6 +52,11 @@ import {
 } from '../../../packages/shall-product/src/integrationQueue.js';
 import { validateAllowedArgv } from '../../../packages/shall-execute/src/codingAgent.js';
 import { observeArtifact, parseCommandText } from './lifecycleEvidence.js';
+import {
+  createLocalCIGateProvider, resolveLocalCIMergeGateMode,
+} from './localCIEvidenceStore.js';
+import { localCISha256 } from '../../../packages/shall-product/src/localCIEvidenceGate.js';
+import { deriveLocalCIRepoId } from './localCIMergeGateIntegrator.js';
 
 export const V7_INTEGRATION_STATE_SCHEMA = 'shall.v7Lifecycle.integration.state.v1';
 export const V7_INTEGRATION_STATE_VERSION = 1;
@@ -136,6 +141,13 @@ export function createV7LifecycleIntegration({
   runCommand = null,
   gitBinary = 'git',
   requireApproval = false,
+  // W787 — governed Local CI merge gate (DEFAULT governed). The trusted
+  // provider and/or evidence store are injected by createApp; compat is an
+  // explicit, documented opt-out for legacy ungated-merge behaviour tests
+  // (createApp option or SHALL_V7_LOCAL_CI_MERGE_GATE_MODE=compat).
+  localCIMergeGateMode = undefined,
+  localCIGateProvider: injectedLocalCIGateProvider = null,
+  localCIEvidenceStore = null,
 } = {}) {
   if (!db || typeof db.prepare !== 'function') {
     throw new LifecycleIntegrationError('integration/invalid-db', 'createV7LifecycleIntegration requires the canonical SQLite store', 500);
@@ -144,6 +156,9 @@ export function createV7LifecycleIntegration({
   const effectiveLeaseMs = Number.isInteger(leaseMs) && leaseMs > 0 ? leaseMs : 10 * 60 * 1000;
   const runCommandImpl = typeof runCommand === 'function' ? runCommand : defaultRunCommand;
   const approvalRequired = requireApproval === true;
+  const resolvedLocalCIGateMode = resolveLocalCIMergeGateMode(localCIMergeGateMode);
+  const localCIGateProviderInstance = injectedLocalCIGateProvider
+    ?? (localCIEvidenceStore ? createLocalCIGateProvider({ store: localCIEvidenceStore, mode: resolvedLocalCIGateMode }) : null);
   const selectSetting = db.prepare('SELECT value_json FROM workforce_settings WHERE key = ?');
   const upsertSetting = db.prepare(`INSERT INTO workforce_settings (key, value_json, updated_at) VALUES (?, ?, ?)
     ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = excluded.updated_at`);
@@ -745,6 +760,7 @@ export function createV7LifecycleIntegration({
         events: [], delivery: run.delivery ?? null,
         queueDigest,
         approvalDigest: null, approval: null, approvalRequired: approvalRequired, audit,
+        localCIMergeGateMode: resolvedLocalCIGateMode,
       };
     }
     const target = { repository: binding.repository, targetBranch: binding.targetBranch };
@@ -771,6 +787,7 @@ export function createV7LifecycleIntegration({
       approvalRequired: approvalRequired,
       audit,
       checks: Array.isArray(binding.checks) ? binding.checks.map((c) => ({ name: c.name, argv: c.argv, expectExitCode: c.expectExitCode })) : [],
+      localCIMergeGateMode: resolvedLocalCIGateMode,
     };
   };
   const status = (runId, { actor } = {}) => {
@@ -903,6 +920,132 @@ export function createV7LifecycleIntegration({
     try { lifecycle.recordIntegrationAttempt(runId, { actor, type, data }); }
     catch { /* audit event failure must not mask the integration outcome already persisted */ }
     return lifecycle.getRun(runId);
+  };
+
+  // ---- W787 governed Local CI merge-gate binding ---------------------------
+  // The trusted provider is injected by createApp (or built from the injected
+  // durable evidence store). This adapter only maps TRUSTED server-side facts
+  // (live git commit/tree/target tip, queue candidate/author, lifecycle review
+  // receipt, the verified session actor and the current owner policy) into the
+  // pure w781 gate. Request bodies never supply any of these values.
+  //
+  // Binding: evidence is bound to the EXACT integrated commit and its git tree
+  // (`integratedSha^{tree}`), the live target tip and the queue base. In the
+  // normal lifecycle flow the candidate is fast-forward (integratedSha ===
+  // candidateSha); a non-fast-forward merge commit would need evidence bound to
+  // that exact merge commit tree and is rejected otherwise (fail closed).
+  //
+  // Config / lockfile binding: the lifecycle candidate has no repo-specific
+  // package-lock parsing, so the deterministic trusted bindings are the
+  // combined-check command contract (`lifecycle:checks`) and the full git tree
+  // hash (`git:tree`). Both change when the check definitions or the committed
+  // tree change, invalidating old evidence.
+  const buildLocalCIGateReviews = (run, commitSha) => {
+    const reviews = [];
+    const lastResult = isRecord(run?.reviewState) ? run.reviewState.lastResult : null;
+    if (isRecord(run?.review) && typeof run.review.identity === 'string' && run.review.identity.trim()
+      && isRecord(lastResult) && lastResult.verdict === 'pass'
+      && run.reviewState.needsRereview !== true
+      && typeof lastResult.at === 'string' && Number.isFinite(Date.parse(lastResult.at))) {
+      // The lifecycle independent review receipt reviewed the exact reviewed
+      // artifact hashes from which this candidate commit was built (verified
+      // byte-for-byte by collectCandidateBundle/verifyCandidateBundleInRepo).
+      reviews.push({
+        reviewerId: run.review.identity,
+        ...(typeof run.review.role === 'string' && run.review.role ? { role: run.review.role } : {}),
+        commitSha,
+        state: 'approved',
+        at: lastResult.at,
+      });
+    }
+    return reviews;
+  };
+
+  const evaluateLocalCIGateForIntegration = ({
+    gateInput, runId, run, candidate, binding, combinedChecks, actor,
+  }) => {
+    const reject = (code, message) => Object.freeze({
+      allowed: false,
+      code,
+      findingCodes: [code],
+      findings: Object.freeze([Object.freeze({ code, message })]),
+      bindingDigest: null,
+    });
+    try {
+      if (!localCIGateProviderInstance || typeof localCIGateProviderInstance.evaluate !== 'function') {
+        return reject('local_ci_merge_gate/unavailable', 'no trusted Local CI gate provider is configured; the governed gate fails closed');
+      }
+      const repoRoot = binding.repositoryRoot;
+      const integratedSha = gateInput.integratedSha;
+      const treeHash = gitOut(repoRoot, ['rev-parse', `${integratedSha}^{tree}`]).toLowerCase();
+      if (!SHA_RE.test(treeHash)) return reject('local_ci_merge_gate/context_unavailable', 'the integrated commit tree could not be read');
+      const targetTipSha = readTargetRef(repoRoot, binding.targetBranch);
+      let repoId;
+      try { repoId = deriveLocalCIRepoId({ repoRoot, commitSha: integratedSha, gitBinary }); }
+      catch { return reject('local_ci_merge_gate/context_unavailable', 'the repository identity could not be derived'); }
+      const canonicalChecks = (Array.isArray(combinedChecks) ? combinedChecks : [])
+        .map((check) => ({
+          name: check.name,
+          argv: Array.isArray(check.argv) ? check.argv.map(String) : [],
+          expectExitCode: Number.isInteger(check.expectExitCode) ? check.expectExitCode : 0,
+        }))
+        .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+      const candidateContext = {
+        candidateId: binding.candidateId,
+        taskId: binding.candidateId,
+        repoId,
+        branch: binding.targetBranch,
+        commitSha: integratedSha,
+        treeHash,
+        baseSha: gateInput.baseSha,
+        targetTipSha: targetTipSha ?? null,
+        mergeTrainId: null,
+        configHashes: { 'lifecycle:checks': localCISha256(canonicalChecks) },
+        lockfileHashes: { 'git:tree': treeHash },
+        runtimeVersions: { node: process.version },
+        toolchainVersions: {},
+      };
+      let policy = null;
+      try {
+        policy = typeof localCIGateProviderInstance.getPolicy === 'function'
+          ? localCIGateProviderInstance.getPolicy() : null;
+      } catch { policy = null; } // the provider reports local_ci_policy/corrupt itself
+      const authorization = policy ? {
+        authorizationId: `lifecycle-owner-merge:${runId}:${binding.candidateId}:${gateInput.attempt}`,
+        actorId: actor.userId,
+        role: 'owner',
+        commitSha: integratedSha,
+        baseSha: gateInput.baseSha,
+        policyId: policy.policyId,
+        policyVersion: policy.version,
+        issuedAt: gateInput.now,
+      } : undefined;
+      const ownershipClaim = {
+        ownerId: isRecord(candidate.author) ? candidate.author.id ?? null : null,
+        taskId: candidate.id,
+        branch: binding.targetBranch,
+        status: 'active',
+      };
+      const blockingFindings = (Array.isArray(run?.findings) ? run.findings : [])
+        .filter((finding) => isRecord(finding) && finding.stale !== true && finding.status === 'open')
+        .slice(0, 50)
+        .map((finding) => ({ code: 'lifecycle/open_finding', id: typeof finding.id === 'string' ? finding.id.slice(0, 120) : null }));
+      const requirements = {
+        reviews: buildLocalCIGateReviews(run, integratedSha),
+        ownership: [ownershipClaim],
+        ...(authorization ? { authorization } : {}),
+        blockingFindings,
+      };
+      return localCIGateProviderInstance.evaluate({
+        candidate: candidateContext,
+        requirements,
+        now: gateInput.now,
+        runId,
+        attempt: gateInput.attempt,
+      });
+    } catch (error) {
+      return reject('local_ci_merge_gate/context_unavailable', 'the Local CI gate context could not be built from trusted state');
+    }
   };
 
   const integrate = (runId, body, { actor } = {}) => {
@@ -1127,11 +1270,21 @@ export function createV7LifecycleIntegration({
     }
     candidate = getIntegrationCandidate(state, { ...target, candidateId: binding.candidateId });
 
+    // W787: governed Local CI merge gate. The callback runs inside the pure
+    // queue AFTER combined checks pass and BEFORE the candidate is marked
+    // integrated / before any target ref can be updated. Compat mode passes no
+    // callback at all (explicit, documented legacy opt-out).
+    const mergeGateCallback = resolvedLocalCIGateMode === 'governed'
+      ? (gateInput) => evaluateLocalCIGateForIntegration({
+        gateInput, runId, run, candidate, binding, combinedChecks, actor,
+      })
+      : null;
     let result;
     try {
       result = queueCall(() => integrateCandidate({
         state, repository: binding.repository, targetBranch: binding.targetBranch,
         writerId, token, candidateId: binding.candidateId, now: clockMs(), operations, requiredChecks,
+        ...(mergeGateCallback ? { mergeGate: mergeGateCallback } : {}),
       }));
     } catch (error) {
       // The persisted state is the integrating claim from just above (no
@@ -1140,6 +1293,83 @@ export function createV7LifecycleIntegration({
     }
     const outcome = result.outcome;
     const candidateAfter = result.candidate ?? null;
+
+    // W787 — the governed Local CI merge gate rejected this attempt after the
+    // combined checks. The target ref was NOT touched and the in-memory
+    // `result.state` (a blocked clone) is deliberately NOT persisted: we
+    // persist a requeue from the pre-integrateCandidate persisted claim `state`
+    // so the candidate is isolated on the queue and the owner can produce fresh
+    // evidence for the exact commit/tree and retry. Only sanitised codes/digests
+    // are recorded — never evidence bodies or check messages.
+    if (outcome?.status === 'blocked' && outcome?.kind === 'local_ci_merge_gate_rejected') {
+      const diagnostic = isRecord(outcome.diagnostic) ? outcome.diagnostic : {};
+      const gateSummary = isRecord(diagnostic.mergeGate) ? diagnostic.mergeGate : {};
+      const gateCode = typeof gateSummary.code === 'string' ? gateSummary.code.slice(0, 200) : 'local_ci_merge_gate/rejected';
+      const findingCodes = (Array.isArray(gateSummary.findingCodes) ? gateSummary.findingCodes : [])
+        .filter((code) => typeof code === 'string').slice(0, 100);
+      const bindingDigest = typeof gateSummary.bindingDigest === 'string' ? gateSummary.bindingDigest : null;
+      const gateRejection = {
+        allowed: false, code: gateCode, findingCodes, bindingDigest,
+      };
+      const previousBaseSha = queue.baseSha;
+      let requeued;
+      try {
+        requeued = queueCall(() => requeueCandidate(state, {
+          repository: binding.repository, targetBranch: binding.targetBranch,
+          candidateId: binding.candidateId, now: clockMs(), reason: 'local-ci-merge-gate-rejected',
+        }));
+      } catch (error) {
+        throw error;
+      }
+      doc.queue = requeued.state;
+      // If the live target moved since the queue base was observed, record that
+      // drift from the requeued state too (the next integrate must rebase and
+      // produce fresh evidence for the new candidate commit).
+      const liveAfterGate = readTargetRef(repoRoot, binding.targetBranch);
+      if (liveAfterGate && liveAfterGate !== previousBaseSha && isAncestor(repoRoot, previousBaseSha, liveAfterGate)) {
+        const observed = queueCall(() => observeTargetBase(doc.queue, {
+          repository: binding.repository, targetBranch: binding.targetBranch,
+          baseSha: liveAfterGate, now: clockMs(), source: 'local-ci-gate-rejected-observed-tip',
+        }));
+        doc.queue = observed.state;
+      }
+      appendIntegrationAudit(doc, {
+        type: 'local_ci_merge_gate_rejected', runId,
+        correlationId: isRecord(binding) ? binding.correlationId ?? run.correlationId ?? null : run.correlationId ?? null,
+        candidateId: binding.candidateId,
+        candidateSha: candidate.candidateSha,
+        baseSha: previousBaseSha,
+        integratedSha: typeof diagnostic.integratedSha === 'string' ? diagnostic.integratedSha : null,
+        code: gateCode, findingCodes, bindingDigest,
+        actorUserId: actor.userId,
+      });
+      saveDoc(doc);
+      const freshRun = persistOutcomeEvent(runId, run, actor, 'integration_blocked', {
+        candidateId: binding.candidateId,
+        candidateSha: candidateAfter?.candidateSha ?? candidate.candidateSha,
+        baseSha: previousBaseSha,
+        integratedSha: diagnostic.integratedSha ?? null,
+        code: 'local_ci_merge_gate_rejected',
+        message: 'Local CI merge gate rejected the candidate; the target ref was not updated',
+        mergeGate: gateRejection,
+      });
+      const freshDoc = loadDoc();
+      const freshCandidate = getIntegrationCandidate(freshDoc.queue, {
+        repository: binding.repository, targetBranch: binding.targetBranch, candidateId: binding.candidateId,
+      });
+      return {
+        ...buildStatus(runId, freshRun, freshDoc), integrationStatus: 'blocked', idempotent: false,
+        outcome: {
+          status: 'blocked', kind: 'local_ci_merge_gate_rejected', code: 'local_ci_merge_gate_rejected',
+          candidateId: binding.candidateId, diagnostic, mergeGate: gateRejection,
+        },
+        candidate: freshCandidate ?? candidateAfter ?? undefined,
+        localCiGate: gateRejection,
+        refUpdated: false,
+        workspaceDisposed: result.workspaceDisposed === true,
+        cleanupError: result.cleanupError ?? null,
+      };
+    }
 
     if (outcome?.status === 'integrated') {
       const integratedSha = outcome.integratedSha;
@@ -1536,6 +1766,7 @@ export function createV7LifecycleIntegration({
     settingsKey: V7_INTEGRATION_SETTINGS_KEY,
     leaseMs: effectiveLeaseMs,
     approvalRequired, approvalDigestFor: (input) => computeApprovalDigest(input),
+    localCIMergeGateMode: resolvedLocalCIGateMode,
     status, enqueue, integrate, approve, lease, releaseResources, requeue, reject, snapshot,
     _loadDoc: loadDoc,
   };
