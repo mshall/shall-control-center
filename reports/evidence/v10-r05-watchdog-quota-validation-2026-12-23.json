@@ -277,8 +277,8 @@
     },
     {
       "path": "apps/local-runtime/src/app.js",
-      "bytes": 1011928,
-      "sha256": "d4d284c23e450403db620d08bbffb0770c0da92293724f6516d34c4d815eaadb"
+      "bytes": 1012070,
+      "sha256": "8976bd118e124ad697bb721d4bbfae3bc17429a0551a6c13572a2844e293ab49"
     },
     {
       "path": "packages/shall-execute/test/runWatchdog.quotaRetry.test.js",
@@ -293,12 +293,12 @@
     {
       "path": "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
       "bytes": 106337,
-      "sha256": "c062ab7f4dc58e6b945115180b16f024d7465476cfd0c51157396f232963efbd"
+      "sha256": "f2c481ee85234ac7d639c93bb96a1d58b7d588d881441fb316287f11a2aad5df"
     },
     {
       "path": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
-      "bytes": 85316,
-      "sha256": "4a8311800e9686daf86268dda538cb63bea94bf038854baa2f127211e8b92dc8"
+      "bytes": 86197,
+      "sha256": "b230d0e0c32a9e376a78fe44ac873de4d2ac15b07091bff63ce74cafa8453a16"
     },
     {
       "path": "docs/implementation/workstreams/v10-r05-additional-fault-evidence.md",
@@ -313,7 +313,7 @@
     {
       "path": "apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js",
       "bytes": 88645,
-      "sha256": "64f76279d826bf8a8d57cc7499c5a6fa3d78f25c32044df49b3cb49019d36c4f"
+      "sha256": "52f6dee3393948042886c664a84e4a8d7cffbd2405c1bc48ca3cc026b3a4d6b2"
     },
     {
       "path": "docs/implementation/workstreams/v10-r05-watchdog-quota-validation.md",
@@ -1101,8 +1101,8 @@
           "sha256": "b364e7870e70419e47bdcced0e05e4d54b342349a8bead37eaf83fee4faac185"
         },
         "after": {
-          "bytes": 1011928,
-          "sha256": "d4d284c23e450403db620d08bbffb0770c0da92293724f6516d34c4d815eaadb"
+          "bytes": 1012070,
+          "sha256": "8976bd118e124ad697bb721d4bbfae3bc17429a0551a6c13572a2844e293ab49"
         }
       },
       {
@@ -1113,7 +1113,7 @@
         },
         "after": {
           "bytes": 106337,
-          "sha256": "c062ab7f4dc58e6b945115180b16f024d7465476cfd0c51157396f232963efbd"
+          "sha256": "f2c481ee85234ac7d639c93bb96a1d58b7d588d881441fb316287f11a2aad5df"
         }
       },
       {
@@ -1123,8 +1123,8 @@
           "sha256": "4c5e9fd446c582af64ebd9473eb6c36e04f48c29b13f33d540c4bc5bbe577896"
         },
         "after": {
-          "bytes": 85316,
-          "sha256": "4a8311800e9686daf86268dda538cb63bea94bf038854baa2f127211e8b92dc8"
+          "bytes": 86197,
+          "sha256": "b230d0e0c32a9e376a78fe44ac873de4d2ac15b07091bff63ce74cafa8453a16"
         }
       },
       {
@@ -1135,7 +1135,7 @@
         },
         "after": {
           "bytes": 88645,
-          "sha256": "64f76279d826bf8a8d57cc7499c5a6fa3d78f25c32044df49b3cb49019d36c4f"
+          "sha256": "52f6dee3393948042886c664a84e4a8d7cffbd2405c1bc48ca3cc026b3a4d6b2"
         }
       }
     ],
@@ -1438,6 +1438,24 @@
       "worktree": ".worktrees/worker-678-current-pins",
       "baseCommit": "aee5a7b94d142a14a065f85af082eaa3611e2f1c",
       "reason": "Re-pinned the current W617 refresh block in place after w734 C3 context governance diagnostics made same-line app.js edits (16374 lines unchanged, 1011573→1011928 bytes, ac85c832→d4d284c2) and cascaded through R05 tests/evidence; earlier blocks and sealed digests/counts/fail verdicts unchanged.",
+      "changedPaths": [
+        "apps/local-runtime/src/app.js",
+        "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+        "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+        "apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js",
+        "after:apps/local-runtime/src/app.js",
+        "after:apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+        "after:reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+        "after:apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js"
+      ]
+    },
+    "reconciledByW678C4Recovery": {
+      "by": "w678-current-pins-c4-recovery",
+      "task": "CURRENT-PINS-UX",
+      "branch": "swarm/current-validation-pins-ux",
+      "worktree": ".worktrees/worker-678-current-pins",
+      "baseCommit": "90da2b0c80a4ec32e36caac87ab7ee931b306c60",
+      "reason": "Re-pinned the current W617 refresh block in place after w736 C4 recovery diagnostics made same-line app.js edits (16374 lines unchanged, 1011928→1012070 bytes, d4d284c2→8976bd11) and cascaded through R05 tests/evidence; earlier blocks and sealed digests/counts/fail verdicts unchanged.",
       "changedPaths": [
         "apps/local-runtime/src/app.js",
         "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",

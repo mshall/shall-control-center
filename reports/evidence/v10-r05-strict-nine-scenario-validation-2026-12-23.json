@@ -2829,7 +2829,7 @@
       "task": "SW-417/R05",
       "planDigest": "sha256:4c8b64e0a195b9ecc75cffb106306bc7cbca13ae03dcf82bd963119c176a35ac",
       "reportDigest": "sha256:4c07f7c63bab4202991a38e6524bba4355b99ebe50e54e43d45b2cbbf6d6a67c",
-      "fileSha256": "4a8311800e9686daf86268dda538cb63bea94bf038854baa2f127211e8b92dc8",
+      "fileSha256": "b230d0e0c32a9e376a78fe44ac873de4d2ac15b07091bff63ce74cafa8453a16",
       "counts": {
         "scenariosPassed": 1,
         "criteriaPassed": 8,
@@ -2845,7 +2845,7 @@
       "task": "SW-436/R05",
       "planDigest": "sha256:4613ef25aefe13debc8d32cce644bc962bfd55fd319ba1b7d78edf721e082011",
       "reportDigest": "sha256:8f663e2b206df9caf6a899b8ab2341b6690ff2edf0852860e4499d0a37df8455",
-      "fileSha256": "e883375959f94c09a5c98b97d89e3e94956099b1fa904f32f08d27a49e4ac4ba",
+      "fileSha256": "351b4fc53891930188df9c5b024e4a84bc9f00895a5f41cdedd50e1a6b3cbc03",
       "counts": {
         "scenariosPassed": 3,
         "criteriaPassed": 11,
@@ -2861,7 +2861,7 @@
       "task": "SW-560/R05/P0",
       "planDigest": "sha256:dfb103c4be8c6f433c718dbc2966c109bb1af3e3066e40a1437499debeadbd96",
       "reportDigest": "sha256:9bee87f256914a65baf3a3a6168dc28b4da80538f082b7fc3049c0d02c9e00c0",
-      "fileSha256": "0bb3d0f3fd5a18849256be9bed02998ec1688926a511c5fb026f9c7b24cc6299",
+      "fileSha256": "11723a4c62bebec1790e32c95bc7038441748161e878acba8297aaf085cd7cec",
       "counts": {
         "scenariosPassed": 7,
         "criteriaPassed": 23,
@@ -2892,18 +2892,18 @@
   "sourceEvidenceFingerprints": [
     {
       "path": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
-      "bytes": 85316,
-      "sha256": "4a8311800e9686daf86268dda538cb63bea94bf038854baa2f127211e8b92dc8"
+      "bytes": 86197,
+      "sha256": "b230d0e0c32a9e376a78fe44ac873de4d2ac15b07091bff63ce74cafa8453a16"
     },
     {
       "path": "reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json",
-      "bytes": 79368,
-      "sha256": "e883375959f94c09a5c98b97d89e3e94956099b1fa904f32f08d27a49e4ac4ba"
+      "bytes": 80163,
+      "sha256": "351b4fc53891930188df9c5b024e4a84bc9f00895a5f41cdedd50e1a6b3cbc03"
     },
     {
       "path": "reports/evidence/v10-r05-watchdog-stall-exhaustion-evidence-2026-12-23.json",
-      "bytes": 43167,
-      "sha256": "0bb3d0f3fd5a18849256be9bed02998ec1688926a511c5fb026f9c7b24cc6299"
+      "bytes": 44124,
+      "sha256": "11723a4c62bebec1790e32c95bc7038441748161e878acba8297aaf085cd7cec"
     },
     {
       "path": "reports/evidence/v10-r05-partial-backup-stop-evidence-2026-12-23.json",
@@ -2912,15 +2912,15 @@
     },
     {
       "path": "reports/evidence/v10-r05-watchdog-quota-validation-2026-12-23.json",
-      "bytes": 74078,
-      "sha256": "4cc71dae43968b594e95ebc2a2897518890a612bdf29e82cb1b5e98c12d9a15c"
+      "bytes": 75281,
+      "sha256": "e52324b59f04fc4e1bee1f54cebfaa85426add8f8d084524acce6eb494b2d3dd"
     }
   ],
   "referencedFileFingerprints": [
     {
       "path": "apps/local-runtime/test/v10-r05-strict-nine-scenario-validation.test.js",
       "bytes": 43154,
-      "sha256": "635ca9832eccf21f89dfc4607f6a2c304a42324024658414930dafd87bd16a26"
+      "sha256": "0c8e3386c8f5f7a5a335608b3223cc236b9b074c3b4bc4d1ab0343666d080197"
     },
     {
       "path": "docs/implementation/workstreams/v10-r05-strict-nine-scenario-report.md",
@@ -2975,7 +2975,7 @@
     {
       "path": "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
       "bytes": 106337,
-      "sha256": "c062ab7f4dc58e6b945115180b16f024d7465476cfd0c51157396f232963efbd"
+      "sha256": "f2c481ee85234ac7d639c93bb96a1d58b7d588d881441fb316287f11a2aad5df"
     },
     {
       "path": "packages/shall-execute/test/runWatchdog.quotaRetry.test.js",
@@ -2985,7 +2985,7 @@
     {
       "path": "apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js",
       "bytes": 88645,
-      "sha256": "64f76279d826bf8a8d57cc7499c5a6fa3d78f25c32044df49b3cb49019d36c4f"
+      "sha256": "52f6dee3393948042886c664a84e4a8d7cffbd2405c1bc48ca3cc026b3a4d6b2"
     },
     {
       "path": "apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js",
@@ -3004,18 +3004,18 @@
     },
     {
       "path": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
-      "bytes": 85316,
-      "sha256": "4a8311800e9686daf86268dda538cb63bea94bf038854baa2f127211e8b92dc8"
+      "bytes": 86197,
+      "sha256": "b230d0e0c32a9e376a78fe44ac873de4d2ac15b07091bff63ce74cafa8453a16"
     },
     {
       "path": "reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json",
-      "bytes": 79368,
-      "sha256": "e883375959f94c09a5c98b97d89e3e94956099b1fa904f32f08d27a49e4ac4ba"
+      "bytes": 80163,
+      "sha256": "351b4fc53891930188df9c5b024e4a84bc9f00895a5f41cdedd50e1a6b3cbc03"
     },
     {
       "path": "reports/evidence/v10-r05-watchdog-stall-exhaustion-evidence-2026-12-23.json",
-      "bytes": 43167,
-      "sha256": "0bb3d0f3fd5a18849256be9bed02998ec1688926a511c5fb026f9c7b24cc6299"
+      "bytes": 44124,
+      "sha256": "11723a4c62bebec1790e32c95bc7038441748161e878acba8297aaf085cd7cec"
     },
     {
       "path": "reports/evidence/v10-r05-partial-backup-stop-evidence-2026-12-23.json",
@@ -3024,8 +3024,8 @@
     },
     {
       "path": "reports/evidence/v10-r05-watchdog-quota-validation-2026-12-23.json",
-      "bytes": 74078,
-      "sha256": "4cc71dae43968b594e95ebc2a2897518890a612bdf29e82cb1b5e98c12d9a15c"
+      "bytes": 75281,
+      "sha256": "e52324b59f04fc4e1bee1f54cebfaa85426add8f8d084524acce6eb494b2d3dd"
     }
   ],
   "provenanceRefreshW601": {
