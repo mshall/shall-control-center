@@ -37,17 +37,28 @@ import {
   SERVICE_SCHEMA,
   buildLaunchAgentPlist,
   buildServiceConfig,
+  escapeXmlText,
   installService,
+  parsePlistXml,
   parseLaunchctlPrint,
   programArguments,
   resumeService,
   serviceStatus,
   uninstallService,
+  validateLaunchAgentPlistXml,
 } from '../../../scripts/local/vanthor-remote-worker-service.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '../../..');
 const WORKER = path.join(ROOT, 'scripts/local/vanthor-remote-worker.mjs');
+// plutil is macOS-only (macOS ships it at /usr/bin/plutil; the Linux L4
+// container does not). Pure XML assertions below always run; only the real
+// plutil integration test is gated on this path existing.
+const HAS_USR_BIN_PLUTIL = fs.existsSync('/usr/bin/plutil');
+const PLUTIL_SKIP = HAS_USR_BIN_PLUTIL ? false : 'macOS-only /usr/bin/plutil is not available on this platform (Linux/L4 container)';
+function plutilOnPath() {
+  return (process.env.PATH ?? '').split(path.delimiter).some((dir) => dir && fs.existsSync(path.join(dir, 'plutil')));
+}
 const NODE_ID = 'cn_3bda8b13-1cc';
 const COMMIT = 'a26c2ad258c0018c6a1c99fca828ade510cfb399';
 const T0 = '2026-12-25T10:00:00.000Z';
@@ -432,13 +443,9 @@ test('LaunchAgent plist: RunAtLoad, KeepAlive(SuccessfulExit=false), throttle, a
   assert.ok(!/wt_[0-9a-f]{20,}/iu.test(plist));
   assert.ok(!/<key>(?:Worker)?Token<\/key>/iu.test(plist));
 
-  const file = path.join(dir, 'test.plist');
-  fs.writeFileSync(file, plist, { mode: 0o600 });
-  const lint = spawnSync('plutil', ['-lint', file], { encoding: 'utf8' });
-  assert.equal(lint.status, 0, lint.stderr || lint.stdout);
-  const json = spawnSync('plutil', ['-convert', 'json', '-o', '-', file], { encoding: 'utf8' });
-  assert.equal(json.status, 0, json.stderr);
-  const parsed = JSON.parse(json.stdout);
+  // Portable structure assertions: the dependency-free XML reader in the
+  // service manager (no plutil), so these run on Linux and macOS alike.
+  const parsed = validateLaunchAgentPlistXml(plist, config);
   assert.equal(parsed.Label, SERVICE_LABEL);
   assert.deepEqual(parsed.KeepAlive, { SuccessfulExit: false });
   assert.equal(parsed.RunAtLoad, true);
@@ -467,18 +474,101 @@ test('plist XML escaping round-trips paths containing & < > quotes and spaces', 
   const plist = buildLaunchAgentPlist(config);
   assert.ok(plist.includes('&amp;'));
   assert.ok(plist.includes('&lt;'));
+  assert.ok(plist.includes('&gt;'));
+  assert.ok(plist.includes('&quot;'));
+  assert.ok(plist.includes('&apos;'));
   assert.ok(!/<string>[^<]*&(?!amp;|lt;|gt;|quot;|apos;)/u.test(plist));
-  const file = path.join(dir, 'escaped.plist');
-  fs.writeFileSync(file, plist);
-  const lint = spawnSync('plutil', ['-lint', file], { encoding: 'utf8' });
-  assert.equal(lint.status, 0, lint.stderr || lint.stdout);
-  const json = spawnSync('plutil', ['-convert', 'json', '-o', '-', file], { encoding: 'utf8' });
-  assert.equal(json.status, 0, json.stderr);
-  const parsed = JSON.parse(json.stdout);
+  // Portable round-trip (no plutil): every special character must come back
+  // byte-for-byte in the parsed values.
+  const parsed = validateLaunchAgentPlistXml(plist, config);
   assert.equal(parsed.WorkingDirectory, odd);
   assert.equal(parsed.StandardOutPath, path.join(odd, 'logs <x>', 'launchd.out.log'));
   assert.equal(parsed.ProgramArguments[parsed.ProgramArguments.indexOf('--state-dir') + 1], path.join(odd, 'state & "data"'));
   assert.equal(parsed.ProgramArguments[parsed.ProgramArguments.indexOf('--log-file') + 1], path.join(odd, 'logs <x>', 'worker.log'));
+});
+
+test('plutil -lint and -convert json agree with the portable plist parser when /usr/bin/plutil exists', { skip: PLUTIL_SKIP }, (t) => {
+  const dir = tempDir(t);
+  const odd = path.join(dir, 'odd & <dir> "q" \'s\' with space');
+  const configs = [
+    buildServiceConfig({
+      plistDir: path.join(dir, 'LaunchAgents'),
+      logsDir: path.join(dir, 'logs'),
+      stateDir: path.join(dir, 'state'),
+      tokenFile: path.join(dir, 'node.token'),
+    }),
+    buildServiceConfig({
+      plistDir: path.join(odd, 'Launch & Agents'),
+      logsDir: path.join(odd, 'logs <x>'),
+      stateDir: path.join(odd, 'state & "data"'),
+      workingDir: odd,
+    }),
+  ];
+  for (const [index, config] of configs.entries()) {
+    const plist = buildLaunchAgentPlist(config);
+    const file = path.join(dir, `launchagent-${index}.plist`);
+    fs.writeFileSync(file, plist);
+    const lint = spawnSync('/usr/bin/plutil', ['-lint', file], { encoding: 'utf8' });
+    assert.equal(lint.status, 0, lint.stderr || lint.stdout);
+    const json = spawnSync('/usr/bin/plutil', ['-convert', 'json', '-o', '-', file], { encoding: 'utf8' });
+    assert.equal(json.status, 0, json.stderr || json.error?.message);
+    assert.deepEqual(JSON.parse(json.stdout), parsePlistXml(plist), `plutil and the portable parser disagree for config ${index}`);
+    assert.deepEqual(validateLaunchAgentPlistXml(plist, config), parsePlistXml(plist));
+  }
+});
+
+test('portable plist validation rejects malformed XML and weakened LaunchAgent structure', (t) => {
+  const { config } = tempServiceConfig(t);
+  const plist = buildLaunchAgentPlist(config);
+  assert.equal(validateLaunchAgentPlistXml(plist, config).Label, SERVICE_LABEL);
+  const rejects = (mutated, reasonPattern, message) => assert.throws(
+    () => validateLaunchAgentPlistXml(mutated, config),
+    (error) => error.code === 'invalid-plist' && (!reasonPattern || reasonPattern.test(error.message)),
+    message,
+  );
+  const labelEntry = `\t<key>Label</key>\n\t<string>${SERVICE_LABEL}</string>`;
+  assert.ok(plist.includes(labelEntry), 'fixture must contain the exact Label entry');
+
+  // --- malformed XML negative controls ------------------------------------
+  rejects(plist.replace('</array>', ''), /mismatched closing tag|unterminated element/u, 'missing close tag');
+  rejects(plist.replace(labelEntry, `\t<key>Label</key>\n\t<string>bad & label</string>`), /entity reference/u, 'bare ampersand');
+  rejects(plist.slice(0, plist.indexOf('</plist>')), /unterminated element/u, 'truncated document');
+  rejects(plist.replace('<dict>', '<dict><key>Label</key><string>duplicate</string>'), /duplicate dictionary key/u, 'duplicate dict key');
+  rejects(`${plist}<plist version="1.0"><dict/></plist>`, /unexpected content after the root element/u, 'trailing content');
+  rejects(plist.replace('<integer>60</integer>', '<integer>sixty</integer>'), /invalid <integer>/u, 'non-numeric integer');
+
+  // --- structural / security negative controls ---------------------------
+  rejects(
+    plist.replace(labelEntry, `\t<key>Label</key>\n\t<string>com.example.other-worker</string>`),
+    /Label does not match/u,
+    'renamed label',
+  );
+  const scriptArg = `\t\t<string>${escapeXmlText(config.scriptPath)}</string>`;
+  const nodeArg = `\t\t<string>${escapeXmlText(config.nodePath)}</string>`;
+  assert.ok(plist.includes(scriptArg) && plist.includes(nodeArg), 'fixture must contain the absolute ProgramArguments');
+  rejects(plist.replace(scriptArg, '\t\t<string>scripts/local/vanthor-remote-worker.mjs</string>'), /ProgramArguments/u, 'relative script argument');
+  rejects(plist.replace(nodeArg, '\t\t<string>node</string>'), /ProgramArguments/u, 'relative node argument');
+  rejects(
+    plist.replace('\t<key>RunAtLoad</key>\n\t<true/>', '\t<key>RunAtLoad</key>\n\t<false/>'),
+    /RunAtLoad/u,
+    'RunAtLoad disabled',
+  );
+  rejects(
+    plist.replace('\t\t<key>SuccessfulExit</key>\n\t\t<false/>', '\t\t<key>SuccessfulExit</key>\n\t\t<true/>'),
+    /KeepAlive/u,
+    'KeepAlive weakened to SuccessfulExit=true',
+  );
+  rejects(
+    plist.replace('\t<key>EnvironmentVariables</key>', '\t<key>WorkerToken</key>\n\t<string>opaque-value</string>\n\t<key>EnvironmentVariables</key>'),
+    /unexpected top-level keys/u,
+    'extra WorkerToken dictionary key',
+  );
+  rejects(
+    plist.replace(`\t\t<string>${escapeXmlText(config.envPath)}</string>`, `\t\t<string>${TOKEN}</string>`),
+    /token-shaped/u,
+    'token-shaped value in the plist',
+  );
+  rejects(plist.replace('<plist version="1.0">', '<plist version="2.0">'), /version|DOCTYPE/u, 'wrong plist version');
 });
 
 test('install/uninstall in temp dirs with a stubbed launchctl; status reflects loaded pid', (t) => {
@@ -490,9 +580,15 @@ test('install/uninstall in temp dirs with a stubbed launchctl; status reflects l
   assert.equal(installed.loaded, true);
   assert.equal(installed.bootstrapped, true);
   assert.equal(installed.plistLint, 'ok');
+  assert.equal(installed.plutilLint, plutilOnPath() ? 'ok' : 'unavailable');
   assert.equal(fs.existsSync(config.plistPath), true);
   assert.equal(fs.statSync(config.plistPath).mode & 0o777, 0o644);
   assert.equal(fs.existsSync(config.logsDir), true);
+  const onDisk = validateLaunchAgentPlistXml(fs.readFileSync(config.plistPath, 'utf8'), config);
+  assert.equal(onDisk.Label, SERVICE_LABEL);
+  assert.deepEqual(onDisk.KeepAlive, { SuccessfulExit: false });
+  assert.ok(path.isAbsolute(onDisk.ProgramArguments[0]) && path.isAbsolute(onDisk.ProgramArguments[1]));
+  assert.ok(!fs.readFileSync(config.plistPath, 'utf8').includes(TOKEN));
   assert.ok(launcher.calls.some((call) => call[0] === 'bootstrap' && call[1] === `gui/${process.getuid()}` && call[2] === config.plistPath));
   assert.ok(launcher.calls.some((call) => call[0] === 'bootout'));
 
@@ -506,6 +602,7 @@ test('install/uninstall in temp dirs with a stubbed launchctl; status reflects l
   assert.equal(status.plistExists, true);
   // JSON view of status can never carry the token
   assert.ok(!JSON.stringify(status).includes(TOKEN));
+  assert.ok(launcher.calls.every((call) => call[0] === 'bootout' || call[0] === 'bootstrap' || call[0] === 'print'), 'install/status use only the stubbed launchctl');
 
   const removed = uninstallService(config, { launchctl: launcher.fn });
   assert.equal(removed.ok, true);
@@ -524,6 +621,55 @@ test('install/uninstall in temp dirs with a stubbed launchctl; status reflects l
   assert.equal(unstaged.removedPlist, true);
   assert.equal(fs.existsSync(config.plistPath), false);
   assert.equal(fs.existsSync(base), true);
+});
+
+test('install uses portable XML validation when plutil is not on PATH (Linux L4 shape)', (t) => {
+  const { stateDir, config } = tempServiceConfig(t);
+  const emptyBin = path.join(tempDir(t), 'empty-bin');
+  fs.mkdirSync(emptyBin, { recursive: true });
+  const savedPath = process.env.PATH;
+  process.env.PATH = emptyBin;
+  t.after(() => { process.env.PATH = savedPath; });
+
+  const installed = installService(config, { skipLaunchctl: true });
+  assert.equal(installed.ok, true);
+  assert.equal(installed.launchctlUsed, false);
+  assert.equal(installed.plistLint, 'ok');
+  assert.equal(installed.plutilLint, 'unavailable');
+  assert.equal(fs.existsSync(config.plistPath), true);
+  const parsed = validateLaunchAgentPlistXml(fs.readFileSync(config.plistPath, 'utf8'), config);
+  assert.equal(parsed.Label, SERVICE_LABEL);
+  assert.equal(parsed.RunAtLoad, true);
+  assert.deepEqual(parsed.KeepAlive, { SuccessfulExit: false });
+  assert.equal(parsed.ThrottleInterval, 60);
+  assert.ok(path.isAbsolute(parsed.ProgramArguments[0]));
+  assert.ok(path.isAbsolute(parsed.ProgramArguments[1]));
+  assert.equal(parsed.ProgramArguments[2], 'daemon');
+  assert.ok(parsed.ProgramArguments.includes('--heartbeat-only'));
+  assert.ok(!JSON.stringify(parsed).includes(TOKEN));
+
+  const removed = uninstallService(config, { skipLaunchctl: true });
+  assert.equal(removed.removedPlist, true);
+  assert.equal(fs.existsSync(config.plistPath), false);
+  assert.equal(fs.existsSync(stateDir), true);
+});
+
+test('a plutil on PATH that rejects the plist still fails install (no silent fallback)', (t) => {
+  const { config } = tempServiceConfig(t);
+  const bin = path.join(tempDir(t), 'fake-plutil-bin');
+  fs.mkdirSync(bin, { recursive: true });
+  const fake = path.join(bin, 'plutil');
+  fs.writeFileSync(fake, '#!/bin/sh\necho "fake plutil rejected this plist" >&2\nexit 1\n', { mode: 0o755 });
+  fs.chmodSync(fake, 0o755);
+  const savedPath = process.env.PATH;
+  process.env.PATH = `${bin}${path.delimiter}${savedPath}`;
+  t.after(() => { process.env.PATH = savedPath; });
+
+  assert.throws(
+    () => installService(config, { skipLaunchctl: true }),
+    (error) => error.code === 'service-error' && /plutil -lint rejected/u.test(error.message),
+    'an available plutil that exits non-zero must fail the install',
+  );
 });
 
 test('install refuses corrupt state (exit-5 class, no plist, bytes untouched) and clears a stale halt on valid state', (t) => {
