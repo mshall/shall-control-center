@@ -570,6 +570,36 @@ export function markNodeOfflineReported(state, { at, httpStatus = null } = {}) {
   return next;
 }
 
+/**
+ * True when the bounded connection retry window is exhausted: the connection
+ * is offline, the last failure was retryable, `nextAttemptAt` is null and the
+ * failure count reached `maxConnectionAttempts`. One-shot commands stop with
+ * exit 3 here; a persistent daemon may reopen a fresh window after a bounded
+ * cooldown (see beginConnectionRetryWindow) instead of giving up forever.
+ */
+export function isConnectionExhausted(state) {
+  const c = state.connection;
+  return c.state === 'offline' && c.nextAttemptAt === null
+    && c.consecutiveFailures >= state.maxConnectionAttempts;
+}
+
+/**
+ * Start a new bounded connection retry window after a daemon-level cooldown.
+ * Only an exhausted connection may be reopened. `lastFailure` / `lastProbeAt`
+ * are kept for audit; only the in-window failure counter is reset.
+ */
+export function beginConnectionRetryWindow(state, { at } = {}) {
+  assertAt(at);
+  if (!isConnectionExhausted(state)) {
+    throw new RemoteWorkerStateError('invalid-transition', 'connection is not in an exhausted retry window');
+  }
+  const next = clone(state);
+  next.connection.consecutiveFailures = 0;
+  next.connection.nextAttemptAt = null;
+  next.updatedAt = at;
+  return validateRemoteWorkerState(next);
+}
+
 // --- job transitions --------------------------------------------------------
 
 /**

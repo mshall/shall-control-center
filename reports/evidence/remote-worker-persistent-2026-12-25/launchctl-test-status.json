@@ -1,0 +1,93 @@
+{
+  "schema": "shall.remote-worker.service.v1",
+  "action": "status",
+  "label": "com.vanthor.remote-worker.test-55766",
+  "target": "gui/501/com.vanthor.remote-worker.test-55766",
+  "plistPath": "/tmp/vanthor-rw-launchd-ibp6iu/LaunchAgents/com.vanthor.remote-worker.test-55766.plist",
+  "plistExists": true,
+  "loaded": true,
+  "launchctl": {
+    "state": "running",
+    "pid": 55805,
+    "lastExitCode": null,
+    "runs": 1,
+    "printError": null
+  },
+  "heartbeatOnly": true,
+  "intervalMs": 30000,
+  "stateDir": "/tmp/vanthor-rw-launchd-ibp6iu/state",
+  "logsDir": "/tmp/vanthor-rw-launchd-ibp6iu/logs",
+  "logFile": "/tmp/vanthor-rw-launchd-ibp6iu/logs/worker.log",
+  "halt": null,
+  "halted": false,
+  "daemonLock": {
+    "file": "/tmp/vanthor-rw-launchd-ibp6iu/state/daemon.lock",
+    "pid": 55805,
+    "alive": true
+  },
+  "controllerLock": {
+    "file": "/tmp/vanthor-rw-launchd-ibp6iu/state/controller.lock",
+    "pid": null,
+    "alive": false
+  },
+  "logs": [
+    {
+      "path": "/tmp/vanthor-rw-launchd-ibp6iu/logs/worker.log",
+      "exists": true,
+      "size": 496,
+      "mode": "600"
+    },
+    {
+      "path": "/tmp/vanthor-rw-launchd-ibp6iu/logs/worker.log.1",
+      "exists": false,
+      "size": null,
+      "mode": null
+    },
+    {
+      "path": "/tmp/vanthor-rw-launchd-ibp6iu/logs/worker.log.2",
+      "exists": false,
+      "size": null,
+      "mode": null
+    },
+    {
+      "path": "/tmp/vanthor-rw-launchd-ibp6iu/logs/launchd.out.log",
+      "exists": true,
+      "size": 0,
+      "mode": "644"
+    },
+    {
+      "path": "/tmp/vanthor-rw-launchd-ibp6iu/logs/launchd.err.log",
+      "exists": true,
+      "size": 0,
+      "mode": "644"
+    }
+  ],
+  "worker": {
+    "exists": true,
+    "valid": true,
+    "status": "completed",
+    "activeJobId": "w786-remote-worker-20261225-b",
+    "updatedAt": "2026-12-25T19:15:28.583Z",
+    "connection": {
+      "state": "online",
+      "consecutiveFailures": 0,
+      "lastProbeAt": "2026-12-25T19:15:28.576Z",
+      "nextAttemptAt": null,
+      "lastFailureKind": null
+    },
+    "heartbeat": {
+      "state": "fresh",
+      "lastVerifiedAt": "2026-12-25T19:15:28.583Z",
+      "lastHeartbeatAt": "2026-12-25T19:15:28.613Z",
+      "intervalMs": 60000,
+      "ttlMs": 300000
+    },
+    "activeJob": {
+      "id": "w786-remote-worker-20261225-b",
+      "status": "completed",
+      "attempts": 2,
+      "maxAttempts": 3,
+      "needsReconciliation": false
+    }
+  }
+}

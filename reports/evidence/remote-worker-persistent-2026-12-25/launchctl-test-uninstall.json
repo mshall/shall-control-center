@@ -1,0 +1,16 @@
+{
+  "schema": "shall.remote-worker.service.v1",
+  "ok": true,
+  "action": "uninstall",
+  "label": "com.vanthor.remote-worker.test-55766",
+  "domain": "gui/501",
+  "plistPath": "/tmp/vanthor-rw-launchd-ibp6iu/LaunchAgents/com.vanthor.remote-worker.test-55766.plist",
+  "removedPlist": true,
+  "launchctlUsed": true,
+  "unloaded": true,
+  "loadedAfter": false,
+  "bootout": {
+    "status": 0,
+    "stderr": ""
+  }
+}

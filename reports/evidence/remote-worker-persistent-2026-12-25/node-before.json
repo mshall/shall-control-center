@@ -1,0 +1,10 @@
+{
+  "id": "cn_3bda8b13-1cc",
+  "name": "vanthor-intel-worker",
+  "status": "enrolled",
+  "networkHealth": "online",
+  "lastHeartbeatAt": "2026-12-25T18:39:26.008Z",
+  "updatedAt": "2026-12-25T18:39:26.008Z",
+  "arch": "x64",
+  "os": "macOS 26.5.2 (25F84)"
+}
