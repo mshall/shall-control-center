@@ -61,6 +61,7 @@ import { createV7LifecycleIntegration, v7IntegrationErrorStatus, LifecycleIntegr
 import {
   createLocalCIEvidenceStore, createLocalCIGateProvider, registerLocalCIEvidenceRoutes, resolveLocalCIMergeGateMode,
 } from './localCIEvidenceStore.js';
+import { createGlobalSwarmAdmissionRuntime, createPromptSwarmAdmissionGate, registerGlobalSwarmAdmissionRoutes, resolveGlobalSwarmAdmissionMode } from './globalSwarmAdmissionRuntime.js';
 import { createV7EgressRuntime } from './egressRuntime.js';
 import { outboxStorageFullHttpBody } from './v7OutboxHttpWiring.js';
 import { createV7ExecutionPolicyRuntime } from './executionPolicyRuntime.js';
@@ -852,6 +853,12 @@ export function createApp({
   // only (option or SHALL_V7_LOCAL_CI_MERGE_GATE_MODE=compat). A governed
   // integration requires an owner PUT policy + exact-bound evidence.
   v7LocalCIMergeGateMode = undefined,
+  // P0-GLOBAL-SWARM-ADMISSION (W794): governed DEFAULT (8 incl Lead, 1 Lead-reserved seat); compat = legacy-tests-only opt-out (SHALL_V7_GLOBAL_SWARM_ADMISSION_MODE=compat).
+  globalSwarmAdmissionMode = undefined,
+  globalSwarmAdmissionOptions = null,
+  globalSwarmAdmissionDeviceId = null,
+  globalSwarmAdmissionService = null,
+  globalSwarmAdmissionFactory = null,
   v7HardwareUnload = process.env.SHALL_V7_HARDWARE_UNLOAD === '1',
   v7HardwareUnloadTimeoutMs = Number(process.env.SHALL_V7_HARDWARE_UNLOAD_TIMEOUT_MS ?? 5000),
   v7HardwareUnloadCooldownMs = Number(process.env.SHALL_V7_HARDWARE_UNLOAD_COOLDOWN_MS ?? 30000),
@@ -1039,6 +1046,17 @@ export function createApp({
   const gameBuilds = new GameBuildService(db, { runner: buildRunner || null, godotExport: (gameId) => gameStudio.exportGodotWeb(gameId), godotVerify: (gameId) => { const g = gameStudio.getGame(gameId); if (!g?.engineExportRef) throw new Error('Godot web export ref missing after export'); return `verified Godot web export ${g.engineExportRef}`; } });
   gameBuilds.recoverInterrupted();
   const v7NowFn = typeof v7Now === 'function' ? v7Now : () => Date.now();
+  // P0-GLOBAL-SWARM-ADMISSION (W794) — ONE durable GlobalSwarmAdmission on the
+  // existing SQLite handle (lazy tables, no migration). Governed default: 8 incl
+  // Lead + 1 Lead-reserved seat (so max 7 internal workers); compat opt-out above.
+  const v7GlobalSwarmAdmissionMode = resolveGlobalSwarmAdmissionMode(globalSwarmAdmissionMode);
+  const v7GlobalSwarmAdmissionRuntime = createGlobalSwarmAdmissionRuntime({
+    db, mode: v7GlobalSwarmAdmissionMode, options: globalSwarmAdmissionOptions,
+    deviceId: globalSwarmAdmissionDeviceId ?? undefined,
+    admission: globalSwarmAdmissionService, factory: globalSwarmAdmissionFactory,
+  });
+  const v7GlobalSwarmAdmission = v7GlobalSwarmAdmissionRuntime.admission;
+  const v7GlobalSwarmAdmissionDeviceId = v7GlobalSwarmAdmissionRuntime.deviceId;
   const permissions = new PermissionService(db, { now: () => new Date(v7NowFn()) });
   const activePermissionAborts = new Map();
   function abortPermissionRuns(grantId) { const set = activePermissionAborts.get(grantId); if (!set) return 0; let aborted = 0; for (const controller of [...set]) { try { controller.abort(); aborted++; } catch { /* already aborted */ } } activePermissionAborts.delete(grantId); return aborted; }
@@ -2278,6 +2296,12 @@ export function createApp({
     if (path === '/api/v1/v7/local-ci' || path.startsWith('/api/v1/v7/local-ci/')) {
       if (authIsInstanceOwner(ctx)) return null;
       return authGateDeny(c, 403, 'authz/route-not-wired', 'Local CI evidence and merge policy are restricted to the instance owner');
+    }
+
+    // ---- P0-GLOBAL-SWARM-ADMISSION W794 (owner-only; 401 at gate, 403 here) ----
+    if (path === '/api/v1/v7/swarm/admission' || path.startsWith('/api/v1/v7/swarm/admission/')) {
+      if (authIsInstanceOwner(ctx)) return null;
+      return authGateDeny(c, 403, 'authz/route-not-wired', 'global swarm admission is restricted to the instance owner');
     }
 
     // ---- V6.4 §9 U04 capture consent (explicit Finder/screenshot preview) ---
@@ -6652,6 +6676,25 @@ export function createApp({
     ...(resourceProfileAware ? { resourceProfile: resourceProfileAware } : {}),
     ...schedulerRestOptions,
   });
+  // P0-GLOBAL-SWARM-ADMISSION (W794): governed gate for goalPromptWorker (null in
+  // compat); deferRetry stores the bounded delay in prompt_runs.scheduled_for.
+  const v7SwarmAdmissionGate = v7GlobalSwarmAdmissionMode === 'governed'
+    ? createPromptSwarmAdmissionGate({
+      admission: v7GlobalSwarmAdmission,
+      deviceId: v7GlobalSwarmAdmissionDeviceId,
+      deferRetry: (run, delayMs) => {
+        let nowMs = Number(v7NowFn());
+        if (typeof scheduler?.now === 'function') {
+          try { const s = Number(scheduler.now()); if (Number.isFinite(s)) nowMs = s; } catch { /* use app clock */ }
+        }
+        if (!Number.isFinite(nowMs)) nowMs = Date.now();
+        const until = new Date(nowMs + Math.max(1, Math.floor(Number(delayMs) || 1))).toISOString();
+        const changed = db.prepare("UPDATE prompt_runs SET scheduled_for = ?, updated_at = ? WHERE id = ? AND status = 'running'")
+          .run(until, new Date(nowMs).toISOString(), run.id);
+        return Number(changed.changes ?? 0) === 1;
+      },
+    })
+    : null;
   // -------------------------------------------------------------------------
   // V7.1 P0-09 — stop / pause / drain / cancel / emergency runtime ledger.
   // ONE workforce_settings row v7.stopControl.state.v1 (sha256 tamper-evident,
@@ -6714,6 +6757,8 @@ export function createApp({
       goalAttachmentRowsForPrompt, runActorId,
     },
     goals, GoalError, pushStep,
+    // P0-GLOBAL-SWARM-ADMISSION (W794): null only in the explicit compat opt-out.
+    swarmAdmission: v7SwarmAdmissionGate,
     live: {
       runtime: () => v7Runtime,
       spending: () => v7Spending,
@@ -10175,6 +10220,13 @@ export function createApp({
   // =========================================================================
   registerLocalCIEvidenceRoutes(app, {
     store: v7LocalCIEvidenceStore, provider: v7LocalCIGateProvider,
+    isInstanceOwner: authIsInstanceOwner, ownerUserId: bootstrap.owner.id,
+    authGateEnabled: () => authRouteGateEnabled,
+  });
+
+  // P0-GLOBAL-SWARM-ADMISSION (W794) — owner-only status + revoke routes (token-free responses).
+  registerGlobalSwarmAdmissionRoutes(app, {
+    admission: v7GlobalSwarmAdmission, mode: v7GlobalSwarmAdmissionMode,
     isInstanceOwner: authIsInstanceOwner, ownerUserId: bootstrap.owner.id,
     authGateEnabled: () => authRouteGateEnabled,
   });
@@ -16416,6 +16468,8 @@ self.addEventListener('fetch', (e) => {
     schedules, scheduleTickTimer, scheduleExecutor,
     v7Runtime, v7Spending, v7WatchdogTimer, v7ContextBackup, v7Orchestration, v7RemoteRuntime, v7RemoteMobile, v7RoutingTeam, v7Lifecycle, v7Integration,
     v7LocalCIGateMode, v7LocalCIEvidenceStore, v7LocalCIGateProvider,
+    v7GlobalSwarmAdmissionMode, v7GlobalSwarmAdmission, v7GlobalSwarmAdmissionDeviceId,
+    globalSwarmAdmission: v7GlobalSwarmAdmission,
     v7Egress,
     v7Policy,
     v7Boundary,
