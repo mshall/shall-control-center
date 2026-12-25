@@ -24,13 +24,19 @@
 //     because a stale queued occurrence was still open are reinstated and queued;
 //   * W362-F4: cancellation reasons are persisted on the schedule run row so
 //     history shows why a run was cancelled (for example `schedule expired`).
+//   * S-03: a queued retry attempt is gated by its persisted `nextRetryAt`
+//     (`retry_scheduled` schedule_events detail). The candidate query and the
+//     claim re-check both refuse to start it before that instant, so backoff
+//     survives restarts and an immediate retry is never claimed.
 
 import { randomUUID } from 'node:crypto';
 import { enumerateOccurrenceSlots, isRunNowOccurrenceId } from '../../../packages/shall-product/src/schedules.js';
 import { promptDestinationArchiveState } from '../../../packages/shall-product/src/promptDestinationArchive.js';
 import {
-  SCHEDULE_RUN_APPROVAL_CONSUMED_EVENT, scheduleRunApprovalConsumedState,
+  SCHEDULE_RUN_APPROVAL_CONSUMED_EVENT, SCHEDULE_GRID_RUN_APPROVAL_REQUESTED_EVENT,
+  scheduleRunApprovalConsumedState,
 } from '../../../packages/shall-product/src/scheduleApproval.js';
+import { SCHEDULE_RETRY_EVENTS } from '../../../packages/shall-product/src/scheduleRetry.js';
 
 export const SCHEDULE_EXECUTOR_COMMAND_PREFIX = 'schedule-executor:';
 export const SCHEDULE_EXECUTOR_DEFAULT_LIMIT = 50;
@@ -459,6 +465,16 @@ export class ScheduleExecutor {
     try {
       const run = this.db.prepare('SELECT * FROM schedule_runs WHERE id = ?').get(runId);
       if (!run || run.status !== 'queued') { this.db.exec('COMMIT'); return false; }
+      // S-03 defence in depth: never claim a retry gated by nextRetryAt. The
+      // candidate query already excludes it; an unreadable gate fails closed.
+      const retryGate = this.db.prepare(`SELECT detail_json FROM schedule_events
+        WHERE run_id = ? AND type = ? ORDER BY rowid ASC LIMIT 1`).get(run.id, SCHEDULE_RETRY_EVENTS.scheduled);
+      if (retryGate) {
+        let gateDetail = null;
+        try { gateDetail = JSON.parse(retryGate.detail_json ?? '{}'); } catch { gateDetail = null; }
+        const nextMs = gateDetail ? Date.parse(gateDetail.nextRetryAt) : NaN;
+        if (!Number.isFinite(nextMs) || nextMs > nowMs) { this.db.exec('COMMIT'); return false; }
+      }
       const schedule = this.db.prepare('SELECT * FROM schedules WHERE id = ?').get(run.schedule_id);
       if (!schedule || schedule.deleted_at) { this.db.exec('COMMIT'); return false; }
       if (schedule.state !== 'active') { this.db.exec('COMMIT'); return false; }
@@ -468,16 +484,20 @@ export class ScheduleExecutor {
         this.db.exec('COMMIT');
         return false;
       }
+      // A requires_approval run is eligible ONLY when a single-use owner
+      // approval covers THIS exact run and the approval plan still matches the
+      // CURRENT schedule snapshot and has not expired. A DB-level
+      // requires_approval=1 flag without that approval is never self-authorizing.
+      let needsGridApprovalConsumption = false;
       if (Number(run.requires_approval) === 1) {
-        // A requires_approval run is eligible ONLY when a single-use owner
-        // approval was consumed for THIS exact run (admission marker) and the
-        // approval plan still matches the CURRENT schedule snapshot and has not
-        // expired. A DB-level requires_approval=1 flag without that marker is
-        // never self-authorizing.
         const approvalState = scheduleRunApprovalConsumedState(this.db, run, schedule, nowMs);
         if (!approvalState.valid) {
-          if (approvalState.reason === 'not-consumed') { this.db.exec('COMMIT'); return false; }
-          if (approvalState.reason === 'approval-expired') {
+          if (approvalState.reason === 'not-consumed') {
+            // S-01: a grid-created run has no marker yet. Consumption is
+            // attempted below, immediately before the claim and AFTER the
+            // archive gate, so a deferred/archived run cannot burn an approval.
+            needsGridApprovalConsumption = true;
+          } else if (approvalState.reason === 'approval-expired') {
             // w742 F1: an approval that expired after admission cannot authorize
             // execution. Cancel the queued run once, with a fixed reason and
             // additive counter, and never materialize a prompt.
@@ -487,15 +507,16 @@ export class ScheduleExecutor {
             }, nowMs, summary)) summary.approvalExpiredCancelled += 1;
             this.db.exec('COMMIT');
             return false;
+          } else {
+            // A consumed approval whose binding no longer validates (schedule
+            // edited after admission, tampered approval row) must never execute.
+            if (this.#finish(run.id, {
+              status: 'cancelled',
+              error: 'schedule changed after approval; the consumed approval plan no longer matches',
+            }, nowMs, summary)) summary.approvalStaleCancelled += 1;
+            this.db.exec('COMMIT');
+            return false;
           }
-          // A consumed approval whose binding no longer validates (schedule
-          // edited after admission, tampered approval row) must never execute.
-          if (this.#finish(run.id, {
-            status: 'cancelled',
-            error: 'schedule changed after approval; the consumed approval plan no longer matches',
-          }, nowMs, summary)) summary.approvalStaleCancelled += 1;
-          this.db.exec('COMMIT');
-          return false;
         }
       } else if (schedule.action_safety !== 'safe') {
         // Defence in depth: an unflagged run on an external_write schedule is
@@ -514,6 +535,21 @@ export class ScheduleExecutor {
         summary.archivedDeferred += 1;
         this.db.exec('COMMIT');
         return false;
+      }
+
+      if (needsGridApprovalConsumption) {
+        // Consume the registered owner-approved plan bound to THIS exact run
+        // in the same BEGIN IMMEDIATE transaction as the claim + materialization
+        // below (and only after the archive gate). A rollback refunds the
+        // approval; a commit makes it single-use via the marker PRIMARY KEY.
+        if (typeof this.schedules.consumeQueuedRunApproval !== 'function') {
+          this.db.exec('COMMIT');
+          return false;
+        }
+        const consumed = this.schedules.consumeQueuedRunApproval({ runId: run.id, now: nowMs });
+        if (!consumed || consumed.consumed !== true) { this.db.exec('COMMIT'); return false; }
+        const approvalState = scheduleRunApprovalConsumedState(this.db, run, schedule, nowMs);
+        if (!approvalState.valid) { this.db.exec('COMMIT'); return false; }
       }
 
       const commandId = scheduleRunCommandId(run);
@@ -629,7 +665,7 @@ export class ScheduleExecutor {
       now: nowIso, queuedScanned: 0, claimed: 0, promptCreated: 0, promptReused: 0,
       reconciled: 0, staleClaimsFailed: 0, expiredCancelled: 0, promptsCancelled: 0,
       barrierDeferred: 0, ruleStaleCancelled: 0, overlapRequeued: 0,
-      archivedDeferred: 0,
+      archivedDeferred: 0, retryDeferred: 0,
       failures: 0, skippedPaused: 0, skippedDeleted: 0, skippedApproval: 0, approvalStaleCancelled: 0,
       approvalExpiredCancelled: 0, errors: [],
     };
@@ -643,11 +679,27 @@ export class ScheduleExecutor {
         WHERE r.status = 'queued'
           AND s.deleted_at IS NULL AND s.state = 'active'
           AND (s.expires_at IS NULL OR s.expires_at > ?)
+          AND NOT EXISTS (
+                SELECT 1 FROM schedule_events rg
+                WHERE rg.run_id = r.id AND rg.type = ?
+                  AND (json_extract(rg.detail_json, '$.nextRetryAt') IS NULL
+                       OR json_extract(rg.detail_json, '$.nextRetryAt') > ?))
           AND ((r.requires_approval = 0 AND s.action_safety = 'safe')
                OR (r.requires_approval = 1 AND EXISTS (
                      SELECT 1 FROM schedule_events e
-                     WHERE e.run_id = r.id AND e.type = ?)))
-        ORDER BY r.queued_at ASC, r.rowid ASC LIMIT ?`).all(nowIso, SCHEDULE_RUN_APPROVAL_CONSUMED_EVENT, limit);
+                     WHERE e.run_id = r.id AND e.type = ?))
+               OR (r.requires_approval = 1 AND EXISTS (
+                     SELECT 1 FROM schedule_events e
+                     JOIN approvals a ON a.id = json_extract(e.detail_json, '$.approvalId')
+                     WHERE e.run_id = r.id AND e.type = ?
+                       AND json_extract(e.detail_json, '$.mode') = 'grid_run'
+                       AND a.kind = 'schedule.run_now' AND a.scope = 'project' AND a.scope_id = s.project_id
+                       AND a.status = 'approved' AND a.requested_by = s.owner_user_id AND a.decided_by = s.owner_user_id
+                       AND a.expires_at > ? AND a.payload_hash = json_extract(e.detail_json, '$.approvalPayloadHash')
+                   )))
+        ORDER BY r.queued_at ASC, r.rowid ASC LIMIT ?`)
+        .all(nowIso, SCHEDULE_RETRY_EVENTS.scheduled, nowIso,
+          SCHEDULE_RUN_APPROVAL_CONSUMED_EVENT, SCHEDULE_GRID_RUN_APPROVAL_REQUESTED_EVENT, nowIso, limit);
       summary.queuedScanned = candidates.length;
       let kick = false;
       for (const candidate of candidates) {
@@ -663,6 +715,10 @@ export class ScheduleExecutor {
         summary.skippedApproval = Number(rest?.approval ?? 0);
         summary.skippedDeleted = Number(rest?.deleted ?? 0);
         summary.skippedPaused = Number(rest?.paused ?? 0);
+        summary.retryDeferred = Number(this.db.prepare(`SELECT COUNT(*) AS n FROM schedule_runs r
+          WHERE r.status = 'queued' AND EXISTS (SELECT 1 FROM schedule_events e
+            WHERE e.run_id = r.id AND e.type = ? AND json_extract(e.detail_json, '$.nextRetryAt') > ?)`)
+          .get(SCHEDULE_RETRY_EVENTS.scheduled, nowIso)?.n ?? 0);
       } catch { /* summary-only */ }
       if (kick) {
         try { this.scheduler.kick(); } catch (error) {

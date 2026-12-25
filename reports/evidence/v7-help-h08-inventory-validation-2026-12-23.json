@@ -69,7 +69,7 @@
     "h08InventoryDoc": "docs/implementation/workstreams/v10-h08-help-ui-inventory.md"
   },
   "pinnedInputs": {
-    "v3ClientSha256": "51a6a020a2ecd9c6c66cfbd62faa43c5aefcf007ee3ee336ab1fe5730bc262bf",
+    "v3ClientSha256": "5c9922ddaea6bf157f2fa2a4937bedc7127ec41a896be815c12004604b6eaa55",
     "helpSourceSha256": "cda7202db5071dd6d7a1d85980727404ea02d0018ccf98d7cf122b6096a144d2",
     "h08InventorySha256": "5b275cfa7b6b2caac83e712d1a330fe536998e922514fbd3936b64073de8a48c",
     "w487AuditEvidenceSha256": "45fb5aaecf73bffbf4fad36cb29c4fa41d6d94c9178947654d3513a9839a1d09",
@@ -2262,9 +2262,9 @@
     "helpSource": {
       "snapshotPinRetained": true,
       "snapshotSha256": "cda7202db5071dd6d7a1d85980727404ea02d0018ccf98d7cf122b6096a144d2",
-      "liveSha256": "5f889b46016038dfd47dfd34f99262653845ce31763bd0e09534fb264ad811e0",
-      "liveBytes": 623098,
-      "liveSemanticHash": "d53eb4fdff3cb1d282f28da90b1f3fc62789e91c98f434b8791c10ae371d5246",
+      "liveSha256": "0258c2a914bdf58a02e901e68b3069e568ca211ffe961d13bb095198418cff7f",
+      "liveBytes": 624421,
+      "liveSemanticHash": "d6a558770c9cfb938c91cb6249436e29933f7ad33469ec823da8b3a21297f204",
       "version": "1.4.6",
       "reviewed": false,
       "note": "w667 + w675 edited the live Help source after this snapshot was sealed; the sealed pinnedInputs.helpSourceSha256 (cda7202d…) is retained as history and the live digest is pinned separately in tests."
@@ -2768,6 +2768,68 @@
     },
     "helpContentEdited": false,
     "noUiHookChanges": true,
+    "h08InventoryUnchanged": true,
+    "noGoClaimed": true
+  },
+  "helpSourceLiveRefreshW678Steer": {
+    "by": "w678-current-pins-steer-integration",
+    "task": "CURRENT-PINS-UX",
+    "branch": "swarm/current-validation-pins-ux",
+    "worktree": ".worktrees/worker-678-current-pins",
+    "baseCommit": "9247c2ee3de375674405bea0c6ad88e46ff8fc68",
+    "asOf": "2026-12-25",
+    "reason": "STEER integration (through 9247c2ee; D-02 Help prep + S-01/S-02/S-03 app/v3 changes) moved docs/help/shall-help.v1.json to 624,421 bytes / 0258c2a9… / semantic d6a55877… (was 623,098 / 5f889b46… / d53eb4fd…). sealed pinnedInputs.helpSourceSha256 cda7202d… retained; H08 counts 1039/997/42/95.96% RED and review state unchanged; no live browser re-run; no release claim.",
+    "changedLiveMirror": {
+      "before": {
+        "bytes": 623098,
+        "sha256": "5f889b46016038dfd47dfd34f99262653845ce31763bd0e09534fb264ad811e0",
+        "semanticHash": "d53eb4fdff3cb1d282f28da90b1f3fc62789e91c98f434b8791c10ae371d5246"
+      },
+      "after": {
+        "bytes": 624421,
+        "sha256": "0258c2a914bdf58a02e901e68b3069e568ca211ffe961d13bb095198418cff7f",
+        "semanticHash": "d6a558770c9cfb938c91cb6249436e29933f7ad33469ec823da8b3a21297f204"
+      }
+    }
+  },
+  "pinRefreshW678SteerIntegration": {
+    "by": "w678-current-pins-steer-integration",
+    "task": "CURRENT-PINS-UX",
+    "branch": "swarm/current-validation-pins-ux",
+    "worktree": ".worktrees/worker-678-current-pins",
+    "baseCommit": "9247c2ee3de375674405bea0c6ad88e46ff8fc68",
+    "asOf": "2026-12-25",
+    "reason": "STEER integration at 9247c2ee (S-02 approval panel + v3-client changes since 95cc6838) moved v3-client to 34,805 lines / 2,937,681 bytes / 5c9922dd… (was 33,954 / 2,882,080 / 51a6a020…). app.js -> 16,374 / 1,015,407 / 4cf7faef… (not an H08 pinned input). Help source live mirror updated separately; H08 counts and RED review unchanged.",
+    "changedPins": [
+      "v3ClientSha256"
+    ],
+    "v3Client": {
+      "beforeSha256": "51a6a020a2ecd9c6c66cfbd62faa43c5aefcf007ee3ee336ab1fe5730bc262bf",
+      "afterSha256": "5c9922ddaea6bf157f2fa2a4937bedc7127ec41a896be815c12004604b6eaa55",
+      "beforeBytes": 2882080,
+      "bytes": 2937681,
+      "beforeLines": 33954,
+      "lines": 34805,
+      "summary": "STEER S-02 approval panel + Help prep changed v3-client identity (new approvals view 49 keys / 24 unmapped; H03 expectation legitimately updated)."
+    },
+    "unchangedInputs": [
+      "helpSourceSha256",
+      "h08InventorySha256",
+      "w487AuditEvidenceSha256",
+      "h08RefreshDocSha256",
+      "h08InventoryDocSha256",
+      "w487AuditDocSha256",
+      "helpSourceVersion"
+    ],
+    "reviewUnchanged": {
+      "reviewed": false,
+      "criticalSafetyArticles": 18,
+      "independentReview": "0/18",
+      "coverageGate": "RED",
+      "benchmarkReviewed": false
+    },
+    "helpContentEdited": false,
+    "noUiHookChanges": false,
     "h08InventoryUnchanged": true,
     "noGoClaimed": true
   }

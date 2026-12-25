@@ -80,9 +80,9 @@ test('AUDIT-01 w667 + w675 top-up source identity + structural digests: content 
   assert.equal(HELP.schema, 'shall.help.source.v1');
   assert.equal(HELP.version, '1.4.6');
   assert.equal(HELP.updatedAt, '2026-12-23');
-  assert.equal(HELP_RAW.byteLength, 623098);
-  assert.equal(sha256(HELP_RAW), '5f889b46016038dfd47dfd34f99262653845ce31763bd0e09534fb264ad811e0');
-  assert.equal(helpSourceHash(HELP), 'd53eb4fdff3cb1d282f28da90b1f3fc62789e91c98f434b8791c10ae371d5246');
+  assert.equal(HELP_RAW.byteLength, 624421);
+  assert.equal(sha256(HELP_RAW), '0258c2a914bdf58a02e901e68b3069e568ca211ffe961d13bb095198418cff7f');
+  assert.equal(helpSourceHash(HELP), 'd6a558770c9cfb938c91cb6249436e29933f7ad33469ec823da8b3a21297f204');
 
   // Counts held constant by the w667 content correction.
   assert.equal(HELP.articles.length, 30);
@@ -702,9 +702,9 @@ test('AUDIT-07 HTTP /api/v1/help/search scoping and /api/v1/help/context stay re
 test('AUDIT-08 buildHelpBundle(source) + runtime bundle digest match the pinned w675-fixed values and stay unreviewed', () => {
   const bundle = buildHelpBundle(HELP);
   const exportDigest = computeHelpBundleExportDigest(bundle);
-  assert.equal(exportDigest, '31bbe6f79dd8295f28068118d5549163abda88db6b99a4161d84068954bba4f2');
+  assert.equal(exportDigest, 'e81e1572103cfed2d8762ee0017c6061d6d24125e1cc584931bb4da7dca0369f');
   assert.equal(bundle.manifest.exportDigest, exportDigest);
-  assert.equal(bundle.manifest.sourceHash, 'd53eb4fdff3cb1d282f28da90b1f3fc62789e91c98f434b8791c10ae371d5246');
+  assert.equal(bundle.manifest.sourceHash, 'd6a558770c9cfb938c91cb6249436e29933f7ad33469ec823da8b3a21297f204');
   assert.equal(bundle.manifest.sourceHash, helpSourceHash(HELP));
   assert.equal(bundle.review?.reviewed ?? false, false);
   assert.equal(bundle.coverage?.ok, false);

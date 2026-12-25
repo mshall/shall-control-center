@@ -730,9 +730,9 @@ test('W653 static contract: exact key/schema, sealed catalog counts, scanner reu
 
   // Current v3-client identity + five-core copy (w678 VanthorRebrand pin aaf0c7c0…).
   const actualSha = createHash('sha256').update(CLIENT_BUFFER).digest('hex');
-  assert.equal(actualSha, '51a6a020a2ecd9c6c66cfbd62faa43c5aefcf007ee3ee336ab1fe5730bc262bf');
-  assert.equal(CLIENT_BUFFER.length, 2882080);
-  assert.equal((CLIENT_TEXT.match(/\n/g) ?? []).length, 33954);
+  assert.equal(actualSha, '5c9922ddaea6bf157f2fa2a4937bedc7127ec41a896be815c12004604b6eaa55');
+  assert.equal(CLIENT_BUFFER.length, 2937681);
+  assert.equal((CLIENT_TEXT.match(/\n/g) ?? []).length, 34805);
   assert.ok(CLIENT_TEXT.includes("const V7_QE_WIRED_CORE_IDS = ['evidenceGate', 'ownerReadinessReport', 'verificationDossier', 'permissionRehearsal', 'faultLab'];"));
   assert.ok(CLIENT_TEXT.includes('faultLab over the persisted v7.qualification.faultLab.v1 bundle'));
   assert.equal(CLIENT_TEXT.includes('faultLab remains unwired'), false);
@@ -1024,16 +1024,30 @@ test('W653 static contract: exact key/schema, sealed catalog counts, scanner reu
   assert.equal(w745OwnerHardening.baseCommit, '95cc6838a5d21436cca1c880e0bf0f54d6f39ede');
   assert.deepEqual(w745OwnerHardening.changedPins, ['v3ClientSha256']);
   assert.equal(w745OwnerHardening.v3Client.beforeSha256, w743ApprovalReview.v3Client.afterSha256);
-  assert.equal(w745OwnerHardening.v3Client.afterSha256, actualSha);
-  assert.equal(w745OwnerHardening.v3Client.afterSha256, pin.pinnedInputs.v3ClientSha256);
+  assert.equal(w745OwnerHardening.v3Client.afterSha256, '51a6a020a2ecd9c6c66cfbd62faa43c5aefcf007ee3ee336ab1fe5730bc262bf');
   assert.equal(w745OwnerHardening.v3Client.beforeBytes, w743ApprovalReview.v3Client.bytes);
   assert.equal(w745OwnerHardening.v3Client.bytes, 2882080);
-  assert.equal(w745OwnerHardening.v3Client.bytes, CLIENT_BUFFER.length);
   assert.equal(w745OwnerHardening.v3Client.lines, 33954);
   assert.equal(w745OwnerHardening.noUiHookChanges, true);
+  // STEER integration at 9247c2ee: v3-client grew with the S-02 approval panel
+  // and Help prep; w745 stays historical and this block is the current pin.
+  const w678Steer = pin.pinRefreshW678SteerIntegration;
+  assert.equal(w678Steer.by, 'w678-current-pins-steer-integration');
+  assert.equal(w678Steer.task, 'CURRENT-PINS-UX');
+  assert.equal(w678Steer.baseCommit, '9247c2ee3de375674405bea0c6ad88e46ff8fc68');
+  assert.deepEqual(w678Steer.changedPins, ['v3ClientSha256']);
+  assert.equal(w678Steer.v3Client.beforeSha256, w745OwnerHardening.v3Client.afterSha256);
+  assert.equal(w678Steer.v3Client.afterSha256, actualSha);
+  assert.equal(w678Steer.v3Client.afterSha256, pin.pinnedInputs.v3ClientSha256);
+  assert.equal(w678Steer.v3Client.beforeBytes, w745OwnerHardening.v3Client.bytes);
+  assert.equal(w678Steer.v3Client.bytes, 2937681);
+  assert.equal(w678Steer.v3Client.bytes, CLIENT_BUFFER.length);
+  assert.equal(w678Steer.v3Client.lines, 34805);
+  assert.equal(w678Steer.v3Client.lines, (CLIENT_TEXT.match(/\n/g) ?? []).length);
+  assert.equal(w678Steer.noUiHookChanges, false);
   assert.equal(w678Wave2.v3Client.beforeLines, 33954);
   assert.equal(w678Wave2.v3Client.lines, 33954);
-  assert.equal(w678Wave2.v3Client.lines, (CLIENT_TEXT.match(/\n/g) ?? []).length);
+  assert.equal(w678Wave2.v3Client.lines, 33954);
   assert.deepEqual(w678Wave2.unchangedInputs, w678Vanthor.unchangedInputs);
   assert.equal(w678Wave2.helpContentEdited, false);
   assert.equal(w678Wave2.noUiHookChanges, true);

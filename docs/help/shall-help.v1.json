@@ -968,7 +968,7 @@
             {
               "id": "delete",
               "heading": "Delete and Undo",
-              "text": "Deleting a queued or waiting prompt asks you to confirm, then marks it cancelled and hides it with a tombstone — it is not erased. Undo (default window 60 seconds; the server returns undoWindowMs) restores it; the restored prompt goes back to queued at its previous position when it is still eligible, otherwise to waiting with the blockers shown. After the window passes you get queue/undo-expired; a stale tombstone you cannot restore returns queue/deleted. Deleting a running prompt is refused."
+              "text": "Deleting a queued or waiting prompt asks you to confirm, then marks it cancelled and hides it with a tombstone — it is not erased. Undo (default window 60 seconds; the server returns undoWindowMs) restores it; the restored prompt goes back to queued at its previous position when it is still eligible, otherwise to waiting with the blockers shown. After the window passes you get queue/undo-expired; if the prompt changed after deletion, Undo is refused because it is no longer available, and a prompt with no tombstone is refused too. Deleting a running prompt is refused."
             },
             {
               "id": "send-now",
@@ -1000,7 +1000,7 @@
             {
               "id": "delete",
               "heading": "الحذف والتراجع",
-              "text": "حذف طلب في الطابور أو في الانتظار بيطلب منك تأكيد، وبعدها بيعلّمه cancelled ويخفيه بـ tombstone — يعني مش بيتمسح. زر تراجع (Undo) بيرجّعه؛ المدة الافتراضية 60 ثانية (السيرفر بيرجع ⁦undoWindowMs⁩). الطلب المسترجَع يرجع queued في مكانه السابق لو لسه مؤهّل، وإلا يرجع waiting مع عرض الموانع. بعد انتهاء المدة بيرجع ⁦queue/undo-expired⁩؛ ولو الـ tombstone اتغير ومش قابل للاسترجاع بيرجع ⁦queue/deleted⁩. حذف طلب شغّال مرفوض."
+              "text": "حذف طلب في الطابور أو في الانتظار بيطلب منك تأكيد، وبعدها بيعلّمه cancelled ويخفيه بـ tombstone — يعني مش بيتمسح. زر تراجع (Undo) بيرجّعه؛ المدة الافتراضية 60 ثانية (السيرفر بيرجع ⁦undoWindowMs⁩). الطلب المسترجَع يرجع queued في مكانه السابق لو لسه مؤهّل، وإلا يرجع waiting مع عرض الموانع. بعد انتهاء المدة بيرجع ⁦queue/undo-expired⁩؛ ولو الطلب اتغيّر بعد الحذف فالـ Undo مرفوض لأنه مش متاح، ولو مفيش tombstone فالرفض برضه. حذف طلب شغّال مرفوض."
             },
             {
               "id": "send-now",
@@ -1474,7 +1474,7 @@
             {
               "id": "how",
               "heading": "Granting and checking a grant",
-              "text": "Choose the explicit project first, then enable Full Admin Access in the composer and read the confirmation: it names the active project, authorized work, protected boundaries and duration. Grant Full Admin Access records the grant; the composer and Settings show the active scope and expiry. Every grant created or revoked is in the permission audit. A grant that is missing, expired, revoked, malformed or belongs to another project or user fails closed with permission/grant-required or permission/grant-inactive."
+              "text": "Choose the explicit project first, then enable Full Admin Access in the composer and read the confirmation: it names the active project, authorized work, protected boundaries and duration. Grant Full Admin Access records the grant; the composer and Settings show the active scope and expiry. Every grant created or revoked is in the permission audit. A missing grant fails closed with permission/grant-required; an expired or revoked grant fails with permission/grant-inactive; a malformed grant, or one that belongs to another project or user, is rejected as an invalid grant."
             },
             {
               "id": "boundaries",
@@ -1512,7 +1512,7 @@
             {
               "id": "how",
               "heading": "منح الصلاحية ومراجعتها",
-              "text": "اختار المشروع الصريح الأول، وبعدين فعّل Full Admin Access في المحرر واقرأ التأكيد: بيسمّي المشروع النشط والشغل المصرّح به والحدود المحمية والمدة. زر Grant Full Admin Access بيسجّل الاعتماد؛ والمحرر والإعدادات بيعرضوا النطاق والانتهاء. كل منح أو إلغاء بيتسجل في تدقيق الصلاحيات. الاعتماد الناقص أو المنتهي أو الملغي أو التالف أو بتاع مشروع/مستخدم تاني بيرفض fail closed بـ ⁦permission/grant-required⁩ أو ⁦permission/grant-inactive⁩."
+              "text": "اختار المشروع الصريح الأول، وبعدين فعّل Full Admin Access في المحرر واقرأ التأكيد: بيسمّي المشروع النشط والشغل المصرّح به والحدود المحمية والمدة. زر Grant Full Admin Access بيسجّل الاعتماد؛ والمحرر والإعدادات بيعرضوا النطاق والانتهاء. كل منح أو إلغاء بيتسجل في تدقيق الصلاحيات. الاعتماد الناقص بيرفض fail closed بـ ⁦permission/grant-required⁩؛ والمنتهي أو الملغي بـ ⁦permission/grant-inactive⁩؛ والتالف أو بتاع مشروع/مستخدم تاني بيرفض كاعتماد غير صالح."
             },
             {
               "id": "boundaries",
@@ -1658,7 +1658,7 @@
             {
               "id": "privacy",
               "heading": "Privacy boundaries",
-              "text": "Data classification and policy still apply. RESTRICTED content is denied on AI channels; HIGHLY_CONFIDENTIAL is local-only; CONFIDENTIAL cannot go to paid APIs. Remote access requires a paired, unrevoked device and a permission profile (viewer, operator, reviewer, owner). A remote request that cannot reach the runtime returns offline/502 and must not claim that execution started. Help content never includes workspace content. Help Center search is in-app and local-only: on the instance owner's account the search box sends the query to the runtime's owner-only, read-only GET /api/v1/help/search route. It makes no external search, web, embedding or model call and does not read workspace content. The guide is not offline-packaged yet; the local runtime reads the help source from its checkout."
+              "text": "Data classification and policy still apply. RESTRICTED content is denied on AI channels; HIGHLY_CONFIDENTIAL is local-only; CONFIDENTIAL cannot go to paid APIs. Remote access requires a paired, unrevoked device and a permission profile (viewer, operator, reviewer, owner). A remote request that cannot reach the runtime returns offline/502 and must not claim that execution started. Help content never includes workspace content. Help Center search is in-app and local-only: on the instance owner's account the search box sends the query to the runtime's owner-only, read-only GET /api/v1/help/search route. It makes no external search, web, embedding or model call and does not read workspace content. In a source checkout the guide is not offline-packaged: the runtime reads the help source file in the docs folder from the checkout. The macOS and Windows packaging scripts embed a validated offline help bundle with integrity metadata, and the Help status reports offlinePackaged and packaged."
             },
             {
               "id": "budget",
@@ -1696,7 +1696,7 @@
             {
               "id": "privacy",
               "heading": "حدود الخصوصية",
-              "text": "تصنيف البيانات والسياسة لسه بتطبق. المحتوى RESTRICTED مرفوض على قنوات الذكاء الاصطناعي؛ ⁦HIGHLY_CONFIDENTIAL⁩ محلي فقط؛ CONFIDENTIAL ما يروحش لـ APIs مدفوعة. الوصول البعيد عايز جهاز مربوط وغير ملغي وبروفايل صلاحية (viewer، operator، reviewer، owner). الطلب البعيد اللي ما يوصلش للـ runtime بيرجع offline/502 وما لازمش يقول إن التنفيذ بدأ. محتوى المساعدة عمره ما يحتوي محتوى مساحة عملك. بحث مركز المساعدة داخل التطبيق ومحلي فقط: على حساب مالك النسخة، خانة البحث بتبعت الاستعلام لروت التشغيل المحلي GET /api/v1/help/search للمالك فقط وبالقراءة فقط. مفيش بحث خارجي ولا ويب ولا embeddings ولا نداء موديل، ومش بيقرأ محتوى مساحة العمل. الدليل لسه مش offline-packaged؛ التشغيل المحلي بيقرأ مصدر المساعدة من الـ checkout."
+              "text": "تصنيف البيانات والسياسة لسه بتطبق. المحتوى RESTRICTED مرفوض على قنوات الذكاء الاصطناعي؛ ⁦HIGHLY_CONFIDENTIAL⁩ محلي فقط؛ CONFIDENTIAL ما يروحش لـ APIs مدفوعة. الوصول البعيد عايز جهاز مربوط وغير ملغي وبروفايل صلاحية (viewer، operator، reviewer، owner). الطلب البعيد اللي ما يوصلش للـ runtime بيرجع offline/502 وما لازمش يقول إن التنفيذ بدأ. محتوى المساعدة عمره ما يحتوي محتوى مساحة عملك. بحث مركز المساعدة داخل التطبيق ومحلي فقط: على حساب مالك النسخة، خانة البحث بتبعت الاستعلام لروت التشغيل المحلي GET /api/v1/help/search للمالك فقط وبالقراءة فقط. مفيش بحث خارجي ولا ويب ولا embeddings ولا نداء موديل، ومش بيقرأ محتوى مساحة العمل. في نسخة المصدر الدليل لسه مش offline-packaged: التشغيل المحلي بيقرأ ملف مصدر المساعدة في مجلد docs من الـ checkout. سكربتات التغليف بتاعة macOS وWindows بتضمّن bundle مساعدة offline متحقَّق منه مع integrity metadata، وحالة المساعدة بتعرض ⁦offlinePackaged⁩ و⁦packaged⁩."
             },
             {
               "id": "budget",
@@ -1976,7 +1976,7 @@
             {
               "id": "guards",
               "heading": "Hard guards",
-              "text": "Delete has hard guards. The default workspace cannot be deleted or archived (workspace/default-protected) — set another active workspace as default first. You must send confirmName exactly equal to the workspace name (workspace/confirmation-required). If the workspace still has projects you must also name an active destination in the same organisation, not the workspace itself (workspace/invalid-move-target; an archived target gives workspace/archived). There is no force flag and no cascade bypass. An archived workspace must be restored before update or default."
+              "text": "Delete has hard guards. The default workspace cannot be deleted or archived (workspace/default-protected) — set another active workspace as default first. You must send confirmName exactly equal to the workspace name (workspace/confirmation-required). If the workspace still has projects you must also name an active destination in the same organisation, not the workspace itself (workspace/invalid-move-target; an archived destination is refused until it is restored). There is no force flag and no cascade bypass. An archived workspace must be restored before update or default."
             },
             {
               "id": "what-is-kept",
@@ -2008,7 +2008,7 @@
             {
               "id": "guards",
               "heading": "الحواجز الصارمة",
-              "text": "الحذف له حواجز صارمة. المساحة الافتراضية ما ينفعش تتحذف أو تتأرشف (⁦workspace/default-protected⁩) — عيّن مساحة نشطة تانية كافتراضية الأول. لازم تبعت ⁦confirmName⁩ مطابق لاسم مساحة العمل بالظبط (⁦workspace/confirmation-required⁩). لو المساحة لسه فيها مشاريع، لازم كمان تسمّي وجهة نشطة في نفس المؤسسة ومش المساحة نفسها (⁦workspace/invalid-move-target⁩؛ والوجهة المؤرشفة ترجع ⁦workspace/archived⁩). مفيش force ولا cascade. المساحة المؤرشفة لازم ترجع قبل التحديث أو التعيين الافتراضي."
+              "text": "الحذف له حواجز صارمة. المساحة الافتراضية ما ينفعش تتحذف أو تتأرشف (⁦workspace/default-protected⁩) — عيّن مساحة نشطة تانية كافتراضية الأول. لازم تبعت ⁦confirmName⁩ مطابق لاسم مساحة العمل بالظبط (⁦workspace/confirmation-required⁩). لو المساحة لسه فيها مشاريع، لازم كمان تسمّي وجهة نشطة في نفس المؤسسة ومش المساحة نفسها (⁦workspace/invalid-move-target⁩؛ والوجهة المؤرشفة بترفض لحد ما ترجع). مفيش force ولا cascade. المساحة المؤرشفة لازم ترجع قبل التحديث أو التعيين الافتراضي."
             },
             {
               "id": "what-is-kept",
@@ -2477,7 +2477,7 @@
             {
               "id": "how",
               "heading": "Start with the error code",
-              "text": "When something fails, read the error code in the message or response first, then look it up in this help source — codes are preserved exactly, including the slash. Every mapped code links to its article section and recovery summary. The instance owner can open Help Center from the Help Center button in the header or sidebar, the command palette, or F1, then search from the in-app Help Center box. Search calls only the local runtime's owner-only, read-only GET /api/v1/help/search route; it makes no external search or model call and searches the English and Arabic help source. The guide is not offline-packaged yet: the local runtime reads the help source from its checkout. Never paste secrets, tokens or private file content into any help field; the help source never contains workspace content."
+              "text": "When something fails, read the error code in the message or response first, then look it up in this help source — codes are preserved exactly, including the slash. Every mapped code links to its article section and recovery summary. The instance owner can open Help Center from the Help Center button in the header or sidebar, the command palette, or F1, then search from the in-app Help Center box. Search calls only the local runtime's owner-only, read-only GET /api/v1/help/search route; it makes no external search or model call and searches the English and Arabic help source. In a source checkout the guide is not offline-packaged: the runtime reads the help source file in the docs folder from the checkout. The macOS and Windows packaging scripts embed a validated offline help bundle with integrity metadata, and the Help status reports offlinePackaged and packaged. Never paste secrets, tokens or private file content into any help field; the help source never contains workspace content."
             },
             {
               "id": "symptoms",
@@ -2515,7 +2515,7 @@
             {
               "id": "how",
               "heading": "ابدأ بكود الخطأ",
-              "text": "لما حاجة تفشل، اقرأ كود الخطأ في الرسالة أو الرد الأول، وبعدين دوّر عليه في مصدر المساعدة ده — الأكواد بتفضل زي ما هي بالظبط (بما فيها الشرطة المائلة). كل كود متسجّل بيربط بقسم المقال وملخص التعافي بتاعه. مالك النسخة يقدر يفتح مركز المساعدة من زر Help Center في الهيدر أو السايدبار، أو من command palette، أو بـ F1، وبعدين يبحث من خانة البحث داخل مركز المساعدة. البحث بينادي بس روت التشغيل المحلي للمساعدة GET /api/v1/help/search للمالك فقط وبالقراءة فقط؛ مفيش بحث خارجي ولا نداء موديل، وبيبحث في مصدر المساعدة الإنجليزي والعربي. الدليل لسه مش offline-packaged: التشغيل المحلي بيقرأ مصدر المساعدة من الـ checkout. ما تلصقش أسرار أو توكنز أو محتوى ملفات خاصة في أي حقل مساعدة؛ مصدر المساعدة عمره ما يحتوي محتوى مساحة عملك."
+              "text": "لما حاجة تفشل، اقرأ كود الخطأ في الرسالة أو الرد الأول، وبعدين دوّر عليه في مصدر المساعدة ده — الأكواد بتفضل زي ما هي بالظبط (بما فيها الشرطة المائلة). كل كود متسجّل بيربط بقسم المقال وملخص التعافي بتاعه. مالك النسخة يقدر يفتح مركز المساعدة من زر Help Center في الهيدر أو السايدبار، أو من command palette، أو بـ F1، وبعدين يبحث من خانة البحث داخل مركز المساعدة. البحث بينادي بس روت التشغيل المحلي للمساعدة GET /api/v1/help/search للمالك فقط وبالقراءة فقط؛ مفيش بحث خارجي ولا نداء موديل، وبيبحث في مصدر المساعدة الإنجليزي والعربي. في نسخة المصدر الدليل لسه مش offline-packaged: التشغيل المحلي بيقرأ ملف مصدر المساعدة في مجلد docs من الـ checkout. سكربتات التغليف بتاعة macOS وWindows بتضمّن bundle مساعدة offline متحقَّق منه مع integrity metadata، وحالة المساعدة بتعرض ⁦offlinePackaged⁩ و⁦packaged⁩. ما تلصقش أسرار أو توكنز أو محتوى ملفات خاصة في أي حقل مساعدة؛ مصدر المساعدة عمره ما يحتوي محتوى مساحة عملك."
             },
             {
               "id": "symptoms",
@@ -2663,7 +2663,7 @@
             {
               "id": "home",
               "heading": "Home briefing",
-              "text": "Home is a read-only briefing for the current project. The Today / This week / All time buttons reload the period and show counts (Done, In Progress, Blocked, Pending, Action Required From Me), what is waiting for you, completed work since the period start, in-progress and blocked prompts, and scheduled prompts. The runtime computes it from stored state. Open on a row goes to Progress & evidence and Open Action Required goes to the Action Required view; Home itself changes nothing."
+              "text": "Home is a read-only briefing for the current project. The Today / This week / All time buttons reload the period and show counts (Done, In Progress, Blocked, Pending, Needs action), what is waiting for you, completed work since the period start, in-progress and blocked prompts, and scheduled prompts. The runtime computes it from stored state. Open on a row goes to Progress & evidence and Open Action Required goes to the Action Required view; Home itself changes nothing."
             },
             {
               "id": "send",
@@ -2701,7 +2701,7 @@
             {
               "id": "home",
               "heading": "ملخص الرئيسية",
-              "text": "الرئيسية ملخص للقراءة فقط للمشروع الحالي. أزرار Today / This week / All time بتعيد تحميل الفترة وتعرض العدادات (Done، In Progress، Blocked، Pending، Action Required From Me)، واللي مستنيك، والشغل المكتمل من بداية الفترة، والطلبات الجارية والمتعطلة، والطلبات المجدولة. الـ runtime بيحسبها من الحالة المخزّنة؛ زر Open في الصف بيفتح Progress & evidence، وزر Open Action Required بيفتح شاشة Action Required. الرئيسية نفسها مش بتغيّر أي حاجة."
+              "text": "الرئيسية ملخص للقراءة فقط للمشروع الحالي. أزرار Today / This week / All time بتعيد تحميل الفترة وتعرض العدادات (Done، In Progress، Blocked، Pending، Needs action)، واللي مستنيك، والشغل المكتمل من بداية الفترة، والطلبات الجارية والمتعطلة، والطلبات المجدولة. الـ runtime بيحسبها من الحالة المخزّنة؛ زر Open في الصف بيفتح Progress & evidence، وزر Open Action Required بيفتح شاشة Action Required. الرئيسية نفسها مش بتغيّر أي حاجة."
             },
             {
               "id": "send",
@@ -7538,7 +7538,7 @@
           "ar": "البحث في المساعدة بكود الخطأ"
         },
         "availability": "experimental",
-        "note": "Help Center UI is wired: search uses the owner-only local GET /api/v1/help/search route; no external search; not offline-packaged yet."
+        "note": "Help Center UI is wired: search uses the owner-only local GET /api/v1/help/search route; no external search; in a source checkout the guide is not offline-packaged, while packaged macOS and Windows builds embed a validated offline help bundle (the Help status reports offlinePackaged and packaged)."
       },
       {
         "id": "diagnostics.check",

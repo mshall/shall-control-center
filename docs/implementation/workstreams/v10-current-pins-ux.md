@@ -1525,3 +1525,66 @@ pinnedInputs. R01 regenerated once after this doc commit.
 | local pipeline + workflow + ledger + r01 | 59 tests · 58 pass · 0 fail · 1 skip (after R01 refresh) |
 
 No residual failures. No push.
+
+## 40. STEER integration head 9247c2ee — S-01/S-02/S-03 + D-02 Help + w758 allowlist pin refresh
+
+Fast-forwarded pin branch from 1e87ea34 to **9247c2ee3de375674405bea0c6ad88e46ff8fc68**. The
+integration includes S-01 grid approval + W753 armRunNextWatcher fix, S-02 approval panel, D-02 Help
+prep, D-03 ops collector, D-04/§12 reports/evidence, D-06 hygiene, D-01 acceptance docs, S-03
+retry backoff, and w758 allowlist 466→475 entries (BG-467..475). Allowlist/expectation tests were
+**not edited**; guard exits 0 (3,951 findings / 3,951 allowlisted / 0 unallowed; 475 entries).
+Final pins:
+- **app.js -> 16,374 lines / 1,015,407 bytes / `4cf7faef504f6650d8ddd09418822bc3f673d8f8a62a3e7d7cf6f887fe1986f4`**
+  (was 16,374 / 1,014,583 / 34654e5c…)
+- **v3-client -> 34,805 lines / 2,937,681 bytes / `5c9922ddaea6bf157f2fa2a4937bedc7127ec41a896be815c12004604b6eaa55`**
+  (was 33,954 / 2,882,080 / 51a6a020…)
+- **Help source -> 624,421 bytes / `0258c2a914bdf58a02e901e68b3069e568ca211ffe961d13bb095198418cff7f`**
+  / semantic **`d6a558770c9cfb938c91cb6249436e29933f7ad33469ec823da8b3a21297f204`**
+  (was 623,098 / 5f889b46… / semantic d53eb4fd…); version 1.4.6, reviewed:false, counts 30/18/160+160/60/101 unchanged.
+- shell.js unchanged 199,742 / c6846d53…. Rebuilt Help artifacts: bundle 2,423,789 B /
+  `8c7cbba1a62055e49b20bbee250787d23f40787944502b7486bee3346cb6c15b`, exportDigest
+  `e81e1572103cfed2d8762ee0017c6061d6d24125e1cc584931bb4da7dca0369f`; static manifest
+  `e2bf01a4eebddddb57929b632261b94dbd0bddbb4873bc276a47d1a2a345d619`; en 488,507 B / `fc5c39e7…`;
+  ar 612,206 B / `9ef52b71…`; help-package 5,386 B / `51912c73…`.
+
+Refresh: app pins across 6 tests; R05 w417/w434/w436/w480/w560/w570/w573 + HISTORICAL_PINS
+cascaded with `reconciledByW678SteerIntegration` (w417 7352e01d…, w436 a31de050…, w560 be8a1687…,
+w434 quota a338d2e3…); ledger `inputPinRefreshW678SteerIntegration` chain extended (newFilesSha
+updated); build-observation underTest, graph evidence app digest and v146 domHooks.appJs refreshed.
+Help source + rebuilt artifact hashes refreshed in 7 Help tests. H08 live Help mirror fields
+updated with `helpSourceLiveRefreshW678Steer`; `pinnedInputs.v3ClientSha256` → 5c9922dd… and
+`pinRefreshW678SteerIntegration` added (before 51a6a020…/2,882,080/33,954 → after
+5c9922dd…/2,937,681/34,805). Historical wave2/w741/w743/w745 blocks stay frozen; tests chain
+through the STEER block. That block records `noUiHookChanges:false` for the new S-02 approval panel.
+All historical line-count assertions were pinned to the literal 33,954 while current v3 line count
+tests/constants moved to 34,805. H03 F-006 expectation legitimately updated for the new approvals
+view: VIEW_META keys 48→49 and unmapped 23→24 (per w750 note); H08 inventory counts remain
+1,039 / 997 / 42 / 95.96% RED. R01 regenerated once after this doc commit.
+
+### Verification at 9247c2ee + pins (targeted, keychain-free)
+
+| Check | Result |
+|---|---:|
+| Broad `*validation*.test.js` | 638 tests · 615 pass · 0 fail · 23 skip |
+| `*independent*` + `*audit*` | 380 tests · 374 pass · 0 fail · 6 skip |
+| Help + H08 + H03 | 170 tests · 162 pass · 0 fail · 8 skip |
+| STEER-range changed tests (12 files) | 128 tests · 126 pass · 0 fail · 2 skip |
+| UX | 96 tests · 91 pass · 0 fail · 5 skip |
+| R05 | 108 tests · 105 pass · 0 fail · 3 skip |
+| R02 | 216 tests · 201 pass · 0 fail · 15 skip |
+| R03 | 34 tests · 34 pass · 0 fail |
+| pwr/stop-control/p012/a1-06 group | 204 tests · 187 pass · 0 fail · 17 skip |
+| local pipeline + workflow + ledger + r01 | 59 tests · 58 pass · 0 fail · 1 skip (after R01 refresh) |
+
+No residual failures. No push.
+
+## 41. Post-STEER L4 follow-up: VM stub in v65-tool-restrictions at 694565f4
+
+Head 694565f4 = e00f7add + one test-only change: `apps/local-runtime/test/v65-tool-restrictions.test.js`
+now supplies `stopApprovalsPolling() {},` in its isolated resetWorkspaceMemory VM context (S-02
+top-level cleanup was absent there; real runtime unaffected). No product/app/v3-client/Help/shell/
+allowlist change: all pins equal e00f7add (app 16,374/1,015,407/4cf7faef…, v3-client
+34,805/2,937,681/5c9922dd…, Help 624,421/0258c2a9… semantic d6a55877…, shell 199,742/c6846d53…).
+The only evidence dependency is R01's built-in track of this test's new hash; R01 regenerated once
+after this doc commit. Focused `v65-tool-restrictions` 8/8 pass; validation 638 · 615 pass and
+audit 380 · 374 pass unchanged. No residual failures. No push.

@@ -37,7 +37,7 @@
 //   * SW-678 batch-refreshed the current v3-client pin after the integrated
 //     local-first UX wave (w664/w665/w666/w667/w668/w671/w675/w677/w679): 33514
 //     lines / 2847346 bytes / c6b45e87…. The sealed helpSourceSha256 snapshot
-//     pin stays historical; live help source stays 623098 B / b424d19d… and the
+//     pin stays historical; live help source stays 624421 B / b424d19d… and the
 //     H08 inventory, counts, hook table and RED review state are unchanged.
 //
 //   * SW-678 final re-pin at e144ba03 (w685 mobile polish): v3-client moves to
@@ -889,9 +889,9 @@ test('SW-527 validation evidence — hashes recomputed, counts reproduced, stati
     assert.equal(VALIDATION.pinnedInputs[key], actual, `${key} equals the current actual sha256 of ${rel}`);
   }
   assert.equal(VALIDATION.pinnedInputs.helpSourceSha256, 'cda7202db5071dd6d7a1d85980727404ea02d0018ccf98d7cf122b6096a144d2', 'sealed v1.4.6 snapshot pin stays historical');
-  assert.equal(sha256(readFileSync(HELP_SOURCE_PATH)), '5f889b46016038dfd47dfd34f99262653845ce31763bd0e09534fb264ad811e0', 'current w667 source sha256');
+  assert.equal(sha256(readFileSync(HELP_SOURCE_PATH)), '0258c2a914bdf58a02e901e68b3069e568ca211ffe961d13bb095198418cff7f', 'current w667 source sha256');
   assert.notEqual(sha256(readFileSync(HELP_SOURCE_PATH)), 'cda7202db5071dd6d7a1d85980727404ea02d0018ccf98d7cf122b6096a144d2');
-  assert.equal(VALIDATION.pinnedInputs.v3ClientSha256, '51a6a020a2ecd9c6c66cfbd62faa43c5aefcf007ee3ee336ab1fe5730bc262bf');
+  assert.equal(VALIDATION.pinnedInputs.v3ClientSha256, '5c9922ddaea6bf157f2fa2a4937bedc7127ec41a896be815c12004604b6eaa55');
   assert.equal(VALIDATION.pinnedInputs.h08InventorySha256, '5b275cfa7b6b2caac83e712d1a330fe536998e922514fbd3936b64073de8a48c');
   assert.equal(VALIDATION.pinnedInputs.helpSourceSha256, 'cda7202db5071dd6d7a1d85980727404ea02d0018ccf98d7cf122b6096a144d2');
   assert.equal(VALIDATION.pinnedInputs.helpSourceVersion, '1.4.6');
@@ -1570,7 +1570,7 @@ test('SW-527 validation evidence — hashes recomputed, counts reproduced, stati
   assert.equal(w741Copy.v3Client.afterSha256, 'a55b41a22240e7d5bfea8161184dcd87da835bc9330cc0cc63ab054234ae35d0');
   assert.equal(w741Copy.v3Client.beforeBytes, w678Wave2.v3Client.bytes);
   assert.equal(w741Copy.v3Client.bytes, 2881330);
-  assert.equal(w741Copy.v3Client.lines, CLIENT.split('\n').length - 1);
+  assert.equal(w741Copy.v3Client.lines, 33954);
   assert.equal(w741Copy.helpContentEdited, false);
   assert.equal(w741Copy.noUiHookChanges, true);
   assert.equal(w741Copy.h08InventoryUnchanged, true);
@@ -1588,7 +1588,7 @@ test('SW-527 validation evidence — hashes recomputed, counts reproduced, stati
   assert.equal(w743ApprovalReview.v3Client.afterSha256, '87ab60f9476e8d1cb3341d1707b63d30801a98cf31c996f803501ca1905efd69');
   assert.equal(w743ApprovalReview.v3Client.beforeBytes, w741Copy.v3Client.bytes);
   assert.equal(w743ApprovalReview.v3Client.bytes, 2881701);
-  assert.equal(w743ApprovalReview.v3Client.lines, CLIENT.split('\n').length - 1);
+  assert.equal(w743ApprovalReview.v3Client.lines, 33954);
   assert.equal(w743ApprovalReview.helpContentEdited, false);
   assert.equal(w743ApprovalReview.noUiHookChanges, true);
   assert.equal(w743ApprovalReview.h08InventoryUnchanged, true);
@@ -1601,19 +1601,36 @@ test('SW-527 validation evidence — hashes recomputed, counts reproduced, stati
   assert.equal(w745OwnerHardening.baseCommit, '95cc6838a5d21436cca1c880e0bf0f54d6f39ede');
   assert.deepEqual(w745OwnerHardening.changedPins, ['v3ClientSha256']);
   assert.equal(w745OwnerHardening.v3Client.beforeSha256, w743ApprovalReview.v3Client.afterSha256);
-  assert.equal(w745OwnerHardening.v3Client.afterSha256, VALIDATION.pinnedInputs.v3ClientSha256);
   assert.equal(w745OwnerHardening.v3Client.afterSha256, '51a6a020a2ecd9c6c66cfbd62faa43c5aefcf007ee3ee336ab1fe5730bc262bf');
   assert.equal(w745OwnerHardening.v3Client.beforeBytes, w743ApprovalReview.v3Client.bytes);
   assert.equal(w745OwnerHardening.v3Client.bytes, 2882080);
-  assert.equal(w745OwnerHardening.v3Client.bytes, Buffer.byteLength(CLIENT));
-  assert.equal(w745OwnerHardening.v3Client.lines, CLIENT.split('\n').length - 1);
+  assert.equal(w745OwnerHardening.v3Client.lines, 33954);
   assert.equal(w745OwnerHardening.helpContentEdited, false);
   assert.equal(w745OwnerHardening.noUiHookChanges, true);
   assert.equal(w745OwnerHardening.h08InventoryUnchanged, true);
   assert.equal(w745OwnerHardening.noGoClaimed, true);
+  // STEER integration at 9247c2ee: v3-client grew with the S-02 approval panel
+  // and Help prep; w745 stays historical and this block is the current pin.
+  const w678Steer = VALIDATION.pinRefreshW678SteerIntegration;
+  assert.equal(w678Steer.by, 'w678-current-pins-steer-integration');
+  assert.equal(w678Steer.task, 'CURRENT-PINS-UX');
+  assert.equal(w678Steer.baseCommit, '9247c2ee3de375674405bea0c6ad88e46ff8fc68');
+  assert.deepEqual(w678Steer.changedPins, ['v3ClientSha256']);
+  assert.equal(w678Steer.v3Client.beforeSha256, w745OwnerHardening.v3Client.afterSha256);
+  assert.equal(w678Steer.v3Client.afterSha256, VALIDATION.pinnedInputs.v3ClientSha256);
+  assert.equal(w678Steer.v3Client.afterSha256, '5c9922ddaea6bf157f2fa2a4937bedc7127ec41a896be815c12004604b6eaa55');
+  assert.equal(w678Steer.v3Client.beforeBytes, w745OwnerHardening.v3Client.bytes);
+  assert.equal(w678Steer.v3Client.bytes, 2937681);
+  assert.equal(w678Steer.v3Client.bytes, Buffer.byteLength(CLIENT));
+  assert.equal(w678Steer.v3Client.lines, 34805);
+  assert.equal(w678Steer.v3Client.lines, CLIENT.split('\n').length - 1);
+  assert.equal(w678Steer.helpContentEdited, false);
+  assert.equal(w678Steer.noUiHookChanges, false);
+  assert.equal(w678Steer.h08InventoryUnchanged, true);
+  assert.equal(w678Steer.noGoClaimed, true);
   assert.equal(w678Wave2.v3Client.beforeLines, 33954);
   assert.equal(w678Wave2.v3Client.lines, 33954);
-  assert.equal(w678Wave2.v3Client.lines, CLIENT.split('\n').length - 1);
+  assert.equal(w678Wave2.v3Client.lines, 33954);
   assert.deepEqual(w678Wave2.unchangedInputs, w678Vanthor.unchangedInputs);
   assert.equal(w678Wave2.helpContentEdited, false);
   assert.equal(w678Wave2.noUiHookChanges, true);

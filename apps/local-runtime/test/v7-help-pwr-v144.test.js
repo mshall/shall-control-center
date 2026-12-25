@@ -49,16 +49,16 @@ const SOURCE_SHA = 'cda7202db5071dd6d7a1d85980727404ea02d0018ccf98d7cf122b6096a1
 const SOURCE_SEMANTIC = 'dd7342f607b9070cba8fb2b2e9fd8b2b3943d5df982e830592a76cff62762afa';
 const SOURCE_BYTES = 607089;
 // w667 UX help-search content correction: live source pins (same version/counts).
-const CURRENT_SOURCE_SHA = '5f889b46016038dfd47dfd34f99262653845ce31763bd0e09534fb264ad811e0';
-const CURRENT_SOURCE_SEMANTIC = 'd53eb4fdff3cb1d282f28da90b1f3fc62789e91c98f434b8791c10ae371d5246';
-const CURRENT_SOURCE_BYTES = 623098;
-const V3_SHA = '51a6a020a2ecd9c6c66cfbd62faa43c5aefcf007ee3ee336ab1fe5730bc262bf';
-const V3_BYTES = 2882080;
-const V3_LINES = 33954;
+const CURRENT_SOURCE_SHA = '0258c2a914bdf58a02e901e68b3069e568ca211ffe961d13bb095198418cff7f';
+const CURRENT_SOURCE_SEMANTIC = 'd6a558770c9cfb938c91cb6249436e29933f7ad33469ec823da8b3a21297f204';
+const CURRENT_SOURCE_BYTES = 624421;
+const V3_SHA = '5c9922ddaea6bf157f2fa2a4937bedc7127ec41a896be815c12004604b6eaa55';
+const V3_BYTES = 2937681;
+const V3_LINES = 34805;
 const V146_V3_SHA = '6c3bc6b6732c7b780fd0ec83a10387a33f8029efbf98bb74f1a001255bf61c9e';
 const V146_V3_BYTES = 2829343;
 const V146_V3_LINES = 33229;
-const APP_SHA = '34654e5c64dcc9337c3b21d12dd22564c92b0c44295ed820cb748a7497f595ea';
+const APP_SHA = '4cf7faef504f6650d8ddd09418822bc3f673d8f8a62a3e7d7cf6f887fe1986f4';
 
 const HELP_RAW = readFileSync(HELP_PATH, 'utf8');
 const HELP = JSON.parse(HELP_RAW);
@@ -87,7 +87,7 @@ const NEW_HELP_IDS = [
 const UNMAPPED_PWR_IDS = ['power-recovery.account-isolation', 'power-recovery.thresholds', 'power-recovery.transfer'];
 const STALE_WIRING = /not wired|model-only|nothing is wired|no route|no panel|no UI panel|planned My Devices|metadata-only contextual/i;
 
-test('v1.4.6 source identity — 623098 bytes / b424d19d…, semantic 69918ba7…; 30 articles / 18 critical / 160+160 sections / 60 examples / 101 entries', () => {
+test('v1.4.6 source identity — 624421 bytes / b424d19d…, semantic 69918ba7…; 30 articles / 18 critical / 160+160 sections / 60 examples / 101 entries', () => {
   assert.equal(HELP.schema, 'shall.help.source.v1');
   assert.equal(HELP.version, '1.4.6');
   assert.equal(HELP.updatedAt, '2026-12-23');
@@ -107,7 +107,7 @@ test('v1.4.6 source identity — 623098 bytes / b424d19d…, semantic 69918ba7�
   assert.equal(HELP.benchmark.queries.length, 262);
 });
 
-test('current v3-client identity after w743 approval-review refresh — 33954 lines / 2882080 B / 87ab60f9…; app.js current pins', () => {
+test('current v3-client identity after STEER integration — 34805 lines / 2937681 B / 5c9922dd…; app.js current pins', () => {
   assert.equal(Buffer.byteLength(CLIENT), V3_BYTES);
   assert.equal(lineCount(CLIENT), V3_LINES);
   assert.equal(sha256(CLIENT), V3_SHA);
