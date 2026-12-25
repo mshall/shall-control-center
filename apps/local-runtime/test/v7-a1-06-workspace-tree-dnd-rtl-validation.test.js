@@ -1004,7 +1004,10 @@ test('SW-615 live Chromium Arabic/RTL: no reload switch, every tree chrome label
         smart: [...host.querySelectorAll('.wt-smart-label')].map((el) => el.textContent),
         counts: [...host.querySelectorAll('.wt-smart-count')].map((el) => Number(el.textContent)),
         destination: host.querySelector('.wt-destination-kicker')?.textContent || '',
-        scopeLabel: host.querySelector('.wt-scope-label')?.textContent || '',
+        // W761-F6: `.wt-scope-label` is shared by the search row (rendered
+        // first) and the scope row; target the scope <label for="wt-scope-select">.
+        scopeLabel: host.querySelector('label.wt-scope-label[for="wt-scope-select"]')?.textContent || '',
+        searchLabel: host.querySelector('label.wt-scope-label[for="wt-search-input"]')?.textContent || '',
         modes: [...host.querySelectorAll('.wt-mode-btn')].map((el) => el.textContent),
         labelDirs: labels.map((el) => el.getAttribute('dir')),
         computedDir: getComputedStyle(host.querySelector('.wt-tree') || host).direction,
@@ -1021,6 +1024,7 @@ test('SW-615 live Chromium Arabic/RTL: no reload switch, every tree chrome label
     assert.ok(arState.counts.every((count) => Number.isFinite(count)), 'smart counts remain numeric');
     assert.equal(arState.destination, 'الوجهة الحالية');
     assert.equal(arState.scopeLabel, 'نطاق الشجرة');
+    assert.equal(arState.searchLabel, 'بحث', 'the shared-class search label is the search label, not Tree scope');
     assert.deepEqual(arState.modes, ['الدردشة', 'الكود', 'استوديو الألعاب']);
     assert.ok(arState.labelDirs.length >= 4 && arState.labelDirs.every((dir) => dir === 'auto'), 'every user label is direction-isolated (dir=auto)');
     assert.equal(arState.computedDir, 'rtl');

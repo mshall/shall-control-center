@@ -1,0 +1,946 @@
+{
+  "schema": "shall.capabilityGap.clusterA.v1",
+  "report": "A-orchestration",
+  "generatedAt": "2026-12-25",
+  "directive": "Founder MASTER DIRECTIVE Phase Zero P0 Capability Gap Analysis",
+  "tree": "tree-5b69afa374319480",
+  "cluster": "A",
+  "worktree": ".worktrees/worker-767-gap-a",
+  "branch": "swarm/gap-a-orchestration",
+  "head": "c6b887321a2b028ccdc5d95cddb178f881e04081",
+  "scopeCapabilities": ["5", "6", "8", "11", "24", "27"],
+  "method": "READ-ONLY static source/route/schema/test audit plus targeted local test runs. No network, push, fetch, gh, credentials, Keychain, or live data. No product/test/existing doc changed; only A-orchestration.md and A-orchestration.json added under docs/implementation/capability-gap-2026-12-25/.",
+  "measurementCaveat": "Worktree had no node_modules. Plain runtime-test runs fail at module load with ERR_MODULE_NOT_FOUND for @shall/shall-marketplace. Runtime group counts used a temporary uncommitted resolver shim at /tmp/gap-a-loader.mjs mapping @shall/* to workspace packages/*/src and @shall/local-runtime to apps/local-runtime/src; package tests ran without a shim. Counts are node:test TAP totals from cited commands, not coverage percentages. Files shared between capabilities are not summed. No test was skipped by the auditor; skips are test-owned conditions.",
+  "classificationStates": {
+    "1": "Implemented + integrated + tested + operationally verified",
+    "2": "Implemented + tested but not operationally verified",
+    "3": "Implemented but not fully integrated",
+    "4": "Partially implemented",
+    "5": "Implemented but architecturally inadequate",
+    "6": "Implemented with critical defects",
+    "7": "Implemented but unavailable in installed application",
+    "8": "Planned but not implemented",
+    "9": "Missing entirely",
+    "10": "Blocked by genuine external dependency",
+    "11": "Intentionally deferred",
+    "12": "Deprecated/redundant"
+  },
+  "installedRuntimeEvidence": {
+    "recordedDevCommit": "6287effa",
+    "recordedDevVersion": "Vanthor Dev 0.1.0 (301)",
+    "recordedL4": { "commit": "6287effa", "tests": 6184, "pass": 6014, "fail": 0, "skipped": 170, "durationMs": 707677 },
+    "formalQualificationDays": 0,
+    "sourceParityCheck": "git diff --name-only 6287effa..HEAD -- <26 audited backend/runtime source files>: 0 files changed; wider audited-area diff showed only apps/local-runtime/src/v3-client.js and v3-style.css changed.",
+    "documentationRefs": [
+      "docs/implementation/CURRENT_CHECKPOINT.md:5",
+      "docs/implementation/FOUNDER_DECISIONS_2026-12-25.md:5,16,52"
+    ],
+    "limitations": "Repository-recorded installed evidence, not a live probe of Dev data/env. No claim that opt-in flags were enabled in the installed Dev process."
+  },
+  "capabilities": [
+    {
+      "id": "5",
+      "name": "Intelligent Execution Planner",
+      "businessPurpose": "Turn captured intent/goals into a bounded plan of roles, tasks, dependencies and concurrency, then drive execution to completion.",
+      "engineeringPurpose": "Deterministic objective-to-plan-to-wave scheduling, validation, ownership/handoff, execution progress and replanning.",
+      "currentState": {
+        "code": 4,
+        "name": "Partially implemented",
+        "rationale": "AutoTeam has a deterministic plan data model, validation, dependency graph, wave scheduler, ownership and handoff records, all routed. It is not an intelligent planner: buildTeamPlan requires a non-empty caller-supplied tasks array (autoTeam.js:613); there is no objective decomposition, no cost/ability inference, and no execution consumer."
+      },
+      "existingModuleRepo": [
+        "packages/shall-product/src/autoTeam.js",
+        "apps/local-runtime/src/v7RoutingTeamRuntime.js",
+        "apps/local-runtime/src/lifecycleRuntime.js",
+        "apps/local-runtime/src/lifecycleIntegration.js"
+      ],
+      "sourceFiles": [
+        { "path": "packages/shall-product/src/autoTeam.js", "lines": "406-576,590-656,848-976,1199-1348,1415-1613", "role": "Dependency/plan validation; buildTeamPlan (tasks required); deterministic wave schedule; handoff; independent review state." },
+        { "path": "packages/shall-product/src/autoTeam.js", "lines": "124-137", "role": "Default planning envelope is read-only, zero-spend, no-delegation and explicitly not an execution authorization." },
+        { "path": "apps/local-runtime/src/v7RoutingTeamRuntime.js", "lines": "10-18,62-64,951-993,1061-1100", "role": "Team runtime: plans NEVER dispatch; KV state keys; createPlan calls buildTeamPlan; activate/schedule." },
+        { "path": "apps/local-runtime/src/app.js", "lines": "9938-9981", "role": "Owner-gated /api/v1/v7/team/plans and review/handoff routes." },
+        { "path": "apps/local-runtime/src/lifecycleRuntime.js", "lines": "1-31", "role": "Separate durable lifecycle run/plan record." },
+        { "path": "apps/local-runtime/src/lifecycleIntegration.js", "lines": "1-28", "role": "Real local git integration/queue for lifecycle candidates, not fed by AutoTeam." }
+      ],
+      "architecturalOwnerWorkstream": "V7 B3 Auto Team planning; V7.1 P0-01 lifecycle; V7.1 P0-05 integration queue",
+      "assignedOwnerArea": "Orchestration runtime + shall-product planning",
+      "dependencies": [
+        "Workspace team config in workforce_settings",
+        "Registered agents",
+        "Permission and ownership records",
+        "GoalService",
+        "DurablePromptScheduler",
+        "Lifecycle run/evidence records"
+      ],
+      "integrationPoints": [
+        "Owner-gated /api/v1/v7/team/* routes (app.js:9938-9981)",
+        "Persisted KV row v7.team.state.v1 (v7RoutingTeamRuntime.js:64,292-329; no migration)",
+        "Lifecycle routes app.js:10027-10105",
+        "No plan-to-goal or plan-to-prompt dispatch path"
+      ],
+      "featureFlagsDefaults": [
+        "No planner feature flag; team routes are under the central owner auth gate",
+        "DEFAULT_TEAM_ENVELOPE maxParallel=2, maxEstimatedCost=0, allowedTools=[read,search], maxDelegationDepth=0 (autoTeam.js:129-137)",
+        "Auto executors separately default OFF: app.js:803,807,826"
+      ],
+      "persistenceSchema": [
+        "workforce_settings KV key v7.team.state.v1 (schema shall.v7Team.state.v1, revision/savedAt/digest/content)"
+      ],
+      "existingTestCoverage": {
+        "measured": [
+          { "files": ["packages/shall-product/test/autoTeam.test.js"], "command": "node --test --test-reporter=tap packages/shall-product/test/autoTeam.test.js", "tests": 19, "pass": 19, "fail": 0, "skipped": 0 },
+          { "files": ["apps/local-runtime/test/v7-routing-team-wiring.test.js", "apps/local-runtime/test/v10-b3-autoteam-explain.test.js", "apps/local-runtime/test/v65-goals-lifecycle.test.js", "apps/local-runtime/test/v7-p001-lifecycle.test.js"], "command": "node --import /tmp/gap-a-loader.mjs --test --test-reporter=tap <files>", "tests": 24, "pass": 24, "fail": 0, "skipped": 0, "shared": "related goals/lifecycle/execution coverage" }
+        ],
+        "exampleTestNames": [
+          "every task carries deliverable, allowed files/tools, estimated cost, deadline, test, owner and stop condition",
+          "default envelope is read-only, zero-spend and no-delegation; the planning envelope is not an execution grant"
+        ]
+      },
+      "runtimeEvidence": [
+        "Automated tests only; backend source identical to installed Dev 6287effa",
+        "Documented L4 at 6287effa: 6184 tests / 6014 pass / 0 fail / 170 skip",
+        "No formal operational qualification (0 days); no evidence a real team plan drove real execution"
+      ],
+      "securityImplications": [
+        "Safety is partly by non-integration; ownership tokens/grants are planning records only and no execution path enforces them",
+        "A future dispatch adapter must authenticate task ownership, enforce the envelope and re-check permissions; never treat plan approval as execution authorization (autoTeam.js:124-127)",
+        "issueHandoff redacts secret-looking values (autoTeam.js:1199+)"
+      ],
+      "knownDefects": [
+        "No objective-to-task decomposition; buildTeamPlan throws plan/tasks-required without tasks",
+        "schedulePlan returns waves but does not schedule",
+        "No assignment-to-worker binding, no plan-to-goal/prompt linkage, no actual progress/settlement/retry/replan path",
+        "Workflow refs are inert; plan ownership is not consumed by execution"
+      ],
+      "missingFunctionality": [
+        "Objective decomposition",
+        "Effort/cost/resource-aware estimation",
+        "Real capability/availability matching",
+        "Dispatch through DurablePromptScheduler/GoalService",
+        "Execution progress readback and failure-driven replan",
+        "Delegation/swarm and review/verification completion loop"
+      ],
+      "duplicationRisks": [
+        "Four plan representations already exist: AutoTeam plan, lifecycle run plan, qualification plan, Goal acceptance plan",
+        "autoTeam.schedulePlan overlaps pure scheduling concerns; dispatch must stay through DurablePromptScheduler"
+      ],
+      "architecturalBottlenecks": [
+        "Whole team document rewritten as one JSON KV row under a single SQLite writer",
+        "No cross-process lock/CAS; synchronous validation in HTTP; embedded plan history only; execution evidence in another store"
+      ],
+      "recommendedRemediation": {
+        "approach": "extend",
+        "detail": "Extend AutoTeam + lifecycle with a validated plan compiler, bound Goal+prompt tasks for ready waves, scheduler progress writeback/replan, and an owner-approved envelope/idempotent dispatch adapter. Reuse existing validateDependencyGraph/schedulePlan and DurablePromptScheduler."
+      },
+      "priority": "P1",
+      "complexity": "L",
+      "estimatedEffort": { "estimate": true, "personDays": [12, 20], "note": "Estimate, not measured" },
+      "acceptanceCriteria": [
+        "Goal/objective with zero supplied tasks produces a validated DAG",
+        "Plan dispatch creates exactly one bound prompt+goal per ready task respecting maxParallel, role/owner caps and allowed files",
+        "Owner envelope enforced; progress/settlement/replan written back",
+        "Restart/replay creates no duplicate execution; planning-only wording removed only after this passes"
+      ],
+      "requiredValidation": [
+        "Unit: cycles, determinism, role caps, shared-write exclusion, secret redaction",
+        "Integration: real HTTP + temp SQLite + scheduler, authorize/deny, crash-restart duplicate check, malformed/oversize plan, scheduler fault"
+      ],
+      "externalBlockers": [],
+      "targetMilestoneWave": "Wave 1 (Phase Zero follow-up; proposed 2026-12-27 to 2027-01-03)"
+    },
+    {
+      "id": "6",
+      "name": "Persistent Shared Intelligence/memory",
+      "businessPurpose": "Give the owner and agents durable, scoped, reusable preferences, decisions, engineering knowledge and validated outcomes across sessions and agents.",
+      "engineeringPurpose": "Persist entries with provenance/approval, enforce scope/trust, retrieve under token budget, inject safely into prompts, resolve conflicts and share across authorised collaborators/agents.",
+      "currentState": {
+        "code": 4,
+        "name": "Partially implemented",
+        "rationale": "Four separate persisted stores exist with different schemas/gates: memory_entries, Context Manager KV state, knowledge_records, and context_nodes/context_edges. Retrieval is lexical only; there is no shared cross-agent intelligence view."
+      },
+      "existingModuleRepo": [
+        "packages/shall-product/src/memory.js",
+        "packages/shall-product/src/contextManager.js",
+        "packages/shall-product/src/contextGraph.js",
+        "packages/shall-product/src/contextQuality.js",
+        "packages/shall-knowledge/src/index.js",
+        "packages/shall-knowledge/src/governance.js",
+        "apps/local-runtime/src/contextPrompt.js",
+        "apps/local-runtime/src/v7ContextBackup.js",
+        "apps/local-runtime/src/contextQualityAdapter.js",
+        "apps/local-runtime/src/contextGovernanceDiagnostics.js"
+      ],
+      "sourceFiles": [
+        { "path": "packages/shall-product/src/memory.js", "lines": "186,399-404,406-443", "role": "MemoryService; resolve shape; lexical all-terms retrieve with no semantic mode." },
+        { "path": "packages/shall-product/src/contextManager.js", "lines": "24-70,434,739,1043,1482", "role": "Layers/trust/scope vocabulary; approve; retrieve; factory." },
+        { "path": "packages/shall-product/src/contextGraph.js", "lines": "15,65", "role": "Literal case-insensitive substring boundary; graph service." },
+        { "path": "apps/local-runtime/src/contextPrompt.js", "lines": "1-19,33-37", "role": "Prompt bridge; 20-entry/1200-char/12000-total caps; non-authoritative markers." },
+        { "path": "apps/local-runtime/src/app.js", "lines": "8408-8494,13918-14057,14114-14143,10334-10490,6171-6178,6303-6324,6420-6423,5840-5855", "role": "Context/memory/graph/knowledge routes; prompt injection sites; memory injection helper." },
+        { "path": "apps/local-runtime/src/v7ContextBackup.js", "lines": "45-47,17-21", "role": "KV state key shall.v7Context.state.v1; unkeyed digest caveat." },
+        { "path": "packages/shall-store/migrations/0023_personal_memory.sql", "lines": "5-45", "role": "memory_entries and append-only memory_versions." },
+        { "path": "packages/shall-store/migrations/0025_context_graph.sql", "lines": "5-28", "role": "context_nodes and context_edges schema." }
+      ],
+      "architecturalOwnerWorkstream": "V7 C3 Context Manager; V7 C4 encrypted backup; V7.1 P1-08 context quality; V5 memory/context graph; V6.4 memory session scoping",
+      "assignedOwnerArea": "Context/memory runtime + shall-product + shall-knowledge",
+      "dependencies": [
+        "SQLite and workforce_settings",
+        "Project/workspace ACL and session principal",
+        "Owner approval state",
+        "prompt_runs.metadata_json",
+        "Token budget",
+        "Knowledge governance",
+        "Optional embedding model (not present)"
+      ],
+      "integrationPoints": [
+        "/api/v1/memory*, /api/v1/v7/context/*, /api/v1/context-graph/*, /api/v1/knowledge/*, /api/v1/v7/context/quality",
+        "preparePromptContext at app.js:6171-6178,6303-6324,6420-6423",
+        "memoryContextForProject at app.js:5840-5855,6169-6170",
+        "metadata_json.contextInjection"
+      ],
+      "featureFlagsDefaults": [
+        "No injection feature flag",
+        "PROMPT_CONTEXT_LIMIT=20; maxContentChars=1200; maxTotalChars=12000 (contextPrompt.js:33-35)",
+        "Context quality route is read-only; v7.context.state.v1 digest-checked (unkeyed SHA-256)"
+      ],
+      "persistenceSchema": [
+        "memory_entries, memory_versions (0023_personal_memory.sql)",
+        "context_nodes, context_edges (0025_context_graph.sql)",
+        "workforce_settings KV v7.context.state.v1 (schema shall.v7Context.state.v1)",
+        "knowledge_records (knowledge package / migrations)",
+        "prompt_runs.metadata_json.contextInjection copy"
+      ],
+      "existingTestCoverage": {
+        "measured": [
+          { "files": ["packages/shall-product/test/memory.test.js"], "tests": 7, "pass": 7, "fail": 0, "skipped": 0 },
+          { "files": ["packages/shall-product/test/contextManager.test.js"], "tests": 24, "pass": 24, "fail": 0, "skipped": 0 },
+          { "files": ["packages/shall-product/test/contextGraph.test.js"], "tests": 8, "pass": 8, "fail": 0, "skipped": 0 },
+          { "files": ["packages/shall-product/test/contextQuality.test.js"], "tests": 18, "pass": 18, "fail": 0, "skipped": 0 },
+          { "files": ["apps/local-runtime/test/v5-memory-api.test.js", "apps/local-runtime/test/v5-memory-integration.test.js", "apps/local-runtime/test/v64-memory-scope.test.js", "apps/local-runtime/test/v5-context-graph-api.test.js", "apps/local-runtime/test/v7-context-prompt.test.js", "apps/local-runtime/test/v7-context-backup-wiring.test.js", "apps/local-runtime/test/v10-p108-context-quality-route-wired.test.js"], "tests": 19, "pass": 19, "fail": 0, "skipped": 0 },
+          { "files": ["apps/local-runtime/test/v7-p108-context-quality-adapter.test.js", "apps/local-runtime/test/v10-p108-context-quality-requirements.test.js", "apps/local-runtime/test/v10-product-proof-durable-context-journey.test.js"], "tests": 19, "pass": 18, "fail": 0, "skipped": 1 }
+        ],
+        "exampleTestNames": [
+          "approval lifecycle: proposals stay out of retrieval until an authorized owner approves them",
+          "external file, email, webpage, plugin and model content cannot become trusted or grant authority automatically",
+          "V7 C3 prompt context reaches the execute-mode local coding agent task and its prompt metadata records the injection"
+        ]
+      },
+      "runtimeEvidence": [
+        "Automated tests only; backend source identical to installed Dev 6287effa",
+        "Documented L4 at 6287effa; formal qualification days 0",
+        "Tests use temp SQLite and a real local worker path"
+      ],
+      "securityImplications": [
+        "Context Manager wraps injected text as NON-AUTHORITATIVE DATA and enforces trust/provenance/destination (contextPrompt.js:36-43; contextManager.js)",
+        "memoryContextForProject prefixes plain lines with 'apply unless it conflicts...' (app.js:5847) without the non-authoritative wrapper",
+        "memory.resolve selects every approved project row plus global_engineering (memory.js:399-404) without filtering agent/role/conversation scopes or session principal; scopes are labels, not resolution boundaries",
+        "Unkeyed SHA-256 digests detect accidental corruption, not a MAC"
+      ],
+      "knownDefects": [
+        "Lexical substring retrieval only; no cross-store conflict/supersession precedence",
+        "knowledge_records never enter prompt context",
+        "No semantic/vector index; memory.retrieve scans all rows",
+        "No outcome-based writeback; context quality is diagnostics only",
+        "Prompt injection duplicated at chat/coding/provider sites"
+      ],
+      "missingFunctionality": [
+        "One retrieval/fusion service with citations, scores, dedupe",
+        "Principal/agent/role-aware resolution and shared memory ACL",
+        "Semantic/hybrid retrieval evaluated for recall",
+        "Token-aware budgeting and conflict resolution",
+        "Learning from verified outcomes; cross-store retention/expiry",
+        "Context/memory conflict-review UI"
+      ],
+      "duplicationRisks": [
+        "Four stores plus prompt_runs.metadata_json.contextInjection copy",
+        "contextQuality/contextGovernanceDiagnostics re-derive provenance checks",
+        "Memory/knowledge/context graph conceptually overlap; context backup state adds another KV copy"
+      ],
+      "architecturalBottlenecks": [
+        "Single-process SQLite and whole-JSON workforce_settings writes",
+        "Fixed char caps instead of token/model budgeting",
+        "No vector index; multiple prompt injection sites invite drift",
+        "Separate packages/contracts for memory vs knowledge"
+      ],
+      "recommendedRemediation": {
+        "approach": "consolidate+extend",
+        "detail": "One read-only prompt-context assembler over Memory + ContextManager + ContextGraph/Knowledge with citations/trust/dedupe/scope/principal checks and token budget; reuse ContextManager wrapper. Only then add semantic retrieval behind an evaluated flag. Do not add a fifth store."
+      },
+      "priority": "P1",
+      "complexity": "L",
+      "estimatedEffort": { "estimate": true, "personDays": [15, 25], "note": "Estimate, not measured" },
+      "acceptanceCriteria": [
+        "One prompt context envelope with citations/score/source/trust, deterministic ordering and token budget serves chat/coding/provider destinations",
+        "Unapproved/revoked/cross-project/agent-scope entries never leak",
+        "Same content from two stores dedupes; memory injection is non-authoritative-tagged; knowledge is explicitly retrievable",
+        "Real end-to-end via prompt worker"
+      ],
+      "requiredValidation": [
+        "Scope/ACL adversarial tests; revoked/expired/tamper tests",
+        "Prompt snapshot/golden tests; retrieval quality evaluation if embeddings added (no invented recall numbers)",
+        "Token/latency budgets; migration/roundtrip; cross-store conflict cases"
+      ],
+      "externalBlockers": [],
+      "targetMilestoneWave": "Wave 2 (proposed 2026-12-29 to 2027-01-06)"
+    },
+    {
+      "id": "8",
+      "name": "Autonomous Agent Supervisor",
+      "businessPurpose": "Keep autonomous/agent work reliable: detect stalls, loops, lost work and failures, enforce recovery without duplicate side effects, escalate/stop/reassign, and supervise goals and agent work end to end.",
+      "engineeringPurpose": "Observe active runs, apply deterministic watchdog policy, gate admission, fence stale workers, retry/reassign safely, schedule/dispatch queued work, and expose auditable status.",
+      "currentState": {
+        "code": 4,
+        "name": "Partially implemented",
+        "rationale": "Real foundations exist (RunWatchdog, v7 observation + opt-in admission, durable checkpoint/fence/idempotent receipts on the goal prompt-worker boundary, prompt queue/scheduler/crash requeue, schedule retry, opt-in Night Shift executor). Supervision is advisory by default (v7Runtime.js:10-14); no kill/reassign consumer; no agent-level supervisor/delegation/swarm loop; auto-executors default OFF."
+      },
+      "existingModuleRepo": [
+        "packages/shall-execute/src/runWatchdog.js",
+        "packages/shall-execute/src/scheduler.js",
+        "packages/shall-product/src/promptSteer.js",
+        "packages/shall-product/src/scheduleRetry.js",
+        "apps/local-runtime/src/v7Runtime.js",
+        "apps/local-runtime/src/watchdogRecovery.js",
+        "apps/local-runtime/src/watchdogRecoveryWiring.js",
+        "apps/local-runtime/src/goalPromptWorker.js",
+        "apps/local-runtime/src/promptQueueUseCases.js",
+        "apps/local-runtime/src/promptSteerRuntime.js",
+        "apps/local-runtime/src/nightShiftExecutor.js",
+        "apps/local-runtime/src/v7Orchestration.js",
+        "apps/local-runtime/src/reliabilityDiagnostics.js",
+        "apps/local-runtime/src/recoveryDiagnostics.js"
+      ],
+      "sourceFiles": [
+        { "path": "packages/shall-execute/src/runWatchdog.js", "lines": "1-40,71-92,616-1115", "role": "Deterministic watchdog state machine; never emits kill; safe side-effect gates; default policy; observation/decision." },
+        { "path": "apps/local-runtime/src/v7Runtime.js", "lines": "10-14,532,1946-1947", "role": "Advisory-only watchdog and opt-in admission decision; recovery runtime wiring." },
+        { "path": "apps/local-runtime/src/watchdogRecovery.js", "lines": "1-30,168-192", "role": "Durable dispatch checkpoint, fence epoch, idempotent receipts; tables lazily created in code, not migrations." },
+        { "path": "apps/local-runtime/src/goalPromptWorker.js", "lines": "137-147,220-375", "role": "Watchdog admission gate; checkpoint/fence/receipt around real prompt worker." },
+        { "path": "apps/local-runtime/src/app.js", "lines": "803,807,826,7233,8352-8380,16284-16336,8947-9027", "role": "Default-OFF flags; watchdog routes; tick; night-shift routes." },
+        { "path": "packages/shall-execute/src/scheduler.js", "lines": "438-505", "role": "recoverExpired crash requeue of running rows." },
+        { "path": "packages/shall-product/src/promptSteer.js", "lines": "1-23", "role": "Steer is queued/waiting only; no mid-run injection." }
+      ],
+      "architecturalOwnerWorkstream": "V7 B4 run watchdog; V10 R05 watchdog recovery + queue steer; V7 C1 Night Shift executor; S-03 schedule retry; V7.1 P0-01 lifecycle admission",
+      "assignedOwnerArea": "Runtime reliability",
+      "dependencies": [
+        "prompt_runs",
+        "DurablePromptScheduler",
+        "GoalService",
+        "Execution policy/boundary",
+        "Budget/spending",
+        "Stop control",
+        "Lifecycle admission",
+        "Approval state"
+      ],
+      "integrationPoints": [
+        "GET /api/v1/v7/watchdog; POST observations/observe/observe-active/ack-escalation (app.js:8352-8380)",
+        "goalPromptWorker admission and fence/receipt",
+        "scheduler tick app.js:16284-16336",
+        "Night Shift executor; schedule executor",
+        "GET /api/v1/v7/reliability/diagnostics and /api/v1/v7/recovery/diagnostics",
+        "/api/v1/prompts/:id/{cancel,retry,steer,...}"
+      ],
+      "featureFlagsDefaults": [
+        "SHALL_SCHEDULE_EXECUTOR=1 default OFF (app.js:803)",
+        "SHALL_NIGHT_SHIFT_EXECUTOR=1 default OFF (app.js:807)",
+        "SHALL_V7_WATCHDOG_ADMISSION_BLOCK=1 default OFF (app.js:826, gate at 7233, v7Runtime.js:1946-1947)",
+        "Other SHALL_V7_* enforcement flags default OFF",
+        "v7.runtime.state.v1 KV key; watchdog_recovery_* tables created lazily"
+      ],
+      "persistenceSchema": [
+        "prompt_runs (queue/run state, leases)",
+        "workforce_settings v7.runtime.state.v1",
+        "watchdog_recovery_checkpoints and watchdog_recovery_receipts created by CREATE TABLE IF NOT EXISTS in watchdogRecovery.js:168-192 (no migration entry)"
+      ],
+      "existingTestCoverage": {
+        "measured": [
+          { "files": ["packages/shall-execute/test/runWatchdog.test.js"], "tests": 17, "pass": 17, "fail": 0, "skipped": 0 },
+          { "files": ["packages/shall-execute/test/scheduler-v3.test.js"], "tests": 3, "pass": 3, "fail": 0, "skipped": 0 },
+          { "files": ["packages/shall-execute/test/scheduler-resource-aware.test.js"], "tests": 14, "pass": 14, "fail": 0, "skipped": 0 },
+          { "files": ["apps/local-runtime/test/v10-r05-watchdog-recovery-wiring.test.js", "apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js", "apps/local-runtime/test/v10-r05-watchdog-recovery-runtime-wiring-validation.test.js", "apps/local-runtime/test/v65-queue-recovery.test.js", "apps/local-runtime/test/v62-prompt-queue.test.js", "apps/local-runtime/test/v64-restart-recovery.test.js"], "tests": 41, "pass": 40, "fail": 0, "skipped": 1 },
+          { "files": ["apps/local-runtime/test/v7-nightshift-execution.test.js", "apps/local-runtime/test/v7-orchestration-wiring.test.js", "apps/local-runtime/test/v7-p002-goal-worker-extraction.test.js", "apps/local-runtime/test/v65-goals-queue-api.test.js"], "tests": 38, "pass": 38, "fail": 0, "skipped": 0 }
+        ],
+        "exampleTestNames": [
+          "SW-568 runtime reopen: verified checkpoint, monotonic fence, stale fence rejected, duplicate receipt replays without applying",
+          "SW-568 real worker after process loss: checkpoint exists before innerWorker, attempt 2 resumes at epoch 2, stale attempt-1 fence rejected, receipt replay adds no duplicate step"
+        ]
+      },
+      "runtimeEvidence": [
+        "Automated only; audited source identical to Dev 6287effa",
+        "Documented L4 at 6287effa; no formal operational qualification",
+        "Code defaults show auto executors and watchdog admission block opt-in; repository record says all effective protection flags false in R01"
+      ],
+      "securityImplications": [
+        "Default-OFF gates are the safety boundary",
+        "Watchdog blocks admission only when SHALL_V7_WATCHDOG_ADMISSION_BLOCK=1",
+        "Fencing uses persisted epoch checks and rejects stale owners",
+        "Single owner can acknowledge escalation; no second-person separation",
+        "Retry safety relies on caller-reported sideEffectState; uncertain/in-flight must stay non-retryable"
+      ],
+      "knownDefects": [
+        "No consumer implements kill/cancel/reassign from watchdog decisions; automatic observations report reassignAllowed:false",
+        "Watchdog admission block defaults OFF",
+        "No automatic recovery for stalled prompt beyond manual retry/ack",
+        "No agent-level supervision (only prompt runs); no delegation/swarm",
+        "Steer cannot alter an in-flight run; no external watchdog process; observation tick only"
+      ],
+      "missingFunctionality": [
+        "Typed supervisor action/decision ledger with real effects (safe cancel, reassign, requeue, pause goal)",
+        "Worker/process lifecycle ownership and fencing consumer",
+        "Agent-level leases, budget and deadline supervision",
+        "Escalation/notification routing; automatic retry driver",
+        "Supervisor-aware goal continuation, concurrency/hardware/budget enforcement",
+        "Multi-agent delegation/orchestration"
+      ],
+      "duplicationRisks": [
+        "Retry/circuit policy exists in runWatchdog.js and separately scheduleRetry.js",
+        "Checkpoint/fence/receipt duplicates scheduler lease/recovery concepts",
+        "Night Shift executor + schedule executor + prompt scheduler are three prompt-creating channels"
+      ],
+      "architecturalBottlenecks": [
+        "Single Node process, single SQLite writer; watchdog and queue share same DB",
+        "Synchronous observation path; no event bus; no OS-level worker isolation/kill boundary",
+        "No durable per-agent supervisor state beyond prompt rows"
+      ],
+      "recommendedRemediation": {
+        "approach": "extend+reuse",
+        "detail": "Add a typed supervisor decision contract with an enforcing consumer inside scheduler claim/cancel/reassign, reusing runWatchdog decisions and watchdogRecovery fences/receipts; add explicit owner opt-in flags and audit; add agent/goal-level supervision over GoalService + prompt queue; keep default OFF until tested."
+      },
+      "priority": "P0",
+      "complexity": "XL",
+      "estimatedEffort": { "estimate": true, "personDays": [20, 35], "note": "Estimate, not measured" },
+      "acceptanceCriteria": [
+        "With a flag on, a stalled/looped/failed run produces a durable supervisor action enforced by the scheduler, not just recorded",
+        "Stale worker cannot complete/commit after reassignment (fence test); no duplicate side effect",
+        "Owner ack and audit visible; flag-off behavior unchanged",
+        "Supervisor covers at least prompt runs + goals; all default OFF and documented"
+      ],
+      "requiredValidation": [
+        "Fault injection for stall/heartbeat lost/repeated failure/loop/token cap",
+        "Crash/restart; stale epoch race; duplicate receipt; safe vs uncertain side-effect",
+        "Auto-schedule/nightshift E2E with synthetic temp DB; authz/flag tests; no kill for active progressing run; audit integrity"
+      ],
+      "externalBlockers": [],
+      "targetMilestoneWave": "Wave 1 (P0; proposed 2026-12-26 to 2026-12-31)"
+    },
+    {
+      "id": "11",
+      "name": "Independent Quality & Verification Engine",
+      "businessPurpose": "Independently prove a change meets measurable quality requirements before it counts as complete, ready or releasable; prevent self-approval and stale/unsupported evidence.",
+      "engineeringPurpose": "Seal predeclared criteria before dispatch; bind evidence to exact source/deps/model/dataset/policy/build/env; enforce thresholds, negative controls, freshness, independent review and waivers; emit verifiable report/verdict and block delivery.",
+      "currentState": {
+        "code": 3,
+        "name": "Implemented but not fully integrated",
+        "rationale": "evidenceGate is a substantial pure gate (25 tests); verificationDossier adds 10-area dossiers (16 tests); qualification runtime + v7QualificationWiring expose read-only evidence status; lifecycle records emit evidence/review. The gate is not enforced on goal completion, lifecycle ready/delivery or release; dossier has no producer route/UI; goal verification allows same-actor verification."
+      },
+      "existingModuleRepo": [
+        "packages/shall-product/src/evidenceGate.js",
+        "packages/shall-product/src/verificationDossier.js",
+        "packages/shall-product/src/qualificationRunner.js",
+        "packages/shall-product/src/faultLab.js",
+        "packages/shall-product/src/autoTeam.js",
+        "packages/shall-product/src/goals.js",
+        "apps/local-runtime/src/lifecycleEvidenceAdapter.js",
+        "apps/local-runtime/src/lifecycleEvidence.js",
+        "apps/local-runtime/src/lifecycleRuntime.js",
+        "apps/local-runtime/src/qualificationRuntime.js",
+        "apps/local-runtime/src/v7QualificationWiring.js"
+      ],
+      "sourceFiles": [
+        { "path": "packages/shall-product/src/evidenceGate.js", "lines": "1-43,513,796-1509", "role": "Pure evidence gate; predeclare sealed plan; evaluate thresholds/bindings/reviews/waivers; self-review at 1203-1205; self-waiver at 852-858." },
+        { "path": "packages/shall-product/src/verificationDossier.js", "lines": "52-107,503,1018,1656", "role": "10-area dossier plan/evaluate/verify." },
+        { "path": "apps/local-runtime/src/v7QualificationWiring.js", "lines": "1-78,150,278-286,2040", "role": "Read-only evidence status route; explicitly not a release qualification; no producer route/UI for dossier." },
+        { "path": "apps/local-runtime/src/app.js", "lines": "7798,7800-7990,10027-10105", "role": "Register qualification evidence route; qualification and lifecycle routes." },
+        { "path": "apps/local-runtime/src/lifecycleEvidenceAdapter.js", "lines": "1-40,748,1096", "role": "Read-only lifecycle doc to evidenceGate adapter." },
+        { "path": "apps/local-runtime/src/lifecycleEvidence.js", "lines": "238-280", "role": "Local worker evidence builder and attempt-binding check." },
+        { "path": "packages/shall-product/src/goals.js", "lines": "1262-1297,1341-1370", "role": "Goal completion gate; verifyCriterion accepts any actor, no reviewer!=evidence author check." },
+        { "path": "packages/shall-product/src/autoTeam.js", "lines": "1415-1435,1570-1613", "role": "Independent review state machine; self-review blocked; caller-declared identities." }
+      ],
+      "architecturalOwnerWorkstream": "V10 QA-01 / V7.1 P0-08 independent evidence gate; V7.1 P0-12 qualification runner; V10 R05 fault lab; Auto Team independent review",
+      "assignedOwnerArea": "Quality/verification authority",
+      "dependencies": [
+        "Lifecycle runs and evidence",
+        "Persisted qualification state/bundles",
+        "autoTeam change/reviewer records",
+        "Reviewer identity",
+        "Goal criteria/evidence tables",
+        "Release provenance"
+      ],
+      "integrationPoints": [
+        "GET /api/v1/v7/qualification/evidence (read-only, 5 wired cores)",
+        "/api/v1/v7/qualification/* plan/observe/defect routes",
+        "/api/v1/v7/lifecycle/* routes; /api/v1/v7/team/reviews/*; /api/v1/goals/:id/{evidence,verify,complete}",
+        "No link from evidenceGate verdict to goals.complete, lifecycle advance/integrate or release"
+      ],
+      "featureFlagsDefaults": [
+        "No gate-enforcement flag exists (absence is the gap)",
+        "SHALL_V7_QUALIFICATION_TICK=1 default OFF (app.js:895-898,16299-16312)",
+        "Evidence route always read-only and owner-only"
+      ],
+      "persistenceSchema": [
+        "goal_evidence, goal_verifications, goal_checkpoint_events, goal_approvals (0063_v65_goals.sql)",
+        "v7.qualification.* KV bundles; v7.lifecycle.run.* KV runs; autoTeam state in v7.team.state.v1"
+      ],
+      "existingTestCoverage": {
+        "measured": [
+          { "files": ["packages/shall-product/test/evidenceGate.test.js"], "tests": 25, "pass": 25, "fail": 0, "skipped": 0 },
+          { "files": ["packages/shall-product/test/verificationDossier.test.js"], "tests": 16, "pass": 16, "fail": 0, "skipped": 0 },
+          { "files": ["packages/shall-product/test/qualificationRunner.test.js"], "tests": 30, "pass": 30, "fail": 0, "skipped": 0 },
+          { "files": ["packages/shall-product/test/faultLab.test.js"], "tests": 17, "pass": 17, "fail": 0, "skipped": 0 },
+          { "files": ["apps/local-runtime/test/v10-qa01-qualification-evidence-wiring.test.js", "apps/local-runtime/test/v7-p108-lifecycle-evidence-gate.test.js", "apps/local-runtime/test/v7-p108-lifecycle-replay.test.js", "apps/local-runtime/test/v10-qa01-verification-dossier-wiring.test.js", "apps/local-runtime/test/v10-qa01-faultlab-wiring.test.js", "apps/local-runtime/test/v10-qa01-permission-rehearsal-wiring.test.js"], "tests": 68, "pass": 68, "fail": 0, "skipped": 0 }
+        ],
+        "exampleTestNames": [
+          "passes only after verified threshold evidence and independent review",
+          "rejects implementer self-review and does not verify without an independent reviewer",
+          "GO is returned only with all ten areas: independent, exact-candidate, fresh evidence and zero blockers"
+        ]
+      },
+      "runtimeEvidence": [
+        "Automated only; source identical to Dev 6287effa",
+        "Documented L4 at 6287effa; formal qualification days 0",
+        "No evidence the gate ever blocked a real goal/lifecycle/release in Dev"
+      ],
+      "securityImplications": [
+        "Reviewer/implementer identities are caller-supplied strings; no cryptographic binding to a session principal or signature",
+        "Digests are unkeyed SHA-256: a local DB writer can forge and recompute",
+        "Goal verifyCriterion records verified_by but does not reject same actor as evidence author",
+        "lifecycleEvidence reviewedBy derives from link.identity (runtime-set), not an independent authority"
+      ],
+      "knownDefects": [
+        "No enforced gate in goal completion/lifecycle delivery/release",
+        "Goal evidence binds criterion hash only, not candidate/source/dependency/environment",
+        "Dossier exists only from externally seeded KV bundle; evidence wiring reports blocked/missing facts and is never a QA-01 pass",
+        "Lifecycle evidence facts not persisted, so adapter blocks; unkeyed digests; waiver authority data-only"
+      ],
+      "missingFunctionality": [
+        "End-to-end independent gate invocation and hard precondition for integration/delivery",
+        "Authenticated reviewer identity and separation of duties",
+        "Real evidence capture from test commands/negative controls bound to candidate digest",
+        "Producer/UI for dossier, permissionRehearsal and faultLab inputs",
+        "Gap/waiver workflow, per-domain reporting, retest scheduling"
+      ],
+      "duplicationRisks": [
+        "Five related evidence/review vocabularies: goal_evidence/goal_verifications, evidenceGate, verificationDossier, qualification criteria, autoTeam review criteria",
+        "lifecycleEvidenceAdapter and lifecycleReplayAdapter re-map lifecycle docs",
+        "qualificationRunner and evidenceGate both judge quality; use evidenceGate as the verdict core"
+      ],
+      "architecturalBottlenecks": [
+        "Pure evaluators need large caller-supplied inputs; persisted inputs in one KV JSON bundle re-evaluated per request",
+        "No event-driven evidence capture, signing/trusted time or additive evidence table",
+        "Lifecycle evidence producer is local-worker specific"
+      ],
+      "recommendedRemediation": {
+        "approach": "integrate+fix",
+        "detail": "Wire existing evidenceGate (and dossier) into goals.complete, lifecycle advance/ready-for-integration and release/delivery as a blocking precondition; add authenticated sealed-plan/dossier producer routes; bind reviewer identity to a verified principal distinct from implementer; fail closed on missing/stale/negative-control evidence; reuse adapters."
+      },
+      "priority": "P0",
+      "complexity": "L",
+      "estimatedEffort": { "estimate": true, "personDays": [12, 20], "note": "Estimate, not measured" },
+      "acceptanceCriteria": [
+        "A goal cannot complete and a lifecycle candidate cannot reach ready_for_integration/delivered without a passing gate against the exact candidate",
+        "Same-actor review/waiver rejected end to end; missing/stale/skipped/flaky/failed tests block; negative controls must actually fail",
+        "Dossier can be produced and independently verified; waiver cannot satisfy mandatory criteria",
+        "Existing read-only evidence route never claims a pass it did not earn"
+      ],
+      "requiredValidation": [
+        "Unit positive/negative gate tests plus adversarial HTTP tests: self-review, stale evidence, wrong candidate, tampered digest, expired waiver",
+        "Full E2E lifecycle run through gate; byte-identical verdict replay; access-control tests; no mutable side effects from read-only route"
+      ],
+      "externalBlockers": [
+        "None for local integration; human independent QA/acceptance and production attestation remain governance/external gates"
+      ],
+      "targetMilestoneWave": "Wave 1 (P0; proposed 2026-12-26 to 2026-12-31; aligns with crosswalk QA-01 to V9.0 G1)"
+    },
+    {
+      "id": "24",
+      "name": "Checkpoint/Recovery & Time Travel",
+      "businessPurpose": "Resume safely after crash or stop, restore verified data after corruption/loss, preserve evidence, and inspect/rewind earlier states to recover from mistakes.",
+      "engineeringPurpose": "Durable checkpoint/fence/receipt, crash-consistent backup/restore with verification and audited receipts, restore drills, read-only replay, retention/activation rules.",
+      "currentState": {
+        "code": 4,
+        "name": "Partially implemented",
+        "rationale": "Real pieces exist: scheduler crash requeue, durable dispatch checkpoint/fence/idempotent receipts, encrypted backup/staged restore, isolated full-SQLite restore with evidence, restore drill evaluator and read-only execution replay. Missing: generic user-facing snapshot/rewind/time travel of goals/prompts/plans/context/workspace; replay adapter is dead code; no live restore activation path. 'Checkpoint' is overloaded across four concepts."
+      },
+      "existingModuleRepo": [
+        "packages/shall-execute/src/scheduler.js",
+        "packages/shall-product/src/restoreDrill.js",
+        "packages/shall-product/src/executionReplay.js",
+        "packages/shall-backup",
+        "apps/local-runtime/src/watchdogRecovery.js",
+        "apps/local-runtime/src/watchdogRecoveryWiring.js",
+        "apps/local-runtime/src/isolatedRestoreService.js",
+        "apps/local-runtime/src/restoreEvidenceAdapter.js",
+        "apps/local-runtime/src/v7RestoreWiring.js",
+        "apps/local-runtime/src/v7ContextBackup.js",
+        "apps/local-runtime/src/lifecycleReplayAdapter.js",
+        "apps/local-runtime/src/recoveryDiagnostics.js"
+      ],
+      "sourceFiles": [
+        { "path": "packages/shall-execute/src/scheduler.js", "lines": "438-505", "role": "recoverExpired crash requeue and stale lease cleanup." },
+        { "path": "apps/local-runtime/src/watchdogRecovery.js", "lines": "1-30,168-192", "role": "Dispatch checkpoint/fence/receipt, tables lazily created." },
+        { "path": "apps/local-runtime/src/v7RestoreWiring.js", "lines": "1-33,47-54,69-71,1177-1218", "role": "Owner-only restore readiness/preview/apply; imports isolatedRestoreService; new isolated target only; no auto-start/promotion." },
+        { "path": "apps/local-runtime/src/isolatedRestoreService.js", "lines": "1-26,67-87", "role": "Full isolated restore service; header is stale about no wiring; no live restore/promotion." },
+        { "path": "packages/shall-product/src/restoreDrill.js", "lines": "39-56,638,2512,2612", "role": "Restore drill plan/evaluation and receipts." },
+        { "path": "packages/shall-product/src/executionReplay.js", "lines": "45-90,902", "role": "Read-only execution replay; all action capabilities false." },
+        { "path": "apps/local-runtime/src/lifecycleReplayAdapter.js", "lines": "1-40,895-976", "role": "Lifecycle-to-replay adapter; only imported by v7-p108-lifecycle-replay.test.js:28; no production consumer." },
+        { "path": "apps/local-runtime/src/v7ContextBackup.js", "lines": "1-30", "role": "Encrypted backups + staged restore; no background backups/key management/cross-process lock; routes app.js:8822-8917." }
+      ],
+      "architecturalOwnerWorkstream": "V10 R02 / C4 isolated restore; V10 R05 watchdog recovery; V7 C4 encrypted backup; V7.1 P0-01 lifecycle",
+      "assignedOwnerArea": "Data recovery + runtime",
+      "dependencies": [
+        "SQLite store and WAL",
+        "Encrypted backups/passphrase",
+        "File system profile",
+        "Evidence adapters",
+        "Scheduler",
+        "Watchdog recovery",
+        "Qualification lifecycle"
+      ],
+      "integrationPoints": [
+        "/api/v1/v7/restore/{readiness,preview,apply}",
+        "/api/v1/v7/backups/*",
+        "GET /api/v1/v7/recovery/diagnostics",
+        "goalPromptWorker checkpoint/receipt; scheduler recoverExpired",
+        "No /replay route and no snapshot route"
+      ],
+      "featureFlagsDefaults": [
+        "No snapshot feature/flag exists",
+        "No background backup (manual)",
+        "restore apply requires confirm:true + single-use previewDigest + new target outside live data dir; restored copy not activated",
+        "isolatedRestoreService is exercised only with synthetic temp state"
+      ],
+      "persistenceSchema": [
+        "watchdog_recovery_checkpoints, watchdog_recovery_receipts (lazy in code)",
+        "workforce_settings v7.backup.state.v1; memories/context/etc part of isolated DB backup",
+        "backups table + legacy backup artifacts; restore audit files restore-audit/receipts.jsonl and recovery-report.json"
+      ],
+      "existingTestCoverage": {
+        "measured": [
+          { "files": ["packages/shall-product/test/restoreDrill.test.js"], "tests": 45, "pass": 45, "fail": 0, "skipped": 0 },
+          { "files": ["packages/shall-product/test/executionReplay.test.js"], "tests": 23, "pass": 23, "fail": 0, "skipped": 0 },
+          { "files": ["apps/local-runtime/test/v10-r02-isolated-restore-wiring.test.js", "apps/local-runtime/test/v10-r02-backup-restore-runtime.test.js", "apps/local-runtime/test/v10-r02-isolated-restore.test.js", "apps/local-runtime/test/v10-r02-restore-evidence-contract.test.js", "apps/local-runtime/test/v64-backup-recovery.test.js"], "tests": 15, "pass": 14, "fail": 0, "skipped": 1 },
+          { "files": ["apps/local-runtime/test/v10-r05-watchdog-recovery-wiring.test.js", "apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js", "apps/local-runtime/test/v10-r05-watchdog-recovery-runtime-wiring-validation.test.js", "apps/local-runtime/test/v65-queue-recovery.test.js", "apps/local-runtime/test/v62-prompt-queue.test.js", "apps/local-runtime/test/v64-restart-recovery.test.js"], "tests": 41, "pass": 40, "fail": 0, "skipped": 1, "shared": "shared with capability 8; not added to primary total" }
+        ],
+        "exampleTestNames": [
+          "identical restore into an empty isolated profile passes with complete evidence",
+          "apply requires confirm:true + the single-use previewDigest and fails closed on replay/expiry/mismatch",
+          "replaying twice cannot consume approvals or budget and cannot mutate the input ledger"
+        ]
+      },
+      "runtimeEvidence": [
+        "Automated only; audited source identical to Dev 6287effa",
+        "Documented L4 at 6287effa; formal qualification 0 days",
+        "No completed restore or restart drill on live Dev profile evidenced; tests use synthetic temp state"
+      ],
+      "securityImplications": [
+        "Restore path enforces owner-only, body-only paths/passphrase, fail-closed preview digest, new isolated target, WAL checkpoint verification, no auto-start/promotion",
+        "Backup passphrase never persisted/returned; no key management/escrow/key rotation",
+        "State digests unkeyed SHA-256; passphrase-based HMAC restore authenticity symmetric",
+        "Stored DB is plaintext at rest; time-travel snapshots if added must copy approval/trust/redaction rules or leak"
+      ],
+      "knownDefects": [
+        "No time-travel/rewind/snapshot API; replay adapter has no route/consumer",
+        "Stale isolatedRestoreService header claims no runtime wiring",
+        "Three backup paths: legacy createBackup for health repairs (app.js:1044-1056), v7 encrypted backup, isolated restore",
+        "watchdog_recovery tables absent from migration chain (restore hardening lists them)",
+        "No live restore activation/reapproval UI/API; no background backup scheduler; no cross-process lock; no dispatch checkpoint retention"
+      ],
+      "missingFunctionality": [
+        "Generic append-only state snapshot + restore/rewind with diff and audit",
+        "Workspace/file state snapshot and branch-from-past-state",
+        "Read-only replay route/UI",
+        "Post-restore fresh-owner reapproval/reconciliation flow",
+        "Automated restore drills/scheduling; key rotation/escrow; pre-danger snapshots"
+      ],
+      "duplicationRisks": [
+        "Legacy createBackup, v7ContextBackup encrypted backups, isolated full restore all produce distinct backup/restore artifacts",
+        "restoreDrill evidence vs isolatedRestoreService receipts overlap; unify on isolated restore + restoreDrill"
+      ],
+      "architecturalBottlenecks": [
+        "Restore needs exclusive WAL checkpoint on live handle and writes whole new profile; full DB copy O(size)",
+        "Single SQLite writer; no event-sourced snapshot log; no cross-process coordination",
+        "Restore does not activate runtime (by design); replay rebuild is heavy with no streaming/route"
+      ],
+      "recommendedRemediation": {
+        "approach": "extend+consolidate",
+        "detail": "Expose the already-built read-only replay adapter via a lifecycle replay route; add append-only versioned snapshot table/API for goal/prompt/plan/context using the same evidence/binding/redaction rules and explicit owner restore; reuse isolated restore/restoreDrill; define common checkpoint vocabulary; add live promote/reapproval as explicit owner workflow."
+      },
+      "priority": "P1",
+      "complexity": "L",
+      "estimatedEffort": { "estimate": true, "personDays": [12, 22], "note": "Estimate, not measured" },
+      "acceptanceCriteria": [
+        "Owner can view prompt/goal/lifecycle state at a prior revision and restore it as a new audited revision without destructive in-place rewrite",
+        "Replay route returns deterministic read-only timeline with all capability flags false",
+        "Crash/recovery restore still passes tamper/replay tests; no secret/path leak; new snapshot schema has migration coverage"
+      ],
+      "requiredValidation": [
+        "Crash/kill during claim to reclaim; stale fence",
+        "Restore tamper/expiry/replay/digest tests; whole DB restore drill",
+        "Snapshot/rewind round-trip + authorization; concurrent writers; ensure no approval/budget consumption on replay"
+      ],
+      "externalBlockers": [
+        "None for local snapshot/time-travel; production off-site backup/escrow/key management would need later storage decisions"
+      ],
+      "targetMilestoneWave": "Wave 2 (proposed 2026-12-29 to 2027-01-06)"
+    },
+    {
+      "id": "27",
+      "name": "Self-Improvement Engine",
+      "businessPurpose": "Improve models, prompts, routing and engineering workflows from verified outcomes without regressions, with rollback on failure.",
+      "engineeringPurpose": "Observe real outcomes/cost/quality, generate evidence-backed improvement candidates, evaluate against a champion with regression gates, promote only qualified changes, audit and roll back.",
+      "currentState": {
+        "code": 4,
+        "name": "Partially implemented",
+        "rationale": "One narrow closed loop works: model-evolution reviews evaluate/promote/rollback model champions, and both routers consume the champion. adaptiveRoutingScorecards (ledger, experiments, observation-only recommendations, explicit promotion) is pure + adapters + tests but has no production consumer. No general engine learns from outcomes and proposes/validates improvements to prompts, goals, plans or workflows."
+      },
+      "existingModuleRepo": [
+        "packages/shall-product/src/modelEvolution.js",
+        "packages/shall-product/src/adaptiveRoutingScorecards.js",
+        "packages/shall-product/src/challenger.js",
+        "packages/shall-product/src/outcomeEconomics.js",
+        "packages/shall-product/src/performanceEvidence.js",
+        "packages/shall-router/src/index.js",
+        "packages/shall-router/src/roleRouting.js",
+        "apps/local-runtime/src/scorecardSqliteAdapter.js",
+        "apps/local-runtime/src/scorecardOutcomeAdapter.js",
+        "packages/shall-workforce/src/catalogue.js"
+      ],
+      "sourceFiles": [
+        { "path": "packages/shall-product/src/modelEvolution.js", "lines": "1-2,95-126,130-147,148-159", "role": "Champion/challenger review, measurements, evaluate, promote, rollback." },
+        { "path": "apps/local-runtime/src/app.js", "lines": "14251-14294", "role": "Model-evolution routes and owner-triggered promote/rollback." },
+        { "path": "packages/shall-store/migrations/0028_model_evolution.sql", "lines": "1-35,50", "role": "model_evolution_* tables and model_champions." },
+        { "path": "packages/shall-router/src/index.js", "lines": "87-118", "role": "Work-item router prefers live-eligible champion." },
+        { "path": "packages/shall-router/src/roleRouting.js", "lines": "59-77", "role": "Role router applies champion boost while enforcing role gates." },
+        { "path": "packages/shall-product/src/adaptiveRoutingScorecards.js", "lines": "1-42,276,1102", "role": "Pure scorecard ledger/experiments, observation-only, autoSwitch false; not exported by package index; no runtime route." },
+        { "path": "apps/local-runtime/src/scorecardOutcomeAdapter.js", "lines": "52", "role": "Imports adaptiveRoutingScorecards, but no production import of this adapter." },
+        { "path": "packages/shall-product/src/challenger.js", "lines": "1-104", "role": "Challenger review service; routes app.js:14147-14175." },
+        { "path": "packages/shall-product/src/outcomeEconomics.js", "lines": "7-10,88", "role": "Outcome/cost economics service; routes app.js:15796-15841." },
+        { "path": "packages/shall-workforce/src/catalogue.js", "lines": "136", "role": "Self-Improvement Agent role is catalogue text only." }
+      ],
+      "architecturalOwnerWorkstream": "V5 Intelligent Model Evolution; V7.1 P1-07 adaptive routing scorecards; outcome economics/product intelligence",
+      "assignedOwnerArea": "Adaptive routing / learning and evaluation",
+      "dependencies": [
+        "Model benchmarking/telemetry",
+        "Task categories and router scoring",
+        "Owner approval/identity",
+        "Outcome and cost capture",
+        "Qualification/defect data",
+        "Provider/model catalogue"
+      ],
+      "integrationPoints": [
+        "/api/v1/model-evolution/{reviews,measurements,evaluate,promote,champions,rollback,events,summary} (app.js:14251-14294)",
+        "Champion read by work-item router and role router",
+        "/api/v1/challenger/*; /api/v1/outcome-economics/*",
+        "adaptiveRoutingScorecards not exported from shall-product index and not runtime routed"
+      ],
+      "featureFlagsDefaults": [
+        "No feature flag for model evolution; promote/rollback owner-triggered",
+        "Scorecards observation mode only: autoSwitch=false, applied=false by design",
+        "No periodic evaluation job; champion takes effect on next router decision"
+      ],
+      "persistenceSchema": [
+        "model_evolution_reviews, model_evolution_measurements, model_promotion_events, model_champions (0028_model_evolution.sql)",
+        "challenger_reviews/points; outcome economics tables; scorecards in-memory ledger (no runtime persistence wired)"
+      ],
+      "existingTestCoverage": {
+        "measured": [
+          { "files": ["packages/shall-product/test/modelEvolution.test.js"], "tests": 2, "pass": 2, "fail": 0, "skipped": 0 },
+          { "files": ["packages/shall-product/test/challenger.test.js"], "tests": 2, "pass": 2, "fail": 0, "skipped": 0 },
+          { "files": ["packages/shall-product/test/adaptiveRoutingScorecards.test.js"], "tests": 22, "pass": 22, "fail": 0, "skipped": 0 },
+          { "files": ["packages/shall-product/test/outcomeEconomics.test.js"], "tests": 9, "pass": 9, "fail": 0, "skipped": 0 },
+          { "files": ["packages/shall-product/test/performanceEvidence.test.js"], "tests": 31, "pass": 31, "fail": 0, "skipped": 0 },
+          { "files": ["packages/shall-router/test/roleRouting.test.js"], "tests": 7, "pass": 7, "fail": 0, "skipped": 0 },
+          { "files": ["apps/local-runtime/test/v5-model-evolution-api.test.js", "apps/local-runtime/test/v5-challenger-api.test.js", "apps/local-runtime/test/v5-outcome-economics-api.test.js", "apps/local-runtime/test/v7-p107-routing-experiment.test.js", "apps/local-runtime/test/v7-p107-scorecard-adapter.test.js", "packages/shall-router/test/routerChampions.test.js"], "tests": 37, "pass": 37, "fail": 0, "skipped": 0 }
+        ],
+        "exampleTestNames": [
+          "main router prefers a live-eligible promoted champion for the work-item task category",
+          "role routing accepts a live champion boost while still enforcing role gates"
+        ]
+      },
+      "runtimeEvidence": [
+        "Automated only; audited source identical to Dev 6287effa",
+        "Documented L4 at 6287effa; formal qualification 0 days",
+        "No production consumer of adaptive routing scorecards; router champion tests pass"
+      ],
+      "securityImplications": [
+        "Model evolution measurements/evidence are caller-supplied strings/numbers; no independent evidence binding or reviewer separation",
+        "A caller with API/DB access could fabricate a promote review; promotion changes routing with real cost/privacy impact",
+        "Owner-only routes help but no second-party approval or signature",
+        "Scorecard autoSwitch:false is safe by design; future auto-apply must require explicit owner action with reason/evidence"
+      ],
+      "knownDefects": [
+        "Adaptive scorecards, adapters and runtime tests not wired into any route/job; recommendations never feed model evolution or routing",
+        "modelEvolution has only 2 pure tests",
+        "No capture link from outcomeEconomics, qualification defects, failure events or performanceEvidence",
+        "No scheduled review/learning loop; no prompt/plan/goal improvement loop",
+        "Champion rollback has no time retention/snapshot; no verified real production outcome learning"
+      ],
+      "missingFunctionality": [
+        "End-to-end learning loop: outcome capture, proposals, independent evaluation, owner approval, staged rollout/canary, rollback",
+        "Prompt/workflow/agent improvement candidate pipeline; improvement backlog",
+        "Experiment assignment/monitoring; regression detection; automatic measurement ingestion",
+        "Model evolution from scorecards/real outcomes; self-development guardrails for code-changing agents"
+      ],
+      "duplicationRisks": [
+        "Two overlapping learning systems: model champion (live, simple) and adaptive scorecards (pure, richer)",
+        "Both track accept/reject/cost outcomes separately from outcomeEconomics; challenger review is separate again",
+        "Consolidate on one evaluation ledger/adapter; make scorecards feed model evolution"
+      ],
+      "architecturalBottlenecks": [
+        "KV/JSON review records and manual API mutation; no background evaluation/measurement collector",
+        "No experiment registry/statistical service in runtime",
+        "Outcome metrics split across outcome economics/qualification/performance evidence with no common task/candidate identity",
+        "No lineage from promotion to observed performance"
+      ],
+      "recommendedRemediation": {
+        "approach": "extend",
+        "detail": "Wire adaptiveRoutingScorecards/adapters into a read-only recommendations API and one scheduled improvement worker; feed outcomeEconomics + qualification defects/performance evidence into candidate proposals; require verified evidence and independent review; keep owner-only explicit promote/rollback; reuse scorecard autoSwitch:false semantics."
+      },
+      "priority": "P2",
+      "complexity": "L",
+      "estimatedEffort": { "estimate": true, "personDays": [10, 18], "note": "Estimate, not measured" },
+      "acceptanceCriteria": [
+        "Real verified outcomes from prompt/lifecycle runs produce scorecard entries",
+        "Candidate improvement requires predeclared acceptance criteria and independently verified evidence",
+        "Owner-only promotion with reason; automatic fallback/rollback on regression; every promotion/rollback audited",
+        "Router consumes only eligible champions; scorecards endpoint exposed; no auto-switch"
+      ],
+      "requiredValidation": [
+        "Unit round-trip for scorecard ledger/experiment, evidence gate, champion rollback",
+        "Integration through router decision with temp DB; authorization tests; privacy (scorecards accept synthetic/public only); cost leakage checks; no mutation by read-only endpoint"
+      ],
+      "externalBlockers": [
+        "None for local model-routing loop; real production A/B/canary evidence needs real workloads/accounts later"
+      ],
+      "targetMilestoneWave": "Wave 3 (P2; proposed 2027-01 after P0/P1 waves)"
+    }
+  ],
+  "topGaps": [
+    {
+      "rank": 1,
+      "priority": "P0",
+      "gap": "Independent quality gate is not enforced in any product completion/delivery path",
+      "evidence": ["packages/shall-product/src/evidenceGate.js:1-43", "apps/local-runtime/src/v7QualificationWiring.js:278-286,284", "packages/shall-product/src/goals.js:1341-1370"],
+      "whyNow": "A goal can be marked completed or a lifecycle candidate delivered without independent gate evidence; UI may imply verification happened.",
+      "remediation": "Wire existing evaluateEvidenceGate into GoalService.complete precheck, lifecycle readiness/advance and release; add sealed-plan/dossier producer; bind reviewer to authenticated principal.",
+      "reuse": ["evidenceGate", "verificationDossier", "lifecycleEvidenceAdapter"],
+      "effortEstimate": "12-20 pd (estimate)"
+    },
+    {
+      "rank": 2,
+      "priority": "P0",
+      "gap": "Supervisor cannot act; watchdog outcomes are advisory by default",
+      "evidence": ["apps/local-runtime/src/v7Runtime.js:10-14,1946-1947", "apps/local-runtime/src/app.js:803,807,826", "packages/shall-execute/src/runWatchdog.js:1-40"],
+      "whyNow": "Stalled/looped/failed autonomous runs are only recorded; recovery depends on manual retry/ack; autonomy cannot be trusted at scale.",
+      "remediation": "Add typed supervisor decision and enforced action in DurablePromptScheduler (admission block/cancel/requeue/reassign), using runWatchdog + fencing receipts; default OFF and audit; add agent/goal-level supervision.",
+      "reuse": ["runWatchdog", "watchdogRecovery", "watchdogRecoveryWiring", "goalPromptWorker"],
+      "effortEstimate": "20-35 pd (estimate)"
+    },
+    {
+      "rank": 3,
+      "priority": "P1",
+      "gap": "Intelligent Execution Planner does not plan or dispatch",
+      "evidence": ["packages/shall-product/src/autoTeam.js:613,590-656", "apps/local-runtime/src/v7RoutingTeamRuntime.js:14-16", "apps/local-runtime/src/app.js:9949-9959"],
+      "whyNow": "AutoTeam records give a false impression of orchestration maturity; no objective-to-execution loop.",
+      "remediation": "Extend AutoTeam with a validated plan compiler and bound Goals/prompts per ready wave through existing queue; reuse schedulePlan as advisory; no new scheduler.",
+      "reuse": ["autoTeam.buildTeamPlan", "autoTeam.schedulePlan", "DurablePromptScheduler", "GoalService"],
+      "effortEstimate": "12-20 pd (estimate)"
+    },
+    {
+      "rank": 4,
+      "priority": "P1",
+      "gap": "Memory/context is four stores and lexical-only, not shared intelligence",
+      "evidence": ["packages/shall-product/src/memory.js:399-443", "packages/shall-product/src/contextGraph.js:15", "apps/local-runtime/src/v7ContextBackup.js:45-47", "apps/local-runtime/src/contextPrompt.js:1-37", "apps/local-runtime/src/app.js:5840-5855"],
+      "whyNow": "Prompt sees only some stores; agent/role scopes are labels; duplication/inconsistency; no semantic retrieval or shared cross-agent memory.",
+      "remediation": "Consolidate read path behind one prompt-context assembler with citations/trust/dedupe; add semantic retrieval only after evaluation; reuse ContextManager trust/wrapper.",
+      "reuse": ["memory.js", "contextManager.js", "contextPrompt.js", "contextGraph.js"],
+      "effortEstimate": "15-25 pd (estimate)"
+    },
+    {
+      "rank": 5,
+      "priority": "P1",
+      "gap": "No time travel/snapshot; checkpoint/recovery vocabulary fragmented; replay adapter dead",
+      "evidence": ["packages/shall-product/src/executionReplay.js:45-90", "apps/local-runtime/src/lifecycleReplayAdapter.js", "apps/local-runtime/src/v7RestoreWiring.js:1-33", "packages/shall-execute/src/scheduler.js:438-505"],
+      "whyNow": "Owner cannot rewind a bad prompt/plan/goal; recovery is per-dispatch not user-facing; audit path cannot be viewed; restore is isolated-only.",
+      "remediation": "Expose replay adapter via read-only lifecycle route; add append-only versioned state snapshots + rewind-as-new-revision using existing evidence/digest/restore patterns; consolidate backup formats.",
+      "reuse": ["executionReplay", "lifecycleReplayAdapter", "restoreDrill", "isolatedRestoreService", "v7RestoreWiring"],
+      "effortEstimate": "12-22 pd (estimate)"
+    }
+  ],
+  "existingCodeToReuse": [
+    { "asset": "Goal lifecycle, immutable revisions, evidence, checkpoints, approvals, round guard", "ref": "packages/shall-product/src/goals.js:1262-1370,1660-1695; packages/shall-store/migrations/0063_v65_goals.sql", "use": "Goal contract, hashing, audit/immutability pattern, HTTP use cases" },
+    { "asset": "Prompt queue + scheduler + goal worker", "ref": "packages/shall-execute/src/scheduler.js; apps/local-runtime/src/promptQueueUseCases.js; goalPromptWorker.js:95-375", "use": "Single execution/claim path any planner/supervisor action must call; recoverExpired at scheduler.js:457-505" },
+    { "asset": "Run watchdog and durable recovery seam", "ref": "packages/shall-execute/src/runWatchdog.js; apps/local-runtime/src/watchdogRecovery.js; watchdogRecoveryWiring.js", "use": "Deterministic decisions, fences, idempotent receipts, already used by goalPromptWorker" },
+    { "asset": "Evidence gate + dossier + lifecycle adapter", "ref": "packages/shall-product/src/evidenceGate.js:513,796; verificationDossier.js:503,1018,1656; apps/local-runtime/src/lifecycleEvidenceAdapter.js:748,1096; v7QualificationWiring.js:150", "use": "One gate to enforce; do not create another verification schema" },
+    { "asset": "Restore drills + isolated restore + replay", "ref": "packages/shall-product/src/restoreDrill.js:638,2512; apps/local-runtime/src/isolatedRestoreService.js; v7RestoreWiring.js:69-71,1177-1218; executionReplay.js:45-90,902; lifecycleReplayAdapter.js", "use": "Verified restore path, evidence checks, read-only reconstruction; replay adapter is already written but unreferenced outside tests" },
+    { "asset": "Persistent memory/context/graph", "ref": "packages/shall-product/src/memory.js:186,399-443; contextManager.js:434,739,1043; contextGraph.js:15,65; apps/local-runtime/src/contextPrompt.js:1-37", "use": "Approval/trust gates, non-authoritative prompt wrapper, citation metadata, append-only versions" },
+    { "asset": "Model evolution + router champion consumption", "ref": "packages/shall-product/src/modelEvolution.js:1-160; packages/shall-router/src/index.js:87-118; roleRouting.js:59-77; 0028_model_evolution.sql", "use": "Working closed loop for model selection; extend the pattern instead of inventing another learning store" }
+  ],
+  "duplicationRisks": [
+    { "risk": "Four persistent memory/context stores + prompt metadata copy", "evidence": ["0023_personal_memory.sql", "0025_context_graph.sql", "knowledge_records", "v7.context.state.v1", "prompt_runs.metadata_json.contextInjection"], "action": "One read/retrieval facade; explicit ownership; no fifth store" },
+    { "risk": "Three backup/restore stacks", "evidence": ["app.js:1044-1056 legacy createBackup", "v7ContextBackup.js", "isolatedRestoreService.js"], "action": "Standardise on isolated restore + restoreDrill; retire/mark legacy paths" },
+    { "risk": "Two retry/circuit engines", "evidence": ["runWatchdog.js", "scheduleRetry.js", "scheduler.js requeue"], "action": "One shared retry policy contract for run watchdog and schedule retry" },
+    { "risk": "Five evidence/review vocabularies", "evidence": ["goal_evidence/goal_verifications", "evidenceGate", "verificationDossier", "qualification criteria", "autoTeam review criteria"], "action": "Gate uses evidenceGate verdict; other sources feed it as evidence" },
+    { "risk": "Multiple plan objects/schedulers", "evidence": ["AutoTeam plan", "lifecycle run plan", "qualification plan", "Goal", "wave scheduler vs prompt scheduler vs night-shift executor"], "action": "Compile all plans to GoalService + DurablePromptScheduler; keep pure planners advisory" },
+    { "risk": "Checkpoint overloading", "evidence": ["goal checkpoint", "dispatch checkpoint/fence", "qualification checkpoint", "night-shift checkpoint_requested"], "action": "Rename in docs/types; share one checkpoint primitive where applicable" },
+    { "risk": "Two learning ledgers", "evidence": ["model_champions", "adaptiveRoutingScorecards", "outcomeEconomics analytics"], "action": "Make scorecards the evidence ledger feeding model evolution; no parallel promotion store" }
+  ],
+  "quickWins": [
+    { "task": "Expose read-only lifecycle replay via existing lifecycleReplayAdapter behind GET /api/v1/v7/lifecycle/runs/:runId/replay", "effort": "1-2 days" },
+    { "task": "Reject same-actor goal verification (actorId === evidence.added_by) or require configured independent reviewer for consequential criteria; add gate status to progress", "effort": "1 day" },
+    { "task": "Wrap memoryContextForProject injection in the ContextManager non-authoritative marker and add a test", "effort": "0.5 day" },
+    { "task": "Run synthetic watchdog-admission trial (flag on, temp DB) proving stall to block to owner-ack to retry; no default change", "effort": "1 day" },
+    { "task": "Export adaptiveRoutingScorecards and add read-only GET /api/v1/v7/routing/experiments using scorecardSqliteAdapter; autoSwitch false", "effort": "1-2 days" },
+    { "task": "Add cross-store context inventory/coverage report (counts only, no content) reusing context-quality route patterns", "effort": "1 day" }
+  ],
+  "leadImmediateTasks": [
+    { "id": "A-1", "priority": "P0", "task": "Enforce independent evidence gate: link GoalService.complete, lifecycle ready_for_integration/delivery, release to evidenceGate result; add sealed-plan/dossier producer; reject same-actor review; candidate-bound evidence.", "files": ["goals.js", "lifecycleRuntime.js", "evidenceGate.js", "verificationDossier.js", "v7QualificationWiring.js", "app.js"], "ownerArea": "Quality/verification + runtime", "acceptance": "Same-actor verification/review blocked; missing/stale/negative-control evidence blocks completion/delivery; producer round-trip E2E; read-only route unchanged" },
+    { "id": "A-2", "priority": "P0", "task": "Supervisor action slice: define contract and enforce at scheduler claim/cancel/reassign using runWatchdog + watchdogRecovery fence/receipt; default OFF, audit trail; add goal-level supervision.", "files": ["v7Runtime.js", "scheduler.js", "goalPromptWorker.js", "watchdogRecovery.js", "app.js"], "ownerArea": "Runtime reliability", "acceptance": "With flag on, stall/loop/failure produces enforced action not only record; stale worker fenced; duplicate receipt no repeat; flag-off unchanged; fault tests" },
+    { "id": "A-3", "priority": "P1", "task": "AutoTeam to execution compiler: objective/goal to validated DAG to bound Goal+prompt per ready wave, honoring caps; progress writeback/replan.", "files": ["autoTeam.js", "v7RoutingTeamRuntime.js", "goalUseCases.js", "promptQueueUseCases.js"], "ownerArea": "Orchestration runtime", "acceptance": "Goal with zero tasks decomposes; one task/prompt per ready wave; no duplicate after restart; envelope enforced; integration test" },
+    { "id": "A-4", "priority": "P1", "task": "Unified prompt-context assembler over Memory + ContextManager + ContextGraph/Knowledge with trust/citation/dedupe/token budget and principal-aware scope; keep ContextManager wrapper.", "files": ["contextPrompt.js", "memory.js", "contextGraph.js", "contextManager.js", "app.js"], "ownerArea": "Context/memory", "acceptance": "Unapproved/out-of-scope entries never leak; dedupe; knowledge readable; memory injection non-authoritative; snapshot tests" },
+    { "id": "A-5", "priority": "P1", "task": "Time-travel/replay slice: read-only lifecycle replay route; append-only state snapshot + rewind-as-new-revision for goal/prompt/plan/context; keep restore isolated + explicit approval; document checkpoint vocabulary.", "files": ["executionReplay.js", "lifecycleReplayAdapter.js", "new snapshot store/migration", "v7RestoreWiring.js", "app.js"], "ownerArea": "Recovery/data", "acceptance": "Replay deterministic/read-only; snapshot round-trip + ownership; rewind auditable; restore/tamper tests; no duplicate approvals/budget" },
+    { "id": "A-6", "priority": "P2", "task": "Outcome-driven improvement loop: wire adaptiveRoutingScorecards/adapters into read-only recommendations and scheduled evaluation job feeding model evolution; link outcome economics/qualification defects to proposals; keep explicit owner promotion/rollback.", "files": ["adaptiveRoutingScorecards.js", "scorecardSqliteAdapter.js", "scorecardOutcomeAdapter.js", "modelEvolution.js", "routes/job"], "ownerArea": "Adaptive routing/learning", "acceptance": "Scorecards visible; candidates require verified evidence; owner promotion/rollback audited; autoSwitch false; regression fallback" }
+  ],
+  "validationLog": {
+    "packageTests": [
+      { "file": "packages/shall-product/test/autoTeam.test.js", "tests": 19, "pass": 19, "fail": 0, "skipped": 0 },
+      { "file": "packages/shall-product/test/memory.test.js", "tests": 7, "pass": 7, "fail": 0, "skipped": 0 },
+      { "file": "packages/shall-product/test/contextManager.test.js", "tests": 24, "pass": 24, "fail": 0, "skipped": 0 },
+      { "file": "packages/shall-product/test/contextGraph.test.js", "tests": 8, "pass": 8, "fail": 0, "skipped": 0 },
+      { "file": "packages/shall-product/test/contextQuality.test.js", "tests": 18, "pass": 18, "fail": 0, "skipped": 0 },
+      { "file": "packages/shall-product/test/evidenceGate.test.js", "tests": 25, "pass": 25, "fail": 0, "skipped": 0 },
+      { "file": "packages/shall-product/test/verificationDossier.test.js", "tests": 16, "pass": 16, "fail": 0, "skipped": 0 },
+      { "file": "packages/shall-product/test/qualificationRunner.test.js", "tests": 30, "pass": 30, "fail": 0, "skipped": 0 },
+      { "file": "packages/shall-product/test/faultLab.test.js", "tests": 17, "pass": 17, "fail": 0, "skipped": 0 },
+      { "file": "packages/shall-product/test/restoreDrill.test.js", "tests": 45, "pass": 45, "fail": 0, "skipped": 0 },
+      { "file": "packages/shall-product/test/executionReplay.test.js", "tests": 23, "pass": 23, "fail": 0, "skipped": 0 },
+      { "file": "packages/shall-product/test/modelEvolution.test.js", "tests": 2, "pass": 2, "fail": 0, "skipped": 0 },
+      { "file": "packages/shall-product/test/challenger.test.js", "tests": 2, "pass": 2, "fail": 0, "skipped": 0 },
+      { "file": "packages/shall-product/test/adaptiveRoutingScorecards.test.js", "tests": 22, "pass": 22, "fail": 0, "skipped": 0 },
+      { "file": "packages/shall-product/test/outcomeEconomics.test.js", "tests": 9, "pass": 9, "fail": 0, "skipped": 0 },
+      { "file": "packages/shall-product/test/performanceEvidence.test.js", "tests": 31, "pass": 31, "fail": 0, "skipped": 0 },
+      { "file": "packages/shall-execute/test/runWatchdog.test.js", "tests": 17, "pass": 17, "fail": 0, "skipped": 0 },
+      { "file": "packages/shall-execute/test/scheduler-v3.test.js", "tests": 3, "pass": 3, "fail": 0, "skipped": 0 },
+      { "file": "packages/shall-execute/test/scheduler-resource-aware.test.js", "tests": 14, "pass": 14, "fail": 0, "skipped": 0 },
+      { "file": "packages/shall-router/test/roleRouting.test.js", "tests": 7, "pass": 7, "fail": 0, "skipped": 0 }
+    ],
+    "runtimeGroups": [
+      { "capability": "5", "files": ["apps/local-runtime/test/v7-routing-team-wiring.test.js", "apps/local-runtime/test/v10-b3-autoteam-explain.test.js", "apps/local-runtime/test/v65-goals-lifecycle.test.js", "apps/local-runtime/test/v7-p001-lifecycle.test.js"], "tests": 24, "pass": 24, "fail": 0, "skipped": 0 },
+      { "capability": "6", "files": ["apps/local-runtime/test/v5-memory-api.test.js", "apps/local-runtime/test/v5-memory-integration.test.js", "apps/local-runtime/test/v64-memory-scope.test.js", "apps/local-runtime/test/v5-context-graph-api.test.js", "apps/local-runtime/test/v7-context-prompt.test.js", "apps/local-runtime/test/v7-context-backup-wiring.test.js", "apps/local-runtime/test/v10-p108-context-quality-route-wired.test.js"], "tests": 19, "pass": 19, "fail": 0, "skipped": 0 },
+      { "capability": "6", "files": ["apps/local-runtime/test/v7-p108-context-quality-adapter.test.js", "apps/local-runtime/test/v10-p108-context-quality-requirements.test.js", "apps/local-runtime/test/v10-product-proof-durable-context-journey.test.js"], "tests": 19, "pass": 18, "fail": 0, "skipped": 1 },
+      { "capability": "8", "files": ["apps/local-runtime/test/v10-r05-watchdog-recovery-wiring.test.js", "apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js", "apps/local-runtime/test/v10-r05-watchdog-recovery-runtime-wiring-validation.test.js", "apps/local-runtime/test/v65-queue-recovery.test.js", "apps/local-runtime/test/v62-prompt-queue.test.js", "apps/local-runtime/test/v64-restart-recovery.test.js"], "tests": 41, "pass": 40, "fail": 0, "skipped": 1 },
+      { "capability": "8", "files": ["apps/local-runtime/test/v7-nightshift-execution.test.js", "apps/local-runtime/test/v7-orchestration-wiring.test.js", "apps/local-runtime/test/v7-p002-goal-worker-extraction.test.js", "apps/local-runtime/test/v65-goals-queue-api.test.js"], "tests": 38, "pass": 38, "fail": 0, "skipped": 0 },
+      { "capability": "11", "files": ["apps/local-runtime/test/v10-qa01-qualification-evidence-wiring.test.js", "apps/local-runtime/test/v7-p108-lifecycle-evidence-gate.test.js", "apps/local-runtime/test/v7-p108-lifecycle-replay.test.js", "apps/local-runtime/test/v10-qa01-verification-dossier-wiring.test.js", "apps/local-runtime/test/v10-qa01-faultlab-wiring.test.js", "apps/local-runtime/test/v10-qa01-permission-rehearsal-wiring.test.js"], "tests": 68, "pass": 68, "fail": 0, "skipped": 0 },
+      { "capability": "24", "files": ["apps/local-runtime/test/v10-r02-isolated-restore-wiring.test.js", "apps/local-runtime/test/v10-r02-backup-restore-runtime.test.js", "apps/local-runtime/test/v10-r02-isolated-restore.test.js", "apps/local-runtime/test/v10-r02-restore-evidence-contract.test.js", "apps/local-runtime/test/v64-backup-recovery.test.js"], "tests": 15, "pass": 14, "fail": 0, "skipped": 1 },
+      { "capability": "27", "files": ["apps/local-runtime/test/v5-model-evolution-api.test.js", "apps/local-runtime/test/v5-challenger-api.test.js", "apps/local-runtime/test/v5-outcome-economics-api.test.js", "apps/local-runtime/test/v7-p107-routing-experiment.test.js", "apps/local-runtime/test/v7-p107-scorecard-adapter.test.js", "packages/shall-router/test/routerChampions.test.js"], "tests": 37, "pass": 37, "fail": 0, "skipped": 0 }
+    ],
+    "runtimeCommand": "node --import /tmp/gap-a-loader.mjs --test --test-reporter=tap <files>",
+    "plainRuntimeFailure": "plain node --test (without shim) fails at module load: ERR_MODULE_NOT_FOUND @shall/shall-marketplace; worktree node_modules gap, not a product test failure",
+    "runtimeGroupTestCasesSum": 261,
+    "note": "Sum of runtime group tests = 24+19+19+41+38+68+15+37 = 261; some files overlap capability boundaries. Package file tests are listed separately and not added to this sum."
+  },
+  "limitations": [
+    "No live data, installed app probe, credentials, network, or push; installed-runtime evidence is repository-recorded.",
+    "Targeted test runs only, not full L4; no coverage percentage claimed.",
+    "Runtime tests required a temporary resolver shim because the worktree lacks node_modules; package tests ran unmodified.",
+    "Source/routes were verified statically and through tests; no prod/dev behavioral verification of enabled opt-in flags.",
+    "All effort ranges are estimates; all test counts are measured node:test totals."
+  ]
+}

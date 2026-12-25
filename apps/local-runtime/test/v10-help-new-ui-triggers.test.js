@@ -289,7 +289,7 @@ test('SW-527 pins — validation evidence re-pins the changed hashes; help revie
   assert.equal(VALIDATION.pinnedInputs.helpSourceSha256, 'cda7202db5071dd6d7a1d85980727404ea02d0018ccf98d7cf122b6096a144d2');
   assert.equal(sha('docs/help/shall-help.v1.json'), '0258c2a914bdf58a02e901e68b3069e568ca211ffe961d13bb095198418cff7f');
   assert.notEqual(VALIDATION.pinnedInputs.helpSourceSha256, sha('docs/help/shall-help.v1.json'));
-  assert.equal(VALIDATION.pinnedInputs.v3ClientSha256, '5c9922ddaea6bf157f2fa2a4937bedc7127ec41a896be815c12004604b6eaa55');
+  assert.equal(VALIDATION.pinnedInputs.v3ClientSha256, 'bcb37fbc7b7eabfedffbaca06c6363c639df8f42dcc186537f9e50e1e1c0510f');
   assert.equal(VALIDATION.pinRefreshW617.v3Client.afterSha256, '42308fa9f8b646b7a68d9836e4db751e5db6c879e9e0a59fa8dd709e2f2b2718');
   assert.equal(VALIDATION.pinnedInputs.h08InventorySha256, '5b275cfa7b6b2caac83e712d1a330fe536998e922514fbd3936b64073de8a48c');
   assert.equal(VALIDATION.pinRefreshW627.v3Client.afterSha256, '915129a9c9001e6cf6c223ccf602f4ee1c46cb62b85d3c71a3f81cd6ba6b0a8f'); // historical; superseded by w633
@@ -650,13 +650,41 @@ test('SW-527 pins — validation evidence re-pins the changed hashes; help revie
   assert.equal(w678Steer.baseCommit, '9247c2ee3de375674405bea0c6ad88e46ff8fc68');
   assert.deepEqual(w678Steer.changedPins, ['v3ClientSha256']);
   assert.equal(w678Steer.v3Client.beforeSha256, w745OwnerHardening.v3Client.afterSha256);
-  assert.equal(w678Steer.v3Client.afterSha256, VALIDATION.pinnedInputs.v3ClientSha256);
   assert.equal(w678Steer.v3Client.afterSha256, '5c9922ddaea6bf157f2fa2a4937bedc7127ec41a896be815c12004604b6eaa55');
   assert.equal(w678Steer.v3Client.beforeBytes, w745OwnerHardening.v3Client.bytes);
   assert.equal(w678Steer.v3Client.bytes, 2937681);
-  assert.equal(w678Steer.v3Client.bytes, Buffer.byteLength(readFileSync(join(REPO_ROOT, 'apps/local-runtime/src/v3-client.js'))));
   assert.equal(w678Steer.v3Client.lines, 34805);
-  assert.equal(w678Steer.v3Client.lines, (readFileSync(join(REPO_ROOT, 'apps/local-runtime/src/v3-client.js'), 'utf8').match(/\n/g) ?? []).length);
+  // W766 / S-01+S-02 UI fixes at 2b51c6ff: v3-client and v3-style moved again;
+  // STEER stays historical and this block is the current pin.
+  const w766SteerUiFixes = VALIDATION.pinRefreshW678W766SteerUiFixes;
+  assert.equal(w766SteerUiFixes.by, 'w678-current-pins-w766-steer-ui-fixes');
+  assert.equal(w766SteerUiFixes.task, 'CURRENT-PINS-UX');
+  assert.equal(w766SteerUiFixes.baseCommit, '2b51c6ff0bd3e966e1f7b26c6c5ff4aaf5fddfea');
+  assert.deepEqual(w766SteerUiFixes.changedPins, ['v3ClientSha256']);
+  assert.equal(w766SteerUiFixes.v3Client.beforeSha256, w678Steer.v3Client.afterSha256);
+  assert.equal(w766SteerUiFixes.v3Client.afterSha256, '7e6430b4f5cb7eda86e4155db3d7a1c9958e6a6f3ebdc26fa5afc705b19e051a');
+  assert.equal(w766SteerUiFixes.v3Client.beforeBytes, w678Steer.v3Client.bytes);
+  assert.equal(w766SteerUiFixes.v3Client.bytes, 2973482);
+  assert.equal(w766SteerUiFixes.v3Client.lines, 35363);
+  assert.equal(w766SteerUiFixes.v3Client.lines, (readFileSync(join(REPO_ROOT, 'apps/local-runtime/src/v3-client.js'), 'utf8').match(/\n/g) ?? []).length);
+  assert.equal(w766SteerUiFixes.v3Style.afterSha256, 'b4a40f9859bde3ca24c2e94cb613a937a368186199bf25f87878c0dc8d4a466c');
+  assert.equal(w766SteerUiFixes.v3Style.bytes, 205083);
+  assert.equal(w766SteerUiFixes.v3Style.lines, 2512);
+  // MASTER DIRECTIVE 3b39769a: w772 marketplace authz removed the free
+  // Validate button in v3-client plus w773/w775 P0 fixes. W766 stays historical.
+  const w772W775P0Fixes = VALIDATION.pinRefreshW678W772W775P0Fixes;
+  assert.equal(w772W775P0Fixes.by, 'w678-current-pins-w772-w775-p0-fixes');
+  assert.equal(w772W775P0Fixes.task, 'CURRENT-PINS-UX');
+  assert.equal(w772W775P0Fixes.baseCommit, '3b39769a1487b3f8dc07bb4d5ba8bea757fcaaf3');
+  assert.deepEqual(w772W775P0Fixes.changedPins, ['v3ClientSha256']);
+  assert.equal(w772W775P0Fixes.v3Client.beforeSha256, w766SteerUiFixes.v3Client.afterSha256);
+  assert.equal(w772W775P0Fixes.v3Client.afterSha256, VALIDATION.pinnedInputs.v3ClientSha256);
+  assert.equal(w772W775P0Fixes.v3Client.afterSha256, 'bcb37fbc7b7eabfedffbaca06c6363c639df8f42dcc186537f9e50e1e1c0510f');
+  assert.equal(w772W775P0Fixes.v3Client.beforeBytes, w766SteerUiFixes.v3Client.bytes);
+  assert.equal(w772W775P0Fixes.v3Client.bytes, 2973343);
+  assert.equal(w772W775P0Fixes.v3Client.bytes, Buffer.byteLength(readFileSync(join(REPO_ROOT, 'apps/local-runtime/src/v3-client.js'))));
+  assert.equal(w772W775P0Fixes.v3Client.lines, 35363);
+  assert.equal(w772W775P0Fixes.v3Client.lines, (readFileSync(join(REPO_ROOT, 'apps/local-runtime/src/v3-client.js'), 'utf8').match(/\n/g) ?? []).length);
   assert.equal(w678Wave2.v3Client.beforeLines, 33954);
   assert.equal(w678Wave2.v3Client.lines, 33954);
   assert.equal(w678Wave2.v3Client.lines, 33954);

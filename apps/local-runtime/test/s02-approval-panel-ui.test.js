@@ -275,6 +275,10 @@ test('S-02 filter, search, workspace/scope filters and keyboard handlers operate
   const left = { key: 'ArrowLeft', target: { dataset: { approvalStatus: 'pending' } }, preventDefault() {} };
   assert.equal(keydown(left), true);
   assert.equal(h.api.state.approvalsStatus, 'all');
+  // A focused chip that differs from the active filter must drive the next move.
+  const focusedRight = { key: 'ArrowRight', target: { dataset: { approvalStatus: 'pending' } }, preventDefault() {} };
+  assert.equal(keydown(focusedRight), true);
+  assert.equal(h.api.state.approvalsStatus, 'approved');
 });
 
 test('S-02 detail modal shows all required fields, redacts values, and shows honest not-recorded/timeline text', async () => {

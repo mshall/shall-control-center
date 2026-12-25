@@ -671,28 +671,28 @@
   "referencedFileFingerprints": [
     {
       "path": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
-      "bytes": 92547,
-      "sha256": "7352e01dafed47b3a5b1b4cc7147f8b44b6b09202edf338ee743d81c2529a490"
+      "bytes": 93496,
+      "sha256": "bea136d4d4d14219161791fe616c410e29e976b4b193746d4a55c95e662d8ee4"
     },
     {
       "path": "reports/evidence/v10-r05-watchdog-quota-validation-2026-12-23.json",
-      "bytes": 83885,
-      "sha256": "a338d2e3bae9ecdc45a2e023683162e9636728cf68c5d5091cbb5196a2f31138"
+      "bytes": 85156,
+      "sha256": "d4ca431b2d8134334f7c968d77c5995fb1eeb80bc18e63245b677415d48785d8"
     },
     {
       "path": "reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json",
-      "bytes": 85911,
-      "sha256": "a31de05065a561b3a35d5d14195841b78fe3cfe7debb3b7956a23a6e8e216e78"
+      "bytes": 86774,
+      "sha256": "19af6f82d7feca8e8e0cb5f845a0eaa8f0627c78072ed2d3a95d441fb130a17b"
     },
     {
       "path": "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
       "bytes": 106337,
-      "sha256": "2f58622962ea454f81c49aef699d064893ad2429f0ed90be364ef51ea8c77810"
+      "sha256": "0306c3f7d5e688f0c52d8fa1e32161a2a0291fbcce08b8c5221051e3796fe78f"
     },
     {
       "path": "apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js",
       "bytes": 88645,
-      "sha256": "e87837918825973038cca054773fc61a6862bb17fdec04660ad82471a5683386"
+      "sha256": "8615a888de56655507003d2077a2c9161f4bb6ef602b968cb9563626032e2047"
     },
     {
       "path": "apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js",
@@ -702,7 +702,7 @@
     {
       "path": "apps/local-runtime/test/v10-r05-evidence-chain-validation.test.js",
       "bytes": 69586,
-      "sha256": "4fb9677fa07fd64fb8a7253fb3820ccaed2cba371a87915000efe7e2a477fdd2"
+      "sha256": "ffa8177699d2685e244054d7b8a4a458efdb2044d86838a1b8416ced8752e3cd"
     },
     {
       "path": "docs/implementation/workstreams/v10-r05-additional-fault-evidence.md",
@@ -1782,8 +1782,8 @@
           "sha256": "4c5e9fd446c582af64ebd9473eb6c36e04f48c29b13f33d540c4bc5bbe577896"
         },
         "after": {
-          "bytes": 92547,
-          "sha256": "7352e01dafed47b3a5b1b4cc7147f8b44b6b09202edf338ee743d81c2529a490"
+          "bytes": 93496,
+          "sha256": "bea136d4d4d14219161791fe616c410e29e976b4b193746d4a55c95e662d8ee4"
         }
       },
       {
@@ -1793,8 +1793,8 @@
           "sha256": "f34266d2dc8c4b70e6df3a0a5ab840e5eb0e472db72ea25592b09f4484a66d81"
         },
         "after": {
-          "bytes": 83885,
-          "sha256": "a338d2e3bae9ecdc45a2e023683162e9636728cf68c5d5091cbb5196a2f31138"
+          "bytes": 85156,
+          "sha256": "d4ca431b2d8134334f7c968d77c5995fb1eeb80bc18e63245b677415d48785d8"
         }
       },
       {
@@ -1804,8 +1804,8 @@
           "sha256": "36037ff7ca8df63798513e149415192a055f692f7662ccff57f1088e4384ce91"
         },
         "after": {
-          "bytes": 85911,
-          "sha256": "a31de05065a561b3a35d5d14195841b78fe3cfe7debb3b7956a23a6e8e216e78"
+          "bytes": 86774,
+          "sha256": "19af6f82d7feca8e8e0cb5f845a0eaa8f0627c78072ed2d3a95d441fb130a17b"
         }
       },
       {
@@ -1816,7 +1816,7 @@
         },
         "after": {
           "bytes": 106337,
-          "sha256": "2f58622962ea454f81c49aef699d064893ad2429f0ed90be364ef51ea8c77810"
+          "sha256": "0306c3f7d5e688f0c52d8fa1e32161a2a0291fbcce08b8c5221051e3796fe78f"
         }
       },
       {
@@ -1827,7 +1827,7 @@
         },
         "after": {
           "bytes": 88645,
-          "sha256": "e87837918825973038cca054773fc61a6862bb17fdec04660ad82471a5683386"
+          "sha256": "8615a888de56655507003d2077a2c9161f4bb6ef602b968cb9563626032e2047"
         }
       },
       {
@@ -1849,7 +1849,7 @@
         },
         "after": {
           "bytes": 69586,
-          "sha256": "4fb9677fa07fd64fb8a7253fb3820ccaed2cba371a87915000efe7e2a477fdd2"
+          "sha256": "ffa8177699d2685e244054d7b8a4a458efdb2044d86838a1b8416ced8752e3cd"
         }
       }
     ],
@@ -2386,6 +2386,28 @@
         "after:reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json",
         "after:apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
         "after:apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js"
+      ]
+    },
+    "reconciledByW678W772W775P0Fixes": {
+      "by": "w678-current-pins-w772-w775-p0-fixes",
+      "task": "CURRENT-PINS-UX",
+      "branch": "swarm/current-validation-pins-ux",
+      "worktree": ".worktrees/worker-678-current-pins",
+      "baseCommit": "3b39769a1487b3f8dc07bb4d5ba8bea757fcaaf3",
+      "reason": "Re-pinned the current W617 refresh block in place after the MASTER DIRECTIVE head 3b39769a moved app.js via P0 marketplace authz w772, compute w773 and previews gate w775 (16374→16407 lines, 1015407→1018785 bytes, 4cf7faef→3a2ec0a6) and cascaded through R05 tests/evidence; earlier blocks and sealed digests/counts/fail verdicts unchanged.",
+      "changedPaths": [
+        "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+        "reports/evidence/v10-r05-watchdog-quota-validation-2026-12-23.json",
+        "reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json",
+        "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+        "apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js",
+        "apps/local-runtime/test/v10-r05-evidence-chain-validation.test.js",
+        "after:reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+        "after:reports/evidence/v10-r05-watchdog-quota-validation-2026-12-23.json",
+        "after:reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json",
+        "after:apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+        "after:apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js",
+        "after:apps/local-runtime/test/v10-r05-evidence-chain-validation.test.js"
       ]
     }
   }

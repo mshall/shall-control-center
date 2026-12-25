@@ -1191,32 +1191,40 @@ test('W699-SCOPE-LIVE — independent synthetic-loopback Chromium audit of conte
     check('helpCenterClearedFromDomAfterFinalClose', await page.evaluate(() => document.getElementById('v3-help-center').innerHTML.length === 0));
 
     // =======================================================================
-    // K. Extra invalid-scope edge: a whitespace-only #help-id= can never
-    //    fail closed (observed: stuck loading, no request, no retry).
+    // K. Invalid-scope edge: a whitespace-only #help-id= — the w699 F3 fix
+    //    (39987273) normalizes a blank id to a non-loading unscoped Home:
+    //    no contextual card, no scope bar, no request, no error/retry.
     // =======================================================================
     const blankHashUrl = `${chatUrl}&audit=blank#help-id=%20%20`;
     const ctxBeforeBlank = helpRequests.filter((r) => r.path === '/api/v1/help/context').length;
     await page.goto(blankHashUrl, { waitUntil: 'domcontentloaded' });
-    await page.waitForSelector('#v3-help-center:not([hidden]) .help-context', { state: 'visible', timeout: 30000 });
-    await sleep(1500);
+    await page.waitForSelector('#v3-help-center:not([hidden]) [data-help-view="home"]', { state: 'visible', timeout: 30000 });
+    await sleep(400);
     const blankHashUi = await page.evaluate(() => {
-      const ctx = document.querySelector('.help-context');
-      return { state: ctx ? ctx.getAttribute('data-help-context-state') : null, heading: (document.getElementById('help-context-title') || {}).textContent || '', loadingNote: (document.querySelector('[data-help-context-loading="1"]') || {}).textContent || '', scopeBar: Boolean(document.querySelector('[data-help-scope="1"]')), retryButton: Boolean(document.querySelector('[data-help-retry-context]')), errorBlock: Boolean(document.querySelector('[data-help-context-error]')), clearButton: Boolean(document.querySelector('.help-context [data-help-scope-clear]')), activeId: document.activeElement ? document.activeElement.id || null : null };
+      const host = document.getElementById('v3-help-center');
+      const ctx = host ? host.querySelector('.help-context') : null;
+      return {
+        open: host ? host.hidden === false : false,
+        homeView: Boolean(host && host.querySelector('[data-help-view="home"]')),
+        homeArticles: host ? host.querySelectorAll('.help-home-article').length : 0,
+        contextCard: Boolean(ctx),
+        state: ctx ? ctx.getAttribute('data-help-context-state') : null,
+        loadingNote: (host && host.querySelector('[data-help-context-loading="1"]')?.textContent) || '',
+        scopeBar: Boolean(host && host.querySelector('[data-help-scope="1"]')),
+        retryButton: Boolean(host && host.querySelector('[data-help-retry-context]')),
+        errorBlock: Boolean(host && host.querySelector('[data-help-context-error]')),
+        clearButton: Boolean(host && host.querySelector('.help-context [data-help-scope-clear]')),
+        activeId: document.activeElement ? document.activeElement.id || null : null,
+      };
     });
     const ctxAfterBlank = helpRequests.filter((r) => r.path === '/api/v1/help/context').length;
     evidence.sections.blankHashHelpId = { ...blankHashUi, contextRequestsDelta: ctxAfterBlank - ctxBeforeBlank };
-    if (blankHashUi.state === 'loading' && ctxAfterBlank === ctxBeforeBlank && !blankHashUi.errorBlock) {
-      addFinding({
-        id: 'W699-SCOPE-AUDIT-F3', severity: 'low', area: 'invalid (whitespace-only) #help-id= never resolves',
-        title: 'A whitespace-only #help-id= lands in a permanent contextual "loading" state with no request, no error and no Retry',
-        detail: `Opening ${chatUrl}&audit=blank#help-id=%20%20 left data-help-context-state="loading" after 1.5 s, with the loading note "${blankHashUi.loadingNote}", no scope bar, no error and no Retry; no /api/v1/help/context request was made (delta ${ctxAfterBlank - ctxBeforeBlank}). helpScopeForHelpId trims a blank id to null, anyway openHelpCenter set contextLoading=true, and loadHelpContext's trimmed empty id returns before issuing a request or clearing the loading flag.`,
-        observed: { ...blankHashUi, contextRequestsDelta: ctxAfterBlank - ctxBeforeBlank },
-        lineRefs: ['apps/local-runtime/src/v3-client.js:32822 (openHelpCenter sets contextLoading=true for any truthy helpId)', 'apps/local-runtime/src/v3-client.js:32521-32525 (loadHelpContext: const id=trim(); if(!id) return before loading reset)', 'apps/local-runtime/src/v3-client.js:31917-31920 (helpScopeForHelpId trims a blank id to null)'],
-        expected: 'A supplied-but-invalid (blank) scope should fail closed with an explicit invalid/empty state and a recovery action (like the invalid scope echo), never a stranded loading state.',
-        remedy: 'In openHelpCenter (or loadHelpContext), trim-and-validate the helpId before setting contextLoading; for a blank value render the invalid-scope error with clear-scope, or ignore the hash open entirely.',
-      });
-    }
-    check('blankHashHelpIdObservationRecorded', blankHashUi.state !== null, JSON.stringify(blankHashUi));
+    check('blankHashHelpIdNormalizesToUnscopedNonLoadingHome',
+      blankHashUi.open === true && blankHashUi.homeView === true && blankHashUi.homeArticles > 0
+      && blankHashUi.contextCard === false && blankHashUi.state === null
+      && blankHashUi.scopeBar === false && blankHashUi.retryButton === false && blankHashUi.errorBlock === false
+      && ctxAfterBlank === ctxBeforeBlank && blankHashUi.activeId === 'v3-help-title',
+      JSON.stringify({ ...blankHashUi, contextRequestsDelta: ctxAfterBlank - ctxBeforeBlank }));
 
     evidence.ok = true;
   } catch (error) {

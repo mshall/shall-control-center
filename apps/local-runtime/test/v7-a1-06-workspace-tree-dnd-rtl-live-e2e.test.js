@@ -436,7 +436,10 @@ test('SW-610 live Chromium Arabic/RTL: tree chrome/smart views/status/menu/dialo
         smart: [...host.querySelectorAll('.wt-smart-label')].map((el) => el.textContent),
         counts: [...host.querySelectorAll('.wt-smart-count')].map((el) => Number(el.textContent)),
         destination: host.querySelector('.wt-destination-kicker')?.textContent || '',
-        scopeLabel: host.querySelector('.wt-scope-label')?.textContent || '',
+        // W761-F6: the tree search row reuses `.wt-scope-label` and renders
+        // before the scope row; target the scope <label for="wt-scope-select">.
+        scopeLabel: host.querySelector('label.wt-scope-label[for="wt-scope-select"]')?.textContent || '',
+        searchLabel: host.querySelector('label.wt-scope-label[for="wt-search-input"]')?.textContent || '',
         modes: [...host.querySelectorAll('.wt-mode-btn')].map((el) => el.textContent),
         moreAria: host.querySelector(`[data-tree-more="project:${document.querySelector('[data-tree-kind="project"]')?.dataset.treeKey?.split(':')[1] || 'x'}"]`)?.getAttribute('aria-label') || '',
         firstMoreAria: host.querySelector('[data-tree-more]')?.getAttribute('aria-label') || '',
@@ -453,6 +456,7 @@ test('SW-610 live Chromium Arabic/RTL: tree chrome/smart views/status/menu/dialo
     assert.ok(arState.counts.every((n) => Number.isFinite(n)), 'smart counts remain numbers');
     assert.equal(arState.destination, 'الوجهة الحالية');
     assert.equal(arState.scopeLabel, 'نطاق الشجرة');
+    assert.equal(arState.searchLabel, 'بحث', 'the shared-class search label is the search label, not Tree scope');
     assert.deepEqual(arState.modes, ['الدردشة', 'الكود', 'استوديو الألعاب']);
     assert.ok(arState.firstMoreAria.includes('إجراءات أخرى'), 'row action aria is Arabic');
     assert.equal(arState.labelDir, 'auto', 'user labels are direction-isolated');

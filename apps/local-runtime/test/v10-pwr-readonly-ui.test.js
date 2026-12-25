@@ -782,6 +782,12 @@ test('W620 Power Recovery UI live E2E — real Chromium, temp createApp, owner s
       const panel = document.querySelector('[data-power-recovery-panel="1"]');
       const all = (sel) => [...document.querySelectorAll(sel)];
       const buttons = panel ? [...panel.querySelectorAll('button')] : [];
+      // H04/H08 contextual-help hook map (SW-596/SW-627) injects a read-only
+      // `.help-q[data-help-trigger]` sibling beside every control in this panel.
+      // They are help triggers, not actions, so the "only Refresh" assertion
+      // counts real action buttons and records the help triggers separately.
+      const helpTriggerButtons = buttons.filter((b) => b.hasAttribute('data-help-trigger'));
+      const actionButtons = buttons.filter((b) => !b.hasAttribute('data-help-trigger'));
       return {
         title: panel?.querySelector('#v3-power-recovery-title')?.textContent || '',
         verdict: panel?.querySelector('[data-power-recovery-verdict]')?.getAttribute('data-power-recovery-verdict') || '',
@@ -799,8 +805,10 @@ test('W620 Power Recovery UI live E2E — real Chromium, temp createApp, owner s
         ownerNote: panel?.querySelector('[data-power-recovery-owner-note]')?.textContent || '',
         toolbarText: panel?.querySelector('[data-power-recovery-toolbar]')?.textContent || '',
         noActions: panel?.querySelector('[data-power-recovery-no-actions]')?.textContent || '',
-        buttonCount: buttons.length,
-        nonRefreshButtons: buttons.filter((b) => !b.hasAttribute('data-power-recovery-refresh')).map((b) => b.textContent),
+        buttonCount: actionButtons.length,
+        helpTriggerButtonCount: helpTriggerButtons.length,
+        helpTriggerButtonsAllReadOnly: helpTriggerButtons.every((b) => b.classList.contains('help-q')),
+        nonRefreshButtons: actionButtons.filter((b) => !b.hasAttribute('data-power-recovery-refresh')).map((b) => b.textContent),
         actionAttrCount: panel?.querySelectorAll('[data-power-recovery-action]').length || 0,
         html: panel?.outerHTML || '',
         docDir: document.documentElement.dir,

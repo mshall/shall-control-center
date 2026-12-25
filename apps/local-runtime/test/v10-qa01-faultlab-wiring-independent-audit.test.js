@@ -730,9 +730,9 @@ test('W653 static contract: exact key/schema, sealed catalog counts, scanner reu
 
   // Current v3-client identity + five-core copy (w678 VanthorRebrand pin aaf0c7c0…).
   const actualSha = createHash('sha256').update(CLIENT_BUFFER).digest('hex');
-  assert.equal(actualSha, '5c9922ddaea6bf157f2fa2a4937bedc7127ec41a896be815c12004604b6eaa55');
-  assert.equal(CLIENT_BUFFER.length, 2937681);
-  assert.equal((CLIENT_TEXT.match(/\n/g) ?? []).length, 34805);
+  assert.equal(actualSha, 'bcb37fbc7b7eabfedffbaca06c6363c639df8f42dcc186537f9e50e1e1c0510f');
+  assert.equal(CLIENT_BUFFER.length, 2973343);
+  assert.equal((CLIENT_TEXT.match(/\n/g) ?? []).length, 35363);
   assert.ok(CLIENT_TEXT.includes("const V7_QE_WIRED_CORE_IDS = ['evidenceGate', 'ownerReadinessReport', 'verificationDossier', 'permissionRehearsal', 'faultLab'];"));
   assert.ok(CLIENT_TEXT.includes('faultLab over the persisted v7.qualification.faultLab.v1 bundle'));
   assert.equal(CLIENT_TEXT.includes('faultLab remains unwired'), false);
@@ -1037,14 +1037,43 @@ test('W653 static contract: exact key/schema, sealed catalog counts, scanner reu
   assert.equal(w678Steer.baseCommit, '9247c2ee3de375674405bea0c6ad88e46ff8fc68');
   assert.deepEqual(w678Steer.changedPins, ['v3ClientSha256']);
   assert.equal(w678Steer.v3Client.beforeSha256, w745OwnerHardening.v3Client.afterSha256);
-  assert.equal(w678Steer.v3Client.afterSha256, actualSha);
-  assert.equal(w678Steer.v3Client.afterSha256, pin.pinnedInputs.v3ClientSha256);
+  assert.equal(w678Steer.v3Client.afterSha256, '5c9922ddaea6bf157f2fa2a4937bedc7127ec41a896be815c12004604b6eaa55');
   assert.equal(w678Steer.v3Client.beforeBytes, w745OwnerHardening.v3Client.bytes);
   assert.equal(w678Steer.v3Client.bytes, 2937681);
-  assert.equal(w678Steer.v3Client.bytes, CLIENT_BUFFER.length);
   assert.equal(w678Steer.v3Client.lines, 34805);
-  assert.equal(w678Steer.v3Client.lines, (CLIENT_TEXT.match(/\n/g) ?? []).length);
   assert.equal(w678Steer.noUiHookChanges, false);
+  // W766 / S-01+S-02 UI fixes at 2b51c6ff: v3-client and v3-style moved again;
+  // STEER stays historical and this block is the current pin.
+  const w766SteerUiFixes = pin.pinRefreshW678W766SteerUiFixes;
+  assert.equal(w766SteerUiFixes.by, 'w678-current-pins-w766-steer-ui-fixes');
+  assert.equal(w766SteerUiFixes.task, 'CURRENT-PINS-UX');
+  assert.equal(w766SteerUiFixes.baseCommit, '2b51c6ff0bd3e966e1f7b26c6c5ff4aaf5fddfea');
+  assert.deepEqual(w766SteerUiFixes.changedPins, ['v3ClientSha256']);
+  assert.equal(w766SteerUiFixes.v3Client.beforeSha256, w678Steer.v3Client.afterSha256);
+  assert.equal(w766SteerUiFixes.v3Client.afterSha256, '7e6430b4f5cb7eda86e4155db3d7a1c9958e6a6f3ebdc26fa5afc705b19e051a');
+  assert.equal(w766SteerUiFixes.v3Client.beforeBytes, w678Steer.v3Client.bytes);
+  assert.equal(w766SteerUiFixes.v3Client.bytes, 2973482);
+  assert.equal(w766SteerUiFixes.v3Client.lines, 35363);
+  assert.equal(w766SteerUiFixes.v3Client.lines, (CLIENT_TEXT.match(/\n/g) ?? []).length);
+  assert.equal(w766SteerUiFixes.v3Style.afterSha256, 'b4a40f9859bde3ca24c2e94cb613a937a368186199bf25f87878c0dc8d4a466c');
+  assert.equal(w766SteerUiFixes.v3Style.bytes, 205083);
+  assert.equal(w766SteerUiFixes.noUiHookChanges, false);
+  // MASTER DIRECTIVE 3b39769a: w772 marketplace authz removed the free
+  // Validate button in v3-client plus w773/w775 P0 fixes. W766 stays historical.
+  const w772W775P0Fixes = pin.pinRefreshW678W772W775P0Fixes;
+  assert.equal(w772W775P0Fixes.by, 'w678-current-pins-w772-w775-p0-fixes');
+  assert.equal(w772W775P0Fixes.task, 'CURRENT-PINS-UX');
+  assert.equal(w772W775P0Fixes.baseCommit, '3b39769a1487b3f8dc07bb4d5ba8bea757fcaaf3');
+  assert.deepEqual(w772W775P0Fixes.changedPins, ['v3ClientSha256']);
+  assert.equal(w772W775P0Fixes.v3Client.beforeSha256, w766SteerUiFixes.v3Client.afterSha256);
+  assert.equal(w772W775P0Fixes.v3Client.afterSha256, actualSha);
+  assert.equal(w772W775P0Fixes.v3Client.afterSha256, pin.pinnedInputs.v3ClientSha256);
+  assert.equal(w772W775P0Fixes.v3Client.beforeBytes, w766SteerUiFixes.v3Client.bytes);
+  assert.equal(w772W775P0Fixes.v3Client.bytes, 2973343);
+  assert.equal(w772W775P0Fixes.v3Client.bytes, CLIENT_BUFFER.length);
+  assert.equal(w772W775P0Fixes.v3Client.lines, 35363);
+  assert.equal(w772W775P0Fixes.v3Client.lines, (CLIENT_TEXT.match(/\n/g) ?? []).length);
+  assert.equal(w772W775P0Fixes.noUiHookChanges, false);
   assert.equal(w678Wave2.v3Client.beforeLines, 33954);
   assert.equal(w678Wave2.v3Client.lines, 33954);
   assert.equal(w678Wave2.v3Client.lines, 33954);

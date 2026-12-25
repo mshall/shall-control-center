@@ -70,10 +70,9 @@ const EVIDENCE_PATH = EVIDENCE_RAW
   ? path.resolve(process.cwd(), EVIDENCE_RAW)
   : path.join(REPO_ROOT, 'reports/evidence/v10-r01-packaged-release-adapter-validation-2026-12-23.json');
 
-const WORKER = 'w415-release-adapter-validation';
-const BRANCH = 'swarm/v10-r01-packaged-release-adapter-validation';
 const BASE_COMMIT = 'd064e956cfc678736efa69cd7dfbd54c528d9721';
 const TIMELINE = Object.freeze({ treeId: 'tree-5b69afa374319480', tasks: Object.freeze(['SW-415', 'P0-10', 'R01']) });
+const WORKTREE_NAME = path.basename(REPO_ROOT);
 
 const EXPECTED_VERSION = '0.1.0';
 const EXPECTED_BUILD = '301';
@@ -83,6 +82,24 @@ const APP_NAME = 'Vanthor Dev';
 const sha256 = (value) => createHash('sha256').update(value).digest('hex');
 const sha256File = (filePath) => sha256(readFileSync(filePath));
 const tail = (value, n = 4000) => (typeof value === 'string' ? value.slice(-n) : '');
+
+// Run-environment identity: the expected branch and worktree path come from the
+// checkout this test actually runs in -- never an author-specific branch or
+// worktree name. The positive gates and the tamper-negative controls below use
+// these same two predicates, so a wrong branch/path is proven to fail.
+function branchMatchesRun(declaredBranch, actualBranch) {
+  return typeof actualBranch === 'string' && declaredBranch === actualBranch;
+}
+
+function worktreeMatchesActualRoot(candidateRoot, actualTopLevel) {
+  if (typeof candidateRoot !== 'string' || candidateRoot.length === 0) return false;
+  if (typeof actualTopLevel !== 'string' || actualTopLevel.length === 0) return false;
+  try {
+    return realpathSync(candidateRoot) === realpathSync(actualTopLevel);
+  } catch {
+    return false;
+  }
+}
 
 async function reserveLoopbackPort() {
   const probe = createNetServer();
@@ -260,9 +277,9 @@ test('V10 R01 packaged release-provenance adapter validation — real temp Devel
     kind: 'v10-r01-packaged-release-adapter-validation',
     workstream: 'V10 R01 / P0-10 — independent packaged macOS Development release-provenance adapter validation',
     task: 'SW-415 / P0-10 / R01',
-    worker: WORKER,
-    branch: BRANCH,
-    worktree: '.worktrees/worker-415-release-adapter-validation',
+    worker: WORKTREE_NAME,
+    branch: null,
+    worktree: WORKTREE_NAME,
     baseCommit: BASE_COMMIT,
     timeline: TIMELINE,
     generatedAt: null,
@@ -317,13 +334,13 @@ test('V10 R01 packaged release-provenance adapter validation — real temp Devel
     result: null,
     error: null,
     limits: [
-      'Disposable macOS Development --channel development --no-dmg temp app built from this worktree at base d064e956: not a DMG, not notarized, not a clean-install/upgrade target, not a Windows claim.',
+      'Disposable macOS Development --channel development --no-dmg temp app built from this worktree (a descendant of base d064e956): not a DMG, not notarized, not a clean-install/upgrade target, not a Windows claim.',
       'The validation exercises only the read-only release-provenance adapter + pure evaluator. The adapter remains unwired into app routes/UI and this is not a release qualification.',
       'The temp app was built on an explicit free loopback port. Evaluation passes policy.channelPlan.development.port = that same temp port (bundleId/profileName defaults unchanged); with the default port 3996 the port_channel_mismatch check would fire even though the build is a legitimate temp-port Development build.',
       'Only the real /api/v1/health payload was captured from the briefly started packaged runtime over loopback. Owner-auth routes, diagnostics/readiness payloads, native WKWebView/launcher UI and GUI behaviour are not exercised.',
       'Build/commit/channel on the clean package come only from the observed package-info.json / package-manifest.json bytes. On the repo checkout observer those facts (and artifact/signing/test receipt) remain missing; nothing is inferred.',
       'Ad-hoc signed only: no Developer ID, notarization, Gatekeeper or signature-team identity. The manifest codesignVerified=true is the packaging script\'s existing ad-hoc verify result, not release approval.',
-      'The package source commit recorded in the manifest is the base commit d064e956 (the new validation files were untracked at build time; trackedDirty=false).',
+      'The package source commit recorded in the manifest is the actual HEAD of this worktree at build time (trackedDirty=false); it is not a release tag or qualification.',
       'No DMG means artifactSha256/manifestDmgSha256 are null; there is no test receipt, available/tested attestation, database migration or effective-flags observation. Those gaps keep the overall status Unknown/Limited/Blocked and never Verified.',
     ],
   };
@@ -391,24 +408,42 @@ test('V10 R01 packaged release-provenance adapter validation — real temp Devel
 
   try {
     // ---- 0. Environment + clean starting point ----------------------------
+    // Expected identity is derived from THIS checkout: the real git top-level
+    // and `git branch --show-current`, not an author branch/worktree name.
     const head = git(['rev-parse', 'HEAD']);
     const branch = git(['branch', '--show-current']);
+    const toplevel = git(['rev-parse', '--show-toplevel']);
     const trackedDirtyStart = git(['status', '--porcelain', '--untracked-files=no']);
     const headSha = head.status === 0 ? head.stdout.trim() : '';
+    const actualBranch = branch.status === 0 ? branch.stdout.trim() : '';
+    const gitTopLevel = toplevel.status === 0 ? toplevel.stdout.trim() : '';
+    const worktreeVerified = worktreeMatchesActualRoot(REPO_ROOT, gitTopLevel);
     const baseIsAncestor = git(['merge-base', '--is-ancestor', BASE_COMMIT, 'HEAD']).status === 0;
+    // Negative controls: the same predicates that gate the real manifest/run
+    // must reject a branch or path other than the one this run observes.
+    const wrongBranchRejected = branchMatchesRun(`${actualBranch}-not-this-run`, actualBranch) === false;
+    const wrongWorktreeRejected = worktreeMatchesActualRoot(path.dirname(REPO_ROOT), gitTopLevel) === false
+      && worktreeMatchesActualRoot(path.join(path.dirname(REPO_ROOT), 'worker-000-not-this-worktree'), gitTopLevel) === false;
+    evidence.branch = actualBranch;
     evidence.repository = {
-      worktreeVerified: path.basename(REPO_ROOT) === 'worker-415-release-adapter-validation',
+      worktreeVerified,
+      worktreeBasename: path.basename(REPO_ROOT),
+      gitTopLevelBasename: gitTopLevel ? path.basename(gitTopLevel) : null,
       headAtStart: headSha,
-      branchAtStart: branch.stdout.trim(),
+      branchAtStart: actualBranch,
       baseCommit: BASE_COMMIT,
       baseIsAncestor,
       trackedDirtyAtStart: trackedDirtyStart.stdout.trim().length > 0,
+      negativeControls: { wrongBranchRejected, wrongWorktreeRejected },
     };
-    evaluate('repository', 'worktree is the assigned branch (base d064e956 is an ancestor) with no tracked modifications',
+    evaluate('repository', 'worktree is the actual git top-level/checked-out branch (base d064e956 is an ancestor) with no tracked modifications; wrong branch/path negative controls are rejected',
       head.status === 0
         && /^[0-9a-f]{40}$/.test(headSha)
         && baseIsAncestor
-        && branch.stdout.trim() === BRANCH
+        && branch.status === 0
+        && worktreeVerified
+        && wrongBranchRejected
+        && wrongWorktreeRejected
         && trackedDirtyStart.stdout.trim().length === 0,
       evidence.repository);
     const swiftc = spawnSync('/usr/bin/xcrun', ['--find', 'swiftc'], { encoding: 'utf8' });
@@ -545,8 +580,11 @@ test('V10 R01 packaged release-provenance adapter validation — real temp Devel
         runtimePackageJson: packagedPackageJson.version, plist: plist?.CFBundleShortVersionString ?? null,
         cliLiteral: cliVersionLiteral,
       });
+    const manifestBranchIsActual = branchMatchesRun(manifest.source?.branch, actualBranch);
+    const tamperedManifestBranch = { ...manifest, source: { ...manifest.source, branch: `${actualBranch}-not-this-run` } };
+    const wrongManifestBranchRejected = branchMatchesRun(tamperedManifestBranch.source.branch, actualBranch) === false;
     evaluate('package',
-      'Development identity: channel development, app dev, bundle id dev, build 301, stagingOnly true, clean source',
+      'Development identity: channel development, app dev, bundle id dev, build 301, stagingOnly true, clean source declares the actual run branch and HEAD',
       manifest.channel === 'development'
         && manifest.appName === APP_NAME
         && manifest.bundleId === 'com.shall.controlcenter.dev'
@@ -554,8 +592,14 @@ test('V10 R01 packaged release-provenance adapter validation — real temp Devel
         && manifest.stagingOnly === true
         && manifest.source?.trackedDirty === false
         && manifest.source?.commit === headSha
-        && manifest.source?.branch === BRANCH,
-      { channel: manifest.channel, appName: manifest.appName, build: manifest.build, source: manifest.source });
+        && manifestBranchIsActual
+        && wrongManifestBranchRejected,
+      {
+        channel: manifest.channel, appName: manifest.appName, build: manifest.build,
+        source: manifest.source,
+        actualRun: { branch: actualBranch, headSha },
+        negativeControls: { wrongBranchRejected, wrongManifestBranchRejected, wrongWorktreeRejected },
+      });
     evaluate('package',
       'staged ad-hoc signing is honest: manifest/package-info ad-hoc, developerId=false, notarized=false, staging=true, codesignVerified=true',
       manifest.signing?.mode === 'ad-hoc'

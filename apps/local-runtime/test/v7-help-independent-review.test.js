@@ -762,6 +762,7 @@ try {
     if (richTrigSel) {
       out.sections.rich.contextual = await openContextFromTrigger(`[data-help-trigger="${richTrigSel}"]`);
       out.sections.rich.contextualHasPendingWiringClaim = /pending|still pending/i.test(out.sections.rich.contextual.answer || '');
+      out.sections.rich.contextualSaysHostWiringIsLive = /Host wiring is live/i.test(out.sections.rich.contextual.answer || '');
     }
   } catch (e) { out.sections.rich = { ...(out.sections.rich || {}), error: String(e && e.stack || e) }; }
 
@@ -938,10 +939,26 @@ try {
   assert.equal(out.sections.rich.toggle.before, 'true');
   assert.ok(out.sections.rich.toggle.after.pressed.includes('false'));
   assert.ok(out.sections.rich.toggle.after.stored.includes('shall.rich.views.v1'));
-  assert.ok(out.sections.rich.contextualHasPendingWiringClaim);
+  // W761-F8: v1.4.3+ replaced the old "host UI wiring is still pending"
+  // contextual wording with "Host wiring is live…". The live audit must now
+  // prove the stale claim is gone (and the live statement is present), not
+  // require the obsolete pending wording.
+  assert.equal(out.sections.rich.contextualHasPendingWiringClaim, false, 'rich contextual answer no longer claims host wiring is pending');
+  assert.equal(out.sections.rich.contextualSaysHostWiringIsLive, true, 'rich contextual answer states the host wiring is live');
   assert.equal(out.sections.steer.contextual.contextId, 'chat.steer');
   assert.deepEqual(out.sections.steer.dialogTriggersDisabled, ['chat.steer.disabled']);
   assert.equal(out.sections.restore.contextual.contextId, 'backup.restore');
   assert.equal(out.sections.settingsExtras.accountSecurityCard, true);
-  assert.deepEqual(out.sections.settingsExtras.accountSecurityTriggers, []);
+  // W761-F8: SW-614 wired the v1.4.3 account-security helpIds into the
+  // Settings card (the historical SW-607 audit snapshot predates that). The
+  // card must now carry the account-security contextual triggers, not [].
+  assert.deepEqual(
+    [...new Set(out.sections.settingsExtras.accountSecurityTriggers)].sort(),
+    [
+      'settings.account-security', 'settings.account-security.recent-auth',
+      'settings.account-security.grant-consent', 'settings.account-security.withdraw-consent',
+      'settings.account-security.revoke', 'settings.account-security.delete',
+    ].sort(),
+    'the account-security Settings card exposes the six SW-614 contextual help triggers',
+  );
 });

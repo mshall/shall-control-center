@@ -30,7 +30,15 @@ const baseline = allowlist.entries.filter((entry) => {
   const n = Number(entry.id.split('-')[1]);
   return n >= 356 && n <= 466;
 });
-const followUp = allowlist.entries.filter((entry) => Number(entry.id.split('-')[1]) >= 467);
+const followUp = allowlist.entries.filter((entry) => {
+  const n = Number(entry.id.split('-')[1]);
+  return n >= 467 && n <= 475;
+});
+const diskAuditFollowUp = allowlist.entries.filter((entry) => {
+  const n = Number(entry.id.split('-')[1]);
+  return n >= 476 && n <= 478;
+});
+const capabilityGapFollowUp = allowlist.entries.filter((entry) => Number(entry.id.split('-')[1]) >= 479);
 
 function lineAt(filePath, line) {
   return readFileSync(path.join(ROOT, filePath), 'utf8').split('\n')[line - 1] ?? '';
@@ -38,7 +46,7 @@ function lineAt(filePath, line) {
 
 test('compatibility-fixture entries are exact-path, reviewed and confined to test directories', () => {
   assert.equal(allowlist.schema, ALLOWLIST_SCHEMA);
-  assert.equal(compatibility.length, 155, 'reviewed test compatibility-fixture entries (153 original pass + 2 follow-up tests)');
+  assert.equal(compatibility.length, 156, 'reviewed test compatibility-fixture entries (155 reviewed + 1 W761 source-parser anchor)');
   assert.equal(new Set(compatibility.map((entry) => entry.id)).size, compatibility.length);
   for (const entry of compatibility) {
     assert.match(entry.path, TEST_PATH, entry.id);
@@ -56,7 +64,7 @@ test('compatibility-fixture entries are exact-path, reviewed and confined to tes
 });
 
 test('compatibility-fixture ids are contiguous BG-201..BG-355 and sorted by exact path', () => {
-  assert.equal(compatibilityBlock.length, compatibility.length);
+  assert.equal(compatibilityBlock.length, 155);
   assert.deepEqual(compatibilityBlock.map((entry) => entry.id), compatibilityBlock.map((_, index) => `BG-${String(index + 201)}`));
   assert.deepEqual(
     compatibilityBlock.map((entry) => entry.path),
@@ -192,6 +200,97 @@ test('the follow-up steer allowlist block is exact-path, reviewed, contiguous BG
   for (const entry of followUp) {
     assert.ok(!TEST_PATH.test(entry.path), `${entry.id} is a non-test entry`);
     assert.ok(['migration', 'historical-evidence'].includes(entry.category), entry.id);
+    assert.equal(entry.owner, 'Lead', entry.id);
+    assert.equal(entry.variant, undefined, entry.id);
+    assert.equal(entry.expires, undefined, entry.id);
+    assert.match(entry.risk, /^low\b/i, entry.id);
+    assert.ok(!/[*?[\]{}]/.test(entry.path), entry.id);
+    assert.ok(!entry.path.endsWith('/') && !entry.path.includes('..'), entry.id);
+    for (const field of ['reason', 'risk', 'migrationStrategy', 'reviewCondition']) {
+      assert.ok(typeof entry[field] === 'string' && entry[field].trim().length >= 8, `${entry.id}.${field}`);
+    }
+    const findings = report.findings.filter((finding) => finding.path === entry.path);
+    assert.ok(findings.length > 0, `${entry.id} has no finding: ${entry.path}`);
+    assert.ok(
+      findings.every((finding) => finding.allowlisted && finding.allowlistId === entry.id),
+      `${entry.id}: ${entry.path}`,
+    );
+  }
+});
+
+
+test('the disk-pressure audit allowlist block is exact-path, reviewed, contiguous BG-476..BG-478 and fully matched', () => {
+  const { report } = evaluateGuard({ root: ROOT });
+  const secondHistorical = diskAuditFollowUp.filter((entry) => entry.category === 'historical-evidence');
+  const secondCompatibility = diskAuditFollowUp.filter((entry) => entry.category === 'compatibility-fixture');
+  assert.equal(diskAuditFollowUp.length, 3);
+  assert.equal(secondHistorical.length, 2);
+  assert.equal(secondCompatibility.length, 1);
+  assert.deepEqual(diskAuditFollowUp.map((entry) => entry.id), diskAuditFollowUp.map((_, index) => `BG-${String(476 + index)}`));
+  assert.deepEqual(
+    diskAuditFollowUp.map((entry) => entry.path),
+    [...diskAuditFollowUp.map((entry) => entry.path)].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)),
+  );
+  assert.deepEqual(diskAuditFollowUp.map((entry) => entry.path), [
+    'apps/local-runtime/test/v10-w761-owner-only-load-gating.test.js',
+    'docs/implementation/DISK_PRESSURE_AUDIT_2026-12-25.md',
+    'reports/evidence/disk-pressure-audit-2026-12-25.json',
+  ]);
+  assert.deepEqual(
+    secondCompatibility.map((entry) => entry.path),
+    ['apps/local-runtime/test/v10-w761-owner-only-load-gating.test.js'],
+  );
+  for (const entry of secondHistorical) {
+    assert.ok(
+      entry.path.startsWith('docs/implementation/') || entry.path.startsWith('reports/'),
+      entry.id,
+    );
+  }
+  for (const entry of diskAuditFollowUp) {
+    assert.ok(['migration', 'historical-evidence', 'compatibility-fixture'].includes(entry.category), entry.id);
+    assert.equal(entry.owner, 'Lead', entry.id);
+    assert.equal(entry.variant, undefined, entry.id);
+    assert.equal(entry.expires, undefined, entry.id);
+    assert.match(entry.risk, /^low\b/i, entry.id);
+    assert.ok(!/[*?[\]{}]/.test(entry.path), entry.id);
+    assert.ok(!entry.path.endsWith('/') && !entry.path.includes('..'), entry.id);
+    for (const field of ['reason', 'risk', 'migrationStrategy', 'reviewCondition']) {
+      assert.ok(typeof entry[field] === 'string' && entry[field].trim().length >= 8, `${entry.id}.${field}`);
+    }
+    const findings = report.findings.filter((finding) => finding.path === entry.path);
+    assert.ok(findings.length > 0, `${entry.id} has no finding: ${entry.path}`);
+    assert.ok(
+      findings.every((finding) => finding.allowlisted && finding.allowlistId === entry.id),
+      `${entry.id}: ${entry.path}`,
+    );
+  }
+});
+
+
+test('the capability-gap audit allowlist block is exact-path, reviewed, contiguous BG-479..BG-485 and fully matched', () => {
+  const { report } = evaluateGuard({ root: ROOT });
+  assert.equal(capabilityGapFollowUp.length, 7);
+  assert.ok(capabilityGapFollowUp.every((entry) => entry.category === 'historical-evidence'));
+  assert.deepEqual(capabilityGapFollowUp.map((entry) => entry.id), capabilityGapFollowUp.map((_, index) => `BG-${String(479 + index)}`));
+  assert.deepEqual(
+    capabilityGapFollowUp.map((entry) => entry.path),
+    [...capabilityGapFollowUp.map((entry) => entry.path)].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)),
+  );
+  assert.deepEqual(capabilityGapFollowUp.map((entry) => entry.path), [
+    'docs/implementation/capability-gap-2026-12-25/B-governance-foundations.json',
+    'docs/implementation/capability-gap-2026-12-25/B-governance-foundations.md',
+    'docs/implementation/capability-gap-2026-12-25/C-compute-git-platform.json',
+    'docs/implementation/capability-gap-2026-12-25/C-compute-git-platform.md',
+    'docs/implementation/capability-gap-2026-12-25/D-experience-brand.json',
+    'docs/implementation/capability-gap-2026-12-25/D-experience-brand.md',
+    'docs/implementation/capability-gap-2026-12-25/E-ecosystem.json',
+  ]);
+  assert.deepEqual(
+    capabilityGapFollowUp.map((entry) => report.findings.filter((finding) => finding.path === entry.path).length),
+    [8, 8, 3, 3, 7, 6, 1],
+  );
+  for (const entry of capabilityGapFollowUp) {
+    assert.ok(!TEST_PATH.test(entry.path), `${entry.id} is a non-test entry`);
     assert.equal(entry.owner, 'Lead', entry.id);
     assert.equal(entry.variant, undefined, entry.id);
     assert.equal(entry.expires, undefined, entry.id);

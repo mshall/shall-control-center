@@ -1,0 +1,1101 @@
+{
+  "schema": "shall.capabilityGap.cluster.v1",
+  "cluster": "D",
+  "title": "Cluster D — Mission Control, Unified Experience, Game Studio, Brand & Design System, Documentation & Help",
+  "directive": "Founder MASTER DIRECTIVE — Phase Zero P0 Capability Gap Analysis",
+  "asOf": "2026-12-25T16:37:17Z",
+  "asOfLocal": "2026-12-25 20:37 GST",
+  "treeId": "tree-5b69afa374319480",
+  "readOnly": true,
+  "localOnly": true,
+  "worktree": ".worktrees/worker-770-gap-d",
+  "branch": "swarm/gap-d-experience-brand",
+  "head": "c6b887321a2b028ccdc5d95cddb178f881e04081",
+  "verifiedWorktree": "/Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-770-gap-d",
+  "stateScale": {
+    "1": "implemented + integrated + tested + operationally verified",
+    "2": "implemented + tested but not operationally verified",
+    "3": "implemented but not fully integrated",
+    "4": "partially implemented",
+    "5": "implemented but architecturally inadequate",
+    "6": "implemented with critical defects",
+    "7": "implemented but unavailable in installed application",
+    "8": "planned but not implemented",
+    "9": "missing entirely",
+    "10": "blocked by genuine external dependency",
+    "11": "intentionally deferred",
+    "12": "deprecated / redundant"
+  },
+  "headline": "All five Cluster D capabilities exist in code; none is fully implemented+integrated+tested+operationally verified at HEAD. HEAD has no green L4 (last green 6287effa, 20 commits earlier), 7 tests fail on stale v3-client pins, the blocking brand guard exits 1 (19 unallowed in 3 files), the Help release gate is RED (0/18 human reviews), and live Vanthor design-token conformance cannot pass (hardcoded author branch + pre-Vanthor palette). The dedicated Approvals view is real and passes a fresh live Chromium run at HEAD, but has no V6.5 unified-sidebar entry.",
+  "summary": {
+    "capabilities": 5,
+    "byState": {
+      "3": 3,
+      "4": 2
+    },
+    "localTests": {
+      "tests": 692,
+      "pass": 667,
+      "fail": 7,
+      "skip": 18,
+      "files": 88
+    },
+    "gates": {
+      "brandGuardExit": 1,
+      "helpGateExit": 1,
+      "designTokenLive": "fail",
+      "agentActionsNone": true
+    }
+  },
+  "verifiedMetrics": {
+    "v3Client": {
+      "lines": 35363,
+      "bytes": 2973482,
+      "sha256": "7e6430b4f5cb7eda86e4155db3d7a1c9958e6a6f3ebdc26fa5afc705b19e051a"
+    },
+    "appJs": {
+      "lines": 16374,
+      "bytes": 1015407,
+      "sha256": "4cf7faef504f6650d8ddd09418822bc3f673d8f8a62a3e7d7cf6f887fe1986f4"
+    },
+    "v3StyleCss": {
+      "lines": 2512,
+      "bytes": 205083,
+      "sha256": "b4a40f9859bde3ca24c2e94cb613a937a368186199bf25f87878c0dc8d4a466c"
+    },
+    "helpSource": {
+      "version": "1.4.6",
+      "bytes": 624421,
+      "sha256": "0258c2a914bdf58a02e901e68b3069e568ca211ffe961d13bb095198418cff7f",
+      "semanticHash": "d6a558770c9cfb938c91cb6249436e29933f7ad33469ec823da8b3a21297f204"
+    },
+    "viewMetaViews": 49,
+    "navItems": 34,
+    "sidebarViewIds": 23,
+    "viewsWithoutSidebarEntry": [
+      "home",
+      "approvals",
+      "intelligence",
+      "missions",
+      "reality",
+      "autopilot",
+      "handoffs",
+      "memory",
+      "specs",
+      "graph",
+      "challenger",
+      "templates",
+      "modelevolution",
+      "variants",
+      "synthetic",
+      "outcomes",
+      "market",
+      "design",
+      "previews",
+      "compute",
+      "commercial",
+      "objectives",
+      "verify",
+      "traceability",
+      "remote",
+      "settings"
+    ],
+    "gameStudioRoutes": {
+      "registrations": 39,
+      "distinctTemplates": 34
+    },
+    "brandAssets": 129
+  },
+  "gates": [
+    {
+      "name": "legacy-brand guard (blocking L0)",
+      "command": "node scripts/branding/check-legacy-branding.mjs --json",
+      "exit": 1,
+      "findings": 3970,
+      "allowlisted": 3951,
+      "unallowed": 19,
+      "unallowedFiles": [
+        "apps/local-runtime/test/v10-w761-owner-only-load-gating.test.js",
+        "docs/implementation/DISK_PRESSURE_AUDIT_2026-12-25.md",
+        "reports/evidence/disk-pressure-audit-2026-12-25.json"
+      ],
+      "allowlistEntries": 475,
+      "allowlistErrors": 0,
+      "filesScanned": 2613,
+      "filesListed": 3705
+    },
+    {
+      "name": "Help coverage gate (default strict release)",
+      "command": "node scripts/check-help-coverage.mjs",
+      "exit": 1,
+      "failures": 38,
+      "warnings": 20,
+      "coverageOk": false,
+      "reviewReady": false,
+      "criticalUnreviewed": 18,
+      "structuralBlockers": 0,
+      "screens": "27/27",
+      "actions": "80/80",
+      "missingTranslations": 0,
+      "qualityFindings": 37,
+      "independentReview": "0/18",
+      "benchmark": "262 queries top1 100.0% top3 100.0% critical-top1 30/30 reviewed:false",
+      "staticExport": "PASS 2 pages 3 files 0 failures 20 warnings"
+    },
+    {
+      "name": "Help human review progress",
+      "command": "node scripts/help-review.mjs progress --json",
+      "criticalPending": 18,
+      "criticalApproved": 0,
+      "allPending": 30,
+      "allCriticalApproved": false,
+      "helpGateReady": false
+    },
+    {
+      "name": "live design-token conformance (forced)",
+      "command": "SHALL_V10_P101_DESIGN_TOKEN_CONFORMANCE=1 node --test apps/local-runtime/test/v10-p101-design-token-conformance.test.js",
+      "passed": false,
+      "reason": "branch assertion line 738 expects swarm/v10-p101-token-css-integration, actual swarm/gap-d-experience-brand",
+      "tempBypassResult": "fails negative control real body background is recognised: DESIGN_TOKENS.colors.light.bg #f5f1e9 vs runtime #F4F3EF",
+      "tempBypassTracked": false
+    }
+  ],
+  "capabilities": [
+    {
+      "id": 26,
+      "name": "Vanthor Mission Control",
+      "scope": "executive overview, project ops, agent ops, compute ops, decision centre, real-time, accessibility, mobile",
+      "purpose": "One owner-facing executive snapshot over verified progress, blockers, spend, next action and pending owner decisions; morning report; deterministic notification plan; explicit Night Shift control; a single decision centre reachable from the same truth the rest of the app uses.",
+      "state": 3,
+      "stateLabel": "implemented but not fully integrated",
+      "stateRationale": "Pure domain, owner-only routes, a 1,102-line Settings card, the dedicated Approvals view and S-01 grid-approval hooks are implemented and tested (121 local pass, fresh HEAD live Chromium pass for both Mission Control and Approvals). Not state 1: Approvals has no V6.5 unified-sidebar entry; Mission Control is only a Settings card; notification plan has no UI consumer, delivery or persistence; Mission Control is not real-time; no installed-app evidence at HEAD.",
+      "priority": "P1",
+      "complexity": "L",
+      "effortRange": "L — 3–6 engineer-days (estimate)",
+      "owner": "Mission Control / Approvals (Owner Experience); Lead is integrator/merge owner",
+      "ownerArea": "Mission Control / Approvals (Owner Experience)",
+      "targetMilestoneWave": "V7.1 owner-experience closure — W-D1 (gate/pin sub-tasks W-D0)",
+      "moduleRepo": "ShallControlCenter monorepo — @shall/shall-product (pure domain) + @shall/local-runtime (HTTP + UI); no new package",
+      "sourceFiles": [
+        "packages/shall-product/src/missionControl.js (2,141 lines; buildMissionControl L1604, buildMorningReport L1680, buildNotificationPlan L1942, redactMissionControlText L220)",
+        "packages/shall-product/src/missionControlNotificationPlan.js (333 lines)",
+        "apps/local-runtime/src/missionControlRoutes.js (73 lines)",
+        "apps/local-runtime/src/missionControlUseCases.js (552 lines)",
+        "apps/local-runtime/src/missionControlRepository.js (46 lines)",
+        "apps/local-runtime/src/missionControlPresenter.js (47 lines)",
+        "apps/local-runtime/src/missionControlNotificationPlanRoutes.js (234 lines)",
+        "apps/local-runtime/src/v3-client.js: V7 Mission block L24174-25275 (~1,102 lines); renderApprovalsView L7608; APPROVALS_POLL_MS=15000 L6982; polling L7712-7730; approvals VIEW_META L135; NAV approvals L575; SETTINGS_V7_MISSION_SEARCH L14938",
+        "tests: missionControl.test.js, missionControlNotificationPlan.test.js, v7-mission-notification-plan.test.js, v7-mission-ui.test.js, v7-p002-mission-extraction.test.js, s01-grid-ui.test.js, v7-approvals-ui.test.js, s02-approval-panel-ui.test.js, v7-approvals.test.js, v7-schedule-grid-approval.test.js, v7-schedule-run-now-approval.test.js, v7-nightshift-execution.test.js"
+      ],
+      "dependencies": [
+        "missionControl* pure modules",
+        "goals, criteria/steps, goal events/evidence, approvals tables",
+        "v7Orchestration.missionControl() and .morningReport()",
+        "ApprovalService via missionControlUseCases",
+        "S-01 schedule approval-request/approve/revoke + schedule history",
+        "Night Shift ledger/executor",
+        "central auth gate",
+        "settingsRegistry and settings search",
+        "sidebarModel (currently has no Approvals dependency)"
+      ],
+      "integrationPoints": [
+        "GET /api/v1/v7/mission-control",
+        "GET /api/v1/v7/morning-report",
+        "GET /api/v1/v7/notification-plan (GET only; strict query allow-list; no UI consumer)",
+        "GET /api/v1/approvals",
+        "POST /api/v1/approvals",
+        "POST /api/v1/approvals/:id/decide",
+        "POST /api/v1/schedules/:id/approval-request and /approval-revoke (S-01)",
+        "Settings -> V7 Mission Control card (data-settings-card=\"v7-mission\", data-v7-mission-nav)",
+        "dedicated view=approvals in VIEW_META and legacy NAV; Action Required links; Mission Control link; command palette",
+        "NOT in sidebarModel.js / SIDEBAR_VIEW_IDS (zero approvals occurrences)"
+      ],
+      "measuredTestCoverage": {
+        "summary": "121 pass / 0 fail across 12 files at HEAD (scoped, executed cases; no coverage-instrumentation percentage exists).",
+        "groups": [
+          {
+            "files": "missionControl.test.js + missionControlNotificationPlan.test.js",
+            "tests": 34,
+            "pass": 34
+          },
+          {
+            "files": "v7-mission-notification-plan.test.js",
+            "tests": 2,
+            "pass": 2
+          },
+          {
+            "files": "v7-mission-ui.test.js + v7-p002-mission-extraction.test.js + s01-grid-ui.test.js + v7-approvals-ui.test.js",
+            "tests": 30,
+            "pass": 30
+          },
+          {
+            "files": "s02-approval-panel-ui.test.js",
+            "tests": 12,
+            "pass": 12
+          },
+          {
+            "files": "v7-approvals.test.js + v7-schedule-grid-approval.test.js + v7-schedule-run-now-approval.test.js",
+            "tests": 31,
+            "pass": 31
+          },
+          {
+            "files": "v7-nightshift-execution.test.js",
+            "tests": 12,
+            "pass": 12
+          }
+        ],
+        "freshLiveAtHead": [
+          "v7-mission-ui-live-e2e.test.js: 1 pass, 15 checks, 7 screenshots (temp runtime, loopback IdP, synthetic data; output under /tmp)",
+          "s02-approvals-live-e2e.test.js: 1 pass, 17 check groups, 16 screenshots, evidence ok:true, gitHead c6b88732... (temp runtime, loopback IdP; output under /tmp)"
+        ]
+      },
+      "runtimeEvidence": [
+        "Fresh temp-runtime Chromium at HEAD for Mission Control and Approvals (this audit)",
+        "reports/evidence/v7-mission-ui-live-e2e.json: ok true, 15 checks, 7 screenshots, 2026-12-22",
+        "reports/evidence/v7-approvals-ui-live-e2e.json: ok true, 9 checks, 4 screenshots, 2026-12-22",
+        "reports/evidence/s02-approvals-live-e2e-2026-12-25.json: ok true, 17 groups, 16 screenshots, gitHead 676ea6d4",
+        "Installed app: vanthor-live-deployment-2026-12-25 is at 4d19bb5f, Code view only; no Mission Control/Approvals screenshot; CP-358 last L4/deploy 6287effa; HEAD is 20 commits later"
+      ],
+      "securityImplications": [
+        "Owner-only central auth gate (401 signed-out / 403 non-owner); service bound to bootstrap owner; actor derived server-side; body actor/tenant ignored",
+        "Decision requires server-side digest/expiry/finality/binding; canDecide is a display hint only",
+        "Redaction of secrets/patient-shaped text/emails in pure module and at render/search boundary; S-02 limit: raw decorated context is sent to client and stored before render-time redaction",
+        "Notification plan reads owner-scoped snapshot only; out-of-scope/denied candidates never enter; sends/writes/persists nothing",
+        "Approvals polling is visibility-aware 15 s timer, cleared on hidden/pagehide/leave view",
+        "Night Shift decisions go only to its ledger"
+      ],
+      "knownDefects": [
+        "approvals missing from sidebarModel.js; ensureSidebarUi() deletes legacy #v3-nav (v3-client.js:2736-2745) -> dedicated view has no sidebar destination and zero active state",
+        "Stale v3-client pins after S-02/S-01/W761 edits cause 5 Help + 2 QA01 test failures (cross-cutting)",
+        "Mission Control has no timer/real-time refresh (on-demand only)",
+        "Consumed approvals keep table status approved; S-01 UI infers consumption from schedule history read",
+        "Missing API fields (risk/environment/external target/requested permission) show not recorded; revoked is not an API status"
+      ],
+      "missingFunctionality": [
+        "real-time/push Mission Control",
+        "persistent notification delivery, quiet-hours state and UI consumer for /api/v1/v7/notification-plan",
+        "first-class Mission Control destination in unified IA",
+        "combined agent-ops/compute-ops executive surface",
+        "consumed/revoked state in the approvals list instead of history probing"
+      ],
+      "duplicationRisks": [
+        "Four approval-facing surfaces: Action Required inbox, legacy v7-approvals-ui inbox block, dedicated Approvals view, read-only Mission Control runtime approvals + Night Shift ledger; one canonical Approvals view should own decisions while others link"
+      ],
+      "bottlenecks": [
+        "One 35,363-line / 2.97 MB v3-client.js; each UI edit invalidates hash pins in >=6 test files (current break)",
+        "app.js 16,374-line assertion budget; settings/search + views coupled in the same file",
+        "Night Shift real-DB tests take seconds each; full L4 historically ~700 s"
+      ],
+      "remediation": [
+        "Add Approvals and Mission Control to sidebarModel.js (work or Governance group), SIDEBAR_VIEW_IDS and tests with exactly one active entry",
+        "Surface notification-plan read-only in Mission Control with no-send/no-persist copy + tests, or record it as API-only",
+        "Add a real-time refresh decision (visibility-aware poll) or state plainly it is manual",
+        "Expose consumed/revoked/consumedAt in list payload or record a single status truth",
+        "Refresh pins, rerun affected suites + L4 at HEAD, deploy and capture installed-app screenshots"
+      ],
+      "acceptanceCriteria": [
+        "Approvals and Mission Control appear as named destinations in the V6.5 unified sidebar; exactly one active entry via createSidebarModel",
+        "existing 121 tests + new sidebar tests pass",
+        "fresh Mission/Approvals live Chromium at HEAD pass",
+        "notification plan either rendered/tested or explicitly API-only in the register",
+        "no new client-side authority",
+        "local L4 green at the delivered SHA and installed-app screenshot of Approvals"
+      ],
+      "requiredValidation": [
+        "node --test the 12 mission/approval files + sidebar model/UI tests",
+        "fresh SHALL_V7_MISSION_UI_E2E=1 and SHALL_S02_APPROVALS_LIVE_E2E=1 temp-output runs",
+        "light/dark + 390px checks (in suites)",
+        "node scripts/secret-scan.mjs",
+        "batched local L4 at HEAD",
+        "R01 refresh",
+        "guarded Dev deploy + health/title/sourceCommit check + screenshot"
+      ],
+      "externalBlockers": [
+        "None for code closure",
+        "Installed-app screenshot/operational acceptance needs the Lead deploy window and unlocked desktop",
+        "Owner/product acceptance of sidebar placement is a decision, not a technical blocker"
+      ]
+    },
+    {
+      "id": 28,
+      "name": "Unified Desktop / Mobile / Web / CLI experience",
+      "scope": "existing UI surfaces, nav, search, palette, keyboard, queue, Goals, Code, Game Studio, Devices, Plugins, Marketplace, Settings, Help; remote PWA; CLI; gaps and broken tests",
+      "purpose": "One coherent Vanthor experience across the macOS desktop host, browser /v3, paired-phone remote PWA and CLI: shared state/route model, discoverable navigation, global search/command palette, keyboard, queue, Goals, Code, Game Studio, Devices, Plugins, Marketplace, Settings, Help, accessible at phone width.",
+      "state": 3,
+      "stateLabel": "implemented but not fully integrated",
+      "stateRationale": "Surfaces are real and locally tested (188 audit tests; sidebar/queue/goals/remote/CLI/help wired). But the V6.5 unified sidebar covers 23 of 49 VIEW_META views (no approvals/home/settings/remote/compute/missions...); the 983-line universal search adapter is imported by no runtime file; the 1,615-line shortcut registry is served but loaded by neither shell nor client; CLI is operational only; browser opt-in lane has unresolved failures with no post-fix rerun; 7 tests fail on stale pins.",
+      "priority": "P1",
+      "complexity": "XL",
+      "effortRange": "XL — 8–15 engineer-days for P1 integration closure (estimate)",
+      "owner": "Experience & UI platform (Lead integrator)",
+      "ownerArea": "Experience & UI platform",
+      "targetMilestoneWave": "W-D0 pin/lane closure -> W-D1 unified IA/search/shortcut integration",
+      "moduleRepo": "ShallControlCenter monorepo — @shall/local-runtime UI shell + pure route/sidebar/search/shortcut models; remote-mobile PWA assets; CLI bin; @shall/shall-product Help stack",
+      "sourceFiles": [
+        "apps/local-runtime/src/v3-client.js (35,363 lines / 2,973,482 B / sha256 7e6430b4...; VIEW_META L114-163 49 views; NAV L569-604 34 items; ensureSidebarUi L2729-2750; renderSidebarModel L3029; loadCurrentView L4245; buildPaletteItems L31730; Approvals view L7608; polling L6982/7712-7730)",
+        "apps/local-runtime/src/v3-shell.js (242), shell.js (2,791), v3-style.css (2,512 lines / 205,083 B)",
+        "apps/local-runtime/src/sidebarModel.js (1,431; SIDEBAR_VIEW_IDS L145; modes L96, work L106, tools L114)",
+        "apps/local-runtime/src/experienceRoute.js (1,192; EXPERIENCES L15 = chat/code/game/marketplace)",
+        "apps/local-runtime/src/settingsRegistry.js (1,973)",
+        "apps/local-runtime/src/universalSearchAdapter.js (983; zero production importers)",
+        "apps/local-runtime/src/shortcuts.js (1,615; served only, zero client/shell references)",
+        "apps/local-runtime/src/remoteMobile.js (770) + remote-mobile/{index.html 11,217 B, app.js 40,771 B, style.css 8,776 B, manifest.webmanifest 933 B, sw.js 1,827 B}",
+        "scripts/shall.mjs (2,534) + apps/local-runtime/bin/vanthor.mjs (26)",
+        "apps/local-runtime/src/helpRuntime.js (924), helpPackagedProvenance.js (226)",
+        "tests: 22 experience files (7+14+1) listed in the report verification log"
+      ],
+      "dependencies": [
+        "experienceRoute + sidebarModel pure route/IA",
+        "workspaceTree* (V7-A1-06 adapts/hides sidebar groups)",
+        "central auth gate",
+        "settingsRegistry",
+        "Help runtime/UI controller",
+        "remoteMobile + paired-device auth",
+        "v7 state from /api/v1/*",
+        "macOS native host packaging",
+        "CLI launch metadata/PID files"
+      ],
+      "integrationPoints": [
+        "loadCurrentView dispatches all VIEW_META views",
+        "ensureSidebarUi removes legacy #v3-primary-tabs, #v3-new-chat, #v3-search-open, #v3-nav, #v3-projects, #v3-conversations when model available (v3-client.js:2736-2745) and hides #v3-bottom",
+        "sidebar emits 23 views: 4 modes + 5 work + 5 tools + 9 mode views",
+        "palette is a local label filter over NAV (34 entries) + workspaces + projects + conversations, capped 18",
+        "shortcuts.js served at /v3/shortcuts.js (app.js:16144), allowlisted app.js:1417; no import/reference in v3-client.js, v3-shell.js or shell.js",
+        "GET /manifest.webmanifest (app.js:16184, Vanthor icons); remote manifest/SW app.js:16160-16161; remote page /remote/",
+        "CLI 8 commands: status, start, stop, restart, doctor, logs, migrate-data, help",
+        "no top-level devices view in VIEW_META (trusted devices in Settings ~v3-client.js:11290; Remote Control is view remote)"
+      ],
+      "measuredTestCoverage": {
+        "summary": "188 tests / 187 pass / 1 skip / 0 fail across 22 files at HEAD (scoped, executed cases; no coverage percentage). Does NOT include 7 stale-pin failures counted cross-cutting under Help/QA01.",
+        "groups": [
+          {
+            "files": "v62-experience-route, v62-shortcuts, v65-sidebar-model, v65-sidebar-ui, v65-queue-goals-ui, v7-p108-universal-search-adapter, v701-sidebar-roving-scope (7)",
+            "tests": 107,
+            "pass": 107
+          },
+          {
+            "files": "v62-prompt-queue, v65-queue-recovery, v65-goals-lifecycle, v65-goals-queue-api, v7-mobile-commands, v7-mobile-transport, v7-mobile-remote-negative-validation, v7-remote-ui, v7-remote-wiring, ops-cli, vanthor-data-cli, v10-ux-mobile-polish, v7-p002-queue-goals-characterization, v7-p002-queue-goals-extraction (14)",
+            "tests": 79,
+            "pass": 78,
+            "skip": 1
+          },
+          {
+            "files": "v10-w761-owner-only-load-gating (W761-F2/F3)",
+            "tests": 2,
+            "pass": 2
+          }
+        ],
+        "browserOptInLaneAt676ea6d4": {
+          "targets": 94,
+          "files": 81,
+          "pass": 63,
+          "fail": 31,
+          "buckets": {
+            "productBug": 8,
+            "suspectedProduct": 2,
+            "staleTest": 18,
+            "branchIdentityHarnessGate": 1,
+            "unresolvedHelpUI": 2
+          },
+          "postFixRerun": "none",
+          "fixCommitsAfterLane": [
+            "d4a8fe13",
+            "2e3832fb",
+            "c6b88732",
+            "84876e57"
+          ]
+        }
+      },
+      "runtimeEvidence": [
+        "reports/evidence/vanthor-live-deployment-2026-12-25/README.md + running-vanthor-dev-code-4d19bb5f.png: actual running Vanthor Dev (Code view, unified sidebar modes/work, Code tiles) at 4d19bb5f; Dock icon + About dialog; not at HEAD",
+        "CP-358: last L4/deploy code 6287effa (6,184 tests / 6,014 pass / 0 fail / 170 skip / 707,677 ms); HEAD 20 commits later",
+        "reports/evidence/v7-mobile-transport-live-e2e.json ok true / 15 checks; v7-mobile-commands-live-e2e.json ok true",
+        "v6-pwa-installability-qa-2026-12-21.json predates Vanthor rebrand (manifest name Shall Control Center, /assets/brand icons) — not a current-brand verification",
+        "reports/evidence/browser-optin-skipped-lane-2026-12-25.json at base 676ea6d4 before W761 fixes"
+      ],
+      "securityImplications": [
+        "W761-F2/F3 fixed and tested: legacy/local/pending/non-owner sends zero owner-only account-security/workspace-tree requests",
+        "Client visibility is never authority; server routes still gate",
+        "Palette/search use only already-loaded authorized data (no server search endpoint); adapter lookup must pass viewer/workspace scope + redaction (tested but unwired)",
+        "Remote PWA service worker caches only static /remote/ shell, never /api/* (no stale receipt); paired session required",
+        "CLI loopback-only, refuses non-loopback hosts, verifies PID+command before signalling, never dumps env, migrate-data explicit opt-in",
+        "No new network/credential paths in tested UI models"
+      ],
+      "knownDefects": [
+        "7 tests fail at HEAD on stale v3-client pins (6 files) -> no green L4; last L4 6287effa",
+        "W761 lane fix commits landed after it: F1-F3 d4a8fe13 (contrast + owner-only gating), F4 candidate c6b88732 (richPatch duplicate assistant node), F5 test TTL 84876e57; none rerun in the lane. F6-F12 (18 stale test + 1 branch hardcode) and F13 (2 Help UI timeouts) have no recorded fix or rerun; 21 of 31 failures unverified",
+        "26 of 49 VIEW_META views have no unified-sidebar entry: home, approvals, intelligence, missions, reality, autopilot, handoffs, memory, specs, graph, challenger, templates, modelevolution, variants, synthetic, outcomes, market, design, previews, compute, commercial, objectives, verify, traceability, remote, settings -> sidebarModel.activeCount = 0 for these routes",
+        "universalSearchAdapter.js has zero production importers; no /api/v1/search route exists",
+        "shortcuts.js has zero references from client/shell (served static only)",
+        "PWA installability evidence is pre-rebrand",
+        "Legacy NAV (34) and sidebarModel (23) are divergent IA lists"
+      ],
+      "missingFunctionality": [
+        "cross-source global search",
+        "user-rebindable shortcut registry wiring",
+        "desktop-native parity beyond the macOS host",
+        "CLI commands for Goals/Queue/search/approvals (ops-only CLI)",
+        "top-level Devices destination",
+        "Windows/Linux native qualification",
+        "installed-app evidence at HEAD",
+        "mobile hardware validation (Chromium viewport emulation only)"
+      ],
+      "duplicationRisks": [
+        "Two IA registries (NAV in v3-client.js vs sidebarModel.js); two search implementations (local palette filter vs tested universal adapter); two shortcut systems (inline key handlers vs tested command registry)",
+        "route allow-list strings repeated in app.js; two web manifests with shared icon mapping; consolidate or delete dead code, do not just wire blindly"
+      ],
+      "bottlenecks": [
+        "35,363-line / 2.97 MB single-file client and 16,374-line app.js",
+        "any edit to v3-client.js invalidates hash pins in >=6 tests (current 7-test break)",
+        "94-target opt-in browser lane (~18 min serial per prior report) and ~10-12 min L4",
+        "no bundler/component boundary"
+      ],
+      "remediation": [
+        "Fix pins + rerun W761 lane to close 21 remaining target failures (update stale expectations, remove branch hardcode)",
+        "Extend sidebarModel.js to cover every user-facing destination (at least Approvals, Home, Settings, Remote, Compute, Missions); derive legacy NAV and model from one list; active-state tests",
+        "Decide and wire universalSearchAdapter + /api/v1/search + palette results, or mark deferred and remove duplicate-surface risk; same for shortcuts.js",
+        "Refresh PWA installability evidence under Vanthor; add installed-app screenshot at HEAD",
+        "Record CLI parity gap explicitly; do not claim CLI parity"
+      ],
+      "acceptanceCriteria": [
+        "All 49 views reachable with a truthful active state from unified sidebar (or recorded exclusion list); Approvals/Home/Settings not dead-end",
+        "universal search wired via scoped API with redaction tests OR explicitly deferred",
+        "shortcut registry loaded or removed from claim",
+        "W761 browser lane rerun at HEAD with every remaining failure classified",
+        "0 failing tests in scoped suites; L4 green; installed-app screenshot at HEAD"
+      ],
+      "requiredValidation": [
+        "Re-run the 22 scoped experience files, v10-w761-*, browser opt-in lane (94 targets) at HEAD, L4, secret scan, R01 refresh, Dev deploy + health/sourceCommit + screenshot, mobile 390 + keyboard/a11y checks"
+      ],
+      "externalBlockers": [
+        "Physical mobile/Windows hardware and native screen-reader/human acceptance unavailable",
+        "Windows build network evidence missing",
+        "Code/test/integration fixes have no external blocker"
+      ]
+    },
+    {
+      "id": 29,
+      "name": "Game Studio & Creative Intelligence",
+      "scope": "actual modules, UI, API, parity with common engines vs separate island",
+      "purpose": "Turn a concept into a game project: GDD authority, original local creative assets (characters/worlds/animation/audio/cinematic), engine registry/detection, real Godot project scaffold/reference/export, checkpointed build jobs, playable slices, workforce planning, sandbox-only monetization — without paid providers or external asset downloads.",
+      "state": 4,
+      "stateLabel": "partially implemented",
+      "stateRationale": "Real top-level mode with 6 subviews and working Godot 4.8 reference pipeline (real headless pass at HEAD; prior web QA 20/20 and 44/44); projects/GDD/assets/builds/play/workforce/monetization with 39 route registrations. But engine parity is Godot-only (Unity/Unreal detection-only, automationVerified:false), only 2 local procedural creative providers are connected, build targets limited (web_reference, ios_simulator, godot_web), workforce/roles are planning metadata only, and there is no dedicated Game UI test file.",
+      "priority": "P2",
+      "complexity": "XL for engine parity; L for current Godot closure",
+      "effortRange": "6–12 engineer-days for P1 closure (estimate); XL for Unity/Unreal automation",
+      "owner": "Game Studio / Creative Engineering",
+      "ownerArea": "Game Studio / Creative Engineering",
+      "targetMilestoneWave": "W-D2 (UI tests and copy W-D1)",
+      "moduleRepo": "ShallControlCenter monorepo — @shall/shall-product (gameStudio, gameBuilds, six Godot reference modules) + @shall/local-runtime (39 route registrations, game subview UI) + game/reference sample game",
+      "sourceFiles": [
+        "packages/shall-product/src/gameStudio.js (433 lines; GAME_ENGINES L24; engine detection L56-74; Godot project/reference/export L175-249; importCreativeAsset L335; creative providers ~L24-40; workforce L414-431)",
+        "packages/shall-product/src/gameBuilds.js (88; GAME_BUILD_TARGETS web_reference/ios_simulator/godot_web)",
+        "packages/shall-product/src/godotReference.js (875), godotReferenceQuery.js (261), godotReferenceExternalVerify.js (143), godotReferenceWorld.js (349), godotReferenceQueryFixtures.js (53)",
+        "migrations 0047_v6_game_studio.sql, 0049_v6_game_production.sql, 0052_v6_game_monetization.sql, 0053_v6_game_build_jobs.sql, 0054_v6_game_play_defaults.sql, 0056_v6_game_workforce.sql",
+        "apps/local-runtime/src/app.js L13365-13430 (39 route registrations / 34 distinct path templates)",
+        "apps/local-runtime/src/v3-client.js: loadGameStudio L3889, creative studios L3970-3999, loadGameSubView L4222-4257, GDD/builds/workforce/monetization modals L3905-4014",
+        "game/reference/src (44,346 B JS/HTML/CSS/SW; dist + Android/iOS wrappers)",
+        "tests: gameStudio.test.js, gameBuilds.test.js, gameWorkforce.test.js, godotReference.test.js, v6-godot-web-route.test.js, v6-game-reference.test.js"
+      ],
+      "dependencies": [
+        "node:sqlite via @shall/shall-store migrations",
+        "filesystem under <dataDir>/game-projects/<gameId> with resolved-path guards",
+        "local installed Godot 4.8 binary + export templates",
+        "game_engine_registry",
+        "game_build_jobs durable job table (own state machine)",
+        "project/agent registry for workforce assign",
+        "spawnSync for Godot",
+        "node:crypto",
+        "external providers disabled; prov_external_marketplace disabled; no network"
+      ],
+      "integrationPoints": [
+        "top-level experience game (EXPERIENCES L15)",
+        "six sidebar mode views game-overview|game-gdd|game-assets|game-builds|game-play|game-workforce (sidebarModel.js:135-142)",
+        "39 route registrations across 34 distinct path templates: games, GDD/approve, engines/discover/configure, godot-project/reference/export, budget/cost, creative-providers, assets/import/approve/check, builds, play-profile/defaults, workforce, monetization sandbox",
+        "/game/ reference slice",
+        "GameBuildService uses game_build_jobs, NOT prompt Queue; workforce assignment can reference agents but is planning metadata only — largely a separate island from Goals/Queue/Agents"
+      ],
+      "measuredTestCoverage": {
+        "summary": "20 pass / 0 fail at HEAD: 15 product (gameStudio+gameBuilds+gameWorkforce), 3 godotReference incl. real Godot 4.8 headless run (10.4 s), 2 route/reference tests. NO dedicated Game Studio UI/VM/E2E file exists.",
+        "priorEvidence": "parity headless 5/5 commands; parity web 20/20 checks; polish headless 9/9; polish web 44/44 (2026-12-21 PASS)"
+      },
+      "runtimeEvidence": [
+        "Real Godot 4.8 headless run at HEAD passes (this audit)",
+        "reports/evidence/godot-reference-parity-headless-2026-12-21.json PASS (5/5), godot-reference-parity-web-2026-12-21.json PASS (20/20)",
+        "reports/evidence/godot-reference-polish-headless-2026-12-21.json PASS (9/9), godot-reference-polish-web-2026-12-21.json PASS (44/44)",
+        "reports/evidence/v6-shell-game-studio-2026-12-21.json, v6-game-studio-production-qa-2026-12-21.json (providers shown, GDD approved, budget 1000 / denied 500 / spent 0, workspace files)",
+        "reports/screenshots/v6-game-production-page.png; no installed-app Game Studio screenshot; no live Chromium run at HEAD"
+      ],
+      "securityImplications": [
+        "Engine binary path from owner-configured local registry; detection reads /Applications etc and plist versions only — local, no network",
+        "Export paths resolved under <dataDir>/game-projects, escape refused; Godot runs only on explicit owner export",
+        "SVG import accepts only 30-40,000-char <svg> with denylist; generated worlds travel as validated base64url query (bounds, caps 40 fireflies / 80 walls / <=640x360)",
+        "Monetization sandbox-only (realPaymentsEnabled default false); must not become real billing",
+        "Game list is project-scoped for non-owner; route auth via central gate"
+      ],
+      "knownDefects": [
+        "Unity & Unreal are detection-only; capabilities.automationVerified:false for ALL engines including Godot (L60-74); no project/adapter/export for them",
+        "prov_owner_assets note says Import pipeline not implemented yet while importCreativeAsset + POST .../assets/import exist — stale catalogue copy",
+        "Workforce roles/assignments are planning metadata only; no dispatch link",
+        "No dedicated Game Studio UI tests; top-level UI not rerun live at HEAD",
+        "Build targets limited; game_build_jobs is a second job/checkpoint lifecycle outside prompt Queue",
+        "createGameFromPrompt GDD is deterministic placeholder scaffold (generationMode deterministic_scaffold), not authored design; no goalId linkage"
+      ],
+      "missingFunctionality": [
+        "Unity/Unreal engine automation",
+        "broader build/export targets (Android/iOS device, Linux/Windows engine export)",
+        "real creative generation (only local procedural canvas/WebAudio; external provider disabled)",
+        "general asset import beyond SVG",
+        "production analytics/store release pipeline",
+        "unified build/queue visibility",
+        "Game-specific help coverage evidence",
+        "Game UI/VM/E2E test suite"
+      ],
+      "duplicationRisks": [
+        "JS reference game (game/reference/src/game.js) and Godot port (godotReference*.js GDScript) duplicate gameplay/parity logic (parity tests for reference slice only)",
+        "minimal scaffold vs 3-level reference modes overlap",
+        "roles list in code + DB",
+        "separate build-job lifecycle vs prompt Queue",
+        "Godot version/export logic in gameStudio.js and gameBuilds"
+      ],
+      "bottlenecks": [
+        "single engine depends on installed Godot binary/templates (external availability; ~10 s headless test)",
+        "app.js carries 39 Game routes with no module split",
+        "Game UI inside 35k-line client",
+        "no dedicated UI tests; regressions only caught by manual/QA evidence",
+        "gameStudio.js is 433 very dense lines"
+      ],
+      "remediation": [
+        "Record Godot-only parity explicitly; set automationVerified truthfully for Godot after real run or leave false and fix the claim",
+        "Add a Game Studio UI VM/E2E test for six subviews + new project/GDD approval/asset approve/play",
+        "Fix stale creative-provider copy; add route-level asset-import security tests",
+        "Decide: wire GameBuildService jobs into Queue/Goals or document the island",
+        "Gate Unity/Unreal behind a scoped decision (P2); do not half-wire"
+      ],
+      "acceptanceCriteria": [
+        "dedicated Game Studio UI suite covers project -> GDD draft/approve -> asset generation/approval -> build -> play for Godot path",
+        "engine capabilities truthful (Godot automation only after real run)",
+        "Godot tests pass at HEAD; no stale provider copy; Queue/Goals linkage documented or implemented; no network/paid provider introduced"
+      ],
+      "requiredValidation": [
+        "node --test game product tests + godotReference (real Godot) + routes",
+        "new UI VM/live test",
+        "secret scan",
+        "L4",
+        "optional Godot web QA rerun",
+        "screenshots at 1440x900 + 390px for each game subview"
+      ],
+      "externalBlockers": [
+        "Godot install/templates must exist on the test host (present here)",
+        "Unity/Unreal not installed or licensed; no paid providers per founder hard rule -> engine parity limited intentionally",
+        "Windows/Android physical device unavailable"
+      ]
+    },
+    {
+      "id": 36,
+      "name": "Vanthor Branding & Design System",
+      "scope": "approved assets/tokens/app icons/light-dark/WCAG; actual installed bundles/runtime; known contrast/residual brand guard; no redesign",
+      "purpose": "Apply the founder-approved VANTHOR identity everywhere (Collective symbol, custom Futuristic wordmark, tagline, Obsidian/Warm Ivory/Graphite/Platinum palette, app icons across macOS/iOS/Android/Linux/Windows/PWA/favicon/social/splash/tray), keep light/dark themes WCAG-accessible, guard against the retired identity — no redesign.",
+      "state": 3,
+      "stateLabel": "implemented but not fully integrated",
+      "stateRationale": "Identity/assets exist (129 files, ownerApproved manifest), UI/shell/runtime use them, 112 scoped brand tests pass, running app screenshot shows approved lockup. But the blocking brand guard exits 1 with 19 unallowed findings in 3 files; the live design-token conformance lane cannot pass (branch hardcode + pre-Vanthor DESIGN_TOKENS); three palette sources disagree (design-tokens.json, designSystemTokens.js, CSS override).",
+      "priority": "P0",
+      "complexity": "M",
+      "effortRange": "0.5–2 engineer-days (estimate)",
+      "owner": "Brand & Design System (Lead integrator)",
+      "ownerArea": "Brand & Design System",
+      "targetMilestoneWave": "W-D0",
+      "moduleRepo": "ShallControlCenter monorepo — brand/vanthor authoritative assets; scripts/branding generator+guard; @shall/local-runtime identity/CSS; @shall/shall-product design-token core; packaging icon wiring",
+      "sourceFiles": [
+        "brand/vanthor/ 129 files — manifest.json 63.5 KB (ownerApproved:true, assetVersion VANTHOR-1, palette obsidian #141614 / warmIvory #F4F3EF / graphite #292B32 / platinum #DADCE5), design-tokens.json (2,199 B), brand-guidelines.md (16.5 KB), README.md (24.4 KB), app-icons/{macos,ios,android,linux,windows,windows-store,pwa,svg}, favicon, social, splash, tray",
+        "scripts/branding/generate-brand-assets.mjs (976), check-legacy-branding.mjs (811; allowlist 475 entries)",
+        "apps/local-runtime/src/brand.js (65), branding.js (49), vanthorIdentity.js (254)",
+        "apps/local-runtime/src/v3-style.css (2,512 lines; old generated bridge L116/L177 + Vanthor override L310-344; light --shall-color-bg #F4F3EF, --shall-color-surface #DADCE5 L313-314)",
+        "packages/shall-product/src/designSystemTokens.js (880; old palette L149 bg #f5f1e9, L150 surface #fffdf8, old accent #963d1e)",
+        "packages/shall-product/src/designTokenCss.js (901)",
+        "tests: vanthor-brand-assets, vanthor-ui-brand, vanthor-brand-guard, branding, v10-p101-design-token-conformance, v10-p101-token-integration, v10-p101-token-integration-independent-audit, v65-icon-integration, vanthor-visual-a11y-acceptance, vanthor-rebrand-security-independent-audit, v10-w761-status-chip-contrast, vanthor-packaging-identity, vanthor-docs-identity, vanthor-runtime-identity"
+      ],
+      "dependencies": [
+        "brand/vanthor generator inputs/SVG masters",
+        "vanthorIdentity.js used by app manifest, HTML title, host packaging",
+        "v3-style.css theme variables",
+        "designSystemTokens + designTokenCss generated bridge",
+        "packaging scripts and app icon assets",
+        "brand guard scans tracked text via git, allowlist metadata"
+      ],
+      "integrationPoints": [
+        "/assets/vanthor/* routes with legacy compat aliases (app.js:382-397)",
+        "/manifest.webmanifest Vanthor icons L16184; /remote/manifest.webmanifest",
+        "macOS .icns, Dock icon, About dialog; PWA maskable icons",
+        "v3 + /classic shells",
+        "theme switch documentElement.dataset.theme (light/dark + midnight/high-contrast)",
+        "help/UI chips use tokens",
+        "packaging identity tests"
+      ],
+      "measuredTestCoverage": {
+        "summary": "113 tests / 110 pass / 3 skip / 0 fail across 14 files at HEAD (skips are opt-in live). Forced live design-token conformance fails (branch gate then background mismatch). CLI brand guard exit 1.",
+        "filesCount": 14
+      },
+      "runtimeEvidence": [
+        "reports/evidence/vanthor-live-deployment-2026-12-25/: running-vanthor-dev-code-4d19bb5f.png (Collective + VANTHOR lockup, dark palette, unified sidebar), about-vanthor-dev-commit.png (0.1.0 (301), commit 4d19bb5f, Product Vanthor), dock-icon-vanthor.png; running-light-1a6c8272.png earlier; Dev bundle com.shall.controlcenter.dev, 127.0.0.1:3996",
+        "No installed-app screenshot at HEAD",
+        "Prior live: vanthor-visual-a11y-acceptance report PASS 12/12 tests, 92/92 live checks, 20 surface states, 27 screenshots at Wave 2 (older SHA)",
+        "Browser lane had light-contrast failures F1 (4 targets) at 676ea6d4; W761 fix in HEAD; not rerun"
+      ],
+      "securityImplications": [
+        "Brand guard scans only tracked text, skips binary/symlink/large/non-regular entries, validates exact-path allowlist metadata, fails closed (exit 2) on invalid/expired allowlist; blocking L0 step (scripts/local/pipeline.mjs:966-1005)",
+        "Assets are original local geometry, no third-party licences or network",
+        "Token contrast is accessibility-critical; status colours are independent and never used for brand artwork",
+        "Palette override adds 38 palette hex literals inside theme blocks (pinned in static audit)"
+      ],
+      "knownDefects": [
+        "Brand guard exit 1: 19 unallowed in 3 files — apps/local-runtime/test/v10-w761-owner-only-load-gating.test.js:195 (1), docs/implementation/DISK_PRESSURE_AUDIT_2026-12-25.md (5), reports/evidence/disk-pressure-audit-2026-12-25.json (13); 3,951 allowlisted of 3,970",
+        "Live conformance v10-p101-design-token-conformance.test.js:738 asserts branch equals swarm/v10-p101-token-css-integration (fails on any integrated branch); temp bypass fails realBodyBackground because DESIGN_TOKENS.colors.light.bg #f5f1e9 vs runtime #F4F3EF; whole COLOR_PALETTES core is pre-Vanthor",
+        "brand/vanthor/design-tokens.json light surface #F4F3EF + surfaceAlt #DADCE5 vs runtime --shall-color-surface #DADCE5 (dark likewise) -> semantic role drift",
+        "Light chip contrast regression was real (4.22 / 4.01 etc.); W761-F1 CSS ink fix in HEAD + unit contrast tests pass; 4 affected Chromium targets not rerun",
+        "W761-F7 old palette assertions stale"
+      ],
+      "missingFunctionality": [
+        "rebased single token source (Vanthor only) and revalidated live WCAG conformance",
+        "green blocking brand guard at HEAD",
+        "fresh installed-app light/dark verification at HEAD",
+        "Windows/Linux native icon verification (packaging tests pass, OS not exercised)",
+        "human/screen-reader a11y acceptance",
+        "No redesign is desired — do not add a new visual identity"
+      ],
+      "duplicationRisks": [
+        "Three palettes: brand/vanthor/design-tokens.json, designSystemTokens.js frozen COLOR_PALETTES (+ generated designTokenCss bridge), CSS Vanthor override block",
+        "two contrast systems (designStudio token contrast math + designSystemTokens audit)",
+        "raw hex values counted in tests (181/168/13/166) make any CSS edit a pin update"
+      ],
+      "bottlenecks": [
+        "single 2,512-line CSS file with embedded 9,123-char generated bridge + later override",
+        "static baseline counts couple unrelated edits",
+        "only live WCAG lane is 100% opt-in and cannot pass on main",
+        "guard gate red blocks every L0 run"
+      ],
+      "remediation": [
+        "W-D0: make brand guard exit 0 — replace the 19 legacy literals in the 3 files, else add reviewed exact-path allowlist entries with schema metadata (do not weaken the guard)",
+        "Remove branch assertion from live conformance (record real SHA/branch in evidence); rebase COLOR_PALETTES (and generated bridge) to Vanthor palette or make audit read brand/vanthor/design-tokens.json; align surface/surfaceAlt; re-baseline static counts only with same measured contract",
+        "Rerun live conformance + 4 contrast targets at HEAD light/dark; capture fresh installed screenshots",
+        "Single source of tokens; mark legacy bridge clearly deprecated"
+      ],
+      "acceptanceCriteria": [
+        "node scripts/branding/check-legacy-branding.mjs --json exits 0 at HEAD",
+        "live design-token conformance passes light and dark at the integrated branch and records real branch/SHA",
+        "DESIGN_TOKENS, design-tokens.json and CSS agree (no pre-Vanthor values)",
+        "the 4 light-contrast Chromium targets pass; brand tests green; guard not weakened; no redesign"
+      ],
+      "requiredValidation": [
+        "brand guard exit 0",
+        "forced live conformance (SHALL_V10_P101_DESIGN_TOKEN_CONFORMANCE=1) at HEAD",
+        "the 4 contrast-failing targets",
+        "vanthor-brand-assets --check determinism",
+        "packaging identity",
+        "secret scan",
+        "L4",
+        "fresh installed screenshot"
+      ],
+      "externalBlockers": [
+        "Human/screen-reader accessibility acceptance and Windows/Linux native host checks unavailable",
+        "commercial signing/notarization deferred (D-05)",
+        "Code closure has no external blocker"
+      ]
+    },
+    {
+      "id": 37,
+      "name": "Documentation & Interactive Help",
+      "scope": "18 critical articles prep/review CLI; reviewed:false; Help gate RED; in-app human review UI missing; translations/links/screenshots",
+      "purpose": "Owner-facing in-app Help Center: 30 bilingual EN/AR articles (18 safety-critical), search (262 queries), contextual ? hooks on controls, anchors/aliases, static export, packaged payload, plus the technical/editorial review workflow needed to turn reviewed:false into a real human sign-off.",
+      "state": 4,
+      "stateLabel": "partially implemented",
+      "stateRationale": "Content and interactive help exist and are well tested (206 pass; 30/30 localized; structural gate passes: screens 27/27, actions 80/80, missingTranslations 0, static export PASS). But release gate is RED by design with 0/18 human review decisions; no in-app review UI/API (CLI/review store only); no per-article screenshot assets; 5 Help tests fail on stale pins at HEAD; 14 opt-in live; prior browser help lane failures F8/F13 unresolved.",
+      "priority": "P0",
+      "complexity": "L (review UI medium; gate/pin fixes small)",
+      "effortRange": "1–3 engineer-days for pins/inventory/gate repair + 2–5 engineer-days for in-app review UI (estimate); human review time external, not estimated",
+      "owner": "Documentation & Help",
+      "ownerArea": "Documentation & Help",
+      "targetMilestoneWave": "W-D0 pins/inventory -> W-D1 in-app review UI + screenshots; human review can start immediately",
+      "moduleRepo": "ShallControlCenter monorepo — NO packages/shall-help at this HEAD; Help lives in @shall/shall-product (helpBundle, helpCenter, helpQuality, helpStaticRenderer, helpUiController, contextualHelp), @shall/local-runtime (helpRuntime, helpPackagedProvenance), scripts/, docs/help/",
+      "sourceFiles": [
+        "docs/help/shall-help.v1.json 624,421 B; schema shall.help.source.v1; version 1.4.6; reviewed:false; sourceStatus baseline-authored-unreviewed; sha256 0258c2a9...; semantic hash d6a55877...; 30 articles / 18 criticalSafety / 160 EN + 160 AR sections / 60 examples / 101 interactiveEntries / 72 errorCodes / 20 flags / 262 benchmark queries",
+        "docs/help/review/help-review-prep.v1.json, help-review-state.v1.json (30 pending, 0 events)",
+        "packages/shall-product/src/helpBundle.js (1,450), helpCenter.js (1,415), helpQuality.js (2,357), helpStaticRenderer.js (1,844), helpUiController.js (1,444), contextualHelp.js",
+        "apps/local-runtime/src/helpRuntime.js (924; 9 GET routes L804-915), helpPackagedProvenance.js (226)",
+        "scripts/build-help-bundle.mjs (807), check-help-coverage.mjs (688), help-review.mjs (803)",
+        "reports/help-review-prep-2026-12-25.{md,json}"
+      ],
+      "dependencies": [
+        "Help source JSON -> validated bundle / static export / packaged payload",
+        "helpQuality + helpCenter",
+        "helpUiController + v3-client contextual embed",
+        "central auth gate",
+        "helpBundle.helpSourceHash",
+        "review store + reviewer attestation CLI",
+        "helpPackagedProvenance",
+        "Windows/macOS packaging",
+        "262-query benchmark",
+        "inventory screens/actions"
+      ],
+      "integrationPoints": [
+        "registerHelpRoutes -> owner-gated GET only /api/v1/help/{status,help,bundle,search,context,article,manifest,assets}; writes 405 + Allow GET; registered app.js:135",
+        "Help Center (F1), contextual ? hooks, HELP_CONTEXTUAL embedded 101 pure EN+AR answers in v3-client.js",
+        "help gate invoked by CI/pipeline (scripts/check-help-coverage.mjs, default strict exit 1)",
+        "review workflow is OUTSIDE the app (node scripts/help-review.mjs); no review route/POST exists"
+      ],
+      "measuredTestCoverage": {
+        "summary": "225 tests / 206 pass / 5 fail / 14 skip (opt-in) across 32 *help*.test.js files at HEAD. 5 failures are stale v3-client pins only. Gate exit 1. Outside this set v10-qa01-* adds 2 stale-pin failures (25 tests: 23 pass/2 fail).",
+        "failures": [
+          "v10-help-new-ui-triggers.test.js:283 (SW-527 pins)",
+          "v10-h08-help-ui-inventory-validation.test.js:857 (SW-527 validation evidence)",
+          "v10-help-pwr-v145-independent.test.js:235 (AUDIT-01 source identity), :503 (AUDIT-09 H08 inventory)",
+          "v7-help-pwr-v144.test.js:110 (current v3-client identity after STEER)",
+          "v10-qa01-faultlab-wiring-independent-audit.test.js (QA01 stale pin; outside help glob)",
+          "v10-qa01-permission-rehearsal-wiring-independent-audit.test.js (QA01 stale pin; outside help glob)"
+        ],
+        "gate": "check-help-coverage exit 1: failures 38, warnings 20, coverageOk false, reviewReady false, criticalUnreviewed 18, structural blockers 0; coverage screens 27/27 actions 80/80 locales en,ar missingTranslations 0; quality findings 37 (critical 36), independentReview 0/18, localized 30; benchmark 262 queries top1 100.0% / top3 100.0% critical-top1 30/30 reviewed:false; static export PASS (2 pages, 3 files, 0 failures, 20 warnings)",
+        "reviewProgress": "critical 18 pending / 0 approved; all 30 pending; humanReview.allCriticalApproved false; helpGate.ready false"
+      },
+      "runtimeEvidence": [
+        "reports/help-review-prep-2026-12-25.md: D-02 technical/editorial pre-review of 18 critical articles + review store + CLI; 0/18 approved; gate unchanged RED; source v1.4.6 unchanged",
+        "75 Help-named entries under reports/screenshots/ are test evidence, not article-embedded screenshots",
+        "reports/evidence/help-review-prep-2026-12-25.json",
+        "earlier live Help: v10-h04-helpcenter-a11y 1 pass, v10-help-ui-wire 1 pass, v10-help-ui-scope-independent-live-audit fail (F13); no full live Help pass at HEAD"
+      ],
+      "securityImplications": [
+        "Help routes owner-gated: signed-out 401, invalid 401, non-owner 403, owner 200; non-GET 405 + Allow GET; malformed/missing source structured 503; path never from request; no network; no external URLs in help source; no-store",
+        "Review CLI: --human-attestation + named non-placeholder reviewer is a process guard, NOT authentication; decisions content-hash bound and stale after source change; never mutates source and cannot make gate green",
+        "No secrets/credentials; 101 contextual answers embedded client-side stay in sync (tested)"
+      ],
+      "knownDefects": [
+        "Help release gate RED: reviewed:false, 18 critical pending / 0 independent, benchmark unreviewed; structural blockers 0",
+        "No in-app review UI/API: helpRuntime GET-only; no review workflow in v3-client; review only as repo CLI/store",
+        "5 Help tests fail on stale v3-client pins (+2 QA01) -> red at HEAD",
+        "Browser lane help: F13 timeouts (F1-opened home article; blank-scope #help-id=%20%20) and F8 stale inventory (source version 1.4.6 vs expected 1.2.0, 1,045 vs 1,039 controls, contextual pending claim) unresolved",
+        "No per-article screenshot/alt assets — screens is inventory screen-ID list, not screenshots; source has no image field",
+        "VIEW_META 49 views; Help audit F-006 records 24 views with no inventory row"
+      ],
+      "missingFunctionality": [
+        "in-app human review UI + review API (owner-only, separate store)",
+        "review state visibility in Help Center",
+        "per-article screenshots/alt for 18 critical articles",
+        "screenshot-based review verification",
+        "human sign-off",
+        "fresh H08 inventory/hook counts after new UI (S-02 view, W761 gating)",
+        "resolve F13",
+        "packages/shall-help was named in the assignment but does not exist at this HEAD"
+      ],
+      "duplicationRisks": [
+        "Help content in docs/help JSON + 101 embedded HELP_CONTEXTUAL entries in v3-client (sync-tested)",
+        "generated bundle/static export not tracked",
+        "multiple audit tests duplicate same counts/digests (SW-527, H08, v7-help-pwr-v144, v10-help-pwr-v145) — 5 failures are copies of the same stale pin",
+        "Help hooks and H08 inventory repeat V3 control ids"
+      ],
+      "bottlenecks": [
+        "624 KB monolithic JSON",
+        "several Help suites take 10-33 s each (benchmark/review tests); full 32-file run took minutes",
+        "gate uses wall-clock asOf (non-deterministic without --now)",
+        "14 opt-in live lanes out of default L4",
+        "human review is serial per article and gates release",
+        "pin churn on every v3-client.js edit"
+      ],
+      "remediation": [
+        "W-D0: refresh 5 Help pins to 7e6430b4... / 2,973,482 and changed Help digests; rerun Help suites; refresh H08 inventory counts and stale anchor checks",
+        "Add owner-only in-app review page backed by a review API around existing store (per-article approve/reject/request-changes/comments/progress, hash-bound, human-attestation equivalent) OR record decision that review is CLI-only; do not make agents pass human attestation",
+        "Add per-article screenshot + alt text for 18 critical articles from a Vanthor-branded current build",
+        "Schedule named human reviewers for 18 articles; after decisions update source flags honestly and rerun gate",
+        "Resolve F13 blank-scope"
+      ],
+      "acceptanceCriteria": [
+        "all Help tests green at HEAD; gate RED only because of genuine human review with structural blockers 0",
+        "reviewed:false until a named human approves; review store state visible (CLI or UI)",
+        "18/18 critical reviewed by named humans and verified flags updated; 30/30 locale parity; missingTranslations 0",
+        "article screenshots exist for all 18 with alt text; no external URLs"
+      ],
+      "requiredValidation": [
+        "node --test the 32 Help files; check-help-coverage.mjs strict + --structural-only; help-review progress --json",
+        "node --test review CLI; help runtime owner-gate tests; v10-h04 a11y live; secret scan; L4; packaging help payload checks"
+      ],
+      "externalBlockers": [
+        "Genuine human review by named reviewers (18 critical articles) — D-02",
+        "Human/screen-reader accessibility acceptance",
+        "No agent may set reviewed:true"
+      ]
+    }
+  ],
+  "topGaps": [
+    {
+      "rank": 1,
+      "priority": "P0",
+      "title": "HEAD cannot pass its own gates: 7 tests fail on stale v3-client pins; last L4 predates HEAD by 20 commits",
+      "evidence": "6 failing files; expected 5c9922dd.../34,805/2,937,681, actual 7e6430b4.../35,363/2,973,482; last L4 green 6287effa 6184/6014/0/170 707677 ms",
+      "action": "Refresh pins to HEAD facts; rerun the 6 files + affected suites; then batched local L4 at HEAD; only then deploy"
+    },
+    {
+      "rank": 2,
+      "priority": "P0",
+      "title": "Blocking L0 legacy-brand guard is RED",
+      "evidence": "check-legacy-branding.mjs --json exit 1; 19 unallowed in 3 files (1/5/13); 3970 findings, 3951 allowlisted, 475 entries, 0 errors",
+      "action": "Replace legacy words in the 3 files or add reviewed exact-path allowlist entries; --json must exit 0; do not weaken guard"
+    },
+    {
+      "rank": 3,
+      "priority": "P0",
+      "title": "Help release gate RED; 0/18 critical human-reviewed; no in-app human review surface",
+      "evidence": "gate exit 1: failures 38, criticalUnreviewed 18, structural blockers 0, benchmark reviewed:false; review store 18 critical pending; helpRuntime GET-only; zero review UI in v3-client",
+      "action": "Assign 18 named human reviewers now; open W-D1 scope for owner-only in-app review UI/API; never set reviewed:true without human decisions"
+    },
+    {
+      "rank": 4,
+      "priority": "P1",
+      "title": "Vanthor design-token conformance cannot pass after the rebrand",
+      "evidence": "live test branch assertion at v10-p101-design-token-conformance.test.js:738; temp bypass fails realBodyBackground old DESIGN_TOKENS.colors.light.bg #f5f1e9 vs runtime #F4F3EF; surface #fffdf8 vs #DADCE5; design-tokens.json role drift",
+      "action": "Remove branch hardcode; rebase designSystemTokens.js/bridge to Vanthor or read brand tokens; align surface roles; rerun live light/dark + 4 contrast targets"
+    },
+    {
+      "rank": 5,
+      "priority": "P1",
+      "title": "V6.5 unified sidebar omits dedicated Approvals and 25 other VIEW_META views; search and shortcut registries are built/tested islands",
+      "evidence": "sidebarModel.js zero approvals; SIDEBAR_VIEW_IDS 23 of 49; ensureSidebarUi deletes #v3-nav; universalSearchAdapter 983 lines zero production importers; shortcuts.js 1615 lines zero client/shell refs; no /api/v1/search",
+      "action": "Add Approvals/Home/Settings/Remote/Compute/Missions to sidebar model with active-state tests; decide-and-wire or defer universalSearchAdapter and shortcuts.js"
+    }
+  ],
+  "reusableCode": [
+    {
+      "path": "packages/shall-product/src/missionControl.js",
+      "why": "pure deterministic builders + redaction, viewer-scope-safe, no I/O",
+      "evidence": "2,141 lines; 34 pure tests pass"
+    },
+    {
+      "path": "packages/shall-product/src/missionControlNotificationPlan.js + apps/local-runtime/src/missionControlNotificationPlanRoutes.js",
+      "why": "dedupe/semantic key, quiet hours, timezone-local digest, bounds, strict query parser, no writes",
+      "evidence": "333 + 234 lines; 2 route tests pass"
+    },
+    {
+      "path": "apps/local-runtime/src/v3-client.js renderApprovalsView (7608+), filters/redaction/confirm/polling",
+      "why": "working dedicated view against existing API only; extract into module next",
+      "evidence": "12 VM tests + fresh live pass (17 groups)"
+    },
+    {
+      "path": "sidebarModel.js + experienceRoute.js",
+      "why": "pure deep-frozen route-derived active state, no duplicate destinations, keyboard/mobile drawer helpers",
+      "evidence": "1,431 + 1,192 lines; part of 107-test pass"
+    },
+    {
+      "path": "apps/local-runtime/src/universalSearchAdapter.js",
+      "why": "read-only viewer/workspace-scoped redacted search with provenance and injected clock; SELECT-only checked",
+      "evidence": "983 lines; its test file passes inside the 107-test group"
+    },
+    {
+      "path": "apps/local-runtime/src/shortcuts.js",
+      "why": "conflict-aware command registry with portable Mod, scopes, overrides, stable command ids",
+      "evidence": "1,615 lines; v62-shortcuts 30 tests pass"
+    },
+    {
+      "path": "packages/shall-product/src/helpBundle.js, helpCenter.js, helpQuality.js, helpStaticRenderer.js, helpUiController.js, contextualHelp.js + scripts/help-review.mjs",
+      "why": "validated bundle, search, quality gate, static export, review state machine with hash binding and human-attestation guard",
+      "evidence": "8,510 lines; 206 pass Help tests"
+    },
+    {
+      "path": "scripts/branding/generate-brand-assets.mjs, check-legacy-branding.mjs, allowlist.json, apps/local-runtime/src/vanthorIdentity.js",
+      "why": "deterministic original-geometry asset generation, fail-closed tracked-text guard, shell/About/packaging identity mapping",
+      "evidence": "129 assets, ownerApproved manifest; 112 pass"
+    },
+    {
+      "path": "packages/shall-product/src/godotReference*.js + gameStudio.js + gameBuilds.js",
+      "why": "real Godot 4.8 reference pipeline with query validation/parity tests, path-safe export, checkpointed builds",
+      "evidence": "1,681 production lines; 20 pass incl. real Godot run"
+    },
+    {
+      "path": "packages/shall-product/src/designStudio.js evaluateContrast/analyzeTokenContrast + designSystemTokens.js audit functions",
+      "why": "reusable contrast math and token audit core (palette data stale — reuse math, not old palette)",
+      "evidence": "used by v5-design-contrast-api / v10-p101 tests"
+    }
+  ],
+  "quickWins": [
+    "Refresh the 6 stale-pin test files to 7e6430b4... / 2,973,482 (plus changed Help digests); turns 7 failing tests green and unblocks next L4",
+    "Brand guard: fix the 3 files / 19 occurrences (or reviewed allowlist entries); restore blocking L0 exit 0",
+    "Add Approvals to sidebarModel.js arrays + SIDEBAR_VIEW_IDS (e.g. work: { id: approvals, view: approvals, label: Approvals }); add activeCount===1 VM test",
+    "Remove branch hardcode at v10-p101-design-token-conformance.test.js:738; rebase COLOR_PALETTES light/dark to Vanthor inks + runtime surface mapping; run live lane",
+    "Rerun W761 browser lane (94 targets) after fixes so remaining 21 failures are fixed or classified",
+    "Record /api/v1/v7/notification-plan API-only until a consumer exists; mark universalSearchAdapter.js and shortcuts.js to-wire or deferred",
+    "Once deployed at HEAD capture installed-app screenshots for Approvals, Mission Control and Help review, light+dark+390px"
+  ],
+  "immediateTasks": [
+    {
+      "order": 1,
+      "priority": "P0",
+      "owner": "Lead",
+      "task": "Pin refresh before any L4",
+      "detail": "Update 6 stale pin test files to v3-client 7e6430b4.../2,973,482 and any Help hashes; run the 6 + 4 help suites + 2 QA01 audits; batched local L4 at HEAD; refresh R01"
+    },
+    {
+      "order": 2,
+      "priority": "P0",
+      "owner": "Lead + Brand owner",
+      "task": "Restore blocking L0",
+      "detail": "Rewrite 19 legacy occurrences in 3 files or add reviewed exact-path allowlist entries; require check-legacy-branding.mjs --json exit 0; do not bypass guard"
+    },
+    {
+      "order": 3,
+      "priority": "P0",
+      "owner": "Lead + Help owner",
+      "task": "Human review is the only true Help blocker",
+      "detail": "Assign 18 named human reviewers; never let an agent pass --human-attestation; record decisions via CLI; update flags then rerun gate; open W-D1 scope for owner-only in-app review UI"
+    },
+    {
+      "order": 4,
+      "priority": "P1",
+      "owner": "Design owner",
+      "task": "Fix design-token conformance lane",
+      "detail": "Remove branch hardcode + rebase pre-Vanthor DESIGN_TOKENS; run live light/dark + 4 contrast targets; report only what passes at HEAD"
+    },
+    {
+      "order": 5,
+      "priority": "P1",
+      "owner": "Experience owner",
+      "task": "Wire the unified IA",
+      "detail": "Add Approvals (+ Home/Settings/Remote/Compute/Missions) to sidebarModel.js and tests; decide-and-wire or defer universalSearchAdapter / shortcuts.js"
+    },
+    {
+      "order": 6,
+      "priority": "P1",
+      "owner": "Mission Control owner",
+      "task": "Mission Control follow-ups",
+      "detail": "Notification-plan consumer or explicit API-only decision; real-time refresh decision; consumed/revoked single status truth"
+    },
+    {
+      "order": 7,
+      "priority": "P2",
+      "owner": "Game Studio owner",
+      "task": "Game closure",
+      "detail": "UI test suite + truthful engine capability copy + prov_owner_assets stale note; defer Unity/Unreal"
+    },
+    {
+      "order": 8,
+      "priority": "P1",
+      "owner": "Lead",
+      "task": "Record Cluster D result in Phase Zero register",
+      "detail": "Link tree-5b69afa374319480 / cluster D; reconcile state numbers; no push/fetch"
+    }
+  ],
+  "verification": {
+    "defaultScopedRuns": [
+      {
+        "group": "26 Mission Control / Approvals",
+        "files": 12,
+        "tests": 121,
+        "pass": 121,
+        "fail": 0,
+        "skip": 0
+      },
+      {
+        "group": "28 Unified experience",
+        "files": 22,
+        "tests": 188,
+        "pass": 187,
+        "fail": 0,
+        "skip": 1
+      },
+      {
+        "group": "29 Game Studio",
+        "files": 6,
+        "tests": 20,
+        "pass": 20,
+        "fail": 0,
+        "skip": 0
+      },
+      {
+        "group": "36 Brand & Design System",
+        "files": 14,
+        "tests": 113,
+        "pass": 110,
+        "fail": 0,
+        "skip": 3
+      },
+      {
+        "group": "37 Documentation & Help",
+        "files": 32,
+        "tests": 225,
+        "pass": 206,
+        "fail": 5,
+        "skip": 14
+      },
+      {
+        "group": "Stale-pin QA01 audits (cross-cutting)",
+        "files": 2,
+        "tests": 25,
+        "pass": 23,
+        "fail": 2,
+        "skip": 0
+      },
+      {
+        "group": "TOTAL",
+        "files": 88,
+        "tests": 692,
+        "pass": 667,
+        "fail": 7,
+        "skip": 18
+      }
+    ],
+    "supplemental": [
+      "v7-mission-ui-live-e2e at HEAD: 1 pass, 15 checks, 7 screenshots (outputs /tmp only)",
+      "s02-approvals-live-e2e at HEAD: 1 pass, 17 check groups, 16 screenshots, ok:true, gitHead c6b88732 (outputs /tmp only)",
+      "v10-p101-design-token-conformance forced live at HEAD: fail (branch gate); temp bypass then fails real body background; temp file deleted, tracked clean",
+      "v10-w761-owner-only-load-gating: 2 pass (counted in experience)",
+      "v10-w761-status-chip-contrast: 5 pass (counted in brand)",
+      "vanthor-packaging-identity: 7 pass (counted in brand)",
+      "Latest committed L4 CP-358 6287effa: 6184 tests / 6014 pass / 0 fail / 170 skip / 707677 ms — predates HEAD by 20 commits; no L4 at HEAD in this audit",
+      "Actual installed app: running Dev 4d19bb5f screenshot/About/Dock evidence; not HEAD"
+    ],
+    "dependenciesReconstruction": "npm ci --offline failed at simple-icons (ENOTCACHED); local ignored node_modules built from @shall workspace symlinks + npm cache tarballs hono 5.0.5, @hono/node-server 2.1.13, playwright-core 1.66.1; no lockfile change; no network.",
+    "worktreeCleanBeforeAfter": true
+  },
+  "limits": [
+    "Not a full L4; only the 88 scoped files were executed. Browser opt-in lanes (94 targets) and other L4 tests were not run wholesale.",
+    "No line/branch coverage percentage exists; counts are executed cases.",
+    "No installed-app, human, screen-reader, physical mobile/tablet or Windows validation was performed. Chromium runs used temp in-memory runtime, loopback IdP, synthetic data, viewport emulation (390x844).",
+    "worktree dependencies reconstructed from local npm cache; npm ci --offline itself failed at simple-icons",
+    "Earlier committed evidence carries earlier SHAs (676ea6d4, 6287effa, 4d19bb5f); labelled by SHA, not HEAD verification",
+    "gate output uses host wall clock (2026-12-25 ~20:30 GST)",
+    "No push, fetch, gh, network, credentials, Keychain or live user data",
+    "State numbers and wave labels are this audit proposal for Lead reconciliation"
+  ],
+  "references": [
+    "docs/implementation/workstreams/v7-mission-ui.md",
+    "docs/implementation/workstreams/v7-p002-mission-extraction.md",
+    "docs/implementation/workstreams/v7-approvals.md",
+    "docs/implementation/workstreams/s02-approval-ui-panel.md",
+    "docs/implementation/workstreams/s01-grid-approval-ui-follow-up.md",
+    "docs/implementation/workstreams/v7-schedule-grid-run-approval.md",
+    "docs/implementation/workstreams/v7-schedule-run-now-approval.md",
+    "docs/implementation/workstreams/v65-sidebar-model.md",
+    "docs/implementation/workstreams/v65-sidebar-ui.md",
+    "docs/implementation/workstreams/vanthor-brand-guard.md",
+    "docs/implementation/workstreams/vanthor-ui-brand.md",
+    "docs/implementation/workstreams/vanthor-desktop-mobile-brand.md",
+    "docs/implementation/workstreams/godot-parity.md",
+    "docs/implementation/workstreams/godot-polish.md",
+    "docs/implementation/workstreams/v10-h08-help-coverage-ci.md",
+    "docs/implementation/CURRENT_CHECKPOINT.md CP-2026-12-25-358",
+    "docs/implementation/FOUNDER_DECISIONS_2026-12-25.md",
+    "docs/implementation/S02_LIVE_CHROMIUM_VERIFICATION_2026-12-25.md",
+    "docs/implementation/BROWSER_OPTIN_SKIPPED_LANE_2026-12-25.md",
+    "docs/implementation/MACOS_NATIVE_SKIPPED_TEST_LANE_2026-12-25.md",
+    "docs/implementation/DISK_PRESSURE_AUDIT_2026-12-25.md",
+    "reports/evidence/vanthor-live-deployment-2026-12-25/README.md",
+    "reports/evidence/v7-mission-ui-live-e2e.json",
+    "reports/evidence/s02-approvals-live-e2e-2026-12-25.json",
+    "reports/evidence/browser-optin-skipped-lane-2026-12-25.json",
+    "reports/evidence/godot-reference-parity-headless-2026-12-21.json",
+    "reports/evidence/godot-reference-parity-web-2026-12-21.json",
+    "reports/evidence/godot-reference-polish-headless-2026-12-21.json",
+    "reports/evidence/godot-reference-polish-web-2026-12-21.json",
+    "reports/evidence/help-review-prep-2026-12-25.json",
+    "reports/help-review-prep-2026-12-25.md",
+    "docs/help/review/help-review-prep.v1.json",
+    "docs/help/review/help-review-state.v1.json",
+    "docs/implementation/capability-gap-2026-12-25/D-experience-brand.md (companion)"
+  ]
+}

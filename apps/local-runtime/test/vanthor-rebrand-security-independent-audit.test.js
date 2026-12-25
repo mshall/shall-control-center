@@ -989,6 +989,12 @@ test('no dependency was added or changed; package and lockfile changes are metad
 
   const baseLock = JSON.parse(git(['show', `${BASE}:package-lock.json`]).stdout);
   const headLock = JSON.parse(read('package-lock.json'));
+  // P0 compute/heartbeat security fix adds one internal workspace dependency (no external package).
+  // Allow exactly that local workspace link in apps/local-runtime, and nothing else.
+  const ALLOWED_LOCAL_DEP = '@shall/shall-remote';
+  assert.equal(Object.prototype.hasOwnProperty.call(baseLock.packages['apps/local-runtime']?.dependencies || {}, ALLOWED_LOCAL_DEP), false);
+  assert.equal(headLock.packages['apps/local-runtime']?.dependencies?.[ALLOWED_LOCAL_DEP], '*');
+  delete headLock.packages['apps/local-runtime'].dependencies[ALLOWED_LOCAL_DEP];
   for (const lock of [baseLock, headLock]) {
     delete lock.name;
     delete lock.packages[''].name;
@@ -1005,7 +1011,12 @@ test('no dependency was added or changed; package and lockfile changes are metad
     const oldPkg = JSON.parse(git(['show', `${BASE}:${rel}`]).stdout);
     const newPkg = JSON.parse(read(rel));
     for (const field of ['dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies']) {
-      assert.deepEqual(newPkg[field], oldPkg[field], `${rel}: ${field} changed`);
+      let normalizedNew = newPkg[field];
+      if (rel === 'apps/local-runtime/package.json' && field === 'dependencies' && newPkg[field] && oldPkg[field] && !Object.prototype.hasOwnProperty.call(oldPkg[field], '@shall/shall-remote') && newPkg[field]['@shall/shall-remote'] === '*') {
+        normalizedNew = { ...newPkg[field] };
+        delete normalizedNew['@shall/shall-remote'];
+      }
+      assert.deepEqual(normalizedNew, oldPkg[field], `${rel}: ${field} changed`);
     }
   }
   assert.equal(git(['diff', '--name-only', '--diff-filter=A', BASE, AUDITED_HEAD, '--', '*package.json']).stdout.trim(), '');

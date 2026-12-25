@@ -1,6 +1,23 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createApp } from '../src/app.js';
+import { signRequest } from '@shall/shall-remote';
+
+function heartbeat(app, deviceId, privateKeyPem, body = { state: 'online' }) {
+  const path = `/api/v1/devices/${deviceId}/heartbeat`;
+  const raw = JSON.stringify(body);
+  const signed = signRequest(privateKeyPem, { method: 'POST', path, body: raw });
+  return app.request(path, {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      'x-device-id': deviceId,
+      'x-device-timestamp': signed.timestamp,
+      'x-device-signature': signed.signature,
+    },
+    body: raw,
+  });
+}
 
 test('device lifecycle over HTTP: pairing → enroll → list → heartbeat → revoke (spec §21–23)', async () => {
   const { app } = createApp({ dbPath: ':memory:' });
@@ -39,16 +56,21 @@ test('device lifecycle over HTTP: pairing → enroll → list → heartbeat → 
   assert.equal(list[0].state, 'online');
   assert.equal(list[0].public_key, undefined);
 
-  // Heartbeat
+  // Heartbeat without a device signature is refused; the enrolled key signs
+  // method\npath\ntimestamp\nsha256(body) and is accepted.
   res = await app.request(`/api/v1/devices/${deviceId}/heartbeat`, {
     method: 'POST',
-    body: JSON.stringify({ state: 'busy', telemetry: { cpu: 22, memUsed: 30e9 } }),
+    body: JSON.stringify({ state: 'busy' }),
   });
+  assert.equal(res.status, 401);
+  res = await heartbeat(app, deviceId, privateKeyPem, { state: 'busy', telemetry: { cpu: 22, memUsed: 30e9 } });
+  assert.equal(res.status, 200);
   assert.equal((await res.json()).acknowledged, true);
 
   // Revoke → heartbeat rejected
   res = await app.request(`/api/v1/devices/${deviceId}/revoke`, { method: 'POST' });
   assert.equal((await res.json()).revoked, true);
-  res = await app.request(`/api/v1/devices/${deviceId}/heartbeat`, { method: 'POST', body: '{}' });
-  assert.equal(res.status, 403);
+  res = await heartbeat(app, deviceId, privateKeyPem, {});
+  assert.equal(res.status, 401);
+  assert.match((await res.json()).error, /revoked/);
 });

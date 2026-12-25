@@ -673,6 +673,19 @@ test('SW-351 H04/H08 live — remaining hooks render, disabled ? uses the .disab
     await page.waitForSelector('#v3-input', { state: 'visible', timeout: 30000 });
     await page.waitForSelector('#v3-queue-ui [data-queue-toggle]', { state: 'visible', timeout: 30000 });
     await sleep(600);
+    // W761-F6: the unified workspace tree supersedes the project/conversation
+    // sidebar rows. Wait for the tree and expand the current project so its
+    // chat row (with its tree More trigger) renders.
+    await page.waitForSelector('#v3-workspace-tree-host [data-tree-pane="1"]', { state: 'visible', timeout: 30000 });
+    const treeProject = page.locator(`#v3-workspace-tree-host [data-tree-key="project:${PROJECT_ID}"]`);
+    await treeProject.waitFor({ state: 'visible', timeout: 15000 });
+    if ((await treeProject.getAttribute('aria-expanded')) !== 'true') {
+      await page.locator(`#v3-workspace-tree-host [data-tree-toggle="project:${PROJECT_ID}"]`).click();
+    }
+    await page.waitForSelector('#v3-workspace-tree-host [data-tree-open^="chat:"]', { state: 'visible', timeout: 15000 });
+    // The tree re-render replaces its shell; wait for the help hook sweep to
+    // re-apply data-help-id + the sibling `.help-q` triggers before reading.
+    await page.waitForSelector('#v3-workspace-tree-host .help-q', { state: 'attached', timeout: 15000 });
     page.on('request', (req) => {
       if (req.method() !== 'GET' && req.method() !== 'HEAD' && req.method() !== 'OPTIONS') mutatingRequests.push(`${req.method()} ${new URL(req.url()).pathname}`);
     });
@@ -684,13 +697,13 @@ test('SW-351 H04/H08 live — remaining hooks render, disabled ? uses the .disab
       return {
         brand: g('#v3-sidebar [data-sidebar-id="brand"]'),
         outbox: g('#v3-outbox-indicator'),
-        projectRow: g('#v3-sidebar [data-sidebar-id^="project:"]'),
-        convRow: g('#v3-sidebar [data-sidebar-id^="conversation:"]'),
-        convMenu: g('[data-sidebar-conversation-menu]'),
+        projectRow: g('#v3-workspace-tree-host [data-tree-open^="project:"]'),
+        convRow: g('#v3-workspace-tree-host [data-tree-open^="chat:"]'),
+        convMenu: g('#v3-workspace-tree-host [data-tree-more]'),
         quickSearch: g('#v3-sidebar [data-sidebar-id="quick:search"]'),
         workToggle: g('[data-sidebar-toggle="work"]'),
-        projectsToggle: g('[data-sidebar-toggle="projects"]'),
-        recentsToggle: g('[data-sidebar-toggle="recents"]'),
+        smartViews: g('#v3-workspace-tree-host [data-tree-view]'),
+        treeScope: g('#v3-workspace-tree-host [data-tree-scope]'),
         toolsToggle: g('[data-sidebar-toggle="tools"]'),
         accountBtn: g('#v3-account-button'),
         accountGear: g('#v3-account-gear'),
@@ -701,8 +714,8 @@ test('SW-351 H04/H08 live — remaining hooks render, disabled ? uses the .disab
       };
     });
     evidence.rendered = rendered;
-    check('newSidebarHooksRender', rendered.brand === 'ui.home.briefing' && rendered.outbox === 'ui.chat.outbox' && rendered.projectRow === 'surface.workspace' && rendered.convRow === 'chat.send', JSON.stringify(rendered));
-    check('newSidebarToggleAndMenuHooksRender', rendered.convMenu === 'chat.send' && rendered.quickSearch === 'chat.send' && rendered.workToggle === 'ui.surface.goals' && rendered.projectsToggle === 'surface.workspace' && rendered.recentsToggle === 'chat.send' && rendered.toolsToggle === 'surface.settings.plugins', JSON.stringify(rendered));
+    check('newSidebarHooksRender', rendered.brand === 'ui.home.briefing' && rendered.outbox === 'ui.chat.outbox' && rendered.projectRow === 'workspace.tree' && rendered.convRow === 'workspace.tree', JSON.stringify(rendered));
+    check('newSidebarToggleAndMenuHooksRender', rendered.convMenu === 'workspace.tree' && rendered.quickSearch === 'chat.send' && rendered.workToggle === 'ui.surface.goals' && rendered.smartViews === 'workspace.tree.smart-views' && rendered.treeScope === 'workspace.tree' && rendered.toolsToggle === 'surface.settings.plugins', JSON.stringify(rendered));
     check('newAccountAndAgentHooksRender', rendered.accountBtn === 'ui.account.sessions' && rendered.accountGear === 'ui.account.sessions' && rendered.agentSelect === 'ui.surface.agents', JSON.stringify(rendered));
     check('renderedHelpQAllAtLeast24px', rendered.helpQCount > 0 && rendered.helpQBelow24 === 0 && rendered.helpQMin >= 24, JSON.stringify({ count: rendered.helpQCount, min: rendered.helpQMin, below: rendered.helpQBelow24 }));
     await shot('01-chat-remaining-hooks');
@@ -795,7 +808,20 @@ test('SW-351 H04/H08 live — remaining hooks render, disabled ? uses the .disab
       if (levels.filter((l) => l === 1).length !== 1) issues.push('h1-count:' + levels.filter((l) => l === 1).length);
       if (levels[0] !== 1) issues.push('first:' + levels[0]);
       for (let i = 1; i < levels.length; i += 1) if (levels[i] > levels[i - 1] + 1) issues.push(`skip:${levels[i - 1]}->${levels[i]}`);
-      const parse = (s) => (s.match(/[\d.]+/g) || []).map(Number).slice(0, 3);
+      // W761-F1: color-mix() and the Vanthor surface-2 token compute to the
+      // CSS Color 4 `color(srgb 0..1 0..1 0..1)` form; read its 0..1 channels
+      // as 0..255 so the contrast math measures the real colours (previously
+      // those numbers were read as 0..255, reporting a bogus ratio ~1 after
+      // the light badge-ink fix).
+      const parse = (s) => {
+        const str = String(s || '');
+        const m = str.match(/color\(srgb\s+([^)]+)\)/);
+        if (m) {
+          const parts = m[1].split(/[ /]+/).filter(Boolean).map(Number);
+          if (parts.length >= 3) return parts.slice(0, 3).map((v) => v * 255);
+        }
+        return (str.match(/[\d.]+/g) || []).map(Number).slice(0, 3);
+      };
       const lin = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
       const lum = (rgb) => 0.2126 * lin(rgb[0]) + 0.7152 * lin(rgb[1]) + 0.0722 * lin(rgb[2]);
       const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
@@ -992,8 +1018,11 @@ test('SW-351 H04/H08 live — remaining hooks render, disabled ? uses the .disab
       };
       check('afterInventoryHookCountAtLeast850', after.counts.withHelpHook >= 850, JSON.stringify(after.counts));
       check('afterInventoryCoverageAtLeast95Percent', after.counts.helpHookCoveragePercent >= 95, JSON.stringify({ pct: after.counts.helpHookCoveragePercent }));
-      check('afterInventoryOnly37Remaining', after.counts.missingHelpHooks === 37 && after.counts.status === 'RED', JSON.stringify(after.counts));
-      check('afterInventoryTriggerCountAtLeast101', (after.helpUi?.questionMarkTriggerCount ?? 0) >= 101 && (after.helpUi?.questionMarkTriggerCount ?? 0) <= 102, JSON.stringify({ triggers: after.helpUi?.questionMarkTriggerCount, note: '98 at SW-494 + 5 dedicated new-UI triggers at SW-527, plus the fixture ±1 plugin-health row' }));
+      // W761-F8: the tracked inventory snapshot is now 1039/997/42 (95.96%
+      // RED) with 164 ? triggers (SW-627 refresh after the PWR hooks). The
+      // old 37-remaining / 101-102-trigger expectations predated that refresh.
+      check('afterInventoryOnly42Remaining', after.counts.missingHelpHooks === 42 && after.counts.status === 'RED', JSON.stringify(after.counts));
+      check('afterInventoryTriggerCount164', (after.helpUi?.questionMarkTriggerCount ?? 0) === 164, JSON.stringify({ triggers: after.helpUi?.questionMarkTriggerCount, note: 'SW-627: 164 ? triggers in the tracked snapshot' }));
     } else {
       check('afterInventoryEvidencePresent', false, 'missing re-run inventory evidence');
     }

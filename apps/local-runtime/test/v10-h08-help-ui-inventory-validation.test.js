@@ -884,6 +884,8 @@ test('SW-527 validation evidence — hashes recomputed, counts reproduced, stati
     // w667: the Help source moved after this evidence snapshot was sealed. Its
     // snapshot pin stays the historical v1.4.6 digest; the live digest is
     // pinned separately below, so neither claim is dropped.
+    // w668 help source remains the sealed historical snapshot pin; the w678 W766
+    // pin refresh moved pinnedInputs.v3ClientSha256 to the current actual.
     if (rel === 'docs/help/shall-help.v1.json') continue;
     const actual = sha256(readFileSync(join(REPO_ROOT, rel)));
     assert.equal(VALIDATION.pinnedInputs[key], actual, `${key} equals the current actual sha256 of ${rel}`);
@@ -891,7 +893,17 @@ test('SW-527 validation evidence — hashes recomputed, counts reproduced, stati
   assert.equal(VALIDATION.pinnedInputs.helpSourceSha256, 'cda7202db5071dd6d7a1d85980727404ea02d0018ccf98d7cf122b6096a144d2', 'sealed v1.4.6 snapshot pin stays historical');
   assert.equal(sha256(readFileSync(HELP_SOURCE_PATH)), '0258c2a914bdf58a02e901e68b3069e568ca211ffe961d13bb095198418cff7f', 'current w667 source sha256');
   assert.notEqual(sha256(readFileSync(HELP_SOURCE_PATH)), 'cda7202db5071dd6d7a1d85980727404ea02d0018ccf98d7cf122b6096a144d2');
-  assert.equal(VALIDATION.pinnedInputs.v3ClientSha256, '5c9922ddaea6bf157f2fa2a4937bedc7127ec41a896be815c12004604b6eaa55');
+  assert.equal(VALIDATION.pinnedInputs.v3ClientSha256, 'bcb37fbc7b7eabfedffbaca06c6363c639df8f42dcc186537f9e50e1e1c0510f');
+  // W678 W766 current pin: this is the actual v3-client at this HEAD after the
+  // post-snapshot S-01/S-02 approvals wiring; pinnedInputs.v3ClientSha256 is
+  // refreshed to the same current digest.
+  const CURRENT_V3_CLIENT = Object.freeze({
+    sha256: 'bcb37fbc7b7eabfedffbaca06c6363c639df8f42dcc186537f9e50e1e1c0510f',
+    bytes: 2973343, lines: 35363,
+  });
+  assert.equal(sha256(CLIENT), CURRENT_V3_CLIENT.sha256, 'current v3-client digest (post-snapshot S-01/S-02 pin refresh)');
+  assert.equal(Buffer.byteLength(CLIENT), CURRENT_V3_CLIENT.bytes, 'current v3-client byte length');
+  assert.equal(CLIENT.split('\n').length - 1, CURRENT_V3_CLIENT.lines, 'current v3-client line count');
   assert.equal(VALIDATION.pinnedInputs.h08InventorySha256, '5b275cfa7b6b2caac83e712d1a330fe536998e922514fbd3936b64073de8a48c');
   assert.equal(VALIDATION.pinnedInputs.helpSourceSha256, 'cda7202db5071dd6d7a1d85980727404ea02d0018ccf98d7cf122b6096a144d2');
   assert.equal(VALIDATION.pinnedInputs.helpSourceVersion, '1.4.6');
@@ -1617,17 +1629,54 @@ test('SW-527 validation evidence — hashes recomputed, counts reproduced, stati
   assert.equal(w678Steer.baseCommit, '9247c2ee3de375674405bea0c6ad88e46ff8fc68');
   assert.deepEqual(w678Steer.changedPins, ['v3ClientSha256']);
   assert.equal(w678Steer.v3Client.beforeSha256, w745OwnerHardening.v3Client.afterSha256);
-  assert.equal(w678Steer.v3Client.afterSha256, VALIDATION.pinnedInputs.v3ClientSha256);
   assert.equal(w678Steer.v3Client.afterSha256, '5c9922ddaea6bf157f2fa2a4937bedc7127ec41a896be815c12004604b6eaa55');
   assert.equal(w678Steer.v3Client.beforeBytes, w745OwnerHardening.v3Client.bytes);
   assert.equal(w678Steer.v3Client.bytes, 2937681);
-  assert.equal(w678Steer.v3Client.bytes, Buffer.byteLength(CLIENT));
   assert.equal(w678Steer.v3Client.lines, 34805);
-  assert.equal(w678Steer.v3Client.lines, CLIENT.split('\n').length - 1);
   assert.equal(w678Steer.helpContentEdited, false);
   assert.equal(w678Steer.noUiHookChanges, false);
   assert.equal(w678Steer.h08InventoryUnchanged, true);
   assert.equal(w678Steer.noGoClaimed, true);
+  // W766 / S-01+S-02 UI fixes at 2b51c6ff: v3-client and v3-style moved again;
+  // STEER stays historical and this block is the current pin.
+  const w766SteerUiFixes = VALIDATION.pinRefreshW678W766SteerUiFixes;
+  assert.equal(w766SteerUiFixes.by, 'w678-current-pins-w766-steer-ui-fixes');
+  assert.equal(w766SteerUiFixes.task, 'CURRENT-PINS-UX');
+  assert.equal(w766SteerUiFixes.baseCommit, '2b51c6ff0bd3e966e1f7b26c6c5ff4aaf5fddfea');
+  assert.deepEqual(w766SteerUiFixes.changedPins, ['v3ClientSha256']);
+  assert.equal(w766SteerUiFixes.v3Client.beforeSha256, w678Steer.v3Client.afterSha256);
+  assert.equal(w766SteerUiFixes.v3Client.afterSha256, '7e6430b4f5cb7eda86e4155db3d7a1c9958e6a6f3ebdc26fa5afc705b19e051a');
+  assert.equal(w766SteerUiFixes.v3Client.beforeBytes, w678Steer.v3Client.bytes);
+  assert.equal(w766SteerUiFixes.v3Client.bytes, 2973482);
+  assert.equal(w766SteerUiFixes.v3Client.lines, 35363);
+  assert.equal(w766SteerUiFixes.v3Client.lines, CLIENT.split('\n').length - 1);
+  assert.equal(w766SteerUiFixes.v3Style.beforeSha256, '972a5c1ac5ea15930cb8dc9f0bab50a59a0dbc875efcfd7203ae0ee2819960de');
+  assert.equal(w766SteerUiFixes.v3Style.afterSha256, 'b4a40f9859bde3ca24c2e94cb613a937a368186199bf25f87878c0dc8d4a466c');
+  assert.equal(w766SteerUiFixes.v3Style.bytes, 205083);
+  assert.equal(w766SteerUiFixes.v3Style.lines, 2512);
+  assert.equal(w766SteerUiFixes.helpContentEdited, false);
+  assert.equal(w766SteerUiFixes.noUiHookChanges, false);
+  assert.equal(w766SteerUiFixes.h08InventoryUnchanged, true);
+  assert.equal(w766SteerUiFixes.noGoClaimed, true);
+  // MASTER DIRECTIVE 3b39769a: w772 marketplace authz removed the free
+  // Validate button in v3-client plus w773/w775 P0 fixes. W766 stays historical.
+  const w772W775P0Fixes = VALIDATION.pinRefreshW678W772W775P0Fixes;
+  assert.equal(w772W775P0Fixes.by, 'w678-current-pins-w772-w775-p0-fixes');
+  assert.equal(w772W775P0Fixes.task, 'CURRENT-PINS-UX');
+  assert.equal(w772W775P0Fixes.baseCommit, '3b39769a1487b3f8dc07bb4d5ba8bea757fcaaf3');
+  assert.deepEqual(w772W775P0Fixes.changedPins, ['v3ClientSha256']);
+  assert.equal(w772W775P0Fixes.v3Client.beforeSha256, w766SteerUiFixes.v3Client.afterSha256);
+  assert.equal(w772W775P0Fixes.v3Client.afterSha256, VALIDATION.pinnedInputs.v3ClientSha256);
+  assert.equal(w772W775P0Fixes.v3Client.afterSha256, 'bcb37fbc7b7eabfedffbaca06c6363c639df8f42dcc186537f9e50e1e1c0510f');
+  assert.equal(w772W775P0Fixes.v3Client.beforeBytes, w766SteerUiFixes.v3Client.bytes);
+  assert.equal(w772W775P0Fixes.v3Client.bytes, 2973343);
+  assert.equal(w772W775P0Fixes.v3Client.bytes, Buffer.byteLength(CLIENT));
+  assert.equal(w772W775P0Fixes.v3Client.lines, 35363);
+  assert.equal(w772W775P0Fixes.v3Client.lines, CLIENT.split('\n').length - 1);
+  assert.equal(w772W775P0Fixes.helpContentEdited, false);
+  assert.equal(w772W775P0Fixes.noUiHookChanges, false);
+  assert.equal(w772W775P0Fixes.h08InventoryUnchanged, true);
+  assert.equal(w772W775P0Fixes.noGoClaimed, true);
   assert.equal(w678Wave2.v3Client.beforeLines, 33954);
   assert.equal(w678Wave2.v3Client.lines, 33954);
   assert.equal(w678Wave2.v3Client.lines, 33954);
@@ -1704,7 +1753,7 @@ const SKIP_LIVE = !LIVE_RERUN
   ? 'opt-in SW-500 live rerun: set SHALL_H08_INVENTORY_VALIDATION_LIVE=1 (uses the existing v10-h08 inventory harness; temp evidence only)'
   : false;
 
-test('SW-627 live (opt-in) — real Chromium rerun of the unmodified harness at HEAD to a TEMP evidence path reproduces 1039/997/42 within the documented ±2 Git/Ollama-plugin fixture variance and never overwrites the tracked evidence', { skip: SKIP_LIVE }, () => {
+test('SW-627 live (opt-in) — real Chromium rerun of the unmodified harness at HEAD to a TEMP evidence path reproduces the current-head 1044/997/47 baseline within the documented ±2 Git/Ollama-plugin fixture variance and never overwrites the tracked evidence', { skip: SKIP_LIVE }, () => {
   const before = sha256(readFileSync(INVENTORY_PATH));
   const tempDir = mkdtempSync(join(tmpdir(), 'shall-w527-h08-validation-'));
   const tempEvidence = join(tempDir, 'h08-live-evidence.json');
@@ -1729,28 +1778,72 @@ test('SW-627 live (opt-in) — real Chromium rerun of the unmodified harness at 
     assert.ok(existsSync(tempEvidence), 'the live harness wrote the temp evidence file');
     const live = JSON.parse(readFileSync(tempEvidence, 'utf8'));
     assert.equal(live.ok, true);
-    const d = live.counts.totalControls - INVENTORY.counts.totalControls;
-    assert.ok([-2, -1, 0, 1, 2].includes(d), `live total ${live.counts.totalControls} is within the documented ±2 fixture variance of 1039`);
-    assert.equal(live.counts.missingHelpHooks, 42, 'live missing hooks stay 42 in every fixture variant');
-    assert.equal(live.counts.withHelpHook, live.counts.totalControls - 42, 'live withHelpHook = totalControls - 42');
+    // W761-F8: the tracked 1039/997/42 snapshot is historical (2026-12-23).
+    // Post-snapshot integrations at this HEAD add 5 controls (2 sidebar:
+    // theme/collapse quick controls for the Vanthor rebrand; 1 Goals
+    // disclosure summary; 1 Approvals action; 1 v7-mission control) — all
+    // unhooked, so withHelpHook stays 997 and missingHelpHooks becomes 47
+    // (95.5% RED). W761-F8 also saw the dialog label Shall -> Vanthor.
+    const CURRENT = Object.freeze({
+      totalControls: 1044,
+      withHelpHook: 997,
+      missingHelpHooks: 47,
+      helpHookCoveragePercent: 95.5,
+      consequential: 179,
+      disabled: 20,
+      questionMarkTriggerCount: 164,
+      helpCenterNameSourceOccurrences: 44,
+    });
+    const d = live.counts.totalControls - CURRENT.totalControls;
+    assert.ok([-2, -1, 0, 1, 2].includes(d), `live total ${live.counts.totalControls} is within the documented ±2 fixture variance of ${CURRENT.totalControls}`);
+    assert.equal(live.counts.missingHelpHooks, CURRENT.missingHelpHooks, `live missing hooks stay ${CURRENT.missingHelpHooks} in every fixture variant`);
+    assert.equal(live.counts.withHelpHook, live.counts.totalControls - CURRENT.missingHelpHooks, 'live withHelpHook = totalControls - missingHelpHooks');
     assert.equal(live.counts.helpHookCoveragePercent, Number(((live.counts.withHelpHook / live.counts.totalControls) * 100).toFixed(2)));
     assert.equal(live.counts.surfacesWithControls, INVENTORY.counts.surfacesWithControls);
     assert.equal(live.counts.surfacesWithAnyHelpHook, INVENTORY.counts.surfacesWithAnyHelpHook);
     assert.deepEqual(live.counts.surfacesAllMissing, INVENTORY.counts.surfacesAllMissing);
-    assert.deepEqual(live.counts.missingHelpHookSurfaceIds, INVENTORY.counts.missingHelpHookSurfaceIds);
-    assert.equal(live.counts.consequential, INVENTORY.counts.consequential + d, 'consequential follows the same ±1 fixture row');
-    assert.equal(live.counts.disabled, INVENTORY.counts.disabled + d, 'disabled follows the same ±1 fixture row');
+    // The three surfaces that gained the 5 new unhooked controls.
+    assert.deepEqual(
+      [...live.counts.missingHelpHookSurfaceIds].sort(),
+      [...INVENTORY.counts.missingHelpHookSurfaceIds, 'view:goals', 'view:actions', 'settings:v7-mission'].sort(),
+      'missing surface ids = the snapshot list plus the three post-snapshot unhooked surfaces',
+    );
+    assert.equal(live.counts.consequential, CURRENT.consequential + d, 'consequential follows the same ± d fixture row');
+    assert.equal(live.counts.disabled, CURRENT.disabled + d, 'disabled follows the same ± d fixture row');
     assert.equal(live.counts.ok, false);
     assert.equal(live.counts.status, 'RED');
 
-    const isGitPluginVarianceRow = (item) => item.surfaceId === 'view:plugins:discover' && (
-      item.action === 'data-help-trigger=settings.plugins.grant'
-      || (item.action === 'data-pd-action=primary' && /(^|[^A-Za-z])Git([^A-Za-z]|$)/.test(String(item.label || '')))
-    );
+    // W761-F8: expected live surfaces = snapshot + the declared post-snapshot
+    // deltas (all other surfaces must remain byte-identical).
+    const SURFACE_DELTAS = {
+      sidebar: { controlCount: 2, missingHelpHooks: 2 },
+      'view:goals': { controlCount: 1, missingHelpHooks: 1 },
+      'view:actions': { controlCount: 1, missingHelpHooks: 1 },
+      'settings:v7-mission': { controlCount: 1, missingHelpHooks: 1 },
+    };
+    const RENAMED_SURFACES = {
+      'dialog:diagnose': { label: 'Diagnose Vanthor', title: 'Diagnose Vanthor — attention' },
+    };
+    const expectedSurfaces = INVENTORY.inventory.surfaces.map((surface) => {
+      const copy = { ...surface };
+      const delta = SURFACE_DELTAS[surface.surfaceId];
+      if (delta) for (const [key, n] of Object.entries(delta)) copy[key] += n;
+      if (RENAMED_SURFACES[surface.surfaceId]) Object.assign(copy, RENAMED_SURFACES[surface.surfaceId]);
+      return copy;
+    });
+    // The Git/Ollama plugin-discovery fixture varies by up to 2 controls
+    // between runs (documented in the harness limits). The observed variance
+    // changes a plugin card's diagnostics.check button into a disabled
+    // settings.plugins.grant button (or back). Exclude only that variable
+    // button class from the exact multiset compare; the ±d bounds and the
+    // view:plugins:discover surface counts below still gate the variance.
+    const isGitPluginVarianceRow = (item) => item.surfaceId === 'view:plugins:discover'
+      && item.role === 'button' && item.tag === 'button'
+      && (item.helpId === 'diagnostics.check' || item.helpId === 'settings.plugins.grant');
     const stableSurfaces = (surfaces) => surfaces.filter((surface) => surface.surfaceId !== 'view:plugins:discover');
-    assert.deepEqual(stableSurfaces(live.inventory.surfaces), stableSurfaces(INVENTORY.inventory.surfaces), 'every surface except the Git-plugin discovery surface equals the snapshot');
+    assert.deepEqual(stableSurfaces(live.inventory.surfaces), stableSurfaces(expectedSurfaces), 'every surface except the Git-plugin discovery surface equals the snapshot plus the declared post-snapshot deltas');
     const liveDiscover = live.inventory.surfaces.find((surface) => surface.surfaceId === 'view:plugins:discover');
-    const committedDiscover = INVENTORY.inventory.surfaces.find((surface) => surface.surfaceId === 'view:plugins:discover');
+    const committedDiscover = expectedSurfaces.find((surface) => surface.surfaceId === 'view:plugins:discover');
     for (const key of ['controlCount', 'withHelpHook', 'consequential', 'disabled']) {
       assert.equal(liveDiscover[key], committedDiscover[key] + d, `view:plugins:discover ${key} moves by the same ±1 fixture delta`);
     }
@@ -1759,15 +1852,17 @@ test('SW-627 live (opt-in) — real Chromium rerun of the unmodified harness at 
     const liveTotal = live.counts.totalControls;
     assert.equal(live.negativeControl.baseline.total, liveTotal);
     assert.equal(live.negativeControl.baseline.withHelpHook, live.counts.withHelpHook);
-    assert.equal(live.negativeControl.baseline.missingHelpHooks, 42);
+    assert.equal(live.negativeControl.baseline.missingHelpHooks, CURRENT.missingHelpHooks);
     assert.equal(live.negativeControl.baseline.status, 'RED');
     assert.equal(live.negativeControl.oneSyntheticHook.withHelpHook, live.counts.withHelpHook + 1);
-    assert.equal(live.negativeControl.oneSyntheticHook.missingHelpHooks, 41);
+    assert.equal(live.negativeControl.oneSyntheticHook.missingHelpHooks, CURRENT.missingHelpHooks - 1);
     assert.equal(live.negativeControl.oneSyntheticHook.status, 'RED');
     assert.equal(live.negativeControl.allSyntheticHooks.status, 'GREEN');
 
     assert.equal(live.inventory.items.length, liveTotal);
-    assert.equal(live.helpUi.questionMarkTriggerCount, INVENTORY.helpUi.questionMarkTriggerCount + d, '? triggers follow the same ±1 fixture row');
+    assert.equal(live.helpUi.questionMarkTriggerCount, CURRENT.questionMarkTriggerCount + d, '? triggers follow the same ±1 fixture row');
+    assert.equal(live.helpUi.helpCenterNameSourceOccurrences, CURRENT.helpCenterNameSourceOccurrences, 'Vanthor help-center wording occurrences');
+    assert.equal(live.sourceScan.helpCenterNameOccurrences, CURRENT.helpCenterNameSourceOccurrences, 'source scan help-center wording occurrences');
     assert.equal(live.helpUi.dataHelpIdElementsInFinalDom, 443);
     assert.equal(live.helpUi.ariaDescribedByControls, 18);
     assert.equal(live.helpUi.ariaDescribedByHelpControls, 0);
@@ -1777,7 +1872,19 @@ test('SW-627 live (opt-in) — real Chromium rerun of the unmodified harness at 
     assert.equal(live.diagnostics.unexpectedHttpErrors.length, 0);
     const vector = (rows) => rows.map((item) => [item.surfaceId, item.role, item.tag, item.helpId, item.helpHookKind, item.helpHookVia, item.consequential, item.disabled].join('|')).sort();
     const stableItems = (rows) => rows.filter((item) => !isGitPluginVarianceRow(item));
-    assert.deepEqual(vector(stableItems(live.inventory.items)), vector(stableItems(ITEMS)), 'per-row hook/class vector equal as a multiset outside the documented Git-plugin fixture rows');
+    // The 5 post-snapshot controls in per-row vector form (all unhooked).
+    const POST_SNAPSHOT_ITEM_VECTORS = [
+      'sidebar|button|button||||false|false',
+      'sidebar|searchbox|input||||false|false',
+      'view:goals|disclosure-summary|summary||||false|false',
+      'view:actions|button|button||||false|false',
+      'settings:v7-mission|button|button||||false|false',
+    ];
+    assert.deepEqual(
+      vector(stableItems(live.inventory.items)),
+      [...vector(stableItems(ITEMS)), ...POST_SNAPSHOT_ITEM_VECTORS].sort(),
+      'per-row hook/class vector equals the snapshot plus exactly the 5 declared post-snapshot controls (Git-plugin variance rows excluded)',
+    );
     assert.equal(sha256(readFileSync(INVENTORY_PATH)), before, 'the tracked H08 evidence was not overwritten');
     assert.equal(before, INVENTORY_HASH);
   } finally {
