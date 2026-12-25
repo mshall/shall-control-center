@@ -70,6 +70,14 @@ export const SCHEDULE_DELIVERY_BLOCKER_CODES = Object.freeze([
 const SCHEDULE_DELIVERY_QUERY_MAX_PAIRS = 4;
 const SCHEDULE_DELIVERY_QUERY_MAX_LENGTH = 512;
 
+// Opt-in bounded history pagination (ScheduleService.history with a query).
+// No query => the legacy unpaginated history response is returned unchanged.
+export const SCHEDULE_HISTORY_DEFAULT_LIMIT = 50;
+export const SCHEDULE_HISTORY_MAX_LIMIT = 200;
+export const SCHEDULE_HISTORY_QUERY_MAX_PAIRS = 4;
+export const SCHEDULE_HISTORY_QUERY_MAX_LENGTH = 512;
+export const SCHEDULE_HISTORY_CURSOR_MAX_LENGTH = 512;
+
 const HOUR_MS = 3_600_000;
 const DAY_MS = 86_400_000;
 
@@ -507,6 +515,107 @@ function parseScheduleDeliveryQuery(query) {
     limit = Number(value);
   }
   return { limit };
+}
+
+// The three append-only ledgers read by history(). The sort column is the same
+// one the legacy unpaginated query uses (always followed by rowid ASC), so a
+// paged read is a stable keyset walk of the exact legacy order.
+const SCHEDULE_HISTORY_SORT_COLUMNS = Object.freeze([
+  ['events', 'schedule_events', 'created_at'],
+  ['occurrences', 'schedule_occurrences', 'nominal_at'],
+  ['runs', 'schedule_runs', 'queued_at'],
+]);
+const SCHEDULE_HISTORY_CURSOR_LETTERS = Object.freeze({ events: 'e', occurrences: 'o', runs: 'r' });
+
+const invalidHistoryQuery = (field, message) => fail('schedules/invalid-input', message, 400, { field });
+const invalidHistoryCursor = () => invalidHistoryQuery('cursor', 'cursor is not a valid schedule history cursor');
+
+/**
+ * Decode an opaque history cursor. It only carries a keyset position per
+ * ledger (`[sortValue, rowid]` or null) — no schedule id, no row content and
+ * no capability. Anything that is not the exact canonical base64url JSON shape
+ * this module issues is rejected with a 400 that never echoes the raw value.
+ */
+function decodeScheduleHistoryCursor(raw) {
+  if (typeof raw !== 'string' || raw.length === 0 || raw.length > SCHEDULE_HISTORY_CURSOR_MAX_LENGTH) invalidHistoryCursor();
+  if (!/^[A-Za-z0-9_-]+$/.test(raw)) invalidHistoryCursor();
+  let parsed;
+  try {
+    const bytes = Buffer.from(raw, 'base64url');
+    if (bytes.toString('base64url') !== raw) invalidHistoryCursor();
+    parsed = JSON.parse(bytes.toString('utf8'));
+  } catch {
+    invalidHistoryCursor();
+  }
+  if (!isRecord(parsed)) invalidHistoryCursor();
+  const keys = Object.keys(parsed).sort();
+  if (!jsonEqual(keys, ['e', 'o', 'r', 'v']) || parsed.v !== 1) invalidHistoryCursor();
+  for (const letter of ['e', 'o', 'r']) {
+    const state = parsed[letter];
+    if (state === null) continue;
+    if (!Array.isArray(state) || state.length !== 2) invalidHistoryCursor();
+    const [at, rowid] = state;
+    if (typeof at !== 'string' || at.length === 0 || at.length > 64 || /[\u0000-\u001f]/.test(at)) invalidHistoryCursor();
+    if (!Number.isInteger(rowid) || rowid < 1 || !Number.isSafeInteger(rowid)) invalidHistoryCursor();
+  }
+  return parsed;
+}
+
+function encodeScheduleHistoryCursor(states) {
+  const payload = { v: 1, e: null, o: null, r: null };
+  for (const [ledger] of SCHEDULE_HISTORY_SORT_COLUMNS) {
+    const state = states[ledger];
+    payload[SCHEDULE_HISTORY_CURSOR_LETTERS[ledger]] = state ? [state[0], state[1]] : null;
+  }
+  return Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
+}
+
+/**
+ * Strict query parser for bounded history pagination. The only accepted
+ * parameters are `limit` (1..SCHEDULE_HISTORY_MAX_LIMIT) and an opaque
+ * `cursor` obtained from a previous page's `nextCursor`; each may appear at
+ * most once. A query with no entries returns null => caller uses the legacy
+ * unpaginated response. Unknown/repeated/empty/oversized parameters fail 400.
+ */
+function parseScheduleHistoryQuery(query) {
+  let entries;
+  if (query instanceof URLSearchParams) {
+    const raw = query.toString();
+    if (raw.length > SCHEDULE_HISTORY_QUERY_MAX_LENGTH) {
+      invalidHistoryQuery('query', `query must be at most ${SCHEDULE_HISTORY_QUERY_MAX_LENGTH} characters`);
+    }
+    entries = [...query.entries()];
+  } else if (typeof query === 'string') {
+    const raw = query.startsWith('?') ? query.slice(1) : query;
+    if (raw.length > SCHEDULE_HISTORY_QUERY_MAX_LENGTH) {
+      invalidHistoryQuery('query', `query must be at most ${SCHEDULE_HISTORY_QUERY_MAX_LENGTH} characters`);
+    }
+    entries = [...new URLSearchParams(raw).entries()];
+  } else {
+    invalidHistoryQuery('query', 'history query must be URLSearchParams or text');
+  }
+  if (entries.length === 0) return null;
+  if (entries.length > SCHEDULE_HISTORY_QUERY_MAX_PAIRS) {
+    invalidHistoryQuery('query', `query must contain at most ${SCHEDULE_HISTORY_QUERY_MAX_PAIRS} parameters`);
+  }
+  let limit = SCHEDULE_HISTORY_DEFAULT_LIMIT;
+  let cursor = null;
+  const seen = new Set();
+  for (const [key, rawValue] of entries) {
+    if (key !== 'limit' && key !== 'cursor') invalidHistoryQuery('query', 'query contains an unsupported parameter');
+    if (seen.has(key)) invalidHistoryQuery(key, `${key} must not be repeated`);
+    seen.add(key);
+    const value = String(rawValue).trim();
+    if (key === 'limit') {
+      if (!/^[1-9][0-9]{0,3}$/.test(value) || Number(value) > SCHEDULE_HISTORY_MAX_LIMIT) {
+        invalidHistoryQuery('limit', `limit must be an integer between 1 and ${SCHEDULE_HISTORY_MAX_LIMIT}`);
+      }
+      limit = Number(value);
+    } else {
+      cursor = decodeScheduleHistoryCursor(value);
+    }
+  }
+  return { limit, cursor };
 }
 
 // ---------------------------------------------------------------------------
@@ -1124,16 +1233,73 @@ export class ScheduleService {
     });
   }
 
+  /**
+   * Append-only events + occurrence/run ledgers. Without a `query` (the legacy
+   * call and `GET .../history` with no query string) the full ledger arrays are
+   * returned exactly as before. With a non-empty `query` the same data is
+   * returned as a bounded, cursor-paged read: each of events/occurrences/runs
+   * carries at most `limit` items in the legacy order (keyset, never OFFSET),
+   * with per-ledger `total`/`returned`/`hasMore`, plus an opaque `nextCursor`
+   * while any ledger has more. Read-only: SELECT only, no clock side effects.
+   */
   history(input = {}) {
     const actorId = idField(input.actorId, 'actorId');
     const row = this.#requireSchedule(input.scheduleId);
     this.#accessible(row, actorId);
+    const nowMs = this.#clockMs();
+    if (input.query !== undefined && input.query !== null) {
+      const pageQuery = parseScheduleHistoryQuery(input.query);
+      if (pageQuery) return this.#historyPage(row, pageQuery, nowMs);
+    }
     const events = this.db.prepare('SELECT * FROM schedule_events WHERE schedule_id = ? ORDER BY created_at ASC, rowid ASC').all(row.id).map((entry) => this.#eventView(entry));
     const occurrences = this.db.prepare('SELECT * FROM schedule_occurrences WHERE schedule_id = ? ORDER BY nominal_at ASC, rowid ASC').all(row.id).map((entry) => this.#occurrenceView(entry));
     const runs = this.db.prepare('SELECT * FROM schedule_runs WHERE schedule_id = ? ORDER BY queued_at ASC, rowid ASC').all(row.id).map((entry) => this.#runView(entry));
     return {
-      scheduleId: row.id, status: this.#statusOf(row, this.#clockMs()), revision: row.revision,
+      scheduleId: row.id, status: this.#statusOf(row, nowMs), revision: row.revision,
       events, occurrences, runs,
+    };
+  }
+
+  /**
+   * One bounded history page. Strict keyset walk per ledger: the cursor stores
+   * the last `[sortValue, rowid]` returned for that ledger (or null => start
+   * from the beginning). `limit + 1` probe rows decide `hasMore`; the page is
+   * then sliced to exactly `limit` rows so a page never exceeds the bound.
+   */
+  #historyPage(row, { limit, cursor }, nowMs) {
+    const readPage = (ledger, table, sortColumn, view) => {
+      const total = Number(this.db.prepare(`SELECT COUNT(*) AS n FROM ${table} WHERE schedule_id = ?`).get(row.id)?.n ?? 0);
+      const state = cursor ? cursor[SCHEDULE_HISTORY_CURSOR_LETTERS[ledger]] : null;
+      const probe = limit + 1;
+      const rows = state === null
+        ? this.db.prepare(`SELECT rowid AS _cursor_rowid, * FROM ${table} WHERE schedule_id = ?
+            ORDER BY ${sortColumn} ASC, rowid ASC LIMIT ?`).all(row.id, probe)
+        : this.db.prepare(`SELECT rowid AS _cursor_rowid, * FROM ${table} WHERE schedule_id = ?
+            AND (${sortColumn} > ? OR (${sortColumn} = ? AND rowid > ?))
+            ORDER BY ${sortColumn} ASC, rowid ASC LIMIT ?`).all(row.id, state[0], state[0], state[1], probe);
+      const hasMore = rows.length > limit;
+      const pageRows = hasMore ? rows.slice(0, limit) : rows;
+      const last = pageRows.length > 0
+        ? [pageRows[pageRows.length - 1][sortColumn], Number(pageRows[pageRows.length - 1]._cursor_rowid)]
+        : state;
+      return {
+        ledger: { total, returned: pageRows.length, hasMore, items: pageRows.map((entry) => view(entry)) },
+        state: last,
+      };
+    };
+
+    const events = readPage('events', 'schedule_events', 'created_at', (entry) => this.#eventView(entry));
+    const occurrences = readPage('occurrences', 'schedule_occurrences', 'nominal_at', (entry) => this.#occurrenceView(entry));
+    const runs = readPage('runs', 'schedule_runs', 'queued_at', (entry) => this.#runView(entry));
+    const hasMore = events.ledger.hasMore || occurrences.ledger.hasMore || runs.ledger.hasMore;
+    return {
+      readOnly: true,
+      scheduleId: row.id, status: this.#statusOf(row, nowMs), revision: row.revision,
+      generatedAt: iso(nowMs), limit,
+      events: events.ledger, occurrences: occurrences.ledger, runs: runs.ledger,
+      nextCursor: hasMore ? encodeScheduleHistoryCursor({
+        events: events.state, occurrences: occurrences.state, runs: runs.state,
+      }) : null,
     };
   }
 

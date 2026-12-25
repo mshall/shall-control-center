@@ -927,3 +927,40 @@ line pin 16372→16374. R01 regenerated once after this doc commit.
 | local pipeline + workflow + ledger + r01 | 59 tests · 58 pass · 0 fail · 1 skip (after R01 refresh) |
 
 No residual failures. No push.
+
+## 25. w730 B1 schedule history pagination app.js byte/sha pin refresh at 7c7c6f10
+
+Head 7c7c6f10 = main 4e54aa8e + w730 B1 bounded keyset pagination for schedule history
+(schedules.js + same-line app.js edits). app.js line count stays **16,374 lines**; bytes/sha move:
+- **app.js -> 16,374 lines / 1,010,714 bytes / `adb170e1bc2ed30ecac455427fe834788445d5dc0b854294f6aca937cbf120e4`**
+  (was 16,374 / 1,010,622 / af7a80b7…)
+- v3-client 33,954 / 2,881,098 / 0c1c2b89…, Help 622,215 / cf0573be… semantic 4a83f0ee…,
+  H08 unchanged. New v7-schedules-history-pagination test passes 5/5.
+
+Refresh: app bytes 1010622→1010714 and sha af7a80b7→adb170e1 across the 6 test files that pin
+them (line numbers/budgets 16374/16375 unchanged). R05 w417/w434/w436/w480/w560/w570/w573
+fingerprints and changed afters re-pinned (`reconciledByW678B1History`); HISTORICAL_PINS updated
+(w417 8cbbf64b…, w436 f14bf4e6…, w560 1d5d5138…, w434 quota bac6988d…). Ledger accuracy audit
+`inputPinRefreshW678B1History` (3/11 inputs) + validation chain extended beyond W678B1Schedule;
+newFilesSha256 updated. build-observation underTest appJsSha256/appJsBytes/appJsLines 16374/
+w549TestSha256/thisValidationTestSha256 and graph evidence app digest refreshed with
+`reconciledByW678B1History`; v146 domHooks.appJs → 16374 / 1010714 / adb170e1. R01 regenerated
+once after this doc commit.
+
+### Verification at 7c7c6f10 + pins (targeted, keychain-free)
+
+| Check | Result |
+|---|---:|
+| Broad `*validation*.test.js` | 638 tests · 615 pass · 0 fail · 23 skip |
+| `*independent*` + `*audit*` | 380 tests · 374 pass · 0 fail · 6 skip |
+| Help + H08 | 143 tests · 135 pass · 0 fail · 8 skip |
+| QA01 | 91 tests · 91 pass · 0 fail |
+| UX | 96 tests · 91 pass · 0 fail · 5 skip |
+| R05 | 108 tests · 105 pass · 0 fail · 3 skip |
+| R02 | 216 tests · 201 pass · 0 fail · 15 skip |
+| R03 | 34 tests · 34 pass · 0 fail |
+| pwr/stop-control/p012/a1-06 group | 204 tests · 187 pass · 0 fail · 17 skip |
+| new v7-schedules-history-pagination test | 5 tests · 5 pass · 0 fail |
+| local pipeline + workflow + ledger + r01 | 59 tests · 58 pass · 0 fail · 1 skip (after R01 refresh) |
+
+No residual failures. No push.
