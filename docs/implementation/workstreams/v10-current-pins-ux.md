@@ -782,3 +782,17 @@ wave7 changed tests (data-compat + runtime identity) 47/47; Help 143 · 135 pass
 91/91; UX 96 · 91 pass · 5 skip; R05 108 · 105 pass · 3 skip; R02 216 · 201 pass · 15 skip; R03
 34/34; pwr/stop/p012/a1-06 204 · 187 pass · 17 skip; R01 6/6; local 57 · 56 pass · 0 fail · 1 skip.
 No residual failures; no push.
+
+## 20. Reviewed baseline allowlist / guard-clean pin check at 8f79769e
+
+Head 8f79769e = main 26c05f7f + w720 reviewed baseline allowlist/policy docs. `scripts/branding/allowlist.json`
+and the historical-allowlist/tests-compat policy tests/docs changed; product app/v3/Help/source
+pins are unchanged (app 16,370/1,009,957/060ea506…, v3 33,954/2,881,098/0c1c2b89…, Help 622,215 /
+cf0573be… semantic 4a83f0ee…, H08 unchanged). No pin/audit suite failed (validation 638, audit 380)
+and the wave8 policy tests pass 12/12. Evidence scan found only R01 still held old hashes for the
+changed allowlist/policy files; R01 was regenerated once after this doc commit.
+
+Guard on the committed tree: `node scripts/branding/check-legacy-branding.mjs --json` **exit 0**;
+3,604 files listed / 2,533 scanned, 3,921 findings all allowlisted (0 unallowed), 466 allowlist
+entries all matched, 0 unused/errors/expired. Verification: R01 manifest test 6/6; local
+pipeline+workflow+ledger+r01 57 · 56 pass · 0 fail · 1 skip. No residual failures; no push.
