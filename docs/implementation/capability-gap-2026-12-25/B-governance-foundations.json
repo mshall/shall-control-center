@@ -1,0 +1,1423 @@
+{
+  "schema": "shall.capabilityGapCluster.v1",
+  "cluster": "B",
+  "clusterName": "Governance Foundations",
+  "title": "Phase Zero P0 Capability Gap Analysis - Cluster B: Governance Foundations",
+  "asOf": "2026-12-25",
+  "timezone": "Asia/Dubai",
+  "repository": "ShallControlCenter",
+  "worktree": ".worktrees/worker-768-gap-b",
+  "branch": "swarm/gap-b-governance-foundations",
+  "head": "c6b887321a2b028ccdc5d95cddb178f881e04081",
+  "timelineTree": "tree-5b69afa374319480",
+  "author": "w768-gap-b (delegated by lead)",
+  "mode": "READ-ONLY audit; only two new files added; no product/tests/existing docs edited; no push/fetch/gh/network/credentials/Keychain/live data",
+  "scope": {
+    "capabilityIds": [
+      "7",
+      "12",
+      "31",
+      "32",
+      "33",
+      "34",
+      "35"
+    ]
+  },
+  "stateDefinitions": {
+    "1": "implemented+integrated+tested+operationally verified",
+    "2": "implemented+tested but not operationally verified",
+    "3": "implemented but not fully integrated",
+    "4": "partially implemented",
+    "5": "implemented but architecturally inadequate",
+    "6": "implemented with critical defects",
+    "7": "implemented but unavailable in installed application",
+    "8": "planned but not implemented",
+    "9": "missing entirely",
+    "10": "blocked by genuine external dependency",
+    "11": "intentionally deferred",
+    "12": "deprecated/redundant"
+  },
+  "evidenceLabels": {
+    "VERIFIED_LOCAL": "read and/or executed in this worktree at the pinned HEAD",
+    "FIXTURE_TESTED": "test passed here",
+    "EVIDENCE_ARTIFACT": "committed evidence from earlier SHA/host, not re-run",
+    "UNVERIFIED": "claim not checked",
+    "BLOCKED": "genuine external dependency"
+  },
+  "stateCounts": {
+    "5": 3,
+    "4": 4,
+    "1": 0,
+    "2": 0
+  },
+  "summary": {
+    "headline": "All seven capability areas exist in code; none is at state 1. Three are state 5 (implemented but architecturally inadequate: 7,12,33) and four are state 4 (partially implemented: 31,32,34,35).",
+    "strengths": [
+      "347 targeted tests pass at HEAD",
+      "pure policy core + facade + permissions + scheduler leases + encrypted backup are strong reusable foundations",
+      "security matrix 11/11 passes at HEAD"
+    ],
+    "critical": [
+      "unified boundary is opt-in; policy is default-off",
+      "no OS sandbox; owner inherits host env",
+      "no policy-change audit/version history",
+      "no structured logs/request IDs/metrics/alerting/incident ledger",
+      "no scheduled backup or general retention; F4 acceptance open; update signing unavailable"
+    ],
+    "developmentVsRelease": "Development GO recorded; commercial release NO-GO unchanged. This audit does not change release status."
+  },
+  "method": [
+    "Verified git toplevel, branch, HEAD; worktree clean before writing the two new files.",
+    "Read source and tests; docs used as pointers, not proof; claims re-checked in code or evidence artifacts.",
+    "Ran 347 tests at HEAD using a temporary Node ESM resolve hook in /tmp (no repo file for it, no node_modules install).",
+    "Ran fresh in-memory sqlite migration and integrity checks.",
+    "No HTTP server/browser started; no Playwright/perf; no Keychain; no network/live data."
+  ],
+  "limitations": [
+    "No live HTTP/browser runtime at HEAD.",
+    "No full L4 at HEAD; latest L4 evidence is from 6287effa/1e87ea34.",
+    "No production signing/Keychain/OAuth tests executed.",
+    "No CODEOWNERS exists; architectural owners are areas.",
+    "Effort estimates are untracked estimates."
+  ],
+  "capabilities": [
+    {
+      "capabilityId": "7",
+      "name": "Agent Governance & Policy Engine",
+      "businessPurpose": "Let the owner delegate autonomy safely: bound what an agent may spend, execute, modify or approve through deterministic, owner-visible policy, roles/scopes, expiring Full Admin grants and exact-operation approvals.",
+      "engineeringPurpose": "One deterministic, fail-closed policy decision at every execution boundary, with approvals bound to an immutable operation digest and persisted state whose tampering is detected.",
+      "state": 5,
+      "stateLabel": "implemented but architecturally inadequate",
+      "stateRationale": "Strong pure/fixture core (18/18 executionPolicy tests, 24/24 boundary+permission matrix etc.) but the unified boundary is off by default and authority is split across five overlapping stores with no precedence table; no policy-change audit/version history. Nearest alternative 3: many pieces are wired, but the defect is architectural (default-off + fragmented authority), not just wiring.",
+      "module": "packages/shall-policy; packages/shall-product (permissions, executionPolicy, principalAuthorization, scheduleApproval); apps/local-runtime (executionPolicyRuntime, executionBoundaryFacade, v7PermissionAdminWiring, app, promptQueueOperations, goalPromptWorker, scheduleExecutor)",
+      "repository": "ShallControlCenter",
+      "sourceFiles": [
+        "packages/shall-product/src/permissions.js:9-13 (modes), :38-80 (grants), :62-70 (resolvePromptPermission), :99-137 (proposals), :129 (claimManualProposal)",
+        "packages/shall-product/src/executionPolicy.js:58 (version), :66 (boundaries), :192 (full-admin grantable actions), :649/:712 (issue/consume), :944 (evaluateExecution)",
+        "packages/shall-product/src/principalAuthorization.js:82-102 (roles matrix / roleCan)",
+        "packages/shall-policy/src/index.js:46-109 PolicyEngine, :140-208 ApprovalService",
+        "packages/shall-product/src/scheduleApproval.js:1-34,130-232 (S-01 binding)",
+        "apps/local-runtime/src/executionPolicyRuntime.js:17-19 (OFF default), :265, :348-397 (state hash), :458-530, :602-710",
+        "apps/local-runtime/src/executionBoundaryFacade.js:135,237,254,296,312,403,521",
+        "apps/local-runtime/src/app.js:887,893,5964-5978,6055,6294,8601-8646,10589",
+        "apps/local-runtime/src/promptQueueOperations.js:235,313,341-374",
+        "apps/local-runtime/src/goalPromptWorker.js:151-177",
+        "apps/local-runtime/src/scheduleExecutor.js:492-556",
+        "packages/shall-product/src/schedules.js:947,1340,1428,1452,1484,1530"
+      ],
+      "architecturalOwner": "Local-runtime composition root apps/local-runtime/src/app.js + @shall/shall-product policy core. No CODEOWNERS at HEAD; suggested area = platform governance / runtime-security.",
+      "ownerArea": "Governance / runtime security",
+      "dependencies": [
+        "node:sqlite store; migrations 0001,0048,0050,0067; workforce_settings; audit_events; schedule_events",
+        "auth session/principal via accountMigration (auth configured) or bootstrap owner (legacy)",
+        "shall-classification",
+        "scheduler prompt rows and execution contexts",
+        "owner policy routes require instance-owner principal"
+      ],
+      "integrationPoints": [
+        "promptQueueOperations.js:341-374 admission gate",
+        "goalPromptWorker.js:151-177 claim gate",
+        "app.js:5964-5978 pre-side-effect gate; app.js:10589 direct execute",
+        "executionBoundaryFacade.js:135-534 (admit/claim/dispatch/side-effect/direct)",
+        "app.js:8601-8646 /api/v1/v7/policy/*",
+        "scheduleExecutor.js:492-556 S-01 approval consumption",
+        "schedules.js:947 owner-only mutations",
+        "v7PermissionAdminWiring.js"
+      ],
+      "testCoverageMeasured": {
+        "executedHere": [
+          "executionPolicy.test.js 18/18 pass",
+          "permissions.test.js 4/4 pass",
+          "principalAuthorization.test.js 15/15 pass",
+          "shall-policy policy.test.js + approvals.test.js 10/10 pass",
+          "v7-execution-boundary-facade + v7-p003-runtime-permission-matrix + v7-p003-permission-admin-safety + v6-permissions 24/24 pass",
+          "v7-schedule-run-now-approval + v7-schedule-grid-approval + v10-w745-schedule-owner-authz 31/31 pass",
+          "v7-schedule-retry-policy 6/6 + v7-schedule-retry-backoff 15/15 pass",
+          "v7-boundary-sink-coverage 10/10 pass (inside 17-test env+sink run)"
+        ],
+        "notExecutedHere": [
+          "opt-in Chromium/UI suites",
+          "full L4 at HEAD",
+          "live OAuth / provider / model calls"
+        ],
+        "operationalEvidence": "D-03 baseline approval_enforcement=NOT_EXERCISED (0 approvals, 0 permission_events, 0 goal_approvals); agent_execution_reliability=NOT_EXERCISED (0 prompt_runs, 0 agent_events)."
+      },
+      "runtimeEvidence": [
+        "Fresh in-memory sqlite DB at HEAD: 70 migrations -> 176 tables; approval/permission/policy tables present.",
+        "Approval/policy fixture suites ran against real stores (347 aggregated tests pass).",
+        "D-03 baseline at 1e87ea34: approval_enforcement NOT_EXERCISED; 0 approvals/permission events/goal approvals; not operational verification.",
+        "No HTTP server/browser started in this audit."
+      ],
+      "securityImplications": [
+        "Fresh default instance has no unified policy enforcement until SHALL_V7_EXECUTION_POLICY=1 or state is persisted/tampered (isEnforced at executionPolicyRuntime.js:380).",
+        "With auth unconfigured the legacy runtime treats loopback/origin-fence callers as bootstrap owner for many routes (app.js:1409,3662-3712,8509).",
+        "State hash is unkeyed SHA-256: corruption evidence, not authenticity against a DB writer.",
+        "auto permission resolves allowed:true with no boundary check (permissions.js:66-66).",
+        "spending PolicyEngine.authorizeSpending delegates approver-authority verification to the caller (shall-policy/src/index.js:92)."
+      ],
+      "knownDefects": [
+        "Unified boundary default-off: app.js:887/893 use === '1'; app.js:5964-5966 returns null unless v7Policy/v7Boundary isEnforced().",
+        "Authority fragmented across permissions grants/proposals, executionPolicy grants/approvals, generic approvals, scheduleApproval consumption markers, goal_approvals and spending PolicyEngine; no precedence rule.",
+        "No audit or version history for policy changes; saveDoc overwrites the single workforce_settings row (executionPolicyRuntime.js:371-378); seq only.",
+        "No policy admin UI: 0 'v7/policy' occurrences in v3-client.js.",
+        "No enumerated inventory proving all 847 app route declarations / 71 v7SinkGate call sites are covered.",
+        "D-03 never exercised approval enforcement; no live HTTP policy evidence at HEAD."
+      ],
+      "missingFunctionality": [
+        "Default-on enforcement + seeded default owner policy state",
+        "append-only policy revision history / rollback / diff",
+        "policy-as-code bundle (only mutable DB state via HTTP)",
+        "per-decision rationale history",
+        "policy admin UI",
+        "documented precedence and auth-unconfigured trust model"
+      ],
+      "duplicationRisks": [
+        "Five overlapping permission/approval authorities: permissions.js grants+permission_proposals; executionPolicy grants+approvals; approvals table; schedule_events consumption markers; goal_approvals.",
+        "Two different full_admin grant stores/semantics (permissions.js vs executionPolicy).",
+        "Separate spending PolicyEngine (shall-policy) and separate scheduleRetry vs offlineOutbox backoff."
+      ],
+      "bottlenecks": [
+        "Every enforced boundary reads the whole state JSON and recomputes SHA-256 (admission, claim, pre-side-effect) -> repeated O(state) parse+hash.",
+        "workforce_settings single row + SQLite single writer serialises policy mutations.",
+        "Policy admin API-only."
+      ],
+      "remediation": [
+        "Make the unified policy + boundary default-on and seed an explicit default owner policy state.",
+        "Define one precedence table and make legacy layers adapters into evaluateExecution.",
+        "Append audit_events for every policy mutation and keep immutable revisions with history API.",
+        "Expose policy enforcement status in health/diagnostics and add admin UI.",
+        "Add an HTTP E2E matrix with the facade on across all eight boundaries.",
+        "Publish a route->gate coverage manifest."
+      ],
+      "priority": "P0",
+      "complexity": "L",
+      "effortEstimateRange": "8-15 engineer-days (estimate, not scheduled)",
+      "acceptanceCriteria": [
+        "Fresh migrated DB, no env flags: /api/v1/v7/policy/status reports enforcement active; an unapproved external/deploy/spend action is denied or requires_approval at admission, claim and pre-side-effect.",
+        "Every policy mutation appends an audit event with actor, seq and before/after sha256; history endpoint returns prior states; tamper -> 503/fail closed.",
+        "A single documented precedence table; an equivalence test shows the same request yields the same decision through permissions, execution policy and boundary.",
+        "Full-Admin revocation aborts in-flight runs (existing test kept).",
+        "No policy-mutating call succeeds from a signed-out/foreign session when auth is configured."
+      ],
+      "requiredValidation": [
+        "Re-run the 18/4/15/10/24/31/6/15/10 suites + new HTTP E2E at real routes",
+        "v7-boundary-sink-coverage and v64-security-matrix",
+        "full L4 + pin/R01 refresh after merge"
+      ],
+      "externalBlockers": [
+        "None technical for audit/versioning.",
+        "Founder/Lead decision on making policy default-on and on the accepted trust boundary for auth-unconfigured local mode.",
+        "No confirmed code owner (no CODEOWNERS)."
+      ],
+      "targetMilestone": "M1 - Governance & isolation hardening (recommended, proposed)",
+      "targetWave": "W1 - default-on authority (recommended, proposed)"
+    },
+    {
+      "capabilityId": "12",
+      "name": "Secure Sandbox & Execution Isolation",
+      "businessPurpose": "Run agent, provider-CLI, plugin and browser work without exposing host credentials/files/network or other tenants/projects; contain a misbehaving agent.",
+      "engineeringPurpose": "Enforce filesystem/cwd, environment, process, network and resource boundaries around every code-executing path, with escape attempts refused and evidenced.",
+      "state": 5,
+      "stateLabel": "implemented but architecturally inadequate",
+      "stateRationale": "The existing boundary is policy + argv validation + an env allow-list, not OS isolation. cwd/symlink path guards exist; owner/auth-unconfigured runs use the inherited host env; allowed test runners execute arbitrary repo code. No sandbox primitive exists in the execution path.",
+      "module": "packages/shall-execute (executionEnvironment, codingAgent, index, worktrees, context); packages/shall-plugins/src/local-adapters.js; apps/local-runtime (app, egressRuntime, executionBoundaryFacade, captureService)",
+      "repository": "ShallControlCenter",
+      "sourceFiles": [
+        "packages/shall-execute/src/executionEnvironment.js:8-20,35,48,123-170",
+        "packages/shall-execute/src/codingAgent.js:56-88,163-215,427",
+        "packages/shall-execute/src/index.js:261-270,364-400",
+        "apps/local-runtime/src/app.js:6015,6415-6419,10610",
+        "packages/shall-plugins/src/local-adapters.js:33-48,110-135",
+        "packages/shall-plugins/src/index.js:9 (declares mcp plugin type only)",
+        "apps/local-runtime/src/egressRuntime.js:21-25",
+        "packages/shall-product/src/sandboxWalkthrough.js:1-40 (onboarding state machine, NOT isolation)"
+      ],
+      "architecturalOwner": "Execution runtime (apps/local-runtime/src/app.js + packages/shall-execute) / platform security. No CODEOWNERS.",
+      "ownerArea": "Execution runtime / platform security",
+      "dependencies": [
+        "node:child_process",
+        "git CLI",
+        "provider CLIs (codex, claude, ...)",
+        "OS user account + temp dirs",
+        "shall-classification",
+        "egressRuntime"
+      ],
+      "integrationPoints": [
+        "Prompt worker LocalCodingAgent.run (app.js:6415-6419)",
+        "ExecutionService.dispatch provider CLI (packages/shall-execute/src/index.js:261-270,364-400)",
+        "direct execute route (app.js:10610)",
+        "plugin local adapters (local-adapters.js:33-48,124-135)",
+        "captureService preview consent",
+        "egressRuntime fetch/exec wrapping (app.js:955-1018)"
+      ],
+      "testCoverageMeasured": {
+        "executedHere": [
+          "v64-exec-env.test.js 4/4 pass (includes assertions that owner legacy env stays inherited: test names at lines 296,388,478,562)",
+          "v64-exec-isolation.test.js 3/3 pass",
+          "packages/shall-execute/test/safety-units.test.js 11/11 pass",
+          "v7-boundary-sink-coverage 10/10 pass",
+          "sandboxWalkthrough.test.js 23/23 pass - onboarding state machine only, NOT isolation"
+        ],
+        "notExecutedHere": [
+          "No OS containment test exists because no OS sandbox is implemented.",
+          "No live process/containment experiment."
+        ],
+        "operationalEvidence": "None; D-03 baseline has no sandbox-isolation field."
+      },
+      "runtimeEvidence": [
+        "No runtime evidence of OS isolation; negative grep: 0 hits for sandbox-exec|bubblewrap|firejail|seatbelt|cgroup|nsjail|seccomp across packages/shall-execute/src, apps/local-runtime/src, packages/shall-plugins/src.",
+        "All focused tests are fixture/unit tests.",
+        "No HTTP server/browser started at HEAD."
+      ],
+      "securityImplications": [
+        "High: cwd/path checks are in-process; a repo's npm test can execute arbitrary code under the runtime user.",
+        "Owner path passes legacy = exact copy of process.env (credentials in env visible to children).",
+        "Provider CLIs and git run as the same OS user with home and network access.",
+        "Plugin local-tool env uses a name denylist regex, not an allow-list.",
+        "Egress enforcement is off by default (egressRuntime.js:21-25; app.js:877,958)."
+      ],
+      "knownDefects": [
+        "app.js:6015 and :10610: only non-owner execution gets isolated; owner and auth-unconfigured legacy runtime use legacy (full inherited env); v64-exec-env tests 388/478 document this.",
+        "codingAgent.js:163-200 allowlist permits npm test / pnpm/yarn test / node --test / pytest / go test / cargo test -> arbitrary repository code; not containment.",
+        "local-adapters.js:33-48 localToolEnv uses SENSITIVE_ENV regex denylist; token-shaped names not matching bypass.",
+        "No OS isolation primitives anywhere in execution/runtime/plugin sources (0 grep hits).",
+        "MCP plugin type is declared (shall-plugins/src/index.js:9) but no MCP runtime exists in apps/local-runtime/src (0 mcp references in app.js).",
+        "sandboxWalkthrough is unwired (0 imports in apps/local-runtime/src) and is onboarding data only."
+      ],
+      "missingFunctionality": [
+        "OS-level filesystem/network/process isolation (Seatbelt, namespaces/seccomp/bubblewrap, container)",
+        "explicit trusted-vs-untrusted code policy",
+        "per-execution resource limits (CPU/memory/PIDs)",
+        "MCP server sandbox/broker",
+        "plugin capability enforcement at exec boundary",
+        "preview browser sandbox policy",
+        "written threat model"
+      ],
+      "duplicationRisks": [
+        "sandboxWalkthrough.js shares the word sandbox but is unrelated onboarding; not imported by runtime.",
+        "Two env policies: executionEnvironment allow-list vs localToolEnv denylist.",
+        "Two spawn paths: LocalCodingAgent vs ExecutionService provider runner; Egress is a third separate boundary."
+      ],
+      "bottlenecks": [
+        "Isolation is creation-time/cooperative only; no enforcement after process start.",
+        "Provider CLI availability/cost.",
+        "Per-execution temp dirs must be cleaned up."
+      ],
+      "remediation": [
+        "Default isolated env for ALL principals.",
+        "Add an OS sandbox around coding agent + provider CLI + plugins (read-only allow-listed roots, no network unless policy allows).",
+        "Replace plugin env denylist with an allow-list.",
+        "Treat test runners as arbitrary code: run them inside the sandbox, not in-process.",
+        "Add adversarial escape tests and a written threat model.",
+        "Review/rename sandboxWalkthrough."
+      ],
+      "priority": "P0",
+      "complexity": "XL",
+      "effortEstimateRange": "15-30 engineer-days (estimate; OS sandbox cross-platform work dominates)",
+      "acceptanceCriteria": [
+        "A child process always receives an allow-listed env (a sentinel secret from process.env never appears), including the owner path.",
+        "An adversarial fixture that writes outside the authorized root or opens a forbidden network socket via an allowed command is blocked by an OS boundary (tested).",
+        "Plugin subprocesses receive the same allow-list.",
+        "Missing sandbox capability fails closed for untrusted execution, not silently runs policy-only.",
+        "A written threat model states what 'local trusted owner code' means."
+      ],
+      "requiredValidation": [
+        "v64-exec-env, v64-exec-isolation, safety-units, boundary sink coverage",
+        "new escape/containment tests on macOS + Linux container",
+        "full L4 (Linux, offline) and macOS native lane"
+      ],
+      "externalBlockers": [
+        "Cross-platform sandbox work needs a macOS runner; Windows/mobile unavailable.",
+        "Founder decision if 'local owner code trusted' is accepted instead.",
+        "No packaging/signing required for env change."
+      ],
+      "targetMilestone": "M1 - Governance & isolation hardening (recommended, proposed)",
+      "targetWave": "W1 - default-on authority (recommended, proposed)"
+    },
+    {
+      "capabilityId": "31",
+      "name": "Data Architecture & Integrity",
+      "businessPurpose": "One durable, recoverable, auditable local system of record; no lost, duplicated or silently corrupted work or approvals.",
+      "engineeringPurpose": "Versioned schema, atomic transactions, idempotent writes, outbox, encrypted backup + verified restore, explicit retention/deletion.",
+      "state": 4,
+      "stateLabel": "partially implemented",
+      "stateRationale": "Strong SQLite/WAL/FK/transactions/encrypted backup/restore core (all tested here), but no scheduled backup, narrow retention, no migration checksum, F4 restore-hardening acceptance open, stale migration-list test drift observed.",
+      "module": "packages/shall-store (70 SQL migration files, 176 tables), packages/shall-backup (index.js, encryptedBackup.js), apps/local-runtime/src (v7ContextBackup.js, isolatedRestoreService.js), packages/shall-product/src/restoreDrill.js, offlineOutbox.js",
+      "repository": "ShallControlCenter",
+      "sourceFiles": [
+        "packages/shall-store/src/migrate.js:13-42; migrations/ 70 files; missing 0068; latest 0071",
+        "packages/shall-store/migrations/0016_command_idempotency.sql:1-7; 0009_workforce.sql:96-115; 0001_init.sql:201-235; 0063_v65_goals.sql:140-151",
+        "packages/shall-store/test/store.test.js:5,17,23,33,43,53",
+        "packages/shall-backup/src/index.js; encryptedBackup.js (AES-256-GCM+scrypt header)",
+        "apps/local-runtime/src/v7ContextBackup.js:1398-1443 (retention)",
+        "apps/local-runtime/src/isolatedRestoreService.js (4936 L; F4 hardening)",
+        "packages/shall-product/src/restoreDrill.js (2625 L)",
+        "apps/local-runtime/src/app.js:1044-1057 (backup runner requires passphrase)",
+        "apps/local-runtime/src/promptQueueOperations.js:341-374,380-470",
+        "packages/shall-product/src/offlineOutbox.js:1-45",
+        "docs/implementation/D01_W581_F2_F4_ENGINEERING_CLOSURE_2026-12-25.md:76-95"
+      ],
+      "architecturalOwner": "Store + backup/restore subsystem (packages/shall-store, packages/shall-backup, apps/local-runtime/src/isolatedRestoreService.js). No CODEOWNERS.",
+      "ownerArea": "Store / backup-restore subsystem",
+      "dependencies": [
+        "Node >=22.5 node:sqlite",
+        "node:crypto AES-256-GCM + scrypt",
+        "filesystem; SQLite WAL",
+        "owner passphrase (env/in-memory only)",
+        "schema_migrations; workforce_settings",
+        "node:os temp dirs"
+      ],
+      "integrationPoints": [
+        "openStore/migrate app composition",
+        "prompt creation transaction promptQueueOperations.js:380-470",
+        "scheduler claim; outbox; restore routes v7RestoreWiring.js; /api/v1/v7/backups/*; /api/v1/health/diagnose; restore evidence adapter"
+      ],
+      "testCoverageMeasured": {
+        "executedHere": [
+          "packages/shall-store/test/store.test.js 6/6 pass",
+          "packages/shall-backup/test/backup.test.js 7/7 pass",
+          "packages/shall-backup/test/encryptedBackup.test.js + auxiliary-profile-stores.test.js 31/31 pass",
+          "packages/shall-backup/test/app-state-roundtrip.test.js 11/11 pass",
+          "shall-policy policy+approvals 10/10 pass",
+          "fresh in-memory migrate: 70 files -> 176 tables, 410 indexes, 63 triggers, quick_check ok, foreign_key_check empty"
+        ],
+        "notExecutedHere": [
+          "full L4",
+          "opt-in browser tests",
+          "live restore drill at HEAD"
+        ],
+        "observedStaleTest": "packages/shall-backup/test/data-migration.test.js 13/16 pass, 3 fail: expected migration list omits 0070/0071 (test expectation drift; product migration succeeds). Not counted as pass."
+      },
+      "runtimeEvidence": [
+        "Fresh-DB in-memory migration verified locally (see testCoverageMeasured).",
+        "D-03 baseline data_integrity=OBSERVED via PRAGMA integrity_check=ok, foreignKeyViolationRows=0 (structural SQLite only).",
+        "D-03 recovery_drill_outcomes=NOT_EXERCISED (0 recovery_tests rows); queue_persistence=NOT_EXERCISED.",
+        "No live restore at HEAD."
+      ],
+      "securityImplications": [
+        "Restore is the highest-risk write path: F4 39-table hardening is in code but 124 classified remainder tables exist and owner acceptance is OPEN (D01:93-95).",
+        "Symmetric backup-passphrase HKDF/HMAC: a passphrase holder can re-tag a report-only lie; no host/OS attestation (D01-9-R1 OPEN).",
+        "SQLite DB is not encrypted at rest (backups are); OS file access = full DB read.",
+        "Audit/event tables grow forever (retention gap).",
+        "Copying metadata e.g. preview_sessions.status='active' is covered by hardening list."
+      ],
+      "knownDefects": [
+        "No automatic/scheduled encrypted backup: only a repair runner when allowHealthRepairs===true and a >=12-char SHALL_BACKUP_PASSPHRASE is set (app.js:1044-1057); no timing/schedule found.",
+        "Retention only knowledge + manually applied backup retention (v7ContextBackup.js:1398-1443); no retention for audit_events, prompt_runs.steps_json, agent_events, attachments, history.",
+        "migrate.js records version + applied_at only, no content checksum; a changed applied migration is undetected.",
+        "70 migration files, latest 0071, 0068 missing (numbering gap); schema-count arithmetic drift had to be pinned (v10-r02-restore-drill-real-receipts.test.js:96-101).",
+        "data-migration.test.js: 3 stale expected-migration-list failures observed at HEAD.",
+        "Single-writer SQLite only; no PITR or off-device copy."
+      ],
+      "missingFunctionality": [
+        "scheduled backup + verify + restore rehearsal automation",
+        "generalized retention/deletion jobs with dry-run and confirm",
+        "hard-delete cascade for account erasure",
+        "migration checksum manifest",
+        "backup key rotation/recovery policy",
+        "documented RPO/RTO",
+        "DB-level tenant isolation"
+      ],
+      "duplicationRisks": [
+        "Three backup/restore stacks: shall-backup, v7ContextBackup, isolatedRestoreService+restoreDrill.",
+        "Retry/backoff in offlineOutbox and separately in scheduleRetry.",
+        "Two idempotency namespaces: prompt_runs.metadata_json.commandId unique index vs outbox commandId."
+      ],
+      "bottlenecks": [
+        "SQLite single writer",
+        "whole steps_json rewritten per step",
+        "worktree du/copy 46.6s mean in hygiene evidence",
+        "no vacuum/retention; JSON extract indexes on metadata only; large audit tables lack pagination/retention"
+      ],
+      "remediation": [
+        "Schedule encrypted backup + verify + restore drill (alert on failure).",
+        "Add dry-run retention engine covering events/prompts/attachments.",
+        "Add migration checksum column + 0068 tombstone/note; fix 3 stale data-migration expectations.",
+        "Close the F4 owner decision and enumerate the 124 tables.",
+        "Document RPO/RTO and key recovery."
+      ],
+      "priority": "P1",
+      "complexity": "L",
+      "effortEstimateRange": "8-15 engineer-days",
+      "acceptanceCriteria": [
+        "A scheduled backup runs, verifies (sha256 + decrypt) and alerts on failure; a restore drill passes on a fresh DB.",
+        "Retention policy can prune audit/event/prompt data with dry-run counts, explicit confirm, and an audit record.",
+        "A changed applied migration is detected by checksum before running.",
+        "Migration gap documented/pinned; data-migration tests green.",
+        "F4 owner decision recorded (accept with limits, or the 124 tables addressed)."
+      ],
+      "requiredValidation": [
+        "store 6/6, backup 38/38, encrypted 31/31, app-state 11/11, data-migration 16/16 after fix, W581 focused 37/37, new restore drill on a fresh temp DB",
+        "full L4 at final SHA"
+      ],
+      "externalBlockers": [
+        "Founder/owner decision on W581 F4 residual and backup passphrase handling.",
+        "No external network needed. Keychain-free tests only (STOP respected)."
+      ],
+      "targetMilestone": "M2 - Integrity & observability hardening (recommended, proposed)",
+      "targetWave": "W2 - data lifecycle (recommended, proposed)"
+    },
+    {
+      "capabilityId": "32",
+      "name": "Observability & Operational Intelligence",
+      "businessPurpose": "Know whether the local system is healthy, why an agent/prompt failed, what changed, and whether reliability is improving — from real signals, not guesses.",
+      "engineeringPurpose": "Structured logs, metrics, tracing/correlation IDs, health, alerting, incident history; a real observation collector.",
+      "state": 4,
+      "stateLabel": "partially implemented",
+      "stateRationale": "Health/diagnostics and collab event correlation exist with good pure tests; but no structured logs, request trace IDs, metrics, alerting or unified incident history; the new D-03 collector has no functional tests and is outside the runtime.",
+      "module": "apps/local-runtime/src/app.js (health :3818; runtime diagnostics :15579), packages/shall-product/src/runtimeDiagnostics.js, health.js, packages/shall-collab/src/index.js, scripts/local/operational-observation.mjs (D-03, 1524 L)",
+      "repository": "ShallControlCenter",
+      "sourceFiles": [
+        "apps/local-runtime/src/app.js:3818-3825 (/api/v1/health,/readiness), :15579-15610 (runtime diagnostics, health diagnose), :5799-5810 (pushStep), :6228,6277,6331,6348,6374,6479,6494 (collab.publish)",
+        "packages/shall-product/src/runtimeDiagnostics.js:113,127 (privacy whitelist)",
+        "packages/shall-product/src/health.js (546 L)",
+        "apps/local-runtime/src/server.js:22-64 (only 5 console lines)",
+        "packages/shall-store/migrations/0009_workforce.sql:96-115 (agent_events incl. correlation_id)",
+        "packages/shall-collab/src/index.js:44-76 (publish; correlationId defaults to event id)",
+        "scripts/local/operational-observation.mjs:1-47 (19 fields), :1498 (append loop)",
+        "reports/evidence/d03-operational-observation-baseline-2026-12-25.json"
+      ],
+      "architecturalOwner": "Diagnostics/observability area (runtimeDiagnostics/health + local-runtime composition). No CODEOWNERS.",
+      "ownerArea": "Observability / diagnostics",
+      "dependencies": [
+        "audit_events; agent_events; prompt_runs.steps_json; SQLite",
+        "loopback /api/v1/health; OS ps/du/git for D-03",
+        "no telemetry backend"
+      ],
+      "integrationPoints": [
+        "/api/v1/health, /api/v1/readiness, /api/v1/runtime/diagnostics, /api/v1/health/diagnose + repair audit routes",
+        "collab.publish -> agent_events",
+        "pushStep -> prompt_runs.steps_json",
+        "D-03 collector -> external evidence directory",
+        "D-03 health probe loopback GET /api/v1/health"
+      ],
+      "testCoverageMeasured": {
+        "executedHere": [
+          "runtimeDiagnostics.test.js 34/34 pass",
+          "health.test.js 15/15 pass (inside 44-test health+outbox run)",
+          "offlineOutbox remainder of that run"
+        ],
+        "notCountedAsPass": "v63-diagnostics-api + v5-health-api 6/7 - one test spawns the real CLI runtime and failed because this worktree has no node_modules (environmental).",
+        "notExecutedHere": [
+          "No functional tests exist for operational-observation.mjs (only 4 mention lines in vanthor-tests-compat-policy.test.js:176-185).",
+          "opt-in Chromium; full L4."
+        ],
+        "operationalEvidence": "D-03 baseline (base 1e87ea34, 3 samples / 22.58s): health ok (3/3 HTTP 200, latency 3.08/1.04/1.16 ms); RSS host 84.6MB + runtime 94.3MB; disk 95.64% used (41.99GB free) -> attention signal disk_used_percent_high (threshold 90); worktrees 741; approval_enforcement/queue_persistence/agent_execution_reliability/goal_persistence/recovery_drill_outcomes = NOT_EXERCISED; security_incidents = UNAVAILABLE."
+      },
+      "runtimeEvidence": [
+        "D-03 baseline: health ok; disk 95.64% attention; many fields NOT_EXERCISED or UNAVAILABLE; formal 14-day qualification 0 days/not started.",
+        "No HTTP server started at HEAD."
+      ],
+      "securityImplications": [
+        "New logging must not write prompt text, tool output or secrets (runtimeDiagnostics whitelist :113,127).",
+        "pushStep persists free-text details in prompt_runs.steps_json unbounded (privacy + retention concern).",
+        "No incident classifier -> absence of observed incidents is not assurance."
+      ],
+      "knownDefects": [
+        "No request/trace/correlation ID in HTTP; 0 console.* in app.js; only 5 console lines in server.js.",
+        "No JSON log schema; no metrics endpoint/histograms; no OpenTelemetry/Prometheus/traceparent.",
+        "No alert evaluator (only D-03 attentionSignals); no unified incident ledger (only qualification/reality domain incidents at app.js:7941-7953,13755-13763).",
+        "D-03 collector not in npm scripts; no tests for the collector.",
+        "pushStep read-modify-write entire steps_json per step (O(n)).",
+        "Multiple overlapping diagnostics surfaces with different status vocabularies."
+      ],
+      "missingFunctionality": [
+        "structured logs + request IDs",
+        "metrics/counters/latencies for queue/scheduler/approvals/policy denies",
+        "tracing",
+        "alert thresholds + routing",
+        "incident history/audit",
+        "collector tests and integration with health/diagnostics",
+        "retention for logs/events"
+      ],
+      "duplicationRisks": [
+        "Diagnostics across runtimeDiagnostics (2078L), health (546L), governanceDiagnostics (818L), contextGovernanceDiagnostics (642L), recoveryDiagnostics (871L), reliabilityDiagnostics, ownerReadinessDiagnostics, v7ReadinessWiring.",
+        "steps_json and agent_events both carry progress; no single timeline."
+      ],
+      "bottlenecks": [
+        "pushStep reads+rewrites the full JSON array; steps_json unbounded.",
+        "agent_events volume caps but no retention.",
+        "D-03 samples SQLite with an 8s timeout every 60s and shells out for OS facts."
+      ],
+      "remediation": [
+        "Request ID middleware + JSON log on every state mutation (content-free).",
+        "Expose /api/v1/metrics (counts/latencies from scheduler/queue/approvals).",
+        "Alert evaluator reusing D-03 attentionSignals and thresholds (disk/memory/queue age).",
+        "incident ledger + API.",
+        "Tests for D-03 summary and correlation propagation.",
+        "Unify diagnostics status vocabulary and bound steps_json."
+      ],
+      "priority": "P1",
+      "complexity": "M",
+      "effortEstimateRange": "5-10 engineer-days",
+      "acceptanceCriteria": [
+        "A mutating request emits a structured JSON log line with requestId, route, status, durationMs; no prompt text/secrets (test asserts).",
+        "/api/v1/metrics (or health extension) returns live queue/scheduler/approval counts; a test proves they change after a claim.",
+        "A threshold breach (e.g. disk > 90%) produces an alert record and an incident row; incident history is queryable.",
+        "D-03 collector has unit tests for field statuses and summary monotonicity; invoked by an npm script.",
+        "steps_json growth is bounded or split."
+      ],
+      "requiredValidation": [
+        "runtimeDiagnostics 34/34, health 15/15; new HTTP/log tests via temp createApp; short D-03 dry run against temp DB; full L4"
+      ],
+      "externalBlockers": [
+        "None for local logs/metrics/alert.",
+        "No external telemetry service without a founder/privacy decision."
+      ],
+      "targetMilestone": "M2 - Integrity & observability hardening (recommended, proposed)",
+      "targetWave": "W2 - data lifecycle (recommended, proposed)"
+    },
+    {
+      "capabilityId": "33",
+      "name": "Security & Privacy Hardening",
+      "businessPurpose": "Protect owner/tenant data and authority: prevent cross-tenant access, secret leakage, unauthorized mutation, supply-chain/update compromise and unsafe restore.",
+      "engineeringPurpose": "Authn/authz gates, origin/CSRF/host fences, egress classification/enforcement, secret scanning, update signature/provenance, encrypted backup, hardening tests.",
+      "state": 5,
+      "stateLabel": "implemented but architecturally inadequate",
+      "stateRationale": "Broad control set + large passing security matrix, but the auth gate is enabled only when OAuth is configured, egress and unified policy are default-off, no production update-signing trust exists, and W581 F2/F4 acceptance decisions remain open.",
+      "module": "apps/local-runtime/src/app.js (auth/authz gates, host/origin fence), packages/shall-product/src/principalAuthorization.js, egressRuntime.js, updateSigningGate.js, updateSigning.js, encryptedBackup.js, isolatedRestoreService.js, v64-security-matrix.test.js",
+      "repository": "ShallControlCenter",
+      "sourceFiles": [
+        "apps/local-runtime/src/app.js:815 (updateSigningTrust=null), :877 (egress flag), :1168 (authConfigured), :1409 (authRouteGateEnabled), :2217-3616 (authGateAuthorizeRequest; default-deny :3616), :3662-3712 (host/origin + self-asserted identity fences), :3719-3765 (session gate), :12972 (update routes)",
+        "apps/local-runtime/src/server.js:15-23 (refuses non-loopback unless SHALL_ALLOW_REMOTE=1 + SHALL_API_TOKEN)",
+        "apps/local-runtime/src/egressRuntime.js:21-25 (OFF default)",
+        "apps/local-runtime/src/updateSigningGate.js:13-16 (no bundled key/default trust)",
+        "packages/shall-product/src/updateSigning.js",
+        "packages/shall-product/src/principalAuthorization.js:82-102",
+        "apps/local-runtime/test/v64-security-matrix.test.js (11 tests; docs: 270 probes / 33 groups at 2026-12-22)",
+        "docs/implementation/D01_W581_F2_F4_ENGINEERING_CLOSURE_2026-12-25.md:76-95"
+      ],
+      "architecturalOwner": "Platform security (local-runtime auth composition + shall-product security modules). No CODEOWNERS.",
+      "ownerArea": "Platform security",
+      "dependencies": [
+        "OAuth/OIDC config (Google client id/secret/redirect), sessions in DB, accountMigration",
+        "SHALL_API_TOKEN, SHALL_HOST, SHALL_ALLOW_REMOTE, SHALL_TRUSTED_ORIGINS",
+        "updateSigningTrust injection",
+        "OS code-signing keys (absent)",
+        "egress policy state; restore passphrase",
+        "updatePolicy/updateSigning modules"
+      ],
+      "integrationPoints": [
+        "central auth middleware app.js:3719-3765",
+        "authGateAuthorizeRequest :2217-3616",
+        "host/origin fence :3662-3695",
+        "egress app.js:955-1018 + egressRuntime",
+        "update routes app.js:12972 + updateSigningGate",
+        "backup/restore (cap 31)",
+        "scripts/secret-scan.mjs, scripts/local/security-scan.mjs"
+      ],
+      "testCoverageMeasured": {
+        "executedHere": [
+          "v64-security-matrix.test.js 11/11 pass (includes evidence-ledger consistency test; doc reports 270/270 probes at 2026-12-22 — not re-simulated here)",
+          "egressPolicy.test.js 19/19 pass",
+          "v64-exec-env 4/4, v64-exec-isolation 3/3, v7-p003-* + boundary facade 24/24, boundary sink 10/10"
+        ],
+        "notExecutedHere": [
+          "update-signing suites (4 files; declared, not executed here)",
+          "security matrix with SHALL_SECURITY_MATRIX_EVIDENCE (no evidence written here)",
+          "opt-in Chromium, Keychain-dependent tests (STOP), full L4"
+        ],
+        "operationalEvidence": "D-03 security_incidents=UNAVAILABLE (no dedicated incident feed); no live auth/penetration test at HEAD; no production signing artifact."
+      },
+      "runtimeEvidence": [
+        "D-03 baseline: security_incidents UNAVAILABLE — 0 observed is not a clean bill.",
+        "No updated production signing artifact exists; update signing trust not injected in server.js/packaging (grep only tests).",
+        "Keychain STOP preserved: 5 Keychain tests excluded from L4 lane; full local macOS suite not rerun after the prompt.",
+        "No live auth/penetration test at HEAD."
+      ],
+      "securityImplications": [
+        "Auth gate enabled only when OAuth configured or gated test mode: authRouteGateEnabled = authConfigured || authTestMode (app.js:1409); else legacy local trust = any local process passing loopback host/origin checks is treated as owner for many routes.",
+        "Egress enforcement off by default (egressRuntime.js:21-25; app.js:877,958).",
+        "Update signing trust has no production injection: app.js:815 updateSigningTrust=null; updateSigningGate.js:13-16 says no bundled key/default trust -> owner update routes answer 503; grep finds no non-test injection in server.js/packaging.",
+        "Tokenless legacy mode has no per-request auth; origin fence helps browser CSRF but not local processes.",
+        "W581-F2/F4 acceptance open; unkeyed evidence seals; 124 restore-remainder tables."
+      ],
+      "knownDefects": [
+        "Default-off auth gate in legacy/local mode and default-off egress.",
+        "No production signing/notarization or update-signing trust anchor.",
+        "W581-F2 keyed boundary acceptance / F4 124 remainder + no goal_approvals reconciliation UI/API (D01-9-R3) + symmetric passphrase MAC no host attestation (D01-9-R1).",
+        "Keychain STOP: full macOS suite not rerun; 5 Keychain tests excluded; Windows/mobile unavailable.",
+        "D-03 cannot detect security incidents (no event feed/classifier).",
+        "No new code defect found in this read-only pass."
+      ],
+      "missingFunctionality": [
+        "production signing identities + notarization + published artifacts",
+        "owner decision on legacy local-trust boundary",
+        "default-on egress",
+        "security incident store/classifier",
+        "privacy retention/erasure",
+        "secret-rotation policy",
+        "documented threat model",
+        "independent penetration test",
+        "W581 F2/F4 acceptance closure"
+      ],
+      "duplicationRisks": [
+        "Two egress/classification layers (shall-classification guard vs egressRuntime policy).",
+        "Two update-signing implementations intentionally mirrored (updateSigningGate route gate vs scripts/shall-updates.mjs engine gate).",
+        "Auth checks duplicated in central middleware + per-route authIsInstanceOwner checks; v64-security-matrix overlaps smaller security suites."
+      ],
+      "bottlenecks": [
+        "OAuth depends on external Google configuration; no local session bootstrap when auth not configured.",
+        "In-process origin/host checks only.",
+        "Security matrix is expensive and not in default L4."
+      ],
+      "remediation": [
+        "Decide/enforce readiness mode: default local = explicit single-user trust or require auth.",
+        "Enable egress enforcement by default after migrating default policy.",
+        "Inject production signing trust + ship signed/notarized artifact.",
+        "Record W581 F2/F4 owner acceptance and address 124-table remainder.",
+        "Lift Keychain STOP on owner approval, run full suite.",
+        "Add incident ledger/alert; run security matrix at HEAD with evidence."
+      ],
+      "priority": "P0",
+      "complexity": "L",
+      "effortEstimateRange": "10-20 engineer-days (excludes certificate acquisition and third-party pentest)",
+      "acceptanceCriteria": [
+        "A documented default threat model; when auth is unconfigured the UI/status explicitly says local-owner trust; auth-configured tests prove 401/403 on all data routes.",
+        "Egress default-deny with remote allow-list active on fresh state (test).",
+        "updateSigningTrust injected by the packaged entrypoint with real trusted keys; unsigned/missing-sig refused; signed candidate verifies.",
+        "W581 F2/F4 decision recorded; 5 Keychain tests run or explicit waiver recorded; security matrix green at HEAD with evidence.",
+        "No secret scan findings."
+      ],
+      "requiredValidation": [
+        "v64 security matrix 11/11 (+evidence at HEAD), egressPolicy 19/19, boundary/permission suites, update-signing suites (4 files), Keychain tests where allowed, full L4 + macOS lane, secret-scan"
+      ],
+      "externalBlockers": [
+        "Founder/owner decision on W581 F2/F4 acceptance & local-trust boundary",
+        "Apple Developer signing/notarization credentials/identity",
+        "macOS Keychain unlock",
+        "Windows/mobile hardware",
+        "human security review/pentest"
+      ],
+      "targetMilestone": "M1 - Governance & isolation hardening (recommended, proposed)",
+      "targetWave": "W1 - default-on authority (recommended, proposed)"
+    },
+    {
+      "capabilityId": "34",
+      "name": "Reliability & Distributed Execution Correctness",
+      "businessPurpose": "Work survives crashes/restarts/concurrency; retries stay bounded; no duplicated side effects; the owner can recover stuck work.",
+      "engineeringPurpose": "Locks/leases, heartbeats, fencing, idempotency keys, retry/backoff/classification, dead-letter/manual recovery, outbox ordering.",
+      "state": 4,
+      "stateLabel": "partially implemented",
+      "stateRationale": "Leases/heartbeats/recovery and S-03 schedule retry are real and tested; retry applies to schedules only; no monotonic fencing/external-effect idempotency; single-writer SQLite; no crash/restart tests at HEAD.",
+      "module": "packages/shall-execute/src/scheduler.js (leases), packages/shall-product/src/scheduleRetry.js, schedules.js, apps/local-runtime/src/scheduleExecutor.js, promptQueueOperations.js, goalPromptWorker.js, offlineOutbox.js",
+      "repository": "ShallControlCenter",
+      "sourceFiles": [
+        "packages/shall-execute/src/scheduler.js:4-18,149,199-205,457-504,1111-1215,1262-1300",
+        "packages/shall-product/src/scheduleRetry.js:28-45,100-132,241-340",
+        "packages/shall-product/src/schedules.js:3044 L; schedule retry event state",
+        "apps/local-runtime/src/scheduleExecutor.js:492-556,687-698",
+        "apps/local-runtime/src/promptQueueOperations.js:646 (manual retryPrompt)",
+        "packages/shall-product/src/offlineOutbox.js:1-45"
+      ],
+      "architecturalOwner": "Execution/scheduler reliability (packages/shall-execute + prompt queue runtime). No CODEOWNERS.",
+      "ownerArea": "Execution / scheduler reliability",
+      "dependencies": [
+        "SQLite BEGIN IMMEDIATE",
+        "prompt_runs lease columns; schedule_events append-only retry state; schedule_runs; outbox tables",
+        "system clock; single scheduler process"
+      ],
+      "integrationPoints": [
+        "DurablePromptScheduler.start() :199-205 -> recoverExpired() :457-504",
+        "claim #claimNext :1111; heartbeat :1262; monitor :1277; finalize :1294",
+        "scheduleExecutor failure classification/retry",
+        "outbox dispatch; promptQueueOperations admit/release/pause; goalPromptWorker claim; stopControl barriers"
+      ],
+      "testCoverageMeasured": {
+        "executedHere": [
+          "scheduler-v3.test.js + recovery-concurrency.test.js 10/10 pass",
+          "v7-schedule-retry-policy.test.js 6/6 + v7-schedule-retry-backoff 15/15 pass",
+          "schedule run-now/grid/owner-authz 31/31 pass",
+          "offlineOutbox (+health) 44/44 pass"
+        ],
+        "notExecutedHere": [
+          "stress/load/opt-in crash suites; full L4"
+        ],
+        "operationalEvidence": "D-03 baseline: queue_persistence NOT_EXERCISED (0 prompt_runs, 0 schedule_runs); agent_recovery NOT_EXERCISED; recovery_drill_outcomes NOT_EXERCISED (0 recovery_tests)."
+      },
+      "runtimeEvidence": [
+        "D-03 baseline shows no queue/recovery exercise; no killed-process/restart experiment at HEAD.",
+        "No HTTP server started."
+      ],
+      "securityImplications": [
+        "Stale lease reclaimed without a monotonic fencing token; only ownership check is lease_owner = this.ownerId (scheduler.js:1266,1296).",
+        "Lost-lease worker's external side effect cannot be undone; cooperative abort only.",
+        "Retry must never auto-run auth/approval/permanent failures (enforced in scheduleRetry.js:44 and scheduleExecutor F4)."
+      ],
+      "knownDefects": [
+        "S-03 retry only for schedule_runs; prompt_runs has no automatic retry/backoff (retryPrompt is manual, promptQueueOperations.js:646).",
+        "No monotonic fencing token; external side effects not idempotent/fenced.",
+        "SQLite single-writer/single-process assumption; 'distributed' is same-DB only.",
+        "Outbox ordering head-of-line per scope blocks later entries.",
+        "No chaos/kill/restart tests in default suite at HEAD.",
+        "scheduleRetry treats unknown errors as retryable (bounded) - judgment call."
+      ],
+      "missingFunctionality": [
+        "unified retry/backoff for prompt queue and outbox",
+        "fencing token + idempotency key per side-effect operation",
+        "DLQ UI/API beyond schedules",
+        "circuit breaker outside schedules",
+        "worker liveness watchdog integration (admission only)",
+        "multi-process claim protocol for other DB backends",
+        "queue age/latency metrics"
+      ],
+      "duplicationRisks": [
+        "Two retry implementations (scheduleRetry vs offlineOutbox backoff).",
+        "Two claim mechanisms (DurablePromptScheduler.#claimNext vs promptQueueOperations send-now/send-really).",
+        "Retry state in schedule_events while prompt attempts live in prompt_runs.attempts; multiple stop/abort paths."
+      ],
+      "bottlenecks": [
+        "Single SQLite writer.",
+        "Claim scan includes json_each(dependencies_json) + correlated subqueries per tick (5 s default poll, scheduler.js:30).",
+        "Heartbeat writes every <=5 s; resource sampling invokes OS commands."
+      ],
+      "remediation": [
+        "Apply scheduleRetry pure policy to prompt queue + outbox via one shared store.",
+        "Add fencing token + idempotency keys on side effects.",
+        "Crash/restart and duplicate-side-effect tests.",
+        "Dead-letter/recovery UI.",
+        "Document a concurrency model."
+      ],
+      "priority": "P1",
+      "complexity": "L",
+      "effortEstimateRange": "8-15 engineer-days",
+      "acceptanceCriteria": [
+        "A failed prompt run is retried with bounded exponential backoff, budget, breaker, Retry-After, dead-letter + manual recovery; auth/approval/validation never auto-retried.",
+        "A reclaimed-lease worker's late state writes cannot overwrite the new owner and external effects are deduped by an operation idempotency key.",
+        "Kill-and-restart test: exactly one finalization and no duplicate prompt for the same commandId.",
+        "Queue age / retry count metrics exposed."
+      ],
+      "requiredValidation": [
+        "scheduler-v3 + recovery-concurrency 10/10; retry policy 6 + backoff 15; new crash/fence tests; full L4 at final SHA"
+      ],
+      "externalBlockers": [
+        "None technical.",
+        "Real multi-machine distributed execution is out of scope for the local-first architecture (document as deferred)."
+      ],
+      "targetMilestone": "M2 - Integrity & observability hardening (recommended, proposed)",
+      "targetWave": "W2 - reliability (recommended, proposed)"
+    },
+    {
+      "capabilityId": "35",
+      "name": "Performance & Resource Efficiency",
+      "businessPurpose": "Keep the local app responsive and resource-bounded, avoid disk/RAM exhaustion and regressions; give release decisions real numbers.",
+      "engineeringPurpose": "Reproducible measured baselines, benchmark/perf scripts, budgets, resource sampling/adaptive concurrency, worktree/L4 durations.",
+      "state": 4,
+      "stateLabel": "partially implemented",
+      "stateRationale": "Three opt-in latency targets measured on 2026-12-22; resource-aware scheduler and hygiene timings exist; but no load/endurance suite, no current-HEAD baseline, no regression gate; model benchmarks are not system performance.",
+      "module": "packages/shall-execute/src/resources.js, apps/local-runtime/test/v7-perf-targets.test.js, scripts/a11y-perf-audit.mjs, packages/shall-benchmarks, scripts/local/pipeline.mjs, scripts/local/worktree-hygiene.mjs, scripts/local/operational-observation.mjs",
+      "repository": "ShallControlCenter",
+      "sourceFiles": [
+        "packages/shall-execute/src/resources.js:87-222,452-709 (sampleResources/recommendConcurrency)",
+        "packages/shall-execute/src/scheduler.js:284,519-543 (resource gate per claim)",
+        "apps/local-runtime/test/v7-perf-targets.test.js:4-10,60,101,194 (opt-in)",
+        "scripts/a11y-perf-audit.mjs:1-60",
+        "packages/shall-benchmarks/src/runner.js; packages/shall-benchmarks/src/fixtures.js",
+        "scripts/local/pipeline.mjs:44-48 (L4 budget env)",
+        "scripts/local/worktree-hygiene.mjs",
+        "scripts/local/operational-observation.mjs",
+        "reports/evidence/v7-perf-targets-2026-12-22.json",
+        "reports/evidence/worktree-hygiene-2026-12-25.json"
+      ],
+      "architecturalOwner": "Performance/resource efficiency area (scheduler resource controller + local pipeline). No CODEOWNERS.",
+      "ownerArea": "Performance / resource efficiency",
+      "dependencies": [
+        "os.freemem/os.cpus, vm_stat/ps; performance.now",
+        "Playwright + Chromium for opt-in perf test; Go toolchain for model benchmark checks",
+        "du/git for worktree hygiene",
+        "D-03 collector"
+      ],
+      "integrationPoints": [
+        "scheduler resource gate :284,519-543",
+        "resources.js recommendConcurrency",
+        "v7-perf-targets.test.js:194 (opt-in)",
+        "D-03 collector every 60s",
+        "pipeline.mjs budgets CI_TEST_BUDGET_SECONDS / L4_BUDGET_SECONDS",
+        "worktree-hygiene script"
+      ],
+      "testCoverageMeasured": {
+        "executedHere": [
+          "Pure cores used by performance (executionPolicy 18/18, scheduler 10/10) were run as part of the 347 aggregate."
+        ],
+        "notExecutedHere": [
+          "resources.test.js / resource-profile.test.js declared but not executed here (no numbers claimed)",
+          "v7-perf-targets opt-in skipped by default; not run here",
+          "a11y-perf-audit requires PLAYWRIGHT_CORE_PATH/AXE_CORE_PATH; not run"
+        ],
+        "artifacts": [
+          "v7-perf-targets-2026-12-22.json (HEAD 4ed7b055, Apple M5 Pro, arm64, temp runtime+headless Chromium, opt-in): warm interaction p95 35 ms n=20 target <=200; cold composer p95 125.865 ms n=12 target <=5000; persisted stop barrier p95 2.374 ms n=12 target <=1000; all three met.",
+          "CP-358 L4 at 6287effa: 6184 tests / 6014 pass / 0 fail / 170 skip / 707677 ms; prior 1e87ea34 6120/5950/0/170 / 454253.99 ms.",
+          "worktree hygiene: 741->242, 500 removed, 76.22GiB reclaimed, wall 429.746 s; du-worktrees mean 46.6 s; git status 1481 calls median 44ms/p95 93ms; worktreeList median 133ms after.",
+          "D-03: runtime RSS 94.3MB, disk 95.64% (attention high), 741 worktrees."
+        ]
+      },
+      "runtimeEvidence": [
+        "Perf artifact above is from an earlier SHA and single machine/run; its limits explicitly say scheduler not started (no model/provider), no large history, no CPU/battery/load measurements.",
+        "No fresh perf run at HEAD.",
+        "D-03 disk 95.64% attention signal at 1e87ea34."
+      ],
+      "securityImplications": [
+        "Disk exhaustion (95.64% observed) can break SQLite writes; there is a disk-full retry path.",
+        "Perf measurements use temp fixtures only.",
+        "shall-benchmarks spawns npm/go/python child processes with process.env - supply-chain/perf consideration.",
+        "No secrets in perf artifacts."
+      ],
+      "knownDefects": [
+        "No k6/autocannon/load harness.",
+        "No continuous latency metric; no large-queue/long-history test; no CPU/battery or peak Chromium memory numbers.",
+        "Perf evidence predates HEAD and is opt-in.",
+        "shall-benchmarks measures model coding score, NOT product throughput.",
+        "No per-route API p95; no regression gate in L4.",
+        "a11y-perf-audit depends on external Playwright/axe paths."
+      ],
+      "missingFunctionality": [
+        "committed reproducible perf suite (load/endurance/soak + p50/p95/p99 at API/queue/DB level)",
+        "baseline per SHA stored with CI gating/thresholds",
+        "large dataset generator (10k+ prompts)",
+        "resource metrics export, memory-leak checks, disk-growth budget, browser memory/CPU"
+      ],
+      "duplicationRisks": [
+        "Three separate measurement sources (v7-perf-targets, a11y-perf-audit, shall-benchmarks) with different conditions and no shared baseline schema.",
+        "D-03 repeats CPU/RSS/disk sampling with different semantics than scheduler resources.js."
+      ],
+      "bottlenecks": [
+        "No load harness -> unknown behaviour under concurrency; SQLite claim SQL; single writer; D-03 only checks; du-worktrees expensive (46.6 s per call); disk 95.64%."
+      ],
+      "remediation": [
+        "Commit a baseline run at HEAD with hardware/conditions.",
+        "Add a load harness (k6 or autocannon) for queue/API.",
+        "Add regression thresholds to pipeline.",
+        "Extend D-03 to measure worktree bytes and load.",
+        "Profile scheduler claim/heartbeat.",
+        "Keep model benchmarks separate and labelled."
+      ],
+      "priority": "P2",
+      "complexity": "M",
+      "effortEstimateRange": "4-8 engineer-days",
+      "acceptanceCriteria": [
+        "A rerunnable benchmark at current SHA for the three E3 targets (cached/mock model, not opt-in only).",
+        "At least one load test: N queued prompts / concurrency 2 with p95 claim->start, error rate, RSS, CPU; thresholds in the pipeline.",
+        "Regression gate fails L4 on an owner-set % regression.",
+        "D-03 tracks worktree bytes and throughput under load.",
+        "Model-benchmark results separated from system performance."
+      ],
+      "requiredValidation": [
+        "Run perf targets + new load harness on temp DB, capture hardware/commit/date; run resources tests; run L4 with new budget/thresholds; rerun D-03 baseline"
+      ],
+      "externalBlockers": [
+        "No dedicated load-test machine; opt-in Chromium must be available; Windows/mobile not available.",
+        "Dependency approval required for k6/autocannon (local OSS)."
+      ],
+      "targetMilestone": "M3 - Measured performance baseline (recommended, proposed)",
+      "targetWave": "W3 (recommended, proposed)"
+    }
+  ],
+  "topActionableGaps": [
+    {
+      "rank": 1,
+      "id": "G-B1",
+      "priority": "P0",
+      "complexity": "L",
+      "effortEstimate": "5-10 engineer-days",
+      "title": "The one authoritative boundary is opt-in and authority is fragmented",
+      "capabilityIds": [
+        "7"
+      ],
+      "evidence": [
+        "apps/local-runtime/src/app.js:887,893 (=== '1')",
+        "apps/local-runtime/src/app.js:5964-5966 (returns null when isEnforced() false)",
+        "apps/local-runtime/src/executionPolicyRuntime.js:17-19,380",
+        "D-03 baseline approval_enforcement NOT_EXERCISED",
+        "five overlapping permission/approval stores"
+      ],
+      "smallestAcceptableAction": "Turn the unified policy + boundary on by default (seed explicit default owner policy state on fresh and migrated DBs); route admission/claim/side-effect through the one pure evaluateExecution core; write one precedence table for legacy layers.",
+      "acceptance": "Fresh DB + no env flags -> enforcement active; unapproved external/deploy/spend action blocked at admission, claim and pre-side-effect; E2E HTTP test at real routes."
+    },
+    {
+      "rank": 2,
+      "id": "G-B2",
+      "priority": "P0",
+      "complexity": "XL",
+      "effortEstimate": "15-30 engineer-days",
+      "title": "Execution isolation is policy, not a sandbox; owner inherits host environment",
+      "capabilityIds": [
+        "12"
+      ],
+      "evidence": [
+        "packages/shall-execute/src/executionEnvironment.js:8-20",
+        "apps/local-runtime/src/app.js:6015 (owner -> legacy)",
+        "packages/shall-execute/src/codingAgent.js:163-200 (npm test allowed)",
+        "0 grep hits for OS sandbox primitives in execute/runtime/plugins"
+      ],
+      "smallestAcceptableAction": "Default isolated env for the owner too; add an OS-level sandbox (or explicitly accept a local-trusted-code boundary and deny untrusted code); make allowed test runners unable to escape; add adversarial tests.",
+      "acceptance": "Sentinel env secret never reaches a child; an allowed command cannot write outside its root or open a forbidden socket (OS boundary); plugin subprocesses use an allow-list."
+    },
+    {
+      "rank": 3,
+      "id": "G-B3",
+      "priority": "P1",
+      "complexity": "M",
+      "effortEstimate": "3-6 engineer-days",
+      "title": "No append-only policy-change audit or version history",
+      "capabilityIds": [
+        "7"
+      ],
+      "evidence": [
+        "apps/local-runtime/src/executionPolicyRuntime.js:371-378 (single-row upsert)",
+        ":458-530 (current state only; no history)",
+        "0 audit writes in executionPolicyRuntime.js",
+        "apps/local-runtime/src/app.js:8601-8646 (no history route)"
+      ],
+      "smallestAcceptableAction": "Append every policy/rule/grant/approval/account-switch/reset to audit_events with actor, seq, before/after sha256; keep immutable revisions; expose GET history; test tamper detection.",
+      "acceptance": "Audit rows exist for every mutation; GET history returns prior states; tamper -> 503/fail closed."
+    },
+    {
+      "rank": 4,
+      "id": "G-B4",
+      "priority": "P1",
+      "complexity": "M",
+      "effortEstimate": "5-8 engineer-days",
+      "title": "No structured log / request correlation / metrics / alerting / incident ledger; D-03 collector untested",
+      "capabilityIds": [
+        "32"
+      ],
+      "evidence": [
+        "app.js: 0 console.*, 0 requestId/traceparent/OpenTelemetry/Prometheus//metrics hits",
+        "server.js:22-64 has the only 5 console lines",
+        "operational-observation.mjs has no functional test",
+        "D-03 queue_persistence + approval_enforcement NOT_EXERCISED"
+      ],
+      "smallestAcceptableAction": "Add request-ID + JSON structured log for mutations (redacted), counters/latencies for queue/scheduler/approvals, threshold alerts (reuse D-03 attentionSignals), one incident-history table; unit-test D-03 collector.",
+      "acceptance": "One JSON log per mutation with requestId and no prompt text/secrets; /api/v1/metrics live counts; D-03 collector tests exist and pass."
+    },
+    {
+      "rank": 5,
+      "id": "G-B5",
+      "priority": "P1",
+      "complexity": "L",
+      "effortEstimate": "6-12 engineer-days",
+      "title": "Data lifecycle and recovery are not operationalized",
+      "capabilityIds": [
+        "31"
+      ],
+      "evidence": [
+        "apps/local-runtime/src/app.js:1044-1057 (backup runner requires allowHealthRepairs + >=12-char env passphrase)",
+        "no backup schedule found",
+        "retention only knowledge + manual backup (v7ContextBackup.js:1398-1443)",
+        "migrate.js has no checksum; 70 files with missing 0068",
+        "D01:93-95 F4 acceptance open"
+      ],
+      "smallestAcceptableAction": "Scheduled encrypted backup + verify/restore drill, general retention/deletion policy with dry-run/confirm, migration checksums; close or timeline the F4 decision.",
+      "acceptance": "Scheduled backup verifies and alerts on failure; a restore drill passes; retention dry-run + confirm audited; migration checksum detects changed applied file."
+    }
+  ],
+  "additionalPrioritizedGaps": [
+    {
+      "id": "G-B6",
+      "priority": "P0",
+      "capabilityIds": [
+        "33"
+      ],
+      "title": "Security defaults and production update signing missing",
+      "summary": "auth gate enabled only when OAuth configured; egress default-off; updateSigningTrust never injected outside tests -> owner update routes 503; W581 F2/F4 acceptance and Keychain STOP remain open."
+    },
+    {
+      "id": "G-B7",
+      "priority": "P1",
+      "capabilityIds": [
+        "34"
+      ],
+      "title": "S-03 retry covers schedules only; no fencing for external effects",
+      "summary": "prompt queue has manual retry only; scheduleRetry is the reusable policy; lease_owner check is not a monotonic fence; side effects not idempotent."
+    },
+    {
+      "id": "G-B8",
+      "priority": "P2",
+      "capabilityIds": [
+        "35"
+      ],
+      "title": "Performance evidence is three opt-in latency targets from an older SHA; no load/endurance/regression gate",
+      "summary": "Add rerunnable current-SHA benchmark, load harness, thresholds in pipeline, worktree-bytes metric."
+    }
+  ],
+  "reusableCode": [
+    {
+      "what": "Pure unified decision core",
+      "where": "packages/shall-product/src/executionPolicy.js",
+      "why": "18/18 tests; deny > require_approval > allow, 8 boundaries, digest-bound approvals, fail-closed unknown facts."
+    },
+    {
+      "what": "Tamper-evident state envelope",
+      "where": "apps/local-runtime/src/executionPolicyRuntime.js:348-397",
+      "why": "Adjacent workforce_settings row + sha256 + schema/version + seq; can become keyed/signed & append-audited."
+    },
+    {
+      "what": "Boundary facade",
+      "where": "apps/local-runtime/src/executionBoundaryFacade.js",
+      "why": "Composes policy + spending + egress; reuse for all sinks."
+    },
+    {
+      "what": "Permission modes & grants",
+      "where": "packages/shall-product/src/permissions.js",
+      "why": "Auto/manual/full_admin, TTL grants, one-shot manual proposals (4/4 tests)."
+    },
+    {
+      "what": "RBAC/ABAC service",
+      "where": "packages/shall-product/src/principalAuthorization.js",
+      "why": "15/15 tests; roles matrix, accessibleIds, list pagination filtering; feed membership predicate to evaluateExecution."
+    },
+    {
+      "what": "Schedule approval binding",
+      "where": "packages/shall-product/src/scheduleApproval.js; scheduleExecutor.js:492-556",
+      "why": "Digest-bound, single-use, expiry recheck pattern to generalise."
+    },
+    {
+      "what": "S-03 retry/backoff pure functions",
+      "where": "packages/shall-product/src/scheduleRetry.js",
+      "why": "21 tests (policy 6 + backoff 15); reuse for prompt queue/outbox; no new retry module."
+    },
+    {
+      "what": "Scheduler leases",
+      "where": "packages/shall-execute/src/scheduler.js:1111-1330",
+      "why": "BEGIN IMMEDIATE claim, lease_owner condition, heartbeat, recoverExpired, per-project fairness."
+    },
+    {
+      "what": "Durable outbox",
+      "where": "packages/shall-product/src/offlineOutbox.js",
+      "why": "Outbox ordering/idempotency/reconciliation patterns + commandId."
+    },
+    {
+      "what": "Store / migration / backup",
+      "where": "packages/shall-store/src/migrate.js; packages/shall-backup",
+      "why": "Transactional migration, WAL+FK, encrypted backup, restore verify (ran 6 + 38 + 11 here)."
+    },
+    {
+      "what": "Restore hardening",
+      "where": "apps/local-runtime/src/isolatedRestoreService.js",
+      "why": "F4 39-table hardening lists; epoch gating; reuse patterns for retention."
+    },
+    {
+      "what": "Diagnostics",
+      "where": "packages/shall-product/src/runtimeDiagnostics.js (34/34) + health.js",
+      "why": "Whitelisted serialization/size cap; use as log-field allowlist."
+    },
+    {
+      "what": "D-03 collector",
+      "where": "scripts/local/operational-observation.mjs",
+      "why": "19-field sampler, NOT_EXERCISED honesty vocabulary, attentionSignals; add tests/wiring."
+    },
+    {
+      "what": "Security matrix harness",
+      "where": "apps/local-runtime/test/v64-security-matrix.test.js",
+      "why": "11/11 tests pass; temp createApp, loopback IdP, owner/second/third probes, table snapshots; extend for default-on tests."
+    },
+    {
+      "what": "Resource controller",
+      "where": "packages/shall-execute/src/resources.js",
+      "why": "sampleResources + recommendConcurrency with pressure/disk/swap/thermal gates."
+    },
+    {
+      "what": "Local pipeline budgets",
+      "where": "scripts/local/pipeline.mjs",
+      "why": "L0-L4 plan/execute + budget env; add perf thresholds."
+    },
+    {
+      "what": "Owner-only auth gate",
+      "where": "apps/local-runtime/src/app.js:2217-3616",
+      "why": "Already per-resource authorize + default-deny; extend coverage list."
+    }
+  ],
+  "quickWins": [
+    {
+      "id": "QW-1",
+      "title": "Default the owner path to isolated env",
+      "effort": "S",
+      "detail": "Change app.js:6015 and :10610 to always 'isolated' (legacy only explicit); rerun v64-exec-env; update docs/threat model."
+    },
+    {
+      "id": "QW-2",
+      "title": "Audit every policy mutation",
+      "effort": "S",
+      "detail": "Wrap addRule/createGrant/createApproval/revoke/switchOwnerAccount/reset in executionPolicyRuntime.js to INSERT INTO audit_events (id, action, payload hash, seq). No schema change."
+    },
+    {
+      "id": "QW-3",
+      "title": "Request ID + one JSON log line for mutations",
+      "effort": "S-M",
+      "detail": "Hono middleware sets x-request-id, logs {ts, requestId, method, path, status, durationMs} only (no body); add test."
+    },
+    {
+      "id": "QW-4",
+      "title": "Unit-test the D-03 collector",
+      "effort": "S",
+      "detail": "updateSummary/deriveFields/appendSample are exported; test NOT_EXERCISED is not success and summary counts; add npm script local:observe."
+    },
+    {
+      "id": "QW-5",
+      "title": "Fix stale data-migration expectations for 0070/0071",
+      "effort": "S",
+      "detail": "3 failing tests observed at HEAD compare an old migration list; product migrations succeed."
+    },
+    {
+      "id": "QW-6",
+      "title": "Show unified policy status in health/diagnostics",
+      "effort": "S",
+      "detail": "Expose policyEnforcement inactive|active from v7Policy.status()."
+    },
+    {
+      "id": "QW-7",
+      "title": "Publish route->gate coverage manifest",
+      "effort": "S",
+      "detail": "Script enumerates app.<method>( routes and which have a boundary sink gate; add non-regression test."
+    },
+    {
+      "id": "QW-8",
+      "title": "Add migration checksum column + document 0068 gap",
+      "effort": "S-M",
+      "detail": "schema_migrations.content_sha256 used at apply; note missing 0068 explicitly."
+    },
+    {
+      "id": "QW-9",
+      "title": "Fix plugin env to allow-list",
+      "effort": "S",
+      "detail": "Replace localToolEnv denylist with SAFE_INHERIT_KEYS-style allow-list as in executionEnvironment.js."
+    },
+    {
+      "id": "QW-10",
+      "title": "Rename sandboxWalkthrough language to safe onboarding walkthrough",
+      "effort": "S",
+      "detail": "Docs/labels only; avoids confusion with real sandbox."
+    }
+  ],
+  "immediateTasksForLead": [
+    {
+      "id": "B-T1",
+      "title": "Make the unified boundary default-on",
+      "scope": "app.js:887,893; executionPolicyRuntime.js seeding; tests",
+      "acceptance": "fresh DB + no env -> status.enforcement=active; admission/claim/side-effect tests pass; legacy behaviour pinned"
+    },
+    {
+      "id": "B-T2",
+      "title": "Add policy-change audit + revision history",
+      "scope": "executionPolicyRuntime.js, audit_events, new GET /api/v1/v7/policy/history, tests",
+      "acceptance": "every mutation writes audit row with seq + before/after hashes; history retrieval; tests"
+    },
+    {
+      "id": "B-T3",
+      "title": "Default owner env to isolated; add OS sandbox spike",
+      "scope": "app.js:6015,10610; ADR; codingAgent/ExecutionService",
+      "acceptance": "env sentinel absent test; untrusted npm test cannot write outside root in sandbox; owner legacy only explicit"
+    },
+    {
+      "id": "B-T4",
+      "title": "Observability minimal slice",
+      "scope": "app.js middleware, /metrics, operational-observation.mjs tests, npm script",
+      "acceptance": "requestId in logs; queue/approval counters; D-03 unit tests; 1 alert test"
+    },
+    {
+      "id": "B-T5",
+      "title": "Data lifecycle slice",
+      "scope": "migrate.js checksum, scheduled backup, retention plan/apply, fix 3 stale tests",
+      "acceptance": "backup/verify/restore drill scheduled; retention dry-run; tests pass"
+    },
+    {
+      "id": "B-T6",
+      "title": "Record security dispositions",
+      "scope": "FOUNDER_DECISIONS / decision register (Lead-owned)",
+      "acceptance": "W581 F2/F4 accept/reject; local-trust boundary decision; Keychain STOP/unlock; signing owner"
+    },
+    {
+      "id": "B-T7",
+      "title": "Reliability extension",
+      "scope": "scheduleRetry reused by prompt queue/outbox; fencing token",
+      "acceptance": "retry on prompt failure + no auto-retry auth/approval; kill/restart test"
+    },
+    {
+      "id": "B-T8",
+      "title": "Perf baseline at HEAD",
+      "scope": "new harness + commit evidence; pipeline thresholds",
+      "acceptance": "load p95 + RSS/CPU; evidence has SHA/hardware/date"
+    }
+  ],
+  "measuredRuns": {
+    "date": "2026-12-25",
+    "node": "v24.15.0",
+    "commandNote": "SHALL_GAP_B_REPO=<worktree> node --import /tmp/shall-gap-b-resolve.mjs --test <listed 31 test files>",
+    "aggregate": {
+      "tests": 347,
+      "pass": 347,
+      "fail": 0,
+      "skipped": 0,
+      "durationMs": 17224.5
+    },
+    "suites": [
+      {
+        "suite": "v7-schedule-retry-policy.test.js",
+        "pass": 6
+      },
+      {
+        "suite": "v7-schedule-retry-backoff.test.js",
+        "pass": 15
+      },
+      {
+        "suite": "v7-schedule-run-now-approval + v7-schedule-grid-approval + v10-w745-schedule-owner-authz",
+        "pass": 31
+      },
+      {
+        "suite": "v7-execution-boundary-facade + v7-p003-runtime-permission-matrix + v7-p003-permission-admin-safety + v6-permissions",
+        "pass": 24
+      },
+      {
+        "suite": "v7-boundary-sink-coverage + v64-exec-env + v64-exec-isolation",
+        "pass": 17
+      },
+      {
+        "suite": "v64-security-matrix.test.js",
+        "pass": 11
+      },
+      {
+        "suite": "executionPolicy.test.js",
+        "pass": 18
+      },
+      {
+        "suite": "permissions.test.js",
+        "pass": 4
+      },
+      {
+        "suite": "principalAuthorization.test.js",
+        "pass": 15
+      },
+      {
+        "suite": "runtimeDiagnostics.test.js",
+        "pass": 34
+      },
+      {
+        "suite": "egressPolicy.test.js",
+        "pass": 19
+      },
+      {
+        "suite": "sandboxWalkthrough.test.js",
+        "pass": 23,
+        "note": "onboarding core; not sandbox"
+      },
+      {
+        "suite": "health.test.js + offlineOutbox.test.js",
+        "pass": 44
+      },
+      {
+        "suite": "packages/shall-store/test/store.test.js",
+        "pass": 6
+      },
+      {
+        "suite": "packages/shall-backup/test/backup.test.js",
+        "pass": 7
+      },
+      {
+        "suite": "encryptedBackup.test.js + auxiliary-profile-stores.test.js",
+        "pass": 31
+      },
+      {
+        "suite": "app-state-roundtrip.test.js",
+        "pass": 11
+      },
+      {
+        "suite": "shall-policy policy.test.js + approvals.test.js",
+        "pass": 10
+      },
+      {
+        "suite": "shall-execute safety-units.test.js",
+        "pass": 11
+      },
+      {
+        "suite": "scheduler-v3.test.js + recovery-concurrency.test.js",
+        "pass": 10
+      }
+    ],
+    "alsoExecutedNotCountedAsPass": [
+      {
+        "what": "fresh in-memory node:sqlite migrate",
+        "result": "70 files applied -> 176 tables, 410 indexes, 63 triggers; PRAGMA quick_check=ok; foreign_key_check empty"
+      },
+      {
+        "what": "packages/shall-backup/test/data-migration.test.js",
+        "result": "13 pass / 3 fail - stale expected-migration-list assertions (expected lacks 0070/0071); product migration succeeds"
+      },
+      {
+        "what": "v63-diagnostics-api + v5-health-api",
+        "result": "6 pass / 1 fail - one test spawns the real CLI runtime; fails in this node_modules-less worktree (environmental)"
+      }
+    ],
+    "notRun": [
+      "opt-in Chromium/E2E/perf tests",
+      "full L4 at HEAD",
+      "Keychain-dependent tests (STOP)",
+      "production signing",
+      "live OAuth",
+      "live model"
+    ]
+  },
+  "evidenceArtifacts": [
+    "reports/evidence/v7-perf-targets-2026-12-22.json (HEAD 4ed7b055)",
+    "reports/evidence/d03-operational-observation-baseline-2026-12-25.json (base 1e87ea34)",
+    "reports/evidence/worktree-hygiene-2026-12-25.json",
+    "docs/implementation/CURRENT_CHECKPOINT.md:5 (CP-358 L4 at 6287effa 6184/6014/0/170, 707,677 ms)",
+    "docs/implementation/L4_SKIPPED_TEST_CLASSIFICATION_2026-12-25.md:1-20 (170 skipped classified; L4 1e87ea34 6120/5950/0/170, 454,253.99 ms)",
+    "docs/implementation/workstreams/v64-security-matrix.md (270 probes, 33 groups at 2026-12-22)"
+  ],
+  "negativeEvidence": [
+    {
+      "claim": "No OS sandbox primitive in execution path",
+      "search": "grep -rn 'sandbox-exec|bubblewrap|firejail|seatbelt|cgroup|nsjail|seccomp' packages/shall-execute/src apps/local-runtime/src packages/shall-plugins/src",
+      "hits": 0
+    },
+    {
+      "claim": "No structured request logs/tracing/metrics in app",
+      "search": "grep -rn 'requestId|request-id|traceparent|opentelemetry|prometheus|x-correlation' apps/local-runtime/src/app.js",
+      "hits": 0
+    },
+    {
+      "claim": "No /metrics route",
+      "search": "grep -rn '\"/metrics\"' apps/local-runtime/src/app.js",
+      "hits": 0
+    },
+    {
+      "claim": "No console logging in app composition",
+      "search": "grep -c 'console\\.' apps/local-runtime/src/app.js",
+      "hits": 0,
+      "note": "server.js has 5"
+    },
+    {
+      "claim": "No policy UI",
+      "search": "grep -c 'v7/policy' apps/local-runtime/src/v3-client.js",
+      "hits": 0
+    },
+    {
+      "claim": "No MCP runtime",
+      "search": "grep -rn 'mcp' apps/local-runtime/src/app.js",
+      "hits": 0,
+      "note": "declared type only shall-plugins/src/index.js:9"
+    },
+    {
+      "claim": "Policy runtime has no audit calls",
+      "search": "grep -n audit apps/local-runtime/src/executionPolicyRuntime.js",
+      "hits": 0
+    },
+    {
+      "claim": "No load-test tooling (k6/autocannon)",
+      "search": "grep -rIl 'k6|autocannon|artillery|vegeta' (excluding .git/node_modules)",
+      "hits": "only unrelated lockfile/report text"
+    }
+  ],
+  "reproduction": {
+    "note": "A temporary Node ESM resolve hook (outside the repo, /tmp/shall-gap-b-resolve.mjs) mapped @shall/* and its subpath exports to the same worktree packages because no node_modules were present. The Markdown Appendix D contains the full hook and commands.",
+    "aggregateResultAtHead": {
+      "tests": 347,
+      "pass": 347,
+      "fail": 0,
+      "skipped": 0,
+      "durationMs": 17224.5
+    },
+    "freshDbSchemaCheck": "70 migrations -> 176 tables, 410 indexes, 63 triggers; PRAGMA quick_check=ok; foreign_key_check empty.",
+    "noRepoFilesForHook": true
+  }
+}
