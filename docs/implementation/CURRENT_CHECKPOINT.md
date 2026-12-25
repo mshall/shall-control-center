@@ -1,5 +1,17 @@
 # Current Checkpoint
 
+## CP-2026-12-25-353 — Independent security review of the new slices; Medium run-now grid-collision bug and two Low findings fixed, tested and deployed; Stable synced after fixes
+
+**Status: active; main `883f37f8`; Dev running `Vanthor Dev` 0.1.0 (301) commit `39479039`; Stable installed (not running) same source tree via merge `883f37f8`; local L4 green `39479039` (6105 tests / 5935 pass / 0 fail / 170 skip / 492478ms); no release GO; 0 real qualification days.**
+
+- Read-only adversarial review of PRs #50–#61 (worktree worker-739-review at main `09040a38`) found **no Critical/High**, one **Medium real bug**, two **Low**, two Info. Findings and fixes:
+  - **MEDIUM:** run-now could choose `nominal_at` equal to an un-materialized recurrence-grid instant; the shared `UNIQUE(schedule_id,nominal_at)` then made `ScheduleService.tick()` throw forever for all schedules (deterministic synthetic probe). Fixed: run-now refuses grid/existing nominals and steps 1ms; `#insertOccurrenceIfMissing` adopts an existing same-nominal row; `tick()` isolates each schedule in a SAVEPOINT and reports `failed/failures`. Regression test reproduces baseline UNIQUE failure and now passes; manual dedupe/idempotency/overlap/order/delivery/history preserved.
+  - **LOW:** added `Cache-Control: no-store` on v7 routing/team GETs, schedule history (plain+paged), delivery, and run-now 200/202/error responses.
+  - **LOW:** governance diagnostics now uses read-only stop-control status (`statusReadOnly`/`expectHealthyReadOnly`); missing/diverged state stays fail-closed `stop_control/state_corrupt` with zero `stop_control_gates` writes (DB footprint byte-identical in regressions); runtime `status()` behaviour unchanged.
+  - **INFO:** unknown fields no longer reflected in routing-explain/run-now 400 text; delivery stop-control blocker scope documented (account/task/agent evaluated later at run-now/executor).
+- New regression 6/6; related suites 149/149 plus extra 17/17; secret scan 0. app.js unchanged line count 16,374 / 1,013,296 B / `a49d29e0…`; pins/R01 refreshed. PR #63 merged; L4 local green 39479039 and guarded Dev deploy + Stable sync verified.
+- Residual risk: review was not a full L4 or independent penetration test; all other reviewed areas (auth gate ordering, run-now transaction/approval/stop checks, pagination, diagnostics read-only/content-free, notification-plan bounds/redaction, routing/team bounds, tests non-vacuous) had no finding. Remaining product/acceptance gaps and GO: NO-GO unchanged (W581-F2/F4, Help human review, human/native/Windows qualification, 14-day stay 0, owner cleanup approval, signing/notarization, explicit L5 closure). Prior checkpoints preserved.
+
 ## CP-2026-12-25-352 — V7 local-first slices B1–B4/C1–C4/D1/E4 wired, validated and deployed to Vanthor Dev; CP-351 screenshots remain the approved visual identity
 
 **Status: active; main `f26221c3`; Dev running `Vanthor Dev` 0.1.0 (301) commit `0c5d5a6b`; Stable installed (not running) same source tree via merge `f26221c3`; local L4 green `0c5d5a6b` (6099 tests / 5929 pass / 0 fail / 170 skip / 516329ms); no release GO; 0 real qualification days.**
