@@ -1116,3 +1116,39 @@ regenerated once after this doc commit.
 | local pipeline + workflow + ledger + r01 | 59 tests · 58 pass · 0 fail · 1 skip (after R01 refresh) |
 
 No residual failures. No push.
+
+## 30. w735 D1 notification-plan projection pin check at f89e4891
+
+Head f89e4891 = main 18387cd4 + w735 D1 owner-only read-only morning-report notification-plan
+projection (new pure `missionControlNotificationPlan.js`, `missionControlNotificationPlanRoutes.js`,
+`missionControlRoutes.js` +6, `v7Orchestration.js` +23, new tests/doc; app.js unchanged).
+Product pins unchanged: **app.js 16,374 / 1,011,928 / d4d284c2…**, v3-client 33,954 / 2,881,098 /
+0c1c2b89…, Help 622,215 / cf0573be… semantic 4a83f0ee…, H08 counts unchanged. Changed source
+files: missionControlRoutes.js 3841/b40a73bb…, v7Orchestration.js 52408/15671c63…, new
+missionControlNotificationPlan.js 13049/257b80b1…, missionControlNotificationPlanRoutes.js
+8259/721e87b9…. New v7 notification-plan tests pass 10/10.
+
+All pin/audit suites pass without source edits (validation 638 · 615 pass, audit 380 · 374 pass,
+Help 143 · 135 pass, QA01 91/91, UX 96 · 91 pass, R05 108 · 105 pass, R02 216 · 201 pass, R03
+34/34, extra 204 · 187 pass). No current test/evidence pin needed changing; three old artifact
+manifests retain historical v7Orchestration.js hashes by design and were untouched. Evidence scan:
+only R01 still held old hashes for changed missionControlRoutes.js/v7Orchestration.js; R01 was
+regenerated once after this doc commit. No R05 or ledger input moved.
+
+### Verification at f89e4891 + pins (targeted, keychain-free)
+
+| Check | Result |
+|---|---:|
+| Broad `*validation*.test.js` | 638 tests · 615 pass · 0 fail · 23 skip |
+| `*independent*` + `*audit*` | 380 tests · 374 pass · 0 fail · 6 skip |
+| Help + H08 | 143 tests · 135 pass · 0 fail · 8 skip |
+| QA01 | 91 tests · 91 pass · 0 fail |
+| UX | 96 tests · 91 pass · 0 fail · 5 skip |
+| R05 | 108 tests · 105 pass · 0 fail · 3 skip |
+| R02 | 216 tests · 201 pass · 0 fail · 15 skip |
+| R03 | 34 tests · 34 pass · 0 fail |
+| pwr/stop-control/p012/a1-06 group | 204 tests · 187 pass · 0 fail · 17 skip |
+| new v7 notification-plan tests | 10 tests · 10 pass · 0 fail |
+| local pipeline + workflow + ledger + r01 | 59 tests · 58 pass · 0 fail · 1 skip (after R01 refresh) |
+
+No residual failures. No push.
