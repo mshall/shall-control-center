@@ -38,6 +38,9 @@ import {
   MissionControlError,
 } from '../../../packages/shall-product/src/missionControl.js';
 import {
+  buildMissionControlNotificationPlanProjection,
+} from '../../../packages/shall-product/src/missionControlNotificationPlan.js';
+import {
   NightShiftController,
   NightShiftError,
 } from '../../../packages/shall-product/src/nightShift.js';
@@ -890,6 +893,25 @@ export function createV7Orchestration({
     return buildMorningReport(context.snapshot, options);
   }
 
+  function notificationPlan(query = {}) {
+    const source = isPlain(query) ? query : {};
+    const context = collect();
+    const options = {
+      now: context.now,
+      viewer: context.viewer,
+      authorize: context.authorize,
+      timezone: typeof source.timezone === 'string' && source.timezone.trim()
+        ? source.timezone.trim() : defaultTimezone,
+    };
+    if (source.since !== undefined) options.since = source.since;
+    if (source.until !== undefined) options.until = source.until;
+    if (source.windowMs !== undefined) options.windowMs = source.windowMs;
+    if (source.limit !== undefined) options.limit = source.limit;
+    if (source.quietHours !== undefined) options.quietHours = source.quietHours;
+    if (source.dedupeWindowMs !== undefined) options.dedupeWindowMs = source.dedupeWindowMs;
+    return buildMissionControlNotificationPlanProjection(context.snapshot, options);
+  }
+
   // -------------------------------------------------------------------------
   // Night Shift durable controller over workforce_settings
   // -------------------------------------------------------------------------
@@ -1181,6 +1203,7 @@ export function createV7Orchestration({
     stateKey: V7_NIGHT_SHIFT_STATE_KEY,
     missionControl,
     morningReport,
+    notificationPlan,
     nightShift: {
       status: nightShiftStatus,
       preview: nightShiftPreview,
