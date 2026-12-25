@@ -107,8 +107,8 @@
       "lines": 33229
     },
     "appJs": {
-      "sha256": "a881d4881e2cdb999de38b42d68b08053bbaa1ebb2fa09597b929ed720d06296",
-      "bytes": 1011233,
+      "sha256": "ac85c8326b4b62b10748561f4366a77477b44caff768a0bd9e06021f5d4e1d38",
+      "bytes": 1011573,
       "lines": 16374
     },
     "appJsUnchanged": true,
@@ -375,5 +375,13 @@
     "worktree": ".worktrees/worker-678-current-pins",
     "baseCommit": "4821b4fbc428f0c24a0b9fc1a92ebf763dd28164",
     "reason": "Re-pinned only domHooks.appJs after w732 B3 Auto Team explain made same-line app.js edits (16374 lines / 1011233 bytes / a881d488). Help source identity, H08 counts, review state, findings and verdict unchanged."
+  },
+  "reconcileW678C1Governance": {
+    "by": "w678-current-pins-c1-governance",
+    "task": "CURRENT-PINS-UX",
+    "branch": "swarm/current-validation-pins-ux",
+    "worktree": ".worktrees/worker-678-current-pins",
+    "baseCommit": "9baf753b2df61b1509313f38b95eb0084726f4b9",
+    "reason": "Re-pinned only domHooks.appJs after w733 C1 governance diagnostics made same-line app.js edits (16374 lines / 1011573 bytes / ac85c832). Help source identity, H08 counts, review state, findings and verdict unchanged."
   }
 }
