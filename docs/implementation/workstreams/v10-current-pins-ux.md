@@ -1152,3 +1152,41 @@ regenerated once after this doc commit. No R05 or ledger input moved.
 | local pipeline + workflow + ledger + r01 | 59 tests · 58 pass · 0 fail · 1 skip (after R01 refresh) |
 
 No residual failures. No push.
+
+## 31. w736 C4 recovery diagnostics app.js byte/sha pin refresh at 90da2b0c
+
+Head 90da2b0c = main ade1975e + w736 C4 read-only consolidated backup/recovery diagnostics (new
+recoveryDiagnostics.js, same-line app.js edits). app.js line count stays **16,374 lines**;
+bytes/sha move:
+- **app.js -> 16,374 lines / 1,012,070 bytes / `8976bd118e124ad697bb721d4bbfae3bc17429a0551a6c13572a2844e293ab49`**
+  (was 16,374 / 1,011,928 / d4d284c2…)
+- v3-client 33,954 / 2,881,098 / 0c1c2b89…, Help 622,215 / cf0573be… semantic 4a83f0ee…,
+  H08 unchanged. New v10-c4-recovery-diagnostics test passes 8/8.
+
+Refresh: app bytes 1011928→1012070 and sha d4d284c2→8976bd11 across the 6 tests pinning them
+(lines/budgets 16374/16375 unchanged). R05 w417/w434/w436/w480/w560/w570/w573 fingerprints and
+changed afters re-pinned (`reconciledByW678C4Recovery`); HISTORICAL_PINS updated (w417 b230d0e0…,
+w436 351b4fc5…, w560 11723a4c…, w434 quota e52324b5…). Ledger accuracy audit
+`inputPinRefreshW678C4Recovery` (3/11 inputs) + validation chain extended beyond
+W678C3ContextGovernance; newFilesSha256 updated. build-observation underTest appJsSha256/
+appJsBytes/appJsLines 16374/w549TestSha256/thisValidationTestSha256 and graph evidence app digest
+refreshed with `reconciledByW678C4Recovery`; v146 domHooks.appJs → 16374 / 1012070 / 8976bd11.
+R01 regenerated once after this doc commit.
+
+### Verification at 90da2b0c + pins (targeted, keychain-free)
+
+| Check | Result |
+|---|---:|
+| Broad `*validation*.test.js` | 638 tests · 615 pass · 0 fail · 23 skip |
+| `*independent*` + `*audit*` | 380 tests · 374 pass · 0 fail · 6 skip |
+| Help + H08 | 143 tests · 135 pass · 0 fail · 8 skip |
+| QA01 | 91 tests · 91 pass · 0 fail |
+| UX | 96 tests · 91 pass · 0 fail · 5 skip |
+| R05 | 108 tests · 105 pass · 0 fail · 3 skip |
+| R02 | 216 tests · 201 pass · 0 fail · 15 skip |
+| R03 | 34 tests · 34 pass · 0 fail |
+| pwr/stop-control/p012/a1-06 group | 204 tests · 187 pass · 0 fail · 17 skip |
+| new v10-c4-recovery-diagnostics test | 8 tests · 8 pass · 0 fail |
+| local pipeline + workflow + ledger + r01 | 59 tests · 58 pass · 0 fail · 1 skip (after R01 refresh) |
+
+No residual failures. No push.
