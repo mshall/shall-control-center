@@ -287,7 +287,7 @@ test('SW-527 pins — validation evidence re-pins the changed hashes; help revie
   // w667: the sealed validation snapshot keeps the historical v1.4.6 source pin;
   // the live source digest is pinned here as a separate current claim.
   assert.equal(VALIDATION.pinnedInputs.helpSourceSha256, 'cda7202db5071dd6d7a1d85980727404ea02d0018ccf98d7cf122b6096a144d2');
-  assert.equal(sha('docs/help/shall-help.v1.json'), 'cf0573beb2ad698f9bbe3577dd1dcca125df1a60de7787708103aa89eceaf923');
+  assert.equal(sha('docs/help/shall-help.v1.json'), '5f889b46016038dfd47dfd34f99262653845ce31763bd0e09534fb264ad811e0');
   assert.notEqual(VALIDATION.pinnedInputs.helpSourceSha256, sha('docs/help/shall-help.v1.json'));
   assert.equal(VALIDATION.pinnedInputs.v3ClientSha256, '87ab60f9476e8d1cb3341d1707b63d30801a98cf31c996f803501ca1905efd69');
   assert.equal(VALIDATION.pinRefreshW617.v3Client.afterSha256, '42308fa9f8b646b7a68d9836e4db751e5db6c879e9e0a59fa8dd709e2f2b2718');

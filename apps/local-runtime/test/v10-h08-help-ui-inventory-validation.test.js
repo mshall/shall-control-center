@@ -37,7 +37,7 @@
 //   * SW-678 batch-refreshed the current v3-client pin after the integrated
 //     local-first UX wave (w664/w665/w666/w667/w668/w671/w675/w677/w679): 33514
 //     lines / 2847346 bytes / c6b45e87…. The sealed helpSourceSha256 snapshot
-//     pin stays historical; live help source stays 622215 B / b424d19d… and the
+//     pin stays historical; live help source stays 623098 B / b424d19d… and the
 //     H08 inventory, counts, hook table and RED review state are unchanged.
 //
 //   * SW-678 final re-pin at e144ba03 (w685 mobile polish): v3-client moves to
@@ -889,7 +889,7 @@ test('SW-527 validation evidence — hashes recomputed, counts reproduced, stati
     assert.equal(VALIDATION.pinnedInputs[key], actual, `${key} equals the current actual sha256 of ${rel}`);
   }
   assert.equal(VALIDATION.pinnedInputs.helpSourceSha256, 'cda7202db5071dd6d7a1d85980727404ea02d0018ccf98d7cf122b6096a144d2', 'sealed v1.4.6 snapshot pin stays historical');
-  assert.equal(sha256(readFileSync(HELP_SOURCE_PATH)), 'cf0573beb2ad698f9bbe3577dd1dcca125df1a60de7787708103aa89eceaf923', 'current w667 source sha256');
+  assert.equal(sha256(readFileSync(HELP_SOURCE_PATH)), '5f889b46016038dfd47dfd34f99262653845ce31763bd0e09534fb264ad811e0', 'current w667 source sha256');
   assert.notEqual(sha256(readFileSync(HELP_SOURCE_PATH)), 'cda7202db5071dd6d7a1d85980727404ea02d0018ccf98d7cf122b6096a144d2');
   assert.equal(VALIDATION.pinnedInputs.v3ClientSha256, '87ab60f9476e8d1cb3341d1707b63d30801a98cf31c996f803501ca1905efd69');
   assert.equal(VALIDATION.pinnedInputs.h08InventorySha256, '5b275cfa7b6b2caac83e712d1a330fe536998e922514fbd3936b64073de8a48c');

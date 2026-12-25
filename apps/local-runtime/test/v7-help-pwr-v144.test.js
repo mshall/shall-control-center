@@ -49,9 +49,9 @@ const SOURCE_SHA = 'cda7202db5071dd6d7a1d85980727404ea02d0018ccf98d7cf122b6096a1
 const SOURCE_SEMANTIC = 'dd7342f607b9070cba8fb2b2e9fd8b2b3943d5df982e830592a76cff62762afa';
 const SOURCE_BYTES = 607089;
 // w667 UX help-search content correction: live source pins (same version/counts).
-const CURRENT_SOURCE_SHA = 'cf0573beb2ad698f9bbe3577dd1dcca125df1a60de7787708103aa89eceaf923';
-const CURRENT_SOURCE_SEMANTIC = '4a83f0ee1181cf30b16a6b6c4e8af2aa312709d0320ea075ba349198d649e285';
-const CURRENT_SOURCE_BYTES = 622215;
+const CURRENT_SOURCE_SHA = '5f889b46016038dfd47dfd34f99262653845ce31763bd0e09534fb264ad811e0';
+const CURRENT_SOURCE_SEMANTIC = 'd53eb4fdff3cb1d282f28da90b1f3fc62789e91c98f434b8791c10ae371d5246';
+const CURRENT_SOURCE_BYTES = 623098;
 const V3_SHA = '87ab60f9476e8d1cb3341d1707b63d30801a98cf31c996f803501ca1905efd69';
 const V3_BYTES = 2881701;
 const V3_LINES = 33954;
@@ -87,7 +87,7 @@ const NEW_HELP_IDS = [
 const UNMAPPED_PWR_IDS = ['power-recovery.account-isolation', 'power-recovery.thresholds', 'power-recovery.transfer'];
 const STALE_WIRING = /not wired|model-only|nothing is wired|no route|no panel|no UI panel|planned My Devices|metadata-only contextual/i;
 
-test('v1.4.6 source identity — 622215 bytes / b424d19d…, semantic 69918ba7…; 30 articles / 18 critical / 160+160 sections / 60 examples / 101 entries', () => {
+test('v1.4.6 source identity — 623098 bytes / b424d19d…, semantic 69918ba7…; 30 articles / 18 critical / 160+160 sections / 60 examples / 101 entries', () => {
   assert.equal(HELP.schema, 'shall.help.source.v1');
   assert.equal(HELP.version, '1.4.6');
   assert.equal(HELP.updatedAt, '2026-12-23');
