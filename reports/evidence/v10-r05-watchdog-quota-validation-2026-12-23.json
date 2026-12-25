@@ -277,8 +277,8 @@
     },
     {
       "path": "apps/local-runtime/src/app.js",
-      "bytes": 1015407,
-      "sha256": "4cf7faef504f6650d8ddd09418822bc3f673d8f8a62a3e7d7cf6f887fe1986f4"
+      "bytes": 1018785,
+      "sha256": "3a2ec0a60b179af7a1a796546cdcb080282683003428ccbcd4568f5b92d5df94"
     },
     {
       "path": "packages/shall-execute/test/runWatchdog.quotaRetry.test.js",
@@ -293,12 +293,12 @@
     {
       "path": "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
       "bytes": 106337,
-      "sha256": "2f58622962ea454f81c49aef699d064893ad2429f0ed90be364ef51ea8c77810"
+      "sha256": "0306c3f7d5e688f0c52d8fa1e32161a2a0291fbcce08b8c5221051e3796fe78f"
     },
     {
       "path": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
-      "bytes": 92547,
-      "sha256": "7352e01dafed47b3a5b1b4cc7147f8b44b6b09202edf338ee743d81c2529a490"
+      "bytes": 93496,
+      "sha256": "bea136d4d4d14219161791fe616c410e29e976b4b193746d4a55c95e662d8ee4"
     },
     {
       "path": "docs/implementation/workstreams/v10-r05-additional-fault-evidence.md",
@@ -313,7 +313,7 @@
     {
       "path": "apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js",
       "bytes": 88645,
-      "sha256": "e87837918825973038cca054773fc61a6862bb17fdec04660ad82471a5683386"
+      "sha256": "8615a888de56655507003d2077a2c9161f4bb6ef602b968cb9563626032e2047"
     },
     {
       "path": "docs/implementation/workstreams/v10-r05-watchdog-quota-validation.md",
@@ -1101,8 +1101,8 @@
           "sha256": "b364e7870e70419e47bdcced0e05e4d54b342349a8bead37eaf83fee4faac185"
         },
         "after": {
-          "bytes": 1015407,
-          "sha256": "4cf7faef504f6650d8ddd09418822bc3f673d8f8a62a3e7d7cf6f887fe1986f4"
+          "bytes": 1018785,
+          "sha256": "3a2ec0a60b179af7a1a796546cdcb080282683003428ccbcd4568f5b92d5df94"
         }
       },
       {
@@ -1113,7 +1113,7 @@
         },
         "after": {
           "bytes": 106337,
-          "sha256": "2f58622962ea454f81c49aef699d064893ad2429f0ed90be364ef51ea8c77810"
+          "sha256": "0306c3f7d5e688f0c52d8fa1e32161a2a0291fbcce08b8c5221051e3796fe78f"
         }
       },
       {
@@ -1123,8 +1123,8 @@
           "sha256": "4c5e9fd446c582af64ebd9473eb6c36e04f48c29b13f33d540c4bc5bbe577896"
         },
         "after": {
-          "bytes": 92547,
-          "sha256": "7352e01dafed47b3a5b1b4cc7147f8b44b6b09202edf338ee743d81c2529a490"
+          "bytes": 93496,
+          "sha256": "bea136d4d4d14219161791fe616c410e29e976b4b193746d4a55c95e662d8ee4"
         }
       },
       {
@@ -1135,7 +1135,7 @@
         },
         "after": {
           "bytes": 88645,
-          "sha256": "e87837918825973038cca054773fc61a6862bb17fdec04660ad82471a5683386"
+          "sha256": "8615a888de56655507003d2077a2c9161f4bb6ef602b968cb9563626032e2047"
         }
       }
     ],
@@ -1582,6 +1582,24 @@
       "worktree": ".worktrees/worker-678-current-pins",
       "baseCommit": "9247c2ee3de375674405bea0c6ad88e46ff8fc68",
       "reason": "Re-pinned the current W617 refresh block in place after STEER integration through 9247c2ee moved app.js via S-01 grid approval/W753 watcher fix, S-03 retry backoff and w758 allowlist (16374 lines unchanged, 1014583→1015407 bytes, 34654e5c→4cf7faef) and cascaded through R05 tests/evidence; earlier blocks and sealed digests/counts/fail verdicts unchanged.",
+      "changedPaths": [
+        "apps/local-runtime/src/app.js",
+        "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+        "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+        "apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js",
+        "after:apps/local-runtime/src/app.js",
+        "after:apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+        "after:reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+        "after:apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js"
+      ]
+    },
+    "reconciledByW678W772W775P0Fixes": {
+      "by": "w678-current-pins-w772-w775-p0-fixes",
+      "task": "CURRENT-PINS-UX",
+      "branch": "swarm/current-validation-pins-ux",
+      "worktree": ".worktrees/worker-678-current-pins",
+      "baseCommit": "3b39769a1487b3f8dc07bb4d5ba8bea757fcaaf3",
+      "reason": "Re-pinned the current W617 refresh block in place after the MASTER DIRECTIVE head 3b39769a moved app.js via P0 marketplace authz w772, compute w773 and previews gate w775 (16374→16407 lines, 1015407→1018785 bytes, 4cf7faef→3a2ec0a6) and cascaded through R05 tests/evidence; earlier blocks and sealed digests/counts/fail verdicts unchanged.",
       "changedPaths": [
         "apps/local-runtime/src/app.js",
         "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",

@@ -131,7 +131,7 @@ const DOCUMENTED_DIGEST_PREFIXES = {
   '1d14cca5': 'v3-client digest after w548 (historical)',
   '42308fa9': 'v3-client sha256 after w617 (33562 lines / 2,755,499 B; historical)',
   '488b5374': 'w570 strict unified plan digest',
-  '4aa56885': 'app.js sha256 after w617 (16374 lines / 1,003,465 B; historical)',
+  '4aa56885': 'app.js sha256 after w617 (16407 lines / 1,003,465 B; historical)',
   '4c07f7c6': 'w417 report digest',
   '4c8b64e0': 'w417 plan digest',
   '5c014b49': 'Help source v1.4.3 semantic digest (historical)',
@@ -144,7 +144,7 @@ const DOCUMENTED_DIGEST_PREFIXES = {
   '9b41938a': 'Help source v1.4.2 semantic digest (historical)',
   'aab487ec': 'Help source v1.4.3 sha256 (544947 B; historical)',
   'b47bf338': 'Help source v1.4.2 sha256 (510770 B; historical)',
-  'bcfa2169': 'app.js sha256 after w627 (16374 lines / 1,003,917 B)',
+  'bcfa2169': 'app.js sha256 after w627 (16407 lines / 1,003,917 B)',
   'c4a50834': 'Help source v1.4.4 sha256 (601828 B)',
   'e3c25ebe': 'w500 inventory doc digest',
   'f765243e': 'w570 strict unified report digest',
@@ -986,6 +986,10 @@ test('negative controls: count flips, post-base ancestry, missing artifacts, mis
   assert.ok(refreshSteerIntegration, 'W678SteerIntegration input-pin refresh block present');
   assert.equal(refreshSteerIntegration.changedInputs.length, 3);
   assert.equal(refreshSteerIntegration.unchangedInputCount, 8);
+  const refreshW772W775P0Fixes = audit.inputPinRefreshW678W772W775P0Fixes;
+  assert.ok(refreshW772W775P0Fixes, 'W678W772W775P0Fixes input-pin refresh block present');
+  assert.equal(refreshW772W775P0Fixes.changedInputs.length, 3);
+  assert.equal(refreshW772W775P0Fixes.unchangedInputCount, 8);
   for (const change of refresh.changedInputs) {
     // W678Final re-pinned the three R05 evidence inputs after the W632
     // snapshot: W632.after stays recorded as history and the W678Final block
@@ -1259,12 +1263,25 @@ test('negative controls: count flips, post-base ancestry, missing artifacts, mis
     assert.equal(change.before.bytes, prior.after.bytes);
   }
   for (const change of refreshSteerIntegration.changedInputs) {
-    assert.equal(pins.get(change.path).bytes, change.after.bytes);
-    assert.equal(pins.get(change.path).sha256, change.after.sha256);
+    // W678W772W775P0Fixes re-pinned the three R05 evidence inputs after the
+    // MASTER DIRECTIVE head moved app.js; W678SteerIntegration.after stays as history.
+    const supersededByP0 = refreshW772W775P0Fixes.changedInputs.find((c) => c.path === change.path);
+    assert.equal(change.after.bytes, supersededByP0 ? supersededByP0.before.bytes : pins.get(change.path).bytes);
+    assert.equal(change.after.sha256, supersededByP0 ? supersededByP0.before.sha256 : pins.get(change.path).sha256);
     assert.notEqual(change.after.sha256, change.before.sha256, `${change.path}: digest changed`);
     assert.notEqual(change.after.bytes, change.before.bytes, `${change.path}: byte length changed`);
     const prior = refreshW745OwnerHardening.changedInputs.find((c) => c.path === change.path);
     assert.ok(prior, `${change.path}: W678SteerIntegration path must follow the W678W745OwnerHardening pin`);
+    assert.equal(change.before.sha256, prior.after.sha256);
+    assert.equal(change.before.bytes, prior.after.bytes);
+  }
+  for (const change of refreshW772W775P0Fixes.changedInputs) {
+    assert.equal(pins.get(change.path).bytes, change.after.bytes);
+    assert.equal(pins.get(change.path).sha256, change.after.sha256);
+    assert.notEqual(change.after.sha256, change.before.sha256, `${change.path}: digest changed`);
+    assert.notEqual(change.after.bytes, change.before.bytes, `${change.path}: byte length changed`);
+    const prior = refreshSteerIntegration.changedInputs.find((c) => c.path === change.path);
+    assert.ok(prior, `${change.path}: W678W772W775P0Fixes path must follow the W678SteerIntegration pin`);
     assert.equal(change.before.sha256, prior.after.sha256);
     assert.equal(change.before.bytes, prior.after.bytes);
   }

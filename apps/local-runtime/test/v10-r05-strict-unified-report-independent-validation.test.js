@@ -20,14 +20,14 @@
 // refresh. See docs/implementation/workstreams/v7-current-validation-pins-batch-3aa3f402.md.
 //
 // SW-617/R05 amendment (base 0c113267): SW-614's Help v1.4.3 sync changed
-// app.js (1001927->1003465 bytes, 16276->16374 lines), cascading through the
+// app.js (1001927->1003465 bytes, 16276->16407 lines), cascading through the
 // w417/w434/w436 evidence JSONs/tests and the w560 evidence JSON after the
 // W601 pins. W573 historical file SHA-256 pins refreshed (same sealed w570
 // plan/report digests and counts). See
 // docs/implementation/workstreams/v7-final-current-validation-pins-0c113267.md.
 //
 // SW-627 re-pinned the current W617 fingerprints in place after w620 changed
-// app.js to 1003917 bytes at the same 16374 lines; the w570 plan/report
+// app.js to 1003917 bytes at the same 16407 lines; the w570 plan/report
 // digests, counts and historical fail verdicts are unchanged.
 
 import { test } from 'node:test';
@@ -117,7 +117,7 @@ const HISTORICAL_PINS = Object.freeze([
     evaluatedAt: '2026-12-23T10:10:00.000Z',
     planDigest: 'sha256:4c8b64e0a195b9ecc75cffb106306bc7cbca13ae03dcf82bd963119c176a35ac',
     reportDigest: 'sha256:4c07f7c63bab4202991a38e6524bba4355b99ebe50e54e43d45b2cbbf6d6a67c',
-    fileSha256: '7352e01dafed47b3a5b1b4cc7147f8b44b6b09202edf338ee743d81c2529a490',
+    fileSha256: 'bea136d4d4d14219161791fe616c410e29e976b4b193746d4a55c95e662d8ee4',
     counts: {
       scenariosPassed: 1, criteriaPassed: 8, criteriaMissing: 23,
       negativeControlsDetected: 8, negativeControlsMissing: 23,
@@ -129,7 +129,7 @@ const HISTORICAL_PINS = Object.freeze([
     evaluatedAt: '2026-12-23T10:10:00.000Z',
     planDigest: 'sha256:4613ef25aefe13debc8d32cce644bc962bfd55fd319ba1b7d78edf721e082011',
     reportDigest: 'sha256:8f663e2b206df9caf6a899b8ab2341b6690ff2edf0852860e4499d0a37df8455',
-    fileSha256: 'a31de05065a561b3a35d5d14195841b78fe3cfe7debb3b7956a23a6e8e216e78',
+    fileSha256: '19af6f82d7feca8e8e0cb5f845a0eaa8f0627c78072ed2d3a95d441fb130a17b',
     counts: {
       scenariosPassed: 3, criteriaPassed: 11, criteriaMissing: 20,
       negativeControlsDetected: 11, negativeControlsMissing: 20,
@@ -141,7 +141,7 @@ const HISTORICAL_PINS = Object.freeze([
     evaluatedAt: '2026-12-23T10:50:00.000Z',
     planDigest: 'sha256:dfb103c4be8c6f433c718dbc2966c109bb1af3e3066e40a1437499debeadbd96',
     reportDigest: 'sha256:9bee87f256914a65baf3a3a6168dc28b4da80538f082b7fc3049c0d02c9e00c0',
-    fileSha256: 'be8a16876acc78e58b1f6bd3e7c4791678b42ea9ea8fbc5b067de2dab87cf4dc',
+    fileSha256: '291f10692a8ff4d414d8fedb32b143efa586232c65099d36028afbdd23b8186e',
     counts: {
       scenariosPassed: 7, criteriaPassed: 23, criteriaMissing: 8,
       negativeControlsDetected: 23, negativeControlsMissing: 8,

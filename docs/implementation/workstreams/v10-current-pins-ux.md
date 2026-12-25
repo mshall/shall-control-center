@@ -1636,3 +1636,56 @@ tests fail 4 of 14. Allowlist and its expectations were not altered at all.
 
 Pin suites have no residual failures. The only residual failures are the pre-existing allowlist
 policy/guard findings in the 2b51c6ff integration content (not modified by this pin refresh). No push.
+
+## 43. 3b39769a MASTER DIRECTIVE final integration — app.js line gate 16,407, v3-client, capability audits, w772/w773/w775
+
+Head 3b39769a = 9010a062 ancestry + 5 capability audits + authoritative CAPABILITY_GAP_REGISTER +
+allowlist BG-476..485 (485 entries), P0 marketplace authz (w772 v3-client removed free Validate
+button; app.js same-line edits), P0 compute token/heartbeat (w773), P0 previews gate (w775; app.js
++33 lines), new tests/evidence/docs. Final actual pins:
+- **app.js -> 16,407 lines / 1,018,785 bytes / `3a2ec0a60b179af7a1a796546cdcb080282683003428ccbcd4568f5b92d5df94`**
+  (was 16,374 / 1,015,407 / 4cf7faef…)
+- **v3-client -> 35,363 lines / 2,973,343 bytes / `bcb37fbc7b7eabfedffbaca06c6363c639df8f42dcc186537f9e50e1e1c0510f`**
+  (was 35,363 / 2,973,482 / 7e6430b4…)
+- v3-style.css unchanged 2,512 / 205,083 / b4a40f98…; Help source 624,421 / 0258c2a9… semantic
+  d6a55877…; shell 199,742 / c6846d53… unchanged. Allowlist now 485 entries (not edited);
+  guard exit 0: 4,006 findings / 4,006 allowlisted / 0 unallowed / 485 entries / 0 errors.
+
+Refresh: app line pins 16374→16407 and gate budgets 16375→16408 across 39 modified test files
+(legitimate +33 preview-gate lines); app bytes 1015407→1018785 and sha 4cf7faef→3a2ec0a6; v3 hash
+and bytes refreshed in six Help/QA tests (lines unchanged 35,363). R05
+w417/w434/w436/w480/w560/w570/w573 + HISTORICAL_PINS cascaded with
+`reconciledByW678W772W775P0Fixes`; ledger `inputPinRefreshW678W772W775P0Fixes` chain extended
+beyond W678SteerIntegration; newFilesSha updated. build-observation underTest appJsSha256/
+appJsBytes/appJsLines 16407/w549TestSha256/thisValidationTestSha256, graph evidence app digest and
+v146 domHooks.appJs refreshed. `docs/implementation/workstreams/v10-r02-w683-f1-proactive-restore-failsafe.md`
+line pin 16374→16407. H08 `pinnedInputs.v3ClientSha256` → bcb37fbc…; added
+`pinRefreshW678W772W775P0Fixes` (before 7e6430b4…/2973482 → after bcb37fbc…/2973343, lines 35363)
+with w766 block kept historical; four Help/QA chain tests updated accordingly.
+
+**Residual failure (pre-existing integration drift, not weaken-fixed):**
+`vanthor-rebrand-security-independent-audit.test.js:977` fails 1 test — `lockfile changed beyond
+package/bin metadata`. w773 added the workspace dependency `@shall/shall-remote: "*"` to
+`apps/local-runtime/package.json` and the matching one-line entry to `package-lock.json` (needed
+for `verifyDeviceRequest`/`createDeviceReplayGuard` import in app.js). The audit's invariant
+assumes no dependency change; a lead decision is needed on an explicit exception/re-baseline.
+Allowlist and tests were not altered for this. Audit: 380 tests · 373 pass · 1 fail · 6 skip.
+
+### Verification at 3b39769a + pins (targeted, keychain-free)
+
+| Check | Result |
+|---|---:|
+| Broad `*validation*.test.js` | 638 tests · 615 pass · 0 fail · 23 skip |
+| `*independent*` + `*audit*` | 380 tests · 373 pass · **1 fail** · 6 skip |
+| Help + H08 + H03 | 170 tests · 162 pass · 0 fail · 8 skip |
+| 3b39769a-range changed tests (17 files) | 73 tests · 73 pass · 0 fail |
+| UX | 96 tests · 91 pass · 0 fail · 5 skip |
+| R05 | 108 tests · 105 pass · 0 fail · 3 skip |
+| R02 | 216 tests · 201 pass · 0 fail · 15 skip |
+| R03 | 34 tests · 34 pass · 0 fail |
+| pwr/stop-control/p012/a1-06 group | 204 tests · 187 pass · 0 fail · 17 skip |
+| legacy-brand guard | exit 0 · 4,006 findings all allowlisted · 485 entries |
+| local pipeline + workflow + ledger + r01 | 59 tests · 58 pass · 0 fail · 1 skip (after R01 refresh) |
+
+All pin/Help/validation suites pass. The single residual failure is the pre-existing dependency
+change caught by the independent rebrand security audit above. No push.

@@ -69,7 +69,7 @@
     "h08InventoryDoc": "docs/implementation/workstreams/v10-h08-help-ui-inventory.md"
   },
   "pinnedInputs": {
-    "v3ClientSha256": "7e6430b4f5cb7eda86e4155db3d7a1c9958e6a6f3ebdc26fa5afc705b19e051a",
+    "v3ClientSha256": "bcb37fbc7b7eabfedffbaca06c6363c639df8f42dcc186537f9e50e1e1c0510f",
     "helpSourceSha256": "cda7202db5071dd6d7a1d85980727404ea02d0018ccf98d7cf122b6096a144d2",
     "h08InventorySha256": "5b275cfa7b6b2caac83e712d1a330fe536998e922514fbd3936b64073de8a48c",
     "w487AuditEvidenceSha256": "45fb5aaecf73bffbf4fad36cb29c4fa41d6d94c9178947654d3513a9839a1d09",
@@ -2860,6 +2860,47 @@
       "bytes": 205083,
       "beforeLines": 2480,
       "lines": 2512
+    },
+    "unchangedInputs": [
+      "helpSourceSha256",
+      "h08InventorySha256",
+      "w487AuditEvidenceSha256",
+      "h08RefreshDocSha256",
+      "h08InventoryDocSha256",
+      "w487AuditDocSha256",
+      "helpSourceVersion"
+    ],
+    "reviewUnchanged": {
+      "reviewed": false,
+      "criticalSafetyArticles": 18,
+      "independentReview": "0/18",
+      "coverageGate": "RED",
+      "benchmarkReviewed": false
+    },
+    "helpContentEdited": false,
+    "noUiHookChanges": false,
+    "h08InventoryUnchanged": true,
+    "noGoClaimed": true
+  },
+  "pinRefreshW678W772W775P0Fixes": {
+    "by": "w678-current-pins-w772-w775-p0-fixes",
+    "task": "CURRENT-PINS-UX",
+    "branch": "swarm/current-validation-pins-ux",
+    "worktree": ".worktrees/worker-678-current-pins",
+    "baseCommit": "3b39769a1487b3f8dc07bb4d5ba8bea757fcaaf3",
+    "asOf": "2026-12-25",
+    "reason": "3b39769a MASTER DIRECTIVE head integrated 5 capability audits + CAPABILITY_GAP_REGISTER, allowlist BG-476..485 (485 entries), P0 marketplace authz w772 (v3-client removed free Validate button; app.js same-line edits), P0 compute token/heartbeat w773, P0 previews gate w775 (app.js +33 lines), plus new tests/evidence. v3-client.js -> 35,363 lines / 2,973,343 bytes / bcb37fbc… (was 35,363 / 2,973,482 / 7e6430b4…). app.js -> 16,407 lines / 1,018,785 bytes / 3a2ec0a6… (not an H08 pinned input). v3-style.css, Help source, shell and H08 inventory snapshot unchanged; new UI view changed via noUiHookChanges:false.",
+    "changedPins": [
+      "v3ClientSha256"
+    ],
+    "v3Client": {
+      "beforeSha256": "7e6430b4f5cb7eda86e4155db3d7a1c9958e6a6f3ebdc26fa5afc705b19e051a",
+      "afterSha256": "bcb37fbc7b7eabfedffbaca06c6363c639df8f42dcc186537f9e50e1e1c0510f",
+      "beforeBytes": 2973482,
+      "bytes": 2973343,
+      "beforeLines": 35363,
+      "lines": 35363,
+      "summary": "w772 marketplace authz removed free Validate button in v3-client; app.js and new P0 fixes also moved."
     },
     "unchangedInputs": [
       "helpSourceSha256",
