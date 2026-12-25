@@ -58,7 +58,7 @@ const V3_LINES = 35363;
 const V146_V3_SHA = '6c3bc6b6732c7b780fd0ec83a10387a33f8029efbf98bb74f1a001255bf61c9e';
 const V146_V3_BYTES = 2829343;
 const V146_V3_LINES = 33229;
-const APP_SHA = '61d58149b5dcf24aa53bdec107389d2b4c9e023e1ec72ab0424bf923373458b1';
+const APP_SHA = '7521aeda6fba82ddeab02e19978f352acad590159007bc2b65d2d131a286fc3f';
 
 const HELP_RAW = readFileSync(HELP_PATH, 'utf8');
 const HELP = JSON.parse(HELP_RAW);

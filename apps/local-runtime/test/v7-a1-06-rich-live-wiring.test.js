@@ -194,7 +194,7 @@ test('SW-586 wiring contract: client imports the real renderer, prefixes per mes
   assert.ok(!/node:/.test(helperSource), 'browser-safe helper has no Node imports');
 
   // app.js: only existing lines were extended, its audited line budget is intact.
-  assert.equal(APP.split('\n').length - 1, 16407, 'app.js keeps its 16407-line base budget');
+  assert.equal(APP.split('\n').length - 1, 16498, 'app.js keeps its 16498-line base budget');
   assert.ok(APP.includes("registerRichResponseRoutes(app);"), 'route registration called');
   assert.ok(APP.includes('...RICH_RESPONSE_STATIC_PATHS,') && APP.includes("registerRichResponseRoutes, RICH_RESPONSE_STATIC_PATHS"), 'static paths are public in the auth gate');
   assert.ok(APP.includes("from './richResponseRoutes.js'") && APP.includes('registerRichResponseRoutes') && APP.includes('renderPromptOutputHtml'), 'host app imports the route helper');

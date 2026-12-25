@@ -1,0 +1,63 @@
+{
+  "candidateId": "cand-device-b-c1-53fc1c32",
+  "repoId": "sha256:84b3d7ef8198fc0d71c33d492916ac58f60c289a401942dee8dd3acb48e04ae0",
+  "branch": "swarm/device-b-c1-gated",
+  "commitSha": "53fc1c32b60beef71ec26212c169576b06bfa0ef",
+  "treeHash": "0c4fd4e39898b336e7173abb2cec31837f71ad03",
+  "baseSha": "7632f1dd007fc3bf539d18186f7960f78cc8cde2",
+  "targetTipSha": "7632f1dd007fc3bf539d18186f7960f78cc8cde2",
+  "mergeTrainId": null,
+  "taskId": "w797-device-b-c1-gate",
+  "configHashes": {
+    "package.json": "sha256:9e1075b9abceb3282baef0ad407f5862d08488b8a0869bf17705888ac1e92f5c",
+    "apps/local-runtime/package.json": "sha256:27e8e87a8ef6714c2773578dc6f34af01cd12bb7429ee3c3096dec3643454d00",
+    "packages/shall-policy/package.json": "sha256:33b72a281e11c6d7a9c5bfcb2cf41a11879873e65fc062f48304a9d961a83797"
+  },
+  "lockfileHashes": {
+    "package-lock.json": "sha256:9d1ea498e5cac09fa163be2701066c11a3149f24a39f7162fee4426dc5c6be96"
+  },
+  "runtimeVersions": {
+    "node": "v24.15.0",
+    "sqlite": "3.51.3",
+    "modules": "137",
+    "v8": "13.6.233.17-node.48"
+  },
+  "toolchainVersions": {},
+  "ownership": {
+    "ownerId": "device-b-w796",
+    "taskId": "w797-device-b-c1-gate",
+    "branch": "swarm/device-b-c1-gated",
+    "status": "active"
+  },
+  "reviews": [
+    {
+      "id": "review-w797-independent-verifier-53fc1c32",
+      "reviewerId": "w797-independent-verifier",
+      "role": "independent-verifier",
+      "state": "approved",
+      "commitSha": "53fc1c32b60beef71ec26212c169576b06bfa0ef",
+      "at": "2026-12-25T20:29:00Z",
+      "kind": "local-independent-verification",
+      "humanReview": false,
+      "basis": "w797 independent arm64 reproduction: policy-unit, C1 runtime, approval-focused suites, syntax-check, secret-scan; plus w796 Device B x86_64 evidence. Not a human review, not a signature."
+    }
+  ],
+  "mergeAuthorization": {
+    "authorizationId": "owner-auth-w797-device-b-c1-53fc1c32",
+    "actorId": "local-owner-w797",
+    "role": "local-owner",
+    "commitSha": "53fc1c32b60beef71ec26212c169576b06bfa0ef",
+    "baseSha": "7632f1dd007fc3bf539d18186f7960f78cc8cde2",
+    "policyId": "w797-device-b-c1-local-gate-2026-12-25",
+    "policyVersion": 1,
+    "issuedAt": "2026-12-25T20:30:03.000Z",
+    "expiresAt": "2026-12-26T08:30:03.000Z",
+    "kind": "synthetic-local-owner-authorization",
+    "note": "Explicit local owner authorization supplied by the delegating lead instructions for this local-only gate; not an external identity, not a signature."
+  },
+  "blockingFindings": [],
+  "knownOutOfPolicyFailures": [
+    "apps/local-runtime/test/v7-schedule-grid-approval.test.js",
+    "apps/local-runtime/test/v7-schedule-run-now-approval.test.js"
+  ]
+}

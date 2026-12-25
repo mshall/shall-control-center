@@ -1,10 +1,11 @@
-# Vanthor remote worker controller (P0 REMOTE-WORKER-RESILIENCE)
+# Vanthor remote worker controller (P0 REMOTE-WORKER-RESILIENCE + PERSISTENT-REMOTE-WORKER)
 
-**Status:** BUILT + locally tested (30 tests) + real bounded run on Device B
-(2026-12-25, 73/73 tests; the run hit a real reachability interruption and
-recovered through checkpoint reconciliation). **Not merged; no persistent
-daemon installed or started; Device B is NOT qualified for sustained
-unattended operation.**
+**Status:** BUILT + locally tested (**49 tests**) + real bounded runs on Device B
+(2026-12-25, 73/73 tests; the resilience run hit a real reachability interruption
+and recovered through checkpoint reconciliation). A persistent controller daemon
+and a user-level launchd service manager exist and were exercised with a
+temporary test label; **no permanent service is installed**. **Not merged;
+Device B is NOT qualified for sustained unattended operation.**
 
 This is the reusable controller-side capability that manages a provisioned
 device (Device B, SSH alias `vanthor-intel-worker`) from machine A over SSH
@@ -21,10 +22,15 @@ controller process, one active job, one device, no scheduler.
 | `scripts/local/vanthor-remote-worker-store.mjs` | Durable store: atomic `state.json` (mode 0600) + append-only `journal.ndjson` in a 0700 dir; validates and secret-scans on every load/save; fails closed. |
 | `scripts/local/vanthor-remote-worker.mjs` | Controller CLI/daemon: `init`, `status`, `probe`, `heartbeat`, `run`, `resume`, `daemon [--once] [--ticks N]`. |
 | `scripts/local/vanthor-remote-job-runner.mjs` | Standalone remote runner installed on the device at `~/vanthor/worker/vanthor-remote-job-runner.mjs` (sha256-pinned on upload). Executes the fixed workload detached and writes remote evidence. |
+| `scripts/local/vanthor-remote-worker-daemon.mjs` | Pure persistent-daemon policy: tick delay (retry-at / exhausted cooldown / bounded error backoff), operator-blocked classification, halt sentinel (`daemon.halt`) helpers. |
+| `scripts/local/vanthor-remote-worker-log.mjs` | Size-rotating, sanitising log sink (`--log-file`); redacts token-shaped material before it reaches a log. |
+| `scripts/local/vanthor-remote-worker-service.mjs` | User-level launchd service manager: `plist`, `install`, `status`, `uninstall`, `resume`. Portable plist XML + LaunchAgent structure validation; `plutil -lint` additionally when available. No sudo. |
 | `packages/shall-product/test/remoteWorkerState.test.js` | 19 pure tests (classification, backoff, probe/heartbeat, idempotency, reconciliation, secret hygiene). |
 | `packages/shall-product/test/remoteWorkerDurability.test.js` | 8 temp-file tests (store round-trip, reload/resume, corrupt-state fail-closed, append-only journal, secret rejection). |
 | `packages/shall-product/test/remoteWorkerRunner.test.js` | 3 local integration tests of the standalone runner (temp source tree: real detached test run, duplicate start adoption, traversal rejection, timeout). |
+| `packages/shall-product/test/remoteWorkerDaemon.test.js` | 23 tests: daemon policy, rotating log, halt sentinel, portable plist XML structure/escaping negative controls, temp-dir install/uninstall, fake-ssh + loopback-API daemon loop (heartbeat-only, TTL, offline recovery, SIGTERM, single instance, corrupt state, operator-blocked, no false online). The real `/usr/bin/plutil` lint/-convert integration test is gated on that macOS binary and skipped where it is absent (Linux/L4). |
 | `reports/evidence/remote-worker-resilience-2026-12-25/` | Real-run evidence (state/journal snapshots, remote markers/results, heartbeats, verification). |
+| `reports/evidence/remote-worker-persistent-2026-12-25/` | Persistent-daemon evidence: real heartbeat-only 3-tick run, temp-label launchctl test, generated plist, verification.json, README. |
 
 No existing app routes, UI, pins, R01 or `app.js`/`v3-client` files were
 modified. Nothing was pushed, merged or fetched.
@@ -37,7 +43,9 @@ modified. Nothing was pushed, merged or fetched.
 ~/Library/Application Support/shall-control-center-dev/remote-workers/vanthor-intel-worker/
   state.json       authoritative snapshot, atomic replace, mode 0600
   journal.ndjson   append-only checkpoint journal (schema shall.remote-worker.journal.v1), mode 0600
-  controller.lock  single-process lock for run/resume/daemon (pid), mode 0600
+  controller.lock  short-lived mutation lock (pid, 0600): run/resume/probe/heartbeat and each daemon tick
+  daemon.lock      lifetime single-instance lock of a persistent daemon (pid, 0600)
+  daemon.halt      corruption halt sentinel (0600) written before exit 5; cleared by service install/resume
 ```
 
 `state.json` (`schema: shall.remote-worker.state.v1`, `version: 1`) records:
@@ -267,9 +275,20 @@ node scripts/local/vanthor-remote-worker.mjs resume
 # one maintenance cycle only (bounded; exits)
 node scripts/local/vanthor-remote-worker.mjs daemon --once
 
-# persistent loop is DOCUMENTED BUT NOT INSTALLED OR STARTED
-# (run it yourself only when you want continuous heartbeats; it holds controller.lock)
+# heartbeat-only maintenance tick (probe -> verified heartbeat; never drives a job)
+node scripts/local/vanthor-remote-worker.mjs daemon --heartbeat-only --once
+
+# bounded heartbeat-only loop (no service; exits after N ticks)
+node scripts/local/vanthor-remote-worker.mjs daemon --heartbeat-only --ticks 3 \
+  --daemon-interval-ms 30000 --log-file "$HOME/Library/Application Support/shall-control-center-dev/remote-workers/logs/worker.log"
+
+# persistent loop with job driving (manual; service installs heartbeat-only by default)
 node scripts/local/vanthor-remote-worker.mjs daemon --daemon-interval-ms 30000
+
+# user-level launchd service (no sudo; see the Persistent service section below)
+node scripts/local/vanthor-remote-worker-service.mjs install
+node scripts/local/vanthor-remote-worker-service.mjs status
+node scripts/local/vanthor-remote-worker-service.mjs uninstall
 ```
 
 `--api-url` defaults to `http://127.0.0.1:3996` (env `SHALL_LOCAL_API_URL`).
@@ -282,13 +301,24 @@ printed, passed in argv, or written to state/journal/evidence.
 
 `daemon` loops: refresh heartbeat when due, reconcile/continue any active job,
 then sleep `--daemon-interval-ms` (default 30 s). `--once` runs exactly one
-tick (probe + heartbeat only if needed, then drive any active job if present).
-`--ticks N` bounds the loop. It holds `controller.lock` while alive
-(a second controller refuses to start). It **stops** with exit 3 when
-connection retries are exhausted or a heartbeat cannot be verified after 3
-attempts — a supervisor would need to restart it. No launchd plist, system
-service or auto-start was installed. A bounded `run`/`daemon --once` exits on
-its own; the real run was executed that way and no loop is running now.
+bounded tick (probe + heartbeat only if needed, then drive any active job if
+present) with the original exit-code behaviour (3 when retries are exhausted
+or the heartbeat cannot be verified after 3 attempts). `--heartbeat-only`
+turns every tick into maintenance only: it refreshes a due heartbeat (probe
+→ POST → verified advance) and **never reads or advances a job** — a queued
+job stays queued with 0 attempts. `--ticks N` bounds the loop.
+
+The persistent loop (not `--once`) is now resilient by itself: it holds
+`daemon.lock` for its lifetime and `controller.lock` only while a tick is
+loading/mutating/saving state, so operator `run`/`resume`/`probe`/`heartbeat`
+still work while it sleeps between ticks (a colliding tick is skipped).
+Transient failures use the persisted bounded backoff; after
+`maxConnectionAttempts` it waits a bounded cooldown (`--daemon-exhausted-cooldown-ms`,
+default 300000) and reopens one bounded retry window; heartbeat/API failures
+back off exponentially to `--daemon-error-backoff-max-ms` (default 300000).
+It exits 3 for operator-blocked connection states, and **exits 5 (halt
+sentinel + `daemon.halt`) on corrupt state** without touching the bytes.
+SIGTERM stops it gracefully (exit 0, locks released). Detailed below.
 
 ### Corrupt state recovery (manual, by design)
 
@@ -346,12 +376,165 @@ rerun and no duplicate execution.
 
 ---
 
+## Persistent daemon + user-level launchd service (PERSISTENT-REMOTE-WORKER, 2026-12-25)
+
+Adds a persistent, automatically-recovering controller service on machine A.
+No permanent service is installed by this work; the service manager was
+exercised with a **temporary** launchd label that was booted out (evidence
+under `reports/evidence/remote-worker-persistent-2026-12-25/`).
+
+### Daemon modes
+
+| Mode | Command | Behaviour |
+| --- | --- | --- |
+| heartbeat-only tick | `daemon --heartbeat-only --once` | One bounded maintenance cycle: SSH probe when needed → verified heartbeat. Never reads or drives a job. |
+| heartbeat-only loop | `daemon --heartbeat-only [--ticks N] [--daemon-interval-ms 30000]` | Ticks on the interval; refreshes only when `heartbeatDue` (last verified + `heartbeat.intervalMs`), no-op when online/fresh. **This is what the service runs.** |
+| jobs + heartbeat loop | `daemon [--ticks N]` | Existing behaviour plus persistent-loop failure policy: maintenance then queue/active-job driving and reconciliation. Opt-in for the service (`service install --drive-jobs`). |
+
+Heartbeat-only never touches jobs: a queued job stays `queued` with 0 attempts
+(tested with fake SSH/API), and the real run left the completed job records
+unchanged. A TTL expiry still demotes an in-flight job to
+`offline`/`needsReconciliation=true` (as required by the state machine) — the
+next `resume`/`run` reconciles it safely.
+
+### Failure / liveness policy (persistent loop only; `--once` keeps old semantics)
+
+- **Heartbeat freshness TTL** is applied at every maintenance step
+  (`expireHeartbeatIfStale`). Only a successful SSH probe followed by the
+  heartbeat POST and a GET showing **advanced `lastHeartbeatAt` +
+  `networkHealth=online`** sets `fresh`/`online`.
+- **Connection backoff** is the persisted `retryPolicy`/`nextAttemptAt`; the
+  loop never probes before it is due. After `maxConnectionAttempts`
+  consecutive failures the window is exhausted → daemon sleeps
+  `--daemon-exhausted-cooldown-ms` (default **300000 ms**) then reopens a
+  fresh bounded window (`beginConnectionRetryWindow`: failure counter reset,
+  last failure kept for audit) and probes again. No tight loop, no permanent
+  give-up.
+- **Heartbeat/API failure while the connection is online** never marks fresh;
+  the tick returns 3 and the loop backs off exponentially from the daemon
+  interval (×2, capped at `--daemon-error-backoff-max-ms`, default **300000 ms**).
+- **Operator-blocked states** (`auth-failed`, `host-key-failed`,
+  `identity-mismatch`) stop the loop with **exit 3** after one probe. launchd
+  `KeepAlive.SuccessfulExit=false` + `ThrottleInterval=60` bounds restarts
+  (at most once per throttle window; it is not a tight retry).
+- **Corrupt / secret-bearing state** is fatal: the daemon writes `daemon.halt`
+  (0600, sanitised) next to `state.json`, **leaves state bytes untouched**,
+  and exits **5**. A launchd restart sees the sentinel, logs one line and
+  exits **0** (launchd stops restarting). Operator: repair/restore state,
+  then `service install` or `service resume` clears the sentinel.
+- **SIGTERM/SIGINT**: loop stops at the next wake boundary, locks are
+  released, latest state summary is printed, exit 0. An in-flight SSH probe
+  remains bounded by its SSH timeout.
+- **Locks**: `daemon.lock` for the daemon lifetime (single instance; a second
+  daemon exits 6), `controller.lock` only while a tick loads/mutates/saves.
+  Operator `run`/`resume`/`probe`/`heartbeat` wait up to `--lock-wait-ms`
+  (default 15000) for the controller lock while the service is alive; a
+  daemon tick that collides skips that tick (it never blocks a long `run`).
+- **Log rotation**: `--log-file <abs>` writes through a rotating, sanitising
+  sink (`--log-max-bytes` default 5 MiB, `--log-keep` default 3 →
+  `worker.log.1..3`, oldest dropped). Every line is `sanitizeDetail`-redacted
+  (token/header/private key); tokens never reach a log. With `--log-file` the
+  daemon no longer writes routine lines to stderr (launchd capture stays tiny).
+
+### LaunchAgent (user-level, no sudo)
+
+`scripts/local/vanthor-remote-worker-service.mjs`: commands `plist`,
+`install`, `status`, `uninstall`, `resume`. All paths are absolute.
+
+| Field | Default / value |
+| --- | --- |
+| label | `com.vanthor.remote-worker` |
+| plist | `~/Library/LaunchAgents/com.vanthor.remote-worker.plist` (0644) |
+| ProgramArguments | `[<abs node>, <abs scripts/local/vanthor-remote-worker.mjs>, daemon, --heartbeat-only, --state-dir <abs>, --daemon-interval-ms 30000, --api-url http://127.0.0.1:3996, --log-file <abs logs/worker.log>, --log-max-bytes 5242880, --log-keep 3, --daemon-exhausted-cooldown-ms 300000, --daemon-error-backoff-max-ms 300000]` |
+| WorkingDirectory | repository root |
+| RunAtLoad | `true` |
+| KeepAlive | `{ SuccessfulExit: false }` — restart only on a non-zero exit |
+| ThrottleInterval | `60` |
+| StandardOutPath / StandardErrorPath | `.../remote-workers/logs/launchd.out.log` / `launchd.err.log` (startup/crash only) |
+| EnvironmentVariables | `HOME`, `PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin` |
+| Token | **none in the plist**; the worker reads its 0600 token file by node name at runtime |
+
+Logs live under
+`~/Library/Application Support/shall-control-center-dev/remote-workers/logs/`.
+XML text is escaped (`& < > " '`). The written plist is parsed and structurally
+checked by the built-in portable XML validator (label, absolute
+`ProgramArguments`, `RunAtLoad`, `KeepAlive`, `ThrottleInterval`, environment,
+no token-shaped values); when `plutil` is available it is additionally checked
+with `plutil -lint` before `launchctl bootstrap`.
+
+After merge, from the merged checkout (not from a worker worktree):
+
+```bash
+node scripts/local/vanthor-remote-worker-service.mjs install
+node scripts/local/vanthor-remote-worker-service.mjs status
+node scripts/local/vanthor-remote-worker-service.mjs uninstall
+node scripts/local/vanthor-remote-worker-service.mjs resume   # after repairing corrupt state
+node scripts/local/vanthor-remote-worker-service.mjs plist    # print XML, no side effects
+# raw checks
+launchctl print gui/$(id -u)/com.vanthor.remote-worker
+ls -l ~/Library/LaunchAgents/com.vanthor.remote-worker.plist
+```
+
+`install` validates `state.json` first (corrupt → exit 5, no plist written,
+bytes untouched), clears a stale `daemon.halt`, writes+lints the plist, then
+`launchctl bootstrap gui/<uid> <plist>`. `uninstall` runs `launchctl bootout
+gui/<uid>/com.vanthor.remote-worker` and removes the plist (state and logs
+kept). Default mode is heartbeat-only; `--drive-jobs` opts in to jobs.
+Test/staging knobs: `--label`, `--plist-dir`, `--plist-path`, `--logs-dir`,
+`--state-dir`, `--skip-launchctl`, `--domain`.
+
+### Persistent-run evidence (2026-12-25, UTC)
+
+Evidence: `reports/evidence/remote-worker-persistent-2026-12-25/`
+(`verification.json`, `README.md`).
+
+- **Real bounded heartbeat-only loop** — PID 37926, exit **0**, stderr empty,
+  `--ticks 3 --daemon-interval-ms 30000`, ~61 s. Log:
+  `heartbeat TTL expired → probe online → heartbeat verified (18:39:26.008Z → 19:14:11.721Z)`
+  → tick 2 no-op → `19:14:11.721Z → 19:15:12.025Z` (second verified advance,
+  then tick 3 ends). Node after: `networkHealth=online`, `status=enrolled`,
+  `lastHeartbeatAt=19:15:12.025Z` (= state, = log). State: connection online,
+  heartbeat fresh, old job records unchanged (attempts 1 & 2), no locks/process
+  left. Journal delta: `heartbeat-expired, probe-online, heartbeat-verified,
+  probe-online, heartbeat-verified` (seq 29–33).
+- **Real launchctl test (temp label)** — `com.vanthor.remote-worker.test-55766`,
+  temp plist/state/logs dirs, state copied + aged to force a refresh:
+  `install` bootstrap rc 0 → launchd ran the daemon → status `running`, pid
+  55805 → heartbeat verified `18:00:00Z (aged) → 19:15:28.613Z` → `uninstall`
+  bootout rc 0 → `launchctl print` rc 113, plist removed, temp dir removed,
+  0 lingering worker processes. The **permanent** label was never loaded:
+  `launchctl print gui/$(id -u)/com.vanthor.remote-worker` rc 113, no plist in
+  `~/Library/LaunchAgents`, no temp label left.
+- **Tests** — 49 pass / 0 fail in the 4 remote-worker test files
+  (`tests-local.txt`): 19 new (daemon policy, log rotation, halt sentinel,
+  plist/escaping, install/uninstall temp dirs, fake-ssh+loopback API daemon
+  loop) + 30 prior. Full `packages/shall-product` suite with the new tests:
+  1722 tests, 1717 pass, 5 fail — the same 5 pre-existing unrelated failures
+  at HEAD 40b35a32 (accountMigration/resourceShares/health; verified by
+  stashing changes and rerunning those 3 files at HEAD: 36 tests, 31 pass,
+  5 fail).
+
+Note: the launchctl test's temp-state daemon also posted a heartbeat to the
+same node (`19:15:28.613Z`) after the recorded real run; the official state
+file was not touched by that test and still reflects its last verified
+heartbeat `19:15:12.025Z` (state files are checkpoint snapshots, not a mirror
+of the server).
+
+---
+
 ## Limits / not claimed
 
-- **No persistent daemon installed or started.** No launchd plist, no
-  background process, no auto-start. `daemon` exists and was exercised with
-  `--once` only. Device B is **not qualified for sustained unattended
-  operation**.
+- **No permanent service installed or started.** No real launchd plist/job,
+  no background process, no auto-start is left in place (the temporary test
+  label was booted out; `launchctl print gui/<uid>/com.vanthor.remote-worker`
+  → rc 113). The Lead installs after merge with
+  `node scripts/local/vanthor-remote-worker-service.mjs install` from the
+  merged checkout. **Device B is not qualified for sustained unattended
+  operation**; this work proves bounded persistence mechanics (plus a short
+  real heartbeat-only loop and one launchd-started tick), not a soak.
+- The installed service is **heartbeat-only**: it does not auto-poll a job
+  queue or execute tests. `--drive-jobs` (opt-in) / manual `run`/`resume`
+  remain the job path; queued jobs are untouched by heartbeat-only ticks.
 - Single controller process / single active job / single device. No
   cross-device scheduler, no lease claim/receipt integration, no queue UI.
 - No source sync: jobs only run against an already-synced
@@ -395,3 +578,19 @@ rerun and no duplicate execution.
 | 10 | Never leak token in argv/logs/state/evidence | header-only fetch, stdin JSON only for runner, `assertNoSecretMaterial`, `verification.json` secret scan = 0 hits |
 | 11 | Document limits + start command, no unattended qualification | this document |
 | 12 | New files only, committed on the assigned branch; no forbidden edits/push | git commit / `git diff --name-status` reports only new files |
+
+---
+
+## PERSISTENT-REMOTE-WORKER coverage (follow-up item 6, 2026-12-25)
+
+| Requirement | Where |
+| --- | --- |
+| daemon loop/service, configurable interval, bounded error/backoff, stop on corrupt state, TTL, offline detection | `runDaemonLoop` + `ensureOnlineMaintenance` in `vanthor-remote-worker.mjs`; `vanthor-remote-worker-daemon.mjs`; state `beginConnectionRetryWindow` |
+| heartbeat-only tick separate from jobs | `runHeartbeatOnlyTick` (never reads a job); fake-ssh queued-job test; real run left job records unchanged |
+| only heartbeat after verified SSH; verify advanced `lastHeartbeatAt` | shared `heartbeatAttempt` + `applyHeartbeatResult`; real `18:39:26.008Z → 19:14:11.721Z → 19:15:12.025Z` |
+| no duplicate side effects | heartbeat-only leaves jobs untouched; `daemon.lock` single instance; per-tick `controller.lock`; existing reconciliation untouched |
+| user-level LaunchAgent (no sudo) install/status/uninstall, plist temp tests | `vanthor-remote-worker-service.mjs`; `launchctl-test.*` evidence (temp label bootstrapped + booted out, no permanent service) |
+| plist absolute ProgramArguments, RunAtLoad, KeepAlive throttle, logs dir + rotation | service/plist tests + `plutil -lint` + `generated-launchagent.plist`; rotating-log tests |
+| bounded real heartbeat-only run + no process left | PID 37926, exit 0; state/node/journal/log before-after; `pgrep-after.txt` empty |
+| tests + evidence + docs | `remoteWorkerDaemon.test.js` (19 new), `tests-local.txt` (49 pass), `reports/evidence/remote-worker-persistent-2026-12-25/`, this guide |
+| one-command Lead install post-merge | `node scripts/local/vanthor-remote-worker-service.mjs install` from the merged checkout |

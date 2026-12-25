@@ -1,0 +1,226 @@
+{
+  "schema": "shall.storagePolicy.v1",
+  "version": 1,
+  "defaultDevice": "device-a-m5-local",
+  "proposed": true,
+  "notes": "Proposed budgets for owner review (2026-12-25). Caps/reservations are policy proposals, not measured facts. Each device is independent; device-b-remote is policy-only and is never probed (no network/no remote writes). Paths are expanded by the CLI ($HOME, ~, $TMPDIR). Protected categories are never eviction candidates. Only clean+merged+inactive worktrees can ever be auto-eligible; everything else is owner-review-only.",
+  "devices": {
+    "device-a-m5-local": {
+      "label": "Device A \u2014 M5 local, APFS /System/Volumes/Data (~926.30 GiB)",
+      "role": "local",
+      "budgetBytes": 994610155520,
+      "minFreeBytes": 85899345920,
+      "pressure": {
+        "warnFreeBytes": 150323855360,
+        "criticalFreeBytes": 85899345920,
+        "emergencyFreeBytes": 42949672960
+      },
+      "admissionBlockAtOrAbove": "warn",
+      "networkProbe": false,
+      "categories": {
+        "kiorly": {
+          "label": "Kiorly local data/config \u2014 protected; never measured or deleted here",
+          "capBytes": 193273528320,
+          "reservedBytes": 128849018880,
+          "protected": true,
+          "evictable": false,
+          "planKind": "retention",
+          "roots": []
+        },
+        "local-ai-models": {
+          "label": "Local AI models (~/.ollama/models)",
+          "capBytes": 32212254720,
+          "reservedBytes": 16106127360,
+          "evictable": true,
+          "roots": [
+            "$HOME/.ollama/models"
+          ]
+        },
+        "ci": {
+          "label": "CI / simulator runtimes (CoreSimulator + DerivedData)",
+          "capBytes": 25769803776,
+          "reservedBytes": 10737418240,
+          "evictable": true,
+          "roots": [
+            "$HOME/Library/Developer/CoreSimulator",
+            "$HOME/Library/Developer/Xcode/DerivedData"
+          ]
+        },
+        "caches": {
+          "label": "Package and tool caches (npm, pnpm, ~/Library/Caches, ~/.cache)",
+          "capBytes": 12884901888,
+          "reservedBytes": 4294967296,
+          "evictable": true,
+          "roots": [
+            "$HOME/.npm",
+            "$HOME/Library/pnpm",
+            "$HOME/Library/Caches",
+            "$HOME/.cache",
+            "$HOME/Library/Developer/Xcode/DerivedData"
+          ]
+        },
+        "worktrees": {
+          "label": "Registered git worktree checkouts (.worktrees)",
+          "capBytes": 42949672960,
+          "reservedBytes": 0,
+          "evictable": true,
+          "roots": []
+        },
+        "logs": {
+          "label": "Developer/application logs (~/Library/Logs)",
+          "capBytes": 2147483648,
+          "reservedBytes": 0,
+          "evictable": true,
+          "roots": [
+            "$HOME/Library/Logs"
+          ]
+        },
+        "downloads": {
+          "label": "User Downloads \u2014 owner review only, never automatic",
+          "capBytes": 5368709120,
+          "reservedBytes": 0,
+          "evictable": true,
+          "roots": [
+            "$HOME/Downloads"
+          ]
+        },
+        "app-backups": {
+          "label": "Hidden app-version backups (~/Applications/.Shall*) \u2014 owner review only",
+          "capBytes": 8589934592,
+          "reservedBytes": 2147483648,
+          "evictable": true,
+          "roots": [
+            "$HOME/Applications"
+          ]
+        },
+        "docker": {
+          "label": "Docker.raw allocated blocks \u2014 engine-managed, never pruned by this manager",
+          "capBytes": 25769803776,
+          "reservedBytes": 12884901888,
+          "evictable": true,
+          "planKind": "cache-eviction",
+          "roots": []
+        },
+        "chrome-clones": {
+          "label": "Chrome code_sign_clone leak (APFS clone du-accounted upper bound) \u2014 owner review after Chrome shutdown",
+          "capBytes": 5368709120,
+          "reservedBytes": 0,
+          "evictable": true,
+          "planKind": "cache-eviction",
+          "roots": []
+        },
+        "tmp-staging": {
+          "label": "$TMPDIR staging report-only; w541-cdk-* and unknown temp are NEVER auto-deleted",
+          "capBytes": 64424509440,
+          "reservedBytes": 10737418240,
+          "protected": true,
+          "evictable": false,
+          "planKind": "retention",
+          "roots": []
+        }
+      },
+      "note": "Budget equals measured 926.30 GiB capacity. Thresholds: warn <=140 GiB free, critical <=80 GiB, emergency <=40 GiB; minFreeBytes is an absolute 80 GiB floor. Growth admission is blocked from warn upward for non-protected categories."
+    },
+    "device-b-remote": {
+      "label": "Device B \u2014 future remote device (independent budget; NOT assumed to expand M5)",
+      "role": "remote",
+      "budgetBytes": 549755813888,
+      "minFreeBytes": 68719476736,
+      "pressure": {
+        "warnFreeBytes": 107374182400,
+        "criticalFreeBytes": 68719476736,
+        "emergencyFreeBytes": 34359738368
+      },
+      "admissionBlockAtOrAbove": "warn",
+      "networkProbe": false,
+      "categories": {
+        "kiorly": {
+          "label": "Kiorly local data/config \u2014 protected",
+          "capBytes": 107374182400,
+          "reservedBytes": 75161927680,
+          "protected": true,
+          "evictable": false,
+          "planKind": "retention",
+          "roots": []
+        },
+        "local-ai-models": {
+          "label": "Local AI models",
+          "capBytes": 32212254720,
+          "reservedBytes": 16106127360,
+          "evictable": true,
+          "roots": [
+            "$HOME/.ollama/models"
+          ]
+        },
+        "ci": {
+          "label": "CI / simulator runtimes",
+          "capBytes": 21474836480,
+          "reservedBytes": 8589934592,
+          "evictable": true,
+          "roots": []
+        },
+        "caches": {
+          "label": "Package and tool caches",
+          "capBytes": 10737418240,
+          "reservedBytes": 3221225472,
+          "evictable": true,
+          "roots": []
+        },
+        "worktrees": {
+          "label": "Registered git worktree checkouts",
+          "capBytes": 21474836480,
+          "reservedBytes": 0,
+          "evictable": true,
+          "roots": []
+        },
+        "logs": {
+          "label": "Logs",
+          "capBytes": 2147483648,
+          "reservedBytes": 0,
+          "evictable": true,
+          "roots": []
+        },
+        "downloads": {
+          "label": "User Downloads \u2014 owner review only, never automatic",
+          "capBytes": 5368709120,
+          "reservedBytes": 0,
+          "evictable": true,
+          "roots": []
+        },
+        "app-backups": {
+          "label": "App-version backups \u2014 owner review only",
+          "capBytes": 4294967296,
+          "reservedBytes": 1073741824,
+          "evictable": true,
+          "roots": []
+        },
+        "docker": {
+          "label": "Docker \u2014 engine-managed",
+          "capBytes": 21474836480,
+          "reservedBytes": 10737418240,
+          "evictable": true,
+          "planKind": "cache-eviction",
+          "roots": []
+        },
+        "chrome-clones": {
+          "label": "Chrome code_sign_clone leak \u2014 owner review",
+          "capBytes": 2147483648,
+          "reservedBytes": 0,
+          "evictable": true,
+          "planKind": "cache-eviction",
+          "roots": []
+        },
+        "tmp-staging": {
+          "label": "Temp staging report-only; never auto-deleted",
+          "capBytes": 32212254720,
+          "reservedBytes": 5368709120,
+          "protected": true,
+          "evictable": false,
+          "planKind": "retention",
+          "roots": []
+        }
+      },
+      "note": "Policy only. No network probe, mount, sync or remote write is performed by this manager. Device B headroom does not count toward Device A and vice versa."
+    }
+  }
+}

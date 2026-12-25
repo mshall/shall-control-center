@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { SERVICE_LABEL as REMOTE_WORKER_SERVICE_LABEL } from '../../../scripts/local/vanthor-remote-worker-service.mjs';
 
 const ROOT = resolve(fileURLToPath(new URL('../../../', import.meta.url)));
 const read = (rel) => readFileSync(join(ROOT, rel), 'utf8');
@@ -23,6 +24,33 @@ const OWNED_GUIDES = readdirSync(join(ROOT, 'docs', 'guides'))
   .sort()
   .map((name) => `docs/guides/${name}`);
 const OWNED_DOCS = [...OWNED_TOP, ...OWNED_GUIDES];
+
+// Narrow, documented exception to the `com.vanthor.` global-replacement scan:
+// `com.vanthor.remote-worker` is the NEW user-level launchd label of the new
+// remote-worker LaunchAgent (SERVICE_LABEL in
+// scripts/local/vanthor-remote-worker-service.mjs), documented in
+// docs/guides/REMOTE_WORKER.md. It is a brand-new label minted for a new
+// service, not a rename of a stable identifier: the bundle id
+// `com.shall.controlcenter.personal`, signing identifiers, env vars, headers,
+// data paths and historical records are all unchanged. Allow that exact label
+// only with its own `.plist` filename or `.test-<pid>` temp-label suffix,
+// never any other com.vanthor.<stable> replacement.
+const NEW_REMOTE_WORKER_LABEL = 'com.vanthor.remote-worker';
+const GLOBAL_REPLACEMENT_ARTIFACTS = [
+  'Vanthor_API_TOKEN', 'VANTHOR_API_TOKEN', 'Vanthor_DATA_DIR',
+  'x-vanthor-token', 'X-Vanthor-Token', 'x-vanthor-runtime',
+  'scripts/vanthor.mjs', '@vanthor/', 'packages/vanthor-',
+  'com.vanthor.', 'vanthor-control-center.db', 'Vanthor Control Center',
+];
+
+function globalReplacementArtifactsInDocs(text) {
+  const labelPattern = NEW_REMOTE_WORKER_LABEL.replace(/\./gu, '\\.');
+  // Strip only the exact new label, optionally with its own .plist filename or
+  // .test-<pid> temp-label suffix, when not followed by another identifier or
+  // dot character. Keep `com.vanthor.` for every other occurrence.
+  const withoutNewLabel = text.replace(new RegExp(`${labelPattern}(?:\\.plist|\\.test-[0-9]+)?(?![A-Za-z0-9_.-])`, 'gu'), '');
+  return GLOBAL_REPLACEMENT_ARTIFACTS.filter((bad) => withoutNewLabel.includes(bad));
+}
 
 const BRAND_CONTRACT = [
   'brand/vanthor/README.md',
@@ -243,9 +271,33 @@ test('no destructive global replacement: stable identifiers, legacy assets and h
   assert.ok(has('apps/local-runtime/src/vanthorIdentity.js'), 'missing canonical identity helper');
   assert.equal(JSON.parse(read('packages/shall-store/package.json')).name, '@shall/shall-store');
   const owned = OWNED_DOCS.map(read).join('\n');
-  for (const bad of ['Vanthor_API_TOKEN', 'VANTHOR_API_TOKEN', 'Vanthor_DATA_DIR', 'x-vanthor-token', 'X-Vanthor-Token', 'x-vanthor-runtime', 'scripts/vanthor.mjs', '@vanthor/', 'packages/vanthor-', 'com.vanthor.', 'vanthor-control-center.db', 'Vanthor Control Center']) {
-    assert.ok(!owned.includes(bad), `global-replacement artifact in owned docs: ${bad}`);
-  }
+  assert.equal(REMOTE_WORKER_SERVICE_LABEL, NEW_REMOTE_WORKER_LABEL, 'exception must match the label the service actually installs');
+  assert.ok(owned.includes(NEW_REMOTE_WORKER_LABEL), 'owned docs must document the installed remote-worker LaunchAgent label');
+  const artifacts = globalReplacementArtifactsInDocs(owned);
+  assert.deepEqual(artifacts, [], `global-replacement artifact in owned docs: ${artifacts.join(', ')}`);
   assert.ok(read('CHANGELOG.md').includes('Shall workspace'), 'historical changelog must remain as written');
   assert.ok(read('docs/implementation/CURRENT_CHECKPOINT.md').includes('Shall Control Center'), 'historical implementation record must remain as written');
+});
+
+test('global-replacement exception is exact: other com.vanthor.<stable> replacements still fail', () => {
+  // Allowed: the new remote-worker label and suffixes derived from it.
+  assert.deepEqual(globalReplacementArtifactsInDocs('label `com.vanthor.remote-worker` plist `com.vanthor.remote-worker.plist`'), []);
+  assert.deepEqual(globalReplacementArtifactsInDocs('temp label com.vanthor.remote-worker.test-55766'), []);
+  // Negative controls: any other com.vanthor.<stable> replacement is still a failure.
+  for (const sample of [
+    'bundle id `com.vanthor.controlcenter.personal`',
+    'header `com.vanthor.api-token`',
+    'token var `com.vanthor.SHALL_API_TOKEN`',
+    'label `com.vanthor.remote-worker2`',
+    'label `com.vanthor.remote-worker-old`',
+    'label `com.vanthor.remote-worker.evil`',
+    'plist `com.vanthor.remote-worker.edited.plist`',
+  ]) {
+    assert.deepEqual(globalReplacementArtifactsInDocs(sample), ['com.vanthor.'], `must still flag: ${sample}`);
+  }
+  // Negative controls: the rest of the global-replacement scan is not disabled.
+  assert.deepEqual(globalReplacementArtifactsInDocs('renamed `Vanthor_API_TOKEN`'), ['Vanthor_API_TOKEN']);
+  assert.deepEqual(globalReplacementArtifactsInDocs('renamed @vanthor/client'), ['@vanthor/']);
+  assert.deepEqual(globalReplacementArtifactsInDocs('scripts/vanthor.mjs'), ['scripts/vanthor.mjs']);
+  assert.deepEqual(globalReplacementArtifactsInDocs('Vanthor Control Center'), ['Vanthor Control Center']);
 });

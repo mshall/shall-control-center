@@ -269,6 +269,8 @@ test('IMM-02 lifecycle: a blocked gate refuses delivery; recorded valid gate inp
       db, ownerUserId: OWNER_ID, lifecycle: harness.runtime, now: harness.clock,
       resolveWorkspace: () => ({ directory: workspace }),
       runCommand: (argv) => ({ exitCode: 0, timedOut: false, denied: false, durationMs: 1, output: `fixture check ${argv.join(' ')} passed` }),
+      // W787: legacy ungated-merge fixture — explicit compat for this test only.
+      localCIMergeGateMode: 'compat',
     });
     const enqueued = integration.enqueue(runId, { repository: target, targetBranch: 'main', writerId: 'writer-imm02' }, { actor: ACTOR });
     const docBefore = harness.runtime.getRun(runId);
@@ -391,6 +393,8 @@ test('IMM-02 lifecycle hook: governed blocked precondition leaves target ref una
       db, ownerUserId: OWNER_ID, lifecycle: harness.runtime, now: harness.clock,
       resolveWorkspace: () => ({ directory: repos.workspace }),
       runCommand: (argv) => ({ exitCode: 0, timedOut: false, denied: false, durationMs: 1, output: `fixture check ${argv.join(' ')} passed` }),
+      // W787: legacy ungated-merge fixture — explicit compat for this test only.
+      localCIMergeGateMode: 'compat',
     });
     const enqueued = integration.enqueue(runId, { repository: repos.target, targetBranch: 'main', writerId: 'writer-imm02' }, { actor: ACTOR });
     const docBefore = harness.runtime.getRun(runId);
@@ -444,6 +448,8 @@ test('IMM-02 lifecycle hook: governed blocked precondition leaves target ref una
       db: compatDb, ownerUserId: OWNER_ID, lifecycle: compat.runtime, now: compat.clock,
       resolveWorkspace: () => ({ directory: compatRepos.workspace }),
       runCommand: (argv) => ({ exitCode: 0, timedOut: false, denied: false, durationMs: 1, output: `fixture check ${argv.join(' ')} passed` }),
+      // W787: legacy ungated-merge fixture — explicit compat for this test only.
+      localCIMergeGateMode: 'compat',
     });
     const compatEnqueued = compatIntegration.enqueue(builtCompat.runId, { repository: compatRepos.target, targetBranch: 'main', writerId: 'writer-imm02' }, { actor: ACTOR });
     const compatIntegrated = compatIntegration.integrate(builtCompat.runId, { writerId: 'writer-imm02', token: compatEnqueued.ownershipToken }, { actor: ACTOR });

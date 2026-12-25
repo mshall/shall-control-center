@@ -42,7 +42,15 @@ const capabilityGapFollowUp = allowlist.entries.filter((entry) => {
   const n = Number(entry.id.split('-')[1]);
   return n >= 479 && n <= 485;
 });
-const finalIntegrationFollowUp = allowlist.entries.filter((entry) => Number(entry.id.split('-')[1]) >= 486);
+const finalIntegrationFollowUp = allowlist.entries.filter((entry) => {
+  const n = Number(entry.id.split('-')[1]);
+  return n >= 486 && n <= 503;
+});
+const round230FollowUp = allowlist.entries.filter((entry) => {
+  const n = Number(entry.id.split('-')[1]);
+  return n >= 504 && n <= 516;
+});
+const finalRound230FollowUp = allowlist.entries.filter((entry) => Number(entry.id.split('-')[1]) >= 517);
 
 function lineAt(filePath, line) {
   return readFileSync(path.join(ROOT, filePath), 'utf8').split('\n')[line - 1] ?? '';
@@ -353,4 +361,50 @@ test('the 9ec22706 integration allowlist block is exact-path, reviewed, contiguo
       `${entry.id}: ${entry.path}`,
     );
   }
+});
+
+
+test('the round 230 allowlist block is exact-path, reviewed, contiguous BG-504..BG-516 and fully matched', () => {
+  const { report } = evaluateGuard({ root: ROOT });
+  assert.equal(round230FollowUp.length, 13);
+  assert.deepEqual(round230FollowUp.map((entry) => entry.id), round230FollowUp.map((_, index) => `BG-${String(504 + index)}`));
+  assert.deepEqual(
+    round230FollowUp.map((entry) => entry.path),
+    [...round230FollowUp.map((entry) => entry.path)].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)),
+  );
+  assert.equal(round230FollowUp.filter((entry) => entry.category === 'historical-evidence').length, 12);
+  assert.equal(round230FollowUp.filter((entry) => entry.category === 'migration').length, 1);
+  for (const entry of round230FollowUp) {
+    assert.equal(entry.owner, 'Lead', entry.id);
+    assert.equal(entry.variant, undefined, entry.id);
+    assert.equal(entry.expires, undefined, entry.id);
+    assert.match(entry.risk, /^low\b/i, entry.id);
+    assert.ok(!/[*?[\]{}]/.test(entry.path), entry.id);
+    assert.ok(!entry.path.endsWith('/') && !entry.path.includes('..'), entry.id);
+    for (const field of ['reason', 'risk', 'migrationStrategy', 'reviewCondition']) {
+      assert.ok(typeof entry[field] === 'string' && entry[field].trim().length >= 8, `${entry.id}.${field}`);
+    }
+    const findings = report.findings.filter((finding) => finding.path === entry.path);
+    assert.ok(findings.length > 0, `${entry.id} has no finding: ${entry.path}`);
+    assert.ok(
+      findings.every((finding) => finding.allowlisted && finding.allowlistId === entry.id),
+      `${entry.id}: ${entry.path}`,
+    );
+  }
+});
+
+
+test('the final round 230 allowlist entry is exact-path, reviewed and matched (BG-517)', () => {
+  const { report } = evaluateGuard({ root: ROOT });
+  assert.equal(finalRound230FollowUp.length, 1);
+  assert.equal(finalRound230FollowUp[0].id, 'BG-517');
+  assert.equal(finalRound230FollowUp[0].path, 'reports/evidence/device-b-git-gate-2026-12-25/integration-result.json');
+  assert.equal(finalRound230FollowUp[0].category, 'historical-evidence');
+  assert.equal(finalRound230FollowUp[0].owner, 'Lead');
+  assert.equal(finalRound230FollowUp[0].variant, undefined);
+  assert.equal(finalRound230FollowUp[0].expires, undefined);
+  assert.match(finalRound230FollowUp[0].risk, /^low\b/i);
+  const findings = report.findings.filter((finding) => finding.path === finalRound230FollowUp[0].path);
+  assert.ok(findings.length > 0);
+  assert.ok(findings.every((finding) => finding.allowlisted && finding.allowlistId === 'BG-517'));
 });

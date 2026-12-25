@@ -1,0 +1,6 @@
+/Users/shall/vanthor/evidence/device-b-dev-2026-12-25/c1-approval-clock/device-b-c1.bundle is okay
+The bundle contains this ref:
+53fc1c32b60beef71ec26212c169576b06bfa0ef refs/heads/swarm/device-b-c1-approval-clock
+The bundle requires this ref:
+7632f1dd007fc3bf539d18186f7960f78cc8cde2 
+The bundle uses this hash algorithm: sha1

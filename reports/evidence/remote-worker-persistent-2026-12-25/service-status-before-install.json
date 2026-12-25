@@ -1,0 +1,93 @@
+{
+  "schema": "shall.remote-worker.service.v1",
+  "action": "status",
+  "label": "com.vanthor.remote-worker",
+  "target": "gui/501/com.vanthor.remote-worker",
+  "plistPath": "/Users/shall/Library/LaunchAgents/com.vanthor.remote-worker.plist",
+  "plistExists": false,
+  "loaded": false,
+  "launchctl": {
+    "state": null,
+    "pid": null,
+    "lastExitCode": null,
+    "runs": null,
+    "printError": "Bad request.\nCould not find service \"com.vanthor.remote-worker\" in domain for user gui: 501"
+  },
+  "heartbeatOnly": true,
+  "intervalMs": 30000,
+  "stateDir": "/Users/shall/Library/Application Support/shall-control-center-dev/remote-workers/vanthor-intel-worker",
+  "logsDir": "/Users/shall/Library/Application Support/shall-control-center-dev/remote-workers/logs",
+  "logFile": "/Users/shall/Library/Application Support/shall-control-center-dev/remote-workers/logs/worker.log",
+  "halt": null,
+  "halted": false,
+  "daemonLock": {
+    "file": "/Users/shall/Library/Application Support/shall-control-center-dev/remote-workers/vanthor-intel-worker/daemon.lock",
+    "pid": null,
+    "alive": false
+  },
+  "controllerLock": {
+    "file": "/Users/shall/Library/Application Support/shall-control-center-dev/remote-workers/vanthor-intel-worker/controller.lock",
+    "pid": null,
+    "alive": false
+  },
+  "logs": [
+    {
+      "path": "/Users/shall/Library/Application Support/shall-control-center-dev/remote-workers/logs/worker.log",
+      "exists": false,
+      "size": null,
+      "mode": null
+    },
+    {
+      "path": "/Users/shall/Library/Application Support/shall-control-center-dev/remote-workers/logs/worker.log.1",
+      "exists": false,
+      "size": null,
+      "mode": null
+    },
+    {
+      "path": "/Users/shall/Library/Application Support/shall-control-center-dev/remote-workers/logs/worker.log.2",
+      "exists": false,
+      "size": null,
+      "mode": null
+    },
+    {
+      "path": "/Users/shall/Library/Application Support/shall-control-center-dev/remote-workers/logs/launchd.out.log",
+      "exists": false,
+      "size": null,
+      "mode": null
+    },
+    {
+      "path": "/Users/shall/Library/Application Support/shall-control-center-dev/remote-workers/logs/launchd.err.log",
+      "exists": false,
+      "size": null,
+      "mode": null
+    }
+  ],
+  "worker": {
+    "exists": true,
+    "valid": true,
+    "status": "completed",
+    "activeJobId": "w786-remote-worker-20261225-b",
+    "updatedAt": "2026-12-25T19:15:12.021Z",
+    "connection": {
+      "state": "online",
+      "consecutiveFailures": 0,
+      "lastProbeAt": "2026-12-25T19:15:12.010Z",
+      "nextAttemptAt": null,
+      "lastFailureKind": null
+    },
+    "heartbeat": {
+      "state": "fresh",
+      "lastVerifiedAt": "2026-12-25T19:15:12.021Z",
+      "lastHeartbeatAt": "2026-12-25T19:15:12.025Z",
+      "intervalMs": 60000,
+      "ttlMs": 300000
+    },
+    "activeJob": {
+      "id": "w786-remote-worker-20261225-b",
+      "status": "completed",
+      "attempts": 2,
+      "maxAttempts": 3,
+      "needsReconciliation": false
+    }
+  }
+}

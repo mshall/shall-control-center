@@ -1,0 +1,122 @@
+{
+  "schema": "w797.device-b-gate.gate-evaluation.v1",
+  "evaluatedAt": "2026-12-25T20:30:03.000Z",
+  "now": "2026-12-25T20:30:03.000Z",
+  "decision": "pass",
+  "allowed": true,
+  "code": "local_ci_merge_gate/passed",
+  "findingCodes": [],
+  "findings": [],
+  "acceptedEvidenceIds": [
+    "ev-53fc1c32-arm64-m5-controller",
+    "ev-53fc1c32-x86_64-vanthor-intel-worker"
+  ],
+  "coverage": {
+    "arm64": {
+      "evidence": 1,
+      "tests": {
+        "policy-unit": true
+      },
+      "security": {
+        "syntax-check": true
+      },
+      "architecture": {
+        "native-architecture-confirmed": true
+      }
+    },
+    "x86_64": {
+      "evidence": 1,
+      "tests": {
+        "policy-unit": true
+      },
+      "security": {
+        "syntax-check": true
+      },
+      "architecture": {
+        "native-architecture-confirmed": true
+      }
+    }
+  },
+  "binding": {
+    "repoId": "sha256:84b3d7ef8198fc0d71c33d492916ac58f60c289a401942dee8dd3acb48e04ae0",
+    "branch": "swarm/device-b-c1-gated",
+    "candidateId": "cand-device-b-c1-53fc1c32",
+    "mergeTrainId": null,
+    "commitSha": "53fc1c32b60beef71ec26212c169576b06bfa0ef",
+    "treeHash": "0c4fd4e39898b336e7173abb2cec31837f71ad03",
+    "baseSha": "7632f1dd007fc3bf539d18186f7960f78cc8cde2",
+    "targetTipSha": "7632f1dd007fc3bf539d18186f7960f78cc8cde2",
+    "configDigest": "sha256:922b13a2e1fcf02c40741f2d2d418cae5f1a660546d8d1094673f90f0f2db42d",
+    "lockfileDigest": "sha256:c268710d3ba8b193875bf9fe215fbca90dfae180e52898c8628da1a6751a4466",
+    "runtimeDigest": "sha256:cfad5904e924ee2c0b0e1ba158729f2e615ea534ea35f7cbc74a693846cbb4be",
+    "toolchainDigest": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+    "policyDigest": "sha256:11370467c77e253c409725540ff6cfbb2e1f093405102171b1dcd906a147d77c",
+    "evidenceDigest": "sha256:d2ff258b243bd6bef2592c4430ae7fa4ede87ba9f3ce838ccb82d9ed8d4240a4",
+    "suites": [
+      "arm64-c1-approval-verification",
+      "policy-unit"
+    ],
+    "architectures": [
+      "arm64",
+      "x86_64"
+    ]
+  },
+  "policyDigest": "sha256:11370467c77e253c409725540ff6cfbb2e1f093405102171b1dcd906a147d77c",
+  "candidateDigest": "sha256:8d7a31a374bfadbbb9222d27e93c87e3c2f37d835754a40ab6e872cabe37d72c",
+  "evidenceDigest": "sha256:d2ff258b243bd6bef2592c4430ae7fa4ede87ba9f3ce838ccb82d9ed8d4240a4",
+  "bindingDigest": "sha256:6e6c5389950d82fe0ca8c4dc047aede1a39172ec21c315bb2ad859ffd9a5521d",
+  "evidenceDigests": {
+    "x86_64": "sha256:106432e6c3f25ec46b68a3b573a9118d003ef6e45ad3b47581af41125509666e",
+    "arm64": "sha256:a8c700d42c01538339d257fed8dc39a60933e5a07c2025c00d287ab85eb298f3"
+  },
+  "evidenceLogDigests": {
+    "x86_64": "sha256:46e646eca3d8eff6b62a72ee6c07b77b825378f665eeeee44500ff39737a3dbd",
+    "arm64": "sha256:abd1482bf1a95542b52d1f209d8dd363326344f20c4b379f551d6687964d5072"
+  },
+  "policyScope": {
+    "requiredTests": [
+      "policy-unit"
+    ],
+    "requiredSecurityChecks": [
+      "syntax-check"
+    ],
+    "requiredArchitectureChecks": [
+      "native-architecture-confirmed"
+    ],
+    "requiredArchitectures": [
+      "arm64",
+      "x86_64"
+    ],
+    "requiredSuites": [
+      "arm64-c1-approval-verification",
+      "policy-unit"
+    ],
+    "excludedFromPolicy": [
+      "apps/local-runtime/test/v7-schedule-grid-approval.test.js (16/17; static app.js line-budget pin 16499!=16498)",
+      "apps/local-runtime/test/v7-schedule-run-now-approval.test.js (11/12; static app.js line-budget pin 16499!=16498)",
+      "apps/local-runtime/test/v7-p004-spending-runtime.test.js (not run; unrelated w794 regression)",
+      "full L4 suite (not run by this gate)"
+    ],
+    "arm64ExtraChecksNotRequiredByPolicy": [
+      "c1-runtime",
+      "approvals-policy",
+      "v7-approvals",
+      "v64-spec-approval",
+      "v7-egress-approval-consume-once",
+      "v10-r02-restore-reapproval",
+      "v7-approvals-ui",
+      "secret-scan"
+    ],
+    "x86_64NotRunDisclosed": [
+      "c1-runtime (skip, non-mandatory)",
+      "secret-scan",
+      "approval-focused suites"
+    ]
+  },
+  "notes": [
+    "Policy coverage is per declared required checks only; the gate PASS is not a full-suite green claim.",
+    "The arm64 record includes extra passing checks (c1-runtime, approval-focused suites, secret-scan) beyond the policy-required minimal set; x86_64 did not run them.",
+    "Reviews/authorization are explicit local synthetic records: reviewer w797-independent-verifier (modeled independent verification, not human) and local owner actor local-owner-w797; not external identities, not signatures.",
+    "Evidence digest proves self-consistency only (no hardware/device signature)."
+  ]
+}

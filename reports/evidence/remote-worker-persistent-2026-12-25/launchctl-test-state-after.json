@@ -1,0 +1,281 @@
+{
+  "schema": "shall.remote-worker.state.v1",
+  "version": 1,
+  "nodeId": "cn_3bda8b13-1cc",
+  "nodeName": "vanthor-intel-worker",
+  "sshHost": "vanthor-intel-worker",
+  "remoteRoot": "~/vanthor",
+  "expectedDevice": {
+    "hostname": "Mohameds-MBP",
+    "arch": "x64",
+    "osVersion": "26.5.2",
+    "nodeVersion": "v24.15.0"
+  },
+  "createdAt": "2026-12-25T18:36:29.897Z",
+  "updatedAt": "2026-12-25T19:15:28.583Z",
+  "status": "completed",
+  "activeJobId": "w786-remote-worker-20261225-b",
+  "device": {
+    "hostname": "Mohameds-MBP",
+    "arch": "x64",
+    "platform": "darwin",
+    "osVersion": "26.5.2",
+    "nodeVersion": "v24.15.0",
+    "home": "/Users/shall",
+    "probedAt": "2026-12-25T19:15:28.576Z"
+  },
+  "connection": {
+    "state": "online",
+    "lastProbeAt": "2026-12-25T19:15:28.576Z",
+    "lastOnlineAt": "2026-12-25T19:15:28.576Z",
+    "lastOfflineAt": "2026-12-25T19:15:28.296Z",
+    "consecutiveFailures": 0,
+    "nextAttemptAt": null,
+    "lastFailure": null,
+    "nodeHealthOfflineReportedAt": null,
+    "nodeHealthOfflineReportedFailures": 0,
+    "nodeHealthOfflineReportHttpStatus": 200
+  },
+  "heartbeat": {
+    "intervalMs": 60000,
+    "ttlMs": 300000,
+    "state": "fresh",
+    "lastAttemptAt": "2026-12-25T19:15:28.583Z",
+    "lastVerifiedAt": "2026-12-25T19:15:28.583Z",
+    "lastHttpStatus": 200,
+    "lastHeartbeatAt": "2026-12-25T19:15:28.613Z",
+    "lastError": null
+  },
+  "retryPolicy": {
+    "baseMs": 1000,
+    "maxMs": 60000,
+    "factor": 2,
+    "jitterRatio": 0.25
+  },
+  "maxConnectionAttempts": 6,
+  "maxJobAttempts": 3,
+  "jobs": [
+    {
+      "id": "w786-remote-worker-20261225-a",
+      "idempotencyKey": "w786-remote-worker-20261225-a-key1",
+      "commit": "a26c2ad258c0018c6a1c99fca828ade510cfb399",
+      "workload": {
+        "kind": "node-test-files",
+        "files": [
+          "packages/shall-product/test/computeNetwork.test.js",
+          "packages/shall-product/test/evidenceGate.test.js",
+          "packages/shall-product/test/executionPolicy.test.js",
+          "packages/shall-product/test/executionReplay.test.js"
+        ],
+        "nodeBin": "/usr/local/bin/node",
+        "timeoutMs": 120000
+      },
+      "workloadDigest": "b3cce2a5bb5346bdcf6f06dbb0aa45d524ef1ca0947e26d12f009f3a129fe7de",
+      "status": "completed",
+      "attempts": 1,
+      "maxAttempts": 3,
+      "createdAt": "2026-12-25T18:36:38.492Z",
+      "updatedAt": "2026-12-25T18:36:42.016Z",
+      "startedAt": "2026-12-25T18:36:38.499Z",
+      "finishedAt": "2026-12-25T18:36:41.632Z",
+      "nextAttemptAt": null,
+      "lastError": null,
+      "needsReconciliation": false,
+      "reconciliation": {
+        "action": "adopted",
+        "at": "2026-12-25T18:36:42.016Z"
+      },
+      "marker": {
+        "found": true,
+        "state": "completed",
+        "checkedAt": "2026-12-25T18:36:42.016Z"
+      },
+      "remoteSourceDir": "~/vanthor/work/vanthor-a26c2ad258c0018c6a1c99fca828ade510cfb399",
+      "remoteEvidenceDir": "~/vanthor/evidence/worker-jobs/w786-remote-worker-20261225-a",
+      "result": {
+        "schema": "shall.remote-worker.result.v1",
+        "jobId": "w786-remote-worker-20261225-a",
+        "idempotencyKey": "w786-remote-worker-20261225-a-key1",
+        "commit": "a26c2ad258c0018c6a1c99fca828ade510cfb399",
+        "attempt": 1,
+        "status": "completed",
+        "startedAt": "2026-12-25T18:36:40.109Z",
+        "finishedAt": "2026-12-25T18:36:41.632Z",
+        "durationMs": 1522.456,
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "spawnError": null,
+        "failureReasons": [],
+        "summary": {
+          "tests": 73,
+          "suites": 0,
+          "pass": 73,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0,
+          "durationMs": 1420.228575,
+          "passed": true
+        },
+        "config": {
+          "nodeBin": "/usr/local/bin/node",
+          "args": [
+            "--test",
+            "--test-reporter=tap",
+            "packages/shall-product/test/computeNetwork.test.js",
+            "packages/shall-product/test/evidenceGate.test.js",
+            "packages/shall-product/test/executionPolicy.test.js",
+            "packages/shall-product/test/executionReplay.test.js"
+          ],
+          "files": [
+            "packages/shall-product/test/computeNetwork.test.js",
+            "packages/shall-product/test/evidenceGate.test.js",
+            "packages/shall-product/test/executionPolicy.test.js",
+            "packages/shall-product/test/executionReplay.test.js"
+          ],
+          "timeoutMs": 120000,
+          "cwd": "/Users/shall/vanthor/work/vanthor-a26c2ad258c0018c6a1c99fca828ade510cfb399",
+          "path": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+        },
+        "sourceCommitObserved": "a26c2ad258c0018c6a1c99fca828ade510cfb399",
+        "sourceCommitMatches": true,
+        "device": {
+          "hostname": "Mohameds-MBP",
+          "arch": "x64",
+          "platform": "darwin",
+          "osVersion": "26.5.2",
+          "nodeVersion": "v24.15.0",
+          "nodeExecPath": "/usr/local/bin/node",
+          "runnerVersion": "1.0.0"
+        },
+        "logDigests": {
+          "stdoutSha256": "1514b2a1d7f68ed038ae2f9508c9e20297adc8368ecc21d42a3ad2cd78d29483",
+          "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "combinedSha256": "d701ad861eb4a63139fac19e3a3bee83254b95f2d17566a9cd36d85ec99f3ba2"
+        },
+        "logs": {
+          "stdoutFile": "stdout.tap",
+          "stderrFile": "stderr.txt",
+          "stdoutBytes": 17448,
+          "stderrBytes": 0
+        }
+      },
+      "evidenceRef": "reports/evidence/remote-worker-resilience-2026-12-25/run-a/run-summary.json"
+    },
+    {
+      "id": "w786-remote-worker-20261225-b",
+      "idempotencyKey": "w786-remote-worker-20261225-b-key1",
+      "commit": "a26c2ad258c0018c6a1c99fca828ade510cfb399",
+      "workload": {
+        "kind": "node-test-files",
+        "files": [
+          "packages/shall-product/test/computeNetwork.test.js",
+          "packages/shall-product/test/evidenceGate.test.js",
+          "packages/shall-product/test/executionPolicy.test.js",
+          "packages/shall-product/test/executionReplay.test.js"
+        ],
+        "nodeBin": "/usr/local/bin/node",
+        "timeoutMs": 120000
+      },
+      "workloadDigest": "b3cce2a5bb5346bdcf6f06dbb0aa45d524ef1ca0947e26d12f009f3a129fe7de",
+      "status": "completed",
+      "attempts": 2,
+      "maxAttempts": 3,
+      "createdAt": "2026-12-25T18:37:05.472Z",
+      "updatedAt": "2026-12-25T18:37:57.301Z",
+      "startedAt": "2026-12-25T18:37:20.781Z",
+      "finishedAt": "2026-12-25T18:37:57.013Z",
+      "nextAttemptAt": null,
+      "lastError": null,
+      "needsReconciliation": false,
+      "reconciliation": {
+        "action": "adopted",
+        "at": "2026-12-25T18:37:57.295Z"
+      },
+      "marker": {
+        "found": true,
+        "state": "completed",
+        "checkedAt": "2026-12-25T18:37:57.295Z"
+      },
+      "remoteSourceDir": "~/vanthor/work/vanthor-a26c2ad258c0018c6a1c99fca828ade510cfb399",
+      "remoteEvidenceDir": "~/vanthor/evidence/worker-jobs/w786-remote-worker-20261225-b",
+      "result": {
+        "schema": "shall.remote-worker.result.v1",
+        "jobId": "w786-remote-worker-20261225-b",
+        "idempotencyKey": "w786-remote-worker-20261225-b-key1",
+        "commit": "a26c2ad258c0018c6a1c99fca828ade510cfb399",
+        "attempt": 2,
+        "status": "completed",
+        "startedAt": "2026-12-25T18:37:55.522Z",
+        "finishedAt": "2026-12-25T18:37:57.013Z",
+        "durationMs": 1489.336,
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "spawnError": null,
+        "failureReasons": [],
+        "summary": {
+          "tests": 73,
+          "suites": 0,
+          "pass": 73,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0,
+          "durationMs": 1400.232331,
+          "passed": true
+        },
+        "config": {
+          "nodeBin": "/usr/local/bin/node",
+          "args": [
+            "--test",
+            "--test-reporter=tap",
+            "packages/shall-product/test/computeNetwork.test.js",
+            "packages/shall-product/test/evidenceGate.test.js",
+            "packages/shall-product/test/executionPolicy.test.js",
+            "packages/shall-product/test/executionReplay.test.js"
+          ],
+          "files": [
+            "packages/shall-product/test/computeNetwork.test.js",
+            "packages/shall-product/test/evidenceGate.test.js",
+            "packages/shall-product/test/executionPolicy.test.js",
+            "packages/shall-product/test/executionReplay.test.js"
+          ],
+          "timeoutMs": 120000,
+          "cwd": "/Users/shall/vanthor/work/vanthor-a26c2ad258c0018c6a1c99fca828ade510cfb399",
+          "path": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+        },
+        "sourceCommitObserved": "a26c2ad258c0018c6a1c99fca828ade510cfb399",
+        "sourceCommitMatches": true,
+        "device": {
+          "hostname": "Mohameds-MBP",
+          "arch": "x64",
+          "platform": "darwin",
+          "osVersion": "26.5.2",
+          "nodeVersion": "v24.15.0",
+          "nodeExecPath": "/usr/local/bin/node",
+          "runnerVersion": "1.0.0"
+        },
+        "logDigests": {
+          "stdoutSha256": "838d9cc2c99de23dcaa6c0b6eea1301b91cd910e003fb14ca89a4b7506caa72a",
+          "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "combinedSha256": "9f9a4654fb95988992d889621013d5bf2dd5d7e8211f343ffb3c52adbcd0a07e"
+        },
+        "logs": {
+          "stdoutFile": "stdout.tap",
+          "stderrFile": "stderr.txt",
+          "stdoutBytes": 17444,
+          "stderrBytes": 0
+        }
+      },
+      "evidenceRef": "reports/evidence/remote-worker-resilience-2026-12-25/run-summary.json"
+    }
+  ],
+  "runner": {
+    "path": "/Users/shall/vanthor/worker/vanthor-remote-job-runner.mjs",
+    "sha256": "94ede4b287c67b187033a296b3901e85dd5a670c068005647b06b25e3778845f",
+    "installed": true,
+    "verifiedAt": "2026-12-25T18:36:39.829Z"
+  }
+}

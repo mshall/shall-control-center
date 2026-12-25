@@ -1,0 +1,14 @@
+=== git status --short (tracked/untracked; node_modules is gitignored) ===
+=== git status --short --ignored (first 10) ===
+!! node_modules/
+=== rev-parse ===
+HEAD=53fc1c32b60beef71ec26212c169576b06bfa0ef
+tree=0c4fd4e39898b336e7173abb2cec31837f71ad03
+branch=swarm/device-b-c1-approval-clock
+base=7632f1dd007fc3bf539d18186f7960f78cc8cde2
+base_tree=479b2aa0c48f5fc4138d14c57f7b7b9030823ffb
+=== worktree list ===
+/Users/shall/vanthor/repos/vanthor.git       (bare)
+/Users/shall/vanthor/work/device-b-c1-clock  53fc1c32 [swarm/device-b-c1-approval-clock]
+=== parent ===
+7632f1dd007fc3bf539d18186f7960f78cc8cde2

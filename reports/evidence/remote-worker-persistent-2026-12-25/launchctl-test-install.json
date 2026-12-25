@@ -1,0 +1,25 @@
+{
+  "schema": "shall.remote-worker.service.v1",
+  "ok": true,
+  "action": "install",
+  "label": "com.vanthor.remote-worker.test-55766",
+  "domain": "gui/501",
+  "plistPath": "/tmp/vanthor-rw-launchd-ibp6iu/LaunchAgents/com.vanthor.remote-worker.test-55766.plist",
+  "logsDir": "/tmp/vanthor-rw-launchd-ibp6iu/logs",
+  "stateDir": "/tmp/vanthor-rw-launchd-ibp6iu/state",
+  "heartbeatOnly": true,
+  "launchctlUsed": true,
+  "loaded": true,
+  "clearedHalt": false,
+  "bootstrapped": true,
+  "bootoutPrevious": {
+    "status": 3,
+    "stderr": "Boot-out failed: 3: No such process"
+  },
+  "bootstrap": {
+    "status": 0,
+    "stderr": ""
+  },
+  "plistLint": "ok",
+  "logFile": "/tmp/vanthor-rw-launchd-ibp6iu/logs/worker.log"
+}

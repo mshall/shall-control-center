@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>com.vanthor.remote-worker</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/usr/local/bin/node</string>
+		<string>/Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-790-persistent-worker/scripts/local/vanthor-remote-worker.mjs</string>
+		<string>daemon</string>
+		<string>--heartbeat-only</string>
+		<string>--state-dir</string>
+		<string>/Users/shall/Library/Application Support/shall-control-center-dev/remote-workers/vanthor-intel-worker</string>
+		<string>--daemon-interval-ms</string>
+		<string>30000</string>
+		<string>--api-url</string>
+		<string>http://127.0.0.1:3996</string>
+		<string>--log-file</string>
+		<string>/Users/shall/Library/Application Support/shall-control-center-dev/remote-workers/logs/worker.log</string>
+		<string>--log-max-bytes</string>
+		<string>5242880</string>
+		<string>--log-keep</string>
+		<string>3</string>
+		<string>--daemon-exhausted-cooldown-ms</string>
+		<string>300000</string>
+		<string>--daemon-error-backoff-max-ms</string>
+		<string>300000</string>
+	</array>
+	<key>WorkingDirectory</key>
+		<string>/Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-790-persistent-worker</string>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>KeepAlive</key>
+	<dict>
+		<key>SuccessfulExit</key>
+		<false/>
+	</dict>
+	<key>ThrottleInterval</key>
+	<integer>60</integer>
+	<key>ProcessType</key>
+	<string>Background</string>
+	<key>StandardOutPath</key>
+		<string>/Users/shall/Library/Application Support/shall-control-center-dev/remote-workers/logs/launchd.out.log</string>
+	<key>StandardErrorPath</key>
+		<string>/Users/shall/Library/Application Support/shall-control-center-dev/remote-workers/logs/launchd.err.log</string>
+	<key>EnvironmentVariables</key>
+	<dict>
+		<key>HOME</key>
+		<string>/Users/shall</string>
+		<key>PATH</key>
+		<string>/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+	</dict>
+</dict>
+</plist>

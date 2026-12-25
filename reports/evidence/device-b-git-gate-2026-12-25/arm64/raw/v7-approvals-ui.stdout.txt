@@ -1,0 +1,10 @@
+✔ V7 approvals UI: exact operation/impact/cost/expiry/alternatives + actions only when runtime says decidable; confirm names HIGH IMPACT/digest/revision; approve sends exact digest+revision then refreshes real state (54.023125ms)
+✔ V7 approvals UI: missing canDecide / digest / expired rows, cancelled confirm and empty request_changes reason send nothing; backend refusal is honest and re-read state (no fake approval) (19.926083ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 122.935375

@@ -1,0 +1,218 @@
+{
+  "schemaVersion": "1.0",
+  "id": "device-b-local-ai-compatibility-2026-12-25",
+  "task": {
+    "id": "ADAPTIVE-AI-RESOURCE-SCHEDULING",
+    "tree": "tree-5b69afa374319480",
+    "directive": "UNIFIED DISTRIBUTED INTELLIGENCE (founder follow-up items 8-9)",
+    "worker": "w789-adaptive-ai-scheduler"
+  },
+  "collectedAt": {
+    "sshProbeWindowUtc": ["2026-12-25T19:07:32Z", "2026-12-25T19:07:42Z"],
+    "evidenceBuiltAt": "2026-12-25T19:11:24Z",
+    "note": "Three short read-only SSH command batches; all three exited 0."
+  },
+  "scope": {
+    "device": "Device B — vanthor-intel-worker (Intel MacBook Pro 16,1)",
+    "alias": "vanthor-intel-worker",
+    "resolvedAddress": "192.168.1.196:22",
+    "purpose": "hardware/runtime compatibility facts only for a possible 1-3B local model; no remote write, install, unload, build or download",
+    "readOnly": true,
+    "remoteWrites": false,
+    "downloads": false,
+    "installs": false,
+    "credentialsOrKeychainTouched": false,
+    "routerChanges": false,
+    "founderNetworkTestInterrupted": false
+  },
+  "ssh": {
+    "options": [
+      "BatchMode=yes",
+      "StrictHostKeyChecking=yes",
+      "UpdateHostKeys=no",
+      "ClearAllForwardings=yes",
+      "ForwardAgent=no",
+      "ForwardX11=no",
+      "ConnectTimeout=8"
+    ],
+    "remoteCommands": "fixed read-only inventory commands only (hostname, sw_vers, sysctl, uname, vm_stat, memory_pressure -Q, pmset -g batt|therm, system_profiler SPDisplaysDataType, df, command -v/ls checks, python3 importlib.util.find_spec, osascript NSProcessInfo read)",
+    "exitCode": 0,
+    "successfulSessions": 3
+  },
+  "verdict": "NOT_QUALIFIED — Device B has no local inference runtime and no local model files. No model was loaded, downloaded or benchmarked. At this snapshot the device could only run a small model CPU-only (x86_64, AVX2, no runtime installed); CI priority and network stability still gate any qualification attempt.",
+  "identity": {
+    "hostname": "Mohameds-MBP",
+    "modelIdentifier": "MacBookPro16,1",
+    "architecture": "x86_64",
+    "osProductVersion": "26.5.2",
+    "osBuild": "25F84",
+    "kernel": "Darwin 25.5.0",
+    "bootTimeUtc": "2026-11-30T02:45:50Z",
+    "uptimeAtProbe": "25 days, 20:22"
+  },
+  "hardware": {
+    "cpu": {
+      "brand": "Intel(R) Core(TM) i7-9750H CPU @ 2.60GHz",
+      "logicalCpus": 12,
+      "physicalCpus": 6,
+      "maxFrequencyHz": 2600000000,
+      "isaFeaturesObserved": ["AVX1.0", "AVX2", "FMA", "SSE4.1", "SSE4.2"],
+      "avx512Observed": false
+    },
+    "memory": {
+      "totalBytes": 17179869184,
+      "totalGiB": 16,
+      "swapTotalBytes": 2147483648,
+      "swapUsedBytes": 1024196608,
+      "swapFreeBytes": 1123290624,
+      "vmStatPages": {
+        "pageSizeBytes": 4096,
+        "free": 74149,
+        "inactive": 1455168,
+        "speculative": 31232,
+        "purgeable": 31762,
+        "wired": 845041
+      },
+      "availableEstimateBytes": 6497665024,
+      "availableEstimateGiB": 6.05,
+      "availableEstimateDefinition": "Pages free + inactive + speculative + purgeable from one vm_stat sample; macOS memory-pressure accounting is not a physical free count",
+      "memoryPressureFreePercent": 72,
+      "kernelMemoryPressureLevel": 1,
+      "kernelMemoryPressureLevelMeaning": "1 = normal (sysctl kern.memorystatus_vm_pressure_level)"
+    },
+    "gpu": [
+      {
+        "chipset": "Intel UHD Graphics 630",
+        "bus": "Built-In",
+        "vramDynamicMaxMb": 1536,
+        "metalSupport": "Metal 3"
+      },
+      {
+        "chipset": "AMD Radeon Pro 5300M",
+        "bus": "PCIe",
+        "vramTotalGb": 4,
+        "metalSupport": "Metal 3"
+      }
+    ],
+    "thermal": {
+      "nsProcessInfoThermalState": 0,
+      "nsProcessInfoThermalStateMeaning": "0 = nominal (osascript -l JavaScript read)",
+      "pmsetThermNote": "No thermal warning level has been recorded; no performance warning level has been recorded",
+      "cpuSchedulerLimit": 100,
+      "cpuSpeedLimit": 100,
+      "cpuAvailableCpus": 12
+    },
+    "power": {
+      "source": "AC Power",
+      "batteryPercent": 100,
+      "batteryState": "charged"
+    },
+    "loadAverageAtProbe": [1.74, 1.81, 2.29],
+    "disk": {
+      "volume": "/System/Volumes/Data",
+      "totalKiB": 488245288,
+      "availableKiB": 293935540,
+      "availableBytes": 300989992960,
+      "availableGiB": 280.32,
+      "note": "single df -kP snapshot; external/APFS purgeable space not separately measured"
+    }
+  },
+  "runtimeInventory": {
+    "binariesOnSshPath": {
+      "ollama": "absent",
+      "llama-cli": "absent",
+      "llama-server": "absent",
+      "llama-cpp": "absent",
+      "llama": "absent",
+      "brew": "absent",
+      "docker": "absent",
+      "python3": "/usr/bin/python3 (3.9.6)",
+      "node": "absent from non-interactive ssh PATH (/usr/bin:/bin:/usr/sbin:/sbin); /usr/local/bin/node exists, v24.15.0"
+    },
+    "paths": {
+      "/Applications/Ollama.app": "absent",
+      "~/.ollama": "absent",
+      "~/.cache/llama.cpp": "absent",
+      "~/Library/Application Support/Ollama": "absent"
+    },
+    "pythonModulesFound": [],
+    "pythonModulesChecked": ["mlx", "llama_cpp", "torch", "transformers", "onnxruntime"],
+    "modelsOnDisk": "none found (~/.ollama absent)",
+    "installedLocalInferenceRuntime": false,
+    "installedLocalModels": []
+  },
+  "upstreamCompatibilityReview": {
+    "checkedAtUtc": "2026-12-25T19:10:00Z",
+    "ollamaMacOS": {
+      "source": "https://docs.ollama.com/macos",
+      "quotedRequirement": "MacOS Sonoma (v14) or newer; Apple M series (CPU and GPU support) or x86 (CPU only)",
+      "appliesToDeviceB": "macOS 26.5.2 is newer than 14 and the CPU is x86_64, so current docs describe CPU-only Ollama support; GPU acceleration is Apple-M-series only. This is documentation, not an installation or a benchmark on Device B."
+    },
+    "llamaCpp": {
+      "source": "https://github.com/ggml-org/llama.cpp/pull/34402",
+      "fact": "PR #34402 'release : remove macos-cpu x64 job' was merged 2026-12-11 (merge commit e43fe3ba5c48839c749b328a44ea35cd85ce93df). It removes the macOS x64 (Intel) CPU release artifact from the workflow and release notes; users can still build for Intel Macs from source.",
+      "appliesToDeviceB": "llama.cpp source builds remain possible (AVX2 supported), but a current prebuilt macOS x64 release artifact should not be assumed; no source build, package manager or compiler check beyond 'brew absent' was performed."
+    },
+    "notVerified": [
+      "No runtime was installed, built, downloaded or executed on Device B.",
+      "GPU offload through Metal on the AMD Radeon Pro 5300M / Intel UHD 630 was not tested; only CPU-only paths are considered plausible.",
+      "No model compatibility or quality was measured; no token/s numbers exist for Device B.",
+      "Network stability over a sustained window was not reassessed; only 3 successful SSH sessions at 23:07 GST.",
+      "CI queue state was not read in this hardware-only probe."
+    ]
+  },
+  "sizingAgainstSchedulerPolicy": {
+    "schedulerPolicyUsed": "LOCAL_AI_RECOMMENDED_DEVICE_POLICIES['device-b'] = { maxSlots: 1, memoryFloorBytes: 4 GiB, allowOnBattery: false }",
+    "snapshotAvailableBytes": 6497665024,
+    "availableAfterFourGiBFloorBytes": 2202697728,
+    "modelMemoryRule": "ceil(weightsBytes * (1 + min(0.25, contextTokens/131072*0.25)) * 1.1) + 4 GiB floor <= availableMemoryBytes",
+    "illustrativeFitsAtThisSnapshot": [
+      {
+        "class": "0.5B Q4_K_M (same footprint class as Device A's qwen2.5:0.5b, 397821319 bytes)",
+        "requiredBytesAt4096Context": 441022228,
+        "fitsWithFourGiBFloor": true
+      },
+      {
+        "class": "~1.0 GB weights, 4096 context",
+        "requiredBytesAt4096Context": 1108593750,
+        "fitsWithFourGiBFloor": true
+      },
+      {
+        "class": "~1.1 GB weights, 4096 context",
+        "requiredBytesAt4096Context": 1219453125,
+        "fitsWithFourGiBFloor": true
+      },
+      {
+        "class": "~2.0 GB weights (3B-class Q4), 4096 context",
+        "requiredBytesAt4096Context": 2217187500,
+        "fitsWithFourGiBFloor": false,
+        "note": "6.0649 GiB required vs 6.0514 GiB measured available -> 13.5 MiB short at this snapshot; would need more free memory"
+      }
+    ],
+    "candidateApproach": {
+      "recommended": "Wait. Once the founder's network test is finished and the CI queue is idle, evaluate an existing, approved CPU-only x86_64 runtime and a <=1.5B-class quantized model; use the adaptive scheduler (1 slot, 4 GiB floor, CI first) as the admission gate. Do not install anything as part of this task.",
+      "primaryPath": "llama.cpp x86_64 CPU-only (AVX2 build; source build if no older release artifact is acceptable) or an Ollama x86_64 CPU-only install if the owner approves installing it on Device B",
+      "notRecommended": "3B-class at the current 6.05 GiB available snapshot (borderline/does not fit with the 4 GiB floor); GPU offload claims; concurrent local inference (cap is 1)."
+    }
+  },
+  "qualificationState": {
+    "deviceBQualifiedForLocalAI": false,
+    "qualifiedModels": [],
+    "runtimeInstalled": false,
+    "reason": "no runtime and no models on Device B; upstream compatibility is documented only; CI priority and network stability still gate any attempt",
+    "reenableConditions": [
+      "founder network test finished and Device B SSH stays reachable over a sustained window",
+      "CI queue idle and CI priority respected by policy (scheduler returns defer_ci_priority while pending/running > 0)",
+      "owner-approved x86_64 CPU-only runtime installed by a separate authorized task (no downloads/installs here)",
+      "a <=1.5B-class model present locally and measured; qualification benchmarks run and recorded"
+    ]
+  },
+  "safetyAndProvenance": {
+    "noRemoteChanges": true,
+    "noDownloads": true,
+    "noCredentialsOrKeychain": true,
+    "noKiorlyAccess": true,
+    "noRouterChanges": true,
+    "note": "Only read-only SSH inventory for hardware/runtime facts. No file was created or modified on Device B. This report adds only new files under reports/evidence and docs/implementation."
+  }
+}

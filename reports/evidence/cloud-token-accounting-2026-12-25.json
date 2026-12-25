@@ -1,0 +1,421 @@
+{
+  "schema": "shall.cloudTokenAccounting.evidence.v1",
+  "dateLocal": "2026-12-25",
+  "timezone": "Asia/Dubai",
+  "capturedAtUtc": "2026-12-25T19:26:20.397256+00:00",
+  "task": "CLOUD-TOKEN-ACCOUNTING",
+  "tree": "tree-5b69afa374319480",
+  "worker": "w793-token-accounting",
+  "branch": "swarm/cloud-token-measurement",
+  "head": "40b35a3237d4591bddf0a23b06adc6fad9394417",
+  "evidenceLabels": [
+    "BUILT",
+    "VERIFIED_TEST",
+    "LOCAL_ONLY_NOT_MERGED"
+  ],
+  "verdict": {
+    "seventyFiveMillionReproduced": true,
+    "reproducedFrom": "DeepSeek Harness Turn usage badge for session a7d34f07... turn 581 (goal round)",
+    "reproducedFromShallControlCenterAppOrDb": false,
+    "appSideTokenRows": 0,
+    "answer": "75,040,553 totalTokens = 626,698 uncached input + 59,551 output + 74,354,304 cache-read input + 0 cache-write; formatted as 75M. NOT from Shall Control Center; no app token store has rows; app formats tokens as full integers, not M.",
+    "ifAppSide": null
+  },
+  "dshTurnUsage": {
+    "application": "DeepSeek Harness (macOS app bundle)",
+    "version": "0.3.0-rc.3",
+    "appAsarPath": "/Applications/DeepSeek Harness.app/Contents/Resources/app.asar",
+    "appAsarBytes": 246212512,
+    "appAsarSha256": "845de931bcd2376a3c0bd1116bedecddaefdb1803a9bce6f0cc632647b549640",
+    "codeByteOffsets": {
+      "formatTokens": 32152238,
+      "TurnUsagePanel": 32155782,
+      "englishLabels": 32054006,
+      "turnUsageFold": 32274091,
+      "normalizeUsage": 153606892
+    },
+    "sessionId": "session-a7d34f07-38e5-4c38-acc8-cba035174500",
+    "sessionFile": "/Users/shall/.dsh/sessions/--Users-shall-Documents-Peraonal-Work-DeepSeek--/session-a7d34f07-38e5-4c38-acc8-cba035174500/session.v4.jsonl.zstd",
+    "sessionFileBytes": 83803907,
+    "sessionFileMtimeUtc": "2026-12-25T19:23:51.840183+00:00",
+    "sessionFileSha256": "1d974b92eaaa62955ae4d274ecc6179f1f820326d8ccf8494da9b056b14ad823",
+    "turn": 581,
+    "turnOpenedBy": "goal_round prompt inserted by agent/inbox/spliced at 2026-12-25T17:41:37.974Z (turn/start at 17:41:37.976Z)",
+    "turnStartUtc": "2026-12-25T17:41:37.976000Z",
+    "turnEndUtc": "2026-12-25T19:04:53.718000Z",
+    "turnStartGst": "2026-12-25 21:41:37 GST",
+    "turnEndGst": "2026-12-25 23:04:53 GST",
+    "turnSteps": 112,
+    "assistantMessages": 112,
+    "uniqueMessageIds": 112,
+    "providerModelAll": [
+      {
+        "provider": "deepseek-account",
+        "model": "deepseek-flash",
+        "records": 112
+      }
+    ],
+    "rawUsageSums": {
+      "inputTokens": 626698,
+      "outputTokens": 59551,
+      "cacheReadTokens": 74354304,
+      "cacheWriteTokens": 0,
+      "totalTokens": 75040553
+    },
+    "sumCheckInputPlusOutputPlusCacheEqualsTotal": true,
+    "computedTotalTokens": 75040553,
+    "rendered": {
+      "scaledValue": 75,
+      "format": "75M",
+      "turnTriggerEn": "Usage 75M tok",
+      "panelTitleEn": "Turn usage",
+      "exactCountFormEn": "75,040,553 tok"
+    },
+    "sharesOfTotalPct": {
+      "uncachedInput": 0.8351,
+      "output": 0.0794,
+      "cacheRead": 99.0855,
+      "cacheWrite": 0.0,
+      "inputPlusOutputOnly": 0.9145
+    },
+    "turnEventCounts": {
+      "turn/start": 1,
+      "step/start": 112,
+      "assistant/message": 112,
+      "tool/call": 111,
+      "tool/result": 114,
+      "step/end": 112,
+      "compaction/start": 1,
+      "compaction/end": 1,
+      "system/message": 1,
+      "turn/end": 1
+    },
+    "reasoningTokens": {
+      "presentInRawUsage": false,
+      "usageKeysObservedInSession": [
+        "inputTokens",
+        "outputTokens",
+        "cacheReadTokens",
+        "cacheWriteTokens",
+        "totalTokens"
+      ],
+      "note": "assistant/message.data.usage has inputTokens, outputTokens, cacheReadTokens, cacheWriteTokens, totalTokens only. TurnUsagePanel renders reasoning only when usage.reasoningTokens !== undefined."
+    },
+    "included": [
+      "uncached input (inputTokens -> uncachedInputTokens)",
+      "output tokens (outputTokens, includes any reasoning the provider folds into output; not separable here)",
+      "cache read input tokens (cacheReadTokens)",
+      "cache write tokens (cacheWriteTokens = 0 for this turn)"
+    ],
+    "excluded": [
+      "child/subagent sessions (separate session files; not folded into this session turn usage)",
+      "compaction summary model call tokens",
+      "USD cost / invoice / price discounts / pricing",
+      "tokens of other turns in the same session"
+    ],
+    "compactionInsideTurn": {
+      "events": [
+        {
+          "at": "2026-12-25T19:03:49.719000+00:00",
+          "usage": {
+            "inputTokens": 365,
+            "outputTokens": 7512,
+            "cacheReadTokens": 592512,
+            "cacheWriteTokens": 0,
+            "totalTokens": 600389
+          }
+        }
+      ],
+      "includedInTurnUsagePanel": false,
+      "note": "deriveTurnTokenUsage only folds step/start -> assistant/message/assistant/attempt/retry attempts; compaction/summary events carry their own usage and are not part of the fold. If added: 75,640,942 -> 75.6M."
+    },
+    "sessionContext": {
+      "turns": 582,
+      "assistantUsageRecords": 10516,
+      "sumTokens": {
+        "inputTokens": 20467326,
+        "outputTokens": 6255159,
+        "cacheReadTokens": 5014925056,
+        "cacheWriteTokens": 0,
+        "totalTokens": 5041647541
+      },
+      "turnSharePct": 1.4884,
+      "snapshotNote": "Live session file; values may grow after capture."
+    },
+    "neighbouringTurnsTotalTokens": {
+      "580": 89376980,
+      "581": 75040553,
+      "582": 6666222
+    },
+    "dayScan": {
+      "workspaceSessionsDir": "/Users/shall/.dsh/sessions/--Users-shall-Documents-Peraonal-Work-DeepSeek--",
+      "sessionsModifiedOn2026_12_25_local": 93,
+      "sessionTurnPairsWithUsage": 723,
+      "turnsIn74Mto76MRange": [
+        {
+          "session": "session-a7d34f07-38e5-4c38-acc8-cba035174500",
+          "turn": 581,
+          "totalTokens": 75040553
+        }
+      ],
+      "sumTokens": {
+        "inputTokens": 38260487,
+        "outputTokens": 17356414,
+        "cacheReadTokens": 8383992448,
+        "cacheWriteTokens": 0,
+        "totalTokens": 8439609349
+      }
+    }
+  },
+  "shallApp": {
+    "surfaces": [
+      {
+        "id": "outcome-economics-tokens-line",
+        "file": "apps/local-runtime/src/v3-client.js",
+        "lines": "13955,13962-13964",
+        "api": "GET /api/v1/outcome-economics/analytics",
+        "apiFile": "apps/local-runtime/src/app.js:15841",
+        "serviceFile": "packages/shall-product/src/outcomeEconomics.js",
+        "serviceLines": "387-405",
+        "fields": [
+          "resource_usage.tokens_input",
+          "resource_usage.tokens_output"
+        ],
+        "formula": "sum(coalesce(tokens_input,0)) and sum(coalesce(tokens_output,0)); joins totalTokens = tokensInput + tokensOutput (outcomeEconomics.js:276); usage fetched with listUsage() ORDER BY recorded_at DESC, rowid DESC LIMIT 1000 (outcomeEconomics.js:149)",
+        "window": "from => recorded_at >= from; to => recorded_at <= to (inclusive); field recorded_at; no cutoff concept; no default window = project all-time",
+        "provenance": "manual vs captured source only; no measured/estimated token provenance; no cached/reasoning/device/status fields",
+        "currentDevDb": {
+          "rows": 0,
+          "tokensInput": 0,
+          "tokensOutput": 0,
+          "totalTokens": 0
+        }
+      },
+      {
+        "id": "outcome-economics-attribution-joins",
+        "file": "apps/local-runtime/src/v3-client.js",
+        "lines": "13916,13933",
+        "api": "GET /api/v1/outcome-economics/joins",
+        "serviceFile": "packages/shall-product/src/outcomeEconomics.js",
+        "serviceLines": "245-283,316-343",
+        "fields": [
+          "resource_usage.tokens_input",
+          "resource_usage.tokens_output"
+        ],
+        "formula": "per-group tokensInput + tokensOutput",
+        "currentDevDb": {
+          "rows": 0,
+          "totalTokens": 0
+        }
+      },
+      {
+        "id": "v7-budget-ledger-tokens-kpi",
+        "file": "apps/local-runtime/src/v3-client.js",
+        "lines": "18240 (renders), 18024 (formatter), 17990-17995 (integer formatter), 17837-17842 (token limit metrics)",
+        "api": "GET /api/v1/v7/budget",
+        "serviceFile": "packages/shall-product/src/budgetLedger.js",
+        "serviceLines": "541-546,577-605",
+        "stateKey": "v7.runtime.state.v1",
+        "fields": [
+          "usage[].tokens (budget usage entries, all kinds measured/estimated/included/unknown)"
+        ],
+        "formula": "aggregateUsage: totals.tokens += entry.tokens for every usage entry (budgetLedger.js:581-585); no cached/reasoning distinction; token provenance not separated",
+        "currentDevDb": {
+          "usageEntries": 0,
+          "limits": 0,
+          "reservations": 0,
+          "totalsTokens": 0
+        }
+      },
+      {
+        "id": "unified-spending-tokens",
+        "file": "packages/shall-product/src/spendingAuthority.js",
+        "serviceLines": "2308-2390",
+        "stateKey": "v7.spending.state.v1",
+        "currentDevDb": {
+          "statePresent": false
+        },
+        "note": "spendingRuntime.js:44 defines state key; no persisted state row in dev DB; no v3-client reference to /api/v1/v7/spending/* found"
+      },
+      {
+        "id": "watchdog-tokensUsed",
+        "file": "packages/shall-execute/src/runWatchdog.js",
+        "lines": "79,727-731,826",
+        "fields": [
+          "v7.runtime.state.v1 watchdog.runs[].tokensUsed (cumulative per run)"
+        ],
+        "formula": "run.tokensUsed = latest cumulative obs.tokensUsed; token_cap_exceeded when run.tokensUsed >= tokenCap (default 200000)",
+        "currentDevDb": {
+          "watchdogRuns": 0
+        }
+      },
+      {
+        "id": "context-quality-token-impact",
+        "file": "apps/local-runtime/src/contextQualityAdapter.js",
+        "lines": "152-158,425",
+        "serviceFile": "apps/local-runtime/src/contextQuality.js",
+        "currentDevDb": {
+          "contextNodes": 0
+        },
+        "note": "ceil(UTF-8 bytes/4) estimate; explicitly not a provider token count; persisted entries have no tokenEstimate; UI labels it \"approximation only\" (v3-client.js:19295)"
+      },
+      {
+        "id": "models-context-window",
+        "file": "SQL models.context_window",
+        "currentDevDb": {
+          "models": 4,
+          "nonNullContextWindow": 0
+        },
+        "note": "context window is capacity, not consumption"
+      }
+    ],
+    "absenceChecks": {
+      "usage_events_table": false,
+      "tables_with_usage_cost_spend_in_name": [
+        "cost_records",
+        "game_cost_events",
+        "goal_usage",
+        "resource_usage",
+        "spending_authorizations",
+        "spending_policies"
+      ],
+      "provider_token_fields_grep": {
+        "pattern": "prompt_tokens|completion_tokens|cached_tokens|reasoning_tokens|input_tokens|output_tokens|cache_read_input_tokens|cache_creation_input_tokens|total_tokens",
+        "scope": "apps/local-runtime/src, packages/*/src (js)",
+        "hits": 0
+      },
+      "cost_records_rows": 0,
+      "goal_usage_rows": 0,
+      "game_cost_events_rows": 0,
+      "outcome_events_rows": 0,
+      "prompt_runs_rows": 0,
+      "projects_rows": 0,
+      "compact_M_token_formatter_in_app": false,
+      "largest_tokenish_numeric_in_report_json": "none (max non-secret numeric found was workerTokenMaxAgeMs 2,592,000,000 not a token count)",
+      "search_75M_in_app_packages_docs_reports": "no token-related match (only unrelated hashes/byte sizes/durations)",
+      "numeric_db_scan_70M_to_80M": "only shall_account_sessions.token_hash false positive (597 hex-hash regex hits) - not a numeric token column",
+      "text_db_scan_for_token_usage_markers": 0
+    },
+    "db": {
+      "capturedAtUtc": "2026-12-25T19:26:00.815268+00:00",
+      "path": "/Users/shall/Library/Application Support/shall-control-center-dev/data/shall-control-center.db",
+      "openedWith": "sqlite URI mode=ro; single deferred read transaction",
+      "fileBytes": 10833920,
+      "fileMtimeUtc": "2026-12-25T19:03:07.452499+00:00",
+      "walBytes": 2846952,
+      "walMtimeUtc": "2026-12-25T19:25:52.135146+00:00",
+      "sha256MainFile": "7dbc0304b2b445e21c7ff5889a95c857f684b10a3f7588468453ce50baf4cb69",
+      "sha256WalFile": "ad00fcdf556f733bf1e2031cc6a4bcae7dc81656ae7ca8c7933b63181a5ad2f7",
+      "journalMode": "wal",
+      "tableRowCounts": {
+        "projects": 0,
+        "workspaces": 1,
+        "prompt_runs": 0,
+        "work_items": 0,
+        "stage_transitions": 0,
+        "resource_usage": 0,
+        "outcome_events": 0,
+        "cost_records": 0,
+        "goal_usage": 0,
+        "game_cost_events": 0,
+        "agent_assignments": 0,
+        "design_tokens": 0,
+        "context_nodes": 0,
+        "knowledge_records": 0,
+        "models": 4,
+        "workforce_settings": 18
+      },
+      "resourceUsageAggregate": {
+        "rows": 0,
+        "sumTokensInput": 0,
+        "sumTokensOutput": 0,
+        "rowsWithoutTokenCounts": 0,
+        "sumRetryCount": 0,
+        "rowsByCostClass": []
+      },
+      "v7RuntimeState": {
+        "key": "v7.runtime.state.v1",
+        "present": true,
+        "savedAt": "2026-12-25T19:03:08.751Z",
+        "budgetLedgerUsageEntries": 0,
+        "budgetLedgerLimits": 0,
+        "budgetLedgerReservations": 0,
+        "budgetLedgerTokensTotal": 0,
+        "watchdogRuns": 0,
+        "watchdogProviders": 0,
+        "watchdogEvents": 0
+      },
+      "v7SpendingStatePresent": false,
+      "usageEventsTablePresent": false,
+      "tablesWithUsageCostSpendInName": [
+        "cost_records",
+        "game_cost_events",
+        "goal_usage",
+        "resource_usage",
+        "spending_authorizations",
+        "spending_policies"
+      ],
+      "modelsRows": 4,
+      "modelsWithContextWindow": 0,
+      "tokenNamedColumns": [
+        "compute_nodes.worker_token_hash",
+        "compute_nodes.worker_token_issued_at",
+        "design_tokens.token_type",
+        "fencing_counters.next_token",
+        "invites.token_hash",
+        "pairing_tokens.token_hash",
+        "remote_sessions.token_hash",
+        "resource_usage.tokens_input",
+        "resource_usage.tokens_output",
+        "shall_account_migration_claims.proof_token_hash",
+        "shall_account_owner_proofs.token_hash",
+        "shall_account_sessions.token_hash",
+        "shall_offline_outbox.lease_token",
+        "task_leases.fencing_token"
+      ],
+      "note": "Live WAL database; the WAL grew while reads were taken. Every accounting table of interest had zero rows in all reads and in a single read transaction snapshot."
+    },
+    "productionProfileCorroboration": {
+      "note": "Read-only immutable check of ~/Library/Application Support/shall-control-center/data/shall-control-center.db (source profile DB); resource_usage rows 0, outcome_events rows 0, budgetLedger usage entries 0, watchdog runs 0. Corroboration only."
+    }
+  },
+  "module": {
+    "path": "packages/shall-product/src/tokenAccounting.js",
+    "testPath": "packages/shall-product/test/tokenAccounting.test.js",
+    "schema": "shall.tokenAccounting.v1",
+    "recordSchema": "shall.tokenAccounting.record.v1",
+    "conventions": {
+      "totalTokens": "reported input + reported output (or provider-reported total when no split); never includes cached/reasoning",
+      "expandedTotalTokens": "adds cachedInputTokens / cacheWriteInputTokens / reasoningTokens only when tokenSemantics says separately reported; null + doubleCountingRisks when relation unknown",
+      "provenance": [
+        "measured",
+        "estimated",
+        "unavailable"
+      ],
+      "perProviderSemanticsPresets": [
+        "openai",
+        "azure_openai",
+        "anthropic",
+        "google",
+        "deepseek"
+      ],
+      "successMetric": "tokensPerSuccessfulTask = measured totalTokens / distinct taskId with >=1 success===true record; null + insufficient_data when no successful task or no measured token count",
+      "unknownFields": "preserved under .extras; unrecognizedFieldCount"
+    },
+    "tests": {
+      "command": "node --test packages/shall-product/test/tokenAccounting.test.js",
+      "tests": 17,
+      "pass": 17,
+      "fail": 0
+    },
+    "noNetworkOrIO": true
+  },
+  "limitations": [
+    "Shall Control Center Dev DB has zero accounting rows (projects=0, prompt_runs=0, resource_usage=0, outcome_events=0) and was live (WAL) while read; numbers are a read-only snapshot.",
+    "75M is a DeepSeek Harness local session-log derivation from provider-reported per-request usage; it is not a provider invoice/billing statement and no USD pricing exists in the evidence.",
+    "DSH turn usage excludes subagent sessions and compaction summary usage; it includes cache-read tokens at full count (99.0855% of this turn) and therefore is not \"full-price tokens\".",
+    "No reasoningTokens field was recorded in this session; whether reasoning is inside outputTokens cannot be established from local evidence.",
+    "All app-side rows are 0 (N=0); no real-world app token accounting dataset exists to validate aggregation against.",
+    "The new module is fixture-tested only (17 deterministic tests); it is not wired into any API/UI (app.js/v3-client untouched by assignment) and not merged."
+  ]
+}

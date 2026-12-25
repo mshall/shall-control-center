@@ -1,0 +1,23 @@
+✔ request → approve → isApproved, fully audited (172.457748ms)
+✔ decisions are final; tampered payload invalidates the approval (158.286744ms)
+✔ expired approvals never authorize (158.776608ms)
+✔ list and sweepExpired (168.164821ms)
+✔ injected clock anchors request TTL, decide, decided_at and isApproved (not wall clock) (164.558424ms)
+✔ injected clock: decide expiry check, list and sweepExpired follow the same clock (348.94798ms)
+✔ injected clock accepts Date, epoch milliseconds and ISO-8601 string (529.103796ms)
+✔ omitted clock keeps real current-time defaults (198.790303ms)
+✔ invalid injected clocks fail clearly; request data cannot supply or override the clock (1664.148367ms)
+✔ defaults: $0 additional spend, paid fallback disabled (spec §42) (0.821132ms)
+✔ categories A and B are allowed by default; C–F wait at $0 budget (168.552086ms)
+✔ scoped authorization enables a paid category until expiry/revocation; estimate cap enforced (160.588494ms)
+✔ open-ended and non-positive authorizations are rejected (159.444314ms)
+✔ quota exhaustion: no paid fallback — task moves to waiting state with audit trail (spec §47) (169.391267ms)
+✔ cost records require source and actual/estimated distinction (never fabricated) (165.543172ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3678.522629

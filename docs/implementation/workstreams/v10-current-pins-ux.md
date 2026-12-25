@@ -1738,3 +1738,131 @@ allowlist edit excludes a test; fixture count grows by 3 real new test files.
 | legacy-brand guard | exit 0 · 4,033 findings all allowlisted · 503 entries |
 
 No residual failures. R01 regenerated once from this candidate. No push.
+
+## 45. Round 230 head 0137617d — w787–w795 app.js 16,498, global admission restore classification, allowlist BG-504..516
+
+Head 0137617d = 65f8d4a0 ancestry + w788 merge trains, w789 AI scheduler, w790 persistent
+daemon, w791 storage inventory/manager, w792 appjs audit, w793 token accounting, w787 CI gate
+wiring/stale heartbeat, w794 global admission wiring and w795 coder7b qualification. Final pins:
+- **app.js -> 16,498 lines / 1,027,413 bytes / `82e07076e2070be0238412e038e1d7bef44d97b1ec9de42cf6cb01b79f6f8c15`**
+  (was 16,407 / 1,021,695 / 61d58149…)
+- v3-client unchanged 35,363 / 2,973,343 / bcb37fbc…; v3-style unchanged 2,481 / 203,802 /
+  5b331da7…; Help source 624,421 / 0258c2a9… semantic d6a55877…; shell 199,742 / c6846d53….
+- app budget pins 16407→16498 and 16408→16499 across 35 modified test files (the 16,500-line
+  extraction caps stay valid and were not changed); app sha/bytes refreshed in 6 tests, then the
+  R05 w417/w434/w436/w480/w560/w570/w573 + HISTORICAL_PINS cascade via
+  `reconciledByW678Round230`; ledger `inputPinRefreshW678Round230` chain extended; build-observation
+  appJsBytes 1027413/appJsLines 16498 + w549/this test sha, graph digest and v146 domHooks.appJs
+  refreshed; w683 doc line pin →16498. UX and H08 pins were unaffected and re-verified.
+
+Round 230 added two new secret-like names in the w794 global-swarm admission schema:
+`global_swarm_admission_leases.fencing_token` and `global_swarm_admission_state.last_fencing_token`.
+The W581 restore hardening test failed closed `ERR_RESTORE_CREDENTIAL_COLUMN_UNHANDLED` for the
+first. These are monotonic fencing counters (same class as the already-classified
+`task_leases.fencing_token` / `fencing_counters.next_token`), not credentials, so they were added
+to `HARDENING_NON_CREDENTIAL_SECRET_LIKE_COLUMNS` in `isolatedRestoreService.js`; no credential
+scrub rule was removed. This is the only product-source edit in this pin refresh.
+
+Allowlist: at entry guard exit 1 with **55** unallowed findings across **13** new files (leader
+note said 54; actual was 55). All were technical/machine paths, dated historical evidence or
+stable dev data-directory identifiers; added reviewed exact-path entries **BG-504..BG-516**
+(12 historical-evidence = 2 docs + 10 reports, 1 migration script). Guard now exit
+0: 4,090 findings / 4,090 allowlisted / 0 unallowed / 516 entries / 0 unused/errors/expired.
+Allowlist policy tests updated: previous 9ec batch bounded to BG-486..503 and new contiguous
+BG-504..516 block checks added (22/22 pass). No test-path blanket entry was added; compatibility
+count remains 159.
+
+### Verification at 0137617d + pins (targeted, keychain-free)
+
+| Check | Result |
+|---|---:|
+| Broad `*validation*.test.js` | 638 tests · 615 pass · 0 fail · 23 skip |
+| `*independent*` + `*audit*` | 380 tests · 374 pass · 0 fail · 6 skip |
+| Help + H08 + H03 | 170 tests · 162 pass · 0 fail · 8 skip |
+| 0137617d-range changed tests (18 files) | 198 tests · 198 pass · 0 fail |
+| UX | 96 tests · 91 pass · 0 fail · 5 skip |
+| R05 | 108 tests · 105 pass · 0 fail · 3 skip |
+| R02 | 216 tests · 201 pass · 0 fail · 15 skip |
+| R03 | 34 tests · 34 pass · 0 fail |
+| pwr/stop-control/p012/a1-06 group | 204 tests · 187 pass · 0 fail · 17 skip |
+| allowlist policy tests | 22 tests · 22 pass |
+| legacy-brand guard | exit 0 · 4,090 findings all allowlisted · 516 entries |
+
+No residual failures. R01 regenerated once from this candidate. No push.
+
+## 46. Final round 230 head f5cc7598 — app.js 16,499, w799 crash recovery, w800 identity, w798 case fix
+
+Final round 230 head f5cc7598 = 7632f1dd ancestry + gated Device B commit 53fc1c32
+(ApprovalService clock fix + evidence), w799 crash recovery, w800 service XML/docs identity and
+w798 case-sensitive test fix. Actual final pins:
+- **app.js -> 16,499 lines / 1,027,618 bytes / `c7a4a39e429473d0830bdd1ce5b5adc041bc99d1510c92707b8a3378b2f6dabe`**
+  (was 16,498 / 1,027,413 / 82e07076…)
+- v3-client 35,363 / 2,973,343 / bcb37fbc…; v3-style 2,481 / 203,802 / 5b331da7…; Help
+  624,421 / 0258c2a9… semantic d6a55877…; shell 199,742 / c6846d53… — all unchanged.
+
+Refresh: app line pins 16498→16499 and tight budgets 16499→16500 across 35 test files (the older
+16,500-line extraction caps stay valid since 16499 < 16500); app bytes/sha refreshed; R05
+w417/w434/w436/w480/w560/w570/w573 + HISTORICAL_PINS via `reconciledByW678Round230Final`; ledger
+`inputPinRefreshW678Round230Final` chain extended; build-observation appJsBytes 1027618/appJsLines
+16499 + w549/this test sha, graph digest, v146 domHooks.appJs and w683 doc line pin →16499
+refreshed. No product source edit this round.
+
+Allowlist: at entry guard exit 1 with one unallowed finding —
+`reports/evidence/device-b-git-gate-2026-12-25/integration-result.json:8:61` recorded host repo
+path in replicaCommonDir. Added reviewed exact-path **BG-517** (historical-evidence; dated
+2026-12-25 local replica gate result). Guard now exit 0: 4,091 findings / 4,091 allowlisted /
+0 unallowed / 517 entries / 0 unused/errors/expired. Allowlist policy tests bounded previous
+BG-504..516 batch and added BG-517 assertions (24/24 pass).
+
+### Verification at f5cc7598 + pins (targeted, keychain-free)
+
+| Check | Result |
+|---|---:|
+| Broad `*validation*.test.js` | 638 tests · 615 pass · 0 fail · 23 skip |
+| `*independent*` + `*audit*` | 380 tests · 374 pass · 0 fail · 6 skip |
+| Help + H08 + H03 | 170 tests · 162 pass · 0 fail · 8 skip |
+| f5cc7598-range changed tests (5 files) | 66 tests · 66 pass · 0 fail |
+| UX | 96 tests · 91 pass · 0 fail · 5 skip |
+| R02 | 216 tests · 201 pass · 0 fail · 15 skip |
+| R03 | 34 tests · 34 pass · 0 fail |
+| pwr/stop-control/p012/a1-06 group | 204 tests · 187 pass · 0 fail · 17 skip |
+| allowlist policy tests | 24 tests · 24 pass |
+| legacy-brand guard | exit 0 · 4,091 findings all allowlisted · 517 entries |
+
+No residual failures. R01 regenerated once from this candidate. No push.
+
+## 47. L4 follow-up 6081f6ad — remove one app.js comment line; restore 16,498-line pins
+
+Lead L4 follow-up 6081f6ad removed one redundant `app.js` ApprovalService comment line (no
+behavior change): `wc -l` is now **16,498**; actual **1,027,482 bytes** /
+`7521aeda6fba82ddeab02e19978f352acad590159007bc2b65d2d131a286fc3f`.
+The strict `v7-p002-queue-goals-extraction` gate remains **appLines < 16500** (its helper counts
+the trailing newline, so lines(APP)=16499 < 16500 passes); it was not relaxed by this refresh.
+
+Restored all app line exact pins from 16499→16498 and the corresponding tight gates
+(16500→16499) across the affected test files; kept the pre-existing strict extraction gate and
+other original 16,500 caps untouched. Actual app bytes/sha updated to 1027482/7521aeda… across the
+pin tests. R05 w417/w434/w436/w480/w560/w570/w573 + HISTORICAL_PINS cascaded via
+`reconciledByW678Round230LineFix`; ledger `inputPinRefreshW678Round230LineFix` chain extended;
+build-observation appJsBytes 1027482/appJsLines 16498 + w549/this test sha, graph digest, v146
+domHooks.appJs and w683 doc line pin →16498 refreshed. Comments in the affected pin files were
+brought back to 16498; v3-client/v3-style/Help/shell/allowlist are unchanged. No product source
+edit this round.
+
+### Verification at 6081f6ad + pins (targeted, keychain-free)
+
+| Check | Result |
+|---|---:|
+| Broad `*validation*.test.js` | 638 tests · 615 pass · 0 fail · 23 skip |
+| `*independent*` + `*audit*` | 380 tests · 374 pass · 0 fail · 6 skip |
+| Help + H08 + H03 | 170 tests · 162 pass · 0 fail · 8 skip |
+| line-pin + lead-changed tests (42 files) | 434 tests · 434 pass · 0 fail |
+| `v7-p002-queue-goals-extraction` (strict <16500 gate) | 6 tests · 6 pass |
+| UX | 96 tests · 91 pass · 0 fail · 5 skip |
+| R02 | 216 tests · 201 pass · 0 fail · 15 skip |
+| R03 | 34 tests · 34 pass · 0 fail |
+| pwr/stop-control/p012/a1-06 group | 204 tests · 187 pass · 0 fail · 17 skip |
+| allowlist policy tests | 24 tests · 24 pass |
+| legacy-brand guard | exit 0 · 4,091 findings all allowlisted · 517 entries |
+
+No residual failures. R01 regenerated once from this candidate. No push.

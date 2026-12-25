@@ -1,0 +1,3 @@
+100644 blob afcee090a988e3b08c78b6608fddd87150a8f3c2	apps/local-runtime/src/app.js
+100644 blob 16253cec9ddb691823508fee66efe3a121c48b1f	packages/shall-policy/src/index.js
+100644 blob 5bd5e3e8eaa2080a856d268c052aad68f1a7bedf	packages/shall-policy/test/approvals.test.js

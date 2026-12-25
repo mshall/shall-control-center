@@ -138,19 +138,43 @@ export class PolicyEngine {
  * expired approvals never authorize anything.
  */
 export class ApprovalService {
-  constructor(db) {
+  /**
+   * @param db store handle
+   * @param {{ now?: () => Date | number | string }} [options] injectable clock.
+   *   `now` may return a Date, epoch milliseconds or an ISO-8601 string, and defaults
+   *   to the real current time. Only the constructor can set it: request/decide input
+   *   is never consulted for time.
+   */
+  constructor(db, { now: clock = () => new Date() } = {}) {
     if (!db) throw new Error('ApprovalService requires a store handle');
+    if (typeof clock !== 'function') throw new Error('ApprovalService requires a clock function via { now }');
     this.db = db;
+    this.clock = clock;
+  }
+
+  /** Current time from the injected clock as canonical ISO-8601 UTC. An invalid reading fails loudly. */
+  now() {
+    let reading;
+    try { reading = this.clock(); } catch (error) { throw new Error(`ApprovalService clock failed: ${error?.message ?? error}`); }
+    const ms = reading instanceof Date ? reading.getTime()
+      : typeof reading === 'number' ? reading
+        : typeof reading === 'string' ? Date.parse(reading) : NaN;
+    const at = new Date(ms);
+    if (!Number.isFinite(ms) || Number.isNaN(at.getTime())) {
+      throw new Error('ApprovalService clock must return a valid Date, epoch-millisecond number or ISO-8601 string');
+    }
+    return at.toISOString();
   }
 
   request({ kind, scope, scopeId, payload, requestedBy = null, ttlMs = 24 * 3600 * 1000 }) {
     const payloadJson = JSON.stringify(payload ?? {});
     const hash = createHash('sha256').update(payloadJson).digest('hex');
     const id = `ap_${randomBytes(8).toString('hex')}`;
+    const at = this.now();
     this.db.prepare(
       `INSERT INTO approvals (id, kind, scope, scope_id, payload_hash, requested_by, expires_at)
        VALUES (?,?,?,?,?,?,?)`
-    ).run(id, kind, scope, scopeId, hash, requestedBy, new Date(Date.now() + ttlMs).toISOString());
+    ).run(id, kind, scope, scopeId, hash, requestedBy, new Date(Date.parse(at) + ttlMs).toISOString());
     this.#audit('approval.requested', { id, kind, scope, scopeId, payloadHash: hash });
     return { id, payloadHash: hash };
   }
@@ -160,7 +184,8 @@ export class ApprovalService {
     const row = this.db.prepare('SELECT * FROM approvals WHERE id = ?').get(id);
     if (!row) throw new Error(`approval not found: ${id}`);
     if (row.status !== 'pending') throw new Error(`approval ${id} is ${row.status} — decisions are final`);
-    if (row.expires_at <= now()) {
+    const at = this.now();
+    if (row.expires_at <= at) {
       this.db.prepare("UPDATE approvals SET status = 'expired' WHERE id = ?").run(id);
       throw new Error(`approval ${id} has expired`);
     }
@@ -174,32 +199,37 @@ export class ApprovalService {
       }
     }
     this.db.prepare('UPDATE approvals SET status = ?, decided_by = ?, decided_at = ? WHERE id = ?')
-      .run(decision, decidedBy, now(), id);
+      .run(decision, decidedBy, at, id);
     this.#audit(`approval.${decision}`, { id, decidedBy });
     return { id, status: decision };
   }
 
   /** Is there a live, approved approval for this action? Expired rows are swept lazily. */
   isApproved({ kind, scope, scopeId, payloadHash }) {
-    this.sweepExpired();
+    const at = this.now();
+    this.#sweepExpiredAt(at);
     const row = this.db.prepare(
       `SELECT id FROM approvals
        WHERE kind = ? AND scope = ? AND scope_id = ? AND payload_hash = ?
          AND status = 'approved' AND expires_at > ?
        ORDER BY decided_at DESC LIMIT 1`
-    ).get(kind, scope, scopeId, payloadHash, now());
+    ).get(kind, scope, scopeId, payloadHash, at);
     return row ? row.id : null;
   }
 
   list({ status = null } = {}) {
-    this.sweepExpired();
+    this.#sweepExpiredAt(this.now());
     return status
       ? this.db.prepare('SELECT * FROM approvals WHERE status = ? ORDER BY expires_at DESC').all(status)
       : this.db.prepare('SELECT * FROM approvals ORDER BY expires_at DESC').all();
   }
 
   sweepExpired() {
-    this.db.prepare("UPDATE approvals SET status = 'expired' WHERE status = 'pending' AND expires_at <= ?").run(now());
+    this.#sweepExpiredAt(this.now());
+  }
+
+  #sweepExpiredAt(at) {
+    this.db.prepare("UPDATE approvals SET status = 'expired' WHERE status = 'pending' AND expires_at <= ?").run(at);
   }
 
   #audit(action, payload) {
