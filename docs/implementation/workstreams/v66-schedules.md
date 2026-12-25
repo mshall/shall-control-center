@@ -161,22 +161,39 @@ ticks, and keeps history readable.
 All successful responses are JSON; validation errors are `{error, code, details}` with the
 appropriate 400/404/409 status.
 
-**Authorization (unchanged w58 model, fail closed):**
+**Authorization (w58 membership + schedule-owner-only mutations, fail closed):**
 
 - The route gate calls `PrincipalAuthorizationService` — no new resource type:
   list/create/preview authorize the explicit workspace / project in the query or body
   (`write` for create, `read` for preview/list). By-id routes load the persisted schedule
   row and authorize its project when project-bound, otherwise its workspace (`read` for
-  GET, `write` for update/pause/resume/skip, `delete` for DELETE / delete). Body
-  `actorId`, `ownerUserId`, `tenantId` are ignored; ownership comes from the session.
+  GET, `write` for update/pause/resume/skip, `delete` for DELETE / delete). A readable
+  member without the route's write/delete action gets the fixed `403 schedules/owner-only`
+  (not `authz/forbidden`). Body `actorId`, `ownerUserId`, `tenantId` are ignored;
+  ownership comes from the session.
+- **W745 F6**: every by-id mutation is schedule-owner-only. `ScheduleService.update`,
+  `pause`, `resume`, `skip` and `delete` call `#requireOwner` after `#accessible`: the
+  actor must be a member AND `owner_user_id === actorId` (same identity rule as
+  `runNow` / `requestRunNowApproval`). Any other member (observer, engineer project
+  writer, org admin, even the instance owner for someone else's schedule) gets
+  `403 schedules/owner-only`; a non-member keeps `404`. The owner check runs before
+  the deleted/revision checks and no column, occurrence, event or approval changes on
+  refusal. Reads (`get`, `list`, `history`, `delivery`) remain membership-scoped;
+  create still requires project/workspace `write` and the creator becomes the owner.
+  This means a non-owner writer can no longer PATCH `actionSafety`/`instructions` or
+  bump `revision` to invalidate owner approvals. Regression:
+  `apps/local-runtime/test/v10-w745-schedule-owner-authz.test.js`.
 - `ScheduleService` re-checks DB membership for the workspace (legacy `org_members` or
   normalized `shall_account_memberships`, same as `GoalService`). A missing/foreign row
   is `404` (no existence oracle). Explicit workspace/project shares are honored through
   the existing default-off `goalSharedActorAccess` adapter, never by adding membership.
 - Auth-mode proof in tests: signed-out → `401 auth/not-signed-in`; owner → 200/201;
   observer (`org_members` role `observer`, same org) → read 200, every create/update/
-  pause/resume/skip/delete `403`; cross-tenant account → list empty, direct schedule
-  guesses `404`, foreign workspace query/create `404`, owner row unchanged.
+  pause/resume/skip/delete `403` (`schedules/owner-only` for by-id mutations); an
+  engineer project writer can read but its PATCH `actionSafety`/update gets
+  `403 schedules/owner-only` with revision/actionSafety unchanged; cross-tenant
+  account → list empty, direct schedule guesses `404`, foreign workspace query/create
+  `404`, owner row unchanged.
 - With auth unconfigured, legacy bootstrap-owner behaviour is preserved.
 
 ## Integration contract (no external writes in this slice)

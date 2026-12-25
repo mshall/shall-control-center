@@ -781,6 +781,21 @@ export class ScheduleService {
   }
 
   /**
+   * Mutation access: only the persisted schedule owner may change a schedule
+   * (same actor identity rule as runNow/requestRunNowApproval:
+   * owner_user_id === actorId). Membership is still required first so a
+   * non-member keeps the indistinct 404; every other member (observer,
+   * engineer project writer, admin) gets the fixed 403 schedules/owner-only.
+   */
+  #requireOwner(scheduleRow, actorId, action) {
+    const membership = this.#accessible(scheduleRow, actorId);
+    if (scheduleRow.owner_user_id !== actorId) {
+      fail('schedules/owner-only', `only the schedule owner may ${action}`, 403, { scheduleId: scheduleRow.id });
+    }
+    return membership;
+  }
+
+  /**
    * Conservative stop-control barrier projection for a manual admission. It
    * mirrors the global/project/workspace rows the delivery projection reports
    * and additionally fails closed for an account-scoped gate that could cover
@@ -1159,7 +1174,7 @@ export class ScheduleService {
     if (!isRecord(input)) fail('schedules/invalid-input', 'update input must be an object');
     const actorId = idField(input.actorId, 'actorId');
     const row = this.#requireSchedule(input.scheduleId);
-    this.#accessible(row, actorId);
+    this.#requireOwner(row, actorId, 'update a schedule');
     if (row.deleted_at) fail('schedules/deleted', 'a deleted schedule cannot be updated', 409, { scheduleId: row.id });
     this.#checkExpectedRevision(row, input.expectedRevision);
     const nowMs = this.#clockMs();
@@ -1232,7 +1247,7 @@ export class ScheduleService {
   pause(input = {}) {
     const actorId = idField(input.actorId, 'actorId');
     const row = this.#requireSchedule(input.scheduleId);
-    this.#accessible(row, actorId);
+    this.#requireOwner(row, actorId, 'pause a schedule');
     if (row.deleted_at) fail('schedules/deleted', 'a deleted schedule cannot be paused', 409, { scheduleId: row.id });
     this.#checkExpectedRevision(row, input.expectedRevision);
     const reason = input.reason === undefined || input.reason === null ? null : textField(input.reason, 'reason', { max: 500 });
@@ -1253,7 +1268,7 @@ export class ScheduleService {
   resume(input = {}) {
     const actorId = idField(input.actorId, 'actorId');
     const row = this.#requireSchedule(input.scheduleId);
-    this.#accessible(row, actorId);
+    this.#requireOwner(row, actorId, 'resume a schedule');
     if (row.deleted_at) fail('schedules/deleted', 'a deleted schedule cannot be resumed', 409, { scheduleId: row.id });
     this.#checkExpectedRevision(row, input.expectedRevision);
     const nowMs = this.#clockMs();
@@ -1285,7 +1300,7 @@ export class ScheduleService {
   skip(input = {}) {
     const actorId = idField(input.actorId, 'actorId');
     const row = this.#requireSchedule(input.scheduleId);
-    this.#accessible(row, actorId);
+    this.#requireOwner(row, actorId, 'skip an occurrence of a schedule');
     if (row.deleted_at) fail('schedules/deleted', 'a deleted schedule cannot skip an occurrence', 409, { scheduleId: row.id });
     this.#checkExpectedRevision(row, input.expectedRevision);
     const occurrenceId = idField(input.occurrenceId, 'occurrenceId', { max: 200 });
@@ -1322,7 +1337,7 @@ export class ScheduleService {
   delete(input = {}) {
     const actorId = idField(input.actorId, 'actorId');
     const row = this.#requireSchedule(input.scheduleId);
-    this.#accessible(row, actorId);
+    this.#requireOwner(row, actorId, 'delete a schedule');
     this.#checkExpectedRevision(row, input.expectedRevision);
     const nowMs = this.#clockMs();
     if (row.deleted_at) return this.#view(row, nowMs); // idempotent

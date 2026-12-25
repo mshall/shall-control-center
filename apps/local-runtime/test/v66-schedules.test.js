@@ -953,6 +953,9 @@ test('V6.6 schedules API: signed-out 401, owner w58 scopes, observer read-only, 
       ]) {
         const res = await api(ctx.runtime, path, { method, cookie: observerCookie, body });
         assert.equal(res.status, 403, `observer ${method} ${path}: ${JSON.stringify(res.body)}`);
+        if (path.startsWith(`/api/v1/schedules/${schedule.id}`)) {
+          assert.equal(res.body.code, 'schedules/owner-only', `observer ${method} ${path} owner-only code`);
+        }
       }
 
       // Cross-tenant principal: list is empty; every direct id guess is 404 and
