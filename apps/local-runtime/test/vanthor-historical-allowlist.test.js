@@ -73,10 +73,25 @@ test('the original historical-evidence block is sorted by path with contiguous i
 });
 
 test('historical-evidence additions beyond the original block are dated implementation records', () => {
-  const appended = historical.filter((entry) => Number(entry.id.split('-')[1]) >= 201);
+  const appended = historical.filter((entry) => {
+    const n = Number(entry.id.split('-')[1]);
+    return n >= 201 && n <= 466;
+  });
   assert.equal(appended.length, 26);
   for (const entry of appended) {
     assert.ok(entry.path.startsWith('docs/implementation/'), entry.id);
+    assert.equal(entry.category, 'historical-evidence', entry.id);
+  }
+});
+
+test('the follow-up historical-evidence block covers only dated docs and reports records from 2026-12-25', () => {
+  const followUp = historical.filter((entry) => Number(entry.id.split('-')[1]) >= 467);
+  assert.equal(followUp.length, 8);
+  for (const entry of followUp) {
+    assert.ok(
+      entry.path.startsWith('docs/implementation/') || entry.path.startsWith('reports/'),
+      entry.id,
+    );
     assert.equal(entry.category, 'historical-evidence', entry.id);
   }
 });
