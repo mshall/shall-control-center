@@ -983,7 +983,6 @@ export function createApp({
   };
   const identity = new IdentityService(db);
   const policy = new PolicyEngine(db);
-  // Inject createApp's deterministic clock (v7Now) so approval TTL/decisions do not depend on wall time; no v7Now keeps real Date.now.
   const approvals = new ApprovalService(db, { now: () => (typeof v7Now === 'function' ? v7Now() : Date.now()) });
   const knowledge = new KnowledgeService(db);
   const workflow = new WorkflowService(db);
