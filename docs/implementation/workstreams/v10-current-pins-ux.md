@@ -853,3 +853,40 @@ doc commit.
 | local pipeline + workflow + ledger + r01 | 59 tests · 58 pass · 0 fail · 1 skip (after R01 refresh) |
 
 No residual failures. No push.
+
+## 23. w728 B2 provider updates plan endpoint app.js pin refresh at feb19a84
+
+Head feb19a84 = main 06a80491 + w728 B2 read-only provider-updates-plan endpoint (new
+providerUpdatesPlan.js + v7RoutingTeamRuntime.js, app.js +1 line). Current pins:
+- **app.js -> 16,372 lines / 1,010,177 bytes / `a54f6ce8a5d8f4a7e66d3bb7c3d93f3ee2884251aef1e449ace21dd31f447d07`**
+  (was 16,371 / 1,010,062 / a2777ee7…)
+- v3-client 33,954 / 2,881,098 / 0c1c2b89…, Help 622,215 / cf0573be… semantic 4a83f0ee…,
+  H08 unchanged. New v7-routing-updates-plan test passes 5/5.
+
+Refresh: app line pins 16371→16372, budgets 16372→16373, bytes 1010062→1010177, sha
+a2777ee7→a54f6ce8 across 30 test files. R05 w417/w434/w436/w480/w560/w570/w573 fingerprints and
+changed afters re-pinned (`reconciledByW678B2UpdatesPlan`); HISTORICAL_PINS updated (w417
+88adef2c…, w436 609f694c…, w560 56a0b5f2…, w434 quota 12a1aa8a…). Ledger accuracy audit
+`inputPinRefreshW678B2UpdatesPlan` (3/11 inputs) + validation chain extended; newFilesSha256
+updated. build-observation underTest appJsSha256/appJsBytes/appJsLines 16372/w549TestSha256/
+thisValidationTestSha256 and graph evidence app digest refreshed with `reconciledByW678B2UpdatesPlan`;
+v146 domHooks.appJs → 16372 / 1010177 / a54f6ce8. R02 w683 doc line pin 16371→16372. R01
+regenerated once after this doc commit.
+
+### Verification at feb19a84 + pins (targeted, keychain-free)
+
+| Check | Result |
+|---|---:|
+| Broad `*validation*.test.js` | 638 tests · 615 pass · 0 fail · 23 skip |
+| `*independent*` + `*audit*` | 380 tests · 374 pass · 0 fail · 6 skip |
+| Help + H08 | 143 tests · 135 pass · 0 fail · 8 skip |
+| QA01 | 91 tests · 91 pass · 0 fail |
+| UX | 96 tests · 91 pass · 0 fail · 5 skip |
+| R05 | 108 tests · 105 pass · 0 fail · 3 skip |
+| R02 | 216 tests · 201 pass · 0 fail · 15 skip |
+| R03 | 34 tests · 34 pass · 0 fail |
+| pwr/stop-control/p012/a1-06 group | 204 tests · 187 pass · 0 fail · 17 skip |
+| new v7-routing-updates-plan test | 5 tests · 5 pass · 0 fail |
+| local pipeline + workflow + ledger + r01 | 59 tests · 58 pass · 0 fail · 1 skip (after R01 refresh) |
+
+No residual failures. No push.

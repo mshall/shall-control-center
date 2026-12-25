@@ -538,11 +538,11 @@ test('W461 HTTP outbox: other statuses stay unchanged (401/400/404/200/409), and
 // ===========================================================================
 // T4 — wiring budget + pure terminal mapping contract.
 // ===========================================================================
-test('W461 wiring contract: app.js stays under the 16372-line gate and awaits enqueueWithDiskPressureRetry; terminal mapping is 507 storage/full with whitelisted exact retry facts and never copies raw SQLite/stack/path data', () => {
+test('W461 wiring contract: app.js stays under the 16373-line gate and awaits enqueueWithDiskPressureRetry; terminal mapping is 507 storage/full with whitelisted exact retry facts and never copies raw SQLite/stack/path data', () => {
   const appSource = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
   const appLines = appSource.split('\n').length - 1;
-  assert.ok(appLines < 16372, `app.js line budget: ${appLines} < 16372`);
-  assert.equal(appLines, 16371, 'the outbox route change must not grow app.js past its base line count');
+  assert.ok(appLines < 16373, `app.js line budget: ${appLines} < 16373`);
+  assert.equal(appLines, 16372, 'the outbox route change must not grow app.js past its base line count');
   assert.equal((appSource.match(/await service\.enqueueWithDiskPressureRetry\(\{/g) ?? []).length, 1,
     'the HTTP POST /api/v1/outbox route must await the bounded retry seam exactly once');
   assert.equal(appSource.includes('service.enqueue({'), false, 'the synchronous enqueue call must be gone from the HTTP route');

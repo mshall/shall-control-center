@@ -26,7 +26,7 @@
 //   - the schedule route keeps the local trust fence (host/origin/cross-site),
 //     rejects self-asserted identity headers, honours the static API token, and
 //     is still behind the configured-auth session gate (401 unsigned);
-//   - app.js stays at its 16371-line pin and the worker docs still state
+//   - app.js stays at its 16372-line pin and the worker docs still state
 //     W581-F4 is NOT closed (the ledger's W581-F4 row stays OPEN).
 
 import test from 'node:test';
@@ -537,7 +537,7 @@ test('AUDIT R02-W683-F1: with auth configured the schedule mutation stays behind
 
 test('AUDIT R02-W683-F1: docs match audited facts, app.js pin holds, restoreDrill unchanged, and W581-F4 remains OPEN', () => {
   const appSource = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
-  assert.equal(appSource.split('\n').length - 1, 16371, 'app.js line count pin is unchanged');
+  assert.equal(appSource.split('\n').length - 1, 16372, 'app.js line count pin is unchanged');
   assert.match(appSource, /const proactiveScheduleInitiallyEnabled = Boolean\(savedProactiveSchedule\?\.enabled\);/);
   assert.doesNotMatch(appSource, /proactiveScheduleInitiallyEnabled = savedProactiveSchedule\s*\n?\s*\?/,
     'the old saved-row ? enabled : interval>0 fallback is gone');
@@ -567,7 +567,7 @@ test('AUDIT R02-W683-F1: docs match audited facts, app.js pin holds, restoreDril
   assert.match(w683Doc, /Boolean\(savedProactiveSchedule\?\.enabled\)/);
   assert.match(w683Doc, /Deliberate behaviour change/);
   assert.match(w683Doc, /fresh\/existing profiles with no `proactive_scan_settings` row/);
-  assert.match(w683Doc, /16371/);
+  assert.match(w683Doc, /16372/);
 
   const remainingDoc = readFileSync(new URL('workstreams/v10-r02-w581-f4-remaining.md', docsRoot), 'utf8');
   assert.match(remainingDoc, /W581-F4 is still NOT closed/);
