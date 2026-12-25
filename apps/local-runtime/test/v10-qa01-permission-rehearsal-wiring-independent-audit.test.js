@@ -2083,7 +2083,7 @@ function collectSourceFiles(dir) {
   return out;
 }
 
-test('W650/W652/W678VanthorWave2 static contract + current pin: strict 8-key allowlist, scanner reuse, five-core gate, SELECT-only, no request fields, no producer; v3-client 33954/2973482/0c1c2b89…', () => {
+test('W650/W652/W678VanthorWave2 static contract + current pin: strict 8-key allowlist, scanner reuse, five-core gate, SELECT-only, no request fields, no producer; v3-client 33954/2973343/0c1c2b89…', () => {
   assert.deepEqual([...V7_QUALIFICATION_PERMISSION_REHEARSAL_INPUT_KEYS], [
     'schema', 'version', 'plan', 'observations', 'negativeControls', 'liveTests', 'liveAuthorizations', 'digest',
   ]);
@@ -2175,8 +2175,8 @@ test('W650/W652/W678VanthorWave2 static contract + current pin: strict 8-key all
   const v3Buffer = readFileSync(join(HERE, '../src/v3-client.js'));
   const v3Sha = createHash('sha256').update(v3Buffer).digest('hex');
   const v3 = v3Buffer.toString('utf8');
-  assert.equal(v3Sha, '7e6430b4f5cb7eda86e4155db3d7a1c9958e6a6f3ebdc26fa5afc705b19e051a');
-  assert.equal(v3Buffer.length, 2973482);
+  assert.equal(v3Sha, 'bcb37fbc7b7eabfedffbaca06c6363c639df8f42dcc186537f9e50e1e1c0510f');
+  assert.equal(v3Buffer.length, 2973343);
   assert.equal((v3.match(/\n/g) ?? []).length, 35363);
   assert.ok(v3.includes("const V7_QE_WIRED_CORE_IDS = ['evidenceGate', 'ownerReadinessReport', 'verificationDossier', 'permissionRehearsal', 'faultLab'];"));
   assert.ok(v3.includes('permissionRehearsal over the persisted v7.qualification.permissionRehearsal.v1 bundle'));
@@ -2490,16 +2490,30 @@ test('W650/W652/W678VanthorWave2 static contract + current pin: strict 8-key all
   assert.equal(w766SteerUiFixes.baseCommit, '2b51c6ff0bd3e966e1f7b26c6c5ff4aaf5fddfea');
   assert.deepEqual(w766SteerUiFixes.changedPins, ['v3ClientSha256']);
   assert.equal(w766SteerUiFixes.v3Client.beforeSha256, w678Steer.v3Client.afterSha256);
-  assert.equal(w766SteerUiFixes.v3Client.afterSha256, v3Sha);
-  assert.equal(w766SteerUiFixes.v3Client.afterSha256, pin.pinnedInputs.v3ClientSha256);
+  assert.equal(w766SteerUiFixes.v3Client.afterSha256, '7e6430b4f5cb7eda86e4155db3d7a1c9958e6a6f3ebdc26fa5afc705b19e051a');
   assert.equal(w766SteerUiFixes.v3Client.beforeBytes, w678Steer.v3Client.bytes);
   assert.equal(w766SteerUiFixes.v3Client.bytes, 2973482);
-  assert.equal(w766SteerUiFixes.v3Client.bytes, v3Buffer.length);
   assert.equal(w766SteerUiFixes.v3Client.lines, 35363);
   assert.equal(w766SteerUiFixes.v3Client.lines, (v3.match(/\n/g) ?? []).length);
   assert.equal(w766SteerUiFixes.v3Style.afterSha256, 'b4a40f9859bde3ca24c2e94cb613a937a368186199bf25f87878c0dc8d4a466c');
   assert.equal(w766SteerUiFixes.v3Style.bytes, 205083);
   assert.equal(w766SteerUiFixes.noUiHookChanges, false);
+  // MASTER DIRECTIVE 3b39769a: w772 marketplace authz removed the free
+  // Validate button in v3-client plus w773/w775 P0 fixes. W766 stays historical.
+  const w772W775P0Fixes = pin.pinRefreshW678W772W775P0Fixes;
+  assert.equal(w772W775P0Fixes.by, 'w678-current-pins-w772-w775-p0-fixes');
+  assert.equal(w772W775P0Fixes.task, 'CURRENT-PINS-UX');
+  assert.equal(w772W775P0Fixes.baseCommit, '3b39769a1487b3f8dc07bb4d5ba8bea757fcaaf3');
+  assert.deepEqual(w772W775P0Fixes.changedPins, ['v3ClientSha256']);
+  assert.equal(w772W775P0Fixes.v3Client.beforeSha256, w766SteerUiFixes.v3Client.afterSha256);
+  assert.equal(w772W775P0Fixes.v3Client.afterSha256, v3Sha);
+  assert.equal(w772W775P0Fixes.v3Client.afterSha256, pin.pinnedInputs.v3ClientSha256);
+  assert.equal(w772W775P0Fixes.v3Client.beforeBytes, w766SteerUiFixes.v3Client.bytes);
+  assert.equal(w772W775P0Fixes.v3Client.bytes, 2973343);
+  assert.equal(w772W775P0Fixes.v3Client.bytes, v3Buffer.length);
+  assert.equal(w772W775P0Fixes.v3Client.lines, 35363);
+  assert.equal(w772W775P0Fixes.v3Client.lines, (v3.match(/\n/g) ?? []).length);
+  assert.equal(w772W775P0Fixes.noUiHookChanges, false);
   assert.equal(w678Wave2.v3Client.beforeLines, 33954);
   assert.equal(w678Wave2.v3Client.lines, 33954);
   assert.equal(w678Wave2.v3Client.lines, 33954);
