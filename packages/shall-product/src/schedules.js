@@ -944,6 +944,12 @@ export class ScheduleService {
   #insertOccurrenceIfMissing(scheduleId, slot, nowIso) {
     const existing = this.db.prepare('SELECT id, status FROM schedule_occurrences WHERE id = ?').get(slot.occurrenceId);
     if (existing) return existing;
+    // UNIQUE(schedule_id, nominal_at) is shared with manual run-now rows (id in
+    // the `occ_now_` namespace). A legacy/fallback collision must never throw
+    // and wedge tick(): adopt the row that already owns this grid instant.
+    const atInstant = this.db.prepare('SELECT id, status FROM schedule_occurrences WHERE schedule_id = ? AND nominal_at = ?')
+      .get(scheduleId, slot.nominalAt);
+    if (atInstant) return atInstant;
     this.db.prepare(`INSERT INTO schedule_occurrences
         (id, schedule_id, nominal_at, scheduled_for, status, catch_up, created_at, updated_at, completed_at)
         VALUES (?, ?, ?, ?, 'pending', 0, ?, ?, NULL)`)
@@ -1514,72 +1520,98 @@ export class ScheduleService {
       const summary = {
         now: nowIso, schedules: 0, scanned: 0, due: 0, queued: 0, missed: 0, expired: 0,
         skippedOverlap: 0, superseded: 0, catchUps: 0, runsQueued: 0, truncated: 0,
+        failed: 0, failures: [],
       };
       const schedules = this.db.prepare(`SELECT * FROM schedules
         WHERE deleted_at IS NULL AND state = 'active' ORDER BY updated_at ASC, id ASC`).all();
       summary.schedules = schedules.length;
       for (const schedule of schedules) {
-        const parsed = this.#parsed(schedule);
-        const startsAtMs = Date.parse(schedule.starts_at);
-        const expiresAtMs = schedule.expires_at ? Date.parse(schedule.expires_at) : null;
-        // Manual run-now occurrences use synthetic nominal instants and must not
-        // move the recurrence-grid scan watermark (id NOT GLOB excludes only the
-        // `occ_now_...` admission namespace; grid ids are `occ_<hex32>`).
-        const last = this.db.prepare(`SELECT MAX(nominal_at) AS max_nominal FROM schedule_occurrences
-          WHERE schedule_id = ? AND id NOT GLOB 'occ_now_*'`).get(schedule.id);
-        const scanFromMs = last?.max_nominal ? Date.parse(last.max_nominal) : startsAtMs;
-        // Find any not-yet-ledgered occurrences with nominal <= now (a long sleep
-        // can pass more than the 3 pre-materialized pending occurrences).
-        const scan = enumerateOccurrenceSlots({
-          timeZone: schedule.timezone, recurrence: parsed.recurrence, startsAtMs, expiresAtMs,
-          quietHours: parsed.quietHours, notBeforeMs: scanFromMs, nominalMaxMs: nowMs,
-          count: SCHEDULE_MAX_MISSED_SCAN, scheduleId: schedule.id,
-        });
-        if (scan.truncated) {
-          summary.truncated += 1;
-          this.#event(schedule, 'scan_truncated', { limit: SCHEDULE_MAX_MISSED_SCAN }, null, null, null, nowIso);
-        }
-        for (const slot of scan.slots) {
-          this.#insertOccurrenceIfMissing(schedule.id, slot, nowIso);
-          summary.scanned += 1;
-        }
-        const dueRows = this.db.prepare(`SELECT * FROM schedule_occurrences
-          WHERE schedule_id = ? AND status = 'pending' AND scheduled_for <= ?
-          ORDER BY scheduled_for ASC, nominal_at ASC`).all(schedule.id, nowIso);
-        summary.due += dueRows.length;
-        const expiredNow = expiresAtMs != null && nowMs >= expiresAtMs;
-        const lateCutoff = nowMs - this.lateGraceMs;
-        const missedRows = [];
-        const onTimeRows = [];
-        for (const occurrence of dueRows) {
-          const scheduledMs = Date.parse(occurrence.scheduled_for);
-          if (expiredNow || (expiresAtMs != null && (scheduledMs >= expiresAtMs || Date.parse(occurrence.nominal_at) >= expiresAtMs))) {
-            this.#markExpired(schedule, occurrence, nowIso, summary);
-            continue;
+        const counters = { ...summary, failures: summary.failures.length };
+        this.db.exec('SAVEPOINT schedule_tick');
+        try {
+          this.#tickSchedule(schedule, nowMs, nowIso, summary);
+          this.db.exec('RELEASE SAVEPOINT schedule_tick');
+        } catch (error) {
+          try {
+            this.db.exec('ROLLBACK TO SAVEPOINT schedule_tick');
+            this.db.exec('RELEASE SAVEPOINT schedule_tick');
+          } catch { throw error; }
+          // Restore the counters this schedule partially advanced before it
+          // failed, then record the failure and keep ticking the remaining
+          // schedules. One bad schedule must not wedge the whole queue.
+          for (const key of Object.keys(summary)) {
+            if (key !== 'now' && key !== 'failures') summary[key] = counters[key];
           }
-          if (scheduledMs < lateCutoff) missedRows.push(occurrence);
-          else onTimeRows.push(occurrence);
+          summary.failed = counters.failed + 1;
+          summary.failures.push({
+            scheduleId: schedule.id,
+            code: typeof error?.code === 'string' ? error.code : 'schedules/tick_failed',
+          });
         }
-        let catchUpRow = null;
-        if (missedRows.length > 0) {
-          if (schedule.action_safety === 'safe' && schedule.missed_run_policy === 'catch_up_once') {
-            catchUpRow = missedRows[missedRows.length - 1];
-            for (const occurrence of missedRows.slice(0, -1)) {
-              this.#markMissed(schedule, occurrence, nowIso, summary, 'missed_backlog');
-            }
-          } else {
-            const reason = schedule.action_safety === 'external_write' ? 'external_write_backlog' : 'missed_run_policy';
-            for (const occurrence of missedRows) this.#markMissed(schedule, occurrence, nowIso, summary, reason);
-          }
-        }
-        const eligible = catchUpRow ? [catchUpRow, ...onTimeRows] : onTimeRows;
-        for (const occurrence of eligible) {
-          this.#queueDueOccurrence(schedule, occurrence, occurrence === catchUpRow, nowIso, summary);
-        }
-        this.#ensureUpcoming(this.#row(schedule.id), nowMs);
       }
       return summary;
     });
+  }
+
+  #tickSchedule(schedule, nowMs, nowIso, summary) {
+    const parsed = this.#parsed(schedule);
+    const startsAtMs = Date.parse(schedule.starts_at);
+    const expiresAtMs = schedule.expires_at ? Date.parse(schedule.expires_at) : null;
+    // Manual run-now occurrences use synthetic nominal instants and must not
+    // move the recurrence-grid scan watermark (id NOT GLOB excludes only the
+    // `occ_now_...` admission namespace; grid ids are `occ_<hex32>`).
+    const last = this.db.prepare(`SELECT MAX(nominal_at) AS max_nominal FROM schedule_occurrences
+      WHERE schedule_id = ? AND id NOT GLOB 'occ_now_*'`).get(schedule.id);
+    const scanFromMs = last?.max_nominal ? Date.parse(last.max_nominal) : startsAtMs;
+    // Find any not-yet-ledgered occurrences with nominal <= now (a long sleep
+    // can pass more than the 3 pre-materialized pending occurrences).
+    const scan = enumerateOccurrenceSlots({
+      timeZone: schedule.timezone, recurrence: parsed.recurrence, startsAtMs, expiresAtMs,
+      quietHours: parsed.quietHours, notBeforeMs: scanFromMs, nominalMaxMs: nowMs,
+      count: SCHEDULE_MAX_MISSED_SCAN, scheduleId: schedule.id,
+    });
+    if (scan.truncated) {
+      summary.truncated += 1;
+      this.#event(schedule, 'scan_truncated', { limit: SCHEDULE_MAX_MISSED_SCAN }, null, null, null, nowIso);
+    }
+    for (const slot of scan.slots) {
+      this.#insertOccurrenceIfMissing(schedule.id, slot, nowIso);
+      summary.scanned += 1;
+    }
+    const dueRows = this.db.prepare(`SELECT * FROM schedule_occurrences
+      WHERE schedule_id = ? AND status = 'pending' AND scheduled_for <= ?
+      ORDER BY scheduled_for ASC, nominal_at ASC`).all(schedule.id, nowIso);
+    summary.due += dueRows.length;
+    const expiredNow = expiresAtMs != null && nowMs >= expiresAtMs;
+    const lateCutoff = nowMs - this.lateGraceMs;
+    const missedRows = [];
+    const onTimeRows = [];
+    for (const occurrence of dueRows) {
+      const scheduledMs = Date.parse(occurrence.scheduled_for);
+      if (expiredNow || (expiresAtMs != null && (scheduledMs >= expiresAtMs || Date.parse(occurrence.nominal_at) >= expiresAtMs))) {
+        this.#markExpired(schedule, occurrence, nowIso, summary);
+        continue;
+      }
+      if (scheduledMs < lateCutoff) missedRows.push(occurrence);
+      else onTimeRows.push(occurrence);
+    }
+    let catchUpRow = null;
+    if (missedRows.length > 0) {
+      if (schedule.action_safety === 'safe' && schedule.missed_run_policy === 'catch_up_once') {
+        catchUpRow = missedRows[missedRows.length - 1];
+        for (const occurrence of missedRows.slice(0, -1)) {
+          this.#markMissed(schedule, occurrence, nowIso, summary, 'missed_backlog');
+        }
+      } else {
+        const reason = schedule.action_safety === 'external_write' ? 'external_write_backlog' : 'missed_run_policy';
+        for (const occurrence of missedRows) this.#markMissed(schedule, occurrence, nowIso, summary, reason);
+      }
+    }
+    const eligible = catchUpRow ? [catchUpRow, ...onTimeRows] : onTimeRows;
+    for (const occurrence of eligible) {
+      this.#queueDueOccurrence(schedule, occurrence, occurrence === catchUpRow, nowIso, summary);
+    }
+    this.#ensureUpcoming(this.#row(schedule.id), nowMs);
   }
 
   #markMissed(schedule, occurrence, nowIso, summary, reason) {
@@ -1768,6 +1800,33 @@ export class ScheduleService {
     });
   }
 
+  /**
+   * True when `ms` is a nominal instant produced by the schedule's recurrence
+   * grid (materialized or not). Manual run-now nominals must stay off this
+   * infinite set so a later tick can never hit the shared
+   * UNIQUE(schedule_id, nominal_at) constraint with a grid slot.
+   */
+  #isRecurrenceNominal(row, parsed, ms) {
+    const recurrence = parsed?.recurrence;
+    if (!recurrence || !SCHEDULE_FREQUENCIES.includes(recurrence.freq)) return false;
+    const startsAtMs = Date.parse(row.starts_at);
+    if (!Number.isFinite(startsAtMs) || ms < startsAtMs) return false;
+    const expiresAtMs = row.expires_at ? Date.parse(row.expires_at) : null;
+    if (expiresAtMs != null && ms >= expiresAtMs) return false;
+    if (recurrence.freq === 'hourly') {
+      const stepMs = recurrence.interval * HOUR_MS;
+      return stepMs > 0 && (ms - startsAtMs) % stepMs === 0;
+    }
+    // Daily/weekly/monthly grid slots are minute-aligned local wall times.
+    if (ms % 60_000 !== 0) return false;
+    const { slots } = enumerateOccurrenceSlots({
+      timeZone: row.timezone, recurrence, startsAtMs, expiresAtMs,
+      quietHours: parsed.quietHours, notBeforeMs: ms - 3 * DAY_MS,
+      nominalMaxMs: ms, count: 8, scheduleId: row.id,
+    });
+    return slots.some((slot) => Date.parse(slot.nominalAt) === ms);
+  }
+
   // ----- explicit owner manual run-now admission --------------------------------
 
   /**
@@ -1881,10 +1940,14 @@ export class ScheduleService {
       }
       // `nominal_at` has a UNIQUE(schedule_id, nominal_at) constraint shared
       // with the recurrence grid. Start at the admission instant and step 1ms
-      // only if an existing grid/manual row already owns that exact instant.
+      // until the instant is neither a grid nominal (materialized or not) nor
+      // owned by an existing row. Picking a future grid boundary would let a
+      // later tick collide and wedge the whole tick transaction.
+      const parsed = this.#parsed(current);
       let nominalMs = nowMs;
-      while (this.db.prepare('SELECT 1 AS hit FROM schedule_occurrences WHERE schedule_id = ? AND nominal_at = ?')
-        .get(current.id, iso(nominalMs))) nominalMs += 1;
+      while (this.#isRecurrenceNominal(current, parsed, nominalMs)
+        || this.db.prepare('SELECT 1 AS hit FROM schedule_occurrences WHERE schedule_id = ? AND nominal_at = ?')
+          .get(current.id, iso(nominalMs))) nominalMs += 1;
       this.db.prepare(`INSERT INTO schedule_occurrences
           (id, schedule_id, nominal_at, scheduled_for, status, catch_up, created_at, updated_at, completed_at)
           VALUES (?, ?, ?, ?, 'queued', 0, ?, ?, NULL)`)
