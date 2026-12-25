@@ -1,0 +1,146 @@
+{
+  "schema": "w804.device-b-placement-gate.gate-evaluation.v1",
+  "evaluatedAt": "2026-12-25T21:26:30.000Z",
+  "now": "2026-12-25T21:26:30.000Z",
+  "decision": "pass",
+  "allowed": true,
+  "code": "local_ci_merge_gate/passed",
+  "findingCodes": [],
+  "findings": [],
+  "acceptedEvidenceIds": [
+    "ev-714a5952-arm64-m5-controller",
+    "ev-714a5952-x86_64-vanthor-intel-worker"
+  ],
+  "coverage": {
+    "arm64": {
+      "evidence": 1,
+      "tests": {
+        "ci-workload-placement-unit": true
+      },
+      "security": {
+        "secret-scan": true,
+        "syntax-check": true
+      },
+      "architecture": {
+        "native-architecture-confirmed": true
+      }
+    },
+    "x86_64": {
+      "evidence": 1,
+      "tests": {
+        "ci-workload-placement-unit": true
+      },
+      "security": {
+        "secret-scan": true,
+        "syntax-check": true
+      },
+      "architecture": {
+        "native-architecture-confirmed": true
+      }
+    }
+  },
+  "binding": {
+    "repoId": "sha256:84b3d7ef8198fc0d71c33d492916ac58f60c289a401942dee8dd3acb48e04ae0",
+    "branch": "swarm/device-b-ci-workload-placement",
+    "candidateId": "cand-device-b-ci-placement-714a5952",
+    "mergeTrainId": null,
+    "commitSha": "714a5952d4e5c7f2c2fae3d65e99609c7d2c96fb",
+    "treeHash": "f36194f1b7a5b42824d978d26600c37832b25774",
+    "baseSha": "c1ad4c957323e105f76b256f680e71a8ce9ccf8b",
+    "targetTipSha": "c1ad4c957323e105f76b256f680e71a8ce9ccf8b",
+    "configDigest": "sha256:acd2c0f744affbe8344562438ca5327075e521bf0ac4814d17ebb726806eb20a",
+    "lockfileDigest": "sha256:c268710d3ba8b193875bf9fe215fbca90dfae180e52898c8628da1a6751a4466",
+    "runtimeDigest": "sha256:13b26721bb947fa8ba2f97d96a04ae0432a21e78b6c884b6316f8e217e938256",
+    "toolchainDigest": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+    "policyDigest": "sha256:38b36c989d69858c208e22b32c7e2e35e12a7f660abb09c809e53b109d9142fd",
+    "evidenceDigest": "sha256:7c1974b24b2ae970df9bbf92fad111dad76f3231c53e66c379589034f3391158",
+    "suites": [
+      "device-b-ci-placement-arm64-w804",
+      "device-b-ci-placement-x86_64"
+    ],
+    "architectures": [
+      "arm64",
+      "x86_64"
+    ]
+  },
+  "policyDigest": "sha256:38b36c989d69858c208e22b32c7e2e35e12a7f660abb09c809e53b109d9142fd",
+  "candidateDigest": "sha256:5af14878e342574911335823ce1c1e58752ea853325ee21f9b35ef26ad243b30",
+  "evidenceDigest": "sha256:7c1974b24b2ae970df9bbf92fad111dad76f3231c53e66c379589034f3391158",
+  "bindingDigest": "sha256:baedac1dbec4d0fdf492ef27989c5571d36292f5f27c53534a06c1144808cfc3",
+  "evidenceDigests": {
+    "x86_64": "sha256:4b417e2d46336ad1f10498a0f9d52e044c8c4cc615c67bbdba4c5229e4465be6",
+    "arm64": "sha256:622f659438d85a041bdbf5e34dfcbbc80bd6615082057c36da2939992f83c323"
+  },
+  "evidenceLogDigests": {
+    "x86_64": "sha256:3b57a9960f0cf669e9ea3d7cde52c95be6cb236c720b2550ffbd4ac38855665e",
+    "arm64": "sha256:515d52d4eabe6baf337cd7c8c40163b4aa058c6445e64d44a065af29d1c5fc0b"
+  },
+  "evidenceFacts": {
+    "x86_64": {
+      "deviceId": "vanthor-intel-worker",
+      "os": "macOS 26.5.2",
+      "node": "v24.15.0",
+      "tests": 61,
+      "pass": 61,
+      "fail": 0,
+      "durationMs": 175.836674,
+      "secretScannedFiles": 2918,
+      "secretFindings": 0,
+      "startedAt": "2026-12-25T21:21:23.000Z",
+      "endedAt": "2026-12-25T21:24:51Z"
+    },
+    "arm64": {
+      "deviceId": "m5-controller",
+      "os": "macOS 27.0.1",
+      "node": "v24.15.0",
+      "tests": 61,
+      "pass": 61,
+      "fail": 0,
+      "durationMs": 82.6275,
+      "secretScannedFiles": 2918,
+      "secretFindings": 0,
+      "startedAt": "2026-12-25T21:25:48.649Z",
+      "endedAt": "2026-12-25T21:25:50.258Z"
+    }
+  },
+  "x86TimestampBasis": {
+    "startedAt": "2026-12-25T21:21:23.000Z",
+    "endedAt": "2026-12-25T21:24:51Z",
+    "note": "Device B original stdout has no explicit wall-clock start/end. startedAt is the actual Device B commit timestamp (w803 device-b-commit.txt commitDate; the unit/syntax runs completed before the commit). endedAt is END_UTC from the Lead-run Device B secret-scan raw output (the last x86 check; START_UTC 2026-12-25T21:24:49Z). This is a documented bracket of actual recorded anchors, not exact per-command wall-clock times. Node reports duration_ms 175.836674; the secret scan ran 21:24:49Z..21:24:51Z."
+  },
+  "policyScope": {
+    "requiredTests": [
+      "ci-workload-placement-unit"
+    ],
+    "requiredSecurityChecks": [
+      "secret-scan",
+      "syntax-check"
+    ],
+    "requiredArchitectureChecks": [
+      "native-architecture-confirmed"
+    ],
+    "requiredArchitectures": [
+      "arm64",
+      "x86_64"
+    ],
+    "requiredSuites": [
+      "device-b-ci-placement-arm64-w804",
+      "device-b-ci-placement-x86_64"
+    ],
+    "extraEvidenceChecksNotRequiredByPolicy": [
+      "purity-static"
+    ],
+    "excludedFromPolicy": [
+      "full L4 suite (not run; task instruction says no full L4)",
+      "line-pin/static tests (not run; candidate adds two new files only, no existing tracked file changed)",
+      "runtime/API wiring tests (module is a new pure standalone library, not imported by runtime code)",
+      "package-wide test suites (not run; w803 and w804 ran only the new test file)"
+    ]
+  },
+  "notes": [
+    "Policy coverage is per declared required checks only; the gate PASS is not a full-suite green claim.",
+    "w803 Device B evidence covered ci-workload-placement-unit (61/61), node --check both files and purity; Lead supplied the actual Device B secret-scan rerun at the exact candidate/tree 2026-12-25T21:24:49Z..21:24:51Z (2918 files, 0 findings, sha256 c03992…).",
+    "Reviews/authorization are explicit local synthetic records: reviewer w804-independent-verifier (modeled independent arm64 verification, not a human) and local owner actor local-owner-w804; not external identities, not signatures.",
+    "Evidence digest proves self-consistency only (no hardware/device signature)."
+  ]
+}

@@ -1,0 +1,8 @@
+w804 independent purity static check (comments stripped before matching)
+file: packages/shall-product/src/ciWorkloadPlacement.js
+sha256: 66f5a19c7488862cce4cd870efdfefe19a26578c98af9ebe9ca9130878f522e3
+forbidden patterns checked: import declaration, dynamic import, require(), Date.now, no-arg new Date(), Math.random, timer API, fetch(), process, child_process, node I/O builtin specifier
+hits: 0
+hit names: NONE
+result: PASS
+note: comments (including the module-header purity documentation) are excluded; `new Date(nowMs).toISOString()` and `Date.parse(value)` are allowed deterministic conversions from the injected now, not clock reads.

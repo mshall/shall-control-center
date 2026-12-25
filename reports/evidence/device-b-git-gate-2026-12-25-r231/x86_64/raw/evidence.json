@@ -1,0 +1,190 @@
+{
+  "schema": "w803.device-b-ci-placement.evidence.v1",
+  "recordedAt": "2026-12-25T21:22:22Z",
+  "task": "DEVICE-B-CI-PLACEMENT",
+  "timelineTree": "tree-5b69afa374319480",
+  "worker": "w803-device-b-ci-placement",
+  "delegatedBy": "lead",
+  "status": "device_b_built_tested_committed_awaiting_lead_gate",
+  "evidenceLabels": [
+    "BUILT_ON_DEVICE_B",
+    "TESTED_ON_DEVICE_B",
+    "NOT_INTEGRATED"
+  ],
+  "resultSummary": "New pure CI workload placement planner and its 61-test suite authored, node --check clean, 61/61 tests pass and committed on Device B (714a5952). Task bundle returned to local coordination worktree; no local product files edited; not integrated.",
+  "base": {
+    "sha": "c1ad4c957323e105f76b256f680e71a8ce9ccf8b",
+    "tree": "c2d08dc1fdd714b5ecbbafd9c6ef7c3ecdecbb89",
+    "localCoordinationBranch": "swarm/device-b-ci-placement",
+    "localCoordinationWorktree": "/Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-803-device-b-ci-placement",
+    "deviceBBranch": "swarm/device-b-ci-workload-placement",
+    "deviceBWorktree": "/Users/shall/vanthor/work/device-b-ci-placement",
+    "deviceBBareRepo": "/Users/shall/vanthor/repos/vanthor.git",
+    "deviceBWorktreeHeadAfterCommit": "714a5952d4e5c7f2c2fae3d65e99609c7d2c96fb",
+    "deviceBWorktreeStatusAfterCommit": "clean (git status --porcelain empty)",
+    "cleanBaseVerified": true,
+    "existingWorktreeUntouched": {
+      "path": "/Users/shall/vanthor/work/device-b-c1-clock",
+      "branch": "swarm/device-b-c1-approval-clock",
+      "head": "53fc1c32b60beef71ec26212c169576b06bfa0ef",
+      "status": "clean"
+    }
+  },
+  "deviceB": {
+    "sshAlias": "vanthor-intel-worker",
+    "host": "Mohameds-MBP",
+    "uname": "Darwin Mohameds-MBP 25.5.0 Darwin Kernel Version 25.5.0: Tue Jun  9 22:26:23 PDT 2026; root:xnu-12377.121.10~1/RELEASE_X86_64 x86_64",
+    "nodeVersion": "v24.15.0",
+    "nodePath": "/usr/local/bin/node",
+    "gitVersion": "git version 2.50.1 (Apple Git-155)",
+    "transport": "existing SSH alias, BatchMode=yes, StrictHostKeyChecking=yes",
+    "remoteWritesRoot": "~/vanthor/ only"
+  },
+  "commit": {
+    "sha": "714a5952d4e5c7f2c2fae3d65e99609c7d2c96fb",
+    "tree": "f36194f1b7a5b42824d978d26600c37832b25774",
+    "parent": "c1ad4c957323e105f76b256f680e71a8ce9ccf8b",
+    "branch": "swarm/device-b-ci-workload-placement",
+    "subject": "feat(ci): deterministic architecture-aware local CI workload placement planner",
+    "author": "vanthor-intel-worker <vanthor-intel-worker@local>",
+    "authorDate": "2026-12-26T01:21:23+04:00",
+    "commitDate": "2026-12-26T01:21:23+04:00",
+    "insertions": 2378,
+    "deletions": 0,
+    "changedFiles": 2,
+    "diffstat": "2 files changed, 2378 insertions(+)",
+    "commitMessageExact": "feat(ci): deterministic architecture-aware local CI workload placement planner"
+  },
+  "changedFiles": [
+    {
+      "path": "packages/shall-product/src/ciWorkloadPlacement.js",
+      "status": "A",
+      "role": "new pure module",
+      "lines": 1409,
+      "bytes": 61222,
+      "sha256": "66f5a19c7488862cce4cd870efdfefe19a26578c98af9ebe9ca9130878f522e3",
+      "additions": 1409,
+      "deletions": 0
+    },
+    {
+      "path": "packages/shall-product/test/ciWorkloadPlacement.test.js",
+      "status": "A",
+      "role": "new test file",
+      "lines": 969,
+      "bytes": 40200,
+      "sha256": "a81ba83886b6e21bc6b01b4b9985179f6a67c5dcf12f4e7f07bb4f97aec50f37",
+      "additions": 969,
+      "deletions": 0
+    }
+  ],
+  "tests": {
+    "command": "/usr/local/bin/node --test packages/shall-product/test/ciWorkloadPlacement.test.js",
+    "cwd": "/Users/shall/vanthor/work/device-b-ci-placement",
+    "nodeVersion": "v24.15.0",
+    "tests": 61,
+    "pass": 61,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0,
+    "durationMs": 175.836674,
+    "exitCode": 0,
+    "elapsedNs": 263175000,
+    "stdoutFile": "test-stdout.txt",
+    "stdoutSha256": "3b57a9960f0cf669e9ea3d7cde52c95be6cb236c720b2550ffbd4ac38855665e"
+  },
+  "syntaxCheck": {
+    "source": "node --check packages/shall-product/src/ciWorkloadPlacement.js -> CHECK_SRC_OK, exit 0",
+    "test": "node --check packages/shall-product/test/ciWorkloadPlacement.test.js -> CHECK_TEST_OK, exit 0",
+    "file": "node-check.txt",
+    "sha256": "b0b8e829ddfef7443807c250070e308b3be5e8894b4b8c312e80c0a218831aa2"
+  },
+  "staticPurityCheck": {
+    "result": "NONE (zero forbidden code-line hits: no import/require, Date.now/new Date(), Math.random, timers, fetch, process, child_process, node:fs, node:net, node:timers)",
+    "note": "Only comment mention of child_process (module header documenting purity).",
+    "file": "purity-check.txt",
+    "sha256": "2f3b3579cb608954d2cb9985ce6f546a7cbc006139a5f51c63d4d22867f579f9"
+  },
+  "bundle": {
+    "localPath": "reports/evidence/device-b-dev-r231-ci-placement/device-b-ci-placement.bundle",
+    "deviceBPath": "/Users/shall/vanthor/repos/w803-device-b-ci-placement-r231.bundle",
+    "sha256": "4c9cc795033644507caf17fbdcae756cce101b03f45091fa0887cfff48da1411",
+    "bytes": 22910,
+    "containsHead": "714a5952d4e5c7f2c2fae3d65e99609c7d2c96fb",
+    "containsRef": "refs/heads/swarm/device-b-ci-workload-placement",
+    "prerequisite": "c1ad4c957323e105f76b256f680e71a8ce9ccf8b",
+    "localVerify": "git bundle verify: contains 714a5952…, requires c1ad4c95… (present), complete",
+    "localFetchVerifyRef": "refs/w803-verify/device-b-ci-workload-placement",
+    "localFetchVerifySha": "714a5952d4e5c7f2c2fae3d65e99609c7d2c96fb",
+    "localFetchVerifyTree": "f36194f1b7a5b42824d978d26600c37832b25774"
+  },
+  "localVerification": {
+    "bundleVerified": true,
+    "treeMatchesRemoteReportedTree": true,
+    "numstatVsBase": {
+      "packages/shall-product/src/ciWorkloadPlacement.js": [
+        1409,
+        0
+      ],
+      "packages/shall-product/test/ciWorkloadPlacement.test.js": [
+        969,
+        0
+      ]
+    },
+    "nameStatusVsBase": {
+      "packages/shall-product/src/ciWorkloadPlacement.js": "A",
+      "packages/shall-product/test/ciWorkloadPlacement.test.js": "A"
+    },
+    "localProductFilesModified": false,
+    "integratedLocally": false,
+    "localHeadBeforeEvidenceCommit": "c1ad4c957323e105f76b256f680e71a8ce9ccf8b"
+  },
+  "notDone": [
+    "Not wired into apps/local-runtime, packages/shall-product/src/index.js, any API, queue or runtime scheduler.",
+    "Not merged into main or any integration branch; lead owns verification/gate/integration.",
+    "No package-wide test suite run (only the new test file + node --check on both new files).",
+    "No real telemetry collection or benchmark on Device B; tests use synthetic fixtures and injected now.",
+    "No CI worker executed an actual job; only node --check and node --test ran on Device B.",
+    "No push, PR, merge, gh, origin fetch; no installs/downloads/sudo/router/Kiorly access.",
+    "No local AI/harness run on Device B."
+  ],
+  "limitations": [
+    "Pure single-shot planner; hysteresis (optional) is not implemented; no persisted state.",
+    "Dedupe requires explicit fingerprint or all of commit+configDigest+suite.",
+    "ci.pending is counted as occupying capacity (conservative no-overcommit).",
+    "CPU time is reported as an estimate only, not reserved; eligibility uses load per core threshold.",
+    "Network gate applies to dedicated-Vanthor devices by default; policy.network.gateAllDevices extends it.",
+    "Architecture-pinned shared-device work is deferred by default when Kiorly guard triggers; opt-in policy.kiorly.allowArchitecturePinnedWhileBusy admits it.",
+    "Defaults chosen by this module: memoryFloorBytes 512 MiB, diskFloorBytes 1 GiB, cpuLoadPerCoreDefer 0.9, kiorly.loadPerCoreDefer 0.75, A maxConcurrent 2, B maxConcurrent 1, ageing 10 per 60s capped 100, starvation 1000 at 300s."
+  ],
+  "evidenceFiles": {
+    "README.md": {
+      "bytes": 9141,
+      "sha256": "128b177125c267bb091e71d17991cb346a306e4adc2e5ed9fb5d6de6e4a156bd"
+    },
+    "device-b-ci-placement.bundle": {
+      "bytes": 22910,
+      "sha256": "4c9cc795033644507caf17fbdcae756cce101b03f45091fa0887cfff48da1411"
+    },
+    "device-b-ci-placement.diff": {
+      "bytes": 104317,
+      "sha256": "0cbb6b7db8ed231a26321025fe721b03ce20640244038b0c1a032c6d78b53115"
+    },
+    "test-stdout.txt": {
+      "bytes": 5380,
+      "sha256": "3b57a9960f0cf669e9ea3d7cde52c95be6cb236c720b2550ffbd4ac38855665e"
+    },
+    "node-check.txt": {
+      "bytes": 74,
+      "sha256": "b0b8e829ddfef7443807c250070e308b3be5e8894b4b8c312e80c0a218831aa2"
+    },
+    "purity-check.txt": {
+      "bytes": 188,
+      "sha256": "2f3b3579cb608954d2cb9985ce6f546a7cbc006139a5f51c63d4d22867f579f9"
+    },
+    "device-b-commit.txt": {
+      "bytes": 1262,
+      "sha256": "ab462df66c2eea36d88799269ae59e04213bf6662640eabac8e09d48a9563d8f"
+    }
+  }
+}

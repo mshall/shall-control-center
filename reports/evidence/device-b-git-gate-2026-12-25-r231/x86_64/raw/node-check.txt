@@ -1,0 +1,4 @@
+== node --check src ==
+CHECK_SRC_OK
+== node --check test ==
+CHECK_TEST_OK

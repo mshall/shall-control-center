@@ -1,0 +1,26 @@
+=== COMMIT ===
+sha=714a5952d4e5c7f2c2fae3d65e99609c7d2c96fb
+tree=f36194f1b7a5b42824d978d26600c37832b25774
+parent=c1ad4c957323e105f76b256f680e71a8ce9ccf8b
+author=vanthor-intel-worker <vanthor-intel-worker@local>
+authorDate=2026-12-26T01:21:23+04:00
+committer=vanthor-intel-worker <vanthor-intel-worker@local>
+commitDate=2026-12-26T01:21:23+04:00
+subject=feat(ci): deterministic architecture-aware local CI workload placement planner
+body=
+=== NUMSTAT ===
+1409	0	packages/shall-product/src/ciWorkloadPlacement.js
+969	0	packages/shall-product/test/ciWorkloadPlacement.test.js
+=== STATUS ===
+(end status)
+=== LOG ===
+714a5952 feat(ci): deterministic architecture-aware local CI workload placement planner
+c1ad4c95 Merge pull request #77 from mshall/local-first/2026-12-24-steer
+ef1c283d chore(v10): refresh R01 after CP-361
+=== ENV ===
+Darwin Mohameds-MBP 25.5.0 Darwin Kernel Version 25.5.0: Tue Jun  9 22:26:23 PDT 2026; root:xnu-12377.121.10~1/RELEASE_X86_64 x86_64
+v24.15.0
+git version 2.50.1 (Apple Git-155)
+=== HASHES ===
+66f5a19c7488862cce4cd870efdfefe19a26578c98af9ebe9ca9130878f522e3  packages/shall-product/src/ciWorkloadPlacement.js
+a81ba83886b6e21bc6b01b4b9985179f6a67c5dcf12f4e7f07bb4f97aec50f37  packages/shall-product/test/ciWorkloadPlacement.test.js
