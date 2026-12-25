@@ -289,6 +289,23 @@ test('V7 P0-12 Autonomy Qualification live E2E — real Chromium + temp loopback
         }, null, { timeout: 30000 });
         await page.waitForFunction((name) => (document.querySelector('#v3-account-button')?.innerText || '').includes(name), OWNER_DISPLAY_NAME, { timeout: 30000 });
         await settleNetwork(page);
+        // Fake-clock fixture only (same adaptation as
+        // v7-p012-qualification-runtime-independent.test.js): the browser
+        // session is minted on the real auth clock with a 30m idle TTL, while
+        // qualification readiness/policy time is the injected v7Now clock this
+        // test advances to +35m. From bdfcb8b5 the continuing readiness gate
+        // (SW-376 F1) re-checks identity on every tick and correctly reports
+        // `readiness_invalid:identity_session_expired` once the injected clock
+        // passes the session's real-clock idle expiry, even though the auth
+        // gate still accepts the cookie. A real owner ticking a live window has
+        // a live session; extend the temp runtime's session TTLs so the
+        // identity readiness observation stays valid for the whole window.
+        {
+          const DAY_MS = 24 * 60 * 60 * 1000;
+          const far = new Date(clock.now + 365 * DAY_MS).toISOString();
+          runtime.db.prepare('UPDATE shall_account_sessions SET idle_ttl_ms = ?, idle_expires_at = ?, absolute_expires_at = ?')
+            .run(365 * DAY_MS, far, far);
+        }
 
         await page.locator('#v3-account-gear').click();
         await page.waitForFunction(() => new URLSearchParams(location.search).get('view') === 'settings', null, { timeout: 20000 });
