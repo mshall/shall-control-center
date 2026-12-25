@@ -1,0 +1,120 @@
+# w804 independent arm64 verification log
+# candidate 714a5952d4e5c7f2c2fae3d65e99609c7d2c96fb tree f36194f1b7a5b42824d978d26600c37832b25774 base c1ad4c957323e105f76b256f680e71a8ce9ccf8b (base tree c2d08dc1fdd714b5ecbbafd9c6ef7c3ecdecbb89)
+# device m5-controller hostname Shalls-MBP node v24.15.0 arch arm64 os macOS 27.0.1 (26A434)
+# worktree /tmp/w804-candidate-arm64
+
+===== ci-workload-placement-unit =====
+command: node --test packages/shall-product/test/ciWorkloadPlacement.test.js
+startedAt: 2026-12-25T21:25:48.649Z endedAt: 2026-12-25T21:25:48.771Z exitCode: 0
+--- stdout ---
+✔ Kiorly active defers an arm64-only Vanthor CI job on shared Device A (4.59825ms)
+✔ Kiorly active leaves Device B placement allowed for a universal unit job (0.460209ms)
+✔ Kiorly foreground, high priority, reservation, host load and memory pressure all defer on A (0.995875ms)
+✔ architecture-pinned A work is admitted while Kiorly is busy only with explicit policy opt-in (0.64325ms)
+✔ Device B offline defers an x86_64-only workload (explicit online=false) (0.151417ms)
+✔ Device B offline defers an x86_64-only workload (network stability=offline) (0.233125ms)
+✔ Device B with unstable network defers a non-resumable workload (0.181833ms)
+✔ Device B with unknown network telemetry defers a non-resumable workload (0.098ms)
+✔ Device B with unstable network still accepts a resumable workload (0.108041ms)
+✔ checkpointable is accepted as resumable for the unstable-network gate (0.172458ms)
+✔ Device B network gate also defers a non-resumable architectural fallback job that only B can run (0.330334ms)
+✔ missing network telemetry does not gate the non-dedicated shared Device A by default (0.155042ms)
+✔ policy.network.gateAllDevices extends the resumable-only gate to Device A (0.1335ms)
+✔ architecture mismatch defers when only the opposite-architecture device exists (0.09375ms)
+✔ universal requirement is eligible on both architectures and falls back to A when B is offline (0.112667ms)
+✔ x86_64-only unit job lands on Device B by default (0.083208ms)
+✔ unit, static-analysis, docs and intel-build kinds prefer dedicated Device B over idle A (0.199ms)
+✔ nativeIntel and x86_64-preferred kinds flag prefers Device B; heavy-build prefers idle Device A (0.153ms)
+✔ capacity spillover: a universal unit job falls back to idle Device A when Device B is full (0.234875ms)
+✔ allowedDeviceIds restricts eligibility to the named device (0.309708ms)
+✔ device dedicatedProjects excludes workloads of another project (0.677917ms)
+✔ missing runtime defers (0.174875ms)
+✔ runtime version below requirement defers (0.083875ms)
+✔ missing toolchain defers (0.07725ms)
+✔ toolchain version mismatch defers (0.07625ms)
+✔ GPU requirement fails closed unless the device proves a GPU (0.085375ms)
+✔ native framework requirement fails closed unless the device proves the framework (0.124208ms)
+✔ OS requirement mismatch defers (0.065375ms)
+✔ low available memory defers (0.069542ms)
+✔ the memory floor makes an almost-exact memory fit insufficient (0.052166ms)
+✔ low free disk defers (0.049584ms)
+✔ thermal serious or critical state defers; fair is allowed (0.156209ms)
+✔ battery power defers; AC power is allowed; allowOnBattery respects the battery floor (0.21775ms)
+✔ CI capacity blocks when the running job count fills the device (0.077333ms)
+✔ pending CI work consumes capacity (no overcommit) (0.055834ms)
+✔ Device A default concurrency is 2; policy deviceOverrides can raise it to 3 (0.207208ms)
+✔ Device B default concurrency is 1 and a second x86_64 job defers on capacity (0.08625ms)
+✔ high CPU load per core on a dedicated device defers (0.072042ms)
+✔ priority ordering places the higher-priority x86_64 job first when capacity is scarce (0.06425ms)
+✔ ageing boost lets an older low-priority job overtake a newer higher-priority job (0.0845ms)
+✔ starvation deadline adds starvationBoost and flags the aged workload as starved (0.083917ms)
+✔ ageing boost before the starvation deadline does not overtake a much higher priority job (0.082417ms)
+✔ dedupe defers a fingerprint already running (state.running) (0.11425ms)
+✔ dedupe defers a fingerprint already completed (state.completed and device probes) (0.118584ms)
+✔ dedupe within the same plan defers the second equivalent workload (0.113209ms)
+✔ allowDuplicate/force bypasses dedupe (0.070417ms)
+✔ dedupe.completed can be disabled by policy (0.503708ms)
+✔ fingerprint is derived from commit + configDigest + suite when not explicit (0.14375ms)
+✔ unknown device telemetry fails closed (missing memory, thermal, load, power, ci, pressure) (0.369208ms)
+✔ unknown workload estimates fail closed (missing or negative cpuSec/memoryBytes/diskBytes) (0.168958ms)
+✔ explicit estimateClass unknown fails closed even when numeric estimates are present (0.071625ms)
+✔ missing or unrecognised device architecture fails closed (0.073ms)
+✔ inputs are not mutated and the report is deterministic and deeply frozen (0.311416ms)
+✔ shuffling device and workload array order does not change the report (0.180125ms)
+✔ now is injected: changing now changes waitingMs and ageing, invalid now is rejected (0.293667ms)
+✔ invalid policy is rejected by resolveCIWorkloadPlacementPolicy and by the planner (0.138375ms)
+✔ duplicate workload ids and duplicate device ids are rejected (0.084958ms)
+✔ empty inputs yield a valid empty report carrying schema, version and sideEffects:false (0.349208ms)
+✔ report summary counts and per-device assignments are consistent with the decisions (0.286125ms)
+✔ report never recommends killing or signalling Kiorly or any running work (0.192625ms)
+✔ no devices supplied: every workload is deferred with defer_no_eligible_device (0.051958ms)
+ℹ tests 61
+ℹ suites 0
+ℹ pass 61
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 82.6275
+
+--- stderr ---
+
+
+===== syntax-check-src =====
+command: node --check packages/shall-product/src/ciWorkloadPlacement.js
+startedAt: 2026-12-25T21:25:48.772Z endedAt: 2026-12-25T21:25:48.807Z exitCode: 0
+--- stdout ---
+
+--- stderr ---
+
+
+===== syntax-check-test =====
+command: node --check packages/shall-product/test/ciWorkloadPlacement.test.js
+startedAt: 2026-12-25T21:25:48.808Z endedAt: 2026-12-25T21:25:48.844Z exitCode: 0
+--- stdout ---
+
+--- stderr ---
+
+
+===== secret-scan =====
+command: node scripts/secret-scan.mjs
+startedAt: 2026-12-25T21:25:48.844Z endedAt: 2026-12-25T21:25:50.253Z exitCode: 0
+--- stdout ---
+secret scan passed: 2918 tracked text files, 0 findings (current tree only)
+
+--- stderr ---
+
+
+===== purity-static =====
+command: w804 in-process static scan of packages/shall-product/src/ciWorkloadPlacement.js (comments stripped)
+startedAt: 2026-12-25T21:25:50.253Z endedAt: 2026-12-25T21:25:50.258Z exitCode: 0
+--- stdout ---
+w804 independent purity static check (comments stripped before matching)
+file: packages/shall-product/src/ciWorkloadPlacement.js
+sha256: 66f5a19c7488862cce4cd870efdfefe19a26578c98af9ebe9ca9130878f522e3
+forbidden patterns checked: import declaration, dynamic import, require(), Date.now, no-arg new Date(), Math.random, timer API, fetch(), process, child_process, node I/O builtin specifier
+hits: 0
+hit names: NONE
+result: PASS
+note: comments (including the module-header purity documentation) are excluded; `new Date(nowMs).toISOString()` and `Date.parse(value)` are allowed deterministic conversions from the injected now, not clock reads.
+

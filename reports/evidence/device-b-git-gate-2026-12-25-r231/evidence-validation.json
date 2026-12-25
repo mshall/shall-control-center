@@ -1,0 +1,13 @@
+{
+  "schema": "w804.device-b-placement-gate.evidence-validation.v1",
+  "x86_64": {
+    "valid": true,
+    "code": "evidence/valid",
+    "digest": "sha256:4b417e2d46336ad1f10498a0f9d52e044c8c4cc615c67bbdba4c5229e4465be6"
+  },
+  "arm64": {
+    "valid": true,
+    "code": "evidence/valid",
+    "digest": "sha256:622f659438d85a041bdbf5e34dfcbbc80bd6615082057c36da2939992f83c323"
+  }
+}
