@@ -2,6 +2,11 @@
 // predates governed evidence-gate enforcement; the production default stays 'governed'.
 process.env.SHALL_V7_LIFECYCLE_EVIDENCE_GATE_MODE = 'compat';
 
+// W787 legacy compatibility: this file also exercises the pre-existing UNGATED
+// local merge path. The Local CI merge gate is governed by default; this explicit
+// compat opt-out applies to this legacy acceptance fixture only.
+process.env.SHALL_V7_LOCAL_CI_MERGE_GATE_MODE = 'compat';
+
 // SW-366 / V7.1 P0-05 — fixes for the w359 findings:
 //   F1 durable shared-resource conflict diagnostic/audit + owner release path,
 //   F2 real stable integrationQueueDigest in the status view,

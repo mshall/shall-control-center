@@ -223,6 +223,10 @@ async function buildDeliveredFixture({ withCorrections = false } = {}) {
       db, ownerUserId: OWNER_ID, lifecycle: runtime, now: harness.clock,
       resolveWorkspace: () => ({ directory: repos.workspace }),
       runCommand: (argv) => ({ exitCode: 0, timedOut: false, denied: false, durationMs: 1, output: `fixture check ${argv.join(' ')} passed` }),
+      // W787: this legacy lifecycle evidence-gate acceptance fixture exercises
+      // the pre-existing ungated merge; the Local CI merge gate stays governed
+      // by default and is opted out explicitly here only.
+      localCIMergeGateMode: 'compat',
     });
     const enqueued = integration.enqueue(runId, { repository: repos.target, targetBranch: 'main', writerId: 'writer-w335' }, { actor: ACTOR });
     assert.equal(typeof enqueued.ownershipToken, 'number');
