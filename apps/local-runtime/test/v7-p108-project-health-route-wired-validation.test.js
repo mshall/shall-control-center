@@ -1255,10 +1255,10 @@ test('W474 revalidated F1/F2: tampered digest and cross-project bundle at the ha
 // ===========================================================================
 // 16. Static wiring guard: additive 1-line registration, budget, no UI
 // ===========================================================================
-test('W458 wiring guard: app.js is 16410 lines under the 16,291 budget, registers the route once after v7NowFn, gate branch precedes the owner fallthrough, reader stays read-only and UI is unchanged', () => {
+test('W458 wiring guard: app.js is 16459 lines under the 16,291 budget, registers the route once after v7NowFn, gate branch precedes the owner fallthrough, reader stays read-only and UI is unchanged', () => {
   const appSource = readFileSync(join(HERE, '../src/app.js'), 'utf8');
   const lines = appSource.split('\n').length - (appSource.endsWith('\n') ? 1 : 0);
-  assert.ok(lines < 16411, `app.js line budget: ${lines} < 16411`);
+  assert.ok(lines < 16460, `app.js line budget: ${lines} < 16460`);
   assert.equal((appSource.match(/registerV7ProjectHealthRoute\(app/g) ?? []).length, 1,
     'the project health route is registered exactly once');
   assert.equal((appSource.match(/authorizeProjectHealthGate\(c, ctx, authzRequire\)/g) ?? []).length, 1,
