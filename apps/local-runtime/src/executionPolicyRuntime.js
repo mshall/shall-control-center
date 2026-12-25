@@ -45,11 +45,21 @@ import {
   ExecutionPolicyError,
   FULL_ADMIN_GRANTABLE_ACTIONS,
 } from '../../../packages/shall-product/src/executionPolicy.js';
+import {
+  precedenceForExecutionDecision,
+  resolvePolicyPrecedence,
+} from './policyPrecedence.js';
 
 export const V7_EXECUTION_POLICY_STATE_KEY = 'v7.executionPolicy.state.v1';
 export const V7_EXECUTION_POLICY_STATE_SCHEMA = 'shall.v7.executionPolicyRuntime.state.v1';
 export const V7_EXECUTION_POLICY_STATE_VERSION = 1;
 export const V7_EXECUTION_POLICY_STATUS_SCHEMA = 'shall.v7.executionPolicyRuntime.status.v1';
+// IMM-03 — append-only policy mutation audit (existing audit_events row; no migration).
+export const V7_EXECUTION_POLICY_AUDIT_ACTION = 'v7.executionPolicy.mutation';
+export const V7_EXECUTION_POLICY_AUDIT_SCHEMA = 'shall.v7.executionPolicy.audit.v1';
+export const V7_EXECUTION_POLICY_HISTORY_SCHEMA = 'shall.v7.executionPolicyRuntime.history.v1';
+export const V7_EXECUTION_POLICY_AUDIT_LIMIT_DEFAULT = 100;
+export const V7_EXECUTION_POLICY_AUDIT_LIMIT_MAX = 200;
 // V7.1 P0-03 SW-355 — the ONE explicit bootstrap policy scope. It exists only
 // so the first local workspace/project can be created behind the facade on a
 // fresh database (zero projects): no project row exists yet to scope policy.
@@ -259,6 +269,16 @@ export function createV7ExecutionPolicyRuntime({
   ownerUserId,
   ownerAccountId = null,
   authGateEnabled = () => false,
+  // IMM-03: default-on compatibility for the pre-existing V6 Full Admin
+  // permission grant. When the unified policy was explicitly enabled (old
+  // opt-in) the scoped execution-policy grant is still required; implicit
+  // default-on keeps the existing V6 grant semantics for owner flows.
+  legacyFullAdminCompat = false,
+  // IMM-03: implicit default-on keeps the pre-existing Night Shift controller
+  // controls (approvals/budget/stop/readiness) authoritative for its
+  // unattended prompts; the pure unattended-protections gate stays strict when
+  // the unified policy was explicitly enabled until those protections are wired.
+  nightShiftCompat = false,
 } = {}) {
   if (!db || typeof db.prepare !== 'function') throw new Error('createV7ExecutionPolicyRuntime requires a database');
   if (typeof ownerUserId !== 'string' || !ownerUserId) throw new Error('createV7ExecutionPolicyRuntime requires the instance owner user id');
@@ -326,6 +346,57 @@ export function createV7ExecutionPolicyRuntime({
     };
   }
 
+  // IMM-03 — state/audit hashing. Same canonical bare-state integrity value
+  // as the persisted envelope; before/after hashes bind the audit to the state.
+  function stateSha(doc) { return integrityOf(bareDoc(doc)); }
+  function normaliseAuditActor(actor) {
+    const value = isRecord(actor) ? actor : {};
+    return {
+      userId: typeof value.userId === 'string' && value.userId ? value.userId : ownerUserId,
+      ...(typeof value.accountId === 'string' && value.accountId ? { accountId: value.accountId } : {}),
+      role: typeof value.role === 'string' && value.role ? value.role : 'owner',
+      source: typeof value.source === 'string' && value.source ? value.source : 'runtime',
+    };
+  }
+  function policyTransaction(work) {
+    if (db.isTransaction === true) return work();
+    db.exec('BEGIN IMMEDIATE');
+    try { const out = work(); db.exec('COMMIT'); return out; }
+    catch (error) { try { db.exec('ROLLBACK'); } catch { /* no active transaction */ } throw error; }
+  }
+  function appendPolicyAudit({ before = null, after, actor = null, mutation = 'mutation', target = null } = {}) {
+    if (!after) throw failRuntime('execution_policy/audit_failed', 'policy audit requires the after state', 500);
+    let auditSeq = 0;
+    try {
+      auditSeq = Number(db.prepare('SELECT COUNT(*) AS c FROM audit_events WHERE action = ?').get(V7_EXECUTION_POLICY_AUDIT_ACTION)?.c ?? 0) + 1;
+    } catch { throw failRuntime('execution_policy/audit_failed', 'the policy audit store is unavailable', 500); }
+    const actorValue = normaliseAuditActor(actor);
+    const beforeDoc = before ? bareDoc(before) : null;
+    const afterDoc = bareDoc(after);
+    const at = typeof after.updatedAt === 'string' && after.updatedAt ? after.updatedAt : nowIso();
+    const payload = {
+      schema: V7_EXECUTION_POLICY_AUDIT_SCHEMA,
+      auditSeq,
+      seq: afterDoc.seq,
+      at,
+      actor: actorValue,
+      mutation: String(mutation ?? 'mutation').slice(0, 80),
+      target: isRecord(target)
+        ? { kind: typeof target.kind === 'string' ? target.kind.slice(0, 40) : null, id: target.id == null ? null : String(target.id).slice(0, 200) }
+        : null,
+      beforeSha256: beforeDoc ? stateSha(beforeDoc) : null,
+      afterSha256: stateSha(afterDoc),
+      before: beforeDoc,
+      after: afterDoc,
+    };
+    const auditId = `polhist_${randomBytes(8).toString('hex')}`;
+    try {
+      db.prepare(`INSERT INTO audit_events (id, ts, tenant_id, user_id, project_id, action, payload_json)
+                  VALUES (?,?,?,?,?,?,?)`).run(auditId, at, null, actorValue.userId ?? null, null, V7_EXECUTION_POLICY_AUDIT_ACTION, JSON.stringify(payload));
+    } catch { throw failRuntime('execution_policy/audit_failed', 'the policy audit row could not be written; no policy change was applied', 500); }
+    return { auditId, auditSeq };
+  }
+
   function validPure(pure) {
     if (!isRecord(pure) || pure.schema !== 'shall.executionPolicy.state.v1' || pure.version !== 1) return false;
     for (const key of ['grants', 'approvals', 'revokedApprovals', 'policies', 'consumedApprovals', 'switches']) {
@@ -390,13 +461,20 @@ export function createV7ExecutionPolicyRuntime({
     return { ...(read.doc ?? freshDoc()), present: read.present };
   }
 
-  function mutatePure(fn) {
-    const read = readRaw();
-    if (read.corrupt) throw failRuntime('execution_policy/state_corrupt', 'the persisted execution policy state failed integrity validation; no mutation was applied', 503);
-    const doc = read.doc ?? freshDoc();
-    const nextPure = fn(doc.pure);
-    const saved = saveDoc({ ...doc, pure: nextPure });
-    return { doc: saved, pure: nextPure, present: true };
+  function mutatePure(fn, audit = {}) {
+    return policyTransaction(() => {
+      const read = readRaw();
+      if (read.corrupt) throw failRuntime('execution_policy/state_corrupt', 'the persisted execution policy state failed integrity validation; no mutation was applied', 503);
+      const doc = read.doc ?? freshDoc();
+      const before = read.present ? read.doc : null;
+      const nextPure = fn(doc.pure);
+      const saved = saveDoc({ ...doc, pure: nextPure });
+      appendPolicyAudit({
+        before, after: saved, actor: audit.actor, mutation: audit.mutation ?? 'mutation',
+        target: typeof audit.target === 'function' ? audit.target() : audit.target,
+      });
+      return { doc: saved, pure: nextPure, present: true };
+    });
   }
 
   /* ------------------------------------------------------------------ */
@@ -462,6 +540,8 @@ export function createV7ExecutionPolicyRuntime({
     }
     const doc = read.doc ?? freshDoc();
     const pure = doc.pure;
+    let auditTotal = null;
+    try { auditTotal = db.prepare('SELECT COUNT(*) AS c FROM audit_events WHERE action = ?').get(V7_EXECUTION_POLICY_AUDIT_ACTION)?.c ?? 0; } catch { auditTotal = null; }
     return {
       schema: V7_EXECUTION_POLICY_STATUS_SCHEMA,
       enabled: flagEnabled || read.present,
@@ -476,6 +556,7 @@ export function createV7ExecutionPolicyRuntime({
         accountId: pure.accountId,
         accountGeneration: pure.accountGeneration,
         seq: doc.seq,
+        sha256: stateSha(doc),
         createdAt: doc.createdAt,
         updatedAt: doc.updatedAt,
         counts: {
@@ -487,7 +568,92 @@ export function createV7ExecutionPolicyRuntime({
           switches: pure.switches.length,
         },
       },
+      audit: { action: V7_EXECUTION_POLICY_AUDIT_ACTION, total: auditTotal, historyRoute: '/api/v1/v7/policy/history' },
       note: 'Owner-authenticated persisted execution policy state; evaluate at prompt admission and again immediately before dispatch/retry (and mobile command-inbox execute through the same admission route).',
+    };
+  }
+
+  /** IMM-03 — seed ONE explicit owner default-policy state on a fresh DB. */
+  function seedDefaultPolicyState() {
+    return policyTransaction(() => {
+      const read = readRaw();
+      if (read.corrupt) return { seeded: false, corrupt: true, seq: null };
+      if (read.present) return { seeded: false, corrupt: false, seq: read.doc.seq };
+      const at = nowIso();
+      const accountId = resolvedOwnerAccountId() ?? `acc_${ownerUserId}`;
+      const pure = createExecutionPolicyState(accountId ? { accountId } : {});
+      const doc = {
+        schema: V7_EXECUTION_POLICY_STATE_SCHEMA,
+        version: V7_EXECUTION_POLICY_STATE_VERSION,
+        seq: 0, createdAt: at, updatedAt: at, pure,
+      };
+      const saved = saveDoc(doc);
+      return { seeded: true, corrupt: false, seq: saved.seq, accountId: saved.pure.accountId ?? null };
+    });
+  }
+
+  /** IMM-03 — owner-only append-only audit/revision history (tamper evident). */
+  function history({ limit = V7_EXECUTION_POLICY_AUDIT_LIMIT_DEFAULT, order = 'desc' } = {}) {
+    const rawLimit = limit === undefined || limit === null || limit === '' ? V7_EXECUTION_POLICY_AUDIT_LIMIT_DEFAULT : Number(limit);
+    if (!Number.isInteger(rawLimit) || rawLimit < 1 || rawLimit > V7_EXECUTION_POLICY_AUDIT_LIMIT_MAX) {
+      throw failRuntime('execution_policy/invalid_history_limit', `limit must be an integer between 1 and ${V7_EXECUTION_POLICY_AUDIT_LIMIT_MAX}`, 400);
+    }
+    const normalizedOrder = String(order ?? 'desc').trim().toLowerCase();
+    if (!['asc', 'desc'].includes(normalizedOrder)) throw failRuntime('execution_policy/invalid_history_order', "order must be 'asc' or 'desc'", 400);
+    const corrupt = (why) => failRuntime('execution_policy/history_corrupt', `the policy audit history failed integrity validation (${why}); fail closed`, 503);
+    let rows;
+    try { rows = db.prepare('SELECT id, ts, user_id, payload_json FROM audit_events WHERE action = ? ORDER BY rowid ASC').all(V7_EXECUTION_POLICY_AUDIT_ACTION); }
+    catch { throw corrupt('audit store unavailable'); }
+    const asc = [];
+    let prevAfter = null;
+    let chainBreaks = 0;
+    for (const row of rows) {
+      let payload;
+      try { payload = JSON.parse(row.payload_json); } catch { throw corrupt('payload-parse'); }
+      if (!isRecord(payload) || payload.schema !== V7_EXECUTION_POLICY_AUDIT_SCHEMA) throw corrupt('payload-schema');
+      if (!Number.isInteger(payload.seq) || payload.seq < 1 || typeof payload.at !== 'string' || !Number.isFinite(Date.parse(payload.at))) throw corrupt('payload-seq-at');
+      if (!isRecord(payload.after) || typeof payload.afterSha256 !== 'string' || stateSha(payload.after) !== payload.afterSha256) throw corrupt('after-hash');
+      if (payload.before === null || payload.before === undefined) {
+        if (payload.beforeSha256 !== null && payload.beforeSha256 !== undefined) throw corrupt('before-missing');
+      } else if (!isRecord(payload.before) || stateSha(payload.before) !== payload.beforeSha256) throw corrupt('before-hash');
+      if (payload.after.seq !== payload.seq) throw corrupt('after-seq');
+      if (isRecord(payload.before) && payload.before.seq !== payload.seq - 1) throw corrupt('seq-continuity');
+      if (prevAfter !== null && payload.beforeSha256 !== prevAfter) {
+        // A corrupt-state owner reset legitimately starts a new hash-chain segment.
+        if (payload.mutation !== 'reset') throw corrupt('hash-chain');
+        chainBreaks += 1;
+      }
+      prevAfter = payload.afterSha256;
+      asc.push({
+        auditId: row.id,
+        auditSeq: Number.isInteger(payload.auditSeq) ? payload.auditSeq : null,
+        seq: payload.seq,
+        at: payload.at,
+        actor: isRecord(payload.actor) ? payload.actor : null,
+        mutation: typeof payload.mutation === 'string' ? payload.mutation : null,
+        target: isRecord(payload.target) ? payload.target : null,
+        beforeSha256: payload.beforeSha256 ?? null,
+        afterSha256: payload.afterSha256,
+        before: payload.before ?? null,
+        after: payload.after,
+      });
+    }
+    const read = readRaw();
+    if (read.corrupt) throw corrupt('live-state-corrupt');
+    const liveSha = read.present ? stateSha(read.doc) : null;
+    if (asc.length > 0 && liveSha !== prevAfter) throw corrupt('live-state-mismatch');
+    const ordered = normalizedOrder === 'desc' ? asc.slice().reverse() : asc;
+    return {
+      schema: V7_EXECUTION_POLICY_HISTORY_SCHEMA,
+      enforcement: isEnforced() ? 'active' : 'inactive',
+      order: normalizedOrder,
+      limit: rawLimit,
+      total: ordered.length,
+      entries: ordered.slice(0, rawLimit),
+      state: read.present
+        ? { seq: read.doc.seq, sha256: liveSha, accountId: read.doc.pure.accountId, updatedAt: read.doc.updatedAt }
+        : { seq: null, sha256: null, accountId: null, updatedAt: null },
+      chain: { breaks: chainBreaks },
     };
   }
 
@@ -496,7 +662,7 @@ export function createV7ExecutionPolicyRuntime({
     return { total: doc.pure.policies.length, rules: doc.pure.policies.map((rule) => ({ ...rule })) };
   }
 
-  function addRule(input) {
+  function addRule(input, actor = null) {
     if (!isRecord(input)) throw failRuntime('execution_policy/invalid_rule', 'rule body must be a JSON object', 400);
     const accountId = ownerAccount();
     if (input.accountId !== undefined && input.accountId !== null && input.accountId !== accountId) {
@@ -518,7 +684,7 @@ export function createV7ExecutionPolicyRuntime({
     const { doc } = mutatePure((pure) => {
       added = addPolicyRule(pure, rule);
       return added;
-    });
+    }, { mutation: 'rule_added', actor, target: () => ({ kind: 'rule', id: rule.policyId }) });
     return { rule: added.policies[added.policies.length - 1], total: added.policies.length, seq: doc.seq };
   }
 
@@ -527,7 +693,7 @@ export function createV7ExecutionPolicyRuntime({
     return { total: doc.pure.grants.length, grants: doc.pure.grants.map((grant) => ({ ...grant })) };
   }
 
-  function createGrant(input) {
+  function createGrant(input, actor = null) {
     if (!isRecord(input)) throw failRuntime('execution_policy/invalid_grant', 'grant body must be a JSON object', 400);
     const accountId = ownerAccount();
     if (input.accountId !== undefined && input.accountId !== null && input.accountId !== accountId) {
@@ -553,7 +719,7 @@ export function createV7ExecutionPolicyRuntime({
     const { doc } = mutatePure((pure) => {
       next = grantFullAdmin(pure, grantInput);
       return next;
-    });
+    }, { mutation: 'grant_created', actor, target: () => ({ kind: 'grant', id: grantInput.grantId }) });
     return { grant: next.grants[next.grants.length - 1], total: next.grants.length, seq: doc.seq };
   }
 
@@ -599,7 +765,7 @@ export function createV7ExecutionPolicyRuntime({
     throw failRuntime('execution_policy/operation_required', 'approval requires promptId or operation facts', 400);
   }
 
-  function createApproval(input) {
+  function createApproval(input, actor = null) {
     if (!isRecord(input)) throw failRuntime('execution_policy/invalid_approval', 'approval body must be a JSON object', 400);
     const accountId = ownerAccount();
     if (input.accountId !== undefined && input.accountId !== null && input.accountId !== accountId) {
@@ -635,7 +801,7 @@ export function createV7ExecutionPolicyRuntime({
     const { doc } = mutatePure((pure) => {
       next = issueApproval(pure, snapshot);
       return next;
-    });
+    }, { mutation: 'approval_created', actor, target: () => ({ kind: 'approval', id: approvalInput.approvalId }) });
     return {
       approval: next.approvals[next.approvals.length - 1],
       operation: { action: derived.action, workspaceId: derived.workspaceId, projectId: derived.projectId ?? null, operationId: derived.operationId, revision: derived.revision, digest },
@@ -643,7 +809,7 @@ export function createV7ExecutionPolicyRuntime({
     };
   }
 
-  function revoke(input) {
+  function revoke(input, actor = null) {
     if (!isRecord(input)) throw failRuntime('execution_policy/invalid_revoke', 'revoke body must be a JSON object', 400);
     const kind = String(input.kind ?? '').trim();
     const id = typeof input.id === 'string' ? input.id.trim() : '';
@@ -653,6 +819,7 @@ export function createV7ExecutionPolicyRuntime({
     const at = nowIso();
     const reason = typeof input.reason === 'string' ? input.reason : undefined;
     let result = null;
+    const revokeMutation = kind === 'grant' ? 'grant_revoked' : (kind === 'approval' ? 'approval_revoked' : 'rule_revoked');
     const { doc } = mutatePure((pure) => {
       if (kind === 'grant') {
         result = revokeGrant(pure, { grantId: id, revokedAt: at, ...(reason ? { reason } : {}) });
@@ -672,11 +839,11 @@ export function createV7ExecutionPolicyRuntime({
       policies[index] = { ...policies[index], revokedAt: at };
       result = Object.freeze({ ...pure, policies });
       return result;
-    });
+    }, { mutation: revokeMutation, actor, target: { kind, id } });
     return { revoked: { kind, id, at, reason: reason ?? null }, seq: doc.seq };
   }
 
-  function switchOwnerAccount(input) {
+  function switchOwnerAccount(input, actor = null) {
     if (!isRecord(input)) throw failRuntime('execution_policy/invalid_switch', 'switch body must be a JSON object', 400);
     const toAccountId = typeof input.toAccountId === 'string' ? input.toAccountId.trim() : '';
     if (!toAccountId) throw failRuntime('execution_policy/invalid_switch', 'toAccountId is required', 400);
@@ -687,7 +854,7 @@ export function createV7ExecutionPolicyRuntime({
     const { doc } = mutatePure((pure) => {
       next = switchAccount(pure, { toAccountId, at: nowIso(), ...(typeof input.actorId === 'string' ? { actorId: input.actorId } : {}) });
       return next;
-    });
+    }, { mutation: 'account_switched', actor, target: { kind: 'account', id: toAccountId } });
     return {
       accountId: next.accountId,
       accountGeneration: next.accountGeneration,
@@ -698,10 +865,21 @@ export function createV7ExecutionPolicyRuntime({
     };
   }
 
-  function reset() {
-    const doc = freshDoc();
-    const saved = saveDoc(doc);
-    return { reset: true, accountId: saved.pure.accountId, seq: saved.seq };
+  function reset(actor = null) {
+    return policyTransaction(() => {
+      const read = readRaw();
+      let prevSeq = 0;
+      try {
+        const rawRow = db.prepare('SELECT value_json FROM workforce_settings WHERE key = ?').get(V7_EXECUTION_POLICY_STATE_KEY);
+        const rawSeq = Number(JSON.parse(rawRow?.value_json ?? '{}')?.seq);
+        if (Number.isInteger(rawSeq) && rawSeq >= 0) prevSeq = rawSeq;
+      } catch { prevSeq = 0; }
+      const before = read.corrupt ? null : (read.doc ?? null);
+      const doc = { ...freshDoc(), seq: prevSeq };
+      const saved = saveDoc(doc);
+      appendPolicyAudit({ before, after: saved, actor, mutation: 'reset', target: null });
+      return { reset: true, accountId: saved.pure.accountId, seq: saved.seq };
+    });
   }
 
   /* ------------------------------------------------------------------ */
@@ -791,6 +969,22 @@ export function createV7ExecutionPolicyRuntime({
     };
   }
 
+  // IMM-03: the trusted in-process durable scheduler/night-shift materializer
+  // acts for the owner without a browser session. Its prompt rows carry the
+  // server-stamped `{kind:'server'}` device marker (the public admission route
+  // always overwrites caller metadata with its own server-derived marker).
+  // The device fact scopes to the account's own active workspaces; every
+  // membership/role/approval/policy check of the pure core still applies.
+  function serverMaterializerDevice(accountId) {
+    return {
+      id: 'server-materializer',
+      accountId,
+      status: 'active',
+      trusted: true,
+      workspaceIds: workspaceIdsForAccount(accountId),
+    };
+  }
+
   function membershipFor(account, project) {
     if (!account?.accountId || !project) {
       return { accountId: account?.accountId ?? null, workspaceId: project?.workspace_id ?? null, projectId: project?.id ?? null, role: undefined, status: 'none' };
@@ -857,6 +1051,70 @@ export function createV7ExecutionPolicyRuntime({
     return (valid ?? sorted[0]).approvalId;
   }
 
+  /**
+   * IMM-03: the persisted policy state is mounted to the instance-owner
+   * account. A different account that is a legitimately enrolled member of the
+   * project's organization (its own tenant/workspace) is governed by the
+   * existing role/permission layer (auth gate + principalAuthorization +
+   * permissions) exactly as before default-on. This is an explicit ABSTAIN,
+   * not a bypass decision: callers see allowed:true + active:false so the
+   * existing RBAC checks continue to be the authority. An account without an
+   * active membership still falls through to the pure core's deny.
+   */
+  function abstainResult({ phase, boundary, action, project, accountId, userId, op }) {
+    const nowIsoValue = (() => { try { return nowIso(); } catch { return null; } })();
+    const pd = {
+      schema: EXECUTION_POLICY_DECISION_SCHEMA,
+      version: 1,
+      decision: 'allow',
+      allowed: true,
+      code: 'execution_policy/not_applicable',
+      reasons: [],
+      obligations: [],
+      evaluatedAt: nowIsoValue,
+      boundary,
+      action,
+      category: null,
+      principalId: userId ?? null,
+      accountId: accountId ?? null,
+      workspaceId: project.workspace_id,
+      projectId: project.id,
+      operationId: op.operationId,
+      operationRevision: op.revision,
+      operationDigest: null,
+      classification: null,
+      destinationId: null,
+      destinationLocality: null,
+      costBasis: null,
+      costAmountMinor: null,
+      costCeilingMinor: null,
+      unattended: null,
+      grantId: null,
+      grantExpiresAt: null,
+      approvalId: null,
+      approvalExpiresAt: null,
+    };
+    return {
+      active: false,
+      abstained: true,
+      phase,
+      boundary,
+      allowed: true,
+      decision: 'allow',
+      code: 'execution_policy/not_applicable',
+      reasons: [],
+      approvalRequired: false,
+      approvalConsumed: false,
+      grantId: null,
+      operation: { id: op.operationId, revision: op.revision, details: op.details, digest: null, action },
+      classification: null,
+      destination: null,
+      publicDecision: pd,
+      precedence: resolvePolicyPrecedence([{ layer: 'role_permission', effect: 'allow', code: 'execution_policy/not_applicable' }]),
+      note: 'the persisted execution policy is mounted to the instance-owner account; this enrolled account is governed by the existing role/permission layer',
+    };
+  }
+
   function syntheticDeny(code, message, { boundary = null, action = null } = {}) {
     const reasons = [{ code, message }];
     return Object.freeze({
@@ -914,9 +1172,35 @@ export function createV7ExecutionPolicyRuntime({
     const accountId = account?.accountId ?? null;
     const meta = parseMeta(promptRow);
 
+    // IMM-03 precedence: account-mismatch against the owner-mounted policy
+    // state is an ABSTAIN for a legitimately enrolled other account (the
+    // existing role/permission layer stays authoritative), never a widening:
+    // an account without an active membership in the project's organization
+    // still falls through to the pure core's fail-closed account_mismatch.
+    if (nightShiftCompat && boundary === 'night_shift') {
+      return abstainResult({ phase, boundary, action, project, accountId, userId, op });
+    }
+    if (account && account.accountId && state.accountId && account.accountId !== state.accountId
+      && account.accountId !== resolvedOwnerAccountId()) {
+      // Another enrolled account (its own tenant, a share grant, invited
+      // membership, …) is outside this owner-mounted policy: explicit ABSTAIN
+      // to the pre-existing auth-gate/RBAC/share authorization layer. The
+      // instance owner after an account switch still reaches the pure core's
+      // fail-closed account_mismatch deny below.
+      return abstainResult({ phase, boundary, action, project, accountId, userId, op });
+    }
+
     let device = null;
     if (args.deviceKind === 'local-instance') {
       if (!authOn() && userId === ownerUserId && accountId) device = localInstanceDevice(accountId);
+    } else if (args.deviceKind === 'server') {
+      if (accountId) device = serverMaterializerDevice(accountId);
+    } else if (args.deviceKind === 'legacy-row') {
+      // IMM-03: pre-default-on / directly inserted prompt_runs rows carry no
+      // server-stamped admission marker. Keep their pre-policy evaluation
+      // working for the instance owner only (equivalent to the legacy local
+      // owner path); every membership/role/policy/approval fact still applies.
+      if (accountId && accountId === resolvedOwnerAccountId()) device = localInstanceDevice(accountId);
     } else if (typeof args.sessionId === 'string' && args.sessionId && accountId) {
       device = sessionDevice(accountId, args.sessionId);
       if (device && device.accountId !== accountId) device = null;
@@ -973,9 +1257,13 @@ export function createV7ExecutionPolicyRuntime({
     const principal = account ? {
       id: userId,
       accountId: account.accountId,
+      // A live first-party auth-gate session (the exact session row resolved
+      // into `device`) is the verified identity fact for the session-bound
+      // operation; otherwise require a verified `shall_account_identities` row.
       identityVerified: !authOn()
         ? userId === ownerUserId
-        : Boolean(db.prepare('SELECT 1 AS ok FROM shall_account_identities WHERE account_id = ? AND verified_at IS NOT NULL LIMIT 1').get(accountId)),
+        : (Boolean(device && device.status === 'active' && device.accountId === accountId)
+          || Boolean(db.prepare('SELECT 1 AS ok FROM shall_account_identities WHERE account_id = ? AND verified_at IS NOT NULL LIMIT 1').get(accountId))),
       accountStatus: account.accountStatus === 'active' && account.user?.status === 'active' ? 'active' : String(account.accountStatus ?? 'missing'),
       accountRoles: account.accountRoles,
     } : undefined;
@@ -1015,7 +1303,7 @@ export function createV7ExecutionPolicyRuntime({
     // project/action. Expired/revoked grants report their pure-core codes.
     let grantIdUsed = decision.grantId ?? null;
     let grantOutcome = null;
-    if (String(promptRow.permission_mode ?? 'auto') === 'full_admin' && decision.decision === 'allow' && !grantIdUsed) {
+    if (!legacyFullAdminCompat && String(promptRow.permission_mode ?? 'auto') === 'full_admin' && decision.decision === 'allow' && !grantIdUsed) {
       grantOutcome = findMatchingGrant(state, { action, accountId, workspaceId: project.workspace_id, projectId: project.id, now: atMs });
       if (grantOutcome.grant) {
         grantIdUsed = grantOutcome.grant.grantId;
@@ -1045,7 +1333,14 @@ export function createV7ExecutionPolicyRuntime({
           at: atIso,
         });
         const doc = read.doc ?? freshDoc();
-        saveDoc({ ...doc, pure: next });
+        policyTransaction(() => {
+          const saved = saveDoc({ ...doc, pure: next });
+          appendPolicyAudit({
+            before: read.doc ?? null, after: saved,
+            actor: { userId, role: userId === ownerUserId ? 'owner' : 'member', source: 'evaluation' },
+            mutation: 'approval_consumed', target: { kind: 'approval', id: decision.approvalId },
+          });
+        });
         approvalConsumed = true;
       } catch (error) {
         const code = error instanceof ExecutionPolicyError ? error.code ?? 'approval_consume_failed' : 'execution_policy/approval_consume_failed';
@@ -1074,6 +1369,7 @@ export function createV7ExecutionPolicyRuntime({
       classification,
       destination,
       publicDecision: publicDecision(decision),
+      precedence: precedenceForExecutionDecision(decision),
     };
     if (phase === 'admission') {
       result.marker = {
@@ -1082,7 +1378,9 @@ export function createV7ExecutionPolicyRuntime({
         admittedAt: atIso,
         device: args.deviceKind === 'local-instance'
           ? { kind: 'local-instance' }
-          : (typeof args.sessionId === 'string' && args.sessionId ? { kind: 'session', sessionId: args.sessionId } : null),
+          : (args.deviceKind === 'server'
+            ? { kind: 'server' }
+            : (typeof args.sessionId === 'string' && args.sessionId ? { kind: 'session', sessionId: args.sessionId } : null)),
         operation: { id: op.operationId, revision: op.revision, digest: decision.operationDigest ?? null },
         decision: decision.decision,
         code: decision.code,
@@ -1145,7 +1443,9 @@ export function createV7ExecutionPolicyRuntime({
     return evaluatePromptOperation(promptRow, {
       userId,
       sessionId: device && device.kind === 'session' && typeof device.sessionId === 'string' ? device.sessionId : null,
-      deviceKind: device && device.kind === 'local-instance' ? 'local-instance' : 'session',
+      deviceKind: device && device.kind === 'local-instance'
+        ? 'local-instance'
+        : (device && device.kind === 'server' ? 'server' : (device ? 'session' : 'legacy-row')),
       boundary: effectiveBoundary,
       phase: phase === 'claim' ? 'claim' : (phase === 'dispatch' ? 'dispatch' : 'side_effect'),
       destination: destination ?? undefined,
@@ -1411,7 +1711,14 @@ export function createV7ExecutionPolicyRuntime({
           at: atIso,
         });
         const doc = read.doc ?? freshDoc();
-        saveDoc({ ...doc, pure: next });
+        policyTransaction(() => {
+          const saved = saveDoc({ ...doc, pure: next });
+          appendPolicyAudit({
+            before: read.doc ?? null, after: saved,
+            actor: { userId, role: userId === ownerUserId ? 'owner' : 'member', source: 'evaluation' },
+            mutation: 'approval_consumed', target: { kind: 'approval', id: evaluated.approvalId },
+          });
+        });
         approvalConsumed = true;
       } catch (error) {
         const failCode = error instanceof ExecutionPolicyError ? (error.code ?? 'approval_consume_failed') : 'execution_policy/approval_consume_failed';
@@ -1446,6 +1753,7 @@ export function createV7ExecutionPolicyRuntime({
       classification,
       destination,
       publicDecision: publicDecision(rebuilt),
+      precedence: precedenceForExecutionDecision(rebuilt),
       bootstrap: { scope: V7_BOOTSTRAP_POLICY_SCOPE, kind },
       ...(excluded.length > 0 ? { bootstrapWaivedReasons: ['project_missing'] } : {}),
     };
@@ -1466,6 +1774,8 @@ export function createV7ExecutionPolicyRuntime({
     evaluatePromptAdmission,
     evaluatePromptDispatch,
     evaluateBootstrapOperation,
+    seedDefaultPolicyState,
+    history,
     resolvePromptClassification: resolveClassification,
     // exported seams for tests/diagnostics (never a route)
     _readRaw: readRaw,

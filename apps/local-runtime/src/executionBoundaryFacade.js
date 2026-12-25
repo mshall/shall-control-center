@@ -38,6 +38,10 @@ import {
   resolvePromptExecutionClassification,
   normalizeExecutionClassification,
 } from './executionPolicyRuntime.js';
+import {
+  resolvePolicyPrecedence,
+  mergePrecedence,
+} from './policyPrecedence.js';
 
 export const EXECUTION_BOUNDARY_FACADE_SCHEMA = 'shall.executionBoundary.facade.v1';
 export const EXECUTION_BOUNDARY_ENVELOPE_SCHEMA = 'shall.executionBoundary.envelope.v1';
@@ -50,6 +54,13 @@ function errorCode(error, fallback) {
 
 function errorMessage(error, fallback) {
   return String(error?.message ?? fallback ?? 'boundary evaluation failed').slice(0, 500);
+}
+
+function precedenceForFacadeResult(result) {
+  if (isRecord(result?.precedence)) return result.precedence;
+  const effect = result?.decision === 'requires_approval' ? 'requires_approval' : (result?.allowed === true ? 'allow' : 'deny');
+  const layer = effect === 'allow' ? 'role_permission' : (effect === 'requires_approval' ? 'approval_requirement' : 'explicit_deny');
+  return resolvePolicyPrecedence([{ layer, effect, ...(typeof result?.code === 'string' && result.code ? { code: result.code } : {}) }]);
 }
 
 function syntheticDeny(code, message, { classification = null, destination = null, boundary = null } = {}) {
@@ -208,6 +219,7 @@ export function createExecutionBoundaryFacade({
       spending,
       disposition: resolvedDisposition,
       envelope: envelopeFromPolicy(result, { classification: classification ?? result?.classification ?? null, destination: destination ?? result?.destination ?? null, tools }),
+      precedence: precedenceForFacadeResult(result),
       publicDecision: pd,
     };
   }
@@ -287,6 +299,7 @@ export function createExecutionBoundaryFacade({
         obligations: [],
         spending: gate ?? { allowed: false, code },
         disposition: 'waiting',
+        precedence: mergePrecedence(combined.precedence, resolvePolicyPrecedence([{ layer: 'explicit_deny', effect: 'deny', code }])),
       };
     }
     return { ...combined, spending: gate, disposition: combined.disposition === 'allow' ? 'allow' : combined.disposition };
@@ -488,6 +501,7 @@ export function createExecutionBoundaryFacade({
           obligations: [],
           spending: gate ?? { allowed: false, code },
           disposition: 'blocked',
+          precedence: mergePrecedence(combined.precedence, resolvePolicyPrecedence([{ layer: 'explicit_deny', effect: 'deny', code }])),
         };
       }
       return { ...combined, spending: gate };
