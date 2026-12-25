@@ -1,0 +1,3 @@
+node --check src/contextCompressionPlanner.js
+node --check test/contextCompressionPlanner.test.js
+both syntax checks OK
