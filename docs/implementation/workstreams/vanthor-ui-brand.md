@@ -59,6 +59,14 @@ legacy mascot helpers:
   placed only in brand placements: welcome, Settings header and auth cards.
 
 ### 2. Theme-aware monochrome palette through the EXISTING tokens
+
+> **P0-BRAND-TOKENS (25 Dec 2026) superseded the override mechanism below.**
+> `COLOR_PALETTES` in `packages/shall-product/src/designSystemTokens.js` was
+> rebased to the approved Vanthor palette and the hand-written override block
+> in `v3-style.css` was removed. The generated `designTokenCss.js` bridge is now
+> the only runtime palette definition; `brand/vanthor/design-tokens.json`
+> mirrors it exactly. See
+> [`p0-brand-token-single-source.md`](p0-brand-token-single-source.md).
 `v3-style.css` keeps the generated DESIGN_TOKENS bridge byte-identical
 (`v10-p101-token-integration.test.js` still checks the generator output). A
 Vanthor palette override block immediately before the base rules re-points the

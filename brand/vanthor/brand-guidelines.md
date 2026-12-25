@@ -52,7 +52,7 @@ Approved palette — the only colours in brand artwork:
 - **Surface convention (important):** `-light` means *for a light surface* (Obsidian ink, `#141614`); `-dark` means *for a dark surface* (Warm Ivory ink, `#F4F3EF`). Canonical unsuffixed SVGs use `currentColor` so inline SVG inherits the surrounding text colour. Use the explicit `-light`/`-dark` variants for `<img>`, CSS backgrounds, or any context that cannot inherit `currentColor`.
 - Place the light artwork on Warm Ivory and the dark artwork on Obsidian. On any other field, maintain at least the same contrast and a quiet background; never put the mark over busy imagery, gradients, or low-contrast photography.
 - **Status colours are independent.** `design-tokens.json` carries separate light/dark status roles (success, warning, danger, info). They are not brand palette colours, never colour a logo, wordmark, lockup, app icon, favicon or splash, and must be preserved when brand tokens change.
-- Semantic tokens in `design-tokens.json` (light/dark background, surface, border, text, accent, focus, inverse) use only the four approved inks. Keep status feedback separate from those roles.
+- `design-tokens.json` `color.semantic` mirrors the runtime palette roles (`bg`, `surface`, `surface2`, `surface3`, `text`, `muted`, `line`, `lineStrong`, `borderControl`, `accent`, `accentHover`, `accentInk`, `accentSoft`, `warm`, `green`, `red`, `orange`, `blue`). Brand roles use only the four approved inks or ink mixes; the functional signal roles (warm/green/red/orange/blue) are independent of logo artwork. Keep status feedback separate from those roles.
 
 ### Contrast evidence (sRGB WCAG ratios, rounded to 2 dp)
 

@@ -72,47 +72,15 @@ const SCOPE_FILES = [
 ];
 const THEMES = ['light', 'dark'];
 
-// VANTHOR-UI-BRAND (d7ed0561) intentionally re-points the generated palette
-// through the :root override block in v3-style.css. These are the approved
-// Vanthor values (obsidian #141614, warm ivory #F4F3EF, graphite #292B32,
-// platinum #DADCE5). Semantic signal colours (warm/green/red/orange/blue) and
-// every non-colour token stay exactly as DESIGN_TOKENS defines them.
-const VANTHOR_BRAND_RAW = Object.freeze({
-  light: Object.freeze({
-    bg: '#F4F3EF', surface: '#DADCE5',
-    surface2: 'color-mix(in srgb, #DADCE5 88%, #141614)',
-    surface3: 'color-mix(in srgb, #DADCE5 78%, #141614)',
-    text: '#141614', muted: '#292B32',
-    line: 'color-mix(in srgb, #292B32 20%, #F4F3EF)',
-    lineStrong: 'color-mix(in srgb, #292B32 42%, #F4F3EF)',
-    borderControl: '#292B32', accent: '#141614', accentHover: '#292B32',
-    accentInk: '#F4F3EF', accentSoft: '#DADCE5',
-  }),
-  dark: Object.freeze({
-    bg: '#141614', surface: '#292B32',
-    surface2: 'color-mix(in srgb, #292B32 88%, #DADCE5)',
-    surface3: 'color-mix(in srgb, #292B32 78%, #DADCE5)',
-    text: '#F4F3EF', muted: '#DADCE5',
-    line: 'color-mix(in srgb, #DADCE5 20%, #292B32)',
-    lineStrong: 'color-mix(in srgb, #DADCE5 45%, #292B32)',
-    borderControl: '#DADCE5', accent: '#F4F3EF', accentHover: '#DADCE5',
-    accentInk: '#141614', accentSoft: '#292B32',
-  }),
-});
-// Browser-computed 8-bit values of the four color-mix() brand tokens
-// (Chromium serializes those as color(srgb ...); see rgbToHex below).
-const VANTHOR_COLOR_MIX_RESOLVED = Object.freeze({
-  light: Object.freeze({ surface2: '#c2c4cc', surface3: '#aeb0b7', line: '#cbcbc9', lineStrong: '#9f9fa0' }),
-  dark: Object.freeze({ surface2: '#3e4047', surface3: '#505259', line: '#4c4e56', lineStrong: '#797b83' }),
-});
+// P0-BRAND-TOKENS: DESIGN_TOKENS.colors is the single canonical runtime palette
+// (approved Vanthor inks + ink-derived surfaces + AA light signal inks). The
+// generated bridge in v3-style.css is the only runtime palette definition; the
+// separate Vanthor override block is gone. Expectations below are the frozen
+// canonical values, not a second copy of the palette.
 function effectivePaletteRaw(theme, role) {
-  const override = VANTHOR_BRAND_RAW[theme];
-  if (override && Object.prototype.hasOwnProperty.call(override, role)) return override[role];
   return DESIGN_TOKENS.colors[theme][role];
 }
 function effectivePaletteHex(theme, role) {
-  const resolved = VANTHOR_COLOR_MIX_RESOLVED[theme];
-  if (resolved && Object.prototype.hasOwnProperty.call(resolved, role)) return resolved[role];
   return String(effectivePaletteRaw(theme, role)).toLowerCase();
 }
 const cssValueNorm = (value) => String(value || '').replace(/\s+/g, ' ').trim().toLowerCase();
@@ -205,7 +173,7 @@ function sourceAudit() {
       runtimeFilesScanned: runtimeFiles.length,
       filesReferencingTokenCore: wiringHits,
       wired: wiringHits.length > 0,
-      borderControlValuesPresentInCss: /#877763|#948a7d|border-control|borderControl/i.test(css),
+      borderControlValuesPresentInCss: /border-control|borderControl/i.test(css),
       // SW-406: the generated bridge namespaces its tokens with --shall-*.
       cssCustomPropertiesForSpacing: cssCustomProperties.filter((name) => /^--(?:shall-)?space/.test(name)),
       cssCustomPropertiesForFocus: cssCustomProperties.filter((name) => /^--(?:shall-)?focus/.test(name)),
@@ -244,14 +212,14 @@ test('V10 P1-01 design-token conformance — static post-wiring token + raw-hex 
   // baseline moved to 155/130/25/166. SW-586 then replaced the fixed-dark rich
   // code-block/diff hex literals with token vars and SW-610 added the RTL drawer
   // mirror rules, so the pre-Vanthor baseline was 143/130/13/166. VER-BRAND added
-  // the Vanthor monochrome palette override block (38 palette hex literals in 30
-  // theme-token lines: same existing --shall-color-* / --shall-focus-* names), so
-  // the current baseline is 181/168/13/166.
+  // a 38-hex Vanthor palette override block (181/168/13); P0-BRAND-TOKENS rebased
+  // COLOR_PALETTES to Vanthor and removed that override, returning the baseline
+  // to 143/130/13/166 with the generated bridge as the only palette definition.
   // (outside theme blocks 13 occurrences / 13 unique / 7 lines; rtl 6). Recorded
   // exactly so a silent source change still changes this audit result rather
   // than being averaged away.
-  assert.equal(source.rawHex.css.occurrences, 181, 'v3-style.css raw hex baseline (Vanthor palette override adds 38 existing-token literals)');
-  assert.equal(source.rawHex.css.inThemeBlocks, 168, 'v3-style.css theme-block hex baseline (generated bridge + out-of-contract themes + Vanthor palette override)');
+  assert.equal(source.rawHex.css.occurrences, 143, 'v3-style.css raw hex baseline (generated Vanthor bridge + out-of-contract themes; no palette override copy)');
+  assert.equal(source.rawHex.css.inThemeBlocks, 130, 'v3-style.css theme-block hex baseline (generated Vanthor bridge + out-of-contract themes)');
   assert.equal(source.rawHex.css.outsideThemeBlocks, 13, 'v3-style.css non-theme raw hex baseline (was 59 before SW-406, 25 before SW-586)');
   assert.equal(source.rawHex.css.outsideThemeBlocksUnique, 13);
   assert.equal(source.rawHex.css.outsideThemeBlockLines, 7);

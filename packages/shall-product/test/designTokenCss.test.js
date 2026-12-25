@@ -339,20 +339,20 @@ test('light/dark blocks, borderControl, focus ring and color scheme selectors ar
   }
 
   // borderControl (the W387-F1 missing role) is emitted in both themes, not just the palette map.
-  assert.equal(COLOR_PALETTES.light.borderControl, '#877763');
-  assert.equal(COLOR_PALETTES.dark.borderControl, '#948a7d');
-  assert.equal(root.includes('--shall-color-border-control: #877763;'), true);
-  assert.equal(dark.includes('--shall-color-border-control: #948a7d;'), true);
+  assert.equal(COLOR_PALETTES.light.borderControl, '#292B32');
+  assert.equal(COLOR_PALETTES.dark.borderControl, '#DADCE5');
+  assert.equal(root.includes('--shall-color-border-control: #292B32;'), true);
+  assert.equal(dark.includes('--shall-color-border-control: #DADCE5;'), true);
   for (const role of Object.keys(COLOR_PALETTES.light)) {
     assert.deepEqual(Object.keys(COLOR_PALETTES.dark), Object.keys(COLOR_PALETTES.light));
     assert.equal(css.includes(cssVariableNameForToken(`color.${role}`)), true);
   }
 
   // Light values live in :root, not in the dark block, and vice versa.
-  assert.equal(root.includes('--shall-color-bg: #f5f1e9;'), true);
-  assert.equal(root.includes('--shall-color-bg: #171512;'), false);
-  assert.equal(dark.includes('--shall-color-bg: #171512;'), true);
-  assert.equal(dark.includes('--shall-color-bg: #f5f1e9;'), false);
+  assert.equal(root.includes('--shall-color-bg: #F4F3EF;'), true);
+  assert.equal(root.includes('--shall-color-bg: #141614;'), false);
+  assert.equal(dark.includes('--shall-color-bg: #141614;'), true);
+  assert.equal(dark.includes('--shall-color-bg: #F4F3EF;'), false);
   assert.equal(root.includes(':root[data-theme="dark"]'), false);
   assert.equal(dark.includes(':root {'), false);
 
@@ -432,9 +432,9 @@ test('values are escaped or rejected; generated CSS contains no unsafe value cha
 
   // Safe CSS values actually used by the token families.
   const safeValues = [
-    '#fffdf8', '2px', '24px', '0ms', '0.02em', '-0.015em', '600', 'solid', 'none', 'auto', 'linear',
+    '#DADCE5', '2px', '24px', '0ms', '0.02em', '-0.015em', '600', 'solid', 'none', 'auto', 'linear',
     'cubic-bezier(0.2, 0, 0, 1)', 'rgba(55, 38, 20, 0.06)', '0 1px 2px rgba(55, 38, 20, 0.06)',
-    TYPOGRAPHY_FAMILIES.sans, TYPOGRAPHY_FAMILIES.mono, '2px solid #963d1e', '"Done"', 'var(--shall-color-bg)',
+    TYPOGRAPHY_FAMILIES.sans, TYPOGRAPHY_FAMILIES.mono, '2px solid #141614', '"Done"', 'var(--shall-color-bg)',
   ];
   for (const value of safeValues) {
     assert.equal(isSafeCssValue(value), true, `should accept ${value}`);
@@ -754,7 +754,7 @@ test('manifest tamper is detected even when the attacker re-signs it', () => {
 
   // 2. CSS changed without touching the manifest.
   tampered = structuredClone(artifact);
-  tampered.css = tampered.css.replace('--shall-color-bg: #f5f1e9;', '--shall-color-bg: #000000;');
+  tampered.css = tampered.css.replace('--shall-color-bg: #F4F3EF;', '--shall-color-bg: #000000;');
   assert.notEqual(tampered.css, artifact.css);
   result = verifyDesignTokenCssArtifact(tampered);
   assert.equal(result.ok, false);
@@ -774,7 +774,7 @@ test('manifest tamper is detected even when the attacker re-signs it', () => {
 
   // 4. CSS value changed and the attacker re-signs manifest + artifact digests.
   tampered = structuredClone(artifact);
-  tampered.css = tampered.css.replace('--shall-color-bg: #f5f1e9;', '--shall-color-bg: #000000;');
+  tampered.css = tampered.css.replace('--shall-color-bg: #F4F3EF;', '--shall-color-bg: #000000;');
   tampered.cssSha256 = sha256(tampered.css);
   tampered.manifest.cssSha256 = tampered.cssSha256;
   tampered.manifest.digest = digestDesignTokenCssManifest(tampered.manifest);

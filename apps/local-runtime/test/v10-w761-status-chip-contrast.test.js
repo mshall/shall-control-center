@@ -65,19 +65,17 @@ function propOf(body, name) {
 const BRIDGE_START = CSS.indexOf('/* ===== BEGIN GENERATED design-token bridge');
 assert.ok(BRIDGE_START >= 0, 'generated bridge BEGIN marker present');
 const BRIDGE_LIGHT = parseDecls(blockFrom(CSS, CSS.indexOf('{', BRIDGE_START)));
-const BRIDGE_DARK = parseDecls(blockContaining(CSS, '--shall-color-bg: #171512;'));
+const BRIDGE_DARK = parseDecls(blockContaining(CSS, '--shall-color-bg: #141614;'));
 const LEGACY_LIGHT = parseDecls(blockContaining(CSS, 'color-scheme: light;'));
 const LEGACY_DARK = parseDecls(blockContaining(CSS, '[data-theme="dark"] {\n  color-scheme: dark;'));
-const VANTHOR_LIGHT = parseDecls(blockContaining(CSS, '--shall-color-bg: #F4F3EF;'));
-const VANTHOR_DARK = parseDecls(blockContaining(CSS, '--shall-color-bg: #141614;'));
 
 function merged(...maps) {
   const out = new Map();
   for (const map of maps) for (const [k, v] of map) out.set(k, v);
   return out;
 }
-const LIGHT = merged(BRIDGE_LIGHT, LEGACY_LIGHT, VANTHOR_LIGHT);
-const DARK = merged(BRIDGE_LIGHT, LEGACY_LIGHT, BRIDGE_DARK, LEGACY_DARK, VANTHOR_DARK);
+const LIGHT = merged(BRIDGE_LIGHT, LEGACY_LIGHT);
+const DARK = merged(BRIDGE_LIGHT, LEGACY_LIGHT, BRIDGE_DARK, LEGACY_DARK);
 
 // ---------------------------------------------------------------------------
 // CSS colour evaluation (hex / var() / color-mix(in srgb) / transparent).
@@ -172,18 +170,20 @@ function chipRules(selector) {
 // 1. Approved Vanthor palette identity stays intact.
 // ---------------------------------------------------------------------------
 test('W761-F1: approved Vanthor palette + the generated signal/status tokens are unchanged (local chip ink only)', () => {
-  assert.equal(VANTHOR_LIGHT.get('--shall-color-surface'), '#DADCE5', 'approved Vanthor light surface unchanged');
-  assert.equal(VANTHOR_LIGHT.get('--shall-color-text'), '#141614', 'approved Vanthor light text unchanged');
-  assert.equal(VANTHOR_DARK.get('--shall-color-surface'), '#292B32', 'approved Vanthor dark surface unchanged');
-  // Signal tones come from the generated bridge and were not re-pointed.
-  assert.equal(BRIDGE_LIGHT.get('--shall-color-green'), '#0b6b3a');
-  assert.equal(BRIDGE_LIGHT.get('--shall-color-orange'), '#9a4a0c');
-  assert.equal(BRIDGE_LIGHT.get('--shall-color-red'), '#a11d1d');
-  assert.equal(BRIDGE_LIGHT.get('--shall-color-blue'), '#075985');
-  assert.equal(BRIDGE_DARK.get('--shall-color-green'), '#8fdfac');
-  assert.equal(BRIDGE_DARK.get('--shall-color-orange'), '#ffc091');
-  assert.equal(BRIDGE_DARK.get('--shall-color-red'), '#ffb1b1');
-  assert.equal(BRIDGE_DARK.get('--shall-color-blue'), '#b7e4ff');
+  assert.equal(BRIDGE_LIGHT.get('--shall-color-surface'), '#DADCE5', 'approved Vanthor light surface unchanged');
+  assert.equal(BRIDGE_LIGHT.get('--shall-color-text'), '#141614', 'approved Vanthor light text unchanged');
+  assert.equal(BRIDGE_DARK.get('--shall-color-surface'), '#292B32', 'approved Vanthor dark surface unchanged');
+  // P0-BRAND-TOKENS: the light signal inks now come deepened from the canonical
+  // bridge (55% signal + 45% Obsidian) so token-level text pairs clear AA on the
+  // approved surface-2/surface-3; dark signal inks are unchanged.
+  assert.equal(BRIDGE_LIGHT.get('--shall-color-green'), '#0F4529');
+  assert.equal(BRIDGE_LIGHT.get('--shall-color-orange'), '#5E3310');
+  assert.equal(BRIDGE_LIGHT.get('--shall-color-red'), '#621A19');
+  assert.equal(BRIDGE_LIGHT.get('--shall-color-blue'), '#0D3B52');
+  assert.equal(BRIDGE_DARK.get('--shall-color-green'), '#8FDFAC');
+  assert.equal(BRIDGE_DARK.get('--shall-color-orange'), '#FFC091');
+  assert.equal(BRIDGE_DARK.get('--shall-color-red'), '#FFB1B1');
+  assert.equal(BRIDGE_DARK.get('--shall-color-blue'), '#B7E4FF');
   // The added ink is light-only: the dark/midnight/high-contrast themes keep
   // the raw signal inks (they already pass AA).
   const inkSelectors = RULES.filter((rule) => rule.body.includes('color-mix(in srgb, var(--green) 70%') || rule.body.includes('color-mix(in srgb, var(--orange) 70%')).map((rule) => rule.selector);
