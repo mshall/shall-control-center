@@ -1,0 +1,13 @@
+w811 independent purity static check (comments stripped before matching)
+file: packages/shall-product/src/changeImpactPlanner.js
+sha256: e64e7ec41e3a9f3240aeb9464c4bf58a629d4cfc286f445ca871051d1995fe78
+forbidden patterns checked: import declaration, dynamic import, require(), Date.now, no-arg new Date(), Math.random, timer API, fetch(), process, child_process, node I/O builtin specifier
+hits: 0
+hit names: NONE
+sideEffects_false_literal: present
+plan_export: present
+default_export: present
+result: PASS
+note: comments (including the module-header purity documentation) are excluded; deterministic conversions from the injected now (Date.parse(value), new Date(nowMs).toISOString()) are allowed, not clock reads.
+note: the `import` object-property key in the graph edge-type table (import: 'dependsOn', 2-space indented) is data, not module syntax; the import-declaration pattern excludes property keys via (?!\s*:). The test suite regex /^\s*import\s/m also matches nothing in the raw source.
+esm_import_statement_test_regex_match: false

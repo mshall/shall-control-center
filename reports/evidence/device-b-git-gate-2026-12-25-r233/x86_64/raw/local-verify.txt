@@ -1,0 +1,37 @@
+=== git rev-parse --show-toplevel / branch / HEAD before verify ===
+/Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-810-device-b-change-impact
+swarm/device-b-change-impact-planner
+3b1a9711345012051f69f26cd3ddb6799babdef3
+=== git status --short before verify ===
+?? reports/evidence/device-b-dev-r233-change-impact/
+=== git bundle verify ===
+/Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-810-device-b-change-impact/reports/evidence/device-b-dev-r233-change-impact/device-b-change-impact.bundle is okay
+The bundle contains this ref:
+81035bf0c7baee3bab464322489255ac1abb0bcc refs/heads/swarm/device-b-change-impact-planner
+The bundle requires this ref:
+3b1a9711345012051f69f26cd3ddb6799babdef3 
+The bundle uses this hash algorithm: sha1
+=== git bundle list-heads ===
+81035bf0c7baee3bab464322489255ac1abb0bcc refs/heads/swarm/device-b-change-impact-planner
+=== fetch bundle into local verification ref (no checkout, no merge) ===
+From /Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-810-device-b-change-impact/reports/evidence/device-b-dev-r233-change-impact/device-b-change-impact.bundle
+ * [new branch]        swarm/device-b-change-impact-planner -> refs/w810-verify/device-b-change-impact-planner
+=== verification ref ===
+81035bf0c7baee3bab464322489255ac1abb0bcc
+d15cfe923c977c11f5cc7ccb39c422c2aad87b86
+3b1a9711345012051f69f26cd3ddb6799babdef3
+=== subject ===
+feat(git): deterministic change-impact and conflict prediction planner
+=== diff name-status / numstat ===
+A	packages/shall-product/src/changeImpactPlanner.js
+A	packages/shall-product/test/changeImpactPlanner.test.js
+2902	0	packages/shall-product/src/changeImpactPlanner.js
+1154	0	packages/shall-product/test/changeImpactPlanner.test.js
+=== sha256 of committed blobs (via git show) ===
+e64e7ec41e3a9f3240aeb9464c4bf58a629d4cfc286f445ca871051d1995fe78  -
+cbfe3650092e1d64adef54a8be032a39064ee185d55c2c7ac42f918b7da4bfd1  -
+=== local product files vs base tree (must be unchanged) ===
+(empty above means local product tree still equals base)
+=== HEAD after verify (must be unchanged) ===
+3b1a9711345012051f69f26cd3ddb6799babdef3
+swarm/device-b-change-impact-planner

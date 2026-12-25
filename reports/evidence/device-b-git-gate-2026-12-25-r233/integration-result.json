@@ -1,0 +1,158 @@
+{
+  "schema": "w811.device-b-change-impact-gate.integration-result.v1",
+  "generatedAt": "2026-12-25T22:38:59.655Z",
+  "localOnly": true,
+  "network": "none (no remote was used or fetched; replica origin remote removed; clone --shared from local common object dir)",
+  "gateNow": "2026-12-25T22:38:41.000Z",
+  "replicaRoot": "/tmp/w811-localci-replica",
+  "replicaCommonDir": "/Users/shall/Documents/Peraonal/Work/ShallControlCenter/.git",
+  "targetRef": "refs/heads/swarm/device-b-change-impact-planner",
+  "branch": "swarm/device-b-change-impact-planner",
+  "candidate": {
+    "sha": "81035bf0c7baee3bab464322489255ac1abb0bcc",
+    "tree": "d15cfe923c977c11f5cc7ccb39c422c2aad87b86",
+    "base": "3b1a9711345012051f69f26cd3ddb6799babdef3",
+    "baseTree": "2f204a56b81b3ce30f0141116a54c964bf275438",
+    "candidateId": "cand-device-b-change-impact-planner-81035bf0"
+  },
+  "before": {
+    "sha": "3b1a9711345012051f69f26cd3ddb6799babdef3",
+    "tree": "2f204a56b81b3ce30f0141116a54c964bf275438",
+    "head": "3b1a9711345012051f69f26cd3ddb6799babdef3"
+  },
+  "after": {
+    "sha": "81035bf0c7baee3bab464322489255ac1abb0bcc",
+    "tree": "d15cfe923c977c11f5cc7ccb39c422c2aad87b86",
+    "head": "81035bf0c7baee3bab464322489255ac1abb0bcc",
+    "worktreeClean": true
+  },
+  "fastForward": {
+    "isDescendant": true,
+    "commitsInRange": 1
+  },
+  "updatedVia": "ff-merge",
+  "result": {
+    "status": "merged",
+    "merged": true,
+    "candidateId": "cand-device-b-change-impact-planner-81035bf0",
+    "candidateSha": "81035bf0c7baee3bab464322489255ac1abb0bcc",
+    "mergedSha": "81035bf0c7baee3bab464322489255ac1abb0bcc",
+    "mergedTreeHash": "d15cfe923c977c11f5cc7ccb39c422c2aad87b86",
+    "candidateTreeHash": "d15cfe923c977c11f5cc7ccb39c422c2aad87b86",
+    "treeMatchesCandidate": true,
+    "fastForward": true,
+    "targetRef": "refs/heads/swarm/device-b-change-impact-planner",
+    "targetShaBefore": "3b1a9711345012051f69f26cd3ddb6799babdef3",
+    "targetShaAfter": "81035bf0c7baee3bab464322489255ac1abb0bcc",
+    "updatedVia": "ff-merge",
+    "gateDecision": {
+      "schema": "shall.localCI.mergeGateDecision.v1",
+      "version": 1,
+      "decision": "pass",
+      "allowed": true,
+      "code": "local_ci_merge_gate/passed",
+      "candidateId": "cand-device-b-change-impact-planner-81035bf0",
+      "evaluatedAt": "2026-12-25T22:38:41.000Z",
+      "findings": [],
+      "findingCodes": [],
+      "policyDigest": "sha256:be737a10fe86c713204d39252144052ad23e3ea724aa90fcee0af1b065269c02",
+      "candidateDigest": "sha256:081fa3d04585e0bd3914eaf15a07cda120d19355e968cd42306ce2cffc4b353d",
+      "evidenceDigest": "sha256:90b1cd435d9fd6540c1237605e61a79b0106de844124e59865cfb99c35f9f5c2",
+      "acceptedEvidenceIds": [
+        "ev-81035bf0-arm64-m5-controller",
+        "ev-81035bf0-x86_64-vanthor-intel-worker"
+      ],
+      "coverage": {
+        "arm64": {
+          "evidence": 1,
+          "tests": {
+            "change-impact-planner-unit": true
+          },
+          "security": {
+            "secret-scan": true,
+            "syntax-check": true
+          },
+          "architecture": {
+            "native-architecture-confirmed": true
+          }
+        },
+        "x86_64": {
+          "evidence": 1,
+          "tests": {
+            "change-impact-planner-unit": true
+          },
+          "security": {
+            "secret-scan": true,
+            "syntax-check": true
+          },
+          "architecture": {
+            "native-architecture-confirmed": true
+          }
+        }
+      },
+      "binding": {
+        "repoId": "sha256:84b3d7ef8198fc0d71c33d492916ac58f60c289a401942dee8dd3acb48e04ae0",
+        "branch": "swarm/device-b-change-impact-planner",
+        "candidateId": "cand-device-b-change-impact-planner-81035bf0",
+        "mergeTrainId": null,
+        "commitSha": "81035bf0c7baee3bab464322489255ac1abb0bcc",
+        "treeHash": "d15cfe923c977c11f5cc7ccb39c422c2aad87b86",
+        "baseSha": "3b1a9711345012051f69f26cd3ddb6799babdef3",
+        "targetTipSha": "3b1a9711345012051f69f26cd3ddb6799babdef3",
+        "configDigest": "sha256:acd2c0f744affbe8344562438ca5327075e521bf0ac4814d17ebb726806eb20a",
+        "lockfileDigest": "sha256:c268710d3ba8b193875bf9fe215fbca90dfae180e52898c8628da1a6751a4466",
+        "runtimeDigest": "sha256:13b26721bb947fa8ba2f97d96a04ae0432a21e78b6c884b6316f8e217e938256",
+        "toolchainDigest": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+        "policyDigest": "sha256:be737a10fe86c713204d39252144052ad23e3ea724aa90fcee0af1b065269c02",
+        "evidenceDigest": "sha256:90b1cd435d9fd6540c1237605e61a79b0106de844124e59865cfb99c35f9f5c2",
+        "suites": [
+          "device-b-change-impact-planner-arm64-w811",
+          "device-b-change-impact-planner-x86_64"
+        ],
+        "architectures": [
+          "arm64",
+          "x86_64"
+        ]
+      },
+      "bindingDigest": "sha256:c1896f9ee78be93c8d083e6217aa25849b3ef4a0e53e0306831bbb11b1cc5346"
+    },
+    "gateBindingDigest": "sha256:c1896f9ee78be93c8d083e6217aa25849b3ef4a0e53e0306831bbb11b1cc5346"
+  },
+  "durableRef": {
+    "ref": "refs/heads/swarm/device-b-change-impact-gated",
+    "action": "created",
+    "before": null,
+    "after": "81035bf0c7baee3bab464322489255ac1abb0bcc",
+    "tree": "d15cfe923c977c11f5cc7ccb39c422c2aad87b86",
+    "sharedHeadBefore": "3b1a9711345012051f69f26cd3ddb6799babdef3",
+    "sharedHeadAfter": "3b1a9711345012051f69f26cd3ddb6799babdef3",
+    "sharedBranchBefore": "swarm/device-b-change-impact-gate",
+    "sharedBranchAfter": "swarm/device-b-change-impact-gate"
+  },
+  "sharedRefs": {
+    "candidateBranch": {
+      "ref": "refs/heads/swarm/device-b-change-impact-planner",
+      "shaBefore": "7c30f10224cbc2c857523c4cff3eb5ce141329d0",
+      "shaAfter": "7c30f10224cbc2c857523c4cff3eb5ce141329d0",
+      "note": "pre-existing at the w810 evidence commit 7c30f102 (parent 3b1a9711); NOT moved by this gate (the /tmp replica only resets its own local branch to base)"
+    },
+    "verifyRef": {
+      "ref": "refs/w811-verify/device-b-change-impact-planner",
+      "sha": "81035bf0c7baee3bab464322489255ac1abb0bcc",
+      "note": "local verification ref created by the w811 bundle fetch (no checkout)"
+    },
+    "workerHead": {
+      "shaBefore": "3b1a9711345012051f69f26cd3ddb6799babdef3",
+      "shaAfter": "3b1a9711345012051f69f26cd3ddb6799babdef3",
+      "branchBefore": "swarm/device-b-change-impact-gate",
+      "branchAfter": "swarm/device-b-change-impact-gate",
+      "note": "this worker worktree HEAD/branch (not the Lead worktree); left unchanged by the gate"
+    }
+  },
+  "leadWorktreeObserved": {
+    "pathRelativeToWorkerRoot": "../lead-local-first",
+    "head": "3b1a9711345012051f69f26cd3ddb6799babdef3",
+    "branch": "local-first/2026-12-24-steer",
+    "note": "read-only observation after the gate; no write to the Lead worktree"
+  }
+}
