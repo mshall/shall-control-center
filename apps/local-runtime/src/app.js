@@ -119,7 +119,7 @@ import {
 } from '../../../packages/shall-product/src/schedules.js';
 // V7 schedule executor: consumes queued safe schedule_runs into ordinary
 // prompt_runs rows for the existing DurablePromptScheduler (opt-in wiring).
-import { ScheduleExecutor } from './scheduleExecutor.js';
+import { ScheduleExecutor } from './scheduleExecutor.js'; import { createScheduleRunNowHandler } from './scheduleRunNowHttp.js';
 import { NightShiftExecutor, buildNightShiftPromptText, nightShiftPromptTitle } from './nightShiftExecutor.js';
 // V7.1 P0-04 unified spending authority runtime adapter (opt-in, DEFAULT OFF:
 // SHALL_V7_UNIFIED_SPENDING=1). One durable SpendingAuthority for prompt,
@@ -11649,7 +11649,7 @@ export function createApp({
         ...body, scheduleId: c.req.param('id'), actorId: scheduleActorFor(c),
       }));
     } catch (error) { return scheduleErrorResponse(c, error); }
-  });
+  }); app.post('/api/v1/schedules/:id/run-now', createScheduleRunNowHandler({ schedules, actorFor: scheduleActorFor, errorResponse: scheduleErrorResponse, admitGate: async (c, body) => { if (!v7BoundaryFacadeOn) return null; const scheduleId = c.req.param('id'); const gate = await v7ScheduleSink(c, 'schedule_run_now', `schedule-run-now:${scheduleId}:${v7SinkBodySha256(String(body.idempotencyKey ?? '')).slice(0, 24)}`, { route: 'POST /api/v1/schedules/:id/run-now', scheduleId, idempotencyKeySha256: v7SinkBodySha256(String(body.idempotencyKey ?? '')) }); return gate.allowed ? null : v7SinkBlocked(c, gate); } })); // B1 explicit owner manual run-now admission: queues one manual occurrence/run in the existing ledgers, never ticks or dispatches
   const scheduleDeleteHandler = async (c) => {
     const body = scheduleObjectBody(await c.req.json().catch(() => ({})));
     try {

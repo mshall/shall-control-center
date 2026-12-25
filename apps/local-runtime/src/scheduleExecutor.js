@@ -24,7 +24,7 @@
 //     history shows why a run was cancelled (for example `schedule expired`).
 
 import { randomUUID } from 'node:crypto';
-import { enumerateOccurrenceSlots } from '../../../packages/shall-product/src/schedules.js';
+import { enumerateOccurrenceSlots, isRunNowOccurrenceId } from '../../../packages/shall-product/src/schedules.js';
 import { promptDestinationArchiveState } from '../../../packages/shall-product/src/promptDestinationArchive.js';
 
 export const SCHEDULE_EXECUTOR_COMMAND_PREFIX = 'schedule-executor:';
@@ -278,6 +278,13 @@ export class ScheduleExecutor {
    * not be evaluated (or the scan truncated); callers must not cancel on that.
    */
   #currentRuleSlot(schedule, occurrence) {
+    // Explicit owner manual run-now admissions live in the `occ_now_` namespace
+    // and are NOT part of the recurrence grid. They passed their own
+    // admission-time checks (owner, active, not expired, safe, project,
+    // archive, stop-control, overlap) and must not be cancelled as "stale"
+    // when a later rule edit changes the grid. `checkable:false` keeps the
+    // existing fail-open contract of #reconcileStaleQueued.
+    if (isRunNowOccurrenceId(occurrence.id)) return { checkable: false, slot: null };
     const nominalMs = Date.parse(occurrence.nominal_at);
     if (!Number.isFinite(nominalMs)) return { checkable: false, slot: null };
     let recurrence;
