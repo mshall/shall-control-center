@@ -1,0 +1,457 @@
+{
+  "kind": "s02-approvals-live-e2e",
+  "tree": "tree-5b69afa374319480",
+  "task": "S-02 live browser verification",
+  "worktree": ".worktrees/worker-760-s02-live",
+  "branch": "swarm/s02-live-browser-verify",
+  "gitHead": "676ea6d4fc12d171b95a03b35113fcf3bfda35cc",
+  "startedAt": "2026-12-25T15:29:38.790Z",
+  "finishedAt": "2026-12-25T15:30:29.632Z",
+  "ok": true,
+  "envGated": true,
+  "defaultSkipped": true,
+  "runtime": {
+    "mode": "temp in-memory SQLite + fresh temp data dir + dynamic loopback port + loopback test IdP; scheduler not auto-started",
+    "port": 56547,
+    "migrations": 70,
+    "node": "v24.15.0",
+    "platform": "darwin",
+    "arch": "arm64"
+  },
+  "setup": {
+    "ownerDisplayNameRedacted": true,
+    "workspaceIds": {
+      "primary": "w_04afe938809c9f92",
+      "secondary": "w_ebb32a8214d96155"
+    },
+    "projectId": "p_ca77db82",
+    "goalId": "goal_83fc73666310bf8c11",
+    "ids": {
+      "approve": "ap_f88d8d5c216248c3",
+      "approveHash": "0bbe389c34256ed7f77bf944d5a1b351e75278c719476dded5351802b0003ba1",
+      "approveCriterionHash": "02ad8b5a1d90afc9ec6d9d74e2576c26f9d77da8c4432bc36f1fd6cedcc8a535",
+      "reject": "ap_a7e97b25684ddb13",
+      "nondecidable": "ap_754b4f7df73cf2c4",
+      "pendingOtherWorkspace": "ap_db7fd80313ab6ed5",
+      "expired": "ap_27026b91ca11b685",
+      "approvedHistory": "ap_a76b0b433bf9f753",
+      "rejectedHistory": "ap_13dcde20302712d3",
+      "invalidated": "ap_4da8519fe34de321",
+      "goalScopeNoWorkspace": "ap_2fcf8bcdbd3e8c36",
+      "workspaceScope": "ap_7b322b4d03649d3f"
+    },
+    "seeded": {
+      "total": 10,
+      "counts": {
+        "all": 10,
+        "pending": 6,
+        "approved": 1,
+        "rejected": 1,
+        "expired": 1,
+        "invalidated": 1,
+        "actionable": 5
+      },
+      "actionableIds": [
+        "ap_7b322b4d03649d3f",
+        "ap_2fcf8bcdbd3e8c36",
+        "ap_db7fd80313ab6ed5",
+        "ap_a7e97b25684ddb13",
+        "ap_f88d8d5c216248c3"
+      ],
+      "statuses": {
+        "ap_7b322b4d03649d3f": "pending",
+        "ap_2fcf8bcdbd3e8c36": "pending",
+        "ap_4da8519fe34de321": "invalidated",
+        "ap_13dcde20302712d3": "rejected",
+        "ap_a76b0b433bf9f753": "approved",
+        "ap_db7fd80313ab6ed5": "pending",
+        "ap_754b4f7df73cf2c4": "pending",
+        "ap_a7e97b25684ddb13": "pending",
+        "ap_f88d8d5c216248c3": "pending",
+        "ap_27026b91ca11b685": "expired"
+      }
+    }
+  },
+  "checks": {
+    "signIn": {
+      "ok": true,
+      "signedIn": true,
+      "testMode": true,
+      "workspaceId": "w_04afe938809c9f92",
+      "ownerId": "u_4b71b445390a77b2"
+    },
+    "seeded": {
+      "ok": true,
+      "total": 10,
+      "counts": {
+        "all": 10,
+        "pending": 6,
+        "approved": 1,
+        "rejected": 1,
+        "expired": 1,
+        "invalidated": 1,
+        "actionable": 5
+      },
+      "actionable": 5
+    },
+    "deepLinkLoad": {
+      "ok": true,
+      "urlPath": "/v3?workspaceId=…&view=approvals",
+      "heading": "Approvals",
+      "rows": 10,
+      "counts": {
+        "all": 10,
+        "actionable": 5,
+        "pending": 6,
+        "approved": 1,
+        "rejected": 1,
+        "expired": 1,
+        "invalidated": 1
+      },
+      "chips": {
+        "all": 10,
+        "pending": 6,
+        "approved": 1,
+        "rejected": 1,
+        "expired": 1,
+        "invalidated": 1
+      },
+      "metaTextPresent": true,
+      "revokedDisabled": true
+    },
+    "statusFilters": {
+      "ok": true,
+      "clicks": [
+        "pending",
+        "approved",
+        "rejected",
+        "expired",
+        "invalidated",
+        "all"
+      ],
+      "perStatus": {
+        "pending": {
+          "rows": 6,
+          "chipCount": 6
+        },
+        "approved": {
+          "rows": 1,
+          "chipCount": 1
+        },
+        "rejected": {
+          "rows": 1,
+          "chipCount": 1
+        },
+        "expired": {
+          "rows": 1,
+          "chipCount": 1
+        },
+        "invalidated": {
+          "rows": 1,
+          "chipCount": 1
+        },
+        "all": {
+          "rows": 10,
+          "chipCount": 10
+        }
+      }
+    },
+    "keyboardChipNavigation": {
+      "ok": true,
+      "arrowRight": [
+        "all -> pending",
+        "pending -> approved"
+      ],
+      "arrowLeft": "approved -> pending",
+      "end": "invalidated",
+      "home": "all",
+      "focusFollowedChip": true,
+      "rowsFollowedChip": true
+    },
+    "keyboardFocusIndexObservation": {
+      "ok": true,
+      "severity": "low / non-blocking accessibility polish",
+      "description": "Arrow/Home/End navigation is computed from state.approvalsStatus (active filter), not document.activeElement (focused chip). Tabbing to a non-active chip then pressing ArrowRight lands on the filter after the active one.",
+      "observed": {
+        "active": "v3-approvals-status-pending",
+        "pressed": [
+          "pending"
+        ],
+        "focused": "pending"
+      }
+    },
+    "search": {
+      "ok": true,
+      "textQueryRowIds": [
+        "ap_f88d8d5c216248c3"
+      ],
+      "rawSecretQuery": {
+        "matchedRows": 0,
+        "noMatchState": true,
+        "chipsPending": 0,
+        "kpisGlobal": true
+      },
+      "escapeClearedAndKeptFocus": true,
+      "redactedMarkerSearchMatched": 1
+    },
+    "workspaceScopeFilters": {
+      "ok": true,
+      "workspaceOptions": [
+        "all",
+        "workspace|w_ebb32a8214d96155",
+        "workspace|",
+        "workspace|w_04afe938809c9f92"
+      ],
+      "ws2Rows": 2,
+      "scopeStepCritBRows": 1,
+      "clearRestoredAll": true
+    },
+    "detailModal": {
+      "ok": true,
+      "fieldsVerified": true,
+      "redaction": {
+        "token": "[redacted]",
+        "password": "[redacted]",
+        "email": "[redacted email]"
+      },
+      "rawSecretInRenderedDom": false,
+      "payloadSecretInRenderedDom": false,
+      "digestMatchesCreate": true,
+      "timelineItems": 4,
+      "highImpact": true,
+      "focusTrap": {
+        "shiftTabTo": "v3-approval-detail-close",
+        "tabTo": "v3-approval-reason"
+      },
+      "escapeRestoredOpener": true,
+      "appInertCleared": true
+    },
+    "approveFlow": {
+      "ok": true,
+      "confirmationGatedByModal": true,
+      "notice": "Decision recorded for ap_f88d8d5c216248c3: approved → approved. Live state re-read from the runtime.",
+      "apiStatus": "approved",
+      "decidedByOwner": true,
+      "focusAfterDecision": "v3-approval-open-ap_f88d8d5c216248c3",
+      "counts": {
+        "all": 10,
+        "pending": 5,
+        "approved": 2,
+        "rejected": 1,
+        "expired": 1,
+        "invalidated": 1,
+        "actionable": 4
+      }
+    },
+    "rejectReasonFlow": {
+      "ok": true,
+      "reason": "Attach the rollback rehearsal log before this synthetic release can be approved.",
+      "confirmationShowedReason": true,
+      "apiStatus": "rejected",
+      "decidedByOwner": true,
+      "auditDecisionNote": true,
+      "auditApprovalRejected": true,
+      "notice": "Decision recorded for ap_a7e97b25684ddb13: rejected → rejected. Live state re-read from the runtime.",
+      "counts": {
+        "all": 10,
+        "pending": 4,
+        "approved": 2,
+        "rejected": 2,
+        "expired": 1,
+        "invalidated": 1,
+        "actionable": 3
+      }
+    },
+    "gating": {
+      "ok": true,
+      "canDecideFalse": {
+        "rowStatus": "pending",
+        "why": "only the schedule owner may decide this run-now approval",
+        "decideButtons": 0,
+        "apiRefusalStatus": 403,
+        "apiRefusalCode": "approval/owner-only",
+        "rowStillPending": true
+      },
+      "expired": {
+        "rowStatus": "expired",
+        "decideButtons": 0,
+        "message": "Expired — no decision is offered."
+      }
+    },
+    "polling": {
+      "ok": true,
+      "pollObserved": true,
+      "pollIntervalMs": 13172,
+      "pollWaitMs": 12810,
+      "visibility": {
+        "simulated": true,
+        "reason": "headless Chromium kept every page visible; document.hidden/visibilityState overridden and visibilitychange dispatched"
+      },
+      "hidden": {
+        "waitedMs": 16000,
+        "fetchesDuringHidden": 0
+      },
+      "resumedOnVisible": {
+        "fetches": 1
+      },
+      "leftView": {
+        "waitedMs": 16000,
+        "fetchesAfterLeaving": 0
+      },
+      "fetchCounts": {
+        "pollStartCount": 3,
+        "pollCount": 4,
+        "hiddenStartCount": 4,
+        "hiddenEndCount": 4,
+        "resumeCount": 5,
+        "leftCount": 5,
+        "leftEndCount": 5
+      }
+    },
+    "actionRequiredIntegration": {
+      "ok": true,
+      "actionRequiredHeading": "Action Required",
+      "inboxLink": true,
+      "approvalSourceCount": 4,
+      "reviewOpenedDetailIdMatch": true,
+      "reviewRoutedToApprovals": true,
+      "inboxButtonRoutedToApprovals": true,
+      "bareResolveOnApproval": false
+    },
+    "mobile390": {
+      "ok": true,
+      "viewport": "390×844",
+      "overflow": {
+        "doc": 0,
+        "body": 0,
+        "view": 0
+      },
+      "toolbarColumns": 1,
+      "maxCardRight": 378,
+      "minActionButtonHeight": 38,
+      "detail": {
+        "docScrollWidth": 390,
+        "docClientWidth": 390,
+        "boxLeft": 20,
+        "boxRight": 370,
+        "boxWidth": 350,
+        "boxTop": 59.078125,
+        "innerWidth": 390,
+        "innerHeight": 844,
+        "decideButtonCount": 2,
+        "minDecideButtonHeight": 40,
+        "closeHeight": 40,
+        "closeRight": 347,
+        "modalHidden": false
+      },
+      "confirm": {
+        "docScrollWidth": 390,
+        "docClientWidth": 390,
+        "boxLeft": 20,
+        "boxRight": 370,
+        "submitRight": 347,
+        "submitHeight": 40,
+        "innerWidth": 390
+      },
+      "backedOutWithoutDecision": true
+    },
+    "themeTokens": {
+      "ok": true,
+      "light": {
+        "bodyBg": "rgb(244, 243, 239)",
+        "bodyColor": "rgb(20, 22, 20)",
+        "cardBg": "rgb(218, 220, 229)"
+      },
+      "dark": {
+        "bodyBg": "rgb(20, 22, 20)",
+        "bodyColor": "rgb(244, 243, 239)",
+        "cardBg": "rgb(41, 43, 50)"
+      },
+      "varsDiffer": [
+        "--surface",
+        "--surface-2",
+        "--line",
+        "--muted"
+      ],
+      "darkDetailOpened": true
+    },
+    "finalAudit": {
+      "ok": true,
+      "baselineUpdatesStatus503": 0,
+      "unexpectedServerErrors": 0,
+      "unexpectedConsoleErrors": 0,
+      "pageErrors": 0,
+      "requestFailures": 0,
+      "externalRequestsBlocked": 0,
+      "finalCounts": {
+        "all": 10,
+        "pending": 4,
+        "approved": 2,
+        "rejected": 2,
+        "expired": 1,
+        "invalidated": 1,
+        "actionable": 3
+      }
+    }
+  },
+  "screenshots": [
+    "01-desktop-light-approvals-list.png",
+    "02-desktop-light-status-pending.png",
+    "03-desktop-light-search-redacted.png",
+    "04-desktop-light-detail-pending.png",
+    "05-desktop-light-confirm-approve.png",
+    "06-desktop-light-after-approve.png",
+    "07-desktop-light-confirm-reject-reason.png",
+    "08-desktop-light-after-reject.png",
+    "09-desktop-light-nondecidable-detail.png",
+    "10-desktop-light-expired-detail.png",
+    "11-desktop-light-action-required.png",
+    "12-mobile-390-approvals-list.png",
+    "13-mobile-390-detail.png",
+    "14-mobile-390-confirm.png",
+    "15-desktop-dark-approvals-list.png",
+    "16-desktop-dark-detail-approved.png"
+  ],
+  "screenshotDir": "reports/screenshots/s02-approvals-live-2026-12-25",
+  "consoleErrors": [],
+  "pageErrors": [],
+  "serverErrors": [],
+  "requestFailures": [],
+  "externalRequests": [],
+  "limits": [
+    "Headless Chromium desktop 1440×900 + 390×844 viewport emulation only; no physical phone, real screen-reader or assistive-technology pass is claimed.",
+    "Temp in-memory SQLite + fresh temp data dir + loopback test IdP + dynamic 127.0.0.1 port; every approval, goal and secret string is synthetic. No real owner data, paid provider, external network or approval executor is involved.",
+    "An approval decision only updates the approvals row + audit events; no publish/deploy executor exists or is invoked.",
+    "Page visibility was simulated by overriding document.hidden/visibilityState and dispatching visibilitychange: headless Chromium kept every page \"visible\" across tabs/pages. The real visibilitychange handler and its timer effects were exercised; a physical tab-switch is not claimed.",
+    "Redaction is verified at the rendered-DOM/search boundary (no raw synthetic secrets in list/detail/confirm HTML); no claim is made about JS heap/process memory.",
+    "Light/dark theme tokens were checked by setting the same documentElement.dataset.theme attribute the app theme switch sets (not via the Settings UI).",
+    "No pixel-diff baseline is asserted; screenshots are evidence, not golden images.",
+    "No pin/R01/Help manifest edits were made; existing pinned-digest tests were not refreshed or run as part of this lane."
+  ],
+  "browser": "161.0.8219.4",
+  "playwrightCore": "1.66.1",
+  "finalState": {
+    "total": 10,
+    "counts": {
+      "all": 10,
+      "pending": 4,
+      "approved": 2,
+      "rejected": 2,
+      "expired": 1,
+      "invalidated": 1,
+      "actionable": 3
+    },
+    "statuses": {
+      "ap_7b322b4d03649d3f": "pending",
+      "ap_2fcf8bcdbd3e8c36": "pending",
+      "ap_4da8519fe34de321": "invalidated",
+      "ap_13dcde20302712d3": "rejected",
+      "ap_a76b0b433bf9f753": "approved",
+      "ap_db7fd80313ab6ed5": "pending",
+      "ap_754b4f7df73cf2c4": "pending",
+      "ap_a7e97b25684ddb13": "rejected",
+      "ap_f88d8d5c216248c3": "approved",
+      "ap_27026b91ca11b685": "expired"
+    }
+  }
+}
