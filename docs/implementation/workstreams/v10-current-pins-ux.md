@@ -1190,3 +1190,41 @@ R01 regenerated once after this doc commit.
 | local pipeline + workflow + ledger + r01 | 59 tests · 58 pass · 0 fail · 1 skip (after R01 refresh) |
 
 No residual failures. No push.
+
+## 32. w737 E4 owner-readiness diagnostics app.js byte/sha pin refresh at 8d0be361
+
+Head 8d0be361 = main 5f00e8e0 + w737 E4 read-only owner-readiness diagnostics (new
+ownerReadinessDiagnostics.js, same-line app.js edits). app.js line count stays **16,374 lines**;
+bytes/sha move:
+- **app.js -> 16,374 lines / 1,012,364 bytes / `f421a967c5cb5d5491e1278dc283af6d4d43edf8768f632360e73c0599f8411e`**
+  (was 16,374 / 1,012,070 / 8976bd11…)
+- v3-client 33,954 / 2,881,098 / 0c1c2b89…, Help 622,215 / cf0573be… semantic 4a83f0ee…,
+  H08 unchanged. New v10-e4-owner-readiness-diagnostics test passes 8/8.
+
+Refresh: app bytes 1012070→1012364 and sha 8976bd11→f421a967 across the 6 tests pinning them
+(lines/budgets 16374/16375 unchanged). R05 w417/w434/w436/w480/w560/w570/w573 fingerprints and
+changed afters re-pinned (`reconciledByW678E4OwnerReadiness`); HISTORICAL_PINS updated (w417
+f2101bb8…, w436 60e18b9f…, w560 5ae6cba9…, w434 quota e42662e3…). Ledger accuracy audit
+`inputPinRefreshW678E4OwnerReadiness` (3/11 inputs) + validation chain extended beyond
+W678C4Recovery; newFilesSha256 updated. build-observation underTest appJsSha256/appJsBytes/
+appJsLines 16374/w549TestSha256/thisValidationTestSha256 and graph evidence app digest refreshed
+with `reconciledByW678E4OwnerReadiness`; v146 domHooks.appJs → 16374 / 1012364 / f421a967. R01
+regenerated once after this doc commit.
+
+### Verification at 8d0be361 + pins (targeted, keychain-free)
+
+| Check | Result |
+|---|---:|
+| Broad `*validation*.test.js` | 638 tests · 615 pass · 0 fail · 23 skip |
+| `*independent*` + `*audit*` | 380 tests · 374 pass · 0 fail · 6 skip |
+| Help + H08 | 143 tests · 135 pass · 0 fail · 8 skip |
+| QA01 | 91 tests · 91 pass · 0 fail |
+| UX | 96 tests · 91 pass · 0 fail · 5 skip |
+| R05 | 108 tests · 105 pass · 0 fail · 3 skip |
+| R02 | 216 tests · 201 pass · 0 fail · 15 skip |
+| R03 | 34 tests · 34 pass · 0 fail |
+| pwr/stop-control/p012/a1-06 group | 204 tests · 187 pass · 0 fail · 17 skip |
+| new v10-e4-owner-readiness-diagnostics test | 8 tests · 8 pass · 0 fail |
+| local pipeline + workflow + ledger + r01 | 59 tests · 58 pass · 0 fail · 1 skip (after R01 refresh) |
+
+No residual failures. No push.
