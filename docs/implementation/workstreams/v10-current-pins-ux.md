@@ -753,3 +753,17 @@ current or historical by design.
 | local pipeline + workflow + ledger + r01 | 57 tests · 56 pass · 0 fail · 1 skip (after R01 refresh) |
 
 No residual failures. No push.
+
+## 18. Final pre-deploy allowlist/policy docs pin check at 7176f3f6
+
+Head 7176f3f6 = c47ff84c (Linux-safe About/deploy test skips) + w720 allowlist/policy/workstream docs
+for vanthor-about-deploy tests. Product app/v3/Help/Swift pins are unchanged: app.js 16,370 /
+1,009,957 / 060ea506…, v3-client 33,954 / 2,881,098 / 0c1c2b89…, Help 622,215 / cf0573be…
+semantic 4a83f0ee…, ShallHost.swift 214,707 / 5e084289…. No current pin/audit/policy test failed;
+R05 and ledger inputs unchanged. Evidence scan found only R01 held old hashes for the six
+wave6-changed files (two tests, three workstream docs, scripts/branding/allowlist.json); R01 was
+regenerated once after this doc commit.
+
+Verification: validation 638 · 615 pass · 23 skip; independent+audit 380 · 374 pass · 6 skip;
+changed tests (about-deploy + tests-compat policy) 16/16; R01 manifest test 6/6; local
+pipeline+workflow+ledger+r01 57 · 56 pass · 0 fail · 1 skip. No residual failures; no push.
