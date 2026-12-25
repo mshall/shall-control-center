@@ -437,6 +437,23 @@ test('V6.5 draft live E2E — real Chromium + loopback IdP + deterministic worke
       await page.waitForSelector('#v3-input', { state: 'visible', timeout: 30000 });
       await page.waitForFunction((name) => (document.querySelector('#v3-account-button')?.innerText || '').includes(name), OWNER_DISPLAY_NAME, { timeout: 30000 });
     };
+    // W761-F6: the retired sidebar `[data-sidebar-id="conversation:…"]` rows now
+    // live in the unified workspace tree. Expand the current project node when
+    // collapsed, then click the conversation's tree row (same navigation
+    // handler + route assertion that the old sidebar click drove).
+    const openConversationFromTree = async (conversationId) => {
+      await page.waitForSelector('#v3-workspace-tree-host [data-tree-pane="1"]', { state: 'visible', timeout: 30000 });
+      await page.waitForSelector(`#v3-workspace-tree-host [data-tree-key="project:${projectId}"]`, { state: 'attached', timeout: 30000 });
+      const chatRow = page.locator(`#v3-workspace-tree-host [data-tree-open="chat:${conversationId}"]`);
+      if (await chatRow.count() === 0 || !(await chatRow.first().isVisible())) {
+        const projectNode = page.locator(`#v3-workspace-tree-host [data-tree-key="project:${projectId}"]`);
+        if ((await projectNode.getAttribute('aria-expanded')) !== 'true') {
+          await page.locator(`#v3-workspace-tree-host [data-tree-toggle="project:${projectId}"]`).click();
+        }
+        await chatRow.first().waitFor({ state: 'visible', timeout: 15000 });
+      }
+      await chatRow.first().click();
+    };
     const api = (method, path, body) => page.evaluate(async ({ method, path, body }) => {
       const res = await fetch(path, {
         method,
@@ -815,7 +832,7 @@ test('V6.5 draft live E2E — real Chromium + loopback IdP + deterministic worke
       } : null;
     }, id);
 
-    await page.locator(`[data-sidebar-id="conversation:${c.conversationId}"]`).click();
+    await openConversationFromTree(c.conversationId);
     await page.waitForFunction((id) => new URLSearchParams(location.search).get('conversationId') === id, c.conversationId, { timeout: 15000 });
     await page.waitForSelector(`.message.user[data-message-id="${c.id}"]`, { state: 'visible', timeout: 20000 });
     await page.waitForFunction((id) => {
@@ -937,7 +954,7 @@ test('V6.5 draft live E2E — real Chromium + loopback IdP + deterministic worke
     const bCompleted = await getPrompt(b.id);
     assert.equal(bCompleted.status, 'completed');
     assert.equal(bCompleted.output_text, control.completionOutput(b.id));
-    await page.locator(`[data-sidebar-id="conversation:${b.conversationId}"]`).click();
+    await openConversationFromTree(b.conversationId);
     await page.waitForFunction((id) => new URLSearchParams(location.search).get('conversationId') === id, b.conversationId, { timeout: 15000 });
     await page.waitForFunction(({ id, output }) => {
       const user = document.querySelector(`.message.user[data-message-id="${id}"]`);
@@ -958,7 +975,7 @@ test('V6.5 draft live E2E — real Chromium + loopback IdP + deterministic worke
     // =====================================================================
     // 13. A's conversation also shows its deterministic completion.
     // =====================================================================
-    await page.locator(`[data-sidebar-id="conversation:${a.conversationId}"]`).click();
+    await openConversationFromTree(a.conversationId);
     await page.waitForFunction((id) => new URLSearchParams(location.search).get('conversationId') === id, a.conversationId, { timeout: 15000 });
     await page.waitForFunction(({ id, output }) => {
       const user = document.querySelector(`.message.user[data-message-id="${id}"]`);
@@ -1056,6 +1073,16 @@ test('V6.5 draft live E2E — real Chromium + loopback IdP + deterministic worke
         queueNotice: document.querySelector('.queue-notice')?.textContent ?? null,
         editNotice: document.querySelector('.queue-edit-notice')?.textContent ?? null,
         bodyText: (document.querySelector('#v3-view')?.innerText || '').slice(0, 800),
+        messageBadges: [...document.querySelectorAll('.message-meta .status')].map((el) => ({
+          text: el.textContent?.trim() ?? '', title: el.getAttribute('title'), dataStatus: el.getAttribute('data-status'),
+          className: el.className, messageId: el.closest('.assistant-body') ? el.closest('.assistant-body').previousElementSibling?.dataset?.messageId ?? null : null,
+        })),
+        messageTree: [...document.querySelectorAll('.message')].map((el) => ({
+          cls: el.className, id: el.dataset.messageId ?? null,
+          next: el.nextElementSibling ? el.nextElementSibling.className : null,
+          hasStatus: Boolean(el.querySelector('.message-meta .status')),
+          title: el.querySelector('.message-meta .status')?.getAttribute('title') ?? null,
+        })),
       })).catch(() => null);
       evidence.checks.failureUi = { pageErrors: [...ui.pageErrors], consoleErrors: [...ui.consoleErrors], serverErrors: [...ui.serverErrors], requestFailures: [...ui.requestFailures] };
     } catch { /* best effort */ }

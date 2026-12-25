@@ -375,7 +375,16 @@ test('SW-586 live Chromium: rich responses wired by default (stream/history/rest
       const lum = (c) => { const f = (v) => { const x = v / 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
       const ratio = (a, b) => { const x = lum(a), y = lum(b); const hi = Math.max(x, y), lo = Math.min(x, y); return Math.round(((hi + 0.05) / (lo + 0.05)) * 100) / 100; };
       const targets = [['paragraph', '.rich-response p'], ['table cell', '.rich-response .message-table td'], ['toolbar button', '.rich-response .rich-view-button'], ['warning callout', '.rich-response .callout-warning'], ['code', '.rich-response .code-block pre code'], ['code header', '.rich-response .code-header'], ['details summary', '.rich-response .rich-details summary']];
-      const samples = targets.map(([name, sel]) => { const el = document.querySelector(sel); if (!el) return null; const fg = parseColor(getComputedStyle(el).color); return { name, ratio: fg ? ratio(fg, bgOf(el)) : null }; }).filter(Boolean);
+      const samples = targets.map(([name, sel]) => {
+        const el = document.querySelector(sel); if (!el) return null;
+        const fg = parseColor(getComputedStyle(el).color);
+        const bg = bgOf(el);
+        return {
+          name, ratio: fg ? ratio(fg, bg) : null,
+          color: fg, background: bg,
+          backgroundLuminance: lum(bg),
+    };
+      }).filter(Boolean);
       return { theme: document.documentElement.getAttribute('data-theme'), min: Math.min(...samples.map((s) => s.ratio)), samples };
     });
     const themes = {};
@@ -387,7 +396,20 @@ test('SW-586 live Chromium: rich responses wired by default (stream/history/rest
       assert.equal(themes[theme].theme, theme);
       assert.ok(themes[theme].min >= 4.5, `${theme}: text contrast >= 4.5:1 (min ${themes[theme].min})`);
     }
-    assert.notEqual(themes.light.samples[0].ratio, themes.dark.samples[0].ratio);
+    // W761-F7: the Vanthor monochrome palette is symmetric (Obsidian on warm
+    // ivory, warm ivory on Obsidian), so the light/dark contrast ratio is the
+    // same 16.38 by design. Assert the theme switch from resolved colours
+    // instead: the paragraph foreground/background must differ and the light
+    // canvas must be lighter than the dark one.
+    const lightParagraph = themes.light.samples[0];
+    const darkParagraph = themes.dark.samples[0];
+    assert.notDeepEqual(
+      [lightParagraph.color, lightParagraph.background],
+      [darkParagraph.color, darkParagraph.background],
+      'light and dark resolve different paragraph colours (symmetric palette, so the ratio alone is not a theme-switch signal)',
+    );
+    assert.ok(lightParagraph.backgroundLuminance > darkParagraph.backgroundLuminance,
+      'light theme paragraph background is lighter than the dark theme background');
     evidence.checks.themes = themes;
     await page.evaluate(() => localStorage.setItem('shall.v3.theme', 'light'));
     await page.reload({ waitUntil: 'domcontentloaded' });

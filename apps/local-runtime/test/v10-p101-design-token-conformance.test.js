@@ -43,7 +43,7 @@ import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSyn
 import { createRequire } from 'node:module';
 import { createServer as createNetServer } from 'node:net';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { serve } from '@hono/node-server';
 import {
@@ -71,6 +71,51 @@ const SCOPE_FILES = [
   'reports/evidence/v10-p101-token-integration-w406-2026-12-23.json',
 ];
 const THEMES = ['light', 'dark'];
+
+// VANTHOR-UI-BRAND (d7ed0561) intentionally re-points the generated palette
+// through the :root override block in v3-style.css. These are the approved
+// Vanthor values (obsidian #141614, warm ivory #F4F3EF, graphite #292B32,
+// platinum #DADCE5). Semantic signal colours (warm/green/red/orange/blue) and
+// every non-colour token stay exactly as DESIGN_TOKENS defines them.
+const VANTHOR_BRAND_RAW = Object.freeze({
+  light: Object.freeze({
+    bg: '#F4F3EF', surface: '#DADCE5',
+    surface2: 'color-mix(in srgb, #DADCE5 88%, #141614)',
+    surface3: 'color-mix(in srgb, #DADCE5 78%, #141614)',
+    text: '#141614', muted: '#292B32',
+    line: 'color-mix(in srgb, #292B32 20%, #F4F3EF)',
+    lineStrong: 'color-mix(in srgb, #292B32 42%, #F4F3EF)',
+    borderControl: '#292B32', accent: '#141614', accentHover: '#292B32',
+    accentInk: '#F4F3EF', accentSoft: '#DADCE5',
+  }),
+  dark: Object.freeze({
+    bg: '#141614', surface: '#292B32',
+    surface2: 'color-mix(in srgb, #292B32 88%, #DADCE5)',
+    surface3: 'color-mix(in srgb, #292B32 78%, #DADCE5)',
+    text: '#F4F3EF', muted: '#DADCE5',
+    line: 'color-mix(in srgb, #DADCE5 20%, #292B32)',
+    lineStrong: 'color-mix(in srgb, #DADCE5 45%, #292B32)',
+    borderControl: '#DADCE5', accent: '#F4F3EF', accentHover: '#DADCE5',
+    accentInk: '#141614', accentSoft: '#292B32',
+  }),
+});
+// Browser-computed 8-bit values of the four color-mix() brand tokens
+// (Chromium serializes those as color(srgb ...); see rgbToHex below).
+const VANTHOR_COLOR_MIX_RESOLVED = Object.freeze({
+  light: Object.freeze({ surface2: '#c2c4cc', surface3: '#aeb0b7', line: '#cbcbc9', lineStrong: '#9f9fa0' }),
+  dark: Object.freeze({ surface2: '#3e4047', surface3: '#505259', line: '#4c4e56', lineStrong: '#797b83' }),
+});
+function effectivePaletteRaw(theme, role) {
+  const override = VANTHOR_BRAND_RAW[theme];
+  if (override && Object.prototype.hasOwnProperty.call(override, role)) return override[role];
+  return DESIGN_TOKENS.colors[theme][role];
+}
+function effectivePaletteHex(theme, role) {
+  const resolved = VANTHOR_COLOR_MIX_RESOLVED[theme];
+  if (resolved && Object.prototype.hasOwnProperty.call(resolved, role)) return resolved[role];
+  return String(effectivePaletteRaw(theme, role)).toLowerCase();
+}
+const cssValueNorm = (value) => String(value || '').replace(/\s+/g, ' ').trim().toLowerCase();
 
 function loadPlaywright() {
   const req = createRequire(import.meta.url);
@@ -242,12 +287,25 @@ function hexToRgbString(hex) {
   return `rgb(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255})`;
 }
 function rgbToHex(value) {
-  const m = /^rgba?\(\s*([0-9.]+)[,\s]+([0-9.]+)[,\s]+([0-9.]+)(?:[,\s/]+([0-9.]+))?\s*\)$/i.exec(String(value || '').trim());
-  if (!m) return null;
-  const alpha = m[4] === undefined ? 1 : Number.parseFloat(m[4]);
-  if (Number.isFinite(alpha) && alpha < 1) return null;
-  const toHex = (v) => Number.parseFloat(v).toString(16).padStart(2, '0');
-  return `#${toHex(m[1])}${toHex(m[2])}${toHex(m[3])}`;
+  const text = String(value || '').trim();
+  const m = /^rgba?\(\s*([0-9.]+)[,\s]+([0-9.]+)[,\s]+([0-9.]+)(?:[,\s/]+([0-9.]+))?\s*\)$/i.exec(text);
+  if (m) {
+    const alpha = m[4] === undefined ? 1 : Number.parseFloat(m[4]);
+    if (Number.isFinite(alpha) && alpha < 1) return null;
+    const toHex = (v) => Number.parseFloat(v).toString(16).padStart(2, '0');
+    return `#${toHex(m[1])}${toHex(m[2])}${toHex(m[3])}`;
+  }
+  // Chromium serializes a resolved color-mix(in srgb, …) as color(srgb r g b)
+  // with 0..1 float channels. Round to the nearest 8-bit channel so a brand
+  // color-mix token can be compared with its expected computed value.
+  const c = /^color\(srgb\s+([0-9.]+)\s+([0-9.]+)\s+([0-9.]+)(?:\s*\/\s*([0-9.]+))?\s*\)$/i.exec(text);
+  if (c) {
+    const alpha = c[4] === undefined ? 1 : Number.parseFloat(c[4]);
+    if (Number.isFinite(alpha) && alpha < 1) return null;
+    const toHex = (v) => Math.round(Number.parseFloat(v) * 255).toString(16).padStart(2, '0');
+    return `#${toHex(c[1])}${toHex(c[2])}${toHex(c[3])}`;
+  }
+  return null;
 }
 function compareColor(observed, expectedHex) {
   const observedHex = rgbToHex(observed);
@@ -664,16 +722,29 @@ test('V10 P1-01 design-token conformance — real Chromium runtime light/dark su
   process.env.SHALL_OWNER_NAME = 'W387 Design Owner';
 
   const git = (args) => { try { return execFileSync('git', args, { cwd: REPO_ROOT, encoding: 'utf8' }).trim(); } catch { return null; } };
+  // W761-F12: derive the identity from the checkout this run actually uses.
+  // The earlier gate hardcoded the author branch and worktree, so the same
+  // audit could never be re-run from another worker's (or the integrator's)
+  // worktree. Gate on run-environment truth instead: recorded == observed and
+  // a negative control proves the same predicate rejects a wrong branch.
+  const actualBranch = git(['branch', '--show-current']);
+  const actualTopLevel = git(['rev-parse', '--show-toplevel']);
+  const branchMatchesRun = (declared, actual) => typeof actual === 'string' && actual.length > 0 && declared === actual;
+  const wrongBranchRejected = branchMatchesRun(`${actualBranch || 'detached'}-not-this-run`, actualBranch) === false;
+  const worktreeMatchesRun = (recorded, topLevel) => typeof recorded === 'string' && recorded.length > 0
+    && typeof topLevel === 'string' && recorded === basename(topLevel)
+    && topLevel === REPO_ROOT;
+  const wrongWorktreeRejected = worktreeMatchesRun('worker-000-not-this-worktree', actualTopLevel) === false;
   const evidence = {
     schema: 'shall.v10.p101DesignTokenConformanceAudit.v1',
     kind: 'v10-p101-design-token-conformance',
     title: 'V10 P1-01 design-token conformance — post-wiring live runtime/computed-style audit (SW-387 audit re-baselined by SW-406)',
     task: 'SW-406/P1-01/H05 (SW-387 conformance audit, post-wiring re-baseline)',
     generatedAt: null, asOfLocal: '2026-12-23 (Asia/Dubai)',
-    branch: git(['branch', '--show-current']),
+    branch: actualBranch,
     baseCommit: git(['rev-parse', 'HEAD']),
     baseCommitShort: (git(['rev-parse', '--short', 'HEAD']) || '').slice(0, 7),
-    worktree: '.worktrees/worker-406-token-integration',
+    worktree: actualTopLevel ? basename(actualTopLevel) : null,
     node: process.version, platform: process.platform, architecture: process.arch,
     browserVersion: null,
     evidenceLabel: 'FIXTURE_TESTED_POST_FIX',
@@ -735,7 +806,12 @@ test('V10 P1-01 design-token conformance — real Chromium runtime light/dark su
     evidence.tokenSelfAudit = auditDesignSystem();
     assert.equal(evidence.tokenSelfAudit.ok, true, 'frozen token self-audit is OK');
     assert.ok(evidence.baseCommit && /^[0-9a-f]{40}$/.test(evidence.baseCommit), 'the evidence records the real 40-char HEAD commit at run time');
-    assert.equal(evidence.branch, 'swarm/v10-p101-token-css-integration', 'audit ran on the SW-406 integration branch');
+    assert.ok(actualBranch && actualBranch.length > 0, 'the audit runs on a checked-out branch, not a detached HEAD');
+    assert.equal(evidence.branch, actualBranch, 'the recorded branch is the branch git reports for this run (no author branch hardcoded)');
+    assert.equal(branchMatchesRun(evidence.branch, actualBranch), true, 'run-environment branch predicate accepts this checkout');
+    assert.equal(wrongBranchRejected, true, 'negative control: the same predicate rejects a different branch');
+    assert.equal(worktreeMatchesRun(evidence.worktree, actualTopLevel), true, 'the recorded worktree is this run\'s git top-level');
+    assert.equal(wrongWorktreeRejected, true, 'negative control: the same predicate rejects another worktree');
 
     browser = await chromium.launch({ headless: true });
     evidence.browserVersion = browser.version();
@@ -902,14 +978,14 @@ test('V10 P1-01 design-token conformance — real Chromium runtime light/dark su
           el.remove();
           return out;
         });
-        const wrongColorAgainstBody = compareColor(negative.backgroundColor, DESIGN_TOKENS.colors.light.bg);
+        const wrongColorAgainstBody = compareColor(negative.backgroundColor, effectivePaletteHex('light', 'bg'));
         const actualBody = landingSample.colors.body.backgroundColor;
-        const actualBodyAgainstToken = compareColor(actualBody, DESIGN_TOKENS.colors.light.bg);
+        const actualBodyAgainstToken = compareColor(actualBody, effectivePaletteHex('light', 'bg'));
         const wrongSize = evaluateTouchTarget({ width: negative.width, height: negative.height });
         evidence.negativeControl = {
           what: 'a deliberately wrong computed colour (#00ff00) and 23x24px probe element, evaluated by the same comparator used for the audit',
           observed: negative,
-          wrongColor: { comparedAgainst: DESIGN_TOKENS.colors.light.bg, ...wrongColorAgainstBody, detected: wrongColorAgainstBody.match === false },
+          wrongColor: { comparedAgainst: effectivePaletteHex('light', 'bg'), ...wrongColorAgainstBody, detected: wrongColorAgainstBody.match === false },
           realBodyBackground: { ...actualBodyAgainstToken, detectedAsMatch: actualBodyAgainstToken.match === true },
           wrongSize: { evaluated: wrongSize, detected: wrongSize.passesMinimum === false },
         };
@@ -1022,11 +1098,13 @@ test('V10 P1-01 design-token conformance — real Chromium runtime light/dark su
       paletteChecks[theme] = Object.entries(PALETTE_VAR_CANDIDATES).map(([role, candidates]) => {
         const chosen = candidates.find((name) => (cssVars[name] || '').trim());
         const observed = chosen ? cssVars[chosen] : null;
-        const expected = DESIGN_TOKENS.colors[theme][role];
+        // W761-F7: live palette roles are the effective Vanthor palette after
+        // the approved rebrand override (not the pre-rebrand frozen hexes).
+        const expected = effectivePaletteRaw(theme, role);
         const defined = Boolean(observed);
         return {
           role, candidates, cssVariable: chosen || null, expected, observed,
-          match: defined && String(observed).trim().toLowerCase() === expected.toLowerCase(),
+          match: defined && cssValueNorm(observed) === cssValueNorm(expected),
           defined,
         };
       });
@@ -1034,7 +1112,7 @@ test('V10 P1-01 design-token conformance — real Chromium runtime light/dark su
       const mismatched = paletteChecks[theme].filter((entry) => entry.defined && !entry.match).map((entry) => entry.role);
       paletteChecks[theme] = { roles: paletteChecks[theme], matched: paletteChecks[theme].filter((entry) => entry.match).length, missing, mismatched };
       assert.deepEqual(missing, [], `${theme}: all 18 palette roles are defined by the generated bridge`);
-      assert.deepEqual(mismatched, [], `${theme}: all palette variables equal their frozen token values`);
+      assert.deepEqual(mismatched, [], `${theme}: all palette variables equal the effective Vanthor palette values`);
       assert.equal(paletteChecks[theme].matched, 18, `${theme}: 18/18 palette roles defined and exact (was 17/18)`);
       assert.equal(details.borderControl.defined, true, `${theme}: borderControl is now defined (--shall-color-border-control)`);
       assert.equal(paletteChecks[theme].roles.find((entry) => entry.role === 'borderControl').match, true, `${theme}: borderControl equals the frozen token value`);
@@ -1047,7 +1125,7 @@ test('V10 P1-01 design-token conformance — real Chromium runtime light/dark su
 
     // ---------- actual computed colour samples on all surfaces ------------
     const computedChecks = [];
-    const role = (theme, name) => DESIGN_TOKENS.colors[theme][name];
+    const role = (theme, name) => effectivePaletteHex(theme, name);
     for (const surface of allSurfaces) {
       const t = surface.theme;
       const checks = [
@@ -1081,7 +1159,7 @@ test('V10 P1-01 design-token conformance — real Chromium runtime light/dark su
       note: 'computed colours from real visible elements only; color-mix()/derived backgrounds are recorded in raw samples but not treated as exact palette matches here',
     };
     assert.equal(computedChecks.length > 0, true);
-    assert.deepEqual(computedMismatches, [], `all exact expected computed colours match frozen palette: ${JSON.stringify(computedMismatches.slice(0, 5))}`);
+    assert.deepEqual(computedMismatches, [], `all exact expected computed colours match the effective Vanthor palette: ${JSON.stringify(computedMismatches.slice(0, 5))}`);
 
     // ---------- real status badges + synthetic all-status CSS probe -------
     const statusChecks = { renderedClasses: {}, realSamples: [], syntheticProbe: {}, summary: {} };
@@ -1275,7 +1353,16 @@ test('V10 P1-01 design-token conformance — real Chromium runtime light/dark su
     const focusChecks = {};
     for (const theme of THEMES) {
       const observed = themeSeen[theme].focus;
-      const expected = focusRing(theme);
+      const frozenFocus = focusRing(theme);
+      // W761-F7: Vanthor re-points the accent (and therefore the focus colour)
+      // to Obsidian on warm ivory / warm ivory on Obsidian. Width, style and
+      // offset are still the frozen focus tokens.
+      const expected = {
+        ...frozenFocus,
+        colorToken: 'color.accent (Vanthor brand override)',
+        color: effectivePaletteHex(theme, 'accent'),
+        outline: `${frozenFocus.width}px ${frozenFocus.style} ${effectivePaletteHex(theme, 'accent')}`,
+      };
       const check = {
         theme, observed, expected,
         widthMatches: observed.outlineWidth === `${expected.width}px`,
@@ -1286,7 +1373,7 @@ test('V10 P1-01 design-token conformance — real Chromium runtime light/dark su
       };
       check.allMatch = Object.entries(check).filter(([key]) => key !== 'theme' && key !== 'observed' && key !== 'expected').every(([, value]) => value === true);
       focusChecks[theme] = check;
-      assert.equal(check.allMatch, true, `${theme}: :focus-visible outline/offset equals the frozen focus ring`);
+      assert.equal(check.allMatch, true, `${theme}: :focus-visible outline/offset equals the effective Vanthor focus ring`);
     }
     evidence.focusChecks = focusChecks;
 

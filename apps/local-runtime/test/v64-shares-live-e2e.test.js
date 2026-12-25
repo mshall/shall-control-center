@@ -484,14 +484,27 @@ test('V6.4 shares live E2E — real Chromium + temp auth-gated runtime + two-acc
     await waitUntil(async () => {
       try { return (await pageA.locator('#v3-sidebar-workspace').inputValue()) === ws; } catch { return false; }
     }, { label: 'owner sidebar workspace select' });
+    // V7-A1-06: project rows now live in the unified workspace tree.
+    await pageA.waitForSelector(`#v3-workspace-tree-host [data-tree-key="project:${p1}"]`, { state: 'visible', timeout: 30000 });
+    // The unified tree defaults to All Workspaces (so the owner also sees the
+    // unshared workspace's project). Scope it to the shared workspace — the
+    // same workspace scope the retired sidebar project list applied — and
+    // then assert owner routing shows only the shared project.
+    await pageA.selectOption('#wt-scope-select', ws);
+    await pageA.waitForFunction((projectId) => {
+      const rows = [...document.querySelectorAll('#v3-workspace-tree-host [data-tree-kind="project"]')];
+      return rows.length === 1 && rows[0].dataset.treeKey === `project:${projectId}`;
+    }, p1, { timeout: 15000 });
     const ownerSidebar = await pageA.evaluate(() => ({
       workspaceOptions: [...document.querySelectorAll('#v3-sidebar-workspace option')].map((option) => ({ value: option.value, label: option.textContent.trim() })),
-      projectEntries: [...document.querySelectorAll('#v3-sidebar [data-sidebar-id^="project:"]')].map((entry) => entry.dataset.sidebarId),
+      projectEntries: [...document.querySelectorAll('#v3-workspace-tree-host [data-tree-kind="project"]')].map((entry) => entry.dataset.treeKey),
+      legacySidebarProjectEntries: [...document.querySelectorAll('#v3-sidebar [data-sidebar-id^="project:"]')].map((entry) => entry.dataset.sidebarId),
       projectOptions: [...document.querySelectorAll('#v3-sidebar-project option')].map((option) => ({ value: option.value, label: option.textContent.trim() })),
     }));
     assert.ok(ownerSidebar.workspaceOptions.some((option) => option.value === ws));
     assert.ok(ownerSidebar.workspaceOptions.some((option) => option.value === w2), 'owner can see the unshared workspace');
-    assert.deepEqual(ownerSidebar.projectEntries, [`project:${p1}`], 'owner routing is scoped to the shared workspace');
+    assert.deepEqual(ownerSidebar.projectEntries, [`project:${p1}`], 'owner project routing now lives in the unified workspace tree and is scoped to the shared workspace');
+    assert.deepEqual(ownerSidebar.legacySidebarProjectEntries, [], 'the unified workspace tree supersedes the retired sidebar projects group');
     evidence.checks.ownerSidebar = ownerSidebar;
 
     // --- Settings → search "sharing" → Sharing & access card.
@@ -738,7 +751,8 @@ test('V6.4 shares live E2E — real Chromium + temp auth-gated runtime + two-acc
     }, { timeout: 30000, label: 'recipient sidebar workspace select' });
     const bSidebar = await pageB.evaluate(() => ({
       workspaceOptions: [...document.querySelectorAll('#v3-sidebar-workspace option')].map((option) => ({ value: option.value, label: option.textContent.trim() })),
-      projectEntries: [...document.querySelectorAll('#v3-sidebar [data-sidebar-id^="project:"]')].map((entry) => entry.dataset.sidebarId),
+      projectEntries: [...document.querySelectorAll('#v3-workspace-tree-host [data-tree-kind="project"]')].map((entry) => entry.dataset.treeKey),
+      legacySidebarProjectEntries: [...document.querySelectorAll('#v3-sidebar [data-sidebar-id^="project:"]')].map((entry) => entry.dataset.sidebarId),
       projectOptions: [...document.querySelectorAll('#v3-sidebar-project option')].map((option) => ({ value: option.value, label: option.textContent.trim() })),
       sidebarText: document.querySelector('#v3-sidebar')?.innerText || '',
       workspaceValue: document.querySelector('#v3-sidebar-workspace')?.value || null,
@@ -748,7 +762,16 @@ test('V6.4 shares live E2E — real Chromium + temp auth-gated runtime + two-acc
     }));
     assert.deepEqual(bSidebar.workspaceOptions.map((option) => option.value), [ws], 'B sees ONLY the shared workspace in the sidebar');
     assert.deepEqual(bSidebar.workspaceOptions.map((option) => option.label), [SHARED_WORKSPACE_NAME]);
-    assert.deepEqual(bSidebar.projectEntries, [`project:${p1}`], 'B sees ONLY the shared project in the sidebar');
+    // W761-F6 / W761-F3 (d4a8fe13): B is a read-only recipient (not the
+    // instance owner), so the owner-only workspace tree never loads for B.
+    // With the F3 fix a signed-in non-owner keeps the legacy sidebar
+    // navigator; on a pre-fix base the sidebar projects group is hidden by the
+    // unified tree. Whichever navigator renders, B must never see a project
+    // other than the shared one.
+    const bProjectNavigatorEntries = [...bSidebar.legacySidebarProjectEntries, ...bSidebar.projectEntries];
+    assert.ok(bProjectNavigatorEntries.every((entry) => entry === `project:${p1}`),
+      `B project navigator entries never include another project: ${JSON.stringify(bProjectNavigatorEntries)}`);
+    assert.deepEqual(bSidebar.projectEntries, [], 'B (not the instance owner) has no owner-only workspace-tree rows');
     assert.deepEqual(bSidebar.projectOptions.map((option) => option.value), ['', p1]);
     assert.deepEqual(bSidebar.projectOptions.map((option) => option.label), ['All projects', SHARED_PROJECT_NAME]);
     assert.equal(bSidebar.workspaceValue, ws);
@@ -965,6 +988,7 @@ test('V6.4 shares live E2E — real Chromium + temp auth-gated runtime + two-acc
     const bAfterReload = await pageB.evaluate(() => ({
       sidebarWorkspaceOptions: document.querySelectorAll('#v3-sidebar-workspace option').length,
       sidebarProjectEntries: document.querySelectorAll('#v3-sidebar [data-sidebar-id^="project:"]').length,
+      treeProjectEntries: document.querySelectorAll('#v3-workspace-tree-host [data-tree-kind="project"]').length,
       recoveryHeading: document.querySelector('#v3-view .empty h3')?.innerText?.trim() || '',
       recoveryText: document.querySelector('#v3-view')?.innerText || '',
       bodyText: document.body.innerText || '',
@@ -972,6 +996,7 @@ test('V6.4 shares live E2E — real Chromium + temp auth-gated runtime + two-acc
     }));
     assert.equal(bAfterReload.sidebarWorkspaceOptions, 0);
     assert.equal(bAfterReload.sidebarProjectEntries, 0);
+    assert.equal(bAfterReload.treeProjectEntries, 0, 'no workspace-tree project row remains for the revoked recipient');
     assert.equal(bAfterReload.recoveryHeading, 'Route unavailable');
     assert.match(bAfterReload.recoveryText, /not available for this route/);
     assert.equal(bAfterReload.bodyText.includes(SHARED_WORKSPACE_NAME), false, 'revoked workspace name is gone from B\'s page');

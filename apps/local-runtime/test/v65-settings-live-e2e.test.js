@@ -497,12 +497,16 @@ test('V6.5 settings UX live E2E — real Chromium + temp runtime + loopback IdP 
     await page.waitForFunction(() => localStorage.getItem('shall.v3.customTheme') === null, null, { timeout: 10000 });
     const resetState = await page.evaluate(() => {
       const cs = getComputedStyle(document.documentElement);
-      return { accent: cs.getPropertyValue('--accent').trim(), custom: document.documentElement.dataset.customTheme || null, inline: document.documentElement.style.getPropertyValue('--accent'), stored: localStorage.getItem('shall.v3.customTheme') };
+      return { accent: cs.getPropertyValue('--accent').trim(), tokenAccent: cs.getPropertyValue('--shall-color-accent').trim(), custom: document.documentElement.dataset.customTheme || null, inline: document.documentElement.style.getPropertyValue('--accent'), stored: localStorage.getItem('shall.v3.customTheme') };
     });
     assert.equal(resetState.stored, null);
     assert.equal(resetState.custom, null);
     assert.equal(resetState.inline, '');
-    assert.equal(resetState.accent, '#963d1e', 'light theme default accent restored');
+    // W761-F7: the Vanthor rebrand (d7ed0561) re-points the light default accent
+    // to Obsidian (#141614); the reset still restores the theme's generated
+    // --shall-color-accent token exactly (never the old warm #963d1e).
+    assert.equal(resetState.tokenAccent, '#141614', 'Vanthor light brand accent token');
+    assert.equal(resetState.accent, resetState.tokenAccent, 'light theme default accent restored to the current brand token');
     evidence.checks.theme = { preset: { primary: '#1f4f78', secondary: '#e0a458' }, pickerApplied: '#aa3300', ink: themed.accentInk, contrastMinimum: Number(contrastRatio(themed.accent, themed.accentInk).toFixed(2)), persistedReload: true, survivedDarkTheme: true, resetRestoredDefault: true };
 
     // Leave the harbor preset applied for the evidence screenshots.

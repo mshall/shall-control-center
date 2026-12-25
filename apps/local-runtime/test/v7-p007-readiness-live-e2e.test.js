@@ -176,7 +176,11 @@ test('V7 P0-07 Execution Readiness live E2E — real Chromium + temp loopback Id
     const scenarios = [
       { name: 'default-off', options: {}, seedBackup: false, expectAllowed: false, expectSupervised: true },
       {
-        name: 'enabled-createapp-options', seedBackup: true, expectAllowed: true, expectSupervised: true,
+        // SW-401 F2/F3 (eb4da531) made budget readiness require a *configured*
+        // limit (zero limits => Disabled blocker even with the gate flag on)
+        // and egress a required flag. The scenario therefore seeds a real
+        // unified budget limit and enables egress; the gate stays enforced.
+        name: 'enabled-createapp-options', seedBackup: true, seedBudget: true, expectAllowed: true, expectSupervised: true,
         options: {
           v7HardwareEnforcement: true, v7UnifiedSpending: true, v7WatchdogAdmissionBlock: true,
           autoRunNightShift: true, v7HardwareUnload: true, v7EgressEnforcement: true,
@@ -252,6 +256,25 @@ test('V7 P0-07 Execution Readiness live E2E — real Chromium + temp loopback Id
         // --- node-level owner-only proof with a VALID non-owner session ---
         const ownerCookie = await nodeSignIn(runtime.app);
         const otherCookie = await nodeSignIn(runtime.app, { params: { test_user: '1' } });
+        if (scenario.seedBudget) {
+          // W761-F11: a configured unified spending limit is now required by
+          // the readiness evaluator (SW-401 F2). Seed it through the real
+          // owner-only route with the same synthetic owner session.
+          const budgetRes = await runtime.app.request('http://localhost/api/v1/v7/spending/budgets', {
+            method: 'POST',
+            headers: { cookie: ownerCookie, 'content-type': 'application/json' },
+            body: JSON.stringify({
+              path: { accountId: runtime.bootstrap.owner.id, workspaceId: runtime.bootstrap.workspaceId },
+              dailyMinor: 500, monthlyMinor: 2000,
+            }),
+          });
+          assert.equal(budgetRes.status, 201, await budgetRes.clone().text());
+          const budgetBody = await budgetRes.json();
+          assert.ok(budgetBody.budget && budgetBody.budget.id, 'seeded unified budget has an id');
+          scenarioEvidence.budgetLimit = {
+            id: budgetBody.budget.id, dailyMinor: 500, monthlyMinor: 2000, source: 'POST /api/v1/v7/spending/budgets (owner session)',
+          };
+        }
         let apiRes = await runtime.app.request('http://localhost/api/v1/v7/readiness', { headers: { cookie: ownerCookie } });
         assert.equal(apiRes.status, 200, await apiRes.clone().text());
         apiRes = await runtime.app.request('http://localhost/api/v1/v7/readiness', { headers: { cookie: otherCookie } });

@@ -686,9 +686,19 @@ test('V10 H04/H08 hooks live — real Chromium: per-control hooks, contextual ? 
         queueDeleteHook: document.querySelector('[data-queue-delete]')?.getAttribute('data-help-id') || null,
         queueSendNowHook: document.querySelector('[data-queue-send-now]')?.getAttribute('data-help-id') || null,
         duplicateSiblingTriggers: (() => {
+          // W761-F6: group a `.help-q` by the control it was inserted after
+          // (its anchor), not by parent+helpId. The unified workspace tree has
+          // 8 sibling smart-view buttons and several other sibling controls
+          // that legitimately share one helpId; parent+helpId flagged them as
+          // duplicates. Two triggers after the SAME control still fail.
+          const anchorIds = new Map();
           const groups = new Map();
           for (const el of qsa('.help-q')) {
-            const key = (el.parentElement ? el.parentElement.tagName + '#' + (el.parentElement.id || '') : '?') + '|' + el.getAttribute('data-help-trigger');
+            let anchor = el.previousElementSibling;
+            while (anchor && anchor.classList && anchor.classList.contains('help-q')) anchor = anchor.previousElementSibling;
+            if (anchor && !anchorIds.has(anchor)) anchorIds.set(anchor, anchorIds.size);
+            const anchorKey = anchor ? `anchor#${anchorIds.get(anchor)}:${anchor.tagName}#${anchor.id || ''}` : 'no-anchor';
+            const key = `${anchorKey}|${el.getAttribute('data-help-trigger')}`;
             groups.set(key, (groups.get(key) || 0) + 1);
           }
           return [...groups.entries()].filter(([, n]) => n > 1).slice(0, 10);
@@ -880,9 +890,14 @@ test('V10 H04/H08 hooks live — real Chromium: per-control hooks, contextual ? 
     await page.waitForSelector('#v3-input', { state: 'visible', timeout: 15000 });
     await sleep(500);
     const afterRerender = await page.evaluate(() => {
+      const anchorIds = new Map();
       const groups = new Map();
       for (const el of document.querySelectorAll('.help-q')) {
-        const key = (el.parentElement ? el.parentElement.tagName + '#' + (el.parentElement.id || '') : '?') + '|' + el.getAttribute('data-help-trigger');
+        let anchor = el.previousElementSibling;
+        while (anchor && anchor.classList && anchor.classList.contains('help-q')) anchor = anchor.previousElementSibling;
+        if (anchor && !anchorIds.has(anchor)) anchorIds.set(anchor, anchorIds.size);
+        const anchorKey = anchor ? `anchor#${anchorIds.get(anchor)}:${anchor.tagName}#${anchor.id || ''}` : 'no-anchor';
+        const key = `${anchorKey}|${el.getAttribute('data-help-trigger')}`;
         groups.set(key, (groups.get(key) || 0) + 1);
       }
       return {
@@ -907,10 +922,21 @@ test('V10 H04/H08 hooks live — real Chromium: per-control hooks, contextual ? 
     }));
     check('mobile390NoHorizontalOverflow', mobile.scrollWidth <= mobile.viewport + 1, JSON.stringify(mobile));
     check('w326QueueRowToggleMin24', Boolean(mobile.queueRowToggle) && mobile.queueRowToggle.h >= 24, JSON.stringify(mobile.queueRowToggle));
-    // Drawer conversation More target.
+    // Drawer More target: the unified workspace tree superseded the sidebar
+    // conversation rows (`.sidebar-conversation-more` no longer renders).
+    // Measure every visible tree-row More button instead.
     const menuVisible = await page.locator('#v3-menu').isVisible().catch(() => false);
     if (menuVisible) { await page.locator('#v3-menu').click(); await sleep(300); }
-    const moreRect = await page.evaluate(() => { const r = document.querySelector('#v3-sidebar .sidebar-conversation-more')?.getBoundingClientRect(); return r ? { w: +r.width.toFixed(1), h: +r.height.toFixed(1) } : null; });
+    const moreRect = await page.evaluate(() => {
+      const rects = [...document.querySelectorAll('#v3-sidebar [data-tree-more]')]
+        .filter((el) => el.getClientRects().length > 0).map((el) => el.getBoundingClientRect());
+      if (!rects.length) return null;
+      return {
+        count: rects.length,
+        w: +Math.min(...rects.map((r) => r.width)).toFixed(1),
+        h: +Math.min(...rects.map((r) => r.height)).toFixed(1),
+      };
+    });
     check('w326DrawerMoreMin24', Boolean(moreRect) && moreRect.w >= 24 && moreRect.h >= 24, JSON.stringify(moreRect));
     if (menuVisible) await page.keyboard.press('Escape');
     await sleep(200);
