@@ -975,9 +975,11 @@ const DETAILS = {
         '<div class="n" style="font-size:15px;">' + esc(a.kind) + '</div><span class="badge warn">pending</span></div>' +
         '<div class="l">scope ' + esc(a.scope) + ' · <code>' + esc(a.scope_id) + '</code> · expires ' + esc(String(a.expires_at ?? '').slice(0, 19).replace('T', ' ')) + '</div>' +
         (a.payload_json ? '<div class="l" style="margin-top:6px;">' + esc(String(a.payload_json).slice(0, 220)) + '</div>' : '') +
-        '<div style="margin-top:10px;display:flex;gap:8px;">' +
-        '<button class="btn primary" data-action="decide" data-id="' + esc(a.id) + '" data-decision="approved">Approve</button>' +
-        '<button class="btn" data-action="decide" data-id="' + esc(a.id) + '" data-decision="rejected">Reject</button></div></div>').join('');
+        (a.canDecide === true && !(a.expires_at && Date.parse(a.expires_at) <= Date.now())
+          ? '<div style="margin-top:10px;display:flex;gap:8px;">' +
+            '<button class="btn primary" data-action="decide" data-id="' + esc(a.id) + '" data-decision="approved">Approve</button>' +
+            '<button class="btn" data-action="decide" data-id="' + esc(a.id) + '" data-decision="rejected">Reject</button></div>'
+          : '<div class="l" style="margin-top:10px;">' + (a.expires_at && Date.parse(a.expires_at) <= Date.now() ? 'This approval has expired.' : 'Waiting for the owner to decide.') + '</div>') + '</div>').join('');
     },
   },
 };
