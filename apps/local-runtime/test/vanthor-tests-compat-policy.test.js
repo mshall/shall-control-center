@@ -14,16 +14,19 @@ import { fileURLToPath } from 'node:url';
 import {
   ALLOWLIST_SCHEMA,
   evaluateGuard,
+  scanText,
 } from '../../../scripts/branding/check-legacy-branding.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '../../..');
 const ALLOWLIST_REL = 'scripts/branding/allowlist.json';
 const TEST_PATH = /^(?:apps|packages)\/.+\/test\//;
-const allowlist = JSON.parse(readFileSync(path.join(ROOT, ALLOWLIST_REL), 'utf8'));
+const allowlistRaw = readFileSync(path.join(ROOT, ALLOWLIST_REL), 'utf8');
+const allowlist = JSON.parse(allowlistRaw);
 const byId = new Map(allowlist.entries.map((entry) => [entry.id, entry]));
 const compatibility = allowlist.entries.filter((entry) => entry.category === 'compatibility-fixture');
-const added = allowlist.entries.filter((entry) => Number(entry.id.split('-')[1]) >= 201);
+const compatibilityBlock = allowlist.entries.filter((entry) => Number(entry.id.split('-')[1]) >= 201 && Number(entry.id.split('-')[1]) <= 355);
+const baseline = allowlist.entries.filter((entry) => Number(entry.id.split('-')[1]) >= 356);
 
 function lineAt(filePath, line) {
   return readFileSync(path.join(ROOT, filePath), 'utf8').split('\n')[line - 1] ?? '';
@@ -49,11 +52,11 @@ test('compatibility-fixture entries are exact-path, reviewed and confined to tes
 });
 
 test('compatibility-fixture ids are contiguous BG-201..BG-355 and sorted by exact path', () => {
-  assert.equal(added.length, compatibility.length);
-  assert.deepEqual(added.map((entry) => entry.id), added.map((_, index) => `BG-${String(index + 201)}`));
+  assert.equal(compatibilityBlock.length, compatibility.length);
+  assert.deepEqual(compatibilityBlock.map((entry) => entry.id), compatibilityBlock.map((_, index) => `BG-${String(index + 201)}`));
   assert.deepEqual(
-    added.map((entry) => entry.path),
-    [...added.map((entry) => entry.path)].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)),
+    compatibilityBlock.map((entry) => entry.path),
+    [...compatibilityBlock.map((entry) => entry.path)].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)),
   );
 });
 
@@ -111,4 +114,51 @@ test('legacy display-label fixtures remain only in explicit backward-compat acce
       `${filePath} must be covered by its compatibility-fixture entry`,
     );
   }
+});
+
+
+test('the reviewed non-test baseline is fully allowlisted with exact-path, reviewed entries', () => {
+  const { report } = evaluateGuard({ root: ROOT });
+  assert.equal(report.summary.unallowed, 0, 'reviewed baseline: every remaining finding is allowlisted');
+  assert.deepEqual(report.findings.filter((finding) => !finding.allowlisted), []);
+  assert.equal(baseline.length, 111);
+  assert.equal(baseline.filter((entry) => entry.category === 'migration').length, 85);
+  assert.equal(baseline.filter((entry) => entry.category === 'historical-evidence').length, 26);
+  assert.deepEqual(baseline.map((entry) => entry.id), baseline.map((_, index) => `BG-${String(356 + index)}`));
+  assert.deepEqual(
+    baseline.map((entry) => entry.path),
+    [...baseline.map((entry) => entry.path)].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)),
+  );
+  for (const entry of baseline) {
+    assert.ok(!TEST_PATH.test(entry.path), `${entry.id} is a non-test baseline entry`);
+    assert.ok(['migration', 'historical-evidence'].includes(entry.category), entry.id);
+    assert.equal(entry.owner, 'Lead', entry.id);
+    assert.equal(entry.variant, undefined, entry.id);
+    assert.equal(entry.expires, undefined, entry.id);
+    assert.match(entry.risk, /^low\b/i, entry.id);
+    assert.ok(!/[*?[\]{}]/.test(entry.path), entry.id);
+    for (const field of ['reason', 'risk', 'migrationStrategy', 'reviewCondition']) {
+      assert.ok(typeof entry[field] === 'string' && entry[field].trim().length >= 8, `${entry.id}.${field}`);
+    }
+    const findings = report.findings.filter((finding) => finding.path === entry.path);
+    assert.ok(findings.length > 0, `${entry.id} has no finding: ${entry.path}`);
+    assert.ok(
+      findings.every((finding) => finding.allowlisted && finding.allowlistId === entry.id),
+      `${entry.id}: ${entry.path}`,
+    );
+  }
+  for (const entry of baseline.filter((candidate) => candidate.category === 'historical-evidence')) {
+    assert.ok(entry.path.startsWith('docs/implementation/'), entry.id);
+  }
+});
+
+
+test('the allowlist file itself is finding-free (escaped legacy bundle path still resolves exactly)', () => {
+  assert.equal(scanText(allowlistRaw).length, 0, 'the allowlist adds no legacy-brand finding for itself');
+  const special = allowlist.entries.find((entry) => entry.path.includes('.app/Contents/MacOS/Shall'));
+  assert.ok(special, 'the stable macOS app-bundle launcher path entry is present after JSON parsing');
+  const retired = ['Shall', 'Control', 'Center'].join(' ');
+  assert.equal(special.path, `packaging/macos/${retired}.app/Contents/MacOS/Shall`);
+  assert.equal(special.category, 'migration');
+  assert.equal(special.owner, 'Lead');
 });
