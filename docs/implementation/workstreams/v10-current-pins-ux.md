@@ -1388,3 +1388,50 @@ moved (app unchanged). R01 regenerated once after this doc commit.
 | local pipeline + workflow + ledger + r01 | 59 tests · 58 pass · 0 fail · 1 skip (after R01 refresh) |
 
 No residual failures. No push.
+
+## 37. w743 approval review fixes F1–F5 app.js + v3-client pin refresh at f94d7265
+
+Head f94d7265 = main ad46add3 + w743 approval review fixes F1–F5 (scheduleApproval.js, schedules.js,
+scheduleExecutor.js, scheduleRunNowHttp.js, missionControlUseCases.js; app.js same-line edits;
+v3-client help metadata/copy; H03 + schedule approval tests + doc). Current pins:
+- **app.js -> 16,374 lines / 1,014,068 bytes / `93b3e5001cc4b650ac5f30221debe24b5445794d96e1500505a114d1e1af0480`**
+  (was 16,374 / 1,013,945 / b8f1520f…)
+- **v3-client -> 33,954 lines / 2,881,701 bytes / `87ab60f9476e8d1cb3341d1707b63d30801a98cf31c996f803501ca1905efd69`**
+  (was 33,954 / 2,881,330 / a55b41a2…)
+- Help source 622,215 / cf0573be… semantic 4a83f0ee… unchanged; H08 counts and RED review state
+  unchanged. w743 changed tests (scheduleRunNowApproval + h03-ui-copy-accuracy) pass 18/18; H03
+  copy accuracy alone 26/26.
+
+Refresh: app bytes 1013945→1014068 and sha b8f1520f→93b3e500 across 6 tests; R05
+w417/w434/w436/w480/w560/w570/w573 fingerprints + changed afters re-pinned
+(`reconciledByW678W743ApprovalReview`); HISTORICAL_PINS updated (w417 043832e2…, w436 18356a3a…,
+w560 d797b986…, w434 quota bae455a4…). Ledger accuracy audit
+`inputPinRefreshW678W743ApprovalReview` (3/11 inputs) + validation chain extended beyond
+W678B1RunNowApproval; newFilesSha256 updated. build-observation underTest appJsSha256/appJsBytes/
+appJsLines 16374/w549TestSha256/thisValidationTestSha256 and graph evidence app digest refreshed
+with `reconciledByW678W743ApprovalReview`; v146 domHooks.appJs → 16374 / 1014068 / 93b3e500.
+
+v3-client current pins updated across the six Help/QA tests (h08 inventory validation, new-ui
+triggers, help-pwr-v145, help-pwr-v144, qa01 faultlab audit, qa01 permission-rehearsal audit).
+H08 validation evidence `pinnedInputs.v3ClientSha256` → 87ab60f9…; added
+`pinRefreshW678W743ApprovalReview` (before a55b41a2…/2881330, after 87ab60f9…/2881701, lines
+33954, unchanged inputs held). Historical wave2 and w741Copy blocks stay frozen; tests chain
+wave2 → w741Copy → w743ApprovalReview → pinnedInputs. R01 regenerated once after this doc commit.
+
+### Verification at f94d7265 + pins (targeted, keychain-free)
+
+| Check | Result |
+|---|---:|
+| Broad `*validation*.test.js` | 638 tests · 615 pass · 0 fail · 23 skip |
+| `*independent*` + `*audit*` | 380 tests · 374 pass · 0 fail · 6 skip |
+| Help + H08 + H03 | 169 tests · 161 pass · 0 fail · 8 skip |
+| H03 copy accuracy alone | 26 tests · 26 pass · 0 fail |
+| w743 changed tests (approval + h03-ui-copy-accuracy) | 18 tests · 18 pass · 0 fail |
+| UX | 96 tests · 91 pass · 0 fail · 5 skip |
+| R05 | 108 tests · 105 pass · 0 fail · 3 skip |
+| R02 | 216 tests · 201 pass · 0 fail · 15 skip |
+| R03 | 34 tests · 34 pass · 0 fail |
+| pwr/stop-control/p012/a1-06 group | 204 tests · 187 pass · 0 fail · 17 skip |
+| local pipeline + workflow + ledger + r01 | 59 tests · 58 pass · 0 fail · 1 skip (after R01 refresh) |
+
+No residual failures. No push.

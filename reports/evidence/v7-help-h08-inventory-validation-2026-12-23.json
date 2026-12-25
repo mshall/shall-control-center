@@ -69,7 +69,7 @@
     "h08InventoryDoc": "docs/implementation/workstreams/v10-h08-help-ui-inventory.md"
   },
   "pinnedInputs": {
-    "v3ClientSha256": "a55b41a22240e7d5bfea8161184dcd87da835bc9330cc0cc63ab054234ae35d0",
+    "v3ClientSha256": "87ab60f9476e8d1cb3341d1707b63d30801a98cf31c996f803501ca1905efd69",
     "helpSourceSha256": "cda7202db5071dd6d7a1d85980727404ea02d0018ccf98d7cf122b6096a144d2",
     "h08InventorySha256": "5b275cfa7b6b2caac83e712d1a330fe536998e922514fbd3936b64073de8a48c",
     "w487AuditEvidenceSha256": "45fb5aaecf73bffbf4fad36cb29c4fa41d6d94c9178947654d3513a9839a1d09",
@@ -2643,6 +2643,47 @@
       "beforeLines": 33954,
       "lines": 33954,
       "summary": "w741 ScheduleExecutor help copy + F-001 guard assertion wording only; app.js pin stays unchanged."
+    },
+    "unchangedInputs": [
+      "helpSourceSha256",
+      "h08InventorySha256",
+      "w487AuditEvidenceSha256",
+      "h08RefreshDocSha256",
+      "h08InventoryDocSha256",
+      "w487AuditDocSha256",
+      "helpSourceVersion"
+    ],
+    "reviewUnchanged": {
+      "reviewed": false,
+      "criticalSafetyArticles": 18,
+      "independentReview": "0/18",
+      "coverageGate": "RED",
+      "benchmarkReviewed": false
+    },
+    "helpContentEdited": false,
+    "noUiHookChanges": true,
+    "h08InventoryUnchanged": true,
+    "noGoClaimed": true
+  },
+  "pinRefreshW678W743ApprovalReview": {
+    "by": "w678-current-pins-w743-approval-review",
+    "task": "CURRENT-PINS-UX",
+    "branch": "swarm/current-validation-pins-ux",
+    "worktree": ".worktrees/worker-678-current-pins",
+    "baseCommit": "f94d7265a0d3d47f9635c19b4c4c5b5d98aa8cab",
+    "asOf": "2026-12-25",
+    "reason": "f94d7265 w743 approval review fixes F1-F5 changed v3-client help metadata/copy. v3-client.js -> 33,954 lines / 2,881,701 bytes / 87ab60f9… (was 33,954 / 2,881,330 / a55b41a2…); app.js moved to 16,374 lines / 1,014,068 bytes / 93b3e500… (not a pinned H08 input). Help source docs/help/shall-help.v1.json unchanged (622,215 / cf0573be…); hook table, H08 inventory counts and RED review state unchanged; no live browser re-run; no release claim.",
+    "changedPins": [
+      "v3ClientSha256"
+    ],
+    "v3Client": {
+      "beforeSha256": "a55b41a22240e7d5bfea8161184dcd87da835bc9330cc0cc63ab054234ae35d0",
+      "afterSha256": "87ab60f9476e8d1cb3341d1707b63d30801a98cf31c996f803501ca1905efd69",
+      "beforeBytes": 2881330,
+      "bytes": 2881701,
+      "beforeLines": 33954,
+      "lines": 33954,
+      "summary": "w743 approval review fixes moved v3-client help metadata/copy only; Help source JSON, hook table, inventory counts and RED review state are unchanged."
     },
     "unchangedInputs": [
       "helpSourceSha256",

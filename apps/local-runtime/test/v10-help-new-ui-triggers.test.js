@@ -289,7 +289,7 @@ test('SW-527 pins — validation evidence re-pins the changed hashes; help revie
   assert.equal(VALIDATION.pinnedInputs.helpSourceSha256, 'cda7202db5071dd6d7a1d85980727404ea02d0018ccf98d7cf122b6096a144d2');
   assert.equal(sha('docs/help/shall-help.v1.json'), 'cf0573beb2ad698f9bbe3577dd1dcca125df1a60de7787708103aa89eceaf923');
   assert.notEqual(VALIDATION.pinnedInputs.helpSourceSha256, sha('docs/help/shall-help.v1.json'));
-  assert.equal(VALIDATION.pinnedInputs.v3ClientSha256, 'a55b41a22240e7d5bfea8161184dcd87da835bc9330cc0cc63ab054234ae35d0');
+  assert.equal(VALIDATION.pinnedInputs.v3ClientSha256, '87ab60f9476e8d1cb3341d1707b63d30801a98cf31c996f803501ca1905efd69');
   assert.equal(VALIDATION.pinRefreshW617.v3Client.afterSha256, '42308fa9f8b646b7a68d9836e4db751e5db6c879e9e0a59fa8dd709e2f2b2718');
   assert.equal(VALIDATION.pinnedInputs.h08InventorySha256, '5b275cfa7b6b2caac83e712d1a330fe536998e922514fbd3936b64073de8a48c');
   assert.equal(VALIDATION.pinRefreshW627.v3Client.afterSha256, '915129a9c9001e6cf6c223ccf602f4ee1c46cb62b85d3c71a3f81cd6ba6b0a8f'); // historical; superseded by w633
@@ -614,12 +614,24 @@ test('SW-527 pins — validation evidence re-pins the changed hashes; help revie
   assert.equal(w741Copy.baseCommit, 'cfdb2745d744ee7eb6d8272d4b093017d3cac654');
   assert.deepEqual(w741Copy.changedPins, ['v3ClientSha256']);
   assert.equal(w741Copy.v3Client.beforeSha256, w678Wave2.v3Client.afterSha256);
-  assert.equal(w741Copy.v3Client.afterSha256, VALIDATION.pinnedInputs.v3ClientSha256);
   assert.equal(w741Copy.v3Client.afterSha256, 'a55b41a22240e7d5bfea8161184dcd87da835bc9330cc0cc63ab054234ae35d0');
   assert.equal(w741Copy.v3Client.beforeBytes, w678Wave2.v3Client.bytes);
   assert.equal(w741Copy.v3Client.bytes, 2881330);
-  assert.equal(w741Copy.v3Client.bytes, Buffer.byteLength(readFileSync(join(REPO_ROOT, 'apps/local-runtime/src/v3-client.js'))));
   assert.equal(w741Copy.v3Client.lines, 33954);
+  // W678 w743 approval-review pin at f94d7265: the w741 block stays historical
+  // and this block carries the chain to the current v3-client pin.
+  const w743ApprovalReview = VALIDATION.pinRefreshW678W743ApprovalReview;
+  assert.equal(w743ApprovalReview.by, 'w678-current-pins-w743-approval-review');
+  assert.equal(w743ApprovalReview.task, 'CURRENT-PINS-UX');
+  assert.equal(w743ApprovalReview.baseCommit, 'f94d7265a0d3d47f9635c19b4c4c5b5d98aa8cab');
+  assert.deepEqual(w743ApprovalReview.changedPins, ['v3ClientSha256']);
+  assert.equal(w743ApprovalReview.v3Client.beforeSha256, w741Copy.v3Client.afterSha256);
+  assert.equal(w743ApprovalReview.v3Client.afterSha256, VALIDATION.pinnedInputs.v3ClientSha256);
+  assert.equal(w743ApprovalReview.v3Client.afterSha256, '87ab60f9476e8d1cb3341d1707b63d30801a98cf31c996f803501ca1905efd69');
+  assert.equal(w743ApprovalReview.v3Client.beforeBytes, w741Copy.v3Client.bytes);
+  assert.equal(w743ApprovalReview.v3Client.bytes, 2881701);
+  assert.equal(w743ApprovalReview.v3Client.bytes, Buffer.byteLength(readFileSync(join(REPO_ROOT, 'apps/local-runtime/src/v3-client.js'))));
+  assert.equal(w743ApprovalReview.v3Client.lines, 33954);
   assert.equal(w678Wave2.v3Client.beforeLines, 33954);
   assert.equal(w678Wave2.v3Client.lines, 33954);
   assert.equal(w678Wave2.v3Client.lines, (readFileSync(join(REPO_ROOT, 'apps/local-runtime/src/v3-client.js'), 'utf8').match(/\n/g) ?? []).length);

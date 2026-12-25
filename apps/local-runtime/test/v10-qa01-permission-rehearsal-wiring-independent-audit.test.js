@@ -2083,7 +2083,7 @@ function collectSourceFiles(dir) {
   return out;
 }
 
-test('W650/W652/W678VanthorWave2 static contract + current pin: strict 8-key allowlist, scanner reuse, five-core gate, SELECT-only, no request fields, no producer; v3-client 33954/2881330/0c1c2b89…', () => {
+test('W650/W652/W678VanthorWave2 static contract + current pin: strict 8-key allowlist, scanner reuse, five-core gate, SELECT-only, no request fields, no producer; v3-client 33954/2881701/0c1c2b89…', () => {
   assert.deepEqual([...V7_QUALIFICATION_PERMISSION_REHEARSAL_INPUT_KEYS], [
     'schema', 'version', 'plan', 'observations', 'negativeControls', 'liveTests', 'liveAuthorizations', 'digest',
   ]);
@@ -2175,8 +2175,8 @@ test('W650/W652/W678VanthorWave2 static contract + current pin: strict 8-key all
   const v3Buffer = readFileSync(join(HERE, '../src/v3-client.js'));
   const v3Sha = createHash('sha256').update(v3Buffer).digest('hex');
   const v3 = v3Buffer.toString('utf8');
-  assert.equal(v3Sha, 'a55b41a22240e7d5bfea8161184dcd87da835bc9330cc0cc63ab054234ae35d0');
-  assert.equal(v3Buffer.length, 2881330);
+  assert.equal(v3Sha, '87ab60f9476e8d1cb3341d1707b63d30801a98cf31c996f803501ca1905efd69');
+  assert.equal(v3Buffer.length, 2881701);
   assert.equal((v3.match(/\n/g) ?? []).length, 33954);
   assert.ok(v3.includes("const V7_QE_WIRED_CORE_IDS = ['evidenceGate', 'ownerReadinessReport', 'verificationDossier', 'permissionRehearsal', 'faultLab'];"));
   assert.ok(v3.includes('permissionRehearsal over the persisted v7.qualification.permissionRehearsal.v1 bundle'));
@@ -2438,13 +2438,26 @@ test('W650/W652/W678VanthorWave2 static contract + current pin: strict 8-key all
   assert.equal(w741Copy.baseCommit, 'cfdb2745d744ee7eb6d8272d4b093017d3cac654');
   assert.deepEqual(w741Copy.changedPins, ['v3ClientSha256']);
   assert.equal(w741Copy.v3Client.beforeSha256, w678Wave2.v3Client.afterSha256);
-  assert.equal(w741Copy.v3Client.afterSha256, v3Sha);
-  assert.equal(w741Copy.v3Client.afterSha256, pin.pinnedInputs.v3ClientSha256);
+  assert.equal(w741Copy.v3Client.afterSha256, 'a55b41a22240e7d5bfea8161184dcd87da835bc9330cc0cc63ab054234ae35d0');
   assert.equal(w741Copy.v3Client.beforeBytes, w678Wave2.v3Client.bytes);
   assert.equal(w741Copy.v3Client.bytes, 2881330);
-  assert.equal(w741Copy.v3Client.bytes, v3Buffer.length);
   assert.equal(w741Copy.v3Client.lines, 33954);
   assert.equal(w741Copy.noUiHookChanges, true);
+  // W678 w743 approval-review pin at f94d7265: the w741 block stays historical
+  // and this block carries the chain to the current v3-client pin.
+  const w743ApprovalReview = pin.pinRefreshW678W743ApprovalReview;
+  assert.equal(w743ApprovalReview.by, 'w678-current-pins-w743-approval-review');
+  assert.equal(w743ApprovalReview.task, 'CURRENT-PINS-UX');
+  assert.equal(w743ApprovalReview.baseCommit, 'f94d7265a0d3d47f9635c19b4c4c5b5d98aa8cab');
+  assert.deepEqual(w743ApprovalReview.changedPins, ['v3ClientSha256']);
+  assert.equal(w743ApprovalReview.v3Client.beforeSha256, w741Copy.v3Client.afterSha256);
+  assert.equal(w743ApprovalReview.v3Client.afterSha256, v3Sha);
+  assert.equal(w743ApprovalReview.v3Client.afterSha256, pin.pinnedInputs.v3ClientSha256);
+  assert.equal(w743ApprovalReview.v3Client.beforeBytes, w741Copy.v3Client.bytes);
+  assert.equal(w743ApprovalReview.v3Client.bytes, 2881701);
+  assert.equal(w743ApprovalReview.v3Client.bytes, v3Buffer.length);
+  assert.equal(w743ApprovalReview.v3Client.lines, 33954);
+  assert.equal(w743ApprovalReview.noUiHookChanges, true);
   assert.equal(w678Wave2.v3Client.beforeLines, 33954);
   assert.equal(w678Wave2.v3Client.lines, 33954);
   assert.equal(w678Wave2.v3Client.lines, (v3.match(/\n/g) ?? []).length);
