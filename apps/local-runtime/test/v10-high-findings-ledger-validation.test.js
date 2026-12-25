@@ -934,6 +934,10 @@ test('negative controls: count flips, post-base ancestry, missing artifacts, mis
   assert.ok(refreshB1Schedule, 'W678B1Schedule input-pin refresh block present');
   assert.equal(refreshB1Schedule.changedInputs.length, 3);
   assert.equal(refreshB1Schedule.unchangedInputCount, 8);
+  const refreshB1History = audit.inputPinRefreshW678B1History;
+  assert.ok(refreshB1History, 'W678B1History input-pin refresh block present');
+  assert.equal(refreshB1History.changedInputs.length, 3);
+  assert.equal(refreshB1History.unchangedInputCount, 8);
   for (const change of refresh.changedInputs) {
     // W678Final re-pinned the three R05 evidence inputs after the W632
     // snapshot: W632.after stays recorded as history and the W678Final block
@@ -1038,12 +1042,25 @@ test('negative controls: count flips, post-base ancestry, missing artifacts, mis
     assert.equal(change.before.bytes, prior.after.bytes);
   }
   for (const change of refreshB1Schedule.changedInputs) {
-    assert.equal(pins.get(change.path).bytes, change.after.bytes);
-    assert.equal(pins.get(change.path).sha256, change.after.sha256);
+    // W678B1History re-pinned the three R05 evidence inputs after w730 made
+    // same-line app.js edits; W678B1Schedule.after stays recorded as history.
+    const supersededByB1History = refreshB1History.changedInputs.find((c) => c.path === change.path);
+    assert.equal(change.after.bytes, supersededByB1History ? supersededByB1History.before.bytes : pins.get(change.path).bytes);
+    assert.equal(change.after.sha256, supersededByB1History ? supersededByB1History.before.sha256 : pins.get(change.path).sha256);
     assert.notEqual(change.after.sha256, change.before.sha256, `${change.path}: digest changed`);
     assert.notEqual(change.after.bytes, change.before.bytes, `${change.path}: byte length changed`);
     const prior = refreshB2Updates.changedInputs.find((c) => c.path === change.path);
     assert.ok(prior, `${change.path}: W678B1Schedule path must follow the W678B2UpdatesPlan pin`);
+    assert.equal(change.before.sha256, prior.after.sha256);
+    assert.equal(change.before.bytes, prior.after.bytes);
+  }
+  for (const change of refreshB1History.changedInputs) {
+    assert.equal(pins.get(change.path).bytes, change.after.bytes);
+    assert.equal(pins.get(change.path).sha256, change.after.sha256);
+    assert.notEqual(change.after.sha256, change.before.sha256, `${change.path}: digest changed`);
+    assert.notEqual(change.after.bytes, change.before.bytes, `${change.path}: byte length changed`);
+    const prior = refreshB1Schedule.changedInputs.find((c) => c.path === change.path);
+    assert.ok(prior, `${change.path}: W678B1History path must follow the W678B1Schedule pin`);
     assert.equal(change.before.sha256, prior.after.sha256);
     assert.equal(change.before.bytes, prior.after.bytes);
   }

@@ -714,8 +714,8 @@
     },
     {
       "path": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
-      "bytes": 80862,
-      "sha256": "2b8b778dfb50fa8ec8c0c917c4c233e673e206ab2710be8aff2dc7f9fd40361a"
+      "bytes": 81754,
+      "sha256": "8cbbf64b6364da7eda5f61150f3baf82fabc6b31836cc8e4a60a995c634fbb20"
     },
     {
       "path": "apps/local-runtime/test/v7-e3-fixes.test.js",
@@ -1353,8 +1353,8 @@
           "sha256": "4c5e9fd446c582af64ebd9473eb6c36e04f48c29b13f33d540c4bc5bbe577896"
         },
         "after": {
-          "bytes": 80862,
-          "sha256": "2b8b778dfb50fa8ec8c0c917c4c233e673e206ab2710be8aff2dc7f9fd40361a"
+          "bytes": 81754,
+          "sha256": "8cbbf64b6364da7eda5f61150f3baf82fabc6b31836cc8e4a60a995c634fbb20"
         }
       },
       {
@@ -1503,6 +1503,18 @@
       "worktree": ".worktrees/worker-678-current-pins",
       "baseCommit": "7e1d02bd9260a9ae3c176d8df34080e0975ad10c",
       "reason": "Re-pinned the current W617 refresh block in place after w729 B1 schedule delivery projection added +2 app.js lines (16372→16374 lines, 1010177→1010622 bytes, a54f6ce8→af7a80b7) and cascaded through R05 tests/evidence; earlier blocks and sealed digests/counts/fail verdicts unchanged.",
+      "changedPaths": [
+        "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+        "after:reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json"
+      ]
+    },
+    "reconciledByW678B1History": {
+      "by": "w678-current-pins-b1-schedule-history",
+      "task": "CURRENT-PINS-UX",
+      "branch": "swarm/current-validation-pins-ux",
+      "worktree": ".worktrees/worker-678-current-pins",
+      "baseCommit": "7c7c6f1069a4b9fe8f947793506dfc33d00d6cb2",
+      "reason": "Re-pinned the current W617 refresh block in place after w730 schedule history pagination made same-line app.js edits (16374 lines unchanged, 1010622→1010714 bytes, af7a80b7→adb170e1) and cascaded through R05 tests/evidence; earlier blocks and sealed digests/counts/fail verdicts unchanged.",
       "changedPaths": [
         "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
         "after:reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json"

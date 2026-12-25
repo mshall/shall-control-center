@@ -882,7 +882,7 @@
     {
       "path": "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
       "bytes": 106337,
-      "sha256": "d55720ea6d2ce3d83ab755dea681ad443ed17d2327090957f87020be596f79a8"
+      "sha256": "1f3158588e4fa111cffb040842a048174d2defe7deb959b98a39997d9db341ed"
     },
     {
       "path": "packages/shall-product/src/faultLab.js",
@@ -906,8 +906,8 @@
     },
     {
       "path": "apps/local-runtime/src/app.js",
-      "bytes": 1010622,
-      "sha256": "af7a80b79c30f8679dc3d506b2a88db2e581e6ac4fc5329dc7bd4b77f7b7530a"
+      "bytes": 1010714,
+      "sha256": "adb170e1bc2ed30ecac455427fe834788445d5dc0b854294f6aca937cbf120e4"
     },
     {
       "path": "reports/evidence/v10-r05-faultlab-validation-2026-12-23.json",
@@ -1505,7 +1505,7 @@
         },
         "after": {
           "bytes": 106337,
-          "sha256": "d55720ea6d2ce3d83ab755dea681ad443ed17d2327090957f87020be596f79a8"
+          "sha256": "1f3158588e4fa111cffb040842a048174d2defe7deb959b98a39997d9db341ed"
         }
       },
       {
@@ -1515,8 +1515,8 @@
           "sha256": "b364e7870e70419e47bdcced0e05e4d54b342349a8bead37eaf83fee4faac185"
         },
         "after": {
-          "bytes": 1010622,
-          "sha256": "af7a80b79c30f8679dc3d506b2a88db2e581e6ac4fc5329dc7bd4b77f7b7530a"
+          "bytes": 1010714,
+          "sha256": "adb170e1bc2ed30ecac455427fe834788445d5dc0b854294f6aca937cbf120e4"
         }
       }
     ],
@@ -1673,6 +1673,20 @@
       "worktree": ".worktrees/worker-678-current-pins",
       "baseCommit": "7e1d02bd9260a9ae3c176d8df34080e0975ad10c",
       "reason": "Re-pinned the current W617 refresh block in place after w729 B1 schedule delivery projection added +2 app.js lines (16372→16374 lines, 1010177→1010622 bytes, a54f6ce8→af7a80b7) and cascaded through R05 tests/evidence; earlier blocks and sealed digests/counts/fail verdicts unchanged.",
+      "changedPaths": [
+        "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+        "apps/local-runtime/src/app.js",
+        "after:apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+        "after:apps/local-runtime/src/app.js"
+      ]
+    },
+    "reconciledByW678B1History": {
+      "by": "w678-current-pins-b1-schedule-history",
+      "task": "CURRENT-PINS-UX",
+      "branch": "swarm/current-validation-pins-ux",
+      "worktree": ".worktrees/worker-678-current-pins",
+      "baseCommit": "7c7c6f1069a4b9fe8f947793506dfc33d00d6cb2",
+      "reason": "Re-pinned the current W617 refresh block in place after w730 schedule history pagination made same-line app.js edits (16374 lines unchanged, 1010622→1010714 bytes, af7a80b7→adb170e1) and cascaded through R05 tests/evidence; earlier blocks and sealed digests/counts/fail verdicts unchanged.",
       "changedPaths": [
         "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
         "apps/local-runtime/src/app.js",
