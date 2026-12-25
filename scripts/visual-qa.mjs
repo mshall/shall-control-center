@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Phase 2 synthetic visual QA — Shall Control Center.
+ * Phase 2 synthetic visual QA — Vanthor.
  *
  * Runs an isolated local-runtime server against a throwaway `/tmp` data dir,
  * seeds only fabricated projects/prompts through the public API, then drives

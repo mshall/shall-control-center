@@ -33,9 +33,9 @@
     "appJsBytes": 1009957,
     "appJsLines": 16370,
     "releaseProvenanceCoreSha256": "19245b4bafc055af24e484fb8c993fefa09a929337218a62ba50ce880bfed894",
-    "w549TestSha256": "8a1973f0152ce18582f38449f78b39fef160131c72ca08cd4558d1e18db48b7c",
+    "w549TestSha256": "47cd36f7797e14dd125d59d899a9646ed2e6ded0dbf5ab136408ca66a8681c1e",
     "w549DocSha256": "2de513580cce78f2586630c3025d8976fb9cecaaf0529030c26f442d24a30784",
-    "thisValidationTestSha256": "477a726975c5215942feab2ceabdc0efbdd7429495aa2604f32c0400bde16085",
+    "thisValidationTestSha256": "0562ccbc5c080b20f767d6704228e04dcdac306293f34cb6e30b3f17506581e8",
     "thisValidationDocSha256": "0136741f34b1ad9f75c62709f24c339bf20b6a28353b9a4755482d9dfaaac92f",
     "preFixAdapterSha256": "70b073d996a28ea9a306feec2a10eb327e98b47dd1fba74373536a0f21e0d336",
     "preFixRouteSha256": "643ba203518963ef2e78af82516446f3103e673ae364ac31c91db5c937eddd9e",
@@ -421,13 +421,13 @@
         "field": "w549TestSha256",
         "path": "apps/local-runtime/test/v7-p010-release-runtime-build-observation.test.js",
         "before": "e95eee68f39ee98644837e1147438ffc250a85e353f4adc1e3435f1f278238a5",
-        "after": "8a1973f0152ce18582f38449f78b39fef160131c72ca08cd4558d1e18db48b7c"
+        "after": "47cd36f7797e14dd125d59d899a9646ed2e6ded0dbf5ab136408ca66a8681c1e"
       },
       {
         "field": "thisValidationTestSha256",
         "path": "apps/local-runtime/test/v7-p010-release-runtime-build-observation-validation.test.js",
         "before": "2a703a79c2f4ba9047ab21753180b41d67603f8c7b3f940f00d58a8e2122083f",
-        "after": "477a726975c5215942feab2ceabdc0efbdd7429495aa2604f32c0400bde16085",
+        "after": "0562ccbc5c080b20f767d6704228e04dcdac306293f34cb6e30b3f17506581e8",
         "priorAfterAtW617": "71b8079d33728ee2547a214e5d09aa979459ba3c4396715c543aaa30a63b4bcc"
       }
     ],
@@ -497,6 +497,12 @@
       "worktree": ".worktrees/worker-678-current-pins",
       "baseCommit": "a79aab924c645e768df5387f0a4231ef383da591",
       "reason": "Re-pinned current underTest snapshot after Vanthor wave3 changed app.js copy to 1009957 bytes / 060ea506 at 16370 lines and this validation test; findings, checks, counts and verdict unchanged."
+    },
+    "reconciledByW678VanthorWave4": {
+      "by": "w678-current-pins-vanthor-wave4",
+      "task": "CURRENT-PINS-UX",
+      "baseCommit": "3017ea020c7345f4b7e699bae62df4cd9323fd11",
+      "reason": "Re-pinned the current underTest w549TestSha256 and thisValidationTestSha256 after the wave4 test allowlist/compat updates changed those two test files. Product source hashes, findings, checks, counts and verdict unchanged."
     }
   }
 }

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Shall Control Center — reusable environment diagnostics (spec §12, §161 `make doctor`)
+# Vanthor — reusable environment diagnostics (spec §12, §161 `make doctor`)
 # Read-only. Prints PASS/WARN/FAIL per check. Exit code 0 unless a hard requirement fails.
 set -u
 PASS=0; WARN=0; FAIL=0
@@ -12,7 +12,7 @@ check() { # name command min-note
 }
 check_opt() { if command -v "$2" >/dev/null 2>&1; then ok "$1" "$("$2" --version 2>&1 | head -1)"; else warn "$1" "not found — $3"; fi; }
 
-echo "== Shall Control Center doctor =="
+echo "== Vanthor doctor =="
 echo "date: $(date -u +%Y-%m-%dT%H:%M:%SZ)  arch: $(uname -m)  macOS: $(sw_vers -productVersion 2>/dev/null)"
 
 check     git        git        "required"

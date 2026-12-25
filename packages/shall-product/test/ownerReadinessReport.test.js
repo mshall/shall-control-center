@@ -58,7 +58,7 @@ function fullInput(overrides = {}) {
       buildId: 'build-2026-12-23-01',
       sourceRevision: '7f78224',
       builtAt: '2026-12-23T09:00:00.000Z',
-      artifactName: 'Shall-Control-Center-1.0.0.dmg',
+      artifactName: 'Vanthor-1.0.0.dmg',
       artifactSha256: HASH_A,
       signing: { mode: 'developer-id', developerId: true, notarized: true, verified: true },
     },
@@ -140,7 +140,7 @@ function manifestFixture(overrides = {}) {
     build: { builtAt: '2026-12-23T09:00:00.000Z' },
     artifacts: [
       {
-        name: 'Shall-Control-Center-1.0.0.dmg',
+        name: 'Vanthor-1.0.0.dmg',
         format: 'dmg',
         os: 'macos',
         arch: 'arm64',
@@ -752,7 +752,7 @@ test('a verified sourceToBuildManifest is consumed; a tampered manifest digest a
   assert.equal(report.build.integrity, 'verified');
   assert.equal(report.build.manifestGate, 'ready');
   assert.equal(report.build.artifactSha256, HASH_A);
-  assert.equal(report.build.artifacts[0].name, 'Shall-Control-Center-1.0.0.dmg');
+  assert.equal(report.build.artifacts[0].name, 'Vanthor-1.0.0.dmg');
   assert.ok(report.markdown.includes('| Manifest gate | ready |'));
 
   const tampered = clone(manifest);

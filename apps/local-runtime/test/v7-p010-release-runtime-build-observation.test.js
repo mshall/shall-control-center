@@ -53,19 +53,19 @@ const VERSION = '3.1.0';
 
 const CHANNEL_PLACEMENT = Object.freeze({
   stable: {
-    appName: 'Shall Control Center',
+    appName: 'Vanthor',
     bundleId: 'com.shall.controlcenter.personal',
     profileName: 'shall-control-center',
     port: 3995,
   },
   beta: {
-    appName: 'Shall Control Center Beta',
+    appName: 'Vanthor Beta',
     bundleId: 'com.shall.controlcenter.beta',
     profileName: 'shall-control-center-beta',
     port: 3999,
   },
   development: {
-    appName: 'Shall Control Center Dev',
+    appName: 'Vanthor Dev',
     bundleId: 'com.shall.controlcenter.dev',
     profileName: 'shall-control-center-dev',
     port: 3996,
@@ -417,7 +417,7 @@ test('W549 source checkout stays Unknown: no build info file in the checkout, an
   writeJson(path.join(dir, RUNTIME_BUILD_INFO_FILE_NAME), buildInfoFor('beta'));
   const body = buildReleaseProvenanceResponse({
     now: () => NOW, runtimeRoot: dir,
-    health: () => ({ status: 'ok', app: 'Shall Control Center Beta', version: VERSION, time: NOW }),
+    health: () => ({ status: 'ok', app: 'Vanthor Beta', version: VERSION, time: NOW }),
     databaseReadiness: () => ({ ready: true, migrations: Array.from({ length: 70 }) }),
     readinessLatest: () => null,
     runtimeVersion: VERSION, packageVersion: VERSION,
@@ -540,7 +540,7 @@ test('W549 absent/invalid build info stays Unknown with the same missing identit
   writeFileSync(path.join(dir, 'scripts', 'shall.mjs'), `export const VERSION = '${VERSION}';\n`, 'utf8');
   const build = (extra = {}) => buildReleaseProvenanceResponse({
     now: () => NOW, runtimeRoot: dir,
-    health: () => ({ status: 'ok', app: 'Shall Control Center', version: VERSION, time: NOW }),
+    health: () => ({ status: 'ok', app: 'Vanthor', version: VERSION, time: NOW }),
     databaseReadiness: () => ({ ready: true, migrations: Array.from({ length: 70 }) }),
     runtimeVersion: VERSION, packageVersion: VERSION,
     ...extra,

@@ -615,9 +615,9 @@ test('beta does not bypass gates: ad-hoc signed beta is Limited and a failed bet
 function betaObservations() {
   const packageInfo = {
     schema: 1,
-    product: 'Shall Control Center Beta',
+    product: 'Vanthor Beta',
     channel: 'beta',
-    appName: 'Shall Control Center Beta',
+    appName: 'Vanthor Beta',
     bundleId: BETA.bundleId,
     version: VERSION,
     build: BUILD,
@@ -639,7 +639,7 @@ function betaObservations() {
     generator: 'scripts/package-macos-dmg.sh',
     generatedAt: new Date(NOW - 2 * 3_600_000).toISOString(),
     channel: 'beta',
-    appName: 'Shall Control Center Beta',
+    appName: 'Vanthor Beta',
     bundleId: BETA.bundleId,
     version: VERSION,
     build: BUILD,
@@ -649,14 +649,14 @@ function betaObservations() {
     stagingOnly: false,
     source: { commit: COMMIT, branch: 'main', trackedDirty: false },
     verification: { codesignVerified: true },
-    dmg: { file: 'Shall-Control-Center-4.2.0.dmg', sha256: ARTIFACT, size: 1234 },
+    dmg: { file: 'Vanthor-4.2.0.dmg', sha256: ARTIFACT, size: 1234 },
   };
   return {
     capturedAt: NOW_ISO,
     runtimeKind: 'packaged',
     help: { packaged: true },
     runtime: { packageJsonVersion: VERSION, cliVersion: VERSION },
-    health: { status: 'ok', app: 'Shall Control Center Beta', version: VERSION, time: NOW_ISO },
+    health: { status: 'ok', app: 'Vanthor Beta', version: VERSION, time: NOW_ISO },
     diagnostics: {
       capturedAt: NOW_ISO,
       runtimeVersion: { observedRuntime: VERSION, observedPackage: VERSION },
@@ -815,7 +815,7 @@ test('honest limits: beta is declaration-only, packaging helpers emit no beta, t
     packageVersion: '0.1.0',
     health: () => ({
       status: 'ok',
-      app: 'Shall Control Center Beta',
+      app: 'Vanthor Beta',
       version: '0.1.0',
       time: NOW_ISO,
       // A caller-supplied disguise: the route projects health to status/app/version.

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Idempotently ensure the internal "Shall" workspace and register the existing
-// Shall Control Center checkout as its project. No directory is created, moved
+// Vanthor checkout as its project. No directory is created, moved
 // or duplicated.
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';

@@ -2000,6 +2000,1556 @@
       "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
       "migrationStrategy": "preserve historical evidence; do not rewrite",
       "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-201",
+      "path": "apps/local-runtime/test/_v3-client-harness.js",
+      "category": "compatibility-fixture",
+      "reason": "Test-only source parser anchor: the existing v3-client.js 'V3.0 browser shell' header comment literal is used to slice the client source for static checks. It matches the source comment, not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only parser anchor matching an existing source comment; never rendered, shipped or used as current product identity.",
+      "migrationStrategy": "Keep the anchor aligned with the v3-client.js source comment; update it together with any source-owned comment cleanup.",
+      "reviewCondition": "Re-review when the v3-client.js header comment changes, this test file is edited, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-202",
+      "path": "apps/local-runtime/test/branding.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Branding rollback/compat fixture: legacy logo SVG literal, pre-53B brand.json backup content and the legacy app-bundle template path are inputs to branding/legacy-asset tests, not current brand copy (current UI uses Vanthor).",
+      "owner": "Lead",
+      "risk": "low: test-only legacy asset/rollback fixtures and stable template path; not current brand display copy.",
+      "migrationStrategy": "Keep while rollback of the pre-53B brand backup and the legacy template path are tested; remove when those legacy backups are retired.",
+      "reviewCondition": "Re-review when the legacy 53B backup/template support is retired or the branding test changes."
+    },
+    {
+      "id": "BG-203",
+      "path": "apps/local-runtime/test/integrations.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Stable integration identifiers: the legacy-prefixed budget-alarm name and backups-repo name are configuration identifiers asserted by integration wiring tests; not display copy.",
+      "owner": "Lead",
+      "risk": "low: stable infrastructure identifiers; not product display copy.",
+      "migrationStrategy": "Preserve the alarm/backup resource identifiers; rename only with an infra migration that keeps existing resources addressable.",
+      "reviewCondition": "Re-review when the integration resource identifiers are migrated or the test changes."
+    },
+    {
+      "id": "BG-204",
+      "path": "apps/local-runtime/test/ops-cli.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Test comment only: describes the two brand slices (legacy and canonical Vanthor) covered by this CLI test; carries no product copy.",
+      "owner": "Lead",
+      "risk": "low: test-only comment; not product display copy.",
+      "migrationStrategy": "Keep the comment accurate; reword only if the test is restructured.",
+      "reviewCondition": "Re-review when ops-cli.test.js is next edited or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-205",
+      "path": "apps/local-runtime/test/v10-ci-governance.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Repository slug fixture: the stable legacy GitHub repository identifier is used by the audit-repository allowlist check (including the '-fork' negative case); not display copy.",
+      "owner": "Lead",
+      "risk": "low: stable repository slug identifier used by a governance test; not product display copy.",
+      "migrationStrategy": "Preserve as the stable repository slug; change only if the GitHub repository itself is renamed.",
+      "reviewCondition": "Re-review if the audit repository allowlist policy or repo slug changes."
+    },
+    {
+      "id": "BG-206",
+      "path": "apps/local-runtime/test/v10-h03-ui-copy-accuracy.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Test-only source parser anchor: the existing v3-client.js 'V3.0 browser shell' header comment literal is used to slice the client source for static checks. It matches the source comment, not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only parser anchor matching an existing source comment; never rendered, shipped or used as current product identity.",
+      "migrationStrategy": "Keep the anchor aligned with the v3-client.js source comment; update it together with any source-owned comment cleanup.",
+      "reviewCondition": "Re-review when the v3-client.js header comment changes, this test file is edited, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-207",
+      "path": "apps/local-runtime/test/v10-h07-packaged-help-search.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Stable legacy bundle/log path identifiers (the pre-rename app-bundle directory, backup/link names, host-log and application-support paths) are preserved for existing installs and updater/installer compatibility; not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only reference to stable on-disk bundle/log path identifiers; not product display copy and not shipped runtime identity.",
+      "migrationStrategy": "Preserve the stable bundle/log paths; rename only with an installer/updater migration that keeps existing installs addressable.",
+      "reviewCondition": "Re-review when the bundle path or updater/installer layout changes, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-208",
+      "path": "apps/local-runtime/test/v10-help-hooks-expansion.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Test-only source parser anchor: the existing v3-client.js 'V3.0 browser shell' header comment literal is used to slice the client source for static checks. It matches the source comment, not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only parser anchor matching an existing source comment; never rendered, shipped or used as current product identity.",
+      "migrationStrategy": "Keep the anchor aligned with the v3-client.js source comment; update it together with any source-owned comment cleanup.",
+      "reviewCondition": "Re-review when the v3-client.js header comment changes, this test file is edited, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-209",
+      "path": "apps/local-runtime/test/v10-help-hooks-remaining.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Test-only source parser anchor: the existing v3-client.js 'V3.0 browser shell' header comment literal is used to slice the client source for static checks. It matches the source comment, not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only parser anchor matching an existing source comment; never rendered, shipped or used as current product identity.",
+      "migrationStrategy": "Keep the anchor aligned with the v3-client.js source comment; update it together with any source-owned comment cleanup.",
+      "reviewCondition": "Re-review when the v3-client.js header comment changes, this test file is edited, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-210",
+      "path": "apps/local-runtime/test/v10-help-new-ui-anchors-audit.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Test-only source parser anchor: the existing v3-client.js 'V3.0 browser shell' header comment literal is used to slice the client source for static checks. It matches the source comment, not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only parser anchor matching an existing source comment; never rendered, shipped or used as current product identity.",
+      "migrationStrategy": "Keep the anchor aligned with the v3-client.js source comment; update it together with any source-owned comment cleanup.",
+      "reviewCondition": "Re-review when the v3-client.js header comment changes, this test file is edited, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-211",
+      "path": "apps/local-runtime/test/v10-help-new-ui-triggers.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Test-only source parser anchor: the existing v3-client.js 'V3.0 browser shell' header comment literal is used to slice the client source for static checks. It matches the source comment, not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only parser anchor matching an existing source comment; never rendered, shipped or used as current product identity.",
+      "migrationStrategy": "Keep the anchor aligned with the v3-client.js source comment; update it together with any source-owned comment cleanup.",
+      "reviewCondition": "Re-review when the v3-client.js header comment changes, this test file is edited, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-212",
+      "path": "apps/local-runtime/test/v10-help-ui-scope-wiring.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Test-only source parser anchor: the existing v3-client.js 'V3.0 browser shell' header comment literal is used to slice the client source for static checks. It matches the source comment, not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only parser anchor matching an existing source comment; never rendered, shipped or used as current product identity.",
+      "migrationStrategy": "Keep the anchor aligned with the v3-client.js source comment; update it together with any source-owned comment cleanup.",
+      "reviewCondition": "Re-review when the v3-client.js header comment changes, this test file is edited, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-213",
+      "path": "apps/local-runtime/test/v10-help-ui-wire.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Test-only source parser anchor: the existing v3-client.js 'V3.0 browser shell' header comment literal is used to slice the client source for static checks. It matches the source comment, not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only parser anchor matching an existing source comment; never rendered, shipped or used as current product identity.",
+      "migrationStrategy": "Keep the anchor aligned with the v3-client.js source comment; update it together with any source-owned comment cleanup.",
+      "reviewCondition": "Re-review when the v3-client.js header comment changes, this test file is edited, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-214",
+      "path": "apps/local-runtime/test/v10-local-pipeline.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Stable CI container path/prefix: the legacy hyphenated container path is the Docker WORKDIR and git-archive prefix asserted by the L4 pipeline fixture; not product display copy.",
+      "owner": "Lead",
+      "risk": "low: stable CI container path/prefix identifier; not product display copy.",
+      "migrationStrategy": "Preserve the container path/prefix; rename only together with the CI container definition and workflow.",
+      "reviewCondition": "Re-review when the CI Dockerfile/container script or pipeline tests change."
+    },
+    {
+      "id": "BG-215",
+      "path": "apps/local-runtime/test/v10-p010-release-provenance-ui.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Test-only source parser anchor plus synthetic repository fixture: the v3-client.js header comment literal slices the client source, and the repository name/local_path are sample GitHub repo rows used by the UI fixture. Neither is current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only parser anchor and synthetic repository fixture data; not shipped runtime identity or current display copy.",
+      "migrationStrategy": "Keep the anchor aligned with the v3-client.js source comment and keep the repository rows as synthetic fixture data.",
+      "reviewCondition": "Re-review when the v3-client.js header comment or the repository fixture shape changes, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-216",
+      "path": "apps/local-runtime/test/v10-p010-release-ui-nested-forgery-validation.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Test-only source parser anchor: the existing v3-client.js 'V3.0 browser shell' header comment literal is used to slice the client source for static checks. It matches the source comment, not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only parser anchor matching an existing source comment; never rendered, shipped or used as current product identity.",
+      "migrationStrategy": "Keep the anchor aligned with the v3-client.js source comment; update it together with any source-owned comment cleanup.",
+      "reviewCondition": "Re-review when the v3-client.js header comment changes, this test file is edited, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-217",
+      "path": "apps/local-runtime/test/v10-p010-release-ui-nested-forgery.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Test-only source parser anchor: the existing v3-client.js 'V3.0 browser shell' header comment literal is used to slice the client source for static checks. It matches the source comment, not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only parser anchor matching an existing source comment; never rendered, shipped or used as current product identity.",
+      "migrationStrategy": "Keep the anchor aligned with the v3-client.js source comment; update it together with any source-owned comment cleanup.",
+      "reviewCondition": "Re-review when the v3-client.js header comment changes, this test file is edited, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-218",
+      "path": "apps/local-runtime/test/v10-p106-plugin-health-ui-canonical.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Test-only source parser anchor: the existing v3-client.js 'V3.0 browser shell' header comment literal is used to slice the client source for static checks. It matches the source comment, not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only parser anchor matching an existing source comment; never rendered, shipped or used as current product identity.",
+      "migrationStrategy": "Keep the anchor aligned with the v3-client.js source comment; update it together with any source-owned comment cleanup.",
+      "reviewCondition": "Re-review when the v3-client.js header comment changes, this test file is edited, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-219",
+      "path": "apps/local-runtime/test/v10-p108-context-quality-ui.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Test-only source parser anchor plus synthetic repository fixture: the v3-client.js header comment literal slices the client source, and the repository name/local_path are sample GitHub repo rows used by the UI fixture. Neither is current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only parser anchor and synthetic repository fixture data; not shipped runtime identity or current display copy.",
+      "migrationStrategy": "Keep the anchor aligned with the v3-client.js source comment and keep the repository rows as synthetic fixture data.",
+      "reviewCondition": "Re-review when the v3-client.js header comment or the repository fixture shape changes, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-220",
+      "path": "apps/local-runtime/test/v10-p108-project-health-ui.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Test-only source parser anchor plus synthetic repository fixture: the v3-client.js header comment literal slices the client source, and the repository name/local_path are sample GitHub repo rows used by the UI fixture. Neither is current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only parser anchor and synthetic repository fixture data; not shipped runtime identity or current display copy.",
+      "migrationStrategy": "Keep the anchor aligned with the v3-client.js source comment and keep the repository rows as synthetic fixture data.",
+      "reviewCondition": "Re-review when the v3-client.js header comment or the repository fixture shape changes, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-221",
+      "path": "apps/local-runtime/test/v10-pwr-readonly-ui.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Test-only source parser anchor plus synthetic repository fixture: the v3-client.js header comment literal slices the client source, and the repository name/local_path are sample GitHub repo rows used by the UI fixture. Neither is current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only parser anchor and synthetic repository fixture data; not shipped runtime identity or current display copy.",
+      "migrationStrategy": "Keep the anchor aligned with the v3-client.js source comment and keep the repository rows as synthetic fixture data.",
+      "reviewCondition": "Re-review when the v3-client.js header comment or the repository fixture shape changes, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-222",
+      "path": "apps/local-runtime/test/v10-r01-package-version-alignment.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Synthetic package.json name fixture using the legacy hyphenated package identifier, used by the release-route validation test; it is fixture data and a stable legacy package identifier, not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only package-name fixture; an identifier, not product display copy.",
+      "migrationStrategy": "Keep as the stable repository/package identifier fixture; update only if the package namespace and fixture contract change.",
+      "reviewCondition": "Re-review when the package name or the release-route fixture contract changes, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-223",
+      "path": "apps/local-runtime/test/v10-r01-packaged-release-adapter-validation.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Stable legacy channel profile/data-directory identifiers (stable and dev forms) asserted as the on-disk application-support path; not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only stable profile/data-directory identifier; not product display copy and not shipped runtime identity.",
+      "migrationStrategy": "Preserve the profile/data-directory identifier until a data migration renames existing profiles.",
+      "reviewCondition": "Re-review when the channel profile path is migrated or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-224",
+      "path": "apps/local-runtime/test/v10-r02-account-manifest-proof.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Stable legacy SQLite database basename (the pre-rename hyphenated data filename) is the existing on-disk data/backup identifier this restore/backup test must keep naming; it is a data-compatibility identifier, not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only reference to the stable on-disk database filename; not product display copy and not shipped runtime identity.",
+      "migrationStrategy": "Preserve the database basename until an explicit data migration renames existing databases.",
+      "reviewCondition": "Re-review when the database filename data migration lands, the restore/backup fixture layout changes, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-225",
+      "path": "apps/local-runtime/test/v10-r02-account-security-model.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Stable legacy SQLite database basename (the pre-rename hyphenated data filename) is the existing on-disk data/backup identifier this restore/backup test must keep naming; it is a data-compatibility identifier, not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only reference to the stable on-disk database filename; not product display copy and not shipped runtime identity.",
+      "migrationStrategy": "Preserve the database basename until an explicit data migration renames existing databases.",
+      "reviewCondition": "Re-review when the database filename data migration lands, the restore/backup fixture layout changes, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-226",
+      "path": "apps/local-runtime/test/v10-r02-account-security-owner-api.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Stable legacy SQLite database basename (the pre-rename hyphenated data filename) is the existing on-disk data/backup identifier this restore/backup test must keep naming; it is a data-compatibility identifier, not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only reference to the stable on-disk database filename; not product display copy and not shipped runtime identity.",
+      "migrationStrategy": "Preserve the database basename until an explicit data migration renames existing databases.",
+      "reviewCondition": "Re-review when the database filename data migration lands, the restore/backup fixture layout changes, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-227",
+      "path": "apps/local-runtime/test/v10-r02-account-security-ui.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Test-only source parser anchor: the existing v3-client.js 'V3.0 browser shell' header comment literal is used to slice the client source for static checks. It matches the source comment, not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only parser anchor matching an existing source comment; never rendered, shipped or used as current product identity.",
+      "migrationStrategy": "Keep the anchor aligned with the v3-client.js source comment; update it together with any source-owned comment cleanup.",
+      "reviewCondition": "Re-review when the v3-client.js header comment changes, this test file is edited, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-228",
+      "path": "apps/local-runtime/test/v10-r02-authoritative-restore-verifier.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Stable legacy SQLite database basename (the pre-rename hyphenated data filename) is the existing on-disk data/backup identifier this restore/backup test must keep naming; it is a data-compatibility identifier, not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only reference to the stable on-disk database filename; not product display copy and not shipped runtime identity.",
+      "migrationStrategy": "Preserve the database basename until an explicit data migration renames existing databases.",
+      "reviewCondition": "Re-review when the database filename data migration lands, the restore/backup fixture layout changes, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-229",
+      "path": "apps/local-runtime/test/v10-r02-disposable-restore-rehearsal.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Stable legacy SQLite database basename (the pre-rename hyphenated data filename) is the existing on-disk data/backup identifier this restore/backup test must keep naming; it is a data-compatibility identifier, not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only reference to the stable on-disk database filename; not product display copy and not shipped runtime identity.",
+      "migrationStrategy": "Preserve the database basename until an explicit data migration renames existing databases.",
+      "reviewCondition": "Re-review when the database filename data migration lands, the restore/backup fixture layout changes, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-230",
+      "path": "apps/local-runtime/test/v10-r02-isolated-restore-hardening-wiring-validation.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Stable legacy SQLite database basename (the pre-rename hyphenated data filename) is the existing on-disk data/backup identifier this restore/backup test must keep naming; it is a data-compatibility identifier, not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only reference to the stable on-disk database filename; not product display copy and not shipped runtime identity.",
+      "migrationStrategy": "Preserve the database basename until an explicit data migration renames existing databases.",
+      "reviewCondition": "Re-review when the database filename data migration lands, the restore/backup fixture layout changes, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-231",
+      "path": "apps/local-runtime/test/v10-r02-isolated-restore-hardening.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Stable legacy SQLite database basename (the pre-rename hyphenated data filename) is the existing on-disk data/backup identifier this restore/backup test must keep naming; it is a data-compatibility identifier, not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only reference to the stable on-disk database filename; not product display copy and not shipped runtime identity.",
+      "migrationStrategy": "Preserve the database basename until an explicit data migration renames existing databases.",
+      "reviewCondition": "Re-review when the database filename data migration lands, the restore/backup fixture layout changes, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-232",
+      "path": "apps/local-runtime/test/v10-r02-isolated-restore-ui.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Mixed test fixtures: the v3-client.js parser anchor, synthetic repository row (legacy hyphenated repo name) and stable legacy SQLite basename; all are test-only technical identifiers, not current display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only parser anchor and stable repository/DB fixture identifiers; not product display copy.",
+      "migrationStrategy": "Keep the anchor aligned with the v3-client source comment and preserve the repo/DB fixture identifiers until their contracts change.",
+      "reviewCondition": "Re-review when the v3-client comment, repository fixture shape or DB filename migration changes."
+    },
+    {
+      "id": "BG-233",
+      "path": "apps/local-runtime/test/v10-r02-isolated-restore-wiring.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Stable legacy SQLite database basename (the pre-rename hyphenated data filename) is the existing on-disk data/backup identifier this restore/backup test must keep naming; it is a data-compatibility identifier, not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only reference to the stable on-disk database filename; not product display copy and not shipped runtime identity.",
+      "migrationStrategy": "Preserve the database basename until an explicit data migration renames existing databases.",
+      "reviewCondition": "Re-review when the database filename data migration lands, the restore/backup fixture layout changes, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-234",
+      "path": "apps/local-runtime/test/v10-r02-isolated-restore.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Stable legacy SQLite database basename (the pre-rename hyphenated data filename) is the existing on-disk data/backup identifier this restore/backup test must keep naming; it is a data-compatibility identifier, not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only reference to the stable on-disk database filename; not product display copy and not shipped runtime identity.",
+      "migrationStrategy": "Preserve the database basename until an explicit data migration renames existing databases.",
+      "reviewCondition": "Re-review when the database filename data migration lands, the restore/backup fixture layout changes, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-235",
+      "path": "apps/local-runtime/test/v10-r02-recovery-proof-current.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Stable legacy SQLite database basename (the pre-rename hyphenated data filename) is the existing on-disk data/backup identifier this restore/backup test must keep naming; it is a data-compatibility identifier, not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only reference to the stable on-disk database filename; not product display copy and not shipped runtime identity.",
+      "migrationStrategy": "Preserve the database basename until an explicit data migration renames existing databases.",
+      "reviewCondition": "Re-review when the database filename data migration lands, the restore/backup fixture layout changes, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-236",
+      "path": "apps/local-runtime/test/v10-r02-recovery-proof-independent-audit.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Stable legacy SQLite database basename (the pre-rename hyphenated data filename) is the existing on-disk data/backup identifier this restore/backup test must keep naming; it is a data-compatibility identifier, not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only reference to the stable on-disk database filename; not product display copy and not shipped runtime identity.",
+      "migrationStrategy": "Preserve the database basename until an explicit data migration renames existing databases.",
+      "reviewCondition": "Re-review when the database filename data migration lands, the restore/backup fixture layout changes, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-237",
+      "path": "apps/local-runtime/test/v10-r02-restore-drill-real-receipts.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Stable legacy SQLite database basename (the pre-rename hyphenated data filename) is the existing on-disk data/backup identifier this restore/backup test must keep naming; it is a data-compatibility identifier, not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only reference to the stable on-disk database filename; not product display copy and not shipped runtime identity.",
+      "migrationStrategy": "Preserve the database basename until an explicit data migration renames existing databases.",
+      "reviewCondition": "Re-review when the database filename data migration lands, the restore/backup fixture layout changes, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-238",
+      "path": "apps/local-runtime/test/v10-r02-restore-durable-jobs-hardening.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Stable legacy SQLite database basename (the pre-rename hyphenated data filename) is the existing on-disk data/backup identifier this restore/backup test must keep naming; it is a data-compatibility identifier, not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only reference to the stable on-disk database filename; not product display copy and not shipped runtime identity.",
+      "migrationStrategy": "Preserve the database basename until an explicit data migration renames existing databases.",
+      "reviewCondition": "Re-review when the database filename data migration lands, the restore/backup fixture layout changes, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-239",
+      "path": "apps/local-runtime/test/v10-r02-restore-evidence-contract.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Stable legacy SQLite database basename (the pre-rename hyphenated data filename) is the existing on-disk data/backup identifier this restore/backup test must keep naming; it is a data-compatibility identifier, not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only reference to the stable on-disk database filename; not product display copy and not shipped runtime identity.",
+      "migrationStrategy": "Preserve the database basename until an explicit data migration renames existing databases.",
+      "reviewCondition": "Re-review when the database filename data migration lands, the restore/backup fixture layout changes, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-240",
+      "path": "apps/local-runtime/test/v10-r02-restore-reapproval.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Stable legacy SQLite database basename (the pre-rename hyphenated data filename) is the existing on-disk data/backup identifier this restore/backup test must keep naming; it is a data-compatibility identifier, not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only reference to the stable on-disk database filename; not product display copy and not shipped runtime identity.",
+      "migrationStrategy": "Preserve the database basename until an explicit data migration renames existing databases.",
+      "reviewCondition": "Re-review when the database filename data migration lands, the restore/backup fixture layout changes, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-241",
+      "path": "apps/local-runtime/test/v10-r02-runtime-manifest-proof.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Stable legacy SQLite database basename (the pre-rename hyphenated data filename) is the existing on-disk data/backup identifier this restore/backup test must keep naming; it is a data-compatibility identifier, not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only reference to the stable on-disk database filename; not product display copy and not shipped runtime identity.",
+      "migrationStrategy": "Preserve the database basename until an explicit data migration renames existing databases.",
+      "reviewCondition": "Re-review when the database filename data migration lands, the restore/backup fixture layout changes, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-242",
+      "path": "apps/local-runtime/test/v10-r02-runtime-manifest-validation.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Stable legacy SQLite database basename (the pre-rename hyphenated data filename) is the existing on-disk data/backup identifier this restore/backup test must keep naming; it is a data-compatibility identifier, not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only reference to the stable on-disk database filename; not product display copy and not shipped runtime identity.",
+      "migrationStrategy": "Preserve the database basename until an explicit data migration renames existing databases.",
+      "reviewCondition": "Re-review when the database filename data migration lands, the restore/backup fixture layout changes, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-243",
+      "path": "apps/local-runtime/test/v10-r02-w581-f2-keyed-authenticity.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Stable legacy SQLite database basename (the pre-rename hyphenated data filename) is the existing on-disk data/backup identifier this restore/backup test must keep naming; it is a data-compatibility identifier, not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only reference to the stable on-disk database filename; not product display copy and not shipped runtime identity.",
+      "migrationStrategy": "Preserve the database basename until an explicit data migration renames existing databases.",
+      "reviewCondition": "Re-review when the database filename data migration lands, the restore/backup fixture layout changes, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-244",
+      "path": "apps/local-runtime/test/v10-r02-w581-f2-keyed-independent-audit.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Stable legacy SQLite database basename (the pre-rename hyphenated data filename) is the existing on-disk data/backup identifier this restore/backup test must keep naming; it is a data-compatibility identifier, not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only reference to the stable on-disk database filename; not product display copy and not shipped runtime identity.",
+      "migrationStrategy": "Preserve the database basename until an explicit data migration renames existing databases.",
+      "reviewCondition": "Re-review when the database filename data migration lands, the restore/backup fixture layout changes, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-245",
+      "path": "apps/local-runtime/test/v10-r02-w581-f2-strict-auth.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Stable legacy SQLite database basename (the pre-rename hyphenated data filename) is the existing on-disk data/backup identifier this restore/backup test must keep naming; it is a data-compatibility identifier, not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only reference to the stable on-disk database filename; not product display copy and not shipped runtime identity.",
+      "migrationStrategy": "Preserve the database basename until an explicit data migration renames existing databases.",
+      "reviewCondition": "Re-review when the database filename data migration lands, the restore/backup fixture layout changes, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-246",
+      "path": "apps/local-runtime/test/v10-r02-w581-f2-strict-independent-audit.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Stable legacy SQLite database basename (the pre-rename hyphenated data filename) is the existing on-disk data/backup identifier this restore/backup test must keep naming; it is a data-compatibility identifier, not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only reference to the stable on-disk database filename; not product display copy and not shipped runtime identity.",
+      "migrationStrategy": "Preserve the database basename until an explicit data migration renames existing databases.",
+      "reviewCondition": "Re-review when the database filename data migration lands, the restore/backup fixture layout changes, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-247",
+      "path": "apps/local-runtime/test/v10-r02-w581-f3-independent-validation.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Stable legacy SQLite database basename (the pre-rename hyphenated data filename) is the existing on-disk data/backup identifier this restore/backup test must keep naming; it is a data-compatibility identifier, not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only reference to the stable on-disk database filename; not product display copy and not shipped runtime identity.",
+      "migrationStrategy": "Preserve the database basename until an explicit data migration renames existing databases.",
+      "reviewCondition": "Re-review when the database filename data migration lands, the restore/backup fixture layout changes, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-248",
+      "path": "apps/local-runtime/test/v10-r02-w581-f3-r12-fixes.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Stable legacy SQLite database basename (the pre-rename hyphenated data filename) is the existing on-disk data/backup identifier this restore/backup test must keep naming; it is a data-compatibility identifier, not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only reference to the stable on-disk database filename; not product display copy and not shipped runtime identity.",
+      "migrationStrategy": "Preserve the database basename until an explicit data migration renames existing databases.",
+      "reviewCondition": "Re-review when the database filename data migration lands, the restore/backup fixture layout changes, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-249",
+      "path": "apps/local-runtime/test/v10-r02-w581-f3-r12-revalidation.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Stable legacy SQLite database basename (the pre-rename hyphenated data filename) is the existing on-disk data/backup identifier this restore/backup test must keep naming; it is a data-compatibility identifier, not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only reference to the stable on-disk database filename; not product display copy and not shipped runtime identity.",
+      "migrationStrategy": "Preserve the database basename until an explicit data migration renames existing databases.",
+      "reviewCondition": "Re-review when the database filename data migration lands, the restore/backup fixture layout changes, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-250",
+      "path": "apps/local-runtime/test/v10-r02-w581-f3-revalidation.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Stable legacy SQLite database basename (the pre-rename hyphenated data filename) is the existing on-disk data/backup identifier this restore/backup test must keep naming; it is a data-compatibility identifier, not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only reference to the stable on-disk database filename; not product display copy and not shipped runtime identity.",
+      "migrationStrategy": "Preserve the database basename until an explicit data migration renames existing databases.",
+      "reviewCondition": "Re-review when the database filename data migration lands, the restore/backup fixture layout changes, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-251",
+      "path": "apps/local-runtime/test/v10-r02-w581-f3-value-scan.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Stable legacy SQLite database basename (the pre-rename hyphenated data filename) is the existing on-disk data/backup identifier this restore/backup test must keep naming; it is a data-compatibility identifier, not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only reference to the stable on-disk database filename; not product display copy and not shipped runtime identity.",
+      "migrationStrategy": "Preserve the database basename until an explicit data migration renames existing databases.",
+      "reviewCondition": "Re-review when the database filename data migration lands, the restore/backup fixture layout changes, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-252",
+      "path": "apps/local-runtime/test/v10-r02-w581-f4-independent-audit.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Stable legacy SQLite database basename (the pre-rename hyphenated data filename) is the existing on-disk data/backup identifier this restore/backup test must keep naming; it is a data-compatibility identifier, not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only reference to the stable on-disk database filename; not product display copy and not shipped runtime identity.",
+      "migrationStrategy": "Preserve the database basename until an explicit data migration renames existing databases.",
+      "reviewCondition": "Re-review when the database filename data migration lands, the restore/backup fixture layout changes, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-253",
+      "path": "apps/local-runtime/test/v10-r02-w581-f4-preview-hardening.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Stable legacy SQLite database basename (the pre-rename hyphenated data filename) is the existing on-disk data/backup identifier this restore/backup test must keep naming; it is a data-compatibility identifier, not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only reference to the stable on-disk database filename; not product display copy and not shipped runtime identity.",
+      "migrationStrategy": "Preserve the database basename until an explicit data migration renames existing databases.",
+      "reviewCondition": "Re-review when the database filename data migration lands, the restore/backup fixture layout changes, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-254",
+      "path": "apps/local-runtime/test/v10-r02-w581-f4-remain-independent-audit.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Stable legacy SQLite database basename (the pre-rename hyphenated data filename) is the existing on-disk data/backup identifier this restore/backup test must keep naming; it is a data-compatibility identifier, not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only reference to the stable on-disk database filename; not product display copy and not shipped runtime identity.",
+      "migrationStrategy": "Preserve the database basename until an explicit data migration renames existing databases.",
+      "reviewCondition": "Re-review when the database filename data migration lands, the restore/backup fixture layout changes, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-255",
+      "path": "apps/local-runtime/test/v10-r02-w581-f4-remaining-hardening.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Stable legacy SQLite database basename (the pre-rename hyphenated data filename) is the existing on-disk data/backup identifier this restore/backup test must keep naming; it is a data-compatibility identifier, not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only reference to the stable on-disk database filename; not product display copy and not shipped runtime identity.",
+      "migrationStrategy": "Preserve the database basename until an explicit data migration renames existing databases.",
+      "reviewCondition": "Re-review when the database filename data migration lands, the restore/backup fixture layout changes, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-256",
+      "path": "apps/local-runtime/test/v10-r02-w581-f4-residual-hardening.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Stable legacy SQLite database basename (the pre-rename hyphenated data filename) is the existing on-disk data/backup identifier this restore/backup test must keep naming; it is a data-compatibility identifier, not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only reference to the stable on-disk database filename; not product display copy and not shipped runtime identity.",
+      "migrationStrategy": "Preserve the database basename until an explicit data migration renames existing databases.",
+      "reviewCondition": "Re-review when the database filename data migration lands, the restore/backup fixture layout changes, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-257",
+      "path": "apps/local-runtime/test/v10-r02-w581-f4-residual-independent-audit.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Stable legacy SQLite database basename (the pre-rename hyphenated data filename) is the existing on-disk data/backup identifier this restore/backup test must keep naming; it is a data-compatibility identifier, not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only reference to the stable on-disk database filename; not product display copy and not shipped runtime identity.",
+      "migrationStrategy": "Preserve the database basename until an explicit data migration renames existing databases.",
+      "reviewCondition": "Re-review when the database filename data migration lands, the restore/backup fixture layout changes, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-258",
+      "path": "apps/local-runtime/test/v10-r02-w683-f1-independent-audit.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Stable legacy SQLite database basename (the pre-rename hyphenated data filename) is the existing on-disk data/backup identifier this restore/backup test must keep naming; it is a data-compatibility identifier, not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only reference to the stable on-disk database filename; not product display copy and not shipped runtime identity.",
+      "migrationStrategy": "Preserve the database basename until an explicit data migration renames existing databases.",
+      "reviewCondition": "Re-review when the database filename data migration lands, the restore/backup fixture layout changes, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-259",
+      "path": "apps/local-runtime/test/v10-r02-w683-f1-proactive-restore-failsafe.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Stable legacy SQLite database basename (the pre-rename hyphenated data filename) is the existing on-disk data/backup identifier this restore/backup test must keep naming; it is a data-compatibility identifier, not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only reference to the stable on-disk database filename; not product display copy and not shipped runtime identity.",
+      "migrationStrategy": "Preserve the database basename until an explicit data migration renames existing databases.",
+      "reviewCondition": "Re-review when the database filename data migration lands, the restore/backup fixture layout changes, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-260",
+      "path": "apps/local-runtime/test/v10-stop-control-help-hooks.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Test-only source parser anchor: the existing v3-client.js 'V3.0 browser shell' header comment literal is used to slice the client source for static checks. It matches the source comment, not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only parser anchor matching an existing source comment; never rendered, shipped or used as current product identity.",
+      "migrationStrategy": "Keep the anchor aligned with the v3-client.js source comment; update it together with any source-owned comment cleanup.",
+      "reviewCondition": "Re-review when the v3-client.js header comment changes, this test file is edited, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-261",
+      "path": "apps/local-runtime/test/v10-stop-control-ui.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Test-only source parser anchor plus synthetic repository fixture: the v3-client.js header comment literal slices the client source, and the repository name/local_path are sample GitHub repo rows used by the UI fixture. Neither is current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only parser anchor and synthetic repository fixture data; not shipped runtime identity or current display copy.",
+      "migrationStrategy": "Keep the anchor aligned with the v3-client.js source comment and keep the repository rows as synthetic fixture data.",
+      "reviewCondition": "Re-review when the v3-client.js header comment or the repository fixture shape changes, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-262",
+      "path": "apps/local-runtime/test/v10-ui-low-cleanup-validation.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Test-only source parser anchor: the existing v3-client.js 'V3.0 browser shell' header comment literal is used to slice the client source for static checks. It matches the source comment, not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only parser anchor matching an existing source comment; never rendered, shipped or used as current product identity.",
+      "migrationStrategy": "Keep the anchor aligned with the v3-client.js source comment; update it together with any source-owned comment cleanup.",
+      "reviewCondition": "Re-review when the v3-client.js header comment changes, this test file is edited, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-263",
+      "path": "apps/local-runtime/test/v10-ux-v3-integration.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Test-only source parser anchor: the existing v3-client.js 'V3.0 browser shell' header comment literal is used to slice the client source for static checks. It matches the source comment, not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only parser anchor matching an existing source comment; never rendered, shipped or used as current product identity.",
+      "migrationStrategy": "Keep the anchor aligned with the v3-client.js source comment; update it together with any source-owned comment cleanup.",
+      "reviewCondition": "Re-review when the v3-client.js header comment changes, this test file is edited, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-264",
+      "path": "apps/local-runtime/test/v5-health-backup-runner.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Stable legacy SQLite database basename (the pre-rename hyphenated data filename) is the existing on-disk data/backup identifier this restore/backup test must keep naming; it is a data-compatibility identifier, not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only reference to the stable on-disk database filename; not product display copy and not shipped runtime identity.",
+      "migrationStrategy": "Preserve the database basename until an explicit data migration renames existing databases.",
+      "reviewCondition": "Re-review when the database filename data migration lands, the restore/backup fixture layout changes, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-265",
+      "path": "apps/local-runtime/test/v62-nav-ui.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Test-only source parser anchor: the existing v3-client.js 'V3.0 browser shell' header comment literal is used to slice the client source for static checks. It matches the source comment, not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only parser anchor matching an existing source comment; never rendered, shipped or used as current product identity.",
+      "migrationStrategy": "Keep the anchor aligned with the v3-client.js source comment; update it together with any source-owned comment cleanup.",
+      "reviewCondition": "Re-review when the v3-client.js header comment changes, this test file is edited, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-266",
+      "path": "apps/local-runtime/test/v63-diagnostics-api.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Stable legacy SQLite database basename (the pre-rename hyphenated data filename) is the existing on-disk data/backup identifier this restore/backup test must keep naming; it is a data-compatibility identifier, not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only reference to the stable on-disk database filename; not product display copy and not shipped runtime identity.",
+      "migrationStrategy": "Preserve the database basename until an explicit data migration renames existing databases.",
+      "reviewCondition": "Re-review when the database filename data migration lands, the restore/backup fixture layout changes, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-267",
+      "path": "apps/local-runtime/test/v63-installer.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Stable installer/bundle/log path identifiers: the pre-rename app-bundle template and installed path, application-support log directory and backup names are preserved for installer/upgrade compatibility; not current display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only stable installer bundle/log path identifiers; not product display copy.",
+      "migrationStrategy": "Preserve the installer bundle/log paths; rename only with an installer migration that keeps existing installs upgradeable.",
+      "reviewCondition": "Re-review when the installer layout or bundle path changes."
+    },
+    {
+      "id": "BG-268",
+      "path": "apps/local-runtime/test/v63-native-host-static.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Host compatibility assertions: acceptedHealthAppNames includes the old pre-rename channel labels only as an upgrade fallback, and stable bundle/log paths (the pre-rename app-bundle directory and legacy application-support path) remain for installed state; not current display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only compatibility fallback labels and stable bundle/log paths; not current display copy.",
+      "migrationStrategy": "Keep the legacy health-name fallback and stable paths while upgrades from pre-rename installs are supported.",
+      "reviewCondition": "Re-review when the native host accepted-name fallback or bundle paths change."
+    },
+    {
+      "id": "BG-269",
+      "path": "apps/local-runtime/test/v63-runtime-profile.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Legacy environment alias fixture: the legacy SHALL_ROOT vendor-directory value exercises the deprecated env prefix and legacy Windows-style vendor directory name; not product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only legacy env-alias fixture; not product display copy.",
+      "migrationStrategy": "Keep while legacy SHALL_* env fallback is supported; remove when that alias window closes.",
+      "reviewCondition": "Re-review when the CLI profile env alias policy changes."
+    },
+    {
+      "id": "BG-270",
+      "path": "apps/local-runtime/test/v64-account-providers.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Stable legacy Keychain channel/profile identifier (dev channel) asserted by the account provider test; not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only stable Keychain channel identifier; not product display copy.",
+      "migrationStrategy": "Preserve as the stable Keychain channel identifier; rename only with a credentials migration.",
+      "reviewCondition": "Re-review if Keychain channel identifiers are migrated or the provider test changes."
+    },
+    {
+      "id": "BG-271",
+      "path": "apps/local-runtime/test/v64-account-ui.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Test-only source parser anchor: the existing v3-client.js 'V3.0 browser shell' header comment literal is used to slice the client source for static checks. It matches the source comment, not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only parser anchor matching an existing source comment; never rendered, shipped or used as current product identity.",
+      "migrationStrategy": "Keep the anchor aligned with the v3-client.js source comment; update it together with any source-owned comment cleanup.",
+      "reviewCondition": "Re-review when the v3-client.js header comment changes, this test file is edited, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-272",
+      "path": "apps/local-runtime/test/v64-app-bundle-update-e2e.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Stable legacy bundle/log path identifiers (the pre-rename app-bundle directory, backup/link names, host-log and application-support paths) are preserved for existing installs and updater/installer compatibility; not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only reference to stable on-disk bundle/log path identifiers; not product display copy and not shipped runtime identity.",
+      "migrationStrategy": "Preserve the stable bundle/log paths; rename only with an installer/updater migration that keeps existing installs addressable.",
+      "reviewCondition": "Re-review when the bundle path or updater/installer layout changes, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-273",
+      "path": "apps/local-runtime/test/v64-app-bundle-updater.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Stable legacy bundle/log path identifiers (the pre-rename app-bundle directory, backup/link names, host-log and application-support paths) are preserved for existing installs and updater/installer compatibility; not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only reference to stable on-disk bundle/log path identifiers; not product display copy and not shipped runtime identity.",
+      "migrationStrategy": "Preserve the stable bundle/log paths; rename only with an installer/updater migration that keeps existing installs addressable.",
+      "reviewCondition": "Re-review when the bundle path or updater/installer layout changes, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-274",
+      "path": "apps/local-runtime/test/v64-appbundle-refuse.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Stable legacy bundle/log path identifiers (the pre-rename app-bundle directory, backup/link names, host-log and application-support paths) are preserved for existing installs and updater/installer compatibility; not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only reference to stable on-disk bundle/log path identifiers; not product display copy and not shipped runtime identity.",
+      "migrationStrategy": "Preserve the stable bundle/log paths; rename only with an installer/updater migration that keeps existing installs addressable.",
+      "reviewCondition": "Re-review when the bundle path or updater/installer layout changes, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-275",
+      "path": "apps/local-runtime/test/v64-auth-ui-reload.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Test-only source parser anchor: the existing v3-client.js 'V3.0 browser shell' header comment literal is used to slice the client source for static checks. It matches the source comment, not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only parser anchor matching an existing source comment; never rendered, shipped or used as current product identity.",
+      "migrationStrategy": "Keep the anchor aligned with the v3-client.js source comment; update it together with any source-owned comment cleanup.",
+      "reviewCondition": "Re-review when the v3-client.js header comment changes, this test file is edited, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-276",
+      "path": "apps/local-runtime/test/v64-backup-recovery.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Stable legacy SQLite database basename (the pre-rename hyphenated data filename) is the existing on-disk data/backup identifier this restore/backup test must keep naming; it is a data-compatibility identifier, not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only reference to the stable on-disk database filename; not product display copy and not shipped runtime identity.",
+      "migrationStrategy": "Preserve the database basename until an explicit data migration renames existing databases.",
+      "reviewCondition": "Re-review when the database filename data migration lands, the restore/backup fixture layout changes, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-277",
+      "path": "apps/local-runtime/test/v64-bundle-status.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Stable legacy bundle/log path identifiers (the pre-rename app-bundle directory, backup/link names, host-log and application-support paths) are preserved for existing installs and updater/installer compatibility; not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only reference to stable on-disk bundle/log path identifiers; not product display copy and not shipped runtime identity.",
+      "migrationStrategy": "Preserve the stable bundle/log paths; rename only with an installer/updater migration that keeps existing installs addressable.",
+      "reviewCondition": "Re-review when the bundle path or updater/installer layout changes, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-278",
+      "path": "apps/local-runtime/test/v64-capture-routes.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Test-only source parser anchor: the existing v3-client.js 'V3.0 browser shell' header comment literal is used to slice the client source for static checks. It matches the source comment, not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only parser anchor matching an existing source comment; never rendered, shipped or used as current product identity.",
+      "migrationStrategy": "Keep the anchor aligned with the v3-client.js source comment; update it together with any source-owned comment cleanup.",
+      "reviewCondition": "Re-review when the v3-client.js header comment changes, this test file is edited, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-279",
+      "path": "apps/local-runtime/test/v64-capture-ui-polish.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Test-only source parser anchor: the existing v3-client.js 'V3.0 browser shell' header comment literal is used to slice the client source for static checks. It matches the source comment, not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only parser anchor matching an existing source comment; never rendered, shipped or used as current product identity.",
+      "migrationStrategy": "Keep the anchor aligned with the v3-client.js source comment; update it together with any source-owned comment cleanup.",
+      "reviewCondition": "Re-review when the v3-client.js header comment changes, this test file is edited, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-280",
+      "path": "apps/local-runtime/test/v64-channel-isolation.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Channel isolation fixtures: stable legacy channel profile names, host-log/app-bundle paths, the legacy SQLite database basename, and the audit schema kind identifier verify channel separation; all are technical compat identifiers, not current display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only stable channel/profile/bundle/DB identifiers and audit schema id; not current display copy.",
+      "migrationStrategy": "Preserve the stable channel profile/bundle/DB identifiers and audit schema kind; rename only under a channel data migration.",
+      "reviewCondition": "Re-review when channel placement/paths change or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-281",
+      "path": "apps/local-runtime/test/v64-emergency-ui.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Test-only source parser anchor: the existing v3-client.js 'V3.0 browser shell' header comment literal is used to slice the client source for static checks. It matches the source comment, not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only parser anchor matching an existing source comment; never rendered, shipped or used as current product identity.",
+      "migrationStrategy": "Keep the anchor aligned with the v3-client.js source comment; update it together with any source-owned comment cleanup.",
+      "reviewCondition": "Re-review when the v3-client.js header comment changes, this test file is edited, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-282",
+      "path": "apps/local-runtime/test/v64-icon-white.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Stable legacy bundle/log path identifiers (the pre-rename app-bundle directory, backup/link names, host-log and application-support paths) are preserved for existing installs and updater/installer compatibility; not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only reference to stable on-disk bundle/log path identifiers; not product display copy and not shipped runtime identity.",
+      "migrationStrategy": "Preserve the stable bundle/log paths; rename only with an installer/updater migration that keeps existing installs addressable.",
+      "reviewCondition": "Re-review when the bundle path or updater/installer layout changes, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-283",
+      "path": "apps/local-runtime/test/v64-keychain-channel.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Stable legacy Keychain channel profile identifiers (stable and dev) and legacy SHALL_STATE_DIR/SHALL_DATA_DIR env fixtures prove channel resolution; not product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only stable Keychain channel and env-alias identifiers; not product display copy.",
+      "migrationStrategy": "Preserve the Keychain channel profile identifiers and legacy env fallback fixture; rename only with a credentials migration.",
+      "reviewCondition": "Re-review if Keychain channel identifiers or env alias policy change."
+    },
+    {
+      "id": "BG-284",
+      "path": "apps/local-runtime/test/v64-model-release-live-e2e.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Stable legacy SQLite database basename (the pre-rename hyphenated data filename) is the existing on-disk data/backup identifier this restore/backup test must keep naming; it is a data-compatibility identifier, not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only reference to the stable on-disk database filename; not product display copy and not shipped runtime identity.",
+      "migrationStrategy": "Preserve the database basename until an explicit data migration renames existing databases.",
+      "reviewCondition": "Re-review when the database filename data migration lands, the restore/backup fixture layout changes, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-285",
+      "path": "apps/local-runtime/test/v64-my-shares.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Test-only source parser anchor: the existing v3-client.js 'V3.0 browser shell' header comment literal is used to slice the client source for static checks. It matches the source comment, not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only parser anchor matching an existing source comment; never rendered, shipped or used as current product identity.",
+      "migrationStrategy": "Keep the anchor aligned with the v3-client.js source comment; update it together with any source-owned comment cleanup.",
+      "reviewCondition": "Re-review when the v3-client.js header comment changes, this test file is edited, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-286",
+      "path": "apps/local-runtime/test/v64-outbox-ui.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Test-only source parser anchor: the existing v3-client.js 'V3.0 browser shell' header comment literal is used to slice the client source for static checks. It matches the source comment, not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only parser anchor matching an existing source comment; never rendered, shipped or used as current product identity.",
+      "migrationStrategy": "Keep the anchor aligned with the v3-client.js source comment; update it together with any source-owned comment cleanup.",
+      "reviewCondition": "Re-review when the v3-client.js header comment changes, this test file is edited, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-287",
+      "path": "apps/local-runtime/test/v64-owner-migration.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Test-only source parser anchor: the existing v3-client.js 'V3.0 browser shell' header comment literal is used to slice the client source for static checks. It matches the source comment, not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only parser anchor matching an existing source comment; never rendered, shipped or used as current product identity.",
+      "migrationStrategy": "Keep the anchor aligned with the v3-client.js source comment; update it together with any source-owned comment cleanup.",
+      "reviewCondition": "Re-review when the v3-client.js header comment changes, this test file is edited, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-288",
+      "path": "apps/local-runtime/test/v64-package.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Packaging identity assertions: stable legacy profileName, hostLogDirName and appFileName (pre-rename app-bundle name), plist fields and the legacy CLI health-name fallback string are preserved compatibility identifiers, not current display copy (current appName is Vanthor).",
+      "owner": "Lead",
+      "risk": "low: test-only stable packaging identifiers and legacy health fallback assertion; not current display copy.",
+      "migrationStrategy": "Preserve the stable profile/app bundle/log identifiers and CLI fallback until a packaging/data migration retires them.",
+      "reviewCondition": "Re-review when packaging identifiers or the CLI health fallback change."
+    },
+    {
+      "id": "BG-289",
+      "path": "apps/local-runtime/test/v64-provider-ui-live-e2e.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Stable legacy channel identifier (dev) used by this live-e2e provider fixture; not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only stable channel identifier; not product display copy.",
+      "migrationStrategy": "Preserve as the stable channel/profile identifier; rename only with a data migration.",
+      "reviewCondition": "Re-review if the channel identifier changes or this e2e test is edited."
+    },
+    {
+      "id": "BG-290",
+      "path": "apps/local-runtime/test/v64-repair-api.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Stable legacy SQLite database basename (the pre-rename hyphenated data filename) is the existing on-disk data/backup identifier this restore/backup test must keep naming; it is a data-compatibility identifier, not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only reference to the stable on-disk database filename; not product display copy and not shipped runtime identity.",
+      "migrationStrategy": "Preserve the database basename until an explicit data migration renames existing databases.",
+      "reviewCondition": "Re-review when the database filename data migration lands, the restore/backup fixture layout changes, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-291",
+      "path": "apps/local-runtime/test/v64-repair-live-e2e.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Stable legacy SQLite database basename (the pre-rename hyphenated data filename) is the existing on-disk data/backup identifier this restore/backup test must keep naming; it is a data-compatibility identifier, not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only reference to the stable on-disk database filename; not product display copy and not shipped runtime identity.",
+      "migrationStrategy": "Preserve the database basename until an explicit data migration renames existing databases.",
+      "reviewCondition": "Re-review when the database filename data migration lands, the restore/backup fixture layout changes, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-292",
+      "path": "apps/local-runtime/test/v64-repair-ui.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Test-only source parser anchor: the existing v3-client.js 'V3.0 browser shell' header comment literal is used to slice the client source for static checks. It matches the source comment, not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only parser anchor matching an existing source comment; never rendered, shipped or used as current product identity.",
+      "migrationStrategy": "Keep the anchor aligned with the v3-client.js source comment; update it together with any source-owned comment cleanup.",
+      "reviewCondition": "Re-review when the v3-client.js header comment changes, this test file is edited, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-293",
+      "path": "apps/local-runtime/test/v64-resource-claims-e2e.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Stable legacy SQLite database basename (the pre-rename hyphenated data filename) is the existing on-disk data/backup identifier this restore/backup test must keep naming; it is a data-compatibility identifier, not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only reference to the stable on-disk database filename; not product display copy and not shipped runtime identity.",
+      "migrationStrategy": "Preserve the database basename until an explicit data migration renames existing databases.",
+      "reviewCondition": "Re-review when the database filename data migration lands, the restore/backup fixture layout changes, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-294",
+      "path": "apps/local-runtime/test/v64-restart-recovery.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Stable legacy channel identifier: the legacy SHALL_KEYCHAIN_CHANNEL dev profile value and the legacy SQLite database basename; technical compatibility identifiers, not display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only stable channel/DB identifiers; not product display copy.",
+      "migrationStrategy": "Preserve the channel/DB identifiers until a credentials/data migration renames them.",
+      "reviewCondition": "Re-review if channel identifiers or DB filename change."
+    },
+    {
+      "id": "BG-295",
+      "path": "apps/local-runtime/test/v64-shares-ui.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Test-only source parser anchor: the existing v3-client.js 'V3.0 browser shell' header comment literal is used to slice the client source for static checks. It matches the source comment, not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only parser anchor matching an existing source comment; never rendered, shipped or used as current product identity.",
+      "migrationStrategy": "Keep the anchor aligned with the v3-client.js source comment; update it together with any source-owned comment cleanup.",
+      "reviewCondition": "Re-review when the v3-client.js header comment changes, this test file is edited, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-296",
+      "path": "apps/local-runtime/test/v64-stable-package-cold.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Stable legacy channel identifiers: profile/data-directory names (stable, dev, beta), executable bundle paths under the pre-rename app-bundle name, and legacy package.json/schema fixture names used by channel-isolation/release tests. These are technical compatibility identifiers, not display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only stable channel/profile/bundle identifiers; preserved by design and not current display copy.",
+      "migrationStrategy": "Preserve as stable profile/bundle/channel identifiers until a data and packaging migration renames them.",
+      "reviewCondition": "Re-review when channel profile/bundle placement changes or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-297",
+      "path": "apps/local-runtime/test/v64-updater-cli.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Stable legacy bundle/log path identifiers (the pre-rename app-bundle directory, backup/link names, host-log and application-support paths) are preserved for existing installs and updater/installer compatibility; not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only reference to stable on-disk bundle/log path identifiers; not product display copy and not shipped runtime identity.",
+      "migrationStrategy": "Preserve the stable bundle/log paths; rename only with an installer/updater migration that keeps existing installs addressable.",
+      "reviewCondition": "Re-review when the bundle path or updater/installer layout changes, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-298",
+      "path": "apps/local-runtime/test/v64-win-icon.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Negative regression assertion: the Windows README must not contain the retired product name or white-tile 53B copy; not display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only negative brand assertion; not current product display copy.",
+      "migrationStrategy": "Keep as the legacy-brand regression guard; do not allow new legacy display copy.",
+      "reviewCondition": "Re-review when the Windows icon/README test is edited or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-299",
+      "path": "apps/local-runtime/test/v64-windows-package.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Windows compatibility assertions: the stable legacy %LOCALAPPDATA% vendor state root and single-instance mutex name, legacy profileName, and explicit old runtime-config appName/health-label upgrade fallback acceptance; not current display copy (current channel appName is Vanthor).",
+      "owner": "Lead",
+      "risk": "low: test-only Windows state/mutex/profile identifiers and explicit legacy upgrade-fallback acceptance; not current display copy.",
+      "migrationStrategy": "Preserve the Windows state-root/mutex/profile identifiers and the old-label upgrade fallback while in-place upgrades are supported.",
+      "reviewCondition": "Re-review when the Windows launcher config compatibility or state paths change."
+    },
+    {
+      "id": "BG-300",
+      "path": "apps/local-runtime/test/v65-connection-ui.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Test-only source parser anchor: the existing v3-client.js 'V3.0 browser shell' header comment literal is used to slice the client source for static checks. It matches the source comment, not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only parser anchor matching an existing source comment; never rendered, shipped or used as current product identity.",
+      "migrationStrategy": "Keep the anchor aligned with the v3-client.js source comment; update it together with any source-owned comment cleanup.",
+      "reviewCondition": "Re-review when the v3-client.js header comment changes, this test file is edited, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-301",
+      "path": "apps/local-runtime/test/v65-goals-lifecycle.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Mixed test fixtures: the stable legacy SQLite database basename and the v3-client.js parser anchor comment; test-only technical identifiers, not display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only DB filename and parser anchor; not product display copy.",
+      "migrationStrategy": "Preserve the DB basename and keep the parser anchor aligned with the v3-client source comment.",
+      "reviewCondition": "Re-review when the DB filename migration or v3-client comment changes."
+    },
+    {
+      "id": "BG-302",
+      "path": "apps/local-runtime/test/v65-icon-integration.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Negative regression assertion: proves the icon route response contains no legacy repository path segment or leaked source; not display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only negative repository-leak assertion; not product display copy.",
+      "migrationStrategy": "Keep as the negative repository-leak guard; update if the repository path fixture changes.",
+      "reviewCondition": "Re-review when the icon integration checks or their route fixture change."
+    },
+    {
+      "id": "BG-303",
+      "path": "apps/local-runtime/test/v65-models-marketplace.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Test-only source parser anchor: the existing v3-client.js 'V3.0 browser shell' header comment literal is used to slice the client source for static checks. It matches the source comment, not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only parser anchor matching an existing source comment; never rendered, shipped or used as current product identity.",
+      "migrationStrategy": "Keep the anchor aligned with the v3-client.js source comment; update it together with any source-owned comment cleanup.",
+      "reviewCondition": "Re-review when the v3-client.js header comment changes, this test file is edited, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-304",
+      "path": "apps/local-runtime/test/v65-queue-goals-ui.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Test-only source parser anchor: the existing v3-client.js 'V3.0 browser shell' header comment literal is used to slice the client source for static checks. It matches the source comment, not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only parser anchor matching an existing source comment; never rendered, shipped or used as current product identity.",
+      "migrationStrategy": "Keep the anchor aligned with the v3-client.js source comment; update it together with any source-owned comment cleanup.",
+      "reviewCondition": "Re-review when the v3-client.js header comment changes, this test file is edited, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-305",
+      "path": "apps/local-runtime/test/v65-real-model-queue-e2e.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Stable legacy SQLite database basename (the pre-rename hyphenated data filename) is the existing on-disk data/backup identifier this restore/backup test must keep naming; it is a data-compatibility identifier, not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only reference to the stable on-disk database filename; not product display copy and not shipped runtime identity.",
+      "migrationStrategy": "Preserve the database basename until an explicit data migration renames existing databases.",
+      "reviewCondition": "Re-review when the database filename data migration lands, the restore/backup fixture layout changes, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-306",
+      "path": "apps/local-runtime/test/v65-rtl-settings-ui.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Test-only source parser anchor plus synthetic repository fixture: the v3-client.js header comment literal slices the client source, and the repository name/local_path are sample GitHub repo rows used by the UI fixture. Neither is current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only parser anchor and synthetic repository fixture data; not shipped runtime identity or current display copy.",
+      "migrationStrategy": "Keep the anchor aligned with the v3-client.js source comment and keep the repository rows as synthetic fixture data.",
+      "reviewCondition": "Re-review when the v3-client.js header comment or the repository fixture shape changes, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-307",
+      "path": "apps/local-runtime/test/v65-settings-registry.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Test-only source parser anchor plus synthetic repository fixture: the v3-client.js header comment literal slices the client source, and the repository name/local_path are sample GitHub repo rows used by the UI fixture. Neither is current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only parser anchor and synthetic repository fixture data; not shipped runtime identity or current display copy.",
+      "migrationStrategy": "Keep the anchor aligned with the v3-client.js source comment and keep the repository rows as synthetic fixture data.",
+      "reviewCondition": "Re-review when the v3-client.js header comment or the repository fixture shape changes, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-308",
+      "path": "apps/local-runtime/test/v65-settings-ux.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Test-only source parser anchor plus synthetic repository fixture: the v3-client.js header comment literal slices the client source, and the repository name/local_path are sample GitHub repo rows used by the UI fixture. Neither is current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only parser anchor and synthetic repository fixture data; not shipped runtime identity or current display copy.",
+      "migrationStrategy": "Keep the anchor aligned with the v3-client.js source comment and keep the repository rows as synthetic fixture data.",
+      "reviewCondition": "Re-review when the v3-client.js header comment or the repository fixture shape changes, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-309",
+      "path": "apps/local-runtime/test/v65-shell-quick-controls.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Negative regression assertion: rendered quick-controls HTML must not contain legacy product branding; not display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only negative brand assertion; not current product display copy.",
+      "migrationStrategy": "Keep as the legacy-brand regression guard; do not allow new legacy display copy.",
+      "reviewCondition": "Re-review when the quick-controls UI test is edited or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-310",
+      "path": "apps/local-runtime/test/v65-sidebar-ui.test.js",
+      "category": "compatibility-fixture",
+      "reason": "UI fixture: v3-client.js parser anchor plus synthetic repository row (legacy hyphenated repo name, /tmp path) used to assert the Files/sidebar view; not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only parser anchor and synthetic repository fixture; not product display copy.",
+      "migrationStrategy": "Keep the anchor aligned with the v3-client source comment and the repository row as synthetic fixture data.",
+      "reviewCondition": "Re-review when the sidebar fixture shape or v3-client comment changes."
+    },
+    {
+      "id": "BG-311",
+      "path": "apps/local-runtime/test/v65-ui-integrations.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Test-only source parser anchor: the existing v3-client.js 'V3.0 browser shell' header comment literal is used to slice the client source for static checks. It matches the source comment, not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only parser anchor matching an existing source comment; never rendered, shipped or used as current product identity.",
+      "migrationStrategy": "Keep the anchor aligned with the v3-client.js source comment; update it together with any source-owned comment cleanup.",
+      "reviewCondition": "Re-review when the v3-client.js header comment changes, this test file is edited, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-312",
+      "path": "apps/local-runtime/test/v7-a1-06-rich-scroll-stability.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Test-only source parser anchor: the existing v3-client.js 'V3.0 browser shell' header comment literal is used to slice the client source for static checks. It matches the source comment, not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only parser anchor matching an existing source comment; never rendered, shipped or used as current product identity.",
+      "migrationStrategy": "Keep the anchor aligned with the v3-client.js source comment; update it together with any source-owned comment cleanup.",
+      "reviewCondition": "Re-review when the v3-client.js header comment changes, this test file is edited, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-313",
+      "path": "apps/local-runtime/test/v7-a1-06-workspace-tree-ui.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Test-only source parser anchor: the existing v3-client.js 'V3.0 browser shell' header comment literal is used to slice the client source for static checks. It matches the source comment, not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only parser anchor matching an existing source comment; never rendered, shipped or used as current product identity.",
+      "migrationStrategy": "Keep the anchor aligned with the v3-client.js source comment; update it together with any source-owned comment cleanup.",
+      "reviewCondition": "Re-review when the v3-client.js header comment changes, this test file is edited, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-314",
+      "path": "apps/local-runtime/test/v7-approvals-ui.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Test-only source parser anchor plus synthetic repository fixture: the v3-client.js header comment literal slices the client source, and the repository name/local_path are sample GitHub repo rows used by the UI fixture. Neither is current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only parser anchor and synthetic repository fixture data; not shipped runtime identity or current display copy.",
+      "migrationStrategy": "Keep the anchor aligned with the v3-client.js source comment and keep the repository rows as synthetic fixture data.",
+      "reviewCondition": "Re-review when the v3-client.js header comment or the repository fixture shape changes, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-315",
+      "path": "apps/local-runtime/test/v7-context-backup-ui.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Test-only source parser anchor plus synthetic repository fixture: the v3-client.js header comment literal slices the client source, and the repository name/local_path are sample GitHub repo rows used by the UI fixture. Neither is current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only parser anchor and synthetic repository fixture data; not shipped runtime identity or current display copy.",
+      "migrationStrategy": "Keep the anchor aligned with the v3-client.js source comment and keep the repository rows as synthetic fixture data.",
+      "reviewCondition": "Re-review when the v3-client.js header comment or the repository fixture shape changes, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-316",
+      "path": "apps/local-runtime/test/v7-controls-ui.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Test-only source parser anchor plus synthetic repository fixture: the v3-client.js header comment literal slices the client source, and the repository name/local_path are sample GitHub repo rows used by the UI fixture. Neither is current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only parser anchor and synthetic repository fixture data; not shipped runtime identity or current display copy.",
+      "migrationStrategy": "Keep the anchor aligned with the v3-client.js source comment and keep the repository rows as synthetic fixture data.",
+      "reviewCondition": "Re-review when the v3-client.js header comment or the repository fixture shape changes, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-317",
+      "path": "apps/local-runtime/test/v7-mission-ui.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Test-only source parser anchor plus synthetic repository fixture: the v3-client.js header comment literal slices the client source, and the repository name/local_path are sample GitHub repo rows used by the UI fixture. Neither is current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only parser anchor and synthetic repository fixture data; not shipped runtime identity or current display copy.",
+      "migrationStrategy": "Keep the anchor aligned with the v3-client.js source comment and keep the repository rows as synthetic fixture data.",
+      "reviewCondition": "Re-review when the v3-client.js header comment or the repository fixture shape changes, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-318",
+      "path": "apps/local-runtime/test/v7-p007-readiness-runtime.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Test-only source parser anchor plus synthetic repository fixture: the v3-client.js header comment literal slices the client source, and the repository name/local_path are sample GitHub repo rows used by the UI fixture. Neither is current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only parser anchor and synthetic repository fixture data; not shipped runtime identity or current display copy.",
+      "migrationStrategy": "Keep the anchor aligned with the v3-client.js source comment and keep the repository rows as synthetic fixture data.",
+      "reviewCondition": "Re-review when the v3-client.js header comment or the repository fixture shape changes, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-319",
+      "path": "apps/local-runtime/test/v7-p010-release-build-observation-lows.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Build-observation fixture: stable legacy channel profileName (including a collision fixture) and synthetic package.json name; technical identifiers, not current display copy (appName now uses Vanthor).",
+      "owner": "Lead",
+      "risk": "low: test-only stable channel profile identifiers and package-name fixture; not current display copy.",
+      "migrationStrategy": "Preserve the profile identifiers and package-name fixture; rename only with a data/packaging migration.",
+      "reviewCondition": "Re-review when channel profile identifiers or the build-observation fixture contract change."
+    },
+    {
+      "id": "BG-320",
+      "path": "apps/local-runtime/test/v7-p010-release-provenance-adapter.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Release provenance fixture: stable legacy channel profileNames, package.json name fixture, dataProfile id and the installed bundle path under the pre-rename app-bundle name; technical identifiers preserved for compatibility, not current display copy (appName fixtures now use Vanthor).",
+      "owner": "Lead",
+      "risk": "low: test-only stable channel profile/bundle/dataProfile identifiers and package-name fixture; not current display copy.",
+      "migrationStrategy": "Preserve the profile/bundle/dataProfile identifiers and package-name fixture; rename only with a packaging/data migration.",
+      "reviewCondition": "Re-review when channel profile/bundle identifiers or the release-provenance fixture contract changes."
+    },
+    {
+      "id": "BG-321",
+      "path": "apps/local-runtime/test/v7-p010-release-provenance-beta-channel-validation.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Stable legacy channel identifiers: profile/data-directory names (stable, dev, beta), executable bundle paths under the pre-rename app-bundle name, and legacy package.json/schema fixture names used by channel-isolation/release tests. These are technical compatibility identifiers, not display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only stable channel/profile/bundle identifiers; preserved by design and not current display copy.",
+      "migrationStrategy": "Preserve as stable profile/bundle/channel identifiers until a data and packaging migration renames them.",
+      "reviewCondition": "Re-review when channel profile/bundle placement changes or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-322",
+      "path": "apps/local-runtime/test/v7-p010-release-provenance-beta-channel.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Stable legacy channel identifiers: profile/data-directory names (stable, dev, beta), executable bundle paths under the pre-rename app-bundle name, and legacy package.json/schema fixture names used by channel-isolation/release tests. These are technical compatibility identifiers, not display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only stable channel/profile/bundle identifiers; preserved by design and not current display copy.",
+      "migrationStrategy": "Preserve as stable profile/bundle/channel identifiers until a data and packaging migration renames them.",
+      "reviewCondition": "Re-review when channel profile/bundle placement changes or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-323",
+      "path": "apps/local-runtime/test/v7-p010-release-provenance-identity-conflict-validation.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Stable legacy channel identifiers: profile/data-directory names (stable, dev, beta), executable bundle paths under the pre-rename app-bundle name, and legacy package.json/schema fixture names used by channel-isolation/release tests. These are technical compatibility identifiers, not display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only stable channel/profile/bundle identifiers; preserved by design and not current display copy.",
+      "migrationStrategy": "Preserve as stable profile/bundle/channel identifiers until a data and packaging migration renames them.",
+      "reviewCondition": "Re-review when channel profile/bundle placement changes or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-324",
+      "path": "apps/local-runtime/test/v7-p010-release-provenance-identity-conflict.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Stable legacy channel identifiers: profile/data-directory names (stable, dev, beta), executable bundle paths under the pre-rename app-bundle name, and legacy package.json/schema fixture names used by channel-isolation/release tests. These are technical compatibility identifiers, not display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only stable channel/profile/bundle identifiers; preserved by design and not current display copy.",
+      "migrationStrategy": "Preserve as stable profile/bundle/channel identifiers until a data and packaging migration renames them.",
+      "reviewCondition": "Re-review when channel profile/bundle placement changes or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-325",
+      "path": "apps/local-runtime/test/v7-p010-release-provenance-runtime.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Stable legacy channel identifiers: profile/data-directory names (stable, dev, beta), executable bundle paths under the pre-rename app-bundle name, and legacy package.json/schema fixture names used by channel-isolation/release tests. These are technical compatibility identifiers, not display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only stable channel/profile/bundle identifiers; preserved by design and not current display copy.",
+      "migrationStrategy": "Preserve as stable profile/bundle/channel identifiers until a data and packaging migration renames them.",
+      "reviewCondition": "Re-review when channel profile/bundle placement changes or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-326",
+      "path": "apps/local-runtime/test/v7-p010-release-provenance-team-identity-validation.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Stable legacy channel identifiers: profile/data-directory names (stable, dev, beta), executable bundle paths under the pre-rename app-bundle name, and legacy package.json/schema fixture names used by channel-isolation/release tests. These are technical compatibility identifiers, not display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only stable channel/profile/bundle identifiers; preserved by design and not current display copy.",
+      "migrationStrategy": "Preserve as stable profile/bundle/channel identifiers until a data and packaging migration renames them.",
+      "reviewCondition": "Re-review when channel profile/bundle placement changes or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-327",
+      "path": "apps/local-runtime/test/v7-p010-release-provenance-team-identity.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Stable legacy channel identifiers: profile/data-directory names (stable, dev, beta), executable bundle paths under the pre-rename app-bundle name, and legacy package.json/schema fixture names used by channel-isolation/release tests. These are technical compatibility identifiers, not display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only stable channel/profile/bundle identifiers; preserved by design and not current display copy.",
+      "migrationStrategy": "Preserve as stable profile/bundle/channel identifiers until a data and packaging migration renames them.",
+      "reviewCondition": "Re-review when channel profile/bundle placement changes or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-328",
+      "path": "apps/local-runtime/test/v7-p010-release-route-failclosed-independent.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Synthetic package.json name fixture using the legacy hyphenated package identifier, used by the release-route validation test; it is fixture data and a stable legacy package identifier, not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only package-name fixture; an identifier, not product display copy.",
+      "migrationStrategy": "Keep as the stable repository/package identifier fixture; update only if the package namespace and fixture contract change.",
+      "reviewCondition": "Re-review when the package name or the release-route fixture contract changes, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-329",
+      "path": "apps/local-runtime/test/v7-p010-release-route-failclosed.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Synthetic package.json name fixture using the legacy hyphenated package identifier, used by the release-route validation test; it is fixture data and a stable legacy package identifier, not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only package-name fixture; an identifier, not product display copy.",
+      "migrationStrategy": "Keep as the stable repository/package identifier fixture; update only if the package namespace and fixture contract change.",
+      "reviewCondition": "Re-review when the package name or the release-route fixture contract changes, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-330",
+      "path": "apps/local-runtime/test/v7-p010-release-runtime-build-observation-validation.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Runtime build-info validation fixture: stable legacy channel profileName identifiers and synthetic package.json name fixture; technical identifiers, not current display copy (appName fixtures now use Vanthor).",
+      "owner": "Lead",
+      "risk": "low: test-only stable channel profile identifiers and package-name fixture; not current display copy.",
+      "migrationStrategy": "Preserve the profile identifiers and package-name fixture; rename only with a data/packaging migration.",
+      "reviewCondition": "Re-review when channel profile identifiers or the runtime-build-info fixture contract change."
+    },
+    {
+      "id": "BG-331",
+      "path": "apps/local-runtime/test/v7-p010-release-runtime-build-observation.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Runtime build-info fixture: stable legacy channel profileName identifiers and synthetic package.json name fixture; technical identifiers, not current display copy (appName fixtures now use Vanthor).",
+      "owner": "Lead",
+      "risk": "low: test-only stable channel profile identifiers and package-name fixture; not current display copy.",
+      "migrationStrategy": "Preserve the profile identifiers and package-name fixture; rename only with a data/packaging migration.",
+      "reviewCondition": "Re-review when channel profile identifiers or the runtime-build-info fixture contract change."
+    },
+    {
+      "id": "BG-332",
+      "path": "apps/local-runtime/test/v7-p012-qualification-runtime-independent.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Synthetic build/audit identifier fixture using the legacy-prefixed opaque ID; not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only opaque fixture identifier; not product display copy.",
+      "migrationStrategy": "Keep as an opaque test identifier fixture; update only if the fixture contract changes.",
+      "reviewCondition": "Re-review if the fixture contract changes or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-333",
+      "path": "apps/local-runtime/test/v7-p012-qualification-ui.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Test-only source parser anchor plus synthetic repository fixture: the v3-client.js header comment literal slices the client source, and the repository name/local_path are sample GitHub repo rows used by the UI fixture. Neither is current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only parser anchor and synthetic repository fixture data; not shipped runtime identity or current display copy.",
+      "migrationStrategy": "Keep the anchor aligned with the v3-client.js source comment and keep the repository rows as synthetic fixture data.",
+      "reviewCondition": "Re-review when the v3-client.js header comment or the repository fixture shape changes, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-334",
+      "path": "apps/local-runtime/test/v7-p106-plugin-health-runtime.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Test-only source parser anchor: the existing v3-client.js 'V3.0 browser shell' header comment literal is used to slice the client source for static checks. It matches the source comment, not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only parser anchor matching an existing source comment; never rendered, shipped or used as current product identity.",
+      "migrationStrategy": "Keep the anchor aligned with the v3-client.js source comment; update it together with any source-owned comment cleanup.",
+      "reviewCondition": "Re-review when the v3-client.js header comment changes, this test file is edited, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-335",
+      "path": "apps/local-runtime/test/v7-p106-plugin-health.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Test-only source parser anchor: the existing v3-client.js 'V3.0 browser shell' header comment literal is used to slice the client source for static checks. It matches the source comment, not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only parser anchor matching an existing source comment; never rendered, shipped or used as current product identity.",
+      "migrationStrategy": "Keep the anchor aligned with the v3-client.js source comment; update it together with any source-owned comment cleanup.",
+      "reviewCondition": "Re-review when the v3-client.js header comment changes, this test file is edited, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-336",
+      "path": "apps/local-runtime/test/v7-remote-ui.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Test-only source parser anchor plus synthetic repository fixture: the v3-client.js header comment literal slices the client source, and the repository name/local_path are sample GitHub repo rows used by the UI fixture. Neither is current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only parser anchor and synthetic repository fixture data; not shipped runtime identity or current display copy.",
+      "migrationStrategy": "Keep the anchor aligned with the v3-client.js source comment and keep the repository rows as synthetic fixture data.",
+      "reviewCondition": "Re-review when the v3-client.js header comment or the repository fixture shape changes, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-337",
+      "path": "apps/local-runtime/test/v7-routing-ui.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Test-only source parser anchor plus synthetic repository fixture: the v3-client.js header comment literal slices the client source, and the repository name/local_path are sample GitHub repo rows used by the UI fixture. Neither is current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only parser anchor and synthetic repository fixture data; not shipped runtime identity or current display copy.",
+      "migrationStrategy": "Keep the anchor aligned with the v3-client.js source comment and keep the repository rows as synthetic fixture data.",
+      "reviewCondition": "Re-review when the v3-client.js header comment or the repository fixture shape changes, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-338",
+      "path": "apps/local-runtime/test/v7-schedules-ui.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Test-only source parser anchor plus synthetic repository fixture: the v3-client.js header comment literal slices the client source, and the repository name/local_path are sample GitHub repo rows used by the UI fixture. Neither is current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only parser anchor and synthetic repository fixture data; not shipped runtime identity or current display copy.",
+      "migrationStrategy": "Keep the anchor aligned with the v3-client.js source comment and keep the repository rows as synthetic fixture data.",
+      "reviewCondition": "Re-review when the v3-client.js header comment or the repository fixture shape changes, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-339",
+      "path": "apps/local-runtime/test/vanthor-about-deploy.test.js",
+      "category": "compatibility-fixture",
+      "reason": "VANTHOR-ABOUT-DEPLOY test: intentionally pins stable legacy bundle/log/profile paths and the legacy SQLite basename (including the Dock label fixture restored from a pre-deploy backup and the stable pre-rename app bundle directory) while proving Vanthor Dev About/deploy/rollback. These are legacy data/path compatibility identifiers and Dock/backup fixtures, not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only legacy path/data identifiers and Dock/backup compatibility fixtures; not current display copy.",
+      "migrationStrategy": "Preserve the legacy bundle/profile/database path identifiers and Dock backup label fixture while the deploy/rollback compatibility window is supported; retire with the migration that renames them.",
+      "reviewCondition": "Re-review when the app bundle/profile/DB path or Dock backup compatibility changes, or this deploy E2E test changes."
+    },
+    {
+      "id": "BG-340",
+      "path": "apps/local-runtime/test/vanthor-data-cli.test.js",
+      "category": "compatibility-fixture",
+      "reason": "VANTHOR-DATA-COMPAT CLI test: deliberately uses legacy data fixtures — legacy SQLite database/WAL files, legacy brand.json appName payload, the legacy data-dir link and stable DB basename — to prove explicit migrate-data compatibility; inputs are legacy data, not current display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only legacy data/compat fixtures; not current display copy.",
+      "migrationStrategy": "Keep while legacy data migration compatibility is supported; remove with the compat window after data migration completes.",
+      "reviewCondition": "Re-review when the data migration compat layer or its CLI test changes."
+    },
+    {
+      "id": "BG-341",
+      "path": "apps/local-runtime/test/vanthor-data-compat.test.js",
+      "category": "compatibility-fixture",
+      "reason": "VANTHOR-DATA-COMPAT acceptance test: intentionally exercises legacy data/profile/Windows vendor directory names, legacy brand.json appName payloads, the DB basename and bundle-identifier maps to prove backward-compatible discovery and migration; legacy values are compat inputs, not current display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only legacy data-compat fixtures; not current display copy.",
+      "migrationStrategy": "Keep while the legacy data/profile compatibility window is supported; retire with its migration table when that support ends.",
+      "reviewCondition": "Re-review when the data compatibility layer, its stable-identity exception map or the data migration plan changes."
+    },
+    {
+      "id": "BG-342",
+      "path": "apps/local-runtime/test/vanthor-docs-identity.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Documentation compatibility guard: asserts docs mention the deprecated CLI alias and SHALL_* env fallbacks, map legacy identifiers, and preserve the dated historical checkpoint; legacy tokens are compat references, not current product copy.",
+      "owner": "Lead",
+      "risk": "low: test-only documentation compatibility assertions; not current product display copy.",
+      "migrationStrategy": "Keep while the docs compatibility section and deprecated alias documentation are required; update when docs migration completes.",
+      "reviewCondition": "Re-review when docs compatibility guidance or the CLI alias policy changes."
+    },
+    {
+      "id": "BG-343",
+      "path": "apps/local-runtime/test/vanthor-migration-e2e.test.js",
+      "category": "compatibility-fixture",
+      "reason": "VANTHOR-MIGRATION-E2E real-data test: intentionally asserts the stable legacy profile data dir and legacy SQLite database/WAL basenames (plus a synthetic non-database refusal fixture) to prove migrate-data copies and boots the real store. These are legacy data-compatibility path/database identifiers and fixture names, not current display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only legacy data-path/database-basename assertions and a synthetic fixture; not current display copy.",
+      "migrationStrategy": "Preserve the legacy profile/database path identifiers while the migrate-data compatibility path is supported; retire them with the data compatibility window.",
+      "reviewCondition": "Re-review when the migrate-data compatibility contract, the DB filename or this E2E test changes."
+    },
+    {
+      "id": "BG-344",
+      "path": "apps/local-runtime/test/vanthor-packaging-identity.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Desktop/mobile brand acceptance: proves main output displays Vanthor while legacy bundle/log/profile paths and accepted old health labels remain only as upgrade compatibility; negative regexes guard against old brand in current output.",
+      "owner": "Lead",
+      "risk": "low: test-only packaging compatibility fixtures and negative brand assertions; not current display copy.",
+      "migrationStrategy": "Keep while packaging compat fallback labels/paths remain; update when the packaging layout or fallback policy changes.",
+      "reviewCondition": "Re-review when the packaging identity contract, fallback policy or guard baseline changes."
+    },
+    {
+      "id": "BG-345",
+      "path": "apps/local-runtime/test/vanthor-runtime-identity.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Runtime identity contract: asserts canonical Vanthor values, the oldName/legacy CLI alias, the accepted legacy health-name allowlist and legacy env fallback; legacy strings are intentional compatibility assertions.",
+      "owner": "Lead",
+      "risk": "low: test-only runtime identity contract assertions; not current product display copy.",
+      "migrationStrategy": "Keep while legacy CLI alias/health-name/env fallback support remains; remove those assertions with the compatibility window.",
+      "reviewCondition": "Re-review when the runtime identity contract or compatibility policy changes."
+    },
+    {
+      "id": "BG-346",
+      "path": "apps/local-runtime/test/vanthor-ui-brand.test.js",
+      "category": "compatibility-fixture",
+      "reason": "UI brand regression: negative assertions plus the single v3-client.js parser marker prove no legacy brand display copy remains in the UI sources; the literal is a negative guard/anchor, not displayed copy.",
+      "owner": "Lead",
+      "risk": "low: test-only negative brand assertions and parser anchor; not current product display copy.",
+      "migrationStrategy": "Keep as the UI brand regression guard; retarget the anchor only with the v3-client source comment cleanup.",
+      "reviewCondition": "Re-review when the UI brand guard or v3-client source marker changes."
+    },
+    {
+      "id": "BG-347",
+      "path": "apps/local-runtime/test/vanthor-visual-a11y-acceptance.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Visual/a11y acceptance guards: negative regex assertions prove rendered text and client/style sources contain no legacy brand copy; they guard against regression rather than display the retired name.",
+      "owner": "Lead",
+      "risk": "low: test-only negative brand assertions; not current product display copy.",
+      "migrationStrategy": "Keep as the legacy-brand regression guard; do not allow new legacy display copy.",
+      "reviewCondition": "Re-review when the visual/a11y acceptance checks or their brand assertions change."
+    },
+    {
+      "id": "BG-348",
+      "path": "packages/shall-backup/test/auxiliary-profile-stores.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Stable legacy SQLite database basename (the pre-rename hyphenated data filename) is the existing on-disk data/backup identifier this restore/backup test must keep naming; it is a data-compatibility identifier, not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only reference to the stable on-disk database filename; not product display copy and not shipped runtime identity.",
+      "migrationStrategy": "Preserve the database basename until an explicit data migration renames existing databases.",
+      "reviewCondition": "Re-review when the database filename data migration lands, the restore/backup fixture layout changes, or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-349",
+      "path": "packages/shall-backup/test/data-migration.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Data-migration test fixtures: the stable legacy SQLite database basename and legacy application-support data-dir names across macOS/Windows/Linux are the migration source/target identifiers; not current display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only migration source/target path identifiers; not product display copy.",
+      "migrationStrategy": "Preserve the legacy data-dir/DB identifiers as migration sources until the data migration compatibility window closes.",
+      "reviewCondition": "Re-review when the data migration target layout changes or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-350",
+      "path": "packages/shall-onboard/test/workspace.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Stable repository URL fixture for the legacy-named GitHub repo used to create a workspace row; repository identifier, not display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only repository URL identifier; not product display copy.",
+      "migrationStrategy": "Preserve the repository URL fixture; update only if the repository is renamed.",
+      "reviewCondition": "Re-review if the repository URL or workspace test fixture changes."
+    },
+    {
+      "id": "BG-351",
+      "path": "packages/shall-product/test/performanceEvidence.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Synthetic build/audit identifier fixture using the legacy-prefixed opaque ID; not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only opaque fixture identifier; not product display copy.",
+      "migrationStrategy": "Keep as an opaque test identifier fixture; update only if the fixture contract changes.",
+      "reviewCondition": "Re-review if the fixture contract changes or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-352",
+      "path": "packages/shall-product/test/releaseProvenance.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Stable legacy channel identifiers: profile/data-directory names (stable, dev, beta), executable bundle paths under the pre-rename app-bundle name, and legacy package.json/schema fixture names used by channel-isolation/release tests. These are technical compatibility identifiers, not display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only stable channel/profile/bundle identifiers; preserved by design and not current display copy.",
+      "migrationStrategy": "Preserve as stable profile/bundle/channel identifiers until a data and packaging migration renames them.",
+      "reviewCondition": "Re-review when channel profile/bundle placement changes or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-353",
+      "path": "packages/shall-product/test/runtimeDiagnostics.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Runtime diagnostics path fixtures: synthetic /Users/owner/... pre-rename repo root and bundle path, legacy application-support path and legacy SQLite database basename; technical path identifiers, not current display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only synthetic path/bundle/DB fixtures; not current product display copy.",
+      "migrationStrategy": "Preserve the legacy path/bundle/DB fixtures while diagnostics reports those locations; update with any real path migration.",
+      "reviewCondition": "Re-review when the diagnostics path model or the path migration changes."
+    },
+    {
+      "id": "BG-354",
+      "path": "packages/shall-product/test/sourceToBuildManifest.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Stable legacy channel profile/data-directory identifiers (stable and dev forms) asserted as the on-disk application-support path; not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only stable profile/data-directory identifier; not product display copy and not shipped runtime identity.",
+      "migrationStrategy": "Preserve the profile/data-directory identifier until a data migration renames existing profiles.",
+      "reviewCondition": "Re-review when the channel profile path is migrated or the guard baseline is refreshed."
+    },
+    {
+      "id": "BG-355",
+      "path": "packages/shall-providers/test/discovery.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Stable legacy channel profile/data-directory identifiers (stable and dev forms) asserted as the on-disk application-support path; not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: test-only stable profile/data-directory identifier; not product display copy and not shipped runtime identity.",
+      "migrationStrategy": "Preserve the profile/data-directory identifier until a data migration renames existing profiles.",
+      "reviewCondition": "Re-review when the channel profile path is migrated or the guard baseline is refreshed."
     }
   ]
 }
