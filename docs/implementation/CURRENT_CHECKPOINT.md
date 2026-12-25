@@ -1,5 +1,13 @@
 # Current Checkpoint
 
+## CP-2026-12-25-359 — Master capability directive: Phase 0 register (34 capabilities), W761 browser fixes, three P0 security remediations integrated; L4 green 08be14dc, Dev+Stable deployed
+
+**Status: Development GO; commercial NO-GO. main `6446c947`; Dev running Vanthor Dev 0.1.0 (301) commit `08be14dc`; Stable installed (not running) `08be14dc`; local L4 PASSED verified `08be14dc` 6240 tests / 6069 pass / 0 fail / 171 skip / 844014ms; R01 3c9460a3 gate blocked/releaseReady:false; guard exit0 4006 allowlisted/0 unallowed (485 entries). Register: docs/implementation/CAPABILITY_GAP_REGISTER_2026-12-25.md.**
+
+- Phase 0 five-cluster evidence gap audit aggregated into authoritative 34-capability register (states: S3=4, S4=24, S5=3, S7=1, S8=1, S9=1; coarse indicator 39.7% not completion); critical gaps evidence gate enforcement, default-off policy boundary/fragmented approvals, no OS sandbox, advisory supervisor, deployment updater/ledger, spending default-off/UI mismatch, router source split, missing/partial MCP/events/workflows/research.
+- W761 browser lane initial 63 pass/31 fail across all 94 targets: product fixes F1 light-badge contrast (AA pass), F2 local Settings owner-only gate, F3 non-owner workspace-tree fetch gate, F4 richPatch duplicate bubble, F5 qualification clock fixture; w766 20-file test drift refresh → expected 21/21; live Chromium evidence 17 check groups +16 screenshots.
+- P0 security: marketplace server-derived actor/visibility/owner + guarded audited transitions; compute token fail-closed/null-hash/30d expiry/rotation + signed heartbeat replay guard + agent headers; previews explicit owner gate + assertAgentCanOperate enforcement + ws/wss egress guard + capture fail-closed metadata only. Tests 27 +77 +81+27 focused.
+- First L4 393e60b5 failed 40 stale pins because pins commit 99c116da was not yet merged; merged pins + regenerated R01; final L4 PASSED 08be14dc; Dev deploy + Stable sync + PR #74 main 6446c947. No GitHub Actions. Post-L4 next P0: evidence-gate enforcement, unified policy/sandbox, supervisor actions, deployment ledger; no release/signing.
 ## CP-2026-12-25-358 — Founder STEER executed: S-01 grid approval, S-02 approvals UI, S-03 retry backoff, hygiene, observation, Help prep, skipped-test triage all integrated, L4 green and Dev deployed; commercial NO-GO
 
 **Status: Development GO; commercial release NO-GO. main `ece4f6b6`; Dev running Vanthor Dev 0.1.0 (301) commit `6287effa`; Stable installed (not running) main tree `ece4f6b6`; local L4 PASSED verified `6287effa` 6184 tests / 6014 pass / 0 fail / 170 skip / 707677ms; R01 unchanged gate blocked/releaseReady:false. Decision register: docs/implementation/FOUNDER_DECISIONS_2026-12-25.md.**
