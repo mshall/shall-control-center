@@ -1,0 +1,227 @@
+diff --git a/apps/local-runtime/src/app.js b/apps/local-runtime/src/app.js
+index 616cad57..afcee090 100644
+--- a/apps/local-runtime/src/app.js
++++ b/apps/local-runtime/src/app.js
+@@ -983,7 +983,8 @@ export function createApp({
+   };
+   const identity = new IdentityService(db);
+   const policy = new PolicyEngine(db);
+-  const approvals = new ApprovalService(db);
++  // Inject createApp's deterministic clock (v7Now) so approval TTL/decisions do not depend on wall time; no v7Now keeps real Date.now.
++  const approvals = new ApprovalService(db, { now: () => (typeof v7Now === 'function' ? v7Now() : Date.now()) });
+   const knowledge = new KnowledgeService(db);
+   const workflow = new WorkflowService(db);
+   // V6.4 A09 env + V7.1 P0-11 egress final gate (wrapExecutor turns a denied attempt into the
+diff --git a/packages/shall-policy/src/index.js b/packages/shall-policy/src/index.js
+index 14fbce72..16253cec 100644
+--- a/packages/shall-policy/src/index.js
++++ b/packages/shall-policy/src/index.js
+@@ -138,19 +138,43 @@ export class PolicyEngine {
+  * expired approvals never authorize anything.
+  */
+ export class ApprovalService {
+-  constructor(db) {
++  /**
++   * @param db store handle
++   * @param {{ now?: () => Date | number | string }} [options] injectable clock.
++   *   `now` may return a Date, epoch milliseconds or an ISO-8601 string, and defaults
++   *   to the real current time. Only the constructor can set it: request/decide input
++   *   is never consulted for time.
++   */
++  constructor(db, { now: clock = () => new Date() } = {}) {
+     if (!db) throw new Error('ApprovalService requires a store handle');
++    if (typeof clock !== 'function') throw new Error('ApprovalService requires a clock function via { now }');
+     this.db = db;
++    this.clock = clock;
++  }
++
++  /** Current time from the injected clock as canonical ISO-8601 UTC. An invalid reading fails loudly. */
++  now() {
++    let reading;
++    try { reading = this.clock(); } catch (error) { throw new Error(`ApprovalService clock failed: ${error?.message ?? error}`); }
++    const ms = reading instanceof Date ? reading.getTime()
++      : typeof reading === 'number' ? reading
++        : typeof reading === 'string' ? Date.parse(reading) : NaN;
++    const at = new Date(ms);
++    if (!Number.isFinite(ms) || Number.isNaN(at.getTime())) {
++      throw new Error('ApprovalService clock must return a valid Date, epoch-millisecond number or ISO-8601 string');
++    }
++    return at.toISOString();
+   }
+ 
+   request({ kind, scope, scopeId, payload, requestedBy = null, ttlMs = 24 * 3600 * 1000 }) {
+     const payloadJson = JSON.stringify(payload ?? {});
+     const hash = createHash('sha256').update(payloadJson).digest('hex');
+     const id = `ap_${randomBytes(8).toString('hex')}`;
++    const at = this.now();
+     this.db.prepare(
+       `INSERT INTO approvals (id, kind, scope, scope_id, payload_hash, requested_by, expires_at)
+        VALUES (?,?,?,?,?,?,?)`
+-    ).run(id, kind, scope, scopeId, hash, requestedBy, new Date(Date.now() + ttlMs).toISOString());
++    ).run(id, kind, scope, scopeId, hash, requestedBy, new Date(Date.parse(at) + ttlMs).toISOString());
+     this.#audit('approval.requested', { id, kind, scope, scopeId, payloadHash: hash });
+     return { id, payloadHash: hash };
+   }
+@@ -160,7 +184,8 @@ export class ApprovalService {
+     const row = this.db.prepare('SELECT * FROM approvals WHERE id = ?').get(id);
+     if (!row) throw new Error(`approval not found: ${id}`);
+     if (row.status !== 'pending') throw new Error(`approval ${id} is ${row.status} — decisions are final`);
+-    if (row.expires_at <= now()) {
++    const at = this.now();
++    if (row.expires_at <= at) {
+       this.db.prepare("UPDATE approvals SET status = 'expired' WHERE id = ?").run(id);
+       throw new Error(`approval ${id} has expired`);
+     }
+@@ -174,32 +199,37 @@ export class ApprovalService {
+       }
+     }
+     this.db.prepare('UPDATE approvals SET status = ?, decided_by = ?, decided_at = ? WHERE id = ?')
+-      .run(decision, decidedBy, now(), id);
++      .run(decision, decidedBy, at, id);
+     this.#audit(`approval.${decision}`, { id, decidedBy });
+     return { id, status: decision };
+   }
+ 
+   /** Is there a live, approved approval for this action? Expired rows are swept lazily. */
+   isApproved({ kind, scope, scopeId, payloadHash }) {
+-    this.sweepExpired();
++    const at = this.now();
++    this.#sweepExpiredAt(at);
+     const row = this.db.prepare(
+       `SELECT id FROM approvals
+        WHERE kind = ? AND scope = ? AND scope_id = ? AND payload_hash = ?
+          AND status = 'approved' AND expires_at > ?
+        ORDER BY decided_at DESC LIMIT 1`
+-    ).get(kind, scope, scopeId, payloadHash, now());
++    ).get(kind, scope, scopeId, payloadHash, at);
+     return row ? row.id : null;
+   }
+ 
+   list({ status = null } = {}) {
+-    this.sweepExpired();
++    this.#sweepExpiredAt(this.now());
+     return status
+       ? this.db.prepare('SELECT * FROM approvals WHERE status = ? ORDER BY expires_at DESC').all(status)
+       : this.db.prepare('SELECT * FROM approvals ORDER BY expires_at DESC').all();
+   }
+ 
+   sweepExpired() {
+-    this.db.prepare("UPDATE approvals SET status = 'expired' WHERE status = 'pending' AND expires_at <= ?").run(now());
++    this.#sweepExpiredAt(this.now());
++  }
++
++  #sweepExpiredAt(at) {
++    this.db.prepare("UPDATE approvals SET status = 'expired' WHERE status = 'pending' AND expires_at <= ?").run(at);
+   }
+ 
+   #audit(action, payload) {
+diff --git a/packages/shall-policy/test/approvals.test.js b/packages/shall-policy/test/approvals.test.js
+index 6ae2ecd0..5bd5e3e8 100644
+--- a/packages/shall-policy/test/approvals.test.js
++++ b/packages/shall-policy/test/approvals.test.js
+@@ -48,3 +48,105 @@ test('list and sweepExpired', () => {
+   assert.equal(svc.list({ status: 'expired' }).length, 1);
+   assert.equal(svc.list().length, 2);
+ });
++
++// --- Injected ApprovalService clock (deterministic approvals; no wall-clock dependency) ---
++function setupWithClock(now) {
++  const db = openStore(':memory:');
++  migrate(db);
++  return new ApprovalService(db, { now });
++}
++const iso = (ms) => new Date(ms).toISOString();
++const MINUTE = 60 * 1000;
++const HOUR = 60 * MINUTE;
++
++test('injected clock anchors request TTL, decide, decided_at and isApproved (not wall clock)', () => {
++  const T = Date.parse('2026-12-25T18:00:00.000Z');
++  let clockMs = T;
++  const svc = setupWithClock(() => clockMs);
++  const payload = { action: 'deploy', note: 'c1-approval-clock' };
++  const { id, payloadHash } = svc.request({ kind: 'deploy', scope: 'project', scopeId: 'p-c1', payload, ttlMs: HOUR });
++  assert.equal(svc.db.prepare('SELECT expires_at FROM approvals WHERE id = ?').get(id).expires_at, iso(T + HOUR), 'request TTL must be anchored to the injected clock');
++
++  // T + 30 minutes is already in the past on the real wall clock (the L4 failure was after T + 1h) but inside the TTL.
++  clockMs = T + 30 * MINUTE;
++  const decided = svc.decide(id, { decision: 'approved', decidedBy: 'owner', payload });
++  assert.equal(decided.status, 'approved');
++  assert.equal(svc.db.prepare('SELECT decided_at FROM approvals WHERE id = ?').get(id).decided_at, iso(T + 30 * MINUTE), 'decided_at must come from the injected clock');
++  assert.equal(svc.isApproved({ kind: 'deploy', scope: 'project', scopeId: 'p-c1', payloadHash }), id);
++
++  clockMs = T + HOUR; // expires_at is exclusive
++  assert.equal(svc.isApproved({ kind: 'deploy', scope: 'project', scopeId: 'p-c1', payloadHash }), null);
++});
++
++test('injected clock: decide expiry check, list and sweepExpired follow the same clock', () => {
++  const T = Date.parse('2026-12-25T18:00:00.000Z');
++  let clockMs = T;
++  const svc = setupWithClock(() => clockMs);
++  const pending = svc.request({ kind: 'tool', scope: 'project', scopeId: 'p-c1', payload: { n: 1 }, ttlMs: HOUR });
++  const approved = svc.request({ kind: 'tool', scope: 'project', scopeId: 'p-c1', payload: { n: 2 }, ttlMs: 90 * MINUTE });
++  svc.decide(approved.id, { decision: 'approved', decidedBy: 'owner' });
++  assert.deepEqual(svc.list({ status: 'pending' }).map((r) => r.id), [pending.id]);
++  assert.equal(svc.list().length, 2);
++
++  clockMs = T + 61 * MINUTE;
++  assert.throws(() => svc.decide(pending.id, { decision: 'approved', decidedBy: 'owner' }), /has expired/);
++  assert.equal(svc.db.prepare('SELECT status FROM approvals WHERE id = ?').get(pending.id).status, 'expired');
++  assert.equal(svc.isApproved({ kind: 'tool', scope: 'project', scopeId: 'p-c1', payloadHash: approved.payloadHash }), approved.id);
++  assert.deepEqual(svc.list({ status: 'expired' }).map((r) => r.id), [pending.id]);
++
++  clockMs = T + 90 * MINUTE;
++  assert.equal(svc.isApproved({ kind: 'tool', scope: 'project', scopeId: 'p-c1', payloadHash: approved.payloadHash }), null);
++
++  const sweepSvc = setupWithClock(() => clockMs); // clock is T + 90m here
++  const a = sweepSvc.request({ kind: 'a', scope: 's', scopeId: '1', payload: {}, ttlMs: HOUR }); // expires T + 150m
++  clockMs = T + 2 * HOUR;
++  sweepSvc.request({ kind: 'b', scope: 's', scopeId: '1', payload: {}, ttlMs: 3 * HOUR }); // expires T + 300m
++  clockMs = T + 151 * MINUTE;
++  sweepSvc.sweepExpired();
++  assert.deepEqual(sweepSvc.list({ status: 'expired' }).map((r) => r.id), [a.id]);
++  assert.equal(sweepSvc.list({ status: 'pending' }).length, 1);
++});
++
++test('injected clock accepts Date, epoch milliseconds and ISO-8601 string', () => {
++  const T = Date.parse('2026-12-25T18:00:00.000Z');
++  for (const now of [() => new Date(T), () => T, () => iso(T)]) {
++    const svc = setupWithClock(now);
++    const { id } = svc.request({ kind: 'k', scope: 's', scopeId: '1', payload: {}, ttlMs: HOUR });
++    assert.equal(svc.db.prepare('SELECT expires_at FROM approvals WHERE id = ?').get(id).expires_at, iso(T + HOUR));
++    svc.decide(id, { decision: 'approved', decidedBy: 'owner' });
++    assert.equal(svc.db.prepare('SELECT decided_at FROM approvals WHERE id = ?').get(id).decided_at, iso(T));
++  }
++});
++
++test('omitted clock keeps real current-time defaults', () => {
++  const db = openStore(':memory:');
++  migrate(db);
++  const svc = new ApprovalService(db);
++  const beforeRequest = Date.now();
++  const { id, payloadHash } = svc.request({ kind: 'real', scope: 's', scopeId: '1', payload: {}, ttlMs: HOUR });
++  const afterRequest = Date.now();
++  const row = svc.db.prepare('SELECT expires_at FROM approvals WHERE id = ?').get(id);
++  assert.ok(row.expires_at >= iso(beforeRequest + HOUR) && row.expires_at <= iso(afterRequest + HOUR), 'default clock must be the real current time');
++  const beforeDecide = Date.now();
++  svc.decide(id, { decision: 'approved', decidedBy: 'owner' });
++  const afterDecide = Date.now();
++  const decidedAt = svc.db.prepare('SELECT decided_at FROM approvals WHERE id = ?').get(id).decided_at;
++  assert.ok(decidedAt >= iso(beforeDecide) && decidedAt <= iso(afterDecide));
++  assert.equal(svc.isApproved({ kind: 'real', scope: 's', scopeId: '1', payloadHash }), id);
++});
++
++test('invalid injected clocks fail clearly; request data cannot supply or override the clock', () => {
++  assert.throws(() => setupWithClock('not-a-function'), /clock/i);
++  for (const bad of [() => undefined, () => null, () => Number.NaN, () => new Date('not-a-date'), () => 'not-a-date', () => ({})]) {
++    const svc = setupWithClock(bad);
++    assert.throws(() => svc.request({ kind: 'x', scope: 's', scopeId: '1', payload: {} }), /clock/i);
++    assert.throws(() => svc.sweepExpired(), /clock/i);
++  }
++  const throwing = setupWithClock(() => { throw new Error('clock exploded'); });
++  assert.throws(() => throwing.sweepExpired(), /clock failed: clock exploded/);
++
++  const T = Date.parse('2026-12-25T18:00:00.000Z');
++  const svc = setupWithClock(() => T);
++  const { id } = svc.request({ kind: 'x', scope: 's', scopeId: '1', payload: {}, ttlMs: HOUR, now: () => T + 999 * HOUR, at: iso(T + 999 * HOUR) });
++  assert.equal(svc.db.prepare('SELECT expires_at FROM approvals WHERE id = ?').get(id).expires_at, iso(T + HOUR), 'caller-supplied clock fields must be ignored');
++});

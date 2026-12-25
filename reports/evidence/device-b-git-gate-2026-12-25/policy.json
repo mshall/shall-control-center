@@ -1,0 +1,66 @@
+{
+  "schema": "shall.localCI.mergePolicy.v1",
+  "version": 1,
+  "policyId": "w797-device-b-c1-local-gate-2026-12-25",
+  "requiredTests": [
+    "policy-unit"
+  ],
+  "requiredSecurityChecks": [
+    "syntax-check"
+  ],
+  "requiredArchitectureChecks": [
+    "native-architecture-confirmed"
+  ],
+  "requiredArchitectures": [
+    "arm64",
+    "x86_64"
+  ],
+  "requiredSuites": [
+    "arm64-c1-approval-verification",
+    "policy-unit"
+  ],
+  "freshness": {
+    "maxEvidenceAgeMs": 86400000,
+    "maxFutureSkewMs": 60000
+  },
+  "review": {
+    "minimumApprovals": 1,
+    "requiredReviewers": [
+      "w797-independent-verifier"
+    ],
+    "requiredRoles": [
+      "independent-verifier"
+    ],
+    "prohibitSelfApproval": true
+  },
+  "ownership": {
+    "requiredOwnerId": "device-b-w796",
+    "requiredTaskId": "w797-device-b-c1-gate",
+    "requiredBranch": "swarm/device-b-c1-gated",
+    "allowedStatuses": [
+      "active"
+    ]
+  },
+  "mergeAuthorization": {
+    "authorizedActors": [
+      "local-owner-w797"
+    ],
+    "authorizedRoles": [
+      "local-owner"
+    ],
+    "prohibitSelfAuthorization": true
+  },
+  "requiredRuntimeVersions": {
+    "node": "v24.15.0",
+    "sqlite": "3.51.3"
+  },
+  "requiredToolchainVersions": {},
+  "expectedConfigHashes": {
+    "apps/local-runtime/package.json": "sha256:27e8e87a8ef6714c2773578dc6f34af01cd12bb7429ee3c3096dec3643454d00",
+    "package.json": "sha256:9e1075b9abceb3282baef0ad407f5862d08488b8a0869bf17705888ac1e92f5c",
+    "packages/shall-policy/package.json": "sha256:33b72a281e11c6d7a9c5bfcb2cf41a11879873e65fc062f48304a9d961a83797"
+  },
+  "expectedLockfileHashes": {
+    "package-lock.json": "sha256:9d1ea498e5cac09fa163be2701066c11a3149f24a39f7162fee4426dc5c6be96"
+  }
+}

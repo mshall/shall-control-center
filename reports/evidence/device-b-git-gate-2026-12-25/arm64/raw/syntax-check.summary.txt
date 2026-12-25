@@ -1,0 +1,1 @@
+node --check exit=0 on packages/shall-policy/src/index.js packages/shall-policy/test/approvals.test.js apps/local-runtime/src/app.js

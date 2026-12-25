@@ -1,0 +1,29 @@
+✔ C1 governance diagnostics limit parser: only absent or canonical 1..50 is valid (1.514292ms)
+✔ C1 governance diagnostics pure: empty snapshot is honest nominal, read-only and offers no automatic action (0.878959ms)
+✔ C1 governance diagnostics pure: findings are ordered, advisory, bounded and never copy raw extras (0.630917ms)
+✔ C1 governance diagnostics pure: an unavailable section is reported degraded with a fixed code, never an error echo (0.191833ms)
+✔ C1 governance readers: bounded aggregates over synthetic rows are read-only and never sweep or copy raw fields (0.886167ms)
+✔ C1 governance readers: absent lazy tables stay absent and return honest empty projections (0.119792ms)
+✔ C1 governance reader: Night Shift state is restored without a persist callback and tampering reports a fixed unavailable code (9.990166ms)
+✖ C1 governance diagnostics HTTP: central owner auth 401/403/200, GET-only 404, strict limit, deterministic read-only projection and no state mutation (201.093334ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 7
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 383.757
+
+✖ failing tests:
+
+test at apps/local-runtime/test/v10-c1-governance-diagnostics.test.js:711:1
+✖ C1 governance diagnostics HTTP: central owner auth 401/403/200, GET-only 404, strict limit, deterministic read-only projection and no state mutation (201.093334ms)
+  Error: approval ap_ff2cb30eb59dd8dc has expired
+      at ApprovalService.decide (file:///private/tmp/w797-base-clock-repro/packages/shall-policy/src/index.js:165:13)
+      at file:///private/tmp/w797-base-clock-repro/apps/local-runtime/test/v10-c1-governance-diagnostics.test.js:809:23
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async withAuthRuntime (file:///private/tmp/w797-base-clock-repro/apps/local-runtime/test/v10-c1-governance-diagnostics.test.js:696:12)
+      at async TestContext.<anonymous> (file:///private/tmp/w797-base-clock-repro/apps/local-runtime/test/v10-c1-governance-diagnostics.test.js:712:3)
+      at async Test.run (node:internal/test_runner/test:1208:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7)

@@ -1,0 +1,36 @@
+=== ApprovalService class extent (from 'export class ApprovalService' to EOF) ===
+     100 /Users/shall/vanthor/evidence/device-b-dev-2026-12-25/c1-approval-clock/ApprovalService-class.txt
+=== wall-clock patterns inside ApprovalService class (Date.now / bare new Date()) ===
+9:  constructor(db, { now: clock = () => new Date() } = {}) {
+=== every this.now() call in ApprovalService class ===
+34:    const at = this.now();
+48:    const at = this.now();
+70:    const at = this.now();
+82:    this.#sweepExpiredAt(this.now());
+89:    this.#sweepExpiredAt(this.now());
+=== bare module-level now() CALLS inside ApprovalService class (method declaration excluded; expect none) ===
+(none)
+=== request/decide signature lines (no clock parameter accepted) ===
+30:  request({ kind, scope, scopeId, payload, requestedBy = null, ttlMs = 24 * 3600 * 1000 }) {
+43:  decide(id, { decision, decidedBy, payload }) {
+=== module-level now() is still used only by PolicyEngine (outside ApprovalService) ===
+44:function now() { return new Date().toISOString(); }
+83:    ).get(scope, scopeId, category, now());
+95:    if (!expiresAt || expiresAt <= now()) throw new Error('expiresAt must be in the future — open-ended authorizations are not permitted');
+105:    this.db.prepare('UPDATE spending_authorizations SET revoked_at = ? WHERE id = ?').run(now(), id);
+129:      .run(id, now(), source, category, amountCents, kind, note);
+
+=== app.js ApprovalService construction ===
+987:  const approvals = new ApprovalService(db, { now: () => (typeof v7Now === 'function' ? v7Now() : Date.now()) });
+=== context around construction ===
+  };
+  const identity = new IdentityService(db);
+  const policy = new PolicyEngine(db);
+  // Inject createApp's deterministic clock (v7Now) so approval TTL/decisions do not depend on wall time; no v7Now keeps real Date.now.
+  const approvals = new ApprovalService(db, { now: () => (typeof v7Now === 'function' ? v7Now() : Date.now()) });
+  const knowledge = new KnowledgeService(db);
+  const workflow = new WorkflowService(db);
+=== v7Now createApp option default ===
+815:  v7Now = null, powerRecoveryInput = null, // V10 PWR-01/03/05/09: trusted server-owned facts for the read-only power-recovery route (absent default; never request-derived).
+=== v7NowFn declaration (after approvals construction, so construction uses the v7Now parameter directly) ===
+1049:  const v7NowFn = typeof v7Now === 'function' ? v7Now : () => Date.now();

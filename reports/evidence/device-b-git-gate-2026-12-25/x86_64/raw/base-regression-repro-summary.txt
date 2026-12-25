@@ -1,0 +1,17 @@
+✔ request → approve → isApproved, fully audited (165.627621ms)
+✔ decisions are final; tampered payload invalidates the approval (152.998242ms)
+✔ expired approvals never authorize (151.693ms)
+✔ list and sweepExpired (153.075198ms)
+✖ injected clock anchors request TTL, decide, decided_at and isApproved (not wall clock) (150.438182ms)
+✖ injected clock: decide expiry check, list and sweepExpired follow the same clock (152.496625ms)
+✖ injected clock accepts Date, epoch milliseconds and ISO-8601 string (164.430649ms)
+✔ omitted clock keeps real current-time defaults (168.547046ms)
+✖ invalid injected clocks fail clearly; request data cannot supply or override the clock (162.770463ms)
+ℹ tests 9
+ℹ pass 5
+ℹ fail 4
+✖ failing tests:
+✖ injected clock anchors request TTL, decide, decided_at and isApproved (not wall clock) (150.438182ms)
+✖ injected clock: decide expiry check, list and sweepExpired follow the same clock (152.496625ms)
+✖ injected clock accepts Date, epoch milliseconds and ISO-8601 string (164.430649ms)
+✖ invalid injected clocks fail clearly; request data cannot supply or override the clock (162.770463ms)

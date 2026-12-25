@@ -1,0 +1,14 @@
+commit 53fc1c32b60beef71ec26212c169576b06bfa0ef
+Author:     Shall <shall@localhost>
+AuthorDate: Sat Dec 26 00:19:12 2026 +0400
+Commit:     Shall <shall@localhost>
+CommitDate: Sat Dec 26 00:20:36 2026 +0400
+
+    fix(policy): inject clock into ApprovalService for deterministic approvals
+    
+    ApprovalService accepted only module-level wall-clock time, ignoring createApp v7Now. Thread an optional injected clock (Date, epoch ms or ISO string; default real time) through request/decide/isApproved/list/sweepExpired and pass createApp v7Now from app.js. Adds regression coverage for fixed-time approvals and expiry.
+
+ apps/local-runtime/src/app.js                |   3 +-
+ packages/shall-policy/src/index.js           |  46 +++++++++---
+ packages/shall-policy/test/approvals.test.js | 102 +++++++++++++++++++++++++++
+ 3 files changed, 142 insertions(+), 9 deletions(-)

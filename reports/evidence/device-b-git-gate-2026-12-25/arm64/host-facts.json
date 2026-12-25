@@ -1,0 +1,17 @@
+{
+  "schema": "w797.device-b-gate.host-facts.v1",
+  "collectedAt": "2026-12-25T20:29:08.943Z",
+  "deviceId": "m5-controller",
+  "hostname": "Shalls-MBP",
+  "uname": "Darwin Shalls-MBP 27.0.0 Darwin Kernel Version 27.0.0: Tue Aug 11 21:06:40 PDT 2026; root:xnu-13432.1.9~1/RELEASE_ARM64_T6050 arm64",
+  "unameMachine": "arm64",
+  "osProductVersion": "27.0.1",
+  "osBuildVersion": "26A434",
+  "node": "v24.15.0",
+  "nodeProcessArch": "arm64",
+  "nodePlatform": "darwin",
+  "sqlite": "3.51.3",
+  "nodeModulesVersion": "137",
+  "v8": "13.6.233.17-node.48",
+  "git": "git version 2.54.0 (Apple Git-157)"
+}

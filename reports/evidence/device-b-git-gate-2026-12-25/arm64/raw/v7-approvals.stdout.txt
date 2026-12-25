@@ -1,0 +1,10 @@
+✔ V7 approvals: owner creates/reads/decides authenticated step + criterion approvals over real HTTP; digest/revision/expiry bound, decisions terminal, context visible in w223 Mission Control + morning report (390.84275ms)
+✔ V7 approvals authz: signed-out 401; observer can read but not decide/create; other-org / other-tenant 403/404; org_admin approve role allowed by w58; read-only share cannot decide (191.755167ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 838.386959
