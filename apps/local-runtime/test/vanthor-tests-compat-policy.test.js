@@ -34,7 +34,11 @@ const followUp = allowlist.entries.filter((entry) => {
   const n = Number(entry.id.split('-')[1]);
   return n >= 467 && n <= 475;
 });
-const diskAuditFollowUp = allowlist.entries.filter((entry) => Number(entry.id.split('-')[1]) >= 476);
+const diskAuditFollowUp = allowlist.entries.filter((entry) => {
+  const n = Number(entry.id.split('-')[1]);
+  return n >= 476 && n <= 478;
+});
+const capabilityGapFollowUp = allowlist.entries.filter((entry) => Number(entry.id.split('-')[1]) >= 479);
 
 function lineAt(filePath, line) {
   return readFileSync(path.join(ROOT, filePath), 'utf8').split('\n')[line - 1] ?? '';
@@ -244,6 +248,49 @@ test('the disk-pressure audit allowlist block is exact-path, reviewed, contiguou
   }
   for (const entry of diskAuditFollowUp) {
     assert.ok(['migration', 'historical-evidence', 'compatibility-fixture'].includes(entry.category), entry.id);
+    assert.equal(entry.owner, 'Lead', entry.id);
+    assert.equal(entry.variant, undefined, entry.id);
+    assert.equal(entry.expires, undefined, entry.id);
+    assert.match(entry.risk, /^low\b/i, entry.id);
+    assert.ok(!/[*?[\]{}]/.test(entry.path), entry.id);
+    assert.ok(!entry.path.endsWith('/') && !entry.path.includes('..'), entry.id);
+    for (const field of ['reason', 'risk', 'migrationStrategy', 'reviewCondition']) {
+      assert.ok(typeof entry[field] === 'string' && entry[field].trim().length >= 8, `${entry.id}.${field}`);
+    }
+    const findings = report.findings.filter((finding) => finding.path === entry.path);
+    assert.ok(findings.length > 0, `${entry.id} has no finding: ${entry.path}`);
+    assert.ok(
+      findings.every((finding) => finding.allowlisted && finding.allowlistId === entry.id),
+      `${entry.id}: ${entry.path}`,
+    );
+  }
+});
+
+
+test('the capability-gap audit allowlist block is exact-path, reviewed, contiguous BG-479..BG-485 and fully matched', () => {
+  const { report } = evaluateGuard({ root: ROOT });
+  assert.equal(capabilityGapFollowUp.length, 7);
+  assert.ok(capabilityGapFollowUp.every((entry) => entry.category === 'historical-evidence'));
+  assert.deepEqual(capabilityGapFollowUp.map((entry) => entry.id), capabilityGapFollowUp.map((_, index) => `BG-${String(479 + index)}`));
+  assert.deepEqual(
+    capabilityGapFollowUp.map((entry) => entry.path),
+    [...capabilityGapFollowUp.map((entry) => entry.path)].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)),
+  );
+  assert.deepEqual(capabilityGapFollowUp.map((entry) => entry.path), [
+    'docs/implementation/capability-gap-2026-12-25/B-governance-foundations.json',
+    'docs/implementation/capability-gap-2026-12-25/B-governance-foundations.md',
+    'docs/implementation/capability-gap-2026-12-25/C-compute-git-platform.json',
+    'docs/implementation/capability-gap-2026-12-25/C-compute-git-platform.md',
+    'docs/implementation/capability-gap-2026-12-25/D-experience-brand.json',
+    'docs/implementation/capability-gap-2026-12-25/D-experience-brand.md',
+    'docs/implementation/capability-gap-2026-12-25/E-ecosystem.json',
+  ]);
+  assert.deepEqual(
+    capabilityGapFollowUp.map((entry) => report.findings.filter((finding) => finding.path === entry.path).length),
+    [8, 8, 3, 3, 7, 6, 1],
+  );
+  for (const entry of capabilityGapFollowUp) {
+    assert.ok(!TEST_PATH.test(entry.path), `${entry.id} is a non-test entry`);
     assert.equal(entry.owner, 'Lead', entry.id);
     assert.equal(entry.variant, undefined, entry.id);
     assert.equal(entry.expires, undefined, entry.id);

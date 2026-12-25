@@ -4780,6 +4780,76 @@
       "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
       "migrationStrategy": "preserve historical evidence; do not rewrite",
       "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-479",
+      "path": "docs/implementation/capability-gap-2026-12-25/B-governance-foundations.json",
+      "category": "historical-evidence",
+      "reason": "Dated capability-gap audit evidence JSON under docs/implementation/capability-gap-2026-12-25 (Cluster B, governance foundations, 2026-12-25); the legacy occurrences are the recorded host repository name in the top-level and per-capability repository fields. Preserved repository-name metadata in a read-only audit snapshot, not current product guidance; the current identity is Vanthor.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-480",
+      "path": "docs/implementation/capability-gap-2026-12-25/B-governance-foundations.md",
+      "category": "historical-evidence",
+      "reason": "Dated capability-gap audit report under docs/implementation/capability-gap-2026-12-25 (Cluster B, governance foundations, 2026-12-25); the legacy occurrences are the recorded host repository name in the Repo header and the Module / repo table cells. Preserved repository-name metadata in a read-only audit snapshot, not current product guidance; the current identity is Vanthor.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-481",
+      "path": "docs/implementation/capability-gap-2026-12-25/C-compute-git-platform.json",
+      "category": "historical-evidence",
+      "reason": "Dated capability-gap audit evidence JSON under docs/implementation/capability-gap-2026-12-25 (Cluster C, compute/Git/platform, 2026-12-25); the legacy occurrences are the recorded host repository name and two benchmark-note references to the legacy SQLite database filename opened from the data directory. Preserved repository-name and technical path evidence in a read-only audit snapshot, not current guidance; the current identity is Vanthor.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-482",
+      "path": "docs/implementation/capability-gap-2026-12-25/C-compute-git-platform.md",
+      "category": "historical-evidence",
+      "reason": "Dated capability-gap audit report under docs/implementation/capability-gap-2026-12-25 (Cluster C, compute/Git/platform, 2026-12-25); the legacy occurrences are the recorded host repository name and two benchmark-note references to the legacy SQLite database filename opened from the data directory. Preserved repository-name and technical path evidence in a read-only audit snapshot, not current guidance; the current identity is Vanthor.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-483",
+      "path": "docs/implementation/capability-gap-2026-12-25/D-experience-brand.json",
+      "category": "historical-evidence",
+      "reason": "Dated capability-gap audit evidence JSON under docs/implementation/capability-gap-2026-12-25 (Cluster D, experience/brand, 2026-12-25); the legacy occurrences are the recorded host worktree path and monorepo repository name in moduleRepo fields, plus a historical note that an older PWA evidence manifest predates the rebrand. Preserved repository-path and historical-evidence references in a read-only audit snapshot, not current guidance; the current identity is Vanthor.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-484",
+      "path": "docs/implementation/capability-gap-2026-12-25/D-experience-brand.md",
+      "category": "historical-evidence",
+      "reason": "Dated capability-gap audit report under docs/implementation/capability-gap-2026-12-25 (Cluster D, experience/brand, 2026-12-25); the legacy occurrences are the recorded monorepo repository name in Module / repo table cells, plus a historical note that an older PWA evidence manifest predates the rebrand. Preserved repository-name and historical-evidence references in a read-only audit snapshot, not current guidance; the current identity is Vanthor.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-485",
+      "path": "docs/implementation/capability-gap-2026-12-25/E-ecosystem.json",
+      "category": "historical-evidence",
+      "reason": "Dated capability-gap audit evidence JSON under docs/implementation/capability-gap-2026-12-25 (Cluster E, ecosystem, 2026-12-25); the legacy occurrence is the recorded host repository name in the top-level repo field. Preserved repository-name metadata in a read-only audit snapshot, not current product guidance; the current identity is Vanthor.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
     }
   ]
 }

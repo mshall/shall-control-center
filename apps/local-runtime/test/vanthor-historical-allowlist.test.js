@@ -31,6 +31,9 @@ function isReviewedHistoricalPath(filePath) {
     return filePath.endsWith('.md')
       && !filePath.startsWith('docs/implementation/workstreams/v8-shall-marketplace-');
   }
+  if (filePath.startsWith('docs/implementation/capability-gap-2026-12-25/')) {
+    return /^docs\/implementation\/capability-gap-2026-12-25\/[A-Za-z0-9_-]+\.(?:md|json)$/.test(filePath);
+  }
   return /^docs\/implementation\/[A-Za-z0-9_-]+\.md$/.test(filePath);
 }
 
@@ -100,12 +103,31 @@ test('the follow-up historical-evidence block covers only dated docs and reports
 });
 
 test('the disk-pressure audit historical-evidence entries are dated docs and reports records from 2026-12-25', () => {
-  const diskAudit = historical.filter((entry) => Number(entry.id.split('-')[1]) >= 476);
+  const diskAudit = historical.filter((entry) => {
+    const n = Number(entry.id.split('-')[1]);
+    return n >= 476 && n <= 478;
+  });
   assert.equal(diskAudit.length, 2);
   assert.deepEqual(diskAudit.map((entry) => entry.id), ['BG-477', 'BG-478']);
   for (const entry of diskAudit) {
     assert.ok(
       entry.path.startsWith('docs/implementation/') || entry.path.startsWith('reports/'),
+      entry.id,
+    );
+    assert.equal(entry.category, 'historical-evidence', entry.id);
+  }
+});
+
+test('the capability-gap audit historical-evidence block is dated docs records from 2026-12-25', () => {
+  const capabilityGap = historical.filter((entry) => Number(entry.id.split('-')[1]) >= 479);
+  assert.equal(capabilityGap.length, 7);
+  assert.deepEqual(
+    capabilityGap.map((entry) => entry.id),
+    capabilityGap.map((_, index) => `BG-${String(479 + index)}`),
+  );
+  for (const entry of capabilityGap) {
+    assert.ok(
+      entry.path.startsWith('docs/implementation/capability-gap-2026-12-25/'),
       entry.id,
     );
     assert.equal(entry.category, 'historical-evidence', entry.id);
