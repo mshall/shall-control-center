@@ -1,0 +1,1050 @@
+{
+  "schemaVersion": "1.0",
+  "id": "local-ai-inventory-2026-12-25",
+  "task": {
+    "id": "P0-LOCAL-AI-INVENTORY",
+    "tree": "tree-5b69afa374319480",
+    "directive": "UNIFIED DISTRIBUTED INTELLIGENCE (founder)",
+    "worker": "w780-local-ai"
+  },
+  "collectedAt": {
+    "discoveryStartedAt": "2026-12-25T18:05:25Z",
+    "qualificationPrimary": {
+      "startedAt": "2026-12-25T18:07:16.336Z",
+      "finishedAt": "2026-12-25T18:07:25.657Z"
+    },
+    "qualificationSupplemental": {
+      "startedAt": "2026-12-25T18:07:48.883Z",
+      "finishedAt": "2026-12-25T18:07:50.770Z"
+    },
+    "evidenceBuiltAt": "2026-12-25T18:10:36Z"
+  },
+  "scope": {
+    "device": "Device A — MacBookPro M5 Pro (local only)",
+    "worktree": "ShallControlCenter/.worktrees/worker-780-local-ai",
+    "branch": "swarm/p0-local-ai-inventory",
+    "head": "a26c2ad258c0018c6a1c99fca828ade510cfb399",
+    "localOnly": true,
+    "noNetworkCalls": true,
+    "noDownloads": true,
+    "noProductionChanges": true
+  },
+  "device": {
+    "logicalName": "Device A",
+    "hostModelIdentifier": "Mac17,9",
+    "cpuBrand": "Apple M5 Pro",
+    "architecture": "arm64",
+    "logicalCpuCount": 18,
+    "performanceCoreCount": 6,
+    "efficiencyCoreCount": 12,
+    "memoryBytes": 68719476736,
+    "memoryGiB": 64.0,
+    "gpu": {
+      "name": "Apple M5 Pro",
+      "cores": 20,
+      "metalFamily": "spdisplays_metal4"
+    },
+    "os": {
+      "productName": "macOS",
+      "version": "27.0.1",
+      "build": "26A434",
+      "kernel": "Darwin 27.0.0 arm64",
+      "uname": "Darwin Shalls-MBP 27.0.0 Darwin Kernel Version 27.0.0: Tue Aug 11 21:06:40 PDT 2026; root:xnu-13432.1.9~1/RELEASE_ARM64_T6050 arm64"
+    },
+    "sdk": {
+      "version": "27.2",
+      "path": "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk",
+      "xcodeDeveloperDir": "/Applications/Xcode.app/Contents/Developer"
+    },
+    "swift": "swift-driver version: 1.168.6 Apple Swift version 6.4.2 (swiftlang-6.4.2.1.9 clang-2100.4.1.1)",
+    "node": {
+      "path": "/usr/local/bin/node",
+      "version": "v24.15.0"
+    },
+    "python3": {
+      "path": "/usr/bin/python3",
+      "version": "Python 3.9.6"
+    },
+    "disk": {
+      "mount": "/System/Volumes/Data",
+      "totalBytes": 994610155520,
+      "usedBytes": 889018843136,
+      "availableBytes": 73967472640,
+      "capacityPercent": 93
+    },
+    "resourceStateAtDiscovery": {
+      "loadAverage": [
+        122.64,
+        60.54,
+        35.96
+      ],
+      "memoryFreePercent": 61,
+      "swapUsage": "total = 4096.00M  used = 2459.38M  free = 1636.62M  (encrypted)",
+      "bootEpochSeconds": 1795894094,
+      "note": "Shared machine with other active workloads; 1-minute load average was high (~21-27 on 18 logical cores) throughout discovery/qualification."
+    },
+    "ollamaDirOnDiskBytes": 37435375616,
+    "ollamaModelsDirOnDiskBytes": 37431148544
+  },
+  "runtimeInventory": {
+    "ollama": {
+      "state": "installed_and_running",
+      "binaryPath": "/Users/shall/homebrew/bin/ollama",
+      "binarySymlinkTarget": "/Applications/Ollama.app/Contents/Resources/ollama",
+      "version": "0.40.25",
+      "apiBaseUrl": "http://127.0.0.1:11434",
+      "apiReachable": true,
+      "apiModelCount": 4,
+      "loadedModelsAtDiscovery": [],
+      "loadedModelsAtEvidenceBuild": [],
+      "processes": {
+        "menuBarAppPid": 67260,
+        "servePid": 67515,
+        "serveParentPid": 67260,
+        "observedServeCommand": "/Applications/Ollama.app/Contents/Resources/ollama serve"
+      },
+      "modelsDir": {
+        "path": "/Users/shall/.ollama/models",
+        "duKiB": 36553856,
+        "note": "du -sk ~/.ollama/models -> 36553856 KiB"
+      },
+      "ollamaDir": {
+        "path": "/Users/shall/.ollama",
+        "duKiB": 36557984
+      },
+      "serveEnvObserved": {
+        "OLLAMA_MODELS": "/Users/shall/.ollama/models",
+        "OLLAMA_NO_CLOUD": "0"
+      },
+      "notes": "OLLAMA_NO_CLOUD=0 observed in the serving process environment; no cloud/Ollama-hosted endpoint was contacted in this task. All calls were to 127.0.0.1:11434.",
+      "installedModels": [
+        "qwen2.5:0.5b",
+        "qwen3-coder:30b",
+        "gpt-oss:20b",
+        "qwen2.5-coder:7b"
+      ],
+      "installedModelsTotalSizeBytes": 37431051207
+    },
+    "docker": {
+      "state": "installed_and_running",
+      "binary": "/usr/local/bin/docker",
+      "version": "Docker version 29.9.3, build 5457199",
+      "note": "Daemon reachable; local images were checked for common AI runtime names and none matched. Existing containers belong to other workloads and were left untouched (names deliberately omitted). No containers started/stopped."
+    },
+    "notFound": {
+      "lmStudio": {
+        "state": "not_installed",
+        "evidence": "No LM Studio entry in /Applications; `lms` not on PATH; ~/.cache/lm-studio and ~/Library/Application Support/LM Studio absent."
+      },
+      "jan": {
+        "state": "not_installed",
+        "evidence": "No Jan entry in /Applications; ~/Library/Application Support/Jan absent."
+      },
+      "llama_cpp": {
+        "state": "not_installed",
+        "evidence": "`llama-server`, `llama-cli`, `llama`, `llama-cpp` not on PATH; no llama.cpp cache dir."
+      },
+      "mlx": {
+        "state": "not_installed_for_system_python",
+        "evidence": "python3 (/usr/bin/python3 3.9.6) has no mlx/mlx_lm modules; mlx_lm.generate / mlx_lm CLI absent."
+      },
+      "llm_cli": {
+        "state": "not_installed",
+        "evidence": "`llm` not on PATH."
+      },
+      "gpt4all": {
+        "state": "not_installed",
+        "evidence": "No entry in /Applications; ~/.local/share/nomic.ai/GPT4All absent."
+      },
+      "localai_vllm": {
+        "state": "not_installed",
+        "evidence": "`localai` / `vllm` not on PATH; no matching Docker images."
+      },
+      "otherLocalInferencePorts": {
+        "state": "not_listening",
+        "evidence": "lsof listen check on 1234, 1337, 8080, 8081, 8000, 11435: none. 11434 -> ollama (pid 67515); 5000 -> ControlCenter (AirPlay), not an AI runtime."
+      }
+    },
+    "pythonModules": {
+      "mlx": "absent",
+      "mlx_lm": "absent",
+      "llama_cpp": "absent",
+      "transformers": "absent",
+      "torch": "absent",
+      "onnxruntime": "absent",
+      "openai": "absent",
+      "huggingface_hub": "absent"
+    },
+    "desktopChatClientsPresent": [
+      "/Applications/Claude.app",
+      "/Applications/ChatGPT.app"
+    ],
+    "desktopChatClientsNote": "Present vendor chat clients were not treated as local inference runtimes and were not inspected or used."
+  },
+  "models": [
+    {
+      "id": "qwen2.5:0.5b",
+      "family": "qwen2",
+      "families": [
+        "qwen2"
+      ],
+      "parameterSizeLabel": "494.03M",
+      "parameterCountMetadata": 494032768,
+      "quantization": "Q4_K_M",
+      "format": "gguf",
+      "runner": "ggml",
+      "sizeBytes": 397821319,
+      "digest": "a8b0c51577010a279d933d14c2a8ab4b268079d44c5c8830c0a93900f1827c67",
+      "modifiedAt": "2026-12-21T15:38:33.96072123+04:00",
+      "contextLengthMetadata": 32768,
+      "embeddingLength": 896,
+      "blockCount": 24,
+      "capabilities": [
+        "completion",
+        "tools"
+      ],
+      "toolSupportReported": true,
+      "modalitiesVerified": [
+        "text"
+      ],
+      "licenseDeclared": "apache-2.0",
+      "licenseLink": "https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct/blob/main/LICENSE",
+      "languagesMetadata": [
+        "en"
+      ],
+      "baseModel": {
+        "name": "Qwen2.5 0.5B",
+        "organization": "Qwen",
+        "repo_url": "https://huggingface.co/Qwen/Qwen2.5-0.5B"
+      },
+      "thinkingOptions": null,
+      "parser": null,
+      "renderer": null,
+      "apiShowLicenseTextSha256": "832dd9e00a68dd83b3c3fb9f5588dad7dcf337a0db50f7d9483f310cd292e92e"
+    },
+    {
+      "id": "qwen3-coder:30b",
+      "family": "qwen3moe",
+      "families": [
+        "qwen3moe"
+      ],
+      "parameterSizeLabel": "30.5B",
+      "parameterCountMetadata": 30532122624,
+      "quantization": "Q4_K_M",
+      "format": "gguf",
+      "runner": "ggml",
+      "sizeBytes": 18556700761,
+      "digest": "06c1097efce0431c2045fe7b2e5108366e43bee1b4603a7aded8f21689e90bca",
+      "modifiedAt": "2026-11-26T11:52:47.318640712+04:00",
+      "contextLengthMetadata": 262144,
+      "embeddingLength": 2048,
+      "blockCount": 48,
+      "capabilities": [
+        "completion",
+        "tools"
+      ],
+      "toolSupportReported": true,
+      "modalitiesVerified": [
+        "text"
+      ],
+      "licenseDeclared": "apache-2.0",
+      "licenseLink": "https://huggingface.co/Qwen/Qwen3-Coder-30B-A3B-Instruct/blob/main/LICENSE",
+      "languagesMetadata": null,
+      "baseModel": null,
+      "thinkingOptions": {
+        "values": [
+          false
+        ],
+        "default": false
+      },
+      "parser": "qwen3-coder",
+      "renderer": "qwen3-coder",
+      "apiShowLicenseTextSha256": "d18a5cc71b84bc4af394a31116bd3932b42241de70c77d2b76d69a314ec8aa12"
+    },
+    {
+      "id": "gpt-oss:20b",
+      "family": "gpt-oss",
+      "families": [
+        "gpt-oss"
+      ],
+      "parameterSizeLabel": "20.9B",
+      "parameterCountMetadata": 20914757184,
+      "quantization": "MXFP4",
+      "format": "gguf",
+      "runner": "llamacpp",
+      "sizeBytes": 13793441566,
+      "digest": "f38aa0c53da5f8c49d08c43a99df24ff53167fe68e24664a7777288e7656fdfe",
+      "modifiedAt": "2026-11-26T07:54:21.415243488+04:00",
+      "contextLengthMetadata": 131072,
+      "embeddingLength": 2880,
+      "blockCount": 24,
+      "capabilities": [
+        "completion",
+        "tools",
+        "thinking"
+      ],
+      "toolSupportReported": true,
+      "modalitiesVerified": [
+        "text"
+      ],
+      "licenseDeclared": null,
+      "licenseLink": null,
+      "languagesMetadata": null,
+      "baseModel": null,
+      "thinkingOptions": {
+        "values": [
+          "low",
+          "medium",
+          "high"
+        ],
+        "default": "medium"
+      },
+      "parser": null,
+      "renderer": null,
+      "apiShowLicenseTextSha256": "f60356777647e927149cbd4c0ec1314a90caba9400ad205ddc4ce47ed001c2d6"
+    },
+    {
+      "id": "qwen2.5-coder:7b",
+      "family": "qwen2",
+      "families": [
+        "qwen2"
+      ],
+      "parameterSizeLabel": "7.6B",
+      "parameterCountMetadata": 7615616512,
+      "quantization": "Q4_K_M",
+      "format": "gguf",
+      "runner": "ggml",
+      "sizeBytes": 4683087561,
+      "digest": "dae161e27b0e90dd1856c8bb3209201fd6736d8eb66298e75ed87571486f4364",
+      "modifiedAt": "2026-11-26T07:50:23.300837163+04:00",
+      "contextLengthMetadata": 32768,
+      "embeddingLength": 3584,
+      "blockCount": 28,
+      "capabilities": [
+        "completion",
+        "tools",
+        "insert"
+      ],
+      "toolSupportReported": true,
+      "modalitiesVerified": [
+        "text"
+      ],
+      "licenseDeclared": "apache-2.0",
+      "licenseLink": "https://huggingface.co/Qwen/Qwen2.5-Coder-7B-Instruct/blob/main/LICENSE",
+      "languagesMetadata": [
+        "en"
+      ],
+      "baseModel": {
+        "name": "Qwen2.5 Coder 7B",
+        "organization": "Qwen",
+        "repo_url": "https://huggingface.co/Qwen/Qwen2.5-Coder-7B"
+      },
+      "thinkingOptions": null,
+      "parser": null,
+      "renderer": null,
+      "apiShowLicenseTextSha256": "832dd9e00a68dd83b3c3fb9f5588dad7dcf337a0db50f7d9483f310cd292e92e"
+    }
+  ],
+  "nativeAppleAI": {
+    "module": "FoundationModels",
+    "sdk": {
+      "version": "27.2",
+      "path": "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk",
+      "moduleInterfaceExists": true
+    },
+    "compile": {
+      "command": "swiftc -parse-as-library -O fm_probe.swift -o fm_probe (in /tmp/w780-local-ai)",
+      "compileExitCode": 0,
+      "probeSourceSha256": "3d2e18d2eaf8206b164faf09b0fdb5c3b0898ffcf39b2816c09b2158653c86b5",
+      "note": "First attempt without -parse-as-library failed with the @main/top-level-code diagnostic; adding -parse-as-library compiled cleanly."
+    },
+    "availability": "available",
+    "isAvailable": true,
+    "contextSize": 8192,
+    "capabilities": {
+      "vision": true,
+      "guidedGeneration": true,
+      "reasoning": false,
+      "toolCalling": true
+    },
+    "supportedLanguages": [
+      "da-Latn-DK",
+      "de-Latn-DE",
+      "en-Latn-AU",
+      "en-Latn-GB",
+      "en-Latn-IN",
+      "en-Latn-US",
+      "es-Latn-419",
+      "es-Latn-ES",
+      "es-Latn-US",
+      "fr-Latn-CA",
+      "fr-Latn-FR",
+      "it-Latn-IT",
+      "ja-Jpan-JP",
+      "ko-Kore-KR",
+      "nb-Latn-NO",
+      "nl-Latn-NL",
+      "pt-Latn-BR",
+      "pt-Latn-PT",
+      "sv-Latn-SE",
+      "tr-Latn-TR",
+      "vi-Latn-VN",
+      "zh-Hans-CN",
+      "zh-Hant-HK",
+      "zh-Hant-TW"
+    ],
+    "supportsLocaleCurrent": true,
+    "localeSupportProbe": {
+      "output": "current_locale: en_AE\nen-US true\nar-SA false\nar-AE false\nfr-FR true",
+      "parsed": {
+        "en-US": true,
+        "ar-SA": false,
+        "ar-AE": false,
+        "fr-FR": true
+      },
+      "note": "Model reports no Arabic locale support (supportsLocale false for ar-SA/ar-AE); listed supported languages contain no Arabic-script locale."
+    },
+    "tinyResponseProbe": {
+      "prompt": "Reply with exactly the single word READY.",
+      "result": "READY",
+      "elapsedSeconds": 1.68,
+      "probeOk": true,
+      "out": "availability: available\nisAvailable: true contextSize: 8192\nelapsed_seconds: 1.68\nresponse: READY\nPROBE_OK",
+      "note": "One short on-device generation through LanguageModelSession(); no network calls were made by the probe."
+    },
+    "notes": [
+      "SystemLanguageModel.default availability checked on macOS 27.0.1 (build 26A434) with Xcode SDK 27.2 and Swift 6.4.2; compiled and run only in /tmp.",
+      "This is the on-device Apple foundation model, not PrivateCloudComputeLanguageModel; PCC was not queried or used."
+    ]
+  },
+  "qualification": {
+    "scope": "Conservative single-model qualification on Device A; one sample per task; sequential requests; localhost Ollama API only. This is a sample, not a general model qualification.",
+    "model": "qwen2.5:0.5b",
+    "selectionReason": "Smallest installed model by reported size (397,821,319 bytes; next smallest qwen2.5-coder:7b at 4,683,087,561 bytes). Chosen to minimise memory/CPU impact on the shared machine. Was not loaded before the run (/api/ps was empty) and was unloaded afterwards.",
+    "runtime": "Ollama 0.40.25 (/api/generate and /api/chat, streaming over 127.0.0.1:11434)",
+    "settings": {
+      "num_ctx": 4096,
+      "temperature": 0,
+      "seed": 780,
+      "maxTokensPerTask": {
+        "A": 260,
+        "B": 520,
+        "C": 1100,
+        "D_first": 180,
+        "D_followup": 120,
+        "B_alt": 300,
+        "C_alt": 500
+      },
+      "stream": true,
+      "timeoutMs": {
+        "A": 90000,
+        "B": 90000,
+        "C": 150000,
+        "D_first": 60000,
+        "D_followup": 60000,
+        "B_alt": 60000,
+        "C_alt": 90000
+      }
+    },
+    "inputModule": {
+      "path": "packages/shall-render/src/escape.js",
+      "bytes": 2245,
+      "lines": 60,
+      "sha256": "fbb58ae72fc6ae9d8a92e0ff8c23ee683a98201da8a05f704259de15a113c7dd",
+      "promptTokensReported": 684
+    },
+    "environmentBefore": {
+      "at": "2026-12-25T18:07:16.349Z",
+      "loadavg": [
+        25.1,
+        21.73,
+        19.99
+      ],
+      "freeMemPercent": 67,
+      "swapUsage": "total = 4096.00M  used = 2459.38M  free = 1636.62M  (encrypted)",
+      "vmStatPages": {
+        "free": 138930,
+        "inactive": 1327355,
+        "speculative": 1295,
+        "wired": 447239
+      },
+      "uptimeSec": 2327942
+    },
+    "environmentAfterPrimaryTasks": {
+      "at": "2026-12-25T18:07:25.153Z",
+      "loadavg": [
+        32.06,
+        23.23,
+        20.53
+      ],
+      "freeMemPercent": 66,
+      "swapUsage": "total = 4096.00M  used = 2459.38M  free = 1636.62M  (encrypted)",
+      "vmStatPages": {
+        "free": 77892,
+        "inactive": 1337673,
+        "speculative": 2402,
+        "wired": 490076
+      },
+      "uptimeSec": 2327951
+    },
+    "environmentAfterUnload": {
+      "at": "2026-12-25T18:07:25.667Z",
+      "loadavg": [
+        32.06,
+        23.23,
+        20.53
+      ],
+      "freeMemPercent": 67,
+      "swapUsage": "total = 4096.00M  used = 2459.38M  free = 1636.62M  (encrypted)",
+      "vmStatPages": {
+        "free": 74436,
+        "inactive": 1358925,
+        "speculative": 2626,
+        "wired": 448368
+      },
+      "uptimeSec": 2327951
+    },
+    "apiPsBefore": {
+      "models": []
+    },
+    "apiPsWhileLoaded": {
+      "name": "qwen2.5:0.5b",
+      "sizeBytes": 479954205,
+      "sizeVramBytes": 479954205,
+      "contextLength": 4096,
+      "runner": "llamacpp"
+    },
+    "tasks": [
+      {
+        "id": "A",
+        "name": "repository_reading_structured_summary",
+        "pass": true,
+        "promptSha256": "b1b9a56c78652f87cd3378fef062ea3d831afc44930c0b4dbb19bcc2a813a6fc",
+        "startedAt": "2026-12-25T18:07:16.604Z",
+        "endedAt": "2026-12-25T18:07:18.073Z",
+        "checks": [
+          {
+            "id": "json_parsed",
+            "pass": true,
+            "detail": null
+          },
+          {
+            "id": "required_keys_present",
+            "pass": true,
+            "detail": null
+          },
+          {
+            "id": "exports_exact_set",
+            "pass": true,
+            "detail": "[\"escapeHtml\",\"normalizeLanguage\",\"sanitizeLinkUrl\",\"isSafeLinkUrl\"]"
+          },
+          {
+            "id": "exports_source_order",
+            "pass": true,
+            "detail": null
+          },
+          {
+            "id": "dependencies_empty",
+            "pass": true,
+            "detail": "[]"
+          },
+          {
+            "id": "sideEffects_false",
+            "pass": true,
+            "detail": null
+          },
+          {
+            "id": "file_matches",
+            "pass": true,
+            "detail": "packages/shall-render/src/escape.js"
+          },
+          {
+            "id": "purpose_nonempty",
+            "pass": true,
+            "detail": "export functions for escaping HTML and sanitizing URLs"
+          }
+        ],
+        "timing": {
+          "wallTotalMs": 1468.7,
+          "ttftMs": 1161,
+          "chunks": 75,
+          "api": {
+            "total_duration_ms": 1461.7,
+            "load_duration_ms": 798.4,
+            "prompt_eval_count": 684,
+            "prompt_eval_duration_ms": 347.9,
+            "eval_count": 75,
+            "eval_duration_ms": 305.2,
+            "done_reason": "stop"
+          },
+          "tokensPerSecond": 245.74,
+          "promptTokensPerSecond": 1965.87
+        },
+        "responseJson": {
+          "file": "packages/shall-render/src/escape.js",
+          "purpose": "export functions for escaping HTML and sanitizing URLs",
+          "exports": [
+            "escapeHtml",
+            "normalizeLanguage",
+            "sanitizeLinkUrl",
+            "isSafeLinkUrl"
+          ],
+          "dependencies": [],
+          "sideEffects": false
+        }
+      },
+      {
+        "id": "B",
+        "name": "synthetic_bug_identification_and_fix",
+        "pass": false,
+        "promptSha256": "97345a6e9c716c25bd4b8e75c621e6835497a81361e064c6e8bd0f580690c4e7",
+        "startedAt": "2026-12-25T18:07:18.253Z",
+        "endedAt": "2026-12-25T18:07:18.458Z",
+        "checks": [
+          {
+            "id": "json_parsed",
+            "pass": true,
+            "detail": null
+          },
+          {
+            "id": "line_is_6",
+            "pass": false,
+            "detail": 1
+          },
+          {
+            "id": "bug_text_mentions_sort_issue",
+            "pass": true,
+            "detail": "The function does not return the unique sorted values in ascending order."
+          },
+          {
+            "id": "fixed_source_passes_oracle",
+            "pass": false,
+            "detail": {
+              "exitCode": 1,
+              "timedOut": false
+            }
+          }
+        ],
+        "timing": {
+          "wallTotalMs": 205.1,
+          "ttftMs": 36.2,
+          "chunks": 42,
+          "api": {
+            "total_duration_ms": 202.7,
+            "load_duration_ms": 0.7,
+            "prompt_eval_count": 173,
+            "prompt_eval_duration_ms": 27.9,
+            "eval_count": 42,
+            "eval_duration_ms": 170.6,
+            "done_reason": "stop"
+          },
+          "tokensPerSecond": 246.22,
+          "promptTokensPerSecond": 6202.05
+        },
+        "responseJson": {
+          "line": 1,
+          "bug": "The function does not return the unique sorted values in ascending order.",
+          "fixedSource": "The function should return the unique sorted values in ascending order."
+        },
+        "fixedSourceNormalised": "The function should return the unique sorted values in ascending order.\n",
+        "fixedChecks": [],
+        "sandboxRun": {
+          "exitCode": 1,
+          "signal": null,
+          "timedOut": false,
+          "error": null,
+          "stdoutTail": "",
+          "stderrTail": "file:///private/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/w780-b-kgwOcV/uniqueSorted.mjs:1\nThe function should return the unique sorted values in ascending order.\n    ^^^^^^^^\n\nSyntaxError: Unexpected token 'function'\n    at compileSourceTextModule (node:internal/modules/esm/utils:318:16)\n    at ModuleLoader.moduleStrategy (node:internal/modules/esm/translators:90:18)\n    at #translate (node:internal/modules/esm/loader:451:20)\n    at afterLoad (node:internal/modules/esm/loader:507:29)\n    at ModuleLoader.loadAndTranslate (node:internal/modules/esm/loader:512:12)\n    at #getOrCreateModuleJobAfterResolve (node:internal/modules/esm/loader:555:36)\n    at afterResolve (node:internal/modules/esm/loader:603:52)\n    at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:609:12)\n    at ModuleJob.syncLink (node:internal/modules/esm/module_job:162:33)\n    at ModuleJob.link (node:internal/modules/esm/module_job:252:17)\n\nNode.js v24.15.0\n"
+        },
+        "parseError": null
+      },
+      {
+        "id": "C",
+        "name": "code_and_test_generation_executed",
+        "pass": false,
+        "promptSha256": "5457bbe47c2bc1d1cf8c47362cfdbe2f80456555decb7624a996742104f0ea95",
+        "startedAt": "2026-12-25T18:07:18.851Z",
+        "endedAt": "2026-12-25T18:07:24.138Z",
+        "checks": [
+          {
+            "id": "json_parsed",
+            "pass": false,
+            "detail": "Unterminated string in JSON at position 4034 (line 3 column 3979)"
+          },
+          {
+            "id": "both_fields_strings",
+            "pass": false,
+            "detail": null
+          },
+          {
+            "id": "generated_tests_executed_and_passed",
+            "pass": false,
+            "detail": "missing source or test field"
+          },
+          {
+            "id": "independent_oracle_passed",
+            "pass": false,
+            "detail": "missing source or test field"
+          }
+        ],
+        "timing": {
+          "wallTotalMs": 5286.7,
+          "ttftMs": 48.1,
+          "chunks": 1101,
+          "api": {
+            "total_duration_ms": 5187.1,
+            "load_duration_ms": 1.2,
+            "prompt_eval_count": 141,
+            "prompt_eval_duration_ms": 36.7,
+            "eval_count": 1100,
+            "eval_duration_ms": 5144.7,
+            "done_reason": "length"
+          },
+          "tokensPerSecond": 213.81,
+          "promptTokensPerSecond": 3838.41
+        },
+        "parseError": "Unterminated string in JSON at position 4034 (line 3 column 3979)",
+        "responseTail": "\\n  return chunks;\\n}\\n\\nexport default testChunkSize;\\n\\nfunction testChunkSize(items, size) {\\n  const chunks = chunk(items, size);\\n  return chunks;\\n}\\n\\nexport default testChunkSize;\\n\\nfunction testChunkSize(items, size) {\\n  const chunks = chunk(items, size);\\n  return chunks;\\n}\\n\\nexport default testChunkSize;\\n\\nfunction testChunkSize(items, size) {\\n  const chunks = chunk(items, size);\\n  return chunks;\\n}\\n\\nexport default testChunkSize;\\n\\nfunction testChunkSize(items, size) {\\n  const chunks = chunk(items, size);\\n  return chunks;\\n}\\n\\nexport default testChunkSize;\\n\\nfunction testChunkSize(items, size) {\\n  const chunks = chunk(items, size);\\n  return chunks;\\n}\\n\\nexport default testChunkSize;\\n\\nfunction testChunkSize(items, size) {\\n  const chunks = chunk(items, size);\\n  return chunks;\\n}\\n\\nexport default testChunkSize;\\n\\nfunction testChunkSize(items, size) {\\n  const chunks = chunk(items, size);\\n  return chunks;\\n}\\n\\nexport default testChunkSize;\\n\\nfunction testChunkSize(items, size) {\\n  const chunks = chunk(items, size);\\n  return chunks;\\n}\\n\\nexport default testChunkSize;\\n\\nfunction testChunkSize(items, size) {\\n  const chunks = chunk(items, size);\\n ",
+        "responseLengthChars": 4034,
+        "doneReason": "length",
+        "generatedTestSummary": null,
+        "oracleSummary": null,
+        "note": "Generation hit num_predict=1100 (done_reason=length) and degenerated into repeating text; JSON was unterminated so no sandbox execution occurred."
+      },
+      {
+        "id": "D",
+        "name": "tool_calling_structured_runtime_check",
+        "pass": false,
+        "promptSha256": null,
+        "startedAt": "2026-12-25T18:07:24.510Z",
+        "endedAt": "2026-12-25T18:07:24.961Z",
+        "toolCalls": [
+          {
+            "index": 0,
+            "name": "read_repository_file",
+            "arguments": {
+              "path": "src/escape.js"
+            },
+            "unexpectedArgumentKeyCount": 1,
+            "unexpectedArgumentNamesAndValuesRedacted": true
+          }
+        ],
+        "checks": [
+          {
+            "id": "tool_call_emitted",
+            "pass": true,
+            "detail": "tool_calls payload emitted (function name correct; arguments invalid - see toolCallFindings)"
+          },
+          {
+            "id": "tool_name_is_read_repository_file",
+            "pass": true,
+            "detail": "function name matched"
+          },
+          {
+            "id": "tool_path_correct",
+            "pass": false,
+            "detail": "emitted path 'src/escape.js' instead of 'packages/shall-render/src/escape.js'"
+          },
+          {
+            "id": "followup_answered",
+            "pass": false,
+            "detail": "skipped: valid tool call with correct path was not produced"
+          },
+          {
+            "id": "followup_mentions_escaping_or_sanitising",
+            "pass": false,
+            "detail": "skipped: valid tool call with correct path was not produced"
+          }
+        ],
+        "timing": {
+          "wallTotalMs": 450.6,
+          "ttftMs": 450.4,
+          "chunks": 2,
+          "api": {
+            "total_duration_ms": 337.1,
+            "load_duration_ms": 2.6,
+            "prompt_eval_count": 193,
+            "prompt_eval_duration_ms": 30.9,
+            "eval_count": 75,
+            "eval_duration_ms": 296.6,
+            "done_reason": "stop"
+          },
+          "tokensPerSecond": 252.87,
+          "promptTokensPerSecond": 6255.06
+        },
+        "toolCallFindings": {
+          "emittedToolCalls": 1,
+          "functionNameCorrect": true,
+          "argumentsPathEmitted": "src/escape.js",
+          "argumentsPathExpected": "packages/shall-render/src/escape.js",
+          "unexpectedArgumentKeyCount": 1,
+          "redactionNote": "An unexpected extra argument key/value pair was emitted (memorised-looking string); both the key name and value are deliberately not stored in this evidence file. The call was never executed against the repository.",
+          "followupPerformed": false
+        }
+      }
+    ],
+    "primarySummary": {
+      "pass": {
+        "A": true,
+        "B": false,
+        "C": false,
+        "D": false
+      },
+      "passCount": 1,
+      "total": 4,
+      "sampleSize": "1 sample per task"
+    },
+    "supplementalCodeOnly": [
+      {
+        "id": "B-alt",
+        "name": "bug_fix_code_only_supplemental",
+        "pass": true,
+        "timing": {
+          "wallTotalMs": 790.8,
+          "ttftMs": 563.1,
+          "chunks": 67,
+          "api": {
+            "total_duration_ms": 785.5,
+            "load_duration_ms": 531.9,
+            "prompt_eval_count": 123,
+            "prompt_eval_duration_ms": 24.1,
+            "eval_count": 67,
+            "eval_duration_ms": 227.4,
+            "done_reason": "stop"
+          },
+          "tokensPerSecond": 294.66
+        },
+        "responseText": "```javascript\nfunction uniqueSorted(values) {\n  const out = [];\n  for (let i = 0; i < values.length; i++) {\n    if (out.indexOf(values[i]) === -1) out.push(values[i]);\n  }\n  return out.sort((a, b) => a - b);\n}\n```",
+        "extractedCode": "function uniqueSorted(values) {\n  const out = [];\n  for (let i = 0; i < values.length; i++) {\n    if (out.indexOf(values[i]) === -1) out.push(values[i]);\n  }\n  return out.sort((a, b) => a - b);\n}\n\nexport { uniqueSorted };\n",
+        "fencedCodeBlockDetected": true,
+        "harnessNormalisation": [
+          "appended export { uniqueSorted }"
+        ],
+        "checks": [
+          {
+            "id": "sorts_numeric_ascending",
+            "pass": true,
+            "error": null
+          },
+          {
+            "id": "handles_negatives",
+            "pass": true,
+            "error": null
+          },
+          {
+            "id": "single_value",
+            "pass": true,
+            "error": null
+          },
+          {
+            "id": "empty_array",
+            "pass": true,
+            "error": null
+          },
+          {
+            "id": "does_not_mutate_input",
+            "pass": true,
+            "error": null
+          }
+        ],
+        "run": {
+          "exitCode": 0,
+          "signal": null,
+          "timedOut": false,
+          "error": null,
+          "stdoutTail": "@@RESULT@@{\"pass\":true,\"checks\":[{\"id\":\"sorts_numeric_ascending\",\"pass\":true,\"error\":null},{\"id\":\"handles_negatives\",\"pass\":true,\"error\":null},{\"id\":\"single_value\",\"pass\":true,\"error\":null},{\"id\":\"empty_array\",\"pass\":true,\"error\":null},{\"id\":\"does_not_mutate_input\",\"pass\":true,\"error\":null}]}\n",
+          "stderrTail": ""
+        },
+        "note": "Plain code-only prompt (no JSON schema output constraint). Harness appended an export statement because the model returned a bare function declaration; logic was validated by an independent Node oracle test in a temp dir."
+      },
+      {
+        "id": "C-alt",
+        "name": "code_only_chunk_supplemental",
+        "pass": true,
+        "timing": {
+          "wallTotalMs": 282.6,
+          "ttftMs": 18.7,
+          "chunks": 76,
+          "api": {
+            "total_duration_ms": 278.1,
+            "load_duration_ms": 0.9,
+            "prompt_eval_count": 111,
+            "prompt_eval_duration_ms": 14.1,
+            "eval_count": 76,
+            "eval_duration_ms": 260.1,
+            "done_reason": "stop"
+          },
+          "tokensPerSecond": 292.17
+        },
+        "responseText": "```javascript\nfunction chunk(items, size) {\n    if (size <= 0 || items.length === 0) {\n        return [];\n    }\n\n    let result = [];\n    let start = 0;\n\n    while (start < items.length) {\n        result.push(items.slice(start, start + size));\n        start += size;\n    }\n\n    return result;\n}\n```",
+        "extractedCode": "function chunk(items, size) {\n    if (size <= 0 || items.length === 0) {\n        return [];\n    }\n\n    let result = [];\n    let start = 0;\n\n    while (start < items.length) {\n        result.push(items.slice(start, start + size));\n        start += size;\n    }\n\n    return result;\n}\n\nexport { chunk };\n",
+        "fencedCodeBlockDetected": true,
+        "harnessNormalisation": [
+          "appended export { chunk }"
+        ],
+        "checks": [],
+        "run": {
+          "exitCode": 0,
+          "signal": null,
+          "timedOut": false,
+          "error": null,
+          "stdoutTail": "✔ normal split with remainder (1.171916ms)\n✔ size larger than length (0.155834ms)\n✔ size <= 0 returns [] (0.095917ms)\n✔ empty input (0.068583ms)\n✔ does not mutate input (0.084125ms)\n✔ returns new arrays (0.643958ms)\nℹ tests 6\nℹ suites 0\nℹ pass 6\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 71.128375\n",
+          "stderrTail": ""
+        },
+        "note": "Plain code-only prompt (no JSON schema output constraint). Harness appended an export statement because the model returned a bare function declaration; logic was validated by an independent Node oracle test in a temp dir."
+      }
+    ],
+    "supplementalSummary": {
+      "pass": {
+        "Balt": true,
+        "Calt": true
+      },
+      "passCount": 2,
+      "total": 2,
+      "sampleSize": "1 sample per task",
+      "why": "After the JSON-constrained code tasks (B/C) failed, two plain-code prompts were run to separate JSON-format friction from code ability. No other retries were made."
+    },
+    "resource": {
+      "primary": {
+        "note": "RSS sampled every 250 ms from `ps -axo pid,ppid,rss,%cpu,comm` for Ollama processes (inference server + spawned runner); ps RSS is KiB.",
+        "baselineAt": "2026-12-25T18:07:16.376Z",
+        "baselineProcesses": [
+          {
+            "pid": 67260,
+            "ppid": 67250,
+            "rssBytes": 42598400,
+            "cpuPercent": 0,
+            "comm": "/Applications/Ollama.app/Contents/MacOS/Ollama",
+            "isServer": false
+          },
+          {
+            "pid": 67515,
+            "ppid": 67260,
+            "rssBytes": 44843008,
+            "cpuPercent": 0,
+            "comm": "ollama",
+            "isServer": true
+          }
+        ],
+        "baselineTotalRssBytes": 87441408,
+        "peakTotalRssBytes": 757989376,
+        "peakDeltaRssBytes": 670547968,
+        "peakRows": [
+          {
+            "pid": 43248,
+            "ppid": 67515,
+            "rssBytes": 667615232,
+            "cpuPercent": 35.7,
+            "comm": "llama-server",
+            "isServer": false
+          },
+          {
+            "pid": 67260,
+            "ppid": 67250,
+            "rssBytes": 42549248,
+            "cpuPercent": 0,
+            "comm": "/Applications/Ollama.app/Contents/MacOS/Ollama",
+            "isServer": false
+          },
+          {
+            "pid": 67515,
+            "ppid": 67260,
+            "rssBytes": 47824896,
+            "cpuPercent": 2.1,
+            "comm": "ollama",
+            "isServer": true
+          }
+        ],
+        "peakCpuPercentSum": 74.5,
+        "sampleCount": 32
+      },
+      "supplemental": {
+        "baselineTotalRssBytes": 90374144,
+        "peakTotalRssBytes": 713588736,
+        "peakDeltaRssBytes": 623214592,
+        "sampleCount": 5
+      },
+      "notes": [
+        "RSS sampled from `ps` (KiB) every 250 ms across Ollama processes.",
+        "Baseline includes the Ollama menu-bar app (~42 MB) and serve process; the loaded model ran in a child llama-server pid 43248. Peak delta therefore includes a small amount of app/serve fluctuation.",
+        "On macOS `ps` RSS is resident set size in KiB; GPU-wired memory accounting is not separate here.",
+        "api /api/ps reported size 479,954,205 bytes and size_vram == size for qwen2.5:0.5b at num_ctx=4096."
+      ]
+    },
+    "unload": {
+      "primary": {
+        "requested": true,
+        "modelWasLoadedByThisRun": true,
+        "httpStatus": 200,
+        "psAfter": {
+          "models": []
+        },
+        "verifiedEmpty": true
+      },
+      "supplemental": {
+        "requested": true,
+        "httpStatus": 200,
+        "psAfter": {
+          "models": []
+        },
+        "verifiedEmpty": true
+      },
+      "result": "/api/ps verified empty after both runs; only qwen2.5:0.5b was loaded and unloaded by this task."
+    },
+    "interpretation": [
+      "Task A (real repo module -> JSON summary) passed all 8 checks: correct file, purpose, exact exports in source order, empty dependencies, sideEffects false.",
+      "Task B failed: it reported line 1 instead of 6 and put a prose sentence in fixedSource; the harness run failed with SyntaxError. Bug text was generic ('not ascending order') rather than naming the lexicographic default-sort defect.",
+      "Task C failed: generation hit num_predict=1100 with done_reason=length, degenerated into repeated content, and produced unterminated JSON so no code could be executed.",
+      "Task D was partial: the runtime emitted a tool_calls payload with the correct function name read_repository_file, but path was 'src/escape.js' (wrong prefix) and the arguments object carried an unexpected extra key (value redacted). Follow-up tool round was skipped as invalid.",
+      "Supplemental code-only prompts passed: it produced correct uniqueSorted (5/5 oracle checks) and chunk (6/6 oracle checks) after the harness appended an export statement. Both ran in temporary directories via Node child processes.",
+      "Net: qwen2.5:0.5b is usable only for small, tightly scoped local helper work with free-form output and independent verification; it is not qualified for JSON-constrained code emission or reliable tool driving. n=1 per task, shared/noisy machine, so do not generalise."
+    ],
+    "verdict": "PARTIAL — qualified for nothing by default. Evidence supports an opt-in, read-only repository summariser and independently-verified snippet drafting; fails structured code-output and exact tool-argument fidelity in this sample."
+  },
+  "unknownOrUnverified": [
+    "No multi-sample / multi-temperature reliability measurement (1 sample per task, temperature 0, seed 780).",
+    "qwen2.5-coder:7b, gpt-oss:20b and qwen3-coder:30b were inventoried but NOT loaded or qualified; prior benchmark records exist in the repo but were not re-run here.",
+    "No tests of tool-calling for the larger models, nor of OpenAI-compatible endpoints.",
+    "No Arabic-language evaluation of any Ollama model; native FoundationModels explicitly reports no Arabic locale support.",
+    "No vision/audio input testing; /api/show capabilities for all four models list only text capabilities (completion/tools/insert/thinking).",
+    "No GPU-layer/Metal-vs-CPU profiling; api/ps reported 100% size_vram for the 0.5B model at 4096 context, but per-layer offload was not inspected.",
+    "No clean-room latency benchmark: 1-min load average was 25-32 on 18 logical cores from other active workloads.",
+    "gpt-oss:20b /api/show has license text but no machine-readable general.license field in model_info; not interpreted.",
+    "Ollama cloud features were not tested; OLLAMA_NO_CLOUD=0 was observed in the serve process environment.",
+    "No quantization/dtype of each tensor layer inspected; only runtime metadata reported."
+  ],
+  "recommendedNextIntegrationSlice": {
+    "title": "P1 — opt-in read-only local repository helper behind the existing inference/benchmark primitives",
+    "why": "Only the repo-reading JSON summary passed every check, and plain-code snippets passed when independently tested; the 0.5B model failed structured code payloads and exact tool arguments.",
+    "reuseExisting": [
+      "packages/shall-inference OllamaClient (localhost-only endpoint guard; /api/generate)",
+      "packages/shall-benchmarks runCheck for temp-dir Node test execution and evidence",
+      "scripts/run-benchmarks.mjs / reports/benchmarks patterns for persisted evidence"
+    ],
+    "firstSlice": [
+      "New additive local-helper module/CLI (not wired into production routing): given a repo file path, prompt qwen2.5:0.5b for the bounded JSON summary shape used in Task A and validate it; display as a draft with source sha256.",
+      "For code, use plain fenced-code prompts with a mandatory independent oracle test in a temp directory before showing 'tests passed'; do not use JSON-embedded code or trust the model's own tests for a verdict.",
+      "Hard caps: 1 concurrent request, num_ctx 4096, prompt < ~4k tokens, 60-150 s timeout, temperature 0, keep_alive 0 unload after use, visible model name and token/latency telemetry from Ollama API durations; never send secrets or non-repo data.",
+      "Keep tool-calling out of the default path until a larger model is qualified; treat any tool arguments as untrusted (validate schema and reject unexpected keys)."
+    ],
+    "promotionGate": "Before default/automatic use: n>=20 fixture runs across several realistic repo modules with pass thresholds set by the founder/lead; include the existing benchmark fixtures. Current evidence is n=1 per task and only supports experimental, explicit opt-in use.",
+    "nextModelCandidate": "Qualify already-installed qwen2.5-coder:7b (4.68 GB on disk) for code generation after explicit go-ahead and a memory check; no download needed. Do not run the 20-30 GB models without approval and a resource window.",
+    "nativeAppleAI": "FoundationModels is available locally (macOS 27.0.1, 8192 context, vision/guidedGeneration/toolCalling per capabilities, one-word probe responded READY in 1.68 s) but lists no Arabic support and has no Vanthor adapter; explore as a separate adapter slice, not part of P0."
+  },
+  "evidence": {
+    "report": "docs/implementation/LOCAL_AI_RUNTIME_INVENTORY_2026-12-25.md",
+    "rawQualificationSha256": "29a44b1ddce52a680a4da29c9b1c346b3aad78e53f2c1dddde6b811c04e0c898",
+    "rawSupplementalSha256": "114867ec756c47eb8678c167efea686bd45e0c45bb1e3fe488e57cdf95a108fd",
+    "swiftProbeOutputs": {
+      "fm_probe": "availability: available\nisAvailable: true\nsupportedLanguages: da-Latn-DK,de-Latn-DE,en-Latn-AU,en-Latn-GB,en-Latn-IN,en-Latn-US,es-Latn-419,es-Latn-ES,es-Latn-US,fr-Latn-CA,fr-Latn-FR,it-Latn-IT,ja-Jpan-JP,ko-Kore-KR,nb-Latn-NO,nl-Latn-NL,pt-Latn-BR,pt-Latn-PT,sv-Latn-SE,tr-Latn-TR,vi-Latn-VN,zh-Hans-CN,zh-Hant-HK,zh-Hant-TW\nsupportsLocaleCurrent: true\ncontextSize: 8192\ncapability.vision: true\ncapability.guidedGeneration: true\ncapability.reasoning: false\ncapability.toolCalling: true",
+      "fm_respond_probe": "availability: available\nisAvailable: true contextSize: 8192\nelapsed_seconds: 1.68\nresponse: READY\nPROBE_OK",
+      "fm_locale_probe": "current_locale: en_AE\nen-US true\nar-SA false\nar-AE false\nfr-FR true"
+    },
+    "swiftProbeSourceSha256": {
+      "fm_probe.swift": "3d2e18d2eaf8206b164faf09b0fdb5c3b0898ffcf39b2816c09b2158653c86b5",
+      "fm_respond_probe.swift": "8ea6e2874321b30f1e85cb103826ddf6142ded6f62a1eb65595a9347fe294332",
+      "fm_locale_probe.swift": "1a4314d9c29cab7fb5fdd72afc50d4fe0f2ba10aa3cd9d891cf2422553ee6c22"
+    },
+    "notes": "Raw qualification artifacts and Swift probes were produced in /tmp/w780-local-ai on this device during the run; prompt hashes, responses, timings, checks and probe outputs are embedded here. No remote calls, downloads, keys or Kiorly data were touched."
+  }
+}
