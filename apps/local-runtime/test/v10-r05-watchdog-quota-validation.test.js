@@ -1069,9 +1069,9 @@ test('evidence JSON: fingerprints, scope, claims, and the w417 app.js provenance
   assert.equal(appRefreshW617.before.bytes, 1001927);
   assert.equal(appRefreshW617.before.sha256,
     'b364e7870e70419e47bdcced0e05e4d54b342349a8bead37eaf83fee4faac185');
-  assert.equal(appRefreshW617.after.bytes, 1010998);
+  assert.equal(appRefreshW617.after.bytes, 1011233);
   assert.equal(appRefreshW617.after.sha256,
-    '6356f2829ecca8ff9d4acabee31f244adec32b2b8aaefc8b1f5fe73e97d3bd3f');
+    'a881d4881e2cdb999de38b42d68b08053bbaa1ebb2fa09597b929ed720d06296');
   const testRefreshW482 = refreshW482.changedFingerprints.find((entry) => entry.path === W417_TEST_FILE);
   assert.equal(testRefreshW482.before.bytes, testRefreshW471.after.bytes);
   assert.equal(testRefreshW482.before.sha256, testRefreshW471.after.sha256);

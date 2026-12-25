@@ -714,8 +714,8 @@
     },
     {
       "path": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
-      "bytes": 82641,
-      "sha256": "bbbdfd30ecac1c3d495fd606c1f0fb57090a5d6a9e4c6a41f750fe3bb103c45a"
+      "bytes": 83519,
+      "sha256": "1b67343b9136c73001fcebb272c18b0d5218515577b34971d57ce5eaf077e3cd"
     },
     {
       "path": "apps/local-runtime/test/v7-e3-fixes.test.js",
@@ -1353,8 +1353,8 @@
           "sha256": "4c5e9fd446c582af64ebd9473eb6c36e04f48c29b13f33d540c4bc5bbe577896"
         },
         "after": {
-          "bytes": 82641,
-          "sha256": "bbbdfd30ecac1c3d495fd606c1f0fb57090a5d6a9e4c6a41f750fe3bb103c45a"
+          "bytes": 83519,
+          "sha256": "1b67343b9136c73001fcebb272c18b0d5218515577b34971d57ce5eaf077e3cd"
         }
       },
       {
@@ -1527,6 +1527,18 @@
       "worktree": ".worktrees/worker-678-current-pins",
       "baseCommit": "e23b11393ce750f1037d96120003ffc1354f2657",
       "reason": "Re-pinned the current W617 refresh block in place after w731 reliability diagnostics made same-line app.js edits (16374 lines unchanged, 1010714→1010998 bytes, adb170e1→6356f282) and cascaded through R05 tests/evidence; earlier blocks and sealed digests/counts/fail verdicts unchanged.",
+      "changedPaths": [
+        "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+        "after:reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json"
+      ]
+    },
+    "reconciledByW678B3AutoTeam": {
+      "by": "w678-current-pins-b3-autoteam",
+      "task": "CURRENT-PINS-UX",
+      "branch": "swarm/current-validation-pins-ux",
+      "worktree": ".worktrees/worker-678-current-pins",
+      "baseCommit": "4821b4fbc428f0c24a0b9fc1a92ebf763dd28164",
+      "reason": "Re-pinned the current W617 refresh block in place after w732 B3 Auto Team explain made same-line app.js edits (16374 lines unchanged, 1010998→1011233 bytes, 6356f282→a881d488) and cascaded through R05 tests/evidence; earlier blocks and sealed digests/counts/fail verdicts unchanged.",
       "changedPaths": [
         "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
         "after:reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json"

@@ -1002,3 +1002,41 @@ regenerated once after this doc commit.
 | local pipeline + workflow + ledger + r01 | 59 tests · 58 pass · 0 fail · 1 skip (after R01 refresh) |
 
 No residual failures. No push.
+
+## 27. w732 B3 Auto Team explain app.js byte/sha pin refresh at 4821b4fb
+
+Head 4821b4fb = main b3b64323 + w732 B3 read-only Auto Team plan eligibility explanation (new
+autoTeamExplain.js, same-line app.js edits). app.js line count stays **16,374 lines**; bytes/sha
+move:
+- **app.js -> 16,374 lines / 1,011,233 bytes / `a881d4881e2cdb999de38b42d68b08053bbaa1ebb2fa09597b929ed720d06296`**
+  (was 16,374 / 1,010,998 / 6356f282…)
+- v3-client 33,954 / 2,881,098 / 0c1c2b89…, Help 622,215 / cf0573be… semantic 4a83f0ee…,
+  H08 unchanged. New v10-b3-autoteam-explain test passes 9/9.
+
+Refresh: app bytes 1010998→1011233 and sha 6356f282→a881d488 across the 6 tests pinning them
+(lines/budgets 16374/16375 unchanged). R05 w417/w434/w436/w480/w560/w570/w573 fingerprints and
+changed afters re-pinned (`reconciledByW678B3AutoTeam`); HISTORICAL_PINS updated (w417 1b67343b…,
+w436 b4b00e33…, w560 ade08c55…, w434 quota b1cd4cf6…). Ledger accuracy audit
+`inputPinRefreshW678B3AutoTeam` (3/11 inputs) + validation chain extended beyond
+W678B4Reliability; newFilesSha256 updated. build-observation underTest appJsSha256/appJsBytes/
+appJsLines 16374/w549TestSha256/thisValidationTestSha256 and graph evidence app digest refreshed
+with `reconciledByW678B3AutoTeam`; v146 domHooks.appJs → 16374 / 1011233 / a881d488. R01
+regenerated once after this doc commit.
+
+### Verification at 4821b4fb + pins (targeted, keychain-free)
+
+| Check | Result |
+|---|---:|
+| Broad `*validation*.test.js` | 638 tests · 615 pass · 0 fail · 23 skip |
+| `*independent*` + `*audit*` | 380 tests · 374 pass · 0 fail · 6 skip |
+| Help + H08 | 143 tests · 135 pass · 0 fail · 8 skip |
+| QA01 | 91 tests · 91 pass · 0 fail |
+| UX | 96 tests · 91 pass · 0 fail · 5 skip |
+| R05 | 108 tests · 105 pass · 0 fail · 3 skip |
+| R02 | 216 tests · 201 pass · 0 fail · 15 skip |
+| R03 | 34 tests · 34 pass · 0 fail |
+| pwr/stop-control/p012/a1-06 group | 204 tests · 187 pass · 0 fail · 17 skip |
+| new v10-b3-autoteam-explain test | 9 tests · 9 pass · 0 fail |
+| local pipeline + workflow + ledger + r01 | 59 tests · 58 pass · 0 fail · 1 skip (after R01 refresh) |
+
+No residual failures. No push.
