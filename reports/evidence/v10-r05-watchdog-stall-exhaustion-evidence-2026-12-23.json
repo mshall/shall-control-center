@@ -499,13 +499,13 @@
     },
     {
       "path": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
-      "bytes": 79981,
-      "sha256": "88adef2cb01419951eb263a013be96422a827afc3cc94fba679ef0f2e5817d7f"
+      "bytes": 80862,
+      "sha256": "2b8b778dfb50fa8ec8c0c917c4c233e673e206ab2710be8aff2dc7f9fd40361a"
     },
     {
       "path": "reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json",
-      "bytes": 74549,
-      "sha256": "609f694c252b4343b7499ac64a42c85503703a6dea3282c16ee1e06db88bfb30"
+      "bytes": 75344,
+      "sha256": "62359f83924aeb2af6099348d966ea0d79447709c78305a517049b1b924cb750"
     }
   ],
   "verification": {
@@ -607,8 +607,8 @@
           "sha256": "4c5e9fd446c582af64ebd9473eb6c36e04f48c29b13f33d540c4bc5bbe577896"
         },
         "after": {
-          "bytes": 79981,
-          "sha256": "88adef2cb01419951eb263a013be96422a827afc3cc94fba679ef0f2e5817d7f"
+          "bytes": 80862,
+          "sha256": "2b8b778dfb50fa8ec8c0c917c4c233e673e206ab2710be8aff2dc7f9fd40361a"
         }
       },
       {
@@ -618,8 +618,8 @@
           "sha256": "36037ff7ca8df63798513e149415192a055f692f7662ccff57f1088e4384ce91"
         },
         "after": {
-          "bytes": 74549,
-          "sha256": "609f694c252b4343b7499ac64a42c85503703a6dea3282c16ee1e06db88bfb30"
+          "bytes": 75344,
+          "sha256": "62359f83924aeb2af6099348d966ea0d79447709c78305a517049b1b924cb750"
         }
       }
     ],
@@ -769,6 +769,20 @@
       "worktree": ".worktrees/worker-678-current-pins",
       "baseCommit": "feb19a84fcc5ac0f04e024270fdb3d118ff9732c",
       "reason": "Re-pinned the current W617 refresh block in place after w728 provider updates plan endpoint added +1 app.js line (16371→16372 lines, 1010062→1010177 bytes, a2777ee7→a54f6ce8) and cascaded through R05 tests/evidence; earlier blocks and sealed digests/counts/fail verdicts unchanged.",
+      "changedPaths": [
+        "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+        "reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json",
+        "after:reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+        "after:reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json"
+      ]
+    },
+    "reconciledByW678B1Schedule": {
+      "by": "w678-current-pins-b1-schedule",
+      "task": "CURRENT-PINS-UX",
+      "branch": "swarm/current-validation-pins-ux",
+      "worktree": ".worktrees/worker-678-current-pins",
+      "baseCommit": "7e1d02bd9260a9ae3c176d8df34080e0975ad10c",
+      "reason": "Re-pinned the current W617 refresh block in place after w729 B1 schedule delivery projection added +2 app.js lines (16372→16374 lines, 1010177→1010622 bytes, a54f6ce8→af7a80b7) and cascaded through R05 tests/evidence; earlier blocks and sealed digests/counts/fail verdicts unchanged.",
       "changedPaths": [
         "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
         "reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json",

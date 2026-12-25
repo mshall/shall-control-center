@@ -107,9 +107,9 @@
       "lines": 33229
     },
     "appJs": {
-      "sha256": "a54f6ce8a5d8f4a7e66d3bb7c3d93f3ee2884251aef1e449ace21dd31f447d07",
-      "bytes": 1010177,
-      "lines": 16372
+      "sha256": "af7a80b79c30f8679dc3d506b2a88db2e581e6ac4fc5329dc7bd4b77f7b7530a",
+      "bytes": 1010622,
+      "lines": 16374
     },
     "appJsUnchanged": true,
     "note": "Read-only owner GET /api/v1/v7/power-recovery/readiness route and Remote Control → Device Power & Recovery panel exist; GET on open, explicit Refresh, and current-view reload (project/workspace or route change, same-view re-entry), with no polling timer; facts server-injected only; absent input leaves all checks untested; no wake/power/lock/sleep/restart/shutdown action and no probe or real device/battery/relay/Intel execution."
@@ -343,5 +343,13 @@
     "worktree": ".worktrees/worker-678-current-pins",
     "baseCommit": "feb19a84fcc5ac0f04e024270fdb3d118ff9732c",
     "reason": "Re-pinned only domHooks.appJs after w728 provider updates plan endpoint added one app.js line (16372 lines / 1010177 bytes / a54f6ce8). Help source identity, H08 counts, review state, findings and verdict unchanged."
+  },
+  "reconcileW678B1Schedule": {
+    "by": "w678-current-pins-b1-schedule",
+    "task": "CURRENT-PINS-UX",
+    "branch": "swarm/current-validation-pins-ux",
+    "worktree": ".worktrees/worker-678-current-pins",
+    "baseCommit": "7e1d02bd9260a9ae3c176d8df34080e0975ad10c",
+    "reason": "Re-pinned only domHooks.appJs after w729 B1 schedule delivery projection added two app.js lines (16374 lines / 1010622 bytes / af7a80b7). Help source identity, H08 counts, review state, findings and verdict unchanged."
   }
 }

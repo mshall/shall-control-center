@@ -131,7 +131,7 @@ const DOCUMENTED_DIGEST_PREFIXES = {
   '1d14cca5': 'v3-client digest after w548 (historical)',
   '42308fa9': 'v3-client sha256 after w617 (33562 lines / 2,755,499 B; historical)',
   '488b5374': 'w570 strict unified plan digest',
-  '4aa56885': 'app.js sha256 after w617 (16372 lines / 1,003,465 B; historical)',
+  '4aa56885': 'app.js sha256 after w617 (16374 lines / 1,003,465 B; historical)',
   '4c07f7c6': 'w417 report digest',
   '4c8b64e0': 'w417 plan digest',
   '5c014b49': 'Help source v1.4.3 semantic digest (historical)',
@@ -144,7 +144,7 @@ const DOCUMENTED_DIGEST_PREFIXES = {
   '9b41938a': 'Help source v1.4.2 semantic digest (historical)',
   'aab487ec': 'Help source v1.4.3 sha256 (544947 B; historical)',
   'b47bf338': 'Help source v1.4.2 sha256 (510770 B; historical)',
-  'bcfa2169': 'app.js sha256 after w627 (16372 lines / 1,003,917 B)',
+  'bcfa2169': 'app.js sha256 after w627 (16374 lines / 1,003,917 B)',
   'c4a50834': 'Help source v1.4.4 sha256 (601828 B)',
   'e3c25ebe': 'w500 inventory doc digest',
   'f765243e': 'w570 strict unified report digest',
@@ -930,6 +930,10 @@ test('negative controls: count flips, post-base ancestry, missing artifacts, mis
   assert.ok(refreshB2Updates, 'W678B2UpdatesPlan input-pin refresh block present');
   assert.equal(refreshB2Updates.changedInputs.length, 3);
   assert.equal(refreshB2Updates.unchangedInputCount, 8);
+  const refreshB1Schedule = audit.inputPinRefreshW678B1Schedule;
+  assert.ok(refreshB1Schedule, 'W678B1Schedule input-pin refresh block present');
+  assert.equal(refreshB1Schedule.changedInputs.length, 3);
+  assert.equal(refreshB1Schedule.unchangedInputCount, 8);
   for (const change of refresh.changedInputs) {
     // W678Final re-pinned the three R05 evidence inputs after the W632
     // snapshot: W632.after stays recorded as history and the W678Final block
@@ -1021,12 +1025,25 @@ test('negative controls: count flips, post-base ancestry, missing artifacts, mis
     assert.equal(change.before.bytes, prior.after.bytes);
   }
   for (const change of refreshB2Updates.changedInputs) {
-    assert.equal(pins.get(change.path).bytes, change.after.bytes);
-    assert.equal(pins.get(change.path).sha256, change.after.sha256);
+    // W678B1Schedule re-pinned the three R05 evidence inputs after w729 added
+    // two app.js lines; W678B2UpdatesPlan.after stays recorded as history.
+    const supersededByB1 = refreshB1Schedule.changedInputs.find((c) => c.path === change.path);
+    assert.equal(change.after.bytes, supersededByB1 ? supersededByB1.before.bytes : pins.get(change.path).bytes);
+    assert.equal(change.after.sha256, supersededByB1 ? supersededByB1.before.sha256 : pins.get(change.path).sha256);
     assert.notEqual(change.after.sha256, change.before.sha256, `${change.path}: digest changed`);
     assert.notEqual(change.after.bytes, change.before.bytes, `${change.path}: byte length changed`);
     const prior = refreshB2.changedInputs.find((c) => c.path === change.path);
     assert.ok(prior, `${change.path}: W678B2UpdatesPlan path must follow the W678B2Routing pin`);
+    assert.equal(change.before.sha256, prior.after.sha256);
+    assert.equal(change.before.bytes, prior.after.bytes);
+  }
+  for (const change of refreshB1Schedule.changedInputs) {
+    assert.equal(pins.get(change.path).bytes, change.after.bytes);
+    assert.equal(pins.get(change.path).sha256, change.after.sha256);
+    assert.notEqual(change.after.sha256, change.before.sha256, `${change.path}: digest changed`);
+    assert.notEqual(change.after.bytes, change.before.bytes, `${change.path}: byte length changed`);
+    const prior = refreshB2Updates.changedInputs.find((c) => c.path === change.path);
+    assert.ok(prior, `${change.path}: W678B1Schedule path must follow the W678B2UpdatesPlan pin`);
     assert.equal(change.before.sha256, prior.after.sha256);
     assert.equal(change.before.bytes, prior.after.bytes);
   }
