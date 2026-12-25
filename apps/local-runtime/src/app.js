@@ -854,6 +854,11 @@ export function createApp({
   // only (option or SHALL_V7_LOCAL_CI_MERGE_GATE_MODE=compat). A governed
   // integration requires an owner PUT policy + exact-bound evidence.
   v7LocalCIMergeGateMode = undefined,
+  // W805 — trusted SERVER-SIDE provider for the integration-queue merge train
+  // runtime route (`POST /api/v1/v7/local-ci/merge-train/run`). Tests inject a
+  // deterministic provider here; request data can never supply or override it.
+  // Absent => the route fails closed with the exact missing producer list.
+  v7MergeTrainProvider = null,
   // P0-GLOBAL-SWARM-ADMISSION (W794): governed DEFAULT (8 incl Lead, 1 Lead-reserved seat); compat = legacy-tests-only opt-out (SHALL_V7_GLOBAL_SWARM_ADMISSION_MODE=compat).
   globalSwarmAdmissionMode = undefined,
   globalSwarmAdmissionOptions = null,
@@ -7296,6 +7301,8 @@ export function createApp({
     resolveWorkspace: v7LcResolveIntegrationWorkspace,
     requireApproval: v7RequireIntegrationApproval === true,
     ...(typeof v7IntegrationRunCommand === 'function' ? { runCommand: v7IntegrationRunCommand } : {}),
+    // W805 — trusted merge-train provider (server option only; never request data).
+    mergeTrainProvider: v7MergeTrainProvider,
   });
 
   // =========================================================================
@@ -10134,6 +10141,48 @@ export function createApp({
     store: v7LocalCIEvidenceStore, provider: v7LocalCIGateProvider,
     isInstanceOwner: authIsInstanceOwner, ownerUserId: bootstrap.owner.id,
     authGateEnabled: () => authRouteGateEnabled,
+  });
+
+  // =========================================================================
+  // W805 — owner-only integration-queue merge train runtime route.
+  // Same central auth branch as the rest of `/api/v1/v7/local-ci/`: signed-out
+  // 401 at the session gate, signed-in non-owner 403. The actor is always the
+  // verified session principal. The body is strictly bounded to the local
+  // target + the CURRENT queue writer lease; policy, evidence, reviews,
+  // authorization, commands and runner are server-side provider inputs only.
+  // =========================================================================
+  const V7_MERGE_TRAIN_BODY_MAX_BYTES = 16 * 1024;
+  const v7MergeTrainReadBody = async (c) => {
+    const declared = Number(c.req.header('content-length'));
+    if (Number.isFinite(declared) && declared > V7_MERGE_TRAIN_BODY_MAX_BYTES) {
+      return { error: true, status: 413, code: 'local_ci/body_too_large', message: 'the request body exceeds the merge-train limit' };
+    }
+    const raw = await c.req.text().catch(() => '');
+    if (Buffer.byteLength(raw, 'utf8') > V7_MERGE_TRAIN_BODY_MAX_BYTES) {
+      return { error: true, status: 413, code: 'local_ci/body_too_large', message: 'the request body exceeds the merge-train limit' };
+    }
+    if (!raw.trim()) return { error: true, status: 400, code: 'merge_train/invalid_body', message: 'a JSON object body is required' };
+    let parsed;
+    try { parsed = JSON.parse(raw); }
+    catch { return { error: true, status: 400, code: 'merge_train/invalid_json', message: 'the request body is not valid JSON' }; }
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return { error: true, status: 400, code: 'merge_train/invalid_body', message: 'a JSON object body is required' };
+    }
+    return { body: parsed };
+  };
+  app.post('/api/v1/v7/local-ci/merge-train/run', async (c) => {
+    const actor = v7LcActor(c);
+    if (!actor) return c.json({ error: 'instance owner required', code: 'authz/route-not-wired' }, 403);
+    const parsed = await v7MergeTrainReadBody(c);
+    if (parsed.error) return c.json({ error: parsed.message, code: parsed.code }, parsed.status);
+    try { return c.json(await v7Integration.runLocalMergeTrain(parsed.body, { actor })); }
+    catch (error) { return v7IntError(c, error); }
+  });
+  app.get('/api/v1/v7/local-ci/merge-train/status', (c) => {
+    const actor = v7LcActor(c);
+    if (!actor) return c.json({ error: 'instance owner required', code: 'authz/route-not-wired' }, 403);
+    try { return c.json(v7Integration.mergeTrainStatus({ actor })); }
+    catch (error) { return v7IntError(c, error); }
   });
 
   // P0-GLOBAL-SWARM-ADMISSION (W794) — owner-only status + revoke routes (token-free responses).

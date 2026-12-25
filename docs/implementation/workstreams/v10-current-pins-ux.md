@@ -1913,3 +1913,50 @@ errors/expired. Policy tests bounded BG-517 batch and added BG-518..BG-521 block
 | legacy-brand guard | exit 0 · 4,095 findings all allowlisted · 521 entries |
 
 No residual failures. R01 regenerated once from this candidate. No push.
+
+## 49. Round 232 head f669645f — w805 merge-train runtime wiring, app.js 16,459, routing baseline 850
+
+Round 232 head f669645f = 5251b976 ancestry + gated third Device B commit 64764fbf
+(contextCompressionPlanner new module/tests), w806/w807 evidence and w805 merge-train runtime
+wiring (lifecycleIntegration.js +542 lines, owner-only run/status routes; provider route is
+fail-closed by default so no UI change). Actual pins:
+- **app.js -> 16,459 lines / 1,021,865 bytes / `2518abc46a3c1f1215150d8c4ec9bfc534a828a6d4d21ad74190a40e592ce5ac`**
+  (was 16,410 / 1,018,745 / fe0c86ea…)
+- v3-client 35,363 / 2,973,343 / bcb37fbc…; v3-style 2,481 / 203,802 / 5b331da7…; Help
+  624,421 / 0258c2a9… semantic d6a55877…; shell 199,742 / c6846d53… unchanged.
+
+Refresh: app line pins 16410→16459 and tight gates 16411→16460 in 36 tests; app bytes/sha
+refreshed; w801 extraction test net delta updated to 39 (APP_LINES_BEFORE stays 16498,
+APP_LINES_AFTER 16459). Its effective route-table baseline updated for the two w805 owner routes:
+app direct static registrations 793→795, effective 848→850, order digest
+29fcccf9…→278bad798014904937c9e02510a614220441045045c445624eaaa74f62688234, sorted-set digest
+b6c4d39b…→085e39db8b51f6babffa314fa9ddf39d084730d2813e1b3a07cafb0f1d1d6d68, byMethod
+get 369 / post 438 / patch 25 / delete 13 / put 5. R05 w417/w434/w436/w480/w560/w570/w573 +
+HISTORICAL_PINS via `reconciledByW678Round232`; ledger `inputPinRefreshW678Round232` chain
+extended; build-observation appJsBytes 1021865/appJsLines 16459 + w549/this test sha, graph
+digest, v146 domHooks.appJs and w683 doc line pin →16459 refreshed. No product source edit.
+
+Allowlist: entry guard had exactly **2** unallowed findings, both host repository paths in
+`device-b-git-gate-2026-12-25-r232/arm64/host-facts.json` and `.../r232/integration-result.json`.
+Added reviewed exact-path **BG-522..BG-523** (historical-evidence). Guard now exit 0: 4,097
+findings / 4,097 allowlisted / 0 unallowed / 523 entries / 0 unused/errors/expired. Policy tests
+bounded BG-518..521 and added BG-522..523 block assertions.
+
+### Verification at f669645f + pins (targeted, keychain-free)
+
+| Check | Result |
+|---|---:|
+| Broad `*validation*.test.js` | 638 tests · 615 pass · 0 fail · 23 skip |
+| `*independent*` + `*audit*` | 380 tests · 374 pass · 0 fail · 6 skip |
+| Help + H08 + H03 | 170 tests · 162 pass · 0 fail · 8 skip |
+| round-232 changed tests (3 files) | 63 tests · 63 pass · 0 fail |
+| all 38 modified/affected tests | 377 tests · 377 pass · 0 fail |
+| `v7-p002-queue-goals-extraction` (strict <16500 gate) | 6 tests · 6 pass |
+| UX | 96 tests · 91 pass · 0 fail · 5 skip |
+| R02 | 216 tests · 201 pass · 0 fail · 15 skip |
+| R03 | 34 tests · 34 pass · 0 fail |
+| pwr/stop-control/p012/a1-06 group | 204 tests · 187 pass · 0 fail · 17 skip |
+| allowlist policy tests | 28 tests · 28 pass |
+| legacy-brand guard | exit 0 · 4,097 findings all allowlisted · 523 entries |
+
+No residual failures. R01 regenerated once from this candidate. No push.

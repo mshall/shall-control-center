@@ -1,0 +1,71 @@
+{
+  "schema": "shall.localCI.mergeGateDecision.v1",
+  "version": 1,
+  "decision": "pass",
+  "allowed": true,
+  "code": "local_ci_merge_gate/passed",
+  "candidateId": "cand-device-b-context-compression-planner-64764fbf",
+  "evaluatedAt": "2026-12-25T21:58:00.000Z",
+  "findings": [],
+  "findingCodes": [],
+  "policyDigest": "sha256:62c8a1a5550c78bda50ef49493aa97c2b414d183e3e86381bc6e204a02fc58a8",
+  "candidateDigest": "sha256:751a1bb236d3b4ea752563d6e70a6a464faa67a09de051221c497a5592a6972a",
+  "evidenceDigest": "sha256:5257b7f54aed375f1a1e0b28fa56b65760b91953120dcacd4fd55ccf598911c3",
+  "acceptedEvidenceIds": [
+    "ev-64764fbf-arm64-m5-controller",
+    "ev-64764fbf-x86_64-vanthor-intel-worker"
+  ],
+  "coverage": {
+    "arm64": {
+      "evidence": 1,
+      "tests": {
+        "context-compression-planner-unit": true
+      },
+      "security": {
+        "secret-scan": true,
+        "syntax-check": true
+      },
+      "architecture": {
+        "native-architecture-confirmed": true
+      }
+    },
+    "x86_64": {
+      "evidence": 1,
+      "tests": {
+        "context-compression-planner-unit": true
+      },
+      "security": {
+        "secret-scan": true,
+        "syntax-check": true
+      },
+      "architecture": {
+        "native-architecture-confirmed": true
+      }
+    }
+  },
+  "binding": {
+    "repoId": "sha256:84b3d7ef8198fc0d71c33d492916ac58f60c289a401942dee8dd3acb48e04ae0",
+    "branch": "swarm/device-b-context-compression-planner",
+    "candidateId": "cand-device-b-context-compression-planner-64764fbf",
+    "mergeTrainId": null,
+    "commitSha": "64764fbf985be414ace8bca89c9eb3f53888295a",
+    "treeHash": "e7369f0a8b021305474ffcec9d256e7a2fb1bc24",
+    "baseSha": "bb5af912798225b39a50c0f2a54aebc153eff105",
+    "targetTipSha": "bb5af912798225b39a50c0f2a54aebc153eff105",
+    "configDigest": "sha256:acd2c0f744affbe8344562438ca5327075e521bf0ac4814d17ebb726806eb20a",
+    "lockfileDigest": "sha256:c268710d3ba8b193875bf9fe215fbca90dfae180e52898c8628da1a6751a4466",
+    "runtimeDigest": "sha256:13b26721bb947fa8ba2f97d96a04ae0432a21e78b6c884b6316f8e217e938256",
+    "toolchainDigest": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+    "policyDigest": "sha256:62c8a1a5550c78bda50ef49493aa97c2b414d183e3e86381bc6e204a02fc58a8",
+    "evidenceDigest": "sha256:5257b7f54aed375f1a1e0b28fa56b65760b91953120dcacd4fd55ccf598911c3",
+    "suites": [
+      "device-b-context-planner-arm64-w807",
+      "device-b-context-planner-x86_64"
+    ],
+    "architectures": [
+      "arm64",
+      "x86_64"
+    ]
+  },
+  "bindingDigest": "sha256:cafc0b12d0a6527d420cdc49786f8ffe84fd9af3b0c95f1746790fa56bbbf743"
+}

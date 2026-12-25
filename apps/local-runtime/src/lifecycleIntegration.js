@@ -57,6 +57,10 @@ import {
 } from './localCIEvidenceStore.js';
 import { localCISha256 } from '../../../packages/shall-product/src/localCIEvidenceGate.js';
 import { deriveLocalCIRepoId } from './localCIMergeGateIntegrator.js';
+import {
+  runIntegrationQueueMergeTrain,
+  assertQueueWriterAuthority,
+} from './integrationQueueMergeTrainAdapter.js';
 
 export const V7_INTEGRATION_STATE_SCHEMA = 'shall.v7Lifecycle.integration.state.v1';
 export const V7_INTEGRATION_STATE_VERSION = 1;
@@ -148,6 +152,12 @@ export function createV7LifecycleIntegration({
   localCIMergeGateMode = undefined,
   localCIGateProvider: injectedLocalCIGateProvider = null,
   localCIEvidenceStore = null,
+  // W805 — trusted SERVER-SIDE provider for the integration-queue merge train
+  // runtime path. It is supplied by createApp (tests inject a deterministic
+  // provider); request data can never populate or override any part of it.
+  // Absent/incomplete => runLocalMergeTrain fails closed and reports the exact
+  // missing producer. See runLocalMergeTrain below for the contract.
+  mergeTrainProvider = null,
 } = {}) {
   if (!db || typeof db.prepare !== 'function') {
     throw new LifecycleIntegrationError('integration/invalid-db', 'createV7LifecycleIntegration requires the canonical SQLite store', 500);
@@ -1754,6 +1764,537 @@ export function createV7LifecycleIntegration({
     return { ...buildStatus(runId, freshRun, loadDoc()), candidate: result.candidate, rejected: result.rejected };
   };
 
+  // ---- W805 integration-queue merge train runtime wiring --------------------
+  // `runLocalMergeTrain` is the lifecycle owner hook the w802 adapter asks for.
+  // It loads the PERSISTED queue snapshot, runs the real merge train through
+  // `runIntegrationQueueMergeTrain` (real git + real w781 gate + the current
+  // queue writer lease), persists `doc.queue = application.state` in the same
+  // single workforce_settings JSON doc write, and projects every merged queue
+  // candidate onto its lifecycle run (`recordIntegrationDelivered`) exactly
+  // once. No per-candidate `integrate()` call is made for train candidates.
+  //
+  // Trusted inputs come ONLY from the server-side `mergeTrainProvider`:
+  //   { admission: fn|map, ciRunner: fn, gateInputFor: fn, policy?: fn|object,
+  //     config?, commitDate?, beforeRefUpdate?, evidenceDir?, maxRounds?,
+  //     keepWorktrees?, queueDepth?, resourceAvailability?,
+  //     historicalFailureRates?, conflictProbability?, repoId? }
+  // The owner-only route may pass only {repository,targetBranch,writerId,token};
+  // no policy/evidence/review/authorization/runner/command field is accepted.
+  // When a producer is missing the call fails closed BEFORE any train runs.
+  const MERGE_TRAIN_RUN_SCHEMA = 'shall.v7Lifecycle.mergeTrain.run.v1';
+  const MERGE_TRAIN_BINDING_SCHEMA = 'shall.v7Lifecycle.mergeTrain.binding.v1';
+  let mergeTrainInFlight = false;
+
+  const mergeTrainMissingProducers = (provider) => {
+    const missing = [];
+    if (!isRecord(provider)) return ['admission', 'ciRunner', 'gateInputFor'];
+    if (!(typeof provider.admission === 'function' || isRecord(provider.admission))) missing.push('admission');
+    if (typeof provider.ciRunner !== 'function') missing.push('ciRunner');
+    if (typeof provider.gateInputFor !== 'function') missing.push('gateInputFor');
+    return missing;
+  };
+  const mergeTrainProviderAvailable = (provider) => mergeTrainMissingProducers(provider).length === 0;
+  const mergeTrainError = (error) => {
+    if (error instanceof LifecycleIntegrationError) return error;
+    const code = typeof error?.code === 'string' && error.code ? error.code : 'merge_train/internal_error';
+    const message = String(error?.message ?? error ?? 'merge train failed').slice(0, 500);
+    // Never forward `.details`: the adapter's writer-authority error includes the
+    // current lease token. The route exposes only the code + sanitised message.
+    return new LifecycleIntegrationError(code, message, code === 'merge_train/internal_error' ? 500 : 409, {});
+  };
+  const mergeTrainCandidateSummary = (c) => {
+    const summary = {
+      candidateId: c.candidateId,
+      disposition: c.disposition,
+      queueStatusBefore: c.queueStatusBefore ?? null,
+      queueStatusAfter: c.queueStatusAfter ?? null,
+      queueTransition: c.queueTransition ?? null,
+    };
+    if (c.disposition === 'merged') {
+      Object.assign(summary, {
+        trainId: c.trainId, round: c.round, baseSha: c.baseSha ?? null, expectedBaseSha: c.expectedBaseSha ?? null,
+        sourceCommitSha: c.sourceCommitSha, sourceTreeHash: c.sourceTreeHash,
+        appliedCommitSha: c.appliedCommitSha, appliedTreeHash: c.appliedTreeHash,
+        mergedSha: c.mergedSha, mergedTreeHash: c.mergedTreeHash,
+        gateBindingDigest: c.gateBindingDigest ?? null, updatedVia: c.updatedVia ?? null,
+      });
+    } else if (c.disposition === 'isolated') {
+      summary.trainId = c.trainId ?? null;
+      summary.round = c.round ?? null;
+      summary.isolationReason = c.isolationReason ?? null;
+      summary.stage = c.stage ?? null;
+      summary.findingCodes = (Array.isArray(c.findingCodes) ? c.findingCodes : [])
+        .filter((code) => typeof code === 'string').slice(0, 20);
+    } else if (Array.isArray(c.reasons)) {
+      summary.reasonCodes = c.reasons.slice(0, 20)
+        .map((reason) => (isRecord(reason) && typeof reason.code === 'string' ? reason.code : 'reason'));
+    }
+    return summary;
+  };
+
+  const mergeTrainStatus = ({ actor } = {}) => {
+    if (actor !== undefined && actor !== null && actor.userId !== ownerUserId) {
+      fail('integration/owner-required', 'only the authenticated instance owner may read merge train status', 403);
+    }
+    const doc = loadDoc();
+    const state = snapshotIntegrationQueue(doc.queue);
+    const queues = Object.keys(state.queues).map((key) => {
+      const queue = state.queues[key];
+      return {
+        key,
+        target: queue.target,
+        baseSha: queue.baseSha,
+        baseGeneration: queue.baseGeneration,
+        seq: queue.seq,
+        candidateOrder: [...queue.candidateOrder],
+        candidates: queue.candidateOrder.map((candidateId) => {
+          const candidate = queue.candidates[candidateId];
+          return {
+            candidateId,
+            status: candidate.status,
+            candidateSha: candidate.candidateSha ?? null,
+            baseSha: candidate.baseSha ?? null,
+            integratedSha: candidate.integrated?.integratedSha ?? null,
+          };
+        }),
+        writerLease: queue.writerLease ? {
+          writerId: queue.writerLease.writerId,
+          acquiredAt: queue.writerLease.acquiredAt,
+          lastHeartbeatAt: queue.writerLease.lastHeartbeatAt,
+          expiresAt: queue.writerLease.expiresAt,
+          candidateId: queue.writerLease.candidateId ?? null,
+        } : null,
+      };
+    });
+    return {
+      ok: true,
+      schema: 'shall.v7Lifecycle.mergeTrain.status.v1',
+      version: 1,
+      configured: mergeTrainProviderAvailable(mergeTrainProvider),
+      missingProducers: mergeTrainMissingProducers(mergeTrainProvider),
+      localCIMergeGateMode: resolvedLocalCIGateMode,
+      mergeTrainGate: 'w781-governed-always',
+      evidenceGatePolicy: lifecycle.evidenceGatePolicy ?? null,
+      queueDigest: integrationQueueDigest(doc.queue),
+      queues,
+      lastRun: isRecord(doc.mergeTrain) ? doc.mergeTrain : null,
+    };
+  };
+
+  const runLocalMergeTrain = async (body, { actor } = {}) => {
+    requireOwner(actor);
+    if (!isRecord(body)) fail('merge_train/invalid_body', 'a JSON object body is required', 400);
+    const allowed = ['repository', 'targetBranch', 'writerId', 'token'];
+    for (const key of Object.keys(body)) {
+      // Content-free: never echo an arbitrary request field name.
+      if (!allowed.includes(key)) fail('merge_train/invalid_body_field', 'the request body contains an unsupported field', 400);
+    }
+    if (typeof body.repository !== 'string' || !body.repository.trim()) {
+      fail('merge_train/repository_required', 'repository (local absolute path) is required', 400);
+    }
+    if (typeof body.targetBranch !== 'string' || !body.targetBranch.trim()) {
+      fail('merge_train/target_branch_required', 'targetBranch is required', 400);
+    }
+    if (typeof body.writerId !== 'string' || !body.writerId.trim() || body.writerId.length > 200) {
+      fail('merge_train/invalid_writer_id', 'writerId must be a non-empty string of at most 200 characters', 400);
+    }
+    if (!Number.isSafeInteger(body.token) || body.token < 1) {
+      fail('merge_train/invalid_token', 'token must be the positive integer ownership token of the current writer lease', 400);
+    }
+    const writerId = body.writerId.trim();
+    const token = body.token;
+
+    let repoRoot;
+    try { repoRoot = realpathSync(body.repository); }
+    catch { fail('merge_train/repository_missing', 'the target repository path does not exist', 400); }
+    if (!statSync(repoRoot).isDirectory()) fail('merge_train/repository_invalid', 'the target repository path is not a directory', 400);
+    const topTry = gitTry(repoRoot, ['rev-parse', '--show-toplevel']);
+    if (topTry.error || topTry.status !== 0) fail('merge_train/repository_invalid', 'the target repository path is not a git repository', 400);
+    const topReal = realpathSync(String(topTry.stdout).trim());
+    if (topReal !== repoRoot) fail('merge_train/repository_not_root', 'the target repository path must be the git worktree root', 400);
+    let canonicalRepository;
+    let targetBranch;
+    try { canonicalRepository = normalizeRepository(repoRoot); targetBranch = normalizeTargetBranch(body.targetBranch); }
+    catch (error) { throw fromQueueError(error); }
+    const target = { repository: canonicalRepository, targetBranch };
+
+    if (mergeTrainInFlight) {
+      fail('merge_train/in_progress', 'another merge train run is already in progress in this runtime', 409);
+    }
+
+    const doc = loadDoc();
+    const queueBefore = getIntegrationQueue(doc.queue, target);
+    if (!queueBefore) fail('merge_train/queue_missing', 'no integration queue exists for this repository and targetBranch', 409);
+    const at = clockMs();
+    try { assertQueueWriterAuthority(queueBefore, { writerId, token, now: at }); }
+    catch (error) { throw mergeTrainError(error); }
+
+    const provider = mergeTrainProvider;
+    const missingProducers = mergeTrainMissingProducers(provider);
+    if (missingProducers.length > 0) {
+      fail('merge_train/provider_unconfigured',
+        `no trusted merge-train provider is configured; missing server-side producer(s): ${missingProducers.join(', ')}`,
+        409, { missingProducers });
+    }
+
+    let policy = null;
+    try {
+      if (typeof provider.policy === 'function') policy = provider.policy({ repository: canonicalRepository, targetBranch, actor });
+      else if (isRecord(provider.policy)) policy = provider.policy;
+      else if (localCIGateProviderInstance && typeof localCIGateProviderInstance.getPolicy === 'function') {
+        policy = localCIGateProviderInstance.getPolicy();
+      }
+    } catch { fail('merge_train/policy_unavailable', 'the owner-configured Local CI merge policy could not be read', 409); }
+    if (!isRecord(policy)) {
+      fail('merge_train/policy_missing', 'an owner-configured Local CI merge policy is required for the merge train', 409, {
+        missingProducers: ['owner_policy'],
+      });
+    }
+
+    // The orthogonal IMM-02 lifecycle delivery evidence gate (not the w781
+    // Local CI merge gate) needs the prospective delivered doc BEFORE the ref
+    // moves; a train composes its commits inside the run, so that precondition
+    // cannot be evaluated honestly here. Explicit compat is the same documented
+    // setting the w787 single-candidate app tests use; governed fails closed.
+    if ((lifecycle.evidenceGatePolicy ?? 'governed') !== 'compat') {
+      fail('merge_train/lifecycle_evidence_gate_precheck_unavailable',
+        'governed lifecycle delivery evidence-gate precheck cannot be evaluated for not-yet-composed train commits; the train fails closed before any ref movement',
+        409, { missingProducers: ['lifecycle_delivery_evidence_precheck_for_composed_commit'], evidenceGatePolicy: lifecycle.evidenceGatePolicy ?? 'governed' });
+    }
+
+    const bindingByCandidate = new Map();
+    for (const [runId, binding] of Object.entries(doc.bindings)) {
+      if (!isRecord(binding)) continue;
+      if (binding.repository !== canonicalRepository || binding.targetBranch !== targetBranch) continue;
+      bindingByCandidate.set(binding.candidateId, { runId, binding });
+    }
+    const baseAdmission = provider.admission;
+    let admission = baseAdmission;
+    if (typeof baseAdmission === 'function') {
+      admission = async (admissionArgs) => {
+        const record = bindingByCandidate.get(admissionArgs?.candidate?.id) ?? null;
+        let run = null;
+        if (record) {
+          try { run = lifecycle.getRun(record.runId); } catch { run = null; }
+        }
+        return baseAdmission({
+          ...admissionArgs,
+          runId: record?.runId ?? null,
+          binding: record?.binding ?? null,
+          run,
+          actor,
+        });
+      };
+    }
+
+    const options = {
+      queueState: doc.queue,
+      repository: canonicalRepository,
+      targetBranch,
+      admission,
+      repoRoot,
+      policy,
+      ciRunner: provider.ciRunner,
+      gateInputFor: provider.gateInputFor,
+      now: at,
+      writerId,
+      token,
+      gitBinary,
+    };
+    for (const key of ['config', 'commitDate', 'beforeRefUpdate', 'evidenceDir', 'maxRounds', 'keepWorktrees',
+      'queueDepth', 'resourceAvailability', 'historicalFailureRates', 'conflictProbability', 'repoId']) {
+      if (provider[key] !== undefined) options[key] = provider[key];
+    }
+
+    mergeTrainInFlight = true;
+    try {
+      let runResult;
+      try { runResult = await runIntegrationQueueMergeTrain(options); }
+      catch (error) { throw mergeTrainError(error); }
+
+      const outcome = runResult.outcome;
+      const state = runResult.state;
+      const application = runResult.application;
+
+      // Another writer changed the persisted queue while the async train was
+      // running: do not overwrite it. (The in-process guard prevents our own
+      // concurrent train calls; this catches every other persisted mutation.)
+      const freshDoc = loadDoc();
+      if (integrationQueueDigest(freshDoc.queue) !== outcome.queueDigestBefore) {
+        fail('merge_train/queue_changed_during_run',
+          'the persisted integration queue changed while the merge train was running; the returned queue state was not persisted',
+          409);
+      }
+
+      const actualTip = readTargetRef(repoRoot, targetBranch);
+      if (!actualTip) fail('merge_train/target_ref_missing', 'the target branch ref could not be read after the merge train', 409);
+      if (actualTip !== outcome.train.tipShaAfter && !isAncestor(repoRoot, outcome.train.tipShaAfter, actualTip)) {
+        fail('merge_train/target_ref_diverged', 'the target branch moved to a non-descendant commit during the merge train', 409, {
+          trainTipShaAfter: outcome.train.tipShaAfter, actualTipSha: actualTip,
+        });
+      }
+
+      const runIdForCandidate = new Map();
+      for (const [runId, binding] of Object.entries(freshDoc.bindings)) {
+        if (!isRecord(binding)) continue;
+        if (binding.repository === canonicalRepository && binding.targetBranch === targetBranch) {
+          runIdForCandidate.set(binding.candidateId, runId);
+        }
+      }
+
+      const nextDoc = freshDoc;
+      nextDoc.queue = state;
+      nextDoc.targetChecks = isRecord(nextDoc.targetChecks) ? nextDoc.targetChecks : {};
+      const targetKey = integrationTargetKey(target);
+      let targetChecks = nextDoc.targetChecks[targetKey] ?? [];
+      const atIso = nowIso();
+
+      for (const c of outcome.candidates) {
+        if (c.disposition !== 'merged') continue;
+        const runId = runIdForCandidate.get(c.candidateId);
+        if (!runId) fail('merge_train/projection_inconsistent', `merged queue candidate ${c.candidateId} has no lifecycle run binding`, 409);
+        const binding = nextDoc.bindings[runId];
+        const stateCandidate = getIntegrationCandidate(state, { ...target, candidateId: c.candidateId });
+        if (!stateCandidate || stateCandidate.status !== 'integrated') {
+          fail('merge_train/projection_inconsistent', `merged queue candidate ${c.candidateId} is not integrated in the returned queue state`, 409);
+        }
+        const appliedSha = stateCandidate.integrated?.integratedSha ?? null;
+        if (appliedSha !== c.appliedCommitSha) {
+          fail('merge_train/projection_inconsistent', `queue integrated commit for ${c.candidateId} differs from the train outcome`, 409);
+        }
+        // Trusted git re-verification before a lifecycle delivery is recorded:
+        // the composed commit exists, is contained by the observed target tip,
+        // and its tree is the tree the w781 gate attested.
+        if (!commitExists(repoRoot, appliedSha)) {
+          fail('merge_train/projection_inconsistent', `composed commit ${appliedSha} is missing from the target repository`, 409);
+        }
+        if (!isAncestor(repoRoot, appliedSha, actualTip)) {
+          fail('merge_train/projection_inconsistent', `composed commit ${appliedSha} is not contained by the target branch tip`, 409);
+        }
+        const appliedTree = gitOut(repoRoot, ['rev-parse', `${appliedSha}^{tree}`]).toLowerCase();
+        if (appliedTree !== c.appliedTreeHash) {
+          fail('merge_train/projection_inconsistent', `composed commit ${appliedSha} tree differs from the attested train tree`, 409);
+        }
+        nextDoc.bindings[runId] = {
+          ...(isRecord(binding) ? binding : {}),
+          candidateSha: stateCandidate.candidateSha,
+          baseSha: stateCandidate.integrated?.baseSha ?? stateCandidate.baseSha ?? null,
+          integratedSha: appliedSha,
+          verifiedRefSha: appliedSha,
+          integratedAt: atIso,
+          mergeTrain: {
+            schema: MERGE_TRAIN_BINDING_SCHEMA,
+            trainId: c.trainId,
+            round: c.round,
+            appliedCommitSha: appliedSha,
+            mergedSha: c.mergedSha,
+            gateBindingDigest: c.gateBindingDigest ?? null,
+            trainTipShaAfter: outcome.train.tipShaAfter,
+            observedTargetTipSha: actualTip,
+            queueDigestAfter: application.queueDigestAfter,
+          },
+        };
+        targetChecks = mergeChecks(targetChecks, binding.checks ?? []);
+      }
+      nextDoc.targetChecks[targetKey] = targetChecks;
+
+      const summary = {
+        schema: MERGE_TRAIN_RUN_SCHEMA,
+        version: 1,
+        at: atIso,
+        actorUserId: actor.userId,
+        train: {
+          status: outcome.train.status,
+          stopReason: outcome.train.stopReason ?? null,
+          baseShaBefore: outcome.train.baseShaBefore,
+          tipShaBefore: outcome.train.tipShaBefore,
+          tipShaAfter: outcome.train.tipShaAfter,
+          observedTargetTipSha: actualTip,
+          rounds: outcome.train.rounds,
+          ciRuns: outcome.train.ciRuns,
+          mergedCandidates: [...outcome.mergedCandidates],
+          isolatedCandidates: [...outcome.isolatedCandidates],
+          lastAttemptedTrainId: outcome.train.lastAttemptedTrainId ?? null,
+          planIds: [...outcome.train.planIds],
+          evidenceDir: outcome.train.evidenceDir ?? null,
+        },
+        candidates: outcome.candidates.map((c) => ({
+          ...mergeTrainCandidateSummary(c),
+          runId: runIdForCandidate.get(c.candidateId) ?? null,
+        })),
+        mergedCandidates: [...outcome.mergedCandidates],
+        isolatedCandidates: [...outcome.isolatedCandidates],
+        queueDigestBefore: outcome.queueDigestBefore,
+        queueDigestAfter: application.queueDigestAfter,
+        queueBaseShaBefore: outcome.queueBaseShaBefore,
+        delivered: [],
+        deliveryPending: [],
+        blockedRuns: [],
+        idempotent: false,
+        auditSeq: null,
+      };
+      const auditRecord = appendIntegrationAudit(nextDoc, {
+        type: 'merge_train_run',
+        actorUserId: actor.userId,
+        trainId: summary.train.lastAttemptedTrainId,
+        status: summary.train.status,
+        stopReason: summary.train.stopReason,
+        baseShaBefore: summary.train.baseShaBefore,
+        tipShaBefore: summary.train.tipShaBefore,
+        tipShaAfter: summary.train.tipShaAfter,
+        rounds: summary.train.rounds,
+        ciRuns: summary.train.ciRuns,
+        mergedCandidates: summary.mergedCandidates.slice(0, 200),
+        isolatedCandidates: summary.isolatedCandidates.slice(0, 200),
+        dispositions: summary.candidates.slice(0, 200).map((c) => ({
+          candidateId: c.candidateId,
+          disposition: c.disposition,
+          queueStatusAfter: c.queueStatusAfter,
+          code: c.isolationReason ?? c.reasonCodes?.[0] ?? null,
+          findingCodes: c.findingCodes ?? [],
+        })),
+        queueDigestBefore: summary.queueDigestBefore,
+        queueDigestAfter: summary.queueDigestAfter,
+        evidenceDir: summary.train.evidenceDir,
+      });
+      summary.auditSeq = auditRecord.seq;
+      nextDoc.mergeTrain = summary;
+      // ONE atomic JSON doc write: queue state + merged bindings + target checks
+      // + bounded audit + last-run summary land together in workforce_settings.
+      saveDoc(nextDoc);
+
+      // Project integrated candidates onto their lifecycle runs. This also
+      // reconciles a crash window where the queue/ref persisted but the run did
+      // not reach delivered, and never calls the per-candidate integrate().
+      const deliveredNow = [];
+      const deliveryPending = [];
+      for (const [runId, binding] of Object.entries(nextDoc.bindings)) {
+        if (!isRecord(binding)) continue;
+        if (binding.repository !== canonicalRepository || binding.targetBranch !== targetBranch) continue;
+        const stateCandidate = getIntegrationCandidate(state, { ...target, candidateId: binding.candidateId });
+        if (!stateCandidate || stateCandidate.status !== 'integrated') continue;
+        const appliedSha = stateCandidate.integrated?.integratedSha ?? null;
+        if (!appliedSha) continue;
+        let runNow;
+        try { runNow = lifecycle.getRun(runId); } catch { continue; }
+        if (runNow.status === 'delivered') {
+          if (runNow.delivery?.integratedSha !== appliedSha) {
+            deliveryPending.push({ runId, candidateId: stateCandidate.id, reason: 'delivered_at_different_sha' });
+          }
+          continue;
+        }
+        if (runNow.status !== 'ready_for_integration' || runNow.stop) {
+          deliveryPending.push({ runId, candidateId: stateCandidate.id, reason: 'run_not_ready_for_integration', status: runNow.status ?? null });
+          continue;
+        }
+        const baseSha = stateCandidate.integrated?.baseSha ?? stateCandidate.baseSha ?? null;
+        try {
+          if (runNow.integration?.candidateSha !== stateCandidate.candidateSha
+              || runNow.integration?.baseSha !== baseSha) {
+            lifecycle.recordIntegrationAttempt(runId, {
+              actor,
+              type: 'integration_integrating',
+              data: {
+                candidateId: stateCandidate.id,
+                candidateSha: stateCandidate.candidateSha,
+                baseSha,
+                integratedSha: appliedSha,
+                mergeTrain: true,
+              },
+            });
+          }
+          lifecycle.recordIntegrationDelivered(runId, {
+            actor,
+            delivery: {
+              integratedSha: appliedSha,
+              verifiedRefSha: appliedSha,
+              repository: canonicalRepository,
+              targetBranch,
+              candidateId: stateCandidate.id,
+              checks: stateCandidate.integrated?.checks ?? [],
+              baseSha,
+            },
+          });
+          deliveredNow.push({ runId, candidateId: stateCandidate.id, integratedSha: appliedSha, baseSha });
+        } catch (error) {
+          deliveryPending.push({
+            runId, candidateId: stateCandidate.id,
+            reason: typeof error?.code === 'string' ? error.code : 'lifecycle_delivery_failed',
+          });
+        }
+      }
+
+      // Sanitised integration_blocked lifecycle events for candidates the train
+      // did not merge (isolated/deferred/invalid/incomplete/blocked). Skipped
+      // (already settled) candidates and merged candidates are not touched.
+      // Repeat runs with the same outcome do not append a duplicate event.
+      const blockedRuns = [];
+      for (const c of outcome.candidates) {
+        if (c.disposition === 'merged' || c.disposition === 'skipped') continue;
+        const runId = runIdForCandidate.get(c.candidateId);
+        if (!runId) continue;
+        let current;
+        try { current = lifecycle.getRun(runId); } catch { continue; }
+        if (current.status !== 'ready_for_integration' || current.stop) continue;
+        const data = {
+          candidateId: c.candidateId,
+          disposition: c.disposition,
+          trainId: c.trainId ?? null,
+          round: c.round ?? null,
+          code: c.isolationReason ?? c.disposition,
+          stage: c.stage ?? null,
+          findingCodes: (Array.isArray(c.findingCodes) ? c.findingCodes : [])
+            .filter((code) => typeof code === 'string').slice(0, 20),
+          reasonCodes: Array.isArray(c.reasons)
+            ? c.reasons.slice(0, 20).map((reason) => (isRecord(reason) && typeof reason.code === 'string' ? reason.code : 'reason'))
+            : [],
+          message: 'merge train did not integrate this candidate; no delivery was recorded for it',
+        };
+        const last = current.integration?.lastOutcome;
+        if (isRecord(last) && last.type === 'integration_blocked' && last.code === data.code
+            && last.disposition === data.disposition && (last.trainId ?? null) === data.trainId
+            && (last.round ?? null) === data.round) continue;
+        try {
+          lifecycle.recordIntegrationAttempt(runId, { actor, type: 'integration_blocked', data });
+          blockedRuns.push({ runId, candidateId: c.candidateId, code: data.code, disposition: data.disposition });
+        } catch { /* the persisted queue outcome remains the source of truth */ }
+      }
+
+      const finished = loadDoc();
+      const persisted = isRecord(finished.mergeTrain) ? finished.mergeTrain : summary;
+      const idempotent = outcome.candidates.every((c) => c.disposition === 'skipped') && deliveredNow.length === 0;
+      finished.mergeTrain = {
+        ...persisted,
+        delivered: deliveredNow.slice(0, 200),
+        deliveryPending: deliveryPending.slice(0, 200),
+        blockedRuns: blockedRuns.slice(0, 200),
+        idempotent,
+      };
+      saveDoc(finished);
+      const last = finished.mergeTrain;
+      return {
+        ok: true,
+        schema: MERGE_TRAIN_RUN_SCHEMA,
+        version: 1,
+        idempotent,
+        train: last.train,
+        candidates: last.candidates,
+        mergedCandidates: last.mergedCandidates,
+        isolatedCandidates: last.isolatedCandidates,
+        delivered: last.delivered,
+        deliveryPending: last.deliveryPending,
+        blockedRuns: last.blockedRuns,
+        queueDigestBefore: last.queueDigestBefore,
+        queueDigestAfter: last.queueDigestAfter,
+        queueDigest: integrationQueueDigest(finished.queue),
+        queueBaseSha: getIntegrationQueue(finished.queue, target)?.baseSha ?? null,
+        auditSeq: last.auditSeq,
+      };
+    } finally {
+      mergeTrainInFlight = false;
+    }
+  };
+
   // ---- read-only helper for ops/testing ------------------------------------
   const snapshot = () => {
     const doc = loadDoc();
@@ -1768,6 +2309,7 @@ export function createV7LifecycleIntegration({
     approvalRequired, approvalDigestFor: (input) => computeApprovalDigest(input),
     localCIMergeGateMode: resolvedLocalCIGateMode,
     status, enqueue, integrate, approve, lease, releaseResources, requeue, reject, snapshot,
+    runLocalMergeTrain, mergeTrainStatus,
     _loadDoc: loadDoc,
   };
 }
