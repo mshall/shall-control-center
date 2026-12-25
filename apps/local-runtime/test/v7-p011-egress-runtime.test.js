@@ -341,26 +341,47 @@ test('V7.1 P0-11 egress runtime: owner-only API, unknown quarantine, confidentia
 
     const projectId = await h.createProject();
 
-    // --- unknown classification → remote quarantine, zero sink calls -------
+    // --- IMM-03 stricter default: the unified execution policy is ON by
+    // default with one classification snapshot. A plain prompt is classified
+    // from its content (`INTERNAL`), so it reaches the egress layer and is
+    // denied by the default local-only egress policy — zero sink calls. The
+    // dedicated unknown-classification quarantine is still proven at the shared
+    // egress gate (test 4, unclassified source) and by the policy admission
+    // denial of an explicitly unknown classification below.
     const unknownPrompt = await h.createPrompt(projectId, {
       promptText: `Summarize this unclassified note ${UNKNOWN_MARKER} locally only.`, mode: 'execute',
     });
     let row = await h.drain(unknownPrompt);
     assert.equal(row.status, 'blocked');
-    assert.equal(h.executionCalls.length, 0, 'unknown classification never reaches the remote sink');
-    assert.ok(JSON.parse(row.steps_json).some((step) => step.label === 'Egress blocked' && step.detail.includes('quarantine_unknown_classification')));
+    assert.equal(h.executionCalls.length, 0, 'the internal-but-local-only prompt never reaches the remote sink');
+    assert.ok(JSON.parse(row.steps_json).some((step) => step.label === 'Classification' && step.detail.includes('INTERNAL')));
+    assert.ok(JSON.parse(row.steps_json).some((step) => step.label === 'Egress blocked' && step.detail.includes('deny_local_only_policy')));
     let ledger = await h.ledger();
     let last = ledger.entries.at(-1);
     assert.equal(last.operationId, `prompt-run:${unknownPrompt}`);
-    assert.equal(last.decision, 'quarantine');
-    assert.equal(last.code, 'quarantine_unknown_classification');
-    assert.equal(last.classification, 'unknown');
+    assert.equal(last.decision, 'deny');
+    assert.equal(last.code, 'deny_local_only_policy');
+    assert.equal(last.classification, 'internal');
     assert.equal(last.channel, 'dispatch');
     assert.equal(last.destination.providerId, 'provider_cli:codex');
     assert.equal(last.destination.region, 'test-region');
     assert.equal(last.approvalId, null);
     assertLedgerWhitelist(ledger.entries);
     assertNoRawMarker(h.db, JSON.stringify(ledger), UNKNOWN_MARKER);
+
+    // An explicitly UNKNOWN classification is denied EARLIER — at prompt
+    // admission (403 classification_unknown) before any prompt row or egress
+    // ledger entry exists; the remote sink is never reached.
+    const unknownAdmission = await h.api.post('/api/v1/prompts', {
+      projectId, promptText: 'Explicit unknown classification is denied at admission.', mode: 'execute',
+      metadata: { egress: { classification: 'unknown' } },
+    });
+    assert.equal(unknownAdmission.status, 403, JSON.stringify(unknownAdmission.body));
+    assert.equal(unknownAdmission.body.code, 'classification_unknown');
+    assert.equal(unknownAdmission.body.promptCreated, false);
+    assert.equal(h.executionCalls.length, 0);
+    assert.equal((await h.ledger()).entries.some((entry) => entry.classification === 'unknown'), false,
+      'the admission-denied unknown prompt never reaches the egress ledger');
 
     // --- owner policy: allow the exact remote destination for these classes --
     const policyRes = await h.api.post('/api/v1/v7/egress/policy', {
@@ -376,37 +397,34 @@ test('V7.1 P0-11 egress runtime: owner-only API, unknown quarantine, confidentia
     assert.equal(policyRes.body.policy.localOnly, false);
     assert.equal(policyRes.body.policy.allowedDestinations.length, 1);
 
-    // --- highly_confidential marker never reaches sink, even with approval -
+    // --- IMM-03 stricter default: highly_confidential/confidential are now
+    // denied EARLIER by the unified execution policy (classification_remote_
+    // prohibited) before the egress layer / any approval can be consulted. The
+    // remote sink is never reached and no egress ledger row is written. The
+    // egress layer's own confidential/high denial remains asserted directly in
+    // test 4 (shared final gate).
+    const ledgerBeforeHigh = (await h.ledger()).entries.length;
     const highPrompt = await h.createPrompt(projectId, {
       promptText: `A synthetic private note ${HIGH_MARKER} must remain local.`, mode: 'execute',
       metadata: { egress: { classification: 'highly_confidential' } },
     });
     row = await h.drain(highPrompt);
     assert.equal(row.status, 'blocked');
-    assert.equal(h.executionCalls.length, 0);
+    assert.equal(h.executionCalls.length, 0, 'highly_confidential never reaches the remote sink');
+    assert.match(String(row.error), /classification_remote_prohibited/);
+    assert.ok(row.steps_json.includes('classification_remote_prohibited'), 'blocked by the policy layer before egress');
     ledger = await h.ledger();
-    last = ledger.entries.at(-1);
-    assert.equal(last.code, 'deny_classification_remote_prohibited');
-    assert.equal(last.decision, 'deny');
-    assert.equal(last.classification, 'highly_confidential');
-    assert.equal(last.channel, 'dispatch');
-    // An approval can be granted for a high class but must never override the local-only rule.
-    const highApproval = await h.api.post('/api/v1/v7/egress/approvals', {
-      operationDigest: last.operationDigest, classification: 'highly_confidential', destination: last.destination,
-      channels: ['dispatch', 'retry'], basis: 'owner_explicit_authorization', expiresAt: iso(h.clock.now + 3600_000),
-    });
-    assert.equal(highApproval.status, 201, JSON.stringify(highApproval.body));
+    assert.equal(ledger.entries.length, ledgerBeforeHigh, 'the policy denial pre-empts the egress layer: no new egress ledger row');
+    // Retry re-evaluates the same policy deny and never reaches the sink either.
     await h.retry(projectId, highPrompt);
     row = await h.drain(highPrompt);
     assert.equal(row.status, 'blocked');
-    ledger = await h.ledger();
-    last = ledger.entries.at(-1);
-    assert.equal(last.code, 'deny_classification_remote_prohibited');
-    assert.equal(last.channel, 'retry', 'the retry boundary is re-evaluated on its own channel');
+    assert.match(String(row.error), /classification_remote_prohibited/);
     assert.equal(h.executionCalls.length, 0, 'retry of a highly_confidential prompt still never reaches the sink');
-    assertNoRawMarker(h.db, JSON.stringify(ledger), HIGH_MARKER);
+    assert.equal((await h.ledger()).entries.length, ledgerBeforeHigh);
+    assertNoRawMarker(h.db, JSON.stringify(await h.ledger()), HIGH_MARKER);
 
-    // --- confidential also never reaches the sink (no approval needed) -----
+    // --- confidential also never reaches the sink (policy deny pre-empts) ---
     const confidentialPrompt = await h.createPrompt(projectId, {
       promptText: `A synthetic confidential note ${CONFIDENTIAL_MARKER} must remain local.`, mode: 'execute',
       metadata: { egress: { classification: 'confidential' } },
@@ -414,10 +432,10 @@ test('V7.1 P0-11 egress runtime: owner-only API, unknown quarantine, confidentia
     row = await h.drain(confidentialPrompt);
     assert.equal(row.status, 'blocked');
     assert.equal(h.executionCalls.length, 0);
+    assert.match(String(row.error), /classification_remote_prohibited/);
     ledger = await h.ledger();
-    last = ledger.entries.at(-1);
-    assert.equal(last.code, 'deny_classification_remote_prohibited');
-    assert.equal(last.classification, 'confidential');
+    assert.equal(ledger.entries.length, ledgerBeforeHigh, 'confidential also stops at the policy layer (no egress ledger row)');
+    assert.equal(ledger.entries.some((entry) => entry.classification === 'confidential'), false);
     assertNoRawMarker(h.db, JSON.stringify(ledger), CONFIDENTIAL_MARKER);
 
     // --- internal: policy alone is not enough, exact approval is required ---
@@ -638,10 +656,18 @@ test('V7.1 P0-11 egress runtime: effective classification derives from prompt me
       promptText: 'Prompt with an explicit metadata source list.', mode: 'execute',
       metadata: { egress: { classification: 'public', sources: [{ id: 'summary-w270', kind: 'derived_summary', classification: 'confidential' }] } },
     });
-    assert.equal((await h.drain(sourcePrompt)).status, 'blocked');
-    entry = await h.ledgerFor(sourcePrompt);
-    assert.equal(entry.classification, 'confidential');
-    assert.equal(entry.code, 'deny_classification_remote_prohibited');
+    // IMM-03 stricter default: the unified execution policy now denies
+    // confidential remote dispatch BEFORE the egress layer. The effective
+    // classification snapshot still derives `confidential` from the explicit
+    // metadata source; the policy block is the earlier enforcement.
+    const sourceRow = await h.drain(sourcePrompt);
+    assert.equal(sourceRow.status, 'blocked');
+    assert.match(String(sourceRow.error), /classification_remote_prohibited/);
+    const sourcePromptRow = h.db.prepare('SELECT * FROM prompt_runs WHERE id = ?').get(sourcePrompt);
+    assert.equal(h.runtime.v7Egress.promptBoundaryClassification(sourcePromptRow, { promptClassification: 'internal' }), 'confidential',
+      'derived summary source raises the effective classification snapshot to confidential');
+    assert.equal(await h.ledgerFor(sourcePrompt), null, 'policy denial pre-empts the egress layer ledger');
+    assert.equal(h.executionCalls.length, 0);
 
     // attachment linked to the prompt is an unknown source by default → quarantine
     const form = new FormData();
@@ -653,16 +679,22 @@ test('V7.1 P0-11 egress runtime: effective classification derives from prompt me
     assert.equal(uploadRes.status, 201, await uploadRes.clone().text());
     const attachment = await uploadRes.json();
     assert.ok(attachment.id);
-    const attachmentPrompt = await h.createPrompt(projectId, {
+    const attachmentBody = {
       promptText: 'Prompt with an unclassified attachment.', mode: 'execute',
       metadata: { egress: { classification: 'internal' } }, attachmentIds: [attachment.id],
-    });
-    assert.equal((await h.drain(attachmentPrompt)).status, 'blocked');
-    entry = await h.ledgerFor(attachmentPrompt);
-    assert.equal(entry.classification, 'unknown');
-    assert.equal(entry.code, 'quarantine_unknown_classification');
+    };
+    // IMM-03 stricter default: the unknown attachment source makes the
+    // effective classification unknown at the pre-dispatch policy gate, so the
+    // prompt is blocked with classification_unknown and NEVER reaches the
+    // egress layer / ledger or the remote sink.
+    const attachmentPrompt = await h.createPrompt(projectId, attachmentBody);
+    const attachmentBlocked = await h.drain(attachmentPrompt);
+    assert.equal(attachmentBlocked.status, 'blocked');
+    assert.match(String(attachmentBlocked.error), /classification_unknown/);
     assert.equal(h.executionCalls.length, 0);
+    assert.equal(await h.ledgerFor(attachmentPrompt), null, 'the policy denial pre-empts the egress ledger');
     // owner resolves the attachment source by sourceId → retry is now internal
+    // and reaches the egress layer (default local-only egress deny).
     const resolveAttachment = await h.api.post('/api/v1/v7/egress/classifications', {
       sourceId: attachment.id, classification: 'internal',
     });
@@ -683,14 +715,33 @@ test('V7.1 P0-11 egress runtime: effective classification derives from prompt me
     });
     const requirement = h.db.prepare('SELECT id FROM prompt_requirements WHERE prompt_id = ?').get(requirementPrompt);
     assert.ok(requirement?.id);
+    // W784 narrow classification fix: an ordinary owner-authorised current
+    // requirement takes MAX(metadata class, policy content classification) =
+    // internal (NOT the metadata-only unknown), so the prompt is not denied
+    // classification_unknown and reaches the egress layer.
+    const initialRequirement = await h.drain(requirementPrompt);
+    assert.equal(initialRequirement.status, 'blocked');
+    assert.equal(initialRequirement.error.includes('classification_unknown'), false);
+    let requirementEntry = await h.ledgerFor(requirementPrompt);
+    assert.equal(requirementEntry.classification, 'internal');
+    assert.equal(requirementEntry.code, 'deny_local_only_policy');
     const resolvedRequirement = await h.api.post('/api/v1/v7/egress/classifications', {
       sourceId: requirement.id, classification: 'confidential',
     });
     assert.equal(resolvedRequirement.status, 201, JSON.stringify(resolvedRequirement.body));
-    assert.equal((await h.drain(requirementPrompt)).status, 'blocked');
-    entry = await h.ledgerFor(requirementPrompt);
-    assert.equal(entry.classification, 'confidential');
-    assert.equal(entry.code, 'deny_classification_remote_prohibited');
+    const ledgerCountBeforeRaise = (await h.ledger()).entries.length;
+    await h.retry(projectId, requirementPrompt);
+    // IMM-03 stricter default: the owner-raised requirement class makes the
+    // effective classification confidential; the policy denies remote dispatch
+    // before the egress layer (no new egress ledger row).
+    const requirementRow = await h.drain(requirementPrompt);
+    assert.equal(requirementRow.status, 'blocked');
+    assert.match(String(requirementRow.error), /classification_remote_prohibited/);
+    const requirementPromptRow = h.db.prepare('SELECT * FROM prompt_runs WHERE id = ?').get(requirementPrompt);
+    assert.equal(h.runtime.v7Egress.promptBoundaryClassification(requirementPromptRow, { promptClassification: 'internal' }), 'confidential');
+    assert.equal((await h.ledger()).entries.length, ledgerCountBeforeRaise, 'the policy denial pre-empts the egress layer: no new ledger row');
+    assert.equal((await h.ledgerFor(requirementPrompt)).classification, 'internal');
+    assert.equal(h.executionCalls.length, 0);
 
     // contextInjection provenance: the real worker injects an approved
     // provider_cli:codex entry under a restricted project sensitivity.
@@ -870,12 +921,18 @@ test('V7.1 P0-11 egress runtime: persisted state is tamper-evident, corrupt stat
     assert.equal(corruptStatus.status, 200);
     assert.equal(corruptStatus.body.corrupt, true);
     assert.equal(corruptStatus.body.enforcement, 'active_corrupt_fail_closed');
-    const afterTamperPrompt = await h.createPrompt(projectId, {
+    // IMM-03 stricter default: the corrupt egress state makes the boundary
+    // classification snapshot fail closed to unknown, so prompt ADMISSION is
+    // denied with 403 classification_unknown — earlier than the old egress
+    // step (egress_runtime/state_corrupt). No prompt row, no ledger row.
+    const tamperBody = {
       promptText: 'Internal task after state tampering.', mode: 'execute', metadata: { egress: { classification: 'internal' } },
-    });
-    const tamperedRow = await h.drain(afterTamperPrompt);
-    assert.equal(tamperedRow.status, 'blocked');
-    assert.ok(tamperedRow.steps_json.includes('egress_runtime/state_corrupt'));
+    };
+    const tamperedAdmission = await h.api.post('/api/v1/prompts', { projectId, ...tamperBody });
+    assert.equal(tamperedAdmission.status, 403, JSON.stringify(tamperedAdmission.body));
+    assert.equal(tamperedAdmission.body.code, 'classification_unknown');
+    assert.equal(tamperedAdmission.body.promptCreated, false);
+    assert.equal(h.db.prepare('SELECT COUNT(*) AS c FROM prompt_runs WHERE prompt_text = ?').get(tamperBody.promptText).c, 0);
     assert.equal(h.executionCalls.length, 0, 'corrupt state fails closed and never calls the remote sink');
     // A corrupt state is unreadable and immutable from the enforcement path:
     // it is never silently rewritten with a new approval/ledger entry.

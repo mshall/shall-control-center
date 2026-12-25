@@ -369,7 +369,7 @@ export function createV7EgressRuntime({
     } catch { return 'unknown'; }
   }
 
-  function collectPromptSources(promptRun, state, operationId) {
+  function collectPromptSources(promptRun, state, operationId, policyClassification = 'unknown') {
     const sources = [];
     const used = new Set();
     const uniqueId = (base) => {
@@ -472,7 +472,11 @@ export function createV7EgressRuntime({
     try { requirements = db.prepare('SELECT id FROM prompt_requirements WHERE prompt_id = ?').all(promptRun.id); }
     catch { requirements = []; }
     for (const req of requirements) {
-      let base = finalPromptClass;
+      // IMM-02/W784: a current requirement is owner-authorised prompt-derived
+      // text. Its class is MAX(declared prompt metadata class, the execution
+      // policy content classification passed by the caller) — unknown metadata
+      // must not turn an ordinary requirement-bearing prompt into a quarantine.
+      let base = resolveClass(finalPromptClass, [policyClassification]);
       const declared = declarationClasses(state, { sourceId: req.id });
       if (declared.length) base = resolveClass(base, declared);
       add(sourceDescriptor(req.id, 'prompt_revision', 'current_requirement', base));
@@ -545,8 +549,9 @@ export function createV7EgressRuntime({
     try {
       const state = read.state ?? freshRuntimeState();
       const operationId = `prompt-run:${promptRow?.id}`;
-      const sources = collectPromptSources(promptRow, state, operationId);
-      const overridden = applyBoundaryClassification(sources, EGRESS_CLASSIFICATIONS.includes(promptClassification) ? promptClassification : 'unknown');
+      const policyClass = EGRESS_CLASSIFICATIONS.includes(promptClassification) ? promptClassification : 'unknown';
+      const sources = collectPromptSources(promptRow, state, operationId, policyClass);
+      const overridden = applyBoundaryClassification(sources, policyClass);
       return effectiveClassification(overridden).level;
     } catch { return 'unknown'; }
   }
@@ -728,7 +733,14 @@ export function createV7EgressRuntime({
         boundaryClass = boundaryClassificationResolver({ context, promptRun: attempt?.promptRun ?? null, operationId });
       } catch { boundaryClass = 'unknown'; }
       if (typeof boundaryClass === 'string' && boundaryClass) {
-        sources = applyBoundaryClassification(sources, EGRESS_CLASSIFICATIONS.includes(boundaryClass) ? boundaryClass : 'unknown');
+        const safeBoundaryClass = EGRESS_CLASSIFICATIONS.includes(boundaryClass) ? boundaryClass : 'unknown';
+        // Re-collect prompt-derived requirement sources with the SAME policy
+        // classification snapshot the boundary/policy gate used (the primary
+        // source is still combined by MAX in applyBoundaryClassification).
+        if (attempt?.promptRun) {
+          sources = collectPromptSources(attempt.promptRun, readRaw().state ?? freshRuntimeState(), operationId, safeBoundaryClass);
+        }
+        sources = applyBoundaryClassification(sources, safeBoundaryClass);
       }
     }
     const destination = providerCliDestination(provider, regionSafe);

@@ -1169,6 +1169,58 @@ export function createV7LifecycleIntegration({
         if (!liveTip) fail('integration/target-ref-diverged', 'the target ref disappeared before the update', 409);
         fail('integration/target-ref-diverged', 'the target branch tip moved to a non-descendant commit before the ref update', 409, { queueBaseSha: baseShaBefore, targetRefSha: liveTip });
       }
+      // IMM-02 governed delivery precondition: evaluate the evidence gate
+      // BEFORE the target branch ref moves, so a blocked gate can never leave
+      // the branch advanced while the lifecycle run stays ready_for_integration
+      // (recordIntegrationDelivered re-evaluates + persists the pass summary
+      // only after the verified ref update). Explicit compat keeps legacy flow.
+      const deliveryForGate = {
+        integratedSha, verifiedRefSha: integratedSha, repository: binding.repository, targetBranch: binding.targetBranch,
+        candidateId: binding.candidateId, baseSha: baseShaBefore,
+        checks: outcome.checks ?? candidateAfter?.integrated?.checks ?? [],
+      };
+      const gateTargetKey = integrationTargetKey(target);
+      if ((lifecycle.evidenceGatePolicy ?? 'governed') === 'governed') {
+        if (typeof lifecycle.checkDeliveryEvidenceGate !== 'function') {
+          fail('integration/evidence-gate-blocked', 'delivery refused: governed delivery evidence-gate precondition is unavailable', 409, {
+            verdict: 'blocked', blockerCodes: ['evidence_gate_unavailable'], missingFacts: [], reason: 'evidence_gate_unavailable', refUpdated: false,
+          });
+        }
+        // The adapter verifies the persisted integration state record for the
+        // exact integrated candidate. Hand the read-only gate the PROSPECTIVE
+        // state this delivery would persist (queue=integrated, binding bound to
+        // the sha) WITHOUT writing it: a blocked gate must leave the persisted
+        // queue claim and the target ref untouched.
+        const gateCheckedAt = nowIso();
+        const prospectiveIntegratedState = {
+          ...doc,
+          queue: result.state,
+          targetChecks: {
+            ...(isRecord(doc.targetChecks) ? doc.targetChecks : {}),
+            [gateTargetKey]: mergeChecks(
+              (isRecord(doc.targetChecks) ? doc.targetChecks[gateTargetKey] : undefined) ?? [], binding.checks ?? [],
+            ),
+          },
+          bindings: {
+            ...doc.bindings,
+            [runId]: {
+              ...(doc.bindings[runId] ?? binding),
+              candidateSha: candidateAfter?.candidateSha ?? binding.candidateSha,
+              integratedSha, integratedAt: gateCheckedAt, verifiedRefSha: integratedSha,
+            },
+          },
+        };
+        const pre = lifecycle.checkDeliveryEvidenceGate(runId, { delivery: deliveryForGate, integrationState: prospectiveIntegratedState });
+        if (!pre || pre.allowed !== true) {
+          fail('integration/evidence-gate-blocked', 'delivery refused: independent evidence gate is blocked before the target ref update', 409, {
+            verdict: pre?.verdict ?? 'blocked',
+            blockerCodes: Array.isArray(pre?.blockerCodes) ? pre.blockerCodes.slice(0, 50) : [],
+            missingFacts: Array.isArray(pre?.missingFacts) ? pre.missingFacts.slice(0, 50) : [],
+            reason: typeof pre?.reason === 'string' ? pre.reason.slice(0, 120) : 'evidence_gate_blocked',
+            refUpdated: false,
+          });
+        }
+      }
       assertTargetSafe({ repoRoot, targetBranch: binding.targetBranch, workspaceDir: workspace.directory });
       const updated = updateTargetRef({ repoRoot, targetBranch: binding.targetBranch, expectedBase: baseShaBefore, integratedSha });
       if (!updated.ok) {
@@ -1203,8 +1255,7 @@ export function createV7LifecycleIntegration({
       // then record lifecycle `delivered` — only now that the actual ref matches.
       doc.queue = result.state;
       doc.targetChecks = isRecord(doc.targetChecks) ? doc.targetChecks : {};
-      const targetKey = integrationTargetKey(target);
-      doc.targetChecks[targetKey] = mergeChecks(doc.targetChecks[targetKey] ?? [], binding.checks ?? []);
+      doc.targetChecks[gateTargetKey] = mergeChecks(doc.targetChecks[gateTargetKey] ?? [], binding.checks ?? []);
       doc.bindings[runId] = {
         ...(doc.bindings[runId] ?? binding),
         candidateSha: candidateAfter?.candidateSha ?? binding.candidateSha,

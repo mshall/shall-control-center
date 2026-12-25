@@ -1,3 +1,10 @@
+// IMM-02 legacy compatibility: this suite pins the pre-gate release provenance
+// response shape (source-checkout Unknown / legacy helper contract). The
+// production default is the governed evidence-gate precondition; it explicitly
+// opts out here with the documented compat mode env (IMM-02 hook tests cover
+// the governed missing/stale/mismatched -> Blocked path).
+process.env.SHALL_V7_RELEASE_EVIDENCE_GATE_MODE = 'compat';
+
 // V7.1 P0-10 / G1 (SW-428) — owner-only read-only release provenance route.
 //
 // Black-box against the REAL local-runtime app: a temp SQLite FILE through all
@@ -156,7 +163,7 @@ async function withRuntime(run, { nonowner = false } = {}) {
 
     dir = mkdtempSync(join(tmpdir(), 'shall-w428-p010-'));
     runtime = createApp({
-      dbPath: join(dir, 'runtime.sqlite'), dataDir: dir, autoStartScheduler: false,
+      dbPath: join(dir, 'runtime.sqlite'), dataDir: dir, autoStartScheduler: false, v7ReleaseEvidenceGateMode: 'compat',
       authTestIdp: provider, v7HostResourceFacts: () => ({}),
     });
     const { app, db, bootstrap } = runtime;
@@ -416,7 +423,7 @@ test('W428 GET and refused methods are read-only in a legacy runtime: no file, W
   let runtime = null;
   try {
     runtime = createApp({
-      dbPath: join(dir, 'runtime.sqlite'), dataDir: dir, autoStartScheduler: false,
+      dbPath: join(dir, 'runtime.sqlite'), dataDir: dir, autoStartScheduler: false, v7ReleaseEvidenceGateMode: 'compat',
       v7HostResourceFacts: () => ({}),
     });
     const client = clientFor(runtime.app, null);
@@ -474,7 +481,7 @@ test('W428 bootstrap-only (no auth configured) owner reads the route; no optiona
   let runtime = null;
   try {
     runtime = createApp({
-      dbPath: join(dir, 'runtime.sqlite'), dataDir: dir, autoStartScheduler: false,
+      dbPath: join(dir, 'runtime.sqlite'), dataDir: dir, autoStartScheduler: false, v7ReleaseEvidenceGateMode: 'compat',
       v7HostResourceFacts: () => ({}),
     });
     const client = clientFor(runtime.app, null);
