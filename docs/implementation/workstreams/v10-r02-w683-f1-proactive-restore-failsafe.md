@@ -68,7 +68,7 @@ row; the old `interval>0` fallback was the only place absence meant enabled.
 
 | File | Change |
 |---|---|
-| `apps/local-runtime/src/app.js` | one-line boot predicate now `Boolean(savedProactiveSchedule?.enabled)` with inline W683-F1 comment; file remains exactly 16371 lines (existing line-budget pin kept) |
+| `apps/local-runtime/src/app.js` | one-line boot predicate now `Boolean(savedProactiveSchedule?.enabled)` with inline W683-F1 comment; file remains exactly 16372 lines (existing line-budget pin kept) |
 | `apps/local-runtime/src/isolatedRestoreService.js` | `proactive_scan_settings` rule description + `schemaNotes.proactiveScanSettings` updated: absent row is not inserted, boot stays disabled, explicit owner opt-in required (rule SQL unchanged) |
 | `apps/local-runtime/test/v10-r02-w683-f1-proactive-restore-failsafe.test.js` | **NEW** 3 focused keychain-free tests using the real `createApp` boot path |
 | `apps/local-runtime/test/v10-r02-w581-f4-remaining-hardening.test.js` | absent-row test now asserts the fail-closed predicate (previously pinned the old residual); test title/comments updated |

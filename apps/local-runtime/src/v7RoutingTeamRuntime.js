@@ -54,6 +54,10 @@ import {
 import {
   ProviderRoutingExplainError, parseRoutingExplainQuery, explainProviderRouting,
 } from './providerRoutingExplain.js';
+import { ProviderUpdatesError } from '../../../packages/shall-product/src/providerUpdates.js';
+import {
+  ProviderUpdatesPlanError, explainProviderUpdatesPlanFromUrl,
+} from './providerUpdatesPlan.js';
 
 export const V7_ROUTING_STATE_KEY = 'v7.routing.state.v1';
 export const V7_ROUTING_STATE_SCHEMA = 'shall.v7Routing.state.v1';
@@ -116,6 +120,8 @@ export function v7RoutingTeamErrorStatus(error) {
   const code = typeof error?.code === 'string' ? error.code : '';
   if (error instanceof ProviderRoutingError || error?.name === 'ProviderRoutingError') return 400;
   if (error instanceof ProviderRoutingExplainError || error?.name === 'ProviderRoutingExplainError') return 400;
+  if (error instanceof ProviderUpdatesError || error?.name === 'ProviderUpdatesError') return 400;
+  if (error instanceof ProviderUpdatesPlanError || error?.name === 'ProviderUpdatesPlanError') return 400;
   if (error instanceof AutoTeamError || error?.name === 'AutoTeamError') {
     if (code.includes('not-found')) return 404;
     if (code === 'plan/not-draft') return 409;
@@ -763,6 +769,8 @@ export function createV7RoutingTeamRuntime({
     });
   };
 
+  const explainUpdatePlan = (rawUrl) => explainProviderUpdatesPlanFromUrl(rawUrl, { now: nowIso() });
+
   const validateCheckpoint = (body) => {
     onlyKeys(body, new Set(['checkpoint', 'now']));
     const nowInput = body.now === undefined || body.now === null ? nowIso() : body.now;
@@ -1362,7 +1370,7 @@ export function createV7RoutingTeamRuntime({
     routingStatus, getRoutingInventory, getRoutingEntry, replaceRoutingInventory,
     putRoutingEntry, patchRoutingEntryState, getRoutingRuntime, putRoutingRuntime,
     recordRoutingOutcome, getRoutingPolicy, putRoutingPolicy, decideRoute,
-    explainRoute, validateCheckpoint, planProviderHandoff,
+    explainRoute, explainUpdatePlan, validateCheckpoint, planProviderHandoff,
     // B3 Auto Team
     teamStatus, listWorkspaces, getWorkspaceConfig, createWorkspaceConfig,
     updateWorkspaceConfig, deleteWorkspaceConfig, listAgents, putAgents,

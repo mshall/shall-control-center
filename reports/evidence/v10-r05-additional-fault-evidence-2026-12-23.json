@@ -882,7 +882,7 @@
     {
       "path": "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
       "bytes": 106337,
-      "sha256": "a4ce102083a40a99c2bf135bd11e37bb175b24e61d9fc7e34ee5175a1cafd4a1"
+      "sha256": "9025c31110d33765ac445204eb65bf66b90eb3e7eb19c9c891ac0cb07e9b8c9c"
     },
     {
       "path": "packages/shall-product/src/faultLab.js",
@@ -906,8 +906,8 @@
     },
     {
       "path": "apps/local-runtime/src/app.js",
-      "bytes": 1010062,
-      "sha256": "a2777ee759bfb0d8d0f22ebdfab53b1406ac243e82d222aed36c32b70d54b883"
+      "bytes": 1010177,
+      "sha256": "a54f6ce8a5d8f4a7e66d3bb7c3d93f3ee2884251aef1e449ace21dd31f447d07"
     },
     {
       "path": "reports/evidence/v10-r05-faultlab-validation-2026-12-23.json",
@@ -1505,7 +1505,7 @@
         },
         "after": {
           "bytes": 106337,
-          "sha256": "a4ce102083a40a99c2bf135bd11e37bb175b24e61d9fc7e34ee5175a1cafd4a1"
+          "sha256": "9025c31110d33765ac445204eb65bf66b90eb3e7eb19c9c891ac0cb07e9b8c9c"
         }
       },
       {
@@ -1515,8 +1515,8 @@
           "sha256": "b364e7870e70419e47bdcced0e05e4d54b342349a8bead37eaf83fee4faac185"
         },
         "after": {
-          "bytes": 1010062,
-          "sha256": "a2777ee759bfb0d8d0f22ebdfab53b1406ac243e82d222aed36c32b70d54b883"
+          "bytes": 1010177,
+          "sha256": "a54f6ce8a5d8f4a7e66d3bb7c3d93f3ee2884251aef1e449ace21dd31f447d07"
         }
       }
     ],
@@ -1645,6 +1645,20 @@
       "worktree": ".worktrees/worker-678-current-pins",
       "baseCommit": "15bccf0708c82761fbc2dcb2e14481fbb1194f29",
       "reason": "Re-pinned the current W617 refresh block in place after w727 provider-routing-explain added +1 app.js line (16370→16371 lines, 1009957→1010062 bytes, 060ea506→a2777ee7) and cascaded through R05 tests/evidence; earlier blocks and sealed digests/counts/fail verdicts unchanged.",
+      "changedPaths": [
+        "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+        "apps/local-runtime/src/app.js",
+        "after:apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+        "after:apps/local-runtime/src/app.js"
+      ]
+    },
+    "reconciledByW678B2UpdatesPlan": {
+      "by": "w678-current-pins-b2-updates-plan",
+      "task": "CURRENT-PINS-UX",
+      "branch": "swarm/current-validation-pins-ux",
+      "worktree": ".worktrees/worker-678-current-pins",
+      "baseCommit": "feb19a84fcc5ac0f04e024270fdb3d118ff9732c",
+      "reason": "Re-pinned the current W617 refresh block in place after w728 provider updates plan endpoint added +1 app.js line (16371→16372 lines, 1010062→1010177 bytes, a2777ee7→a54f6ce8) and cascaded through R05 tests/evidence; earlier blocks and sealed digests/counts/fail verdicts unchanged.",
       "changedPaths": [
         "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
         "apps/local-runtime/src/app.js",

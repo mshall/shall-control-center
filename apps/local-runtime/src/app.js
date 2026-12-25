@@ -9930,6 +9930,7 @@ export function createApp({
   app.put('/api/v1/v7/routing/policy', (c) => v7RtPost(c, (body) => v7RoutingTeam.putRoutingPolicy(body)));
   app.post('/api/v1/v7/routing/decide', (c) => v7RtPost(c, (body) => v7RoutingTeam.decideRoute(body)));
   app.get('/api/v1/v7/routing/explain', (c) => v7RtGet(c, () => v7RoutingTeam.explainRoute(c.req.url)));
+  app.get('/api/v1/v7/routing/updates/plan', (c) => v7RtGet(c, () => v7RoutingTeam.explainUpdatePlan(c.req.url)));
   app.post('/api/v1/v7/routing/checkpoints/validate', (c) => v7RtPost(c, (body) => v7RoutingTeam.validateCheckpoint(body)));
   app.post('/api/v1/v7/routing/handoff/plan', (c) => v7RtPost(c, (body) => v7RoutingTeam.planProviderHandoff(body)));
 
