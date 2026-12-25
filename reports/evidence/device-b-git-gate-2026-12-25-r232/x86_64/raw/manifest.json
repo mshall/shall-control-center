@@ -1,0 +1,60 @@
+{
+  "schema": "w806.device-b-context-planner.manifest.v1",
+  "task": "DEVICE-B-CONTEXT-COMPRESSION-PLANNER",
+  "timelineTree": "tree-5b69afa374319480",
+  "worker": "w806-device-b-context-planner",
+  "recordedAt": "2026-12-25T21:55:08Z",
+  "deviceBCommit": "64764fbf985be414ace8bca89c9eb3f53888295a",
+  "deviceBTree": "e7369f0a8b021305474ffcec9d256e7a2fb1bc24",
+  "baseCommit": "bb5af912798225b39a50c0f2a54aebc153eff105",
+  "bundleFile": "device-b-context-planner.bundle",
+  "bundleSha256": "308c7b0383576f093c130ba96283c9e9849a1fede199242ffb6122a41933ef0d",
+  "note": "sha256 inventory of every file in this directory except manifest.json itself (self hash not included).",
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 15866,
+      "sha256": "ba395b5d5c91b181be5f3e9dfcc607b6cb0ef36a4782d5672561cb9a6f263fe1"
+    },
+    {
+      "path": "device-b-commit.txt",
+      "bytes": 1605,
+      "sha256": "e3ede2d046928bd48536b619f87bac62ac4e7977a03cff668759a40f10e426dd"
+    },
+    {
+      "path": "device-b-context-planner.bundle",
+      "bytes": 35238,
+      "sha256": "308c7b0383576f093c130ba96283c9e9849a1fede199242ffb6122a41933ef0d"
+    },
+    {
+      "path": "device-b-context-planner.diff",
+      "bytes": 160872,
+      "sha256": "c84dff407036f3cf05aa1316e2d43f610ed2c6d16ff7859c198f743a734ff9b3"
+    },
+    {
+      "path": "evidence.json",
+      "bytes": 10100,
+      "sha256": "dd10deb1ec275d2081039ee5c90bdb6098dc30920e2bc8348101bc4ae915adfc"
+    },
+    {
+      "path": "local-verify.txt",
+      "bytes": 1285,
+      "sha256": "832375519cc9fa43899fa7b5fcef69cfea7c294a41f3e5ffe70efc3d972799b9"
+    },
+    {
+      "path": "node-check.txt",
+      "bytes": 120,
+      "sha256": "643e3e933bf162bf2fa2fb3d37af6a0ebe10847fdad6bf48e36cdf09bb3e5ac8"
+    },
+    {
+      "path": "purity-check.txt",
+      "bytes": 440,
+      "sha256": "7751cbbb6b0ceedb558cf79b3c49f7bf58c3e78c3e0aaacccc7f456732a41d9c"
+    },
+    {
+      "path": "test-stdout.txt",
+      "bytes": 5133,
+      "sha256": "c17c0ab77eca9d1b9a1b823507c7806365fea07bb979249b4770996e6a8821ce"
+    }
+  ]
+}

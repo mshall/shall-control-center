@@ -1,0 +1,24 @@
+=== git status before verify ===
+?? reports/evidence/device-b-dev-r232-context-planner/
+=== local HEAD ===
+bb5af912798225b39a50c0f2a54aebc153eff105
+=== fetch bundle into local verification ref (no checkout, no merge) ===
+From ./reports/evidence/device-b-dev-r232-context-planner/device-b-context-planner.bundle
+ * [new branch]        swarm/device-b-context-compression-planner -> refs/w806-verify/device-b-context-compression-planner
+=== verification ref ===
+64764fbf985be414ace8bca89c9eb3f53888295a
+e7369f0a8b021305474ffcec9d256e7a2fb1bc24
+=== parent / subject ===
+bb5af912798225b39a50c0f2a54aebc153eff105
+feat(context): deterministic dedupe and version-bound compression planner
+=== diff name-status / numstat ===
+A	packages/shall-product/src/contextCompressionPlanner.js
+A	packages/shall-product/test/contextCompressionPlanner.test.js
+2208	0	packages/shall-product/src/contextCompressionPlanner.js
+1135	0	packages/shall-product/test/contextCompressionPlanner.test.js
+=== sha256 of committed blobs (via git show) ===
+04100c839698086dbc4450c8834c9dc1b4b8e3db916f27e82eda876b8f72cfd1  -
+ec45106aa802110ea0cc61a56a4777f52e9cef7e8aa5df026e7370888db6f855  -
+=== HEAD after verify (must be unchanged) ===
+bb5af912798225b39a50c0f2a54aebc153eff105
+swarm/device-b-context-compression-planner
