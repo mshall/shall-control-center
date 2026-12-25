@@ -1,0 +1,21 @@
+{
+  "schema": "shall.remote-worker.job-request.v1",
+  "op": "start",
+  "jobId": "w786-remote-worker-20261225-a",
+  "commit": "a26c2ad258c0018c6a1c99fca828ade510cfb399",
+  "idempotencyKey": "w786-remote-worker-20261225-a-key1",
+  "sourceDir": "/Users/shall/vanthor/work/vanthor-a26c2ad258c0018c6a1c99fca828ade510cfb399",
+  "evidenceRoot": "/Users/shall/vanthor/evidence/worker-jobs",
+  "workload": {
+    "kind": "node-test-files",
+    "files": [
+      "packages/shall-product/test/computeNetwork.test.js",
+      "packages/shall-product/test/evidenceGate.test.js",
+      "packages/shall-product/test/executionPolicy.test.js",
+      "packages/shall-product/test/executionReplay.test.js"
+    ],
+    "nodeBin": "/usr/local/bin/node",
+    "timeoutMs": 120000
+  },
+  "attempt": 1
+}
