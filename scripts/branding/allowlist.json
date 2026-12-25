@@ -4660,6 +4660,96 @@
       "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
       "migrationStrategy": "Preserve the stable path/alias/identifier; update only with the packaging/data/CI migration that renames it.",
       "reviewCondition": "Re-review when the referenced path/identifier is migrated or this script changes."
+    },
+    {
+      "id": "BG-467",
+      "path": "docs/implementation/L4_SKIPPED_TEST_CLASSIFICATION_2026-12-25.md",
+      "category": "historical-evidence",
+      "reason": "Dated implementation record (L4 skipped-test classification, 2026-12-25); the legacy occurrences are the recorded L4 log path under the legacy Dev profile directory and the recorded container working directory. Both are preserved environment/path identifiers in a historical test record, not current product guidance; the current identity is Vanthor.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-468",
+      "path": "docs/implementation/MACOS_NATIVE_SKIPPED_TEST_LANE_2026-12-25.md",
+      "category": "historical-evidence",
+      "reason": "Dated implementation record (macOS native skipped-test lane, 2026-12-25); the legacy occurrence is the recorded host worktree path and its workspace-root directory name in the worktree check row. A preserved host filesystem identifier in a historical test record, not current product guidance; the current identity is Vanthor.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-469",
+      "path": "docs/implementation/workstreams/d03-operational-observation-start.md",
+      "category": "historical-evidence",
+      "reason": "Dated implementation record (D-03 operational-observation start, 2026-12-25); the legacy occurrences are the Dev profile name, its Application Support sample/summary paths and the default Dev app-bundle path. Stable runtime path/profile identifiers preserved as historical evidence, not current product guidance; the current identity is Vanthor.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-470",
+      "path": "reports/evidence/d03-operational-observation-baseline-2026-12-25.json",
+      "category": "historical-evidence",
+      "reason": "Dated machine-readable evidence artifact under reports/evidence (D-03 operational-observation baseline, 2026-12-25); the legacy occurrences are the recorded evidence location and the Dev profile name. Stable runtime path/profile identifiers captured as evidence, not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-471",
+      "path": "reports/evidence/l4-skipped-test-classification-2026-12-25.json",
+      "category": "historical-evidence",
+      "reason": "Dated machine-readable evidence artifact under reports/evidence (L4 skipped-test classification, 2026-12-25); the legacy occurrences are the recorded L4 source-log path and the recorded container working directory. Stable environment/path identifiers captured as evidence, not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-472",
+      "path": "reports/evidence/worktree-hygiene-2026-12-25.json",
+      "category": "historical-evidence",
+      "reason": "Dated machine-readable evidence artifact under reports/evidence (worktree hygiene, 2026-12-25); the legacy occurrences are the recorded workspace-root directory name, directory ownership and git ref names. Preserved host/worktree identifiers from the hygiene audit, not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-473",
+      "path": "reports/evidence/worktree-hygiene-plan-2026-12-25.json",
+      "category": "historical-evidence",
+      "reason": "Dated machine-readable evidence artifact under reports/evidence (worktree hygiene plan, 2026-12-25); the legacy occurrences are the recorded workspace-root directory name, directory ownership and git ref names. Preserved host/worktree identifiers from the hygiene audit, not current identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-474",
+      "path": "reports/help-review-prep-2026-12-25.md",
+      "category": "historical-evidence",
+      "reason": "Dated Help review-preparation record (2026-12-25); the legacy occurrence is a quoted grep-verification result quoting the retired name to report that help copy does not contain it. Preserved historical verification wording, not current product identity or guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-475",
+      "path": "scripts/local/operational-observation.mjs",
+      "category": "migration",
+      "reason": "Reviewed compatibility identifier in scripts/local/operational-observation.mjs: stable Dev profile name, packaged Dev app-bundle path, legacy process-name regex alternative and Dev SQLite database filename. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
+      "owner": "Lead",
+      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible legacy product display copy.",
+      "migrationStrategy": "Preserve the stable path/alias/identifier; update only with the packaging/data/CI migration that renames it.",
+      "reviewCondition": "Re-review when the referenced path/identifier is migrated or this script changes."
     }
   ]
 }

@@ -26,7 +26,11 @@ const allowlist = JSON.parse(allowlistRaw);
 const byId = new Map(allowlist.entries.map((entry) => [entry.id, entry]));
 const compatibility = allowlist.entries.filter((entry) => entry.category === 'compatibility-fixture');
 const compatibilityBlock = allowlist.entries.filter((entry) => Number(entry.id.split('-')[1]) >= 201 && Number(entry.id.split('-')[1]) <= 355);
-const baseline = allowlist.entries.filter((entry) => Number(entry.id.split('-')[1]) >= 356);
+const baseline = allowlist.entries.filter((entry) => {
+  const n = Number(entry.id.split('-')[1]);
+  return n >= 356 && n <= 466;
+});
+const followUp = allowlist.entries.filter((entry) => Number(entry.id.split('-')[1]) >= 467);
 
 function lineAt(filePath, line) {
   return readFileSync(path.join(ROOT, filePath), 'utf8').split('\n')[line - 1] ?? '';
@@ -149,6 +153,60 @@ test('the reviewed non-test baseline is fully allowlisted with exact-path, revie
   }
   for (const entry of baseline.filter((candidate) => candidate.category === 'historical-evidence')) {
     assert.ok(entry.path.startsWith('docs/implementation/'), entry.id);
+  }
+});
+
+test('the follow-up steer allowlist block is exact-path, reviewed, contiguous BG-467..BG-475 and fully matched', () => {
+  const { report } = evaluateGuard({ root: ROOT });
+  const followUpHistorical = followUp.filter((entry) => entry.category === 'historical-evidence');
+  const followUpMigration = followUp.filter((entry) => entry.category === 'migration');
+  assert.equal(followUp.length, 9);
+  assert.equal(followUpHistorical.length, 8);
+  assert.equal(followUpMigration.length, 1);
+  assert.deepEqual(followUp.map((entry) => entry.id), followUp.map((_, index) => `BG-${String(467 + index)}`));
+  assert.deepEqual(
+    followUp.map((entry) => entry.path),
+    [...followUp.map((entry) => entry.path)].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)),
+  );
+  assert.deepEqual(
+    followUp.map((entry) => entry.path),
+    [
+      'docs/implementation/L4_SKIPPED_TEST_CLASSIFICATION_2026-12-25.md',
+      'docs/implementation/MACOS_NATIVE_SKIPPED_TEST_LANE_2026-12-25.md',
+      'docs/implementation/workstreams/d03-operational-observation-start.md',
+      'reports/evidence/d03-operational-observation-baseline-2026-12-25.json',
+      'reports/evidence/l4-skipped-test-classification-2026-12-25.json',
+      'reports/evidence/worktree-hygiene-2026-12-25.json',
+      'reports/evidence/worktree-hygiene-plan-2026-12-25.json',
+      'reports/help-review-prep-2026-12-25.md',
+      'scripts/local/operational-observation.mjs',
+    ],
+  );
+  assert.deepEqual(followUpMigration.map((entry) => entry.path), ['scripts/local/operational-observation.mjs']);
+  for (const entry of followUpHistorical) {
+    assert.ok(
+      entry.path.startsWith('docs/implementation/') || entry.path.startsWith('reports/'),
+      entry.id,
+    );
+  }
+  for (const entry of followUp) {
+    assert.ok(!TEST_PATH.test(entry.path), `${entry.id} is a non-test entry`);
+    assert.ok(['migration', 'historical-evidence'].includes(entry.category), entry.id);
+    assert.equal(entry.owner, 'Lead', entry.id);
+    assert.equal(entry.variant, undefined, entry.id);
+    assert.equal(entry.expires, undefined, entry.id);
+    assert.match(entry.risk, /^low\b/i, entry.id);
+    assert.ok(!/[*?[\]{}]/.test(entry.path), entry.id);
+    assert.ok(!entry.path.endsWith('/') && !entry.path.includes('..'), entry.id);
+    for (const field of ['reason', 'risk', 'migrationStrategy', 'reviewCondition']) {
+      assert.ok(typeof entry[field] === 'string' && entry[field].trim().length >= 8, `${entry.id}.${field}`);
+    }
+    const findings = report.findings.filter((finding) => finding.path === entry.path);
+    assert.ok(findings.length > 0, `${entry.id} has no finding: ${entry.path}`);
+    assert.ok(
+      findings.every((finding) => finding.allowlisted && finding.allowlistId === entry.id),
+      `${entry.id}: ${entry.path}`,
+    );
   }
 });
 
