@@ -1,0 +1,256 @@
+{
+  "schema": "shall.help.review-prep.evidence.v1",
+  "asOf": "2026-12-25",
+  "task": "D-02",
+  "tree": "tree-5b69afa374319480",
+  "branch": "swarm/help-review-prep",
+  "baseCommit": "4bb6d9cbc32d44c57feff49fcc11dda4b4eb0eae",
+  "status": "REVIEW_PREP_ONLY_HUMAN_REVIEW_PENDING",
+  "helpSource": {
+    "path": "docs/help/shall-help.v1.json",
+    "version": "1.4.6",
+    "before": {
+      "bytes": 623098,
+      "sha256": "5f889b46016038dfd47dfd34f99262653845ce31763bd0e09534fb264ad811e0",
+      "semanticHash": "d53eb4fdff3cb1d282f28da90b1f3fc62789e91c98f434b8791c10ae371d5246"
+    },
+    "after": {
+      "bytes": 624421,
+      "sha256": "0258c2a914bdf58a02e901e68b3069e568ca211ffe961d13bb095198418cff7f",
+      "semanticHash": "d6a558770c9cfb938c91cb6249436e29933f7ad33469ec823da8b3a21297f204"
+    },
+    "counts": {
+      "articles": 30,
+      "critical": 18,
+      "sectionsEn": 160,
+      "sectionsAr": 160,
+      "examples": 60,
+      "interactiveEntries": 101,
+      "errorCodes": 72,
+      "flags": 20,
+      "benchmark": 262
+    },
+    "generatedArtifacts": {
+      "tracked": false,
+      "note": "help/help-bundle.json and help/static are package-build outputs only; no generated artifact was written in this pass.",
+      "tempBuildHelpBundleExportDigest": "2b9a1500956dca512631dde987e4096749f7d2d6aca3f3ba3c7f40a56520bd89"
+    },
+    "reviewState": {
+      "reviewed": false,
+      "sourceStatus": "baseline-authored-unreviewed",
+      "queueStatus": "pending-independent-review",
+      "pendingCriticalArticles": 18,
+      "independentReview": "0/18",
+      "benchmarkReviewed": false,
+      "verifiedAtNonNull": 0,
+      "verifiedBaselineNonNull": 0
+    }
+  },
+  "reviewStore": {
+    "path": "docs/help/review/help-review-state.v1.json",
+    "schema": "shall.help.review-state.v1",
+    "articles": 30,
+    "decisions": 0,
+    "comments": 0,
+    "events": 0,
+    "criticalApproved": 0,
+    "criticalPending": 18
+  },
+  "reviewerOrder": [
+    "emergency-stop",
+    "full-admin-access",
+    "workspace-deletion",
+    "backup-restore",
+    "remote-device-loss",
+    "plugin-permissions-oauth",
+    "automations-and-schedules",
+    "plugin-update-rollback",
+    "models-privacy-budget",
+    "model-discovery",
+    "goal-create-verify",
+    "goals-pause-resume-delete",
+    "agents-and-artifacts",
+    "missions-lifecycle",
+    "queue-actions",
+    "backlog-progress-actions",
+    "home-and-chat",
+    "knowledge-and-memory"
+  ],
+  "changes": [
+    {
+      "articleId": "queue-actions",
+      "issue": "FIXED",
+      "summary": "Undo failure sentence now matches the actual refusal conditions."
+    },
+    {
+      "articleId": "workspace-deletion",
+      "issue": "FIXED",
+      "summary": "Archived move-target refusal no longer cites the wrong workspace/archived code."
+    },
+    {
+      "articleId": "full-admin-access",
+      "issue": "FIXED",
+      "summary": "Distinguishes missing/inactive/invalid grant failures."
+    },
+    {
+      "articleId": "models-privacy-budget",
+      "issue": "FIXED",
+      "summary": "Offline help packaging statement corrected for checkout vs packaged builds."
+    },
+    {
+      "articleId": "home-and-chat",
+      "issue": "FIXED",
+      "summary": "Home count-card label is the shipped “Needs action”."
+    }
+  ],
+  "nonCriticalEdits": [
+    "errors-troubleshooting EN+AR how section: same offline-packaged correction (copy-pin target of the older F-002 audit test).",
+    "inventory.actions[help.search-error].note: same offline-packaged correction."
+  ],
+  "gate": {
+    "strict": {
+      "cmd": "node scripts/check-help-coverage.mjs --now 2026-12-25T00:00:00Z",
+      "exit": 1,
+      "result": "FAIL / release gate RED",
+      "structuralBlockers": 0,
+      "coverageFailures": 18,
+      "qualityFindings": 37,
+      "criticalFindings": 36,
+      "independentReview": "0/18",
+      "benchmarkQueries": 262,
+      "benchmarkTop1": "100.0%",
+      "benchmarkReviewed": false
+    },
+    "structuralOnly": {
+      "cmd": "node scripts/check-help-coverage.mjs --structural-only --now 2026-12-25T00:00:00Z",
+      "exit": 0,
+      "result": "STRUCTURAL PASS / NOT release-ready",
+      "screensMapped": "27/27",
+      "actionsMapped": "80/80",
+      "staticExport": "PASS"
+    }
+  },
+  "tests": {
+    "productHelp": {
+      "pass": 114,
+      "fail": 0
+    },
+    "runtimeHelpAfter": {
+      "tests": 214,
+      "pass": 189,
+      "fail": 12,
+      "skipped": 13
+    },
+    "runtimeHelpBaseline": {
+      "tests": 202,
+      "pass": 187,
+      "fail": 2,
+      "skipped": 13
+    },
+    "newHelpReviewCli": {
+      "file": "apps/local-runtime/test/help-review-prep-cli.test.js",
+      "tests": 12,
+      "pass": 12,
+      "fail": 0
+    },
+    "secretScan": {
+      "cmd": "node scripts/secret-scan.mjs",
+      "result": "passed: 0 findings",
+      "note": "rerun after staging new files"
+    },
+    "brandGuard": {
+      "file": "apps/local-runtime/test/vanthor-brand-guard.test.js",
+      "result": "pass"
+    }
+  },
+  "newPinFailures": [
+    [
+      "apps/local-runtime/test/v10-help-context-kpi-wording-validation.test.js:70",
+      "v1.4.6 source identity",
+      "bytes 623098 / SHA / semantic"
+    ],
+    [
+      "apps/local-runtime/test/v10-help-new-ui-content-validation.test.js:128",
+      "SW-525 source",
+      "bytes / SHA / semantic"
+    ],
+    [
+      "apps/local-runtime/test/v10-help-new-ui-content-validation.test.js:651",
+      "SW-525 bundle parity",
+      "old bundle hashes"
+    ],
+    [
+      "apps/local-runtime/test/v10-help-new-ui-triggers.test.js:283",
+      "SW-527 pins",
+      "old source SHA"
+    ],
+    [
+      "apps/local-runtime/test/v10-help-pwr-v145-independent.test.js:235",
+      "AUDIT-01 source identity",
+      "bytes 624421 !== 623098"
+    ],
+    [
+      "apps/local-runtime/test/v10-help-pwr-v145-independent.test.js:503",
+      "AUDIT-09 H08 inventory recomputed",
+      "source SHA at line 541"
+    ],
+    [
+      "apps/local-runtime/test/v10-ux-help-search-independent-audit.test.js:79",
+      "AUDIT-01 w667/w675 top-up",
+      "bytes / SHA / semantic"
+    ],
+    [
+      "apps/local-runtime/test/v10-ux-help-search-independent-audit.test.js:702",
+      "AUDIT-08 buildHelpBundle digest",
+      "old bundle digest"
+    ],
+    [
+      "apps/local-runtime/test/v10-h08-help-ui-inventory-validation.test.js:857",
+      "SW-527 validation evidence",
+      "pinned input hashes"
+    ],
+    [
+      "apps/local-runtime/test/v7-help-pwr-v144.test.js:90",
+      "v1.4.6 source identity",
+      "bytes 623098 / SHA / semantic"
+    ]
+  ],
+  "baselineEnvironmentFailures": [
+    "apps/local-runtime/test/v10-h01-help-runtime.test.js — ERR_MODULE_NOT_FOUND @shall/shall-marketplace (workspace node_modules not installed)",
+    "apps/local-runtime/test/v7-help-s614-live-embeds-terminal-lows.test.js — same module-not-found load error",
+    "apps/local-runtime/test/branding.test.js — same module-not-found load error (outside help glob)"
+  ],
+  "uneditedStaleEvidence": [
+    "reports/evidence/v7-help-h08-inventory-validation-2026-12-23.json",
+    "reports/evidence/v10-r01-real-source-manifest-2026-12-23.json",
+    "docs/implementation/CURRENT_CHECKPOINT.md",
+    "docs/implementation/workstreams/v10-current-pins-ux.md"
+  ],
+  "limitations": [
+    "No human review recorded; 0/18 approved; reviewed/verifiedAt/verifiedBaseline untouched.",
+    "Static source/test review only: no live browser, screen reader, packaged build smoke, real Ollama pull, real OAuth provider, physical phone, live restore drill, or real provider revoke-mid-run.",
+    "No Help review UI added; Help Center remains read-only; v3-client.js/app.js/shell.js untouched.",
+    "Pins/R01 not refreshed (out of scope); 10 old pin tests fail until refreshed; strict Help gate remains RED.",
+    "Wording edits kept version/updatedAt unchanged (same convention as b1 edit dc7beb28); source v1.4.6 now has new bytes/hashes."
+  ],
+  "crossCutting": {
+    "externalHttpUrlsInArticleText": 0,
+    "imageReferences": 0,
+    "screenshots": "none in source/assets; no screenshot claim; label checks are text-only",
+    "screensMapped": "27/27",
+    "actionsMapped": "80/80",
+    "brokenAnchors": 0,
+    "locales": [
+      "en",
+      "ar"
+    ],
+    "sectionsEn": 160,
+    "sectionsAr": 160,
+    "articlesFullyLocalized": 30,
+    "arEnSectionCountMismatches": 0,
+    "examplesSyntheticEnAr": 60,
+    "branding": "Vanthor visible copy; schema identifiers unchanged; brand-guard test pass; no obsolete product name in new files",
+    "roles": "owner-only instructions spot-checked against route/owner gates; reviewer still to confirm live role-gated wording",
+    "approvedManualSchedules": "verified against w741–w745 flow; dc7beb28 wording unchanged by this pass"
+  }
+}

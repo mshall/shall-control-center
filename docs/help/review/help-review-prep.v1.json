@@ -1,0 +1,754 @@
+{
+  "schema": "shall.help.review-prep.v1",
+  "asOf": "2026-12-25",
+  "scope": "Automated technical and editorial pre-review for human review preparation. NOT a human review and NOT approval: it does not set reviewed/verifiedAt/verifiedBaseline.",
+  "helpSource": {
+    "path": "docs/help/shall-help.v1.json",
+    "version": "1.4.6",
+    "schema": "shall.help.source.v1",
+    "sha256": "0258c2a914bdf58a02e901e68b3069e568ca211ffe961d13bb095198418cff7f",
+    "semanticHash": "d6a558770c9cfb938c91cb6249436e29933f7ad33469ec823da8b3a21297f204",
+    "bytes": 624421,
+    "articleCount": 30,
+    "criticalCount": 18,
+    "note": "Wording edits in this prep pass changed the digests above; the source version/updatedAt fields were left unchanged, consistent with the recent b1 Help edit."
+  },
+  "previousBaseline": {
+    "sha256": "5f889b46016038dfd47dfd34f99262653845ce31763bd0e09534fb264ad811e0",
+    "semanticHash": "d53eb4fdff3cb1d282f28da90b1f3fc62789e91c98f434b8791c10ae371d5246",
+    "bytes": 623098
+  },
+  "reviewerOrder": [
+    "emergency-stop",
+    "full-admin-access",
+    "workspace-deletion",
+    "backup-restore",
+    "remote-device-loss",
+    "plugin-permissions-oauth",
+    "automations-and-schedules",
+    "plugin-update-rollback",
+    "models-privacy-budget",
+    "model-discovery",
+    "goal-create-verify",
+    "goals-pause-resume-delete",
+    "agents-and-artifacts",
+    "missions-lifecycle",
+    "queue-actions",
+    "backlog-progress-actions",
+    "home-and-chat",
+    "knowledge-and-memory"
+  ],
+  "reviewerOrderRationale": "Highest-consequence safety/access/data articles first, then the automation/permission articles that changed most recently, then daily-use articles with the largest text surface. Each record lists human-only checks.",
+  "articles": [
+    {
+      "id": "emergency-stop",
+      "titleEn": "Emergency stop: freeze new work first, then reconcile what was in flight",
+      "titleAr": "إيقاف الطوارئ: يجمّد الشغل الجديد الأول، وبعدين يراجع اللي كان شغّال",
+      "category": "safety",
+      "criticalSafety": true,
+      "sectionCountEn": 4,
+      "sectionCountAr": 4,
+      "verdict": "NO_CHANGE_NEEDED",
+      "summary": "Seven controls, their labels/order, the three entry points and the requested → confirmed stop model match emergencyControl.js and the current v3 client. No wording change.",
+      "claims": [
+        {
+          "claim": "The seven control labels and order match the shipped UI (Stop Current Task, Stop Agent, Pause Workspace, Pause All Authorized Jobs, Stop Paid Operations, Revoke Remote Access, Stop All Managed Execution) plus Resume.",
+          "evidence": "apps/local-runtime/src/v3-client.js:28507-28542; packages/shall-product/src/emergencyControl.js:74-112"
+        },
+        {
+          "claim": "Stop writes the dispatch freeze before cancelling; SQLite triggers block new claims even if the requester crashes; checkpoints are snapshotted and preserved.",
+          "evidence": "packages/shall-product/src/emergencyControl.js:265-320, 1244-1266"
+        },
+        {
+          "claim": "A stop is requested/awaiting confirmation until in-flight runs reconcile; confirming after reconciliation or resuming a requested stop uses emergency/stop-not-confirmed.",
+          "evidence": "packages/shall-product/src/emergencyControl.js:801-818, 1294-1306, 1356-1359"
+        },
+        {
+          "claim": "Entry points are the top-bar Emergency button, the account menu Emergency controls and the command palette.",
+          "evidence": "apps/local-runtime/src/v3-client.js:28775, 28329, 30345"
+        }
+      ],
+      "changes": [],
+      "evidenceRefs": [
+        "packages/shall-product/src/emergencyControl.js",
+        "apps/local-runtime/src/v3-client.js",
+        "packages/shall-product/test/emergencyControl.test.js"
+      ],
+      "humanChecks": [
+        "In a disposable workspace, trigger one stop from the top bar and read the confirmation scope/target plus the awaiting-confirmation banner; confirm the report wording for in-flight effects (not exercised in this prep).",
+        "Have a native Arabic reviewer read the seven English control names in RTL order inside the AR article."
+      ]
+    },
+    {
+      "id": "full-admin-access",
+      "titleEn": "Full Admin Access: what the grant allows and what it never overrides",
+      "titleAr": "صلاحية الأدمن الكامل: اللي بتسمح بيه واللي عمرها ما تتجاوزه",
+      "category": "safety",
+      "criticalSafety": true,
+      "sectionCountEn": 5,
+      "sectionCountAr": 5,
+      "verdict": "WORDING_FIXED",
+      "summary": "Three modes, the 60s–30-day owner/project grant, revoke flows and one-shot manual approval match permissions.js and the client. Split the grant-failure sentence into the real three codes.",
+      "claims": [
+        {
+          "claim": "Three modes: Auto default policy-bounded, Manual read/plan/proposal only, Full Admin Access requires an explicit owner grant scoped to a project with TTL 60..2592000 seconds.",
+          "evidence": "packages/shall-product/src/permissions.js:12-20, 34-47"
+        },
+        {
+          "claim": "resolvePromptPermission throws permission/grant-required (missing), permission/grant-inactive (expired/revoked) and permission/grant-invalid (malformed or another user/project).",
+          "evidence": "packages/shall-product/src/permissions.js:62-75"
+        },
+        {
+          "claim": "Revoke access is in the Settings Permissions card; grant revoke-all is API-only at POST /api/v1/permissions/revoke-all; an in-flight revoke blocks with permission/grant-revoked-in-flight.",
+          "evidence": "apps/local-runtime/src/v3-client.js:16132, 31629-31649; apps/local-runtime/src/app.js:13338, 6067, 6508"
+        },
+        {
+          "claim": "Manual execute/autonomous prompts wait in Awaiting manual approval; approve-once is consumed before any state change; one-shot approval cannot be forked in parallel (queue/manual-approval-single-use).",
+          "evidence": "packages/shall-product/src/permissions.js:125-140; apps/local-runtime/src/promptQueueOperations.js:907"
+        }
+      ],
+      "changes": [
+        "EN+AR how section: split the failure cases into missing → permission/grant-required, expired/revoked → permission/grant-inactive, and malformed or another user/project → an invalid grant (code permission/grant-invalid)."
+      ],
+      "evidenceRefs": [
+        "packages/shall-product/src/permissions.js",
+        "apps/local-runtime/src/app.js",
+        "apps/local-runtime/src/v3-client.js"
+      ],
+      "humanChecks": [
+        "With two local accounts/projects, confirm a grant from another user/project shows the invalid-grant refusal in the UI, and an expired/revoked grant shows grant-inactive.",
+        "A real run revoked mid-flight should show the blocked state in the conversation (the code path is only stub/provider-unexercised per the article itself)."
+      ]
+    },
+    {
+      "id": "workspace-deletion",
+      "titleEn": "Deleting a Workspace and what it keeps",
+      "titleAr": "حذف مساحة العمل واللي بتحتفظ بيه",
+      "category": "safety",
+      "criticalSafety": true,
+      "sectionCountEn": 4,
+      "sectionCountAr": 4,
+      "verdict": "WORDING_FIXED",
+      "summary": "Hard guards, move-then-delete behaviour and archive restore match workspaceLifecycle.js. Fixed the archived move-target code (workspace/move-target-archived, not workspace/archived).",
+      "claims": [
+        {
+          "claim": "Default workspace cannot be deleted or archived (workspace/default-protected); deletion needs confirmName exactly equal to the workspace name (workspace/confirmation-required).",
+          "evidence": "packages/shall-product/src/workspaceLifecycle.js:162-165, 200-206"
+        },
+        {
+          "claim": "With projects, a destination in the same org is required: self → workspace/invalid-move-target; missing → workspace/move-target-not-found; archived → workspace/move-target-archived (article previously said workspace/archived).",
+          "evidence": "packages/shall-product/src/workspaceLifecycle.js:208-222"
+        },
+        {
+          "claim": "Projects are reassigned and the workspace row removed in one transaction; no force flag; response reports movedProjectCount/movedProjectsTo; archive restore returns the workspace.",
+          "evidence": "packages/shall-product/src/workspaceLifecycle.js:226-245, 154-183"
+        },
+        {
+          "claim": "The web client has no workspace delete button; delete is API-only (DELETE /api/v1/workspaces/:id).",
+          "evidence": "apps/local-runtime/src/app.js:5114; grep of apps/local-runtime/src/v3-client.js finds no workspace-delete control"
+        }
+      ],
+      "changes": [
+        "EN+AR guards section: an archived destination is refused until it is restored (code workspace/move-target-archived; was wrongly given as workspace/archived)."
+      ],
+      "evidenceRefs": [
+        "packages/shall-product/src/workspaceLifecycle.js",
+        "apps/local-runtime/src/app.js"
+      ],
+      "humanChecks": [
+        "Confirm in the current UI that no workspace delete button exists (static grep only here) and that the archive/restore labels read correctly.",
+        "API-only owner path: exercise delete with a moved-project payload in a disposable database to confirm the reported counts."
+      ]
+    },
+    {
+      "id": "backup-restore",
+      "titleEn": "Backup, verify and restore safely",
+      "titleAr": "النسخ الاحتياطي: اعمل، تحقق، واستعيد بأمان",
+      "category": "data-and-recovery",
+      "criticalSafety": true,
+      "sectionCountEn": 5,
+      "sectionCountAr": 5,
+      "verdict": "NO_CHANGE_NEEDED",
+      "summary": "Encrypted backup, staged/live-profile restore boundary, isolated restore routes and the honest limits match the runtime wiring and backup code. No wording change.",
+      "claims": [
+        {
+          "claim": "AES-256-GCM encrypted backup; restoreBackup verifies payload/per-file hashes, integrity and manifest migration count before publishing.",
+          "evidence": "packages/shall-backup/src/index.js:1-5, 447-511"
+        },
+        {
+          "claim": "The recovery manifest counts only nine named tables (projects, repositories, work_items, devices, models, knowledge_records, checkpoints, approvals, audit_events).",
+          "evidence": "packages/shall-backup/src/index.js:242-250"
+        },
+        {
+          "claim": "Isolated restore readiness/preview/apply routes exist; apply requires confirm:true and a single-use previewDigest bound to archive+target; new isolated target only.",
+          "evidence": "apps/local-runtime/src/v7RestoreWiring.js:7-22, 69-71, 107"
+        },
+        {
+          "claim": "Live-profile apply writes allow-listed profile files only and never overwrites live SQLite; databases restore offline or into a fresh profile.",
+          "evidence": "apps/local-runtime/src/v7RestoreWiring.js; apps/local-runtime/src/isolatedRestoreService.js"
+        }
+      ],
+      "changes": [],
+      "evidenceRefs": [
+        "packages/shall-backup/src/index.js",
+        "apps/local-runtime/src/v7RestoreWiring.js",
+        "apps/local-runtime/src/isolatedRestoreService.js",
+        "apps/local-runtime/src/v3-client.js"
+      ],
+      "humanChecks": [
+        "All restore evidence is synthetic; a human should run a disposable restore drill (readiness → preview → apply) and compare the resulting counts/verdict.",
+        "Confirm the two-confirmation live-profile copy and the “Apply isolated restore…” disabled state in the actual settings panel."
+      ]
+    },
+    {
+      "id": "remote-device-loss",
+      "titleEn": "Lost phone or remote device: revoke access and reconnect",
+      "titleAr": "الموبايل أو الجهاز البعيد ضاع: ألغي الوصول وأعد الربط",
+      "category": "plugins-and-access",
+      "criticalSafety": true,
+      "sectionCountEn": 5,
+      "sectionCountAr": 5,
+      "verdict": "NO_CHANGE_NEEDED",
+      "summary": "V7 pairing challenge lifetimes, lockout and rate limits, revocation entry points and the lost-device guidance match remoteControl.js and the client. No wording change.",
+      "claims": [
+        {
+          "claim": "V7 defaults: pairing TTL 5 min (bounds 30s–15min), manualMaxAttempts 5, pairing claims 20 per 10 min, commands 60/min, approvals 10/min, credential TTL 30 days.",
+          "evidence": "packages/shall-remote/src/remoteControl.js:132-159"
+        },
+        {
+          "claim": "Create pairing challenge / Bridged desktop claim / Pairing challenges / Paired devices & credentials and Revoke device… labels exist in Settings → Remote Control; legacy “New pairing code” and “Trusted devices” labels exist too.",
+          "evidence": "apps/local-runtime/src/v3-client.js:10104-10112, 25229-25351"
+        },
+        {
+          "claim": "Legacy pairing code expires in 15 minutes and is single-use per the client copy and pairing route; Revoke all remote sessions exists in Trusted devices.",
+          "evidence": "apps/local-runtime/src/v3-client.js:10382-10390, 10112"
+        },
+        {
+          "claim": "The article itself states no physical-phone/separate-network test is claimed; loopback/in-process only.",
+          "evidence": "docs/help/shall-help.v1.json (limits section); packages/shall-remote/src/remoteControl.js:910, 1443-1446"
+        }
+      ],
+      "changes": [],
+      "evidenceRefs": [
+        "packages/shall-remote/src/remoteControl.js",
+        "apps/local-runtime/src/v3-client.js"
+      ],
+      "humanChecks": [
+        "Physical phone + separate-network path remains unverified; a human should pair, revoke and re-pair with a real device before calling the wording operationally confirmed.",
+        "Check that the legacy session-cookie lifetime/attributes claims match the deployed server config (not re-derived here)."
+      ]
+    },
+    {
+      "id": "plugin-permissions-oauth",
+      "titleEn": "Plugins and connected accounts: permissions, OAuth return, sign-out and revocation",
+      "titleAr": "الإضافات والحسابات المرتبطة: الأذونات، عودة OAuth، تسجيل الخروج والإلغاء",
+      "category": "plugins-and-access",
+      "criticalSafety": true,
+      "sectionCountEn": 4,
+      "sectionCountAr": 4,
+      "verdict": "NO_CHANGE_NEEDED",
+      "summary": "OAuth attempt outcomes, Connected · Limited, disconnect-is-local and provider-revocation guidance match the shipped code and copy. No wording change.",
+      "claims": [
+        {
+          "claim": "OAuth callbacks distinguish attempt_expired / attempt_replayed and the client maps configuration_required, reconnect_required, credential_expired and no_useful_capability per the error-code list.",
+          "evidence": "packages/shall-product/src/authIdentity.js:676-715; apps/local-runtime/src/v3-client.js:7628-7641"
+        },
+        {
+          "claim": "A verified identity, credential and useful capability are needed; “Connected · Limited” is the limited-status label.",
+          "evidence": "apps/local-runtime/src/pluginDiscover.js:60; apps/local-runtime/src/pluginHealthAdapter.js:737"
+        },
+        {
+          "claim": "Disconnect removes the local vault credential and marks Disconnected; it does not revoke provider access (instructions/URL only are returned).",
+          "evidence": "apps/local-runtime/src/v3-client.js:8181-8202, 8437, 31947"
+        },
+        {
+          "claim": "Installs start disabled (state=disabled, enabled=0); enabling is a separate permissions-review step.",
+          "evidence": "packages/shall-plugins/src/index.js:98-106, 156"
+        }
+      ],
+      "changes": [],
+      "evidenceRefs": [
+        "packages/shall-product/src/authIdentity.js",
+        "apps/local-runtime/src/pluginDiscover.js",
+        "apps/local-runtime/src/v3-client.js",
+        "packages/shall-plugins/src/index.js"
+      ],
+      "humanChecks": [
+        "Live vendor OAuth was explicitly not exercised by the build evidence; a human with a real provider would need to confirm the callback/limited-status wording.",
+        "Confirm the provider revocation URL/instructions shown after Disconnect resolve to the right provider page."
+      ]
+    },
+    {
+      "id": "automations-and-schedules",
+      "titleEn": "Automations and Schedules: one-time scheduled prompts vs recurring rules",
+      "titleAr": "الأتمتة والجداول: طلب مجدول لمرة واحدة مقابل قواعد متكررة",
+      "category": "queue-and-goals",
+      "criticalSafety": true,
+      "sectionCountEn": 5,
+      "sectionCountAr": 5,
+      "verdict": "NO_CHANGE_NEEDED",
+      "summary": "One-time scheduling, recurring-rule fields and the opt-in executor — including the current approval-required manual run-now path — match schedules.js, scheduleExecutor.js and scheduleRunNowHttp.js. dc7beb28 had already updated this wording; verified against the current w741–w745 approval flow.",
+      "claims": [
+        {
+          "claim": "The executor is opt-in/default OFF (SHALL_SCHEDULE_EXECUTOR=1, no UI toggle) and consumes queued safe runs, plus requires_approval=1 runs only with a valid, unexpired, single-use owner approval whose plan still matches the current schedule.",
+          "evidence": "apps/local-runtime/src/scheduleExecutor.js:471-502, 633-663"
+        },
+        {
+          "claim": "POST /api/v1/schedules/:id/approval-request exists; strict body accepts only optional integer ttlMs; it creates one pending approval only and never approves/queues/executes.",
+          "evidence": "apps/local-runtime/src/scheduleRunNowHttp.js:144-200; apps/local-runtime/src/app.js:11652"
+        },
+        {
+          "claim": "run-now requires approvalId for requires_approval=1 / external_write; a consumed approval is bound to the plan and expires; stale plan cancels; only the requester owner may decide (w742).",
+          "evidence": "packages/shall-product/src/schedules.js:2016-2180; docs/implementation/workstreams/v7-schedule-run-now-approval.md"
+        },
+        {
+          "claim": "Schedule mutation is owner-only; schedules/unsafe-policy refuses external_write + replace; the API has no webhook field.",
+          "evidence": "packages/shall-product/src/schedules.js; docs/implementation/workstreams/v7-schedules-run-now.md; 95cc6838/6e974e4e (w745 owner-only hardening)"
+        }
+      ],
+      "changes": [],
+      "evidenceRefs": [
+        "apps/local-runtime/src/scheduleExecutor.js",
+        "apps/local-runtime/src/scheduleRunNowHttp.js",
+        "packages/shall-product/src/schedules.js",
+        "docs/implementation/workstreams/v7-schedule-run-now-approval.md"
+      ],
+      "humanChecks": [
+        "With the executor ON in a disposable runtime, request an approval for an external_write/manual run, approve it as the owner, run now with the approvalId, then confirm a second use is refused.",
+        "Confirm the Settings → Schedules copy about the approval path matches what the screen actually exposes (there is no UI toggle; approval-request/approval inbox may be API/Action Required only)."
+      ]
+    },
+    {
+      "id": "plugin-update-rollback",
+      "titleEn": "Update and roll back a plugin without bypassing permission review",
+      "titleAr": "تحديث الإضافة والتراجع بدون تخطي مراجعة الصلاحيات",
+      "category": "plugins-and-access",
+      "criticalSafety": true,
+      "sectionCountEn": 4,
+      "sectionCountAr": 4,
+      "verdict": "NO_CHANGE_NEEDED",
+      "summary": "Plugin update manifest validation, permission-change disable/re-review, rollback and audit copy match shall-plugins. No wording change.",
+      "claims": [
+        {
+          "claim": "update() replaces the manifest fields and sets enabled=0/state=disabled when permissions changed, recording updated_permissions_review_required; unchanged permissions keep the current state.",
+          "evidence": "packages/shall-plugins/src/index.js:114-131"
+        },
+        {
+          "claim": "rollback() restores a stored manifest/permissions version and records rolled_back; an unknown version throws; enabled state is not changed.",
+          "evidence": "packages/shall-plugins/src/index.js:133-142"
+        },
+        {
+          "claim": "Installed tab shows enable/disable, Suspend, Configure, Rollback… and Remove; there is no Update button in this build.",
+          "evidence": "apps/local-runtime/src/v3-client.js:7162 and surrounding installed-plugin markup"
+        }
+      ],
+      "changes": [],
+      "evidenceRefs": [
+        "packages/shall-plugins/src/index.js",
+        "apps/local-runtime/src/v3-client.js"
+      ],
+      "humanChecks": [
+        "In a disposable plugin registry, update with a changed permission list then re-enable from the UI; confirm the disable and the “Review & enable” text appear.",
+        "Roll back to a previous version and confirm the broader old permissions show in the review badges before enabling."
+      ]
+    },
+    {
+      "id": "models-privacy-budget",
+      "titleEn": "Models, destination, privacy and budget",
+      "titleAr": "الموديل ووجهة البيانات والخصوصية والميزانية",
+      "category": "models-and-privacy",
+      "criticalSafety": true,
+      "sectionCountEn": 5,
+      "sectionCountAr": 5,
+      "verdict": "WORDING_FIXED",
+      "summary": "Model AUTO/explicit behaviour, egress opt-in, classification/privacy and budget caveats match the code. Replaced the stale “not offline-packaged yet” sentence with the checkout vs packaged-build truth.",
+      "claims": [
+        {
+          "claim": "AUTO falls back across eligible local candidates; an explicit selection fails with “Automatic fallback is disabled for explicit model selection”.",
+          "evidence": "apps/local-runtime/src/app.js:6186-6202"
+        },
+        {
+          "claim": "Explicit model choices must be installed local Ollama models with active/qualified lifecycle; otherwise model/not-found or model/unsupported.",
+          "evidence": "apps/local-runtime/src/promptQueueOperations.js:241-242"
+        },
+        {
+          "claim": "Egress enforcement is opt-in via SHALL_V7_EGRESS_ENFORCEMENT=1 or a persisted owner egress policy; unified spending is opt-in via SHALL_V7_UNIFIED_SPENDING=1.",
+          "evidence": "apps/local-runtime/src/app.js:831, 877, 954, 7510-7520"
+        },
+        {
+          "claim": "Packaged macOS/Windows builds embed a validated offline help bundle + provenance metadata; Help status reports offlinePackaged/packaged. In a checkout the runtime reads docs/help/shall-help.v1.json.",
+          "evidence": "scripts/build-help-bundle.mjs; scripts/v64-package-helpers.mjs:866; scripts/build-windows-portable.mjs:595; apps/local-runtime/src/helpRuntime.js:329-420"
+        }
+      ],
+      "changes": [
+        "EN+AR privacy section (and the same stale sentence in errors-troubleshooting plus the help.search-error inventory note): replaced “The guide is not offline-packaged yet…” with: in a source checkout the guide is not offline-packaged and the runtime reads the docs help source; the macOS/Windows packaging scripts embed a validated offline help bundle with integrity metadata and the Help status reports offlinePackaged and packaged."
+      ],
+      "evidenceRefs": [
+        "apps/local-runtime/src/app.js",
+        "apps/local-runtime/src/promptQueueOperations.js",
+        "apps/local-runtime/src/helpRuntime.js",
+        "scripts/build-help-bundle.mjs"
+      ],
+      "humanChecks": [
+        "On a fresh profile, confirm the displayed monthly additional budget default and the enabled/disabled category rows match the copy.",
+        "In a packaged build, confirm Help status reports offlinePackaged/packaged true and search works with the network off (no packaged smoke was run in this prep)."
+      ]
+    },
+    {
+      "id": "model-discovery",
+      "titleEn": "Discover and enable local models: Ollama detection, the model selector and limits",
+      "titleAr": "اكتشاف وتفعيل الموديلات المحلية: فحص Ollama والمنتقي والحدود",
+      "category": "models-and-privacy",
+      "criticalSafety": true,
+      "sectionCountEn": 5,
+      "sectionCountAr": 5,
+      "verdict": "NO_CHANGE_NEEDED",
+      "summary": "Model discovery copy matches modelMarketplace.js and the current Settings → Models labels: curated allowlist, offline/no-toggle fail-closed state and error codes. No wording change.",
+      "claims": [
+        {
+          "claim": "Policy errors: models/not-found (not in catalog), models/not-installed (not installed in Ollama), models/not-allowlisted (outside curated list), models/install-running.",
+          "evidence": "apps/local-runtime/src/modelMarketplace.js:496-533"
+        },
+        {
+          "claim": "Settings → Models reads live Ollama status; Auto-detect installed models adds new catalog rows without re-enabling disabled models; owner-only.",
+          "evidence": "apps/local-runtime/src/v3-client.js (model settings section); apps/local-runtime/src/modelMarketplace.js"
+        },
+        {
+          "claim": "Marketplace is a curated offline allowlist; install starts a real ollama pull and polls the job.",
+          "evidence": "apps/local-runtime/src/modelMarketplace.js; apps/local-runtime/src/v3-client.js model settings markup"
+        }
+      ],
+      "changes": [],
+      "evidenceRefs": [
+        "apps/local-runtime/src/modelMarketplace.js",
+        "apps/local-runtime/src/v3-client.js",
+        "packages/shall-model-discovery/src/index.js"
+      ],
+      "humanChecks": [
+        "With Ollama offline, confirm Settings → Models shows the fail-closed message with no toggles and Retry appears.",
+        "Confirm a curated model install starts (only if the reviewer wants to run a real ollama pull) — not exercised in this prep."
+      ]
+    },
+    {
+      "id": "goal-create-verify",
+      "titleEn": "Create a Goal and verify its criteria without self-certification",
+      "titleAr": "إنشاء الهدف والتحقق من معاييره بدون شهادة ذاتية",
+      "category": "queue-and-goals",
+      "criticalSafety": true,
+      "sectionCountEn": 5,
+      "sectionCountAr": 5,
+      "verdict": "NO_CHANGE_NEEDED",
+      "summary": "Goal creation constraints, the Verifying-before-Complete guard and the API-only evidence/verification path match goals.js and the current Goal UI. No wording change.",
+      "claims": [
+        {
+          "claim": "Completion is guarded: the Goal must be in verifying, criteria verified at the current revision hash, checkpoints met, predecessors completed and approval policy satisfied; failures are goals/incomplete, no-criteria, checkpoint-unmet, predecessor-incomplete or approval-required.",
+          "evidence": "packages/shall-product/src/goals.js:1266-1290"
+        },
+        {
+          "claim": "A goal is created in draft; Draft → Active uses the activate preflight; criteria weight defaults and the max-rounds bounds are in the goal content schema.",
+          "evidence": "packages/shall-product/src/goals.js:1087-1100, 772-815"
+        },
+        {
+          "claim": "The v3 Goal detail shows Progress & proof but has no Goal evidence-entry form or criterion Verify button; evidence/verify is the Goal API, and the Progress Verify… belongs to prompt criteria.",
+          "evidence": "apps/local-runtime/src/v3-client.js:4097, 5154, 6123; apps/local-runtime/src/app.js goal routes"
+        }
+      ],
+      "changes": [],
+      "evidenceRefs": [
+        "packages/shall-product/src/goals.js",
+        "apps/local-runtime/src/v3-client.js",
+        "packages/shall-product/test/goals.test.js"
+      ],
+      "humanChecks": [
+        "Record evidence via POST /api/v1/goals/:id/evidence then verify with evidenceId on a disposable Goal and confirm the proof trail updates.",
+        "Try Complete goal before Verifying and confirm goals/incomplete is shown with the pending requirement; confirm the UI does not offer evidence entry on the Goal detail."
+      ]
+    },
+    {
+      "id": "goals-pause-resume-delete",
+      "titleEn": "Goals: pause, resume, delete and restore",
+      "titleAr": "الأهداف: الإيقاف المؤقت، الاستئناف، الحذف والاسترجاع",
+      "category": "queue-and-goals",
+      "criticalSafety": true,
+      "sectionCountEn": 4,
+      "sectionCountAr": 4,
+      "verdict": "NO_CHANGE_NEEDED",
+      "summary": "Pause/resume/delete/restore semantics, the paused-dispatch blocker names and the preflight blocker list match goals.js. No wording change.",
+      "claims": [
+        {
+          "claim": "Pause is immediate from active, pausing, waiting, blocked, needs_action or verifying and does not cancel running work; paused Goals dispatch goal_paused/dispatch_frozen blockers.",
+          "evidence": "packages/shall-product/src/goals.js:1142-1155, 756-760; apps/local-runtime/src/promptQueueUseCases.js:221, 284"
+        },
+        {
+          "claim": "Resume is valid only from paused and runs a preflight covering membership, credentials, budget, predecessors, required checkpoints, approvals and concurrent-goal limits.",
+          "evidence": "packages/shall-product/src/goals.js:772-815, 1174-1195"
+        },
+        {
+          "claim": "Delete is a soft delete that detaches active prompt attachments and freezes dispatch; hard delete is refused as goals/hard-delete-forbidden; restore returns paused with dispatch frozen.",
+          "evidence": "packages/shall-product/src/goals.js:1603-1615, 1625-1647"
+        }
+      ],
+      "changes": [],
+      "evidenceRefs": [
+        "packages/shall-product/src/goals.js",
+        "packages/shall-product/test/goals.test.js"
+      ],
+      "humanChecks": [
+        "Live walk-through: pause a Goal, try Resume with a missing credential/checkpoint, read goals/resume-blocked, clear it, then resume and confirm held prompts are released.",
+        "Check the deleted → restore flow in the Goal UI still shows paused/dispatch frozen before any manual Resume."
+      ]
+    },
+    {
+      "id": "agents-and-artifacts",
+      "titleEn": "Agents, artifacts and sharing: availability, versions and explicit access",
+      "titleAr": "الوكلاء والمخرجات والمشاركة: التوفر والإصدارات والوصول الصريح",
+      "category": "plugins-and-access",
+      "criticalSafety": true,
+      "sectionCountEn": 5,
+      "sectionCountAr": 5,
+      "verdict": "NO_CHANGE_NEEDED",
+      "summary": "Agents read-only list, artifact version/restore and sharing semantics match the current share service and artifact service. No wording change.",
+      "claims": [
+        {
+          "claim": "Sharing is created in Settings → Sharing & access with resource type, exact recipient account id, allowed actions and optional expiry; codes shares/invalid-actions, shares/invalid-expiry and shares/forbidden are raised by resourceShares.js.",
+          "evidence": "packages/shall-product/src/resourceShares.js:86-122, 496-514"
+        },
+        {
+          "claim": "Artifact restore creates a new version with old content (append-only history); Preview & history and Download are the card actions.",
+          "evidence": "packages/shall-artifacts/src/index.js:98; apps/local-runtime/src/v3-client.js:10078"
+        },
+        {
+          "claim": "Shared with me tab and revoke-with-reason are in Settings → Sharing & access; Share labels listed in the article exist in the client.",
+          "evidence": "apps/local-runtime/src/v3-client.js (grep: Shared with me, Use current project, Create share, Load shares)"
+        }
+      ],
+      "changes": [],
+      "evidenceRefs": [
+        "packages/shall-product/src/resourceShares.js",
+        "packages/shall-artifacts/src/index.js",
+        "apps/local-runtime/src/v3-client.js"
+      ],
+      "humanChecks": [
+        "In a disposable account pair, create a read share, revoke with reason, and confirm the next request is refused and the audit row is written.",
+        "Restore an artifact to an older version and confirm a new version (not a rewrite) appears in Preview & history."
+      ]
+    },
+    {
+      "id": "missions-lifecycle",
+      "titleEn": "Missions: scope, lifecycle, $0 authorization and the execution ledger",
+      "titleAr": "المهام: النطاق ودورة الحياة والتفويض بـ $0 وسجل التنفيذ",
+      "category": "queue-and-goals",
+      "criticalSafety": true,
+      "sectionCountEn": 7,
+      "sectionCountAr": 7,
+      "verdict": "NO_CHANGE_NEEDED",
+      "summary": "Mission statuses, the $0 execution ledger limits, assignee/verifier rules and stop semantics match missions.js and the mission-control UI copy. No wording change.",
+      "claims": [
+        {
+          "claim": "$0 execution bounds are maxSpendUsd 0 and bounds maxSteps 1–100, maxActiveSteps 1–10, maxCorrectionCycles 0–10; re-authorization is refused.",
+          "evidence": "packages/shall-product/src/missions.js:42-43, 121, 390-412"
+        },
+        {
+          "claim": "The ledger records state only (no provider/tool/payment action runs) and Stop execution is terminal for that ledger; evidence and escalation history stays.",
+          "evidence": "packages/shall-product/src/missions.js (execution ledger sections); apps/local-runtime/src/missionControlUseCases.js"
+        },
+        {
+          "claim": "Client labels exist for New mission, Apply transition, Replan scope…, Authorize $0 execution…, Queue steps…, Stop execution.",
+          "evidence": "apps/local-runtime/src/v3-client.js (grep: Authorize $0 execution at 3 sites, Apply transition, Replan scope, Stop execution…)"
+        }
+      ],
+      "changes": [],
+      "evidenceRefs": [
+        "packages/shall-product/src/missions.js",
+        "apps/local-runtime/src/missionControlUseCases.js",
+        "apps/local-runtime/src/v3-client.js"
+      ],
+      "humanChecks": [
+        "Walk a disposable Mission through draft → authorized → step submitted → verified and check each actor label/role rule in the UI.",
+        "Confirm the “no autonomous execution is claimed” framing against what the screen actually offers in the current build."
+      ]
+    },
+    {
+      "id": "queue-actions",
+      "titleEn": "Queue actions: Edit, Delete with Undo, and Send now",
+      "titleAr": "إجراءات الطابور: تعديل، حذف مع تراجع، وإرسال الآن",
+      "category": "queue-and-goals",
+      "criticalSafety": true,
+      "sectionCountEn": 4,
+      "sectionCountAr": 4,
+      "verdict": "WORDING_FIXED",
+      "summary": "Edit, Delete/Undo and Send-now semantics match promptQueueOperations.js. Corrected the Undo failure sentence and its AR translation to the real refusal codes.",
+      "claims": [
+        {
+          "claim": "Edit is allowed for queued/waiting, refuses running/claimed as queue/claimed, and returns queue/revision-conflict or queue/revision-required.",
+          "evidence": "apps/local-runtime/src/promptQueueOperations.js:664-725"
+        },
+        {
+          "claim": "Delete is a tombstone; Undo defaults to 60 seconds (undoWindowMs) and restores to queued or waiting when held.",
+          "evidence": "apps/local-runtime/src/promptQueueOperations.js:727-780, 782-830; apps/local-runtime/src/promptQueueUseCases.js:43"
+        },
+        {
+          "claim": "Undo refusals: expired → queue/undo-expired; prompt changed after deletion → queue/undo-invalid; missing tombstone → queue/not-tombstoned (the article previously said queue/deleted).",
+          "evidence": "apps/local-runtime/src/promptQueueOperations.js:793-795"
+        },
+        {
+          "claim": "Send now offers next/parallel/replace with queue/lane-busy, queue/scheduler-not-running, queue/manual-approval-single-use and queue/cancel-not-acknowledged.",
+          "evidence": "apps/local-runtime/src/promptQueueOperations.js:832-990"
+        }
+      ],
+      "changes": [
+        "EN+AR delete section: the wrong “stale tombstone → queue/deleted” sentence now says Undo is refused after the prompt changed (code queue/undo-invalid) or with no tombstone (queue/not-tombstoned). The reader-facing sentence names no new code and the 72-row error-code catalogue is unchanged."
+      ],
+      "evidenceRefs": [
+        "apps/local-runtime/src/promptQueueOperations.js",
+        "apps/local-runtime/src/promptQueueUseCases.js",
+        "apps/local-runtime/src/promptQueueRoutes.js"
+      ],
+      "humanChecks": [
+        "Live queue check: Delete → Undo, let a second window expire, and verify the displayed refusal text; confirm the busy-lane options read as described in the UI.",
+        "Native Arabic read of the rewritten Undo sentence."
+      ]
+    },
+    {
+      "id": "backlog-progress-actions",
+      "titleEn": "Backlog, Progress and Action Required: plan, verify and decide",
+      "titleAr": "قائمة العمل والتقدّم وAction Required: خطّط، تحقّق، وقرّر",
+      "category": "queue-and-goals",
+      "criticalSafety": true,
+      "sectionCountEn": 5,
+      "sectionCountAr": 5,
+      "verdict": "NO_CHANGE_NEEDED",
+      "summary": "Backlog controls, Progress verify/reopen language, Action Required decisions and single-use approval copy match the current client labels and runtime services. No wording change.",
+      "claims": [
+        {
+          "claim": "Backlog controls and labels exist (New backlog, Release to queue, Move to…, Set priority…, Cancel selected).",
+          "evidence": "apps/local-runtime/src/v3-client.js:6724, 6747, 6767 (plus grep hits for the labels)"
+        },
+        {
+          "claim": "Progress exposes Add scope criterion, Remove scope, Verify…, Reopen and Assessing scope; the goal/prompt distinction is stated.",
+          "evidence": "apps/local-runtime/src/v3-client.js:4331-4332, 6792, 6806"
+        },
+        {
+          "claim": "Action Required shows Approve / Resolve and Defer; approval is single-use, one owner decision at a time.",
+          "evidence": "apps/local-runtime/src/v3-client.js:6913-6921, 31923"
+        }
+      ],
+      "changes": [],
+      "evidenceRefs": [
+        "apps/local-runtime/src/v3-client.js",
+        "packages/shall-product/src/permissions.js"
+      ],
+      "humanChecks": [
+        "Open a prompt with weighted criteria, add one, verify with real evidence and reopen it; confirm the weighted percentage moves only after the runtime accepts it.",
+        "Confirm Defer is hidden for approval items (non-approval only) in the live Action Required view."
+      ]
+    },
+    {
+      "id": "home-and-chat",
+      "titleEn": "Home and Chat: briefing, sending prompts, attachments and stopping work",
+      "titleAr": "الرئيسية والمحادثة: الملخص، إرسال الطلبات، الإرفاق، وإيقاف الشغل",
+      "category": "getting-started",
+      "criticalSafety": true,
+      "sectionCountEn": 5,
+      "sectionCountAr": 5,
+      "verdict": "WORDING_FIXED",
+      "summary": "Home briefing, composer/draft/cancel claims and attachment limit match the client and app. Fixed the stale home count-card label to the shipped “Needs action”.",
+      "claims": [
+        {
+          "claim": "Home period buttons Today/This week/All time, cards and row actions match; the shipped count-card label is “Needs action” (article previously said “Action Required From Me”).",
+          "evidence": "apps/local-runtime/src/v3-client.js:4329-4346; apps/local-runtime/test/v10-p101-token-integration.test.js:177 (old label absent)"
+        },
+        {
+          "claim": "Attachment limit is 25 MiB per file with empty-file rejection; upload happens on Send and removed chips are not uploaded.",
+          "evidence": "apps/local-runtime/src/app.js:5750, 5769"
+        },
+        {
+          "claim": "Draft key uses shall.v3.draft.<project>.<conversation>.<tab>; Stop calls POST /api/v1/prompts/:id/cancel and toasts “Cancellation requested.”",
+          "evidence": "apps/local-runtime/src/v3-client.js:749, 4933"
+        }
+      ],
+      "changes": [
+        "EN+AR home section: count-card label “Action Required From Me” → “Needs action” (the UI label after the w406 token/label alignment)."
+      ],
+      "evidenceRefs": [
+        "apps/local-runtime/src/v3-client.js",
+        "apps/local-runtime/src/app.js",
+        "apps/local-runtime/test/v10-p101-token-integration.test.js"
+      ],
+      "humanChecks": [
+        "Open Home on a populated project and confirm the five count cards show Done, In Progress, Blocked, Pending, Needs action and the Open/Open Action Required links land correctly.",
+        "Send a real attachment (small synthetic file) and confirm the 25 MiB copy/toast is what a user sees."
+      ]
+    },
+    {
+      "id": "knowledge-and-memory",
+      "titleEn": "Knowledge and Memory: project context, owned preferences and approval",
+      "titleAr": "المعرفة والذاكرة: سياق المشروع والتفضيلات والموافقة",
+      "category": "data-and-recovery",
+      "criticalSafety": true,
+      "sectionCountEn": 7,
+      "sectionCountAr": 7,
+      "verdict": "NO_CHANGE_NEEDED",
+      "summary": "Knowledge categories/classifications, memory scope/kind lists, approval/rejection and soft delete match shall-knowledge and memory.js. No wording change.",
+      "claims": [
+        {
+          "claim": "Knowledge categories are the ten listed (product_context … recovery) and classification defaults to internal with the five allowed values.",
+          "evidence": "packages/shall-knowledge/src/index.js:10-21"
+        },
+        {
+          "claim": "Memory scopes are personal, global_engineering, organization, workspace, project, repository, agent, role, conversation, temporary_session; kinds are the five listed.",
+          "evidence": "packages/shall-product/src/memory.js:7-9, 447-448"
+        },
+        {
+          "claim": "Only approved memory applies; project resolution is project_id = ? OR global_engineering (not personal); explicit owner instruction is approved immediately on create.",
+          "evidence": "packages/shall-product/src/memory.js:234-236, 381-390, 398-421"
+        },
+        {
+          "claim": "Delete is a soft delete that keeps version history; Appears only on proposed memories; Approve/Reject buttons render only for proposed rows.",
+          "evidence": "packages/shall-product/src/memory.js:393-397; apps/local-runtime/src/v3-client.js:11366"
+        }
+      ],
+      "changes": [],
+      "evidenceRefs": [
+        "packages/shall-knowledge/src/index.js",
+        "packages/shall-product/src/memory.js",
+        "apps/local-runtime/src/v3-client.js"
+      ],
+      "humanChecks": [
+        "In the Memory view, create a proposed inferred memory, approve and reject one, then delete one and confirm history stays visible.",
+        "Confirm the Knowledge view really has no add/verify button in the rendered UI (copy claim checked statically only)."
+      ]
+    }
+  ],
+  "changesSummary": [
+    {
+      "articleId": "queue-actions",
+      "issue": "FIXED",
+      "summary": "Undo failure sentence now matches the actual refusal conditions."
+    },
+    {
+      "articleId": "workspace-deletion",
+      "issue": "FIXED",
+      "summary": "Archived move-target refusal no longer cites the wrong workspace/archived code."
+    },
+    {
+      "articleId": "full-admin-access",
+      "issue": "FIXED",
+      "summary": "Distinguishes missing/inactive/invalid grant failures."
+    },
+    {
+      "articleId": "models-privacy-budget",
+      "issue": "FIXED",
+      "summary": "Offline help packaging statement corrected for checkout vs packaged builds."
+    },
+    {
+      "articleId": "home-and-chat",
+      "issue": "FIXED",
+      "summary": "Home count-card label is the shipped “Needs action”."
+    }
+  ],
+  "nonCriticalEdits": [
+    "errors-troubleshooting EN+AR how section: same offline-packaged correction (copy-pin target of the older F-002 audit test).",
+    "inventory.actions[help.search-error].note: same offline-packaged correction."
+  ]
+}
