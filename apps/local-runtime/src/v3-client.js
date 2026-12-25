@@ -261,6 +261,7 @@ const UI_TEXT_AR = {
   accSecOwnerOnly: 'للمالك فقط.',
   accSecBlockedDefault: 'فقط مالك النسخة يمكنه قراءة أمان الحساب أو تغييره. لا تُعرض أي حالة مباشرة.',
   accSecBlockedNotOwner: 'هذا الحساب مسجّل الدخول لكنه ليس مالك النسخة. لا يمكن قراءة أمان الحساب أو تغييره؛ ولم يُرسَل أي طلب.',
+  accSecBlockedLocalSignIn: 'يتطلّب أمان الحساب جلسة مالك نسخة مسجّلة الدخول. مساحة العمل هذه ليست مسجّلة الدخول باسم المالك، لذا لم يُرسَل أي طلب. سجّل الدخول بحساب مالك النسخة لقراءة أمان الحساب أو تغييره.',
   accSecChecking: 'جارٍ التحقق…',
   accSecRetry: 'إعادة المحاولة',
   accSecRefresh: 'تحديث الحالة',
@@ -1165,7 +1166,14 @@ function workspaceTreeUiAvailable() {
       && typeof treeVisibleKeys === 'function'
       && typeof createSidebarModel === 'function';
   }
-  return workspaceTreeModuleReady;
+  // W761-F3: GET/POST /api/v1/workspace-tree is owner-only on the runtime
+  // (403 authz/route-not-wired for a signed-in non-owner; local/legacy is the
+  // single local owner and stays allowed). A viewer that cannot use the tree
+  // must not fire the read at all: without this the non-owner shell asked
+  // three times on render and logged three console 403s, and the tree host
+  // also hid the legacy sidebar groups. Every tree call site already checks
+  // this predicate, so a non-owner simply keeps the V6.5 sidebar.
+  return workspaceTreeModuleReady && ownerOnlyUiAllowed();
 }
 
 function workspaceTreeStoreState() {
@@ -17534,14 +17542,17 @@ function settleAccountInactive() {
 }
 async function loadSettingsAccountSecurity({ reason = 'manual' } = {}) {
   const ui = settingsAccountSecurityUi;
-  // A positively identified non-owner signed-in session skips the owner-only
-  // read (same ownerOnlyUiAllowed() rule as the other owner-only Settings
-  // loaders) and shows the owner-only note instead of firing a request that
-  // can only 403. Pending/legacy sessions still ask the real server (which
-  // enforces the gate: 401 signed-out / 403 non-owner).
-  if (!ownerOnlyUiAllowed()) {
+  // W761-F2: do not read the owner-only ledger until /auth/status + /auth/me
+  // positively confirmed a signed-in owner. Local/legacy (unconfigured) and
+  // pending sessions are the local owner for workspace APIs, but this route
+  // requires a verified session (401 signed-out / 403 non-owner), so asking
+  // early only produced console noise. A signed-in non-owner keeps the
+  // existing owner-only refusal note and also sends nothing.
+  if (!ownerSessionUiAllowed()) {
     ui.loading = false; ui.loaded = true; ui.blocked = true;
-    ui.blockedMessage = uiText('accSecBlockedNotOwner', 'This account is signed in but is not the instance owner. Account security cannot be read or changed; no request was sent.');
+    ui.blockedMessage = ownerOnlyUiAllowed()
+      ? uiText('accSecBlockedLocalSignIn', 'Account security needs a signed-in instance owner session. This workspace is not signed in as the owner, so no request was sent. Sign in with the instance owner account to read or change account security.')
+      : uiText('accSecBlockedNotOwner', 'This account is signed in but is not the instance owner. Account security cannot be read or changed; no request was sent.');
     ui.status = null; ui.error = null; ui.loadedAt = null;
     paintSettingsAccountSecurityPanel();
     return false;
@@ -29154,6 +29165,17 @@ function ownerOnlyUiAllowed() {
   // runtimes without the additive hint keep the previous fetch behaviour.
   if (a.phase === 'signed_in' && a.user && a.user.isInstanceOwner === false) return false;
   return true;
+}
+// W761-F2: the V10 R02 account-security ledger is bound to a VERIFIED owner
+// session — its routes answer 401 signed-out (local/legacy included) and 403
+// non-owner. ownerOnlyUiAllowed() above deliberately treats local/legacy and
+// pending as the single local owner for the workspace APIs, so it is not
+// enough here: only /auth/status + /auth/me positively confirming a signed-in
+// owner may read the ledger. A signed-in account without the additive
+// isInstanceOwner flag still counts as owner (older runtime behaviour).
+function ownerSessionUiAllowed() {
+  const a = state.auth;
+  return a.phase === 'signed_in' && Boolean(a.user) && a.user.isInstanceOwner !== false;
 }
 function authPhaseLabel() {
   const a = state.auth;
