@@ -69,7 +69,7 @@
     "h08InventoryDoc": "docs/implementation/workstreams/v10-h08-help-ui-inventory.md"
   },
   "pinnedInputs": {
-    "v3ClientSha256": "87ab60f9476e8d1cb3341d1707b63d30801a98cf31c996f803501ca1905efd69",
+    "v3ClientSha256": "51a6a020a2ecd9c6c66cfbd62faa43c5aefcf007ee3ee336ab1fe5730bc262bf",
     "helpSourceSha256": "cda7202db5071dd6d7a1d85980727404ea02d0018ccf98d7cf122b6096a144d2",
     "h08InventorySha256": "5b275cfa7b6b2caac83e712d1a330fe536998e922514fbd3936b64073de8a48c",
     "w487AuditEvidenceSha256": "45fb5aaecf73bffbf4fad36cb29c4fa41d6d94c9178947654d3513a9839a1d09",
@@ -2729,5 +2729,46 @@
         "semanticHash": "d53eb4fdff3cb1d282f28da90b1f3fc62789e91c98f434b8791c10ae371d5246"
       }
     }
+  },
+  "pinRefreshW678W745OwnerHardening": {
+    "by": "w678-current-pins-w745-owner-hardening",
+    "task": "CURRENT-PINS-UX",
+    "branch": "swarm/current-validation-pins-ux",
+    "worktree": ".worktrees/worker-678-current-pins",
+    "baseCommit": "95cc6838a5d21436cca1c880e0bf0f54d6f39ede",
+    "asOf": "2026-12-25",
+    "reason": "95cc6838 w745 F6 schedule-owner mutation hardening changed v3-client help metadata/copy. v3-client.js -> 33,954 lines / 2,882,080 bytes / 51a6a020… (was 33,954 / 2,881,701 / 87ab60f9…); app.js -> 16,374 / 1,014,583 / 34654e5c… (not an H08 pinned input). Help source unchanged (623,098 / 5f889b46…); H08 counts 1039/997/42/95.96% RED and review state unchanged; no live browser re-run; no release claim.",
+    "changedPins": [
+      "v3ClientSha256"
+    ],
+    "v3Client": {
+      "beforeSha256": "87ab60f9476e8d1cb3341d1707b63d30801a98cf31c996f803501ca1905efd69",
+      "afterSha256": "51a6a020a2ecd9c6c66cfbd62faa43c5aefcf007ee3ee336ab1fe5730bc262bf",
+      "beforeBytes": 2881701,
+      "bytes": 2882080,
+      "beforeLines": 33954,
+      "lines": 33954,
+      "summary": "w745 F6 schedule-owner mutation hardening moved v3-client help metadata/copy only; Help source JSON, hook table, inventory counts and RED review state are unchanged."
+    },
+    "unchangedInputs": [
+      "helpSourceSha256",
+      "h08InventorySha256",
+      "w487AuditEvidenceSha256",
+      "h08RefreshDocSha256",
+      "h08InventoryDocSha256",
+      "w487AuditDocSha256",
+      "helpSourceVersion"
+    ],
+    "reviewUnchanged": {
+      "reviewed": false,
+      "criticalSafetyArticles": 18,
+      "independentReview": "0/18",
+      "coverageGate": "RED",
+      "benchmarkReviewed": false
+    },
+    "helpContentEdited": false,
+    "noUiHookChanges": true,
+    "h08InventoryUnchanged": true,
+    "noGoClaimed": true
   }
 }

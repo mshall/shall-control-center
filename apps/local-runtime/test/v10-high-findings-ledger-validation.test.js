@@ -978,6 +978,10 @@ test('negative controls: count flips, post-base ancestry, missing artifacts, mis
   assert.ok(refreshW743ApprovalReview, 'W678W743ApprovalReview input-pin refresh block present');
   assert.equal(refreshW743ApprovalReview.changedInputs.length, 3);
   assert.equal(refreshW743ApprovalReview.unchangedInputCount, 8);
+  const refreshW745OwnerHardening = audit.inputPinRefreshW678W745OwnerHardening;
+  assert.ok(refreshW745OwnerHardening, 'W678W745OwnerHardening input-pin refresh block present');
+  assert.equal(refreshW745OwnerHardening.changedInputs.length, 3);
+  assert.equal(refreshW745OwnerHardening.unchangedInputCount, 8);
   for (const change of refresh.changedInputs) {
     // W678Final re-pinned the three R05 evidence inputs after the W632
     // snapshot: W632.after stays recorded as history and the W678Final block
@@ -1225,12 +1229,25 @@ test('negative controls: count flips, post-base ancestry, missing artifacts, mis
     assert.equal(change.before.bytes, prior.after.bytes);
   }
   for (const change of refreshW743ApprovalReview.changedInputs) {
-    assert.equal(pins.get(change.path).bytes, change.after.bytes);
-    assert.equal(pins.get(change.path).sha256, change.after.sha256);
+    // W678W745OwnerHardening re-pinned the three R05 evidence inputs after w745
+    // made same-line app.js edits; W678W743ApprovalReview.after stays as history.
+    const supersededByW745 = refreshW745OwnerHardening.changedInputs.find((c) => c.path === change.path);
+    assert.equal(change.after.bytes, supersededByW745 ? supersededByW745.before.bytes : pins.get(change.path).bytes);
+    assert.equal(change.after.sha256, supersededByW745 ? supersededByW745.before.sha256 : pins.get(change.path).sha256);
     assert.notEqual(change.after.sha256, change.before.sha256, `${change.path}: digest changed`);
     assert.notEqual(change.after.bytes, change.before.bytes, `${change.path}: byte length changed`);
     const prior = refreshB1RunNowApproval.changedInputs.find((c) => c.path === change.path);
     assert.ok(prior, `${change.path}: W678W743ApprovalReview path must follow the W678B1RunNowApproval pin`);
+    assert.equal(change.before.sha256, prior.after.sha256);
+    assert.equal(change.before.bytes, prior.after.bytes);
+  }
+  for (const change of refreshW745OwnerHardening.changedInputs) {
+    assert.equal(pins.get(change.path).bytes, change.after.bytes);
+    assert.equal(pins.get(change.path).sha256, change.after.sha256);
+    assert.notEqual(change.after.sha256, change.before.sha256, `${change.path}: digest changed`);
+    assert.notEqual(change.after.bytes, change.before.bytes, `${change.path}: byte length changed`);
+    const prior = refreshW743ApprovalReview.changedInputs.find((c) => c.path === change.path);
+    assert.ok(prior, `${change.path}: W678W745OwnerHardening path must follow the W678W743ApprovalReview pin`);
     assert.equal(change.before.sha256, prior.after.sha256);
     assert.equal(change.before.bytes, prior.after.bytes);
   }

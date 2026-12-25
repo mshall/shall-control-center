@@ -1480,3 +1480,48 @@ regenerated once after this doc commit.
 | local pipeline + workflow + ledger + r01 | 59 tests · 58 pass · 0 fail · 1 skip (after R01 refresh) |
 
 No residual failures. No push.
+
+## 39. w745 F6 owner-only schedule mutation hardening app + v3-client pin refresh at 95cc6838
+
+Head 95cc6838 = main 52bf3ab2 + w745 F6 owner-only schedule mutation hardening (`schedules.js`
+`#requireOwner`; app.js same-line edits; v3-client same-line copy; new owner-authz test and
+v66-schedules update). Pins:
+- **app.js -> 16,374 lines / 1,014,583 bytes / `34654e5c64dcc9337c3b21d12dd22564c92b0c44295ed820cb748a7497f595ea`**
+  (was 16,374 / 1,014,068 / 93b3e500…)
+- **v3-client -> 33,954 lines / 2,882,080 bytes / `51a6a020a2ecd9c6c66cfbd62faa43c5aefcf007ee3ee336ab1fe5730bc262bf`**
+  (was 33,954 / 2,881,701 / 87ab60f9…)
+- Help source 623,098 / 5f889b46… semantic d53eb4fd…, shell.js 199,742 / c6846d53…, H08 counts
+  and RED review state unchanged. w745 changed tests 14/14; H03 copy accuracy alone 27/27.
+
+Refresh: app bytes 1014068→1014583 and sha 93b3e500→34654e5c across 6 tests; R05
+w417/w434/w436/w480/w560/w570/w573 fingerprints + changed afters re-pinned
+(`reconciledByW678W745OwnerHardening`); HISTORICAL_PINS updated (w417 5c036056…, w436 a09253b1…,
+w560 b783fbd2…, w434 quota 575563eb…). Ledger accuracy audit
+`inputPinRefreshW678W745OwnerHardening` (3/11 inputs) + validation chain extended beyond
+W678W743ApprovalReview; newFilesSha256 updated. build-observation underTest appJsSha256/appJsBytes/
+appJsLines 16374/w549TestSha256/thisValidationTestSha256 and graph evidence app digest refreshed
+with `reconciledByW678W745OwnerHardening`; v146 domHooks.appJs → 16374 / 1014583 / 34654e5c.
+
+v3-client current pins updated across six Help/QA tests. H08 validation evidence
+`pinnedInputs.v3ClientSha256` → 51a6a020…; added `pinRefreshW678W745OwnerHardening` (before
+87ab60f9…/2881701, after 51a6a020…/2882080, lines 33954, unchanged inputs held). Earlier wave2,
+w741Copy and w743ApprovalReview blocks stay frozen; tests chain through the new block to
+pinnedInputs. R01 regenerated once after this doc commit.
+
+### Verification at 95cc6838 + pins (targeted, keychain-free)
+
+| Check | Result |
+|---|---:|
+| Broad `*validation*.test.js` | 638 tests · 615 pass · 0 fail · 23 skip |
+| `*independent*` + `*audit*` | 380 tests · 374 pass · 0 fail · 6 skip |
+| Help + H08 + H03 | 170 tests · 162 pass · 0 fail · 8 skip |
+| H03 copy accuracy alone | 27 tests · 27 pass · 0 fail |
+| w745 changed tests (owner-authz + v66-schedules) | 14 tests · 14 pass · 0 fail |
+| UX | 96 tests · 91 pass · 0 fail · 5 skip |
+| R05 | 108 tests · 105 pass · 0 fail · 3 skip |
+| R02 | 216 tests · 201 pass · 0 fail · 15 skip |
+| R03 | 34 tests · 34 pass · 0 fail |
+| pwr/stop-control/p012/a1-06 group | 204 tests · 187 pass · 0 fail · 17 skip |
+| local pipeline + workflow + ledger + r01 | 59 tests · 58 pass · 0 fail · 1 skip (after R01 refresh) |
+
+No residual failures. No push.

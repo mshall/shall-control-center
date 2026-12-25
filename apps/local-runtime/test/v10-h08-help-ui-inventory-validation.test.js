@@ -891,7 +891,7 @@ test('SW-527 validation evidence — hashes recomputed, counts reproduced, stati
   assert.equal(VALIDATION.pinnedInputs.helpSourceSha256, 'cda7202db5071dd6d7a1d85980727404ea02d0018ccf98d7cf122b6096a144d2', 'sealed v1.4.6 snapshot pin stays historical');
   assert.equal(sha256(readFileSync(HELP_SOURCE_PATH)), '5f889b46016038dfd47dfd34f99262653845ce31763bd0e09534fb264ad811e0', 'current w667 source sha256');
   assert.notEqual(sha256(readFileSync(HELP_SOURCE_PATH)), 'cda7202db5071dd6d7a1d85980727404ea02d0018ccf98d7cf122b6096a144d2');
-  assert.equal(VALIDATION.pinnedInputs.v3ClientSha256, '87ab60f9476e8d1cb3341d1707b63d30801a98cf31c996f803501ca1905efd69');
+  assert.equal(VALIDATION.pinnedInputs.v3ClientSha256, '51a6a020a2ecd9c6c66cfbd62faa43c5aefcf007ee3ee336ab1fe5730bc262bf');
   assert.equal(VALIDATION.pinnedInputs.h08InventorySha256, '5b275cfa7b6b2caac83e712d1a330fe536998e922514fbd3936b64073de8a48c');
   assert.equal(VALIDATION.pinnedInputs.helpSourceSha256, 'cda7202db5071dd6d7a1d85980727404ea02d0018ccf98d7cf122b6096a144d2');
   assert.equal(VALIDATION.pinnedInputs.helpSourceVersion, '1.4.6');
@@ -1585,16 +1585,32 @@ test('SW-527 validation evidence — hashes recomputed, counts reproduced, stati
   assert.equal(w743ApprovalReview.baseCommit, 'f94d7265a0d3d47f9635c19b4c4c5b5d98aa8cab');
   assert.deepEqual(w743ApprovalReview.changedPins, ['v3ClientSha256']);
   assert.equal(w743ApprovalReview.v3Client.beforeSha256, w741Copy.v3Client.afterSha256);
-  assert.equal(w743ApprovalReview.v3Client.afterSha256, VALIDATION.pinnedInputs.v3ClientSha256);
   assert.equal(w743ApprovalReview.v3Client.afterSha256, '87ab60f9476e8d1cb3341d1707b63d30801a98cf31c996f803501ca1905efd69');
   assert.equal(w743ApprovalReview.v3Client.beforeBytes, w741Copy.v3Client.bytes);
   assert.equal(w743ApprovalReview.v3Client.bytes, 2881701);
-  assert.equal(w743ApprovalReview.v3Client.bytes, Buffer.byteLength(CLIENT));
   assert.equal(w743ApprovalReview.v3Client.lines, CLIENT.split('\n').length - 1);
   assert.equal(w743ApprovalReview.helpContentEdited, false);
   assert.equal(w743ApprovalReview.noUiHookChanges, true);
   assert.equal(w743ApprovalReview.h08InventoryUnchanged, true);
   assert.equal(w743ApprovalReview.noGoClaimed, true);
+  // W678 w745 F6 owner-hardening pin at 95cc6838: v3-client help metadata/copy
+  // moved again; the w743 block stays historical and this block is current.
+  const w745OwnerHardening = VALIDATION.pinRefreshW678W745OwnerHardening;
+  assert.equal(w745OwnerHardening.by, 'w678-current-pins-w745-owner-hardening');
+  assert.equal(w745OwnerHardening.task, 'CURRENT-PINS-UX');
+  assert.equal(w745OwnerHardening.baseCommit, '95cc6838a5d21436cca1c880e0bf0f54d6f39ede');
+  assert.deepEqual(w745OwnerHardening.changedPins, ['v3ClientSha256']);
+  assert.equal(w745OwnerHardening.v3Client.beforeSha256, w743ApprovalReview.v3Client.afterSha256);
+  assert.equal(w745OwnerHardening.v3Client.afterSha256, VALIDATION.pinnedInputs.v3ClientSha256);
+  assert.equal(w745OwnerHardening.v3Client.afterSha256, '51a6a020a2ecd9c6c66cfbd62faa43c5aefcf007ee3ee336ab1fe5730bc262bf');
+  assert.equal(w745OwnerHardening.v3Client.beforeBytes, w743ApprovalReview.v3Client.bytes);
+  assert.equal(w745OwnerHardening.v3Client.bytes, 2882080);
+  assert.equal(w745OwnerHardening.v3Client.bytes, Buffer.byteLength(CLIENT));
+  assert.equal(w745OwnerHardening.v3Client.lines, CLIENT.split('\n').length - 1);
+  assert.equal(w745OwnerHardening.helpContentEdited, false);
+  assert.equal(w745OwnerHardening.noUiHookChanges, true);
+  assert.equal(w745OwnerHardening.h08InventoryUnchanged, true);
+  assert.equal(w745OwnerHardening.noGoClaimed, true);
   assert.equal(w678Wave2.v3Client.beforeLines, 33954);
   assert.equal(w678Wave2.v3Client.lines, 33954);
   assert.equal(w678Wave2.v3Client.lines, CLIENT.split('\n').length - 1);

@@ -751,7 +751,7 @@
         "apps/local-runtime/src/projectGraphRoute.js": "bef78cf9de2ef1b4878b3ceb1992cf5b7090389aab9438bdec88375a712d7698",
         "apps/local-runtime/src/projectGraphAdapter.js": "b72369ce64ffa4ff8a40be16bc575474d9e1728e83cf6dbe14eaef44bcf5761a",
         "packages/shall-product/src/projectDependencyGraph.js": "7940bd6f52c0c6052bcc389a959a8657a5bc5a3e2d67150d196a89036181ab9b",
-        "apps/local-runtime/src/app.js": "93b3e5001cc4b650ac5f30221debe24b5445794d96e1500505a114d1e1af0480"
+        "apps/local-runtime/src/app.js": "34654e5c64dcc9337c3b21d12dd22564c92b0c44295ed820cb748a7497f595ea"
       }
     }
   },
@@ -978,7 +978,7 @@
       {
         "path": "apps/local-runtime/src/app.js",
         "before": "b364e7870e70419e47bdcced0e05e4d54b342349a8bead37eaf83fee4faac185",
-        "after": "93b3e5001cc4b650ac5f30221debe24b5445794d96e1500505a114d1e1af0480",
+        "after": "34654e5c64dcc9337c3b21d12dd22564c92b0c44295ed820cb748a7497f595ea",
         "priorAfterAtW617": "4aa56885b82d037a95a74b84209a944c89b5ec6cee5e81a9c6929dd230142d52"
       }
     ],
@@ -1151,6 +1151,14 @@
       "worktree": ".worktrees/worker-678-current-pins",
       "baseCommit": "f94d7265a0d3d47f9635c19b4c4c5b5d98aa8cab",
       "reason": "Re-pinned current W617 app.js digest after w743 approval review fixes made same-line app.js edits (16374 lines / 1014068 bytes / 93b3e500). Graph wiring, 64 evaluations, findings, counts and verdict unchanged."
+    },
+    "reconciledByW678W745OwnerHardening": {
+      "by": "w678-current-pins-w745-owner-hardening",
+      "task": "CURRENT-PINS-UX",
+      "branch": "swarm/current-validation-pins-ux",
+      "worktree": ".worktrees/worker-678-current-pins",
+      "baseCommit": "95cc6838a5d21436cca1c880e0bf0f54d6f39ede",
+      "reason": "Re-pinned current W617 app.js digest after w745 F6 owner-only schedule mutation hardening made same-line app.js edits (16374 lines / 1014583 bytes / 34654e5c). Graph wiring, 64 evaluations, findings, counts and verdict unchanged."
     }
   }
 }
