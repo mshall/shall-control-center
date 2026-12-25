@@ -61,6 +61,11 @@ import {
   runIntegrationQueueMergeTrain,
   assertQueueWriterAuthority,
 } from './integrationQueueMergeTrainAdapter.js';
+import {
+  V7_MERGE_TRAIN_REVIEW_SCHEMA,
+  V7_MERGE_TRAIN_REVIEW_DEFAULT_TTL_MS,
+  V7_MERGE_TRAIN_REVIEW_MAX_TTL_MS,
+} from './mergeTrainProviderRuntime.js';
 
 export const V7_INTEGRATION_STATE_SCHEMA = 'shall.v7Lifecycle.integration.state.v1';
 export const V7_INTEGRATION_STATE_VERSION = 1;
@@ -1866,6 +1871,13 @@ export function createV7LifecycleIntegration({
         } : null,
       };
     });
+    let providerInfo = null;
+    try {
+      if (mergeTrainProvider && typeof mergeTrainProvider.describe === 'function') providerInfo = mergeTrainProvider.describe();
+    } catch { providerInfo = null; }
+    const reviews = Array.isArray(doc.mergeTrainReviewAuthorizations)
+      ? doc.mergeTrainReviewAuthorizations.filter(isRecord) : [];
+    const latestReview = reviews.length > 0 ? reviews[reviews.length - 1] : null;
     return {
       ok: true,
       schema: 'shall.v7Lifecycle.mergeTrain.status.v1',
@@ -1878,6 +1890,210 @@ export function createV7LifecycleIntegration({
       queueDigest: integrationQueueDigest(doc.queue),
       queues,
       lastRun: isRecord(doc.mergeTrain) ? doc.mergeTrain : null,
+      providerInfo,
+      composedReview: {
+        required: 'owner-explicit-exact-queue-state',
+        latest: latestReview ? {
+          authorizationId: latestReview.authorizationId ?? null,
+          actorUserId: latestReview.actorUserId ?? null,
+          baseSha: latestReview.baseSha ?? null,
+          queueDigest: latestReview.queueDigest ?? null,
+          policyDigest: latestReview.policyDigest ?? null,
+          approvedAt: latestReview.approvedAt ?? null,
+          expiresAt: latestReview.expiresAt ?? null,
+          candidateIds: Array.isArray(latestReview.candidateIds) ? [...latestReview.candidateIds] : [],
+        } : null,
+      },
+    };
+  };
+
+  // ---- owner composed-candidate review authorization -----------------------
+  // The owner explicitly reviews the EXACT currently queued change set at the
+  // current queue base/policy and records that decision server-side. It is
+  // never derived from a request-supplied reviewer and never copied from a
+  // source-candidate lifecycle review: the reviewer identity is the verified
+  // session owner (v7LcActor), bound to the persisted queue digest, base,
+  // policy digest and each source candidate commit/tree.
+  //
+  // The real provider materialises an exact-composed-commit review record from
+  // this authorization at gate time (commitSha = the composed commit produced
+  // from the reviewed sources). The w781 owner policy decides whether a
+  // single-owner self-review/self-authorization is allowed.
+  const reviewMergeTrain = (body, { actor } = {}) => {
+    requireOwner(actor);
+    if (!isRecord(body)) fail('merge_train/invalid_body', 'a JSON object body is required', 400);
+    const allowed = ['repository', 'targetBranch', 'writerId', 'token', 'confirm', 'ttlMs', 'expectedQueueDigest'];
+    for (const key of Object.keys(body)) {
+      if (!allowed.includes(key)) fail('merge_train/invalid_body_field', 'the request body contains an unsupported field', 400);
+    }
+    if (typeof body.repository !== 'string' || !body.repository.trim()) {
+      fail('merge_train/repository_required', 'repository (local absolute path) is required', 400);
+    }
+    if (typeof body.targetBranch !== 'string' || !body.targetBranch.trim()) {
+      fail('merge_train/target_branch_required', 'targetBranch is required', 400);
+    }
+    if (typeof body.writerId !== 'string' || !body.writerId.trim() || body.writerId.length > 200) {
+      fail('merge_train/invalid_writer_id', 'writerId must be a non-empty string of at most 200 characters', 400);
+    }
+    if (!Number.isSafeInteger(body.token) || body.token < 1) {
+      fail('merge_train/invalid_token', 'token must be the positive integer ownership token of the current writer lease', 400);
+    }
+    if (body.confirm !== true) {
+      fail('merge_train/confirmation_required', 'recording a composed-candidate review requires confirm:true', 400);
+    }
+    if (body.ttlMs !== undefined && (!Number.isInteger(body.ttlMs) || body.ttlMs <= 0 || body.ttlMs > V7_MERGE_TRAIN_REVIEW_MAX_TTL_MS)) {
+      fail('merge_train/invalid_review_ttl', 'ttlMs must be a positive integer no larger than 24h', 400);
+    }
+    if (typeof body.expectedQueueDigest !== 'string' || !/^sha256:[a-f0-9]{64}$/.test(body.expectedQueueDigest)) {
+      fail('merge_train/expected_queue_digest_required', 'expectedQueueDigest must be the sha256:<64 hex> digest of the queue state being reviewed', 400);
+    }
+    const writerId = body.writerId.trim();
+    const token = body.token;
+
+    let repoRoot;
+    try { repoRoot = realpathSync(body.repository); }
+    catch { fail('merge_train/repository_missing', 'the target repository path does not exist', 400); }
+    if (!statSync(repoRoot).isDirectory()) fail('merge_train/repository_invalid', 'the target repository path is not a directory', 400);
+    const topTry = gitTry(repoRoot, ['rev-parse', '--show-toplevel']);
+    if (topTry.error || topTry.status !== 0) fail('merge_train/repository_invalid', 'the target repository path is not a git repository', 400);
+    const topReal = realpathSync(String(topTry.stdout).trim());
+    if (topReal !== repoRoot) fail('merge_train/repository_not_root', 'the target repository path must be the git worktree root', 400);
+    let canonicalRepository;
+    let targetBranch;
+    try { canonicalRepository = normalizeRepository(repoRoot); targetBranch = normalizeTargetBranch(body.targetBranch); }
+    catch (error) { throw fromQueueError(error); }
+    const target = { repository: canonicalRepository, targetBranch };
+
+    if (mergeTrainInFlight) fail('merge_train/in_progress', 'another merge train run is already in progress in this runtime', 409);
+
+    const doc = loadDoc();
+    const queue = getIntegrationQueue(doc.queue, target);
+    if (!queue) fail('merge_train/queue_missing', 'no integration queue exists for this repository and targetBranch', 409);
+    const at = clockMs();
+    try { assertQueueWriterAuthority(queue, { writerId, token, now: at }); }
+    catch (error) { throw mergeTrainError(error); }
+
+    const queueDigest = integrationQueueDigest(doc.queue);
+    if (body.expectedQueueDigest !== queueDigest) {
+      fail('merge_train/queue_changed_review_required',
+        'the persisted integration queue changed since it was read; read the current queue digest and review again',
+        409, { currentQueueDigest: queueDigest });
+    }
+
+    let policy = null;
+    try {
+      if (localCIGateProviderInstance && typeof localCIGateProviderInstance.getPolicy === 'function') {
+        policy = localCIGateProviderInstance.getPolicy();
+      }
+    } catch { fail('merge_train/policy_unavailable', 'the owner-configured Local CI merge policy could not be read', 409); }
+    if (!isRecord(policy)) {
+      fail('merge_train/policy_missing', 'an owner-configured Local CI merge policy is required before a composed-candidate review', 409, {
+        missingProducers: ['owner_policy'],
+      });
+    }
+
+    const liveTip = readTargetRef(repoRoot, targetBranch);
+    if (!liveTip) fail('merge_train/target_ref_missing', 'the target branch ref could not be read', 409);
+    if (liveTip !== queue.baseSha) {
+      fail('merge_train/queue_base_stale',
+        'the queue base does not equal the live target tip; the queue must observe the current base before this state can be reviewed',
+        409, { queueBaseSha: queue.baseSha, liveTargetTipSha: liveTip });
+    }
+
+    const queuedIds = queue.candidateOrder.filter((candidateId) => queue.candidates[candidateId]?.status === 'queued');
+    if (queuedIds.length === 0) fail('merge_train/no_queued_candidates', 'there are no queued candidates to review', 409);
+    if (queuedIds.length > 200) fail('merge_train/too_many_candidates', 'at most 200 queued candidates may be reviewed at once', 409);
+
+    const runIdForCandidate = new Map();
+    for (const [runId, binding] of Object.entries(doc.bindings)) {
+      if (!isRecord(binding)) continue;
+      if (binding.repository === canonicalRepository && binding.targetBranch === targetBranch) {
+        runIdForCandidate.set(binding.candidateId, runId);
+      }
+    }
+    const entries = [];
+    for (const candidateId of queuedIds) {
+      const candidate = queue.candidates[candidateId];
+      const runId = runIdForCandidate.get(candidateId);
+      if (!runId) {
+        fail('merge_train/composed_review_candidate_unbound', 'a queued candidate has no lifecycle run binding to review', 409, { candidateId });
+      }
+      let run;
+      try { run = lifecycle.getRun(runId); } catch {
+        fail('merge_train/composed_review_candidate_unbound', 'the lifecycle run for a queued candidate could not be read', 409, { candidateId });
+      }
+      if (run.status !== 'ready_for_integration' || run.stop) {
+        fail('merge_train/composed_review_candidate_not_ready',
+          'only a ready_for_integration, non-stopped lifecycle run may be reviewed for the merge train',
+          409, { candidateId, status: run.status ?? null });
+      }
+      const lastResult = isRecord(run.reviewState) ? run.reviewState.lastResult : null;
+      if (!(isRecord(lastResult) && lastResult.verdict === 'pass' && run.reviewState?.needsRereview !== true)) {
+        fail('merge_train/composed_review_source_not_reviewed',
+          'the source candidate has no current passing lifecycle review receipt', 409, { candidateId });
+      }
+      const treeTry = gitTry(repoRoot, ['rev-parse', '--verify', '--quiet', `${candidate.candidateSha}^{tree}`]);
+      if (treeTry.error || treeTry.status !== 0) {
+        fail('merge_train/composed_review_candidate_missing', 'the candidate commit/tree is not present in the target repository', 409, { candidateId });
+      }
+      const candidateTree = String(treeTry.stdout ?? '').trim().toLowerCase();
+      if (!SHA_RE.test(candidateTree)) {
+        fail('merge_train/composed_review_candidate_missing', 'the candidate tree could not be resolved', 409, { candidateId });
+      }
+      entries.push({
+        candidateId,
+        candidateSha: candidate.candidateSha,
+        treeHash: candidateTree,
+        candidateBaseSha: candidate.baseSha ?? null,
+      });
+    }
+
+    const approvedAt = nowIso();
+    const ttlMs = Number.isInteger(body.ttlMs) ? body.ttlMs : V7_MERGE_TRAIN_REVIEW_DEFAULT_TTL_MS;
+    const expiresAt = new Date(Date.parse(approvedAt) + ttlMs).toISOString();
+    const review = {
+      schema: V7_MERGE_TRAIN_REVIEW_SCHEMA,
+      authorizationId: `mtrev_${randomBytes(9).toString('hex')}`,
+      actorUserId: actor.userId,
+      role: 'owner',
+      repository: canonicalRepository,
+      targetBranch,
+      baseSha: liveTip,
+      queueDigest,
+      policyId: policy.policyId,
+      policyVersion: policy.version,
+      policyDigest: localCISha256(policy),
+      approvedAt,
+      expiresAt,
+      candidateIds: [...queuedIds],
+      entries,
+      source: 'owner-explicit-composed-candidate-review',
+    };
+    const existing = Array.isArray(doc.mergeTrainReviewAuthorizations)
+      ? doc.mergeTrainReviewAuthorizations.filter(isRecord) : [];
+    const live = existing.filter((item) => Number.isFinite(Date.parse(item.expiresAt)) && Date.parse(item.expiresAt) > at);
+    live.push(review);
+    doc.mergeTrainReviewAuthorizations = live.slice(-25);
+    appendIntegrationAudit(doc, {
+      type: 'merge_train_composed_review_approved',
+      actorUserId: actor.userId,
+      authorizationId: review.authorizationId,
+      baseSha: liveTip,
+      queueDigest,
+      policyDigest: review.policyDigest,
+      candidateIds: [...queuedIds],
+      expiresAt,
+    });
+    saveDoc(doc);
+    return {
+      ok: true,
+      schema: V7_MERGE_TRAIN_REVIEW_SCHEMA,
+      authorizationId: review.authorizationId,
+      review,
+      queueDigest,
+      liveTipSha: liveTip,
+      queueBaseSha: queue.baseSha,
+      expiresAt,
     };
   };
 
@@ -1985,6 +2201,36 @@ export function createV7LifecycleIntegration({
           actor,
         });
       };
+    }
+
+    // Optional trusted provider preflight: lets the real server-owned provider
+    // fail closed with an explicit code BEFORE the adapter runs any CI/git work
+    // (e.g. an owner composed-candidate review authorization is missing for the
+    // current queue state/base/policy). Injected test providers without a
+    // preflight keep the W805 behaviour unchanged.
+    if (typeof provider.preflight === 'function') {
+      let preflightResult;
+      try {
+        preflightResult = await provider.preflight({
+          repository: canonicalRepository,
+          targetBranch,
+          queueState: doc.queue,
+          liveTipSha: readTargetRef(repoRoot, targetBranch),
+          policy,
+          now: at,
+          actor,
+        });
+      } catch {
+        fail('merge_train/provider_preflight_failed', 'the trusted merge-train provider preflight could not be evaluated', 409);
+      }
+      if (isRecord(preflightResult) && preflightResult.ok === false) {
+        fail(
+          typeof preflightResult.code === 'string' && preflightResult.code ? preflightResult.code : 'merge_train/preflight_failed',
+          typeof preflightResult.message === 'string' ? preflightResult.message.slice(0, 500) : 'the trusted merge-train provider preflight refused the run',
+          409,
+          isRecord(preflightResult.details) ? preflightResult.details : {},
+        );
+      }
     }
 
     const options = {
@@ -2309,7 +2555,7 @@ export function createV7LifecycleIntegration({
     approvalRequired, approvalDigestFor: (input) => computeApprovalDigest(input),
     localCIMergeGateMode: resolvedLocalCIGateMode,
     status, enqueue, integrate, approve, lease, releaseResources, requeue, reject, snapshot,
-    runLocalMergeTrain, mergeTrainStatus,
+    runLocalMergeTrain, mergeTrainStatus, reviewMergeTrain,
     _loadDoc: loadDoc,
   };
 }
