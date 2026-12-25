@@ -24,6 +24,134 @@ export function resolveChromePath({ env = process.env, platform = process.platfo
   const candidates = DEFAULT_CHROME_CANDIDATES[platform] ?? [];
   return candidates.find((candidate) => exists(candidate)) ?? candidates[0] ?? null;
 }
+
+// ---------------------------------------------------------------------------
+// CDP egress host guard (pure; shared by the navigate/click runner and the
+// bounded script runner).
+//
+// Two complementary layers enforce this preview session's allowlist:
+//   * Fetch.requestPaused: every request Chrome pauses (HTTP(S) subresources,
+//     and any ws:/wss: URL it reports) is checked by previewRequestAllowed()
+//     and failed closed with BlockedByClient when it does not match. Other
+//     schemes (file:, data:, blob:, chrome:, ftp:, ...), URL credentials,
+//     wildcard entries, and unlisted hosts (including loopback, link-local
+//     and other private addresses) are refused.
+//   * Network.setBlockedURLs BlockPattern: Chromium's Fetch domain does not
+//     pause WebSocket handshakes, so previewWebSocketBlockPatterns() supplies
+//     exact allow rules for authorized ws/wss destinations followed by
+//     catch-all block rules for both schemes. The legacy urls block patterns
+//     stay in the same request, so a Chrome that ignores BlockPattern blocks
+//     every WebSocket (fail closed) instead of allowing it.
+//
+// Port policy (applied identically to http/https/ws/wss):
+//   * a hostname-only entry keeps its historical host-wide meaning (any port);
+//   * a `host:port` entry additionally requires that exact effective port;
+//   * an origin entry (https://host[:port] / wss://host[:port], or the
+//     insecure http:// / ws:// family) matches the host, the effective port
+//     and the secure/insecure family only. ws defaults to 80, wss to 443.
+// Loopback/private hosts are refused unless the session names that exact host
+// in its allowlist (e.g. an explicitly authorized local dev origin).
+// ---------------------------------------------------------------------------
+export const PREVIEW_EGRESS_PROTOCOLS = Object.freeze(['http:', 'https:', 'ws:', 'wss:']);
+const PREVIEW_EGRESS_DEFAULT_PORT = Object.freeze({ 'http:': '80', 'https:': '443', 'ws:': '80', 'wss:': '443' });
+const previewHostKey = (value) => String(value).toLowerCase().replace(/^\[|\]$/g, '');
+
+// One normalized allowlist entry: exact host, optional bound port and,
+// for origin entries, the secure/insecure family (null = either family).
+function previewAllowlistEntry(raw) {
+  if (typeof raw !== 'string') return null;
+  const entry = raw.trim().toLowerCase();
+  if (!entry || entry.includes('*') || entry.includes('@')) return null; // no wildcards, no credentials
+  if (entry.includes('://')) {
+    let origin;
+    try { origin = new URL(entry); } catch { return null; }
+    if (!PREVIEW_EGRESS_PROTOCOLS.includes(origin.protocol)) return null;
+    if (origin.username || origin.password || origin.search || origin.hash || origin.pathname !== '/') return null;
+    return {
+      host: previewHostKey(origin.hostname),
+      port: origin.port || PREVIEW_EGRESS_DEFAULT_PORT[origin.protocol],
+      secure: origin.protocol === 'https:' || origin.protocol === 'wss:',
+    };
+  }
+  if (!/^(\[[^\]]+\]|[^:]+)(?::\d{1,5})?$/.test(entry)) {
+    return { host: previewHostKey(entry), port: null, secure: null }; // e.g. ::1 (host-wide semantics)
+  }
+  let parsed;
+  try { parsed = new URL(`http://${entry}`); } catch { return null; }
+  if (parsed.username || parsed.password || parsed.search || parsed.hash || parsed.pathname !== '/') return null;
+  return { host: previewHostKey(parsed.hostname), port: parsed.port || null, secure: null };
+}
+
+/** True when `rawUrl` may be requested by a preview browser with this allowlist. */
+export function previewRequestAllowed(rawUrl, allowedHosts = []) {
+  let url;
+  try { url = new URL(String(rawUrl)); } catch { return false; }
+  if (!PREVIEW_EGRESS_PROTOCOLS.includes(url.protocol)) return false;
+  if (url.username || url.password) return false;
+  const host = previewHostKey(url.hostname);
+  if (!host) return false;
+  const port = url.port || PREVIEW_EGRESS_DEFAULT_PORT[url.protocol];
+  const secure = url.protocol === 'https:' || url.protocol === 'wss:';
+  const entries = Array.isArray(allowedHosts) ? allowedHosts : [];
+  for (const raw of entries) {
+    const entry = previewAllowlistEntry(raw);
+    if (!entry || !entry.host || entry.host !== host) continue;
+    if (entry.secure !== null && entry.secure !== secure) continue;
+    if (entry.port !== null && entry.port !== port) continue;
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Chromium's Fetch interception does not pause WebSocket handshakes, so the
+ * same allowlist is also installed as Network.setBlockedURLs BlockPattern
+ * rules: an exact allow pattern per authorized ws/wss destination
+ * (block:false, evaluated first) followed by catch-all block rules for both
+ * WebSocket schemes. Host/port/secure-family semantics are identical to
+ * previewRequestAllowed(); everything not named in the allowlist — including
+ * loopback/private hosts — matches only the blocking rules.
+ */
+export function previewWebSocketBlockPatterns(allowedHosts = []) {
+  const patterns = [];
+  const entries = Array.isArray(allowedHosts) ? allowedHosts : [];
+  for (const raw of entries) {
+    const entry = previewAllowlistEntry(raw);
+    if (!entry || !entry.host) continue;
+    // URLPattern has no IPv6-literal hostname syntax: an IPv6 allowlisted host gets no
+    // allow pattern and stays caught by the fail-closed block-all rules below.
+    if (entry.host.includes(':')) continue;
+    const port = entry.port ?? '*';
+    const schemes = entry.secure === true ? ['wss'] : entry.secure === false ? ['ws'] : ['ws', 'wss'];
+    for (const scheme of schemes) patterns.push({ urlPattern: `${scheme}://${entry.host}:${port}/*`, block: false });
+  }
+  patterns.push({ urlPattern: 'ws://*:*/*', block: true }, { urlPattern: 'wss://*:*/*', block: true });
+  return patterns;
+}
+
+function pushBlockedUrl(blocked, rawUrl) {
+  try { blocked.push(new URL(String(rawUrl)).href); } catch { blocked.push(String(rawUrl ?? '').slice(0, 500)); }
+}
+
+// Chromium's Fetch domain does not pause WebSocket handshakes. Install the
+// same allowlist through Network.setBlockedURLs BlockPattern rules before the
+// first navigation; if the running Chrome does not support BlockPattern,
+// fall back to blocking every WebSocket (fail closed).
+async function installWebSocketEgressGuard(send, allowedHosts, sessionId) {
+  await send('Network.enable', {}, sessionId);
+  try {
+    // BlockPattern rules take precedence over the legacy urls wildcard; a
+    // Chrome that does not understand urlPatterns still blocks every ws/wss.
+    await send('Network.setBlockedURLs', {
+      urlPatterns: previewWebSocketBlockPatterns(allowedHosts),
+      urls: ['ws://*', 'wss://*'],
+    }, sessionId);
+  } catch {
+    try { await send('Network.setBlockedURLs', { urls: ['ws://*', 'wss://*'] }, sessionId); }
+    catch { throw new Error('preview browser could not install the websocket host guard'); }
+  }
+}
+
 const text = (value, name, max = 4000, required = false) => {
   if (value == null && !required) return null;
   if (typeof value !== 'string' || (required && !value.trim()) || value.length > max) throw new Error(`${name} must be text of at most ${max} characters`);
@@ -59,17 +187,18 @@ async function runBrowserAction({ chromePath, url, selector = null, allowedHosts
     const lines = readFileSync(join(profile, 'DevToolsActivePort'), 'utf8').trim().split('\n');
     ws = new WebSocket(`ws://127.0.0.1:${lines[0]}${lines[1]}`);
     await new Promise((resolve, reject) => { ws.onopen = resolve; ws.onerror = () => reject(new Error('preview browser connection failed')); });
-    let seq = 0; const pending = new Map(); const allowed = new Set(allowedHosts.map((h) => String(h).toLowerCase())); const blocked = [];
+    let seq = 0; const pending = new Map(); const blocked = [];
     const dispatch = (method, params = {}, sessionId = null) => { ws.send(JSON.stringify({ id: ++seq, method, params, ...(sessionId ? { sessionId } : {}) })); };
     ws.onmessage = (event) => {
       const message = JSON.parse(event.data);
+      if (message.method === 'Network.webSocketCreated') {
+        if (!previewRequestAllowed(message.params?.url, allowedHosts)) pushBlockedUrl(blocked, message.params?.url);
+        return;
+      }
       if (message.method === 'Fetch.requestPaused') {
         const { requestId, request } = message.params || {};
-        try {
-          const requestUrl = new URL(request?.url || ''); const httpish = ['http:','https:'].includes(requestUrl.protocol);
-          if (httpish && !allowed.has(requestUrl.hostname.toLowerCase())) { blocked.push(requestUrl.href); dispatch('Fetch.failRequest', { requestId, errorReason: 'BlockedByClient' }, message.sessionId); }
-          else dispatch('Fetch.continueRequest', { requestId }, message.sessionId);
-        } catch { dispatch('Fetch.failRequest', { requestId, errorReason: 'BlockedByClient' }, message.sessionId); }
+        if (previewRequestAllowed(request?.url, allowedHosts)) dispatch('Fetch.continueRequest', { requestId }, message.sessionId);
+        else { pushBlockedUrl(blocked, request?.url); dispatch('Fetch.failRequest', { requestId, errorReason: 'BlockedByClient' }, message.sessionId); }
         return;
       }
       if (message.id && pending.has(message.id)) { const { resolve, reject } = pending.get(message.id); pending.delete(message.id); message.error ? reject(new Error(message.error.message)) : resolve(message.result); }
@@ -78,6 +207,7 @@ async function runBrowserAction({ chromePath, url, selector = null, allowedHosts
     const { targetId } = await send('Target.createTarget', { url: 'about:blank' });
     const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
     await send('Page.enable', {}, sessionId); await send('Runtime.enable', {}, sessionId); await send('Fetch.enable', { patterns: [{ urlPattern: '*', requestStage: 'Request' }] }, sessionId);
+    await installWebSocketEgressGuard(send, allowedHosts, sessionId);
     await send('Page.navigate', { url }, sessionId);
     for (let i = 0; i < 80; i += 1) { await sleep(100); const r = await send('Runtime.evaluate', { expression: 'document.readyState', returnByValue: true }, sessionId); if (r.result?.value === 'complete') break; }
     await sleep(300);
@@ -114,17 +244,18 @@ async function runBrowserSteps({ chromePath, startUrl, steps, allowedHosts = [],
     const lines = readFileSync(join(profile, 'DevToolsActivePort'), 'utf8').trim().split('\n');
     ws = new WebSocket(`ws://127.0.0.1:${lines[0]}${lines[1]}`);
     await new Promise((resolve, reject) => { ws.onopen = resolve; ws.onerror = () => reject(new Error('preview browser connection failed')); });
-    let seq = 0; const pending = new Map(); const allowed = new Set(allowedHosts.map((h) => String(h).toLowerCase())); const blocked = [];
+    let seq = 0; const pending = new Map(); const blocked = [];
     const dispatch = (method, params = {}, sessionId = null) => { ws.send(JSON.stringify({ id: ++seq, method, params, ...(sessionId ? { sessionId } : {}) })); };
     ws.onmessage = (event) => {
       const message = JSON.parse(event.data);
+      if (message.method === 'Network.webSocketCreated') {
+        if (!previewRequestAllowed(message.params?.url, allowedHosts)) pushBlockedUrl(blocked, message.params?.url);
+        return;
+      }
       if (message.method === 'Fetch.requestPaused') {
         const { requestId, request } = message.params || {};
-        try {
-          const requestUrl = new URL(request?.url || ''); const httpish = ['http:','https:'].includes(requestUrl.protocol);
-          if (httpish && !allowed.has(requestUrl.hostname.toLowerCase())) { blocked.push(requestUrl.href); dispatch('Fetch.failRequest', { requestId, errorReason: 'BlockedByClient' }, message.sessionId); }
-          else dispatch('Fetch.continueRequest', { requestId }, message.sessionId);
-        } catch { dispatch('Fetch.failRequest', { requestId, errorReason: 'BlockedByClient' }, message.sessionId); }
+        if (previewRequestAllowed(request?.url, allowedHosts)) dispatch('Fetch.continueRequest', { requestId }, message.sessionId);
+        else { pushBlockedUrl(blocked, request?.url); dispatch('Fetch.failRequest', { requestId, errorReason: 'BlockedByClient' }, message.sessionId); }
         return;
       }
       if (message.id && pending.has(message.id)) { const { resolve, reject } = pending.get(message.id); pending.delete(message.id); message.error ? reject(new Error(message.error.message)) : resolve(message.result); }
@@ -133,6 +264,7 @@ async function runBrowserSteps({ chromePath, startUrl, steps, allowedHosts = [],
     const { targetId } = await send('Target.createTarget', { url: 'about:blank' });
     const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
     await send('Page.enable', {}, sessionId); await send('Runtime.enable', {}, sessionId); await send('Fetch.enable', { patterns: [{ urlPattern: '*', requestStage: 'Request' }] }, sessionId);
+    await installWebSocketEgressGuard(send, allowedHosts, sessionId);
     const waitReady = async () => { for (let i = 0; i < 80; i += 1) { const r = await send('Runtime.evaluate', { expression: 'document.readyState', returnByValue: true }, sessionId); if (r.result?.value === 'complete') return; await sleep(100); } };
     await send('Page.navigate', { url: startUrl }, sessionId); await sleep(200); await waitReady(); await sleep(250);
     for (const step of steps) {
@@ -249,6 +381,7 @@ export class PreviewService {
   #assertOpen(row) { if (['ended','revoked'].includes(row.status)) throw new Error(`preview session is ${row.status}; control state cannot change`); }
   #touch(id, at) { this.db.prepare('UPDATE preview_sessions SET last_activity_at=?, updated_at=? WHERE id=?').run(at, at, id); }
   takeover(id, { actor = 'owner' } = {}) {
+    this.#assertOwnerControlActor(actor);
     const row = this.#row(id); if (!row) throw new Error('preview session not found');
     this.#assertOpen(row); if (row.status === 'paused') throw new Error('preview session is paused; resume before takeover');
     if (row.control_owner === 'owner') throw new Error('owner already controls this preview');
@@ -257,6 +390,7 @@ export class PreviewService {
     return this.getSession(id);
   }
   returnControl(id, { actor = 'owner' } = {}) {
+    this.#assertOwnerControlActor(actor);
     const row = this.#row(id); if (!row) throw new Error('preview session not found');
     this.#assertOpen(row); if (row.status !== 'owner_control' || row.control_owner !== 'owner') throw new Error('owner does not currently hold control');
     const at = now(); this.db.prepare("UPDATE preview_sessions SET status='active', control_owner='agent', last_activity_at=?, updated_at=? WHERE id=?").run(at, at, id);
@@ -264,6 +398,7 @@ export class PreviewService {
     return this.getSession(id);
   }
   pause(id, { actor = 'owner' } = {}) {
+    this.#assertOwnerControlActor(actor);
     const row = this.#row(id); if (!row) throw new Error('preview session not found'); this.#assertOpen(row);
     if (row.status === 'paused') return this.getSession(id);
     this.db.prepare("UPDATE preview_sessions SET status='paused', updated_at=? WHERE id=?").run(now(), id);
@@ -271,6 +406,7 @@ export class PreviewService {
     return this.getSession(id);
   }
   resume(id, { actor = 'owner' } = {}) {
+    this.#assertOwnerControlActor(actor);
     const row = this.#row(id); if (!row) throw new Error('preview session not found'); this.#assertOpen(row);
     if (row.status !== 'paused') throw new Error('preview session is not paused');
     const next = row.control_owner === 'owner' ? 'owner_control' : 'active'; const at = now();
@@ -279,6 +415,7 @@ export class PreviewService {
     return this.getSession(id);
   }
   addInstruction(id, { instruction, actor = 'owner' } = {}) {
+    this.#assertOwnerControlActor(actor);
     const row = this.#row(id); if (!row) throw new Error('preview session not found'); this.#assertOpen(row);
     if (row.status === 'paused') throw new Error('preview session is paused; resume before sending an instruction');
     const textValue = text(instruction, 'instruction', 4000, true); const at = now();
@@ -287,6 +424,7 @@ export class PreviewService {
     return this.getSession(id);
   }
   end(id, { actor = 'owner', reason = null } = {}) {
+    this.#assertOwnerControlActor(actor);
     const row = this.#row(id); if (!row) throw new Error('preview session not found');
     if (row.status === 'ended') return this.getSession(id);
     if (row.status === 'revoked') throw new Error('revoked preview session cannot be ended');
@@ -295,6 +433,7 @@ export class PreviewService {
     return this.getSession(id);
   }
   revoke(id, { reason, actor = 'owner' } = {}) {
+    this.#assertOwnerControlActor(actor);
     const row = this.#row(id); if (!row) throw new Error('preview session not found');
     if (row.status === 'revoked') return this.getSession(id);
     const why = text(reason, 'reason', 1000, true); const at = now();
@@ -305,8 +444,26 @@ export class PreviewService {
   assertAgentCanOperate(id, { agent } = {}) {
     const row = this.#row(id); if (!row) throw new Error('preview session not found');
     if (row.status !== 'active' || row.control_owner !== 'agent') throw new Error(`agent cannot operate: session is ${row.status} with control owner ${row.control_owner}`);
-    if (!agent || (row.agent_name && row.agent_name !== agent)) throw new Error('agent is not authorized for this preview session');
+    if (!agent || typeof agent !== 'string' || !agent.trim() || row.agent_name !== agent) throw new Error('agent is not authorized for this preview session');
     return { valid: true, sessionId: id, projectId: row.project_id, agent };
+  }
+  // Any actor other than the literal 'owner' is an agent-attributed operation
+  // and MUST pass the session's agent-control state machine. Owner-attributed
+  // operations (the default, used by the local owner UI) keep their existing
+  // behaviour. The actor label is NOT an authentication credential: the
+  // preview HTTP routes themselves are instance-owner-only; this assertion
+  // decides whether an agent-labelled operation is permitted on session state
+  // (active + agent control + the session's named agent only).
+  #assertActorCanOperate(id, actor) {
+    if (actor === undefined || actor === null || actor === 'owner') return;
+    if (typeof actor !== 'string' || !actor.trim()) throw new Error('agent is not authorized for this preview session');
+    this.assertAgentCanOperate(id, { agent: actor });
+  }
+  // Control-plane transitions (takeover/pause/resume/end/revoke/instruction)
+  // stay owner-only: an agent actor can never change who controls the session.
+  #assertOwnerControlActor(actor) {
+    if (actor === undefined || actor === null || actor === 'owner') return;
+    throw new Error('only the owner may change preview control');
   }
   listActions(id) {
     if (!this.#row(id)) throw new Error('preview session not found');
@@ -318,8 +475,7 @@ export class PreviewService {
   #browserTarget(row, url) {
     let target; try { target = new URL(url); } catch { throw new Error('preview URL must be an absolute http(s) URL'); }
     if (!['http:','https:'].includes(target.protocol)) throw new Error('preview URL must be an absolute http(s) URL');
-    const domains = this.#authorizedHosts(row);
-    if (!domains.includes(target.hostname.toLowerCase())) throw new Error('preview URL host is not in this session\'s authorized domains');
+    if (!previewRequestAllowed(target.href, this.#authorizedHosts(row))) throw new Error('preview URL host is not in this session\'s authorized domains');
     return target;
   }
   #browserSession(id, runner = this.actionRunner) {
@@ -336,14 +492,14 @@ export class PreviewService {
     return this.#actionView(this.db.prepare('SELECT * FROM preview_actions WHERE id = ?').get(id));
   }
   async navigate(id, { url, actor = 'owner', timeoutMs = 20000 } = {}) {
-    const row = this.#browserSession(id); const target = this.#browserTarget(row, url);
+    const row = this.#browserSession(id); this.#assertActorCanOperate(id, actor); const target = this.#browserTarget(row, url);
     const result = await (this.actionRunner ?? runBrowserAction)({ chromePath: this.chromePath, url: target.href, selector: null, allowedHosts: this.#authorizedHosts(row), timeoutMs });
     if (!result?.url) throw new Error('preview navigation returned no URL');
     const finalUrl = new URL(result.url); this.#browserTarget(row, finalUrl.href);
     return this.#recordAction(row, 'navigate', target.href, actor, { ...result, url: finalUrl.href });
   }
   async click(id, { selector, actor = 'owner', timeoutMs = 20000 } = {}) {
-    const row = this.#browserSession(id); const sel = text(selector, 'selector', 300, true);
+    const row = this.#browserSession(id); this.#assertActorCanOperate(id, actor); const sel = text(selector, 'selector', 300, true);
     if (/[\u0000-\u001f\u007f]/.test(sel)) throw new Error('selector must not contain control characters');
     if (!row.current_url) throw new Error('preview has no current URL; navigate to an authorized page first');
     this.#browserTarget(row, row.current_url);
@@ -354,6 +510,7 @@ export class PreviewService {
   }
   async runSteps(id, { steps, actor = 'owner', timeoutMs = 30000 } = {}) {
     const row = this.#browserSession(id, this.scriptRunner);
+    this.#assertActorCanOperate(id, actor);
     if (!Array.isArray(steps) || steps.length === 0 || steps.length > 12) throw new Error('steps must be an array of 1–12 actions');
     const normalized = []; let hasUrl = Boolean(row.current_url);
     for (let i = 0; i < steps.length; i += 1) {
@@ -450,12 +607,13 @@ export class PreviewService {
   /** Owner-triggered one-shot screenshot capture for an authorized browser preview URL. */
   async capture(id, { url, width = 1280, height = 900, actor = 'owner', timeoutMs = 20000 } = {}) {
     const row = this.#row(id); if (!row) throw new Error('preview session not found');
+    this.#assertActorCanOperate(id, actor);
     if (row.preview_kind !== 'browser') throw new Error('screenshot capture is supported for browser preview sessions only');
     if (!['active','owner_control'].includes(row.status)) throw new Error(`preview session is ${row.status}; capture requires an active session`);
     let target; try { target = new URL(url); } catch { throw new Error('preview capture url must be an absolute http(s) URL'); }
     if (!['http:','https:'].includes(target.protocol)) throw new Error('preview capture url must be an absolute http(s) URL');
-    const domains = JSON.parse(row.authorized_domains_json || '[]').map((d) => d.toLowerCase());
-    if (!domains.includes(target.hostname.toLowerCase())) throw new Error('preview capture URL host is not in this session\'s authorized domains');
+    const domains = JSON.parse(row.authorized_domains_json || '[]');
+    if (!previewRequestAllowed(target.href, domains)) throw new Error('preview capture URL host is not in this session\'s authorized domains');
     if (!Number.isInteger(Number(width)) || Number(width) < 320 || Number(width) > 3840 || !Number.isInteger(Number(height)) || Number(height) < 320 || Number(height) > 2160) throw new Error('capture width/height must be within 320–3840 × 320–2160');
     if (!this.dataDir) throw new Error('preview capture storage is not configured');
     if (!this.captureRunner && !existsSync(this.chromePath)) throw new Error('Chrome executable not found; set SHALL_CHROME_PATH to enable preview captures');

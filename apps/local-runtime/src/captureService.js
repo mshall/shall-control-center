@@ -24,9 +24,12 @@
 // It does NOT capture anything, read the clipboard, write files, send content
 // or start a timer. Methods are synchronous by design and only do work when
 // the host calls them after an explicit user action (`userInitiated: true`).
-// A "dispatch" is a metadata/plan description only; executing it (and applying
-// screenshot crop/redaction pixels) is the job of the host/native executor,
-// which must then call complete() or fail().
+// A "dispatch" is a metadata/plan description only. No native executor is
+// wired in this runtime: dispatch objects carry an `execution` marker
+// ({executorWired:false, metadataOnly:true, executed:false}) and
+// executeDispatch() fails closed with capture/executor-not-wired. Applying
+// screenshot crop/redaction pixels remains a future native-executor job;
+// complete()/fail() only record the manual state closure.
 //
 // This file adds no dependency to package.json: it imports node:fs plus the
 // already-merged pure policy source directly (the package index stays
@@ -49,6 +52,21 @@ const {
 
 export const CAPTURE_SERVICE_VERSION = 'shall-capture-service-v1';
 
+// Explicit honesty marker attached to every dispatch metadata object. A
+// dispatch is a consent-bound PLAN produced by the pure policy; it is never
+// execution evidence. This runtime wires no native executor, so `executed`
+// and `executorWired` are always false. executeDispatch() fails closed.
+export const CAPTURE_DISPATCH_EXECUTION = Object.freeze({
+  executorWired: false,
+  metadataOnly: true,
+  executed: false,
+});
+
+function withDispatchExecution(dispatch) {
+  if (!dispatch || typeof dispatch !== 'object') return dispatch;
+  return { ...dispatch, execution: { ...CAPTURE_DISPATCH_EXECUTION } };
+}
+
 // Service-level failures, all CapturePolicyError instances with a `.code`.
 // The rest of the error vocabulary is the pure policy's own (`capture/*`).
 export const CAPTURE_SERVICE_ERROR_CODES = Object.freeze([
@@ -61,7 +79,7 @@ export const CAPTURE_SERVICE_ERROR_CODES = Object.freeze([
 ]);
 
 export const CAPTURE_SERVICE_METHODS = Object.freeze([
-  'previewFinder', 'previewScreenshot', 'consent', 'getDispatch', 'getPreview',
+  'previewFinder', 'previewScreenshot', 'consent', 'getDispatch', 'executeDispatch', 'getPreview',
   'requestPermission', 'resolvePermission', 'cancel', 'deny', 'revoke',
   'revokeAll', 'complete', 'fail', 'list', 'audit', 'getOptIn', 'setOptIn',
   'pruneExpired', 'status',
@@ -348,11 +366,13 @@ export function createCaptureService(options = {}) {
 
   function decorate(snapshot) {
     if (!snapshot || typeof snapshot !== 'object') return snapshot;
-    return {
+    const out = {
       ...snapshot,
       // The dispatch id doubles as the consent handle for getDispatch().
       consentId: snapshot.dispatch && typeof snapshot.dispatch.dispatchId === 'string' ? snapshot.dispatch.dispatchId : null,
     };
+    if (snapshot.dispatch) out.dispatch = withDispatchExecution(snapshot.dispatch);
+    return out;
   }
 
   // -- finder validation --------------------------------------------------------
@@ -709,18 +729,31 @@ export function createCaptureService(options = {}) {
       if (typeof consentId !== 'string' || consentId.length === 0) return null;
       const byPreview = policy.getPreview(consentId);
       if (byPreview && byPreview.state === 'consented' && byPreview.dispatch) {
-        return structuredClone(byPreview.dispatch);
+        return withDispatchExecution(structuredClone(byPreview.dispatch));
       }
       for (const snapshot of policy.listPreviews()) {
         if (snapshot.state === 'consented' && snapshot.dispatch
           && snapshot.dispatch.dispatchId === consentId) {
-          return structuredClone(snapshot.dispatch);
+          return withDispatchExecution(structuredClone(snapshot.dispatch));
         }
       }
       return null;
     } finally {
       pumpAudit();
     }
+  }
+
+  // No native executor is wired in this runtime and no execute HTTP route is
+  // registered. Any caller that tries to execute a consented dispatch plan
+  // fails closed here: consent alone never claims completion and no pixels,
+  // files or clipboard content are produced. A future native executor needs a
+  // separately approved, explicitly enabled path instead of bypassing this.
+  function executeDispatch(consentId) {
+    throw new CapturePolicyError(
+      'capture/executor-not-wired',
+      'no capture executor is wired to this runtime; the consented dispatch is metadata only and nothing was executed',
+      { consentId: typeof consentId === 'string' ? consentId : null },
+    );
   }
 
   // -- ordinary state machine methods --------------------------------------------------
@@ -842,6 +875,7 @@ export function createCaptureService(options = {}) {
     previewScreenshot,
     consent,
     getDispatch,
+    executeDispatch,
     getPreview,
     requestPermission,
     resolvePermission,
