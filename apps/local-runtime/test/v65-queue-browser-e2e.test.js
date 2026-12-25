@@ -1,3 +1,7 @@
+// IMM-02 legacy compatibility: these tests exercise pre-existing goal behaviour that
+// predates governed evidence-gate enforcement; the production default stays 'governed'.
+process.env.SHALL_GOAL_EVIDENCE_GATE_MODE = 'compat';
+
 // V6.5 inline queue browser E2E — REAL headless Chromium against an isolated
 // in-process runtime with the real DurablePromptScheduler and a deterministic
 // worker seam (createApp({ scheduler: { worker } })).

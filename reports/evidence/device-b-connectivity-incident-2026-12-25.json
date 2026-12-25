@@ -1,0 +1,763 @@
+{
+  "schema": "shall.deviceConnectivity.incidentEvidence.v1",
+  "version": 1,
+  "id": "DEVICE-B-CONNECTIVITY-INCIDENT-2026-12-25",
+  "generatedAt": "2026-12-25T18:33:09.123Z",
+  "task": {
+    "id": "DEVICE-CONNECTIVITY-INCIDENT",
+    "tree": "tree-5b69afa374319480",
+    "directive": "UNIFIED DISTRIBUTED INTELLIGENCE (founder follow-up)",
+    "worker": "w783-device-connectivity",
+    "branch": "swarm/p0-device-connectivity-lifecycle",
+    "head": "b800ec80eea22e75787d773997adb7e9e7099a75",
+    "repository": "ShallControlCenter (local-only; no push/PR/merge/fetch/gh)"
+  },
+  "labels": {
+    "monitorRun": "OBSERVED — 3 bounded read-only SSH probes + one lifecycle inventory, 18:31:11Z–18:31:29Z",
+    "logAnalysis": "OBSERVED — read-only unified-log / pmset-log / sysctl queries on Device B; bounded excerpts",
+    "rootCause": "HIGH CONFIDENCE for Wi-Fi link-layer fault as the cause; exact trigger UNKNOWN",
+    "limits": "No router/AP logs, no packet capture, no remote writes or service changes were made by this worker"
+  },
+  "target": {
+    "alias": "vanthor-intel-worker",
+    "resolvedIp": "192.168.1.196",
+    "port": 22,
+    "registered": {
+      "hostname": "Mohameds-MBP",
+      "architecture": "x86_64",
+      "modelIdentifier": "MacBookPro16,1",
+      "platform": "darwin"
+    },
+    "mdnsLookupAtMonitorRun": {
+      "name": "Mohameds-MBP.local",
+      "ips": [],
+      "resolved": false
+    },
+    "mdnsNote": "dscacheutil lookup at 18:31Z returned no IP; Lead reported mDNS resolving 192.168.1.196 during the 22:09–22:14 outage window. mDNS is supporting evidence only and is not used for identity.",
+    "observedLifecycle": {
+      "hostname": "Mohameds-MBP",
+      "localHostname": "Mohameds-MacBook-Pro",
+      "arch": "x86_64",
+      "model": "MacBookPro16,1",
+      "osVersion": "26.5.2",
+      "osBuild": "25F84",
+      "bootTimeIso": "2026-11-29T22:45:50.077Z",
+      "uptimeSeconds": 2231160,
+      "wifiInterface": "en0",
+      "wifiIp": "192.168.1.196",
+      "wifiPower": "on",
+      "wifiStatus": "active",
+      "power": {
+        "energySource": "ac",
+        "acConnected": true,
+        "batteryPercent": 100,
+        "chargeState": "charged",
+        "batteryPresent": true
+      },
+      "lid": {
+        "state": "open",
+        "causesSleep": true
+      }
+    }
+  },
+  "incidentWindow": {
+    "startAt": "2026-12-25T18:03:00.000Z",
+    "endAt": "2026-12-25T18:15:00.000Z",
+    "localTimezone": "Asia/Dubai (+04:00)",
+    "leadTimeline": [
+      "~22:03 GST initial SSH succeeded (Device B hostname Mohameds-MBP; x86_64; macOS 26.5.2 25F84; MacBookPro16,1)",
+      "~22:09–22:14 GST ping 100% loss and SSH timeouts; mDNS resolved same IP; ARP entry present; WoL magic packet failed to wake",
+      "~22:14 GST SSH alive again (no reboot)"
+    ]
+  },
+  "monitorRun": {
+    "command": "node scripts/local/device-connectivity-monitor.mjs probe --alias vanthor-intel-worker --journal reports/evidence/device-b-connectivity-monitor-2026-12-25.json --expected-hostname Mohameds-MBP --expected-arch x86_64 --expected-model MacBookPro16,1 --incident-id DEVICE-CONNECTIVITY-B-2026-12-25 --window-start 2026-12-25T18:03:00Z --window-end 2026-12-25T18:15:00Z --probes 3 --interval-ms 8000 --timeout-ms 12000 --connect-timeout-sec 6",
+    "journalPath": "reports/evidence/device-b-connectivity-monitor-2026-12-25.json",
+    "exitCode": 0,
+    "summary": {
+      "incidentId": "DEVICE-CONNECTIVITY-B-2026-12-25",
+      "sessionWindow": {
+        "startedAt": "2026-12-25T18:31:11.665Z",
+        "endedAt": "2026-12-25T18:31:28.823Z"
+      },
+      "probes": 3,
+      "successes": 3,
+      "failures": 0,
+      "errorClasses": {
+        "ok": 3
+      },
+      "finalState": "online",
+      "halted": false,
+      "transitions": [
+        {
+          "seq": 1,
+          "at": "2026-12-25T18:31:12.105Z",
+          "from": "unverified",
+          "to": "degraded",
+          "reason": "recovery_pending_confirmation"
+        },
+        {
+          "seq": 2,
+          "at": "2026-12-25T18:31:20.455Z",
+          "from": "degraded",
+          "to": "online",
+          "reason": "healthy_confirmed_after_hysteresis"
+        }
+      ],
+      "firstProbeAt": "2026-12-25T18:31:12.105Z",
+      "lastProbeAt": "2026-12-25T18:31:28.823Z",
+      "avgDurationMs": 384,
+      "maxDurationMs": 438,
+      "identityMatchCount": 3,
+      "checkpoint": {
+        "seq": 3,
+        "nextSeq": 4,
+        "savedAt": "2026-12-25T18:31:29.198Z"
+      }
+    },
+    "entries": [
+      {
+        "seq": 1,
+        "probeId": "DEVICE-CONNECTIVITY-B-2026-12-25:1",
+        "at": "2026-12-25T18:31:12.105Z",
+        "startedAt": "2026-12-25T18:31:11.667Z",
+        "targetAlias": "vanthor-intel-worker",
+        "resolvedIp": "192.168.1.196",
+        "targetHostname": "Mohameds-MBP",
+        "remoteHostname": "Mohameds-MBP",
+        "remoteArch": "x86_64",
+        "rc": 0,
+        "errorClass": "ok",
+        "timedOut": false,
+        "durationMs": 438,
+        "attempt": 1,
+        "retryAttempt": 0,
+        "identityMatch": true,
+        "stateBefore": "unverified",
+        "stateAfter": "degraded",
+        "reason": "recovery_pending_confirmation",
+        "diagnostic": null
+      },
+      {
+        "seq": 2,
+        "probeId": "DEVICE-CONNECTIVITY-B-2026-12-25:2",
+        "at": "2026-12-25T18:31:20.455Z",
+        "startedAt": "2026-12-25T18:31:20.108Z",
+        "targetAlias": "vanthor-intel-worker",
+        "resolvedIp": "192.168.1.196",
+        "targetHostname": "Mohameds-MBP",
+        "remoteHostname": "Mohameds-MBP",
+        "remoteArch": "x86_64",
+        "rc": 0,
+        "errorClass": "ok",
+        "timedOut": false,
+        "durationMs": 347,
+        "attempt": 1,
+        "retryAttempt": 0,
+        "identityMatch": true,
+        "stateBefore": "degraded",
+        "stateAfter": "online",
+        "reason": "healthy_confirmed_after_hysteresis",
+        "diagnostic": null
+      },
+      {
+        "seq": 3,
+        "probeId": "DEVICE-CONNECTIVITY-B-2026-12-25:3",
+        "at": "2026-12-25T18:31:28.823Z",
+        "startedAt": "2026-12-25T18:31:28.457Z",
+        "targetAlias": "vanthor-intel-worker",
+        "resolvedIp": "192.168.1.196",
+        "targetHostname": "Mohameds-MBP",
+        "remoteHostname": "Mohameds-MBP",
+        "remoteArch": "x86_64",
+        "rc": 0,
+        "errorClass": "ok",
+        "timedOut": false,
+        "durationMs": 366,
+        "attempt": 1,
+        "retryAttempt": 0,
+        "identityMatch": true,
+        "stateBefore": "online",
+        "stateAfter": "online",
+        "reason": "healthy_confirmed",
+        "diagnostic": null
+      }
+    ],
+    "transitions": [
+      {
+        "seq": 1,
+        "at": "2026-12-25T18:31:12.105Z",
+        "from": "unverified",
+        "to": "degraded",
+        "reason": "recovery_pending_confirmation"
+      },
+      {
+        "seq": 2,
+        "at": "2026-12-25T18:31:20.455Z",
+        "from": "degraded",
+        "to": "online",
+        "reason": "healthy_confirmed_after_hysteresis"
+      }
+    ],
+    "lifecycleCollect": {
+      "collectedAt": "2026-12-25T18:31:29.195Z",
+      "durationMs": 374,
+      "rc": 0,
+      "errorClass": "ok",
+      "identity": {
+        "schema": "shall.deviceConnectivity.identity.v1",
+        "match": true,
+        "checked": [
+          "hostname",
+          "architecture",
+          "modelIdentifier"
+        ],
+        "mismatches": [],
+        "missingObserved": [],
+        "basis": [
+          "hostname",
+          "architecture",
+          "modelIdentifier"
+        ],
+        "ipUsedAsIdentity": false,
+        "failClosed": false
+      },
+      "facts": {
+        "hostname": "Mohameds-MBP",
+        "localHostname": "Mohameds-MacBook-Pro",
+        "arch": "x86_64",
+        "model": "MacBookPro16,1",
+        "osVersion": "26.5.2",
+        "osBuild": "25F84",
+        "bootTimeEpochSec": 1795992350,
+        "bootTimeUsec": 77841,
+        "bootTimeIso": "2026-11-29T22:45:50.077Z",
+        "uptimeSeconds": 2231160,
+        "pmset": {
+          "ac": {
+            "sleepSeconds": 0,
+            "displaySleepSeconds": 10,
+            "diskSleepSeconds": 0,
+            "womp": 1,
+            "tcpKeepAlive": 1,
+            "powerNap": 0,
+            "lidWake": 1,
+            "lowPowerMode": 0,
+            "standby": 1
+          },
+          "battery": {
+            "sleepSeconds": 1,
+            "displaySleepSeconds": 60,
+            "diskSleepSeconds": 10,
+            "womp": 0,
+            "tcpKeepAlive": 1,
+            "powerNap": 0,
+            "lidWake": 1,
+            "lowPowerMode": 1,
+            "standby": 1
+          }
+        },
+        "power": {
+          "energySource": "ac",
+          "acConnected": true,
+          "batteryPercent": 100,
+          "chargeState": "charged",
+          "batteryPresent": true
+        },
+        "lid": {
+          "state": "open",
+          "causesSleep": true
+        },
+        "wifi": {
+          "interface": "en0",
+          "power": "on",
+          "ip": "192.168.1.196",
+          "status": "active"
+        },
+        "lastRebootRecord": "shutdown time Thu Oct 29 22:03 reboot time Sun Oct 18 05:22",
+        "lastShutdownRecord": "wtmp begins Wed Feb 4 20:18:01 +04 2026"
+      },
+      "classificationWithoutIncidentLogs": {
+        "schema": "shall.deviceConnectivity.lifecycleClassification.v1",
+        "classification": "unknown",
+        "confidence": "none",
+        "reasons": [
+          {
+            "code": "insufficient_evidence",
+            "detail": "no sleep, auth, link-fault or display-sleep evidence was supplied for the window"
+          }
+        ],
+        "hypotheses": [
+          {
+            "id": "system_sleep",
+            "verdict": "undetermined",
+            "detail": "sleep-event coverage is incomplete for the window"
+          },
+          {
+            "id": "reboot",
+            "verdict": "not_supported",
+            "detail": "boot time predates the window"
+          },
+          {
+            "id": "auth_or_hostkey",
+            "verdict": "undetermined",
+            "detail": "no auth/host-key probe failure evidence"
+          },
+          {
+            "id": "network_path_transient",
+            "verdict": "undetermined",
+            "detail": "no direct link-layer evidence"
+          },
+          {
+            "id": "display_sleep_observed",
+            "verdict": "undetermined",
+            "detail": "no display sleep events observed"
+          }
+        ],
+        "unknowns": [
+          "sleep-event log coverage does not span the entire window"
+        ],
+        "claims": [],
+        "nonClaims": [
+          "Insufficient evidence: no causal claim is made."
+        ],
+        "identity": {
+          "schema": "shall.deviceConnectivity.identity.v1",
+          "match": true,
+          "checked": [
+            "hostname",
+            "architecture",
+            "modelIdentifier"
+          ],
+          "mismatches": [],
+          "missingObserved": [],
+          "basis": [
+            "hostname",
+            "architecture",
+            "modelIdentifier"
+          ],
+          "ipUsedAsIdentity": false,
+          "failClosed": false
+        },
+        "window": {
+          "startMs": 1798221780000,
+          "endMs": 1798222500000,
+          "startAt": "2026-12-25T18:03:00.000Z",
+          "endAt": "2026-12-25T18:15:00.000Z"
+        },
+        "evidence": {
+          "sleepEventCount": 0,
+          "wakeEventCount": 0,
+          "displayEventCount": 0,
+          "linkFaultCount": 0,
+          "linkFaultSpan": null,
+          "sleepEventSpan": null,
+          "displaySpan": null,
+          "netProbeFailureCount": 0,
+          "authProbeFailureCount": 0,
+          "probeSuccessCount": 3,
+          "coverageCoversWindow": false,
+          "bootBeforeWindow": true,
+          "bootInWindow": false,
+          "acSleepDisabled": true,
+          "acConnected": true,
+          "batteryPercent": 100,
+          "lidState": "open",
+          "wifiPower": "on"
+        }
+      },
+      "note": "Lifecycle-only classification is unknown/none because no incident log evidence was supplied to the live run; the incident classification below adds read-only log evidence."
+    },
+    "policy": {
+      "healthySuccesses": 2,
+      "offlineAfterFailures": 3,
+      "slowProbeMs": 4000,
+      "minProbeSpacingMs": 5000,
+      "intervalMsUsed": 8000,
+      "backoffBaseMs": 5000,
+      "backoffFactor": 2,
+      "backoffMaxMs": 60000,
+      "jitterRatio": 0.2,
+      "maxAttemptsPerCycle": 4,
+      "cycleCooldownMs": 120000,
+      "maxCycles": 3,
+      "maxProbes": 12,
+      "maxElapsedMs": 1800000,
+      "hostKeyPolicy": "strict_fail_closed"
+    }
+  },
+  "incidentLogEvidence": {
+    "collection": "Read-only SSH commands with BatchMode=yes, ConnectTimeout=6, StrictHostKeyChecking=yes, UpdateHostKeys=no, ForwardAgent=no, ForwardX11=no, ClearAllForwardings=yes, ControlMaster=no, ControlPath=none. Local commands on Device B only: log show, pmset -g log, pmset -g custom, pmset -g batt, ioreg, networksetup -getairportpower, ipconfig/getifaddr, ifconfig, sysctl, uptime. No remote writes.",
+    "deviceClockAtInventory": "2026-12-25T22:18:37+0400",
+    "coverage": {
+      "pmsetLogRetentionStart": "2026-12-25T21:15:58+04:00",
+      "pmsetLogRetentionEnd": "2026-12-25T22:18:53+04:00",
+      "unifiedLogQueriedWindow": "2026-12-25T22:03:00+04:00..2026-12-25T22:16:00+04:00",
+      "caveat": "pmset log retention began 21:15:58 GST; no earlier history was available for this query. Unified log was queried only for 22:03–22:16 GST."
+    },
+    "bootAndUptime": {
+      "bootTimeLocal": "Mon Nov 30 02:45:50 2026 (+04:00)",
+      "bootTimeEpochSec": 1795992350,
+      "bootTimeIso": "2026-11-29T22:45:50.077Z",
+      "uptimeAt2218Local": "25 days, 19:33",
+      "uptimeSecondsAt2218": 2231160,
+      "rebootDuringIncident": false,
+      "lastRecordsNote": "legacy `last reboot|shutdown` wtmp lines are incomplete/older (Oct 18/Oct 29) and do not include the current Nov 30 boot; kern.boottime is treated as authoritative."
+    },
+    "powerAt2218Local": {
+      "energySource": "AC Power",
+      "batteryPercent": 100,
+      "chargeState": "charged",
+      "sleepAc": 0,
+      "displaysleepAc": 10,
+      "wompAc": 1,
+      "tcpkeepaliveAc": 1,
+      "powernapAc": 0,
+      "disksleepAc": 0,
+      "sleepBattery": 1,
+      "displaysleepBattery": 60,
+      "lidState": "open",
+      "AppleClamshellCausesSleep": true,
+      "appleClamshellStateRaw": "No",
+      "pmsetAssertionsNote": "pmset -g reported sleep 0 with sleep prevented by useractivityd/nsurlsessiond/sharingd/systemmigrationd; later evidence showed caffeinate assertions as well."
+    },
+    "pmsetLogWindow": {
+      "sleepWakeSectionLinesInWindow": 0,
+      "sleepOrWakeEventsObserved": [],
+      "displayOff": [
+        "22:09:18"
+      ],
+      "displayOn": [
+        "22:10:07"
+      ],
+      "iodisplayWranglerReleased": [
+        "22:09:32"
+      ],
+      "iodisplayWranglerAcquired": [
+        "22:10:07"
+      ],
+      "sharingdHandoffAssertionReleased": [
+        "22:13:28"
+      ],
+      "maintenanceWakeCreatedInWindow": [
+        "22:14:06",
+        "22:15:06",
+        "22:16:06"
+      ],
+      "note": "pmset -g log over its 21:15:58–22:18:53 retention contained Assertions/Notification entries only; no Sleep/Wake state lines. Display sleep occurred for ~49 seconds; link faults continued after display turned back on."
+    },
+    "wifiLinkFsm": {
+      "source": "kernel logTransition / NET_MANAGER (corecapture wlan0) via unified log",
+      "queryWindow": "22:03:00–22:16:00 GST",
+      "transitionCount": 140,
+      "stateCounts": {
+        "LINK_DOWN": 60,
+        "DEAUTH": 29,
+        "WAITING_FOR_IP": 19,
+        "WAITING_FOR_CONNECT_COMPLETE": 17,
+        "LINK_UP": 15
+      },
+      "firstTransitionLocal": "2026-12-25 22:09:35.933",
+      "firstTransitionIso": "2026-12-25T18:09:35.933Z",
+      "lastTransitionLocal": "2026-12-25 22:14:08.047",
+      "lastTransitionIso": "2026-12-25T18:14:08.047Z",
+      "driverResetCountInWindow": 27,
+      "driverResetFirstLocal": "2026-12-25 22:09:35.933",
+      "driverResetLastLocal": "2026-12-25 22:12:12.444",
+      "driverResetTimestampsLocalGst": [
+        "2026-12-25 22:09:35.933",
+        "2026-12-25 22:09:43.678",
+        "2026-12-25 22:09:49.962",
+        "2026-12-25 22:09:56.799",
+        "2026-12-25 22:10:11.547",
+        "2026-12-25 22:10:15.547",
+        "2026-12-25 22:10:19.164",
+        "2026-12-25 22:10:33.895",
+        "2026-12-25 22:10:40.322",
+        "2026-12-25 22:10:43.453",
+        "2026-12-25 22:10:47.059",
+        "2026-12-25 22:10:50.226",
+        "2026-12-25 22:10:54.479",
+        "2026-12-25 22:11:03.252",
+        "2026-12-25 22:11:09.358",
+        "2026-12-25 22:11:12.676",
+        "2026-12-25 22:11:15.822",
+        "2026-12-25 22:11:18.985",
+        "2026-12-25 22:11:32.135",
+        "2026-12-25 22:11:35.352",
+        "2026-12-25 22:11:43.386",
+        "2026-12-25 22:11:50.043",
+        "2026-12-25 22:11:53.198",
+        "2026-12-25 22:11:57.775",
+        "2026-12-25 22:12:04.208",
+        "2026-12-25 22:12:08.386",
+        "2026-12-25 22:12:12.444"
+      ],
+      "firstResetCauseEvidence": [
+        "22:09:35.086 kernel corecapture wlan0 reset@6966: portStatus = fPCIEPort->enable(true)",
+        "22:09:35.207 kernel corecapture wlan0 reset@7059: detach/attach PCIe",
+        "22:09:35.932 kernel IO80211Family: Reseting DPS state... in resetStuckDataPathCheck",
+        "22:09:35.933 kernel wcl linkSuppressCommand: ask to link Suppress network due to <watchDog> isNeedToLeaveBss<0> isAbortJoin<1> isDisconnectInVoluntary<1>",
+        "22:09:35.933 NET_MANAGER_STATE_LINK_UP got event NET_MANAGER_EVENT_DRIVER_RESET -> DEAUTH -> LINK_DOWN"
+      ],
+      "lastLinkDownLocal": "2026-12-25 22:14:01.678",
+      "recoveredIpv4Local": "2026-12-25 22:14:08.047",
+      "recoveryNote": "22:14:01.459 LINK_UP <- LEAVE_NETWORK, DEAUTH/LINK_DOWN, LINK_UP 22:14:01.678, CONNECT_COMPLETE 22:14:01.719, WAITING_FOR_IP 22:14:08.047; no further NET_MANAGER transitions through 22:16:00.",
+      "recurrenceOutsideWindow": {
+        "driverResetTransitionsInFullRetention": 99,
+        "clusters": [
+          {
+            "from": "21:15:59",
+            "to": "21:22",
+            "count": 68,
+            "note": "retention starts 21:15:58; episode may predate it"
+          },
+          {
+            "from": "21:41",
+            "to": "21:41",
+            "count": 4
+          },
+          {
+            "from": "22:09:35.933",
+            "to": "22:12:12.444",
+            "count": 27
+          }
+        ],
+        "caveat": "earlier history is unavailable because pmset/unified log retention started at ~21:15:58 GST"
+      }
+    },
+    "airportd": {
+      "linesIn22_03To22_16Window": 10,
+      "explicitLinkDownOrDeauthInAirportd": false,
+      "note": "airportd emitted only 10 lines in the window (entitlement/AWDL/CoreData/LaunchServices noise). The link-layer evidence is in the kernel NET_MANAGER two-world FSM, not in airportd."
+    },
+    "leadReportedProbeObservationsNotInJournal": [
+      {
+        "at": "~22:09–22:14 GST",
+        "observation": "ping 192.168.1.196 100% packet loss; SSH timeouts"
+      },
+      {
+        "at": "~22:09–22:14 GST",
+        "observation": "mDNS resolved same IP; ARP entry present"
+      },
+      {
+        "at": "~22:09–22:14 GST",
+        "observation": "WoL magic packet to 192.168.1.196 broadcast ports 9/7 failed to wake (expected: device was not asleep)"
+      },
+      {
+        "at": "~22:14 GST",
+        "observation": "SSH alive again; no reboot; uptime continuous"
+      }
+    ]
+  },
+  "classification": {
+    "schema": "shall.deviceConnectivity.lifecycleClassification.v1",
+    "classification": "network_path_transient",
+    "confidence": "high",
+    "reasons": [
+      {
+        "code": "link_layer_fault_events_in_window",
+        "detail": "28 link-layer fault event(s) inside the window"
+      },
+      {
+        "code": "probe_success_recorded",
+        "detail": "3 successful probe(s) recorded"
+      },
+      {
+        "code": "no_sleep_events_in_covered_window",
+        "detail": "log coverage includes the whole window and contains no Sleep/Wake events"
+      },
+      {
+        "code": "ac_sleep_disabled",
+        "detail": "pmset AC sleep=0"
+      },
+      {
+        "code": "ac_connected",
+        "detail": "AC connected, battery 100%"
+      },
+      {
+        "code": "lid_open",
+        "detail": "AppleClamshellState=No"
+      },
+      {
+        "code": "boot_predates_window",
+        "detail": "kern.boottime 2026-11-29T22:45:50.077Z predates the window"
+      },
+      {
+        "code": "identity_match",
+        "detail": "hostname/architecture match the registered identity"
+      },
+      {
+        "code": "display_sleep_observed_but_not_system_sleep",
+        "detail": "2 display off/on event(s) observed; no Sleep/Wake event in the covered window"
+      },
+      {
+        "code": "wifi_power_state",
+        "detail": "wifi power reported on"
+      }
+    ],
+    "hypotheses": [
+      {
+        "id": "system_sleep",
+        "verdict": "not_supported",
+        "detail": "no Sleep event inside the fully covered window"
+      },
+      {
+        "id": "reboot",
+        "verdict": "not_supported",
+        "detail": "boot time predates the window"
+      },
+      {
+        "id": "auth_or_hostkey",
+        "verdict": "undetermined",
+        "detail": "no auth/host-key probe failure evidence"
+      },
+      {
+        "id": "network_path_transient",
+        "verdict": "supported",
+        "detail": "link-layer fault events present"
+      },
+      {
+        "id": "display_sleep_observed",
+        "verdict": "supported",
+        "detail": "display off/on events observed"
+      }
+    ],
+    "unknowns": [
+      "exact trigger of the link-layer fault (firmware, radio, access point or driver) is not established",
+      "router/access-point logs and packet captures were not collected"
+    ],
+    "claims": [
+      "Connectivity was interrupted inside the window and later observed again.",
+      "The supplied evidence is consistent with a transient network-path/link-layer fault."
+    ],
+    "nonClaims": [
+      "The exact trigger of the link fault is not established.",
+      "This does not prove the state of the router, access point or other devices.",
+      "Display sleep or another lifecycle event is not claimed as the cause unless independently supported."
+    ],
+    "identity": {
+      "schema": "shall.deviceConnectivity.identity.v1",
+      "match": true,
+      "checked": [
+        "hostname",
+        "architecture",
+        "modelIdentifier"
+      ],
+      "mismatches": [],
+      "missingObserved": [],
+      "basis": [
+        "hostname",
+        "architecture",
+        "modelIdentifier"
+      ],
+      "ipUsedAsIdentity": false,
+      "failClosed": false
+    },
+    "window": {
+      "startMs": 1798221780000,
+      "endMs": 1798222500000,
+      "startAt": "2026-12-25T18:03:00.000Z",
+      "endAt": "2026-12-25T18:15:00.000Z"
+    },
+    "evidence": {
+      "sleepEventCount": 0,
+      "wakeEventCount": 0,
+      "displayEventCount": 2,
+      "linkFaultCount": 28,
+      "linkFaultSpan": {
+        "firstAt": "2026-12-25T18:09:35.933Z",
+        "lastAt": "2026-12-25T18:14:01.678Z"
+      },
+      "sleepEventSpan": null,
+      "displaySpan": {
+        "firstAt": "2026-12-25T18:09:18.000Z",
+        "lastAt": "2026-12-25T18:10:07.000Z"
+      },
+      "netProbeFailureCount": 0,
+      "authProbeFailureCount": 0,
+      "probeSuccessCount": 3,
+      "coverageCoversWindow": true,
+      "bootBeforeWindow": true,
+      "bootInWindow": false,
+      "acSleepDisabled": true,
+      "acConnected": true,
+      "batteryPercent": 100,
+      "lidState": "open",
+      "wifiPower": "on"
+    },
+    "inputSummary": {
+      "facts": "journal.lifecycle.facts (collected 18:31Z)",
+      "window": {
+        "startAt": "2026-12-25T18:03:00.000Z",
+        "endAt": "2026-12-25T18:15:00.000Z"
+      },
+      "probes": "3 post-recovery monitor probe entries (all success, identity match)",
+      "logsCoverage": {
+        "startAt": "2026-12-25T17:15:58.000Z",
+        "endAt": "2026-12-25T18:18:53.000Z"
+      },
+      "sleepWakeEvents": 0,
+      "displayEvents": 2,
+      "linkFaults": "27 DRIVER_RESET transitions (22:09:35.933–22:12:12.444 GST) + final LINK_DOWN transition (22:14:01.678 GST)"
+    },
+    "note": "classification/claims/nonClaims/hypotheses are the direct output of classifyLifecycleEvidence() on the evidence above; no claim beyond that evidence is made."
+  },
+  "rootCauseAssessment": {
+    "conclusion": "Device B Wi-Fi link-layer fault: the kernel Wi-Fi driver watchdog repeatedly reset the data path (resetStuckDataPathCheck / NET_MANAGER_EVENT_DRIVER_RESET), deauthenticated and re-associated from 22:09:35.933 to 22:14:01.678 GST; IPv4 returned at 22:14:08.047 GST. This matches the observed ping/SSH outage and recovery without a reboot.",
+    "confidence": "high that a Wi-Fi link-layer fault caused the connectivity interruption; the exact trigger of the stuck data path is unknown",
+    "established": [
+      "Kernel NET_MANAGER FSM shows 140 link transitions and 27 DRIVER_RESET events in 22:03–22:16 GST (first 22:09:35.933; last reset 22:12:12.444; last LINK_DOWN 22:14:01.678; IPv4 recovered 22:14:08.047).",
+      "First reset is a watchdog reset: kernel messages show PCIe detach/attach, \"Reseting DPS state... in resetStuckDataPathCheck\" and linkSuppress due to <watchDog> at 22:09:35.",
+      "The same driver-reset pattern occurred earlier in the retained log: 99 DRIVER_RESET transitions from 21:15:59 onward (clusters 21:15:59–21:22, 21:41, 22:09:35–22:12:12), so this is a recurring condition and not a one-off.",
+      "No system sleep: pmset log covering 21:15:58–22:18:53 has no Sleep/Wake entries; AC 100%; AC sleep=0; lid open; boot time Nov 30 is continuous and predates the window; no reboot.",
+      "Display sleep occurred 22:09:18–22:10:07 but link faults continued until 22:14:01 after display was back on, so display sleep is not a sufficient explanation and is not system sleep.",
+      "Recovery: SSH strict host-key verified, hostname/architecture/model matched the registered identity, 3 consecutive read-only probes succeeded at 18:31Z (states degraded → online → online)."
+    ],
+    "ruledOut": [
+      "system sleep — no Sleep/Wake events in pmset log covering the window; AC sleep=0; lid open; uptime/boot continuous",
+      "reboot/shutdown — kern.boottime 2026-11-30T02:45:50+04 predates the window; no boot inside window",
+      "auth or host-key failure — SSH host key strict check passed on recovery; identity matched; outage included ICMP loss"
+    ],
+    "unknown": [
+      "Why the Wi-Fi data path became stuck and triggered the watchdog (driver/firmware defect, AP/radio behavior, interference, AWDL/P2P activity or another trigger).",
+      "Router/access-point logs and packet captures were not collected.",
+      "History before 21:15:58 GST is unavailable in the retained logs.",
+      "Whether the earlier 21:15–21:22 / 21:41 reset clusters were accompanied by an externally visible outage is unknown."
+    ]
+  },
+  "toolPathReconciliation": {
+    "findingFromLead": "Inventory via non-interactive `bash -s` with PATH=/usr/bin:/bin:/usr/sbin:/sbin missed Node/npm/docker. The login-shell PATH includes /usr/local/bin, where existing universal /usr/local/bin/node v24.15.0 (x64+arm64), npm 11.12.1 and docker CLI 29.4.1 exist.",
+    "implication": "The missing-tools result was a PATH artifact, not missing software.",
+    "workerHandling": "The connectivity module and monitor use absolute remote paths for every macOS command and never infer tool availability from a PATH-limited shell; no toolchain was installed, recreated or configured by w783.",
+    "duplicateToolchainNote": "Lead reported a duplicate ~/vanthor/toolchains/node-v24.15.0-darwin-x64 created by provisioning; reconciliation is owned by w779. Not touched."
+  },
+  "powerSettingsDriftObservation": {
+    "leadSnapshotAround2214Gst": {
+      "tcpkeepaliveAc": 0,
+      "powernapAc": 1
+    },
+    "observedAt2218GstAndMonitorLifecycle1831Z": {
+      "tcpkeepaliveAc": 1,
+      "powernapAc": 0,
+      "disksleepAc": 0,
+      "sleepPreventedBy": "including caffeinate"
+    },
+    "note": "Values differ from the Lead-collected facts. w783 made no remote writes. Likely a concurrent provisioning change by another worker; recorded for reconciliation, not attributed with certainty."
+  },
+  "preventiveRecommendations": [
+    "Add an out-of-band wired management path for Device B (USB-C/Thunderbolt Ethernet, DHCP reservation) so recovery does not depend on its Wi-Fi.",
+    "Run this bounded monitor on a schedule (small probe budget, strict host-key, fail-closed); alert after offline threshold; never add wake loops.",
+    "On recurrence, capture the Wi-Fi driver evidence: unified log predicate for resetStuckDataPathCheck / NET_MANAGER_EVENT_DRIVER_RESET and link state; note that unified/pmset log retention is roughly an hour, so evidence must be gathered promptly or shipped to persistent local logging.",
+    "Escalate the recurring Wi-Fi driver watchdog resets as a hardware/OS issue: test on another AP/channel, inspect radio/interference and AWDL activity, check for macOS/firmware updates; avoid claiming a fix before verification.",
+    "Do not treat display sleep or system sleep as the cause; do not rely on WoL for outages while the machine is awake (womp=1 does not help a driver reset).",
+    "Keep strict host-key known_hosts entry for 192.168.1.196/alias; never auto-accept a new key or recreate keys.",
+    "For device discovery, use a login shell or absolute tool paths (/usr/local/bin) and reconcile the duplicate ~/vanthor toolchain with w779."
+  ],
+  "limits": [
+    "Live verification is 3 probes over ~17 seconds, not a long-term reliability measurement.",
+    "No router/AP logs or packet captures; the exact Wi-Fi fault trigger is unknown.",
+    "Read-only; no remote config/service changes, no wake loops, no key recreation.",
+    "Classification is scoped to the supplied evidence; the same link-fault signature could have other triggers on other devices."
+  ]
+}

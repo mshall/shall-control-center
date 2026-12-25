@@ -1,0 +1,32 @@
+{
+  "schema": "shall.device-provisioning.workload-files.v1",
+  "commit": "a26c2ad258c0018c6a1c99fca828ade510cfb399",
+  "testFiles": [
+    "packages/shall-product/test/computeNetwork.test.js",
+    "packages/shall-product/test/designSystemTokens.test.js",
+    "packages/shall-product/test/designTokenCss.test.js",
+    "packages/shall-product/test/evidenceGate.test.js",
+    "packages/shall-product/test/executionPolicy.test.js",
+    "packages/shall-product/test/executionReadiness.test.js",
+    "packages/shall-product/test/executionReplay.test.js",
+    "packages/shall-product/test/resourceProfiles.test.js",
+    "packages/shall-product/test/hardwareIntelligence.test.js",
+    "packages/shall-product/test/budgetLedger.test.js",
+    "packages/shall-product/test/faultLab.test.js",
+    "packages/shall-product/test/providerEvidence.test.js",
+    "packages/shall-product/test/performanceEvidence.test.js",
+    "packages/shall-product/test/ownerReadinessReport.test.js",
+    "apps/local-runtime/test/v7-schedule-retry-policy.test.js",
+    "apps/local-runtime/test/v10-p101-brand-token-single-source.test.js",
+    "apps/local-runtime/test/v10-p101-token-integration.test.js",
+    "apps/local-runtime/test/v10-ci-governance.test.js",
+    "apps/local-runtime/test/v10-ci-metrics.test.js",
+    "apps/local-runtime/test/v10-ci-train-admission.test.js"
+  ],
+  "workspaceLinks": [
+    {
+      "path": "node_modules/@shall/shall-store",
+      "target": "packages/shall-store"
+    }
+  ]
+}

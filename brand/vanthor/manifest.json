@@ -579,8 +579,8 @@
   },
   "inputs": {
     "design-tokens.json": {
-      "sha256": "0979c885467ff34f1d3a9c6766100aedabc4ffcb0086a24a2d5999fe118377ce",
-      "bytes": 2199
+      "sha256": "ecd04e46392f2e3ca582ca39a6817f9d3e03b24cb77c3fb449373cc09c123430",
+      "bytes": 2654
     },
     "tagline-outlines.json": {
       "sha256": "8541b50b88a69d1a3f3cad631b060bed77b5b6be53eda22e3c127c070dfe1391",

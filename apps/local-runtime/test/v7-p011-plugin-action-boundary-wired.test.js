@@ -716,7 +716,7 @@ test('W473 static wiring: app.js calls the flag-aware wiring helper once at the 
   assert.ok(appSource.includes('const invokeExistingAction = async () => {'),
     'the existing post-gate body is a closure passed as invoke');
   assert.ok(appSource.includes(
-    'return runV7PluginActionWiring({ enabled: v7BoundaryFacadeOn, c, pluginId: id, actionId, params: params ?? {}, hostMetadata: pluginActionHostMetadata, v7SinkGate, v7Boundary, v7SinkBlocked, invoke: invokeExistingAction });',
+    'return runV7PluginActionWiring({ enabled: v7BoundaryFacadeExplicit, c, pluginId: id, actionId, params: params ?? {}, hostMetadata: pluginActionHostMetadata, v7SinkGate, v7Boundary, v7SinkBlocked, invoke: invokeExistingAction });',
   ), 'the route passes the existing flag, gate, facade, denial helper and invoke closure');
   assert.ok(appSource.includes('pluginAdapters: pluginAdapterOverride = null, pluginActionHostMetadata = null,'),
     'host-owned metadata supplier is an explicit createApp option');

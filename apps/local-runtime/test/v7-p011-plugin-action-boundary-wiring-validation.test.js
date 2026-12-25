@@ -295,7 +295,7 @@ test('W481 static: one plugin-action route calls the flag-aware wiring helper, a
     'no direct pluginActionBoundary import or call in app.js');
 
   const routeStart = appSource.indexOf("app.post('/api/v1/plugins/:id/action'");
-  const routeCall = 'return runV7PluginActionWiring({ enabled: v7BoundaryFacadeOn, c, pluginId: id, actionId, params: params ?? {}, hostMetadata: pluginActionHostMetadata, v7SinkGate, v7Boundary, v7SinkBlocked, invoke: invokeExistingAction });';
+  const routeCall = 'return runV7PluginActionWiring({ enabled: v7BoundaryFacadeExplicit, c, pluginId: id, actionId, params: params ?? {}, hostMetadata: pluginActionHostMetadata, v7SinkGate, v7Boundary, v7SinkBlocked, invoke: invokeExistingAction });';
   const routeCallIndex = appSource.indexOf(routeCall, routeStart);
   assert.ok(routeCallIndex > routeStart, 'route ends with the documented helper call');
   const routeClose = appSource.indexOf('\n  });', routeCallIndex);

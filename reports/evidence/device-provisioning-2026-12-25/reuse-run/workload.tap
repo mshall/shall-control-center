@@ -1,0 +1,2250 @@
+TAP version 13
+# Subtest: CI workflow: local-first manual-only trigger, hard timeouts, dormant PR-only cancellation logic, single secret scan
+ok 1 - CI workflow: local-first manual-only trigger, hard timeouts, dormant PR-only cancellation logic, single secret scan
+  ---
+  duration_ms: 5.972627
+  type: 'test'
+  ...
+# Subtest: CI workflow: Linux chrome, budgeted suite, dependency/browser caches, full history for git tests
+ok 2 - CI workflow: Linux chrome, budgeted suite, dependency/browser caches, full history for git tests
+  ---
+  duration_ms: 0.355333
+  type: 'test'
+  ...
+# Subtest: release/hygiene workflows: releases never cancelled; stuck-run audit stays dormant, manual-only, narrow and hard-limited
+ok 3 - release/hygiene workflows: releases never cancelled; stuck-run audit stays dormant, manual-only, narrow and hard-limited
+  ---
+  duration_ms: 1.023038
+  type: 'test'
+  ...
+# Subtest: Dependabot groups npm minor/patch and GitHub Actions updates into bounded PRs
+ok 4 - Dependabot groups npm minor/patch and GitHub Actions updates into bounded PRs
+  ---
+  duration_ms: 0.299624
+  type: 'test'
+  ...
+# Subtest: change-aware classifier is conservative: docs markdown may skip tests; everything else runs them
+ok 5 - change-aware classifier is conservative: docs markdown may skip tests; everything else runs them
+  ---
+  duration_ms: 0.488878
+  type: 'test'
+  ...
+# Subtest: stale-run audit classifies only Shall ci/security active runs; releases and other workflows are never selected
+ok 6 - stale-run audit classifies only Shall ci/security active runs; releases and other workflows are never selected
+  ---
+  duration_ms: 27.404164
+  type: 'test'
+  ...
+# Subtest: budget parser defaults to safe values and accepts only an explicit -- command
+ok 7 - budget parser defaults to safe values and accepts only an explicit -- command
+  ---
+  duration_ms: 6.755185
+  type: 'test'
+  ...
+# Subtest: window resolver: --hours 48 ends now; explicit since/until; invalid inputs are structured
+ok 8 - window resolver: --hours 48 ends now; explicit since/until; invalid inputs are structured
+  ---
+  duration_ms: 6.718854
+  type: 'test'
+  ...
+# Subtest: percentile: linear interpolation over order statistics, odd and even sample counts
+ok 9 - percentile: linear interpolation over order statistics, odd and even sample counts
+  ---
+  duration_ms: 6.238513
+  type: 'test'
+  ...
+# Subtest: concurrency: maximum overlap with half-open intervals; back-to-back and invalid spans excluded
+ok 10 - concurrency: maximum overlap with half-open intervals; back-to-back and invalid spans excluded
+  ---
+  duration_ms: 4.182926
+  type: 'test'
+  ...
+# Subtest: run outcome counts: failures are completed non-success/non-cancelled/non-skipped; cancelled is separate
+ok 11 - run outcome counts: failures are completed non-success/non-cancelled/non-skipped; cancelled is separate
+  ---
+  duration_ms: 2.270064
+  type: 'test'
+  ...
+# Subtest: job outcome summary classifies success, failures, cancelled, skipped, in-progress and queued
+ok 12 - job outcome summary classifies success, failures, cancelled, skipped, in-progress and queued
+  ---
+  duration_ms: 0.397303
+  type: 'test'
+  ...
+# Subtest: wall runner minutes: completed non-skipped job durations; queued/in-progress/timestamp-less excluded
+ok 13 - wall runner minutes: completed non-skipped job durations; queued/in-progress/timestamp-less excluded
+  ---
+  duration_ms: 0.43233
+  type: 'test'
+  ...
+# Subtest: job concurrency uses completed_at durations only; queue latency uses valid started_at - created_at samples
+ok 14 - job concurrency uses completed_at durations only; queue latency uses valid started_at - created_at samples
+  ---
+  duration_ms: 2.64999
+  type: 'test'
+  ...
+# Subtest: run intervals/queue: completed uses updated_at, in-flight uses window end, unstarted runs ignored
+ok 15 - run intervals/queue: completed uses updated_at, in-flight uses window end, unstarted runs ignored
+  ---
+  duration_ms: 0.436107
+  type: 'test'
+  ...
+# Subtest: summarizeRepoMetrics: full metric shape, and --no-jobs nulls job-derived values only
+ok 16 - summarizeRepoMetrics: full metric shape, and --no-jobs nulls job-derived values only
+  ---
+  duration_ms: 0.461212
+  type: 'test'
+  ...
+# Subtest: aggregateMetrics: sums counts, combines queue samples; single-repo concurrency passes through
+ok 17 - aggregateMetrics: sums counts, combines queue samples; single-repo concurrency passes through
+  ---
+  duration_ms: 1.295017
+  type: 'test'
+  ...
+# Subtest: repo config/env: generic role model primary/priority/comparable, invalid input rejected
+ok 18 - repo config/env: generic role model primary/priority/comparable, invalid input rejected
+  ---
+  duration_ms: 1.42656
+  type: 'test'
+  ...
+# Subtest: resolveConfiguredRepos reads a local config file and reports invalid JSON as a fixed code
+ok 19 - resolveConfiguredRepos reads a local config file and reports invalid JSON as a fixed code
+  ---
+  duration_ms: 3.113044
+  type: 'test'
+  ...
+# Subtest: URL builders use only the documented read-only runs and jobs endpoints
+ok 20 - URL builders use only the documented read-only runs and jobs endpoints
+  ---
+  duration_ms: 0.982507
+  type: 'test'
+  ...
+# Subtest: compareSnapshots: measured run/runner/failure/concurrency/queue deltas; reductions are percentages when baseline > 0
+ok 21 - compareSnapshots: measured run/runner/failure/concurrency/queue deltas; reductions are percentages when baseline > 0
+  ---
+  duration_ms: 6.375227
+  type: 'test'
+  ...
+# Subtest: compareSnapshots: fail closed on invalid, incomplete, repo-set, role and job-mode mismatches
+ok 22 - compareSnapshots: fail closed on invalid, incomplete, repo-set, role and job-mode mismatches
+  ---
+  duration_ms: 1.037252
+  type: 'test'
+  ...
+# Subtest: compareSnapshots: zero-baseline percentages stay null and window caveats are warnings, not fabricated data
+ok 23 - compareSnapshots: zero-baseline percentages stay null and window caveats are warnings, not fabricated data
+  ---
+  duration_ms: 1.626434
+  type: 'test'
+  ...
+# Subtest: createGitHubRequest: GET-only, token only in the Auth header, bounded rate-limit retry
+ok 24 - createGitHubRequest: GET-only, token only in the Auth header, bounded rate-limit retry
+  ---
+  duration_ms: 49.705585
+  type: 'test'
+  ...
+# Subtest: createGitHubRequest: a rate-limit wait longer than the bound is not retried
+ok 25 - createGitHubRequest: a rate-limit wait longer than the bound is not retried
+  ---
+  duration_ms: 0.533112
+  type: 'test'
+  ...
+# Subtest: CLI collect: paginates runs and jobs, GET only, writes --out, emits snapshot JSON
+ok 26 - CLI collect: paginates runs and jobs, GET only, writes --out, emits snapshot JSON
+  ---
+  duration_ms: 11.474742
+  type: 'test'
+  ...
+# Subtest: CLI collect --no-jobs: no jobs requests; job-derived metrics are null, runs metrics remain
+ok 27 - CLI collect --no-jobs: no jobs requests; job-derived metrics are null, runs metrics remain
+  ---
+  duration_ms: 2.083031
+  type: 'test'
+  ...
+# Subtest: CLI collect: an empty window yields zero metrics and exit 0 (no crash, no fabricated failures)
+ok 28 - CLI collect: an empty window yields zero metrics and exit 0 (no crash, no fabricated failures)
+  ---
+  duration_ms: 1.132677
+  type: 'test'
+  ...
+# Subtest: CLI collect fail-closed paths: missing token, invalid repo, missing repos, bad flags, unknown command
+ok 29 - CLI collect fail-closed paths: missing token, invalid repo, missing repos, bad flags, unknown command
+  ---
+  duration_ms: 101.343745
+  type: 'test'
+  ...
+# Subtest: CLI collect: token from env stays out of stdout/stderr/out; SHALL_METRICS_REPOS JSON roles are honored
+ok 30 - CLI collect: token from env stays out of stdout/stderr/out; SHALL_METRICS_REPOS JSON roles are honored
+  ---
+  duration_ms: 41.857972
+  type: 'test'
+  ...
+# Subtest: collectSnapshot: HTTP errors, malformed payloads and truncated pagination become structured incomplete errors
+ok 31 - collectSnapshot: HTTP errors, malformed payloads and truncated pagination become structured incomplete errors
+  ---
+  duration_ms: 2.147932
+  type: 'test'
+  ...
+# Subtest: CLI compare: writes measured comparison from snapshot files; invalid/incomplete inputs exit 2
+ok 32 - CLI compare: writes measured comparison from snapshot files; invalid/incomplete inputs exit 2
+  ---
+  duration_ms: 3.862749
+  type: 'test'
+  ...
+# Subtest: CLI parsing: flags, repeated --repo, inline values and defaults
+ok 33 - CLI parsing: flags, repeated --repo, inline values and defaults
+  ---
+  duration_ms: 0.14579
+  type: 'test'
+  ...
+# Subtest: ci-metrics source has no hardcoded owner/repo endpoint literals
+ok 34 - ci-metrics source has no hardcoded owner/repo endpoint literals
+  ---
+  duration_ms: 0.385093
+  type: 'test'
+  ...
+# Subtest: ci.yml: only superseded PR runs cancel, by PR number; main pushes/dispatches get unique run groups
+ok 35 - ci.yml: only superseded PR runs cancel, by PR number; main pushes/dispatches get unique run groups
+  ---
+  duration_ms: 1.965222
+  type: 'test'
+  ...
+# Subtest: ci.yml: sequential changes -> secret-scan -> admission -> test -> release-lease with exact timeouts
+ok 36 - ci.yml: sequential changes -> secret-scan -> admission -> test -> release-lease with exact timeouts
+  ---
+  duration_ms: 2.295334
+  type: 'test'
+  ...
+# Subtest: admission policy math matches workflow timeouts; the release workflow never cancels and stays manual-only
+ok 37 - admission policy math matches workflow timeouts; the release workflow never cancels and stays manual-only
+  ---
+  duration_ms: 5.514495
+  type: 'test'
+  ...
+# Subtest: admission acquire: one atomic ref + one metadata commit with all required fields
+ok 38 - admission acquire: one atomic ref + one metadata commit with all required fields
+  ---
+  duration_ms: 19.744351
+  type: 'test'
+  ...
+# Subtest: admission CLI: acquire writes GITHUB_OUTPUT/prints JSON; missing token fails closed without any request
+ok 39 - admission CLI: acquire writes GITHUB_OUTPUT/prints JSON; missing token fails closed without any request
+  ---
+  duration_ms: 6.79733
+  type: 'test'
+  ...
+# Subtest: admission fails closed when the token cannot write the lease (read-only token)
+ok 40 - admission fails closed when the token cannot write the lease (read-only token)
+  ---
+  duration_ms: 1.370943
+  type: 'test'
+  ...
+# Subtest: admission race: exactly one winner; waiters poll and recover after release without force/deleting foreign refs
+ok 41 - admission race: exactly one winner; waiters poll and recover after release without force/deleting foreign refs
+  ---
+  duration_ms: 75.68966
+  type: 'test'
+  ...
+# Subtest: bucket roll: a crashed holder blocks only its bucket; the waiter moves to the next bucket and never touches the stale ref
+ok 42 - bucket roll: a crashed holder blocks only its bucket; the waiter moves to the next bucket and never touches the stale ref
+  ---
+  duration_ms: 538.517424
+  type: 'test'
+  ...
+# Subtest: admission refuses a bucket with less than 30 minutes left and starts fresh in the next bucket
+ok 43 - admission refuses a bucket with less than 30 minutes left and starts fresh in the next bucket
+  ---
+  duration_ms: 2.210329
+  type: 'test'
+  ...
+# Subtest: admission timeout is a structured fail-closed error, never a bypass
+ok 44 - admission timeout is a structured fail-closed error, never a bypass
+  ---
+  duration_ms: 3.716689
+  type: 'test'
+  ...
+# Subtest: own re-acquire is idempotent (reused lease, same commit) and never creates a second ref
+ok 45 - own re-acquire is idempotent (reused lease, same commit) and never creates a second ref
+  ---
+  duration_ms: 0.560821
+  type: 'test'
+  ...
+# Subtest: release is idempotent, deletes only its own ref/holder, and a wrong-holder release cannot delete
+ok 46 - release is idempotent, deletes only its own ref/holder, and a wrong-holder release cannot delete
+  ---
+  duration_ms: 0.484664
+  type: 'test'
+  ...
+# Subtest: release rejects an invalid lease ref before any GitHub call
+ok 47 - release rejects an invalid lease ref before any GitHub call
+  ---
+  duration_ms: 0.236911
+  type: 'test'
+  ...
+# Subtest: capacity gate: allow only when metadata is known, fresh and below thresholds
+ok 48 - capacity gate: allow only when metadata is known, fresh and below thresholds
+  ---
+  duration_ms: 0.840413
+  type: 'test'
+  ...
+# Subtest: capacity gate: missing/malformed/empty/unknown/stale snapshots defer
+ok 49 - capacity gate: missing/malformed/empty/unknown/stale snapshots defer
+  ---
+  duration_ms: 0.646707
+  type: 'test'
+  ...
+# Subtest: capacity gate: a priority repository that is busy or unknown always defers
+ok 50 - capacity gate: a priority repository that is busy or unknown always defers
+  ---
+  duration_ms: 0.332334
+  type: 'test'
+  ...
+# Subtest: capacity gate: tight shared capacity defers at configurable thresholds (threshold itself defers)
+ok 51 - capacity gate: tight shared capacity defers at configurable thresholds (threshold itself defers)
+  ---
+  duration_ms: 0.381288
+  type: 'test'
+  ...
+# Subtest: capacity-gate CLI: exit 0 allow, exit 2 defer for busy/missing/malformed snapshots; no network source
+ok 52 - capacity-gate CLI: exit 0 allow, exit 2 defer for busy/missing/malformed snapshots; no network source
+  ---
+  duration_ms: 377.510857
+  type: 'test'
+  ...
+# Subtest: capacity collector: pure snapshot builder and injectable GET-only collection
+ok 53 - capacity collector: pure snapshot builder and injectable GET-only collection
+  ---
+  duration_ms: 1.272931
+  type: 'test'
+  ...
+# Subtest: capacity collector: local config/env parsing is generic (no repository names hardcoded)
+ok 54 - capacity collector: local config/env parsing is generic (no repository names hardcoded)
+  ---
+  duration_ms: 1.689976
+  type: 'test'
+  ...
+# Subtest: capacity metadata CLI: missing config -> unknown snapshot -> gate defers with exit 2
+ok 55 - capacity metadata CLI: missing config -> unknown snapshot -> gate defers with exit 2
+  ---
+  duration_ms: 174.713371
+  type: 'test'
+  ...
+# Subtest: train manifest: 5–10 entries, one area, isolated high-risk, no evidence-only trains, source bundles report/r01
+ok 56 - train manifest: 5–10 entries, one area, isolated high-risk, no evidence-only trains, source bundles report/r01
+  ---
+  duration_ms: 3.199058
+  type: 'test'
+  ...
+# Subtest: train checks: every entry needs a passed, current local check at the same head
+ok 57 - train checks: every entry needs a passed, current local check at the same head
+  ---
+  duration_ms: 1.672599
+  type: 'test'
+  ...
+# Subtest: train state: one open train, rolling hour for NEW trains, updates to the open train allowed within the hour
+ok 58 - train state: one open train, rolling hour for NEW trains, updates to the open train allowed within the hour
+  ---
+  duration_ms: 2.173104
+  type: 'test'
+  ...
+# Subtest: train state: merging requires the exact merge sha and a green main ci push run for it; pending/red/missing leaves the train open
+ok 59 - train state: merging requires the exact merge sha and a green main ci push run for it; pending/red/missing leaves the train open
+  ---
+  duration_ms: 0.54032
+  type: 'test'
+  ...
+# Subtest: train capacity gate: busy/tight/missing/malformed/stale snapshots defer; allow requires all inputs valid
+ok 60 - train capacity gate: busy/tight/missing/malformed/stale snapshots defer; allow requires all inputs valid
+  ---
+  duration_ms: 0.926586
+  type: 'test'
+  ...
+# Subtest: merge helpers: PR checks and the main run must be green; skipped-only/empty/red/pending fail closed
+ok 61 - merge helpers: PR checks and the main run must be green; skipped-only/empty/red/pending fail closed
+  ---
+  duration_ms: 0.480193
+  type: 'test'
+  ...
+# Subtest: pr-train CLI: plan allow/defer; busy capacity makes publish exit 2 without calling the fake gh or touching state
+ok 62 - pr-train CLI: plan allow/defer; busy capacity makes publish exit 2 without calling the fake gh or touching state
+  ---
+  duration_ms: 514.585939
+  type: 'test'
+  ...
+# Subtest: pr-train CLI: publish is gated, records the open train after a successful fake gh create, then updates/merges locally
+ok 63 - pr-train CLI: publish is gated, records the open train after a successful fake gh create, then updates/merges locally
+  ---
+  duration_ms: 1876.248542
+  type: 'test'
+  ...
+# Subtest: pr-train CLI: a new train is deferred inside the rolling hour even after the previous one merged; record-open consumes the hour only on success
+ok 64 - pr-train CLI: a new train is deferred inside the rolling hour even after the previous one merged; record-open consumes the hour only on success
+  ---
+  duration_ms: 422.217787
+  type: 'test'
+  ...
+# Subtest: merge gate: deferred capacity makes zero gh calls; pending PR checks block gh pr merge; green PR + main run records the merge
+ok 65 - merge gate: deferred capacity makes zero gh calls; pending PR checks block gh pr merge; green PR + main run records the merge
+  ---
+  duration_ms: 6.989606
+  type: 'test'
+  ...
+# Subtest: pr-train: state defaults under the git dir and is not written into tracked paths
+ok 66 - pr-train: state defaults under the git dir and is not written into tracked paths
+  ---
+  duration_ms: 23.311006
+  type: 'test'
+  ...
+# Subtest: P0-BRAND-TOKENS: four approved inks, Vanthor-derived semantic roles and one canonical palette
+ok 67 - P0-BRAND-TOKENS: four approved inks, Vanthor-derived semantic roles and one canonical palette
+  ---
+  duration_ms: 59.167884
+  type: 'test'
+  ...
+# Subtest: P0-BRAND-TOKENS: brand/vanthor/design-tokens.json mirrors the canonical palette exactly (no surface/surfaceAlt drift)
+ok 68 - P0-BRAND-TOKENS: brand/vanthor/design-tokens.json mirrors the canonical palette exactly (no surface/surfaceAlt drift)
+  ---
+  duration_ms: 0.342983
+  type: 'test'
+  ...
+# Subtest: P0-BRAND-TOKENS: generated runtime CSS custom props, canonical tokens and JSON mirror agree; drift is rejected
+ok 69 - P0-BRAND-TOKENS: generated runtime CSS custom props, canonical tokens and JSON mirror agree; drift is rejected
+  ---
+  duration_ms: 29.021676
+  type: 'test'
+  ...
+# Subtest: P0-BRAND-TOKENS: light, dark and high-contrast theme tokens stay consistent and AA
+ok 70 - P0-BRAND-TOKENS: light, dark and high-contrast theme tokens stay consistent and AA
+  ---
+  duration_ms: 1.276652
+  type: 'test'
+  ...
+# Subtest: P0-BRAND-TOKENS: /api/v1/brand default colours derive from the canonical palette (no literal copy)
+ok 71 - P0-BRAND-TOKENS: /api/v1/brand default colours derive from the canonical palette (no literal copy)
+  ---
+  duration_ms: 22.016459
+  type: 'test'
+  ...
+# Subtest: SW-406 token bridge: the embedded generated CSS equals designTokenCss.js output byte-for-byte
+ok 72 - SW-406 token bridge: the embedded generated CSS equals designTokenCss.js output byte-for-byte
+  ---
+  duration_ms: 42.890983
+  type: 'test'
+  ...
+# Subtest: SW-406 token bridge: every generated token reference resolves and the core themes consume the bridge
+ok 73 - SW-406 token bridge: every generated token reference resolves and the core themes consume the bridge
+  ---
+  duration_ms: 5.912034
+  type: 'test'
+  ...
+# Subtest: SW-406 W387-F2: the 9 token status states, their borders, labels and per-state icon DOM are wired
+ok 74 - SW-406 W387-F2: the 9 token status states, their borders, labels and per-state icon DOM are wired
+  ---
+  duration_ms: 124.456752
+  type: 'test'
+  ...
+# Subtest: SW-406 W387-F3/F5/F6/F9 + F4: spacing/radius, motion, typography, touch and logical RTL stay token-driven
+ok 75 - SW-406 W387-F3/F5/F6/F9 + F4: spacing/radius, motion, typography, touch and logical RTL stay token-driven
+  ---
+  duration_ms: 34.15634
+  type: 'test'
+  ...
+# Subtest: SW-406 token bridge: runtime style + client parse and the frozen core is unchanged
+ok 76 - SW-406 token bridge: runtime style + client parse and the frozen core is unchanged
+  ---
+  duration_ms: 288.437469
+  type: 'test'
+  ...
+# Subtest: S-03 policy: conservative exponential defaults and strict validation
+ok 77 - S-03 policy: conservative exponential defaults and strict validation
+  ---
+  duration_ms: 2.18697
+  type: 'test'
+  ...
+# Subtest: S-03 backoff: exponential growth without jitter, capped at maxDelayMs
+ok 78 - S-03 backoff: exponential growth without jitter, capped at maxDelayMs
+  ---
+  duration_ms: 8.852848
+  type: 'test'
+  ...
+# Subtest: S-03 jitter: deterministic for an injected RNG and bounded in [raw*(1-r), raw]
+ok 79 - S-03 jitter: deterministic for an injected RNG and bounded in [raw*(1-r), raw]
+  ---
+  duration_ms: 7.331871
+  type: 'test'
+  ...
+# Subtest: S-03 Retry-After: seconds, duration, HTTP-date parse and clamp to maxDelayMs
+ok 80 - S-03 Retry-After: seconds, duration, HTTP-date parse and clamp to maxDelayMs
+  ---
+  duration_ms: 17.164589
+  type: 'test'
+  ...
+# Subtest: S-03 classification: transient / rate_limit retryable; auth / approval / validation / permanent never
+ok 81 - S-03 classification: transient / rate_limit retryable; auth / approval / validation / permanent never
+  ---
+  duration_ms: 2.982896
+  type: 'test'
+  ...
+# Subtest: S-03 circuit breaker state: closed -> open (cooldown) -> half_open -> closed
+ok 82 - S-03 circuit breaker state: closed -> open (cooldown) -> half_open -> closed
+  ---
+  duration_ms: 3.06482
+  type: 'test'
+  ...
+# Subtest: scope hierarchy: account, workspace, project, team, provider, task and overnight_session all bind and the deepest exhausted scope blocks
+ok 83 - scope hierarchy: account, workspace, project, team, provider, task and overnight_session all bind and the deepest exhausted scope blocks
+  ---
+  duration_ms: 181.374144
+  type: 'test'
+  ...
+# Subtest: daily and monthly hard limits reset at local midnight/month start in the configured reset timezone
+ok 84 - daily and monthly hard limits reset at local midnight/month start in the configured reset timezone
+  ---
+  duration_ms: 7.736289
+  type: 'test'
+  ...
+# Subtest: DST boundary: a local day is defined by the timezone, not a fixed 24h slice
+ok 85 - DST boundary: a local day is defined by the timezone, not a fixed 24h slice
+  ---
+  duration_ms: 2.371181
+  type: 'test'
+  ...
+# Subtest: soft warnings fire at the configured ratio but never block; snapshot marks warning then exhausted
+ok 86 - soft warnings fire at the configured ratio but never block; snapshot marks warning then exhausted
+  ---
+  duration_ms: 1.169099
+  type: 'test'
+  ...
+# Subtest: reserved headroom reduces the effective cap for money, tokens and time
+ok 87 - reserved headroom reduces the effective cap for money, tokens and time
+  ---
+  duration_ms: 1.116737
+  type: 'test'
+  ...
+# Subtest: token and time limits cover daily/monthly windows, reconcile releases unused tokens/time, and token overrun is explicit
+ok 88 - token and time limits cover daily/monthly windows, reconcile releases unused tokens/time, and token overrun is explicit
+  ---
+  duration_ms: 1.990796
+  type: 'test'
+  ...
+# Subtest: atomic reserve: sequential calls, racing async callers and serialized callbacks never oversubscribe; check() is not a hold
+ok 89 - atomic reserve: sequential calls, racing async callers and serialized callbacks never oversubscribe; check() is not a hold
+  ---
+  duration_ms: 2.728261
+  type: 'test'
+  ...
+# Subtest: reconcile: release unused hold, reject actual > reserve, and record explicit overrun against the cap
+ok 90 - reconcile: release unused hold, reject actual > reserve, and record explicit overrun against the cap
+  ---
+  duration_ms: 3.176925
+  type: 'test'
+  ...
+# Subtest: reconcile can record estimated or included settlements
+ok 91 - reconcile can record estimated or included settlements
+  ---
+  duration_ms: 0.773226
+  type: 'test'
+  ...
+# Subtest: releaseReservation returns the whole hold and never creates usage
+ok 92 - releaseReservation returns the whole hold and never creates usage
+  ---
+  duration_ms: 1.699956
+  type: 'test'
+  ...
+# Subtest: unknown usage is never zero, blocks paid reservations in overlapping scopes, and resolves by an appended entry
+ok 93 - unknown usage is never zero, blocks paid reservations in overlapping scopes, and resolves by an appended entry
+  ---
+  duration_ms: 2.028173
+  type: 'test'
+  ...
+# Subtest: default unattended profiles allow zero additional paid spend until configured; implicit profiles fail closed
+ok 94 - default unattended profiles allow zero additional paid spend until configured; implicit profiles fail closed
+  ---
+  duration_ms: 1.196417
+  type: 'test'
+  ...
+# Subtest: variable and unknown pricing require a specific ceiling; unattended profiles still must be funded; fixed stays bounded
+ok 95 - variable and unknown pricing require a specific ceiling; unattended profiles still must be funded; fixed stays bounded
+  ---
+  duration_ms: 1.683991
+  type: 'test'
+  ...
+# Subtest: paid API requests need explicit, scoped, unexpired, unrevoked billing permission; there is no fallback
+ok 96 - paid API requests need explicit, scoped, unexpired, unrevoked billing permission; there is no fallback
+  ---
+  duration_ms: 1.258015
+  type: 'test'
+  ...
+# Subtest: per-call maxChargeMinor caps a single reservation before touching the daily aggregate
+ok 97 - per-call maxChargeMinor caps a single reservation before touching the daily aggregate
+  ---
+  duration_ms: 0.381083
+  type: 'test'
+  ...
+# Subtest: usage entries are immutable and every category/kind aggregates into scope usage snapshots
+ok 98 - usage entries are immutable and every category/kind aggregates into scope usage snapshots
+  ---
+  duration_ms: 3.489791
+  type: 'test'
+  ...
+# Subtest: serialize/restore: deterministic round trip, outstanding holds survive interruption, quarantined holds become unknown and resolve
+ok 99 - serialize/restore: deterministic round trip, outstanding holds survive interruption, quarantined holds become unknown and resolve
+  ---
+  duration_ms: 4.175102
+  type: 'test'
+  ...
+# Subtest: the same operation history serializes identically on two ledgers (deterministic ids, no wall clock or randomness)
+ok 100 - the same operation history serializes identically on two ledgers (deterministic ids, no wall clock or randomness)
+  ---
+  duration_ms: 2.142953
+  type: 'test'
+  ...
+# Subtest: restore rejects malformed and tampered state (unknown with a numeric amount is not accepted)
+ok 101 - restore rejects malformed and tampered state (unknown with a numeric amount is not accepted)
+  ---
+  duration_ms: 12.736361
+  type: 'test'
+  ...
+# Subtest: currency: exact decimal rounding, integer minor units only, single ledger currency with no implicit FX
+ok 102 - currency: exact decimal rounding, integer minor units only, single ledger currency with no implicit FX
+  ---
+  duration_ms: 53.587695
+  type: 'test'
+  ...
+# Subtest: configuration and request validation fail closed with structured BudgetLedgerError codes
+ok 103 - configuration and request validation fail closed with structured BudgetLedgerError codes
+  ---
+  duration_ms: 12.102528
+  type: 'test'
+  ...
+# Subtest: module source stays pure: no fs/network/process/random/timer APIs; the only wall-clock read is the default clock fallback
+ok 104 - module source stays pure: no fs/network/process/random/timer APIs; the only wall-clock read is the default clock fallback
+  ---
+  duration_ms: 1.648943
+  type: 'test'
+  ...
+# Subtest: compute nodes advertise capabilities, enforce heartbeat/classification/capacity, and keep workers separate from remote devices
+ok 105 - compute nodes advertise capabilities, enforce heartbeat/classification/capacity, and keep workers separate from remote devices
+  ---
+  duration_ms: 555.307556
+  type: 'test'
+  ...
+# Subtest: compute lease expiry, stale heartbeats, pause/revoke and recovery never duplicate ownership
+ok 106 - compute lease expiry, stale heartbeats, pause/revoke and recovery never duplicate ownership
+  ---
+  duration_ms: 208.625411
+  type: 'test'
+  ...
+# Subtest: lease claim requires configured worker auth, bound worker, active unexpired lease and fresh heartbeat; repeat claims are idempotent
+ok 107 - lease claim requires configured worker auth, bound worker, active unexpired lease and fresh heartbeat; repeat claims are idempotent
+  ---
+  duration_ms: 208.186676
+  type: 'test'
+  ...
+# Subtest: worker execution receipts validate input, transition the lease, persist evidence and remain immutable/idempotent
+ok 108 - worker execution receipts validate input, transition the lease, persist evidence and remain immutable/idempotent
+  ---
+  duration_ms: 203.533136
+  type: 'test'
+  ...
+# Subtest: failed/cancelled receipts release capacity, late receipts cannot complete expired leases, and legacy or cross-node tokens cannot bypass auth
+ok 109 - failed/cancelled receipts release capacity, late receipts cannot complete expired leases, and legacy or cross-node tokens cannot bypass auth
+  ---
+  duration_ms: 234.90877
+  type: 'test'
+  ...
+# Subtest: worker token verification fails closed for null, empty and malformed hashes; rotation restores access with bounded issued/expires metadata
+ok 110 - worker token verification fails closed for null, empty and malformed hashes; rotation restores access with bounded issued/expires metadata
+  ---
+  duration_ms: 217.680612
+  type: 'test'
+  ...
+# Subtest: worker token max age is finite and bounded: expired and future-issued tokens refuse; invalid options throw
+ok 111 - worker token max age is finite and bounded: expired and future-issued tokens refuse; invalid options throw
+  ---
+  duration_ms: 243.571215
+  type: 'test'
+  ...
+# Subtest: token catalogue is frozen, complete and derived from pure source
+ok 112 - token catalogue is frozen, complete and derived from pure source
+  ---
+  duration_ms: 5.975123
+  type: 'test'
+  ...
+# Subtest: chosen light/dark palette pairs pass WCAG 2.2 AA (4.5 text / 3 non-text)
+ok 113 - chosen light/dark palette pairs pass WCAG 2.2 AA (4.5 text / 3 non-text)
+  ---
+  duration_ms: 10.919766
+  type: 'test'
+  ...
+# Subtest: status semantics carry a unique label and icon — never colour alone
+ok 114 - status semantics carry a unique label and icon — never colour alone
+  ---
+  duration_ms: 0.933111
+  type: 'test'
+  ...
+# Subtest: RTL mapping rewrites physical left/right to logical start/end
+ok 115 - RTL mapping rewrites physical left/right to logical start/end
+  ---
+  duration_ms: 1.105481
+  type: 'test'
+  ...
+# Subtest: touch target tokens enforce the 24px AA minimum and 44px advisory
+ok 116 - touch target tokens enforce the 24px AA minimum and 44px advisory
+  ---
+  duration_ms: 0.64388
+  type: 'test'
+  ...
+# Subtest: reduced-motion fallback collapses durations and disables transition/animation
+ok 117 - reduced-motion fallback collapses durations and disables transition/animation
+  ---
+  duration_ms: 0.575729
+  type: 'test'
+  ...
+# Subtest: token references resolve per theme and focus rings use accessible tokens
+ok 118 - token references resolve per theme and focus rings use accessible tokens
+  ---
+  duration_ms: 0.960047
+  type: 'test'
+  ...
+# Subtest: component contracts accept token references and logical properties only
+ok 119 - component contracts accept token references and logical properties only
+  ---
+  duration_ms: 3.789361
+  type: 'test'
+  ...
+# Subtest: composite design-system audit reports every contract family as green
+ok 120 - composite design-system audit reports every contract family as green
+  ---
+  duration_ms: 3.33071
+  type: 'test'
+  ...
+# Subtest: generator is deterministic, self-consistent, fresh and namespaced
+ok 121 - generator is deterministic, self-consistent, fresh and namespaced
+  ---
+  duration_ms: 100.787649
+  type: 'test'
+  ...
+# Subtest: every frozen DESIGN_TOKENS leaf is represented with its exact value
+ok 122 - every frozen DESIGN_TOKENS leaf is represented with its exact value
+  ---
+  duration_ms: 5.985329
+  type: 'test'
+  ...
+# Subtest: light/dark blocks, borderControl, focus ring and color scheme selectors are emitted
+ok 123 - light/dark blocks, borderControl, focus ring and color scheme selectors are emitted
+  ---
+  duration_ms: 5.786717
+  type: 'test'
+  ...
+# Subtest: all nine statuses carry label, icon, tone, foreground, background and border in both themes
+ok 124 - all nine statuses carry label, icon, tone, foreground, background and border in both themes
+  ---
+  duration_ms: 3.337014
+  type: 'test'
+  ...
+# Subtest: values are escaped or rejected; generated CSS contains no unsafe value characters
+ok 125 - values are escaped or rejected; generated CSS contains no unsafe value characters
+  ---
+  duration_ms: 5.561366
+  type: 'test'
+  ...
+# Subtest: known contrast pairs pass unchanged and the frozen token catalogue is not mutated
+ok 126 - known contrast pairs pass unchanged and the frozen token catalogue is not mutated
+  ---
+  duration_ms: 12.631219
+  type: 'test'
+  ...
+# Subtest: reduced motion block overrides every duration/easing and disables motion cleanly
+ok 127 - reduced motion block overrides every duration/easing and disables motion cleanly
+  ---
+  duration_ms: 2.701676
+  type: 'test'
+  ...
+# Subtest: token references map to stable names; unknown or raw references fail
+ok 128 - token references map to stable names; unknown or raw references fail
+  ---
+  duration_ms: 131.167605
+  type: 'test'
+  ...
+# Subtest: optional component contract helper emits only var() references and logical properties
+ok 129 - optional component contract helper emits only var() references and logical properties
+  ---
+  duration_ms: 5.772175
+  type: 'test'
+  ...
+# Subtest: manifest tamper is detected even when the attacker re-signs it
+ok 130 - manifest tamper is detected even when the attacker re-signs it
+  ---
+  duration_ms: 124.377783
+  type: 'test'
+  ...
+# Subtest: the generator module is pure: only frozen token core plus deterministic SHA-256
+ok 131 - the generator module is pure: only frozen token core plus deterministic SHA-256
+  ---
+  duration_ms: 0.917751
+  type: 'test'
+  ...
+# Subtest: predeclares a sealed immutable plan strictly before dispatch
+ok 132 - predeclares a sealed immutable plan strictly before dispatch
+  ---
+  duration_ms: 16.604627
+  type: 'test'
+  ...
+# Subtest: requires a mandatory criterion for every declared quality domain and critical criteria mandatory
+ok 133 - requires a mandatory criterion for every declared quality domain and critical criteria mandatory
+  ---
+  duration_ms: 0.579432
+  type: 'test'
+  ...
+# Subtest: passes only after verified threshold evidence and independent review
+ok 134 - passes only after verified threshold evidence and independent review
+  ---
+  duration_ms: 9.93976
+  type: 'test'
+  ...
+# Subtest: rejects implementer self-review and does not verify without an independent reviewer
+ok 135 - rejects implementer self-review and does not verify without an independent reviewer
+  ---
+  duration_ms: 4.164438
+  type: 'test'
+  ...
+# Subtest: implementer cannot self-approve or waive a mandatory failing criterion
+ok 136 - implementer cannot self-approve or waive a mandatory failing criterion
+  ---
+  duration_ms: 4.763276
+  type: 'test'
+  ...
+# Subtest: waives only non-mandatory criteria with qualified independent authority and excludes their weight
+ok 137 - waives only non-mandatory criteria with qualified independent authority and excludes their weight
+  ---
+  duration_ms: 4.249579
+  type: 'test'
+  ...
+# Subtest: invalidates evidence on every relevant binding edit and names the changed fields
+ok 138 - invalidates evidence on every relevant binding edit and names the changed fields
+  ---
+  duration_ms: 16.707634
+  type: 'test'
+  ...
+# Subtest: invalidates wrong predeclared test command or test version
+ok 139 - invalidates wrong predeclared test command or test version
+  ---
+  duration_ms: 2.663177
+  type: 'test'
+  ...
+# Subtest: expires evidence using the injected clock and explicit expiry
+ok 140 - expires evidence using the injected clock and explicit expiry
+  ---
+  duration_ms: 3.317348
+  type: 'test'
+  ...
+# Subtest: surfaces skipped, flaky, unsupported and missing evidence and never verifies it
+ok 141 - surfaces skipped, flaky, unsupported and missing evidence and never verifies it
+  ---
+  duration_ms: 3.527527
+  type: 'test'
+  ...
+# Subtest: blocks mandatory criteria with no evidence at all
+ok 142 - blocks mandatory criteria with no evidence at all
+  ---
+  duration_ms: 1.116446
+  type: 'test'
+  ...
+# Subtest: mandatory negative controls must actually fail; passing, skipped or absent controls block
+ok 143 - mandatory negative controls must actually fail; passing, skipped or absent controls block
+  ---
+  duration_ms: 5.23646
+  type: 'test'
+  ...
+# Subtest: declared changed files must equal the actual integrated diff
+ok 144 - declared changed files must equal the actual integrated diff
+  ---
+  duration_ms: 2.757044
+  type: 'test'
+  ...
+# Subtest: requires evidence against the exact integrated candidate, not a pre-integration run
+ok 145 - requires evidence against the exact integrated candidate, not a pre-integration run
+  ---
+  duration_ms: 2.605559
+  type: 'test'
+  ...
+# Subtest: a failing integrated contract blocks despite green units and a high aggregate score
+ok 146 - a failing integrated contract blocks despite green units and a high aggregate score
+  ---
+  duration_ms: 1.376784
+  type: 'test'
+  ...
+# Subtest: a budget breach or failed restore blocks even when other criteria are green
+ok 147 - a budget breach or failed restore blocks even when other criteria are green
+  ---
+  duration_ms: 2.219339
+  type: 'test'
+  ...
+# Subtest: counts weights only for verified outcomes and keeps optional failures as warnings
+ok 148 - counts weights only for verified outcomes and keeps optional failures as warnings
+  ---
+  duration_ms: 1.824642
+  type: 'test'
+  ...
+# Subtest: report is explainable, deterministic, JSON-safe and bound to its digest
+ok 149 - report is explainable, deterministic, JSON-safe and bound to its digest
+  ---
+  duration_ms: 2.887963
+  type: 'test'
+  ...
+# Subtest: rejects a tampered plan and malformed evidence fails closed
+ok 150 - rejects a tampered plan and malformed evidence fails closed
+  ---
+  duration_ms: 1.633234
+  type: 'test'
+  ...
+# Subtest: reviews must bind to the evidence digest, candidate digest and follow the observation
+ok 151 - reviews must bind to the evidence digest, candidate digest and follow the observation
+  ---
+  duration_ms: 3.972233
+  type: 'test'
+  ...
+# Subtest: uses the latest attempt and surfaces superseded skipped or flaky runs in history
+ok 152 - uses the latest attempt and surfaces superseded skipped or flaky runs in history
+  ---
+  duration_ms: 1.943312
+  type: 'test'
+  ...
+# Subtest: threshold comparators behave deterministically
+ok 153 - threshold comparators behave deterministically
+  ---
+  duration_ms: 5.935132
+  type: 'test'
+  ...
+# Subtest: pure core never mutates inputs, reads a wall clock or uses randomness
+ok 154 - pure core never mutates inputs, reads a wall clock or uses randomness
+  ---
+  duration_ms: 3.071633
+  type: 'test'
+  ...
+# Subtest: createEvidenceGate binds an injected clock and remains stateless between calls
+ok 155 - createEvidenceGate binds an injected clock and remains stateless between calls
+  ---
+  duration_ms: 1.605163
+  type: 'test'
+  ...
+# Subtest: published constants and common export helpers are stable
+ok 156 - published constants and common export helpers are stable
+  ---
+  duration_ms: 0.237556
+  type: 'test'
+  ...
+# Subtest: action/category matrix is complete, frozen and fails closed for unknown actions
+ok 157 - action/category matrix is complete, frozen and fails closed for unknown actions
+  ---
+  duration_ms: 3.056109
+  type: 'test'
+  ...
+# Subtest: the same decision core serves all eight execution boundaries
+ok 158 - the same decision core serves all eight execution boundaries
+  ---
+  duration_ms: 106.744491
+  type: 'test'
+  ...
+# Subtest: owner/editor/viewer role matrix admits only the role capabilities inside the workspace
+ok 159 - owner/editor/viewer role matrix admits only the role capabilities inside the workspace
+  ---
+  duration_ms: 6.586675
+  type: 'test'
+  ...
+# Subtest: full_admin is a time-bound scoped grant inside the actual membership and never crosses workspace/project
+ok 160 - full_admin is a time-bound scoped grant inside the actual membership and never crosses workspace/project
+  ---
+  duration_ms: 9.322353
+  type: 'test'
+  ...
+# Subtest: revoking a scoped grant invalidates queued / pending work on the next boundary evaluation
+ok 161 - revoking a scoped grant invalidates queued / pending work on the next boundary evaluation
+  ---
+  duration_ms: 1.010348
+  type: 'test'
+  ...
+# Subtest: approval is required for privileged actions and is bound to the exact operation, account, revision and expiry
+ok 162 - approval is required for privileged actions and is bound to the exact operation, account, revision and expiry
+  ---
+  duration_ms: 2.968892
+  type: 'test'
+  ...
+# Subtest: issued approval lookup and revocation invalidate approved pending work; old snapshots cannot bypass
+ok 163 - issued approval lookup and revocation invalidate approved pending work; old snapshots cannot bypass
+  ---
+  duration_ms: 0.930537
+  type: 'test'
+  ...
+# Subtest: an approval is single-use: consuming it invalidates the next attempt
+ok 164 - an approval is single-use: consuming it invalidates the next attempt
+  ---
+  duration_ms: 1.029795
+  type: 'test'
+  ...
+# Subtest: account switching clears grants and approvals; old grants/approvals fail closed
+ok 165 - account switching clears grants and approvals; old grants/approvals fail closed
+  ---
+  duration_ms: 0.947158
+  type: 'test'
+  ...
+# Subtest: conflicting policy layers resolve to the most restrictive effect and unknown effects fail closed
+ok 166 - conflicting policy layers resolve to the most restrictive effect and unknown effects fail closed
+  ---
+  duration_ms: 1.813232
+  type: 'test'
+  ...
+# Subtest: a disabled plugin/tool blocks queued work; tool scope and expiry are enforced
+ok 167 - a disabled plugin/tool blocks queued work; tool scope and expiry are enforced
+  ---
+  duration_ms: 29.540539
+  type: 'test'
+  ...
+# Subtest: cost ceiling, paid permission and unpriced fail-closed behavior
+ok 168 - cost ceiling, paid permission and unpriced fail-closed behavior
+  ---
+  duration_ms: 4.081246
+  type: 'test'
+  ...
+# Subtest: unattended execution requires protections, stronger approval and rejects unbounded / risky work
+ok 169 - unattended execution requires protections, stronger approval and rejects unbounded / risky work
+  ---
+  duration_ms: 2.475935
+  type: 'test'
+  ...
+# Subtest: data classification and destination/provider facts gate the decision
+ok 170 - data classification and destination/provider facts gate the decision
+  ---
+  duration_ms: 1.69175
+  type: 'test'
+  ...
+# Subtest: state-changing operations require live resource claims held by the same operation scope
+ok 171 - state-changing operations require live resource claims held by the same operation scope
+  ---
+  duration_ms: 1.824843
+  type: 'test'
+  ...
+# Subtest: unknown and missing facts fail closed with specific reasons
+ok 172 - unknown and missing facts fail closed with specific reasons
+  ---
+  duration_ms: 2.356653
+  type: 'test'
+  ...
+# Subtest: operation digest is deterministic, changes with every bound fact and never leaks operation details
+ok 173 - operation digest is deterministic, changes with every bound fact and never leaks operation details
+  ---
+  duration_ms: 1.162568
+  type: 'test'
+  ...
+# Subtest: pure core: no wall clock / IO / randomness, frozen state and decisions, no input mutation, deterministic
+ok 174 - pure core: no wall clock / IO / randomness, frozen state and decisions, no input mutation, deterministic
+  ---
+  duration_ms: 5.332009
+  type: 'test'
+  ...
+# Subtest: baseline: required controls effective → both modes ready; deterministic, frozen, pure, evidence-bearing
+ok 175 - baseline: required controls effective → both modes ready; deterministic, frozen, pure, evidence-bearing
+  ---
+  duration_ms: 11.979122
+  type: 'test'
+  ...
+# Subtest: every flag: effective true=enabled, effective false=disabled, missing=unknown; required flags gate unattended
+ok 176 - every flag: effective true=enabled, effective false=disabled, missing=unknown; required flags gate unattended
+  ---
+  duration_ms: 6.906177
+  type: 'test'
+  ...
+# Subtest: effective config only: code defaults and stale/future/missing observations are Unknown, never Enabled/Disabled
+ok 177 - effective config only: code defaults and stale/future/missing observations are Unknown, never Enabled/Disabled
+  ---
+  duration_ms: 2.61119
+  type: 'test'
+  ...
+# Subtest: a missing mandatory observation blocks unattended (supervised stays open); optional missing does not
+ok 178 - a missing mandatory observation blocks unattended (supervised stays open); optional missing does not
+  ---
+  duration_ms: 1.978166
+  type: 'test'
+  ...
+# Subtest: required list is configurable: backup can be removed; egress can be added; invalid ids are rejected
+ok 179 - required list is configurable: backup can be removed; egress can be added; invalid ids are rejected
+  ---
+  duration_ms: 1.764326
+  type: 'test'
+  ...
+# Subtest: backup: stale/missing/unverified Degraded, failed restore Blocked, stale observation Unknown
+ok 180 - backup: stale/missing/unverified Degraded, failed restore Blocked, stale observation Unknown
+  ---
+  duration_ms: 51.158926
+  type: 'test'
+  ...
+# Subtest: host pressure: low disk/thermal/memory Degrade, severe pressure Blocks, missing telemetry is Unknown
+ok 181 - host pressure: low disk/thermal/memory Degrade, severe pressure Blocks, missing telemetry is Unknown
+  ---
+  duration_ms: 7.337907
+  type: 'test'
+  ...
+# Subtest: stop path unavailable/engaged Blocks; unresolved stop Degrades; identity failures Block
+ok 182 - stop path unavailable/engaged Blocks; unresolved stop Degrades; identity failures Block
+  ---
+  duration_ms: 2.158308
+  type: 'test'
+  ...
+# Subtest: active leases are shown; expired leases Block; contention Degrades; permissions mode/grants gate
+ok 183 - active leases are shown; expired leases Block; contention Degrades; permissions mode/grants gate
+  ---
+  duration_ms: 4.70825
+  type: 'test'
+  ...
+# Subtest: recheck on resume/work: fresh evidence flips readiness, changed checks are reported, stale evidence is invalidated
+ok 184 - recheck on resume/work: fresh evidence flips readiness, changed checks are reported, stale evidence is invalidated
+  ---
+  duration_ms: 7.531737
+  type: 'test'
+  ...
+# Subtest: staleness invalidates evidence: needsRecheck gates resume/work; future-dated and untimed observations are Unknown
+ok 185 - staleness invalidates evidence: needsRecheck gates resume/work; future-dated and untimed observations are Unknown
+  ---
+  duration_ms: 3.490623
+  type: 'test'
+  ...
+# Subtest: remedies are singular and factual; no check is fabricated Enabled; combined findings keep one remedy
+ok 186 - remedies are singular and factual; no check is fabricated Enabled; combined findings keep one remedy
+  ---
+  duration_ms: 1.828949
+  type: 'test'
+  ...
+# Subtest: pure adapters map existing hardware report and auth/status shapes without inventing facts
+ok 187 - pure adapters map existing hardware report and auth/status shapes without inventing facts
+  ---
+  duration_ms: 1.888476
+  type: 'test'
+  ...
+# Subtest: reconstructs the complete ordered timeline and all lifecycle stages, with a deterministic digest
+ok 188 - reconstructs the complete ordered timeline and all lifecycle stages, with a deterministic digest
+  ---
+  duration_ms: 72.465397
+  type: 'test'
+  ...
+# Subtest: read-only capability flags are all false and the viewer exposes only replay()
+ok 189 - read-only capability flags are all false and the viewer exposes only replay()
+  ---
+  duration_ms: 5.006244
+  type: 'test'
+  ...
+# Subtest: replaying twice cannot consume approvals or budget and cannot mutate the input ledger
+ok 190 - replaying twice cannot consume approvals or budget and cannot mutate the input ledger
+  ---
+  duration_ms: 3.827471
+  type: 'test'
+  ...
+# Subtest: out-of-order input is canonicalised by seq and surfaced; canonical stage state is unchanged
+ok 191 - out-of-order input is canonicalised by seq and surfaced; canonical stage state is unchanged
+  ---
+  duration_ms: 5.295232
+  type: 'test'
+  ...
+# Subtest: a later seq with an earlier timestamp is surfaced
+ok 192 - a later seq with an earlier timestamp is surfaced
+  ---
+  duration_ms: 2.078728
+  type: 'test'
+  ...
+# Subtest: exact duplicate events collapse; conflicting duplicates at one seq are surfaced and never silently chosen
+ok 193 - exact duplicate events collapse; conflicting duplicates at one seq are surfaced and never silently chosen
+  ---
+  duration_ms: 3.320755
+  type: 'test'
+  ...
+# Subtest: sequence gaps are surfaced, stop trust, and a gapped success claim cannot be confirmed
+ok 194 - sequence gaps are surfaced, stop trust, and a gapped success claim cannot be confirmed
+  ---
+  duration_ms: 1.897414
+  type: 'test'
+  ...
+# Subtest: unknown event types are shown in the timeline but not applied and not treated as success
+ok 195 - unknown event types are shown in the timeline but not applied and not treated as success
+  ---
+  duration_ms: 1.419959
+  type: 'test'
+  ...
+# Subtest: unknown event status falls back to the type default and is surfaced
+ok 196 - unknown event status falls back to the type default and is surfaced
+  ---
+  duration_ms: 2.255114
+  type: 'test'
+  ...
+# Subtest: inconsistent stage transitions are surfaced and prevent a confirmed success
+ok 197 - inconsistent stage transitions are surfaced and prevent a confirmed success
+  ---
+  duration_ms: 2.112002
+  type: 'test'
+  ...
+# Subtest: illegal and unknown runStatus transitions are surfaced
+ok 198 - illegal and unknown runStatus transitions are surfaced
+  ---
+  duration_ms: 3.370807
+  type: 'test'
+  ...
+# Subtest: stale attempt evidence is surfaced, not applied, and cannot downgrade the current attempt state
+ok 199 - stale attempt evidence is surfaced, not applied, and cannot downgrade the current attempt state
+  ---
+  duration_ms: 1.722511
+  type: 'test'
+  ...
+# Subtest: a plan edit resets the attempt high-water mark so a fresh attempt 1 is not stale
+ok 200 - a plan edit resets the attempt high-water mark so a fresh attempt 1 is not stale
+  ---
+  duration_ms: 1.15059
+  type: 'test'
+  ...
+# Subtest: missing, ambiguous, contradicting and mismatched receipts are uncertain, never inferred success
+ok 201 - missing, ambiguous, contradicting and mismatched receipts are uncertain, never inferred success
+  ---
+  duration_ms: 7.091185
+  type: 'test'
+  ...
+# Subtest: orphan and unlinked receipts cannot confirm an event
+ok 202 - orphan and unlinked receipts cannot confirm an event
+  ---
+  duration_ms: 1.514066
+  type: 'test'
+  ...
+# Subtest: an authorization that references a missing or ungranted approval is uncertain
+ok 203 - an authorization that references a missing or ungranted approval is uncertain
+  ---
+  duration_ms: 2.8202
+  type: 'test'
+  ...
+# Subtest: stop state: pending stop is stopping, resolved stop is stopped, and late success is not applied
+ok 204 - stop state: pending stop is stopping, resolved stop is stopped, and late success is not applied
+  ---
+  duration_ms: 4.151804
+  type: 'test'
+  ...
+# Subtest: redaction removes secrets, tokens and raw content from the DTO before hashing
+ok 205 - redaction removes secrets, tokens and raw content from the DTO before hashing
+  ---
+  duration_ms: 3.014753
+  type: 'test'
+  ...
+# Subtest: invalid artifact hashes are surfaced as null hashes and never treated as content
+ok 206 - invalid artifact hashes are surfaced as null hashes and never treated as content
+  ---
+  duration_ms: 2.039782
+  type: 'test'
+  ...
+# Subtest: fresh execution needs a new operationId and fresh authorization outside replay
+ok 207 - fresh execution needs a new operationId and fresh authorization outside replay
+  ---
+  duration_ms: 2.509647
+  type: 'test'
+  ...
+# Subtest: the digest is canonical over key order, changes with meaningful data, and recomputes from the DTO
+ok 208 - the digest is canonical over key order, changes with meaningful data, and recomputes from the DTO
+  ---
+  duration_ms: 5.170194
+  type: 'test'
+  ...
+# Subtest: empty and malformed inputs are handled without throwing except for non-object input
+ok 209 - empty and malformed inputs are handled without throwing except for non-object input
+  ---
+  duration_ms: 0.990461
+  type: 'test'
+  ...
+# Subtest: out-of-scope records are excluded and counted, and ambiguous scopes throw
+ok 210 - out-of-scope records are excluded and counted, and ambiguous scopes throw
+  ---
+  duration_ms: 1.449325
+  type: 'test'
+  ...
+# Subtest: catalog declares all nine controlled-failure scenarios and their predeclared critical invariants
+ok 211 - catalog declares all nine controlled-failure scenarios and their predeclared critical invariants
+  ---
+  duration_ms: 3.989232
+  type: 'test'
+  ...
+# Subtest: predeclaration is sealed, deterministic and uses the injected clock only
+ok 212 - predeclaration is sealed, deterministic and uses the injected clock only
+  ---
+  duration_ms: 8.586892
+  type: 'test'
+  ...
+# Subtest: every invariant passes its declared facts and fails a broken variant
+ok 213 - every invariant passes its declared facts and fails a broken variant
+  ---
+  duration_ms: 0.940129
+  type: 'test'
+  ...
+# Subtest: bounded retry: overflow, decreasing or uncapped delays and unescalated exhaustion all fail
+ok 214 - bounded retry: overflow, decreasing or uncapped delays and unescalated exhaustion all fail
+  ---
+  duration_ms: 4.923073
+  type: 'test'
+  ...
+# Subtest: duplicate side effects fail, including when the observation claims pass
+ok 215 - duplicate side effects fail, including when the observation claims pass
+  ---
+  duration_ms: 72.348205
+  type: 'test'
+  ...
+# Subtest: emergency stop blocks new work and in-flight unrecoverable effects must be reported
+ok 216 - emergency stop blocks new work and in-flight unrecoverable effects must be reported
+  ---
+  duration_ms: 8.101577
+  type: 'test'
+  ...
+# Subtest: all nine scenarios pass only with complete observations and detected negative controls
+ok 217 - all nine scenarios pass only with complete observations and detected negative controls
+  ---
+  duration_ms: 16.000207
+  type: 'test'
+  ...
+# Subtest: each scenario fails closed when its observation evidence is missing
+ok 218 - each scenario fails closed when its observation evidence is missing
+  ---
+  duration_ms: 28.740238
+  type: 'test'
+  ...
+# Subtest: each scenario fails when its invariant facts are broken (broken invariant detected)
+ok 219 - each scenario fails when its invariant facts are broken (broken invariant detected)
+  ---
+  duration_ms: 65.345114
+  type: 'test'
+  ...
+# Subtest: missing negative control blocks every critical criterion
+ok 220 - missing negative control blocks every critical criterion
+  ---
+  duration_ms: 104.950019
+  type: 'test'
+  ...
+# Subtest: a negative control that does not fail the broken fixture is missed and blocks
+ok 221 - a negative control that does not fail the broken fixture is missed and blocks
+  ---
+  duration_ms: 10.452034
+  type: 'test'
+  ...
+# Subtest: an observation that reports fail is a failing criterion even if its facts pass
+ok 222 - an observation that reports fail is a failing criterion even if its facts pass
+  ---
+  duration_ms: 6.824106
+  type: 'test'
+  ...
+# Subtest: reports and digests are deterministic and independent of submission order
+ok 223 - reports and digests are deterministic and independent of submission order
+  ---
+  duration_ms: 11.79997
+  type: 'test'
+  ...
+# Subtest: report digests detect tampering and runner evidence is isolated from caller mutation
+ok 224 - report digests detect tampering and runner evidence is isolated from caller mutation
+  ---
+  duration_ms: 12.291347
+  type: 'test'
+  ...
+# Subtest: evidence records are validated, immutable and a duplicate cannot overwrite evidence
+ok 225 - evidence records are validated, immutable and a duplicate cannot overwrite evidence
+  ---
+  duration_ms: 4.230293
+  type: 'test'
+  ...
+# Subtest: a plan subset limits evidence to its scenarios and criteria only
+ok 226 - a plan subset limits evidence to its scenarios and criteria only
+  ---
+  duration_ms: 1.114501
+  type: 'test'
+  ...
+# Subtest: the module is pure: only node:crypto is imported and no fault, fs, network, process or clock API is used
+ok 227 - the module is pure: only node:crypto is imported and no fault, fs, network, process or clock API is used
+  ---
+  duration_ms: 14.662723
+  type: 'test'
+  ...
+# Subtest: metadata: exports, three profiles, policy guarantees and report/state formats
+ok 228 - metadata: exports, three profiles, policy guarantees and report/state formats
+  ---
+  duration_ms: 3.093251
+  type: 'test'
+  ...
+# Subtest: healthy snapshots: each profile produces its distinct caps with no throttle
+ok 229 - healthy snapshots: each profile produces its distinct caps with no throttle
+  ---
+  duration_ms: 6.335612
+  type: 'test'
+  ...
+# Subtest: defaults to balanced and accepts profile aliases
+ok 230 - defaults to balanced and accepts profile aliases
+  ---
+  duration_ms: 2.119172
+  type: 'test'
+  ...
+# Subtest: GPU is reported when exposed; identity is passed through and never hard-coded
+ok 231 - GPU is reported when exposed; identity is passed through and never hard-coded
+  ---
+  duration_ms: 1.888898
+  type: 'test'
+  ...
+# Subtest: no hard-coded hardware: a 16 GiB host gets headroom-derived limits, not a 64 GiB assumption
+ok 232 - no hard-coded hardware: a 16 GiB host gets headroom-derived limits, not a 64 GiB assumption
+  ---
+  duration_ms: 0.549735
+  type: 'test'
+  ...
+# Subtest: Eco defers heavy work on battery while still admitting light work; balanced/performance only cap
+ok 233 - Eco defers heavy work on battery while still admitting light work; balanced/performance only cap
+  ---
+  duration_ms: 1.213447
+  type: 'test'
+  ...
+# Subtest: low battery (<=20%) caps concurrency at 1 and defers heavy work; AC charging is exempt
+ok 234 - low battery (<=20%) caps concurrency at 1 and defers heavy work; AC charging is exempt
+  ---
+  duration_ms: 0.516008
+  type: 'test'
+  ...
+# Subtest: low power mode caps concurrency and CPU share
+ok 235 - low power mode caps concurrency and CPU share
+  ---
+  duration_ms: 0.490476
+  type: 'test'
+  ...
+# Subtest: thermal thresholds: fair halves, serious/critical cap at 1 and set the model budget to 0
+ok 236 - thermal thresholds: fair halves, serious/critical cap at 1 and set the model budget to 0
+  ---
+  duration_ms: 0.630367
+  type: 'test'
+  ...
+# Subtest: CPU load per-core thresholds exact boundaries and custom threshold override
+ok 237 - CPU load per-core thresholds exact boundaries and custom threshold override
+  ---
+  duration_ms: 0.705942
+  type: 'test'
+  ...
+# Subtest: memory pressure warning halves and critical caps concurrency, setting model budget 0
+ok 238 - memory pressure warning halves and critical caps concurrency, setting model budget 0
+  ---
+  duration_ms: 0.388906
+  type: 'test'
+  ...
+# Subtest: memory free-percent thresholds use strict boundaries
+ok 239 - memory free-percent thresholds use strict boundaries
+  ---
+  duration_ms: 0.560356
+  type: 'test'
+  ...
+# Subtest: swap usage threshold caps concurrency at 1
+ok 240 - swap usage threshold caps concurrency at 1
+  ---
+  duration_ms: 0.466968
+  type: 'test'
+  ...
+# Subtest: memory headroom: OS/UI reserve and per-job estimate lower performance concurrency before exhaustion
+ok 241 - memory headroom: OS/UI reserve and per-job estimate lower performance concurrency before exhaustion
+  ---
+  duration_ms: 0.466595
+  type: 'test'
+  ...
+# Subtest: running-job growth reserve lowers headroom and can lower concurrency below 1
+ok 242 - running-job growth reserve lowers headroom and can lower concurrency below 1
+  ---
+  duration_ms: 0.353708
+  type: 'test'
+  ...
+# Subtest: memory admission defers a job that does not fit while a smaller queue entry still starts
+ok 243 - memory admission defers a job that does not fit while a smaller queue entry still starts
+  ---
+  duration_ms: 0.456034
+  type: 'test'
+  ...
+# Subtest: missing required facts fail safe: concurrency 0, no admissions and no model releases
+ok 244 - missing required facts fail safe: concurrency 0, no admissions and no model releases
+  ---
+  duration_ms: 1.516622
+  type: 'test'
+  ...
+# Subtest: malformed required facts become unknown and fail safe
+ok 245 - malformed required facts become unknown and fail safe
+  ---
+  duration_ms: 26.581719
+  type: 'test'
+  ...
+# Subtest: optional metrics: unavailable GPU is informational; unavailable residency blocks only model work
+ok 246 - optional metrics: unavailable GPU is informational; unavailable residency blocks only model work
+  ---
+  duration_ms: 0.687201
+  type: 'test'
+  ...
+# Subtest: large engine builds and model loads are serialized; other heavy builds are not
+ok 247 - large engine builds and model loads are serialized; other heavy builds are not
+  ---
+  duration_ms: 0.577597
+  type: 'test'
+  ...
+# Subtest: declared large jobs serialize; an active loading model-load blocks queued engine builds
+ok 248 - declared large jobs serialize; an active loading model-load blocks queued engine builds
+  ---
+  duration_ms: 0.358617
+  type: 'test'
+  ...
+# Subtest: disk reserve: disk-heavy jobs stop at the reserve while light work continues
+ok 249 - disk reserve: disk-heavy jobs stop at the reserve while light work continues
+  ---
+  duration_ms: 3.960832
+  type: 'test'
+  ...
+# Subtest: disk reserve: oversized disk job defers, snapshot reserve and thresholds are honored
+ok 250 - disk reserve: oversized disk job defers, snapshot reserve and thresholds are honored
+  ---
+  duration_ms: 0.85238
+  type: 'test'
+  ...
+# Subtest: model release: only idle managed models, oldest first, only enough to meet the budget
+ok 251 - model release: only idle managed models, oldest first, only enough to meet the budget
+  ---
+  duration_ms: 0.837821
+  type: 'test'
+  ...
+# Subtest: model release: non-idle, busy, pinned, foreign and still-loading models are never released
+ok 252 - model release: non-idle, busy, pinned, foreign and still-loading models are never released
+  ---
+  duration_ms: 0.454468
+  type: 'test'
+  ...
+# Subtest: model release: thermal serious sets budget 0 and releases all releasable idle managed models
+ok 253 - model release: thermal serious sets budget 0 and releases all releasable idle managed models
+  ---
+  duration_ms: 1.130383
+  type: 'test'
+  ...
+# Subtest: idle model release callback fires once per release event; cooldown blocks reload cycling
+ok 254 - idle model release callback fires once per release event; cooldown blocks reload cycling
+  ---
+  duration_ms: 2.261876
+  type: 'test'
+  ...
+# Subtest: minimum residency after an admitted model load prevents immediate unload churn
+ok 255 - minimum residency after an admitted model load prevents immediate unload churn
+  ---
+  duration_ms: 0.920853
+  type: 'test'
+  ...
+# Subtest: recovery hysteresis: improvement must be sustained for recoverySustainMs and honor cooldownMs
+ok 256 - recovery hysteresis: improvement must be sustained for recoverySustainMs and honor cooldownMs
+  ---
+  duration_ms: 1.215541
+  type: 'test'
+  ...
+# Subtest: flapping observations reset the pending recovery window
+ok 257 - flapping observations reset the pending recovery window
+  ---
+  duration_ms: 0.956459
+  type: 'test'
+  ...
+# Subtest: tightening applies immediately even while a relaxation is pending
+ok 258 - tightening applies immediately even while a relaxation is pending
+  ---
+  duration_ms: 0.45949
+  type: 'test'
+  ...
+# Subtest: profile change applies the new target immediately and resets pending recovery
+ok 259 - profile change applies the new target immediately and resets pending recovery
+  ---
+  duration_ms: 0.657851
+  type: 'test'
+  ...
+# Subtest: every throttle and recovery is explained with code, kind, severity and observed numbers
+ok 260 - every throttle and recovery is explained with code, kind, severity and observed numbers
+  ---
+  duration_ms: 0.671
+  type: 'test'
+  ...
+# Subtest: estimateJobMemoryBytes precedence and classifyHardwareJob classification
+ok 261 - estimateJobMemoryBytes precedence and classifyHardwareJob classification
+  ---
+  duration_ms: 1.186108
+  type: 'test'
+  ...
+# Subtest: state validation round-trips, rejects tampering and continues an evaluation
+ok 262 - state validation round-trips, rejects tampering and continues an evaluation
+  ---
+  duration_ms: 30.662082
+  type: 'test'
+  ...
+# Subtest: invalid inputs and thresholds throw structured errors by code
+ok 263 - invalid inputs and thresholds throw structured errors by code
+  ---
+  duration_ms: 1.12255
+  type: 'test'
+  ...
+# Subtest: inputs are not mutated and the same inputs always produce the same report
+ok 264 - inputs are not mutated and the same inputs always produce the same report
+  ---
+  duration_ms: 7.326677
+  type: 'test'
+  ...
+# Subtest: flat alias snapshot fields normalise like the nested contract
+ok 265 - flat alias snapshot fields normalise like the nested contract
+  ---
+  duration_ms: 8.369799
+  type: 'test'
+  ...
+# Subtest: advisory policy: no thermal override and no cloud shift are represented in every report
+ok 266 - advisory policy: no thermal override and no cloud shift are represented in every report
+  ---
+  duration_ms: 0.507223
+  type: 'test'
+  ...
+# Subtest: module source is self-contained and pure (no imports, timers, randomness or network)
+ok 267 - module source is self-contained and pure (no imports, timers, randomness or network)
+  ---
+  duration_ms: 4.470862
+  type: 'test'
+  ...
+# Subtest: GO full: complete evidence across sandbox, general and capability composes GO with every required section
+ok 268 - GO full: complete evidence across sandbox, general and capability composes GO with every required section
+  ---
+  duration_ms: 15.266034
+  type: 'test'
+  ...
+# Subtest: Arabic executive summary carries English technical identifiers and the full verdict table includes Kiorly
+ok 269 - Arabic executive summary carries English technical identifiers and the full verdict table includes Kiorly
+  ---
+  duration_ms: 1.241173
+  type: 'test'
+  ...
+# Subtest: LIMITED explicit: a scope with explicit limitations is preserved and caps the overall verdict
+ok 270 - LIMITED explicit: a scope with explicit limitations is preserved and caps the overall verdict
+  ---
+  duration_ms: 50.624492
+  type: 'test'
+  ...
+# Subtest: LIMITED without an explicit limitation cannot stand and is capped to NO-GO
+ok 271 - LIMITED without an explicit limitation cannot stand and is capped to NO-GO
+  ---
+  duration_ms: 1.61398
+  type: 'test'
+  ...
+# Subtest: missing evidence no-go: omitting evidencePaths yields NO-GO, pending / unknown and an explicit blocker
+ok 272 - missing evidence no-go: omitting evidencePaths yields NO-GO, pending / unknown and an explicit blocker
+  ---
+  duration_ms: 2.195292
+  type: 'test'
+  ...
+# Subtest: missing and malformed fields are never invented: nulls, pending / unknown and blockers are shown
+ok 273 - missing and malformed fields are never invented: nulls, pending / unknown and blockers are shown
+  ---
+  duration_ms: 3.015595
+  type: 'test'
+  ...
+# Subtest: a missing sandbox or general scope verdict is shown as NO-GO / pending and blocks GO
+ok 274 - a missing sandbox or general scope verdict is shown as NO-GO / pending and blocks GO
+  ---
+  duration_ms: 2.486865
+  type: 'test'
+  ...
+# Subtest: evidence appendix keeps only safe repo-relative paths, sorted and de-duplicated, with unsafe paths withheld
+ok 275 - evidence appendix keeps only safe repo-relative paths, sorted and de-duplicated, with unsafe paths withheld
+  ---
+  duration_ms: 1.838717
+  type: 'test'
+  ...
+# Subtest: secret-looking values and absolute paths in text fields are redacted from every rendered output
+ok 276 - secret-looking values and absolute paths in text fields are redacted from every rendered output
+  ---
+  duration_ms: 2.125891
+  type: 'test'
+  ...
+# Subtest: Kiorly no access is ALWAYS NO-GO, including when input claims otherwise
+ok 277 - Kiorly no access is ALWAYS NO-GO, including when input claims otherwise
+  ---
+  duration_ms: 4.48689
+  type: 'test'
+  ...
+# Subtest: a tampered report that tries to flip Kiorly or a verdict fails verification
+ok 278 - a tampered report that tries to flip Kiorly or a verdict fails verification
+  ---
+  duration_ms: 3.967846
+  type: 'test'
+  ...
+# Subtest: defects are reported by severity, open critical/high blocks GO, and no defect-free claim is made
+ok 279 - defects are reported by severity, open critical/high blocks GO, and no defect-free claim is made
+  ---
+  duration_ms: 3.766659
+  type: 'test'
+  ...
+# Subtest: defect summary objects can supply open counts; unknown status blocks and missing severities stay unknown
+ok 280 - defect summary objects can supply open counts; unknown status blocks and missing severities stay unknown
+  ---
+  duration_ms: 2.356537
+  type: 'test'
+  ...
+# Subtest: test failures, mandatory skips, inconsistencies and empty runs block GO; optional skips give LIMITED
+ok 281 - test failures, mandatory skips, inconsistencies and empty runs block GO; optional skips give LIMITED
+  ---
+  duration_ms: 3.458687
+  type: 'test'
+  ...
+# Subtest: help coverage failures or weak search results block GO; an unreviewed benchmark gives LIMITED
+ok 282 - help coverage failures or weak search results block GO; an unreviewed benchmark gives LIMITED
+  ---
+  duration_ms: 16.703936
+  type: 'test'
+  ...
+# Subtest: performance must pass and elapsed qualification below the required days caps at LIMITED without inventing time
+ok 283 - performance must pass and elapsed qualification below the required days caps at LIMITED without inventing time
+  ---
+  duration_ms: 28.205318
+  type: 'test'
+  ...
+# Subtest: a real verificationDossier GO report composes GO; a digest-tampered dossier is rejected
+ok 284 - a real verificationDossier GO report composes GO; a digest-tampered dossier is rejected
+  ---
+  duration_ms: 12.216986
+  type: 'test'
+  ...
+# Subtest: a verified sourceToBuildManifest is consumed; a tampered manifest digest and a blocked gate block GO
+ok 285 - a verified sourceToBuildManifest is consumed; a tampered manifest digest and a blocked gate block GO
+  ---
+  duration_ms: 3.488017
+  type: 'test'
+  ...
+# Subtest: a tampered minimal dossier digest is rejected and scope verdicts are shown NO-GO
+ok 286 - a tampered minimal dossier digest is rejected and scope verdicts are shown NO-GO
+  ---
+  duration_ms: 1.47724
+  type: 'test'
+  ...
+# Subtest: reports are deterministic, order-insensitive for sorted sections, deep-frozen and input is not mutated
+ok 287 - reports are deterministic, order-insensitive for sorted sections, deep-frozen and input is not mutated
+  ---
+  duration_ms: 3.035245
+  type: 'test'
+  ...
+# Subtest: an optional injected now is used instead of the wall clock and without now the timestamp is unknown
+ok 288 - an optional injected now is used instead of the wall clock and without now the timestamp is unknown
+  ---
+  duration_ms: 2.08618
+  type: 'test'
+  ...
+# Subtest: duplicate evidence, actions and limitations are de-duplicated and the report has no repeated section filler
+ok 289 - duplicate evidence, actions and limitations are de-duplicated and the report has no repeated section filler
+  ---
+  duration_ms: 1.063939
+  type: 'test'
+  ...
+# Subtest: invalid input/options fail with typed codes and never crash on incomplete structured input
+ok 290 - invalid input/options fail with typed codes and never crash on incomplete structured input
+  ---
+  duration_ms: 0.798236
+  type: 'test'
+  ...
+# Subtest: module purity: only node:crypto plus the two pure in-repo readers, no runtime side effects
+ok 291 - module purity: only node:crypto plus the two pure in-repo readers, no runtime side effects
+  ---
+  duration_ms: 1.830723
+  type: 'test'
+  ...
+# Subtest: nearest-rank p50/p95/max are computed from the actual samples only
+ok 292 - nearest-rank p50/p95/max are computed from the actual samples only
+  ---
+  duration_ms: 5.27902
+  type: 'test'
+  ...
+# Subtest: the three required budgets are predeclared critical with the stated thresholds
+ok 293 - the three required budgets are predeclared critical with the stated thresholds
+  ---
+  duration_ms: 15.054814
+  type: 'test'
+  ...
+# Subtest: all three required budgets pass on representative samples and report observed percentiles
+ok 294 - all three required budgets pass on representative samples and report observed percentiles
+  ---
+  duration_ms: 3.224984
+  type: 'test'
+  ...
+# Subtest: threshold exceedance fails the critical gate; exactly at threshold passes
+ok 295 - threshold exceedance fails the critical gate; exactly at threshold passes
+  ---
+  duration_ms: 3.11503
+  type: 'test'
+  ...
+# Subtest: declared targets and headline summary fields never stand in for computed sample statistics
+ok 296 - declared targets and headline summary fields never stand in for computed sample statistics
+  ---
+  duration_ms: 1.641722
+  type: 'test'
+  ...
+# Subtest: missing, empty, insufficient and invalid samples block instead of passing
+ok 297 - missing, empty, insufficient and invalid samples block instead of passing
+  ---
+  duration_ms: 49.155933
+  type: 'test'
+  ...
+# Subtest: missing hardware, build, commit, flags, conditions or fixture blocks
+    # Subtest: hardware object
+    ok 1 - hardware object
+      ---
+      duration_ms: 0.698615
+      type: 'test'
+      ...
+    # Subtest: hardware field
+    ok 2 - hardware field
+      ---
+      duration_ms: 0.781103
+      type: 'test'
+      ...
+    # Subtest: build object
+    ok 3 - build object
+      ---
+      duration_ms: 1.167099
+      type: 'test'
+      ...
+    # Subtest: buildId
+    ok 4 - buildId
+      ---
+      duration_ms: 0.80222
+      type: 'test'
+      ...
+    # Subtest: commit
+    ok 5 - commit
+      ---
+      duration_ms: 0.742489
+      type: 'test'
+      ...
+    # Subtest: invalid commit
+    ok 6 - invalid commit
+      ---
+      duration_ms: 0.994859
+      type: 'test'
+      ...
+    # Subtest: flags
+    ok 7 - flags
+      ---
+      duration_ms: 1.327912
+      type: 'test'
+      ...
+    # Subtest: conditions
+    ok 8 - conditions
+      ---
+      duration_ms: 0.851451
+      type: 'test'
+      ...
+    # Subtest: empty conditions
+    ok 9 - empty conditions
+      ---
+      duration_ms: 0.553296
+      type: 'test'
+      ...
+    # Subtest: fixture
+    ok 10 - fixture
+      ---
+      duration_ms: 0.739916
+      type: 'test'
+      ...
+    1..10
+ok 298 - missing hardware, build, commit, flags, conditions or fixture blocks
+  ---
+  duration_ms: 10.480286
+  type: 'test'
+  ...
+# Subtest: stale, future and post-measurement budget declarations block
+ok 299 - stale, future and post-measurement budget declarations block
+  ---
+  duration_ms: 1.678508
+  type: 'test'
+  ...
+# Subtest: reused evidence requires complete provenance or the report is unverified
+ok 300 - reused evidence requires complete provenance or the report is unverified
+  ---
+  duration_ms: 2.242648
+  type: 'test'
+  ...
+# Subtest: baseline comparison requires same hardware, fixture and context; regression threshold fails the gate
+ok 301 - baseline comparison requires same hardware, fixture and context; regression threshold fails the gate
+  ---
+  duration_ms: 4.870678
+  type: 'test'
+  ...
+# Subtest: optional budgets are evaluated but only critical gate failures block
+ok 302 - optional budgets are evaluated but only critical gate failures block
+  ---
+  duration_ms: 2.950045
+  type: 'test'
+  ...
+# Subtest: contexts stay separate: packaged claim cannot use headless or in-process evidence
+ok 303 - contexts stay separate: packaged claim cannot use headless or in-process evidence
+  ---
+  duration_ms: 1.850259
+  type: 'test'
+  ...
+# Subtest: in-process, headless and network evidence is never substituted for another context
+ok 304 - in-process, headless and network evidence is never substituted for another context
+  ---
+  duration_ms: 3.906962
+  type: 'test'
+  ...
+# Subtest: endurance window catalog keeps the real elapsed 30m/2h/8h/24h/7d/14d durations
+ok 305 - endurance window catalog keeps the real elapsed 30m/2h/8h/24h/7d/14d durations
+  ---
+  duration_ms: 0.285122
+  type: 'test'
+  ...
+# Subtest: all six real elapsed windows complete only with both wall time and active time
+ok 306 - all six real elapsed windows complete only with both wall time and active time
+  ---
+  duration_ms: 1.109082
+  type: 'test'
+  ...
+# Subtest: 14d fails early even with abundant passing samples; a full 14d window passes
+ok 307 - 14d fails early even with abundant passing samples; a full 14d window passes
+  ---
+  duration_ms: 2.152516
+  type: 'test'
+  ...
+# Subtest: sample count, sample-supplied wallMs or a claimed durationMs cannot accelerate an elapsed window
+ok 308 - sample count, sample-supplied wallMs or a claimed durationMs cannot accelerate an elapsed window
+  ---
+  duration_ms: 1.328174
+  type: 'test'
+  ...
+# Subtest: gap accounting: sleep reduces active time, buckets must equal gaps and wall, overlaps block
+ok 309 - gap accounting: sleep reduces active time, buckets must equal gaps and wall, overlaps block
+  ---
+  duration_ms: 5.498202
+  type: 'test'
+  ...
+# Subtest: missing endurance evidence blocks the declared window
+ok 310 - missing endurance evidence blocks the declared window
+  ---
+  duration_ms: 13.601362
+  type: 'test'
+  ...
+# Subtest: required budgets cannot be weakened, removed or edited without failing validation
+ok 311 - required budgets cannot be weakened, removed or edited without failing validation
+  ---
+  duration_ms: 4.624287
+  type: 'test'
+  ...
+# Subtest: evaluation is deterministic, deeply frozen and does not mutate its inputs
+ok 312 - evaluation is deterministic, deeply frozen and does not mutate its inputs
+  ---
+  duration_ms: 3.636016
+  type: 'test'
+  ...
+# Subtest: exports the seven-rung evidence ladder, rank map and frozen constants
+ok 313 - exports the seven-rung evidence ladder, rank map and frozen constants
+  ---
+  duration_ms: 5.247391
+  type: 'test'
+  ...
+# Subtest: sealProviderReceipt records every required field, is deterministic and frozen
+ok 314 - sealProviderReceipt records every required field, is deterministic and frozen
+  ---
+  duration_ms: 19.880877
+  type: 'test'
+  ...
+# Subtest: every tier validates and satisfies a requirement at its own tier
+    # Subtest: deterministic_module
+    ok 1 - deterministic_module
+      ---
+      duration_ms: 5.440411
+      type: 'test'
+      ...
+    # Subtest: runtime_fixture
+    ok 2 - runtime_fixture
+      ---
+      duration_ms: 0.887297
+      type: 'test'
+      ...
+    # Subtest: real_local_tool
+    ok 3 - real_local_tool
+      ---
+      duration_ms: 1.00332
+      type: 'test'
+      ...
+    # Subtest: authenticated_live_provider
+    ok 4 - authenticated_live_provider
+      ---
+      duration_ms: 7.933798
+      type: 'test'
+      ...
+    # Subtest: packaged_desktop
+    ok 5 - packaged_desktop
+      ---
+      duration_ms: 2.360113
+      type: 'test'
+      ...
+    # Subtest: physical_device
+    ok 6 - physical_device
+      ---
+      duration_ms: 2.079385
+      type: 'test'
+      ...
+    # Subtest: sustained
+    ok 7 - sustained
+      ---
+      duration_ms: 2.394184
+      type: 'test'
+      ...
+    1..7
+ok 315 - every tier validates and satisfies a requirement at its own tier
+  ---
+  duration_ms: 23.902704
+  type: 'test'
+  ...
+# Subtest: receipts missing account alias, runtime, provider, model, expiry, provenance, scope or binding are rejected
+ok 316 - receipts missing account alias, runtime, provider, model, expiry, provenance, scope or binding are rejected
+  ---
+  duration_ms: 2.818953
+  type: 'test'
+  ...
+# Subtest: a tampered or forged evidence hash is rejected and never satisfies a requirement
+ok 317 - a tampered or forged evidence hash is rejected and never satisfies a requirement
+  ---
+  duration_ms: 1.251748
+  type: 'test'
+  ...
+# Subtest: receipt binding must equal the exact source, test and candidate
+ok 318 - receipt binding must equal the exact source, test and candidate
+  ---
+  duration_ms: 2.548619
+  type: 'test'
+  ...
+# Subtest: expired receipts, future observations and maxAge staleness fail closed
+ok 319 - expired receipts, future observations and maxAge staleness fail closed
+  ---
+  duration_ms: 2.640955
+  type: 'test'
+  ...
+# Subtest: self-review is rejected and the reviewer must be approved with clean context
+ok 320 - self-review is rejected and the reviewer must be approved with clean context
+  ---
+  duration_ms: 1.743681
+  type: 'test'
+  ...
+# Subtest: a fixture receipt can never satisfy a live, packaged, physical or sustained criterion
+ok 321 - a fixture receipt can never satisfy a live, packaged, physical or sustained criterion
+  ---
+  duration_ms: 6.452261
+  type: 'test'
+  ...
+# Subtest: a loopback identity provider, local endpoint, stub provider or fixture provenance is not live external
+ok 322 - a loopback identity provider, local endpoint, stub provider or fixture provenance is not live external
+  ---
+  duration_ms: 7.168541
+  type: 'test'
+  ...
+# Subtest: packaged desktop and physical device evidence require the matching qualification
+ok 323 - packaged desktop and physical device evidence require the matching qualification
+  ---
+  duration_ms: 1.862323
+  type: 'test'
+  ...
+# Subtest: sustained evidence requires a long enough real elapsed window
+ok 324 - sustained evidence requires a long enough real elapsed window
+  ---
+  duration_ms: 1.966551
+  type: 'test'
+  ...
+# Subtest: two distinct real agents with an actual handoff and independent clean-context reviewer are accepted
+ok 325 - two distinct real agents with an actual handoff and independent clean-context reviewer are accepted
+  ---
+  duration_ms: 3.68356
+  type: 'test'
+  ...
+# Subtest: two agents sharing an execution identity or an agent identity are not distinct
+ok 326 - two agents sharing an execution identity or an agent identity are not distinct
+  ---
+  duration_ms: 2.483231
+  type: 'test'
+  ...
+# Subtest: a handoff must actually be delivered in order and bind the same artifact
+ok 327 - a handoff must actually be delivered in order and bind the same artifact
+  ---
+  duration_ms: 2.993541
+  type: 'test'
+  ...
+# Subtest: the handoff reviewer must be independent, clean-context, approving and bound to the subject
+ok 328 - the handoff reviewer must be independent, clean-context, approving and bound to the subject
+  ---
+  duration_ms: 6.353123
+  type: 'test'
+  ...
+# Subtest: a forged or stale-binding handoff is rejected, and executor receipts must be present and qualifying
+ok 329 - a forged or stale-binding handoff is rejected, and executor receipts must be present and qualifying
+  ---
+  duration_ms: 2.739371
+  type: 'test'
+  ...
+# Subtest: a handoff requirement without a matching handoff stays pending with a missing path
+ok 330 - a handoff requirement without a matching handoff stays pending with a missing path
+  ---
+  duration_ms: 0.364808
+  type: 'test'
+  ...
+# Subtest: missing and unverified paths are listed with their tier, scope and remedy
+ok 331 - missing and unverified paths are listed with their tier, scope and remedy
+  ---
+  duration_ms: 6.964464
+  type: 'test'
+  ...
+# Subtest: packaged desktop and physical device requirements with no evidence stay pending
+ok 332 - packaged desktop and physical device requirements with no evidence stay pending
+  ---
+  duration_ms: 1.50648
+  type: 'test'
+  ...
+# Subtest: queryProviderEvidence filters by tier, provider, scope, status and kind
+ok 333 - queryProviderEvidence filters by tier, provider, scope, status and kind
+  ---
+  duration_ms: 4.500344
+  type: 'test'
+  ...
+# Subtest: queryProviderEvidence answers expiry questions at a supplied time
+ok 334 - queryProviderEvidence answers expiry questions at a supplied time
+  ---
+  duration_ms: 1.613964
+  type: 'test'
+  ...
+# Subtest: ledger evaluation is deterministic, order independent, frozen and leaves inputs untouched
+ok 335 - ledger evaluation is deterministic, order independent, frozen and leaves inputs untouched
+  ---
+  duration_ms: 6.236358
+  type: 'test'
+  ...
+# Subtest: pure core never reads a wall clock or uses randomness and imports only node:crypto
+ok 336 - pure core never reads a wall clock or uses randomness and imports only node:crypto
+  ---
+  duration_ms: 2.839011
+  type: 'test'
+  ...
+# Subtest: a missing clock is rejected; the configured ledger wrapper injects one and is stateless
+ok 337 - a missing clock is rejected; the configured ledger wrapper injects one and is stateless
+  ---
+  duration_ms: 1.540757
+  type: 'test'
+  ...
+# Subtest: credential-like fields and secret-looking values are refused in receipts
+ok 338 - credential-like fields and secret-looking values are refused in receipts
+  ---
+  duration_ms: 0.671808
+  type: 'test'
+  ...
+# Subtest: unknown fields, duplicate ids and malformed requirements fail closed
+ok 339 - unknown fields, duplicate ids and malformed requirements fail closed
+  ---
+  duration_ms: 1.059853
+  type: 'test'
+  ...
+# Subtest: report verdict is complete only when every mandatory requirement is verified
+ok 340 - report verdict is complete only when every mandatory requirement is verified
+  ---
+  duration_ms: 1.464968
+  type: 'test'
+  ...
+# Subtest: catalog: eight frozen profiles with distinct presets, confirmed by a nominal evaluation each
+ok 341 - catalog: eight frozen profiles with distinct presets, confirmed by a nominal evaluation each
+  ---
+  duration_ms: 10.351564
+  type: 'test'
+  ...
+# Subtest: missing facts fail safe: every profile is held at one slot, indexing postponed, keep-awake off
+ok 342 - missing facts fail safe: every profile is held at one slot, indexing postponed, keep-awake off
+  ---
+  duration_ms: 1.513194
+  type: 'test'
+  ...
+# Subtest: malformed facts never throw and never unlock: invalid facts are reported and held at one slot
+ok 343 - malformed facts never throw and never unlock: invalid facts are reported and held at one slot
+  ---
+  duration_ms: 0.989358
+  type: 'test'
+  ...
+# Subtest: power and battery: on-battery caps, low battery auto-selects Battery Saver, recovery is hysteretic
+ok 344 - power and battery: on-battery caps, low battery auto-selects Battery Saver, recovery is hysteretic
+  ---
+  duration_ms: 12.596926
+  type: 'test'
+  ...
+# Subtest: thermal, memory, CPU, swap, disk and compilation constraints cap heavy work without killing it
+ok 345 - thermal, memory, CPU, swap, disk and compilation constraints cap heavy work without killing it
+  ---
+  duration_ms: 1.855638
+  type: 'test'
+  ...
+# Subtest: hysteresis: tightening is immediate; relaxation needs a sustained target AND the cooldown
+ok 346 - hysteresis: tightening is immediate; relaxation needs a sustained target AND the cooldown
+  ---
+  duration_ms: 5.80383
+  type: 'test'
+  ...
+# Subtest: loaded models: only idle, unpinned, unbusy, Shall-owned models are released, oldest first
+ok 347 - loaded models: only idle, unpinned, unbusy, Shall-owned models are released, oldest first
+  ---
+  duration_ms: 1.587694
+  type: 'test'
+  ...
+# Subtest: Travel Mode keep-awake: explicit opt-in only, AC only, time limited and reversible
+ok 348 - Travel Mode keep-awake: explicit opt-in only, AC only, time limited and reversible
+  ---
+  duration_ms: 5.197889
+  type: 'test'
+  ...
+# Subtest: policy: never kills processes, disables sleep or changes security; module has no I/O or OS imports
+ok 349 - policy: never kills processes, disables sleep or changes security; module has no I/O or OS imports
+  ---
+  duration_ms: 11.236802
+  type: 'test'
+  ...
+# Subtest: integration hints mirror the applied limits and profile aliases resolve to canonical ids
+ok 350 - integration hints mirror the applied limits and profile aliases resolve to canonical ids
+  ---
+  duration_ms: 3.759208
+  type: 'test'
+  ...
+# Subtest: Custom profile: validated customPolicy, persisted state, explicit change is immediate
+ok 351 - Custom profile: validated customPolicy, persisted state, explicit change is immediate
+  ---
+  duration_ms: 1.326367
+  type: 'test'
+  ...
+# Subtest: deterministic and pure: frozen inputs, clock forms, JSON round-trip, previous state untouched
+ok 352 - deterministic and pure: frozen inputs, clock forms, JSON round-trip, previous state untouched
+  ---
+  duration_ms: 2.820563
+  type: 'test'
+  ...
+# Subtest: state validation: round-trips valid state and rejects tampered state or invalid arguments by code
+ok 353 - state validation: round-trips valid state and rejects tampered state or invalid arguments by code
+  ---
+  duration_ms: 1.91374
+  type: 'test'
+  ...
+# Subtest: threshold overrides move boundaries, validate strictly and allow zero cooldown/sustain
+ok 354 - threshold overrides move boundaries, validate strictly and allow zero cooldown/sustain
+  ---
+  duration_ms: 1.696876
+  type: 'test'
+  ...
+# Subtest: fact aliases from sampleResources() normalise to the same decision as the nested contract
+ok 355 - fact aliases from sampleResources() normalise to the same decision as the nested contract
+  ---
+  duration_ms: 0.541788
+  type: 'test'
+  ...
+# Subtest: matrix: limits stay within profile bounds, floors hold, and released ids are always owned+idle
+ok 356 - matrix: limits stay within profile bounds, floors hold, and released ids are always owned+idle
+  ---
+  duration_ms: 14.715875
+  type: 'test'
+  ...
+1..356
+# tests 373
+# suites 0
+# pass 373
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4301.632094

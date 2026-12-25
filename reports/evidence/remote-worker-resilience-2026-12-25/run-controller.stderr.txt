@@ -1,0 +1,17 @@
+[vanthor-remote-worker] probe failed: network
+[vanthor-remote-worker] waiting 1175ms before reconnect probe (failure 1)
+[vanthor-remote-worker] probe online
+[vanthor-remote-worker] heartbeat verified (2026-12-25T18:36:34.330Z -> 2026-12-25T18:37:20.759Z)
+[vanthor-remote-worker] job w786-remote-worker-20261225-b attempt 1/3 started
+[vanthor-remote-worker] transport failed during job step: timeout
+[vanthor-remote-worker] waiting 887ms before reconnect probe (failure 1)
+[vanthor-remote-worker] waiting 1ms before reconnect probe (failure 1)
+[vanthor-remote-worker] probe failed: network
+[vanthor-remote-worker] compute node networkHealth reported offline via existing heartbeat API
+[vanthor-remote-worker] waiting 1744ms before reconnect probe (failure 2)
+[vanthor-remote-worker] probe online
+[vanthor-remote-worker] heartbeat verified (2026-12-25T18:37:20.759Z -> 2026-12-25T18:37:53.206Z)
+[vanthor-remote-worker] reconcile: rerun -> queued
+[vanthor-remote-worker] job w786-remote-worker-20261225-b attempt 2/3 started
+[vanthor-remote-worker] remote start: running
+[vanthor-remote-worker] remote observation: adopted -> completed

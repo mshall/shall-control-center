@@ -1,0 +1,38 @@
+✔ state lives outside the repo in Application Support keyed by node name (0.722833ms)
+✔ init writes state.json (0600) and journal.ndjson (0600) in a 0700 dir; load round-trips (6.620417ms)
+✔ journal is append-only, sequence continues after reload, and no temp files linger (21.2045ms)
+✔ init refuses a conflicting identity and never overwrites existing state (5.57025ms)
+✔ corrupt state fails closed: load errors, init and save refuse to clobber it (4.754833ms)
+✔ a secret-bearing state is rejected before any write and journal entries contain no token (13.75425ms)
+✔ reload mid-job: queued -> running -> interrupted -> reconnect -> adopted, with attempts preserved (31.936083ms)
+✔ readJournal surfaces a torn journal while state load stays authoritative (8.840416ms)
+✔ runner executes a real test file detached, records evidence and adopts a duplicate start (195.630291ms)
+✔ runner rejects traversal, missing source files and unpinned binaries without running anything (136.883458ms)
+✔ runner enforces the timeout and records a failed evidence result (1131.985042ms)
+✔ SSH failures classify host-key, auth, timeout, network and remote errors (1.54225ms)
+✔ failure detail is bounded and redacts token material (0.832583ms)
+✔ backoff is exponential, bounded and jitter is injected/deterministic (0.483834ms)
+✔ offline -> bounded backoff -> online: no tight loop, retries cap and reset (0.332125ms)
+✔ a simulated reconnect loop waits exactly the scheduled backoff and never spins (0.133ms)
+✔ host-key, auth and identity mismatches are non-retryable operator states (0.224334ms)
+✔ heartbeat: online only after a verified, advanced lastHeartbeatAt (0.163083ms)
+✔ heartbeat TTL expiry marks the heartbeat stale, connection offline and job offline (0.655875ms)
+✔ queueJob is idempotent for the same id/key/commit/workload and conflicts on reuse (0.361417ms)
+✔ workload spec rejects traversal, absolute paths, wrong bins and bad timeouts (0.24175ms)
+✔ interrupted job: a completed remote marker is adopted, never re-executed (0.298042ms)
+✔ interrupted job: a live running marker resumes without bumping attempts (0.139416ms)
+✔ interrupted job: a dead running marker or missing marker queues a bounded rerun (0.198542ms)
+✔ reruns are bounded by maxAttempts and stop at attempts-exhausted (0.188958ms)
+✔ reconciliation rejects markers for a different job or commit (0.357791ms)
+✔ recordJobCompleted / recordJobFailed produce valid terminal states (0.259917ms)
+✔ validateRemoteWorkerState fails closed on shape corruption (0.377667ms)
+✔ credential material is rejected in state and never retained in failure details (0.347292ms)
+✔ node offline reporting is a bounded, single-shot decision per outage (0.141083ms)
+ℹ tests 30
+ℹ suites 0
+ℹ pass 30
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1502.063375

@@ -1,3 +1,10 @@
+// IMM-02 legacy compatibility: this suite pins the pre-gate release provenance
+// response shape (source-checkout Unknown / legacy helper contract). The
+// production default is the governed evidence-gate precondition; it explicitly
+// opts out here with the documented compat mode env (IMM-02 hook tests cover
+// the governed missing/stale/mismatched -> Blocked path).
+process.env.SHALL_V7_RELEASE_EVIDENCE_GATE_MODE = 'compat';
+
 // V7.1 P0-10 / SW-449 — independent validation of SW-443's fail-closed fix.
 //
 // Scope: exported-handler tests with fake deps and real temp roots only.
@@ -504,7 +511,9 @@ test('W449 static independent: one exported all-method registration, only c.req.
     'no request query/param/header/body is read');
   assert.equal(/node:fs|node:child_process|node:http|node:https|node:net|node:sqlite|writeFile|appendFile|mkdir|rename|unlink|rmSync|createWriteStream|child_process|execFile|execSync|spawn\s*\(|\bfetch\s*\(/.test(helper), false,
     'no write/network/child-process API in the route module');
-  assert.equal((helper.match(/^import\b/gm) ?? []).length, 1, 'the only import is the adapter');
+  assert.equal((helper.match(/^import\b/gm) ?? []).length, 2, 'two read-only imports: the adapter + the IMM-02 gate precondition');
+  assert.deepEqual([...helper.matchAll(/from '([^']+)';/g)].map((m) => m[1]).sort(),
+    ['./evidenceGateReleasePrecondition.js', './releaseProvenanceAdapter.js']);
   assert.equal(typeof createReleaseProvenanceRouteHandler, 'function');
   assert.equal(typeof registerReleaseProvenanceRoute, 'function');
 

@@ -1,0 +1,2 @@
+{"schema":"shall.remote-worker.attempt.v1","event":"started","jobId":"w786-remote-worker-20261225-b","attempt":2,"at":"2026-12-25T18:37:55.446Z","pid":52988}
+{"schema":"shall.remote-worker.attempt.v1","event":"finished","jobId":"w786-remote-worker-20261225-b","attempt":2,"at":"2026-12-25T18:37:57.013Z","state":"completed","exitCode":0,"timedOut":false,"durationMs":1489.336}

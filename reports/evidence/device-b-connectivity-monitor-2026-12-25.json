@@ -1,0 +1,357 @@
+{
+  "schema": "shall.deviceConnectivity.journal.v1",
+  "version": 1,
+  "incidentId": "DEVICE-CONNECTIVITY-B-2026-12-25",
+  "createdAt": "2026-12-25T18:31:11.665Z",
+  "updatedAt": "2026-12-25T18:31:28.823Z",
+  "target": {
+    "alias": "vanthor-intel-worker",
+    "resolvedIp": "192.168.1.196",
+    "port": 22,
+    "registered": {
+      "hostname": "Mohameds-MBP",
+      "architecture": "x86_64",
+      "modelIdentifier": "MacBookPro16,1",
+      "platform": "darwin"
+    },
+    "mdns": {
+      "name": "Mohameds-MBP.local",
+      "ips": [],
+      "resolved": false
+    }
+  },
+  "window": {
+    "startAt": "2026-12-25T18:03:00.000Z",
+    "endAt": "2026-12-25T18:15:00.000Z"
+  },
+  "policy": {
+    "version": 1,
+    "probeTimeoutMs": 12000,
+    "connectTimeoutSec": 6,
+    "healthySuccesses": 2,
+    "offlineAfterFailures": 3,
+    "slowProbeMs": 4000,
+    "minProbeSpacingMs": 5000,
+    "intervalMs": 15000,
+    "backoffBaseMs": 5000,
+    "backoffFactor": 2,
+    "backoffMaxMs": 60000,
+    "jitterRatio": 0.2,
+    "maxAttemptsPerCycle": 4,
+    "cycleCooldownMs": 120000,
+    "maxCycles": 3,
+    "maxProbes": 12,
+    "maxElapsedMs": 1800000,
+    "hostKeyPolicy": "strict_fail_closed"
+  },
+  "state": {
+    "schema": "shall.deviceConnectivity.state.v1",
+    "policyVersion": 1,
+    "state": "online",
+    "reason": "healthy_confirmed",
+    "startedAt": "2026-12-25T18:31:11.665Z",
+    "lastOutcome": "success",
+    "lastProbeAt": "2026-12-25T18:31:28.823Z",
+    "lastProbeId": "DEVICE-CONNECTIVITY-B-2026-12-25:3",
+    "lastSuccessAt": "2026-12-25T18:31:28.823Z",
+    "lastStateChangeAt": "2026-12-25T18:31:20.455Z",
+    "lastErrorClass": "ok",
+    "consecutiveSuccesses": 3,
+    "consecutiveHealthySuccesses": 3,
+    "consecutiveFailures": 0,
+    "consecutiveNetworkFailures": 0,
+    "totalProbes": 3,
+    "totalSuccesses": 3,
+    "totalFailures": 0,
+    "attemptsThisCycle": 0,
+    "cyclesStarted": 1,
+    "circuitOpenUntil": null,
+    "cooldownUntil": "2026-12-25T18:31:33.823Z",
+    "halted": false,
+    "haltReason": null
+  },
+  "entries": [
+    {
+      "seq": 1,
+      "probeId": "DEVICE-CONNECTIVITY-B-2026-12-25:1",
+      "at": "2026-12-25T18:31:12.105Z",
+      "startedAt": "2026-12-25T18:31:11.667Z",
+      "targetAlias": "vanthor-intel-worker",
+      "resolvedIp": "192.168.1.196",
+      "targetHostname": "Mohameds-MBP",
+      "remoteHostname": "Mohameds-MBP",
+      "remoteArch": "x86_64",
+      "rc": 0,
+      "errorClass": "ok",
+      "timedOut": false,
+      "durationMs": 438,
+      "attempt": 1,
+      "retryAttempt": 0,
+      "identityMatch": true,
+      "stateBefore": "unverified",
+      "stateAfter": "degraded",
+      "reason": "recovery_pending_confirmation",
+      "diagnostic": null
+    },
+    {
+      "seq": 2,
+      "probeId": "DEVICE-CONNECTIVITY-B-2026-12-25:2",
+      "at": "2026-12-25T18:31:20.455Z",
+      "startedAt": "2026-12-25T18:31:20.108Z",
+      "targetAlias": "vanthor-intel-worker",
+      "resolvedIp": "192.168.1.196",
+      "targetHostname": "Mohameds-MBP",
+      "remoteHostname": "Mohameds-MBP",
+      "remoteArch": "x86_64",
+      "rc": 0,
+      "errorClass": "ok",
+      "timedOut": false,
+      "durationMs": 347,
+      "attempt": 1,
+      "retryAttempt": 0,
+      "identityMatch": true,
+      "stateBefore": "degraded",
+      "stateAfter": "online",
+      "reason": "healthy_confirmed_after_hysteresis",
+      "diagnostic": null
+    },
+    {
+      "seq": 3,
+      "probeId": "DEVICE-CONNECTIVITY-B-2026-12-25:3",
+      "at": "2026-12-25T18:31:28.823Z",
+      "startedAt": "2026-12-25T18:31:28.457Z",
+      "targetAlias": "vanthor-intel-worker",
+      "resolvedIp": "192.168.1.196",
+      "targetHostname": "Mohameds-MBP",
+      "remoteHostname": "Mohameds-MBP",
+      "remoteArch": "x86_64",
+      "rc": 0,
+      "errorClass": "ok",
+      "timedOut": false,
+      "durationMs": 366,
+      "attempt": 1,
+      "retryAttempt": 0,
+      "identityMatch": true,
+      "stateBefore": "online",
+      "stateAfter": "online",
+      "reason": "healthy_confirmed",
+      "diagnostic": null
+    }
+  ],
+  "transitions": [
+    {
+      "seq": 1,
+      "at": "2026-12-25T18:31:12.105Z",
+      "from": "unverified",
+      "to": "degraded",
+      "reason": "recovery_pending_confirmation"
+    },
+    {
+      "seq": 2,
+      "at": "2026-12-25T18:31:20.455Z",
+      "from": "degraded",
+      "to": "online",
+      "reason": "healthy_confirmed_after_hysteresis"
+    }
+  ],
+  "lifecycle": {
+    "collectedAt": "2026-12-25T18:31:29.195Z",
+    "durationMs": 374,
+    "rc": 0,
+    "errorClass": "ok",
+    "identity": {
+      "schema": "shall.deviceConnectivity.identity.v1",
+      "match": true,
+      "checked": [
+        "hostname",
+        "architecture",
+        "modelIdentifier"
+      ],
+      "mismatches": [],
+      "missingObserved": [],
+      "basis": [
+        "hostname",
+        "architecture",
+        "modelIdentifier"
+      ],
+      "ipUsedAsIdentity": false,
+      "failClosed": false
+    },
+    "facts": {
+      "hostname": "Mohameds-MBP",
+      "localHostname": "Mohameds-MacBook-Pro",
+      "arch": "x86_64",
+      "model": "MacBookPro16,1",
+      "osVersion": "26.5.2",
+      "osBuild": "25F84",
+      "bootTimeEpochSec": 1795992350,
+      "bootTimeUsec": 77841,
+      "bootTimeIso": "2026-11-29T22:45:50.077Z",
+      "uptimeSeconds": 2231160,
+      "pmset": {
+        "ac": {
+          "sleepSeconds": 0,
+          "displaySleepSeconds": 10,
+          "diskSleepSeconds": 0,
+          "womp": 1,
+          "tcpKeepAlive": 1,
+          "powerNap": 0,
+          "lidWake": 1,
+          "lowPowerMode": 0,
+          "standby": 1
+        },
+        "battery": {
+          "sleepSeconds": 1,
+          "displaySleepSeconds": 60,
+          "diskSleepSeconds": 10,
+          "womp": 0,
+          "tcpKeepAlive": 1,
+          "powerNap": 0,
+          "lidWake": 1,
+          "lowPowerMode": 1,
+          "standby": 1
+        }
+      },
+      "power": {
+        "energySource": "ac",
+        "acConnected": true,
+        "batteryPercent": 100,
+        "chargeState": "charged",
+        "batteryPresent": true
+      },
+      "lid": {
+        "state": "open",
+        "causesSleep": true
+      },
+      "wifi": {
+        "interface": "en0",
+        "power": "on",
+        "ip": "192.168.1.196",
+        "status": "active"
+      },
+      "lastRebootRecord": "shutdown time Thu Oct 29 22:03 reboot time Sun Oct 18 05:22",
+      "lastShutdownRecord": "wtmp begins Wed Feb 4 20:18:01 +04 2026"
+    },
+    "classification": {
+      "schema": "shall.deviceConnectivity.lifecycleClassification.v1",
+      "classification": "unknown",
+      "confidence": "none",
+      "reasons": [
+        {
+          "code": "insufficient_evidence",
+          "detail": "no sleep, auth, link-fault or display-sleep evidence was supplied for the window"
+        }
+      ],
+      "hypotheses": [
+        {
+          "id": "system_sleep",
+          "verdict": "undetermined",
+          "detail": "sleep-event coverage is incomplete for the window"
+        },
+        {
+          "id": "reboot",
+          "verdict": "not_supported",
+          "detail": "boot time predates the window"
+        },
+        {
+          "id": "auth_or_hostkey",
+          "verdict": "undetermined",
+          "detail": "no auth/host-key probe failure evidence"
+        },
+        {
+          "id": "network_path_transient",
+          "verdict": "undetermined",
+          "detail": "no direct link-layer evidence"
+        },
+        {
+          "id": "display_sleep_observed",
+          "verdict": "undetermined",
+          "detail": "no display sleep events observed"
+        }
+      ],
+      "unknowns": [
+        "sleep-event log coverage does not span the entire window"
+      ],
+      "claims": [],
+      "nonClaims": [
+        "Insufficient evidence: no causal claim is made."
+      ],
+      "identity": {
+        "schema": "shall.deviceConnectivity.identity.v1",
+        "match": true,
+        "checked": [
+          "hostname",
+          "architecture",
+          "modelIdentifier"
+        ],
+        "mismatches": [],
+        "missingObserved": [],
+        "basis": [
+          "hostname",
+          "architecture",
+          "modelIdentifier"
+        ],
+        "ipUsedAsIdentity": false,
+        "failClosed": false
+      },
+      "window": {
+        "startMs": 1798221780000,
+        "endMs": 1798222500000,
+        "startAt": "2026-12-25T18:03:00.000Z",
+        "endAt": "2026-12-25T18:15:00.000Z"
+      },
+      "evidence": {
+        "sleepEventCount": 0,
+        "wakeEventCount": 0,
+        "displayEventCount": 0,
+        "linkFaultCount": 0,
+        "linkFaultSpan": null,
+        "sleepEventSpan": null,
+        "displaySpan": null,
+        "netProbeFailureCount": 0,
+        "authProbeFailureCount": 0,
+        "probeSuccessCount": 3,
+        "coverageCoversWindow": false,
+        "bootBeforeWindow": true,
+        "bootInWindow": false,
+        "acSleepDisabled": true,
+        "acConnected": true,
+        "batteryPercent": 100,
+        "lidState": "open",
+        "wifiPower": "on"
+      }
+    },
+    "diagnostic": null
+  },
+  "checkpoint": {
+    "seq": 3,
+    "nextSeq": 4,
+    "savedAt": "2026-12-25T18:31:29.198Z",
+    "state": {
+      "schema": "shall.deviceConnectivity.state.v1",
+      "policyVersion": 1,
+      "state": "online",
+      "reason": "healthy_confirmed",
+      "startedAt": "2026-12-25T18:31:11.665Z",
+      "lastOutcome": "success",
+      "lastProbeAt": "2026-12-25T18:31:28.823Z",
+      "lastProbeId": "DEVICE-CONNECTIVITY-B-2026-12-25:3",
+      "lastSuccessAt": "2026-12-25T18:31:28.823Z",
+      "lastStateChangeAt": "2026-12-25T18:31:20.455Z",
+      "lastErrorClass": "ok",
+      "consecutiveSuccesses": 3,
+      "consecutiveHealthySuccesses": 3,
+      "consecutiveFailures": 0,
+      "consecutiveNetworkFailures": 0,
+      "totalProbes": 3,
+      "totalSuccesses": 3,
+      "totalFailures": 0,
+      "attemptsThisCycle": 0,
+      "cyclesStarted": 1,
+      "circuitOpenUntil": null,
+      "cooldownUntil": "2026-12-25T18:31:33.823Z",
+      "halted": false,
+      "haltReason": null
+    }
+  }
+}

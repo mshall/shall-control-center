@@ -1,0 +1,16 @@
+{
+  "schema": "shall.remote-worker.marker.v1",
+  "jobId": "w786-remote-worker-20261225-a",
+  "idempotencyKey": "w786-remote-worker-20261225-a-key1",
+  "commit": "a26c2ad258c0018c6a1c99fca828ade510cfb399",
+  "state": "completed",
+  "attempt": 1,
+  "startedAt": "2026-12-25T18:36:40.109Z",
+  "updatedAt": "2026-12-25T18:36:41.632Z",
+  "finishedAt": "2026-12-25T18:36:41.632Z",
+  "exitCode": 0,
+  "pid": 52885,
+  "runner": {
+    "version": "1.0.0"
+  }
+}

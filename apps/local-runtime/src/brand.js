@@ -5,6 +5,7 @@ import { readFileSync, existsSync, writeFileSync, renameSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join, resolve } from 'node:path';
 import { homedir } from 'node:os';
+import { COLOR_PALETTES } from '../../../packages/shall-product/src/designSystemTokens.js';
 
 // Known old built-in placeholder. Only its hash is kept so the legacy default
 // can be safely migrated without keeping active placeholder markup in the app.
@@ -22,9 +23,12 @@ const DEFAULT_BRAND = Object.freeze({
   organizationName: 'Personal',
   tagline: 'Intelligence. Under Your Command.',
   logo: OFFICIAL_LOGO,
+  // P0-BRAND-TOKENS: derive the /api/v1/brand colours from the canonical runtime
+  // palette instead of keeping another literal copy. The legacy `border` field
+  // keeps its prior value (the surface colour) for existing brand API consumers.
   colors: {
-    light: { background: '#F4F3EF', surface: '#DADCE5', primary: '#141614', accent: '#141614', text: '#141614', muted: '#292B32', border: '#DADCE5' },
-    dark: { background: '#141614', surface: '#292B32', primary: '#F4F3EF', accent: '#F4F3EF', text: '#F4F3EF', muted: '#DADCE5', border: '#292B32' },
+    light: { background: COLOR_PALETTES.light.bg, surface: COLOR_PALETTES.light.surface, primary: COLOR_PALETTES.light.accent, accent: COLOR_PALETTES.light.accent, text: COLOR_PALETTES.light.text, muted: COLOR_PALETTES.light.muted, border: COLOR_PALETTES.light.surface },
+    dark: { background: COLOR_PALETTES.dark.bg, surface: COLOR_PALETTES.dark.surface, primary: COLOR_PALETTES.dark.accent, accent: COLOR_PALETTES.dark.accent, text: COLOR_PALETTES.dark.text, muted: COLOR_PALETTES.dark.muted, border: COLOR_PALETTES.dark.surface },
   },
   defaultTheme: 'light',
   typography: { fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Inter, Roboto, sans-serif" },

@@ -4850,6 +4850,186 @@
       "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
       "migrationStrategy": "preserve historical evidence; do not rewrite",
       "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-486",
+      "path": "apps/local-runtime/test/imm02-goal-evidence-gate-http.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Test-only temp SQLite filename 'the stable legacy dev database filename' used by the IMM-02 goal-evidence-gate route harness; a stable dev database filename in a temporary fixture, not current product copy.",
+      "owner": "Lead",
+      "risk": "low: historical documentation/evidence or stable technical compatibility identifier; not current product display copy.",
+      "migrationStrategy": "Preserve the temp DB filename until the dev database naming migration lands; rewrite together with that migration.",
+      "reviewCondition": "Re-review when the temp database/profile naming or this test changes."
+    },
+    {
+      "id": "BG-487",
+      "path": "apps/local-runtime/test/imm02-release-evidence-gate-route.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Test-only stable profile identifier 'the stable legacy beta profile name' and bundle id 'com.shall.controlcenter.beta' used to seed a release-evidence-gate route fixture; not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: historical documentation/evidence or stable technical compatibility identifier; not current product display copy.",
+      "migrationStrategy": "Preserve the stable profile/bundle id until the packaging/identity migration renames it; alternatively regenerate the fixture from the current identity.",
+      "reviewCondition": "Re-review when the route fixture identity or branding baseline changes."
+    },
+    {
+      "id": "BG-488",
+      "path": "docs/guides/DEVICE_PROVISIONING.md",
+      "category": "migration",
+      "reason": "Operator guide documents the stable per-user dev profile directory 'the stable legacy dev profile directory/compute-nodes/<node>.token' for worker tokens, a technical compatibility path outside the repo; not product display identity.",
+      "owner": "Lead",
+      "risk": "low: historical documentation/evidence or stable technical compatibility identifier; not current product display copy.",
+      "migrationStrategy": "Preserve the stable data-directory path and token filename until a corresponding migration renames them in the guide and code.",
+      "reviewCondition": "Re-review when the device-provisioning guide or its default token path changes."
+    },
+    {
+      "id": "BG-489",
+      "path": "docs/guides/REMOTE_WORKER.md",
+      "category": "migration",
+      "reason": "Operator guide documents the stable per-user dev profile directory 'the stable legacy dev profile directory/remote-workers' and compute-nodes token path; technical compatibility paths, not product display identity.",
+      "owner": "Lead",
+      "risk": "low: historical documentation/evidence or stable technical compatibility identifier; not current product display copy.",
+      "migrationStrategy": "Preserve the stable data-directory paths until the corresponding migration renames them in the guide and code.",
+      "reviewCondition": "Re-review when the remote-worker guide or its default state/token paths change."
+    },
+    {
+      "id": "BG-490",
+      "path": "packages/shall-product/test/remoteWorkerDurability.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Test-only assertion of the stable default Application Support directory 'the stable legacy dev profile directory/remote-workers/...' for the remote-worker state fixture; not rendered product copy.",
+      "owner": "Lead",
+      "risk": "low: historical documentation/evidence or stable technical compatibility identifier; not current product display copy.",
+      "migrationStrategy": "Preserve the stable data-directory identifier until a migration renames existing profiles.",
+      "reviewCondition": "Re-review when the remote-worker state directory migrates or this test changes."
+    },
+    {
+      "id": "BG-491",
+      "path": "reports/evidence/device-b-connectivity-incident-2026-12-25.json",
+      "category": "historical-evidence",
+      "reason": "Dated 2026-12-25 device connectivity incident evidence records the local repository name 'the host repository name' in a repository field (local-only, no push/PR); historical repository-path metadata, not current product guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation/evidence or stable technical compatibility identifier; not current product display copy.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "Retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-492",
+      "path": "reports/evidence/device-provisioning-2026-12-25/README.md",
+      "category": "historical-evidence",
+      "reason": "Dated 2026-12-25 device-provisioning evidence README records the stable dev Application Support/token and local SQLite paths 'the stable legacy dev profile directory/...' used during provisioning; historical machine-path evidence, not current product guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation/evidence or stable technical compatibility identifier; not current product display copy.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "Retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-493",
+      "path": "reports/evidence/device-provisioning-2026-12-25/node-registration-initial.json",
+      "category": "historical-evidence",
+      "reason": "Dated 2026-12-25 node-registration evidence JSON records the stable dev token file path 'the stable legacy dev profile directory/compute-nodes/...' from the provisioning run; historical machine-path evidence, not current product guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation/evidence or stable technical compatibility identifier; not current product display copy.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "Retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-494",
+      "path": "reports/evidence/device-provisioning-2026-12-25/node-registration.json",
+      "category": "historical-evidence",
+      "reason": "Dated 2026-12-25 node-registration evidence JSON records the stable dev token file path 'the stable legacy dev profile directory/compute-nodes/...' from the provisioning run; historical machine-path evidence, not current product guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation/evidence or stable technical compatibility identifier; not current product display copy.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "Retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-495",
+      "path": "reports/evidence/local-ai-inventory-2026-12-25.json",
+      "category": "historical-evidence",
+      "reason": "Dated 2026-12-25 local-AI inventory evidence records the host worktree path 'the host repository name/.worktrees/worker-780-local-ai' in a worktree field; historical machine-path metadata, not current product guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation/evidence or stable technical compatibility identifier; not current product display copy.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "Retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-496",
+      "path": "reports/evidence/remote-worker-resilience-2026-12-25/README.md",
+      "category": "historical-evidence",
+      "reason": "Dated 2026-12-25 remote-worker resilience evidence README records stable dev Application Support/token paths 'the stable legacy dev profile directory/...' from the recovery run; historical machine-path evidence, not current product guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation/evidence or stable technical compatibility identifier; not current product display copy.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "Retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-497",
+      "path": "reports/evidence/remote-worker-resilience-2026-12-25/duplicate-invoke.json",
+      "category": "historical-evidence",
+      "reason": "Dated 2026-12-25 remote-worker duplicate-invoke evidence records the host worktree path 'the host repository name/.worktrees/worker-786-remote-worker' in an evidenceDir field; historical machine-path metadata, not current product guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation/evidence or stable technical compatibility identifier; not current product display copy.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "Retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-498",
+      "path": "reports/evidence/remote-worker-resilience-2026-12-25/run-a/run-controller.stdout.json",
+      "category": "historical-evidence",
+      "reason": "Dated 2026-12-25 remote-worker run A controller transcript records the host worktree path 'the host repository name/.worktrees/worker-786-remote-worker' in an evidenceDir field; historical machine-path metadata, not current product guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation/evidence or stable technical compatibility identifier; not current product display copy.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "Retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-499",
+      "path": "reports/evidence/remote-worker-resilience-2026-12-25/run-b.stdout.json",
+      "category": "historical-evidence",
+      "reason": "Dated 2026-12-25 remote-worker run B transcript records the host worktree path 'the host repository name/.worktrees/worker-786-remote-worker' in an evidenceDir field; historical machine-path metadata, not current product guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation/evidence or stable technical compatibility identifier; not current product display copy.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "Retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-500",
+      "path": "reports/evidence/remote-worker-resilience-2026-12-25/verification.json",
+      "category": "historical-evidence",
+      "reason": "Dated 2026-12-25 remote-worker resilience verification JSON records the actual per-user dev state path 'the stable legacy dev profile directory/remote-workers/...' as statePath; historical machine-path evidence, not current product guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation/evidence or stable technical compatibility identifier; not current product display copy.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "Retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-501",
+      "path": "scripts/local/vanthor-device-provision.mjs",
+      "category": "migration",
+      "reason": "CLI default token path uses the stable per-user dev support directory 'the stable legacy dev profile directory/compute-nodes' (outside the repo); an existing data-directory compatibility identifier, not display copy.",
+      "owner": "Lead",
+      "risk": "low: historical documentation/evidence or stable technical compatibility identifier; not current product display copy.",
+      "migrationStrategy": "Preserve the stable default path until a data migration renames profiles; update CLI and guide together.",
+      "reviewCondition": "Re-review when the device-provisioning path migrates or this script changes."
+    },
+    {
+      "id": "BG-502",
+      "path": "scripts/local/vanthor-remote-worker-store.mjs",
+      "category": "migration",
+      "reason": "Remote-worker store default uses the stable per-user dev support directory 'the stable legacy dev profile directory/remote-workers'; an existing data-directory compatibility identifier, not display copy.",
+      "owner": "Lead",
+      "risk": "low: historical documentation/evidence or stable technical compatibility identifier; not current product display copy.",
+      "migrationStrategy": "Preserve the stable default path until a data migration renames profiles; update store, guide and tests together.",
+      "reviewCondition": "Re-review when the remote-worker state directory migrates or this script changes."
+    },
+    {
+      "id": "BG-503",
+      "path": "scripts/local/vanthor-remote-worker.mjs",
+      "category": "migration",
+      "reason": "Remote-worker CLI help and default token lookup use the stable per-user dev support directory 'the stable legacy dev profile directory/compute-nodes'; existing data-directory compatibility identifiers.",
+      "owner": "Lead",
+      "risk": "low: historical documentation/evidence or stable technical compatibility identifier; not current product display copy.",
+      "migrationStrategy": "Preserve the stable default paths until a data migration renames profiles; update CLI, store, guide and tests together.",
+      "reviewCondition": "Re-review when the remote-worker paths migrate or this script changes."
     }
   ]
 }

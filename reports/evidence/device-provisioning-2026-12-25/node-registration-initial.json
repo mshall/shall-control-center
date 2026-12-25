@@ -1,0 +1,71 @@
+{
+  "schema": "shall.device-provisioning.node-registration.v1",
+  "observedAt": "2026-12-25T18:15:30.067Z",
+  "apiUrl": "http://127.0.0.1:3996",
+  "nodeName": "vanthor-intel-worker",
+  "created": true,
+  "tokenAction": "registered-response",
+  "tokenFile": "~/Library/Application Support/shall-control-center-dev/compute-nodes/vanthor-intel-worker.token",
+  "tokenFileMode": "600",
+  "payload": {
+    "name": "vanthor-intel-worker",
+    "os": "macOS 26.5.2 (25F84)",
+    "arch": "x64",
+    "cpuCores": 12,
+    "memoryGb": 16,
+    "gpu": null,
+    "localRuntimes": [],
+    "installedModels": [],
+    "supportedTools": [
+      "git",
+      "python3",
+      "node",
+      "npm",
+      "clang",
+      "swiftc"
+    ],
+    "availableStorageGb": 283.2,
+    "supportedClassifications": [
+      "project_internal"
+    ],
+    "executionPermissions": {},
+    "availabilitySchedule": null,
+    "maxConcurrentLeases": 1
+  },
+  "node": {
+    "id": "cn_3bda8b13-1cc",
+    "ownerUserId": "u_827745df0f5d1f13",
+    "name": "vanthor-intel-worker",
+    "os": "macOS 26.5.2 (25F84)",
+    "arch": "x64",
+    "cpuCores": 12,
+    "memoryGb": 16,
+    "gpu": null,
+    "localRuntimes": [],
+    "installedModels": [],
+    "supportedTools": [
+      "git",
+      "python3",
+      "node",
+      "npm",
+      "clang",
+      "swiftc"
+    ],
+    "availableStorageGb": 283.2,
+    "networkHealth": "unknown",
+    "supportedClassifications": [
+      "project_internal"
+    ],
+    "executionPermissions": {},
+    "availabilitySchedule": null,
+    "maxConcurrentLeases": 1,
+    "status": "enrolled",
+    "workerAuthConfigured": true,
+    "workerTokenIssuedAt": "2026-12-25T18:15:30.058Z",
+    "workerTokenExpiresAt": "2027-01-24T18:15:30.058Z",
+    "workerTokenMaxAgeMs": 2592000000,
+    "lastHeartbeatAt": "2026-12-25T18:15:30.058Z",
+    "createdAt": "2026-12-25T18:15:30.058Z",
+    "updatedAt": "2026-12-25T18:15:30.058Z"
+  }
+}

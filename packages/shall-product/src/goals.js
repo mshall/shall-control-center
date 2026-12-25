@@ -15,6 +15,13 @@
 // Completed | Cancelled | Archived | Deleted. Paused / cancelled / archived / deleted
 // are never "done": `isGoalDone(state)` is true only for `completed`.
 import { createHash, randomBytes } from 'node:crypto';
+import {
+  GOAL_EVIDENCE_GATE_CODES,
+  evaluateGoalEvidenceGateForCompletion,
+  normalizeGoalEvidenceIdentity,
+  readGoalEvidenceGateBundle,
+  resolveGoalEvidenceGatePolicy,
+} from './goalEvidenceGate.js';
 
 export const GOAL_STATES = Object.freeze([
   'draft', 'active', 'pausing', 'paused', 'waiting', 'blocked', 'needs_action', 'verifying',
@@ -384,6 +391,16 @@ export class GoalService {
     if (options.authorizeSharedActor != null && typeof options.authorizeSharedActor !== 'function') {
       fail('goals/invalid-option', 'authorizeSharedActor must be a function', 500);
     }
+    // IMM-02: governed (the default) enforces the independent evidence gate on
+    // completion and rejects same-actor criterion verification. 'compat' is an
+    // explicit legacy mode (constructor option or SHALL_GOAL_EVIDENCE_GATE_MODE)
+    // and is never selected implicitly. See goalEvidenceGate.js header.
+    let evidenceGatePolicy;
+    try {
+      evidenceGatePolicy = resolveGoalEvidenceGatePolicy(options.evidenceGatePolicy);
+    } catch (error) {
+      fail('goals/invalid-option', error?.message ?? 'invalid evidenceGatePolicy', 500);
+    }
     const maxOngoing = options.maxOngoingGoals ?? GOAL_DEFAULT_MAX_ONGOING;
     if (!Number.isInteger(maxOngoing) || maxOngoing < 1 || maxOngoing > GOAL_MAX_ONGOING_LIMIT) {
       fail('goals/invalid-option', `maxOngoingGoals must be an integer between 1 and ${GOAL_MAX_ONGOING_LIMIT}`, 500);
@@ -391,6 +408,7 @@ export class GoalService {
     this.db = db;
     this.credentialCheck = options.credentialCheck ?? null;
     this.authorizeSharedActor = options.authorizeSharedActor ?? null;
+    this.evidenceGatePolicy = evidenceGatePolicy;
     this.maxOngoingGoals = maxOngoing;
     this.now = typeof options.now === 'function' ? options.now : () => new Date();
   }
@@ -1258,6 +1276,17 @@ export class GoalService {
    * Verifying → Completed. Requires at least one criterion, 100% weighted verified
    * progress, every required checkpoint met, required approval and completed
    * predecessors. Never completes from Paused/Cancelled/Archived/Deleted.
+   *
+   * IMM-02: in governed mode (the default) completion additionally requires:
+   *   - every latest criterion verification was recorded by an actor distinct
+   *     from that evidence's author (self-verification is refused), and
+   *   - a persisted, sealed goal evidenceGate bundle for the CURRENT revision
+   *     re-evaluates to verdict "pass" at completion time (candidate/source/
+   *     dependency/environment binding, threshold, negative-control, freshness
+   *     and independent-review checks all run in the existing pure gate).
+   * All checks run before any write; a blocked completion leaves state, events
+   * and evidence untouched. In explicit compat mode a gate bundle that exists
+   * for the goal is still enforced (an owner-declared plan is not ignorable).
    */
   complete(input = {}) {
     const actorId = idField(input.actorId, 'actorId', { required: true, max: 200 });
@@ -1282,6 +1311,7 @@ export class GoalService {
     }
     const approvalBlockers = this.#approvalPolicyBlockers(goal, content, 'complete', revision.content_hash);
     if (approvalBlockers.length) fail('goals/approval-required', 'completion approval is required', 409, { blockers: approvalBlockers });
+    this.#assertCompletionEvidenceGate(goal, content, revision);
     const note = textField(input.note, 'note', { max: 2000 });
     const now = this.#nowIso();
     return this.#transaction(() => {
@@ -1290,6 +1320,62 @@ export class GoalService {
       this.#event(this.#row(goal.id), 'completed', { contentHash: revision.content_hash, percent: progress.percent, verifiedWeight: progress.verifiedWeight, totalWeight: progress.totalWeight, note }, actorId);
       return this.#view(this.#row(goal.id));
     });
+  }
+
+  /**
+   * Read the persisted goal evidenceGate bundle. Never throws for a missing
+   * row or a missing KV table; corrupt JSON and unreadable state are reported
+   * so callers can fail closed.
+   */
+  #readEvidenceGateBundle(goalId) {
+    try {
+      return readGoalEvidenceGateBundle(this.db, goalId);
+    } catch (error) {
+      return { found: false, bundle: null, corrupt: false, unavailable: true, reason: String(error?.code ?? 'state-unreadable') };
+    }
+  }
+
+  /** True when the goal is governed or an owner-sealed gate plan exists for it. */
+  #evidenceGateApplies(goalId) {
+    if (this.evidenceGatePolicy === 'governed') return true;
+    return this.#readEvidenceGateBundle(goalId).found === true;
+  }
+
+  #assertCompletionEvidenceGate(goal, content, revision) {
+    const loaded = this.#readEvidenceGateBundle(goal.id);
+    if (this.evidenceGatePolicy !== 'governed' && !loaded.found && !loaded.corrupt && !loaded.unavailable) return;
+    if (loaded.unavailable) {
+      fail(GOAL_EVIDENCE_GATE_CODES.invalid, 'the goal evidence gate state could not be read', 503, { reason: loaded.reason ?? 'state-unreadable' });
+    }
+    if (loaded.corrupt) {
+      fail(GOAL_EVIDENCE_GATE_CODES.invalid, 'the persisted goal evidence gate bundle is corrupt JSON', 409, { goalId: goal.id });
+    }
+    if (!loaded.found) {
+      fail(GOAL_EVIDENCE_GATE_CODES.required, 'goal completion requires a passing independent evidence gate for the current revision; no sealed goal evidence gate bundle exists', 409, {
+        goalId: goal.id, revision: goal.current_revision,
+      });
+    }
+    // Defence in depth (governed only): refuse a completion whose latest
+    // criterion verification was recorded by the same actor who authored the
+    // evidence, even if those rows predate governed mode or were written around
+    // verifyCriterion. Explicit compat mode keeps legacy behaviour.
+    for (const criterion of this.evidenceGatePolicy === 'governed' ? content.acceptanceCriteria : []) {
+      const hash = criterionHash(criterion);
+      const verdict = this.db.prepare(`SELECT verdict, evidence_id, verified_by FROM goal_verifications
+        WHERE goal_id = ? AND criterion_id = ? AND criterion_hash = ? ORDER BY rowid DESC LIMIT 1`).get(goal.id, criterion.id, hash) ?? null;
+      if (!verdict) continue;
+      const evidence = this.db.prepare('SELECT added_by FROM goal_evidence WHERE id = ? AND goal_id = ?').get(verdict.evidence_id, goal.id) ?? null;
+      if (evidence && normalizeGoalEvidenceIdentity(verdict.verified_by) === normalizeGoalEvidenceIdentity(evidence.added_by)) {
+        fail(GOAL_EVIDENCE_GATE_CODES.selfVerification, 'criterion verification must be recorded by an actor distinct from the evidence author', 409, {
+          criterionId: criterion.id, evidenceId: verdict.evidence_id,
+        });
+      }
+    }
+    const result = evaluateGoalEvidenceGateForCompletion({
+      bundle: loaded.bundle, goalId: goal.id, goalRevision: goal.current_revision,
+      goalContentHash: revision.content_hash, acceptanceCriteria: content.acceptanceCriteria, now: this.#nowMs(),
+    });
+    if (!result.ok) fail(result.code, result.message, 409, result.details ?? {});
   }
 
   // ----- evidence / verification / checkpoints / approvals ----------------------------
@@ -1356,6 +1442,14 @@ export class GoalService {
     if (!evidence) fail('goals/evidence-not-found', 'evidence not found for this goal', 400, { evidenceId });
     if (evidence.criterion_id !== criterionId || evidence.criterion_hash !== hash) {
       fail('goals/evidence-mismatch', 'evidence is bound to a different criterion or an older criterion revision', 409, { criterionId, evidenceId });
+    }
+    // IMM-02: an evidence author/implementer cannot verify their own evidence.
+    // Governed mode always applies; compat mode applies once an owner-sealed
+    // goal evidence gate plan exists for the goal.
+    if (this.#evidenceGateApplies(goal.id) && normalizeGoalEvidenceIdentity(evidence.added_by) === normalizeGoalEvidenceIdentity(actorId)) {
+      fail(GOAL_EVIDENCE_GATE_CODES.selfVerification, 'a criterion cannot be verified by the same actor who authored the evidence; an independent verifier is required', 409, {
+        criterionId, evidenceId,
+      });
     }
     const id = this.#newId('gver');
     const now = this.#nowIso();

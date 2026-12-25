@@ -25,8 +25,16 @@ import {
   collectReleaseProvenanceObservations,
   evaluateReleaseProvenanceFromObservations,
 } from './releaseProvenanceAdapter.js';
+import {
+  RELEASE_EVIDENCE_GATE_CODES,
+  evaluateReleaseEvidenceGatePrecondition,
+} from './evidenceGateReleasePrecondition.js';
 
 export const RELEASE_PROVENANCE_ROUTE_PATH = '/api/v1/v7/release/provenance';
+export const RELEASE_EVIDENCE_GATE_POLICY_ENV = 'SHALL_V7_RELEASE_EVIDENCE_GATE_MODE';
+export const RELEASE_EVIDENCE_GATE_POLICIES = Object.freeze(['governed', 'compat']);
+export const RELEASE_EVIDENCE_GATE_ROUTE_SCHEMA = 'shall.releaseEvidenceGate.v1';
+export const RELEASE_EVIDENCE_GATE_ROUTE_SCHEMA_UNAVAILABLE = 'release/evidence-gate-source-unavailable';
 export const RELEASE_PROVENANCE_ROUTE_SCHEMA = 'shall.releaseProvenanceRoute.v1';
 export const RELEASE_PROVENANCE_ROUTE_VERSION = 1;
 export const RELEASE_PROVENANCE_ROUTE_METHODS = Object.freeze(['GET', 'HEAD']);
@@ -47,6 +55,81 @@ function clockIso(value) {
   const ms = Date.parse(raw);
   if (!Number.isFinite(ms)) throw new TypeError('release provenance clock is invalid');
   return new Date(ms).toISOString();
+}
+
+/**
+ * IMM-02 release evidence-gate policy (governed by DEFAULT, explicit legacy
+ * compat opt-out via option / SHALL_V7_RELEASE_EVIDENCE_GATE_MODE=compat).
+ * Governed re-evaluates the persisted goal evidenceGate bundles at this
+ * request's server clock and binds them to the running build/source digest
+ * BEFORE any release verdict is reported. Compat keeps the pre-IMM-02
+ * read-only provenance behaviour for legacy callers/tests only.
+ */
+export function resolveReleaseEvidenceGatePolicy(explicit, env = process.env) {
+  const raw = explicit === undefined || explicit === null || explicit === ''
+    ? env?.[RELEASE_EVIDENCE_GATE_POLICY_ENV] : explicit;
+  if (raw === undefined || raw === null || raw === '') return 'governed';
+  const value = String(raw).trim().toLowerCase();
+  if (!RELEASE_EVIDENCE_GATE_POLICIES.includes(value)) {
+    throw new TypeError('releaseEvidenceGateMode must be governed or compat');
+  }
+  return value;
+}
+
+/**
+ * The running build/source digest the release precondition is bound to:
+ * `sha256:<artifactSha256>` when the trusted runtime build-info record
+ * carries an artifact hash, else `commit:<commit>` when it carries a full
+ * 40-hex commit. No trusted build-info -> null (governed fails closed).
+ * It is a server-derived observation, never a request value.
+ */
+export function releaseEvidenceSourceDigest(observations) {
+  if (!isRecord(observations)) return null;
+  const build = isRecord(observations.runtimeBuildInfo)
+    ? observations.runtimeBuildInfo
+    : (isRecord(observations.build) ? observations.build : null);
+  if (build === null) return null;
+  const artifact = text(build.artifactSha256);
+  if (artifact !== null && /^[0-9a-f]{64}$/i.test(artifact)) return `sha256:${artifact.toLowerCase()}`;
+  const commit = text(build.commit);
+  if (commit !== null && /^[0-9a-f]{40}$/i.test(commit)) return `commit:${commit.toLowerCase()}`;
+  return null;
+}
+
+function releaseEvidenceGateView(result, { expectedSourceDigest, nowIso }) {
+  const allowed = result?.allowed === true;
+  const blockers = Array.isArray(result?.blockers) ? result.blockers : [];
+  return {
+    schema: RELEASE_EVIDENCE_GATE_ROUTE_SCHEMA,
+    policy: 'governed',
+    allowed,
+    // The evidence gate precondition alone never makes a release ready; the
+    // independent provenance evaluation (signing/receipt/identity) still rules.
+    releaseReady: false,
+    verdict: allowed ? 'pass' : 'blocked',
+    code: allowed ? null : (typeof result?.code === 'string' ? result.code : RELEASE_EVIDENCE_GATE_CODES.blocked),
+    reason: allowed ? null : 'release evidence gate is not satisfied',
+    expectedSourceDigest: expectedSourceDigest ?? null,
+    evaluatedAt: nowIso,
+    ...(allowed
+      ? { passingGoalIds: Array.isArray(result?.passingGoalIds) ? result.passingGoalIds.slice(0, 32) : [] }
+      : {
+        blockerCodes: [...new Set(blockers.map((blocker) => blocker?.code).filter((code) => typeof code === 'string'))].slice(0, 50),
+      }),
+  };
+}
+
+/** Force the reported verdict to Blocked; never Verified/release-ready. */
+function applyReleaseEvidenceGate(projected, gateView) {
+  if (gateView.allowed === true) return { ...projected, evidenceGate: gateView };
+  const report = isRecord(projected?.report) ? projected.report : {};
+  return {
+    ...projected,
+    status: 'Blocked',
+    verified: false,
+    report: { ...report, status: 'Blocked', verified: false },
+    evidenceGate: gateView,
+  };
 }
 
 // Observation sources are read directly: a throw from health,
@@ -261,7 +344,10 @@ function buildReleaseProvenanceResponseInternal(deps, requireObservableRoot) {
     ...(diagnostics !== null ? { diagnostics } : {}),
     ...(readiness !== null ? { readiness } : {}),
   });
-  return finishReleaseProvenanceResponse(observations, nowIso, requireObservableRoot);
+  return finishReleaseProvenanceResponse(observations, nowIso, requireObservableRoot, {
+    db: deps.db ?? null,
+    evidenceGatePolicy: deps.releaseEvidenceGateMode,
+  });
 }
 
 // A root the adapter could not observe is not a source checkout: with no
@@ -279,10 +365,30 @@ function assertObservableRuntimeRoot(observations) {
   if (!observable) throw new TypeError('release provenance runtime root is not observable');
 }
 
-function finishReleaseProvenanceResponse(observations, nowIso, requireObservableRoot) {
+function finishReleaseProvenanceResponse(observations, nowIso, requireObservableRoot, gateDeps = null) {
   if (requireObservableRoot) assertObservableRuntimeRoot(observations);
   const evaluation = evaluateReleaseProvenanceFromObservations(observations, { now: nowIso });
-  return projectEvaluation(evaluation, observations);
+  const projected = projectEvaluation(evaluation, observations);
+  // IMM-02 governed release evidence-gate precondition. Legacy callers with no
+  // server db handle (pure helper use) keep the read-only projection contract;
+  // the HTTP route registered by app.js always passes the canonical store.
+  const gateDb = isRecord(gateDeps) ? gateDeps.db : null;
+  if (!gateDb) return projected;
+  const policy = resolveReleaseEvidenceGatePolicy(isRecord(gateDeps) ? gateDeps.evidenceGatePolicy : undefined);
+  if (policy === 'compat') return projected;
+  const expectedSourceDigest = releaseEvidenceSourceDigest(observations);
+  // Fail closed when the running build has no usable source binding: a pass
+  // bound to some other candidate can never satisfy THIS release.
+  const gateResult = expectedSourceDigest === null
+    ? {
+      allowed: false, verdict: 'blocked', code: RELEASE_EVIDENCE_GATE_ROUTE_SCHEMA_UNAVAILABLE,
+      reason: 'the running build/source digest is unavailable',
+      blockers: [{ code: RELEASE_EVIDENCE_GATE_ROUTE_SCHEMA_UNAVAILABLE, reason: 'the running build/source digest is unavailable' }],
+      evaluated: [], corrupted: [],
+    }
+    : evaluateReleaseEvidenceGatePrecondition({ db: gateDb, now: Date.parse(nowIso), expectedSourceDigest });
+  const gateView = releaseEvidenceGateView(gateResult, { expectedSourceDigest, nowIso });
+  return applyReleaseEvidenceGate(projected, gateView);
 }
 
 /** Hono handler. Only GET/HEAD are read; every other method is a 405 no-op. */

@@ -990,6 +990,10 @@ test('negative controls: count flips, post-base ancestry, missing artifacts, mis
   assert.ok(refreshW772W775P0Fixes, 'W678W772W775P0Fixes input-pin refresh block present');
   assert.equal(refreshW772W775P0Fixes.changedInputs.length, 3);
   assert.equal(refreshW772W775P0Fixes.unchangedInputCount, 8);
+  const refreshFinal9ec22706 = audit.inputPinRefreshW678Final9ec22706;
+  assert.ok(refreshFinal9ec22706, 'W678Final9ec22706 input-pin refresh block present');
+  assert.equal(refreshFinal9ec22706.changedInputs.length, 3);
+  assert.equal(refreshFinal9ec22706.unchangedInputCount, 8);
   for (const change of refresh.changedInputs) {
     // W678Final re-pinned the three R05 evidence inputs after the W632
     // snapshot: W632.after stays recorded as history and the W678Final block
@@ -1276,12 +1280,25 @@ test('negative controls: count flips, post-base ancestry, missing artifacts, mis
     assert.equal(change.before.bytes, prior.after.bytes);
   }
   for (const change of refreshW772W775P0Fixes.changedInputs) {
-    assert.equal(pins.get(change.path).bytes, change.after.bytes);
-    assert.equal(pins.get(change.path).sha256, change.after.sha256);
+    // W678Final9ec22706 re-pinned the three R05 evidence inputs after 9ec22706
+    // moved app.js; W678W772W775P0Fixes.after stays as history.
+    const supersededByFinal9ec = refreshFinal9ec22706.changedInputs.find((c) => c.path === change.path);
+    assert.equal(change.after.bytes, supersededByFinal9ec ? supersededByFinal9ec.before.bytes : pins.get(change.path).bytes);
+    assert.equal(change.after.sha256, supersededByFinal9ec ? supersededByFinal9ec.before.sha256 : pins.get(change.path).sha256);
     assert.notEqual(change.after.sha256, change.before.sha256, `${change.path}: digest changed`);
     assert.notEqual(change.after.bytes, change.before.bytes, `${change.path}: byte length changed`);
     const prior = refreshSteerIntegration.changedInputs.find((c) => c.path === change.path);
     assert.ok(prior, `${change.path}: W678W772W775P0Fixes path must follow the W678SteerIntegration pin`);
+    assert.equal(change.before.sha256, prior.after.sha256);
+    assert.equal(change.before.bytes, prior.after.bytes);
+  }
+  for (const change of refreshFinal9ec22706.changedInputs) {
+    assert.equal(pins.get(change.path).bytes, change.after.bytes);
+    assert.equal(pins.get(change.path).sha256, change.after.sha256);
+    assert.notEqual(change.after.sha256, change.before.sha256, `${change.path}: digest changed`);
+    assert.notEqual(change.after.bytes, change.before.bytes, `${change.path}: byte length changed`);
+    const prior = refreshW772W775P0Fixes.changedInputs.find((c) => c.path === change.path);
+    assert.ok(prior, `${change.path}: W678Final9ec22706 path must follow the W678W772W775P0Fixes pin`);
     assert.equal(change.before.sha256, prior.after.sha256);
     assert.equal(change.before.bytes, prior.after.bytes);
   }

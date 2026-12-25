@@ -1,0 +1,43 @@
+# /usr/bin/log show --start "2026-12-25 22:08:00" --end "2026-12-25 22:15:30" --style compact --predicate 'process == "airportd" OR process == "WiFi" OR subsystem CONTAINS[c] "wifi"'
+# Filter: "infra network to not associated" plus "link recovery" transitions. SSIDs are redacted by macOS in this log.
+2026-12-25 22:09:35.990 Df wifip2pd[347:28a6c3] [com.apple.wifip2pd:interface] Updated en0 infra network to not associated, will notify 1 observers
+2026-12-25 22:09:35.995 Df WiFiAgent[37606:28a630] [com.apple.WiFiManager:] Info: <WiFiAge[37606]> link recovery started, suppressing transient UI state for 4 seconds
+2026-12-25 22:09:37.874 Df WiFiAgent[37606:28a630] [com.apple.WiFiManager:] Info: <WiFiAge[37606]> link recovery succeeded, updating to true UI state
+2026-12-25 22:09:43.736 Df wifip2pd[347:28a9ad] [com.apple.wifip2pd:interface] Updated en0 infra network to not associated, will notify 1 observers
+2026-12-25 22:09:43.747 Df WiFiAgent[37606:28a9e6] [com.apple.WiFiManager:] Info: <WiFiAge[37606]> link recovery started, suppressing transient UI state for 4 seconds
+2026-12-25 22:09:46.190 Df WiFiAgent[37606:28a9e6] [com.apple.WiFiManager:] Info: <WiFiAge[37606]> link recovery succeeded, updating to true UI state
+2026-12-25 22:09:50.021 Df wifip2pd[347:28a748] [com.apple.wifip2pd:interface] Updated en0 infra network to not associated, will notify 1 observers
+2026-12-25 22:09:50.027 Df WiFiAgent[37606:28a9e6] [com.apple.WiFiManager:] Info: <WiFiAge[37606]> link recovery started, suppressing transient UI state for 4 seconds
+2026-12-25 22:09:52.227 Df WiFiAgent[37606:28aabe] [com.apple.WiFiManager:] Info: <WiFiAge[37606]> link recovery succeeded, updating to true UI state
+2026-12-25 22:09:56.860 Df wifip2pd[347:28aae0] [com.apple.wifip2pd:interface] Updated en0 infra network to not associated, will notify 1 observers
+2026-12-25 22:09:56.869 Df WiFiAgent[37606:28a80c] [com.apple.WiFiManager:] Info: <WiFiAge[37606]> link recovery started, suppressing transient UI state for 4 seconds
+2026-12-25 22:09:59.604 Df WiFiAgent[37606:28a91b] [com.apple.WiFiManager:] Info: <WiFiAge[37606]> link recovery succeeded, updating to true UI state
+2026-12-25 22:10:11.611 Df wifip2pd[347:28aae0] [com.apple.wifip2pd:interface] Updated en0 infra network to not associated, will notify 1 observers
+2026-12-25 22:10:11.651 Df WiFiAgent[37606:28a80c] [com.apple.WiFiManager:] Info: <WiFiAge[37606]> link recovery started, suppressing transient UI state for 4 seconds
+2026-12-25 22:10:15.657 Df WiFiAgent[37606:28a630] [com.apple.WiFiManager:] Info: <WiFiAge[37606]> link recovery expired, updating to true UI state
+2026-12-25 22:10:33.960 Df wifip2pd[347:28b1cf] [com.apple.wifip2pd:interface] Updated en0 infra network to not associated, will notify 1 observers
+2026-12-25 22:10:33.971 Df WiFiAgent[37606:28aac1] [com.apple.WiFiManager:] Info: <WiFiAge[37606]> link recovery started, suppressing transient UI state for 4 seconds
+2026-12-25 22:10:36.108 Df WiFiAgent[37606:28a9e6] [com.apple.WiFiManager:] Info: <WiFiAge[37606]> link recovery succeeded, updating to true UI state
+2026-12-25 22:10:40.383 Df wifip2pd[347:28ae5d] [com.apple.wifip2pd:interface] Updated en0 infra network to not associated, will notify 1 observers
+2026-12-25 22:10:40.388 Df WiFiAgent[37606:28a9e6] [com.apple.WiFiManager:] Info: <WiFiAge[37606]> link recovery started, suppressing transient UI state for 4 seconds
+2026-12-25 22:10:44.401 Df WiFiAgent[37606:28a9e6] [com.apple.WiFiManager:] Info: <WiFiAge[37606]> link recovery expired, updating to true UI state
+2026-12-25 22:11:03.316 Df wifip2pd[347:28b673] [com.apple.wifip2pd:interface] Updated en0 infra network to not associated, will notify 1 observers
+2026-12-25 22:11:03.323 Df WiFiAgent[37606:28b58a] [com.apple.WiFiManager:] Info: <WiFiAge[37606]> link recovery started, suppressing transient UI state for 4 seconds
+2026-12-25 22:11:04.886 Df WiFiAgent[37606:28b58a] [com.apple.WiFiManager:] Info: <WiFiAge[37606]> link recovery succeeded, updating to true UI state
+2026-12-25 22:11:09.424 Df wifip2pd[347:28b1cf] [com.apple.wifip2pd:interface] Updated en0 infra network to not associated, will notify 1 observers
+2026-12-25 22:11:09.432 Df WiFiAgent[37606:28a80c] [com.apple.WiFiManager:] Info: <WiFiAge[37606]> link recovery started, suppressing transient UI state for 4 seconds
+2026-12-25 22:11:15.900 Df WiFiAgent[37606:28a80c] [com.apple.WiFiManager:] Info: <WiFiAge[37606]> link recovery expired, updating to true UI state
+2026-12-25 22:11:32.200 Df wifip2pd[347:28ba31] [com.apple.wifip2pd:interface] Updated en0 infra network to not associated, will notify 1 observers
+2026-12-25 22:11:32.315 Df WiFiAgent[37606:28b750] [com.apple.WiFiManager:] Info: <WiFiAge[37606]> link recovery started, suppressing transient UI state for 4 seconds
+2026-12-25 22:11:36.265 Df WiFiAgent[37606:28b752] [com.apple.WiFiManager:] Info: <WiFiAge[37606]> link recovery expired, updating to true UI state
+2026-12-25 22:11:43.450 Df wifip2pd[347:28ba31] [com.apple.wifip2pd:interface] Updated en0 infra network to not associated, will notify 1 observers
+2026-12-25 22:11:43.566 Df WiFiAgent[37606:28b752] [com.apple.WiFiManager:] Info: <WiFiAge[37606]> link recovery started, suppressing transient UI state for 4 seconds
+2026-12-25 22:11:44.923 Df WiFiAgent[37606:28b750] [com.apple.WiFiManager:] Info: <WiFiAge[37606]> link recovery succeeded, updating to true UI state
+2026-12-25 22:11:50.103 Df wifip2pd[347:28b1cf] [com.apple.wifip2pd:interface] Updated en0 infra network to not associated, will notify 1 observers
+2026-12-25 22:11:50.116 Df WiFiAgent[37606:28b752] [com.apple.WiFiManager:] Info: <WiFiAge[37606]> link recovery started, suppressing transient UI state for 4 seconds
+2026-12-25 22:11:54.143 Df WiFiAgent[37606:28b752] [com.apple.WiFiManager:] Info: <WiFiAge[37606]> link recovery expired, updating to true UI state
+2026-12-25 22:11:57.836 Df wifip2pd[347:28bf1a] [com.apple.wifip2pd:interface] Updated en0 infra network to not associated, will notify 1 observers
+2026-12-25 22:12:04.275 Df wifip2pd[347:28bb41] [com.apple.wifip2pd:interface] Updated en0 infra network to not associated, will notify 1 observers
+2026-12-25 22:12:08.387 Df wifip2pd[347:28bb41] [com.apple.wifip2pd:interface] Updated en0 infra network to not associated, will notify 1 observers
+2026-12-25 22:12:23.512 Df wifip2pd[347:28bb41] [com.apple.wifip2pd:interface] Updated en0 infra network to not associated, will notify 1 observers
+2026-12-25 22:14:01.521 Df wifip2pd[347:28c7b5] [com.apple.wifip2pd:interface] Updated en0 infra network to not associated, will notify 1 observers

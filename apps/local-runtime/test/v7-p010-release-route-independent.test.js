@@ -1,3 +1,10 @@
+// IMM-02 legacy compatibility: this suite pins the pre-gate release provenance
+// response shape (source-checkout Unknown / legacy helper contract). The
+// production default is the governed evidence-gate precondition; it explicitly
+// opts out here with the documented compat mode env (IMM-02 hook tests cover
+// the governed missing/stale/mismatched -> Blocked path).
+process.env.SHALL_V7_RELEASE_EVIDENCE_GATE_MODE = 'compat';
+
 // V7.1 P0-10 / SW-435 / R05 — INDEPENDENT validation of the owner-only
 // read-only release provenance route (/api/v1/v7/release/provenance).
 //
@@ -169,7 +176,7 @@ async function withRuntime(run, { nonowner = false } = {}) {
 
     dir = mkdtempSync(join(tmpdir(), 'shall-w435-p010-'));
     runtime = createApp({
-      dbPath: join(dir, 'runtime.sqlite'), dataDir: dir, autoStartScheduler: false,
+      dbPath: join(dir, 'runtime.sqlite'), dataDir: dir, autoStartScheduler: false, v7ReleaseEvidenceGateMode: 'compat',
       authTestIdp: provider, v7HostResourceFacts: () => ({}),
     });
     const { app, db, bootstrap } = runtime;
@@ -222,7 +229,7 @@ async function withLegacyRuntime(run) {
   let runtime;
   try {
     runtime = createApp({
-      dbPath: join(dir, 'runtime.sqlite'), dataDir: dir, autoStartScheduler: false,
+      dbPath: join(dir, 'runtime.sqlite'), dataDir: dir, autoStartScheduler: false, v7ReleaseEvidenceGateMode: 'compat',
       v7HostResourceFacts: () => ({}),
     });
     return await run({ runtime, app: runtime.app, db: runtime.db, dir });

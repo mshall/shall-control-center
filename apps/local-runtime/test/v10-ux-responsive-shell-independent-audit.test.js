@@ -37,8 +37,8 @@ const BEFORE_CSS_SHA256 = '4d5da520f5ca8df32b133450a5af72a19a58b4eae53197ea468f9
 // inserted after the theme block, so `css` is no longer a literal prefix of the
 // historical 11f90 base. This hashes the rebranded prefix that comes before the
 // still-exact trailing V10 UX-responsive block.
-const VANTHOR_CSS_PREFIX_SHA256 = 'fb53a9b06954d3fe534d70e49f79dd2231765fd7e224605da76dcb774b9f364f';
-const BRIDGE_SHA256 = 'b51da5a1f428df94b725a1bf0b16f49010b929a1c8e33fbc1a0c1b8e07f21797';
+const VANTHOR_CSS_PREFIX_SHA256 = '9b77c0401d9eb42d81fea8546c4bc8e942388da5e1be9c15fdf22f97536247ea';
+const BRIDGE_SHA256 = '09737c8619cad20f4d87e4b3e86bbb8d02a818807d942e7659148504c3a87b19';
 
 const sha256 = (value) => createHash('sha256').update(value).digest('hex');
 const stripComments = (value) => value.replace(/\/\*[\s\S]*?\*\//g, '');
@@ -138,8 +138,8 @@ test('UX independent audit: V10 block adds no raw hex, custom-property definitio
 test('UX independent audit: raw-hex and custom-property census is unchanged by the slice', (t) => {
   const countHex = (text) => (stripComments(text).match(/#[0-9a-fA-F]{3,8}\b/g) || []).length;
   const countCustomProps = (text) => (stripComments(text).match(/(?:^|[;{])\s*--[\w-]+\s*:/gm) || []).length;
-  assert.equal(countHex(css), 181, 'P1-01 raw-hex baseline after Vanthor palette (143→181) still holds');
-  assert.equal(countCustomProps(css), 316, 'custom-property definitions after Vanthor palette (286→316)');
+  assert.equal(countHex(css), 143, 'P1-01 raw-hex baseline after w778 single-source token CSS (back to 143)');
+  assert.equal(countCustomProps(css), 286, 'custom-property definitions after w778 single-source token CSS (back to 286)');
   if (!baseCss) {
     t.skip('base CSS blob is unavailable in this clone; base/head census comparison not re-verified');
     return;
@@ -149,8 +149,8 @@ test('UX independent audit: raw-hex and custom-property census is unchanged by t
   // 38 raw-hex occurrences and 30 custom-property definitions.
   assert.equal(countHex(baseCss), 143, 'historical 11f90 raw-hex baseline preserved');
   assert.equal(countCustomProps(baseCss), 286, 'historical 11f90 custom-property baseline preserved');
-  assert.equal(countHex(css) - countHex(baseCss), 38, 'Vanthor palette adds 38 raw-hex occurrences');
-  assert.equal(countCustomProps(css) - countCustomProps(baseCss), 30, 'Vanthor palette adds 30 custom-property definitions');
+  assert.equal(countHex(css) - countHex(baseCss), 0, 'w778 single-source token CSS adds no raw-hex occurrences over the base');
+  assert.equal(countCustomProps(css) - countCustomProps(baseCss), 0, 'w778 single-source token CSS adds no custom-property definitions over the base');
 });
 
 // ===========================================================================

@@ -318,23 +318,35 @@ test('approved dark/light app icons and generated maskable/touch derivatives kee
   assert.deepEqual(groups(touch), [{ fill: PALETTE.warmIvory, transform: 'translate(218 218) scale(7)' }]);
 });
 
-test('design tokens keep the four approved inks, light/dark semantic roles and independent status colours', () => {
+test('design tokens keep the four approved inks, the runtime semantic palette mirror and independent status colours', () => {
   const tokens = readJson('design-tokens.json');
   assert.deepEqual(tokens.color.palette, PALETTE);
+  // P0-BRAND-TOKENS: color.semantic is an exact mirror of the canonical runtime
+  // COLOR_PALETTES (designSystemTokens.js); surface/surfaceAlt drift is gone.
+  assert.equal(tokens.canonicalSource, 'packages/shall-product/src/designSystemTokens.js#COLOR_PALETTES');
   assert.deepEqual(tokens.color.semantic.light, {
-    background: '#F4F3EF', surface: '#F4F3EF', surfaceAlt: '#DADCE5', border: '#DADCE5', borderStrong: '#292B32',
-    text: '#141614', textMuted: '#292B32', accent: '#141614', onAccent: '#F4F3EF', focusRing: '#141614',
-    inverseBackground: '#141614', inverseText: '#F4F3EF',
+    bg: '#F4F3EF', surface: '#DADCE5', surface2: '#C2C4CC', surface3: '#AEB0B7', text: '#141614',
+    muted: '#292B32', line: '#CBCBC9', lineStrong: '#9F9FA0', borderControl: '#292B32',
+    accent: '#141614', accentHover: '#292B32', accentInk: '#F4F3EF', accentSoft: '#DADCE5',
+    warm: '#D7A25C', green: '#0F4529', red: '#621A19', orange: '#5E3310', blue: '#0D3B52',
   });
   assert.deepEqual(tokens.color.semantic.dark, {
-    background: '#141614', surface: '#141614', surfaceAlt: '#292B32', border: '#292B32', borderStrong: '#DADCE5',
-    text: '#F4F3EF', textMuted: '#DADCE5', accent: '#F4F3EF', onAccent: '#141614', focusRing: '#F4F3EF',
-    inverseBackground: '#F4F3EF', inverseText: '#141614',
+    bg: '#141614', surface: '#292B32', surface2: '#3E4047', surface3: '#505259', text: '#F4F3EF',
+    muted: '#DADCE5', line: '#4C4E56', lineStrong: '#797B83', borderControl: '#DADCE5',
+    accent: '#F4F3EF', accentHover: '#DADCE5', accentInk: '#141614', accentSoft: '#292B32',
+    warm: '#E8B779', green: '#8FDFAC', red: '#FFB1B1', orange: '#FFC091', blue: '#B7E4FF',
   });
+  // Brand roles use only the four approved inks or sRGB mixes of them; the
+  // signal roles are functional semantics, independent of brand artwork.
+  const brandRoles = ['bg', 'surface', 'surface2', 'surface3', 'text', 'muted', 'line', 'lineStrong', 'borderControl', 'accent', 'accentHover', 'accentInk', 'accentSoft'];
   for (const mode of ['light', 'dark']) {
-    for (const [role, value] of Object.entries(tokens.color.semantic[mode])) {
-      assert.ok(Object.values(PALETTE).includes(value), `${mode}.${role} must use an approved ink`);
+    const s = tokens.color.semantic[mode];
+    for (const role of brandRoles) {
+      assert.match(s[role], /^#[0-9A-F]{6}$/, `${mode}.${role} is a 6-digit hex`);
+      assert.ok(s[role] === PALETTE.obsidian || s[role] === PALETTE.warmIvory || s[role] === PALETTE.graphite || s[role] === PALETTE.platinum || ['surface2', 'surface3', 'line', 'lineStrong'].includes(role), `${mode}.${role} uses an approved ink or an ink mix`);
     }
+    assert.ok(s.surface !== s.bg, `${mode}: surface and canvas are distinct roles`);
+    for (const role of ['warm', 'green', 'red', 'orange', 'blue']) assert.match(s[role], /^#[0-9A-F]{6}$/, `${mode}.${role} signal role`);
   }
   assert.equal(tokens.status.independent, true);
   assert.deepEqual(tokens.status.light, { success: '#06703A', warning: '#995000', danger: '#B0172A', info: '#2452C7' });
@@ -359,13 +371,20 @@ test('design tokens keep the four approved inks, light/dark semantic roles and i
   assert.equal(contrast(PALETTE.platinum, PALETTE.obsidian).toFixed(2), '13.29');
   for (const mode of ['light', 'dark']) {
     const s = tokens.color.semantic[mode];
-    assert.ok(contrast(s.text, s.background) >= 7, `${mode} text contrast`);
-    assert.ok(contrast(s.textMuted, s.background) >= 4.5, `${mode} muted text contrast`);
-    assert.ok(contrast(s.inverseText, s.inverseBackground) >= 7, `${mode} inverse text contrast`);
-    assert.ok(contrast(s.accent, s.onAccent) >= 4.5, `${mode} accent contrast`);
-    assert.ok(contrast(s.focusRing, s.background) >= 3, `${mode} focus ring contrast`);
+    assert.ok(contrast(s.text, s.bg) >= 7, `${mode} text contrast`);
+    assert.ok(contrast(s.muted, s.bg) >= 4.5, `${mode} muted text contrast`);
+    assert.ok(contrast(s.accentInk, s.accent) >= 4.5, `${mode} accent ink contrast`);
+    assert.ok(contrast(s.accent, s.bg) >= 3, `${mode} focus ring contrast`);
+    assert.ok(contrast(s.borderControl, s.bg) >= 3, `${mode} control boundary contrast`);
     for (const [status, value] of Object.entries(tokens.status[mode])) {
-      assert.ok(contrast(value, s.background) >= 4.5, `${mode} status ${status} contrast`);
+      assert.ok(contrast(value, s.bg) >= 4.5, `${mode} status ${status} contrast`);
+    }
+  }
+  // Light functional signals were deepened for AA on the approved Vanthor
+  // Platinum-derived surfaces; the previous seeds no longer clear the contract.
+  for (const role of ['green', 'red', 'orange', 'blue']) {
+    for (const surface of ['bg', 'surface', 'surface2', 'surface3', 'accentSoft']) {
+      assert.ok(contrast(tokens.color.semantic.light[role], tokens.color.semantic.light[surface]) >= 4.5, `light ${role} on ${surface} >= 4.5`);
     }
   }
 });

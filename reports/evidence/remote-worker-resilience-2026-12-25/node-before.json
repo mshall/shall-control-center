@@ -1,0 +1,25 @@
+{
+  "arch": "x64",
+  "availableStorageGb": 282.8,
+  "cpuCores": 12,
+  "createdAt": "2026-12-25T18:15:30.058Z",
+  "id": "cn_3bda8b13-1cc",
+  "lastHeartbeatAt": "2026-12-25T18:20:11.549Z",
+  "maxConcurrentLeases": 1,
+  "memoryGb": 16,
+  "name": "vanthor-intel-worker",
+  "networkHealth": "online",
+  "os": "macOS 26.5.2 (25F84)",
+  "status": "enrolled",
+  "supportedTools": [
+    "git",
+    "python3",
+    "node",
+    "npm",
+    "clang",
+    "swiftc"
+  ],
+  "updatedAt": "2026-12-25T18:20:11.549Z",
+  "workerAuthConfigured": true,
+  "workerTokenExpiresAt": "2027-01-24T18:20:08.743Z"
+}

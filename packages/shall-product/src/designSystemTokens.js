@@ -9,19 +9,22 @@
  *
  * It is deliberately NOT runtime wiring and NOT a CSS edit:
  *   - no file, network, timer, process, environment or randomness access;
- *   - the palette is seeded from the existing `v3-style.css` tokens and adds
- *     only the values this contract needs (for example `borderControl`);
- *   - `apps/local-runtime/src/v3-style.css` / `v3-client.js` are untouched;
- *   - nothing imports this module yet; a later UI worker must wire it.
+ *   - the palette IS the single canonical runtime colour definition for the
+ *     approved VANTHOR identity (Obsidian / Warm Ivory / Graphite / Platinum);
+ *     `apps/local-runtime/src/v3-style.css` embeds its generated bridge and
+ *     `brand/vanthor/design-tokens.json` mirrors these exact role values;
+ *   - the runtime consumes this module only through the generated CSS bridge
+ *     (`designTokenCss.js` -> the embedded block in v3-style.css).
  *
  * Directive anchors:
  *   docs/implementation/V7_1_TO_V8_REQUIREMENTS_REGISTER.md — P1-01
  *   docs/implementation/V7_1_AUTHORITATIVE_CROSSWALK.md — P1-01
  *   docs/implementation/workstreams/v10-h05-accessibility-audit.md — w326
- *   apps/local-runtime/src/v3-style.css — existing warm-neutral token values
+ *   brand/vanthor/design-tokens.json — brand-facing mirror of COLOR_PALETTES
+ *   docs/implementation/workstreams/p0-brand-token-single-source.md — source map
  *
  * Usage sketch:
- *   const result = evaluateWcagContrast('#29231c', '#fffdf8', { kind: 'text' });
+ *   const result = evaluateWcagContrast('#141614', '#DADCE5', { kind: 'text' });
  *   result.passes;                         // exact WCAG AA comparison
  *   auditDesignSystemContrast().ok;        // every chosen pair in both themes
  *   getStatusPresentation('done').label;   // 'Done' + icon + colour tokens
@@ -141,49 +144,69 @@ export const TOUCH_TOKENS = deepFreeze({
 });
 
 // ---------------------------------------------------------------------------
-// Colour palette — v3-style warm-neutral light/dark values, plus accessible
-// control-border colours (v3 `--line-strong` is decorative and < 3:1).
+// Colour palette — the single canonical runtime colour definition for the
+// approved VANTHOR identity.
+//
+// The four approved inks (brand/vanthor/design-tokens.json color.palette) are
+// Obsidian #141614, Warm Ivory #F4F3EF, Graphite #292B32 and Platinum #DADCE5.
+// Every brand role below is one of those inks or an sRGB mix of two approved
+// inks (surface2/surface3/line/lineStrong). Light functional signal colours
+// are deepened (55% signal + 45% Obsidian) so every TEXT_ROLES x
+// TEXT_BACKGROUNDS contrast pair stays >= 4.5:1 AA on the approved
+// Platinum-derived surfaces; dark signal colours are unchanged.
+//
+// designTokenCss.js generates the runtime bridge from this object and
+// brand/vanthor/design-tokens.json mirrors it exactly. Change this block, then
+// regenerate the bridge and the JSON mirror; the drift gate is
+// apps/local-runtime/test/v10-p101-brand-token-single-source.test.js.
 // ---------------------------------------------------------------------------
+export const BRAND_PALETTE = deepFreeze({
+  obsidian: '#141614',
+  warmIvory: '#F4F3EF',
+  graphite: '#292B32',
+  platinum: '#DADCE5',
+});
+
 export const COLOR_PALETTES = deepFreeze({
   light: {
-    bg: '#f5f1e9',
-    surface: '#fffdf8',
-    surface2: '#eee8dd',
-    surface3: '#e5ddcf',
-    text: '#29231c',
-    muted: '#6b6055',
-    line: '#e2d8c9',
-    lineStrong: '#cfc2af',
-    borderControl: '#877763',
-    accent: '#963d1e',
-    accentHover: '#7f3217',
-    accentInk: '#fffaf5',
-    accentSoft: '#f2ded2',
-    warm: '#d7a25c',
-    green: '#0b6b3a',
-    red: '#a11d1d',
-    orange: '#9a4a0c',
-    blue: '#075985',
+    bg: BRAND_PALETTE.warmIvory,
+    surface: BRAND_PALETTE.platinum,
+    surface2: '#C2C4CC', // color-mix(in srgb, #DADCE5 88%, #141614)
+    surface3: '#AEB0B7', // color-mix(in srgb, #DADCE5 78%, #141614)
+    text: BRAND_PALETTE.obsidian,
+    muted: BRAND_PALETTE.graphite,
+    line: '#CBCBC9', // color-mix(in srgb, #292B32 20%, #F4F3EF)
+    lineStrong: '#9F9FA0', // color-mix(in srgb, #292B32 42%, #F4F3EF)
+    borderControl: BRAND_PALETTE.graphite,
+    accent: BRAND_PALETTE.obsidian,
+    accentHover: BRAND_PALETTE.graphite,
+    accentInk: BRAND_PALETTE.warmIvory,
+    accentSoft: BRAND_PALETTE.platinum,
+    warm: '#D7A25C',
+    green: '#0F4529', // 55% #0B6B3A + 45% #141614 — AA on every light surface
+    red: '#621A19', // 55% #A11D1D + 45% #141614
+    orange: '#5E3310', // 55% #9A4A0C + 45% #141614
+    blue: '#0D3B52', // 55% #075985 + 45% #141614
   },
   dark: {
-    bg: '#171512',
-    surface: '#211e1a',
-    surface2: '#2a2620',
-    surface3: '#353028',
-    text: '#f1e9dc',
-    muted: '#b5a796',
-    line: '#373129',
-    lineStrong: '#4b4339',
-    borderControl: '#948a7d',
-    accent: '#e08a61',
-    accentHover: '#ee9b74',
-    accentInk: '#1b110b',
-    accentSoft: '#34261f',
-    warm: '#e8b779',
-    green: '#8fdfac',
-    red: '#ffb1b1',
-    orange: '#ffc091',
-    blue: '#b7e4ff',
+    bg: BRAND_PALETTE.obsidian,
+    surface: BRAND_PALETTE.graphite,
+    surface2: '#3E4047', // color-mix(in srgb, #292B32 88%, #DADCE5)
+    surface3: '#505259', // color-mix(in srgb, #292B32 78%, #DADCE5)
+    text: BRAND_PALETTE.warmIvory,
+    muted: BRAND_PALETTE.platinum,
+    line: '#4C4E56', // color-mix(in srgb, #DADCE5 20%, #292B32)
+    lineStrong: '#797B83', // color-mix(in srgb, #DADCE5 45%, #292B32)
+    borderControl: BRAND_PALETTE.platinum,
+    accent: BRAND_PALETTE.warmIvory,
+    accentHover: BRAND_PALETTE.platinum,
+    accentInk: BRAND_PALETTE.obsidian,
+    accentSoft: BRAND_PALETTE.graphite,
+    warm: '#E8B779',
+    green: '#8FDFAC',
+    red: '#FFB1B1',
+    orange: '#FFC091',
+    blue: '#B7E4FF',
   },
 });
 

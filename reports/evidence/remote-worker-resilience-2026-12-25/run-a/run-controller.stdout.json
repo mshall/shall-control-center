@@ -1,0 +1,172 @@
+{
+  "schema": "shall.remote-worker.state.v1",
+  "nodeId": "cn_3bda8b13-1cc",
+  "nodeName": "vanthor-intel-worker",
+  "sshHost": "vanthor-intel-worker",
+  "status": "completed",
+  "updatedAt": "2026-12-25T18:36:42.016Z",
+  "expectedDevice": {
+    "hostname": "Mohameds-MBP",
+    "arch": "x64",
+    "osVersion": "26.5.2",
+    "nodeVersion": "v24.15.0"
+  },
+  "device": {
+    "hostname": "Mohameds-MBP",
+    "arch": "x64",
+    "platform": "darwin",
+    "osVersion": "26.5.2",
+    "nodeVersion": "v24.15.0",
+    "home": "/Users/shall",
+    "probedAt": "2026-12-25T18:36:34.308Z"
+  },
+  "connection": {
+    "state": "online",
+    "lastProbeAt": "2026-12-25T18:36:34.308Z",
+    "lastOnlineAt": "2026-12-25T18:36:34.308Z",
+    "lastOfflineAt": null,
+    "consecutiveFailures": 0,
+    "nextAttemptAt": null,
+    "lastFailure": null,
+    "nodeHealthOfflineReportedAt": null,
+    "nodeHealthOfflineReportedFailures": 0
+  },
+  "heartbeat": {
+    "intervalMs": 60000,
+    "ttlMs": 300000,
+    "state": "fresh",
+    "lastAttemptAt": "2026-12-25T18:36:34.313Z",
+    "lastVerifiedAt": "2026-12-25T18:36:34.313Z",
+    "lastHttpStatus": 200,
+    "lastHeartbeatAt": "2026-12-25T18:36:34.330Z",
+    "lastError": null
+  },
+  "activeJob": {
+    "id": "w786-remote-worker-20261225-a",
+    "idempotencyKey": "w786-remote-worker-20261225-a-key1",
+    "commit": "a26c2ad258c0018c6a1c99fca828ade510cfb399",
+    "status": "completed",
+    "attempts": 1,
+    "maxAttempts": 3,
+    "workloadDigest": "b3cce2a5bb5346bdcf6f06dbb0aa45d524ef1ca0947e26d12f009f3a129fe7de",
+    "files": [
+      "packages/shall-product/test/computeNetwork.test.js",
+      "packages/shall-product/test/evidenceGate.test.js",
+      "packages/shall-product/test/executionPolicy.test.js",
+      "packages/shall-product/test/executionReplay.test.js"
+    ],
+    "startedAt": "2026-12-25T18:36:38.499Z",
+    "finishedAt": "2026-12-25T18:36:41.632Z",
+    "needsReconciliation": false,
+    "reconciliation": {
+      "action": "adopted",
+      "at": "2026-12-25T18:36:42.016Z"
+    },
+    "marker": {
+      "found": true,
+      "state": "completed",
+      "checkedAt": "2026-12-25T18:36:42.016Z"
+    },
+    "result": {
+      "schema": "shall.remote-worker.result.v1",
+      "jobId": "w786-remote-worker-20261225-a",
+      "idempotencyKey": "w786-remote-worker-20261225-a-key1",
+      "commit": "a26c2ad258c0018c6a1c99fca828ade510cfb399",
+      "attempt": 1,
+      "status": "completed",
+      "startedAt": "2026-12-25T18:36:40.109Z",
+      "finishedAt": "2026-12-25T18:36:41.632Z",
+      "durationMs": 1522.456,
+      "exitCode": 0,
+      "signal": null,
+      "timedOut": false,
+      "spawnError": null,
+      "failureReasons": [],
+      "summary": {
+        "tests": 73,
+        "suites": 0,
+        "pass": 73,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0,
+        "durationMs": 1420.228575,
+        "passed": true
+      },
+      "config": {
+        "nodeBin": "/usr/local/bin/node",
+        "args": [
+          "--test",
+          "--test-reporter=tap",
+          "packages/shall-product/test/computeNetwork.test.js",
+          "packages/shall-product/test/evidenceGate.test.js",
+          "packages/shall-product/test/executionPolicy.test.js",
+          "packages/shall-product/test/executionReplay.test.js"
+        ],
+        "files": [
+          "packages/shall-product/test/computeNetwork.test.js",
+          "packages/shall-product/test/evidenceGate.test.js",
+          "packages/shall-product/test/executionPolicy.test.js",
+          "packages/shall-product/test/executionReplay.test.js"
+        ],
+        "timeoutMs": 120000,
+        "cwd": "/Users/shall/vanthor/work/vanthor-a26c2ad258c0018c6a1c99fca828ade510cfb399",
+        "path": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+      },
+      "sourceCommitObserved": "a26c2ad258c0018c6a1c99fca828ade510cfb399",
+      "sourceCommitMatches": true,
+      "device": {
+        "hostname": "Mohameds-MBP",
+        "arch": "x64",
+        "platform": "darwin",
+        "osVersion": "26.5.2",
+        "nodeVersion": "v24.15.0",
+        "nodeExecPath": "/usr/local/bin/node",
+        "runnerVersion": "1.0.0"
+      },
+      "logDigests": {
+        "stdoutSha256": "1514b2a1d7f68ed038ae2f9508c9e20297adc8368ecc21d42a3ad2cd78d29483",
+        "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "combinedSha256": "d701ad861eb4a63139fac19e3a3bee83254b95f2d17566a9cd36d85ec99f3ba2"
+      },
+      "logs": {
+        "stdoutFile": "stdout.tap",
+        "stderrFile": "stderr.txt",
+        "stdoutBytes": 17448,
+        "stderrBytes": 0
+      }
+    },
+    "evidenceRef": null,
+    "lastError": null
+  },
+  "ranJob": true,
+  "duplicateInvoke": false,
+  "exitCode": 0,
+  "heartbeatEvents": [],
+  "nodeAtEnd": {
+    "id": "cn_3bda8b13-1cc",
+    "name": "vanthor-intel-worker",
+    "os": "macOS 26.5.2 (25F84)",
+    "arch": "x64",
+    "cpuCores": 12,
+    "memoryGb": 16,
+    "availableStorageGb": 282.8,
+    "networkHealth": "online",
+    "status": "enrolled",
+    "workerAuthConfigured": true,
+    "workerTokenExpiresAt": "2027-01-24T18:20:08.743Z",
+    "lastHeartbeatAt": "2026-12-25T18:36:34.330Z",
+    "createdAt": "2026-12-25T18:15:30.058Z",
+    "updatedAt": "2026-12-25T18:36:34.330Z",
+    "maxConcurrentLeases": 1,
+    "supportedTools": [
+      "git",
+      "python3",
+      "node",
+      "npm",
+      "clang",
+      "swiftc"
+    ]
+  },
+  "evidenceDir": "/Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-786-remote-worker/reports/evidence/remote-worker-resilience-2026-12-25"
+}

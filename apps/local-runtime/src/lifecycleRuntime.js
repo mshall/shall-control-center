@@ -32,9 +32,37 @@
 //   - Egress guardrail is the whitelisted clean review prompt builder (no task
 //     instructions, implementer output, conversation or attachments); it is not
 //     the full P0-11 classifier/destination ledger.
+//
+// IMM-02 — evidence-gate enforcement boundary:
+//   * governed (default): recordIntegrationDelivered refuses unless the
+//     EXISTING lifecycleEvidenceAdapter returns verdict "pass" for the
+//     prospective delivered document (exact integrated candidate, persisted
+//     delivery proof, recorded evidence/reviews, fresh binding, negative
+//     controls, independent reviewer). The verdict summary is stored on the
+//     delivered doc as doc.evidenceGate. Recorded per-run gate inputs live in
+//     workforce_settings `v7.lifecycle.evidenceGate.options.<runId>`
+//     (lifecycleEvidenceAdapter.writeLifecycleEvidenceGateOptions).
+//   * explicit compat (option / SHALL_V7_LIFECYCLE_EVIDENCE_GATE_MODE=compat)
+//     keeps the legacy ungated behaviour for old callers/tests only.
+//   * The pure gate contract requires candidate.integrated === true and the
+//     adapter verifies persisted delivery proof; neither exists before
+//     integration. ready_for_integration therefore remains an intermediate,
+//     non-deliverable state: no advance/ready path sets `delivered` (only
+//     recordIntegrationDelivered does), and that transition is gated.
+//     checkDeliveryEvidenceGate(runId, { delivery }) is the read-only
+//     precondition for lifecycleIntegration.integrate to call BEFORE it moves
+//     the target ref.
+//   * Review-outcome independence now compares the recorded reviewer identity
+//     (and any echo) with every implementing identity AND role after Unicode/
+//     case normalization.
 
 import { randomUUID, createHash } from 'node:crypto';
 import { lifecycleEvidenceBindingMismatch } from './lifecycleEvidence.js';
+import {
+  LIFECYCLE_EVIDENCE_INTEGRATION_SETTINGS_KEY,
+  evaluateLifecycleEvidenceGate,
+  readLifecycleEvidenceGateOptions,
+} from './lifecycleEvidenceAdapter.js';
 
 export const V7_LIFECYCLE_SCHEMA = 'shall.v7Lifecycle.run.v1';
 export const V7_LIFECYCLE_PROMPT_SCHEMA = 'shall.v7Lifecycle.prompt.v1';
@@ -45,6 +73,18 @@ export const V7_LIFECYCLE_STATUSES = Object.freeze([
   'stopping', 'cancelled', 'blocked', 'ready_for_integration', 'delivered',
 ]);
 export const V7_LIFECYCLE_TERMINAL_STATUSES = Object.freeze(['cancelled', 'blocked', 'ready_for_integration', 'delivered']);
+
+// IMM-02 — lifecycle evidence-gate enforcement policy.
+//   governed (DEFAULT) — recordIntegrationDelivered evaluates the existing
+//                         lifecycle evidenceGate adapter against a prospective
+//                         delivered document and refuses to record delivery
+//                         unless its verdict is "pass".
+//   compat             — explicit legacy mode for old callers/tests only.
+// Never selected implicitly; can be set by option or
+// SHALL_V7_LIFECYCLE_EVIDENCE_GATE_MODE.
+export const V7_LIFECYCLE_EVIDENCE_GATE_POLICIES = Object.freeze(['governed', 'compat']);
+export const V7_LIFECYCLE_EVIDENCE_GATE_POLICY_ENV = 'SHALL_V7_LIFECYCLE_EVIDENCE_GATE_MODE';
+export const V7_LIFECYCLE_EVIDENCE_GATE_SCHEMA = 'shall.v7Lifecycle.deliveryEvidenceGate.v1';
 
 export class V7LifecycleError extends Error {
   constructor(code, message, status = 400, details = {}) {
@@ -163,9 +203,17 @@ export function createV7LifecycleRuntime({
   now = () => Date.now(),
   leaseMs = 10 * 60 * 1000,
   maxPromptChars = 20_000,
+  evidenceGatePolicy = undefined,
 } = {}) {
   if (!db || typeof db.prepare !== 'function') {
     throw new V7LifecycleError('lifecycle/invalid-db', 'createV7LifecycleRuntime requires the canonical SQLite store', 500);
+  }
+  const evidenceGatePolicyRaw = evidenceGatePolicy === undefined || evidenceGatePolicy === null
+    ? (process.env[V7_LIFECYCLE_EVIDENCE_GATE_POLICY_ENV] ?? 'governed')
+    : evidenceGatePolicy;
+  const resolvedEvidenceGatePolicy = String(evidenceGatePolicyRaw).trim().toLowerCase();
+  if (!V7_LIFECYCLE_EVIDENCE_GATE_POLICIES.includes(resolvedEvidenceGatePolicy)) {
+    throw new V7LifecycleError('lifecycle/invalid-evidence-gate-policy', `evidenceGatePolicy must be one of ${V7_LIFECYCLE_EVIDENCE_GATE_POLICIES.join(', ')}`, 500);
   }
   const effectiveLeaseMs = Number.isFinite(leaseMs) && leaseMs > 0 ? Math.floor(leaseMs) : 10 * 60 * 1000;
   const clockNow = () => {
@@ -1286,9 +1334,14 @@ export function createV7LifecycleRuntime({
 
     // ---- independent review outcome ----
     const reviewerEcho = typeof lc?.reviewedBy === 'string' ? lc.reviewedBy : null;
+    const normLifecycleIdentity = (value) => String(value ?? '').normalize('NFKC').trim().toLowerCase().replace(/\s+/g, ' ');
     const implementerIdentities = new Set();
-    for (const t of doc.tasks) { implementerIdentities.add(t.identity); implementerIdentities.add(t.role); }
-    if (reviewerEcho && implementerIdentities.has(reviewerEcho)) {
+    for (const t of doc.tasks) { implementerIdentities.add(normLifecycleIdentity(t.identity)); implementerIdentities.add(normLifecycleIdentity(t.role)); }
+    // IMM-02: the recorded reviewer identity (and any echoed identity) must be
+    // distinct from every implementing identity AND role after normalization.
+    // Previously only a case-sensitive echo was compared.
+    const reviewerIdentities = [doc.review.identity, reviewerEcho].filter((value) => typeof value === 'string' && value.trim().length > 0);
+    if (reviewerIdentities.some((value) => implementerIdentities.has(normLifecycleIdentity(value)))) {
       target.outcome = { ...baseOutcome, verdict: 'refused', findingsCount: 0 };
       target.status = 'recorded';
       target.lastResult = { attempt: link.attempt, verdict: 'refused', reason: 'self-review', at: nowIso() };
@@ -1433,6 +1486,145 @@ export function createV7LifecycleRuntime({
     }
   };
 
+  // ---- IMM-02 delivery evidence-gate precondition -------------------------
+  const readIntegrationStateSnapshot = () => {
+    try {
+      const row = selectSetting.get(LIFECYCLE_EVIDENCE_INTEGRATION_SETTINGS_KEY);
+      if (!row) return null;
+      const parsed = JSON.parse(row.value_json);
+      return isRecord(parsed) ? parsed : null;
+    } catch { return null; }
+  };
+
+  /**
+   * Build the document that WOULD be persisted if this delivery were accepted,
+   * without touching the live doc or the database. The existing
+   * lifecycleEvidenceAdapter delivery proof is evaluated against this
+   * prospective record (status delivered, delivery block, integration phase,
+   * integration_delivered event) so a gate pass is only possible for the
+   * exact delivered candidate.
+   */
+  const buildProspectiveDeliveredDoc = (doc, delivery, at) => {
+    const checks = Array.isArray(delivery.checks)
+      ? delivery.checks.slice(0, 200).map((c) => ({ name: String(c?.name ?? '').slice(0, 200), passed: c?.passed === true }))
+      : [];
+    const next = clone(doc);
+    next.status = 'delivered';
+    next.delivery = {
+      status: 'delivered', integratedSha: delivery.integratedSha, verifiedRefSha: delivery.integratedSha,
+      targetRef: `refs/heads/${delivery.targetBranch}`, repository: delivery.repository,
+      targetBranch: delivery.targetBranch, candidateId: next.integration.candidateId,
+      checks, verifiedAt: at, deliveredAt: at, correlationId: next.correlationId,
+    };
+    next.integration = {
+      ...next.integration, phase: 'delivered', integratedSha: delivery.integratedSha,
+      integratedAt: at, deliveredAt: at,
+      lastOutcome: {
+        type: 'integration_delivered', status: 'integrated', at, integratedSha: delivery.integratedSha,
+        baseSha: delivery.baseSha ?? next.integration.baseSha, candidateId: next.integration.candidateId, checks,
+      },
+    };
+    if (isRecord(next.prDraft)) {
+      next.prDraft = {
+        ...next.prDraft, status: 'local_ref_updated', integration: 'local_branch_ref_updated',
+        mergeRequested: true, deliveredSha: delivery.integratedSha, deliveredAt: at,
+      };
+    }
+    next.lastSeq = Number(next.lastSeq) || 0;
+    next.lastSeq += 1;
+    next.events.push({
+      seq: next.lastSeq, at, type: 'integration_delivered', runId: next.runId, correlationId: next.correlationId,
+      candidateId: next.integration.candidateId, integratedSha: delivery.integratedSha,
+      baseSha: delivery.baseSha ?? null, targetRef: `refs/heads/${delivery.targetBranch}`,
+      verifiedRefSha: delivery.integratedSha, repository: delivery.repository, targetBranch: delivery.targetBranch,
+      checks: checks.map((c) => c.name),
+    });
+    return { next, checks };
+  };
+
+  /**
+   * Evaluate the existing lifecycle evidenceGate adapter against the
+   * prospective delivered document. Returns a small serializable summary; a
+   * pass requires the adapter verdict "pass" (zero adapter blockers and pure
+   * gate verdict pass). Any adapter error is fail-closed (allowed:false).
+   */
+  const evaluateDeliveryEvidenceGate = (doc, delivery, at, explicitOptions = undefined, integrationStateOverride = undefined) => {
+    let gateOptions = {};
+    let optionsSource = 'none';
+    if (explicitOptions !== undefined && explicitOptions !== null) {
+      if (!isRecord(explicitOptions)) {
+        return { allowed: false, verdict: 'blocked', reason: 'lifecycle/evidence-gate-options-invalid', blockerCodes: ['invalid_options'], missingFacts: [], optionsSource: 'argument' };
+      }
+      gateOptions = explicitOptions;
+      optionsSource = 'argument';
+    } else {
+      let stored;
+      try { stored = readLifecycleEvidenceGateOptions(db, doc.runId); }
+      catch (error) {
+        return { allowed: false, verdict: 'blocked', reason: 'lifecycle/evidence-gate-options-unavailable', blockerCodes: ['options_unavailable'], missingFacts: [], optionsSource: 'persisted', detail: String(error?.code ?? 'read_failed') };
+      }
+      if (stored.corrupt) {
+        return { allowed: false, verdict: 'blocked', reason: 'lifecycle/evidence-gate-options-invalid', blockerCodes: ['options_corrupt'], missingFacts: [], optionsSource: 'persisted', detail: stored.reason ?? null };
+      }
+      if (stored.found) { gateOptions = stored.options; optionsSource = 'persisted'; }
+    }
+    for (const forbidden of ['now', 'clock', 'integrationState']) {
+      if (Object.prototype.hasOwnProperty.call(gateOptions, forbidden)) {
+        return { allowed: false, verdict: 'blocked', reason: 'lifecycle/evidence-gate-options-invalid', blockerCodes: ['forbidden_option'], missingFacts: [], optionsSource };
+      }
+    }
+    const { next } = buildProspectiveDeliveredDoc(doc, delivery, at);
+    let bundle;
+    try {
+      bundle = evaluateLifecycleEvidenceGate(next, {
+        ...gateOptions,
+        integrationState: integrationStateOverride !== undefined ? integrationStateOverride : readIntegrationStateSnapshot(),
+        now: at,
+      });
+    } catch (error) {
+      const detail = typeof error?.code === 'string' ? error.code : 'evaluation_failed';
+      return { allowed: false, verdict: 'blocked', reason: 'lifecycle/evidence-gate-invalid', blockerCodes: ['evidence_gate_error'], missingFacts: [], optionsSource, detail: detail.slice(0, 120) };
+    }
+    const blockers = Array.isArray(bundle.blockers) ? bundle.blockers : [];
+    const blockerCodes = [...new Set(blockers.map((blocker) => blocker?.code).filter((code) => typeof code === 'string'))].sort().slice(0, 50);
+    const missingFacts = Array.isArray(bundle.missingFacts) ? bundle.missingFacts.slice(0, 50) : [];
+    const allowed = bundle.verdict === 'pass';
+    return {
+      allowed,
+      verdict: allowed ? 'pass' : 'blocked',
+      gateVerdict: bundle.gateVerdict ?? null,
+      gateId: bundle.gateId ?? null,
+      evaluatedAt: bundle.evaluatedAt ?? at,
+      planDigest: bundle.plan?.planDigest ?? null,
+      reportDigest: bundle.report?.reportDigest ?? null,
+      candidateId: bundle.candidate?.id ?? doc.integration?.candidateId ?? null,
+      candidateDigest: bundle.report?.candidate?.sourceDigest ?? bundle.currentBinding?.sourceDigest ?? null,
+      blockerCount: blockers.length,
+      blockerCodes,
+      missingFacts,
+      optionsSource,
+      reason: allowed ? null : (blockerCodes[0] ?? missingFacts[0] ?? 'gate_blocked'),
+    };
+  };
+
+  /**
+   * Route-independent read-only precondition: evaluate whether a proposed
+   * delivery of this run would pass the evidence gate, WITHOUT mutating the
+   * run. `lifecycleIntegration.integrate` should call this BEFORE updating the
+   * target ref so a blocked gate cannot leave the branch advanced while the
+   * run stays undelivered.
+   */
+  const checkDeliveryEvidenceGate = (runId, { delivery, evidenceGate, integrationState } = {}) => {
+    if (!isRecord(delivery)) fail('lifecycle/invalid-delivery', 'a delivery object is required', 400);
+    if (!isFullCommitSha(delivery.integratedSha)) fail('lifecycle/invalid-delivery', 'delivery.integratedSha must be a full commit id', 400);
+    if (!nonEmptyString(delivery.repository) || !nonEmptyString(delivery.targetBranch)) fail('lifecycle/invalid-delivery', 'delivery needs repository and targetBranch', 400);
+    const doc = loadRun(runId);
+    if (doc.status !== 'ready_for_integration') fail('lifecycle/not-ready-for-integration', `the run must be ready_for_integration (current: ${doc.status})`, 409, { status: doc.status });
+    if (!isRecord(doc.integration) || !nonEmptyString(doc.integration.candidateId)) fail('lifecycle/not-enqueued', 'the run has no enqueued integration candidate', 409);
+    const summary = evaluateDeliveryEvidenceGate(doc, delivery, nowIso(), evidenceGate, integrationState);
+    return { schema: V7_LIFECYCLE_EVIDENCE_GATE_SCHEMA, runId, ...summary };
+  };
+
   const recordIntegrationEnqueued = (runId, { actor, binding } = {}) => {
     assertOwnerActor(actor);
     if (!isRecord(binding)) fail('lifecycle/invalid-integration-binding', 'an integration binding object is required', 400);
@@ -1493,7 +1685,7 @@ export function createV7LifecycleRuntime({
     return publicView(doc);
   };
 
-  const recordIntegrationDelivered = (runId, { actor, delivery } = {}) => {
+  const recordIntegrationDelivered = (runId, { actor, delivery, evidenceGate } = {}) => {
     assertOwnerActor(actor);
     if (!isRecord(delivery)) fail('lifecycle/invalid-delivery', 'a delivery object is required', 400);
     if (!isFullCommitSha(delivery.integratedSha)) fail('lifecycle/invalid-delivery', 'delivery.integratedSha must be a full commit id', 400);
@@ -1514,10 +1706,35 @@ export function createV7LifecycleRuntime({
     if (!isRecord(doc.integration) || !nonEmptyString(doc.integration.candidateId)) fail('lifecycle/not-enqueued', 'the run has no enqueued integration candidate', 409);
     assertScopeValid(doc);
     const at = nowIso();
+    // IMM-02: governed delivery requires the existing lifecycle evidenceGate
+    // adapter to return verdict "pass" for the prospective delivered document
+    // (exact integrated candidate, recorded evidence/reviews, fresh binding,
+    // negative controls, independent reviewer). A blocked/missing/expired gate
+    // throws BEFORE any mutation: the run stays ready_for_integration.
+    let gateSummary = null;
+    if (resolvedEvidenceGatePolicy === 'governed') {
+      const gate = evaluateDeliveryEvidenceGate(doc, delivery, at, evidenceGate);
+      if (!gate.allowed) {
+        fail('lifecycle/evidence-gate-blocked', `delivery refused: independent evidence gate is blocked (${gate.reason ?? 'no passing verdict'})`, 409, gate);
+      }
+      gateSummary = {
+        schema: V7_LIFECYCLE_EVIDENCE_GATE_SCHEMA,
+        verdict: 'pass',
+        gateId: gate.gateId,
+        evaluatedAt: new Date(gate.evaluatedAt).toISOString(),
+        planDigest: gate.planDigest,
+        reportDigest: gate.reportDigest,
+        candidateId: gate.candidateId,
+        candidateDigest: gate.candidateDigest,
+        optionsSource: gate.optionsSource,
+        planRevision: doc.planRevision,
+      };
+    }
     const checks = Array.isArray(delivery.checks)
       ? delivery.checks.slice(0, 200).map((c) => ({ name: String(c?.name ?? '').slice(0, 200), passed: c?.passed === true }))
       : [];
     doc.status = 'delivered';
+    if (gateSummary) doc.evidenceGate = gateSummary;
     doc.delivery = {
       status: 'delivered', integratedSha: delivery.integratedSha, verifiedRefSha: delivery.integratedSha,
       targetRef: `refs/heads/${delivery.targetBranch}`, repository: delivery.repository,
@@ -1541,6 +1758,7 @@ export function createV7LifecycleRuntime({
       baseSha: delivery.baseSha ?? null, targetRef: `refs/heads/${delivery.targetBranch}`,
       verifiedRefSha: delivery.integratedSha, repository: delivery.repository, targetBranch: delivery.targetBranch,
       checks: checks.map((c) => c.name),
+      ...(gateSummary ? { evidenceGate: { verdict: gateSummary.verdict, reportDigest: gateSummary.reportDigest } } : {}),
     });
     bump(doc); saveRun(doc);
     return publicView(doc);
@@ -1552,6 +1770,8 @@ export function createV7LifecycleRuntime({
     createRun, getRun, listRuns, lifecycleStatus, editPlan, authorizeRun, advance, stop, revoke, resume,
     admitPromptClaim, recordPromptOutcome,
     recordIntegrationEnqueued, recordIntegrationAttempt, recordIntegrationDelivered,
+    checkDeliveryEvidenceGate,
+    evidenceGatePolicy: resolvedEvidenceGatePolicy,
     // test/ops read-only helpers (no side effects)
     _loadRawRun: loadRun,
   };

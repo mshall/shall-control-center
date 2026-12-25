@@ -38,7 +38,11 @@ const diskAuditFollowUp = allowlist.entries.filter((entry) => {
   const n = Number(entry.id.split('-')[1]);
   return n >= 476 && n <= 478;
 });
-const capabilityGapFollowUp = allowlist.entries.filter((entry) => Number(entry.id.split('-')[1]) >= 479);
+const capabilityGapFollowUp = allowlist.entries.filter((entry) => {
+  const n = Number(entry.id.split('-')[1]);
+  return n >= 479 && n <= 485;
+});
+const finalIntegrationFollowUp = allowlist.entries.filter((entry) => Number(entry.id.split('-')[1]) >= 486);
 
 function lineAt(filePath, line) {
   return readFileSync(path.join(ROOT, filePath), 'utf8').split('\n')[line - 1] ?? '';
@@ -46,7 +50,7 @@ function lineAt(filePath, line) {
 
 test('compatibility-fixture entries are exact-path, reviewed and confined to test directories', () => {
   assert.equal(allowlist.schema, ALLOWLIST_SCHEMA);
-  assert.equal(compatibility.length, 156, 'reviewed test compatibility-fixture entries (155 reviewed + 1 W761 source-parser anchor)');
+  assert.equal(compatibility.length, 159, 'reviewed test compatibility-fixture entries (155 reviewed + 3 final integration fixtures + 1 W761 source-parser anchor)');
   assert.equal(new Set(compatibility.map((entry) => entry.id)).size, compatibility.length);
   for (const entry of compatibility) {
     assert.match(entry.path, TEST_PATH, entry.id);
@@ -318,4 +322,35 @@ test('the allowlist file itself is finding-free (escaped legacy bundle path stil
   assert.equal(special.path, `packaging/macos/${retired}.app/Contents/MacOS/Shall`);
   assert.equal(special.category, 'migration');
   assert.equal(special.owner, 'Lead');
+});
+
+
+test('the 9ec22706 integration allowlist block is exact-path, reviewed, contiguous BG-486..BG-503 and fully matched', () => {
+  const { report } = evaluateGuard({ root: ROOT });
+  assert.equal(finalIntegrationFollowUp.length, 18);
+  assert.deepEqual(finalIntegrationFollowUp.map((entry) => entry.id), finalIntegrationFollowUp.map((_, index) => `BG-${String(486 + index)}`));
+  assert.deepEqual(
+    finalIntegrationFollowUp.map((entry) => entry.path),
+    [...finalIntegrationFollowUp.map((entry) => entry.path)].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)),
+  );
+  assert.equal(finalIntegrationFollowUp.filter((entry) => entry.category === 'compatibility-fixture').length, 3);
+  assert.equal(finalIntegrationFollowUp.filter((entry) => entry.category === 'migration').length, 5);
+  assert.equal(finalIntegrationFollowUp.filter((entry) => entry.category === 'historical-evidence').length, 10);
+  for (const entry of finalIntegrationFollowUp) {
+    assert.equal(entry.owner, 'Lead', entry.id);
+    assert.equal(entry.variant, undefined, entry.id);
+    assert.equal(entry.expires, undefined, entry.id);
+    assert.match(entry.risk, /^low\b/i, entry.id);
+    assert.ok(!/[*?[\]{}]/.test(entry.path), entry.id);
+    assert.ok(!entry.path.endsWith('/') && !entry.path.includes('..'), entry.id);
+    for (const field of ['reason', 'risk', 'migrationStrategy', 'reviewCondition']) {
+      assert.ok(typeof entry[field] === 'string' && entry[field].trim().length >= 8, `${entry.id}.${field}`);
+    }
+    const findings = report.findings.filter((finding) => finding.path === entry.path);
+    assert.ok(findings.length > 0, `${entry.id} has no finding: ${entry.path}`);
+    assert.ok(
+      findings.every((finding) => finding.allowlisted && finding.allowlistId === entry.id),
+      `${entry.id}: ${entry.path}`,
+    );
+  }
 });
