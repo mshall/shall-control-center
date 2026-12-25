@@ -85,9 +85,25 @@ test('historical-evidence additions beyond the original block are dated implemen
 });
 
 test('the follow-up historical-evidence block covers only dated docs and reports records from 2026-12-25', () => {
-  const followUp = historical.filter((entry) => Number(entry.id.split('-')[1]) >= 467);
+  const followUp = historical.filter((entry) => {
+    const n = Number(entry.id.split('-')[1]);
+    return n >= 467 && n <= 475;
+  });
   assert.equal(followUp.length, 8);
   for (const entry of followUp) {
+    assert.ok(
+      entry.path.startsWith('docs/implementation/') || entry.path.startsWith('reports/'),
+      entry.id,
+    );
+    assert.equal(entry.category, 'historical-evidence', entry.id);
+  }
+});
+
+test('the disk-pressure audit historical-evidence entries are dated docs and reports records from 2026-12-25', () => {
+  const diskAudit = historical.filter((entry) => Number(entry.id.split('-')[1]) >= 476);
+  assert.equal(diskAudit.length, 2);
+  assert.deepEqual(diskAudit.map((entry) => entry.id), ['BG-477', 'BG-478']);
+  for (const entry of diskAudit) {
     assert.ok(
       entry.path.startsWith('docs/implementation/') || entry.path.startsWith('reports/'),
       entry.id,
