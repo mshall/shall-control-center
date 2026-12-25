@@ -4614,7 +4614,15 @@ function richPatchChat(shell) {
       if (selectionIntersects(node)) { richChatPendingRefresh = true; return true; }
       const old = richControllers.get(key);
       if (old) { try { old.destroy(); } catch { /* detached */ } richControllers.delete(key); }
-      try { node.outerHTML = renderMessage(m); } catch { return false; }
+      try {
+        // renderMessage(m) returns the user bubble + assistant bubble. Only the
+        // assistant node is being replaced here: slicing from the assistant
+        // marker prevents inserting a duplicate user bubble on every repaint.
+        const html = renderMessage(m);
+        const start = html.indexOf('<div class="message assistant"');
+        if (start < 0) return false;
+        node.outerHTML = html.slice(start);
+      } catch { return false; }
       const fresh = richFindAssistantNode(shell, key);
       if (!fresh) return false;
       richChatMemo.set(key, { node: fresh, skeleton, outputKey });
