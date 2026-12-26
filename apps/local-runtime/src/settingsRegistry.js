@@ -656,7 +656,7 @@ export const SETTINGS_CONTROLS = deepFreeze([
   {
     id: 'v3.settings.diagnose', source: 'v3-client.js:3753,4241', label: 'Settings › Operational trust — Diagnose Vanthor',
     sectionId: 'about-advanced', settingId: null, actionId: 'diagnostics.run',
-    current: '#v3-diagnose runs diagnoseShall() live checks from the Settings view.',
+    current: '#v3-diagnose runs live diagnostics from the Settings view.',
     proposed: 'About & Advanced → Diagnostics → Run diagnostics (action), with results linked from the same section.',
     rationale: 'A live diagnostic action is not a preference and should not sit beside appearance controls.',
     redundant: 'No other button; diagnostics content may overlap health/status views.',

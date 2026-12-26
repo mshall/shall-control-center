@@ -84,8 +84,8 @@ export const LLM_PROVIDERS = [
 ];
 
 // ---------------------------------------------------------------------------
-// Browser sign-in orchestration — the Control Center launches each provider's
-// own CLI login flow, captures the auth URL / device code, shows it in the UI,
+// Browser sign-in orchestration — Vanthor launches each provider's own CLI
+// login flow, captures the auth URL / device code, shows it in the UI,
 // and detects completion. The CLI remains the credential holder: no tokens
 // ever pass through this app (spec §40, §135).
 // ---------------------------------------------------------------------------
@@ -249,7 +249,7 @@ export class IntegrationsService {
         status: 'connected',
         account: 'mohamed.s.elshall2011@gmail.com',
         detail: 'Connected through the Kimi Work Google Drive integration (OAuth managed by Kimi Work — no credentials stored in this repo).',
-        folder: { name: 'Shall Control Center Backups', url: 'https://drive.google.com/drive/folders/1XMH5VxkBsUuKJrHZ24dzf4YRNpzr_L86' },
+        folder: { name: 'Vanthor Backups', url: 'https://drive.google.com/drive/folders/1XMH5VxkBsUuKJrHZ24dzf4YRNpzr_L86' },
         note: 'Large binary backups are pushed to the private GitHub backups repo instead (Drive plugin upload-size limit); Drive is used for documents and reports.',
       },
       backupsRepo: {
