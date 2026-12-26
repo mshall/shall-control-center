@@ -1,0 +1,897 @@
+{
+  "meta": {
+    "schema": "w868.runtimeIntegrationAudit.summary.v1",
+    "task": "P0 RUNTIME-INTEGRATION AUDIT / CALL-SITE MAP for founder STEER (tree tree-5b69afa374319480)",
+    "worker": "w868-runtime-integration-audit",
+    "generatedAt": "2026-12-26T10:51:03Z",
+    "repoWorktree": ".worktrees/worker-868-runtime-integration-audit",
+    "branch": "swarm/runtime-integration-audit",
+    "head": "4ce0e86d50a3b8c3c8ae279295007d140c31c6c3",
+    "headFull": "4ce0e86d50a3b8c3c8ae279295007d140c31c6c3",
+    "baseStatement": "latest main after Round 248 (PR #95 merge of local-first/2026-12-24-steer); locally verified, no fetch/gh/push/PR performed"
+  },
+  "verdict": {
+    "oneLine": "Only ONE of the audited new/pure modules (globalSwarmAdmission) changes authoritative prompt/goal/model dispatch. The local-model routing/quality/pool/concurrency/resource-scheduler modules, context-compression, change-impact, CI cache and worktree ownership planners are unreachable from runtime. budgetForecast, tokenAccounting, storage admission, Help review and merge-train mission view are wired owner API/UI/read-only-advisory or evidence surfaces with no enforcement effect.",
+    "labels": {
+      "implemented": "source merged at HEAD; module exists and exports its contract",
+      "unit-tested": "module test file exists and passed in the targeted run at HEAD (892/892 across 15 pure-module files)",
+      "integrated-runtime": "imported and actually invoked by a production runtime call site (apps/local-runtime/src or the one DurablePromptScheduler worker path)",
+      "tooling-integrated": "imported and invoked only by a manual non-runtime script",
+      "installed": "bytes present in installed Dev+Stable bundles built at 395bc303; runtime source identical to HEAD (4 docs/R01 diffs only)",
+      "operational": "reachable and active on a live execution path with default configuration; not claimed unless verified"
+    }
+  },
+  "modules": [
+    {
+      "id": "localModelTaskRouter",
+      "source": "packages/shall-product/src/localModelTaskRouter.js",
+      "lines": 1513,
+      "lastCommit": "2104731190df27498564d02f44b447a86c88e771",
+      "entryPoints": [
+        "routeLocalModelTasks (declared line 1058)",
+        "resolveLocalModelTaskRouterPolicy (line 302)",
+        "LocalModelTaskRouterError (line 248)"
+      ],
+      "selfDeclared": "advisoryOnly true; sideEffects false; performsModelCalls false; spawnsWorkers false (report literal lines 1430-1433); imports only localModelQualityLedger + localModelConcurrencyPolicy constants",
+      "runtimeImports": [],
+      "runtimeCallSites": [],
+      "routes": [],
+      "affectsAuthoritativeExecution": false,
+      "status": [
+        "implemented",
+        "unit-tested",
+        "not-integrated-runtime",
+        "bundled-unreachable"
+      ],
+      "note": "0 non-evidence references in apps/local-runtime/src, apps/local-runtime/bin, scripts. Needs a caller-supplied quality report + capacity admission; wiring without observations would fail closed (model_qualification_unknown / blocked)."
+    },
+    {
+      "id": "localModelQualityLedger",
+      "source": "packages/shall-product/src/localModelQualityLedger.js",
+      "lines": 850,
+      "lastCommit": "684b53b12d84bd81d3d66a9d62b3112400ffe52f",
+      "entryPoints": [
+        "evaluateLocalModelQuality (line 593)",
+        "resolveLocalModelQualityPolicy (line 283)",
+        "LocalModelQualityLedgerError (line 227)"
+      ],
+      "selfDeclared": "advisoryOnly true; sideEffects false; performsModelCalls false (lines 720-722); zero imports",
+      "runtimeImports": [
+        "packages/shall-product/src/localModelTaskRouter.js:144 (constants only; no runtime consumer)"
+      ],
+      "runtimeCallSites": [],
+      "routes": [],
+      "affectsAuthoritativeExecution": false,
+      "status": [
+        "implemented",
+        "unit-tested",
+        "not-integrated-runtime"
+      ],
+      "note": "No runtime observer records local-model quality observations; runtime tables model_scores/routing_decisions were empty in Dev DB. w818 measured baseline was 0/16 strict passes (header lines 21-22), so evidence currently qualifies nothing."
+    },
+    {
+      "id": "localModelPoolController",
+      "source": "packages/shall-product/src/localModelPoolController.js",
+      "lines": 1149,
+      "lastCommit": "99ae873f3a131a23aa8c0a4d6522431452d15c76",
+      "entryPoints": [
+        "tickLocalModelPool (line 621)",
+        "planLocalModelPool (line 1147)",
+        "resolveLocalModelPoolPolicy (line 274)"
+      ],
+      "selfDeclared": "sideEffects false; advisoryOnly true; spawnsWorkers false (lines 1114-1116)",
+      "runtimeImports": [
+        "packages/shall-product/src/localModelConcurrencyPolicy.js:133",
+        "packages/shall-product/src/localModelWorkerBroker.js:140 (library-to-library only)"
+      ],
+      "runtimeCallSites": [],
+      "routes": [],
+      "affectsAuthoritativeExecution": false,
+      "status": [
+        "implemented",
+        "unit-tested",
+        "not-integrated-runtime"
+      ],
+      "note": "Pure composition of concurrency policy + broker; state must be driven by a caller tick; no caller exists in runtime."
+    },
+    {
+      "id": "localModelWorkerBroker",
+      "source": "packages/shall-product/src/localModelWorkerBroker.js",
+      "lines": 1916,
+      "lastCommit": "1d02535260f547242ba86698f6e302e54cecdc77",
+      "entryPoints": [
+        "planLocalModelWorkerBroker (line 755)",
+        "resolveLocalModelWorkerBrokerPolicy (line 260)"
+      ],
+      "selfDeclared": "zero imports; sideEffects false; advisoryOnly true; spawnsWorkers false (lines 1886-1888)",
+      "runtimeImports": [
+        "packages/shall-product/src/localModelPoolController.js:140 (no runtime consumer)"
+      ],
+      "runtimeCallSites": [],
+      "routes": [],
+      "affectsAuthoritativeExecution": false,
+      "status": [
+        "implemented",
+        "unit-tested",
+        "not-integrated-runtime"
+      ],
+      "note": "Queue/lease/fencing planner for one shared already-loaded model; never starts or stops anything; no persisted broker state exists in runtime."
+    },
+    {
+      "id": "localModelConcurrencyPolicy",
+      "source": "packages/shall-product/src/localModelConcurrencyPolicy.js",
+      "lines": 1165,
+      "lastCommit": "34c2503fdaa4b9f97e130dfb9a018ae4ae4d2d33",
+      "entryPoints": [
+        "planLocalModelConcurrency (line 842)",
+        "resolveLocalModelConcurrencyPolicy (line 354)"
+      ],
+      "selfDeclared": "header line 1 \"(PURE PLANNER (unwired))\"; zero imports; sideEffects false; advisoryOnly true (lines 1139-1140)",
+      "runtimeImports": [
+        "imported only by pure siblings localModelTaskRouter / localModelPoolController / localModelWorkerBroker / localModelQualityLedger (comments/constants)"
+      ],
+      "runtimeCallSites": [],
+      "routes": [],
+      "affectsAuthoritativeExecution": false,
+      "status": [
+        "implemented",
+        "unit-tested",
+        "not-integrated-runtime"
+      ],
+      "note": "Would gate shared slots per already-loaded model (Device B tested safe max 4; default ceiling 2); no runtime caller."
+    },
+    {
+      "id": "localAIResourceScheduler",
+      "source": "packages/shall-product/src/localAIResourceScheduler.js",
+      "lines": 1005,
+      "lastCommit": "4f7379688df3f45361760c369b74c0b8d83ca8f5",
+      "entryPoints": [
+        "planLocalAIAdmission (line 682)",
+        "resolveLocalAISchedulerPolicy (line 183)",
+        "LOCAL_AI_SCHEDULER_POLICY (line 100)"
+      ],
+      "selfDeclared": "header line 1 \"PURE ADMISSION PLANNER (unwired)\"; zero imports; sideEffects false (line 1003). Device A Kiorly-shared; Device B CI-shared; fail-closed on missing telemetry.",
+      "runtimeImports": [],
+      "runtimeCallSites": [],
+      "routes": [],
+      "affectsAuthoritativeExecution": false,
+      "status": [
+        "implemented",
+        "unit-tested",
+        "not-integrated-runtime"
+      ],
+      "note": "Only non-evidence mention is scripts/local/qualify-local-model.mjs:96/2434 (string \"unwired\") plus comments/strings in pure siblings. No runtime telemetry (Kiorly watch / thermal / power) is collected or passed to it."
+    },
+    {
+      "id": "contextCompressionPlanner",
+      "source": "packages/shall-product/src/contextCompressionPlanner.js",
+      "lines": 2208,
+      "lastCommit": "64764fbf985be414ace8bca89c9eb3f53888295a",
+      "entryPoints": [
+        "planContextCompression (line 1634, default export line 2208)"
+      ],
+      "selfDeclared": "header line 1 \"PURE, unwired\"; sideEffects false; zero imports",
+      "runtimeImports": [],
+      "runtimeCallSites": [],
+      "routes": [],
+      "affectsAuthoritativeExecution": false,
+      "status": [
+        "implemented",
+        "unit-tested",
+        "not-integrated-runtime"
+      ],
+      "note": "Only other reference is the test filename string in scripts/local/distributed-ci-runner.mjs:71 default suite list; not imported, not called."
+    },
+    {
+      "id": "changeImpactPlanner",
+      "source": "packages/shall-product/src/changeImpactPlanner.js",
+      "lines": 2902,
+      "lastCommit": "81035bf0c7baee3bab464322489255ac1abb0bcc",
+      "entryPoints": [
+        "planChangeImpact (line 1658, default export line 2902)"
+      ],
+      "selfDeclared": "header line 1 \"(PURE, unwired)\"; predictionOnly true / conflictObserved false; sideEffects false; zero imports",
+      "runtimeImports": [],
+      "runtimeCallSites": [],
+      "routes": [],
+      "affectsAuthoritativeExecution": false,
+      "status": [
+        "implemented",
+        "unit-tested",
+        "not-integrated-runtime"
+      ],
+      "note": "Only other reference is the test filename string in scripts/local/distributed-ci-runner.mjs:70; not imported, not called."
+    },
+    {
+      "id": "ciCachePolicy",
+      "source": "packages/shall-product/src/ciCachePolicy.js",
+      "lines": 1319,
+      "lastCommit": "788633a252c7267647997dde94e6c408f84180e1",
+      "entryPoints": [
+        "planCICache (line 1002, default export 1319)",
+        "deriveCICacheKey (511)",
+        "computeCICacheKey (697)"
+      ],
+      "selfDeclared": "header line 1 \"(PURE, unwired)\"; sideEffects false; zero imports",
+      "runtimeImports": [],
+      "runtimeCallSites": [],
+      "routes": [],
+      "affectsAuthoritativeExecution": false,
+      "status": [
+        "implemented",
+        "unit-tested",
+        "not-integrated-runtime"
+      ],
+      "note": "Only other reference is the test filename string in scripts/local/distributed-ci-runner.mjs:69; not imported, not called."
+    },
+    {
+      "id": "ciWorkloadPlacement",
+      "source": "packages/shall-product/src/ciWorkloadPlacement.js",
+      "lines": 1409,
+      "lastCommit": "714a5952d4e5c7f2c2fae3d65e99609c7d2c96fb",
+      "entryPoints": [
+        "planCIWorkloadPlacement (line 1138, default export 1409)",
+        "resolveCIWorkloadPlacementPolicy (441)"
+      ],
+      "selfDeclared": "header line 1 \"(PURE, unwired)\"; sideEffects false; zero imports (header claim is stale vs manual script usage below)",
+      "runtimeImports": [
+        "scripts/local/distributed-ci-runner.mjs:54-57 (manual tooling only)"
+      ],
+      "runtimeCallSites": [
+        "scripts/local/distributed-ci-runner.mjs:1583 planCIWorkloadPlacement(placementInput) -> decision gates whether/when the remote CI job runs"
+      ],
+      "routes": [],
+      "affectsAuthoritativeExecution": false,
+      "status": [
+        "implemented",
+        "unit-tested",
+        "tooling-integrated-manual-script",
+        "not-integrated-product-runtime"
+      ],
+      "note": "Affects real distributed local CI placement only when the operator runs scripts/local/distributed-ci-runner.mjs manually (not referenced by npm scripts, runtime routes, localCIEvidenceStore.js or merge gate). apps/local-runtime/src contains 0 calls."
+    },
+    {
+      "id": "worktreeOwnershipPlanner",
+      "source": "packages/shall-product/src/worktreeOwnershipPlanner.js",
+      "lines": 2007,
+      "lastCommit": "1db46c9113133fe33e8fa5cf1c3b6bea33a0a235",
+      "entryPoints": [
+        "planWorktreeOwnership (line 1005, default export 2007)"
+      ],
+      "selfDeclared": "header line 1 \"(PURE, unwired)\"; sideEffects false; deletesAnything false; autoMerge false (lines 1950-1952); zero imports",
+      "runtimeImports": [],
+      "runtimeCallSites": [],
+      "routes": [],
+      "affectsAuthoritativeExecution": false,
+      "status": [
+        "implemented",
+        "unit-tested",
+        "not-integrated-runtime"
+      ],
+      "note": "Runtime worktree routes call createIsolatedWorktree at app.js:4097 and releaseWorktree at app.js:4125 directly, with no ownership planner involvement."
+    },
+    {
+      "id": "budgetForecast",
+      "source": "packages/shall-product/src/budgetForecast.js",
+      "lines": 1078,
+      "lastCommit": "14546409a5c8b0e0985e32aa6b97701981d402e5",
+      "entryPoints": [
+        "forecastBudget (line 768)"
+      ],
+      "selfDeclared": "pure planner over real stored budget limits/ledger usage; unknown unit/price/usage never invented",
+      "runtimeImports": [
+        "apps/local-runtime/src/budgetForecastApi.js:41-44"
+      ],
+      "runtimeCallSites": [
+        "apps/local-runtime/src/budgetForecastApi.js:1060 report = forecastBudget({"
+      ],
+      "routes": [
+        "GET /api/v1/v7/budget/forecast (budgetForecastApi.js:52,1269; registered app.js:14217; owner + project cost authz)"
+      ],
+      "affectsAuthoritativeExecution": false,
+      "status": [
+        "implemented",
+        "unit-tested",
+        "integrated-runtime-readonly-api",
+        "advisory"
+      ],
+      "note": "HTTP/DB seam is read-only advisory over the ONE active spending authority (unified SpendingAuthority when SHALL_V7_UNIFIED_SPENDING=1 else legacy v7 BudgetLedger). No reserve/block/write; enforcement is identical to before and independent of forecast (goalPromptWorker.js:148-222, app.js v7Runtime reservePromptBudget). No runtime consumer other than the GET route."
+    },
+    {
+      "id": "tokenAccounting",
+      "source": "packages/shall-product/src/tokenAccounting.js",
+      "lines": 851,
+      "lastCommit": "aceda47c92a045225c830e51581c80909720910e",
+      "entryPoints": [
+        "aggregateTokenUsage (line 681)",
+        "normalizeResourceUsageRow (827)",
+        "applyMeasurementWindow (574)",
+        "normalizeMeasurementWindow (562)"
+      ],
+      "selfDeclared": "pure normalizer/aggregator; measured = app-ledger counts, not provider-verified",
+      "runtimeImports": [
+        "apps/local-runtime/src/tokenAccountingApi.js:19-24"
+      ],
+      "runtimeCallSites": [
+        "apps/local-runtime/src/tokenAccountingApi.js:364 aggregateTokenUsage(normalized, ...)"
+      ],
+      "routes": [
+        "GET /api/v1/outcome-economics/token-accounting (tokenAccountingApi.js:27,424; registered app.js:14217; owner + project cost authz)"
+      ],
+      "affectsAuthoritativeExecution": false,
+      "status": [
+        "implemented",
+        "unit-tested",
+        "integrated-runtime-readonly-api",
+        "advisory-reporting-only"
+      ],
+      "note": "READ-ONLY SELECT over resource_usage. That ledger is populated ONLY by explicit Outcome Economics HTTP calls (app.js:14214 outcomeEconomics.recordUsage, app.js:14226 captureUsageBatch; service lines outcomeEconomics.js:157/312). runPromptRun (4640-5167) never records usage and neither Ollama adapter reads prompt_eval_count/eval_count. Dev DB resource_usage = 0 rows, prompt_runs = 0. Not an enforcement input to budget/spending gates."
+    },
+    {
+      "id": "storageInventoryScanner",
+      "source": "apps/local-runtime/src/storageInventoryScanner.js",
+      "lines": 652,
+      "lastCommit": "9a0249b7b615568f3a78b4113916b6b1a0814195",
+      "entryPoints": [
+        "scanStorageInventory",
+        "normalizeStorageInventoryLimits",
+        "storageInventoryCacheKey"
+      ],
+      "selfDeclared": "metadata-only read-only bounded scanner over policy-derived roots; lstat/readdir; no symlink following; no file content reads; no writes",
+      "runtimeImports": [
+        "apps/local-runtime/src/storageAdmissionApi.js:58-65"
+      ],
+      "runtimeCallSites": [
+        "apps/local-runtime/src/storageAdmissionApi.js:648 (called from GET /api/v1/v7/storage/admission handler when no trusted inventory is supplied; 15s cache)"
+      ],
+      "routes": [
+        "(no own route; feeds GET /api/v1/v7/storage/admission)"
+      ],
+      "affectsAuthoritativeExecution": false,
+      "status": [
+        "implemented",
+        "unit-tested-evidence",
+        "integrated-runtime-readonly-api"
+      ],
+      "note": "Only feeds the read-only admission status/preview; no write or claim path uses its result."
+    },
+    {
+      "id": "storageAdmissionApi",
+      "source": "apps/local-runtime/src/storageAdmissionApi.js",
+      "lines": 792,
+      "lastCommit": "9a0249b7b615568f3a78b4113916b6b1a0814195",
+      "entryPoints": [
+        "registerStorageAdmissionRoute",
+        "buildStorageAdmissionReport",
+        "STORAGE_ADMISSION_PATH"
+      ],
+      "selfDeclared": "header line 1 \"owner-only, read-only storage admission status API\"; sideEffects false; deletionPerformed false; no plan/apply/approval token",
+      "runtimeImports": [
+        "apps/local-runtime/src/app.js:142 (import)"
+      ],
+      "runtimeCallSites": [
+        "apps/local-runtime/src/app.js:7094 registerStorageAdmissionRoute(app, {...})",
+        "apps/local-runtime/src/storageAdmissionApi.js:273 evaluateAdmission(...) inside preview builder only"
+      ],
+      "routes": [
+        "GET /api/v1/v7/storage/admission (storageAdmissionApi.js:69-70,782; owner-only; central auth gate + handler recheck)"
+      ],
+      "affectsAuthoritativeExecution": false,
+      "status": [
+        "implemented",
+        "unit-tested-evidence",
+        "integrated-runtime-readonly-api",
+        "NOT-enforcement"
+      ],
+      "note": "No write path (attachments, backups, checkpoints, model install, CI evidence, logs) consults storage admission or evaluateAdmission. app.js contains no evaluateAdmission call and no disk-free gate; only statfsSync(\"/\") at app.js:9486 for the device hardware payload. Storage admission is a status/preview surface, not admission enforcement. (w869 owns enforcement.)"
+    },
+    {
+      "id": "helpReviewApi",
+      "source": "apps/local-runtime/src/helpReviewApi.js",
+      "lines": 738,
+      "lastCommit": "a01ec3efad612f31a51ab1c1fd9ccd0404f3de63",
+      "entryPoints": [
+        "registerHelpReviewRoutes",
+        "HELP_REVIEW_BASE_PATH",
+        "HELP_REVIEW_API_ROUTES"
+      ],
+      "selfDeclared": "records named human review evidence in a separate review store; never edits Help source; helpGate.ready always false (lines 4-8)",
+      "runtimeImports": [
+        "apps/local-runtime/src/app.js:146 (import)"
+      ],
+      "runtimeCallSites": [
+        "apps/local-runtime/src/app.js:2446 registerHelpReviewRoutes(app, {...})"
+      ],
+      "routes": [
+        "GET /api/v1/v7/help/review (helpReviewApi.js:622)",
+        "POST /api/v1/v7/help/review/decisions (659)",
+        "POST /api/v1/v7/help/review/comments (697)"
+      ],
+      "affectsAuthoritativeExecution": false,
+      "status": [
+        "implemented",
+        "unit-tested-evidence",
+        "integrated-runtime-evidence-api"
+      ],
+      "note": "Human review evidence only; does not gate prompts, models, merges or help coverage. Repo store at HEAD: 30 articles, 0 decisions, 0 comments, 0 events. Packaged per-user store (when present) is local evidence and does not propagate to repo gate without manual promote."
+    },
+    {
+      "id": "help-review-promote",
+      "source": "scripts/help-review-promote.mjs",
+      "lines": null,
+      "entryPoints": [
+        "CLI"
+      ],
+      "runtimeImports": [],
+      "runtimeCallSites": [],
+      "routes": [
+        "(CLI only; dry-run default, --confirm writes)"
+      ],
+      "affectsAuthoritativeExecution": false,
+      "status": [
+        "implemented",
+        "tooling-only-manual-cli",
+        "not-integrated-runtime"
+      ],
+      "note": "Not imported by any runtime source; v3-client.js:19412 only renders the manual command text. Promotion is an explicit operator action."
+    },
+    {
+      "id": "mergeTrainMissionView",
+      "source": "packages/shall-product/src/mergeTrainMissionView.js",
+      "lines": 1420,
+      "lastCommit": "1d3f3231f78b25fc81f89ae590e20b622a754f5c",
+      "entryPoints": [
+        "buildMergeTrainMissionView (line 1356)",
+        "MERGE_TRAIN_MISSION_VIEW_SCHEMA (16)"
+      ],
+      "selfDeclared": "header line 1 \"read-only Mission Control projection\"; pure deterministic; output whitelist; actionsAvailable false; never authorizes merge",
+      "runtimeImports": [
+        "apps/local-runtime/src/lifecycleIntegration.js:82-86"
+      ],
+      "runtimeCallSites": [
+        "apps/local-runtime/src/lifecycleIntegration.js:2074 const view = buildMergeTrainMissionView(mergeTrainMissionViewBranch(doc, status), options) -> returned from mergeTrainMissionView at 2062-2076",
+        "apps/local-runtime/src/mergeTrainProviderRoutes.js:132 integration.mergeTrainMissionView({ actor })"
+      ],
+      "routes": [
+        "GET /api/v1/v7/local-ci/merge-train/mission-view (mergeTrainProviderRoutes.js:123-134; registered app.js:8572; owner-only, no-store, no query params)"
+      ],
+      "affectsAuthoritativeExecution": false,
+      "status": [
+        "implemented",
+        "unit-tested",
+        "integrated-runtime-readonly-api",
+        "ui-advisory"
+      ],
+      "note": "Read-only UI projection over merge-train status; no merge/review/execution decisions read it."
+    },
+    {
+      "id": "globalSwarmAdmission",
+      "source": "packages/shall-product/src/globalSwarmAdmission.js",
+      "lines": 1264,
+      "lastCommit": "2ff942cd07a971f2e425f9a6d12a24abbf6487be",
+      "entryPoints": [
+        "createGlobalSwarmAdmission (line 339)",
+        "withAdmittedSwarmLease (1238)",
+        "readGlobalSwarmAdmissionPolicy (175)"
+      ],
+      "selfDeclared": "authoritative durable admission/lease module; runtime glue globalSwarmAdmissionRuntime.js header lines 1-22",
+      "runtimeImports": [
+        "apps/local-runtime/src/globalSwarmAdmissionRuntime.js:24-28"
+      ],
+      "runtimeCallSites": [
+        "apps/local-runtime/src/app.js:1075-1082 resolveGlobalSwarmAdmissionMode + createGlobalSwarmAdmissionRuntime",
+        "apps/local-runtime/src/app.js:5274-5290 v7SwarmAdmissionGate = createPromptSwarmAdmissionGate(...) when governed; deferRetry writes prompt_runs.scheduled_for",
+        "apps/local-runtime/src/app.js:5354 injected as swarmAdmission into createGoalPromptWorker",
+        "apps/local-runtime/src/goalPromptWorker.js:264-346 acquire(renew timer, crash-reclaim) before innerWorker; 304-325 denial defers without calling innerWorker; release at 568 in finally"
+      ],
+      "routes": [
+        "GET /api/v1/v7/swarm/admission/status (globalSwarmAdmissionRuntime.js:52-55,524; registered app.js:8581-8585)",
+        "POST /api/v1/v7/swarm/admission/leases/:leaseId/revoke (globalSwarmAdmissionRuntime.js:54,542; owner-only)"
+      ],
+      "affectsAuthoritativeExecution": true,
+      "status": [
+        "implemented",
+        "unit-tested",
+        "integrated-runtime-AUTHORITATIVE",
+        "operational-default-governed"
+      ],
+      "note": "The only audited module that gates authoritative prompt/goal/model dispatch. Default mode governed (globalSwarmAdmissionRuntime.js:71-83); opt-out SHALL_V7_GLOBAL_SWARM_ADMISSION_MODE=compat. Policy: maxGlobal 8 / hardMax 8 / leadReserve 1 (runtime lines 40-45). Every DurablePromptScheduler claim is wrapped by goalAwarePromptWorker -> runPromptRun (app.js:5253-5271). Caveats: nested child-lease helper (globalSwarmAdmissionRuntime.js:389-415) has no runtime caller; only prompt-run dispatch acquires, so work outside prompt_runs is not counted; lease scope is this local DB."
+    }
+  ],
+  "executionPath": [
+    {
+      "step": "Prompt/gate entry",
+      "fileLine": "apps/local-runtime/src/app.js:5263-5271",
+      "detail": "new DurablePromptScheduler({ db, worker: (run, ctx) => goalAwarePromptWorker(run, ctx, promptWorker), concurrency SHALL_PROMPT_CONCURRENCY ?? 2, perProjectConcurrency SHALL_PROJECT_CONCURRENCY ?? 1, optional resourceAwareEnvPolicy/resourceProfileAware })"
+    },
+    {
+      "step": "Scheduler start",
+      "fileLine": "apps/local-runtime/src/app.js:14629",
+      "detail": "scheduler.start()"
+    },
+    {
+      "step": "Goal-aware worker wrapper",
+      "fileLine": "apps/local-runtime/src/app.js:5346-5371 + apps/local-runtime/src/goalPromptWorker.js:80-569",
+      "detail": "dispatch blockers (113); lifecycle admission (125-133); watchdog (136-142); policy/budget claim (146-222); swarm admission acquire (264-346); watchdog recovery checkpoint (389-397); Goal dispatch rounds claim (398-452); pre-dispatch policy (457-492); innerWorker (512); finalize budget/spending (537-548); lifecycle outcome (555-558); release lease finally (564-569)"
+    },
+    {
+      "step": "runPromptRun entry",
+      "fileLine": "apps/local-runtime/src/app.js:4640-5167",
+      "detail": "initiator authorization (4657-4671); tool policy recheck (4677-4700); permission/manual (4701-4713); guardAiRequest classification (4718-4720)"
+    },
+    {
+      "step": "Conversational branch (mode != execute/autonomous)",
+      "fileLine": "apps/local-runtime/src/app.js:4805-4850",
+      "detail": "candidates from run.capacity or score-ordered ollama qualified/active models (4808-4815); memory + context injection (4816-4827); v7PolicyFinalGate local:ollama (4828); direct chatModelCall per candidate (4836) -> defaultChatModel fetch http://127.0.0.1:11434/api/chat (4554-4570, fetch 4558); no local AI admission/slot/quality gate"
+    },
+    {
+      "step": "Execute/autonomous: role + routing",
+      "fileLine": "apps/local-runtime/src/app.js:4900-4927",
+      "detail": "selectRoleForTask (4902-4912); routeForRole(db, wiId, role, {}) (4914) -> score-weighted local_model/provider_cli/waiting (packages/shall-router/src/roleRouting.js:72-133); explicit ollama model override (4915-4920); persist capacity (4921); waiting -> waiting_for_authorized_execution_capacity (4923-4927)"
+    },
+    {
+      "step": "Execution dir + Context Manager injection",
+      "fileLine": "apps/local-runtime/src/app.js:4929-4974",
+      "detail": "resolveExecutionDirectory (4931); preparePromptContext per destination (4941-4974)"
+    },
+    {
+      "step": "Provider CLI branch",
+      "fileLine": "apps/local-runtime/src/app.js:4975-5017",
+      "detail": "v7PolicyFinalGate provider_cli (4979); executor.dispatch (4984) wrapped by v7Egress.wrapExecutor (1015); egress-denied becomes blocked (5001-5011)"
+    },
+    {
+      "step": "Local coding branch",
+      "fileLine": "apps/local-runtime/src/app.js:5019-5149",
+      "detail": "modelCall via ollamaCodingModel (5024-5030, call 5026); lifecycle receipts (5035-5052); v7PolicyFinalGate local:coding (5053); new LocalCodingAgent (5058-5061); agent.run (5069-5082) -> LocalCodingAgent.run iterations/toolCalls limits codingAgent.js:421-422, validateAllowedArgv/runAllowedCommand 168/201; ollamaCodingModel POST /api/chat loopback-only codingAgent.js:526-544; checkpointForAgent (5084); outcomes 5119-5149"
+    }
+  ],
+  "safetyCallSites": [
+    {
+      "control": "Execution policy / boundary facade (default ON, policy layer only)",
+      "callSites": [
+        "apps/local-runtime/src/app.js:921/927/978-979 (defaults)",
+        "apps/local-runtime/src/app.js:5592-5605 (createExecutionBoundaryFacade)",
+        "apps/local-runtime/src/goalPromptWorker.js:148-184 (claim)",
+        "apps/local-runtime/src/goalPromptWorker.js:457-492 (pre-dispatch)",
+        "apps/local-runtime/src/app.js:4611-4638 v7PolicyFinalGate; called at 4758 (local:review), 4828 (local:ollama), 4979 (provider_cli), 5053 (local:coding)"
+      ]
+    },
+    {
+      "control": "Budget / spending reservation",
+      "callSites": [
+        "apps/local-runtime/src/goalPromptWorker.js:185-222",
+        "unified SpendingAuthority only when SHALL_V7_UNIFIED_SPENDING=1 or explicit facade (app.js:842, 5531-5573); legacy v7Runtime.reservePromptBudget otherwise (line 215)",
+        "budget forecast route is NOT an enforcement input"
+      ]
+    },
+    {
+      "control": "Egress enforcement (opt-in)",
+      "callSites": [
+        "apps/local-runtime/src/app.js:911/992-997 (enabled only SHALL_V7_EGRESS_ENFORCEMENT=1 or explicit facade)",
+        "apps/local-runtime/src/app.js:1015 v7Egress.wrapExecutor; 1050-1052 wrapWebhookFetch"
+      ]
+    },
+    {
+      "control": "Boundary sink gates for owner side effects (default-on with facade)",
+      "callSites": [
+        "apps/local-runtime/src/app.js:65 v7SinkGate occurrences (model load 9567, unload 9578, remove 9590, install 9648/9701, projects/workspaces/shares/devices/remote control/knowledge etc.)"
+      ]
+    },
+    {
+      "control": "Local coding sandbox / resource limits",
+      "callSites": [
+        "packages/shall-execute/src/codingAgent.js:168 validateAllowedArgv",
+        "packages/shall-execute/src/codingAgent.js:201 runAllowedCommand",
+        "packages/shall-execute/src/codingAgent.js:421 maxIterations clamp(8,1..32); 422 maxToolCalls clamp(24,1..100); 424 verification timeout clamp(120000,1000..600000)",
+        "apps/local-runtime/src/app.js:4701-4713 permission mode manual/full_admin revocation"
+      ]
+    },
+    {
+      "control": "Stop / pause / drain / emergency",
+      "callSites": [
+        "apps/local-runtime/src/app.js:5301-5309 createV7StopControlRuntime(db, scheduler, emergencyControl)",
+        "apps/local-runtime/src/goalPromptWorker.js:113-142 dispatch blockers + watchdog admission"
+      ]
+    },
+    {
+      "control": "Global swarm admission (governed default)",
+      "callSites": [
+        "apps/local-runtime/src/goalPromptWorker.js:264-346 acquire/renew/reclaim/defer/release",
+        "apps/local-runtime/src/app.js:5274-5290 gate + deferRetry; 5354 injection; 8581-8585 routes"
+      ]
+    },
+    {
+      "control": "Storage admission (GET-only status/preview; NOT enforcement)",
+      "callSites": [
+        "apps/local-runtime/src/storageAdmissionApi.js:782-790 GET /api/v1/v7/storage/admission",
+        "apps/local-runtime/src/storageAdmissionApi.js:273 evaluateAdmission inside read-only preview",
+        "apps/local-runtime/src/app.js:7094 registration; no call from write/claim/execution paths"
+      ]
+    },
+    {
+      "control": "Token/cost accounting (read-only reporting; NOT enforcement)",
+      "callSites": [
+        "apps/local-runtime/src/tokenAccountingApi.js:424-467 GET",
+        "apps/local-runtime/src/app.js:14214 recordUsage + 14226 captureUsageBatch are the only writers (HTTP only)",
+        "runPromptRun body 4640-5167 has no usage recording"
+      ]
+    },
+    {
+      "control": "Help review (human evidence store; NOT execution/merge gate)",
+      "callSites": [
+        "apps/local-runtime/src/app.js:2446 registration",
+        "apps/local-runtime/src/helpReviewApi.js:622/659/697 GET/POST decisions/comments"
+      ]
+    },
+    {
+      "control": "Scheduler resource protection (opt-in only)",
+      "callSites": [
+        "apps/local-runtime/src/app.js:5169-5176 SHALL_RESOURCE_AWARE=1 resourcePolicy",
+        "apps/local-runtime/src/app.js:5189/5231-5242 + 5269 SHALL_RESOURCE_PROFILE_AWARE=1 resourceProfileAware (resourceSchedulerAdapter.js, hostResourceFacts.js)",
+        "apps/local-runtime/src/app.js:5265-5266 default concurrency 2 / per-project 1"
+      ]
+    },
+    {
+      "control": "Kiorly priority",
+      "callSites": [
+        "NOT enforced in runtime: only pure planners localAIResourceScheduler.js / localModelConcurrencyPolicy.js / ciWorkloadPlacement.js and storage policy protected categories mention Kiorly; app.js/swarm runtime do not consult it."
+      ]
+    }
+  ],
+  "topGaps": [
+    {
+      "rank": 1,
+      "priority": "P0 Wave A",
+      "id": "G1-local-ai-admission-absent",
+      "title": "Local-model admission / slot / resource gate is absent from every live local inference path",
+      "evidence": [
+        "0 runtime references to localAIResourceScheduler / localModelConcurrencyPolicy / localModelWorkerBroker / localModelPoolController (static audit)",
+        "apps/local-runtime/src/app.js:4836 chatModelCall -> defaultChatModel fetch 4558",
+        "apps/local-runtime/src/app.js:5026/5058/5069 -> packages/shall-execute/src/codingAgent.js:526/534 fetch",
+        "apps/local-runtime/src/app.js:5265-5266 default concurrency 2 / per-project 1; resource gates opt-in 5169/5189",
+        "Dev DB: 4 ollama active models, 0 prompt_runs; no local execution has run"
+      ],
+      "whyItMatters": "Two different projects can run local coding/chat calls concurrently against the same Ollama host with no memory/thermal/power/slot gate; Kiorly priority is not consulted; no slot lease/fencing/reclaim exists. Shared model concurrency defaults to scheduler prompt count, not device capacity.",
+      "whereToWire": [
+        "Claim time: goalPromptWorker.js after policy/budget (185-222) and before swarm lease/goal claim, destination-aware; defer via prompt_runs.scheduled_for mirroring swarm deferRetry app.js:5278-5288",
+        "Per-call: around app.js:4836 chatModelCall and app.js:5069 agent.run/modelCall 5024-5030 -> codingAgent.js:526 ollamaCodingModel: acquire/renew/release fenced slot; hold waiting on defer",
+        "Telemetry: hostResourceFacts.js (disk/thermal/power) exists but only constructed under SHALL_RESOURCE_PROFILE_AWARE=1 (app.js:5213); Kiorly watch source absent — do not contact Kiorly here"
+      ],
+      "acceptance": "A real queued local prompt (chat + coding) is deferred/blocked before HTTP /api/chat when device telemetry says busy/unknown per policy; slot lease visible/renewed/released; default on install verified with a real local model call."
+    },
+    {
+      "rank": 2,
+      "priority": "P0 Wave A",
+      "id": "G2-quality-routing-not-connected",
+      "title": "Local model selection is score/name based; quality ledger + task router are not consulted",
+      "evidence": [
+        "apps/local-runtime/src/app.js:4476-4482 pickConversationModel ORDER BY model_scores.total",
+        "apps/local-runtime/src/app.js:4813 score-ordered ollama qualified/active candidates; 4914 routeForRole",
+        "packages/shall-router/src/roleRouting.js:72-133 score-weighted candidates; no taskClass qualification",
+        "Dev DB model_scores=0, routing_decisions=0; localModelQualityLedger header 0/16 strict baseline; no observation store in runtime"
+      ],
+      "whyItMatters": "Any lifecycle=qualified/active Ollama model can be selected for any task class (including codegen) without strict per-task-class evidence; conversely wiring routeLocalModelTasks today would fail closed because no observations exist.",
+      "whereToWire": [
+        "Model choice at app.js:4808-4815 (conversation) and routeForRole caller 4914 (coding): require quality report qualifiedTaskClasses for task class, else escalate/blocked",
+        "Record outcomes (verified/unverified/failed + observed pass/total from real checks) into a durable observation store; evaluateLocalModelQuality feeds routeLocalModelTasks",
+        "Keep fail-closed until real observations exist; do not fabricate qualification from model name or score"
+      ],
+      "acceptance": "A local codegen prompt is routed only when that exact model identity+digest has strict codegen evidence; otherwise visible escalate/blocked with reason; no fallback to unqualified local model."
+    },
+    {
+      "rank": 3,
+      "priority": "P0 Wave A",
+      "id": "G3-cost-token-accounting-disconnected",
+      "title": "Token/cost accounting is disconnected from actual model execution; budget forecast is advisory only",
+      "evidence": [
+        "apps/local-runtime/src/app.js:4640-5167 runPromptRun has no recordUsage/resource_usage/token capture (static check)",
+        "apps/local-runtime/src/app.js:14214 and 14226 are only outcomeEconomics usage writers (explicit HTTP)",
+        "packages/shall-product/src/outcomeEconomics.js:157 recordUsage / 312 captureUsageBatch",
+        "apps/local-runtime/src/app.js:4554-4571 defaultChatModel and packages/shall-execute/src/codingAgent.js:526-544 ollamaCodingModel return only content; discard body.prompt_eval_count/eval_count",
+        "tokenAccountingApi.js:424-467 reads resource_usage; Dev DB resource_usage=0 and prompt_runs=0",
+        "apps/local-runtime/src/budgetForecastApi.js:1269-1323 GET read-only; header lines 39-40 no enforcement"
+      ],
+      "whyItMatters": "Usage/budget/cost surfaces show zero or manually captured rows; actual local model execution cannot be measured, budget settlement has no actual local token/cost feed, and tokenAccounting view is empty in the live Dev DB. Budget enforcement (legacy ledger by default; unified opt-in) is separate from tokenAccounting.",
+      "whereToWire": [
+        "Capture prompt_eval_count/eval_count (and duration) from both Ollama adapters; persist measured resource_usage rows with provenance or a dedicated usage ledger linked to prompt_runs",
+        "Feed actual usage into spending finalize/settlement (goalPromptWorker.js:537-548) without inventing cost when price is unknown",
+        "Surface availability honestly in token accounting UI; reconcile vs budget ledger gap documented"
+      ],
+      "acceptance": "One real local prompt run produces a resource_usage row with measured token counts and correct project/prompt attribution; GET token-accounting reflects it; budget settlement/forecast remain honest."
+    },
+    {
+      "rank": 4,
+      "priority": "P0 Wave A",
+      "id": "G4-storage-disk-enforcement-absent",
+      "title": "Storage/disk protection is a read-only status route only; no write/claim/execution path enforces it",
+      "evidence": [
+        "apps/local-runtime/src/storageAdmissionApi.js:782-790 GET-only; evaluateAdmission called at 273 only inside preview builder",
+        "apps/local-runtime/src/app.js:7094 registration; app.js never calls evaluateAdmission / storageBudget; only statfsSync(\"/\") at 9486 for device hardware payload",
+        "storageInventoryScanner only called from the GET handler (storageAdmissionApi.js:648)",
+        "No disk check on attachments POST (app.js:4400-4426), backups, checkpoints, model install/pull (app.js:9648+), CI evidence or logs",
+        "Disk free 141.7 GiB / 85% used at capture time — headroom now but no guard"
+      ],
+      "whyItMatters": "A full disk would fail writes/execution mid-run with no admission signal; category quotas/caps are advisory; w869 owns the enforcement fix.",
+      "whereToWire": [
+        "Shared storage admission guard before durable growth operations (attachments, backup, checkpoints, run logs, model install, CI evidence) using existing storageBudget evaluateAdmission + trusted inventory",
+        "Claim-time prompt admission should refuse/defer when disk pressure/critical categories require it; emit visible blocked/waiting reason",
+        "Keep GET route as status projection only"
+      ],
+      "acceptance": "Synthetic low-disk/cap-exceeded snapshot blocks (or visibly holds) the protected write/claim before bytes are written; default live behavior unchanged when healthy."
+    },
+    {
+      "rank": 5,
+      "priority": "P1 after Wave A",
+      "id": "G5-context-compression-unwired",
+      "title": "Context budget/compression planner is unwired; prompt context assembly has no token budget",
+      "evidence": [
+        "apps/local-runtime/src/app.js:4824-4827 system+user messages assembled directly; 5070 task text concatenation",
+        "memory truncation fixed 12000 chars app.js:4494; num_ctx fixed 16384 app.js:4560/4836",
+        "contextCompressionPlanner not imported/called anywhere outside tests + runner test-filename string"
+      ],
+      "whyItMatters": "Long memory/context/attachments or multi-turn agent history can silently overflow the model context window (truncation by Ollama) with no deterministic protected-content guarantee.",
+      "whereToWire": [
+        "Before chat message assembly (4824-4827) and before coding task/environment prompt build (5069-5070): planContextCompression with protected segments and explicit task token budget",
+        "Persist plan/digest for audit; never drop protected/instruction/contract segments"
+      ],
+      "acceptance": "Over-budget local prompt produces a deterministic compression/refusal plan visible in steps; protected content preserved; no unplanned truncation."
+    },
+    {
+      "rank": 6,
+      "priority": "P1",
+      "id": "G6-worktree-ownership-change-impact-unwired",
+      "title": "Worktree ownership / change-impact planners are unwired; worktree routes and coding dispatch use no ownership/conflict prediction",
+      "evidence": [
+        "apps/local-runtime/src/app.js:4097 createIsolatedWorktree, 4125 releaseWorktree, 4046 listWorktrees; no planWorktreeOwnership call",
+        "changeImpactPlanner only test-filename string runner:70",
+        "role routing/task assignment (app.js:4854-5058) has no change-impact closure or conflict prediction"
+      ],
+      "whereToWire": [
+        "Before create/release worktree (app.js:4096-4132) and before assigning local coding work: planWorktreeOwnership over tasks/worktrees/leases/claims",
+        "Pre-assignment: planChangeImpact over repo graph + active worktrees/claims to warn/block overlapping ownership (advisory prediction, not authorization)"
+      ],
+      "acceptance": "Conflicting ownership/claims are surfaced before create or before dispatch; no auto-delete/merge added."
+    },
+    {
+      "rank": 7,
+      "priority": "P1/P2",
+      "id": "G7-ci-planners-only-manual-placement",
+      "title": "CI planners: only ciWorkloadPlacement is used, and only by the manual distributed-ci-runner; cache policy/hosted runtime gates not integrated",
+      "evidence": [
+        "scripts/local/distributed-ci-runner.mjs:54-57 import, 1583 call planCIWorkloadPlacement",
+        "ciCachePolicy/contextCompressionPlanner/changeImpactPlanner appear only as test filename strings at runner:69-71; not imported",
+        "no runtime source references distributed-ci-runner; apps/local-runtime/src has no placement/cache planner call"
+      ],
+      "whyItMatters": "Runtime local CI evidence/merge-gate path has no architecture-aware placement or cache/dedupe; distributed runner is operator-invoked only.",
+      "whereToWire": [
+        "Local CI job dispatch/route (localCIEvidenceStore.js/localCIMergeGateIntegrator.js) to planCIWorkloadPlacement; cache layer to planCICache; local CI evidence cache keyed by content address"
+      ],
+      "acceptance": "A real local CI run records placement/cache decision from the planner and dedupes a repeated identical job; not just manual script."
+    },
+    {
+      "rank": 8,
+      "priority": "P2",
+      "id": "G8-advisory-surfaces-not-enforcement",
+      "title": "Help review / promote / merge-train mission view / budget forecast are evidence/advisory/read-only; do not count them as operational enforcement",
+      "evidence": [
+        "helpReviewApi.js:4-8 helpGate.ready always false; repo store 30 articles 0 decisions 0 comments",
+        "help-review-promote only manual CLI; not imported in runtime",
+        "mergeTrainMissionView read-only projection route mergeTrainProviderRoutes.js:123; no decision reads it",
+        "budgetForecastApi header 39-40 \"No enforcement\""
+      ],
+      "whereToWire": [
+        "No shortcut: keep these as evidence/UI; separately integrate the Wave A gates above (G1-G4)",
+        "Optionally use budget forecast alerts in owner UI only; enforcement stays in goalPromptWorker budget gate"
+      ],
+      "acceptance": "Reports distinguish advisory/read-only surfaces from enforcement; real operational gates are proven by prompt-path tests/live runs."
+    }
+  ],
+  "swarmAdmissionCaveats": [
+    "Only prompt_runs claimed through the one DurablePromptScheduler are gated (app.js:5263-5271). Work outside prompt_runs (direct scripts, CI runners, remote workers, ad-hoc subagents) is not counted by the local DB lease.",
+    "Nested child-lease helpers (globalSwarmAdmissionRuntime.js:389-415) exist but have no runtime caller; child agents spawned by an admitted agent are not automatically counted unless they become prompt_runs.",
+    "Default governed; explicit SHALL_V7_GLOBAL_SWARM_ADMISSION_MODE=compat opts out for legacy tests/deployments.",
+    "Lease scope is the local SQLite database only; multi-device/multi-host global coordination is not established by this audit.",
+    "Swarm admission gate runs after policy/budget reservation and releases the reservation on defer (goalPromptWorker.js:313); 65 boundary sink gate call sites are wired for owner side effects."
+  ],
+  "quickFacts": {
+    "capturedAtUtc": "2026-12-26T10:51:03Z",
+    "head": "4ce0e86d50a3b8c3c8ae279295007d140c31c6c3",
+    "originMainCacheNoFetch": "4ce0e86d50a3b8c3c8ae279295007d140c31c6c3",
+    "localMainRef": "746928e14360... (798 commits behind origin/main cache)",
+    "leadWorktreeBranch": "local-first/2026-12-24-steer @ c28b87988cab... (tree identical to HEAD; git diff c28b8798 HEAD empty)",
+    "installedDevAndStableSourceCommit": "395bc3038d8789e70e5e00455e695c2c487d5686",
+    "installedBuild": "301 (staging true, ad-hoc, notarized false)",
+    "installedDiffFromHead": "4 files only (README, CURRENT_CHECKPOINT, FOUNDER_DECISIONS, R01 manifest); 0 diffs under apps/local-runtime/src or packages/shall-product/src",
+    "installedAppJsSha256": "f2b73cd7e43353ec48d24a7f47debca6319a86bff4fe27dcdbed3c37ddd7dfcf (matches git 395bc303 and HEAD)",
+    "worktreeEntries": 370,
+    "worktreeDirsUnderDotWorktrees": 354,
+    "backupsStableEntries": 51,
+    "backupsStableDirs": 48,
+    "backupsDevDeployDirs": 42,
+    "diskFree": {
+      "availableKiB": 148571268,
+      "approxGiB": 141.7,
+      "usedKiB": 790795444,
+      "capacityPercent": 85,
+      "source": "df -k /System/Volumes/Data (live, fluctuates)"
+    },
+    "helpReviewDecisions": 0,
+    "helpReviewArticles": 30,
+    "helpReviewComments": 0,
+    "helpReviewEvents": 0,
+    "r01": {
+      "gateStatus": "blocked",
+      "releaseReady": false,
+      "digestValid": true,
+      "valid": false,
+      "errors": 5,
+      "pending": 3,
+      "artifacts": 0,
+      "manifestRepoCommit": "ac945b585f8985af98e28a2a9c01d512a6857691",
+      "candidate": "v10-r01-source-checkout-ac945b585f89",
+      "evidenceLabel": "BUILT · REAL_CHECKOUT_HASHED · BLOCKED — not release-ready"
+    },
+    "devDbReadOnly": {
+      "modelsOllamaActive": 4,
+      "promptRuns": 0,
+      "workItems": 0,
+      "routingDecisions": 0,
+      "modelScores": 0,
+      "resourceUsageRows": 0,
+      "swarmAdmissionStateRows": 1,
+      "swarmAdmissionLeases": 0,
+      "swarmAdmissionEvents": 0,
+      "note": "read-only query, ~2026-12-26T10:48Z; stable DB not openable read-only"
+    },
+    "runtimeConfig": "Dev+Stable runtime-config files export only SHALL_NODE_BIN, SHALL_PORT, SHALL_ROOT, SHALL_STATE_DIR; no SHALL_V7_* opt-in flag names present",
+    "activeWorkersViaList": "not available in this subagent tool registry; not verified"
+  },
+  "tests": {
+    "pureModules": {
+      "command": "node --test packages/shall-product/test/{localModelTaskRouter,localModelQualityLedger,localModelPoolController,localModelWorkerBroker,localModelConcurrencyPolicy,localAIResourceScheduler,contextCompressionPlanner,changeImpactPlanner,ciCachePolicy,ciWorkloadPlacement,worktreeOwnershipPlanner,budgetForecast,tokenAccounting,mergeTrainMissionView,globalSwarmAdmission}.test.js",
+      "result": "892 tests, 892 pass, 0 fail, 0 skipped, exit 0",
+      "raw": "reports/evidence/runtime-integration-audit-r249/raw/pure-modules-node-test.txt"
+    },
+    "r01RealSourceManifest": {
+      "command": "node --test apps/local-runtime/test/v10-r01-real-source-manifest.test.js",
+      "result": "6 tests, 6 pass, 0 fail, exit 0",
+      "raw": "reports/evidence/runtime-integration-audit-r249/raw/r01-real-source-manifest-test.txt"
+    },
+    "swarmAdmissionWiring": {
+      "command": "node --test apps/local-runtime/test/w794-global-swarm-admission-app.test.js apps/local-runtime/test/w794-global-swarm-admission-worker.test.js apps/local-runtime/test/w799-admission-crash-recovery.test.js",
+      "result": "15 tests: 13 pass (worker-level + source audit), 2 fail to import createApp because this fresh audit worktree has no node_modules workspace links (\"Cannot find package '@shall/shall-marketplace'\"); environment limitation, not a product-behavior assertion failure",
+      "raw": "reports/evidence/runtime-integration-audit-r249/raw/swarm-admission-wiring-tests.txt"
+    },
+    "staticAudit": {
+      "command": "node scripts/audit/w868-runtime-integration-audit.mjs",
+      "result": "ALL_PASS checks=66 pass=66 fail=0 exit 0",
+      "raw": "reports/evidence/runtime-integration-audit-r249/raw/static-audit-output.txt"
+    }
+  },
+  "limits": [
+    "Static source inspection + targeted tests at HEAD 4ce0e86d; no full L4 suite, no live model call, no network, no credentials, no spend, no Kiorly contact.",
+    "No product source edits (read-only on product). Only new docs, evidence and the audit script are added.",
+    "App-level createApp tests could not run in this fresh worktree because node_modules/@shall workspace links are absent; pure-module + worker-level tests ran.",
+    "Active worker count not verified via list (tool not available). Quick facts are point-in-time observations from local refs/app bundles/data dirs; no fetch performed.",
+    "Global swarm admission worker-level tests + static source audit passed; live app-level route test is unverified here due to the node_modules limitation (claimed wired by source lines).",
+    "Installed Dev/Stable were not launched/stopped/modified by this audit; installed bytes checked by sha256 against git 395bc303.",
+    "Stable DB was not readable via sqlite3 -readonly (\"unable to open database file\"); Dev DB counts came from a read-only query while the Dev app was running."
+  ],
+  "revisedCriticalPathOrder": [
+    "G1 local-AI admission/slot/resource gate on real local chat+coding path",
+    "G2 quality-ledger/task routing with real observations + outcome recording",
+    "G3 automatic measured token/cost capture + honest budget/spend settlement",
+    "G4 storage/disk admission enforcement before durable writes/claims (w869)",
+    "G5 context compression/token budget before model context assembly",
+    "G6 worktree ownership + change impact before create/assign",
+    "G7 CI placement/cache integration in runtime local CI (beyond manual script)",
+    "G8 keep advisory/evidence surfaces honest; no enforcement credit without prompt-path proof"
+  ],
+  "artifacts": {
+    "report": "docs/implementation/workstreams/w868-runtime-integration-audit.md",
+    "summary": "reports/evidence/runtime-integration-audit-r249/summary.json",
+    "matrix": "reports/evidence/runtime-integration-audit-r249/call-site-matrix.json",
+    "staticAuditScript": "scripts/audit/w868-runtime-integration-audit.mjs",
+    "rawDir": "reports/evidence/runtime-integration-audit-r249/raw/"
+  }
+}
