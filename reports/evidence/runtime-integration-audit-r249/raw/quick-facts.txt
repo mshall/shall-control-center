@@ -1,0 +1,41 @@
+w868 runtime-integration audit — quick facts captured at 2026-12-26T10:50:12Z (UTC) / 2026-12-26 14:xx GST
+Repository (worktree): /Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-868-runtime-integration-audit
+Branch: swarm/runtime-integration-audit
+HEAD: 4ce0e86d50a3b8c3c8ae279295007d140c31c6c3
+git status: 2 untracked/mutated entries (only new w868 docs/evidence/script at capture time)
+origin/main (local cache, NO fetch performed): 4ce0e86d50a3b8c3c8ae279295007d140c31c6c3
+local main ref: 746928e143607aef4ffc38334b93ff5920a5c324  (git rev-list --count main..origin/main = 798 commits behind)
+lead worktree branch local-first/2026-12-24-steer: edebaa5fba36e6e6497a59c314eeffdaea866bb7  (git diff --stat c28b8798 HEAD = empty; HEAD tree == lead tree)
+HEAD merge parents: 974ae35d0ea7e9bad11ed9d934affa0dfcc42939 c28b87988cab74c5f305c91dc3d89b68a65b9ec5
+Installed Stable: /Users/shall/Applications/Shall Control Center.app  sourceCommit=395bc3038d8789e70e5e00455e695c2c487d5686 build=301 channel=stable staging=true signing=ad-hoc notarized=false
+Installed Dev:    /Users/shall/Applications/Shall Control Center Dev.app sourceCommit=395bc3038d8789e70e5e00455e695c2c487d5686 build=301 channel=development staging=true signing=ad-hoc notarized=false
+git diff --name-only 395bc303 HEAD: README.md docs/implementation/CURRENT_CHECKPOINT.md docs/implementation/FOUNDER_DECISIONS_2026-12-25.md reports/evidence/v10-r01-real-source-manifest-2026-12-23.json 
+  -> 0 diffs under apps/local-runtime/src or packages/shall-product/src
+installed app.js sha256 (both apps): f2b73cd7e43353ec48d24a7f47debca6319a86bff4fe27dcdbed3c37ddd7dfcf
+git 395bc303:apps/local-runtime/src/app.js sha256: f2b73cd7e43353ec48d24a7f47debca6319a86bff4fe27dcdbed3c37ddd7dfcf
+installed v3-client.js sha256: 197f5d4059ad390dc0c71437cebbe350ada44bb8838d401406500f648fe1a310 == HEAD
+git worktree list entries: 370
+  (354 dirs under ../../.worktrees/; remainder main checkout + /private/tmp candidate trees)
+local branches: 871
+Active workers via list: NOT AVAILABLE in this subagent's tool registry (not verified)
+Backups (Stable) ~/Library/Application Support/shall-control-center/backups: 51 entries (48 dirs + 3 db files)
+Backups (Dev) ~/Library/Application Support/shall-control-center-dev/deploy-backups: 42 dirs (latest 20261226-144208)
+Disk free: available=149880256 KiB (~142.9 GiB) used=789486456 KiB capacity=85%
+R01 manifest at HEAD: docs/.../reports/evidence/v10-r01-real-source-manifest-2026-12-23.json
+  evidenceLabel="BUILT · REAL_CHECKOUT_HASHED · BLOCKED — not release-ready"
+  repo.commit=ac945b585f8985af98e28a2a9c01d512a6857691 branch=local-first/2026-12-24-steer candidate=v10-r01-source-checkout-ac945b585f89
+  digestValid=true valid=false gateStatus=blocked releaseReady=false errors=5 pending=3 artifacts=0 signing.mode=unknown
+  blockCodes: artifact_missing, artifact_missing_for_platform, build_timestamp_missing_or_invalid, release_gate_blocked, release_gate_unverified, signing_state_unknown
+  R01 targeted test: node --test apps/local-runtime/test/v10-r01-real-source-manifest.test.js -> 6 tests / 6 pass (raw/r01-real-source-manifest-test.txt)
+Help review repo store docs/help/review/help-review-state.v1.json:
+  articles=30 decisions=0/30 (all null) comments=0 events=0 counters.nextCommentId=1 counters.nextEventSeq=1
+  No per-user help-review state file found under the Stable or Dev Application Support directories.
+Dev runtime DB read-only counts (2026-12-26T10:50:12Z):
+  models: ollama/active = 4; prompt_runs = 0; work_items = 0; routing_decisions = 0; model_scores = 0; resource_usage = 0
+  global_swarm_admission_state = 1 row; global_swarm_admission_leases = 0; global_swarm_admission_events = 0
+  (Stable DB read-only open failed with "unable to open database file" — not retried / not modified.)
+Runtime-config files (Dev+Stable) export only SHALL_NODE_BIN, SHALL_PORT, SHALL_ROOT, SHALL_STATE_DIR (no SHALL_V7_* opt-in flags listed there; process env not inspected further).
+Node: v24.15.0
+Pure-module targeted tests (15 files): 892 tests / 892 pass / 0 fail (raw/pure-modules-node-test.txt)
+Swarm admission tests: w794 worker + w799 crash recovery = 13 pass / 0 fail (worker-level); 2 app-level tests failed to import createApp because this fresh audit worktree has no node_modules/@shall workspace links ("Cannot find package '@shall/shall-marketplace'") — environment limitation, not a product assertion failure (raw/swarm-admission-wiring-tests.txt)
+Static audit script: node scripts/audit/w868-runtime-integration-audit.mjs -> ALL_PASS checks=66 pass=66 fail=0 (raw/static-audit-output.txt, raw/static-audit-checks.json)

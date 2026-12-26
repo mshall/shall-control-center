@@ -1,0 +1,299 @@
+{
+  "schema": "w868.runtimeIntegrationAudit.callSiteMatrix.v1",
+  "head": "4ce0e86d50a3b8c3c8ae279295007d140c31c6c3",
+  "generatedAt": "2026-12-26T10:51:03Z",
+  "columns": [
+    "module",
+    "source",
+    "runtimeImportOrCallSite",
+    "routeOrSurface",
+    "authoritativeExecutionEffect",
+    "status"
+  ],
+  "rows": [
+    {
+      "module": "localModelTaskRouter",
+      "source": "packages/shall-product/src/localModelTaskRouter.js",
+      "runtimeImportOrCallSite": [],
+      "routeOrSurface": [],
+      "authoritativeExecutionEffect": "none (unwired pure module)",
+      "status": [
+        "implemented",
+        "unit-tested",
+        "not-integrated-runtime",
+        "bundled-unreachable"
+      ]
+    },
+    {
+      "module": "localModelQualityLedger",
+      "source": "packages/shall-product/src/localModelQualityLedger.js",
+      "runtimeImportOrCallSite": [
+        "packages/shall-product/src/localModelTaskRouter.js:144 (constants only; no runtime consumer)"
+      ],
+      "routeOrSurface": [],
+      "authoritativeExecutionEffect": "none (unwired pure module)",
+      "status": [
+        "implemented",
+        "unit-tested",
+        "not-integrated-runtime"
+      ]
+    },
+    {
+      "module": "localModelPoolController",
+      "source": "packages/shall-product/src/localModelPoolController.js",
+      "runtimeImportOrCallSite": [
+        "packages/shall-product/src/localModelConcurrencyPolicy.js:133",
+        "packages/shall-product/src/localModelWorkerBroker.js:140 (library-to-library only)"
+      ],
+      "routeOrSurface": [],
+      "authoritativeExecutionEffect": "none (unwired pure module)",
+      "status": [
+        "implemented",
+        "unit-tested",
+        "not-integrated-runtime"
+      ]
+    },
+    {
+      "module": "localModelWorkerBroker",
+      "source": "packages/shall-product/src/localModelWorkerBroker.js",
+      "runtimeImportOrCallSite": [
+        "packages/shall-product/src/localModelPoolController.js:140 (no runtime consumer)"
+      ],
+      "routeOrSurface": [],
+      "authoritativeExecutionEffect": "none (unwired pure module)",
+      "status": [
+        "implemented",
+        "unit-tested",
+        "not-integrated-runtime"
+      ]
+    },
+    {
+      "module": "localModelConcurrencyPolicy",
+      "source": "packages/shall-product/src/localModelConcurrencyPolicy.js",
+      "runtimeImportOrCallSite": [
+        "imported only by pure siblings localModelTaskRouter / localModelPoolController / localModelWorkerBroker / localModelQualityLedger (comments/constants)"
+      ],
+      "routeOrSurface": [],
+      "authoritativeExecutionEffect": "none (unwired pure module)",
+      "status": [
+        "implemented",
+        "unit-tested",
+        "not-integrated-runtime"
+      ]
+    },
+    {
+      "module": "localAIResourceScheduler",
+      "source": "packages/shall-product/src/localAIResourceScheduler.js",
+      "runtimeImportOrCallSite": [],
+      "routeOrSurface": [],
+      "authoritativeExecutionEffect": "none (unwired pure module)",
+      "status": [
+        "implemented",
+        "unit-tested",
+        "not-integrated-runtime"
+      ]
+    },
+    {
+      "module": "contextCompressionPlanner",
+      "source": "packages/shall-product/src/contextCompressionPlanner.js",
+      "runtimeImportOrCallSite": [],
+      "routeOrSurface": [],
+      "authoritativeExecutionEffect": "none (unwired pure module)",
+      "status": [
+        "implemented",
+        "unit-tested",
+        "not-integrated-runtime"
+      ]
+    },
+    {
+      "module": "changeImpactPlanner",
+      "source": "packages/shall-product/src/changeImpactPlanner.js",
+      "runtimeImportOrCallSite": [],
+      "routeOrSurface": [],
+      "authoritativeExecutionEffect": "none (unwired pure module)",
+      "status": [
+        "implemented",
+        "unit-tested",
+        "not-integrated-runtime"
+      ]
+    },
+    {
+      "module": "ciCachePolicy",
+      "source": "packages/shall-product/src/ciCachePolicy.js",
+      "runtimeImportOrCallSite": [],
+      "routeOrSurface": [],
+      "authoritativeExecutionEffect": "none (unwired pure module)",
+      "status": [
+        "implemented",
+        "unit-tested",
+        "not-integrated-runtime"
+      ]
+    },
+    {
+      "module": "ciWorkloadPlacement",
+      "source": "packages/shall-product/src/ciWorkloadPlacement.js",
+      "runtimeImportOrCallSite": [
+        "scripts/local/distributed-ci-runner.mjs:1583 planCIWorkloadPlacement(placementInput) -> decision gates whether/when the remote CI job runs"
+      ],
+      "routeOrSurface": [],
+      "authoritativeExecutionEffect": "none (unwired pure module)",
+      "status": [
+        "implemented",
+        "unit-tested",
+        "tooling-integrated-manual-script",
+        "not-integrated-product-runtime"
+      ]
+    },
+    {
+      "module": "worktreeOwnershipPlanner",
+      "source": "packages/shall-product/src/worktreeOwnershipPlanner.js",
+      "runtimeImportOrCallSite": [],
+      "routeOrSurface": [],
+      "authoritativeExecutionEffect": "none (unwired pure module)",
+      "status": [
+        "implemented",
+        "unit-tested",
+        "not-integrated-runtime"
+      ]
+    },
+    {
+      "module": "budgetForecast",
+      "source": "packages/shall-product/src/budgetForecast.js",
+      "runtimeImportOrCallSite": [
+        "apps/local-runtime/src/budgetForecastApi.js:1060 report = forecastBudget({"
+      ],
+      "routeOrSurface": [
+        "GET /api/v1/v7/budget/forecast (budgetForecastApi.js:52,1269; registered app.js:14217; owner + project cost authz)"
+      ],
+      "authoritativeExecutionEffect": "read-only/advisory owner API or evidence store",
+      "status": [
+        "implemented",
+        "unit-tested",
+        "integrated-runtime-readonly-api",
+        "advisory"
+      ]
+    },
+    {
+      "module": "tokenAccounting",
+      "source": "packages/shall-product/src/tokenAccounting.js",
+      "runtimeImportOrCallSite": [
+        "apps/local-runtime/src/tokenAccountingApi.js:364 aggregateTokenUsage(normalized, ...)"
+      ],
+      "routeOrSurface": [
+        "GET /api/v1/outcome-economics/token-accounting (tokenAccountingApi.js:27,424; registered app.js:14217; owner + project cost authz)"
+      ],
+      "authoritativeExecutionEffect": "read-only/advisory owner API or evidence store",
+      "status": [
+        "implemented",
+        "unit-tested",
+        "integrated-runtime-readonly-api",
+        "advisory-reporting-only"
+      ]
+    },
+    {
+      "module": "storageInventoryScanner",
+      "source": "apps/local-runtime/src/storageInventoryScanner.js",
+      "runtimeImportOrCallSite": [
+        "apps/local-runtime/src/storageAdmissionApi.js:648 (called from GET /api/v1/v7/storage/admission handler when no trusted inventory is supplied; 15s cache)"
+      ],
+      "routeOrSurface": [
+        "(no own route; feeds GET /api/v1/v7/storage/admission)"
+      ],
+      "authoritativeExecutionEffect": "read-only/advisory owner API or evidence store",
+      "status": [
+        "implemented",
+        "unit-tested-evidence",
+        "integrated-runtime-readonly-api"
+      ]
+    },
+    {
+      "module": "storageAdmissionApi",
+      "source": "apps/local-runtime/src/storageAdmissionApi.js",
+      "runtimeImportOrCallSite": [
+        "apps/local-runtime/src/app.js:7094 registerStorageAdmissionRoute(app, {...})",
+        "apps/local-runtime/src/storageAdmissionApi.js:273 evaluateAdmission(...) inside preview builder only"
+      ],
+      "routeOrSurface": [
+        "GET /api/v1/v7/storage/admission (storageAdmissionApi.js:69-70,782; owner-only; central auth gate + handler recheck)"
+      ],
+      "authoritativeExecutionEffect": "read-only/advisory owner API or evidence store",
+      "status": [
+        "implemented",
+        "unit-tested-evidence",
+        "integrated-runtime-readonly-api",
+        "NOT-enforcement"
+      ]
+    },
+    {
+      "module": "helpReviewApi",
+      "source": "apps/local-runtime/src/helpReviewApi.js",
+      "runtimeImportOrCallSite": [
+        "apps/local-runtime/src/app.js:2446 registerHelpReviewRoutes(app, {...})"
+      ],
+      "routeOrSurface": [
+        "GET /api/v1/v7/help/review (helpReviewApi.js:622)",
+        "POST /api/v1/v7/help/review/decisions (659)",
+        "POST /api/v1/v7/help/review/comments (697)"
+      ],
+      "authoritativeExecutionEffect": "read-only/advisory owner API or evidence store",
+      "status": [
+        "implemented",
+        "unit-tested-evidence",
+        "integrated-runtime-evidence-api"
+      ]
+    },
+    {
+      "module": "help-review-promote",
+      "source": "scripts/help-review-promote.mjs",
+      "runtimeImportOrCallSite": [],
+      "routeOrSurface": [
+        "(CLI only; dry-run default, --confirm writes)"
+      ],
+      "authoritativeExecutionEffect": "read-only/advisory owner API or evidence store",
+      "status": [
+        "implemented",
+        "tooling-only-manual-cli",
+        "not-integrated-runtime"
+      ]
+    },
+    {
+      "module": "mergeTrainMissionView",
+      "source": "packages/shall-product/src/mergeTrainMissionView.js",
+      "runtimeImportOrCallSite": [
+        "apps/local-runtime/src/lifecycleIntegration.js:2074 const view = buildMergeTrainMissionView(mergeTrainMissionViewBranch(doc, status), options) -> returned from mergeTrainMissionView at 2062-2076",
+        "apps/local-runtime/src/mergeTrainProviderRoutes.js:132 integration.mergeTrainMissionView({ actor })"
+      ],
+      "routeOrSurface": [
+        "GET /api/v1/v7/local-ci/merge-train/mission-view (mergeTrainProviderRoutes.js:123-134; registered app.js:8572; owner-only, no-store, no query params)"
+      ],
+      "authoritativeExecutionEffect": "read-only/advisory owner API or evidence store",
+      "status": [
+        "implemented",
+        "unit-tested",
+        "integrated-runtime-readonly-api",
+        "ui-advisory"
+      ]
+    },
+    {
+      "module": "globalSwarmAdmission",
+      "source": "packages/shall-product/src/globalSwarmAdmission.js",
+      "runtimeImportOrCallSite": [
+        "apps/local-runtime/src/app.js:1075-1082 resolveGlobalSwarmAdmissionMode + createGlobalSwarmAdmissionRuntime",
+        "apps/local-runtime/src/app.js:5274-5290 v7SwarmAdmissionGate = createPromptSwarmAdmissionGate(...) when governed; deferRetry writes prompt_runs.scheduled_for",
+        "apps/local-runtime/src/app.js:5354 injected as swarmAdmission into createGoalPromptWorker",
+        "apps/local-runtime/src/goalPromptWorker.js:264-346 acquire(renew timer, crash-reclaim) before innerWorker; 304-325 denial defers without calling innerWorker; release at 568 in finally"
+      ],
+      "routeOrSurface": [
+        "GET /api/v1/v7/swarm/admission/status (globalSwarmAdmissionRuntime.js:52-55,524; registered app.js:8581-8585)",
+        "POST /api/v1/v7/swarm/admission/leases/:leaseId/revoke (globalSwarmAdmissionRuntime.js:54,542; owner-only)"
+      ],
+      "authoritativeExecutionEffect": "AUTHORITATIVE admission gate on scheduler prompt dispatch",
+      "status": [
+        "implemented",
+        "unit-tested",
+        "integrated-runtime-AUTHORITATIVE",
+        "operational-default-governed"
+      ]
+    }
+  ]
+}

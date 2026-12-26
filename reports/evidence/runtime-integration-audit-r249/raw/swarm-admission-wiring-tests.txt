@@ -1,0 +1,71 @@
+node:internal/modules/package_json_reader:301
+  throw new ERR_MODULE_NOT_FOUND(packageName, fileURLToPath(base), null);
+        ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find package '@shall/shall-marketplace' imported from /Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-868-runtime-integration-audit/apps/local-runtime/src/marketplaceRoutes.js
+    at Object.getPackageJSONURL (node:internal/modules/package_json_reader:301:9)
+    at packageResolve (node:internal/modules/esm/resolve:764:81)
+    at moduleResolve (node:internal/modules/esm/resolve:855:18)
+    at defaultResolve (node:internal/modules/esm/resolve:988:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:697:20)
+    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:714:38)
+    at ModuleLoader.resolveSync (node:internal/modules/esm/loader:746:52)
+    at #resolve (node:internal/modules/esm/loader:679:17)
+    at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:599:35)
+    at ModuleJob.syncLink (node:internal/modules/esm/module_job:162:33) {
+  code: 'ERR_MODULE_NOT_FOUND'
+}
+
+Node.js v24.15.0
+✖ apps/local-runtime/test/w794-global-swarm-admission-app.test.js (76.198375ms)
+✔ W794 request identity: server-owned prompt id / work item / device only — prompt priority, role, requested_role, metadata and parent_prompt_id are ignored (0.831542ms)
+✔ W794 worker: 7 internal leases admitted; 8th is deferred retryable with no innerWorker call; a release admits the next; all leases release on completion (19.699042ms)
+✔ W794 worker: an explicitly acquired Lead lease takes the reserved seat (total 8); the next internal worker is denied capacity and admitted after a slot frees (12.05175ms)
+✔ W794 lead-first: a pre-acquired Lead lease still leaves all 7 normal seats for internal workers (total 8) (9.122333ms)
+✔ W794 worker: a long-running innerWorker keeps its lease alive via periodic fenced renewal past the TTL, then releases it (565.620916ms)
+✔ W794 worker: an owner revoke stops renewal; the stale holder cannot renew or release and the outcome is not masked (49.988583ms)
+✔ W794 worker: a thrown innerWorker still releases the fenced lease and rethrows; the next attempt is admitted (8.032375ms)
+✔ W794 expiry/crash reclaim: after TTL an abandoned lease expires; a retry with a fresh token is admitted and the old token is refused (4.699042ms)
+✔ W794 nested child helper: carries the parent lease id, is counted toward the cap and depth, and is refused at max-depth / capacity (5.502708ms)
+✔ W794 withNestedSwarmChildLease runs with a fenced child lease and releases it on success and throw (5.82475ms)
+✔ W794 gates run before admission: pause/stop blockers, watchdog escalation and a policy claim deny never acquire a lease (3.054666ms)
+✔ W794 a capacity denial releases the existing spending/policy reservation without starting innerWorker (3.09475ms)
+✔ W794 source audit: ONE scheduler seam; every wrapper delegates through goalAwarePromptWorker; sanitize strips tokens (2.532ms)
+node:internal/modules/package_json_reader:301
+  throw new ERR_MODULE_NOT_FOUND(packageName, fileURLToPath(base), null);
+        ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find package '@shall/shall-marketplace' imported from /Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-868-runtime-integration-audit/apps/local-runtime/src/marketplaceRoutes.js
+    at Object.getPackageJSONURL (node:internal/modules/package_json_reader:301:9)
+    at packageResolve (node:internal/modules/esm/resolve:764:81)
+    at moduleResolve (node:internal/modules/esm/resolve:855:18)
+    at defaultResolve (node:internal/modules/esm/resolve:988:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:697:20)
+    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:714:38)
+    at ModuleLoader.resolveSync (node:internal/modules/esm/loader:746:52)
+    at #resolve (node:internal/modules/esm/loader:679:17)
+    at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:599:35)
+    at ModuleJob.syncLink (node:internal/modules/esm/module_job:162:33) {
+  code: 'ERR_MODULE_NOT_FOUND'
+}
+
+Node.js v24.15.0
+✖ apps/local-runtime/test/w799-admission-crash-recovery.test.js (74.193459ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 13
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 730.13275
+
+✖ failing tests:
+
+test at apps/local-runtime/test/w794-global-swarm-admission-app.test.js:1:1
+✖ apps/local-runtime/test/w794-global-swarm-admission-app.test.js (76.198375ms)
+  'test failed'
+
+test at apps/local-runtime/test/w799-admission-crash-recovery.test.js:1:1
+✖ apps/local-runtime/test/w799-admission-crash-recovery.test.js (74.193459ms)
+  'test failed'
