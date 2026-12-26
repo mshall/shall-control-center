@@ -1,0 +1,11 @@
+﹣ W850 live real default route: real statfs snapshot/pressure, deep-equal owner probe, UI vs view, dry-run, Refresh click+Enter, >16s idle, AR/RTL, mobile 390, owner gates (0.277417ms) # opt-in live W850 storage admission UI real-default-route E2E: set SHALL_W850_STORAGE_ADMISSION_UI_LIVE_REAL_E2E=1
+﹣ W850 negative control: a server-level 404 on the default storage admission route is section-local; Refresh recovers against the real route (0.044667ms) # opt-in live W850 storage admission UI real-default-route E2E: set SHALL_W850_STORAGE_ADMISSION_UI_LIVE_REAL_E2E=1
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 2
+ℹ todo 0
+ℹ duration_ms 40.220666
+EXIT_CODE=0

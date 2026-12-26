@@ -8,7 +8,8 @@
 // It never deletes, never builds/applies a plan and never mints an approval
 // token. When no trusted inventory is supplied it may perform a bounded,
 // read-only on-demand scan of the policy's own configured category roots (see
-// storageInventoryScanner.js): lstat/readdir only, no symlink following, no
+// storageInventoryScanner.js): metadata only (lstat/readdir plus, when
+// available, a no-follow directory identity anchor), no symlink following, no
 // file content reads, no writes.
 //
 // Hard boundaries
@@ -69,6 +70,10 @@ export const STORAGE_ADMISSION_PATH = '/api/v1/v7/storage/admission';
 export const STORAGE_ADMISSION_METHOD = 'GET';
 export const STORAGE_ADMISSION_MAX_PREVIEW_BYTES = Number.MAX_SAFE_INTEGER;
 export const STORAGE_ADMISSION_INVENTORY_SOURCES = Object.freeze(['scanner', 'supplied', 'none']);
+// W861: emitted projection fields are exact safe integers or null. When an
+// integer sum falls outside the IEEE-754 exact-integer range the field is
+// null and this reason is added (allowed/blocked are unchanged).
+export const STORAGE_ADMISSION_UNSAFE_PROJECTION_REASON = 'projection-unsafe-integer';
 
 // The storage manager CLI default policy path relative to this module. It is
 // resolved at import time from the module location (never from request data).
@@ -113,9 +118,10 @@ export const STORAGE_ADMISSION_NOTES = Object.freeze([
 export const STORAGE_ADMISSION_LIMITATIONS = Object.freeze([
   'Snapshot numbers are a point-in-time fs.statfs read of the runtime data volume and move between requests.',
   'Per-category usage is measured from a trusted server-side inventory or, when none is supplied, a bounded read-only on-demand scan of policy-derived roots. Unmeasured categories report usedBytes null and admission previews fail closed with category-usage-unmeasured.',
-  'The bounded scanner uses lstat/readdir only, never follows symlinks and never reads file content. It enforces per-category/total entry caps, a depth cap and a time budget; a category that does not complete within those bounds stays unmeasured. Counts are logical regular-file sizes (hard links and overlapping category roots are not de-duplicated).',
+  'The bounded scanner uses metadata reads only, never follows symlinks and never reads file content. Directory identity is re-verified around readdir/lstat; a swap makes the category unmeasured. It enforces per-category/total entry caps, a depth cap and a monotonic time budget; a category that does not complete within those bounds stays unmeasured. Counts are logical regular-file sizes (hard links and overlapping category roots are not de-duplicated).',
   'The scanner result is cached in process memory for a short TTL (15s by default); repeated GETs within that window reuse the same captured measurement. Nothing is persisted or written.',
   'The admission preview is a dry-run evaluation of the storage budget policy. It reserves nothing, performs no write and does not apply or approve any plan.',
+  'Preview projections use exact integer arithmetic: a projected value outside the safe-integer range is reported as null with reason projection-unsafe-integer (allowed/blocked are unchanged).',
   'Thresholds, caps and reservations are policy values, not measured facts; the bundled policy is a proposal for owner review.',
   'Request data can select only an existing category id and byte count. It cannot select a device, policy, filesystem path, root, clock or actor.',
   'The separate storage manager CLI remains the only guarded apply path; no cleanup, eviction or download action exists here.',
@@ -127,6 +133,35 @@ const isNonEmptyString = (value) => typeof value === 'string' && value.length > 
 const isFiniteNumber = (value) => typeof value === 'number' && Number.isFinite(value);
 const round = (value, digits = 6) =>
   (isFiniteNumber(value) ? Math.round(value * 10 ** digits) / 10 ** digits : value);
+
+const MAX_SAFE_BIGINT = BigInt(Number.MAX_SAFE_INTEGER);
+const MIN_SAFE_BIGINT = -MAX_SAFE_BIGINT;
+
+/**
+ * Exact integer arithmetic for the preview fields. With all-safe-integer
+ * operands the sum is computed in BigInt and emitted only when it is a safe
+ * integer; otherwise `{ value: null, unsafe: true }`. Non-integer inputs keep
+ * the original Number arithmetic (finite, non-exact-integer values pass
+ * through as before; an unsafe integer result is nulled).
+ */
+function exactProjection(terms) {
+  let allSafeIntegers = true;
+  for (const term of terms) {
+    if (!Number.isSafeInteger(term)) { allSafeIntegers = false; break; }
+  }
+  if (allSafeIntegers) {
+    let sum = 0n;
+    for (const term of terms) sum += BigInt(term);
+    if (sum > MAX_SAFE_BIGINT || sum < MIN_SAFE_BIGINT) return { value: null, unsafe: true };
+    return { value: Number(sum), unsafe: false };
+  }
+  let sum = 0;
+  for (const term of terms) sum += term;
+  if (!Number.isFinite(sum) || (Number.isInteger(sum) && !Number.isSafeInteger(sum))) {
+    return { value: null, unsafe: true };
+  }
+  return { value: sum, unsafe: false };
+}
 
 function errorOutcome(status, code, extraHeaders = null) {
   return {
@@ -246,10 +281,29 @@ function buildAdmissionPreview({ device, snapshot, pressureLevel, quotas, catego
     ? [...evaluation.reasons]
     : ['category-usage-unmeasured', ...evaluation.reasons];
   const allowed = evaluation.allowed === true;
-  const projectedFreeBytes = snapshot.freeBytes - bytes;
-  const projectedDeviceUsedBytes = snapshot.usedBytes + bytes;
-  const projectedCategoryBytes = measured ? evaluation.projectedCategoryBytes : null;
+  // Compute every projection from the raw operands with exact integer
+  // arithmetic so a MAX_SAFE_INTEGER request cannot silently round.
+  const projectedFree = exactProjection([snapshot.freeBytes, -bytes]);
+  const projectedDeviceUsed = exactProjection([snapshot.usedBytes, bytes]);
+  const projectedCategory = measured
+    ? exactProjection([quotaCategory.usedBytes, bytes])
+    : null;
+  const freeAboveMinFloor = exactProjection([snapshot.freeBytes, -bytes, -device.minFreeBytes]);
+  const deviceBudgetHeadroom = exactProjection([device.budgetBytes, -snapshot.usedBytes, -bytes]);
   const capBytes = quotaCategory.capBytes;
+  const categoryCapHeadroom = measured && isFiniteNumber(capBytes)
+    ? exactProjection([capBytes, -quotaCategory.usedBytes, -bytes])
+    : null;
+  const projectionUnsafe = projectedFree.unsafe
+    || projectedDeviceUsed.unsafe
+    || (projectedCategory !== null && projectedCategory.unsafe)
+    || freeAboveMinFloor.unsafe
+    || deviceBudgetHeadroom.unsafe
+    || (categoryCapHeadroom !== null && categoryCapHeadroom.unsafe);
+  if (projectionUnsafe) reasons.push(STORAGE_ADMISSION_UNSAFE_PROJECTION_REASON);
+  const projectedFreeBytes = projectedFree.value;
+  const projectedDeviceUsedBytes = projectedDeviceUsed.value;
+  const projectedCategoryBytes = projectedCategory === null ? null : projectedCategory.value;
 
   return {
     dryRun: true,
@@ -272,11 +326,9 @@ function buildAdmissionPreview({ device, snapshot, pressureLevel, quotas, catego
     headroom: {
       freeBytesAfterRequest: projectedFreeBytes,
       minFreeFloorBytes: device.minFreeBytes,
-      freeBytesAboveMinFreeFloor: projectedFreeBytes - device.minFreeBytes,
-      categoryCapHeadroomBytes: measured && isFiniteNumber(capBytes)
-        ? capBytes - projectedCategoryBytes
-        : null,
-      deviceBudgetHeadroomBytes: device.budgetBytes - projectedDeviceUsedBytes,
+      freeBytesAboveMinFreeFloor: freeAboveMinFloor.value,
+      categoryCapHeadroomBytes: categoryCapHeadroom === null ? null : categoryCapHeadroom.value,
+      deviceBudgetHeadroomBytes: deviceBudgetHeadroom.value,
     },
   };
 }
@@ -597,7 +649,9 @@ export function createStorageAdmissionHandler(deps = {}) {
                 policy: rawPolicy,
                 deviceId: selectedDeviceId,
                 now: () => nowMs,
-                clock: typeof scanConfig.clock === 'function' ? scanConfig.clock : () => Date.now(),
+                // null -> the scanner's monotonic process-clock default; a
+                // server-injected clock is passed through for determinism.
+                clock: typeof scanConfig.clock === 'function' ? scanConfig.clock : null,
                 home: scanConfig.home ?? null,
                 tmpdir: scanConfig.tmpdir ?? null,
                 fs: scanConfig.fs ?? fs,
