@@ -3,20 +3,20 @@
   "kind": "v10-r01-real-source-manifest",
   "title": "V10 R01 real checkout source-to-build manifest evidence",
   "task": "SW-404/R01",
-  "generatedAt": "2026-12-26T04:10:00.000Z",
+  "generatedAt": "2026-12-26T04:20:51.000Z",
   "evidenceLabel": "BUILT · REAL_CHECKOUT_HASHED · BLOCKED — not release-ready",
   "manifest": {
     "schema": "shall.sourceToBuildManifest.v1",
     "version": 1,
     "candidate": {
-      "id": "v10-r01-source-checkout-1bfcaaa5d8f9",
+      "id": "v10-r01-source-checkout-91d2b9c1cbd6",
       "version": "0.1.0",
-      "build": "1bfcaaa5d8f9"
+      "build": "91d2b9c1cbd6"
     },
     "repo": {
-      "commit": "1bfcaaa5d8f964ce57e527ec697c7c8fb331b57e",
-      "tree": "61d16a7def0d821cbb5d21d79450b8e50623c942",
-      "branch": "swarm/current-validation-pins-ux",
+      "commit": "91d2b9c1cbd689b6970ef5d8b932f11d16e806d8",
+      "tree": "203f4e1855e287fa5959a963aae5e859fc06244b",
+      "branch": "local-first/2026-12-24-steer",
       "channel": "stable"
     },
     "channelPlacement": null,
@@ -24,7 +24,7 @@
       "instructions": [
         {
           "step": "checkout",
-          "command": "git checkout 1bfcaaa5d8f964ce57e527ec697c7c8fb331b57e"
+          "command": "git checkout 91d2b9c1cbd689b6970ef5d8b932f11d16e806d8"
         },
         {
           "step": "install",
@@ -573,7 +573,7 @@
     },
     "source": {
       "fileCount": 2490,
-      "totalBytes": 80278623,
+      "totalBytes": 80285000,
       "files": [
         {
           "path": ".github/ci-budget.json",
@@ -657,8 +657,8 @@
         },
         {
           "path": "README.md",
-          "size": 17710,
-          "sha256": "22ead9db406ea47d6d0acb302f8431f2e4e8aba15293a003ce9342d68d597403"
+          "size": 17594,
+          "sha256": "881f526fc0e6eea3e47ab236cb8773ca29165db5f13a16934289cdff5b95b84a"
         },
         {
           "path": "SECURITY.md",
@@ -5582,8 +5582,8 @@
         },
         {
           "path": "docs/implementation/CURRENT_CHECKPOINT.md",
-          "size": 597397,
-          "sha256": "0ac904bca7e9aaeab7762821879b17144e756be0ea85e407bd972a242efd1500"
+          "size": 602701,
+          "sha256": "3c8eb23afa3fa5ef0029787be2f2955d81fb7d6a0c22b9bf92cd54690f5ad683"
         },
         {
           "path": "docs/implementation/D01_W581_F2_F4_ENGINEERING_CLOSURE_2026-12-25.md",
@@ -5622,8 +5622,8 @@
         },
         {
           "path": "docs/implementation/FOUNDER_DECISIONS_2026-12-25.md",
-          "size": 28890,
-          "sha256": "9db8cf90ebb24051255efce578215f2674ba723f758b8168afe5e67361f12d03"
+          "size": 30079,
+          "sha256": "41088d77a275bdbc68ea990dca356d809f7fd377f7cbb5b4aea3e10885337dfa"
         },
         {
           "path": "docs/implementation/HIGH_FINDINGS_REMEDIATION_LEDGER.md",
@@ -13079,7 +13079,7 @@
         "evidence": null
       }
     ],
-    "assembledAt": "2026-12-26T04:10:00.000Z",
+    "assembledAt": "2026-12-26T04:20:51.000Z",
     "releaseGate": {
       "status": "blocked",
       "blocks": [
@@ -13141,14 +13141,14 @@
         }
       ]
     },
-    "digest": "sha256:16beee647309fa609347bfaa0b5a29c95bdf7e64bbb0f1c09e996af786602865"
+    "digest": "sha256:c4ace25d5fe1f35429afe4956898872d8fd70ea243ece7e522c7c7a924918c1e"
   },
   "validation": {
     "schema": "shall.sourceToBuildManifest.validation.v1",
     "version": 1,
     "manifestSchema": "shall.sourceToBuildManifest.v1",
-    "manifestDigest": "sha256:16beee647309fa609347bfaa0b5a29c95bdf7e64bbb0f1c09e996af786602865",
-    "recomputedDigest": "sha256:16beee647309fa609347bfaa0b5a29c95bdf7e64bbb0f1c09e996af786602865",
+    "manifestDigest": "sha256:c4ace25d5fe1f35429afe4956898872d8fd70ea243ece7e522c7c7a924918c1e",
+    "recomputedDigest": "sha256:c4ace25d5fe1f35429afe4956898872d8fd70ea243ece7e522c7c7a924918c1e",
     "digestValid": true,
     "valid": false,
     "gateStatus": "blocked",
@@ -13278,8 +13278,8 @@
   },
   "summary": {
     "manifestSchema": "shall.sourceToBuildManifest.v1",
-    "manifestDigest": "sha256:16beee647309fa609347bfaa0b5a29c95bdf7e64bbb0f1c09e996af786602865",
-    "recomputedDigest": "sha256:16beee647309fa609347bfaa0b5a29c95bdf7e64bbb0f1c09e996af786602865",
+    "manifestDigest": "sha256:c4ace25d5fe1f35429afe4956898872d8fd70ea243ece7e522c7c7a924918c1e",
+    "recomputedDigest": "sha256:c4ace25d5fe1f35429afe4956898872d8fd70ea243ece7e522c7c7a924918c1e",
     "digestValid": true,
     "valid": false,
     "gateStatus": "blocked",
@@ -13319,7 +13319,7 @@
       "dotGit": 0
     },
     "includedFileCount": 2490,
-    "includedTotalBytes": 80278623,
+    "includedTotalBytes": 80285000,
     "skippedNonRegular": [
       {
         "path": "vendor/cezar",
