@@ -2083,7 +2083,7 @@ function collectSourceFiles(dir) {
   return out;
 }
 
-test('W650/W652/W678VanthorWave2 static contract + current pin: strict 8-key allowlist, scanner reuse, five-core gate, SELECT-only, no request fields, no producer; v3-client 33954/3061370/0c1c2b89…', () => {
+test('W650/W652/W678VanthorWave2 static contract + current pin: strict 8-key allowlist, scanner reuse, five-core gate, SELECT-only, no request fields, no producer; v3-client 33954/3130037/0c1c2b89…', () => {
   assert.deepEqual([...V7_QUALIFICATION_PERMISSION_REHEARSAL_INPUT_KEYS], [
     'schema', 'version', 'plan', 'observations', 'negativeControls', 'liveTests', 'liveAuthorizations', 'digest',
   ]);
@@ -2175,9 +2175,9 @@ test('W650/W652/W678VanthorWave2 static contract + current pin: strict 8-key all
   const v3Buffer = readFileSync(join(HERE, '../src/v3-client.js'));
   const v3Sha = createHash('sha256').update(v3Buffer).digest('hex');
   const v3 = v3Buffer.toString('utf8');
-  assert.equal(v3Sha, '813fe132abb0f2cfbd6452a7077c51cd6c3f070a01bfa6158f28fb8fde47770e');
-  assert.equal(v3Buffer.length, 3061370);
-  assert.equal((v3.match(/\n/g) ?? []).length, 36574);
+  assert.equal(v3Sha, '5753e06f035d044ba233fb5057950ab705398dd7f9672a2d7ca9e5cf149a9a24');
+  assert.equal(v3Buffer.length, 3130037);
+  assert.equal((v3.match(/\n/g) ?? []).length, 37728);
   assert.ok(v3.includes("const V7_QE_WIRED_CORE_IDS = ['evidenceGate', 'ownerReadinessReport', 'verificationDossier', 'permissionRehearsal', 'faultLab'];"));
   assert.ok(v3.includes('permissionRehearsal over the persisted v7.qualification.permissionRehearsal.v1 bundle'));
   assert.ok(v3.includes('faultLab over the persisted v7.qualification.faultLab.v1 bundle'));
@@ -2533,18 +2533,34 @@ test('W650/W652/W678VanthorWave2 static contract + current pin: strict 8-key all
   assert.equal(round239.baseCommit, 'd52bef2f93417cdc5e5518a50b6ab6dbd1641187');
   assert.deepEqual(round239.changedPins, ['v3ClientSha256']);
   assert.equal(round239.v3Client.beforeSha256, round237.v3Client.afterSha256);
-  assert.equal(round239.v3Client.afterSha256, v3Sha);
-  assert.equal(round239.v3Client.afterSha256, pin.pinnedInputs.v3ClientSha256);
   assert.equal(round239.v3Client.afterSha256, '813fe132abb0f2cfbd6452a7077c51cd6c3f070a01bfa6158f28fb8fde47770e');
   assert.equal(round239.v3Client.beforeBytes, round237.v3Client.bytes);
   assert.equal(round239.v3Client.bytes, 3061370);
-  assert.equal(round239.v3Client.bytes, v3Buffer.length);
   assert.equal(round239.v3Client.lines, 36574);
-  assert.equal(round239.v3Client.lines, (v3.match(/\n/g) ?? []).length);
   assert.equal(round239.helpContentEdited, false);
   assert.equal(round239.noUiHookChanges, false);
   assert.equal(round239.h08InventoryUnchanged, true);
   assert.equal(round239.noGoClaimed, true);
+  // Round 241 w841 Help review UI: v3-client moved again; round239 stays
+  // historical and this block is the current pin.
+  const round241 = pin.pinRefreshW678Round241;
+  assert.equal(round241.by, 'w678-current-pins-round-241');
+  assert.equal(round241.task, 'CURRENT-PINS-UX');
+  assert.equal(round241.baseCommit, '0e340dc4270b6deb7f322a67fda81b5816551d4f');
+  assert.deepEqual(round241.changedPins, ['v3ClientSha256']);
+  assert.equal(round241.v3Client.beforeSha256, round239.v3Client.afterSha256);
+  assert.equal(round241.v3Client.afterSha256, v3Sha);
+  assert.equal(round241.v3Client.afterSha256, pin.pinnedInputs.v3ClientSha256);
+  assert.equal(round241.v3Client.afterSha256, '5753e06f035d044ba233fb5057950ab705398dd7f9672a2d7ca9e5cf149a9a24');
+  assert.equal(round241.v3Client.beforeBytes, round239.v3Client.bytes);
+  assert.equal(round241.v3Client.bytes, 3130037);
+  assert.equal(round241.v3Client.bytes, v3Buffer.length);
+  assert.equal(round241.v3Client.lines, 37728);
+  assert.equal(round241.v3Client.lines, (v3.match(/\n/g) ?? []).length);
+  assert.equal(round241.helpContentEdited, false);
+  assert.equal(round241.noUiHookChanges, false);
+  assert.equal(round241.h08InventoryUnchanged, true);
+  assert.equal(round241.noGoClaimed, true);
   assert.equal(w678Wave2.v3Client.beforeLines, 33954);
   assert.equal(w678Wave2.v3Client.lines, 33954);
   assert.equal(w678Wave2.v3Client.lines, 33954);

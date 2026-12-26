@@ -1,0 +1,40 @@
+{
+  "task": "W841 WIRE-HELP-REVIEW-UI P0",
+  "branch": "swarm/wire-help-review-ui",
+  "head": "f4a9d120fa88f0dd064628bcae756ddde7949f94",
+  "base": "f4a9d120fa88f0dd064628bcae756ddde7949f94",
+  "asOf": "2026-12-26",
+  "note": "for w678 pin refresh: v3-client.js + v3-style.css moved; app.js/Help source/review store unchanged",
+  "changed": [
+    {
+      "path": "apps/local-runtime/src/v3-client.js",
+      "lines": 37728,
+      "bytes": 3130037,
+      "sha256": "5753e06f035d044ba233fb5057950ab705398dd7f9672a2d7ca9e5cf149a9a24"
+    },
+    {
+      "path": "apps/local-runtime/src/v3-style.css",
+      "lines": 2630,
+      "bytes": 215442,
+      "sha256": "6ee5c03e62096d98b1a1448bed3c2e22a3cd734e2fe864e55ccdf8f1455e38ff"
+    }
+  ],
+  "unchanged": {
+    "apps/local-runtime/src/app.js": "ba990710edc82766076752ace4e51b125f5f04a23ef5e228ec13b72c0056129b",
+    "docs/help/shall-help.v1.json": {
+      "sha256": "0258c2a914bdf58a02e901e68b3069e568ca211ffe961d13bb095198418cff7f",
+      "bytes": 624421
+    },
+    "docs/help/review/help-review-state.v1.json": {
+      "sha256": "ce055f515e72c442e2c53984bc2cc1454aeba5a56dd668f29be23040adee2beb",
+      "bytes": 7728
+    }
+  },
+  "previous": {
+    "v3Client": {
+      "lines": 36574,
+      "bytes": 3061370,
+      "sha256": "5c9922dd..."
+    }
+  }
+}

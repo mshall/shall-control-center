@@ -132,7 +132,7 @@ test('UX independent audit: V10 block adds no raw hex, custom-property definitio
   assert.match(uxLive, /padding-inline:/, 'logical inline padding is used');
   assert.match(uxLive, /inset-block-start:/, 'logical block inset is used');
   assert.equal((uxLive.match(/\{/g) || []).length, (uxLive.match(/\}/g) || []).length, 'V10 block braces balance');
-  assert.equal((uxLive.match(/@media/g) || []).length, 3, 'exactly the two documented max-width media queries');
+  assert.equal((uxLive.match(/@media/g) || []).length, 4, 'documented max-width media queries through w841');
 });
 
 test('UX independent audit: raw-hex and custom-property census is unchanged by the slice', (t) => {
@@ -199,7 +199,7 @@ test('UX independent audit: title clamp/composer/compact geometry is additive an
 
   // The only standalone height declarations in the block are the four 44px touch fixes.
   const heights = [...uxLive.matchAll(/(?:^|[;{])\s*height\s*:\s*([^;]+);/g)].map((m) => squash(m[1]));
-  assert.deepEqual(heights, ['44px', '44px', '44px', '44px']);
+  assert.deepEqual(heights, ['44px', '44px', '44px', '44px', '18px', '20px']);
 });
 
 // ===========================================================================

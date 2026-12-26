@@ -1,0 +1,193 @@
+{
+  "schema": "w819.distributed-ci.run-summary.v1",
+  "status": "completed",
+  "generatedAt": "2026-12-26T05:01:08.120Z",
+  "jobId": "w843-distributed-ci-f4a9d120-r241",
+  "taskId": "DISTRIBUTED-CI-RUNNER",
+  "treeId": "tree-5b69afa374319480",
+  "commitSha": "f4a9d120fa88f0dd064628bcae756ddde7949f94",
+  "treeHash": "9cb54f501bac1c0d00134339cacd782abc7635f6",
+  "baseSha": "b73b56384cf3c8003d768f23c3655aaa376b384c",
+  "parents": [
+    "b73b56384cf3c8003d768f23c3655aaa376b384c",
+    "c2a076e9d99ff5839b93a4131125504834ae3f23"
+  ],
+  "branch": "swarm/device-b-distributed-ci-r241",
+  "sourceRoot": "/Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-843-device-b-ci-latest",
+  "jobIdShort": "f4a9d120fa88",
+  "suiteId": "distributed-ci-expanded-pure-suite-r241",
+  "suiteName": "device-b-expanded-pure-suite-r241",
+  "suiteSpecSha256": "sha256:466098caec2f7f814e52f49ba1831ceabb541a74a06a41c7f499106aab243a4f",
+  "files": [
+    "packages/shall-product/test/worktreeOwnershipPlanner.test.js",
+    "packages/shall-product/test/mergeTrainMissionView.test.js",
+    "packages/shall-product/test/contextCompressionPlanner.test.js",
+    "packages/shall-product/test/ciCachePolicy.test.js",
+    "packages/shall-product/test/changeImpactPlanner.test.js",
+    "packages/shall-product/test/ciWorkloadPlacement.test.js",
+    "packages/shall-product/test/localModelConcurrencyPolicy.test.js",
+    "packages/shall-product/test/budgetForecast.test.js",
+    "packages/shall-product/test/localModelWorkerBroker.test.js"
+  ],
+  "command": [
+    "/usr/local/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "packages/shall-product/test/worktreeOwnershipPlanner.test.js",
+    "packages/shall-product/test/mergeTrainMissionView.test.js",
+    "packages/shall-product/test/contextCompressionPlanner.test.js",
+    "packages/shall-product/test/ciCachePolicy.test.js",
+    "packages/shall-product/test/changeImpactPlanner.test.js",
+    "packages/shall-product/test/ciWorkloadPlacement.test.js",
+    "packages/shall-product/test/localModelConcurrencyPolicy.test.js",
+    "packages/shall-product/test/budgetForecast.test.js",
+    "packages/shall-product/test/localModelWorkerBroker.test.js"
+  ],
+  "placement": {
+    "workloadId": "distributed-ci:distributed-ci-expanded-pure-suite-r241:f4a9d120fa88",
+    "decision": "placed",
+    "deviceId": "device-b-intel",
+    "reasonCode": "placed",
+    "explanation": "Placed on device-b-intel (x86_64, vanthor-dedicated, preferred): all eligibility and capacity checks passed.",
+    "consideredDevices": [
+      {
+        "deviceId": "device-b-intel",
+        "preferred": true,
+        "eligible": true,
+        "blockers": []
+      },
+      {
+        "deviceId": "device-a-m5",
+        "preferred": false,
+        "eligible": false,
+        "blockers": [
+          {
+            "code": "defer_unknown_telemetry",
+            "detail": "thermal state is missing or unrecognised"
+          },
+          {
+            "code": "defer_unknown_telemetry",
+            "detail": "ci.running is missing or not a non-negative integer"
+          },
+          {
+            "code": "defer_unknown_telemetry",
+            "detail": "ci.pending is missing or not a non-negative integer"
+          },
+          {
+            "code": "defer_architecture_mismatch",
+            "detail": "requires x86_64 but device architecture is arm64"
+          },
+          {
+            "code": "defer_kiorly_priority",
+            "detail": "Kiorly keeps priority on this shared host (Kiorly is active; Kiorly is foreground); new Vanthor CI waits and running work is left untouched"
+          },
+          {
+            "code": "defer_ci_capacity",
+            "detail": "no CI slot available on device-a-m5 (capacity 2, running null, pending null, assigned in this plan 0)"
+          }
+        ]
+      }
+    ],
+    "fingerprint": "w819-ci:d5d08ae8a39c0fdd95025e1b2422ba97df800eeefe902d7c469d79908b8b7c27",
+    "estimate": {
+      "cpuSec": 1,
+      "memoryBytes": 150437888,
+      "diskBytes": 279670689
+    }
+  },
+  "dedupeState": {
+    "running": [],
+    "completed": [
+      "w819-ci:5257b8ce22dcac55f68eb5c1f0db1f5bbd2aba3403268c276cbda8656d157d5e",
+      "w819-ci:e492f87fcdf27a65c05970176fd272c8ad41de938e463aa4efc41db194c1e012"
+    ]
+  },
+  "fingerprint": "w819-ci:d5d08ae8a39c0fdd95025e1b2422ba97df800eeefe902d7c469d79908b8b7c27",
+  "sqlite": null,
+  "remote": {
+    "sshHost": "vanthor-intel-worker",
+    "hostname": "Mohameds-MBP",
+    "arch": "x64",
+    "osVersion": "26.5.2",
+    "nodeVersion": "v24.15.0",
+    "gitVersion": "2.50.1",
+    "worktreePath": "/Users/shall/vanthor/work/vanthor-f4a9d120fa88f0dd064628bcae756ddde7949f94",
+    "snapshotRef": "refs/vanthor-ci/f4a9d120fa88f0dd064628bcae756ddde7949f94",
+    "worktreeCreated": true,
+    "worktreeReused": false,
+    "runnerPath": "/Users/shall/vanthor/worker/vanthor-remote-job-runner.mjs",
+    "runnerSha256": "94ede4b287c67b187033a296b3901e85dd5a670c068005647b06b25e3778845f",
+    "runnerSource": "existing-installed-w786-runner",
+    "manifestDigest": "sha256:e39ed502b40e39a640633dd255a6cce60212a36b4c7df1d6f28f439c1006c5ae"
+  },
+  "result": {
+    "status": "completed",
+    "exitCode": 0,
+    "timedOut": false,
+    "failureReasons": [],
+    "startedAt": "2026-12-26T05:01:04.376Z",
+    "finishedAt": "2026-12-26T05:01:04.851Z",
+    "durationMs": 473.806,
+    "summary": {
+      "tests": 603,
+      "suites": 0,
+      "pass": 603,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "durationMs": 360.445377,
+      "passed": true
+    },
+    "logDigests": {
+      "stdoutSha256": "279becc5008299a6ca3dfb5ff2d7e3f0716de6953fd7be6f99a5e4cd42eea960",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "combinedSha256": "f2c3e09819c4cac3be7d70c5e8751c83d32f5cebecf75639bc195432bd7eb727"
+    },
+    "sourceCommitObserved": "f4a9d120fa88f0dd064628bcae756ddde7949f94",
+    "sourceCommitMatches": true,
+    "attempt": 1
+  },
+  "driver": {
+    "starts": 1,
+    "adoptedExisting": false
+  },
+  "evidence": {
+    "path": "evidence-x86_64.json",
+    "digest": "sha256:91a881de186cba4735cafb1e5765bb0088009f3f475d8853ba13a3fc7d2a8f26",
+    "valid": true,
+    "outcomes": {
+      "pass": 3,
+      "fail": 0,
+      "skip": 0
+    },
+    "checks": [
+      {
+        "id": "native-architecture-confirmed",
+        "category": "architecture",
+        "status": "pass",
+        "mandatory": true
+      },
+      {
+        "id": "source-commit-bound",
+        "category": "security",
+        "status": "pass",
+        "mandatory": true
+      },
+      {
+        "id": "distributed-ci-expanded-pure-suite-r241-unit",
+        "category": "test",
+        "status": "pass",
+        "mandatory": true
+      }
+    ],
+    "logDigest": "sha256:f2c3e09819c4cac3be7d70c5e8751c83d32f5cebecf75639bc195432bd7eb727"
+  },
+  "identityNote": "deviceId is the SSH alias vanthor-intel-worker; hostname is the probed machine name.",
+  "limits": [
+    "Only the 9 selected pure test files run; no L4/full suite, no install, no credentials, no cloud.",
+    "No merge-gate policy evaluation: this script produces a commit-bound evidence record, not a merge decision.",
+    "Device A Kiorly state is not observable here and was conservatively treated as busy; Device A thermal/CI telemetry gaps fail closed.",
+    "baseSha is the first parent of the commit; branch is the local worktree branch name."
+  ]
+}

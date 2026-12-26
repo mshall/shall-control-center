@@ -1,0 +1,30 @@
+{
+  "schema": "shall.remote-worker.job-request.v1",
+  "op": "start",
+  "jobId": "w843-distributed-ci-f4a9d120-r241",
+  "commit": "f4a9d120fa88f0dd064628bcae756ddde7949f94",
+  "idempotencyKey": "w843-distributed-ci-f4a9d120-r241-idem-1",
+  "sourceDir": "/Users/shall/vanthor/work/vanthor-f4a9d120fa88f0dd064628bcae756ddde7949f94",
+  "evidenceRoot": "/Users/shall/vanthor/evidence/worker-jobs",
+  "workload": {
+    "kind": "node-test-files",
+    "files": [
+      "packages/shall-product/test/worktreeOwnershipPlanner.test.js",
+      "packages/shall-product/test/mergeTrainMissionView.test.js",
+      "packages/shall-product/test/contextCompressionPlanner.test.js",
+      "packages/shall-product/test/ciCachePolicy.test.js",
+      "packages/shall-product/test/changeImpactPlanner.test.js",
+      "packages/shall-product/test/ciWorkloadPlacement.test.js",
+      "packages/shall-product/test/localModelConcurrencyPolicy.test.js",
+      "packages/shall-product/test/budgetForecast.test.js",
+      "packages/shall-product/test/localModelWorkerBroker.test.js"
+    ],
+    "nodeBin": "/usr/local/bin/node",
+    "timeoutMs": 120000,
+    "name": "distributed-ci-expanded-pure-suite-r241"
+  },
+  "attempt": 1,
+  "suiteId": "distributed-ci-expanded-pure-suite-r241",
+  "treeHash": "9cb54f501bac1c0d00134339cacd782abc7635f6",
+  "fingerprint": "w819-ci:d5d08ae8a39c0fdd95025e1b2422ba97df800eeefe902d7c469d79908b8b7c27"
+}

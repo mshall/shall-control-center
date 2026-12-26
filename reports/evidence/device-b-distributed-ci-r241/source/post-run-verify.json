@@ -1,0 +1,30 @@
+{
+  "worktreePath": "/Users/shall/vanthor/work/vanthor-f4a9d120fa88f0dd064628bcae756ddde7949f94",
+  "head": "f4a9d120fa88f0dd064628bcae756ddde7949f94",
+  "tree": "9cb54f501bac1c0d00134339cacd782abc7635f6",
+  "sourceCommit": "f4a9d120fa88f0dd064628bcae756ddde7949f94",
+  "worktreeStatus": [
+    "?? SOURCE_COMMIT"
+  ],
+  "lsTree": "100644 blob f481f8a1a9f729de79aae68022ae616838915a7f\tpackages/shall-product/test/budgetForecast.test.js\n100644 blob cfc0d5f156e96fe6ea8770c4e44141eff40fdf85\tpackages/shall-product/test/changeImpactPlanner.test.js\n100644 blob 0f923565a180a9fd19c0dc24abda6d09e407b6d3\tpackages/shall-product/test/ciCachePolicy.test.js\n100644 blob 8cdbd7d41584c0f66c1c929a4bd0a242db0e1c15\tpackages/shall-product/test/ciWorkloadPlacement.test.js\n100644 blob 1cee90d37a0549c2b9630b5d6838718b325d34a7\tpackages/shall-product/test/contextCompressionPlanner.test.js\n100644 blob fbd9ae7b3a0d8519f4c3225a834332713adcee73\tpackages/shall-product/test/localModelConcurrencyPolicy.test.js\n100644 blob e0731496626fc0ab56c1e44ebf989882b89c25da\tpackages/shall-product/test/localModelWorkerBroker.test.js\n100644 blob d8485f91117c228e3d2d883498645b5e340067f2\tpackages/shall-product/test/mergeTrainMissionView.test.js\n100644 blob 2054b73865309589a56309f7e8e14bf8d64082f7\tpackages/shall-product/test/worktreeOwnershipPlanner.test.js",
+  "filesSha256": {
+    "packages/shall-product/test/worktreeOwnershipPlanner.test.js": "e2665daa10c19d470c2e408bb2384f25934a6555b0067e0d44518711d92eb8a4",
+    "packages/shall-product/test/mergeTrainMissionView.test.js": "a92f63b50614ffcc70ad45bedd6a05842dfa019149645558617c46925211e489",
+    "packages/shall-product/test/contextCompressionPlanner.test.js": "ec45106aa802110ea0cc61a56a4777f52e9cef7e8aa5df026e7370888db6f855",
+    "packages/shall-product/test/ciCachePolicy.test.js": "25358ce02d685b1023b5ea80fd9096dc60a7ad30ffd19d76b8742bf5d4d62a87",
+    "packages/shall-product/test/changeImpactPlanner.test.js": "cbfe3650092e1d64adef54a8be032a39064ee185d55c2c7ac42f918b7da4bfd1",
+    "packages/shall-product/test/ciWorkloadPlacement.test.js": "a81ba83886b6e21bc6b01b4b9985179f6a67c5dcf12f4e7f07bb4f97aec50f37",
+    "packages/shall-product/test/localModelConcurrencyPolicy.test.js": "16822133370acb54908f8895ea3389f99c09c5f66253a94c8a94c5a9336310f0",
+    "packages/shall-product/test/budgetForecast.test.js": "6ae6bab369a154dbb0f1ed17deecbeecc862e19c9eb07c9247500b82758f59ce",
+    "packages/shall-product/test/localModelWorkerBroker.test.js": "d08336d61ef02cb73093076f6b54950354d48285139f189b9f056953e8a7912b"
+  },
+  "matches": {
+    "head": true,
+    "tree": true,
+    "sourceCommit": true,
+    "worktreeOnlySourceCommit": true,
+    "lsTree": true,
+    "files": true
+  },
+  "ok": true
+}

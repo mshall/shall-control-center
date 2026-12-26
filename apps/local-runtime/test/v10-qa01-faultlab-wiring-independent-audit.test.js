@@ -730,9 +730,9 @@ test('W653 static contract: exact key/schema, sealed catalog counts, scanner reu
 
   // Current v3-client identity + five-core copy (w678 VanthorRebrand pin aaf0c7c0…).
   const actualSha = createHash('sha256').update(CLIENT_BUFFER).digest('hex');
-  assert.equal(actualSha, '813fe132abb0f2cfbd6452a7077c51cd6c3f070a01bfa6158f28fb8fde47770e');
-  assert.equal(CLIENT_BUFFER.length, 3061370);
-  assert.equal((CLIENT_TEXT.match(/\n/g) ?? []).length, 36574);
+  assert.equal(actualSha, '5753e06f035d044ba233fb5057950ab705398dd7f9672a2d7ca9e5cf149a9a24');
+  assert.equal(CLIENT_BUFFER.length, 3130037);
+  assert.equal((CLIENT_TEXT.match(/\n/g) ?? []).length, 37728);
   assert.ok(CLIENT_TEXT.includes("const V7_QE_WIRED_CORE_IDS = ['evidenceGate', 'ownerReadinessReport', 'verificationDossier', 'permissionRehearsal', 'faultLab'];"));
   assert.ok(CLIENT_TEXT.includes('faultLab over the persisted v7.qualification.faultLab.v1 bundle'));
   assert.equal(CLIENT_TEXT.includes('faultLab remains unwired'), false);
@@ -1093,18 +1093,34 @@ test('W653 static contract: exact key/schema, sealed catalog counts, scanner reu
   assert.equal(round239.baseCommit, 'd52bef2f93417cdc5e5518a50b6ab6dbd1641187');
   assert.deepEqual(round239.changedPins, ['v3ClientSha256']);
   assert.equal(round239.v3Client.beforeSha256, round237.v3Client.afterSha256);
-  assert.equal(round239.v3Client.afterSha256, actualSha);
-  assert.equal(round239.v3Client.afterSha256, pin.pinnedInputs.v3ClientSha256);
   assert.equal(round239.v3Client.afterSha256, '813fe132abb0f2cfbd6452a7077c51cd6c3f070a01bfa6158f28fb8fde47770e');
   assert.equal(round239.v3Client.beforeBytes, round237.v3Client.bytes);
   assert.equal(round239.v3Client.bytes, 3061370);
-  assert.equal(round239.v3Client.bytes, CLIENT_BUFFER.length);
   assert.equal(round239.v3Client.lines, 36574);
-  assert.equal(round239.v3Client.lines, (CLIENT_TEXT.match(/\n/g) ?? []).length);
   assert.equal(round239.helpContentEdited, false);
   assert.equal(round239.noUiHookChanges, false);
   assert.equal(round239.h08InventoryUnchanged, true);
   assert.equal(round239.noGoClaimed, true);
+  // Round 241 w841 Help review UI: v3-client moved again; round239 stays
+  // historical and this block is the current pin.
+  const round241 = pin.pinRefreshW678Round241;
+  assert.equal(round241.by, 'w678-current-pins-round-241');
+  assert.equal(round241.task, 'CURRENT-PINS-UX');
+  assert.equal(round241.baseCommit, '0e340dc4270b6deb7f322a67fda81b5816551d4f');
+  assert.deepEqual(round241.changedPins, ['v3ClientSha256']);
+  assert.equal(round241.v3Client.beforeSha256, round239.v3Client.afterSha256);
+  assert.equal(round241.v3Client.afterSha256, actualSha);
+  assert.equal(round241.v3Client.afterSha256, pin.pinnedInputs.v3ClientSha256);
+  assert.equal(round241.v3Client.afterSha256, '5753e06f035d044ba233fb5057950ab705398dd7f9672a2d7ca9e5cf149a9a24');
+  assert.equal(round241.v3Client.beforeBytes, round239.v3Client.bytes);
+  assert.equal(round241.v3Client.bytes, 3130037);
+  assert.equal(round241.v3Client.bytes, CLIENT_BUFFER.length);
+  assert.equal(round241.v3Client.lines, 37728);
+  assert.equal(round241.v3Client.lines, (CLIENT_TEXT.match(/\n/g) ?? []).length);
+  assert.equal(round241.helpContentEdited, false);
+  assert.equal(round241.noUiHookChanges, false);
+  assert.equal(round241.h08InventoryUnchanged, true);
+  assert.equal(round241.noGoClaimed, true);
   assert.equal(w678Wave2.v3Client.beforeLines, 33954);
   assert.equal(w678Wave2.v3Client.lines, 33954);
   assert.equal(w678Wave2.v3Client.lines, 33954);

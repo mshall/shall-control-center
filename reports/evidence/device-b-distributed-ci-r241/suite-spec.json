@@ -1,0 +1,16 @@
+{
+  "schema": "w819.distributed-ci.suite.v1",
+  "suiteId": "distributed-ci-expanded-pure-suite-r241",
+  "description": "Expanded x86_64 Device B pure unit suite (r241): the six r237 pure planners/views/policies plus localModelConcurrencyPolicy, budgetForecast and localModelWorkerBroker. No node_modules needed; data-only spec (no command or shell fields).",
+  "files": [
+    "packages/shall-product/test/worktreeOwnershipPlanner.test.js",
+    "packages/shall-product/test/mergeTrainMissionView.test.js",
+    "packages/shall-product/test/contextCompressionPlanner.test.js",
+    "packages/shall-product/test/ciCachePolicy.test.js",
+    "packages/shall-product/test/changeImpactPlanner.test.js",
+    "packages/shall-product/test/ciWorkloadPlacement.test.js",
+    "packages/shall-product/test/localModelConcurrencyPolicy.test.js",
+    "packages/shall-product/test/budgetForecast.test.js",
+    "packages/shall-product/test/localModelWorkerBroker.test.js"
+  ]
+}

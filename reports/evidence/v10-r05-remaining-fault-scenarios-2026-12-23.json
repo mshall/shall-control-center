@@ -714,8 +714,8 @@
     },
     {
       "path": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
-      "bytes": 107201,
-      "sha256": "e498c14363f2b840e84e030e3ae8eb7da70711328e9d430522217fafb1f1da06"
+      "bytes": 108194,
+      "sha256": "3edf98141ee6137164e16811932e81156a76130f4433214baa1e4e63ab4037c6"
     },
     {
       "path": "apps/local-runtime/test/v7-e3-fixes.test.js",
@@ -1353,8 +1353,8 @@
           "sha256": "4c5e9fd446c582af64ebd9473eb6c36e04f48c29b13f33d540c4bc5bbe577896"
         },
         "after": {
-          "bytes": 107201,
-          "sha256": "e498c14363f2b840e84e030e3ae8eb7da70711328e9d430522217fafb1f1da06"
+          "bytes": 108194,
+          "sha256": "3edf98141ee6137164e16811932e81156a76130f4433214baa1e4e63ab4037c6"
         }
       },
       {
@@ -1839,6 +1839,18 @@
       "worktree": ".worktrees/worker-678-current-pins",
       "baseCommit": "91e1471244539ce5d1e411a87fead89cd6a2a539",
       "reason": "Re-pinned the current W617 refresh block in place after round 240 head 91e14712 (w838 Help human-review owner API same-line wiring, w837 token UI real-backend live evidence only, ninth Device B localModelWorkerBroker evidence) changed app.js to 14733 lines / 909978 bytes / ba990710… (was 14733 / 909646 / 8b463a42…) and cascaded through R05 tests/evidence; earlier blocks and sealed digests/counts/fail verdicts unchanged.",
+      "changedPaths": [
+        "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+        "after:reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json"
+      ]
+    },
+    "reconciledByW678Round241": {
+      "by": "w678-current-pins-round-241",
+      "task": "CURRENT-PINS-UX",
+      "branch": "swarm/current-validation-pins-ux",
+      "worktree": ".worktrees/worker-678-current-pins",
+      "baseCommit": "0e340dc4270b6deb7f322a67fda81b5816551d4f",
+      "reason": "Re-pinned the current W617 refresh block in place after round 241 head 0e340dc4 (w841 Help review UI, w842 budget forecast API same-line route, w843 Device B CI r241 evidence) changed app.js bytes/sha to 910353 / 36df9448… at unchanged 14733 lines and v3-client to 37728 / 3130037 / 5753e06f…, then cascaded through R05 tests/evidence; earlier blocks and sealed digests/counts/fail verdicts unchanged.",
       "changedPaths": [
         "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
         "after:reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json"
