@@ -978,6 +978,7 @@ test('W845 legacy local app serves default policy + real fs.statfs; invalid poli
     dir = mkdtempSync(join(tmpdir(), 'shall-w845-storage-admission-legacy-'));
     const legacy = createApp({
       dbPath: ':memory:', dataDir: dir, autoStartScheduler: false, v7Now: () => T,
+      storageAdmissionScan: false, // W853: this W845 fixture asserts the no-inventory behaviour explicitly
     });
     runtimes.push(legacy);
     let res = await httpCall(legacy.app, 'GET', STORAGE_ADMISSION_PATH);

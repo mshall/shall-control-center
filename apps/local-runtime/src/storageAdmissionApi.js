@@ -5,8 +5,11 @@
 // This is a bounded HTTP projection over the existing storage budget core
 // (packages/shall-product/src/storageBudget.js) and the same policy file the
 // storage manager CLI already uses (scripts/local/vanthor-storage-policy.json).
-// It never scans a category root, never deletes, never builds/applies a plan
-// and never mints an approval token.
+// It never deletes, never builds/applies a plan and never mints an approval
+// token. When no trusted inventory is supplied it may perform a bounded,
+// read-only on-demand scan of the policy's own configured category roots (see
+// storageInventoryScanner.js): lstat/readdir only, no symlink following, no
+// file content reads, no writes.
 //
 // Hard boundaries
 //   * GET only. Non-GET is not registered (404 from the router); the
@@ -18,8 +21,9 @@
 //     local request is the implicit owner.
 //   * Read-only. Every response is `cache-control: no-store`. The only I/O is:
 //     reading the policy file, reading a storage snapshot via fs.statfsSync
-//     on the server-owned runtime data volume, and an optional injected
-//     inventory. No DB, no directory walk, no child process, no network.
+//     on the server-owned runtime data volume, and either an optional injected
+//     inventory or a bounded read-only scan of policy-derived roots. No DB, no
+//     child process, no network, no timers.
 //   * Strict query allowlist: optional `category` plus optional `bytes` (a
 //     canonical non-negative integer no larger than MAX_PREVIEW_BYTES). Both
 //     must be supplied together. Unknown, duplicate or malformed parameters
@@ -28,10 +32,11 @@
 //   * No fake fallback: an absent/invalid policy or an unknown configured
 //     device is a fixed 503 config_unavailable; a missing/invalid snapshot is
 //     a fixed 503 snapshot_unavailable. Errors never echo raw messages.
-//   * Per-category usage is measured only when a trusted server-side
-//     inventory is supplied. Unmeasured categories report usedBytes:null and
-//     admission previews fail closed (category-usage-unmeasured), so an
-//     absent measurement can never allow a request past a category cap.
+//   * Per-category usage is measured from a trusted server-side inventory, or
+//     (when none is supplied) from the bounded read-only scanner. Unmeasured
+//     categories report usedBytes:null and admission previews fail closed
+//     (category-usage-unmeasured), so an absent/incomplete measurement can
+//     never allow a request past a category cap.
 //   * sideEffects:false, deletionPerformed:false, cleanupNotOffered:true.
 //     Storage manager planning/cleanup remains a separate explicit owner
 //     operation (large deletions need explicit owner approval). This response
@@ -49,12 +54,21 @@ import {
   computeQuotas,
   evaluateAdmission,
 } from '../../../packages/shall-product/src/storageBudget.js';
+import {
+  STORAGE_INVENTORY_CACHE_TTL_MS,
+  STORAGE_INVENTORY_SCANNER_NAME,
+  STORAGE_INVENTORY_SCANNER_VERSION,
+  normalizeStorageInventoryLimits,
+  scanStorageInventory,
+  storageInventoryCacheKey,
+} from './storageInventoryScanner.js';
 
 export const STORAGE_ADMISSION_SCHEMA = 'shall.storageAdmission.v1';
 export const STORAGE_ADMISSION_VERSION = 1;
 export const STORAGE_ADMISSION_PATH = '/api/v1/v7/storage/admission';
 export const STORAGE_ADMISSION_METHOD = 'GET';
 export const STORAGE_ADMISSION_MAX_PREVIEW_BYTES = Number.MAX_SAFE_INTEGER;
+export const STORAGE_ADMISSION_INVENTORY_SOURCES = Object.freeze(['scanner', 'supplied', 'none']);
 
 // The storage manager CLI default policy path relative to this module. It is
 // resolved at import time from the module location (never from request data).
@@ -98,7 +112,9 @@ export const STORAGE_ADMISSION_NOTES = Object.freeze([
 
 export const STORAGE_ADMISSION_LIMITATIONS = Object.freeze([
   'Snapshot numbers are a point-in-time fs.statfs read of the runtime data volume and move between requests.',
-  'Per-category usage is measured only when a trusted server-side inventory was supplied. Unmeasured categories report usedBytes null and admission previews fail closed with category-usage-unmeasured.',
+  'Per-category usage is measured from a trusted server-side inventory or, when none is supplied, a bounded read-only on-demand scan of policy-derived roots. Unmeasured categories report usedBytes null and admission previews fail closed with category-usage-unmeasured.',
+  'The bounded scanner uses lstat/readdir only, never follows symlinks and never reads file content. It enforces per-category/total entry caps, a depth cap and a time budget; a category that does not complete within those bounds stays unmeasured. Counts are logical regular-file sizes (hard links and overlapping category roots are not de-duplicated).',
+  'The scanner result is cached in process memory for a short TTL (15s by default); repeated GETs within that window reuse the same captured measurement. Nothing is persisted or written.',
   'The admission preview is a dry-run evaluation of the storage budget policy. It reserves nothing, performs no write and does not apply or approve any plan.',
   'Thresholds, caps and reservations are policy values, not measured facts; the bundled policy is a proposal for owner review.',
   'Request data can select only an existing category id and byte count. It cannot select a device, policy, filesystem path, root, clock or actor.',
@@ -279,6 +295,8 @@ export function buildStorageAdmissionReport({
   deviceId = null,
   snapshot,
   inventory = null,
+  inventorySource = null,
+  inventoryScanner = null,
   now,
   volumePath,
   category = null,
@@ -296,6 +314,9 @@ export function buildStorageAdmissionReport({
   const snap = normalizeSnapshot(snapshot);
   const pressureReport = classifyPressure(snap, device);
   const suppliedInventory = isRecord(inventory) ? inventory : null;
+  const source = suppliedInventory === null
+    ? 'none'
+    : (inventorySource === 'scanner' ? 'scanner' : 'supplied');
   const quotas = computeQuotas(device, suppliedInventory ?? {});
   const categories = quotas.categories.map((entry) => ({
     ...entry,
@@ -359,9 +380,11 @@ export function buildStorageAdmissionReport({
     quotaTotals: { ...quotas.totals, overCapCategories: [...quotas.totals.overCapCategories] },
     inventory: {
       supplied: suppliedInventory !== null,
+      source,
       capturedAt: isoOrNull(suppliedInventory?.capturedAt ?? suppliedInventory?.generatedAt),
       measuredCategories: quotas.totals.measuredCategories,
       categoryCount: quotas.totals.categories,
+      scanner: isRecord(inventoryScanner) ? inventoryScanner : null,
     },
     admission,
     notes: [...STORAGE_ADMISSION_NOTES],
@@ -383,6 +406,15 @@ function readPolicyFile(policyPath) {
   return JSON.parse(fs.readFileSync(policyPath, 'utf8'));
 }
 
+function normalizeStorageAdmissionScanConfig(scan) {
+  if (scan === undefined || scan === null || scan === true) return { enabled: true };
+  if (scan === false) return { enabled: false };
+  if (!isRecord(scan)) {
+    throw new TypeError('storageAdmissionScan must be a boolean or an options object');
+  }
+  return { ...scan, enabled: scan.enabled !== false };
+}
+
 /**
  * Framework-free handler. Accepts only { method, authContext, url } from its
  * caller (url carries the query string); body/headers/params can never supply policy, paths,
@@ -396,6 +428,14 @@ function readPolicyFile(policyPath) {
  *   authGateEnabled?: boolean | (() => boolean)     default true
  *   deviceId?: string | null                        default policy.defaultDevice
  *   inventory?: object | (() => object) | null      trusted server-side usage
+ *   scan?: boolean | object                         default true: when no trusted
+ *                                                   inventory is supplied, run
+ *                                                   the bounded read-only scanner.
+ *                                                   Object: { enabled?, limits?,
+ *                                                   ttlMs?, home?, tmpdir?,
+ *                                                   dataDir?, fs?, clock? } — all
+ *                                                   server-owned, never request-derived.
+ *   scanDataDir?: string | null                     server-owned cache scope
  *   now?: () => number | Promise<number>            default Date.now
  */
 export function createStorageAdmissionHandler(deps = {}) {
@@ -408,12 +448,50 @@ export function createStorageAdmissionHandler(deps = {}) {
     authGateEnabled = true,
     deviceId = null,
     inventory = null,
+    scan = true,
+    scanDataDir = null,
     now = () => Date.now(),
   } = deps;
   if (typeof readPolicy !== 'function') throw new TypeError('readPolicy must be a function');
   if (typeof readSnapshot !== 'function') throw new TypeError('readSnapshot must be a function');
   if (typeof isOwner !== 'function') throw new TypeError('isOwner must be a function');
   if (!isNonEmptyString(volumePath)) throw new TypeError('volumePath must be a non-empty string');
+
+  const scanConfig = normalizeStorageAdmissionScanConfig(scan);
+  let scanLimits = null;
+  let scanTtlMs = STORAGE_INVENTORY_CACHE_TTL_MS;
+  if (scanConfig.enabled) {
+    try {
+      scanLimits = normalizeStorageInventoryLimits(scanConfig.limits ?? {});
+    } catch {
+      throw new TypeError('storageAdmissionScan.limits is invalid');
+    }
+    if (scanConfig.ttlMs !== undefined && scanConfig.ttlMs !== null) {
+      if (!isFiniteNumber(scanConfig.ttlMs) || scanConfig.ttlMs < 0) {
+        throw new TypeError('storageAdmissionScan.ttlMs must be a non-negative finite number');
+      }
+      scanTtlMs = scanConfig.ttlMs;
+    }
+    for (const key of ['home', 'tmpdir', 'dataDir']) {
+      if (scanConfig[key] !== undefined && scanConfig[key] !== null && typeof scanConfig[key] !== 'string') {
+        throw new TypeError(`storageAdmissionScan.${key} must be a string`);
+      }
+    }
+    if (scanConfig.fs !== undefined && scanConfig.fs !== null
+      && (typeof scanConfig.fs !== 'object'
+        || typeof scanConfig.fs.lstatSync !== 'function'
+        || typeof scanConfig.fs.readdirSync !== 'function')) {
+      throw new TypeError('storageAdmissionScan.fs must expose lstatSync and readdirSync');
+    }
+    if (scanConfig.clock !== undefined && scanConfig.clock !== null && typeof scanConfig.clock !== 'function') {
+      throw new TypeError('storageAdmissionScan.clock must be a function');
+    }
+  }
+
+  // Process-memory only, no timers: a Map with explicit-now TTL checks and a
+  // small entry cap. Nothing about it is persisted or request-controlled.
+  const scanCache = new Map();
+  const SCAN_CACHE_MAX_ENTRIES = 4;
 
   return async function handleStorageAdmissionRequest(request = {}) {
     try {
@@ -491,12 +569,79 @@ export function createStorageAdmissionHandler(deps = {}) {
       }
 
       try {
-        const suppliedInventory = typeof inventory === 'function' ? await inventory() : inventory;
+        const explicitInventory = typeof inventory === 'function' ? await inventory() : inventory;
+        let suppliedInventory = isRecord(explicitInventory) ? explicitInventory : null;
+        let inventorySource = suppliedInventory !== null ? 'supplied' : 'none';
+        let inventoryScanner = null;
+
+        if (suppliedInventory === null && scanConfig.enabled) {
+          const effectiveDataDir = isNonEmptyString(scanConfig.dataDir)
+            ? scanConfig.dataDir
+            : (isNonEmptyString(scanDataDir) ? scanDataDir : volumePath);
+          let scanResult = null;
+          try {
+            const cacheKey = storageInventoryCacheKey({
+              policy: rawPolicy,
+              deviceId: selectedDeviceId,
+              dataDir: effectiveDataDir,
+              home: scanConfig.home ?? null,
+              tmpdir: scanConfig.tmpdir ?? null,
+              limits: scanLimits,
+            });
+            const cached = scanCache.get(cacheKey);
+            const ageMs = cached ? nowMs - cached.atMs : null;
+            if (cached && ageMs !== null && ageMs >= 0 && ageMs < scanTtlMs) {
+              scanResult = { inventory: cached.inventory, cacheHit: true, ageMs };
+            } else {
+              const scanned = scanStorageInventory({
+                policy: rawPolicy,
+                deviceId: selectedDeviceId,
+                now: () => nowMs,
+                clock: typeof scanConfig.clock === 'function' ? scanConfig.clock : () => Date.now(),
+                home: scanConfig.home ?? null,
+                tmpdir: scanConfig.tmpdir ?? null,
+                fs: scanConfig.fs ?? fs,
+                limits: scanLimits,
+              });
+              if (!isRecord(scanned) || !isRecord(scanned.categories)) {
+                throw new TypeError('invalid storage inventory scanner result');
+              }
+              scanCache.set(cacheKey, { atMs: nowMs, inventory: scanned });
+              while (scanCache.size > SCAN_CACHE_MAX_ENTRIES) {
+                scanCache.delete(scanCache.keys().next().value);
+              }
+              scanResult = { inventory: scanned, cacheHit: false, ageMs: 0 };
+            }
+          } catch {
+            // A scanner failure is reported as an explicit, fail-closed
+            // unmeasured inventory; it never fabricates usage or leaks a path.
+            inventoryScanner = {
+              name: STORAGE_INVENTORY_SCANNER_NAME,
+              version: STORAGE_INVENTORY_SCANNER_VERSION,
+              readOnly: true,
+              followsSymlinks: false,
+              readsFileContent: false,
+              failed: true,
+              error: 'scan-unavailable',
+            };
+          }
+          if (scanResult !== null) {
+            suppliedInventory = scanResult.inventory;
+            inventorySource = 'scanner';
+            inventoryScanner = {
+              ...(isRecord(scanResult.inventory.scanner) ? scanResult.inventory.scanner : {}),
+              cache: { hit: scanResult.cacheHit, ageMs: scanResult.ageMs, ttlMs: scanTtlMs },
+            };
+          }
+        }
+
         const body = buildStorageAdmissionReport({
           policy: rawPolicy,
           deviceId: selectedDeviceId,
           snapshot,
           inventory: suppliedInventory,
+          inventorySource,
+          inventoryScanner,
           now: nowMs,
           volumePath,
           category: parsed.category,
@@ -523,6 +668,8 @@ export function createStorageAdmissionHandler(deps = {}) {
  *   policy?: raw policy object | function
  *   policyPath?: string (default STORAGE_ADMISSION_DEFAULT_POLICY_PATH)
  *   snapshot?: snapshot object | function
+ *   scan?: boolean | object (trusted scanner config; default true)
+ *   scanDataDir?: string | null (server-owned cache scope)
  *   readPolicy? / readSnapshot? (see above)
  */
 export function registerStorageAdmissionRoute(app, deps = {}) {
@@ -539,6 +686,8 @@ export function registerStorageAdmissionRoute(app, deps = {}) {
     authGateEnabled = true,
     deviceId = null,
     inventory = null,
+    scan = true,
+    scanDataDir = null,
     now = () => Date.now(),
     isOwner,
   } = isRecord(deps) ? deps : {};
@@ -571,6 +720,8 @@ export function registerStorageAdmissionRoute(app, deps = {}) {
     authGateEnabled,
     deviceId,
     inventory,
+    scan,
+    scanDataDir,
     now,
   });
 
