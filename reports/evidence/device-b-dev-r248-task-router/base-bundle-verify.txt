@@ -1,0 +1,6 @@
+/tmp/w866/w866-46de4267-local.bundle is okay
+The bundle contains this ref:
+974ae35d0ea7e9bad11ed9d934affa0dfcc42939 refs/heads/swarm/device-b-local-model-task-router
+The bundle requires this ref:
+46de42677b59ab8e77d72ab3b9bf4009319731c5 
+The bundle uses this hash algorithm: sha1

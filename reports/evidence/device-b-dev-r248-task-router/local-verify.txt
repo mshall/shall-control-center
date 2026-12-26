@@ -1,0 +1,39 @@
+--- returned bundle sha256 (local copy) ---
+b226108dd4526a6232bcf430e5e4c741b30893a54ccacd24861f651c39c3d46b  /Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-866-device-b-task-router/reports/evidence/device-b-dev-r248-task-router/device-b-local-model-task-router.bundle
+--- bundle verify (local worktree repo) ---
+/Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-866-device-b-task-router/reports/evidence/device-b-dev-r248-task-router/device-b-local-model-task-router.bundle is okay
+The bundle contains this ref:
+2104731190df27498564d02f44b447a86c88e771 refs/heads/swarm/device-b-local-model-task-router
+The bundle requires this ref:
+974ae35d0ea7e9bad11ed9d934affa0dfcc42939 
+The bundle uses this hash algorithm: sha1
+--- bundle list-heads (local) ---
+2104731190df27498564d02f44b447a86c88e771 refs/heads/swarm/device-b-local-model-task-router
+--- temporary local bare repo verification: fetch base 974ae35d then candidate from returned bundle ---
+tree 7c7f61ea9d76cb483c6a5688da325e348d23598f
+parent 974ae35d0ea7e9bad11ed9d934affa0dfcc42939
+author vanthor-intel-worker <vanthor-intel-worker@local> 1798279716 %z
+committer vanthor-intel-worker <vanthor-intel-worker@local> 1798279716 %z
+
+feat(ai): deterministic local-model task router with evidence-gated escalation and queue
+candidate_commit=2104731190df27498564d02f44b447a86c88e771
+candidate_tree=7c7f61ea9d76cb483c6a5688da325e348d23598f
+candidate_parent=974ae35d0ea7e9bad11ed9d934affa0dfcc42939
+base_commit=974ae35d0ea7e9bad11ed9d934affa0dfcc42939
+--- changed files ---
+A	packages/shall-product/src/localModelTaskRouter.js
+A	packages/shall-product/test/localModelTaskRouter.test.js
+ packages/shall-product/src/localModelTaskRouter.js | 1513 ++++++++++++++++++++
+ .../test/localModelTaskRouter.test.js              | 1347 +++++++++++++++++
+ 2 files changed, 2860 insertions(+)
+--- diff content matches diff.patch (core.abbrev=9) ---
+1d7e98c4d64863c49f5aa822b74f2af419a715dc5fcd5384a071e0ef0066a293  -
+1d7e98c4d64863c49f5aa822b74f2af419a715dc5fcd5384a071e0ef0066a293  /Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-866-device-b-task-router/reports/evidence/device-b-dev-r248-task-router/diff.patch
+diff_match=true
+--- committed files sha256 from returned bundle ---
+274e5e657523a4d8db6fb5d27a7e464958901c84ade2c030facd6aad3cdc1e5e  -
+84ed30182215f12e9b8a297f28e353b9dd07efa78ea89eb475a57b79a01ff401  -
+--- sibling files changed by candidate (expect none) ---
+--- only new files added (expect zero deletions) ---
+1513	0	packages/shall-product/src/localModelTaskRouter.js
+1347	0	packages/shall-product/test/localModelTaskRouter.test.js

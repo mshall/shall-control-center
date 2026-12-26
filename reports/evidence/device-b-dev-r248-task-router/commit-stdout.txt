@@ -1,0 +1,4 @@
+[swarm/device-b-local-model-task-router 210473119] feat(ai): deterministic local-model task router with evidence-gated escalation and queue
+ 2 files changed, 2860 insertions(+)
+ create mode 100644 packages/shall-product/src/localModelTaskRouter.js
+ create mode 100644 packages/shall-product/test/localModelTaskRouter.test.js

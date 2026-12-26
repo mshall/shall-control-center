@@ -1,0 +1,1 @@
+/usr/local/bin/node --test      > ~/vanthor/tmp/w866/all-suites-stdout.txt 2>  0.97s user 0.17s system 389% cpu 0.292 total
