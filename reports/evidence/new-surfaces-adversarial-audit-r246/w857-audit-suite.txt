@@ -1,0 +1,25 @@
+✔ W857-A1 token-accounting query parser rejects non-allowlisted, duplicate, prototype-shaped and non-canonical input with fixed bodies (1.919458ms)
+✔ W857-A2 token-accounting HTTP: inclusive window, UTC day grouping, honest invalid/unmeasured counts and strict project isolation (109.143125ms)
+✔ W857-A3 token-accounting HTTP: fixed errors, no raw echo, no-store, no write, GET-only (Hono auto-HEAD) (67.80875ms)
+✔ W857-B1 budget-forecast query parser is allowlist-strict and rejects prototype-shaped/duplicate/bounded-number probes (0.394042ms)
+✔ W857-B2 budget-forecast window resolver: local day/month boundaries as exact UTC instants across DST/half-hour/adversarial zones (12.787ms)
+✔ W857-B3 budget-forecast HTTP: project slice isolation, shared cap slice, budgetId scope, fixed errors/no-store/no writes (81.788542ms)
+✔ W857-B4 budget-forecast builder: start-inclusive/end-exclusive/now boundary, malformed rows counted, unknown budgetId yields zero forecasts (0.488334ms)
+✔ W857-C1 storage admission query parser: pair-only allowlist and strict canonical bytes bounds (0.299333ms)
+✔ W857-C2 storage admission handler: auth/context/method gates, fail-closed previews, no path leak, no-store and read-only flags (3.471208ms)
+✔ W857-C3 storage scanner: only lstat/readdir are reachable, protected/rootless/symlink roots never visited, counts honest (3.377083ms)
+✔ W857-C4 storage scanner: every cap turns the category unmeasured (truncated honest), never a partial "measured" quota (7.9405ms)
+✔ W857-C5 storage scanner cache: TTL boundary, no-rescan hit, policy/time changes miss, request cannot pick cache scope (1.580041ms)
+✔ W857-C6 real createApp route: default storage scan is wired to a bounded temp policy root and exposes only scanner metadata (66.85825ms)
+✔ W857-D1 help-review API: strict body/query validation, attestation, digest 409, serialized writes, decision/comment consistency (203.491833ms)
+✔ W857-D2 help-review POST CSRF/host/origin defences: cross-origin, cross-site, bad Host and non-JSON bodies refused before any write (77.113125ms)
+✔ W857-D3 help-review promotion CLI: dry-run writes nothing, confirm copies verbatim, --replace backs up 0600 and verifies, same-file aliases refused (69.476917ms)
+✔ W857-E1 auth-configured loopback IdP: 401 signed-out / 403 non-owner / 200 owner on all four owner surfaces; foreign projects never leak (162.047583ms)
+ℹ tests 17
+ℹ suites 0
+ℹ pass 17
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1083.606833
