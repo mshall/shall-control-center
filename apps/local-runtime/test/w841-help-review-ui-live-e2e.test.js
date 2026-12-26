@@ -291,9 +291,11 @@ test('W841 live Chromium smoke — owner-only Help human review in Settings (tem
     page.on('request', (request) => {
       const url = new URL(request.url());
       const loopbackHost = url.hostname === '127.0.0.1' || url.hostname === 'localhost' || url.hostname === '::1' || url.hostname === '[::1]';
-      evidence.pageRequests.push({ method: request.method(), path: url.pathname, search: url.search, sameOrigin: url.origin === base, loopback: loopbackHost });
-      if (!loopbackHost) evidence.externalRequests.push(request.url());
-      else if (url.origin !== base) evidence.loopbackOtherRequests.push(request.url());
+      // Never store OAuth code/state/nonce/challenge query values in evidence.
+      const safeSearch = (url.origin !== base || url.pathname.startsWith('/api/v1/auth/')) && url.search ? '?[redacted-test-idp-query]' : url.search;
+      evidence.pageRequests.push({ method: request.method(), path: url.pathname, search: safeSearch, sameOrigin: url.origin === base, loopback: loopbackHost });
+      if (!loopbackHost) evidence.externalRequests.push(`${url.origin}${url.pathname}`);
+      else if (url.origin !== base) evidence.loopbackOtherRequests.push(`${url.origin}${url.pathname}`);
     });
 
     const shot = async (name) => {

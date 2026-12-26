@@ -1,11 +1,11 @@
 {
   "kind": "w841-help-review-ui-live-smoke",
   "title": "SYNTHETIC TEMP-STORE ONLY — NOT a real human review decision",
-  "startedAt": "2026-12-26T05:22:32.611Z",
-  "finishedAt": "2026-12-26T05:22:46.782Z",
+  "startedAt": "2026-12-26T05:23:33.451Z",
+  "finishedAt": "2026-12-26T05:23:47.547Z",
   "ok": true,
   "branch": "swarm/wire-help-review-ui",
-  "head": "f4a9d120fa88f0dd064628bcae756ddde7949f94",
+  "head": "a841341daa48c1be9bd093a7ae15049034b4ab1e",
   "base": "f4a9d120",
   "mode": "local-only; temp file SQLite + fresh temp dataDir + dynamic loopback port; loopback test IdP signed-in instance owner; temp COPIES of the real Help source and review store via helpSourcePath/helpReviewStorePath; synthetic reviewer fixture only; real docs source/store never written",
   "syntheticTempStoreOnly": true,
@@ -19,7 +19,7 @@
   "scope": "opt-in live Chromium smoke for the Settings Help human review workspace only; not a full L4 run",
   "reviewHits": [
     {
-      "at": "2026-12-26T05:22:33.542Z",
+      "at": "2026-12-26T05:23:34.361Z",
       "method": "GET",
       "path": "/api/v1/v7/help/review",
       "query": "",
@@ -60,7 +60,7 @@
       "responseArticle": null
     },
     {
-      "at": "2026-12-26T05:22:37.074Z",
+      "at": "2026-12-26T05:23:37.925Z",
       "method": "GET",
       "path": "/api/v1/v7/help/review",
       "query": "?articleId=emergency-stop",
@@ -106,7 +106,7 @@
       }
     },
     {
-      "at": "2026-12-26T05:22:39.135Z",
+      "at": "2026-12-26T05:23:39.943Z",
       "method": "POST",
       "path": "/api/v1/v7/help/review/decisions",
       "query": "",
@@ -159,7 +159,7 @@
       }
     },
     {
-      "at": "2026-12-26T05:22:40.174Z",
+      "at": "2026-12-26T05:23:40.962Z",
       "method": "POST",
       "path": "/api/v1/v7/help/review/comments",
       "query": "",
@@ -210,7 +210,7 @@
       }
     },
     {
-      "at": "2026-12-26T05:22:40.534Z",
+      "at": "2026-12-26T05:23:41.307Z",
       "method": "GET",
       "path": "/api/v1/v7/help/review",
       "query": "?articleId=emergency-stop",
@@ -256,7 +256,7 @@
       }
     },
     {
-      "at": "2026-12-26T05:22:42.795Z",
+      "at": "2026-12-26T05:23:43.555Z",
       "method": "GET",
       "path": "/api/v1/v7/help/review",
       "query": "",
@@ -297,7 +297,7 @@
       "responseArticle": null
     },
     {
-      "at": "2026-12-26T05:22:44.532Z",
+      "at": "2026-12-26T05:23:45.312Z",
       "method": "GET",
       "path": "/api/v1/v7/help/review",
       "query": "",
@@ -340,7 +340,7 @@
   ],
   "helpArticleHits": [
     {
-      "at": "2026-12-26T05:22:37.380Z",
+      "at": "2026-12-26T05:23:38.230Z",
       "method": "GET",
       "path": "/api/v1/help/article",
       "query": "?slug=emergency-stop&locale=en",
@@ -356,7 +356,7 @@
       "bodySections": 4
     },
     {
-      "at": "2026-12-26T05:22:37.382Z",
+      "at": "2026-12-26T05:23:38.231Z",
       "method": "GET",
       "path": "/api/v1/help/article",
       "query": "?slug=emergency-stop&locale=ar",
@@ -372,7 +372,7 @@
       "bodySections": 4
     },
     {
-      "at": "2026-12-26T05:22:40.544Z",
+      "at": "2026-12-26T05:23:41.320Z",
       "method": "GET",
       "path": "/api/v1/help/article",
       "query": "?slug=emergency-stop&locale=en",
@@ -388,7 +388,7 @@
       "bodySections": 4
     },
     {
-      "at": "2026-12-26T05:22:40.545Z",
+      "at": "2026-12-26T05:23:41.321Z",
       "method": "GET",
       "path": "/api/v1/help/article",
       "query": "?slug=emergency-stop&locale=ar",
@@ -583,14 +583,14 @@
     {
       "method": "GET",
       "path": "/o/oauth2/v2/auth",
-      "search": "?client_id=1234567890-w841help.apps.googleusercontent.com&redirect_uri=http%3A%2F%2F127.0.0.1%3A58957%2Fapi%2Fv1%2Fauth%2Fgoogle%2Fcallback&response_type=code&scope=openid+email+profile&state=VCIGvXw_hIQ5UEtIlm5QWHY07LlqdlT1drEGlQpd9tY&nonce=bT8nM6BeItLxTluu_zSXDSFo7dp_VZSpLwONYj9rHzM&code_challenge=x3vcRJoWt1cZoyYA01oj4nn6Xb7tAhiRZDwN91ORgJw&code_challenge_method=S256",
+      "search": "?[redacted-test-idp-query]",
       "sameOrigin": false,
       "loopback": true
     },
     {
       "method": "GET",
       "path": "/api/v1/auth/google/callback",
-      "search": "?code=testcode_-Uw-M4XMISM__glM7i9xN15e&state=VCIGvXw_hIQ5UEtIlm5QWHY07LlqdlT1drEGlQpd9tY&scope=openid+email+profile",
+      "search": "?[redacted-test-idp-query]",
       "sameOrigin": true,
       "loopback": true
     },
@@ -800,14 +800,14 @@
     {
       "method": "GET",
       "path": "/api/v1/projects",
-      "search": "?workspaceId=w_99874505e949866d",
+      "search": "?workspaceId=w_441a36fd084abc83",
       "sameOrigin": true,
       "loopback": true
     },
     {
       "method": "GET",
       "path": "/api/v1/workspace-tree",
-      "search": "?windowId=pane-2k7htutv",
+      "search": "?windowId=pane-y961y0bk",
       "sameOrigin": true,
       "loopback": true
     },
@@ -835,7 +835,7 @@
     {
       "method": "GET",
       "path": "/v3",
-      "search": "?workspaceId=w_99874505e949866d&experience=chat&view=settings",
+      "search": "?workspaceId=w_441a36fd084abc83&experience=chat&view=settings",
       "sameOrigin": true,
       "loopback": true
     },
@@ -1038,7 +1038,7 @@
     {
       "method": "GET",
       "path": "/api/v1/projects",
-      "search": "?workspaceId=w_99874505e949866d",
+      "search": "?workspaceId=w_441a36fd084abc83",
       "sameOrigin": true,
       "loopback": true
     },
@@ -1325,7 +1325,7 @@
     {
       "method": "GET",
       "path": "/api/v1/workspace-tree",
-      "search": "?windowId=pane-2k7htutv",
+      "search": "?windowId=pane-y961y0bk",
       "sameOrigin": true,
       "loopback": true
     },
@@ -1409,7 +1409,7 @@
     {
       "method": "GET",
       "path": "/v3",
-      "search": "?workspaceId=w_99874505e949866d&experience=chat&view=settings",
+      "search": "?workspaceId=w_441a36fd084abc83&experience=chat&view=settings",
       "sameOrigin": true,
       "loopback": true
     },
@@ -1612,7 +1612,7 @@
     {
       "method": "GET",
       "path": "/api/v1/projects",
-      "search": "?workspaceId=w_99874505e949866d",
+      "search": "?workspaceId=w_441a36fd084abc83",
       "sameOrigin": true,
       "loopback": true
     },
@@ -1899,7 +1899,7 @@
     {
       "method": "GET",
       "path": "/api/v1/workspace-tree",
-      "search": "?windowId=pane-2k7htutv",
+      "search": "?windowId=pane-y961y0bk",
       "sameOrigin": true,
       "loopback": true
     },
@@ -1927,7 +1927,7 @@
     {
       "method": "GET",
       "path": "/v3",
-      "search": "?workspaceId=w_99874505e949866d&experience=chat&view=settings",
+      "search": "?workspaceId=w_441a36fd084abc83&experience=chat&view=settings",
       "sameOrigin": true,
       "loopback": true
     },
@@ -2130,7 +2130,7 @@
     {
       "method": "GET",
       "path": "/api/v1/projects",
-      "search": "?workspaceId=w_99874505e949866d",
+      "search": "?workspaceId=w_441a36fd084abc83",
       "sameOrigin": true,
       "loopback": true
     },
@@ -2417,7 +2417,7 @@
     {
       "method": "GET",
       "path": "/api/v1/workspace-tree",
-      "search": "?windowId=pane-2k7htutv",
+      "search": "?windowId=pane-y961y0bk",
       "sameOrigin": true,
       "loopback": true
     },
@@ -2445,7 +2445,7 @@
   ],
   "externalRequests": [],
   "loopbackOtherRequests": [
-    "http://127.0.0.1:58958/o/oauth2/v2/auth?client_id=1234567890-w841help.apps.googleusercontent.com&redirect_uri=http%3A%2F%2F127.0.0.1%3A58957%2Fapi%2Fv1%2Fauth%2Fgoogle%2Fcallback&response_type=code&scope=openid+email+profile&state=VCIGvXw_hIQ5UEtIlm5QWHY07LlqdlT1drEGlQpd9tY&nonce=bT8nM6BeItLxTluu_zSXDSFo7dp_VZSpLwONYj9rHzM&code_challenge=x3vcRJoWt1cZoyYA01oj4nn6Xb7tAhiRZDwN91ORgJw&code_challenge_method=S256"
+    "http://127.0.0.1:59441/o/oauth2/v2/auth"
   ],
   "checks": {
     "signedIn": true,
@@ -2652,14 +2652,14 @@
     "desktop-1440-en-nonowner-blocked.png"
   ],
   "screenshotDigests": {
-    "desktop-1440-en-overview.png": "08b3fb9c1fc295caf34a4818bef731f98e40e906065cf7a3d0feefa7eaed13b0",
+    "desktop-1440-en-overview.png": "cb07f9b8a2e53fd5ed66e03fd310d3caa7c685d770628a3aee77939af4f93854",
     "desktop-1440-en-article.png": "e88979211565830b42d0dc41b164a85c5d704799fdf4c5683413354a0c0c1045",
     "desktop-1440-en-form-ready.png": "f7e8b60c514dd1aae10fb1d204d5e8fb0dd7c97c28ce8c6405288a96587abd01",
-    "desktop-1440-en-decision-recorded.png": "39520a443002f915770f728ec6ba5f5c0a9750c708c48f0b4f360f96b538b198",
-    "desktop-1440-ar-rtl.png": "a53938b26356a76c4b458f369871cf3a5e416cc0ee461789c37e0426e8ccbe71",
-    "mobile-390-ar-rtl.png": "2e5cd246c3e90f965fcef8625b77c67fb1bedb1b7abbc99566ab4cd20104df95",
-    "mobile-390-en.png": "48559ea230ff982b768506f62408abcbb45f3e6f562d80af194f11eb198a1a21",
-    "desktop-1440-en-nonowner-blocked.png": "48eba279bb8640d21474c09f4eb1b81a6505242066cabbf165f297a106a16f8c"
+    "desktop-1440-en-decision-recorded.png": "6e3d5815adb129d184c1339760f459a192fb82f5547cb276c9b7f1eb830abd0e",
+    "desktop-1440-ar-rtl.png": "4f2f6e190978cc853e9e435c4ca57ff1c3c41966018ee7d0c85eac5d8f3c0c7a",
+    "mobile-390-ar-rtl.png": "e1fb0781c7ac519f37ddc1ec8258feef185abf8958a0c969f204ecef9a59c0f6",
+    "mobile-390-en.png": "a15c0a4bb2cfdc30913e51b92ad2ba4c423f9cd971343bdeabaa1fa358e53083",
+    "desktop-1440-en-nonowner-blocked.png": "069b907174cdf8cd67f49f93ba3a4da15f8e0637c55fb7c7da7cfb36e85aee30"
   },
   "pageErrors": [],
   "consoleErrors": [
@@ -2668,17 +2668,17 @@
     "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
   ],
   "serverErrors": [
-    "503 http://127.0.0.1:58957/api/v1/updates/status",
-    "503 http://127.0.0.1:58957/api/v1/updates/status",
-    "503 http://127.0.0.1:58957/api/v1/updates/status"
+    "503 http://127.0.0.1:59440/api/v1/updates/status",
+    "503 http://127.0.0.1:59440/api/v1/updates/status",
+    "503 http://127.0.0.1:59440/api/v1/updates/status"
   ],
   "requestFailures": [
-    "http://127.0.0.1:58957/api/v1/plugins/adapters/status net::ERR_ABORTED"
+    "http://127.0.0.1:59440/api/v1/plugins/adapters/status net::ERR_ABORTED"
   ],
   "temp": {
-    "base": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-w841-help-review-live-mbrzgV",
-    "store": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-w841-help-review-live-mbrzgV/help-review-state.v1.json",
-    "source": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-w841-help-review-live-mbrzgV/shall-help.v1.json",
+    "base": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-w841-help-review-live-uk7LP8",
+    "store": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-w841-help-review-live-uk7LP8/help-review-state.v1.json",
+    "source": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-w841-help-review-live-uk7LP8/shall-help.v1.json",
     "storeIsCopy": true,
     "sourceIsCopy": true,
     "originalStorePath": "docs/help/review/help-review-state.v1.json",
@@ -2694,8 +2694,8 @@
     "storeSha256": "ce055f515e72c442e2c53984bc2cc1454aeba5a56dd668f29be23040adee2beb",
     "sourceSha256": "0258c2a914bdf58a02e901e68b3069e568ca211ffe961d13bb095198418cff7f"
   },
-  "port": 58957,
-  "workspaceId": "w_99874505e949866d",
+  "port": 59440,
+  "workspaceId": "w_441a36fd084abc83",
   "db": {
     "kind": "temp file SQLite",
     "path": "temp/w841-live.db",
@@ -2707,7 +2707,7 @@
     "storeSha256": "ce055f515e72c442e2c53984bc2cc1454aeba5a56dd668f29be23040adee2beb"
   },
   "tempFilesAfter": {
-    "storeSha256": "37dee2d87d998bc19f906ef36bf236f9c483127791bff7f4fda3e48ec877ffc5",
+    "storeSha256": "52083f241f8b863f0f11437a2f1170043ee0e102a5e5755bd787f3f89a301f9c",
     "sourceSha256": "0258c2a914bdf58a02e901e68b3069e568ca211ffe961d13bb095198418cff7f"
   },
   "resultLabel": "FIXTURE_TESTED — live local Chromium smoke with a synthetic temporary review store copy; NOT a real human review and NOT a full L4 run"
