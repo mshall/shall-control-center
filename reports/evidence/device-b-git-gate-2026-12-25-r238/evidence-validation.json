@@ -1,0 +1,13 @@
+{
+  "schema": "w832.device-b-local-model-concurrency-gate.evidence-validation.v1",
+  "x86_64": {
+    "valid": true,
+    "code": "evidence/valid",
+    "digest": "sha256:00ee1b182417697588cd75cfdb903c93058d7a40462e25e983652af1c8f4a41d"
+  },
+  "arm64": {
+    "valid": true,
+    "code": "evidence/valid",
+    "digest": "sha256:3285149c3e4b39594720a23669c7a366aaa05f42f7e5b794d73cb993fa68d8fd"
+  }
+}

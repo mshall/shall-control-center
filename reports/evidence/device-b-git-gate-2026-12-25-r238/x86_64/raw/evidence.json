@@ -1,0 +1,276 @@
+{
+  "schema": "w831.device-b-local-model-concurrency.evidence.v1",
+  "recordedAt": "2026-12-26T02:56:50.898Z",
+  "task": "DEVICE-B-LOCAL-MODEL-CONCURRENCY-POLICY",
+  "timelineTree": "tree-5b69afa374319480",
+  "worker": "w831-device-b-model-concurrency",
+  "delegatedBy": "lead",
+  "round": "r238",
+  "status": "device_b_built_tested_node_check_purity_scan_clean_bundle_verified_awaiting_lead_w832_gate",
+  "evidenceLabels": [
+    "BUILT_ON_DEVICE_B",
+    "TESTED_ON_DEVICE_B",
+    "NODE_CHECK_OK_ON_DEVICE_B",
+    "PURITY_STATIC_OK_ON_DEVICE_B",
+    "SECRET_SCAN_CLEAN_ON_DEVICE_B",
+    "BUNDLE_LOCALLY_VERIFIED",
+    "NOT_INTEGRATED",
+    "AUTHORED_VIA_SSH",
+    "AWAITING_LEAD_W832_GATE"
+  ],
+  "resultSummary": "Pure new shared local-model concurrency planner added on Device B as two new files. planLocalModelConcurrency({now,device,model,requests,policy,state}) returns a deeply frozen advisory report with sideEffects:false, slotsAllowed/slotsUsed, reason-coded admit/continue/defer/preempt decisions, memory (weights once + per-slot KV/work overhead), measured-parallelism caps, quality gates, priority/aging/backpressure and a round-trippable state. Evidence-based Device B policy: default 2 shared slots, cap 4 (w818 highest tested level N=4; min observed available memory 6,071,611,392 bytes ≈ 5.65 GiB under a 4 GiB floor), unmeasured parallelism capped at 1; CI running/pending → defer_ci_priority (0 slots; active preempted); Device A Kiorly high priority defers; Device B 4 GiB / Device A 2 GiB floors; thermal/power/unknown telemetry fail closed; qwen2.5:0.5b qualification allows only repo_summary/docs_prep via caller-passed qualifiedTaskClasses; codegen/structured_extraction/tool_driving deferred as requires_stronger_model. Tests on Device B: 69 tests, 69 pass, 0 fail, duration_ms 141.533568; node --check OK; purity static OK; secret scan 0 findings. Commit 34c2503fdaa4b9f97e130dfb9a018ae4ae4d2d33 (tree 1733bc79186c73af3cd2ad4e48f7f482e237290a, parent e9bf83ccd8a72f2059fba75742e675766d7e52de) on Device B branch swarm/device-b-local-model-concurrency-policy in new independent worktree ~/vanthor/work/device-b-local-model-concurrency. Not integrated; Lead/w832 gate pending.",
+  "candidate": {
+    "commit": "34c2503fdaa4b9f97e130dfb9a018ae4ae4d2d33",
+    "tree": "1733bc79186c73af3cd2ad4e48f7f482e237290a",
+    "parent": "e9bf83ccd8a72f2059fba75742e675766d7e52de",
+    "baseCommit": "e9bf83ccd8a72f2059fba75742e675766d7e52de",
+    "message": "feat(ai): shared local-model worker concurrency policy with CI/Kiorly and quality guards",
+    "branch": "swarm/device-b-local-model-concurrency-policy",
+    "commitsInRange": 1,
+    "committedAt": "2026-12-26T06:55:40+04:00",
+    "committer": "vanthor-intel-worker <vanthor-intel-worker@local>",
+    "worktreeOnDeviceB": "/Users/shall/vanthor/work/device-b-local-model-concurrency",
+    "filesChanged": 2,
+    "insertions": 2533,
+    "deletions": 0,
+    "newFilesOnly": true
+  },
+  "files": [
+    {
+      "path": "packages/shall-product/src/localModelConcurrencyPolicy.js",
+      "status": "A",
+      "lines": 1165,
+      "bytes": 54183,
+      "sha256": "41243f4c08f16372de8481e4c1db953be33ae185785fd6c0c2c5cde97c1738db",
+      "description": "PURE new shared-slot planner: zero imports, injected now, deep-frozen report, sideEffects:false; evidence-based Device B/A policy + generic device profiles; no runtime actions."
+    },
+    {
+      "path": "packages/shall-product/test/localModelConcurrencyPolicy.test.js",
+      "status": "A",
+      "lines": 1368,
+      "bytes": 60060,
+      "sha256": "16822133370acb54908f8895ea3389f99c09c5f66253a94c8a94c5a9336310f0",
+      "description": "69 deterministic node:test cases (>=30 required) including static purity guard, N=1..4, memory fit, CI/Kiorly/thermal/power, quality gates, aging/backpressure, state, determinism and frozen output."
+    }
+  ],
+  "diffstat": {
+    "range": "e9bf83ccd8a72f2059fba75742e675766d7e52de..34c2503fdaa4b9f97e130dfb9a018ae4ae4d2d33",
+    "filesChanged": 2,
+    "insertions": 2533,
+    "deletions": 0,
+    "newFilesOnly": true,
+    "gitDiffCheckExit": 0,
+    "shortstat": " 2 files changed, 2533 insertions(+)",
+    "nameStatus": [
+      {
+        "status": "A",
+        "path": "packages/shall-product/src/localModelConcurrencyPolicy.js"
+      },
+      {
+        "status": "A",
+        "path": "packages/shall-product/test/localModelConcurrencyPolicy.test.js"
+      }
+    ]
+  },
+  "tests": {
+    "command": "/usr/local/bin/node --test packages/shall-product/test/localModelConcurrencyPolicy.test.js",
+    "cwd": "/Users/shall/vanthor/work/device-b-local-model-concurrency",
+    "runOn": "Device B (vanthor-intel-worker, x86_64 Darwin, Node v24.15.0)",
+    "exitCode": 0,
+    "tests": 69,
+    "pass": 69,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0,
+    "durationMs": 141.533568,
+    "wallMs": 284,
+    "checkmarkLines": 69,
+    "stdoutFile": "test-stdout.txt",
+    "stderrFile": "test-stderr.txt",
+    "exitFile": "test-exit.txt",
+    "wallMsFile": "test-wall-ms.txt",
+    "stdoutBytes": 6370,
+    "stdoutSha256": "499654fe327608c1711658975fa6cc75ee0299613e849129ea3972ca643d22ce",
+    "stderrBytes": 0
+  },
+  "checks": {
+    "nodeCheck": {
+      "ok": true,
+      "node": "v24.15.0",
+      "source": "node --check packages/shall-product/src/localModelConcurrencyPolicy.js -> exit 0",
+      "test": "node --check packages/shall-product/test/localModelConcurrencyPolicy.test.js -> exit 0",
+      "file": "node-check.txt"
+    },
+    "purityStatic": {
+      "ok": true,
+      "noImportStatements": true,
+      "noReexportsFrom": true,
+      "noRequire": true,
+      "noDynamicImport": true,
+      "noClockOrRandomness": true,
+      "noTimers": true,
+      "noNetwork": true,
+      "noFilesystem": true,
+      "noSubprocess": true,
+      "forbiddenHits": [],
+      "sideEffectsFalsePresent": true,
+      "advisoryOnlyTruePresent": true,
+      "exportsPlan": true,
+      "exportsResolver": true,
+      "injectedNow": true,
+      "file": "purity-check.txt"
+    },
+    "secretScan": {
+      "ok": true,
+      "command": "/usr/local/bin/node scripts/secret-scan.mjs",
+      "trackedTextFiles": 3368,
+      "findings": 0,
+      "file": "secret-scan.txt",
+      "exitFile": "secret-scan-exit.txt"
+    }
+  },
+  "bundle": {
+    "file": "device-b-local-model-concurrency.bundle",
+    "bytes": 25829,
+    "sha256": "86b1726c6cc857f3eff7e189a501203103adca67cabde04d86168e15afd29bbc",
+    "range": "e9bf83ccd8a72f2059fba75742e675766d7e52de..refs/heads/swarm/device-b-local-model-concurrency-policy",
+    "ref": "refs/heads/swarm/device-b-local-model-concurrency-policy",
+    "head": "34c2503fdaa4b9f97e130dfb9a018ae4ae4d2d33",
+    "prerequisite": "e9bf83ccd8a72f2059fba75742e675766d7e52de",
+    "verifyLocal": "git bundle verify OK; temp repo fetch: head 34c2503fdaa4b9f97e130dfb9a018ae4ae4d2d33, tree 1733bc79186c73af3cd2ad4e48f7f482e237290a, parent e9bf83ccd8a72f2059fba75742e675766d7e52de, commits_in_range 1; diff --name-status shows exactly the two new files",
+    "fileListInConfirmedTree": [
+      "packages/shall-product/src/localModelConcurrencyPolicy.js",
+      "packages/shall-product/test/localModelConcurrencyPolicy.test.js"
+    ],
+    "verifyFile": "bundle-verify.txt",
+    "headsFile": "bundle-heads.txt"
+  },
+  "diff": {
+    "file": "diff.patch",
+    "bytes": 117342,
+    "sha256": "601ca73be80f7e0f10d3650e25abcd09035febc745f2a1f6a6c502b61d1bbc72",
+    "range": "e9bf83ccd8a72f2059fba75742e675766d7e52de..34c2503fdaa4b9f97e130dfb9a018ae4ae4d2d33",
+    "capturedFrom": "local temp verify repo: git diff --binary <base> refs/w831/verify"
+  },
+  "localVerification": {
+    "file": "local-verify.txt",
+    "ok": true,
+    "localHeadBeforeEvidence": "e9bf83ccd8a72f2059fba75742e675766d7e52de",
+    "localBranch": "swarm/device-b-local-model-concurrency-policy",
+    "bundleSha256": "86b1726c6cc857f3eff7e189a501203103adca67cabde04d86168e15afd29bbc",
+    "tempVerifyCommit": "34c2503fdaa4b9f97e130dfb9a018ae4ae4d2d33",
+    "tempVerifyTree": "1733bc79186c73af3cd2ad4e48f7f482e237290a",
+    "tempVerifyParent": "e9bf83ccd8a72f2059fba75742e675766d7e52de",
+    "commitsInRange": 1,
+    "diffCheckExit": 0,
+    "note": "Local coordination worktree HEAD before evidence commit was exactly e9bf83cc (not moved). Temp clone (git clone --shared --no-checkout) fetched the returned bundle under refs/w831/verify; tree/parent/file list matched. Only this evidence directory is staged locally."
+  },
+  "transfer": {
+    "sshAlias": "vanthor-intel-worker",
+    "sshMode": "BatchMode=yes (no password, no forwarding, no sudo)",
+    "deviceBHost": "Mohameds-MBP (x86_64 Darwin, macOS 26.5.2 build 25F84)",
+    "node": "v24.15.0",
+    "git": "git version 2.50.1 (Apple Git-155)",
+    "bareRepo": "~/vanthor/repos/vanthor.git",
+    "worktree": "~/vanthor/work/device-b-local-model-concurrency",
+    "worktreeBase": "e9bf83ccd8a72f2059fba75742e675766d7e52de",
+    "worktreeBranch": "swarm/device-b-local-model-concurrency-policy",
+    "incomingBundle": {
+      "localStaging": "/tmp/w831/local-head-e3d06c62-e9bf83cc.bundle",
+      "range": "e3d06c629471899d19cf2804aa5cd6487b01ecf5..refs/heads/swarm/device-b-local-model-concurrency-policy",
+      "commits": 15,
+      "bytes": 2028443,
+      "sha256": "813999cf6a350bde9b378973c025a1b378ae6cc32e85fd22a4228d76bd571135",
+      "sha256MatchedOnB": true,
+      "verifyOnB": "ok",
+      "prerequisite": "e3d06c629471899d19cf2804aa5cd6487b01ecf5",
+      "stagingArtifactCommitted": false
+    },
+    "existingWorktreesBefore": 8,
+    "existingWorktreesAfter": 9,
+    "existingWorktreePathsUnchanged": true,
+    "existingWorktreesUntouched": true,
+    "newWorktreeOnly": "~/vanthor/work/device-b-local-model-concurrency",
+    "retryPolicy": "bounded retry intended max 3; all SSH/scp calls succeeded on first attempt (0 retries needed)",
+    "writesOnB": "only under ~/vanthor/: ~/vanthor/repos/w831-e9bf83cc-local.bundle, bare repo branch ref + object fetch, ~/vanthor/work/device-b-local-model-concurrency, ~/vanthor/evidence/device-b-dev-r238-model-concurrency/, ~/vanthor/tmp/w831-purity-check.mjs",
+    "priorRuntimeUntouched": "~/vanthor/ai and ~/vanthor/ai/ollama-models were not read for writes or modified; no model load/unload/kill"
+  },
+  "design": {
+    "function": "planLocalModelConcurrency({ now, device, model, requests, policy, state })",
+    "exports": [
+      "planLocalModelConcurrency",
+      "resolveLocalModelConcurrencyPolicy",
+      "estimateSharedModelMemory"
+    ],
+    "policyDefaults": {
+      "maxSlots": 2,
+      "hardMaxSlots": 4,
+      "unmeasuredMaxSlots": 1,
+      "memoryFloorBytesPolicy": 2147483648,
+      "deviceBFrameworkFloorBytes": 4294967296,
+      "deviceAFrameworkFloorBytes": 2147483648,
+      "kvBytesPerTokenPerSlot": 65536,
+      "workerOverheadBytesPerSlot": 134217728,
+      "perSlotOverheadAt2048Context": 268435456,
+      "agingIntervalMs": 60000,
+      "agingBoost": 10,
+      "maxAgingBoost": 100,
+      "maxQueueDepth": 16,
+      "allowOnBattery": false,
+      "batteryDeferPercent": 25,
+      "cpuLoadPerCoreDefer": 1
+    },
+    "memoryFormula": "requiredFor(n) = weightsBytes + runtimeOverheadBytes + n * perSlotOverheadBytes; perSlotOverheadBytes = model.perSlotMemoryBytes (supplied) OR contextTokensPerSlot * kvBytesPerTokenPerSlot + workerOverheadBytesPerSlot (estimate); must leave availableMemoryBytes - requiredFor(n) >= effectiveFloor (max(policy.memoryFloorBytes, device profile floor)).",
+    "deviceBPolicy": "profile: maxSlots 4, hardMaxSlots 4, memoryFloorBytes 4 GiB, requiredArchitectures [x64], requiresCiTelemetry true, requiresKiorlyTelemetry false, dedicatedToVanthor true, evidenceMaxSlots 4 (fixed, override can only tighten); effective cap = min(policy.maxSlots=2 default, policy.hardMaxSlots=4, profile caps, measuredParallelism effective max, 4).",
+    "deviceAPolicy": "profile: maxSlots 1, hardMaxSlots 1, memoryFloorBytes 2 GiB, requiredArchitectures [arm64], requiresCiTelemetry false, requiresKiorlyTelemetry true, dedicatedToVanthor false; Kiorly active/high priority/load >= 0.8 per core => defer_kiorly_priority.",
+    "measuredParallelism": "if applicable (optional deviceId/modelId/contextTokensPerSlot must match) uses maxConcurrent bounded by testedLevels max; absent/invalid/mismatched => unmeasuredMaxSlots (1).",
+    "qualityRules": "model.qualifiedTaskClasses is caller-supplied (registry); missing/invalid qualification => blocker defer_model_quality with slotsAllowed 0; per request unknown class / class not in qualifiedTaskClasses => defer_model_quality, recommendation requires_stronger_model. Optional request.qualityTier (low/standard/high) must be in model.qualifiedQualityTiers if supplied else quality_tier_unverified. DEVICE_B_QWEN_0_5B_QUALIFICATION exports qualifiedTaskClasses [repo_summary, docs_prep] and qualifiedQualityTiers [low] from the w818 0/16 strict result; it is NOT auto-applied.",
+    "reasonCodes": [
+      "admit_shared_model_slot",
+      "continue_shared_model_slot",
+      "defer_ci_priority",
+      "defer_kiorly_priority",
+      "defer_memory",
+      "defer_thermal",
+      "defer_power",
+      "defer_capacity",
+      "defer_backpressure",
+      "defer_unknown_telemetry",
+      "defer_device_not_eligible",
+      "defer_incompatible",
+      "defer_unknown_model",
+      "defer_model_quality",
+      "defer_invalid_request"
+    ],
+    "boundaries": {
+      "sideEffects": false,
+      "advisoryOnly": true,
+      "spawnsWorkers": false,
+      "spawnsSubagents": false,
+      "usesCloud": false,
+      "killsOrSignalsWorkers": false,
+      "loadsOrUnloadsModels": false,
+      "readsClockOrRandomness": false,
+      "startsTimers": false,
+      "performsActions": false,
+      "measuredSpeedup": null,
+      "speedupClaim": "not_asserted"
+    },
+    "composition": "Inner sharing layer under localAIResourceScheduler.planLocalAIAdmission; it does not replace or duplicate the outer per-device admission planner. Not wired/indexed in this task."
+  },
+  "limits": [
+    "New-only, unwired module: no index export, no lifecycle/app.js wiring, no integration. Lead/w832 gates decide.",
+    "Only the targeted 69-test file was run on Device B (Node v24.15.0 x86_64 Darwin); no full-repo suite was run.",
+    "The evidence-based cap 4 is the highest level w818 tested on Device B (one loaded qwen2.5:0.5b, num_ctx 2048), not a capacity promise; default policy is 2, unmeasured parallelism caps at 1.",
+    "Per-slot overhead default (256 MiB at 2048 ctx = 64 KiB/token KV + 128 MiB work) is a conservative policy reserve, not a measurement; evidence measured 5.65 GiB minimum available during N=4 with the loaded model, not per-slot KV.",
+    "Throughput/speedup is not inferred or claimed; measuredParallelism is only used as a concurrency cap. No DSH-subagent or cloud-worker claim.",
+    "No runtime wiring or live polling: decisions are advisory recommendations from caller-supplied telemetry snapshots; hysteresis is intentionally absent. No process kill/load/unload command, no timer.",
+    "Device A is capped at 1 slot and guarded by caller-supplied Kiorly telemetry; multi-slot sharing is only allowed on profiles declaring dedicatedToVanthor (Device B). A future device needs an explicit policy.deviceProfiles entry (and top-level maxSlots/memoryFloorBytes if raising/lowering the defaults).",
+    "The secret scan covers 3368 tracked text files in the current tree only.",
+    "Local verification was bundle verify + temp repo fetch/tree/parent/diff; tests were executed on Device B only.",
+    "Telemetry freshness (observedAt ≤ 120 s, clock skew 5 s when supplied), Kiorly and CI values are caller-supplied snapshot inputs, not verified live state.",
+    "Device B remains initial-execution qualified only; not sustained unattended qualification."
+  ],
+  "nextGate": "Lead/w832: inspect diff.patch, verify the bundle contains commit 34c2503fdaa4b9f97e130dfb9a018ae4ae4d2d33 (tree 1733bc79186c73af3cd2ad4e48f7f482e237290a, parent e9bf83ccd8a72f2059fba75742e675766d7e52de) on top of base e9bf83cc, confirm test-stdout.txt (69/69), node-check.txt, purity-check.txt, secret-scan.txt, then run the independent gate. This worker did not integrate, push, PR, merge, fetch origin or use gh."
+}

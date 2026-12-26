@@ -1,0 +1,147 @@
+{
+  "schema": "w832.device-b-local-model-concurrency-gate.gate-evaluation.v1",
+  "evaluatedAt": "2026-12-26T03:00:00.000Z",
+  "now": "2026-12-26T03:00:00.000Z",
+  "decision": "pass",
+  "allowed": true,
+  "code": "local_ci_merge_gate/passed",
+  "findingCodes": [],
+  "findings": [],
+  "acceptedEvidenceIds": [
+    "ev-34c2503f-arm64-m5-controller",
+    "ev-34c2503f-x86_64-vanthor-intel-worker"
+  ],
+  "coverage": {
+    "arm64": {
+      "evidence": 1,
+      "tests": {
+        "local-model-concurrency-policy-unit": true
+      },
+      "security": {
+        "secret-scan": true,
+        "syntax-check": true
+      },
+      "architecture": {
+        "native-architecture-confirmed": true
+      }
+    },
+    "x86_64": {
+      "evidence": 1,
+      "tests": {
+        "local-model-concurrency-policy-unit": true
+      },
+      "security": {
+        "secret-scan": true,
+        "syntax-check": true
+      },
+      "architecture": {
+        "native-architecture-confirmed": true
+      }
+    }
+  },
+  "binding": {
+    "repoId": "sha256:84b3d7ef8198fc0d71c33d492916ac58f60c289a401942dee8dd3acb48e04ae0",
+    "branch": "swarm/device-b-local-model-concurrency-policy",
+    "candidateId": "cand-device-b-local-model-concurrency-34c2503f",
+    "mergeTrainId": null,
+    "commitSha": "34c2503fdaa4b9f97e130dfb9a018ae4ae4d2d33",
+    "treeHash": "1733bc79186c73af3cd2ad4e48f7f482e237290a",
+    "baseSha": "e9bf83ccd8a72f2059fba75742e675766d7e52de",
+    "targetTipSha": "e9bf83ccd8a72f2059fba75742e675766d7e52de",
+    "configDigest": "sha256:acd2c0f744affbe8344562438ca5327075e521bf0ac4814d17ebb726806eb20a",
+    "lockfileDigest": "sha256:c268710d3ba8b193875bf9fe215fbca90dfae180e52898c8628da1a6751a4466",
+    "runtimeDigest": "sha256:13b26721bb947fa8ba2f97d96a04ae0432a21e78b6c884b6316f8e217e938256",
+    "toolchainDigest": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+    "policyDigest": "sha256:84e02177a7a672d8926d2db6db8b18944368c2f8580ce3def918591016728773",
+    "evidenceDigest": "sha256:dfbcfea60a04dcb0f1b2cb4387b6d3ecd839470db3b63df70962ff14eb09fd1f",
+    "suites": [
+      "device-b-local-model-concurrency-arm64-w832",
+      "device-b-local-model-concurrency-x86_64"
+    ],
+    "architectures": [
+      "arm64",
+      "x86_64"
+    ]
+  },
+  "policyDigest": "sha256:84e02177a7a672d8926d2db6db8b18944368c2f8580ce3def918591016728773",
+  "candidateDigest": "sha256:0349f3aaf308397031f46c77385ce90a405d3aef2d28fc393b90d0b769276b4a",
+  "evidenceDigest": "sha256:dfbcfea60a04dcb0f1b2cb4387b6d3ecd839470db3b63df70962ff14eb09fd1f",
+  "bindingDigest": "sha256:eb68bc26d0445dfe867e3dbf32be5966d36df113139d8792b4fa188bc49f79f2",
+  "evidenceDigests": {
+    "x86_64": "sha256:00ee1b182417697588cd75cfdb903c93058d7a40462e25e983652af1c8f4a41d",
+    "arm64": "sha256:3285149c3e4b39594720a23669c7a366aaa05f42f7e5b794d73cb993fa68d8fd"
+  },
+  "evidenceLogDigests": {
+    "x86_64": "sha256:499654fe327608c1711658975fa6cc75ee0299613e849129ea3972ca643d22ce",
+    "arm64": "sha256:96240f5f76e57640eae6053ddadc8f0bf10a76044712451eb338cfb0dd3158fe"
+  },
+  "evidenceFacts": {
+    "x86_64": {
+      "deviceId": "vanthor-intel-worker",
+      "os": "macOS (Darwin x86_64; host Mohameds-MBP)",
+      "node": "v24.15.0",
+      "tests": 69,
+      "pass": 69,
+      "fail": 0,
+      "durationMs": 141.533568,
+      "secretScannedFiles": 3368,
+      "secretFindings": 0,
+      "startedAt": "2026-12-26T02:55:40.000Z",
+      "endedAt": "2026-12-26T02:57:31Z"
+    },
+    "arm64": {
+      "deviceId": "m5-controller",
+      "os": "macOS 27.0.1",
+      "node": "v24.15.0",
+      "tests": 69,
+      "pass": 69,
+      "fail": 0,
+      "durationMs": 47.009292,
+      "secretScannedFiles": 3368,
+      "secretFindings": 0,
+      "startedAt": "2026-12-26T02:58:51.485Z",
+      "endedAt": "2026-12-26T02:58:52.256Z"
+    }
+  },
+  "x86TimestampBasis": {
+    "startedAt": "2026-12-26T02:55:40.000Z",
+    "endedAt": "2026-12-26T02:57:31Z",
+    "note": "Device B original stdout has no explicit wall-clock start/end. startedAt is the actual Device B commit timestamp (w831 commit.txt CommitDate Sat Dec 26 06:55:40 2026 +0400 = 2026-12-26T02:55:40Z; the unit/syntax runs completed before the commit). endedAt is END_UTC from the Lead-run Device B secret-scan raw output (the last x86 check; START_UTC 2026-12-26T02:57:30Z). This is a documented bracket of actual recorded anchors, not exact per-command wall-clock times. Node reports duration_ms 141.533568; the scan ran 02:57:30Z..02:57:31Z."
+  },
+  "policyScope": {
+    "requiredTests": [
+      "local-model-concurrency-policy-unit"
+    ],
+    "requiredSecurityChecks": [
+      "secret-scan",
+      "syntax-check"
+    ],
+    "requiredArchitectureChecks": [
+      "native-architecture-confirmed"
+    ],
+    "requiredArchitectures": [
+      "arm64",
+      "x86_64"
+    ],
+    "requiredSuites": [
+      "device-b-local-model-concurrency-arm64-w832",
+      "device-b-local-model-concurrency-x86_64"
+    ],
+    "extraEvidenceChecksNotRequiredByPolicy": [
+      "purity-static"
+    ],
+    "excludedFromPolicy": [
+      "full L4 suite (not run; task instruction says no full L4)",
+      "line-pin/static tests (not run; candidate adds two new files only, no existing tracked file changed)",
+      "runtime/API wiring tests (module is a new pure standalone library, not imported by runtime code)",
+      "package-wide test suites (not run; w831 and w832 ran only the new test file)"
+    ]
+  },
+  "notes": [
+    "Policy coverage is per declared required checks only; the gate PASS is not a full-suite green claim.",
+    "w831 Device B evidence covered local-model-concurrency-policy-unit (69/69), node --check both files and purity; Lead supplied the actual Device B secret-scan rerun at the exact candidate/tree 2026-12-26T02:57:30Z..02:57:31Z (3368 files, 0 findings, sha256 9f54b8b0…).",
+    "Reviews/authorization are explicit local synthetic records: reviewer w832-independent-verifier (modeled independent arm64 verification, not a human) and local owner actor local-owner-w832; not external identities, not signatures.",
+    "Evidence digest proves self-consistency only (no hardware/device signature).",
+    "Candidate 34c2503f is one commit above base; its cumulative base..candidate diff is two added files (1165-line pure concurrency policy module + 1368-line test)."
+  ]
+}

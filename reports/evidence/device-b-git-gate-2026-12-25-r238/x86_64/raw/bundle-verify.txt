@@ -1,0 +1,6 @@
+/Users/shall/vanthor/evidence/device-b-dev-r238-model-concurrency/device-b-local-model-concurrency.bundle is okay
+The bundle contains this ref:
+34c2503fdaa4b9f97e130dfb9a018ae4ae4d2d33 refs/heads/swarm/device-b-local-model-concurrency-policy
+The bundle requires this ref:
+e9bf83ccd8a72f2059fba75742e675766d7e52de 
+The bundle uses this hash algorithm: sha1

@@ -1,0 +1,26 @@
+w832 shared refs snapshot at 2026-12-26T03:00:18Z
+
+candidate branch refs/heads/swarm/device-b-local-model-concurrency-policy: 3ebe6e904d8cc663b0c014f289d20e82aa3c49cc
+  (pre-existing w831 evidence commit 3ebe6e90; unchanged before/after gate)
+gated ref refs/heads/swarm/device-b-local-model-concurrency-gated: 34c2503fdaa4b9f97e130dfb9a018ae4ae4d2d33
+gated ref tree: 1733bc79186c73af3cd2ad4e48f7f482e237290a
+gated ref parent: e9bf83ccd8a72f2059fba75742e675766d7e52de
+verify ref refs/w832-verify/device-b-local-model-concurrency: 34c2503fdaa4b9f97e130dfb9a018ae4ae4d2d33
+
+worker worktree HEAD: e9bf83ccd8a72f2059fba75742e675766d7e52de  branch: swarm/device-b-local-model-concurrency-gate
+worker worktree path: /Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-832-device-b-concurrency-gate
+lead-local-first worktree HEAD (read-only observed): e9bf83ccd8a72f2059fba75742e675766d7e52de  branch: local-first/2026-12-24-steer
+main checkout HEAD (read-only observed): 746928e143607aef4ffc38334b93ff5920a5c324  branch: main
+
+replica /tmp/w832-localci-replica target after integration: 34c2503fdaa4b9f97e130dfb9a018ae4ae4d2d33 tree: 1733bc79186c73af3cd2ad4e48f7f482e237290a
+replica remotes: 
+replica status: []
+negative replica final target: 8f8ebde28395cdfb058cf94c1219d9d6850dcf3b (moved by negative control only)
+
+relevant worktrees:
+/Users/shall/Documents/Peraonal/Work/ShallControlCenter                                                   746928e1 [main]
+/private/tmp/w832-candidate-arm64                                                                         34c2503f (detached HEAD)
+/Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/lead-local-first                       e9bf83cc [local-first/2026-12-24-steer]
+/Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-830-extract-auth-gate           e9bf83cc [swarm/extract-request-auth-gate]
+/Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-831-device-b-model-concurrency  3ebe6e90 [swarm/device-b-local-model-concurrency-policy]
+/Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-832-device-b-concurrency-gate   e9bf83cc [swarm/device-b-local-model-concurrency-gate]
