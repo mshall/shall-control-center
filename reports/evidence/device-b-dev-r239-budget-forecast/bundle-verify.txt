@@ -1,0 +1,6 @@
+/Users/shall/vanthor/tmp/w835-budget-forecast/device-b-budget-forecast.bundle is okay
+The bundle contains this ref:
+14546409a5c8b0e0985e32aa6b97701981d402e5 refs/heads/swarm/device-b-budget-forecast
+The bundle requires this ref:
+101038f285673de2d0bd5ae6b75b280d528c5b09 
+The bundle uses this hash algorithm: sha1

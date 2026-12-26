@@ -1,0 +1,50 @@
+== local bundle sha256 ==
+016bd95271148ec2e0e43ceca068e7ff134a5741c968742597669c95b60acfcc  /Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-835-device-b-budget-forecast/reports/evidence/device-b-dev-r239-budget-forecast/device-b-budget-forecast.bundle
+expected_remote_sha256=016bd95271148ec2e0e43ceca068e7ff134a5741c968742597669c95b60acfcc  /Users/shall/vanthor/tmp/w835-budget-forecast/device-b-budget-forecast.bundle
+
+== git bundle verify (coordination worktree) ==
+/Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-835-device-b-budget-forecast/reports/evidence/device-b-dev-r239-budget-forecast/device-b-budget-forecast.bundle is okay
+The bundle contains this ref:
+14546409a5c8b0e0985e32aa6b97701981d402e5 refs/heads/swarm/device-b-budget-forecast
+The bundle requires this ref:
+101038f285673de2d0bd5ae6b75b280d528c5b09 
+The bundle uses this hash algorithm: sha1
+bundle_verify_exit=0
+
+== bundle list-heads ==
+14546409a5c8b0e0985e32aa6b97701981d402e5 refs/heads/swarm/device-b-budget-forecast
+
+== temp clone fetch ==
+From /Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-835-device-b-budget-forecast/reports/evidence/device-b-dev-r239-budget-forecast/device-b-budget-forecast.bundle
+ * [new branch]        swarm/device-b-budget-forecast -> refs/w835/verify
+temp_verify_commit=14546409a5c8b0e0985e32aa6b97701981d402e5
+temp_verify_tree=3594d97508d864dff2e35ed17382ff087ea21df7
+temp_verify_parent=101038f285673de2d0bd5ae6b75b280d528c5b09
+temp_verify_parent_is_base=101038f285673de2d0bd5ae6b75b280d528c5b09
+commits_in_range=1
+ancestor_check_exit=0
+== diff --name-status ==
+A	packages/shall-product/src/budgetForecast.js
+A	packages/shall-product/test/budgetForecast.test.js
+== diff --stat ==
+ packages/shall-product/src/budgetForecast.js       | 1078 ++++++++++++++++++
+ packages/shall-product/test/budgetForecast.test.js | 1156 ++++++++++++++++++++
+ 2 files changed, 2234 insertions(+)
+== diff --check ==
+diff_check_exit=0
+== verify commit message/tree/parent ==
+14546409a5c8b0e0985e32aa6b97701981d402e5
+3594d97508d864dff2e35ed17382ff087ea21df7
+101038f285673de2d0bd5ae6b75b280d528c5b09
+vanthor-intel-worker <vanthor-intel-worker@local>
+2026-12-26T07:48:06+04:00
+feat(cost): deterministic budget forecast from actual spend records
+== blob sha256 ==
+6e75b64490e9fc0d5fe6d4d92173bc7bc4f2bce20cf90fe5413d3e5738562aca  -
+6ae6bab369a154dbb0f1ed17deecbeecc862e19c9eb07c9247500b82758f59ce  -
+== changed file count ==
+       2
+== local worktree status after verify ==
+101038f285673de2d0bd5ae6b75b280d528c5b09
+swarm/device-b-budget-forecast
+?? reports/evidence/device-b-dev-r239-budget-forecast/
