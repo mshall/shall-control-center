@@ -25,7 +25,7 @@ const QWEN_DIGEST = '6467b5fd1dd41b31569d53f7286b0db4250515449471171370b38a96ba2
 const QWEN = Object.freeze({
   id: QWEN_ID,
   digest: QWEN_DIGEST,
-  weightsBytes: 397822176,
+  weightsBytes: 407672176,
   contextTokensPerSlot: 2048,
   measuredParallelism: { maxConcurrent: 4, testedLevels: [1, 2, 3, 4], deviceId: 'device-b', modelId: QWEN_ID, contextTokensPerSlot: 2048 },
 });

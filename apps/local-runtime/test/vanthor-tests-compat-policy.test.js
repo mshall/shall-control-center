@@ -130,7 +130,12 @@ const round249FollowUp = allowlist.entries.filter((entry) => {
   const n = Number(entry.id.split('-')[1]);
   return n >= 646 && n <= 656;
 });
-const round250FollowUp = allowlist.entries.filter((entry) => Number(entry.id.split('-')[1]) >= 657);
+const round250FollowUp = allowlist.entries.filter((entry) => {
+  const n = Number(entry.id.split('-')[1]);
+  return n >= 657 && n <= 660;
+});
+const round251FollowUp = allowlist.entries.filter((entry) => Number(entry.id.split('-')[1]) >= 661);
+const PRUNED_UNUSED_IDS = new Set(['BG-207', 'BG-282', 'BG-376', 'BG-440', 'BG-443', 'BG-457', 'BG-150']);
 
 function lineAt(filePath, line) {
   return readFileSync(path.join(ROOT, filePath), 'utf8').split('\n')[line - 1] ?? '';
@@ -155,9 +160,11 @@ test('compatibility-fixture entries are exact-path, reviewed and confined to tes
   }
 });
 
-test('compatibility-fixture ids are contiguous BG-201..BG-355 and sorted by exact path', () => {
-  assert.equal(compatibilityBlock.length, 155);
-  assert.deepEqual(compatibilityBlock.map((entry) => entry.id), compatibilityBlock.map((_, index) => `BG-${String(index + 201)}`));
+test('compatibility-fixture block is BG-201..BG-355 minus pruned BG-207/BG-282 and sorted by exact path', () => {
+  assert.equal(compatibilityBlock.length, 153);
+  const expectedIds = [];
+  for (let n = 201; n <= 355; n += 1) if (!PRUNED_UNUSED_IDS.has(`BG-${n}`)) expectedIds.push(`BG-${n}`);
+  assert.deepEqual(compatibilityBlock.map((entry) => entry.id), expectedIds);
   assert.deepEqual(
     compatibilityBlock.map((entry) => entry.path),
     [...compatibilityBlock.map((entry) => entry.path)].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)),
@@ -225,10 +232,12 @@ test('the reviewed non-test baseline is fully allowlisted with exact-path, revie
   const { report } = evaluateGuard({ root: ROOT });
   assert.equal(report.summary.unallowed, 0, 'reviewed baseline: every remaining finding is allowlisted');
   assert.deepEqual(report.findings.filter((finding) => !finding.allowlisted), []);
-  assert.equal(baseline.length, 111);
-  assert.equal(baseline.filter((entry) => entry.category === 'migration').length, 85);
+  assert.equal(baseline.length, 107);
+  assert.equal(baseline.filter((entry) => entry.category === 'migration').length, 81);
   assert.equal(baseline.filter((entry) => entry.category === 'historical-evidence').length, 26);
-  assert.deepEqual(baseline.map((entry) => entry.id), baseline.map((_, index) => `BG-${String(356 + index)}`));
+  const expectedBaselineIds = [];
+  for (let n = 356; n <= 466; n += 1) if (!PRUNED_UNUSED_IDS.has(`BG-${n}`)) expectedBaselineIds.push(`BG-${n}`);
+  assert.deepEqual(baseline.map((entry) => entry.id), expectedBaselineIds);
   assert.deepEqual(
     baseline.map((entry) => entry.path),
     [...baseline.map((entry) => entry.path)].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)),
@@ -887,6 +896,40 @@ test('the round 250 allowlist block is exact-path, contiguous BG-657..BG-660 and
     assert.equal(entry.expires, undefined, entry.id);
     assert.match(entry.risk, /^low\b/i, entry.id);
     for (const [field, len] of [['reason', 8], ['risk', 8], ['migrationStrategy', 8], ['reviewCondition', 8]]) assert.ok(typeof entry[field] === 'string' && entry[field].trim().length >= len, `${entry.id}.${field}`);
+    const findings = report.findings.filter((finding) => finding.path === entry.path);
+    assert.ok(findings.length > 0, `${entry.id} has no finding: ${entry.path}`);
+    assert.ok(findings.every((finding) => finding.allowlisted && finding.allowlistId === entry.id), `${entry.id}: ${entry.path}`);
+  }
+});
+
+
+test('round 251 reconcile: six unused entries are pruned, BG-431 is repointed, docs identity edits add no unallowed finding', () => {
+  const { report } = evaluateGuard({ root: ROOT });
+  for (const id of PRUNED_UNUSED_IDS) assert.equal(byId.has(id), false, `${id} must be pruned`);
+  assert.equal(report.summary.allowlistUnusedEntries, 0);
+  assert.equal(report.summary.allowlistErrors, 0);
+  assert.equal(report.summary.findings, 4332);
+  assert.equal(report.summary.allowlisted, 4332);
+  assert.equal(report.summary.unallowed, 0);
+  assert.equal(report.summary.allowlistEntries, 657);
+  assert.equal(report.summary.allowlistMatchedEntries, 657);
+  const bg431 = byId.get('BG-431');
+  assert.equal(bg431.path, 'packaging/macos/Vanthor.app/Contents/MacOS/Shall');
+  assert.equal(bg431.category, 'migration');
+  const launcherFindings = report.findings.filter((finding) => finding.path === bg431.path);
+  assert.ok(launcherFindings.some((finding) => finding.line === 49 && finding.allowlisted && finding.allowlistId === 'BG-431'));
+  assert.ok(launcherFindings.every((finding) => finding.allowlisted && finding.allowlistId === 'BG-431'));
+
+  assert.equal(round251FollowUp.length, 4);
+  assert.deepEqual(round251FollowUp.map((entry) => entry.id), ['BG-661', 'BG-662', 'BG-663', 'BG-664']);
+  assert.deepEqual(round251FollowUp.map((entry) => entry.path), [
+    'apps/local-runtime/test/w876-vanthor-appjs-brand-followups.test.js',
+    'apps/local-runtime/test/w877-ops-center-ui.test.js',
+    'docs/implementation/workstreams/w876-g1-local-ai-app-injection.md',
+    'reports/evidence/w877-ops-center-ui-overview/live-run.txt',
+  ]);
+  assert.deepEqual(round251FollowUp.map((entry) => entry.category), ['compatibility-fixture', 'compatibility-fixture', 'historical-evidence', 'historical-evidence']);
+  for (const entry of round251FollowUp) {
     const findings = report.findings.filter((finding) => finding.path === entry.path);
     assert.ok(findings.length > 0, `${entry.id} has no finding: ${entry.path}`);
     assert.ok(findings.every((finding) => finding.allowlisted && finding.allowlistId === entry.id), `${entry.id}: ${entry.path}`);

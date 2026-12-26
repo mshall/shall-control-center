@@ -264,10 +264,12 @@ test('compatibility section keeps legacy names as aliases only and stable securi
   assert.match(readme, /compatibility aliases only/i);
   assert.match(identity, /## Compatibility: legacy names are aliases only/);
   assert.match(identity, /Security identifiers are explicitly unchanged/);
-  for (const token of ['@shall/', 'scripts/shall.mjs', 'SHALL_API_TOKEN', 'SHALL_ALLOW_REMOTE', 'SHALL_DATA_DIR', 'SHALL_BACKUP_PASSPHRASE', 'SHALL_ROOT', 'SHALL_PORT', 'x-shall-token', 'X-Shall-Api-Token', 'x-shall-runtime', 'shall.v3.*', 'shall-handoff-v1', 'shall-context-package', 'com.shall.controlcenter.personal', 'Shall Control Center.app', 'ShallHost', 'Shall.icns', 'SHALL_MARKETPLACE', 'shall-marketplace', 'mshall/shall-control-center']) {
+  assert.match(readme, /legacy filename kept as migration alias only/i);
+  assert.match(identity, /legacy filename kept as migration alias only/i);
+  for (const token of ['@shall/', 'scripts/shall.mjs', 'SHALL_API_TOKEN', 'SHALL_ALLOW_REMOTE', 'SHALL_DATA_DIR', 'SHALL_BACKUP_PASSPHRASE', 'SHALL_ROOT', 'SHALL_PORT', 'x-shall-token', 'X-Shall-Api-Token', 'x-shall-runtime', 'shall.v3.*', 'shall-handoff-v1', 'shall-context-package', 'com.shall.controlcenter.personal', 'Vanthor.app', 'Vanthor Dev.app', 'ShallHost', 'Shall.icns', 'SHALL_MARKETPLACE', 'shall-marketplace', 'mshall/shall-control-center']) {
     assert.ok(identity.includes(token), `identity guide missing stable identifier: ${token}`);
   }
-  for (const token of ['@shall/', 'scripts/shall.mjs', 'SHALL_API_TOKEN', 'SHALL_ALLOW_REMOTE', 'SHALL_DATA_DIR', 'SHALL_BACKUP_PASSPHRASE', 'SHALL_ROOT', 'SHALL_PORT', 'x-shall-token', 'X-Shall-Api-Token', 'x-shall-runtime', 'shall.v3.*', 'shall-handoff-v1', 'shall-context-package', 'com.shall.controlcenter.personal', 'Shall Control Center.app', 'ShallHost', 'Shall.icns', 'SHALL_MARKETPLACE', 'shall-marketplace', 'mshall/shall-control-center']) {
+  for (const token of ['@shall/', 'scripts/shall.mjs', 'SHALL_API_TOKEN', 'SHALL_ALLOW_REMOTE', 'SHALL_DATA_DIR', 'SHALL_BACKUP_PASSPHRASE', 'SHALL_ROOT', 'SHALL_PORT', 'x-shall-token', 'X-Shall-Api-Token', 'x-shall-runtime', 'shall.v3.*', 'shall-handoff-v1', 'shall-context-package', 'com.shall.controlcenter.personal', 'Vanthor.app', 'Vanthor Dev.app', 'ShallHost', 'Shall.icns', 'SHALL_MARKETPLACE', 'shall-marketplace', 'mshall/shall-control-center']) {
     assert.ok(readme.includes(token), `README missing stable identifier: ${token}`);
   }
   assert.match(readme, /No database or data migration is required/);

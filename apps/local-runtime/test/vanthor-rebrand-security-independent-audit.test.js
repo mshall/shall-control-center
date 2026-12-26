@@ -745,7 +745,8 @@ test('stable identifier exception map is complete and every spot-checked identif
   assert.ok(read('apps/remote-relay/src/server.js').includes("'x-shall-runtime'"));
   assert.ok(git(['show', `${BASE}:docs/guides/SECURITY_AND_PRIVACY.md`]).stdout.includes('X-Shall-Api-Token'));
   assert.ok(read('docs/guides/SECURITY_AND_PRIVACY.md').includes('X-Shall-Api-Token'));
-  const plistDir = ['Shall', 'Control', 'Center'].join(' ') + '.app';
+  // W879 renamed the canonical macOS app template; stable plist identifiers must survive.
+  const plistDir = 'Vanthor.app';
   const plist = read(join('packaging', 'macos', plistDir, 'Contents', 'Info.plist'));
   assert.match(plist, /<key>CFBundleIdentifier<\/key>\s*<string>com\.shall\.controlcenter\.personal<\/string>/);
   const keychain = read('scripts/macos-keychain-vault.mjs');

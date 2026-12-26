@@ -742,7 +742,7 @@
       "staticNoNetworkImports": true
     },
     "source": {
-      "appLines": 14782,
+      "appLines": 14962,
       "graphRegistrations": 1,
       "graphGateBranches": 1,
       "graphPathInPublicApiPaths": false,
@@ -751,7 +751,7 @@
         "apps/local-runtime/src/projectGraphRoute.js": "bef78cf9de2ef1b4878b3ceb1992cf5b7090389aab9438bdec88375a712d7698",
         "apps/local-runtime/src/projectGraphAdapter.js": "b72369ce64ffa4ff8a40be16bc575474d9e1728e83cf6dbe14eaef44bcf5761a",
         "packages/shall-product/src/projectDependencyGraph.js": "7940bd6f52c0c6052bcc389a959a8657a5bc5a3e2d67150d196a89036181ab9b",
-        "apps/local-runtime/src/app.js": "0ac35a704d4bdc525f87393b054014a6a09814bd29610bc9aaca7add22ffc72a"
+        "apps/local-runtime/src/app.js": "7954a9b19ecf38b02f8c10433bc6c3ad7d496de6cd469cd1329497e31db6b7e2"
       }
     }
   },
@@ -978,7 +978,7 @@
       {
         "path": "apps/local-runtime/src/app.js",
         "before": "b364e7870e70419e47bdcced0e05e4d54b342349a8bead37eaf83fee4faac185",
-        "after": "0ac35a704d4bdc525f87393b054014a6a09814bd29610bc9aaca7add22ffc72a",
+        "after": "7954a9b19ecf38b02f8c10433bc6c3ad7d496de6cd469cd1329497e31db6b7e2",
         "priorAfterAtW617": "4aa56885b82d037a95a74b84209a944c89b5ec6cee5e81a9c6929dd230142d52"
       }
     ],
@@ -1343,6 +1343,14 @@
       "worktree": ".worktrees/worker-678-current-pins",
       "baseCommit": "df76392a4c4b20b3d1b72cb7d0344d9760241b45",
       "reason": "Re-pinned current W617 app.js digest after df76392a (w872/w873) moved app.js to 14782 lines / 919915 bytes / 0ac35a70. Graph wiring, 64 evaluations, findings, counts and verdict unchanged."
+    },
+    "reconciledByW678Round251": {
+      "by": "w678-current-pins-round-251",
+      "task": "CURRENT-PINS-UX",
+      "branch": "swarm/current-validation-pins-ux-r251",
+      "worktree": ".worktrees/worker-678-r251-pins",
+      "baseCommit": "43b5aa44eba049fb375174f38befd2285023698d",
+      "reason": "Re-pinned current W617 app.js digest after 43b5aa44 moved app.js to 14962 lines / 932740 bytes / 7954a9b1. Graph wiring, 64 evaluations, findings, counts and verdict unchanged."
     }
   }
 }

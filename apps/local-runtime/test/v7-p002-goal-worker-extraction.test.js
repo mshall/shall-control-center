@@ -23,7 +23,7 @@ const lineCount = (text) => {
 const APP = read('app.js');
 const WORKER = read('goalPromptWorker.js');
 const SLICE_BASE_APP_LINES = 16455; // wc -l at branch base 64fea9e
-const VANTHOR_BASE_APP_LINES = 14782; // wc -l at Vanthor integration base d60fef1e (rebrand reduced source separately)
+const VANTHOR_BASE_APP_LINES = 14962; // wc -l at Vanthor integration base d60fef1e (rebrand reduced source separately)
 
 const count = (text, needle) => text.split(needle).length - 1;
 const SQL_CALL = /\bdb\.(?:prepare|exec)\s*\(|\.prepare\s*\(/;

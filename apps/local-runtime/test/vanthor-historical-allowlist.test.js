@@ -62,17 +62,16 @@ test('the two pre-existing self-artifact entries are preserved and historical en
   }
 });
 
-test('the original historical-evidence block is sorted by path with contiguous ids', () => {
+test('the original historical-evidence block is sorted by path with BG-150 pruned after the updater evidence refresh', () => {
   const original = historical.filter((entry) => Number(entry.id.split('-')[1]) <= 200);
-  assert.equal(original.length, 198);
+  assert.equal(original.length, 197);
   assert.deepEqual(
     original.map((entry) => entry.path),
     [...original.map((entry) => entry.path)].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)),
   );
-  assert.deepEqual(
-    original.map((entry) => entry.id),
-    original.map((_, index) => `BG-${String(index + 3).padStart(3, '0')}`),
-  );
+  const expectedIds = [];
+  for (let n = 3; n <= 200; n += 1) if (n !== 150) expectedIds.push(`BG-${String(n).padStart(3, '0')}`);
+  assert.deepEqual(original.map((entry) => entry.id), expectedIds);
 });
 
 test('historical-evidence additions beyond the original block are dated implementation records', () => {
@@ -498,11 +497,30 @@ test('the round 249 historical-evidence block is BG-647..BG-656; BG-646 is the n
 
 
 test('the round 250 historical-evidence block is BG-657..BG-660 dated remote-worker identity recovery records', () => {
-  const round250 = historical.filter((entry) => Number(entry.id.split('-')[1]) >= 657);
+  const round250 = historical.filter((entry) => {
+    const n = Number(entry.id.split('-')[1]);
+    return n >= 657 && n <= 660;
+  });
   assert.equal(round250.length, 4);
   assert.deepEqual(round250.map((entry) => entry.id), round250.map((_, index) => `BG-${String(657 + index)}`));
   for (const entry of round250) {
     assert.equal(entry.category, 'historical-evidence', entry.id);
     assert.ok(entry.path.startsWith('reports/evidence/remote-worker-identity-recovery-2026-12-26/'), entry.id);
+  }
+});
+
+
+test('the round 251 historical tail is BG-663..BG-664 after two reviewed compatibility-fixture entries', () => {
+  const round251 = historical.filter((entry) => Number(entry.id.split('-')[1]) >= 661);
+  assert.equal(round251.length, 2);
+  assert.deepEqual(round251.map((entry) => entry.id), ['BG-663', 'BG-664']);
+  assert.deepEqual(round251.map((entry) => entry.path), [
+    'docs/implementation/workstreams/w876-g1-local-ai-app-injection.md',
+    'reports/evidence/w877-ops-center-ui-overview/live-run.txt',
+  ]);
+  for (const entry of round251) {
+    assert.equal(entry.category, 'historical-evidence', entry.id);
+    assert.equal(entry.owner, 'Lead', entry.id);
+    assert.equal(entry.migrationStrategy, 'preserve historical evidence; do not rewrite', entry.id);
   }
 });

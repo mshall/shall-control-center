@@ -594,7 +594,7 @@ test('SW-422 independent audit (static) — generated bridge hash, 166 props, bo
   assert.equal(audit.rtl.selectorCount, 6);
   assert.equal(audit.rtl.physicalPropertyDeclarationTotal, 0);
   assert.equal(audit.rtl.physical.textAlignLeftRightDeclarations, 0);
-  assert.equal(audit.rtl.logicalMarginPaddingMentions, 69);
+  assert.equal(audit.rtl.logicalMarginPaddingMentions, 76);
   assert.equal(audit.rtl.selectors.length, 6);
   assert.ok(audit.rtl.selectors.some((selector) => selector.includes('.brand-name')), 'Arabic brand typography rule remains');
   assert.ok(audit.rtl.selectors.some((selector) => selector.includes('.sidebar-group-toggle')), 'Arabic letter-spacing rule remains');
