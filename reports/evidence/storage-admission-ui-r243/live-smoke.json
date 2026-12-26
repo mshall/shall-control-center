@@ -1,0 +1,216 @@
+{
+  "kind": "w847-storage-admission-ui-live-smoke",
+  "startedAt": "2026-12-26T06:35:37.593Z",
+  "finishedAt": "2026-12-26T06:36:02.100Z",
+  "ok": true,
+  "branch": "swarm/wire-storage-admission-ui",
+  "head": "aab75abdb4d1cc54dcc3c54c1e2a290bfdd1c7f5",
+  "sourceSha256": {
+    "apps/local-runtime/src/v3-client.js": "028515063f54b9f67f0196d4ed7191010d2dd05faabf05b4f1a273107160321a",
+    "apps/local-runtime/src/v3-style.css": "4af48d1ab01c54387e7f9abd04c1b238875a9ae43f8b8215ae7b546e092727d9"
+  },
+  "mode": "local-only; temp in-memory runtime + temp dataDir + dynamic loopback port; REAL W845 route with trusted server-owned synthetic snapshot/inventory seams; one explicitly labelled SYNTHETIC Playwright-route 503 error state; no production data, credentials or external network",
+  "route": "/api/v1/v7/storage/admission",
+  "schema": "shall.storageAdmission.v1",
+  "snapshotSource": "synthetic server-owned storageAdmissionSnapshot seam (not a real fs.statfs read)",
+  "inventorySource": "synthetic server-owned storageAdmissionInventory seam (caches only)",
+  "requests": [
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:63032/api/v1/v7/storage/admission"
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:63032/api/v1/v7/storage/admission"
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:63032/api/v1/v7/storage/admission?category=caches&bytes=1073741824"
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:63032/api/v1/v7/storage/admission?category=logs&bytes=1024"
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:63032/api/v1/v7/storage/admission"
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:63032/api/v1/v7/storage/admission"
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:63032/api/v1/v7/storage/admission"
+    }
+  ],
+  "syntheticRequests": [
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:63032/api/v1/v7/storage/admission",
+      "synthetic": true
+    }
+  ],
+  "checks": {
+    "realCritical": {
+      "inV7Budget": true,
+      "inView": true,
+      "text": "Last read by this page: 2026-12-26T06:35:38.245Z · on-demand reads only (no polling timer) ▲ Pressure: Critical critical Pressure reasons: free bytes are at or below the critical threshold critical-free-bytes free bytes are at or below the warn threshold warn-free-bytes free bytes are below the absolute minimum free floor below-min-free-bytes Within the device budget. Safety contract sideEffects: false — Side effects: none deletionPerformed: false — Deletion performed: no cleanupNotOffered: true — Cleanup offered here: no actionsAvailable: false — Actions available: no approvalToken: null — Approval token: none Read-only status and dry-run preview only. Nothing is deleted, cleaned up, applied or approved here. Cleanup is a separate owner-approved operation and is not offered or linked on this card. Volume snapshot Total 994,610,155,520 B (~926.3 GiB) Free 64,424,509,440 B (~60.00 GiB) Used 930,185,646,080 B (~866.3 GiB) Used ratio 93.52% Free ratio 6.48% Snapshot source fs.statfs Snapshot captured at 2026-12-26T06:35:38.233Z Snapshot path /var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-w847-storage-admission-live-SMqb6Q/data Device policy Device Device A — M5 local, APFS /System/Volumes/Data (~926.30 GiB) Device id device-a-m5-local Role local Device budget 994,610,155,520 B (~926.3 GiB) Minimum free floor 85,899,345,920 B (~80.00 GiB) Admission blocks at or above Warning warn Pressure thresholds free bytes — warn 150,323,855,360 B (~140.0 GiB) free bytes — critical 85,899,345,920 B (~80.00 GiB) free bytes — emergency 42,949,672,960 B (~40.00 GiB) used ratio — warn not set used ratio — critical not set used ratio — emergency not set Quota totals Categories 11 Measured categories 1 Used 15,866,281,984 B (~14.78 GiB) Total cap 418,759,311,360 B (~390.0 GiB) Total reserved 185,757,335,552 B (~173.0 GiB) Total over cap 2,981,380,096 B (~2.78 GiB) Total reclaimable 11,571,314,688 B (~10.78 GiB) Over-cap categories: Package and tool caches (npm, pnpm, ~/Library/Caches, ~/.cache) caches Inventory supplied Measured categories in the inventory 1 / 11 Inventory captured at 2026-12-26T05:00:00.000Z Categories (11) Kiorly local data/config — protected; never measured or deleted here kiorly unmeasured Used unmeasured Cap 193,273,528,320 B (~180.0 GiB) Reserved 128,849,018,880 B (~120.0 GiB) Reclaimable 0 B Status unmeasured Admission blocks at or above Warning warn Remaining to cap not reported Over cap by not reported protected not evictable Local AI models (~/.ollama/models) local-ai-models unmeasured Used unmeasured Cap 32,212,254,720 B (~30.00 GiB) Reserved 16,106,127,360 B (~15.00 GiB) Reclaimable 0 B Status unmeasured Admission blocks at or above Warning warn Remaining to cap not reported Over cap by not reported evictable CI / simulator runtimes (CoreSimulator + DerivedData) ci unmeasured Used unmeasured Cap 25,769,803,776 B (~24.00 GiB) Reserved 10,737,418,240 B (~10.00 GiB) Reclaimable 0 B Status unmeasured Admission blocks at or above Warning warn Remaining to cap not reported Over cap by not reported evictable Package and tool caches (npm, pnpm, ~/Library/Caches, ~/.cache) caches over cap Used 15,866,281,984 B (~14.78 GiB) Cap 12,884,901,888 B (~12.00 GiB) Reserved 4,294,967,296 B (~4.00 GiB) Reclaimable 11,571,314,688 B (~10.78 GiB) Status over cap Admission blocks at or above Warning warn Remaining to cap 0 B Over cap by 2,981,380,096 B (~2.78 GiB) evictable Registered git worktree checkouts (.worktrees) worktrees unmeasured Used unmeasured Cap 42,949,672,960 B (~40.00 GiB) Reserved 0 B Reclaimable 0 B Status unmeasured Admission blocks at or above Warning warn Remaining to cap not reported Over cap by not reported evictable Developer/application logs (~/Library/Logs) logs unmeasured Used unmeasured Cap 2,147,483,648 B (~2.00 GiB) Reserved 0 B Reclaimable 0 B Status unmeasured Admission blocks at or above Warning warn Remaining to cap not reported Over cap by not reported evictable User Downloads — owner review only, never automatic downloads unmeasured Used unmeasured Cap 5,368,709,120 B (~5.00 GiB) Reserved 0 B Reclaimable 0 B Status unmeasured Admission blocks at or above Warning warn Remaining to cap not reported Over cap by not reported evictable Hidden app-version backups (~/Applications/.Shall*) — owner review only app-backups unmeasured Used unmeasured Cap 8,589,934,592 B (~8.00 GiB) Reserved 2,147,483,648 B (~2.00 GiB) Reclaimable 0 B Status unmeasured Admission blocks at or above Warning warn Remaining to cap not reported Over cap by not reported evictable Docker.raw allocated blocks — engine-managed, never pruned by this manager docker unmeasured Used unmeasured Cap 25,769,803,776 B (~24.00 GiB) Reserved 12,884,901,888 B (~12.00 GiB) Reclaimable 0 B Status unmeasured Admission blocks at or above Warning warn Remaining to cap not reported Over cap by not reported evictable Chrome code_sign_clone leak (APFS clone du-accounted upper bound) — owner review after Chrome shutdown chrome-clones unmeasured Used unmeasured Cap 5,368,709,120 B (~5.00 GiB) Reserved 0 B Reclaimable 0 B Status unmeasured Admission blocks at or above Warning warn Remaining to cap not reported Over cap by not reported evictable $TMPDIR staging report-only; w541-cdk-* and unknown temp are NEVER auto-deleted tmp-staging unmeasured Used unmeasured Cap 64,424,509,440 B (~60.00 GiB) Reserved 10,737,418,240 B (~10.00 GiB) Reclaimable 0 B Status unmeasured Admission blocks at or above Warning warn Remaining to cap not reported Over cap by not reported protected not evictable Dry-run admission check Optional preview. Choose a category and enter a non-negative whole number of bytes, then choose Check admission (dry-run). Nothing is reserved, written or applied; the check only evaluates the policy. Category Kiorly local data/config — protected; never measured or deleted here (kiorly) Local AI models (~/.ollama/models) (local-ai-models) CI / simulator runtimes (CoreSimulator + DerivedData) (ci) Package and tool caches (npm, pnpm, ~/Library/Caches, ~/.cache) (caches) Registered git worktree checkouts (.worktrees) (worktrees) Developer/application logs (~/Library/Logs) (logs) User Downloads — owner review only, never automatic (downloads) Hidden app-version backups (~/Applications/.Shall*) — owner review only (app-backups) Docker.raw allocated blocks — engine-managed, never pruned by this manager (docker) Chrome code_sign_clone leak (APFS clone du-accounted upper bound) — owner review after Chrome shutdown (chrome-clones) $TMPDIR staging report-only; w541-cdk-* and unknown temp are NEVER auto-deleted (tmp-staging) Bytes to add Check admission (dry-run) Non-negative whole number, up to 9007199254740991 (maximum safe integer). Limitations (6) Snapshot numbers are a point-in-time fs.statfs read of the runtime data volume and move between requests. Per-category usage is measured only when a trusted server-side inventory was supplied. Unmeasured categories report usedBytes null and admission previews fail closed with category-usage-unmeasured. The admission preview is a dry-run evaluation of the storage budget policy. It reserves nothing, performs no write and does not apply or approve any plan. Thresholds, caps and reservations are policy values, not measured facts; the bundled policy is a proposal for owner review. Request data can select only an existing category id and byte count. It cannot select a device, policy, filesystem path, root, clock or actor. The separate storage manager CLI remains the only guarded apply path; no cleanup, eviction or download action exists here. Notes (3) Read-only storage admission status; no file, directory, branch or database row was changed. Nothing was deleted. Cleanup is not offered by this endpoint. Storage manager planning and cleanup remain a separate explicit owner operation; large deletions require explicit owner approval. No action route, approval token or apply operation is exposed; this is not a release or qualification claim.",
+      "pressure": "critical",
+      "pressureLabel": "Critical",
+      "categories": 11,
+      "unmeasured": 10,
+      "flags": [
+        "sideEffects:false",
+        "deletionPerformed:false",
+        "cleanupNotOffered:true",
+        "actionsAvailable:false",
+        "approvalToken:null"
+      ],
+      "checkButton": "<button type=\"button\" class=\"btn small\" id=\"sa-check\" data-sa-check=\"1\" aria-label=\"Check admission (dry-run)\" aria-disabled=\"false\">Check admission (dry-run)</button>",
+      "refreshButton": "<button type=\"button\" class=\"btn small\" id=\"sa-refresh\" data-sa-refresh=\"1\" aria-label=\"Refresh storage admission\" aria-disabled=\"false\">Refresh</button>",
+      "overflow": {
+        "scroll": 0,
+        "left": 637,
+        "right": 1331,
+        "width": 1440
+      }
+    },
+    "after15sPoll": {
+      "storageRequests": 1,
+      "view": true,
+      "pressure": "critical"
+    },
+    "refresh": {
+      "requestsAfter": 2,
+      "url": "http://127.0.0.1:63032/api/v1/v7/storage/admission"
+    },
+    "dryRunBlocked": {
+      "verdict": "blocked",
+      "allowed": "false",
+      "blocked": "true",
+      "applied": "false",
+      "text": "Blocked — dry-run only Dry-run only Dry-run request: Package and tool caches (npm, pnpm, ~/Library/Caches, ~/.cache) caches + 1,073,741,824 B (~1.00 GiB) Allowed no Blocked yes Applied no Category usage measured yes Category used 15,866,281,984 B (~14.78 GiB) Projected category usage 16,940,023,808 B (~15.78 GiB) Projected free bytes 63,350,767,616 B (~59.00 GiB) Projected device used bytes 931,259,387,904 B (~867.3 GiB) Minimum free floor 85,899,345,920 B (~80.00 GiB) Category cap 12,884,901,888 B (~12.00 GiB) Blocks at or above Warning warn Pressure Critical critical Reasons projected free space would fall below the minimum free floor min-free-floor current pressure is critical, at or above the category admission block threshold pressure-critical projected category usage would exceed the category cap category-cap Headroom (signed byte deltas) Free bytes after request 63,350,767,616 B (~59.00 GiB) Minimum free floor 85,899,345,920 B (~80.00 GiB) Free bytes above the floor -22,548,578,304 B (~21.00 GiB) Category cap headroom -4,055,121,920 B (~3.78 GiB) Device budget headroom +63,350,767,616 B (~59.00 GiB) Negative headroom means the requirement is exceeded.",
+      "headroomAbove": "-22,548,578,304 B (~21.00 GiB)",
+      "categoryCapHeadroom": "-4,055,121,920 B (~3.78 GiB)",
+      "request": "http://127.0.0.1:63032/api/v1/v7/storage/admission?category=caches&bytes=1073741824"
+    },
+    "dryRunUnmeasured": {
+      "text": "Blocked — dry-run only Dry-run only Dry-run request: Developer/application logs (~/Library/Logs) logs + 1,024 B (~1.00 KiB) Allowed no Blocked yes Applied no Category usage measured no Category used unmeasured Projected category usage not reported Projected free bytes 64,424,508,416 B (~60.00 GiB) Projected device used bytes 930,185,647,104 B (~866.3 GiB) Minimum free floor 85,899,345,920 B (~80.00 GiB) Category cap 2,147,483,648 B (~2.00 GiB) Blocks at or above Warning warn Pressure Critical critical Reasons category usage is unmeasured — admission fails closed category-usage-unmeasured category usage is invalid or unmeasured; admission fails closed invalid-category-usage Category usage is unmeasured, so admission fails closed. No projected category usage or category-cap headroom is reported. Headroom (signed byte deltas) Free bytes after request 64,424,508,416 B (~60.00 GiB) Minimum free floor 85,899,345,920 B (~80.00 GiB) Free bytes above the floor -21,474,837,504 B (~20.00 GiB) Category cap headroom not reported Device budget headroom +64,424,508,416 B (~60.00 GiB) Negative headroom means the requirement is exceeded.",
+      "measured": "false",
+      "used": "",
+      "unmeasuredNote": true,
+      "categoryCapHeadroom": "not reported",
+      "projectedText": true,
+      "request": "http://127.0.0.1:63032/api/v1/v7/storage/admission?category=logs&bytes=1024"
+    },
+    "arabic": {
+      "htmlDir": "rtl",
+      "lang": "ar",
+      "dir": "rtl",
+      "hasArabicTitle": true,
+      "hasArabicPressure": true,
+      "refreshText": "تحديث",
+      "checkText": "فحص القبول (تجريبي)",
+      "timeDir": "ltr",
+      "overflow": {
+        "scroll": 0,
+        "left": 109,
+        "right": 803,
+        "width": 1440
+      }
+    },
+    "mobile": {
+      "width": 390,
+      "sectionScroll": 0,
+      "docScroll": 0,
+      "left": 29,
+      "right": 361,
+      "buttonVisible": true,
+      "buttonHeight": 38,
+      "selectWidth": 332,
+      "inputWidth": 332,
+      "kpiColumns": 2
+    },
+    "synthetic503": {
+      "text": "Storage admission Read-only Dry-run only Refresh Read-only storage admission status for this device: a point-in-time snapshot, per-category quotas and an optional dry-run preview. Nothing here deletes, cleans up, approves or changes files. Cleanup is a separate owner-approved operation. Last read by this page: 2026-12-26T06:36:01.154Z · on-demand reads only (no polling timer) Could not read storage admission. Storage-admission configuration is unavailable (HTTP 503): no valid storage policy was found. No numbers are shown; use Refresh to retry. HTTP 503 · storage_admission/config_unavailable",
+      "status": "503",
+      "code": "storage_admission/config_unavailable",
+      "hasView": false,
+      "budgetSectionStillThere": true,
+      "synthetic": true
+    },
+    "recovery": {
+      "refresh": true,
+      "requests": 7
+    }
+  },
+  "screenshots": [
+    "desktop-1440-storage-admission-real-critical-en.png",
+    "desktop-1440-storage-admission-real-categories-en.png",
+    "desktop-1440-storage-admission-real-dry-run-blocked-en.png",
+    "desktop-1440-storage-admission-real-dry-run-unmeasured-en.png",
+    "desktop-1440-storage-admission-real-critical-ar.png",
+    "mobile-390-storage-admission-real-critical-ar.png",
+    "desktop-1440-storage-admission-synthetic-503-en.png"
+  ],
+  "pageErrors": [],
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  ],
+  "serverErrors": [
+    "503 http://127.0.0.1:63032/api/v1/updates/status",
+    "503 http://127.0.0.1:63032/api/v1/updates/status",
+    "503 http://127.0.0.1:63032/api/v1/updates/status",
+    "503 http://127.0.0.1:63032/api/v1/v7/storage/admission"
+  ],
+  "storageServerErrors": [],
+  "port": 63032,
+  "workspaceId": "w_d00f0521c65386f4",
+  "projectId": "p_d932f663",
+  "directStatus": {
+    "status": 200,
+    "cacheControl": "no-store",
+    "schema": "shall.storageAdmission.v1",
+    "pressure": "critical",
+    "categories": 11,
+    "sideEffects": false,
+    "deletionPerformed": false,
+    "cleanupNotOffered": true,
+    "actionsAvailable": false,
+    "approvalToken": null,
+    "admission": null,
+    "measuredCategories": 1,
+    "cachesStatus": "over-cap"
+  },
+  "directDryRun": {
+    "status": 200,
+    "cacheControl": "no-store",
+    "category": "caches",
+    "requestedBytes": 1073741824,
+    "allowed": false,
+    "blocked": true,
+    "reasons": [
+      "min-free-floor",
+      "pressure-critical",
+      "category-cap"
+    ],
+    "applied": false
+  },
+  "directDryRunUnmeasured": {
+    "status": 200,
+    "allowed": false,
+    "reasons": [
+      "category-usage-unmeasured",
+      "invalid-category-usage"
+    ],
+    "projectedCategoryBytes": null,
+    "categoryUsageMeasured": false
+  },
+  "directPostStatus": 404,
+  "browser": "161.0.8219.4",
+  "settingsUrl": "http://127.0.0.1:63032/v3?workspaceId=w_d00f0521c65386f4&experience=chat&view=settings&projectId=p_d932f663"
+}

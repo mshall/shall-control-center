@@ -1,0 +1,197 @@
+{
+  "kind": "w846-budget-forecast-ui-live-real-unified-smoke",
+  "startedAt": "2026-12-26T06:31:38.441Z",
+  "finishedAt": "2026-12-26T06:31:42.921Z",
+  "ok": true,
+  "branch": "swarm/budget-forecast-ui-live-real",
+  "head": "aab75abdb4d1cc54dcc3c54c1e2a290bfdd1c7f5",
+  "mode": "local-only; temp file SQLite + loopback IdP signed-in owner; v7UnifiedSpending=true; unified SpendingAuthority path budget + real reserve/reconcile measured usage; real w842 route; real Chromium; no route fulfilment",
+  "route": "/api/v1/v7/budget/forecast",
+  "playwrightRouteHandlersInstalledForBudgetForecast": 0,
+  "requests": {
+    "pageForecast": [
+      {
+        "method": "GET",
+        "path": "/api/v1/v7/budget/forecast",
+        "search": "?projectId=p_w846_live_budget_main"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/v7/budget/forecast",
+        "search": "?projectId=p_w846_live_budget_main"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/v7/budget/forecast",
+        "search": "?projectId=p_w846_live_budget_main"
+      }
+    ],
+    "serverHits": [
+      {
+        "i": 0,
+        "method": "GET",
+        "query": "?projectId=p_w846_live_budget_main",
+        "probe": false,
+        "status": 200,
+        "cacheControl": "no-store",
+        "bytes": 34936,
+        "bodySha256": "95dadfd76664c661fbcb53f1dbaac5beb3482bceeca29b5c556b1a72a6d8e2ee",
+        "hasSessionCookie": true,
+        "envelopeOk": true
+      },
+      {
+        "i": 1,
+        "method": "GET",
+        "query": "?projectId=p_w846_live_budget_main",
+        "probe": false,
+        "status": 200,
+        "cacheControl": "no-store",
+        "bytes": 34936,
+        "bodySha256": "95dadfd76664c661fbcb53f1dbaac5beb3482bceeca29b5c556b1a72a6d8e2ee",
+        "hasSessionCookie": true,
+        "envelopeOk": true
+      },
+      {
+        "i": 2,
+        "method": "GET",
+        "query": "?projectId=p_w846_live_budget_main",
+        "probe": false,
+        "status": 200,
+        "cacheControl": "no-store",
+        "bytes": 34936,
+        "bodySha256": "95dadfd76664c661fbcb53f1dbaac5beb3482bceeca29b5c556b1a72a6d8e2ee",
+        "hasSessionCookie": true,
+        "envelopeOk": true
+      }
+    ],
+    "counts": {
+      "pageForecastRequests": 3,
+      "uiServerHits": 3,
+      "probeHits": 0,
+      "pageEqualsServerUi": true
+    }
+  },
+  "responseDigests": [
+    {
+      "phase": "unified-settings-open",
+      "sha256": "95dadfd76664c661fbcb53f1dbaac5beb3482bceeca29b5c556b1a72a6d8e2ee",
+      "bytes": 34936
+    }
+  ],
+  "contract": {
+    "schema": "shall.budgetForecast.api.v1",
+    "authorityKind": "unified-spending",
+    "unifiedSpendingEnabled": true,
+    "availabilityStatus": "ok",
+    "forecastCounts": {
+      "total": 4,
+      "ok": 4,
+      "insufficient_data": 0,
+      "period_ended": 0,
+      "empty_period": 0
+    },
+    "forecastCount": 4,
+    "budgetCount": 1,
+    "appliedBudgetLabel": "W846 unified cap",
+    "effectiveLimits": {
+      "dailyMinor": 150,
+      "monthlyMinor": 10000,
+      "dailyTokens": 500,
+      "monthlyTokens": 5000
+    }
+  },
+  "checks": {
+    "unifiedOk": {
+      "availability": "ok",
+      "cardCount": 4,
+      "authorityAttr": "unified-spending",
+      "authorityText": "Unified spending authority (unified-spending)",
+      "morePresent": false
+    }
+  },
+  "screenshots": [
+    "desktop-1440-budget-forecast-live-real-unified-ok-en.png"
+  ],
+  "screenshotDigests": {
+    "desktop-1440-budget-forecast-live-real-unified-ok-en.png": "0089984c94416c706555dc235d495f58046510bdd8f973d7ebddcd0ef3db6b09"
+  },
+  "pageErrors": [],
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  ],
+  "serverErrors": [
+    "503 http://127.0.0.1:61091/api/v1/updates/status",
+    "503 http://127.0.0.1:61091/api/v1/updates/status"
+  ],
+  "requestFailures": [
+    "http://127.0.0.1:61091/api/v1/plugins/adapters/status net::ERR_ABORTED"
+  ],
+  "limits": [
+    "Headless Chromium viewport emulation only. Temp SQLite/dataDir/loopback IdP; synthetic unified budget + usage via runtime.v7Spending.setBudget and authority.reserve/reconcile (same calls as POST /api/v1/v7/spending/budgets). No production data or external network.",
+    "The unified authority is the ACTIVE authority for this runtime (v7UnifiedSpending=true): view.authority.kind=unified-spending."
+  ],
+  "runtime": {
+    "port": 61091,
+    "db": "temp file SQLite (w846-live.db)",
+    "schedulerStarted": false,
+    "unifiedSpending": true
+  },
+  "seed": {
+    "mode": "unified-spending",
+    "workspaceId": "w_affb6708e6ee0181",
+    "now": "2026-12-26T12:00:00.000Z",
+    "accountId": "u_20e18185b5f75df1",
+    "projects": {
+      "main": {
+        "id": "p_w846_live_budget_main",
+        "name": "W846 Budget Forecast Live Main"
+      },
+      "other": {
+        "id": "p_w846_live_budget_other",
+        "name": "W846 Budget Forecast Live Other"
+      }
+    },
+    "labels": {
+      "alpha": "W846 real project cap",
+      "beta": "W846 second node (not summed)",
+      "other": "W846 other project cap (MUST NOT LEAK)",
+      "usageNote": "W846_USAGE_NOTE_SECRET_MUST_NOT_BE_ECHOED"
+    },
+    "seededThrough": "runtime.v7Spending.setBudget(...) (same call as POST /api/v1/v7/spending/budgets) + authority.reserve/reconcile measured usage"
+  },
+  "browser": "161.0.8219.4",
+  "uiViewEquality": {
+    "en": {
+      "locale": "en",
+      "cardFieldsCompared": 4,
+      "alertItemsCompared": 3,
+      "thresholdsCompared": 5,
+      "unsupportedCompared": 0
+    },
+    "ar": {
+      "locale": "ar",
+      "cardFieldsCompared": 4,
+      "alertItemsCompared": 3,
+      "thresholdsCompared": 5,
+      "unsupportedCompared": 0
+    }
+  },
+  "errorClassification": {
+    "forecastErrors": [],
+    "baselineUpdates503": [
+      "503 http://127.0.0.1:61091/api/v1/updates/status",
+      "503 http://127.0.0.1:61091/api/v1/updates/status"
+    ],
+    "unexpectedServerErrors": [],
+    "consoleBaseline": [
+      "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+      "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    ],
+    "consoleUnexpected": [],
+    "pageErrors": [],
+    "requestFailures": [
+      "http://127.0.0.1:61091/api/v1/plugins/adapters/status net::ERR_ABORTED"
+    ]
+  }
+}

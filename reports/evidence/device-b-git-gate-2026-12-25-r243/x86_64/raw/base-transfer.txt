@@ -1,0 +1,122 @@
+w848 — base transfer into Device B (SSH alias vanthor-intel-worker, BatchMode=yes, ClearAllForwardings=yes)
+=========================================================================================================
+
+Local coordination worktree : /Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-848-device-b-pool-controller
+Local branch               : swarm/device-b-local-model-pool-controller
+Local HEAD (verified)      : aab75abdb4d1cc54dcc3c54c1e2a290bfdd1c7f5
+Local tree                 : ebe1eb78a7aaa310363fe9eca2bdbc7a230fa54e
+Local first parent         : 9759b620be73af43089201d6e45ac8f40134a6b0
+Device B bare repo         : /Users/shall/vanthor/repos/vanthor.git
+Incoming staging file on B : /Users/shall/vanthor/repos/w848-f4a9d120-local.bundle
+New worktree on Device B   : /Users/shall/vanthor/work/device-b-local-model-pool-controller
+New branch on Device B     : swarm/device-b-local-model-pool-controller
+Return bundle on B         : /Users/shall/vanthor/repos/w848-device-b-local-model-pool-controller.bundle
+
+Local state (before adding evidence)
+------------------------------------
+worktree: /Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-848-device-b-pool-controller
+branch:   swarm/device-b-local-model-pool-controller
+head:     aab75abdb4d1cc54dcc3c54c1e2a290bfdd1c7f5
+tree:     ebe1eb78a7aaa310363fe9eca2bdbc7a230fa54e
+(parent 9759b620be73af43089201d6e45ac8f40134a6b0)
+status:   (clean)
+
+Device B state before transfer
+------------------------------
+host: Mohameds-MBP ; user/home: shall /Users/shall ; uname -m: x86_64
+/usr/local/bin/node --version : v24.15.0
+git --version : git version 2.50.1 (Apple Git-155)
+git -C ~/vanthor/repos/vanthor.git rev-parse --is-bare-repository -> true
+git -C ~/vanthor/repos/vanthor.git cat-file -t f4a9d120fa88f0dd064628bcae756ddde7949f94 -> commit (present)
+git -C ~/vanthor/repos/vanthor.git cat-file -t aab75abd... -> absent
+git -C ~/vanthor/repos/vanthor.git branch --list swarm/device-b-local-model-pool-controller -> empty
+ls ~/vanthor/work/device-b-local-model-pool-controller -> absent
+
+Nearest prerequisite choice
+---------------------------
+Remote refs present before transfer included the two sibling Device B branches:
+  34c2503fdaa4b9f97e130dfb9a018ae4ae4d2d33  swarm/device-b-local-model-concurrency-policy (67 commits behind local HEAD)
+  1d02535260f547242ba86698f6e302e54cecdc77  swarm/device-b-local-model-worker-broker    (38 commits behind local HEAD)
+  f4a9d120fa88f0dd064628bcae756ddde7949f94  refs/vanthor-ci/... / detached worktree     (23 commits behind local HEAD)
+All of these are ancestors of local HEAD. The bare repo also had older refs (1d025352, 34c2503f,
+7632f1dd, bb5af912, f4a9d120). `git rev-list --count <ref>..HEAD` gave 23 for f4a9d120, 38 for
+1d025352, 67 for 34c2503f. A precheck asked the bare repo `git cat-file -e` for each of the 23
+commits in `f4a9d120..aab75abd`; none was present. So f4a9d120... is the closest ancestor
+present and the bundle range is f4a9d120..aab75abd (23 commits).
+
+Incremental transfer bundle (created locally in /tmp staging, not committed)
+---------------------------------------------------------------------------
+$ git bundle create /tmp/w848/w848-f4a9d120-local.bundle \
+      f4a9d120fa88f0dd064628bcae756ddde7949f94..swarm/device-b-local-model-pool-controller
+bytes  : 5,761,580
+sha256 : 987d710b0a1dc4f74389722ecfcffc052ffc166d2d0377cc804b60c00878328a
+head   : aab75abdb4d1cc54dcc3c54c1e2a290bfdd1c7f5 refs/heads/swarm/device-b-local-model-pool-controller
+requires: f4a9d120fa88f0dd064628bcae756ddde7949f94
+git bundle verify (local): "is okay"; bundle contains aab75abd ref; requires f4a9d120...;
+                           hash algorithm sha1.
+
+Transfer and install on Device B
+--------------------------------
+$ scp -o BatchMode=yes -o ClearAllForwardings=yes \
+      /tmp/w848/w848-f4a9d120-local.bundle \
+      vanthor-intel-worker:vanthor/repos/w848-f4a9d120-local.bundle
+(one attempt; succeeded)
+Remote SHA-256 matched: 987d710b0a1dc4f74389722ecfcffc052ffc166d2d0377cc804b60c00878328a
+$ ssh ... 'git -C ~/vanthor/repos/vanthor.git bundle verify ~/vanthor/repos/w848-f4a9d120-local.bundle'
+  -> "is okay"; contains aab75abd refs/heads/swarm/device-b-local-model-pool-controller;
+     requires f4a9d120...
+
+$ ssh ... 'cd ~/vanthor/repos/vanthor.git && \
+     git fetch ~/vanthor/repos/w848-f4a9d120-local.bundle \
+       refs/heads/swarm/device-b-local-model-pool-controller:refs/heads/swarm/device-b-local-model-pool-controller'
+  * [new branch] swarm/device-b-local-model-pool-controller -> swarm/device-b-local-model-pool-controller
+  branch sha: aab75abdb4d1cc54dcc3c54c1e2a290bfdd1c7f5 (commit present)
+$ ssh ... 'git -C ~/vanthor/repos/vanthor.git worktree add \
+     ~/vanthor/work/device-b-local-model-pool-controller swarm/device-b-local-model-pool-controller'
+  Preparing worktree (checking out 'swarm/device-b-local-model-pool-controller')
+  worktree: /Users/shall/vanthor/work/device-b-local-model-pool-controller
+  branch:   swarm/device-b-local-model-pool-controller
+  HEAD:     aab75abdb4d1cc54dcc3c54c1e2a290bfdd1c7f5
+  tree:     ebe1eb78a7aaa310363fe9eca2bdbc7a230fa54e
+  status:   clean
+Existing 12 worktrees were left untouched; the new target path did not exist before.
+
+New files copied into the new worktree (one scp each, direct to their paths)
+---------------------------------------------------------------------------
+packages/shall-product/src/localModelPoolController.js   (new; 1149 lines, 51281 bytes)
+  sha256 b6423a987fb483c812f8a9a52f636ec0b31f16b81c7082cef25f43dde1b55209
+packages/shall-product/test/localModelPoolController.test.js (new; 1451 lines, 58169 bytes)
+  sha256 a76e91d531fc0d93b43ce79fb4abf5ae02b81448695887b9500d84fd61fb856e
+No existing files changed. `git status --short` showed only these two untracked new files.
+
+Device B commit
+---------------
+$ git add packages/shall-product/src/localModelPoolController.js \
+          packages/shall-product/test/localModelPoolController.test.js
+$ git commit -m "feat(ai): pure local-model pool controller composing admission policy and fenced broker"
+  commit 99ae873f3a131a23aa8c0a4d6522431452d15c76
+  tree   095b59947051617ad9f8d68e3404e9efa742ede8
+  parent aab75abdb4d1cc54dcc3c54c1e2a290bfdd1c7f5
+  2 files changed, 2600 insertions(+), 0 deletions(-)
+  branch swarm/device-b-local-model-pool-controller
+  committedAt 2026-12-26T10:30:51+04:00
+  committer vanthor-intel-worker <vanthor-intel-worker@local>
+  status after: clean
+
+Return bundle
+-------------
+$ git -C ~/vanthor/repos/vanthor.git bundle create \
+      ~/vanthor/repos/w848-device-b-local-model-pool-controller.bundle \
+      aab75abdb4d1cc54dcc3c54c1e2a290bfdd1c7f5..refs/heads/swarm/device-b-local-model-pool-controller
+bytes  : 23,544
+sha256 : ca901b61919a54738569bc643e303c23cce633fa1f5156cfda361362b8a13be7
+head   : 99ae873f3a131a23aa8c0a4d6522431452d15c76 refs/heads/swarm/device-b-local-model-pool-controller
+requires: aab75abdb4d1cc54dcc3c54c1e2a290bfdd1c7f5
+remote bundle verify: "is okay".
+Returned to local evidence as device-b-local-model-pool-controller.bundle (sha256 matches).
+Local git bundle verify against the coordination worktree: "is okay";
+list-heads: 99ae873f... refs/heads/swarm/device-b-local-model-pool-controller.
+
+Writes on Device B were only under ~/vanthor/ (repos/, work/, tmp/w848/ for the static purity
+check; nothing under ~/vanthor/ai). No network downloads/installs, no forwarding, no sudo,
+no router/Kiorly, no origin fetch, no push, no PR/merge.

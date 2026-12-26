@@ -1,0 +1,231 @@
+{
+  "schema": "w848.device-b-local-model-pool-controller.evidence.v1",
+  "recordedAt": "2026-12-26T06:32:08Z",
+  "task": "DEVICE-B-LOCAL-MODEL-POOL-CONTROLLER",
+  "timelineTree": "tree-5b69afa374319480",
+  "worker": "w848-device-b-pool-controller",
+  "delegatedBy": "lead",
+  "round": "r243",
+  "status": "device_b_built_tested_node_check_purity_scan_clean_bundle_verified_awaiting_lead_w849_gate",
+  "evidenceLabels": [
+    "BUILT_ON_DEVICE_B",
+    "TESTED_ON_DEVICE_B",
+    "NODE_CHECK_OK_ON_DEVICE_B",
+    "PURITY_STATIC_OK_ON_DEVICE_B",
+    "SECRET_SCAN_CLEAN_ON_DEVICE_B",
+    "BUNDLE_LOCALLY_VERIFIED",
+    "NOT_INTEGRATED",
+    "AUTHORED_VIA_SSH",
+    "AWAITING_LEAD_W849_GATE"
+  ],
+  "resultSummary": "Pure new deterministic local-model pool controller added on Device B as two new files. tickLocalModelPool({now,device,model,jobs,slots,leases,events,completed,state,policy}) composes the unchanged localModelConcurrencyPolicy.planLocalModelConcurrency with the unchanged localModelWorkerBroker.planLocalModelWorkerBroker: policy slotsAllowed/blocker gates the broker queue (0 => no starts/renewals), job fields map taskClass/priority/aging/submittedAt/qualityTier/requiredTier (aging clock and queue depth must agree), policy is re-evaluated after broker lifecycle events so a same-tick freed slot can admit queued work, policy quality gates suppress broker starts, preemptions drop leases and renewals, broker is the only lease/fencing scheduler, and the returned state {concurrency,broker,leases} round-trips idempotently (no double assignment). Report is deeply frozen, advisoryOnly, sideEffects false, measuredSpeedup null; no speedup/improvement claim. Device B: 71/71 new tests, 217/217 with policy(69)+broker(77), node --check clean, static purity clean, secret scan 0 findings. Candidate commit 99ae873f3a131a23aa8c0a4d6522431452d15c76 (tree 095b59947051617ad9f8d68e3404e9efa742ede8, parent aab75abd), branch swarm/device-b-local-model-pool-controller, worktree /Users/shall/vanthor/work/device-b-local-model-pool-controller. Not integrated; Lead/w849 gate pending.",
+  "candidate": {
+    "commit": "99ae873f3a131a23aa8c0a4d6522431452d15c76",
+    "tree": "095b59947051617ad9f8d68e3404e9efa742ede8",
+    "parent": "aab75abdb4d1cc54dcc3c54c1e2a290bfdd1c7f5",
+    "baseCommit": "aab75abdb4d1cc54dcc3c54c1e2a290bfdd1c7f5",
+    "baseTree": "ebe1eb78a7aaa310363fe9eca2bdbc7a230fa54e",
+    "message": "feat(ai): pure local-model pool controller composing admission policy and fenced broker",
+    "branch": "swarm/device-b-local-model-pool-controller",
+    "commitsInRange": 1,
+    "committedAt": "2026-12-26T10:30:51+04:00",
+    "committer": "vanthor-intel-worker <vanthor-intel-worker@local>",
+    "worktreeOnDeviceB": "/Users/shall/vanthor/work/device-b-local-model-pool-controller",
+    "filesChanged": 2,
+    "insertions": 2600,
+    "deletions": 0,
+    "newFilesOnly": true,
+    "statusAfterCommit": "clean"
+  },
+  "files": [
+    {
+      "path": "packages/shall-product/src/localModelPoolController.js",
+      "lines": 1149,
+      "bytes": 51281,
+      "sha256": "b6423a987fb483c812f8a9a52f636ec0b31f16b81c7082cef25f43dde1b55209",
+      "status": "added"
+    },
+    {
+      "path": "packages/shall-product/test/localModelPoolController.test.js",
+      "lines": 1451,
+      "bytes": 58169,
+      "sha256": "a76e91d531fc0d93b43ce79fb4abf5ae02b81448695887b9500d84fd61fb856e",
+      "status": "added"
+    }
+  ],
+  "tests": {
+    "runner": "/usr/local/bin/node --test packages/shall-product/test/localModelPoolController.test.js",
+    "nodeVersion": "v24.15.0",
+    "tests": 71,
+    "pass": 71,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0,
+    "durationMs": 173.013621,
+    "wallMs": 243,
+    "exitCode": 0,
+    "stderrBytes": 0
+  },
+  "allSuites": {
+    "command": "/usr/local/bin/node --test packages/shall-product/test/localModelConcurrencyPolicy.test.js packages/shall-product/test/localModelWorkerBroker.test.js packages/shall-product/test/localModelPoolController.test.js",
+    "suiteTests": {
+      "localModelConcurrencyPolicy.test.js": 69,
+      "localModelWorkerBroker.test.js": 77,
+      "localModelPoolController.test.js": 71
+    },
+    "tests": 217,
+    "pass": 217,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0,
+    "durationMs": 193.564354,
+    "wallMs": 581,
+    "exitCode": 0,
+    "stderrBytes": 0
+  },
+  "nodeCheck": {
+    "sourceExit": 0,
+    "testExit": 0,
+    "outputBytes": 0,
+    "artifacts": [
+      "node-check.txt"
+    ]
+  },
+  "purityStatic": {
+    "file": "packages/shall-product/src/localModelPoolController.js",
+    "bytes": 51281,
+    "lines": 1150,
+    "sha256": "b6423a987fb483c812f8a9a52f636ec0b31f16b81c7082cef25f43dde1b55209",
+    "imports": [
+      "./localModelConcurrencyPolicy.js",
+      "./localModelWorkerBroker.js"
+    ],
+    "importsOnlySiblingPureModules": true,
+    "forbiddenHits": [],
+    "checks": {
+      "declaredAdvisoryOnly": true,
+      "declaredSideEffectsFalse": true,
+      "declaredMeasuredSpeedupNull": true,
+      "exportedTick": true,
+      "exportedResolver": true,
+      "explicitNow": true,
+      "noAmbientIo": true
+    }
+  },
+  "secretScan": {
+    "command": "/usr/local/bin/node scripts/secret-scan.mjs",
+    "exitCode": 0,
+    "findings": 0,
+    "output": "secret scan passed: 3693 tracked text files, 0 findings (current tree only)",
+    "artifact": "secret-scan.txt"
+  },
+  "transfer": {
+    "sshAlias": "vanthor-intel-worker",
+    "batchMode": true,
+    "clearAllForwardings": true,
+    "localWorktree": "/Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-848-device-b-pool-controller",
+    "localBranch": "swarm/device-b-local-model-pool-controller",
+    "localBaseCommit": "aab75abdb4d1cc54dcc3c54c1e2a290bfdd1c7f5",
+    "localBaseTree": "ebe1eb78a7aaa310363fe9eca2bdbc7a230fa54e",
+    "remoteBareRepo": "/Users/shall/vanthor/repos/vanthor.git",
+    "remoteWorktree": "/Users/shall/vanthor/work/device-b-local-model-pool-controller",
+    "remoteBranch": "swarm/device-b-local-model-pool-controller",
+    "nearestPrereq": "f4a9d120fa88f0dd064628bcae756ddde7949f94",
+    "prereqReason": "closest ancestor present on Device B; 23 commits behind local HEAD; none of the 23 commits in f4a9d120..aab75abd was present in the bare repo before fetch",
+    "incomingBundle": {
+      "localStagingPath": "/tmp/w848/w848-f4a9d120-local.bundle",
+      "remotePath": "/Users/shall/vanthor/repos/w848-f4a9d120-local.bundle",
+      "bytes": 5761580,
+      "sha256": "987d710b0a1dc4f74389722ecfcffc052ffc166d2d0377cc804b60c00878328a",
+      "range": "f4a9d120fa88f0dd064628bcae756ddde7949f94..aab75abdb4d1cc54dcc3c54c1e2a290bfdd1c7f5",
+      "commits": 23,
+      "headCommit": "aab75abdb4d1cc54dcc3c54c1e2a290bfdd1c7f5",
+      "requires": [
+        "f4a9d120fa88f0dd064628bcae756ddde7949f94"
+      ],
+      "prereqPresentOnB": true,
+      "verifiedLocally": true,
+      "verifiedOnB": true
+    },
+    "returnBundle": {
+      "remotePath": "/Users/shall/vanthor/repos/w848-device-b-local-model-pool-controller.bundle",
+      "localPath": "reports/evidence/device-b-dev-r243-pool-controller/device-b-local-model-pool-controller.bundle",
+      "bytes": 23544,
+      "sha256": "ca901b61919a54738569bc643e303c23cce633fa1f5156cfda361362b8a13be7"
+    },
+    "existingWorktreesUntouched": true,
+    "writesOnlyUnderVanthor": true,
+    "vanthorAiTouched": false,
+    "originFetched": false,
+    "pushed": false
+  },
+  "bundle": {
+    "file": "device-b-local-model-pool-controller.bundle",
+    "bytes": 23544,
+    "sha256": "ca901b61919a54738569bc643e303c23cce633fa1f5156cfda361362b8a13be7",
+    "headRef": "refs/heads/swarm/device-b-local-model-pool-controller",
+    "headCommit": "99ae873f3a131a23aa8c0a4d6522431452d15c76",
+    "requires": "aab75abdb4d1cc54dcc3c54c1e2a290bfdd1c7f5",
+    "verifiedLocally": true,
+    "verifiedOnDeviceB": true
+  },
+  "change": {
+    "newModule": "packages/shall-product/src/localModelPoolController.js",
+    "newTest": "packages/shall-product/test/localModelPoolController.test.js",
+    "siblingModulesModified": false,
+    "localProductFilesModified": false,
+    "localCoordinationOnly": true,
+    "api": {
+      "entrypoint": "tickLocalModelPool({now, device, model, jobs, slots, leases, events, completed, state, policy})",
+      "alias": "planLocalModelPool",
+      "resolver": "resolveLocalModelPoolPolicy(policy)",
+      "errorClass": "LocalModelPoolControllerError",
+      "reportFormat": "shall-local-model-pool-controller-plan",
+      "reportVersion": 1,
+      "stateVersion": 1,
+      "controllerVersion": 1
+    },
+    "composition": {
+      "concurrencyPlanner": "localModelConcurrencyPolicy.planLocalModelConcurrency (unchanged)",
+      "workerBroker": "localModelWorkerBroker.planLocalModelWorkerBroker (unchanged)",
+      "queueFromPolicy": "queue.slotsAllowed = policy.slotsAllowed; blocked = policy.blocked; blocker = policy.blocker; maxQueueDepth = policy.maxQueueDepth",
+      "effectiveTotalCeiling": "min(concurrency.maxSlots, broker.maxSlots); policy re-evaluated under that ceiling",
+      "agingAndQueueAligned": "agingIntervalMs, agingBoost, maxAgingBoost, starvationDeadlineMs/starvationThresholdMs, maxQueueDepth must match across layers; mismatch throws invalid_policy",
+      "twoPassPolicy": "admission pass -> broker lifecycle -> same-tick policy re-evaluation from surviving input leases; gate unchanged asserted",
+      "brokerIsOnlyScheduler": true,
+      "startsRequire": "policy admit/continue OR policy defer only for capacity/memory/backpressure + broker start inside same slotsAllowed; policy gates (quality etc.) suppress broker start",
+      "preemption": "policy preempt wins over broker continue; preempted lease dropped from next state; renewals restricted to composed continue jobs",
+      "state": "{version,updatedAt,deviceId,modelId,concurrency:{active,seen},broker:{fencingTokenByJob,completed,cancelledJobIds,deadletteredJobIds},leases}",
+      "stateRoundTrip": "pass report.state back; leases optional = state.leases; same jobs continue, starts 0, tokens preserved"
+    },
+    "limitations": [
+      "outer_device_admission_not_evaluated",
+      "caller_supplied_telemetry_not_verified",
+      "single_device_single_loaded_model_instance",
+      "cooperative_preemption_only",
+      "no_speedup_or_improvement_claim",
+      "fail_closed_may_leave_capacity_unused",
+      "leases_are_the_occupancy_source_of_truth",
+      "state_is_bound_to_device_and_model"
+    ],
+    "claims": {
+      "advisoryOnly": true,
+      "sideEffects": false,
+      "spawnsWorkers": false,
+      "performsActions": false,
+      "measuredSpeedup": null,
+      "speedupClaim": "not_asserted",
+      "improvementClaim": "not_asserted",
+      "concurrencySpeedupAssumed": false,
+      "workersActuallyStarted": 0,
+      "boundariesAllFalse": true
+    }
+  },
+  "integration": {
+    "integrated": false,
+    "awaiting": "Lead/w849 gate",
+    "pushed": false
+  }
+}

@@ -1,0 +1,6 @@
+/tmp/w848/w848-f4a9d120-local.bundle is okay
+The bundle contains this ref:
+aab75abdb4d1cc54dcc3c54c1e2a290bfdd1c7f5 refs/heads/swarm/device-b-local-model-pool-controller
+The bundle requires this ref:
+f4a9d120fa88f0dd064628bcae756ddde7949f94 
+The bundle uses this hash algorithm: sha1

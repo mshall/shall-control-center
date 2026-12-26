@@ -1,0 +1,153 @@
+{
+  "schema": "w849.device-b-local-model-pool-controller-gate.integration-result.v1",
+  "generatedAt": "2026-12-26T06:35:51.639Z",
+  "localOnly": true,
+  "network": "none (no remote was used or fetched; replica origin remote removed; clone --shared from local common object dir)",
+  "gateNow": "2026-12-26T06:35:23.000Z",
+  "replicaRoot": "/tmp/w849-localci-replica",
+  "replicaCommonDir": "/Users/shall/Documents/Peraonal/Work/ShallControlCenter/.git",
+  "targetRef": "refs/heads/swarm/device-b-local-model-pool-controller",
+  "branch": "swarm/device-b-local-model-pool-controller",
+  "candidate": {
+    "sha": "99ae873f3a131a23aa8c0a4d6522431452d15c76",
+    "tree": "095b59947051617ad9f8d68e3404e9efa742ede8",
+    "parent": "aab75abdb4d1cc54dcc3c54c1e2a290bfdd1c7f5",
+    "base": "aab75abdb4d1cc54dcc3c54c1e2a290bfdd1c7f5",
+    "baseTree": "ebe1eb78a7aaa310363fe9eca2bdbc7a230fa54e",
+    "candidateId": "cand-device-b-local-model-pool-controller-99ae873f"
+  },
+  "before": {
+    "sha": "aab75abdb4d1cc54dcc3c54c1e2a290bfdd1c7f5",
+    "tree": "ebe1eb78a7aaa310363fe9eca2bdbc7a230fa54e",
+    "head": "aab75abdb4d1cc54dcc3c54c1e2a290bfdd1c7f5"
+  },
+  "after": {
+    "sha": "99ae873f3a131a23aa8c0a4d6522431452d15c76",
+    "tree": "095b59947051617ad9f8d68e3404e9efa742ede8",
+    "head": "99ae873f3a131a23aa8c0a4d6522431452d15c76",
+    "worktreeClean": true
+  },
+  "fastForward": {
+    "isDescendant": true,
+    "commitsInRange": 1
+  },
+  "updatedVia": "ff-merge",
+  "result": {
+    "status": "merged",
+    "merged": true,
+    "candidateId": "cand-device-b-local-model-pool-controller-99ae873f",
+    "candidateSha": "99ae873f3a131a23aa8c0a4d6522431452d15c76",
+    "mergedSha": "99ae873f3a131a23aa8c0a4d6522431452d15c76",
+    "mergedTreeHash": "095b59947051617ad9f8d68e3404e9efa742ede8",
+    "candidateTreeHash": "095b59947051617ad9f8d68e3404e9efa742ede8",
+    "treeMatchesCandidate": true,
+    "fastForward": true,
+    "targetRef": "refs/heads/swarm/device-b-local-model-pool-controller",
+    "targetShaBefore": "aab75abdb4d1cc54dcc3c54c1e2a290bfdd1c7f5",
+    "targetShaAfter": "99ae873f3a131a23aa8c0a4d6522431452d15c76",
+    "updatedVia": "ff-merge",
+    "gateDecision": {
+      "schema": "shall.localCI.mergeGateDecision.v1",
+      "version": 1,
+      "decision": "pass",
+      "allowed": true,
+      "code": "local_ci_merge_gate/passed",
+      "candidateId": "cand-device-b-local-model-pool-controller-99ae873f",
+      "evaluatedAt": "2026-12-26T06:35:23.000Z",
+      "findings": [],
+      "findingCodes": [],
+      "policyDigest": "sha256:c8fd1bfe4e50102cf8074eac1e7d225d3edbe0dcf36cfb3c65df92e5d1fc0b63",
+      "candidateDigest": "sha256:9b9b0e832c6894f478d7812f983899379920b2f33425e7f2151330080c115823",
+      "evidenceDigest": "sha256:109ab2c1d85cb69bafc3510ed92ff2bd5c7e2358681321d66711d595a1c4b074",
+      "acceptedEvidenceIds": [
+        "ev-99ae873f-arm64-m5-controller",
+        "ev-99ae873f-x86_64-vanthor-intel-worker"
+      ],
+      "coverage": {
+        "arm64": {
+          "evidence": 1,
+          "tests": {
+            "local-model-pool-controller-unit": true
+          },
+          "security": {
+            "secret-scan": true,
+            "syntax-check": true
+          },
+          "architecture": {
+            "native-architecture-confirmed": true
+          }
+        },
+        "x86_64": {
+          "evidence": 1,
+          "tests": {
+            "local-model-pool-controller-unit": true
+          },
+          "security": {
+            "secret-scan": true,
+            "syntax-check": true
+          },
+          "architecture": {
+            "native-architecture-confirmed": true
+          }
+        }
+      },
+      "binding": {
+        "repoId": "sha256:84b3d7ef8198fc0d71c33d492916ac58f60c289a401942dee8dd3acb48e04ae0",
+        "branch": "swarm/device-b-local-model-pool-controller",
+        "candidateId": "cand-device-b-local-model-pool-controller-99ae873f",
+        "mergeTrainId": null,
+        "commitSha": "99ae873f3a131a23aa8c0a4d6522431452d15c76",
+        "treeHash": "095b59947051617ad9f8d68e3404e9efa742ede8",
+        "baseSha": "aab75abdb4d1cc54dcc3c54c1e2a290bfdd1c7f5",
+        "targetTipSha": "aab75abdb4d1cc54dcc3c54c1e2a290bfdd1c7f5",
+        "configDigest": "sha256:acd2c0f744affbe8344562438ca5327075e521bf0ac4814d17ebb726806eb20a",
+        "lockfileDigest": "sha256:c268710d3ba8b193875bf9fe215fbca90dfae180e52898c8628da1a6751a4466",
+        "runtimeDigest": "sha256:13b26721bb947fa8ba2f97d96a04ae0432a21e78b6c884b6316f8e217e938256",
+        "toolchainDigest": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+        "policyDigest": "sha256:c8fd1bfe4e50102cf8074eac1e7d225d3edbe0dcf36cfb3c65df92e5d1fc0b63",
+        "evidenceDigest": "sha256:109ab2c1d85cb69bafc3510ed92ff2bd5c7e2358681321d66711d595a1c4b074",
+        "suites": [
+          "device-b-local-model-pool-controller-arm64-w849",
+          "device-b-local-model-pool-controller-x86_64"
+        ],
+        "architectures": [
+          "arm64",
+          "x86_64"
+        ]
+      },
+      "bindingDigest": "sha256:e45d44b98ffafd1ddeefb6a23a32db381f6a600f3ab5389ec17f551441e0026d"
+    },
+    "gateBindingDigest": "sha256:e45d44b98ffafd1ddeefb6a23a32db381f6a600f3ab5389ec17f551441e0026d"
+  },
+  "durableRef": {
+    "ref": "refs/heads/swarm/device-b-local-model-pool-gated",
+    "action": "created",
+    "before": null,
+    "after": "99ae873f3a131a23aa8c0a4d6522431452d15c76",
+    "tree": "095b59947051617ad9f8d68e3404e9efa742ede8",
+    "sharedHeadBefore": "aab75abdb4d1cc54dcc3c54c1e2a290bfdd1c7f5",
+    "sharedHeadAfter": "aab75abdb4d1cc54dcc3c54c1e2a290bfdd1c7f5",
+    "sharedBranchBefore": "swarm/device-b-pool-controller-gate",
+    "sharedBranchAfter": "swarm/device-b-pool-controller-gate"
+  },
+  "sharedRefs": {
+    "candidateBranch": {
+      "ref": "refs/heads/swarm/device-b-local-model-pool-controller",
+      "shaBefore": "8ba8f9b42d4859b10981442d3ebc84a9c374b5ac",
+      "shaAfter": "8ba8f9b42d4859b10981442d3ebc84a9c374b5ac",
+      "note": "pre-existing w848 evidence branch observed before/after; NOT moved by this gate (the /tmp replica only resets its own local branch to base)"
+    },
+    "verifyRef": {
+      "ref": "refs/w849-verify/device-b-local-model-pool-controller",
+      "sha": "99ae873f3a131a23aa8c0a4d6522431452d15c76",
+      "note": "local verification ref created by the w849 bundle fetch (no checkout)"
+    },
+    "workerHead": {
+      "shaBefore": "aab75abdb4d1cc54dcc3c54c1e2a290bfdd1c7f5",
+      "shaAfter": "aab75abdb4d1cc54dcc3c54c1e2a290bfdd1c7f5",
+      "branchBefore": "swarm/device-b-pool-controller-gate",
+      "branchAfter": "swarm/device-b-pool-controller-gate",
+      "note": "this worker worktree HEAD/branch (not the Lead worktree); left unchanged by the gate"
+    }
+  }
+}

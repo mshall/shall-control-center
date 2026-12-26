@@ -52,9 +52,9 @@ const SOURCE_BYTES = 607089;
 const CURRENT_SOURCE_SHA = '0258c2a914bdf58a02e901e68b3069e568ca211ffe961d13bb095198418cff7f';
 const CURRENT_SOURCE_SEMANTIC = 'd6a558770c9cfb938c91cb6249436e29933f7ad33469ec823da8b3a21297f204';
 const CURRENT_SOURCE_BYTES = 624421;
-const V3_SHA = 'b9dfc532e6f7e5089e257a6378bf90929761a6662789d1ca08c7914cb6095904';
-const V3_BYTES = 3190513;
-const V3_LINES = 38588;
+const V3_SHA = '028515063f54b9f67f0196d4ed7191010d2dd05faabf05b4f1a273107160321a';
+const V3_BYTES = 3258693;
+const V3_LINES = 39549;
 const V146_V3_SHA = '6c3bc6b6732c7b780fd0ec83a10387a33f8029efbf98bb74f1a001255bf61c9e';
 const V146_V3_BYTES = 2829343;
 const V146_V3_LINES = 33229;
@@ -107,7 +107,7 @@ test('v1.4.6 source identity — 624421 bytes / b424d19d…, semantic 69918ba7�
   assert.equal(HELP.benchmark.queries.length, 262);
 });
 
-test('current v3-client identity after STEER integration — 38588 lines / 3190513 B / 5c9922dd…; app.js current pins', () => {
+test('current v3-client identity after STEER integration — 39549 lines / 3258693 B / 5c9922dd…; app.js current pins', () => {
   assert.equal(Buffer.byteLength(CLIENT), V3_BYTES);
   assert.equal(lineCount(CLIENT), V3_LINES);
   assert.equal(sha256(CLIENT), V3_SHA);

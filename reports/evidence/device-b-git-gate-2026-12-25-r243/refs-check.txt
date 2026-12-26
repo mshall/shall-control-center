@@ -1,0 +1,24 @@
+w849 shared refs snapshot at 2026-12-26T06:36:06Z
+
+candidate branch refs/heads/swarm/device-b-local-model-pool-controller: 8ba8f9b42d4859b10981442d3ebc84a9c374b5ac
+  (pre-existing w848 evidence commit 8ba8f9b4; unchanged before/after gate)
+gated ref refs/heads/swarm/device-b-local-model-pool-gated: 99ae873f3a131a23aa8c0a4d6522431452d15c76
+gated ref tree: 095b59947051617ad9f8d68e3404e9efa742ede8
+gated ref parent: aab75abdb4d1cc54dcc3c54c1e2a290bfdd1c7f5
+verify ref refs/w849-verify/device-b-local-model-pool-controller: 99ae873f3a131a23aa8c0a4d6522431452d15c76
+
+worker worktree HEAD: aab75abdb4d1cc54dcc3c54c1e2a290bfdd1c7f5  branch: swarm/device-b-pool-controller-gate
+worker worktree path: /Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-849-device-b-pool-gate
+lead-local-first worktree HEAD (read-only observed): aab75abdb4d1cc54dcc3c54c1e2a290bfdd1c7f5  branch: local-first/2026-12-24-steer
+main checkout HEAD (read-only observed): 746928e143607aef4ffc38334b93ff5920a5c324  branch: main
+
+replica /tmp/w849-localci-replica target after integration: 99ae873f3a131a23aa8c0a4d6522431452d15c76 tree: 095b59947051617ad9f8d68e3404e9efa742ede8
+replica remotes: 
+replica status: []
+negative replica final target: 07fb32e7a292849a28d78d421c232c56046dc309 (moved by negative control only)
+
+relevant worktrees:
+/Users/shall/Documents/Peraonal/Work/ShallControlCenter                                                   746928e1 [main]
+/Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/lead-local-first                       aab75abd [local-first/2026-12-24-steer]
+/Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-848-device-b-pool-controller    8ba8f9b4 [swarm/device-b-local-model-pool-controller]
+/Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-849-device-b-pool-gate          aab75abd [swarm/device-b-pool-controller-gate]

@@ -138,7 +138,7 @@ test('UX-MOBILE-POLISH: appended CSS stays inside the V10 block contract and sco
   assert.ok(markerAt > 0, 'V10 responsive block marker present');
   const v10Start = CSS.lastIndexOf('/*', markerAt);
   const v10 = CSS.slice(v10Start).replace(/\/\*[\s\S]*?\*\//g, '');
-  assert.equal((v10.match(/@media/g) || []).length, 6, 'the historical two @media plus w834 token, w841 help review and w844 budget media');
+  assert.equal((v10.match(/@media/g) || []).length, 8, 'the historical two @media plus w834 token, w841 help review, w844 budget and w847 storage media');
   assert.equal(/#[0-9a-fA-F]{3,8}\b/.test(v10), false, 'no raw hex colours added');
   assert.equal(/(?:^|[;{])\s*--[\w-]+\s*:/m.test(v10), false, 'no new custom-property definitions');
   assert.equal(/(?:^|[;{])\s*(?:left|right)\s*:/i.test(v10), false, 'no physical left/right declarations');
