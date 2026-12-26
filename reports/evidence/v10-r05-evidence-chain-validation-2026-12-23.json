@@ -671,28 +671,28 @@
   "referencedFileFingerprints": [
     {
       "path": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
-      "bytes": 105163,
-      "sha256": "ff14a0c11555e55365947d51328178169dff05600f8cac08dad8d050d497ca1e"
+      "bytes": 106186,
+      "sha256": "6996c46bf5544e43e2ebfa86f8e8c9de4e517c3255977492b71d9b09528b3965"
     },
     {
       "path": "reports/evidence/v10-r05-watchdog-quota-validation-2026-12-23.json",
-      "bytes": 100689,
-      "sha256": "88ec2f2a016d95deafa1aa4637cdfe9b3fe5a5b161cc6bde844903fe10cae391"
+      "bytes": 102034,
+      "sha256": "3b06d4f4e44f8ec368c11b53f9f758d4e5fe72e6b7f1f2defa695ddce1864d62"
     },
     {
       "path": "reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json",
-      "bytes": 97413,
-      "sha256": "3410da9a73ad1a0685bb00efde06e7d3db9206f977880878a4d2a7cd4d4e094e"
+      "bytes": 98350,
+      "sha256": "a87c5808e98c8b8028423a7ca6ddf92b1610b25df8fe3673ad3c5d4986d271ae"
     },
     {
       "path": "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
       "bytes": 106335,
-      "sha256": "5bd5958659fced279ec80ece6d1b15063c631271c44644e07734b860bda4fcb7"
+      "sha256": "8400b351036a18928f81218040c38ba468b45cc58e940f85fc5cb5a4b8dbf6e1"
     },
     {
       "path": "apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js",
       "bytes": 88644,
-      "sha256": "dc9935443c58eb5091bca07886b43f7f9d8733854a7d5e61ddf60178e1ef1c5b"
+      "sha256": "0d2d2d8f67a89cd61e080ba88fb2ca3adff40c2cb0e052822a665ae91e50766c"
     },
     {
       "path": "apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js",
@@ -1782,8 +1782,8 @@
           "sha256": "4c5e9fd446c582af64ebd9473eb6c36e04f48c29b13f33d540c4bc5bbe577896"
         },
         "after": {
-          "bytes": 105163,
-          "sha256": "ff14a0c11555e55365947d51328178169dff05600f8cac08dad8d050d497ca1e"
+          "bytes": 106186,
+          "sha256": "6996c46bf5544e43e2ebfa86f8e8c9de4e517c3255977492b71d9b09528b3965"
         }
       },
       {
@@ -1793,8 +1793,8 @@
           "sha256": "f34266d2dc8c4b70e6df3a0a5ab840e5eb0e472db72ea25592b09f4484a66d81"
         },
         "after": {
-          "bytes": 100689,
-          "sha256": "88ec2f2a016d95deafa1aa4637cdfe9b3fe5a5b161cc6bde844903fe10cae391"
+          "bytes": 102034,
+          "sha256": "3b06d4f4e44f8ec368c11b53f9f758d4e5fe72e6b7f1f2defa695ddce1864d62"
         }
       },
       {
@@ -1804,8 +1804,8 @@
           "sha256": "36037ff7ca8df63798513e149415192a055f692f7662ccff57f1088e4384ce91"
         },
         "after": {
-          "bytes": 97413,
-          "sha256": "3410da9a73ad1a0685bb00efde06e7d3db9206f977880878a4d2a7cd4d4e094e"
+          "bytes": 98350,
+          "sha256": "a87c5808e98c8b8028423a7ca6ddf92b1610b25df8fe3673ad3c5d4986d271ae"
         }
       },
       {
@@ -1816,7 +1816,7 @@
         },
         "after": {
           "bytes": 106335,
-          "sha256": "5bd5958659fced279ec80ece6d1b15063c631271c44644e07734b860bda4fcb7"
+          "sha256": "8400b351036a18928f81218040c38ba468b45cc58e940f85fc5cb5a4b8dbf6e1"
         }
       },
       {
@@ -1827,7 +1827,7 @@
         },
         "after": {
           "bytes": 88644,
-          "sha256": "dc9935443c58eb5091bca07886b43f7f9d8733854a7d5e61ddf60178e1ef1c5b"
+          "sha256": "0d2d2d8f67a89cd61e080ba88fb2ca3adff40c2cb0e052822a665ae91e50766c"
         }
       },
       {
@@ -2666,6 +2666,26 @@
         "after:apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
         "after:apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js",
         "after:apps/local-runtime/test/v10-r05-evidence-chain-validation.test.js"
+      ]
+    },
+    "reconciledByW678Round239": {
+      "by": "w678-current-pins-round-239",
+      "task": "CURRENT-PINS-UX",
+      "branch": "swarm/current-validation-pins-ux",
+      "worktree": ".worktrees/worker-678-current-pins",
+      "baseCommit": "d52bef2f93417cdc5e5518a50b6ab6dbd1641187",
+      "reason": "Re-pinned the current W617 refresh block in place after round 239 head d52bef2f (w833 owner token accounting API same-line route, w834 token UI in v3-client/v3-style, eighth Device B budgetForecast evidence) moved app.js bytes/sha to 909646 / 8b463a42… at unchanged 14733 lines and v3-client to 36574 / 3061370 / 813fe132…, then cascaded through R05 tests/evidence; earlier blocks and sealed digests/counts/fail verdicts unchanged.",
+      "changedPaths": [
+        "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+        "reports/evidence/v10-r05-watchdog-quota-validation-2026-12-23.json",
+        "reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json",
+        "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+        "apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js",
+        "after:reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+        "after:reports/evidence/v10-r05-watchdog-quota-validation-2026-12-23.json",
+        "after:reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json",
+        "after:apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+        "after:apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js"
       ]
     }
   }

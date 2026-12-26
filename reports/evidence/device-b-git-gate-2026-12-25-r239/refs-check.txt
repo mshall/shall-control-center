@@ -1,0 +1,25 @@
+w836 shared refs snapshot at 2026-12-26T03:52:53Z
+
+candidate branch refs/heads/swarm/device-b-budget-forecast: e66c853add20d8f561fc0c703cf0e0e08f84bc3f
+  (pre-existing w835 evidence commit e66c853a; unchanged before/after gate)
+gated ref refs/heads/swarm/device-b-budget-forecast-gated: 14546409a5c8b0e0985e32aa6b97701981d402e5
+gated ref tree: 3594d97508d864dff2e35ed17382ff087ea21df7
+gated ref parent: 101038f285673de2d0bd5ae6b75b280d528c5b09
+verify ref refs/w836-verify/device-b-budget-forecast: 14546409a5c8b0e0985e32aa6b97701981d402e5
+
+worker worktree HEAD: 101038f285673de2d0bd5ae6b75b280d528c5b09  branch: swarm/device-b-budget-forecast-gate
+worker worktree path: /Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-836-device-b-budget-gate
+lead-local-first worktree HEAD (read-only observed): 101038f285673de2d0bd5ae6b75b280d528c5b09  branch: local-first/2026-12-24-steer
+main checkout HEAD (read-only observed): 746928e143607aef4ffc38334b93ff5920a5c324  branch: main
+
+replica /tmp/w836-localci-replica target after integration: 14546409a5c8b0e0985e32aa6b97701981d402e5 tree: 3594d97508d864dff2e35ed17382ff087ea21df7
+replica remotes: 
+replica status: []
+negative replica final target: 0f768fc23380f81d83998f4ae7748d27a470bd40 (moved by negative control only)
+
+relevant worktrees:
+/Users/shall/Documents/Peraonal/Work/ShallControlCenter                                                   746928e1 [main]
+/private/tmp/w836-candidate-arm64                                                                         14546409 (detached HEAD)
+/Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/lead-local-first                       101038f2 [local-first/2026-12-24-steer]
+/Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-835-device-b-budget-forecast    e66c853a [swarm/device-b-budget-forecast]
+/Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-836-device-b-budget-gate        101038f2 [swarm/device-b-budget-forecast-gate]

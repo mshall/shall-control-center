@@ -2292,3 +2292,65 @@ Full local-runtime `node --test test/*.test.js` before the final allowlist/R01 r
 three allowlist failures now fixed (allowlist 40/40). It also rewrote the unrelated
 v64-app-bundle-updater evidence timestamps; that side effect was reverted uncommitted, not part
 of this candidate. No residual failures. R01 regenerated once from this candidate. No push.
+
+## 56. Round 239 head d52bef2f — w833 token accounting API, w834 token accounting UI, eighth Device B budgetForecast
+
+Round 239 head d52bef2f = 81f49e7b ancestry + w833 owner-only token accounting API (new
+`tokenAccountingApi.js` route `GET /api/v1/outcome-economics/token-accounting`, wired same-line
+in app.js), w834 read-only Token accounting UI in Outcome Economics with live Chromium evidence,
+and eighth Device B commit 14546409 budgetForecast + evidence e66c853a/ca14df7b. Actual pins:
+- **app.js -> 14,733 lines (unchanged) / 909,646 bytes / `8b463a42baecb36ce1be9879a9bb34bbeac079a26a1ddcfc92666d13f672c428`**
+  (was 14733 / 909364 / 9c6d6823…)
+- **v3-client -> 36,574 lines / 3,061,370 bytes / `813fe132abb0f2cfbd6452a7077c51cd6c3f070a01bfa6158f28fb8fde47770e`**
+  (was 35910 / 3016237 / cf8c6f58…)
+- **v3-style.css -> 2,538 lines / 207,443 bytes / `f6f4aac95cf7cc5b9265979af90404bf2104c0b9ee2dc05d1bf41d584a65d7de`**
+  (was 2498 / 204670 / cbbc638d…)
+- Help source 624,421 / 0258c2a9… and shell 199,742 / c6846d53… unchanged.
+
+Refresh: app bytes/sha across tests (lines unchanged, no gate shift). v3-client line/bytes/sha
+pins across six Help/QA tests; H08 validation `pinnedInputs.v3ClientSha256` → 813fe132… and
+CURRENT_V3_CLIENT 36574/3061370; added `pinRefreshW678Round239` (W772 and W237 blocks remain
+historical at their old sha/bytes/lines; live equality assertions rewired to the new block) in
+H08/triggers/QA-faultlab/QA-permission. H08 trigger/inventory snapshot unchanged; Help pass.
+
+w833 adds the token-accounting GET through an imported module registrar on the existing
+analytics line (no new app.js direct static literal); existing extraction/routing baselines are
+unchanged and the group (w830/w822/w817/w815/w801/qge) passes 32/32. w834 adds a trailing CSS
+block after the V10 block: `v10-ux-responsive-shell-independent-audit`, `v10-ux-mobile-polish`
+and `vanthor-visual-a11y-acceptance` each now expect 3 @media rules (two historical + w834
+token-accounting); token independent audit logical-margin/padding mentions 61→62. No product
+source edit.
+
+R05 w417/w434/w436/w480/w560/w570/w573 + HISTORICAL_PINS via `reconciledByW678Round239`;
+ledger `inputPinRefreshW678Round239`; build-observation appJsBytes 909646 / lines 14733 + test
+sha, graph digest, v146 domHooks.appJs refreshed.
+
+Allowlist: entry guard exit 1 with **17** unallowed findings in **7** new r239 evidence files
+(`device-b-dev-r239-budget-forecast/{base-transfer.txt×2,local-verify.txt×3}`;
+`device-b-git-gate-2026-12-25-r239/{arm64/host-facts.json,integration-result.json,refs-check.txt×5,x86_64/raw/base-transfer.txt×2,x86_64/raw/local-verify.txt×3}` — recorded host worktree
+/ repository paths). Added reviewed exact-path **BG-564..BG-570** (historical-evidence). Guard
+now exit 0: 4,171 findings / 4,171 allowlisted / 0 unallowed / 570 entries / 0 unused/errors/
+expired. Policy tests bounded BG-557..563 and added BG-564..570 block assertions.
+
+### Verification at d52bef2f + pins (targeted, keychain-free)
+
+| Check | Result |
+|---|---:|
+| Broad `*validation*.test.js` | 638 tests · 615 pass · 0 fail · 23 skip |
+| `*independent*` + `*audit*` | 388 tests · 382 pass · 0 fail · 6 skip |
+| Help + H08 + H03 | 170 tests · 162 pass · 0 fail · 8 skip |
+| round-239 changed tests (4 files) | 99 tests · 98 pass · 0 fail · 1 skip |
+| all 20 modified/affected tests | 222 tests · 217 pass · 0 fail · 5 skip |
+| extraction / routing baseline / strict gate | 32 tests · 32 pass |
+| UX | 96 tests · 91 pass · 0 fail · 5 skip |
+| R02 | 216 tests · 201 pass · 0 fail · 15 skip |
+| R03 | 34 tests · 34 pass |
+| pwr/stop-control/p012/a1-06 group | 204 tests · 187 pass · 0 fail · 17 skip |
+| allowlist policy tests | 42 tests · 42 pass |
+| legacy-brand guard | exit 0 · 4,171 findings all allowlisted · 570 entries |
+
+Full local-runtime `node --test test/*.test.js` before the final R01 refresh: 4,220 tests /
+4,101 pass / 2 fail / 117 skip; failures were the expected stale R01 manifest and a second
+style media-count assertion (`vanthor-visual-a11y-acceptance`, now 3) — both fixed. That run
+rewrote the unrelated v64-app-bundle-updater evidence timestamps; reverted uncommitted. No
+residual failures. R01 regenerated once from this candidate. No push.

@@ -1,0 +1,292 @@
+{
+  "schema": "w835.device-b-budget-forecast.evidence.v1",
+  "recordedAt": "2026-12-26T03:49:15.718Z",
+  "task": "DEVICE-B-BUDGET-FORECAST",
+  "timelineTree": "tree-5b69afa374319480",
+  "worker": "w835-device-b-budget-forecast",
+  "delegatedBy": "lead",
+  "round": "r239",
+  "status": "device_b_built_tested_node_check_purity_scan_clean_bundle_verified_awaiting_lead_w836_gate",
+  "evidenceLabels": [
+    "BUILT_ON_DEVICE_B",
+    "TESTED_ON_DEVICE_B",
+    "NODE_CHECK_OK_ON_DEVICE_B",
+    "PURITY_STATIC_OK_ON_DEVICE_B",
+    "SECRET_SCAN_CLEAN_ON_DEVICE_B",
+    "BUNDLE_LOCALLY_VERIFIED",
+    "NOT_INTEGRATED",
+    "AUTHORED_VIA_SSH",
+    "AWAITING_LEAD_W836_GATE"
+  ],
+  "resultSummary": "Pure new advisory budget forecast module added on Device B as two new files: packages/shall-product/src/budgetForecast.js (1078 lines) and packages/shall-product/test/budgetForecast.test.js (1156 lines). forecastBudget({now,budget,records,policy}) returns a deeply frozen, deterministic report with advisoryOnly:true, sideEffects:false, enforcement:'none', automaticActions:[]. It supports one supplied budget dimension per call (tokens, costMicros or costCents with an explicit matching currency), a UTC [periodStart, periodEnd) window, explicit measured provenance, dedupe by supplied record id, out-of-window/undated/non-measured exclusion counts, elapsed_average or recent_window burn rates, linear period-end projection with half-up integer rounding, remaining/projected over-or-under budget, time-to-exhaustion, horizon amounts, category/model/provider/task breakdowns, explicitly supplied fixed/recurring/variable cost behavior only, heuristic confidence from sample count/time coverage/recency, and caller-policy alerts (ratio thresholds, over-budget conditions, exhaustion-before-period-end). Insufficient data returns status insufficient_data with null projections and reasons; empty period, period_ended and now-before-start are explicit. No provider pricing, rates, subscriptions or currency conversion are invented, and no automatic stop/block/reserve/action exists. Tests on Device B: 72 tests, 72 pass, 0 fail, duration_ms 147.653087, wall 225 ms (run after commit); node --check exit 0 for both files; static purity pass true; secret scan 0 findings (3459 tracked text files). Commit 14546409a5c8b0e0985e32aa6b97701981d402e5 (tree 3594d97508d864dff2e35ed17382ff087ea21df7, parent 101038f285673de2d0bd5ae6b75b280d528c5b09) on Device B branch swarm/device-b-budget-forecast in independent worktree ~/vanthor/work/device-b-budget-forecast. Not integrated; Lead/w836 gate pending.",
+  "candidate": {
+    "commit": "14546409a5c8b0e0985e32aa6b97701981d402e5",
+    "tree": "3594d97508d864dff2e35ed17382ff087ea21df7",
+    "parent": "101038f285673de2d0bd5ae6b75b280d528c5b09",
+    "baseCommit": "101038f285673de2d0bd5ae6b75b280d528c5b09",
+    "message": "feat(cost): deterministic budget forecast from actual spend records",
+    "branch": "swarm/device-b-budget-forecast",
+    "commitsInRange": 1,
+    "committedAt": "2026-12-26T07:48:06+04:00",
+    "committer": "vanthor-intel-worker <vanthor-intel-worker@local>",
+    "worktreeOnDeviceB": "/Users/shall/vanthor/work/device-b-budget-forecast",
+    "filesChanged": 2,
+    "insertions": 2234,
+    "deletions": 0,
+    "newFilesOnly": true,
+    "parentEqualsBase": true
+  },
+  "files": [
+    {
+      "path": "packages/shall-product/src/budgetForecast.js",
+      "bytes": 47838,
+      "lines": 1078,
+      "sha256": "6e75b64490e9fc0d5fe6d4d92173bc7bc4f2bce20cf90fe5413d3e5738562aca",
+      "blobOid": "7d4826e7104853c21b0e475d0d31cba3d02fff63",
+      "role": "pure new module (zero imports; explicit now; deep-frozen; advisoryOnly; sideEffects:false)"
+    },
+    {
+      "path": "packages/shall-product/test/budgetForecast.test.js",
+      "bytes": 53536,
+      "lines": 1156,
+      "sha256": "6ae6bab369a154dbb0f1ed17deecbeecc862e19c9eb07c9247500b82758f59ce",
+      "blobOid": "f481f8a1a9f729de79aae68022ae616838915a7f",
+      "role": "72 deterministic node:test cases incl. static purity test"
+    }
+  ],
+  "tests": {
+    "command": "/usr/local/bin/node --test packages/shall-product/test/budgetForecast.test.js",
+    "cwd": "/Users/shall/vanthor/work/device-b-budget-forecast",
+    "runOn": "Device B (vanthor-intel-worker, x86_64 Darwin, Node v24.15.0)",
+    "runAfterCommit": true,
+    "exitCode": 0,
+    "tests": 72,
+    "pass": 72,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0,
+    "durationMs": 147.653087,
+    "wallMs": 225,
+    "checkmarkLines": 72,
+    "stdoutFile": "test-stdout.txt",
+    "stderrFile": "test-stderr.txt",
+    "exitFile": "test-exit.txt",
+    "wallMsFile": "test-wall-ms.txt",
+    "summaryFile": "test-run-summary.json",
+    "stdoutBytes": 5505,
+    "stdoutSha256": "df4edd927dfdb65f85fc44154ab8384951a0b59af6acab28125013b0c6990d82",
+    "stderrBytes": 0
+  },
+  "checks": {
+    "nodeCheck": {
+      "ok": true,
+      "node": "v24.15.0",
+      "source": "node --check packages/shall-product/src/budgetForecast.js -> exit 0",
+      "test": "node --check packages/shall-product/test/budgetForecast.test.js -> exit 0",
+      "checkedAt": "2026-12-26T03:47:55Z",
+      "file": "node-check.txt"
+    },
+    "purityStatic": {
+      "ok": true,
+      "checks": {
+        "noImportStatements": true,
+        "noReexportsFrom": true,
+        "noRequire": true,
+        "noDynamicImport": true,
+        "noClockOrRandomness": true,
+        "noTimers": true,
+        "noNetwork": true,
+        "noFilesystem": true,
+        "noSubprocess": true,
+        "noMiscGlobalAccess": true,
+        "declaresSideEffectsFalse": true,
+        "declaresAdvisoryOnly": true,
+        "exportsForecast": true,
+        "injectsNow": true
+      },
+      "failedChecks": [],
+      "sourceBytes": 47838,
+      "sourceLines": 1079,
+      "file": "purity-check.txt",
+      "exitFile": "purity-check-exit.txt",
+      "script": "~/vanthor/tmp/w835-budget-forecast/purity-check.mjs (staging only; not committed)"
+    },
+    "secretScan": {
+      "ok": true,
+      "command": "/usr/local/bin/node scripts/secret-scan.mjs",
+      "trackedTextFiles": 3459,
+      "findings": 0,
+      "runOn": "Device B committed worktree tree",
+      "file": "secret-scan.txt",
+      "exitFile": "secret-scan-exit.txt"
+    }
+  },
+  "bundle": {
+    "file": "device-b-budget-forecast.bundle",
+    "bytes": 22089,
+    "sha256": "016bd95271148ec2e0e43ceca068e7ff134a5741c968742597669c95b60acfcc",
+    "range": "101038f285673de2d0bd5ae6b75b280d528c5b09..refs/heads/swarm/device-b-budget-forecast",
+    "ref": "refs/heads/swarm/device-b-budget-forecast",
+    "head": "14546409a5c8b0e0985e32aa6b97701981d402e5",
+    "prerequisite": "101038f285673de2d0bd5ae6b75b280d528c5b09",
+    "verifyLocal": "git bundle verify OK; temp shared clone fetch -> head 14546409a5c8b0e0985e32aa6b97701981d402e5, tree 3594d97508d864dff2e35ed17382ff087ea21df7, parent 101038f285673de2d0bd5ae6b75b280d528c5b09, commits_in_range 1; diff --name-status shows exactly the two new files; diff --check exit 0; blob sha256s match the authored drafts",
+    "fileListInConfirmedTree": [
+      "packages/shall-product/src/budgetForecast.js",
+      "packages/shall-product/test/budgetForecast.test.js"
+    ],
+    "verifyFile": "bundle-verify.txt",
+    "headsFile": "bundle-heads.txt",
+    "shaFile": "bundle-sha256.txt"
+  },
+  "diff": {
+    "file": "diff.patch",
+    "bytes": 104096,
+    "sha256": "997236ef27ff0209a440434d857f85d853f50dbe3e7ee614604e230f37346e1b",
+    "range": "101038f285673de2d0bd5ae6b75b280d528c5b09..14546409a5c8b0e0985e32aa6b97701981d402e5",
+    "capturedFrom": "local temp verify repo: git diff <base> refs/w835/verify (new files only)",
+    "filesChanged": 2,
+    "insertions": 2234,
+    "deletions": 0,
+    "diffCheckExit": 0
+  },
+  "design": {
+    "function": "forecastBudget({ now, budget, records, policy })",
+    "exports": [
+      "forecastBudget",
+      "BudgetForecastError",
+      "BUDGET_FORECAST_SCHEMA",
+      "BUDGET_FORECAST_UNITS",
+      "BUDGET_FORECAST_SCOPE_TYPES",
+      "BUDGET_FORECAST_METHODS",
+      "BUDGET_FORECAST_STATUSES",
+      "BUDGET_FORECAST_COST_BEHAVIORS",
+      "BUDGET_FORECAST_DEFAULT_HORIZON_BPS",
+      "BUDGET_FORECAST_DEFAULT_POLICY",
+      "BUDGET_FORECAST_LIMITATIONS"
+    ],
+    "units": [
+      "tokens",
+      "costMicros",
+      "costCents"
+    ],
+    "unitRule": "exactly one budget dimension per call; cost units require an explicit three-letter currency on the budget and on every measured record; currency mismatch is rejected; no FX or minor-unit conversion",
+    "scopeInputs": "budget.scope string (workspace|project|account) or {type,id}; scopeId or workspaceId/projectId/accountId; output budget.scope {type,id,workspaceId,projectId}",
+    "periodBoundary": "[periodStart, periodEnd) UTC; record also must have timestamp <= now; periods may be equal (empty_period) but end<start is rejected",
+    "rounding": "integer BigInt arithmetic internally; half_up for all fractional projections; safe-integer overflow raises BudgetForecastError('amount_overflow')",
+    "methods": {
+      "elapsed_average": "rate = sum(measured in [periodStart, effectiveNow)) / (effectiveNow - periodStart); projectedPeriodEndSpend = totalSpent + round_half_up(rate * remainingMs)",
+      "recent_window": "rate = sum(measured in [max(periodStart, effectiveNow - rateWindowMs), effectiveNow]) / actual window ms; same linear projection added to all measured spend so far"
+    },
+    "statuses": [
+      "ok",
+      "insufficient_data",
+      "period_ended",
+      "empty_period"
+    ],
+    "insufficientReasons": [
+      "no_measured_records",
+      "period_not_started",
+      "zero_elapsed_time",
+      "no_records_in_rate_window",
+      "insufficient_samples"
+    ],
+    "confidence": "heuristic only: score = round((50*sampleScoreBps + 30*coverageScoreBps + 20*recencyScoreBps)/10000); sampleScoreBps = min(10000, round(sampleCount*10000/sampleTarget)); coverageScoreBps = min(10000, observedSpan/elapsed*10000); recencyScoreBps = 10000 - ageOfLastRecord/elapsed*10000 (clamped); levels high>=70, medium>=40, low",
+    "alerts": {
+      "callerPolicyOnly": true,
+      "types": [
+        "ratio (metric projected|spent, thresholdBps)",
+        "projected_ratio alias",
+        "spent_ratio alias",
+        "projected_over_budget",
+        "spent_over_budget",
+        "exhaustion_before_period_end"
+      ],
+      "semantics": "ratio triggers inclusively when value/limit >= thresholdBps/10000; projected_over_budget is strict >; spent_over_budget is strict >; exhaustion triggers when timeToExhaustionMs <= remainingMs; zero limit ratio triggers only on positive value",
+      "automaticAction": false
+    },
+    "costBehavior": "explicit record.costBehavior in fixed|recurring|variable only; missing labels go to 'unspecified' and make complete:false; never inferred",
+    "dedupe": "supplied record id groups collapse to earliest timestamp then lexicographically smallest canonical payload; conflicting ids counted/warned; order-independent; records without ids are not deduped",
+    "provenance": "only provenance:'measured' (or measured:true / providerReported:true) contributes; estimated/unavailable/unspecified are excluded with counts; measured missing/invalid amount throws; unknown provenance throws",
+    "breakdowns": [
+      "category",
+      "model",
+      "provider",
+      "taskId"
+    ],
+    "boundaries": {
+      "sideEffects": false,
+      "advisoryOnly": true,
+      "enforcement": "none",
+      "automaticActions": [],
+      "zeroImports": true,
+      "readsClockOrRandomness": false,
+      "usesTimers": false,
+      "usesNetwork": false,
+      "usesFilesystem": false,
+      "inventsPricing": false,
+      "currencyConversion": "none",
+      "priceLookup": "none"
+    },
+    "duplicateLedger": "none: new module only; it does not import, mutate, duplicate or replace budgetLedger.js or tokenAccounting.js, and it has no ledger persistence"
+  },
+  "transfer": {
+    "sshAlias": "vanthor-intel-worker",
+    "sshMode": "BatchMode=yes, no forwarding, no sudo, no router/Kiorly, writes only under ~/vanthor/",
+    "deviceBHost": "Mohameds-MBP (x86_64 Darwin, macOS 26.5.2)",
+    "node": "v24.15.0",
+    "git": "git version 2.50.1 (Apple Git-155)",
+    "bareRepo": "~/vanthor/repos/vanthor.git",
+    "worktree": "~/vanthor/work/device-b-budget-forecast",
+    "worktreeBase": "101038f285673de2d0bd5ae6b75b280d528c5b09",
+    "worktreeBranch": "swarm/device-b-budget-forecast",
+    "incomingBaseBundle": {
+      "localStaging": "/tmp/w835-staging/base-101038f2.bundle",
+      "range": "e9bf83ccd8a72f2059fba75742e675766d7e52de..refs/heads/swarm/device-b-budget-forecast",
+      "commits": 14,
+      "bytes": 1586280,
+      "sha256": "8f6eb6af0099cca9e857876b080f2dc746d8333852e85430901aa4b4c5981b58",
+      "sha256MatchedOnB": true,
+      "verifyOnB": "ok",
+      "prerequisite": "e9bf83ccd8a72f2059fba75742e675766d7e52de",
+      "stagingArtifactCommitted": false,
+      "record": "base-transfer.txt"
+    },
+    "existingWorktreesBefore": 10,
+    "existingWorktreesAfter": 11,
+    "existingWorktreePathsUnchanged": true,
+    "existingWorktreesUntouched": true,
+    "newWorktreeOnly": "~/vanthor/work/device-b-budget-forecast",
+    "retryPolicy": "bounded retry intended max 3; all SSH/scp calls succeeded on first attempt (0 network retries needed; one local invocation was fixed before running)",
+    "writesOnB": "only under ~/vanthor/: ~/vanthor/tmp/w835-budget-forecast/ (staging/temporary logs), bare repo branch ref + object fetch, ~/vanthor/work/device-b-budget-forecast (new worktree, two new files + one commit)",
+    "priorRuntimeUntouched": "~/vanthor/ai and all existing worktrees were not modified; no other branch/worktree touched"
+  },
+  "localVerification": {
+    "file": "local-verify.txt",
+    "ok": true,
+    "localHeadBeforeEvidence": "101038f285673de2d0bd5ae6b75b280d528c5b09",
+    "localBranch": "swarm/device-b-budget-forecast",
+    "bundleSha256": "016bd95271148ec2e0e43ceca068e7ff134a5741c968742597669c95b60acfcc",
+    "tempVerifyCommit": "14546409a5c8b0e0985e32aa6b97701981d402e5",
+    "tempVerifyTree": "3594d97508d864dff2e35ed17382ff087ea21df7",
+    "tempVerifyParent": "101038f285673de2d0bd5ae6b75b280d528c5b09",
+    "commitsInRange": 1,
+    "diffCheckExit": 0,
+    "note": "Local coordination worktree HEAD before evidence commit was exactly 101038f2 (not moved by product code). Temp shared clone fetched the returned bundle under refs/w835/verify; tree/parent/file list matched. Only this evidence directory is staged locally; no local product files were edited."
+  },
+  "limits": [
+    "New-only, unwired module: no index export, no route/UI wiring, no lifecycle integration and no BudgetLedger modification. Lead/w836 gates decide integration.",
+    "Only the targeted 72-test file was run on Device B (Node v24.15.0 x86_64 Darwin); no full-repo suite was run.",
+    "Forecast is a naive deterministic linear extrapolation of recorded measured spend; no trend/seasonality/ML and no accuracy or calibration claim. Confidence is an explicit heuristic, not a statistical probability.",
+    "One unit per call; tokens, costMicros and costCents are never mixed or converted. No currency conversion is implemented, and a mismatched/missing currency is rejected.",
+    "No provider price lookup, pricing rates, subscriptions, credits, tax or discounts are used; only caller-supplied measured amounts count.",
+    "Records with estimated/unavailable/missing provenance are excluded and counted. Only explicitly supplied costBehavior labels are used; categories/models/providers/tasks are labels from records, not inferred.",
+    "The strict UTC parser accepts ISO-8601 instants 1970-01-01..9999-12-31 with Z or \u00b1HH:MM numeric offset and at most 3 fractional digits; leap seconds and date-only forms are rejected. Non-UTC local parsing is never used.",
+    "Conflicting duplicate ids are resolved deterministically (earliest timestamp, then lexicographically smallest canonical payload) with a counted warning; callers who need conflict failure should check excluded.conflictingDuplicateIds.",
+    "Alerts are caller policy and informational only: no stop, block, reserve, enforcement or automatic action exists.",
+    "Secret scan covers 3459 tracked text files in the current tree only (not history).",
+    "All SSH/scp calls succeeded on first attempt; the intended bounded retry (max 3) was not exercised. Tests ran on Device B only; local verification covered bundle integrity via git bundle verify + temp fetch/tree/parent/diff.",
+    "Device B remains initial-execution qualified only; this task provides no live provider/billing verification."
+  ],
+  "nextGate": "Lead/w836: inspect diff.patch and local-verify.txt, verify bundle contains commit 14546409a5c8b0e0985e32aa6b97701981d402e5 (tree 3594d97508d864dff2e35ed17382ff087ea21df7, parent/base 101038f285673de2d0bd5ae6b75b280d528c5b09) on top of base 101038f2, confirm test-stdout.txt (72/72), node-check.txt, purity-check.txt and secret-scan.txt, then run the independent gate. This worker did not integrate, push, PR, merge, fetch origin or use gh."
+}

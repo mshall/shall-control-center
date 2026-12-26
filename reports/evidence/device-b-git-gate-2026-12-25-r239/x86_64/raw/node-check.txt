@@ -1,0 +1,5 @@
+cwd=/Users/shall/vanthor/work/device-b-budget-forecast
+node=v24.15.0
+node --check src: OK (exit 0)
+node --check test: OK (exit 0)
+checked_at=2026-12-26T03:47:55Z

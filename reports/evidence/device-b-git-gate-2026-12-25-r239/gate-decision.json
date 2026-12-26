@@ -1,0 +1,71 @@
+{
+  "schema": "shall.localCI.mergeGateDecision.v1",
+  "version": 1,
+  "decision": "pass",
+  "allowed": true,
+  "code": "local_ci_merge_gate/passed",
+  "candidateId": "cand-device-b-budget-forecast-14546409",
+  "evaluatedAt": "2026-12-26T03:52:30.000Z",
+  "findings": [],
+  "findingCodes": [],
+  "policyDigest": "sha256:1fbb4a5e0df4acb42fa1ad2433320f9b69b4b7f219d031088b2fe8882df3e310",
+  "candidateDigest": "sha256:0392e7177109e2eb682709604a2db4a23835963bff93b924fa291e33d0ae234b",
+  "evidenceDigest": "sha256:53d801108f291dad9a04b0bba82bc561ea4a917a1bb40425b94f2582d7ed5fb7",
+  "acceptedEvidenceIds": [
+    "ev-14546409-arm64-m5-controller",
+    "ev-14546409-x86_64-vanthor-intel-worker"
+  ],
+  "coverage": {
+    "arm64": {
+      "evidence": 1,
+      "tests": {
+        "budget-forecast-unit": true
+      },
+      "security": {
+        "secret-scan": true,
+        "syntax-check": true
+      },
+      "architecture": {
+        "native-architecture-confirmed": true
+      }
+    },
+    "x86_64": {
+      "evidence": 1,
+      "tests": {
+        "budget-forecast-unit": true
+      },
+      "security": {
+        "secret-scan": true,
+        "syntax-check": true
+      },
+      "architecture": {
+        "native-architecture-confirmed": true
+      }
+    }
+  },
+  "binding": {
+    "repoId": "sha256:84b3d7ef8198fc0d71c33d492916ac58f60c289a401942dee8dd3acb48e04ae0",
+    "branch": "swarm/device-b-budget-forecast",
+    "candidateId": "cand-device-b-budget-forecast-14546409",
+    "mergeTrainId": null,
+    "commitSha": "14546409a5c8b0e0985e32aa6b97701981d402e5",
+    "treeHash": "3594d97508d864dff2e35ed17382ff087ea21df7",
+    "baseSha": "101038f285673de2d0bd5ae6b75b280d528c5b09",
+    "targetTipSha": "101038f285673de2d0bd5ae6b75b280d528c5b09",
+    "configDigest": "sha256:acd2c0f744affbe8344562438ca5327075e521bf0ac4814d17ebb726806eb20a",
+    "lockfileDigest": "sha256:c268710d3ba8b193875bf9fe215fbca90dfae180e52898c8628da1a6751a4466",
+    "runtimeDigest": "sha256:13b26721bb947fa8ba2f97d96a04ae0432a21e78b6c884b6316f8e217e938256",
+    "toolchainDigest": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+    "policyDigest": "sha256:1fbb4a5e0df4acb42fa1ad2433320f9b69b4b7f219d031088b2fe8882df3e310",
+    "evidenceDigest": "sha256:53d801108f291dad9a04b0bba82bc561ea4a917a1bb40425b94f2582d7ed5fb7",
+    "suites": [
+      "device-b-budget-forecast-arm64-w836",
+      "device-b-budget-forecast-x86_64"
+    ],
+    "architectures": [
+      "arm64",
+      "x86_64"
+    ]
+  },
+  "bindingDigest": "sha256:06dd98190fb621dcb8da2f0312babe59bbbfe55027cdda118ad934a28b5fd8b3"
+}

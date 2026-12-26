@@ -52,13 +52,13 @@ const SOURCE_BYTES = 607089;
 const CURRENT_SOURCE_SHA = '0258c2a914bdf58a02e901e68b3069e568ca211ffe961d13bb095198418cff7f';
 const CURRENT_SOURCE_SEMANTIC = 'd6a558770c9cfb938c91cb6249436e29933f7ad33469ec823da8b3a21297f204';
 const CURRENT_SOURCE_BYTES = 624421;
-const V3_SHA = 'cf8c6f58bb5d66e62365369fff0c7080dbfab1b01943f0b273d7db182b251d85';
-const V3_BYTES = 3016237;
-const V3_LINES = 35910;
+const V3_SHA = '813fe132abb0f2cfbd6452a7077c51cd6c3f070a01bfa6158f28fb8fde47770e';
+const V3_BYTES = 3061370;
+const V3_LINES = 36574;
 const V146_V3_SHA = '6c3bc6b6732c7b780fd0ec83a10387a33f8029efbf98bb74f1a001255bf61c9e';
 const V146_V3_BYTES = 2829343;
 const V146_V3_LINES = 33229;
-const APP_SHA = '9c6d6823f9eaa02fbb4b7c9e2820345fffff736636f92ae21a10c4c1768a15ed';
+const APP_SHA = '8b463a42baecb36ce1be9879a9bb34bbeac079a26a1ddcfc92666d13f672c428';
 
 const HELP_RAW = readFileSync(HELP_PATH, 'utf8');
 const HELP = JSON.parse(HELP_RAW);
@@ -107,7 +107,7 @@ test('v1.4.6 source identity — 624421 bytes / b424d19d…, semantic 69918ba7�
   assert.equal(HELP.benchmark.queries.length, 262);
 });
 
-test('current v3-client identity after STEER integration — 35910 lines / 3016237 B / 5c9922dd…; app.js current pins', () => {
+test('current v3-client identity after STEER integration — 36574 lines / 3061370 B / 5c9922dd…; app.js current pins', () => {
   assert.equal(Buffer.byteLength(CLIENT), V3_BYTES);
   assert.equal(lineCount(CLIENT), V3_LINES);
   assert.equal(sha256(CLIENT), V3_SHA);

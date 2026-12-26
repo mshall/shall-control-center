@@ -1,0 +1,2246 @@
+diff --git a/packages/shall-product/src/budgetForecast.js b/packages/shall-product/src/budgetForecast.js
+new file mode 100644
+index 00000000..7d4826e7
+--- /dev/null
++++ b/packages/shall-product/src/budgetForecast.js
+@@ -0,0 +1,1078 @@
++/**
++ * DEVICE-B-BUDGET-FORECAST (tree tree-5b69afa374319480, IMM-08) — pure,
++ * deterministic, advisory budget forecast from actual measured spend records.
++ *
++ * This module is a NEW, SELF-CONTAINED reader layered on top of the existing
++ * budget ledger and token accounting modules; it does not duplicate, mutate or
++ * replace either ledger and it never writes anything.
++ *
++ * Hard boundaries (by construction; see the static purity test):
++ *   - zero imports, zero clocks, zero randomness, zero timers, zero filesystem,
++ *     zero network and zero subprocess access;
++ *   - the caller passes `now` explicitly and every timestamp is parsed into
++ *     UTC epoch milliseconds by the local strict ISO-8601 parser below;
++ *   - no provider price lookup, pricing rate, subscription assumption, tax,
++ *     credit, discount, currency conversion or exchange rate is ever invented;
++ *   - only records explicitly marked as MEASURED are counted. Estimated,
++ *     unavailable and provenance-unspecified records are excluded and counted;
++ *   - the result is a deeply frozen advisory report. It never stops, blocks,
++ *     reserves, enforces or performs any automatic action;
++ *   - the result is deterministic: reordering `records` does not change it.
++ *
++ * Units — exactly one budget dimension per call:
++ *   - `tokens`     -> limit / measured amount field `tokens`
++ *   - `costMicros` -> limit / measured amount field `costMicros` (+ currency)
++ *   - `costCents`  -> limit / measured amount field `costCents`  (+ currency)
++ *   Cost budgets require an explicit ISO-4217-shaped currency on the budget
++ *   and on every measured cost record; a mismatch is rejected (no FX).
++ *   There is no way to combine a token limit and a cost limit in one call and
++ *   no conversion between them: call forecastBudget once per limit.
++ *
++ * Inputs:
++ *   forecastBudget({
++ *     now,        // required ISO-8601 instant with Z or numeric UTC offset
++ *     budget: {
++ *       id?, label?,
++ *       scope?: 'workspace' | 'project' | 'account',   // or { type, id? }
++ *       scopeId?, workspaceId?, projectId?, accountId?,
++ *       limit,                 // required non-negative safe integer
++ *       unit,                  // 'tokens' | 'costMicros' | 'costCents'
++ *       currency?,             // required for cost units, e.g. 'USD'
++ *       periodStart, periodEnd // (or period: { start, end }) ISO-8601 instants
++ *     },
++ *     records: [{
++ *       id?,                  // optional dedupe key; duplicates collapse
++ *       timestamp,            // ISO-8601 (aliases: at, recordedAt); missing = undated
++ *       provenance,           // 'measured' | 'estimated' | 'unavailable'
++ *                             // (measured:true / providerReported:true also work)
++ *       tokens? | costMicros? | costCents?, // the budget unit field, measured only
++ *       currency?,            // required for measured cost records
++ *       category?, model?, provider?, taskId?,
++ *       costBehavior?         // 'fixed' | 'recurring' | 'variable' ONLY if explicit
++ *     }],
++ *     policy?: {
++ *       method?: 'elapsed_average' | 'recent_window',
++ *       rateWindowMs?,          // required for recent_window; positive integer
++ *       minimumSamples?,        // default 1; below it -> insufficient_data
++ *       confidenceSampleTarget?,// default 5 records for full sample credit
++ *       horizonBps?,            // default [2500, 5000, 7500, 10000]
++ *       alerts?: [{ id?, type, ...severity? }]
++ *     }
++ *   })
++ *
++ * Period and record attribution (documented convention):
++ *   - period is half-open in UTC: [periodStart, periodEnd);
++ *   - a record is included when periodStart <= timestamp < periodEnd AND
++ *     timestamp <= now. Records at exactly `now` are included.
++ *   - records outside the period, after `now`, or undated are excluded and
++ *     counted; duplicate records with the same supplied id collapse to one;
++ *   - records with provenance other than 'measured' are excluded and counted.
++ *
++ * Burn methods:
++ *   - elapsed_average: rate = measured spend in [periodStart, effectiveNow) /
++ *     elapsed milliseconds. Simple linear projection to periodEnd:
++ *       projected = totalSpent + round_half_up(rate * remainingMs)
++ *   - recent_window: rate = measured spend in [max(periodStart, effectiveNow -
++ *     rateWindowMs), effectiveNow] / that window's actual milliseconds; the
++ *     same linear extrapolation is added to ALL measured spend so far.
++ *   The chosen method is always reported in `result.burnRate.method` and
++ *   `result.method`. No trend, seasonality, machine learning or accuracy
++ *   claim is made.
++ *
++ * Status values:
++ *   - ok: a forecast exists (projection + confidence + horizons computed)
++ *   - insufficient_data: no defensible rate/projection; projections are null
++ *     with machine-readable `reasons`
++ *   - period_ended: now >= periodEnd (> periodStart); final actual totals are
++ *     reported, projections equal the final actuals and time-to-exhaustion is
++ *     not extrapolated
++ *   - empty_period: periodStart === periodEnd; no rate, projections null
++ *
++ * Advisory-only: `advisoryOnly: true`, `sideEffects: false`,
++ * `enforcement: 'none'`, `automaticActions: []`. Alerts are informational
++ * threshold ratings chosen by the caller; they never enforce or stop work.
++ */
++
++export const BUDGET_FORECAST_SCHEMA = 'shall.budgetForecast.v1';
++export const BUDGET_FORECAST_UNITS = Object.freeze(['tokens', 'costMicros', 'costCents']);
++export const BUDGET_FORECAST_SCOPE_TYPES = Object.freeze(['workspace', 'project', 'account']);
++export const BUDGET_FORECAST_METHODS = Object.freeze(['elapsed_average', 'recent_window']);
++export const BUDGET_FORECAST_STATUSES = Object.freeze(['ok', 'insufficient_data', 'period_ended', 'empty_period']);
++export const BUDGET_FORECAST_COST_BEHAVIORS = Object.freeze(['fixed', 'recurring', 'variable']);
++export const BUDGET_FORECAST_DEFAULT_HORIZON_BPS = Object.freeze([2500, 5000, 7500, 10000]);
++
++export const BUDGET_FORECAST_DEFAULT_POLICY = Object.freeze({
++  method: 'elapsed_average',
++  rateWindowMs: null,
++  minimumSamples: 1,
++  confidenceSampleTarget: 5,
++  horizonBps: BUDGET_FORECAST_DEFAULT_HORIZON_BPS,
++  alerts: Object.freeze([]),
++});
++
++export const BUDGET_FORECAST_LIMITATIONS = Object.freeze([
++  'Linear projection of recorded measured spend only: it assumes the selected historical average continues to period end. It is not a prediction, guarantee, booking or reservation and no accuracy is claimed.',
++  'No provider price lookup, pricing rate, subscription, credit, tax, discount or currency conversion is applied; only amounts actually supplied on measured records are summed.',
++  'Cost budgets in costMicros or costCents require an explicit currency and accept only matching record currencies; a mismatch is rejected, never converted.',
++  'Estimated, unavailable and provenance-unspecified records are excluded and counted; only explicit measured records are used.',
++  'Cost behavior (fixed / recurring / variable) is shown only from explicit record.costBehavior values and is never inferred from category, model or provider.',
++  'Confidence is a deterministic heuristic from sample count, observed time coverage and recency of the last measured record. It is not a statistical probability or validated accuracy estimate.',
++  'One unit per call: tokens, costMicros and costCents are never mixed or converted. Run one call per budget limit.',
++  'Period boundaries are [periodStart, periodEnd) UTC and a record must also be at or before now.',
++  'Advisory only: this module never stops, blocks, reserves, enforces or writes to the budget ledger; alerts are informational.',
++]);
++
++export class BudgetForecastError extends Error {
++  constructor(code, message, details = {}) {
++    super(`${code}: ${message}`);
++    this.name = 'BudgetForecastError';
++    this.code = code;
++    this.details = details;
++  }
++}
++
++function fail(code, message, details = {}) {
++  throw new BudgetForecastError(code, message, details);
++}
++
++const SAFE_MAX_BIGINT = BigInt(Number.MAX_SAFE_INTEGER);
++const BPS_FULL = 10000n;
++const MS_PER_HOUR = 3600000n;
++const MS_PER_DAY = 86400000n;
++const INSTANT_PATTERN = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,3}))?(Z|[+-]\d{2}:\d{2})$/;
++const POLICY_FIELDS = Object.freeze(new Set([
++  'method', 'rateWindowMs', 'minimumSamples', 'confidenceSampleTarget', 'horizonBps', 'alerts',
++]));
++const ALERT_FIELDS = Object.freeze(new Set(['id', 'type', 'metric', 'thresholdBps', 'ratioBps', 'severity']));
++const ALERT_TYPES = Object.freeze([
++  'ratio', 'projected_ratio', 'spent_ratio', 'projected_over_budget', 'spent_over_budget',
++  'exhaustion_before_period_end',
++]);
++const SEVERITIES = Object.freeze(['info', 'warning', 'critical']);
++const MAX_ALERT_THRESHOLD_BPS = 1000000;
++
++// ---------------------------------------------------------------------------
++// Pure helpers: validation, integer-exact rounding, strict UTC instants
++// ---------------------------------------------------------------------------
++
++function isPlainObject(value) {
++  return value !== null && typeof value === 'object' && !Array.isArray(value);
++}
++
++function isNonEmptyString(value) {
++  return typeof value === 'string' && value.trim() !== '';
++}
++
++function compareText(a, b) {
++  return a < b ? -1 : a > b ? 1 : 0;
++}
++
++function optionalText(value, label, code = 'invalid_record') {
++  if (value === undefined || value === null) return null;
++  if (typeof value !== 'string') fail(code, `${label} must be a string`);
++  const trimmed = value.trim();
++  return trimmed === '' ? null : trimmed;
++}
++
++function assertSafeNonNegativeInteger(value, code, label) {
++  if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0) {
++    fail(code, `${label} must be a non-negative safe integer`);
++  }
++  return value;
++}
++
++function roundHalfUpDiv(numerator, denominator) {
++  // Exact non-negative BigInt division with round-half-up (0.5 -> 1).
++  const quotient = numerator / denominator;
++  const remainder = numerator % denominator;
++  return remainder * 2n >= denominator ? quotient + 1n : quotient;
++}
++
++function ceilDiv(numerator, denominator) {
++  return (numerator + denominator - 1n) / denominator;
++}
++
++function bigToSafe(big) {
++  if (big > SAFE_MAX_BIGINT || big < -SAFE_MAX_BIGINT) {
++    fail('amount_overflow', 'a forecast integer exceeds the safe integer range');
++  }
++  return Number(big);
++}
++
++function bigToSafePositive(big, label) {
++  if (big < 0n || big > SAFE_MAX_BIGINT) {
++    fail('amount_overflow', `${label} exceeds the non-negative safe integer range`);
++  }
++  return Number(big);
++}
++
++function bpsOrNull(amount, limit) {
++  if (limit === 0) return null;
++  return bigToSafePositive(roundHalfUpDiv(BigInt(amount) * BPS_FULL, BigInt(limit)), 'ratioBps');
++}
++
++// ---------------------------------------------------------------------------
++// Strict UTC instants without Date, clocks or implicit timezone/local parsing
++// ---------------------------------------------------------------------------
++
++function isLeapYear(year) {
++  return year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
++}
++
++function daysInMonth(year, month) {
++  if (month === 2) return isLeapYear(year) ? 29 : 28;
++  if (month === 4 || month === 6 || month === 9 || month === 11) return 30;
++  return 31;
++}
++
++// Howard Hinnant's civil-calendar algorithms, integer-only.
++function daysFromCivil(year, month, day) {
++  const y = month <= 2 ? year - 1 : year;
++  const era = Math.floor(y / 400);
++  const yoe = y - era * 400;
++  const doy = Math.floor((153 * (month + (month > 2 ? -3 : 9)) + 2) / 5) + day - 1;
++  const doe = yoe * 365 + Math.floor(yoe / 4) - Math.floor(yoe / 100) + doy;
++  return era * 146097 + doe - 719468;
++}
++
++function civilFromDays(days) {
++  const z = days + 719468;
++  const era = Math.floor(z / 146097);
++  const doe = z - era * 146097;
++  const yoe = Math.floor((doe - Math.floor(doe / 1460) + Math.floor(doe / 36524) - Math.floor(doe / 146096)) / 365);
++  const y = yoe + era * 400;
++  const doy = doe - (365 * yoe + Math.floor(yoe / 4) - Math.floor(yoe / 100));
++  const mp = Math.floor((5 * doy + 2) / 153);
++  const day = doy - Math.floor((153 * mp + 2) / 5) + 1;
++  const month = mp + (mp < 10 ? 3 : -9);
++  const year = y + (month <= 2 ? 1 : 0);
++  return { year, month, day };
++}
++
++function pad(value, width) {
++  return String(value).padStart(width, '0');
++}
++
++function maxInstantMs() {
++  return daysFromCivil(9999, 12, 31) * 86400000 + 86399999;
++}
++
++function formatInstant(ms) {
++  if (!Number.isSafeInteger(ms) || ms < 0 || ms > maxInstantMs()) {
++    fail('invalid_instant', 'instant is outside the supported UTC range (1970-01-01 .. 9999-12-31)');
++  }
++  const days = Math.floor(ms / 86400000);
++  let rest = ms - days * 86400000;
++  const hour = Math.floor(rest / 3600000); rest -= hour * 3600000;
++  const minute = Math.floor(rest / 60000); rest -= minute * 60000;
++  const second = Math.floor(rest / 1000);
++  const millis = rest - second * 1000;
++  const { year, month, day } = civilFromDays(days);
++  return `${pad(year, 4)}-${pad(month, 2)}-${pad(day, 2)}T${pad(hour, 2)}:${pad(minute, 2)}:${pad(second, 2)}.${pad(millis, 3)}Z`;
++}
++
++function parseInstant(value, label, code = 'invalid_instant') {
++  if (typeof value !== 'string') fail(code, `${label} must be an ISO-8601 timestamp string with a UTC zone`);
++  const text = value.trim();
++  const match = INSTANT_PATTERN.exec(text);
++  if (!match) fail(code, `${label} must be an ISO-8601 timestamp like 2026-01-01T00:00:00Z`);
++  const year = Number(match[1]);
++  const month = Number(match[2]);
++  const day = Number(match[3]);
++  const hour = Number(match[4]);
++  const minute = Number(match[5]);
++  const second = Number(match[6]);
++  const fraction = match[7] === undefined ? '000' : `${match[7]}000`.slice(0, 3);
++  const millis = Number(fraction);
++  const zone = match[8];
++  if (year < 1970 || year > 9999) fail(code, `${label} year is outside the supported range`);
++  if (month < 1 || month > 12) fail(code, `${label} has an invalid month`);
++  if (day < 1 || day > daysInMonth(year, month)) fail(code, `${label} has an invalid calendar day`);
++  if (hour > 23 || minute > 59 || second > 59) fail(code, `${label} has an invalid time of day`);
++  let offsetMinutes = 0;
++  if (zone !== 'Z') {
++    const offsetHour = Number(zone.slice(1, 3));
++    const offsetMinute = Number(zone.slice(4, 6));
++    if (offsetHour > 23 || offsetMinute > 59) fail(code, `${label} has an invalid UTC offset`);
++    offsetMinutes = (zone[0] === '-' ? -1 : 1) * (offsetHour * 60 + offsetMinute);
++  }
++  const ms = daysFromCivil(year, month, day) * 86400000
++    + hour * 3600000 + minute * 60000 + second * 1000 + millis
++    - offsetMinutes * 60000;
++  if (!Number.isSafeInteger(ms) || ms < 0 || ms > maxInstantMs()) {
++    fail(code, `${label} is outside the supported UTC range (1970-01-01 .. 9999-12-31)`);
++  }
++  return ms;
++}
++
++// ---------------------------------------------------------------------------
++// Deep freeze / canonical serialization
++// ---------------------------------------------------------------------------
++
++function deepFreeze(value) {
++  if (value === null || typeof value !== 'object' || Object.isFrozen(value)) return value;
++  for (const key of Object.keys(value)) deepFreeze(value[key]);
++  return Object.freeze(value);
++}
++
++function stableStringify(value) {
++  if (Array.isArray(value)) return `[${value.map(stableStringify).join(',')}]`;
++  if (isPlainObject(value)) {
++    const keys = Object.keys(value).sort(compareText);
++    return `{${keys.map((key) => `${JSON.stringify(key)}:${stableStringify(value[key])}`).join(',')}}`;
++  }
++  return JSON.stringify(value);
++}
++
++// ---------------------------------------------------------------------------
++// Input normalization
++// ---------------------------------------------------------------------------
++
++function normalizeBudget(raw) {
++  if (!isPlainObject(raw)) fail('invalid_budget', 'budget must be a plain object');
++  const unit = raw.unit;
++  if (typeof unit !== 'string' || !BUDGET_FORECAST_UNITS.includes(unit)) {
++    fail('invalid_unit', `budget.unit must be one of ${BUDGET_FORECAST_UNITS.join(', ')}`);
++  }
++  const limit = assertSafeNonNegativeInteger(raw.limit, 'invalid_limit', 'budget.limit');
++
++  let currency = null;
++  if (unit === 'tokens') {
++    currency = null;
++  } else {
++    if (!isNonEmptyString(raw.currency)) {
++      fail('invalid_currency', `budget.currency is required for ${unit} budgets`);
++    }
++    const normalizedCurrency = raw.currency.trim().toUpperCase();
++    if (!/^[A-Z]{3}$/.test(normalizedCurrency)) {
++      fail('invalid_currency', 'budget.currency must be a three-letter currency code');
++    }
++    currency = normalizedCurrency;
++  }
++
++  const period = isPlainObject(raw.period) ? raw.period : {};
++  const startRaw = raw.periodStart ?? period.start ?? period.periodStart;
++  const endRaw = raw.periodEnd ?? period.end ?? period.periodEnd;
++  if (startRaw === undefined || startRaw === null) fail('invalid_period', 'budget.periodStart is required');
++  if (endRaw === undefined || endRaw === null) fail('invalid_period', 'budget.periodEnd is required');
++  const periodStartMs = parseInstant(startRaw, 'budget.periodStart', 'invalid_period');
++  const periodEndMs = parseInstant(endRaw, 'budget.periodEnd', 'invalid_period');
++  if (periodEndMs < periodStartMs) fail('invalid_period', 'budget.periodEnd must not be before budget.periodStart');
++  const periodMs = periodEndMs - periodStartMs;
++  if (!Number.isSafeInteger(periodMs)) fail('invalid_period', 'budget period exceeds the safe integer range');
++
++  let scopeType = null;
++  let scopeId = null;
++  if (isPlainObject(raw.scope)) {
++    scopeType = raw.scope.type ?? raw.scope.kind ?? null;
++    scopeId = raw.scope.id ?? raw.scope.scopeId ?? null;
++  } else if (typeof raw.scope === 'string') {
++    scopeType = raw.scope;
++  } else if (raw.scope !== undefined && raw.scope !== null) {
++    fail('invalid_scope', 'budget.scope must be a scope type string or { type, id } object');
++  }
++  if (scopeType === null) {
++    if (raw.projectId !== undefined && raw.projectId !== null) scopeType = 'project';
++    else if (raw.workspaceId !== undefined && raw.workspaceId !== null) scopeType = 'workspace';
++    else if (raw.accountId !== undefined && raw.accountId !== null) scopeType = 'account';
++  }
++  if (typeof scopeType !== 'string') fail('invalid_scope', 'budget.scope is required');
++  scopeType = scopeType.trim().toLowerCase();
++  if (!BUDGET_FORECAST_SCOPE_TYPES.includes(scopeType)) {
++    fail('invalid_scope', `budget.scope must be one of ${BUDGET_FORECAST_SCOPE_TYPES.join(', ')}`);
++  }
++  const workspaceId = optionalText(raw.workspaceId, 'budget.workspaceId', 'invalid_scope');
++  const projectId = optionalText(raw.projectId, 'budget.projectId', 'invalid_scope');
++  if (scopeId === null) {
++    scopeId = raw.scopeId
++      ?? (scopeType === 'project' ? projectId : scopeType === 'workspace' ? workspaceId : raw.accountId)
++      ?? null;
++  }
++  if (!isNonEmptyString(scopeId)) fail('invalid_scope', 'budget scope id is required (scopeId / workspaceId / projectId)');
++
++  return {
++    id: optionalText(raw.id, 'budget.id', 'invalid_budget'),
++    label: optionalText(raw.label, 'budget.label', 'invalid_budget'),
++    scope: { type: scopeType, id: scopeId.trim(), workspaceId, projectId },
++    limit,
++    unit,
++    currency,
++    periodStartMs,
++    periodEndMs,
++    periodMs,
++  };
++}
++
++function normalizeHorizonBps(raw) {
++  if (!Array.isArray(raw)) fail('invalid_horizons', 'policy.horizonBps must be an array of basis points');
++  let previous = -1;
++  return raw.map((value, index) => {
++    if (!Number.isSafeInteger(value) || value < 0 || value > 10000) {
++      fail('invalid_horizons', `policy.horizonBps[${index}] must be an integer between 0 and 10000`);
++    }
++    if (value <= previous) {
++      fail('invalid_horizons', 'policy.horizonBps must be strictly increasing (no duplicates)');
++    }
++    previous = value;
++    return value;
++  });
++}
++
++function normalizeAlerts(raw) {
++  if (raw === undefined || raw === null) return [];
++  if (!Array.isArray(raw)) fail('invalid_alerts', 'policy.alerts must be an array');
++  const seenIds = new Set();
++  return raw.map((entry, index) => {
++    if (!isPlainObject(entry)) fail('invalid_alert', `policy.alerts[${index}] must be an object`);
++    for (const key of Object.keys(entry)) {
++      if (!ALERT_FIELDS.has(key)) fail('invalid_alert', `policy.alerts[${index}] has unknown field "${key}"`);
++    }
++    const idRaw = entry.id === undefined ? `alert-${index + 1}` : entry.id;
++    if (!isNonEmptyString(idRaw)) fail('invalid_alert', `policy.alerts[${index}].id must be a non-empty string`);
++    const id = idRaw.trim();
++    if (seenIds.has(id)) fail('invalid_alert', `duplicate alert id "${id}"`);
++    seenIds.add(id);
++
++    let type = entry.type;
++    if (typeof type !== 'string' || !ALERT_TYPES.includes(type)) {
++      fail('invalid_alert', `policy.alerts[${index}].type is not supported`);
++    }
++    let metric = entry.metric ?? null;
++    if (type === 'projected_ratio') {
++      if (metric !== null && metric !== 'projected') fail('invalid_alert', 'projected_ratio requires metric "projected"');
++      type = 'ratio'; metric = 'projected';
++    } else if (type === 'spent_ratio') {
++      if (metric !== null && metric !== 'spent') fail('invalid_alert', 'spent_ratio requires metric "spent"');
++      type = 'ratio'; metric = 'spent';
++    }
++
++    let thresholdBps = null;
++    if (type === 'ratio') {
++      if (metric !== 'projected' && metric !== 'spent') {
++        fail('invalid_alert', `policy.alerts[${index}].metric must be "projected" or "spent" for ratio alerts`);
++      }
++      if (entry.thresholdBps !== undefined && entry.ratioBps !== undefined
++        && entry.thresholdBps !== entry.ratioBps) {
++        fail('invalid_alert', `policy.alerts[${index}] thresholdBps and ratioBps disagree`);
++      }
++      const rawThreshold = entry.thresholdBps ?? entry.ratioBps;
++      if (rawThreshold === undefined || rawThreshold === null) {
++        fail('invalid_alert', `policy.alerts[${index}] ratio alert needs thresholdBps`);
++      }
++      if (!Number.isSafeInteger(rawThreshold) || rawThreshold < 0 || rawThreshold > MAX_ALERT_THRESHOLD_BPS) {
++        fail('invalid_alert', `policy.alerts[${index}].thresholdBps must be an integer 0..${MAX_ALERT_THRESHOLD_BPS}`);
++      }
++      thresholdBps = rawThreshold;
++    } else if (entry.metric !== undefined || entry.thresholdBps !== undefined || entry.ratioBps !== undefined) {
++      fail('invalid_alert', `policy.alerts[${index}].${type} does not accept metric/threshold fields`);
++    }
++
++    const severity = entry.severity === undefined ? 'warning' : entry.severity;
++    if (typeof severity !== 'string' || !SEVERITIES.includes(severity)) {
++      fail('invalid_alert', `policy.alerts[${index}].severity must be one of ${SEVERITIES.join(', ')}`);
++    }
++    return { id, type, severity, metric, thresholdBps };
++  });
++}
++
++function normalizePolicy(raw) {
++  if (raw === undefined || raw === null) raw = {};
++  if (!isPlainObject(raw)) fail('invalid_policy', 'policy must be a plain object');
++  for (const key of Object.keys(raw)) {
++    if (!POLICY_FIELDS.has(key)) fail('invalid_policy', `unknown policy field "${key}"`);
++  }
++  const method = raw.method === undefined ? 'elapsed_average' : raw.method;
++  if (typeof method !== 'string' || !BUDGET_FORECAST_METHODS.includes(method)) {
++    fail('invalid_method', `policy.method must be one of ${BUDGET_FORECAST_METHODS.join(', ')}`);
++  }
++
++  let rateWindowMs = null;
++  if (raw.rateWindowMs !== undefined && raw.rateWindowMs !== null) {
++    if (!Number.isSafeInteger(raw.rateWindowMs) || raw.rateWindowMs <= 0) {
++      fail('invalid_rate_window', 'policy.rateWindowMs must be a positive safe integer (milliseconds)');
++    }
++    rateWindowMs = raw.rateWindowMs;
++  }
++  if (method === 'recent_window' && rateWindowMs === null) {
++    fail('invalid_rate_window', 'policy.rateWindowMs is required for the recent_window method');
++  }
++
++  const minimumSamples = raw.minimumSamples === undefined ? 1 : raw.minimumSamples;
++  if (!Number.isSafeInteger(minimumSamples) || minimumSamples < 1) {
++    fail('invalid_policy', 'policy.minimumSamples must be a positive safe integer');
++  }
++  const confidenceSampleTarget = raw.confidenceSampleTarget === undefined ? 5 : raw.confidenceSampleTarget;
++  if (!Number.isSafeInteger(confidenceSampleTarget) || confidenceSampleTarget < 1) {
++    fail('invalid_policy', 'policy.confidenceSampleTarget must be a positive safe integer');
++  }
++  const horizonBps = raw.horizonBps === undefined
++    ? [...BUDGET_FORECAST_DEFAULT_HORIZON_BPS]
++    : normalizeHorizonBps(raw.horizonBps);
++  const alerts = normalizeAlerts(raw.alerts);
++  return { method, rateWindowMs, minimumSamples, confidenceSampleTarget, horizonBps, alerts };
++}
++
++function normalizeRecord(raw, index, ctx) {
++  const where = `records[${index}]`;
++  if (!isPlainObject(raw)) fail('invalid_record', `${where} must be a plain object`);
++  let id = null;
++  if (raw.id !== undefined && raw.id !== null) {
++    if (!isNonEmptyString(raw.id)) fail('invalid_record_id', `${where}.id must be a non-empty string`);
++    id = raw.id.trim();
++  }
++  let timestampMs = null;
++  const timestampRaw = raw.timestamp ?? raw.at ?? raw.recordedAt;
++  if (timestampRaw !== undefined && timestampRaw !== null) {
++    timestampMs = parseInstant(timestampRaw, `${where}.timestamp`, 'invalid_instant');
++  }
++
++  let provenance = null;
++  if (raw.provenance !== undefined && raw.provenance !== null) {
++    if (typeof raw.provenance !== 'string') fail('invalid_provenance', `${where}.provenance must be a string`);
++    const normalized = raw.provenance.trim().toLowerCase();
++    if (!['measured', 'estimated', 'unavailable'].includes(normalized)) {
++      fail('invalid_provenance', `${where}.provenance must be measured, estimated or unavailable`);
++    }
++    provenance = normalized;
++  }
++  if (raw.measured === true || raw.providerReported === true) {
++    if (provenance !== null && provenance !== 'measured') {
++      fail('invalid_provenance', `${where} conflicts with its measured/providerReported flag`);
++    }
++    provenance = 'measured';
++  } else if (raw.measured === false) {
++    if (provenance === 'measured') fail('invalid_provenance', `${where} conflicts with measured:false`);
++    if (provenance === null) provenance = 'unspecified';
++  }
++  if (provenance === null) provenance = 'unspecified';
++
++  const presentUnitFields = BUDGET_FORECAST_UNITS.filter((unit) => raw[unit] !== undefined && raw[unit] !== null);
++  if (presentUnitFields.length > 0 && (presentUnitFields.length > 1 || presentUnitFields[0] !== ctx.unit)) {
++    fail('unit_mismatch', `${where} must carry only ${ctx.unit} amounts (found ${presentUnitFields.join(', ')})`);
++  }
++
++  let currency = null;
++  if (ctx.currency !== null) {
++    if (raw.currency !== undefined && raw.currency !== null) {
++      if (typeof raw.currency !== 'string' || raw.currency.trim().toUpperCase() !== ctx.currency) {
++        fail('currency_mismatch', `${where}.currency does not match budget.currency ${ctx.currency}; no conversion is performed`);
++      }
++      currency = ctx.currency;
++    } else if (provenance === 'measured') {
++      fail('currency_mismatch', `${where}.currency is required for measured cost records`);
++    }
++  }
++
++  let amount = null;
++  if (provenance === 'measured') {
++    const rawAmount = raw[ctx.unit];
++    if (typeof rawAmount !== 'number' || !Number.isSafeInteger(rawAmount) || rawAmount < 0) {
++      fail('invalid_amount', `${where}.${ctx.unit} must be a non-negative safe integer for measured records`);
++    }
++    amount = rawAmount;
++  }
++
++  const category = optionalText(raw.category, `${where}.category`);
++  const model = optionalText(raw.model, `${where}.model`);
++  const provider = optionalText(raw.provider, `${where}.provider`);
++  const taskId = optionalText(raw.taskId, `${where}.taskId`);
++
++  let costBehavior = null;
++  if (raw.costBehavior !== undefined && raw.costBehavior !== null) {
++    if (typeof raw.costBehavior !== 'string') fail('invalid_cost_behavior', `${where}.costBehavior must be a string`);
++    const normalized = raw.costBehavior.trim().toLowerCase();
++    if (!BUDGET_FORECAST_COST_BEHAVIORS.includes(normalized)) {
++      fail('invalid_cost_behavior', `${where}.costBehavior must be fixed, recurring or variable`);
++    }
++    costBehavior = normalized;
++  }
++
++  return { id, timestampMs, provenance, amount, currency, category, model, provider, taskId, costBehavior };
++}
++
++// Dedupe supplied ids deterministically: for one id, keep the earliest
++// timestamp; ties keep the lexicographically smallest canonical payload. This
++// is order-independent; conflicting copies raise a counted warning.
++function dedupeRecords(records) {
++  const groups = new Map();
++  const unique = [];
++  for (const record of records) {
++    if (record.id === null) { unique.push(record); continue; }
++    if (!groups.has(record.id)) groups.set(record.id, []);
++    groups.get(record.id).push(record);
++  }
++  let conflictingIdGroups = 0;
++  let identicalIdDuplicates = 0;
++  for (const group of groups.values()) {
++    if (group.length === 1) { unique.push(group[0]); continue; }
++    const decorated = group.map((record) => ({ record, canonical: stableStringify(record) }));
++    decorated.sort((a, b) => {
++      const left = a.record.timestampMs === null ? -1 : a.record.timestampMs;
++      const right = b.record.timestampMs === null ? -1 : b.record.timestampMs;
++      if (left !== right) return left - right;
++      return compareText(a.canonical, b.canonical);
++    });
++    const distinct = new Set(decorated.map((item) => item.canonical));
++    if (distinct.size > 1) conflictingIdGroups += 1;
++    else identicalIdDuplicates += group.length - 1;
++    unique.push(decorated[0].record);
++  }
++  unique.sort((a, b) => {
++    const left = a.timestampMs === null ? -1 : a.timestampMs;
++    const right = b.timestampMs === null ? -1 : b.timestampMs;
++    if (left !== right) return left - right;
++    return compareText(stableStringify(a), stableStringify(b));
++  });
++  return {
++    unique,
++    duplicatesRemoved: records.length - unique.length,
++    conflictingIdGroups,
++    identicalIdDuplicates,
++  };
++}
++
++// ---------------------------------------------------------------------------
++// Aggregation helpers
++// ---------------------------------------------------------------------------
++
++function groupBreakdown(records, keyOf, fallbackKey, totalSpentBig) {
++  const buckets = new Map();
++  for (const record of records) {
++    const key = keyOf(record) ?? fallbackKey;
++    if (!buckets.has(key)) buckets.set(key, { key, amountBig: 0n, records: 0 });
++    const bucket = buckets.get(key);
++    bucket.amountBig += BigInt(record.amount);
++    bucket.records += 1;
++  }
++  return [...buckets.values()]
++    .map((bucket) => ({
++      key: bucket.key,
++      amount: bigToSafePositive(bucket.amountBig, 'breakdown amount'),
++      records: bucket.records,
++      shareBps: totalSpentBig === 0n
++        ? 0
++        : bigToSafePositive(roundHalfUpDiv(bucket.amountBig * BPS_FULL, totalSpentBig), 'breakdown shareBps'),
++    }))
++    .sort((a, b) => (b.amount - a.amount) || compareText(a.key, b.key));
++}
++
++function buildConfidence(rateRecords, elapsedMs, nowMs, sampleTarget) {
++  const sampleCount = rateRecords.length;
++  let firstAt = rateRecords[0].timestampMs;
++  let lastAt = rateRecords[0].timestampMs;
++  for (const record of rateRecords) {
++    if (record.timestampMs < firstAt) firstAt = record.timestampMs;
++    if (record.timestampMs > lastAt) lastAt = record.timestampMs;
++  }
++  const observedSpanMs = lastAt - firstAt;
++  const lastRecordAgeMs = nowMs - lastAt;
++  const sampleScoreBps = Math.min(10000, Number(roundHalfUpDiv(BigInt(sampleCount) * BPS_FULL, BigInt(sampleTarget))));
++  const coverageScoreBps = elapsedMs > 0
++    ? Math.min(10000, Number(roundHalfUpDiv(BigInt(observedSpanMs) * BPS_FULL, BigInt(elapsedMs))))
++    : 0;
++  const recencyPenaltyBps = elapsedMs > 0
++    ? Number(roundHalfUpDiv(BigInt(Math.max(0, lastRecordAgeMs)) * BPS_FULL, BigInt(elapsedMs)))
++    : 10000;
++  const recencyScoreBps = Math.max(0, 10000 - Math.min(10000, recencyPenaltyBps));
++  const weighted = BigInt(sampleScoreBps) * 50n + BigInt(coverageScoreBps) * 30n + BigInt(recencyScoreBps) * 20n;
++  const score = Number(roundHalfUpDiv(weighted, BPS_FULL));
++  const level = score >= 70 ? 'high' : score >= 40 ? 'medium' : 'low';
++  const drivers = [];
++  if (sampleScoreBps < 10000) drivers.push('sample_count_below_target');
++  if (coverageScoreBps < 5000) drivers.push('sparse_record_coverage');
++  if (recencyScoreBps < 5000) drivers.push('last_record_stale');
++  return {
++    heuristic: true,
++    level,
++    score,
++    sampleCount,
++    sampleTarget,
++    sampleScoreBps,
++    coverageScoreBps,
++    recencyScoreBps,
++    observedSpanMs,
++    lastRecordAgeMs,
++    drivers,
++  };
++}
++
++function evaluateAlerts(alerts, context) {
++  const evaluated = alerts.map((alert) => {
++    let evaluatedFlag = false;
++    let triggered = false;
++    let value = null;
++    if (alert.type === 'ratio') {
++      value = alert.metric === 'projected' ? context.projected : context.totalSpent;
++      evaluatedFlag = value !== null;
++      if (evaluatedFlag) {
++        if (context.limit === 0) triggered = value > 0;
++        else triggered = BigInt(value) * BPS_FULL >= BigInt(alert.thresholdBps) * BigInt(context.limit);
++      }
++      return {
++        id: alert.id,
++        type: alert.type,
++        severity: alert.severity,
++        evaluated: evaluatedFlag,
++        triggered,
++        metric: alert.metric,
++        thresholdBps: alert.thresholdBps,
++        value,
++        ratioBps: value === null ? null : bpsOrNull(value, context.limit),
++      };
++    }
++    if (alert.type === 'projected_over_budget' || alert.type === 'spent_over_budget') {
++      value = alert.type === 'projected_over_budget' ? context.projected : context.totalSpent;
++      evaluatedFlag = value !== null;
++      triggered = evaluatedFlag && value > context.limit;
++      return {
++        id: alert.id,
++        type: alert.type,
++        severity: alert.severity,
++        evaluated: evaluatedFlag,
++        triggered,
++        value,
++        limit: context.limit,
++      };
++    }
++    // exhaustion_before_period_end
++    evaluatedFlag = context.status === 'ok' && context.remainingMs > 0 && context.timeToExhaustionMs !== null;
++    triggered = evaluatedFlag && context.timeToExhaustionMs <= context.remainingMs;
++    return {
++      id: alert.id,
++      type: alert.type,
++      severity: alert.severity,
++      evaluated: evaluatedFlag,
++      triggered,
++      timeToExhaustionMs: context.timeToExhaustionMs,
++      remainingMs: context.remainingMs,
++    };
++  });
++  const triggered = evaluated.filter((entry) => entry.triggered);
++  return {
++    advisoryOnly: true,
++    count: alerts.length,
++    triggeredCount: triggered.length,
++    triggeredIds: triggered.map((entry) => entry.id),
++    evaluated,
++  };
++}
++
++// ---------------------------------------------------------------------------
++// Public API
++// ---------------------------------------------------------------------------
++
++/**
++ * Pure, deterministic advisory budget forecast. Never mutates its input and
++ * returns a deeply frozen report. See the module header for the full contract.
++ */
++export function forecastBudget(input) {
++  if (!isPlainObject(input)) fail('invalid_input', 'forecastBudget expects one plain object argument');
++  if (input.now === undefined || input.now === null) fail('invalid_now', 'now is required and must be explicit');
++  const nowMs = parseInstant(input.now, 'now', 'invalid_now');
++  if (input.budget === undefined || input.budget === null) fail('invalid_budget', 'budget is required');
++  const budget = normalizeBudget(input.budget);
++  const policy = normalizePolicy(input.policy);
++  if (!Array.isArray(input.records)) fail('invalid_records', 'records must be an array');
++  const normalizedRecords = input.records.map((record, index) => normalizeRecord(record, index, {
++    unit: budget.unit,
++    currency: budget.currency,
++  }));
++
++  const dedupe = dedupeRecords(normalizedRecords);
++  const uniqueRecords = dedupe.unique;
++
++  const includedRecords = [];
++  const excluded = {
++    duplicatesRemoved: dedupe.duplicatesRemoved,
++    conflictingDuplicateIds: dedupe.conflictingIdGroups,
++    undated: 0,
++    beforePeriod: 0,
++    atOrAfterPeriodEnd: 0,
++    afterNow: 0,
++    estimated: 0,
++    unavailable: 0,
++    unspecified: 0,
++  };
++  for (const record of uniqueRecords) {
++    if (record.timestampMs === null) { excluded.undated += 1; continue; }
++    if (record.timestampMs < budget.periodStartMs) { excluded.beforePeriod += 1; continue; }
++    if (record.timestampMs >= budget.periodEndMs) { excluded.atOrAfterPeriodEnd += 1; continue; }
++    if (record.timestampMs > nowMs) { excluded.afterNow += 1; continue; }
++    includedRecords.push(record);
++  }
++  const byProvenance = { measured: 0, estimated: 0, unavailable: 0, unspecified: 0 };
++  for (const record of includedRecords) byProvenance[record.provenance] += 1;
++  excluded.estimated = byProvenance.estimated;
++  excluded.unavailable = byProvenance.unavailable;
++  excluded.unspecified = byProvenance.unspecified;
++
++  const measuredRecords = includedRecords.filter((record) => record.provenance === 'measured');
++  const totalSpentBig = measuredRecords.reduce((sum, record) => sum + BigInt(record.amount), 0n);
++  const totalSpent = bigToSafePositive(totalSpentBig, 'totalSpent');
++  const limitBig = BigInt(budget.limit);
++  const remainingBudget = bigToSafe(limitBig - totalSpentBig);
++  const usedRatioBps = bpsOrNull(totalSpent, budget.limit);
++
++  const elapsedMs = Math.max(0, Math.min(nowMs, budget.periodEndMs) - budget.periodStartMs);
++  const remainingMs = Math.max(0, budget.periodEndMs - Math.max(nowMs, budget.periodStartMs));
++  const periodStarted = nowMs >= budget.periodStartMs;
++  const periodExpired = nowMs >= budget.periodEndMs;
++  const elapsedRatioBps = budget.periodMs > 0
++    ? bigToSafePositive(roundHalfUpDiv(BigInt(elapsedMs) * BPS_FULL, BigInt(budget.periodMs)), 'elapsedRatioBps')
++    : null;
++
++  // Decide status and compute the burn-rate window from actual measured data.
++  let status;
++  const reasons = [];
++  let burn = null;
++  let rateRecords = [];
++  let rateAmountBig = 0n;
++  let rateWindowStartMs = null;
++  let rateWindowEndMs = null;
++  let windowMs = 0;
++
++  if (budget.periodMs === 0) {
++    status = 'empty_period';
++    reasons.push('empty_period');
++  } else if (nowMs < budget.periodStartMs) {
++    status = 'insufficient_data';
++    reasons.push('period_not_started');
++  } else if (measuredRecords.length === 0) {
++    status = 'insufficient_data';
++    reasons.push('no_measured_records');
++  } else if (nowMs === budget.periodStartMs) {
++    status = 'insufficient_data';
++    reasons.push('zero_elapsed_time');
++  } else {
++    const effectiveNowMs = Math.min(nowMs, budget.periodEndMs);
++    rateWindowStartMs = policy.method === 'recent_window'
++      ? Math.max(budget.periodStartMs, effectiveNowMs - policy.rateWindowMs)
++      : budget.periodStartMs;
++    rateWindowEndMs = effectiveNowMs;
++    windowMs = rateWindowEndMs - rateWindowStartMs;
++    rateRecords = measuredRecords.filter((record) => record.timestampMs >= rateWindowStartMs && record.timestampMs <= rateWindowEndMs);
++    rateAmountBig = rateRecords.reduce((sum, record) => sum + BigInt(record.amount), 0n);
++    if (windowMs > 0 && rateRecords.length > 0) {
++      const spend = bigToSafePositive(rateAmountBig, 'burnRate.spend');
++      burn = {
++        method: policy.method,
++        windowStart: formatInstant(rateWindowStartMs),
++        windowEnd: formatInstant(rateWindowEndMs),
++        windowMs,
++        spend,
++        sampleCount: rateRecords.length,
++        amountPerHour: bigToSafePositive(roundHalfUpDiv(rateAmountBig * MS_PER_HOUR, BigInt(windowMs)), 'burnRate.amountPerHour'),
++        amountPerDay: bigToSafePositive(roundHalfUpDiv(rateAmountBig * MS_PER_DAY, BigInt(windowMs)), 'burnRate.amountPerDay'),
++      };
++    }
++    if (periodExpired) {
++      status = 'period_ended';
++    } else if (rateRecords.length === 0) {
++      status = 'insufficient_data';
++      reasons.push('no_records_in_rate_window');
++    } else if (rateRecords.length < policy.minimumSamples) {
++      status = 'insufficient_data';
++      reasons.push('insufficient_samples');
++    } else {
++      status = 'ok';
++    }
++  }
++
++  const hasProjection = status === 'ok' || status === 'period_ended';
++  let projectedPeriodEndSpend = null;
++  let projectedRemainingBudget = null;
++  let projectedOverBudget = null;
++  let projectedOverBudgetAmount = null;
++  let projectedUnderBudgetAmount = null;
++  let projectedOverUnder = null;
++  let projectedRatioBps = null;
++  let timeToExhaustionMs = null;
++  let timeToExhaustionAt = null;
++  let timeToExhaustionReason = 'no_forecast';
++  let exhaustsBeforePeriodEnd = null;
++  let confidence = null;
++  let horizons = [];
++
++  if (hasProjection) {
++    if (status === 'ok') {
++      projectedPeriodEndSpend = bigToSafePositive(
++        totalSpentBig + roundHalfUpDiv(rateAmountBig * BigInt(remainingMs), BigInt(windowMs)),
++        'projectedPeriodEndSpend',
++      );
++    } else {
++      // The period has ended: the period-end amount is the final measured actual.
++      projectedPeriodEndSpend = totalSpent;
++    }
++    const projectedBig = BigInt(projectedPeriodEndSpend);
++    projectedRemainingBudget = bigToSafe(limitBig - projectedBig);
++    projectedOverBudget = projectedPeriodEndSpend > budget.limit;
++    projectedOverBudgetAmount = bigToSafePositive(projectedBig > limitBig ? projectedBig - limitBig : 0n, 'projectedOverBudgetAmount');
++    projectedUnderBudgetAmount = bigToSafePositive(projectedBig < limitBig ? limitBig - projectedBig : 0n, 'projectedUnderBudgetAmount');
++    projectedOverUnder = bigToSafe(projectedBig - limitBig);
++    projectedRatioBps = bpsOrNull(projectedPeriodEndSpend, budget.limit);
++
++    if (status === 'ok') {
++      if (totalSpent >= budget.limit) {
++        timeToExhaustionMs = 0;
++        timeToExhaustionAt = formatInstant(nowMs);
++        timeToExhaustionReason = null;
++        exhaustsBeforePeriodEnd = true;
++      } else if (rateAmountBig === 0n) {
++        timeToExhaustionReason = 'zero_burn_rate';
++      } else {
++        timeToExhaustionMs = bigToSafePositive(
++          ceilDiv((limitBig - totalSpentBig) * BigInt(windowMs), rateAmountBig),
++          'timeToExhaustionMs',
++        );
++        timeToExhaustionAt = nowMs + timeToExhaustionMs <= maxInstantMs()
++          ? formatInstant(nowMs + timeToExhaustionMs)
++          : null;
++        timeToExhaustionReason = null;
++        exhaustsBeforePeriodEnd = timeToExhaustionMs <= remainingMs;
++      }
++      confidence = buildConfidence(rateRecords, elapsedMs, nowMs, policy.confidenceSampleTarget);
++      horizons = policy.horizonBps.map((fractionBps) => {
++        const offsetMs = Number(roundHalfUpDiv(BigInt(remainingMs) * BigInt(fractionBps), BPS_FULL));
++        const projectedAtBig = totalSpentBig + roundHalfUpDiv(rateAmountBig * BigInt(offsetMs), BigInt(windowMs));
++        const projectedAt = bigToSafePositive(projectedAtBig, 'horizon projectedSpend');
++        return {
++          fractionBps,
++          at: formatInstant(nowMs + offsetMs),
++          offsetMs,
++          projectedSpend: projectedAt,
++          projectedOverBudget: projectedAt > budget.limit,
++          projectedRemainingBudget: bigToSafe(limitBig - projectedAtBig),
++        };
++      });
++    } else {
++      timeToExhaustionReason = 'period_ended';
++    }
++  } else if (status === 'empty_period' || status === 'insufficient_data') {
++    timeToExhaustionReason = 'no_forecast';
++  }
++
++  const categories = groupBreakdown(measuredRecords, (record) => record.category, 'uncategorized', totalSpentBig);
++  const breakdowns = {
++    category: categories,
++    model: groupBreakdown(measuredRecords, (record) => record.model, 'unattributed', totalSpentBig),
++    provider: groupBreakdown(measuredRecords, (record) => record.provider, 'unattributed', totalSpentBig),
++    taskId: groupBreakdown(measuredRecords, (record) => record.taskId, 'unattributed', totalSpentBig),
++  };
++
++  const explicitBehaviorRecords = measuredRecords.filter((record) => record.costBehavior !== null).length;
++  const costBehavior = {
++    explicit: explicitBehaviorRecords > 0,
++    inferred: false,
++    complete: measuredRecords.length > 0 && explicitBehaviorRecords === measuredRecords.length,
++    explicitRecords: explicitBehaviorRecords,
++    unspecifiedRecords: measuredRecords.length - explicitBehaviorRecords,
++    breakdown: explicitBehaviorRecords > 0
++      ? groupBreakdown(measuredRecords, (record) => record.costBehavior, 'unspecified', totalSpentBig)
++      : null,
++  };
++
++  const alertResults = evaluateAlerts(policy.alerts, {
++    status,
++    limit: budget.limit,
++    totalSpent,
++    projected: projectedPeriodEndSpend,
++    timeToExhaustionMs,
++    remainingMs,
++  });
++
++  const warnings = [];
++  if (excluded.conflictingDuplicateIds > 0) warnings.push('duplicate_id_conflict');
++  if (excluded.undated > 0) warnings.push('undated_records_excluded');
++  if (excluded.beforePeriod > 0 || excluded.atOrAfterPeriodEnd > 0 || excluded.afterNow > 0) {
++    warnings.push('out_of_window_records_excluded');
++  }
++  if (excluded.estimated > 0 || excluded.unavailable > 0 || excluded.unspecified > 0) {
++    warnings.push('non_measured_records_excluded');
++  }
++
++  const report = {
++    schema: BUDGET_FORECAST_SCHEMA,
++    advisoryOnly: true,
++    sideEffects: false,
++    enforcement: 'none',
++    automaticActions: [],
++    status,
++    reasons,
++    warnings,
++    method: policy.method,
++    rounding: 'half_up',
++    unit: budget.unit,
++    currency: budget.currency,
++    now: formatInstant(nowMs),
++    budget: {
++      id: budget.id,
++      label: budget.label,
++      scope: budget.scope,
++      limit: budget.limit,
++      unit: budget.unit,
++      currency: budget.currency,
++      periodStart: formatInstant(budget.periodStartMs),
++      periodEnd: formatInstant(budget.periodEndMs),
++    },
++    period: {
++      start: formatInstant(budget.periodStartMs),
++      end: formatInstant(budget.periodEndMs),
++      now: formatInstant(nowMs),
++      periodMs: budget.periodMs,
++      elapsedMs,
++      remainingMs,
++      elapsedRatioBps,
++      started: periodStarted,
++      expired: periodExpired,
++    },
++    totalSpent,
++    includedRecords: measuredRecords.length,
++    remainingBudget,
++    usedRatioBps,
++    projectedPeriodEndSpend,
++    projectedRemainingBudget,
++    projectedRatioBps,
++    projectedOverBudget,
++    projectedOverBudgetAmount,
++    projectedUnderBudgetAmount,
++    projectedOverUnder,
++    budgetExhausted: totalSpent >= budget.limit,
++    timeToExhaustionMs,
++    timeToExhaustionAt,
++    timeToExhaustionReason,
++    exhaustsBeforePeriodEnd,
++    confidence,
++    horizons,
++    burnRate: hasProjection ? burn : null,
++    categories,
++    breakdowns,
++    costBehavior,
++    alerts: alertResults,
++    counts: {
++      inputRecords: input.records.length,
++      uniqueRecords: uniqueRecords.length,
++      includedRecords: includedRecords.length,
++      includedMeasuredRecords: measuredRecords.length,
++      rateSampleRecords: rateRecords.length,
++      byProvenanceInWindow: byProvenance,
++    },
++    excluded,
++    methodology: {
++      burnRateMethod: policy.method,
++      projection: status === 'ok' ? 'linear_to_period_end' : status === 'period_ended' ? 'final_actual' : 'none',
++      rounding: 'half_up',
++      periodBoundary: '[periodStart, periodEnd) UTC; timestamp <= now',
++      rateWindowStart: rateWindowStartMs === null ? null : formatInstant(rateWindowStartMs),
++      rateWindowEnd: rateWindowEndMs === null ? null : formatInstant(rateWindowEndMs),
++      rateWindowMs: windowMs > 0 ? windowMs : null,
++      formula: 'projectedPeriodEndSpend = totalSpent + round_half_up(totalSpentInRateWindow * remainingMs / rateWindowMs)',
++      confidenceFormula: 'score = round((50*sampleScoreBps + 30*coverageScoreBps + 20*recencyScoreBps) / 10000)',
++      costBehavior: 'explicit record.costBehavior only; never inferred',
++      currencyConversion: 'none',
++      priceLookup: 'none',
++    },
++    limitations: BUDGET_FORECAST_LIMITATIONS,
++  };
++
++  return deepFreeze(report);
++}
+diff --git a/packages/shall-product/test/budgetForecast.test.js b/packages/shall-product/test/budgetForecast.test.js
+new file mode 100644
+index 00000000..f481f8a1
+--- /dev/null
++++ b/packages/shall-product/test/budgetForecast.test.js
+@@ -0,0 +1,1156 @@
++// DEVICE-B-BUDGET-FORECAST — deterministic tests for the pure advisory
++// budget forecast module. No network, no clock, no randomness, no database.
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import { readFileSync } from 'node:fs';
++import {
++  forecastBudget,
++  BudgetForecastError,
++  BUDGET_FORECAST_SCHEMA,
++  BUDGET_FORECAST_UNITS,
++  BUDGET_FORECAST_METHODS,
++  BUDGET_FORECAST_STATUSES,
++  BUDGET_FORECAST_LIMITATIONS,
++  BUDGET_FORECAST_DEFAULT_POLICY,
++  BUDGET_FORECAST_DEFAULT_HORIZON_BPS,
++} from '../src/budgetForecast.js';
++
++const START = '2026-01-01T00:00:00Z';
++const END = '2026-01-11T00:00:00Z';
++const NOW = '2026-01-06T00:00:00Z';
++const DAY_MS = 86400000;
++
++function makeBudget(overrides = {}) {
++  return {
++    id: 'b1',
++    scope: 'workspace',
++    workspaceId: 'ws-1',
++    limit: 1000,
++    unit: 'tokens',
++    periodStart: START,
++    periodEnd: END,
++    ...overrides,
++  };
++}
++
++function daily(amount, extra = {}) {
++  return [1, 2, 3, 4, 5].map((day) => ({
++    id: `r${day}`,
++    timestamp: `2026-01-0${day}T12:00:00Z`,
++    provenance: 'measured',
++    tokens: amount,
++    ...extra,
++  }));
++}
++
++function forecast(overrides = {}) {
++  return forecastBudget({ now: NOW, budget: makeBudget(), records: daily(80), ...overrides });
++}
++
++function expectCode(code) {
++  return (error) => error instanceof BudgetForecastError && error.code === code;
++}
++
++// ---------------------------------------------------------------------------
++// Constants and default policy
++// ---------------------------------------------------------------------------
++
++test('schema and enum constants are frozen and stable', () => {
++  assert.equal(BUDGET_FORECAST_SCHEMA, 'shall.budgetForecast.v1');
++  assert.deepEqual([...BUDGET_FORECAST_UNITS], ['tokens', 'costMicros', 'costCents']);
++  assert.deepEqual([...BUDGET_FORECAST_METHODS], ['elapsed_average', 'recent_window']);
++  assert.deepEqual([...BUDGET_FORECAST_STATUSES], ['ok', 'insufficient_data', 'period_ended', 'empty_period']);
++  assert.deepEqual([...BUDGET_FORECAST_DEFAULT_HORIZON_BPS], [2500, 5000, 7500, 10000]);
++  for (const value of [BUDGET_FORECAST_UNITS, BUDGET_FORECAST_METHODS, BUDGET_FORECAST_STATUSES,
++    BUDGET_FORECAST_LIMITATIONS, BUDGET_FORECAST_DEFAULT_POLICY, BUDGET_FORECAST_DEFAULT_HORIZON_BPS]) {
++    assert.ok(Object.isFrozen(value));
++  }
++  assert.equal(BUDGET_FORECAST_DEFAULT_POLICY.method, 'elapsed_average');
++  assert.ok(BUDGET_FORECAST_LIMITATIONS.length >= 5);
++});
++
++// ---------------------------------------------------------------------------
++// Core elapsed-average forecasting
++// ---------------------------------------------------------------------------
++
++test('elapsed-average forecast under budget is exact', () => {
++  const result = forecast();
++  assert.equal(result.status, 'ok');
++  assert.deepEqual(result.reasons, []);
++  assert.equal(result.totalSpent, 400);
++  assert.equal(result.remainingBudget, 600);
++  assert.equal(result.usedRatioBps, 4000);
++  assert.equal(result.projectedPeriodEndSpend, 800);
++  assert.equal(result.projectedRemainingBudget, 200);
++  assert.equal(result.projectedRatioBps, 8000);
++  assert.equal(result.projectedOverBudget, false);
++  assert.equal(result.projectedOverBudgetAmount, 0);
++  assert.equal(result.projectedUnderBudgetAmount, 200);
++  assert.equal(result.projectedOverUnder, -200);
++  assert.equal(result.budgetExhausted, false);
++  assert.equal(result.method, 'elapsed_average');
++  assert.equal(result.rounding, 'half_up');
++  assert.equal(result.period.elapsedMs, 5 * DAY_MS);
++  assert.equal(result.period.remainingMs, 5 * DAY_MS);
++  assert.equal(result.period.elapsedRatioBps, 5000);
++  assert.equal(result.now, '2026-01-06T00:00:00.000Z');
++});
++
++test('burn rate exposes method, window, per-hour/per-day and sample count', () => {
++  const result = forecast();
++  assert.equal(result.burnRate.method, 'elapsed_average');
++  assert.equal(result.burnRate.windowStart, '2026-01-01T00:00:00.000Z');
++  assert.equal(result.burnRate.windowEnd, '2026-01-06T00:00:00.000Z');
++  assert.equal(result.burnRate.windowMs, 5 * DAY_MS);
++  assert.equal(result.burnRate.spend, 400);
++  assert.equal(result.burnRate.sampleCount, 5);
++  assert.equal(result.burnRate.amountPerDay, 80);
++  assert.equal(result.burnRate.amountPerHour, 3);
++  assert.equal(result.methodology.burnRateMethod, 'elapsed_average');
++  assert.equal(result.methodology.projection, 'linear_to_period_end');
++  assert.equal(result.methodology.rateWindowMs, 5 * DAY_MS);
++  assert.equal(result.methodology.currencyConversion, 'none');
++  assert.equal(result.methodology.priceLookup, 'none');
++});
++
++test('projected over budget reports overrun amounts', () => {
++  const result = forecast({ records: daily(180) });
++  assert.equal(result.status, 'ok');
++  assert.equal(result.totalSpent, 900);
++  assert.equal(result.remainingBudget, 100);
++  assert.equal(result.projectedPeriodEndSpend, 1800);
++  assert.equal(result.projectedRemainingBudget, -800);
++  assert.equal(result.projectedOverBudget, true);
++  assert.equal(result.projectedOverBudgetAmount, 800);
++  assert.equal(result.projectedUnderBudgetAmount, 0);
++  assert.equal(result.projectedOverUnder, 800);
++  assert.equal(result.usedRatioBps, 9000);
++  assert.equal(result.projectedRatioBps, 18000);
++  assert.equal(result.timeToExhaustionMs, 48000000);
++  assert.equal(result.timeToExhaustionAt, '2026-01-06T13:20:00.000Z');
++  assert.equal(result.timeToExhaustionReason, null);
++  assert.equal(result.exhaustsBeforePeriodEnd, true);
++});
++
++test('projected exactly at the limit is not over budget', () => {
++  const result = forecast({ records: daily(100) });
++  assert.equal(result.status, 'ok');
++  assert.equal(result.totalSpent, 500);
++  assert.equal(result.projectedPeriodEndSpend, 1000);
++  assert.equal(result.projectedOverBudget, false);
++  assert.equal(result.projectedOverBudgetAmount, 0);
++  assert.equal(result.projectedUnderBudgetAmount, 0);
++  assert.equal(result.projectedOverUnder, 0);
++  assert.equal(result.projectedRemainingBudget, 0);
++  assert.equal(result.timeToExhaustionMs, 5 * DAY_MS);
++  assert.equal(result.timeToExhaustionAt, '2026-01-11T00:00:00.000Z');
++  assert.equal(result.exhaustsBeforePeriodEnd, true);
++  assert.equal(result.budgetExhausted, false);
++});
++
++test('a budget already reached reports zero time-to-exhaustion at now', () => {
++  const result = forecast({ records: daily(200) });
++  assert.equal(result.totalSpent, 1000);
++  assert.equal(result.budgetExhausted, true);
++  assert.equal(result.projectedPeriodEndSpend, 2000);
++  assert.equal(result.projectedOverBudget, true);
++  assert.equal(result.projectedOverBudgetAmount, 1000);
++  assert.equal(result.timeToExhaustionMs, 0);
++  assert.equal(result.timeToExhaustionAt, '2026-01-06T00:00:00.000Z');
++  assert.equal(result.timeToExhaustionReason, null);
++  assert.equal(result.exhaustsBeforePeriodEnd, true);
++});
++
++test('zero budget with positive measured spend stays over budget without a percentage', () => {
++  const result = forecast({ budget: makeBudget({ limit: 0 }), records: daily(10) });
++  assert.equal(result.status, 'ok');
++  assert.equal(result.totalSpent, 50);
++  assert.equal(result.projectedPeriodEndSpend, 100);
++  assert.equal(result.remainingBudget, -50);
++  assert.equal(result.projectedRemainingBudget, -100);
++  assert.equal(result.projectedOverBudget, true);
++  assert.equal(result.projectedOverBudgetAmount, 100);
++  assert.equal(result.projectedUnderBudgetAmount, 0);
++  assert.equal(result.usedRatioBps, null);
++  assert.equal(result.projectedRatioBps, null);
++  assert.equal(result.timeToExhaustionMs, 0);
++  assert.equal(result.budgetExhausted, true);
++});
++
++test('zero budget with zero measured spend stays non-over and null ratios', () => {
++  const result = forecast({ budget: makeBudget({ limit: 0 }), records: daily(0) });
++  assert.equal(result.status, 'ok');
++  assert.equal(result.totalSpent, 0);
++  assert.equal(result.projectedPeriodEndSpend, 0);
++  assert.equal(result.projectedOverBudget, false);
++  assert.equal(result.projectedOverBudgetAmount, 0);
++  assert.equal(result.projectedUnderBudgetAmount, 0);
++  assert.equal(result.remainingBudget, 0);
++  assert.equal(result.usedRatioBps, null);
++  assert.equal(result.projectedRatioBps, null);
++  assert.equal(result.burnRate.spend, 0);
++  assert.equal(result.timeToExhaustionMs, 0);
++});
++
++test('zero spend measured records produce zero burn and no exhaustion date', () => {
++  const result = forecast({ records: daily(0) });
++  assert.equal(result.status, 'ok');
++  assert.equal(result.totalSpent, 0);
++  assert.equal(result.projectedPeriodEndSpend, 0);
++  assert.equal(result.projectedRemainingBudget, 1000);
++  assert.equal(result.projectedOverBudget, false);
++  assert.equal(result.burnRate.spend, 0);
++  assert.equal(result.burnRate.amountPerDay, 0);
++  assert.equal(result.timeToExhaustionMs, null);
++  assert.equal(result.timeToExhaustionAt, null);
++  assert.equal(result.timeToExhaustionReason, 'zero_burn_rate');
++  assert.equal(result.exhaustsBeforePeriodEnd, null);
++});
++
++// ---------------------------------------------------------------------------
++// Method selection: recent windows
++// ---------------------------------------------------------------------------
++
++test('recent_window ignores older spend for the rate but still adds all spend', () => {
++  const records = [
++    { id: 'a', timestamp: '2026-01-01T00:00:00Z', provenance: 'measured', tokens: 100 },
++    { id: 'b', timestamp: '2026-01-02T00:00:00Z', provenance: 'measured', tokens: 100 },
++    { id: 'c', timestamp: '2026-01-03T00:00:00Z', provenance: 'measured', tokens: 100 },
++    { id: 'd', timestamp: '2026-01-04T00:00:00Z', provenance: 'measured', tokens: 100 },
++    { id: 'e', timestamp: '2026-01-05T00:00:00Z', provenance: 'measured', tokens: 200 },
++  ];
++  const elapsed = forecastBudget({
++    now: NOW,
++    budget: makeBudget({ limit: 2000 }),
++    records,
++  });
++  assert.equal(elapsed.projectedPeriodEndSpend, 1200);
++  const recent = forecastBudget({
++    now: NOW,
++    budget: makeBudget({ limit: 2000 }),
++    records,
++    policy: { method: 'recent_window', rateWindowMs: 2 * DAY_MS },
++  });
++  assert.equal(recent.status, 'ok');
++  assert.equal(recent.method, 'recent_window');
++  assert.equal(recent.totalSpent, 600);
++  assert.equal(recent.burnRate.method, 'recent_window');
++  assert.equal(recent.burnRate.windowStart, '2026-01-04T00:00:00.000Z');
++  assert.equal(recent.burnRate.windowEnd, '2026-01-06T00:00:00.000Z');
++  assert.equal(recent.burnRate.windowMs, 2 * DAY_MS);
++  assert.equal(recent.burnRate.spend, 300);
++  assert.equal(recent.burnRate.sampleCount, 2);
++  assert.equal(recent.burnRate.amountPerDay, 150);
++  assert.equal(recent.projectedPeriodEndSpend, 1350);
++});
++
++test('recent_window wider than elapsed time clamps to the period start', () => {
++  const result = forecast({
++    records: daily(100),
++    policy: { method: 'recent_window', rateWindowMs: 90 * DAY_MS },
++  });
++  assert.equal(result.status, 'ok');
++  assert.equal(result.burnRate.windowStart, '2026-01-01T00:00:00.000Z');
++  assert.equal(result.burnRate.windowMs, 5 * DAY_MS);
++  assert.equal(result.burnRate.spend, 500);
++  assert.equal(result.projectedPeriodEndSpend, 1000);
++});
++
++test('recent_window with no records in the window is insufficient, not zero burn', () => {
++  const result = forecast({
++    records: [{ id: 'old', timestamp: '2026-01-01T00:00:00Z', provenance: 'measured', tokens: 100 }],
++    policy: { method: 'recent_window', rateWindowMs: 2 * DAY_MS },
++  });
++  assert.equal(result.status, 'insufficient_data');
++  assert.deepEqual(result.reasons, ['no_records_in_rate_window']);
++  assert.equal(result.projectedPeriodEndSpend, null);
++  assert.equal(result.projectedRemainingBudget, null);
++  assert.equal(result.confidence, null);
++  assert.deepEqual(result.horizons, []);
++  assert.equal(result.burnRate, null);
++  assert.equal(result.timeToExhaustionReason, 'no_forecast');
++  assert.equal(result.totalSpent, 100);
++});
++
++test('recent_window requires a positive rateWindowMs', () => {
++  for (const rateWindowMs of [undefined, 0, -1, 1.5, '86400000']) {
++    const policy = rateWindowMs === undefined
++      ? { method: 'recent_window' }
++      : { method: 'recent_window', rateWindowMs };
++    assert.throws(() => forecast({ policy }), expectCode('invalid_rate_window'));
++  }
++  assert.throws(() => forecast({ policy: { rateWindowMs: 0 } }), expectCode('invalid_rate_window'));
++});
++
++// ---------------------------------------------------------------------------
++// Insufficient data, period boundaries and statuses
++// ---------------------------------------------------------------------------
++
++test('missing measured records are insufficient with null projections', () => {
++  const result = forecast({ records: [] });
++  assert.equal(result.status, 'insufficient_data');
++  assert.deepEqual(result.reasons, ['no_measured_records']);
++  assert.equal(result.totalSpent, 0);
++  assert.equal(result.projectedPeriodEndSpend, null);
++  assert.equal(result.projectedRemainingBudget, null);
++  assert.equal(result.projectedOverBudget, null);
++  assert.equal(result.projectedOverBudgetAmount, null);
++  assert.equal(result.timeToExhaustionMs, null);
++  assert.equal(result.timeToExhaustionAt, null);
++  assert.equal(result.timeToExhaustionReason, 'no_forecast');
++  assert.equal(result.confidence, null);
++  assert.deepEqual(result.horizons, []);
++  assert.equal(result.burnRate, null);
++  assert.equal(result.period.elapsedMs, 5 * DAY_MS);
++});
++
++test('before period start is insufficient with period_not_started', () => {
++  const result = forecast({ now: '2025-12-31T23:59:59Z', records: daily(80) });
++  assert.equal(result.status, 'insufficient_data');
++  assert.deepEqual(result.reasons, ['period_not_started']);
++  assert.equal(result.period.elapsedMs, 0);
++  assert.equal(result.period.remainingMs, 10 * DAY_MS);
++  assert.equal(result.period.started, false);
++  assert.equal(result.projectedPeriodEndSpend, null);
++  assert.equal(result.totalSpent, 0);
++  assert.equal(result.excluded.afterNow, 5);
++});
++
++test('now at period start with records at start is zero_elapsed_time insufficient', () => {
++  const result = forecast({
++    now: START,
++    records: [{ id: 'r1', timestamp: START, provenance: 'measured', tokens: 5 }],
++  });
++  assert.equal(result.status, 'insufficient_data');
++  assert.deepEqual(result.reasons, ['zero_elapsed_time']);
++  assert.equal(result.totalSpent, 5);
++  assert.equal(result.projectedPeriodEndSpend, null);
++  assert.equal(result.burnRate, null);
++  assert.equal(result.counts.includedMeasuredRecords, 1);
++});
++
++test('now exactly at period end is period_ended with final actual totals', () => {
++  const result = forecast({ now: END });
++  assert.equal(result.status, 'period_ended');
++  assert.deepEqual(result.reasons, []);
++  assert.equal(result.totalSpent, 400);
++  assert.equal(result.projectedPeriodEndSpend, 400);
++  assert.equal(result.projectedRemainingBudget, 600);
++  assert.equal(result.projectedOverUnder, -600);
++  assert.equal(result.projectedRatioBps, 4000);
++  assert.equal(result.timeToExhaustionMs, null);
++  assert.equal(result.timeToExhaustionReason, 'period_ended');
++  assert.equal(result.exhaustsBeforePeriodEnd, null);
++  assert.equal(result.confidence, null);
++  assert.deepEqual(result.horizons, []);
++  assert.equal(result.period.elapsedMs, 10 * DAY_MS);
++  assert.equal(result.period.remainingMs, 0);
++  assert.equal(result.period.expired, true);
++  assert.equal(result.burnRate.windowEnd, '2026-01-11T00:00:00.000Z');
++});
++
++test('now after period end excludes post-period records and uses final actuals', () => {
++  const records = [
++    ...daily(80),
++    { id: 'late', timestamp: '2026-01-12T00:00:00Z', provenance: 'measured', tokens: 999 },
++  ];
++  const result = forecast({ now: '2026-01-20T00:00:00Z', records });
++  assert.equal(result.status, 'period_ended');
++  assert.equal(result.totalSpent, 400);
++  assert.equal(result.projectedPeriodEndSpend, 400);
++  assert.equal(result.excluded.atOrAfterPeriodEnd, 1);
++  assert.equal(result.period.elapsedMs, 10 * DAY_MS);
++  assert.equal(result.period.remainingMs, 0);
++});
++
++test('a zero-length period yields empty_period without projections', () => {
++  const result = forecast({
++    budget: makeBudget({ periodStart: START, periodEnd: START }),
++    records: [],
++  });
++  assert.equal(result.status, 'empty_period');
++  assert.deepEqual(result.reasons, ['empty_period']);
++  assert.equal(result.period.periodMs, 0);
++  assert.equal(result.period.elapsedMs, 0);
++  assert.equal(result.period.remainingMs, 0);
++  assert.equal(result.projectedPeriodEndSpend, null);
++  assert.equal(result.confidence, null);
++  assert.deepEqual(result.horizons, []);
++});
++
++test('periodEnd before periodStart is rejected', () => {
++  assert.throws(
++    () => forecast({ budget: makeBudget({ periodEnd: '2025-12-31T00:00:00Z' }) }),
++    expectCode('invalid_period'),
++  );
++});
++
++test('half-open boundaries include start and exclude end', () => {
++  const records = [
++    { id: 'start', timestamp: START, provenance: 'measured', tokens: 10 },
++    { id: 'end', timestamp: END, provenance: 'measured', tokens: 999 },
++  ];
++  const result = forecast({ records });
++  assert.equal(result.totalSpent, 10);
++  assert.equal(result.counts.includedMeasuredRecords, 1);
++  assert.equal(result.excluded.atOrAfterPeriodEnd, 1);
++  assert.equal(result.excluded.beforePeriod, 0);
++});
++
++test('records after now are excluded and counted', () => {
++  const records = [
++    { id: 'now', timestamp: NOW, provenance: 'measured', tokens: 10 },
++    { id: 'future', timestamp: '2026-01-06T00:00:00.001Z', provenance: 'measured', tokens: 999 },
++  ];
++  const result = forecast({ records });
++  assert.equal(result.totalSpent, 10);
++  assert.equal(result.counts.includedMeasuredRecords, 1);
++  assert.equal(result.excluded.afterNow, 1);
++});
++
++test('out-of-window and undated records are excluded with exact counts', () => {
++  const records = [
++    { id: 'before', timestamp: '2025-12-31T23:59:59.999Z', provenance: 'measured', tokens: 1 },
++    { id: 'atEnd', timestamp: END, provenance: 'measured', tokens: 2 },
++    { id: 'after', timestamp: '2026-01-07T00:00:00Z', provenance: 'measured', tokens: 3 },
++    { id: 'undated', provenance: 'measured', tokens: 4 },
++    { id: 'inside', timestamp: '2026-01-02T00:00:00Z', provenance: 'measured', tokens: 5 },
++  ];
++  const result = forecast({ records });
++  assert.equal(result.totalSpent, 5);
++  assert.equal(result.excluded.beforePeriod, 1);
++  assert.equal(result.excluded.atOrAfterPeriodEnd, 1);
++  assert.equal(result.excluded.afterNow, 1);
++  assert.equal(result.excluded.undated, 1);
++  assert.equal(result.counts.includedMeasuredRecords, 1);
++  assert.equal(result.projectedPeriodEndSpend, 10);
++  assert.ok(result.warnings.includes('out_of_window_records_excluded'));
++  assert.ok(result.warnings.includes('undated_records_excluded'));
++});
++
++// ---------------------------------------------------------------------------
++// Dedupe
++// ---------------------------------------------------------------------------
++
++test('duplicate ids with identical payloads are collapsed', () => {
++  const records = [...daily(80), { ...daily(80)[0] }];
++  const result = forecast({ records });
++  assert.equal(result.counts.inputRecords, 6);
++  assert.equal(result.counts.uniqueRecords, 5);
++  assert.equal(result.excluded.duplicatesRemoved, 1);
++  assert.equal(result.excluded.conflictingDuplicateIds, 0);
++  assert.equal(result.totalSpent, 400);
++  assert.equal(result.projectedPeriodEndSpend, 800);
++});
++
++test('conflicting duplicate ids pick the same record regardless of input order', () => {
++  const records = [
++    { id: 'x', timestamp: '2026-01-02T00:00:00Z', provenance: 'measured', tokens: 999 },
++    { id: 'x', timestamp: '2026-01-02T00:00:00Z', provenance: 'measured', tokens: 10 },
++    { id: 'r3', timestamp: '2026-01-03T00:00:00Z', provenance: 'measured', tokens: 0 },
++    { id: 'r4', timestamp: '2026-01-04T00:00:00Z', provenance: 'measured', tokens: 0 },
++    { id: 'r5', timestamp: '2026-01-05T00:00:00Z', provenance: 'measured', tokens: 0 },
++  ];
++  const forward = forecast({ records });
++  const reverse = forecast({ records: [...records].reverse() });
++  assert.deepEqual(forward, reverse);
++  assert.equal(forward.excluded.conflictingDuplicateIds, 1);
++  assert.equal(forward.excluded.duplicatesRemoved, 1);
++  assert.equal(forward.totalSpent, 10);
++  assert.ok(forward.warnings.includes('duplicate_id_conflict'));
++});
++
++test('records without an id are never deduplicated', () => {
++  const records = [
++    { timestamp: '2026-01-02T00:00:00Z', provenance: 'measured', tokens: 10 },
++    { timestamp: '2026-01-02T00:00:00Z', provenance: 'measured', tokens: 10 },
++  ];
++  const result = forecast({ records });
++  assert.equal(result.counts.inputRecords, 2);
++  assert.equal(result.counts.uniqueRecords, 2);
++  assert.equal(result.excluded.duplicatesRemoved, 0);
++  assert.equal(result.totalSpent, 20);
++});
++
++// ---------------------------------------------------------------------------
++// Measurement provenance
++// ---------------------------------------------------------------------------
++
++test('only explicitly measured records count towards spend', () => {
++  const records = [
++    { id: 'm', timestamp: '2026-01-02T00:00:00Z', provenance: 'measured', tokens: 100 },
++    { id: 'e', timestamp: '2026-01-02T00:00:00Z', provenance: 'estimated', tokens: 1000 },
++    { id: 'u', timestamp: '2026-01-02T00:00:00Z', provenance: 'unavailable', tokens: 1000 },
++    { id: 's', timestamp: '2026-01-02T00:00:00Z', tokens: 1000 },
++  ];
++  const result = forecast({ records });
++  assert.equal(result.status, 'ok');
++  assert.equal(result.totalSpent, 100);
++  assert.equal(result.projectedPeriodEndSpend, 200);
++  assert.equal(result.counts.includedRecords, 4);
++  assert.equal(result.counts.includedMeasuredRecords, 1);
++  assert.deepEqual(result.counts.byProvenanceInWindow, { measured: 1, estimated: 1, unavailable: 1, unspecified: 1 });
++  assert.equal(result.excluded.estimated, 1);
++  assert.equal(result.excluded.unavailable, 1);
++  assert.equal(result.excluded.unspecified, 1);
++  assert.ok(result.warnings.includes('non_measured_records_excluded'));
++});
++
++test('measured:true and providerReported:true act as explicit measured flags', () => {
++  const records = [
++    { id: 'a', timestamp: '2026-01-02T00:00:00Z', measured: true, tokens: 10 },
++    { id: 'b', timestamp: '2026-01-03T00:00:00Z', providerReported: true, tokens: 20 },
++  ];
++  const result = forecast({ records });
++  assert.equal(result.totalSpent, 30);
++  assert.equal(result.counts.includedMeasuredRecords, 2);
++});
++
++test('estimated-only records are insufficient rather than a zero forecast', () => {
++  const result = forecast({
++    records: [{ id: 'e', timestamp: '2026-01-02T00:00:00Z', provenance: 'estimated', tokens: 100 }],
++  });
++  assert.equal(result.status, 'insufficient_data');
++  assert.deepEqual(result.reasons, ['no_measured_records']);
++  assert.equal(result.projectedPeriodEndSpend, null);
++  assert.equal(result.excluded.estimated, 1);
++});
++
++test('unknown provenance values are rejected', () => {
++  const bad = { id: 'x', timestamp: '2026-01-02T00:00:00Z', provenance: 'guessed', tokens: 10 };
++  assert.throws(() => forecast({ records: [bad] }), expectCode('invalid_provenance'));
++});
++
++test('contradictory measured flags are rejected', () => {
++  const bad = { id: 'x', timestamp: '2026-01-02T00:00:00Z', provenance: 'estimated', measured: true, tokens: 10 };
++  assert.throws(() => forecast({ records: [bad] }), expectCode('invalid_provenance'));
++  const bad2 = { id: 'y', timestamp: '2026-01-02T00:00:00Z', provenance: 'measured', measured: false, tokens: 10 };
++  assert.throws(() => forecast({ records: [bad2] }), expectCode('invalid_provenance'));
++});
++
++test('measured records must carry a valid amount', () => {
++  const base = { id: 'x', timestamp: '2026-01-02T00:00:00Z', provenance: 'measured' };
++  for (const tokens of [undefined, null, -1, 1.5, '10', Number.MAX_SAFE_INTEGER + 1]) {
++    assert.throws(() => forecast({ records: [{ ...base, tokens }] }), expectCode('invalid_amount'));
++  }
++});
++
++// ---------------------------------------------------------------------------
++// Units, currencies and cost dimensions
++// ---------------------------------------------------------------------------
++
++test('unknown budget units are rejected', () => {
++  assert.throws(() => forecast({ budget: makeBudget({ unit: 'usd' }) }), expectCode('invalid_unit'));
++  assert.throws(() => forecast({ budget: makeBudget({ unit: undefined }) }), expectCode('invalid_unit'));
++});
++
++test('records carrying a different unit are rejected', () => {
++  const other = { id: 'x', timestamp: '2026-01-02T00:00:00Z', provenance: 'measured', costMicros: 100, currency: 'USD' };
++  assert.throws(() => forecast({ records: [other] }), expectCode('unit_mismatch'));
++  const both = { ...other, tokens: 5 };
++  assert.throws(() => forecast({ records: [both] }), expectCode('unit_mismatch'));
++});
++
++test('costMicros budgets require currency and matching record currency', () => {
++  const records = [1, 2, 3, 4, 5].map((day) => ({
++    id: `c${day}`,
++    timestamp: `2026-01-0${day}T12:00:00Z`,
++    provenance: 'measured',
++    costMicros: 100000,
++    currency: 'usd',
++  }));
++  const result = forecast({
++    budget: makeBudget({ unit: 'costMicros', limit: 2000000, currency: 'USD' }),
++    records,
++  });
++  assert.equal(result.status, 'ok');
++  assert.equal(result.unit, 'costMicros');
++  assert.equal(result.currency, 'USD');
++  assert.equal(result.totalSpent, 500000);
++  assert.equal(result.projectedPeriodEndSpend, 1000000);
++  assert.equal(result.burnRate.amountPerDay, 100000);
++  assert.equal(result.remainingBudget, 1500000);
++});
++
++test('currency mismatch and missing record currency fail closed', () => {
++  const records = [{
++    id: 'c1', timestamp: '2026-01-02T00:00:00Z', provenance: 'measured', costCents: 100, currency: 'EUR',
++  }];
++  const budget = makeBudget({ unit: 'costCents', limit: 1000, currency: 'USD' });
++  assert.throws(() => forecast({ budget, records }), expectCode('currency_mismatch'));
++  const missing = [{ id: 'c2', timestamp: '2026-01-02T00:00:00Z', provenance: 'measured', costCents: 100 }];
++  assert.throws(() => forecast({ budget, records: missing }), expectCode('currency_mismatch'));
++  assert.throws(
++    () => forecast({ budget: makeBudget({ unit: 'costCents', limit: 1000 }), records: [] }),
++    expectCode('invalid_currency'),
++  );
++});
++
++test('costCents budgets forecast independently without currency conversion', () => {
++  const records = [1, 2, 3, 4, 5].map((day) => ({
++    id: `c${day}`,
++    timestamp: `2026-01-0${day}T12:00:00Z`,
++    provenance: 'measured',
++    costCents: 200,
++    currency: 'EUR',
++  }));
++  const result = forecast({
++    budget: makeBudget({ unit: 'costCents', limit: 1000, currency: 'EUR' }),
++    records,
++  });
++  assert.equal(result.status, 'ok');
++  assert.equal(result.unit, 'costCents');
++  assert.equal(result.currency, 'EUR');
++  assert.equal(result.totalSpent, 1000);
++  assert.equal(result.projectedPeriodEndSpend, 2000);
++  assert.equal(result.projectedOverBudget, true);
++  assert.equal(result.projectedOverBudgetAmount, 1000);
++});
++
++// ---------------------------------------------------------------------------
++// Breakdowns and explicit cost behavior
++// ---------------------------------------------------------------------------
++
++test('category breakdown sums to the measured total and is sorted deterministically', () => {
++  const records = [
++    { id: 'a', timestamp: '2026-01-02T00:00:00Z', provenance: 'measured', tokens: 100, category: 'inference' },
++    { id: 'b', timestamp: '2026-01-03T00:00:00Z', provenance: 'measured', tokens: 100, category: 'inference' },
++    { id: 'c', timestamp: '2026-01-04T00:00:00Z', provenance: 'measured', tokens: 100, category: 'inference' },
++    { id: 'd', timestamp: '2026-01-05T00:00:00Z', provenance: 'measured', tokens: 50, category: 'storage' },
++    { id: 'e', timestamp: '2026-01-05T00:00:00Z', provenance: 'measured', tokens: 50 },
++  ];
++  const result = forecast({ records });
++  assert.equal(result.totalSpent, 400);
++  assert.deepEqual(result.categories.map((entry) => entry.key), ['inference', 'storage', 'uncategorized']);
++  assert.deepEqual(result.categories.map((entry) => entry.amount), [300, 50, 50]);
++  assert.deepEqual(result.categories.map((entry) => entry.records), [3, 1, 1]);
++  assert.deepEqual(result.categories.map((entry) => entry.shareBps), [7500, 1250, 1250]);
++  assert.equal(result.categories.reduce((sum, entry) => sum + entry.amount, 0), result.totalSpent);
++});
++
++test('model, provider and task breakdowns include unattributed buckets', () => {
++  const records = [
++    { id: 'a', timestamp: '2026-01-02T00:00:00Z', provenance: 'measured', tokens: 100, model: 'm1', provider: 'openai', taskId: 't1' },
++    { id: 'b', timestamp: '2026-01-03T00:00:00Z', provenance: 'measured', tokens: 100, model: 'm1', provider: 'openai', taskId: 't2' },
++    { id: 'c', timestamp: '2026-01-04T00:00:00Z', provenance: 'measured', tokens: 100, model: 'm2', provider: 'anthropic' },
++    { id: 'd', timestamp: '2026-01-05T00:00:00Z', provenance: 'measured', tokens: 100 },
++  ];
++  const result = forecast({ records });
++  assert.equal(result.breakdowns.model.reduce((sum, entry) => sum + entry.amount, 0), 400);
++  assert.deepEqual(result.breakdowns.model.map((entry) => entry.key), ['m1', 'm2', 'unattributed']);
++  assert.deepEqual(result.breakdowns.model.map((entry) => entry.amount), [200, 100, 100]);
++  assert.deepEqual(result.breakdowns.provider.map((entry) => entry.key), ['openai', 'anthropic', 'unattributed']);
++  assert.deepEqual(result.breakdowns.taskId.map((entry) => entry.key), ['unattributed', 't1', 't2']);
++  assert.deepEqual(result.breakdowns.taskId.map((entry) => entry.amount), [200, 100, 100]);
++  assert.equal(result.breakdowns.category[0].key, 'uncategorized');
++});
++
++test('cost behavior is never inferred when records omit it', () => {
++  const result = forecast();
++  assert.equal(result.costBehavior.explicit, false);
++  assert.equal(result.costBehavior.inferred, false);
++  assert.equal(result.costBehavior.complete, false);
++  assert.equal(result.costBehavior.breakdown, null);
++  assert.equal(result.costBehavior.explicitRecords, 0);
++  assert.equal(result.costBehavior.unspecifiedRecords, 5);
++});
++
++test('explicit cost behavior values are grouped without creating inference', () => {
++  const records = [
++    { id: 'a', timestamp: '2026-01-02T00:00:00Z', provenance: 'measured', tokens: 100, costBehavior: 'fixed' },
++    { id: 'b', timestamp: '2026-01-03T00:00:00Z', provenance: 'measured', tokens: 100, costBehavior: 'fixed' },
++    { id: 'c', timestamp: '2026-01-04T00:00:00Z', provenance: 'measured', tokens: 50, costBehavior: 'recurring' },
++    { id: 'd', timestamp: '2026-01-05T00:00:00Z', provenance: 'measured', tokens: 50, costBehavior: 'recurring' },
++    { id: 'e', timestamp: '2026-01-05T00:00:00Z', provenance: 'measured', tokens: 100, costBehavior: 'variable' },
++  ];
++  const result = forecast({ records });
++  assert.equal(result.costBehavior.explicit, true);
++  assert.equal(result.costBehavior.inferred, false);
++  assert.equal(result.costBehavior.complete, true);
++  assert.equal(result.costBehavior.explicitRecords, 5);
++  assert.equal(result.costBehavior.unspecifiedRecords, 0);
++  assert.deepEqual(result.costBehavior.breakdown.map((entry) => entry.key), ['fixed', 'recurring', 'variable']);
++  assert.deepEqual(result.costBehavior.breakdown.map((entry) => entry.amount), [200, 100, 100]);
++});
++
++test('partially labeled cost behavior marks unlabeled spend as unspecified and incomplete', () => {
++  const records = [
++    { id: 'a', timestamp: '2026-01-02T00:00:00Z', provenance: 'measured', tokens: 100, costBehavior: 'fixed' },
++    { id: 'b', timestamp: '2026-01-03T00:00:00Z', provenance: 'measured', tokens: 100 },
++  ];
++  const result = forecast({ records });
++  assert.equal(result.costBehavior.explicit, true);
++  assert.equal(result.costBehavior.complete, false);
++  assert.equal(result.costBehavior.unspecifiedRecords, 1);
++  assert.deepEqual(result.costBehavior.breakdown.map((entry) => entry.key), ['fixed', 'unspecified']);
++  assert.ok(result.costBehavior.breakdown.every((entry) => entry.key !== 'variable'));
++});
++
++test('invalid costBehavior is rejected', () => {
++  const bad = [{
++    id: 'a', timestamp: '2026-01-02T00:00:00Z', provenance: 'measured', tokens: 100, costBehavior: 'subscription',
++  }];
++  assert.throws(() => forecast({ records: bad }), expectCode('invalid_cost_behavior'));
++});
++
++// ---------------------------------------------------------------------------
++// Confidence heuristic
++// ---------------------------------------------------------------------------
++
++test('confidence is high for a dense daily series', () => {
++  const result = forecast();
++  assert.equal(result.confidence.level, 'high');
++  assert.equal(result.confidence.score, 92);
++  assert.equal(result.confidence.sampleCount, 5);
++  assert.equal(result.confidence.sampleTarget, 5);
++  assert.equal(result.confidence.sampleScoreBps, 10000);
++  assert.equal(result.confidence.coverageScoreBps, 8000);
++  assert.equal(result.confidence.recencyScoreBps, 9000);
++  assert.equal(result.confidence.observedSpanMs, 4 * DAY_MS);
++  assert.equal(result.confidence.lastRecordAgeMs, 12 * 3600000);
++  assert.deepEqual(result.confidence.drivers, []);
++  assert.equal(result.confidence.heuristic, true);
++});
++
++test('confidence drops for a single sparse stale record', () => {
++  const result = forecast({
++    records: [{ id: 'only', timestamp: '2026-01-05T00:00:00Z', provenance: 'measured', tokens: 500 }],
++  });
++  assert.equal(result.status, 'ok');
++  assert.equal(result.totalSpent, 500);
++  assert.equal(result.projectedPeriodEndSpend, 1000);
++  assert.equal(result.confidence.score, 26);
++  assert.equal(result.confidence.level, 'low');
++  assert.equal(result.confidence.sampleScoreBps, 2000);
++  assert.equal(result.confidence.coverageScoreBps, 0);
++  assert.equal(result.confidence.recencyScoreBps, 8000);
++  assert.deepEqual(result.confidence.drivers, ['sample_count_below_target', 'sparse_record_coverage']);
++});
++
++test('confidenceSampleTarget changes sample credit but not the burn rate', () => {
++  const records = [{ id: 'only', timestamp: '2026-01-05T00:00:00Z', provenance: 'measured', tokens: 500 }];
++  const result = forecast({ records, policy: { confidenceSampleTarget: 1 } });
++  assert.equal(result.projectedPeriodEndSpend, 1000);
++  assert.equal(result.confidence.sampleScoreBps, 10000);
++  assert.equal(result.confidence.score, 66);
++  assert.equal(result.confidence.level, 'medium');
++  assert.equal(result.confidence.sampleTarget, 1);
++});
++
++test('minimumSamples below threshold yields insufficient_data with null projections', () => {
++  const records = [
++    { id: 'a', timestamp: '2026-01-02T00:00:00Z', provenance: 'measured', tokens: 100 },
++    { id: 'b', timestamp: '2026-01-03T00:00:00Z', provenance: 'measured', tokens: 100 },
++  ];
++  const result = forecast({ records, policy: { minimumSamples: 3 } });
++  assert.equal(result.status, 'insufficient_data');
++  assert.deepEqual(result.reasons, ['insufficient_samples']);
++  assert.equal(result.totalSpent, 200);
++  assert.equal(result.remainingBudget, 800);
++  assert.equal(result.projectedPeriodEndSpend, null);
++  assert.equal(result.projectedRemainingBudget, null);
++  assert.equal(result.confidence, null);
++  assert.deepEqual(result.horizons, []);
++  assert.equal(result.burnRate, null);
++  assert.equal(result.counts.rateSampleRecords, 2);
++});
++
++test('minimumSamples 1 (the default) accepts a single measured record', () => {
++  const records = [{ id: 'a', timestamp: '2026-01-02T00:00:00Z', provenance: 'measured', tokens: 5 }];
++  const result = forecast({ records });
++  assert.equal(result.status, 'ok');
++  assert.equal(result.projectedPeriodEndSpend, 10);
++  assert.equal(result.confidence.sampleCount, 1);
++});
++
++// ---------------------------------------------------------------------------
++// Alerts (caller policy, advisory only)
++// ---------------------------------------------------------------------------
++
++test('alerts evaluate caller-specified ratio thresholds inclusively', () => {
++  const alerts = [
++    { id: 'p8000', type: 'ratio', metric: 'projected', thresholdBps: 8000, severity: 'warning' },
++    { id: 'p8001', type: 'ratio', metric: 'projected', thresholdBps: 8001 },
++    { id: 'alias', type: 'projected_ratio', thresholdBps: 8000 },
++    { id: 's4000', type: 'spent_ratio', thresholdBps: 4000 },
++    { id: 's4001', type: 'spent_ratio', thresholdBps: 4001 },
++  ];
++  const result = forecast({ policy: { alerts } });
++  assert.equal(result.alerts.count, 5);
++  assert.equal(result.alerts.triggeredCount, 3);
++  assert.deepEqual([...result.alerts.triggeredIds].sort(), ['alias', 'p8000', 's4000']);
++  assert.equal(result.alerts.advisoryOnly, true);
++  const byId = Object.fromEntries(result.alerts.evaluated.map((entry) => [entry.id, entry]));
++  assert.equal(byId.p8000.triggered, true);
++  assert.equal(byId.p8000.ratioBps, 8000);
++  assert.equal(byId.p8000.severity, 'warning');
++  assert.equal(byId.p8001.triggered, false);
++  assert.equal(byId.alias.triggered, true);
++  assert.equal(byId.alias.metric, 'projected');
++  assert.equal(byId.s4000.triggered, true);
++  assert.equal(byId.s4000.ratioBps, 4000);
++  assert.equal(byId.s4001.triggered, false);
++});
++
++test('over-budget and exhaustion alerts follow strict boundaries', () => {
++  const alerts = [
++    { id: 'over', type: 'projected_over_budget' },
++    { id: 'spent', type: 'spent_over_budget' },
++    { id: 'exhaust', type: 'exhaustion_before_period_end' },
++  ];
++  const atLimit = forecast({ records: daily(100), policy: { alerts } });
++  const atLimitById = Object.fromEntries(atLimit.alerts.evaluated.map((entry) => [entry.id, entry]));
++  assert.equal(atLimitById.over.triggered, false);
++  assert.equal(atLimitById.spent.triggered, false);
++  assert.equal(atLimitById.exhaust.triggered, true);
++  assert.equal(atLimitById.exhaust.timeToExhaustionMs, 5 * DAY_MS);
++  assert.equal(atLimitById.exhaust.remainingMs, 5 * DAY_MS);
++
++  const over = forecast({ records: daily(180), policy: { alerts } });
++  const overById = Object.fromEntries(over.alerts.evaluated.map((entry) => [entry.id, entry]));
++  assert.equal(overById.over.triggered, true);
++  assert.equal(overById.over.value, 1800);
++  assert.equal(overById.over.limit, 1000);
++  assert.equal(overById.spent.triggered, false);
++  assert.equal(overById.exhaust.triggered, true);
++});
++
++test('spent_over_budget triggers once actual spend exceeds the limit', () => {
++  const alerts = [{ id: 'spent', type: 'spent_over_budget' }];
++  const result = forecast({ records: daily(200), policy: { alerts } });
++  assert.equal(result.totalSpent, 1000);
++  assert.equal(result.alerts.evaluated[0].triggered, false);
++  const overRecords = [...daily(200), {
++    id: 'extra', timestamp: '2026-01-05T00:00:00Z', provenance: 'measured', tokens: 1,
++  }];
++  const over = forecast({ records: overRecords, policy: { alerts } });
++  assert.equal(over.totalSpent, 1001);
++  assert.equal(over.alerts.evaluated[0].triggered, true);
++});
++
++test('alerts with zero limit only trigger on a positive amount', () => {
++  const alerts = [
++    { id: 'ratio', type: 'projected_ratio', thresholdBps: 0 },
++    { id: 'spent', type: 'spent_ratio', thresholdBps: 0 },
++  ];
++  const zero = forecast({ budget: makeBudget({ limit: 0 }), records: daily(0), policy: { alerts } });
++  assert.equal(zero.alerts.triggeredCount, 0);
++  assert.equal(zero.alerts.evaluated[0].ratioBps, null);
++  const positive = forecast({ budget: makeBudget({ limit: 0 }), records: daily(10), policy: { alerts } });
++  assert.equal(positive.alerts.triggeredCount, 2);
++});
++
++test('alerts are not evaluated when the projection is null', () => {
++  const alerts = [
++    { id: 'over', type: 'projected_over_budget' },
++    { id: 'ratio', type: 'projected_ratio', thresholdBps: 0 },
++  ];
++  const result = forecast({ records: [], policy: { alerts } });
++  assert.equal(result.alerts.evaluated[0].evaluated, false);
++  assert.equal(result.alerts.evaluated[0].triggered, false);
++  assert.equal(result.alerts.evaluated[1].evaluated, false);
++  assert.equal(result.alerts.triggeredCount, 0);
++});
++
++test('malformed alert policies fail closed', () => {
++  assert.throws(() => forecast({ policy: { alerts: {} } }), expectCode('invalid_alerts'));
++  assert.throws(() => forecast({ policy: { alerts: [{ type: 'unknown' }] } }), expectCode('invalid_alert'));
++  assert.throws(
++    () => forecast({ policy: { alerts: [{ type: 'ratio', thresholdBps: 8000 }] } }),
++    expectCode('invalid_alert'),
++  );
++  assert.throws(
++    () => forecast({ policy: { alerts: [{ type: 'ratio', metric: 'spent' }] } }),
++    expectCode('invalid_alert'),
++  );
++  for (const thresholdBps of [-1, 1.5, '8000', 1000001]) {
++    assert.throws(
++      () => forecast({ policy: { alerts: [{ type: 'ratio', metric: 'spent', thresholdBps }] } }),
++      expectCode('invalid_alert'),
++    );
++  }
++  assert.throws(
++    () => forecast({ policy: { alerts: [{ id: 'x', type: 'projected_over_budget', thresholdBps: 1 }] } }),
++    expectCode('invalid_alert'),
++  );
++  assert.throws(
++    () => forecast({ policy: { alerts: [{ id: 'x', type: 'spent_over_budget', surprise: 1 }] } }),
++    expectCode('invalid_alert'),
++  );
++  assert.throws(
++    () => forecast({ policy: { alerts: [
++      { id: 'dup', type: 'projected_over_budget' },
++      { id: 'dup', type: 'spent_over_budget' },
++    ] } }),
++    expectCode('invalid_alert'),
++  );
++  assert.throws(
++    () => forecast({ policy: { alerts: [{ type: 'projected_over_budget', severity: 'fatal' }] } }),
++    expectCode('invalid_alert'),
++  );
++});
++
++// ---------------------------------------------------------------------------
++// Advisory-only, freezing and determinism
++// ---------------------------------------------------------------------------
++
++test('advisory result declares no enforcement and no automatic action', () => {
++  const result = forecast({ policy: { alerts: [{ type: 'projected_over_budget' }] } });
++  assert.equal(result.advisoryOnly, true);
++  assert.equal(result.sideEffects, false);
++  assert.equal(result.enforcement, 'none');
++  assert.deepEqual(result.automaticActions, []);
++  assert.equal(result.alerts.advisoryOnly, true);
++  assert.equal(result.methodology.priceLookup, 'none');
++  assert.equal(result.methodology.currencyConversion, 'none');
++});
++
++test('result and all nested structures are deeply frozen', () => {
++  const result = forecast({ policy: { alerts: [{ type: 'projected_over_budget' }] } });
++  const paths = [
++    result, result.budget, result.budget.scope, result.period, result.burnRate, result.confidence,
++    result.horizons, result.horizons[0], result.categories, result.categories[0], result.breakdowns,
++    result.breakdowns.model, result.costBehavior, result.alerts, result.alerts.evaluated,
++    result.alerts.evaluated[0], result.counts, result.excluded, result.methodology, result.limitations,
++  ];
++  for (const value of paths) assert.ok(Object.isFrozen(value), 'expected a frozen nested value');
++  assert.ok(Object.isFrozen(result.alerts.triggeredIds));
++  assert.ok(Object.isFrozen(result.warnings));
++  assert.ok(Object.isFrozen(result.reasons));
++});
++
++test('inputs are not mutated', () => {
++  const input = {
++    now: NOW,
++    budget: makeBudget(),
++    records: daily(80),
++    policy: { alerts: [{ id: 'over', type: 'projected_over_budget' }] },
++  };
++  const before = structuredClone(input);
++  forecastBudget(input);
++  assert.deepEqual(input, before);
++});
++
++test('reordering records produces an identical report', () => {
++  const records = daily(80);
++  const forward = forecast({ records });
++  const reversed = forecast({ records: [...records].reverse() });
++  assert.deepEqual(reversed, forward);
++  const shuffledRecords = [records[2], records[0], records[4], records[1], records[3]];
++  assert.deepEqual(forecast({ records: shuffledRecords }), forward);
++});
++
++test('default horizons land on quarter steps and on the projected period end', () => {
++  const result = forecast();
++  assert.deepEqual(result.horizons.map((entry) => entry.fractionBps), [2500, 5000, 7500, 10000]);
++  assert.deepEqual(result.horizons.map((entry) => entry.projectedSpend), [500, 600, 700, 800]);
++  assert.deepEqual(result.horizons.map((entry) => entry.at), [
++    '2026-01-07T06:00:00.000Z',
++    '2026-01-08T12:00:00.000Z',
++    '2026-01-09T18:00:00.000Z',
++    '2026-01-11T00:00:00.000Z',
++  ]);
++  assert.equal(result.horizons[3].projectedSpend, result.projectedPeriodEndSpend);
++  assert.equal(result.horizons[3].at, result.period.end);
++  assert.equal(result.horizons[0].offsetMs, 108000000);
++});
++
++test('custom horizons accept zero and endpoints and reject malformed lists', () => {
++  const result = forecast({ policy: { horizonBps: [0, 5000, 10000] } });
++  assert.deepEqual(result.horizons.map((entry) => entry.fractionBps), [0, 5000, 10000]);
++  assert.equal(result.horizons[0].offsetMs, 0);
++  assert.equal(result.horizons[0].projectedSpend, 400);
++  assert.equal(result.horizons[1].projectedSpend, 600);
++  assert.equal(result.horizons[2].projectedSpend, 800);
++  const empty = forecast({ policy: { horizonBps: [] } });
++  assert.deepEqual(empty.horizons, []);
++  for (const horizonBps of [[-1], [10001], [5000, 5000], [5000, 2500], 5, ['5000']]) {
++    assert.throws(() => forecast({ policy: { horizonBps } }), expectCode('invalid_horizons'));
++  }
++});
++
++// ---------------------------------------------------------------------------
++// Integer-safe rounding and overflow
++// ---------------------------------------------------------------------------
++
++test('half-up rounding is used at exactly .5', () => {
++  const result = forecast({
++    now: '2026-01-03T00:00:00Z',
++    budget: makeBudget({ limit: 2, periodStart: '2026-01-01T00:00:00Z', periodEnd: '2026-01-04T00:00:00Z' }),
++    records: [{ id: 'a', timestamp: '2026-01-02T00:00:00Z', provenance: 'measured', tokens: 1 }],
++  });
++  assert.equal(result.status, 'ok');
++  assert.equal(result.period.elapsedMs, 2 * DAY_MS);
++  assert.equal(result.period.remainingMs, DAY_MS);
++  assert.equal(result.totalSpent, 1);
++  assert.equal(result.projectedPeriodEndSpend, 2);
++  assert.equal(result.projectedOverBudget, false);
++});
++
++test('rounding below .5 rounds down without float drift', () => {
++  const result = forecast({
++    now: '2026-01-04T00:00:00Z',
++    budget: makeBudget({ limit: 10, periodStart: '2026-01-01T00:00:00Z', periodEnd: '2026-01-05T00:00:00Z' }),
++    records: [{ id: 'a', timestamp: '2026-01-02T00:00:00Z', provenance: 'measured', tokens: 1 }],
++  });
++  assert.equal(result.status, 'ok');
++  assert.equal(result.totalSpent, 1);
++  assert.equal(result.projectedPeriodEndSpend, 1);
++  assert.equal(result.burnRate.amountPerDay, 0);
++});
++
++test('integer overflow fails closed instead of losing precision', () => {
++  const result = () => forecast({
++    records: [{
++      id: 'huge',
++      timestamp: '2026-01-02T00:00:00Z',
++      provenance: 'measured',
++      tokens: Number.MAX_SAFE_INTEGER,
++    }],
++    budget: makeBudget({ limit: Number.MAX_SAFE_INTEGER }),
++  });
++  assert.throws(result, expectCode('amount_overflow'));
++});
++
++// ---------------------------------------------------------------------------
++// Time zones, leap days and strict UTC parsing
++// ---------------------------------------------------------------------------
++
++test('strict UTC parsing normalizes numeric offsets', () => {
++  const result = forecast({
++    now: '2026-01-06T04:00:00+04:00',
++    budget: makeBudget({
++      periodStart: '2026-01-01T04:00:00+04:00',
++      periodEnd: '2026-01-11T04:00:00+04:00',
++    }),
++    records: daily(80),
++  });
++  assert.equal(result.now, '2026-01-06T00:00:00.000Z');
++  assert.equal(result.period.start, '2026-01-01T00:00:00.000Z');
++  assert.equal(result.period.end, '2026-01-11T00:00:00.000Z');
++  assert.equal(result.budget.periodStart, '2026-01-01T00:00:00.000Z');
++  assert.equal(result.period.elapsedMs, 5 * DAY_MS);
++  assert.equal(result.projectedPeriodEndSpend, 800);
++});
++
++test('leap day and UTC year boundary instants are handled arithmetically', () => {
++  const leap = forecast({
++    now: '2028-02-29T12:00:00Z',
++    budget: makeBudget({ periodStart: '2028-02-29T00:00:00Z', periodEnd: '2028-03-01T00:00:00Z' }),
++    records: [{ id: 'a', timestamp: '2028-02-29T06:00:00Z', provenance: 'measured', tokens: 10 }],
++  });
++  assert.equal(leap.status, 'ok');
++  assert.equal(leap.period.periodMs, DAY_MS);
++  assert.equal(leap.projectedPeriodEndSpend, 20);
++  assert.equal(leap.period.start, '2028-02-29T00:00:00.000Z');
++  assert.equal(leap.period.end, '2028-03-01T00:00:00.000Z');
++
++  const yearBoundary = forecast({
++    now: '2027-01-01T00:00:00Z',
++    budget: makeBudget({ periodStart: '2026-12-31T23:00:00Z', periodEnd: '2027-01-01T01:00:00Z' }),
++    records: [{ id: 'a', timestamp: '2026-12-31T23:30:00Z', provenance: 'measured', tokens: 10 }],
++  });
++  assert.equal(yearBoundary.status, 'ok');
++  assert.equal(yearBoundary.period.elapsedMs, 3600000);
++  assert.equal(yearBoundary.period.remainingMs, 3600000);
++  assert.equal(yearBoundary.projectedPeriodEndSpend, 20);
++  assert.equal(yearBoundary.period.start, '2026-12-31T23:00:00.000Z');
++  assert.equal(yearBoundary.period.end, '2027-01-01T01:00:00.000Z');
++});
++
++test('malformed timestamps without timezone or with impossible dates are rejected', () => {
++  for (const now of ['2026-01-06', '2026-01-06T00:00:00', 'not-a-date', '2026-13-01T00:00:00Z',
++    '2026-02-30T00:00:00Z', '2026-01-06T24:00:00Z']) {
++    assert.throws(() => forecast({ now }), expectCode('invalid_now'));
++  }
++  assert.throws(
++    () => forecast({ budget: makeBudget({ periodStart: '2027-02-29T00:00:00Z' }) }),
++    expectCode('invalid_period'),
++  );
++  assert.throws(
++    () => forecast({ budget: makeBudget({ periodEnd: '2026-04-31T00:00:00Z' }) }),
++    expectCode('invalid_period'),
++  );
++});
++
++// ---------------------------------------------------------------------------
++// Misc input compatibility
++// ---------------------------------------------------------------------------
++
++test('records may supply date aliases at and recordedAt', () => {
++  const records = [
++    { id: 'a', at: '2026-01-02T00:00:00Z', provenance: 'measured', tokens: 100 },
++    { id: 'b', recordedAt: '2026-01-03T00:00:00Z', provenance: 'measured', tokens: 100 },
++  ];
++  const result = forecast({ records });
++  assert.equal(result.totalSpent, 200);
++  assert.equal(result.projectedPeriodEndSpend, 400);
++  assert.equal(result.counts.includedMeasuredRecords, 2);
++});
++
++test('project scope and nested period input are normalized', () => {
++  const result = forecast({
++    budget: {
++      id: 'b1',
++      scope: 'project',
++      projectId: 'proj-1',
++      limit: 1000,
++      unit: 'tokens',
++      period: { start: START, end: END },
++    },
++    records: daily(80),
++  });
++  assert.equal(result.budget.scope.type, 'project');
++  assert.equal(result.budget.scope.id, 'proj-1');
++  assert.equal(result.budget.scope.projectId, 'proj-1');
++  assert.equal(result.period.start, '2026-01-01T00:00:00.000Z');
++  assert.equal(result.period.end, '2026-01-11T00:00:00.000Z');
++  assert.equal(result.projectedPeriodEndSpend, 800);
++});
++
++test('missing or malformed top-level input fails closed', () => {
++  assert.throws(() => forecastBudget(), expectCode('invalid_input'));
++  assert.throws(() => forecastBudget({}), expectCode('invalid_now'));
++  assert.throws(() => forecastBudget({ now: NOW }), expectCode('invalid_budget'));
++  assert.throws(() => forecastBudget({ now: NOW, budget: makeBudget(), records: 'x' }), expectCode('invalid_records'));
++  assert.throws(() => forecastBudget({ now: NOW, budget: makeBudget() }), expectCode('invalid_records'));
++});
++
++test('invalid budget limits and scopes are rejected', () => {
++  for (const limit of [-1, 1.5, '100', undefined, Number.MAX_SAFE_INTEGER + 1]) {
++    assert.throws(() => forecast({ budget: makeBudget({ limit }) }), expectCode('invalid_limit'));
++  }
++  const budgetNoScope = { id: 'b1', limit: 1000, unit: 'tokens', periodStart: START, periodEnd: END };
++  assert.throws(() => forecast({ budget: budgetNoScope }), expectCode('invalid_scope'));
++  assert.throws(() => forecast({ budget: makeBudget({ scope: 'galaxy' }) }), expectCode('invalid_scope'));
++  const projectNoId = { scope: 'project', limit: 1000, unit: 'tokens', periodStart: START, periodEnd: END };
++  assert.throws(() => forecast({ budget: projectNoId }), expectCode('invalid_scope'));
++});
++
++test('unknown policy fields, method and sample settings fail closed', () => {
++  assert.throws(() => forecast({ policy: { method: 'trend' } }), expectCode('invalid_method'));
++  assert.throws(() => forecast({ policy: { minimumSamples: 0 } }), expectCode('invalid_policy'));
++  assert.throws(() => forecast({ policy: { confidenceSampleTarget: 0 } }), expectCode('invalid_policy'));
++  assert.throws(() => forecast({ policy: { tresholds: [] } }), expectCode('invalid_policy'));
++  assert.throws(() => forecast({ policy: 'fast' }), expectCode('invalid_policy'));
++});
++
++// ---------------------------------------------------------------------------
++// Static purity
++// ---------------------------------------------------------------------------
++
++test('source is import-free, clock-free, random-free, timer-free and IO-free', () => {
++  const source = readFileSync(new URL('../src/budgetForecast.js', import.meta.url), 'utf8');
++  const forbidden = [
++    /^\s*import\b/m, /^\s*export\s+.*\s+from\b/m, /\brequire\s*\(/, /import\s*\(/,
++    /node:fs/, /from ['"]fs['"]/, /\bprocess\./, /\bfetch\s*\(/, /XMLHttpRequest/, /WebSocket/,
++    /Date\.now/, /\bnew\s+Date\b/, /Math\.random/, /setTimeout/, /setInterval/, /setImmediate/,
++    /queueMicrotask/, /performance\.now/, /\bcrypto\b/, /localStorage/,
++  ];
++  for (const pattern of forbidden) {
++    assert.equal(pattern.test(source), false, `forbidden source token matched: ${pattern}`);
++  }
++  assert.match(source, /export function forecastBudget\(/);
++  assert.match(source, /advisoryOnly: true/);
++  assert.match(source, /sideEffects: false/);
++});

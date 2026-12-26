@@ -893,13 +893,13 @@ test('SW-527 validation evidence — hashes recomputed, counts reproduced, stati
   assert.equal(VALIDATION.pinnedInputs.helpSourceSha256, 'cda7202db5071dd6d7a1d85980727404ea02d0018ccf98d7cf122b6096a144d2', 'sealed v1.4.6 snapshot pin stays historical');
   assert.equal(sha256(readFileSync(HELP_SOURCE_PATH)), '0258c2a914bdf58a02e901e68b3069e568ca211ffe961d13bb095198418cff7f', 'current w667 source sha256');
   assert.notEqual(sha256(readFileSync(HELP_SOURCE_PATH)), 'cda7202db5071dd6d7a1d85980727404ea02d0018ccf98d7cf122b6096a144d2');
-  assert.equal(VALIDATION.pinnedInputs.v3ClientSha256, 'cf8c6f58bb5d66e62365369fff0c7080dbfab1b01943f0b273d7db182b251d85');
+  assert.equal(VALIDATION.pinnedInputs.v3ClientSha256, '813fe132abb0f2cfbd6452a7077c51cd6c3f070a01bfa6158f28fb8fde47770e');
   // W678 W766 current pin: this is the actual v3-client at this HEAD after the
   // post-snapshot S-01/S-02 approvals wiring; pinnedInputs.v3ClientSha256 is
   // refreshed to the same current digest.
   const CURRENT_V3_CLIENT = Object.freeze({
-    sha256: 'cf8c6f58bb5d66e62365369fff0c7080dbfab1b01943f0b273d7db182b251d85',
-    bytes: 3016237, lines: 35910,
+    sha256: '813fe132abb0f2cfbd6452a7077c51cd6c3f070a01bfa6158f28fb8fde47770e',
+    bytes: 3061370, lines: 36574,
   });
   assert.equal(sha256(CLIENT), CURRENT_V3_CLIENT.sha256, 'current v3-client digest (post-snapshot S-01/S-02 pin refresh)');
   assert.equal(Buffer.byteLength(CLIENT), CURRENT_V3_CLIENT.bytes, 'current v3-client byte length');
@@ -1681,17 +1681,33 @@ test('SW-527 validation evidence — hashes recomputed, counts reproduced, stati
   assert.equal(round237.baseCommit, '031c7ff64c25ba2be57a3997587d406395b2d1af');
   assert.deepEqual(round237.changedPins, ['v3ClientSha256']);
   assert.equal(round237.v3Client.beforeSha256, w772W775P0Fixes.v3Client.afterSha256);
-  assert.equal(round237.v3Client.afterSha256, VALIDATION.pinnedInputs.v3ClientSha256);
   assert.equal(round237.v3Client.afterSha256, 'cf8c6f58bb5d66e62365369fff0c7080dbfab1b01943f0b273d7db182b251d85');
   assert.equal(round237.v3Client.beforeBytes, w772W775P0Fixes.v3Client.bytes);
   assert.equal(round237.v3Client.bytes, 3016237);
-  assert.equal(round237.v3Client.bytes, Buffer.byteLength(CLIENT));
   assert.equal(round237.v3Client.lines, 35910);
-  assert.equal(round237.v3Client.lines, CLIENT.split('\n').length - 1);
   assert.equal(round237.helpContentEdited, false);
   assert.equal(round237.noUiHookChanges, false);
   assert.equal(round237.h08InventoryUnchanged, true);
   assert.equal(round237.noGoClaimed, true);
+  // Round 239 w834 token accounting UI: v3-client moved again; round237 stays
+  // historical and this block is the current pin.
+  const round239 = VALIDATION.pinRefreshW678Round239;
+  assert.equal(round239.by, 'w678-current-pins-round-239');
+  assert.equal(round239.task, 'CURRENT-PINS-UX');
+  assert.equal(round239.baseCommit, 'd52bef2f93417cdc5e5518a50b6ab6dbd1641187');
+  assert.deepEqual(round239.changedPins, ['v3ClientSha256']);
+  assert.equal(round239.v3Client.beforeSha256, round237.v3Client.afterSha256);
+  assert.equal(round239.v3Client.afterSha256, VALIDATION.pinnedInputs.v3ClientSha256);
+  assert.equal(round239.v3Client.afterSha256, '813fe132abb0f2cfbd6452a7077c51cd6c3f070a01bfa6158f28fb8fde47770e');
+  assert.equal(round239.v3Client.beforeBytes, round237.v3Client.bytes);
+  assert.equal(round239.v3Client.bytes, 3061370);
+  assert.equal(round239.v3Client.bytes, Buffer.byteLength(CLIENT));
+  assert.equal(round239.v3Client.lines, 36574);
+  assert.equal(round239.v3Client.lines, CLIENT.split('\n').length - 1);
+  assert.equal(round239.helpContentEdited, false);
+  assert.equal(round239.noUiHookChanges, false);
+  assert.equal(round239.h08InventoryUnchanged, true);
+  assert.equal(round239.noGoClaimed, true);
   assert.equal(w678Wave2.v3Client.beforeLines, 33954);
   assert.equal(w678Wave2.v3Client.lines, 33954);
   assert.equal(w678Wave2.v3Client.lines, 33954);

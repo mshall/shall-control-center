@@ -1,0 +1,13 @@
+{
+  "schema": "w836.device-b-budget-forecast-gate.evidence-validation.v1",
+  "x86_64": {
+    "valid": true,
+    "code": "evidence/valid",
+    "digest": "sha256:72db043dc111c07834b790910acf83a7cd6e8acef0d4579f52f5cf7455f21dc9"
+  },
+  "arm64": {
+    "valid": true,
+    "code": "evidence/valid",
+    "digest": "sha256:32e370957c0e098ada1b25a6a48782a354aa25ec1930b248acd30cb422d91f8f"
+  }
+}
