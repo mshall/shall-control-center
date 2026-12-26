@@ -2827,3 +2827,56 @@ Full local-runtime `node --test test/*.test.js` before final R01 refresh: 4,451 
 pass / 1 fail / 127 skip; the one failure was the expected stale R01 manifest, now regenerated.
 That run again rewrote unrelated v64-app-bundle-updater evidence timestamps; reverted
 uncommitted. No residual failures. R01 regenerated once from this candidate. No push.
+
+## 66. Round 248 head 7152bb3f — w865 usageCoverage warning UI, twelfth Device B task router
+
+Round 248 head 7152bb3f = 74470b1d ancestry + w865 Outcome Economics usageCoverage warning UI
+(v3-client/v3-style + live evidence) and twelfth Device B commit 21047311 localModelTaskRouter
++ evidence 0b345e30/a17c5575. Pins:
+- app.js unchanged — 14,737 lines / 911,795 bytes / `f2b73cd7e43353ec48d24a7f47debca6319a86bff4fe27dcdbed3c37ddd7dfcf`
+- **v3-client -> 39,782 lines / 3,276,905 bytes / `197f5d4059ad390dc0c71437cebbe350ada44bb8838d401406500f648fe1a310`**
+  (was 39602 / 3264255 / b620c627…)
+- **v3-style.css -> 2,799 lines / 228,853 bytes / `106d491127962fa1e7d559eab5a6ea2968b9a9e117a9ba9816eac936f612db0d`**
+  (was 2771 / 226928 / 0bfebe5e…)
+- Help source 624,421 / 0258c2a9… and shell 199,742 / c6846d53… unchanged.
+
+Refresh: v3-client line/bytes/sha across six Help/QA tests; H08 pinnedInputs.v3ClientSha256
+→ 197f5d40… and CURRENT_V3_CLIENT 39782/3276905; added pinRefreshW678Round248 (W772/W237/
+W239/W241/W242/W243/W246 blocks stay historical at old sha/bytes/lines; live equality
+assertions rewired to the new block) in H08/triggers/QA-faultlab/QA-permission. H08 inventory
+snapshot/counts unchanged; Help suite passes. App unchanged, so R05/ledger/build-observation/
+graph/v146 needed no edit; extraction/routing group remains 32/32.
+
+w865 style additions: UX audit block now has 10 @media rules (updated three tests: UX responsive
+8→10, UX mobile polish 8→10, vanthor-visual-a11y 8→10); token audit RTL logical-margin/padding
+mentions 68→69. No other geometry/height change needed. No product source edit.
+
+Allowlist: entry guard exit 1 with **24** unallowed host-path findings in **12** new r248 evidence
+files: `device-b-dev-r248-task-router/{base-transfer.txt,evidence.json,local-verify.txt×3}`;
+`device-b-git-gate-2026-12-25-r248/{arm64/host-facts.json,bundle-verify.txt,fetch.stdout.txt,integration-result.json,refs-check.txt×4,x86_64/raw/base-transfer.txt,x86_64/raw/evidence.json,x86_64/raw/local-verify.txt×3}`;
+and `outcome-usage-coverage-ui-r248/w678-pin-probe.txt×6`. Added reviewed exact-path
+**BG-634..BG-645** (all historical-evidence). Guard now exit 0: 4,289 findings / 4,289
+allowlisted / 0 unallowed / 645 entries / 0 unused/errors/expired. Policy tests bounded
+BG-631..633 and added BG-634..645 block.
+
+### Verification at 7152bb3f + pins (targeted, keychain-free)
+
+| Check | Result |
+|---|---:|
+| Broad `*validation*.test.js` | 638 tests · 615 pass · 0 fail · 23 skip |
+| `*independent*` + `*audit*` | 426 tests · 420 pass · 0 fail · 6 skip |
+| Help + H08 + H03 | 170 tests · 162 pass · 0 fail · 8 skip |
+| round-248 changed tests (3 files) | 94 tests · 93 pass · 0 fail · 1 skip |
+| all 12 modified/affected tests | 156 tests · 151 pass · 0 fail · 5 skip |
+| extraction / routing baseline / strict gate | 32 tests · 32 pass |
+| UX | 96 tests · 91 pass · 0 fail · 5 skip |
+| R02 | 216 tests · 201 pass · 0 fail · 15 skip |
+| R03 | 34 tests · 34 pass |
+| pwr/stop-control/p012/a1-06 group | 204 tests · 187 pass · 0 fail · 17 skip |
+| allowlist policy tests | 60 tests · 60 pass |
+| legacy-brand guard | exit 0 · 4,289 findings all allowlisted · 645 entries |
+
+Full local-runtime `node --test test/*.test.js` before final R01 refresh: 4,471 tests / 4,342
+pass / 1 fail / 128 skip; the one failure was the expected stale R01 manifest, now regenerated.
+That run again rewrote unrelated v64-app-bundle-updater evidence timestamps; reverted
+uncommitted. No residual failures. R01 regenerated once from this candidate. No push.

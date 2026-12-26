@@ -6330,6 +6330,126 @@
       "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
       "migrationStrategy": "preserve historical evidence; do not rewrite",
       "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-634",
+      "path": "reports/evidence/device-b-dev-r248-task-router/base-transfer.txt",
+      "category": "historical-evidence",
+      "reason": "Dated 2026-12-25 round 248 task-router evidence records absolute host worktree paths for the local-only transfer, run and verify checks; historical machine-path metadata.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-635",
+      "path": "reports/evidence/device-b-dev-r248-task-router/evidence.json",
+      "category": "historical-evidence",
+      "reason": "Dated 2026-12-25 round 248 task-router evidence records absolute host worktree paths for the local-only transfer, run and verify checks; historical machine-path metadata.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-636",
+      "path": "reports/evidence/device-b-dev-r248-task-router/local-verify.txt",
+      "category": "historical-evidence",
+      "reason": "Dated 2026-12-25 round 248 task-router evidence records absolute host worktree paths for the local-only transfer, run and verify checks; historical machine-path metadata.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-637",
+      "path": "reports/evidence/device-b-git-gate-2026-12-25-r248/arm64/host-facts.json",
+      "category": "historical-evidence",
+      "reason": "Dated 2026-12-25 round 248 Device B gate arm64 host-facts evidence records a host node_modules path under the lead worktree; historical machine-path metadata from the local-only gate capture.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-638",
+      "path": "reports/evidence/device-b-git-gate-2026-12-25-r248/bundle-verify.txt",
+      "category": "historical-evidence",
+      "reason": "Dated 2026-12-25 round 248 Device B gate evidence records absolute host worktree paths in local run/verify output; historical machine-path metadata from the local-only run.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-639",
+      "path": "reports/evidence/device-b-git-gate-2026-12-25-r248/fetch.stdout.txt",
+      "category": "historical-evidence",
+      "reason": "Dated 2026-12-25 round 248 Device B gate evidence records absolute host worktree paths in local run/verify output; historical machine-path metadata from the local-only run.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-640",
+      "path": "reports/evidence/device-b-git-gate-2026-12-25-r248/integration-result.json",
+      "category": "historical-evidence",
+      "reason": "Dated 2026-12-25 round 248 Device B gate integration result records the host repository common directory path in replicaCommonDir; historical machine-path metadata from the local-only replica gate run.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-641",
+      "path": "reports/evidence/device-b-git-gate-2026-12-25-r248/refs-check.txt",
+      "category": "historical-evidence",
+      "reason": "Dated 2026-12-25 round 248 Device B gate refs-check output records host worktree paths in the local git worktree list; historical machine-path metadata from the local-only run.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-642",
+      "path": "reports/evidence/device-b-git-gate-2026-12-25-r248/x86_64/raw/base-transfer.txt",
+      "category": "historical-evidence",
+      "reason": "Dated 2026-12-25 round 248 Device B gate evidence records absolute host worktree paths in local run/verify output; historical machine-path metadata from the local-only run.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-643",
+      "path": "reports/evidence/device-b-git-gate-2026-12-25-r248/x86_64/raw/evidence.json",
+      "category": "historical-evidence",
+      "reason": "Dated 2026-12-25 round 248 Device B gate evidence records absolute host worktree paths in local run/verify output; historical machine-path metadata from the local-only run.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-644",
+      "path": "reports/evidence/device-b-git-gate-2026-12-25-r248/x86_64/raw/local-verify.txt",
+      "category": "historical-evidence",
+      "reason": "Dated 2026-12-25 round 248 Device B gate evidence records absolute host worktree paths in local run/verify output; historical machine-path metadata from the local-only run.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-645",
+      "path": "reports/evidence/outcome-usage-coverage-ui-r248/w678-pin-probe.txt",
+      "category": "historical-evidence",
+      "reason": "Dated 2026-12-25 round 248 w865 UI pin-probe output records host worktree paths for each expected stale pin failure; historical machine-path metadata from the local-only run.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
     }
   ]
 }

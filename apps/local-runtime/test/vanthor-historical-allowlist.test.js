@@ -456,10 +456,24 @@ test('the round 246 audit-fix historical-evidence block is BG-629..BG-630', () =
 
 
 test('the round 247 historical-evidence block is BG-631..BG-633 dated audit-fix verification logs', () => {
-  const round247 = historical.filter((entry) => Number(entry.id.split('-')[1]) >= 631);
+  const round247 = historical.filter((entry) => {
+    const n = Number(entry.id.split('-')[1]);
+    return n >= 631 && n <= 633;
+  });
   assert.equal(round247.length, 3);
   assert.deepEqual(round247.map((entry) => entry.id), round247.map((_, index) => `BG-${String(631 + index)}`));
   for (const entry of round247) {
+    assert.equal(entry.category, 'historical-evidence', entry.id);
+    assert.ok(entry.path.startsWith('reports/evidence/'), entry.id);
+  }
+});
+
+
+test('the round 248 historical-evidence block is BG-634..BG-645 dated task-router and w865 pin-probe records', () => {
+  const round248 = historical.filter((entry) => Number(entry.id.split('-')[1]) >= 634);
+  assert.equal(round248.length, 12);
+  assert.deepEqual(round248.map((entry) => entry.id), round248.map((_, index) => `BG-${String(634 + index)}`));
+  for (const entry of round248) {
     assert.equal(entry.category, 'historical-evidence', entry.id);
     assert.ok(entry.path.startsWith('reports/evidence/'), entry.id);
   }
