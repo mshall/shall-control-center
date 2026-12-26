@@ -32,13 +32,14 @@
 // Local only: no network, no credentials, no timers, no source mutation.
 
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { helpSourceHash } from '../packages/shall-product/src/helpBundle.js';
 
 export const REVIEW_STATE_SCHEMA = 'shall.help.review-state.v1';
+export const REVIEW_STATE_VERSION = 1;
 export const REVIEW_PROGRESS_SCHEMA = 'shall.help.review-progress.v1';
 export const REVIEW_PREP_SCHEMA = 'shall.help.review-prep.v1';
 export const REVIEW_DECISIONS = Object.freeze(['approve', 'reject', 'request-changes']);
@@ -72,6 +73,23 @@ export class HelpReviewError extends Error {
 const sha256Hex = (value) => createHash('sha256').update(value).digest('hex');
 
 function clone(value) { return JSON.parse(JSON.stringify(value)); }
+
+// A written store always contains the canonical UTC form produced by
+// new Date(...).toISOString(): millisecond precision, trailing Z. Validation is
+// deliberately stricter than Date.parse (which also accepts "Dec 26, 2026" and
+// other non-ISO strings that never appear in a store written by this module).
+const STRICT_ISO_UTC = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
+// CLI --at input may also be ISO 8601 with an offset or no milliseconds; it is
+// normalized to the strict UTC form above before it is stored.
+const ISO_TIMESTAMP_INPUT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,9})?)?(?:Z|[+-]\d{2}:?\d{2})$/;
+
+export function isStrictReviewTimestamp(value) {
+  return typeof value === 'string'
+    && value.length <= 64
+    && STRICT_ISO_UTC.test(value)
+    && Number.isFinite(Date.parse(value))
+    && new Date(value).toISOString() === value;
+}
 
 function defaultStorePath() { return resolve(REPO_ROOT, DEFAULT_STORE_PATH); }
 function defaultSourcePath() { return resolve(REPO_ROOT, DEFAULT_SOURCE_PATH); }
@@ -169,8 +187,12 @@ function requireReviewer(reviewer) {
 
 export function normalizeAt(at) {
   if (at === undefined || at === null || at === '') return new Date().toISOString();
-  const ms = Date.parse(String(at));
-  if (!Number.isFinite(ms)) throw new HelpReviewError('INVALID_TIMESTAMP', '--at must be a parseable ISO date/time');
+  const value = String(at);
+  if (!ISO_TIMESTAMP_INPUT.test(value)) {
+    throw new HelpReviewError('INVALID_TIMESTAMP', '--at must be an ISO 8601 date/time (e.g. 2026-12-25T10:00:00Z)');
+  }
+  const ms = Date.parse(value);
+  if (!Number.isFinite(ms)) throw new HelpReviewError('INVALID_TIMESTAMP', '--at must be a valid ISO date/time');
   return new Date(ms).toISOString();
 }
 
@@ -217,11 +239,484 @@ export function createInitialStore(sourceInfo, options = {}) {
   };
 }
 
+// ---------------------------------------------------------------------------
+// Review-store validation, shared by the CLI loader, the owner-only API and
+// the promotion CLI. Without `sourceInfo` these checks prove that the store is
+// a well-formed, self-consistent append-only evidence log. With `sourceInfo`
+// they additionally prove that the store declares the CURRENT Help source
+// snapshot (exact article set, digests, counts, hashes) — the promotion trust
+// boundary uses that stricter form.
+// ---------------------------------------------------------------------------
+
+const STORE_HEX64 = /^[0-9a-f]{64}$/;
+const STORE_COMMENT_ID = /^c[1-9][0-9]*$/;
+const STORE_CONTROL_CHARS = /[\u0000-\u001f\u007f]/;
+const STORE_TOP_LEVEL_KEYS = new Set([
+  'schema', 'version', 'createdAt', 'updatedAt', 'helpSource', 'policy',
+  'reviewerOrder', 'articles', 'events', 'counters',
+]);
+const STORE_REQUIRED_TOP_LEVEL = [...STORE_TOP_LEVEL_KEYS];
+const STORE_HELP_SOURCE_KEYS = new Set([
+  'path', 'schema', 'version', 'sha256', 'semanticHash', 'articleCount', 'criticalCount',
+]);
+const STORE_POLICY_KEYS = new Set([
+  'humanAttestationRequired', 'decisionRequiresHumanFlag', 'doesNotMutateHelpSource',
+  'staleDecisionRule', 'note',
+]);
+const STORE_ENTRY_KEYS = new Set(['criticalSafety', 'articleDigestAtInit', 'decision', 'comments']);
+const STORE_DECISION_KEYS = new Set([
+  'decision', 'reviewer', 'humanAttestation', 'decidedAt', 'note', 'articleDigest', 'sourceVersion',
+]);
+const STORE_COMMENT_KEYS = new Set(['id', 'reviewer', 'at', 'text', 'articleDigest']);
+const STORE_EVENT_KEYS = {
+  decision_recorded: new Set([
+    'seq', 'type', 'articleId', 'decision', 'reviewer', 'humanAttestation',
+    'at', 'note', 'articleDigest', 'sourceVersion',
+  ]),
+  comment_added: new Set([
+    'seq', 'type', 'articleId', 'commentId', 'reviewer', 'at', 'articleDigest',
+  ]),
+};
+const STORE_COUNTER_KEYS = new Set(['nextCommentId', 'nextEventSeq']);
+
+const isPlainStoreObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
+const storeHasOwn = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
+const isStoreHex64 = (value) => typeof value === 'string' && STORE_HEX64.test(value);
+const unknownStoreFields = (object, allowed) => Object.keys(object).filter((key) => !allowed.has(key));
+
+function sourcePathMatches(declared, sourcePath) {
+  if (typeof declared !== 'string' || !declared.trim()) return false;
+  if (declared === DEFAULT_SOURCE_PATH) return true;
+  const candidate = isAbsolute(declared) ? resolve(declared) : resolve(REPO_ROOT, declared);
+  try {
+    return realpathSync(candidate) === realpathSync(sourcePath);
+  } catch {
+    return false;
+  }
+}
+
+function assertStoredReviewer(value, fail, where) {
+  if (typeof value !== 'string') fail('STORE_REVIEWER_INVALID', `${where} reviewer must be a string`);
+  const name = value.trim().replace(/\s+/g, ' ');
+  if (name.length < 2 || name.length > 120) fail('STORE_REVIEWER_INVALID', `${where} reviewer must be 2–120 characters`);
+  if (STORE_CONTROL_CHARS.test(name)) fail('STORE_REVIEWER_INVALID', `${where} reviewer must not contain control characters`);
+  if (PLACEHOLDER_REVIEWER_NAMES.has(name.toLowerCase())) {
+    fail('STORE_REVIEWER_INVALID', `${where} reviewer is a placeholder name, not a named human`);
+  }
+  return name;
+}
+
+function validateReviewStoreInternal(store, sourceInfo, label) {
+  const fail = (code, message) => { throw new HelpReviewError(code, `${label}: ${message}`); };
+  const bound = sourceInfo !== null && sourceInfo !== undefined;
+
+  if (!isPlainStoreObject(store)) fail('STORE_INVALID', 'a review store must be a JSON object');
+  if (store.schema !== REVIEW_STATE_SCHEMA) {
+    fail('STORE_SCHEMA_UNSUPPORTED',
+      `schema ${JSON.stringify(store.schema ?? null)} is not ${REVIEW_STATE_SCHEMA}; missing/unknown/future schemas are refused`);
+  }
+  if (store.version !== REVIEW_STATE_VERSION) {
+    fail('STORE_VERSION_UNSUPPORTED', `version ${JSON.stringify(store.version ?? null)} is not ${REVIEW_STATE_VERSION}`);
+  }
+  const extraTop = unknownStoreFields(store, STORE_TOP_LEVEL_KEYS);
+  if (extraTop.length) fail('STORE_UNKNOWN_FIELD', `unknown top-level field ${JSON.stringify(extraTop[0])}`);
+  for (const key of STORE_REQUIRED_TOP_LEVEL) {
+    if (!storeHasOwn(store, key)) fail('STORE_MISSING_FIELD', `missing top-level field "${key}"`);
+  }
+  for (const field of ['createdAt', 'updatedAt']) {
+    if (!isStrictReviewTimestamp(store[field])) {
+      fail('STORE_INVALID', `${field} must be a strict ISO 8601 UTC timestamp (${STRICT_ISO_UTC.source})`);
+    }
+  }
+  let source = null;
+  if (bound) {
+    if (!sourceInfo || !sourceInfo.source || !Array.isArray(sourceInfo.source.articles)) {
+      fail('HELP_SOURCE_INVALID', 'a loaded, valid Help source is required to validate a review store');
+    }
+    source = sourceInfo.source;
+  }
+
+  // ---- helpSource: shape always; current-source binding when supplied -----
+  const helpSource = store.helpSource;
+  if (!isPlainStoreObject(helpSource)) fail('STORE_INVALID', 'helpSource must be an object');
+  for (const key of unknownStoreFields(helpSource, STORE_HELP_SOURCE_KEYS)) {
+    fail('STORE_UNKNOWN_FIELD', `helpSource has unknown field ${JSON.stringify(key)}`);
+  }
+  for (const key of STORE_HELP_SOURCE_KEYS) {
+    if (!storeHasOwn(helpSource, key)) fail('STORE_MISSING_FIELD', `helpSource.${key} is missing`);
+  }
+  if (bound) {
+    if (helpSource.schema !== source.schema) {
+      fail('STORE_SOURCE_MISMATCH', `helpSource.schema ${JSON.stringify(helpSource.schema)} is not the current Help source schema ${JSON.stringify(source.schema)}`);
+    }
+    if (helpSource.version !== source.version) {
+      fail('STORE_SOURCE_MISMATCH', `helpSource.version ${JSON.stringify(helpSource.version)} is not the current Help source version ${JSON.stringify(source.version)}`);
+    }
+    if (!isStoreHex64(helpSource.sha256) || helpSource.sha256 !== sourceInfo.sha256) {
+      fail('STORE_SOURCE_MISMATCH', `helpSource.sha256 ${JSON.stringify(helpSource.sha256)} does not match the current Help source (${sourceInfo.sha256})`);
+    }
+    if (!isStoreHex64(helpSource.semanticHash) || helpSource.semanticHash !== sourceInfo.semanticHash) {
+      fail('STORE_SOURCE_MISMATCH', `helpSource.semanticHash ${JSON.stringify(helpSource.semanticHash)} does not match the current Help source (${sourceInfo.semanticHash})`);
+    }
+    if (!sourcePathMatches(helpSource.path, sourceInfo.path)) {
+      fail('STORE_SOURCE_MISMATCH', `helpSource.path ${JSON.stringify(helpSource.path)} does not resolve to the current Help source ${DEFAULT_SOURCE_PATH}`);
+    }
+    const currentCritical = source.articles.filter((entry) => entry.criticalSafety === true).length;
+    if (helpSource.articleCount !== source.articles.length) {
+      fail('STORE_SOURCE_MISMATCH', `helpSource.articleCount ${JSON.stringify(helpSource.articleCount)} is not the current article count ${source.articles.length}`);
+    }
+    if (helpSource.criticalCount !== currentCritical) {
+      fail('STORE_SOURCE_MISMATCH', `helpSource.criticalCount ${JSON.stringify(helpSource.criticalCount)} is not the current critical count ${currentCritical}`);
+    }
+  } else {
+    if (typeof helpSource.path !== 'string' || !helpSource.path.trim()) {
+      fail('STORE_INVALID', 'helpSource.path must be a non-empty string');
+    }
+    if (typeof helpSource.schema !== 'string' || !helpSource.schema) {
+      fail('STORE_INVALID', 'helpSource.schema must be a non-empty string');
+    }
+    if (typeof helpSource.version !== 'string' || !helpSource.version) {
+      fail('STORE_INVALID', 'helpSource.version must be a non-empty string');
+    }
+    if (!isStoreHex64(helpSource.sha256)) fail('STORE_INVALID', 'helpSource.sha256 must be a sha256 hex digest');
+    if (!isStoreHex64(helpSource.semanticHash)) fail('STORE_INVALID', 'helpSource.semanticHash must be a sha256 hex digest');
+    if (!Number.isInteger(helpSource.articleCount) || helpSource.articleCount < 0) {
+      fail('STORE_INVALID', 'helpSource.articleCount must be a non-negative integer');
+    }
+    if (!Number.isInteger(helpSource.criticalCount) || helpSource.criticalCount < 0) {
+      fail('STORE_INVALID', 'helpSource.criticalCount must be a non-negative integer');
+    }
+    if (helpSource.criticalCount > helpSource.articleCount) {
+      fail('STORE_INVALID', 'helpSource.criticalCount cannot exceed helpSource.articleCount');
+    }
+  }
+
+  // ---- policy: this is review evidence input, never a gate --------------
+  const policy = store.policy;
+  if (!isPlainStoreObject(policy)) fail('STORE_INVALID', 'policy must be an object');
+  for (const key of unknownStoreFields(policy, STORE_POLICY_KEYS)) {
+    fail('STORE_UNKNOWN_FIELD', `policy has unknown field ${JSON.stringify(key)}`);
+  }
+  for (const key of ['humanAttestationRequired', 'decisionRequiresHumanFlag', 'doesNotMutateHelpSource']) {
+    if (policy[key] !== true) fail('STORE_POLICY_INVALID', `policy.${key} must be true`);
+  }
+  for (const key of ['staleDecisionRule', 'note']) {
+    if (typeof policy[key] !== 'string') fail('STORE_POLICY_INVALID', `policy.${key} must be a string`);
+  }
+
+  // ---- articles ----------------------------------------------------------
+  if (!isPlainStoreObject(store.articles)) fail('STORE_INVALID', 'articles must be an object keyed by article id');
+  const sourceById = bound ? new Map(source.articles.map((article) => [article.id, article])) : null;
+  const storeIds = Object.keys(store.articles);
+  if (bound) {
+    const missing = [...sourceById.keys()].filter((id) => !storeHasOwn(store.articles, id));
+    const extra = storeIds.filter((id) => !sourceById.has(id));
+    if (missing.length || extra.length) {
+      fail('STORE_ARTICLES_MISMATCH',
+        `articles must cover exactly the ${sourceById.size} current Help articles (missing=${JSON.stringify(missing)}, extra=${JSON.stringify(extra)})`);
+    }
+  } else {
+    if (storeIds.length === 0) fail('STORE_INVALID', 'articles must contain at least one article entry');
+    if (helpSource.articleCount !== storeIds.length) {
+      fail('STORE_INVALID', `helpSource.articleCount ${helpSource.articleCount} does not match the ${storeIds.length} stored article entries`);
+    }
+  }
+
+  let decisionCount = 0;
+  let commentCount = 0;
+  let criticalEntries = 0;
+  const commentIds = new Set();
+  const commentNumbers = new Set();
+  const decisionByArticle = new Map();
+  const commentsByArticle = new Map();
+
+  for (const id of storeIds.slice().sort()) {
+    const entry = store.articles[id];
+    const sourceArticle = bound ? sourceById.get(id) : null;
+    if (!isPlainStoreObject(entry)) fail('STORE_ARTICLE_INVALID', `articles[${JSON.stringify(id)}] must be an object`);
+    for (const key of unknownStoreFields(entry, STORE_ENTRY_KEYS)) {
+      fail('STORE_UNKNOWN_FIELD', `articles[${JSON.stringify(id)}] has unknown field ${JSON.stringify(key)}`);
+    }
+    for (const key of STORE_ENTRY_KEYS) {
+      if (!storeHasOwn(entry, key)) fail('STORE_MISSING_FIELD', `articles[${JSON.stringify(id)}].${key} is missing`);
+    }
+    if (typeof entry.criticalSafety !== 'boolean') {
+      fail('STORE_ARTICLE_INVALID', `articles[${JSON.stringify(id)}].criticalSafety must be a boolean`);
+    }
+    if (bound && entry.criticalSafety !== (sourceArticle.criticalSafety === true)) {
+      fail('STORE_ARTICLE_MISMATCH', `articles[${JSON.stringify(id)}].criticalSafety does not match the current Help source`);
+    }
+    if (entry.criticalSafety === true) criticalEntries += 1;
+    if (bound) {
+      if (entry.articleDigestAtInit !== articleDigest(sourceArticle)) {
+        fail('STORE_ARTICLE_MISMATCH', `articles[${JSON.stringify(id)}].articleDigestAtInit does not match the current article digest`);
+      }
+    } else if (!isStoreHex64(entry.articleDigestAtInit)) {
+      fail('STORE_ARTICLE_INVALID', `articles[${JSON.stringify(id)}].articleDigestAtInit must be a sha256 hex digest`);
+    }
+    if (!Array.isArray(entry.comments)) {
+      fail('STORE_ARTICLE_INVALID', `articles[${JSON.stringify(id)}].comments must be an array`);
+    }
+
+    if (entry.decision !== null) {
+      const decision = entry.decision;
+      const where = `articles[${JSON.stringify(id)}].decision`;
+      if (!isPlainStoreObject(decision)) fail('STORE_DECISION_INVALID', `${where} must be null or an object`);
+      for (const key of unknownStoreFields(decision, STORE_DECISION_KEYS)) {
+        fail('STORE_UNKNOWN_FIELD', `${where} has unknown field ${JSON.stringify(key)}`);
+      }
+      for (const key of ['decision', 'reviewer', 'humanAttestation', 'decidedAt', 'articleDigest']) {
+        if (!storeHasOwn(decision, key)) fail('STORE_DECISION_INVALID', `${where}.${key} is missing`);
+      }
+      if (!REVIEW_DECISIONS.includes(decision.decision)) {
+        fail('STORE_DECISION_INVALID', `${where}.decision ${JSON.stringify(decision.decision)} is not one of ${REVIEW_DECISIONS.join(', ')}`);
+      }
+      assertStoredReviewer(decision.reviewer, fail, where);
+      if (decision.humanAttestation !== true) {
+        fail('STORE_ATTESTATION_REQUIRED', `${where}.humanAttestation must be the boolean true (a recorded human decision)`);
+      }
+      if (!isStrictReviewTimestamp(decision.decidedAt)) {
+        fail('STORE_DECISION_INVALID', `${where}.decidedAt must be a strict ISO 8601 UTC timestamp`);
+      }
+      if (!isStoreHex64(decision.articleDigest)) fail('STORE_DECISION_INVALID', `${where}.articleDigest must be a sha256 hex digest`);
+      if (storeHasOwn(decision, 'note') && decision.note !== null && (typeof decision.note !== 'string' || decision.note.length > 4000)) {
+        fail('STORE_DECISION_INVALID', `${where}.note must be null or a string of at most 4000 characters`);
+      }
+      if (storeHasOwn(decision, 'sourceVersion') && decision.sourceVersion !== null && typeof decision.sourceVersion !== 'string') {
+        fail('STORE_DECISION_INVALID', `${where}.sourceVersion must be null or a string`);
+      }
+      decisionCount += 1;
+      decisionByArticle.set(id, decision);
+    }
+
+    const seenComments = [];
+    let lastCommentNumber = 0;
+    for (const comment of entry.comments) {
+      const where = `articles[${JSON.stringify(id)}].comments`;
+      if (!isPlainStoreObject(comment)) fail('STORE_COMMENT_INVALID', `${where} entries must be objects`);
+      for (const key of unknownStoreFields(comment, STORE_COMMENT_KEYS)) {
+        fail('STORE_UNKNOWN_FIELD', `${where} has unknown field ${JSON.stringify(key)}`);
+      }
+      for (const key of ['id', 'reviewer', 'at', 'text', 'articleDigest']) {
+        if (!storeHasOwn(comment, key)) fail('STORE_COMMENT_INVALID', `${where} entry is missing "${key}"`);
+      }
+      if (typeof comment.id !== 'string' || !STORE_COMMENT_ID.test(comment.id)) {
+        fail('STORE_COMMENT_INVALID', `${where} entry id ${JSON.stringify(comment.id)} must be c<positive integer>`);
+      }
+      if (commentIds.has(comment.id)) fail('STORE_COMMENT_INVALID', `${where} reuses comment id ${JSON.stringify(comment.id)}`);
+      const commentNumber = Number(comment.id.slice(1));
+      if (commentNumber <= lastCommentNumber) {
+        fail('STORE_COMMENT_INVALID', `${where} entries must be in ascending comment id order`);
+      }
+      lastCommentNumber = commentNumber;
+      commentIds.add(comment.id);
+      commentNumbers.add(commentNumber);
+      assertStoredReviewer(comment.reviewer, fail, `${where} entry ${JSON.stringify(comment.id)}`);
+      if (!isStrictReviewTimestamp(comment.at)) {
+        fail('STORE_COMMENT_INVALID', `${where} entry ${JSON.stringify(comment.id)} at must be a strict ISO 8601 UTC timestamp`);
+      }
+      if (typeof comment.text !== 'string' || !comment.text.trim() || comment.text.length > 4000) {
+        fail('STORE_COMMENT_INVALID', `${where} entry ${JSON.stringify(comment.id)} text must be 1–4000 characters`);
+      }
+      if (!isStoreHex64(comment.articleDigest)) {
+        fail('STORE_COMMENT_INVALID', `${where} entry ${JSON.stringify(comment.id)} articleDigest must be a sha256 hex digest`);
+      }
+      commentCount += 1;
+      seenComments.push(comment);
+    }
+    commentsByArticle.set(id, seenComments);
+  }
+  if (commentNumbers.size !== commentCount) {
+    fail('STORE_COMMENT_INVALID', 'comment ids must be unique');
+  }
+  for (let n = 1; n <= commentCount; n += 1) {
+    if (!commentNumbers.has(n)) {
+      fail('STORE_COMMENT_INVALID', `comment ids must be contiguous c1..c${commentCount}; c${n} is missing`);
+    }
+  }
+  if (!bound && criticalEntries !== helpSource.criticalCount) {
+    fail('STORE_INVALID', `helpSource.criticalCount ${helpSource.criticalCount} does not match the ${criticalEntries} stored criticalSafety entries`);
+  }
+
+  // ---- counters + append-only event log ---------------------------------
+  const counters = store.counters;
+  if (!isPlainStoreObject(counters)) fail('STORE_INVALID', 'counters must be an object');
+  for (const key of unknownStoreFields(counters, STORE_COUNTER_KEYS)) {
+    fail('STORE_UNKNOWN_FIELD', `counters has unknown field ${JSON.stringify(key)}`);
+  }
+  for (const key of ['nextCommentId', 'nextEventSeq']) {
+    if (!Number.isInteger(counters[key]) || counters[key] < 1) {
+      fail('STORE_COUNTERS_INVALID', `counters.${key} must be a positive integer`);
+    }
+  }
+  if (!Array.isArray(store.events)) fail('STORE_INVALID', 'events must be an array');
+
+  const seqs = new Set();
+  let decisionEvents = 0;
+  let commentEvents = 0;
+  let lastCommentEventNumber = 0;
+  const latestDecisionEvent = new Map();
+  const commentEventById = new Map();
+
+  for (let index = 0; index < store.events.length; index += 1) {
+    const event = store.events[index];
+    const where = `events[${index}]`;
+    if (!isPlainStoreObject(event)) fail('STORE_EVENT_INVALID', `${where} must be an object`);
+    if (!Number.isInteger(event.seq) || event.seq < 1) fail('STORE_EVENT_INVALID', `${where}.seq must be a positive integer`);
+    if (seqs.has(event.seq)) fail('STORE_EVENT_INVALID', `${where}.seq ${event.seq} is duplicated`);
+    seqs.add(event.seq);
+    if (event.type !== 'decision_recorded' && event.type !== 'comment_added') {
+      fail('STORE_EVENT_INVALID', `${where}.type ${JSON.stringify(event.type)} is not decision_recorded or comment_added`);
+    }
+    const allowed = STORE_EVENT_KEYS[event.type];
+    for (const key of unknownStoreFields(event, allowed)) {
+      fail('STORE_UNKNOWN_FIELD', `${where} has unknown field ${JSON.stringify(key)}`);
+    }
+    if (typeof event.articleId !== 'string' || !storeHasOwn(store.articles, event.articleId)) {
+      fail('STORE_EVENT_INVALID', `${where}.articleId is not a current Help article id`);
+    }
+    if (!isStrictReviewTimestamp(event.at)) {
+      fail('STORE_EVENT_INVALID', `${where}.at must be a strict ISO 8601 UTC timestamp`);
+    }
+    if (!isStoreHex64(event.articleDigest)) fail('STORE_EVENT_INVALID', `${where}.articleDigest must be a sha256 hex digest`);
+    assertStoredReviewer(event.reviewer, fail, where);
+    if (event.type === 'decision_recorded') {
+      for (const key of ['decision', 'humanAttestation']) {
+        if (!storeHasOwn(event, key)) fail('STORE_EVENT_INVALID', `${where}.${key} is missing`);
+      }
+      if (!REVIEW_DECISIONS.includes(event.decision)) {
+        fail('STORE_EVENT_INVALID', `${where}.decision ${JSON.stringify(event.decision)} is not one of ${REVIEW_DECISIONS.join(', ')}`);
+      }
+      if (event.humanAttestation !== true) {
+        fail('STORE_ATTESTATION_REQUIRED', `${where}.humanAttestation must be the boolean true`);
+      }
+      if (storeHasOwn(event, 'note') && event.note !== null && (typeof event.note !== 'string' || event.note.length > 4000)) {
+        fail('STORE_EVENT_INVALID', `${where}.note must be null or a string of at most 4000 characters`);
+      }
+      if (storeHasOwn(event, 'sourceVersion') && event.sourceVersion !== null && typeof event.sourceVersion !== 'string') {
+        fail('STORE_EVENT_INVALID', `${where}.sourceVersion must be null or a string`);
+      }
+      decisionEvents += 1;
+      const prior = latestDecisionEvent.get(event.articleId);
+      if (!prior || event.seq > prior.seq) latestDecisionEvent.set(event.articleId, event);
+    } else {
+      if (typeof event.commentId !== 'string' || !STORE_COMMENT_ID.test(event.commentId)) {
+        fail('STORE_EVENT_INVALID', `${where}.commentId must be c<positive integer>`);
+      }
+      const commentNumber = Number(event.commentId.slice(1));
+      if (commentNumber <= lastCommentEventNumber) {
+        fail('STORE_EVENT_INVALID', `${where}.commentId must follow the preceding comment_added event id`);
+      }
+      lastCommentEventNumber = commentNumber;
+      const key = `${event.articleId}\u0000${event.commentId}`;
+      if (commentEventById.has(key)) fail('STORE_EVENT_INVALID', `${where} duplicates comment_added for ${event.commentId}`);
+      commentEventById.set(key, event);
+      commentEvents += 1;
+    }
+  }
+
+  // ---- evidence must be backed by its append-only events -----------------
+  for (const id of Object.keys(store.articles)) {
+    const update = latestDecisionEvent.get(id) ?? null;
+    const decision = decisionByArticle.get(id) ?? null;
+    if (decision) {
+      if (!update) {
+        fail('STORE_EVIDENCE_INCONSISTENT', `article ${JSON.stringify(id)} has a decision but no decision_recorded event`);
+      }
+      for (const [decisionField, eventField] of [
+        ['decision', 'decision'], ['reviewer', 'reviewer'], ['humanAttestation', 'humanAttestation'],
+        ['decidedAt', 'at'], ['articleDigest', 'articleDigest'],
+      ]) {
+        if (decision[decisionField] !== update[eventField]) {
+          fail('STORE_EVIDENCE_INCONSISTENT', `article ${JSON.stringify(id)} decision ${decisionField} does not match its latest decision_recorded event`);
+        }
+      }
+      for (const field of ['note', 'sourceVersion']) {
+        if ((decision[field] ?? null) !== (update[field] ?? null)) {
+          fail('STORE_EVIDENCE_INCONSISTENT', `article ${JSON.stringify(id)} decision ${field} does not match its latest decision_recorded event`);
+        }
+      }
+    } else if (update) {
+      fail('STORE_EVIDENCE_INCONSISTENT', `article ${JSON.stringify(id)} has a decision_recorded event but no current decision`);
+    }
+
+    const seen = new Set();
+    for (const comment of commentsByArticle.get(id) ?? []) {
+      const event = commentEventById.get(`${id}\u0000${comment.id}`) ?? null;
+      if (!event) fail('STORE_EVIDENCE_INCONSISTENT', `comment ${JSON.stringify(comment.id)} on ${JSON.stringify(id)} has no comment_added event`);
+      if (event.reviewer !== comment.reviewer || event.at !== comment.at || event.articleDigest !== comment.articleDigest) {
+        fail('STORE_EVIDENCE_INCONSISTENT', `comment ${JSON.stringify(comment.id)} on ${JSON.stringify(id)} does not match its comment_added event`);
+      }
+      seen.add(comment.id);
+    }
+    for (const key of commentEventById.keys()) {
+      const [eventArticle, commentId] = key.split('\u0000');
+      if (eventArticle === id && !seen.has(commentId)) {
+        fail('STORE_EVIDENCE_INCONSISTENT', `comment_added event for ${JSON.stringify(commentId)} on ${JSON.stringify(id)} has no matching comment`);
+      }
+    }
+  }
+
+  // The event log is append-only: array order, seq values and counters must
+  // all agree. (Checked after evidence correlation so an event that was simply
+  // removed still reports the missing-evidence inconsistency precisely.)
+  for (let index = 0; index < store.events.length; index += 1) {
+    if (store.events[index].seq !== index + 1) {
+      fail('STORE_EVENT_INVALID',
+        `events[${index}].seq ${store.events[index].seq} is not in contiguous ascending order starting at 1 (events must be stored in seq order)`);
+    }
+  }
+  if (counters.nextCommentId !== commentCount + 1) {
+    fail('STORE_COUNTERS_INCONSISTENT',
+      `counters.nextCommentId ${counters.nextCommentId} must equal the next unused comment id ${commentCount + 1}`);
+  }
+  if (counters.nextEventSeq !== store.events.length + 1) {
+    fail('STORE_COUNTERS_INCONSISTENT',
+      `counters.nextEventSeq ${counters.nextEventSeq} must equal the next unused event seq ${store.events.length + 1}`);
+  }
+
+  // Reviewer order is advisory, but every entry must be a real stored article id and unique.
+  if (!Array.isArray(store.reviewerOrder)) fail('STORE_INVALID', 'reviewerOrder must be an array of article ids');
+  const orderSeen = new Set();
+  for (const id of store.reviewerOrder) {
+    if (typeof id !== 'string' || !storeHasOwn(store.articles, id)) {
+      fail('STORE_REVIEWER_ORDER_INVALID', `reviewerOrder entry ${JSON.stringify(id)} is not a current article id`);
+    }
+    if (orderSeen.has(id)) fail('STORE_REVIEWER_ORDER_INVALID', `reviewerOrder repeats ${JSON.stringify(id)}`);
+    orderSeen.add(id);
+  }
+
+  return { decisions: decisionCount, comments: commentCount, events: store.events.length, decisionEvents, commentEvents };
+}
+
+/**
+ * Strict, source-bound review-store validation (the promotion trust boundary).
+ * Throws HelpReviewError with the same STORE_* codes the promotion CLI exposes.
+ */
+export function validateReviewStore(store, sourceInfo, label = 'review store') {
+  return validateReviewStoreInternal(store, sourceInfo, label);
+}
+
+/**
+ * Source-independent shape/evidence validation used when loading any store
+ * (CLI reads/writes, the owner API, packaged template checks). It never
+ * compares against a current Help source snapshot, so an older-but-valid
+ * snapshot still loads and is reported as stale by computeProgress.
+ */
+export function validateReviewStoreShape(store, label = 'review store') {
+  return validateReviewStoreInternal(store, null, label);
+}
+
 export function loadReviewStore(storePath) {
   const path = storePath ?? defaultStorePath();
   const store = readJsonFile(path, 'STORE_UNREADABLE');
-  if (!store || store.schema !== REVIEW_STATE_SCHEMA || !store.articles || typeof store.articles !== 'object') {
-    throw new HelpReviewError('STORE_INVALID', `${path} is not a ${REVIEW_STATE_SCHEMA} review store`);
+  try {
+    validateReviewStoreShape(store, path);
+  } catch (error) {
+    if (error instanceof HelpReviewError) {
+      throw new HelpReviewError('STORE_INVALID', `${path} is not a valid ${REVIEW_STATE_SCHEMA} review store: ${error.message}`);
+    }
+    throw error;
   }
   return { path, store };
 }
