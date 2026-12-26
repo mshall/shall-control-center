@@ -4287,6 +4287,9 @@ async function loadCurrentView() {
       // W844 Budget forecast: owner-only GET on Settings open only (an
       // explicit Refresh is the only other read; no polling timer).
       loadBudgetForecast({ reason: 'settings-open' }).catch(() => {});
+      // W847 Storage admission: owner-only GET on Settings open only (an
+      // explicit Refresh is the only other status read; no polling timer).
+      loadStorageAdmission({ reason: 'settings-open' }).catch(() => {});
       // V7 Data & Memory: owner-only Context Manager + encrypted backup routes.
       loadSettingsV7Data({ reason: 'settings-open' }).catch(() => {});
       // V7 Mission Control: owner-only Mission Control, morning report and
@@ -20920,6 +20923,952 @@ function refreshBudgetForecast() {
 }
 // W844-BUDGET-FORECAST-UI-END
 
+// W847-STORAGE-ADMISSION-UI-BEGIN
+// Read-only "Storage admission" card inside the existing V7 Controls
+// "Budget & hard limits" section (after the W844 Budget forecast card).
+//
+// One owner-gated same-origin GET on Settings view open + one explicit Refresh
+// GET; the optional dry-run check is a separate explicit-only GET. No timer,
+// no retry, no mutation endpoint, no cleanup link/button, no approval token.
+// Every dynamic value goes through esc(); an unmeasured category is never 0.
+const STORAGE_ADMISSION_PATH = '/api/v1/v7/storage/admission';
+const STORAGE_ADMISSION_SCHEMA = 'shall.storageAdmission.v1';
+const SA_PRESSURE_LEVELS = Object.freeze(['ok', 'warn', 'critical', 'emergency']);
+const SA_CATEGORY_STATUSES = Object.freeze(['unmeasured', 'within-cap', 'over-cap']);
+const SA_MAX_PREVIEW_BYTES = 9007199254740991;
+
+const SA_AR = Object.freeze({
+  sectionTitle: 'قبول التخزين',
+  readOnly: 'للقراءة فقط',
+  dryRunBadge: 'تشغيل تجريبي فقط',
+  refresh: 'تحديث',
+  refreshAria: 'تحديث قبول التخزين',
+  scopeCopy: 'حالة للقراءة فقط لسياسة قبول التخزين لهذا الجهاز: لقطة في نقطة زمنية، وحصص لكل فئة، ومعاينة اختيارية للتشغيل التجريبي. لا شيء هنا يحذف أو ينظّف أو يوافق أو يغيّر الملفات. التنظيف عملية منفصلة يعتمدها المالك.',
+  loading: 'جارٍ قراءة قبول التخزين من هذا التشغيل…',
+  refreshing: 'جارٍ التحديث…',
+  idle: 'لم يُحمَّل بعد. اختر «تحديث» لقراءة قبول التخزين.',
+  lastRead: 'آخر قراءة لهذه الصفحة:',
+  never: 'أبداً',
+  onDemand: 'قراءات عند الطلب فقط (بلا مؤقت استقصاء)',
+  ownerOnly: 'للمالك فقط.',
+  blockedNonOwner: 'هذا الحساب مسجّل الدخول لكنه ليس مالك النسخة. لم يُرسَل أي طلب لقبول التخزين.',
+  blockedChecking: 'لم تُتحقق جلسة المالك بعد؛ لم يُرسَل أي طلب.',
+  blockedSignedOut: 'يلزم وجود جلسة مالك لقراءة قبول التخزين. هذه الجلسة مسجّلة الخروج، لذا لم يُرسَل أي طلب.',
+  blockedLocked: 'هذه الجلسة مقفلة. افتحها لقراءة قبول التخزين؛ لم يُرسَل أي طلب.',
+  unavailable: 'قبول التخزين غير متاح.',
+  invalidShape: 'استجابة قبول التخزين لا تطابق عقد shall.storageAdmission.v1 للقراءة فقط؛ هذا القسم غير متاح.',
+  invalidPreviewShape: 'استجابة المعاينة التجريبية لقبول التخزين لا تطابق shall.storageAdmission.v1؛ لا تُعرض نتيجة.',
+  errorPrefix: 'تعذّرت قراءة قبول التخزين.',
+  error401: 'سجّل الدخول بحساب مالك النسخة لقراءة قبول التخزين. أقسام V7 Controls الأخرى غير متأثرة.',
+  error403: 'قبول التخزين للمالك فقط؛ هذا الحساب غير مخوَّل. أقسام V7 Controls الأخرى غير متأثرة.',
+  error400: 'رفض الخادم استعلام قبول التخزين (HTTP 400). لم تُعرض أرقام.',
+  error404: 'قبول التخزين غير متاح في هذا التشغيل (HTTP 404). أقسام V7 Controls الأخرى غير متأثرة.',
+  error503Config: 'إعداد قبول التخزين غير متاح (HTTP 503): لا توجد سياسة تخزين صالحة. لا تُعرض أرقام؛ استخدم «تحديث» لإعادة المحاولة.',
+  error503Snapshot: 'لقطة التخزين غير متاحة (HTTP 503). لا تُعرض أرقام؛ استخدم «تحديث» لإعادة المحاولة.',
+  error503: 'مصدر قبول التخزين غير متاح (HTTP 503). لا تُعرض أرقام؛ استخدم «تحديث» لإعادة المحاولة.',
+  error500: 'قبول التخزين غير متاح (HTTP 500).',
+  errorDefault: 'تعذّرت قراءة قبول التخزين. استخدم «تحديث» لإعادة المحاولة؛ لم تُعرض أرقام.',
+  errorPreviewPrefix: 'تعذّرت قراءة نتيجة المعاينة التجريبية.',
+  errorPreview400: 'رفض الخادم استعلام المعاينة التجريبية (HTTP 400). راجع الفئة والبايتات.',
+  errorPreview404: 'مسار المعاينة التجريبية غير متاح في هذا التشغيل (HTTP 404).',
+  errorPreview503: 'مصدر قبول التخزين غير متاح (HTTP 503)؛ لم تُعرض نتيجة جديدة.',
+  errorPreview500: 'قبول التخزين غير متاح (HTTP 500)؛ لم تُعرض نتيجة جديدة.',
+  errorPreviewDefault: 'تعذّرت قراءة نتيجة المعاينة التجريبية. استخدم زر الفحص لإعادة المحاولة؛ لم تُعرض نتيجة جديدة.',
+  pressureLabel: 'الضغط',
+  levelOk: 'سليم',
+  levelWarn: 'تحذير',
+  levelCritical: 'حرج',
+  levelEmergency: 'طوارئ',
+  pressureReasons: 'أسباب الضغط',
+  noPressureReasons: 'لم تُفعَّل أي عتبة ضغط.',
+  budgetExceeded: 'يتجاوز ميزانية الجهاز بمقدار',
+  withinBudget: 'ضمن ميزانية الجهاز.',
+  snapshotTitle: 'لقطة وحدة التخزين',
+  total: 'الإجمالي',
+  free: 'المتاح',
+  used: 'المستخدم',
+  usedRatio: 'نسبة الاستخدام',
+  freeRatio: 'نسبة المساحة الحرة',
+  snapshotPath: 'مسار اللقطة',
+  capturedAt: 'وقت اللقطة',
+  snapshotSource: 'مصدر اللقطة',
+  notReported: 'غير مُبلَّغ',
+  notSet: 'غير محدَّد',
+  deviceTitle: 'سياسة الجهاز',
+  deviceLabel: 'الجهاز',
+  deviceId: 'معرّف الجهاز',
+  role: 'الدور',
+  budget: 'ميزانية الجهاز',
+  minFree: 'الحد الأدنى للمساحة الحرة',
+  admissionBlockAtOrAbove: 'يُمنع القبول عند أو فوق',
+  thresholdsTitle: 'عتبات الضغط',
+  warnFreeBytes: 'مساحة حرة — تحذير',
+  criticalFreeBytes: 'مساحة حرة — حرج',
+  emergencyFreeBytes: 'مساحة حرة — طوارئ',
+  warnUsedRatio: 'نسبة استخدام — تحذير',
+  criticalUsedRatio: 'نسبة استخدام — حرج',
+  emergencyUsedRatio: 'نسبة استخدام — طوارئ',
+  quotaTotalsTitle: 'إجماليات الحصص',
+  categoriesCount: 'الفئات',
+  measuredCategories: 'الفئات المقيسة',
+  capTotal: 'مجموع السقوف',
+  reservedTotal: 'مجموع المحجوز',
+  overCapTotal: 'مجموع التجاوز',
+  reclaimableTotal: 'مجموع القابل للاستعادة',
+  overCapCategories: 'الفئات فوق السقف',
+  none: 'لا شيء',
+  inventoryTitle: 'الجرد',
+  inventorySupplied: 'متوفر',
+  inventoryNotSupplied: 'غير متوفر — استخدام الفئات غير مقيس والقبول يفشل مُغلَقاً',
+  inventoryCapturedAt: 'وقت الجرد',
+  inventoryMeasured: 'الفئات المقيسة في الجرد',
+  categoriesTitle: 'الفئات',
+  categoryUsed: 'المستخدم',
+  categoryCap: 'السقف',
+  categoryReserved: 'المحجوز',
+  categoryReclaimable: 'القابل للاستعادة',
+  categoryStatus: 'الحالة',
+  categoryBlocksAt: 'يُمنع القبول عند أو فوق',
+  statusUnmeasured: 'غير مقيسة',
+  statusWithinCap: 'ضمن السقف',
+  statusOverCap: 'فوق السقف',
+  unmeasured: 'غير مقيسة',
+  protectedTag: 'محمية',
+  evictableTag: 'قابلة للإخلاء',
+  notEvictableTag: 'غير قابلة للإخلاء',
+  categoryRemaining: 'المتبقي حتى السقف',
+  categoryOverCapBy: 'فوق السقف بمقدار',
+  safetyTitle: 'عقد السلامة',
+  flagSideEffects: 'الآثار الجانبية',
+  flagDeletion: 'تم الحذف',
+  flagCleanup: 'التنظيف المتاح هنا',
+  flagActions: 'الإجراءات المتاحة',
+  flagApprovalToken: 'رمز الموافقة',
+  safetyCopy: 'هذه البطاقة للقراءة فقط: حالة ومعاينة تشغيل تجريبي. لا تحذف ولا تنظّف ولا تطبّق خطة ولا تطلب رمز موافقة. التنظيف عملية منفصلة يعتمدها المالك (وغير معروضة هنا).',
+  notesTitle: 'ملاحظات',
+  limitationsTitle: 'القيود',
+  dryRunTitle: 'فحص القبول التجريبي',
+  dryRunCopy: 'معاينة اختيارية. اختر فئة وأدخل عدد بايتات صحيحاً غير سالب، ثم اختر «فحص القبول (تجريبي)». لا يُحجَز شيء ولا يُكتب شيء ولا تُطبَّق خطة؛ الفحص يقيّم السياسة فقط.',
+  categoryLabel: 'الفئة',
+  bytesLabel: 'البايتات المطلوب إضافتها',
+  bytesHint: 'عدد صحيح غير سالب، حتى 9007199254740991 (الحد الأقصى للعدد الصحيح الآمن).',
+  check: 'فحص القبول (تجريبي)',
+  checking: 'جارٍ فحص القبول…',
+  noCategories: 'لم تُرجِع السياسة أي فئات، لذا فحص التشغيل التجريبي غير متاح.',
+  formErrorEmpty: 'أدخل عدد البايتات قبل فحص القبول. لم يُرسَل أي طلب.',
+  formErrorInvalid: 'يجب أن تكون البايتات عدداً صحيحاً غير سالب بلا إشارة أو كسور أو أصفار بادئة (مثلاً 1048576). لم يُرسَل أي طلب.',
+  formErrorTooBig: 'يجب ألا تتجاوز البايتات 9007199254740991 (الحد الأقصى للعدد الصحيح الآمن). لم يُرسَل أي طلب.',
+  formErrorCategory: 'اختر فئة من فئات السياسة المُرجَعة. لم يُرسَل أي طلب.',
+  previewTitle: 'نتيجة التشغيل التجريبي',
+  verdictAllowed: 'مسموح — تشغيل تجريبي فقط',
+  verdictBlocked: 'ممنوع — تشغيل تجريبي فقط',
+  allowedLabel: 'مسموح',
+  blockedLabel: 'ممنوع',
+  appliedLabel: 'مُطبَّق',
+  reasons: 'الأسباب',
+  noReasons: 'لم يُبلَّغ عن أي سبب مانع.',
+  blockedNoReasons: 'أُبلغ عن المنع دون سبب.',
+  categoryUsageMeasured: 'استخدام الفئة مقيس',
+  categoryUsedLabel: 'استخدام الفئة',
+  projectedCategory: 'استخدام الفئة المتوقع',
+  projectedFree: 'المساحة الحرة المتوقعة',
+  projectedDeviceUsed: 'استخدام الجهاز المتوقع',
+  minFreeFloor: 'الحد الأدنى للمساحة الحرة',
+  categoryCap: 'سقف الفئة',
+  blocksAt: 'يُمنع عند أو فوق',
+  headroomTitle: 'الهامش (فروق بايتات موقّعة)',
+  freeAfterRequest: 'المساحة الحرة بعد الطلب',
+  freeAboveMin: 'المساحة الحرة فوق الحد الأدنى',
+  categoryCapHeadroom: 'هامش سقف الفئة',
+  deviceBudgetHeadroom: 'هامش ميزانية الجهاز',
+  headroomSignedNote: 'الهامش السالب يعني تجاوز المطلوب.',
+  usageUnmeasuredNote: 'استخدام الفئة غير مقيس، لذا يفشل القبول مُغلَقاً. لا يُبلَّغ عن استخدام متوقع للفئة أو هامش لسقفها.',
+  previewRequestPrefix: 'طلب التشغيل التجريبي',
+  yes: 'نعم',
+  no: 'لا',
+  reasonCategoryUnmeasured: 'استخدام الفئة غير مقيس — يفشل القبول مُغلَقاً',
+  reasonInvalidCategoryUsage: 'استخدام الفئة غير صالح أو غير مقيس؛ يفشل القبول مُغلَقاً',
+  reasonMinFreeFloor: 'ستنخفض المساحة الحرة المتوقعة دون الحد الأدنى',
+  reasonPressureOk: 'مستوى الضغط سليم، لكن عتبة منع الفئة تمنع القبول',
+  reasonPressureWarn: 'مستوى الضغط الحالي تحذير، وهو عند عتبة منع الفئة أو فوقها',
+  reasonPressureCritical: 'مستوى الضغط الحالي حرج، وهو عند عتبة منع الفئة أو فوقها',
+  reasonPressureEmergency: 'مستوى الضغط الحالي طوارئ، وهو عند عتبة منع الفئة أو فوقها',
+  reasonCategoryCap: 'سيتجاوز استخدام الفئة المتوقع سقف الفئة',
+  reasonInvalidBytes: 'عدد البايتات غير صالح',
+  reasonUnknownCategory: 'فئة غير معروفة',
+  reasonInvalidSnapshot: 'لقطة التخزين غير صالحة',
+  reasonWarnFreeBytes: 'المساحة الحرة عند عتبة تحذير أو أقل',
+  reasonCriticalFreeBytes: 'المساحة الحرة عند عتبة حرجة أو أقل',
+  reasonEmergencyFreeBytes: 'المساحة الحرة عند عتبة طوارئ أو أقل',
+  reasonWarnUsedRatio: 'نسبة الاستخدام عند عتبة تحذير أو أعلى',
+  reasonCriticalUsedRatio: 'نسبة الاستخدام عند عتبة حرجة أو أعلى',
+  reasonEmergencyUsedRatio: 'نسبة الاستخدام عند عتبة طوارئ أو أعلى',
+  reasonBelowMinFree: 'المساحة الحرة دون الحد الأدنى المطلق',
+  reasonDeviceBudgetExceeded: 'الاستخدام يتجاوز ميزانية الجهاز',
+  reasonUnknown: 'سبب غير مدرج',
+});
+
+function saText(locale, key, en) {
+  if (locale === 'ar') {
+    const value = SA_AR[key];
+    if (typeof value === 'string' && value.length > 0) return value;
+  }
+  return en;
+}
+function saRecord(value) { return value !== null && typeof value === 'object' && !Array.isArray(value); }
+function saStr(value) { return typeof value === 'string' ? value : ''; }
+function saShort(value, max = 120) {
+  const text = typeof value === 'string' ? value : '';
+  return text.length > max ? `${text.slice(0, max)}…` : text;
+}
+function saNum(value) { return typeof value === 'number' && Number.isFinite(value) ? value : null; }
+function saArr(value) { return Array.isArray(value) ? value : []; }
+function saGroupInt(value) {
+  const abs = Math.abs(Math.trunc(saNum(value) ?? 0));
+  return String(abs).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+}
+function saFmtBytes(value) {
+  const n = saNum(value);
+  if (n === null) return null;
+  const units = ['B', 'KiB', 'MiB', 'GiB', 'TiB', 'PiB'];
+  let v = Math.abs(n); let i = 0;
+  while (v >= 1024 && i < units.length - 1) { v /= 1024; i += 1; }
+  const approx = i === 0 ? '' : ` (~${v >= 100 ? v.toFixed(1) : v.toFixed(2)} ${units[i]})`;
+  return `${n < 0 ? '-' : ''}${saGroupInt(n)} B${approx}`;
+}
+function saFmtSignedBytes(value) {
+  const n = saNum(value);
+  if (n === null) return null;
+  return `${n > 0 ? '+' : ''}${saFmtBytes(n)}`;
+}
+function saPct(value) {
+  const n = saNum(value);
+  if (n === null) return null;
+  return `${(n * 100).toFixed(2)}%`;
+}
+function saWhenHtml(value, L) {
+  const text = saStr(value);
+  if (!text) return `<span class="muted">${esc(L('notReported', 'not reported'))}</span>`;
+  return `<time datetime="${esc(text)}" dir="ltr">${esc(text)}</time>`;
+}
+function saBytesOr(value, L) {
+  const n = saNum(value);
+  if (n === null) return `<span class="muted">${esc(L('notReported', 'not reported'))}</span>`;
+  return `<span dir="ltr">${esc(saFmtBytes(n))}</span>`;
+}
+function saSignedBytesOr(value, L) {
+  const n = saNum(value);
+  if (n === null) return `<span class="muted">${esc(L('notReported', 'not reported'))}</span>`;
+  return `<span dir="ltr">${esc(saFmtSignedBytes(n))}</span>`;
+}
+function saLevelText(level, L) {
+  if (level === 'ok') return L('levelOk', 'OK');
+  if (level === 'warn') return L('levelWarn', 'Warning');
+  if (level === 'critical') return L('levelCritical', 'Critical');
+  if (level === 'emergency') return L('levelEmergency', 'Emergency');
+  return L('notReported', 'not reported');
+}
+function saLevelBadge(level, L) {
+  if (!SA_PRESSURE_LEVELS.includes(level)) return `<span class="muted">${esc(L('notReported', 'not reported'))}</span>`;
+  return `<span class="badge sa-level sa-level-${esc(level)}" data-sa-level="${esc(level)}">${esc(saLevelText(level, L))} <code dir="ltr">${esc(level)}</code></span>`;
+}
+function saCatStatusText(status, L) {
+  if (status === 'unmeasured') return L('statusUnmeasured', 'unmeasured');
+  if (status === 'within-cap') return L('statusWithinCap', 'within cap');
+  if (status === 'over-cap') return L('statusOverCap', 'over cap');
+  return L('notReported', 'not reported');
+}
+function saReasonText(code, L) {
+  switch (code) {
+    case 'category-usage-unmeasured': return L('reasonCategoryUnmeasured', 'category usage is unmeasured — admission fails closed');
+    case 'invalid-category-usage': return L('reasonInvalidCategoryUsage', 'category usage is invalid or unmeasured; admission fails closed');
+    case 'min-free-floor': return L('reasonMinFreeFloor', 'projected free space would fall below the minimum free floor');
+    case 'pressure-ok': return L('reasonPressureOk', 'pressure is OK, but the admission block threshold is at or above this level');
+    case 'pressure-warn': return L('reasonPressureWarn', 'current pressure is warning, at or above the category admission block threshold');
+    case 'pressure-critical': return L('reasonPressureCritical', 'current pressure is critical, at or above the category admission block threshold');
+    case 'pressure-emergency': return L('reasonPressureEmergency', 'current pressure is emergency, at or above the category admission block threshold');
+    case 'category-cap': return L('reasonCategoryCap', 'projected category usage would exceed the category cap');
+    case 'invalid-bytes': return L('reasonInvalidBytes', 'invalid byte count');
+    case 'unknown-category': return L('reasonUnknownCategory', 'unknown category');
+    case 'invalid-snapshot': return L('reasonInvalidSnapshot', 'invalid storage snapshot');
+    case 'warn-free-bytes': return L('reasonWarnFreeBytes', 'free bytes are at or below the warn threshold');
+    case 'critical-free-bytes': return L('reasonCriticalFreeBytes', 'free bytes are at or below the critical threshold');
+    case 'emergency-free-bytes': return L('reasonEmergencyFreeBytes', 'free bytes are at or below the emergency threshold');
+    case 'warn-used-ratio': return L('reasonWarnUsedRatio', 'used ratio is at or above the warn threshold');
+    case 'critical-used-ratio': return L('reasonCriticalUsedRatio', 'used ratio is at or above the critical threshold');
+    case 'emergency-used-ratio': return L('reasonEmergencyUsedRatio', 'used ratio is at or above the emergency threshold');
+    case 'below-min-free-bytes': return L('reasonBelowMinFree', 'free bytes are below the absolute minimum free floor');
+    case 'device-budget-exceeded': return L('reasonDeviceBudgetExceeded', 'device usage exceeds the device budget');
+    default: return L('reasonUnknown', 'unlisted reason');
+  }
+}
+
+function storageAdmissionEnvelopeView(raw) {
+  const v = saRecord(raw) ? raw : null;
+  if (!v) return null;
+  if (v.schema !== STORAGE_ADMISSION_SCHEMA || v.version !== 1) return null;
+  // This card only renders a response that honours the read-only contract.
+  // A response claiming side effects/deletion/tokens is not shown as status.
+  if (v.readOnly !== true || v.dryRun !== true) return null;
+  if (v.sideEffects !== false || v.deletionPerformed !== false) return null;
+  if (v.cleanupNotOffered !== true || v.actionsAvailable !== false || v.approvalToken !== null) return null;
+  if (typeof v.generatedAt !== 'string' || !v.generatedAt) return null;
+  const snapshot = v.snapshot;
+  if (!saRecord(snapshot)) return null;
+  if (saNum(snapshot.totalBytes) === null || saNum(snapshot.freeBytes) === null || saNum(snapshot.usedBytes) === null) return null;
+  if (typeof snapshot.path !== 'string' || typeof snapshot.capturedAt !== 'string' || !snapshot.capturedAt) return null;
+  const pressure = v.pressure;
+  if (!saRecord(pressure) || !SA_PRESSURE_LEVELS.includes(pressure.level)) return null;
+  if (!Array.isArray(pressure.reasons)) return null;
+  const device = v.device;
+  if (!saRecord(device) || typeof device.id !== 'string' || !device.id || typeof device.label !== 'string') return null;
+  if (saNum(device.budgetBytes) === null || saNum(device.minFreeBytes) === null) return null;
+  if (!SA_PRESSURE_LEVELS.includes(device.admissionBlockAtOrAbove)) return null;
+  if (!saRecord(device.thresholds)) return null;
+  if (!Array.isArray(v.categories)) return null;
+  for (const category of v.categories) {
+    if (!saRecord(category) || typeof category.id !== 'string' || !category.id || typeof category.label !== 'string') return null;
+    if (!SA_CATEGORY_STATUSES.includes(category.status)) return null;
+    if (category.usedBytes !== null && saNum(category.usedBytes) === null) return null;
+    if (saNum(category.capBytes) === null || saNum(category.reservedBytes) === null || saNum(category.reclaimableBytes) === null) return null;
+    if (category.admissionBlockAtOrAbove !== null && !SA_PRESSURE_LEVELS.includes(category.admissionBlockAtOrAbove)) return null;
+    if (typeof category.protected !== 'boolean' || typeof category.evictable !== 'boolean') return null;
+  }
+  const totals = v.quotaTotals;
+  if (!saRecord(totals) || !Array.isArray(totals.overCapCategories)) return null;
+  for (const key of ['categories', 'measuredCategories', 'usedBytes', 'capBytes', 'reservedBytes', 'overCapBytes', 'reclaimableBytes']) {
+    if (saNum(totals[key]) === null) return null;
+  }
+  const inventory = v.inventory;
+  if (!saRecord(inventory) || typeof inventory.supplied !== 'boolean') return null;
+  if (!Array.isArray(v.notes) || !Array.isArray(v.limitations)) return null;
+  if (v.admission !== null && !saRecord(v.admission)) return null;
+  return v;
+}
+
+function saAdmissionRecord(raw) {
+  const a = saRecord(raw) ? raw : null;
+  if (!a) return null;
+  if (typeof a.allowed !== 'boolean' || typeof a.blocked !== 'boolean') return null;
+  if (typeof a.category !== 'string' || !a.category || saNum(a.requestedBytes) === null) return null;
+  if (!Array.isArray(a.reasons) || !saRecord(a.headroom)) return null;
+  if (typeof a.dryRun !== 'boolean' || typeof a.sideEffects !== 'boolean' || typeof a.applied !== 'boolean') return null;
+  return a;
+}
+
+function saPressureHtml(view, L) {
+  const pressure = view.pressure;
+  const level = pressure.level;
+  const reasons = saArr(pressure.reasons).filter((reason) => typeof reason === 'string');
+  const icons = { ok: '✓', warn: '!', critical: '▲', emergency: '‼' };
+  const reasonHtml = reasons.length
+    ? `<ul class="sa-reason-list" data-sa-pressure-reasons="1">${reasons.map((reason) => `<li data-sa-reason="${esc(saShort(reason, 80))}"><span dir="auto">${esc(saReasonText(reason, L))}</span> <code dir="ltr">${esc(saShort(reason, 80))}</code></li>`).join('')}</ul>`
+    : `<div class="muted small" data-sa-pressure-reasons="1">${esc(L('noPressureReasons', 'No pressure threshold is triggered.'))}</div>`;
+  const exceeded = saNum(pressure.budgetExceededBytes);
+  const exceededHtml = exceeded === null
+    ? `<span class="muted small">${esc(L('notReported', 'not reported'))}</span>`
+    : exceeded > 0
+      ? `<span data-sa-budget-exceeded-bytes="${esc(String(exceeded))}">${esc(L('budgetExceeded', 'Over device budget by'))} ${saBytesOr(exceeded, L)}</span>`
+      : `<span data-sa-budget-exceeded-bytes="0">${esc(L('withinBudget', 'Within the device budget.'))}</span>`;
+  return `<div class="v7-alert sa-pressure sa-pressure-${esc(level)}" role="status" data-sa-pressure-block="1" data-sa-pressure="${esc(level)}">
+      <div class="sa-pressure-head"><span class="sa-pressure-icon" aria-hidden="true">${esc(icons[level] || '?')}</span><strong>${esc(L('pressureLabel', 'Pressure'))}: <span data-sa-pressure-label="1">${esc(saLevelText(level, L))}</span></strong> <code class="sa-level-code" dir="ltr">${esc(level)}</code></div>
+      <div class="small"><strong>${esc(L('pressureReasons', 'Pressure reasons'))}:</strong></div>
+      ${reasonHtml}
+      <div class="small">${exceededHtml}</div>
+    </div>`;
+}
+
+function saSafetyHtml(view, L) {
+  const rows = [
+    ['sideEffects', 'sideEffects', 'false', L('flagSideEffects', 'Side effects'), L('none', 'none')],
+    ['deletionPerformed', 'deletionPerformed', 'false', L('flagDeletion', 'Deletion performed'), L('no', 'no')],
+    ['cleanupNotOffered', 'cleanupNotOffered', 'true', L('flagCleanup', 'Cleanup offered here'), L('no', 'no')],
+    ['actionsAvailable', 'actionsAvailable', 'false', L('flagActions', 'Actions available'), L('no', 'no')],
+    ['approvalToken', 'approvalToken', 'null', L('flagApprovalToken', 'Approval token'), L('none', 'none')],
+  ];
+  const list = rows.map(([key, code, value, label, meaning]) => `<li class="sa-flag" data-sa-flag="${esc(key)}" data-sa-flag-value="${esc(value)}"><code>${esc(code)}</code>: <strong>${esc(value)}</strong> <span class="muted small">— ${esc(label)}: ${esc(meaning)}</span></li>`).join('');
+  return `<section class="sa-block" data-sa-safety="1" aria-label="${esc(L('safetyTitle', 'Safety contract'))}">
+      <h5 class="v7-subhead">${esc(L('safetyTitle', 'Safety contract'))}</h5>
+      <ul class="sa-flag-list">${list}</ul>
+      <p class="small" data-sa-safety-copy="1">${esc(L('safetyCopy', 'Read-only status and dry-run preview only. Nothing is deleted, cleaned up, applied or approved here. Cleanup is a separate owner-approved operation and is not offered or linked on this card.'))}</p>
+    </section>`;
+}
+
+function saSnapshotHtml(view, L) {
+  const s = view.snapshot;
+  const usedRatio = saPct(s.usedRatio);
+  const freeRatio = saPct(s.freeRatio);
+  return `<section class="sa-block" data-sa-snapshot="1" aria-label="${esc(L('snapshotTitle', 'Volume snapshot'))}">
+      <h5 class="v7-subhead">${esc(L('snapshotTitle', 'Volume snapshot'))}</h5>
+      <dl class="sa-dl">
+        <div><dt>${esc(L('total', 'Total'))}</dt><dd data-sa-snapshot-total="${esc(String(s.totalBytes))}">${saBytesOr(s.totalBytes, L)}</dd></div>
+        <div><dt>${esc(L('free', 'Free'))}</dt><dd data-sa-snapshot-free="${esc(String(s.freeBytes))}">${saBytesOr(s.freeBytes, L)}</dd></div>
+        <div><dt>${esc(L('used', 'Used'))}</dt><dd data-sa-snapshot-used="${esc(String(s.usedBytes))}">${saBytesOr(s.usedBytes, L)}</dd></div>
+        <div><dt>${esc(L('usedRatio', 'Used ratio'))}</dt><dd data-sa-used-ratio="${esc(usedRatio === null ? '' : String(s.usedRatio))}">${usedRatio === null ? `<span class="muted">${esc(L('notReported', 'not reported'))}</span>` : `<span dir="ltr">${esc(usedRatio)}</span>`}</dd></div>
+        <div><dt>${esc(L('freeRatio', 'Free ratio'))}</dt><dd>${freeRatio === null ? `<span class="muted">${esc(L('notReported', 'not reported'))}</span>` : `<span dir="ltr">${esc(freeRatio)}</span>`}</dd></div>
+        <div><dt>${esc(L('snapshotSource', 'Snapshot source'))}</dt><dd><code dir="ltr">${esc(saShort(s.source, 80) || L('notReported', 'not reported'))}</code></dd></div>
+        <div><dt>${esc(L('capturedAt', 'Snapshot captured at'))}</dt><dd data-sa-snapshot-captured="1">${saWhenHtml(s.capturedAt, L)}</dd></div>
+        <div class="sa-dl-wide"><dt>${esc(L('snapshotPath', 'Snapshot path'))}</dt><dd data-sa-snapshot-path="1"><code dir="ltr">${esc(saShort(s.path, 400) || L('notReported', 'not reported'))}</code></dd></div>
+      </dl>
+    </section>`;
+}
+
+function saDeviceHtml(view, L) {
+  const d = view.device;
+  const t = saRecord(d.thresholds) ? d.thresholds : {};
+  const thresholdBytes = (key, labelKey, labelEn) => {
+    const value = t[key];
+    let shown;
+    if (value === null || value === undefined) shown = esc(L('notSet', 'not set'));
+    else if (saNum(value) === null) shown = esc(L('notReported', 'not reported'));
+    else shown = `<span dir="ltr">${esc(saFmtBytes(value))}</span>`;
+    return `<div><dt>${esc(L(labelKey, labelEn))}</dt><dd data-sa-threshold="${esc(key)}">${shown}</dd></div>`;
+  };
+  const thresholdRatio = (key, labelKey, labelEn) => {
+    const value = t[key];
+    let shown;
+    if (value === null || value === undefined) shown = esc(L('notSet', 'not set'));
+    else if (saNum(value) === null) shown = esc(L('notReported', 'not reported'));
+    else shown = `<span dir="ltr">${esc(saPct(value))}</span>`;
+    return `<div><dt>${esc(L(labelKey, labelEn))}</dt><dd data-sa-threshold="${esc(key)}">${shown}</dd></div>`;
+  };
+  return `<section class="sa-block" data-sa-device="1" aria-label="${esc(L('deviceTitle', 'Device policy'))}">
+      <h5 class="v7-subhead">${esc(L('deviceTitle', 'Device policy'))}</h5>
+      <dl class="sa-dl">
+        <div><dt>${esc(L('deviceLabel', 'Device'))}</dt><dd data-sa-device-label="1"><span dir="auto">${esc(d.label || L('notReported', 'not reported'))}</span></dd></div>
+        <div><dt>${esc(L('deviceId', 'Device id'))}</dt><dd><code dir="ltr">${esc(saShort(d.id, 160))}</code></dd></div>
+        <div><dt>${esc(L('role', 'Role'))}</dt><dd>${esc(saShort(d.role, 60) || L('notReported', 'not reported'))}</dd></div>
+        <div><dt>${esc(L('budget', 'Device budget'))}</dt><dd data-sa-device-budget="${esc(String(d.budgetBytes))}">${saBytesOr(d.budgetBytes, L)}</dd></div>
+        <div><dt>${esc(L('minFree', 'Minimum free floor'))}</dt><dd data-sa-device-min-free="${esc(String(d.minFreeBytes))}">${saBytesOr(d.minFreeBytes, L)}</dd></div>
+        <div><dt>${esc(L('admissionBlockAtOrAbove', 'Admission blocks at or above'))}</dt><dd>${saLevelBadge(d.admissionBlockAtOrAbove, L)}</dd></div>
+      </dl>
+      <h5 class="v7-subhead">${esc(L('thresholdsTitle', 'Pressure thresholds'))}</h5>
+      <dl class="sa-dl sa-dl-thresholds" data-sa-thresholds="1">
+        ${thresholdBytes('warnFreeBytes', 'warnFreeBytes', 'free bytes — warn')}
+        ${thresholdBytes('criticalFreeBytes', 'criticalFreeBytes', 'free bytes — critical')}
+        ${thresholdBytes('emergencyFreeBytes', 'emergencyFreeBytes', 'free bytes — emergency')}
+        ${thresholdRatio('warnUsedRatio', 'warnUsedRatio', 'used ratio — warn')}
+        ${thresholdRatio('criticalUsedRatio', 'criticalUsedRatio', 'used ratio — critical')}
+        ${thresholdRatio('emergencyUsedRatio', 'emergencyUsedRatio', 'used ratio — emergency')}
+      </dl>
+    </section>`;
+}
+
+function saQuotaTotalsHtml(view, L) {
+  const q = view.quotaTotals;
+  const labelFor = (id) => {
+    for (const c of saArr(view.categories)) if (c.id === id) return c.label || id;
+    return id;
+  };
+  const overCapIds = saArr(q.overCapCategories).filter((id) => typeof id === 'string');
+  const overCapHtml = overCapIds.length
+    ? overCapIds.map((id) => `<span dir="auto">${esc(labelFor(id))}</span> <code dir="ltr">${esc(saShort(id, 80))}</code>`).join(', ')
+    : esc(L('none', 'none'));
+  return `<section class="sa-block" data-sa-quota-totals="1" aria-label="${esc(L('quotaTotalsTitle', 'Quota totals'))}">
+      <h5 class="v7-subhead">${esc(L('quotaTotalsTitle', 'Quota totals'))}</h5>
+      <dl class="sa-kpis">
+        <div class="sa-kpi"><dt>${esc(L('categoriesCount', 'Categories'))}</dt><dd data-sa-qt-categories="${esc(String(q.categories))}">${esc(String(q.categories))}</dd></div>
+        <div class="sa-kpi"><dt>${esc(L('measuredCategories', 'Measured categories'))}</dt><dd data-sa-qt-measured="${esc(String(q.measuredCategories))}">${esc(String(q.measuredCategories))}</dd></div>
+        <div class="sa-kpi"><dt>${esc(L('used', 'Used'))}</dt><dd data-sa-qt-used="${esc(String(q.usedBytes))}">${saBytesOr(q.usedBytes, L)}</dd></div>
+        <div class="sa-kpi"><dt>${esc(L('capTotal', 'Total cap'))}</dt><dd data-sa-qt-cap="${esc(String(q.capBytes))}">${saBytesOr(q.capBytes, L)}</dd></div>
+        <div class="sa-kpi"><dt>${esc(L('reservedTotal', 'Total reserved'))}</dt><dd data-sa-qt-reserved="${esc(String(q.reservedBytes))}">${saBytesOr(q.reservedBytes, L)}</dd></div>
+        <div class="sa-kpi"><dt>${esc(L('overCapTotal', 'Total over cap'))}</dt><dd data-sa-qt-overcap="${esc(String(q.overCapBytes))}">${saBytesOr(q.overCapBytes, L)}</dd></div>
+        <div class="sa-kpi"><dt>${esc(L('reclaimableTotal', 'Total reclaimable'))}</dt><dd data-sa-qt-reclaimable="${esc(String(q.reclaimableBytes))}">${saBytesOr(q.reclaimableBytes, L)}</dd></div>
+      </dl>
+      <div class="small" data-sa-qt-overcap-categories="1"><strong>${esc(L('overCapCategories', 'Over-cap categories'))}:</strong> ${overCapHtml}</div>
+    </section>`;
+}
+
+function saInventoryHtml(view, L) {
+  const inv = view.inventory;
+  const supplied = inv.supplied === true;
+  const measured = saNum(inv.measuredCategories);
+  const count = saNum(inv.categoryCount);
+  const measuredText = measured === null ? esc(L('notReported', 'not reported')) : `${esc(String(measured))}${count === null ? '' : ` / ${esc(String(count))}`}`;
+  return `<section class="sa-block" data-sa-inventory="1" aria-label="${esc(L('inventoryTitle', 'Inventory'))}">
+      <h5 class="v7-subhead">${esc(L('inventoryTitle', 'Inventory'))}</h5>
+      <div class="small" data-sa-inventory-supplied="${supplied ? 'true' : 'false'}"><strong>${esc(supplied ? L('inventorySupplied', 'supplied') : L('inventoryNotSupplied', 'not supplied — category usage is unmeasured and admission fails closed'))}</strong></div>
+      <dl class="sa-dl">
+        <div><dt>${esc(L('inventoryMeasured', 'Measured categories in the inventory'))}</dt><dd data-sa-inventory-measured="1">${measuredText}</dd></div>
+        <div><dt>${esc(L('inventoryCapturedAt', 'Inventory captured at'))}</dt><dd data-sa-inventory-captured="1">${inv.capturedAt ? saWhenHtml(inv.capturedAt, L) : `<span class="muted">${esc(L('notReported', 'not reported'))}</span>`}</dd></div>
+      </dl>
+    </section>`;
+}
+
+function saCategoriesHtml(view, L) {
+  const cats = saArr(view.categories);
+  if (!cats.length) return `<section class="sa-block" data-sa-categories="1"><h5 class="v7-subhead">${esc(L('categoriesTitle', 'Categories'))}</h5><div class="muted small">${esc(L('notReported', 'not reported'))}</div></section>`;
+  const items = cats.map((c) => {
+    const used = c.usedBytes === null
+      ? `<span class="muted" data-sa-cat-used="unmeasured">${esc(L('unmeasured', 'unmeasured'))}</span>`
+      : `<span data-sa-cat-used="${esc(String(c.usedBytes))}" dir="ltr">${esc(saFmtBytes(c.usedBytes))}</span>`;
+    const remaining = c.remainingToCapBytes === undefined ? null : c.remainingToCapBytes;
+    const overBy = c.overCapBytes === undefined ? null : c.overCapBytes;
+    const tags = [];
+    if (c.protected === true) tags.push(`<span class="badge neutral" data-sa-cat-protected="1">${esc(L('protectedTag', 'protected'))}</span>`);
+    tags.push(`<span class="badge neutral">${esc(c.evictable === true ? L('evictableTag', 'evictable') : L('notEvictableTag', 'not evictable'))}</span>`);
+    return `<li class="sa-cat" data-sa-cat="${esc(saShort(c.id, 80))}" data-sa-cat-status="${esc(c.status)}">
+        <div class="sa-cat-head"><strong dir="auto">${esc(c.label || c.id)}</strong> <code dir="ltr">${esc(saShort(c.id, 80))}</code> <span class="badge sa-cat-status sa-cat-status-${esc(c.status)}" data-sa-cat-status-label="1">${esc(saCatStatusText(c.status, L))}</span></div>
+        <dl class="sa-cat-dl">
+          <div><dt>${esc(L('categoryUsed', 'Used'))}</dt><dd data-sa-cat-used-cell="1">${used}</dd></div>
+          <div><dt>${esc(L('categoryCap', 'Cap'))}</dt><dd>${saBytesOr(c.capBytes, L)}</dd></div>
+          <div><dt>${esc(L('categoryReserved', 'Reserved'))}</dt><dd>${saBytesOr(c.reservedBytes, L)}</dd></div>
+          <div><dt>${esc(L('categoryReclaimable', 'Reclaimable'))}</dt><dd>${saBytesOr(c.reclaimableBytes, L)}</dd></div>
+          <div><dt>${esc(L('categoryStatus', 'Status'))}</dt><dd>${esc(saCatStatusText(c.status, L))}</dd></div>
+          <div><dt>${esc(L('categoryBlocksAt', 'Admission blocks at or above'))}</dt><dd>${saLevelBadge(c.admissionBlockAtOrAbove, L)}</dd></div>
+          <div><dt>${esc(L('categoryRemaining', 'Remaining to cap'))}</dt><dd>${saBytesOr(remaining, L)}</dd></div>
+          <div><dt>${esc(L('categoryOverCapBy', 'Over cap by'))}</dt><dd>${saBytesOr(overBy, L)}</dd></div>
+        </dl>
+        <div class="sa-tags">${tags.join(' ')}</div>
+      </li>`;
+  }).join('');
+  return `<section class="sa-block" data-sa-categories="1" aria-label="${esc(L('categoriesTitle', 'Categories'))}">
+      <h5 class="v7-subhead">${esc(L('categoriesTitle', 'Categories'))} (${esc(String(cats.length))})</h5>
+      <ul class="sa-cats">${items}</ul>
+    </section>`;
+}
+
+function saPreviewErrorHtml(error, L) {
+  const e = saRecord(error) ? error : {};
+  const status = Number(e.status) || 0;
+  const code = saShort(saStr(e.code) || 'ui/error', 120);
+  let text;
+  if (code === 'ui/unexpected-shape') text = L('invalidPreviewShape', 'The dry-run preview response did not match shall.storageAdmission.v1; no result is shown.');
+  else if (status === 400) text = L('errorPreview400', 'The dry-run query was rejected (HTTP 400). Check the category and byte count.');
+  else if (status === 401) text = L('error401', 'Sign in as the instance owner to read storage admission. Other V7 Controls sections are unaffected.');
+  else if (status === 403) text = L('error403', 'Storage admission is owner-only; this account is not authorized. Other V7 Controls sections are unaffected.');
+  else if (status === 404) text = L('errorPreview404', 'The storage-admission preview is unavailable on this runtime (HTTP 404).');
+  else if (status === 503) text = L('errorPreview503', 'The storage-admission source is unavailable (HTTP 503); no new result is shown.');
+  else if (status === 500) text = L('errorPreview500', 'Storage admission is unavailable (HTTP 500); no new result is shown.');
+  else text = L('errorPreviewDefault', 'Could not read the dry-run result. Use the Check button to retry; no new result is shown.');
+  return `<div class="v7-alert sa-error sa-preview-error" role="alert" data-sa-preview-error="1" data-sa-preview-error-status="${esc(String(status))}" data-sa-preview-error-code="${esc(code)}"><strong>${esc(L('errorPreviewPrefix', 'Could not read the dry-run result.'))}</strong> ${esc(text)} <span class="muted small" dir="ltr">HTTP ${esc(String(status))}${code ? ` · ${esc(code)}` : ''}</span></div>`;
+}
+
+function saPreviewHtml(admission, view, L) {
+  const allowed = admission.allowed === true;
+  const blocked = admission.blocked === true;
+  const requested = saNum(admission.requestedBytes);
+  const catLabel = (() => {
+    for (const c of saArr(view.categories)) if (c.id === admission.category) return c.label || c.id;
+    return admission.category;
+  })();
+  const measured = admission.categoryUsageMeasured === true;
+  const reasons = saArr(admission.reasons).filter((reason) => typeof reason === 'string');
+  const reasonHtml = reasons.length
+    ? `<ul class="sa-reason-list" data-sa-preview-reasons="1">${reasons.map((reason) => `<li data-sa-reason="${esc(saShort(reason, 80))}"><span dir="auto">${esc(saReasonText(reason, L))}</span> <code dir="ltr">${esc(saShort(reason, 80))}</code></li>`).join('')}</ul>`
+    : `<div class="muted small" data-sa-preview-reasons="1">${esc(allowed ? L('noReasons', 'No blocking reason was reported.') : L('blockedNoReasons', 'Blocked was reported without a reason.'))}</div>`;
+  const headroom = saRecord(admission.headroom) ? admission.headroom : {};
+  const yesNo = (value) => value === true ? L('yes', 'yes') : value === false ? L('no', 'no') : L('notReported', 'not reported');
+  const unmeasuredNote = measured ? '' : `<p class="small" data-sa-preview-unmeasured-note="1">${esc(L('usageUnmeasuredNote', 'Category usage is unmeasured, so admission fails closed. No projected category usage or category-cap headroom is reported.'))}</p>`;
+  return `<section class="sa-preview sa-verdict-${allowed ? 'allowed' : 'blocked'}" data-sa-preview="1" data-sa-verdict="${allowed ? 'allowed' : 'blocked'}" role="status" aria-label="${esc(L('previewTitle', 'Dry-run result'))}">
+      <div class="sa-verdict-row"><strong data-sa-verdict-label="1">${esc(allowed ? L('verdictAllowed', 'Allowed — dry-run only') : L('verdictBlocked', 'Blocked — dry-run only'))}</strong> <span class="badge neutral">${esc(L('dryRunBadge', 'Dry-run only'))}</span></div>
+      <p class="small" data-sa-preview-request="1">${esc(L('previewRequestPrefix', 'Dry-run request'))}: <strong dir="auto">${esc(catLabel)}</strong> <code dir="ltr">${esc(saShort(admission.category, 80))}</code> + <span dir="ltr" data-sa-preview-requested="${esc(requested === null ? '' : String(requested))}">${esc(requested === null ? '' : saFmtBytes(requested))}</span></p>
+      <dl class="sa-kpis">
+        <div class="sa-kpi"><dt>${esc(L('allowedLabel', 'Allowed'))}</dt><dd data-sa-allowed="${allowed}">${esc(yesNo(admission.allowed))}</dd></div>
+        <div class="sa-kpi"><dt>${esc(L('blockedLabel', 'Blocked'))}</dt><dd data-sa-blocked="${blocked}">${esc(yesNo(admission.blocked))}</dd></div>
+        <div class="sa-kpi"><dt>${esc(L('appliedLabel', 'Applied'))}</dt><dd data-sa-applied="${admission.applied === true}">${esc(yesNo(admission.applied))}</dd></div>
+        <div class="sa-kpi"><dt>${esc(L('categoryUsageMeasured', 'Category usage measured'))}</dt><dd data-sa-category-usage-measured="${measured}">${esc(yesNo(admission.categoryUsageMeasured))}</dd></div>
+        <div class="sa-kpi"><dt>${esc(L('categoryUsedLabel', 'Category used'))}</dt><dd data-sa-preview-category-used="${admission.categoryUsedBytes === null ? '' : esc(String(admission.categoryUsedBytes))}">${admission.categoryUsedBytes === null ? `<span class="muted">${esc(L('unmeasured', 'unmeasured'))}</span>` : saBytesOr(admission.categoryUsedBytes, L)}</dd></div>
+        <div class="sa-kpi"><dt>${esc(L('projectedCategory', 'Projected category usage'))}</dt><dd>${admission.projectedCategoryBytes === null ? `<span class="muted">${esc(L('notReported', 'not reported'))}</span>` : saBytesOr(admission.projectedCategoryBytes, L)}</dd></div>
+        <div class="sa-kpi"><dt>${esc(L('projectedFree', 'Projected free bytes'))}</dt><dd>${saBytesOr(admission.projectedFreeBytes, L)}</dd></div>
+        <div class="sa-kpi"><dt>${esc(L('projectedDeviceUsed', 'Projected device used bytes'))}</dt><dd>${saBytesOr(admission.projectedDeviceUsedBytes, L)}</dd></div>
+        <div class="sa-kpi"><dt>${esc(L('minFreeFloor', 'Minimum free floor'))}</dt><dd>${saBytesOr(admission.minFreeBytes, L)}</dd></div>
+        <div class="sa-kpi"><dt>${esc(L('categoryCap', 'Category cap'))}</dt><dd>${saBytesOr(admission.capBytes, L)}</dd></div>
+        <div class="sa-kpi"><dt>${esc(L('blocksAt', 'Blocks at or above'))}</dt><dd>${saLevelBadge(admission.admissionBlockAtOrAbove, L)}</dd></div>
+        <div class="sa-kpi"><dt>${esc(L('pressureLabel', 'Pressure'))}</dt><dd>${saLevelBadge(admission.pressure, L)}</dd></div>
+      </dl>
+      <div data-sa-preview-reason-block="1"><strong>${esc(L('reasons', 'Reasons'))}</strong>${reasonHtml}</div>
+      ${unmeasuredNote}
+      <div><strong>${esc(L('headroomTitle', 'Headroom (signed byte deltas)'))}</strong></div>
+      <dl class="sa-dl" data-sa-headroom="1">
+        <div><dt>${esc(L('freeAfterRequest', 'Free bytes after request'))}</dt><dd data-sa-headroom-field="freeBytesAfterRequest">${saBytesOr(headroom.freeBytesAfterRequest, L)}</dd></div>
+        <div><dt>${esc(L('minFreeFloor', 'Minimum free floor'))}</dt><dd data-sa-headroom-field="minFreeFloorBytes">${saBytesOr(headroom.minFreeFloorBytes, L)}</dd></div>
+        <div><dt>${esc(L('freeAboveMin', 'Free bytes above the floor'))}</dt><dd data-sa-headroom-field="freeBytesAboveMinFreeFloor">${saSignedBytesOr(headroom.freeBytesAboveMinFreeFloor, L)}</dd></div>
+        <div><dt>${esc(L('categoryCapHeadroom', 'Category cap headroom'))}</dt><dd data-sa-headroom-field="categoryCapHeadroomBytes">${headroom.categoryCapHeadroomBytes === null ? `<span class="muted">${esc(L('notReported', 'not reported'))}</span>` : saSignedBytesOr(headroom.categoryCapHeadroomBytes, L)}</dd></div>
+        <div><dt>${esc(L('deviceBudgetHeadroom', 'Device budget headroom'))}</dt><dd data-sa-headroom-field="deviceBudgetHeadroomBytes">${saSignedBytesOr(headroom.deviceBudgetHeadroomBytes, L)}</dd></div>
+      </dl>
+      <p class="muted small">${esc(L('headroomSignedNote', 'Negative headroom means the requirement is exceeded.'))}</p>
+    </section>`;
+}
+
+function saDryRunHtml(view, opts, L) {
+  const cats = saArr(view.categories);
+  const draftCategory = typeof opts.draftCategory === 'string' && cats.some((c) => c.id === opts.draftCategory)
+    ? opts.draftCategory : (cats.length ? cats[0].id : '');
+  const draftBytes = typeof opts.draftBytes === 'string' ? opts.draftBytes : '';
+  const previewLoading = opts.previewLoading === true;
+  const disabled = cats.length === 0;
+  const options = cats.map((c) => `<option value="${esc(c.id)}"${c.id === draftCategory ? ' selected' : ''} dir="auto">${esc(c.label || c.id)} (${esc(c.id)})</option>`).join('');
+  const formErrorText = opts.formError === 'formErrorEmpty' ? L('formErrorEmpty', 'Enter a number of bytes before checking admission. No request was sent.')
+    : opts.formError === 'formErrorInvalid' ? L('formErrorInvalid', 'Bytes must be a non-negative whole number without signs, decimals or leading zeros (for example 1048576). No request was sent.')
+      : opts.formError === 'formErrorTooBig' ? L('formErrorTooBig', 'Bytes must not exceed 9007199254740991 (maximum safe integer). No request was sent.')
+        : opts.formError === 'formErrorCategory' ? L('formErrorCategory', 'Choose a category from the returned policy categories. No request was sent.') : '';
+  const formError = formErrorText
+    ? `<div class="v7-alert sa-form-error" role="alert" data-sa-form-error="${esc(opts.formError)}">${esc(formErrorText)}</div>`
+    : '';
+  let previewHtml = '';
+  if (previewLoading) previewHtml = `<div class="muted small" role="status" data-sa-preview-loading="1">${esc(L('checking', 'Checking admission…'))}</div>`;
+  else if (opts.previewError) previewHtml = saPreviewErrorHtml(opts.previewError, L);
+  else if (opts.preview) previewHtml = saPreviewHtml(opts.preview, view, L);
+  return `<section class="sa-dry" data-sa-dry="1" aria-label="${esc(L('dryRunTitle', 'Dry-run admission check'))}">
+      <h5 class="v7-subhead">${esc(L('dryRunTitle', 'Dry-run admission check'))}</h5>
+      <p class="muted small" data-sa-dry-copy="1">${esc(L('dryRunCopy', 'Optional preview. Choose a category and enter a non-negative whole number of bytes, then choose Check admission (dry-run). Nothing is reserved, written or applied; the check only evaluates the policy.'))}</p>
+      ${disabled ? `<div class="muted small" data-sa-no-categories="1">${esc(L('noCategories', 'No categories were returned by the policy, so the dry-run check is unavailable.'))}</div>` : ''}
+      <form class="sa-form" id="v3-storage-admission-form" data-sa-form="1" novalidate>
+        <label class="sa-field" for="sa-category"><span>${esc(L('categoryLabel', 'Category'))}</span>
+          <select id="sa-category" class="select" data-sa-field="category"${disabled ? ' disabled' : ''}>${options}</select>
+        </label>
+        <label class="sa-field" for="sa-bytes"><span>${esc(L('bytesLabel', 'Bytes to add'))}</span>
+          <input id="sa-bytes" class="input" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" pattern="[0-9]*" value="${esc(draftBytes)}" data-sa-field="bytes" aria-describedby="sa-bytes-hint sa-form-error-slot"${disabled ? ' disabled' : ''} />
+        </label>
+        <div class="sa-form-actions">
+          <button type="button" class="btn small" id="sa-check" data-sa-check="1" aria-label="${esc(L('check', 'Check admission (dry-run)'))}" aria-disabled="${previewLoading || disabled ? 'true' : 'false'}"${disabled ? ' disabled' : ''}>${esc(previewLoading ? L('checking', 'Checking admission…') : L('check', 'Check admission (dry-run)'))}</button>
+          <span class="muted small" id="sa-bytes-hint" data-sa-bytes-hint="1">${esc(L('bytesHint', 'Non-negative whole number, up to 9007199254740991 (maximum safe integer).'))}</span>
+        </div>
+        <div id="sa-form-error-slot" class="sa-form-error-slot">${formError}</div>
+      </form>
+      <div class="sa-preview-slot" data-sa-preview-slot="1">${previewHtml}</div>
+    </section>`;
+}
+
+function saNotesHtml(view, L) {
+  const limitations = saArr(view.limitations).filter((s) => typeof s === 'string' && s.length > 0);
+  const notes = saArr(view.notes).filter((s) => typeof s === 'string' && s.length > 0);
+  const li = (s) => `<li dir="auto">${esc(s)}</li>`;
+  const limHtml = limitations.length
+    ? `<div class="small"><strong>${esc(L('limitationsTitle', 'Limitations'))} (${esc(String(limitations.length))})</strong></div><ul class="sa-note-list" data-sa-limitations-list="1">${limitations.map(li).join('')}</ul>`
+    : '';
+  const noteHtml = notes.length
+    ? `<div class="small"><strong>${esc(L('notesTitle', 'Notes'))} (${esc(String(notes.length))})</strong></div><ul class="sa-note-list" data-sa-notes-list="1">${notes.map(li).join('')}</ul>`
+    : '';
+  if (!limHtml && !noteHtml) return '';
+  return `<section class="sa-block" data-sa-notes="1" aria-label="${esc(L('notesTitle', 'Notes'))}">${limHtml}${noteHtml}</section>`;
+}
+
+function storageAdmissionViewHtml(view, opts = {}) {
+  const locale = opts.locale === 'ar' ? 'ar' : 'en';
+  const L = (key, en) => saText(locale, key, en);
+  const rtl = locale === 'ar' ? ' lang="ar" dir="rtl"' : '';
+  // Fail closed for any partial/malformed view passed straight to the
+  // renderer: never dereference an unchecked response and crash.
+  const v = saRecord(view) && storageAdmissionEnvelopeView(view) ? view : null;
+  if (!v) {
+    return `<div class="v7-alert sa-error" role="alert" data-sa-unavailable="1"${rtl}><strong>${esc(L('unavailable', 'Storage admission is unavailable.'))}</strong> ${esc(L('invalidShape', 'The storage admission response did not match the read-only shall.storageAdmission.v1 contract; this section is unavailable.'))}</div>`;
+  }
+  const parts = [
+    saPressureHtml(v, L),
+    saSafetyHtml(v, L),
+    saSnapshotHtml(v, L),
+    saDeviceHtml(v, L),
+    saQuotaTotalsHtml(v, L),
+    saInventoryHtml(v, L),
+    saCategoriesHtml(v, L),
+    saDryRunHtml(v, {
+      locale,
+      draftCategory: opts.draftCategory,
+      draftBytes: opts.draftBytes,
+      formError: opts.formError,
+      previewLoading: opts.previewLoading === true,
+      previewError: opts.previewError || null,
+      preview: opts.preview || null,
+    }, L),
+    saNotesHtml(v, L),
+  ];
+  return `<div class="sa-view" data-sa="view" data-sa-pressure="${esc(v.pressure.level)}"${rtl}>${parts.join('')}</div>`;
+}
+
+function storageAdmissionBlockedHtml(reason, L) {
+  const text = reason === 'non_owner' ? L('blockedNonOwner', 'This account is signed in but is not the instance owner. No storage-admission request was sent.')
+    : reason === 'checking' ? L('blockedChecking', 'The owner session has not been verified yet. No request was sent.')
+      : reason === 'locked' ? L('blockedLocked', 'This session is locked. Unlock it to read storage admission; no request was sent.')
+        : L('blockedSignedOut', 'Storage admission needs an owner session. This session is signed out, so no request was sent.');
+  return `<div class="v7-alert sa-blocked" role="alert" data-sa-blocked="${esc(reason)}"><strong>${esc(L('ownerOnly', 'Owner-only.'))}</strong> ${esc(text)}</div>`;
+}
+
+function storageAdmissionErrorHtml(error, L) {
+  const e = saRecord(error) ? error : {};
+  const status = Number(e.status) || 0;
+  const code = saShort(saStr(e.code) || 'ui/error', 120);
+  let text;
+  if (code === 'ui/unexpected-shape') text = L('invalidShape', 'The storage admission response did not match the read-only shall.storageAdmission.v1 contract; this section is unavailable.');
+  else if (status === 400) text = L('error400', 'The storage-admission query was rejected (HTTP 400). No numbers are shown.');
+  else if (status === 401) text = L('error401', 'Sign in as the instance owner to read storage admission. Other V7 Controls sections are unaffected.');
+  else if (status === 403) text = L('error403', 'Storage admission is owner-only; this account is not authorized. Other V7 Controls sections are unaffected.');
+  else if (status === 404) text = L('error404', 'Storage admission is unavailable on this runtime (HTTP 404). Other V7 Controls sections are unaffected.');
+  else if (status === 503) {
+    if (code === 'storage_admission/config_unavailable') text = L('error503Config', 'Storage-admission configuration is unavailable (HTTP 503): no valid storage policy was found. No numbers are shown; use Refresh to retry.');
+    else if (code === 'storage_admission/snapshot_unavailable') text = L('error503Snapshot', 'The storage snapshot is unavailable (HTTP 503). No numbers are shown; use Refresh to retry.');
+    else text = L('error503', 'The storage-admission source is unavailable (HTTP 503). No numbers are shown; use Refresh to retry.');
+  } else if (status === 500) text = L('error500', 'Storage admission is unavailable (HTTP 500).');
+  else text = L('errorDefault', 'Could not read storage admission. Use Refresh to retry; no numbers are shown.');
+  return `<div class="v7-alert sa-error" role="alert" data-sa-error="1" data-sa-error-status="${esc(String(status))}" data-sa-error-code="${esc(code)}"><strong>${esc(L('errorPrefix', 'Could not read storage admission.'))}</strong> ${esc(text)} <span class="muted small" dir="ltr">HTTP ${esc(String(status))}${code ? ` · ${esc(code)}` : ''}</span></div>`;
+}
+
+function storageAdmissionLastReadHtml(L) {
+  const ui = storageAdmissionUi;
+  const at = ui.loadedAt ? saWhenHtml(ui.loadedAt, L) : esc(L('never', 'never'));
+  return `<div class="muted small" data-sa-loaded-at="1">${esc(L('lastRead', 'Last read by this page:'))} ${at}${ui.loading && ui.loaded ? ` · ${esc(L('refreshing', 'Refreshing…'))}` : ''} · ${esc(L('onDemand', 'on-demand reads only (no polling timer)'))}</div>`;
+}
+
+function storageAdmissionBodyHtml(opts = {}) {
+  const locale = opts.locale === 'ar' ? 'ar' : 'en';
+  const L = (key, en) => saText(locale, key, en);
+  const ui = storageAdmissionUi;
+  const lastRead = storageAdmissionLastReadHtml(L);
+  const access = storageAdmissionAccess();
+  if (!access.allowed) return `${lastRead}${storageAdmissionBlockedHtml(access.reason, L)}`;
+  if (ui.error) return `${lastRead}${storageAdmissionErrorHtml(ui.error, L)}`;
+  if (ui.view) {
+    const html = storageAdmissionViewHtml(ui.view, {
+      locale,
+      draftCategory: ui.draftCategory,
+      draftBytes: ui.draftBytes,
+      formError: ui.formError,
+      previewLoading: ui.previewLoading,
+      previewError: ui.previewError,
+      preview: ui.preview,
+    });
+    const updating = ui.loading ? `<div class="muted small" role="status" data-sa-refreshing="1">${esc(L('refreshing', 'Refreshing…'))}</div>` : '';
+    return `${lastRead}${html}${updating}`;
+  }
+  if (ui.loading) return `${lastRead}<div class="muted small" role="status" data-sa-loading="1">${esc(L('loading', 'Loading storage admission from this runtime…'))}</div>`;
+  if (ui.loaded) return `${lastRead}<div class="v7-alert sa-error" role="alert" data-sa-unavailable="1"><strong>${esc(L('unavailable', 'Storage admission is unavailable.'))}</strong> ${esc(L('invalidShape', 'The storage admission response did not match the read-only shall.storageAdmission.v1 contract; this section is unavailable.'))}</div>`;
+  return `${lastRead}<div class="muted small" data-sa-idle="1">${esc(L('idle', 'Not loaded yet. Choose Refresh to read storage admission.'))}</div>`;
+}
+
+// ---- state, owner gate, on-demand loader + explicit dry-run ---------------
+const storageAdmissionUi = {
+  loading: false, loaded: false, loadedAt: null, requestSeq: 0,
+  view: null, error: null, blocked: null,
+  draftCategory: '', draftBytes: '',
+  previewLoading: false, preview: null, previewRequest: null, previewError: null,
+  formError: null,
+};
+
+// Same owner gate as the adjacent V7 Controls owner reads and the W844 budget
+// forecast/Outcome Economics cards: content must be auth-allowed and only the
+// instance owner may read it. Blocked states never send a request.
+function storageAdmissionAccess() {
+  let a = {};
+  try { a = (state && state.auth) || {}; } catch { a = {}; }
+  if (a.locked) return { allowed: false, reason: 'locked' };
+  if (typeof authContentAllowed === 'function' && !authContentAllowed()) {
+    return { allowed: false, reason: a.phase === 'pending' ? 'checking' : 'signed_out' };
+  }
+  if (typeof ownerOnlyUiAllowed === 'function' && !ownerOnlyUiAllowed()) return { allowed: false, reason: 'non_owner' };
+  if (a.phase === 'pending') return { allowed: false, reason: 'checking' };
+  return { allowed: true, reason: 'owner' };
+}
+
+function saEnsureDraftCategory(ui) {
+  const cats = ui && ui.view ? saArr(ui.view.categories) : [];
+  if (!cats.some((c) => c && c.id === ui.draftCategory)) ui.draftCategory = cats.length ? cats[0].id : '';
+  return ui.draftCategory;
+}
+
+function storageAdmissionSectionHtml() {
+  const locale = typeof currentLocale === 'function' ? currentLocale() : 'en';
+  const L = (key, en) => saText(locale, key, en);
+  const ui = storageAdmissionUi;
+  const access = storageAdmissionAccess();
+  const rtl = locale === 'ar' ? ' lang="ar" dir="rtl"' : '';
+  return `<section class="sa" id="v3-storage-admission" data-sa="section" aria-labelledby="v3-storage-admission-title"${rtl}>
+      <div class="row sa-head">
+        <strong id="v3-storage-admission-title">${esc(L('sectionTitle', 'Storage admission'))}</strong>
+        <span class="badge neutral" data-sa-readonly="1">${esc(L('readOnly', 'Read-only'))}</span>
+        <span class="badge neutral" data-sa-dryrun="1">${esc(L('dryRunBadge', 'Dry-run only'))}</span>
+        <span class="growth"></span>
+        <button type="button" class="btn small" id="sa-refresh" data-sa-refresh="1" aria-label="${esc(L('refreshAria', 'Refresh storage admission'))}"${(!access.allowed || ui.loading) ? ' disabled' : ''}>${esc(ui.loading ? L('refreshing', 'Refreshing…') : L('refresh', 'Refresh'))}</button>
+      </div>
+      <p class="muted small" data-sa-scope-copy="1">${esc(L('scopeCopy', 'Read-only storage admission status for this device: a point-in-time snapshot, per-category quotas and an optional dry-run preview. Nothing here deletes, cleans up, approves or changes files. Cleanup is a separate owner-approved operation.'))}</p>
+      <div id="sa-body" class="sa-body" data-sa="body" aria-live="polite" aria-busy="${(ui.loading || ui.previewLoading) ? 'true' : 'false'}">${storageAdmissionBodyHtml({ locale })}</div>
+    </section>`;
+}
+
+function paintStorageAdmission() {
+  if (typeof document === 'undefined' || typeof document.querySelector !== 'function') return;
+  const ui = storageAdmissionUi;
+  const active = typeof document.activeElement !== 'undefined' ? document.activeElement : null;
+  const activeId = active && active.id ? active.id : null;
+  let activeStart = null;
+  let activeEnd = null;
+  try {
+    if (active && typeof active.selectionStart === 'number' && typeof active.selectionEnd === 'number') {
+      activeStart = active.selectionStart; activeEnd = active.selectionEnd;
+    }
+  } catch { activeStart = null; activeEnd = null; }
+  const locale = typeof currentLocale === 'function' ? currentLocale() : 'en';
+  const body = document.querySelector('#sa-body');
+  if (body) {
+    body.innerHTML = storageAdmissionBodyHtml({ locale });
+    if (typeof body.setAttribute === 'function') body.setAttribute('aria-busy', (ui.loading || ui.previewLoading) ? 'true' : 'false');
+  }
+  const button = document.querySelector('#sa-refresh');
+  if (button) {
+    const disabled = ui.loading || !storageAdmissionAccess().allowed;
+    if ('disabled' in button) button.disabled = disabled;
+    // The section header is outside #sa-body, so keep its label in sync with
+    // the loading state after a V7 panel repaint (no stuck "Refreshing…").
+    if ('textContent' in button) button.textContent = ui.loading ? saText(locale, 'refreshing', 'Refreshing…') : saText(locale, 'refresh', 'Refresh');
+    if (typeof button.setAttribute === 'function') button.setAttribute('aria-disabled', disabled ? 'true' : 'false');
+  }
+  if (activeId && typeof document.getElementById === 'function') {
+    let el = null;
+    try { el = document.getElementById(activeId); } catch { el = null; }
+    if (el && typeof el.focus === 'function') {
+      try { el.focus({ preventScroll: true }); } catch { try { el.focus(); } catch { /* best effort */ } }
+      if (activeStart !== null && typeof el.setSelectionRange === 'function') {
+        try { el.setSelectionRange(activeStart, activeEnd); } catch { /* not a text input */ }
+      }
+    }
+  }
+}
+
+function handleStorageAdmissionChange(target) {
+  if (!target || !target.dataset) return false;
+  if (target.dataset.saField === 'category') {
+    storageAdmissionUi.draftCategory = saStr(target.value);
+    return true;
+  }
+  return false;
+}
+
+function handleStorageAdmissionInput(target) {
+  if (!target || !target.dataset) return false;
+  if (target.dataset.saField === 'bytes') {
+    storageAdmissionUi.draftBytes = saStr(target.value);
+    return true;
+  }
+  return false;
+}
+
+async function loadStorageAdmission(options = {}) {
+  const ui = storageAdmissionUi;
+  const access = storageAdmissionAccess();
+  if (!access.allowed) {
+    ui.requestSeq += 1;
+    ui.loading = false; ui.previewLoading = false; ui.blocked = access.reason;
+    ui.view = null; ui.preview = null; ui.previewRequest = null; ui.previewError = null; ui.formError = null; ui.error = null;
+    ui.loaded = true; ui.loadedAt = null;
+    paintStorageAdmission();
+    return false;
+  }
+  if (ui.loading) return false;
+  const seq = ++ui.requestSeq;
+  ui.blocked = null; ui.loading = true; ui.error = null; ui.formError = null;
+  ui.previewLoading = false; ui.previewError = null; ui.preview = null; ui.previewRequest = null;
+  paintStorageAdmission();
+  try {
+    const raw = await api(STORAGE_ADMISSION_PATH, {
+      method: 'GET', cache: 'no-store', credentials: 'same-origin', headers: { accept: 'application/json' },
+    });
+    if (seq !== ui.requestSeq) return false;
+    const view = storageAdmissionEnvelopeView(raw);
+    ui.loading = false; ui.loaded = true; ui.loadedAt = new Date().toISOString();
+    if (!view) {
+      ui.view = null; ui.preview = null; ui.previewRequest = null; ui.previewError = null;
+      ui.error = { kind: 'unavailable', status: 200, code: 'ui/unexpected-shape', message: '' };
+      paintStorageAdmission();
+      return false;
+    }
+    ui.view = view; ui.error = null;
+    ui.preview = null; ui.previewRequest = null; ui.previewError = null; ui.formError = null;
+    saEnsureDraftCategory(ui);
+    paintStorageAdmission();
+    return true;
+  } catch (error) {
+    if (error && error.code === 'auth/epoch-changed') {
+      if (seq === ui.requestSeq) ui.loading = false;
+      return false;
+    }
+    if (seq !== ui.requestSeq) return false;
+    ui.loading = false; ui.loaded = true; ui.loadedAt = new Date().toISOString();
+    ui.view = null; ui.preview = null; ui.previewRequest = null; ui.previewError = null;
+    const data = saRecord(error && error.data) ? error.data : null;
+    ui.error = {
+      kind: 'http', status: Number(error && error.status) || 0,
+      code: (data && typeof data.code === 'string' && data.code) || (error && typeof error.code === 'string' ? error.code : 'ui/error'),
+      message: '',
+    };
+    paintStorageAdmission();
+    return false;
+  }
+}
+
+function refreshStorageAdmission() {
+  return loadStorageAdmission({ reason: 'manual-refresh' });
+}
+
+function saDryRunValidation(ui) {
+  if (!ui || !ui.view) return { ok: false, code: 'formErrorCategory' };
+  const cats = saArr(ui.view.categories);
+  const category = saStr(ui.draftCategory);
+  if (!category || !cats.some((c) => c.id === category)) return { ok: false, code: 'formErrorCategory' };
+  const raw = saStr(ui.draftBytes).trim();
+  if (raw === '') return { ok: false, code: 'formErrorEmpty' };
+  if (raw.length > 32) return { ok: false, code: 'formErrorTooBig' };
+  if (!/^(0|[1-9][0-9]*)$/.test(raw)) return { ok: false, code: 'formErrorInvalid' };
+  const bytes = Number(raw);
+  if (!Number.isSafeInteger(bytes) || bytes > SA_MAX_PREVIEW_BYTES) return { ok: false, code: 'formErrorTooBig' };
+  return { ok: true, category, bytes };
+}
+
+async function checkStorageAdmissionDryRun() {
+  const ui = storageAdmissionUi;
+  const access = storageAdmissionAccess();
+  if (!access.allowed) return false;
+  if (ui.loading || ui.previewLoading) return false;
+  if (!ui.view) return false;
+  const check = saDryRunValidation(ui);
+  if (!check.ok) {
+    ui.formError = check.code;
+    ui.preview = null; ui.previewRequest = null; ui.previewError = null;
+    paintStorageAdmission();
+    return false;
+  }
+  const seq = ++ui.requestSeq;
+  ui.formError = null; ui.previewError = null; ui.previewLoading = true;
+  ui.preview = null; ui.previewRequest = { category: check.category, bytes: check.bytes };
+  paintStorageAdmission();
+  try {
+    const raw = await api(`${STORAGE_ADMISSION_PATH}?category=${encodeURIComponent(check.category)}&bytes=${check.bytes}`, {
+      method: 'GET', cache: 'no-store', credentials: 'same-origin', headers: { accept: 'application/json' },
+    });
+    if (seq !== ui.requestSeq) return false;
+    const view = storageAdmissionEnvelopeView(raw);
+    const admission = view ? saAdmissionRecord(view.admission) : null;
+    if (!view || !admission || admission.category !== check.category || admission.requestedBytes !== check.bytes) {
+      ui.previewLoading = false;
+      ui.previewError = { kind: 'unavailable', status: 200, code: 'ui/unexpected-shape', message: '' };
+      paintStorageAdmission();
+      return false;
+    }
+    ui.view = view; ui.preview = admission;
+    ui.previewRequest = { category: check.category, bytes: check.bytes };
+    ui.previewLoading = false; ui.loaded = true; ui.loadedAt = new Date().toISOString();
+    ui.error = null; ui.formError = null; ui.previewError = null;
+    saEnsureDraftCategory(ui);
+    paintStorageAdmission();
+    return true;
+  } catch (error) {
+    if (error && error.code === 'auth/epoch-changed') {
+      if (seq === ui.requestSeq) ui.previewLoading = false;
+      return false;
+    }
+    if (seq !== ui.requestSeq) return false;
+    ui.previewLoading = false;
+    const data = saRecord(error && error.data) ? error.data : null;
+    ui.previewError = {
+      kind: 'http', status: Number(error && error.status) || 0,
+      code: (data && typeof data.code === 'string' && data.code) || (error && typeof error.code === 'string' ? error.code : 'ui/error'),
+      message: '',
+    };
+    paintStorageAdmission();
+    return false;
+  }
+}
+// W847-STORAGE-ADMISSION-UI-END
+
 function v7HardwareMetricValueHtml(hardware, key) {
   const host = v7IsRecord(hardware.host) ? hardware.host : {};
   const yesNo = (value) => value === true ? 'yes' : value === false ? 'no' : 'not reported';
@@ -21233,7 +22182,10 @@ function settingsV7ControlsBodyHtml() {
   const qualificationSection = v7QualificationSectionHtml();
   const stopControlSection = v7StopSectionHtml();
   const overview = v7SectionShell('status', 'Runtime overview', 'GET /api/v1/v7/status — consolidated wiring counts only; no host probe is run by this route.', v7SectionContentHtml('status', 'runtime overview', v7StatusOverviewHtml));
-  const budget = v7SectionShell('budget', 'Budget & hard limits', 'GET /api/v1/v7/budget — ledger snapshot, limits, warnings and outstanding reservations. POST /api/v1/v7/budget/limits sets a cap for a real scope.', `${v7SectionContentHtml('budget', 'budget ledger', v7BudgetHtml)}${budgetForecastSectionHtml()}`);
+  // W847: keep the W844 ledger+forecast template literal intact (existing
+  // static contract) and append the read-only storage admission card after it.
+  const budgetLedgerForecastHtml = `${v7SectionContentHtml('budget', 'budget ledger', v7BudgetHtml)}${budgetForecastSectionHtml()}`;
+  const budget = v7SectionShell('budget', 'Budget & hard limits', 'GET /api/v1/v7/budget — ledger snapshot, limits, warnings and outstanding reservations. POST /api/v1/v7/budget/limits sets a cap for a real scope.', `${budgetLedgerForecastHtml}${storageAdmissionSectionHtml()}`);
   const hardware = v7SectionShell('hardware', 'Hardware intelligence', 'GET /api/v1/v7/hardware — posted profile, effective cap, real host metrics and throttle explanations. POST /api/v1/v7/hardware/profile changes the profile and re-evaluates immediately.', v7SectionContentHtml('hardware', 'hardware intelligence', v7HardwareHtml));
   const watchdog = v7SectionShell('watchdog', 'Run watchdog', 'GET /api/v1/v7/watchdog?events=50 — tracked runs, retry budget and recent events. This route reports decisions; it is not a kill or reassignment control.', v7SectionContentHtml('watchdog', 'run watchdog', v7WatchdogHtml));
   const enforcement = v7EnforcementHtml();
@@ -35011,6 +35963,8 @@ function handleViewClick(e) {
   }
   if (state.auth.blocked) return;
   if (handleHelpReviewClick(t)) return;
+  if (t.dataset && t.dataset.saRefresh !== undefined) { refreshStorageAdmission().catch(() => {}); return; }
+  if (t.dataset && t.dataset.saCheck !== undefined) { checkStorageAdmissionDryRun().catch(() => {}); return; }
   if (t.dataset && t.dataset.oeTaRefresh !== undefined) { refreshOutcomeTokenAccounting().catch(() => {}); return; }
   if (t.dataset && t.dataset.bfRefresh !== undefined) { refreshBudgetForecast().catch(() => {}); return; }
   if (t.dataset.approvalRefresh !== undefined) { refreshApprovalsFromUi(); return; }
@@ -35547,6 +36501,7 @@ function handleViewClick(e) {
 function handleViewChange(e) {
   const t = e.target;
   if (handleHelpReviewChange(t)) return;
+  if (state.view === 'settings' && handleStorageAdmissionChange(t)) return;
   if (state.view === 'approvals' && handleApprovalsChange(t)) return;
   if (state.view === 'plugins' && handlePluginHealthChange(e)) return;
   if (state.view === 'settings' && handleSettingsV7FieldInput(t)) return;
@@ -36044,6 +36999,7 @@ function bindStatic() {
   });
   viewEl.addEventListener('input', (e) => {
     if (handleHelpReviewInput(e.target)) return;
+    if (state.view === 'settings' && handleStorageAdmissionInput(e.target)) return;
     if (state.view === 'approvals' && handleApprovalsInput(e.target)) return;
     if (state.view === 'settings' && handleSettingsV7FieldInput(e.target)) return;
     if (state.view === 'settings' && handleSettingsV7DataFieldInput(e.target)) return;
@@ -36081,6 +37037,11 @@ function bindStatic() {
     }
   });
   viewEl.addEventListener('submit', (e) => {
+    if (state.view === 'settings' && e.target && e.target.id === 'v3-storage-admission-form') {
+      if (typeof e.preventDefault === 'function') e.preventDefault();
+      checkStorageAdmissionDryRun().catch(() => {});
+      return;
+    }
     if (state.view === 'marketplace' && e.target && e.target.id === 'v3-marketplace-collection-form') {
       if (typeof e.preventDefault === 'function') e.preventDefault();
       const nm = String(e.target.elements?.name?.value || '').trim();
