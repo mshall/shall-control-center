@@ -2083,7 +2083,7 @@ function collectSourceFiles(dir) {
   return out;
 }
 
-test('W650/W652/W678VanthorWave2 static contract + current pin: strict 8-key allowlist, scanner reuse, five-core gate, SELECT-only, no request fields, no producer; v3-client 33954/3343773/0c1c2b89…', () => {
+test('W650/W652/W678VanthorWave2 static contract + current pin: strict 8-key allowlist, scanner reuse, five-core gate, SELECT-only, no request fields, no producer; v3-client 33954/3345176/0c1c2b89…', () => {
   assert.deepEqual([...V7_QUALIFICATION_PERMISSION_REHEARSAL_INPUT_KEYS], [
     'schema', 'version', 'plan', 'observations', 'negativeControls', 'liveTests', 'liveAuthorizations', 'digest',
   ]);
@@ -2175,9 +2175,9 @@ test('W650/W652/W678VanthorWave2 static contract + current pin: strict 8-key all
   const v3Buffer = readFileSync(join(HERE, '../src/v3-client.js'));
   const v3Sha = createHash('sha256').update(v3Buffer).digest('hex');
   const v3 = v3Buffer.toString('utf8');
-  assert.equal(v3Sha, 'f336ee93a2444e6960ff8d3a6cb44b32ac612209f204412ae44113b75cbcfe3b');
-  assert.equal(v3Buffer.length, 3343773);
-  assert.equal((v3.match(/\n/g) ?? []).length, 40767);
+  assert.equal(v3Sha, '9d95591fe8abcbf596a059f33bfd924b18361e7d9ff515356ff545e1884e7c96');
+  assert.equal(v3Buffer.length, 3345176);
+  assert.equal((v3.match(/\n/g) ?? []).length, 40788);
   assert.ok(v3.includes("const V7_QE_WIRED_CORE_IDS = ['evidenceGate', 'ownerReadinessReport', 'verificationDossier', 'permissionRehearsal', 'faultLab'];"));
   assert.ok(v3.includes('permissionRehearsal over the persisted v7.qualification.permissionRehearsal.v1 bundle'));
   assert.ok(v3.includes('faultLab over the persisted v7.qualification.faultLab.v1 bundle'));
@@ -2621,26 +2621,42 @@ test('W650/W652/W678VanthorWave2 static contract + current pin: strict 8-key all
   assert.equal(round248.noUiHookChanges, false);
   assert.equal(round248.h08InventoryUnchanged, true);
   assert.equal(round248.noGoClaimed, true);
-  // Round 251 Vanthor rebrand + Ops Center integration: v3-client moved again;
-  // round248 stays historical and this block is the current pin.
+  // Round 251 Vanthor rebrand + Ops Center integration block is now historical;
+  // round248 remains historical and round251b is the current pin.
   const round251 = pin.pinRefreshW678Round251;
   assert.equal(round251.by, 'w678-current-pins-round-251');
   assert.equal(round251.task, 'CURRENT-PINS-UX');
   assert.equal(round251.baseCommit, '43b5aa44eba049fb375174f38befd2285023698d');
   assert.deepEqual(round251.changedPins, ['v3ClientSha256']);
   assert.equal(round251.v3Client.beforeSha256, round248.v3Client.afterSha256);
-  assert.equal(round251.v3Client.afterSha256, v3Sha);
-  assert.equal(round251.v3Client.afterSha256, pin.pinnedInputs.v3ClientSha256);
   assert.equal(round251.v3Client.afterSha256, 'f336ee93a2444e6960ff8d3a6cb44b32ac612209f204412ae44113b75cbcfe3b');
   assert.equal(round251.v3Client.beforeBytes, round248.v3Client.bytes);
   assert.equal(round251.v3Client.bytes, 3343773);
-  assert.equal(round251.v3Client.bytes, v3Buffer.length);
   assert.equal(round251.v3Client.lines, 40767);
-  assert.equal(round251.v3Client.lines, (v3.match(/\n/g) ?? []).length);
   assert.equal(round251.helpContentEdited, false);
   assert.equal(round251.noUiHookChanges, false);
   assert.equal(round251.h08InventoryUnchanged, true);
   assert.equal(round251.noGoClaimed, true);
+  // Round 251b W886 Ops UI chrome restore/opsCenterReset guard: v3-client moved;
+  // round251 stays historical and this block is the current pin.
+  const round251b = pin.pinRefreshW678Round251b;
+  assert.equal(round251b.by, 'w678-current-pins-round-251b');
+  assert.equal(round251b.task, 'CURRENT-PINS-UX');
+  assert.equal(round251b.baseCommit, 'f5f211f873d06654241312df9db280d2028d1f98');
+  assert.deepEqual(round251b.changedPins, ['v3ClientSha256']);
+  assert.equal(round251b.v3Client.beforeSha256, round251.v3Client.afterSha256);
+  assert.equal(round251b.v3Client.afterSha256, v3Sha);
+  assert.equal(round251b.v3Client.afterSha256, pin.pinnedInputs.v3ClientSha256);
+  assert.equal(round251b.v3Client.afterSha256, '9d95591fe8abcbf596a059f33bfd924b18361e7d9ff515356ff545e1884e7c96');
+  assert.equal(round251b.v3Client.beforeBytes, round251.v3Client.bytes);
+  assert.equal(round251b.v3Client.bytes, 3345176);
+  assert.equal(round251b.v3Client.bytes, v3Buffer.length);
+  assert.equal(round251b.v3Client.lines, 40788);
+  assert.equal(round251b.v3Client.lines, (v3.match(/\n/g) ?? []).length);
+  assert.equal(round251b.helpContentEdited, false);
+  assert.equal(round251b.noUiHookChanges, false);
+  assert.equal(round251b.h08InventoryUnchanged, true);
+  assert.equal(round251b.noGoClaimed, true);
   assert.equal(w678Wave2.v3Client.beforeLines, 33954);
   assert.equal(w678Wave2.v3Client.lines, 33954);
   assert.equal(w678Wave2.v3Client.lines, 33954);

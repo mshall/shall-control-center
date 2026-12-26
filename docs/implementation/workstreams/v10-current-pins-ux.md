@@ -3084,3 +3084,51 @@ edits; the pin sweep fixed the stale line/sha assertions in this set):
   51 fail / 128 skip** (51 = 50 above + stale R01; R01 regenerated once after this candidate).
   Full run rewrites the refreshed v64 updater evidence timestamps; reconciled with `git checkout`.
   No push.
+
+## 70. Round 251b — W887 G1 regression fixes + W886 Ops UI fixes v3-client pin refresh
+
+Fresh worktree `.worktrees/worker-678-r251b-pins`, branch `swarm/current-validation-pins-ux-r251b`,
+head `f5f211f873d06654241312df9db280d2028d1f98` (includes round 251 final 57f80f17).
+Pins:
+- app.js unchanged 14,962 / 932,740 / `7954a9b1…`; v3-style unchanged 2,874 / 237,231 / `73c14644…`;
+  goalPromptWorker 709 / 43,917 / `28d28190…`; Help source 624,421 / `0258c2a9…`; shell unchanged.
+- **v3-client -> 40,788 lines / 3,345,176 bytes / `9d95591fe8abcbf596a059f33bfd924b18361e7d9ff515356ff545e1884e7c96`**
+  (was 40,767 / 3,343,773 / `f336ee93…`; W886 Ops Center chrome restore + `opsCenterReset` guard;
+  W887 only adds tests/fixtures, no production change).
+
+Refresh: v3-client lines/bytes/sha across eight test files (H08 validation, Help triggers,
+help-pwr-v145 AUDIT-01/AUDIT-09, QA-faultlab/QA-permission, v7-help-pwr-v144, w873 worker and
+runtime admission tests). H08 `pinnedInputs.v3ClientSha256` → `9d95591f…` and new
+`pinRefreshW678Round251b` block (round251 kept historical) in H08/triggers/QA-faultlab/
+QA-permission. app unchanged, so app line/bytes pins, R05 (108/105/3), ledger (17/17),
+build-observation, graph, v146 and H08 inventory counts required no evidence edits and pass.
+Guard unchanged: exit 0, 4,329 findings / 4,329 allowlisted / 0 unallowed / 656 entries /
+656 matched / 0 unused/errors, categories historical 398 / migration 95 / compatibility 162 /
+guard-self-test 1; no allowlist edit.
+
+**Test-only slice repair (needed for full green):** W886's new inline guard
+`if (typeof opsCenterReset === 'function') opsCenterReset();` inside `resetWorkspaceMemory`
+made `v64-switch-live-e2e.test.js` find the `'function '` string literal as the next function
+boundary, truncating the reset slice before `state.messages = []`. Changed the boundary to the
+next top-level `\nfunction ` declaration; product code untouched; `v64-switch-live-e2e` now
+2 tests / 1 pass / 1 skip.
+
+### Verification at f5f211f8 + pins
+
+| Check | Result |
+|---|---:|
+| Broad `*validation*.test.js` | 638 tests · 615 pass · 0 fail · 23 skip |
+| `*independent*` + `*audit*` | 433 tests · 427 pass · 0 fail · 6 skip |
+| Help + H08 + H03 | 170 tests · 162 pass · 0 fail · 8 skip |
+| R05 | 108 tests · 105 pass · 0 fail · 3 skip |
+| Ledger | 17 tests · 17 pass |
+| build-observation / graph / help-pwr-v145 | 33 tests · 33 pass |
+| `v64-switch-live-e2e` | 2 tests · 1 pass · 1 skip |
+| `v65-playwright-live` alone | 4 tests · 4 pass |
+| legacy-brand guard | exit 0 · 4,329 findings all allowlisted · 656 entries, 0 unused/errors |
+
+Full local-runtime pre-commit run: 4,615 tests / 4,484 pass / 3 fail / 128 skip. The three were
+(a) the expected stale R01 evidence test, (b) the pre-existing test-slice bug above (fixed),
+and (c) `v65-playwright-live` timing out at 30,000 ms under full-suite load (passes 4/4 alone
+in 1.3 s). Final run after R01 refresh recorded in the handoff; R01 regenerated once from this
+commit. No product source edit; no push.

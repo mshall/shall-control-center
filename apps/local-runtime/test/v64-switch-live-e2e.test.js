@@ -93,7 +93,9 @@ test('V6.4 A07 static: the switch boundary clears account state, bumps the auth 
   // checks: messages, queue, goals, conversations, workspaces, projects,
   // actions/badges and the composer input.
   const resetStart = CLIENT_SOURCE.indexOf('function resetWorkspaceMemory()');
-  const resetEnd = CLIENT_SOURCE.indexOf('function ', resetStart + 20);
+  // W886 added the inline guard `typeof opsCenterReset === 'function'`; only a
+  // top-level declaration (a line starting with `function `) ends this slice.
+  const resetEnd = CLIENT_SOURCE.indexOf('\nfunction ', resetStart + 20);
   const reset = CLIENT_SOURCE.slice(resetStart, resetEnd);
   for (const cleared of ['state.messages = []', 'state.queueItems = []', 'state.goals = []', 'state.conversations = []', 'state.actionCounts = 0', 'state.workspaces = []', 'state.projects = []', 'state.queueCounts = { running: 0, queued: 0, waiting: 0 }']) {
     assert.ok(reset.includes(cleared), `resetWorkspaceMemory must clear ${cleared}`);
