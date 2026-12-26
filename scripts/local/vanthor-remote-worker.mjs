@@ -45,8 +45,10 @@ import {
   heartbeatDue,
   isConnectionExhausted,
   isOnline,
+  normalizeIdentityReconcileReason,
   normalizeWorkloadSpec,
   queueJob,
+  reconcileIdentityMismatch,
   recordJobFailed,
   recordJobInterrupted,
   sanitizeDetail,
@@ -105,6 +107,14 @@ Commands:
   status     [--state-dir <dir>] [--json]
   probe      [--state-dir <dir>] [--probe-timeout-ms N]
   heartbeat  [--state-dir <dir>] [--api-url <url>] [--token-file <0600 file>]
+  reconcile-identity --reason <operator reason> [--state-dir <dir>]
+             (ONLY while connection.state is identity-mismatch: runs the same
+              strict SSH host-key + pinned expectedDevice probe; clears the
+              operator block only when every expected field matches, records
+              the audited reason, and forces a NEW verified heartbeat. A
+              failed probe or persisting mismatch leaves state.json untouched
+              and records identity-reconcile-rejected; exit 3. A missing or
+              too-short --reason is a usage error, exit 2.)
   run        --job-id <id> --idempotency-key <key> --commit <40-hex sha>
              --files a,b,c   OR   --workload-file <json>
              [--timeout-ms N] [--job-max-attempts N] [--evidence-dir <dir>]
@@ -529,10 +539,18 @@ async function ensureOnlineMaintenance(state, store, opts, { forceMaintenance = 
     state = probe.ok
       ? applyProbeResult(state, { at, ok: true, device: probe.device, rng })
       : applyProbeResult(state, { at, ok: false, failure: probe.failure, rng });
-    store.save(state, { event: probe.ok ? 'probe-online' : 'probe-failed', at });
-    log(probe.ok ? 'probe online' : `probe failed: ${state.connection.lastFailure.kind}`);
-    if (!probe.ok) {
-      if (reportOffline && shouldReportNodeOffline(state)) {
+    // A transport-successful SSH probe is NOT an accepted identity. When the
+    // observed device differs from any pinned expectedDevice field,
+    // applyProbeResult leaves connection.state=identity-mismatch; that must
+    // never be followed by a heartbeat POST. A heartbeat may only attest a
+    // reachability AND identity check that actually passed.
+    const accepted = probe.ok && state.connection.state === 'online';
+    store.save(state, { event: accepted ? 'probe-online' : 'probe-failed', at });
+    if (accepted) log('probe online');
+    else if (probe.ok) log(`probe identity rejected: ${state.connection.lastFailure?.detail ?? 'identity mismatch'}`);
+    else log(`probe failed: ${state.connection.lastFailure?.kind ?? 'unknown'}`);
+    if (!accepted) {
+      if (!probe.ok && reportOffline && shouldReportNodeOffline(state)) {
         // Only mark the node offline through the EXISTING heartbeat API, with
         // networkHealth=offline, after consecutive classified failures.
         try {
@@ -921,9 +939,10 @@ async function cmdProbe(opts) {
     state = probe.ok
       ? applyProbeResult(state, { at, ok: true, device: probe.device })
       : applyProbeResult(state, { at, ok: false, failure: probe.failure });
-    store.save(state, { event: probe.ok ? 'probe-online' : 'probe-failed', at });
+    const accepted = probe.ok && state.connection.state === 'online';
+    store.save(state, { event: accepted ? 'probe-online' : 'probe-failed', at });
     printState(state, opts);
-    return probe.ok ? 0 : 3;
+    return accepted ? 0 : 3;
   }, { waitMs: intOpt(opts, 'lockWaitMs', 15000) });
 }
 
@@ -937,14 +956,78 @@ async function cmdHeartbeat(opts) {
     state = probe.ok
       ? applyProbeResult(state, { at, ok: true, device: probe.device })
       : applyProbeResult(state, { at, ok: false, failure: probe.failure });
-    store.save(state, { event: probe.ok ? 'probe-online' : 'probe-failed', at });
-    if (!probe.ok) { printState(state, opts); log(`probe failed: ${state.connection.lastFailure.kind}`); return 3; }
+    const accepted = probe.ok && state.connection.state === 'online';
+    store.save(state, { event: accepted ? 'probe-online' : 'probe-failed', at });
+    if (!accepted) {
+      printState(state, opts);
+      log(probe.ok
+        ? `probe identity rejected: ${state.connection.lastFailure?.detail ?? 'identity mismatch'}`
+        : `probe failed: ${state.connection.lastFailure?.kind ?? 'unknown'}`);
+      return 3;
+    }
     const hb = await heartbeatAttempt(state, opts);
     state = hb.state;
     at = new Date().toISOString();
     store.save(state, { event: hb.verified ? 'heartbeat-verified' : 'heartbeat-failed', at });
     printState(state, opts);
     return hb.verified ? 0 : 3;
+  }, { waitMs: intOpt(opts, 'lockWaitMs', 15000) });
+}
+
+/**
+ * Explicit operator reconciliation for an identity-mismatch block.
+ *
+ * The operator can only supply the audit reason. The observation comes from
+ * the same strict SSH probe (BatchMode, StrictHostKeyChecking=yes, no agent
+ * forwarding, pinned remote node binary) and is checked by the same pinned
+ * expectedDevice comparison as every other probe. The block is cleared ONLY
+ * when every expected field matches; a host-key/auth/network failure or a
+ * persisting identity mismatch leaves state.json byte-identical (journal-only
+ * audit line) and exits 3. Heartbeat is marked stale; the normal daemon
+ * maintenance path then has to pass its own fresh probe + verified heartbeat.
+ */
+async function cmdReconcileIdentity(opts) {
+  const store = storeOf(opts);
+  let reason;
+  try {
+    reason = normalizeIdentityReconcileReason(need(opts.reason, '--reason'));
+  } catch (error) {
+    if (error instanceof RemoteWorkerStateError) throw new UsageError(error.message);
+    throw error;
+  }
+  return withControllerLock(store, async () => {
+    const state = requireState(store);
+    if (state.connection.state !== 'identity-mismatch') {
+      throw new RemoteWorkerStateError('invalid-transition', `reconcile-identity refused: connection.state is ${state.connection.state}, not identity-mismatch`);
+    }
+    const probe = await probeRemote(state, opts);
+    const at = new Date().toISOString();
+    if (!probe.ok) {
+      const detail = `reconcile-identity rejected: probe failed (${probe.failure.kind}): ${probe.failure.detail ?? ''}; operator reason: ${reason}`;
+      store.appendJournal(state, { event: 'identity-reconcile-rejected', at, detail });
+      log(`identity reconciliation rejected: probe failed (${probe.failure.kind}); operator block retained; state unchanged`);
+      printState(state, opts);
+      return 3;
+    }
+    let outcome;
+    try {
+      outcome = reconcileIdentityMismatch(state, { at, reason, device: probe.device });
+    } catch (error) {
+      if (error instanceof RemoteWorkerStateError && error.code === 'invalid-input') throw new UsageError(error.message);
+      throw error;
+    }
+    if (!outcome.ok) {
+      const detail = `reconcile-identity rejected: identity mismatch persists: ${outcome.mismatches.join('; ')}; operator reason: ${reason}`;
+      store.appendJournal(state, { event: 'identity-reconcile-rejected', at, detail });
+      log(`identity reconciliation rejected: ${outcome.mismatches.join('; ')}; operator block retained; state unchanged`);
+      printState(state, opts);
+      return 3;
+    }
+    const auditDetail = `operator reason: ${outcome.reason}; observed hostname ${probe.device.hostname} arch ${probe.device.arch} osVersion ${probe.device.osVersion ?? 'null'} nodeVersion ${probe.device.nodeVersion}; previous failure: ${state.connection.lastFailure?.kind ?? 'none'} at ${state.connection.lastFailure?.at ?? 'unknown'}`;
+    store.save(outcome.state, { event: 'identity-reconciled', at, detail: auditDetail });
+    log(`identity reconciled: identity-mismatch -> online (observed hostname ${probe.device.hostname}); heartbeat marked stale pending normal verified refresh`);
+    printState(outcome.state, opts);
+    return 0;
   }, { waitMs: intOpt(opts, 'lockWaitMs', 15000) });
 }
 
@@ -1252,6 +1335,7 @@ async function main(argv) {
       case 'status': return cmdStatus(opts);
       case 'probe': return await cmdProbe(opts);
       case 'heartbeat': return await cmdHeartbeat(opts);
+      case 'reconcile-identity': return await cmdReconcileIdentity(opts);
       case 'run': return await cmdRun(opts);
       case 'resume': return await cmdResume(opts);
       case 'daemon': return await cmdDaemon(opts);

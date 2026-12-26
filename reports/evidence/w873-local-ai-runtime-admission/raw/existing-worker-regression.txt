@@ -1,0 +1,48 @@
+✔ clean fixture passes in tree and allowed-history modes (430.336375ms)
+✔ dirty fixture detects categories, redacts values, skips binaries and gates on findings (417.637875ms)
+✔ explicit synthetic fixture allowlist suppresses only the named rule and glob (363.004667ms)
+✔ history scan finds removed values and commit-message/author findings without printing them (652.342917ms)
+✔ usage errors exit 2 without echoing option values (49.442ms)
+✔ SW-608 O1: abandonPromptRecovery requires matching attempt+owner and optional checkpoint/epoch fence — stale or partial guards never close a live checkpoint (7.884875ms)
+✔ SW-608 O1 worker: a later admission-blocked attempt cannot close a live attempt checkpoint; matching own checkpoint still abandons (10.425333ms)
+✔ SW-608 O2: worker Goal gate persists dispatch_blocked event and a replayable receipt exactly once; replay adds nothing, new attempt after resume claims normally (94.373708ms)
+✔ SW-608 O2 atomicity: a failed receipt insert still rolls back the blocked audit event; the recovered attempt records it exactly once (83.821291ms)
+✔ V7.1 P0-02 extraction: goalPromptWorker module is acyclic, SQL/HTTP-free and bounded (1.835708ms)
+✔ V7.1 P0-02 extraction: app.js composes the worker module, keeps only the thin seam and removes the gate body (6.407334ms)
+✔ V7.1 P0-02/P0-09: claim admission keeps exact queue-blocker hold and returns waiting before any worker side effect (1.072084ms)
+✔ V7.1 P0-02: a missing fresh row falls back to the claimed run and queue blockers return immediately (0.097833ms)
+✔ V7.1 P0-02: lifecycle admission and watchdog gates fail closed, audit the original codes and keep pause/stop untouched (0.204417ms)
+✔ V7.1 P0-02/P0-09: allowed facade claim keeps exact admission order, context injection and outcome settlement (0.411792ms)
+✔ V7.1 P0-02: Goal dispatch round kind follows attempts/scheduled_for and GoalError releases both reservations (0.584042ms)
+✔ V7.1 P0-02: facade spending waiting/deny paths hold durably or block, and pre-dispatch deny releases the claim exactly once (0.422334ms)
+✔ V7.1 P0-02: legacy policy/budget path reserves once, and a pre-dispatch policy deny releases runtime + unified spending (0.59475ms)
+✔ V7.1 P0-02: unified spending and legacy budget denials hold in waiting with their exact audit/error text (0.315583ms)
+✔ V7.1 P0-02/P0-09: a thrown worker finalizes failed with exact aborted/shutdown flags, records lifecycle failure and rethrows (0.459417ms)
+✔ V7.1 P0-02: observer/finalize/lifecycle bookkeeping errors never change a completed outcome (0.260375ms)
+✔ V7.1 P0-01 extraction: exact 22 prompt + 22 Goal route manifest moved out of app.js (2.062667ms)
+✔ V7.1 P0-01 extraction: real app.js line reduction and bounded new modules (2.038708ms)
+✔ V7.1 P0-01/P0-02 extraction: boundaries/imports stay acyclic and HTTP-free where required (1.509667ms)
+✔ V7.1 P0-02 extraction: prompt queue routes are thin transport delegating to operations (1.780375ms)
+✔ V7.1 P0-01 extraction: canonical helpers are defined exactly once and not duplicated (67.077542ms)
+✔ V7.1 P0-01/P0-02 extraction: explicit use-case and adapter contracts expose the expected ports (1.794834ms)
+✔ W794 request identity: server-owned prompt id / work item / device only — prompt priority, role, requested_role, metadata and parent_prompt_id are ignored (0.86925ms)
+✔ W794 worker: 7 internal leases admitted; 8th is deferred retryable with no innerWorker call; a release admits the next; all leases release on completion (20.701875ms)
+✔ W794 worker: an explicitly acquired Lead lease takes the reserved seat (total 8); the next internal worker is denied capacity and admitted after a slot frees (12.760625ms)
+✔ W794 lead-first: a pre-acquired Lead lease still leaves all 7 normal seats for internal workers (total 8) (10.053ms)
+✔ W794 worker: a long-running innerWorker keeps its lease alive via periodic fenced renewal past the TTL, then releases it (564.932542ms)
+✔ W794 worker: an owner revoke stops renewal; the stale holder cannot renew or release and the outcome is not masked (45.021333ms)
+✔ W794 worker: a thrown innerWorker still releases the fenced lease and rethrows; the next attempt is admitted (4.68ms)
+✔ W794 expiry/crash reclaim: after TTL an abandoned lease expires; a retry with a fresh token is admitted and the old token is refused (4.471125ms)
+✔ W794 nested child helper: carries the parent lease id, is counted toward the cap and depth, and is refused at max-depth / capacity (5.718292ms)
+✔ W794 withNestedSwarmChildLease runs with a fenced child lease and releases it on success and throw (5.759708ms)
+✔ W794 gates run before admission: pause/stop blockers, watchdog escalation and a policy claim deny never acquire a lease (2.944542ms)
+✔ W794 a capacity denial releases the existing spending/policy reservation without starting innerWorker (3.725208ms)
+✔ W794 source audit: ONE scheduler seam; every wrapper delegates through goalAwarePromptWorker; sanitize strips tokens (2.423333ms)
+ℹ tests 40
+ℹ suites 0
+ℹ pass 40
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1949.835125

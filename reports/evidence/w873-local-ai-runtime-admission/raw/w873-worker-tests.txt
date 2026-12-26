@@ -1,0 +1,17 @@
+✔ W873 gate: governed requires a server-owned classifier; off is explicit; request ids are attempt-scoped (1.076708ms)
+✔ W873 worker: non-local run and absent gate are untouched; local run holds a fenced lease across innerWorker and completes it (4.644583ms)
+✔ W873 worker: unknown quality (no trusted evidence) blocks before innerWorker, releases the claim reservation and never defers (0.307583ms)
+✔ W873 worker: CI/thermal deferral returns queued with bounded retry, schedules scheduled_for retry, never calls innerWorker; clearing telemetry admits the retry (3.1155ms)
+✔ W873 worker: unqualified w818-style evidence blocks local prompts; trusted qualified evidence on the same coordinator allows (0.543ms)
+✔ W873 worker: failed, cancelled and thrown innerWorker outcomes release the local lease (no leak); next attempt can acquire (1.361417ms)
+✔ W873 worker: swarm admission denied after local lease acquired → local lease released (no leak) and the next scheduler attempt acquires a fresh lease (0.70525ms)
+✔ W873 worker: mode off gate is inert; a classifier error or thrown gate fails closed (blocked, no innerWorker) (0.281917ms)
+✔ W873 worker: local lease renewal piggybacks on the existing global-swarm renewal interval (no new timer) and keeps a long run alive (222.140542ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 274.881

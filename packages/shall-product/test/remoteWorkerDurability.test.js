@@ -256,3 +256,37 @@ test('readJournal surfaces a torn journal while state load stays authoritative',
   assert.equal(last.seq, 2);
   assert.equal(last.event, 'probe-online');
 });
+
+test('journal detail is bounded/redacted and appendJournal alone leaves state.json byte-identical', (t) => {
+  const { store } = tempStore(t);
+  let state = freshState();
+  store.init(state);
+  state = applyProbeResult(state, { at: stamp(1000), ok: true, device: { ...DEVICE, hostname: 'fixture-intel.local' } });
+  assert.equal(state.connection.state, 'identity-mismatch');
+  store.save(state, { event: 'probe-failed', at: stamp(1000) });
+  const before = fs.readFileSync(store.statePath, 'utf8');
+
+  const token = `wt_${'ab'.repeat(24)}`;
+  store.appendJournal(state, {
+    event: 'identity-reconcile-rejected', at: stamp(2000),
+    detail: `reconcile-identity rejected after observing ${token}; operator reason: hostname flap`,
+  });
+  assert.equal(fs.readFileSync(store.statePath, 'utf8'), before, 'a journal-only audit line must not touch the state checkpoint');
+  const rejected = store.readJournal().at(-1);
+  assert.equal(rejected.seq, 3);
+  assert.equal(rejected.event, 'identity-reconcile-rejected');
+  assert.equal(rejected.connection.state, 'identity-mismatch');
+  assert.equal(rejected.connection.lastFailureKind, 'identity-mismatch');
+  assert.ok(!JSON.stringify(rejected).includes(token), 'journal detail is sanitised');
+  assert.match(rejected.detail, /\[REDACTED\]/u);
+
+  store.appendJournal(state, {
+    event: 'identity-reconcile-rejected', at: stamp(3000),
+    detail: 'operator reason: verified hostname back to pinned value; '.repeat(12),
+  });
+  const bounded = store.readJournal().at(-1);
+  assert.equal(bounded.seq, 4);
+  assert.ok(bounded.detail.length <= 300, 'journal detail is bounded');
+  assert.equal(fs.readFileSync(store.statePath, 'utf8'), before, 'appendJournal never touches state.json');
+  assert.throws(() => store.appendJournal(state, { event: 'identity-reconcile-rejected', at: stamp(4000), detail: 42 }), (error) => error.code === 'invalid-input');
+});

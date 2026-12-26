@@ -13,6 +13,7 @@ import {
   RemoteWorkerStateError,
   assertNoSecretMaterial,
   isIsoTimestamp,
+  sanitizeDetail,
   validateRemoteWorkerState,
 } from '../../packages/shall-product/src/remoteWorkerState.js';
 
@@ -111,7 +112,7 @@ export class RemoteWorkerStore {
    * Persist a checkpoint: atomic state.json replace, then one append-only
    * journal line. Validates and secret-scans the whole state first.
    */
-  save(state, { event = 'checkpoint', at = null } = {}) {
+  save(state, { event = 'checkpoint', at = null, detail = null } = {}) {
     validateRemoteWorkerState(state);
     // Fail closed: never clobber an existing state file that does not parse
     // or validate (an operator must inspect/archive it first).
@@ -121,11 +122,18 @@ export class RemoteWorkerStore {
     if (!isIsoTimestamp(entryAt)) throw new RemoteWorkerStateError('invalid-timestamp', 'journal at must be an ISO-8601 UTC timestamp');
     this.ensureDir();
     atomicWriteJson(this.statePath, state, { mode: 0o600 });
-    this.appendJournal(state, { event, at: entryAt });
+    this.appendJournal(state, { event, at: entryAt, detail });
     return state;
   }
 
-  appendJournal(state, { event, at }) {
+  /**
+   * Append one audit line. `detail` is an optional bounded, sanitised note
+   * (for example an explicit operator reason). This method alone never
+   * touches state.json, which lets a rejected operator attempt be audited
+   * while the authoritative checkpoint stays byte-identical.
+   */
+  appendJournal(state, { event, at, detail = null }) {
+    if (detail != null && typeof detail !== 'string') throw new RemoteWorkerStateError('invalid-input', 'journal detail must be text');
     const job = state.activeJobId ? state.jobs.find((candidate) => candidate.id === state.activeJobId) : null;
     const entry = {
       schema: REMOTE_WORKER_JOURNAL_SCHEMA,
@@ -152,6 +160,7 @@ export class RemoteWorkerStore {
       },
       stateSchema: state.schema,
     };
+    if (detail != null) entry.detail = sanitizeDetail(detail, 300);
     assertNoSecretMaterial(entry);
     fs.appendFileSync(this.journalPath, `${JSON.stringify(entry)}\n`, { encoding: 'utf8', mode: 0o600 });
     try { fs.chmodSync(this.journalPath, 0o600); } catch { /* best effort */ }

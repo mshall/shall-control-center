@@ -1,0 +1,153 @@
+{
+  "schema": "w872.localTokenCostRuntime.evidence.v1",
+  "generatedAt": "2026-12-26T11:37:47.596Z",
+  "task": "P0 WAVE A G3 — actual local token/cost capture in authoritative prompt/goal execution",
+  "treeId": "tree-5b69afa374319480",
+  "worker": "w872-local-token-cost-runtime",
+  "branch": "swarm/local-token-cost-runtime-wiring",
+  "worktree": ".worktrees/worker-872-local-token-cost-runtime",
+  "baseHead": "70d31fb43d8909693f831cd2e58f088146cbe538",
+  "auditedCommit": "4ce0e86d50a3b8c3c8ae279295007d140c31c6c3",
+  "scope": "LOCAL-ONLY; temp DB + injected in-process fetch fixtures only; no real Ollama/model call, no network, no spend, no credentials, no Kiorly, no push/PR/fetch/gh, no full L4, no pins/R01 edits",
+  "changedFilesOwned": [
+    "apps/local-runtime/src/app.js",
+    "apps/local-runtime/test/w872-local-token-cost-runtime.test.js",
+    "packages/shall-inference/src/index.js",
+    "packages/shall-inference/src/localUsage.js",
+    "packages/shall-inference/test/localUsage.test.js",
+    "packages/shall-product/src/outcomeEconomics.js",
+    "packages/shall-product/test/outcomeEconomics.test.js",
+    "scripts/audit/w868-runtime-integration-audit.mjs",
+    "scripts/local/w872-local-token-capture-evidence.mjs",
+    "docs/implementation/workstreams/w872-local-token-cost-runtime.md",
+    "reports/evidence/w872-local-token-cost-runtime/"
+  ],
+  "realCallSitesWired": {
+    "conversational": "app.js defaultChatModel -> ollamaChatModelWithUsage (shall-inference, loopback /api/chat stream:false) -> recordLocalModelUsage (chat branch) -> localUsageLedger.capture -> outcomeEconomics.recordUsage",
+    "coding": "app.js local coding modelCall -> ollamaCodingModelWithUsage (shall-inference, loopback /api/chat stream:false) -> recordLocalModelUsage (coding branch, each actual agent turn) -> localUsageLedger.capture -> outcomeEconomics.recordUsage",
+    "unchanged": [
+      "provider CLI / cloud branch",
+      "packages/shall-execute/src/codingAgent.js (incl. standalone ollamaCodingModel export)",
+      "tokenAccountingApi.js",
+      "migrations (none)",
+      "pins/R01"
+    ]
+  },
+  "before": {
+    "auditedCommit": "4ce0e86d50a3b8c3c8ae279295007d140c31c6c3",
+    "runPromptRunUsageCapture": false,
+    "adapters": "defaultChatModel + ollamaCodingModel returned message content only; prompt_eval_count/eval_count discarded",
+    "resourceUsageWriters": "explicit Outcome Economics HTTP routes only (POST usage / POST usage/capture)",
+    "devDbResourceUsageRows": 0,
+    "fixtureRowsBeforeRun": 0
+  },
+  "after": {
+    "tempDbSample": "temp-db-sample.json",
+    "resourceUsageRowCount": 1,
+    "row": {
+      "projectId": "p_bd708374",
+      "promptId": "pr_db78535a",
+      "agent": "local-conversation",
+      "provider": "ollama",
+      "model": "qwen2.5-local:evidence",
+      "tokensInput": 321,
+      "tokensOutput": 87,
+      "costClass": "existing_subscription",
+      "amountUsd": 0,
+      "allocationMethod": "local_ollama_unmetered",
+      "createdBy": "runtime:local-ollama"
+    },
+    "tokenAccounting": {
+      "provenance": {
+        "measured": 1,
+        "estimated": 0,
+        "unavailable": 0
+      },
+      "appRecorded": true,
+      "providerReported": false,
+      "measured": {
+        "inputTokens": 321,
+        "outputTokens": 87,
+        "totalTokens": 408,
+        "cachedInputTokens": null,
+        "cacheWriteInputTokens": null,
+        "reasoningTokens": null
+      }
+    },
+    "tempDbSampleHeadAtCapture": "0aa09e4dc9f872835b11cafb1d868e37d612d482"
+  },
+  "tests": {
+    "shall-inference-unit.txt": {
+      "scope": "packages/shall-inference/test/*.test.js (inference, runtimeManagement, localUsage)",
+      "tests": 43,
+      "pass": 43,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "exit": "0 (observed by runner)"
+    },
+    "shall-product-outcome-token.txt": {
+      "scope": "packages/shall-product/test/outcomeEconomics.test.js + tokenAccounting.test.js",
+      "tests": 27,
+      "pass": 27,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "exit": "0 (observed by runner)"
+    },
+    "w872-runtime-capture.txt": {
+      "scope": "apps/local-runtime/test/w872-local-token-cost-runtime.test.js",
+      "tests": 9,
+      "pass": 9,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "exit": "0 (observed by runner)"
+    },
+    "outcome-token-api-existing.txt": {
+      "scope": "w833/w860/w863 + v5-outcome-economics-api + w834/w865 token UI",
+      "tests": 55,
+      "pass": 55,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "exit": "0 (observed by runner)"
+    },
+    "prompt-model-regression.txt": {
+      "scope": "safety, v5-memory-integration, v6-model-routing, v7-context-prompt, v64-model-release, v7-p001-integration, v7-p005-integration-queue-runtime, v7-p011-egress-runtime, v64-exec-env",
+      "tests": 44,
+      "pass": 44,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "exit": "0 (observed by runner)"
+    },
+    "outcome-actor-wiring.txt": {
+      "scope": "v64-actor-template, w842-budget-forecast-api, w857-new-surfaces-adversarial-audit, v7-orchestration-wiring, v5-swarm-wiring-api, vanthor-tests-compat-policy, goals.test.js, shall-execute safety-units",
+      "tests": 106,
+      "pass": 106,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "exit": "0 (observed by runner)"
+    }
+  },
+  "staticAudit": {
+    "command": "W868_AUDIT_JSON=... node scripts/audit/w868-runtime-integration-audit.mjs",
+    "result": "W868-AUDIT ALL_PASS checks=69 pass=69 fail=0 audited=4ce0e86d50a3 head=0aa09e4dc9f8",
+    "json": "raw/w868-static-checks.json"
+  },
+  "secretScan": "secret scan passed: 4394 tracked text files, 0 findings (current tree only)",
+  "diffCheck": "git diff --check exit 0 (empty raw/diff-check.txt at capture)",
+  "honestyLimits": [
+    "Counts are app-recorded from the local Ollama HTTP response body (measured provenance in tokenAccountingApi); not provider-verified billing records.",
+    "Missing/malformed/incomplete counts record nothing; failures and aborts record nothing; zero counts are accepted only as real provider-reported zeros.",
+    "cost_class existing_subscription + amount_usd 0 documents no metered local per-token price; no invoice/currency/cost estimate is fabricated. Paid-cost analytics exclude this class.",
+    "cached/cache-write/reasoning token counts stay null (not recorded); device/overheadKind remain honest unknown in tokenAccountingApi; tokensPerSuccessfulTask remains insufficient_data.",
+    "No real Ollama/model call was made for this evidence: only injected in-process fetch fixtures and temp/in-memory DBs.",
+    "No budget settlement / spending-authority linking beyond the existing resource_usage ledger; no cost-savings claim."
+  ],
+  "implementationCommit": "0aa09e4dc9f872835b11cafb1d868e37d612d482",
+  "finalHeadAtCapture": "0aa09e4dc9f872835b11cafb1d868e37d612d482",
+  "headAtCapture": "0aa09e4dc9f872835b11cafb1d868e37d612d482"
+}

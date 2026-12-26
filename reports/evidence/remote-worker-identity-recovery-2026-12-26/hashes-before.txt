@@ -1,0 +1,4 @@
+before state.json sha256=fea56be827b2d9a616c8d2a014df51b7d0abd0a00fb02778da0ac43c7f809488
+before journal lines=1879
+before worker.log sha256=cefb31679463edf15f46112c2e70ac3fdd79035648b8750b498888f730ce72a9
+    5553 /Users/shall/Library/Application Support/shall-control-center-dev/remote-workers/logs/worker.log

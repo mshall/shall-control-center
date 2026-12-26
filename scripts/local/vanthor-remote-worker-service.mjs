@@ -6,6 +6,9 @@
 //   status     plist + launchctl state + worker state/heartbeat + halt sentinel
 //   uninstall  bootout the label and remove the plist (state/logs are kept)
 //   resume     clear the corruption halt sentinel and kickstart a loaded job
+//              (never clears auth/host-key/identity operator blocks; an
+//              identity-mismatch is recovered only by the worker's explicit
+//              reconciled probe: vanthor-remote-worker.mjs reconcile-identity)
 //   plist      print the generated LaunchAgent XML (no side effects)
 //
 // Everything is absolute: ProgramArguments[0] is the absolute node binary,
@@ -802,6 +805,10 @@ export function serviceStatus(configInput, deps = {}) {
 /**
  * Clear the corruption halt sentinel after the operator repaired state, then
  * kickstart the loaded job. Validates the state first (corrupt -> throws).
+ * This only clears the corruption halt sentinel. Operator-blocked connection
+ * states (auth-failed / host-key-failed / identity-mismatch) are NOT cleared
+ * here; identity-mismatch requires vanthor-remote-worker.mjs
+ * reconcile-identity --reason (validated strict probe against pinned identity).
  */
 export function resumeService(configInput, deps = {}) {
   const config = configInput?.schema === SERVICE_SCHEMA ? configInput : buildServiceConfig(configInput);
@@ -845,6 +852,8 @@ Commands:
   status      launchctl + plist + worker state/heartbeat + halt marker + logs
   uninstall   bootout the label and remove the plist (state/logs kept)
   resume      clear the corruption halt marker and kickstart the loaded job
+              (never clears auth/host-key/identity operator blocks; for an
+               identity-mismatch use the worker command reconcile-identity --reason)
 
 Defaults:
   label        ${SERVICE_LABEL}

@@ -1,11 +1,19 @@
 # Vanthor remote worker controller (P0 REMOTE-WORKER-RESILIENCE + PERSISTENT-REMOTE-WORKER)
 
-**Status:** BUILT + locally tested (**49 tests**) + real bounded runs on Device B
+**Status:** BUILT + locally tested (**61 tests** in the remote-worker suite) + real bounded runs on Device B
 (2026-12-25, 73/73 tests; the resilience run hit a real reachability interruption
 and recovered through checkpoint reconciliation). A persistent controller daemon
 and a user-level launchd service manager exist and were exercised with a
 temporary test label; **no permanent service is installed**. **Not merged;
 Device B is NOT qualified for sustained unattended operation.**
+
+**2026-12-26 incident update:** a real Device B heartbeat identity-mismatch
+(`Mohameds-MacBook-Pro.local` observed vs pinned `Mohameds-MBP`) stopped the
+daemon at `10:54:36Z`. It was a genuine macOS kernel-hostname flap, not a host
+key change. A false-heartbeat/audit-ordering bug found in the same tick was
+fixed, and the explicit `reconcile-identity` operator path restored
+`online` + fresh heartbeat (`11:33:46Z`, next cycle `11:34:46Z`). Evidence:
+`reports/evidence/remote-worker-identity-recovery-2026-12-26/`. **Not merged.**
 
 This is the reusable controller-side capability that manages a provisioned
 device (Device B, SSH alias `vanthor-intel-worker`) from machine A over SSH
@@ -18,19 +26,20 @@ controller process, one active job, one device, no scheduler.
 
 | File | Role |
 | --- | --- |
-| `packages/shall-product/src/remoteWorkerState.js` | Pure state machine: connection/probe classification, backoff, heartbeat verification/expiry, idempotent job queue, attempt lifecycle and reconciliation. No I/O. |
-| `scripts/local/vanthor-remote-worker-store.mjs` | Durable store: atomic `state.json` (mode 0600) + append-only `journal.ndjson` in a 0700 dir; validates and secret-scans on every load/save; fails closed. |
-| `scripts/local/vanthor-remote-worker.mjs` | Controller CLI/daemon: `init`, `status`, `probe`, `heartbeat`, `run`, `resume`, `daemon [--once] [--ticks N]`. |
+| `packages/shall-product/src/remoteWorkerState.js` | Pure state machine: connection/probe classification, shared pinned expected-device comparison, backoff, heartbeat verification/expiry, explicit `reconcileIdentityMismatch` operator transition with audit, idempotent job queue, attempt lifecycle and reconciliation. No I/O. |
+| `scripts/local/vanthor-remote-worker-store.mjs` | Durable store: atomic `state.json` (mode 0600) + append-only `journal.ndjson` in a 0700 dir; validates and secret-scans on every load/save; fails closed. Journal entries carry an optional bounded/sanitised `detail`; `appendJournal` alone never touches `state.json`. |
+| `scripts/local/vanthor-remote-worker.mjs` | Controller CLI/daemon: `init`, `status`, `probe`, `heartbeat`, `reconcile-identity --reason`, `run`, `resume`, `daemon [--once] [--ticks N]`. |
 | `scripts/local/vanthor-remote-job-runner.mjs` | Standalone remote runner installed on the device at `~/vanthor/worker/vanthor-remote-job-runner.mjs` (sha256-pinned on upload). Executes the fixed workload detached and writes remote evidence. |
 | `scripts/local/vanthor-remote-worker-daemon.mjs` | Pure persistent-daemon policy: tick delay (retry-at / exhausted cooldown / bounded error backoff), operator-blocked classification, halt sentinel (`daemon.halt`) helpers. |
 | `scripts/local/vanthor-remote-worker-log.mjs` | Size-rotating, sanitising log sink (`--log-file`); redacts token-shaped material before it reaches a log. |
 | `scripts/local/vanthor-remote-worker-service.mjs` | User-level launchd service manager: `plist`, `install`, `status`, `uninstall`, `resume`. Portable plist XML + LaunchAgent structure validation; `plutil -lint` additionally when available. No sudo. |
-| `packages/shall-product/test/remoteWorkerState.test.js` | 19 pure tests (classification, backoff, probe/heartbeat, idempotency, reconciliation, secret hygiene). |
-| `packages/shall-product/test/remoteWorkerDurability.test.js` | 8 temp-file tests (store round-trip, reload/resume, corrupt-state fail-closed, append-only journal, secret rejection). |
+| `packages/shall-product/test/remoteWorkerState.test.js` | 22 pure tests (classification, backoff, probe/heartbeat, idempotency, reconciliation, secret hygiene, pinned identity comparison + explicit identity reconcile accept/reject/audit). |
+| `packages/shall-product/test/remoteWorkerDurability.test.js` | 9 temp-file tests (store round-trip, reload/resume, corrupt-state fail-closed, append-only journal, secret rejection, bounded/redacted journal detail + journal-only rejection audit). |
 | `packages/shall-product/test/remoteWorkerRunner.test.js` | 3 local integration tests of the standalone runner (temp source tree: real detached test run, duplicate start adoption, traversal rejection, timeout). |
-| `packages/shall-product/test/remoteWorkerDaemon.test.js` | 23 tests: daemon policy, rotating log, halt sentinel, portable plist XML structure/escaping negative controls, temp-dir install/uninstall, fake-ssh + loopback-API daemon loop (heartbeat-only, TTL, offline recovery, SIGTERM, single instance, corrupt state, operator-blocked, no false online). The real `/usr/bin/plutil` lint/-convert integration test is gated on that macOS binary and skipped where it is absent (Linux/L4). |
+| `packages/shall-product/test/remoteWorkerDaemon.test.js` | 27 tests: daemon policy, rotating log, halt sentinel, portable plist XML structure/escaping negative controls, temp-dir install/uninstall, fake-ssh + loopback-API daemon loop (heartbeat-only, TTL, offline recovery, SIGTERM, single instance, corrupt state, operator-blocked, no false online, wrong-hostname probe never heartbeats, reconcile-identity preconditions/rejections/success). The real `/usr/bin/plutil` lint/-convert integration test is gated on that macOS binary and skipped where it is absent (Linux/L4). |
 | `reports/evidence/remote-worker-resilience-2026-12-25/` | Real-run evidence (state/journal snapshots, remote markers/results, heartbeats, verification). |
 | `reports/evidence/remote-worker-persistent-2026-12-25/` | Persistent-daemon evidence: real heartbeat-only 3-tick run, temp-label launchctl test, generated plist, verification.json, README. |
+| `reports/evidence/remote-worker-identity-recovery-2026-12-26/` | Real identity-mismatch incident + validated operator recovery: before/after worker state, compute projection, journal tails, logs, Device B hostname evidence, sustained second-cycle verification. |
 
 No existing app routes, UI, pins, R01 or `app.js`/`v3-client` files were
 modified. Nothing was pushed, merged or fetched.
@@ -113,19 +122,31 @@ No probe happens before `nextAttemptAt`, so there is no tight loop.
 
 **Identity** is checked on every successful probe against `expectedDevice`
 hostname and arch (and the optionally pinned macOS / Node versions). The
-controller refuses to run on a different machine.
+controller refuses to run on a different machine. An `identity-mismatch`
+block is cleared only by the explicit, validated operator command
+`reconcile-identity --reason ...` documented below; it is never auto-cleared.
 
 ---
 
 ## Heartbeat semantics (no false online)
 
-- Heartbeat is **controller-side**: after a successful SSH probe in the same
-  maintenance step, the controller sends
+- Heartbeat is **controller-side**: after an **accepted** SSH probe
+  (transport success AND every pinned `expectedDevice` field matches) in the
+  same maintenance step, the controller sends
   `POST /api/v1/compute/nodes/<id>/heartbeat {networkHealth:"online"}` with
   the existing `x-compute-worker-token` header (token read from the 0600
   file, only in an in-memory header). It then `GET`s the node view and
   verifies **both** `networkHealth==="online"` and an **advanced
   `lastHeartbeatAt`** different from the previously verified value.
+- **Identity gate (fixed 2026-12-26):** a transport-successful probe whose
+  observed device differs from any pinned field yields
+  `connection.state=identity-mismatch` and MUST NOT be followed by a
+  heartbeat POST/GET. The maintenance loop and one-shot `heartbeat`/`probe`
+  accept only `probe.ok && connection.state==="online"`; a rejected identity
+  is journaled `probe-failed` (lastFailureKind `identity-mismatch`), exits 3
+  and never advances `lastVerifiedAt`/server heartbeat. Before this fix the
+  `10:54:36Z` tick POSTed and verified a fresh heartbeat while the connection
+  was already identity-mismatch and journaled it as `probe-online`.
 - `applyHeartbeatResult` returns `verified:false` for non-200, wrong node id,
   offline health, missing/invalid/unchanged timestamp. A failed attempt
   never sets heartbeat `fresh` and never advances `lastVerifiedAt`.
@@ -259,6 +280,11 @@ node scripts/local/vanthor-remote-worker.mjs status
 node scripts/local/vanthor-remote-worker.mjs probe
 node scripts/local/vanthor-remote-worker.mjs heartbeat
 
+# operator identity reconciliation: ONLY while connection.state is identity-mismatch.
+# Strict SSH host-key + pinned expectedDevice probe; state.json untouched on rejection.
+node scripts/local/vanthor-remote-worker.mjs reconcile-identity \
+  --reason "why the current observed identity is the expected pinned device"
+
 # bounded real job (probe -> heartbeat -> queue -> attempt -> poll/reconcile)
 node scripts/local/vanthor-remote-worker.mjs run \
   --job-id w786-remote-worker-20261225-b \
@@ -327,6 +353,102 @@ delete blindly: copy `state.json` + `journal.ndjson` aside for inspection,
 then either restore a validated backup or remove the corrupt pair and
 `init` again with the same identity. Journal lines are audit only;
 `state.json` is authoritative.
+
+### Identity-mismatch operator recovery (`reconcile-identity`, 2026-12-26 incident)
+
+`auth-failed`, `host-key-failed` and `identity-mismatch` are operator-blocked:
+the daemon exits 3 without probing again and launchd only re-throttles it.
+`service resume` clears only the `daemon.halt` corruption sentinel and
+kickstarts the loaded job; it does **not** clear these connection blocks.
+
+For a verified `identity-mismatch` (for example a macOS hostname flap), the
+explicit operator command is:
+
+```bash
+node scripts/local/vanthor-remote-worker.mjs reconcile-identity \
+  --reason "incident 2026-12-26: live strict probe hostname matches pinned expectedDevice; LocalHostName flap resolved"
+```
+
+Rules (enforced in code; covered by fake-SSH/host-key tests):
+
+- **Precondition only identity-mismatch.** Refuses (exit 6, no SSH, no write)
+  unless persisted `connection.state` is exactly `identity-mismatch`.
+  `auth-failed` / `host-key-failed` can never be cleared by this command.
+- **Operator reason is mandatory** (`--reason`, 8..200 chars, single line,
+  sanitised/redacted) and is stored in state audit + journal.
+- **Same strict probe, no bypass.** Runs the same `probeRemote`: SSH alias
+  only, `BatchMode=yes`, `StrictHostKeyChecking=yes`, `ForwardAgent=no`,
+  `IdentitiesOnly=yes`, password/kbd-interactive disabled, pinned remote node
+  binary, stdin-only fixed probe script. Host-key failures are classified and
+  rejected. The operator cannot supply device facts.
+- **All pinned fields must match.** `deviceIdentityMismatches` is the single
+  comparison shared with `applyProbeResult`: hostname, arch, and pinned
+  osVersion + nodeVersion (the original `expectedDevice` is never edited).
+  Partial matches are rejected.
+- **Failure leaves state untouched.** A failed probe (host-key/auth/network/
+  timeout/remote) or a persisting mismatch appends only
+  `identity-reconcile-rejected` with bounded detail/reason to the journal;
+  `state.json` stays byte-identical, the block stays `identity-mismatch`, no
+  heartbeat API call is made, and exit code is 3. No automatic or timed clear.
+- **Success is audited and still requires a fresh heartbeat.** Only when the
+  fresh observed identity matches every expected field does it transition
+  `identity-mismatch → online` via the normal probe transition (clears
+  `lastFailure`/failure counter, stores observed `device`), attach
+  `connection.lastIdentityReconciliation { action:'reconcile-identity', at,
+  reason, previousState:'identity-mismatch', previousFailure }`, save with
+  journal event `identity-reconciled` + detail, force `heartbeat.state =
+  'stale'`, and exit 0. The daemon's normal next maintenance tick must still
+  do its own strict probe, POST heartbeat with the 0600 token and verify an
+  advanced `lastHeartbeatAt` before heartbeat is fresh / `isOnline`.
+- Exit codes: 0 reconciled; 2 missing/invalid `--reason` usage; 3 rejected
+  (state untouched); 6 wrong precondition/other error.
+
+**Real incident evidence (all UTC, 2026-12-26; files under
+`reports/evidence/remote-worker-identity-recovery-2026-12-26/`):**
+
+| Time | Evidence |
+| --- | --- |
+| `10:53:14.458Z` | probe-online; heartbeat verified `10:53:14.467Z` (last good cycle) |
+| `10:54:22.318Z` | probe-failed `network` (consecutive failure 1) |
+| `10:54:30.932Z` | probe-failed `network` (failure 2); node reported offline via heartbeat API `10:54:30.947Z` |
+| `10:54:36.317Z` | transport-successful probe; observed hostname `Mohameds-MacBook-Pro.local` ≠ pinned `Mohameds-MBP` → `connection.state = identity-mismatch`, `lastFailure.detail = "hostname Mohameds-MacBook-Pro.local != Mohameds-MBP"` |
+| `10:54:36.327Z` | **bug:** same tick still POSTed/verified heartbeat (`lastHeartbeatAt` advanced) and journaled `probe-online` while connection was identity-mismatch; daemon then stopped exit 3 |
+| `10:59:37.235Z` | heartbeat TTL expired → `stale`; every launchd retry logged `connection blocked (identity-mismatch); operator action required`, exit 3, without probing |
+| `11:33:10.985Z` | operator ran `reconcile-identity --reason ...` from this branch: exit 0, observed `Mohameds-MBP` matches all pins, `online`, audit recorded, heartbeat forced `stale` |
+| `11:33:46.032Z` | normal LaunchAgent daemon probe-online; `11:33:46.106Z` heartbeat verified (`10:54:36.327Z → 11:33:46.106Z`); exit 0 |
+| `11:34:46.434Z` | next normal cycle advanced `lastHeartbeatAt` again; compute projection `networkHealth=online`, `heartbeatStale=false`, `heartbeatStatus=fresh` |
+
+Root cause as far as evidence allows: a genuine transient identity drift, not
+a host-key change. Strict host-key SSH kept working; Device B at recovery time
+reported `hostname`/`uname -n`/`sysctl kern.hostname`/Node `os.hostname()` =
+`Mohameds-MBP` (matching every pinned field) while `scutil --get HostName` was
+"not set", `LocalHostName = Mohameds-MacBook-Pro`, `ComputerName = Mohamed’s
+MacBook Pro (2)`. `Mohameds-MacBook-Pro.local` is the LocalHostName-derived
+`.local` form macOS can expose as kernel hostname when HostName is unset
+after a network/DHCP change; the two preceding network probe failures and one
+`Connection timed out during banner exchange` observed during read-only
+evidence collection are consistent with that trigger. The exact network
+event cannot be proven from controller logs. The hostname has since returned
+to `Mohameds-MBP`; **no hostname, SSH config, known_hosts, keys,
+expectedDevice pins or remote state were changed.**
+
+Bug fixed in this branch (not the cause of the block, but it produced a false
+"fresh" heartbeat and misleading `probe-online` audit while blocked): the
+maintenance loop and one-shot `heartbeat`/`probe` now accept a probe only when
+`probe.ok && connection.state === "online"`; a transport-successful
+wrong-identity probe is journaled `probe-failed`, logged as
+`probe identity rejected: ...`, exits 3, and never sends the online heartbeat
+POST or verification GET.
+
+Residuals / follow-ups: if B's kernel hostname flaps again to
+`Mohameds-MacBook-Pro.local`, the daemon blocks again by design — the operator
+must re-verify and run `reconcile-identity` again (or fix the host's HostName
+in System Settings; not done here). The loaded LaunchAgent observed during
+recovery runs the worker script from the `.worktrees/lead-local-first`
+checkout, so it still executes the pre-fix code until the Lead integrates and
+the service is reinstalled/reloaded; the recovery state/audit format is
+compatible with both. This branch is local-only: nothing pushed, fetched,
+merged or opened as a PR.
 
 ---
 

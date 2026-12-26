@@ -1,0 +1,11 @@
+# Device B read-only identity evidence captured 2026-12-26T11:33:06Z over SSH alias vanthor-intel-worker (same strict SSH options as the worker probe)
+hostname=Mohameds-MBP
+uname-n=Mohameds-MBP
+sysctl-kern.hostname=Mohameds-MBP
+scutil-HostName=HostName: not set
+scutil-LocalHostName=Mohameds-MacBook-Pro
+scutil-ComputerName=Mohamed’s MacBook Pro (2)
+node-probe={"hostname":"Mohameds-MBP","arch":"x64","platform":"darwin","node":"v24.15.0","home":"/Users/shall"}
+sw_vers-productVersion=26.5.2
+date-u=2026-12-26T11:33:07Z
+uptime=15:33  up 26 days, 12:47, 4 users, load averages: 1.33 1.98 1.96

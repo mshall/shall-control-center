@@ -578,7 +578,7 @@ test('W549 absent/invalid build info stays Unknown with the same missing identit
   assert.equal((partial.missing.fields.running ?? []).includes('build'), false);
 });
 
-test('W549 static/scope: helper is read-only (no write/network/child-process/git), route imports only the adapter, app.js stays exactly 14737 lines with one registration and no beta literal', () => {
+test('W549 static/scope: helper is read-only (no write/network/child-process/git), route imports only the adapter, app.js stays exactly 14782 lines with one registration and no beta literal', () => {
   const helperPath = path.join(HERE, '../src/runtimeBuildInfo.js');
   const helper = readFileSync(helperPath, 'utf8');
   const helperCode = helper.replace(/\/\/.*$/gm, '');
@@ -609,7 +609,7 @@ test('W549 static/scope: helper is read-only (no write/network/child-process/git
 
   const appSource = readFileSync(path.join(HERE, '../src/app.js'), 'utf8');
   const appLines = appSource.split('\n').length - (appSource.endsWith('\n') ? 1 : 0);
-  assert.equal(appLines, 14737, 'app.js stays exactly at its 14737-line base');
+  assert.equal(appLines, 14782, 'app.js stays exactly at its 14782-line base');
   assert.equal((appSource.match(/registerReleaseRoute\(app/g) ?? []).length, 1);
   assert.ok(appSource.includes('runtimeBuildInfo = null'));
   assert.ok(appSource.includes('packageVersion: APP_PACKAGE_VERSION, runtimeBuildInfo,'));

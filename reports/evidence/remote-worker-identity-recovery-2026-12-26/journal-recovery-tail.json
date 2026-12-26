@@ -1,0 +1,148 @@
+[
+ {
+  "schema": "shall.remote-worker.journal.v1",
+  "seq": 1880,
+  "at": "2026-12-26T11:33:10.985Z",
+  "event": "identity-reconciled",
+  "nodeId": "cn_3bda8b13-1cc",
+  "status": "completed",
+  "activeJobId": "w786-remote-worker-20261225-b",
+  "job": {
+   "id": "w786-remote-worker-20261225-b",
+   "commit": "a26c2ad258c0018c6a1c99fca828ade510cfb399",
+   "status": "completed",
+   "attempts": 2,
+   "maxAttempts": 3,
+   "needsReconciliation": false
+  },
+  "connection": {
+   "state": "online",
+   "consecutiveFailures": 0,
+   "nextAttemptAt": null,
+   "lastFailureKind": null
+  },
+  "heartbeat": {
+   "state": "stale",
+   "lastVerifiedAt": "2026-12-26T10:54:36.326Z",
+   "lastHeartbeatAt": "2026-12-26T10:54:36.327Z"
+  },
+  "stateSchema": "shall.remote-worker.state.v1",
+  "detail": "operator reason: incident 2026-12-26 heartbeat identity mismatch: live strict probe hostname Mohameds-MBP matches pinned expectedDevice; macOS LocalHostName flap resolved; observed hostname Mohameds-MBP arch x64 osVersion 26.5.2 nodeVersion v24.15.0; previous failure: identity-mismatch at 2026-12-2\u2026"
+ },
+ {
+  "schema": "shall.remote-worker.journal.v1",
+  "seq": 1881,
+  "at": "2026-12-26T11:33:46.032Z",
+  "event": "probe-online",
+  "nodeId": "cn_3bda8b13-1cc",
+  "status": "completed",
+  "activeJobId": "w786-remote-worker-20261225-b",
+  "job": {
+   "id": "w786-remote-worker-20261225-b",
+   "commit": "a26c2ad258c0018c6a1c99fca828ade510cfb399",
+   "status": "completed",
+   "attempts": 2,
+   "maxAttempts": 3,
+   "needsReconciliation": false
+  },
+  "connection": {
+   "state": "online",
+   "consecutiveFailures": 0,
+   "nextAttemptAt": null,
+   "lastFailureKind": null
+  },
+  "heartbeat": {
+   "state": "stale",
+   "lastVerifiedAt": "2026-12-26T10:54:36.326Z",
+   "lastHeartbeatAt": "2026-12-26T10:54:36.327Z"
+  },
+  "stateSchema": "shall.remote-worker.state.v1"
+ },
+ {
+  "schema": "shall.remote-worker.journal.v1",
+  "seq": 1882,
+  "at": "2026-12-26T11:33:46.115Z",
+  "event": "heartbeat-verified",
+  "nodeId": "cn_3bda8b13-1cc",
+  "status": "completed",
+  "activeJobId": "w786-remote-worker-20261225-b",
+  "job": {
+   "id": "w786-remote-worker-20261225-b",
+   "commit": "a26c2ad258c0018c6a1c99fca828ade510cfb399",
+   "status": "completed",
+   "attempts": 2,
+   "maxAttempts": 3,
+   "needsReconciliation": false
+  },
+  "connection": {
+   "state": "online",
+   "consecutiveFailures": 0,
+   "nextAttemptAt": null,
+   "lastFailureKind": null
+  },
+  "heartbeat": {
+   "state": "fresh",
+   "lastVerifiedAt": "2026-12-26T11:33:46.058Z",
+   "lastHeartbeatAt": "2026-12-26T11:33:46.106Z"
+  },
+  "stateSchema": "shall.remote-worker.state.v1"
+ },
+ {
+  "schema": "shall.remote-worker.journal.v1",
+  "seq": 1883,
+  "at": "2026-12-26T11:34:46.422Z",
+  "event": "probe-online",
+  "nodeId": "cn_3bda8b13-1cc",
+  "status": "completed",
+  "activeJobId": "w786-remote-worker-20261225-b",
+  "job": {
+   "id": "w786-remote-worker-20261225-b",
+   "commit": "a26c2ad258c0018c6a1c99fca828ade510cfb399",
+   "status": "completed",
+   "attempts": 2,
+   "maxAttempts": 3,
+   "needsReconciliation": false
+  },
+  "connection": {
+   "state": "online",
+   "consecutiveFailures": 0,
+   "nextAttemptAt": null,
+   "lastFailureKind": null
+  },
+  "heartbeat": {
+   "state": "fresh",
+   "lastVerifiedAt": "2026-12-26T11:33:46.058Z",
+   "lastHeartbeatAt": "2026-12-26T11:33:46.106Z"
+  },
+  "stateSchema": "shall.remote-worker.state.v1"
+ },
+ {
+  "schema": "shall.remote-worker.journal.v1",
+  "seq": 1884,
+  "at": "2026-12-26T11:34:46.440Z",
+  "event": "heartbeat-verified",
+  "nodeId": "cn_3bda8b13-1cc",
+  "status": "completed",
+  "activeJobId": "w786-remote-worker-20261225-b",
+  "job": {
+   "id": "w786-remote-worker-20261225-b",
+   "commit": "a26c2ad258c0018c6a1c99fca828ade510cfb399",
+   "status": "completed",
+   "attempts": 2,
+   "maxAttempts": 3,
+   "needsReconciliation": false
+  },
+  "connection": {
+   "state": "online",
+   "consecutiveFailures": 0,
+   "nextAttemptAt": null,
+   "lastFailureKind": null
+  },
+  "heartbeat": {
+   "state": "fresh",
+   "lastVerifiedAt": "2026-12-26T11:34:46.429Z",
+   "lastHeartbeatAt": "2026-12-26T11:34:46.434Z"
+  },
+  "stateSchema": "shall.remote-worker.state.v1"
+ }
+]

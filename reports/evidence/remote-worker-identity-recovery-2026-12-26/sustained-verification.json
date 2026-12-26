@@ -1,0 +1,89 @@
+{
+  "capturedAt": "2026-12-26T11:34:55.981Z",
+  "note": "sustained check after a further LaunchAgent heartbeat cycle beyond the first post-reconcile verification at 11:33:52Z",
+  "computeProjection": {
+    "id": "cn_3bda8b13-1cc",
+    "name": "vanthor-intel-worker",
+    "networkHealth": "online",
+    "reportedNetworkHealth": "online",
+    "heartbeatStale": false,
+    "heartbeatAgeMs": 9555,
+    "heartbeatStatus": "fresh",
+    "status": "enrolled",
+    "lastHeartbeatAt": "2026-12-26T11:34:46.434Z",
+    "updatedAt": "2026-12-26T11:34:46.434Z"
+  },
+  "workerState": {
+    "updatedAt": "2026-12-26T11:34:46.429Z",
+    "connection": {
+      "state": "online",
+      "consecutiveFailures": 0,
+      "nextAttemptAt": null,
+      "lastFailure": null,
+      "lastProbeAt": "2026-12-26T11:34:46.422Z",
+      "lastOnlineAt": "2026-12-26T11:34:46.422Z",
+      "lastIdentityReconciliation": {
+        "action": "reconcile-identity",
+        "at": "2026-12-26T11:33:10.985Z",
+        "reason": "incident 2026-12-26 heartbeat identity mismatch: live strict probe hostname Mohameds-MBP matches pinned expectedDevice; macOS LocalHostName flap resolved",
+        "previousState": "identity-mismatch",
+        "previousFailure": {
+          "kind": "identity-mismatch",
+          "detail": "hostname Mohameds-MacBook-Pro.local != Mohameds-MBP",
+          "at": "2026-12-26T10:54:36.317Z"
+        }
+      }
+    },
+    "heartbeat": {
+      "state": "fresh",
+      "lastAttemptAt": "2026-12-26T11:34:46.429Z",
+      "lastVerifiedAt": "2026-12-26T11:34:46.429Z",
+      "lastHeartbeatAt": "2026-12-26T11:34:46.434Z",
+      "lastHttpStatus": 200,
+      "lastError": null
+    },
+    "device": {
+      "hostname": "Mohameds-MBP",
+      "arch": "x64",
+      "osVersion": "26.5.2",
+      "nodeVersion": "v24.15.0",
+      "probedAt": "2026-12-26T11:34:46.422Z"
+    },
+    "expectedDevice": {
+      "hostname": "Mohameds-MBP",
+      "arch": "x64",
+      "osVersion": "26.5.2",
+      "nodeVersion": "v24.15.0"
+    }
+  },
+  "launchAgent": {
+    "state": "running",
+    "pid": "54320",
+    "runs": "41",
+    "lastExitCode": "3",
+    "program": "/usr/local/bin/node",
+    "programArguments": [
+      "/Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/lead-local-first/scripts/local/vanthor-remote-worker.mjs",
+      "daemon",
+      "--heartbeat-only",
+      "--state-dir",
+      "--daemon-interval-ms",
+      "--api-url",
+      "--log-file",
+      "--daemon-exhausted-cooldown-ms",
+      "--daemon-error-backoff-max-ms"
+    ]
+  },
+  "workerLogRecoveryTail": [
+    "[vanthor-remote-worker] 2026-12-26T11:33:46.057Z probe online",
+    "[vanthor-remote-worker] 2026-12-26T11:33:46.121Z heartbeat verified (2026-12-26T10:54:36.327Z -> 2026-12-26T11:33:46.106Z)",
+    "[vanthor-remote-worker] 2026-12-26T11:33:46.127Z daemon tick 1: status completed; heartbeat fresh; connection online; exit 0",
+    "[vanthor-remote-worker] 2026-12-26T11:33:46.129Z daemon sleeping 30000ms (interval)",
+    "[vanthor-remote-worker] 2026-12-26T11:34:16.133Z daemon tick 2: status completed; heartbeat fresh; connection online; exit 0",
+    "[vanthor-remote-worker] 2026-12-26T11:34:16.134Z daemon sleeping 30000ms (interval)",
+    "[vanthor-remote-worker] 2026-12-26T11:34:46.429Z probe online",
+    "[vanthor-remote-worker] 2026-12-26T11:34:46.447Z heartbeat verified (2026-12-26T11:33:46.106Z -> 2026-12-26T11:34:46.434Z)",
+    "[vanthor-remote-worker] 2026-12-26T11:34:46.447Z daemon tick 3: status completed; heartbeat fresh; connection online; exit 0",
+    "[vanthor-remote-worker] 2026-12-26T11:34:46.447Z daemon sleeping 30000ms (interval)"
+  ]
+}

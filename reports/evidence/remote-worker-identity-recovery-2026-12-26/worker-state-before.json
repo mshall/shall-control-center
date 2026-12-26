@@ -1,0 +1,63 @@
+{
+  "schema": "shall.remote-worker.state.v1",
+  "version": 1,
+  "nodeId": "cn_3bda8b13-1cc",
+  "nodeName": "vanthor-intel-worker",
+  "sshHost": "vanthor-intel-worker",
+  "remoteRoot": "~/vanthor",
+  "expectedDevice": {
+    "hostname": "Mohameds-MBP",
+    "arch": "x64",
+    "osVersion": "26.5.2",
+    "nodeVersion": "v24.15.0"
+  },
+  "createdAt": "2026-12-25T18:36:29.897Z",
+  "updatedAt": "2026-12-26T10:59:37.235Z",
+  "status": "completed",
+  "activeJobId": "w786-remote-worker-20261225-b",
+  "device": {
+    "hostname": "Mohameds-MBP",
+    "arch": "x64",
+    "platform": "darwin",
+    "osVersion": "26.5.2",
+    "nodeVersion": "v24.15.0",
+    "home": "/Users/shall",
+    "probedAt": "2026-12-26T10:53:14.458Z"
+  },
+  "connection": {
+    "state": "identity-mismatch",
+    "lastProbeAt": "2026-12-26T10:54:36.317Z",
+    "lastOnlineAt": "2026-12-26T10:53:14.458Z",
+    "lastOfflineAt": "2026-12-26T10:54:36.317Z",
+    "consecutiveFailures": 3,
+    "nextAttemptAt": null,
+    "lastFailure": {
+      "kind": "identity-mismatch",
+      "detail": "hostname Mohameds-MacBook-Pro.local != Mohameds-MBP",
+      "at": "2026-12-26T10:54:36.317Z"
+    },
+    "nodeHealthOfflineReportedAt": "2026-12-26T10:54:30.947Z",
+    "nodeHealthOfflineReportedFailures": 2,
+    "nodeHealthOfflineReportHttpStatus": 200
+  },
+  "heartbeat": {
+    "intervalMs": 60000,
+    "ttlMs": 300000,
+    "state": "stale",
+    "lastAttemptAt": "2026-12-26T10:54:36.326Z",
+    "lastVerifiedAt": "2026-12-26T10:54:36.326Z",
+    "lastHttpStatus": 200,
+    "lastHeartbeatAt": "2026-12-26T10:54:36.327Z",
+    "lastError": null
+  },
+  "retryPolicy": {
+    "baseMs": 1000,
+    "maxMs": 60000,
+    "factor": 2,
+    "jitterRatio": 0.25
+  },
+  "maxConnectionAttempts": 6,
+  "maxJobAttempts": 3,
+  "_capturedAt": "2026-12-26T11:31:08.773Z",
+  "_note": "before operator reconcile-identity; authoritative state.json projected to relevant fields"
+}

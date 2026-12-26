@@ -1,0 +1,3 @@
+executed_at=2026-12-26T11:33:10Z
+command=node scripts/local/vanthor-remote-worker.mjs reconcile-identity --reason "incident 2026-12-26 heartbeat identity mismatch: live strict probe hostname Mohameds-MBP matches pinned expectedDevice; macOS LocalHostName flap resolved"
+exit=0

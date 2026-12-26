@@ -1,0 +1,1 @@
+[vanthor-remote-worker] 2026-12-26T11:33:11.001Z identity reconciled: identity-mismatch -> online (observed hostname Mohameds-MBP); heartbeat marked stale pending normal verified refresh

@@ -484,11 +484,25 @@ test('the round 248 historical-evidence block is BG-634..BG-645 dated task-route
 
 
 test('the round 249 historical-evidence block is BG-647..BG-656; BG-646 is the narrow migration doc', () => {
-  const round249 = historical.filter((entry) => Number(entry.id.split('-')[1]) >= 646);
+  const round249 = historical.filter((entry) => {
+    const n = Number(entry.id.split('-')[1]);
+    return n >= 646 && n <= 656;
+  });
   assert.equal(round249.length, 10);
   assert.deepEqual(round249.map((entry) => entry.id), round249.map((_, index) => `BG-${String(647 + index)}`));
   for (const entry of round249) {
     assert.equal(entry.category, 'historical-evidence', entry.id);
     assert.ok(entry.path.startsWith('reports/evidence/'), entry.id);
+  }
+});
+
+
+test('the round 250 historical-evidence block is BG-657..BG-660 dated remote-worker identity recovery records', () => {
+  const round250 = historical.filter((entry) => Number(entry.id.split('-')[1]) >= 657);
+  assert.equal(round250.length, 4);
+  assert.deepEqual(round250.map((entry) => entry.id), round250.map((_, index) => `BG-${String(657 + index)}`));
+  for (const entry of round250) {
+    assert.equal(entry.category, 'historical-evidence', entry.id);
+    assert.ok(entry.path.startsWith('reports/evidence/remote-worker-identity-recovery-2026-12-26/'), entry.id);
   }
 });

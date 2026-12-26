@@ -2933,3 +2933,60 @@ Full local-runtime `node --test test/*.test.js` before final R01 refresh: 4,493 
 pass / 1 fail / 128 skip; the one failure was the expected stale R01 manifest, now regenerated.
 That run again rewrote unrelated v64-app-bundle-updater evidence timestamps; reverted
 uncommitted. No residual failures. R01 regenerated once from this candidate. No push.
+
+## 68. Round 250 head df76392a — w872 G3 local token/cost capture, w873 G1 local admission, w874 heartbeat identity recovery
+
+Round 250 head df76392a = 94630db8 ancestry + w874 remote heartbeat recovery, w872 G3 local
+token/cost capture (localUsage.js and outcomeEconomics idempotency), w873 G1 local-AI runtime
+admission + goalPromptWorker seam. Pins:
+- **app.js -> 14,782 lines / 919,915 bytes / `0ac35a704d4bdc525f87393b054014a6a09814bd29610bc9aaca7add22ffc72a`**
+  (was 14737 / 916402 / d064b2e7…)
+- **goalPromptWorker.js -> 709 lines / 43,917 bytes / `28d281909a29e58267b3367ce274ace22b440081cc9819816d64ef54b953bf5b`**
+  (changed by w873; no test pinned its line/sha; all semantic/goal-worker tests pass)
+- v3-client 39,782 / 3,276,905 / 197f5d40…; v3-style 2,799 / 228,853 / 106d4911…;
+  Help source 624,421 / 0258c2a9…; shell 199,742 / c6846d53… unchanged.
+
+Refresh: app line pins 14737→14782 and tight gates 14738→14783 across 40 modified test files;
+app bytes/sha refreshed. Extraction cumulative deltas recomputed after +45 lines: w822 1550,
+w817 1599, w815 1677, w801 1716; all route baselines/digests unchanged and extraction 32/32.
+w683 doc line →14782. R05 w417/w434/w436/w480/w560/w570/w573 + HISTORICAL_PINS via
+`reconciledByW678Round250`; ledger `inputPinRefreshW678Round250`; build-observation
+appJsBytes 919915 / appJsLines 14782 + test sha; graph digest; v146 domHooks.appJs refreshed.
+No v3/help pin change.
+
+Allowlist: entry guard exit 1 with **7** unallowed host-path findings in 4 new
+`remote-worker-identity-recovery-2026-12-26/` evidence files (hashes-after.txt×3,
+hashes-before.txt×1, launchagent-before.txt×2, sustained-verification.json×1). Added reviewed
+exact-path **BG-657..BG-660** (all historical-evidence). Guard now exit 0: 4,320 findings /
+4,320 allowlisted / 0 unallowed / 660 entries / 0 unused/errors/expired. Policy tests bounded
+BG-646..656 and added BG-657..660 block.
+
+### Verification at df76392a + pins (targeted, keychain-free)
+
+| Check | Result |
+|---|---:|
+| Broad `*validation*.test.js` | 638 tests · 615 pass · 0 fail · 23 skip |
+| `*independent*` + `*audit*` | 426 tests · 420 pass · 0 fail · 6 skip |
+| Help + H08 + H03 | 170 tests · 162 pass · 0 fail · 8 skip |
+| round-250 changed tests (8 files) | 123 tests · 123 pass |
+| all 42 modified/affected tests | 434 tests · 434 pass |
+| extraction / routing baseline / strict gate | 32 tests · 32 pass |
+| UX | 96 tests · 91 pass · 0 fail · 5 skip |
+| R02 | 216 tests · 201 pass · 0 fail · 15 skip |
+| R03 | 34 tests · 34 pass |
+| pwr/stop-control/p012/a1-06 group | 204 tests · 187 pass · 0 fail · 17 skip |
+| allowlist policy tests | 64 tests · 64 pass |
+| legacy-brand guard | exit 0 · 4,320 findings all allowlisted · 660 entries |
+
+Full local-runtime `node --test test/*.test.js` before final R01 refresh: 4,540 tests / 4,411
+pass / 1 fail / 128 skip; the one failure was the expected stale R01 manifest, now regenerated.
+That run again rewrote unrelated v64-app-bundle-updater evidence timestamps; reverted
+uncommitted.
+
+**Residual standalone audit:** `node scripts/audit/w868-runtime-integration-audit.mjs` at this
+head reports **FAILED checks=69 pass=63 fail=6**: its W872-era tip guard expects only W872 files
+since 70d31fb4 (now w873/w874 exist), 4 "unwired runtime" checks now see
+localAIRuntimeAdmission.js references, and its goalPromptWorker line anchors (277/512/568/234)
+moved with w873. This is a stale w868-audit script after w873, not a pin regression; left
+unchanged as out of pin-refresh scope and reported for the lead. No test-suite failures remain.
+R01 regenerated once from this candidate. No push.
