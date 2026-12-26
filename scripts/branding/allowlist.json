@@ -6300,6 +6300,36 @@
       "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
       "migrationStrategy": "preserve historical evidence; do not rewrite",
       "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-631",
+      "path": "reports/evidence/audit-postfix-recheck-r247/w857-historical-repro.txt",
+      "category": "historical-evidence",
+      "reason": "Dated 2026-12-25 r247 post-fix audit historical repro log records absolute host worktree paths in the captured stack trace; historical machine-path metadata from the local-only verification.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-632",
+      "path": "reports/evidence/audit-postfix-recheck-r247/w864-verification.txt",
+      "category": "historical-evidence",
+      "reason": "Dated 2026-12-25 r247 w864 post-fix verification output records an absolute host worktree path; historical machine-path metadata from the local-only verification.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-633",
+      "path": "reports/evidence/w863-outcome-reader-resilience/before-fix-w863-2-failure.txt",
+      "category": "historical-evidence",
+      "reason": "Dated 2026-12-25 w863 before-fix failure evidence records an absolute host worktree path in the captured error; historical machine-path metadata from the local-only verification.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
     }
   ]
 }

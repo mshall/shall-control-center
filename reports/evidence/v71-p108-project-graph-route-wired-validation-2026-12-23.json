@@ -751,7 +751,7 @@
         "apps/local-runtime/src/projectGraphRoute.js": "bef78cf9de2ef1b4878b3ceb1992cf5b7090389aab9438bdec88375a712d7698",
         "apps/local-runtime/src/projectGraphAdapter.js": "b72369ce64ffa4ff8a40be16bc575474d9e1728e83cf6dbe14eaef44bcf5761a",
         "packages/shall-product/src/projectDependencyGraph.js": "7940bd6f52c0c6052bcc389a959a8657a5bc5a3e2d67150d196a89036181ab9b",
-        "apps/local-runtime/src/app.js": "866de49e18500d2999b725f7761cadbd3258df6f681983268e52a2c460279ed2"
+        "apps/local-runtime/src/app.js": "f2b73cd7e43353ec48d24a7f47debca6319a86bff4fe27dcdbed3c37ddd7dfcf"
       }
     }
   },
@@ -978,7 +978,7 @@
       {
         "path": "apps/local-runtime/src/app.js",
         "before": "b364e7870e70419e47bdcced0e05e4d54b342349a8bead37eaf83fee4faac185",
-        "after": "866de49e18500d2999b725f7761cadbd3258df6f681983268e52a2c460279ed2",
+        "after": "f2b73cd7e43353ec48d24a7f47debca6319a86bff4fe27dcdbed3c37ddd7dfcf",
         "priorAfterAtW617": "4aa56885b82d037a95a74b84209a944c89b5ec6cee5e81a9c6929dd230142d52"
       }
     ],
@@ -1319,6 +1319,14 @@
       "worktree": ".worktrees/worker-678-current-pins",
       "baseCommit": "720e568163b5ab9acf9e27aec531519f4a7a0a89",
       "reason": "Re-pinned current W617 app.js digest after 720e5681 (w853/w854) changed app.js bytes/sha to 911805 / 866de49e at unchanged 14737 lines. Graph wiring, 64 evaluations, findings, counts and verdict unchanged."
+    },
+    "reconciledByW678Round247": {
+      "by": "w678-current-pins-round-247",
+      "task": "CURRENT-PINS-UX",
+      "branch": "swarm/current-validation-pins-ux",
+      "worktree": ".worktrees/worker-678-current-pins",
+      "baseCommit": "75f09292ad21000e99b0e92bb21769c108fc76fc",
+      "reason": "Re-pinned current W617 app.js digest after 75f09292 (w863) changed app.js bytes/sha to 911795 / f2b73cd7 at unchanged 14737 lines. Graph wiring, 64 evaluations, findings, counts and verdict unchanged."
     }
   }
 }

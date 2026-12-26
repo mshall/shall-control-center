@@ -499,13 +499,13 @@
     },
     {
       "path": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
-      "bytes": 111168,
-      "sha256": "459774c53b95f4488bf6752e89ec88d4e8dcad02a527435efce1bd0fee52a127"
+      "bytes": 112121,
+      "sha256": "3d2c9320af2f99c8045608acb3d65a5246887c64d992ff641974d2898eb7c0a6"
     },
     {
       "path": "reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json",
-      "bytes": 102902,
-      "sha256": "cff88649915df7f61824ee2387a0a44b963da8d2044866fe7a99451ed60d4a61"
+      "bytes": 103769,
+      "sha256": "71aeb91d257eeea4bfd1d8ceb589343dbf7cb5c05da2cd169b92b383d5b313f0"
     }
   ],
   "verification": {
@@ -607,8 +607,8 @@
           "sha256": "4c5e9fd446c582af64ebd9473eb6c36e04f48c29b13f33d540c4bc5bbe577896"
         },
         "after": {
-          "bytes": 111168,
-          "sha256": "459774c53b95f4488bf6752e89ec88d4e8dcad02a527435efce1bd0fee52a127"
+          "bytes": 112121,
+          "sha256": "3d2c9320af2f99c8045608acb3d65a5246887c64d992ff641974d2898eb7c0a6"
         }
       },
       {
@@ -618,8 +618,8 @@
           "sha256": "36037ff7ca8df63798513e149415192a055f692f7662ccff57f1088e4384ce91"
         },
         "after": {
-          "bytes": 102902,
-          "sha256": "cff88649915df7f61824ee2387a0a44b963da8d2044866fe7a99451ed60d4a61"
+          "bytes": 103769,
+          "sha256": "71aeb91d257eeea4bfd1d8ceb589343dbf7cb5c05da2cd169b92b383d5b313f0"
         }
       }
     ],
@@ -1231,6 +1231,20 @@
       "worktree": ".worktrees/worker-678-current-pins",
       "baseCommit": "720e568163b5ab9acf9e27aec531519f4a7a0a89",
       "reason": "Re-pinned the current W617 refresh block in place after round 245 head 720e5681 (w853 storage inventory scanner/API default scan, w854 Help review promotion CLI, eleventh Device B quality ledger evidence) changed app.js bytes/sha to 911805 / 866de49e… at unchanged 14737 lines, then cascaded through R05 tests/evidence; v3-client/style unchanged. Earlier blocks and sealed digests/counts/fail verdicts unchanged.",
+      "changedPaths": [
+        "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+        "reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json",
+        "after:reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+        "after:reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json"
+      ]
+    },
+    "reconciledByW678Round247": {
+      "by": "w678-current-pins-round-247",
+      "task": "CURRENT-PINS-UX",
+      "branch": "swarm/current-validation-pins-ux",
+      "worktree": ".worktrees/worker-678-current-pins",
+      "baseCommit": "75f09292ad21000e99b0e92bb21769c108fc76fc",
+      "reason": "Re-pinned the current W617 refresh block in place after round 247 head 75f09292 (w863 outcome reader resilience / USAGE route; w864 post-fix audit recheck) changed app.js bytes/sha to 911795 / f2b73cd7… at unchanged 14737 lines, then cascaded through R05 tests/evidence; v3-client/style unchanged. Earlier blocks and sealed digests/counts/fail verdicts unchanged.",
       "changedPaths": [
         "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
         "reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json",

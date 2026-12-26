@@ -2779,3 +2779,51 @@ Full local-runtime `node --test test/*.test.js` before final R01 refresh: 4,443 
 pass / 1 fail / 127 skip; the one failure was the expected stale R01 manifest, now regenerated.
 That run again rewrote unrelated v64-app-bundle-updater evidence timestamps; reverted
 uncommitted. No residual failures. R01 regenerated once from this candidate. No push.
+
+## 65. Round 247 head 75f09292 — w863 legacy outcome reader resilience, w864 post-fix audit recheck
+
+Round 247 head 75f09292 = a4b10c01 ancestry + w863 legacy outcome reader resilience
+(outcomeEconomics.js + app.js 1-line /usage route → listUsageWithCoverage) and w864 independent
+post-fix verification (new audit script + evidence/docs; 71/71 checks F1–F7 FIXED, F6 ABA
+residual). Pins:
+- **app.js -> 14,737 lines (unchanged) / 911,795 bytes / `f2b73cd7e43353ec48d24a7f47debca6319a86bff4fe27dcdbed3c37ddd7dfcf`**
+  (was 911805 / 866de49e…; lines unchanged)
+- v3-client 39,602 / 3,264,255 / b620c627…; v3-style 2,771 / 226,928 / 0bfebe5e…;
+  Help source 624,421 / 0258c2a9…; shell 199,742 / c6846d53… unchanged.
+
+Refresh: app bytes/sha across affected tests; line pins stay 14737 and tight gates 14738.
+No v3/help pin change; no route baseline change (extraction/routing group 32/32). R05
+w417/w434/w436/w480/w560/w570/w573 + HISTORICAL_PINS via `reconciledByW678Round247`; ledger
+`inputPinRefreshW678Round247`; build-observation appJsBytes 911795 / lines 14737 + test sha;
+graph digest; v146 domHooks.appJs refreshed. Independent w864 verification script exited 0
+with ALL_FIXED_WITH_DOCUMENTED_RESIDUALS (F1 14, F2 11, F3 7, F4 8, F5 8, F6 10 + 1 residual,
+F7 13 checks).
+
+Allowlist: entry guard exit 1 with **4** unallowed host-path findings in 3 new evidence files:
+`reports/evidence/audit-postfix-recheck-r247/w857-historical-repro.txt` (2),
+`.../w864-verification.txt` (1), `reports/evidence/w863-outcome-reader-resilience/before-fix-w863-2-failure.txt`
+(1). Added exact-path **BG-631..BG-633** (historical-evidence). Guard now exit 0: 4,265
+findings / 4,265 allowlisted / 0 unallowed / 633 entries / 0 unused/errors/expired. Policy tests
+bounded BG-629..630 and added BG-631..633 block.
+
+### Verification at 75f09292 + pins (targeted, keychain-free)
+
+| Check | Result |
+|---|---:|
+| Broad `*validation*.test.js` | 638 tests · 615 pass · 0 fail · 23 skip |
+| `*independent*` + `*audit*` | 426 tests · 420 pass · 0 fail · 6 skip |
+| Help + H08 + H03 | 170 tests · 162 pass · 0 fail · 8 skip |
+| round-247 changed tests (2 files) | 14 tests · 14 pass |
+| all 12 modified/affected tests | 169 tests · 169 pass |
+| extraction / routing baseline / strict gate | 32 tests · 32 pass |
+| UX | 96 tests · 91 pass · 0 fail · 5 skip |
+| R02 | 216 tests · 201 pass · 0 fail · 15 skip |
+| R03 | 34 tests · 34 pass |
+| pwr/stop-control/p012/a1-06 group | 204 tests · 187 pass · 0 fail · 17 skip |
+| allowlist policy tests | 58 tests · 58 pass |
+| legacy-brand guard | exit 0 · 4,265 findings all allowlisted · 633 entries |
+
+Full local-runtime `node --test test/*.test.js` before final R01 refresh: 4,451 tests / 4,323
+pass / 1 fail / 127 skip; the one failure was the expected stale R01 manifest, now regenerated.
+That run again rewrote unrelated v64-app-bundle-updater evidence timestamps; reverted
+uncommitted. No residual failures. R01 regenerated once from this candidate. No push.
