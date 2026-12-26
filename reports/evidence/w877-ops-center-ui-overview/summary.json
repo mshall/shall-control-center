@@ -1,0 +1,271 @@
+{
+  "worker": "w877-ops-center-ui",
+  "task": "OPERATIONS CENTER WAVE 1 — global navigation destination + read-only Executive Overview",
+  "tree": "tree-5b69afa374319480",
+  "branch": "swarm/operations-center-ui-overview",
+  "worktree": ".worktrees/worker-877-ops-center-ui",
+  "baseCommit": "8e0ebf6f6ce5c897ded6b8546a237d12c8411c29",
+  "status": "IMPLEMENTED + VM_TESTED + LIVE_CHROMIUM_TESTED on temp runtime; local commit on branch swarm/operations-center-ui-overview (SHA reported in worker handoff); not merged",
+  "scope": {
+    "exclusiveSource": [
+      "apps/local-runtime/src/v3-client.js",
+      "apps/local-runtime/src/v3-style.css"
+    ],
+    "newFiles": [
+      "apps/local-runtime/test/w877-ops-center-ui.test.js",
+      "scripts/audit/w877-ops-center-ui-live.mjs",
+      "docs/implementation/workstreams/w877-operations-center-ui.md",
+      "reports/evidence/w877-ops-center-ui-overview/"
+    ],
+    "notTouched": [
+      "apps/local-runtime/src/app.js",
+      "apps/local-runtime/src/sidebarModel.js",
+      "apps/local-runtime/src/experienceRoute.js",
+      "pins/R01 files",
+      "existing tests",
+      "w875 crosswalk docs",
+      "Mission Control Settings panel",
+      "existing project Mission Control view"
+    ]
+  },
+  "navDesign": {
+    "form": "additive grouped sidebar destination (Operations Center → Executive Overview) rendered as an in-app read-only overlay in the existing #v3-view host",
+    "notAFourthPrimaryMode": true,
+    "primaryModesUnchanged": [
+      "Chat",
+      "Code",
+      "Game Studio",
+      "Marketplace"
+    ],
+    "routeUnchangedWhileOpen": true,
+    "urlBookmarkableDeepLink": false,
+    "viewMetaChanged": false,
+    "sidebarModelFileChanged": false,
+    "keyboard": "native button, roving tab stop in adapted focusOrder after primary modes; live open performed with focus + Enter; Back button and sidebar navigation restore the underlying route",
+    "rtlArabic": "Arabic group/entry labels and full Operations Center Arabic copy; root lang=ar dir=rtl; live RTL screenshots desktop + 390"
+  },
+  "dataSources": [
+    {
+      "key": "health",
+      "path": "GET /api/v1/health",
+      "definition": "raw runtime status (ok), app/version/data-profile id; no derived score, dataDir never rendered",
+      "freshness": "server time + read time"
+    },
+    {
+      "key": "compute",
+      "path": "GET /api/v1/compute/nodes",
+      "definition": "owner's registered worker nodes; active=enrolled; online/degraded/offline/unknown counts from heartbeat-projected networkHealth; paused/revoked listed separately and never counted online",
+      "freshness": "latest heartbeat, stale heartbeat count, read time"
+    },
+    {
+      "key": "storage",
+      "path": "GET /api/v1/v7/storage/admission",
+      "definition": "real read-only scanner snapshot free/total bytes, free ratio, pressure level/reasons; validated by the existing strict storageAdmissionEnvelopeView read-only contract",
+      "freshness": "snapshot capturedAt + generatedAt + read time"
+    },
+    {
+      "key": "models",
+      "path": "GET /api/v1/models",
+      "definition": "catalog entries with source=ollama and lifecycle active|qualified (same rule as chat model selector); total catalog/local not admitted/other sources shown; catalog admission only, not a live load test",
+      "freshness": "read time; explicitly notes the catalog has no generated timestamp"
+    },
+    {
+      "key": "mission",
+      "path": "GET /api/v1/v7/mission-control",
+      "definition": "owner-wide Mission Control goal rows (no filters/query): summary.rowCount, positive byState counts, runtime.sources.runningPromptRuns (Not reported when absent), rowsNeedingAction/completedGoals when reported",
+      "freshness": "projection generatedAt + read time"
+    },
+    {
+      "key": "governance",
+      "path": "GET /api/v1/v7/governance/diagnostics",
+      "definition": "consolidated read-only advisory diagnostics: summary.status, findingCount, critical/warning/info, pendingEffectiveApprovalCount, activeEmergencyStopCount, stopControlDisplay, top finding codes; strict readOnly/advisoryOnly/actionsAvailable=false validation",
+      "freshness": "asOf + read time"
+    },
+    {
+      "key": "cost",
+      "path": "NOT CALLED — explicit Not reported card",
+      "definition": "tokens/cost are project-scoped (existing GET /api/v1/outcome-economics/token-accounting and GET /api/v1/v7/budget/forecast are not called by this view); Outcome Economics drill only when a project is already selected",
+      "freshness": "Nothing requested; project-scoped"
+    }
+  ],
+  "requestDiscipline": {
+    "open": "one bounded parallel GET per source (6 total), cache:'no-store', credentials:'same-origin', accept:'application/json', AbortController 15s timeout, single-flight",
+    "refresh": "explicit #ops-refresh click only; one more GET per source; ignored while a load is in flight",
+    "polling": "none; underlying view passive timers (queue/chat/progress/approvals/settings-V7) stopped on open; idle re-renders never refetch",
+    "failures": "section-local Unavailable for 403 / 404 / 503 / other HTTP / timeout / network / invalid shape; failed refresh replaces old value with Unavailable; no stale healthy value retained",
+    "mutations": "none; Ops block contains no POST/PATCH/PUT/DELETE/fetch/post/patch/setInterval; all in-browser Ops requests verified GET"
+  },
+  "authGate": {
+    "function": "opsCenterAccess() mirrors the existing owner-only Settings card gate (authContentAllowed + ownerOnlyUiAllowed + not pending/locked + locked/signed-out classification)",
+    "blockedReasons": [
+      "signed_out",
+      "checking (pending auth)",
+      "locked",
+      "non_owner"
+    ],
+    "zeroFetch": "VM proves zero Operations Center and zero total fetch for all blocked states; live signed-in non-owner proves zero Operations Center requests, 0 metric cards, disabled Refresh, blocked note, and node-level 403 on mission-control/governance/storage",
+    "stateClearing": "opsCenterUi cleared at every auth/workspace reset (resetWorkspaceMemory), on auth screen paint, on close, and on every route change; request sequence discards late responses"
+  },
+  "w678PinRefresh": {
+    "owner": "w678 current-pins/UX owner (this worker did not edit pinned validation files)",
+    "validationFile": "reports/evidence/v7-help-h08-inventory-validation-2026-12-23.json",
+    "test": "apps/local-runtime/test/v10-help-new-ui-triggers.test.js:285 (4/5 pass; the only failure is pinnedInputs.v3ClientSha256 vs the new file hash)",
+    "before": {
+      "v3-client": {
+        "lines": 39782,
+        "bytes": 3276905,
+        "sha256": "197f5d4059ad390dc0c71437cebbe350ada44bb8838d401406500f648fe1a310"
+      },
+      "v3-style": {
+        "lines": 2799,
+        "bytes": 228853,
+        "sha256": "106d491127962fa1e7d559eab5a6ea2968b9a9e117a9ba9816eac936f612db0d"
+      }
+    },
+    "after": {
+      "v3-client": {
+        "lines": 40767,
+        "bytes": 3343773,
+        "sha256": "f336ee93a2444e6960ff8d3a6cb44b32ac612209f204412ae44113b75cbcfe3b"
+      },
+      "v3-style": {
+        "lines": 2874,
+        "bytes": 237231,
+        "sha256": "73c14644dc3343b52c333039095b333068abea76ecb6f64d01d7e22e76c0798f"
+      }
+    }
+  },
+  "verification": {
+    "nodeCheck": "v3-client.js, w877 test, live script: syntax OK",
+    "gitDiffCheck": "clean",
+    "secretScan": "passed: 4435 tracked text files, 0 findings (current tree only)",
+    "w877VmTests": {
+      "tests": 11,
+      "pass": 11,
+      "fail": 0,
+      "log": "vm-tests.txt"
+    },
+    "relatedTests": {
+      "tests": 131,
+      "pass": 129,
+      "fail": 0,
+      "skipped": 2,
+      "skippedNote": "both are opt-in browser passes (responsive-shell static-fixture Chromium and a11y Chromium matrix)",
+      "log": "related-tests.txt"
+    },
+    "liveChromium": {
+      "script": "scripts/audit/w877-ops-center-ui-live.mjs",
+      "evidence": "live-evidence.json",
+      "log": "live-run.txt",
+      "ok": true,
+      "browser": "Chromium 161.0.8219.4 headless",
+      "runtime": "temp in-memory SQLite + fresh temp data dir + dynamic loopback port + loopback test IdP + synthetic seed",
+      "ownerSession": {
+        "authMeStatus": 200,
+        "isInstanceOwner": true
+      },
+      "nonOwnerSession": {
+        "authMeStatus": 200,
+        "isInstanceOwner": false
+      },
+      "openViaKeyboardEnter": true,
+      "openRequests": 6,
+      "openRequestMethods": "all GET; no query strings",
+      "openResponses": "all 200",
+      "idle": {
+        "afterOpen": 6,
+        "after2100msIdle": 6,
+        "afterRefresh": 6,
+        "afterSecondIdle": 6
+      },
+      "liveValues": {
+        "health": "Status: ok",
+        "compute": "3 active of 4 registered (Online 1, Degraded 1, Offline 1; paused 1; revoked 0; synthetic nodes)",
+        "storage": "real free/total bytes snapshot (e.g. 121.6 GiB free of 926.3 GiB), Pressure: warn (Warning), Free 13.1%, reasons: warn-free-bytes",
+        "models": "2 admitted for local routing (4 catalog entries: 2 local admitted, 1 local not admitted, 1 other source)",
+        "mission": "2 goal row(s) (draft 1, active 1), Running prompt runs: 0, Rows needing action: 0, Completed goals: 0",
+        "governance": "Status: Nominal; Findings: 1 (critical 0 · warning 0 · info 1); Pending effective approvals: 1; Active emergency stops: 0; Stop control: active",
+        "cost": "Not reported in this global view (no request)"
+      },
+      "overflow": {
+        "desktop1440": {
+          "innerWidth": 1440,
+          "docScrollWidth": 1440,
+          "viewScrollWidth": 1164,
+          "viewClientWidth": 1164,
+          "rootScrollWidth": 1116,
+          "rootClientWidth": 1116
+        },
+        "tablet720": {
+          "innerWidth": 720,
+          "docScrollWidth": 720
+        },
+        "phone390": {
+          "innerWidth": 390,
+          "docScrollWidth": 390
+        },
+        "arabicRtl1440": {
+          "rootScrollWidth": 1116,
+          "rootClientWidth": 1116
+        },
+        "arabicRtl390": {
+          "rootScrollWidth": 366,
+          "rootClientWidth": 366
+        }
+      },
+      "storageDrilldown": "Settings view opened; V7 Controls storage admission card present; v7-controls nav active/aria-current=true; overlay closed",
+      "nonOwner": {
+        "operationsCenterRequests": 0,
+        "cards": 0,
+        "blocked": "non_owner",
+        "refreshDisabled": true,
+        "nodeStatuses": {
+          "/api/v1/v7/mission-control": 403,
+          "/api/v1/v7/governance/diagnostics": 403,
+          "/api/v1/v7/storage/admission": 403
+        }
+      },
+      "pageErrors": [],
+      "serverErrors": [
+        "503 /api/v1/updates/status (existing unrelated temp-runtime update-center status; recorded not hidden)"
+      ],
+      "requestFailures": [
+        "one net::ERR_ABORTED on reload for the Arabic pass (recorded; no unexpected failed requests)"
+      ],
+      "screenshots": [
+        "ops-overview-desktop-1440.png",
+        "ops-overview-tablet-720.png",
+        "ops-overview-mobile-390.png",
+        "ops-overview-ar-rtl-1440.png",
+        "ops-overview-ar-rtl-390.png",
+        "ops-overview-nonowner-blocked-1440.png"
+      ]
+    },
+    "knownExpectedFailure": "apps/local-runtime/test/v10-help-new-ui-triggers.test.js — only the pinned v3ClientSha256 equality at line 285 fails (old pin 197f5d40… vs new f336ee93…). w678 refresh required; no other failure and VIEW_META was not modified (help re-audit 49-key test still passes).",
+    "actualDevRuntimeLoopbackRead": {
+      "capturedAt": "2026-12-26T12:20:59Z",
+      "runtime": "already-running Vanthor Dev runtime on 127.0.0.1:3996 — read-only loopback GETs only, no cookies, no credentials, no writes",
+      "evidence": "dev-runtime-loopback-read.json",
+      "endpointStatuses": "all six 200",
+      "observed": {
+        "health": "ok (Vanthor Dev 0.1.0)",
+        "computeNodes": "1 registered, 1 enrolled, 1 online, 0 degraded, 0 offline, 0 paused, 0 revoked; node vanthor-intel-worker networkHealth=online, heartbeatStatus=fresh, heartbeatAgeMs=50226, lastHeartbeatAt=2026-12-26T12:20:09.176Z (freshness as of the read)",
+        "storageAdmission": "pressure=warn, reasons=[warn-free-bytes], real free/total bytes snapshot (point-in-time)",
+        "models": "4 catalog models, 4 local admitted (ollama:active), 0 other",
+        "missionControl": "rowCount=0 (real empty), runningPromptRuns=0, rowsNeedingAction=0",
+        "governance": "nominal, 0 findings, 0 pending effective approvals, 0 active emergency stops, stop control active"
+      },
+      "note": "This is the real running Dev runtime data read. The installed Dev app bundle was not rebuilt; the new Operations Center UI is verified in the temp-runtime Chromium run. The Compute card mapping (enrolled + heartbeat-projected networkHealth) would show this actual node as Online 1 (1 active of 1 registered) and its fresh heartbeat."
+    }
+  },
+  "residual": [
+    "Not the full Operations Center: Wave 1 is only the read-only Executive Overview + honest boundaries/links. Command/control, approvals decisions, retries, cleanup, budget edits, alerts/notifications, plugins and asset operations are not implemented.",
+    "Cost/token is deliberately not aggregated globally; project-scoped surfaces are linked only when a project is selected.",
+    "No time-range, priority or free-text filters in Wave 1; each card reports the latest snapshot of its source and the UI states this.",
+    "Operations Center is an in-app view overlay, not a bookmarkable URL/deep link in this wave; no dedicated Escape shortcut (Back button, sidebar, account-settings route and browser history restore the underlying view).",
+    "Detailed source strings/technical codes remain English in Arabic mode (labels, copy, layout and status text are Arabic/RTL); existing detailed Settings content is unchanged.",
+    "Live Chromium evidence uses a temp runtime seeded with synthetic nodes/models/goals/approval. A separate read-only loopback check of the already-running Dev runtime (dev-runtime-loopback-read.json) observed the real compute node online with a fresh heartbeat; the installed Dev app bundle was not rebuilt, so the new UI itself was only exercised against the temp runtime.",
+    "Screenshots are tall captures produced by temporarily growing viewport height after layout (same width) and then measuring overflow at the real 1440x900 / 720x900 / 390x844 viewports; they are not a physical phone or screen-reader pass.",
+    "No full L4, no push/PR/fetch/gh, no pins/R01 edits, no w876 app.js injection, no w875 crosswalk edits."
+  ]
+}

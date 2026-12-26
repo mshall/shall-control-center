@@ -1,0 +1,26 @@
+{
+  "ok": true,
+  "evidence": "/Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-877-ops-center-ui/reports/evidence/w877-ops-center-ui-overview/live-evidence.json",
+  "checks": [
+    "ownerSession",
+    "sidebar",
+    "open",
+    "refresh",
+    "idleNoPolling",
+    "overflow",
+    "storageDrilldown",
+    "arabicRtl",
+    "nonOwnerSession",
+    "nonOwner",
+    "abortedOnReload",
+    "unexpectedRequestFailures"
+  ],
+  "screenshots": [
+    "ops-overview-desktop-1440.png",
+    "ops-overview-tablet-720.png",
+    "ops-overview-mobile-390.png",
+    "ops-overview-ar-rtl-1440.png",
+    "ops-overview-ar-rtl-390.png",
+    "ops-overview-nonowner-blocked-1440.png"
+  ]
+}

@@ -1,0 +1,19 @@
+✔ W877 static: Operations Center is additive in v3-client/style and reads exactly six existing GET endpoints read-only (2.913459ms)
+✔ W877 VM: grouped sidebar exposes Operations Center from any route, keeps Chat/Code/Game Studio/Marketplace, and is keyboard reachable (79.191334ms)
+✔ W877 VM: Back, same-route sidebar clicks and the underlying view restore without any Operations Center refetch (49.371584ms)
+✔ W877 VM: signed-out, pending, locked and non-owner states show blocked notes and send ZERO requests (43.396625ms)
+✔ W877 VM: Executive Overview maps the six real source contracts (counts, freshness, scope, Not reported cost) (13.706584ms)
+✔ W877 VM: a selected project offers the project-scoped Outcome Economics drill-down only, never a global aggregation (12.66075ms)
+✔ W877 VM: 403/404/503/network/invalid-shape failures stay section-local and never become zero or healthy (13.759708ms)
+✔ W877 VM: when every source fails nothing is shown as zero, healthy or nominal (11.231791ms)
+✔ W877 VM: real zero counts are shown only when the endpoint actually returned them; missing optional fields read Not reported (15.990666ms)
+✔ W877 VM: one GET per source on open + explicit Refresh only; idle re-renders never refetch; refresh failure replaces stale value (24.459417ms)
+✔ W877 VM: hostile server strings are escaped on every rendered field; RTL/Arabic labels and dir/lang apply and switch without refetch (20.123083ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 347.919667

@@ -1,0 +1,556 @@
+{
+  "worker": "w877-ops-center-ui",
+  "task": "OPERATIONS CENTER WAVE 1 — global nav destination + read-only Executive Overview",
+  "branch": "swarm/operations-center-ui-overview",
+  "startedAt": "2026-12-26T12:19:35.312Z",
+  "runtime": {
+    "kind": "temp in-memory SQLite through all migrations + fresh temp data dir + dynamic loopback port + loopback test IdP + owner/non-owner sessions",
+    "autoStartScheduler": false,
+    "port": 56442
+  },
+  "fixtures": {
+    "synthetic": true,
+    "computeNodes": "4 synthetic nodes: Device B online, Device C degraded, Device D offline, Device P paused (registerNode/heartbeatNode/setNodeStatus services)",
+    "models": "4 synthetic catalog rows: 2 ollama active/qualified, 1 ollama disabled, 1 openai active",
+    "goals": "2 synthetic goals created through the real owner goal API for the synthetic project (one activated)",
+    "approvals": "1 synthetic pending project-scope approval",
+    "note": "Temp runtime only. No real user, device, model, file or provider data is involved.",
+    "goalIds": [
+      "goal_6705e40ef25fc146f3",
+      "goal_399655b5a81e158896"
+    ],
+    "projectId": "p_32037db3",
+    "workspaceId": "w_e46753d9652b73dc"
+  },
+  "screenshots": [
+    {
+      "name": "ops-overview-desktop-1440.png",
+      "path": "reports/evidence/w877-ops-center-ui-overview/screenshots/ops-overview-desktop-1440.png",
+      "width": 1440
+    },
+    {
+      "name": "ops-overview-tablet-720.png",
+      "path": "reports/evidence/w877-ops-center-ui-overview/screenshots/ops-overview-tablet-720.png",
+      "width": 720
+    },
+    {
+      "name": "ops-overview-mobile-390.png",
+      "path": "reports/evidence/w877-ops-center-ui-overview/screenshots/ops-overview-mobile-390.png",
+      "width": 390
+    },
+    {
+      "name": "ops-overview-ar-rtl-1440.png",
+      "path": "reports/evidence/w877-ops-center-ui-overview/screenshots/ops-overview-ar-rtl-1440.png",
+      "width": 1440
+    },
+    {
+      "name": "ops-overview-ar-rtl-390.png",
+      "path": "reports/evidence/w877-ops-center-ui-overview/screenshots/ops-overview-ar-rtl-390.png",
+      "width": 390
+    },
+    {
+      "name": "ops-overview-nonowner-blocked-1440.png",
+      "path": "reports/evidence/w877-ops-center-ui-overview/screenshots/ops-overview-nonowner-blocked-1440.png",
+      "width": 1440
+    }
+  ],
+  "checks": {
+    "ownerSession": {
+      "status": 200,
+      "email": null,
+      "isInstanceOwner": true
+    },
+    "sidebar": {
+      "groups": [
+        "context",
+        "modes",
+        "opsCenter",
+        "quickActions",
+        "work",
+        "tools"
+      ],
+      "opsText": "Operations Center ⊞ Executive Overview",
+      "modeCount": 4,
+      "url": "http://127.0.0.1:56442/v3?workspaceId=w_e46753d9652b73dc&experience=chat&view=chat"
+    },
+    "open": {
+      "via": "keyboard Enter on focused sidebar Operations Center entry",
+      "requests": [
+        {
+          "method": "GET",
+          "pathname": "/api/v1/health",
+          "search": ""
+        },
+        {
+          "method": "GET",
+          "pathname": "/api/v1/compute/nodes",
+          "search": ""
+        },
+        {
+          "method": "GET",
+          "pathname": "/api/v1/v7/storage/admission",
+          "search": ""
+        },
+        {
+          "method": "GET",
+          "pathname": "/api/v1/models",
+          "search": ""
+        },
+        {
+          "method": "GET",
+          "pathname": "/api/v1/v7/mission-control",
+          "search": ""
+        },
+        {
+          "method": "GET",
+          "pathname": "/api/v1/v7/governance/diagnostics",
+          "search": ""
+        }
+      ],
+      "responses": [
+        {
+          "status": 200,
+          "pathname": "/api/v1/health"
+        },
+        {
+          "status": 200,
+          "pathname": "/api/v1/compute/nodes"
+        },
+        {
+          "status": 200,
+          "pathname": "/api/v1/v7/storage/admission"
+        },
+        {
+          "status": 200,
+          "pathname": "/api/v1/models"
+        },
+        {
+          "status": 200,
+          "pathname": "/api/v1/v7/mission-control"
+        },
+        {
+          "status": 200,
+          "pathname": "/api/v1/v7/governance/diagnostics"
+        }
+      ],
+      "dom": {
+        "exists": true,
+        "dir": null,
+        "lang": null,
+        "title": "Executive Overview",
+        "kicker": "OPERATIONS CENTER · WAVE 1",
+        "statusAttr": "ready",
+        "statusText": "Live read completed Dec 26, 04:19 PM · 6 of 6 sources available",
+        "readonlyBadge": "◌ Read-only · no actions",
+        "refresh": {
+          "present": true,
+          "disabled": false,
+          "label": "Refresh"
+        },
+        "back": "Back to Chat",
+        "cards": {
+          "health": {
+            "state": "ok",
+            "badge": "✓ Live",
+            "value": "Status: ok",
+            "detail": "Vanthor · v0.1.0 · data profile data",
+            "error": "",
+            "meta": "Definition Overall runtime health as reported by the health endpoint. No derived score. Source GET /api/v1/health Scope This local runtime instance (loopback). Freshness Server time Dec 26, 04:19 PM · Read Dec 26, 04:19 PM",
+            "actions": [
+              {
+                "text": "Open Settings → Runtime diagnostics",
+                "drill": "settings:diagnostics",
+                "disabled": false
+              }
+            ]
+          },
+          "compute": {
+            "state": "ok",
+            "badge": "✓ Live",
+            "value": "3 active of 4 registered",
+            "detail": "Online 1 Degraded 1 Offline 1 Active 3 · paused 1 · revoked 0",
+            "error": "",
+            "meta": "Definition Registered worker nodes owned by this instance owner. Active = status \"enrolled\"; health counts use the runtime heartbeat-projected networkHealth (stale heartbeats become offline). Paused and revoked nodes are listed separately and never counted as online. Source GET /api/v1/compute/nodes Scope The instance owner's compute nodes across all projects. Freshness Last heartbeat Dec 26, 04:19 PM · Stale heartbeats: 0 · Read Dec 26, 04:19 PM",
+            "actions": [
+              {
+                "text": "Open Compute Network",
+                "drill": "compute",
+                "disabled": false
+              }
+            ]
+          },
+          "storage": {
+            "state": "ok",
+            "badge": "✓ Live",
+            "value": "121.6 GiB free of 926.3 GiB",
+            "detail": "Pressure: warn (Warning) Free 13.1% Reasons: warn-free-bytes",
+            "error": "",
+            "meta": "Definition Point-in-time volume snapshot and storage-admission pressure from the owner-only, read-only storage scanner. Free bytes are not a cleanup promise; no cleanup is offered. Source GET /api/v1/v7/storage/admission Scope This device volume (runtime data volume), owner-scoped. Not project-scoped. Freshness Snapshot captured Dec 26, 04:19 PM · Generated Dec 26, 04:19 PM · Read Dec 26, 04:19 PM",
+            "actions": [
+              {
+                "text": "Open Settings → V7 Controls → Storage admission",
+                "drill": "settings:v7-controls",
+                "disabled": false
+              }
+            ]
+          },
+          "models": {
+            "state": "ok",
+            "badge": "✓ Live",
+            "value": "2 admitted for local routing",
+            "detail": "4 catalog entries · local not admitted 1 · other sources 1",
+            "error": "",
+            "meta": "Definition Catalog entries with source \"ollama\" and lifecycle \"active\" or \"qualified\" — the same condition the chat model selector uses. Other catalog entries and disabled local models are not counted as available. This is catalog admission, not a live model call or load test. Source GET /api/v1/models Scope Instance model catalog (all projects). Freshness Read Dec 26, 04:19 PM · the catalog response has no generated timestamp.",
+            "actions": [
+              {
+                "text": "Open Settings → Models",
+                "drill": "settings:local-models",
+                "disabled": false
+              }
+            ]
+          },
+          "mission": {
+            "state": "ok",
+            "badge": "✓ Live",
+            "value": "2 goal row(s)",
+            "detail": "draft 1 active 1 Running prompt runs: 0 · Rows needing action: 0 · Completed goals: 0",
+            "error": "",
+            "meta": "Definition Goal rows in the runtime Mission Control projection for the instance owner across all authorized workspaces (no filters). States and counts are reported as returned; “Running prompt runs” comes from the same response’s runtime sources. This is not a project task total. Source GET /api/v1/v7/mission-control Scope Instance owner — all workspaces and projects. Freshness Projection generated Dec 26, 04:19 PM · Read Dec 26, 04:19 PM",
+            "actions": [
+              {
+                "text": "Open Settings → V7 Mission Control",
+                "drill": "settings:v7-mission",
+                "disabled": false
+              }
+            ]
+          },
+          "governance": {
+            "state": "ok",
+            "badge": "✓ Live",
+            "value": "Status: Nominal",
+            "detail": "Findings: 1 (critical 0 · warning 0 · info 1) Pending effective approvals: 1 Active emergency stops: 0 Stop control: active Top findings: info approvals_pending",
+            "error": "",
+            "meta": "Definition Read-only consolidated governance projection: advisory findings across budget, stop control, emergency stops, approvals and Night Shift, with the owner-visible pending effective approval count. automaticAction is always \"none\"; nothing here approves, stops or resumes. Source GET /api/v1/v7/governance/diagnostics Scope Instance-wide diagnostics (owner-only); approval counts are instance-wide and may differ from the per-principal Approvals inbox. Freshness As of Dec 26, 04:19 PM · Read Dec 26, 04:19 PM",
+            "actions": [
+              {
+                "text": "Open Approvals inbox",
+                "drill": "approvals",
+                "disabled": false
+              }
+            ]
+          },
+          "cost": {
+            "state": "not_reported",
+            "badge": "— Not reported",
+            "value": "Not reported in this global view",
+            "detail": "Tokens and cost are accounted per project only. Select a project and open Outcome Economics or the budget forecast there.",
+            "error": "",
+            "meta": "Definition Token accounting and the budget forecast are project-scoped and require a project id. This first slice does not sum them across projects and makes no cost claim. No endpoint was called for this card. Source GET /api/v1/outcome-economics/token-accounting · GET /api/v1/v7/budget/forecast (not called by the Operations Center) Scope Project-scoped only — no global aggregate. Freshness Nothing requested; project-scoped.",
+            "actions": []
+          }
+        },
+        "limitations": "Boundaries of this first slice Read-only: no actions or mutations. No approval, retry, stop or cleanup controls are offered here. Filters are not available in Wave 1: no time range, priority or free-text filter; each card shows the latest snapshot its source returns. No silent aggregation: cost, tokens and tasks are not summed across projects, and project-scoped endpoints are not called from here. The Operations Center is an in-app view, not a bookmarkable route in Wave 1; the underlying route stays unchanged and returns on Back or sidebar navigation.",
+        "footnote": "Read-only · sources are read on open and explicit Refresh only · no polling · status is carried by text, not colour alone.",
+        "blockedText": "",
+        "inputCount": 0,
+        "controls": [
+          {
+            "tag": "BUTTON",
+            "text": "Refresh",
+            "attrs": "type=\"button\" class=\"btn small primary\" id=\"ops-refresh\" data-ops-refresh=\"1\" aria-label=\"Refresh all Executive Overview sources\""
+          },
+          {
+            "tag": "BUTTON",
+            "text": "Back to Chat",
+            "attrs": "type=\"button\" class=\"btn small ghost\" id=\"ops-close\" data-ops-close=\"1\""
+          },
+          {
+            "tag": "BUTTON",
+            "text": "Open Settings → Runtime diagnostics",
+            "attrs": "type=\"button\" class=\"btn small ghost\" id=\"ops-drill-runtime\" data-ops-drill=\"settings:diagnostics\""
+          },
+          {
+            "tag": "BUTTON",
+            "text": "Open Compute Network",
+            "attrs": "type=\"button\" class=\"btn small ghost\" id=\"ops-drill-compute\" data-ops-drill=\"compute\""
+          },
+          {
+            "tag": "BUTTON",
+            "text": "Open Settings → V7 Controls → Storage admission",
+            "attrs": "type=\"button\" class=\"btn small ghost\" id=\"ops-drill-storage\" data-ops-drill=\"settings:v7-controls\""
+          },
+          {
+            "tag": "BUTTON",
+            "text": "Open Settings → Models",
+            "attrs": "type=\"button\" class=\"btn small ghost\" id=\"ops-drill-models\" data-ops-drill=\"settings:local-models\""
+          },
+          {
+            "tag": "BUTTON",
+            "text": "Open Settings → V7 Mission Control",
+            "attrs": "type=\"button\" class=\"btn small ghost\" id=\"ops-drill-mission\" data-ops-drill=\"settings:v7-mission\""
+          },
+          {
+            "tag": "BUTTON",
+            "text": "Open Approvals inbox",
+            "attrs": "type=\"button\" class=\"btn small ghost\" id=\"ops-drill-approvals\" data-ops-drill=\"approvals\""
+          }
+        ],
+        "headerTitle": "Operations Center",
+        "headerSubtitle": "Executive Overview — read-only",
+        "sidebar": {
+          "opsGroupText": "Operations Center ⊞ Executive Overview",
+          "activeIds": [
+            "ops:overview"
+          ],
+          "activeCount": 1,
+          "modeCount": 4,
+          "opsCurrent": "page"
+        },
+        "url": "http://127.0.0.1:56442/v3?workspaceId=w_e46753d9652b73dc&experience=chat&view=chat",
+        "viewSearch": "chat",
+        "experience": "chat",
+        "composerHidden": true
+      },
+      "underlyingView": "chat",
+      "openRequests": 6
+    },
+    "refresh": {
+      "requests": [
+        {
+          "method": "GET",
+          "pathname": "/api/v1/health",
+          "search": ""
+        },
+        {
+          "method": "GET",
+          "pathname": "/api/v1/compute/nodes",
+          "search": ""
+        },
+        {
+          "method": "GET",
+          "pathname": "/api/v1/v7/storage/admission",
+          "search": ""
+        },
+        {
+          "method": "GET",
+          "pathname": "/api/v1/models",
+          "search": ""
+        },
+        {
+          "method": "GET",
+          "pathname": "/api/v1/v7/mission-control",
+          "search": ""
+        },
+        {
+          "method": "GET",
+          "pathname": "/api/v1/v7/governance/diagnostics",
+          "search": ""
+        }
+      ]
+    },
+    "idleNoPolling": {
+      "openRequests": 6,
+      "afterIdle": 6,
+      "afterRefresh": 6,
+      "afterSecondIdle": 6
+    },
+    "overflow": {
+      "desktop1440": {
+        "innerWidth": 1440,
+        "innerHeight": 900,
+        "docScrollWidth": 1440,
+        "bodyScrollWidth": 1440,
+        "viewClientWidth": 1164,
+        "viewScrollWidth": 1164,
+        "rootClientWidth": 1116,
+        "rootScrollWidth": 1116,
+        "minLeft": 300,
+        "maxRight": 1416,
+        "boxCount": 10
+      },
+      "tablet720": {
+        "innerWidth": 720,
+        "innerHeight": 900,
+        "docScrollWidth": 720,
+        "bodyScrollWidth": 720,
+        "viewClientWidth": 720,
+        "viewScrollWidth": 720,
+        "rootClientWidth": 696,
+        "rootScrollWidth": 696,
+        "minLeft": 12,
+        "maxRight": 708,
+        "boxCount": 10
+      },
+      "phone390": {
+        "innerWidth": 390,
+        "innerHeight": 844,
+        "docScrollWidth": 390,
+        "bodyScrollWidth": 390,
+        "viewClientWidth": 390,
+        "viewScrollWidth": 390,
+        "rootClientWidth": 366,
+        "rootScrollWidth": 366,
+        "minLeft": 12,
+        "maxRight": 378,
+        "boxCount": 10
+      }
+    },
+    "storageDrilldown": {
+      "url": "http://127.0.0.1:56442/v3?workspaceId=w_e46753d9652b73dc&experience=chat&view=settings",
+      "view": "settings",
+      "hasStorageCard": true,
+      "navActive": true,
+      "navCurrent": "true",
+      "opsStillOpen": false
+    },
+    "arabicRtl": {
+      "sidebar": "مركز العمليات ⊞ النظرة التنفيذية",
+      "dir": "rtl",
+      "lang": "ar",
+      "title": "النظرة التنفيذية",
+      "headerTitle": "مركز العمليات",
+      "headerSubtitle": "النظرة التنفيذية — للقراءة فقط",
+      "statusText": "اكتملت القراءة الحية Dec 26, 04:19 PM · 6 من 6 مصادر متاحة",
+      "refresh": {
+        "present": true,
+        "disabled": false,
+        "label": "تحديث"
+      },
+      "back": "رجوع إلى المحادثة",
+      "overflowDesktop": {
+        "innerWidth": 1440,
+        "innerHeight": 900,
+        "docScrollWidth": 1440,
+        "bodyScrollWidth": 1440,
+        "viewClientWidth": 1164,
+        "viewScrollWidth": 1164,
+        "rootClientWidth": 1116,
+        "rootScrollWidth": 1116,
+        "minLeft": 24,
+        "maxRight": 1140,
+        "boxCount": 10
+      },
+      "overflowPhone": {
+        "innerWidth": 390,
+        "innerHeight": 844,
+        "docScrollWidth": 390,
+        "bodyScrollWidth": 390,
+        "viewClientWidth": 390,
+        "viewScrollWidth": 390,
+        "rootClientWidth": 366,
+        "rootScrollWidth": 366,
+        "minLeft": 12,
+        "maxRight": 378,
+        "boxCount": 10
+      }
+    },
+    "nonOwnerSession": {
+      "status": 200,
+      "isInstanceOwner": false
+    },
+    "nonOwner": {
+      "requests": [],
+      "blocked": "non_owner",
+      "blockedText": "◍ Owner-only This account is not the instance owner This account is signed in but is not the instance owner. The Operations Center reads owner-only runtime diagnostics, so no request was sent. Zero requests were sent. No runtime data is shown.",
+      "refresh": {
+        "present": true,
+        "disabled": true,
+        "label": "Refresh"
+      },
+      "cardCount": 0,
+      "activeIds": [
+        "ops:overview"
+      ],
+      "url": "http://127.0.0.1:56442/v3?workspaceId=w_w877_second&experience=chat&view=chat",
+      "nodeStatuses": {
+        "/api/v1/v7/mission-control": 403,
+        "/api/v1/v7/governance/diagnostics": 403,
+        "/api/v1/v7/storage/admission": 403
+      }
+    }
+  },
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  ],
+  "pageErrors": [],
+  "requestFailures": [
+    "http://127.0.0.1:56442/api/v1/workspaces net::ERR_ABORTED"
+  ],
+  "serverErrors": [
+    "503 /api/v1/updates/status"
+  ],
+  "limits": [
+    "Headless Chromium viewport emulation only (1440x900, 720x900, 390x844); no physical phone, native WKWebView or screen-reader pass.",
+    "All endpoint data comes from a temp in-memory runtime seeded with synthetic records; nothing here reads a production database or a real Ollama runtime.",
+    "The LIVE state of the real Device B was not queried by this script; the card reads the runtime-projected networkHealth from whichever runtime serves the page.",
+    "Arabic/RTL verified for Operations Center labels, root dir/lang, layout bounds and screenshot; existing detailed Settings content remains as shipped."
+  ],
+  "browser": "161.0.8219.4",
+  "groundTruth": {
+    "healthStatus": "ok",
+    "nodes": {
+      "total": 4,
+      "enrolled": 3,
+      "online": 1,
+      "degraded": 1,
+      "offline": 1,
+      "paused": 1,
+      "revoked": 0,
+      "names": [
+        "W877 Synth Device P:paused:unknown",
+        "W877 Synth Device B:enrolled:online",
+        "W877 Synth Device C:enrolled:degraded",
+        "W877 Synth Device D:enrolled:offline"
+      ]
+    },
+    "storage": {
+      "pressureLevel": "warn",
+      "freeBytes": 130589474816,
+      "totalBytes": 994610155520,
+      "reasons": [
+        "warn-free-bytes"
+      ]
+    },
+    "models": {
+      "total": 4,
+      "localAdmitted": 2,
+      "localOther": 1,
+      "otherSource": 1
+    },
+    "mission": {
+      "rowCount": 2,
+      "byState": {
+        "draft": 1,
+        "active": 1,
+        "pausing": 0,
+        "paused": 0,
+        "waiting": 0,
+        "blocked": 0,
+        "needs_action": 0,
+        "verifying": 0,
+        "completed": 0,
+        "cancelled": 0,
+        "archived": 0,
+        "failed": 0
+      },
+      "runningPromptRuns": 0
+    },
+    "governance": {
+      "status": "nominal",
+      "findingCount": 1,
+      "bySeverity": {
+        "critical": 0,
+        "warning": 0,
+        "info": 1
+      },
+      "pendingEffectiveApprovalCount": 1,
+      "activeEmergencyStopCount": 0,
+      "stopControlDisplay": "active",
+      "findings": [
+        "info:approvals_pending"
+      ]
+    }
+  },
+  "ok": true,
+  "finishedAt": "2026-12-26T12:19:46.756Z"
+}
