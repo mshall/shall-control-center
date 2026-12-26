@@ -1,0 +1,48 @@
+worktree HEAD 45f42ad8ba80e03b0d4d9aa3fa47806c3870e4d9 (swarm/device-b-ci-cache-policy-gate); candidate b294191a4555944f57e6d35d3b4af67ae066b571 tree 023d434538984d0fcecf00c1648586c6d509f1d0 parent 788633a252c7267647997dde94e6c408f84180e1 grandparent 45f42ad8ba80e03b0d4d9aa3fa47806c3870e4d9
+repoId sha256:84b3d7ef8198fc0d71c33d492916ac58f60c289a401942dee8dd3acb48e04ae0
+GATE PASS {
+  "policyDigest": "sha256:7fc341f7f9cc6dd02aa437ff248c38a2d96e03e084da9fa56f4ef4f24ce44b77",
+  "candidateDigest": "sha256:826683f74ba45b7a1afc1cc6cec04354a57aef04fd0f50c62c48f4d9cab26b56",
+  "evidenceDigest": "sha256:f4876362c18730bbdaa85aa324be71b75197a36454ad9188a37b9e4240a919bc",
+  "bindingDigest": "sha256:c3654dfd1050cecc004ebc83e3ac10af863055f1571997980b41389d259bd779",
+  "acceptedEvidenceIds": [
+    "ev-b294191a-arm64-m5-controller",
+    "ev-b294191a-x86_64-vanthor-intel-worker"
+  ],
+  "coverage": {
+    "arm64": {
+      "evidence": 1,
+      "tests": {
+        "ci-cache-policy-unit": true
+      },
+      "security": {
+        "secret-scan": true,
+        "syntax-check": true
+      },
+      "architecture": {
+        "native-architecture-confirmed": true
+      }
+    },
+    "x86_64": {
+      "evidence": 1,
+      "tests": {
+        "ci-cache-policy-unit": true
+      },
+      "security": {
+        "secret-scan": true,
+        "syntax-check": true
+      },
+      "architecture": {
+        "native-architecture-confirmed": true
+      }
+    }
+  },
+  "evidenceDigests": {
+    "x86_64": "sha256:38b2ae454e88b9f632a59500c4d4b04f2f387b63a84652ef7eeb4716fe909d71",
+    "arm64": "sha256:4a74a4414e50902ed5207fd7867d5b2327afc0f152bf198f99d8d8ca537ab6eb"
+  },
+  "evidenceLogDigests": {
+    "x86_64": "sha256:4ac747f80a02575bcb93a98c6f25c69eae2fe389e3a8fddc758da3bf774f1e9f",
+    "arm64": "sha256:1fae5fbef4fd70d647c8cd0741f2bcee5f0fc5ee76493eb1896bdff7073ed421"
+  }
+}

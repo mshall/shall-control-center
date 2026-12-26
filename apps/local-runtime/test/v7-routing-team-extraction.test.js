@@ -24,7 +24,7 @@ const count = (text, needle) => text.split(needle).length - 1;
 const sha256 = (value) => createHash('sha256').update(value).digest('hex');
 const lineCount = (text) => (text.endsWith('\n') ? text.slice(0, -1) : text).split('\n').length;
 const APP_LINES_BEFORE = 16498;
-const APP_LINES_AFTER = 16459;
+const APP_LINES_AFTER = 16381;
 const MODULE_LINES = 105;
 const callLine = '  registerV7RoutingTeamRoutes(app, { v7RoutingTeam, v7JsonBody, v7BadBody });';
 const autoTeamLine = "  registerAutoTeamExplainRoute(app); // B3-SLICE GET-only read-only plan/eligibility explanation; owner gate, no state";
@@ -181,25 +181,25 @@ test('APPJS-EXTRACTION-1 static: app.js calls the registrar at the original sequ
   // Exact extraction stats (w678 owns the follow-up pin refresh).
   assert.equal(lineCount(APP), APP_LINES_AFTER);
   assert.equal(lineCount(ROUTES), MODULE_LINES);
-  assert.equal(APP_LINES_BEFORE - lineCount(APP), 39);
+  assert.equal(APP_LINES_BEFORE - lineCount(APP), 117);
   assert.ok(lineCount(ROUTES) < 200, 'the new module stays a small, cohesive route module');
 });
 
-test('APPJS-EXTRACTION-1 static: effective route table after expansion equals the 850-route baseline digests', () => {
+test('APPJS-EXTRACTION-1 static: effective route table after expansion equals the 811-route baseline digests', () => {
   const recorded = recordRegistrations().map(([method, path]) => [method, path]);
   const direct = directStaticRoutes(APP);
-  assert.equal(direct.length, 795, 'app.js direct static-path registrations after extraction');
+  assert.equal(direct.length, 756, 'app.js direct static-path registrations after extraction');
   const at = APP.indexOf(callLine);
   assert.ok(at > 0);
   const before = direct.filter((route) => route.index < at).map(({ method, path }) => [method, path]);
   const after = direct.filter((route) => route.index > at).map(({ method, path }) => [method, path]);
   const effective = [...before, ...recorded, ...after];
-  assert.equal(effective.length, 850);
-  assert.equal(sha256(effective.map(([method, path]) => `${method} ${path}`).join('\n')), '278bad798014904937c9e02510a614220441045045c445624eaaa74f62688234');
-  assert.equal(sha256([...new Set(effective.map(([method, path]) => `${method} ${path}`))].sort().join('\n')), '085e39db8b51f6babffa314fa9ddf39d084730d2813e1b3a07cafb0f1d1d6d68');
+  assert.equal(effective.length, 811);
+  assert.equal(sha256(effective.map(([method, path]) => `${method} ${path}`).join('\n')), '3ed41b1c1cb9326cd12e33d12b626369b5d1e0d8b7e3de6df90909c45cafbc90');
+  assert.equal(sha256([...new Set(effective.map(([method, path]) => `${method} ${path}`))].sort().join('\n')), 'f3b815c8b30011f06dc49c375865ab29674c9dfba1042b7ed1989839101c8fbf');
   const byMethod = {};
   for (const [method] of effective) byMethod[method] = (byMethod[method] ?? 0) + 1;
-  assert.deepEqual(byMethod, { get: 369, post: 438, patch: 25, delete: 13, put: 5 });
+  assert.deepEqual(byMethod, { get: 355, post: 413, patch: 25, delete: 13, put: 5 });
 });
 
 async function request(app, method, path, body) {

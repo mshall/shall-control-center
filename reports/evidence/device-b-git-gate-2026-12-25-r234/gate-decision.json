@@ -1,0 +1,71 @@
+{
+  "schema": "shall.localCI.mergeGateDecision.v1",
+  "version": 1,
+  "decision": "pass",
+  "allowed": true,
+  "code": "local_ci_merge_gate/passed",
+  "candidateId": "cand-device-b-ci-cache-policy-b294191a",
+  "evaluatedAt": "2026-12-26T00:19:12.000Z",
+  "findings": [],
+  "findingCodes": [],
+  "policyDigest": "sha256:7fc341f7f9cc6dd02aa437ff248c38a2d96e03e084da9fa56f4ef4f24ce44b77",
+  "candidateDigest": "sha256:826683f74ba45b7a1afc1cc6cec04354a57aef04fd0f50c62c48f4d9cab26b56",
+  "evidenceDigest": "sha256:f4876362c18730bbdaa85aa324be71b75197a36454ad9188a37b9e4240a919bc",
+  "acceptedEvidenceIds": [
+    "ev-b294191a-arm64-m5-controller",
+    "ev-b294191a-x86_64-vanthor-intel-worker"
+  ],
+  "coverage": {
+    "arm64": {
+      "evidence": 1,
+      "tests": {
+        "ci-cache-policy-unit": true
+      },
+      "security": {
+        "secret-scan": true,
+        "syntax-check": true
+      },
+      "architecture": {
+        "native-architecture-confirmed": true
+      }
+    },
+    "x86_64": {
+      "evidence": 1,
+      "tests": {
+        "ci-cache-policy-unit": true
+      },
+      "security": {
+        "secret-scan": true,
+        "syntax-check": true
+      },
+      "architecture": {
+        "native-architecture-confirmed": true
+      }
+    }
+  },
+  "binding": {
+    "repoId": "sha256:84b3d7ef8198fc0d71c33d492916ac58f60c289a401942dee8dd3acb48e04ae0",
+    "branch": "swarm/device-b-ci-cache-policy",
+    "candidateId": "cand-device-b-ci-cache-policy-b294191a",
+    "mergeTrainId": null,
+    "commitSha": "b294191a4555944f57e6d35d3b4af67ae066b571",
+    "treeHash": "023d434538984d0fcecf00c1648586c6d509f1d0",
+    "baseSha": "45f42ad8ba80e03b0d4d9aa3fa47806c3870e4d9",
+    "targetTipSha": "45f42ad8ba80e03b0d4d9aa3fa47806c3870e4d9",
+    "configDigest": "sha256:acd2c0f744affbe8344562438ca5327075e521bf0ac4814d17ebb726806eb20a",
+    "lockfileDigest": "sha256:c268710d3ba8b193875bf9fe215fbca90dfae180e52898c8628da1a6751a4466",
+    "runtimeDigest": "sha256:13b26721bb947fa8ba2f97d96a04ae0432a21e78b6c884b6316f8e217e938256",
+    "toolchainDigest": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+    "policyDigest": "sha256:7fc341f7f9cc6dd02aa437ff248c38a2d96e03e084da9fa56f4ef4f24ce44b77",
+    "evidenceDigest": "sha256:f4876362c18730bbdaa85aa324be71b75197a36454ad9188a37b9e4240a919bc",
+    "suites": [
+      "device-b-ci-cache-policy-arm64-w816",
+      "device-b-ci-cache-policy-x86_64"
+    ],
+    "architectures": [
+      "arm64",
+      "x86_64"
+    ]
+  },
+  "bindingDigest": "sha256:c3654dfd1050cecc004ebc83e3ac10af863055f1571997980b41389d259bd779"
+}

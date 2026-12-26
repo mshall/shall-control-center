@@ -818,6 +818,21 @@ export function createMergeTrainProviderRuntime({
     ...(typeof writerId === 'string' && writerId ? { writerId } : {}),
   });
 
+  // W813 — the trusted CI command allowlist exposed to the server-owned
+  // delivery-evidence workflow (it only names command ids; commands/argv
+  // remain server-side config and are never accepted from a request).
+  const deliveryEvidenceConfig = () => ({
+    schema: 'shall.v7Lifecycle.mergeTrain.deliveryEvidenceConfig.v1',
+    suiteId: config.suiteId,
+    configDigest: config.configDigest,
+    architecture: hostArchitecture,
+    os: process.platform,
+    commands: config.commands.map((command) => ({
+      id: command.id, category: command.category, argv: [...command.argv],
+      timeoutMs: command.timeoutMs, expectExitCode: command.expectExitCode,
+    })),
+  });
+
   return {
     schema: MERGE_TRAIN_PROVIDER_INFO_SCHEMA,
     admission,
@@ -826,5 +841,6 @@ export function createMergeTrainProviderRuntime({
     preflight,
     policy: () => readPolicy(),
     describe,
+    deliveryEvidenceConfig,
   };
 }
