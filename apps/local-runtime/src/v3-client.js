@@ -3674,7 +3674,8 @@ async function navigateAction(action) {
       // (for example clicking Chat while the overlay was opened from Chat):
       // close the overlay and re-read the underlying view.
       opsCenterCloseState();
-      renderHeader(); renderNav();
+      opsCenterRestoreChrome();
+      renderHeader(); renderNav(); updateRouteStatus();
       await loadCurrentView();
       return { changed: false, opsClosed: true };
     }
@@ -33899,7 +33900,12 @@ function applyAccountScope(user) {
 }
 function resetWorkspaceMemory() {
   state.auth.epoch += 1;
-  opsCenterReset();
+  // W886: the Operations Center overlay is workspace state too (its buffered
+  // owner diagnostics must never survive sign-out/lock/account switch). In the
+  // real module `opsCenterReset` is a hoisted declaration and always runs; the
+  // typeof guard keeps the standalone VM slice used by
+  // v65-tool-restrictions.test.js (source.slice of this function only) safe.
+  if (typeof opsCenterReset === 'function') opsCenterReset();
   clearTimeout(state.chatTimer); clearTimeout(state.progressTimer); clearTimeout(state.draftTimer); clearTimeout(state.queueTimer);
   state.chatTimer = null; state.progressTimer = null; state.draftTimer = null; state.queueTimer = null;
   stopApprovalsPolling();
@@ -35495,7 +35501,7 @@ function focusAccountSettingsSection() {
 }
 async function openAccountSettings() {
   if (state.auth.locked) return;
-  opsCenterCloseState();
+  const closedOpsOverlay = opsCenterCloseState();
   closeAccountMenu({ restoreFocus: false });
   // Account & Login is the landing target of the profile menu, the gear and
   // Cmd+, — never let an old Settings filter hide it on arrival.
@@ -35506,6 +35512,7 @@ async function openAccountSettings() {
     if (a.blocked) a.screen = 'settings';
     renderAuthScreen();
   } else {
+    if (closedOpsOverlay) { opsCenterRestoreChrome(); updateRouteStatus(); }
     if (state.view === 'settings') { renderSettings(); loadSettingsModels({ force: true }).catch(() => {}); }
     else {
       const result = await navigateAction({ type: 'navigate', view: 'settings', source: 'account-menu' });
@@ -36666,6 +36673,19 @@ function opsCenterApplyChrome() {
   const viewEl = $('#v3-view'); if (viewEl) viewEl.className = 'view ops-center-view';
 }
 
+// W886: closing the overlay without a route change (Back, a same-route
+// destination, the active experience tab or Account settings) must put the
+// underlying view chrome back exactly as applyRouteChange renders it. While
+// Operations Center is open the composer is hidden and #v3-view carries
+// ops-center-view; without this restore the underlying Chat/Code/Game Studio
+// views would stay composer-less after returning from the overlay.
+function opsCenterRestoreChrome() {
+  const view = state.view;
+  const composer = $('#v3-composer-wrap'); if (composer) composer.hidden = !EXPERIENCE_IDS.includes(view);
+  const viewEl = $('#v3-view');
+  if (viewEl) viewEl.className = 'view' + (view === 'chat' ? ' chat-view' : (EXPERIENCE_IDS.includes(view) ? ' experience-view' : ''));
+}
+
 async function openOperationsCenter() {
   if (opsCenterUi.open) {
     const title = typeof document !== 'undefined' && typeof document.getElementById === 'function' ? document.getElementById('ops-center-title') : null;
@@ -36709,7 +36729,8 @@ async function openOperationsCenter() {
 
 async function opsCenterRestoreUnderlying() {
   if (!opsCenterCloseState()) return false;
-  renderHeader(); renderNav();
+  opsCenterRestoreChrome();
+  renderHeader(); renderNav(); updateRouteStatus();
   await loadCurrentView();
   return true;
 }
