@@ -1,0 +1,535 @@
+{
+  "schema": "shall.device-b-local-ai-concurrency.summary.v1",
+  "derivedFrom": "run-evidence.json",
+  "generatedAt": "2026-12-26T00:53:29.424Z",
+  "run": {
+    "task": "DEVICE-B-LOCAL-AI-CONCURRENCY",
+    "tree": "tree-5b69afa374319480",
+    "worker": "w818-device-b-local-ai",
+    "commit": "b467ecc05a4fc34d23835e6bbee9db89a77a645a",
+    "host": {
+      "hostname": "Mohameds-MBP",
+      "platform": "darwin",
+      "arch": "x64",
+      "release": "25.5.0",
+      "cpus": [
+        "Intel(R) Core(TM) i7-9750H CPU @ 2.60GHz"
+      ],
+      "cpuCount": 12,
+      "totalMemBytes": 17179869184,
+      "node": "v24.15.0",
+      "execPath": "/usr/local/bin/node",
+      "uname": "Darwin Mohameds-MBP 25.5.0 Darwin Kernel Version 25.5.0: Tue Jun  9 22:26:23 PDT 2026; root:xnu-12377.121.10~1/RELEASE_X86_64 x86_64",
+      "swVers": "ProductName:\t\tmacOS\nProductVersion:\t\t26.5.2\nBuildVersion:\t\t25F84"
+    },
+    "startedAt": "2026-12-26T00:51:40.414Z",
+    "config": {
+      "baseUrl": "http://127.0.0.1:11500",
+      "model": "qwen2.5:0.5b",
+      "numCtx": 2048,
+      "seed": 42,
+      "temperature": 0,
+      "topK": 40,
+      "topP": 0.9,
+      "repeatPenalty": 1.1,
+      "keepAlive": "5m",
+      "timeoutMs": 240000,
+      "levels": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "minAvailableGb": 4,
+      "sampleMs": 500,
+      "stream": true,
+      "systemPrompt": "You are a precise local software-engineering worker running on one shared on-device model. Follow the requested output format exactly. Do not invent facts.",
+      "taskIds": [
+        "T1_repo_summary_json",
+        "T2_structured_extraction_pkg",
+        "T3_review_prep_backup_script",
+        "T4_codegen_normalize_language"
+      ],
+      "maxTokens": {
+        "T1_repo_summary_json": 220,
+        "T2_structured_extraction_pkg": 200,
+        "T3_review_prep_backup_script": 300,
+        "T4_codegen_normalize_language": 260
+      },
+      "tasksSha256": "87330e6d7245542d1893f0a7e40edd1fe62491b21f298d194df45435f5344fef"
+    }
+  },
+  "levels": [
+    {
+      "level": 1,
+      "wallMs": 11257,
+      "sumRequestMs": 11254,
+      "speedup": 1,
+      "maxConcurrent": 1,
+      "requests": 4,
+      "okRequests": 4,
+      "failedRequests": 0,
+      "outputTokens": 339,
+      "promptTokens": 1901,
+      "aggregateOutputTokensPerSec": 30.11,
+      "meanEvalTokensPerSec": 54.39,
+      "qualityPass": 0,
+      "qualityPassFraction": 0
+    },
+    {
+      "level": 2,
+      "wallMs": 5464,
+      "sumRequestMs": 10018,
+      "speedup": 1.83,
+      "maxConcurrent": 2,
+      "requests": 4,
+      "okRequests": 4,
+      "failedRequests": 0,
+      "outputTokens": 338,
+      "promptTokens": 1901,
+      "aggregateOutputTokensPerSec": 61.86,
+      "meanEvalTokensPerSec": 35.34,
+      "qualityPass": 0,
+      "qualityPassFraction": 0
+    },
+    {
+      "level": 3,
+      "wallMs": 5035,
+      "sumRequestMs": 10800,
+      "speedup": 2.14,
+      "maxConcurrent": 3,
+      "requests": 4,
+      "okRequests": 4,
+      "failedRequests": 0,
+      "outputTokens": 336,
+      "promptTokens": 1901,
+      "aggregateOutputTokensPerSec": 66.73,
+      "meanEvalTokensPerSec": 33.62,
+      "qualityPass": 0,
+      "qualityPassFraction": 0
+    },
+    {
+      "level": 4,
+      "wallMs": 3604,
+      "sumRequestMs": 11945,
+      "speedup": 3.31,
+      "maxConcurrent": 4,
+      "requests": 4,
+      "okRequests": 4,
+      "failedRequests": 0,
+      "outputTokens": 339,
+      "promptTokens": 1901,
+      "aggregateOutputTokensPerSec": 94.06,
+      "meanEvalTokensPerSec": 28.68,
+      "qualityPass": 0,
+      "qualityPassFraction": 0
+    }
+  ],
+  "batches": [
+    {
+      "batchId": "L1B1",
+      "level": 1,
+      "taskIds": [
+        "T1_repo_summary_json"
+      ],
+      "wallMs": 3441,
+      "sumRequestMs": 3440,
+      "speedup": 1,
+      "maxConcurrent": 1,
+      "overlappingPairs": 0,
+      "requests": [
+        {
+          "taskId": "T1_repo_summary_json",
+          "startMs": 1758,
+          "endMs": 5198,
+          "durationMs": 3440,
+          "firstTokenMs": 1996,
+          "evalCount": 78,
+          "evalTokensPerSec": 54,
+          "status": "ok",
+          "pass": false
+        }
+      ]
+    },
+    {
+      "batchId": "L1B2",
+      "level": 1,
+      "taskIds": [
+        "T2_structured_extraction_pkg"
+      ],
+      "wallMs": 2097,
+      "sumRequestMs": 2096,
+      "speedup": 1,
+      "maxConcurrent": 1,
+      "overlappingPairs": 0,
+      "requests": [
+        {
+          "taskId": "T2_structured_extraction_pkg",
+          "startMs": 5492,
+          "endMs": 7588,
+          "durationMs": 2096,
+          "firstTokenMs": 834,
+          "evalCount": 71,
+          "evalTokensPerSec": 56.32,
+          "status": "ok",
+          "pass": false
+        }
+      ]
+    },
+    {
+      "batchId": "L1B3",
+      "level": 1,
+      "taskIds": [
+        "T3_review_prep_backup_script"
+      ],
+      "wallMs": 3122,
+      "sumRequestMs": 3122,
+      "speedup": 1,
+      "maxConcurrent": 1,
+      "overlappingPairs": 0,
+      "requests": [
+        {
+          "taskId": "T3_review_prep_backup_script",
+          "startMs": 7884,
+          "endMs": 11006,
+          "durationMs": 3122,
+          "firstTokenMs": 1643,
+          "evalCount": 74,
+          "evalTokensPerSec": 50.03,
+          "status": "ok",
+          "pass": false
+        }
+      ]
+    },
+    {
+      "batchId": "L1B4",
+      "level": 1,
+      "taskIds": [
+        "T4_codegen_normalize_language"
+      ],
+      "wallMs": 2597,
+      "sumRequestMs": 2596,
+      "speedup": 1,
+      "maxConcurrent": 1,
+      "overlappingPairs": 0,
+      "requests": [
+        {
+          "taskId": "T4_codegen_normalize_language",
+          "startMs": 11308,
+          "endMs": 13904,
+          "durationMs": 2596,
+          "firstTokenMs": 601,
+          "evalCount": 116,
+          "evalTokensPerSec": 57.2,
+          "status": "ok",
+          "pass": false
+        }
+      ]
+    },
+    {
+      "batchId": "L2B1",
+      "level": 2,
+      "taskIds": [
+        "T1_repo_summary_json",
+        "T2_structured_extraction_pkg"
+      ],
+      "wallMs": 2870,
+      "sumRequestMs": 5622,
+      "speedup": 1.96,
+      "maxConcurrent": 2,
+      "overlappingPairs": 1,
+      "requests": [
+        {
+          "taskId": "T1_repo_summary_json",
+          "startMs": 14352,
+          "endMs": 17222,
+          "durationMs": 2870,
+          "firstTokenMs": 51,
+          "evalCount": 77,
+          "evalTokensPerSec": 27.32,
+          "status": "ok",
+          "pass": false
+        },
+        {
+          "taskId": "T2_structured_extraction_pkg",
+          "startMs": 14353,
+          "endMs": 17105,
+          "durationMs": 2752,
+          "firstTokenMs": 49,
+          "evalCount": 71,
+          "evalTokensPerSec": 26.27,
+          "status": "ok",
+          "pass": false
+        }
+      ]
+    },
+    {
+      "batchId": "L2B2",
+      "level": 2,
+      "taskIds": [
+        "T3_review_prep_backup_script",
+        "T4_codegen_normalize_language"
+      ],
+      "wallMs": 2594,
+      "sumRequestMs": 4396,
+      "speedup": 1.69,
+      "maxConcurrent": 2,
+      "overlappingPairs": 1,
+      "requests": [
+        {
+          "taskId": "T3_review_prep_backup_script",
+          "startMs": 17521,
+          "endMs": 19324,
+          "durationMs": 1803,
+          "firstTokenMs": 48,
+          "evalCount": 74,
+          "evalTokensPerSec": 41.98,
+          "status": "ok",
+          "pass": false
+        },
+        {
+          "taskId": "T4_codegen_normalize_language",
+          "startMs": 17521,
+          "endMs": 20114,
+          "durationMs": 2593,
+          "firstTokenMs": 39,
+          "evalCount": 116,
+          "evalTokensPerSec": 45.78,
+          "status": "ok",
+          "pass": false
+        }
+      ]
+    },
+    {
+      "batchId": "L3B1",
+      "level": 3,
+      "taskIds": [
+        "T1_repo_summary_json",
+        "T2_structured_extraction_pkg",
+        "T3_review_prep_backup_script"
+      ],
+      "wallMs": 2946,
+      "sumRequestMs": 8711,
+      "speedup": 2.96,
+      "maxConcurrent": 3,
+      "overlappingPairs": 3,
+      "requests": [
+        {
+          "taskId": "T1_repo_summary_json",
+          "startMs": 20581,
+          "endMs": 23526,
+          "durationMs": 2945,
+          "firstTokenMs": 47,
+          "evalCount": 75,
+          "evalTokensPerSec": 25.88,
+          "status": "ok",
+          "pass": false
+        },
+        {
+          "taskId": "T2_structured_extraction_pkg",
+          "startMs": 20581,
+          "endMs": 23423,
+          "durationMs": 2842,
+          "firstTokenMs": 44,
+          "evalCount": 71,
+          "evalTokensPerSec": 25.38,
+          "status": "ok",
+          "pass": false
+        },
+        {
+          "taskId": "T3_review_prep_backup_script",
+          "startMs": 20581,
+          "endMs": 23505,
+          "durationMs": 2924,
+          "firstTokenMs": 45,
+          "evalCount": 74,
+          "evalTokensPerSec": 25.71,
+          "status": "ok",
+          "pass": false
+        }
+      ]
+    },
+    {
+      "batchId": "L3B2",
+      "level": 3,
+      "taskIds": [
+        "T4_codegen_normalize_language"
+      ],
+      "wallMs": 2089,
+      "sumRequestMs": 2089,
+      "speedup": 1,
+      "maxConcurrent": 1,
+      "overlappingPairs": 0,
+      "requests": [
+        {
+          "taskId": "T4_codegen_normalize_language",
+          "startMs": 23825,
+          "endMs": 25914,
+          "durationMs": 2089,
+          "firstTokenMs": 33,
+          "evalCount": 116,
+          "evalTokensPerSec": 57.49,
+          "status": "ok",
+          "pass": false
+        }
+      ]
+    },
+    {
+      "batchId": "L4B1",
+      "level": 4,
+      "taskIds": [
+        "T1_repo_summary_json",
+        "T2_structured_extraction_pkg",
+        "T3_review_prep_backup_script",
+        "T4_codegen_normalize_language"
+      ],
+      "wallMs": 3604,
+      "sumRequestMs": 11945,
+      "speedup": 3.31,
+      "maxConcurrent": 4,
+      "overlappingPairs": 6,
+      "requests": [
+        {
+          "taskId": "T1_repo_summary_json",
+          "startMs": 26363,
+          "endMs": 29260,
+          "durationMs": 2897,
+          "firstTokenMs": 55,
+          "evalCount": 78,
+          "evalTokensPerSec": 27.46,
+          "status": "ok",
+          "pass": false
+        },
+        {
+          "taskId": "T2_structured_extraction_pkg",
+          "startMs": 26363,
+          "endMs": 29018,
+          "durationMs": 2655,
+          "firstTokenMs": 53,
+          "evalCount": 71,
+          "evalTokensPerSec": 27.32,
+          "status": "ok",
+          "pass": false
+        },
+        {
+          "taskId": "T3_review_prep_backup_script",
+          "startMs": 26363,
+          "endMs": 29153,
+          "durationMs": 2790,
+          "firstTokenMs": 52,
+          "evalCount": 74,
+          "evalTokensPerSec": 27.03,
+          "status": "ok",
+          "pass": false
+        },
+        {
+          "taskId": "T4_codegen_normalize_language",
+          "startMs": 26363,
+          "endMs": 29966,
+          "durationMs": 3603,
+          "firstTokenMs": 54,
+          "evalCount": 116,
+          "evalTokensPerSec": 32.89,
+          "status": "ok",
+          "pass": false
+        }
+      ]
+    }
+  ],
+  "quality": {
+    "T1_repo_summary_json": {
+      "runs": 4,
+      "strictPass": 0,
+      "distinctOutputs": 3,
+      "failedChecks": [
+        "loc",
+        "exports"
+      ],
+      "checksPassed": 4,
+      "checksTotal": 6,
+      "sampleOutput": "```json\n{\n  \"path\": \"packages/shall-render/src/escape.js\",\n  \"language\": \"javascript\",\n  \"loc\": 109,\n  \"exports\": [\n    \"escapeHtml\",\n    \"normalizeLanguage\",\n    \"sanitizeLinkUrl\"\n  ],\n  \"purpose\": \"An escape and allow-list helper for HTML text or quoted attributes.\"\n}\n```"
+    },
+    "T2_structured_extraction_pkg": {
+      "runs": 4,
+      "strictPass": 0,
+      "distinctOutputs": 1,
+      "failedChecks": [
+        "exact_keys",
+        "export_keys"
+      ],
+      "checksPassed": 6,
+      "checksTotal": 8,
+      "sampleOutput": "```json\n{\n  \"name\": \"@shall/shall-render\",\n  \"version\": \"0.1.0\",\n  \"type\": \"module\",\n  \"main\": \"src/index.js\",\n  \"test_script\": \"node --test test/*.test.js\",\n  \"engines_node\": \">=22.5\"\n}\n```"
+    },
+    "T3_review_prep_backup_script": {
+      "runs": 4,
+      "strictPass": 0,
+      "distinctOutputs": 2,
+      "failedChecks": [
+        "imports",
+        "review_risks"
+      ],
+      "checksPassed": 4,
+      "checksTotal": 6,
+      "sampleOutput": "```json\n{\n  \"summary\": \"Backup and list backups using the specified passphrase\",\n  \"env_vars\": [\"SHALL_BACKUP_PASSPHRASE\", \"SHALL_BACKUP_DIR\"],\n  \"imports\": [\"createBackup\", \"listBackups\"],\n  \"missing_passphrase_exit_code\": 2,\n  \"review_risks\": []\n}\n```"
+    },
+    "T4_codegen_normalize_language": {
+      "runs": 4,
+      "strictPass": 0,
+      "distinctOutputs": 1,
+      "failedChecks": [
+        "oracle_tests"
+      ],
+      "checksPassed": 4,
+      "checksTotal": 5,
+      "t4TestsPassed": 9,
+      "t4TestsTotal": 13,
+      "sampleOutput": "```js\nexport function normalizeLanguage(value) {\n    if (typeof value !== 'string') return '';\n\n    let trimmedLowercase = value.trim().toLowerCase();\n    if (trimmedLowercase.length <= 32) return trimmedLowercase;\n\n    for (let i = 0; i < trimmedLowercase.length - 1; i++) {\n        const char = trimmedLowercase[i];\n        if (!/[a-z0-9_]+/.test(char)) break;\n    }\n\n    return trimmedLowercase.substring(0, i + 1);\n}\n```"
+    }
+  },
+  "memory": {
+    "baselineAvailableGb": 6.2,
+    "finalAvailableGb": 5.68,
+    "sampleMinAvailableGb": 5.63,
+    "sampleMaxAvailableGb": 5.72,
+    "peakOllamaRssMb": 682,
+    "peakOllamaCpuPercentSum": 936.1,
+    "peakOllamaProcCount": 2,
+    "peakLoadAvg1": 4.76,
+    "swapBefore": "total = 2048.00M  used = 976.75M  free = 1071.25M  (encrypted)",
+    "swapAfter": "total = 2048.00M  used = 976.75M  free = 1071.25M  (encrypted)",
+    "memoryPressureBefore": "The system has 17179869184 (4194304 pages with a page size of 4096).\nSystem-wide memory free percentage: 70%",
+    "memoryPressureAfter": "The system has 17179869184 (4194304 pages with a page size of 4096).\nSystem-wide memory free percentage: 70%",
+    "sampledOllamaProcesses": [
+      "70537:./ollama/ollama",
+      "70559:/Users/shall/vanthor/ai/ollama/llama-server"
+    ],
+    "samples": 65
+  },
+  "api": {
+    "version": null,
+    "tagsModelCount": 1,
+    "modelDigest": "6467b5fd1dd41b31569d53f7286b0db4250515449471171370b38a96ba2216fc",
+    "psAfterWarmupModels": [
+      {
+        "name": "qwen2.5:0.5b",
+        "size": 577304001,
+        "size_vram": 0,
+        "context_length": 2048,
+        "runner": "llamacpp"
+      }
+    ],
+    "finalPsModels": [
+      {
+        "name": "qwen2.5:0.5b",
+        "size": 577304001,
+        "size_vram": 0,
+        "context_length": 2048,
+        "runner": "llamacpp"
+      }
+    ]
+  },
+  "stopReason": null,
+  "totalRequests": 16,
+  "totalOkRequests": 16
+}

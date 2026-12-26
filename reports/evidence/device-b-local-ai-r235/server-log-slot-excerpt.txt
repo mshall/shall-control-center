@@ -1,0 +1,40 @@
+624:slot launch_slot_: id  1 | task -1 | sampler chain: logits -> penalties -> ?dry -> ?top-n-sigma -> top-k -> ?typical -> top-p -> ?min-p -> ?xtc -> temp-ext -> greedy 
+625:slot launch_slot_: id  1 | task -1 | sampler params: 
+630:slot launch_slot_: id  1 | task 425 | processing task, is_child = 0
+655:slot launch_slot_: id  2 | task -1 | sampler chain: logits -> penalties -> ?dry -> ?top-n-sigma -> top-k -> ?typical -> top-p -> ?min-p -> ?xtc -> temp-ext -> greedy 
+656:slot launch_slot_: id  2 | task -1 | sampler params: 
+661:slot launch_slot_: id  2 | task 426 | processing task, is_child = 0
+668:slot   operator(): id  1 | task 425 | new prompt, n_ctx_slot = 2048, n_keep = 4, task.n_tokens = 207
+673:slot   operator(): id  2 | task 426 | new prompt, n_ctx_slot = 2048, n_keep = 4, task.n_tokens = 616
+733:slot launch_slot_: id  1 | task -1 | sampler chain: logits -> penalties -> ?dry -> ?top-n-sigma -> top-k -> ?typical -> top-p -> ?min-p -> ?xtc -> temp-ext -> greedy 
+734:slot launch_slot_: id  1 | task -1 | sampler params: 
+739:slot launch_slot_: id  1 | task 543 | processing task, is_child = 0
+759:slot launch_slot_: id  2 | task -1 | sampler chain: logits -> penalties -> ?dry -> ?top-n-sigma -> top-k -> ?typical -> top-p -> ?min-p -> ?xtc -> temp-ext -> greedy 
+760:slot launch_slot_: id  2 | task -1 | sampler params: 
+765:slot launch_slot_: id  2 | task 544 | processing task, is_child = 0
+782:slot launch_slot_: id  3 | task -1 | sampler chain: logits -> penalties -> ?dry -> ?top-n-sigma -> top-k -> ?typical -> top-p -> ?min-p -> ?xtc -> temp-ext -> greedy 
+783:slot launch_slot_: id  3 | task -1 | sampler params: 
+788:slot launch_slot_: id  3 | task 545 | processing task, is_child = 0
+792:slot   operator(): id  1 | task 543 | new prompt, n_ctx_slot = 2048, n_keep = 4, task.n_tokens = 318
+797:slot   operator(): id  2 | task 544 | new prompt, n_ctx_slot = 2048, n_keep = 4, task.n_tokens = 616
+802:slot   operator(): id  3 | task 545 | new prompt, n_ctx_slot = 2048, n_keep = 4, task.n_tokens = 760
+863:slot launch_slot_: id  1 | task -1 | sampler chain: logits -> penalties -> ?dry -> ?top-n-sigma -> top-k -> ?typical -> top-p -> ?min-p -> ?xtc -> temp-ext -> greedy 
+864:slot launch_slot_: id  1 | task -1 | sampler params: 
+869:slot launch_slot_: id  1 | task 621 | processing task, is_child = 0
+885:slot   operator(): id  1 | task 621 | new prompt, n_ctx_slot = 2048, n_keep = 4, task.n_tokens = 207
+941:slot launch_slot_: id  1 | task -1 | sampler chain: logits -> penalties -> ?dry -> ?top-n-sigma -> top-k -> ?typical -> top-p -> ?min-p -> ?xtc -> temp-ext -> greedy 
+942:slot launch_slot_: id  1 | task -1 | sampler params: 
+947:slot launch_slot_: id  1 | task 738 | processing task, is_child = 0
+979:slot launch_slot_: id  2 | task -1 | sampler chain: logits -> penalties -> ?dry -> ?top-n-sigma -> top-k -> ?typical -> top-p -> ?min-p -> ?xtc -> temp-ext -> greedy 
+980:slot launch_slot_: id  2 | task -1 | sampler params: 
+985:slot launch_slot_: id  2 | task 739 | processing task, is_child = 0
+1012:slot launch_slot_: id  0 | task -1 | sampler chain: logits -> penalties -> ?dry -> ?top-n-sigma -> top-k -> ?typical -> top-p -> ?min-p -> ?xtc -> temp-ext -> greedy 
+1013:slot launch_slot_: id  0 | task -1 | sampler params: 
+1018:slot launch_slot_: id  0 | task 740 | processing task, is_child = 0
+1031:slot launch_slot_: id  3 | task -1 | sampler chain: logits -> penalties -> ?dry -> ?top-n-sigma -> top-k -> ?typical -> top-p -> ?min-p -> ?xtc -> temp-ext -> greedy 
+1032:slot launch_slot_: id  3 | task -1 | sampler params: 
+1037:slot launch_slot_: id  3 | task 741 | processing task, is_child = 0
+1038:slot   operator(): id  0 | task 740 | new prompt, n_ctx_slot = 2048, n_keep = 4, task.n_tokens = 616
+1043:slot   operator(): id  1 | task 738 | new prompt, n_ctx_slot = 2048, n_keep = 4, task.n_tokens = 318
+1048:slot   operator(): id  2 | task 739 | new prompt, n_ctx_slot = 2048, n_keep = 4, task.n_tokens = 207
+1053:slot   operator(): id  3 | task 741 | new prompt, n_ctx_slot = 2048, n_keep = 4, task.n_tokens = 760
