@@ -206,7 +206,7 @@ test('versioned schemas, canonical/legacy names and frozen exception map', () =>
 test('exception map identifies the exact identifiers that exist in the repository (read-only)', () => {
   const read = (rel) => readFileSync(join(REPO_ROOT, rel), 'utf8');
   const expectations = [
-    ['packaging/macos/Shall Control Center.app/Contents/Info.plist', ['com.shall.controlcenter.personal']],
+    ['packaging/macos/Vanthor.app/Contents/Info.plist', ['com.shall.controlcenter.personal']],
     ['packages/shall-product/src/releaseProvenance.js', ['com.shall.controlcenter.personal', 'com.shall.controlcenter.dev', 'com.shall.controlcenter.beta', 'shall-control-center-dev']],
     ['scripts/macos-keychain-vault.mjs', ['com.shall.controlcenter.credentials', 'shall-control-center-dev']],
     ['packages/shall-plugins/src/secure-store-contract.js', ["shall.plugins.connections"]],
@@ -221,7 +221,7 @@ test('exception map identifies the exact identifiers that exist in the repositor
     const text = read(rel);
     for (const needle of needles) assert.ok(text.includes(needle), `${rel} still contains ${needle}`);
   }
-  const plist = read('packaging/macos/Shall Control Center.app/Contents/Info.plist');
+  const plist = read('packaging/macos/Vanthor.app/Contents/Info.plist');
   assert.match(plist, /<key>CFBundleIdentifier<\/key>\s*<string>com\.shall\.controlcenter\.personal<\/string>/);
   // The map keeps those identifiers verbatim — no renamed variant is offered.
   const allIdentifiers = STABLE_IDENTITY_EXCEPTIONS.flatMap((entry) => entry.identifiers);
