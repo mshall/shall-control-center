@@ -1,0 +1,13 @@
+✔ IMM-02 lifecycle: governed is the default and delivery without recorded gate inputs is refused with the run left ready_for_integration (7.7575ms)
+✔ IMM-02 lifecycle: corrupt persisted gate options fail closed (1.632208ms)
+✔ IMM-02 lifecycle: a blocked gate refuses delivery; recorded valid gate inputs let the real integration deliver with a stored pass summary (714.762542ms)
+✔ IMM-02 lifecycle: explicit compat mode keeps legacy delivery without a gate; a case-variant implementing reviewer is refused (2.241625ms)
+✔ IMM-02 lifecycle hook: governed blocked precondition leaves target ref unadvanced and run ready_for_integration; compat still integrates without a gate (1905.232375ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2674.505916

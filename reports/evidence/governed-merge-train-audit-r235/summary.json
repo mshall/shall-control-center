@@ -1,0 +1,134 @@
+{
+  "schema": "shall.w820.governedMergeTrainAuditSummary.v1",
+  "task": "GOVERNED-MERGE-TRAIN-INDEPENDENT-AUDIT",
+  "tree": "tree-5b69afa374319480",
+  "worker": "w820-governed-train-audit",
+  "branch": "swarm/governed-merge-train-independent-audit",
+  "baseHead": "b467ecc05a4fc34d23835e6bbee9db89a77a645a",
+  "auditedW813Commit": "5cb12cbaed82ca2d173d1a537fabbcf7f2efe1f6",
+  "generatedAt": "2026-12-26T00:53:09Z",
+  "mode": "local-only; zero network/spend/credentials; synthetic temp git + loopback IdP; no full L4; no pins/R01 edits; product code read-only",
+  "verdict": "FAIL \u2014 default governed happy path is real and fails closed for the adversarial caller inputs tested, but F1 (High) and F2 (Medium) are confirmed claim gaps; F3 is a Low local-persisted-state tamper observation.",
+  "governedDefaults": {
+    "envUnsetInAllW820Tests": true,
+    "evidenceGatePolicy": "governed",
+    "localCIMergeGateMode": "governed",
+    "mergeTrainGate": "w781-governed-always"
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "High",
+      "title": "Post-gate TTL expiry wedges delivery after the target ref advanced",
+      "test": "W820-A3",
+      "evidence": "w820-finding-F1-ttl-wedge.json",
+      "where": [
+        "apps/local-runtime/src/lifecycleIntegration.js:2685-2688 (pre-merge gate passes)",
+        "apps/local-runtime/src/localMergeTrainGit.js:497 (ref is updated)",
+        "apps/local-runtime/src/lifecycleIntegration.js:2840-2851 (post-train seal derivation re-checks nowMs; expired -> continue, no seal)",
+        "apps/local-runtime/src/lifecycleIntegration.js:3027-3045 (delivery loop: missing seal -> deliveryPending governed_delivery_seal_missing)",
+        "apps/local-runtime/src/lifecycleIntegration.js:2107-2108 (submitDeliveryEvidence rejects when no queued candidates remain)"
+      ],
+      "observed": "POST run 200: mergedCandidates=[cand], delivered=[], deliveryPending=[{reason:'governed_delivery_seal_missing'}]; target ref advanced to train.tipShaAfter; run stays ready_for_integration; 0 seals; replay 200 idempotent with 0 CI and the same pending reason."
+    },
+    {
+      "id": "F2",
+      "severity": "Medium",
+      "title": "A non-zero-expectExit criterion can name its own command as the mandatory negative control",
+      "test": "W820-A4",
+      "evidence": "w820-finding-F2-self-negative-control.json",
+      "where": [
+        "apps/local-runtime/src/mergeTrainDeliveryEvidence.js:174-176 (criterion command expectExitCode match)",
+        "apps/local-runtime/src/mergeTrainDeliveryEvidence.js:197-199 (negative control only must have non-zero expectExitCode; no distinct-command check)",
+        "apps/local-runtime/src/mergeTrainDeliveryEvidence.js:306-308 and 330-333 (measured criterion pass / negative-control outcome)"
+      ],
+      "observed": "A full default governed train delivered with evidenceGate.verdict=pass while criteria[crit-tests].commandId === negativeControls[crit-tests].commandId === 'neg-test-c' (criterion expectExitCode 1)."
+    },
+    {
+      "id": "F3",
+      "severity": "Low",
+      "title": "Persisted delivery seal.appliedTreeHash is never revalidated at delivery/reconciliation",
+      "test": "W820-A5",
+      "evidence": "w820-finding-F3-seal-tree-tamper.json",
+      "where": [
+        "apps/local-runtime/src/lifecycleIntegration.js:3027-3045 (seal lookup by runId/appliedCommitSha + checks-array equality only)",
+        "apps/local-runtime/src/lifecycleIntegration.js:3066-3078 (seal.options passed to recordIntegrationDelivered; seal.appliedTreeHash/parentSha/source hashes are not used)"
+      ],
+      "observed": "After a simulated crash at recordIntegrationDelivered (ref advanced, seal persisted), a tampered seal.checks array was refused (governed_delivery_seal_mismatch) but a tampered seal.appliedTreeHash ('f'*40 vs real composed tree) was delivered: run delivered, evidenceGate.verdict=pass. Requires local DB write; not reachable from HTTP caller."
+    }
+  ],
+  "verifiedBehaviour": [
+    "Default governed happy path: owner review + delivery-evidence mapping -> real node --test CI on the composed worktree -> composed commit -> target ref/tree -> 2 lifecycle runs delivered with evidenceGate.verdict=pass.",
+    "w781 Local CI gate is governed for the train (no compat branches in the train gate modules; status mergeTrainGate=w781-governed-always).",
+    "19/19 malformed/adversarial delivery-evidence HTTP bodies rejected with fixed codes before any ref movement; no secret/token/field echo.",
+    "Tampered persisted authorization entries.treeHash/baseSha => 409 lifecycle_delivery_evidence_required with delivery_evidence_candidate_changed/delivery_evidence_base_changed; no ref movement.",
+    "Policy change invalidates the bound review (409 composed_review_required); restoring the policy restores the governed pass.",
+    "Failing criterion test (real node --test failure) => isolated at ci, ref unchanged, no delivery.",
+    "Negative control unexpectedly exits 0 => real CI fails, isolated at ci, ref unchanged, no delivery.",
+    "Reviewer identity colliding with the implementer (persisted lifecycle review tamper) => gate_input isolation, no ref movement, no delivery (adapter reviewer_not_independent).",
+    "recordIntegrationDelivered re-evaluates the same IMM-02 evaluateDeliveryEvidenceGate on the prospective delivered document with the seal options (lifecycleRuntime.js:1751-1755)."
+  ],
+  "happyPathMetrics": {
+    "ciRuns": 1,
+    "rounds": 1,
+    "mergedCandidates": 2,
+    "delivered": 2,
+    "seals": 2,
+    "trainMs": 700,
+    "replay": {
+      "status": 200,
+      "idempotent": true,
+      "ciRuns": 0,
+      "ms": 96
+    },
+    "testDurationMs": 2120,
+    "ciMarkerLines": [
+      "A",
+      "B"
+    ],
+    "adversarialAttempts": 19,
+    "adversarialRejectedBeforeRefMove": 19
+  },
+  "testResults": [
+    {
+      "command": "node --test apps/local-runtime/test/w820-governed-merge-train-audit.test.js",
+      "tests": 8,
+      "pass": 8,
+      "fail": 0,
+      "durationMs": 8871.64,
+      "log": "w820-audit-test-run.txt"
+    },
+    {
+      "command": "node --test apps/local-runtime/test/w813-merge-train-delivery-evidence.test.js apps/local-runtime/test/w813-merge-train-governed-evidence.test.js apps/local-runtime/test/w808-merge-train-provider.test.js apps/local-runtime/test/w808-merge-train-provider-app.test.js",
+      "tests": 15,
+      "pass": 15,
+      "fail": 0,
+      "durationMs": 6906.17,
+      "log": "w813-w808-related-tests.txt"
+    },
+    {
+      "command": "node --test apps/local-runtime/test/w805-merge-train-runtime.test.js apps/local-runtime/test/w805-merge-train-routes-app.test.js apps/local-runtime/test/integration-queue-merge-train-adapter.test.js",
+      "tests": 28,
+      "pass": 28,
+      "fail": 0,
+      "durationMs": 10357.73,
+      "log": "w805-adapter-related-tests.txt"
+    },
+    {
+      "command": "node --test apps/local-runtime/test/imm02-lifecycle-evidence-gate-enforcement.test.js",
+      "tests": 5,
+      "pass": 5,
+      "fail": 0,
+      "durationMs": 2674.51,
+      "log": "imm02-lifecycle-gate-enforcement-tests.txt"
+    }
+  ],
+  "node": "v24.15.0",
+  "residualLimits": [
+    "Owner criterion->trusted-command mapping is semantic trust (honestly documented in w813 doc \u00a73.1): a deliberately dishonest owner mapping is out of scope.",
+    "Delivery-evidence authorization is explicitly not single-use (w813 doc \u00a73.7); it stays valid until TTL/bound state change (pure W820-A1 asserts zero blockers twice).",
+    "Persisted integration doc / lifecycle run docs are plain JSON (no signature); F3 is only observable by local DB writes; the governed gate still runs.",
+    "No multi-round (>1 round) or concurrent-writer stress beyond the existing w813/w805 tests was added; bisected-failure path remains covered by w813.",
+    "No full L4 and no real provider/network/credentials touched."
+  ]
+}

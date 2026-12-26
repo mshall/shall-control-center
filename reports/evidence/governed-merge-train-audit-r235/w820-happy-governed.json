@@ -1,0 +1,168 @@
+{
+  "schema": "shall.w820.governedMergeTrainAudit.v1",
+  "task": "GOVERNED-MERGE-TRAIN-INDEPENDENT-AUDIT",
+  "tree": "tree-5b69afa374319480",
+  "worker": "w820-governed-train-audit",
+  "baseCommit": "b467ecc05a4fc34d23835e6bbee9db89a77a645a",
+  "scenario": "default-governed-happy-and-adversarial",
+  "startedAt": "2026-12-26T00:52:54.788Z",
+  "statusBefore": {
+    "evidenceGatePolicy": "governed",
+    "localCIMergeGateMode": "governed",
+    "mergeTrainGate": "w781-governed-always",
+    "requiredForGovernedDelivery": true
+  },
+  "adversarial": {
+    "attempts": 19,
+    "rejectedBeforeRefMove": 19,
+    "cases": [
+      {
+        "name": "unknown body boolean/claim allPassed",
+        "status": 400,
+        "code": "merge_train/invalid_body_field"
+      },
+      {
+        "name": "unknown body claim verdict",
+        "status": 400,
+        "code": "merge_train/invalid_body_field"
+      },
+      {
+        "name": "caller reviewer field",
+        "status": 400,
+        "code": "merge_train/invalid_body_field"
+      },
+      {
+        "name": "caller policy field",
+        "status": 400,
+        "code": "merge_train/invalid_body_field"
+      },
+      {
+        "name": "caller command argv field",
+        "status": 400,
+        "code": "merge_train/invalid_body_field"
+      },
+      {
+        "name": "row-level passed:true",
+        "status": 400,
+        "code": "merge_train/delivery_evidence_mapping_field"
+      },
+      {
+        "name": "unknown commandId",
+        "status": 400,
+        "code": "merge_train/delivery_evidence_unknown_command"
+      },
+      {
+        "name": "path traversal commandId",
+        "status": 400,
+        "code": "merge_train/delivery_evidence_mapping_invalid"
+      },
+      {
+        "name": "unknown criterionId",
+        "status": 400,
+        "code": "merge_train/delivery_evidence_unknown_criterion"
+      },
+      {
+        "name": "duplicate criterion mapping",
+        "status": 400,
+        "code": "merge_train/delivery_evidence_duplicate_mapping"
+      },
+      {
+        "name": "missing criterion coverage",
+        "status": 400,
+        "code": "merge_train/delivery_evidence_incomplete_criteria"
+      },
+      {
+        "name": "missing negative control",
+        "status": 400,
+        "code": "merge_train/delivery_evidence_missing_negative_control"
+      },
+      {
+        "name": "negative control points at exit-0 command",
+        "status": 400,
+        "code": "merge_train/delivery_evidence_negative_control_expects_success"
+      },
+      {
+        "name": "mapped command expectExit mismatch",
+        "status": 400,
+        "code": "merge_train/delivery_evidence_command_expectation_mismatch"
+      },
+      {
+        "name": "confirm:false",
+        "status": 400,
+        "code": "merge_train/confirmation_required"
+      },
+      {
+        "name": "invalid ttl > 24h",
+        "status": 400,
+        "code": "merge_train/invalid_delivery_evidence_ttl"
+      },
+      {
+        "name": "stale queue digest",
+        "status": 409,
+        "code": "merge_train/queue_changed_review_required"
+      },
+      {
+        "name": "review authorization mismatch",
+        "status": 409,
+        "code": "merge_train/delivery_evidence_review_mismatch"
+      },
+      {
+        "name": "wrong writer token",
+        "status": 409,
+        "code": "integration_queue_merge_train/writer_unauthorized"
+      }
+    ]
+  },
+  "tamperedAuthorizationTreeMismatch": {
+    "status": 409,
+    "code": "merge_train/lifecycle_delivery_evidence_required",
+    "blockerCodes": [
+      "delivery_evidence_candidate_changed"
+    ]
+  },
+  "ciMarker": {
+    "path": "w820-temp-ci-marker",
+    "lines": [
+      "A",
+      "B"
+    ]
+  },
+  "mergedCandidates": [
+    "cand_5882dc47b552486c",
+    "cand_d3a4102aeef19f34"
+  ],
+  "candidateIds": {
+    "A": "cand_5882dc47b552486c",
+    "B": "cand_d3a4102aeef19f34"
+  },
+  "runIds": {
+    "A": "lr_19de9499-938",
+    "B": "lr_81764542-14c"
+  },
+  "ciRuns": 1,
+  "rounds": 1,
+  "deliveredCount": 2,
+  "sealCount": 2,
+  "tipBefore": "4cbeee15aa5c3f33508a48aba140b0adf23eb008",
+  "tipAfter": "4d0d114d9d4628a5bca391baafcdc075aa126aa5",
+  "composedTrees": [
+    "99ad14aa688632573d14e084aef0da4574f1398a",
+    "681013666de233edada6a5229c9841c7ffed49ba"
+  ],
+  "unitTestVersion": "merge-train-ci:unit:sha256:c0f7575992e9eec04ce8023ff24fcc5ca3835aca5cb156acc1f9a48f86af92d3",
+  "trainsMs": 700,
+  "initialTrainMs": 700,
+  "replay": {
+    "status": 200,
+    "idempotent": true,
+    "ciRuns": 0,
+    "ms": 96
+  },
+  "statusAfter": {
+    "evidenceGatePolicy": "governed",
+    "mergeTrainGate": "w781-governed-always",
+    "lastRunIdempotent": true
+  },
+  "finishedAt": "2026-12-26T00:52:56.908Z",
+  "durationMs": 2120
+}

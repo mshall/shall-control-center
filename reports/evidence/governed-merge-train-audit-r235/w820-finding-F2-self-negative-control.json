@@ -1,0 +1,26 @@
+{
+  "schema": "shall.w820.governedMergeTrainAudit.v1",
+  "task": "GOVERNED-MERGE-TRAIN-INDEPENDENT-AUDIT",
+  "scenario": "finding-F2-criterion-command-is-its-own-negative-control",
+  "startedAt": "2026-12-26T00:52:58.193Z",
+  "verdict": "FINDING CONFIRMED",
+  "issue": "normalizeDeliveryEvidenceSubmission accepts negativeControl.commandId === criterion.commandId when criterion.verification.expectExitCode !== 0",
+  "runId": "lr_ffd1a012-3ac",
+  "criterionCommandId": "neg-test-c",
+  "negativeControlCommandId": "neg-test-c",
+  "evidenceGateVerdict": "pass",
+  "merged": [
+    "cand_27def9ee1c99fa54"
+  ],
+  "delivered": 1,
+  "targetBefore": "4cbeee15aa5c3f33508a48aba140b0adf23eb008",
+  "targetAfter": "34ca8d4184385c57496e24dcbcc9fcfea76451c4",
+  "negativeControl": {
+    "command": "merge-train-ci:neg-test-c",
+    "exitCode": 1,
+    "outcome": "failed"
+  },
+  "criterionCheckPassed": true,
+  "durationMs": 1264,
+  "finishedAt": "2026-12-26T00:52:59.457Z"
+}

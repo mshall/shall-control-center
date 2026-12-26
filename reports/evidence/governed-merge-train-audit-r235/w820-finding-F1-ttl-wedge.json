@@ -1,0 +1,41 @@
+{
+  "schema": "shall.w820.governedMergeTrainAudit.v1",
+  "task": "GOVERNED-MERGE-TRAIN-INDEPENDENT-AUDIT",
+  "scenario": "finding-F1-post-gate-ttl-expiry-wedges-delivery",
+  "evidenceTtlMs": 600000,
+  "reviewTtlMs": 7200000,
+  "advanceMs": 3600000,
+  "startedAt": "2026-12-26T00:52:56.908Z",
+  "verdict": "FINDING CONFIRMED",
+  "targetBefore": "4cbeee15aa5c3f33508a48aba140b0adf23eb008",
+  "targetAfter": "dc78a7bbb36dcece5d1a4f71061bf819494a9031",
+  "mergedCandidates": [
+    "cand_d1a229146885a17c"
+  ],
+  "deliveredCount": 0,
+  "deliveryPending": [
+    {
+      "runId": "lr_24d879e3-fb6",
+      "candidateId": "cand_d1a229146885a17c",
+      "reason": "governed_delivery_seal_missing"
+    }
+  ],
+  "runStatusAfter": "ready_for_integration",
+  "sealCount": 0,
+  "authorizationExpiresAt": "2026-12-25T10:11:12.000Z",
+  "clockPeekAfter": 1798196504000,
+  "replay": {
+    "status": 200,
+    "idempotent": true,
+    "ciRuns": 0,
+    "deliveryPending": [
+      {
+        "runId": "lr_24d879e3-fb6",
+        "candidateId": "cand_d1a229146885a17c",
+        "reason": "governed_delivery_seal_missing"
+      }
+    ]
+  },
+  "durationMs": 1284,
+  "finishedAt": "2026-12-26T00:52:58.192Z"
+}
