@@ -671,28 +671,28 @@
   "referencedFileFingerprints": [
     {
       "path": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
-      "bytes": 104158,
-      "sha256": "9f11ae1b8034905739aab47eeb206df1f69a58ff6ce60fd422c31130e1d2de7f"
+      "bytes": 105163,
+      "sha256": "ff14a0c11555e55365947d51328178169dff05600f8cac08dad8d050d497ca1e"
     },
     {
       "path": "reports/evidence/v10-r05-watchdog-quota-validation-2026-12-23.json",
-      "bytes": 99362,
-      "sha256": "938d5e2ef8a8013a6b17f25f1472f772122dcbe8808e3fdceaea4c3671150388"
+      "bytes": 100689,
+      "sha256": "88ec2f2a016d95deafa1aa4637cdfe9b3fe5a5b161cc6bde844903fe10cae391"
     },
     {
       "path": "reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json",
-      "bytes": 96494,
-      "sha256": "be3200d7797f029b8f466a5b774c620ceefa7b61c2afd52c5de01b7d6ce4dae3"
+      "bytes": 97413,
+      "sha256": "3410da9a73ad1a0685bb00efde06e7d3db9206f977880878a4d2a7cd4d4e094e"
     },
     {
       "path": "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
       "bytes": 106335,
-      "sha256": "0ec4ab24d10d1341b25bfc78e51b194c1decfaaa06a8e58d3037c26d3c933aac"
+      "sha256": "5bd5958659fced279ec80ece6d1b15063c631271c44644e07734b860bda4fcb7"
     },
     {
       "path": "apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js",
       "bytes": 88644,
-      "sha256": "d02626b2caa5e06559f16246077ba2584d25c76127998494b8c66a100c409ae3"
+      "sha256": "dc9935443c58eb5091bca07886b43f7f9d8733854a7d5e61ddf60178e1ef1c5b"
     },
     {
       "path": "apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js",
@@ -702,7 +702,7 @@
     {
       "path": "apps/local-runtime/test/v10-r05-evidence-chain-validation.test.js",
       "bytes": 69586,
-      "sha256": "e6faf18b3c405fa6c7d2ab8f1b93b645c26dfc89d38681714a3394d6ffe8a0e0"
+      "sha256": "eacb0c224ffd7aae1d8bbbbcab2cbd53ad38e3654321163cd507d9a595e60917"
     },
     {
       "path": "docs/implementation/workstreams/v10-r05-additional-fault-evidence.md",
@@ -1782,8 +1782,8 @@
           "sha256": "4c5e9fd446c582af64ebd9473eb6c36e04f48c29b13f33d540c4bc5bbe577896"
         },
         "after": {
-          "bytes": 104158,
-          "sha256": "9f11ae1b8034905739aab47eeb206df1f69a58ff6ce60fd422c31130e1d2de7f"
+          "bytes": 105163,
+          "sha256": "ff14a0c11555e55365947d51328178169dff05600f8cac08dad8d050d497ca1e"
         }
       },
       {
@@ -1793,8 +1793,8 @@
           "sha256": "f34266d2dc8c4b70e6df3a0a5ab840e5eb0e472db72ea25592b09f4484a66d81"
         },
         "after": {
-          "bytes": 99362,
-          "sha256": "938d5e2ef8a8013a6b17f25f1472f772122dcbe8808e3fdceaea4c3671150388"
+          "bytes": 100689,
+          "sha256": "88ec2f2a016d95deafa1aa4637cdfe9b3fe5a5b161cc6bde844903fe10cae391"
         }
       },
       {
@@ -1804,8 +1804,8 @@
           "sha256": "36037ff7ca8df63798513e149415192a055f692f7662ccff57f1088e4384ce91"
         },
         "after": {
-          "bytes": 96494,
-          "sha256": "be3200d7797f029b8f466a5b774c620ceefa7b61c2afd52c5de01b7d6ce4dae3"
+          "bytes": 97413,
+          "sha256": "3410da9a73ad1a0685bb00efde06e7d3db9206f977880878a4d2a7cd4d4e094e"
         }
       },
       {
@@ -1816,7 +1816,7 @@
         },
         "after": {
           "bytes": 106335,
-          "sha256": "0ec4ab24d10d1341b25bfc78e51b194c1decfaaa06a8e58d3037c26d3c933aac"
+          "sha256": "5bd5958659fced279ec80ece6d1b15063c631271c44644e07734b860bda4fcb7"
         }
       },
       {
@@ -1827,7 +1827,7 @@
         },
         "after": {
           "bytes": 88644,
-          "sha256": "d02626b2caa5e06559f16246077ba2584d25c76127998494b8c66a100c409ae3"
+          "sha256": "dc9935443c58eb5091bca07886b43f7f9d8733854a7d5e61ddf60178e1ef1c5b"
         }
       },
       {
@@ -1849,7 +1849,7 @@
         },
         "after": {
           "bytes": 69586,
-          "sha256": "e6faf18b3c405fa6c7d2ab8f1b93b645c26dfc89d38681714a3394d6ffe8a0e0"
+          "sha256": "eacb0c224ffd7aae1d8bbbbcab2cbd53ad38e3654321163cd507d9a595e60917"
         }
       }
     ],
@@ -2644,6 +2644,28 @@
         "after:reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json",
         "after:apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
         "after:apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js"
+      ]
+    },
+    "reconciledByW678Round238": {
+      "by": "w678-current-pins-round-238",
+      "task": "CURRENT-PINS-UX",
+      "branch": "swarm/current-validation-pins-ux",
+      "worktree": ".worktrees/worker-678-current-pins",
+      "baseCommit": "9d9bf367e4f685a52ca6435c4c5cd08301803538",
+      "reason": "Re-pinned the current W617 refresh block in place after round 238 head 9d9bf367 (w830 requestAuthGate extraction #5, seventh Device B local-model concurrency policy evidence, w829 live Mission UI real-backend evidence) moved app.js to 14733 lines / 909364 bytes / 9c6d6823… (was 16148 / 988837 / 4b441ffd…) and cascaded through R05 tests/evidence; earlier blocks and sealed digests/counts/fail verdicts unchanged.",
+      "changedPaths": [
+        "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+        "reports/evidence/v10-r05-watchdog-quota-validation-2026-12-23.json",
+        "reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json",
+        "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+        "apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js",
+        "apps/local-runtime/test/v10-r05-evidence-chain-validation.test.js",
+        "after:reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+        "after:reports/evidence/v10-r05-watchdog-quota-validation-2026-12-23.json",
+        "after:reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json",
+        "after:apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+        "after:apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js",
+        "after:apps/local-runtime/test/v10-r05-evidence-chain-validation.test.js"
       ]
     }
   }

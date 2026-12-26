@@ -882,7 +882,7 @@
     {
       "path": "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
       "bytes": 106335,
-      "sha256": "0ec4ab24d10d1341b25bfc78e51b194c1decfaaa06a8e58d3037c26d3c933aac"
+      "sha256": "5bd5958659fced279ec80ece6d1b15063c631271c44644e07734b860bda4fcb7"
     },
     {
       "path": "packages/shall-product/src/faultLab.js",
@@ -906,8 +906,8 @@
     },
     {
       "path": "apps/local-runtime/src/app.js",
-      "bytes": 988837,
-      "sha256": "4b441ffdf1622f63eacaaf5bc3c17ef550e13e3e4caeb5eee29e492f5cf5f712"
+      "bytes": 909364,
+      "sha256": "9c6d6823f9eaa02fbb4b7c9e2820345fffff736636f92ae21a10c4c1768a15ed"
     },
     {
       "path": "reports/evidence/v10-r05-faultlab-validation-2026-12-23.json",
@@ -1505,7 +1505,7 @@
         },
         "after": {
           "bytes": 106335,
-          "sha256": "0ec4ab24d10d1341b25bfc78e51b194c1decfaaa06a8e58d3037c26d3c933aac"
+          "sha256": "5bd5958659fced279ec80ece6d1b15063c631271c44644e07734b860bda4fcb7"
         }
       },
       {
@@ -1515,8 +1515,8 @@
           "sha256": "b364e7870e70419e47bdcced0e05e4d54b342349a8bead37eaf83fee4faac185"
         },
         "after": {
-          "bytes": 988837,
-          "sha256": "4b441ffdf1622f63eacaaf5bc3c17ef550e13e3e4caeb5eee29e492f5cf5f712"
+          "bytes": 909364,
+          "sha256": "9c6d6823f9eaa02fbb4b7c9e2820345fffff736636f92ae21a10c4c1768a15ed"
         }
       }
     ],
@@ -2023,6 +2023,20 @@
       "worktree": ".worktrees/worker-678-current-pins",
       "baseCommit": "031c7ff64c25ba2be57a3997587d406395b2d1af",
       "reason": "Re-pinned the current W617 refresh block in place after round 237 head 031c7ff6 (w826 mission-view API wiring same-line, w827 v3-client/v3-style Mission Control UI + new UI tests, w828 distributed CI) changed app.js to 16148 lines / 988837 bytes / 4b441ffd… and v3-client to 35910 lines / 3016237 bytes / cf8c6f58…, then cascaded through R05 tests/evidence; earlier blocks and sealed digests/counts/fail verdicts unchanged.",
+      "changedPaths": [
+        "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+        "apps/local-runtime/src/app.js",
+        "after:apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+        "after:apps/local-runtime/src/app.js"
+      ]
+    },
+    "reconciledByW678Round238": {
+      "by": "w678-current-pins-round-238",
+      "task": "CURRENT-PINS-UX",
+      "branch": "swarm/current-validation-pins-ux",
+      "worktree": ".worktrees/worker-678-current-pins",
+      "baseCommit": "9d9bf367e4f685a52ca6435c4c5cd08301803538",
+      "reason": "Re-pinned the current W617 refresh block in place after round 238 head 9d9bf367 (w830 requestAuthGate extraction #5, seventh Device B local-model concurrency policy evidence, w829 live Mission UI real-backend evidence) moved app.js to 14733 lines / 909364 bytes / 9c6d6823… (was 16148 / 988837 / 4b441ffd…) and cascaded through R05 tests/evidence; earlier blocks and sealed digests/counts/fail verdicts unchanged.",
       "changedPaths": [
         "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
         "apps/local-runtime/src/app.js",
