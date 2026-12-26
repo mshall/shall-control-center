@@ -671,28 +671,28 @@
   "referencedFileFingerprints": [
     {
       "path": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
-      "bytes": 109161,
-      "sha256": "581d07b344b430f9eacddf852cad4d6f1e79a71ff288d6cf9001b46f14111103"
+      "bytes": 110166,
+      "sha256": "73a7c3432d9736b60eafe97a64e6aef6fc3bb0577c8f8d0f902b5b02e41697c6"
     },
     {
       "path": "reports/evidence/v10-r05-watchdog-quota-validation-2026-12-23.json",
-      "bytes": 105975,
-      "sha256": "5f66250d3e8db2f5dd0d3e10ecba634eb845aaaa629405ed9241c190650bc2f0"
+      "bytes": 107302,
+      "sha256": "93af042a68b2b4f2a691be48a8e03821823ec746672774af560007137e7e9944"
     },
     {
       "path": "reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json",
-      "bytes": 101067,
-      "sha256": "6b68ee8977edb9e2ce64b8e948917fa4521234319a3adf33a425b7fab7814e39"
+      "bytes": 101986,
+      "sha256": "b5b2be6624153d1f9f7dd65df9b9aa6887845140767b5b3b8249f293f87711cc"
     },
     {
       "path": "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
       "bytes": 106335,
-      "sha256": "445c8b7073c1ec131f88ad321d0d5d9fb1c4f5838d794502d9de65bd32fc8b5f"
+      "sha256": "b4fd2a945e45db0bd1b1edb04ea169fdd94c51ea28ba6d69473dd9a285491638"
     },
     {
       "path": "apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js",
       "bytes": 88644,
-      "sha256": "fb2456d5d213e3963651598189168bda23a66df255a75b49aaae28bdf534b805"
+      "sha256": "c6f92cae45cf2cf12f53e09dd7fd00993ba8e4e4218e4faa5b29b7ee1cac0e51"
     },
     {
       "path": "apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js",
@@ -702,7 +702,7 @@
     {
       "path": "apps/local-runtime/test/v10-r05-evidence-chain-validation.test.js",
       "bytes": 69586,
-      "sha256": "eacb0c224ffd7aae1d8bbbbcab2cbd53ad38e3654321163cd507d9a595e60917"
+      "sha256": "81cca49c683076fecf55a24d72a7a6cba91ce13e128f195b2520231c10a2e98e"
     },
     {
       "path": "docs/implementation/workstreams/v10-r05-additional-fault-evidence.md",
@@ -1782,8 +1782,8 @@
           "sha256": "4c5e9fd446c582af64ebd9473eb6c36e04f48c29b13f33d540c4bc5bbe577896"
         },
         "after": {
-          "bytes": 109161,
-          "sha256": "581d07b344b430f9eacddf852cad4d6f1e79a71ff288d6cf9001b46f14111103"
+          "bytes": 110166,
+          "sha256": "73a7c3432d9736b60eafe97a64e6aef6fc3bb0577c8f8d0f902b5b02e41697c6"
         }
       },
       {
@@ -1793,8 +1793,8 @@
           "sha256": "f34266d2dc8c4b70e6df3a0a5ab840e5eb0e472db72ea25592b09f4484a66d81"
         },
         "after": {
-          "bytes": 105975,
-          "sha256": "5f66250d3e8db2f5dd0d3e10ecba634eb845aaaa629405ed9241c190650bc2f0"
+          "bytes": 107302,
+          "sha256": "93af042a68b2b4f2a691be48a8e03821823ec746672774af560007137e7e9944"
         }
       },
       {
@@ -1804,8 +1804,8 @@
           "sha256": "36037ff7ca8df63798513e149415192a055f692f7662ccff57f1088e4384ce91"
         },
         "after": {
-          "bytes": 101067,
-          "sha256": "6b68ee8977edb9e2ce64b8e948917fa4521234319a3adf33a425b7fab7814e39"
+          "bytes": 101986,
+          "sha256": "b5b2be6624153d1f9f7dd65df9b9aa6887845140767b5b3b8249f293f87711cc"
         }
       },
       {
@@ -1816,7 +1816,7 @@
         },
         "after": {
           "bytes": 106335,
-          "sha256": "445c8b7073c1ec131f88ad321d0d5d9fb1c4f5838d794502d9de65bd32fc8b5f"
+          "sha256": "b4fd2a945e45db0bd1b1edb04ea169fdd94c51ea28ba6d69473dd9a285491638"
         }
       },
       {
@@ -1827,7 +1827,7 @@
         },
         "after": {
           "bytes": 88644,
-          "sha256": "fb2456d5d213e3963651598189168bda23a66df255a75b49aaae28bdf534b805"
+          "sha256": "c6f92cae45cf2cf12f53e09dd7fd00993ba8e4e4218e4faa5b29b7ee1cac0e51"
         }
       },
       {
@@ -1849,7 +1849,7 @@
         },
         "after": {
           "bytes": 69586,
-          "sha256": "eacb0c224ffd7aae1d8bbbbcab2cbd53ad38e3654321163cd507d9a595e60917"
+          "sha256": "81cca49c683076fecf55a24d72a7a6cba91ce13e128f195b2520231c10a2e98e"
         }
       }
     ],
@@ -2746,6 +2746,28 @@
         "after:reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json",
         "after:apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
         "after:apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js"
+      ]
+    },
+    "reconciledByW678Round244": {
+      "by": "w678-current-pins-round-244",
+      "task": "CURRENT-PINS-UX",
+      "branch": "swarm/current-validation-pins-ux",
+      "worktree": ".worktrees/worker-678-current-pins",
+      "baseCommit": "959fce6946c31468e67b0b387ffe34d6529da292",
+      "reason": "Re-pinned the current W617 refresh block in place after round 244 head 959fce69 (w852 packaged Help review store fix, w850 storage real-statfs live evidence, w851 Device B CI r244 evidence) moved app.js to 14737 lines / 911521 bytes / c0666296… (was 14733 / 911188 / 10d593c9…), then cascaded through R05 tests/evidence; v3-client/style unchanged. Earlier blocks and sealed digests/counts/fail verdicts unchanged.",
+      "changedPaths": [
+        "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+        "reports/evidence/v10-r05-watchdog-quota-validation-2026-12-23.json",
+        "reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json",
+        "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+        "apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js",
+        "apps/local-runtime/test/v10-r05-evidence-chain-validation.test.js",
+        "after:reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+        "after:reports/evidence/v10-r05-watchdog-quota-validation-2026-12-23.json",
+        "after:reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json",
+        "after:apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+        "after:apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js",
+        "after:apps/local-runtime/test/v10-r05-evidence-chain-validation.test.js"
       ]
     }
   }

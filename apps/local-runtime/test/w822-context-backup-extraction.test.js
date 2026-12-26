@@ -35,7 +35,7 @@ const lineCount = (text) => (text.endsWith('\n') ? text.slice(0, -1) : text).spl
 
 // Before extraction: 16,332 lines / 733 direct static routes.
 const APP_LINES_BEFORE = 16332;
-const APP_LINES_AFTER = 14733;
+const APP_LINES_AFTER = 14737;
 const APP_DIRECT_ROUTES_BEFORE = 733;
 const APP_DIRECT_ROUTES_AFTER = 694;
 const CONTEXT_MODULE_LINES = 106;
@@ -337,7 +337,7 @@ test('APPJS-EXTRACTION-4 static: app.js wires both registrars at their original 
   assert.equal(lineCount(APP), APP_LINES_AFTER);
   assert.equal(lineCount(CONTEXT_ROUTES), CONTEXT_MODULE_LINES);
   assert.equal(lineCount(BACKUP_ROUTES), BACKUP_MODULE_LINES);
-  assert.equal(APP_LINES_BEFORE - lineCount(APP), 1599);
+  assert.equal(APP_LINES_BEFORE - lineCount(APP), 1595);
   assert.ok(lineCount(APP) < APP_LINES_BEFORE, 'app.js drops below its pre-extraction line count');
 });
 

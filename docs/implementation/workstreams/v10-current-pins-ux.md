@@ -2579,3 +2579,58 @@ Full local-runtime `node --test test/*.test.js` before final R01 refresh: 4,345 
 pass / 1 fail / 125 skip; the one failure was the expected stale R01 manifest, now regenerated.
 That run again rewrote unrelated v64-app-bundle-updater evidence timestamps; reverted
 uncommitted. No residual failures. R01 regenerated once from this candidate. No push.
+
+## 61. Round 244 head 959fce69 — w852 packaged Help review store fix, w850 storage real-statfs evidence, w851 Device B CI r244
+
+Round 244 head 959fce69 = e17ceb92 ancestry + w852 packaged Help review store fix
+(helpReviewApi.js, packaging helpers/scripts, app.js +4 lines), w850 storage admission
+real-statfs live evidence (tests/docs only), w851 Device B real distributed CI r244 (674/674
+at 437ac705). Actual pins:
+- **app.js -> 14,737 lines / 911,521 bytes / `c06662960852ab94204fc47d37697bab7c26365fbc20e6a010c6fb391be7b04b`**
+  (was 14733 / 911188 / 10d593c9…)
+- v3-client 39,549 / 3,258,693 / 02851506…; v3-style 2,763 / 226,074 / 4af48d1a…;
+  Help source 624,421 / 0258c2a9…; shell 199,742 / c6846d53… unchanged.
+
+Refresh: app line pins 14733→14737 and tight gates 14734→14738 across 39 modified test files;
+app bytes/sha refreshed. Cumulative extraction deltas updated after +4 lines: w822 1595, w817
+1644, w815 1722, w801 1761; all route baselines/digests unchanged and extraction group 32/32.
+w830 `APP_LINES_BEFORE` stays 16148 / AFTER 14737; w683 doc line →14737 (then audit passes).
+No v3-client/style pin change; Help/H08 contract remains unchanged (Help source unchanged).
+
+R05 w417/w434/w436/w480/w560/w570/w573 + HISTORICAL_PINS via `reconciledByW678Round244`;
+ledger `inputPinRefreshW678Round244`; build-observation appJsBytes 911521 / appJsLines 14737 +
+test sha; graph digest; v146 domHooks.appJs refreshed. No product source edit.
+
+Allowlist: entry guard exit 1 with **13** unallowed findings in **10** files: 7 historical
+host-path findings in `device-b-distributed-ci-r244/{baseline/local-baseline.json,run-summary.json,source/runner-check.json,source/source-sync.json,telemetry/ci-state-b.json,telemetry/telemetry-a.json}`
+and `storage-admission-ui-live-real-r244/live-smoke.json`; 1 `compatibility-fixture` at
+`apps/local-runtime/test/w852-help-review-packaged-store.test.js` (synthetic temp packaged app
+dir name); 2 `migration` docs (`docs/help/review/README.md`,
+`docs/implementation/workstreams/w852-help-review-packaged-store.md`) documenting the stable
+legacy per-user Application Support data-dir names. Added reviewed exact-path **BG-597..BG-606**
+(597 fixture, 598-599 migration, 600-606 historical evidence) and raised the reviewed
+compatibility-fixture count 160→161. Guard now exit 0: 4,223 findings / 4,223 allowlisted / 0
+unallowed / 606 entries / 0 unused/errors/expired. Policy tests bounded BG-586..596 and added
+BG-597..606 mixed-category block assertions.
+
+### Verification at 959fce69 + pins (targeted, keychain-free)
+
+| Check | Result |
+|---|---:|
+| Broad `*validation*.test.js` | 638 tests · 615 pass · 0 fail · 23 skip |
+| `*independent*` + `*audit*` | 388 tests · 382 pass · 0 fail · 6 skip |
+| Help + H08 + H03 | 170 tests · 162 pass · 0 fail · 8 skip |
+| round-244 changed tests (4 files) | 19 tests · 17 pass · 0 fail · 2 skip |
+| all 42 modified/affected tests | 420 tests · 420 pass |
+| extraction / routing baseline / strict gate | 32 tests · 32 pass |
+| UX | 96 tests · 91 pass · 0 fail · 5 skip |
+| R02 | 216 tests · 201 pass · 0 fail · 15 skip |
+| R03 | 34 tests · 34 pass |
+| pwr/stop-control/p012/a1-06 group | 204 tests · 187 pass · 0 fail · 17 skip |
+| allowlist policy tests | 50 tests · 50 pass |
+| legacy-brand guard | exit 0 · 4,223 findings all allowlisted · 606 entries |
+
+Full local-runtime `node --test test/*.test.js` before final R01 refresh: 4,356 tests / 4,228
+pass / 1 fail / 127 skip; the one failure was the expected stale R01 manifest, now regenerated.
+That run again rewrote unrelated v64-app-bundle-updater evidence timestamps; reverted
+uncommitted. No residual failures. R01 regenerated once from this candidate. No push.

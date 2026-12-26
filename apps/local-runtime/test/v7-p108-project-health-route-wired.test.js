@@ -624,7 +624,7 @@ test('W445 wiring is minimal and additive: app.js stays under the 16,291-line bu
   // APPJS-EXTRACTION-5: the central auth gate body moved to requestAuthGate.js.
   const gateSource = readFileSync(join(HERE, '../src/requestAuthGate.js'), 'utf8');
   const lines = appSource.split('\n').length - (appSource.endsWith('\n') ? 1 : 0);
-  assert.ok(lines < 14734, `app.js line budget: ${lines} < 14734`);
+  assert.ok(lines < 14738, `app.js line budget: ${lines} < 14738`);
   assert.equal((appSource.match(/registerV7ProjectHealthRoute\(app/g) ?? []).length, 1,
     'the project health route is registered exactly once');
   assert.equal((gateSource.match(/authorizeProjectHealthGate\(c, ctx, authzRequire\)/g) ?? []).length, 1,
