@@ -1,0 +1,6 @@
+worktree: /Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-848-device-b-pool-controller
+branch: swarm/device-b-local-model-pool-controller
+head: aab75abdb4d1cc54dcc3c54c1e2a290bfdd1c7f5
+tree: ebe1eb78a7aaa310363fe9eca2bdbc7a230fa54e
+parent: 9759b620be73af43089201d6e45ac8f40134a6b0
+status:

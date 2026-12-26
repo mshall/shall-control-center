@@ -1,0 +1,100 @@
+{
+  "schema": "shall.localCI.evidence.v1",
+  "version": 1,
+  "evidenceId": "ev-99ae873f-arm64-m5-controller",
+  "repoId": "sha256:84b3d7ef8198fc0d71c33d492916ac58f60c289a401942dee8dd3acb48e04ae0",
+  "branch": "swarm/device-b-local-model-pool-controller",
+  "commitSha": "99ae873f3a131a23aa8c0a4d6522431452d15c76",
+  "treeHash": "095b59947051617ad9f8d68e3404e9efa742ede8",
+  "baseSha": "aab75abdb4d1cc54dcc3c54c1e2a290bfdd1c7f5",
+  "candidateId": "cand-device-b-local-model-pool-controller-99ae873f",
+  "mergeTrainId": null,
+  "deviceId": "m5-controller",
+  "os": "macOS 27.0.1",
+  "architecture": "arm64",
+  "runtimeVersions": {
+    "node": "v24.15.0"
+  },
+  "toolchainVersions": {},
+  "lockfileHashes": {
+    "package-lock.json": "sha256:9d1ea498e5cac09fa163be2701066c11a3149f24a39f7162fee4426dc5c6be96"
+  },
+  "configHashes": {
+    "apps/local-runtime/package.json": "sha256:27e8e87a8ef6714c2773578dc6f34af01cd12bb7429ee3c3096dec3643454d00",
+    "package.json": "sha256:9e1075b9abceb3282baef0ad407f5862d08488b8a0869bf17705888ac1e92f5c",
+    "packages/shall-policy/package.json": "sha256:33b72a281e11c6d7a9c5bfcb2cf41a11879873e65fc062f48304a9d961a83797",
+    "packages/shall-product/package.json": "sha256:6c7a4d9e82a48034ad35d0178cc4e8e63452567e76dd070c5108a9032b00d6d1"
+  },
+  "suiteId": "device-b-local-model-pool-controller-arm64-w849",
+  "startedAt": "2026-12-26T06:34:33.220Z",
+  "endedAt": "2026-12-26T06:34:34.190Z",
+  "outcomes": {
+    "pass": 6,
+    "fail": 0,
+    "skip": 0
+  },
+  "checks": [
+    {
+      "id": "native-architecture-confirmed",
+      "category": "architecture",
+      "status": "pass",
+      "mandatory": true,
+      "message": "arm64 host facts: uname -m arm64; node process.arch arm64; macOS 27.0.1 (26A434); node v24.15.0; hostname Shalls-MBP; worktree HEAD verified 99ae873f3a131a23aa8c0a4d6522431452d15c76"
+    },
+    {
+      "id": "purity-static",
+      "category": "security",
+      "status": "pass",
+      "mandatory": true,
+      "message": "w849 purity static (comments stripped): 0 forbidden hits; localModelPoolController.js sha256 b6423a987fb483c812f8a9a52f636ec0b31f16b81c7082cef25f43dde1b55209; only the 2 unchanged pure sibling imports; sideEffects=false, advisoryOnly=true, spawnsWorkers=false, performsActions=false, measuredSpeedup=null; exports tickLocalModelPool + resolveLocalModelPoolPolicy + planLocalModelPool; injected input.now; no clock/random/timers/network/fs/subprocess/misc-global access (arm64/raw/purity-check.json)"
+    },
+    {
+      "id": "secret-scan",
+      "category": "security",
+      "status": "pass",
+      "mandatory": true,
+      "message": "node scripts/secret-scan.mjs exit 0; 3693 tracked text files scanned, 0 findings (arm64/raw/secret-scan.stdout.txt)"
+    },
+    {
+      "id": "syntax-check",
+      "category": "security",
+      "status": "pass",
+      "mandatory": true,
+      "message": "arm64 node --check on both new files exit 0 (src rc=0; test rc=0); no stdout/stderr (arm64/raw/syntax-check-src.*, arm64/raw/syntax-check-test.*)"
+    },
+    {
+      "id": "local-model-pool-controller-combined-suite",
+      "category": "test",
+      "status": "pass",
+      "mandatory": true,
+      "message": "node --test packages/shall-product/test/localModelConcurrencyPolicy.test.js packages/shall-product/test/localModelWorkerBroker.test.js packages/shall-product/test/localModelPoolController.test.js; tests 217; pass 217; fail 0; skipped 0; duration_ms 65.624333; exit 0; 69+77+71 (arm64/raw/local-model-pool-controller-combined.stdout.txt)"
+    },
+    {
+      "id": "local-model-pool-controller-unit",
+      "category": "test",
+      "status": "pass",
+      "mandatory": true,
+      "message": "node --test packages/shall-product/test/localModelPoolController.test.js; tests 71; pass 71; fail 0; skipped 0; duration_ms 59.811125; exit 0 (arm64/raw/local-model-pool-controller-unit.stdout.txt)"
+    }
+  ],
+  "artifactHashes": {
+    "arm64/host-facts.json": "sha256:074e66a9d7a9644f75c705167591ecf3f06c9c94dc139e54839dc4fe8149f7c1",
+    "arm64/raw/local-model-pool-controller-combined.stderr.txt": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "arm64/raw/local-model-pool-controller-combined.stdout.txt": "sha256:d6ddf1d5f39aea05724766ba3951476c576f9d42dea52527b91e75240b95437e",
+    "arm64/raw/local-model-pool-controller-unit.stderr.txt": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "arm64/raw/local-model-pool-controller-unit.stdout.txt": "sha256:58ce465e0e34b604c0f1551484fcc074992089845616ea6e82d93b7d3e906107",
+    "arm64/raw/purity-check.json": "sha256:2c931df1974be6b9d049caecd5e7d12618361ff2063f65f5c637f6d3ffeef5c3",
+    "arm64/raw/secret-scan.stderr.txt": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "arm64/raw/secret-scan.stdout.txt": "sha256:f2ed632894a64eec1f412b419b0a4cba4ad2f9525a8062cedd8f7c7cfe331393",
+    "arm64/raw/syntax-check-src.stderr.txt": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "arm64/raw/syntax-check-src.stdout.txt": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "arm64/raw/syntax-check-test.stderr.txt": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "arm64/raw/syntax-check-test.stdout.txt": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "arm64/run.log.txt": "sha256:fc147d1afb83ff2ef939d068d2d243f0f29803a9f572e0a0bc91f8bd0b8b218e",
+    "arm64/runs.json": "sha256:ee99adcdad6d0f6c6285a6f6c3daa516594dcce8c66c20433775e8e1dc0e4a45"
+  },
+  "logDigest": "sha256:fc147d1afb83ff2ef939d068d2d243f0f29803a9f572e0a0bc91f8bd0b8b218e",
+  "policyId": "w849-device-b-local-model-pool-controller-local-gate-2026-12-26",
+  "policyVersion": 1,
+  "digest": "sha256:fa29b66d44a2f89488354ca8a22542c8fd2afd3ed1cff3f2f7b8567439b37a65"
+}

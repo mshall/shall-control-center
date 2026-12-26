@@ -1,0 +1,21 @@
+{
+  "file": "packages/shall-product/src/localModelPoolController.js",
+  "bytes": 51281,
+  "lines": 1150,
+  "sha256": "b6423a987fb483c812f8a9a52f636ec0b31f16b81c7082cef25f43dde1b55209",
+  "imports": [
+    "./localModelConcurrencyPolicy.js",
+    "./localModelWorkerBroker.js"
+  ],
+  "importsOnlySiblingPureModules": true,
+  "forbiddenHits": [],
+  "checks": {
+    "declaredAdvisoryOnly": true,
+    "declaredSideEffectsFalse": true,
+    "declaredMeasuredSpeedupNull": true,
+    "exportedTick": true,
+    "exportedResolver": true,
+    "explicitNow": true,
+    "noAmbientIo": true
+  }
+}

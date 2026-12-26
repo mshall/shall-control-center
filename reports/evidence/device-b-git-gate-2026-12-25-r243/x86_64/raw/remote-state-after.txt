@@ -1,0 +1,36 @@
+worktree: /Users/shall/vanthor/work/device-b-local-model-pool-controller
+branch: swarm/device-b-local-model-pool-controller
+HEAD: 99ae873f3a131a23aa8c0a4d6522431452d15c76
+tree: 095b59947051617ad9f8d68e3404e9efa742ede8
+parent: aab75abdb4d1cc54dcc3c54c1e2a290bfdd1c7f5
+status:
+--- log ---
+99ae873f3a131a23aa8c0a4d6522431452d15c76 095b59947051617ad9f8d68e3404e9efa742ede8 aab75abdb4d1cc54dcc3c54c1e2a290bfdd1c7f5 feat(ai): pure local-model pool controller composing admission policy and fenced broker
+aab75abdb4d1cc54dcc3c54c1e2a290bfdd1c7f5 ebe1eb78a7aaa310363fe9eca2bdbc7a230fa54e 9759b620be73af43089201d6e45ac8f40134a6b0 15645836f606af68aedf96e6f136b86042e08e22 Merge pull request #89 from mshall/local-first/2026-12-24-steer
+--- stat ---
+ .../shall-product/src/localModelPoolController.js  | 1149 ++++++++++++++++
+ .../test/localModelPoolController.test.js          | 1451 ++++++++++++++++++++
+ 2 files changed, 2600 insertions(+)
+--- files ---
+b6423a987fb483c812f8a9a52f636ec0b31f16b81c7082cef25f43dde1b55209  packages/shall-product/src/localModelPoolController.js
+a76e91d531fc0d93b43ce79fb4abf5ae02b81448695887b9500d84fd61fb856e  packages/shall-product/test/localModelPoolController.test.js
+    1149   51281 packages/shall-product/src/localModelPoolController.js
+    1451   58169 packages/shall-product/test/localModelPoolController.test.js
+    2600  109450 total
+--- worktrees after ---
+/Users/shall/vanthor/repos/vanthor.git                                      (bare)
+/Users/shall/vanthor/work/device-b-budget-forecast                          14546409a [swarm/device-b-budget-forecast]
+/Users/shall/vanthor/work/device-b-c1-clock                                 53fc1c32b [swarm/device-b-c1-approval-clock]
+/Users/shall/vanthor/work/device-b-change-impact                            81035bf0c [swarm/device-b-change-impact-planner]
+/Users/shall/vanthor/work/device-b-ci-cache-policy                          b294191a4 [swarm/device-b-ci-cache-policy]
+/Users/shall/vanthor/work/device-b-ci-placement                             714a5952d [swarm/device-b-ci-workload-placement]
+/Users/shall/vanthor/work/device-b-context-planner                          64764fbf9 [swarm/device-b-context-compression-planner]
+/Users/shall/vanthor/work/device-b-local-model-broker                       1d0253526 [swarm/device-b-local-model-worker-broker]
+/Users/shall/vanthor/work/device-b-local-model-concurrency                  34c2503fd [swarm/device-b-local-model-concurrency-policy]
+/Users/shall/vanthor/work/device-b-local-model-pool-controller              99ae873f3 [swarm/device-b-local-model-pool-controller]
+/Users/shall/vanthor/work/device-b-worktree-ownership                       1db46c911 [swarm/device-b-worktree-ownership-planner]
+/Users/shall/vanthor/work/vanthor-b467ecc05a4fc34d23835e6bbee9db89a77a645a  b467ecc05 (detached HEAD)
+/Users/shall/vanthor/work/vanthor-e3d06c629471899d19cf2804aa5cd6487b01ecf5  e3d06c629 (detached HEAD)
+/Users/shall/vanthor/work/vanthor-f4a9d120fa88f0dd064628bcae756ddde7949f94  f4a9d120f (detached HEAD)
+--- branch ref ---
+99ae873f3a131a23aa8c0a4d6522431452d15c76 refs/heads/swarm/device-b-local-model-pool-controller

@@ -1,0 +1,155 @@
+{
+  "schema": "w849.device-b-local-model-pool-controller-gate.gate-evaluation.v1",
+  "evaluatedAt": "2026-12-26T06:35:23.000Z",
+  "now": "2026-12-26T06:35:23.000Z",
+  "decision": "pass",
+  "allowed": true,
+  "code": "local_ci_merge_gate/passed",
+  "findingCodes": [],
+  "findings": [],
+  "acceptedEvidenceIds": [
+    "ev-99ae873f-arm64-m5-controller",
+    "ev-99ae873f-x86_64-vanthor-intel-worker"
+  ],
+  "coverage": {
+    "arm64": {
+      "evidence": 1,
+      "tests": {
+        "local-model-pool-controller-unit": true
+      },
+      "security": {
+        "secret-scan": true,
+        "syntax-check": true
+      },
+      "architecture": {
+        "native-architecture-confirmed": true
+      }
+    },
+    "x86_64": {
+      "evidence": 1,
+      "tests": {
+        "local-model-pool-controller-unit": true
+      },
+      "security": {
+        "secret-scan": true,
+        "syntax-check": true
+      },
+      "architecture": {
+        "native-architecture-confirmed": true
+      }
+    }
+  },
+  "binding": {
+    "repoId": "sha256:84b3d7ef8198fc0d71c33d492916ac58f60c289a401942dee8dd3acb48e04ae0",
+    "branch": "swarm/device-b-local-model-pool-controller",
+    "candidateId": "cand-device-b-local-model-pool-controller-99ae873f",
+    "mergeTrainId": null,
+    "commitSha": "99ae873f3a131a23aa8c0a4d6522431452d15c76",
+    "treeHash": "095b59947051617ad9f8d68e3404e9efa742ede8",
+    "baseSha": "aab75abdb4d1cc54dcc3c54c1e2a290bfdd1c7f5",
+    "targetTipSha": "aab75abdb4d1cc54dcc3c54c1e2a290bfdd1c7f5",
+    "configDigest": "sha256:acd2c0f744affbe8344562438ca5327075e521bf0ac4814d17ebb726806eb20a",
+    "lockfileDigest": "sha256:c268710d3ba8b193875bf9fe215fbca90dfae180e52898c8628da1a6751a4466",
+    "runtimeDigest": "sha256:13b26721bb947fa8ba2f97d96a04ae0432a21e78b6c884b6316f8e217e938256",
+    "toolchainDigest": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+    "policyDigest": "sha256:c8fd1bfe4e50102cf8074eac1e7d225d3edbe0dcf36cfb3c65df92e5d1fc0b63",
+    "evidenceDigest": "sha256:109ab2c1d85cb69bafc3510ed92ff2bd5c7e2358681321d66711d595a1c4b074",
+    "suites": [
+      "device-b-local-model-pool-controller-arm64-w849",
+      "device-b-local-model-pool-controller-x86_64"
+    ],
+    "architectures": [
+      "arm64",
+      "x86_64"
+    ]
+  },
+  "policyDigest": "sha256:c8fd1bfe4e50102cf8074eac1e7d225d3edbe0dcf36cfb3c65df92e5d1fc0b63",
+  "candidateDigest": "sha256:9b9b0e832c6894f478d7812f983899379920b2f33425e7f2151330080c115823",
+  "evidenceDigest": "sha256:109ab2c1d85cb69bafc3510ed92ff2bd5c7e2358681321d66711d595a1c4b074",
+  "bindingDigest": "sha256:e45d44b98ffafd1ddeefb6a23a32db381f6a600f3ab5389ec17f551441e0026d",
+  "evidenceDigests": {
+    "x86_64": "sha256:8d06485d1be6e7172a766456569202802378c615aed9f72d984c9dc9032ba963",
+    "arm64": "sha256:fa29b66d44a2f89488354ca8a22542c8fd2afd3ed1cff3f2f7b8567439b37a65"
+  },
+  "evidenceLogDigests": {
+    "x86_64": "sha256:4cd71b8b06a92373e37bc5d6108a772d05f89041d7c5506bcd6c8c927b28121e",
+    "arm64": "sha256:fc147d1afb83ff2ef939d068d2d243f0f29803a9f572e0a0bc91f8bd0b8b218e"
+  },
+  "evidenceFacts": {
+    "x86_64": {
+      "deviceId": "vanthor-intel-worker",
+      "os": "macOS (Darwin x86_64; host Mohameds-MBP)",
+      "node": "v24.15.0",
+      "tests": 71,
+      "pass": 71,
+      "fail": 0,
+      "durationMs": 173.013621,
+      "combinedTests": 217,
+      "combinedPass": 217,
+      "combinedDurationMs": 193.564354,
+      "secretScannedFiles": 3693,
+      "secretFindings": 0,
+      "startedAt": "2026-12-26T06:30:51.000Z",
+      "endedAt": "2026-12-26T06:32:42Z"
+    },
+    "arm64": {
+      "deviceId": "m5-controller",
+      "os": "macOS 27.0.1",
+      "node": "v24.15.0",
+      "tests": 71,
+      "pass": 71,
+      "fail": 0,
+      "durationMs": 59.811125,
+      "combinedTests": 217,
+      "combinedPass": 217,
+      "combinedDurationMs": 65.624333,
+      "secretScannedFiles": 3693,
+      "secretFindings": 0,
+      "startedAt": "2026-12-26T06:34:33.220Z",
+      "endedAt": "2026-12-26T06:34:34.190Z"
+    }
+  },
+  "x86TimestampBasis": {
+    "startedAt": "2026-12-26T06:30:51.000Z",
+    "endedAt": "2026-12-26T06:32:42Z",
+    "note": "Device B original stdout has no explicit wall-clock start/end. startedAt is the actual Device B commit timestamp (w848 commit.txt date 2026-12-26T10:30:51+04:00 = 2026-12-26T06:30:51Z; the unit/combined/syntax runs completed before the commit). endedAt is END_UTC from the Lead-run Device B secret-scan raw output (the last x86 check; START_UTC 2026-12-26T06:32:40Z). This is a documented bracket of actual recorded anchors, not exact per-command wall-clock times. Node reports duration_ms 173.013621 (unit) / 193.564354 (combined); the scan ran 06:32:40Z..06:32:42Z. w848 evidence recordedAt is 2026-12-26T06:32:08Z."
+  },
+  "policyScope": {
+    "requiredTests": [
+      "local-model-pool-controller-unit"
+    ],
+    "requiredSecurityChecks": [
+      "secret-scan",
+      "syntax-check"
+    ],
+    "requiredArchitectureChecks": [
+      "native-architecture-confirmed"
+    ],
+    "requiredArchitectures": [
+      "arm64",
+      "x86_64"
+    ],
+    "requiredSuites": [
+      "device-b-local-model-pool-controller-arm64-w849",
+      "device-b-local-model-pool-controller-x86_64"
+    ],
+    "extraEvidenceChecksNotRequiredByPolicy": [
+      "purity-static",
+      "local-model-pool-controller-combined-suite"
+    ],
+    "excludedFromPolicy": [
+      "full L4 suite (not run; task instruction says no full L4)",
+      "line-pin/static tests (not run; candidate adds two new files only, no existing tracked file changed)",
+      "runtime/API wiring tests (module is a new pure standalone library, not imported by runtime code)",
+      "package-wide test suites (not run; w848 ran only the new test file plus the three-suite sibling combination)"
+    ]
+  },
+  "notes": [
+    "Policy coverage is per declared required checks only; the gate PASS is not a full-suite green claim.",
+    "w848 Device B evidence covered local-model-pool-controller-unit (71/71), the sibling combined suite (217/217), node --check both files, purity and secret scan; Lead supplied the actual Device B secret-scan rerun at the exact candidate/tree 2026-12-26T06:32:40Z..06:32:42Z (3693 files, 0 findings, sha256 8db9a1ed…).",
+    "w849 independent arm64 capture covered the same new suite 71/71 and combined 217/217, both node --check, actual secret-scan 3693 files / 0 findings, and purity 0 hits.",
+    "Reviews/authorization are explicit local synthetic records: reviewer w849-independent-verifier (modeled independent arm64 verification, not a human) and local owner actor local-owner-w849; not external identities, not signatures.",
+    "Evidence digest proves self-consistency only (no hardware/device signature).",
+    "Candidate 99ae873f is one commit above base; its cumulative base..candidate diff is two added files (1149-line pure pool controller module + 1451-line test). It imports only the unchanged sibling pure modules localModelConcurrencyPolicy.js and localModelWorkerBroker.js."
+  ]
+}
